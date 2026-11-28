@@ -33,14 +33,26 @@ def main():
     print(f'loading {MODEL}, its text encoder 4-bit', flush=True)
     model = load()
     joints = list(model.output_skeleton.bone_order_names)  # its output, converted to the 77 joints
+    import torch
+    failed = []
     for r in requests:
         began = time.time()
-        seed_everything(r['seed'])
         frames = int(r['duration'] * model.fps)
         held = load_constraints_lst([line(r['path'], frames, model.fps)], model.skeleton) if 'path' in r else []
-        # the prompt as a string: given a list, Kimodo makes one take of each and ignores num_samples
-        out = model(r['prompt'], frames, constraint_lst=held, num_samples=r['samples'], num_denoising_steps=STEPS,
-                    post_processing=True, return_numpy=True)
+        out = None
+        for attempt in (1, 2):  # (out of memory: what's cached let go, and once more)
+            try:
+                seed_everything(r['seed'])
+                # the prompt as a string: given a list, Kimodo makes one take of each and ignores num_samples
+                out = model(r['prompt'], frames, constraint_lst=held, num_samples=r['samples'], num_denoising_steps=STEPS,
+                            post_processing=True, return_numpy=True)
+                break
+            except torch.cuda.OutOfMemoryError:
+                torch.cuda.empty_cache()
+                print(f'{r["name"]}: out of GPU memory (try {attempt})', flush=True)
+        if out is None:
+            failed.append(r['name'])
+            continue
         here = Path(r['dir'])
         here.mkdir(parents=True, exist_ok=True)
         for i, frames in enumerate(out['posed_joints']):
@@ -49,6 +61,8 @@ def main():
                     'contacts': [[bool(c) for c in f] for f in out['foot_contacts'][i]]}
             json.dump(take, open(here / f'{i}.soma.json', 'w'))
         print(f'{r["name"]}: {r["samples"]} takes in {time.time() - began:.0f} s', flush=True)
+    if failed:
+        sys.exit(f'not made (the GPU had no room): {", ".join(failed)}')
 
 
 def line(path, frames, fps):

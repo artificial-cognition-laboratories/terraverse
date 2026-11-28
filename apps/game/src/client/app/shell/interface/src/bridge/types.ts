@@ -650,8 +650,11 @@ export type WorldInspector = {
  */
 export type MotionInspector = { tab: "body"; title: string; saves: boolean; roles: MotionRole[] }
 export type MotionRole = { role: string; kind: "cycle" | "clip"; chosen: string; default: string; variants: MotionVariant[] }
-/** `pace` legs/s; a cycle's `period` (s a stride), a clip's `seconds`. */
-export type MotionVariant = { id: string; about: string; pace: number; period?: number; seconds?: number }
+/**
+ * `pace` legs/s; a cycle's `period` (s a stride), a clip's `seconds`. A candidate (bun sweep:motion, not shipped) has
+ * its `score` (0..1) and what scoring noticed; `kept`: kept, for the next bake to add to the library.
+ */
+export type MotionVariant = { id: string; about: string; pace: number; period?: number; seconds?: number; score?: number; notes?: string; kept: boolean }
 /**
  * The Body tab's figure (client/world/player/figure_inspect.h): yours, as it was last posed. `pace` nodes/s;
  * `strideShare`/`moveShare` how much of what's drawn is recorded strides / a move, 0..1; `headShake` its head's

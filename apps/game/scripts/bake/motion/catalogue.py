@@ -24,7 +24,7 @@ def build(lib, picks, frozen, sources):
                 elif f['joints'] != out['joints']:
                     raise ValueError(f'{role} {name}: its joints are not the others\'')
                 variants[name] = {**one(f), 'about': about(variant)}
-            chosen = picks['chosen'].get(role)
+            chosen = picks['chosen'].get(role, next(iter(variants)))  # (a role no one's picked: its first)
             if chosen not in variants:
                 raise ValueError(f'picks.json: {role}: {chosen!r} is not one of its variants ({", ".join(variants)})')
             out[section][role] = {'chosen': chosen, 'variants': variants}

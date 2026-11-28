@@ -1,16 +1,17 @@
 {
-  "_": "The game's motion, baked by bake.py into assets/game/motion.json: each cycle and clip a role the figure plays, with its variants (picks.json says which is chosen), and prompts being explored. A variant is frozen (mocap cut once, its JSON kept in frozen/<role>/<variant>.json) or kimodo (a prompt and seed; `take` picks one from the preview page, and the bake freezes it there too).",
+  "_": "What ships: each cycle and clip a role the figure plays, with its variants (picks.json says which is chosen). A variant is frozen (cut once, its JSON kept in frozen/<role>/<variant>.json) or made by Kimodo (a prompt, seed and take, named <prompt>-s<seed>-t<take>; frozen too). New ones come from the night's sweeps (sweeps.json): kept in the Body tab, the bake adds them here.",
   "cycles": {
     "walk": {
       "variants": {
-        "kimodo": {
+        "relaxed-s1-t1": {
           "kimodo": {
             "prompt": "a person walks forward in a straight line at a steady, relaxed pace",
             "duration": 10,
             "seed": 1
           },
-          "frozen": "frozen/walk/kimodo.json",
-          "take": 1
+          "frozen": "frozen/walk/relaxed-s1-t1.json",
+          "take": 1,
+          "kind": "cycle"
         },
         "mocap": {
           "frozen": "frozen/walk/mocap.json",
@@ -20,14 +21,15 @@
     },
     "jog": {
       "variants": {
-        "kimodo": {
+        "easy-s1-t3": {
           "kimodo": {
             "prompt": "a person jogs forward in a straight line at a steady, easy pace",
             "duration": 10,
             "seed": 1
           },
-          "frozen": "frozen/jog/kimodo.json",
-          "take": 3
+          "frozen": "frozen/jog/easy-s1-t3.json",
+          "take": 3,
+          "kind": "cycle"
         },
         "mocap": {
           "frozen": "frozen/jog/mocap.json",
@@ -37,7 +39,7 @@
     },
     "run": {
       "variants": {
-        "kimodo": {
+        "fast-s1-t0": {
           "kimodo": {
             "prompt": "a person runs forward in a straight line at a steady, fast pace",
             "duration": 10,
@@ -47,8 +49,9 @@
               "ramp": 2
             }
           },
-          "frozen": "frozen/run/kimodo.json",
-          "take": 0
+          "frozen": "frozen/run/fast-s1-t0.json",
+          "take": 0,
+          "kind": "cycle"
         },
         "mocap": {
           "frozen": "frozen/run/mocap.json",
@@ -160,113 +163,125 @@
           "frozen": "frozen/jump/mocap.json",
           "source": "the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), 105_39"
         },
-        "up-0": {
+        "up-s1-t0": {
           "kimodo": {
             "prompt": "a person stands still, then jumps straight up as high as they can, and lands on both feet",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/up-0.json",
-          "take": 0
+          "frozen": "frozen/jump/up-s1-t0.json",
+          "take": 0,
+          "kind": "jump"
         },
-        "up-1": {
+        "up-s1-t1": {
           "kimodo": {
             "prompt": "a person stands still, then jumps straight up as high as they can, and lands on both feet",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/up-1.json",
-          "take": 1
+          "frozen": "frozen/jump/up-s1-t1.json",
+          "take": 1,
+          "kind": "jump"
         },
-        "up-2": {
+        "up-s1-t2": {
           "kimodo": {
             "prompt": "a person stands still, then jumps straight up as high as they can, and lands on both feet",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/up-2.json",
-          "take": 2
+          "frozen": "frozen/jump/up-s1-t2.json",
+          "take": 2,
+          "kind": "jump"
         },
-        "up-3": {
+        "up-s1-t3": {
           "kimodo": {
             "prompt": "a person stands still, then jumps straight up as high as they can, and lands on both feet",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/up-3.json",
-          "take": 3
+          "frozen": "frozen/jump/up-s1-t3.json",
+          "take": 3,
+          "kind": "jump"
         },
-        "forward-0": {
+        "forward-s1-t0": {
           "kimodo": {
             "prompt": "a person stands still, then jumps forward as far as they can with both feet, and lands",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/forward-0.json",
-          "take": 0
+          "frozen": "frozen/jump/forward-s1-t0.json",
+          "take": 0,
+          "kind": "jump"
         },
-        "forward-1": {
+        "forward-s1-t1": {
           "kimodo": {
             "prompt": "a person stands still, then jumps forward as far as they can with both feet, and lands",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/forward-1.json",
-          "take": 1
+          "frozen": "frozen/jump/forward-s1-t1.json",
+          "take": 1,
+          "kind": "jump"
         },
-        "forward-2": {
+        "forward-s1-t2": {
           "kimodo": {
             "prompt": "a person stands still, then jumps forward as far as they can with both feet, and lands",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/forward-2.json",
-          "take": 2
+          "frozen": "frozen/jump/forward-s1-t2.json",
+          "take": 2,
+          "kind": "jump"
         },
-        "forward-3": {
+        "forward-s1-t3": {
           "kimodo": {
             "prompt": "a person stands still, then jumps forward as far as they can with both feet, and lands",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/forward-3.json",
-          "take": 3
+          "frozen": "frozen/jump/forward-s1-t3.json",
+          "take": 3,
+          "kind": "jump"
         },
-        "hop-0": {
+        "hop-s1-t0": {
           "kimodo": {
             "prompt": "a person stands still, then does a small quick hop in place, and lands",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/hop-0.json",
-          "take": 0
+          "frozen": "frozen/jump/hop-s1-t0.json",
+          "take": 0,
+          "kind": "jump"
         },
-        "hop-1": {
+        "hop-s1-t1": {
           "kimodo": {
             "prompt": "a person stands still, then does a small quick hop in place, and lands",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/hop-1.json",
-          "take": 1
+          "frozen": "frozen/jump/hop-s1-t1.json",
+          "take": 1,
+          "kind": "jump"
         },
-        "hop-2": {
+        "hop-s1-t2": {
           "kimodo": {
             "prompt": "a person stands still, then does a small quick hop in place, and lands",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/hop-2.json",
-          "take": 2
+          "frozen": "frozen/jump/hop-s1-t2.json",
+          "take": 2,
+          "kind": "jump"
         },
-        "hop-3": {
+        "hop-s1-t3": {
           "kimodo": {
             "prompt": "a person stands still, then does a small quick hop in place, and lands",
             "duration": 4,
             "seed": 1
           },
-          "frozen": "frozen/jump/hop-3.json",
-          "take": 3
+          "frozen": "frozen/jump/hop-s1-t3.json",
+          "take": 3,
+          "kind": "jump"
         }
       }
     },
@@ -312,7 +327,7 @@
     },
     "jump_jog": {
       "variants": {
-        "puddle-2": {
+        "puddle-s2-t2": {
           "kimodo": {
             "prompt": "a person jogs forward, then jumps high over a puddle with both arms up, lands, and jogs on",
             "duration": 6,
@@ -322,10 +337,11 @@
               "ramp": 1.5
             }
           },
-          "frozen": "frozen/jump_jog/puddle-2.json",
-          "take": 2
+          "frozen": "frozen/jump_jog/puddle-s2-t2.json",
+          "take": 2,
+          "kind": "jump"
         },
-        "puddle-3": {
+        "puddle-s2-t3": {
           "kimodo": {
             "prompt": "a person jogs forward, then jumps high over a puddle with both arms up, lands, and jogs on",
             "duration": 6,
@@ -335,10 +351,11 @@
               "ramp": 1.5
             }
           },
-          "frozen": "frozen/jump_jog/puddle-3.json",
-          "take": 3
+          "frozen": "frozen/jump_jog/puddle-s2-t3.json",
+          "take": 3,
+          "kind": "jump"
         },
-        "hurdle-2": {
+        "hurdle-s2-t2": {
           "kimodo": {
             "prompt": "a person jogs forward and leaps over a low hurdle, high off the ground, then keeps jogging",
             "duration": 6,
@@ -348,14 +365,15 @@
               "ramp": 1.5
             }
           },
-          "frozen": "frozen/jump_jog/hurdle-2.json",
-          "take": 2
+          "frozen": "frozen/jump_jog/hurdle-s2-t2.json",
+          "take": 2,
+          "kind": "jump"
         }
       }
     },
     "jump_run": {
       "variants": {
-        "run-0": {
+        "run-s1-t0": {
           "kimodo": {
             "prompt": "a person runs forward fast in a straight line, leaps forward off one foot over a gap, lands and keeps running",
             "duration": 6,
@@ -365,10 +383,11 @@
               "ramp": 2
             }
           },
-          "frozen": "frozen/jump_run/run-0.json",
-          "take": 0
+          "frozen": "frozen/jump_run/run-s1-t0.json",
+          "take": 0,
+          "kind": "jump"
         },
-        "run-1": {
+        "run-s1-t1": {
           "kimodo": {
             "prompt": "a person runs forward fast in a straight line, leaps forward off one foot over a gap, lands and keeps running",
             "duration": 6,
@@ -378,10 +397,11 @@
               "ramp": 2
             }
           },
-          "frozen": "frozen/jump_run/run-1.json",
-          "take": 1
+          "frozen": "frozen/jump_run/run-s1-t1.json",
+          "take": 1,
+          "kind": "jump"
         },
-        "run-2": {
+        "run-s1-t2": {
           "kimodo": {
             "prompt": "a person runs forward fast in a straight line, leaps forward off one foot over a gap, lands and keeps running",
             "duration": 6,
@@ -391,10 +411,11 @@
               "ramp": 2
             }
           },
-          "frozen": "frozen/jump_run/run-2.json",
-          "take": 2
+          "frozen": "frozen/jump_run/run-s1-t2.json",
+          "take": 2,
+          "kind": "jump"
         },
-        "run-3": {
+        "run-s1-t3": {
           "kimodo": {
             "prompt": "a person runs forward fast in a straight line, leaps forward off one foot over a gap, lands and keeps running",
             "duration": 6,
@@ -404,66 +425,11 @@
               "ramp": 2
             }
           },
-          "frozen": "frozen/jump_run/run-3.json",
-          "take": 3
+          "frozen": "frozen/jump_run/run-s1-t3.json",
+          "take": 3,
+          "kind": "jump"
         }
       }
-    }
-  },
-  "explore": {
-    "vault": {
-      "kimodo": {
-        "prompt": "a person runs up to a waist-high wall, puts one hand on it and vaults over, landing and running on",
-        "duration": 4,
-        "seed": 1
-      }
-    },
-    "mantle": {
-      "kimodo": {
-        "prompt": "a person jumps up, grabs a ledge above their head, pulls themselves up and climbs onto it",
-        "duration": 5,
-        "seed": 1
-      }
-    },
-    "throw": {
-      "kimodo": {
-        "prompt": "a person throws a stone overarm with their right hand",
-        "duration": 3,
-        "seed": 1
-      }
-    },
-    "stagger": {
-      "kimodo": {
-        "prompt": "a person is hit on the left shoulder, staggers sideways a few steps and recovers",
-        "duration": 4,
-        "seed": 1
-      }
-    },
-    "flying_kick": {
-      "kimodo": {
-        "prompt": "a person runs two steps and does a jumping front kick with the right leg",
-        "duration": 3,
-        "seed": 1
-      }
-    },
-    "trudge": {
-      "kimodo": {
-        "prompt": "a person walks forward slowly, carrying a very heavy sack on their back",
-        "duration": 5,
-        "seed": 1
-      }
-    },
-    "sprint": {
-      "kimodo": {
-        "prompt": "a person sprints forward in a straight line as fast as they can",
-        "duration": 10,
-        "seed": 1,
-        "path": {
-          "speed": 5.0,
-          "ramp": 2.5
-        }
-      },
-      "_": "Recorded at 4.85 legs/s and played at 5.8+, its head shakes past testBonesStayOut; at 6.5 m/s Kimodo falls apart (past its data). To try: more seeds near 5.5 m/s."
     }
   }
 }

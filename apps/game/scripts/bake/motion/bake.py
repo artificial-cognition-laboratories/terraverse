@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """
 The motion library baked (bun bake:motion): library.json's cycles and clips into assets/game/motion.json, the
-catalogue the figure reads at start (library/figure/catalogue.h), and its prompts' takes onto a page to choose from.
+catalogue the figure reads at start (library/figure/catalogue.h).
 
-Each move is a role ("walk") with one or more variants ("kimodo", "mocap"); picks.json says which is chosen (the
-game's debugger writes it: its Body tab's "make default"). Each variant is frozen JSON
+Each move is a role ("walk") with one or more variants; picks.json says which is chosen, and which candidates were
+kept or rejected (the game's debugger writes it: its Body tab). Each variant is frozen JSON
 (frozen/<role>/<variant>.json, committed): motion.json is made from that alone, so --check needs neither Kimodo nor
-a GPU. A variant made by Kimodo says how (its prompt, seed and the take chosen), and the bake cuts the chosen take
-into its frozen JSON, again whenever the prompt, seed or take changes:
+a GPU. A variant made by Kimodo says how (its prompt, seed and take), and is cut again only when that changes:
 
-  1. Kimodo makes any takes not made yet (generate.py, in .output/motion/env), each prompt's in a folder of its own.
-  2. index.html plays every prompt's takes (.output/motion/takes/index.html: open it in a browser).
-  3. Each Kimodo move with a take chosen is cut (cycles.py, clip.py with the move's `cut`) into its frozen JSON.
-  4. motion.json is written from the frozen JSON.
+  1. Each candidate kept in the Body tab is promoted: its cut frozen, its variant added to library.json.
+  2. A Kimodo variant whose frozen cut is out of date is generated if need be (generate.py, in .output/motion/env),
+     and cut (cycles.py, clip.py with its `cut`).
+  3. motion.json is written from the frozen JSON.
 
-  bake.py           all of it
-  bake.py --check   fails if motion.json isn't what the frozen JSON makes (no generating)
+  bake.py                   all of it
+  bake.py --check           fails if motion.json isn't what the frozen JSON makes (no generating)
+  bake.py --sweep [role...] the night's work: sweeps.json generated, cut and scored into candidates (sweep.py)
 """
 import hashlib, json, subprocess, sys
 from pathlib import Path
@@ -33,17 +33,19 @@ import catalogue, soma
 
 
 def main():
+    if '--sweep' in sys.argv:
+        import sweep
+        return sweep.main([a for a in sys.argv[1:] if a != '--sweep'])
     lib = json.load(open(HERE / 'library.json'))
-    if '--check' not in sys.argv:
-        made = list({key(name, move): (name, move) for name, move in generated(lib)}.values())  # (a prompt's takes once, however many variants pick from them)
-        generate([(name, move) for name, move in made if not takes(name, move)])
-        preview(made)
-        for section, cut in (('cycles', cut_cycle), ('clips', cut_clip)):
-            for role, move in lib[section].items():
-                for variant, v in move['variants'].items():
-                    if 'kimodo' in v:
-                        freeze(role, v, cut)
     picks = json.load(open(HERE / 'picks.json'))
+    if '--check' not in sys.argv:
+        promote(lib, picks)
+        stale = [(role, v) for section in ('cycles', 'clips') for role, m in lib[section].items()
+                 for v in m['variants'].values() if 'kimodo' in v and not frozen_from(v)]
+        # (a prompt's takes once, however many variants pick from them)
+        generate(list({key(role, v): (role, v) for role, v in stale if not takes(role, v)}.values()))
+        for role, v in stale:
+            freeze(role, v, cut_cycle if v.get('kind', kind_of(lib, role)) == 'cycle' else cut_clip)
     text = catalogue.build(lib, picks, lambda path: json.load(open(HERE / path)), sources(lib))
     if '--check' in sys.argv:
         if not OUT.exists() or OUT.read_text() != text:
@@ -53,16 +55,43 @@ def main():
         print(f'{OUT.name}: {len(lib["cycles"])} cycles, {len(lib["clips"])} clips')
 
 
-def generated(lib):
-    """Every Kimodo variant in the library, and every prompt being explored: (role, its variant)."""
-    for section in ('cycles', 'clips'):
-        for role, move in lib[section].items():
-            for v in move['variants'].values():
-                if 'kimodo' in v:
-                    yield role, v
-    for role, v in lib['explore'].items():
-        if 'kimodo' in v:
-            yield role, v
+def promote(lib, picks):
+    """Each candidate kept in the Body tab (picks.json's kept) into the library: its cut frozen, its variant listed."""
+    import sweep
+    added = []
+    for cid in picks.get('kept', []):
+        role, name = cid.split('/')
+        if any(name in m.get(role, {}).get('variants', {}) for m in (lib['cycles'], lib['clips'])):
+            continue
+        path = sweep.CANDIDATES / role / f'{name}.json'
+        if not path.exists():
+            sys.exit(f'{cid} was kept, but its candidate is gone ({path}): run bun bake:motion --sweep {role}')
+        c = json.load(open(path))
+        v = c['library']
+        out = HERE / v['frozen']
+        out.parent.mkdir(parents=True, exist_ok=True)
+        json.dump({**c['cut'], 'made': made_of(v)}, open(out, 'w'))
+        section = 'cycles' if v['kind'] == 'cycle' else 'clips'
+        lib[section].setdefault(role, {'variants': {}})['variants'][name] = v
+        added.append(cid)
+    if added:
+        json.dump(lib, open(HERE / 'library.json', 'w'), indent=2)
+        open(HERE / 'library.json', 'a').write('\n')
+        print(f'kept into the library: {", ".join(added)}')
+
+
+def kind_of(lib, role):
+    return 'cycle' if role in lib['cycles'] else 'clip'
+
+
+def frozen_from(v):
+    """Whether a Kimodo variant's frozen cut is of what it says now (its prompt, seed, take and cut)."""
+    path = HERE / v['frozen']
+    return path.exists() and json.load(open(path)).get('made') == made_of(v)
+
+
+def made_of(v):
+    return {'take': v['take'], 'from': key('', v).name, 'cut': v.get('cut', [])}
 
 
 def key(name, move):
@@ -89,34 +118,15 @@ def generate(wanted):
     subprocess.run([str(ENV), str(HERE / 'generate.py'), str(path)], check=True)
 
 
-def preview(made):
-    """index.html: every prompt's takes as our 20 joints see them, the chosen one marked."""
-    shown = []
-    for name, move in made:
-        for path in takes(name, move):
-            names, P, fps = soma.read(str(path))
-            n = int(path.name.split('.')[0])
-            shown.append({'move': name, 'n': n, 'chosen': move.get('take') == n, 'prompt': move['kimodo']['prompt'],
-                          'seed': move['kimodo']['seed'], 'fps': fps, 'names': names, 'frames': P})
-    page = (HERE / 'preview.html').read_text().replace('/*TAKES*/[]', json.dumps(shown))
-    (TAKES / 'index.html').write_text(page)
-    print(f'preview: {TAKES / "index.html"} ({len(shown)} takes)')
-
-
 def freeze(name, move, cut):
-    """The chosen take cut into the move's frozen JSON, unless it already is."""
-    if 'take' not in move:
-        sys.exit(f'{name}: choose one of its takes on {TAKES / "index.html"} and set its "take" in library.json')
+    """The chosen take cut into the move's frozen JSON."""
     path = takes(name, move)[move['take']]
-    made = {'take': move['take'], 'from': key(name, move).name, 'cut': move.get('cut', [])}
-    frozen = HERE / move['frozen']
-    if frozen.exists() and json.load(open(frozen)).get('made') == made:
-        return
     out = cut(path, name, move.get('cut', []))
-    out['made'] = made
+    out['made'] = made_of(move)
+    frozen = HERE / move['frozen']
     frozen.parent.mkdir(parents=True, exist_ok=True)  # (a new role's first)
     json.dump(out, open(frozen, 'w'))
-    print(f'{name}: cut from take {move["take"]} of {made["from"]}')
+    print(f'{name}: cut from take {move["take"]} of {out["made"]["from"]}')
 
 
 def cut_cycle(path, name, args):

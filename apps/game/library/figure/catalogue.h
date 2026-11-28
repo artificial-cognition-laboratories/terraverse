@@ -37,6 +37,8 @@ struct Cycle
 	std::array<Frame, PHASES> at;
 	std::array<Down, PHASES> down; // low and still, in most of its strides
 	std::string about;             // where it came from: a prompt and seed, or a recording
+	float score = -1;              // a candidate's, 0..1 (bun sweep:motion); shipped, -1
+	std::string notes;             // and what its scoring noticed
 };
 
 // A move played once.
@@ -50,6 +52,8 @@ struct Clip
 	std::vector<Frame> at;
 	std::vector<Down> down;
 	std::string about;
+	float score = -1;
+	std::string notes;
 };
 
 // motion.json isn't there, or isn't what the figure needs: which file, and what's wrong with it.
@@ -67,9 +71,11 @@ public:
 		std::map<std::string, T> variants;
 	};
 
+	// Whether every role the figure plays must be there: motion.json's must, candidates needn't.
+	enum class Whole { REQUIRED, PARTIAL };
 	// Read from a file / from its text (`where` names it in errors). Throws CatalogueError.
-	static Catalogue load(const std::string &path);
-	static Catalogue parse(const std::string &text, const std::string &where);
+	static Catalogue load(const std::string &path, Whole whole = Whole::REQUIRED);
+	static Catalogue parse(const std::string &text, const std::string &where, Whole whole = Whole::REQUIRED);
 
 	// A role's chosen variant. Every role the figure plays is there (load made sure).
 	const Cycle &cycle(const std::string &role) const;
@@ -80,6 +86,10 @@ public:
 	const std::map<std::string, Role<Clip>> &clips() const { return m_clips; }
 	// The same, with another of a role's variants chosen. Throws CatalogueError if it hasn't that one.
 	Catalogue choosing(const std::string &role, const std::string &variant) const;
+	// The same, with `more`'s variants beside its own (candidates): a role it hasn't, whole; one it has keeps its choice.
+	Catalogue with(const Catalogue &more) const;
+	// The same, without one variant (rejected): a role choosing it goes back to its first.
+	Catalogue without(const std::string &role, const std::string &variant) const;
 
 private:
 	std::map<std::string, Role<Cycle>> m_cycles;

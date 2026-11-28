@@ -208,6 +208,8 @@ def main():
     mean = [[[sum(c[ph][j][k] for c in cycles) / len(cycles) for k in range(3)] for j in range(J)] for ph in range(PHASES)]
     # closed: what's left between its end and its start spread over the stride, so it runs on with no jump
     end = [[sum(e[j][k] for e in ends) / len(ends) for k in range(3)] for j in range(J)]
+    seam = max(length(sub(end[j], mean[0][j])) for j in range(J))  # legs: how far apart its ends were, closed below
+    spread = (max(periods) - min(periods)) / (sum(periods) / len(periods))  # how much its strides differ in length
     for ph in range(PHASES):
         for j in range(J):
             for k in range(3):
@@ -216,7 +218,7 @@ def main():
     ways = [st[5] for st in kept]
     way = math.degrees(math.atan2(sum(math.sin(math.radians(w)) for w in ways), sum(math.cos(math.radians(w)) for w in ways)))
     json.dump({'name': name, 'joints': names, 'strides': len(cycles), 'pace': sum(speeds) / len(speeds), 'way': way,
-               'period': sum(periods) / len(periods), 'leg_cm': leg, 'phases': mean, 'down': down_at}, sys.stdout)
+               'period': sum(periods) / len(periods), 'leg_cm': leg, 'seam': seam, 'spread': spread, 'phases': mean, 'down': down_at}, sys.stdout)
     shown = ''.join('B' if d[0] and d[1] else 'R' if d[0] else 'L' if d[1] else '-' for d in down_at)
     print(f"{name}: {len(cycles)} strides of {len(every)} straight, {usual:.3f} s usual, pace {sum(speeds) / len(speeds):.2f} legs/s, "
           f"period {sum(periods) / len(periods):.3f} s, going {way:.0f} degrees, feet {shown}", file=sys.stderr)

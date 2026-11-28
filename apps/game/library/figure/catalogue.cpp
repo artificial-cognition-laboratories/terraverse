@@ -33,17 +33,17 @@ template <typename T, size_t N> void require(const std::map<std::string, Catalog
 
 } // namespace
 
-Catalogue Catalogue::load(const std::string &path)
+Catalogue Catalogue::load(const std::string &path, Whole whole)
 {
 	std::ifstream in(path, std::ios::binary);
 	if (!in)
 		throw CatalogueError(path + ": can't be read (the figure's moves: bun bake:motion writes it)");
 	std::ostringstream text;
 	text << in.rdbuf();
-	return parse(text.str(), path);
+	return parse(text.str(), path, whole);
 }
 
-Catalogue Catalogue::parse(const std::string &text, const std::string &where)
+Catalogue Catalogue::parse(const std::string &text, const std::string &where, Whole whole)
 {
 	Json::Value root;
 	std::string errors;
@@ -60,8 +60,10 @@ Catalogue Catalogue::parse(const std::string &text, const std::string &where)
 	Catalogue c;
 	c.m_cycles = read::roles<Cycle>(read::field(root, "cycles", where), where + ": cycles", read::cycle);
 	c.m_clips = read::roles<Clip>(read::field(root, "clips", where), where + ": clips", read::clip);
-	require(c.m_cycles, CYCLE_ROLES, where + ": cycles");
-	require(c.m_clips, CLIP_ROLES, where + ": clips");
+	if (whole == Whole::REQUIRED) {
+		require(c.m_cycles, CYCLE_ROLES, where + ": cycles");
+		require(c.m_clips, CLIP_ROLES, where + ": clips");
+	}
 	return c;
 }
 
@@ -91,6 +93,42 @@ Catalogue Catalogue::choosing(const std::string &role, const std::string &varian
 	};
 	if (!pick(next.m_cycles) && !pick(next.m_clips))
 		throw CatalogueError("no move " + role);
+	return next;
+}
+
+Catalogue Catalogue::with(const Catalogue &more) const
+{
+	Catalogue next = *this;
+	const auto add = [](auto &into, const auto &from) {
+		for (const auto &[role, r] : from) {
+			auto have = into.find(role);
+			if (have == into.end())
+				into.emplace(role, r);
+			else
+				have->second.variants.insert(r.variants.begin(), r.variants.end()); // (a name it has stays its own)
+		}
+	};
+	add(next.m_cycles, more.m_cycles);
+	add(next.m_clips, more.m_clips);
+	return next;
+}
+
+Catalogue Catalogue::without(const std::string &role, const std::string &variant) const
+{
+	Catalogue next = *this;
+	const auto drop = [&](auto &roles) {
+		auto r = roles.find(role);
+		if (r == roles.end() || !r->second.variants.count(variant))
+			return false;
+		if (r->second.variants.size() == 1)
+			throw CatalogueError(role + " has only " + variant + ": nothing would be left to play");
+		r->second.variants.erase(variant);
+		if (r->second.chosen == variant)
+			r->second.chosen = r->second.variants.begin()->first;
+		return true;
+	};
+	if (!drop(next.m_cycles) && !drop(next.m_clips))
+		throw CatalogueError("no " + role + "/" + variant);
 	return next;
 }
 
@@ -165,7 +203,8 @@ Down read::down(const Json::Value &v, const std::string &at)
 
 Cycle read::cycle(const Json::Value &v, const std::string &at)
 {
-	Cycle c{ number(v, "pace", at), number(v, "period", at), whole(v, "strides", at), number(v, "way", at), {}, {}, text(v, "about", at) };
+	Cycle c{ number(v, "pace", at), number(v, "period", at), whole(v, "strides", at), number(v, "way", at), {}, {}, text(v, "about", at),
+		v.isMember("score") ? number(v, "score", at) : -1.f, v.isMember("notes") ? text(v, "notes", at) : std::string() };
 	const Json::Value &phases = field(v, "phases", at), &down = field(v, "down", at);
 	if (!phases.isArray() || phases.size() != PHASES || !down.isArray() || down.size() != PHASES)
 		throw CatalogueError(at + ": " + std::to_string(PHASES) + " phases wanted");
@@ -182,7 +221,8 @@ Clip read::clip(const Json::Value &v, const std::string &at)
 	if (!frames.isArray() || frames.size() < 2 || !down.isArray() || down.size() != frames.size())
 		throw CatalogueError(at + ": frames and down, as many of each, at least 2");
 	Clip c{ number(v, "fps", at), (int)frames.size(), whole(v, "off", at), whole(v, "back", at), whole(v, "hit", at),
-		number(v, "pace", at), {}, {}, text(v, "about", at) };
+		number(v, "pace", at), {}, {}, text(v, "about", at), v.isMember("score") ? number(v, "score", at) : -1.f,
+		v.isMember("notes") ? text(v, "notes", at) : std::string() };
 	for (int f = 0; f < c.frames; f++) {
 		c.at.push_back(frame(frames[f], at + ": frame " + std::to_string(f)));
 		c.down.push_back(read::down(down[f], at + ": frame " + std::to_string(f)));

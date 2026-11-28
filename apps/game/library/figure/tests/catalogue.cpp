@@ -43,7 +43,7 @@ TEST_CASE("TheBakedCatalogueHasEveryRole")
 	for (const char *role : CLIP_ROLES)
 		CHECK(c.clip(role).frames == (int)c.clip(role).at.size());
 	// the generated gaits chosen, the mocap they replaced kept beside them
-	CHECK(c.cycles().at("walk").chosen == "kimodo");
+	CHECK(c.cycle("walk").about.rfind("Kimodo", 0) == 0);
 	CHECK(c.cycles().at("walk").variants.count("mocap") == 1);
 }
 
@@ -80,4 +80,24 @@ TEST_CASE("AClipPlayingKeepsTheCatalogueItCameFrom")
 	CHECK_FALSE(first.expired());    // the jump still holds what it's playing
 	moves.stop();
 	CHECK(first.expired());
+}
+
+TEST_CASE("CandidatesSitBesideWhatShips")
+{
+	const Catalogue c = Catalogue::parse(baked(), "motion.json");
+	// a candidates file has some roles, not all: only partial will take it
+	std::string text = baked();
+	const std::string walk = "\"walk\":";
+	text.replace(text.find(walk), walk.size(), "\"amble\":");
+	CHECK_THROWS_AS(Catalogue::parse(text, "test"), CatalogueError);
+	const Catalogue partial = Catalogue::parse(text, "test", Catalogue::Whole::PARTIAL);
+	const Catalogue both = c.with(partial);
+	CHECK(both.cycles().count("amble") == 1);                                     // a role it hadn't, whole
+	CHECK(both.cycles().at("walk").chosen == c.cycles().at("walk").chosen);       // one it had keeps its choice
+	// rejected: gone, and a role choosing it goes back to another
+	const Catalogue chose = c.choosing("walk", "mocap");
+	const Catalogue left = chose.without("walk", "mocap");
+	CHECK(left.cycles().at("walk").variants.count("mocap") == 0);
+	CHECK(left.cycles().at("walk").chosen != "mocap");
+	CHECK_THROWS_AS(c.without("sprint", c.cycles().at("sprint").chosen), CatalogueError); // (its only one)
 }

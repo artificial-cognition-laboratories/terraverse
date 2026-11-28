@@ -39,6 +39,7 @@
 
     "palette": "bash scripts/bake/palette.sh",
     "bake:motion": "python3 -I scripts/bake/motion/bake.py",
+    "sweep:motion": "python3 -I scripts/bake/motion/bake.py --sweep",
     "pose-sheet": "bash library/figure/tools/pose-sheet.sh",
     "perf:gen": "bash tests/checks/perf-gen.sh",
     "perf:planetarium": "bun tests/checks/perf-planetarium/index.ts",

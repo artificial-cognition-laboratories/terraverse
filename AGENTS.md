@@ -327,6 +327,7 @@ bun perf:gen            # where making a world spends its time, by step, cold an
 bun palette             # re-bake palette.json after changing blocks, textures or species
 bun check:palette       # fails if palette.json is stale
 bun bake:motion         # the figure's moves (scripts/bake/motion/library.json): Kimodo's takes, the preview, assets/game/motion.json (.agents/planning/motion-library.md); bun run stage after
+bun sweep:motion [role] # the night's work: sweeps.json generated, cut and scored into candidates the debugger's Body tab lists to keep or reject
 bun check:motion        # fails if motion.json isn't what frozen/ makes
 bun pose-sheet          # the figure's moves as PNGs
 .output/bin/terraverse --planetarium TF9.dGVycmE                                     # the planet viewer alone

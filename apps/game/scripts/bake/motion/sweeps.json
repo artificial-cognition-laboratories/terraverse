@@ -1,0 +1,60 @@
+{
+  "_": "What the night generates (bun bake:motion --sweep): each sweep a role, the kind of move it is (how it's cut and scored), its prompts by name, the seeds each is made with (four takes a seed), and what a good take of it is (expect). Every take is cut and scored into .output/motion/candidates.json, and the Body tab lists them to keep or reject (picks.json). Variants are named <prompt>-s<seed>-t<take>.",
+  "kinds": {
+    "cycle": "a stride, looped (cycles.py); expect.pace: legs/s it should go at",
+    "jump": "off the ground and back (clip.py); expect.air: seconds it should be up",
+    "strike": "a punch, elbow, knee or kick (clip.py --strike <joint>): cut around where that end is furthest out"
+  },
+  "sweeps": [
+    { "role": "walk", "kind": "cycle", "duration": 10, "seeds": [1], "expect": { "pace": [0.7, 1.2] },
+      "prompts": { "relaxed": "a person walks forward in a straight line at a steady, relaxed pace" } },
+    { "role": "walk", "kind": "cycle", "duration": 10, "seeds": [1, 2], "expect": { "pace": [0.6, 1.3] },
+      "prompts": {
+        "stroll": "a person strolls forward in a straight line at a slow, relaxed, unhurried pace",
+        "brisk": "a person walks forward briskly in a straight line, with purpose",
+        "strut": "a person struts forward confidently in a straight line, chest up, swinging their arms",
+        "tired": "a tired person trudges forward slowly in a straight line, shoulders slumped",
+        "wary": "a person walks forward cautiously in a straight line, looking around, a little crouched" } },
+    { "role": "jog", "kind": "cycle", "duration": 10, "seeds": [1, 2], "expect": { "pace": [1.8, 2.7] },
+      "prompts": {
+        "easy": "a person jogs forward in a straight line at a steady, easy pace",
+        "light": "a person jogs forward lightly on their toes in a straight line" } },
+    { "role": "run", "kind": "cycle", "duration": 10, "seeds": [1, 2], "expect": { "pace": [3.6, 4.8] }, "path": { "speed": 4.0, "ramp": 2 },
+      "prompts": { "fast": "a person runs forward in a straight line at a steady, fast pace" } },
+    { "role": "sprint", "kind": "cycle", "duration": 10, "seeds": [1, 2, 3], "expect": { "pace": [5.2, 6.2] }, "path": { "speed": 5.5, "ramp": 2.5 },
+      "prompts": { "flat_out": "a person sprints forward in a straight line as fast as they can" } },
+    { "role": "jump", "kind": "jump", "duration": 4, "seeds": [1], "expect": { "air": [0.15, 0.8] },
+      "prompts": {
+        "up": "a person stands still, then jumps straight up as high as they can, and lands on both feet",
+        "forward": "a person stands still, then jumps forward as far as they can with both feet, and lands",
+        "hop": "a person stands still, then does a small quick hop in place, and lands" } },
+    { "role": "jump_jog", "kind": "jump", "duration": 6, "seeds": [2], "expect": { "air": [0.4, 0.9] }, "path": { "speed": 3.0, "ramp": 1.5 },
+      "prompts": {
+        "puddle": "a person jogs forward, then jumps high over a puddle with both arms up, lands, and jogs on",
+        "hurdle": "a person jogs forward and leaps over a low hurdle, high off the ground, then keeps jogging" } },
+    { "role": "jump_run", "kind": "jump", "duration": 6, "seeds": [1], "expect": { "air": [0.5, 1.1] }, "path": { "speed": 4.5, "ramp": 2 },
+      "prompts": { "run": "a person runs forward fast in a straight line, leaps forward off one foot over a gap, lands and keeps running" } },
+    { "role": "jab", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "LeftWrist"],
+      "prompts": { "orthodox": "a boxer in an orthodox stance throws a quick left jab and returns to guard" } },
+    { "role": "cross", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "RightWrist"],
+      "prompts": { "orthodox": "a boxer in an orthodox stance throws a hard straight right cross, turning the hips, and returns to guard" } },
+    { "role": "hook_lead", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "LeftWrist"],
+      "prompts": { "orthodox": "a boxer in an orthodox stance throws a left hook to the head and returns to guard" } },
+    { "role": "uppercut_rear", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "RightWrist"],
+      "prompts": { "orthodox": "a boxer in an orthodox stance throws a right uppercut and returns to guard" } },
+    { "role": "elbow_rear", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "RightElbow"],
+      "prompts": { "orthodox": "a Muay Thai fighter throws a horizontal right elbow strike and returns to guard" } },
+    { "role": "knee_rear", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "RightKnee"],
+      "prompts": { "orthodox": "a Muay Thai fighter drives a straight right knee forward and returns to guard" } },
+    { "role": "roundhouse_rear", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "RightAnkle"],
+      "prompts": { "body": "a Muay Thai fighter throws a right roundhouse kick to the body with the shin, turning through, and returns to guard" } },
+    { "role": "teep_lead", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "LeftAnkle"],
+      "prompts": { "orthodox": "a Muay Thai fighter throws a front push kick with the left leg and returns to guard" } },
+    { "role": "low_kick_rear", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "RightAnkle"],
+      "prompts": { "orthodox": "a Muay Thai fighter throws a low right kick to the thigh and returns to guard" } },
+    { "role": "vault", "kind": "jump", "duration": 4, "seeds": [1], "expect": { "air": [0.2, 0.9] },
+      "prompts": { "one_hand": "a person runs up to a waist-high wall, puts one hand on it and vaults over, landing and running on" } },
+    { "role": "throw", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "RightWrist"],
+      "prompts": { "overarm": "a person throws a stone overarm with their right hand" } }
+  ]
+}

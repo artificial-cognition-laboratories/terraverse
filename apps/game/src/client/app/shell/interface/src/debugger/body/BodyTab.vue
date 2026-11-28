@@ -47,13 +47,15 @@ const step = (by: number) => {
                     <h4>{{ g.title }}</h4>
                     <button v-for="r in g.roles" :key="r.role" :class="{ on: r.role === picked }" @click="picked = r.role">
                         <span class="name">{{ r.role.replaceAll("_", " ") }}</span>
+                        <span v-if="r.variants.some((v) => v.score !== undefined && !v.kept)" class="new" :title="`${r.variants.filter((v) => v.score !== undefined && !v.kept).length} candidates to look at`">{{ r.variants.filter((v) => v.score !== undefined && !v.kept).length }}</span>
                         <span class="variant" :class="{ off: r.chosen !== r.default }" :title="r.chosen !== r.default ? `trying ${r.chosen}; ${r.default} ships` : ''">{{ r.chosen }}</span>
                     </button>
                 </section>
             </nav>
             <div class="main">
                 <VariantList v-if="role" :role="role" :saves="body.motion.value.saves"
-                    @choose="(v) => role && run(body.choose(role.role, v))" @make-default="role && run(body.makeDefault(role.role))" />
+                    @choose="(v) => role && run(body.choose(role.role, v))" @make-default="role && run(body.makeDefault(role.role))"
+                    @keep="(v) => role && run(body.keep(role.role, v))" @reject="(v) => role && run(body.reject(role.role, v))" />
                 <p v-if="error" class="error">{{ error }}</p>
                 <FigureNow :figure="body.figure.value" :picked="picked" />
             </div>
@@ -73,6 +75,7 @@ h4 { margin: 10px 12px 4px; font-size: 10px; font-weight: 600; letter-spacing: 0
 .roles button.on { background: var(--dt-held); color: var(--dt-ink); }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .variant { flex: none; font-size: 10px; color: var(--dt-faint); }
+.new { flex: none; margin-left: auto; padding: 0 4px; font-size: 10px; color: var(--dt-ink); background: var(--dt-held); border: 1px solid var(--dt-accent); }
 .variant.off { color: var(--dt-warn); }
 .main { flex: 1; min-width: 0; overflow-y: auto; }
 .error { margin: 8px 14px 0; padding: 6px 8px; font-size: 11px; color: var(--dt-error); background: var(--dt-error-bg); }

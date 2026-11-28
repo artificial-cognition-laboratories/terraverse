@@ -10,7 +10,13 @@
 std::unique_ptr<figure::Library> loadMotion()
 {
 	const std::string path = porting::path_share + DIR_DELIM "games" DIR_DELIM + g_settings->get("game_id") + DIR_DELIM "motion.json";
-	return std::make_unique<figure::Library>(figure::Catalogue::load(path));
+	figure::Catalogue catalogue = figure::Catalogue::load(path);
+#if RUN_IN_PLACE && !TERRAVERSE_RELEASE
+	const std::string candidates = porting::path_share + DIR_DELIM "motion" DIR_DELIM "candidates.json";
+	if (fs::PathExists(candidates))
+		catalogue = catalogue.with(figure::Catalogue::load(candidates, figure::Catalogue::Whole::PARTIAL));
+#endif
+	return std::make_unique<figure::Library>(std::move(catalogue));
 }
 
 std::string motionPicksPath()
