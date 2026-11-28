@@ -23,14 +23,20 @@ int corner(const std::array<Column, 4> &around, size_t own)
 {
 	const int mine = around[own].top;
 
-	// natural ground all round: one field, the fine heights' plain average
-	// (no higher than the cell over the column's top: where it would be, the
-	// walls meet it; no lower than its loose blocks reach, which the top clamps)
+	// natural ground all round: one field, the fine heights' plain average,
+	// held to what every column there can reach: no more than a block over the
+	// lowest's top (a top rises at most into the cell over it), no more than
+	// REACH under the highest's (how far a field cuts down). Both are the four
+	// columns', not this one's, so every column at the corner agrees: a drop
+	// is taken up by the high side cutting down, not a wall where they met.
 	if (std::all_of(around.begin(), around.end(), [](const Column &c) { return c.natural(); })) {
-		int sum = 0;
-		for (const Column &c : around)
+		int sum = 0, low = around[0].top, high = around[0].top;
+		for (const Column &c : around) {
 			sum += c.fine();
-		return std::clamp(int(std::lround(sum / 4.0)), (mine - REACH) * STEPS, (mine + 1) * STEPS);
+			low = std::min(low, c.top);
+			high = std::max(high, c.top);
+		}
+		return std::clamp(int(std::lround(sum / 4.0)), (high - REACH) * STEPS, std::max((high - REACH) * STEPS, (low + 1) * STEPS));
 	}
 
 	// the clusters: from the lowest up, a new one where a surface is more

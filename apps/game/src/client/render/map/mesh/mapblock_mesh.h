@@ -96,6 +96,11 @@ struct MeshMakeData
 	void setCrack(int crack_level, v3s16 crack_pos);
 };
 
+// Terraverse: how many map blocks round a mesh it reads, across and up and
+// down: the ground's field reads a column's surface up to ground::REACH over
+// and under a block it cuts, which is that far again under its top
+constexpr s16 MESH_HALO = 1, MESH_HALO_Y = 2;
+
 struct MeshCollector;
 // Terraverse: an atlas's mesh, its vertices (BS, from the block's lowest
 // node) put on the planet by its grid's chart, round the block's middle

@@ -756,8 +756,10 @@ void MapblockMeshGenerator::drawSolidNode()
 		v3s16 p2 = p1 + tile_dirs[face];
 		MapNode neighbor = data->m_vmanip.getNodeRefUnsafeCheckFlags(p2);
 		content_t n2 = neighbor.getContent();
-		// Terraverse: a cut node covers only some of the face
-		if (cutShape(p2)) {
+		// Terraverse: a cut node, or smoothed ground (a top, a slice of the
+		// field), covers only some of the face: a whole block beside a
+		// slice shows its side over the field, or the sky shows through
+		if (cutShape(p2) || (!LIQUID && !shape && groundTop(p2))) {
 			add_face(face, neighbor, !LIQUID);
 			continue;
 		}

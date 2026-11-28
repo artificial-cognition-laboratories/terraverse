@@ -32,7 +32,7 @@ QueuedMeshUpdate::~QueuedMeshUpdate()
 
 void QueuedMeshUpdate::retrieveBlocks(Map *map, u16 cell_size)
 {
-	const size_t total = (cell_size+2)*(cell_size+2)*(cell_size+2);
+	const size_t total = size_t(cell_size + 2 * MESH_HALO) * (cell_size + 2 * MESH_HALO) * (cell_size + 2 * MESH_HALO_Y);
 	if (map_blocks.empty())
 		map_blocks.resize(total);
 	else
@@ -41,9 +41,9 @@ void QueuedMeshUpdate::retrieveBlocks(Map *map, u16 cell_size)
 	v3s16 pos;
 	// order is not important, but it must be consistent
 	// note the extra margin!
-	for (pos.X = p.X - 1; pos.X <= p.X + cell_size; pos.X++)
-	for (pos.Z = p.Z - 1; pos.Z <= p.Z + cell_size; pos.Z++)
-	for (pos.Y = p.Y - 1; pos.Y <= p.Y + cell_size; pos.Y++) {
+	for (pos.X = p.X - MESH_HALO; pos.X < p.X + cell_size + MESH_HALO; pos.X++)
+	for (pos.Z = p.Z - MESH_HALO; pos.Z < p.Z + cell_size + MESH_HALO; pos.Z++)
+	for (pos.Y = p.Y - MESH_HALO_Y; pos.Y < p.Y + cell_size + MESH_HALO_Y; pos.Y++) {
 		if (!map_blocks[i]) {
 			MapBlock *block = map->getBlockNoCreateNoEx(pos);
 			if (block) {
@@ -608,9 +608,16 @@ void MeshUpdateManager::updateBlock(Map *map, v3s16 p, bool ack_block_to_server,
 	// Terraverse: every neighbour, edges and corners too: the ground's shape
 	// reads the columns round a block (ground::Ground), across them (was:
 	// only with smooth lighting)
-	if (update_neighbors)
+	if (update_neighbors) {
 		for (v3s16 dp : g_26dirs)
 			m_queue_in.addBlock(map, p + dp, false, urgent, true);
+		// and the meshes that read it from further up and down (MESH_HALO_Y)
+		for (s16 dy = 2; dy <= MESH_HALO_Y; dy++)
+			for (s16 dx = -1; dx <= 1; dx++)
+				for (s16 dz = -1; dz <= 1; dz++)
+					for (s16 sign : { -1, 1 })
+						m_queue_in.addBlock(map, p + v3s16(dx, sign * dy, dz), false, urgent, true);
+	}
 	deferUpdate();
 }
 

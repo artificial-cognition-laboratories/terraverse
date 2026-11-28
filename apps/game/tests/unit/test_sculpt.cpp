@@ -218,7 +218,7 @@ void TestSculpt::testSlopeDugFromItsShape()
 	auto height = [](int x) { return 2 + int(std::floor(x / 3.f)); };
 	for (s16 x = -16; x < 16; x++)
 		for (s16 z = -16; z < 16; z++)
-			for (s16 y = -16; y < 16; y++)
+			for (s16 y = -32; y < 32; y++) // (the field reads ground::REACH up and down)
 				map.setNode({ x, y, z }, MapNode(y < height(x) ? w.dirt : CONTENT_AIR));
 
 	const v3s16 p(6, height(6) - 1, 0); // the foot of a step: lowered
@@ -263,7 +263,7 @@ void TestSculpt::testUndo()
 	auto height = [](int x) { return 2 + int(std::floor(x / 3.f)); };
 	for (s16 x = -16; x < 16; x++)
 		for (s16 z = -16; z < 16; z++)
-			for (s16 y = -16; y < 16; y++)
+			for (s16 y = -32; y < 32; y++) // (the field reads ground::REACH up and down)
 				map.setNode({ x, y, z }, MapNode(y < height(x) ? w.dirt : CONTENT_AIR));
 	const v3s16 p(5, height(5) - 1, 0); // under a step: it rises into the cell above
 	const std::optional<ground::Top> smooth = map.groundTop(p);

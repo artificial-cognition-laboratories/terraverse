@@ -47,8 +47,12 @@ field.
   the generator keeps every walkable top's rise; a natural solid (`Column::natural`, its rise
   kept) joins the average and is cut, and slices run through rock as through loose blocks. Built
   rock (no rise) keeps its block. Test `testNaturalRockFollowsTheField`; atlas-dig passes.
-- Known: the low side of a corner rises at most a block over its top, so drops over two blocks
-  still meet in walls; phase 2 (loose ground no steeper than it holds) is what removes them.
+- **Drops and depth (2026-11-28).** A corner's clamp is the four columns' own (high − REACH to low
+  + 1), so both sides of a drop agree; dunes in sixteenths. `REACH` 3 → 15: a column standing up to
+  15 blocks over its neighbours is cut all the way down (`testAPillarIsCutThrough`); the mesher
+  reads two map blocks up and down (`MESH_HALO_Y`), an edit remeshes that far, the machines' ground
+  read takes 32 nodes up and down. A whole block beside cut ground draws its side (sky showed
+  through). Still to do: the angle of repose (loose ground too steep shows what's under it).
 
 ## Costs to measure
 

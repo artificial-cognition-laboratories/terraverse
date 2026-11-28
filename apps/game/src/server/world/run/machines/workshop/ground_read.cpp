@@ -11,14 +11,15 @@
 
 namespace workshop {
 
-static_assert(GroundSnapshot::MARGIN == 1 + ground::REACH + 2, "the margin is what smoothing reaches");
+static_assert(GroundSnapshot::MARGIN_Y == 2 * ground::REACH + 2, "the margin is what smoothing reaches");
+static_assert(GroundSnapshot::MARGIN_Y <= 2 * MAP_BLOCKSIZE, "read from the two blocks over and under");
 
 int GroundSnapshot::index(v3s16 p) const
 {
-	const v3s16 r = p - m_block * MAP_BLOCKSIZE + v3s16(MARGIN);
-	if (r.X < 0 || r.Y < 0 || r.Z < 0 || r.X >= SIDE || r.Y >= SIDE || r.Z >= SIDE)
+	const v3s16 r = p - m_block * MAP_BLOCKSIZE + v3s16(MARGIN, MARGIN_Y, MARGIN);
+	if (r.X < 0 || r.Y < 0 || r.Z < 0 || r.X >= SIDE || r.Y >= SIDE_Y || r.Z >= SIDE)
 		return -1;
-	return (r.Z * SIDE + r.Y) * SIDE + r.X;
+	return (r.Z * SIDE_Y + r.Y) * SIDE + r.X;
 }
 
 MapNode GroundSnapshot::node(v3s16 p) const
@@ -42,10 +43,10 @@ std::optional<GroundSnapshot> GroundSnapshot::take(Map &map, v3s16 block)
 	if (!own)
 		return std::nullopt;
 	GroundSnapshot s(block);
-	s.m_nodes.assign(SIDE * SIDE * SIDE, MapNode(CONTENT_IGNORE));
+	s.m_nodes.assign(CELLS, MapNode(CONTENT_IGNORE));
 	// the blocks the margin reaches into, a block at a time: one lookup each
 	for (s16 bz = block.Z - 1; bz <= block.Z + 1; bz++)
-		for (s16 by = block.Y - 1; by <= block.Y + 1; by++)
+		for (s16 by = block.Y - 2; by <= block.Y + 2; by++)
 			for (s16 bx = block.X - 1; bx <= block.X + 1; bx++) {
 				const v3s16 bp(bx, by, bz);
 				MapBlock *b = bp == block ? own : map.getBlockNoCreateNoEx(bp);
@@ -82,8 +83,8 @@ std::vector<aabb3f> GroundSnapshot::boxes(const NodeDefManager *ndef, const plan
 	std::vector<aabb3f> nb;
 	const v3s16 base = m_block * MAP_BLOCKSIZE;
 	// each node's ground as smoothing sees it, and whether the atlas cuts it, found once
-	std::vector<MapNode> seen(SIDE * SIDE * SIDE);
-	std::vector<s8> seen_known(SIDE * SIDE * SIDE, -1); // -1 unread; else whether it's a cube (atlas's cut)
+	std::vector<MapNode> seen(CELLS);
+	std::vector<s8> seen_known(CELLS, -1); // -1 unread; else whether it's a cube (atlas's cut)
 	auto cell = [&](v3s16 q) -> int {
 		const int i = index(q);
 		if (i >= 0 && seen_known[i] < 0) {

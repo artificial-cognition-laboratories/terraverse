@@ -38,9 +38,12 @@ public:
 	// `atlas` (none: not a planet) outlive the call; both are read only.
 	std::vector<aabb3f> boxes(const NodeDefManager *ndef, const planet::Atlas *atlas, Seam seam) const;
 
-	// The margin round the block it holds: what a loose node's smoothing reads.
-	static constexpr int MARGIN = 6; // 1 + ground::REACH + 2
-	static constexpr int SIDE = 16 + 2 * MARGIN;
+	// The margin round the block it holds: what a loose node's smoothing
+	// reads. Across, the columns round its corners; up and down, a slice
+	// looks ground::REACH up to its top, and its top REACH + 1 round that.
+	static constexpr int MARGIN = 6, MARGIN_Y = 2 * 15 + 2;
+	static constexpr int SIDE = 16 + 2 * MARGIN, SIDE_Y = 16 + 2 * MARGIN_Y;
+	static constexpr int CELLS = SIDE * SIDE * SIDE_Y;
 
 private:
 	GroundSnapshot(v3s16 block) : m_block(block) {}
@@ -51,7 +54,7 @@ private:
 	int index(v3s16 p) const; // -1 past the margin
 
 	v3s16 m_block;
-	std::vector<MapNode> m_nodes; // SIDE³, from the margin's least corner
+	std::vector<MapNode> m_nodes; // CELLS, from the margin's least corner
 	std::unordered_map<int, shape::Shape> m_shapes; // by index: the cut nodes
 	std::unordered_map<int, s8> m_rises; // by index: where loose nodes' ground stands (ground::Rises)
 };

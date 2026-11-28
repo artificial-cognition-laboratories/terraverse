@@ -290,7 +290,7 @@ void TestMapblockMeshGenerator::testSmoothedGroundHasNoHoles()
 	const content_t dirt = gamedef.addSimpleNode("dirt", 13, true);
 	gamedef.finalize();
 
-	const s16 N = 16, M = 6; // the block, and a margin round it
+	const s16 N = 16, M = 6, MY = 32; // the block, and a margin round it (up and down: the field's reach)
 	std::map<std::pair<int, int>, std::pair<int, bool>> columns; // top, solid
 	for (int x = -M; x < N + M; x++)
 		for (int z = -M; z < N + M; z++) {
@@ -304,7 +304,7 @@ void TestMapblockMeshGenerator::testSmoothedGroundHasNoHoles()
 	data.m_enable_water_reflections = false;
 	data.m_blockpos = {0, 0, 0};
 	for (s16 x = -M; x < N + M; x++)
-	for (s16 y = -M; y < N + M; y++)
+	for (s16 y = -MY; y < N + MY; y++)
 	for (s16 z = -M; z < N + M; z++) {
 		auto [top, solid] = columns[{ x, z }];
 		data.m_vmanip.setNode({x, y, z}, {content_t(y < top ? (solid ? stone : dirt) : CONTENT_AIR), 0, 0});
@@ -418,7 +418,7 @@ void TestMapblockMeshGenerator::testNoHolesWhereDetailChanges()
 	const content_t dirt = gamedef.addSimpleNode("dirt", 13, true);
 	gamedef.finalize();
 
-	const s16 N = 16, M = 6;
+	const s16 N = 16, M = 6, MY = 32; // (up and down: the field's reach)
 	std::map<std::pair<int, int>, int> tops;
 	for (int x = -M; x < 2 * N + M; x++)
 		for (int z = -M; z < N + M; z++)
@@ -438,7 +438,7 @@ void TestMapblockMeshGenerator::testNoHolesWhereDetailChanges()
 			data.m_blockpos = {bx, 0, 0};
 			data.m_detail = detail;
 			for (s16 x = N * bx - M; x < N * (bx + 1) + M; x++)
-			for (s16 y = -M; y < N + M; y++)
+			for (s16 y = -MY; y < N + MY; y++)
 			for (s16 z = -M; z < N + M; z++)
 				data.m_vmanip.setNode({x, y, z}, {content_t(y < tops[{ x, z }] ? dirt : CONTENT_AIR), 0, 0});
 			MeshCollector col{{}};

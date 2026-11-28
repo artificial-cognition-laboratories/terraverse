@@ -74,10 +74,12 @@ struct Column
 // column `own` of the four there.
 int corner(const std::array<Column, 4> &around, size_t own);
 
-// How far a column's surface is looked for, up and down: a cluster of four
-// columns spans at most 3, so anything further can't change a corner; and
-// how many blocks under its top natural ground's field may run down through.
-constexpr int REACH = 3;
+// How far a column's surface is looked for, up and down, and how many blocks
+// under its top natural ground's field may run down through: a drop between
+// neighbours deeper than this is the only place a block's flat side shows.
+// (15: a slice looks 15 up, its surface 16 round that: within the mesher's
+// two-block halo up and down, MESH_HALO_Y.)
+constexpr int REACH = 15;
 
 /*
 	A smoothed block's top, in voxels: STEPS × STEPS columns of a sixteenth,
@@ -278,7 +280,9 @@ std::optional<Top> Ground::surface(const Get &get, const Cube &cube, const Rise 
 			// here (its cluster reaches beyond REACH): its lowest, so the
 			// wall reaches into its ground rather than short of it
 			const Column &n = cols[a][b];
-			t.sides[s][k] = ((n.kind == Kind::Loose || n.natural()) && own - n.top >= 2)
+			// (natural on both sides: one field, its corner is read as is)
+			const bool field = cols[1][1].natural() && n.natural();
+			t.sides[s][k] = (!field && (n.kind == Kind::Loose || n.natural()) && own - n.top >= 2)
 					? (n.top - 1) * STEPS - base
 					: at(a, b, cx - SIDE_DIR[s][0], cz - SIDE_DIR[s][1]) - base;
 		}

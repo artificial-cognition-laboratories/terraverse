@@ -850,11 +850,11 @@ void World::dunes(const Place &at, fix surf, int32_t strand, Ground &out) const
 	if (amount <= 0)
 		return;
 	const fix high = amount * DUNE_HIGH;
-	int32_t dune;
+	fix dune; // (blocks, fixed: to a sixteenth on the ground, sprint 129; in whole blocks they were stairs)
 	const int64_t tile = t_least > 0 ? blocksFine(t_least) : 0;
 	if (tile * 2 >= toFix(DUNE_WAVE)) {
 		// a far tile wider than half a wave: the field's mean, not its ridges
-		dune = floorInt(high / 2);
+		dune = high / 2;
 	} else {
 		const Sphere::Spot spot = gridSphere().spot(d);
 		const int64_t blocks = (int64_t)m_radius >> FRAC; // a radius, in blocks
@@ -874,12 +874,13 @@ void World::dunes(const Place &at, fix surf, int32_t strand, Ground &out) const
 			const fix h = t < DUNE_STOSS ? smooth(div(t, DUNE_STOSS)) : ONE - div(t - DUNE_STOSS, ONE - DUNE_STOSS);
 			sum += (int64_t)h * spot.weights[k];
 		}
-		dune = floorInt(mul((fix)(sum >> FRAC), high));
+		dune = mul((fix)(sum >> FRAC), high);
 	}
-	if (dune <= 0 && amount < HALF)
+	if (dune < ONE && amount < HALF)
 		return;
-	out.terrain += dune;
-	out.dune = dune;
+	const int32_t before = out.terrain;
+	out.setFine(out.fine() + (dune >> (FRAC - 4)));
+	out.dune = std::max(0, out.terrain - before); // (its whole blocks, its sand's depth)
 	out.bare = false;
 	out.column.biome = erg >= fore ? Biome::Desert : Biome::Beach;
 }

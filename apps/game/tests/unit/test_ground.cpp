@@ -40,6 +40,8 @@ public:
 	void testRisesStandTheLandFine();
 	void testNaturalGroundIsOneField();
 	void testNaturalRockFollowsTheField();
+	void testADropMeetsAtOneHeight();
+	void testAPillarIsCutThrough();
 };
 
 static TestGround g_test_instance;
@@ -59,6 +61,8 @@ void TestGround::runTests(IGameDef *gamedef)
 	TEST(testRisesStandTheLandFine);
 	TEST(testNaturalGroundIsOneField);
 	TEST(testNaturalRockFollowsTheField);
+	TEST(testADropMeetsAtOneHeight);
+	TEST(testAPillarIsCutThrough);
 }
 
 namespace {
@@ -668,4 +672,43 @@ void TestGround::testNaturalRockFollowsTheField()
 	land.rises.erase(std::make_pair(0, 0));
 	UASSERT(!land.top(0, 0));
 	UASSERT(!land.at(0, 0, 0));
+}
+
+// A drop of three blocks in natural ground: the corners between are held to
+// what both sides reach (a block over the low side's top), the same seen from
+// either, so the high side cuts down to meet it and no wall stands between.
+void TestGround::testADropMeetsAtOneHeight()
+{
+	Land land;
+	for (int x = -6; x <= 6; x++)
+		for (int z = -6; z <= 6; z++) {
+			land.rises[{ x, z }] = 0;
+			if (x >= 1)
+				land.set(x, z, 3);
+		}
+	auto low = land.top(0, 0), high = land.top(1, 0);
+	UASSERT(low && high);
+	// (in the world's sixteenths: the low top block is y −1, the high one y 2)
+	UASSERTEQ(int, low->corners[1] - STEPS, STEPS);
+	UASSERTEQ(int, high->corners[0] + 2 * STEPS, STEPS);
+	UASSERTEQ(int, low->corners[3] - STEPS, high->corners[2] + 2 * STEPS);
+	// the high side's blocks under its top are cut where it comes down
+	auto slice = land.at(1, 1, 0);
+	UASSERT(slice);
+	UASSERT(slice->surface[0][8]);
+}
+
+// A natural column standing over its neighbours (a cliff's spur) is the
+// field all the way down: every block of it a slice, none a whole cube.
+void TestGround::testAPillarIsCutThrough()
+{
+	for (int h : { 4, 8, 12 }) {
+		Land land;
+		for (int x = -12; x <= 12; x++)
+			for (int z = -12; z <= 12; z++)
+				land.rises[{ x, z }] = 0;
+		land.set(0, 0, h, true);
+		for (int y = 0; y < h; y++)
+			UASSERT(land.at(0, y, 0)); // (12 was whole cubes past REACH 8)
+	}
 }
