@@ -17,6 +17,7 @@
 #include "src/client/render/map/mesh/content_mapblock.h"
 #include "src/shared/util/timing/tracy_wrapper.h"
 #include "src/client/render/map/mesh/collector.h"
+#include "src/client/render/map/mesh/bend.h"
 #include "src/client/render/renderingengine.h"
 #include <array>
 #include <algorithm>
@@ -812,128 +813,6 @@ u8 get_solid_sides(MeshMakeData *data)
 		}
 	}
 	return result;
-}
-
-/*
-	Terraverse: a cut cell (where a grid's territory ends inside it) is drawn
-	as the part of it in its territory (planet::Atlas::cut, what collision
-	and pointing take too): each of its triangles clipped by the cut's planes,
-	so two grids' cut cells meet on one surface. Its cut faces (where they show
-	what's across) are drawn by the generator on those planes. Each triangle's
-	node is the one its middle is in, a hair back from its face. In storage
-	axes, before the mesh is bent.
-*/
-static void clipToTerritory(MeshCollector &collector, const planet::Atlas &atlas, v3s16 low)
-{
-	if (atlas.interior({ low.X / MAP_BLOCKSIZE, low.Y / MAP_BLOCKSIZE, low.Z / MAP_BLOCKSIZE }))
-		return;
-	constexpr double ON = 1e-5; // a vertex this near the plane is on it (the cut face's are)
-	const planet::Atlas::Cuts &cuts = atlas.cutsIn({ low.X / MAP_BLOCKSIZE, low.Y / MAP_BLOCKSIZE, low.Z / MAP_BLOCKSIZE });
-	if (cuts.empty())
-		return;
-	// the block's cut cells, by their place in it
-	std::vector<const planet::Atlas::Cut *> cutAt((size_t)MAP_BLOCKSIZE * MAP_BLOCKSIZE * MAP_BLOCKSIZE, nullptr);
-	for (const planet::Atlas::CutCell &c : cuts)
-		cutAt[((size_t)(c.node.z - low.Z) * MAP_BLOCKSIZE + (c.node.y - low.Y)) * MAP_BLOCKSIZE + (c.node.x - low.X)] = &c.cut;
-	for (auto &layer : collector.prebuffers) {
-		// a clipped piece that won't fit its buffer's 16-bit indices goes to
-		// one of its own (fine ground and cut blocks fill buffers near full)
-		std::vector<PreMeshBuffer> spilled;
-		for (PreMeshBuffer &buf : layer) {
-			const size_t mine = spilled.size(); // this buffer's spill starts here: its material
-			std::vector<u16> kept;
-			kept.reserve(buf.indices.size());
-			const size_t count = buf.indices.size();
-			for (size_t t = 0; t + 2 < count; t += 3) {
-				const video::S3DVertex v[3] = { buf.vertices[buf.indices[t]], buf.vertices[buf.indices[t + 1]],
-					buf.vertices[buf.indices[t + 2]] };
-				const v3f middle = (v[0].Pos + v[1].Pos + v[2].Pos) / (3 * BS) - v[0].Normal * 0.01f;
-				const v3s16 at(std::lround(middle.X), std::lround(middle.Y), std::lround(middle.Z));
-				const bool in = at.X >= 0 && at.Y >= 0 && at.Z >= 0 && at.X < MAP_BLOCKSIZE && at.Y < MAP_BLOCKSIZE && at.Z < MAP_BLOCKSIZE;
-				const planet::Atlas::Cut *cut = in ? cutAt[((size_t)at.Z * MAP_BLOCKSIZE + at.Y) * MAP_BLOCKSIZE + at.X] : nullptr;
-				const auto local = [&](const video::S3DVertex &x) { return x.Pos / BS - intToFloat(at, 1); };
-				bool all = true, none = false;
-				if (cut)
-					for (const planet::Atlas::Cut::Plane &plane : cut->planes) {
-						int in = 0, out = 0;
-						for (const video::S3DVertex &x : v) {
-							const v3f d = local(x);
-							const double f = plane.at(d.X, d.Y, d.Z);
-							in += f >= -ON;
-							out += f <= ON;
-						}
-						all &= in == 3;
-						none |= out == 3 && in < 3;
-					}
-				if (!cut || all) {
-					kept.insert(kept.end(), { buf.indices[t], buf.indices[t + 1], buf.indices[t + 2] });
-					continue;
-				}
-				if (none)
-					continue; // wholly past an edge
-				// Sutherland–Hodgman against each plane in turn
-				std::vector<video::S3DVertex> poly(v, v + 3);
-				for (const planet::Atlas::Cut::Plane &plane : cut->planes) {
-					std::vector<video::S3DVertex> next;
-					for (size_t k = 0; k < poly.size(); k++) {
-						const video::S3DVertex &p0 = poly[k], &p1 = poly[(k + 1) % poly.size()];
-						const v3f d0 = local(p0), d1 = local(p1);
-						const double f0 = plane.at(d0.X, d0.Y, d0.Z), f1 = plane.at(d1.X, d1.Y, d1.Z);
-						if (f0 >= -ON)
-							next.push_back(p0);
-						if ((f0 < -ON && f1 > ON) || (f0 > ON && f1 < -ON)) {
-							const f32 f = (f32)(f0 / (f0 - f1));
-							video::S3DVertex x = p0;
-							x.Pos = p0.Pos + (p1.Pos - p0.Pos) * f;
-							x.TCoords = p0.TCoords + (p1.TCoords - p0.TCoords) * f;
-							x.Color = p1.Color.getInterpolated(p0.Color, f);
-							next.push_back(x);
-						}
-					}
-					poly = std::move(next);
-				}
-				if (poly.size() < 3)
-					continue;
-				const bool fits = buf.vertices.size() + poly.size() <= U16_MAX;
-				if (!fits && (spilled.size() == mine || spilled.back().vertices.size() + poly.size() > U16_MAX))
-					spilled.emplace_back(buf.layer);
-				PreMeshBuffer &into = fits ? buf : spilled.back();
-				std::vector<u16> &indices = fits ? kept : into.indices;
-				const size_t base = into.vertices.size();
-				into.vertices.insert(into.vertices.end(), poly.begin(), poly.end());
-				for (size_t k = 1; k + 1 < poly.size(); k++)
-					indices.insert(indices.end(), { (u16)base, (u16)(base + k), (u16)(base + k + 1) });
-			}
-			buf.indices = std::move(kept);
-		}
-		for (PreMeshBuffer &b : spilled)
-			layer.push_back(std::move(b));
-	}
-}
-
-void bendOntoAtlas(MeshCollector &collector, const planet::Atlas &atlas, v3s16 blockpos)
-{
-	const std::optional<planet::Atlas::BlockChart> chart = atlas.blockChart({ blockpos.X, blockpos.Y, blockpos.Z });
-	if (!chart)
-		return;
-	const v3s16 low = blockpos * MAP_BLOCKSIZE;
-	const double middle = MAP_BLOCKSIZE / 2 - 0.5;
-	const auto axes = atlas.frame(chart->cell, { low.X + middle, low.Y + middle, low.Z + middle })->axes;
-	clipToTerritory(collector, atlas, low);
-	f32 radius_sq = 0;
-	for (auto &layer : collector.prebuffers)
-		for (PreMeshBuffer &buf : layer)
-			for (video::S3DVertex &v : buf.vertices) {
-				const v3f s = v.Pos / BS;
-				const terragen::Atlas::Vec p = atlas.onPlanet(*chart, low.X + s.X, low.Y + s.Y, low.Z + s.Z);
-				v.Pos = v3f(p.x, p.y, p.z) * BS;
-				const v3f n = v.Normal; // (its length kept: a small plant's says how high it stands)
-				v.Normal = v3f(axes[0].x * n.X + axes[1].x * n.Y + axes[2].x * n.Z,
-						axes[0].y * n.X + axes[1].y * n.Y + axes[2].y * n.Z,
-						axes[0].z * n.X + axes[1].z * n.Y + axes[2].z * n.Z).normalize() * n.getLength();
-				radius_sq = std::max(radius_sq, v.Pos.getLengthSQ());
-			}
-	collector.m_bounding_radius_sq = radius_sq;
 }
 
 // Terraverse (mapblock_mesh.h)

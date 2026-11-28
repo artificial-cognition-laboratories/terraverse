@@ -141,6 +141,9 @@ public:
 	void takePrepared(Map *map);
 
 private:
+	// Terraverse: how many taken since one that wasn't urgent was let through (pop)
+	unsigned m_urgent_run = 0;
+	static constexpr unsigned URGENT_RUN = 3;
 	/*
 		Terraverse, an atlas: what a block's mesh reads of the atlas, found
 		on a thread of its own the first time (at a seam it takes a

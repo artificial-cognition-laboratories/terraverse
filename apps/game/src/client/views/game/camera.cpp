@@ -436,9 +436,9 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 	// Terraverse: over the shoulder, drawn in by what's in the way and easing back out
 	if (m_camera_mode == CAMERA_MODE_SHOULDER) {
 		const v3f right = abs_cam_up.crossProduct(m_camera_direction).normalize();
-		// Looking down it comes in over the body, or the crosshair falls in the next node
-		// and what's placed under the feet goes beside them.
-		const f32 side = 0.6f - 0.4f * rangelim(-m_camera_direction.Y / 0.7f, 0.f, 1.f);
+		// Out far enough that the head never covers the crosshair, looking down most of all:
+		// that's where the work is when chipping at sixteenths.
+		const f32 side = 0.75f;
 		v3f away = (right * side + abs_cam_up * 0.15f - m_camera_direction * 2.2f) * BS;
 		constexpr f32 CLEAR = 0.35f * BS; // kept from a wall, so its face isn't cut by the near plane
 		const NodeDefManager *nodemgr = m_client->ndef();

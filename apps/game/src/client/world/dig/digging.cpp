@@ -37,8 +37,10 @@ void Digging::look(earthwork::Mode mode, Button button)
 {
 	m_mode = mode;
 	m_button = button;
-	if (button == Button::Up)
+	if (button == Button::Up) {
 		m_kept.reset();
+		m_plane.reset();
+	}
 }
 
 void Digging::look(earthwork::Mode mode, Button button, const core::line3d<f32> &ray)
@@ -73,10 +75,8 @@ std::vector<aabb3f> Digging::preview(const PointedThing &pointed)
 	// world sixteenths to BS about the pointed node's centre
 	const v3s32 origin = v3s32(pointed.node_undersurface.X, pointed.node_undersurface.Y, pointed.node_undersurface.Z) * shape::STEPS;
 	const auto at = [&](s32 c, s32 o) { return (f32(c - o) / shape::STEPS - 0.5f) * BS; };
-	// a level is its plane, where it'll be cut down to; else the box
-	const s32 top = t->kind == earthwork::Kind::Level ? t->min.Y : t->max.Y + 1;
 	return { aabb3f(at(t->min.X, origin.X), at(t->min.Y, origin.Y), at(t->min.Z, origin.Z),
-			at(t->max.X + 1, origin.X), at(top, origin.Y), at(t->max.Z + 1, origin.Z)) };
+			at(t->max.X + 1, origin.X), at(t->max.Y + 1, origin.Y), at(t->max.Z + 1, origin.Z)) };
 }
 
 std::optional<earthwork::Target> Digging::target(const PointedThing &pointed)
@@ -90,10 +90,9 @@ std::optional<earthwork::Target> Digging::target(const PointedThing &pointed)
 		return std::nullopt;
 	LocalPlayer *player = m_opts.client->getEnv().getLocalPlayer();
 	const v3s32 aim = aimOf(pointed);
-	const s32 feet = (s32)std::floor((player->getPosition().Y / BS + 0.5f) * shape::STEPS);
 	const earthwork::Kind kind = shape == "cell" ? earthwork::Kind::Cell : shape == "round" ? earthwork::Kind::Round :
-			shape == "level" ? earthwork::Kind::Level : earthwork::Kind::Box;
-	const earthwork::Target t = earthwork::place(aim, surface(aim.X, aim.Z, aim.Y), feet, player->getYaw() * core::DEGTORAD,
+			earthwork::Kind::Box;
+	const earthwork::Target t = earthwork::place(aim, surface(aim.X, aim.Z, aim.Y), player->getYaw() * core::DEGTORAD,
 			{ size["along"].asInt(), size["across"].asInt(), size["deep"].asInt() }, kind, m_mode);
 	// a form's kept while held, so it's dug out as outlined; a cell isn't: a sweep digs what it passes
 	if (m_button == Button::Down && kind != earthwork::Kind::Cell)
@@ -103,7 +102,8 @@ std::optional<earthwork::Target> Digging::target(const PointedThing &pointed)
 
 bool Digging::bores() const
 {
-	return chosen().second == "bore";
+	const std::string shape = chosen().second;
+	return shape == "bore" || shape == "flatten";
 }
 
 void Digging::swing(f32 dtime)
@@ -128,6 +128,30 @@ void Digging::swing(f32 dtime)
 	Json::StreamWriterBuilder writer;
 	writer["indentation"] = "";
 	m_opts.client->sendUiEvent("dig.take", Json::writeString(writer, payload));
+	predict(c, t->cell);
+}
+
+void Digging::predict(v3s32 c, s32 cell)
+{
+	const v3s16 p(c.X >> 4, c.Y >> 4, c.Z >> 4); // a cell's within one node: its side divides 16
+	Map &map = m_opts.client->getEnv().getMap();
+	bool valid;
+	const MapNode n = map.getNode(p, &valid);
+	if (!valid || !m_opts.client->ndef()->get(n).groups.count("loose"))
+		return; // the server won't move it either
+	map.settleGround(p); // smoothed made cut as it looks, as the server does first
+	const shape::Shape *had = map.getShape(p);
+	shape::Shape s = had ? *had : shape::Shape::whole();
+	for (s32 y = c.Y; y < c.Y + cell; y++)
+		for (s32 z = c.Z; z < c.Z + cell; z++)
+			for (s32 x = c.X; x < c.X + cell; x++)
+				s.set(v3s16(x & 15, y & 15, z & 15), false);
+	if (s.empty()) {
+		m_opts.client->removeNode(p);
+		return;
+	}
+	map.keepShape(p, s);
+	m_opts.client->groundChanged(p);
 }
 
 std::optional<Digging::Bore> Digging::bore(const PointedThing &pointed)
@@ -136,10 +160,14 @@ std::optional<Digging::Bore> Digging::bore(const PointedThing &pointed)
 	if (!bores() || !holds() || !tool() || pointed.type != POINTEDTHING_NODE || (m_button == Button::Up && !holds(pointed)))
 		return std::nullopt;
 	m_shapes.clear(); // read again each frame: the ground may have changed
-	const Json::Value size = chosen().first;
-	const f32 r = size["across"].asInt() / 2.0f, reach = size["along"].asInt();
 	Bore out;
 	out.node = pointed.node_undersurface;
+	if (chosen().second == "flatten") {
+		flatten(pointed, tool()->cell, out);
+		return out;
+	}
+	const Json::Value size = chosen().first;
+	const f32 r = size["across"].asInt() / 2.0f, reach = size["along"].asInt();
 	// world sixteenths to BS about the pointed node's centre
 	const v3f origin = v3f(out.node.X, out.node.Y, out.node.Z) * shape::STEPS + v3f(8, 8, 8);
 	const auto local = [&](v3f s) { return (s - origin) / shape::STEPS * BS; };
@@ -209,8 +237,46 @@ std::optional<Digging::Bore> Digging::bore(const PointedThing &pointed)
 	}
 	// the next cells it'll take, in order, as the server will (server/game/dig)
 	const s32 cell = tool()->cell;
+	light(earthwork::bore(m_eye, m_dir, r, std::min(reach, (hit - m_eye).getLength() + r + 2 * cell), cell), cell, Past::Stop, out);
+	return out;
+}
+
+void Digging::flatten(const PointedThing &pointed, s32 cell, Bore &out)
+{
+	const Json::Value size = chosen().first;
+	const f32 r = size["across"].asInt() / 2.0f;
+	const v3s32 aim = aimOf(pointed);
+	if (m_button == Button::Down && !m_plane)
+		m_plane = earthwork::planeAt(aim.Y, cell); // kept while held: sweeping levels to it
+	const s32 plane = m_plane ? *m_plane : earthwork::planeAt(aim.Y, cell);
+	const v3f centre = pointed.intersection_point / BS * shape::STEPS + v3f(8, 8, 8);
+	// world sixteenths to BS about the pointed node's centre
+	const v3f origin = v3f(out.node.X, out.node.Y, out.node.Z) * shape::STEPS + v3f(8, 8, 8);
+	const auto local = [&](v3f s) { return (s - origin) / shape::STEPS * BS; };
+	// the disc: where the ground will be left, a circle on the plane, a touch over it so the ground
+	// left there doesn't hide it
+	constexpr int SIDES = 32;
+	const f32 at = plane + 0.15f;
+	for (int i = 0; i < SIDES; i++) {
+		const f32 a = i * 2 * core::PI / SIDES, b = (i + 1) * 2 * core::PI / SIDES;
+		out.ring.emplace_back(local(v3f(centre.X + r * std::cos(a), at, centre.Z + r * std::sin(a))),
+				local(v3f(centre.X + r * std::cos(b), at, centre.Z + r * std::sin(b))));
+	}
+	// as far over it as it reaches: what's out of reach isn't asked for
+	const f32 reach = size["along"].asInt();
+	std::vector<v3s32> cells;
+	for (const v3s32 &c : earthwork::shave(v3f(centre.X, 0, centre.Z), r, plane, size["deep"].asInt(), cell))
+		if ((v3f(c.X, c.Y, c.Z) + v3f(cell, cell, cell) / 2.0f - m_eye).getLength() <= reach)
+			cells.push_back(c);
+	light(cells, cell, Past::Skip, out);
+}
+
+void Digging::light(const std::vector<v3s32> &cells, s32 cell, Past past, Bore &out)
+{
+	const v3f origin = v3f(out.node.X, out.node.Y, out.node.Z) * shape::STEPS + v3f(8, 8, 8);
+	const auto local = [&](v3f s) { return (s - origin) / shape::STEPS * BS; };
 	m_next.clear();
-	for (const v3s32 &c : earthwork::bore(m_eye, m_dir, r, std::min(reach, (hit - m_eye).getLength() + r + 2 * cell), cell)) {
+	for (const v3s32 &c : cells) {
 		if ((int)out.next.size() == NEXT)
 			break;
 		if (m_sent.count(c))
@@ -223,13 +289,15 @@ std::optional<Digging::Bore> Digging::bore(const PointedThing &pointed)
 		if (!there)
 			continue;
 		const MapNode n = m_opts.client->getEnv().getMap().getNode(v3s16(c.X >> 4, c.Y >> 4, c.Z >> 4));
-		if (!m_opts.client->ndef()->get(n).groups.count("loose"))
-			break; // it doesn't dig past what it can't move
+		if (!m_opts.client->ndef()->get(n).groups.count("loose")) {
+			if (past == Past::Stop)
+				break;
+			continue;
+		}
 		const v3f lo(c.X, c.Y, c.Z);
 		out.next.push_back(aabb3f(local(lo), local(lo + v3f(cell, cell, cell))));
 		m_next.push_back(c);
 	}
-	return out;
 }
 
 bool Digging::holds() const

@@ -92,6 +92,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/draw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/flat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/faces.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/bend.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/mapblock_mesh.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/near_buffer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/mesh/mesh.cpp

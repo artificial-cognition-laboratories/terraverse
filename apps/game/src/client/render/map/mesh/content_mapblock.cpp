@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include "src/client/render/map/mesh/content_mapblock.h"
+
 #include "src/client/render/map/mesh/sprigs.h" // Terraverse
 #include "library/world/planet/atlas.h" // Terraverse
 #include "src/server/world/run/ground/ground.h" // Terraverse
@@ -2172,6 +2173,14 @@ void MapblockMeshGenerator::drawNode()
 // the ground beside it is shaped against a cube.
 std::optional<ground::Top> MapblockMeshGenerator::groundTop(v3s16 p) const
 {
+	const auto known = m_tops.find(p);
+	if (known != m_tops.end())
+		return known->second;
+	return m_tops.emplace(p, findGroundTop(p)).first->second;
+}
+
+std::optional<ground::Top> MapblockMeshGenerator::findGroundTop(v3s16 p) const
+{
 	// cut, or under a cut node (what rose from it, kept): as it's cut
 	if (cutShape(p) || cutShape(p + v3s16(0, 1, 0)))
 		return std::nullopt;
@@ -2181,7 +2190,11 @@ std::optional<ground::Top> MapblockMeshGenerator::groundTop(v3s16 p) const
 		const auto it = data->m_rises.find(q);
 		return it == data->m_rises.end() ? std::optional<int>() : std::optional<int>(it->second);
 	};
-	return ground::Ground(*nodedef).top(get, cut, rise, p);
+	const auto memo = [&](v3s16 q, const auto &work) {
+		const auto known = m_surfaces.find(q);
+		return known != m_surfaces.end() ? known->second : m_surfaces.emplace(q, work()).first->second;
+	};
+	return ground::Ground(*nodedef).top(get, cut, rise, p, memo);
 }
 
 /*

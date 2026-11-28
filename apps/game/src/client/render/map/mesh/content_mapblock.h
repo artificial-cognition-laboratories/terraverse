@@ -5,6 +5,7 @@
 #pragma once
 
 #include <optional>
+#include <unordered_map>
 
 #include "src/shared/game/content/nodedef.h"
 #include "src/client/render/textures/tile.h"
@@ -13,7 +14,7 @@
 #include <functional>
 
 struct MeshMakeData;
-namespace ground { struct Top; }
+#include "src/server/world/run/ground/ground.h" // ground::Top: its tops are cached by value
 struct MeshCollector;
 
 struct LightPair {
@@ -166,6 +167,12 @@ private:
 	void drawCutFace(); // Terraverse
 	// Terraverse: natural loose ground's shape (ground::Ground)
 	std::optional<ground::Top> groundTop(v3s16 p) const;
+	std::optional<ground::Top> findGroundTop(v3s16 p) const; // groundTop, worked out
+	// Each node's top, once a mesh: a node's asked of by itself and its six neighbours, and each
+	// asking walks its column (a buried block: 28 000 walks, 100–200 ms)
+	mutable std::unordered_map<v3s16, std::optional<ground::Top>> m_tops;
+	// ... and each column's surface, once: every block under it reads it for its slice
+	mutable std::unordered_map<v3s16, std::optional<ground::Top>> m_surfaces;
 	void drawGround(const ground::Top &top);
 	// how low each wall at its sides goes, by voxel along the side (sixteenths)
 	std::array<std::array<int, shape::STEPS>, 4> wallBottoms(const ground::Top &top, const bool (&open)[4]) const;

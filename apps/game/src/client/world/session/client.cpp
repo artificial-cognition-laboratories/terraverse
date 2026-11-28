@@ -188,12 +188,17 @@ void Client::flushGround()
 {
 	if (m_ground_nodes.empty() && m_ground_blocks.empty())
 		return;
-	// every block a node's change reaches (as addUpdateMeshTaskForNode), once
+	// every block a node's change reaches (as addUpdateMeshTaskForNode), once. Those it's in or
+	// touches go first (urgent): what's dug shows at once. The rest, which only the smoothing round
+	// it reaches, follow: made urgent too, a steady dig's ripple queued hundreds ahead of the hole.
 	const s16 up = ground::REACH + 1;
-	std::unordered_set<v3s16> blocks, bases;
+	std::unordered_set<v3s16> blocks, bases, near;
 	blocks.swap(m_ground_blocks); // relit by a loose node's change
 	for (v3s16 p : m_ground_nodes) {
 		bases.insert(getNodeBlockPos(p));
+		for (v3s16 d : { v3s16(0, 0, 0), v3s16(1, 0, 0), v3s16(-1, 0, 0), v3s16(0, 1, 0), v3s16(0, -1, 0),
+				v3s16(0, 0, 1), v3s16(0, 0, -1) })
+			near.insert(getNodeBlockPos(p + d));
 		const v3s16 low = getNodeBlockPos(p - v3s16(2, up, 2)), high = getNodeBlockPos(p + v3s16(1, up, 1));
 		for (s16 x = low.X; x <= high.X; x++)
 			for (s16 y = low.Y; y <= high.Y; y++)
@@ -201,8 +206,11 @@ void Client::flushGround()
 					blocks.insert(v3s16(x, y, z));
 	}
 	m_ground_nodes.clear();
-	for (v3s16 b : blocks)
+	for (v3s16 b : near)
 		addUpdateMeshTask(b, false, true);
+	for (v3s16 b : blocks)
+		if (!near.count(b))
+			addUpdateMeshTask(b, false, false);
 	for (v3s16 b : bases) {
 		m_liquid_ground.insert(b);
 		updateMeshReaders(b, true);

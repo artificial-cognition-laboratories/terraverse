@@ -9,7 +9,6 @@
 #include "src/server/players/player_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/game/content/nodedef.h"
-#include "src/shared/game/dig/scoop.h"
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/shared/map/map.h"
@@ -17,7 +16,6 @@
 #include "src/shared/util/text/string.h"
 #include <chrono>
 #include <cmath>
-#include <sstream>
 #include <stdexcept>
 
 namespace dig {
@@ -26,7 +24,12 @@ namespace {
 const Json::Value &need(const Json::Value &v, const char *field, const std::string &where);
 // The node's sixteenths as they stand: its cut shape, else whole.
 shape::Shape shapeAt(Map &map, v3s16 p);
-// A form's shape, as written: "box", "round" or "level"; none if it's none of them.
+// Cells of `cell` sixteenths a side a second, for `litres` a second: the pace is the tool's, the
+// grain only how it's cut up.
+f32 cellsPerSecond(f32 litres, s32 cell);
+// Each form's shape as written, by its kind.
+constexpr const char *SHAPES[] = { "bore", "flatten", "cell", "box", "round" };
+// A form's shape, as written; none if it's none of them.
 std::optional<earthwork::Kind> kindOf(const std::string &v);
 } // namespace
 
@@ -42,18 +45,19 @@ std::unique_ptr<Digs> Digs::boot(Server *server, const Json::Value &table)
 			tool.moves.push_back(g.asString());
 		tool.bite = need(t, "bite", name).asInt();
 		tool.cell = need(t, "cell", name).asInt();
-		tool.rate = need(t, "rate", name).asFloat();
-		if (!(tool.rate > 0))
-			throw std::invalid_argument(name + ": rate is cells a second it bores, more than none");
+		const f32 litres = need(t, "litres", name).asFloat();
+		if (!(litres > 0))
+			throw std::invalid_argument(name + ": litres is how much it moves a second, more than none");
 		if (tool.bite < 1 || tool.cell < 1 || tool.cell > shape::STEPS || shape::STEPS % tool.cell != 0)
 			throw std::invalid_argument(name + ": bite is sixteenths a swing takes, at least 1; cell, 1, 2, 4, 8 or 16");
+		tool.rate = cellsPerSecond(litres, tool.cell);
 		idef->registerItem(defs::item(name, need(t, "item", name)));
 	}
 	for (const Json::Value &o : need(table, "operations", "digs.json")) {
 		Operation op{ need(o, "id", "an operation").asString(), need(o, "name", "an operation").asString(), {} };
 		const std::optional<earthwork::Kind> kind = kindOf(need(o, "shape", op.id).asString());
 		if (!kind)
-			throw std::invalid_argument(op.id + ": shape is bore, cell, box, round or level");
+			throw std::invalid_argument(op.id + ": shape is bore, flatten, cell, box or round");
 		op.kind = *kind;
 		for (const Json::Value &z : need(o, "sizes", op.id)) {
 			const std::string where = op.id + "'s size";
@@ -90,7 +94,7 @@ void Digs::tell(Server *server, RemotePlayer *player) const
 		Json::Value op;
 		op["id"] = o.id;
 		op["name"] = o.name;
-		op["shape"] = o.kind == earthwork::Kind::Bore ? "bore" : o.kind == earthwork::Kind::Cell ? "cell" : o.kind == earthwork::Kind::Box ? "box" : o.kind == earthwork::Kind::Round ? "round" : "level";
+		op["shape"] = SHAPES[(size_t)o.kind];
 		for (const Size &z : o.sizes) {
 			Json::Value size;
 			size["id"] = z.id;
@@ -139,7 +143,7 @@ void Digs::take(Server *server, PlayerSAO *who, const Json::Value &payload)
 {
 	const std::string name = who->getPlayer()->getName();
 	const auto [op, size] = chosen(name);
-	if (op.kind == earthwork::Kind::Bore)
+	if (op.kind == earthwork::Kind::Bore || op.kind == earthwork::Kind::Flatten) // a brush: a cell at a time
 		return bore(server, who, payload["cell"], size.size);
 	const auto vec = [](const Json::Value &v) -> std::optional<v3s32> {
 		if (!v.isArray() || v.size() != 3 || !v[0].isInt() || !v[1].isInt() || !v[2].isInt())
@@ -208,40 +212,21 @@ void Digs::excavate(Server *server, PlayerSAO *who, const std::vector<earthwork:
 			if (in != cut.end())
 				in->second.set(v3s16(c.x & 15, y & 15, c.z & 15), false);
 		}
-	// what came off, soil by soil, counted to the sixteenth: a scoop each whole one
-	const std::string name = who->getPlayer()->getName();
-	std::map<std::string, std::pair<ItemStack, int>> got;
+	// what came off, soil by soil, counted to the sixteenth
 	for (const auto &[p, s] : cut) {
 		const shape::Shape before = shapeAt(map, p);
 		const int cells = (int)(before.count() - s.count());
 		if (cells == 0)
 			continue;
-		ItemStack soil = scoopOf(server, p);
-		std::ostringstream key;
-		soil.metadata.serialize(key);
-		got[key.str()].first = soil;
-		got[key.str()].second += cells;
+		const ItemStack soil = scoopOf(server, p);
 		const MapNode was = map.getNode(p);
 		if (s.empty())
 			map.removeNodeWithEvent(p);
 		else
 			map.keepShape(p, s);
 		server->groundChanged(p, was); // what's round it holds its shape, and settles as it can
+		m_carried.put(server, who, soil, cells);
 	}
-	InventoryList *main = who->getInventory()->getList("main");
-	for (auto &[key, soil] : got) {
-		int &dug = m_dug[name][key];
-		dug += soil.second;
-		ItemStack scoops = soil.first;
-		scoops.count = (u16)(dug / scoop::CELLS);
-		dug %= scoop::CELLS;
-		if (scoops.count == 0)
-			continue;
-		const ItemStack over = main ? main->addItem(scoops) : scoops;
-		if (!over.empty())
-			interact::scatter(server->getEnv(), floatToInt(who->getBasePosition(), BS), { over });
-	}
-	server->SendInventory(who->getPlayer(), false);
 }
 
 void Digs::bore(Server *server, PlayerSAO *who, const Json::Value &at, const earthwork::Size &size)
@@ -258,11 +243,14 @@ void Digs::bore(Server *server, PlayerSAO *who, const Json::Value &at, const ear
 		return;
 	}
 	const v3s32 c(at[0].asInt(), at[1].asInt(), at[2].asInt());
+	const v3s16 p(c.X >> 4, c.Y >> 4, c.Z >> 4);
+	// their client cut it already (predicted): a cell refused is put back as it is here
+	const auto refused = [&]() { server->SendBlock(who->getPeerID(), getNodeBlockPos(p)); };
 	// within the bore's reach of their eyes, a cell's slack
 	const v3f eye = who->getEyePosition() / BS * shape::STEPS + v3f(8, 8, 8);
 	if ((v3f(c.X, c.Y, c.Z) + v3f(cell, cell, cell) / 2.0f - eye).getLength() > size.along + size.across / 2.0f + cell) {
 		warningstream << "dig: " << name << " bored out of reach, at " << c << std::endl;
-		return;
+		return refused();
 	}
 	// no faster than the tool: a little to spare for the network's bunching
 	const auto now = std::chrono::steady_clock::now();
@@ -270,11 +258,10 @@ void Digs::bore(Server *server, PlayerSAO *who, const Json::Value &at, const ear
 	pace.owed = std::min<f32>(pace.owed + std::chrono::duration<f32>(now - pace.at).count() * tool->second.rate, BURST);
 	pace.at = now;
 	if (pace.owed < 1)
-		return;
+		return refused();
 	pace.owed -= 1;
-	const v3s16 p(c.X >> 4, c.Y >> 4, c.Z >> 4);
 	if (!moves(server, p))
-		return;
+		return refused();
 	std::vector<earthwork::Column> columns;
 	for (s32 z = c.Z; z < c.Z + cell; z++)
 		for (s32 x = c.X; x < c.X + cell; x++)
@@ -347,18 +334,17 @@ shape::Shape shapeAt(Map &map, v3s16 p)
 	return s ? *s : shape::Shape::whole();
 }
 
+f32 cellsPerSecond(f32 litres, s32 cell)
+{
+	constexpr f32 NODE_LITRES = 1000; // a node's a cubic metre
+	return litres / NODE_LITRES * shape::CELLS / (f32)(cell * cell * cell);
+}
+
 std::optional<earthwork::Kind> kindOf(const std::string &v)
 {
-	if (v == "bore")
-		return earthwork::Kind::Bore;
-	if (v == "cell")
-		return earthwork::Kind::Cell;
-	if (v == "box")
-		return earthwork::Kind::Box;
-	if (v == "round")
-		return earthwork::Kind::Round;
-	if (v == "level")
-		return earthwork::Kind::Level;
+	for (size_t k = 0; k < std::size(SHAPES); k++)
+		if (v == SHAPES[k])
+			return (earthwork::Kind)k;
 	return std::nullopt;
 }
 } // namespace

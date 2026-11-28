@@ -55,9 +55,9 @@ public:
 	bool take(const PointedThing &pointed);
 	// The form where it would be dug (BS, about the pointed node's centre): empty where it wouldn't.
 	std::vector<aabb3f> preview(const PointedThing &pointed);
-	// A bore's outline, if the chosen operation bores: a circle of the face's sixteenths round where
-	// they aim, outlined on them, and the
-	// next cells it'll take, the nearest first (BS, about `node`'s centre).
+	// A brush's outline, if the chosen operation is one, and the next cells it'll take (BS, about
+	// `node`'s centre). A bore: a circle of the face's sixteenths round where they aim, outlined on
+	// them, the nearest cells first. A flatten: a disc on the plane, the highest cells first.
 	struct Bore
 	{
 		v3s16 node;
@@ -75,8 +75,18 @@ private:
 	bool holds(const PointedThing &pointed) const;
 	// The form aimed at, kept while the button's down: none where nothing would be dug.
 	std::optional<earthwork::Target> target(const PointedThing &pointed);
-	// Whether the chosen operation bores along where they look.
+	// A cell asked of the server, cut here at once as the server will (server/game/dig): its
+	// word replaces it as it arrives, a refusal the block sent again.
+	void predict(v3s32 c, s32 cell);
+	// Whether the chosen operation is a brush (a bore or a flatten): held, a cell at a time.
 	bool bores() const;
+	// A flatten's outline and next cells (out.node set): a disc on its plane round where they aim,
+	// the plane kept from where they aimed when the button went down.
+	void flatten(const PointedThing &pointed, s32 cell, Bore &out);
+	// The next cells of `cells`, in order, still there and loose, into out.next and m_next. At what
+	// it can't move a bore stops (it doesn't dig past it); a flatten skips it (it's left standing).
+	enum class Past { Stop, Skip };
+	void light(const std::vector<v3s32> &cells, s32 cell, Past past, Bore &out);
 	// The held tool, as the server told it: none till it has.
 	struct Tool
 	{
@@ -132,6 +142,7 @@ private:
 	f32 m_owed = 0;                       // a cell's due when it's one
 	static constexpr f32 SENT = 0.5f;     // seconds an asked-for cell's taken as gone
 	std::optional<earthwork::Target> m_kept; // the form being dug, while the button's down
+	std::optional<s32> m_plane;              // a flatten's plane, while the button's down
 	// blocks' solid shapes (none: whole; an absent entry: open or not loaded), this frame
 	mutable std::unordered_map<v3s16, std::optional<std::optional<shape::Shape>>> m_shapes;
 };

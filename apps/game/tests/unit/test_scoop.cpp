@@ -23,7 +23,7 @@ public:
 	void testDigsTheCellAimedInto();
 	void testSnapsToTheGrid();
 	void testTurnsTheWayTheyFace();
-	void testLevelsAtFeetOrAim();
+	void testShavesTheHighestFirst();
 	void testPitIsRound();
 	void testBitesTheHighestFirst();
 	void testFindsTheGround();
@@ -37,7 +37,7 @@ void TestScoop::runTests(IGameDef *gamedef)
 	TEST(testDigsTheCellAimedInto);
 	TEST(testSnapsToTheGrid);
 	TEST(testTurnsTheWayTheyFace);
-	TEST(testLevelsAtFeetOrAim);
+	TEST(testShavesTheHighestFirst);
 	TEST(testPitIsRound);
 	TEST(testBitesTheHighestFirst);
 	TEST(testFindsTheGround);
@@ -66,39 +66,47 @@ void TestScoop::testBoresNearestFirst()
 // The tool's cell the aimed sixteenth is in, on its grid every way, below zero too, whatever the mode
 void TestScoop::testDigsTheCellAimedInto()
 {
-	const Target t = place(v3s32(13, -3, 5), 99, 0, 0.7f, Size{ 8, 8, 8 }, Kind::Cell, Mode::Free);
+	const Target t = place(v3s32(13, -3, 5), 99, 0.7f, Size{ 8, 8, 8 }, Kind::Cell, Mode::Free);
 	UASSERT(t.min == v3s32(8, -8, 0) && t.max == v3s32(15, -1, 7));
 	UASSERT(fits(t, Size{ 8, 8, 8 }));
-	const Target q = place(v3s32(13, 5, 5), 0, 0, 0, Size{ 4, 4, 4 }, Kind::Cell, Mode::Snap);
+	const Target q = place(v3s32(13, 5, 5), 0, 0, Size{ 4, 4, 4 }, Kind::Cell, Mode::Snap);
 	UASSERT(q.min == v3s32(12, 4, 4));
 }
 
 // A 1 × 1 hole aimed off the grid lands on it, its top the ground there; Ctrl leaves it where aimed
 void TestScoop::testSnapsToTheGrid()
 {
-	const Target t = place(v3s32(13, 0, 5), 40, 0, 0, Size{ 16, 16, 8 }, Kind::Box, Mode::Snap);
+	const Target t = place(v3s32(13, 0, 5), 40, 0, Size{ 16, 16, 8 }, Kind::Box, Mode::Snap);
 	UASSERT(t.min == v3s32(8, 32, 0) && t.max == v3s32(23, 39, 15));
 	UASSERT(fits(t, Size{ 16, 16, 8 }) && !fits(t, Size{ 16, 16, 16 }));
-	const Target f = place(v3s32(13, 0, 5), 40, 0, 0, Size{ 16, 16, 8 }, Kind::Box, Mode::Free);
+	const Target f = place(v3s32(13, 0, 5), 40, 0, Size{ 16, 16, 8 }, Kind::Box, Mode::Free);
 	UASSERT(f.min == v3s32(5, 32, -3));
 }
 
 // A trench runs the way they face: along z facing z, along x facing x
 void TestScoop::testTurnsTheWayTheyFace()
 {
-	const Target z = place(v3s32(0, 0, 0), 0, 0, 0, Size{ 32, 8, 8 }, Kind::Box, Mode::Snap);
+	const Target z = place(v3s32(0, 0, 0), 0, 0, Size{ 32, 8, 8 }, Kind::Box, Mode::Snap);
 	UASSERT(z.max.Z - z.min.Z + 1 == 32 && z.max.X - z.min.X + 1 == 8);
-	const Target x = place(v3s32(0, 0, 0), 0, 0, 1.5f, Size{ 32, 8, 8 }, Kind::Box, Mode::Snap);
+	const Target x = place(v3s32(0, 0, 0), 0, 1.5f, Size{ 32, 8, 8 }, Kind::Box, Mode::Snap);
 	UASSERT(x.max.X - x.min.X + 1 == 32 && x.max.Z - x.min.Z + 1 == 8);
 	UASSERT(fits(x, Size{ 32, 8, 8 }));
 }
 
-void TestScoop::testLevelsAtFeetOrAim()
+// A flatten 8 across round (8, 8), its plane at 16, 8 over it, on a grid of 4: the highest first,
+// then the nearest, never under the plane or out of the ring
+void TestScoop::testShavesTheHighestFirst()
 {
-	const Target feet = place(v3s32(0, 0, 0), 50, 30, 0, Size{ 16, 16, 32 }, Kind::Level, Mode::Snap);
-	UASSERT(feet.min.Y == 30 && feet.max.Y == 61);
-	const Target aimed = place(v3s32(0, 0, 0), 50, 30, 0, Size{ 16, 16, 32 }, Kind::Level, Mode::Aimed);
-	UASSERT(aimed.min.Y == 50);
+	const std::vector<v3s32> c = shave(v3f(8, 0, 8), 4, 16, 8, 4);
+	UASSERT(c.size() == 8);
+	UASSERT(c.front().Y == 20 && c.back().Y == 16);
+	for (const v3s32 &v : c)
+		UASSERT(v.X >= 4 && v.X <= 8 && v.Z >= 4 && v.Z <= 8 && v.Y >= 16 && v.Y < 24);
+	// a plane's the aimed sixteenth's top, to the nearest of the grid
+	UASSERTEQ(s32, planeAt(15, 4), 16);
+	UASSERTEQ(s32, planeAt(16, 4), 16);
+	UASSERTEQ(s32, planeAt(18, 4), 20);
+	UASSERTEQ(s32, planeAt(-6, 4), -4);
 }
 
 void TestScoop::testPitIsRound()
@@ -132,3 +140,4 @@ void TestScoop::testFindsTheGround()
 	UASSERTEQ(s32, *surface(3, 3, 60, solid), 38);
 	UASSERT(!surface(3, 3, 200, solid));
 }
+

@@ -11,6 +11,7 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/command_book.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/cut/cuts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/cut/placing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/dig/carried.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/dig/digs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/defs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/interact.cpp

@@ -7,6 +7,7 @@
 #include "src/client/views/game/sky/atlas_view.h"
 #include "src/client/render/map/mesh/content_mapblock.h"
 #include "src/client/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/mesh/bend.h"
 #include "src/client/render/map/mesh_generator_thread.h"
 #include "src/client/render/map/mesh/collector.h"
 #include "src/client/render/map/mesh/node_visuals.h"

@@ -101,12 +101,6 @@ struct MeshMakeData
 // and under a block it cuts, which is that far again under its top
 constexpr s16 MESH_HALO = 1, MESH_HALO_Y = 2;
 
-struct MeshCollector;
-// Terraverse: an atlas's mesh, its vertices (BS, from the block's lowest
-// node) put on the planet by its grid's chart, round the block's middle
-// (planet::Atlas::blockChart), its normals turned with it. A block of no
-// cells has no faces.
-void bendOntoAtlas(MeshCollector &collector, const planet::Atlas &atlas, v3s16 blockpos);
 
 // represents a triangle as indexes into the vertex buffer in SMeshBuffer
 class MeshTriangle

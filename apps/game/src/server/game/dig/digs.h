@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/shared/base/irr_v3d.h"
+#include "src/server/game/dig/carried.h"
 #include "src/shared/game/dig/earthwork.h"
 #include "library/geometry/shape/shape.h"
 #include "src/shared/game/items/inventory.h"
@@ -56,7 +57,7 @@ private:
 		std::vector<std::string> moves; // the groups of blocks it moves
 		s32 bite;                       // sixteenths a swing takes of a form
 		s32 cell;                       // sixteenths: the side of the cells it bores
-		f32 rate;                       // cells a second it bores
+		f32 rate;                       // cells a second it bores: its litres a second, cut to its cell
 	};
 	struct Size
 	{
@@ -72,7 +73,7 @@ private:
 	static constexpr s32 MOST = 128; // sixteenths: the most a form's side is
 	// Their chosen operation and its size (the first's first, if none's chosen).
 	std::pair<const Operation &, const Size &> chosen(const std::string &player) const;
-	// The columns cut, what's loose of them, into their inventory as scoops.
+	// The columns cut, what's loose of them, into what they carry.
 	void excavate(Server *server, PlayerSAO *who, const std::vector<earthwork::Column> &columns);
 	// Blocks' solid shapes read for one dig (none: whole; an absent entry: open or not loaded):
 	// a footprint's columns share a few blocks, and reading smoothed ground is dear.
@@ -81,7 +82,7 @@ private:
 	static s32 surface(Server *server, Shapes &shapes, s32 x, s32 z, s32 near);
 	// Whether the world sixteenth c is filled.
 	static bool solid(Server *server, Shapes &shapes, v3s32 c);
-	// A bore's cell (`cell`, as sent: the one their client lit next, on the tool's grid), dug if
+	// A brush's cell, a bore's or a flatten's (`cell`, as sent: the one their client lit next, on the tool's grid), dug if
 	// it's in reach and they're not boring faster than the tool does.
 	void bore(Server *server, PlayerSAO *who, const Json::Value &cell, const earthwork::Size &size);
 	struct Pace
@@ -102,8 +103,7 @@ private:
 	std::vector<Operation> m_operations;
 	std::string m_scoop;                                      // the scoop's item
 	std::map<std::string, std::pair<size_t, size_t>> m_chosen; // player → their operation, its size
-	// player → soil (a scoop's metadata) → sixteenths dug short of a whole scoop
-	std::map<std::string, std::map<std::string, int>> m_dug;
+	Carried m_carried; // the soil each player's dug, counted to the sixteenth
 };
 
 } // namespace dig

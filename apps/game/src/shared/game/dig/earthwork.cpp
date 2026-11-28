@@ -12,7 +12,7 @@ namespace {
 s32 down(s32 v, s32 step) { return v >= 0 ? v / step * step : -((-v + step - 1) / step) * step; }
 } // namespace
 
-Target place(v3s32 aim, s32 ground, s32 feet, f32 yaw, Size size, Kind kind, Mode mode)
+Target place(v3s32 aim, s32 ground, f32 yaw, Size size, Kind kind, Mode mode)
 {
 	if (kind == Kind::Cell) {
 		// the cell of the tool's grid the aimed sixteenth is in: snapped whatever the mode
@@ -27,10 +27,6 @@ Target place(v3s32 aim, s32 ground, s32 feet, f32 yaw, Size size, Kind kind, Mod
 	if (mode != Mode::Free) {
 		cx = down(cx + GRID / 2, GRID);
 		cz = down(cz + GRID / 2, GRID);
-	}
-	if (kind == Kind::Level) {
-		const s32 level = mode == Mode::Snap ? feet : ground;
-		return { v3s32(cx, level, cz), v3s32(cx + dx - 1, level + size.deep - 1, cz + dz - 1), kind };
 	}
 	return { v3s32(cx, ground - size.deep, cz), v3s32(cx + dx - 1, ground - 1, cz + dz - 1), kind };
 }
@@ -56,6 +52,31 @@ std::vector<v3s32> bore(v3f eye, v3f dir, f32 radius, f32 reach, s32 cell)
 	for (const auto &[t, c] : along)
 		out.push_back(c);
 	return out;
+}
+
+std::vector<v3s32> shave(v3f centre, f32 radius, s32 plane, s32 height, s32 cell)
+{
+	const s32 base = planeAt(plane - 1, cell);
+	std::vector<std::pair<std::pair<s32, f32>, v3s32>> cells; // (-height, distance) → cell
+	for (s32 z = down((s32)std::floor(centre.Z - radius), cell); z <= (s32)std::ceil(centre.Z + radius); z += cell)
+		for (s32 x = down((s32)std::floor(centre.X - radius), cell); x <= (s32)std::ceil(centre.X + radius); x += cell) {
+			const f32 dx = x + cell / 2.0f - centre.X, dz = z + cell / 2.0f - centre.Z;
+			const f32 d = std::sqrt(dx * dx + dz * dz);
+			if (d > radius)
+				continue;
+			for (s32 y = base; y < base + height; y += cell)
+				cells.push_back({ { -y, d }, v3s32(x, y, z) });
+		}
+	std::sort(cells.begin(), cells.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+	std::vector<v3s32> out;
+	for (const auto &[key, c] : cells)
+		out.push_back(c);
+	return out;
+}
+
+s32 planeAt(s32 aimed, s32 cell)
+{
+	return down(aimed + 1 + cell / 2, cell);
 }
 
 bool holds(const Target &t, s32 x, s32 z)

@@ -334,6 +334,9 @@ public:
 
 	// Causes urgent mesh updates (unlike Map::add/removeNodeWithEvent)
 	void removeNode(v3s16 p);
+	// Terraverse: a node's ground shape changed here (predicted: client/world/dig), made again
+	// with the frame's other ground
+	void groundChanged(v3s16 p) { m_ground_nodes.insert(p); }
 
 
 	void addNode(v3s16 p, MapNode n, bool remove_metadata = true);

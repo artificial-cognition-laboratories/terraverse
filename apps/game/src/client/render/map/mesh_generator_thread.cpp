@@ -443,7 +443,10 @@ QueuedMeshUpdate *MeshUpdateQueue::pop()
 	{
 		MutexAutoLock lock(m_mutex);
 
-		bool must_be_urgent = !m_urgents.empty();
+		// Terraverse: urgent first, but not only: a steady dig keeps something urgent always,
+		// and what it ripples to (the smoothing round a hole) waited till it stopped, then all
+		// came at once. Every few, the oldest of the rest.
+		bool must_be_urgent = !m_urgents.empty() && ++m_urgent_run % URGENT_RUN != 0;
 		for (auto i = m_queue.begin(); i != m_queue.end(); ++i) {
 			QueuedMeshUpdate *q = *i;
 			if (must_be_urgent && m_urgents.count(q->p) == 0)
@@ -585,9 +588,10 @@ MeshUpdateManager::MeshUpdateManager(Client *client):
 {
 	int number_of_threads = rangelim(g_settings->getS32("mesh_generation_threads"), 0, 8);
 
-	// Automatically use 25% of the system cores for mesh generation, max 3
+	// Terraverse: half the cores, at most 4. A quarter (Luanti's, at most 3) was 2 of 8: a dug block's
+	// ground (tens of ms a mesh, again each cut) held one, and the rest of the world waited on the other.
 	if (number_of_threads == 0)
-		number_of_threads = std::min(3U, Thread::getNumberOfProcessors() / 4);
+		number_of_threads = std::min(4U, Thread::getNumberOfProcessors() / 2);
 
 	// use at least one thread
 	number_of_threads = std::max(1, number_of_threads);

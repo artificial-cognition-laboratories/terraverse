@@ -163,7 +163,14 @@ public:
 		over its face (its block's Rises).
 	*/
 	template <class Get, class Cube, class Rise>
-	std::optional<Top> top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p) const;
+	std::optional<Top> top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p) const
+	{
+		return top(get, cube, rise, p, [](v3s16, const auto &work) { return work(); });
+	}
+	// The same, each column's surface asked of `memo(q, work)`, which returns work() or what it
+	// gave before for q: every block under a surface reads it (a mesher, its slices: 15 a column).
+	template <class Get, class Cube, class Rise, class Memo>
+	std::optional<Top> top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Memo &memo) const;
 	// (ground with no cut cells and none natural: what a test lays out)
 	template <class Get>
 	std::optional<Top> top(const Get &get, v3s16 p) const
@@ -212,9 +219,10 @@ Column Ground::column(const Get &get, const Cube &cube, const Rise &rise, s16 x,
 	return { Kind::None, near - REACH - 1 };
 }
 
-template <class Get, class Cube, class Rise>
-std::optional<Top> Ground::top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p) const
+template <class Get, class Cube, class Rise, class Memo>
+std::optional<Top> Ground::top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Memo &memo) const
 {
+	const auto surfaceOf = [&](v3s16 q) { return memo(q, [&]() { return surface(get, cube, rise, q); }); };
 	const Kind own = kind(get(p));
 	if (own == Kind::None || cube(p))
 		return std::nullopt;
@@ -222,7 +230,7 @@ std::optional<Top> Ground::top(const Get &get, const Cube &cube, const Rise &ris
 		// (a solid's top only where it's natural: rock, not what's built)
 		if (own == Kind::Solid && !rise(p))
 			return std::nullopt;
-		return surface(get, cube, rise, p);
+		return surfaceOf(p);
 	}
 	// under natural ground: its slice of the field, if the field reaches it
 	for (int k = 1; k <= REACH; k++) {
@@ -232,7 +240,7 @@ std::optional<Top> Ground::top(const Get &get, const Cube &cube, const Rise &ris
 		if (!walkable(get(q + v3s16(0, 1, 0)))) {
 			if (!rise(q))
 				return std::nullopt;
-			const std::optional<Top> t = surface(get, cube, rise, q);
+			const std::optional<Top> t = surfaceOf(q);
 			return t && k <= t->open ? t->slice(k) : std::nullopt;
 		}
 	}
