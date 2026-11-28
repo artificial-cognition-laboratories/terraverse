@@ -366,6 +366,32 @@ jobs:
   # fails on a mod changed under a version already published. Anything else only checks:
   # a dispatch fails as the tag would, a master push warns (the release bot bumps).
   # Beside the builds, not after: publishing what the tag holds is harmless if they fail.
+  # The fast tier: what fails without an engine (the UI's types, terra), red in ~2 min
+  # rather than when the platform builds finish. Nothing needs it, so it never holds a release.
+  fast:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Typecheck the UI
+        working-directory: apps/game/src/client/app/shell/interface
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+
+      - name: Check terra
+        working-directory: apps/cli
+        run: |
+          bun install --frozen-lockfile
+          bun run gen:check
+          bunx tsc --noEmit -p .
+          bun test
+
   mods:
     runs-on: ubuntu-22.04
     timeout-minutes: 10
