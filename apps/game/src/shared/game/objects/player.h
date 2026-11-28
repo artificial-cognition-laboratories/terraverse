@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/game/items/inventory.h"
 #include "src/shared/util/data/basic_macros.h"
 #include <memory>
@@ -92,7 +92,7 @@ struct PlayerControl
 	bool place = false;
 	bool prone = false; // Terraverse: lying down (sneak is crouching; sprint 116)
 	bool slide = false, roll = false; // Terraverse: what the body's doing (sprint 117)
-	u8 climb = 0; // Terraverse: 0 none, or what it's doing from physics::Stance::VAULT (sprint 118)
+	u8 climb = 0; // Terraverse: 0 none, or what it's doing from figure::Stance::VAULT (sprint 118)
 	// Note: These two are NOT available on the server
 	float pitch = 0.0f;
 	float yaw = 0.0f;

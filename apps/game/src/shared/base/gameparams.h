@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/game/content/subgames.h"
 #include "src/shared/platform/system/log.h" // errorstream
 #include "src/shared/platform/online/launch.h" // Terraverse

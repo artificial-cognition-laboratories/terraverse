@@ -10,7 +10,7 @@
 #include <unordered_set>
 #include <unordered_map>
 
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/map/block/mapnode.h"
 
 class ServerEnvironment;

@@ -4,7 +4,7 @@
 #pragma once
 
 #include "irr_ptr.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include <SColor.h>
 
 class Camera;

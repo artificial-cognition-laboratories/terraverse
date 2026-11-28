@@ -2,7 +2,7 @@
 // floats, strings, arrays and maps with string keys. No extensions.
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include <stdexcept>
 #include <string>
 #include <string_view>

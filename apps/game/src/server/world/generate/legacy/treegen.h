@@ -7,7 +7,7 @@
 #pragma once
 
 #include <string>
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/map/block/mapnode.h"
 

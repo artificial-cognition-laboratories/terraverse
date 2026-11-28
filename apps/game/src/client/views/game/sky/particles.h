@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "irr_ptr.h"
 #include "ISceneNode.h"
 #include "S3DVertex.h"

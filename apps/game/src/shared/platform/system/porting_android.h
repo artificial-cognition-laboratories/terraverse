@@ -8,7 +8,7 @@
 #error This header has to be included on Android port only!
 #endif
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include <string>
 
 namespace porting {

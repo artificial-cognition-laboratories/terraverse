@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/map/block/mapnode.h"
 #include "library/life/flora/forest.h"
 #include "library/geometry/shape/shape.h"

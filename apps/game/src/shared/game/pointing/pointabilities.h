@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include "src/shared/game/items/itemgroup.h"
 #include <optional>
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 enum class PointabilityType : u8
 {

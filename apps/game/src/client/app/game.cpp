@@ -13,7 +13,7 @@
 #include <ISceneCollisionManager.h>
 #include <csignal>
 #include "src/client/views/game/sky/atlas_view.h" // Terraverse
-#include "library/physics/tuning.h"
+#include "library/movement/tuning.h"
 #include "src/client/world/player/body.h" // Terraverse
 #include "src/client/app/gameui.h"
 #include "src/client/app/input/inputhandler.h"
@@ -67,6 +67,7 @@
 #include "src/shared/base/config.h"
 #if USE_SHELL
 #include "src/client/app/shell/host/shell.h"
+#include "src/client/world/player/figure_inspect.h"
 #include "src/client/app/shell/bridge/entering.h"
 #include "src/client/app/shell/bridge/social.h"
 #include "src/shared/platform/online/gate.h"
@@ -90,7 +91,8 @@ typedef s32 SamplerLayer_t;
 /****************************************************************************
  ****************************************************************************/
 
-Game::Game() :
+Game::Game(const figure::Library &motion) :
+	m_motion(motion),
 	m_game_ui(new GameUI())
 {
 	clearTextureNameCache();
@@ -105,7 +107,7 @@ Game::Game() :
 	};
 	for (auto s : settings)
 		g_settings->registerChangedCallback(s, &settingChangedCallback, this);
-	for (const physics::TuningKnob &knob : physics::TUNING_KNOBS)
+	for (const movement::TuningKnob &knob : movement::TUNING_KNOBS)
 		g_settings->registerChangedCallback(knob.setting, &settingChangedCallback, this);
 
 	readSettings();
@@ -120,6 +122,7 @@ Game::~Game()
 	if (input)
 		input->capture({});
 #endif
+	m_figure_inspect.reset(); // (it reads the client)
 	delete client;
 	soundmaker.reset();
 	sound_manager.reset();
@@ -453,6 +456,7 @@ void Game::shutdown()
 		cur_control->setRelativeMode(false);
 	}
 
+	m_figure_inspect.reset();
 	m_world_view.reset();
 
 	// only if the shutdown progress bar isn't shown yet
@@ -743,6 +747,8 @@ bool Game::createClient(const GameStartData &start_data)
 		/* engine */ *m_rendering_engine, /* shaders */ *shader_src, /* textures */ *texture_src, /* draw */ *draw_control,
 		/* inspectors */ g_shell ? &g_shell->inspectors() : nullptr });
 	scsf->setSky(&m_world_view->sky());
+	if (g_shell)
+		m_figure_inspect = std::make_unique<FigureInspect>(FigureInspect::Opts{ /* inspectors */ g_shell->inspectors(), /* client */ *client });
 
 	if (!initGui())
 		return false;
@@ -839,7 +845,8 @@ bool Game::connectToServer(const GameStartData &start_data,
 				*draw_control, texture_src, shader_src,
 				itemdef_manager, nodedef_manager, sound_manager.get(), eventmgr,
 				m_rendering_engine,
-				m_item_visuals_manager.get());
+				m_item_visuals_manager.get(),
+				m_motion);
 	} catch (const BaseException &e) {
 		*error_message = fmtgettext("Error creating client: %s", e.what());
 		errorstream << *error_message << std::endl;
@@ -5883,8 +5890,8 @@ void Game::settingChangedCallback(const std::string &setting_name, void *data)
 void Game::readSettings()
 {
 	// Terraverse: what the world controls change (only what did: F3 has its say too)
-	for (const physics::TuningKnob &knob : physics::TUNING_KNOBS)
-		physics::tuning().*knob.field = g_settings->getFloat(knob.setting);
+	for (const movement::TuningKnob &knob : movement::TUNING_KNOBS)
+		movement::tuning().*knob.field = g_settings->getFloat(knob.setting);
 	if (hud && draw_control)
 		applyView();
 
@@ -5926,9 +5933,10 @@ void the_game(volatile std::sig_atomic_t *kill,
 		InputHandler *input,
 		RenderingEngine *rendering_engine,
 		GameStartData &start_data,
-		GameErrorData &errordata)
+		GameErrorData &errordata,
+		const figure::Library &motion)
 {
-	Game game;
+	Game game(motion);
 	std::string error_message;
 
 	try {

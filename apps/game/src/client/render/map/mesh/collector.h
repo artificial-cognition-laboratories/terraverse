@@ -5,8 +5,8 @@
 #pragma once
 #include <array>
 #include <vector>
-#include "src/shared/base/irrlichttypes.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irrlichttypes.h"
+#include "library/base/irr_v3d.h"
 #include <S3DVertex.h>
 #include "src/client/render/textures/tile.h"
 

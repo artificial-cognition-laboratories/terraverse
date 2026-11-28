@@ -5,7 +5,7 @@
 #pragma once
 
 #include "src/shared/util/data/pointer.h" // Buffer<T>
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/platform/network/networkprotocol.h"
 #include <SColor.h>
 #include <string>

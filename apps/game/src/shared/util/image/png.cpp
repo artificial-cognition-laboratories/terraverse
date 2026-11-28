@@ -10,7 +10,7 @@
 #include <cassert>
 #include "src/shared/util/data/serialize.h"
 #include "src/shared/base/serialization.h"
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 enum {
 	COLOR_GRAY = 0,

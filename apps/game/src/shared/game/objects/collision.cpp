@@ -6,7 +6,7 @@
 #include <algorithm>
 #include "library/world/planet/atlas.h"
 #include <cmath>
-#include "src/shared/base/irr_aabb3d.h"
+#include "library/base/irr_aabb3d.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/map/map.h"
 #include "src/shared/game/content/nodedef.h"

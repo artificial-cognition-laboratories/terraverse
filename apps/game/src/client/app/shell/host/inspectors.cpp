@@ -21,8 +21,10 @@ void Inspectors::remove(const std::string &name)
 Json::Value Inspectors::describe() const
 {
 	Json::Value out(Json::objectValue);
-	for (const auto &[name, inspector] : m_inspectors)
+	for (const auto &[name, inspector] : m_inspectors) {
 		out[name] = inspector.describe();
+		out[name]["tab"] = inspector.tab;
+	}
 	return out;
 }
 

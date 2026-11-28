@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/platform/network/networkprotocol.h" // session_t
 #include "src/shared/platform/network/socket.h" // Address, UDPSocket
 #include <functional>

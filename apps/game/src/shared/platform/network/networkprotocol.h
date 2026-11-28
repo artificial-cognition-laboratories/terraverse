@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 extern const u16 LATEST_PROTOCOL_VERSION;
 

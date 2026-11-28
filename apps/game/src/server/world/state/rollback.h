@@ -5,7 +5,7 @@
 #pragma once
 
 #include <string>
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/game/environment/rollback_interface.h"
 #include <list>
 #include <vector>

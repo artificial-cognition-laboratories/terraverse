@@ -5,7 +5,7 @@
 
 #include "library/space/air/tables.h"
 #include "irr_ptr.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "library/world/terragen/src/system/system.h"
 #include <SMaterial.h>
 #include <future>

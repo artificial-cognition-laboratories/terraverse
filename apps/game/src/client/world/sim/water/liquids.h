@@ -12,7 +12,7 @@
 #include "src/client/world/sim/water/drops.h"
 #include "src/client/world/sim/water/draw.h"
 #include "src/client/world/sim/water/inspect.h"
-#include "src/shared/base/irr_aabb3d.h"
+#include "library/base/irr_aabb3d.h"
 #include <ISceneNode.h>
 #include <SMaterial.h>
 #include <memory>

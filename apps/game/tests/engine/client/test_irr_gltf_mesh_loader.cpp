@@ -4,8 +4,8 @@
 #include "src/shared/game/content/subgames.h"
 #include "src/shared/platform/system/filesys.h"
 
-#include "src/shared/base/irr_v3d.h"
-#include "src/shared/base/irr_v2d.h"
+#include "library/base/irr_v3d.h"
+#include "library/base/irr_v2d.h"
 #include "irr_ptr.h"
 
 #include "EDriverTypes.h"

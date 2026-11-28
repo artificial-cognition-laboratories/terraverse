@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "library/world/terragen/src/system/system.h"
 #include <matrix4.h>
 #include <chrono>

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include <string>
 #include <string_view>
 #include <vector>

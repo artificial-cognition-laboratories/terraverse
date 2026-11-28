@@ -1,0 +1,75 @@
+{
+    "$schema": "../../.axon/dashboard.schema.json",
+    "title": "Activity",
+    "panels": [
+        {
+            "id": "commits-day",
+            "title": "Commits a day",
+            "kind": "bar",
+            "query": {
+                "source": "git:commits",
+                "range": "30d",
+                "by": "day",
+                "marks": [
+                    "deploy"
+                ]
+            },
+            "at": {
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 4
+            }
+        },
+        {
+            "id": "areas-time",
+            "title": "Commits by area",
+            "kind": "heatmap",
+            "query": {
+                "source": "git:commits",
+                "range": "90d",
+                "by": "week",
+                "group": "area"
+            },
+            "at": {
+                "x": 0,
+                "y": 4,
+                "w": 8,
+                "h": 5
+            }
+        },
+        {
+            "id": "deploys",
+            "title": "Deploys a week",
+            "kind": "bar",
+            "query": {
+                "source": "event:deploy",
+                "range": "90d",
+                "by": "week"
+            },
+            "at": {
+                "x": 8,
+                "y": 4,
+                "w": 4,
+                "h": 5
+            }
+        },
+        {
+            "id": "runs",
+            "title": "Control runs",
+            "kind": "bar",
+            "query": {
+                "source": "runs",
+                "range": "30d",
+                "by": "day",
+                "group": "status"
+            },
+            "at": {
+                "x": 0,
+                "y": 9,
+                "w": 12,
+                "h": 4
+            }
+        }
+    ]
+}

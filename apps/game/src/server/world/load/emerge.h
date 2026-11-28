@@ -9,7 +9,7 @@
 #include "library/life/sprig/sprig.h"
 #include <mutex>
 #include "src/shared/platform/network/networkprotocol.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/util/timing/metricsbackend.h"
 #include "src/server/world/generate/mapgen.h" // for MapgenParams
 #include "src/shared/map/map.h"

@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include <string>
 #include <iostream>
 #include <optional>

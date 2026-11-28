@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "library/matter/sandbox/stage.h"
 #include <SColor.h>
 #include <vector>

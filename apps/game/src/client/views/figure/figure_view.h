@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/physics/skeleton.h"
+#include "library/figure/skeleton.h"
 #include <IEventReceiver.h>
 #include <rect.h>
 
@@ -17,6 +17,8 @@ namespace video { class IVideoDriver; }
 class FigureView
 {
 public:
+	// Playing `motion`; it must outlive this.
+	explicit FigureView(const figure::Library &motion) : m_posing(motion) {}
 	// Where it draws (window pixels).
 	void place(core::recti rect) { m_rect = rect; }
 	void show() { m_shown = true; }
@@ -28,9 +30,9 @@ public:
 	bool handle(const SEvent &event);
 
 private:
-	physics::Bones posed();
+	figure::Bones posed();
 
-	physics::Posing m_posing;
+	figure::Posing m_posing;
 	core::recti m_rect;
 	bool m_shown = false;
 	float m_yaw = 0.45f; // the camera's way round it (radians): a little to its left, so it reads as solid

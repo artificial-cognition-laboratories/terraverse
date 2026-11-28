@@ -8,7 +8,7 @@
 #include "src/client/views/game/far/bake/palette.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/land/resident.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include <CMeshBuffer.h>
 #include <S3DVertex.h>
 #include <unordered_map>

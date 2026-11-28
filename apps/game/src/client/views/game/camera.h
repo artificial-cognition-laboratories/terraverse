@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/game/items/inventory.h" // ItemStack
 #include "src/shared/util/data/basic_macros.h"
 #include "src/shared/util/math/numeric.h"

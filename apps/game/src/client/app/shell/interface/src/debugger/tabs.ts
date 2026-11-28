@@ -13,6 +13,8 @@ export const TABS = [
         about: "Round trip, packets, and what the server is sending." },
     { id: "world", label: "World", icon: "M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM1.5 8h13M8 1.5c-2 2-2 11 0 13M8 1.5c2 2 2 11 0 13",
         about: "The game's systems as they run: what each is doing now, and switches to see inside it (water's first)." },
+    { id: "body", label: "Body", icon: "M8 1.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM4 6.5h8M8 6.5v3.5M8 10l-2.5 4.5M8 10l2.5 4.5",
+        about: "Your figure: the moves it plays, every variant of each to choose between, and what it's doing now." },
     { id: "server", label: "Server", icon: "M2.5 2.5h11v4h-11zM2.5 9.5h11v4h-11zM5 4.5h.01M5 11.5h.01",
         about: "The server this game runs: its step, its players, what it's simulating." },
 ] as const

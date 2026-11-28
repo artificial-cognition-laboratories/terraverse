@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include <position2d.h>
 
 namespace video { class IVideoDriver; class ITexture; }

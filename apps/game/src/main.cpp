@@ -4,7 +4,7 @@
 
 #include "src/shared/platform/home/home.h"
 #include <map>
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/game/chat/chat_interface.h"
 #include "src/shared/platform/system/debug.h"
 #include "tests/unit/test.h"

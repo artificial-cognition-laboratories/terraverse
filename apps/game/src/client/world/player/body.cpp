@@ -3,7 +3,7 @@
 
 #include "src/server/world/run/machines/workshop/ground_read.h"
 #include "src/client/world/player/body.h"
-#include "library/physics/tuning.h"
+#include "library/movement/tuning.h"
 #include "src/shared/platform/system/profiler.h"
 #include <sstream>
 
@@ -33,7 +33,7 @@ constexpr float SMALL_MIRRORED = 6;
 constexpr int NEW_MIRRORS_A_FRAME = 2;
 // the player's key for what they grab (one world, one grabber)
 constexpr unsigned ME = 1;
-// A person's weight (physics::Mover's body), against the air when thrusting.
+// A person's weight (movement::Mover's body), against the air when thrusting.
 constexpr float MASS = 75;
 // Jumping clears a block (nodes), as the engine's jump did under its doubled gravity.
 constexpr float JUMP = 1.25f;
@@ -395,7 +395,7 @@ float Body::landBelow(const v3f &at, const v3f &velocity)
 
 float Body::nearRange(float wanted) const
 {
-	return m_tier ? std::min(wanted, physics::FLIGHT_TIERS[m_tier - 1].near) : wanted;
+	return m_tier ? std::min(wanted, movement::FLIGHT_TIERS[m_tier - 1].near) : wanted;
 }
 
 void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisions)
@@ -412,7 +412,7 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 	const v3f at = p.getPosition();
 	if (!m_mover) {
 		const float radius = std::max({ -box.MinEdge.X, box.MaxEdge.X, -box.MinEdge.Z, box.MaxEdge.Z }) / BS;
-		physics::Mover::Opts opts{ *m_world,
+		movement::Mover::Opts opts{ *m_world,
 			[this](v3s16 n) { return solidAt(n); },
 			[this](v3s16 n) {
 				const MapNode node = m_client->getEnv().getMap().getNode(n);
@@ -442,7 +442,7 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 				return there;
 			},
 			[](const std::string &what) { actionstream << "body: " << what << std::endl; } };
-		m_mover = std::make_unique<physics::Mover>(std::move(opts), radius, box.getExtent().Y / BS, v3d::from(at / BS));
+		m_mover = std::make_unique<movement::Mover>(std::move(opts), radius, box.getExtent().Y / BS, v3d::from(at / BS));
 		m_set = at;
 	}
 	m_player = &p;
@@ -473,7 +473,7 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 	}
 	m_world->unknownIsAir(me, m_clear_of_land);
 	// ... and it asks for only as much of the map as is any use at this speed
-	m_tier = m_clear_of_land ? physics::flightTier(p.getSpeed().getLength() / BS, m_above_land, m_tier) : 0;
+	m_tier = m_clear_of_land ? movement::flightTier(p.getSpeed().getLength() / BS, m_above_land, m_tier) : 0;
 	m_world->skipsGround(me, m_tier > 0);
 	m_world->keepsSpeed(me, m_thrusting); // (a flight held up by the map goes on as it was)
 	mirror(p);
@@ -481,12 +481,12 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 
 	const PlayerControl &c = p.control;
 	const PlayerPhysicsOverride &o = p.physics_override;
-	physics::Mover::Input in;
+	movement::Mover::Input in;
 	in.ahead = std::cos(c.movement_direction) * c.movement_speed;
 	in.right = std::sin(c.movement_direction) * c.movement_speed;
 	in.yaw = p.getYaw() * core::DEGTORAD;
 	in.jump = c.jump;
-	in.asked = c.prone ? physics::Stance::PRONE : c.sneak ? physics::Stance::CROUCH : physics::Stance::STAND;
+	in.asked = c.prone ? figure::Stance::PRONE : c.sneak ? figure::Stance::CROUCH : figure::Stance::STAND;
 	in.walk = p.movement_speed_walk * o.speed_walk / BS;
 	in.run = o.speed;
 	in.jump_height = JUMP * o.jump;
@@ -499,7 +499,7 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 	m_behind += dtime;
 	while (m_behind >= physics::STEP) {
 		in.thrusting = m_thrusting;
-		const physics::Mover::Stepped stepped = m_mover->step(in);
+		const movement::Mover::Stepped stepped = m_mover->step(in);
 		m_behind -= physics::STEP;
 		if (stepped.stopped_flying) {
 			m_thrusting = false;
@@ -517,13 +517,13 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 		}
 	}
 	// what others are told is what it really is, and the camera follows it
-	const physics::Stance stance = m_mover->stance();
-	p.control.sneak = !m_thrusting && stance == physics::Stance::CROUCH;
-	p.control.prone = !m_thrusting && stance == physics::Stance::PRONE;
-	p.control.slide = stance == physics::Stance::SLIDE;
-	p.control.roll = stance == physics::Stance::ROLL;
-	p.control.climb = stance == physics::Stance::VAULT ? 1 : stance == physics::Stance::MANTLE ? 2 :
-			stance == physics::Stance::HANG ? 3 : stance == physics::Stance::WALL_RUN ? 4 : stance == physics::Stance::DOWN ? 5 : 0;
+	const figure::Stance stance = m_mover->stance();
+	p.control.sneak = !m_thrusting && stance == figure::Stance::CROUCH;
+	p.control.prone = !m_thrusting && stance == figure::Stance::PRONE;
+	p.control.slide = stance == figure::Stance::SLIDE;
+	p.control.roll = stance == figure::Stance::ROLL;
+	p.control.climb = stance == figure::Stance::VAULT ? 1 : stance == figure::Stance::MANTLE ? 2 :
+			stance == figure::Stance::HANG ? 3 : stance == figure::Stance::WALL_RUN ? 4 : stance == figure::Stance::DOWN ? 5 : 0;
 	push(dtime);
 	const physics::World::CharacterState now = m_world->character(me);
 	const v3d drawn = m_mover->was() + (m_mover->now() - m_mover->was()) * (m_behind / physics::STEP) - v3d(0, m_mover->lift(), 0);

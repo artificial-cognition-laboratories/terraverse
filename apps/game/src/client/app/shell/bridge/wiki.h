@@ -44,7 +44,7 @@ class Shell;
 class Wiki
 {
 public:
-	explicit Wiki(Shell &shell);
+	Wiki(Shell &shell, const figure::Library &motion);
 	~Wiki();
 
 private:
@@ -57,6 +57,7 @@ private:
 	void publish(int id, const sandbox::Stage &s); // what the scene shows next, if it's showing that one
 
 	Shell &m_shell;
+	const figure::Library &m_motion; // what its scenes' figures play
 	MatterVerbs m_matter;
 	orbit::Flight m_flight{ terragen::home() };
 	std::mutex m_lock; // over m_sandboxes and each sandbox (stepping runs off the main thread)

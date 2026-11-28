@@ -3,7 +3,7 @@
 
 #include "src/client/views/planetarium/overlays/markers.h"
 #include "src/shared/base/constants.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include <IVideoDriver.h>
 #include <SMaterial.h>
 #include <algorithm>

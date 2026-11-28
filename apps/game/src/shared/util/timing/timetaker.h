@@ -5,7 +5,7 @@
 #pragma once
 
 #include <string>
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 enum TimePrecision : s8
 {

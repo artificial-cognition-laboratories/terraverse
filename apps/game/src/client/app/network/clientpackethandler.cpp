@@ -7,7 +7,7 @@
 #include "src/shared/platform/system/porting.h"
 
 #include "src/shared/base/exceptions.h"
-#include "src/shared/base/irr_v2d.h"
+#include "library/base/irr_v2d.h"
 #include "src/shared/util/text/base64.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/render/map/mesh_generator_thread.h"

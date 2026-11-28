@@ -5,7 +5,7 @@
 #pragma once
 
 #include <string>
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 
 /**
  * Describes the sound information for playback.

@@ -3,7 +3,7 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "src/shared/platform/settings/settings.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/threading/mutex_auto_lock.h"
 #include "src/shared/util/math/numeric.h" // rangelim

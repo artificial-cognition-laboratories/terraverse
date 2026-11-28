@@ -12,22 +12,22 @@
 
 namespace {
 
-constexpr float S = physics::FIGURE_SCALE;
+constexpr float S = figure::FIGURE_SCALE;
 
-video::SColor dyed(physics::BoneColour c) { const physics::Dye d = physics::dye(c); return video::SColor(255, d.r, d.g, d.b); }
-const video::SColor SKIN = dyed(physics::BoneColour::SKIN), SHIRT = dyed(physics::BoneColour::SHIRT), TROUSERS = dyed(physics::BoneColour::TROUSERS);
+video::SColor dyed(figure::BoneColour c) { const figure::Dye d = figure::dye(c); return video::SColor(255, d.r, d.g, d.b); }
+const video::SColor SKIN = dyed(figure::BoneColour::SKIN), SHIRT = dyed(figure::BoneColour::SHIRT), TROUSERS = dyed(figure::BoneColour::TROUSERS);
 
 // A bone hanging `length` from its joint, wide as given
-v3f hangingSize(float length, float wide) { return v3f(wide, length + physics::BONE_OVERLAP, wide); }
-v3f hangingCentre(float length) { return v3f(0, (physics::BONE_OVERLAP - length) / 2, 0); }
+v3f hangingSize(float length, float wide) { return v3f(wide, length + figure::BONE_OVERLAP, wide); }
+v3f hangingCentre(float length) { return v3f(0, (figure::BONE_OVERLAP - length) / 2, 0); }
 
 } // namespace
 
 Figure::Figure(scene::ISceneManager *smgr, scene::ISceneNode *parent, video::ITexture *white,
-		const std::function<void(scene::ISceneNode *)> &material) :
-	m_smgr(smgr), m_white(white), m_material(material)
+		const std::function<void(scene::ISceneNode *)> &material, const figure::Library &motion) :
+	m_smgr(smgr), m_white(white), m_material(material), m_posing(motion)
 {
-	using namespace physics;
+	using namespace figure;
 	m_root = smgr->addEmptySceneNode(parent);
 	m_root->grab();
 	// the chest turns at the waist; the head and arms go with it. The legs hang
@@ -67,9 +67,9 @@ Figure::Limb Figure::limb(scene::ISceneNode *parent, v3f joint, v3f size, v3f ce
 	return { pivot, box };
 }
 
-void Figure::pose(float dtime, v3f velocity, float pitch, bool airborne, physics::Stance stance, float turned, std::optional<float> face, float tilt, const physics::Contacts &contacts, const Ground &ground, const Clear &clear)
+void Figure::pose(float dtime, v3f velocity, float pitch, bool airborne, figure::Stance stance, float turned, std::optional<float> face, float tilt, const figure::Contacts &contacts, const Ground &ground, const Clear &clear)
 {
-	using namespace physics;
+	using namespace figure;
 	if (dtime <= 0)
 		return;
 	const Bones b = m_posing.pose(dtime, velocity, pitch, airborne, stance, turned, face, tilt, contacts, ground, clear);

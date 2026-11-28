@@ -9,6 +9,7 @@ import { PerfStore } from "./perf/store.ts"
 import { NetStore } from "./net/store.ts"
 import { ServerStore } from "./server/store.ts"
 import { WorldStore } from "./world/store.ts"
+import { BodyStore } from "./body/store.ts"
 
 /**
  * The debugger's page: the panel, on whichever side the engine says (nothing
@@ -21,6 +22,7 @@ const perf = PerfStore({ capture: (from, to) => bridge.send("perf.capture", { fr
 const net = NetStore({ capture: (from, to) => bridge.send("net.capture", { from: from, to: to }) })
 const server = ServerStore()
 const world = WorldStore({ act: (name, control, value) => bridge.send("inspect.act", { name: name, control: control, value: value }) })
+const body = BodyStore({ act: (name, control, value) => bridge.send("inspect.act", { name: name, control: control, value: value }) })
 const exportTrace = async () => (await bridge.send("perf.export", {})).path
 const memory = MemoryStore({ report: async () => (await bridge.send("memory.report", {})).path })
 const off = bridge.on((message) => {
@@ -32,12 +34,15 @@ const off = bridge.on((message) => {
     else if (message.kind === "server.summary") server.described(message.server, message.process)
     else if (message.kind === "server.marks") server.marked(message.marks)
     else if (message.kind === "memory.samples") memory.append(message.samples)
-    else if (message.kind === "inspect.state") world.described(message.inspectors)
+    else if (message.kind === "inspect.state") {
+        world.described(message.inspectors)
+        body.described(message.inspectors)
+    }
 })
 onUnmounted(off)
 </script>
 
 <template>
-    <DebuggerPanel v-if="side" :side="side" :log="log" :perf="perf" :net="net" :server="server" :world="world" :memory="memory" :export-trace="exportTrace" @dock="(to) => bridge.send('debugger.dock', { side: to })"
+    <DebuggerPanel v-if="side" :side="side" :log="log" :perf="perf" :net="net" :server="server" :world="world" :body="body" :memory="memory" :export-trace="exportTrace" @dock="(to) => bridge.send('debugger.dock', { side: to })"
         @grab="bridge.send('debugger.drag', {})" @close="bridge.send('debugger.close', {})" />
 </template>

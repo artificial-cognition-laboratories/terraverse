@@ -10,7 +10,7 @@ namespace shell {
 
 static const char *const VERBS[] = { "figure.show", "figure.place", "figure.hide" };
 
-Figures::Figures(Opts o) : m_shell(o.shell)
+Figures::Figures(Opts o) : m_shell(o.shell), m_view(o.motion)
 {
 	m_shell.on("figure.show", [this](const Json::Value &intent) {
 		m_view.place(sceneRect(intent["rect"]));

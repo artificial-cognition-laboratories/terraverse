@@ -4,7 +4,7 @@
 #pragma once
 
 #include "irr_ptr.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include <functional>
 #include <memory>
 #include <SMaterial.h>

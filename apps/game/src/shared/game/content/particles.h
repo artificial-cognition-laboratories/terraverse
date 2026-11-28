@@ -8,7 +8,7 @@
 #include <sstream>
 #include <vector>
 #include <type_traits>
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/game/content/tileanimation.h"
 #include "src/shared/map/block/mapnode.h"
 

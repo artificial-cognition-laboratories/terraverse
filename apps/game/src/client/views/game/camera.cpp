@@ -381,7 +381,7 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 		}
 
 		// Terraverse: the view eases after the head as a stance moves it, never tied to it
-		const physics::StanceInfo &held = physics::stanceInfo(m_client->getBody().stance());
+		const movement::StanceInfo &held = movement::stanceInfo(m_client->getBody().stance());
 		const f32 ease = 1 - std::exp(-9 * frametime);
 		m_stance_eye += (v3f(0, -held.eye_drop, held.eye_forward) * BS - m_stance_eye) * ease;
 		eye_offset += m_stance_eye;

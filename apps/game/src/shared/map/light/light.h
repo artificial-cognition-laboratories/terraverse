@@ -5,7 +5,7 @@
 #pragma once
 #include <cassert>
 #include "src/shared/base/config.h"
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 /*
 	Lower level lighting stuff

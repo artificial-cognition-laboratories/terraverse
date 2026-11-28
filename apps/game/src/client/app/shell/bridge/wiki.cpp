@@ -29,7 +29,7 @@ static double number(const Json::Value &v, const char *field)
 	return v[field].asDouble();
 }
 
-Wiki::Wiki(Shell &shell) : m_shell(shell)
+Wiki::Wiki(Shell &shell, const figure::Library &motion) : m_shell(shell), m_motion(motion)
 {
 	// Pure (the matter table alone), and loading the table took 42 ms of a
 	// frame: on the bridge's one worker, which also keeps its lazy load to one thread
@@ -154,7 +154,7 @@ Wiki::Wiki(Shell &shell) : m_shell(shell)
 			m_relief.reset();
 			m_flora.reset();
 			m_scene.boxes(std::nullopt);
-			m_course = std::make_unique<Course>(move, blocks(), m_machines);
+			m_course = std::make_unique<Course>(move, blocks(), m_machines, m_motion);
 			m_shown = 0;
 			m_latest.reset();
 			m_scene.looks(&blocks(), {}, {});

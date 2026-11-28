@@ -12,7 +12,7 @@
 #include "src/shared/game/chat/chatmessage.h"
 #include "src/shared/base/gameparams.h"
 #include "src/shared/game/items/inventorymanager.h"
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/map/light/lighting.h"
 #include "src/shared/platform/network/address.h"
 #include "src/shared/platform/network/networkprotocol.h" // multiple enums
@@ -38,6 +38,7 @@
 
 #define CLIENT_CHAT_MESSAGE_LIMIT_PER_10S 10.0f
 
+namespace figure { class Library; }
 class Body;
 namespace pile { class Piles; }
 class Camera;
@@ -129,8 +130,10 @@ public:
 			ISoundManager *sound,
 			MtEventManager *event,
 			RenderingEngine *rendering_engine,
-			ItemVisualsManager *item_visuals
+			ItemVisualsManager *item_visuals,
+			const figure::Library &motion // the moves its figures play
 	);
+	const figure::Library &motion() const { return m_motion; }
 
 	~Client();
 	DISABLE_CLASS_COPY(Client);
@@ -527,6 +530,7 @@ public:
 	bool inhibit_inventory_revert = false;
 
 private:
+	const figure::Library &m_motion; // Terraverse: what its figures play (first: built first)
 	std::vector<std::pair<std::string, std::string>> m_ui_values;
 	std::optional<far::Horizon> m_horizon;
 	std::vector<std::string> m_blueprints; // Terraverse

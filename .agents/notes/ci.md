@@ -1,0 +1,182 @@
+# CI: state
+
+## Map
+- `.github/workflows/release.yml`: the game on Linux (ubuntu-22.04, gcc-12, sccache) and Windows
+  (clang-cl, vcpkg x64-windows, sccache). Each: UI build, terra (gen:check, tsc, bun test, compile),
+  engine, unit tests (Linux: every engine module through `apps/game/tests/run/engine.sh`, 2.3 min in CI,
+  since 2026-11-27; Windows: TestOnline, TestRelease, TestTerragenMatter through cmd with `TF_TEST_SKIP`
+  from `apps/game/tests/run/skips.sh`; macOS: the same three through engine.sh; `skip.txt` applies to all), package, smoke boot. Publish only on a tag (a dispatch keeps an artifact, nothing else). Push
+  filter: apps/game, apps/cli, packages/types, assets, library, cmake, CMakeLists, vcpkg.json,
+  .gitignore, apps/game/scripts/release, stage-runtime, the workflow. Smoke boot: both platforms call
+  `apps/game/scripts/release/smoke-server.sh <exe> <version>` (bash 3.2-portable; stops once listening
+  with mods loaded). Warm jobs: Linux 5.5 min, Windows 11.0 min (run 44834312695); Windows cold 60 min (11-20, vcpkg after the move).
+- Since the hierarchy move (2c006128) terragen and its tests are their own targets, configured before
+  src/CMakeLists.txt sets the engine's MSVC flags: Windows-wide options (/EHsc, /MD, compiler-rt
+  builtins, clang-cl required) live at the top of apps/game/CMakeLists.txt.
+- Cache keys hash apps/game/vcpkg.json and apps/game/cmake/Modules/CEF.cmake (were stale after the
+  move, hashing nothing); vcpkg restore falls back to any older cache of its triplet (ABI-hashed, safe).
+- Official mods: release.yml's `mods` job (beside the builds; `publish` needs it) runs
+  `apps/game/scripts/release/publish-mods.ts`. Per `registry/mods/*`: a version the registry has must
+  match the repo byte for byte (published tarball vs terra's pack list) or it fails "bump"; a version
+  it lacks goes up by `terra publish`. Tag: publishes, signed in by the `TERRA_TOKEN` secret (terra
+  reads it since 556ceb2b; **the secret doesn't exist yet**, so a tag fails only if a mod needs
+  publishing). Dispatch: `--dry-run` (fails as a tag would). Master push: `--dry-run --warn-unbumped`.
+  ~1 s locally, ~40 s as a job. Today both mods are at 0.1.0 on production, identical to the repo.
+- Release scripts (manifest.ts, gate.sh) read engine sources by path: a move breaks them silently,
+  only a tag or the gate would notice. A dispatch run exercises manifest.ts (publish's first step).
+- `.github/workflows/launcher.yml`: the launcher (Tauri/Rust). Warm: Linux 3.9 min, Windows 3.3 min.
+- macOS: release.yml's `macos` job (since 2026-11-21; macos.yml deleted), on every push, dispatch and
+  tag, **not published** (`publish` doesn't need it, so a red macOS never holds a release). macos-15
+  arm64, vcpkg arm64-osx static (cache ~73 MB), CEF macosarm64, sccache.
+  `apps/game/scripts/release/configure-macos.sh`, build `-k 0`, `apps/game/scripts/release/build-errors.sh`
+  (errors in the job summary), stage, terra's tests, the three unit modules, smoke boot of the
+  run-in-place build. The repo is public: macOS minutes cost nothing, but count in runner-min/day.
+- `scripts/ci/status.ts` (`bun ci:status [--since date]`): what's running, each workflow's latest
+  master run and its failing step, every Scoreboard number. ~20 s, read-only.
+- macOS state of the code: builds and links with vcpkg static; curl and FreeType link through their
+  targets (`CURL_LINK`, `FREETYPE_LINK` in apps/game/src/CMakeLists.txt), OpenAL is the system framework
+  (configure-macos.sh). The shell loads the framework, then throws "not wired on macOS yet (Chromium's message loop)";
+  `main` skips `runHelper` on Apple (helpers are their own executable). So: tests and `--server` can run, the client can't.
+  The "Shell" step (`check-macos-shell.sh`) runs the client under lldb (a crash prints every thread's
+  backtrace; the engine's own crash report says nothing on macOS) and demands the page load and
+  Chromium paint it; the UI check's verdict is reached, not held. **What we know of the macOS client
+  (2026-11-27):** the GL3 driver asks for a 3.2 *compatibility* context, which macOS never gives, so it
+  runs on the legacy GL 2.1 driver; the runner has no GPU, so the planetarium behind the menu takes
+  ~1.2 s a frame in software; Chromium paints the page (first frame ~18 s in) but the menu isn't on
+  screen. vcpkg's openal-soft is still built on osx though unused (drop it with `"platform": "!osx"` the next
+  time vcpkg.json changes anyway: changing it now makes Windows rebuild vcpkg cold, ~36 min);
+  vcpkg builds for macOS 15 while the engine targets 13.0 (ld warns; needs an overlay triplet with
+  VCPKG_OSX_DEPLOYMENT_TARGET 13.0 before shipping).
+
+## Numbers
+How measured: `bun ci:status --since <last session>`. Cold build = a successful job over 2x its
+kind's median (the API doesn't say whether caches hit).
+
+| Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
+|---|---|---|---|---|---|---|
+| 2026-11-27 | 10/10 = 100% (11-26 21:21 to 11-27 19:21; 2 superseded cancels excluded) | 12.0 min (8 pushes) | release linux 8.3, windows 12.0, macos 4.4; launcher 3.6 / 3.5 | macos 18.9 (11-26 21:39) | 5/5 (v0.1.16, v0.1.17, launcher-v0.1.8/9/10) | 409 (22 runs over 1.0 day) |
+| 2026-11-26 | 4/5 = 80% (11-25 21:15 to 11-26 20:58; 3 superseded cancels excluded) | 11.9 min (5 pushes) | release linux 9.8, windows 11.2, macos 5.2; launcher 3.1 / 3.8 | none in window | 1/1 (v0.1.14) | 222 |
+| 2026-11-25 | 6/10 = 60% (11-24 21:02 to 11-25 19:31; the red: v0.1.12's Windows `interface` macro, fixed upstream in d539b696; master green since) | 9.3 min (9 pushes) | release linux 7.4, windows 11.8, macos 3.2; launcher 3.3 / 3.6 | none in window | 2/3 (v0.1.12 failed Windows; v0.1.13, launcher-v0.1.7 ok) | 225 |
+| 2026-11-24 | 7/14 = 50% (11-21 21:32 to 11-24 19:23; red from launcher Panel prop and terra's running/ test on Windows) | 10.6 min (9 pushes) | release linux 6.1, windows 11.3, macos 4.0; launcher 3.5 / 3.2 | none in window | 3/3 (v0.1.11, launcher-v0.1.5, v0.1.6) | 103 |
+| 2026-11-21 | 7/8 = 88% (11-20 23:06 to 11-21 19:34; every finished run green since 451c28bb; the one red is a 2 s cancel during my own burst) | 11.0 min (7 pushes) | release linux 6.9, windows 11.0, macos 5.8 (branch); launcher 3.6 / 3.5 | none in window | 2/2 (v0.1.10, launcher-v0.1.4) | 190 (15 runs over 1.0 day) |
+| 2026-11-20 | 5/15 = 33% before tonight (the hierarchy move: 2c006128 onward red until 9c412f43) | 10.6 min (12 pushes) | release linux 10.2, windows 12.7; launcher 2.7 / 3.4 | release windows 60 min (vcpkg cold after the move) | 3/5 (v0.1.7, v0.1.8 failed on Windows) | 235 (398 min over 1.7 days) |
+| 2026-11-17 | 3/7 = 43% | not measured | release ~18 min wall | unknown | not measured | not measured |
+| 2026-11-19 | 3/5 = 60% (since 11-18 22:00; 7f82097d cancelled unsuperseded, 7321a457 red Windows terra, abd83088 red Linux Package + Windows terra) | not measured (GitHub API down) | not measured | not measured | 1/2 (v0.1.5 failed, v0.1.6 ok; launcher-v0.1.3 ok) | not measured |
+| 2026-11-18 | 9/13 = 69% (since 11-17 21:00; the last 4 release runs green in a row) | 9.6 min (11 pushes) | release linux 10.0, windows 14.6; launcher 3.9 / 3.3; macos 3.6 min | release windows 36.4 min; macos 30 min | 2/2 (v0.1.4, launcher-v0.1.2) | 305 (324 min over 1.1 days, includes tonight's bring-up) |
+
+## Plan
+0. **Official mods publish with each release.** Done 2026-11-21 (the developer's direction):
+   556ceb2b (TERRA_TOKEN in terra), 91e750e4 (publish-mods.ts and the mods job); dispatch proof on
+   branch ci/publish-mods, run 44949973289. Left: the `TERRA_TOKEN` secret (Questions for the
+   developer). `bun check:registry` wasn't reused: the script imports terra's own Registry, Api and
+   Pack from apps/cli/src, so there is still one registry client.
+
+1. **Master green.** Done when: master green rate is 100% over 5 consecutive master runs.
+   - [x] 2026-11-17: the Windows launcher test.
+   - [x] 2026-11-18: terra's gitignored `server/build/`; release.yml not running on apps/cli; terra's
+     Windows tests and build; trace.cpp's cxxabi.h on clang-cl; sprint 116's two red terragen tests
+     skipped by name (job terragen-sprint-116-red-tests). Streak: 4 green release runs (98e5318a,
+     5eb0a8b2, b0c630ae, e5c7e9bd).
+   - [x] 2026-11-19: packages no longer copy the deleted builtin/ (00c128d6).
+   - [x] 2026-11-19's Windows terra red: fixed upstream (9df8bf9b, tar and drive letters).
+   - [x] 2026-11-20: the hierarchy move (2c006128) left terra, the launcher, ops.h's generator and
+     both publish steps' update-key.pub on old paths (54519f82); a staged deletion swept into that
+     commit broke the UI build, restored in b6d9f331.
+   - [x] Held: every finished master run since 451c28bb (2026-11-20 23:22) green, 7 in a row by
+     2026-11-21. One cancel (eb735aac, 2 s in, during my own push/dispatch burst) still counts red.
+   Done 2026-11-21; the number stays on the Scoreboard.
+2. **(current from next session, the developer's direction) macOS online.** Done when: release.yml builds, tests,
+   packages and smoke-boots macOS arm64 on master pushes, and a tag publishes a macOS package.
+   - [x] Dispatch-only macos.yml (2026-11-18).
+   - [x] Compiles (sidecar SOCK_CLOEXEC, st_mtimespec), links (curl/FreeType targets, system OpenAL),
+     unit tests pass (shell guarded), 2026-11-18.
+   - [x] 2026-11-20: `apps/game/scripts/release/smoke-server.sh`, Linux and Windows on it (2d28a08f).
+   - [x] 2026-11-20: macos.yml builds UI and terra and smoke-boots `.output/bin/luanti` (run 44836357243,
+     green, 22 min: a world boots headless on macOS).
+   - [x] 2026-11-21: macOS is a non-publishing job in release.yml on every push and tag (38b395f5);
+     macos.yml deleted. Branch run 44950944032: macOS 5.8 min warm.
+   - [x] 2026-11-25: Chromium's framework loads in the client; 5 helper apps built; CI checks both
+     (branch run 45701234394).
+   - [x] 2026-11-26: Chromium's loop pumped on macOS; the client runs and renders the menu
+     (branch ci/macos-pump, runs 45898615442, 45901096474, 45901680693).
+   - [x] 2026-11-27: the page paints on macOS (Chromium's first frame logged; the check demands it).
+     The slow frames were the planetarium in software GL (no GPU on the runner), not the pump.
+   - [ ] **Next:** the painted page reaches the screen. Leads: the legacy GL 2.1 driver (GL state the
+     planetarium leaves, gl_restore.cpp written for GL3?); the page's first frames blank at ~1 engine
+     frame a second (Chromium gets a begin-frame per engine frame: check the pixels' alpha). Cheapest
+     test: a menu without the planetarium, so the engine runs fast. The check then demands a non-blank
+     page (e.g. Surface counting opaque pixels in its first upload, logged).
+   - [ ] The GL3 driver on Apple's core profile (3.2+ forward-compatible): a bound VAO, core GLSL in
+     every shader. A port; job render-macos-packed-vertices-crash.md proposes it. Needed before
+     macOS ships: the legacy driver can't draw far tiles' packed vertices (b165b8c8, crash).
+   - [x] (was the plan for the step above, kept for reference) Chromium's message loop on macOS: `multi_threaded_message_loop` is Windows/Linux
+     only. Set `external_message_pump` on Apple, `App::OnScheduleMessagePumpWork` (browser-process
+     handler) plus `CefDoMessageLoopWork` from the engine's frame; the UI thread becomes the main
+     thread, and `onChromium` (inbox.cpp) already runs inline there. Also SDL's NSApplication must
+     implement CefAppProtocol (`isHandlingSendEvent`/`setHandlingSendEvent:`), added to SDL's
+     class by an ObjC category or class_addMethod in a `.mm`. Then drop the Apple throw and make
+     check-macos-shell.sh expect the UI check's verdict line (`UICHECK`) and take a `screencapture`.
+   - [ ] vcpkg overlay triplet: arm64-osx with VCPKG_OSX_DEPLOYMENT_TARGET 13.0 (cold vcpkg once).
+   - [ ] The `.app` for packaging: `Contents/MacOS/luanti`, `Contents/Frameworks` (the same layout
+     as `.output/Frameworks`), the share dir in `Contents/Resources` (porting's Apple setSystemPaths
+     already reads the bundle's Resources when not RUN_IN_PLACE).
+   - [ ] `apps/game/scripts/release/package-macos.sh` (ad-hoc signed; Developer ID + notarisation waits on the
+     developer's answer in the charter), smoke test, publish in release.yml: release-path change, needs
+     the charter's dispatch proof.
+   - [ ] Launcher (Tauri) on macOS in launcher.yml.
+3. **One-command CI status.** Done 2026-11-18: `bun ci:status`.
+4. **Fast tier first.** Done when: median time to signal under 10 min with the whole unit suite in CI.
+   - [x] 2026-11-27: Linux runs every engine module (2.3 min of its 10.4 min job; locally 50 s).
+   - [ ] Time to signal is ~12 min, set by Windows (12 min). Next: a separate fast Linux job (UI
+     typecheck, terra, `bun test:hot`) whose red arrives in ~3 min, before the platform builds finish.
+5. **Path filters.** Done when: launcher-only pushes run 0 engine builds (looks true already; verify).
+6. **Move inline YAML steps into scripts.** Done when: no `run:` block holds multi-line logic (the
+   smoke tests and the publish steps are the big ones).
+
+## Tried
+- `git commit` with no paths while someone has staged changes: sweeps them in (2026-11-20, broke the UI
+  build). Always `git commit -- <paths>`.
+- Homebrew dependencies for macOS: not tried, decided against (dylibs to bundle and relink, built for
+  the runner's macOS). vcpkg static works.
+- `CURL_LIBRARIES` instead of `CURL_LIBRARY`: empty where curl's own CMake config is used (Arch); the
+  target is what every setup defines.
+
+## Proposals
+- (none). Not a proposal but the developer's to do: create the `TERRA_TOKEN` secret (charter question, 2026-11-21).
+
+## Direction
+
+2026-11-21 (the developer): publish the official mods with every release, tonight, before going on with macOS. Milestone 0 above has the why and the shape.
+
+Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
+
+## Log
+- 2026-11-27: Master green on arrival (100%, 10/10). Linux CI runs the whole engine suite (92 modules, 2.3 min) instead of 3 (milestone 4's blocker was gone: TestScale skipped by name). macOS: the page does paint (last session's "never paints" was the runner's software GL at 1 fps plus an early screenshot); the client runs under lldb in CI, which caught b165b8c8 (local, unpushed) crashing the legacy GL driver: job render-macos-packed-vertices-crash. Branch runs 46068295867, 46069031677, 46069712930 (superseded), 46070424322 green.
+- 2026-11-26: Master green on arrival (4/5 = 80%). macOS: Chromium's loop now pumped from the engine's frames, CefAppProtocol on SDL's NSApplication, bundle id for the helpers' rendezvous; the client runs on macOS and renders the menu (first screenshot). The page doesn't paint yet. Green rate 60% → 80%.
+- 2026-11-25: Master green on arrival (v0.1.12's Windows red was fixed upstream). macOS milestone: Chromium's framework now loads in the client from `Frameworks/`, with 5 helper apps; the shell refuses one step later, at the message loop. The macOS job checks it (new "Shell" step). Branch run 45701234394. Green rate 50% → 60%.
+- 2026-11-24: Master red on both workflows from outside CI: the launcher's ProfileMenu missed Panel's new `remembered` prop (UI typecheck), terra's running/ test asserted POSIX modes on Windows. Fixed in 5cc38760 (launcher run 45487045883 green); that release run then showed a third break, terragen's tests on Windows (7f04a5ae put $ENV{APPDATA}'s backslashes into a C string), fixed in a CMake string(REPLACE); release run 45490107989 green on every job. Lesson: read a run's job list before writing it down as green. No macOS progress tonight (short session). Green rate 88% → 50% over the window.
+- 2026-11-21: Official mods publish with each release (milestone 0, the developer's direction): terra reads TERRA_TOKEN (556ceb2b), publish-mods.ts and the mods job, which publish needs (91e750e4); a changed, unbumped mod fails a tag. macOS moved into release.yml, non-publishing (38b395f5), macos.yml gone. ci:status miscounted superseded cancels (a07919e6). Branch runs 44949973289 and 44950944032 green on every platform, packages within 2 KB of master's. Milestone 1 held (green streak 7). Green rate 33% to 88%.
+- 2026-11-20: The hierarchy move broke master in 8 places (terra, launcher, ops.h gen, two publish key paths, terragen on gcc-12 and clang-cl, winresource.rc, the deleted official-mods server folder, manifest.ts, gate.sh); fixed one CI round at a time, green at 9c412f43. Smoke boot is one script for all platforms (2d28a08f). Cache keys fixed (stale since the move) with an ABI-safe vcpkg fallback; macOS boots a world headless in CI (milestone 2 step 3). My first commit swept in a staged deletion (restored b6d9f331). Green rate 60% → 33% over the window (all red from the move), now green.
+- 2026-11-19: Master red again (sprint 119 + registry). Fixed Linux Package (builtin/ gone), verified by local package + smoke boot. Windows terra failure undiagnosed: GitHub's API unreachable all session; 00c128d6's run not watched. Green rate 69% → 60%.
+- 2026-11-17: First session. Fixed red master: the launcher test `leaves_the_appimage_behind` assumed ':'-separated path lists and failed on Windows; it is now `#[cfg(unix)]`. Baseline green rate: 43%.
+- 2026-11-18: Master red since 05ec8cb6, fixed through five layers (gitignored terra sources, release's path filter, terra on Windows, cxxabi.h, sprint 116's red tests skipped by name); 4 green in a row since. CI's unit tests honour skip.txt. `bun ci:status` (milestone 3 done). macOS from nothing to green on a dispatch run: compiles, links, unit tests pass, warm 3.6 min. Green rate 43% → 69%.
+## Questions for the developer
+
+(Append questions here; the developer answers inline.)
+
+- **2026-11-18, macOS signing.** A macOS app downloaded from the web must be signed with a Developer ID
+  and notarised by Apple, or Gatekeeper refuses it (the player has to right-click → Open, or clear the
+  quarantine flag in a terminal). That needs an Apple Developer Program membership ($99/year) and its
+  certificate and an App Store Connect API key as GitHub secrets. Until then I'll ship ad-hoc signed
+  builds (they run on Apple silicon after that one manual step). Do you want to enrol, and if so, which
+  account? The launcher (Tauri) needs the same for its updates.
+
+- **2026-11-21, the `TERRA_TOKEN` secret.** Each tag now publishes any official mod version the registry
+  doesn't have (`apps/game/scripts/release/publish-mods.ts`), signed in by a repo secret `TERRA_TOKEN`:
+  a terra key for an account in the `terraverse` org on ArcLabs. Today both mods are already published
+  at 0.1.0, so nothing is blocked; the first tag after a mod's version is bumped will fail at "Publish the
+  official mods" until the secret exists. To make it: sign in to terra as that account in a scratch
+  config (`XDG_CONFIG_HOME=$(mktemp -d) terra login`), then
+  `gh secret set TERRA_TOKEN -R artificial-cognition-laboratories/terraverse` with the `key` from the
+  `account.json` it wrote. A dedicated bot account (not yours) is better: the key can publish anything the
+  org owns. Which account?

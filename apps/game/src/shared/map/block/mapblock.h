@@ -5,7 +5,7 @@
 #pragma once
 
 #include <vector>
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/map/block/mapnode.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/base/constants.h"

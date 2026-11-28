@@ -18,7 +18,7 @@
 #include <mutex>
 #include <optional>
 #include <vector>
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/util/data/basic_macros.h"
 #include "line3d.h"
 

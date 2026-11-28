@@ -67,13 +67,15 @@ threading these together. Known gaps belong in `TODO.md`.
 apps/game/src/      the Luanti fork, plus our systems in their own folders (below)
 apps/game/src/client/app/shell/interface/   the Vue app: menus, HUD, inventory, wiki
 apps/game/server/   the game's own server folder: the official TypeScript mods every world runs
-apps/game/game/     the game's baked data: palette.json, moves.json, vehicles.json, ground.json
+apps/game/game/     the game's baked data: palette.json, moves.json, vehicles.json, ground.json, motion.json
 apps/cli/           terra: the CLI, and the sidecar that runs TypeScript mods (sprint 119)
 packages/types/     @terraverse/types: the TypeScript mod API's globals, as implemented
 assets/             shipped static files; assets/matter/ holds elements, substances, reactions and thermo data
 registry/           shaders, textures; registry/worlds is user data, never clean it up
 registry/mods/      the game's own TypeScript mods (@terraverse/*), run by apps/game/server
-library/            vendored dependencies (library/jolt: MIT; irr is upstream, leave alone)
+library/            our pure libraries and vendored dependencies (library/vendors: jolt MIT; irr is upstream, leave alone);
+                    a library with its own CMake target is held to what it may include by library_boundary()
+                    (cmake/Modules/LibraryBoundary.cmake): reaching past it, into src/ or another library, fails the build
 scripts/            monorepo only: the bots, CI status
 apps/game/scripts/  the game's dev loop, build, staging, bakes (bake/), release packaging (release/)
 apps/game/tests/    engine unit modules (unit/), probes, the runners (run/) and whole-engine checks (checks/);
@@ -97,7 +99,10 @@ Our folders in `apps/game/src/`:
 | `sandbox/` | Block physics of matter: `WorldMatter` runs in the world, `Stage` in wiki scenes |
 | `fill/`, `pile/`, `ground/`, `shape/`, `sculpt/` | Liquid in a node's open space, loose ground, cut and smoothed ground, shapes |
 | `flora/`, `sprig/` | Plants grown from their site (pure, fixed point); small plants as the map keeps them |
-| `physics/` | Jolt: rigid bodies, the player's movement (`mover`, `walk`, `reach`), the figure's pose |
+| `library/physics` | Jolt: the physics world, rigid bodies, machines, flight through air |
+| `library/movement` | How a body moves under its own power: `mover`, `walk`, `reach`, its limbs. Decides; sees only the figure, physics and `library/base` |
+| `library/figure` | How the body looks doing what movement decided: pose, the catalogue of recorded strides and moves (`motion.json`, each a role with variants), bones. Sees only itself and `library/base` |
+| `library/base` | Irrlicht's vector and box types as the engine names them (`v3f`, `aabb3f`): what every library may use |
 | `piece/`, `workshop/` | Machines: parts and joints, compiled into physics |
 | `orbit/` | Flight under a planet's gravity and air |
 | `fluid/`, `weather/` | Atmosphere layer on a sphere, and live weather |
@@ -321,6 +326,8 @@ terral <args>           # terra from apps/cli source, against .output/bin's engi
 bun perf:gen            # where making a world spends its time, by step, cold and warm at 50k and 100k (SIZES=, CODE=)
 bun palette             # re-bake palette.json after changing blocks, textures or species
 bun check:palette       # fails if palette.json is stale
+bun bake:motion         # the figure's moves (scripts/bake/motion/library.json): Kimodo's takes, the preview, assets/game/motion.json (.agents/planning/motion-library.md); bun run stage after
+bun check:motion        # fails if motion.json isn't what frozen/ makes
 bun pose-sheet          # the figure's moves as PNGs
 .output/bin/terraverse --planetarium TF9.dGVycmE                                     # the planet viewer alone
 

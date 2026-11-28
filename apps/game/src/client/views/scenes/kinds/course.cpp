@@ -20,7 +20,9 @@ Json::Value Course::read(const std::string &path)
 	return json["moves"];
 }
 
-Course::Course(const Json::Value &move, const std::vector<sandbox::StageBlock> &blocks, const Json::Value &machines) :
+Course::Course(const Json::Value &move, const std::vector<sandbox::StageBlock> &blocks, const Json::Value &machines,
+		const figure::Library &motion) :
+	m_motion(motion),
 	m_x(move["size"][0].asInt()), m_y(move["size"][1].asInt()), m_z(move["size"][2].asInt()), m_table(blocks),
 	m_start(move["start"][0].asDouble(), move["start"][1].asDouble(), move["start"][2].asDouble()), m_end(move["end"].asDouble())
 {
@@ -57,7 +59,7 @@ Course::Course(const Json::Value &move, const std::vector<sandbox::StageBlock> &
 		}
 	}
 	for (const Json::Value &c : move["cues"]) {
-		physics::Actor::Cue cue;
+		movement::Actor::Cue cue;
 		cue.at = c["at"].asFloat();
 		cue.ahead = c.get("ahead", 0).asFloat();
 		cue.right = c.get("right", 0).asFloat();
@@ -282,7 +284,7 @@ void Course::restart()
 	m_repeat = 0;
 	m_step_at = m_moved_at = 0;
 	m_furthest = 0;
-	const physics::Actor::Boxes solid = [this](v3s16 n, std::vector<aabb3f> &out) { boxes(n, out); };
+	const movement::Actor::Boxes solid = [this](v3s16 n, std::vector<aabb3f> &out) { boxes(n, out); };
 	if (m_assembly) {
 		// the block under a tyre says how it grips; loose ground is one material
 		const auto surface = [this](const v3d &p) {
@@ -295,7 +297,7 @@ void Course::restart()
 		m_driven = std::make_unique<physics::Driven>(solid, surface, *m_assembly, m_start, m_drives);
 		return;
 	}
-	m_actor = std::make_unique<physics::Actor>(solid, m_start, m_cues);
+	m_actor = std::make_unique<movement::Actor>(solid, m_start, m_cues, m_motion);
 }
 
 void Course::boxes(v3s16 n, std::vector<aabb3f> &out) const

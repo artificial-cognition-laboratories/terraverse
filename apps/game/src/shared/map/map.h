@@ -13,7 +13,7 @@
 #include <unordered_map>
 #include <memory>
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapblock.h" // for forEachNodeInArea
 #include "src/shared/map/block/mapnode.h"
 #include "library/geometry/shape/shape.h"

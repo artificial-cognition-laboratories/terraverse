@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "src/shared/base/irr_aabb3d.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_aabb3d.h"
+#include "library/base/irr_v3d.h"
 #include <quaternion.h>
 #include <string>
 #include <string_view>
@@ -65,7 +65,7 @@ enum ActiveObjectCommand : u8 {
 	// Terraverse, protocol 70: a machine's rigid groups, each in its first's
 	// (u16 count, then each: v3f offset BS, f32 x y z w): its hinges' turns
 	AO_CMD_SET_PARTS,
-	// Terraverse, protocol 91: how a player holds themselves (u8 physics::Stance)
+	// Terraverse, protocol 91: how a player holds themselves (u8 figure::Stance)
 	AO_CMD_SET_STANCE,
 	// When adding new commands, update Server::AsyncRunStep()
 	// to drop newer commands for older clients

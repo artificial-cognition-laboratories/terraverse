@@ -42,3 +42,17 @@ The textures of `@terraverse/materials` (in `registry/mods/materials/assets/text
 ## tf_tools item icons
 
 `apps/game/game/mods/tf_tools/textures/`: drawn for Terraverse, part of the game.
+
+## The figure's motion
+
+`apps/game/assets/game/motion.json`, the recorded strides and moves the figure plays (baked by `bun bake:motion` from
+`apps/game/scripts/bake/motion/library.json`, whose `frozen/` keeps each one as cut; the file's own `credits` say
+which move came from where):
+
+- **100STYLE** (Ian Mason, CC BY 4.0, [ianxmason.com/100style](https://ianxmason.com/100style)): walks and jogs
+  back and to each side, its Neutral style; the crouched strides, its Crouched style; the mocap walk and jog.
+- **The CMU Graphics Lab Motion Capture Database** ([mocap.cs.cmu.edu](http://mocap.cs.cmu.edu); created with funding
+  from NSF EIA-0196217): the sprint (102_05, 127_07, 127_08), the mocap run (subject 9), the jump, punches and kicks.
+- **NVIDIA Kimodo** (Kimodo-SOMA-RP-v1.2; code Apache-2.0, weights NVIDIA Open Model License, which claims nothing in
+  its outputs): the walk, jog and run chosen now, generated on a developer's machine. Only what the bake distils from
+  its output ships; the model never does.

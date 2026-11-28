@@ -5,7 +5,7 @@
 #include "src/shared/game/content/subgames.h"
 #include "src/shared/platform/system/filesys.h"
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "irr_ptr.h"
 
 #include "EDriverTypes.h"

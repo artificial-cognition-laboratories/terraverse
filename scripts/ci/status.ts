@@ -1,5 +1,5 @@
 // CI at a glance, from GitHub through `gh`: what's running, what's red and where, and
-// the CI owner's Scoreboard (.agents/owners/ci/charter.md) over recent master runs.
+// the CI owner's Scoreboard (.agents/control/ci.vue) over recent master runs.
 //   bun ci:status            the last 30 runs of each workflow
 //   bun ci:status --since 2026-11-17
 // Needs `gh` signed in. Reads only; it never starts, cancels or reruns anything.

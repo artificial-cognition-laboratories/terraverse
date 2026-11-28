@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/base/config.h"
 #include <csignal>
 #include <string>
@@ -40,8 +40,11 @@ struct CameraOrientation {
 // whoever started the game starts it again (main returns sidecar::EXIT_RESTART)
 extern bool g_game_restart_for_mods;
 
+namespace figure { class Library; }
+
 void the_game(volatile std::sig_atomic_t *kill,
 		InputHandler *input,
 		RenderingEngine *rendering_engine,
 		GameStartData &start_data,
-		GameErrorData &errordata);
+		GameErrorData &errordata,
+		const figure::Library &motion); // the moves its figures play

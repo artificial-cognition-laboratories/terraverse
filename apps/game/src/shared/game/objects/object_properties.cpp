@@ -5,7 +5,7 @@
 #include "src/shared/game/objects/object_properties.h"
 #include "src/server/world/run/machines/piece/header.h"
 #include "src/shared/base/printing.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/util/data/serialize.h"

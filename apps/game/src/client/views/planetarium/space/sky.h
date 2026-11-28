@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/tiles/tiles.h"
 #include "library/world/planet/atlas.h"

@@ -5,7 +5,7 @@
 #pragma once
 
 #include <utility> // std::move
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/platform/threading/thread.h"
 #include "src/shared/platform/threading/mutex_auto_lock.h"
 #include "src/shared/util/data/container.h"

@@ -23,6 +23,7 @@ public:
 	struct Opts
 	{
 		Shell &shell;
+		const figure::Library &motion; // what it plays
 	};
 	explicit Figures(Opts o);
 	~Figures();

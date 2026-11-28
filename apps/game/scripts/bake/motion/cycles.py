@@ -2,7 +2,7 @@
 """
 A stride cycle from a motion capture (sprint 105): where each joint is, through one stride, in the walker's own frame.
 
-Reads a BVH (100STYLE's: cm, Y up, its left at +x, 60 frames a second) or a CMU take (an .amc, its subject's .asf
+Reads a BVH (100STYLE's: cm, Y up, its left at +x, 60 frames a second), a Kimodo take (soma.py) or a CMU take (an .amc, its subject's .asf
 beside it: asfamc.py, 120 a second), finds when each foot's on the ground (low
 and still, heel or toe), cuts strides at each right foot coming down, keeps those going straight that take about as
 long as the rest, and averages them into one, closed so its end runs on into its start. Out, per phase: each joint
@@ -15,7 +15,7 @@ against the hips, in lengths of its leg, x to its right, y up, z ahead; and whet
 """
 import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (asfamc beside it, run isolated or not)
-import asfamc, fbx
+import asfamc, fbx, soma
 
 def rot(axis, deg):
     a = math.radians(deg); c, s = math.cos(a), math.sin(a)
@@ -89,6 +89,9 @@ class Take:
         elif path.endswith('.fbx'):
             self.fps = fbx.FPS
             names_in, P = fbx.read(path)
+            self.idx = {nm: k for k, nm in enumerate(names_in)}
+        elif path.endswith('.soma.json'):
+            names_in, P, self.fps = soma.read(path)
             self.idx = {nm: k for k, nm in enumerate(names_in)}
         else:
             self.fps = 60.0

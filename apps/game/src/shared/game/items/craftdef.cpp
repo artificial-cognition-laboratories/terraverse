@@ -4,7 +4,7 @@
 
 #include "src/shared/game/items/craftdef.h"
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/platform/system/debug.h"
 #include <sstream>

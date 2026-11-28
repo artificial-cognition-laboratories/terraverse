@@ -4,7 +4,7 @@
 
 #include "src/server/world/load/database/database.h"
 #include "src/shared/base/exceptions.h"
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 
 /****************

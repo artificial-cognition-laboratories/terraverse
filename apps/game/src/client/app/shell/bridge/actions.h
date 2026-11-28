@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/shared/game/items/inventorymanager.h"
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include <json/json.h>
 #include <string>
 

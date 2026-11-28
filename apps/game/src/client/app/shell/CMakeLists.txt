@@ -21,6 +21,7 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/host/inspectors.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/entering.cpp
 	${GAME_DIR}/src/client/views/scenes/kinds/course.cpp
+	${GAME_DIR}/src/client/views/scenes/kinds/driven.cpp
 	${GAME_DIR}/src/client/world/sim/fine/finewater.cpp
 	${GAME_DIR}/src/client/world/sim/fine/finepowder.cpp
 	${GAME_DIR}/src/client/world/sim/fine/plume.cpp
@@ -64,6 +65,7 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/wiki.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/chat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/figure.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/bridge/motion.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/scene_rect.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/underlays.cpp
 	${GAME_DIR}/src/client/views/scenes/scene.cpp

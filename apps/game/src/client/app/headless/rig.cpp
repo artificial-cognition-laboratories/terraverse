@@ -69,12 +69,12 @@ v3f jointsOf(v3f turn)
 	return v3f(turn.Z, turn.Y, turn.X) * RAD;
 }
 
-Json::Value frames(const physics::Bones &rest)
+Json::Value frames(const figure::Bones &rest)
 {
 	const Json::Value still = quaternion(0, 0, 0, 1);
 	Json::Value list(Json::arrayValue);
 	list.append(frame("base", nullptr, "flu", v3f(0), still));
-	physics::eachBone(rest, [&](const physics::Bone &bone) {
+	figure::eachBone(rest, [&](const figure::Bone &bone) {
 		std::string parent = bone.parent ? bone.parent : "base";
 		for (size_t i = 0; i < 3; i++) {
 			const std::string name = std::string(bone.name) + JOINTS[i].suffix;
@@ -94,7 +94,7 @@ Json::Value frames(const physics::Bones &rest)
 		}
 	});
 	// the eye: mid-face, looking out of the head (rdf on flu: x right, y down, z ahead)
-	const float head = physics::HEAD_SIZE * physics::FIGURE_SCALE;
+	const float head = figure::HEAD_SIZE * figure::FIGURE_SCALE;
 	list.append(frame("eye", "head", "rdf", flu(v3f(0, head / 2, head / 2)), quaternion(-0.5f, 0.5f, -0.5f, 0.5f)));
 	return list;
 }
@@ -106,7 +106,7 @@ Json::Value sense()
 	s["kind"] = "vector";
 	s["profile"] = "sensor_msgs/JointState";
 	s["rate"] = 20;
-	physics::eachBone(physics::Bones{}, [&](const physics::Bone &bone) {
+	figure::eachBone(figure::Bones{}, [&](const figure::Bone &bone) {
 		for (const Joint &j : JOINTS) {
 			Json::Value c;
 			c["name"] = std::string(bone.name) + j.suffix;
@@ -117,10 +117,10 @@ Json::Value sense()
 	return s;
 }
 
-std::vector<float> angles(const physics::Bones &now)
+std::vector<float> angles(const figure::Bones &now)
 {
 	std::vector<float> out;
-	physics::eachBone(now, [&](const physics::Bone &bone) {
+	figure::eachBone(now, [&](const figure::Bone &bone) {
 		const v3f a = jointsOf(bone.place.turn);
 		out.push_back(a.X);
 		out.push_back(a.Y);

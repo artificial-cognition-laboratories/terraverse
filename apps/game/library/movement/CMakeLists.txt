@@ -1,0 +1,17 @@
+# movement: how a body moves under its own power (sprint 130): walking, its stances, reaching for and climbing
+# what's around it (mover, walk, reach), and its limbs as bodies in the physics world. It decides; library/figure
+# shows what it decided. It sees itself, the figure, library/base and the physics world (library/physics), nothing
+# of the engine's; the client's body, the server's player and the wiki's Movement scenes all link it.
+include(LibraryBoundary)
+
+add_library(movement STATIC
+	${CMAKE_CURRENT_SOURCE_DIR}/actor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/limbs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/mover.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/reach.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/walk.cpp)
+target_include_directories(movement PUBLIC "${GAME_DIR}")
+target_include_directories(movement SYSTEM PUBLIC $<TARGET_PROPERTY:IrrlichtMt::IrrlichtMt,INTERFACE_INCLUDE_DIRECTORIES>)
+target_link_libraries(movement PUBLIC figure)
+library_boundary(movement DIR "${CMAKE_CURRENT_SOURCE_DIR}"
+	ALLOW "library/movement/" "library/figure/" "library/base/" "library/physics/")

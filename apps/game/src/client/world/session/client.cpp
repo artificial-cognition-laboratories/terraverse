@@ -130,8 +130,10 @@ Client::Client(
 		ISoundManager *sound,
 		MtEventManager *event,
 		RenderingEngine *rendering_engine,
-		ItemVisualsManager *item_visuals_manager
+		ItemVisualsManager *item_visuals_manager,
+		const figure::Library &motion
 ):
+	m_motion(motion),
 	m_tsrc(tsrc),
 	m_shsrc(shsrc),
 	m_itemdef(itemdef),

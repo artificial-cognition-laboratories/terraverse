@@ -15,7 +15,7 @@
 
 #include <ostream>
 #include <cstring>
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 struct IPv6AddressBytes
 {

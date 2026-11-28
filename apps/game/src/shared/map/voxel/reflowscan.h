@@ -5,8 +5,8 @@
 #pragma once
 
 #include "src/shared/util/data/container.h"
-#include "src/shared/base/irrlichttypes.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irrlichttypes.h"
+#include "library/base/irr_v3d.h"
 
 class NodeDefManager;
 class Map;

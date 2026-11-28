@@ -634,12 +634,35 @@ export type ServerMod = { name: string; version: string; source: "game" | "user"
  * A game system as the debugger's World tab shows it (shell/host/inspectors.h): its
  * numbers now, and its controls with their values. Using one sends `inspect.act`.
  */
-export type InspectorState = {
+/** What one inspected system says of itself, for the debugger tab it names (shell/host/inspectors.h). */
+export type InspectorState = WorldInspector | MotionInspector | FigureInspector
+/** The World tab's: numbers now, and controls. */
+export type WorldInspector = {
+    tab: "world"
     title: string
     about: string
     stats: { label: string; value: string }[]
     controls: InspectorControl[]
 }
+/**
+ * The Body tab's moves (bridge/motion.h): every role the figure plays, its variants, which is playing (`chosen`)
+ * and which the game ships (`default`). `saves`: there's a picks.json to make a default in (a source checkout).
+ */
+export type MotionInspector = { tab: "body"; title: string; saves: boolean; roles: MotionRole[] }
+export type MotionRole = { role: string; kind: "cycle" | "clip"; chosen: string; default: string; variants: MotionVariant[] }
+/** `pace` legs/s; a cycle's `period` (s a stride), a clip's `seconds`. */
+export type MotionVariant = { id: string; about: string; pace: number; period?: number; seconds?: number }
+/**
+ * The Body tab's figure (client/world/player/figure_inspect.h): yours, as it was last posed. `pace` nodes/s;
+ * `strideShare`/`moveShare` how much of what's drawn is recorded strides / a move, 0..1; `headShake` its head's
+ * shake over a person's at that pace; `blend` the strides it's going between; `playing` the move's role.
+ */
+export type FigureInspector =
+    | { tab: "body"; title: string; shown: false }
+    | {
+          tab: "body"; title: string; shown: true; stance: string; pace: number; airborne: boolean; strideShare: number; phase: number
+          headShake: number; planted: [boolean, boolean]; blend: { role: string; weight: number }[]; playing: string | null; moveShare: number
+      }
 export type InspectorControl =
     | { id: string; label: string; type: "choice"; value: string; options: { id: string; label: string; about: string }[] }
     | { id: string; label: string; type: "toggle"; value: boolean; about: string }

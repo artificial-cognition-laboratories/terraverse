@@ -6,7 +6,7 @@
 #include "src/client/views/game/far/bake/palette.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "irr_ptr.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "library/world/planet/atlas.h"
 #include <CMeshBuffer.h>
 #include <SMaterial.h>

@@ -6,7 +6,7 @@
 
 #include <optional>
 #include <string>
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include <iostream>
 #include <vector>
 #include "src/shared/game/pointing/pointabilities.h"

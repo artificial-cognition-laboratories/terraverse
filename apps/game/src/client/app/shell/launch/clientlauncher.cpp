@@ -14,6 +14,7 @@
 #include "src/shared/base/exceptions.h"
 #include "src/client/render/fonts/fontengine.h"
 #include "src/client/app/shell/launch/clientlauncher.h"
+#include "src/client/world/player/motion.h"
 #include "src/shared/platform/home/home.h"
 #include "src/shared/base/version.h"
 #include "src/client/render/renderingengine.h"
@@ -97,6 +98,7 @@ ClientLauncher::~ClientLauncher()
 	m_local_servers.reset();
 	m_figures.reset();
 	m_wiki.reset();
+	m_motion_picks.reset();
 	// Its texture and IME element belong to the device about to be deleted.
 	m_shell.reset();
 #endif
@@ -179,6 +181,7 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 		return false;
 	}
 #if USE_SHELL
+	m_motion = loadMotion();
 	m_shell = std::make_unique<shell::Shell>(shell::Shell::Opts{
 		m_rendering_engine->get_video_driver(),
 		guienv,
@@ -196,8 +199,10 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 	g_settings->registerChangedCallback("ui_scale", [](const std::string &, void *data) {
 		static_cast<ClientLauncher *>(data)->m_shell->chooseUiScale(g_settings->getFloat("ui_scale"));
 	}, this);
-	m_wiki = std::make_unique<shell::Wiki>(*m_shell); // answers in the menu and in game alike
-	m_figures = std::make_unique<shell::Figures>(shell::Figures::Opts{ /* shell */ *m_shell });
+	m_motion_picks = std::make_unique<shell::MotionPicks>(shell::MotionPicks::Opts{
+		.inspectors = m_shell->inspectors(), .library = *m_motion, .picks = motionPicksPath() });
+	m_wiki = std::make_unique<shell::Wiki>(*m_shell, *m_motion); // answers in the menu and in game alike
+	m_figures = std::make_unique<shell::Figures>(shell::Figures::Opts{ /* shell */ *m_shell, /* motion */ *m_motion });
 	// the Library's verbs, in the menu and in a world alike
 	m_local_servers = std::make_unique<shell::LocalServers>(shell::LocalServers::Opts{ .dir = m_home.root() + DIR_DELIM "running" });
 	m_library = std::make_unique<shell::Library>(shell::Library::Opts{ .shell = *m_shell, .contents_dir = m_shell->contentsDir(),
@@ -289,7 +294,8 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 				input,
 				m_rendering_engine,
 				start_data,
-				errordata
+				errordata,
+				*m_motion
 			);
 #if USE_SHELL
 			m_shell->entering().end(); // (a game that ended before it was there)

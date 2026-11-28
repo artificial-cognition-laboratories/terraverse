@@ -62,10 +62,10 @@ void TestBodyRig::testJointsTurnAsTheFigure()
 
 void TestBodyRig::testEveryBoneHasItsJoints()
 {
-	const Json::Value frames = headless::rig::frames(physics::Skeleton{}.place(0, physics::Joints{}, 0, nullptr));
+	const Json::Value frames = headless::rig::frames(figure::Skeleton{}.place(0, figure::Joints{}, 0, nullptr));
 	const Json::Value sense = headless::rig::sense();
 	// every component of /joints names a frame with a joint, and the angles come in that order
-	UASSERTEQ(size_t, sense["components"].size(), headless::rig::angles(physics::Bones{}).size());
+	UASSERTEQ(size_t, sense["components"].size(), headless::rig::angles(figure::Bones{}).size());
 	for (const Json::Value &c : sense["components"]) {
 		bool found = false;
 		for (const Json::Value &f : frames)

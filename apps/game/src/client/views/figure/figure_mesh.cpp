@@ -21,14 +21,14 @@ constexpr Face FACES[] = {
 	{ { 0, 0, 1 }, { -1, 0, 0 }, { 0, 1, 0 }, 0.6f }, { { 0, 0, -1 }, { 1, 0, 0 }, { 0, 1, 0 }, 0.8f },
 };
 
-video::SColor shaded(physics::BoneColour colour, float light);
+video::SColor shaded(figure::BoneColour colour, float light);
 
 } // namespace
 
-Mesh build(const physics::Bones &bones, const core::matrix4 &root)
+Mesh build(const figure::Bones &bones, const core::matrix4 &root)
 {
 	Mesh out;
-	physics::eachBoneBox(bones, [&](const core::matrix4 &bone, v3f size, v3f centre, physics::BoneColour colour) {
+	figure::eachBoneBox(bones, [&](const core::matrix4 &bone, v3f size, v3f centre, figure::BoneColour colour) {
 		const core::matrix4 m = root * bone;
 		const v3f h = size * 0.5f;
 		for (const Face &f : FACES) {
@@ -61,9 +61,9 @@ void draw(video::IVideoDriver *driver, const Mesh &mesh)
 
 namespace {
 
-video::SColor shaded(physics::BoneColour colour, float light)
+video::SColor shaded(figure::BoneColour colour, float light)
 {
-	const physics::Dye d = physics::dye(colour);
+	const figure::Dye d = figure::dye(colour);
 	return video::SColor(255, (u32)(d.r * light), (u32)(d.g * light), (u32)(d.b * light));
 }
 

@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/unit/test.h"
+#include "src/client/world/player/motion.h"
 
-#include "library/physics/pose.h"
-#include "library/physics/skeleton.h"
+#include "library/figure/pose.h"
+#include "library/figure/skeleton.h"
 #include "src/client/views/figure/figure_mesh.h"
 #include <cmath>
 
-using namespace physics;
+using namespace figure;
 
 /*
 	The figure as the wiki's scenes and the inventory draw it
@@ -120,7 +121,8 @@ namespace {
 // Standing still on flat ground, settled
 Bones standing()
 {
-	Posing posing;
+	const std::unique_ptr<figure::Library> motion = loadMotion();
+	Posing posing(*motion);
 	Contacts contacts;
 	Bones b;
 	for (int i = 0; i < 120; i++)
@@ -132,7 +134,7 @@ Bones standing()
 size_t boxes(const Bones &b)
 {
 	size_t n = 0;
-	eachBoneBox(b, [&](const core::matrix4 &, v3f, v3f, BoneColour) { n++; });
+	figure::eachBoneBox(b, [&](const core::matrix4 &, v3f, v3f, BoneColour) { n++; });
 	return n;
 }
 

@@ -5,7 +5,7 @@
 #pragma once
 
 #include <vector>
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 
 namespace scene {
 	class IAnimatedMesh;

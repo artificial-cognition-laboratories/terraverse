@@ -6,9 +6,9 @@
 
 namespace piece { class Machine; }
 class Figure;
-#include "library/physics/walk.h" // Terraverse: stances
+#include "library/movement/walk.h" // Terraverse: stances
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 #include <EMaterialTypes.h>
 #include <IDummyTransformationSceneNode.h>
@@ -129,7 +129,7 @@ private:
 	v3f m_figure_was;    // where it was last frame (BS): how fast it moves
 	v3f m_figure_moving; // nodes/s, smoothed
 	float groundUnder(v3f at) const;
-	physics::Stance m_figure_stance = physics::Stance::STAND; // others'; yours is your body's
+	figure::Stance m_figure_stance = figure::Stance::STAND; // others'; yours is your body's
 	float m_figure_yaw = 0;  // degrees: the view's, last frame
 	bool m_was_dig = false, m_was_place = false; // yours: clicks held last frame (each press throws a strike)
 	// Terraverse (sprint 57): its rigid groups but the first, each drawn on

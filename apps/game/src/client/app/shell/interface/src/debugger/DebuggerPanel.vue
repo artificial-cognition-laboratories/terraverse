@@ -13,6 +13,8 @@ import ServerTab from "./server/ServerTab.vue"
 import type { ServerStoreHandle } from "./server/store.ts"
 import WorldTab from "./world/WorldTab.vue"
 import type { WorldStoreHandle } from "./world/store.ts"
+import BodyTab from "./body/BodyTab.vue"
+import type { BodyStoreHandle } from "./body/store.ts"
 import Menu, { type MenuItem } from "./Menu.vue"
 import { TABS, type TabId } from "./tabs.ts"
 
@@ -22,7 +24,7 @@ import { TABS, type TabId } from "./tabs.ts"
  * a dark rail of labelled tabs, those that don't fit folded behind », and its
  * own buttons at the end.
  */
-const props = defineProps<{ side: DockSide; log: TableFeedHandle<LogLine>; perf: PerfStoreHandle; net: NetStoreHandle; server: ServerStoreHandle; world: WorldStoreHandle; memory: MemoryStoreHandle; exportTrace: () => Promise<string> }>()
+const props = defineProps<{ side: DockSide; log: TableFeedHandle<LogLine>; perf: PerfStoreHandle; net: NetStoreHandle; server: ServerStoreHandle; world: WorldStoreHandle; body: BodyStoreHandle; memory: MemoryStoreHandle; exportTrace: () => Promise<string> }>()
 const emit = defineEmits<{ dock: [side: DockSide]; grab: []; close: [] }>()
 const tab = ref<TabId>(TABS[0].id)
 const shown = computed(() => TABS.find((t) => t.id === tab.value) ?? TABS[0])
@@ -144,6 +146,7 @@ function pickFolded(id: TabId) {
                 <NetworkTab v-else-if="tab === 'net'" :perf="perf" :net="net" />
                 <ServerTab v-else-if="tab === 'server'" :frames="perf.frames.value" :server="server" />
                 <WorldTab v-else-if="tab === 'world'" :world="world" />
+                <BodyTab v-else-if="tab === 'body'" :body="body" />
                 <div v-else class="empty">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path :d="shown.icon" /></svg>
                     <h2>{{ shown.label }}</h2>

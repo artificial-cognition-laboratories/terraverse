@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 // A float as an IEEE 754 half (a vertex's packed values: the GPU reads them
 // back as floats): rounded to nearest, out of range to infinity.

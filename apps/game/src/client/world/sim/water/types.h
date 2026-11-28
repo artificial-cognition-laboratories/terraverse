@@ -4,8 +4,8 @@
 #pragma once
 
 #include "library/matter/fill/fill.h"
-#include "src/shared/base/irr_v3d.h"
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irr_v3d.h"
+#include "library/base/irrlichttypes.h"
 #include <array>
 #include <cmath>
 #include <unordered_map>

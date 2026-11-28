@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include <SColor.h>
 #include <array>
 #include <unordered_map>

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "library/world/terragen/src/out/atlas.h"
 #include <map>
 #include <vector>

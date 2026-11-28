@@ -6,7 +6,7 @@
 #include "src/client/views/game/far/land/terrain.h"
 #include <set>
 #include <tuple>
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 namespace far {
 

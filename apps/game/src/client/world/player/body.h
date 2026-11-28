@@ -4,12 +4,12 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "library/space/orbit/field.h"
-#include "library/physics/mover.h"
-#include "library/physics/pose.h"
-#include "library/physics/reach.h"
-#include "library/physics/walk.h"
+#include "library/movement/mover.h"
+#include "library/figure/pose.h"
+#include "library/movement/reach.h"
+#include "library/movement/walk.h"
 #include "library/physics/world.h"
 #include <future>
 #include <map>
@@ -29,7 +29,7 @@ struct CollisionInfo;
 /*
 	The player's body (sprint 58): this client's own physics. The local
 	player is a character in a physics::World of this client's, walking by
-	physics::walk (inertia, a run that builds, a jump that's a height),
+	movement::walk (inertia, a run that builds, a jump that's a height),
 	standing on and riding what moves. Machines near it are in that world
 	too, as the server has them (kinematic: they go where they're drawn), so
 	the player meets them, stands on them and is carried. What the player
@@ -72,7 +72,7 @@ public:
 	// The near world this flight asks for, of `wanted` nodes.
 	float nearRange(float wanted) const;
 	// How it holds itself now: what was asked, unless a ceiling won't let it up.
-	physics::Stance stance() const { return m_mover ? m_mover->stance() : physics::Stance::STAND; }
+	figure::Stance stance() const { return m_mover ? m_mover->stance() : figure::Stance::STAND; }
 	// A slide or roll has finished since last asked: a tapped crouch is used up by it.
 	// New presses, not holds: Space takes hold of what's in reach, Ctrl lets go.
 	void pressJump() { if (m_mover) m_mover->pressJump(); }
@@ -82,8 +82,8 @@ public:
 	// Running on a wall: how far to lean out from it (radians, + left of a view at this yaw).
 	float wallLean(float yaw) const { return m_mover ? m_mover->wallLean(yaw) : 0; }
 	// Its hands on an edge, or going for one in reach as it flies (world, nodes).
-	std::optional<physics::Grip> grip() const { return m_mover ? m_mover->grip() : std::nullopt; }
-	// The rest of what the figure shows (physics::Mover).
+	std::optional<figure::Grip> grip() const { return m_mover ? m_mover->grip() : std::nullopt; }
+	// The rest of what the figure shows (movement::Mover).
 	int feetUsed() const { return m_mover ? m_mover->feetUsed() : -1; }
 	float thrownSide() const { return m_mover ? m_mover->thrownSide() : 0; }
 	float thrownBack() const { return m_mover ? m_mover->thrownBack() : 0; }
@@ -173,7 +173,7 @@ private:
 	void waitStandIns(); // before what they read goes
 	std::unordered_map<v3s16, std::shared_future<std::vector<aabb3f>>> m_standins;
 	float m_above_land = 0;
-	int m_tier = 0; // physics::FLIGHT_TIERS, from 1
+	int m_tier = 0; // movement::FLIGHT_TIERS, from 1
 	float m_sky_check = 0;
 	bool m_clear_of_land = false;
 	struct Mirror
@@ -203,7 +203,7 @@ private:
 	std::unique_ptr<physics::World> m_world;
 	bool m_thrusting = false, m_brake = false;
 	float m_held = 0; // s the thrust's been held: it grows
-	std::unique_ptr<physics::Mover> m_mover; // the player as a character, once walked
+	std::unique_ptr<movement::Mover> m_mover; // the player as a character, once walked
 	LocalPlayer *m_player = nullptr; // this move()'s: a seam turns its view
 	double m_behind = 0;   // s not yet stepped
 	bool m_was_place = false; // right click held last step: each press is a kick

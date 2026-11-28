@@ -965,7 +965,7 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 		updateMaterialType(false);
 		m_figure = std::make_unique<Figure>(m_smgr, m_matrixnode,
 				m_client->tsrc()->getTextureForMesh("[fill:1x1:#ffffff"),
-				[&](scene::ISceneNode *node) { node->forEachMaterial(setMaterial); });
+				[&](scene::ISceneNode *node) { node->forEachMaterial(setMaterial); }, m_client->motion());
 		m_figure_was = m_position;
 		m_figure_moving = v3f(0);
 		break;
@@ -1473,11 +1473,11 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 			v3f moving;
 			float pitch = 0;
 			bool airborne;
-			physics::Stance stance = m_figure_stance;
+			figure::Stance stance = m_figure_stance;
 			float yaw;
 			std::optional<float> face;
 			float tilt = 0;
-			std::optional<physics::Grip> grip;
+			std::optional<figure::Grip> grip;
 			v3f push;
 			std::optional<v3f> step_on;
 			if (m_is_local_player) {
@@ -1528,7 +1528,7 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 			m_figure_yaw = yaw;
 			core::matrix4 turn = getPosRotMatrix();
 			turn.setTranslation(v3f(0));
-			physics::Contacts contacts;
+			figure::Contacts contacts;
 			contacts.grip = grip ? &*grip : nullptr;
 			contacts.push = push;
 			contacts.step_on = step_on;
@@ -2247,8 +2247,8 @@ void GenericCAO::processMessage(const std::string &data)
 		}
 	} else if (cmd == AO_CMD_SET_STANCE) { // Terraverse
 		const u8 stance = readU8(is);
-		if (stance <= (u8)physics::Stance::WALL_RUN)
-			m_figure_stance = (physics::Stance)stance;
+		if (stance <= (u8)figure::Stance::WALL_RUN)
+			m_figure_stance = (figure::Stance)stance;
 	} else if (cmd == AO_CMD_SET_PARTS) { // Terraverse
 		const u16 count = readU16(is);
 		m_group_from.clear();

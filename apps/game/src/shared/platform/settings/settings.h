@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
-#include "src/shared/base/irr_v2d.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irrlichttypes.h"
+#include "library/base/irr_v2d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/util/data/basic_macros.h"
 #include <string>
 #include <string_view>

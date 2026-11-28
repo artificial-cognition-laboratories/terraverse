@@ -13,7 +13,7 @@
 #include "library/world/rivers/basin.h"
 #include "library/world/rivers/rivers.h"
 #include "library/world/weather/weather.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/game/objects/player.h"
 #include <set>
 #include <string>

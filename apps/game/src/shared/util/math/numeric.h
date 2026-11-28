@@ -5,10 +5,10 @@
 #pragma once
 
 #include "src/shared/base/constants.h"
-#include "src/shared/base/irrlichttypes.h"
-#include "src/shared/base/irr_v2d.h"
-#include "src/shared/base/irr_v3d.h"
-#include "src/shared/base/irr_aabb3d.h"
+#include "library/base/irrlichttypes.h"
+#include "library/base/irr_v2d.h"
+#include "library/base/irr_v3d.h"
+#include "library/base/irr_aabb3d.h"
 #include "SColor.h"
 #include <matrix4.h>
 #include <cmath>

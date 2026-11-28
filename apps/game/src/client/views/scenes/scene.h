@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
-#include "library/physics/skeleton.h"
+#include "library/base/irrlichttypes_bloated.h"
+#include "library/figure/skeleton.h"
 #include "library/physics/world.h"
 #include "src/client/world/sim/fine/finepowder.h"
 #include "src/client/world/sim/fine/finewater.h"
@@ -60,7 +60,7 @@ public:
 	// A body in it, its feet here (scene's frame), and the camera on it.
 	struct Figure
 	{
-		physics::Bones bones;
+		figure::Bones bones;
 		v3f at;
 		float yaw;
 	};

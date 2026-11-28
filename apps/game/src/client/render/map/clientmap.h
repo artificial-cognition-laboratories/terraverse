@@ -6,7 +6,7 @@
 
 #include <memory>
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/map/map.h"
 #include "src/client/views/game/far/tiles/coverage.h"
 #include "src/client/render/map/near_meshes.h"

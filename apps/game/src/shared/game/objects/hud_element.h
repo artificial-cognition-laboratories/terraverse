@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include <string>
 #include "src/shared/util/text/enum_string.h"
 

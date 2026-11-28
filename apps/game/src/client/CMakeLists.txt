@@ -81,6 +81,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/dig/digging.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/body.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/player/motion.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure_inspect.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/liquids.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/parts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/grid.cpp

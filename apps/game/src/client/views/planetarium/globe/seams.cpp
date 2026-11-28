@@ -3,7 +3,7 @@
 
 #include "src/client/views/planetarium/globe/seams.h"
 #include "src/shared/base/constants.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/base/exceptions.h"
 #include <IVideoDriver.h>
 #include <SMaterial.h>

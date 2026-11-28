@@ -9,7 +9,7 @@
 // as it was saved, inert, and goes when it's punched.
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapnode.h"
 #include <functional>
 #include <memory>

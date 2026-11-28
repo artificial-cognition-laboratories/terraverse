@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/physics/actor.h"
-#include "library/physics/driven.h"
+#include "library/movement/actor.h"
+#include "src/client/views/scenes/kinds/driven.h"
 #include "src/server/world/run/pile/pile.h"
 #include "src/client/views/scenes/scene.h"
 #include <json/json.h>
@@ -19,7 +19,7 @@ namespace shell {
 
 /*
 	One of the wiki's Movement scenes (game/moves.json): a few of the game's
-	blocks and which keys are down when, played by a physics::Actor. Starts
+	blocks and which keys are down when, played by a movement::Actor. Starts
 	again when it ends, so a move can be watched as many times as it takes.
 
 	An `endless` one has no end: its blocks repeat forever along z (each repeat
@@ -33,7 +33,9 @@ class Course
 public:
 	static Json::Value read(const std::string &path); // its moves
 	// `machines`: the palette's baked ones, for a scene that drives one.
-	Course(const Json::Value &move, const std::vector<sandbox::StageBlock> &blocks, const Json::Value &machines);
+	// `motion`: what its figure plays; it must outlive this.
+	Course(const Json::Value &move, const std::vector<sandbox::StageBlock> &blocks, const Json::Value &machines,
+			const figure::Library &motion);
 
 	void update(float dt);
 	void restart();
@@ -45,7 +47,7 @@ public:
 	double time() const;
 	float pace() const;
 	Json::Value state() const;
-	const physics::Actor &actor() const { return *m_actor; }
+	const movement::Actor &actor() const { return *m_actor; }
 	const physics::Driven *driven() const { return m_driven.get(); }
 	double end() const { return m_end; }
 	bool endless() const { return m_endless.has_value(); }
@@ -61,13 +63,14 @@ public:
 	bool running = true;
 
 private:
+	const figure::Library &m_motion;
 	int32_t m_x, m_y, m_z;
 	std::vector<int32_t> m_blocks; // by cell (x fastest, then z, then y), or -1
 	const std::vector<sandbox::StageBlock> &m_table;
-	std::vector<physics::Actor::Cue> m_cues;
+	std::vector<movement::Actor::Cue> m_cues;
 	v3d m_start;
 	double m_end;
-	std::unique_ptr<physics::Actor> m_actor;
+	std::unique_ptr<movement::Actor> m_actor;
 	std::unique_ptr<physics::Driven> m_driven;
 	std::optional<physics::Assembly> m_assembly;
 	Json::Value m_looks;
@@ -99,7 +102,7 @@ private:
 	struct Step
 	{
 		std::optional<float> z, after; // when: this far along the repeat, or this long after the last step
-		physics::Actor::Cue keys;
+		movement::Actor::Cue keys;
 	};
 	struct Endless
 	{

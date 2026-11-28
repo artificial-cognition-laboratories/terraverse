@@ -5,7 +5,7 @@
 #pragma once
 
 #include "src/shared/util/data/basic_macros.h" // DISABLE_CLASS_COPY
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include <string>
 #include <vector>
 

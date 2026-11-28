@@ -13,7 +13,7 @@
 #include <mutex>
 #include <unordered_map>
 #include <unordered_set>
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/platform/threading/mutex_auto_lock.h"
 #include "src/shared/util/data/thread.h"
 #include <vector>

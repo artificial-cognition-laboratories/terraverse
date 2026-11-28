@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/headless/headless.h"
+#include "src/client/world/player/motion.h"
 #include "src/client/app/headless/rig.h"
 #include "src/client/views/game/view/world_view.h"
 #include "src/client/app/clientevent.h"
@@ -121,8 +122,9 @@ void Headless::connect(const Opts &o, volatile std::sig_atomic_t *kill)
 {
 	Address address(0, 0, 0, 0, o.port);
 	address.Resolve(o.address.c_str());
+	m_motion = loadMotion();
 	m_client = std::make_unique<Client>(o.name.c_str(), o.secret, *m_draw, m_textures.get(), m_shaders.get(),
-			m_items.get(), m_nodes.get(), m_sound.get(), m_events.get(), m_engine.get(), m_item_visuals.get());
+			m_items.get(), m_nodes.get(), m_sound.get(), m_events.get(), m_engine.get(), m_item_visuals.get(), *m_motion);
 	m_client->connect(address, o.address);
 
 	// let in, or refused with the gate's reason
@@ -292,7 +294,7 @@ Json::Value Headless::hello() const
 	hello["name"] = player->getName();
 	hello["step"] = STEP * 1000;
 	// its skeleton: the figure the game draws, resting (rig.h); how it's posed comes on /joints
-	hello["frames"] = rig::frames(physics::Skeleton{}.place(0, physics::Joints{}, 0, nullptr));
+	hello["frames"] = rig::frames(figure::Skeleton{}.place(0, figure::Joints{}, 0, nullptr));
 	hello["senses"] = Senses::declared();
 	if (m_eye)
 		hello["senses"].append(m_eye->declared());

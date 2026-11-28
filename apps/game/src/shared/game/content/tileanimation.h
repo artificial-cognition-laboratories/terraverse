@@ -5,7 +5,7 @@
 #pragma once
 
 #include <iostream>
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 
 enum TileAnimationType : u8
 {

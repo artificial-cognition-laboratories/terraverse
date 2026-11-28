@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/map/map.h"
 class EntitySAO;
 namespace pile { class Piles; }

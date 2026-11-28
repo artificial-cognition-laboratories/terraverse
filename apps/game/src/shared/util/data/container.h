@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/platform/system/debug.h" // sanity_check
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/threading/mutex_auto_lock.h"

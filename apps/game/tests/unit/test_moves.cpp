@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/unit/test.h"
+#include "src/client/world/player/motion.h"
 
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/porting.h"
@@ -72,13 +73,14 @@ void TestMoves::runTests(IGameDef *gamedef)
 void TestMoves::testEveryMove()
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
+	const std::unique_ptr<figure::Library> motion = loadMotion();
 	std::ifstream in(game + "palette.json");
 	Json::Value palette;
 	in >> palette;
 	const std::vector<sandbox::StageBlock> blocks = sandbox::Stage::read(palette["scene"]);
 	int bad = 0;
 	for (const Json::Value &move : shell::Course::read(game + "moves.json")) {
-		shell::Course course(move, blocks, palette["machines"]);
+		shell::Course course(move, blocks, palette["machines"], *motion);
 		v3f most(0);
 		std::vector<std::string> did;
 		while (true) {
@@ -108,16 +110,17 @@ void TestMoves::testEveryMove()
 void TestMoves::testBonesStayOut()
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
+	const std::unique_ptr<figure::Library> motion = loadMotion();
 	std::ifstream in(game + "palette.json");
 	Json::Value palette;
 	in >> palette;
 	const std::vector<sandbox::StageBlock> blocks = sandbox::Stage::read(palette["scene"]);
 	for (const Json::Value &move : shell::Course::read(game + "moves.json")) {
-		shell::Course course(move, blocks, palette["machines"]);
+		shell::Course course(move, blocks, palette["machines"], *motion);
 		if (course.machine())
 			continue;
 		std::string rush_doing;
-		const physics::Actor *last_actor = nullptr;
+		const movement::Actor *last_actor = nullptr;
 		course.update(1 / 60.f);
 		float deepest = 0, when = 0, in_itself = 0, rush = 0, rush_at = 0, pop = 0, pop_at = 0, apart = 0, tallest_after_down = 0;
 		bool was_down = false;
@@ -131,7 +134,7 @@ void TestMoves::testBonesStayOut()
 			const v3f head = course.actor().head();
 			apart = std::max(apart, head.getLength());
 			in_itself = std::max(in_itself, course.actor().inItself());
-			physics::Actor &actor = const_cast<physics::Actor &>(course.actor());
+			movement::Actor &actor = const_cast<movement::Actor &>(course.actor());
 			if (&actor != last_actor) { // (begun again: a new body, nothing it did)
 				last_actor = &actor;
 				actor.takeRush();
@@ -140,19 +143,19 @@ void TestMoves::testBonesStayOut()
 			if (const float r = actor.takeRush(); r > rush) {
 				rush = r;
 				rush_at = actor.time();
-				rush_doing = actor.doing() + "/" + physics::stanceName(actor.stance());
+				rush_doing = actor.doing() + "/" + movement::stanceName(actor.stance());
 			}
 			if (const float p = actor.takePop(); p > pop) {
 				pop = p;
 				pop_at = actor.time();
 			}
-			if (course.actor().stance() == physics::Stance::STAND && course.actor().time() > 0.5) {
+			if (course.actor().stance() == figure::Stance::STAND && course.actor().time() > 0.5) {
 				footed_frames++;
 				low_for = head.Y < 0.9f ? low_for + 1 : 0; // (a run's lean brings it down to 1, not this)
 				fallen_frames += low_for > 24;
 			}
-			was_down = was_down || course.actor().stance() == physics::Stance::DOWN;
-			if (was_down && course.actor().stance() == physics::Stance::STAND)
+			was_down = was_down || course.actor().stance() == figure::Stance::DOWN;
+			if (was_down && course.actor().stance() == figure::Stance::STAND)
 				tallest_after_down = std::max(tallest_after_down, head.Y);
 			frames++;
 			deep_frames += sunk > 0.05f;
@@ -167,12 +170,12 @@ void TestMoves::testBonesStayOut()
 			std::cout << ", up again head at " << tallest_after_down;
 		{
 			static const char *const PARTS[] = { "hips", "chest", "head", "thigh", "thigh", "shin", "shin", "upper arm", "upper arm", "forearm", "forearm" };
-			const std::vector<physics::Actor::Shake> &shakes = course.actor().shakes();
+			const std::vector<movement::Actor::Shake> &shakes = course.actor().shakes();
 			size_t worst = 0;
 			for (size_t i = 1; i < shakes.size(); i++)
 				if (shakes[i].most > shakes[worst].most)
 					worst = i;
-			const physics::Actor::Shake &head = course.actor().headShake();
+			const movement::Actor::Shake &head = course.actor().headShake();
 			std::cout << ", sharpest " << PARTS[worst] << " " << shakes[worst].most << " at " << shakes[worst].at << " s (" << shakes[worst].doing
 					  << "), head " << shakes[2].most << " at " << shakes[2].at << " s (" << shakes[2].doing << "), striding " << head.most << "x a person's at " << head.at << " s";
 		}
@@ -210,6 +213,7 @@ void TestMoves::testBonesStayOut()
 void TestMoves::testEndless()
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
+	const std::unique_ptr<figure::Library> motion = loadMotion();
 	std::ifstream in(game + "palette.json");
 	Json::Value palette;
 	in >> palette;
@@ -221,10 +225,10 @@ void TestMoves::testEndless()
 		const std::string id = move["id"].asString(); // (vaults are parked, as in testBonesStayOut)
 		if (id == "kong" || id == "speed" || id == "side" || id == "onto")
 			continue;
-		shell::Course course(move, blocks, palette["machines"]);
+		shell::Course course(move, blocks, palette["machines"], *motion);
 		v3f hopped(0), was = course.centre();
 		float furthest = 0, jolt = 0;
-		const physics::Actor *actor = &course.actor();
+		const movement::Actor *actor = &course.actor();
 		bool restarted = false;
 		for (int f = 0; f < 60 * 60; f++) {
 			course.update(1 / 60.f);
@@ -256,6 +260,7 @@ void TestMoves::testEndless()
 void TestMoves::testDrivenDrawnSmoothly()
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
+	const std::unique_ptr<figure::Library> motion = loadMotion();
 	std::ifstream in(game + "palette.json");
 	Json::Value palette;
 	in >> palette;
@@ -263,7 +268,7 @@ void TestMoves::testDrivenDrawnSmoothly()
 	for (const Json::Value &move : shell::Course::read(game + "vehicles.json")) {
 		if (move["id"].asString() != "pull")
 			continue;
-		shell::Course course(move, blocks, palette["machines"]);
+		shell::Course course(move, blocks, palette["machines"], *motion);
 		const float dts[] = { 0.016f, 0.017f, 0.016f, 0.009f, 0.024f };
 		double drawn = course.driven()->drawnPose().position.Z, stepped = course.driven()->pose().position.Z;
 		float worst_drawn = 1, worst_stepped = 1, back = 0;
@@ -437,6 +442,7 @@ void TestMoves::testIceMeltsInwards()
 void TestMoves::testEveryVehicle()
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
+	const std::unique_ptr<figure::Library> motion = loadMotion();
 	std::ifstream in(game + "palette.json");
 	Json::Value palette;
 	in >> palette;
@@ -449,7 +455,7 @@ void TestMoves::testEveryVehicle()
 	for (const Json::Value &move : all) {
 		if (move["later"].asBool())
 			continue;
-		shell::Course course(move, blocks, palette["machines"]);
+		shell::Course course(move, blocks, palette["machines"], *motion);
 		if (!move.isMember("machine")) { // a body on loose ground, or the ground alone
 			const std::array<int, 2> began = course.groundBegan();
 			std::array<int, 2> at_end = began;

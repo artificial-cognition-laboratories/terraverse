@@ -1,0 +1,28 @@
+{
+  "_": "Which variant of each role the game plays: written by its debugger (the Body tab's \"make default\"), read by bake.py.",
+  "chosen": {
+    "crouch": "mocap",
+    "crouch_back": "mocap",
+    "crouch_left": "mocap",
+    "crouch_right": "mocap",
+    "crouch_run": "mocap",
+    "flying_kick": "mocap",
+    "jog": "kimodo",
+    "jog_back": "mocap",
+    "jog_left": "mocap",
+    "jog_right": "mocap",
+    "jump": "mocap",
+    "jump_jog": "puddle-2",
+    "jump_run": "run-1",
+    "kick_left": "mocap",
+    "kick_right": "mocap",
+    "punch_left": "mocap",
+    "punch_right": "mocap",
+    "run": "kimodo",
+    "sprint": "mocap",
+    "walk": "kimodo",
+    "walk_back": "mocap",
+    "walk_left": "mocap",
+    "walk_right": "mocap"
+  }
+}

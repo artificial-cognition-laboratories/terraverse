@@ -6,7 +6,7 @@
 
 #include <stack>
 #include "src/server/world/generate/legacy/treegen.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/util/data/pointer.h"
 #include "src/shared/util/math/numeric.h"
 #include "src/server/world/state/servermap.h"

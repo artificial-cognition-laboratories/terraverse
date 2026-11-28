@@ -588,7 +588,7 @@ void LocalPlayer::applyControl(float dtime, Environment *env)
 	setPitch(control.pitch);
 	setYaw(control.yaw);
 
-	// Terraverse: walking, the body (physics::walk) turns the controls into speed
+	// Terraverse: walking, the body (movement::walk) turns the controls into speed
 	if (m_client->getBody().moves(*this))
 		return;
 

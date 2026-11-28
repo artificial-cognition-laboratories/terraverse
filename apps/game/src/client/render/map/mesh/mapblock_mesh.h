@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "irr_ptr.h"
 #include "IMesh.h"
 #include "CMeshBuffer.h"

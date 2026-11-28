@@ -16,7 +16,7 @@
 #include <csignal>
 #include <string>
 #include "src/shared/base/config.h"
-#include "src/shared/base/irrlichttypes.h" // u64
+#include "library/base/irrlichttypes.h" // u64
 #include "src/shared/platform/system/debug.h"
 #include "src/shared/util/timing/timetaker.h" // TimePrecision
 

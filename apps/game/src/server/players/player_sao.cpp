@@ -4,7 +4,7 @@
 // Copyright (C) 2013-2020 Luanti core developers & community
 
 #include "src/server/players/player_sao.h"
-#include "library/physics/walk.h" // Terraverse: stances
+#include "library/movement/walk.h" // Terraverse: stances
 #include "library/world/planet/atlas.h" // Terraverse
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/game/objects/remoteplayer.h"
@@ -318,8 +318,8 @@ u8 PlayerSAO::stanceNow() const
 {
 	const PlayerControl &c = m_player->control;
 	if (c.climb)
-		return (u8)physics::Stance::VAULT + c.climb - 1;
-	return (u8)(c.roll ? physics::Stance::ROLL : c.slide ? physics::Stance::SLIDE : c.prone ? physics::Stance::PRONE : c.sneak ? physics::Stance::CROUCH : physics::Stance::STAND);
+		return (u8)figure::Stance::VAULT + c.climb - 1;
+	return (u8)(c.roll ? figure::Stance::ROLL : c.slide ? figure::Stance::SLIDE : c.prone ? figure::Stance::PRONE : c.sneak ? figure::Stance::CROUCH : figure::Stance::STAND);
 }
 
 std::string PlayerSAO::generateStanceCommand() const

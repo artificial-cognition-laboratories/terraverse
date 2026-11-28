@@ -1,0 +1,469 @@
+{
+  "_": "The game's motion, baked by bake.py into assets/game/motion.json: each cycle and clip a role the figure plays, with its variants (picks.json says which is chosen), and prompts being explored. A variant is frozen (mocap cut once, its JSON kept in frozen/<role>/<variant>.json) or kimodo (a prompt and seed; `take` picks one from the preview page, and the bake freezes it there too).",
+  "cycles": {
+    "walk": {
+      "variants": {
+        "kimodo": {
+          "kimodo": {
+            "prompt": "a person walks forward in a straight line at a steady, relaxed pace",
+            "duration": 10,
+            "seed": 1
+          },
+          "frozen": "frozen/walk/kimodo.json",
+          "take": 1
+        },
+        "mocap": {
+          "frozen": "frozen/walk/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Neutral style"
+        }
+      }
+    },
+    "jog": {
+      "variants": {
+        "kimodo": {
+          "kimodo": {
+            "prompt": "a person jogs forward in a straight line at a steady, easy pace",
+            "duration": 10,
+            "seed": 1
+          },
+          "frozen": "frozen/jog/kimodo.json",
+          "take": 3
+        },
+        "mocap": {
+          "frozen": "frozen/jog/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Neutral style"
+        }
+      }
+    },
+    "run": {
+      "variants": {
+        "kimodo": {
+          "kimodo": {
+            "prompt": "a person runs forward in a straight line at a steady, fast pace",
+            "duration": 10,
+            "seed": 1,
+            "path": {
+              "speed": 4.0,
+              "ramp": 2
+            }
+          },
+          "frozen": "frozen/run/kimodo.json",
+          "take": 0
+        },
+        "mocap": {
+          "frozen": "frozen/run/mocap.json",
+          "source": "the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), subject 9's runs"
+        }
+      }
+    },
+    "sprint": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/sprint/mocap.json",
+          "source": "the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), 102_05, 127_07 and 127_08"
+        }
+      }
+    },
+    "walk_back": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/walk_back/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Neutral style"
+        }
+      }
+    },
+    "jog_back": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/jog_back/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Neutral style"
+        }
+      }
+    },
+    "walk_right": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/walk_right/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Neutral style"
+        }
+      }
+    },
+    "walk_left": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/walk_left/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Neutral style"
+        }
+      }
+    },
+    "jog_right": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/jog_right/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Neutral style"
+        }
+      }
+    },
+    "jog_left": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/jog_left/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Neutral style"
+        }
+      }
+    },
+    "crouch": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/crouch/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Crouched style"
+        }
+      }
+    },
+    "crouch_run": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/crouch_run/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Crouched style"
+        }
+      }
+    },
+    "crouch_back": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/crouch_back/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Crouched style"
+        }
+      }
+    },
+    "crouch_right": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/crouch_right/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Crouched style"
+        }
+      }
+    },
+    "crouch_left": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/crouch_left/mocap.json",
+          "source": "100STYLE (Ian Mason, CC BY 4.0: ianxmason.com/100style), its Crouched style"
+        }
+      }
+    }
+  },
+  "clips": {
+    "jump": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/jump/mocap.json",
+          "source": "the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), 105_39"
+        },
+        "up-0": {
+          "kimodo": {
+            "prompt": "a person stands still, then jumps straight up as high as they can, and lands on both feet",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/up-0.json",
+          "take": 0
+        },
+        "up-1": {
+          "kimodo": {
+            "prompt": "a person stands still, then jumps straight up as high as they can, and lands on both feet",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/up-1.json",
+          "take": 1
+        },
+        "up-2": {
+          "kimodo": {
+            "prompt": "a person stands still, then jumps straight up as high as they can, and lands on both feet",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/up-2.json",
+          "take": 2
+        },
+        "up-3": {
+          "kimodo": {
+            "prompt": "a person stands still, then jumps straight up as high as they can, and lands on both feet",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/up-3.json",
+          "take": 3
+        },
+        "forward-0": {
+          "kimodo": {
+            "prompt": "a person stands still, then jumps forward as far as they can with both feet, and lands",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/forward-0.json",
+          "take": 0
+        },
+        "forward-1": {
+          "kimodo": {
+            "prompt": "a person stands still, then jumps forward as far as they can with both feet, and lands",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/forward-1.json",
+          "take": 1
+        },
+        "forward-2": {
+          "kimodo": {
+            "prompt": "a person stands still, then jumps forward as far as they can with both feet, and lands",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/forward-2.json",
+          "take": 2
+        },
+        "forward-3": {
+          "kimodo": {
+            "prompt": "a person stands still, then jumps forward as far as they can with both feet, and lands",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/forward-3.json",
+          "take": 3
+        },
+        "hop-0": {
+          "kimodo": {
+            "prompt": "a person stands still, then does a small quick hop in place, and lands",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/hop-0.json",
+          "take": 0
+        },
+        "hop-1": {
+          "kimodo": {
+            "prompt": "a person stands still, then does a small quick hop in place, and lands",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/hop-1.json",
+          "take": 1
+        },
+        "hop-2": {
+          "kimodo": {
+            "prompt": "a person stands still, then does a small quick hop in place, and lands",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/hop-2.json",
+          "take": 2
+        },
+        "hop-3": {
+          "kimodo": {
+            "prompt": "a person stands still, then does a small quick hop in place, and lands",
+            "duration": 4,
+            "seed": 1
+          },
+          "frozen": "frozen/jump/hop-3.json",
+          "take": 3
+        }
+      }
+    },
+    "punch_left": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/punch_left/mocap.json",
+          "source": "the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), 143_23"
+        }
+      }
+    },
+    "punch_right": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/punch_right/mocap.json",
+          "source": "the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), 143_23"
+        }
+      }
+    },
+    "kick_left": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/kick_left/mocap.json",
+          "source": "the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), 143_24"
+        }
+      }
+    },
+    "kick_right": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/kick_right/mocap.json",
+          "source": "the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), 143_24"
+        }
+      }
+    },
+    "flying_kick": {
+      "variants": {
+        "mocap": {
+          "frozen": "frozen/flying_kick/mocap.json",
+          "source": "the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217), 75_16"
+        }
+      }
+    },
+    "jump_jog": {
+      "variants": {
+        "puddle-2": {
+          "kimodo": {
+            "prompt": "a person jogs forward, then jumps high over a puddle with both arms up, lands, and jogs on",
+            "duration": 6,
+            "seed": 2,
+            "path": {
+              "speed": 3.0,
+              "ramp": 1.5
+            }
+          },
+          "frozen": "frozen/jump_jog/puddle-2.json",
+          "take": 2
+        },
+        "puddle-3": {
+          "kimodo": {
+            "prompt": "a person jogs forward, then jumps high over a puddle with both arms up, lands, and jogs on",
+            "duration": 6,
+            "seed": 2,
+            "path": {
+              "speed": 3.0,
+              "ramp": 1.5
+            }
+          },
+          "frozen": "frozen/jump_jog/puddle-3.json",
+          "take": 3
+        },
+        "hurdle-2": {
+          "kimodo": {
+            "prompt": "a person jogs forward and leaps over a low hurdle, high off the ground, then keeps jogging",
+            "duration": 6,
+            "seed": 2,
+            "path": {
+              "speed": 3.0,
+              "ramp": 1.5
+            }
+          },
+          "frozen": "frozen/jump_jog/hurdle-2.json",
+          "take": 2
+        }
+      }
+    },
+    "jump_run": {
+      "variants": {
+        "run-0": {
+          "kimodo": {
+            "prompt": "a person runs forward fast in a straight line, leaps forward off one foot over a gap, lands and keeps running",
+            "duration": 6,
+            "seed": 1,
+            "path": {
+              "speed": 4.5,
+              "ramp": 2
+            }
+          },
+          "frozen": "frozen/jump_run/run-0.json",
+          "take": 0
+        },
+        "run-1": {
+          "kimodo": {
+            "prompt": "a person runs forward fast in a straight line, leaps forward off one foot over a gap, lands and keeps running",
+            "duration": 6,
+            "seed": 1,
+            "path": {
+              "speed": 4.5,
+              "ramp": 2
+            }
+          },
+          "frozen": "frozen/jump_run/run-1.json",
+          "take": 1
+        },
+        "run-2": {
+          "kimodo": {
+            "prompt": "a person runs forward fast in a straight line, leaps forward off one foot over a gap, lands and keeps running",
+            "duration": 6,
+            "seed": 1,
+            "path": {
+              "speed": 4.5,
+              "ramp": 2
+            }
+          },
+          "frozen": "frozen/jump_run/run-2.json",
+          "take": 2
+        },
+        "run-3": {
+          "kimodo": {
+            "prompt": "a person runs forward fast in a straight line, leaps forward off one foot over a gap, lands and keeps running",
+            "duration": 6,
+            "seed": 1,
+            "path": {
+              "speed": 4.5,
+              "ramp": 2
+            }
+          },
+          "frozen": "frozen/jump_run/run-3.json",
+          "take": 3
+        }
+      }
+    }
+  },
+  "explore": {
+    "vault": {
+      "kimodo": {
+        "prompt": "a person runs up to a waist-high wall, puts one hand on it and vaults over, landing and running on",
+        "duration": 4,
+        "seed": 1
+      }
+    },
+    "mantle": {
+      "kimodo": {
+        "prompt": "a person jumps up, grabs a ledge above their head, pulls themselves up and climbs onto it",
+        "duration": 5,
+        "seed": 1
+      }
+    },
+    "throw": {
+      "kimodo": {
+        "prompt": "a person throws a stone overarm with their right hand",
+        "duration": 3,
+        "seed": 1
+      }
+    },
+    "stagger": {
+      "kimodo": {
+        "prompt": "a person is hit on the left shoulder, staggers sideways a few steps and recovers",
+        "duration": 4,
+        "seed": 1
+      }
+    },
+    "flying_kick": {
+      "kimodo": {
+        "prompt": "a person runs two steps and does a jumping front kick with the right leg",
+        "duration": 3,
+        "seed": 1
+      }
+    },
+    "trudge": {
+      "kimodo": {
+        "prompt": "a person walks forward slowly, carrying a very heavy sack on their back",
+        "duration": 5,
+        "seed": 1
+      }
+    },
+    "sprint": {
+      "kimodo": {
+        "prompt": "a person sprints forward in a straight line as fast as they can",
+        "duration": 10,
+        "seed": 1,
+        "path": {
+          "speed": 5.0,
+          "ramp": 2.5
+        }
+      },
+      "_": "Recorded at 4.85 legs/s and played at 5.8+, its head shakes past testBonesStayOut; at 6.5 m/s Kimodo falls apart (past its data). To try: more seeds near 5.5 m/s."
+    }
+  }
+}

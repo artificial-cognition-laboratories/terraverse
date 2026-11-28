@@ -260,7 +260,7 @@ jobs:
 
   # macOS on Apple silicon: built, tested and booted on every push and tag, but not
   # published yet (no package, and publish doesn't wait for it), so a red here never
-  # holds a release. The plan to ship it: .agents/owners/ci/state.md.
+  # holds a release. The plan to ship it: .agents/notes/ci.md.
   macos:
     runs-on: macos-15 # arm64
     timeout-minutes: 150

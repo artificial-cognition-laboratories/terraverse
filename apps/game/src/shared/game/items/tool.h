@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 #include "src/shared/game/items/itemgroup.h"
 #include "src/shared/util/text/enum_string.h"
 #include <SColor.h>

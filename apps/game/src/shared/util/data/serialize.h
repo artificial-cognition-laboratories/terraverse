@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/base/exceptions.h" // for SerializationError
 #include "src/shared/util/math/ieee_float.h"
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "library/physics/tuning.h"
+#include "library/movement/tuning.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/platform/system/filesys.h"
@@ -347,8 +347,8 @@ void set_default_settings()
 	settings->setDefault("view_wireframe", "false");
 	settings->setDefault("view_bboxes", "false");
 	settings->setDefault("view_block_bounds", "off");
-	for (const physics::TuningKnob &knob : physics::TUNING_KNOBS)
-		settings->setDefault(knob.setting, ftos(physics::Tuning{}.*knob.field));
+	for (const movement::TuningKnob &knob : movement::TUNING_KNOBS)
+		settings->setDefault(knob.setting, ftos(movement::Tuning{}.*knob.field));
 	settings->setDefault("gui_scaling", "1.0");
 	settings->setDefault("gui_scaling_filter", "false");
 	settings->setDefault("smooth_scrolling", "true");

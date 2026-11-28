@@ -493,6 +493,8 @@ add_subdirectory(${GAME_DIR}/tests/probe ${CMAKE_CURRENT_BINARY_DIR}/probe)
 add_subdirectory(${GAME_DIR}/src/server/world/run/sculpt ${CMAKE_CURRENT_BINARY_DIR}/sculpt)
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/piece ${CMAKE_CURRENT_BINARY_DIR}/piece)
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/workshop ${CMAKE_CURRENT_BINARY_DIR}/workshop)
+add_subdirectory(${GAME_DIR}/library/figure ${CMAKE_CURRENT_BINARY_DIR}/figure)
+add_subdirectory(${GAME_DIR}/library/movement ${CMAKE_CURRENT_BINARY_DIR}/movement)
 add_subdirectory(${GAME_DIR}/library/physics ${CMAKE_CURRENT_BINARY_DIR}/physics)
 add_subdirectory(${GAME_DIR}/src/client/views/planetarium ${CMAKE_CURRENT_BINARY_DIR}/planetarium)
 add_subdirectory(${GAME_DIR}/library/matter/matter ${CMAKE_CURRENT_BINARY_DIR}/matter)
@@ -846,6 +848,8 @@ if(BUILD_CLIENT)
 		libzip::zip
 		IrrlichtMt::IrrlichtMt
 		terragen
+		movement
+		figure
 		${ZSTD_LIBRARY}
 		${SOUND_LIBRARIES}
 		${SQLITE3_LIBRARY}
@@ -971,6 +975,8 @@ if(BUILD_SERVER)
 		${PROJECT_NAME}server
 		Jolt
 		terragen
+		movement
+		figure
 		${ZLIB_LIBRARIES}
 		${ZSTD_LIBRARY}
 		${SQLITE3_LIBRARY}

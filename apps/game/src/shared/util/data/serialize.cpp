@@ -7,7 +7,7 @@
 #include "src/shared/util/text/string.h"
 #include "src/shared/util/text/hex.h"
 #include "src/shared/base/exceptions.h"
-#include "src/shared/base/irrlichttypes.h"
+#include "library/base/irrlichttypes.h"
 
 #include <iostream>
 #include <cassert>

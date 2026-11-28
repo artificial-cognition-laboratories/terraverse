@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "src/shared/base/irr_v3d.h"
-#include "library/physics/skeleton.h"
+#include "library/base/irr_v3d.h"
+#include "library/figure/skeleton.h"
 #include <ISceneNode.h>
 #include <SColor.h>
 #include <functional>
@@ -18,7 +18,7 @@ namespace video { class ITexture; }
 	A player's figure (sprint 58, visual "body"; jointed in sprint 115): a body
 	of blocks in a person's proportions. Hips and chest with a waist between,
 	head, upper arms and forearms with block hands, thighs and shins. It only
-	shows physics::Poser's joints: movement is the animation.
+	shows figure::Poser's joints: movement is the animation.
 */
 class Figure
 {
@@ -26,7 +26,7 @@ public:
 	// Under `parent` (the entity's frame: +z forward, feet at 0), its boxes
 	// textured `white` and coloured, each made a material by `material`.
 	Figure(scene::ISceneManager *smgr, scene::ISceneNode *parent, video::ITexture *white,
-			const std::function<void(scene::ISceneNode *)> &material);
+			const std::function<void(scene::ISceneNode *)> &material, const figure::Library &motion);
 	~Figure();
 	Figure(const Figure &) = delete;
 	Figure &operator=(const Figure &) = delete;
@@ -43,18 +43,20 @@ public:
 	// frame: +z ahead), looking `pitch` (radians, + down), in the air or not,
 	// held as `stance`, the view having gone `turned` (radians) right; `face`: on a wall, its hips that far from the view;
 	// `tilt`: leaned over sideways (radians, + to its left). `grip`: its hands on something, in the figure's frame (nodes).
-	void pose(float dtime, v3f velocity, float pitch, bool airborne, physics::Stance stance, float turned, std::optional<float> face, float tilt, const physics::Contacts &contacts, const Ground &ground, const Clear &clear);
+	void pose(float dtime, v3f velocity, float pitch, bool airborne, figure::Stance stance, float turned, std::optional<float> face, float tilt, const figure::Contacts &contacts, const Ground &ground, const Clear &clear);
 	// Lit as its place is (the entity's light).
 	void light(video::SColor colour);
 	// Seen from inside its own head: no head, the rest as it is, so you see your hands and feet.
 	void hideHead(bool hide);
-	// Its bones as it was posed last (physics::eachBone reads them).
-	const physics::Bones &bones() const { return m_posing.last(); }
+	// Its bones as it was posed last (figure::eachBone reads them).
+	const figure::Bones &bones() const { return m_posing.last(); }
 	// Where the head is, in the scene.
 	v3f headAt() const;
 	// A punch or kick that landed this pose: which, with which side, and where (the figure's frame, nodes). What
 	// hit detection will go by.
-	const std::optional<physics::Hit> &hit() const { return m_posing.hit(); }
+	const std::optional<figure::Hit> &hit() const { return m_posing.hit(); }
+	// How it's posing: what it plays and how it was last posed (the debugger's Body tab shows it).
+	const figure::Posing &posing() const { return m_posing; }
 
 private:
 	struct Limb
@@ -72,5 +74,5 @@ private:
 	Limb m_hips, m_chest, m_head;
 	Limb m_thighs[2], m_shins[2], m_upper_arms[2], m_forearms[2], m_hands[2];
 	std::vector<scene::IMeshSceneNode *> m_boxes;
-	physics::Posing m_posing;
+	figure::Posing m_posing;
 };

@@ -26,7 +26,7 @@
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/base/gameparams.h"
 #include "src/shared/platform/system/gettext.h"
-#include "src/shared/base/irr_v2d.h"
+#include "library/base/irr_v2d.h"
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/map/block/mapblock.h"

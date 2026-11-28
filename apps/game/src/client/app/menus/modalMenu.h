@@ -5,7 +5,7 @@
 #pragma once
 
 #include "IGUIElement.h"
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "irr_ptr.h"
 
 #ifdef __ANDROID__

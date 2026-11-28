@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/physics/walk.h"
+#include "library/movement/walk.h"
 #include "library/physics/world.h"
 #include "library/physics/aero.h"
 #include "src/server/world/run/machines/workshop/motion.h"
@@ -11,6 +11,7 @@
 #include <cmath>
 
 using namespace physics;
+using namespace movement;
 
 class TestPhysics : public TestBase {
 public:
@@ -463,7 +464,7 @@ namespace {
 v3f walked(const Gait &g, const Intent &i, v3f v, double seconds, bool ground = true, v3f under = v3f(0))
 {
 	for (double t = 0; t < seconds - 1e-9; t += STEP)
-		v = walk(g, i, Footing{ v, ground, under }, (float)STEP);
+		v = movement::walk(g, i, movement::Footing{ v, ground, under }, (float)STEP);
 	return v;
 }
 
@@ -478,37 +479,37 @@ void TestPhysics::testWalkHasInertia()
 	UASSERT(walked(g, ahead, v3f(0), 0.15).Z < g.walk * 0.8f);
 	UASSERT(std::fabs(walked(g, ahead, v3f(0), 0.3).Z - g.walk) < 1e-3f);
 	// running: past walking speed slowly
-	Gait run = g;
+	movement::Gait run = g;
 	run.run = 1.6f;
 	const v3f walking = walked(g, ahead, v3f(0), 0.3);
 	UASSERT(walked(run, ahead, walking, 0.2).Z < g.walk * 1.3f);
 	UASSERT(std::fabs(walked(run, ahead, walking, 0.6).Z - g.walk * 1.6f) < 1e-3f);
 	// let go: stops sooner than it started
-	UASSERT(walked(g, Intent{}, v3f(0, 0, g.walk), 0.15).getLength() < 1e-3f);
+	UASSERT(walked(g, movement::Intent{}, v3f(0, 0, g.walk), 0.15).getLength() < 1e-3f);
 	// turned right at a run: a curve, still going forward a while
-	const v3f turning = walked(run, Intent{ 0, 1, 0, false }, v3f(0, 0, g.walk * 1.6f), 0.1);
+	const v3f turning = walked(run, movement::Intent{ 0, 1, 0, false }, v3f(0, 0, g.walk * 1.6f), 0.1);
 	UASSERT(turning.Z > 2 && turning.X > 0.5f);
 	// yaw: 90° faces −x
-	UASSERT(walked(g, Intent{ 1, 0, core::PI / 2, false }, v3f(0), 0.5).X < -g.walk + 1e-3f);
+	UASSERT(walked(g, movement::Intent{ 1, 0, core::PI / 2, false }, v3f(0), 0.5).X < -g.walk + 1e-3f);
 	// in the air, it barely steers; it falls
 	const v3f air = walked(g, ahead, v3f(0), 0.5, false);
 	UASSERT(air.Z < 2 && air.Y < -4);
 	// on a moving cart, standing still is moving with it
 	const v3f under(2, 0, 0);
-	UASSERT(walked(g, Intent{}, under, 0.5, true, under).getDistanceFrom(under) < 1e-3f);
+	UASSERT(walked(g, movement::Intent{}, under, 0.5, true, under).getDistanceFrom(under) < 1e-3f);
 }
 
 void TestPhysics::testJumpIsAHeight()
 {
 	for (float gravity : { 9.81f, 1.62f }) { // here and on a moon: the same height
-		Gait g;
+		movement::Gait g;
 		g.gravity = v3f(0, -gravity, 0);
-		v3f v = walk(g, Intent{ 0, 0, 0, true }, Footing{ v3f(0), true }, (float)STEP);
+		v3f v = movement::walk(g, movement::Intent{ 0, 0, 0, true }, movement::Footing{ v3f(0), true }, (float)STEP);
 		double y = 0, top = 0;
 		for (int i = 0; i < 2000 && (i == 0 || y > 0); i++) {
 			y += v.Y * STEP;
 			top = std::max(top, y);
-			v = walk(g, Intent{}, Footing{ v, false }, (float)STEP);
+			v = walk(g, movement::Intent{}, movement::Footing{ v, false }, (float)STEP);
 		}
 		UASSERT(std::fabs(top - g.jump) < 0.05);
 	}
@@ -533,7 +534,7 @@ void TestPhysics::testStepsAndRides()
 		World::Id id = w.add(a, Pose{ v3d(7, -0.5 + rise / 2, 0), {} });
 		w.hold(id, true); // a fixed step
 		World::CharId me = w.addCharacter(person, v3d(0, -0.5, 0));
-		go(w, me, Intent{ 0, 1, 0, false }, 2); // right is +x at yaw 0
+		go(w, me, movement::Intent{ 0, 1, 0, false }, 2); // right is +x at yaw 0
 		const World::CharacterState c = w.character(me);
 		if (rise < 0.6f) {
 			UASSERT(c.foot.Y > -0.5 + rise - 0.05 && c.foot.X > 1.5);
@@ -548,11 +549,11 @@ void TestPhysics::testStepsAndRides()
 	World::Id id = w.add(a, Pose{ v3d(0, 0.25, 0), {} });
 	w.hold(id, true);
 	World::CharId me = w.addCharacter(person, v3d(0, 0.5, 0));
-	go(w, me, Intent{}, 0.5); // settles on it
+	go(w, me, movement::Intent{}, 0.5); // settles on it
 	const double from = w.character(me).foot.X;
 	for (double t = 0; t < 1; t += STEP) {
 		w.moveTo(id, Pose{ v3d(2 * (t + STEP), 0.25, 0), {} });
-		go(w, me, Intent{}, STEP);
+		go(w, me, movement::Intent{}, STEP);
 	}
 	UASSERT(std::fabs(w.character(me).foot.X - from - 2) < 0.15);
 	UASSERT(w.character(me).on_ground);

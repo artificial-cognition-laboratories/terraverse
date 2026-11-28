@@ -32,7 +32,7 @@ void FigureView::draw(video::IVideoDriver *driver)
 {
 	if (!m_shown || m_rect.getArea() <= 0)
 		return;
-	const physics::Bones bones = posed();
+	const figure::Bones bones = posed();
 	const core::dimension2du window = driver->getScreenSize();
 	driver->draw2DRectangle(WELL, m_rect);
 	driver->setViewPort(m_rect);
@@ -80,11 +80,11 @@ bool FigureView::handle(const SEvent &event)
 }
 
 // Standing still on level ground, nothing near it: the game's own pose for that, moved on by the time since.
-physics::Bones FigureView::posed()
+figure::Bones FigureView::posed()
 {
 	const u64 now = porting::getTimeMs();
 	const float dt = m_last ? std::clamp((now - m_last) / 1000.f, 0.001f, 0.1f) : 1 / 60.f;
 	m_last = now;
-	return m_posing.pose(dt, v3f(0), 0, false, physics::Stance::STAND, 0, std::nullopt, 0, physics::Contacts{},
+	return m_posing.pose(dt, v3f(0), 0, false, figure::Stance::STAND, 0, std::nullopt, 0, figure::Contacts{},
 			[](v3f) { return 0.f; }, [](v3f, float) { return v3f(0); });
 }

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/base/irrlichttypes_bloated.h"
+#include "library/base/irrlichttypes_bloated.h"
 #include "irr_ptr.h"
 #include "src/client/views/planetarium/space/programs.h"
 #include "src/client/views/planetarium/space/eye.h"

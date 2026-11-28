@@ -25,7 +25,8 @@
 #include "src/server/world/run/sculpt/sculpt.h"
 #include "irr_ptr.h"
 class WorldView;
-#include "src/shared/base/irrlichttypes_bloated.h"
+class FigureInspect;
+#include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/platform/system/log_internal.h"
 #include "src/client/views/game/sky/sky.h"
 #include "src/shared/game/pointing/pointedthing.h"
@@ -116,7 +117,7 @@ using PausedNodesList = std::vector<PausedNode>;
  */
 class Game {
 public:
-	Game();
+	explicit Game(const figure::Library &motion);
 	~Game();
 
 	bool startup(volatile std::sig_atomic_t *kill,
@@ -331,6 +332,7 @@ private:
 	EventManager *eventmgr = nullptr;
 	QuicktuneShortcutter *quicktune = nullptr;
 
+	const figure::Library &m_motion; // Terraverse: the moves its figures play (the launcher's)
 	std::unique_ptr<GameUI> m_game_ui;
 #if USE_SHELL
 	std::unique_ptr<shell::Session> m_shell_session;
@@ -347,6 +349,7 @@ private:
 	MapDrawControl *draw_control = nullptr;
 	Camera *camera = nullptr;
 	std::unique_ptr<WorldView> m_world_view; // Terraverse: the world as it's seen (sprint 126)
+	std::unique_ptr<FigureInspect> m_figure_inspect; // Terraverse: your figure in the debugger's Body tab (sprint 130)
 	std::unique_ptr<gpu::Clock> gpu_clock; // Terraverse: the GPU's time by part of the frame (the debugger)
 	// Terraverse: the planet viewer, while it's open (it takes the input)
 	bool m_planetarium_alone = false;   // opened by its key (no screen over it): its key and Esc close it

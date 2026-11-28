@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "src/shared/base/irr_aabb3d.h"
-#include "src/shared/base/irr_v3d.h"
+#include "library/base/irr_aabb3d.h"
+#include "library/base/irr_v3d.h"
 #include "src/shared/game/cut/peel.h"
 #include "src/shared/game/cut/record.h"
 #include <array>

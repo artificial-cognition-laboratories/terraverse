@@ -7,6 +7,7 @@
 #include "src/client/app/headless/link.h"
 #include "src/client/app/headless/motor.h"
 #include "src/client/app/headless/senses.h"
+#include "library/figure/catalogue.h"
 #include <csignal>
 #include <memory>
 #include <string>
@@ -78,6 +79,7 @@ private:
 	std::unique_ptr<EventManager> m_events;
 	std::unique_ptr<ISoundManager> m_sound;
 	std::unique_ptr<MapDrawControl> m_draw;
+	std::unique_ptr<figure::Library> m_motion; // what the figures it sees play: loaded before the client
 	std::unique_ptr<Client> m_client;
 	std::unique_ptr<Camera> m_camera;
 	std::unique_ptr<Eye> m_eye;
