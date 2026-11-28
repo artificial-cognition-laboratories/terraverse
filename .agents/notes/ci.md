@@ -54,6 +54,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-11-28 | 8/12 = 67% (11-27 03:12 to 11-28 20:21; 3 superseded cancels excluded; the red: v0.1.18 macOS and v0.1.19 Windows compile breaks, fixed upstream in 40e4b89c, 20a46121) | 11.2 min (11 pushes) | release linux 8.1, windows 11.3, macos 4.8; launcher 4.1 / 3.2 | none in window | 3/5 (v0.1.18, v0.1.19 failed; v0.1.17, launcher-v0.1.10, v0.1.20 ok) | 289 (495 min over 1.7 days) |
 | 2026-11-27 | 10/10 = 100% (11-26 21:21 to 11-27 19:21; 2 superseded cancels excluded) | 12.0 min (8 pushes) | release linux 8.3, windows 12.0, macos 4.4; launcher 3.6 / 3.5 | macos 18.9 (11-26 21:39) | 5/5 (v0.1.16, v0.1.17, launcher-v0.1.8/9/10) | 409 (22 runs over 1.0 day) |
 | 2026-11-26 | 4/5 = 80% (11-25 21:15 to 11-26 20:58; 3 superseded cancels excluded) | 11.9 min (5 pushes) | release linux 9.8, windows 11.2, macos 5.2; launcher 3.1 / 3.8 | none in window | 1/1 (v0.1.14) | 222 |
 | 2026-11-25 | 6/10 = 60% (11-24 21:02 to 11-25 19:31; the red: v0.1.12's Windows `interface` macro, fixed upstream in d539b696; master green since) | 9.3 min (9 pushes) | release linux 7.4, windows 11.8, macos 3.2; launcher 3.3 / 3.6 | none in window | 2/3 (v0.1.12 failed Windows; v0.1.13, launcher-v0.1.7 ok) | 225 |
@@ -127,8 +128,11 @@ kind's median (the API doesn't say whether caches hit).
 3. **One-command CI status.** Done 2026-11-18: `bun ci:status`.
 4. **Fast tier first.** Done when: median time to signal under 10 min with the whole unit suite in CI.
    - [x] 2026-11-27: Linux runs every engine module (2.3 min of its 10.4 min job; locally 50 s).
-   - [ ] Time to signal is ~12 min, set by Windows (12 min). Next: a separate fast Linux job (UI
-     typecheck, terra, `bun test:hot`) whose red arrives in ~3 min, before the platform builds finish.
+   - [x] 2026-11-28: release.yml's `fast` job (UI typecheck, terra gen:check/tsc/test), 22 s, needed by
+     nothing. A red there now arrives in under a minute. ci:status's signal for a green push is still
+     the last job (Windows, ~11 min), so the median only moves on red pushes.
+   - [ ] Next: `bun test:hot` in the fast job (needs cmake + the pure libraries' builds; measure), and
+     decide whether the green-push signal should stay "last job finished" (it's what gates a release).
 5. **Path filters.** Done when: launcher-only pushes run 0 engine builds (looks true already; verify).
 6. **Move inline YAML steps into scripts.** Done when: no `run:` block holds multi-line logic (the
    smoke tests and the publish steps are the big ones).
@@ -151,6 +155,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-11-28: Master green on arrival (67% over the window: v0.1.18/v0.1.19 compile breaks, fixed upstream). Added the `fast` job (milestone 4): UI types and terra's tests in 22 s. Branch dispatch 46189389110 green on every job.
 - 2026-11-27: Master green on arrival (100%, 10/10). Linux CI runs the whole engine suite (92 modules, 2.3 min) instead of 3 (milestone 4's blocker was gone: TestScale skipped by name). macOS: the page does paint (last session's "never paints" was the runner's software GL at 1 fps plus an early screenshot); the client runs under lldb in CI, which caught b165b8c8 (local, unpushed) crashing the legacy GL driver: job render-macos-packed-vertices-crash. Branch runs 46068295867, 46069031677, 46069712930 (superseded), 46070424322 green.
 - 2026-11-26: Master green on arrival (4/5 = 80%). macOS: Chromium's loop now pumped from the engine's frames, CefAppProtocol on SDL's NSApplication, bundle id for the helpers' rendezvous; the client runs on macOS and renders the menu (first screenshot). The page doesn't paint yet. Green rate 60% → 80%.
 - 2026-11-25: Master green on arrival (v0.1.12's Windows red was fixed upstream). macOS milestone: Chromium's framework now loads in the client from `Frameworks/`, with 5 helper apps; the shell refuses one step later, at the message loop. The macOS job checks it (new "Shell" step). Branch run 45701234394. Green rate 50% → 60%.
