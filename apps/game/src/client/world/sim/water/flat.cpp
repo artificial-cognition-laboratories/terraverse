@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/sim/water/flat.h"
+#include "library/trace/trace.h"
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/faces.h"
 #include "src/client/world/sim/water/parts.h"
@@ -145,15 +146,25 @@ void Flat::taken(const std::vector<v3s16> &blocks)
 size_t Flat::rebuild(ClientMap &map, u32 daynight, bool hurrying)
 {
 	const s64 from = micros(), budget = hurrying ? HURRIED_US : BUDGET_US;
+	s64 slowest = 0;
+	size_t built = 0;
 	for (v3s16 bp : m_rebuild) {
 		if (micros() - from > budget) {
 			m_reflat.insert(bp);
 			continue;
 		}
 		auto it = m_blocks.find(bp);
-		if (it != m_blocks.end())
+		if (it != m_blocks.end()) {
+			const s64 began = micros();
 			build(bp, it->second, map, daynight);
+			slowest = std::max(slowest, micros() - began);
+			built++;
+		}
 	}
+	// (the budget's checked between blocks: one costing more than it shows here)
+	trace::count("Water: flat slowest block [us]", slowest, trace::Fold::Max);
+	trace::count("Water: flat blocks built [#]", built, trace::Fold::Sum);
+	trace::count("Water: flat blocks waiting [#]", m_reflat.size(), trace::Fold::Last);
 	return m_rebuild.size();
 }
 

@@ -286,10 +286,12 @@ void Game::run()
 		// Calculate dtime =
 		//    m_rendering_engine->run() from this iteration
 		//  + Sleep time until the wanted FPS are reached
+		client->budget().end(); // Terraverse: the frame's work, before its wait (sprint 133)
 		{
 			TF_ZONE("Wait"); // the frame cap, and the driver's vsync
 			draw_times.limit(device, &dtime);
 		}
+		client->budget().begin();
 
 		framemarker.start();
 		trace::report::tick(porting::path_user + "/perf-reports"); // Terraverse: the session's report (trace/report.h)

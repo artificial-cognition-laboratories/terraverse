@@ -6,6 +6,9 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <string>
+
+namespace frame { class Budget; }
 
 namespace far {
 
@@ -20,11 +23,15 @@ namespace far {
 	An item's started only if what one has cost lately fits what's left (the
 	check was only that time was left: one large tile's upload ran 5 ms past
 	it). The first of a kind each frame always goes, so nothing waits forever.
+	In a game it draws from the frame's own (frame::Budget, sprint 133) too,
+	so tiles arriving don't land on a frame meshes and plants have filled.
 */
 class Budget
 {
 public:
 	enum class Work { Install, Paint, Count };
+	// `shared`: the frame's, when there's one (a game's; the Planetarium has none)
+	explicit Budget(frame::Budget *shared = nullptr) : m_shared(shared) {}
 
 	// A new frame: each kind's time back.
 	void frame();
@@ -48,6 +55,7 @@ private:
 		double usual = 0; // ms one costs, lately
 	};
 	std::array<Kind, (size_t)Work::Count> m_kinds{};
+	frame::Budget *m_shared;
 };
 
 } // namespace far

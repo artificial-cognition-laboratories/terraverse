@@ -31,6 +31,9 @@
 #include <vector>
 #include "src/client/world/sim/water/liquids.h" // Terraverse: liquids::Stream
 #include "src/client/render/map/detail/remaking.h" // Terraverse: detail::Remaking
+#include "src/client/world/frame/budget.h" // Terraverse: frame::Budget
+#include "src/client/render/map/retired_meshes.h" // Terraverse
+#include "src/client/render/map/mesh_uploads.h" // Terraverse
 
 #if !IS_CLIENT_BUILD
 #error Do not include in server builds
@@ -327,6 +330,8 @@ public:
 	const std::optional<far::Horizon> &getHorizon() const { return m_horizon; }
 	// Terraverse: the planet the world is, if it is one
 	const planet::Atlas *getAtlas() const { return m_atlas ? &*m_atlas : nullptr; }
+	// Terraverse: the frame's time for work that can wait (sprint 133), begun by the game each frame
+	frame::Budget &budget() { return m_budget; }
 	// Where the server says the player is over the planet, carried forward
 	// to now; none while that's where they stand.
 
@@ -612,7 +617,11 @@ private:
 	RenderingEngine *m_rendering_engine;
 	ItemVisualsManager *m_item_visuals_manager;
 
+	// Terraverse: 60 fps aimed for; between 1 and 4 ms a frame for what can wait
+	frame::Budget m_budget{ frame::Budget::Opts{ /*frame_us*/ 16'667, /*least_us*/ 1'000, /*most_us*/ 4'000 } };
 	std::unique_ptr<MeshUpdateManager> m_mesh_update_manager;
+	RetiredMeshes m_retired_meshes; // Terraverse: old meshes freed a few a frame
+	MeshUploads m_mesh_uploads;     // Terraverse: new meshes sent to the card a buffer at a time
 	ClientEnvironment m_env;
 	std::unique_ptr<ParticleManager> m_particle_manager;
 	std::unique_ptr<con::IConnection> m_con;

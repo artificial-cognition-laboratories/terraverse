@@ -10,6 +10,7 @@
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/platform/system/profiler.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 
@@ -61,6 +62,8 @@ std::optional<Piles::Region> Piles::read(v3s16 lo, v3s16 hi, content_t c, const 
 	// columns by the world's sixteenths: node x's first is x·16 − 8
 	r.field.origin(lo.X * UNIT - UNIT / 2, lo.Z * UNIT - UNIT / 2);
 	std::vector<Cell> cells(h);
+	enum class Kind : u8 { Empty, Whole, Some };
+	std::vector<Kind> kinds(h);
 	for (s16 nz = 0; nz < nd; nz++)
 		for (s16 nx = 0; nx < nw; nx++) {
 			MapNode &made = r.node[size_t(nz) * nw + nx];
@@ -82,15 +85,36 @@ std::optional<Piles::Region> Piles::read(v3s16 lo, v3s16 hi, content_t c, const 
 					made = cells[y].node;
 					break;
 				}
+			// each cell empty, whole or neither, found once: the air over the ground skipped a node at a time, not a
+			// sixteenth (each of a region's 256 sixteenths a column asked every one: 12 ms presses, sprint 133)
+			for (s16 y = 0; y < h; y++)
+				kinds[y] = cells[y].solid.empty() ? Kind::Empty : cells[y].solid.isWhole() ? Kind::Whole : Kind::Some;
 			const auto solid = [&](int i, s16 sx, s16 sz) {
-				return cells[i / UNIT].solid.has(v3s16(sx, i % UNIT, sz));
+				const Kind k = kinds[i / UNIT];
+				return k == Kind::Whole || (k == Kind::Some && cells[i / UNIT].solid.has(v3s16(sx, i % UNIT, sz)));
 			};
-			for (s16 sz = 0; sz < UNIT; sz++)
+			const auto row = [&](int i, s16 sz) -> u16 {
+				const Kind k = kinds[i / UNIT];
+				return k == Kind::Whole ? 0xFFFF : k == Kind::Empty ? 0 : cells[i / UNIT].solid.row(i % UNIT, sz);
+			};
+			for (s16 sz = 0; sz < UNIT; sz++) {
+				// each sixteenth's top along this row, all 16 at once: a level's run of x read as one word
+				std::array<int, UNIT> tops;
+				tops.fill(-1);
+				u16 pending = 0xFFFF;
+				for (int i = h * UNIT - 1; i >= 0 && pending;) {
+					if (kinds[i / UNIT] == Kind::Empty) {
+						i = i / UNIT * UNIT - 1;
+						continue;
+					}
+					for (u16 found = row(i, sz) & pending; found; found &= found - 1)
+						tops[__builtin_ctz(found)] = i;
+					pending &= ~row(i, sz);
+					i--;
+				}
 				for (s16 sx = 0; sx < UNIT; sx++) {
 					const int x = nx * UNIT + sx, z = nz * UNIT + sz;
-					int top = h * UNIT - 1;
-					while (top >= 0 && !solid(top, sx, sz))
-						top--;
+					const int top = tops[sx];
 					if (top < 0) {
 						r.field.set(x, z, 0, 0); // nothing in reach: what slides in lies at the bottom
 						continue;
@@ -105,6 +129,7 @@ std::optional<Piles::Region> Piles::read(v3s16 lo, v3s16 hi, content_t c, const 
 						b--;
 					r.field.set(x, z, b + 1, top - b);
 				}
+			}
 		}
 	r.moved.assign(size_t(nw) * nd, 0);
 	r.shown.resize(size_t(r.field.width()) * r.field.depth());

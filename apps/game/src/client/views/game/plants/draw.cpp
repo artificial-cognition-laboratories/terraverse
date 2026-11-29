@@ -19,8 +19,9 @@ namespace plants {
 namespace {
 
 bool outside(const scene::SViewFrustum &frustum, v3f middle, float radius);
-// a frame's time making the next list of what's drawn
-const std::chrono::microseconds CHOOSE_EACH_FRAME(1000);
+// a frame's time making the next list of what's drawn, at most, from the frame's budget
+constexpr u64 CHOOSE_EACH_FRAME_US = 1000;
+const std::string CHOOSING = "choose plants";
 
 } // namespace
 
@@ -120,13 +121,15 @@ bool Draw::choose(ClientMap &map, bool whole)
 {
 	Choosing &c = m_choosing;
 	const std::vector<Standing> &all = o.found.all();
-	const auto start = std::chrono::steady_clock::now();
+	frame::Slice slice = o.budget.slice(CHOOSING, CHOOSE_EACH_FRAME_US);
 	const v3s16 offset = c.key.offset;
 	const v3f eye = c.key.eye;
 	const float range = c.key.range;
 	for (; c.next < all.size(); c.next++) {
-		if (!whole && (c.next & 63) == 63 && std::chrono::steady_clock::now() - start > CHOOSE_EACH_FRAME)
+		if (!whole && (c.next & 63) == 63 && !slice.more()) {
+			slice.left(all.size() - c.next);
 			return false;
+		}
 		const Standing &p = all[c.next];
 		// (plants come a block at a time: its transform found once for them all)
 		if (p.block != c.last) {

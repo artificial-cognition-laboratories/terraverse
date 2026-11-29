@@ -93,6 +93,8 @@ private:
 	// last: gone first, waiting for its job, before what the job uses goes
 	jobs::Runner m_runner{ "Water" };
 	v3s16 m_offset;
+	// blocks changed while the water's thread was still busy (a frame it wasn't waited for): taken the next frame
+	std::unordered_set<v3s16> m_held_changed, m_held_ground;
 	aabb3f m_box{ v3f(-1e7f), v3f(1e7f) }; // it is wherever liquid is: never culled as a whole
 };
 

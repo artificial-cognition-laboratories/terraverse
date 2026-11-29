@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <functional>
+
 #include "library/base/irrlichttypes.h"
 #include "irr_ptr.h"
 #include "IMesh.h"
@@ -257,7 +259,10 @@ public:
 	// behind you, all at once)
 	// Its opaque buffers' copies in RAM let go of then (NearBuffer), unless
 	// the map merges them each frame (off a planet, the small ones).
-	void upload(video::IVideoDriver *driver);
+	// A buffer at a time, while `more` says so (sprint 133: a forest block's
+	// dozen buffers in one frame were 18 ms): whether it's all on the card.
+	// Asked again, it goes on where it stopped.
+	bool upload(video::IVideoDriver *driver, const std::function<bool()> &more);
 
 	// What it holds (NearMeshes reports them).
 	struct Held
@@ -365,6 +370,7 @@ private:
 	// Terraverse: its opaque buffers (owned by m_mesh), and below how many vertices one's kept in RAM
 	std::vector<NearBuffer *> m_opaque;
 	u32 m_keep_below = 0;
+	u32 m_uploaded = 0; // Terraverse: its buffers on the card so far (upload), every layer's in turn
 
 	// list of all semitransparent triangles in the mapblock
 	std::vector<MeshTriangle> m_transparent_triangles;

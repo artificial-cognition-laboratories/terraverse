@@ -14,6 +14,7 @@
 #include <optional>
 #include <vector>
 
+namespace frame { class Budget; }
 class AtlasView;
 class Camera;
 class ClientMap;
@@ -50,7 +51,8 @@ class View : public scene::ISceneNode
 {
 public:
 	View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc,
-			const NodeDefManager *ndef, const Horizon &horizon, const planet::Atlas &atlas, int body);
+			const NodeDefManager *ndef, const Horizon &horizon, const planet::Atlas &atlas, int body,
+			frame::Budget &shared); // `shared`: the frame's time for what can wait, its tiles' installs drawn from it
 	~View();
 
 	// Once a frame, before drawing. `near_range`: how far the map blocks are

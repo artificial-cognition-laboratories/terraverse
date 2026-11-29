@@ -816,19 +816,28 @@ u8 get_solid_sides(MeshMakeData *data)
 }
 
 // Terraverse (mapblock_mesh.h)
-void MapBlockMesh::upload(video::IVideoDriver *driver)
+bool MapBlockMesh::upload(video::IVideoDriver *driver, const std::function<bool()> &more)
 {
-	for (const auto &mesh : m_mesh)
-		if (mesh)
-			for (u32 i = 0; i < mesh->getMeshBufferCount(); i++) {
-				// (one too small for the GPU gets no link: the driver passes it by)
-				scene::IMeshBuffer *buf = mesh->getMeshBuffer(i);
-				driver->updateHardwareBuffer(buf->getVertexBuffer());
-				driver->updateHardwareBuffer(buf->getIndexBuffer());
-			}
+	u32 at = 0; // (every layer's buffers, counted through in turn)
+	for (const auto &mesh : m_mesh) {
+		if (!mesh)
+			continue;
+		for (u32 i = 0; i < mesh->getMeshBufferCount(); i++, at++) {
+			if (at < m_uploaded)
+				continue;
+			if (!more())
+				return false;
+			// (one too small for the GPU gets no link: the driver passes it by)
+			scene::IMeshBuffer *buf = mesh->getMeshBuffer(i);
+			driver->updateHardwareBuffer(buf->getVertexBuffer());
+			driver->updateHardwareBuffer(buf->getIndexBuffer());
+			m_uploaded = at + 1;
+		}
+	}
 	for (NearBuffer *buf : m_opaque)
 		if (buf->getVertexCount() >= m_keep_below)
 			buf->release(); // (only if the driver holds it)
+	return true;
 }
 
 MapBlockMesh::Held MapBlockMesh::held() const

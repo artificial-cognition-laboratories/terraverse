@@ -14,6 +14,7 @@ export const TABS = [
     { id: "map", label: "Map", prefixes: ["Map", "Draw list", "Meshing", "MeshUpdate", "Render: map", "GPU: map"] },
     { id: "physics", label: "Physics", prefixes: ["Physics", "Ground", "Body"] },
     { id: "render", label: "Render", prefixes: ["Render", "GPU", "Draw calls", "Triangles", "Present", "Main"] },
+    { id: "budget", label: "Budget", prefixes: ["Frame budget"] },
     { id: "ui", label: "UI", prefixes: ["UI"] },
     { id: "server", label: "Server", prefixes: ["Server", "Emerge"] },
 ] as const

@@ -94,6 +94,9 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure_inspect.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/liquids.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/jobs/runner.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/frame/budget.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/retired_meshes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh_uploads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/parts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/grid.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/scan.cpp

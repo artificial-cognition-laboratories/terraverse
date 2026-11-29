@@ -198,7 +198,7 @@ void WorldView::ensurePlanet()
 		// the sky first: the pass draws them in the order they're made
 		m_space = make_irr<planetarium::Sky>(smgr, &m_shaders, *m_client.getAtlas(), *m_client.getHorizon(), *on);
 		m_far = make_irr<far::View>(smgr, &m_shaders, &m_textures, m_client.ndef(), *m_client.getHorizon(),
-				*m_client.getAtlas(), *on);
+				*m_client.getAtlas(), *on, m_client.budget());
 		m_space->palette(m_far->palette());
 		m_far_body = *on;
 	}
@@ -253,7 +253,7 @@ void WorldView::step(float dtime, const Frame &frame)
 	// Terraverse: trees' crowns, drawn on their own (sprint 130)
 	if (!m_plants)
 		m_plants = make_irr<plants::View>(plants::View::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*shaders*/ &m_shaders,
-				/*textures*/ &m_textures, /*ndef*/ m_client.ndef(), /*voxel_pixels*/ g_settings->getFloat("voxel_pixels") });
+				/*textures*/ &m_textures, /*ndef*/ m_client.ndef(), /*voxel_pixels*/ g_settings->getFloat("voxel_pixels"), /*budget*/ m_client.budget() });
 	{
 		std::vector<plants::Body> bodies;
 		for (const liquids::Mover &m : movers)

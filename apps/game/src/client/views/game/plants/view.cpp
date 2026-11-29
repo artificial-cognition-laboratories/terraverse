@@ -20,7 +20,7 @@ View::View(Opts o) :
 		/*instancing*/ o.smgr->getVideoDriver()->queryFeature(video::EVDF_INSTANCING) }),
 	found({ /*ndef*/ o.ndef }),
 	touch({ /*catalogue*/ catalogue, /*driver*/ o.smgr->getVideoDriver() }),
-	draw({ /*catalogue*/ catalogue, /*found*/ found, /*touch*/ touch, /*voxel_pixels*/ o.voxel_pixels })
+	draw({ /*catalogue*/ catalogue, /*found*/ found, /*touch*/ touch, /*voxel_pixels*/ o.voxel_pixels, /*budget*/ o.budget })
 {
 	setAutomaticCulling(scene::EAC_OFF);
 }

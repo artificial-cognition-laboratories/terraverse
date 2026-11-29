@@ -7,6 +7,7 @@
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/found.h"
 #include "src/client/views/game/plants/touch.h"
+#include "src/client/world/frame/budget.h"
 #include "irr_ptr.h"
 #include <IMesh.h>
 #include <chrono>
@@ -48,6 +49,7 @@ public:
 		Found &found;
 		Touch &touch;
 		float voxel_pixels; // a voxel's never drawn smaller than this on screen: how fine a plant is, as the ground's
+		frame::Budget &budget; // choosing what's drawn takes its share of the frame
 	};
 	explicit Draw(Opts o) : o(o) {}
 

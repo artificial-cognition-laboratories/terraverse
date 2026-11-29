@@ -111,6 +111,8 @@ public:
 		// (the game's horizon, the Planetarium, the sky's bodies)
 		std::string system = "Far view";
 		Paint paint = Paint::Never;
+		// with its own budget, the frame's it draws from too (a game's)
+		frame::Budget *shared = nullptr;
 	};
 	explicit Tiles(const Opts &opts);
 

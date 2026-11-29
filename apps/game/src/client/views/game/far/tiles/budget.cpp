@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/tiles/budget.h"
+#include "src/client/world/frame/budget.h"
 
 namespace far {
 
@@ -15,6 +16,8 @@ constexpr double LIMIT_MS[] = {
 static_assert(sizeof(LIMIT_MS) / sizeof(LIMIT_MS[0]) == (size_t)Budget::Work::Count);
 
 constexpr double LEARN = 0.2; // how much the last one moves what one usually costs
+// its name in the frame's budget, by Budget::Work
+const std::string NAMES[] = { "far tiles installed", "far tiles painted" };
 
 } // namespace
 
@@ -27,7 +30,9 @@ void Budget::frame()
 bool Budget::room(Work work) const
 {
 	const Kind &k = m_kinds[(size_t)work];
-	return k.spent == 0 || k.spent + k.usual <= LIMIT_MS[(size_t)work];
+	if (k.spent == 0)
+		return true; // (one a frame always)
+	return k.spent + k.usual <= LIMIT_MS[(size_t)work] && (!m_shared || m_shared->room((u64)(k.usual * 1000)));
 }
 
 void Budget::spent(Work work, double ms)
@@ -35,6 +40,8 @@ void Budget::spent(Work work, double ms)
 	Kind &k = m_kinds[(size_t)work];
 	k.spent += ms;
 	k.usual = k.usual == 0 ? ms : k.usual + (ms - k.usual) * LEARN;
+	if (m_shared)
+		m_shared->charge(NAMES[(size_t)work], (u64)(ms * 1000));
 }
 
 } // namespace far

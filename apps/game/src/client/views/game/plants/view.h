@@ -35,6 +35,7 @@ public:
 		ITextureSource *textures;
 		const NodeDefManager *ndef;
 		float voxel_pixels; // the smallest a voxel's drawn on screen (as the ground's: detail::Sight)
+		frame::Budget &budget; // the frame's time for what can wait (sprint 133)
 	};
 	explicit View(Opts o);
 

@@ -164,14 +164,14 @@ static float nearShare(const scene::ICameraSceneNode *camera)
 static std::atomic<int> s_alive{ 0 };
 
 View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc,
-		const NodeDefManager *ndef, const Horizon &horizon, const planet::Atlas &atlas, int body) :
+		const NodeDefManager *ndef, const Horizon &horizon, const planet::Atlas &atlas, int body, frame::Budget &shared) :
 	scene::ISceneNode(smgr->getRootSceneNode(), smgr, -1),
 	m_water_level(horizon.water_level),
 	m_radius(atlas.body(body).params().radius),
 	m_grids(atlas.body(body).grids()),
 	m_palette(std::make_unique<Palette>(Palette::live(ndef, tsrc, blocksIn(horizon.content)))),
 	m_tiles(std::make_unique<Tiles>(Tiles::Opts{ /* atlas */ atlas, /* body */ body, /* horizon */ horizon, /* palette */ *m_palette,
-		/* threads */ Tiles::threadsFor(0.5f), /* driver */ smgr->getVideoDriver(), /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never })), // half the machine: the horizon is what a world is first seen by
+		/* threads */ Tiles::threadsFor(0.5f), /* driver */ smgr->getVideoDriver(), /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never, /* shared */ &shared })), // half the machine: the horizon is what a world is first seen by
 	m_state(std::make_shared<DrawState>()),
 	m_mask(std::make_unique<Mask>(smgr->getVideoDriver(), atlas, body))
 {

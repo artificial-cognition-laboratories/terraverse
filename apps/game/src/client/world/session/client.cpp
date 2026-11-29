@@ -564,14 +564,19 @@ void Client::step(float dtime)
 		// one frame, 1.5 s. One mesh always goes, however big.
 		constexpr int MESHES_A_FRAME = 12;
 		constexpr u32 VERTICES_A_FRAME = 400'000;
-		// and by time (sprint 132): a mesh let go of is freed here too, and a burst of them was 18 ms
-		constexpr u64 ADOPT_US = 2000;
-		const u64 adopt_start = porting::getTimeUs();
+		// and by time, from the frame's budget (sprint 133): a mesh let go of is freed here too, and a burst of them was 18 ms
+		// (sent to the card first, a buffer at a time in the frame's budget, and taken only once all there: sprint 133)
+		m_mesh_uploads.step(*m_mesh_update_manager, m_rendering_engine->get_video_driver(), m_budget);
+		static const std::string ADOPTING = "adopt meshes";
+		frame::Slice slice = m_budget.slice(ADOPTING, 2000);
 		u32 vertices_taken = 0;
-		while (num_processed_meshes < MESHES_A_FRAME && (num_processed_meshes == 0 ||
-					(vertices_taken < VERTICES_A_FRAME && porting::getTimeUs() - adopt_start < ADOPT_US))
-				&& m_mesh_update_manager->getNextResult(r))
+		while (num_processed_meshes < MESHES_A_FRAME && (num_processed_meshes == 0 || vertices_taken < VERTICES_A_FRAME)
+				&& slice.more())
 		{
+			std::optional<MeshUpdateResult> uploaded = m_mesh_uploads.next();
+			if (!uploaded)
+				break;
+			r = std::move(*uploaded);
 			num_processed_meshes++;
 			if (r.mesh)
 				vertices_taken += r.mesh->vertexCount();
@@ -594,7 +599,7 @@ void Client::step(float dtime)
 				// Delete the old mesh
 				if (block->mesh)
 					map.invalidateMapBlockMesh(block->mesh);
-				delete block->mesh;
+				m_retired_meshes.add(block->mesh); // Terraverse: freed within a later frame's budget (sprint 133)
 				block->mesh = nullptr;
 				block->meshes_made++;
 				block->solid_sides = r.solid_sides;
@@ -607,8 +612,7 @@ void Client::step(float dtime)
 						do_mapper_update = false;
 
 					if (!r.mesh->isEmpty()) {
-						// Replace with the new mesh (Terraverse: on the GPU now, in this frame's budget)
-						r.mesh->upload(m_rendering_engine->get_video_driver());
+						// Replace with the new mesh (Terraverse: on the card already, MeshUploads)
 						block->mesh = r.mesh.release();
 						if (r.urgent)
 							force_update_shadows = true;
@@ -642,6 +646,7 @@ void Client::step(float dtime)
 
 			r.dropBlocks();
 		}
+		m_retired_meshes.step(m_budget);
 		g_profiler->avg("Client: mesh vertices taken [#]", vertices_taken); // Terraverse: what the GPU's given this frame
 		if (blocks_to_ack.size() > 0) {
 				// Acknowledge block(s)

@@ -41,8 +41,16 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 {
 	m_offset = offset;
 	// what the water's thread did since the last frame, collected while it's idle; then the map's part of the water
-	// (here: the map's the main thread's), then the grid's own work handed to its thread, run while the frame's drawn
-	m_runner.wait();
+	// (here: the map's the main thread's), then the grid's own work handed to its thread, run while the frame's drawn.
+	// Still busy (placing the grid ran to 16 ms): never waited for (sprint 133), the water a frame behind, what changed
+	// meanwhile kept for the next
+	if (!m_runner.idle()) {
+		m_held_changed.insert(changed.begin(), changed.end());
+		m_held_ground.insert(ground.begin(), ground.end());
+		trace::count("Water: frames behind [#]", 1, trace::Fold::Sum);
+		return;
+	}
+	m_runner.wait(); // (idle: rethrows what it threw)
 	m_flat.letGo(m_done.let_go);
 	m_done.let_go.clear();
 	if (m_draw)
@@ -53,14 +61,19 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 	const Rivers &shown = m_look.rise ? rivers : unrisen;
 	m_inspect.frame(riseAt(rivers, v3s16(std::lround(camera.X), std::lround(camera.Y), std::lround(camera.Z))));
 	const Frame frame{ offset, camera, sea, &shown, daynight };
-	const bool relight = m_flat.begin(changed, ground, map, shown, camera, daynight, dtime);
+	std::unordered_set<v3s16> all_changed = std::move(m_held_changed), all_ground = std::move(m_held_ground);
+	m_held_changed.clear();
+	m_held_ground.clear();
+	all_changed.insert(changed.begin(), changed.end());
+	all_ground.insert(ground.begin(), ground.end());
+	const bool relight = m_flat.begin(all_changed, all_ground, map, shown, camera, daynight, dtime);
 
-	std::unordered_set<v3s16> blocks(changed);
-	blocks.insert(ground.begin(), ground.end());
+	std::unordered_set<v3s16> blocks(all_changed);
+	blocks.insert(all_ground.begin(), all_ground.end());
 	// Flown past too fast to see it slosh: the grid waits, and what's new is drawn flat
 	const bool grid_runs = m_gpu && !hurrying;
 	if (grid_runs) {
-		const Scan::Handover handover = [&] { TF_ZONE("Water: scan"); return m_scan.frame(blocks, changed, map, frame, micros()); }();
+		const Scan::Handover handover = [&] { TF_ZONE("Water: scan"); return m_scan.frame(blocks, all_changed, map, frame, micros()); }();
 		m_flat.letGo(handover.let_go);
 		m_flat.taken(handover.taken);
 		m_drops.pour(streams);

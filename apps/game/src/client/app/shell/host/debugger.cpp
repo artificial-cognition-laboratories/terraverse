@@ -184,6 +184,7 @@ struct Debugger::Impl
 
 	bool open = false;
 	bool ready = false;
+	unsigned frames = 0; // the game's, while open: the page is begun every other one
 	bool keyboard = false; // its page has an editable element focused
 	// Its edge is held: the mouse sizes it, in window pixels, until released.
 	bool dragging = false;
@@ -556,7 +557,9 @@ bool Debugger::open() const
 
 void Debugger::beginFrame()
 {
-	if (m->open && m->browser && m->canvas->settled())
+	// (30 times a second at 60 fps: its charts read the same, and every frame's repaint and upload of the page was the
+	// debugger's own spikes in what it measured: sprint 133)
+	if (m->open && m->browser && m->canvas->settled() && (m->frames++ & 1) == 0)
 		m->browser->GetHost()->SendExternalBeginFrame();
 }
 

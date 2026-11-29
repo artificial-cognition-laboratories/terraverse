@@ -68,7 +68,7 @@ Tiles::Tiles(const Opts &o) :
 	m_workers(std::make_unique<Workers>(m_atlas, o.body, m_horizon, o.palette, m_tiling, o.threads)),
 	m_coarse(std::make_unique<terragen::Step>(o.horizon.code, "coarse planet", (int64_t)m_tiling.roots().size())),
 	m_driver(o.driver),
-	m_own(o.budget ? nullptr : std::make_unique<Budget>()),
+	m_own(o.budget ? nullptr : std::make_unique<Budget>(o.shared)),
 	m_budget(o.budget ? *o.budget : *m_own),
 	m_owner(ownerName(o.system, o.body)),
 	m_paint(o.paint)
