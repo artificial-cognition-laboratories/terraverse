@@ -24,7 +24,7 @@ core::matrix4 standing(const sprig::Sprig &s, float floor);
 
 } // namespace
 
-std::vector<Standing> Place::block(v3s16 bp, const std::vector<std::pair<v3s16, sprig::Sprig>> &plants, const Blocks &around) const
+std::vector<Standing> Place::block(v3s16 bp, const std::vector<std::pair<v3s16, sprig::Sprig>> &plants, const blocks::Around &around) const
 {
 	std::vector<Standing> out;
 	out.reserve(plants.size());
@@ -70,7 +70,7 @@ std::optional<core::matrix4> Place::frame(v3s16 node) const
 }
 
 // The brightest of a few nodes up it, `up` nodes at most: as an object's light, encoded.
-video::SColor Place::lightOf(const Blocks &around, v3s16 foot, int up) const
+video::SColor Place::lightOf(const blocks::Around &around, v3s16 foot, int up) const
 {
 	u16 best = 0;
 	u8 brightest = 0;
@@ -90,7 +90,7 @@ video::SColor Place::lightOf(const Blocks &around, v3s16 foot, int up) const
 
 // The ground drawn under a small plant's middle, the lowest of a few points round it, as nodes over its foot node's
 // floor, sunk a sixteenth; its sprig's rise where the ground there isn't smoothed (a cut, a whole block).
-float Place::floorOf(const Blocks &around, v3s16 foot, const sprig::Sprig &s) const
+float Place::floorOf(const blocks::Around &around, v3s16 foot, const sprig::Sprig &s) const
 {
 	float floor = s.rise() / 16.f;
 	const v3s16 under = foot - v3s16(0, 1, 0);

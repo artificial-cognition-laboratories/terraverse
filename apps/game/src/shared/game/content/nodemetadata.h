@@ -92,6 +92,9 @@ public:
 	void clear();
 
 	size_t size() const { return m_data.size(); }
+	// Terraverse: another list's entries for this one's (a block decoded off the main thread taken in, sprint 133);
+	// both must own their entries, or neither
+	void swap(NodeMetadataList &other);
 
 	NodeMetadataMap::const_iterator begin() const
 	{
@@ -108,6 +111,6 @@ private:
 
 	// FIXME: having a single class own or not own pointers depending on a variable
 	// is not clean and prevents refactoring this to unique_ptr...
-	const bool m_is_metadata_owner;
+	bool m_is_metadata_owner;
 	NodeMetadataMap m_data;
 };

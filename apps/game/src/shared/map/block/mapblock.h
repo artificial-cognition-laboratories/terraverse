@@ -419,6 +419,9 @@ public:
 
 	void serializeNetworkSpecific(std::ostream &os);
 	void deSerializeNetworkSpecific(std::istream &is);
+	// Terraverse: what `decoded` was sent with (deserialized off the main thread, the same block) for this one's, in
+	// place: whatever holds this block (its mesh, a snapshot's grab) keeps holding it (sprint 133)
+	void takeContents(MapBlock &decoded);
 
 	bool storeActiveObject(u16 id);
 	// clearObject and return removed objects count

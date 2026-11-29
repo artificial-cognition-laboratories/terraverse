@@ -56,3 +56,17 @@ Target: p95 under 20 ms flying in jungle, debugger closed.
 - Uploads (perf-1795994427): new block meshes queue in `MeshUploads`, sent a buffer at a time in the frame's
   budget and taken by their block only once all there. `Client: upload mesh` max 7 ms (was 18); the queue
   drains (max 178 waiting). Next: flat water built on a worker from a snapshot (one block's build to 11 ms).
+- Flat water: the cost was `Map::solidShape`, smoothed ground worked out from scratch per call (ShapesDown), asked
+  ~10 times a fill (its own, above, below, four sides twice). `ColumnShapes` walks each column of a block (and the
+  ring round it) once per build and keeps them. Still on the main thread; a worker from a snapshot is next if a
+  block still shows in `Water: flat slowest block`.
+- perf-1795995235 (p50 14.84, p95 25.6): `ColumnShapes` made it worse (a whole column walked for any node in it;
+  slowest block 26 ms): gone. A 90 s profile found flat water's walk over its blocks a fifth of the main thread:
+  every arriving block was kept, dry or not. Now:
+  - Dry blocks are let go (`Flat::forgetIfDry`).
+  - Flat water's meshes are built on `Water flat`'s thread from a `liquids::Snapshot` (the blocks round it held:
+    `blocks::Around`, moved from plants; the grid's ownership and the rivers near copied; ground surfaces and solid
+    shapes memoised), a frame behind. `ShapesDownOf<World>` reads the map or a snapshot.
+  - Blocks the server sends are decoded on `Blocks decode` (`blocks::Decoder`) and taken in place
+    (`MapBlock::takeContents`, nodes copied into the block's own array, as a grabbed block's read on other threads).
+    A packet that reads the map (`Client::readsMap`) takes in what's decoded first.

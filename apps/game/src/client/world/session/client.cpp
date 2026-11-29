@@ -349,6 +349,8 @@ void Client::step(float dtime)
 		TF_ZONE("Client: receive");
 		ReceiveAll();
 	}
+	// Terraverse: what's been decoded since (sprint 133)
+	adoptBlocks(m_decoder.done());
 
 	// Terraverse: what this client's wheels and feet press, at once (sprint 84)
 	if (m_nodedef_received) {
@@ -1063,6 +1065,9 @@ void Client::ProcessData(NetworkPacket *pkt)
 		return;
 	}
 
+	// Terraverse: the blocks sent before it in first (sprint 133)
+	if (readsMap(command))
+		adoptBlocks(m_decoder.all());
 	handleCommand(pkt);
 }
 

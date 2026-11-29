@@ -43,7 +43,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/view/world_view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/catalogue.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/found.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/blocks.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/around.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/place.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/touch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/draw.cpp
@@ -95,6 +95,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/liquids.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/jobs/runner.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/frame/budget.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/decoder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/snapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/retired_meshes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh_uploads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/parts.cpp

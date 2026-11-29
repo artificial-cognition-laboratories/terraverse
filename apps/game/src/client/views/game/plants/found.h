@@ -78,7 +78,7 @@ private:
 	{
 		v3s16 bp;
 		Ask ask;
-		Blocks around;
+		blocks::Around around;
 		std::vector<Standing> placed;
 	};
 	std::vector<Standing> m_standing;

@@ -6,6 +6,7 @@
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/faces.h"
 #include "src/client/world/sim/water/parts.h"
+#include "src/client/world/sim/water/snapshot.h"
 #include "src/client/views/game/water/liquidlook.h"
 #include "src/client/render/map/clientmap.h"
 #include "library/matter/fill/fill.h"
@@ -27,19 +28,21 @@ const float RELIGHT = 2;       // s between drawing again by the day's light
 const int PER_FRAME = 6;       // blocks drawn again by the day's light in a frame (no hitch)
 const float BLOCK_REACH = MAP_BLOCKSIZE * 0.8660254f; // a block's half diagonal (nodes)
 const u8 ALPHA = u8(look::ALPHA * 255 + 0.5f);
-// So much a frame, the rest waiting for the next (at speed a new block's flat
-// mesh could take 20 ms a frame; a river rising rebuilt 98 blocks in one, 65 ms)
-const s64 HURRIED_US = 1000, BUDGET_US = 1500; // (3 ms of it a frame took the frame's slack)
+// So much a frame of the main thread's, for taking the snapshots builds are made from; the rest wait for the next
+// (a river rising rebuilt 98 blocks in one frame)
+const s64 HURRIED_US = 500, BUDGET_US = 1000;
 
 } // namespace
 
 Flat::Flat(Opts o) :
 	m_ndef(o.ndef), m_grid(o.grid),
-	m_faces({ /*ndef*/ o.ndef, /*grid*/ o.grid })
+	m_faces({ /*ndef*/ o.ndef })
 {}
 
 Flat::~Flat()
 {
+	m_runner.wait();
+	dropJobs();
 	for (auto &[pos, b] : m_blocks)
 		if (b.mesh)
 			b.mesh->drop();
@@ -106,6 +109,15 @@ bool Flat::begin(const std::unordered_set<v3s16> &changed, const std::unordered_
 			}
 			m_rebuild.insert(it->first);
 		}
+		if (b.nodes.empty() && !b.gliding) {
+			// (drained away: as forgetIfDry, in the walk)
+			if (b.mesh)
+				b.mesh->drop();
+			m_relit.erase(it->first);
+			m_reflat.erase(it->first);
+			it = m_blocks.erase(it);
+			continue;
+		}
 		if (relight && !b.nodes.empty())
 			m_relit.insert(it->first);
 		// its river risen or fallen (sprint 115): its held water drawn there
@@ -145,27 +157,71 @@ void Flat::taken(const std::vector<v3s16> &blocks)
 
 size_t Flat::rebuild(ClientMap &map, u32 daynight, bool hurrying)
 {
+	// the last frame's still building: these wait with it
+	if (!m_runner.idle()) {
+		m_reflat.insert(m_rebuild.begin(), m_rebuild.end());
+		trace::count("Water: flat frames behind [#]", 1, trace::Fold::Sum);
+		return m_rebuild.size();
+	}
+	m_runner.wait(); // (idle: rethrows what it threw)
+	adopt();
 	const s64 from = micros(), budget = hurrying ? HURRIED_US : BUDGET_US;
-	s64 slowest = 0;
-	size_t built = 0;
 	for (v3s16 bp : m_rebuild) {
 		if (micros() - from > budget) {
 			m_reflat.insert(bp);
 			continue;
 		}
 		auto it = m_blocks.find(bp);
-		if (it != m_blocks.end()) {
-			const s64 began = micros();
-			build(bp, it->second, map, daynight);
-			slowest = std::max(slowest, micros() - began);
-			built++;
-		}
+		if (it == m_blocks.end())
+			continue;
+		TF_ZONE("Water: flat snapshot");
+		m_jobs.push_back(Job{ bp, it->second.nodes,
+				std::make_unique<Snapshot>(Snapshot::Opts{ /*map*/ map, /*grid*/ m_grid, /*rivers*/ *m_rivers,
+						/*blockpos*/ bp, /*nodes*/ it->second.nodes }),
+				daynight });
 	}
-	// (the budget's checked between blocks: one costing more than it shows here)
-	trace::count("Water: flat slowest block [us]", slowest, trace::Fold::Max);
-	trace::count("Water: flat blocks built [#]", built, trace::Fold::Sum);
+	trace::count("Water: flat blocks built [#]", m_jobs.size(), trace::Fold::Sum);
 	trace::count("Water: flat blocks waiting [#]", m_reflat.size(), trace::Fold::Last);
+	if (!m_jobs.empty())
+		m_runner.start([this] {
+			TF_ZONE("Water flat: build");
+			s64 slowest = 0;
+			for (Job &job : m_jobs) {
+				const s64 began = micros();
+				scene::SMeshBuffer *mesh = nullptr;
+				quads::emptied(mesh);
+				m_faces.build({ /*blockpos*/ job.blockpos, /*nodes*/ job.nodes, /*mesh*/ mesh, /*daynight*/ job.daynight },
+						*job.snapshot);
+				mesh->recalculateBoundingBox();
+				job.mesh = mesh;
+				slowest = std::max(slowest, micros() - began);
+			}
+			trace::count("Water: flat slowest block [us]", slowest, trace::Fold::Max);
+		});
 	return m_rebuild.size();
+}
+
+// What the thread built, in its blocks' place (those still here)
+void Flat::adopt()
+{
+	for (Job &job : m_jobs) {
+		auto it = m_blocks.find(job.blockpos);
+		if (it == m_blocks.end() || !job.mesh)
+			continue;
+		if (it->second.mesh)
+			it->second.mesh->drop();
+		it->second.mesh = std::exchange(job.mesh, nullptr);
+		it->second.mesh->setDirty();
+	}
+	dropJobs();
+}
+
+void Flat::dropJobs()
+{
+	for (Job &job : m_jobs)
+		if (job.mesh)
+			job.mesh->drop();
+	m_jobs.clear();
 }
 
 void Flat::render(video::IVideoDriver *driver, v3s16 offset)
@@ -207,8 +263,10 @@ void Flat::take(v3s16 blockpos, ClientMap &map, bool ground)
 	Block &b = m_blocks[blockpos];
 	std::unordered_map<u16, Shown> was;
 	was.swap(b.nodes);
-	if (!block)
+	if (!block) {
+		forgetIfDry(blockpos);
 		return;
+	}
 	// the sea's kept as it was unless its ground changed (a fill's change is often; looking is dear)
 	if (!ground)
 		for (const auto &[k, s] : was)
@@ -254,16 +312,21 @@ void Flat::take(v3s16 blockpos, ClientMap &map, bool ground)
 				seaFaces(p, s, map);
 				b.nodes[keys::of(v3s16(x, y, z))] = s;
 			}
+	forgetIfDry(blockpos);
 }
 
-// The flat mesh: the sea, rivers and fills the grid doesn't run (Faces)
-void Flat::build(v3s16 blockpos, Block &b, ClientMap &map, u32 daynight)
+// A block with no water shown is no block of ours: every block that arrives is taken (its ground's new), and kept,
+// each frame's walk over them (gliding, rivers, drawing) was a fifth of the main thread
+void Flat::forgetIfDry(v3s16 blockpos)
 {
-	scene::SMeshBuffer *mesh = quads::emptied(b.mesh);
-	m_faces.build({ /*blockpos*/ blockpos, /*nodes*/ b.nodes, /*mesh*/ mesh, /*rivers*/ *m_rivers, /*daynight*/ daynight }, map);
-	mesh->recalculateBoundingBox();
-	mesh->setDirty();
+	auto it = m_blocks.find(blockpos);
+	if (it == m_blocks.end() || !it->second.nodes.empty())
+		return;
+	if (it->second.mesh)
+		it->second.mesh->drop();
+	m_relit.erase(blockpos);
+	m_reflat.erase(blockpos);
+	m_blocks.erase(it);
 }
-
 
 } // namespace liquids

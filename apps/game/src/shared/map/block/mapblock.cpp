@@ -638,6 +638,29 @@ void MapBlock::deSerializeUncompressed(std::istream &is, u8 version, bool disk)
 			<<": Done."<<std::endl);
 }
 
+void MapBlock::takeContents(MapBlock &decoded)
+{
+	// copied into its own array, never swapped: a worker reading this block (grabbed: plants::Blocks) reads its array
+	// as the frame runs, and the one swapped out would be freed under it
+	if (!m_is_mono_block && !decoded.m_is_mono_block) {
+		std::copy(decoded.data, decoded.data + nodecount, data);
+	} else {
+		std::swap(data, decoded.data);
+		std::swap(m_is_mono_block, decoded.m_is_mono_block);
+	}
+	is_underground = decoded.is_underground;
+	m_lighting_complete = decoded.m_lighting_complete;
+	m_generated = decoded.m_generated;
+	m_is_air = decoded.m_is_air;
+	m_is_air_expired = true;
+	contents.clear(); // (its content cache, of the old nodes)
+	m_node_metadata.swap(decoded.m_node_metadata);
+	std::swap(m_shapes, decoded.m_shapes);
+	std::swap(m_fills, decoded.m_fills);
+	std::swap(m_sprigs, decoded.m_sprigs);
+	std::swap(m_rises, decoded.m_rises);
+}
+
 void MapBlock::deSerializeNetworkSpecific(std::istream &is)
 {
 	(void)readU8(is); // version

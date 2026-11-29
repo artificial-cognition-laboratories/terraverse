@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/sim/water/parts.h"
+#include "src/client/world/sim/water/snapshot.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/client/views/game/water/liquidlook.h"
 #include "library/matter/fill/fill.h"
@@ -25,7 +26,8 @@ s64 micros()
 	return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
-float light::shade(ClientMap &map, const NodeDefManager &ndef, v3s16 p, u32 daynight)
+template <class World>
+float light::shade(World &map, const NodeDefManager &ndef, v3s16 p, u32 daynight)
 {
 	u8 lit = 0;
 	const v3s16 up = p + v3s16(0, 1, 0);
@@ -73,7 +75,8 @@ scene::SMeshBuffer *quads::emptied(scene::SMeshBuffer *&mesh)
 	return mesh;
 }
 
-float besideLevel(ClientMap &map, const NodeDefManager &ndef, v3s16 p)
+template <class World>
+float besideLevel(World &map, const NodeDefManager &ndef, v3s16 p)
 {
 	const MapNode n = map.getNode(p);
 	if (n.getContent() == CONTENT_IGNORE)
@@ -81,7 +84,7 @@ float besideLevel(ClientMap &map, const NodeDefManager &ndef, v3s16 p)
 	const ContentFeatures &f = ndef.get(n);
 	if (f.drawtype == NDT_LIQUID)
 		return (n.getParam2() & fill::HELD) ? fill::partOf(n.getParam2()) / 16.0f : 1; // full, or a river's top
-	const std::optional<shape::Shape> s = map.solidShape(p);
+	const std::optional<shape::Shape> &s = map.solidShape(p);
 	if (!s && f.walkable && f.param_type_2 != CPT2_LEVELED)
 		return 2;
 	const fill::Fill *there = map.getFill(p);
@@ -127,7 +130,8 @@ float held::at(const std::array<float, 4> &c, float fx, float fz)
 	return (c[0] * (1 - fx) + c[1] * fx) * (1 - fz) + (c[2] * (1 - fx) + c[3] * fx) * fz;
 }
 
-s32 held::levelAt(ClientMap &map, const NodeDefManager &ndef, const Rivers &rivers, v3s16 p)
+template <class World>
+s32 held::levelAt(World &map, const NodeDefManager &ndef, const Rivers &rivers, v3s16 p)
 {
 	auto isHeld = [&](v3s16 q) {
 		const MapNode n = map.getNode(q);
@@ -141,5 +145,13 @@ s32 held::levelAt(ClientMap &map, const NodeDefManager &ndef, const Rivers &rive
 	}
 	return NONE;
 }
+
+// (for the map, and a block's snapshot)
+template float light::shade(ClientMap &, const NodeDefManager &, v3s16, u32);
+template float light::shade(Snapshot &, const NodeDefManager &, v3s16, u32);
+template float besideLevel(ClientMap &, const NodeDefManager &, v3s16);
+template float besideLevel(Snapshot &, const NodeDefManager &, v3s16);
+template s32 held::levelAt(ClientMap &, const NodeDefManager &, const Rivers &, v3s16);
+template s32 held::levelAt(Snapshot &, const NodeDefManager &, const Rivers &, v3s16);
 
 } // namespace liquids

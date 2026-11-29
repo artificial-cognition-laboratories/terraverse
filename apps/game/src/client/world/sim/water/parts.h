@@ -14,6 +14,9 @@ class ClientMap;
 class NodeDefManager;
 
 /*
+	`World` below is what's read: the map (ClientMap), or a block's flat water's
+	Snapshot, read on its thread (sprint 133); each is made for both in parts.cpp.
+
 	What the water layer's leaves share: the sides of a column, the frame
 	they're run in, and how liquid is lit and laid into a mesh.
 */
@@ -45,7 +48,8 @@ inline v3s16 rel(u16 k) { return v3s16(k % 16, (k / 16) % 16, k / 256); }
 namespace light {
 // How lit liquid in a node is: by the node or the open air over it, the
 // brighter (liquid in a pit cut in sand is in a node that's dark itself)
-float shade(ClientMap &map, const NodeDefManager &ndef, v3s16 p, u32 daynight);
+template <class World>
+float shade(World &map, const NodeDefManager &ndef, v3s16 p, u32 daynight);
 // A liquid's colour lit, its tops catching the sky
 video::SColor tint(u8 r, u8 g, u8 b, float shade, float by, bool top, u8 alpha);
 video::SColor tint(u8 r, u8 g, u8 b, float shade, float by, bool top);
@@ -60,7 +64,8 @@ scene::SMeshBuffer *emptied(scene::SMeshBuffer *&mesh);
 } // namespace quads
 
 // A neighbour's liquid height (node units, from its floor), −1: none, 2: walled (solid there)
-float besideLevel(ClientMap &map, const NodeDefManager &ndef, v3s16 p);
+template <class World>
+float besideLevel(World &map, const NodeDefManager &ndef, v3s16 p);
 
 /*
 	Held water's surface as a field (sprint 122), as the ground's is (ground/):
@@ -81,7 +86,8 @@ float at(const std::array<float, 4> &corners, float fx, float fz);
 // A node's held surface: the held water's top in the column at p's x, z, at
 // p's height or a node over or under (world sixteenths, with its river's
 // rise); NONE: none there
-s32 levelAt(ClientMap &map, const NodeDefManager &ndef, const Rivers &rivers, v3s16 p);
+template <class World>
+s32 levelAt(World &map, const NodeDefManager &ndef, const Rivers &rivers, v3s16 p);
 } // namespace held
 
 } // namespace liquids

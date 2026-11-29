@@ -104,7 +104,7 @@ void Found::step(ClientMap &map, v3f camera, float whole)
 	});
 	for (size_t i = 0; i < n; i++) {
 		const auto it = m_asked.find(order[i]);
-		m_jobs.push_back(Job{ order[i], std::move(it->second), Blocks::around(map, order[i]), {} });
+		m_jobs.push_back(Job{ order[i], std::move(it->second), blocks::Around::of(map, order[i]), {} });
 		m_asked.erase(it);
 	}
 	const Place place({ /*ndef*/ o.ndef, /*atlas*/ map.getAtlas() });

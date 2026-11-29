@@ -229,6 +229,13 @@ std::unique_ptr<NodeMetadata> NodeMetadataList::set(v3s16 p, NodeMetadata *d)
 	return ret;
 }
 
+void NodeMetadataList::swap(NodeMetadataList &other)
+{
+	if (m_is_metadata_owner != other.m_is_metadata_owner)
+		throw BaseException("NodeMetadataList::swap: one owns its entries and the other doesn't");
+	m_data.swap(other.m_data);
+}
+
 void NodeMetadataList::clear()
 {
 	if (m_is_metadata_owner) {

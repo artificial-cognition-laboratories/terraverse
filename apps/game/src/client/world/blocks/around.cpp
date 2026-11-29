@@ -1,15 +1,15 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/client/views/game/plants/blocks.h"
+#include "src/client/world/blocks/around.h"
 #include "src/shared/map/map.h"
 #include "src/shared/map/block/mapblock.h"
 
-namespace plants {
+namespace blocks {
 
-Blocks Blocks::around(Map &map, v3s16 block)
+Around Around::of(Map &map, v3s16 block)
 {
-	Blocks out(block - v3s16(SIDE, UP, SIDE));
+	Around out(block - v3s16(SIDE, UP, SIDE));
 	for (int i = 0; i < COUNT; i++) {
 		const v3s16 at = out.m_low + v3s16(i % 3, i / 9, (i / 3) % 3);
 		MapBlock *b = map.getBlockNoCreateNoEx(at);
@@ -20,23 +20,25 @@ Blocks Blocks::around(Map &map, v3s16 block)
 		if (!b->m_shapes.empty())
 			out.m_shapes[i] = b->m_shapes.held();
 		out.m_rises[i] = b->m_rises;
+		if (!b->m_fills.empty())
+			out.m_fills[i] = b->m_fills;
 	}
 	return out;
 }
 
-Blocks::Blocks(Blocks &&o) noexcept : m_low(o.m_low), m_blocks(o.m_blocks), m_shapes(std::move(o.m_shapes)), m_rises(std::move(o.m_rises))
+Around::Around(Around &&o) noexcept : m_low(o.m_low), m_blocks(o.m_blocks), m_shapes(std::move(o.m_shapes)), m_rises(std::move(o.m_rises)), m_fills(std::move(o.m_fills))
 {
 	o.m_blocks.fill(nullptr);
 }
 
-Blocks::~Blocks()
+Around::~Around()
 {
 	for (MapBlock *b : m_blocks)
 		if (b)
 			b->refDrop();
 }
 
-int Blocks::indexOf(v3s16 block) const
+int Around::indexOf(v3s16 block) const
 {
 	const v3s16 d = block - m_low;
 	if (d.X < 0 || d.X > 2 * SIDE || d.Z < 0 || d.Z > 2 * SIDE || d.Y < 0 || d.Y > 2 * UP)
@@ -44,7 +46,7 @@ int Blocks::indexOf(v3s16 block) const
 	return d.Y * 9 + d.Z * 3 + d.X;
 }
 
-MapNode Blocks::node(v3s16 p) const
+MapNode Around::node(v3s16 p) const
 {
 	const v3s16 bp = getNodeBlockPos(p);
 	const int i = indexOf(bp);
@@ -53,7 +55,7 @@ MapNode Blocks::node(v3s16 p) const
 	return m_blocks[i]->getNodeNoCheck(p - bp * MAP_BLOCKSIZE);
 }
 
-const shape::Shape *Blocks::shape(v3s16 p) const
+const shape::Shape *Around::shape(v3s16 p) const
 {
 	const v3s16 bp = getNodeBlockPos(p);
 	const int i = indexOf(bp);
@@ -63,7 +65,7 @@ const shape::Shape *Blocks::shape(v3s16 p) const
 	return it == m_shapes[i]->end() ? nullptr : &it->second;
 }
 
-std::optional<int> Blocks::rise(v3s16 p) const
+std::optional<int> Around::rise(v3s16 p) const
 {
 	const v3s16 bp = getNodeBlockPos(p);
 	const int i = indexOf(bp);
@@ -72,4 +74,13 @@ std::optional<int> Blocks::rise(v3s16 p) const
 	return m_rises[i].get(p - bp * MAP_BLOCKSIZE);
 }
 
-} // namespace plants
+const fill::Fill *Around::fill(v3s16 p) const
+{
+	const v3s16 bp = getNodeBlockPos(p);
+	const int i = indexOf(bp);
+	if (i < 0)
+		return nullptr;
+	return m_fills[i].get(p - bp * MAP_BLOCKSIZE);
+}
+
+} // namespace blocks

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/client/views/game/plants/blocks.h"
+#include "src/client/world/blocks/around.h"
 #include "src/client/views/game/plants/standing.h"
 #include <vector>
 
@@ -16,7 +16,7 @@ namespace plants {
 	A block's plants placed: where each stands in its block's mesh
 	coordinates (on the planet, as the block's mesh is bent onto it), the
 	ground under a small one, and its light. From the blocks round it, held
-	(Blocks), never the map: a worker's (sprint 132).
+	(blocks::Around), never the map: a worker's (sprint 132).
 */
 class Place
 {
@@ -29,13 +29,13 @@ public:
 	explicit Place(Opts o) : o(o) {}
 
 	// Its plants (each its foot in the block, and its sprig) as they stand; none where one's on an atlas's seam
-	std::vector<Standing> block(v3s16 bp, const std::vector<std::pair<v3s16, sprig::Sprig>> &plants, const Blocks &around) const;
+	std::vector<Standing> block(v3s16 bp, const std::vector<std::pair<v3s16, sprig::Sprig>> &plants, const blocks::Around &around) const;
 
 private:
 	Opts o;
 	std::optional<core::matrix4> frame(v3s16 foot) const;
-	video::SColor lightOf(const Blocks &around, v3s16 foot, int up) const;
-	float floorOf(const Blocks &around, v3s16 foot, const sprig::Sprig &s) const;
+	video::SColor lightOf(const blocks::Around &around, v3s16 foot, int up) const;
+	float floorOf(const blocks::Around &around, v3s16 foot, const sprig::Sprig &s) const;
 };
 
 } // namespace plants

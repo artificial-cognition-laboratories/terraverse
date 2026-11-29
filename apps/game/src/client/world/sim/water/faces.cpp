@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/sim/water/faces.h"
-#include "src/client/world/sim/water/grid.h"
+#include "src/client/world/sim/water/snapshot.h"
 #include "src/client/views/game/water/liquidlook.h"
-#include "src/client/render/map/clientmap.h"
 #include "library/matter/fill/fill.h"
 #include "library/geometry/shape/shape.h"
 #include "src/shared/game/content/nodedef.h"
@@ -19,9 +18,9 @@ const u8 ALPHA = u8(look::ALPHA * 255 + 0.5f);
 void side(scene::SMeshBuffer *mesh, v3f o, v3s16 d, float from, float to, video::SColor colour);
 } // namespace
 
-Faces::Faces(Opts o) : m_ndef(o.ndef), m_grid(o.grid) {}
+Faces::Faces(Opts o) : m_ndef(o.ndef) {}
 
-void Faces::build(const Block &b, ClientMap &map)
+void Faces::build(const Block &b, Snapshot &map) const
 {
 	sea(b, map);
 	fills(b, map);
@@ -30,7 +29,7 @@ void Faces::build(const Block &b, ClientMap &map)
 // The sea: tops alike along x in one quad; sides as looked at. A river's
 // top slopes through its corners' heights (held::corners, as the grid's
 // columns stand), with no side against the river beside it.
-void Faces::sea(const Block &b, ClientMap &map)
+void Faces::sea(const Block &b, Snapshot &map) const
 {
 	scene::SMeshBuffer *mesh = b.mesh;
 	const v3s16 base = b.blockpos * MAP_BLOCKSIZE;
@@ -40,7 +39,7 @@ void Faces::sea(const Block &b, ClientMap &map)
 			for (s16 x = 0; x < MAP_BLOCKSIZE;) {
 				auto it = b.nodes.find(keys::of(v3s16(x, y, z)));
 				const v3s16 p = base + v3s16(x, y, z);
-				if (it == b.nodes.end() || !it->second.sea || m_grid.owns(p)) {
+				if (it == b.nodes.end() || !it->second.sea || map.owns(p)) {
 					x++;
 					continue;
 				}
@@ -56,7 +55,7 @@ void Faces::sea(const Block &b, ClientMap &map)
 				}
 				const float height = s.level;
 				for (int i = 0; i < 4; i++)
-					if (s.from[i] >= 0 && s.from[i] < height * 16 && !m_grid.owns(p + SIDES[i]))
+					if (s.from[i] >= 0 && s.from[i] < height * 16 && !map.owns(p + SIDES[i]))
 						side(mesh, o, SIDES[i], o.Y + s.from[i] / 16.0f, o.Y + height, colour);
 				s16 end = x + 1;
 				if (s.top) {
@@ -65,7 +64,7 @@ void Faces::sea(const Block &b, ClientMap &map)
 						auto next = b.nodes.find(keys::of(v3s16(end, y, z)));
 						const v3s16 q = base + v3s16(end, y, z);
 						if (next == b.nodes.end() || !next->second.sea || !next->second.top || next->second.level != s.level ||
-								next->second.held || m_grid.owns(q) || light::shade(map, m_ndef, q, daynight) != shade)
+								next->second.held || map.owns(q) || light::shade(map, m_ndef, q, daynight) != shade)
 							break;
 						end++;
 					}
@@ -79,12 +78,12 @@ void Faces::sea(const Block &b, ClientMap &map)
 
 // A river's top node: its surface through its corners, and its sides where
 // what's beside isn't its river (a bank's open air, a fall's foot)
-void Faces::riverTop(const Block &b, ClientMap &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, video::SColor top)
+void Faces::riverTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, video::SColor top) const
 {
 	held::Around around;
 	for (int dz = -1; dz <= 1; dz++)
 		for (int dx = -1; dx <= 1; dx++)
-			around[dz + 1][dx + 1] = held::levelAt(map, m_ndef, b.rivers, p + v3s16(dx, 0, dz));
+			around[dz + 1][dx + 1] = held::levelAt(map, m_ndef, map.rivers(), p + v3s16(dx, 0, dz));
 	scene::SMeshBuffer *mesh = b.mesh;
 	const s32 own = around[1][1];
 	if (own == NONE)
@@ -99,7 +98,7 @@ void Faces::riverTop(const Block &b, ClientMap &map, v3s16 p, v3f o, const Shown
 	for (int i = 0; i < 4; i++) {
 		const v3s16 n = p + SIDES[i];
 		const s32 there = around[1 + SIDES[i].Z][1 + SIDES[i].X];
-		if (s.from[i] < 0 || m_grid.owns(n) || (there != NONE && std::abs(there - own) <= 16))
+		if (s.from[i] < 0 || map.owns(n) || (there != NONE && std::abs(there - own) <= 16))
 			continue; // against ground, the grid's, or its own river: no side
 		const float from = o.Y + s.from[i] / 16.0f, a = h(EDGE[i][0]), d = h(EDGE[i][1]);
 		const v3f nv(SIDES[i].X, 0, SIDES[i].Z);
@@ -114,7 +113,7 @@ void Faces::riverTop(const Block &b, ClientMap &map, v3s16 p, v3f o, const Shown
 
 // Fills the grid doesn't draw: a top over the open sixteenths of the layer it
 // stands in, and sides where it stands above what's beside it (open air, a lower fill)
-void Faces::fills(const Block &b, ClientMap &map)
+void Faces::fills(const Block &b, Snapshot &map) const
 {
 	scene::SMeshBuffer *mesh = b.mesh;
 	const v3s16 base = b.blockpos * MAP_BLOCKSIZE;
@@ -124,13 +123,13 @@ void Faces::fills(const Block &b, ClientMap &map)
 			continue;
 		const v3s16 rel = keys::rel(k);
 		const v3s16 p = base + rel;
-		if (m_grid.owns(p))
+		if (map.owns(p))
 			continue;
 		const float shade = light::shade(map, m_ndef, p, daynight);
 		const v3f o(rel.X - 0.5f, rel.Y - 0.5f, rel.Z - 0.5f);
 		const float above = besideLevel(map, m_ndef, p + v3s16(0, 1, 0));
 		const bool underneath = above >= 0 && above <= 1;
-		const std::optional<shape::Shape> solid = map.solidShape(p); // cut, or smoothed ground
+		const std::optional<shape::Shape> &solid = map.solidShape(p); // cut, or smoothed ground
 		const shape::Shape *cut = solid ? &*solid : nullptr;
 		const float h = fill::Room::of(cut).surface(s.level);
 		if (h <= 0)
@@ -166,7 +165,7 @@ void Faces::fills(const Block &b, ClientMap &map)
 		}
 		for (const v3s16 &d : SIDES) {
 			const v3s16 n = p + d;
-			if (m_grid.owns(n))
+			if (map.owns(n))
 				continue;
 			const float there = besideLevel(map, m_ndef, n);
 			if (there >= 2 || there >= h || (there < 0 && map.solidShape(n)))

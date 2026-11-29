@@ -34,6 +34,7 @@
 #include "src/client/world/frame/budget.h" // Terraverse: frame::Budget
 #include "src/client/render/map/retired_meshes.h" // Terraverse
 #include "src/client/render/map/mesh_uploads.h" // Terraverse
+#include "src/client/world/blocks/decoder.h" // Terraverse
 
 #if !IS_CLIENT_BUILD
 #error Do not include in server builds
@@ -177,6 +178,9 @@ public:
 	void handleCommand_AddNode(NetworkPacket* pkt);
 	void handleCommand_NodemetaChanged(NetworkPacket *pkt);
 	void handleCommand_BlockData(NetworkPacket* pkt);
+	// Terraverse: blocks decoded off the main thread, put in the map (as handleCommand_BlockData once did itself)
+	void adoptBlocks(std::vector<blocks::Decoded> decoded);
+	static bool readsMap(ToClientCommand command);
 	void handleCommand_Inventory(NetworkPacket* pkt);
 	void handleCommand_TimeOfDay(NetworkPacket* pkt);
 	void handleCommand_ChatMessage(NetworkPacket *pkt);
@@ -623,6 +627,8 @@ private:
 	RetiredMeshes m_retired_meshes; // Terraverse: old meshes freed a few a frame
 	MeshUploads m_mesh_uploads;     // Terraverse: new meshes sent to the card a buffer at a time
 	ClientEnvironment m_env;
+	// Terraverse: the blocks the server sends, decoded on their own thread and taken into m_env's map (sprint 133)
+	blocks::Decoder m_decoder{ blocks::Decoder::Opts{ /*gamedef*/ this } };
 	std::unique_ptr<ParticleManager> m_particle_manager;
 	std::unique_ptr<con::IConnection> m_con;
 	std::string m_address_name;

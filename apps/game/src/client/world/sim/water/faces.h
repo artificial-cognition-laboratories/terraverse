@@ -7,12 +7,11 @@
 #include <CMeshBuffer.h>
 #include <unordered_map>
 
-class ClientMap;
 class NodeDefManager;
 
 namespace liquids {
 
-class Grid;
+class Snapshot;
 
 // A node's liquid as the flat drawing has it
 struct Shown
@@ -31,7 +30,7 @@ struct Shown
 	ones in runs) and the sides where it stands over what's beside; a river's
 	top sloping through its corners (held::corners, as the grid's columns
 	stand); and fills, a top over the open sixteenths they stand in. What the
-	grid draws, it leaves.
+	grid draws, it leaves (Snapshot::owns).
 */
 class Faces
 {
@@ -39,7 +38,6 @@ public:
 	struct Opts
 	{
 		const NodeDefManager &ndef;
-		const Grid &grid;
 	};
 	explicit Faces(Opts o);
 
@@ -48,18 +46,17 @@ public:
 		v3s16 blockpos;
 		const std::unordered_map<u16, Shown> &nodes; // by keys::of
 		scene::SMeshBuffer *mesh;                    // emptied: faces are added
-		const Rivers &rivers;
 		u32 daynight;
 	};
-	void build(const Block &b, ClientMap &map);
+	// From what's held of the map round it, on any thread (the flat water's)
+	void build(const Block &b, Snapshot &map) const;
 
 private:
-	void sea(const Block &b, ClientMap &map);
-	void riverTop(const Block &b, ClientMap &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, video::SColor top);
-	void fills(const Block &b, ClientMap &map);
+	void sea(const Block &b, Snapshot &map) const;
+	void riverTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, video::SColor top) const;
+	void fills(const Block &b, Snapshot &map) const;
 
 	const NodeDefManager &m_ndef;
-	const Grid &m_grid;
 };
 
 } // namespace liquids

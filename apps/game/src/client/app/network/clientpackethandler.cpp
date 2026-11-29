@@ -236,6 +236,14 @@ void Client::handleCommand_NodemetaChanged(NetworkPacket *pkt)
 	}
 }
 
+// Terraverse: what reads or writes the map, and so must come after the blocks sent before it are in (sprint 133)
+bool Client::readsMap(ToClientCommand command)
+{
+	static constexpr ToClientCommand READS[] = { TOCLIENT_ADDNODE, TOCLIENT_REMOVENODE, TOCLIENT_NODEMETA_CHANGED,
+			TOCLIENT_FILL, TOCLIENT_SHAPE, TOCLIENT_WINDOW, TOCLIENT_ATLAS };
+	return std::find(std::begin(READS), std::end(READS), command) != std::end(READS);
+}
+
 void Client::handleCommand_BlockData(NetworkPacket* pkt)
 {
 	// Ignore too small packet
@@ -244,50 +252,44 @@ void Client::handleCommand_BlockData(NetworkPacket* pkt)
 
 	v3s16 p;
 	*pkt >> p;
+	// Terraverse: decoded on its own thread, then taken in (adoptBlocks): decoding here took 3–9 ms a frame (sprint 133)
+	m_decoder.add(p, std::string(pkt->getRemainingNoCopy()), m_server_ser_ver);
+}
 
-	std::istringstream istr(std::string(pkt->getRemainingNoCopy()), std::ios_base::binary);
+void Client::adoptBlocks(std::vector<blocks::Decoded> decoded)
+{
+	if (decoded.empty())
+		return;
+	TF_ZONE("Blocks: adopt");
+	std::vector<v3s16> got;
+	got.reserve(decoded.size());
+	for (blocks::Decoded &d : decoded) {
+		const v3s16 p = d.pos;
+		MapSector *sector = m_env.getMap().emergeSector(v2s16(p.X, p.Z));
+		assert(sector->getPos() == v2s16(p.X, p.Z));
+		MapBlock *block = sector->getBlockNoCreateNoEx(p.Y);
+		if (!block)
+			block = sector->createBlankBlock(p.Y);
+		// (in place: whatever holds the block it was keeps holding it)
+		block->takeContents(*d.block);
 
-	MapSector *sector;
-	MapBlock *block;
-	TF_ZONE("Block data: decode");
-
-	v2s16 p2d(p.X, p.Z);
-	sector = m_env.getMap().emergeSector(p2d);
-
-	assert(sector->getPos() == p2d);
-
-	block = sector->getBlockNoCreateNoEx(p.Y);
-	if (block) {
+		if (m_localdb) {
+			ServerMap::saveBlock(block, m_localdb.get());
+		}
 		/*
-			Update an existing block
+			Terraverse: acknowledged as it arrives, then meshed. Acked only once
+			meshed (Luanti's way), the server's blocks in flight were mostly ones
+			waiting on the mesh queue: meshing paced sending, and the generator
+			and the mesh threads idled while the terrain came in slowly (sprint 131).
 		*/
-		block->deSerialize(istr, m_server_ser_ver, false);
-		block->deSerializeNetworkSpecific(istr);
+		m_env.getMap().changed(); // (what's kept of the map's shapes may be stale: ShapedBoxes)
+		got.push_back(p);
+		addUpdateMeshTaskWithEdge(p, false);
+		m_liquid_ground.insert(p); // Terraverse: its liquid and the sea, drawn by the liquid layer (sprint 81)
 	}
-	else {
-		/*
-			Create a new block
-		*/
-		block = sector->createBlankBlock(p.Y);
-		block->deSerialize(istr, m_server_ser_ver, false);
-		block->deSerializeNetworkSpecific(istr);
-	}
-
-	if (m_localdb) {
-		ServerMap::saveBlock(block, m_localdb.get());
-	}
-
-	/*
-		Terraverse: acknowledged as it arrives, then meshed. Acked only once
-		meshed (Luanti's way), the server's blocks in flight were mostly ones
-		waiting on the mesh queue: meshing paced sending, and the generator
-		and the mesh threads idled while the terrain came in slowly (sprint 131).
-	*/
-	m_env.getMap().changed(); // (what's kept of the map's shapes may be stale: ShapedBoxes)
-	sendGotBlocks({ p });
-	TF_ZONE("Block data: queue meshes");
-	addUpdateMeshTaskWithEdge(p, false);
-	m_liquid_ground.insert(p); // Terraverse: its liquid and the sea, drawn by the liquid layer (sprint 81)
+	// (a packet says how many in a byte)
+	for (size_t from = 0; from < got.size(); from += 255)
+		sendGotBlocks(std::vector<v3s16>(got.begin() + from, got.begin() + std::min(got.size(), from + 255)));
 }
 
 void Client::handleCommand_Inventory(NetworkPacket* pkt)
