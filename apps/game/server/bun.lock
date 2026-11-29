@@ -8,6 +8,7 @@
         "@terraverse/commands": "file:../../../registry/mods/commands",
         "@terraverse/materials": "file:../../../registry/mods/materials",
         "@terraverse/time": "file:../../../registry/mods/time",
+        "@terraverse/tools": "file:../../../registry/mods/tools",
       },
     },
   },
@@ -17,5 +18,7 @@
     "@terraverse/materials": ["@terraverse/materials@file:../../../registry/mods/materials", {}],
 
     "@terraverse/time": ["@terraverse/time@file:../../../registry/mods/time", {}],
+
+    "@terraverse/tools": ["@terraverse/tools@file:../../../registry/mods/tools", {}],
   }
 }

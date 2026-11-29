@@ -459,12 +459,15 @@ add_subdirectory(${GAME_DIR}/library/world/terragen ${CMAKE_CURRENT_BINARY_DIR}/
 add_subdirectory(${GAME_DIR}/library/life/flora ${CMAKE_CURRENT_BINARY_DIR}/flora)
 
 # And of what a far tile's built from (all of terragen, the terra generator's
-# columns, the atlas, the far view's land): kept far tiles are named by it
+# columns and plants, the atlas, all of flora, the far view's land and its
+# plants): kept far tiles, and their plants' shapes, are named by it
 file(GLOB_RECURSE far_tile_SRCS
 	"${GAME_DIR}/library/world/terragen/src/*.cpp" "${GAME_DIR}/library/world/terragen/src/*.h"
 	"${GAME_DIR}/src/server/world/generate/place/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/place/terra_*.h" "${GAME_DIR}/src/server/world/generate/land/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/land/terra_*.h"
 	"${GAME_DIR}/src/server/world/generate/land/atlas_land.*" "${GAME_DIR}/library/world/planet/atlas.*"
-	"${GAME_DIR}/src/client/views/game/far/land/terrain.*" "${GAME_DIR}/src/client/views/game/far/tiles/tiling.*" "${GAME_DIR}/src/client/views/game/far/tiles/tilecache.*")
+	"${GAME_DIR}/library/life/flora/*.cpp" "${GAME_DIR}/library/life/flora/*.h" "${GAME_DIR}/library/life/flora/*/*.cpp" "${GAME_DIR}/library/life/flora/*/*.h"
+	"${GAME_DIR}/src/client/views/game/far/land/terrain.*" "${GAME_DIR}/src/client/views/game/far/land/stands.*"
+	"${GAME_DIR}/src/client/views/game/far/tiles/tiling.*" "${GAME_DIR}/src/client/views/game/far/tiles/tilecache.*")
 list(SORT far_tile_SRCS)
 file(WRITE "${PROJECT_BINARY_DIR}/far_sources.txt" "${far_tile_SRCS}")
 add_custom_command(
@@ -494,6 +497,7 @@ add_subdirectory(${GAME_DIR}/src/server/world/run/sculpt ${CMAKE_CURRENT_BINARY_
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/piece ${CMAKE_CURRENT_BINARY_DIR}/piece)
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/workshop ${CMAKE_CURRENT_BINARY_DIR}/workshop)
 add_subdirectory(${GAME_DIR}/library/figure ${CMAKE_CURRENT_BINARY_DIR}/figure)
+add_subdirectory(${GAME_DIR}/library/geometry/voxels ${CMAKE_CURRENT_BINARY_DIR}/voxels)
 add_subdirectory(${GAME_DIR}/library/movement ${CMAKE_CURRENT_BINARY_DIR}/movement)
 add_subdirectory(${GAME_DIR}/library/physics ${CMAKE_CURRENT_BINARY_DIR}/physics)
 add_subdirectory(${GAME_DIR}/src/client/views/planetarium ${CMAKE_CURRENT_BINARY_DIR}/planetarium)
@@ -850,6 +854,7 @@ if(BUILD_CLIENT)
 		terragen
 		movement
 		figure
+		voxels
 		${ZSTD_LIBRARY}
 		${SOUND_LIBRARIES}
 		${SQLITE3_LIBRARY}
@@ -977,6 +982,7 @@ if(BUILD_SERVER)
 		terragen
 		movement
 		figure
+		voxels
 		${ZLIB_LIBRARIES}
 		${ZSTD_LIBRARY}
 		${SQLITE3_LIBRARY}

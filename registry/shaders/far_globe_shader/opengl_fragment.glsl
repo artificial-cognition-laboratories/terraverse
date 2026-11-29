@@ -1,10 +1,13 @@
 uniform lowp vec4 fogColor;
 uniform float fogDistance;
 uniform float farBehind;     // 1: the backdrop pass, whose depth is cleared after it
+uniform float farUnder;      // 1: the pass under the near world (its cracks): land only, its plants are its own
 uniform float farCut;        // the near world's range from the eye (scene units), for the haze
 // The near world's map block columns in the tile's region (far/mask.h): where
 // it draws, the far land isn't.
 uniform sampler2D baseTexture;  // a texel a column: 32 bits, the blocks from farMaskBase it has (r lowest)
+uniform sampler2D texture1;     // the columns whose near plants are drawn (far/mask.h: Face::plants)
+#define farPlanted texture1
 uniform float farMask;          // 1: the tile's region has some
 uniform vec2 farMaskShift;      // the tile's grid position to the mask's, cells
 uniform vec2 farMaskSize;       // texels
@@ -29,6 +32,7 @@ VARYING_ lowp vec4 varColor;
 VARYING_ highp float varSeen;  // how far off it's seen, scene units
 VARYING_ highp vec3 eyeVec;
 VARYING_ highp float varAltitude;
+VARYING_ lowp float varPlant;   // 1: a plant's
 VARYING_ lowp vec3 varDay;
 VARYING_ highp vec2 varGrid;
 
@@ -53,11 +57,22 @@ void main(void)
 	// has, the far land isn't drawn
 	if (varSeen > farRange)
 		discard;
+	if (farUnder > 0.5 && varPlant > 0.5)
+		discard;
+	// (a canopy's dropped by the mask alone, as the land is: where the near world's columns are, its own trees stand;
+	// by the near world's range instead, it went before they came, and left a ring of bare ground)
 	// (the land in the main pass, skirts only behind it: each pass is given
 	// only its own triangles, far/tiles/sides.h)
 	if (farMask > 0.5) {
 		vec2 column = floor((varGrid + farMaskShift) / 16.0);
 		float bit = floor((varAltitude + farLayer) / 16.0) - farMaskBase;
+		// a plant in a column whose near plants are drawn, at any height: its own plants stand there (and the air over
+		// its ground isn't in its blocks: a far crown stood up in it, seen only against the sky). Only once they're
+		// drawn: dropped where the near world's ground was, the far trees went before the near ones came
+		if (varPlant > 0.5 && all(greaterThanEqual(column, vec2(0.0))) && all(lessThan(column, farMaskSize))) {
+			if (texture2D(farPlanted, (column + 0.5) / farMaskSize).r > 0.5)
+				discard;
+		}
 		if (all(greaterThanEqual(column, vec2(0.0))) && all(lessThan(column, farMaskSize)) && bit >= 0.0 && bit < 32.0) {
 			vec4 near = texture2D(baseTexture, (column + 0.5) / farMaskSize);
 			float channel = bit < 8.0 ? near.r : bit < 16.0 ? near.g : bit < 24.0 ? near.b : near.a;

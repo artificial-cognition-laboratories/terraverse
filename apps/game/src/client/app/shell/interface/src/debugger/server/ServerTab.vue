@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * The server this game is connected to. Local (this process runs it), all of
  * it: Overview (its step, the process's CPU and memory, what it simulates, and
@@ -37,7 +38,7 @@ const startup = computed(() => {
     const steps = run.map((m): Step => {
         const mod = m.what.startsWith("mod ")
         return { key: `${m.start}:${m.what}`, label: mod ? m.what.slice(4) : m.what, start: m.start, end: m.end,
-            color: mod ? "#5fbf72" : "#e6e6ee", strong: !mod }
+            color: mod ? PALETTE.good : PALETTE.ink, strong: !mod }
     })
     const took = init.end - init.start
     const loads = new Map(run.filter((m) => m.what.startsWith("mod ")).map((m) => [m.what.slice(4), m.end - m.start]))
@@ -82,7 +83,7 @@ const startup = computed(() => {
 svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--dt-ink); font: inherit; font-size: 12px; }
 input::placeholder { color: var(--dt-faint); }
-.notice { margin: 0; padding: 6px 10px; border-bottom: 1px solid var(--dt-line); color: var(--dt-dim); background: rgb(229 163 59 / 0.08); font-size: 12px; }
+.notice { margin: 0; padding: 6px 10px; border-bottom: 1px solid var(--dt-line); color: var(--dt-dim); background: var(--dt-warn-bg); font-size: 12px; }
 .content { flex: 1; min-height: 0; }
 .empty { margin: 0; padding: 32px 16px; color: var(--dt-dim); font-size: 12px; text-align: center; }
 </style>

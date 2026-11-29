@@ -1,4 +1,5 @@
 import { raster, type Raster, type Rgba } from "../../image"
+import type { Voxels } from "../../runtime/api/art/light"
 
 /** A cube's three faces as it's seen from above, front-left: the top, the left side, the right. */
 export type CubeFaces = { readonly top: Raster; readonly left: Raster; readonly right: Raster }
@@ -23,6 +24,44 @@ export const iso = {
             }
         return out
     },
+
+    voxels: voxels,
+}
+
+/** A held thing's voxels the same way: each cell a small cube, `k` screen pixels to a cell's width, drawn far to near. */
+function voxels(v: Voxels, k: number): Raster {
+    const [sx, sy, sz] = v.size
+    // screen x = (X - Z)k, y = (X + Z)k/2 - Yk: the grid's corners say how big the picture is
+    const left = -sz * k, top = -sy * k
+    const out = raster.blank((sx + sz) * k, Math.ceil(((sx + sz) * k) / 2 + sy * k))
+    const cells: [number, number, number, number][] = []
+    for (let z = 0; z < sz; z++) for (let y = 0; y < sy; y++) for (let x = 0; x < sx; x++) {
+        const c = v.cells[(z * sy + y) * sx + x]!
+        if (c) cells.push([x, y, z, c])
+    }
+    // far to near: the eye is toward +X, +Y, +Z
+    cells.sort((a, b) => a[0] + a[1] + a[2] - (b[0] + b[1] + b[2]))
+    for (const [x, y, z, c] of cells) {
+        const rgb = v.palette[c - 1]!
+        const colour: Rgba = [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255]
+        const ox = (x - z) * k - left, oy = ((x + z) * k) / 2 - y * k - top
+        for (let py = Math.floor(oy - k); py < oy + k; py++) for (let px = Math.floor(ox - k); px < ox + k; px++) {
+            const face = unit((px + 0.5 - ox) / k, (py + 0.5 - oy) / k)
+            if (face && px >= 0 && py >= 0 && px < out.width && py < out.height) raster.set(out, px, py, lit(colour, LIGHT[face])!)
+        }
+    }
+    return out
+}
+
+/** Which face of a unit cube at the origin a screen point (in cell widths) falls on. */
+function unit(sx: number, sy: number): keyof typeof LIGHT | null {
+    const tx = (sx + 2 * (sy + 1)) / 2, tz = (2 * (sy + 1) - sx) / 2
+    if (tx >= 0 && tx < 1 && tz >= 0 && tz < 1) return "top"
+    const lx = sx + 1, ly = (lx + 1) / 2 - sy
+    if (lx >= 0 && lx < 1 && ly > 0 && ly <= 1) return "left"
+    const rz = 1 - sx, ry = (1 + rz) / 2 - sy
+    if (rz >= 0 && rz < 1 && ry > 0 && ry <= 1) return "right"
+    return null
 }
 
 /** The colour at screen point (sx, sy) in texel units, or null off the cube. */

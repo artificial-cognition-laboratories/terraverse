@@ -4,6 +4,8 @@
 # `tiles` and `view` are the client's.
 set(far_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/land/terrain.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/land/stands.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/land/plant_faces.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/tiling.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/horizon.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bake/palette.cpp

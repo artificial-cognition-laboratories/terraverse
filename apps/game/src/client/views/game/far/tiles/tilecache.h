@@ -50,6 +50,10 @@ private:
 
 	std::string m_base; // every world's
 	std::string m_dir;  // this one's
+public:
+	// Where its world's tiles are kept (named by what they're built from, and the world).
+	const std::string &dir() const { return m_dir; }
+private:
 	uintmax_t m_cap;
 };
 

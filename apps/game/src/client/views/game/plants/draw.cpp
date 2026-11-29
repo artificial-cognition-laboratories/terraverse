@@ -1,0 +1,265 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "src/client/views/game/plants/draw.h"
+#include "library/trace/trace.h"
+#include "src/client/render/gputime/gputime.h"
+#include "src/shared/base/constants.h"
+#include "src/shared/util/math/numeric.h"
+#include <ICameraSceneNode.h>
+#include <SViewFrustum.h>
+#include <IMeshBuffer.h>
+#include <ISceneManager.h>
+#include <IVideoDriver.h>
+#include <algorithm>
+#include <tuple>
+
+namespace plants {
+
+namespace {
+
+bool outside(const scene::SViewFrustum &frustum, v3f middle, float radius);
+// a frame's time making the next list of what's drawn
+const std::chrono::microseconds CHOOSE_EACH_FRAME(1000);
+
+} // namespace
+
+void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f camera, float range)
+{
+	TF_ZONE("Plants render");
+	gpu::Zone gpu("Plants");
+	video::IVideoDriver *driver = smgr->getVideoDriver();
+	const v3f eye = (camera - intToFloat(offset, 1)) * BS;
+	scene::ICameraSceneNode *active = smgr->getActiveCamera();
+	const scene::SViewFrustum *frustum = active ? active->getViewFrustum() : nullptr;
+	const detail::Sight sight = detail::Sight::of((float)driver->getCurrentRenderTargetSize().Height,
+			active ? active->getFOV() : 1.2f, o.voxel_pixels);
+	m_whole_most = sight.reach(WHOLE_COARSEST);
+	{
+		const Chose now{ o.found.generation(), o.catalogue.generation(), offset, eye, { m_detail[0], m_detail[1] }, range,
+			m_whole_most, std::chrono::steady_clock::now() };
+		// a new list begun when this one's stale (and none's being made, or the plants it's made from changed); the
+		// scene's origin moved, made at once (every place in the last one is off)
+		const bool moved = now.offset != m_chose.offset;
+		if ((!m_choosing.on && stale(now)) || moved || (m_choosing.on && m_choosing.key.found != now.found)) {
+			m_choosing = Choosing{};
+			m_choosing.on = true;
+			m_choosing.key = now;
+			m_choosing.sight = sight;
+		}
+		if (m_choosing.on) {
+			TF_ZONE("Plants: choose");
+			if (choose(map, moved)) {
+				m_chosen = std::move(m_choosing.chosen);
+				m_chose = m_choosing.key;
+				plant(m_choosing.waiting);
+				m_choosing = Choosing{};
+			}
+		}
+	}
+	// each frame: only what's in view, and the bent drawn from their own
+	std::vector<One> draws;
+	draws.reserve(m_chosen.size());
+	double vertices[2] = { 0, 0 };
+	for (const Chosen &c : m_chosen) {
+		if (frustum && outside(*frustum, c.middle, c.radius))
+			continue;
+		// (a plant being bent draws its own, moved by its springs)
+		if (Bent *bent = o.touch.at(c.foot)) {
+			driver->setTransform(video::ETS_WORLD, c.one.world);
+			video::SMaterial material = *o.catalogue.bent(); // (only bent where there's one: Touch)
+			material.ColorParam = c.one.light;
+			material.BackfaceCulling = !c.one.mirror;
+			material.FrontfaceCulling = c.one.mirror;
+			bent->draw(driver, material);
+			continue;
+		}
+		draws.push_back(c.one);
+		vertices[c.kind] += c.vertices;
+	}
+	const Drawn drawn = o.catalogue.instanced() ? instanced(driver, draws) : oneByOne(driver, draws);
+	trace::count("Plants: drawn [#]", (double)draws.size(), trace::Fold::Last);
+	trace::count("Plants: vertices drawn [#]", drawn.vertices, trace::Fold::Last);
+	trace::count("Plants: draw calls [#]", drawn.calls, trace::Fold::Last);
+	trace::count("Plants: crowns' vertices [#]", vertices[0], trace::Fold::Last);
+	trace::count("Plants: small plants' vertices [#]", vertices[1], trace::Fold::Last);
+	// over budget, a kind's detail comes in a little a frame; well under, it goes back out
+	for (int k = 0; k < 2; k++) {
+		if (vertices[k] > BUDGETS[k].vertices)
+			m_detail[k] = std::max(BUDGETS[k].least, m_detail[k] * 0.95f);
+		else if (vertices[k] < BUDGETS[k].vertices * 0.6)
+			m_detail[k] = std::min(1.f, m_detail[k] * 1.02f);
+	}
+	trace::count("Plants: crowns' detail [%]", m_detail[0] * 100, trace::Fold::Last);
+	trace::count("Plants: small plants' detail [%]", m_detail[1] * 100, trace::Fold::Last);
+}
+
+// Whether what was chosen is out of date: the scene's origin moved; or, a tenth of a second on at least, other plants
+// found, meshes made or let go, the eye two nodes on, a kind's detail changed by a twentieth, or a second gone.
+bool Draw::stale(const Chose &now) const
+{
+	const Chose &was = m_chose;
+	if (now.offset != was.offset)
+		return true; // (every plant's place moved with the scene's origin: at once)
+	// at most ten times a second: as the map streams in, plants are found and meshes made most frames
+	if (now.at - was.at < std::chrono::milliseconds(100))
+		return false;
+	if (now.found != was.found || now.made != was.made || now.range != was.range || now.whole_most != was.whole_most)
+		return true;
+	if (now.eye.getDistanceFromSQ(was.eye) > 4 * BS * BS || now.at - was.at > std::chrono::seconds(1))
+		return true;
+	for (int k = 0; k < 2; k++)
+		if (std::abs(now.detail[k] - was.detail[k]) > was.detail[k] * 0.05f)
+			return true;
+	return false;
+}
+
+// Each plant in range: where it stands, the mesh its distance picks, the ball round it; sorted as they're drawn.
+// A share a frame (`whole`: all of it now): whether the list's done.
+bool Draw::choose(ClientMap &map, bool whole)
+{
+	Choosing &c = m_choosing;
+	const std::vector<Standing> &all = o.found.all();
+	const auto start = std::chrono::steady_clock::now();
+	const v3s16 offset = c.key.offset;
+	const v3f eye = c.key.eye;
+	const float range = c.key.range;
+	for (; c.next < all.size(); c.next++) {
+		if (!whole && (c.next & 63) == 63 && std::chrono::steady_clock::now() - start > CHOOSE_EACH_FRAME)
+			return false;
+		const Standing &p = all[c.next];
+		// (plants come a block at a time: its transform found once for them all)
+		if (p.block != c.last) {
+			c.last = p.block;
+			c.block = Found::blockWorld(p.block, map, offset);
+		}
+		if (!c.block)
+			continue;
+		const core::matrix4 world = *c.block * p.local;
+		v3f foot(0, 0, 0);
+		world.transformVect(foot);
+		const float away = (foot - eye).getLength() / BS;
+		if (away > std::min(p.sprig.crown() ? 1e9f : m_whole_most, range + MAP_BLOCKSIZE))
+			continue;
+		const int kind = p.sprig.crown() ? 0 : 1;
+		// (finer grains come in nearer while its kind has too many vertices: m_detail)
+		const s32 grain = grainOf(c.sight, away / c.key.detail[kind]);
+		scene::IMesh *mesh = o.catalogue.get(p.sprig.forest, p.sprig.id, kind == 0 ? Catalogue::Kind::Crown : Catalogue::Kind::Whole,
+				grain, away);
+		if (!mesh) {
+			c.waiting.insert(p.block);
+			continue;
+		}
+		v3f middle = mesh->getBoundingBox().getCenter();
+		world.transformVect(middle);
+		double vertices = 0;
+		for (u32 k = 0; k < mesh->getMeshBufferCount(); k++)
+			vertices += mesh->getMeshBuffer(k)->getVertexCount();
+		c.chosen.push_back({ { mesh, world, p.light, p.sprig.mirror() }, grab(mesh), p.foot, middle,
+			mesh->getBoundingBox().getExtent().getLength() * 0.5f * BS, kind, vertices });
+	}
+	std::sort(c.chosen.begin(), c.chosen.end(), [](const Chosen &a, const Chosen &b) {
+		return std::tie(a.one.mesh, a.one.mirror, a.one.light.color) < std::tie(b.one.mesh, b.one.mirror, b.one.light.color);
+	});
+	return true;
+}
+
+// The columns whose blocks' plants are all worked out, but for those with one waiting for its mesh
+void Draw::plant(const std::unordered_set<v3s16> &waiting)
+{
+	std::unordered_set<v2s16> columns, unready;
+	for (const v3s16 &b : waiting)
+		unready.insert(v2s16(b.X, b.Z));
+	for (const v3s16 &b : o.found.left())
+		unready.insert(v2s16(b.X, b.Z));
+	for (const v3s16 &b : o.found.done())
+		if (!unready.count(v2s16(b.X, b.Z)))
+			columns.insert(v2s16(b.X, b.Z));
+	if (columns != m_planted) {
+		m_planted = std::move(columns);
+		m_planted_generation++;
+	}
+}
+
+// Each mesh (and winding) in one call per buffer, every plant drawn from it an instance.
+Draw::Drawn Draw::instanced(video::IVideoDriver *driver, const std::vector<One> &draws)
+{
+	Drawn out;
+	driver->setTransform(video::ETS_WORLD, core::matrix4());
+	video::SMaterial material = *o.catalogue.instanced();
+	// every instance of the frame, uploaded once; each run of one mesh (and winding) drawn from its stretch of them
+	std::vector<video::IVideoDriver::SInstance> instances(draws.size());
+	for (size_t k = 0; k < draws.size(); k++) {
+		std::copy(draws[k].world.pointer(), draws[k].world.pointer() + 16, instances[k].world);
+		instances[k].light = draws[k].light;
+	}
+	if (instances.empty())
+		return out;
+	driver->setInstances(instances.data(), (u32)instances.size());
+	for (size_t from = 0; from < draws.size();) {
+		const One &first = draws[from];
+		size_t to = from;
+		while (to < draws.size() && draws[to].mesh == first.mesh && draws[to].mirror == first.mirror)
+			to++;
+		// (mirrored, its faces wind the other way)
+		material.BackfaceCulling = !first.mirror;
+		material.FrontfaceCulling = first.mirror;
+		driver->setMaterial(material);
+		for (u32 k = 0; k < first.mesh->getMeshBufferCount(); k++) {
+			const scene::IMeshBuffer *buf = first.mesh->getMeshBuffer(k);
+			driver->drawInstanced(buf, (u32)from, (u32)(to - from));
+			out.vertices += (double)buf->getVertexCount() * (to - from);
+			out.calls++;
+		}
+		from = to;
+	}
+	return out;
+}
+
+// Each plant its own call (a driver that can't draw instances): grouped by mesh and light, so the material's set
+// again only when the light or the winding changes.
+Draw::Drawn Draw::oneByOne(video::IVideoDriver *driver, const std::vector<One> &draws)
+{
+	Drawn out;
+	video::SMaterial material = o.catalogue.material();
+	bool set = false;
+	for (const One &d : draws) {
+		if (!set || d.light != material.ColorParam || d.mirror != material.FrontfaceCulling) {
+			material.ColorParam = d.light;
+			material.BackfaceCulling = !d.mirror;
+			material.FrontfaceCulling = d.mirror;
+			driver->setMaterial(material);
+			set = true;
+		}
+		driver->setTransform(video::ETS_WORLD, d.world);
+		for (u32 k = 0; k < d.mesh->getMeshBufferCount(); k++) {
+			driver->drawMeshBuffer(d.mesh->getMeshBuffer(k));
+			out.vertices += d.mesh->getMeshBuffer(k)->getVertexCount();
+			out.calls++;
+		}
+	}
+	return out;
+}
+
+// The voxels to a block a plant `away` nodes off is drawn at: the ground's there (a voxel `pixels` on screen), from
+// sixteenths to whole blocks.
+s32 Draw::grainOf(const detail::Sight &sight, float away)
+{
+	const int exponent = std::clamp(sight.exponent(away), -4, 0);
+	return 1 << -exponent;
+}
+
+namespace {
+
+// A ball wholly on the far side of one of the frustum's planes (their normals point out of it).
+bool outside(const scene::SViewFrustum &frustum, v3f middle, float radius)
+{
+	for (int k = 0; k < scene::SViewFrustum::VF_PLANE_COUNT; k++)
+		if (frustum.planes[k].getDistanceTo(middle) > radius)
+			return true;
+	return false;
+}
+
+} // namespace
+
+} // namespace plants

@@ -1,8 +1,11 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "library/trace/trace.h"
 #include "library/world/terragen/src/code/worlds.h"
 #include "src/client/views/game/far/land/terrain.h"
+#include "src/client/views/game/far/land/stands.h"
+#include "src/server/world/generate/place/terra_flora.h"
 #include "src/shared/map/map.h"
 #include <algorithm>
 #include <cmath>
@@ -27,14 +30,17 @@ static WorldCode codeOf(const Horizon &horizon, const planet::Atlas &atlas, int 
 	return worlds.at(body).code;
 }
 
-Generator::Generator(const Horizon &horizon, const planet::Atlas &atlas, int body) :
+Generator::Generator(const Horizon &horizon, const planet::Atlas &atlas, int body, const std::string &shapes) :
 	m_horizon(horizon),
 	m_world(terragen::worldFor(codeOf(horizon, atlas, body))),
 	m_atlas(atlas),
 	m_body(body),
 	m_tiling(std::make_unique<Tiling>(atlas.body(body))),
 	m_columns(std::make_unique<terra::Columns>(*m_world, horizon.content.blocks, horizon.water_level, m_atlas, body)),
-	m_land(std::make_unique<terra::AtlasLand>(*m_columns, m_atlas))
+	m_land(std::make_unique<terra::AtlasLand>(*m_columns, m_atlas)),
+	m_forest(std::make_unique<flora::Forest>(m_world->code().seed_hash)),
+	m_stands(std::make_unique<Stands>(Stands::Opts{ /*world*/ *m_world, /*atlas*/ m_atlas, /*body*/ body,
+			/*tiling*/ *m_tiling, /*columns*/ *m_columns, /*forest*/ *m_forest, /*leaf*/ horizon.content.leaf, /*shapes*/ shapes }))
 {
 }
 
@@ -126,6 +132,10 @@ Tile Generator::made(const TileKey &key, s32 stride) const
 	// the cell a sketch copies (itself when it's read): the one before it,
 	// counting from the tile's edge, -1
 	const auto from = [&](s32 i) { return i - (i + 1) % stride; };
+	// each cell's column, for its trees (Stands): none where there's no land
+	std::vector<std::optional<terra::Column>> columns(tile.cells.size());
+	{
+	TF_ZONE("Far tile: columns");
 	for (s32 j = -1; j <= TILE; j++)
 		for (s32 i = -1; i <= TILE; i++) {
 			const terragen::Atlas::Cell cell = m_tiling->cell(key, i, j);
@@ -143,9 +153,140 @@ Tile Generator::made(const TileKey &key, s32 stride) const
 				out = copy;
 				continue;
 			}
-			out = cellOf(*m_columns, m_columns->atPlace(m_atlas.place(planet::Atlas::Cell(m_body, cell))));
+			const planet::Atlas::Cell at(m_body, cell);
+			const terra::Column &column = *(columns[(size_t)(j + 1) * (TILE + 2) + (i + 1)] = m_columns->atPlace(m_atlas.place(at)));
+			out = cellOf(*m_columns, column);
+			if (column.space || column.water_above || column.lava || !m_world->code().processes.life
+					|| m_horizon.content.leaf == CONTENT_IGNORE)
+				continue;
+			const terragen::Cover cover = m_world->cover(column.at, column.ground);
+			const planet::Atlas::Spot spot = m_atlas.spotOf(at);
+			undergrowth(out, column, cover, spot.x, spot.z);
+			if (key.level > Stands::STAMPED)
+				canopy(tile, i, j, column, cover, spot.x, spot.z);
 		}
+	}
+	TF_ZONE("Far tile: stands");
+	m_stands->into(tile, columns);
 	return tile;
+}
+
+namespace {
+
+const terragen::fix TREE_CHANCE = terragen::ONE * 85 / 100; // of a spot's, at full cover (terragen's cover: its tree roll)
+const float SPOT_AREA = 25;                                 // blocks a tree spot stands for (terragen's SPOT_CELL²)
+
+} // namespace
+
+double Generator::treesAt(const terragen::Place &place, int32_t x, int32_t z) const
+{
+	const terra::Column c = m_columns->atPlace(place);
+	if (c.space || c.water_above || c.lava)
+		return 0;
+	const terragen::Cover cover = m_world->cover(c.at, c.ground);
+	if (!terra::treeAt(*m_forest, c, cover, x, z))
+		return 0;
+	return (double)terragen::mul(cover.density, TREE_CHANCE) / terragen::ONE / SPOT_AREA;
+}
+
+std::pair<double, double> Generator::averagedAt(const terragen::Place &place, int32_t x, int32_t z) const
+{
+	const terra::Column c = m_columns->atPlace(place);
+	if (c.space || c.water_above || c.lava)
+		return { 0, 0 };
+	const std::optional<Crowns> crowns = crownsAt(c, m_world->cover(c.at, c.ground), x, z);
+	if (!crowns)
+		return { 0, 0 };
+	return { std::min(1.f, crowns->covered), crowns->covered >= 0.5f ? crowns->high + 1 : 0 };
+}
+
+double Generator::coverAt(const terragen::Place &place) const
+{
+	const terra::Column c = m_columns->atPlace(place);
+	if (c.space || c.water_above || c.lava)
+		return 0;
+	return (double)m_world->cover(c.at, c.ground).density / terragen::ONE;
+}
+
+Generator::Finest Generator::finest(const terragen::Atlas::Cell &cell) const
+{
+	const std::vector<terragen::Atlas::Grid> &grids = m_atlas.body(m_body).grids();
+	for (s32 face = 0; face < (s32)grids.size(); face++) {
+		const terragen::Atlas::Grid &g = grids[face];
+		if (g.region != cell.region || g.index != cell.index)
+			continue;
+		const s32 x = (s32)((cell.i - g.low[0]) / TILE), z = (s32)((cell.j - g.low[1]) / TILE);
+		const std::tuple<s32, s32, s32> at{ face, x, z };
+		std::lock_guard<std::mutex> hold(m_finest_lock);
+		auto found = m_finest.find(at);
+		if (found == m_finest.end())
+			found = m_finest.emplace(at, build(TileKey{ 0, x, z, face })).first;
+		const s32 i = (s32)((cell.i - g.low[0]) % TILE), j = (s32)((cell.j - g.low[1]) % TILE);
+		Finest out{ found->second.at(i, j), false, 0 };
+		for (const PlantVoxel &v : found->second.plants)
+			if (v.i == i && v.j == j) {
+				out.trunk |= v.of == PlantVoxel::Of::Wood && v.y == out.cell.ground + 1;
+				if (v.of == PlantVoxel::Of::Crown)
+					out.crown = std::max(out.crown, v.y - out.cell.ground);
+			}
+		return out;
+	}
+	throw BaseException("far view: an atlas cell in no grid of its body");
+}
+
+
+// A forest from afar, where its trees are under a cell: the share of the ground their crowns cover (spots this
+// often a tree, each crown its footprint, falling where they fall: 1 − e^(−trees a block × footprint)), their layer at
+// its crowns' mean height. As Stands' voxels, on average.
+std::optional<Generator::Crowns> Generator::crownsAt(const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const
+{
+	const std::optional<terra::Standing> tree = terra::treeAt(*m_forest, c, cover, x, z);
+	if (!tree)
+		return std::nullopt;
+	const flora::Traits t = flora::traits(m_forest->all()[tree->lineage], terra::siteOf(c, cover, false));
+	const Stands::Footprint crown = m_stands->footprintOf(tree->lineage, (float)t.gene(flora::Gene::Height) / terragen::ONE);
+	const float trees = (float)terragen::mul(cover.density, TREE_CHANCE) / terragen::ONE / SPOT_AREA;
+	return Crowns{ 1 - std::exp(-trees * (float)crown.area), std::max(0.f, crown.low), std::max(crown.low, crown.high), crown.leaf };
+}
+
+// A voxel a cell across is the crowns' where they fill a FILLth of it (as Stands' voxels: the layer's share of its
+// height, times the ground they cover); where they fill none, the ground shows them.
+void Generator::canopy(Tile &tile, s32 i, s32 j, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const
+{
+	const std::optional<Crowns> crowns = crownsAt(c, cover, x, z);
+	if (!crowns)
+		return;
+	const s32 s = tile.key.cell();
+	const float low = (float)(c.height + 1) + crowns->low - 0.5f, high = (float)(c.height + 1) + crowns->high + 0.5f;
+	const u32 colour = crowns->leaf;
+	bool any = false;
+	for (s32 y = (s32)std::floor(low / s) * s; (float)y < high; y += s) {
+		const float through = std::min(high, (float)(y + s)) - std::max(low, (float)y);
+		if (y + s - 1 > c.height && crowns->covered * through / s * Stands::FILL >= 1) {
+			tile.plants.push_back({ (s16)i, (s16)j, y, colour, PlantVoxel::Of::Crown });
+			any = true;
+		}
+	}
+	if (!any) {
+		Cell &cell = tile.at(i, j);
+		cell.crowns = colour;
+		cell.canopy_share = (u8)std::lround(std::min(1.f, crowns->covered) * 255);
+	}
+}
+
+// The plants under the trees from afar: too small for a voxel there, a shade of the ground, as much of it as they
+// cover (the share of the columns the generator gives a plant: terra::standing's), their kind the one standing here.
+void Generator::undergrowth(Cell &cell, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const
+{
+	terragen::Cover under = cover;
+	under.tree = false;
+	under.roll = 0; // (one that grows here: its kind's what matters, not whether this column's)
+	const std::optional<terra::Standing> plant = terra::standing(*m_forest, c, under, x, z);
+	if (!plant)
+		return;
+	const flora::Colours colours = m_forest->traitsOf(plant->id).colours;
+	cell.undergrowth = colours.leaf;
+	cell.undergrowth_share = (u8)std::clamp(terragen::mul(cover.density, terra::GROUND_PLANTS) * 255 / terragen::ONE, 0, 255);
 }
 
 } // namespace far

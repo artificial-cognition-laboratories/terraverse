@@ -1,0 +1,12 @@
+{
+  "materials" : 
+  [
+    "materials:aluminium",
+    "materials:canvas",
+    "materials:flint",
+    "materials:glass",
+    "materials:rubber",
+    "materials:steel",
+    "materials:timber"
+  ]
+}

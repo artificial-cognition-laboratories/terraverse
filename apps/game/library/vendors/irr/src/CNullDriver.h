@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "os.h" // Terraverse: SDummyTexture::writeRows says it can't
 #include "HWBuffer.h"
 #include "IIndexBuffer.h"
 #include "IVertexBuffer.h"
@@ -271,6 +272,10 @@ public:
 		const scene::IIndexBuffer *ib, u32 primCount,
 		scene::E_PRIMITIVE_TYPE pType = scene::EPT_TRIANGLES) override;
 
+	//! Terraverse: no driver but OpenGL 3's draws instances
+	void setInstances(const SInstance *instances, u32 count) override;
+	void drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count) override;
+
 	//! Draws the normals of a mesh buffer
 	virtual void drawMeshBufferNormals(const scene::IMeshBuffer *mb, f32 length = 10.f,
 			SColor color = 0xffffffff) override;
@@ -330,6 +335,7 @@ public:
 
 	//! Run garbage-collection on all HW buffers
 	void expireHardwareBuffers();
+	size_t ExpireCursor = 0; // Terraverse: where expireHardwareBuffers goes on from
 
 	//! Is VBO recommended?
 	virtual bool isHardwareBufferRecommend(const scene::HWBuffer *buf);
@@ -572,6 +578,10 @@ protected:
 		void *lock(E_TEXTURE_LOCK_MODE mode = ETLM_READ_WRITE, u32 mipmapLevel = 0, u32 layer = 0, E_TEXTURE_LOCK_FLAGS lockFlags = ETLF_FLIP_Y_UP_RTT) override { return 0; }
 		void unlock() override {}
 		void regenerateMipMapLevels() override {}
+		void writeRows(u32, u32, const void *) override
+		{
+			os::Printer::log("writeRows: a texture of a driver that has none", ELL_ERROR);
+		}
 	};
 	core::array<SSurface> Textures;
 

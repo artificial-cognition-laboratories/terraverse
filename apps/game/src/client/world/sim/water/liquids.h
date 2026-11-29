@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "src/client/world/jobs/runner.h"
 #include "src/client/world/sim/water/types.h"
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/flat.h"
@@ -62,7 +63,7 @@ public:
 			v3s16 offset, v3f camera, std::optional<s16> sea, u32 daynight, float dtime, bool hurrying);
 
 	// What the debugger's World tab shows of it, and how it's asked to show it
-	Inspect &inspect() { return m_inspect; }
+	Inspect &inspect();
 
 	void OnRegisterSceneNode() override;
 	void render() override;
@@ -82,7 +83,15 @@ private:
 	std::unique_ptr<Draw> m_draw; // with the GPU only
 	Inspect m_inspect;
 
-	float m_owed = 0; // s of the grid's steps not run yet
+	float m_owed = 0; // s of the grid's steps not run yet (the water's thread's)
+	// What the water's thread's last job left for the main thread: the blocks the grid let go of (drawn flat)
+	struct Done
+	{
+		std::vector<v3s16> let_go;
+	} m_done;
+	void run(v3f camera, float dtime, bool relight, const std::vector<Mover> &movers);
+	// last: gone first, waiting for its job, before what the job uses goes
+	jobs::Runner m_runner{ "Water" };
 	v3s16 m_offset;
 	aabb3f m_box{ v3f(-1e7f), v3f(1e7f) }; // it is wherever liquid is: never culled as a whole
 };

@@ -14,7 +14,6 @@
 #include "src/client/render/textures/tile.h"
 #include "src/shared/map/voxel/voxel.h"
 #include "library/geometry/shape/shape.h"
-#include "library/life/sprig/sprig.h"
 #include <unordered_map>
 #include <map>
 
@@ -66,7 +65,6 @@ struct MeshMakeData
 	// Terraverse: where its natural ground stands in its loose nodes (ground::Rises), by node (absolute)
 	std::unordered_map<v3s16, s8> m_rises;
 	// Terraverse: the small plants footed in the area, by their foot (absolute)
-	std::vector<std::pair<v3s16, sprig::Sprig>> m_sprigs;
 	float m_ao_gamma_inv = 0.0f;
 	// Terraverse (sprint 85): how coarsely cut and smoothed ground is drawn
 	// far off: sixteenths a drawn step (1 near, 2, 4, 8, 16 whole nodes: detail::Rings)

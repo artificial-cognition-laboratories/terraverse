@@ -1,0 +1,22 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#pragma once
+
+#include "library/base/irrlichttypes_bloated.h"
+#include "library/life/sprig/sprig.h"
+#include <matrix4.h>
+#include <SColor.h>
+
+namespace plants {
+
+// A plant standing in the map: what the map block at its foot keeps of it, where it stands and how it's lit.
+struct Standing
+{
+	v3s16 block, foot; // its foot's block, and its foot node
+	sprig::Sprig sprig;
+	video::SColor light; // encoded, as an object's (day, night)
+	core::matrix4 local; // its mesh (blocks from its foot's floor) to its block's mesh coordinates, stood as it stands
+};
+
+} // namespace plants

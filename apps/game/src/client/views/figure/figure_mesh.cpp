@@ -59,6 +59,19 @@ void draw(video::IVideoDriver *driver, const Mesh &mesh)
 			(u32)mesh.indices.size() / 3, video::EVT_STANDARD, scene::EPT_TRIANGLES, video::EIT_16BIT);
 }
 
+void ghost(video::IVideoDriver *driver, Mesh mesh, u8 alpha)
+{
+	for (video::S3DVertex &v : mesh.vertices)
+		v.Color.setAlpha(alpha);
+	video::SMaterial mat;
+	mat.MaterialType = video::EMT_TRANSPARENT_VERTEX_ALPHA;
+	mat.FogEnable = false;
+	mat.ZWriteEnable = video::EZW_OFF; // (the figure in front of it isn't hidden by it)
+	driver->setMaterial(mat);
+	driver->drawVertexPrimitiveList(mesh.vertices.data(), (u32)mesh.vertices.size(), mesh.indices.data(),
+			(u32)mesh.indices.size() / 3, video::EVT_STANDARD, scene::EPT_TRIANGLES, video::EIT_16BIT);
+}
+
 namespace {
 
 video::SColor shaded(figure::BoneColour colour, float light)

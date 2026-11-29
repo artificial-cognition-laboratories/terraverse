@@ -108,6 +108,8 @@ public:
 	void serverInfo(std::function<Json::Value()> describe);
 	// What the debugger's World tab shows of the game's systems (inspectors.h)
 	Inspectors &inspectors();
+	// The debugger (debugger.h): what draws under its page, and where it is.
+	class Debugger &debugger();
 
 private:
 	void frameUi();

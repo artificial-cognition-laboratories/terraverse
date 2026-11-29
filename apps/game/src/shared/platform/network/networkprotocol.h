@@ -10,10 +10,10 @@ extern const u16 LATEST_PROTOCOL_VERSION;
 
 // Server's supported network protocol range. Terraverse: only our own
 // protocol; stock Luanti peers are refused cleanly.
-constexpr u16 SERVER_PROTOCOL_VERSION_MIN = 107;
+constexpr u16 SERVER_PROTOCOL_VERSION_MIN = 110;
 
 // Client's supported network protocol range
-constexpr u16 CLIENT_PROTOCOL_VERSION_MIN = 107;
+constexpr u16 CLIENT_PROTOCOL_VERSION_MIN = 110;
 
 extern const u16 FORMSPEC_API_VERSION;
 
@@ -687,7 +687,7 @@ enum ToClientCommand : u16
 		Terraverse: this is a terra world; what the far view needs to build
 		it as the generator does (src/far/horizon.cpp: far::write). Sent once,
 		on join: the world code and water level, the generator's blocks
-		(terra::Blocks), and the tree species (terra::Species).
+		(terra::Blocks), and a plant's leaf block.
 	*/
 
 	// 0x67: Terraverse's TOCLIENT_ALOFT (space bubbles), gone in protocol 60

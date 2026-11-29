@@ -36,7 +36,7 @@ public:
 	};
 	// On the main thread, its GL context current: everything it needs from
 	// the driver and the GL there, checked, its programs compiled.
-	static Boot boot();
+	static Boot boot(Glass glass);
 	~GpuCanvas() override;
 
 	bool shared() const override { return true; }

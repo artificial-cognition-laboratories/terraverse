@@ -5,21 +5,20 @@
 #include "library/figure/catalogue.h"
 #include "library/figure/motion.h"
 #include "library/figure/skeleton.h"
+#include "library/figure/preview.h"
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
 #include <fstream>
-#include <sstream>
 
 using namespace figure;
 
 namespace {
 
-// The motion.json bun bake:motion wrote (assets/game, as committed)
-std::string baked()
+// The motion store, as committed (assets/motion)
+Catalogue store()
 {
-	std::ifstream in(FIGURE_MOTION_JSON, std::ios::binary);
-	REQUIRE(in);
-	std::ostringstream text;
-	text << in.rdbuf();
-	return text.str();
+	return Catalogue::open(FIGURE_MOTION);
 }
 
 // It refused `text`, saying `why`.
@@ -33,17 +32,33 @@ void refuses(const std::string &text, const std::string &why)
 	}
 }
 
+// A copy of the store to spoil, gone with it.
+struct Copy
+{
+	std::filesystem::path dir = std::filesystem::temp_directory_path() / ("figure-store-" + std::to_string(std::rand()));
+	Copy() { std::filesystem::copy(FIGURE_MOTION, dir, std::filesystem::copy_options::recursive); }
+	~Copy() { std::filesystem::remove_all(dir); }
+	// It refused this copy as it is now, saying `why`.
+	void refused(const std::string &why) const
+	{
+		try {
+			Catalogue::open(dir.string());
+			FAIL("taken");
+		} catch (const CatalogueError &e) {
+			CHECK_MESSAGE(std::string(e.what()).find(why) != std::string::npos, e.what());
+		}
+	}
+};
+
 } // namespace
 
-TEST_CASE("TheBakedCatalogueHasEveryRole")
+TEST_CASE("TheStoreHasEveryRole")
 {
-	const Catalogue c = Catalogue::parse(baked(), "motion.json");
+	const Catalogue c = store();
 	for (const char *role : CYCLE_ROLES)
 		CHECK(c.cycle(role).period > 0);
 	for (const char *role : CLIP_ROLES)
 		CHECK(c.clip(role).frames == (int)c.clip(role).at.size());
-	// the generated gaits chosen, the mocap they replaced kept beside them
-	CHECK(c.cycle("walk").about.rfind("Kimodo", 0) == 0);
 	CHECK(c.cycles().at("walk").variants.count("mocap") == 1);
 }
 
@@ -52,16 +67,27 @@ TEST_CASE("ItRefusesWhatTheFigureCantPlay")
 	refuses("not json", "not JSON");
 	refuses("[]", "not an object");
 	refuses(R"({"joints": [], "phases": 32, "cycles": {}, "clips": {}})", "joints");
-	std::string text = baked();
-	// a role the figure plays gone
-	const std::string walk = "\"walk\":";
-	text.replace(text.find(walk), walk.size(), "\"amble\":");
-	refuses(text, "no walk");
+	{
+		Copy copy; // a role the figure plays gone
+		std::filesystem::remove_all(copy.dir / "walk_back");
+		copy.refused("no walk_back");
+	}
+	{
+		Copy copy; // a clip that's neither
+		std::ofstream(copy.dir / "walk" / "odd.json") << R"({"kind": "dance"})";
+		copy.refused("kind");
+	}
+	{
+		Copy copy; // a role with no default
+		std::filesystem::create_directory(copy.dir / "amble");
+		std::filesystem::copy(copy.dir / "walk" / "mocap.json", copy.dir / "amble" / "mocap.json");
+		copy.refused("no default for amble");
+	}
 }
 
 TEST_CASE("ChoosingAVariantChangesOnlyThatRole")
 {
-	const Catalogue c = Catalogue::parse(baked(), "motion.json");
+	const Catalogue c = store();
 	const Catalogue mocap = c.choosing("walk", "mocap");
 	CHECK(mocap.cycles().at("walk").chosen == "mocap");
 	CHECK(mocap.cycle("walk").pace != c.cycle("walk").pace);
@@ -72,7 +98,7 @@ TEST_CASE("ChoosingAVariantChangesOnlyThatRole")
 
 TEST_CASE("AClipPlayingKeepsTheCatalogueItCameFrom")
 {
-	Library library(Catalogue::parse(baked(), "motion.json"));
+	Library library(store());
 	const std::weak_ptr<const Catalogue> first = library.current();
 	Moves moves(library);
 	moves.jump();
@@ -82,22 +108,42 @@ TEST_CASE("AClipPlayingKeepsTheCatalogueItCameFrom")
 	CHECK(first.expired());
 }
 
-TEST_CASE("CandidatesSitBesideWhatShips")
+TEST_CASE("DiscardingAVariantTakesItOut")
 {
-	const Catalogue c = Catalogue::parse(baked(), "motion.json");
-	// a candidates file has some roles, not all: only partial will take it
-	std::string text = baked();
-	const std::string walk = "\"walk\":";
-	text.replace(text.find(walk), walk.size(), "\"amble\":");
-	CHECK_THROWS_AS(Catalogue::parse(text, "test"), CatalogueError);
-	const Catalogue partial = Catalogue::parse(text, "test", Catalogue::Whole::PARTIAL);
-	const Catalogue both = c.with(partial);
-	CHECK(both.cycles().count("amble") == 1);                                     // a role it hadn't, whole
-	CHECK(both.cycles().at("walk").chosen == c.cycles().at("walk").chosen);       // one it had keeps its choice
-	// rejected: gone, and a role choosing it goes back to another
+	const Catalogue c = store();
+	// gone, and a role choosing it goes back to another
 	const Catalogue chose = c.choosing("walk", "mocap");
 	const Catalogue left = chose.without("walk", "mocap");
 	CHECK(left.cycles().at("walk").variants.count("mocap") == 0);
 	CHECK(left.cycles().at("walk").chosen != "mocap");
-	CHECK_THROWS_AS(c.without("sprint", c.cycles().at("sprint").chosen), CatalogueError); // (its only one)
+	CHECK_THROWS_AS(c.without("walk_back", "mocap"), CatalogueError); // (its only one)
+}
+
+TEST_CASE("APreviewPlaysAStrideAndAMoveOnTheSpot")
+{
+	Library library(store());
+	Preview preview(library);
+	// a stride: its feet go back and forth, on the spot
+	preview.show("walk");
+	float lowest = 1e3f, highest = -1e3f;
+	for (int i = 0; i < 180; i++) {
+		const Bones b = preview.step(1 / 60.f);
+		lowest = std::min(lowest, b.thigh[0].turn.X);
+		highest = std::max(highest, b.thigh[0].turn.X);
+	}
+	CHECK(highest - lowest > 20); // degrees: a leg swinging
+	// a move: played through, and again after a breath (a jump: its hips rise, as recorded)
+	preview.show("jump");
+	float rose = 0, base = preview.step(1 / 60.f).lower.at.Y;
+	int played = 0;
+	bool was = false;
+	for (int i = 0; i < 600; i++) {
+		const float y = preview.step(1 / 60.f).lower.at.Y;
+		rose = std::max(rose, y - base);
+		const bool now = y - base > 0.2f;
+		played += now && !was;
+		was = now;
+	}
+	CHECK(rose > 0.3f);  // nodes: off the ground
+	CHECK(played >= 2);  // and again
 }

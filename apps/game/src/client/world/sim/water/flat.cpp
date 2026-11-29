@@ -72,10 +72,16 @@ bool Flat::begin(const std::unordered_set<v3s16> &changed, const std::unordered_
 		m_daynight = daynight;
 	}
 	const float step = std::min(1.0f, GLIDE * dtime);
+	// (whether its block's still loaded, asked twice a second: each block of it a lookup a frame was a share of the
+	// main thread's; one gone draws a moment longer)
+	m_unload_check -= dtime;
+	const bool check = m_unload_check <= 0;
+	if (check)
+		m_unload_check = UNLOAD_EVERY;
 	for (auto it = m_blocks.begin(); it != m_blocks.end();) {
 		Block &b = it->second;
 		// unloaded: let it go
-		if (!map.getBlockNoCreateNoEx(it->first)) {
+		if (check && !map.getBlockNoCreateNoEx(it->first)) {
 			if (b.mesh)
 				b.mesh->drop();
 			m_relit.erase(it->first);

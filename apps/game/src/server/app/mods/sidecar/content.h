@@ -2,7 +2,9 @@
 // the media both draw from, as the sidecar sends it once, read here into a strict shape.
 #pragma once
 
+#include "library/geometry/voxels/voxels.h"
 #include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -19,9 +21,12 @@ struct Content {
 		std::string matter;
 		double share;
 	};
-	// A hand-sized thing: its icon (a media name) is drawn in the inventory and extruded in the hand.
+	// A hand-sized thing: its icon (a media name) is drawn in the inventory; in the hand, its
+	// voxels if it has them (a mod's shape), or else the icon extruded.
 	struct Item {
 		std::string name, description, icon;
+		std::optional<voxels::Voxels> voxels;
+		bool tool = false;   // held one at a time, listed with the tools
 	};
 	struct Media {
 		std::string name, path;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * The old profiler's pages, as one table: every value reported over the last
  * fifteen seconds, timings and counters alike, sorted by group (names carry
@@ -78,7 +79,7 @@ const filter = computed(() => {
 const tint = (r: Stat) => {
     if (r.trend === 0) return undefined
     const share = Math.round(25 + Math.abs(r.trend) * 75)
-    return `color-mix(in srgb, ${r.trend > 0 ? "#5fd17a" : "#ff6b6b"} ${share}%, var(--dt-ink))`
+    return `color-mix(in srgb, ${r.trend > 0 ? PALETTE.good : PALETTE.bad} ${share}%, var(--dt-ink))`
 }
 const columns: Column<Stat>[] = [
     { id: "name", header: "Value", flex: 1, value: (r) => r.name, swatch: (r) => colorOf(r.name) },

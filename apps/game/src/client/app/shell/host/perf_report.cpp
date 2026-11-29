@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/perf_report.h"
+#include "src/client/app/shell/host/perf_sections.h"
 #include "library/trace/marks.h"
 #include "library/trace/trace.h"
 #include "src/shared/base/exceptions.h"
@@ -109,7 +110,7 @@ void summarize(std::ostream &out, const std::vector<trace::Frame> &frames, const
 		times.push_back((f.end - f.start) / 1e6);
 	const Stats frame = statsOf(times);
 	out << "covers: t=" << ms(from) << " to t=" << ms(to) << " since the engine started, " << frames.size() << " frames\n";
-	out << "\nTimes are ms. Zones nest: a zone's time is in its parent's too. Lines starting HITCH, ZONE, THREAD, COUNTER grep alone.\n";
+	out << "\nTimes are ms. Zones nest: a zone's time is in its parent's too. Lines starting HITCH, SPIKE, BLAME, GZONE, FAR, ZONE, THREAD, COUNTER grep alone.\n";
 
 	out << "\n## Frames\n\n";
 	out << "FRAMES p50 " << ms(frame.p50) << " · p95 " << ms(frame.p95) << " · max " << ms(frame.max) << " · fps "
@@ -131,6 +132,10 @@ void summarize(std::ostream &out, const std::vector<trace::Frame> &frames, const
 	}
 	if (worst.empty())
 		out << "None.\n";
+
+	perf_sections::hitches(out, frames);
+	perf_sections::groups(out, frames);
+	perf_sections::far(out, frames, tracks);
 
 	out << "\n## Threads, and their zones by total time\n";
 	for (const trace::Track &track : tracks) {

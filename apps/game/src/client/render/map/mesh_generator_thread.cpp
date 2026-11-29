@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013, 2017 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "library/trace/trace.h"
 #include "src/client/render/map/mesh_generator_thread.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/profiler.h"
@@ -32,6 +33,7 @@ QueuedMeshUpdate::~QueuedMeshUpdate()
 
 void QueuedMeshUpdate::retrieveBlocks(Map *map, u16 cell_size)
 {
+	TF_ZONE("Mesh queue: read blocks");
 	const size_t total = size_t(cell_size + 2 * MESH_HALO) * (cell_size + 2 * MESH_HALO) * (cell_size + 2 * MESH_HALO_Y);
 	if (map_blocks.empty())
 		map_blocks.resize(total);
@@ -55,10 +57,8 @@ void QueuedMeshUpdate::retrieveBlocks(Map *map, u16 cell_size)
 	}
 	shapes.clear();
 	for (MapBlock *block : map_blocks)
-		if (block)
-			block->m_shapes.each([&](v3s16 rel, const shape::Shape &s) {
-				shapes.emplace_back(block->getPosRelative() + rel, s);
-			});
+		if (block && !block->m_shapes.empty())
+			shapes.emplace_back(block->getPosRelative(), block->m_shapes.held());
 	// and where their ground stands (ground::Rises)
 	rises.clear();
 	for (MapBlock *block : map_blocks)
@@ -66,16 +66,6 @@ void QueuedMeshUpdate::retrieveBlocks(Map *map, u16 cell_size)
 			block->m_rises.each([&](v3s16 rel, int rise) {
 				rises.emplace_back(block->getPosRelative() + rel, s8(rise));
 			});
-	// a plant's drawn by the mesh its foot's in (it reaches past it: MOST_GROUND_REACH)
-	sprigs.clear();
-	for (MapBlock *block : map_blocks)
-		if (block) {
-			const v3s16 b = block->getPos();
-			if (b.X >= p.X && b.Y >= p.Y && b.Z >= p.Z && b.X < p.X + cell_size && b.Y < p.Y + cell_size && b.Z < p.Z + cell_size)
-				block->m_sprigs.each([&](v3s16 rel, const sprig::Sprig &s) {
-					sprigs.emplace_back(block->getPosRelative() + rel, s);
-				});
-		}
 
 	// Terraverse: the border past an atlas's seams, read now (this is the
 	// main thread; meshes are made on others)
@@ -83,6 +73,7 @@ void QueuedMeshUpdate::retrieveBlocks(Map *map, u16 cell_size)
 	read.clear();
 	atlas = map->getAtlas();
 	if (atlas) {
+		TF_ZONE("Mesh queue: read seams");
 		// every node the mesh reads that isn't a cell (seam: over
 		// a seam, or the gap between shells, which can lie inside a block)
 		// is what lies across (Atlas::rim). Grids don't line up over a seam:
@@ -152,9 +143,9 @@ void QueuedMeshUpdate::fill(MeshMakeData *data) const
 	for (const auto &[pos, faces] : cuts)
 		data->m_cuts.emplace(pos, faces);
 	data->m_shapes.clear();
-	for (const auto &[pos, s] : shapes)
-		data->m_shapes.emplace(pos, s);
-	data->m_sprigs = sprigs;
+	for (const auto &[origin, held] : shapes)
+		for (const auto &[k, s] : *held)
+			data->m_shapes.emplace(origin + shape::Shapes::nodeOf(k), s);
 	data->m_rises.clear();
 	for (const auto &[pos, r] : rises)
 		data->m_rises.emplace(pos, r);
@@ -317,6 +308,7 @@ bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server,
 		skip those.
 		Note: this can be extended with more precise checks in the future
 	*/
+	TF_ZONE("Mesh queue: skip empty");
 	if (from_neighbor && q->checkSkip(mesh_grid.cell_size)) {
 		assert(!ack_block_to_server);
 		m_urgents.erase(mesh_position);
@@ -604,6 +596,24 @@ MeshUpdateManager::MeshUpdateManager(Client *client):
 void MeshUpdateManager::updateBlock(Map *map, v3s16 p, bool ack_block_to_server,
 		bool urgent, bool update_neighbors)
 {
+	// Terraverse: what can wait is asked once, and queued at the frame's end (mesh_asks.h)
+	if (!urgent) {
+		if (!map->getBlockNoCreateNoEx(p)) {
+			warningstream << "Update requested for non-existent block at " << p << std::endl;
+			return;
+		}
+		m_asks.ask(p, ack_block_to_server, false);
+		if (update_neighbors) {
+			for (v3s16 dp : g_26dirs)
+				m_asks.ask(p + dp, false, true);
+			for (s16 dy = 2; dy <= MESH_HALO_Y; dy++)
+				for (s16 dx = -1; dx <= 1; dx++)
+					for (s16 dz = -1; dz <= 1; dz++)
+						for (s16 sign : { -1, 1 })
+							m_asks.ask(p + v3s16(dx, sign * dy, dz), false, true);
+		}
+		return;
+	}
 	if (!m_queue_in.addBlock(map, p, ack_block_to_server, urgent, false)) {
 		warningstream << "Update requested for non-existent block at "
 				<< p << std::endl;
@@ -623,6 +633,40 @@ void MeshUpdateManager::updateBlock(Map *map, v3s16 p, bool ack_block_to_server,
 						m_queue_in.addBlock(map, p + v3s16(dx, sign * dy, dz), false, urgent, true);
 	}
 	deferUpdate();
+}
+
+void MeshUpdateManager::takeAsked(Map *map)
+{
+	size_t skipped = 0;
+	const bool any = m_asks.flush(getNodeBlockPos(m_camera), [&](v3s16 p, bool ack, bool neighbor) {
+		// asked only for a neighbour's sake, by a block that's never been meshed and isn't about to be: nothing to
+		// redo (as the map streams in, each block arriving asked 45 of these, most of them blocks not yet there)
+		if (neighbor && !ack) {
+			const MapBlock *block = map->getBlockNoCreateNoEx(p);
+			if (!block || (!block->mesh && block->meshes_made == 0 && !m_queue_in.coming(p))) {
+				skipped++;
+				return;
+			}
+		}
+		m_queue_in.addBlock(map, p, ack, false, neighbor);
+	});
+	trace::count("Mesh asks: skipped, nothing to redo [#]", (double)skipped, trace::Fold::Sum);
+	if (any)
+		deferUpdate();
+}
+
+bool MeshUpdateQueue::coming(v3s16 p)
+{
+	if (m_waiting.count(p))
+		return true;
+	const v3s16 at = m_client->getMeshGrid().getMeshPos(p);
+	MutexAutoLock lock(m_mutex);
+	if (m_inflight_blocks.count(at))
+		return true;
+	for (const QueuedMeshUpdate *q : m_queue)
+		if (q->p == at)
+			return true;
+	return false;
 }
 
 void MeshUpdateManager::takePrepared(Map *map)
@@ -676,6 +720,7 @@ void MeshUpdateManager::forceRegenerate(Map *map, const std::vector<v3s16> &pp)
 void MeshUpdateManager::clearAllQueues(bool finish)
 {
 	m_queue_in.clear(finish);
+	m_asks.clear(finish);
 
 	// Same problem as in MeshUpdateQueue::clear() here: we can't just blindly
 	// throw away results that the server expects to receive an ack for.

@@ -453,6 +453,11 @@ queue_full_break:
 	trace::count("Send: slots seen [#]", slots_seen, trace::Fold::Max);
 	trace::count("Send: slots in view [#]", slots_held, trace::Fold::Max);
 	trace::count("Send: shells [#]", d - d_start, trace::Fold::Max);
+	// how much the generator's been given, and how far out sending's got: idle Emerge threads with few queued is
+	// this loop not asking (sprint 131)
+	trace::count("Send: emerges queued [#]", (double)emerge->getQueueSize(), trace::Fold::Max);
+	trace::count("Send: shell reached [#]", (double)d, trace::Fold::Max);
+	trace::count("Send: blocks in flight [#]", (double)num_blocks_selected, trace::Fold::Max);
 
 	// If nothing was found for sending and nothing was queued for
 	// emerging, continue next time browsing from here

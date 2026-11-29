@@ -27,7 +27,6 @@
     "check:serve": "bash tests/checks/serve.sh",
     "check:registry": "bash tests/checks/registry.sh",
     "check:palette": "bash scripts/bake/palette.sh --check",
-    "check:motion": "python3 -I scripts/bake/motion/bake.py --check",
     "check:atlas-world": "bash tests/checks/atlas-world.sh",
     "check:atlas-land": "bash tests/checks/atlas-land.sh",
     "check:atlas-seams": "bash tests/checks/atlas-seam.sh",
@@ -38,10 +37,10 @@
     "check:ui": "bash tests/checks/ui.sh",
 
     "palette": "bash scripts/bake/palette.sh",
-    "bake:motion": "python3 -I scripts/bake/motion/bake.py",
-    "sweep:motion": "python3 -I scripts/bake/motion/bake.py --sweep",
+    "sweep:motion": "python3 -I scripts/bake/motion/sweep.py",
     "pose-sheet": "bash library/figure/tools/pose-sheet.sh",
     "perf:gen": "bash tests/checks/perf-gen.sh",
+    "perf:flora": "bun tests/checks/perf-flora/index.ts",
     "perf:planetarium": "bun tests/checks/perf-planetarium/index.ts",
     "shots:map": "bash scripts/map-shots.sh",
 

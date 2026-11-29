@@ -189,6 +189,9 @@ private:
 	u8 stanceNow() const; // Terraverse
 	std::string generateStanceCommand() const;
 	u8 m_stance_sent = 0;
+	std::string heldNow() const; // Terraverse: the wielded item's name, for other players' figures
+	std::string generateHeldCommand() const;
+	std::string m_held_sent;
 
 	RemotePlayer *m_player = nullptr;
 	// Extra variable because during shutdown m_player is unavailable, but we still need to know.

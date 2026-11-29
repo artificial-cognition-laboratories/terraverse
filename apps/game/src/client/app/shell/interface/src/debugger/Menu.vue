@@ -44,7 +44,7 @@ onUnmounted(() => document.removeEventListener("pointerdown", outside, true))
 }
 button {
     display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 10px 0 8px;
-    border: 0; border-radius: 4px; background: none; color: var(--dt-ink); font: inherit; font-size: 13px; text-align: left; cursor: default;
+    border: 0; border-radius: var(--radius); background: none; color: var(--dt-ink); font: inherit; text-align: left; cursor: default;
 }
 button:hover { background: var(--dt-menu-hover); }
 .check { width: 12px; flex: none; color: var(--dt-ink); }

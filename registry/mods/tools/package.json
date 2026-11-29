@@ -1,0 +1,9 @@
+{
+    "name": "@terraverse/tools",
+    "version": "0.1.0",
+    "description": "The first tools: a flint axe and a bronze pickaxe, each a shape of real materials. Their pictures are drawn from what they are.",
+    "type": "module",
+    "exports": {
+        ".": "./server/main.ts"
+    }
+}

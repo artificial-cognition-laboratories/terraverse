@@ -128,6 +128,7 @@ std::string PlayerSAO::getClientInitializationData(u16 protocol_version)
 	append_message(generateUpdateAttachmentCommand());
 	append_message(generateUpdatePhysicsOverrideCommand());
 	append_message(generateStanceCommand());
+	append_message(generateHeldCommand());
 
 	for (const auto &id : getAttachmentChildIds()) {
 		if (ServerActiveObject *obj = m_env->getActiveObject(id)) {
@@ -304,6 +305,10 @@ void PlayerSAO::step(float dtime, bool send_recommended)
 		m_stance_sent = stance;
 		m_messages_out.emplace(getId(), true, generateStanceCommand());
 	}
+	if (std::string held = heldNow(); held != m_held_sent) {
+		m_held_sent = std::move(held);
+		m_messages_out.emplace(getId(), true, generateHeldCommand());
+	}
 
 	if (!m_physics_override_sent) {
 		m_physics_override_sent = true;
@@ -327,6 +332,21 @@ std::string PlayerSAO::generateStanceCommand() const
 	std::ostringstream os(std::ios::binary);
 	writeU8(os, AO_CMD_SET_STANCE);
 	writeU8(os, stanceNow());
+	return os.str();
+}
+
+std::string PlayerSAO::heldNow() const
+{
+	ItemStack selected;
+	getWieldedItem(&selected);
+	return selected.name;
+}
+
+std::string PlayerSAO::generateHeldCommand() const
+{
+	std::ostringstream os(std::ios::binary);
+	writeU8(os, AO_CMD_SET_HELD);
+	os << serializeString16(heldNow());
 	return os.str();
 }
 

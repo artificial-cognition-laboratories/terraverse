@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "library/movement/walk.h"
 #include "library/movement/tuning.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/porting.h"
@@ -499,7 +500,8 @@ void set_default_settings()
 	settings->setDefault("strict_protocol_version_checking", "false");
 	settings->setDefault("protocol_version_min", "1");
 	settings->setDefault("player_transfer_distance", "0");
-	settings->setDefault("max_simultaneous_block_sends_per_client", "50");
+	// Terraverse: at 50 the send loop sat at its limit the whole time you moved, and the generator idled (sprint 131)
+	settings->setDefault("max_simultaneous_block_sends_per_client", "150");
 
 	settings->setDefault("motd", "");
 	settings->setDefault("max_users", "15");
@@ -557,7 +559,7 @@ void set_default_settings()
 	settings->setDefault("movement_acceleration_default", "3");
 	settings->setDefault("movement_acceleration_air", "2");
 	settings->setDefault("movement_acceleration_fast", "10");
-	settings->setDefault("movement_speed_walk", "3.5"); // Terraverse (sprint 105): a person's jog
+	settings->setDefault("movement_speed_walk", ftos(movement::WALK)); // Terraverse: a person's walk
 	settings->setDefault("movement_speed_crouch", "1.35");
 	settings->setDefault("movement_speed_fast", "20");
 	settings->setDefault("movement_speed_climb", "3");

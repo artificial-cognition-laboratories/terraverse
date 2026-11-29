@@ -21,11 +21,20 @@ namespace sprig {
 
 struct Sprig
 {
-	u32 forest = 0; // its world's seed (flora::forestFor)
+	u32 forest = 0; // its world's seed (flora::Forest)
 	u32 id = 0;     // flora::Forest::idOf
-	u8 pose = 0;    // quarter turns (bits 0–1), mirrored (bit 2)
+	u8 pose = 0;    // quarter turns (bits 0–1), mirrored (bit 2), a tree's crown (CROWN), its rise (bits 4–7)
+	// A tree's: its wood is the map's, and what's drawn here is the rest (its leaves, twigs, flowers).
+	static constexpr u8 CROWN = 8;
 	int turn() const { return pose & 3; }
 	bool mirror() const { return pose & 4; }
+	bool crown() const { return pose & CROWN; }
+	// Sixteenths its foot stands over the floor of its node (−8..7): the ground's own (terra::Column::rise), less one node
+	int rise() const { return (int)(s8)(pose & 0xF0) >> 4; } // (four bits, signed: what's kept from before it's 0)
+	static u8 poseOf(int turn, bool mirror, bool crown, int rise)
+	{
+		return (u8)((turn & 3) | (mirror ? 4 : 0) | (crown ? CROWN : 0) | ((rise & 15) << 4));
+	}
 	bool operator==(const Sprig &o) const { return forest == o.forest && id == o.id && pose == o.pose; }
 };
 

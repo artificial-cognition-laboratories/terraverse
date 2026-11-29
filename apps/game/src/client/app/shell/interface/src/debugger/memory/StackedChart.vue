@@ -161,14 +161,14 @@ function draw() {
     for (const m of props.marks) {
         if (m.ms < startMs || m.ms > endMs) continue
         const mx = Math.round(xOf(m.ms)) + 0.5
-        g.strokeStyle = "rgb(255 210 120 / 0.55)"
+        g.strokeStyle = "rgb(201 162 94 / 0.55)"
         g.setLineDash([2, 3])
         g.beginPath()
         g.moveTo(mx, HEAD)
         g.lineTo(mx, props.height)
         g.stroke()
         g.setLineDash([])
-        g.fillStyle = "rgb(255 210 120 / 0.8)"
+        g.fillStyle = "rgb(201 162 94 / 0.8)"
         g.fillText(m.label, mx + 3, floor - 2)
     }
     if (props.cursor !== null && props.cursor >= startMs && props.cursor <= endMs) {

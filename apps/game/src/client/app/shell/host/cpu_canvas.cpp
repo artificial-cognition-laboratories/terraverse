@@ -42,13 +42,13 @@ Canvas::Painted CpuCanvas::taken()
 	return out;
 }
 
-std::unique_ptr<Canvas> makeCanvas(video::IVideoDriver *driver, bool gpu, const char *page)
+std::unique_ptr<Canvas> makeCanvas(video::IVideoDriver *driver, bool gpu, const char *page, Glass glass)
 {
 	if (!gpu) {
 		infostream << "shell: " << page << " drawn in software (shell_gpu off)" << std::endl;
 		return std::make_unique<CpuCanvas>(driver);
 	}
-	GpuCanvas::Boot boot = GpuCanvas::boot();
+	GpuCanvas::Boot boot = GpuCanvas::boot(glass);
 	if (boot.canvas) {
 		infostream << "shell: " << page << "'s frames shared from Chromium's GPU" << std::endl;
 		return std::move(boot.canvas);

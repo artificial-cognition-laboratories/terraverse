@@ -127,6 +127,7 @@ ItemDefinition& ItemDefinition::operator=(const ItemDefinition &def)
 	wield_image = def.wield_image;
 	wield_overlay = def.wield_overlay;
 	wield_scale = def.wield_scale;
+	voxels = def.voxels;
 	stack_max = def.stack_max;
 	usable = def.usable;
 	liquids_pointable = def.liquids_pointable;
@@ -175,6 +176,7 @@ void ItemDefinition::reset()
 	palette_image.clear();
 	color = video::SColor(0xFFFFFFFF);
 	wield_scale = v3f(1.0f);
+	voxels.reset();
 	stack_max = 99;
 	usable = false;
 	liquids_pointable = false;
@@ -269,6 +271,11 @@ void ItemDefinition::serialize(std::ostream &os, u16 protocol_version) const
 	} else {
 		writeU8(os, 0);
 	}
+
+	// protocol_version >= 110 (Terraverse): its voxels, if it has them
+	writeU8(os, voxels.has_value());
+	if (voxels)
+		voxels->serialize(os);
 }
 
 void ItemDefinition::deSerialize(std::istream &is, u16 protocol_version)
@@ -369,6 +376,14 @@ void ItemDefinition::deSerialize(std::istream &is, u16 protocol_version)
 
 		if (readU8(is)) // "have wear bar params"
 			wear_bar_params = WearBarParams::deserialize(is);
+
+		if (readU8(is)) { // Terraverse, protocol 110: its voxels
+			try {
+				voxels = voxels::Voxels::deSerialize(is);
+			} catch (const voxels::Error &e) {
+				throw SerializationError(name + ": " + e.what());
+			}
+		}
 
 		//if (!canRead(is))
 		//	break;

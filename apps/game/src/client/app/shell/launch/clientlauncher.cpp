@@ -98,7 +98,8 @@ ClientLauncher::~ClientLauncher()
 	m_local_servers.reset();
 	m_figures.reset();
 	m_wiki.reset();
-	m_motion_picks.reset();
+	m_motion_browser.reset();
+	m_motion_preview.reset();
 	// Its texture and IME element belong to the device about to be deleted.
 	m_shell.reset();
 #endif
@@ -199,8 +200,10 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 	g_settings->registerChangedCallback("ui_scale", [](const std::string &, void *data) {
 		static_cast<ClientLauncher *>(data)->m_shell->chooseUiScale(g_settings->getFloat("ui_scale"));
 	}, this);
-	m_motion_picks = std::make_unique<shell::MotionPicks>(shell::MotionPicks::Opts{
-		.inspectors = m_shell->inspectors(), .library = *m_motion, .picks = motionPicksPath() });
+	m_motion_browser = std::make_unique<shell::MotionBrowser>(shell::MotionBrowser::Opts{
+		.inspectors = m_shell->inspectors(), .library = *m_motion, .staged = motionStagedPath(), .source = motionSourcePath() });
+	m_motion_preview = std::make_unique<shell::MotionPreview>(shell::MotionPreview::Opts{
+		.inspectors = m_shell->inspectors(), .debugger = m_shell->debugger(), .library = *m_motion });
 	m_wiki = std::make_unique<shell::Wiki>(*m_shell, *m_motion); // answers in the menu and in game alike
 	m_figures = std::make_unique<shell::Figures>(shell::Figures::Opts{ /* shell */ *m_shell, /* motion */ *m_motion });
 	// the Library's verbs, in the menu and in a world alike

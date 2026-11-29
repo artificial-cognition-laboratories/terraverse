@@ -166,11 +166,14 @@ private:
 	void drawSolidNode();
 	void drawCutFace(); // Terraverse
 	// Terraverse: natural loose ground's shape (ground::Ground)
-	std::optional<ground::Top> groundTop(v3s16 p) const;
+	// Its top, if it's smoothed ground; held by the generator (never copied: a top's ~600 bytes, asked for many times
+	// a node)
+	const ground::Top *groundTop(v3s16 p) const;
 	std::optional<ground::Top> findGroundTop(v3s16 p) const; // groundTop, worked out
 	// Each node's top, once a mesh: a node's asked of by itself and its six neighbours, and each
 	// asking walks its column (a buried block: 28 000 walks, 100–200 ms)
 	mutable std::unordered_map<v3s16, std::optional<ground::Top>> m_tops;
+	mutable std::vector<const std::optional<ground::Top> *> m_top_at; // m_tops' by the area's index, once asked
 	// ... and each column's surface, once: every block under it reads it for its slice
 	mutable std::unordered_map<v3s16, std::optional<ground::Top>> m_surfaces;
 	void drawGround(const ground::Top &top);
@@ -178,9 +181,10 @@ private:
 	std::array<std::array<int, shape::STEPS>, 4> wallBottoms(const ground::Top &top, const bool (&open)[4]) const;
 	// Terraverse: a cut node's sixteenths (MeshMakeData::m_shapes)
 	const shape::Shape *cutShape(v3s16 p) const;
+	// ... by each node of the area, found once: asked of several times a node, the map's lookups were 8% of the
+	// game's time (sprint 131's profile); past the area, looked up as before
+	std::vector<const shape::Shape *> m_shape_at;
 	void drawShape(const shape::Shape &s);
-	// Terraverse: the small plants footed in the area (sprig::Sprig)
-	void drawSprigs();
 	// Terraverse: a quad of sixteenths facing `face` (tile_dirs), wound to
 	// face it; lit smoothly, or with `flat`
 	void voxelQuad(const TileSpec &tile, int face, std::array<v3f, 4> q,

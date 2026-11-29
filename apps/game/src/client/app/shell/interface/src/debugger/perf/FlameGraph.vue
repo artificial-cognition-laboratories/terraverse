@@ -60,7 +60,7 @@ function hatching(g: CanvasRenderingContext2D) {
     tile.width = tile.height = 6
     const t = tile.getContext("2d")
     if (!t) throw new Error("perf: no 2d context for the hatching")
-    t.strokeStyle = "rgb(255 255 255 / 0.09)"
+    t.strokeStyle = "rgb(231 237 244 / 0.05)"
     t.beginPath()
     t.moveTo(0, 6)
     t.lineTo(6, 0)
@@ -105,7 +105,7 @@ function drawRuler() {
     }
     const frames = framesInView()
     const room = frames.length > 0 && width.value / frames.length > 44
-    g.fillStyle = "rgb(120 180 255 / 0.75)"
+    g.fillStyle = "rgb(108 159 216 / 0.75)"
     for (const f of frames) {
         const x = Math.round(xOf(f.start)) + 0.5
         g.fillRect(x, 12, 1, RULER - 12)
@@ -140,7 +140,7 @@ function draw() {
             g.fillStyle = hatching(g)
             g.fillRect(xOf(frames[0]!.start), body, xOf(frames[frames.length - 1]!.end) - xOf(frames[0]!.start), ROW - 1)
         }
-        g.fillStyle = "rgb(120 180 255 / 0.12)"
+        g.fillStyle = "rgb(108 159 216 / 0.12)"
         for (const f of frames) g.fillRect(Math.round(xOf(f.start)), body, 1, bodyHeight)
 
         lane.rows.forEach((row, depth) => {
@@ -167,7 +167,7 @@ function draw() {
                     g.beginPath()
                     g.rect(x, y, drawn - 2, ROW)
                     g.clip()
-                    g.fillStyle = "#111115"
+                    g.fillStyle = "#070b11"
                     g.fillText(`${name}  ${unit(row.ends[i]! - row.starts[i]!)}`, x + 4, y + ROW / 2)
                     g.restore()
                 }

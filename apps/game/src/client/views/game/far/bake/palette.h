@@ -60,8 +60,7 @@ private:
 	std::unordered_map<content_t, Look> m_looks;
 };
 
-// Every block a planet's content names: what it can put in view, and the
-// ground its species grow on.
+// Every block a planet's content names: what it can put in view.
 std::vector<content_t> blocksIn(const Content &content);
 
 } // namespace far

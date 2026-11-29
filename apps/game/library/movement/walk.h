@@ -84,26 +84,30 @@ struct StanceInfo
 	float eye_drop;    // nodes: the view below standing
 	float eye_forward; // nodes: and ahead of the feet
 };
+// How fast a person goes: a walk (nodes/s, a person's), and a run, × that (5.6 nodes/s). Everything that walks reads these.
+constexpr float WALK = 1.4f, RUN = 4.0f;
+// (each stance as fast as it was when walking was a jog, 3.5 nodes/s: crouched 1.75, prone 0.875, the rest 3.5)
+constexpr float JOG = 3.5f / WALK;
 constexpr StanceInfo STANCES[] = {
 	{ 0, 1, true, 0, 0 },
-	{ 1.2f, 0.5f, true, 0.6f, 0.08f },
-	{ 0.7f, 0.25f, false, 1.2f, 0.28f },
-	{ 0.9f, 1, true, 0.75f, 0.1f },
-	{ 0.9f, 1, false, 0.8f, 0.1f },
-	{ 0.9f, 1, false, 0.3f, 0 },
-	{ 0.9f, 1, false, 0.3f, 0 },
-	{ 1.2f, 1, false, 0, 0 },
-	{ 1.2f, 1, false, 0, 0 },
+	{ 1.2f, 0.5f * JOG, true, 0.6f, 0.08f },
+	{ 0.7f, 0.25f * JOG, false, 1.2f, 0.28f },
+	{ 0.9f, JOG, true, 0.75f, 0.1f },
+	{ 0.9f, JOG, false, 0.8f, 0.1f },
+	{ 0.9f, JOG, false, 0.3f, 0 },
+	{ 0.9f, JOG, false, 0.3f, 0 },
+	{ 1.2f, JOG, false, 0, 0 },
+	{ 1.2f, JOG, false, 0, 0 },
 	{ 0.7f, 0, false, 1.2f, 0.28f },
 };
 inline const StanceInfo &stanceInfo(Stance s) { return STANCES[(int)s]; }
 
 struct Gait
 {
-	float walk = 3.5f;       // nodes/s: a jog, as a person goes
+	float walk = WALK;       // nodes/s
 	float run = 1;           // × walk at most when running (sprint: the caller's)
-	float start = 18;        // nodes/s² up to walking speed
-	float push_on = 5;       // nodes/s² from walking up to running
+	float start = WALK / 0.2f; // nodes/s² up to walking speed: there in a fifth of a second
+	float push_on = 7;       // nodes/s² from walking up to running: a run in about 0.6 s, through a jog
 	float brake = 28;        // nodes/s² slowing (letting go, or turning back)
 	float air = 3;           // nodes/s² steering in the air
 	float air_reach = 1.5f;  // nodes/s: only slower than this can it steer at all. A jump's a throw:

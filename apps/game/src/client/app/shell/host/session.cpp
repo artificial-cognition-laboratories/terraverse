@@ -242,8 +242,16 @@ void Session::update(const HudView &view)
 	m_ui.update();
 	m_chat.update();
 	{
-		TF_ZONE("UI: item icons warmed");
-		m_items.warm(3.f); // the creative inventory's icons, a few each frame, before it's opened
+		// the creative inventory's icons drawn before it's opened, one at a time, only in a frame with room to spare
+		// (each is 1.5–3 ms: at a few a frame they were a tenth of every frame till they were done; at one a frame,
+		// every frame for the whole session: sprint 132)
+		const u64 now = porting::getTimeUs();
+		const bool spare = m_last_update > 0 && now - m_last_update < ICONS_WHEN_UNDER_US;
+		m_last_update = now;
+		if (spare) {
+			TF_ZONE("UI: item icons warmed");
+			m_items.warm(0.f); // (one, whatever it takes)
+		}
 	}
 	// the planet made ready as soon as the world's known, so V shows it at once
 	if (!m_prepared && !m_planetarium.shown() && m_client->getAtlas() && m_client->getHorizon()) {

@@ -108,7 +108,7 @@ struct Shell::Impl
 		opts(o),
 		item_dir(o.cache_dir + "/items"),
 		contents_dir(o.cache_dir + "/contents"),
-		canvas(makeCanvas(o.driver, o.gpu, "the page")),
+		canvas(makeCanvas(o.driver, o.gpu, "the page", Glass::Frosted)),
 		input(o.cursor, *canvas, viewport),
 		ui_scale({ /*density*/ o.scale, /*chosen*/ o.ui_scale }),
 		ime(o.guienv),
@@ -593,6 +593,11 @@ void Shell::serverInfo(std::function<Json::Value()> describe)
 Inspectors &Shell::inspectors()
 {
 	return m->debugger->inspectors();
+}
+
+Debugger &Shell::debugger()
+{
+	return *m->debugger;
 }
 
 void Shell::chooseUiScale(float chosen)

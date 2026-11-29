@@ -77,6 +77,8 @@ public:
 			return TextureMultisampleSupported;
 		case EVDF_TEXTURE_2D_ARRAY:
 			return Texture2DArraySupported;
+		case EVDF_INSTANCING:
+			return InstancingSupported;
 		case EVDF_RENDER_TO_FLOAT_TEXTURE:
 			return RenderToFloatTextureSupported;
 		default:
@@ -180,6 +182,7 @@ public:
 	bool BlendMinMaxSupported = false;
 	bool TextureMultisampleSupported = false;
 	bool Texture2DArraySupported = false;
+	bool InstancingSupported = false; // Terraverse: drawInstanced
 	bool KHRDebugSupported = false;
 	bool RenderToFloatTextureSupported = false;
 	u32 MaxLabelLength = 0;

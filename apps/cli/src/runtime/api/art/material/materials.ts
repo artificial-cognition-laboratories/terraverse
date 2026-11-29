@@ -1,0 +1,88 @@
+import type { Rgba } from "../../../../image"
+import { reader } from "../../read"
+import type { Pattern } from "./pattern"
+
+/** A material: a substance, and how it looks. What it weighs and how it breaks come from the substance. */
+export type Material = {
+    readonly matter: string
+    readonly ramp: readonly Rgba[]      // darkest first
+    readonly rough: number
+    readonly metal: number
+    readonly glow: boolean
+    readonly pattern: Pattern
+    readonly seed: number
+}
+
+const read = reader("ART_INVALID")
+const AXES = { x: 0, y: 1, z: 2 } as const
+const KEYS = new Set(["matter", "base", "pattern", "rough", "metal", "glow", "seed"])
+const PATTERNS = new Set(["blotch", "grain", "crystals", "bricks", "speck", "flicker"])
+
+/**
+ * Materials — what art.material makes: a handle the mod holds and passes to shapes and
+ * faces, and the checked Material behind it. A handle is only ever one we made.
+ */
+export function Materials(_opts: Record<string, never>) {
+    const known = new WeakMap<object, Material>()
+
+    function create(def: unknown): object {
+        const d = read.object(def, "art.material takes { matter, base, pattern?, rough?, metal?, glow?, seed? }")
+        for (const k of Object.keys(d)) if (!KEYS.has(k)) throw read.invalid(`art.material has no ${k}: it takes ${[...KEYS].join(", ")}`)
+        if (typeof d.matter !== "string" || !/^[a-z0-9_:]+$/.test(d.matter)) throw read.invalid(`matter is the substance it's made of ("wood", "bronze"), not ${JSON.stringify(d.matter)}`)
+        if (!Array.isArray(d.base) || d.base.length < 1 || d.base.length > 8) throw read.invalid("base is 1 to 8 colours, darkest first")
+        const m: Material = {
+            matter: d.matter,
+            ramp: d.base.map((c: unknown, i) => read.hex(c, `base[${i}]`)),
+            rough: read.number(d.rough ?? 0.8, "rough", 0, 1),
+            metal: read.number(d.metal ?? 0, "metal", 0, 1),
+            glow: flag(d.glow, "glow"),
+            pattern: pattern(d.pattern),
+            seed: read.number(d.seed ?? 1, "seed", 0, 1e9),
+        }
+        const handle = Object.freeze({ matter: m.matter })
+        known.set(handle, m)
+        return handle
+    }
+
+    /** The material behind a handle, or `fail` saying where it was expected. */
+    function of(v: unknown, fail: (detail: string) => Error, at: string): Material {
+        const m = typeof v === "object" && v !== null ? known.get(v) : undefined
+        if (!m) throw fail(`${at} is what art.material returns`)
+        return m
+    }
+
+    return { create: create, of: of }
+}
+
+export type MaterialsT = ReturnType<typeof Materials>
+
+function flag(v: unknown, at: string): boolean {
+    if (v !== undefined && typeof v !== "boolean") throw read.invalid(`${at} is true or false`)
+    return v === true
+}
+
+function pattern(v: unknown): Pattern {
+    if (v === undefined) return { blotch: 0.5, grain: null, crystals: null, bricks: null, speck: 0, flicker: 0 }
+    const p = read.object(v, "pattern is { blotch?, grain?, crystals?, bricks?, speck?, flicker? }")
+    for (const k of Object.keys(p)) if (!PATTERNS.has(k)) throw read.invalid(`pattern has no ${k}: it takes ${[...PATTERNS].join(", ")}`)
+    const g = p.grain === undefined ? null : read.object(p.grain, "pattern.grain is { along, scale, wobble?, lines? }")
+    const c = p.crystals === undefined ? null : read.object(p.crystals, "pattern.crystals is { size, mix }")
+    const b = p.bricks === undefined ? null : read.object(p.bricks, "pattern.bricks is { w, h, mortar? }")
+    return {
+        blotch: read.number(p.blotch ?? 0.5, "pattern.blotch", 0, 1),
+        grain: g && {
+            along: AXES[read.oneOf(g.along ?? "y", "pattern.grain.along", ["x", "y", "z"] as const)],
+            scale: read.number(g.scale ?? 2.5, "pattern.grain.scale", 0.5, 16),
+            wobble: read.number(g.wobble ?? 0.3, "pattern.grain.wobble", 0, 1),
+            lines: read.number(g.lines ?? 0.2, "pattern.grain.lines", 0, 1),
+        },
+        crystals: c && { size: read.number(c.size ?? 1.5, "pattern.crystals.size", 0.5, 16), mix: read.number(c.mix ?? 0.5, "pattern.crystals.mix", 0, 1) },
+        bricks: b && {
+            w: read.number(b.w ?? 4, "pattern.bricks.w", 1, 16),
+            h: read.number(b.h ?? 2.5, "pattern.bricks.h", 1, 16),
+            mortar: read.number(b.mortar ?? 0.5, "pattern.bricks.mortar", 0, 4),
+        },
+        speck: read.number(p.speck ?? 0, "pattern.speck", 0, 1),
+        flicker: read.number(p.flicker ?? 0, "pattern.flicker", 0, 1),
+    }
+}

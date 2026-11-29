@@ -22,6 +22,9 @@ struct GpuPrograms
 
 	// `external`: the GL takes GL_OES_EGL_image_external, so try the copy that samples it
 	static GpuPrograms compile(bool es, bool external);
+	// One more program on the same quad (its vertex stage: `rect`, `corner`), for a pass of the
+	// shell's own (edge_glow.h): 0, and why in `failed`, if it won't compile.
+	static unsigned program(bool es, const char *fragment, std::string &failed);
 	void release();
 	bool ready() const { return show_program && copy_2d && mask_program && shrink_program && smear_program; }
 	bool hasExternal() const { return copy_external != 0; }

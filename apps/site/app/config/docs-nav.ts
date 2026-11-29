@@ -88,6 +88,8 @@ const modFolder: DocsNavItem = {
  */
 const serverApi: DocsNavItem[] = [
     { title: "content", path: "/docs/mods/api/content" },
+    { title: "shape", path: "/docs/mods/api/shape" },
+    { title: "art", path: "/docs/mods/api/art" },
     {
         title: "game",
         path: "/docs/mods/api/game",

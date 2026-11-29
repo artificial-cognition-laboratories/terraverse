@@ -11,7 +11,7 @@ namespace movement {
 namespace {
 
 // A person, as the game's player box and server/player.cpp's sprint have it.
-constexpr float RADIUS = 0.3f, HEIGHT = 1.77f, SPRINT = 1.6f, GRAVITY = 9.81f, AIR = 1.2f;
+constexpr float RADIUS = 0.3f, HEIGHT = 1.77f, GRAVITY = 9.81f, AIR = 1.2f;
 
 } // namespace
 
@@ -204,7 +204,7 @@ void Actor::update(float dt)
 		in.yaw = m_on.yaw;
 		in.jump = m_on.jump;
 		in.asked = m_on.prone ? Stance::PRONE : m_on.crouch ? Stance::CROUCH : Stance::STAND;
-		in.run = m_on.run ? SPRINT : 1;
+		in.run = m_on.run ? RUN : 1;
 		const Stance before = m_mover->stance();
 		m_mover->step(in);
 		// Where its parts are now: the pose, where the mover's put it; or, down, wherever they've fallen.

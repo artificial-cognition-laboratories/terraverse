@@ -66,6 +66,7 @@ void COpenGL3Driver::initFeatures()
 	BlendMinMaxSupported = true;
 	TextureMultisampleSupported = true;
 	Texture2DArraySupported = true;
+	InstancingSupported = isVersionAtLeast(3, 3) && GL.DrawElementsInstanced && GL.VertexAttribDivisor;
 	KHRDebugSupported = isVersionAtLeast(4, 6) || queryExtension("GL_KHR_debug");
 	if (KHRDebugSupported)
 		MaxLabelLength = GetInteger(GL.MAX_LABEL_LENGTH);

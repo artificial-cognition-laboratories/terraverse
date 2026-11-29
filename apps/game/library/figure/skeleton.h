@@ -63,6 +63,9 @@ public:
 	explicit Posing(const Library &library) : m_strides(library), m_moves(library) {}
 	using Ground = std::function<float(v3f)>;     // the ground under a place (figure's frame), against its feet
 	using Clear = std::function<v3f(v3f, float)>; // how far a ball there has to go to be out of what's solid
+	// Any move in the catalogue, played through as recorded (the debugger's preview: Moves::play).
+	void play(const std::string &role) { m_moves.play(role); }
+	void pin(std::optional<std::string> stride) { m_strides.pin(std::move(stride)); } // (Strides::pin)
 	const Strides &strides() const { return m_strides; } // what it's playing of a person's stride (the debugger shows it)
 	const Moves &moves() const { return m_moves; }
 	// As it was last posed: how it was held, going (figure's frame, nodes/s), off the ground.

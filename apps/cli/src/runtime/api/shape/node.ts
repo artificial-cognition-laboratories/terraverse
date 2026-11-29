@@ -1,0 +1,180 @@
+import type { Material } from "../art/material"
+import { bounds, vec, type Bounds, type Turn, type V3 } from "./vec"
+
+/** What a shape says about a point: how far to its surface (negative inside), what's there, and where in that part's own frame. */
+export type Hit = { readonly d: number; readonly mat: Material; readonly local: V3 }
+
+/** A shape as the renderer sees it: a distance field, and the box it stays inside. */
+export type Node = { readonly sdf: (p: V3) => Hit; readonly bounds: Bounds }
+
+/**
+ * node — shapes as signed distance fields, built from checked values. Each primitive's
+ * `local` is its own frame, so a material's grain runs along a haft however it's turned.
+ */
+export const node = {
+    box(o: { at: V3; size: V3; bevel: number; turn: Turn | null; mat: Material }): Node {
+        const half = vec.scale(o.size, 0.5), b = o.bevel
+        return {
+            sdf: (p) => {
+                const l = vec.into(p, o.at, o.turn)
+                const q: V3 = [Math.abs(l[0]) - half[0] + b, Math.abs(l[1]) - half[1] + b, Math.abs(l[2]) - half[2] + b]
+                const d = vec.len([Math.max(q[0], 0), Math.max(q[1], 0), Math.max(q[2], 0)]) + Math.min(Math.max(q[0], q[1], q[2]), 0) - b
+                return { d: d, mat: o.mat, local: vec.add(l, half) }
+            },
+            bounds: placed(bounds.of([vec.scale(half, -1), half], 0), o.at, o.turn),
+        }
+    },
+
+    /** A rod from one point to another, its radius going from r to r2. Its frame runs along it in y. */
+    capsule(o: { from: V3; to: V3; r: number; r2: number; mat: Material }): Node {
+        const ba = vec.sub(o.to, o.from), bb = vec.dot(ba, ba), L = Math.sqrt(bb)
+        const side = vec.norm([-ba[1], ba[0], 0])
+        return {
+            sdf: (p) => {
+                const pa = vec.sub(p, o.from)
+                const h = Math.min(1, Math.max(0, vec.dot(pa, ba) / bb))
+                const r = o.r + (o.r2 - o.r) * h
+                return { d: (vec.len(vec.sub(pa, vec.scale(ba, h))) - r) * 0.95, mat: o.mat, local: [vec.dot(pa, side), h * L, pa[2]] }
+            },
+            bounds: bounds.of([o.from, o.to], Math.max(o.r, o.r2)),
+        }
+    },
+
+    cylinder(o: { at: V3; r: number; h: number; axis: 0 | 1 | 2; turn: Turn | null; mat: Material }): Node {
+        return {
+            sdf: (p) => {
+                const l = vec.into(p, o.at, o.turn)
+                const dr = Math.hypot(l[(o.axis + 1) % 3]!, l[(o.axis + 2) % 3]!) - o.r, dh = Math.abs(l[o.axis]) - o.h / 2
+                return { d: Math.min(Math.max(dr, dh), 0) + Math.hypot(Math.max(dr, 0), Math.max(dh, 0)), mat: o.mat, local: l }
+            },
+            bounds: bounds.of([o.at], Math.hypot(o.r, o.h / 2)),
+        }
+    },
+
+    sphere(o: { at: V3; r: number; mat: Material }): Node {
+        return { sdf: (p) => ({ d: vec.len(vec.sub(p, o.at)) - o.r, mat: o.mat, local: vec.sub(p, o.at) }), bounds: bounds.of([o.at], o.r) }
+    },
+
+    /** A bar bent round a centre in x,y from one angle to another (degrees, 0 right, 90 up), thinning toward both ends. */
+    arc(o: { at: V3; radius: number; r: number; from: number; to: number; taper: number; depth: number; mat: Material }): Node {
+        const a0 = (o.from * Math.PI) / 180, a1 = (o.to * Math.PI) / 180, mid = (a0 + a1) / 2
+        const lo = Math.min(a0, a1), hi = Math.max(a0, a1)
+        return {
+            sdf: (p) => {
+                const q = vec.sub(p, o.at)
+                let a = Math.atan2(q[1], q[0])
+                while (a - mid > Math.PI) a -= 2 * Math.PI
+                while (a - mid < -Math.PI) a += 2 * Math.PI
+                const ac = Math.min(Math.max(a, lo), hi)
+                const t = (ac - a0) / (a1 - a0)
+                const e = vec.sub(q, [Math.cos(ac) * o.radius, Math.sin(ac) * o.radius, 0])
+                const r = o.r * (1 - o.taper * Math.abs(2 * t - 1) ** 2)
+                const d = vec.len([e[0], e[1], e[2] / o.depth]) * Math.min(1, o.depth) - r
+                return { d: d * 0.8, mat: o.mat, local: [Math.hypot(e[0], e[1]), t * o.radius * (hi - lo), q[2]] }
+            },
+            // the swept arc, sampled: its whole circle would frame a pick's head far too loosely
+            bounds: bounds.of(Array.from({ length: 33 }, (_, i) => {
+                const a = a0 + ((a1 - a0) * i) / 32
+                return vec.add(o.at, [Math.cos(a) * o.radius, Math.sin(a) * o.radius, 0])
+            }), o.r * Math.max(1, o.depth)),
+        }
+    },
+
+    /** An outline in x,y, its points in order either way round, given depth in z and its edges rounded by bevel. */
+    prism(o: { points: readonly (readonly [number, number])[]; depth: number; bevel: number; z: number; mat: Material }): Node {
+        const v = o.points, b = o.bevel
+        const box = bounds.of(v.map(([x, y]) => [x, y, o.z] as V3), 0)
+        return {
+            sdf: (p) => {
+                let d = Infinity, sign = 1
+                for (let i = 0, j = v.length - 1; i < v.length; j = i++) {
+                    const [xi, yi] = v[i]!, [xj, yj] = v[j]!
+                    const ex = xj - xi, ey = yj - yi, wx = p[0] - xi, wy = p[1] - yi
+                    const h = Math.max(0, Math.min(1, (wx * ex + wy * ey) / (ex * ex + ey * ey)))
+                    d = Math.min(d, (wx - ex * h) ** 2 + (wy - ey * h) ** 2)
+                    const c1 = p[1] >= yi, c2 = p[1] < yj, c3 = ex * wy > ey * wx
+                    if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) sign = -sign
+                }
+                const wx = sign * Math.sqrt(d) + b, wz = Math.abs(p[2] - o.z) - o.depth / 2 + b
+                const out = Math.min(Math.max(wx, wz), 0) + Math.hypot(Math.max(wx, 0), Math.max(wz, 0)) - b
+                return { d: out, mat: o.mat, local: [p[0] - box.lo[0], p[1] - box.lo[1], p[2] - o.z] }
+            },
+            bounds: { lo: [box.lo[0], box.lo[1], o.z - o.depth / 2], hi: [box.hi[0], box.hi[1], o.z + o.depth / 2] },
+        }
+    },
+
+    union(parts: readonly Node[]): Node {
+        return {
+            sdf: (p) => {
+                let best = parts[0]!.sdf(p)
+                for (let i = 1; i < parts.length; i++) {
+                    const h = parts[i]!.sdf(p)
+                    if (h.d < best.d) best = h
+                }
+                return best
+            },
+            bounds: parts.map(n => n.bounds).reduce(bounds.merge),
+        }
+    },
+
+    /** A union whose parts melt together over k. */
+    blend(k: number, parts: readonly Node[]): Node {
+        return {
+            sdf: (p) => {
+                let best = parts[0]!.sdf(p)
+                for (let i = 1; i < parts.length; i++) {
+                    const h = parts[i]!.sdf(p)
+                    const m = Math.max(0, Math.min(1, 0.5 + (0.5 * (h.d - best.d)) / k))
+                    const d = h.d * (1 - m) + best.d * m - k * m * (1 - m)
+                    best = m < 0.5 ? { d: d, mat: h.mat, local: h.local } : { d: d, mat: best.mat, local: best.local }
+                }
+                return best
+            },
+            bounds: grow(parts.map(n => n.bounds).reduce(bounds.merge), k),
+        }
+    },
+
+    /** a with b taken away. The cut face is a's. */
+    cut(a: Node, b: Node): Node {
+        return {
+            sdf: (p) => {
+                const ha = a.sdf(p), hb = b.sdf(p)
+                return -hb.d > ha.d ? { d: -hb.d, mat: ha.mat, local: ha.local } : ha
+            },
+            bounds: a.bounds,
+        }
+    },
+
+    /** Only where a and b both are. It's a's. */
+    and(a: Node, b: Node): Node {
+        return {
+            sdf: (p) => {
+                const ha = a.sdf(p), hb = b.sdf(p)
+                return hb.d > ha.d ? { d: hb.d, mat: ha.mat, local: ha.local } : ha
+            },
+            bounds: bounds.overlap(a.bounds, b.bounds),
+        }
+    },
+
+    turn(n: Node, turn: Turn, about: V3): Node {
+        return { sdf: (p) => n.sdf(vec.add(vec.into(p, about, turn), about)), bounds: placed(shift(n.bounds, vec.scale(about, -1)), about, turn) }
+    },
+
+    move(n: Node, by: V3): Node {
+        return { sdf: (p) => n.sdf(vec.sub(p, by)), bounds: shift(n.bounds, by) }
+    },
+}
+
+// a box in some frame, turned and set down at `at`: the box round its corners
+function placed(b: Bounds, at: V3, turn: Turn | null): Bounds {
+    const corners = bounds.corners(b).map(c => vec.add(turn === null ? c : vec.turn(c, turn), at))
+    return bounds.of(corners, 0)
+}
+
+function shift(b: Bounds, by: V3): Bounds {
+    return { lo: vec.add(b.lo, by), hi: vec.add(b.hi, by) }
+}
+
+function grow(b: Bounds, k: number): Bounds {
+    return { lo: vec.sub(b.lo, [k, k, k]), hi: vec.add(b.hi, [k, k, k]) }
+}

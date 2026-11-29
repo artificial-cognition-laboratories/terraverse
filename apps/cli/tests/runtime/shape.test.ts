@@ -1,0 +1,183 @@
+import { describe, expect, test } from "bun:test"
+import { mkdtempSync, readFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { png, raster } from "../../src/image"
+import type { ManifestMod } from "../../src/terra"
+import { Channel } from "../../src/runtime/channel"
+import { Running } from "../../src/runtime/running"
+import { MemoryWire } from "../../src/runtime/wire"
+import { Content } from "../../src/runtime/api/content"
+import { Materials } from "../../src/runtime/api/art/material"
+import { Shapes } from "../../src/runtime/api/shape"
+
+function setup() {
+    const root = mkdtempSync(`${tmpdir()}/terra-shape-`)
+    const mod: ManifestMod = { name: "@t/tools", prefix: "tools", version: "1.0.0", root: root, server: null, settings: {} }
+    const channel = Channel({ wire: MemoryWire().wire })
+    const running = Running({ channel: channel })
+    const content = Content({ running: running, channel: channel })
+    const loading = <T>(fn: () => T) => running.load(mod, async () => fn())
+    return { content: content, loading: loading }
+}
+
+/** The tools mod's pickaxe, as a mod writes it. */
+function pickaxe(art: ReturnType<typeof setup>["content"]["art"], shape: ReturnType<typeof setup>["content"]["shape"]) {
+    const oak = art.material({ matter: "wood", base: ["#5a3a20", "#8a5d34", "#a8743f", "#c0905a", "#d0a46c"], pattern: { grain: { along: "y", scale: 2.5, wobble: 0.4 } } })
+    const bronze = art.material({ matter: "bronze", base: ["#4a2a14", "#7a4c22", "#a86e34", "#cf9a52", "#ecc887"], metal: 0.9, rough: 0.35, pattern: { blotch: 0.3 } })
+    return shape.union(
+        shape.capsule({ from: [3.5, 1], to: [10.6, 10.8], r: 0.85, material: oak }),
+        shape.arc({ at: [5.7, 4.4], radius: 8, r: 1.35, from: 108, to: -10, taper: 0.75, depth: 0.8, material: bronze }),
+    )
+}
+
+describe("shape", () => {
+    const materials = Materials({})
+    const shapes = Shapes({ materials: materials })
+    const stone = materials.create({ matter: "silica", base: ["#555", "#999"] })
+
+    test("a box is inside where it is, outside where it isn't, and bounded", () => {
+        const n = shapes.of(shapes.api.box({ at: [8, 8], size: [4, 2, 2], material: stone }), "test")
+        expect(n.sdf([8, 8, 0]).d).toBeCloseTo(-1)
+        expect(n.sdf([12, 8, 0]).d).toBeCloseTo(2)
+        expect(n.bounds).toEqual({ lo: [6, 7, -1], hi: [10, 9, 1] })
+    })
+
+    test("turned as a whole, its bounds turn with it", () => {
+        const n = shapes.of(shapes.api.box({ at: [8, 8], size: [8, 2, 2], material: stone }).turn(90), "test")
+        expect(n.sdf([8, 11, 0]).d).toBeLessThan(0)       // its length now runs up and down
+        expect(n.sdf([11, 8, 0]).d).toBeGreaterThan(0)
+        expect(n.bounds.lo[1]).toBeCloseTo(4)
+        expect(n.bounds.hi[1]).toBeCloseTo(12)
+    })
+
+    test("a prism is solid inside its outline, either way round", () => {
+        const square: [number, number][] = [[0, 0], [4, 0], [4, 4], [0, 4]]
+        for (const points of [square, [...square].reverse()]) {
+            const n = shapes.of(shapes.api.prism({ points: points, depth: 2, material: stone }), "test")
+            expect(n.sdf([2, 2, 0]).d).toBeLessThan(0)
+            expect(n.sdf([6, 2, 0]).d).toBeCloseTo(2)
+        }
+    })
+
+    test("a cut takes away, an and keeps only the overlap", () => {
+        const a = shapes.api.box({ at: [8, 8], size: [8, 8, 8], material: stone })
+        const hole = shapes.api.sphere({ at: [8, 8], r: 2, material: stone })
+        expect(shapes.of(a.cut(hole), "t").sdf([8, 8, 0]).d).toBeGreaterThan(0)
+        expect(shapes.of(a.and(hole), "t").sdf([11, 8, 0]).d).toBeGreaterThan(0)
+    })
+
+    test("a bad shape says which and where", () => {
+        expect(() => shapes.api.box({ at: [0, 0], size: [0, 1, 1], material: stone })).toThrow(expect.objectContaining({ code: "SHAPE_INVALID", message: expect.stringContaining("box.size") }))
+        expect(() => shapes.api.box({ at: [0, 0], size: [1, 1, 1] })).toThrow(expect.objectContaining({ code: "SHAPE_INVALID", message: expect.stringContaining("material") }))
+        expect(() => shapes.api.capsule({ from: [1, 1], to: [1, 1], r: 1, material: stone })).toThrow(expect.objectContaining({ code: "SHAPE_INVALID" }))
+        expect(() => shapes.api.prism({ points: [[0, 0], [1, 1]], depth: 1, material: stone })).toThrow(expect.objectContaining({ message: expect.stringContaining("3 or more") }))
+        expect(() => shapes.api.sphere({ at: [0, 0], r: 1, material: stone, colour: "red" })).toThrow(expect.objectContaining({ message: expect.stringContaining("has no colour") }))
+        expect(() => shapes.api.union(Object.freeze({}))).toThrow(expect.objectContaining({ code: "SHAPE_INVALID" }))
+    })
+
+    test("a bad material says where", () => {
+        expect(() => materials.create({ matter: "wood", base: [] })).toThrow(expect.objectContaining({ code: "ART_INVALID", message: expect.stringContaining("base") }))
+        expect(() => materials.create({ matter: "wood", base: ["#123"], pattern: { grain: { along: "w" } } })).toThrow(expect.objectContaining({ message: expect.stringContaining("pattern.grain.along") }))
+        expect(() => materials.create({ base: ["#123"] })).toThrow(expect.objectContaining({ message: expect.stringContaining("matter") }))
+    })
+})
+
+describe("an item from its shape", () => {
+    test("its icon is drawn from the shape: framed, outlined, clear round the edge", async () => {
+        const { content, loading } = setup()
+        await loading(() => content.api.items.create("tools:bronze_pickaxe", { shape: pickaxe(content.art, content.shape) }))
+        const table = content.seal()
+        const file = table.media[0]!
+        expect(table.items[0]).toMatchObject({ name: "tools:bronze_pickaxe", description: "Bronze pickaxe", icon: file.name })
+        const r = png.decode(new Uint8Array(readFileSync(file.path)), file.name)
+        expect([r.width, r.height]).toEqual([32, 32])
+        expect(raster.get(r, 0, 0)[3]).toBe(0)                 // a corner is clear
+        let solid = 0, top = 32, bottom = 0
+        for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (raster.get(r, x, y)[3] > 0) { solid++; top = Math.min(top, y); bottom = Math.max(bottom, y) }
+        expect(solid).toBeGreaterThan(150)
+        expect(bottom - top).toBeGreaterThan(26)                 // framed to fill the picture
+    })
+
+    test("the same shape draws the same picture, pixel for pixel (golden: a change to the style stage changes this)", async () => {
+        const hashes: string[] = []
+        for (let run = 0; run < 2; run++) {
+            const { content, loading } = setup()
+            await loading(() => content.api.items.create("tools:pick", { shape: pickaxe(content.art, content.shape) }))
+            hashes.push(content.seal().media[0]!.name)
+        }
+        expect(hashes[0]).toBe(hashes[1]!)
+        expect(hashes[0]).toBe(GOLDEN)
+    })
+
+    test("an icon of its own wins over the shape's; neither is refused", async () => {
+        const { content, loading } = setup()
+        await loading(() => {
+            const icon = content.art.icon(pickaxe(content.art, content.shape), { view: "iso", size: 16 })
+            content.api.items.create("tools:a", { shape: pickaxe(content.art, content.shape), icon: icon })
+        })
+        await expect(loading(() => content.api.items.create("tools:b", {}))).rejects.toMatchObject({ code: "ASSET_MISSING" })
+        expect(content.seal().media.length).toBe(1)          // only the icon given: the shape's was never drawn
+    })
+
+    test("a material's face tiles: its left edge continues its right", async () => {
+        const { content, loading } = setup()
+        await loading(() => {
+            const stone = content.art.material({ matter: "silica", base: ["#86876b", "#939173", "#9c9b85", "#a9a790"], pattern: { blotch: 1 } })
+            content.api.blocks.create("tools:stone", { matter: "silica", texture: content.art.surface(stone) })
+        })
+        const file = content.seal().media[0]!
+        const r = png.decode(new Uint8Array(readFileSync(file.path)), file.name)
+        let same = 0
+        for (let y = 0; y < 16; y++) if (raster.get(r, 0, y).join() === raster.get(r, 15, y).join() || raster.get(r, 0, y).join() === raster.get(r, 1, y).join()) same++
+        expect(same).toBeGreaterThan(8)
+    })
+})
+
+describe("an item's voxels", () => {
+    async function held() {
+        const { content, loading } = setup()
+        await loading(() => content.api.items.create("tools:pick", { shape: pickaxe(content.art, content.shape) }))
+        return content.seal().items[0]!.voxels!
+    }
+
+    test("a shape is held as sixteenth-metre cells, coloured from its materials", async () => {
+        const v = await held()
+        const [x, y, z] = v.size
+        expect(x).toBeGreaterThanOrEqual(14)          // the pick spans most of a metre
+        expect(y).toBeGreaterThanOrEqual(14)
+        expect(z).toBeLessThanOrEqual(4)              // and is a few sixteenths thick
+        expect(v.cells.length).toBe(x * y * z)
+        expect(v.palette.length).toBeGreaterThan(2)   // oak and bronze, varied
+        expect(Math.max(...v.cells)).toBe(v.palette.length)
+        const filled = v.cells.filter(c => c > 0).length
+        expect(filled).toBeGreaterThan(40)
+    })
+
+    test("it's one piece: no cell of the haft or head floats free", async () => {
+        const v = await held()
+        const [sx, sy, sz] = v.size
+        const at = (x: number, y: number, z: number) => x >= 0 && y >= 0 && z >= 0 && x < sx && y < sy && z < sz && v.cells[(z * sy + y) * sx + x]! > 0
+        const filled: [number, number, number][] = []
+        for (let z = 0; z < sz; z++) for (let y = 0; y < sy; y++) for (let x = 0; x < sx; x++) if (at(x, y, z)) filled.push([x, y, z])
+        // reached from the first cell through faces only: what the mesh joins
+        const seen = new Set([filled[0]!.join()]), todo = [filled[0]!]
+        while (todo.length) {
+            const [x, y, z] = todo.pop()!
+            for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const) {
+                const n: [number, number, number] = [x + dx, y + dy, z + dz]
+                if (at(...n) && !seen.has(n.join())) { seen.add(n.join()); todo.push(n) }
+            }
+        }
+        expect(seen.size).toBe(filled.length)
+    })
+
+    test("a thing too big to hold says so", async () => {
+        const { content, loading } = setup()
+        await expect(loading(() => {
+            const m = content.art.material({ matter: "wood", base: ["#555"] })
+            content.api.items.create("tools:beam", { shape: content.shape.box({ at: [0, 0], size: [80, 1, 1], material: m }) })
+        })).rejects.toMatchObject({ code: "SHAPE_INVALID", message: expect.stringContaining("at most 64") })
+    })
+})
+
+const GOLDEN = "tools--art-1bc1e54009bdd816.png"

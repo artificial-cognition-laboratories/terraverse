@@ -1,0 +1,45 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#pragma once
+
+#include "library/life/flora/forest/forest.h"
+#include "src/server/world/generate/land/terra_column.h"
+#include <optional>
+
+/*
+	What stands on a column: the one decision every reader of the world's
+	plants makes alike (the generator placing them, the far view's canopy,
+	later a harvest finding what it cut). A pure function of the column,
+	its cover and the forest, so they never drift apart.
+*/
+namespace terra {
+
+// A column's place as flora knows it: its climate, its soil, its cover. `under`: a small plant's, under what
+// canopy the cover makes (its light what the canopy leaves); else a tree's, in the open.
+flora::Site siteOf(const terra::Column &c, const terragen::Cover &cover, bool under);
+
+struct Standing
+{
+	uint32_t id;  // flora::Forest::idOf: its lineage, rounded site and individual
+	int lineage;
+	bool tree;    // at one of terragen's tree spots: its wood blocks, its crown drawn
+	int turn;     // quarter turns
+	bool mirror;
+	bool sloped;  // its ground's steep enough that it grows set off downhill (+x): it's turned to face down the slope
+};
+
+// Of the columns between trees, the share that grow a plant where the cover's closed (the rest, as it thins).
+constexpr terragen::fix GROUND_PLANTS = 45 * terragen::ONE / 100;
+
+// Ground this steep (rise over run) or more is a slope a plant grows off (flora::Forest::idOf rounds it so).
+constexpr terragen::fix SLOPED = terragen::ONE / 8;
+
+// The plant on a column at (x, z) on its land, if any: a tree at terragen's tree spots; between them, as thick
+// as the cover, one that grows under.
+std::optional<Standing> standing(const flora::Forest &forest, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z);
+
+// The tree a forest has at (x, z) in the open, tree spot or not (the far view's canopy, a stand's look from afar).
+std::optional<Standing> treeAt(const flora::Forest &forest, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z);
+
+} // namespace terra

@@ -10,6 +10,7 @@
 #include "src/client/world/sim/fine/finewater.h"
 #include "src/client/world/sim/fine/plume.h"
 #include "library/matter/sandbox/stage.h"
+#include "src/client/views/scenes/quads.h"
 #include <IEventReceiver.h>
 #include <S3DVertex.h>
 #include <matrix4.h>
@@ -118,6 +119,8 @@ public:
 		u64 version = 0;
 	};
 	void boxes(std::optional<Boxes> boxes);
+	// A mesh of quads in any direction (a plant's), drawn as given.
+	void quads(std::optional<Quads::Mesh> mesh) { m_quads.set(std::move(mesh)); }
 	void distance(float d) { m_distance = d; }
 	void hide();
 	// A different simulation from here: nothing of the last one's picture stays (the camera does).
@@ -188,6 +191,7 @@ private:
 	std::optional<Boxes> m_boxes;
 	std::vector<Batch> m_box_batches, m_cut_batches;
 	bool m_boxes_dirty = false;
+	Quads m_quads;
 	void drawBatches(video::IVideoDriver *driver, const std::vector<Batch> &batches, bool clear, bool cut = false);
 	Looks m_looks;
 	std::vector<std::vector<Batch>> m_parts; // by body

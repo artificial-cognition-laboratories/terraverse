@@ -68,6 +68,9 @@ public:
 		const scene::IIndexBuffer *ib, u32 primCount,
 		scene::E_PRIMITIVE_TYPE pType = scene::EPT_TRIANGLES) override;
 
+	void setInstances(const SInstance *instances, u32 count) override;
+	void drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count) override;
+
 	IRenderTarget *addRenderTarget() override;
 
 	void blitRenderTarget(IRenderTarget *from, IRenderTarget *to) override;
@@ -359,6 +362,8 @@ private:
 	bool EnableErrorTest;
 
 	OGLBufferObject QuadIndexVBO = OGLBufferObject(OGLBufferObject::TARGET_IBO);
+	// Terraverse: the instances drawInstanced draws from (setInstances), written once a frame
+	OGLBufferObject InstanceVBO = OGLBufferObject(OGLBufferObject::TARGET_VBO);
 	void initQuadsIndices(u32 max_vertex_count = 65536);
 
 	u16 MaxJointTransforms = 0;

@@ -55,7 +55,8 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
             }),
             ...table.items.map(i => {
                 const icon = picture(i.icon)
-                return { type: "item" as const, source: "mod" as const, name: i.name, description: i.description, matter: null, files: [icon.path], icon: icon.raster }
+                const held = i.voxels ? iso.voxels(i.voxels, 4) : null
+                return { type: "item" as const, source: "mod" as const, name: i.name, description: i.description, matter: null, files: [icon.path], icon: icon.raster, held: held }
             }),
         ].filter(e => e.name.startsWith(own) && (match === null || `${e.name} ${e.description}`.toLowerCase().includes(match.toLowerCase())))
         const reference: ArtEntry[] = game.entries(e.beside).map(g => ({ ...g, description: g.name, matter: null, files: [] }))

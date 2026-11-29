@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE, SERIES } from "../palette.ts"
 /**
  * The client's connection: live charts over the newest frames on top (what's
  * coming down and going up by category, messages a second, the connection's
@@ -56,7 +57,7 @@ const pickedName = computed(() => {
 const kB = (bytes: number) => bytes / 1000
 const rate = (f: PerfFrame) => rated.value.get(f.id)
 const pickedLine = (way: 0 | 1): Series[] => (picked.value && pickedName.value && Number(picked.value.split(":")[0]) === way
-    ? [{ name: `▸ ${pickedName.value.replace(/^TO(CLIENT|SERVER)_/, "")}`, color: "#ffffff", value: (f) => kB(rate(f)?.byType.get(picked.value!) ?? 0), bold: true }]
+    ? [{ name: `▸ ${pickedName.value.replace(/^TO(CLIENT|SERVER)_/, "")}`, color: PALETTE.ink, value: (f) => kB(rate(f)?.byType.get(picked.value!) ?? 0), bold: true }]
     : [])
 const down = computed<Series[]>(() => [
     ...pickedLine(0),
@@ -71,10 +72,10 @@ const msgs = computed<Series[]>(() => shownCategories.map((c): Series => ({
 })))
 const counter = (name: string) => (f: PerfFrame) => f.counters[name] ?? Number.NaN
 const connection: Series[] = [
-    { name: "RTT", color: "#e6e6ee", value: counter("Net: RTT"), bold: true },
-    { name: "jitter", color: "#8a8cf0", value: counter("Net: jitter") },
+    { name: "RTT", color: PALETTE.ink, value: counter("Net: RTT"), bold: true },
+    { name: "jitter", color: SERIES[7], value: counter("Net: jitter") },
 ]
-const lost: Series[] = [{ name: "lost", color: "#ff6b6b", value: (f) => (f.counters["Net: lost"] ?? Number.NaN) * 1.024 }]
+const lost: Series[] = [{ name: "lost", color: PALETTE.bad, value: (f) => (f.counters["Net: lost"] ?? Number.NaN) * 1.024 }]
 const asRate = (v: number) => `${v >= 100 ? v.toFixed(0) : v.toFixed(1)} kB/s`
 const asCount = (v: number) => `${Math.round(v).toLocaleString()}/s`
 const asMs = (v: number) => `${v.toFixed(v >= 10 ? 0 : 1)} ms`
@@ -176,7 +177,7 @@ const text = ref("")
 .read { display: flex; gap: 14px; min-width: 0; overflow: hidden; color: var(--dt-dim); white-space: nowrap; }
 .read b { font: 500 12px ui-monospace, monospace; color: var(--dt-ink); }
 .read .down { color: var(--dt-accent); }
-.read .up { color: #e5a33b; }
+.read .up { color: var(--dt-warn); }
 .gap { flex: 1; }
 .span { color: var(--dt-faint); font: 11px ui-monospace, monospace; white-space: nowrap; }
 button { display: flex; align-items: center; border: 0; background: none; color: var(--dt-dim); font: inherit; font-size: 12px; cursor: default; }
@@ -184,7 +185,7 @@ button { display: flex; align-items: center; border: 0; background: none; color:
 .action:hover:not(:disabled) { background: var(--dt-hover); }
 .action:disabled { opacity: 0.5; }
 svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
-svg .dot { fill: #ff6b6b; stroke: none; }
+svg .dot { fill: var(--danger); stroke: none; }
 .charts { flex: none; overflow-y: auto; cursor: crosshair; }
 .waiting { flex: none; height: 120px; display: grid; place-items: center; margin: 0; color: var(--dt-faint); }
 .split { flex: none; height: 4px; margin-top: -2px; cursor: row-resize; border-top: 1px solid var(--dt-line); position: relative; z-index: 2; }

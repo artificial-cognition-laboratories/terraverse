@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * The messages themselves, every one: when, which way, what, on which
  * channel, how big, and what it's about where its head says (a block's
@@ -37,7 +38,7 @@ const origin = computed(() => capture.value?.from ?? live.snapshot()[0]?.time ??
 const ms = (p: Packet) => p.time - origin.value
 const columns: Column<Packet>[] = [
     { id: "time", header: "Time", width: 76, mono: true, muted: true, value: (p) => (ms(p) >= 1000 ? `${(ms(p) / 1000).toFixed(3)} s` : `${ms(p).toFixed(1)} ms`) },
-    { id: "dir", header: "", width: 28, value: (p) => (p.dir === 0 ? "↓" : "↑"), color: (p) => (p.dir === 0 ? "var(--dt-accent)" : "#e5a33b") },
+    { id: "dir", header: "", width: 28, value: (p) => (p.dir === 0 ? "↓" : "↑"), color: (p) => (p.dir === 0 ? "var(--dt-accent)" : PALETTE.warn) },
     { id: "type", header: "Type", flex: 1, minWidth: 130, value: (p) => short(p.name), swatch: (p) => p.category.color },
     { id: "about", header: "About", flex: 1, minWidth: 120, muted: true, value: (p) => summarise(p.name, p.head) ?? "" },
     { id: "size", header: "Size", width: 66, mono: true, value: (p) => formatBytes(p.bytes) },
@@ -108,7 +109,7 @@ const hexRows = computed(() => {
 .mode button { height: 20px; padding: 0 7px; border: 0; border-radius: 3px; background: none; color: var(--dt-dim); font: inherit; cursor: default; }
 .mode button:hover { color: var(--dt-ink); background: var(--dt-hover); }
 .mode button.on { color: var(--dt-accent); }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: #5fd17a; box-shadow: 0 0 5px #5fd17a; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--alive); box-shadow: 0 0 5px var(--alive); }
 .dot.paused { background: var(--dt-faint); box-shadow: none; }
 .detail { flex: none; width: 250px; overflow-y: auto; border-left: 1px solid var(--dt-line); background: var(--dt-rail); font-size: 12px; }
 .detail header { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 10px; border-bottom: 1px solid var(--dt-line); }

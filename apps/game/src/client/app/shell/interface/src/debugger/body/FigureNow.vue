@@ -48,7 +48,7 @@ const blend = computed(() => (props.figure && props.figure.shown ? props.figure.
 </template>
 
 <style scoped>
-.now { border-top: 1px solid var(--dt-line); margin-top: 16px; }
+.now { }
 .blend { max-width: 780px; padding: 0 14px 16px; }
 h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--dt-ink); }
 .bar { display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px; gap: 10px; align-items: center; padding: 3px 0; font-size: 11px; color: var(--dt-dim); }

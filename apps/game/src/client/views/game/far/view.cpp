@@ -45,6 +45,8 @@ struct DrawState
 	float place[4] = {}; // the eye: map x, z (blocks), altitude (m), unused
 	float air = 1;      // m: the air's scale height
 	float behind = 0;   // 1: a stand-in, behind everything
+	float under = 0;    // 1: the pass under the near world, for its cracks: land only, never a plant (unmasked, a far
+	                    // crown over the eye showed against the sky wherever the near world left it)
 	float level = -1;   // with far_view_debug_levels: the tile being drawn's level, to tint it by (−1: none)
 	// the near world's columns in the tile's region (far/mask.h): 0 none
 	float mask = 0;
@@ -70,6 +72,7 @@ public:
 		m_place_pixel.set(m_state->place, services);
 		m_air.set(&m_state->air, services);
 		m_behind.set(&m_state->behind, services);
+		m_under.set(&m_state->under, services);
 		m_level.set(&m_state->level, services);
 		m_mask.set(&m_state->mask, services);
 		m_mask_shift.set(m_state->mask_shift, services);
@@ -89,6 +92,7 @@ private:
 	CachedPixelShaderSetting<float, 4> m_place_pixel{"farPlace"};
 	CachedPixelShaderSetting<float> m_air{"farAir"};
 	CachedPixelShaderSetting<float> m_behind{"farBehind"};
+	CachedPixelShaderSetting<float> m_under{"farUnder"};
 	CachedPixelShaderSetting<float> m_level{"farLevel"};
 	CachedPixelShaderSetting<float> m_mask{"farMask"};
 	CachedPixelShaderSetting<float, 2> m_mask_shift{"farMaskShift"};
@@ -193,8 +197,7 @@ View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc
 	readSettings();
 	for (const char *name : SETTINGS)
 		g_settings->registerChangedCallback(name, &settingChanged, this);
-	infostream << "far view: " << horizon.code << ", "
-			<< horizon.content.species.size() << " tree species" << std::endl;
+	infostream << "far view: " << horizon.code << std::endl;
 }
 
 View::~View()
@@ -303,9 +306,10 @@ void View::render()
 	// the near world was drawn by this too, its land a few blocks off over it,
 	// and one just let go was drawn by neither, a hole.
 	m_material.setTexture(0, nullptr); // (the material lets go of the mask's old textures before they go)
+	m_material.setTexture(1, nullptr);
 	{
 		TF_ZONE("Far view: mask");
-		m_mask->update(m_map->coverage(), (s16)std::floor((m_eye.Y + 0.5f) / MAP_BLOCKSIZE));
+		m_mask->update(m_map->coverage(), m_planted, (s16)std::floor((m_eye.Y + 0.5f) / MAP_BLOCKSIZE));
 		m_open = openFrom(m_map->coverage(), m_eye, m_cut);
 	}
 	// The camera's frustum as it draws this frame (its sides; the near and far
@@ -352,6 +356,7 @@ void View::render()
 		}
 		if (!set || texture != bound) {
 			m_material.setTexture(0, texture);
+			m_material.setTexture(1, f ? f->plants : nullptr);
 			driver->setMaterial(m_material);
 			bound = texture;
 			set = true;
@@ -374,11 +379,20 @@ void View::render()
 			if (!world)
 				continue;
 			// a tile out of the camera's sight isn't drawn (in the scene, as the frustum is)
-			aabb3f box(world->getTranslation());
+			// (its parts' boxes joined, then placed once: each part's placed was a share of the frame, every tile)
+			aabb3f local(v3f(0));
+			bool first = true;
 			for (const auto &part : tile.parts) {
-				aabb3f b = part->getBoundingBox();
-				world->transformBoxEx(b);
-				box.addInternalBox(b);
+				if (first)
+					local = part->getBoundingBox();
+				else
+					local.addInternalBox(part->getBoundingBox());
+				first = false;
+			}
+			aabb3f box(world->getTranslation());
+			if (!first) {
+				world->transformBoxEx(local);
+				box.addInternalBox(local);
 			}
 			const float reach = box.getExtent().getLength() / 2;
 			if (culled(box.getCenter(), reach))
@@ -433,7 +447,9 @@ void View::render()
 	{
 		TF_ZONE("Far view: under");
 		gpu::Zone gpu("Far view: under");
+		m_state->under = 1;
 		draw(drawn, true);
+		m_state->under = 0;
 	}
 	driver->clearBuffers(video::ECBF_DEPTH);
 	driver->setTransform(video::ETS_PROJECTION, own);

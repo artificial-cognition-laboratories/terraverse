@@ -1,0 +1,56 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "library/life/flora/genes/genes.h"
+#include "library/life/flora/common/maths.h"
+
+namespace flora {
+
+// A gene's range in the plant space, and its usual value
+const GeneInfo GENES[(int)Gene::Count] = {
+	{ "woody", "Woody", "Stems", 0, ONE, 0, false },
+	{ "fleshy", "Fleshy", "Stems", 0, ONE, 0, false },
+	{ "height", "Height (m)", "Stems", R(5), toFix(45), ONE, false },
+	{ "low", "Height where it struggles", "Stems", R(5), ONE, R(30), false },
+	{ "stems", "Stems from the foot", "Stems", ONE, toFix(40), ONE, true },
+	{ "splay", "Stems splay", "Stems", 0, R(140), R(20), false },
+	{ "girth", "Girth", "Stems", R(1), R(40), R(3), false },
+	{ "taper", "Taper", "Stems", 0, ONE, R(60), false },
+	{ "upright", "Upright … arching", "Stems", -ONE, ONE, R(60), false },
+	{ "wander", "Crooked", "Stems", 0, ONE, R(15), false },
+	{ "levels", "Branching levels", "Branches", 0, toFix(3), 0, true },
+	{ "angle", "Branch angle", "Branches", R(10), R(160), R(70), false },
+	{ "perNode", "Branches at a node", "Branches", ONE, toFix(6), ONE, true },
+	{ "spiral", "Turn between nodes", "Branches", 0, HALF, R(38), false },
+	{ "internode", "Node spacing", "Branches", R(2), HALF, R(12), false },
+	{ "reach", "Branch length", "Branches", R(10), R(120), HALF, false },
+	{ "crown", "Cone … umbrella", "Branches", -ONE, ONE, 0, false },
+	{ "bare", "Bare trunk", "Branches", 0, R(90), 0, false },
+	{ "rise", "Branches droop … rise", "Branches", -ONE, ONE, R(30), false },
+	{ "leafy", "Leafy share", "Leaves", R(2), ONE, ONE, false },
+	{ "leaves", "Leaves at a node", "Leaves", 0, toFix(12), ONE, true },
+	{ "size", "Leaf length (m)", "Leaves", R(2), toFix(3), R(30), false },
+	{ "stalk", "Leaf stalk", "Leaves", 0, toFix(2), R(20), false },
+	{ "width", "Leaf width", "Leaves", R(2), R(120), R(40), false },
+	{ "widest", "Widest at", "Leaves", R(10), R(90), R(40), false },
+	{ "point", "Sharp … blunt tip", "Leaves", R(30), toFix(4), ONE, false },
+	{ "heart", "Heart base", "Leaves", 0, ONE, 0, false },
+	{ "teeth", "Toothed edge", "Leaves", 0, ONE, 0, false },
+	{ "lobes", "Lobes", "Leaves", 0, toFix(8), 0, true },
+	{ "cut", "Lobe depth", "Leaves", 0, R(90), 0, false },
+	{ "splits", "Splits", "Leaves", 0, ONE, 0, false },
+	{ "holes", "Holes", "Leaves", 0, ONE, 0, false },
+	{ "compound", "Simple, feathered, fan", "Leaves", 0, toFix(2), 0, true },
+	{ "leaflets", "Leaflets", "Leaves", toFix(3), toFix(40), toFix(9), true },
+	{ "spread", "Leaf angle", "Leaves", 0, R(160), R(90), false },
+	{ "droop", "Leaf droop", "Leaves", 0, R(250), R(30), false },
+	{ "curl", "Rolled … cupped", "Leaves", -ONE, ONE, 0, false },
+	{ "thick", "Leaf thickness", "Leaves", ONE, toFix(4), ONE, true },
+	{ "variegate", "Patterned", "Leaves", 0, ONE, R(10), false },
+	{ "terminal", "Leaves crowning each tip", "Leaves", 0, toFix(30), 0, true },
+	{ "bloom", "Flowering", "Flowers", 0, ONE, 0, false },
+	{ "head", "Flower size (m)", "Flowers", R(3), ONE, R(12), false },
+	{ "raised", "Flower stalk (m)", "Flowers", 0, toFix(2), 0, false },
+};
+
+} // namespace flora

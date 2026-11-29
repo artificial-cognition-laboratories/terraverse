@@ -388,6 +388,21 @@ public:
 		LockLayer = 0;
 	}
 
+	void writeRows(u32 first, u32 count, const void *data) override
+	{
+		if (!data || count == 0)
+			return;
+		if (TextureType != GL_TEXTURE_2D || Converter || IImage::isCompressedFormat(ColorFormat) || first + count > Size.Height) {
+			os::Printer::log("writeRows: only a plain 2D texture's own rows can be written so", ELL_ERROR);
+			return;
+		}
+		const COpenGLCoreTexture *prevTexture = Driver->getCacheHandler()->getTextureCache().get(0);
+		Driver->getCacheHandler()->getTextureCache().set(0, this);
+		GL.TexSubImage2D(GL_TEXTURE_2D, 0, 0, first, Size.Width, count, PixelFormat, PixelType, data);
+		TEST_GL_ERROR(Driver);
+		Driver->getCacheHandler()->getTextureCache().set(0, prevTexture);
+	}
+
 	void regenerateMipMapLevels() override
 	{
 		if (!HasMipMaps || (Size.Width <= 1 && Size.Height <= 1))

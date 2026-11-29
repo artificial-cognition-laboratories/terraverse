@@ -15,6 +15,7 @@
 #include <chrono>
 #include <functional>
 #include <map>
+#include <unordered_map>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -176,6 +177,14 @@ private:
 		{
 			return std::tie(level, face, x, z) < std::tie(o.level, o.face, o.x, o.z);
 		}
+		bool operator==(const Key &o) const { return level == o.level && face == o.face && x == o.x && z == o.z; }
+		struct Hash
+		{
+			size_t operator()(const Key &k) const
+			{
+				return std::hash<u64>()(((u64)(u32)k.x * 0x9E3779B97F4A7C15ull) ^ ((u64)(u32)k.z << 21) ^ ((u64)k.level << 52) ^ ((u64)k.face << 58));
+			}
+		};
 		TileKey tile() const { return { level, x, z, face }; }
 		Key child(s32 c) const { return { level - 1, x * 2 + (c & 1), z * 2 + (c >> 1), face }; }
 	};
@@ -211,7 +220,7 @@ private:
 		double half;
 	};
 	const Place &place(const Key &key) const;
-	mutable std::map<Key, Place> m_places;
+	mutable std::unordered_map<Key, Place, Key::Hash> m_places; // (hashed: asked twice a tile a frame)
 
 	// how far a tile is from the eye along the ground (blocks, less half its size)
 	float distance(const TileKey &key, const Eye &eye) const;

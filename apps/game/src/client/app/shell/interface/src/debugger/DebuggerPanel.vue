@@ -99,7 +99,7 @@ function pickFolded(id: TabId) {
 </script>
 
 <template>
-    <div class="devtools" :class="side">
+    <div class="devtools" :class="[side, { 'see-through': tab === 'body' }]">
         <div class="edge" role="separator" :aria-orientation="side === 'right' ? 'vertical' : 'horizontal'"
             @pointerdown.left.prevent="emit('grab')" />
         <div class="pane">
@@ -159,35 +159,46 @@ function pickFolded(id: TabId) {
 </template>
 
 <style scoped>
-/* Its own palette: a browser's dark devtools, not the game's stone. */
+/*
+ * The game's night as glass. The page is see-through: under it the engine draws the night and,
+ * from the edge it's docked to, a glow of the game's colours fading in (shell/host/edge_glow.h).
+ * Everything the tabs use is a --dt-* name, so they follow this block alone.
+ */
 .devtools {
-    --dt-rail: #1c1b22;
-    --dt-bg: #232327;
-    --dt-hover: #2f2e36;
-    --dt-held: #3a3944;
-    --dt-line: #3b3a42;
-    --dt-ink: #f0f0f4;
-    --dt-dim: #a6a5ad;
-    --dt-faint: #74737b;
-    --dt-accent: #3d9bff;
-    --dt-menu: #2b2a33;
-    --dt-menu-line: #4a4952;
-    --dt-menu-hover: #3c3b45;
-    --dt-row-line: #2c2b31;
-    --dt-chip: #33323a;
-    --dt-chip-line: #4a4952;
-    --dt-error: #ff8f8f;
-    --dt-error-bg: #3d2228;
-    --dt-warn: #ffd76e;
-    --dt-warn-bg: #3a321c;
-    --dt-action: #8fd1ff;
+    /* the hotbar's two shades (game/cell.css): the strip, dark, and a cell, lifted on it */
+    --dt-bg: rgb(4 7 11 / 0.72);           /* the panel: the strip's glass, the game's colour through it */
+    --dt-lift: rgb(231 237 244 / 0.035);   /* content: a cell's lift on the strip */
+    --dt-rail: rgb(4 7 11 / 0.45);         /* bars and side columns: back down to the strip's dark */
+    --dt-solid: var(--night-0);            /* what must hide what scrolls under it: sticky heads */
+    --dt-hover: rgb(231 237 244 / 0.05);
+    --dt-held: var(--glass-lit);
+    --dt-line: rgb(231 237 244 / 0.06); /* quieter than --glass-edge: a tool read for hours */
+    --dt-ink: rgb(231 237 244 / 0.84);
+    --dt-dim: rgb(231 237 244 / 0.56);
+    --dt-faint: rgb(231 237 244 / 0.34);
+    --dt-accent: var(--accent-hi);
+    --dt-menu: var(--night-1);             /* menus and tips float over content: solid */
+    --dt-menu-line: var(--night-3);
+    --dt-menu-hover: var(--night-2);
+    --dt-row-line: rgb(231 237 244 / 0.025);
+    --dt-chip: var(--night-2);
+    --dt-chip-line: var(--night-3);
+    --dt-error: #d98680;
+    --dt-error-bg: rgb(110 31 27 / 0.22);
+    --dt-warn: #c9a25e;
+    --dt-warn-bg: rgb(92 68 16 / 0.22);
+    --dt-action: #84a9d2; /* the accent, quieted: lines it marks are many */
 
     display: flex; height: 100%; min-width: 0; min-height: 0;
     background: var(--dt-bg); color: var(--dt-ink);
-    font: 13px/1.4 system-ui, "Segoe UI", Roboto, sans-serif;
+    font: 12px/1.45 var(--font);
     user-select: none;
 }
 .bottom { flex-direction: column; }
+/* the Body tab's viewer is the engine's, drawn under the page: the page leaves it a window, painting its glass itself */
+.devtools.see-through { background: transparent; }
+.see-through header { background: var(--dt-bg); }
+.see-through main { background: transparent; }
 .pane { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
 /* The edge to the game: a hairline, lit while held, with a wider grip than it shows. */
@@ -197,20 +208,21 @@ function pickFolded(id: TabId) {
 .edge::after { content: ""; position: absolute; inset: -3px; }
 .edge:hover, .edge:active { background: var(--dt-accent); }
 
-header { display: flex; align-items: stretch; height: 34px; flex: none; background: var(--dt-rail); border-bottom: 1px solid var(--dt-line); }
+header { display: flex; align-items: stretch; height: 34px; flex: none; background: transparent; border-bottom: 1px solid var(--dt-line); box-shadow: var(--sheen); }
 nav { display: flex; flex: 1; min-width: 0; }
 button { display: flex; align-items: center; border: 0; background: none; color: var(--dt-dim); font: inherit; cursor: default; }
 
-[role=tab] { position: relative; flex: none; gap: 6px; padding: 0 12px 0 10px; white-space: nowrap; }
+[role=tab] { position: relative; flex: none; gap: 6px; padding: 0 12px 0 10px; white-space: nowrap; font: 0.58rem var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
 [role=tab]:hover { color: var(--dt-ink); background: var(--dt-hover); }
-[role=tab].on { color: var(--dt-ink); background: var(--dt-bg); }
-[role=tab].on svg { stroke: var(--dt-accent); }
+/* the chosen tab wears the brand's ocean, lit along its foot */
+[role=tab].on { color: var(--accent-hi); background: var(--glass-lit); box-shadow: inset 0 -1px 0 var(--edge-lit-hi); }
+[role=tab].on svg { stroke: var(--accent-hi); }
 
 .hang { position: relative; display: flex; align-items: center; padding: 0 2px; }
 .tools { display: flex; flex: none; align-items: center; gap: 2px; padding: 0 4px; }
 .tools > .tool:first-child { margin-left: 4px; }
 .tools::before { content: ""; width: 1px; height: 18px; margin-right: 4px; background: var(--dt-line); }
-.tool { justify-content: center; width: 28px; height: 28px; border-radius: 4px; }
+.tool { justify-content: center; width: 28px; height: 28px; border-radius: var(--radius); }
 .tool:hover { color: var(--dt-ink); background: var(--dt-hover); }
 .tool.held { color: var(--dt-ink); background: var(--dt-held); }
 .left { right: auto; left: 0; }
@@ -218,7 +230,7 @@ button { display: flex; align-items: center; border: 0; background: none; color:
 svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .dots { stroke-width: 2.6; }
 
-main { flex: 1; min-height: 0; overflow: auto; }
+main { flex: 1; min-height: 0; overflow: auto; background: var(--dt-lift); }
 main:has(.console, .perf, .memory, .network, .server) { overflow: hidden; }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 380px; margin: 0 auto; padding: 48px 20px; text-align: center; }
 .empty svg { width: 28px; height: 28px; stroke: var(--dt-faint); stroke-width: 1; }
@@ -229,6 +241,6 @@ p { margin: 0; color: var(--dt-dim); }
 /* Its scrollbars too: thin and quiet, not the game's bevelled blocks. */
 .devtools :deep(::-webkit-scrollbar) { width: 10px; height: 10px; }
 .devtools :deep(::-webkit-scrollbar-track) { background: transparent; box-shadow: none; }
-.devtools :deep(::-webkit-scrollbar-thumb) { background: #4a4952; border: 2px solid var(--dt-bg); border-radius: 5px; box-shadow: none; }
-.devtools :deep(::-webkit-scrollbar-thumb:hover) { background: #5d5c66; }
+.devtools :deep(::-webkit-scrollbar-thumb) { background: var(--night-4); background-clip: padding-box; border: 2px solid transparent; border-radius: var(--radius); box-shadow: none; }
+.devtools :deep(::-webkit-scrollbar-thumb:hover) { background-color: var(--glass-edge-hi); }
 </style>

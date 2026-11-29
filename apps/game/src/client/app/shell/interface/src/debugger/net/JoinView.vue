@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * The last join, as a waterfall: from "Connecting" to "In the world", each
  * step a row (the milestones strong, the first arrival of each message type
@@ -29,7 +30,7 @@ const join = computed(() => {
         const milestone = e.command < 0
         const name = milestone ? e.what : props.nameOf(0, e.command)
         const step = { key: `${e.time}:${name}`, label: milestone ? name : short(name), start: previous, end: e.time,
-            color: milestone ? "#e6e6ee" : categoryOf(name).color, strong: milestone }
+            color: milestone ? PALETTE.ink : categoryOf(name).color, strong: milestone }
         previous = e.time
         return step
     })

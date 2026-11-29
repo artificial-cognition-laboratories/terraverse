@@ -96,22 +96,30 @@ Shape Shape::deSerialize(std::istream &is)
 
 const Shape *Shapes::get(v3s16 rel) const
 {
-	const auto it = m_shapes.find(key(rel));
-	return it == m_shapes.end() ? nullptr : &it->second;
+	const auto it = m_shapes->find(key(rel));
+	return it == m_shapes->end() ? nullptr : &it->second;
 }
 
 void Shapes::set(v3s16 rel, const Shape &s)
 {
 	if (s.isWhole())
-		m_shapes.erase(key(rel));
+		own().erase(key(rel));
 	else
-		m_shapes[key(rel)] = s;
+		own()[key(rel)] = s;
+}
+
+Shapes::Map &Shapes::own()
+{
+	// (held elsewhere, by a mesh being made: theirs is left as it was)
+	if (m_shapes.use_count() > 1)
+		m_shapes = std::make_shared<Map>(*m_shapes);
+	return *m_shapes;
 }
 
 void Shapes::serialize(std::ostream &os) const
 {
-	writeU16(os, u16(m_shapes.size()));
-	for (const auto &[k, s] : m_shapes) {
+	writeU16(os, u16(m_shapes->size()));
+	for (const auto &[k, s] : *m_shapes) {
 		writeU16(os, k);
 		s.serialize(os);
 	}
@@ -119,14 +127,16 @@ void Shapes::serialize(std::ostream &os) const
 
 void Shapes::deSerialize(std::istream &is)
 {
-	m_shapes.clear();
+	Map read;
 	const u16 count = readU16(is);
 	for (u16 i = 0; i < count; i++) {
 		const u16 k = readU16(is);
 		if (k >= MAP_BLOCKSIZE * MAP_BLOCKSIZE * MAP_BLOCKSIZE)
 			throw SerializationError("Shapes::deSerialize: node out of the block");
-		m_shapes[k] = Shape::deSerialize(is);
+		read[k] = Shape::deSerialize(is);
 	}
+	// (a new map: one held by a mesh being made keeps what it had)
+	m_shapes = std::make_shared<Map>(std::move(read));
 }
 
 u16 Shapes::key(v3s16 rel)

@@ -16,6 +16,12 @@ enum E_VERTEX_ATTRIBUTES
 	EVA_BINORMAL,
 	EVA_WEIGHTS,
 	EVA_JOINT_IDS,
+	// Terraverse: an instance's (IVideoDriver::drawInstanced): its world's four columns, its light
+	EVA_INSTANCE0,
+	EVA_INSTANCE1,
+	EVA_INSTANCE2,
+	EVA_INSTANCE3,
+	EVA_INSTANCE_LIGHT,
 	EVA_COUNT
 };
 
@@ -31,6 +37,11 @@ const char *const sBuiltInVertexAttributeNames[] = {
 		"inVertexBinormal",
 		"inVertexWeights",
 		"inVertexJointIDs",
+		"inInstance0",
+		"inInstance1",
+		"inInstance2",
+		"inInstance3",
+		"inInstanceLight_raw", // (BGRA, as inVertexColor_raw)
 		0,
 	};
 

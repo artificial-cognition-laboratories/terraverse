@@ -9,6 +9,7 @@
 #include "src/client/app/shell/host/client.h"
 #include "src/client/app/shell/host/console.h"
 #include "src/client/app/shell/host/inspectors.h"
+#include "src/client/app/shell/host/underlays.h"
 #include "src/client/app/shell/host/process.h"
 #include "src/client/app/shell/host/memory.h"
 #include "src/client/app/shell/host/perf_report.h"
@@ -17,6 +18,7 @@
 #include "library/trace/marks.h"
 #include "src/client/app/shell/host/input.h"
 #include "src/client/app/shell/host/canvas.h"
+#include "src/client/app/shell/host/edge_glow.h"
 #include "src/client/app/shell/host/scheme.h"
 #include <include/cef_request_context.h>
 #include "src/shared/base/exceptions.h"
@@ -159,6 +161,7 @@ struct Debugger::Impl
 	Opts opts;
 	Viewport viewport; // the panel's, for its page
 	std::unique_ptr<Canvas> canvas; // before Input, which reads it
+	EdgeGlow glow; // under its page: the game's colours from the edge it's docked to
 	Input input;
 	Bridge bridge;
 	Console console;
@@ -172,6 +175,7 @@ struct Debugger::Impl
 	Memory memory{ Memory::Opts{ porting::path_user + DIR_DELIM "traces" } };
 	std::function<Json::Value()> describeServer;
 	Inspectors inspectors;
+	Underlays underlays; // native views under its page (the Body tab's figure)
 	u64 inspect_at = 0; // when the inspected were last described
 	u64 perf_at = 0; // when frames were last sent
 	CefRefPtr<CefMessageRouterBrowserSide> router;
@@ -188,7 +192,7 @@ struct Debugger::Impl
 
 	explicit Impl(const Opts &o) :
 		opts(o),
-		canvas(makeCanvas(o.driver, o.gpu, "the debugger")),
+		canvas(makeCanvas(o.driver, o.gpu, "the debugger", Glass::Clear)),
 		input(o.cursor, *canvas, viewport),
 		bridge(o.inbox),
 		dock(dockNamed(g_settings->get("debugger_dock"))),
@@ -319,7 +323,7 @@ struct Debugger::Impl
 		window.external_begin_frame_enabled = true; // (Shell::beginFrame)
 		CefBrowserSettings settings;
 		settings.windowless_frame_rate = 60;
-		settings.background_color = CefColorSetARGB(255, 12, 14, 16); // --stone-0: nothing of the game behind it
+		settings.background_color = 0; // transparent: the page paints its own glass, and leaves the Body tab's viewer a window
 		const std::string url = besides(opts.url);
 		onChromium([&] {
 			router->AddHandler(&bridge, true);
@@ -535,6 +539,16 @@ Inspectors &Debugger::inspectors()
 	return m->inspectors;
 }
 
+Underlays &Debugger::underlays()
+{
+	return m->underlays;
+}
+
+core::recti Debugger::panel(core::dimension2du window) const
+{
+	return m->panel(window);
+}
+
 bool Debugger::open() const
 {
 	return m->open;
@@ -594,8 +608,11 @@ void Debugger::draw(core::dimension2du window)
 	m->sendServer();
 	m->sendMemory();
 	m->sendInspectors();
-	// what its page hasn't painted yet (opening, or growing) is its own ground
-	m->opts.driver->draw2DRectangle(video::SColor(255, 12, 14, 16), panel);
+	// the night (theme.css: --night-sky), the game's colours glowing in from its edge, and its page
+	// over both, see-through: what it hasn't painted yet (opening, or growing) is that ground too
+	m->opts.driver->draw2DRectangle(video::SColor(255, 4, 7, 11), panel);
+	m->glow.draw(window, panel, m->dock == Dock::Right ? EdgeGlow::Side::Right : EdgeGlow::Side::Bottom);
+	m->underlays.draw(m->opts.driver);
 	if (m->ready) // (before, what the canvas holds is no page of ours yet)
 		m->canvas->draw(panel.UpperLeftCorner);
 }

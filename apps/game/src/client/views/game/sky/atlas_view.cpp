@@ -213,3 +213,21 @@ std::optional<std::vector<AtlasView::Line>> AtlasView::place(v3s16 node, const s
 		out.emplace_back(scene(a), scene(b));
 	return out;
 }
+
+std::optional<core::matrix4> AtlasView::frame(v3s16 node)
+{
+	const auto &c = chart(getContainerPos(node, MAP_BLOCKSIZE));
+	if (!c)
+		return std::nullopt;
+	const auto at = [&](f32 x, f32 y, f32 z) {
+		const terragen::Atlas::Vec q = m_atlas.onPlanet(*c, node.X + x, node.Y + y, node.Z + z);
+		return v3f((f32)q.x * BS, (f32)q.y * BS, (f32)q.z * BS);
+	};
+	const v3f o = at(0, 0, 0), x = at(1, 0, 0) - o, y = at(0, 1, 0) - o, z = at(0, 0, 1) - o;
+	core::matrix4 m;
+	m[0] = x.X; m[1] = x.Y; m[2] = x.Z;
+	m[4] = y.X; m[5] = y.Y; m[6] = y.Z;
+	m[8] = z.X; m[9] = z.Y; m[10] = z.Z;
+	m.setTranslation(o);
+	return m;
+}

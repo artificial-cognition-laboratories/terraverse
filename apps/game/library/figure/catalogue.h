@@ -11,8 +11,8 @@
 #include <vector>
 
 /*
-	The figure's moves as data (sprint 130): every recorded stride and move it plays, read from motion.json at start
-	(baked by bun bake:motion from scripts/bake/motion/library.json), in place of headers compiled in. Each move is
+	The figure's moves as data (sprint 130): every recorded stride and move it plays, read from the motion store
+	(assets/motion: a file a clip, store.cpp) at start, in place of headers compiled in. Each move is
 	a role the figure plays ("walk", "punch_right") and one or more variants of it ("kimodo", "mocap"), one of them
 	chosen. Read once, checked once: past load, every role the figure plays is there, whole.
 */
@@ -56,7 +56,7 @@ struct Clip
 	std::string notes;
 };
 
-// motion.json isn't there, or isn't what the figure needs: which file, and what's wrong with it.
+// The store isn't there, or isn't what the figure needs: which file, and what's wrong with it.
 struct CatalogueError : std::runtime_error
 {
 	using std::runtime_error::runtime_error;
@@ -71,10 +71,11 @@ public:
 		std::map<std::string, T> variants;
 	};
 
-	// Whether every role the figure plays must be there: motion.json's must, candidates needn't.
+	// Whether every role the figure plays must be there: the store's must (a test's piece of one needn't).
 	enum class Whole { REQUIRED, PARTIAL };
-	// Read from a file / from its text (`where` names it in errors). Throws CatalogueError.
-	static Catalogue load(const std::string &path, Whole whole = Whole::REQUIRED);
+	// Read from the motion store (a folder: motion.json, and <role>/<variant>.json a clip). Throws CatalogueError.
+	static Catalogue open(const std::string &dir);
+	// Read from a whole catalogue's text (`where` names it in errors). Throws CatalogueError.
 	static Catalogue parse(const std::string &text, const std::string &where, Whole whole = Whole::REQUIRED);
 
 	// A role's chosen variant. Every role the figure plays is there (load made sure).
@@ -86,9 +87,7 @@ public:
 	const std::map<std::string, Role<Clip>> &clips() const { return m_clips; }
 	// The same, with another of a role's variants chosen. Throws CatalogueError if it hasn't that one.
 	Catalogue choosing(const std::string &role, const std::string &variant) const;
-	// The same, with `more`'s variants beside its own (candidates): a role it hasn't, whole; one it has keeps its choice.
-	Catalogue with(const Catalogue &more) const;
-	// The same, without one variant (rejected): a role choosing it goes back to its first.
+	// The same, without one variant (discarded): a role choosing it goes back to its first.
 	Catalogue without(const std::string &role, const std::string &variant) const;
 
 private:
@@ -101,7 +100,7 @@ extern const std::array<const char *, 15> CYCLE_ROLES;
 extern const std::array<const char *, 6> CLIP_ROLES;
 
 /*
-	The catalogue the figures are playing now. Swapped whole (another variant chosen, motion.json read again): a
+	The catalogue the figures are playing now. Swapped whole (another variant made active, one discarded): a
 	figure partway through a clip keeps the catalogue it started it from, so nothing it holds goes away under it.
 */
 class Library

@@ -11,7 +11,6 @@
 #include "library/world/terragen/src/system/sun.h"
 #include "library/world/terragen/src/system/system.h"
 #include "library/world/terragen/src/world.h"
-#include "src/server/world/generate/place/terra_species.h"
 #include "src/server/world/generate/mapgen_terra.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/shared/game/content/nodedef.h"
@@ -654,6 +653,48 @@ TerraSurface terraSurface(Server *server, v3s16 column)
 		s.liquid = ndef->get(c.liquid).name;
 	}
 	return s;
+}
+
+double terraFarTrees(Server *server, v3s16 column)
+{
+	const planet::Atlas &atlas = atlasOf(server);
+	const std::optional<terragen::Place> place = atlas.place({ column.X, 0, column.Z });
+	const std::optional<planet::Atlas::Spot> spot = atlas.spot({ column.X, 0, column.Z });
+	if (!place || !spot)
+		throw BaseException("terra: the column is seam: no place on the planet");
+	return surfaceGenerator(server, *atlas.bodyAt({ column.X, 0, column.Z })).treesAt(*place, spot->x, spot->z);
+}
+
+TerraFarCanopy terraFarCanopy(Server *server, v3s16 column)
+{
+	const planet::Atlas &atlas = atlasOf(server);
+	const std::optional<planet::Atlas::Cell> cell = atlas.cell({ column.X, 0, column.Z });
+	const std::optional<terragen::Place> place = atlas.place({ column.X, 0, column.Z });
+	const std::optional<planet::Atlas::Spot> spot = atlas.spot({ column.X, 0, column.Z });
+	if (!cell || !place || !spot)
+		throw BaseException("terra: the column is seam: no place on the planet");
+	const far::Generator &g = surfaceGenerator(server, cell->body);
+	const far::Generator::Finest stamped = g.finest(*cell);
+	const auto [share, top] = g.averagedAt(*place, spot->x, spot->z);
+	return { stamped.crown > 0, (double)stamped.crown, share, top };
+}
+
+double terraCover(Server *server, v3s16 column)
+{
+	const planet::Atlas &atlas = atlasOf(server);
+	const std::optional<terragen::Place> place = atlas.place({ column.X, 0, column.Z });
+	if (!place)
+		throw BaseException("terra: the column is seam: no place on the planet");
+	return surfaceGenerator(server, *atlas.bodyAt({ column.X, 0, column.Z })).coverAt(*place);
+}
+
+bool terraFarTrunk(Server *server, v3s16 column)
+{
+	const planet::Atlas &atlas = atlasOf(server);
+	const std::optional<planet::Atlas::Cell> cell = atlas.cell({ column.X, 0, column.Z });
+	if (!cell)
+		throw BaseException("terra: the column is seam: no place on the planet");
+	return surfaceGenerator(server, cell->body).finest(*cell).trunk;
 }
 
 std::vector<std::optional<content_t>> terraLand(Server *server, v3s16 a, v3s16 b)

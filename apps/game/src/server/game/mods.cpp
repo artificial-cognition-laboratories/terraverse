@@ -61,8 +61,8 @@ void block(Server *server, const sidecar::Content::Block &b)
 	addBlock(server, b.name, def);
 }
 
-// A craft item: its icon in the inventory, and (the engine's way) the same icon extruded
-// into a thick sprite in the hand, so a 16 × 16 silhouette reads as a solid tool.
+// A craft item: its icon in the inventory. In the hand, its voxels when a mod gave it a shape
+// (sprint 132); else, the engine's way, the icon extruded into a thick sprite.
 void item(Server *server, const sidecar::Content::Item &i)
 {
 	if (server->getItemDefManager()->isKnown(i.name))
@@ -70,9 +70,14 @@ void item(Server *server, const sidecar::Content::Item &i)
 	Json::Value def;
 	def["description"] = i.description;
 	def["inventory_image"] = i.icon;
-	def["wield_image"] = i.icon;
+	if (i.tool)
+		def["type"] = "tool";   // one to a stack
+	if (!i.voxels)
+		def["wield_image"] = i.icon;   // a wield image is drawn before anything else: none when there are voxels
 	try {
-		server->getWritableItemDefManager()->registerItem(defs::item(i.name, def));
+		ItemDefinition d = defs::item(i.name, def);
+		d.voxels = i.voxels;
+		server->getWritableItemDefManager()->registerItem(d);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("TypeScript mods: ") + e.what());
 	}

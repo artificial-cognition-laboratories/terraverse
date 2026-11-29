@@ -5,12 +5,13 @@
 
 #include "src/shared/base/exceptions.h"
 #include "library/life/flora/flora.h"
-#include "library/life/flora/forest.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/base/serialization.h"
 #include "library/life/sprig/sprig.h"
+#include <map>
 #include <algorithm>
 #include <cstring>
+#include <cmath>
 #include <sstream>
 
 using namespace flora;
@@ -38,6 +39,10 @@ public:
 	void testWorldsDiffer();
 	void testNothingReachesTooFar();
 	void testIdsKeepTheirPlants();
+	void testMeshesFromGraphs();
+	void testVoxelsAreTheWorlds();
+	void testBodiesBendPlants();
+	void testWoodsAreCommunities();
 	void testSprigsKept(IGameDef *gamedef);
 };
 
@@ -46,6 +51,7 @@ static TestFlora g_test_instance;
 void TestFlora::runTests(IGameDef *gamedef)
 {
 	TEST(testSamePlantFromSameSeed);
+	TEST(testWoodsAreCommunities);
 	TEST(testKinderSitesGrowMore);
 	TEST(testPlacesKeepTheirPlants);
 	TEST(testEveryPresetGrows);
@@ -53,11 +59,14 @@ void TestFlora::runTests(IGameDef *gamedef)
 	TEST(testWorldsDiffer);
 	TEST(testNothingReachesTooFar);
 	TEST(testIdsKeepTheirPlants);
+	TEST(testMeshesFromGraphs);
+	TEST(testVoxelsAreTheWorlds);
+	TEST(testBodiesBendPlants);
 	TEST(testSprigsKept, gamedef);
 }
 
 static const uint32_t WORLD = 0x7e22a;
-static const uint32_t GOLDEN = 21898279u; // testSamePlantFromSameSeed
+static const uint32_t GOLDEN = 2156159303u; // testSamePlantFromSameSeed
 
 static Site site(int heat, int wet, int season = 0, int depth = 4)
 {
@@ -263,4 +272,146 @@ void TestFlora::testSprigsKept(IGameDef *gamedef)
 	MapBlock back({}, gamedef);
 	back.deSerialize(ss, 31, true);
 	UASSERT(back.m_sprigs.empty());
+}
+
+// Every plant with a graph has a mesh: about its budget (a template's leaf can overshoot it at
+// the coarsest), its corners finite and near its foot, and a leaf grain asked for is the one used.
+void TestFlora::testMeshesFromGraphs()
+{
+	for (const Lineage &l : lineages(WORLD, (int)presets().size())) {
+		const Traits t = traits(l, presets()[l.preset].group == std::string("Succulents") ? DESERT : JUNGLE);
+		if (!t.lives || t.cover.on)
+			continue;
+		const Grown g = grown(t, l.seed);
+		UASSERT(!g.graph.axes.empty());
+		const mesh::Mesh m = mesh::build(g.graph, {});
+		UASSERT(!m.quads.empty());
+		UASSERT(m.quads.size() <= mesh::Opts().budget || m.leaf_grain == 1);
+		const float most = (float)(MOST_REACH + 64);
+		for (const mesh::Quad &q : m.quads)
+			for (const auto &c : q.corner)
+				for (const float v : c)
+					UASSERT(std::isfinite(v) && std::fabs(v) < most);
+		// a tree's wood is the map's: within the reach the generator looks, and its crown at a game's budget
+		UASSERT(g.reach <= MOST_REACH);
+		if (t.gene(Gene::Height) >= terragen::toFix(3) && t.gene(Gene::Woody) >= HALF)
+			UASSERT(!g.wood.empty());
+		mesh::Opts game;
+		game.budget = 12000;
+		game.wood = mesh::Wood::Thin;
+		game.leaves = mesh::Leaves::Merged;
+		const mesh::Mesh crown = mesh::build(g.graph, game);
+		UASSERT(crown.quads.size() <= game.budget || crown.leaf_grain == 1);
+		mesh::Opts coarse;
+		coarse.leaf_grain = 2;
+		if (!g.graph.leaves.empty())
+			UASSERTEQ(int, mesh::build(g.graph, coarse).leaf_grain, 2);
+	}
+}
+
+// A body walked through a plant bends what's thin enough to bend (never a solid bone), and once it's
+// gone the plant sways back to rest; nothing it does is ever not a number.
+void TestFlora::testBodiesBendPlants()
+{
+	for (const char *preset : { "shrub", "reed", "herb", "broadleaf" }) {
+		const Grown g = grown(traits(of(preset), TEMPERATE), 1);
+		const std::vector<bones::Bone> all = bones::of(g.graph);
+		UASSERT(!all.empty());
+		bend::Bend b(all);
+		float most = 0;
+		for (int f = 0; f < 120; f++) {
+			const float x = -2 + f * 4.f / 120;
+			b.step(1 / 60.f, { { { x, 0.35f, 0.1f }, { x, 1.35f, 0.1f }, 0.35f } });
+			for (size_t i = 0; i < all.size(); i++) {
+				const bones::F3 tip = b.poses()[i].point(all[i].tip);
+				for (const float v : tip)
+					UASSERT(std::isfinite(v));
+				const float moved = std::hypot(tip[0] - all[i].tip[0], tip[1] - all[i].tip[1], tip[2] - all[i].tip[2]);
+				if (all[i].solid)
+					UASSERT(moved < 1e-3f || all[i].parent >= 0);
+				most = std::max(most, moved);
+			}
+		}
+		if (std::string(preset) != "broadleaf") // (a tree's low enough to brush only at its foot: its trunk)
+			UASSERT(most > 0.05f);
+		int f = 0;
+		for (; f < 1200 && !b.resting(); f++)
+			b.step(1 / 60.f, {});
+		UASSERT(b.resting());
+	}
+}
+
+// A wood is a community: over a stretch of one site, most of its trees are one or two lineages (the two commonest
+// in a window hold most of it), yet over a wide area several hold their own regions.
+void TestFlora::testWoodsAreCommunities()
+{
+	const Forest forest(WORLD);
+	for (const Site &site : { TEMPERATE, JUNGLE, TAIGA }) {
+		std::map<int, int> everywhere;
+		int windows = 0, held = 0;
+		for (int32_t wz = 0; wz < 768; wz += 96)
+			for (int32_t wx = 0; wx < 768; wx += 96) {
+				std::map<int, int> here;
+				int n = 0;
+				for (int32_t z = wz; z < wz + 48; z += 8)
+					for (int32_t x = wx; x < wx + 48; x += 8) {
+						const uint32_t roll = (uint32_t)x * 73856093u ^ (uint32_t)z * 19349663u;
+						const int l = forest.choose(Forest::Layer::Trees, site, x, z, roll);
+						if (l < 0)
+							continue;
+						here[l]++;
+						everywhere[l]++;
+						n++;
+					}
+				if (n == 0)
+					continue;
+				windows++;
+				// (its two commonest: a wood of one, or of two mixed)
+				std::vector<int> counts;
+				for (const auto &[_, c] : here)
+					counts.push_back(c);
+				std::sort(counts.rbegin(), counts.rend());
+				const int two = counts[0] + (counts.size() > 1 ? counts[1] : 0);
+				held += two * 10 >= n * 7;
+			}
+		if (windows == 0)
+			continue;
+		infostream << "flora communities: " << held << " of " << windows << " windows held by one or two lineages, "
+				<< everywhere.size() << " lineages in all" << std::endl;
+		UASSERT(held * 4 >= windows * 3);
+		UASSERT(everywhere.size() >= 2);
+	}
+}
+
+// As voxels, a plant's the world's: every corner on the grid of the grain asked (x and z from a node's middle, y from
+// its floor), whatever the plant; a coarser grain the same plant in fewer quads.
+void TestFlora::testVoxelsAreTheWorlds()
+{
+	int checked = 0;
+	for (const Lineage &l : lineages(WORLD, (int)presets().size())) {
+		const Traits t = traits(l, JUNGLE);
+		if (!t.lives || t.cover.on)
+			continue;
+		const Grown g = grown(t, l.seed);
+		size_t finer = SIZE_MAX;
+		for (const int32_t grain : { 16, 4, 1 }) {
+			mesh::Opts o;
+			o.leaves = mesh::Leaves::Voxels;
+			o.leaf_grain = grain;
+			const mesh::Mesh m = mesh::build(g.graph, o);
+			UASSERTEQ(int, m.leaf_grain, grain);
+			for (const mesh::Quad &q : m.quads)
+				for (const auto &c : q.corner) {
+					const float x = c[0] * grain + 0.5f, y = c[1] * grain, z = c[2] * grain + 0.5f;
+					for (const float v : { x, y, z })
+						UASSERT(std::fabs(v - std::round(v)) < 1e-3f);
+				}
+			// (sixteenths to quarters, fewer; at whole blocks a small plant's few cells can part, each its own cube)
+			if (grain == 4)
+				UASSERT(m.quads.size() <= finer);
+			finer = m.quads.size();
+		}
+		checked++;
+	}
+	UASSERT(checked > 0);
 }

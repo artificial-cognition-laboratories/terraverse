@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/tiles/workers.h"
+#include "src/shared/platform/system/filesys.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
 #include "src/client/views/game/far/tiles/tiling.h"
 #include "src/shared/platform/system/porting.h"
@@ -12,6 +13,7 @@
 #include "library/world/terragen/src/base/parallel.h"
 #include "src/shared/base/constants.h"
 #include <algorithm>
+#include <array>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
@@ -22,6 +24,7 @@ namespace far {
 
 namespace {
 Packed pack(Mesh mesh);
+u32 builtAt(s32 level);
 }
 
 /*
@@ -137,6 +140,8 @@ public:
 				} else {
 					{
 						TF_ZONE("Far tile: build");
+						// and by level, so the debugger's Far tab says which level's dear
+						const trace::Zone by_level(builtAt(job.key.level));
 						tile = generator().build(job.key);
 					}
 					{
@@ -214,7 +219,7 @@ private:
 		std::call_once(m_made, [&] {
 			TF_ZONE("Far tile: world model");
 			try {
-				m_generator = std::make_unique<Generator>(m_horizon, m_atlas, m_body);
+				m_generator = std::make_unique<Generator>(m_horizon, m_atlas, m_body, m_cache.dir() + DIR_DELIM "shapes");
 			} catch (const std::exception &e) {
 				throw BaseException(std::string("the world can't be built from the server's data: ") + e.what());
 			}
@@ -257,6 +262,18 @@ void Workers::want(const std::vector<Job> &jobs) { m_crew->want(jobs); }
 std::optional<Workers::Result> Workers::take() { return m_crew->take(); }
 
 namespace {
+
+// "Far tile: build L3": each level's name interned once (levels past the last share it)
+u32 builtAt(s32 level)
+{
+	static const std::array<u32, 16> names = [] {
+		std::array<u32, 16> out{};
+		for (size_t l = 0; l < out.size(); l++)
+			out[l] = trace::intern("Far tile: build L" + std::to_string(l));
+		return out;
+	}();
+	return names[(size_t)std::clamp<s32>(level, 0, (s32)names.size() - 1)];
+}
 
 Packed pack(Mesh mesh)
 {

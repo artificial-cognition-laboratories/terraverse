@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "library/trace/trace.h"
+#include <chrono>
 #include <cmath>
 #include "src/client/render/map/mesh/content_mapblock.h"
 
-#include "src/client/render/map/mesh/sprigs.h" // Terraverse
 #include "library/world/planet/atlas.h" // Terraverse
 #include "src/server/world/run/ground/ground.h" // Terraverse
 #include "src/shared/base/exceptions.h"
@@ -94,6 +95,13 @@ MapblockMeshGenerator::MapblockMeshGenerator(MeshMakeData *input, MeshCollector 
 	nodedef(data->m_nodedef),
 	blockpos_nodes(data->m_blockpos * MAP_BLOCKSIZE)
 {
+	if (!data->m_shapes.empty()) {
+		const VoxelArea &area = data->m_vmanip.m_area;
+		m_shape_at.assign((size_t)area.getVolume(), nullptr);
+		for (const auto &[p, shape] : data->m_shapes)
+			if (area.contains(p))
+				m_shape_at[(size_t)area.index(p)] = &shape;
+	}
 }
 
 void MapblockMeshGenerator::useTile(TileSpec *tile_ret, int index, u8 set_flags,
@@ -747,7 +755,7 @@ void MapblockMeshGenerator::drawSolidNode()
 	};
 
 	// Terraverse: smoothed ground draws its own top and sides; its bottom is the cube's
-	std::optional<ground::Top> shape;
+	const ground::Top *shape = nullptr;
 	if constexpr (!LIQUID)
 		shape = groundTop(p1);
 
@@ -2140,7 +2148,7 @@ void MapblockMeshGenerator::drawNode()
 	// Terraverse: what stands on smoothed ground (a plant) stands on its surface
 	if (!cur_node.f->walkable && cur_node.f->drawtype != NDT_FLOWINGLIQUID) {
 		const v3s16 below = blockpos_nodes + cur_node.p - v3s16(0, 1, 0);
-		if (const std::optional<ground::Top> top = groundTop(below))
+		if (const ground::Top *top = groundTop(below))
 			cur_node.origin.Y += (top->height(0.5f, 0.5f) - 1) * BS;
 	}
 
@@ -2171,12 +2179,24 @@ void MapblockMeshGenerator::drawNode()
 // Terraverse: the shape the ground at p takes, if it's smoothed. A cut
 // cell (the atlas's) keeps its cube (its cut faces are drawn for it), and
 // the ground beside it is shaped against a cube.
-std::optional<ground::Top> MapblockMeshGenerator::groundTop(v3s16 p) const
+const ground::Top *MapblockMeshGenerator::groundTop(v3s16 p) const
 {
-	const auto known = m_tops.find(p);
-	if (known != m_tops.end())
-		return known->second;
-	return m_tops.emplace(p, findGroundTop(p)).first->second;
+	// (by the area's index where it's in it: a hash lookup a call was most of this; the map's nodes never move, so
+	// what's handed out stays put)
+	const VoxelArea &area = data->m_vmanip.m_area;
+	const bool indexed = area.contains(p);
+	if (indexed) {
+		if (m_top_at.empty())
+			m_top_at.assign((size_t)area.getVolume(), nullptr);
+		if (const std::optional<ground::Top> *known = m_top_at[(size_t)area.index(p)])
+			return *known ? &**known : nullptr;
+	}
+	auto it = m_tops.find(p);
+	if (it == m_tops.end())
+		it = m_tops.emplace(p, findGroundTop(p)).first;
+	if (indexed)
+		m_top_at[(size_t)area.index(p)] = &it->second;
+	return it->second ? &*it->second : nullptr;
 }
 
 std::optional<ground::Top> MapblockMeshGenerator::findGroundTop(v3s16 p) const
@@ -2374,7 +2394,7 @@ std::array<std::array<int, shape::STEPS>, 4> MapblockMeshGenerator::wallBottoms(
 			continue; // drawn as finely as this: no lower than the line
 		// their surface: in the node beside this one, or the one under it (a
 		// column a node lower), its heights then a node down from this one's
-		std::optional<ground::Top> theirs = groundTop(p + dir);
+		const ground::Top *theirs = groundTop(p + dir);
 		int down = 0;
 		if (!theirs) {
 			theirs = groundTop(p + dir - v3s16(0, 1, 0));
@@ -2428,6 +2448,12 @@ void MapblockMeshGenerator::voxelQuad(const TileSpec &tile, int face, std::array
 
 const shape::Shape *MapblockMeshGenerator::cutShape(v3s16 p) const
 {
+	if (m_shape_at.empty())
+		return nullptr;
+	const VoxelArea &area = data->m_vmanip.m_area;
+	if (area.contains(p))
+		return m_shape_at[(size_t)area.index(p)];
+	// (past the area: none are kept there, but a lookup's honest)
 	const auto it = data->m_shapes.find(p);
 	return it == data->m_shapes.end() ? nullptr : &it->second;
 }
@@ -2462,13 +2488,6 @@ void MapblockMeshGenerator::drawShape(const shape::Shape &s)
 		const int axis = d.X ? 0 : d.Y ? 1 : 2;
 		const int sign = d.X + d.Y + d.Z;
 		const int ua = axis == 0 ? 2 : 0, va = axis == 1 ? 2 : 1; // the plane's axes
-		auto cell = [&](int a, int u, int v) {
-			v3s16 c;
-			c[axis] = s16(a);
-			c[ua] = s16(u);
-			c[va] = s16(v);
-			return c;
-		};
 
 		// what's across this side
 		const v3s16 p2 = p + d;
@@ -2478,13 +2497,40 @@ void MapblockMeshGenerator::drawShape(const shape::Shape &s)
 		const bool covered = !across_cut && (across.getContent() == CONTENT_IGNORE
 				|| ((across.getContent() == cur_node.n.getContent() || NDT_solidness[f2.drawtype] == 2)
 					&& !groundTop(p2)));
-		auto open = [&](int a, int u, int v) {
-			const int next = a + sign;
-			if (next >= 0 && next < STEPS)
-				return !s.has(cell(next, u, v));
-			if (across_cut)
-				return !across_cut->has(cell(sign > 0 ? 0 : STEPS - 1, u, v));
-			return !covered;
+		// every open face toward d at once, a row of sixteenths at a time: bit x of faces[y][z] is the face of
+		// sixteenth (x, y, z), filled with the next one toward d empty. (Asked a sixteenth at a time, six faces of
+		// every cut node, it was an eighth of the game's time: sprint 131's profile.)
+		const uint16_t edge = covered ? 0xFFFF : 0; // what's across, where it's not cut: all or nothing
+		const auto acrossRow = [&](int y, int z) { return across_cut ? across_cut->row(y, z) : edge; };
+		uint16_t faces[STEPS][STEPS];
+		uint16_t planes = 0;
+		for (int y = 0; y < STEPS; y++)
+			for (int z = 0; z < STEPS; z++) {
+				const uint16_t r = s.row(y, z);
+				uint16_t next;
+				if (axis == 0)
+					next = sign > 0 ? uint16_t(r >> 1 | (acrossRow(y, z) & 1) << 15)
+							: uint16_t(r << 1 | (acrossRow(y, z) >> 15 & 1));
+				else if (axis == 1)
+					next = sign > 0 ? (y + 1 < STEPS ? s.row(y + 1, z) : acrossRow(0, z))
+							: (y > 0 ? s.row(y - 1, z) : acrossRow(STEPS - 1, z));
+				else
+					next = sign > 0 ? (z + 1 < STEPS ? s.row(y, z + 1) : acrossRow(y, 0))
+							: (z > 0 ? s.row(y, z - 1) : acrossRow(y, STEPS - 1));
+				faces[y][z] = r & uint16_t(~next);
+				// which planes along the axis have a face: bit a, plane a (on x, the faces' own bits)
+				if (faces[y][z])
+					planes |= axis == 0 ? faces[y][z] : uint16_t(1u << (axis == 1 ? y : z));
+			}
+		if (!planes)
+			continue;
+		// whether plane a has a face at (u, v) of its own axes (ua, va)
+		const auto face_at = [&](int a, int u, int v) {
+			int c[3];
+			c[axis] = a;
+			c[ua] = u;
+			c[va] = v;
+			return (faces[c[1]][c[2]] >> c[0] & 1) != 0;
 		};
 
 		TileSpec tile;
@@ -2500,10 +2546,12 @@ void MapblockMeshGenerator::drawShape(const shape::Shape &s)
 				cur_node.f->light_source);
 
 		for (int a = 0; a < STEPS; a++) {
+			if (!(planes >> a & 1))
+				continue; // (most of a cut node's planes have nothing: skipped before the mask's made)
 			bool mask[STEPS][STEPS];
 			for (int u = 0; u < STEPS; u++)
 				for (int v = 0; v < STEPS; v++)
-					mask[u][v] = s.has(cell(a, u, v)) && open(a, u, v);
+					mask[u][v] = face_at(a, u, v);
 			// the plane's rectangles: a run along v, grown along u
 			const int plane = a + (sign > 0 ? 1 : 0);
 			for (int u = 0; u < STEPS; u++)
@@ -2662,6 +2710,7 @@ void MapblockMeshGenerator::generate()
 	assert(data->m_vmanip.m_area.contains(blockpos_nodes + v3s16(data->m_side_length + 2)));
 
 	std::map<const char *, size_t> made;
+	std::map<const char *, std::chrono::steady_clock::duration> took; // Terraverse: and in time, for the debugger
 
 	for (cur_node.p.Z = 0; cur_node.p.Z < data->m_side_length; cur_node.p.Z++)
 	for (cur_node.p.Y = 0; cur_node.p.Y < data->m_side_length; cur_node.p.Y++)
@@ -2677,16 +2726,19 @@ void MapblockMeshGenerator::generate()
 		cur_node.f = &nodedef->get(cur_node.n);
 		// Terraverse: what each kind of node costs in vertices, for the profiler
 		const size_t before = collectedVertices();
+		const auto start = std::chrono::steady_clock::now();
 		drawNode();
+		const auto spent = std::chrono::steady_clock::now() - start;
 		const char *kind = cur_node.f->drawtype == NDT_NORMAL && cutShape(blockpos_nodes + cur_node.p) ?
 				"cut ground" : drawtypeName(cur_node.f->drawtype);
 		made[kind] += collectedVertices() - before;
+		took[kind] += spent;
 	}
-	const size_t before = collectedVertices();
-	drawSprigs();
-	made["sprigs"] += collectedVertices() - before;
 	for (const auto &[kind, n] : made)
 		g_profiler->add(std::string("Mesh vertices: ") + kind + " [#]", n);
+	for (const auto &[kind, t] : took)
+		trace::count(std::string("Mesh time: ") + kind + " [us]",
+				std::chrono::duration<double, std::micro>(t).count(), trace::Fold::Sum);
 }
 
 size_t MapblockMeshGenerator::collectedVertices() const
@@ -2711,64 +2763,3 @@ const char *MapblockMeshGenerator::drawtypeName(NodeDrawType t)
 	}
 }
 
-/*
-	Terraverse: each small plant footed here, grown from its sprig
-	(client/sprigs): its faces, turned as it stands, in the plant blocks'
-	look (core:sprig: a tile for each flora::Part, in grey, waving)
-	and its own colours, lit as its foot is. Past the area too: a plant's
-	drawn whole by the mesh its foot's in. Each vertex's normal is as much
-	longer than one as it stands over the foot, in blocks: the shader bends
-	it in the wind by that (nodes_shader, TILE_MATERIAL_WAVING_PLANTS).
-*/
-void MapblockMeshGenerator::drawSprigs()
-{
-	// as finely as the ground: a plant's voxels the ground's (sixteenths near, eighths, …),
-	// and none where the ground's whole nodes (the ground's colour is enough)
-	const s32 grain = data->m_detail < 16 ? 16 / data->m_detail : 0;
-	if (data->m_sprigs.empty() || !grain)
-		return;
-	content_t look;
-	if (!nodedef->getId("core:sprig", look))
-		throw BaseException("the game has no core:sprig (how small plants look)");
-	TileSpec tiles[(int)flora::Part::Count];
-	for (int part = 0; part < (int)flora::Part::Count; part++) {
-		getNodeTileN(MapNode(look), v3s16(), part, data, tiles[part]);
-		for (auto &layer : tiles[part].layers) {
-			layer.color = video::SColor(0xFFFFFFFF); // (its own, in the vertices)
-			layer.material_flags |= MATERIAL_FLAG_BACKFACE_CULLING;
-		}
-	}
-	for (const auto &[foot, s] : data->m_sprigs) {
-		const MapNode n = data->m_vmanip.getNodeNoExNoEmerge(foot);
-		const video::SColor light = encode_light(getInteriorLight(n, 0, nodedef), 0);
-		const v3f origin = intToFloat(foot - blockpos_nodes, BS) - v3f(0, 0.5f * BS, 0); // (its floor)
-		const auto turned = [&](v3f c) {
-			if (s.mirror())
-				c.X = -c.X;
-			for (int k = 0; k < s.turn(); k++)
-				c = v3f(-c.Z, c.Y, c.X);
-			return c;
-		};
-		for (const sprig::Face &face : *sprig::facesOf(s.forest, s.id, grain)) {
-			const v3f normal = turned(v3f::from(face.normal));
-			v3f q[4];
-			for (int k = 0; k < 4; k++)
-				q[k] = turned(face.corner[k]);
-			if ((q[1] - q[0]).crossProduct(q[3] - q[0]).dotProduct(normal) < 0)
-				std::swap(q[1], q[3]);
-			// lit as its foot, shaded by which way it faces, in its colour
-			video::SColor c = light;
-			applyFacesShading(c, normal);
-			c.set(c.getAlpha(), c.getRed() * ((face.rgb >> 16) & 255) / 255U, c.getGreen() * ((face.rgb >> 8) & 255) / 255U,
-					c.getBlue() * (face.rgb & 255) / 255U);
-			// textured by the plane's own axes, a texture to a block
-			const int axis = normal.X != 0 ? 0 : normal.Y != 0 ? 1 : 2;
-			const int ua = axis == 0 ? 2 : 0, va = axis == 1 ? 2 : 1;
-			video::S3DVertex vertices[4];
-			for (int k = 0; k < 4; k++)
-				vertices[k] = video::S3DVertex(q[k] * BS + origin, normal * (1.0f + std::max(0.0f, q[k].Y)), c,
-						v2f(q[k][ua], q[k][va]));
-			collector->append(tiles[(int)face.part], vertices, 4, quad_indices, 6);
-		}
-	}
-}

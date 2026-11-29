@@ -360,9 +360,14 @@ export type FloraState = {
     traits: { lives: boolean; why: string; evergreen: boolean; leafing: number; flowering: number; leaf: string }
     /** Whole blocks' worth of each part. */
     blocks: Record<string, number>
-    /** Its voxels to a block's side. */
+    /** Its voxels to a block"s side. */
     grain: number
+    /** How it"s drawn: its graph as a voxel-styled mesh, or its voxels as the map places them. */
+    look: FloraLook
+    /** What the mesh came to (flora/derive/mesh.h), beside what its voxels would cost. */
+    mesh: { quads: number; beams: number; leaves: number; templates: number; leafGrain: number; voxelFaces: number }
 }
+export type FloraLook = "mesh" | "game" | "voxels"
 
 /** In the page's pixels, with the device pixels per page pixel it was laid out at (wiki/sceneRect.ts). */
 export type SceneRect = { x: number; y: number; width: number; height: number; scale: number }
@@ -635,7 +640,7 @@ export type ServerMod = { name: string; version: string; source: "game" | "user"
  * numbers now, and its controls with their values. Using one sends `inspect.act`.
  */
 /** What one inspected system says of itself, for the debugger tab it names (shell/host/inspectors.h). */
-export type InspectorState = WorldInspector | MotionInspector | FigureInspector
+export type InspectorState = WorldInspector | MotionInspector | FigureInspector | PreviewInspector
 /** The World tab's: numbers now, and controls. */
 export type WorldInspector = {
     tab: "world"
@@ -644,17 +649,28 @@ export type WorldInspector = {
     stats: { label: string; value: string }[]
     controls: InspectorControl[]
 }
+/** The Body tab's viewer (bridge/motion_preview.h): what it plays, and how. `pace` legs/s, below 0 the stride's own. */
+export type PreviewInspector = {
+    tab: "body"; title: string; role: string; variant: string; ghost: string | null; pace: number; speed: number; held: boolean
+    orbit: PreviewOrbit; body: boolean; skeleton: boolean
+}
+/** Where the viewer looks from: `yaw` radians round it (0 from in front), `pitch` up over it, `zoom` × what frames it. */
+export type PreviewOrbit = { yaw: number; pitch: number; zoom: number }
+/** What of the figure the viewer draws: one or both. */
+export type PreviewShows = { body: boolean; skeleton: boolean }
+/** What an inspected system's control is given: a choice, a toggle, a number, the viewer's box or what it plays. */
+export type InspectValue = string | number | boolean | null | SceneRect | { role: string; variant: string; ghost: string | null } | PreviewOrbit | PreviewShows
 /**
- * The Body tab's moves (bridge/motion.h): every role the figure plays, its variants, which is playing (`chosen`)
- * and which the game ships (`default`). `saves`: there's a picks.json to make a default in (a source checkout).
+ * The motion library (bridge/motion.h): every role in the store, its clips, which is active in game now (`chosen`)
+ * and its `default` (set by hand in the store). `discards`: there's a store to discard from (a source checkout).
  */
-export type MotionInspector = { tab: "body"; title: string; saves: boolean; roles: MotionRole[] }
+export type MotionInspector = { tab: "body"; title: string; discards: boolean; roles: MotionRole[] }
 export type MotionRole = { role: string; kind: "cycle" | "clip"; chosen: string; default: string; variants: MotionVariant[] }
 /**
- * `pace` legs/s; a cycle's `period` (s a stride), a clip's `seconds`. A candidate (bun sweep:motion, not shipped) has
- * its `score` (0..1) and what scoring noticed; `kept`: kept, for the next bake to add to the library.
+ * `pace` legs/s; a cycle's `period` (s a stride), a clip's `seconds`. One Kimodo made (bun sweep:motion) has its
+ * `score` (0..1) and what scoring noticed.
  */
-export type MotionVariant = { id: string; about: string; pace: number; period?: number; seconds?: number; score?: number; notes?: string; kept: boolean }
+export type MotionVariant = { id: string; about: string; pace: number; period?: number; seconds?: number; score?: number; notes?: string }
 /**
  * The Body tab's figure (client/world/player/figure_inspect.h): yours, as it was last posed. `pace` nodes/s;
  * `strideShare`/`moveShare` how much of what's drawn is recorded strides / a move, 0..1; `headShake` its head's
@@ -763,7 +779,7 @@ export type Intents = {
     /** The debugger's page only: text onto the system clipboard (the page's own clipboard is refused there). */
     "clipboard.copy": { request: { text: string }; response: null }
     /** The debugger's page only: a control of an inspected system used (a button's value is null). */
-    "inspect.act": { request: { name: string; control: string; value: string | boolean | null }; response: null }
+    "inspect.act": { request: { name: string; control: string; value: InspectValue }; response: null }
     /** The client's messages over [from, to] ms, whole. Answered off the game's thread. */
     "net.capture": { request: { from: number; to: number }; response: NetCapture }
     "update.check": { request: {}; response: UpdateCheck }
@@ -819,7 +835,7 @@ export type Intents = {
     "relief.restart": { request: {}; response: null }
     "relief.state": { request: {}; response: ReliefState }
     "flora.show": { request: { rect: SceneRect; right: number }; response: null }
-    "flora.set": { request: { world: string; lineage: number; plant: number; life: { age: number; season: number }; genes: Record<string, number>; site: FloraSite }; response: FloraState }
+    "flora.set": { request: { world: string; lineage: number; plant: number; look: FloraLook; leafGrain: number; push: boolean; life: { age: number; season: number }; genes: Record<string, number>; site: FloraSite }; response: FloraState }
     "scene.show": { request: { id: number; rect: SceneRect; right: number; heat: boolean }; response: null }
     "scene.place": { request: { rect: SceneRect; right: number }; response: null }
     "scene.hide": { request: {}; response: null }

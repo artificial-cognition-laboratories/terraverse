@@ -103,6 +103,8 @@ private:
 		MapNode node;
 	};
 	std::optional<Cell> cell(v3s16 p);
+	// ... its solid shape given (Map::solidShape, or a ShapesDown walking its column)
+	std::optional<Cell> cell(v3s16 p, const std::optional<shape::Shape> &solid);
 
 	Map &m_map;
 	const NodeDefManager &m_ndef;

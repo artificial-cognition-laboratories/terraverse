@@ -2,9 +2,27 @@
 
 > agents do not add to this file. only remove items once completed.
 
+## Platform
+
+- make it easy for llms to be able to do things in game.
+    - be able to open the game without a window
+    - able to open in multiple scenarios
+
 ## Game
 
+- establish sound synth pipeline
 - remember game state like 1st or 3rd person
+- deploy a relay for reliable multiplayer (£8/pm on compute engine)
+
+## Debugger
+
+- improve perf, stop jittering
+
+
+## Mods
+
+- figure out how to allow shaders to work
+ 
 
 ## Physics
 
@@ -16,8 +34,6 @@
 - figure out a way to produce high quality items and blocks
 
 ## Terragen
-
-- make terragen draw to the 16th grid for approximatly smooth terrain.
 
 ## Geology
 

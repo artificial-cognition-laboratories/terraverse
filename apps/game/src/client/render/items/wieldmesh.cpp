@@ -3,6 +3,7 @@
 // Copyright (C) 2010-2014 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "src/client/render/items/wieldmesh.h"
+#include "src/client/render/items/held.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/shared/util/text/base64.h"
 scene::SMesh *generateMachineMesh(Client *client, const piece::Machine &machine); // content_cao.cpp
@@ -493,6 +494,19 @@ void WieldMeshSceneNode::setItem(const ItemStack &item, Client *client, bool che
 		// initialize the color
 		setColor(video::SColor(0xFFFFFFFF));
 		return;
+	}
+
+	// Terraverse: a thing a mod gave a shape is drawn as its voxels (sprint 132)
+	if (def.voxels) {
+		scene::SMesh *voxel_mesh = held::mesh(*def.voxels, tsrc->getTextureForMesh("[fill:1x1:#ffffff"));
+		for (u32 i = 0; i < voxel_mesh->getMeshBufferCount(); i++)
+			m_buffer_info.push_back(ItemMeshBufferInfo::ownColours(0));
+		changeToMesh(voxel_mesh);
+		voxel_mesh->drop();
+		m_meshnode->setScale(wield_scale * WIELD_SCALE_FACTOR_EXTRUDED);
+		for (u32 i = 0; i < m_meshnode->getMaterialCount(); i++)
+			m_meshnode->getMaterial(i).MaterialType = m_material_type;
+		return;   // no setColor: the voxels' colours are their own
 	}
 
 	// Terraverse: a small thing is drawn as itself, at its size, its middle in the hand

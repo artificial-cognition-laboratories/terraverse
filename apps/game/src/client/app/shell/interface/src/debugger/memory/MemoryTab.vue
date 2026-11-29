@@ -123,11 +123,11 @@ function msAt(e: MouseEvent) {
 .live { flex: 1; min-height: 0; overflow-y: auto; cursor: crosshair; }
 .table { flex: 1; min-height: 0; overflow: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; }
-th { position: sticky; top: 0; padding: 4px 8px; background: var(--dt-rail); color: var(--dt-dim); font-weight: 500; text-align: right; border-bottom: 1px solid var(--dt-line); }
+th { position: sticky; top: 0; padding: 4px 8px; background: var(--dt-solid); color: var(--dt-dim); font-weight: 500; text-align: right; border-bottom: 1px solid var(--dt-line); }
 td { padding: 3px 8px; color: var(--dt-ink); font-family: ui-monospace, monospace; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--dt-line); }
 th:first-child, td:first-child { text-align: left; font-family: inherit; min-width: 0; }
 .kind { margin-left: 6px; color: var(--dt-faint); font-size: 10px; }
-tr.hot td { color: var(--dt-warn, #e5a33b); }
+tr.hot td { color: var(--dt-warn); }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 40px 16px; color: var(--dt-dim); text-align: center; }
 .empty p { margin: 0; }
 .faint { color: var(--dt-faint); }

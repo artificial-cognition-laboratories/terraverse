@@ -15,7 +15,7 @@
 #include <mutex>
 #include <vector>
 #include "src/server/world/generate/land/terra_column.h"
-#include "src/server/world/generate/place/terra_flora.h"
+#include "src/server/world/generate/place/terra_planting.h"
 #include <string>
 #include <unordered_map>
 
@@ -97,22 +97,9 @@ private:
 		content_t segmentA, segmentB, cap, core, segmentSeam, capEdge, cut, coreEdge, line;
 	} m_paint{};
 	terra::Blocks m_blocks;
-	// Plants: its trees and what grows under them, grown by flora (sprint 113), with their cut shapes for the map
-	void plantTrees(BlockMakeData *data);
-	std::optional<terra::PlantBlocks> m_plants;
-	// What a column grows, worked out once: a chunk plants its neighbours'
-	// plants too, and the chunks over a column all ask (plantTrees)
-	struct Foot
-	{
-		s16 height;   // its ground; nothing grows if no forest
-		std::shared_ptr<flora::Forest> forest;
-		u32 seed;     // the forest's
-		bool tree;    // or a small plant, kept as a sprig
-		u32 id;       // flora::Forest::idOf
-		u32 roll;
-	};
-	const Foot &footAt(s16 x, s16 z, const terra::Column *own);
-	std::unordered_map<u32, Foot> m_feet;
+	// Plants: its trees and what grows under them, grown by flora (place/terra_planting.h); made with the first chunk
+	std::optional<terra::Planting> m_planting;
+	std::optional<terra::Planting::Land> plantingLand(s16 x, s16 z, bool own) const;
 	// An atlas's bodies, each a world of its own (terragen/worlds.h): its
 	// columns, its cells (shared with the far view) and this generator's
 	// reading of them. Built when a chunk first needs them.
@@ -120,12 +107,13 @@ private:
 	{
 		std::shared_ptr<const terragen::World> shared; // (terragen::worldFor: one for every generator)
 		const terragen::World &world;
+		flora::Forest forest; // its plants (this generator's own: its kept plants its own)
 		terra::Columns columns;
 		terra::AtlasLand land;
 		terra::AtlasLand::Reader reader;
 		BodyLand(const terragen::WorldCode &code, const terra::Blocks &blocks, s16 water_level,
 				const planet::Atlas &atlas, int body) :
-			shared(terragen::worldFor(code)), world(*shared), columns(world, blocks, water_level, atlas, body), land(columns, atlas), reader(land)
+			shared(terragen::worldFor(code)), world(*shared), forest(world.code().seed_hash), columns(world, blocks, water_level, atlas, body), land(columns, atlas), reader(land)
 		{
 		}
 	};

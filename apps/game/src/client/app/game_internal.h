@@ -25,6 +25,7 @@
 #include "src/server/world/run/sculpt/sculpt.h"
 #include "irr_ptr.h"
 class WorldView;
+class Flight;
 class FigureInspect;
 #include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/platform/system/log_internal.h"
@@ -349,6 +350,7 @@ private:
 	MapDrawControl *draw_control = nullptr;
 	Camera *camera = nullptr;
 	std::unique_ptr<WorldView> m_world_view; // Terraverse: the world as it's seen (sprint 126)
+	std::unique_ptr<Flight> m_flight; // Terraverse: a fixed flight for measuring, when the config asks (views/game/flight)
 	std::unique_ptr<FigureInspect> m_figure_inspect; // Terraverse: your figure in the debugger's Body tab (sprint 130)
 	std::unique_ptr<gpu::Clock> gpu_clock; // Terraverse: the GPU's time by part of the frame (the debugger)
 	// Terraverse: the planet viewer, while it's open (it takes the input)

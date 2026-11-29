@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * The TypeScript mods the local server runs (its server folder's, as prepared): which,
  * at what version, and whether they're the game's own. Select one for the rest.
@@ -21,7 +22,7 @@ const filter = computed(() => {
 const selected = ref<string | null>(null)
 const chosen = computed(() => rows.value.find((m) => m.name === selected.value) ?? null)
 const columns: Column<Row>[] = [
-    { id: "name", header: "Mod", flex: 1, minWidth: 120, value: (m) => m.name, swatch: (m) => (m.source === "game" ? "#4f9dff" : "#e5a33b") },
+    { id: "name", header: "Mod", flex: 1, minWidth: 120, value: (m) => m.name, swatch: (m) => (m.source === "game" ? PALETTE.accent : PALETTE.warn) },
     { id: "source", header: "From", width: 60, muted: true, value: (m) => (m.source === "game" ? "game" : "user") },
     { id: "version", header: "Version", width: 80, mono: true, muted: true, value: (m) => m.version },
 ]
@@ -33,7 +34,7 @@ const columns: Column<Row>[] = [
             <DataTable :columns="columns" :rows="rows" :filter="filter" :row-key="(m) => m.name"
                 @select="(m) => (selected = selected === m.name ? null : m.name)" />
         </div>
-        <DetailPane v-if="chosen" :title="chosen.name" :color="chosen.source === 'game' ? '#4f9dff' : '#e5a33b'" @close="selected = null">
+        <DetailPane v-if="chosen" :title="chosen.name" :color="chosen.source === 'game' ? PALETTE.accent : PALETTE.warn" @close="selected = null">
             <Details :sections="[
                 { title: chosen.name, rows: [
                     { name: 'From', value: chosen.source === 'game' ? 'the game' : 'the player' },

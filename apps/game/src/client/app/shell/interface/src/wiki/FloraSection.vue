@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue"
-import type { FloraGene, FloraSite, FloraState, SceneRect } from "../bridge/index.ts"
+import type { FloraGene, FloraLook, FloraSite, FloraState, SceneRect } from "../bridge/index.ts"
 import { sceneRect } from "./sceneRect.ts"
 import { useBridge } from "../bridge/use.ts"
 import { Button, Field, ListGroup, ListItem, Segmented, Slider, Toggle, WorkbenchColumns } from "../kit/index.ts"
@@ -13,6 +13,11 @@ const lineage = ref(0)
 const plant = ref(1)
 const age = ref(0.6)
 const season = ref(0.5)
+const look = ref<FloraLook>("mesh")
+const looks = [{ value: "mesh" as const, label: "Mesh" }, { value: "game" as const, label: "Game" }, { value: "voxels" as const, label: "Voxels" }]
+const push = ref(false) // a body swept through it, back and forth (its springs, flora::bend)
+const leafGrain = ref(0) // the leaves' voxels to a block; 0: as fine as the mesh's budget allows
+const leafGrains = [{ value: 0, label: "Auto" }, ...[16, 8, 4, 2, 1].map((g) => ({ value: g, label: g === 1 ? "1" : `1/${g}` }))]
 const genes = reactive<Record<string, number>>({}) // set by hand, over the lineage's
 const tab = ref<"genes" | "site">("genes")
 const tabs = [{ value: "genes" as const, label: "Genes" }, { value: "site" as const, label: "Site" }]
@@ -28,7 +33,7 @@ const right = () => card.value ? card.value.getBoundingClientRect().width + 24 :
 let shown = false
 async function set() {
     if (!shown) return
-    state.value = await bridge.send("flora.set", { world: world.value, lineage: lineage.value, plant: plant.value, life: { age: age.value, season: season.value }, genes: { ...genes }, site: { ...site } })
+    state.value = await bridge.send("flora.set", { world: world.value, lineage: lineage.value, plant: plant.value, look: look.value, leafGrain: leafGrain.value, push: push.value, life: { age: age.value, season: season.value }, genes: { ...genes }, site: { ...site } })
     problem.value = null
 }
 async function show() {
@@ -45,7 +50,7 @@ function go(id: string) {
     place.value = id
 }
 watch([world, lineage], () => { for (const id of Object.keys(genes)) delete genes[id] })
-watch([world, lineage, plant, age, season], () => { set().catch(fail) })
+watch([world, lineage, plant, age, season, look, leafGrain, push], () => { set().catch(fail) })
 watch(genes, () => { set().catch(fail) })
 watch(site, () => { set().catch(fail) })
 const sizes = new ResizeObserver(() => {
@@ -76,6 +81,7 @@ const geneText = (g: FloraGene) => (v: number) => {
 const ageOf = (v: number) => v < 0.2 ? "seedling" : v < 0.45 ? "young" : v < 0.8 ? "mature" : "ancient"
 const seasonOf = (v: number) => ["midwinter", "late winter", "spring", "early summer", "midsummer", "late summer", "autumn", "early winter"][Math.min(7, Math.floor(v * 8 + 0.5) % 8)]!
 const share = (v: number) => `${Math.round(v * 100)}%`
+const count = (n: number) => n >= 10000 ? `${Math.round(n / 1000)}k` : String(n)
 const worth = (b: FloraState["blocks"]) => Object.entries(b).filter(([, n]) => n > 0)
     .map(([part, n]) => `${n < 10 ? n.toFixed(1) : Math.round(n)} ${part}`).join(", ")
 </script>
@@ -146,10 +152,22 @@ const worth = (b: FloraState["blocks"]) => Object.entries(b).filter(([, n]) => n
                             <dt>Grown in</dt><dd>{{ state.grain === 2 ? "half blocks" : state.grain === 4 ? "quarter blocks" : "sixteenths" }}</dd>
                             <dt>Blocks' worth</dt><dd>{{ worth(state.blocks) }}</dd>
                         </dl>
+                        <template v-if="state.traits.lives && state.mesh.quads > 0">
+                            <h5>Its mesh</h5>
+                            <dl>
+                                <dt>Quads</dt><dd>{{ count(state.mesh.quads) }} <small>(voxels: {{ count(state.mesh.voxelFaces) }} faces)</small></dd>
+                                <dt>Beams</dt><dd>{{ count(state.mesh.beams) }}</dd>
+                                <dt>Leaves</dt><dd>{{ count(state.mesh.leaves) }} <small>from {{ state.mesh.templates }} shapes</small></dd>
+                                <dt>Leaf voxels</dt><dd>{{ state.mesh.leafGrain === 1 ? "whole blocks" : `1/${state.mesh.leafGrain} block` }}</dd>
+                            </dl>
+                        </template>
                     </template>
                 </aside>
                 <div class="player">
                     <Button size="sm" @click="plant++">Grow another</Button>
+                    <Segmented v-model="look" :options="looks" size="sm" />
+                    <Segmented v-if="look !== 'voxels'" v-model="leafGrain" :options="leafGrains" size="sm" />
+                    <Toggle v-if="look !== 'voxels'" v-model="push" label="Push through" />
                     <Field v-model="world" class="world" label="World seed" :maxlength="24" mono />
                 </div>
                 <p v-if="problem" class="problem">{{ problem }}</p>

@@ -1,5 +1,6 @@
 // Terraverse: the checks' probes of the world model, the far view and the bodies
 // (sprint 119: were Lua mods in scripts/{terragen,far,bodies}-check). See probe.h.
+#include "src/shared/map/block/mapblock.h"
 #include "tests/probe/probe.h"
 
 #include "src/shared/game/environment/environment.h"
@@ -70,7 +71,21 @@ void far(Context &c)
 	for (double lon : { 7.5, 82.5, 157.5, 232.5, 307.5 })
 		areas.push_back(*c.atlasNode(1 * DEG, (lon + 1) * DEG, 0, b));
 	areas.push_back(*c.atlasNode(89.5 * DEG, 45 * DEG, 0, b));
-	struct Totals { long columns = 0, ground = 0, water = 0, rooted = 0, seam = 0; int shown = 0; };
+	// and woods, for the trees: the four places of a coarse sweep where plants grow thickest
+	{
+		std::vector<std::pair<double, v3s16>> woods;
+		// (30 places: each pages a tile in, and a paged world's window holds a couple of hundred)
+		for (int lat = -40; lat <= 40; lat += 20)
+			for (int lon = 5; lon < 360; lon += 60)
+				if (const std::optional<v3s16> at = c.atlasNode(lat * DEG, lon * DEG, 0, b); at && c.place(*at))
+					woods.push_back({ terraCover(c.server(), *at), *at });
+		std::sort(woods.begin(), woods.end(), [](const auto &x, const auto &y) { return x.first > y.first; });
+		for (size_t k = 0; k < woods.size() && k < 4; k++) {
+			c.say(format("FAR wood at %d %d: cover %.2f", woods[k].second.X, woods[k].second.Z, woods[k].first));
+			areas.push_back(woods[k].second);
+		}
+	}
+	struct Totals { long columns = 0, ground = 0, water = 0, rooted = 0, seam = 0, trunks = 0, far_trunks = 0, both = 0, wood = 0, plants = 0, crowns = 0, sprigs = 0; double expected = 0, stamped = 0, stamped_top = 0, averaged = 0, averaged_top = 0; int shown = 0; };
 	auto totals = std::make_shared<Totals>();
 	auto pending = std::make_shared<size_t>(areas.size());
 	const auto miss = [&c, totals](const char *what, int x, int z, const std::string &want, const std::string &got) {
@@ -110,12 +125,48 @@ void far(Context &c)
 						for (s16 y = maxp.Y; y >= minp.Y; y--) {
 							const std::string name = c.node(v3s16(x, y, z));
 							const std::string k = kind(c, name);
+							if (k == "tree" || k == "plant")
+								(k == "tree" ? totals->wood : totals->plants)++;
 							if (k == "liquid" && !water)
 								water = std::pair{ (int)y, name };
 							if (k == "solid") {
 								ground = std::pair{ (int)y, name };
 								break;
 							}
+						}
+						// the trees: a trunk where the generator stood one, and where the far view's finest tile does
+						// (its hand-over to the near world: the same trees, or the boundary shows a forest that isn't)
+						// (its base: the first node over the ground that isn't water, a trunk over a shallow standing above it)
+						s16 base = s.ground + 1;
+						while (base < s.ground + 4 && kind(c, c.node(v3s16(x, base, z))) == "liquid")
+							base++;
+						// (a plant's own blocks, its wood or a cactus's flesh)
+						const auto planted = [&](v3s16 p) { const std::string n = c.node(p); return kind(c, n) == "tree" || n.rfind("core:plant_", 0) == 0; };
+						const bool trunk = planted(v3s16(x, s.ground, z)) || planted(v3s16(x, base, z));
+						const bool far_trunk = terraFarTrunk(c.server(), v3s16(x, 0, z));
+						{
+							// a crown's sprig at its foot: a tree the generator stood, wood in the map or not
+							const v3s16 foot(x, s.ground + 1, z), bp = getNodeBlockPos(foot);
+							if (MapBlock *block = c.env().getMap().getBlockNoCreateNoEx(bp))
+								if (const sprig::Sprig *sp = block->m_sprigs.get(foot - bp * MAP_BLOCKSIZE))
+									(sp->crown() ? totals->crowns : totals->sprigs)++;
+						}
+						totals->expected += terraFarTrees(c.server(), v3s16(x, 0, z));
+						{
+							const TerraFarCanopy fc = terraFarCanopy(c.server(), v3s16(x, 0, z));
+							totals->stamped += fc.stamped;
+							totals->stamped_top += fc.stamped_top;
+							totals->averaged += fc.averaged;
+							totals->averaged_top += fc.averaged_top * fc.averaged;
+						}
+						totals->trunks += trunk;
+						totals->far_trunks += far_trunk;
+						totals->both += trunk && far_trunk;
+						if (trunk != far_trunk && totals->shown < 24) {
+							std::string up;
+							for (int y = s.ground - 1; y <= s.ground + 4; y++)
+								up += " " + std::to_string(y) + "=" + c.node(v3s16(x, y, z));
+							miss("trunk", x, z, far_trunk ? "a trunk" : "none", (trunk ? "a trunk" : "none") + std::string(" [") + up + " ]");
 						}
 						// a tree's trunk stands in its column's top block: that column can't be told
 						if (kind(c, c.node(v3s16(x, s.ground, z))) == "tree") {
@@ -146,6 +197,11 @@ void far(Context &c)
 					return;
 				c.say(format("FAR columns %ld ground %ld water %ld rooted %ld seam %ld", totals->columns, totals->ground,
 						totals->water, totals->rooted, totals->seam));
+				c.say(format("FAR trunks world %ld far %ld both %ld", totals->trunks, totals->far_trunks, totals->both));
+				c.say(format("FAR blocks wood %ld plants %ld crowns %ld sprigs %ld", totals->wood, totals->plants, totals->crowns, totals->sprigs));
+				c.say(format("FAR trees world %ld averaged %.0f", totals->crowns, totals->expected));
+				c.say(format("FAR canopy stamped %.0f columns, top %.1f; averaged %.0f, top %.1f", totals->stamped,
+						totals->stamped_top / std::max(1.0, totals->stamped), totals->averaged, totals->averaged_top / std::max(1.0, totals->averaged)));
 				c.finish();
 			});
 		}

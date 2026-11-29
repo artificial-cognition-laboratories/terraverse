@@ -6,6 +6,8 @@
 
 namespace piece { class Machine; }
 class Figure;
+class HeldItem;
+#include "src/client/world/player/step_ease.h"
 #include "library/movement/walk.h" // Terraverse: stances
 
 #include "library/base/irrlichttypes.h"
@@ -122,6 +124,8 @@ private:
 	v3f m_rotation;
 	std::unique_ptr<piece::Machine> m_machine; // Terraverse
 	std::unique_ptr<Figure> m_figure; // Terraverse: visual "body" (sprint 58)
+	std::unique_ptr<HeldItem> m_held; // Terraverse: what its figure holds (sprint 132)
+	std::string m_held_item;          // others': what the server last said they hold
 public:
 	// Terraverse: its figure, posed, when its visual is a body; null otherwise
 	const Figure *figure() const { return m_figure.get(); }
@@ -131,6 +135,7 @@ private:
 	float groundUnder(v3f at) const;
 	figure::Stance m_figure_stance = figure::Stance::STAND; // others'; yours is your body's
 	float m_figure_yaw = 0;  // degrees: the view's, last frame
+	StepEase m_figure_steps; // the sixteenths it goes up and down, drawn smoothly
 	bool m_was_dig = false, m_was_place = false; // yours: clicks held last frame (each press throws a strike)
 	// Terraverse (sprint 57): its rigid groups but the first, each drawn on
 	// its own (a wheel turns), and where each is in the first's (BS; x y z w)

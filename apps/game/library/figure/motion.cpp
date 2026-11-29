@@ -76,9 +76,10 @@ Ways waysFor(const Catalogue &cat, bool crouched)
 	if (crouched)
 		return { { k("crouch", 0.5f), k("crouch_run", 1.5f) }, { k("crouch_right", 0.5f) },
 			{ k("crouch_back", 0.5f) }, { k("crouch_left", 0.5f) } };
-	return { { k("walk", 0.8f), k("jog", 2.3f), k("jog", 3.5f), k("run", 4.6f), k("sprint", 5.8f) },
-		{ k("walk_right", 0.8f), k("jog_right", 2.3f) }, { k("walk_back", 0.8f), k("jog_back", 2.3f) },
-		{ k("walk_left", 0.8f), k("jog_left", 2.3f) } };
+	// (the game's, movement::WALK and RUN: a walk is 1.4 nodes/s, a run 5.6 building to 8; a jog's what's between)
+	return { { k("walk", 1.4f), k("jog", 3.2f), k("run", 5.6f), k("sprint", 7.5f) },
+		{ k("walk_right", 1.4f), k("jog_right", 3.2f) }, { k("walk_back", 1.4f), k("jog_back", 3.2f) },
+		{ k("walk_left", 1.4f), k("jog_left", 3.2f) } };
 }
 
 void addPaced(Mix &m, const std::vector<Key> &keys, float pace, float weight)
@@ -95,9 +96,15 @@ void addPaced(Mix &m, const std::vector<Key> &keys, float pace, float weight)
 	m.add(keys[k + 1].role, keys[k + 1].c, weight * t);
 }
 
-// `way`: radians it's going, against how it faces (0 ahead, + to its right).
-Mix mixAt(const Catalogue &cat, float pace, float way, bool crouched)
+// `way`: radians it's going, against how it faces (0 ahead, + to its right). `only`: that stride alone, whatever the
+// pace and way (the debugger's preview), or null.
+Mix mixAt(const Catalogue &cat, float pace, float way, bool crouched, const char *only)
 {
+	if (only) {
+		Mix m;
+		m.add(only, &cat.cycle(only), 1);
+		return m;
+	}
 	const Ways ways = waysFor(cat, crouched);
 	const std::vector<Key> *round[4] = { &ways.ahead, &ways.right, &ways.back, &ways.left };
 	const float quarter = std::fmod(way / (core::PI / 2) + 4, 4.f);
@@ -165,14 +172,21 @@ core::matrix4 aim(v3f along, v3f across)
 	return axes(x, y, x.crossProduct(y));
 }
 
-// The way a two-bone limb bends, as its first bone's x: square to both, toward `side`.
+// The way a two-bone limb bends, as its first bone's x: square to both, toward `side`. The straighter the limb,
+// the less its two bones say which way that is (straight, their cross is noise, and swung round its length it
+// twisted the leg as it pushed back), so it leans toward `side` as it straightens.
 v3f bendAxis(v3f first, v3f second, v3f side)
 {
-	v3f n = first.crossProduct(second);
-	if (n.getLengthSQ() < 1e-6f)
-		return side;
-	n.normalize();
-	return n.dotProduct(side) < 0 ? n * -1.f : n;
+	constexpr float SURE = 0.25f; // sin of the bend past which the bones alone say it
+	v3f s = side;
+	s.normalize();
+	const float lengths = first.getLength() * second.getLength();
+	v3f n = lengths > 1e-8f ? first.crossProduct(second) / lengths : v3f(0); // (its length: sin of the bend)
+	if (n.dotProduct(s) < 0)
+		n *= -1.f;
+	const float sure = std::min(n.getLength() / SURE, 1.f);
+	v3f out = (n.getLengthSQ() > 1e-12f ? n / n.getLength() : s) * sure + s * (1 - sure);
+	return out.getLengthSQ() > 1e-8f ? out / out.getLength() : s;
 }
 
 core::matrix4 against(const core::matrix4 &parent, const core::matrix4 &child)
@@ -316,7 +330,7 @@ void Strides::leap()
 	// From where it is in its stride to the next foot coming down after it's off the ground: the flight that's
 	// stretched to however long it's in the air
 	const std::shared_ptr<const Catalogue> cat = m_library.current(); // (what the mix points into, held while it does)
-	const Mix g = mixAt(*cat, m_pace, m_way - m_body, m_crouched);
+	const Mix g = mixAt(*cat, m_pace, m_way - m_body, m_crouched, pinned());
 	const Cycle &c = g.most();
 	const int now = (int)std::lround(m_phase * PHASES);
 	const auto none = [&](int p) { return !c.down[p % PHASES][0] && !c.down[p % PHASES][1]; };
@@ -348,7 +362,7 @@ float Strides::headShake() const
 		return a * LEG;
 	};
 	const std::shared_ptr<const Catalogue> cat = m_library.current(); // (what the mix points into, held while it does)
-	const Mix m = mixAt(*cat, m_pace, m_way, m_crouched);
+	const Mix m = mixAt(*cat, m_pace, m_way, m_crouched, pinned());
 	const float recorded = m.of([](const Cycle &c) { return c.period; });
 	const float played = strideOf(m, m_pace) / std::max(m_pace, 0.05f);
 	const float quicker = recorded / std::max(played, 0.05f);
@@ -395,7 +409,7 @@ Bones Strides::step(float dt, const Bones &asked, v3f moving, float turned, bool
 	// gone the other way at once (a sidestep the other way): Posing eases it from how it was
 	m_turned_round = std::fabs(std::remainder(m_way - was_way, 2 * core::PI)) > 1.f;
 	const std::shared_ptr<const Catalogue> cat = m_library.current(); // (what the mix points into, held while it does)
-	const Mix g = mixAt(*cat, pace, way, crouched);
+	const Mix g = mixAt(*cat, pace, way, crouched, pinned());
 	m_blend.clear();
 	for (int i = 0; i < g.n; i++)
 		m_blend.push_back({ g.role[i], g.w[i] });
@@ -481,7 +495,10 @@ Bones Strides::step(float dt, const Bones &asked, v3f moving, float turned, bool
 		m_held[side] = m_locked[side] ? 1 : std::max(0.f, m_held[side] - dt / LETS_GO);
 		if (m_held[side] <= 0)
 			continue;
-		const v3f pole = (knee - hip) - (to / to.getLength()) * (knee - hip).dotProduct(to / to.getLength());
+		// toward where the knee is, and a little ahead of the thigh: straight, the knee's off the line by nothing,
+		// and which way that nothing points swung the solved leg round its length
+		const v3f ahead = leg.rotateAndScaleVect(v3f(0, 0, 1));
+		const v3f pole = (knee - hip) - (to / to.getLength()) * (knee - hip).dotProduct(to / to.getLength()) + ahead * (0.05f * S);
 		const ArmTo solved = armTo(to / S, pole.getLengthSQ() > 1e-6f ? pole : v3f(0, 0, 1), THIGH, SHIN);
 		// (armTo's axes are an arm's: its x is across the other way for a knee bending forward)
 		const core::matrix4 thigh_now = axes(solved.x * -1.f, solved.y, solved.z * -1.f);
@@ -527,12 +544,27 @@ void Moves::jump()
 	m_catalogue = m_library.current();
 	m_role = "jump";
 	m_leap = false;
+	m_whole = false;
 	m_clip = &m_catalogue->clip(m_role);
 	m_part = Part::LEAD;
 	m_been_up = true; // (it's already off the ground)
 	m_frame = m_clip->off - LEAD_IN * m_clip->fps;
 	m_air = 0;
 	m_until = m_clip->frames - 1;
+}
+
+void Moves::play(const std::string &role)
+{
+	m_catalogue = m_library.current();
+	m_clip = &m_catalogue->clip(role);
+	m_role = m_catalogue->clips().find(role)->first.c_str(); // (the catalogue's own name: it outlives this play)
+	m_leap = false;
+	m_whole = true;
+	m_strike = m_clip->hit >= 0 && role.find("kick") != std::string::npos ? Strike::KICK : Strike::PUNCH;
+	m_part = Part::LANDING; // (start to end at its own rate: LANDING's stepping, from its first frame)
+	m_frame = 0;
+	m_until = m_clip->frames - 1;
+	m_queued.reset();
 }
 
 bool Moves::leap(float pace)
@@ -570,6 +602,7 @@ void Moves::start(Strike which)
 	m_catalogue = m_library.current();
 	m_role = CLIPS[k][m_side];
 	m_leap = false;
+	m_whole = false;
 	m_clip = &m_catalogue->clip(m_role);
 	m_strike = which;
 	m_part = Part::STRIKE;
@@ -584,6 +617,7 @@ void Moves::flyingKick()
 	m_catalogue = m_library.current();
 	m_role = "flying_kick";
 	m_leap = false;
+	m_whole = false;
 	m_clip = &m_catalogue->clip(m_role);
 	m_strike = Strike::KICK;
 	m_side = 0; // (off its right foot, and its right kicks)
@@ -681,7 +715,7 @@ Bones Moves::step(float dt, const Bones &asked, bool airborne, float up, float a
 	// as far as the recording's go, crouching into it and taking the landing. In the air they're where the mover
 	// has them: the jump's own rise is its, not the recording's again. A strike's, from as they stood to throw it
 	const auto hips = [&](float f) { return sampleClip(c, f, HIPS).Y; };
-	const float from = c.hit >= 0 ? hips(0) : m_frame < c.off ? hips(c.off) : m_frame > c.back ? hips(c.back) : hips(m_frame);
+	const float from = c.hit >= 0 || m_whole ? hips(0) : m_frame < c.off ? hips(c.off) : m_frame > c.back ? hips(c.back) : hips(m_frame);
 	b.lower.at.Y += HIP_HEIGHT * S + (hips(m_frame) - from) * LEG;
 	Bones out = blend(asked, b, m_share);
 	// a punch going about: its legs, and the hips they turn under it, as they're going, from whenever it goes

@@ -6,7 +6,6 @@
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/server/game/cut/cuts.h"
 #include "src/server/game/dig/digs.h"
-#include "src/server/world/generate/place/terra_species.h"
 #include "library/matter/matter/matter.h"
 #include "library/world/terragen/src/system/system.h"
 #include "library/world/terragen/src/world.h"
@@ -27,21 +26,15 @@
 #include <vector>
 
 /*
-	What core.terra keeps for one server: the species the game registers, and
-	what is built from the world on first use. The Server owns it, so a second
-	world played in the same process starts from nothing, not from the first
-	world's leftovers.
-
-	Species are registered while mods load; the first use of them (resolved)
-	closes registration, so nothing built from them can go stale.
+	What core.terra keeps for one server: what is built from the world on
+	first use. The Server owns it, so a second world played in the same
+	process starts from nothing, not from the first world's leftovers.
 */
 struct ServerTerra
 {
 	// cutting (sprint 123): what tools peel off blocks, and each player's chosen cut
 	std::unique_ptr<cut::Cuts> cuts;
 	std::unique_ptr<dig::Digs> digs; // the shovel (sprint 124)
-	std::vector<terra::SpeciesDef> species; // registration order
-	std::optional<std::vector<terra::Species>> resolved; // against the node definitions
 	std::vector<std::unique_ptr<terragen::World>> worlds; // by body
 	std::unique_ptr<matter::Matter> matter;
 	// the rivers as the weather fills them (sprint 115): stepped by the
@@ -174,14 +167,6 @@ struct ServerTerra
 		std::shared_ptr<RiverState> rivers;
 	};
 	std::future<OpenedWeather> weather_opening;
-
-	// The species against the node definitions. The first call closes registration.
-	const std::vector<terra::Species> &resolve(const NodeDefManager *ndef)
-	{
-		if (!resolved)
-			resolved = terra::resolve(species, ndef);
-		return *resolved;
-	}
 };
 
 class Server;
@@ -256,6 +241,20 @@ struct TerraSurface
 	std::string liquid;
 };
 TerraSurface terraSurface(Server *server, v3s16 column);
+// Whether the far view's finest tile stands a trunk on a storage column (check:far holds it to the generator's).
+bool terraFarTrunk(Server *server, v3s16 column);
+// How thick plants grow on a storage column (0..1).
+double terraCover(Server *server, v3s16 column);
+// The trees a block the far view's average expects on a storage column (check:far holds it to the generator's).
+double terraFarTrees(Server *server, v3s16 column);
+// The far view at a storage column: its finest tile's canopy (covered or not, its top over the ground), and its
+// average's (the share covered, its top).
+struct TerraFarCanopy
+{
+	bool stamped;
+	double stamped_top, averaged, averaged_top;
+};
+TerraFarCanopy terraFarCanopy(Server *server, v3s16 column);
 // The block the generator places at each node of an area (x inner, then y, then z), before
 // what's planted after; none where it stores no cell (seam). At most 2^24 nodes.
 std::vector<std::optional<content_t>> terraLand(Server *server, v3s16 minp, v3s16 maxp);

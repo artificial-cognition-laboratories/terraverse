@@ -5,6 +5,7 @@
 
 #include "library/base/irrlichttypes.h"
 #include <dimension2d.h>
+#include <rect.h>
 #include <vector2d.h>
 #include <functional>
 #include <json/json.h>
@@ -20,6 +21,7 @@ namespace shell {
 class Inbox;
 class Pump;
 class Inspectors;
+class Underlays;
 
 /*
 	The debugger: a page of its own beside the game, as a browser's devtools sit
@@ -68,6 +70,10 @@ public:
 	void serverInfo(std::function<Json::Value()> describe);
 	// What its World tab shows of the game's systems (inspectors.h)
 	Inspectors &inspectors();
+	// The native views drawn under its page, where the page leaves room (the Body tab's figure): window pixels.
+	Underlays &underlays();
+	// Where its panel is in a window this size (window pixels): its page's (0, 0) is this one's top-left.
+	core::recti panel(core::dimension2du window) const;
 
 private:
 	struct Impl;

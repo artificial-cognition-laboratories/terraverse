@@ -23,6 +23,7 @@ VARYING_ highp float varAltitude; // m above the sea
 VARYING_ lowp vec3 varDay;        // the daylight, for the air
 VARYING_ highp float varSeen;     // how far off it's seen, scene units
 VARYING_ highp vec2 varGrid;      // in the tile's grid, cells from its corner
+VARYING_ lowp float varPlant;     // 1: a plant's (far/land/mesh.cpp: its alpha)
 
 void main(void)
 {
@@ -39,6 +40,7 @@ void main(void)
 	varSeen = length(eyeVec);
 
 	// as nodes_shader lights a block in full sun
+	varPlant = inVertexColor.a > 0.5 && inVertexColor.a < 0.9 ? 1.0 : 0.0;
 	vec4 color = inVertexColor;
 	color.a = 1.0;
 	color.rgb *= dayLight;

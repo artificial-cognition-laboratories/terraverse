@@ -95,6 +95,10 @@ float directional_ambient(vec3 normal)
 	return dot(v, vec3(0.670820, 1.000000, 0.836660));
 }
 
+#ifdef USE_PLANT_BONES
+uniform sampler2D texture1; // its bones' poses (plants::Bent)
+#endif
+
 void main(void)
 {
 #ifdef USE_SKINNING
@@ -115,6 +119,26 @@ void main(void)
 #else
 	vec4 skinPos = inVertexPosition;
 	vec3 skinNormal = inVertexNormal;
+#endif
+#ifdef USE_PLANT_BONES
+	// Terraverse: a bent plant's vertex moved by its bone's pose, a 3×4 matrix in three texels of the bone's row
+	// (plants::Bent); its texture coordinate's x is its bone, −1 none (its texture's a single colour)
+	int bone = int(floor(inTexCoord0.x + 0.5));
+	if (bone >= 0) {
+		vec4 r0 = texelFetch(texture1, ivec2(0, bone), 0);
+		vec4 r1 = texelFetch(texture1, ivec2(1, bone), 0);
+		vec4 r2 = texelFetch(texture1, ivec2(2, bone), 0);
+		vec4 p = vec4(skinPos.xyz, 1.0);
+		skinPos = vec4(dot(r0, p), dot(r1, p), dot(r2, p), 1.0);
+		vec4 n = vec4(skinNormal, 0.0);
+		skinNormal = vec3(dot(r0, n), dot(r1, n), dot(r2, n));
+	}
+#endif
+#ifdef USE_INSTANCING
+	// Terraverse: placed by its instance (the world transform's the identity: mWorld* are the view's)
+	mat4 instanceWorld = mat4(inInstance0, inInstance1, inInstance2, inInstance3);
+	skinPos = instanceWorld * skinPos;
+	skinNormal = (instanceWorld * vec4(skinNormal, 0.0)).xyz;
 #endif
 
 #ifdef USE_ARRAY_TEXTURE
@@ -140,7 +164,11 @@ void main(void)
 
 	vec4 color = inVertexColor;
 
+#ifdef USE_INSTANCING
+	color *= inInstanceLight_raw.bgra; // (its light, as materialColor is a single draw's)
+#else
 	color *= materialColor;
+#endif
 
 	// The alpha gives the ratio of sunlight in the incoming light.
 	nightRatio = 1.0 - color.a;
@@ -165,7 +193,7 @@ void main(void)
 		/* normalOffsetScale is in world coordinates (1/10th of a meter)
 		   z_bias is in light space coordinates */
 		float normalOffsetScale, z_bias;
-		float pFactor = getPerspectiveFactor(getRelativePosition(m_ShadowViewProj * mWorld * inVertexPosition));
+		float pFactor = getPerspectiveFactor(getRelativePosition(m_ShadowViewProj * mWorld * skinPos));
 		if (f_normal_length > 0.0) {
 			nNormal = normalize(vNormal);
 			cosLight = max(1e-5, dot(nNormal, -v_LightDirection));
@@ -183,7 +211,7 @@ void main(void)
 		}
 		z_bias *= pFactor * pFactor / f_textureresolution / f_shadowfar;
 
-		shadow_position = applyPerspectiveDistortion(m_ShadowViewProj * mWorld * (inVertexPosition + vec4(normalOffsetScale * nNormal, 0.0))).xyz;
+		shadow_position = applyPerspectiveDistortion(m_ShadowViewProj * mWorld * (skinPos + vec4(normalOffsetScale * nNormal, 0.0))).xyz;
 		shadow_position.z -= z_bias;
 		perspective_factor = pFactor;
 

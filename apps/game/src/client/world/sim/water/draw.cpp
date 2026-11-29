@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/sim/water/draw.h"
+#include "library/trace/trace.h"
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/parts.h"
 #include "src/client/world/sim/water/shallow.h"
@@ -131,11 +132,12 @@ void Draw::moved()
 {
 	m_kinds.assign(m_grid.tile.size(), Kind::None); // (sized as the grid is: it has no tiles till it's first placed)
 	std::fill(m_texels.begin(), m_texels.end(), NONE_TEXEL);
-	m_upload = true;
+	dirty(0, m_grid.cols);
 }
 
-void Draw::texels(ClientMap &map, u32 daynight, bool relight)
+void Draw::texels(bool relight)
 {
+	TF_ZONE("Water thread: texels");
 	Grid &g = m_grid;
 	for (int t = 0; t < g.tiles * g.tiles; t++) {
 		Tile &k = g.tile[t];
@@ -150,15 +152,46 @@ void Draw::texels(ClientMap &map, u32 daynight, bool relight)
 		if (k.drawn)
 			continue;
 		settle(t);
-		tileTexels(t, map, daynight);
+		tileTexels(t);
 	}
-	if (m_upload) {
-		// written whole: never read back from the GPU first (that cost tens of ms)
-		if (void *to = m_heights->lock(video::ETLM_WRITE_ONLY)) {
-			std::memcpy(to, m_texels.data(), m_texels.size() * sizeof(float));
-			m_heights->unlock();
-		}
-		m_upload = false;
+}
+
+// Its tile's rows of the texture, to upload
+void Draw::dirtyTile(int t)
+{
+	const int z = (t / m_grid.tiles) * 16;
+	dirty(z, z + 16);
+}
+
+void Draw::collect(ClientMap &map, u32 daynight)
+{
+	TF_ZONE("Water: collect");
+	Grid &g = m_grid;
+	const s32 base = g.origin.Y * 16;
+	const int per = g.per();
+	for (const int t : m_unlit) {
+		Tile &tile = g.tile[t];
+		if (!tile.wet)
+			continue;
+		// lit by the air just over its highest top, the brightest of a few places in it
+		// (one place at its mean height was often inside the shore's sand: black)
+		const s16 y = s16(std::floor((tile.high + base) / 16.0f));
+		float shade = 0;
+		for (const v2s16 at : { v2s16(per / 2, per / 2), v2s16(0, 0), v2s16(per - 1, 0), v2s16(0, per - 1), v2s16(per - 1, per - 1) })
+			shade = std::max(shade, light::shade(map, m_ndef,
+					v3s16(g.origin.X + (t % g.tiles) * per + at.X, y, g.origin.Z + (t / g.tiles) * per + at.Y), daynight));
+		tile.shade = shade;
+	}
+	m_unlit.clear();
+	m_shown.placed = g.placed;
+	m_shown.origin = g.origin;
+	m_shown.tiles = g.tile;
+	m_shown.kinds = m_kinds;
+	if (m_rows_hi > m_rows_lo) {
+		// (only the rows written: written whole, never read back from the GPU first, which cost tens of ms)
+		const size_t row = size_t(m_grid.cols) * 4;
+		m_heights->writeRows(u32(m_rows_lo), u32(m_rows_hi - m_rows_lo), m_texels.data() + size_t(m_rows_lo) * row);
+		m_rows_lo = m_rows_hi = 0;
 	}
 }
 
@@ -203,11 +236,11 @@ void Draw::surfaceTexels(int t)
 			m_texels[c * 4 + 2] = stirred ? 1 : s.light;
 			m_texels[c * 4 + 3] = stirred ? std::min(1.0f, std::fabs(g.eta[c]) * 16) : s.foam;
 		}
-	m_upload = true;
+	dirtyTile(t);
 }
 
 // A tile's columns into the height texture: each top and ground, over the grid's base
-void Draw::tileTexels(int t, ClientMap &map, u32 daynight)
+void Draw::tileTexels(int t)
 {
 	Grid &g = m_grid;
 	Tile &tile = g.tile[t];
@@ -242,37 +275,29 @@ void Draw::tileTexels(int t, ClientMap &map, u32 daynight)
 	tile.level = level;
 	if (wet) {
 		tile.mean = mean / wet;
-		// lit by the air just over its highest top, the brightest of a few places in it
-		// (one place at its mean height was often inside the shore's sand: black)
-		const int per = g.per();
-		const s16 y = s16(std::floor((high + base) / 16.0f));
-		float shade = 0;
-		for (const v2s16 at : { v2s16(per / 2, per / 2), v2s16(0, 0), v2s16(per - 1, 0), v2s16(0, per - 1), v2s16(per - 1, per - 1) })
-			shade = std::max(shade, light::shade(map, m_ndef,
-					v3s16(g.origin.X + (t % g.tiles) * per + at.X, y, g.origin.Z + (t / g.tiles) * per + at.Y), daynight));
-		tile.shade = shade;
+		m_unlit.push_back(t); // (its light's the map's: read on the main thread, collect)
 	}
-	m_upload = true;
+	dirtyTile(t);
 }
 
 // The grid's wet tiles: a level one whose neighbours stand no lower as one
 // quad, the rest column by column; only where the camera's looking
 void Draw::render(video::IVideoDriver *driver, v3s16 offset)
 {
-	Grid &g = m_grid;
-	if (!g.placed)
+	const Grid &g = m_grid; // (only its sizes, which never change: the rest is the water's thread's, m_shown)
+	if (!m_shown.placed || m_shown.tiles.empty())
 		return;
 	driver->setTransform(video::ETS_WORLD, core::matrix4());
-	m_draw->grid[0] = (g.origin.X - 0.5f - offset.X) * BS;
-	m_draw->grid[1] = (g.origin.Y - 0.5f - offset.Y) * BS;
-	m_draw->grid[2] = (g.origin.Z - 0.5f - offset.Z) * BS;
+	m_draw->grid[0] = (m_shown.origin.X - 0.5f - offset.X) * BS;
+	m_draw->grid[1] = (m_shown.origin.Y - 0.5f - offset.Y) * BS;
+	m_draw->grid[2] = (m_shown.origin.Z - 0.5f - offset.Z) * BS;
 	m_draw->grid[3] = g.cols;
 	m_draw->colour[3] = g.res;
 	m_material.TextureLayers[0].Texture = m_heights;
 	const int per = g.per();
 	const scene::SViewFrustum *frustum = m_smgr->getActiveCamera()->getViewFrustum();
-	for (int t = 0; t < int(g.tile.size()); t++) {
-		const Tile &tile = g.tile[t];
+	for (int t = 0; t < int(m_shown.tiles.size()); t++) {
+		const Tile &tile = m_shown.tiles[t];
 		if (!tile.wet || !tile.drawn)
 			continue;
 		const int tx = t % g.tiles, tz = t / g.tiles;
@@ -288,14 +313,14 @@ void Draw::render(video::IVideoDriver *driver, v3s16 offset)
 			const int nx = tx + SIDES[s].X, nz = tz + SIDES[s].Z;
 			if (nx < 0 || nx >= g.tiles || nz < 0 || nz >= g.tiles)
 				continue;
-			const Tile &n = g.tile[nz * g.tiles + nx];
+			const Tile &n = m_shown.tiles[nz * g.tiles + nx];
 			whole = n.drawn && n.level && n.mean >= tile.mean;
 		}
 		m_draw->tile[0] = tx * 16;
 		m_draw->tile[1] = tz * 16;
 		m_draw->tile[2] = tile.mean;
 		m_draw->tile[3] = tile.shade;
-		const std::array<float, 3> colour = colourOf(t);
+		const std::array<float, 3> colour = colourOf(tile, t < int(m_shown.kinds.size()) ? m_shown.kinds[t] : Kind::None);
 		m_draw->colour[0] = colour[0];
 		m_draw->colour[1] = colour[1];
 		m_draw->colour[2] = colour[2];
@@ -305,19 +330,18 @@ void Draw::render(video::IVideoDriver *driver, v3s16 offset)
 }
 
 // A tile's colour as it's drawn: its liquid's, or what the debugger's view shows of it
-std::array<float, 3> Draw::colourOf(int t) const
+std::array<float, 3> Draw::colourOf(const Tile &k, Kind kind) const
 {
 	// by Kind: none, the sea, a river, a lake, a fill
 	static constexpr std::array<float, 3> KINDS[] = {
 		{ 0.5f, 0.5f, 0.5f }, { 0.1f, 0.15f, 0.55f }, { 0.1f, 0.85f, 0.95f }, { 0.2f, 0.8f, 0.3f }, { 1.0f, 0.55f, 0.1f } };
-	const Tile &k = m_grid.tile[t];
 	switch (m_look.view) {
 	case View::Water:
 		return { k.r / 255.0f, k.g / 255.0f, k.b / 255.0f };
 	case View::Disturbance:
 		return { 0.08f, 0.1f, 0.18f };
 	case View::Kinds:
-		return KINDS[int(m_kinds[t])];
+		return KINDS[int(kind)];
 	case View::Running:
 		return k.awake ? std::array<float, 3>{ 0.95f, 0.2f, 0.2f }
 				: k.easing ? std::array<float, 3>{ 0.95f, 0.85f, 0.15f } : std::array<float, 3>{ 0.15f, 0.3f, 0.9f };

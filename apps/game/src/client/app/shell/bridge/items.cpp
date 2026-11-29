@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "library/trace/trace.h"
 #include "src/client/app/shell/bridge/items.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/client/world/session/client.h"
@@ -15,6 +16,9 @@
 #include <IVideoDriver.h>
 
 namespace shell {
+
+// pixels across an icon's written at most (the page shows them small)
+constexpr u32 ICON_MOST = 128;
 
 // Drawtypes that read as a solid block and get an isometric cube icon;
 // everything else (plants, torches, rails) shows its first tile flat.
@@ -88,10 +92,25 @@ void Items::warm(float budget_ms)
 	// nothing to list or draw until the server's items and their pictures are in
 	if (!m_opts.client->itemdefReceived() || !m_opts.client->mediaReceived())
 		return;
-	const std::vector<std::string> &names = listed();
+	if (m_warmed > 0 && m_warmed >= listed().size())
+		return; // (all warmed)
+	const std::vector<std::string> &names = [&]() -> const std::vector<std::string> & {
+		TF_ZONE("UI: item icons listed");
+		return listed();
+	}();
 	const u64 start = porting::getTimeUs();
-	while (m_warmed < names.size() && (porting::getTimeUs() - start) < budget_ms * 1000)
-		describe(names[m_warmed++]);
+	// (one at least, then as many as the budget has room for)
+	for (bool first = true; m_warmed < names.size() && (first || (porting::getTimeUs() - start) < budget_ms * 1000); first = false) {
+		// (each its own zone: one icon can't be split, and one once held a frame for a second; one that's slow says
+		// which, so it can be made cheaper)
+		TF_ZONE("UI: an item icon");
+		const u64 began = porting::getTimeUs();
+		const std::string &name = names[m_warmed++];
+		describe(name);
+		const u64 took = porting::getTimeUs() - began;
+		if (took > 50'000)
+			warningstream << "UI: the icon of " << name << " took " << took / 1000 << " ms to draw" << std::endl;
+	}
 }
 
 bool Items::ready(const std::vector<std::string> &names, float budget_ms)
@@ -183,6 +202,22 @@ void Items::writeIcon(const std::string &texture, const std::string &path) const
 	video::IImage *image = m_opts.client->tsrc()->getImage(texture);
 	if (!image)
 		throw BaseException("shell: could not generate icon texture \"" + texture + "\"");
+	// only as much as the page shows: an animation's first frame (its frames stacked down it), no wider than ICON_MOST.
+	// Water's whole strip, 512×16384, took 1.4 s to write (sprint 132)
+	const core::dimension2du size = image->getDimension();
+	const u32 side = std::min(size.Width, size.Height), wanted = std::min(side, ICON_MOST);
+	if (size.Width != wanted || size.Height != wanted) {
+		video::IImage *frame = m_opts.driver->createImage(image->getColorFormat(), core::dimension2du(side, side));
+		image->copyTo(frame, core::vector2di(0, 0), core::recti(0, 0, side, side));
+		image->drop();
+		image = frame;
+		if (side != wanted) {
+			video::IImage *small = m_opts.driver->createImage(image->getColorFormat(), core::dimension2du(wanted, wanted));
+			image->copyToScaling(small);
+			image->drop();
+			image = small;
+		}
+	}
 	fs::CreateAllDirs(fs::RemoveLastPathComponent(path));
 	bool written = m_opts.driver->writeImageToFile(image, path.c_str());
 	image->drop();

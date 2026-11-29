@@ -3,8 +3,6 @@
 
 #include "library/figure/catalogue.h"
 #include <json/json.h>
-#include <fstream>
-#include <sstream>
 
 namespace figure {
 
@@ -15,7 +13,7 @@ const std::array<const char *, 6> CLIP_ROLES = { "jump", "punch_right", "punch_l
 
 namespace {
 
-// Reading motion.json, each fault named by where in it it is.
+// Reading a catalogue, each fault named by where in it it is.
 namespace read {
 const Json::Value &field(const Json::Value &v, const char *key, const std::string &at);
 float number(const Json::Value &v, const char *key, const std::string &at);
@@ -32,16 +30,6 @@ template <typename T, size_t N> void require(const std::map<std::string, Catalog
 		const std::array<const char *, N> &roles, const std::string &where);
 
 } // namespace
-
-Catalogue Catalogue::load(const std::string &path, Whole whole)
-{
-	std::ifstream in(path, std::ios::binary);
-	if (!in)
-		throw CatalogueError(path + ": can't be read (the figure's moves: bun bake:motion writes it)");
-	std::ostringstream text;
-	text << in.rdbuf();
-	return parse(text.str(), path, whole);
-}
 
 Catalogue Catalogue::parse(const std::string &text, const std::string &where, Whole whole)
 {
@@ -93,23 +81,6 @@ Catalogue Catalogue::choosing(const std::string &role, const std::string &varian
 	};
 	if (!pick(next.m_cycles) && !pick(next.m_clips))
 		throw CatalogueError("no move " + role);
-	return next;
-}
-
-Catalogue Catalogue::with(const Catalogue &more) const
-{
-	Catalogue next = *this;
-	const auto add = [](auto &into, const auto &from) {
-		for (const auto &[role, r] : from) {
-			auto have = into.find(role);
-			if (have == into.end())
-				into.emplace(role, r);
-			else
-				have->second.variants.insert(r.variants.begin(), r.variants.end()); // (a name it has stays its own)
-		}
-	};
-	add(next.m_cycles, more.m_cycles);
-	add(next.m_clips, more.m_clips);
 	return next;
 }
 

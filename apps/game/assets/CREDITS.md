@@ -45,9 +45,8 @@ The textures of `@terraverse/materials` (in `registry/mods/materials/assets/text
 
 ## The figure's motion
 
-`apps/game/assets/game/motion.json`, the recorded strides and moves the figure plays (baked by `bun bake:motion` from
-`apps/game/scripts/bake/motion/library.json`, whose `frozen/` keeps each one as cut; the file's own `credits` say
-which move came from where):
+`apps/game/assets/motion/`, the motion store: the recorded strides and moves the figure plays, a clip a file
+(`<role>/<variant>.json`), each one's `about` saying where it came from:
 
 - **100STYLE** (Ian Mason, CC BY 4.0, [ianxmason.com/100style](https://ianxmason.com/100style)): walks and jogs
   back and to each side, its Neutral style; the crouched strides, its Crouched style; the mocap walk and jog.

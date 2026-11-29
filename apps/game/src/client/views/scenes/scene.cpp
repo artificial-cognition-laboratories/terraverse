@@ -106,6 +106,7 @@ void Scene::hide()
 	m_box_batches.clear();
 	m_cut_batches.clear();
 	m_boxes_dirty = false;
+	m_quads.set(std::nullopt);
 	m_machine.reset();
 	m_looks.clear();
 	m_parts.clear();
@@ -797,6 +798,7 @@ void Scene::draw(video::IVideoDriver *driver)
 		buildBoxes();
 	drawBatches(driver, m_box_batches, false);
 	drawBatches(driver, m_cut_batches, false, true);
+	m_quads.draw(driver);
 	drawFigure(driver);
 	drawMachine(driver);
 	// the floor it stands on: the blocks' outline, so an empty scene still has a place

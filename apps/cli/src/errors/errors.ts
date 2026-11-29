@@ -202,7 +202,12 @@ const MAP = {
     },
     ART_INVALID: {
         title: "That art can't be drawn",
-        description: "A texture is a square grid (16 or 32), each row as long as it's tall, every letter in its palette, and colours written #rgb, #rrggbb or #rrggbbaa. The detail says where.",
+        description: "A texture is a square grid (16 or 32), each row as long as it's tall, every letter in its palette, and colours written #rgb, #rrggbb or #rrggbbaa. A material is a substance and a ramp of colours, darkest first. The detail says where.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    SHAPE_INVALID: {
+        title: "That shape can't be made",
+        description: "A shape is built from shape's primitives, each with a size above zero and a material from art.material, in sixteenths of a metre. The detail says which and where.",
         source: "runtime", severity: "fatal", expected: true,
     },
     TYPES_FAILED: {

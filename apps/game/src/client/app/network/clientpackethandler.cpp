@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2015 nerzhul, Loic Blot <loic.blot@unix-experience.fr>
 
+#include "library/trace/trace.h"
 #include "src/client/world/session/client.h"
 #include "src/client/views/game/far/land/horizon.h"
 #include "src/shared/platform/system/porting.h"
@@ -248,6 +249,7 @@ void Client::handleCommand_BlockData(NetworkPacket* pkt)
 
 	MapSector *sector;
 	MapBlock *block;
+	TF_ZONE("Block data: decode");
 
 	v2s16 p2d(p.X, p.Z);
 	sector = m_env.getMap().emergeSector(p2d);
@@ -276,9 +278,15 @@ void Client::handleCommand_BlockData(NetworkPacket* pkt)
 	}
 
 	/*
-		Add it to mesh update queue and set it to be acknowledged after update.
+		Terraverse: acknowledged as it arrives, then meshed. Acked only once
+		meshed (Luanti's way), the server's blocks in flight were mostly ones
+		waiting on the mesh queue: meshing paced sending, and the generator
+		and the mesh threads idled while the terrain came in slowly (sprint 131).
 	*/
-	addUpdateMeshTaskWithEdge(p, true);
+	m_env.getMap().changed(); // (what's kept of the map's shapes may be stale: ShapedBoxes)
+	sendGotBlocks({ p });
+	TF_ZONE("Block data: queue meshes");
+	addUpdateMeshTaskWithEdge(p, false);
 	m_liquid_ground.insert(p); // Terraverse: its liquid and the sea, drawn by the liquid layer (sprint 81)
 }
 

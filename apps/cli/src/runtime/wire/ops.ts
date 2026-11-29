@@ -4,12 +4,14 @@
 // A frame is a u32 (little endian) length, then a MessagePack array [op, id, payload].
 // id is 0 when no answer is wanted.
 
-export const PROTOCOL = 5
+export const PROTOCOL = 6
 
 // What a frame is.
 export const Op = {
     // sidecar → engine, once, after every mod's server half has loaded:
-    // { protocol, blocks: BlockDef[], items: { name, description, icon }[], media: { name, path }[] }
+    // { protocol, blocks: BlockDef[], items: { name, description, icon, voxels, tool }[], media: { name, path }[] }
+    // An item's voxels are nil, or { size: [x, y, z], palette: 0xRRGGBB[], cells: (0 | colour + 1)[] }:
+    // x fastest, then y (up), then z, each cell a sixteenth of a metre (sprint 132)
     content: 1,
     // engine → sidecar: open a window. { now, dt, events: Event[] }
     step: 2,

@@ -50,6 +50,8 @@
 #include "src/client/render/shaders/shader.h"
 #include "src/client/render/shaders/world_uniforms.h"
 #include "src/client/views/game/view/world_view.h"
+#include "src/client/views/game/flight/flight.h"
+#include "src/client/app/shell/host/perf_report.h"
 #include "src/client/app/output/sound/sound_maker.h"
 #include "src/shared/platform/threading/lambda.h"
 #include "src/shared/platform/system/translation.h"
@@ -350,6 +352,15 @@ void Game::run()
 		}
 		// Update camera before player movement to avoid camera lag of one frame
 		updateCameraDirection(&cam_view_target, dtime);
+		if (m_flight) { // Terraverse: a measuring flight steers
+			const std::optional<Flight::Pose> pose = m_flight->step(*client->getEnv().getLocalPlayer(), client->getEnv().getClientMap(), dtime);
+			if (pose) {
+				client->getEnv().getLocalPlayer()->setPosition(pose->position);
+				cam_view_target.camera_yaw = pose->yaw;
+				cam_view_target.camera_pitch = pose->pitch;
+			} else if (m_flight->done())
+				g_gamecallback->exitToOS();
+		}
 		if (m_cache_cam_smoothing <= 0.0f) {
 			cam_view.camera_yaw = cam_view_target.camera_yaw;
 			cam_view.camera_pitch = cam_view_target.camera_pitch;
@@ -747,6 +758,15 @@ bool Game::createClient(const GameStartData &start_data)
 		/* engine */ *m_rendering_engine, /* shaders */ *shader_src, /* textures */ *texture_src, /* draw */ *draw_control,
 		/* inspectors */ g_shell ? &g_shell->inspectors() : nullptr });
 	scsf->setSky(&m_world_view->sky());
+	if (g_settings->exists("perf_flight")) {
+		const std::string out = g_settings->get("perf_flight");
+		// flown with noclip (the player of a local game holds it), the report written into `out`
+		g_settings->setBool("free_move", true);
+		g_settings->setBool("noclip", true);
+		m_flight = std::make_unique<Flight>(Flight::Opts{ /* ndef */ client->ndef(),
+			/* report */ [out] { return shell::perf_report::write(out); },
+			/* shot */ [this] { client->requestScreenshot(); } });
+	}
 	if (g_shell)
 		m_figure_inspect = std::make_unique<FigureInspect>(FigureInspect::Opts{ /* inspectors */ g_shell->inspectors(), /* client */ *client });
 

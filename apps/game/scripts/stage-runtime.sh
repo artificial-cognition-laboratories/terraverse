@@ -19,6 +19,7 @@ stage() {
 # RUN_IN_PLACE builds. Mirror only resources here; user worlds and account
 # data in .output are deliberately outside these targets.
 stage apps/game/assets/game games/terraverse
+stage apps/game/assets/motion games/terraverse/motion # the motion store (after the game's own: its --delete drops it)
 rm -rf "$out/games/terrafirma" # the game's old id (rename step 2): its folder here would be a second game
 stage registry/shaders client/shaders
 stage registry/textures textures

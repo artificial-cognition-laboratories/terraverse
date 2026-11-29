@@ -18,6 +18,7 @@ struct ClientEvent;
 struct MapDrawControl;
 namespace far { class View; }
 namespace liquids { class Layer; }
+namespace plants { class View; }
 namespace planetarium { class Sky; }
 namespace shell { class Inspectors; }
 
@@ -102,6 +103,7 @@ private:
 	irr_ptr<planetarium::Sky> m_space; // the system round the planet, behind the far view
 	irr_ptr<far::View> m_far;          // the horizon, on a terra world
 	irr_ptr<liquids::Layer> m_liquids; // liquid in the world's open space (sprint 81)
+	irr_ptr<plants::View> m_plants;    // trees' crowns, drawn on their own (sprint 130)
 	int m_far_body = 0;                // the atlas body the far view draws
 
 	float m_fog_range = 0;

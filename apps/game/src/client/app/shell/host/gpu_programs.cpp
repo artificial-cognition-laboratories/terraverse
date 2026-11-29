@@ -172,6 +172,11 @@ GpuPrograms GpuPrograms::compile(bool es, bool external)
 	return out;
 }
 
+unsigned GpuPrograms::program(bool es, const char *fragment, std::string &failed)
+{
+	return link(std::string(es ? "#version 300 es\nprecision highp float;\n" : "#version 150\n"), fragment, failed);
+}
+
 void GpuPrograms::release()
 {
 	for (unsigned *p : { &show_program, &copy_2d, &copy_external, &mask_program, &shrink_program, &smear_program }) {

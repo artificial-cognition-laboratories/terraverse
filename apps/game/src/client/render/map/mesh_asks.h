@@ -1,0 +1,44 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#pragma once
+
+#include "library/base/irrlichttypes_bloated.h"
+#include <chrono>
+#include <functional>
+#include <unordered_map>
+
+/*
+	The meshes asked to be made again that can wait for the frame's end: each
+	block once however often it's asked, queued a little a frame. Queueing one
+	reads the blocks round it, and a block arriving asks for its 45 neighbours'
+	too, so as the map streams in the same block was read dozens of times in a
+	frame: up to tens of ms of one packet.
+*/
+class MeshAsks
+{
+public:
+	struct Opts
+	{
+		std::chrono::microseconds each_frame; // queued a frame at most
+	};
+	explicit MeshAsks(Opts o) : o(o) {}
+
+	// Asked for p: `ack` once it's made the server's told; `neighbor`, asked only for a neighbour's sake (so skipped
+	// if there's nothing in it to show).
+	void ask(v3s16 p, bool ack, bool neighbor);
+	// Queues what's asked through `queue` (the block, ack, neighbor), nearest `camera` (a block) first, till the
+	// frame's time's spent; whether any was.
+	bool flush(v3s16 camera, const std::function<void(v3s16, bool, bool)> &queue);
+	// Forgets what's asked (`acked` too, or only what the server isn't waiting on).
+	void clear(bool acked);
+	size_t size() const { return m_asked.size(); }
+
+private:
+	struct Asked
+	{
+		bool ack, neighbor;
+	};
+	Opts o;
+	std::unordered_map<v3s16, Asked> m_asked;
+};

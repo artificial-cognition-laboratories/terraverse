@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <iosfwd>
+#include <memory>
 #include <optional>
 #include <unordered_map>
 #include <vector>
@@ -40,6 +41,12 @@ public:
 		const size_t at = (size_t(y) * STEPS + z) * STEPS;
 		uint64_t &w = m_words[at / 64];
 		w = (w & ~(uint64_t(0xFFFF) << (at % 64))) | uint64_t(row) << (at % 64);
+	}
+	// The run along x at (y, z): bit x is sixteenth x (setRow's other half).
+	uint16_t row(int y, int z) const
+	{
+		const size_t at = (size_t(y) * STEPS + z) * STEPS;
+		return uint16_t(m_words[at / 64] >> (at % 64));
 	}
 	bool empty() const;
 	// (inline: the wiki check builds melt.cpp without the engine's shape.cpp)
@@ -94,21 +101,30 @@ Shape melted(const Shape *now, int cells, unsigned exposed, bool melting);
 class Shapes
 {
 public:
+	// A block's cut nodes, by key (nodeOf): shared, so a mesh thread can hold what it reads while the block changes
+	using Map = std::unordered_map<u16, Shape>;
+
 	const Shape *get(v3s16 rel) const;
 	// Keeps `s` for the node at rel; a whole one drops it.
 	void set(v3s16 rel, const Shape &s);
 	// Keeps `s` as it is, whole too (Map::keepShape)
-	void keep(v3s16 rel, const Shape &s) { m_shapes[key(rel)] = s; }
-	void erase(v3s16 rel) { m_shapes.erase(key(rel)); }
-	bool empty() const { return m_shapes.empty(); }
+	void keep(v3s16 rel, const Shape &s) { own()[key(rel)] = s; }
+	void erase(v3s16 rel) { own().erase(key(rel)); }
+	bool empty() const { return m_shapes->empty(); }
 
 	// Every cut node: (position in the block, shape).
 	template <class F>
 	void each(const F &f) const
 	{
-		for (const auto &[k, s] : m_shapes)
+		for (const auto &[k, s] : *m_shapes)
 			f(unkey(k), s);
 	}
+	// As they are now, held (never changed: a change after is made on a copy). Taken on the thread that changes the
+	// block; read on any. Copying every shape of 45 blocks a mesh on the main thread held meshing back (sprint 131).
+	std::shared_ptr<const Map> held() const { return m_shapes; }
+	// A key's node, in the block, and a node's key
+	static v3s16 nodeOf(u16 k) { return unkey(k); }
+	static u16 keyOf(v3s16 rel) { return key(rel); }
 
 	void serialize(std::ostream &os) const;
 	void deSerialize(std::istream &is);
@@ -117,7 +133,10 @@ private:
 	static u16 key(v3s16 rel);
 	static v3s16 unkey(u16 k);
 
-	std::unordered_map<u16, Shape> m_shapes;
+	// To change: its own, copied first if anyone holds it
+	Map &own();
+
+	std::shared_ptr<Map> m_shapes = std::make_shared<Map>();
 };
 
 // One sixteenth of the world: a node, and the sixteenth in it.

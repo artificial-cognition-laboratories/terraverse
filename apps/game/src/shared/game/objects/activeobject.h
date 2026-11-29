@@ -67,6 +67,8 @@ enum ActiveObjectCommand : u8 {
 	AO_CMD_SET_PARTS,
 	// Terraverse, protocol 91: how a player holds themselves (u8 figure::Stance)
 	AO_CMD_SET_STANCE,
+	// Terraverse, protocol 110: what a player holds (string16: its item's name, "" for nothing)
+	AO_CMD_SET_HELD,
 	// When adding new commands, update Server::AsyncRunStep()
 	// to drop newer commands for older clients
 };

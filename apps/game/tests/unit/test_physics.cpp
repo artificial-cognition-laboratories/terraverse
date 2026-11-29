@@ -35,6 +35,7 @@ public:
 	void testAirGivesATopSpeed();
 	void testJumpIsAHeight();
 	void testStepsAndRides();
+	void testSixteenthsStayGrounded();
 	void testCarriedFollowsOrDrags();
 	void testRollsDownASlicedSlope();
 	void testCornerPushTurns();
@@ -77,6 +78,7 @@ void TestPhysics::runTests(IGameDef *gamedef)
 	TEST(testAirGivesATopSpeed);
 	TEST(testJumpIsAHeight);
 	TEST(testStepsAndRides);
+	TEST(testSixteenthsStayGrounded);
 	TEST(testCarriedFollowsOrDrags);
 	TEST(testRollsDownASlicedSlope);
 	TEST(testCornerPushTurns);
@@ -482,13 +484,13 @@ void TestPhysics::testWalkHasInertia()
 	movement::Gait run = g;
 	run.run = 1.6f;
 	const v3f walking = walked(g, ahead, v3f(0), 0.3);
-	UASSERT(walked(run, ahead, walking, 0.2).Z < g.walk * 1.3f);
+	UASSERT(walked(run, ahead, walking, 0.2).Z < g.walk + g.push_on * 0.2f + 0.05f); // (no quicker than push_on)
 	UASSERT(std::fabs(walked(run, ahead, walking, 0.6).Z - g.walk * 1.6f) < 1e-3f);
 	// let go: stops sooner than it started
 	UASSERT(walked(g, movement::Intent{}, v3f(0, 0, g.walk), 0.15).getLength() < 1e-3f);
 	// turned right at a run: a curve, still going forward a while
 	const v3f turning = walked(run, movement::Intent{ 0, 1, 0, false }, v3f(0, 0, g.walk * 1.6f), 0.1);
-	UASSERT(turning.Z > 2 && turning.X > 0.5f);
+	UASSERT(turning.Z > g.walk * 1.6f * 0.57f && turning.X > 0.5f);
 	// yaw: 90° faces −x
 	UASSERT(walked(g, movement::Intent{ 1, 0, core::PI / 2, false }, v3f(0), 0.5).X < -g.walk + 1e-3f);
 	// in the air, it barely steers; it falls
@@ -557,6 +559,46 @@ void TestPhysics::testStepsAndRides()
 	}
 	UASSERT(std::fabs(w.character(me).foot.X - from - 2) < 0.15);
 	UASSERT(w.character(me).on_ground);
+}
+
+// Walked up a stair of sixteenths (the world's own ground), it's on the ground every step of the way: a figure
+// told it's in the air for a step starts its stride again.
+void TestPhysics::testSixteenthsStayGrounded()
+{
+	const CharacterSpec person{ 0.3f, 1.8f, 75, 600, 50 };
+	const Gait g;
+	// the ground as shaped ground is built (flatGround's slices): from x 1 on, each node a sixteenth higher than
+	// the last, eight of them, then level
+	const auto stair = [](v3s16 block, std::vector<aabb3f> &boxes) {
+		if (block.Y != -1)
+			return true;
+		for (s16 x = 0; x < BLOCK; x++)
+			for (s16 z = 0; z < BLOCK; z++) {
+				const int wx = block.X * BLOCK + x;
+				const float top = BLOCK - 0.5f - 1 + std::clamp(wx, 0, 8) / 16.f + 1;
+				for (int s = 0; s < 16; s++)
+					boxes.push_back(aabb3f(x - 0.5f, BLOCK - 1.5f, z - 0.5f + s / 16.f, x + 0.5f, top, z - 0.5f + (s + 1) / 16.f));
+			}
+		return true;
+	};
+	for (const movement::Intent way : { movement::Intent{ 0, 1, 0, false }, movement::Intent{ 1, 1, 0, false } }) {
+		World w(World::Opts{ physics::uniform(v3f(0, -G, 0)), stair });
+		World::CharId me = w.addCharacter(person, v3d(-0.4, -0.5, -0.4));
+		int off = 0, steps = 0;
+		for (double t = 0; t < 9; t += STEP) { // (at a walk)
+			const World::CharacterState c = w.character(me);
+			if (t > 0.3) { // (settled first)
+				off += !c.on_ground;
+				steps++;
+			}
+			w.want(me, walk(g, way, Footing{ c.velocity, c.on_ground, c.ground_velocity }, (float)STEP));
+			w.step(STEP);
+		}
+		const World::CharacterState c = w.character(me);
+		errorstream << "sixteenths: off the ground " << off << " of " << steps << " steps, at x " << c.foot.X << " y " << c.foot.Y << std::endl;
+		UASSERT(c.foot.X > 8 && c.foot.Y > -0.5 + 0.45); // up them, and on
+		UASSERT(off == 0);
+	}
 }
 
 // Carried by someone with 2000 N: a wooden block follows the hands; a

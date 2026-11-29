@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * What crossed the connection over the window the charts show, one row per
  * message type and way: how many, how much, how fast, how big, its share of
@@ -74,10 +75,10 @@ const filter = computed(() => {
     return (row: Row) => !needle || row.name.toLowerCase().includes(needle)
 })
 const tint = (r: Row) => (r.trend === 0 ? undefined
-    : `color-mix(in srgb, ${r.trend > 0 ? "#5fd17a" : "#ff6b6b"} ${Math.round(25 + Math.abs(r.trend) * 75)}%, var(--dt-ink))`)
+    : `color-mix(in srgb, ${r.trend > 0 ? PALETTE.good : PALETTE.bad} ${Math.round(25 + Math.abs(r.trend) * 75)}%, var(--dt-ink))`)
 const columns: Column<Row>[] = [
     { id: "name", header: "Type", flex: 1, minWidth: 150, value: (r) => short(r.name), swatch: (r) => r.category.color },
-    { id: "dir", header: "", width: 30, value: (r) => (r.dir === 0 ? "↓" : "↑"), color: (r) => (r.dir === 0 ? "var(--dt-accent)" : "#e5a33b") },
+    { id: "dir", header: "", width: 30, value: (r) => (r.dir === 0 ? "↓" : "↑"), color: (r) => (r.dir === 0 ? "var(--dt-accent)" : PALETTE.warn) },
     { id: "rate", header: "Rate", width: 82, mono: true, value: (r) => `${formatBytes(r.rate)}/s`, color: tint },
     { id: "bytes", header: "Bytes", width: 70, mono: true, value: (r) => formatBytes(r.bytes) },
     { id: "count", header: "Count", width: 62, mono: true, muted: true, value: (r) => r.count.toLocaleString() },

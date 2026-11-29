@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * Every frame of the capture, always, in a strip above the flame graph: frame
  * time as a line (and any other lines asked for), under the 60 and 30 fps budgets. The bright window is what the
@@ -74,7 +75,7 @@ function draw() {
     g.textBaseline = "bottom"
     for (const budget of BUDGETS) {
         const by = Math.round(y(budget.ms)) + 0.5
-        g.strokeStyle = "rgb(255 255 255 / 0.13)"
+        g.strokeStyle = "rgb(231 237 244 / 0.07)"
         g.setLineDash([3, 3])
         g.beginPath()
         g.moveTo(0, by)
@@ -132,7 +133,7 @@ function draw() {
         g.fill()
     }
     // hitches past the top, marked
-    g.fillStyle = "#ff6b6b"
+    g.fillStyle = PALETTE.bad
     frameTimes.forEach((v, x) => {
         if (v > top) g.fillRect(x, 0, 1, 2)
     })

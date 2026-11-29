@@ -14,7 +14,8 @@ export const GROUPS = [
     { id: "network", title: "Network", prefixes: ["client_received_packets", "packets_lost", "Net:"] },
     { id: "water", title: "Water", prefixes: ["Water"] },
     { id: "drawlist", title: "Draw list blocks", prefixes: ["Draw list:"] },
-    { id: "far", title: "Far view tiles", prefixes: ["Far view: tiles", "Far view: stand-ins"] },
+    { id: "far", title: "Far view tiles", prefixes: ["Far view: tiles", "Far view: stand-ins", "Far tile:"] },
+    { id: "plants", title: "Plants", prefixes: ["Plants:"] },
     { id: "emerge", title: "Emerge", prefixes: ["EmergeThread", "ServerMap"] },
 ] as const
 

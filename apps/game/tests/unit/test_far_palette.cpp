@@ -75,11 +75,7 @@ std::pair<Content, Palette> made()
 	b.ore[0] = CONTENT_IGNORE;
 	for (size_t i = 1; i < std::size(b.ore); i++)
 		b.ore[i] = next++;
-	terra::Species oak{ "oak", { { -0.123456789012345, 1 }, { -1, 1 }, true, { 0.25, 0.5 }, true, false }, {}, next, (content_t)(next + 1),
-		{ "FFFFA", "[&&fff]", "", "", "", "single", 45, 1, 0, true } };
-	next += 2;
-	oak.on.push_back(b.biomes[0].top);
-	c.species.push_back(oak);
+	c.leaf = next++;
 
 	Palette p;
 	for (content_t id : blocksIn(c)) {
@@ -147,10 +143,7 @@ void TestFarPalette::testBakedRoundTrip()
 				x.biomes[i].depth_filler == y.biomes[i].depth_filler);
 	for (size_t i = 0; i < std::size(x.ore); i++)
 		UASSERT(same(x.ore[i], y.ore[i]));
-	const terra::Species &s = b.content.species.at(0);
-	UASSERT(s.niche.heat[0] == -0.123456789012345 && s.niche.season[1] == 0.5 && s.niche.seasonal && s.niche.bank);
-	UASSERT(same(content.species[0].trunk, s.trunk) && same(content.species[0].on[0], s.on.at(0)));
-	UASSERT(s.shape.rules_a == "[&&fff]" && s.shape.angle == 45 && s.shape.thin_branches);
+	UASSERT(same(content.leaf, b.content.leaf));
 	for (const auto &[id, l] : palette.looks()) {
 		content_t found = CONTENT_IGNORE;
 		for (content_t i = 0; i < b.names.size(); i++)
@@ -173,7 +166,7 @@ void TestFarPalette::testBakedRoundTrip()
 void TestFarPalette::testShippedPaletteIsWhole()
 {
 	const Baked b = shipped();
-	UASSERT(!b.content.species.empty());
+	UASSERT(b.content.leaf != CONTENT_IGNORE);
 	for (content_t id : blocksIn(b.content))
 		if (id != CONTENT_IGNORE && id != CONTENT_AIR)
 			b.palette.look(id); // throws if missing

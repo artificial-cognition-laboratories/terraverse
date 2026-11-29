@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "src/client/render/map/shaped_boxes.h"
 #include <memory>
 
 #include "library/base/irrlichttypes_bloated.h"
@@ -63,6 +64,9 @@ class AtlasView; // Terraverse
 class ClientMap : public Map, public scene::ISceneNode
 {
 public:
+	// Terraverse: as the map's, kept while it's unchanged (ShapedBoxes)
+	bool getShapedBoxes(v3s16 p, std::vector<aabb3f> &out) override;
+
 	ClientMap(
 			Client *client,
 			RenderingEngine *rendering_engine,
@@ -192,6 +196,7 @@ private:
 	std::unique_ptr<AtlasView> m_atlas_view;
 	far::Coverage m_coverage;
 	NearMeshes m_near; // Terraverse: the blocks' meshes kept on the card, their RAM let go of
+	ShapedBoxes m_shaped_boxes; // Terraverse: what's stood on, kept while the map's unchanged
 	video::SColor m_camera_light_color = video::SColor(0xFFFFFFFF);
 	bool m_needs_update_transparent_meshes = true;
 

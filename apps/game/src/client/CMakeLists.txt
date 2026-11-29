@@ -41,6 +41,15 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/activeobjectmgr.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/camera.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/view/world_view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/catalogue.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/found.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/blocks.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/place.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/touch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/draw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/flight/flight.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/bent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/client.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/clientenvironment.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/shell/launch/clientlauncher.cpp
@@ -52,7 +61,6 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/content_cao.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/content_cso.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/content_mapblock.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/sprigs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/network/filecache.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/fonts/fontengine.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/game.cpp
@@ -81,9 +89,11 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/dig/digging.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/body.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/player/held_item.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/motion.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure_inspect.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/liquids.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/jobs/runner.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/parts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/grid.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/scan.cpp
@@ -99,6 +109,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/near_buffer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/mesh/mesh.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh_generator_thread.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh_asks.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/shaped_boxes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/detail/rings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/detail/remaking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/minimap/minimap.cpp
@@ -117,6 +129,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/texturesource.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/imagesource.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/items/wieldmesh.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/items/held.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/items/grip.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shadows/dynamicshadows.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shadows/dynamicshadowsrender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shadows/shadowsshadercallbacks.cpp

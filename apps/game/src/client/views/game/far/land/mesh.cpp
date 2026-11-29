@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/land/mesh.h"
+#include "src/client/views/game/far/land/faces.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/map/light/light.h"
@@ -11,134 +12,14 @@
 
 namespace far {
 
-// The near mesh's shade per face (client/mesh.cpp applyFacesShading).
-static const float SHADE[6] = { 1.0f, 0.447213f, 0.670820f, 0.670820f, 0.836660f, 0.836660f };
-static const v3f NORMAL[6] = { { 0, 1, 0 }, { 0, -1, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-
+using namespace faces;
 
 namespace {
-
-// Collects quads into parts of at most 65536 vertices, one quarter's each.
-class Builder
-{
-public:
-	Mesh mesh;
-	u8 quarter = 0; // the quarter the cell being built lies in
-	bool skirt = false; // what's built now hangs below the ground to fill a crack
-
-	// a quad from four corners (in blocks), wound to face `face`. A skirt's
-	// carry alpha 0 (skirt, below): the far view draws them only behind the
-	// land, where a crack or a tile not built yet shows through.
-	void quad(const v3f (&corner)[4], Face face, video::SColorf colour)
-	{
-		quad(corner, face, { 1, 1, 1, 1 }, colour);
-	}
-
-	// with each corner lit to its own level (0..1), as smooth lighting does
-	void quad(const v3f (&corner)[4], Face face, const float (&lit)[4], video::SColorf colour, v3f normal = {})
-	{
-		if (normal == v3f())
-			normal = NORMAL[face];
-		int &at = m_last[quarter];
-		if (at < 0 || mesh.parts[at].vertices.size() + 4 > 65536) {
-			at = (int)mesh.parts.size();
-			mesh.parts.emplace_back().quarter = quarter;
-		}
-		Mesh::Part &p = mesh.parts[at];
-		u16 base = p.vertices.size();
-		for (int k = 0; k < 4; k++) {
-			float s = SHADE[face] * lit[k];
-			video::SColor c = video::SColorf(colour.r * s, colour.g * s, colour.b * s, 1).toSColor();
-			c.setAlpha(skirt ? 0 : 255);
-			p.vertices.emplace_back(corner[k] * BS, normal, c, v2f(0, 0), v2f(0, 0));
-		}
-		p.indices.insert(p.indices.end(), { base, (u16)(base + 1), (u16)(base + 2), base, (u16)(base + 2), (u16)(base + 3) });
-	}
-
-	// the horizontal face at height y over [x0, x1] × [z0, z1]
-	// `normal`: the land's way up where it slopes (none: the face's own)
-	void flat(float x0, float x1, float z0, float z1, float y, Face face, video::SColorf colour, v3f normal = {})
-	{
-		static const float LIT[4] = { 1, 1, 1, 1 };
-		if (face == UP)
-			quad({ { x0, y, z0 }, { x0, y, z1 }, { x1, y, z1 }, { x1, y, z0 } }, face, LIT, colour, normal);
-		else
-			quad({ { x0, y, z0 }, { x1, y, z0 }, { x1, y, z1 }, { x0, y, z1 } }, face, colour);
-	}
-
-	// tops at height y over [xs[0], xs[n]] × [z0, z1], alike (colour, normal),
-	// as one strip: a vertex pair at every cell's edge, shared, so the strip
-	// bends onto the planet as its neighbours do (one long quad, bent only at
-	// its ends, left cracks against the next row's)
-	void row(const std::vector<float> &xs, float z0, float z1, float y, video::SColorf colour, v3f normal)
-	{
-		if (normal == v3f())
-			normal = NORMAL[UP];
-		const size_t n = xs.size();
-		int &at = m_last[quarter];
-		if (at < 0 || mesh.parts[at].vertices.size() + 2 * n > 65536) {
-			at = (int)mesh.parts.size();
-			mesh.parts.emplace_back().quarter = quarter;
-		}
-		Mesh::Part &p = mesh.parts[at];
-		const u16 base = p.vertices.size();
-		const video::SColor c = video::SColorf(colour.r * SHADE[UP], colour.g * SHADE[UP], colour.b * SHADE[UP], 1).toSColor();
-		for (float x : xs) {
-			p.vertices.emplace_back(v3f(x, y, z0) * BS, normal, c, v2f(0, 0), v2f(0, 0));
-			p.vertices.emplace_back(v3f(x, y, z1) * BS, normal, c, v2f(0, 0), v2f(0, 0));
-		}
-		// as flat()'s UP quad winds: (x0, z0), (x0, z1), (x1, z1), (x1, z0)
-		for (size_t k = 0; k + 1 < n; k++) {
-			const u16 a = (u16)(base + 2 * k), b = (u16)(a + 1), d = (u16)(a + 2), e = (u16)(a + 3);
-			p.indices.insert(p.indices.end(), { a, b, e, a, e, d });
-		}
-	}
-
-	// the vertical face on the `face` side of [x0, x1] × [z0, z1], from y0 up to y1
-	// `low` and `high`: how lit its bottom and top edges are
-	void side(float x0, float x1, float z0, float z1, float y0, float y1, Face face, video::SColorf colour,
-			float low = 1, float high = 1)
-	{
-		if (y1 <= y0)
-			return;
-		const float lit[4] = { low, high, high, low }; // each case below runs bottom, top, top, bottom
-		switch (face) {
-		case EAST:  quad({ { x1, y0, z0 }, { x1, y1, z0 }, { x1, y1, z1 }, { x1, y0, z1 } }, face, lit, colour); break;
-		case WEST:  quad({ { x0, y0, z1 }, { x0, y1, z1 }, { x0, y1, z0 }, { x0, y0, z0 } }, face, lit, colour); break;
-		case NORTH: quad({ { x1, y0, z1 }, { x1, y1, z1 }, { x0, y1, z1 }, { x0, y0, z1 } }, face, lit, colour); break;
-		case SOUTH: quad({ { x0, y0, z0 }, { x0, y1, z0 }, { x1, y1, z0 }, { x1, y0, z0 } }, face, lit, colour); break;
-		default: break;
-		}
-	}
-
-private:
-	int m_last[4] = { -1, -1, -1, -1 }; // each quarter's part being filled
-};
 
 // How far a tile's skirt hangs below its edge cells' ground, in its cells.
 static constexpr s32 SKIRT = 2;
 // How far, in its cells, a cell reaches into a seam beside it.
 static constexpr float REACH = 0.5f;
-
-struct Span
-{
-	float low, high;
-};
-
-// [low, high] less what `cover` hides: up to two pieces
-static int subtract(Span s, Span cover, Span out[2])
-{
-	if (cover.high <= s.low || cover.low >= s.high) {
-		out[0] = s;
-		return 1;
-	}
-	int n = 0;
-	if (cover.low > s.low)
-		out[n++] = { s.low, cover.low };
-	if (cover.high < s.high)
-		out[n++] = { cover.high, s.high };
-	return n;
-}
 
 // A block at y fills y − ½ .. y + ½: water's, a trunk's and a canopy's faces are at its top
 static float top(s32 y)
@@ -198,10 +79,25 @@ video::SColorf topsoil(const Palette &palette, MapNode top, Face face, float ris
 
 video::SColorf surface(const Cell &cell, const Palette &palette)
 {
+	video::SColorf ground = palette.face(cell.top, UP);
+	// the plants on it, smaller than a voxel here: the ground's colour as much theirs as they cover of it
+	if (cell.undergrowth_share) {
+		const video::SColorf plants = rgb(cell.undergrowth);
+		const float k = cell.undergrowth_share / 255.f;
+		ground = video::SColorf(ground.r + (plants.r - ground.r) * k, ground.g + (plants.g - ground.g) * k,
+				ground.b + (plants.b - ground.b) * k, 1);
+	}
+	// and the crowns over it, too few for a canopy here: as much theirs as they cover
+	if (cell.canopy_share) {
+		const video::SColorf crowns = rgb(cell.crowns);
+		const float k = cell.canopy_share / 255.f;
+		ground = video::SColorf(ground.r + (crowns.r - ground.r) * k, ground.g + (crowns.g - ground.g) * k,
+				ground.b + (crowns.b - ground.b) * k, 1);
+	}
 	if (cell.water <= cell.ground)
-		return palette.face(cell.top, UP);
+		return ground;
 	// the liquid, seen through as the near world's is
-	return under(palette, cell.liquid, palette.face(cell.top, UP), cell.water - cell.ground);
+	return under(palette, cell.liquid, ground, cell.water - cell.ground);
 }
 
 video::SColorf under(const Palette &palette, MapNode liquid, video::SColorf floor, s32 depth)
@@ -342,39 +238,11 @@ Mesh mesh(const Tile &tile, const Palette &palette)
 				}
 			}
 
-			// the trees: boxes of their blocks, open where a neighbour covers them
-			for (const Run *run : { &c.trunk, &c.canopy }) {
-				if (run->empty())
-					continue;
-				// a trunk standing on the ground goes down to its face (half a block under its block)
-				const float low = run->low == c.ground + 1 ? ground(c.ground) : (float)run->low - 0.5f;
-				Span s{ low, top(run->high) };
-				b.flat(x0, x1, z0, z1, s.high, UP, palette.face(run->node, UP));
-				if (run->low > c.ground + 1)
-					b.flat(x0, x1, z0, z1, s.low, DOWN, palette.face(run->node, DOWN));
-				for (int k = 0; k < 4; k++) {
-					const Cell &n = tile.at(i + DI[k], j + DJ[k]);
-					Span pieces[4] = { s };
-					int count = 1;
-					Span covers[3] = { { -1e9f, ground(n.ground) },
-						{ (float)n.trunk.low - 0.5f, n.trunk.empty() ? -1e9f : top(n.trunk.high) },
-						{ (float)n.canopy.low - 0.5f, n.canopy.empty() ? -1e9f : top(n.canopy.high) } };
-					for (const Span &cover : covers) {
-						Span next[4];
-						int m = 0;
-						for (int p = 0; p < count; p++)
-							m += subtract(pieces[p], cover, next + m);
-						std::copy(next, next + m, pieces);
-						count = m;
-					}
-					for (int p = 0; p < count; p++)
-						b.side(x0, x1, z0, z1, pieces[p].low, pieces[p].high, SIDE[k], palette.face(run->node, SIDE[k]));
-				}
-			}
 
 		}
 	}
 	flush(); // (the last row's)
+	plants(b, tile, palette);
 	return std::move(b.mesh);
 }
 

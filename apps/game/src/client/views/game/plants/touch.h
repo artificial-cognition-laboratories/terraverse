@@ -1,0 +1,50 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#pragma once
+
+#include "src/client/world/jobs/runner.h"
+#include "src/client/views/game/plants/bent.h"
+#include "src/client/views/game/plants/found.h"
+#include <unordered_map>
+
+namespace video { class IVideoDriver; }
+
+namespace plants {
+
+// What brushes through plants: a body standing at `feet` (nodes), as wide and tall as it is (nodes).
+struct Body
+{
+	v3f feet;
+	float radius, height;
+};
+
+/*
+	The plants bodies are touching: each bent by its springs (Bent) from a
+	body's first touch of its box until it's back at rest. The rest are
+	drawn from their shared meshes, untouched.
+*/
+class Touch
+{
+public:
+	struct Opts
+	{
+		Catalogue &catalogue;
+		video::IVideoDriver *driver; // a bent plant's poses are a texture of its
+	};
+	explicit Touch(Opts o) : o(o) {}
+
+	// `dtime` s on: the plants near a body brushed (bent, at the first touch), stepped, let go once at rest.
+	void step(const std::vector<Standing> &standing, ClientMap &map, v3s16 offset, const std::vector<Body> &bodies, float dtime);
+	// The plant at that foot, if it's being bent.
+	Bent *at(v3s16 foot);
+
+private:
+	Opts o;
+	std::unordered_map<v3s16, Bent> m_bent; // by foot
+	u64 m_named = 0; // bent plants made: each one's poses' texture a name
+	// last: its job (the bent's springs) waited for before what it steps goes
+	jobs::Runner m_runner{ "Plants bend" };
+};
+
+} // namespace plants

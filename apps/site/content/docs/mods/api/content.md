@@ -16,7 +16,7 @@ interface ContentApi {
     readonly reactions: Reactions
     readonly structures: Structures   // builds, from assets/structures
     readonly bodies: BodyKinds        // what can be spawned as a body. not designed yet
-    readonly items: Items             // not designed yet
+    readonly items: Items
     readonly biomes: Biomes           // not designed yet
 }
 ```
@@ -209,8 +209,34 @@ is not designed yet: it comes with machines.
 
 ## items
 
-Hand-sized things: a form (axe, rope, nail) in a material, with real mass. Not designed yet: it
-comes with crafting.
+Hand-sized things: an axe, a chisel, a nail. If it fits in a hand it's an item; anything bigger is
+built from blocks and parts.
+
+```ts
+interface Items {
+    // Declare one. Load only.
+    // Throws NAME_TAKEN, NAME_NOT_YOURS, ASSET_MISSING.
+    create(name: OwnName, def: ItemDef): ItemType
+}
+
+interface ItemDef {
+    description?: string   // what players see it called. default: from its name
+    shape?: Shape          // what it is, solid: its icon is drawn from it
+    icon?: Texture         // a picture of your own instead. default: art.icon(shape)
+    tool?: boolean         // held one at a time, listed with the tools. default false
+}
+```
+
+Give it a [shape](/docs/mods/api/shape), and its icon follows, drawn by [art](/docs/mods/api/art#icons):
+
+```ts
+content.items.create("tools:bronze_pickaxe", { shape: pickaxe })
+```
+
+An item needs a shape, an icon or both. For now an item exists, shows and stacks, and is held as
+its icon, extruded. Coming from the same shape: the model in the hand, the item on the ground,
+and its mass, each part's volume by its substance's density. What a tool does is designed with
+crafting: an item as a form (axe, saw, rope) in a material.
 
 ## biomes
 

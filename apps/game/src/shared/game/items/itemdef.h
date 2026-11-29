@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "library/geometry/voxels/voxels.h"
+
 #include "library/base/irrlichttypes_bloated.h"
 #include <string>
 #include <iostream>
@@ -99,6 +101,9 @@ struct ItemDefinition
 	std::string palette_image; // If specified, the item will be colorized based on this
 	video::SColor color; // The fallback color of the node.
 	v3f wield_scale;
+	// Terraverse (sprint 132): what it is at the world's finest grain, drawn in the hand in
+	// place of the extruded wield image. Made by terra from a mod's shape.
+	std::optional<voxels::Voxels> voxels;
 
 	/*
 		Item stack and interaction properties

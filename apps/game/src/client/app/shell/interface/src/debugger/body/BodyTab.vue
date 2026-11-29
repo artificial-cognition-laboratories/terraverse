@@ -1,27 +1,41 @@
 <script setup lang="ts">
 /**
- * Your figure (bridge/motion.h, client/world/player/figure_inspect.h): the roles it plays down the side, strides
- * then moves, and for the one picked, its variants to choose between. Choosing swaps it in at once for every figure,
- * so walk about in the world and step through them (↑ ↓); "make default" keeps it in picks.json for the next
- * bake. Under them, what your figure is doing now, with the picked role lit where it's in play.
+ * The motion library (bridge/motion.h, motion_preview.h, client/world/player/figure_inspect.h): the viewer on top,
+ * 16:10, playing the clip looked at; under it a tab for each category (walk, jog, crouch…), its slots and their clips,
+ * and one for what your own figure's doing now. Looking at a clip doesn't change the game; making it active does,
+ * for every figure, till the game's closed. Wide (docked along the bottom) the viewer sits beside them.
  */
 import { computed, ref, watch } from "vue"
-import type { BodyStoreHandle } from "./store.ts"
+import SubTabs from "../kit/SubTabs.vue"
+import { families } from "./families.ts"
 import FigureNow from "./FigureNow.vue"
-import VariantList from "./VariantList.vue"
+import MoveList from "./MoveList.vue"
+import type { BodyStoreHandle } from "./store.ts"
+import Viewer from "./Viewer.vue"
 
 const props = defineProps<{ body: BodyStoreHandle }>()
 const roles = computed(() => props.body.motion.value?.roles ?? [])
-const groups = computed(() => [
-    { title: "Strides", roles: roles.value.filter((r) => r.kind === "cycle") },
-    { title: "Moves", roles: roles.value.filter((r) => r.kind === "clip") },
-])
-const picked = ref<string | null>(null)
-watch(roles, (now) => {
-    if (picked.value === null || !now.some((r) => r.role === picked.value)) picked.value = now[0]?.role ?? null
+const groups = computed(() => families.of(roles.value))
+const tabs = computed(() => [...groups.value.map((g) => ({ id: g.id, label: g.label })), { id: "now", label: "Now" }])
+const view = ref<string>("walk")
+const group = computed(() => groups.value.find((g) => g.id === view.value) ?? null)
+watch(groups, (now) => {
+    if (view.value !== "now" && !now.some((g) => g.id === view.value)) view.value = now[0]?.id ?? "now"
 }, { immediate: true })
-const role = computed(() => roles.value.find((r) => r.role === picked.value) ?? null)
+
+// the clip looked at: a category's first slot's active one till another's clicked, and one discarded gives way
+const seen = ref<{ role: string; variant: string } | null>(null)
+watch([group, roles], ([g]) => {
+    const s = seen.value
+    const r = s && g?.roles.find((r) => r.role === s.role)
+    if (r && r.variants.some((v) => v.id === s.variant)) return
+    const first = r ?? g?.roles[0]
+    seen.value = first ? { role: first.role, variant: first.chosen } : null
+}, { immediate: true })
+const role = computed(() => roles.value.find((r) => r.role === seen.value?.role) ?? null)
+const compare = ref(false)
 const error = ref<string | null>(null)
+
 const run = async (done: Promise<unknown>) => {
     error.value = null
     try {
@@ -30,54 +44,54 @@ const run = async (done: Promise<unknown>) => {
         error.value = e instanceof Error ? e.message : String(e)
     }
 }
-// ↑ ↓ along the roles, as the variants' own list does along its variants
-const step = (by: number) => {
-    const all = groups.value.flatMap((g) => g.roles)
-    const at = all.findIndex((r) => r.role === picked.value)
-    const next = all[Math.min(all.length - 1, Math.max(0, at + by))]
-    if (next) picked.value = next.role
+// what the viewer plays: the clip looked at, with what's active in game behind it when comparing
+const ghost = computed(() => (compare.value && role.value && seen.value && role.value.chosen !== seen.value.variant ? role.value.chosen : null))
+// (keyed by a string: the library's described again often, and only what plays changing starts it again)
+watch(() => (seen.value ? `${seen.value.role}/${seen.value.variant}/${ghost.value ?? ""}` : null), (now) => {
+    if (now && seen.value) void run(props.body.play(seen.value.role, seen.value.variant, ghost.value))
+}, { immediate: true })
+
+const see = (r: string, v: string) => (seen.value = { role: r, variant: v })
+const activate = (r: string, v: string) => {
+    see(r, v)
+    void run(props.body.choose(r, v))
 }
+const discard = (r: string, v: string) => void run(props.body.discard(r, v))
 </script>
 
 <template>
     <div class="body-tab">
         <template v-if="body.motion.value">
-            <nav class="roles" tabindex="0" aria-label="Roles" @keydown.up.prevent="step(-1)" @keydown.down.prevent="step(1)">
-                <section v-for="g in groups" :key="g.title">
-                    <h4>{{ g.title }}</h4>
-                    <button v-for="r in g.roles" :key="r.role" :class="{ on: r.role === picked }" @click="picked = r.role">
-                        <span class="name">{{ r.role.replaceAll("_", " ") }}</span>
-                        <span v-if="r.variants.some((v) => v.score !== undefined && !v.kept)" class="new" :title="`${r.variants.filter((v) => v.score !== undefined && !v.kept).length} candidates to look at`">{{ r.variants.filter((v) => v.score !== undefined && !v.kept).length }}</span>
-                        <span class="variant" :class="{ off: r.chosen !== r.default }" :title="r.chosen !== r.default ? `trying ${r.chosen}; ${r.default} ships` : ''">{{ r.chosen }}</span>
-                    </button>
-                </section>
-            </nav>
-            <div class="main">
-                <VariantList v-if="role" :role="role" :saves="body.motion.value.saves"
-                    @choose="(v) => role && run(body.choose(role.role, v))" @make-default="role && run(body.makeDefault(role.role))"
-                    @keep="(v) => role && run(body.keep(role.role, v))" @reject="(v) => role && run(body.reject(role.role, v))" />
-                <p v-if="error" class="error">{{ error }}</p>
-                <FigureNow :figure="body.figure.value" :picked="picked" />
+            <Viewer class="top" :body="body" :role="role" :seen="seen?.variant ?? null" :preview="body.preview.value" :compare="compare"
+                @compare="(on) => (compare = on)" @act="run" />
+            <div class="lower">
+                <div class="views">
+                    <SubTabs v-model="view" :tabs="tabs" label="Categories" />
+                    <p v-if="error" class="error">{{ error }}</p>
+                </div>
+                <div class="scroll">
+                    <MoveList v-if="group" :roles="group.roles" :seen="seen" :discards="body.motion.value.discards"
+                        @see="see" @activate="activate" @discard="discard" />
+                    <FigureNow v-else :figure="body.figure.value" :picked="seen?.role ?? null" />
+                </div>
             </div>
         </template>
-        <p v-else class="none">No moves yet: the catalogue shows here once the engine has described it.</p>
+        <p v-else class="none">No moves yet: the library shows here once the engine has described it.</p>
     </div>
 </template>
 
 <style scoped>
-.body-tab { display: flex; height: 100%; min-height: 0; }
-.roles { flex: none; width: 190px; overflow-y: auto; border-right: 1px solid var(--dt-line); background: var(--dt-rail); padding: 6px 0 12px; outline: none; }
-.roles:focus-visible { box-shadow: inset 0 0 0 1px var(--dt-accent); }
-h4 { margin: 10px 12px 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dt-faint); }
-.roles button { display: flex; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; padding: 4px 12px; border: 0; background: none;
-    color: var(--dt-dim); font: inherit; font-size: 12px; text-align: left; cursor: default; }
-.roles button:hover { background: var(--dt-hover); color: var(--dt-ink); }
-.roles button.on { background: var(--dt-held); color: var(--dt-ink); }
-.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.variant { flex: none; font-size: 10px; color: var(--dt-faint); }
-.new { flex: none; margin-left: auto; padding: 0 4px; font-size: 10px; color: var(--dt-ink); background: var(--dt-held); border: 1px solid var(--dt-accent); }
-.variant.off { color: var(--dt-warn); }
-.main { flex: 1; min-width: 0; overflow-y: auto; }
-.error { margin: 8px 14px 0; padding: 6px 8px; font-size: 11px; color: var(--dt-error); background: var(--dt-error-bg); }
-.none { margin: 24px 14px; font-size: 12px; color: var(--dt-dim); }
+.body-tab { container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 0; }
+.top { min-height: 0; align-self: start; border-bottom: 1px solid var(--dt-line); } /* (start: stretched to its row, a grid item drops its aspect ratio) */
+/* the page is see-through over the viewer only (DebuggerPanel's see-through): the rest paints its own glass */
+.lower { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--dt-bg); }
+.views { display: flex; align-items: center; gap: 10px; flex: none; height: 30px; min-width: 0; overflow-x: auto; border-bottom: 1px solid var(--dt-line); background: var(--dt-rail); }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.error { margin: 0 10px 0 auto; font-size: 11px; color: var(--dt-error); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.none { margin: 0; background: var(--dt-bg); padding: 24px 14px; height: 100%; font-size: 12px; color: var(--dt-dim); }
+/* docked along the bottom, wide and short: the viewer beside the list, not over it */
+@container (min-aspect-ratio: 2 / 1) {
+    .body-tab { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); }
+    .top { border-bottom: 0; border-right: 1px solid var(--dt-line); aspect-ratio: auto; max-height: none; align-self: stretch; }
+}
 </style>

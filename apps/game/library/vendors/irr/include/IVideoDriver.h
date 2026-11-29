@@ -761,6 +761,21 @@ public:
 		const scene::IIndexBuffer *ib, u32 primCount,
 		scene::E_PRIMITIVE_TYPE pType = scene::EPT_TRIANGLES) = 0;
 
+	//! Terraverse: one instance of a buffer drawn by drawInstanced: its world transform and its light (the material's
+	//! colour, per instance: what SMaterial::ColorParam is to a single draw)
+	struct SInstance
+	{
+		f32 world[16];
+		SColor light;
+	};
+	//! Terraverse: the instances drawInstanced draws from, all of a frame's at once: uploaded in one go, as each
+	//! draw's own upload made the driver wait on the GPU's last use of the buffer, hundreds of times a frame
+	virtual void setInstances(const SInstance *instances, u32 count) = 0;
+	//! Terraverse: draws a buffer once for each of the instances set from `first`, `count` of them, in one call,
+	//! under the current material and with the world transform the identity; its shader reads each instance's
+	//! attributes (EVA_INSTANCE*). Only where queryFeature(EVDF_INSTANCING).
+	virtual void drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count) = 0;
+
 	//! Draws normals of a mesh buffer
 	/** \param mb Buffer to draw the normals of
 	\param length length scale factor of the normals

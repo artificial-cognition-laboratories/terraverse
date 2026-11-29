@@ -141,6 +141,9 @@ enum E_VIDEO_DRIVER_FEATURE
 	//! Terraverse: reads EVT_NEAR vertices (signed 10-10-10 normals: the OpenGL 3 driver only)
 	EVDF_NEAR_VERTICES,
 
+	//! Terraverse: draws a buffer many times in one call (drawInstanced: OpenGL 3.3, OpenGL ES 3)
+	EVDF_INSTANCING,
+
 	//! Only used for counting the elements of this enum
 	EVDF_COUNT
 };

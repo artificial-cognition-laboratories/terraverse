@@ -6,9 +6,9 @@ import { themeQuartz } from "ag-grid-community"
  */
 export const TABLE_THEMES = {
     devtools: themeQuartz.withParams({
-        backgroundColor: "var(--dt-bg)",
+        backgroundColor: "transparent",
         foregroundColor: "var(--dt-ink)",
-        headerBackgroundColor: "var(--dt-bg)",
+        headerBackgroundColor: "var(--dt-solid)",
         headerTextColor: "var(--dt-dim)",
         headerFontSize: 11,
         headerFontWeight: 600,
@@ -16,7 +16,7 @@ export const TABLE_THEMES = {
         rowBorder: { color: "var(--dt-row-line)" },
         rowHoverColor: "var(--dt-hover)",
         selectedRowBackgroundColor: "var(--dt-held)",
-        fontFamily: "ui-monospace, \"JetBrains Mono\", Menlo, monospace",
+        fontFamily: "var(--font)",
         fontSize: 12,
         rowHeight: 22,
         headerHeight: 24,

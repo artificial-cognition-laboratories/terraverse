@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * The server at a glance: its step, the process's CPU and memory, and how much
  * it's simulating, over the last fifteen seconds; then what it is, as facts.
@@ -29,11 +30,11 @@ const step = computed<Series[]>(() => {
         .map(([name]) => ({ name: name, color: colorOf(name), value: (f: PerfFrame) => f.threads.Server?.[name] ?? 0 }))
 })
 const counter = (name: string) => (f: PerfFrame) => f.counters[name] ?? Number.NaN
-const cpu: Series[] = [{ name: "process", color: "#e6e6ee", value: counter("Process: CPU"), bold: true }]
-const memory: Series[] = [{ name: "resident", color: "#4f9dff", value: counter("Process: memory"), bold: true }]
+const cpu: Series[] = [{ name: "process", color: PALETTE.ink, value: counter("Process: CPU"), bold: true }]
+const memory: Series[] = [{ name: "resident", color: PALETTE.accent, value: counter("Process: memory"), bold: true }]
 const active: Series[] = [
-    { name: "active blocks", color: "#5fbf72", value: counter("ServerEnv: active blocks") },
-    { name: "objects", color: "#e5a33b", value: counter("ActiveObjectMgr: SAO count") },
+    { name: "active blocks", color: PALETTE.good, value: counter("ServerEnv: active blocks") },
+    { name: "objects", color: PALETTE.warn, value: counter("ActiveObjectMgr: SAO count") },
 ]
 const pct = (v: number) => `${v.toFixed(0)}%`
 const mb = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(2)} GB` : `${v.toFixed(0)} MB`)

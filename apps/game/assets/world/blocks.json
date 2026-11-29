@@ -2600,32 +2600,6 @@
 			"pointable": false,
 			"sunlight_propagates": true,
 			"walkable": false
-		},
-		"core:sprig": {
-			"description": "Small plant (look)",
-			"diggable": false,
-			"drawtype": "nodebox",
-			"drop": "",
-			"groups": {
-				"not_in_creative_inventory": 1
-			},
-			"node_box": {
-				"type": "regular"
-			},
-			"paramtype": "light",
-			"pointable": false,
-			"sunlight_propagates": true,
-			"tiles": [
-				"tf_flora_bark.png",
-				"tf_flora_bark.png",
-				"tf_flora_leaf.png",
-				"tf_flora_flesh.png",
-				"tf_flora_leaf.png",
-				"tf_flora_leaf.png"
-			],
-			"use_texture_alpha": "clip",
-			"walkable": false,
-			"waving": 1
 		}
 	}
 }

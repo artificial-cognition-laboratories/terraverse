@@ -4796,7 +4796,8 @@ std::optional<far::Horizon> Server::horizon()
 	h.code = static_cast<const MapgenTerraParams *>(params)->code;
 	h.water_level = params->water_level;
 	h.content.blocks = terraBlocks(m_emerge->getBiomeManager(), m_nodedef);
-	h.content.species = m_terra->resolve(m_nodedef);
+	if (!m_nodedef->getId("core:plant_leaf", h.content.leaf))
+		throw BaseException("the game has no core:plant_leaf (a far forest's canopy is made of it)");
 	return h;
 }
 

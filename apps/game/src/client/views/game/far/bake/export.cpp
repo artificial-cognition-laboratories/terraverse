@@ -40,7 +40,6 @@ void exportPalette(const GameParams &params, const std::string &path)
 		throw BaseException("export palette: the world isn't a terra world");
 
 	std::unique_ptr<IWritableTextureSource> tsrc(createTextureSource());
-	io::IFileSystem *fs = engine.get_filesystem();
 	video::IVideoDriver *driver = engine.get_video_driver();
 	for (const auto &[name, file] : server.mediaPaths()) {
 		if (!str_ends_with(name, ".png") && !str_ends_with(name, ".jpg") && !str_ends_with(name, ".tga"))
@@ -77,12 +76,11 @@ void exportPalette(const GameParams &params, const std::string &path)
 
 	Json::StreamWriterBuilder writer;
 	writer["indentation"] = "\t";
-	writer["precision"] = 17; // exact: the niches are doubles
+	writer["precision"] = 17; // exact: a colour's channels round-trip
 	const std::string text = Json::writeString(writer, json) + "\n";
 	if (!fs::safeWriteToFile(path, text))
 		throw BaseException("export palette: can't write " + path);
-	actionstream << "export palette: " << palette.looks().size() << " blocks, "
-			<< horizon->content.species.size() << " species to " << path << std::endl;
+	actionstream << "export palette: " << palette.looks().size() << " blocks to " << path << std::endl;
 }
 
 } // namespace far

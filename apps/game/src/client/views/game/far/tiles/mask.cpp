@@ -23,6 +23,7 @@ constexpr u32 MOST = 256;
 
 struct Column
 {
+	v2s16 at;                  // the map block column
 	int64_t i, j;              // the grid cell its block starts at
 	const std::vector<s16> *ys; // the blocks of it the near world has
 };
@@ -79,8 +80,10 @@ Mask::~Mask()
 
 void Mask::drop()
 {
-	for (auto &[_, f] : m_faces)
+	for (auto &[_, f] : m_faces) {
 		m_driver->removeTexture(f.texture);
+		m_driver->removeTexture(f.plants);
+	}
 	m_faces.clear();
 }
 
@@ -90,11 +93,12 @@ const Mask::Face *Mask::face(int face) const
 	return it == m_faces.end() ? nullptr : &it->second;
 }
 
-void Mask::update(const Coverage &coverage, s16 eye_block)
+void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_block)
 {
-	if (coverage.generation() == m_generation && eye_block == m_eye_block)
+	if (coverage.generation() == m_generation && planted.generation == m_planted && eye_block == m_eye_block)
 		return;
 	m_generation = coverage.generation();
+	m_planted = planted.generation;
 	m_eye_block = eye_block;
 	const s16 base = eye_block - BITS / 2;
 	drop();
@@ -112,7 +116,7 @@ void Mask::update(const Coverage &coverage, s16 eye_block)
 				face = (int)g;
 		if (face < 0)
 			throw BaseException("far view: a near block's region has no grid");
-		by[face].push_back({ c->i, c->j, &ys });
+		by[face].push_back({ column, c->i, c->j, &ys });
 	}
 
 	for (const auto &[face, columns] : by) {
@@ -141,23 +145,30 @@ void Mask::update(const Coverage &coverage, s16 eye_block)
 		const u32 width = (u32)(ci1 - ci0 + 1), height = (u32)(cj1 - cj0 + 1);
 
 		video::IImage *image = m_driver->createImage(video::ECF_A8R8G8B8, core::dimension2du(width, height));
+		video::IImage *plants = m_driver->createImage(video::ECF_A8R8G8B8, core::dimension2du(width, height));
 		image->fill(video::SColor(0, 0, 0, 0));
+		plants->fill(video::SColor(0, 0, 0, 0));
 		for (const Column &c : columns) {
 			const int64_t ti = floorDiv(c.i, MAP_BLOCKSIZE) - ci0, tj = floorDiv(c.j, MAP_BLOCKSIZE) - cj0;
 			if (ti < 0 || tj < 0 || ti >= width || tj >= height)
 				continue;
 			image->setPixel((u32)ti, (u32)tj, bitsOf(*c.ys, base));
+			if (planted.columns && planted.columns->count(c.at))
+				plants->setPixel((u32)ti, (u32)tj, video::SColor(255, 255, 255, 255));
 		}
 		// a texel is a column, never blended with its neighbour's
 		const bool mipmaps = m_driver->getTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS);
 		m_driver->setTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS, false);
 		video::ITexture *texture = m_driver->addTexture(
 				"far:mask:" + std::to_string((uintptr_t)this) + ":" + std::to_string(face), image);
+		video::ITexture *planted_texture = m_driver->addTexture(
+				"far:planted:" + std::to_string((uintptr_t)this) + ":" + std::to_string(face), plants);
 		m_driver->setTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS, mipmaps);
 		image->drop();
-		if (!texture)
+		plants->drop();
+		if (!texture || !planted_texture)
 			throw BaseException("far view: the near world's mask couldn't be made");
-		m_faces.emplace(face, Face{ texture, ci0 * MAP_BLOCKSIZE + phase_i, cj0 * MAP_BLOCKSIZE + phase_j, width, height, base });
+		m_faces.emplace(face, Face{ texture, planted_texture, ci0 * MAP_BLOCKSIZE + phase_i, cj0 * MAP_BLOCKSIZE + phase_j, width, height, base });
 	}
 }
 

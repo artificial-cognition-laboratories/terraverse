@@ -30,8 +30,12 @@ declare global {
     interface ItemDef {
         /** What players see it called. Default: from its name. */
         description?: string
-        /** Shown in the inventory, and extruded into a thick sprite in the hand: clear pixels are its outline. */
-        icon: Texture
+        /** What it is, solid: its icon is drawn from it unless you give one. Give a shape, an icon or both. */
+        shape?: Shape
+        /** Shown in the inventory. In the hand, the shape if it has one, else this extruded into a thick sprite: clear pixels are its outline. Default: art.icon(shape). */
+        icon?: Texture
+        /** A tool: held one at a time, and listed with the tools. Default false. */
+        tool?: boolean
     }
 
     interface ItemType {
@@ -94,13 +98,105 @@ declare global {
         readonly size: number
     }
 
+    /** A substance as it looks: what shapes and faces are made of. Its weight and strength are the substance's. */
+    interface ArtMaterial {
+        readonly matter: string
+    }
+
+    interface ArtMaterialDef {
+        /** The substance it is: "wood", "bronze", "silica". Oak and birch are both wood, and look different. */
+        matter: string
+        /** 1–8 colours, darkest first: every pixel drawn of it is one of these, or its shadow, darker still. */
+        base: readonly ArtColor[]
+        /** How its surface varies. None: a plain surface. */
+        pattern?: ArtPattern
+        /** 0 polished – 1 matte (default 0.8): how tight its highlight is. */
+        rough?: number
+        /** 0–1 (default 0): how much it shines like metal. */
+        metal?: number
+        /** Lights itself (fire, embers): shadows and the light don't touch it. */
+        glow?: boolean
+        seed?: number
+    }
+
+    /** Variation across a surface, in sixteenths of a metre. Each part optional; they add. */
+    interface ArtPattern {
+        /** 0–1 (default 0.5): soft, large variation. */
+        blotch?: number
+        /** Streaks along an axis (wood): a darker line every `scale`, `lines` of it (0–1) dark, wandering by `wobble`. */
+        grain?: { along?: "x" | "y" | "z"; scale?: number; wobble?: number; lines?: number }
+        /** Flat facets `size` across (knapped flint, granite), `mix` 0–1 how much they differ. */
+        crystals?: { size?: number; mix?: number }
+        /** Courses of bricks `w` × `h`, `mortar` between. */
+        bricks?: { w?: number; h?: number; mortar?: number }
+        /** 0–1: how many single dark specks. */
+        speck?: number
+        /** 0–1: how much a glowing material flickers. */
+        flicker?: number
+    }
+
+    interface ArtIconOptions {
+        /** "front" (default): straight on, as a tool lies in the hand. "iso": from above and to the side, as the inventory shows a block. */
+        view?: "front" | "iso"
+        /** 32 (default) or 16 pixels square. */
+        size?: 16 | 32
+    }
+
     interface ArtApi {
         /** Paint a texture from a definition. Load only. Throws ART_INVALID, saying where. */
         texture(def: ArtTextureDef): ArtTexture
+        /** How a substance looks, for shapes and faces. Throws ART_INVALID, saying where. */
+        material(def: ArtMaterialDef): ArtMaterial
+        /** A shape as the inventory shows it: framed to fill the picture, lit from the top-left, outlined. Load only. */
+        icon(shape: Shape, opts?: ArtIconOptions): ArtTexture
+        /** A material on a block's face, tiling: 16 pixels (default) or 32. Load only. */
+        surface(material: ArtMaterial, opts?: { size?: 16 | 32 }): ArtTexture
+        /** A log's end: `count` rings (default 3) of wood, bark round the edge. Load only. */
+        rings(def: { wood: ArtMaterial; bark: ArtMaterial; count?: number; size?: 16 | 32 }): ArtTexture
     }
 
-    /** Pictures drawn from code: no image files to make. `terra art render` shows them. */
+    /** Pictures drawn from code: no image files to make. Light, camera and palette are the game's, so everything matches. `terra art render` shows them. */
     const art: ArtApi
+
+    // ── shape ───────────────────────────────────────────────────────────────
+
+    /** A point or size in sixteenths of a metre (the world's finest grain), in the world's axes: x right, y up, z toward you. z is 0 if left out. */
+    type ShapeVec = readonly [x: number, y: number] | readonly [x: number, y: number, z: number]
+
+    /** Degrees, counter-clockwise: about z (in the picture's plane), or [x, y, z], turned about x, then y, then z. */
+    type ShapeTurn = number | readonly [x: number, y: number, z: number]
+
+    /** A solid, every part of a material. Pure: making one changes nothing until content takes it. */
+    interface Shape {
+        /** This, with `other` taken away. The cut's faces are this one's material. */
+        cut(other: Shape): Shape
+        /** Only where this and `other` both are. */
+        and(other: Shape): Shape
+        /** Turned about `about` (default [8, 8, 0]): build a thing upright, then lean it as a whole. */
+        turn(deg: ShapeTurn, about?: ShapeVec): Shape
+        move(by: ShapeVec): Shape
+    }
+
+    interface ShapeApi {
+        /** A box centred `at`, `size` [w, h, depth], its edges rounded by `bevel`. */
+        box(def: { at: ShapeVec; size: ShapeVec; bevel?: number; rotate?: ShapeTurn; material: ArtMaterial }): Shape
+        /** A rod from one point to another: a haft, a leg. Radius r, tapering to r2 at `to`. Its material's grain runs along it. */
+        capsule(def: { from: ShapeVec; to: ShapeVec; r: number; r2?: number; material: ArtMaterial }): Shape
+        /** A cylinder centred `at`, radius r, h long along `axis` (default "z"). */
+        cylinder(def: { at: ShapeVec; r: number; h: number; axis?: "x" | "y" | "z"; rotate?: ShapeTurn; material: ArtMaterial }): Shape
+        sphere(def: { at: ShapeVec; r: number; material: ArtMaterial }): Shape
+        /** A bar bent round `at` from one angle to another (degrees: 0 right, 90 up), thinning toward both ends by `taper` 0–1, flattened in z by `depth`: a pick's head, a sickle. */
+        arc(def: { at: ShapeVec; radius: number; r: number; from: number; to: number; taper?: number; depth?: number; material: ArtMaterial }): Shape
+        /** An outline drawn in x, y (3 or more points, in order), `depth` thick in z, edges rounded by `bevel`: a blade, a leaf, a sign. */
+        prism(def: { points: readonly (readonly [number, number])[]; depth: number; bevel?: number; z?: number; material: ArtMaterial }): Shape
+        /** Every part: where they overlap, the nearer surface shows. */
+        union(...shapes: Shape[]): Shape
+        /** A union melted together over `k` sixteenths: a lump, a flame. */
+        blend(k: number, ...shapes: Shape[]): Shape
+    }
+
+    /** Solids from a few primitives, in sixteenths of a metre. Throws SHAPE_INVALID, saying which and where. */
+    const shape: ShapeApi
 
     // ── game ────────────────────────────────────────────────────────────────
 

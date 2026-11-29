@@ -7,8 +7,7 @@
 
 class NetworkPacket;
 
-// TOCLIENT_HORIZON's body: a far::Horizon, field for field. Numbers the
-// species' choice compares are sent as their exact bits.
+// TOCLIENT_HORIZON's body: a far::Horizon, field for field.
 namespace far {
 
 void write(NetworkPacket &pkt, const Horizon &h);

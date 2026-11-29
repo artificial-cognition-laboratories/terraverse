@@ -1901,3 +1901,21 @@ bool ClientMap::isMeshOccluded(MapBlock *mesh_block, u16 mesh_size, v3s16 cam_po
 
 	return true;
 }
+
+bool ClientMap::getShapedBoxes(v3s16 p, std::vector<aabb3f> &out)
+{
+	if (const std::optional<std::vector<aabb3f>> *kept = m_shaped_boxes.find(p, changes())) {
+		if (!*kept)
+			return false;
+		out.insert(out.end(), (*kept)->begin(), (*kept)->end());
+		return true;
+	}
+	std::vector<aabb3f> boxes;
+	if (!Map::getShapedBoxes(p, boxes)) {
+		m_shaped_boxes.keep(p, std::nullopt);
+		return false;
+	}
+	out.insert(out.end(), boxes.begin(), boxes.end());
+	m_shaped_boxes.keep(p, std::move(boxes));
+	return true;
+}

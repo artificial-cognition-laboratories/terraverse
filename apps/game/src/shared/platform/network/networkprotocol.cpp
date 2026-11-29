@@ -209,9 +209,19 @@
 	PROTOCOL VERSION 107 (Terraverse)
 		Map blocks are serialization version 33: they carry their ground's rises (sprint 128).
 		Only 107 is accepted on either side.
+	PROTOCOL VERSION 108 (Terraverse)
+		TOCLIENT_HORIZON carries a plant's leaf block (far forests' canopies, sprint 130).
+		Only 108 is accepted on either side.
+	PROTOCOL VERSION 109 (Terraverse)
+		TOCLIENT_HORIZON no longer carries the old tree species (plants are flora's, sprint 131).
+		Only 109 is accepted on either side.
+	PROTOCOL VERSION 110 (Terraverse)
+		An item's definition ends with its voxels, when it has them: what it is at the world's
+		finest grain, drawn in the hand (sprint 132). AO_CMD_SET_HELD: what a player holds, so
+		their figure shows it. Only 110 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 107;
+const u16 LATEST_PROTOCOL_VERSION = 110;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

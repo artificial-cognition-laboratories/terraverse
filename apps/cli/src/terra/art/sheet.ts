@@ -8,7 +8,7 @@ export type Source = "mod" | "game" | "reference"
 /** One thing on the sheet: a block's faces or an item's icon; a mod's, or the game's own to compare with. */
 export type SheetEntry =
     | { readonly type: "block"; readonly source: Source; readonly name: string; readonly top: Raster; readonly bottom: Raster; readonly side: Raster }
-    | { readonly type: "item"; readonly source: Source; readonly name: string; readonly icon: Raster }
+    | { readonly type: "item"; readonly source: Source; readonly name: string; readonly icon: Raster; readonly held?: Raster | null }
 
 const CELL = { width: 380, height: 260, pad: 12 }
 const INK: Rgba = [214, 220, 228, 255]
@@ -80,6 +80,12 @@ function cell(out: Raster, e: SheetEntry, x: number, y: number): void {
             raster.blit(out, e.icon, sx, top, scale)
         }
         font.draw(out, "1x 2x", fx, top + e.icon.height * 2 + 6, 1, DIM)
+        // what the hand holds: its voxels, a sixteenth of a metre each
+        if (e.held) {
+            const hy = top + e.icon.height * 2 + 24
+            raster.blit(out, e.held, fx, hy)
+            font.draw(out, "held", fx, hy + e.held.height + 5, 1, DIM)
+        }
     }
 }
 

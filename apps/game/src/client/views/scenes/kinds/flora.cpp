@@ -86,6 +86,17 @@ void Flora::set(const Json::Value &intent)
 		const double lo = real(info.lo), hi = real(info.hi);
 		m_genes[g] = fixed(genes, info.id, lo, hi);
 	}
+	const Json::Value &look = intent["look"];
+	if (!look.isNull() && look != "mesh" && look != "game" && look != "voxels")
+		throw Refused("flora: a look is \"mesh\", \"game\" or \"voxels\"");
+	const Json::Value &grain = intent["leafGrain"];
+	if (!grain.isNull() && (!grain.isInt() || (grain.asInt() != 0 && (grain.asInt() < 1 || grain.asInt() > 16 || (grain.asInt() & (grain.asInt() - 1))))))
+		throw Refused("flora: leafGrain is 0, 1, 2, 4, 8 or 16");
+	if (!intent["push"].isNull() && !intent["push"].isBool())
+		throw Refused("flora: push is true or false");
+	m_push = intent["push"].isBool() && intent["push"].asBool();
+	m_look = look == "voxels" ? Look::Voxels : look == "game" ? Look::Game : Look::Mesh;
+	m_leaf_grain = grain.isNull() ? 0 : grain.asInt();
 	m_world = intent["world"].asString();
 	m_chosen = chosen;
 	m_seed = (u32)intent["plant"].asInt();
@@ -100,7 +111,17 @@ void Flora::regrow()
 	for (const auto &[g, v] : m_genes)
 		l.genes[g] = v;
 	m_traits = flora::traits(l, m_site, m_life);
-	m_plant = flora::grow(m_traits, l.seed ^ (m_seed * 0x9e3779b9u));
+	m_grown = flora::grown(m_traits, l.seed ^ (m_seed * 0x9e3779b9u));
+	flora::mesh::Opts opts;
+	opts.leaf_grain = m_leaf_grain;
+	if (m_look == Look::Game) {
+		opts.budget = 12000; // (views/game/plants/catalogue.cpp: CROWN_BUDGET)
+		opts.leaves = flora::mesh::Leaves::Merged;
+	}
+	m_mesh = flora::mesh::build(m_grown.graph, opts);
+	m_bend.reset(); // (before what it reads)
+	m_bones = flora::bones::of(m_grown.graph);
+	m_bend = std::make_unique<flora::bend::Bend>(m_bones);
 	m_version++;
 }
 
@@ -156,34 +177,35 @@ Json::Value Flora::state() const
 	tr["leafing"] = real(t.leafing);
 	tr["flowering"] = real(t.flowering);
 	tr["leaf"] = hex(t.colours.leaf);
-	const double share = 1.0 / (m_plant.grain * m_plant.grain * m_plant.grain);
+	const double share = 1.0 / (m_grown.voxels.grain * m_grown.voxels.grain * m_grown.voxels.grain);
 	Json::Value &b = out["blocks"];
 	for (int part = 0; part < (int)flora::Part::Count; part++)
-		b[flora::PART_NAMES[part]] = m_plant.count[part] * share;
-	out["grain"] = m_plant.grain;
+		b[flora::PARTS[part].name] = m_grown.voxels.count[part] * share;
+	out["grain"] = m_grown.voxels.grain;
+	out["look"] = m_look == Look::Mesh ? "mesh" : m_look == Look::Game ? "game" : "voxels";
+	Json::Value &mesh = out["mesh"];
+	mesh["quads"] = (Json::UInt64)m_mesh.quads.size();
+	mesh["beams"] = (Json::UInt64)m_mesh.beams;
+	mesh["leaves"] = (Json::UInt64)m_grown.graph.leaves.size();
+	mesh["templates"] = (Json::UInt64)m_mesh.templates;
+	mesh["leafGrain"] = m_mesh.leaf_grain;
+	mesh["voxelFaces"] = (Json::UInt64)(m_grown.voxels.voxels.size() * 6); // (what the voxels cost, before hiding the faces between them)
 	return out;
-}
-
-static video::SColor colourOf(u32 rgb)
-{
-	return video::SColor(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
 }
 
 Scene::Boxes Flora::boxes() const
 {
 	Scene::Boxes out;
 	out.version = m_version;
-	const flora::Colours &c = m_traits.colours;
-	// green stems take the leaf's colour, woody ones the bark's; half-woody (a palm's, a tree fern's) between
-	const bool barked = m_traits.gene(flora::Gene::Woody) >= flora::ratio(25, 100);
-	// by Part: wood, branch, leaf, flesh, flower, vein
-	for (const u32 rgb : { c.bark, c.bark, c.leaf, barked ? c.bark : c.leaf, c.bloom, c.vein })
-		out.looks.push_back({ {}, false, colourOf(rgb) });
-	const float side = 1.f / m_plant.grain;
+	if (m_look != Look::Voxels)
+		return out;
+	for (int part = 0; part < (int)flora::Part::Count; part++)
+		out.looks.push_back({ {}, false, colourOf((flora::Part)part) });
+	const float side = 1.f / m_grown.voxels.grain;
 	// each column's run of one part is one box (they come sorted by y)
 	struct Run { int from, to; };
 	std::map<std::array<int, 4>, std::vector<Run>> columns;
-	for (const flora::Voxel &v : m_plant.voxels) {
+	for (const flora::Voxel &v : m_grown.voxels.voxels) {
 		std::vector<Run> &runs = columns[{ (int)v.part, v.x, v.z, v.part == flora::Part::Branch ? v.size : 16 }];
 		if (!runs.empty() && runs.back().to == v.y - 1)
 			runs.back().to = v.y;
@@ -196,6 +218,56 @@ Scene::Boxes Flora::boxes() const
 			out.boxes.push_back({ v3f(column[1] * side, r.from * side + tall / 2, column[2] * side), v3f(thick, tall, thick), column[0] });
 		}
 	return out;
+}
+
+Quads::Mesh Flora::quads() const
+{
+	Quads::Mesh out;
+	out.version = (m_version * 2 + (m_look != Look::Voxels)) << 32 | (m_bent & 0xffffffff);
+	if (m_look == Look::Voxels)
+		return out;
+	out.quads.reserve(m_mesh.quads.size());
+	const std::vector<flora::bend::Pose> *poses = m_bend ? &m_bend->poses() : nullptr;
+	for (const flora::mesh::Quad &q : m_mesh.quads) {
+		Quads::Quad o;
+		const flora::bend::Pose *pose = poses && q.bone >= 0 && q.bone < (int)poses->size() ? &(*poses)[q.bone] : nullptr;
+		for (int k = 0; k < 4; k++) {
+			const flora::bones::F3 c = pose ? pose->point(q.corner[k]) : q.corner[k];
+			o.corner[k] = v3f(c[0], c[1], c[2]);
+		}
+		const flora::bones::F3 n = pose ? pose->way(q.normal) : q.normal;
+		o.normal = v3f(n[0], n[1], n[2]);
+		o.colour = colourOf(q.part);
+		out.quads.push_back(o);
+	}
+	return out;
+}
+
+bool Flora::bend(float dt)
+{
+	if (!m_bend || m_look == Look::Voxels || (!m_push && m_bend->resting()))
+		return false;
+	std::vector<flora::bend::Body> bodies;
+	if (m_push) {
+		// a player's body walked through its foot and back: across, a pause, back, a pause
+		static const float ACROSS = 3, PAUSE = 1.5f, WIDE = 2.5f;
+		m_pushed = std::fmod(m_pushed + dt, 2 * (ACROSS + PAUSE));
+		const float leg = std::fmod(m_pushed, ACROSS + PAUSE), along = std::min(leg / ACROSS, 1.f);
+		const float x = (m_pushed < ACROSS + PAUSE ? -1 : 1) * WIDE * (1 - 2 * along);
+		bodies.push_back({ { x, 0.35f, 0.15f }, { x, 1.35f, 0.15f }, 0.35f });
+	}
+	m_bend->step(dt, bodies);
+	m_bent++;
+	return true;
+}
+
+// A part's colour: green stems take the leaf's, woody ones the bark's; half-woody (a palm's, a tree fern's) the bark's.
+video::SColor Flora::colourOf(flora::Part part) const
+{
+	const flora::Colours &c = m_traits.colours;
+	const bool barked = m_traits.gene(flora::Gene::Woody) >= flora::ratio(25, 100);
+	const u32 rgb = part == flora::Part::Flesh && barked ? c.bark : flora::colourOf(part, c);
+	return video::SColor(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
 }
 
 // The site's ground, flat: its soil's colour, greener the more grows on it.
@@ -228,7 +300,7 @@ Scene::Ground Flora::ground() const
 
 float Flora::distance() const
 {
-	return std::max(2.f * m_plant.top, 3.f * m_plant.reach) / m_plant.grain + 2.5f;
+	return std::max(2.f * m_grown.voxels.top, 3.f * m_grown.voxels.reach) / m_grown.voxels.grain + 2.5f;
 }
 
 } // namespace shell

@@ -3,74 +3,52 @@
 
 #include "src/client/app/shell/bridge/motion.h"
 #include "src/client/app/shell/host/inspectors.h"
-#include "src/shared/platform/system/filesys.h"
 #include "library/figure/catalogue.h"
-#include <cstdio>
-#include <fstream>
-#include <sstream>
+#include <filesystem>
 #include <type_traits>
 
 namespace shell {
 
 namespace {
-// What the tab lists of one variant: where it came from, its numbers, and a candidate's score.
+// What the tab lists of one clip: where it came from, its numbers, and a generated one's score.
 template <typename T> Json::Value variantOf(const std::string &id, const T &v);
-// picks.json as bake.py writes it (json.dump, indent 2, keys sorted), so either can write it with no churn.
-std::string picksText(const std::string &note, const std::map<std::string, std::string> &chosen,
-		const std::set<std::string> &kept, const std::set<std::string> &rejected);
-std::string quoted(const std::string &s);
 } // namespace
 
-MotionPicks::MotionPicks(Opts o) :
-	m_inspectors(o.inspectors), m_library(o.library), m_picks(std::move(o.picks))
+MotionBrowser::MotionBrowser(Opts o) :
+	m_inspectors(o.inspectors), m_library(o.library), m_staged(std::move(o.staged)), m_source(std::move(o.source))
 {
 	const std::shared_ptr<const figure::Catalogue> c = m_library.current();
 	for (const auto &[role, r] : c->cycles())
 		m_defaults[role] = r.chosen;
 	for (const auto &[role, r] : c->clips())
 		m_defaults[role] = r.chosen;
-	if (!m_picks.empty()) {
-		std::ifstream in(m_picks, std::ios::binary);
-		Json::Value was;
-		std::string errors;
-		if (!in || !Json::parseFromStream(Json::CharReaderBuilder(), in, &was, &errors))
-			throw figure::CatalogueError(m_picks + ": can't be read: " + errors);
-		for (const Json::Value &id : was["kept"])
-			m_kept.insert(id.asString());
-		for (const Json::Value &id : was["rejected"])
-			m_rejected.insert(id.asString());
-	}
 	Inspectors::Inspector inspector{ [this] { return describe(); },
 		[this](const std::string &control, const Json::Value &value) { return act(control, value); } };
 	inspector.tab = "body";
 	m_inspectors.add("motion", std::move(inspector));
 }
 
-MotionPicks::~MotionPicks()
+MotionBrowser::~MotionBrowser()
 {
 	m_inspectors.remove("motion");
 }
 
-Json::Value MotionPicks::describe() const
+Json::Value MotionBrowser::describe() const
 {
 	const std::shared_ptr<const figure::Catalogue> c = m_library.current();
 	Json::Value out;
 	out["title"] = "Moves";
-	out["saves"] = !m_picks.empty();
+	out["discards"] = !m_source.empty();
 	Json::Value &roles = out["roles"] = Json::Value(Json::arrayValue);
 	const auto add = [&](const std::string &role, const char *kind, const std::string &chosen, auto &variants) {
 		Json::Value r;
 		r["role"] = role;
 		r["kind"] = kind;
 		r["chosen"] = chosen;
-		const auto d = m_defaults.find(role);
-		r["default"] = d != m_defaults.end() ? d->second : chosen; // (a role only candidates have: its best)
+		r["default"] = m_defaults.at(role);
 		r["variants"] = Json::Value(Json::arrayValue);
-		for (const auto &[id, v] : variants) {
-			Json::Value one = variantOf(id, v);
-			one["kept"] = m_kept.count(role + "/" + id) > 0;
-			r["variants"].append(std::move(one));
-		}
+		for (const auto &[id, v] : variants)
+			r["variants"].append(variantOf(id, v));
 		roles.append(std::move(r));
 	};
 	for (const auto &[role, r] : c->cycles())
@@ -80,91 +58,43 @@ Json::Value MotionPicks::describe() const
 	return out;
 }
 
-std::optional<std::string> MotionPicks::act(const std::string &control, const Json::Value &value)
+std::optional<std::string> MotionBrowser::act(const std::string &control, const Json::Value &value)
 {
 	if (!value.isString())
-		return control + " needs a string";
+		return control + " needs role/variant";
 	const std::string v = value.asString();
+	const size_t slash = v.find('/');
+	if (slash == std::string::npos)
+		return control + " wants role/variant";
+	const std::string role = v.substr(0, slash), variant = v.substr(slash + 1);
 	try {
-		if (control == "choose") { // "role/variant"
-			const size_t slash = v.find('/');
-			if (slash == std::string::npos)
-				return "choose wants role/variant";
-			m_library.choose(v.substr(0, slash), v.substr(slash + 1));
+		if (control == "choose") {
+			m_library.choose(role, variant);
 			return std::nullopt;
 		}
-		if (control == "default")
-			return makeDefault(v);
-		if (control == "keep" || control == "reject")
-			return mark(v, control == "keep");
+		if (control == "discard")
+			return discard(role, variant);
 	} catch (const figure::CatalogueError &e) {
 		return std::string(e.what());
 	}
 	return "no control " + control;
 }
 
-std::optional<std::string> MotionPicks::makeDefault(const std::string &role)
+std::optional<std::string> MotionBrowser::discard(const std::string &role, const std::string &variant)
 {
-	if (m_picks.empty())
-		return "only a source checkout keeps picks (scripts/bake/motion/picks.json)";
-	const std::shared_ptr<const figure::Catalogue> c = m_library.current();
-	const auto cycle = c->cycles().find(role);
-	const auto clip = c->clips().find(role);
-	if (cycle == c->cycles().end() && clip == c->clips().end())
-		return "no move " + role;
-	const std::string chosen = cycle != c->cycles().end() ? cycle->second.chosen : clip->second.chosen;
-	const float score = cycle != c->cycles().end() ? cycle->second.variants.at(chosen).score
-			: clip->second.variants.at(chosen).score;
-	std::map<std::string, std::string> next = m_defaults;
-	next[role] = chosen;
-	// a candidate made the default is kept too: the bake adds it to the library, or there'd be nothing to ship
-	std::set<std::string> kept = m_kept;
-	if (score >= 0)
-		kept.insert(role + "/" + chosen);
-	if (std::optional<std::string> refused = save(next, kept, m_rejected))
-		return refused;
-	m_defaults = std::move(next);
-	m_kept = std::move(kept);
-	return std::nullopt;
-}
-
-std::optional<std::string> MotionPicks::mark(const std::string &id, bool keep)
-{
-	if (m_picks.empty())
-		return "only a source checkout keeps picks (scripts/bake/motion/picks.json)";
-	const size_t slash = id.find('/');
-	if (slash == std::string::npos)
-		return "keep and reject want role/variant";
-	const std::string role = id.substr(0, slash), variant = id.substr(slash + 1);
-	std::set<std::string> kept = m_kept, rejected = m_rejected;
-	if (keep) {
-		kept.insert(id);
-		rejected.erase(id);
-	} else {
-		if (m_defaults.count(role) && m_defaults.at(role) == variant)
-			return variant + " is what " + role + " ships: make another the default first";
-		kept.erase(id);
-		rejected.insert(id);
-	}
-	if (std::optional<std::string> refused = save(m_defaults, kept, rejected))
-		return refused;
-	if (!keep)
-		m_library.replace(m_library.current()->without(role, variant)); // (gone from the list, and from what plays)
-	m_kept = std::move(kept);
-	m_rejected = std::move(rejected);
-	return std::nullopt;
-}
-
-std::optional<std::string> MotionPicks::save(const std::map<std::string, std::string> &defaults,
-		const std::set<std::string> &kept, const std::set<std::string> &rejected)
-{
-	std::ifstream in(m_picks, std::ios::binary);
-	Json::Value was;
-	std::string errors;
-	if (!in || !Json::parseFromStream(Json::CharReaderBuilder(), in, &was, &errors))
-		return m_picks + ": can't be read: " + errors;
-	if (!fs::safeWriteToFile(m_picks, picksText(was["_"].asString(), defaults, kept, rejected)))
-		return m_picks + ": can't be written";
+	namespace fs = std::filesystem;
+	if (m_source.empty())
+		return "only a source checkout has a motion store to discard from";
+	if (m_defaults.count(role) && m_defaults.at(role) == variant)
+		return variant + " is " + role + "'s default: set another in assets/motion/motion.json first";
+	// (built first: if it would leave the role nothing, nothing's deleted)
+	figure::Catalogue next = m_library.current()->without(role, variant);
+	const fs::path file = fs::path(role) / (variant + ".json");
+	std::error_code e;
+	if (!fs::remove(fs::path(m_source) / file, e) || e)
+		return (fs::path(m_source) / file).string() + ": can't be deleted" + (e ? ": " + e.message() : "");
+	fs::remove(fs::path(m_staged) / file, e); // (the share's copy: staging would drop it anyway)
+	m_library.replace(std::move(next));
 	return std::nullopt;
 }
 
@@ -185,51 +115,6 @@ template <typename T> Json::Value variantOf(const std::string &id, const T &v)
 		out["notes"] = v.notes;
 	}
 	return out;
-}
-
-std::string picksText(const std::string &note, const std::map<std::string, std::string> &chosen,
-		const std::set<std::string> &kept, const std::set<std::string> &rejected)
-{
-	const auto list = [](std::ostringstream &o, const std::set<std::string> &ids) {
-		if (ids.empty()) {
-			o << "[]";
-			return;
-		}
-		o << "[\n";
-		size_t i = 0;
-		for (const std::string &id : ids)
-			o << "    " << quoted(id) << (++i < ids.size() ? ",\n" : "\n");
-		o << "  ]";
-	};
-	std::ostringstream o;
-	o << "{\n  \"_\": " << quoted(note) << ",\n  \"chosen\": {\n";
-	size_t i = 0;
-	for (const auto &[role, variant] : chosen)
-		o << "    " << quoted(role) << ": " << quoted(variant) << (++i < chosen.size() ? ",\n" : "\n");
-	o << "  },\n  \"kept\": ";
-	list(o, kept);
-	o << ",\n  \"rejected\": ";
-	list(o, rejected);
-	o << "\n}\n";
-	return o.str();
-}
-
-std::string quoted(const std::string &s)
-{
-	std::ostringstream o; // (roles, variants and the note are ASCII, as bake.py names them)
-	o << '"';
-	for (const unsigned char ch : s) {
-		if (ch == '"' || ch == '\\')
-			o << '\\' << ch;
-		else if (ch < 0x20) {
-			char hex[8];
-			std::snprintf(hex, sizeof hex, "\\u%04x", ch);
-			o << hex;
-		} else
-			o << ch;
-	}
-	o << '"';
-	return o.str();
 }
 
 } // namespace

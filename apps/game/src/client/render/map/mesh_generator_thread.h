@@ -4,11 +4,11 @@
 
 #pragma once
 
+#include "src/client/render/map/mesh_asks.h"
 #include <atomic>
 
 #include "src/shared/map/block/mapnode.h"
 #include "library/geometry/shape/shape.h"
-#include "library/life/sprig/sprig.h"
 #include <ctime>
 #include <mutex>
 #include <unordered_map>
@@ -52,11 +52,10 @@ struct QueuedMeshUpdate
 	// shows across each of its cut faces: the node there, or, where a face
 	// lies over several kinds, air lit as the air across is (so it's drawn)
 	std::vector<std::pair<v3s16, std::vector<MapNode>>> cuts;
-	// Terraverse: the cut nodes of the blocks read (absolute), copied here
-	// on the main thread, which changes them
-	std::vector<std::pair<v3s16, shape::Shape>> shapes;
+	// Terraverse: the cut nodes of the blocks read, each block's held as it was (its node 0, absolute): taken on the
+	// main thread, which changes them, and read on the mesh's
+	std::vector<std::pair<v3s16, std::shared_ptr<const shape::Shapes::Map>>> shapes;
 	std::vector<std::pair<v3s16, s8>> rises; // (ground::Rises)
-	std::vector<std::pair<v3s16, sprig::Sprig>> sprigs; // Terraverse: of the cell's own blocks
 	u16 epoch = U16_MAX;
 	bool urgent = false;
 
@@ -124,6 +123,10 @@ public:
 
 	// Marks a position as finished, unblocking the next update
 	void done(v3s16 pos);
+
+	// Terraverse: whether block p's mesh is on its way (queued, being made, or its geometry being found): a mesh
+	// still to come reads its neighbours as they are, so one arriving needn't ask it again
+	bool coming(v3s16 p);
 
 	size_t size()
 	{
@@ -275,9 +278,11 @@ public:
 	std::vector<v3s16> readersOf(v3s16 block) { return m_queue_in.readersOf(block); }
 	// Terraverse, an atlas: queues the blocks whose geometry is found (each frame)
 	void takePrepared(Map *map);
+	// Terraverse: queues, a little a frame, what's asked that can wait (each frame)
+	void takeAsked(Map *map);
 	// Terraverse (sprint 85): where the camera is, and the detail a block's
 	// mesh is made at from there
-	void setCamera(v3s16 node) { m_queue_in.setCamera(node); }
+	void setCamera(v3s16 node) { m_camera = node; m_queue_in.setCamera(node); }
 	// How fine things are drawn from it (detail/sight.h)
 	void see(detail::Sight sight) { m_queue_in.see(sight); }
 	u8 detailAt(v3s16 p) const { return m_queue_in.detailAt(p); }
@@ -298,6 +303,8 @@ private:
 	u16 m_epoch = 0;
 
 	MeshUpdateQueue m_queue_in;
+	v3s16 m_camera; // Terraverse: where the camera is (nodes), for what's asked to be queued nearest first
+	MeshAsks m_asks{ { /*each_frame*/ std::chrono::microseconds(2000) } }; // Terraverse: what can wait for the frame's end
 	ResultQueue m_queue_out;
 	ResultQueue m_queue_out_urgent;
 

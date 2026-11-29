@@ -50,6 +50,8 @@ class ItemMeshBufferInfo
 	// saves some bytes compared to two std::optionals
 	bool override_color_set = false;
 	bool last_colorized_set = false;
+	// Terraverse (sprint 132): its vertices carry their own colours (an item's voxels): never tinted over
+	bool own_colours = false;
 
 public:
 
@@ -75,7 +77,16 @@ public:
 			dest = override_color;
 	}
 
+	// A buffer whose vertices are coloured cell by cell: tinting would paint them all one colour
+	static ItemMeshBufferInfo ownColours(int layer) {
+		ItemMeshBufferInfo info(layer);
+		info.own_colours = true;
+		return info;
+	}
+
 	bool needColorize(video::SColor target) {
+		if (own_colours)
+			return false;
 		if (last_colorized_set && target == last_colorized)
 			return false;
 		last_colorized_set = true;

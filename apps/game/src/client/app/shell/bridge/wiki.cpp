@@ -88,6 +88,7 @@ Wiki::Wiki(Shell &shell, const figure::Library &motion) : m_shell(shell), m_moti
 		m_latest.reset();
 		m_scene.looks(&blocks(), {}, {});
 		m_scene.boxes(std::nullopt);
+		m_scene.quads(std::nullopt);
 		m_scene.outline(true);
 		m_scene.heat(false);
 		m_scene.frame(Scene::Frame{ 4, 1, 4, std::vector<sandbox::Stage::Cell>(16) });
@@ -154,6 +155,7 @@ Wiki::Wiki(Shell &shell, const figure::Library &motion) : m_shell(shell), m_moti
 			m_relief.reset();
 			m_flora.reset();
 			m_scene.boxes(std::nullopt);
+			m_scene.quads(std::nullopt);
 			m_course = std::make_unique<Course>(move, blocks(), m_machines, m_motion);
 			m_shown = 0;
 			m_latest.reset();
@@ -198,10 +200,15 @@ Wiki::Wiki(Shell &shell, const figure::Library &motion) : m_shell(shell), m_moti
 			m_scene.follow(m_relief->focus());
 		}
 		if (m_flora) {
+			const u64 now = porting::getTimeMs();
+			const bool bent = m_flora->bend(std::min(0.1f, (now - m_course_at) / 1000.f));
+			m_course_at = now;
 			if (m_flora->takeGrown()) {
 				m_scene.ground(m_flora->ground());
 				m_scene.boxes(m_flora->boxes());
-			}
+				m_scene.quads(m_flora->quads());
+			} else if (bent)
+				m_scene.quads(m_flora->quads());
 			m_scene.follow(v3f(0));
 		}
 		if (m_course) {

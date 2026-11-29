@@ -40,6 +40,14 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 		v3s16 offset, v3f camera, std::optional<s16> sea, u32 daynight, float dtime, bool hurrying)
 {
 	m_offset = offset;
+	// what the water's thread did since the last frame, collected while it's idle; then the map's part of the water
+	// (here: the map's the main thread's), then the grid's own work handed to its thread, run while the frame's drawn
+	m_runner.wait();
+	m_flat.letGo(m_done.let_go);
+	m_done.let_go.clear();
+	if (m_draw)
+		m_draw->collect(map, daynight);
+
 	// (the debugger can have rivers drawn at the level they were generated at)
 	static const Rivers unrisen;
 	const Rivers &shown = m_look.rise ? rivers : unrisen;
@@ -49,23 +57,42 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 
 	std::unordered_set<v3s16> blocks(changed);
 	blocks.insert(ground.begin(), ground.end());
-	s64 looked = 0, ran = 0;
 	// Flown past too fast to see it slosh: the grid waits, and what's new is drawn flat
 	const bool grid_runs = m_gpu && !hurrying;
 	if (grid_runs) {
-		const s64 t0 = micros();
-		const Grid::Placed placed = m_grid.place(camera);
-		m_flat.letGo(placed.let_go);
-		if (placed.moved)
-			m_draw->moved();
-		const Scan::Handover handover = m_scan.frame(blocks, changed, map, frame, t0);
+		const Scan::Handover handover = [&] { TF_ZONE("Water: scan"); return m_scan.frame(blocks, changed, map, frame, micros()); }();
 		m_flat.letGo(handover.let_go);
 		m_flat.taken(handover.taken);
-		looked = micros() - t0;
-
-		const s64 t1 = micros();
-		m_base.retarget();
 		m_drops.pour(streams);
+	}
+	m_drops.fall(map, dtime);
+	{
+		TF_ZONE("Water: flat");
+		g_profiler->graphAdd("Water flat blocks", m_flat.rebuild(map, daynight, hurrying));
+	}
+	{
+		TF_ZONE("Water: drops");
+		m_drops.build(map, offset, daynight);
+	}
+	if (grid_runs)
+		m_runner.start([this, camera, dtime, relight, movers] { run(camera, dtime, relight, movers); });
+}
+
+// The grid's own work, on the water's thread: following the camera, easing to the server's levels, the shallow
+// water, the texels. Nothing of the map's: what it lets go of is drawn flat at the next frame (m_done).
+void Layer::run(v3f camera, float dtime, bool relight, const std::vector<Mover> &movers)
+{
+	TF_ZONE("Water thread");
+	{
+		TF_ZONE("Water thread: place");
+		Grid::Placed placed = m_grid.place(camera);
+		m_done.let_go = std::move(placed.let_go);
+		if (placed.moved)
+			m_draw->moved();
+	}
+	{
+		TF_ZONE("Water thread: run");
+		m_base.retarget();
 		// (frozen by the debugger: held where it is, to be looked at)
 		if (!m_look.frozen) {
 			m_base.ease(dtime);
@@ -75,21 +102,15 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 			for (; m_owed >= dt; m_owed -= dt)
 				m_flow.step(dt, camera);
 		}
-		ran = micros() - t1;
 	}
-	m_drops.fall(map, dtime);
+	m_draw->texels(relight);
+}
 
-	const s64 grids = micros();
-	g_profiler->graphAdd("Water flat blocks", m_flat.rebuild(map, daynight, hurrying));
-	const s64 flat = micros();
-	if (grid_runs)
-		m_draw->texels(map, daynight, relight);
-	m_drops.build(map, offset, daynight);
-	const s64 drawn = micros();
-	g_profiler->graphAdd("Water look [us]", looked);
-	g_profiler->graphAdd("Water run [us]", ran);
-	g_profiler->graphAdd("Water flat [us]", flat - grids);
-	g_profiler->graphAdd("Water mesh [us]", drawn - flat);
+Inspect &Layer::inspect()
+{
+	// (its controls change the grid: never while the water's thread has it)
+	m_runner.wait();
+	return m_inspect;
 }
 
 void Layer::OnRegisterSceneNode()

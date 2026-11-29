@@ -4,23 +4,52 @@
 #include "src/client/render/map/detail/remaking.h"
 #include "src/client/render/map/mesh_generator_thread.h"
 #include "src/shared/map/map.h"
+#include "library/trace/trace.h"
 #include <algorithm>
+#include <chrono>
 
 namespace detail {
 
-// made again a few a frame (not urgent, alone: their neighbours' detail is their own)
-static constexpr int EACH_FRAME = 6;
+// made again a little a frame (not urgent, alone: their neighbours' detail is their own): asking for one reads the
+// blocks round it, so it's time that's counted, not meshes
+static constexpr std::chrono::microseconds EACH_FRAME(1000);
 
 void Remaking::follow(v3s16 camera, Sight sight, MeshUpdateManager &meshes, Map &map)
 {
-	if (camera != m_camera || !m_sight || sight != *m_sight) {
+	const auto start = std::chrono::steady_clock::now();
+	if (camera != m_camera) {
 		m_camera = camera;
-		m_sight = sight;
-		meshes.setCamera(camera);
-		meshes.see(sight);
-		weigh(camera, meshes, map);
+		meshes.setCamera(camera); // (each node: the meshes queued are made nearest it)
 	}
-	for (int n = 0; n < EACH_FRAME && !m_pending.empty(); n++) {
+	const v3s16 moved = camera - m_weighed;
+	const bool far = std::max({ std::abs(moved.X), std::abs(moved.Y), std::abs(moved.Z) }) >= WEIGH_EVERY;
+	if (far || !m_sight || sight != *m_sight) {
+		// weighed again from the start: what was being weighed is for where the camera was
+		m_weighed = camera;
+		m_sight = sight;
+		meshes.see(sight);
+		m_weighing.clear();
+		m_weighing.reserve(m_made.size());
+		for (const auto &[p, detail] : m_made)
+			m_weighing.push_back(p);
+		m_weighed_upto = 0;
+		m_wanting.clear();
+	}
+	if (!m_weighing.empty()) {
+		TF_ZONE("Mesh detail: weigh");
+		if (weigh(meshes, map, start)) {
+			// all weighed: the wanting made again, nearest first (taken from the back)
+			const v3s16 at = getNodeBlockPos(m_weighed);
+			std::sort(m_wanting.begin(), m_wanting.end(), [&](v3s16 a, v3s16 b) {
+				return (a - at).getLengthSQ() > (b - at).getLengthSQ();
+			});
+			m_pending = std::move(m_wanting);
+			m_wanting.clear();
+			m_weighing.clear();
+		}
+	}
+	TF_ZONE("Mesh detail: ask");
+	while (!m_pending.empty() && std::chrono::steady_clock::now() - start < EACH_FRAME) {
 		const v3s16 p = m_pending.back();
 		m_pending.pop_back();
 		auto it = m_made.find(p);
@@ -31,24 +60,25 @@ void Remaking::follow(v3s16 camera, Sight sight, MeshUpdateManager &meshes, Map 
 	}
 }
 
-// The meshes whose ring the camera crossed.
-void Remaking::weigh(v3s16 camera, MeshUpdateManager &meshes, Map &map)
+// The meshes whose ring the camera crossed, a few hundred at a time between looks at the clock.
+bool Remaking::weigh(MeshUpdateManager &meshes, Map &map, std::chrono::steady_clock::time_point start)
 {
-	m_pending.clear();
-	for (auto it = m_made.begin(); it != m_made.end();) {
-		if (!map.getBlockNoCreateNoEx(it->first)) {
-			meshes.forgetDetail(it->first);
-			it = m_made.erase(it);
+	for (; m_weighed_upto < m_weighing.size(); m_weighed_upto++) {
+		if ((m_weighed_upto & 255) == 255 && std::chrono::steady_clock::now() - start >= EACH_FRAME)
+			return false;
+		const v3s16 p = m_weighing[m_weighed_upto];
+		const auto it = m_made.find(p);
+		if (it == m_made.end())
+			continue; // (let go of since)
+		if (!map.getBlockNoCreateNoEx(p)) {
+			meshes.forgetDetail(p);
+			m_made.erase(it);
 			continue;
 		}
-		if (meshes.detailAt(it->first) != it->second)
-			m_pending.push_back(it->first);
-		++it;
+		if (meshes.detailAt(p) != it->second)
+			m_wanting.push_back(p);
 	}
-	const v3s16 at = getNodeBlockPos(camera);
-	std::sort(m_pending.begin(), m_pending.end(), [&](v3s16 a, v3s16 b) {
-		return (a - at).getLengthSQ() > (b - at).getLengthSQ();
-	});
+	return true;
 }
 
 } // namespace detail

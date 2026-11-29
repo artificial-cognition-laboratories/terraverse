@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "library/trace/trace.h"
 #include "src/shared/game/objects/collision.h"
 #include <algorithm>
 #include "library/world/planet/atlas.h"
@@ -560,7 +561,13 @@ CollisionMoveResult collisionMoveSimple(Environment *env, IGameDef *gamedef,
 		v3s16 min = floatToInt(minpos_f + box_0.MinEdge, BS) - v3s16(1, 1, 1);
 		v3s16 max = floatToInt(maxpos_f + box_0.MaxEdge, BS) + v3s16(1, 1, 1);
 
-		bool any_position_valid = add_area_node_boxes(min, max, moverNode(*pos_f), gamedef, env, cinfo);
+		bool any_position_valid;
+		{
+			TF_ZONE("Collision: gather boxes");
+			any_position_valid = add_area_node_boxes(min, max, moverNode(*pos_f), gamedef, env, cinfo);
+		}
+		trace::count("Collision: boxes [#]", (double)cinfo.size(), trace::Fold::Max);
+		trace::count("Collision: nodes looked at [#]", (double)((max.X - min.X + 1) * (max.Y - min.Y + 1) * (max.Z - min.Z + 1)), trace::Fold::Max);
 
 		// Do not move if world has not loaded yet, since custom node boxes
 		// are not available for collision detection.

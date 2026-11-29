@@ -236,6 +236,12 @@ struct ShaderFeatures {
 	/// Joint transforms are expected in the JointMatrices UBO.
 	/// @see irr::video::IVideoDriver::setJointTransforms
 	bool skinning = false;
+	/// Terraverse: each vertex placed and lit by its instance's attributes
+	/// (IVideoDriver::drawInstanced), drawn with the world transform the identity.
+	bool instancing = false;
+	/// Terraverse: a plant bent on the GPU: each vertex moved by its bone's pose (its bone in the texture
+	/// coordinate's x, −1 none), read from a texture in slot 1 of three texels a bone, one row a bone (plants::Bent).
+	bool plant_bones = false;
 
 	void setConstants(ShaderConstants &consts) const;
 };

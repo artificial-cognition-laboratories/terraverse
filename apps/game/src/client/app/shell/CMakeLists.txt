@@ -27,6 +27,7 @@ set(shell_SRCS
 	${GAME_DIR}/src/client/world/sim/fine/plume.cpp
 	${GAME_DIR}/src/client/views/scenes/kinds/relief.cpp
 	${GAME_DIR}/src/client/views/scenes/kinds/flora.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/host/edge_glow.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/frame_blur.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/framework.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/gl_restore.cpp
@@ -47,6 +48,7 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/host/gpu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/memory_report.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/perf_report.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/host/perf_sections.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/pump.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/../../views/preview/preview.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/scheme.cpp
@@ -66,11 +68,14 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/chat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/figure.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/motion.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/bridge/motion_preview.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/scene_rect.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/underlays.cpp
 	${GAME_DIR}/src/client/views/scenes/scene.cpp
+	${GAME_DIR}/src/client/views/scenes/quads.cpp
 	${GAME_DIR}/src/client/views/figure/figure_mesh.cpp
 	${GAME_DIR}/src/client/views/figure/figure_view.cpp
+	${GAME_DIR}/src/client/views/figure/preview_view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/surface.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/worlds.cpp
 )

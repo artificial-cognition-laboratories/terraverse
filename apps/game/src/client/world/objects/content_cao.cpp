@@ -40,6 +40,7 @@
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/game/items/tool.h"
 #include "src/client/render/items/wieldmesh.h"
+#include "src/client/world/player/held_item.h"
 
 #include "src/client/render/shaders/shader.h"
 #include "src/client/views/game/minimap/minimap.h"
@@ -638,7 +639,8 @@ void GenericCAO::removeFromScene(bool permanent)
 	}
 	m_group_nodes.clear();
 	m_group_middles.clear();
-	m_figure.reset(); // Terraverse
+	m_held.reset(); // Terraverse: before the figure it holds in
+	m_figure.reset();
 	if (m_meshnode) {
 		m_meshnode->remove();
 		m_meshnode->drop();
@@ -965,7 +967,10 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 		updateMaterialType(false);
 		m_figure = std::make_unique<Figure>(m_smgr, m_matrixnode,
 				m_client->tsrc()->getTextureForMesh("[fill:1x1:#ffffff"),
-				[&](scene::ISceneNode *node) { node->forEachMaterial(setMaterial); }, m_client->motion());
+				// by value: the figure calls it long after this function returns, for what it picks up
+				[setMaterial](scene::ISceneNode *node) { node->forEachMaterial(setMaterial); }, m_client->motion());
+		m_held = std::make_unique<HeldItem>(HeldItem::Opts{ *m_figure, /* items */ *m_client->idef() });
+		m_held->set(m_held_item);
 		m_figure_was = m_position;
 		m_figure_moving = v3f(0);
 		break;
@@ -1484,7 +1489,11 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 				LocalPlayer *me = env->getLocalPlayer();
 				moving = me->getSpeed() / BS;
 				pitch = me->getPitch() * core::DEGTORAD;
-				airborne = !me->touching_ground;
+				// off the ground only once it's really off it: walking down sixteenths it's out of touch for a moment at
+				// each, and a figure told it's in the air lets go of its stride (it started again every step)
+				constexpr float OFF = 0.25f, RISING = 0.5f; // nodes over the ground under it, nodes/s up
+				const float above = m_position.Y / BS - groundUnder(m_position);
+				airborne = !me->touching_ground && (above > OFF || moving.Y > RISING);
 				stance = m_client->getBody().stance();
 				yaw = me->getYaw();
 				face = m_client->getBody().wallFace(yaw * core::DEGTORAD);
@@ -1500,6 +1509,10 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 				const Camera *camera = m_client->getCamera();
 				m_figure->hideHead(camera->getCameraMode() == CAMERA_MODE_FIRST ||
 						m_figure->headAt().getDistanceFrom(camera->getCameraNode()->getAbsolutePosition()) < 0.9f * BS);
+				// yours: what you wield, but not in first person, where the view draws it
+				ItemStack wielded;
+				m_env->getLocalPlayer()->getWieldedItem(&wielded, nullptr);
+				m_held->set(camera->getCameraMode() == CAMERA_MODE_FIRST ? "" : wielded.name);
 			} else {
 				// others: from where they're drawn, smoothed (positions come in steps)
 				const v3f now = pos_translator.val_current;
@@ -1543,17 +1556,21 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 				// a click's a punch, the other a kick, each press one (till building's a mode of its own, it digs
 				// and places too)
 				const PlayerControl &held = env->getLocalPlayer()->control;
-				if (held.dig && !m_was_dig)
+				ItemStack in_hand;
+				env->getLocalPlayer()->getWieldedItem(&in_hand, nullptr);
+				if (held.dig && !m_was_dig && m_held->punches(in_hand.name))
 					contacts.strike = 1;
 				else if (held.place && !m_was_place)
 					contacts.strike = 2;
 				m_was_dig = held.dig;
 				m_was_place = held.place;
 			}
+			const float lift = m_figure_steps.step(m_position.Y / BS, dtime, !airborne);
+			m_figure->lift(lift);
 			m_figure->pose(dtime, moving, pitch, airborne, stance, turned, face, tilt, contacts, [&](v3f foot) {
 				v3f at = foot * BS;
 				at = turn.rotateAndScaleVect(at);
-				return groundUnder(m_position + at) - m_position.Y / BS;
+				return groundUnder(m_position + at) - m_position.Y / BS - lift; // (from where it's drawn)
 			}, [&](v3f at, float r) {
 				// a ball against the whole nodes round it
 				const v3f p = m_position / BS + turn.rotateAndScaleVect(at);
@@ -2245,6 +2262,10 @@ void GenericCAO::processMessage(const std::string &data)
 			it->second.fps = new_fps;
 			m_animated_meshnode->getAnimation().tracks[track_nr].fps = new_fps;
 		}
+	} else if (cmd == AO_CMD_SET_HELD) { // Terraverse
+		m_held_item = deSerializeString16(is);
+		if (m_held && !m_is_local_player)
+			m_held->set(m_held_item);
 	} else if (cmd == AO_CMD_SET_STANCE) { // Terraverse
 		const u8 stance = readU8(is);
 		if (stance <= (u8)figure::Stance::WALL_RUN)

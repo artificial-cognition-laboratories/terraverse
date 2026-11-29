@@ -13,7 +13,7 @@ namespace far {
 
 /*
 	A game's baked palette (games/terraverse/palette.json): everything the
-	generator places, by role, the tree species, and how each block looks
+	generator places, by role, and how each block looks
 	from afar, by block name. Exported from the game's own content and
 	textures (`terraverse --export-palette`), so a planet drawn with no server
 	(the menu, the create screen, the Planetarium before a world is joined)
@@ -25,7 +25,7 @@ namespace far {
 */
 struct Baked
 {
-	static constexpr int VERSION = 3; // 2: no ice block (the polar wall went, sprint 86); 3: soil kinds (sprint 111)
+	static constexpr int VERSION = 4; // 2: no ice block (the polar wall went, sprint 86); 3: soil kinds (sprint 111); 4: no tree species (sprint 131)
 
 	std::vector<std::string> names; // by id; "" for ids no block has
 	Content content;

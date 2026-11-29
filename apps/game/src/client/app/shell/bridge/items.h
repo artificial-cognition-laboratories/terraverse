@@ -37,7 +37,7 @@ public:
 	const Json::Value &describe(const std::string &name);
 	// All visible registered items, with icons generated on the main thread.
 	Json::Value catalog();
-	// Main thread, each frame: describe the catalog's items ahead of being asked, for about
+	// Main thread: describe the catalog's items ahead of being asked, one at least, then for about
 	// `budget_ms`, so opening the creative inventory renders no icons of its own.
 	void warm(float budget_ms);
 	// Main thread: these described, for about `budget_ms` at most this frame;

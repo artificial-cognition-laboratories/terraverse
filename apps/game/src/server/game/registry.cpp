@@ -359,8 +359,8 @@ void planetBlocks(Server *server)
 	}
 }
 
-// What the generator places: its biomes (what terragen's land is made of where) and tree
-// species. Their blocks are resolved by name once every block's registered.
+// What the generator places: its biomes (what terragen's land is made of where). Their blocks are
+// resolved by name once every block's registered. (Its plants are flora's: library/life/flora.)
 void generated(Server *server)
 {
 	EmergeManager *emerge = server->getEmergeManager();
@@ -394,56 +394,6 @@ void generated(Server *server)
 		if (biomes->add(b.get()) == OBJDEF_INVALID_HANDLE)
 			throw BaseException("world: biomes.json: " + b->name + " couldn't be added");
 		b.release(); // the manager's now
-	}
-
-	ServerTerra &t = server->terra();
-	const Json::Value speciesDefs = read("species.json")["species"];
-	for (const Json::Value &d : speciesDefs) {
-		terra::SpeciesDef s{};
-		s.name = d["name"].asString();
-		const auto fail = [&](const std::string &what) {
-			throw BaseException("world: species.json: " + s.name + ": " + what);
-		};
-		const auto range = [&](const char *field, double out[2]) {
-			const Json::Value &r = d[field];
-			if (!r.isArray() || r.size() != 2 || !r[0].isNumeric() || !r[1].isNumeric())
-				fail(std::string(field) + " is [low, high]");
-			out[0] = r[0].asDouble();
-			out[1] = r[1].asDouble();
-		};
-		if (s.name.empty())
-			fail("a species has a name");
-		range("heat", s.niche.heat);
-		range("wet", s.niche.wet);
-		s.niche.seasonal = d.isMember("season");
-		if (s.niche.seasonal)
-			range("season", s.niche.season);
-		s.niche.bank = d.get("bank", false).asBool();
-		s.niche.shore = d.get("shore", false).asBool();
-		s.trunk = d["trunk"].asString();
-		s.leaves = d["leaves"].asString();
-		if (s.trunk.empty() || s.leaves.empty())
-			fail("trunk and leaves are blocks");
-		for (const std::string &ground : d["on"].getMemberNames())
-			if (d["on"][ground].asBool())
-				s.on.push_back(ground);
-		const Json::Value &shape = d["shape"];
-		if (!shape.isObject() || shape["axiom"].asString().empty())
-			fail("shape is an L-system with an axiom");
-		s.shape.axiom = shape["axiom"].asString();
-		s.shape.rules_a = shape.get("rules_a", "").asString();
-		s.shape.rules_b = shape.get("rules_b", "").asString();
-		s.shape.rules_c = shape.get("rules_c", "").asString();
-		s.shape.rules_d = shape.get("rules_d", "").asString();
-		s.shape.trunk_type = shape.get("trunk_type", "single").asString();
-		s.shape.angle = shape.get("angle", 0).asInt();
-		s.shape.iterations = shape.get("iterations", 0).asInt();
-		s.shape.random_level = shape.get("random_level", 0).asInt();
-		s.shape.thin_branches = shape.get("thin_branches", false).asBool();
-		for (const terra::SpeciesDef &other : t.species)
-			if (other.name == s.name)
-				fail("is listed twice");
-		t.species.push_back(std::move(s));
 	}
 }
 

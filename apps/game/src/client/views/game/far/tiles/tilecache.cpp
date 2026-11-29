@@ -25,7 +25,7 @@ namespace far {
 
 // A kept tile's file: this, then its cells, zstd. Changed with the layout
 // below (the sources' hash changes with it anyway: this guards a stray file)
-static const char MAGIC[4] = { 'T', 'F', 'T', '1' };
+static const char MAGIC[4] = { 'T', 'F', 'T', '5' }; // 5: its plants' colours exact (4: all voxels, no runs; 3: voxels in the finer levels)
 
 static uint64_t fnv(std::string_view bytes, uint64_t h = 1469598103934665603ull)
 {
@@ -105,22 +105,6 @@ static MapNode getNode(const std::string &in, size_t &at)
 	return MapNode(c, p1, p2);
 }
 
-static void putRun(std::string &out, const Run &r)
-{
-	put<s32>(out, r.low);
-	put<s32>(out, r.high);
-	putNode(out, r.node);
-}
-
-static Run getRun(const std::string &in, size_t &at)
-{
-	Run r;
-	r.low = get<s32>(in, at);
-	r.high = get<s32>(in, at);
-	r.node = getNode(in, at);
-	return r;
-}
-
 std::vector<TileKey> TileCache::kept() const
 {
 	std::vector<TileKey> out;
@@ -169,8 +153,21 @@ std::optional<Tile> TileCache::load(const TileKey &key) const
 		c.rock = getNode(in, at);
 		c.water = get<s32>(in, at);
 		c.liquid = getNode(in, at);
-		c.trunk = getRun(in, at);
-		c.canopy = getRun(in, at);
+		c.undergrowth = get<u32>(in, at);
+		c.undergrowth_share = get<u8>(in, at);
+		c.crowns = get<u32>(in, at);
+		c.canopy_share = get<u8>(in, at);
+	}
+	t.plants.resize(get<u32>(in, at));
+	for (PlantVoxel &v : t.plants) {
+		v.i = get<s16>(in, at);
+		v.j = get<s16>(in, at);
+		v.y = get<s32>(in, at);
+		v.colour = get<u32>(in, at);
+		const u8 of = get<u8>(in, at);
+		if (of > (u8)PlantVoxel::Of::Under)
+			throw SerializationError("far tile cache: a plant voxel of no kind");
+		v.of = (PlantVoxel::Of)of;
 	}
 	if (at != in.size())
 		throw SerializationError("far tile cache: a kept tile runs on past its cells");
@@ -191,8 +188,18 @@ void TileCache::save(const Tile &tile) const
 		putNode(out, c.rock);
 		put<s32>(out, c.water);
 		putNode(out, c.liquid);
-		putRun(out, c.trunk);
-		putRun(out, c.canopy);
+		put<u32>(out, c.undergrowth);
+		put<u8>(out, c.undergrowth_share);
+		put<u32>(out, c.crowns);
+		put<u8>(out, c.canopy_share);
+	}
+	put<u32>(out, (u32)tile.plants.size());
+	for (const PlantVoxel &v : tile.plants) {
+		put<s16>(out, v.i);
+		put<s16>(out, v.j);
+		put<s32>(out, v.y);
+		put<u32>(out, v.colour);
+		put<u8>(out, (u8)v.of);
 	}
 	// written whole under another name, then moved over: a reader never sees
 	// half a tile, and two workers (or two processes) never share a file

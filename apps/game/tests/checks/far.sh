@@ -4,7 +4,9 @@
 # draws) is what the generator made: the ground's block and height and the
 # water over it, in the middle of regions of an atlas planet. (Trees are
 # planted per map chunk, which a place's column isn't: surface has none on
-# a planet.) Builds the engine first.
+# a planet.) And the trees: the far view's finest tile stands the
+# trunks the generator stood, in the areas and the woods found by their cover.
+# Builds the engine first.
 set -euo pipefail
 
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -34,6 +36,36 @@ for what, need in (("ground", 0.9999), ("water", 0.9999)):
     share = int(n[what]) / columns
     print(f"far check: {what} {int(n[what])} of {columns} columns, {share:.3%} (need {need:.2%})")
     ok &= share >= need
+# the trees: the far view's finest tile stands the generator's trunks (its hand-over to the near world)
+trees = next((l for l in open(sys.argv[1]) if l.startswith("FAR trunks")), None)
+if not trees:
+    sys.exit("far check: no trunks counted")
+t = trees.split()
+world, far, both = int(t[3]), int(t[5]), int(t[7])
+if world == 0 and far == 0:
+    print("far check: no trees on either side (a barren body): nothing to hold the far view to")
+elif world < 50:
+    print(f"far check: only {world} trunks in the areas: too few to hold the far view to")
+    ok = False
+for what, share in ([] if world == 0 and far == 0 else [("of the world's trunks the far view has", both / max(world, 1)), ("of the far view's trunks the world has", both / max(far, 1))]):
+    print(f"far check: {share:.1%} {what} ({both} of {world} and {far})")
+    # (the far view's voxels are the near world's trees: its trunks the generator's own cut, terra::woodNodes)
+    ok &= share >= 0.98
+# and from afar, where it's averaged: as many trees as the generator stands, crowns over as much of the ground as
+# the trees stamped there cover (Generator::canopy against Stands)
+counted = next((l for l in open(sys.argv[1]) if l.startswith("FAR trees world")), None)
+canopy = next((l for l in open(sys.argv[1]) if l.startswith("FAR canopy stamped")), None)
+if counted and canopy:
+    w, a = int(counted.split()[3]), float(counted.split()[5])
+    cs = canopy.replace(",", "").replace(";", "").split()
+    stamped, averaged = float(cs[3]), float(cs[8])
+    if w or a:
+        print(f"far check: the average counts {a:.0f} trees where the world stands {w}")
+        ok &= abs(a - w) <= max(10, 0.15 * w)
+    if stamped or averaged:
+        print(f"far check: the average's crowns cover {averaged:.0f} columns, the stamped trees' {stamped:.0f}")
+        # (crowns against crowns: the plants under them are the stamped tiles' own, not trees')
+        ok &= abs(averaged - stamped) <= max(200, 0.2 * stamped)
 sys.exit(0 if ok else "far check: FAILED")
 PY
 }

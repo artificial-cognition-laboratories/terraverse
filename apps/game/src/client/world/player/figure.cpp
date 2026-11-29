@@ -3,8 +3,12 @@
 
 #include "src/client/world/player/figure.h"
 
+#include "src/client/render/items/grip.h"
+#include "src/client/render/items/held.h"
 #include "src/client/render/mesh/mesh.h"
+#include <SMesh.h>
 #include "src/shared/base/constants.h"
+#include <algorithm>
 #include <cmath>
 #include <IAnimatedMesh.h>
 #include <IMeshSceneNode.h>
@@ -20,6 +24,29 @@ const video::SColor SKIN = dyed(figure::BoneColour::SKIN), SHIRT = dyed(figure::
 // A bone hanging `length` from its joint, wide as given
 v3f hangingSize(float length, float wide) { return v3f(wide, length + figure::BONE_OVERLAP, wide); }
 v3f hangingCentre(float length) { return v3f(0, (figure::BONE_OVERLAP - length) / 2, 0); }
+
+// The hand a thing is held in: its right (x +, as the figure faces +z)
+constexpr int RIGHT = 0;
+// A held thing's size against its true one: a figure isn't quite a person's size, and a tool
+// at a full metre swamps it
+constexpr float HELD_SIZE = 0.75f;
+const float CARRY_SIN = std::sin(40.f * core::DEGTORAD), CARRY_COS = std::cos(40.f * core::DEGTORAD);
+// A held thing in the hand's frame, from where it's gripped: its haft out of the fist ahead
+// (+z, as the arm hangs), its edge back toward the wrist (+y): as a tool's held at rest, and
+// raised overhead it comes down edge first. A turn, so faces stay wound outward
+v3f inHand(v3f p, const grip::Grip &g)
+{
+	const v3f q = p - g.at;
+	const v3f across = g.along.crossProduct(g.edge);
+	const v3f h(-q.dotProduct(across), q.dotProduct(g.edge), q.dotProduct(g.along));
+	// carried: the haft tipped down from level, the head hanging ahead of the knee
+	// TEMP(2026-11-29): one angle for every pose, until the clips hold things themselves
+	return v3f(h.X, h.Y * CARRY_COS - h.Z * CARRY_SIN, h.Y * CARRY_SIN + h.Z * CARRY_COS);
+}
+v3f turnedInHand(v3f n, const grip::Grip &g)
+{
+	return inHand(n + g.at, g);
+}
 
 } // namespace
 
@@ -77,7 +104,7 @@ void Figure::pose(float dtime, v3f velocity, float pitch, bool airborne, figure:
 		limb.pivot->setPosition(at.at * BS);
 		limb.pivot->setRotation(at.turn);
 	};
-	m_lower->setPosition(b.lower.at * BS);
+	m_lower->setPosition((b.lower.at + v3f(0, m_lift, 0)) * BS);
 	m_lower->setRotation(b.lower.turn);
 	put(m_hips, b.hips);
 	put(m_chest, b.chest);
@@ -93,8 +120,39 @@ void Figure::pose(float dtime, v3f velocity, float pitch, bool airborne, figure:
 
 void Figure::light(video::SColor colour)
 {
+	m_light = colour;
 	for (scene::IMeshSceneNode *box : m_boxes)
 		box->forEachMaterial([&](video::SMaterial &mat) { mat.ColorParam = colour; });
+}
+
+void Figure::hold(const voxels::Voxels *thing)
+{
+	if (m_held) {
+		m_boxes.erase(std::find(m_boxes.begin(), m_boxes.end(), m_held));
+		m_held->remove();
+		m_held = nullptr;
+	}
+	if (!thing)
+		return;
+	scene::SMesh *mesh = held::mesh(*thing, m_white);
+	const grip::Grip g = grip::of(*thing);
+	for (u32 i = 0; i < mesh->getMeshBufferCount(); i++) {
+		scene::IMeshBuffer *buf = mesh->getMeshBuffer(i);
+		auto *v = static_cast<video::S3DVertex *>(buf->getVertices());
+		for (u32 j = 0; j < buf->getVertexCount(); j++) {
+			v[j].Pos = inHand(v[j].Pos, g) * HELD_SIZE * BS;   // a metre is BS
+			v[j].Normal = turnedInHand(v[j].Normal, g);
+		}
+		buf->recalculateBoundingBox();
+	}
+	mesh->recalculateBoundingBox();
+	m_held = m_smgr->addMeshSceneNode(mesh, m_hands[RIGHT].pivot);
+	mesh->drop();
+	m_held->setPosition(v3f(0, -figure::HAND_LONG / 2, 0) * S * BS);   // in the fist
+	m_material(m_held);
+	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.setTexture(0, m_white); });
+	m_boxes.push_back(m_held);   // lit with the rest, from now and from the light it's picked up in
+	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.ColorParam = m_light; });
 }
 
 v3f Figure::headAt() const

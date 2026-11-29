@@ -10,7 +10,7 @@ namespace shell {
 
 struct GpuCanvas::Impl {};
 
-GpuCanvas::Boot GpuCanvas::boot()
+GpuCanvas::Boot GpuCanvas::boot(Glass)
 {
 	// TEMP(2026-11-20): Windows hands D3D11 shared handles (into GL by
 	// WGL_NV_DX_interop2), macOS IOSurfaces; neither is wired yet, so their
@@ -57,6 +57,7 @@ struct GpuCanvas::Impl
 	std::unique_ptr<GpuEgl> egl;
 	GpuPrograms programs; // shared by both contexts
 	FrameBlur blur{ { programs } }; // the main thread's
+	bool frosts = true; // whether its glass blurs the frame (Glass::Frosted)
 
 	// Chromium's thread's
 	GLuint fbo = 0, vao = 0, mask_texture = 0;
@@ -103,7 +104,7 @@ struct GpuCanvas::Impl
 };
 
 
-GpuCanvas::Boot GpuCanvas::boot()
+GpuCanvas::Boot GpuCanvas::boot(Glass glass)
 {
 	GpuEgl::Boot egl = GpuEgl::boot();
 	if (!egl.egl)
@@ -111,6 +112,7 @@ GpuCanvas::Boot GpuCanvas::boot()
 	auto impl = std::make_unique<Impl>();
 	Impl &m = *impl;
 	m.egl = std::move(egl.egl);
+	m.frosts = glass == Glass::Frosted;
 	m.programs = GpuPrograms::compile(m.egl->es(), GL.IsExtensionPresent("GL_OES_EGL_image_external"));
 	if (!m.programs.ready())
 		return { nullptr, m.programs.failed };
@@ -329,7 +331,7 @@ bool GpuCanvas::draw(core::position2di at)
 			m.shown = m.latest;
 		m.fresh = false;
 		texture = m.slots[m.shown].texture;
-		glass = m.glass;
+		glass = m.glass && m.frosts;
 		w = m.slots[m.shown].width;
 		h = m.slots[m.shown].height;
 	}

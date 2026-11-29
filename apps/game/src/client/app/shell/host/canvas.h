@@ -58,8 +58,12 @@ public:
 	virtual void holdFrame(bool held) = 0;
 };
 
+// What a page's glass shows of the frame under it: frosted (frame_blur.h), or clear, for a page with
+// no frame under it to frost (the debugger's: edge_glow.h draws its ground).
+enum class Glass { Frosted, Clear };
+
 // The GPU's canvas if `gpu` and it starts here, else the CPU's, saying why.
 // On the main thread, with the driver's GL context current.
-std::unique_ptr<Canvas> makeCanvas(video::IVideoDriver *driver, bool gpu, const char *page);
+std::unique_ptr<Canvas> makeCanvas(video::IVideoDriver *driver, bool gpu, const char *page, Glass glass);
 
 } // namespace shell

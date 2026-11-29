@@ -43,14 +43,6 @@ double number(const Json::Value &v, const char *name)
 	return f.asDouble();
 }
 
-bool flag(const Json::Value &v, const char *name)
-{
-	const Json::Value &f = field(v, name);
-	if (!f.isBool())
-		fail(std::string("'") + name + "' isn't true or false");
-	return f.asBool();
-}
-
 Json::Value colour(const video::SColorf &c)
 {
 	Json::Value out(Json::arrayValue);
@@ -138,46 +130,8 @@ Json::Value Baked::write(const Content &content, const Palette &palette,
 		ore[terragen::ORE_NAMES[i]] = name(b.ore[i]);
 	blocks["rock"] = rock;
 	blocks["ore"] = ore;
+	blocks["leaf"] = name(content.leaf);
 	out["blocks"] = blocks;
-
-	Json::Value species(Json::arrayValue);
-	for (const terra::Species &s : content.species) {
-		Json::Value v(Json::objectValue);
-		v["name"] = s.name;
-		const terra::Niche &n = s.niche;
-		Json::Value niche(Json::objectValue);
-		for (auto [key, range] : { std::pair{ "heat", n.heat }, std::pair{ "wet", n.wet }, std::pair{ "season", n.season } }) {
-			Json::Value r(Json::arrayValue);
-			r.append(range[0]);
-			r.append(range[1]);
-			niche[key] = r;
-		}
-		niche["seasonal"] = n.seasonal;
-		niche["bank"] = n.bank;
-		niche["shore"] = n.shore;
-		v["niche"] = niche;
-		Json::Value on(Json::arrayValue);
-		for (content_t c : s.on)
-			on.append(name(c));
-		v["on"] = on;
-		v["trunk"] = name(s.trunk);
-		v["leaves"] = name(s.leaves);
-		const terra::Shape &sh = s.shape;
-		Json::Value shape(Json::objectValue);
-		shape["axiom"] = sh.axiom;
-		shape["rules_a"] = sh.rules_a;
-		shape["rules_b"] = sh.rules_b;
-		shape["rules_c"] = sh.rules_c;
-		shape["rules_d"] = sh.rules_d;
-		shape["trunk_type"] = sh.trunk_type;
-		shape["angle"] = sh.angle;
-		shape["iterations"] = sh.iterations;
-		shape["random_level"] = sh.random_level;
-		shape["thin_branches"] = sh.thin_branches;
-		v["shape"] = shape;
-		species.append(v);
-	}
-	out["species"] = species;
 
 	Json::Value looks(Json::objectValue);
 	for (const auto &[id, l] : palette.looks()) {
@@ -264,49 +218,8 @@ Baked Baked::read(const Json::Value &json)
 	b.ore[0] = CONTENT_IGNORE;
 	for (int i = 1; i < (int)terragen::Ore::Count; i++)
 		b.ore[i] = ids.of(text(ore, terragen::ORE_NAMES[i]));
+	out.content.leaf = ids.of(text(blocks, "leaf"));
 
-	const Json::Value &species = field(json, "species");
-	if (!species.isArray())
-		fail("'species' is a list");
-	for (const Json::Value &v : species) {
-		terra::Species s;
-		s.name = text(v, "name");
-		const Json::Value &niche = field(v, "niche");
-		for (auto [key, range] : { std::pair{ "heat", s.niche.heat }, std::pair{ "wet", s.niche.wet },
-					 std::pair{ "season", s.niche.season } }) {
-			const Json::Value &r = field(niche, key);
-			if (!r.isArray() || r.size() != 2 || !r[0].isNumeric() || !r[1].isNumeric())
-				fail("species '" + s.name + "': " + key + " is [low, high]");
-			range[0] = r[0].asDouble();
-			range[1] = r[1].asDouble();
-		}
-		s.niche.seasonal = flag(niche, "seasonal");
-		s.niche.bank = flag(niche, "bank");
-		s.niche.shore = flag(niche, "shore");
-		const Json::Value &on = field(v, "on");
-		if (!on.isArray())
-			fail("species '" + s.name + "': on is a list");
-		for (const Json::Value &g : on) {
-			if (!g.isString())
-				fail("species '" + s.name + "': on is block names");
-			s.on.push_back(ids.of(g.asString()));
-		}
-		s.trunk = ids.of(text(v, "trunk"));
-		s.leaves = ids.of(text(v, "leaves"));
-		const Json::Value &shape = field(v, "shape");
-		terra::Shape &sh = s.shape;
-		sh.axiom = text(shape, "axiom");
-		sh.rules_a = text(shape, "rules_a");
-		sh.rules_b = text(shape, "rules_b");
-		sh.rules_c = text(shape, "rules_c");
-		sh.rules_d = text(shape, "rules_d");
-		sh.trunk_type = text(shape, "trunk_type");
-		sh.angle = (s32)number(shape, "angle");
-		sh.iterations = (s32)number(shape, "iterations");
-		sh.random_level = (s32)number(shape, "random_level");
-		sh.thin_branches = flag(shape, "thin_branches");
-		out.content.species.push_back(std::move(s));
-	}
 	out.names = std::move(ids.names);
 	return out;
 }

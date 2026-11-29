@@ -80,6 +80,8 @@ private:
 	// the sea, so the flat sea stops where they do
 	float m_range = 0;
 	float m_relight = 0; // s until the light's looked at again
+	float m_unload_check = 0; // s till its blocks are looked for in the map again
+	static constexpr float UNLOAD_EVERY = 0.5f;
 	u32 m_daynight = 0;  // the day's light it was last drawn by
 };
 

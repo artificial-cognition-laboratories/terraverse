@@ -38,13 +38,13 @@
 #include "src/shared/platform/settings/settings.h"
 #include "library/world/terragen/src/code/worlds.h"
 #include "src/shared/util/text/base64.h"
+#include "library/movement/walk.h"
 #include <json/json.h>
 #include <cmath>
 #include <unordered_set>
 
 namespace {
 
-const float SPRINT = 1.6f;        // × walking speed
 const double DOUBLE_TAP = 0.3;    // s between two presses of forward that start a sprint
 const float MAP_PERIOD = 2;       // s between telling each player where they are
 const int GRID = 256;             // the explored map's cells, round and pole to pole
@@ -301,7 +301,7 @@ void terraStepPlayers(Server *server, float dtime)
 		const bool on = forward && (control.aux1 || s.latched);
 		// travelling, they're held still (server/planet.cpp gives their speed back)
 		if (on != s.on && !t.travelling.count(name)) {
-			player->physics_override.speed = on ? SPRINT : 1;
+			player->physics_override.speed = on ? movement::RUN : 1;
 			sao->m_physics_override_sent = false;
 			s.on = on;
 		}

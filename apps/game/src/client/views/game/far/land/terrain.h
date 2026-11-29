@@ -9,9 +9,12 @@
 
 #include "src/server/world/generate/land/atlas_land.h"
 #include "src/server/world/generate/land/terra_column.h"
-#include "src/server/world/generate/place/terra_species.h"
 #include "library/world/terragen/src/world.h"
+#include "library/life/flora/forest/forest.h"
+#include <map>
 #include <memory>
+#include <mutex>
+#include <tuple>
 #include <string>
 #include <vector>
 
@@ -28,12 +31,12 @@ namespace far {
 
 
 // The game's part of a planet's land: every block the generator places, by
-// role, and the tree species. The same for every world of the game (only
+// role, and a plant's leaves. The same for every world of the game (only
 // their content ids are a server's).
 struct Content
 {
 	terra::Blocks blocks;
-	std::vector<terra::Species> species;
+	content_t leaf = CONTENT_IGNORE; // a plant's leaves (core:plant_leaf): a forest's canopy, its colour its param2
 };
 
 // What the server sends a client of a terra world (TOCLIENT_HORIZON): all
@@ -47,14 +50,6 @@ struct Horizon
 };
 
 
-// A vertical run of one block, low to high inclusive.
-struct Run
-{
-	s32 low = 0, high = -1;
-	MapNode node;
-	bool empty() const { return high < low; }
-};
-
 // What a column (or cell of columns) shows from afar.
 struct Cell
 {
@@ -66,7 +61,12 @@ struct Cell
 	MapNode filler, rock;
 	s32 water;       // the liquid's surface, if above the ground
 	MapNode liquid;
-	Run trunk, canopy; // the trees standing here
+	// the plants under them, a shade of the ground: their colour, and how much of the ground they cover (0..255)
+	u32 undergrowth = 0; // 0xRRGGBB
+	u8 undergrowth_share = 0;
+	// the crowns over it where they're too few to fill a voxel (Tile::plants): the ground that much their colour
+	u32 crowns = 0; // 0xRRGGBB
+	u8 canopy_share = 0; // 0..255
 };
 
 // Cells per tile side. A tile at level k has cells 2ᵏ blocks wide.
@@ -81,11 +81,24 @@ struct TileKey
 	bool operator==(const TileKey &o) const { return level == o.level && x == o.x && z == o.z && face == o.face; }
 };
 
+// A plant's voxel in a tile: a cube a cell across (2ᵏ blocks), its lowest block `y` (a multiple of the cell's size),
+// its plant's colour. The near plants at the tile's resolution (far/land/stands).
+struct PlantVoxel
+{
+	s16 i, j; // its cell (−1..TILE: the border's too, for the faces between tiles)
+	s32 y;
+	u32 colour; // 0xRRGGBB: its plant's own (as the near world draws it, not the nearest of a palette's)
+	// a tree's wood (its trunk, a branch); a tree's crown (its leaves, green stems, flowers); the plants under them
+	enum class Of : u8 { Wood, Crown, Under } of;
+};
+
 struct Tile
 {
 	TileKey key;
 	// (TILE + 2)² cells: one of border on every side, for the faces between tiles
 	std::vector<Cell> cells;
+	// its plants as voxels: in its finer levels (Stands::STAMPED) each plant's, coarser their average
+	std::vector<PlantVoxel> plants;
 	const Cell &at(s32 i, s32 j) const { return cells[(size_t)(j + 1) * (TILE + 2) + (i + 1)]; }
 	Cell &at(s32 i, s32 j) { return cells[(size_t)(j + 1) * (TILE + 2) + (i + 1)]; }
 };
@@ -99,7 +112,8 @@ class Generator
 public:
 	// One body of an atlas world: its tiles are its regions' (far/tiling.h),
 	// each cell the column the generator builds in the atlas cell it stands for
-	Generator(const Horizon &horizon, const planet::Atlas &atlas, int body);
+	// `shapes`: where its plants' shapes are kept between sessions (beside its kept tiles); none, made each time.
+	Generator(const Horizon &horizon, const planet::Atlas &atlas, int body, const std::string &shapes = {});
 	~Generator();
 
 	const Horizon &horizon() const { return m_horizon; }
@@ -121,12 +135,42 @@ public:
 	// What the column at a place on the body shows from afar (as a tile's cell
 	// there would; planetarium/globe.h)
 	Cell seenAt(const terragen::Place &place) const;
+	// What the finest tile shows at an atlas cell of its body, its trees and all (the far view's hand-over to the
+	// near world: check:far holds it to the generator's). Its tiles are built once each.
+	struct Finest
+	{
+		Cell cell;
+		bool trunk;  // wood stands on its ground
+		s32 crown;   // its highest leaf over its ground; 0 none
+	};
+	Finest finest(const terragen::Atlas::Cell &cell) const;
+	// How thick its plants grow at a place (0..1: terragen's cover there).
+	double coverAt(const terragen::Place &place) const;
+	// The trees a block the far view's average counts at a place (Generator::canopy's: a spot's chance of one, where a
+	// tree grows), for check:far to hold to the trees the generator stands.
+	double treesAt(const terragen::Place &place, int32_t x, int32_t z) const;
+	// What the average makes of a place, as a cell of one block: the share crowns cover, and its canopy's top over the
+	// ground (0 none).
+	std::pair<double, double> averagedAt(const terragen::Place &place, int32_t x, int32_t z) const;
 
 	// The planet's cells as the generator fills them.
 	const terra::AtlasLand &land() const { return *m_land; }
 
 private:
 	Tile made(const TileKey &key, s32 stride) const; // every stride-th cell read, the rest copied
+	// A forest's crowns over a cell, averaged (a tile coarser than Stands stamps): the share of the ground they
+	// cover, their layer (blocks over the ground), their colour; none where no tree grows. (`x`, `z`: its place's
+	// planet::Atlas::Spot, as the generator's.)
+	struct Crowns
+	{
+		float covered, low, high;
+		u32 leaf; // 0xRRGGBB
+	};
+	std::optional<Crowns> crownsAt(const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
+	// Those crowns into a coarse tile's cell (i, j): voxels where they fill enough of one, else a shade of the ground.
+	void canopy(Tile &tile, s32 i, s32 j, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
+	// And the plants under them as a shade of the ground.
+	void undergrowth(Cell &cell, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
 	Horizon m_horizon;
 	std::shared_ptr<const terragen::World> m_world; // (terragen::worldFor: the game's own, in one process)
 	planet::Atlas m_atlas;
@@ -134,6 +178,10 @@ private:
 	std::unique_ptr<Tiling> m_tiling;
 	std::unique_ptr<terra::Columns> m_columns;
 	std::unique_ptr<terra::AtlasLand> m_land;
+	std::unique_ptr<flora::Forest> m_forest; // its plants, as the generator chooses them (terra::standing)
+	std::unique_ptr<class Stands> m_stands;  // its trees, stamped into the finer tiles
+	mutable std::mutex m_finest_lock;
+	mutable std::map<std::tuple<s32, s32, s32>, Tile> m_finest; // finest(): the tiles built, by face, x, z
 };
 
 } // namespace far

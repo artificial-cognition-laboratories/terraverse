@@ -11,6 +11,7 @@
 #include "src/client/render/textures/texturesource.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/views/game/far/view.h"
+#include "src/client/views/game/plants/view.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/client/views/game/sky/particles.h"
 #include "src/client/views/game/sky/sky.h"
@@ -59,6 +60,9 @@ WorldView::~WorldView()
 	if (m_liquids)
 		m_liquids->remove();
 	m_liquids.reset();
+	if (m_plants)
+		m_plants->remove();
+	m_plants.reset();
 	m_sky.reset();
 }
 
@@ -226,9 +230,9 @@ void WorldView::step(float dtime, const Frame &frame)
 			m_inspectors->add("water", { /*describe*/ [this] { return m_liquids->inspect().describe(); },
 					/*act*/ [this](const std::string &control, const Json::Value &value) { return m_liquids->inspect().act(control, value); } });
 	}
+	// what pushes water aside (sprint 82) and brushes plants (sprint 130): the player and the objects near
+	std::vector<liquids::Mover> movers;
 	{
-		// what pushes water aside (sprint 82): the player and the objects near
-		std::vector<liquids::Mover> movers;
 		movers.push_back({ 0, player->getPosition() / BS, 0.35f, 1.7f });
 		std::vector<DistanceSortedActiveObject> near;
 		m_client.getEnv().getActiveObjects(player->getPosition(), 32 * BS, near);
@@ -246,11 +250,25 @@ void WorldView::step(float dtime, const Frame &frame)
 				m_client.getHorizon() ? std::optional<s16>(m_client.getHorizon()->water_level) : std::nullopt,
 				m_client.getEnv().getDayNightRatio(), dtime, player->getSpeed().getLength() / BS > 30);
 	}
+	// Terraverse: trees' crowns, drawn on their own (sprint 130)
+	if (!m_plants)
+		m_plants = make_irr<plants::View>(plants::View::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*shaders*/ &m_shaders,
+				/*textures*/ &m_textures, /*ndef*/ m_client.ndef(), /*voxel_pixels*/ g_settings->getFloat("voxel_pixels") });
+	{
+		std::vector<plants::Body> bodies;
+		for (const liquids::Mover &m : movers)
+			bodies.push_back({ m.feet, m.radius, m.height });
+		m_plants->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, m_draw.wanted_range, bodies, dtime);
+	}
 	if (m_far) {
 		std::optional<float> fog_limit;
 		if (m_sky->getFogDistance() >= 0)
 			fog_limit = m_sky->getFogDistance();
 		m_far->update(m_camera, map, m_draw.wanted_range, m_draw.range_all, fog_limit, player->getSpeed() / BS);
+		if (m_plants) { // (its plants give way where the near world's are drawn)
+			const plants::Draw::Planted planted = m_plants->draw.planted();
+			m_far->planted({ /*columns*/ &planted.columns, /*generation*/ planted.generation });
+		}
 		if (m_far->showing())
 			m_fog_range = m_far->reach();
 	}

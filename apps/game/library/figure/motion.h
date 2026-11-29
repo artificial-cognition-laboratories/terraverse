@@ -6,6 +6,7 @@
 #include "library/base/irr_v3d.h"
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 
@@ -38,6 +39,8 @@ public:
 			float above = 0);
 	bool leaping() const { return m_leaping; }
 	void drop() { m_share = 0; } // lets go at once
+	// That stride alone, whatever the pace and way (the debugger's preview plays the one it's shown); none: the mix.
+	void pin(std::optional<std::string> role) { m_pinned = std::move(role); }
 	static constexpr float LEAPS_FROM = 2.5f; // nodes/s: from slower, a jump's from standing (Moves)
 	float phase() const { return m_phase; }
 	float share() const { return m_share; } // how much of what's drawn is this, 0..1
@@ -58,7 +61,9 @@ public:
 	float headShake() const;
 
 private:
+	const char *pinned() const { return m_pinned ? m_pinned->c_str() : nullptr; }
 	const Library &m_library; // the strides it plays
+	std::optional<std::string> m_pinned;
 	float m_phase = 0;
 	float m_share = 0;
 	bool m_planted[2]{};
@@ -114,6 +119,9 @@ public:
 	// catalogue has it (jump_jog, jump_run). Whether it had: without, it's a leap of the stride (Strides).
 	bool leap(float pace);
 	bool leaping() const { return m_clip && m_leap; }
+	// Any move in the catalogue, start to end as recorded (its own rise too): what the debugger's preview plays,
+	// moves the game has no verb for yet among them.
+	void play(const std::string &role);
 	// A kick thrown at a run: off the ground, as a jump's played, it lands in the air (the mover hops it).
 	void flyingKick();
 	bool playing() const { return m_part != Part::NONE; }
@@ -132,6 +140,7 @@ private:
 	const Clip *m_clip = nullptr;
 	const char *m_role = nullptr; // m_clip's
 	bool m_leap = false;          // it's a jump from a jog or a run
+	bool m_whole = false;         // played start to end, as recorded (play)
 	Strike m_strike = Strike::PUNCH;
 	int m_side = 0, m_next[2]{}; // the side it's striking with; the next side each strike takes
 	float m_legs = 1;            // how much its legs are the strike's, not its striding's

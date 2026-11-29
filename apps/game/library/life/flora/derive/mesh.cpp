@@ -1,0 +1,420 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "library/life/flora/derive/mesh.h"
+#include "library/life/flora/derive/beams.h"
+#include "library/life/flora/derive/bones.h"
+#include "library/life/flora/derive/shell.h"
+#include <algorithm>
+#include <cmath>
+#include <map>
+
+namespace flora::mesh {
+
+namespace {
+
+const int TILTS = 9; // leaf templates: tilts from straight down to straight up
+const int32_t GRAINS[] = { 16, 8, 4, 2, 1 };
+const float LEAF_VOXELS = 6; // a leaf's length in voxels below which it's a blob, not a leaf
+
+// voxels to a block from which a crack a voxel wide is filled (shell::Fill::Gaps): too fine to see into
+const int32_t GAPS_FROM = 4;
+
+const float THINNEST = 0.5f / 16; // a flower's stalk's half-width, blocks
+
+struct F
+{
+	float x, y, z;
+};
+F operator+(F a, F b) { return { a.x + b.x, a.y + b.y, a.z + b.z }; }
+F operator-(F a, F b) { return { a.x - b.x, a.y - b.y, a.z - b.z }; }
+F operator*(F a, float k) { return { a.x * k, a.y * k, a.z * k }; }
+float dot(F a, F b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+F cross(F a, F b) { return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x }; }
+F normalised(F a);
+F real(V v) { return { v.x / 65536.f, v.y / 65536.f, v.z / 65536.f }; }
+
+using Cell = std::array<int32_t, 3>;
+
+// A leaf laid as voxels once, at one tilt and grain: its cells, and their open faces, in its own voxels, its way +x.
+struct Template
+{
+	std::map<Cell, Part> cells;
+	std::vector<Quad> quads;
+};
+
+class Builder
+{
+public:
+	Builder(const Graph &g, const Opts &o) : g(g), opts(o), find(g) {}
+
+	Mesh build();
+	std::vector<Voxel> cells();
+
+private:
+	const Graph &g;
+	const Opts &opts;
+	const bones::Finder find;
+	Mesh m_mesh;
+	int32_t m_bone = -1; // what the quads being made ride
+
+	F at(V v) const; // a point of the plant, in blocks from its foot
+	void box(F from, F to, F side, F up, float half, Part part);
+	void face(F middle, F u, F v, F normal, Part part);
+	void leaves();
+	std::vector<Quad> shaped(const std::vector<int> &tilts, std::map<int, Template> &made, float size, int32_t grain) const;
+	std::vector<Quad> merged(const std::vector<int> &tilts, std::map<int, Template> &made, float size, int32_t grain) const;
+	void flowers();
+	void voxels();
+	// A grid as the world's, `grain` cells to a block: each cell its part and the bone it rides
+	struct Grid
+	{
+		int32_t grain;
+		std::map<Cell, Part> cells;
+		std::map<Cell, int32_t> riding;
+		void lay(Cell c, Part part, int32_t bone);
+		Cell of(F p) const;
+	};
+	void layLeaves(Grid &grid, const std::vector<int> &tilts, std::map<int, Template> &made, float size) const;
+	void layRod(Grid &grid, F from, F to, float half, Part part, int32_t bone, bool kept = false) const;
+	std::vector<Quad> facesOf(const Grid &grid) const;
+	Grid laidOut();
+	Template laid(int tilt, float size, int32_t grain) const;
+};
+
+int tiltOf(F way);
+fix reference(const std::vector<Graph::Leaf> &leaves);
+int32_t finest(float size);
+
+} // namespace
+
+Mesh build(const Graph &graph, const Opts &opts)
+{
+	return Builder(graph, opts).build();
+}
+
+std::vector<Voxel> voxels(const Graph &graph, int32_t grain, Wood wood)
+{
+	Opts o;
+	o.leaves = Leaves::Voxels;
+	o.leaf_grain = grain;
+	o.wood = wood;
+	return Builder(graph, o).cells();
+}
+
+namespace {
+
+Mesh Builder::build()
+{
+	const std::vector<Beam> all = beams(g);
+	for (size_t i = 0; i < all.size() && opts.leaves != Leaves::Voxels; i++) {
+		const Beam &b = all[i];
+		if (opts.wood == Wood::None || (opts.wood == Wood::Thin && solid(b, g.grain)))
+			continue;
+		m_bone = (int32_t)i;
+		box(at(b.from), at(b.to), real(b.side), real(b.up), b.half / 65536.f / g.grain, b.part);
+		m_mesh.beams++;
+	}
+	m_bone = -1;
+	if (opts.leaves == Leaves::Voxels) {
+		voxels();
+		return std::move(m_mesh);
+	}
+	leaves();
+	flowers();
+	return std::move(m_mesh);
+}
+
+F Builder::at(V v) const
+{
+	const bones::F3 p = bones::place(g, v);
+	return { p[0], p[1], p[2] };
+}
+
+// A square beam between two ends' middles, its faces toward ±side and ±up.
+void Builder::box(F from, F to, F side, F up, float half, Part part)
+{
+	const F middle = (from + to) * 0.5f, along = (to - from) * 0.5f, e1 = side * half, e2 = up * half;
+	const F way = dot(along, along) > 1e-12f ? normalised(along) : F{ 0, 1, 0 };
+	const F ends = dot(along, along) > 1e-12f ? along : way * half;
+	for (const float s : { 1.f, -1.f }) {
+		face(middle + e1 * s, e2, ends, side * s, part);
+		face(middle + e2 * s, ends, e1, up * s, part);
+		face(middle + ends * s, e1, e2, way * s, part);
+	}
+}
+
+// A quad about `middle` spanning ±u, ±v; turned to face `normal`.
+void Builder::face(F middle, F u, F v, F normal, Part part)
+{
+	if (dot(cross(u, v), normal) < 0)
+		std::swap(u, v);
+	const F c[4] = { middle - u - v, middle + u - v, middle + u + v, middle - u + v };
+	Quad q;
+	for (int k = 0; k < 4; k++)
+		q.corner[k] = { c[k].x, c[k].y, c[k].z };
+	q.normal = { normal.x, normal.y, normal.z };
+	q.part = part;
+	q.bone = m_bone;
+	m_mesh.quads.push_back(q);
+}
+
+void Builder::leaves()
+{
+	if (g.leaves.empty())
+		return;
+	const float size = reference(g.leaves) / 65536.f / g.grain; // blocks
+	std::vector<int> tilts;
+	for (const Graph::Leaf &l : g.leaves)
+		tilts.push_back(tiltOf(real(l.out)));
+	// as fine as the budget allows; a plant whose leaves are each their own shape never so coarse a leaf loses it
+	// (LEAF_VOXELS long): over the budget there, they're merged (only its outside drawn) instead. (A crown's merged
+	// already: a canopy of a thousand leaves reads by its outline, and coarsens by the budget alone.)
+	const int32_t keeps = opts.leaves == Leaves::Shaped ? finest(size) : 0;
+	std::vector<Quad> quads;
+	std::map<int, Template> made;
+	Leaves how = opts.leaves;
+	for (const int32_t grain : GRAINS) {
+		if (opts.leaf_grain && grain != opts.leaf_grain)
+			continue;
+		made.clear();
+		quads = how == Leaves::Merged ? merged(tilts, made, size, grain) : shaped(tilts, made, size, grain);
+		m_mesh.leaf_grain = grain;
+		const auto fits = [&] { return m_mesh.quads.size() + quads.size() <= opts.budget; };
+		if (fits() || opts.leaf_grain)
+			break;
+		if (grain <= keeps && how == Leaves::Shaped) {
+			// (merged at this grain; if even that's over, coarser, merged)
+			how = Leaves::Merged;
+			made.clear();
+			quads = merged(tilts, made, size, grain);
+			if (fits())
+				break;
+		}
+	}
+	m_mesh.templates = made.size();
+	m_mesh.quads.insert(m_mesh.quads.end(), quads.begin(), quads.end());
+}
+
+// Each leaf its template's faces, turned to its way and scaled to its size.
+std::vector<Quad> Builder::shaped(const std::vector<int> &tilts, std::map<int, Template> &made, float size, int32_t grain) const
+{
+	std::vector<Quad> out;
+	for (size_t i = 0; i < g.leaves.size(); i++) {
+		const Graph::Leaf &l = g.leaves[i];
+		auto found = made.find(tilts[i]);
+		if (found == made.end())
+			found = made.emplace(tilts[i], laid(tilts[i], size, grain)).first;
+		const F way = real(l.out), base = at(l.at);
+		const float yaw = std::atan2(way.z, way.x), c = std::cos(yaw), s = std::sin(yaw);
+		const float k = l.size / 65536.f / g.grain / size / grain; // template voxels to blocks
+		const auto turn = [&](F p) { return F{ p.x * c - p.z * s, p.y, p.x * s + p.z * c }; };
+		const int32_t bone = find.at(l.axis, l.point + 1);
+		for (Quad q : found->second.quads) {
+			q.bone = bone;
+			for (auto &corner : q.corner) {
+				const F p = base + turn(F{ corner[0], corner[1], corner[2] } * k);
+				corner = { p.x, p.y, p.z };
+			}
+			const F n = turn({ q.normal[0], q.normal[1], q.normal[2] });
+			q.normal = { n.x, n.y, n.z };
+			out.push_back(q);
+		}
+	}
+	return out;
+}
+
+// Every leaf's cells in one grid of `grain` to a block: only the crown's outside is drawn.
+std::vector<Quad> Builder::merged(const std::vector<int> &tilts, std::map<int, Template> &made, float size, int32_t grain) const
+{
+	Grid grid{ grain, {}, {} };
+	layLeaves(grid, tilts, made, size);
+	return facesOf(grid);
+}
+
+// Each leaf's template's cells, turned to its way and scaled to its size, into the grid.
+void Builder::layLeaves(Grid &grid, const std::vector<int> &tilts, std::map<int, Template> &made, float size) const
+{
+	for (size_t i = 0; i < g.leaves.size(); i++) {
+		const Graph::Leaf &l = g.leaves[i];
+		auto found = made.find(tilts[i]);
+		if (found == made.end())
+			found = made.emplace(tilts[i], laid(tilts[i], size, grid.grain)).first;
+		const F way = real(l.out), base = at(l.at);
+		const float yaw = std::atan2(way.z, way.x), c = std::cos(yaw), s = std::sin(yaw);
+		const float k = l.size / 65536.f / g.grain / size / grid.grain; // template voxels to blocks
+		const int32_t bone = find.at(l.axis, l.point + 1);
+		for (const auto &[cell, part] : found->second.cells) {
+			const F p{ (float)cell[0] * k, (float)cell[1] * k, (float)cell[2] * k };
+			grid.lay(grid.of(base + F{ p.x * c - p.z * s, p.y, p.x * s + p.z * c }), part, bone);
+		}
+	}
+}
+
+// A square rod's cells, from one end's middle to the other's, `half` blocks either side; none if it's thinner than
+// half a cell (a twig is nothing a block across) unless the grid's the finest, or it's `kept` (the map's wood).
+void Builder::layRod(Grid &grid, F from, F to, float half, Part part, int32_t bone, bool kept) const
+{
+	if (2 * half * grid.grain < 0.5f && grid.grain < GRAINS[0] && !kept)
+		return;
+	const F d = to - from;
+	const int steps = std::max(1, (int)std::ceil(std::sqrt(dot(d, d)) * grid.grain * 2));
+	const int r = std::max(0, (int)std::floor(half * grid.grain));
+	for (int k = 0; k <= steps; k++) {
+		const F p = from + d * ((float)k / steps);
+		if (kept) {
+			// the map's wood: every cell its width reaches into, as the generator cuts it into nodes
+			const Cell lo = grid.of(p - F{ half, half, half }), hi = grid.of(p + F{ half, half, half });
+			for (int x = lo[0]; x <= hi[0]; x++)
+				for (int y = lo[1]; y <= hi[1]; y++)
+					for (int z = lo[2]; z <= hi[2]; z++)
+						grid.lay({ x, y, z }, part, bone);
+			continue;
+		}
+		const Cell c = grid.of(p);
+		for (int x = -r; x <= r; x++)
+			for (int y = -r; y <= r; y++)
+				for (int z = -r; z <= r; z++)
+					grid.lay({ c[0] + x, c[1] + y, c[2] + z }, part, bone);
+	}
+}
+
+// The cells' open faces, each riding its cell's bone. (Cells as the map's: x and z centred on their middles, y from
+// their floors.)
+// Its outside alone, merged (derive/shell.h): what's hidden filled, at a quarter of a block or finer its cracks too
+std::vector<Quad> Builder::facesOf(const Grid &grid) const
+{
+	const float size = 1.f / grid.grain;
+	return shell::faces({ /*cells*/ grid.cells, /*riding*/ grid.riding, /*size*/ size, /*origin*/ { -0.5f * size, 0, -0.5f * size } },
+			grid.grain >= GAPS_FROM ? shell::Fill::Gaps : shell::Fill::Inside);
+}
+
+void Builder::Grid::lay(Cell c, Part part, int32_t bone)
+{
+	const auto had = cells.find(c);
+	if (had == cells.end() || info(part).rank > info(had->second).rank)
+		cells[c] = part;
+	riding.emplace(c, bone);
+}
+
+Cell Builder::Grid::of(F p) const
+{
+	return { (int32_t)std::floor(p.x * grain + 0.5f), (int32_t)std::floor(p.y * grain), (int32_t)std::floor(p.z * grain + 0.5f) };
+}
+
+// The whole plant as the world's voxels, `leaf_grain` to a block: its stems (all, or only what the map doesn't hold),
+// leaves and flowers laid in one grid, only its outside drawn. The same plant at every grain: a coarser one's what a
+// finer one is from further off.
+void Builder::voxels()
+{
+	Grid grid = laidOut();
+	m_mesh.leaf_grain = grid.grain;
+	const std::vector<Quad> quads = facesOf(grid);
+	m_mesh.quads.insert(m_mesh.quads.end(), quads.begin(), quads.end());
+}
+
+std::vector<Voxel> Builder::cells()
+{
+	std::vector<Voxel> out;
+	for (const auto &[c, part] : laidOut().cells)
+		out.push_back({ c, part });
+	return out;
+}
+
+// Its stems, leaves and flowers in one grid of `leaf_grain` to a block.
+Builder::Grid Builder::laidOut()
+{
+	Grid grid{ opts.leaf_grain, {}, {} };
+	const std::vector<Beam> all = beams(g);
+	for (size_t i = 0; i < all.size(); i++) {
+		const Beam &b = all[i];
+		if (opts.wood == Wood::None || (opts.wood == Wood::Thin && solid(b, g.grain)))
+			continue;
+		// (wood the map holds is the world's, however thin: never left out, or the far view drops trunks that stand)
+		layRod(grid, at(b.from), at(b.to), b.half / 65536.f / g.grain, b.part, (int32_t)i, solid(b, g.grain));
+		m_mesh.beams++;
+	}
+	if (!g.leaves.empty()) {
+		std::vector<int> tilts;
+		for (const Graph::Leaf &l : g.leaves)
+			tilts.push_back(tiltOf(real(l.out)));
+		std::map<int, Template> made;
+		layLeaves(grid, tilts, made, reference(g.leaves) / 65536.f / g.grain);
+		m_mesh.templates = made.size();
+	}
+	const float raised = g.flower.raised / 65536.f / g.grain, head = std::max(g.flower.head / 65536.f / g.grain, 1.f / 16);
+	for (const Graph::Bud &bud : g.buds) {
+		const int32_t bone = find.tipOf(bud.axis);
+		const F base = at(bud.at), top = base + F{ 0, raised, 0 };
+		layRod(grid, base, top, THINNEST, Part::Flesh, bone);
+		layRod(grid, top, top + F{ 0, head, 0 }, head * 0.5f, Part::Flower, bone);
+	}
+	return grid;
+}
+
+void Builder::flowers()
+{
+	const float raised = g.flower.raised / 65536.f / g.grain, head = std::max(g.flower.head / 65536.f / g.grain, 1.f / 16);
+	for (const Graph::Bud &bud : g.buds) {
+		m_bone = find.tipOf(bud.axis);
+		const F base = at(bud.at), top = base + F{ 0, raised, 0 };
+		if (raised > 0)
+			box(base, top, { 1, 0, 0 }, { 0, 0, 1 }, THINNEST, Part::Flesh);
+		box(top, top + F{ 0, head, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, head * 0.5f, Part::Flower);
+	}
+}
+
+// A leaf `size` blocks long laid in `grain` voxels to a block at a tilt: its cells, and their open faces.
+Template Builder::laid(int tilt, float size, int32_t grain) const
+{
+	const float pitch = ((float)tilt / (TILTS - 1) - 0.5f) * 3.14159265f;
+	const V out{ (fix)std::lround(std::cos(pitch) * 65536), (fix)std::lround(std::sin(pitch) * 65536), 0 };
+	Template t;
+	for (const leaf::Cell &c : leaf::cells(g.leaf, { 0, 0, 0 }, out, (fix)std::lround(size * grain * 65536))) {
+		const Cell at{ terragen::roundInt(c.at.x), terragen::roundInt(c.at.y), terragen::roundInt(c.at.z) };
+		const auto found = t.cells.find(at);
+		if (found == t.cells.end() || info(c.part).rank > info(found->second).rank)
+			t.cells[at] = c.part;
+	}
+	static const std::map<Cell, int32_t> NONE; // (a template's quads ride the leaf's bone, set when it's placed)
+	t.quads = shell::faces({ /*cells*/ t.cells, /*riding*/ NONE, /*size*/ 1, /*origin*/ { -0.5f, -0.5f, -0.5f } }, shell::Fill::Inside);
+	return t;
+}
+
+// Cubes of `size` at each cell (its low corner at cell · size + origin), and their faces where no cell is beside them.
+F normalised(F a)
+{
+	const float len = std::sqrt(dot(a, a));
+	return len > 1e-6f ? a * (1 / len) : F{ 0, 1, 0 };
+}
+
+// Which template a leaf takes: its way's tilt, in TILTS steps.
+int tiltOf(F way)
+{
+	const float pitch = std::asin(std::clamp(way.y, -1.f, 1.f));
+	return std::clamp((int)std::lround((pitch / 3.14159265f + 0.5f) * (TILTS - 1)), 0, TILTS - 1);
+}
+
+// The leaves' middling length: their template's, each scaled from it.
+// The coarsest of GRAINS that keeps a leaf `size` blocks long at least LEAF_VOXELS voxels (the finest, if none does).
+int32_t finest(float size)
+{
+	int32_t keeps = GRAINS[0];
+	for (const int32_t grain : GRAINS)
+		if (size * grain >= LEAF_VOXELS)
+			keeps = grain;
+	return keeps;
+}
+
+fix reference(const std::vector<Graph::Leaf> &leaves)
+{
+	std::vector<fix> sizes;
+	for (const Graph::Leaf &l : leaves)
+		sizes.push_back(l.size);
+	std::nth_element(sizes.begin(), sizes.begin() + sizes.size() / 2, sizes.end());
+	return std::max<fix>(sizes[sizes.size() / 2], 1);
+}
+
+} // namespace
+
+} // namespace flora::mesh

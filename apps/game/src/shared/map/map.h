@@ -263,7 +263,11 @@ public:
 		its definition's: a cut node's sixteenths, smoothed ground's
 		columns (node coordinates). False if it's its definition's.
 	*/
-	bool getShapedBoxes(v3s16 p, std::vector<aabb3f> &out);
+	virtual bool getShapedBoxes(v3s16 p, std::vector<aabb3f> &out);
+	// Terraverse: how many times a node or a shape has been set (or a block arrived: changed()), so what's derived
+	// from the map knows when it may be stale
+	u32 changes() const { return m_changes; }
+	void changed() { m_changes++; }
 	// The shape smoothed ground at p takes, if it's smoothed (not cut).
 	std::optional<ground::Top> groundTop(v3s16 p);
 	// ... as it was while the node at `at` was `was` (just before it changed)
@@ -385,6 +389,7 @@ public:
 protected:
 	IGameDef *m_gamedef;
 	const planet::Atlas *m_atlas = nullptr;   // Terraverse
+	u32 m_changes = 0;                        // Terraverse: changes()
 
 	std::set<MapEventReceiver*> m_event_receivers;
 

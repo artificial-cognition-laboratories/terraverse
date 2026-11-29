@@ -7,6 +7,7 @@
 #include "library/base/irrlichttypes_bloated.h"
 #include <cstdint>
 #include <map>
+#include <unordered_set>
 
 namespace video { class ITexture; class IVideoDriver; }
 namespace planet { class Atlas; }
@@ -29,9 +30,17 @@ namespace far {
 class Mask
 {
 public:
+	// The near world's columns whose plants are drawn (x, z in map blocks): changes when `generation` does
+	struct Planted
+	{
+		const std::unordered_set<v2s16> *columns = nullptr;
+		uint64_t generation = 0;
+	};
 	struct Face
 	{
 		video::ITexture *texture;
+		// its columns whose near plants are drawn, the same texels: where the far view's plants give way (any channel)
+		video::ITexture *plants;
 		int64_t i0, j0; // the grid cell that starts texel (0, 0)'s column
 		u32 width, height; // texels
 		s16 base;          // the block a texel's lowest bit is
@@ -44,7 +53,7 @@ public:
 
 	// Made again when the near world's columns have changed, or the eye's moved
 	// to another block's height.
-	void update(const Coverage &coverage, s16 eye_block);
+	void update(const Coverage &coverage, const Planted &planted, s16 eye_block);
 	// A region's (its grid in terragen::Atlas::grids, a far TileKey's face); none
 	// where the near world isn't.
 	const Face *face(int face) const;
@@ -55,7 +64,7 @@ private:
 	video::IVideoDriver *m_driver;
 	const planet::Atlas &m_atlas;
 	const int m_body;
-	uint64_t m_generation = UINT64_MAX;
+	uint64_t m_generation = UINT64_MAX, m_planted = UINT64_MAX;
 	s16 m_eye_block = 0;
 	std::map<int, Face> m_faces;
 };

@@ -1,8 +1,8 @@
 """
 Takes from a prompt: NVIDIA's Kimodo (Apache-2.0 code, NVIDIA Open Model License weights, which claim nothing in
-what it makes) generates the takes bake.py asks for, written as .soma.json that cycles.py and clip.py read like any
-other mocap. bake.py's GPU step, run in Kimodo's own environment (.output/motion/env); never in the game, which
-ships only what the bake distils from its takes.
+what it makes) generates the takes kimodo.py asks for, written as .soma.json that cycles.py and clip.py read like any
+other mocap. kimodo.py's GPU step, run in Kimodo's own environment (.output/motion/env); never in the game, which
+ships only the clips cut from its takes (the motion store).
 
 Its text encoder is LLM2Vec on Llama 3 8B Instruct (the weights from LLAMA below), 16 GB in bfloat16. Loaded 4-bit
 here, so it and the motion model fit together on an 11 GB card.

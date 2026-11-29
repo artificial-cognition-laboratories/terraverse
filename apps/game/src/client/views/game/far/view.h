@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
+#include "src/client/views/game/far/tiles/mask.h"
 #include "irr_ptr.h"
 #include "library/base/irrlichttypes_bloated.h"
 #include <ISceneNode.h>
@@ -54,6 +55,8 @@ public:
 
 	// Once a frame, before drawing. `near_range`: how far the map blocks are
 	// drawn, in blocks. `fog_limit`: a server's fog distance, in blocks.
+	// Where the near world's plants are drawn, each frame (plants::Draw::planted): the far view's give way only there
+	void planted(Mask::Planted planted) { m_planted = planted; }
 	void update(const Camera &camera, ClientMap &map, float near_range, bool range_all,
 			std::optional<float> fog_limit, v3f velocity);
 
@@ -78,6 +81,7 @@ private:
 	std::unique_ptr<Tiles> m_tiles; // after the palette it reads
 	std::shared_ptr<DrawState> m_state;
 	std::unique_ptr<Mask> m_mask;
+	Mask::Planted m_planted; // (the plants view's: where its plants are drawn)
 	irr_ptr<Uniforms> m_uniforms;
 	video::SMaterial m_material;
 	aabb3f m_box{ -1e7f, -1e7f, -1e7f, 1e7f, 1e7f, 1e7f };

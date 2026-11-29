@@ -4,25 +4,8 @@
 #include "src/client/views/game/far/land/horizon.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/network/networkpacket.h"
-#include <cstring>
 
 namespace far {
-
-static void putDouble(NetworkPacket &pkt, double v)
-{
-	u64 bits;
-	std::memcpy(&bits, &v, sizeof bits);
-	pkt << bits;
-}
-
-static double getDouble(NetworkPacket &pkt)
-{
-	u64 bits;
-	pkt >> bits;
-	double v;
-	std::memcpy(&v, &bits, sizeof v);
-	return v;
-}
 
 // a count that must match ours: the server's terragen is ours, or nothing is
 static void expect(NetworkPacket &pkt, u8 ours, const char *what)
@@ -53,21 +36,7 @@ void write(NetworkPacket &pkt, const Horizon &h)
 	for (content_t c : b.ore)
 		pkt << c;
 
-	pkt << (u16)h.content.species.size();
-	for (const terra::Species &s : h.content.species) {
-		const terra::Niche &n = s.niche;
-		pkt << s.name;
-		for (double v : { n.heat[0], n.heat[1], n.wet[0], n.wet[1], n.season[0], n.season[1] })
-			putDouble(pkt, v);
-		pkt << n.seasonal << n.bank << n.shore;
-		pkt << (u16)s.on.size();
-		for (content_t c : s.on)
-			pkt << c;
-		pkt << s.trunk << s.leaves;
-		const terra::Shape &sh = s.shape;
-		pkt << sh.axiom << sh.rules_a << sh.rules_b << sh.rules_c << sh.rules_d << sh.trunk_type
-			<< sh.angle << sh.iterations << sh.random_level << sh.thin_branches;
-	}
+	pkt << h.content.leaf;
 }
 
 Horizon read(NetworkPacket &pkt)
@@ -92,25 +61,7 @@ Horizon read(NetworkPacket &pkt)
 	for (content_t &c : b.ore)
 		pkt >> c;
 
-	u16 count;
-	pkt >> count;
-	h.content.species.resize(count);
-	for (terra::Species &s : h.content.species) {
-		terra::Niche &n = s.niche;
-		pkt >> s.name;
-		for (double *v : { &n.heat[0], &n.heat[1], &n.wet[0], &n.wet[1], &n.season[0], &n.season[1] })
-			*v = getDouble(pkt);
-		pkt >> n.seasonal >> n.bank >> n.shore;
-		u16 on;
-		pkt >> on;
-		s.on.resize(on);
-		for (content_t &c : s.on)
-			pkt >> c;
-		pkt >> s.trunk >> s.leaves;
-		terra::Shape &sh = s.shape;
-		pkt >> sh.axiom >> sh.rules_a >> sh.rules_b >> sh.rules_c >> sh.rules_d >> sh.trunk_type
-			>> sh.angle >> sh.iterations >> sh.random_level >> sh.thin_branches;
-	}
+	pkt >> h.content.leaf;
 	return h;
 }
 

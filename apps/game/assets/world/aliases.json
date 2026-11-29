@@ -131,7 +131,6 @@
 		"tf_world:plant_leaf": "core:plant_leaf",
 		"tf_world:plant_flesh": "core:plant_flesh",
 		"tf_world:plant_flower": "core:plant_flower",
-		"tf_world:growth": "core:growth",
-		"tf_world:sprig": "core:sprig"
+		"tf_world:growth": "core:growth"
 	}
 }

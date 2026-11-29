@@ -4,6 +4,7 @@
 #include "src/server/world/run/pile/piles.h"
 #include "src/shared/game/items/itemgroup.h"
 #include "src/shared/map/map.h"
+#include "src/shared/map/shapes_down.h"
 #include "src/server/world/run/ground/ground.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/game/content/nodedef.h"
@@ -30,10 +31,17 @@ Piles::Piles(Map &map, const NodeDefManager &ndef, std::function<void(v3s16)> ch
 
 std::optional<Piles::Cell> Piles::cell(v3s16 p)
 {
+	if (m_map.getNode(p).getContent() == CONTENT_IGNORE)
+		return std::nullopt;
+	return cell(p, m_map.solidShape(p));
+}
+
+std::optional<Piles::Cell> Piles::cell(v3s16 p, const std::optional<shape::Shape> &s)
+{
 	const MapNode n = m_map.getNode(p);
 	if (n.getContent() == CONTENT_IGNORE)
 		return std::nullopt;
-	if (const std::optional<shape::Shape> s = m_map.solidShape(p)) {
+	if (s) {
 		// cut or smoothed ground; or air the smoothed ground below rises into, the ground's
 		if (m_ndef.get(n).walkable)
 			return Cell{ *s, n };
@@ -57,8 +65,13 @@ std::optional<Piles::Region> Piles::read(v3s16 lo, v3s16 hi, content_t c, const 
 		for (s16 nx = 0; nx < nw; nx++) {
 			MapNode &made = r.node[size_t(nz) * nw + nx];
 			made = MapNode(c);
-			for (s16 y = 0; y < h; y++) {
-				std::optional<Cell> ce = cell(v3s16(lo.X + nx, lo.Y + y, lo.Z + nz));
+			// down the column: each ground top found once, not once for its node and again for the one over it (a
+			// region's shapes, each asked alone, were 10–20 ms spikes of a press: sprint 131)
+			ShapesDown down({ /*map*/ m_map, /*top*/ v3s16(lo.X + nx, hi.Y, lo.Z + nz) });
+			for (s16 y = h - 1; y >= 0; y--) {
+				const v3s16 p(lo.X + nx, lo.Y + y, lo.Z + nz);
+				const std::optional<shape::Shape> solid = down.next();
+				std::optional<Cell> ce = cell(p, solid);
 				if (!ce)
 					return std::nullopt; // not all loaded: no region (the press is dropped)
 				cells[y] = *ce;

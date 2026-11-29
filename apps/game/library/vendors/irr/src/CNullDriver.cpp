@@ -953,6 +953,16 @@ void CNullDriver::drawBuffers(const scene::IVertexBuffer *vb,
 }
 
 //! Draws the normals of a mesh buffer
+void CNullDriver::setInstances(const SInstance *instances, u32 count)
+{
+	os::Printer::log("setInstances: this driver can't draw instances (ask queryFeature(EVDF_INSTANCING))", ELL_ERROR);
+}
+
+void CNullDriver::drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count)
+{
+	os::Printer::log("drawInstanced: this driver can't draw instances (ask queryFeature(EVDF_INSTANCING))", ELL_ERROR);
+}
+
 void CNullDriver::drawMeshBufferNormals(const scene::IMeshBuffer *mb, f32 length, SColor color)
 {
 	const u32 count = mb->getVertexCount();
@@ -986,18 +996,26 @@ void CNullDriver::expireHardwareBuffers()
 {
 	// 10 - 30s at usual framerates
 	constexpr u16 DELETE_AFTER_UNUSED_FRAMES = 60 * 25;
+	// Terraverse: a sixteenth of them a frame, each counted sixteen frames on: the whole list each frame (every map
+	// block's, plant's and far tile's buffers, tens of thousands) was the main thread's dearest call (sprint 132)
+	constexpr size_t SLICES = 16;
 
-	for (size_t i = 0; i < HWBufferList.size(); ) {
-		auto *link = HWBufferList[i];
+	const size_t count = (HWBufferList.size() + SLICES - 1) / SLICES;
+	for (size_t n = 0; n < count && !HWBufferList.empty(); n++) {
+		if (ExpireCursor >= HWBufferList.size())
+			ExpireCursor = 0;
+		auto *link = HWBufferList[ExpireCursor];
+		const u16 unused = link->UnusedCounter;
+		link->UnusedCounter = unused > DELETE_AFTER_UNUSED_FRAMES ? unused : u16(unused + SLICES);
 
-		bool del = link->UnusedCounter++ >= DELETE_AFTER_UNUSED_FRAMES ||
+		bool del = unused >= DELETE_AFTER_UNUSED_FRAMES ||
 			!link->Buffer || link->Buffer->getReferenceCount() == 1;
 
-		// deleting can reorder, so don't advance in list
+		// deleting swaps the last into its place: look at this place again
 		if (del)
 			deleteHardwareBuffer(link);
 		else
-			i++;
+			ExpireCursor++;
 	}
 
 	FrameStats.HWBuffersActive = HWBufferList.size();

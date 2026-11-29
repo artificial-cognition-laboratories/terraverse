@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * The frame chart, as the engine's: one line, the target (60 fps) across the
  * middle, read two ways. A frame that made its target is above it, green, by
@@ -18,8 +19,8 @@ const TARGET_FPS = 60
 const TARGET_MS = 1000 / TARGET_FPS
 const MAIN = "Main"
 const WAIT = "Wait"
-const GOOD = "#4caf6a"
-const OVER = "#e0524f"
+const GOOD = PALETTE.good
+const OVER = PALETTE.bad
 const SPARE = "rgb(255 255 255 / 0.25)"
 
 const waitOf = (f: PerfFrame) => f.threads[MAIN]?.[WAIT] ?? 0
@@ -115,7 +116,7 @@ function draw() {
         return mid + Math.min(1, (TARGET_FPS - fps) / (TARGET_FPS - leastFps)) * half
     }
     // the spare time: solid green from the middle up to the line
-    g.fillStyle = "rgb(76 175 106 / 0.45)"
+    g.fillStyle = "rgb(111 174 134 / 0.45)"
     for (let i = 0; i < columns.length; i++) {
         const c = columns[i]!
         const y = yOf(c.work)
@@ -126,8 +127,8 @@ function draw() {
     // the line, green above the middle and red below (clipped each side)
     const line = (pick: (c: (typeof columns)[number]) => number, alpha: number) => {
         for (const [y0, y1, color] of [
-            [0, mid, `rgb(76 175 106 / ${alpha})`],
-            [mid, props.height, `rgb(224 82 79 / ${alpha})`],
+            [0, mid, `rgb(111 174 134 / ${alpha})`],
+            [mid, props.height, `rgb(208 106 98 / ${alpha})`],
         ] as const) {
             g.save()
             g.beginPath()

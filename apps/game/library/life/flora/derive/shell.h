@@ -1,0 +1,41 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#pragma once
+
+#include "library/life/flora/derive/mesh.h"
+#include <array>
+#include <cstdint>
+#include <map>
+#include <vector>
+
+namespace flora::mesh::shell {
+
+/*
+	A plant laid as voxels, drawn as its outside alone: what can't be seen
+	is filled, and the faces left merged where they lie flat together.
+
+	- Inside: a pocket no way out of is filled (the leaves behind leaves, all
+	  their faces drawn though none could be seen). Exact: nothing seen
+	  changes.
+	- Gaps: a crack narrower than two cells is filled too, as the leaves'
+	  voxels are at a sixteenth or a quarter of a block: from where a plant
+	  is drawn that fine, a crack a cell wide reads as leaves anyway.
+	- Faces of one part and one bone side by side in a plane are one quad
+	  (they ride the same bone, so they bend as one).
+*/
+using Cell = std::array<int32_t, 3>;
+
+enum class Fill : uint8_t { Inside, Gaps };
+
+struct Laid
+{
+	const std::map<Cell, Part> &cells;
+	const std::map<Cell, int32_t> &riding; // each cell's bone (−1 none)
+	float size;                            // a cell, blocks
+	std::array<float, 3> origin;           // cell 0's low corner, blocks
+};
+
+std::vector<Quad> faces(const Laid &laid, Fill fill);
+
+} // namespace flora::mesh::shell

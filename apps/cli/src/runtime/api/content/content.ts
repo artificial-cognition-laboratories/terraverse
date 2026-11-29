@@ -1,6 +1,8 @@
 import type { ChannelT } from "../../channel"
 import type { RunningT } from "../../running"
 import { Art } from "../art"
+import { Materials } from "../art/material"
+import { Shapes } from "../shape"
 import { checks } from "../checks"
 import { Blocks, type BlockRow } from "./blocks"
 import { Items, type ItemRow } from "./items"
@@ -13,12 +15,14 @@ export type ContentTable = {
     readonly media: readonly MediaFile[]
 }
 
-/** Content — what things are, declared while mods load and sealed after: the `content` and `art` globals. */
+/** Content — what things are, declared while mods load and sealed after: the `content`, `shape` and `art` globals. */
 export function Content(opts: { running: RunningT; channel: ChannelT }) {
     const media = Media({})
+    const materials = Materials({})
+    const shapes = Shapes({ materials: materials })
+    const art = Art({ running: opts.running, media: media, materials: materials, shapes: shapes })
     const blocks = Blocks({ running: opts.running, media: media })
-    const items = Items({ running: opts.running, media: media })
-    const art = Art({ running: opts.running, media: media })
+    const items = Items({ running: opts.running, media: media, art: art })
 
     const api = Object.freeze({
         blocks: Object.freeze({
@@ -41,7 +45,7 @@ export function Content(opts: { running: RunningT; channel: ChannelT }) {
         return { blocks: blocks.seal(), items: items.seal(), media: media.list() }
     }
 
-    return { api: api, art: art.api, seal: seal }
+    return { api: api, art: art.api, shape: shapes.api, seal: seal }
 }
 
 export type ContentT = ReturnType<typeof Content>

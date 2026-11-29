@@ -28,5 +28,7 @@ struct Mesh
 Mesh build(const figure::Bones &bones, const core::matrix4 &root);
 // Solid, unfogged, into whatever view and projection the driver holds.
 void draw(video::IVideoDriver *driver, const Mesh &mesh);
+// See-through, `alpha` (0..255) of it: a figure to compare another against, behind it.
+void ghost(video::IVideoDriver *driver, Mesh mesh, u8 alpha);
 
 } // namespace figure_mesh

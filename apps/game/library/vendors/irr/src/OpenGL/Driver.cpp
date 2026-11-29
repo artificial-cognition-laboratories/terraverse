@@ -203,6 +203,7 @@ COpenGL3DriverBase::COpenGL3DriverBase(const SIrrlichtCreationParameters &params
 COpenGL3DriverBase::~COpenGL3DriverBase()
 {
 	QuadIndexVBO.destroy();
+	InstanceVBO.destroy();
 	JointTransformsUBO.destroy();
 
 	deleteMaterialRenders();
@@ -656,6 +657,79 @@ void COpenGL3DriverBase::drawBuffers(const scene::IVertexBuffer *vb,
 		GL.BindBuffer(GL_ARRAY_BUFFER, 0);
 	if (hwidx)
 		GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+}
+
+// Terraverse: as drawBuffers, once per instance, each instance's world and light the attributes EVA_INSTANCE*
+void COpenGL3DriverBase::setInstances(const SInstance *instances, u32 count)
+{
+	if (!InstancingSupported) {
+		CNullDriver::setInstances(instances, count);
+		return;
+	}
+	// a buffer of its own each frame: written into in place (glBufferSubData), the driver waited for the GPU to be
+	// done with last frame's first; let go, the GPU keeps it till it is
+	InstanceVBO.destroy();
+	InstanceVBO.upload(instances, count * sizeof(SInstance), 0, GL_STREAM_DRAW, true);
+}
+
+void COpenGL3DriverBase::drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count)
+{
+	if (!mb || !count || !mb->getPrimitiveCount())
+		return;
+	if (!InstancingSupported) {
+		CNullDriver::drawInstanced(mb, first, count);
+		return;
+	}
+	const scene::IVertexBuffer *vb = mb->getVertexBuffer();
+	const scene::IIndexBuffer *ib = mb->getIndexBuffer();
+	// (on the GPU however small: instances can't be drawn from the CPU's memory, as a small buffer otherwise is)
+	const auto held = [this](const scene::HWBuffer *buf) {
+		SHWBufferLink *link = buf->MappingHint == scene::EHM_NEVER ? nullptr
+				: buf->Link ? reinterpret_cast<SHWBufferLink *>(buf->Link) : createHardwareBuffer(buf);
+		return static_cast<SHWBufferLink_opengl *>(link);
+	};
+	auto *hwvert = held(vb);
+	auto *hwidx = held(ib);
+	if (!hwvert || !hwidx || mb->getPrimitiveType() != scene::EPT_TRIANGLES) {
+		os::Printer::log("drawInstanced: only a buffer of triangles held on the GPU (EHM_STATIC) is drawn so", ELL_ERROR);
+		return;
+	}
+	updateHardwareBuffer(hwvert);
+	updateHardwareBuffer(hwidx);
+
+	// each instance's attributes from the instances set, from `first`, a step an instance (no base instance in GL 3.3:
+	// the pointers start at it instead)
+	const size_t from = (size_t)first * sizeof(SInstance);
+	GL.BindBuffer(GL_ARRAY_BUFFER, InstanceVBO.getName());
+	for (u32 c = 0; c < 4; c++) {
+		GL.EnableVertexAttribArray(EVA_INSTANCE0 + c);
+		GL.VertexAttribPointer(EVA_INSTANCE0 + c, 4, GL_FLOAT, GL_FALSE, sizeof(SInstance),
+				reinterpret_cast<void *>(from + offsetof(SInstance, world) + c * 4 * sizeof(f32)));
+		GL.VertexAttribDivisor(EVA_INSTANCE0 + c, 1);
+	}
+	GL.EnableVertexAttribArray(EVA_INSTANCE_LIGHT);
+	GL.VertexAttribPointer(EVA_INSTANCE_LIGHT, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(SInstance),
+			reinterpret_cast<void *>(from + offsetof(SInstance, light)));
+	GL.VertexAttribDivisor(EVA_INSTANCE_LIGHT, 1);
+
+	GL.BindBuffer(GL_ARRAY_BUFFER, hwvert->Vbo.getName());
+	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, hwidx->Vbo.getName());
+	const u32 primitives = mb->getPrimitiveCount();
+	CNullDriver::drawVertexPrimitiveList(nullptr, vb->getCount(), nullptr, primitives * count, vb->getType(),
+			scene::EPT_TRIANGLES, ib->getType());
+	setRenderStates3DMode();
+	auto &vTypeDesc = getVertexTypeDescription(vb->getType());
+	beginDraw(vTypeDesc, 0);
+	GL.DrawElementsInstanced(GL_TRIANGLES, primitives * 3, ib->getType() == EIT_32BIT ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT,
+			nullptr, count);
+	endDraw(vTypeDesc);
+
+	for (u32 a = EVA_INSTANCE0; a <= EVA_INSTANCE_LIGHT; a++) {
+		GL.VertexAttribDivisor(a, 0);
+		GL.DisableVertexAttribArray(a);
+	}
+	GL.BindBuffer(GL_ARRAY_BUFFER, 0);
+	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 
 IRenderTarget *COpenGL3DriverBase::addRenderTarget()

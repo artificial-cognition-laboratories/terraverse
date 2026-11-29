@@ -1,4 +1,4 @@
-import { err } from "../../../errors"
+import { reader } from "../read"
 import type { Rgba } from "../../../image"
 
 /** One pass of paint, checked: colours parsed, grids measured. */
@@ -15,6 +15,9 @@ export type Layer =
 /** A texture as art declares it, checked: what paint draws. */
 export type Spec = { readonly size: number; readonly layers: readonly Layer[] }
 
+const read = reader("ART_INVALID")
+const { invalid, hex } = read
+const readNumber = read.number
 const SIZES = [16, 32]
 const CLEAR = new Set([".", " "])
 const KEYS = ["fill", "noise", "grain", "speck", "rows", "border", "bevel", "outline"] as const
@@ -99,23 +102,6 @@ function colors(v: unknown, at: string, palette: Palette): Rgba[] {
     return v.map((c: unknown, i) => color(c, `${at}[${i}]`, palette))
 }
 
-function hex(v: unknown, at: string): Rgba {
-    const m = typeof v === "string" ? /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(v) : null
-    if (!m) throw invalid(`${at} is #rgb, #rrggbb or #rrggbbaa, not ${JSON.stringify(v)}`)
-    const h = m[1]!.length === 3 ? [...m[1]!].map(c => c + c).join("") : m[1]!
-    const n = (i: number) => parseInt(h.slice(i, i + 2), 16)
-    return [n(0), n(2), n(4), h.length === 8 ? n(6) : 255]
-}
-
-function readNumber(v: unknown, at: string, min: number, max: number): number {
-    if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max) throw invalid(`${at} is a number from ${min} to ${max}, not ${JSON.stringify(v)}`)
-    return v
-}
-
 function isObject(v: unknown): v is Record<string, unknown> {
     return typeof v === "object" && v !== null && !Array.isArray(v)
-}
-
-function invalid(detail: string) {
-    return err("ART_INVALID", { detail: detail })
 }

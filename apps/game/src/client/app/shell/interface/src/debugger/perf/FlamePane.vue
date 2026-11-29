@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PALETTE } from "../palette.ts"
 /**
  * The Flame tab: one capture, looked through locally. The minimap runs edge to
  * edge over its frames (frame time as a line) and holds the window the flame
@@ -32,7 +33,7 @@ const gesture = (act: () => void) => {
     moved.value++
 }
 
-const LINES: Line[] = [{ name: "Frame", color: "#e6e6ee", value: (f) => f.end - f.start, bold: true }]
+const LINES: Line[] = [{ name: "Frame", color: PALETTE.ink, value: (f) => f.end - f.start, bold: true }]
 const picked = ref<string | null>(null)
 
 const open = ref(false)

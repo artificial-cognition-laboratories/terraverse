@@ -550,6 +550,7 @@ void Client::step(float dtime)
 		// before processing them.
 		updateStaticLighting(player->getLighting().static_);
 
+		m_mesh_update_manager->takeAsked(&m_env.getMap()); // Terraverse
 		m_mesh_update_manager->takePrepared(&m_env.getMap()); // Terraverse
 		int num_processed_meshes = 0;
 		std::vector<v3s16> blocks_to_ack;
@@ -563,8 +564,12 @@ void Client::step(float dtime)
 		// one frame, 1.5 s. One mesh always goes, however big.
 		constexpr int MESHES_A_FRAME = 12;
 		constexpr u32 VERTICES_A_FRAME = 400'000;
+		// and by time (sprint 132): a mesh let go of is freed here too, and a burst of them was 18 ms
+		constexpr u64 ADOPT_US = 2000;
+		const u64 adopt_start = porting::getTimeUs();
 		u32 vertices_taken = 0;
-		while (num_processed_meshes < MESHES_A_FRAME && (num_processed_meshes == 0 || vertices_taken < VERTICES_A_FRAME)
+		while (num_processed_meshes < MESHES_A_FRAME && (num_processed_meshes == 0 ||
+					(vertices_taken < VERTICES_A_FRAME && porting::getTimeUs() - adopt_start < ADOPT_US))
 				&& m_mesh_update_manager->getNextResult(r))
 		{
 			num_processed_meshes++;
@@ -591,6 +596,7 @@ void Client::step(float dtime)
 					map.invalidateMapBlockMesh(block->mesh);
 				delete block->mesh;
 				block->mesh = nullptr;
+				block->meshes_made++;
 				block->solid_sides = r.solid_sides;
 				map.meshesChanged(); // Terraverse: the draw list (and the far view's edge) follow
 
@@ -959,7 +965,8 @@ void Client::ReceiveAll()
 {
 	NetworkPacket pkt;
 	u64 start_ms = porting::getTimeMs();
-	const u64 budget = m_state == LC_Ready ? 10 : 100;
+	// Terraverse: 4 ms in play (was 10): what's left waits a frame, rather than a frame waiting on it
+	const u64 budget = m_state == LC_Ready ? 4 : 100;
 
 	FATAL_ERROR_IF(!m_con, "Networking not initialized");
 	for (;;) {

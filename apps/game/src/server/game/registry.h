@@ -13,7 +13,7 @@ class Server;
 namespace sidecar { struct Content; }
 
 // The engine's own: the hand, the world's blocks and soils, the matter's, the planet's,
-// their aliases; and where the world's generated, its biomes and tree species. Throws
+// their aliases; and where the world's generated, its biomes. Throws
 // BaseException naming what's wrong in the data.
 void registerContent(Server *server);
 

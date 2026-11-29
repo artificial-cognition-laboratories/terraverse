@@ -262,6 +262,7 @@ void Map::setNode(v3s16 p, MapNode n)
 	MapBlock *block = getBlockNoCreate(blockpos);
 	v3s16 relpos = p - blockpos*MAP_BLOCKSIZE;
 	set_node_in_block(m_gamedef->ndef(), block, relpos, n);
+	m_changes++;
 }
 
 void Map::addNodeAndUpdate(v3s16 p, MapNode n,
@@ -291,6 +292,7 @@ void Map::addNodeAndUpdate(v3s16 p, MapNode n,
 		n.setLight(LIGHTBANK_DAY, oldnode.getLightRaw(LIGHTBANK_DAY, oldf), f);
 		n.setLight(LIGHTBANK_NIGHT, oldnode.getLightRaw(LIGHTBANK_NIGHT, oldf), f);
 		set_node_in_block(m_gamedef->ndef(), block, relpos, n);
+		m_changes++;
 
 		modified_blocks[blockpos] = block;
 	} else {
@@ -298,6 +300,7 @@ void Map::addNodeAndUpdate(v3s16 p, MapNode n,
 		n.setLight(LIGHTBANK_DAY, 0, f);
 		n.setLight(LIGHTBANK_NIGHT, 0, f);
 		set_node_in_block(m_gamedef->ndef(), block, relpos, n);
+		m_changes++;
 
 		// Update lighting
 		std::vector<std::pair<v3s16, MapNode> > oldnodes;
@@ -689,6 +692,7 @@ bool Map::setShape(v3s16 p, const shape::Shape &s)
 	if (s.empty())
 		throw BaseException("Map::setShape: an empty shape is the node removed");
 	block->m_shapes.set(p - bp * MAP_BLOCKSIZE, s);
+	m_changes++;
 	block->raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_SET_NODE);
 	MapEditEvent event;
 	event.type = MEET_SHAPE;
@@ -707,6 +711,7 @@ bool Map::keepShape(v3s16 p, const shape::Shape &s)
 	if (s.empty())
 		throw BaseException("Map::keepShape: an empty shape is the node removed");
 	block->m_shapes.keep(p - bp * MAP_BLOCKSIZE, s);
+	m_changes++;
 	block->raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_SET_NODE);
 	MapEditEvent event;
 	event.type = MEET_SHAPE;

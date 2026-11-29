@@ -87,7 +87,7 @@ button { display: flex; align-items: center; border: 0; background: none; color:
 .icon { justify-content: center; width: 26px; height: 26px; border-radius: 4px; }
 .icon:hover { color: var(--dt-ink); background: var(--dt-hover); }
 svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
-svg .dot { fill: #ff6b6b; stroke: none; }
+svg .dot { fill: var(--danger); stroke: none; }
 .view { flex: 1; min-height: 0; }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 40px 16px; color: var(--dt-dim); text-align: center; }
 .empty p { margin: 0; }

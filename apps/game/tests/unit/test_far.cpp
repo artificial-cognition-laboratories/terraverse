@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/unit/test.h"
+#include "src/shared/platform/system/filesys.h"
 #include "src/shared/base/exceptions.h"
 #include "library/world/terragen/src/code/worlds.h"
 
@@ -21,6 +22,7 @@
 #include "src/client/views/game/far/tiles/tiling.h"
 #include "src/server/world/generate/land/atlas_land.h"
 #include "src/client/views/game/far/land/terrain.h"
+#include "src/client/views/game/far/land/stands.h"
 #include "src/server/world/generate/land/terra_column.h"
 #include "library/world/planet/atlas.h"
 #include "src/shared/platform/network/networkpacket.h"
@@ -44,6 +46,8 @@ public:
 	void testTileIsTheAtlasLand();
 	void testABodysOwnLand();
 	void testNoHolesFromAbove();
+	void testNearAndFarForestsAgree();
+	void testKeptShapesAreTheShapes();
 };
 
 static TestFar g_test_instance;
@@ -55,6 +59,8 @@ void TestFar::runTests(IGameDef *gamedef)
 	TEST(testTileIsTheAtlasLand);
 	TEST(testABodysOwnLand);
 	TEST(testNoHolesFromAbove);
+	TEST(testNearAndFarForestsAgree);
+	TEST(testKeptShapesAreTheShapes);
 	TEST(testKeptTileIsTheTile);
 	TEST(testKeptTilesAreBounded);
 	TEST(testSketchStandsInForTheTile);
@@ -83,18 +89,13 @@ static Horizon horizon()
 	b.ore[0] = CONTENT_IGNORE;
 	for (size_t i = 1; i < std::size(b.ore); i++)
 		b.ore[i] = next++;
-	terra::Species oak{ "oak", { { -1, 1 }, { -1, 1 }, false, { 0, 0 }, false, false }, {}, 20, 21,
-		{ "FFFFA", "[&&fff][++&&fff][----&&fff]", "", "", "", "single", 45, 1, 0, true } };
-	for (const terra::BiomeBlocks &bb : b.biomes)
-		oak.on.push_back(bb.top);
-	h.content.species.push_back(oak);
+	h.content.leaf = next++;
 	return h;
 }
 
 void TestFar::testPacketRoundTrip()
 {
 	Horizon h = horizon();
-	h.content.species[0].niche.heat[0] = -0.123456789012345; // exact bits, not a rounding
 	NetworkPacket out(TOCLIENT_HORIZON, 0);
 	write(out, h);
 	// as it travels: the command, then the body
@@ -106,10 +107,7 @@ void TestFar::testPacketRoundTrip()
 	UASSERT(r.content.blocks.biomes[3].filler == h.content.blocks.biomes[3].filler);
 	UASSERT(r.content.blocks.rock[2] == h.content.blocks.rock[2] && r.content.blocks.soil == h.content.blocks.soil &&
 			r.content.blocks.soils[2][3] == h.content.blocks.soils[2][3]);
-	UASSERT(r.content.species.size() == 1 && r.content.species[0].name == "oak");
-	UASSERT(r.content.species[0].niche.heat[0] == h.content.species[0].niche.heat[0]);
-	UASSERT(r.content.species[0].shape.rules_a == h.content.species[0].shape.rules_a);
-	UASSERT(r.content.species[0].on == h.content.species[0].on);
+	UASSERT(r.content.leaf == h.content.leaf);
 }
 
 // An atlas planet as Terraverse's worlds are: its far view tiles its regions.
@@ -392,7 +390,6 @@ void TestFar::testNoHolesFromAbove()
 }
 
 static bool same(const MapNode &a, const MapNode &b) { return a.param0 == b.param0 && a.param1 == b.param1 && a.param2 == b.param2; }
-static bool same(const Run &a, const Run &b) { return a.low == b.low && a.high == b.high && same(a.node, b.node); }
 
 // Sprint 110: a far tile kept on disk reads back as the tile built, cell for
 // cell; a world with another horizon keeps its own (and reads none of these)
@@ -414,7 +411,13 @@ void TestFar::testKeptTileIsTheTile()
 		const Cell &a = built.cells[i], &b = kept->cells[i];
 		UASSERT(a.space == b.space && a.ground == b.ground && same(a.top, b.top) && a.top_end == b.top_end &&
 				a.filler_end == b.filler_end && same(a.filler, b.filler) && same(a.rock, b.rock) && a.water == b.water &&
-				same(a.liquid, b.liquid) && same(a.trunk, b.trunk) && same(a.canopy, b.canopy));
+				same(a.liquid, b.liquid) && a.crowns == b.crowns &&
+				a.undergrowth == b.undergrowth && a.undergrowth_share == b.undergrowth_share && a.canopy_share == b.canopy_share);
+	}
+	UASSERT(kept->plants.size() == built.plants.size());
+	for (size_t i = 0; i < built.plants.size(); i++) {
+		const PlantVoxel &a = built.plants[i], &b = kept->plants[i];
+		UASSERT(a.i == b.i && a.j == b.j && a.y == b.y && a.colour == b.colour && a.of == b.of);
 	}
 	Horizon other = h;
 	other.water_level++;
@@ -500,3 +503,77 @@ void TestFar::testKeptTilesAreBounded()
 	UASSERT(cache.load(roots[2]));
 }
 
+
+// A forest from afar is the trees standing there: the finest tile its trees stamped (Stands) and the next coarser one
+// its average (Generator::canopy) cover as much of the same ground with crowns, give or take, wherever there's a forest.
+void TestFar::testNearAndFarForestsAgree()
+{
+	const Horizon h = horizon();
+	const planet::Atlas atlas = planet::Atlas::resident(ATLAS);
+	const Generator gen(h, atlas, planet::Atlas::HOME);
+	const Tiling tiling(atlas.body(planet::Atlas::HOME));
+	const TileKey root = tiling.roots()[0];
+	// a cell's crowns: all of it under leaf voxels (each plant's, or their average's), else its shade's
+	const auto covered = [](const Cell &c) { return c.space ? 0.f : c.canopy_share / 255.f; };
+	const auto leaved = [](const Tile &t) {
+		std::set<std::pair<s32, s32>> out;
+		for (const PlantVoxel &v : t.plants)
+			if (v.of == PlantVoxel::Of::Crown)
+				out.insert({ v.i, v.j });
+		return out;
+	};
+	int forests = 0;
+	for (s32 z = 0; z < 24 && forests < 3; z++)
+		for (s32 x = 0; x < 24 && forests < 3; x++) {
+			// a coarse tile's first quarter, and the stamped tile there: only where there's a forest (found by the
+			// coarse one, cheap; the stamped one reads every column)
+			const TileKey coarse{ Stands::STAMPED + 1, x, z, root.face };
+			const Tile far = gen.build(coarse);
+			float coarse_cover = 0;
+			const std::set<std::pair<s32, s32>> averaged = leaved(far);
+			for (s32 j = 0; j < TILE / 2; j++)
+				for (s32 i = 0; i < TILE / 2; i++)
+					coarse_cover += averaged.count({ i, j }) ? 1.f : covered(far.at(i, j));
+			coarse_cover /= (TILE / 2) * (TILE / 2);
+			if (coarse_cover < 0.05f)
+				continue;
+			const Tile near = gen.build(TileKey{ Stands::STAMPED, x * 2, z * 2, root.face });
+			float fine_cover = 0;
+			const std::set<std::pair<s32, s32>> leaves = leaved(near);
+			for (s32 j = 0; j < TILE; j++)
+				for (s32 i = 0; i < TILE; i++)
+					fine_cover += leaves.count({ i, j }) ? 1.f : covered(near.at(i, j));
+			fine_cover /= TILE * TILE;
+			infostream << "far: forest at (" << x << ", " << z << "): stamped " << fine_cover << ", averaged " << coarse_cover << std::endl;
+			forests++;
+			UTEST(std::fabs(fine_cover - coarse_cover) < 0.3f, "tile (%d, %d): its trees cover %.2f of it, its average %.2f",
+					x, z, fine_cover, coarse_cover);
+		}
+	UASSERT(forests > 0); // (else no forest in the tiles looked at: nothing compared)
+}
+
+// A plant's shape kept between sessions (beside the kept tiles) is the shape made: a wood's tile built by a world
+// model that keeps them, and again by one that reads them back, has the same plants, and in less time.
+void TestFar::testKeptShapesAreTheShapes()
+{
+	const Horizon h = horizon();
+	const planet::Atlas atlas = planet::Atlas::resident(ATLAS);
+	const std::string shapes = getTestTempDirectory() + DIR_DELIM "shapes";
+	const Tiling tiling(atlas.body(planet::Atlas::HOME));
+	// the wood testNearAndFarForestsAgree finds: the first root's stamped tile under its level-4 (0, 4)
+	const TileKey wood{ Stands::STAMPED, 0, 8, tiling.roots()[0].face };
+	u64 from = porting::getTimeMs();
+	const Tile made = Generator(h, atlas, planet::Atlas::HOME, shapes).build(wood);
+	const u64 making = porting::getTimeMs() - from;
+	from = porting::getTimeMs();
+	const Tile read = Generator(h, atlas, planet::Atlas::HOME, shapes).build(wood);
+	const u64 reading = porting::getTimeMs() - from;
+	infostream << "far: a wood's tile, its plants made " << making << " ms, kept " << reading << " ms" << std::endl;
+	UASSERT(!made.plants.empty());
+	UASSERT(read.plants.size() == made.plants.size());
+	for (size_t i = 0; i < made.plants.size(); i++) {
+		const PlantVoxel &a = made.plants[i], &b = read.plants[i];
+		UASSERT(a.i == b.i && a.j == b.j && a.y == b.y && a.colour == b.colour && a.of == b.of);
+	}
+	UASSERT(reading < making);
+}

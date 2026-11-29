@@ -24,6 +24,7 @@ namespace home { class Home; }
 #include "src/client/app/shell/bridge/wiki.h"
 #include "src/client/app/shell/bridge/figure.h"
 #include "src/client/app/shell/bridge/motion.h"
+#include "src/client/app/shell/bridge/motion_preview.h"
 #include <memory>
 #endif
 
@@ -59,9 +60,10 @@ private:
 	InputHandler *input = nullptr;
 	MyEventReceiver *receiver = nullptr;
 #if USE_SHELL
-	std::unique_ptr<figure::Library> m_motion; // the figure's moves (motion.json): the wiki's, the menu's and the game's figures play it
+	std::unique_ptr<figure::Library> m_motion; // the figure's moves (assets/motion): the wiki's, the menu's and the game's figures play it
 	std::unique_ptr<shell::Shell> m_shell;
-	std::unique_ptr<shell::MotionPicks> m_motion_picks; // the Body tab's moves: after m_shell, gone before it
+	std::unique_ptr<shell::MotionPreview> m_motion_preview; // the Body tab's viewer: the same
+	std::unique_ptr<shell::MotionBrowser> m_motion_browser; // the Body tab's moves: after m_shell, gone before it
 	std::unique_ptr<shell::Wiki> m_wiki; // after m_shell: gone before it (it unregisters its verbs)
 	std::unique_ptr<shell::Figures> m_figures; // the same
 	std::unique_ptr<shell::LocalServers> m_local_servers; // what terra runs here: the Library lists them, the menu joins them

@@ -5,6 +5,7 @@
 
 #include "library/base/irr_v3d.h"
 #include "library/figure/skeleton.h"
+#include "library/geometry/voxels/voxels.h"
 #include <ISceneNode.h>
 #include <SColor.h>
 #include <functional>
@@ -57,6 +58,9 @@ public:
 	const std::optional<figure::Hit> &hit() const { return m_posing.hit(); }
 	// How it's posing: what it plays and how it was last posed (the debugger's Body tab shows it).
 	const figure::Posing &posing() const { return m_posing; }
+	void lift(float nodes) { m_lift = nodes; } // drawn this far above where it is (StepEase)
+	// Something in its right hand, at its true size (an item's voxels), or nothing. It moves with the hand.
+	void hold(const voxels::Voxels *thing);
 
 private:
 	struct Limb
@@ -74,5 +78,8 @@ private:
 	Limb m_hips, m_chest, m_head;
 	Limb m_thighs[2], m_shins[2], m_upper_arms[2], m_forearms[2], m_hands[2];
 	std::vector<scene::IMeshSceneNode *> m_boxes;
+	video::SColor m_light{ 255, 255, 255, 255 };   // the last light: what a thing picked up is lit by
+	scene::IMeshSceneNode *m_held = nullptr; // in the right hand's pivot; drawn and lit as a box is
 	figure::Posing m_posing;
+	float m_lift = 0;
 };

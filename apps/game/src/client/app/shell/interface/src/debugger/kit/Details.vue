@@ -41,8 +41,8 @@ dt { display: grid; gap: 2px; font-size: 11px; color: var(--dt-ink); }
 dd { display: flex; align-items: center; gap: 7px; min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 11px; color: var(--dt-ink); user-select: text; }
 .mono { font-family: ui-monospace, "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
 .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dt-faint); }
-.dot.up { background: #5fd17a; }
-.dot.warn { background: #e5a33b; }
+.dot.up { background: var(--alive); }
+.dot.warn { background: var(--dt-warn); }
 @container (max-width: 380px) {
     .row { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 }

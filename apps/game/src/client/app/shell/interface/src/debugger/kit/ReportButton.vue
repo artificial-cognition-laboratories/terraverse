@@ -47,7 +47,7 @@ async function run() {
 .icon { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 4px; background: none; color: var(--dt-dim); cursor: default; }
 .icon:hover:not(:disabled) { color: var(--dt-ink); background: var(--dt-hover); }
 .icon:disabled { opacity: 0.5; }
-.icon.done { color: #5fbf72; }
+.icon.done { color: var(--alive); }
 .icon.failed { color: var(--dt-error); }
 svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 </style>

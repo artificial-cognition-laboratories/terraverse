@@ -1,3 +1,4 @@
+import { PALETTE, SERIES } from "../palette.ts"
 import type { Sampled } from "./store.ts"
 
 /**
@@ -20,7 +21,7 @@ const systemBytes = (system: string, gpu: boolean | null) => (s: Sampled) =>
     sum(s.owners, (o) => (systemOf(o.name) === system && (gpu === null || o.gpu === gpu) ? o.bytes : 0))
 
 /** Fixed colours for the wholes' standing parts; systems take the zone palette's. */
-export const COLORS = { engine: "#4f9dff", chromium: "#e5a33b", sidecar: "#c678dd", unaccounted: "#5a5963", others: "#3a4656", free: "#22303d", swap: "#e0524f" } as const
+export const COLORS = { engine: PALETTE.accent, chromium: PALETTE.warn, sidecar: SERIES[3], unaccounted: PALETTE.quiet, others: PALETTE.deep, free: "#1a222e", swap: PALETTE.bad } as const
 
 /** RAM: the game's processes, stacked, out of the machine's whole. */
 export function ramBands(): Band[] {

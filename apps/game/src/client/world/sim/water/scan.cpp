@@ -27,6 +27,10 @@ Scan::Handover Scan::frame(const std::unordered_set<v3s16> &blocks, const std::u
 {
 	Grid &g = m_grid;
 	Handover handover;
+	// (placed by the water's thread, after the first frame: till then it has no tiles. Every tile's looked at once
+	// it's placed, so nothing marked meanwhile is missed)
+	if (!g.placed)
+		return handover;
 	const int per = g.per();
 	// the tiles a block lies over, found, not looked for (every tile for
 	// every block changed was thousands a frame as blocks came in)

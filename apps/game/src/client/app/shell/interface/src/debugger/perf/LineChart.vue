@@ -155,7 +155,7 @@ function draw() {
     g.textBaseline = "bottom"
     for (const b of props.budgets ?? []) {
         const by = Math.round(y(b.ms)) + 0.5
-        g.strokeStyle = "rgb(255 255 255 / 0.12)"
+        g.strokeStyle = "rgb(231 237 244 / 0.06)"
         g.setLineDash([3, 3])
         g.beginPath()
         g.moveTo(0, by)
@@ -193,14 +193,14 @@ function draw() {
     for (const m of props.marks ?? []) {
         if (m.ms < startMs || m.ms > endMs) continue
         const mx = Math.round(xOf(m.ms)) + 0.5
-        g.strokeStyle = "rgb(255 210 120 / 0.45)"
+        g.strokeStyle = "rgb(201 162 94 / 0.45)"
         g.setLineDash([2, 3])
         g.beginPath()
         g.moveTo(mx, 14)
         g.lineTo(mx, props.height)
         g.stroke()
         g.setLineDash([])
-        g.fillStyle = "rgb(255 210 120 / 0.7)"
+        g.fillStyle = "rgb(201 162 94 / 0.7)"
         g.font = "9px system-ui, sans-serif"
         g.textBaseline = "bottom"
         g.fillText(m.label, mx + 3, props.height - 2)

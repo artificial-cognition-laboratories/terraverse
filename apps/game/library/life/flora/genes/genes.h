@@ -1,0 +1,133 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#pragma once
+
+#include "library/world/terragen/src/base/fixed.h"
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+/*
+	The gene space: what a lineage is that climate never changes. Each gene
+	has its range and its word (GENES), so the wiki lists them without
+	knowing them; the presets are corners of the space, and a world's
+	lineages are drawn round them.
+*/
+namespace flora {
+
+using terragen::fix;
+using terragen::HALF;
+using terragen::ONE;
+using terragen::ratio;
+
+/*
+	A plant's genes: every way one plant differs from another, as numbers.
+	A tree is a tall woody one, a bush a short woody one, a grass a short
+	green one with strap leaves from its foot; a monstera a green one with
+	few great split leaves on long stalks. Nothing in the generator knows
+	those names: they're corners of this space (the presets, genes/presets.cpp).
+	Each gene has its range and its word (GENES), so the wiki lists them
+	without knowing them either.
+*/
+enum class Gene : uint8_t
+{
+	// the stems
+	Woody,      // 0 green and soft .. 1 wood
+	Fleshy,     // 0 .. 1 swollen with water (a cactus's stem)
+	Height,     // blocks, where it does best
+	Low,        // and where it barely grows, of that
+	Stems,      // from its foot
+	Splay,      // how far they lean out from each other, radians
+	Girth,      // a stem's radius at its foot, of the plant's height
+	Taper,      // 0 as thick at its top .. 1 to a point
+	Upright,    // −1 its stems arch over .. 1 they hold straight up
+	Wander,     // how much they kink as they go, 0..1
+	// how it branches
+	Levels,     // of branching off the stems: 0 none
+	Angle,      // a branch's off its parent, radians
+	PerNode,    // branches at a node
+	Spiral,     // the turn from one node to the next, of a full turn (0.5 alternate, 0.38 the golden spiral)
+	Internode,  // the gap between nodes, of the axis
+	Reach,      // a branch's length, of its parent's
+	Crown,      // −1 its low branches longest (a cone) .. 1 its high ones (an umbrella)
+	Bare,       // of the stem, from its foot, with nothing on it
+	Rise,       // how branches turn up (or, under 0, down) as they go
+	// leaves
+	Leafy,      // of each axis, from its tip, that bears leaves
+	Leaves,     // at a node
+	Size,       // a leaf's length, blocks (stalk not counted)
+	Stalk,      // its stalk's, of that
+	Width,      // its blade's, of its length
+	Widest,     // where along it that is, 0 its base .. 1 its tip
+	Point,      // how it closes to its tip: under 1 sharp, over 1 blunt
+	Heart,      // lobes back past its stalk, 0..1
+	Teeth,      // its edge's, 0..1
+	Lobes,      // how many on each side
+	Cut,        // how deep they go, of its half-width
+	Splits,     // slits in from its edge, 0..1 (a monstera's)
+	Holes,      // windows in it, 0..1
+	Compound,   // 0 one blade, 1 feathered (leaflets in rows), 2 a fan (leaflets from one point)
+	Leaflets,   // how many
+	Spread,     // a leaf's angle off its axis, radians
+	Droop,      // how far it bends down along its length
+	Curl,       // its sides cupped up (over 0) or rolled down
+	Thick,      // voxels deep
+	Variegate,  // of it in its second colour (a pale vein, stripes)
+	Terminal,   // a crowning cluster of leaves at each tip, 0..1 of a node's
+	// flowers
+	Bloom,      // how freely it flowers, 0..1
+	Head,       // a flower's size, blocks
+	Raised,     // held up on a stalk over the leaves, blocks
+	Count,
+};
+struct GeneInfo
+{
+	const char *id, *label, *group;
+	fix lo, hi;
+	fix usual; // where a preset says nothing
+	bool whole; // counted, not measured
+};
+extern const GeneInfo GENES[(int)Gene::Count];
+using Genome = std::array<fix, (int)Gene::Count>;
+
+// No single plant: a cover on the ground (moss, turf, lichen). Its own small generator.
+struct Cover
+{
+	bool on = false;
+	fix tufted = 0;  // 0 a smooth cushion .. 1 separate blades
+	fix flowers = 0; // of its blades, the share that flower
+};
+
+// A lineage's colours: what climate only shades.
+struct Colours
+{
+	uint32_t bark, leaf, vein, bloom, autumn; // 0xRRGGBB
+};
+
+// The kinds a lineage starts from (it's then its own). See genes/presets.cpp.
+struct Preset
+{
+	const char *id, *label, *group;
+};
+extern const std::vector<Preset> &presets();
+
+struct Lineage
+{
+	uint32_t seed;
+	std::string name; // its own, made of the world's syllables
+	int preset;
+	Genome genes;
+	Cover cover;
+	fix cold, dry;  // the least warmth and water it lives on (Strategy's)
+	fix shade;      // the least light
+	fix sodden;     // the most water: past it, it rots (over 1: never)
+	bool stores;    // it keeps water: a drought doesn't stunt it
+	bool evergreen; // it keeps its leaves whatever the year does
+	Colours colours;
+};
+// A world's lineages: one of each preset first, so every site has a taker, then more of any.
+std::vector<Lineage> lineages(uint32_t seed, int count);
+
+} // namespace flora

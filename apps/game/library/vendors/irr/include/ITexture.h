@@ -189,6 +189,11 @@ public:
 	//! Regenerates the mip map levels of the texture. */
 	virtual void regenerateMipMapLevels() = 0;
 
+	//! Terraverse: rows [first, first + count) of a 2D texture's first level written from `data` (count rows of its
+	//! width, in its own format, unconverted), without locking or uploading the rest. A texture written each frame
+	//! where only a few rows changed (the water's heights) uploaded the whole of itself.
+	virtual void writeRows(u32 first, u32 count, const void *data) = 0;
+
 	//! Get original size of the texture.
 	/** The texture is usually scaled, if it was created with an unoptimal
 	size. For example if the size was not a power of two. This method

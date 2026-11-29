@@ -121,6 +121,7 @@ void COpenGLES2Driver::initFeatures()
 	BlendMinMaxSupported = (Version.Major >= 3) || FeatureAvailable[IRR_GL_EXT_blend_minmax];
 	TextureMultisampleSupported = isVersionAtLeast(3, 1);
 	Texture2DArraySupported = Version.Major >= 3 || queryExtension("GL_EXT_texture_array");
+	InstancingSupported = Version.Major >= 3 && GL.DrawElementsInstanced && GL.VertexAttribDivisor;
 	// FIXME: on GLES the functions are suffixed, but our loader code ignores
 	// this and violates the spec (see #15830). This happens to work on Mesa
 	// nonetheless so continue allowing this useful debug feature there.

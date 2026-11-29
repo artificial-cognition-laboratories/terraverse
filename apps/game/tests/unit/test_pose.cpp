@@ -332,6 +332,7 @@ void TestPose::testRollGoesRound()
 void TestPose::testKeepsItsMomentum()
 {
 	movement::Gait run;
+	run.walk = 3.5f; // (a jog's numbers: what the rule does, whatever walking is)
 	run.run = 1.6f;
 	run.flow = 1.25f;
 	const float dt = 1 / 60.f;
