@@ -105,6 +105,11 @@ void Tiles::update(const Eye &eye)
 		TF_ZONE("Far view: install");
 		m_changed |= install();
 	}
+	if (!m_letting_go.empty()) {
+		TF_ZONE("Far view: old tiles let go");
+		const size_t n = std::min(m_letting_go.size(), LET_GO_EACH_FRAME);
+		m_letting_go.erase(m_letting_go.end() - n, m_letting_go.end());
+	}
 	if (m_coarse && based()) {
 		m_coarse.reset();
 		actionstream << "far: " << m_horizon.code << " coarse planet there; " << terragen::breakdown(terragen::making(m_horizon.code)) << std::endl;
@@ -438,7 +443,10 @@ bool Tiles::install()
 {
 	bool took = false;
 	while (m_budget.room(Budget::Work::Install)) {
-		std::optional<Workers::Result> result = m_workers->take();
+		std::optional<Workers::Result> result = [&] {
+			TF_ZONE("Far view: install, taken from workers");
+			return m_workers->take();
+		}();
 		if (!result)
 			return took;
 		took = true;
@@ -454,9 +462,18 @@ void Tiles::take(const TileKey &key, Packed &packed, bool sketch)
 	m_ram -= e.ram;
 	e.bytes = 0;
 	e.ram = 0;
+	// (what it drew before let go of a few a frame, not here: each its buffers deleted on the card)
+	for (auto &part : e.parts)
+		m_letting_go.push_back(std::move(part));
+	for (auto &q : e.quarters)
+		for (auto &part : q)
+			m_letting_go.push_back(std::move(part));
 	e.parts.clear();
 	for (auto &q : e.quarters)
 		q.clear();
+	std::optional<trace::Zone> made;
+	static const u32 MADE_ZONE = trace::intern("Far view: install, buffers made");
+	made.emplace(MADE_ZONE);
 	e.merged = packed.merged;
 	e.own = std::move(packed.own);
 	for (u8 q = 0; q < 4; q++)
@@ -473,6 +490,7 @@ void Tiles::take(const TileKey &key, Packed &packed, bool sketch)
 			e.quarters[part.quarter].push_back(buffer);
 		e.parts.push_back(std::move(buffer));
 	}
+	made.reset();
 	if (e.merged) {
 		TF_ZONE("Far view: install, quartered");
 		quarter(e, packed.quarterBoxes);
@@ -481,8 +499,10 @@ void Tiles::take(const TileKey &key, Packed &packed, bool sketch)
 	e.ram = e.bytes;
 	m_ram += e.ram;
 	m_stats.taken(key, sketch, e.bytes);
-	if (m_tint)
+	if (m_tint) {
+		TF_ZONE("Far view: install, painted");
 		paint(Key(key), e);
+	}
 	e.painted = m_tints;
 	// on the GPU now, in the install's time, painted: not as it's first
 	// drawn, where a burst of new tiles was tens of ms in one frame's draw
@@ -493,8 +513,10 @@ void Tiles::take(const TileKey &key, Packed &packed, bool sketch)
 			upload(*part); // (their indices: the vertices went with the tile's)
 	// on the card alone, unless it may be repainted in place: a tinted Tiles' coarse ones
 	// (few, and what stands in while the rest are built again painted: tint())
-	if (m_paint == Paint::Never || m_tiling.top(key.face) - key.level >= KEEP_COARSE)
+	if (m_paint == Paint::Never || m_tiling.top(key.face) - key.level >= KEEP_COARSE) {
+		TF_ZONE("Far view: install, released");
 		release(e);
+	}
 	if (m_coarse && !e.ready && key.level == m_tiling.top(key.face))
 		m_coarse->advance();
 	e.ready = true;

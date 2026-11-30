@@ -755,8 +755,19 @@ COpenGL3DriverBase::SNearRange COpenGL3DriverBase::putNear(const S3DVertexNear *
 	if (!NearArenaSupported)
 		return CNullDriver::putNear(vertices, vertexCount, indices, indexCount);
 	if (!Near)
-		Near = std::make_unique<NearArena>();
+		{
+		Near = std::make_unique<NearArena>(NearArenaSparse ? NearArena::Storage::Sparse : NearArena::Storage::Doubling);
+		os::Printer::log(NearArenaSparse ? "Near arena: sparse, backed as it fills" : "Near arena: doubling (no ARB_sparse_buffer)", ELL_INFORMATION);
+	}
 	return Near->put(vertices, vertexCount, indices, indexCount);
+}
+
+void COpenGL3DriverBase::writeNear(const SNearRange &range, u32 vertexFrom, const S3DVertexNear *vertices,
+		u32 vertexCount, u32 indexFrom, const u16 *indices, u32 indexCount)
+{
+	if (!Near)
+		return CNullDriver::writeNear(range, vertexFrom, vertices, vertexCount, indexFrom, indices, indexCount);
+	Near->write(range, vertexFrom, vertices, vertexCount, indexFrom, indices, indexCount);
 }
 
 void COpenGL3DriverBase::freeNear(const SNearRange &range)
@@ -766,18 +777,21 @@ void COpenGL3DriverBase::freeNear(const SNearRange &range)
 	Near->free(range);
 }
 
-u32 COpenGL3DriverBase::addGpuBuffer(size_t bytes)
+u32 COpenGL3DriverBase::addGpuBuffer(size_t bytes, E_GPU_BUFFER_START start)
 {
 	if (!NearArenaSupported)
-		return CNullDriver::addGpuBuffer(bytes);
+		return CNullDriver::addGpuBuffer(bytes, start);
 	GLuint name = 0;
 	GL.GenBuffers(1, &name);
 	if (!name)
 		throw std::runtime_error("addGpuBuffer: no buffer made");
 	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, name);
 	// (zeros written: ClearBufferData didn't take here, sprint 136)
-	const std::vector<u8> zeros(bytes, 0);
-	GL.BufferData(GL_SHADER_STORAGE_BUFFER, bytes, zeros.data(), GL_DYNAMIC_DRAW);
+	if (start == E_GPU_BUFFER_START::Zeroed) {
+		const std::vector<u8> zeros(bytes, 0);
+		GL.BufferData(GL_SHADER_STORAGE_BUFFER, bytes, zeros.data(), GL_DYNAMIC_DRAW);
+	} else
+		GL.BufferData(GL_SHADER_STORAGE_BUFFER, bytes, nullptr, GL_DYNAMIC_DRAW);
 	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 	GpuBufferSizes[name] = bytes;
 	return name;

@@ -144,6 +144,7 @@ static OptionList allowed_options;
 #if USE_SHELL
 #include "library/world/terragen/src/grid/grid.h"
 #include "library/world/terragen/src/base/progress.h"
+#include "library/world/terragen/src/base/parallel.h"
 #include <filesystem>
 #include "src/shared/platform/online/local.h"
 // Terraverse: built planet grids kept between runs, named by what they're
@@ -403,6 +404,7 @@ int main(int argc, char *argv[])
 		leave(run_dedicated_server(game_params, cmd_args) ? g_dedicated_exit : 1);
 
 #if CHECK_CLIENT_BUILD()
+	terragen::keepCoreForFrame(); // Terraverse (sprint 139): a core the workers leave for the frame's thread
 	retval = ClientLauncher(*home).run(game_params, cmd_args) ? 0 : 1;
 	// Terraverse: its mods' content changed; whoever started it starts it again
 	if (g_game_restart_for_mods)

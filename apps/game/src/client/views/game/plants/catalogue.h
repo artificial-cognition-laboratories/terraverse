@@ -126,6 +126,14 @@ private:
 		std::optional<NearHeld::Packed> packed;
 	};
 	std::vector<Ready> m_made;
+	// the one being put on the card, a share a frame (NearHeld::Putting): the main thread's
+	struct Putting
+	{
+		Ready ready;
+		NearHeld::Putting put;
+	};
+	std::optional<Putting> m_putting;
+	void adopt(Ready ready, std::shared_ptr<const NearHeld> near);
 	bool m_stopping = false;
 	std::set<Key> m_wanted; // asked for and not yet made: the workers make only these
 	std::mutex m_forests_lock;

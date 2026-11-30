@@ -328,5 +328,5 @@ void GpuBlocks::ensure(u32 &buffer, size_t &have, size_t bytes)
 	if (buffer)
 		o.driver->removeGpuBuffer(buffer);
 	have = std::max(bytes, have + have / 2);
-	buffer = o.driver->addGpuBuffer(have);
+	buffer = o.driver->addGpuBuffer(have, video::IVideoDriver::E_GPU_BUFFER_START::Zeroed);
 }

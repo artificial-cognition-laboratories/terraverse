@@ -51,12 +51,16 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 		return;
 	}
 	m_runner.wait(); // (idle: rethrows what it threw)
+	std::optional<trace::Zone> letting;
+	static const u32 LETTING_ZONE = trace::intern("Water: thread's taken in");
+	letting.emplace(LETTING_ZONE);
 	m_flat.letGo(m_done.let_go);
 	m_done.let_go.clear();
 	m_flat.letGo(m_done.scanned.let_go);
 	m_flat.taken(m_done.scanned.taken);
 	m_done.scanned = {};
 	m_ask.reset(); // (its blocks let go of here, on the main thread)
+	letting.reset();
 	if (m_draw)
 		m_draw->collect(map, daynight);
 
@@ -84,7 +88,10 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 		m_ask = m_scan.ask(blocks, all_changed, map, shown);
 		m_drops.pour(streams);
 	}
-	m_drops.fall(map, dtime);
+	{
+		TF_ZONE("Water: drops fall");
+		m_drops.fall(map, dtime);
+	}
 	{
 		TF_ZONE("Water: flat");
 		g_profiler->graphAdd("Water flat blocks", m_flat.rebuild(map, daynight, hurrying));
@@ -107,6 +114,7 @@ void Layer::run(const Frame &frame, float dtime, bool relight, const std::vector
 	if (m_ask) {
 		TF_ZONE("Water thread: scan");
 		m_done.scanned = m_scan.look(*m_ask, frame, micros());
+		m_ask->region->shed(); // (only its blocks left for the main thread)
 	}
 	{
 		TF_ZONE("Water thread: place");

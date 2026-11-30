@@ -111,7 +111,10 @@ void Found::step(ClientMap &map, v3f camera)
 		it->second.changed = ++m_generation;
 		it->second.waiting = m_asked.count(job.bp) > 0;
 	}
-	m_jobs.clear(); // (the blocks they held let go here, on the main thread)
+	{
+		TF_ZONE("Plants placed: let go");
+		m_jobs.clear(); // (the blocks they held let go here, on the main thread)
+	}
 	if (m_asked.empty())
 		return;
 	// the nearest asked, with the blocks round each held
@@ -124,6 +127,7 @@ void Found::step(ClientMap &map, v3f camera)
 	std::partial_sort(order.begin(), order.begin() + n, order.end(), [&](v3s16 a, v3s16 b) {
 		return (a * MAP_BLOCKSIZE - at).getLengthSQ() < (b * MAP_BLOCKSIZE - at).getLengthSQ();
 	});
+	TF_ZONE("Plants placed: handed");
 	for (size_t i = 0; i < n; i++) {
 		const auto it = m_asked.find(order[i]);
 		m_jobs.push_back(Job{ order[i], std::move(it->second), blocks::Around::of(map, order[i]), {} });
@@ -132,8 +136,10 @@ void Found::step(ClientMap &map, v3f camera)
 	const Place place({ /*ndef*/ o.ndef, /*atlas*/ map.getAtlas() });
 	m_runner.start([this, place] {
 		TF_ZONE("Plants placed");
-		for (Job &job : m_jobs)
+		for (Job &job : m_jobs) {
 			job.placed = place.block(job.bp, job.ask.plants, job.around);
+			job.around.shed(); // (only its blocks left for the main thread)
+		}
 	});
 }
 

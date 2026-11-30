@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/trace/trace.h"
+#include <optional>
 #include "src/client/world/frame/budget.h"
 #include "library/world/terragen/src/base/parallel.h"
 #include "src/client/views/game/plants/catalogue.h"
@@ -26,6 +27,7 @@ const s32 COARSE = 2; // a grain this coarse or coarser is made before finer one
 const float COARSE_FIRST = 1e6f; // nodes: what a coarse one's put ahead by, past any distance
 const size_t VERTICES_TAKEN = 400'000; // vertices put on the card a frame at most: uploading many at once stalls the GPU
 constexpr u64 TAKE_MOST_US = 4000; // the frame's slack they may take, at most
+constexpr size_t PUT_EACH_BYTES = 2u << 20; // written to the card at a time: ~0.7 ms
 const size_t MOST = 65532; // vertices a buffer holds (16-bit indices)
 
 
@@ -138,44 +140,52 @@ const NearHeld *Catalogue::near(const scene::IMesh *mesh) const
 
 void Catalogue::step(float dtime, frame::Budget &budget)
 {
-	// what's made taken in, each put on the card: as the frame's slack allows (sprint 138), one always however big, and
-	// never past so many vertices
+	// what's made taken in, each put on the card: as the frame's slack allows (sprint 138), a few MB at a time (139: a
+	// crown's 770 k vertices written at once was 10 ms), and never past so many vertices a frame
 	static const std::string TAKING = "plant meshes";
 	frame::Slice slice = budget.slice(TAKING, TAKE_MOST_US);
 	size_t vertices = 0, taken = 0;
+	std::optional<trace::Zone> taking;
+	static const u32 TAKING_ZONE = trace::intern("Plants: meshes taken");
+	taking.emplace(TAKING_ZONE);
 	while (vertices < VERTICES_TAKEN && slice.more()) {
-		Ready ready;
-		{
-			std::lock_guard<std::mutex> hold(m_lock);
-			if (m_made.empty())
-				break;
-			ready = std::move(m_made.front());
-			m_made.erase(m_made.begin());
-		}
-		taken++;
-		for (u32 b = 0; b < ready.mesh->getMeshBufferCount(); b++)
-			vertices += ready.mesh->getMeshBuffer(b)->getVertexCount();
-		const auto found = m_meshes.find(ready.key);
-		if (found != m_meshes.end()) { // (it may have been let go meanwhile)
-			Kept &kept = found->second;
-			if (kept.mesh)
-				m_near.erase(kept.mesh.get());
-			kept.mesh = std::move(ready.mesh);
+		if (!m_putting) {
+			Ready ready;
+			{
+				std::lock_guard<std::mutex> hold(m_lock);
+				if (m_made.empty())
+					break;
+				ready = std::move(m_made.front());
+				m_made.erase(m_made.begin());
+			}
+			if (!m_meshes.count(ready.key))
+				continue; // (let go of meanwhile)
+			taken++;
 			// (its colour's from its vertices: the texture's one colour, so none of its coordinates kept)
-			kept.near = ready.packed ? NearHeld::put(m_driver, *kept.mesh, *ready.packed) : nullptr;
-			if (kept.near)
-				m_near[kept.mesh.get()] = kept.near.get();
-			m_generation++;
-			kept.made = std::move(ready.made);
+			NearHeld::Putting put = ready.packed ? NearHeld::room(m_driver, *ready.mesh, *ready.packed) : NearHeld::Putting{};
+			m_putting.emplace(Putting{ std::move(ready), std::move(put) });
 		}
+		Putting &p = *m_putting;
+		if (p.put.held) {
+			TF_ZONE("Plants: mesh on the card");
+			const NearHeld::Wrote wrote = NearHeld::write(p.put, *p.ready.mesh, *p.ready.packed, PUT_EACH_BYTES);
+			vertices += wrote.vertices;
+			if (!wrote.done)
+				continue;
+		}
+		adopt(std::move(p.ready), std::move(p.put.held));
+		m_putting.reset();
 	}
+	taking.reset();
 	trace::count("Plants: meshes made [#]", (double)taken, trace::Fold::Sum);
+	trace::count("Plants: vertices taken [#]", (double)vertices, trace::Fold::Sum);
 	// (aged twice a second, not each frame: thousands of meshes walked each frame were a share of the main thread's)
 	m_aging += dtime;
 	if (m_aging < AGE_EVERY)
 		return;
 	const float aged = m_aging;
 	m_aging = 0;
+	TF_ZONE("Plants: meshes aged");
 	std::vector<Key> unwanted;
 	for (auto it = m_meshes.begin(); it != m_meshes.end();) {
 		it->second.idle += aged;
@@ -199,6 +209,23 @@ void Catalogue::step(float dtime, frame::Budget &budget)
 	}
 	std::lock_guard<std::mutex> hold(m_lock);
 	trace::count("Plants: meshes waiting [#]", (double)m_wanted.size(), trace::Fold::Last);
+}
+
+// A mesh made, and on the card (none: it can't be drawn from the arena), in place of what was kept for it
+void Catalogue::adopt(Ready ready, std::shared_ptr<const NearHeld> near)
+{
+	const auto found = m_meshes.find(ready.key);
+	if (found == m_meshes.end())
+		return; // (let go of meanwhile)
+	Kept &kept = found->second;
+	if (kept.mesh)
+		m_near.erase(kept.mesh.get());
+	kept.mesh = std::move(ready.mesh);
+	kept.near = std::move(near);
+	if (kept.near)
+		m_near[kept.mesh.get()] = kept.near.get();
+	m_generation++;
+	kept.made = std::move(ready.made);
 }
 
 void Catalogue::work()

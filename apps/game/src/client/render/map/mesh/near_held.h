@@ -31,6 +31,23 @@ public:
 	};
 	static std::optional<Packed> pack(const scene::IMesh &mesh, Coords coords);
 	static std::shared_ptr<const NearHeld> put(video::IVideoDriver *driver, const scene::IMesh &mesh, const Packed &packed);
+	// ... or put a share a frame (sprint 139: a crown of 770 k vertices was 10 ms written at once): its room taken,
+	// then written a few MB at a time till it's all there; drawn from only then. The mesh and what's packed are the
+	// caller's, kept till it's done.
+	struct Putting
+	{
+		std::shared_ptr<NearHeld> held; // (none: the driver keeps no arena)
+		size_t buffer = 0;              // the buffer being written, and how far
+		u32 vertex = 0, index = 0;
+	};
+	static Putting room(video::IVideoDriver *driver, const scene::IMesh &mesh, const Packed &packed);
+	// At most about `bytes` more written: whether it's all there now, and how many vertices this wrote
+	struct Wrote
+	{
+		bool done;
+		size_t vertices;
+	};
+	static Wrote write(Putting &putting, const scene::IMesh &mesh, const Packed &packed, size_t bytes);
 	~NearHeld();
 	NearHeld(const NearHeld &) = delete;
 	NearHeld &operator=(const NearHeld &) = delete;

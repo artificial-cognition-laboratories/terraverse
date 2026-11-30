@@ -793,6 +793,10 @@ public:
 	//! till freeNear. Only where queryFeature(EVDF_NEAR_ARENA).
 	virtual SNearRange putNear(const S3DVertexNear *vertices, u32 vertexCount, const u16 *indices, u32 indexCount) = 0;
 	virtual void freeNear(const SNearRange &range) = 0;
+	//! Terraverse (sprint 139): part of a range put with no data (putNear's pointers null: only its room taken)
+	//! written, from its `vertexFrom`th vertex and `indexFrom`th index, so a large mesh goes up over several frames
+	virtual void writeNear(const SNearRange &range, u32 vertexFrom, const S3DVertexNear *vertices, u32 vertexCount,
+			u32 indexFrom, const u16 *indices, u32 indexCount) = 0;
 	//! Terraverse: draws the runs in one call, under the current material and with the world transform the identity;
 	//! its shader reads each instance's attributes (EVA_INSTANCE*), as drawInstanced's, from `instances`.
 	virtual void drawNear(const SNearRun *runs, u32 count, const SInstance *instances, u32 instanceCount) = 0;
@@ -805,7 +809,9 @@ public:
 
 	//! Terraverse: work done on the GPU by compute shaders (where queryFeature(EVDF_NEAR_ARENA): OpenGL 4.3), on buffers
 	//! the driver keeps for it. A buffer's made zeroed, `bytes` long; each is named by what add gives.
-	virtual u32 addGpuBuffer(size_t bytes) = 0;
+	//! Terraverse (sprint 139): `zeroed` or left as it comes (a large one zeroed from the CPU was 50 ms)
+	enum class E_GPU_BUFFER_START { Zeroed, Undefined };
+	virtual u32 addGpuBuffer(size_t bytes, E_GPU_BUFFER_START start) = 0;
 	virtual void writeGpuBuffer(u32 buffer, size_t offset, const void *data, size_t bytes) = 0;
 	virtual void removeGpuBuffer(u32 buffer) = 0;
 	//! What a buffer holds, read back without waiting on the GPU: begun (a copy and a fence, after what's run so far),

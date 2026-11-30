@@ -44,6 +44,8 @@ public:
 	const std::optional<shape::Shape> &solidShape(v3s16 p);
 	// The rivers held: a worker's (`wait`: it may wait for a column's base; the scan's thread doesn't)
 	HeldWater held(bool wait) const { return { &m_rivers, m_surface, m_rises, wait }; }
+	// All but its blocks let go of, on the thread done with it (blocks::Around::shed): nothing's read after
+	void shed();
 
 private:
 	const NodeDefManager *m_ndef;

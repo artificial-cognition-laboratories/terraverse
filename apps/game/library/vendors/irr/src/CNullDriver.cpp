@@ -970,6 +970,11 @@ CNullDriver::SNearRange CNullDriver::putNear(const S3DVertexNear *, u32, const u
 	throw std::logic_error("putNear: this driver keeps no near arena (ask queryFeature(EVDF_NEAR_ARENA))");
 }
 
+void CNullDriver::writeNear(const SNearRange &, u32, const S3DVertexNear *, u32, u32, const u16 *, u32)
+{
+	throw std::logic_error("writeNear: this driver keeps no near arena");
+}
+
 void CNullDriver::freeNear(const SNearRange &)
 {
 	throw std::logic_error("freeNear: this driver keeps no near arena");
@@ -988,7 +993,7 @@ namespace
 }
 } // namespace
 
-u32 CNullDriver::addGpuBuffer(size_t) { noCompute("addGpuBuffer"); }
+u32 CNullDriver::addGpuBuffer(size_t, E_GPU_BUFFER_START) { noCompute("addGpuBuffer"); }
 void CNullDriver::writeGpuBuffer(u32, size_t, const void *, size_t) { noCompute("writeGpuBuffer"); }
 void CNullDriver::removeGpuBuffer(u32) { noCompute("removeGpuBuffer"); }
 u32 CNullDriver::addCompute(const char *) { noCompute("addCompute"); }

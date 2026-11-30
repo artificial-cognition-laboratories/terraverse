@@ -28,6 +28,11 @@ unsigned cores();
 // the driver's) doesn't want the core (Linux: SCHED_IDLE), so a machine that's
 // busy everywhere still draws on time. Once per thread.
 void background();
+// From now on, a worker made background() keeps off one core (Linux: the last this process may run on, where there are
+// four or more), so the frame's thread always finds one free (sprint 139: SCHED_IDLE workers sharing its core still took
+// a slice each, ~12 a frame, 3–14 ms of a slow frame). The client's, before its workers start; a server alone keeps
+// every core for generating.
+void keepCoreForFrame();
 
 // fn(part, begin, end) for PARTS slices of 0..n, in any order, on any thread.
 void parallelParts(int32_t n, const std::function<void(int32_t, int32_t, int32_t)> &fn);

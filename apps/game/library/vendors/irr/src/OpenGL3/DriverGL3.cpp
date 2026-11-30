@@ -68,6 +68,8 @@ void COpenGL3Driver::initFeatures()
 	Texture2DArraySupported = true;
 	InstancingSupported = isVersionAtLeast(3, 3) && GL.DrawElementsInstanced && GL.VertexAttribDivisor;
 	NearArenaSupported = InstancingSupported && isVersionAtLeast(4, 3) && GL.MultiDrawElementsIndirect && GL.CopyBufferSubData;
+	// Terraverse (sprint 139): the near arena reserved once and backed as it fills
+	NearArenaSparse = NearArenaSupported && queryExtension("GL_ARB_sparse_buffer") && GL.BufferStorage && GL.BufferPageCommitment;
 	KHRDebugSupported = isVersionAtLeast(4, 6) || queryExtension("GL_KHR_debug");
 	if (KHRDebugSupported)
 		MaxLabelLength = GetInteger(GL.MAX_LABEL_LENGTH);

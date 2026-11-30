@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/tiles/mask.h"
+#include "library/trace/trace.h"
+#include <optional>
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
 #include "library/world/planet/atlas.h"
 #include <IVideoDriver.h>
 #include <algorithm>
+#include <cstring>
 #include <limits>
 #include <optional>
 #include <string>
@@ -101,9 +104,15 @@ void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_bloc
 	m_planted = planted.generation;
 	m_eye_block = eye_block;
 	const s16 base = eye_block - BITS / 2;
-	drop();
+	// (a face's textures written again in place where it's the same size: each made anew and the old deleted ran to
+	// 4.5 ms, sprint 139; what's left over let go of at the end)
+	std::map<int, Face> old = std::move(m_faces);
+	m_faces.clear();
 
 	// each column by its region's grid
+	std::optional<trace::Zone> columning;
+	static const u32 COLUMNS_ZONE = trace::intern("Far view: mask, columns");
+	columning.emplace(COLUMNS_ZONE);
 	const std::vector<terragen::Atlas::Grid> &grids = m_atlas.body(m_body).grids();
 	std::map<int, std::vector<Column>> by;
 	for (const auto &[column, ys] : coverage.columns()) {
@@ -119,6 +128,8 @@ void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_bloc
 		by[face].push_back({ column, c->i, c->j, &ys });
 	}
 
+	columning.reset();
+	TF_ZONE("Far view: mask, textures");
 	for (const auto &[face, columns] : by) {
 		// a map block is 16 cells of its grid, from the same phase throughout (tiles
 		// sit on the grid's multiples of planet::Atlas::TILE, slots on whole blocks)
@@ -156,6 +167,28 @@ void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_bloc
 			if (planted.columns && planted.columns->count(c.at))
 				plants->setPixel((u32)ti, (u32)tj, video::SColor(255, 255, 255, 255));
 		}
+		if (const auto was = old.find(face); was != old.end() && was->second.width == width && was->second.height == height) {
+			const auto rewrite = [](video::ITexture *texture, video::IImage *from) {
+				void *to = texture->lock(video::ETLM_WRITE_ONLY);
+				if (!to)
+					throw BaseException("far view: the near world's mask couldn't be written");
+				std::memcpy(to, from->getData(), from->getImageDataSizeInBytes());
+				texture->unlock();
+			};
+			rewrite(was->second.texture, image);
+			rewrite(was->second.plants, plants);
+			image->drop();
+			plants->drop();
+			m_faces.emplace(face, Face{ was->second.texture, was->second.plants, ci0 * MAP_BLOCKSIZE + phase_i,
+					cj0 * MAP_BLOCKSIZE + phase_j, width, height, base });
+			old.erase(was);
+			continue;
+		}
+		if (const auto was = old.find(face); was != old.end()) { // (another size: its name's made anew)
+			m_driver->removeTexture(was->second.texture);
+			m_driver->removeTexture(was->second.plants);
+			old.erase(was);
+		}
 		// a texel is a column, never blended with its neighbour's
 		const bool mipmaps = m_driver->getTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS);
 		m_driver->setTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS, false);
@@ -169,6 +202,11 @@ void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_bloc
 		if (!texture || !planted_texture)
 			throw BaseException("far view: the near world's mask couldn't be made");
 		m_faces.emplace(face, Face{ texture, planted_texture, ci0 * MAP_BLOCKSIZE + phase_i, cj0 * MAP_BLOCKSIZE + phase_j, width, height, base });
+	}
+	TF_ZONE("Far view: mask, old let go");
+	for (auto &[_, f] : old) {
+		m_driver->removeTexture(f.texture);
+		m_driver->removeTexture(f.plants);
 	}
 }
 

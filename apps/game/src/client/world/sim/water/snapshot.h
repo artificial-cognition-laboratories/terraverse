@@ -52,6 +52,12 @@ public:
 	// Whether the grid draws p's liquid (only the block's nodes and those beside them are known)
 	bool owns(v3s16 p) const { return m_owned.count(p) > 0; }
 	HeldWater held() const { return m_region.held(/*wait*/ true); } // (the flat water's thread)
+	// All but its blocks let go of, on the thread done with it (Region::shed)
+	void shed()
+	{
+		m_region.shed();
+		std::unordered_set<v3s16>().swap(m_owned);
+	}
 
 private:
 	Region m_region; // the blocks round it

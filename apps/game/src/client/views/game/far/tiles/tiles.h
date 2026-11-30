@@ -257,6 +257,9 @@ private:
 	const Tiling m_tiling;
 	std::unique_ptr<Workers> m_workers;
 	std::map<Key, Entry> m_tiles;
+	// a retaken tile's old buffers, let go of a few a frame (sprint 139: each deleted on the card in its install)
+	std::vector<irr_ptr<TileBuffer>> m_letting_go;
+	static constexpr size_t LET_GO_EACH_FRAME = 8;
 	std::vector<Key> m_draw;
 	std::vector<std::pair<Key, s32>> m_behind; // a tile, and the child of it it stands in for
 	u32 m_frame = 0; // choosings so far (not frames: standing still, nothing's chosen, and nothing ages)

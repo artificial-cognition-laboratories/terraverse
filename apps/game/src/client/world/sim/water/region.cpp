@@ -29,6 +29,15 @@ Region::Region(Opts o) :
 						m_rivers.insert(*r);
 }
 
+void Region::shed()
+{
+	m_around.shed();
+	Rivers().swap(m_rivers);
+	m_rises.reset();
+	std::unordered_map<v3s16, std::optional<ground::Top>>().swap(m_surfaces);
+	std::unordered_map<v3s16, std::optional<shape::Shape>>().swap(m_solid);
+}
+
 std::optional<ground::Top> Region::groundTop(v3s16 p)
 {
 	// (as Map::groundTop, from what's held)

@@ -49,6 +49,9 @@ public:
 	std::optional<int> rise(v3s16 p) const;
 	// Its liquid (none: dry, or past what's held)
 	const fill::Fill *fill(v3s16 p) const;
+	// What it copied let go of, on the worker done reading it: only the blocks are left to let go on the main
+	// thread (sprint 139: freeing the copies there was 5–14 ms a frame). Nothing's read after.
+	void shed();
 
 private:
 	static constexpr s16 SIDE = 1, UP = 2;

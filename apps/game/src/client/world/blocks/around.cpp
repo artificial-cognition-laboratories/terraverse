@@ -58,6 +58,13 @@ Around::~Around()
 			b->refDrop();
 }
 
+void Around::shed()
+{
+	std::vector<std::shared_ptr<const shape::Shapes::Map>>().swap(m_shapes);
+	std::vector<ground::Rises>().swap(m_rises);
+	std::vector<fill::Fills>().swap(m_fills);
+}
+
 int Around::indexOf(v3s16 block) const
 {
 	const v3s16 d = block - m_low;

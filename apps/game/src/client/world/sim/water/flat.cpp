@@ -194,7 +194,10 @@ size_t Flat::rebuild(ClientMap &map, u32 daynight, bool hurrying)
 		return m_rebuild.size();
 	}
 	m_runner.wait(); // (idle: rethrows what it threw)
-	adopt();
+	{
+		TF_ZONE("Water: flat, adopted");
+		adopt();
+	}
 	static const std::string BUILDING = "water built";
 	frame::Slice slice = m_budget.slice(BUILDING, hurrying ? HURRIED_US : BUDGET_US);
 	for (v3s16 bp : m_rebuild) {
@@ -220,6 +223,7 @@ size_t Flat::rebuild(ClientMap &map, u32 daynight, bool hurrying)
 			for (Take &t : m_taking) {
 				TF_ZONE("Water flat: take");
 				t.taken = take::of(m_ndef, *t.region, t.blockpos, t.was, t.ground);
+				t.region->shed(); // (only its blocks left for the main thread)
 			}
 			TF_ZONE("Water flat: build");
 			s64 slowest = 0;
@@ -231,6 +235,7 @@ size_t Flat::rebuild(ClientMap &map, u32 daynight, bool hurrying)
 						*job.snapshot);
 				mesh->recalculateBoundingBox();
 				job.mesh = mesh;
+				job.snapshot->shed();
 				slowest = std::max(slowest, micros() - began);
 			}
 			trace::count("Water: flat slowest block [us]", slowest, trace::Fold::Max);
@@ -252,7 +257,10 @@ void Flat::adopt()
 				m_reflat.insert(t.blockpos + d);
 		forgetIfDry(t.blockpos);
 	}
-	m_taking.clear(); // (their blocks let go of here, on the main thread)
+	{
+		TF_ZONE("Water: flat, regions let go");
+		m_taking.clear(); // (their blocks let go of here, on the main thread)
+	}
 	for (Job &job : m_jobs) {
 		auto it = m_blocks.find(job.blockpos);
 		if (it == m_blocks.end() || !job.mesh)
@@ -262,6 +270,7 @@ void Flat::adopt()
 		it->second.mesh = std::exchange(job.mesh, nullptr);
 		it->second.mesh->setDirty();
 	}
+	TF_ZONE("Water: flat, snapshots let go");
 	dropJobs();
 }
 

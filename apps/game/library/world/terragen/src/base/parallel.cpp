@@ -33,12 +33,34 @@ unsigned cores()
 	return std::max(1u, std::thread::hardware_concurrency());
 }
 
+namespace {
+std::atomic<bool> g_keep_core{ false }; // (the process's: keepCoreForFrame)
+} // namespace
+
+void keepCoreForFrame()
+{
+	g_keep_core = true;
+}
+
 void background()
 {
 	thread_local bool done = false;
 	if (done)
 		return;
 	done = true;
+#if defined(__linux__)
+	if (g_keep_core) {
+		cpu_set_t set;
+		if (sched_getaffinity(0, sizeof set, &set) == 0 && CPU_COUNT(&set) >= 4) {
+			for (int c = CPU_SETSIZE - 1; c >= 0; c--)
+				if (CPU_ISSET(c, &set)) {
+					CPU_CLR(c, &set);
+					break;
+				}
+			sched_setaffinity(0, sizeof set, &set); // (a hint as the rest: where it can't, it runs anywhere)
+		}
+	}
+#endif
 	// (a hint: where it can't be lowered, it runs as it was)
 #if defined(_WIN32)
 	SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);

@@ -9,6 +9,7 @@
 #include "src/shared/base/constants.h"
 #include "src/shared/map/block/mapblock.h"
 #include "library/trace/trace.h"
+#include <optional>
 #include <IVideoDriver.h>
 #include <SViewFrustum.h>
 #include <algorithm>
@@ -62,6 +63,9 @@ void GpuDraw::draw(const Frame &f)
 	if (!m_spans.taken())
 		return;
 	// where each block's drawn this frame (one not drawn: its plants far off, culled)
+	std::optional<trace::Zone> placing;
+	static const u32 PLACING_ZONE = trace::intern("Plants: blocks placed");
+	placing.emplace(PLACING_ZONE);
 	std::vector<core::matrix4> worlds(m_blocks_at.size());
 	for (size_t b = 0; b < m_blocks_at.size(); b++) {
 		if (m_blocks_at[b] == NO_BLOCK)
@@ -73,6 +77,7 @@ void GpuDraw::draw(const Frame &f)
 	}
 	ensure(m_blocks, m_blocks_n, worlds.size() * sizeof(core::matrix4));
 	o.driver->writeGpuBuffer(m_blocks, 0, worlds.data(), worlds.size() * sizeof(core::matrix4));
+	placing.reset();
 	// what the plants want (the shader's picks: each species' details, and their nearest), asked a few times a second
 	// and read back a frame or two later, never waited for (sprint 138: worked out on the CPU, every plant, it was a
 	// spike); the catalogue's meshes looked up again whenever it's changed (a mesh let go of and another made where it
@@ -88,6 +93,7 @@ void GpuDraw::draw(const Frame &f)
 	if (o.catalogue.generation() != m_catalogue) {
 		m_catalogue = o.catalogue.generation();
 		resolve();
+		TF_ZONE("Plants: table");
 		table();
 	}
 	if (!m_command_count && !asking)
@@ -127,6 +133,7 @@ void GpuDraw::draw(const Frame &f)
 		m_wanted };
 	const u32 groups = (count + GROUP - 1) / GROUP;
 	// 0: the counts zeroed (and what's wanted), 1: chosen, 2: laid out, 3: placed
+	TF_ZONE("Plants: chosen and drawn");
 	const u32 zero_groups = (std::max(4 * m_command_count, asking ? LEVELS * kinds : 0u) + GROUP - 1) / GROUP;
 	for (int pass = 0; pass <= (m_command_count ? 3 : 1); pass++) {
 		params[0] = (f32)pass;
@@ -358,15 +365,17 @@ void GpuDraw::table()
 	ensure(m_counts, m_counts_n, std::max<size_t>(4 * m_command_count, 1) * sizeof(u32));
 }
 
-// A buffer at least `bytes` long (made anew, half as long again, when it isn't)
+// A buffer at least `bytes` long (made anew, twice as long, when it isn't)
 void GpuDraw::ensure(u32 &buffer, size_t &have, size_t bytes)
 {
 	if (buffer && have >= bytes)
 		return;
+	TF_ZONE("Plants: a buffer grown");
 	if (buffer)
 		o.driver->removeGpuBuffer(buffer);
-	have = std::max(bytes, have + have / 2);
-	buffer = o.driver->addGpuBuffer(have);
+	have = std::max(bytes, have * 2);
+	// (none read before it's written: the counts and what's wanted are zeroed by the shader's first pass)
+	buffer = o.driver->addGpuBuffer(have, video::IVideoDriver::E_GPU_BUFFER_START::Undefined);
 }
 
 } // namespace plants

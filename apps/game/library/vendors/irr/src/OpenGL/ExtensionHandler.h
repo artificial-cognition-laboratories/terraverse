@@ -186,6 +186,7 @@ public:
 	bool Texture2DArraySupported = false;
 	bool InstancingSupported = false; // Terraverse: drawInstanced
 	bool NearArenaSupported = false; // Terraverse: putNear, drawNear
+	bool NearArenaSparse = false;    // Terraverse: ... in a sparse buffer, never copied to grow
 	bool KHRDebugSupported = false;
 	bool RenderToFloatTextureSupported = false;
 	u32 MaxLabelLength = 0;

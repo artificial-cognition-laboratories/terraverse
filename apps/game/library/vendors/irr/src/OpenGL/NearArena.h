@@ -31,26 +31,37 @@ private:
 };
 
 // The blocks' meshes on the card, in one vertex buffer and one index buffer, so a frame's can be drawn in one call
-// (IVideoDriver::putNear, drawNear). Each grows, twice as long, when what's put doesn't fit (its contents copied
-// on the card).
+// (IVideoDriver::putNear, drawNear). Where the driver has sparse buffers (ARB_sparse_buffer) each is a long range
+// reserved once and backed a few pages at a time as it fills: nothing is ever copied (Terraverse, sprint 139: a
+// doubling copied on the card was a 37–45 ms frame at a gigabyte). Otherwise each grows twice as long when what's put
+// doesn't fit, its contents copied on the card.
 class NearArena
 {
 public:
-	NearArena();
+	enum class Storage { Sparse, Doubling };
+	explicit NearArena(Storage storage);
 	~NearArena();
 	NearArena(const NearArena &) = delete;
 	NearArena &operator=(const NearArena &) = delete;
 
 	IVideoDriver::SNearRange put(const S3DVertexNear *vertices, u32 vertexCount, const u16 *indices, u32 indexCount);
 	void free(const IVideoDriver::SNearRange &range);
+	// part of a range written (put with null data: its room only)
+	void write(const IVideoDriver::SNearRange &range, u32 vertexFrom, const S3DVertexNear *vertices, u32 vertexCount,
+			u32 indexFrom, const u16 *indices, u32 indexCount);
 	GLuint vertices() const { return m_vertices; }
 	GLuint indices() const { return m_indices; }
 	IVideoDriver::SNearHeld held() const;
 
 private:
 	// a span taken from `spans`, the buffer grown till it fits
-	u32 take(NearSpans &spans, GLuint &buffer, u32 count, u32 stride);
+	u32 take(NearSpans &spans, GLuint &buffer, size_t &committed, u32 count, u32 stride);
+	// sparse: so many more bytes of the reserved range backed (a whole number of pages), its spans grown to it
+	void commit(NearSpans &spans, GLuint buffer, size_t &committed, u32 stride);
 
+	Storage m_storage;
+	size_t m_page = 0; // sparse: the driver's page (bytes)
+	size_t m_vertices_committed = 0, m_indices_committed = 0; // sparse: bytes backed
 	GLuint m_vertices = 0, m_indices = 0;
 	NearSpans m_vertex_spans, m_index_spans;
 };

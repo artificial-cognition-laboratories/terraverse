@@ -75,8 +75,10 @@ public:
 	void drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count) override;
 	SNearRange putNear(const S3DVertexNear *vertices, u32 vertexCount, const u16 *indices, u32 indexCount) override;
 	void freeNear(const SNearRange &range) override;
+	void writeNear(const SNearRange &range, u32 vertexFrom, const S3DVertexNear *vertices, u32 vertexCount,
+			u32 indexFrom, const u16 *indices, u32 indexCount) override;
 	void drawNear(const SNearRun *runs, u32 count, const SInstance *instances, u32 instanceCount) override;
-	u32 addGpuBuffer(size_t bytes) override;
+	u32 addGpuBuffer(size_t bytes, E_GPU_BUFFER_START start) override;
 	void writeGpuBuffer(u32 buffer, size_t offset, const void *data, size_t bytes) override;
 	void removeGpuBuffer(u32 buffer) override;
 	void beginReadGpuBuffer(u32 buffer) override;
