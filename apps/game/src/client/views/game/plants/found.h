@@ -14,6 +14,8 @@ class ClientMap;
 class MapBlock;
 class NodeDefManager;
 
+namespace frame { class Budget; }
+
 namespace plants {
 
 /*
@@ -33,6 +35,7 @@ public:
 	struct Opts
 	{
 		const NodeDefManager *ndef;
+		frame::Budget &budget; // the frame's time for what can wait: the scan a share of it
 	};
 	explicit Found(Opts o) : o(o) {}
 

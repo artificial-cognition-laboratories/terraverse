@@ -53,6 +53,7 @@ private:
 	{
 		double spent = 0; // ms this frame
 		double usual = 0; // ms one costs, lately
+		int waited = 0;   // frames gone by with none done
 	};
 	std::array<Kind, (size_t)Work::Count> m_kinds{};
 	frame::Budget *m_shared;

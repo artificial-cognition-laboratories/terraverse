@@ -67,7 +67,7 @@ private:
 	void upload(const Frame &f);
 	void hold(v3s16 bp, const std::vector<Standing> &standing, u64 changed);
 	void release(v3s16 bp);
-	void ask(const Frame &f, const std::vector<core::matrix4> &worlds);
+	bool read();
 	void resolve();
 	void table();
 	void ensure(u32 &buffer, size_t &have, size_t bytes);
@@ -76,9 +76,9 @@ private:
 	u32 m_program = 0;
 	// the GPU's buffers, and how long each is (bytes)
 	u32 m_plants = 0, m_blocks = 0, m_species = 0, m_meshes = 0, m_commands = 0, m_counts = 0, m_chosen = 0,
-		m_instances = 0, m_hidden = 0;
+		m_instances = 0, m_hidden = 0, m_wanted = 0;
 	size_t m_plants_n = 0, m_blocks_n = 0, m_species_n = 0, m_meshes_n = 0, m_commands_n = 0, m_counts_n = 0,
-		m_chosen_n = 0, m_instances_n = 0, m_hidden_n = 0;
+		m_chosen_n = 0, m_instances_n = 0, m_hidden_n = 0, m_wanted_n = 0;
 	// what's found, as uploaded: each block's plants a span of slots, written again only when its plants change (all
 	// of them each time a block's did was 11 ms a time, twice a second, running into new land)
 	u64 m_found = ~0ull;
@@ -90,6 +90,7 @@ private:
 		u32 first, count; // its span of slots
 		u32 slot;         // its slot in m_blocks_at (and the blocks' buffer)
 		u64 changed;      // its plants' generation, as held
+		std::vector<u32> kinds; // the species of its plants, each once
 	};
 	std::unordered_map<v3s16, Held> m_held;
 	std::vector<v3s16> m_blocks_at;  // each block slot's (a free one's NO_BLOCK)
@@ -108,9 +109,11 @@ private:
 		int level;
 		float away; // its nearest plant's (nodes)
 	};
-	std::vector<Needed> m_needed; // what the plants are drawn at (ask), looked up in the catalogue by resolve
+	std::vector<Needed> m_needed; // what the plants are drawn at (the shader's, read back), looked up in the catalogue by resolve
 	bool m_needed_stale = true;
 	std::chrono::steady_clock::time_point m_asked{};
+	bool m_reading = false;  // an ask's read back begun, not read yet
+	u32 m_wanted_kinds = 0;  // the species it was asked of
 	std::unordered_set<v3s16> m_waiting;
 	u64 m_asks = 0;
 };

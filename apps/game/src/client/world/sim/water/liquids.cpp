@@ -25,7 +25,7 @@ Layer::Layer(Opts o) :
 	m_material(flatMaterial()),
 	m_gpu(runsOnGpu(o.smgr)),
 	m_grid(fineGrid()),
-	m_flat({ /*ndef*/ *o.ndef, /*grid*/ m_grid }),
+	m_flat({ /*ndef*/ *o.ndef, /*grid*/ m_grid, /*budget*/ o.budget }),
 	m_scan({ /*ndef*/ *o.ndef, /*grid*/ m_grid }),
 	m_base({ /*grid*/ m_grid }),
 	m_flow({ /*grid*/ m_grid }),
@@ -70,7 +70,10 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 	m_held_ground.clear();
 	all_changed.insert(changed.begin(), changed.end());
 	all_ground.insert(ground.begin(), ground.end());
-	const bool relight = m_flat.begin(all_changed, all_ground, map, shown, camera, daynight, dtime);
+	const bool relight = [&] {
+		TF_ZONE("Water: flat, begun");
+		return m_flat.begin(all_changed, all_ground, map, shown, camera, daynight, dtime);
+	}();
 
 	std::unordered_set<v3s16> blocks(all_changed);
 	blocks.insert(all_ground.begin(), all_ground.end());

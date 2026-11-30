@@ -25,6 +25,8 @@
 class IShaderSource;
 class ITextureSource;
 
+namespace frame { class Budget; }
+
 namespace plants {
 
 /*
@@ -82,7 +84,7 @@ public:
 	// it isn't, or it's been let go of.
 	const NearHeld *near(const scene::IMesh *mesh) const;
 	// Makes buffers of what the worker's finished, and lets go of meshes unasked for a while.
-	void step(float dtime);
+	void step(float dtime, frame::Budget &budget);
 	// Changes each time a mesh is made or let go of (what get() hands out may differ)
 	u64 generation() const { return m_generation; }
 	size_t size() const { return m_meshes.size(); }

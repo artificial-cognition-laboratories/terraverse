@@ -282,6 +282,8 @@ public:
 	u32 addGpuBuffer(size_t bytes) override;
 	void writeGpuBuffer(u32 buffer, size_t offset, const void *data, size_t bytes) override;
 	void removeGpuBuffer(u32 buffer) override;
+	void beginReadGpuBuffer(u32 buffer) override;
+	bool readGpuBuffer(u32 buffer, void *out, size_t bytes) override;
 	u32 addCompute(const char *source) override;
 	void removeCompute(u32 program) override;
 	void runCompute(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params, u32 paramVec4s, u32 groups) override;

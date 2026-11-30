@@ -68,6 +68,7 @@ public:
 
 	//! draws all scene nodes
 	void drawAll() override;
+	void setStepTimer(std::function<std::shared_ptr<void>(const char *step)> timer) override { StepTimer = std::move(timer); }
 
 	//! Adds a camera scene node to the tree and sets it as active camera.
 	//! \param position: Position of the space relative to its parent where the camera will be placed.
@@ -263,6 +264,9 @@ private:
 	u16 DebugDataMask = 0, DebugDataBits = 0;
 
 	E_SCENE_NODE_RENDER_PASS CurrentRenderPass;
+	// Terraverse: drawAll's steps timed (setStepTimer)
+	std::function<std::shared_ptr<void>(const char *)> StepTimer;
+	std::shared_ptr<void> timed(const char *step) const { return StepTimer ? StepTimer(step) : nullptr; }
 };
 
 } // end namespace video

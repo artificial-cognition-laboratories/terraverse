@@ -4,12 +4,14 @@
 #include "src/client/app/shell/host/inspectors.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
+#include "library/trace/trace.h"
 
 namespace shell {
 
 void Inspectors::add(const std::string &name, Inspector inspector)
 {
-	if (!m_inspectors.emplace(name, std::move(inspector)).second)
+	const u32 zone = trace::intern("Inspect: " + name);
+	if (!m_inspectors.emplace(name, Kept{ std::move(inspector), zone }).second)
 		throw BaseException("inspectors: '" + name + "' is already inspected");
 }
 
@@ -18,12 +20,15 @@ void Inspectors::remove(const std::string &name)
 	m_inspectors.erase(name);
 }
 
-Json::Value Inspectors::describe() const
+Json::Value Inspectors::describe(const std::string &tab) const
 {
 	Json::Value out(Json::objectValue);
-	for (const auto &[name, inspector] : m_inspectors) {
-		out[name] = inspector.describe();
-		out[name]["tab"] = inspector.tab;
+	for (const auto &[name, kept] : m_inspectors) {
+		if (kept.inspector.tab != tab)
+			continue;
+		trace::Zone zone(kept.zone);
+		out[name] = kept.inspector.describe();
+		out[name]["tab"] = tab;
 	}
 	return out;
 }
@@ -35,7 +40,7 @@ void Inspectors::act(const Json::Value &intent)
 	const auto it = m_inspectors.find(intent["name"].asString());
 	if (it == m_inspectors.end())
 		throw Refused("nothing called '" + intent["name"].asString() + "' is being inspected");
-	if (const std::optional<std::string> refused = it->second.act(intent["control"].asString(), intent["value"]))
+	if (const std::optional<std::string> refused = it->second.inspector.act(intent["control"].asString(), intent["value"]))
 		throw Refused(*refused);
 }
 

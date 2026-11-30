@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include "src/client/world/sim/water/take.h"
+#include "src/client/world/sim/water/region.h"
+
 #include "src/client/world/jobs/runner.h"
 #include "src/client/world/sim/water/faces.h"
 #include <memory>
@@ -14,6 +17,8 @@
 class ClientMap;
 class NodeDefManager;
 namespace video { class IVideoDriver; }
+
+namespace frame { class Budget; }
 
 namespace liquids {
 
@@ -37,6 +42,7 @@ public:
 	{
 		const NodeDefManager &ndef;
 		const Grid &grid;
+		frame::Budget &budget; // the frame's time for what can wait: its takes and builds a share of it
 	};
 	explicit Flat(Opts o);
 	~Flat();
@@ -68,9 +74,16 @@ private:
 		float rise = 0; // its river's, as it was drawn (nodes)
 	};
 
-	void take(v3s16 blockpos, ClientMap &map, bool ground);
-	void seaFaces(v3s16 p, Shown &s, ClientMap &map);
 	void forgetIfDry(v3s16 blockpos);
+	// A block's liquid to take, handed to the thread with the blocks round it (take::of), and what it found
+	struct Take
+	{
+		v3s16 blockpos;
+		bool ground;
+		std::unordered_map<u16, Shown> was;
+		std::unique_ptr<Region> region; // (let go of on the main thread: it holds blocks)
+		take::Taken taken;
+	};
 	// A block's build, handed to the thread: what it's built from, and what it made
 	struct Job
 	{
@@ -85,9 +98,12 @@ private:
 
 	const NodeDefManager &m_ndef;
 	const Grid &m_grid;
+	frame::Budget &m_budget;
 	Faces m_faces;
 	std::unordered_map<v3s16, Block> m_blocks;
 	std::unordered_set<v3s16> m_rebuild; // this frame's
+	// blocks whose liquid (or ground: the sea looked at again) changed, still to be taken: a frame's share each
+	std::unordered_map<v3s16, bool> m_to_take; // its ground's too
 	std::unordered_set<v3s16> m_relit;   // to draw again by the day's light, a few a frame
 	std::unordered_set<v3s16> m_reflat;  // to draw again: the grid took their liquid, or the last frame ran out of time
 	std::unordered_set<v3s16> m_unowned; // ... the grid let go of it: drawn again at once (else a gap)
@@ -101,6 +117,7 @@ private:
 	static constexpr float UNLOAD_EVERY = 0.5f;
 	u32 m_daynight = 0;  // the day's light it was last drawn by
 	std::vector<Job> m_jobs; // handed to m_runner; the main thread's again once it's idle
+	std::vector<Take> m_takes, m_taking; // to hand to it, and handed
 	jobs::Runner m_runner{ "Water flat" }; // last: stopped first
 };
 

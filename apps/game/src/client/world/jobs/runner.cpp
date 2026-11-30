@@ -7,7 +7,8 @@
 
 namespace jobs {
 
-Runner::Runner(std::string name) : m_name(std::move(name)), m_thread([this] { loop(); }) {}
+Runner::Runner(std::string name, Priority priority) :
+	m_name(std::move(name)), m_priority(priority), m_thread([this] { loop(); }) {}
 
 Runner::~Runner()
 {
@@ -48,7 +49,8 @@ bool Runner::idle()
 void Runner::loop()
 {
 	trace::nameThread(m_name);
-	terragen::background(); // the frame's thread first
+	if (m_priority == Priority::Background)
+		terragen::background(); // the frame's thread first
 	for (;;) {
 		std::function<void()> job;
 		{

@@ -225,7 +225,8 @@ void WorldView::step(float dtime, const Frame &frame)
 		m_sky->setFogColor(m_space->fog().value_or(video::SColor(0, 0, 0, 0))); // (no alpha: the sky's own)
 	// Terraverse: liquid lying in the world (sprint 81), drawn on its own
 	if (!m_liquids) {
-		m_liquids = make_irr<liquids::Layer>(liquids::Layer::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*ndef*/ m_client.ndef(), /*shaders*/ &m_shaders });
+		m_liquids = make_irr<liquids::Layer>(liquids::Layer::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*ndef*/ m_client.ndef(), /*shaders*/ &m_shaders,
+				/*budget*/ m_client.budget() });
 		if (m_inspectors)
 			m_inspectors->add("water", { /*describe*/ [this] { return m_liquids->inspect().describe(); },
 					/*act*/ [this](const std::string &control, const Json::Value &value) { return m_liquids->inspect().act(control, value); } });
@@ -247,6 +248,7 @@ void WorldView::step(float dtime, const Frame &frame)
 		ScopeProfiler water_timed(g_profiler, "Water all [us]", SPT_GRAPH_ADD, PRECISION_MICRO);
 		// rivers' columns worked out since (sprint 134): their blocks round the camera drawn again
 		if (liquids::RiverSurface *rivers = m_client.riverSurface()) {
+			TF_ZONE("Water: rivers learnt");
 			const s16 by = getContainerPos((s16)std::lround(m_camera.getPosition().Y / BS), MAP_BLOCKSIZE);
 			for (const v3s16 &column : rivers->takeLearnt())
 				for (s16 dy = -4; dy <= 4; dy++)

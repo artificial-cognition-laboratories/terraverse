@@ -630,7 +630,7 @@ private:
 	ItemVisualsManager *m_item_visuals_manager;
 
 	// Terraverse: 60 fps aimed for; between 1 and 4 ms a frame for what can wait
-	frame::Budget m_budget{ frame::Budget::Opts{ /*frame_us*/ 16'667, /*least_us*/ 1'000, /*most_us*/ 4'000 } };
+	frame::Budget m_budget{ frame::Budget::Opts{ /*frame_us*/ 16'667, /*margin_us*/ 2'000, /*least_us*/ 1'000, /*most_us*/ 10'000 } };
 	std::unique_ptr<MeshUpdateManager> m_mesh_update_manager;
 	RetiredMeshes m_retired_meshes; // Terraverse: old meshes freed a few a frame
 	MeshUploads m_mesh_uploads;     // Terraverse: new meshes sent to the card a buffer at a time

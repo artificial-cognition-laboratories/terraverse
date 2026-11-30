@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "library/base/irrlichttypes.h"
 #include <functional>
 #include <json/json.h>
 #include <map>
@@ -31,13 +32,18 @@ public:
 
 	void add(const std::string &name, Inspector inspector);
 	void remove(const std::string &name);
-	// Each one's description, by name
-	Json::Value describe() const;
+	// The description of each one a tab shows ("world", "body"), by name
+	Json::Value describe(const std::string &tab) const;
 	// A control used, from the page: { name, control, value }. Refused: no such one.
 	void act(const Json::Value &intent);
 
 private:
-	std::map<std::string, Inspector> m_inspectors;
+	struct Kept
+	{
+		Inspector inspector;
+		u32 zone; // its describing, as the trace names it ("Inspect: water")
+	};
+	std::map<std::string, Kept> m_inspectors;
 };
 
 } // namespace shell

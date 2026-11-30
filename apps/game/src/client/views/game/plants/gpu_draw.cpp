@@ -21,6 +21,7 @@ namespace {
 constexpr u32 GROUP = 64; // the shader's local_size_x
 constexpr int LEVELS = 5; // details, finest first: 16 voxels a node down to 1
 constexpr auto ASK_EVERY = std::chrono::milliseconds(250);
+constexpr auto READ_GIVE_UP = std::chrono::seconds(2); // an ask not read back by then is asked again
 constexpr u32 NONE = 0xFFFFFFFFu;
 const v3s16 NO_BLOCK(S16_MIN, S16_MIN, S16_MIN);
 
@@ -48,7 +49,7 @@ GpuDraw::GpuDraw(Opts o) :
 
 GpuDraw::~GpuDraw()
 {
-	for (u32 b : { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden })
+	for (u32 b : { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden, m_wanted })
 		if (b)
 			o.driver->removeGpuBuffer(b);
 	o.driver->removeCompute(m_program);
@@ -72,22 +73,24 @@ void GpuDraw::draw(const Frame &f)
 	}
 	ensure(m_blocks, m_blocks_n, worlds.size() * sizeof(core::matrix4));
 	o.driver->writeGpuBuffer(m_blocks, 0, worlds.data(), worlds.size() * sizeof(core::matrix4));
-	// the meshes each block's distance needs, a few times a second, and whenever the catalogue's changed
+	// what the plants want (the shader's picks: each species' details, and their nearest), asked a few times a second
+	// and read back a frame or two later, never waited for (sprint 138: worked out on the CPU, every plant, it was a
+	// spike); the catalogue's meshes looked up again whenever it's changed (a mesh let go of and another made where it
+	// was mustn't be drawn for it)
 	const auto now = std::chrono::steady_clock::now();
-	// (what each plant needs, a few times a second; the catalogue's meshes looked up again whenever it's changed: a mesh
-	// let go of and another made where it was mustn't be drawn for it)
-	if (now - m_asked >= ASK_EVERY || m_needed_stale) {
-		ask(f, worlds);
+	if (m_reading && read())
+		m_catalogue = ~0ull;
+	const bool asking = (!m_reading || now - m_asked >= READ_GIVE_UP) && (now - m_asked >= ASK_EVERY || m_needed_stale);
+	if (asking) {
 		m_asked = now;
 		m_needed_stale = false;
-		m_catalogue = ~0ull;
 	}
 	if (o.catalogue.generation() != m_catalogue) {
 		m_catalogue = o.catalogue.generation();
 		resolve();
 		table();
 	}
-	if (!m_command_count)
+	if (!m_command_count && !asking)
 		return;
 	std::vector<u32> hidden;
 	for (const v3s16 &foot : f.bent)
@@ -116,14 +119,26 @@ void GpuDraw::draw(const Frame &f)
 		params[12 + 4 * k] = p.Normal.X, params[13 + 4 * k] = p.Normal.Y, params[14 + 4 * k] = p.Normal.Z;
 		params[15 + 4 * k] = p.D;
 	}
-	const u32 buffers[] = { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden };
+	const u32 kinds = (u32)m_species_key.size();
+	ensure(m_wanted, m_wanted_n, std::max<size_t>(kinds, 1) * LEVELS * sizeof(u32));
+	params[36] = asking ? 1.f : 0.f;
+	params[37] = (f32)kinds;
+	const u32 buffers[] = { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden,
+		m_wanted };
 	const u32 groups = (count + GROUP - 1) / GROUP;
-	// 0: the counts zeroed, 1: chosen, 2: laid out, 3: placed
-	const u32 zero_groups = (4 * m_command_count + GROUP - 1) / GROUP;
-	for (int pass = 0; pass <= 3; pass++) {
+	// 0: the counts zeroed (and what's wanted), 1: chosen, 2: laid out, 3: placed
+	const u32 zero_groups = (std::max(4 * m_command_count, asking ? LEVELS * kinds : 0u) + GROUP - 1) / GROUP;
+	for (int pass = 0; pass <= (m_command_count ? 3 : 1); pass++) {
 		params[0] = (f32)pass;
-		o.driver->runCompute(m_program, buffers, 9, params, 10, pass == 0 ? zero_groups : pass == 2 ? 1 : groups);
+		o.driver->runCompute(m_program, buffers, 10, params, 10, pass == 0 ? zero_groups : pass == 2 ? 1 : groups);
 	}
+	if (asking) {
+		o.driver->beginReadGpuBuffer(m_wanted);
+		m_reading = true;
+		m_wanted_kinds = kinds;
+	}
+	if (!m_command_count)
+		return;
 	// each winding in one call
 	video::SMaterial material = *o.catalogue.instanced();
 	o.driver->setTransform(video::ETS_WORLD, core::matrix4());
@@ -186,7 +201,8 @@ void GpuDraw::hold(v3s16 bp, const std::vector<Standing> &standing, u64 changed)
 		m_slots.resize(m_spans.end(), none);
 		m_feet.resize(m_spans.end());
 	}
-	m_held[bp] = Held{ first, (u32)standing.size(), slot, changed };
+	Held &held = m_held[bp] = Held{ first, (u32)standing.size(), slot, changed, {} };
+	std::vector<u32> &kinds = held.kinds;
 	// (a block's plants are mostly a few species: each looked up only when it changes)
 	u64 last_species = ~0ull;
 	u32 species = 0;
@@ -203,6 +219,8 @@ void GpuDraw::hold(v3s16 bp, const std::vector<Standing> &standing, u64 changed)
 			}
 			species = s->second;
 		}
+		if (std::find(kinds.begin(), kinds.end(), species) == kinds.end())
+			kinds.push_back(species);
 		Plant &out = m_slots[first + k];
 		std::memcpy(out.local, p.local.pointer(), sizeof(out.local));
 		out.block = slot;
@@ -228,33 +246,29 @@ void GpuDraw::release(v3s16 bp)
 	m_free_blocks.push_back(held.slot);
 }
 
-// Each plant's detail as the GPU will pick it (plants_cull's rule, from its foot): which species are needed at which
-// detail, and how near the nearest of them is (the catalogue makes the nearest first). Only what's drawn is asked for.
-void GpuDraw::ask(const Frame &f, const std::vector<core::matrix4> &worlds)
+// What the shader said the plants want (asked a frame or two since), if it's here yet: each species' details, and how
+// near the nearest wanting it is (the catalogue makes the nearest first). Whether it was.
+bool GpuDraw::read()
 {
-	TF_ZONE("Plants: ask");
-	std::vector<std::array<float, LEVELS>> nearest(m_species_key.size());
-	for (auto &n : nearest)
-		n.fill(-1.f);
-	for (const Plant &p : m_slots) {
-		if (p.species == NONE)
-			continue;
-		// (its foot: its local's translation, in its block's world)
-		v3f foot(p.local[12], p.local[13], p.local[14]);
-		worlds[p.block].transformVect(foot);
-		const float away = (foot - f.eye).getLength() / BS;
-		if (away > ((p.flags & 2u) ? f.range + MAP_BLOCKSIZE : std::min(f.whole_most, f.range + MAP_BLOCKSIZE)))
-			continue;
-		const int level = std::clamp(f.sight.exponent(away) + 4, 0, LEVELS - 1);
-		float &at = nearest[p.species][level];
-		if (at < 0 || away < at)
-			at = away;
+	std::vector<u32> wanted((size_t)m_wanted_kinds * LEVELS);
+	if (wanted.empty() || !o.driver->readGpuBuffer(m_wanted, wanted.data(), wanted.size() * sizeof(u32))) {
+		if (wanted.empty())
+			m_reading = false;
+		return false;
 	}
+	TF_ZONE("Plants: wanted, read");
+	m_reading = false;
 	m_needed.clear();
-	for (u32 s = 0; s < nearest.size(); s++)
-		for (int level = 0; level < LEVELS; level++)
-			if (nearest[s][level] >= 0)
-				m_needed.push_back({ s, level, nearest[s][level] });
+	for (u32 s = 0; s < m_wanted_kinds; s++)
+		for (int level = 0; level < LEVELS; level++) {
+			const u32 bits = wanted[(size_t)s * LEVELS + level];
+			if (bits == NONE)
+				continue;
+			float away;
+			std::memcpy(&away, &bits, sizeof(away));
+			m_needed.push_back({ s, level, away });
+		}
+	return true;
 }
 
 // The needed meshes looked up (and asked for) in the catalogue: each the one made, or the nearest made meanwhile; a
@@ -273,9 +287,13 @@ void GpuDraw::resolve()
 	std::vector<bool> none(m_species_mesh.size());
 	for (size_t s = 0; s < m_species_mesh.size(); s++)
 		none[s] = std::none_of(m_species_mesh[s].begin(), m_species_mesh[s].end(), [](scene::IMesh *m) { return m; });
-	for (const Plant &p : m_slots)
-		if (p.species != NONE && none[p.species])
-			m_waiting.insert(m_blocks_at[p.block]);
+	// (by block, each its few species: not every plant)
+	for (const auto &[bp, held] : m_held)
+		for (u32 k : held.kinds)
+			if (none[k]) {
+				m_waiting.insert(bp);
+				break;
+			}
 	for (auto &levels : m_species_mesh)
 		for (int level = 0; level < LEVELS; level++)
 			for (int by = 1; !levels[level] && by < LEVELS; by++)

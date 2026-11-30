@@ -19,9 +19,10 @@ View::View(Opts o) :
 	scene::ISceneNode(o.smgr->getRootSceneNode(), o.smgr),
 	catalogue({ /*shaders*/ o.shaders, /*textures*/ o.textures,
 		/*driver*/ o.smgr->getVideoDriver() }),
-	found({ /*ndef*/ o.ndef }),
+	found({ /*ndef*/ o.ndef, /*budget*/ o.budget }),
 	touch({ /*catalogue*/ catalogue, /*driver*/ o.smgr->getVideoDriver() }),
-	draw({ /*catalogue*/ catalogue, /*found*/ found, /*touch*/ touch, /*voxel_pixels*/ o.voxel_pixels, /*budget*/ o.budget })
+	draw({ /*catalogue*/ catalogue, /*found*/ found, /*touch*/ touch, /*voxel_pixels*/ o.voxel_pixels, /*budget*/ o.budget }),
+	m_budget(o.budget)
 {
 	setAutomaticCulling(scene::EAC_OFF);
 }
@@ -33,7 +34,7 @@ void View::update(ClientMap &map, v3s16 offset, v3f camera, float range, const s
 	m_frame.offset = offset;
 	m_frame.camera = camera;
 	m_frame.range = range;
-	catalogue.step(dtime);
+	catalogue.step(dtime, m_budget);
 	m_frame.since_scan += dtime;
 	if (found.scanning() || m_frame.since_scan >= SCAN_EVERY) {
 		if (!found.scanning())

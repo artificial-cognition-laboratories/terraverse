@@ -79,6 +79,8 @@ public:
 	u32 addGpuBuffer(size_t bytes) override;
 	void writeGpuBuffer(u32 buffer, size_t offset, const void *data, size_t bytes) override;
 	void removeGpuBuffer(u32 buffer) override;
+	void beginReadGpuBuffer(u32 buffer) override;
+	bool readGpuBuffer(u32 buffer, void *out, size_t bytes) override;
 	u32 addCompute(const char *source) override;
 	void removeCompute(u32 program) override;
 	void runCompute(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params, u32 paramVec4s, u32 groups) override;
@@ -386,6 +388,14 @@ private:
 	OGLBufferObject NearInstanceVBO = OGLBufferObject(OGLBufferObject::TARGET_VBO);
 	GLuint NearCommands = 0;
 	std::unordered_map<u32, size_t> GpuBufferSizes; // Terraverse: addGpuBuffer's, as made
+	// Terraverse: a buffer's read back begun (beginReadGpuBuffer): its copy, and the fence it's done at
+	struct ReadBack
+	{
+		GLuint copy = 0;
+		size_t bytes = 0;
+		GLsync fence = nullptr;
+	};
+	std::unordered_map<u32, ReadBack> ReadBacks;
 	void initQuadsIndices(u32 max_vertex_count = 65536);
 
 	u16 MaxJointTransforms = 0;

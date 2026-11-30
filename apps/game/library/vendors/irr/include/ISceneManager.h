@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <functional>
+#include <memory>
+
 #include "IReferenceCounted.h"
 #include "irrArray.h"
 #include "vector3d.h"
@@ -306,6 +309,9 @@ public:
 	the scene is not only drawn when calling this, but also animated
 	by existing scene node animators, culling of scene nodes is done, etc. */
 	virtual void drawAll() = 0;
+
+	//! Terraverse: each step of drawAll timed by `timer` (the engine's trace): what it gives is held while the step runs
+	virtual void setStepTimer(std::function<std::shared_ptr<void>(const char *step)> timer) = 0;
 
 	//! Adds an external mesh loader for extending the engine with new file formats.
 	/** If you want the engine to be extended with

@@ -54,6 +54,7 @@ public:
 	Draw draw;
 
 private:
+	frame::Budget &m_budget; // (the catalogue's new meshes taken in by it)
 	struct Frame
 	{
 		ClientMap *map = nullptr;

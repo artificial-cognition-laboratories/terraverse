@@ -278,17 +278,16 @@ bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server,
 		Find if block is already in queue.
 		If it is, update the data and quit.
 	*/
-	for (QueuedMeshUpdate *q : m_queue) {
-		if (q->p == mesh_position) {
-			if (ack_block_to_server)
-				q->ack_list.push_back(p);
-			q->crack_level = m_client->getCrackLevel();
-			q->crack_pos = m_client->getCrackPos();
-			q->urgent |= urgent;
-			q->retrieveBlocks(map, mesh_grid.cell_size);
-			noteReads(*q);
-			return true;
-		}
+	if (const auto found = m_queued.find(mesh_position); found != m_queued.end()) {
+		QueuedMeshUpdate *q = found->second;
+		if (ack_block_to_server)
+			q->ack_list.push_back(p);
+		q->crack_level = m_client->getCrackLevel();
+		q->crack_pos = m_client->getCrackPos();
+		q->urgent |= urgent;
+		q->retrieveBlocks(map, mesh_grid.cell_size);
+		noteReads(*q);
+		return true;
 	}
 
 	/*
@@ -318,6 +317,7 @@ bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server,
 	}
 
 	// Put into queue, pointer moved from `q`.
+	m_queued[mesh_position] = q.get();
 	m_queue.push_back(q.release());
 
 	return true;
@@ -405,15 +405,14 @@ void MeshUpdateQueue::reAddBlock(MeshUpdateResult &r)
 		m_urgents.insert(mesh_position);
 
 	// Update if exists in queue
-	for (QueuedMeshUpdate *q : m_queue) {
-		if (q->p == mesh_position) {
-			for (auto p : r.ack_list)
-				q->ack_list.push_back(p);
-			q->urgent |= r.urgent;
-			// Do not retrieve blocks again, but make sure to drop our old ones
-			r.dropBlocks();
-			return;
-		}
+	if (const auto found = m_queued.find(mesh_position); found != m_queued.end()) {
+		QueuedMeshUpdate *q = found->second;
+		for (auto p : r.ack_list)
+			q->ack_list.push_back(p);
+		q->urgent |= r.urgent;
+		// Do not retrieve blocks again, but make sure to drop our old ones
+		r.dropBlocks();
+		return;
 	}
 
 	// Queue a new update
@@ -425,6 +424,7 @@ void MeshUpdateQueue::reAddBlock(MeshUpdateResult &r)
 	q->urgent = r.urgent;
 	q->map_blocks = std::move(r.map_blocks);
 
+	m_queued[mesh_position] = q.get();
 	m_queue.push_back(q.release());
 }
 
@@ -448,6 +448,7 @@ QueuedMeshUpdate *MeshUpdateQueue::pop()
 			if (m_inflight_blocks.find(q->p) != m_inflight_blocks.end())
 				continue;
 			m_queue.erase(i);
+			m_queued.erase(q->p);
 			m_urgents.erase(q->p);
 			m_inflight_blocks.insert(q->p);
 			result = q;
@@ -491,6 +492,9 @@ void MeshUpdateQueue::clear(bool finish)
 		}
 	}
 	m_queue = std::move(new_queue);
+	m_queued.clear();
+	for (QueuedMeshUpdate *q : m_queue)
+		m_queued[q->p] = q;
 }
 
 void MeshUpdateQueue::fillDataFromMapBlocks(QueuedMeshUpdate *q)
@@ -670,12 +674,7 @@ bool MeshUpdateQueue::coming(v3s16 p)
 		return true;
 	const v3s16 at = m_client->getMeshGrid().getMeshPos(p);
 	MutexAutoLock lock(m_mutex);
-	if (m_inflight_blocks.count(at))
-		return true;
-	for (const QueuedMeshUpdate *q : m_queue)
-		if (q->p == at)
-			return true;
-	return false;
+	return m_inflight_blocks.count(at) || m_queued.count(at);
 }
 
 void MeshUpdateManager::takePrepared(Map *map)

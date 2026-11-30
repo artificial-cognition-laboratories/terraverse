@@ -106,6 +106,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/near_held.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/snapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/region.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/take.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/retired_meshes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh_uploads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/parts.cpp

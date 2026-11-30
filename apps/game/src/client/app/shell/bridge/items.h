@@ -11,7 +11,7 @@
 
 class Client;
 struct ItemDefinition;
-namespace video { class IVideoDriver; }
+namespace video { class IVideoDriver; class IImage; }
 
 namespace shell {
 
@@ -53,6 +53,9 @@ private:
 	// A texture rendered to a file in `dir`: its shell://item/ URL.
 	std::string served(const std::string &texture, const std::string &file) const;
 	void writeIcon(const std::string &texture, const std::string &path) const;
+	// A plain file's top square alone (an animation's first frame), read without the rest: null when the texture
+	// isn't a plain PNG file, or is no taller than it's wide
+	video::IImage *firstFrame(const std::string &texture) const;
 
 	// The items the creative inventory lists, in order (computed once: the definitions are fixed in a session)
 	const std::vector<std::string> &listed();

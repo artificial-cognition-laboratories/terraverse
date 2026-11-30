@@ -10,12 +10,12 @@
 #include "src/client/app/shell/host/console.h"
 #include "src/client/app/shell/host/inspectors.h"
 #include "src/client/app/shell/host/underlays.h"
-#include "src/client/app/shell/host/process.h"
+#include "src/client/app/shell/host/feeds.h"
+#include "src/client/app/shell/host/captures.h"
 #include "src/client/app/shell/host/memory.h"
 #include "src/client/app/shell/host/perf_report.h"
 #include "src/client/render/renderingengine.h"
 #include <IOSOperator.h>
-#include "library/trace/marks.h"
 #include "src/client/app/shell/host/input.h"
 #include "src/client/app/shell/host/canvas.h"
 #include "src/client/app/shell/host/edge_glow.h"
@@ -27,10 +27,7 @@
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/porting.h"
 #include "library/trace/trace.h"
-#include "src/client/app/network/clientopcodes.h"
-#include "src/server/app/network/serveropcodes.h"
 #include <fstream>
-#include <unordered_map>
 #include <IEventReceiver.h>
 #include <IVideoDriver.h>
 #include <algorithm>
@@ -70,83 +67,6 @@ static const char *dockName(Dock dock)
 	throw BaseException("debugger: a dock without a name");
 }
 
-// The recorder counts in ns; the page in ms.
-static double ms(u64 ns)
-{
-	return ns / 1e6;
-}
-
-// Every thread's zones in [from, to], whole, for the page to look through on
-// its own: names once, and each thread's spans as one flat list, four numbers
-// a span (name, depth, start ms, end ms). Threads with none are listed too, so
-// a rail never comes and goes.
-static Json::Value zonesOver(u64 from, u64 to)
-{
-	Json::Value out;
-	Json::Value &names = out["names"] = Json::Value(Json::arrayValue);
-	Json::Value &tracks = out["tracks"] = Json::Value(Json::arrayValue);
-	std::unordered_map<u32, u32> index; // the recorder's name id to the page's
-	for (const trace::Track &track : trace::between(from, to)) {
-		Json::Value t;
-		t["thread"] = track.thread;
-		t["since"] = ms(track.since);
-		Json::Value &spans = t["spans"] = Json::Value(Json::arrayValue);
-		for (const trace::Span &span : track.spans) {
-			auto [it, fresh] = index.try_emplace(span.name, (u32)index.size());
-			if (fresh)
-				names.append(trace::nameOf(span.name));
-			spans.append(it->second);
-			spans.append(span.depth);
-			spans.append(ms(span.start));
-			spans.append(ms(span.end));
-		}
-		tracks.append(std::move(t));
-	}
-	return out;
-}
-
-// The message types' names, by number, each way ("" where a number is unused).
-static Json::Value messageNames()
-{
-	Json::Value out;
-	Json::Value &in = out["in"] = Json::Value(Json::arrayValue);
-	for (const ToClientCommandHandler &h : toClientCommandTable)
-		in.append(h.name ? h.name : "");
-	Json::Value &sent = out["out"] = Json::Value(Json::arrayValue);
-	for (const ServerCommandFactory &f : serverCommandFactoryTable)
-		sent.append(f.name ? f.name : "");
-	return out;
-}
-
-// The client's messages in [from, to], for the page to look through: six
-// numbers each (time ms, direction 0 in / 1 out, type, channel, reliable,
-// bytes), and each incoming one's payload head as hex.
-static Json::Value messagesOver(u64 from, u64 to)
-{
-	static const char HEX[] = "0123456789abcdef";
-	Json::Value out;
-	Json::Value &list = out["messages"] = Json::Value(Json::arrayValue);
-	Json::Value &heads = out["heads"] = Json::Value(Json::arrayValue);
-	for (const trace::net::Entry &e : trace::net::between(from, to)) {
-		list.append(ms(e.time));
-		list.append(e.dir == trace::net::Dir::In ? 0 : 1);
-		list.append(e.command);
-		list.append(e.channel);
-		list.append(e.reliable ? 1 : 0);
-		list.append(e.bytes);
-		std::string hex;
-		if (e.dir == trace::net::Dir::In) {
-			const size_t kept = std::min<size_t>(e.bytes, trace::net::HEAD);
-			for (size_t i = 0; i < kept; i++) {
-				hex += HEX[e.head[i] >> 4];
-				hex += HEX[e.head[i] & 15];
-			}
-		}
-		heads.append(hex);
-	}
-	return out;
-}
-
 // The game's page is index.html, or the dev server's root; the debugger's is beside it.
 static std::string besides(const std::string &url)
 {
@@ -165,19 +85,14 @@ struct Debugger::Impl
 	Input input;
 	Bridge bridge;
 	Console console;
-	u64 sent = 0; // the last log line the page has
-	u64 frame = 0; // the last frame the page has
-	u64 netEvent = 0; // the last connection event the page has
-	u64 markSeq = 0; // the last startup mark the page has
-	u64 memorySeq = 0; // the last memory sample the page has
-	u64 server_at = 0; // when the server was last described
-	Process process;
 	Memory memory{ Memory::Opts{ porting::path_user + DIR_DELIM "traces" } };
+	Feeds feeds{ Feeds::Opts{ /*bridge*/ bridge, /*console*/ console, /*memory*/ memory } };
+	u64 server_at = 0; // when the server was last described
 	std::function<Json::Value()> describeServer;
 	Inspectors inspectors;
 	Underlays underlays; // native views under its page (the Body tab's figure)
 	u64 inspect_at = 0; // when the inspected were last described
-	u64 perf_at = 0; // when frames were last sent
+	std::string tab; // the page's tab showing: only the World and Body tabs' inspectors are described, for theirs
 	CefRefPtr<CefMessageRouterBrowserSide> router;
 	CefRefPtr<Client> client;
 	CefRefPtr<CefBrowser> browser;
@@ -232,16 +147,12 @@ struct Debugger::Impl
 	{
 		bridge.on("ready", [this](const Json::Value &) {
 			ready = true;
-			sent = 0; // a fresh page has none of the log, the frames, or the events
-			frame = 0;
-			netEvent = 0;
-			markSeq = 0;
-			memorySeq = 0;
+			feeds.fresh(browser); // a fresh page has none of the log, the frames, or the events
 			server_at = 0;
 			sendDock();
 			Json::Value names;
 			names["kind"] = "net.names";
-			names["names"] = messageNames();
+			names["names"] = captures::messageNames();
 			bridge.send(browser, names);
 			return Json::Value();
 		});
@@ -253,7 +164,7 @@ struct Debugger::Impl
 			const double from = intent["from"].asDouble(), to = intent["to"].asDouble();
 			if (from < 0 || to < from)
 				throw Refused("perf.capture needs 0 <= from <= to");
-			return zonesOver((u64)(from * 1e6), (u64)(to * 1e6));
+			return captures::zones((u64)(from * 1e6), (u64)(to * 1e6));
 		});
 		bridge.onAsync("net.capture", [](const Json::Value &intent) {
 			if (!intent["from"].isNumeric() || !intent["to"].isNumeric())
@@ -261,7 +172,7 @@ struct Debugger::Impl
 			const double from = intent["from"].asDouble(), to = intent["to"].asDouble();
 			if (from < 0 || to < from)
 				throw Refused("net.capture needs 0 <= from <= to");
-			return messagesOver((u64)(from * 1e6), (u64)(to * 1e6));
+			return captures::messages((u64)(from * 1e6), (u64)(to * 1e6));
 		});
 		bridge.onAsync("perf.export", [](const Json::Value &) {
 			Json::Value out;
@@ -303,6 +214,13 @@ struct Debugger::Impl
 			inspect_at = 0; // (what it changed, shown at once)
 			return Json::Value();
 		});
+		bridge.on("debugger.tab", [this](const Json::Value &intent) {
+			if (!intent["tab"].isString())
+				throw Refused("debugger.tab needs a string 'tab'");
+			tab = intent["tab"].asString();
+			inspect_at = 0; // (a tab that shows some, at once)
+			return Json::Value();
+		});
 		bridge.on("debugger.drag", [this](const Json::Value &) {
 			dragging = true;
 			return Json::Value();
@@ -315,6 +233,7 @@ struct Debugger::Impl
 		router = CefMessageRouterBrowserSide::Create(routerConfig());
 		client = new Client(*canvas, viewport, opts.inbox, router, [this] {
 			ready = false;
+			feeds.gone();
 			capture(false);
 		});
 
@@ -348,146 +267,31 @@ struct Debugger::Impl
 		opts.capture(on);
 	}
 
-	// What's been logged since the page last heard, in one message.
-	void sendLog()
-	{
-		if (!ready)
-			return;
-		u64 last;
-		Json::Value lines = console.since(sent, last);
-		if (lines.empty())
-			return;
-		sent = last;
-		Json::Value message;
-		message["kind"] = "debugger.log";
-		message["lines"] = std::move(lines);
-		bridge.send(browser, message);
-	}
-
-	// The frames ended since the page last heard, about 27 times a second:
-	// often enough that the Live charts move smoothly, each message a frame or two.
-	void sendPerf()
-	{
-		const u64 at = trace::now();
-		if (!ready || at - perf_at < 37'000'000)
-			return;
-		perf_at = at;
-		const std::vector<trace::Frame> frames = trace::framesSince(frame);
-		if (frames.empty())
-			return;
-		Json::Value list(Json::arrayValue);
-		Json::Value units(Json::objectValue);
-		for (const trace::Frame &f : frames) {
-			Json::Value out;
-			out["id"] = (Json::UInt64)f.id;
-			out["start"] = ms(f.start);
-			out["end"] = ms(f.end);
-			Json::Value &threads = out["threads"] = Json::Value(Json::objectValue);
-			for (const trace::Frame::Thread &thread : f.threads) {
-				Json::Value &parts = threads[thread.thread] = Json::Value(Json::objectValue);
-				for (const auto &[name, took] : thread.parts)
-					parts[trace::nameOf(name)] = ms(took);
-			}
-			// what the client sent and received: five numbers a type (type, 0 in / 1 out, count, bytes, largest)
-			Json::Value &net = out["net"] = Json::Value(Json::arrayValue);
-			for (const trace::net::Total &t : f.net) {
-				net.append(t.command);
-				net.append(t.dir == trace::net::Dir::In ? 0 : 1);
-				net.append(t.count);
-				net.append((Json::UInt64)t.bytes);
-				net.append(t.largest);
-			}
-			Json::Value &counters = out["counters"] = Json::Value(Json::objectValue);
-			for (const auto &[id, value] : f.counters) {
-				const std::string &name = trace::nameOf(id);
-				counters[name] = value;
-				if (!units.isMember(name))
-					units[name] = trace::unitOf(id);
-			}
-			list.append(std::move(out));
-		}
-		frame = frames.back().id;
-		Json::Value message;
-		message["kind"] = "perf.frames";
-		message["frames"] = std::move(list);
-		message["units"] = std::move(units);
-		bridge.send(browser, message);
-
-		const std::vector<trace::net::Event> events = trace::net::eventsSince(netEvent);
-		if (!events.empty()) {
-			Json::Value said;
-			said["kind"] = "net.events";
-			Json::Value &list = said["events"] = Json::Value(Json::arrayValue);
-			for (const trace::net::Event &e : events) {
-				Json::Value one;
-				one["time"] = ms(e.time);
-				one["what"] = e.what;
-				one["command"] = e.command;
-				list.append(std::move(one));
-			}
-			netEvent = events.back().seq;
-			bridge.send(browser, said);
-		}
-	}
-
-	// A few times a second: what the World tab inspects
+	// A few times a second, while the World or Body tab shows: what that tab inspects. It reads the game, so it's
+	// built here, on the main thread; and only for the tab shown (every tab's, before: up to 23 ms a frame).
 	void sendInspectors()
 	{
 		const u64 at = trace::now();
-		if (!ready || (inspect_at && at - inspect_at < 250'000'000))
+		if (!ready || (tab != "world" && tab != "body") || (inspect_at && at - inspect_at < 250'000'000))
 			return;
+		TF_ZONE("Debugger: inspectors");
 		inspect_at = at;
 		Json::Value message;
 		message["kind"] = "inspect.state";
-		message["inspectors"] = inspectors.describe();
+		message["tab"] = tab;
+		message["inspectors"] = inspectors.describe(tab);
 		bridge.send(browser, message);
 	}
 
-	// The memory samples taken since the page last heard: ten a second, sent as they come.
-	void sendMemory()
-	{
-		if (!ready)
-			return;
-		Memory::Since memories = memory.since(memorySeq);
-		if (memories.samples.empty())
-			return;
-		memorySeq = memories.newest;
-		Json::Value sampled;
-		sampled["kind"] = "memory.samples";
-		sampled["samples"] = std::move(memories.samples);
-		bridge.send(browser, sampled);
-	}
-
-	// Once a second: the server (local, or what's known of a remote one), the
-	// process, and any startup marks the page hasn't had.
-	void sendServer()
+	// Once a second: the server, described here (it reads the game), handed to the feeds to send.
+	void describe()
 	{
 		const u64 at = trace::now();
 		if (!ready || (server_at && at - server_at < 1'000'000'000))
 			return;
+		TF_ZONE("Debugger: server described");
 		server_at = at;
-		Json::Value message;
-		message["kind"] = "server.summary";
-		message["server"] = describeServer ? describeServer() : Json::Value();
-		message["process"] = process.sample();
-		bridge.send(browser, message);
-
-		const std::vector<trace::Mark> marks = trace::marksSince(markSeq);
-		if (marks.empty())
-			return;
-		Json::Value said;
-		said["kind"] = "server.marks";
-		Json::Value &list = said["marks"] = Json::Value(Json::arrayValue);
-		for (const trace::Mark &m : marks) {
-			Json::Value one;
-			one["lane"] = m.lane;
-			one["what"] = m.what;
-			one["start"] = ms(m.start);
-			one["end"] = ms(m.end);
-			list.append(std::move(one));
-		}
-		markSeq = marks.back().seq;
-		bridge.send(browser, said);
+		feeds.server(describeServer ? describeServer() : Json::Value());
 	}
 
 	// Its page made at the panel's size for this window, hidden until opened.
@@ -503,6 +307,7 @@ struct Debugger::Impl
 	void hide()
 	{
 		open = false;
+		feeds.shown(false);
 		dragging = false;
 		capture(false); // the game has its keys back
 		browser->GetHost()->WasHidden(true);
@@ -517,6 +322,7 @@ Debugger::~Debugger()
 {
 	if (!m->browser)
 		return;
+	m->feeds.gone(); // (nothing more sent to a page going)
 	m->browser->GetHost()->CloseBrowser(true);
 	while (!m->client->closed()) {
 		m->opts.pump.work();
@@ -577,6 +383,7 @@ void Debugger::toggle(core::dimension2du window)
 	}
 	load(window);
 	m->open = true;
+	m->feeds.shown(true);
 	m->browser->GetHost()->WasHidden(false);
 }
 
@@ -606,10 +413,7 @@ void Debugger::draw(core::dimension2du window)
 		m->viewport.height = panel.getHeight();
 		m->browser->GetHost()->WasResized();
 	}
-	m->sendLog();
-	m->sendPerf();
-	m->sendServer();
-	m->sendMemory();
+	m->describe();
 	m->sendInspectors();
 	// the night (theme.css: --night-sky), the game's colours glowing in from its edge, and its page
 	// over both, see-through: what it hasn't painted yet (opening, or growing) is that ground too

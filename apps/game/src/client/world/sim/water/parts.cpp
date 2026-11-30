@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/sim/water/parts.h"
+#include "src/client/world/sim/water/region.h"
 #include "src/client/world/sim/water/snapshot.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/client/views/game/water/liquidlook.h"
@@ -151,6 +152,7 @@ template float light::shade(ClientMap &, const NodeDefManager &, v3s16, u32);
 template float light::shade(Snapshot &, const NodeDefManager &, v3s16, u32);
 template float besideLevel(ClientMap &, const NodeDefManager &, v3s16);
 template float besideLevel(Snapshot &, const NodeDefManager &, v3s16);
+template float besideLevel(Region &, const NodeDefManager &, v3s16);
 template s32 held::levelAt(ClientMap &, const NodeDefManager &, const HeldWater &, v3s16);
 template s32 held::levelAt(Snapshot &, const NodeDefManager &, const HeldWater &, v3s16);
 

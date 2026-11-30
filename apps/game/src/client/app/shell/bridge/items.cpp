@@ -12,7 +12,12 @@
 #include "src/shared/platform/system/log.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/util/text/string.h"
+#include "src/client/render/textures/texturepaths.h"
 #include <IImage.h>
+#include <png.h>
+#include <cstdio>
+#include <memory>
+#include <vector>
 #include <IVideoDriver.h>
 
 namespace shell {
@@ -199,7 +204,10 @@ void Items::writeIcon(const std::string &texture, const std::string &path) const
 {
 	// its picture as made on the CPU: read back from its texture, each waited
 	// on all the GPU had queued (after joining, a world's tiles: 100 ms an icon)
-	video::IImage *image = m_opts.client->tsrc()->getImage(texture);
+	// an animation's strip read only as far as its first frame: water's, 512×16384, was 60–150 ms a decode
+	video::IImage *image = firstFrame(texture);
+	if (!image)
+		image = m_opts.client->tsrc()->getImage(texture);
 	if (!image)
 		throw BaseException("shell: could not generate icon texture \"" + texture + "\"");
 	// only as much as the page shows: an animation's first frame (its frames stacked down it), no wider than ICON_MOST.
@@ -224,6 +232,52 @@ void Items::writeIcon(const std::string &texture, const std::string &path) const
 	if (!written)
 		throw BaseException("shell: could not write icon " + path);
 	verbosestream << "shell: icon " << path << " from \"" << texture << "\"" << std::endl;
+}
+
+video::IImage *Items::firstFrame(const std::string &texture) const
+{
+	if (texture.empty() || texture.find_first_of("^[") != std::string::npos || !str_ends_with(texture, ".png"))
+		return nullptr;
+	const std::string path = getTexturePath(texture);
+	if (path.empty())
+		return nullptr;
+	const std::unique_ptr<FILE, int (*)(FILE *)> file(std::fopen(path.c_str(), "rb"), &std::fclose);
+	if (!file)
+		return nullptr;
+	png_structp png = png_create_read_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+	if (!png)
+		throw BaseException("shell: libpng could not start reading " + path);
+	png_infop info = png_create_info_struct(png);
+	video::IImage *image = nullptr;
+	std::vector<u8> pixels;
+	if (setjmp(png_jmpbuf(png))) { // (libpng's errors land here)
+		png_destroy_read_struct(&png, &info, nullptr);
+		if (image)
+			image->drop();
+		throw BaseException("shell: could not read the icon's picture " + path);
+	}
+	png_init_io(png, file.get());
+	png_read_info(png, info);
+	const u32 width = png_get_image_width(png, info), height = png_get_image_height(png, info);
+	// interlaced rows come in passes over the whole picture: only a progressive one stops early
+	if (height <= width || png_get_interlace_type(png, info) != PNG_INTERLACE_NONE) {
+		png_destroy_read_struct(&png, &info, nullptr);
+		return nullptr;
+	}
+	// any PNG as 8-bit BGRA: the driver's A8R8G8B8 in memory
+	png_set_expand(png);
+	png_set_strip_16(png);
+	png_set_gray_to_rgb(png);
+	png_set_filler(png, 0xff, PNG_FILLER_AFTER);
+	png_set_bgr(png);
+	png_read_update_info(png, info);
+	pixels.resize((size_t)width * width * 4);
+	for (u32 row = 0; row < width; row++)
+		png_read_row(png, pixels.data() + (size_t)row * width * 4, nullptr);
+	png_destroy_read_struct(&png, &info, nullptr); // (the rest never read)
+	image = m_opts.driver->createImageFromData(video::ECF_A8R8G8B8, core::dimension2du(width, width), pixels.data(),
+			/*ownForeignMemory*/ false);
+	return image;
 }
 
 } // namespace shell

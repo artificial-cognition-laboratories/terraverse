@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/trace/trace.h"
+#include "src/client/world/frame/budget.h"
 #include "library/world/terragen/src/base/parallel.h"
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/render/items/wieldmesh.h"
@@ -24,6 +25,7 @@ const int WORKERS = 3;   // threads making meshes
 const s32 COARSE = 2; // a grain this coarse or coarser is made before finer ones
 const float COARSE_FIRST = 1e6f; // nodes: what a coarse one's put ahead by, past any distance
 const size_t VERTICES_TAKEN = 400'000; // vertices put on the card a frame at most: uploading many at once stalls the GPU
+constexpr u64 TAKE_MOST_US = 4000; // the frame's slack they may take, at most
 const size_t MOST = 65532; // vertices a buffer holds (16-bit indices)
 
 
@@ -134,22 +136,25 @@ const NearHeld *Catalogue::near(const scene::IMesh *mesh) const
 	return it == m_near.end() ? nullptr : it->second;
 }
 
-void Catalogue::step(float dtime)
+void Catalogue::step(float dtime, frame::Budget &budget)
 {
-	// what's made taken in, so many vertices a frame (one always: however big): each put on the card
-	std::vector<Ready> made;
-	{
-		std::lock_guard<std::mutex> hold(m_lock);
-		size_t n = 0, vertices = 0;
-		while (n < m_made.size() && (n == 0 || vertices < VERTICES_TAKEN)) {
-			for (u32 b = 0; b < m_made[n].mesh->getMeshBufferCount(); b++)
-				vertices += m_made[n].mesh->getMeshBuffer(b)->getVertexCount();
-			n++;
+	// what's made taken in, each put on the card: as the frame's slack allows (sprint 138), one always however big, and
+	// never past so many vertices
+	static const std::string TAKING = "plant meshes";
+	frame::Slice slice = budget.slice(TAKING, TAKE_MOST_US);
+	size_t vertices = 0, taken = 0;
+	while (vertices < VERTICES_TAKEN && slice.more()) {
+		Ready ready;
+		{
+			std::lock_guard<std::mutex> hold(m_lock);
+			if (m_made.empty())
+				break;
+			ready = std::move(m_made.front());
+			m_made.erase(m_made.begin());
 		}
-		made.assign(std::make_move_iterator(m_made.begin()), std::make_move_iterator(m_made.begin() + n));
-		m_made.erase(m_made.begin(), m_made.begin() + n);
-	}
-	for (Ready &ready : made) {
+		taken++;
+		for (u32 b = 0; b < ready.mesh->getMeshBufferCount(); b++)
+			vertices += ready.mesh->getMeshBuffer(b)->getVertexCount();
 		const auto found = m_meshes.find(ready.key);
 		if (found != m_meshes.end()) { // (it may have been let go meanwhile)
 			Kept &kept = found->second;
@@ -164,6 +169,7 @@ void Catalogue::step(float dtime)
 			kept.made = std::move(ready.made);
 		}
 	}
+	trace::count("Plants: meshes made [#]", (double)taken, trace::Fold::Sum);
 	// (aged twice a second, not each frame: thousands of meshes walked each frame were a share of the main thread's)
 	m_aging += dtime;
 	if (m_aging < AGE_EVERY)
@@ -193,7 +199,6 @@ void Catalogue::step(float dtime)
 	}
 	std::lock_guard<std::mutex> hold(m_lock);
 	trace::count("Plants: meshes waiting [#]", (double)m_wanted.size(), trace::Fold::Last);
-	trace::count("Plants: meshes made [#]", (double)made.size(), trace::Fold::Sum);
 }
 
 void Catalogue::work()

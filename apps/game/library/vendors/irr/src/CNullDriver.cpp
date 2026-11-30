@@ -993,6 +993,8 @@ void CNullDriver::writeGpuBuffer(u32, size_t, const void *, size_t) { noCompute(
 void CNullDriver::removeGpuBuffer(u32) { noCompute("removeGpuBuffer"); }
 u32 CNullDriver::addCompute(const char *) { noCompute("addCompute"); }
 void CNullDriver::removeCompute(u32) { noCompute("removeCompute"); }
+void CNullDriver::beginReadGpuBuffer(u32) { noCompute("beginReadGpuBuffer"); }
+bool CNullDriver::readGpuBuffer(u32, void *, size_t) { noCompute("readGpuBuffer"); return false; }
 void CNullDriver::runCompute(u32, const u32 *, u32, const f32 *, u32, u32) { noCompute("runCompute"); }
 void CNullDriver::drawNearIndirect(u32, u32, u32, u32) { noCompute("drawNearIndirect"); }
 

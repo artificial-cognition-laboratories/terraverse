@@ -96,3 +96,12 @@ workers fill all 8: block meshing 6 × 70% (8.5 ms a block: ground heights 3, ge
   them (`liquids::Region`, over `blocks::Around::box`; flat water's Snapshot is one too); the water's thread looks at
   them before it moves the grid, its handover drawn flat a frame later. RiverSurface's asks locked (the scan asks from
   the water's thread). Not yet seen in game.
+- Since (all built, seen in game as traced): the mesh queue indexed and held asks looked at again only when asked;
+  flat water's take-ins on its thread (`water/take`); the decoder and plants' bend no longer SCHED_IDLE (the main
+  thread waits for them: 20–100 ms stalls); the frame budget from the frame's slack, uploads, adoption, plant meshes,
+  far tiles, water's takes and builds and the plant scan all drawing on it; plants' wanted meshes found by the cull
+  shader and read back without waiting; drawAll's steps zoned. The debugger's session: inspectors only for the tab
+  shown, item icons' first frame only, the trace ring lock-free. Frames p50 13.2 ms, 1 in 6 over 16.7 ms
+  (perf-1796060172), from ~35 ms.
+- Pinned: moving out of an area faster than it loads, the old area's meshes, tiles and generation still run first;
+  the queues should follow the camera and drop what's out of range.

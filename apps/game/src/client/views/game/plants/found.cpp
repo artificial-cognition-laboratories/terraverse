@@ -3,6 +3,7 @@
 
 #include "src/client/views/game/plants/found.h"
 #include "library/trace/trace.h"
+#include "src/client/world/frame/budget.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/client/views/game/sky/atlas_view.h"
 #include "src/shared/base/constants.h"
@@ -18,7 +19,7 @@ namespace {
 // blocks handed to the worker at once: the nearest, so what's near comes first and a job's never long
 const size_t BATCH = 32;
 // a frame's time for the scan, at most
-constexpr auto SCAN_EACH_FRAME = std::chrono::microseconds(1000);
+constexpr u64 SCAN_EACH_FRAME_US = 1000;
 
 } // namespace
 
@@ -36,9 +37,10 @@ void Found::scan(ClientMap &map, v3f camera, float range, float whole)
 			kept.seen = false;
 	}
 	// a share a frame (all at once, 4–11 ms the frames it ran, four times a second): the blocks looked at so far kept
-	const auto until = std::chrono::steady_clock::now() + SCAN_EACH_FRAME;
+	static const std::string SCANNING = "plants scanned";
+	frame::Slice slice = o.budget.slice(SCANNING, SCAN_EACH_FRAME_US);
 	for (; m_scan.next < m_scan.blocks.size(); m_scan.next++) {
-		if ((m_scan.next & 15) == 15 && std::chrono::steady_clock::now() >= until)
+		if (!slice.more()) // (each block: one's plants can be a ms to read)
 			return;
 		visit(map, m_scan.blocks[m_scan.next]);
 	}

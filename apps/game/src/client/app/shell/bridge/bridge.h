@@ -56,7 +56,7 @@ public:
 			int64_t query_id, const CefString &request, bool persistent,
 			CefRefPtr<Callback> callback) override;
 
-	// From the main thread (Chromium takes JS from any thread of its process).
+	// From any thread (Chromium takes JS from any thread of its process): it keeps no state.
 	void send(CefRefPtr<CefBrowser> browser, const Json::Value &message);
 
 private:

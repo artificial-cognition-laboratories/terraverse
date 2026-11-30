@@ -35,8 +35,8 @@ const off = bridge.on((message) => {
     else if (message.kind === "server.marks") server.marked(message.marks)
     else if (message.kind === "memory.samples") memory.append(message.samples)
     else if (message.kind === "inspect.state") {
-        world.described(message.inspectors)
-        body.described(message.inspectors)
+        if (message.tab === "world") world.described(message.inspectors)
+        else body.described(message.inspectors)
     }
 })
 onUnmounted(off)
@@ -44,5 +44,5 @@ onUnmounted(off)
 
 <template>
     <DebuggerPanel v-if="side" :side="side" :log="log" :perf="perf" :net="net" :server="server" :world="world" :body="body" :memory="memory" :export-trace="exportTrace" @dock="(to) => bridge.send('debugger.dock', { side: to })"
-        @grab="bridge.send('debugger.drag', {})" @close="bridge.send('debugger.close', {})" />
+        @tab="(id) => bridge.send('debugger.tab', { tab: id })" @grab="bridge.send('debugger.drag', {})" @close="bridge.send('debugger.close', {})" />
 </template>

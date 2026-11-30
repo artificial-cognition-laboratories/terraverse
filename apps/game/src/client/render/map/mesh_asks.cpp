@@ -12,6 +12,7 @@ void MeshAsks::ask(v3s16 p, bool ack, bool neighbor)
 	if (!fresh) {
 		it->second.ack |= ack;
 		it->second.neighbor &= neighbor;
+		it->second.news = true;
 	}
 }
 
@@ -36,9 +37,16 @@ bool MeshAsks::flush(v3s16 camera, const std::function<bool(v3s16)> &ready, cons
 		if (now - start >= o.each_frame)
 			break;
 		const auto it = m_asked.find(p);
-		if (now - it->second.since < HOLD && !ready(p)) {
-			held++;
-			continue;
+		if (now - it->second.since < HOLD) {
+			if (!it->second.news) {
+				held++;
+				continue;
+			}
+			it->second.news = false;
+			if (!ready(p)) {
+				held++;
+				continue;
+			}
 		}
 		queue(p, it->second.ack, it->second.neighbor);
 		m_asked.erase(it);

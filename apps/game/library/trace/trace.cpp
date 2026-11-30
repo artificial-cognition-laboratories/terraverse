@@ -45,35 +45,54 @@ Names &names()
 	return n;
 }
 
-// One thread's zones. Written only by its thread; read, under the lock, by the debugger.
+// One thread's zones. Written only by its thread, with no lock: a worker at idle priority preempted holding one held
+// the main thread's frame up (20–40 ms; sprint 136). Readers copy a span, then check the writer hasn't come round
+// to its slot since: one it has is torn, and it and everything older are gone.
 struct Ring
 {
-	std::mutex lock;
+	std::mutex lock; // its name only
 	std::string thread;
 	std::vector<Span> spans = std::vector<Span>(SPANS);
-	size_t next = 0;  // where the next span goes
-	size_t count = 0; // spans kept, up to SPANS
+	std::atomic<u64> written{ 0 }; // spans ever pushed: the next goes at written % SPANS
 	u16 depth = 0;    // zones open now: only its thread touches it
 	std::atomic<bool> ended{ false }; // its thread's gone: let go once its spans are older than any frame kept
 
-	u64 newest() const { return count ? spans[(next + SPANS - 1) % SPANS].end : 0; }
+	// (read once its thread has ended: nothing writes it then)
+	u64 newest() const
+	{
+		const u64 w = written.load(std::memory_order_acquire);
+		return w ? spans[(w - 1) % SPANS].end : 0;
+	}
 
 	void push(const Span &span)
 	{
-		std::lock_guard<std::mutex> guard(lock);
-		spans[next] = span;
-		next = (next + 1) % SPANS;
-		count = std::min(count + 1, SPANS);
+		const u64 w = written.load(std::memory_order_relaxed);
+		spans[w % SPANS] = span;
+		written.store(w + 1, std::memory_order_release);
 	}
 
-	// Newest first, while `keep` says go on.
+	// Newest first, while `keep` says go on and the spans are whole. Since: when the oldest span read starts, or 0
+	// when the ring has dropped nothing.
 	template <typename F>
-	void backwards(F &&keep) const
+	u64 backwards(F &&keep) const
 	{
-		for (size_t i = 0; i < count; i++) {
-			if (!keep(spans[(next + SPANS - 1 - i) % SPANS]))
-				return;
+		const u64 w = written.load(std::memory_order_acquire);
+		const u64 first = w > SPANS ? w - SPANS : 0;
+		for (u64 i = w; i-- > first;) {
+			const Span span = spans[i % SPANS];
+			std::atomic_thread_fence(std::memory_order_acquire);
+			if (written.load(std::memory_order_relaxed) >= i + SPANS)
+				return span.start; // overwritten as it was read: the rest are older still
+			if (!keep(span))
+				break;
 		}
+		return first == 0 ? 0 : spans[first % SPANS].start;
+	}
+
+	std::string name()
+	{
+		std::lock_guard<std::mutex> guard(lock);
+		return thread;
 	}
 };
 
@@ -137,7 +156,8 @@ Counters &counters()
 struct Frames
 {
 	std::mutex lock;
-	std::deque<Frame> kept;
+	// shared, never changed once kept: a reader copies the pointers under the lock and the frames outside it
+	std::deque<std::shared_ptr<const Frame>> kept;
 	u64 next = 1;
 	u64 last_end = 0;
 };
@@ -270,13 +290,20 @@ void frame()
 {
 	const u64 end = now();
 	Ring &r = ring();
-	if (r.thread.rfind("Thread ", 0) == 0)
+	if (r.name().rfind("Thread ", 0) == 0)
 		nameThread("Main"); // whoever marks frames is the main thread
 
+	// Only this thread makes frames: the kept list is locked just to read where the last ended and to add this one,
+	// not over the fold, so a reader (the debugger's feeds) never holds the frame up
 	Frames &f = frames();
-	std::lock_guard<std::mutex> guard(f.lock);
-	Frame done{ f.next++, f.last_end, end, {} };
-	f.last_end = end;
+	Frame done;
+	u64 oldest;
+	{
+		std::lock_guard<std::mutex> guard(f.lock);
+		done = Frame{ f.next++, f.last_end, end, {} };
+		f.last_end = end;
+		oldest = f.kept.empty() ? done.start : f.kept.front()->start;
+	}
 
 	// every thread's time in each zone it closed during the frame
 	std::vector<Ring *> all;
@@ -284,44 +311,49 @@ void frame()
 		Rings &rs = rings();
 		std::lock_guard<std::mutex> rsguard(rs.lock);
 		// an ended thread's ring goes once nothing kept could show it
-		const u64 oldest = f.kept.empty() ? done.start : f.kept.front().start;
 		rs.all.erase(std::remove_if(rs.all.begin(), rs.all.end(), [&](const std::unique_ptr<Ring> &ring) {
 			if (!ring->ended)
 				return false;
-			std::lock_guard<std::mutex> rguard(ring->lock);
 			return ring->newest() < oldest;
 		}), rs.all.end());
 		for (const auto &ring : rs.all)
 			all.push_back(ring.get());
 	}
+	// a zone's place in its thread's parts, by name: a busy worker closes thousands of spans a frame
+	std::unordered_map<u32, size_t> at;
 	for (Ring *ring : all) {
-		std::lock_guard<std::mutex> rguard(ring->lock);
-		Frame::Thread thread{ ring->thread, {} };
+		Frame::Thread thread{ ring->name(), {} };
+		at.clear();
 		ring->backwards([&](const Span &span) {
 			if (span.end <= done.start)
 				return false;
-			auto part = std::find_if(thread.parts.begin(), thread.parts.end(),
-					[&](const auto &p) { return p.first == span.name; });
 			const u64 took = span.end - std::max(span.start, done.start);
-			if (part == thread.parts.end())
+			auto [it, fresh] = at.try_emplace(span.name, thread.parts.size());
+			if (fresh)
 				thread.parts.emplace_back(span.name, took);
 			else
-				part->second += took;
+				thread.parts[it->second].second += took;
 			return true;
 		});
 		if (!thread.parts.empty())
 			done.threads.push_back(std::move(thread));
 	}
 	{
+		// never waited for: a worker at idle priority holding it could be off its core for tens of ms. Held, this
+		// frame's counters go into the next one's
 		Counters &c = counters();
-		std::lock_guard<std::mutex> cguard(c.lock);
-		for (const auto &[id, counter] : c.frame)
-			done.counters.emplace_back(id, counter.fold == Fold::Mean ? counter.value / counter.reports : counter.value);
-		c.frame.clear();
+		std::unique_lock<std::mutex> cguard(c.lock, std::try_to_lock);
+		if (cguard.owns_lock()) {
+			for (const auto &[id, counter] : c.frame)
+				done.counters.emplace_back(id, counter.fold == Fold::Mean ? counter.value / counter.reports : counter.value);
+			c.frame.clear();
+		}
 	}
 	done.net = net::takeFrame();
 	report::add(done);
-	f.kept.push_back(std::move(done));
+	auto kept = std::make_shared<const Frame>(std::move(done));
+	std::lock_guard<std::mutex> guard(f.lock);
+	f.kept.push_back(std::move(kept));
 	if (f.kept.size() > FRAMES)
 		f.kept.pop_front();
 }
@@ -329,12 +361,18 @@ void frame()
 std::vector<Frame> framesSince(u64 id)
 {
 	Frames &f = frames();
-	std::lock_guard<std::mutex> guard(f.lock);
-	std::vector<Frame> out;
-	for (const Frame &frame : f.kept) {
-		if (frame.id > id)
-			out.push_back(frame);
+	std::vector<std::shared_ptr<const Frame>> newer;
+	{
+		std::lock_guard<std::mutex> guard(f.lock);
+		// ids run on by one: the first newer one's place is arithmetic
+		const u64 first = f.kept.empty() ? 0 : f.kept.front()->id;
+		const size_t from = id < first ? 0 : (size_t)std::min<u64>(id - first + 1, f.kept.size());
+		newer.assign(f.kept.begin() + from, f.kept.end());
 	}
+	std::vector<Frame> out;
+	out.reserve(newer.size());
+	for (const auto &frame : newer)
+		out.push_back(*frame);
 	return out;
 }
 
@@ -344,10 +382,8 @@ std::vector<Track> between(u64 from, u64 to)
 	std::lock_guard<std::mutex> guard(r.lock);
 	std::vector<Track> out;
 	for (const auto &ring : r.all) {
-		std::lock_guard<std::mutex> rguard(ring->lock);
-		// a ring not yet full has dropped nothing: it has everything since the start
-		Track track{ ring->thread, ring->count < SPANS ? 0 : ring->spans[ring->next].start, {} };
-		ring->backwards([&](const Span &span) {
+		Track track{ ring->name(), 0, {} };
+		track.since = ring->backwards([&](const Span &span) {
 			if (span.end >= from && span.start <= to)
 				track.spans.push_back(span);
 			// spans land in the order they end; one that ended long before

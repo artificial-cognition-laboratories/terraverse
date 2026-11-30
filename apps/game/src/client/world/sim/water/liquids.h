@@ -40,6 +40,8 @@ class NodeDefManager;
 
 	The door: it builds its leaves and runs them in a frame's order.
 */
+namespace frame { class Budget; }
+
 namespace liquids {
 
 class Layer : public scene::ISceneNode
@@ -50,6 +52,7 @@ public:
 		scene::ISceneManager *smgr;
 		const NodeDefManager *ndef;
 		IShaderSource *shaders;
+		frame::Budget &budget; // the frame's time for what can wait (sprint 138: the flat water's share of it)
 	};
 	explicit Layer(Opts o);
 

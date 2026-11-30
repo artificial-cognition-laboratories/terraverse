@@ -9,17 +9,17 @@
 
 namespace frame {
 
-// how fast the pool follows the frames: down hard when one ran over, back up a little each with room
-constexpr double SHRINK = 0.6;
-constexpr u64 GROW_US = 250;
+// how fast what the rest of a frame takes is learnt down (up, it's taken at once: a heavy frame mustn't be overfilled)
+constexpr double EASE = 0.1;
 
 Budget::Budget(Opts o) : o(o), m_pool_us(o.most_us) {}
 
 void Budget::begin()
 {
-	if (m_begun)
-		m_pool_us = m_worked_us > o.frame_us ? std::max<u64>(o.least_us, m_pool_us * SHRINK)
-				: std::min(o.most_us, m_pool_us + GROW_US);
+	if (m_begun) {
+		const double room = (double)o.frame_us - o.margin_us - m_rest_us;
+		m_pool_us = (u64)std::clamp(room, (double)o.least_us, (double)o.most_us);
+	}
 	m_begun = true;
 	m_frame_start = porting::getTimeUs();
 	m_spent_us = 0;
@@ -30,6 +30,8 @@ void Budget::end()
 	if (!m_begun)
 		return; // (the first frame's wait)
 	m_worked_us = porting::getTimeUs() - m_frame_start;
+	const double rest = m_worked_us > m_spent_us ? (double)(m_worked_us - m_spent_us) : 0;
+	m_rest_us = rest > m_rest_us ? rest : m_rest_us + (rest - m_rest_us) * EASE;
 	trace::count("Frame budget: pool [us]", m_pool_us, trace::Fold::Last);
 	trace::count("Frame budget: spent [us]", m_spent_us, trace::Fold::Last);
 }

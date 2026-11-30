@@ -797,8 +797,55 @@ void COpenGL3DriverBase::writeGpuBuffer(u32 buffer, size_t offset, const void *d
 	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 }
 
+void COpenGL3DriverBase::beginReadGpuBuffer(u32 buffer)
+{
+	ReadBack &r = ReadBacks[buffer];
+	const size_t bytes = GpuBufferSizes.at(buffer);
+	if (r.fence)
+		GL.DeleteSync(r.fence);
+	if (!r.copy || r.bytes != bytes) {
+		if (!r.copy)
+			GL.GenBuffers(1, &r.copy);
+		GL.BindBuffer(GL_COPY_WRITE_BUFFER, r.copy);
+		GL.BufferData(GL_COPY_WRITE_BUFFER, bytes, nullptr, GL_STREAM_READ);
+		r.bytes = bytes;
+	}
+	// (what compute shaders wrote, seen by the copy)
+	GL.MemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+	GL.BindBuffer(GL_COPY_READ_BUFFER, buffer);
+	GL.BindBuffer(GL_COPY_WRITE_BUFFER, r.copy);
+	GL.CopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, bytes);
+	GL.BindBuffer(GL_COPY_READ_BUFFER, 0);
+	GL.BindBuffer(GL_COPY_WRITE_BUFFER, 0);
+	r.fence = GL.FenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
+
+bool COpenGL3DriverBase::readGpuBuffer(u32 buffer, void *out, size_t bytes)
+{
+	const auto it = ReadBacks.find(buffer);
+	if (it == ReadBacks.end() || !it->second.fence)
+		return false;
+	ReadBack &r = it->second;
+	// (never waited for: not there yet, asked again later)
+	const GLenum state = GL.ClientWaitSync(r.fence, 0, 0);
+	if (state != GL_ALREADY_SIGNALED && state != GL_CONDITION_SATISFIED)
+		return false;
+	GL.DeleteSync(r.fence);
+	r.fence = nullptr;
+	GL.BindBuffer(GL_COPY_READ_BUFFER, r.copy);
+	GL.GetBufferSubData(GL_COPY_READ_BUFFER, 0, std::min(bytes, r.bytes), out);
+	GL.BindBuffer(GL_COPY_READ_BUFFER, 0);
+	return true;
+}
+
 void COpenGL3DriverBase::removeGpuBuffer(u32 buffer)
 {
+	if (const auto it = ReadBacks.find(buffer); it != ReadBacks.end()) {
+		if (it->second.fence)
+			GL.DeleteSync(it->second.fence);
+		GL.DeleteBuffers(1, &it->second.copy);
+		ReadBacks.erase(it);
+	}
 	GLuint name = buffer;
 	GL.DeleteBuffers(1, &name);
 	GpuBufferSizes.erase(buffer);

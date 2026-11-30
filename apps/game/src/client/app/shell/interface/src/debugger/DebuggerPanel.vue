@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue"
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import type { DockSide, LogLine } from "../bridge/index.ts"
 import type { TableFeedHandle } from "../table/types.ts"
 import ConsoleTab from "./console/ConsoleTab.vue"
@@ -25,8 +25,10 @@ import { TABS, type TabId } from "./tabs.ts"
  * own buttons at the end.
  */
 const props = defineProps<{ side: DockSide; log: TableFeedHandle<LogLine>; perf: PerfStoreHandle; net: NetStoreHandle; server: ServerStoreHandle; world: WorldStoreHandle; body: BodyStoreHandle; memory: MemoryStoreHandle; exportTrace: () => Promise<string> }>()
-const emit = defineEmits<{ dock: [side: DockSide]; grab: []; close: [] }>()
+const emit = defineEmits<{ dock: [side: DockSide]; tab: [id: TabId]; grab: []; close: [] }>()
 const tab = ref<TabId>(TABS[0].id)
+// the engine describes what a tab inspects only while it shows
+watch(tab, (id) => emit("tab", id), { immediate: true })
 const shown = computed(() => TABS.find((t) => t.id === tab.value) ?? TABS[0])
 
 // Which tabs fit: every tab's width is measured once, laid out in full, then

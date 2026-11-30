@@ -808,6 +808,11 @@ public:
 	virtual u32 addGpuBuffer(size_t bytes) = 0;
 	virtual void writeGpuBuffer(u32 buffer, size_t offset, const void *data, size_t bytes) = 0;
 	virtual void removeGpuBuffer(u32 buffer) = 0;
+	//! What a buffer holds, read back without waiting on the GPU: begun (a copy and a fence, after what's run so far),
+	//! then asked for later (a frame or two): false while the GPU's not there yet, or none was begun. A new beginning
+	//! replaces one not read yet.
+	virtual void beginReadGpuBuffer(u32 buffer) = 0;
+	virtual bool readGpuBuffer(u32 buffer, void *out, size_t bytes) = 0;
 	//! A compute shader from its source (its #version its own); throws with the compiler's log if it won't build.
 	virtual u32 addCompute(const char *source) = 0;
 	virtual void removeCompute(u32 program) = 0;

@@ -38,9 +38,11 @@ private:
 /*
 	The time a frame has for work that can wait (sprint 133): adopting meshes,
 	installing far tiles, choosing plants. One pool a frame, shared, so a burst
-	in one system doesn't land on the frame another's already filled. It shrinks
-	when a frame ran over and grows back while frames have room, so a heavy
-	arrival comes in over more frames instead of dropping one.
+	in one system doesn't land on the frame another's already filled. Sprint
+	138: the pool is the frame's slack, the frame aimed for less what the rest
+	of its work takes (learnt from the frames before: up at once, down gently),
+	so standing still a load comes in fast and a heavy frame takes only the
+	least; and a job always takes its first unit, so nothing ever stops.
 	Outside a frame (a headless client, never begun) every slice is whole.
 */
 class Budget
@@ -48,9 +50,10 @@ class Budget
 public:
 	struct Opts
 	{
-		u64 frame_us; // the frame aimed for
-		u64 least_us; // the pool never below this (work must still come in)
-		u64 most_us;  // nor above
+		u64 frame_us;  // the frame aimed for
+		u64 margin_us; // kept spare of it (what the frame's own work varies by)
+		u64 least_us;  // the pool never below this (work must still come in)
+		u64 most_us;   // nor above
 	};
 	explicit Budget(Opts o);
 
@@ -79,6 +82,7 @@ private:
 	bool m_begun = false;
 	u64 m_frame_start = 0;
 	u64 m_worked_us = 0;
+	double m_rest_us = 0; // the frame's own work, outside the pool's (learnt)
 	u64 m_pool_us;
 	u64 m_spent_us = 0;
 	std::unordered_map<const std::string *, double> m_usual; // by the job's name (a constant: its address will do)

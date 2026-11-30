@@ -44,6 +44,9 @@ private:
 	{
 		bool ack, neighbor;
 		std::chrono::steady_clock::time_point since; // first asked
+		// asked again since it was last found not ready: a block arriving asks its neighbours, so one held is only
+		// looked at again then (all 26 round each held looked up each frame were most of the queueing)
+		bool news = true;
 	};
 	Opts o;
 	std::unordered_map<v3s16, Asked> m_asked;

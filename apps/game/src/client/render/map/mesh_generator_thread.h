@@ -180,6 +180,7 @@ private:
 	Client *m_client;
 	std::unordered_map<v3s16, std::unordered_set<v3s16>> m_readers; // Terraverse: block → meshes that read it
 	std::vector<QueuedMeshUpdate *> m_queue;
+	std::unordered_map<v3s16, QueuedMeshUpdate *> m_queued; // Terraverse: m_queue's by position (looking through it, each ask, was O(n))
 	std::unordered_set<v3s16> m_urgents;
 	std::unordered_set<v3s16> m_inflight_blocks;
 	u16 m_epoch = 0;

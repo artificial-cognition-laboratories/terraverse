@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/blocks/decoder.h"
-#include "library/world/terragen/src/base/parallel.h"
 #include "library/trace/trace.h"
 #include "src/shared/map/block/mapblock.h"
 #include <sstream>
@@ -63,7 +62,7 @@ std::vector<Decoded> Decoder::take(bool wait)
 void Decoder::loop()
 {
 	trace::nameThread("Blocks decode");
-	terragen::background(); // the frame's thread first
+	// (not below the frame's thread: it waits for this one before any packet that reads the map, sprint 138)
 	for (;;) {
 		Sent sent;
 		{

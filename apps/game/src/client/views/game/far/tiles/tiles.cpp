@@ -473,8 +473,10 @@ void Tiles::take(const TileKey &key, Packed &packed, bool sketch)
 			e.quarters[part.quarter].push_back(buffer);
 		e.parts.push_back(std::move(buffer));
 	}
-	if (e.merged)
+	if (e.merged) {
+		TF_ZONE("Far view: install, quartered");
 		quarter(e, packed.quarterBoxes);
+	}
 	m_bytes += e.bytes;
 	e.ram = e.bytes;
 	m_ram += e.ram;

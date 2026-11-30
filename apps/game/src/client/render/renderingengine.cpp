@@ -4,6 +4,7 @@
 // Copyright (C) 2017 nerzhul, Loic Blot <loic.blot@unix-experience.fr>
 
 #include <optional>
+#include <unordered_map>
 #include <irrlicht.h>
 #include "library/trace/trace.h"
 #include "IMeshCache.h"
@@ -219,6 +220,15 @@ RenderingEngine::RenderingEngine(MyEventReceiver *receiver)
 
 	m_device = createDevice(params, driverType);
 	driver = m_device->getVideoDriver();
+	// Terraverse: the scene's draw, step by step, in the debugger (sprint 138: ~1.3 ms of Draw3D was in none)
+	if (m_device)
+		m_device->getSceneManager()->setStepTimer([](const char *step) {
+			static thread_local std::unordered_map<const char *, u32> names;
+			auto [it, fresh] = names.try_emplace(step, 0);
+			if (fresh)
+				it->second = trace::intern(step);
+			return std::static_pointer_cast<void>(std::make_shared<trace::Zone>(it->second));
+		});
 	verbosestream << "Using the " << getVideoDriverName(driver->getDriverType()) << " video driver" << std::endl;
 
 	// This changes the minimum allowed number of vertices in a VBO. Default is 500.

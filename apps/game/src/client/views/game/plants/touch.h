@@ -57,7 +57,7 @@ private:
 	std::unordered_map<v3s16, Bent> m_bent; // by foot
 	u64 m_named = 0; // bent plants made: each one's poses' texture a name
 	// last: its job (the bent's springs) waited for before what it steps goes
-	jobs::Runner m_runner{ "Plants bend" };
+	jobs::Runner m_runner{ "Plants bend", jobs::Runner::Priority::Frame }; // (waited for each frame)
 };
 
 } // namespace plants

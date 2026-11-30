@@ -467,7 +467,10 @@ void CSceneManager::drawAll()
 	Driver->setAllowZWriteOnTransparent(true);
 
 	// do animations and other stuff.
-	OnAnimate(os::Timer::getTime());
+	{
+		const auto t = timed("Scene: animate");
+		OnAnimate(os::Timer::getTime());
+	}
 
 	/*!
 		First Scene Node for prerendering should be the active camera
@@ -480,7 +483,10 @@ void CSceneManager::drawAll()
 	}
 
 	// let all nodes register themselves
-	OnRegisterSceneNode();
+	{
+		const auto t = timed("Scene: register");
+		OnRegisterSceneNode();
+	}
 
 	const auto &render_node = [this] (ISceneNode *node) {
 		u32 flags = node->isDebugDataVisible();
@@ -490,6 +496,7 @@ void CSceneManager::drawAll()
 
 	// render camera scenes
 	{
+		const auto t = timed("Scene: cameras");
 		CurrentRenderPass = ESNRP_CAMERA;
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 
@@ -501,6 +508,7 @@ void CSceneManager::drawAll()
 
 	// render skyboxes
 	{
+		const auto t = timed("Scene: sky box");
 		CurrentRenderPass = ESNRP_SKY_BOX;
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 
@@ -512,6 +520,7 @@ void CSceneManager::drawAll()
 
 	// render default objects
 	{
+		const auto t = timed("Scene: solid");
 		CurrentRenderPass = ESNRP_SOLID;
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 
@@ -525,6 +534,7 @@ void CSceneManager::drawAll()
 
 	// render transparent objects.
 	{
+		const auto t = timed("Scene: transparent");
 		CurrentRenderPass = ESNRP_TRANSPARENT;
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 
@@ -538,6 +548,7 @@ void CSceneManager::drawAll()
 
 	// render transparent effect objects.
 	{
+		const auto t = timed("Scene: transparent effects");
 		CurrentRenderPass = ESNRP_TRANSPARENT_EFFECT;
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 
@@ -551,6 +562,7 @@ void CSceneManager::drawAll()
 
 	// render custom gui nodes
 	{
+		const auto t = timed("Scene: gui");
 		CurrentRenderPass = ESNRP_GUI;
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 

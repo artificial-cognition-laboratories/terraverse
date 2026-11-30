@@ -845,12 +845,14 @@ if(BUILD_CLIENT)
 		${extra_windows_SRCS}
 	)
 
+	find_package(PNG REQUIRED)
 	target_link_libraries(
 		${PROJECT_NAME}
 		Jolt
 		${ZLIB_LIBRARIES}
 		libzip::zip
 		IrrlichtMt::IrrlichtMt
+		PNG::PNG # (an icon's first frame read alone: shell/bridge/items.cpp)
 		terragen
 		movement
 		figure

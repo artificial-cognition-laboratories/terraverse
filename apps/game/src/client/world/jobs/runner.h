@@ -25,8 +25,12 @@ namespace jobs {
 class Runner
 {
 public:
+	// Whom its thread yields to: a job taken in whenever it's done runs only on a core the frame doesn't want
+	// (terragen::background); one the frame waits for each frame runs as the frame does (sprint 138: waiting on a thread
+	// that only ran on a free core, while every core loaded the world, was a stall of tens of ms)
+	enum class Priority { Background, Frame };
 	// `name`: its thread's, in the debugger
-	explicit Runner(std::string name);
+	explicit Runner(std::string name, Priority priority = Priority::Background);
 	~Runner();
 	Runner(const Runner &) = delete;
 	Runner &operator=(const Runner &) = delete;
@@ -42,6 +46,7 @@ public:
 private:
 	void loop();
 	const std::string m_name;
+	const Priority m_priority;
 	std::mutex m_lock;
 	std::condition_variable m_wake;
 	std::function<void()> m_job;

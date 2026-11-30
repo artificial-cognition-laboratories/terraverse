@@ -738,7 +738,7 @@ export type EngineMessage =
     /** The debugger's page only, once a second: the server (null outside a world) and the process. */
     | { kind: "server.summary"; server: ServerSummary | null; process: ProcessSample }
     /** The debugger's page only, a few times a second: the game's systems, by name (empty outside a world). */
-    | { kind: "inspect.state"; inspectors: Record<string, InspectorState> }
+    | { kind: "inspect.state"; tab: "world" | "body"; inspectors: Record<string, InspectorState> }
     /** The debugger's page only, once a second: memory samples since the last (all kept, an hour, to a fresh page). */
     | { kind: "memory.samples"; samples: MemorySample[] }
     /** The debugger's page only: marks made since the last (all kept, to a fresh page). */
@@ -770,6 +770,8 @@ export type Intents = {
     /** Its edge is held: the engine sizes it by the mouse until the button comes up. */
     "debugger.drag": { request: {}; response: null }
     "debugger.close": { request: {}; response: null }
+    /** The debugger's tab showing: the engine describes only the World or Body tab's inspectors, while it shows. */
+    "debugger.tab": { request: { tab: string }; response: null }
     /** Every thread's zones over [from, to] ms, whole: what the recorder still has of them. Answered off the game's thread. */
     "perf.capture": { request: { from: number; to: number }; response: PerfCapture }
     /** Everything the recorder has, as a report folder: summary.md, frames.jsonl, spans.jsonl, trace.json (Perfetto). */

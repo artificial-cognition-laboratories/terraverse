@@ -76,6 +76,7 @@ struct Shell::Impl
 	std::unique_ptr<Canvas> canvas;
 	Input input;
 	Latency latency;
+	std::optional<ThreadCpu> cpu; // the main thread's, as the last frame ended
 	Ime ime;
 	Options options;
 	Bridge bridge;
@@ -426,13 +427,12 @@ void Shell::frame()
 		TF_ZONE("Trace: frame");
 		// Terraverse: what of the frame the main thread had a core for, and how often it lost it (a slow frame of
 		// little work was waiting for one: the workers' to give back)
-		static std::optional<ThreadCpu> last;
 		if (const std::optional<ThreadCpu> now = threadCpu()) {
-			if (last) {
-				trace::count("Main thread: CPU time [ms]", now->cpu_ms - last->cpu_ms, trace::Fold::Sum);
-				trace::count("Main thread: preempted [#]", (double)(now->preempted - last->preempted), trace::Fold::Sum);
+			if (m->cpu) {
+				trace::count("Main thread: CPU time [ms]", now->cpu_ms - m->cpu->cpu_ms, trace::Fold::Sum);
+				trace::count("Main thread: preempted [#]", (double)(now->preempted - m->cpu->preempted), trace::Fold::Sum);
 			}
-			last = now;
+			m->cpu = now;
 		}
 		trace::frame();
 	}

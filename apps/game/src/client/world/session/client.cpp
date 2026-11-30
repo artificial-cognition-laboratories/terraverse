@@ -570,7 +570,7 @@ void Client::step(float dtime)
 		// (sent to the card first, a buffer at a time in the frame's budget, and taken only once all there: sprint 133)
 		m_mesh_uploads.step(*m_mesh_update_manager, m_rendering_engine->get_video_driver(), m_budget);
 		static const std::string ADOPTING = "adopt meshes";
-		frame::Slice slice = m_budget.slice(ADOPTING, 2000, 1000);
+		frame::Slice slice = m_budget.slice(ADOPTING, 2000, 500); // (one taken in is ~26 us: kept up with what's sent)
 		u32 vertices_taken = 0;
 		while (num_processed_meshes < MESHES_A_FRAME && (num_processed_meshes == 0 || vertices_taken < VERTICES_A_FRAME)
 				&& slice.more())

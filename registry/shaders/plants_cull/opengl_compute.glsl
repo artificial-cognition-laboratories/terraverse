@@ -33,12 +33,15 @@ layout(std430, binding = 5) buffer Counts { uint counts[]; };          // each c
 layout(std430, binding = 6) buffer Chosen { uint chosen[]; };          // each plant's mesh + 1 (0: none)
 layout(std430, binding = 7) writeonly buffer Instances { uint instances[]; }; // SInstance: 16 floats and a colour
 layout(std430, binding = 8) readonly buffer Hidden { uint hidden[]; };  // plants drawn by the CPU (bent)
+layout(std430, binding = 9) buffer Wanted { uint wanted[]; };          // each species × detail: its nearest plant's distance
+                                                                         // (float bits; NONE: none), when asked (sprint 138)
 
 layout(location = 0) uniform vec4 params[10];
 // 0: pass, plants, commands (each winding's), hidden
 // 1: the eye (scene, BS), how far small plants are drawn (nodes)
 // 2: the sight's pixels over its scale, how far crowns are drawn (nodes), BS, the instances' room
 // 3–8: the view's planes (normal, distance), out of it where above a ball's radius
+// 9: whether the meshes wanted are asked this frame (Wanted written), the species
 
 const float BS = 10.0;
 const uint NONE = 0xFFFFFFFFu;
@@ -59,6 +62,16 @@ void choose(uint i)
 		return; // (a free slot)
 	mat4 world = blocks[p.block] * mat4(p.local[0], p.local[1], p.local[2], p.local[3]);
 	Species s = species[p.species];
+	vec3 foot = world[3].xyz;
+	float away = length(foot - params[1].xyz) / BS;
+	bool crown = (p.flags & 2u) != 0u;
+	if (away > (crown ? params[2].y : min(params[1].w, params[2].y)))
+		return;
+	int exponent = int(ceil(log2(params[2].x * max(away, 1e-3))));
+	// what it wants, in view or not (turned to, it's there): its detail's nearest asked for (positive floats' bits
+	// order as they do)
+	if (params[9].x > 0.5)
+		atomicMin(wanted[p.species * 5u + uint(clamp(exponent + 4, 0, 4))], floatBitsToUint(away));
 	vec3 middle = (world * vec4(s.ball.xyz, 1.0)).xyz;
 	float radius = s.ball.w * length(world[0].xyz);
 	for (int k = 0; k < 6; k++) {
@@ -66,12 +79,6 @@ void choose(uint i)
 		if (dot(plane.xyz, middle) + plane.w > radius)
 			return;
 	}
-	vec3 foot = world[3].xyz;
-	float away = length(foot - params[1].xyz) / BS;
-	bool crown = (p.flags & 2u) != 0u;
-	if (away > (crown ? params[2].y : min(params[1].w, params[2].y)))
-		return;
-	int exponent = int(ceil(log2(params[2].x * max(away, 1e-3))));
 	uint mesh = s.mesh[clamp(exponent + 4, 0, 4)];
 	if (mesh == NONE)
 		return;
@@ -122,6 +129,8 @@ void main()
 	if (pass == 0u) {
 		if (i < 4u * uint(params[0].z))
 			counts[i] = 0u;
+		if (params[9].x > 0.5 && i < 5u * uint(params[9].y))
+			wanted[i] = NONE;
 		return;
 	}
 	if (pass == 2u) {
