@@ -4,7 +4,9 @@
 #include "library/life/flora/derive/shell.h"
 #include <algorithm>
 #include <tuple>
+#include <climits>
 #include <stdexcept>
+#include <unordered_map>
 
 namespace flora::mesh::shell {
 
@@ -24,6 +26,7 @@ struct Dense
 	bool solid(int32_t x, int32_t y, int32_t z) const { return in(x, y, z) && part[index(x, y, z)] != EMPTY; }
 };
 
+std::pair<Cell, Cell> bounds(const Cells &cells);
 Dense denseOf(const Laid &laid);
 void fill(Dense &d, int32_t probe);
 std::vector<Quad> merged(const Dense &d, const Laid &laid);
@@ -40,12 +43,7 @@ std::vector<Quad> faces(const Laid &laid, Fill how)
 {
 	if (laid.cells.empty())
 		return {};
-	Cell lo = laid.cells.begin()->first, hi = lo;
-	for (const auto &[c, part] : laid.cells)
-		for (int a = 0; a < 3; a++) {
-			lo[a] = std::min(lo[a], c[a]);
-			hi[a] = std::max(hi[a], c[a]);
-		}
+	const auto [lo, hi] = bounds(laid.cells);
 	size_t volume = 1;
 	for (int a = 0; a < 3; a++)
 		volume *= (size_t)(hi[a] - lo[a] + 1 + 2 * Dense::PAD);
@@ -59,14 +57,21 @@ std::vector<Quad> faces(const Laid &laid, Fill how)
 
 namespace {
 
-Dense denseOf(const Laid &laid)
+std::pair<Cell, Cell> bounds(const Cells &cells)
 {
-	Cell lo = laid.cells.begin()->first, hi = lo;
-	for (const auto &[c, part] : laid.cells)
+	Cell lo{ INT32_MAX, INT32_MAX, INT32_MAX }, hi{ INT32_MIN, INT32_MIN, INT32_MIN };
+	cells.each([&](const Cell &c, Part) {
 		for (int a = 0; a < 3; a++) {
 			lo[a] = std::min(lo[a], c[a]);
 			hi[a] = std::max(hi[a], c[a]);
 		}
+	});
+	return { lo, hi };
+}
+
+Dense denseOf(const Laid &laid)
+{
+	const auto [lo, hi] = bounds(laid.cells);
 	Dense d;
 	for (int a = 0; a < 3; a++) {
 		d.low[a] = lo[a] - Dense::PAD;
@@ -75,15 +80,15 @@ Dense denseOf(const Laid &laid)
 	const size_t n = (size_t)d.dims[0] * d.dims[1] * d.dims[2];
 	d.part.assign(n, Dense::EMPTY);
 	d.bone.assign(n, -1);
-	for (const auto &[c, part] : laid.cells) {
+	laid.cells.each([&](const Cell &c, Part part) {
 		const size_t i = d.index(c[0] - d.low[0], c[1] - d.low[1], c[2] - d.low[2]);
 		d.part[i] = (uint8_t)part;
-		const auto rides = laid.riding.find(c);
-		const int32_t bone = rides == laid.riding.end() ? -1 : rides->second;
+		const int32_t *rides = laid.riding.find(c);
+		const int32_t bone = rides ? *rides : -1;
 		if (bone > INT16_MAX)
 			throw std::runtime_error("flora shell: a plant of more beams than a bone index holds");
 		d.bone[i] = (int16_t)bone;
-	}
+	});
 	return d;
 }
 
@@ -205,8 +210,8 @@ std::vector<Quad> merged(const Dense &d, const Laid &laid)
 std::vector<Quad> sparse(const Laid &laid)
 {
 	const auto keyOf = [&](const Cell &c, Part part) {
-		const auto rides = laid.riding.find(c);
-		const int32_t bone = rides == laid.riding.end() ? -1 : rides->second;
+		const int32_t *rides = laid.riding.find(c);
+		const int32_t bone = rides ? *rides : -1;
 		if (bone > INT16_MAX)
 			throw std::runtime_error("flora shell: a plant of more beams than a bone index holds");
 		return (int32_t)part | (bone + 1) << 8;
@@ -215,9 +220,17 @@ std::vector<Quad> sparse(const Laid &laid)
 	{
 		int32_t u, v, key;
 	};
-	// by plane: axis, side (0 +, 1 −) and the cell layer it's on
-	std::map<std::tuple<int, int, int32_t>, std::vector<Face>> planes;
-	for (const auto &[c, part] : laid.cells)
+	// by plane: axis, side (0 +, 1 −) and the cell layer it's on (hashed, then walked in that order: the same each time)
+	using Plane = std::tuple<int, int, int32_t>;
+	struct PlaneHash
+	{
+		size_t operator()(const Plane &p) const
+		{
+			return ((size_t)std::get<0>(p) * 2 + std::get<1>(p)) * 0x9E3779B97F4A7C15ull ^ (size_t)(uint32_t)std::get<2>(p);
+		}
+	};
+	std::unordered_map<Plane, std::vector<Face>, PlaneHash> planes;
+	laid.cells.each([&](const Cell &c, Part part) {
 		for (int a = 0; a < 3; a++)
 			for (const int s : { 1, -1 }) {
 				Cell n = c;
@@ -227,9 +240,16 @@ std::vector<Quad> sparse(const Laid &laid)
 				const int u = (a + 1) % 3, v = (a + 2) % 3;
 				planes[{ a, s > 0 ? 0 : 1, c[a] }].push_back({ c[u], c[v], keyOf(c, part) });
 			}
+	});
+	std::vector<Plane> order;
+	order.reserve(planes.size());
+	for (const auto &[at, faces] : planes)
+		order.push_back(at);
+	std::sort(order.begin(), order.end());
 	std::vector<Quad> out;
 	std::vector<int32_t> mask;
-	for (const auto &[at, faces] : planes) {
+	for (const Plane &at : order) {
+		const std::vector<Face> &faces = planes.at(at);
 		const auto [a, side, t] = at;
 		int32_t u0 = faces[0].u, u1 = u0, v0 = faces[0].v, v1 = v0;
 		for (const Face &f : faces) {

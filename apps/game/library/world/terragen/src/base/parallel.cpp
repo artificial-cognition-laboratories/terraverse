@@ -41,14 +41,18 @@ void background()
 	done = true;
 	// (a hint: where it can't be lowered, it runs as it was)
 #if defined(_WIN32)
-	SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+	SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
 #elif defined(__APPLE__)
 	pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
 #else
-	// niceness is a thread's own on Linux: 10 more is about a tenth of the
-	// frame's share when both want a core
-	const id_t self = (id_t)syscall(SYS_gettid);
-	setpriority(PRIO_PROCESS, self, getpriority(PRIO_PROCESS, self) + 10);
+	// SCHED_IDLE: run only on a core no other thread wants, so the frame's thread (and the driver's) takes one back the
+	// moment it wakes. Niceness alone (+10) only weighed the share: a worker already on the core kept its slice, and the
+	// frame's thread was preempted ~18 times a frame with every core full of them (sprint 138)
+	sched_param param{};
+	if (sched_setscheduler(0, SCHED_IDLE, &param) != 0) {
+		const id_t self = (id_t)syscall(SYS_gettid);
+		setpriority(PRIO_PROCESS, self, getpriority(PRIO_PROCESS, self) + 10);
+	}
 #endif
 }
 

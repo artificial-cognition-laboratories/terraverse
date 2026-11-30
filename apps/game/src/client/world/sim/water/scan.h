@@ -5,6 +5,8 @@
 
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/parts.h"
+#include "src/client/world/sim/water/region.h"
+#include <memory>
 #include <optional>
 #include <unordered_set>
 #include <vector>
@@ -37,10 +39,19 @@ public:
 	{
 		std::vector<v3s16> taken, let_go; // map blocks
 	};
-	// The blocks whose fills (`changed`) or nodes (`blocks`, both) changed mark
-	// their tiles; then as many tiles as the frame allows are looked at
-	Handover frame(const std::unordered_set<v3s16> &blocks, const std::unordered_set<v3s16> &changed, ClientMap &map,
-			const Frame &f, s64 since);
+	// What's to be looked at: the nearest tiles not looked at since their blocks changed, and the blocks under them held
+	struct Ask
+	{
+		std::vector<int> tiles;
+		std::unique_ptr<Region> region;
+	};
+	// On the main thread, the grid idle: the blocks whose fills (`changed`) or nodes (`blocks`, both) changed mark
+	// their tiles, and the nearest marked are chosen (none: nothing to look at). Let go of on the main thread too.
+	std::optional<Ask> ask(const std::unordered_set<v3s16> &blocks, const std::unordered_set<v3s16> &changed,
+			ClientMap &map, const HeldWater &held);
+	// On the water's thread (sprint 138: 1–9 ms of the main thread's a frame): as many of them looked at as the time
+	// allows from `since`, the rest asked again
+	Handover look(Ask &ask, const Frame &f, s64 since);
 
 private:
 	// What a node's column holds, as looked at
@@ -54,10 +65,10 @@ private:
 		bool coloured = false;
 		u8 r = 0, g = 0, b = 0;
 	};
-	void tile(int t, ClientMap &map, const Frame &f, Handover &handover);
+	void tile(int t, Region &map, const Frame &f, Handover &handover);
 	// Nothing: a block not here yet, before anything was found
-	std::optional<Found> node(v3s16 at, s16 hi, s16 lo, ClientMap &map, const Frame &f) const;
-	std::optional<v3s16> riverBeside(s16 x, s16 z, ClientMap &map, const Frame &f, Found &out) const;
+	std::optional<Found> node(v3s16 at, s16 hi, s16 lo, Region &map, const Frame &f) const;
+	std::optional<v3s16> riverBeside(s16 x, s16 z, Region &map, const Frame &f, Found &out) const;
 
 	const NodeDefManager &m_ndef;
 	Grid &m_grid;

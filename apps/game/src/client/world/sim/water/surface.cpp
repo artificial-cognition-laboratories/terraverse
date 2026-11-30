@@ -57,6 +57,7 @@ RiverSurface::Read RiverSurface::known(s16 x, s16 z, const RiverRises &rises) co
 {
 	const std::optional<std::optional<rivers::Base>> kept = m_field.kept(x, z);
 	if (!kept) {
+		std::lock_guard<std::mutex> hold(m_asked_lock);
 		m_asked.insert(keyOf(x, z));
 		return {};
 	}
@@ -87,10 +88,13 @@ std::unordered_set<v3s16> RiverSurface::takeLearnt()
 		return out;
 	m_runner.wait(); // (idle: rethrows what it threw)
 	out.swap(m_learnt);
-	if (!m_asked.empty()) {
-		std::vector<int64_t> asked;
+	std::vector<int64_t> asked;
+	{
+		std::lock_guard<std::mutex> hold(m_asked_lock);
 		asked.assign(m_asked.begin(), m_asked.end());
 		m_asked.clear();
+	}
+	if (!asked.empty()) {
 		m_runner.start([this, asked = std::move(asked)] {
 			TF_ZONE("River surface: columns");
 			for (int64_t k : asked) {

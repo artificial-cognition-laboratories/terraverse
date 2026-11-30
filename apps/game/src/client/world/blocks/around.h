@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <vector>
+
 #include "library/base/irrlichttypes_bloated.h"
 #include "library/geometry/shape/shape.h"
 #include "src/server/world/run/ground/rises.h"
@@ -32,6 +34,8 @@ class Around
 {
 public:
 	static Around of(Map &map, v3s16 block);
+	// Every block from `low` to `high` (blocks, both held): a water tile's columns (sprint 138)
+	static Around box(Map &map, v3s16 low, v3s16 high);
 	Around(Around &&o) noexcept;
 	Around &operator=(Around &&o) = delete;
 	Around(const Around &) = delete;
@@ -48,15 +52,14 @@ public:
 
 private:
 	static constexpr s16 SIDE = 1, UP = 2;
-	static constexpr int COUNT = (2 * SIDE + 1) * (2 * SIDE + 1) * (2 * UP + 1);
-	explicit Around(v3s16 low) : m_low(low) {}
+	Around(v3s16 low, v3s16 size);
 	int indexOf(v3s16 block) const; // −1 past what's held
 
-	v3s16 m_low; // the lowest block held
-	std::array<MapBlock *, COUNT> m_blocks{};
-	std::array<std::shared_ptr<const shape::Shapes::Map>, COUNT> m_shapes{};
-	std::array<ground::Rises, COUNT> m_rises{};
-	std::array<fill::Fills, COUNT> m_fills{};
+	v3s16 m_low, m_size; // the lowest block held, and how many each way
+	std::vector<MapBlock *> m_blocks;
+	std::vector<std::shared_ptr<const shape::Shapes::Map>> m_shapes;
+	std::vector<ground::Rises> m_rises;
+	std::vector<fill::Fills> m_fills;
 };
 
 } // namespace blocks

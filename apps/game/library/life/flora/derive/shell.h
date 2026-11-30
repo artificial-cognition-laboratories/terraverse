@@ -6,7 +6,7 @@
 #include "library/life/flora/derive/mesh.h"
 #include <array>
 #include <cstdint>
-#include <map>
+#include "library/life/flora/derive/cell_map.h"
 #include <vector>
 
 namespace flora::mesh::shell {
@@ -24,14 +24,15 @@ namespace flora::mesh::shell {
 	- Faces of one part and one bone side by side in a plane are one quad
 	  (they ride the same bone, so they bend as one).
 */
-using Cell = std::array<int32_t, 3>;
+using Cells = CellMap<Part>;
+using Riding = CellMap<int32_t>;
 
 enum class Fill : uint8_t { Inside, Gaps };
 
 struct Laid
 {
-	const std::map<Cell, Part> &cells;
-	const std::map<Cell, int32_t> &riding; // each cell's bone (−1 none)
+	const Cells &cells;
+	const Riding &riding; // each cell's bone (−1 none)
 	float size;                            // a cell, blocks
 	std::array<float, 3> origin;           // cell 0's low corner, blocks
 };

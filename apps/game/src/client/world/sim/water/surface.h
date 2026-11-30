@@ -55,7 +55,7 @@ public:
 		bool known = false;          // its base worked out yet
 		std::optional<float> surface; // none: no river's there
 	};
-	// Without waiting: one not known yet is asked for (the main thread's)
+	// Without waiting: one not known yet is asked for (any thread: the grid's scan reads it on the water's)
 	Read known(s16 x, s16 z, const RiverRises &rises) const;
 	// Waiting for it (a worker's)
 	std::optional<float> at(s16 x, s16 z, const RiverRises &rises) const;
@@ -70,7 +70,8 @@ private:
 	mutable std::vector<std::shared_ptr<const terragen::World>> m_worlds; // by body, made when first read
 	rivers::Field m_field;
 	RiverRises m_rises;
-	// the main thread's asks, worked out on the runner
+	// the asks, worked out on the runner
+	mutable std::mutex m_asked_lock;
 	mutable std::unordered_set<int64_t> m_asked; // columns
 	std::unordered_set<v3s16> m_learnt;           // (the runner's while it runs)
 	jobs::Runner m_runner;

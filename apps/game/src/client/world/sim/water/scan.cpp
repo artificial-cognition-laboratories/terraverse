@@ -22,15 +22,14 @@ const s64 SCAN_US = 1000;              // looking a frame, at most
 
 Scan::Scan(Opts o) : m_ndef(o.ndef), m_grid(o.grid) {}
 
-Scan::Handover Scan::frame(const std::unordered_set<v3s16> &blocks, const std::unordered_set<v3s16> &changed,
-		ClientMap &map, const Frame &f, s64 since)
+std::optional<Scan::Ask> Scan::ask(const std::unordered_set<v3s16> &blocks, const std::unordered_set<v3s16> &changed,
+		ClientMap &map, const HeldWater &held)
 {
 	Grid &g = m_grid;
-	Handover handover;
 	// (placed by the water's thread, after the first frame: till then it has no tiles. Every tile's looked at once
 	// it's placed, so nothing marked meanwhile is missed)
 	if (!g.placed)
-		return handover;
+		return std::nullopt;
 	const int per = g.per();
 	// the tiles a block lies over, found, not looked for (every tile for
 	// every block changed was thousands a frame as blocks came in)
@@ -54,15 +53,42 @@ Scan::Handover Scan::frame(const std::unordered_set<v3s16> &blocks, const std::u
 					k.scanned = false;
 			}
 	}
-	// so many a frame, and no longer than this: the rest wait, nearest first, for the next
-	int scans = 0;
+	// so many a frame, nearest first: the rest wait for the next
+	Ask out;
 	for (int t : g.nearest) {
-		if (scans >= g.scans || micros() - since > SCAN_US)
+		if ((int)out.tiles.size() >= g.scans)
 			break;
-		if (!g.tile[t].scanned) {
-			scans++;
-			tile(t, map, f, handover);
+		if (!g.tile[t].scanned)
+			out.tiles.push_back(t);
+	}
+	if (out.tiles.empty())
+		return std::nullopt;
+	// the blocks under them, and a block round (a river beside, the ground's smoothing reads its neighbours)
+	v3s16 lo(S16_MAX, S16_MAX, S16_MAX), hi(S16_MIN, S16_MIN, S16_MIN);
+	for (int t : out.tiles) {
+		const int tx = t % g.tiles, tz = t / g.tiles;
+		for (const v3s16 corner : { v3s16(s16(g.origin.X + tx * per), s16(g.origin.Y - BELOW), s16(g.origin.Z + tz * per)),
+					 v3s16(s16(g.origin.X + tx * per + per - 1), s16(g.origin.Y + ABOVE), s16(g.origin.Z + tz * per + per - 1)) }) {
+			const v3s16 b = getNodeBlockPos(corner);
+			lo = v3s16(std::min(lo.X, b.X), std::min(lo.Y, b.Y), std::min(lo.Z, b.Z));
+			hi = v3s16(std::max(hi.X, b.X), std::max(hi.Y, b.Y), std::max(hi.Z, b.Z));
 		}
+	}
+	out.region = std::make_unique<Region>(Region::Opts{ /*map*/ map, /*held*/ held, /*low*/ lo - v3s16(1, 1, 1),
+			/*high*/ hi + v3s16(1, 1, 1) });
+	return out;
+}
+
+Scan::Handover Scan::look(Ask &ask, const Frame &f, s64 since)
+{
+	Handover handover;
+	Frame here = f;
+	here.held = ask.region->held(/*wait*/ false); // (the rivers it holds: the main thread's change meanwhile)
+	for (int t : ask.tiles) {
+		if (micros() - since > SCAN_US)
+			break; // (not looked at: still marked, asked again)
+		if (!m_grid.tile[t].scanned)
+			tile(t, *ask.region, here, handover);
 	}
 	return handover;
 }
@@ -70,7 +96,7 @@ Scan::Handover Scan::frame(const std::unordered_set<v3s16> &blocks, const std::u
 // A tile looked at, whole: what it found is kept only if every node in it
 // could be read (a tile half looked at owned half its water, and the rest
 // was drawn flat in the middle of it, a block high)
-void Scan::tile(int t, ClientMap &map, const Frame &f, Handover &handover)
+void Scan::tile(int t, Region &map, const Frame &f, Handover &handover)
 {
 	Grid &g = m_grid;
 	Tile &tile = g.tile[t];
@@ -144,7 +170,7 @@ void Scan::tile(int t, ClientMap &map, const Frame &f, Handover &handover)
 // A node's column looked down: the highest liquid in reach (the sea's top, a
 // river's or lake's held level with its rise, a fill), and the ground under
 // each of its columns
-std::optional<Scan::Found> Scan::node(v3s16 at, s16 hi, s16 lo, ClientMap &map, const Frame &f) const
+std::optional<Scan::Found> Scan::node(v3s16 at, s16 hi, s16 lo, Region &map, const Frame &f) const
 {
 	Found out;
 	struct Node
@@ -156,7 +182,7 @@ std::optional<Scan::Found> Scan::node(v3s16 at, s16 hi, s16 lo, ClientMap &map, 
 	std::vector<Node> nodes;
 	float surface = 0; // world sixteenths
 	s16 bottom = lo;   // where looking stopped: an unloaded block under water is its bottom
-	ShapesDown shapes({ /*map*/ map, /*top*/ v3s16(x, hi, z) });
+	ShapesDownOf<Region> shapes({ /*map*/ map, /*top*/ v3s16(x, hi, z) });
 	for (s16 y = hi; y >= lo; y--) {
 		const v3s16 p(x, y, z);
 		const MapNode n = map.getNode(p);
@@ -245,7 +271,7 @@ std::optional<Scan::Found> Scan::node(v3s16 at, s16 hi, s16 lo, ClientMap &map, 
 
 // The node a river's surface lies in over a column with no water of the map's,
 // where it's beside the river's own water (the node or one under it, round it)
-std::optional<v3s16> Scan::riverBeside(s16 x, s16 z, ClientMap &map, const Frame &f, Found &out) const
+std::optional<v3s16> Scan::riverBeside(s16 x, s16 z, Region &map, const Frame &f, Found &out) const
 {
 	std::optional<float> eta = f.held.surface->known(x, z, f.held.rises).surface;
 	if (!eta)

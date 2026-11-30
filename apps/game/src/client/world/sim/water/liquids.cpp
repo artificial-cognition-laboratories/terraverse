@@ -53,6 +53,10 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 	m_runner.wait(); // (idle: rethrows what it threw)
 	m_flat.letGo(m_done.let_go);
 	m_done.let_go.clear();
+	m_flat.letGo(m_done.scanned.let_go);
+	m_flat.taken(m_done.scanned.taken);
+	m_done.scanned = {};
+	m_ask.reset(); // (its blocks let go of here, on the main thread)
 	if (m_draw)
 		m_draw->collect(map, daynight);
 
@@ -73,9 +77,8 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 	// Flown past too fast to see it slosh: the grid waits, and what's new is drawn flat
 	const bool grid_runs = m_gpu && !hurrying;
 	if (grid_runs) {
-		const Scan::Handover handover = [&] { TF_ZONE("Water: scan"); return m_scan.frame(blocks, all_changed, map, frame, micros()); }();
-		m_flat.letGo(handover.let_go);
-		m_flat.taken(handover.taken);
+		TF_ZONE("Water: scan, asked");
+		m_ask = m_scan.ask(blocks, all_changed, map, shown);
 		m_drops.pour(streams);
 	}
 	m_drops.fall(map, dtime);
@@ -88,14 +91,20 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 		m_drops.build(map, offset, daynight);
 	}
 	if (grid_runs)
-		m_runner.start([this, camera, dtime, relight, movers] { run(camera, dtime, relight, movers); });
+		m_runner.start([this, frame, dtime, relight, movers] { run(frame, dtime, relight, movers); });
 }
 
 // The grid's own work, on the water's thread: following the camera, easing to the server's levels, the shallow
 // water, the texels. Nothing of the map's: what it lets go of is drawn flat at the next frame (m_done).
-void Layer::run(v3f camera, float dtime, bool relight, const std::vector<Mover> &movers)
+void Layer::run(const Frame &frame, float dtime, bool relight, const std::vector<Mover> &movers)
 {
 	TF_ZONE("Water thread");
+	const v3f camera = frame.camera;
+	// the tiles asked looked at first, as the grid stood when they were chosen
+	if (m_ask) {
+		TF_ZONE("Water thread: scan");
+		m_done.scanned = m_scan.look(*m_ask, frame, micros());
+	}
 	{
 		TF_ZONE("Water thread: place");
 		Grid::Placed placed = m_grid.place(camera);

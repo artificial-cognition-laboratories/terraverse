@@ -24,8 +24,9 @@ constexpr int32_t PARTS = 64;
 unsigned cores();
 
 // The calling thread yields to the rest: a worker (building a world, the
-// far view, meshes, physics' ground) runs below the frame's thread, so a
-// machine that's busy everywhere still draws on time. Once per thread.
+// far view, meshes, physics' ground) runs only where the frame's thread (and
+// the driver's) doesn't want the core (Linux: SCHED_IDLE), so a machine that's
+// busy everywhere still draws on time. Once per thread.
 void background();
 
 // fn(part, begin, end) for PARTS slices of 0..n, in any order, on any thread.

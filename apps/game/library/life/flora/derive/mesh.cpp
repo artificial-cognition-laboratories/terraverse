@@ -6,6 +6,7 @@
 #include "library/life/flora/derive/bones.h"
 #include "library/life/flora/derive/shell.h"
 #include <algorithm>
+#include <optional>
 #include <cmath>
 #include <map>
 #include <unordered_map>
@@ -77,18 +78,11 @@ private:
 	// A grid as the world's, `grain` cells to a block: each cell its part and the bone it rides. Hashed: laid a point
 	// at a time, a crown's tens of thousands of cells in an ordered map were a third of growing a far tile's tree
 	// (ordered only for its faces: facesOf)
-	struct CellHash
-	{
-		size_t operator()(const Cell &c) const
-		{
-			return (size_t)(uint32_t)c[0] * 73856093u ^ (size_t)(uint32_t)c[1] * 19349663u ^ (size_t)(uint32_t)c[2] * 83492791u;
-		}
-	};
 	struct Grid
 	{
 		int32_t grain;
-		std::unordered_map<Cell, Part, CellHash> cells;
-		std::unordered_map<Cell, int32_t, CellHash> riding;
+		shell::Cells cells;
+		shell::Riding riding;
 		void lay(Cell c, Part part, int32_t bone);
 		Cell of(F p) const;
 	};
@@ -278,22 +272,33 @@ void Builder::layRod(Grid &grid, F from, F to, float half, Part part, int32_t bo
 	const F d = to - from;
 	const int steps = std::max(1, (int)std::ceil(std::sqrt(dot(d, d)) * grid.grain * 2));
 	const int r = std::max(0, (int)std::floor(half * grid.grain));
+	// (a step's cube mostly the last's: only the cells it didn't cover laid, as laying one again changes nothing, one
+	// rod's part and bone throughout. All of each cube, a thick stem at sixteenths was most of a plant's time)
+	Cell had_lo{ 1, 1, 1 }, had_hi{ 0, 0, 0 }; // (none yet)
+	const auto covered = [&](int x, int y, int z) {
+		return x >= had_lo[0] && x <= had_hi[0] && y >= had_lo[1] && y <= had_hi[1] && z >= had_lo[2] && z <= had_hi[2];
+	};
 	for (int k = 0; k <= steps; k++) {
 		const F p = from + d * ((float)k / steps);
+		Cell lo, hi;
 		if (kept) {
 			// the map's wood: every cell its width reaches into, as the generator cuts it into nodes
-			const Cell lo = grid.of(p - F{ half, half, half }), hi = grid.of(p + F{ half, half, half });
-			for (int x = lo[0]; x <= hi[0]; x++)
-				for (int y = lo[1]; y <= hi[1]; y++)
-					for (int z = lo[2]; z <= hi[2]; z++)
-						grid.lay({ x, y, z }, part, bone);
-			continue;
+			lo = grid.of(p - F{ half, half, half });
+			hi = grid.of(p + F{ half, half, half });
+		} else {
+			const Cell c = grid.of(p);
+			lo = { c[0] - r, c[1] - r, c[2] - r };
+			hi = { c[0] + r, c[1] + r, c[2] + r };
 		}
-		const Cell c = grid.of(p);
-		for (int x = -r; x <= r; x++)
-			for (int y = -r; y <= r; y++)
-				for (int z = -r; z <= r; z++)
-					grid.lay({ c[0] + x, c[1] + y, c[2] + z }, part, bone);
+		if (lo == had_lo && hi == had_hi)
+			continue;
+		for (int x = lo[0]; x <= hi[0]; x++)
+			for (int y = lo[1]; y <= hi[1]; y++)
+				for (int z = lo[2]; z <= hi[2]; z++)
+					if (!covered(x, y, z))
+						grid.lay({ x, y, z }, part, bone);
+		had_lo = lo;
+		had_hi = hi;
 	}
 }
 
@@ -303,18 +308,16 @@ void Builder::layRod(Grid &grid, F from, F to, float half, Part part, int32_t bo
 std::vector<Quad> Builder::facesOf(const Grid &grid) const
 {
 	const float size = 1.f / grid.grain;
-	const std::map<Cell, Part> cells(grid.cells.begin(), grid.cells.end());
-	const std::map<Cell, int32_t> riding(grid.riding.begin(), grid.riding.end());
-	return shell::faces({ /*cells*/ cells, /*riding*/ riding, /*size*/ size, /*origin*/ { -0.5f * size, 0, -0.5f * size } },
+	return shell::faces({ /*cells*/ grid.cells, /*riding*/ grid.riding, /*size*/ size, /*origin*/ { -0.5f * size, 0, -0.5f * size } },
 			grid.grain >= GAPS_FROM ? shell::Fill::Gaps : shell::Fill::Inside);
 }
 
 void Builder::Grid::lay(Cell c, Part part, int32_t bone)
 {
-	const auto had = cells.find(c);
-	if (had == cells.end() || info(part).rank > info(had->second).rank)
-		cells[c] = part;
-	riding.emplace(c, bone);
+	const auto [had, fresh] = cells.try_emplace(c, part);
+	if (!fresh && info(part).rank > info(*had).rank)
+		*had = part;
+	riding.try_emplace(c, bone);
 }
 
 Cell Builder::Grid::of(F p) const
@@ -337,7 +340,9 @@ std::vector<Voxel> Builder::cells()
 {
 	std::vector<Voxel> out;
 	const Grid grid = laidOut();
-	for (const auto &[c, part] : std::map<Cell, Part>(grid.cells.begin(), grid.cells.end())) // (in order: the same each time)
+	std::map<Cell, Part> ordered; // (in order: the same each time)
+	grid.cells.each([&](const Cell &c, Part part) { ordered.emplace(c, part); });
+	for (const auto &[c, part] : ordered)
 		out.push_back({ c, part });
 	return out;
 }
@@ -387,8 +392,7 @@ void Builder::coarsened(const Grid &fine, Grid &out) const
 {
 	const int32_t r = fine.grain / out.grain;
 	if (r == 1) {
-		for (const auto &[c, part] : fine.cells)
-			out.lay(c, part, fine.riding.at(c));
+		fine.cells.each([&](const Cell &c, Part part) { out.lay(c, part, fine.riding.at(c)); });
 		return;
 	}
 	const auto down = [r](int32_t v) { return (v >= 0 ? v : v - r + 1) / r; }; // (floored)
@@ -397,30 +401,33 @@ void Builder::coarsened(const Grid &fine, Grid &out) const
 		int count = 0;
 		Part part;
 		int32_t bone;
+		Cell from; // the fine cell its part and bone are from
 	};
-	std::unordered_map<Cell, Tally, CellHash> tally;
-	for (const auto &[c, part] : fine.cells) {
+	CellMap<Tally> tally;
+	fine.cells.each([&](const Cell &c, Part part) {
 		const Cell to{ down(c[0] + r / 2), down(c[1]), down(c[2] + r / 2) };
-		const auto [it, added] = tally.try_emplace(to, Tally{ 0, part, fine.riding.at(c) });
-		Tally &t = it->second;
+		const auto [it, added] = tally.try_emplace(to, Tally{ 0, part, fine.riding.at(c), c });
+		Tally &t = *it;
 		t.count++;
-		if (!added && info(part).rank > info(t.part).rank) {
+		// (the highest ranked part's; of two as high, the lowest fine cell's: the same whatever order they're met in)
+		if (!added && (info(part).rank > info(t.part).rank || (info(part).rank == info(t.part).rank && c < t.from))) {
 			t.part = part;
 			t.bone = fine.riding.at(c);
+			t.from = c;
 		}
-	}
+	});
 	const int least = std::max(1, (int)std::lround(r * r * SHEET));
-	const std::pair<const Cell, Tally> *fullest = nullptr;
+	std::optional<std::pair<Cell, Tally>> fullest;
 	bool any = false;
-	for (const auto &entry : tally) {
-		if (!fullest || entry.second.count > fullest->second.count ||
-				(entry.second.count == fullest->second.count && entry.first < fullest->first)) // (ties: the same each time)
-			fullest = &entry;
-		if (entry.second.count >= least) {
-			out.lay(entry.first, entry.second.part, entry.second.bone);
+	tally.each([&](const Cell &cell, const Tally &t) {
+		if (!fullest || t.count > fullest->second.count ||
+				(t.count == fullest->second.count && cell < fullest->first)) // (ties: the same each time)
+			fullest = std::make_pair(cell, t);
+		if (t.count >= least) {
+			out.lay(cell, t.part, t.bone);
 			any = true;
 		}
-	}
+	});
 	if (!any && fullest)
 		out.lay(fullest->first, fullest->second.part, fullest->second.bone);
 }
@@ -449,8 +456,11 @@ Template Builder::laid(int tilt, float size, int32_t grain) const
 		if (found == t.cells.end() || info(c.part).rank > info(found->second).rank)
 			t.cells[at] = c.part;
 	}
-	static const std::map<Cell, int32_t> NONE; // (a template's quads ride the leaf's bone, set when it's placed)
-	t.quads = shell::faces({ /*cells*/ t.cells, /*riding*/ NONE, /*size*/ 1, /*origin*/ { -0.5f, -0.5f, -0.5f } }, shell::Fill::Inside);
+	static const shell::Riding NONE; // (a template's quads ride the leaf's bone, set when it's placed)
+	shell::Cells cells;
+	for (const auto &[c, part] : t.cells)
+		cells.try_emplace(c, part);
+	t.quads = shell::faces({ /*cells*/ cells, /*riding*/ NONE, /*size*/ 1, /*origin*/ { -0.5f, -0.5f, -0.5f } }, shell::Fill::Inside);
 	return t;
 }
 

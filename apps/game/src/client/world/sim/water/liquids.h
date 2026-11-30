@@ -88,8 +88,11 @@ private:
 	struct Done
 	{
 		std::vector<v3s16> let_go;
+		Scan::Handover scanned; // what the grid's scan took or let go of
 	} m_done;
-	void run(v3f camera, float dtime, bool relight, const std::vector<Mover> &movers);
+	// what the scan's to look at on the water's thread, its blocks held (let go of on the main thread, once it's done)
+	std::optional<Scan::Ask> m_ask;
+	void run(const Frame &frame, float dtime, bool relight, const std::vector<Mover> &movers);
 	// last: gone first, waiting for its job, before what the job uses goes
 	jobs::Runner m_runner{ "Water" };
 	v3s16 m_offset;

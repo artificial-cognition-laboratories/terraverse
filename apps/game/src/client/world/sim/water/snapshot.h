@@ -3,8 +3,7 @@
 
 #pragma once
 
-#include "src/client/world/blocks/around.h"
-#include "src/client/world/sim/water/surface.h"
+#include "src/client/world/sim/water/region.h"
 #include "src/server/world/run/ground/ground.h"
 #include "library/geometry/shape/shape.h"
 #include <optional>
@@ -43,27 +42,20 @@ public:
 	};
 	explicit Snapshot(Opts o);
 
-	MapNode getNode(v3s16 p) const { return m_around.node(p); }
-	const fill::Fill *getFill(v3s16 p) const { return m_around.fill(p); }
-	const shape::Shape *getShape(v3s16 p) const { return m_around.shape(p); }
-	const NodeDefManager *getNodeDefManager() const { return m_ndef; }
-	std::optional<ground::Top> groundTop(v3s16 p);
+	MapNode getNode(v3s16 p) const { return m_region.getNode(p); }
+	const fill::Fill *getFill(v3s16 p) const { return m_region.getFill(p); }
+	const shape::Shape *getShape(v3s16 p) const { return m_region.getShape(p); }
+	const NodeDefManager *getNodeDefManager() const { return m_region.getNodeDefManager(); }
+	std::optional<ground::Top> groundTop(v3s16 p) { return m_region.groundTop(p); }
 	// As Map::solidShape: cut, or smoothed ground (none: whole, or open)
-	const std::optional<shape::Shape> &solidShape(v3s16 p);
+	const std::optional<shape::Shape> &solidShape(v3s16 p) { return m_region.solidShape(p); }
 	// Whether the grid draws p's liquid (only the block's nodes and those beside them are known)
 	bool owns(v3s16 p) const { return m_owned.count(p) > 0; }
-	HeldWater held() const { return { &m_rivers, m_surface, m_rises, /*wait*/ true }; } // (the flat water's thread)
+	HeldWater held() const { return m_region.held(/*wait*/ true); } // (the flat water's thread)
 
 private:
-	const NodeDefManager *m_ndef;
-	const planet::Atlas *m_atlas;
-	blocks::Around m_around;
-	Rivers m_rivers;
-	const RiverSurface *m_surface;
-	RiverRises m_rises;
+	Region m_region; // the blocks round it
 	std::unordered_set<v3s16> m_owned;
-	std::unordered_map<v3s16, std::optional<ground::Top>> m_surfaces; // a column's top, by its top node
-	std::unordered_map<v3s16, std::optional<shape::Shape>> m_solid;
 };
 
 } // namespace liquids

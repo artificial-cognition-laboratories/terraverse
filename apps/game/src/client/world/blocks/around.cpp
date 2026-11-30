@@ -9,26 +9,46 @@ namespace blocks {
 
 Around Around::of(Map &map, v3s16 block)
 {
-	Around out(block - v3s16(SIDE, UP, SIDE));
-	for (int i = 0; i < COUNT; i++) {
-		const v3s16 at = out.m_low + v3s16(i % 3, i / 9, (i / 3) % 3);
-		MapBlock *b = map.getBlockNoCreateNoEx(at);
-		if (!b)
-			continue;
-		b->refGrab();
-		out.m_blocks[i] = b;
-		if (!b->m_shapes.empty())
-			out.m_shapes[i] = b->m_shapes.held();
-		out.m_rises[i] = b->m_rises;
-		if (!b->m_fills.empty())
-			out.m_fills[i] = b->m_fills;
-	}
+	return box(map, block - v3s16(SIDE, UP, SIDE), block + v3s16(SIDE, UP, SIDE));
+}
+
+Around Around::box(Map &map, v3s16 low, v3s16 high)
+{
+	Around out(low, high - low + v3s16(1, 1, 1));
+	for (s16 y = low.Y; y <= high.Y; y++)
+		for (s16 z = low.Z; z <= high.Z; z++)
+			for (s16 x = low.X; x <= high.X; x++) {
+				const v3s16 at(x, y, z);
+				MapBlock *b = map.getBlockNoCreateNoEx(at);
+				if (!b)
+					continue;
+				const int i = out.indexOf(at);
+				b->refGrab();
+				out.m_blocks[i] = b;
+				if (!b->m_shapes.empty())
+					out.m_shapes[i] = b->m_shapes.held();
+				out.m_rises[i] = b->m_rises;
+				if (!b->m_fills.empty())
+					out.m_fills[i] = b->m_fills;
+			}
 	return out;
 }
 
-Around::Around(Around &&o) noexcept : m_low(o.m_low), m_blocks(o.m_blocks), m_shapes(std::move(o.m_shapes)), m_rises(std::move(o.m_rises)), m_fills(std::move(o.m_fills))
+Around::Around(v3s16 low, v3s16 size) :
+	m_low(low), m_size(size)
 {
-	o.m_blocks.fill(nullptr);
+	const size_t n = (size_t)size.X * size.Y * size.Z;
+	m_blocks.assign(n, nullptr);
+	m_shapes.resize(n);
+	m_rises.resize(n);
+	m_fills.resize(n);
+}
+
+Around::Around(Around &&o) noexcept :
+	m_low(o.m_low), m_size(o.m_size), m_blocks(std::move(o.m_blocks)), m_shapes(std::move(o.m_shapes)),
+	m_rises(std::move(o.m_rises)), m_fills(std::move(o.m_fills))
+{
+	o.m_blocks.clear();
 }
 
 Around::~Around()
@@ -41,9 +61,9 @@ Around::~Around()
 int Around::indexOf(v3s16 block) const
 {
 	const v3s16 d = block - m_low;
-	if (d.X < 0 || d.X > 2 * SIDE || d.Z < 0 || d.Z > 2 * SIDE || d.Y < 0 || d.Y > 2 * UP)
+	if (d.X < 0 || d.X >= m_size.X || d.Z < 0 || d.Z >= m_size.Z || d.Y < 0 || d.Y >= m_size.Y)
 		return -1;
-	return d.Y * 9 + d.Z * 3 + d.X;
+	return (d.Y * m_size.Z + d.Z) * m_size.X + d.X;
 }
 
 MapNode Around::node(v3s16 p) const

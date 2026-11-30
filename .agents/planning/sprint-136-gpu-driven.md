@@ -75,3 +75,24 @@ worst frame under 25 ms. Per step: `Main thread: CPU time` and `preempted`; `Pla
   walks only the blocks with something left for it (transparent, the marched ground, animated, not in the arena), and
   the transparent pass only those with transparent triangles. `map_gpu = false` draws as before.
   Next: the marched ground in one draw (its heights in a texture array), then the draw list itself on the GPU.
+
+## 138, re-planned by the numbers (perf-1796050014)
+
+The far view already draws every column a block isn't meshed in, so the ground seen never waits: what 138 as planned
+saved is the workers' time, and that's the wall now. The main thread loses its core ~16 times a frame because the
+workers fill all 8: block meshing 6 × 70% (8.5 ms a block: ground heights 3, generate 3), plant meshes 3 × 80%
+(371 meshes, 33 s of CPU in 40 s; a crown at sixteenths up to 2.6 s, ~a million vertices), water flat 36%.
+
+1. **Plant meshes** (begun). `BenchFloraMesh` times every lineage at each grain and fingerprints every quad.
+   Coarsening made order-free (of two parts as high, the lowest fine cell's bone: was whichever the hash met first),
+   then the cells kept in `CellMap` (open addressing, a packed key) and `shell`'s planes hashed, a rod's step laying
+   only what its last didn't: 16.2 s → 8.6 s, the worst 7.9 → 3.3 s, the same quads. What's left is inherent to a big
+   crown at sixteenths (millions of leaf cells laid): the finest grain for crowns capped, or meshes kept on disk.
+2. **Block meshes**: ground heights on the GPU (compute, from the block's nodes), off the mesh threads.
+3. **The pools sized** so the workers leave the main thread and the driver a core each.
+- Workers under SCHED_IDLE (`terragen::background`): a core the frame's thread or the driver wants is theirs at once
+  (perf-1796051637: preempted 18 → 12 a frame, frame p50 15.6 ms, p95 29.8).
+- Water's scan off the main thread: the main thread marks the tiles, chooses the nearest and holds the blocks under
+  them (`liquids::Region`, over `blocks::Around::box`; flat water's Snapshot is one too); the water's thread looks at
+  them before it moves the grid, its handover drawn flat a frame later. RiverSurface's asks locked (the scan asks from
+  the water's thread). Not yet seen in game.
