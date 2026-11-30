@@ -1,16 +1,15 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 29 Nov 21:01. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 30 Nov 03:00. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
 | ✓ | ci | holds | Master green; 67% over 24 h (4/6), signal 12.7 min (fast job 0.5), 270 runner min/day; measured only, no new step | 29 Nov 21:00 |
-| ✓ | release | holds | Shipped terraverse 0.1.21; launcher and site unchanged | 29 Nov 03:24 |
-| ✗ | agentsmd.vue | invalid | no defineControl({...}) call in <script setup> | |
+| ✗ | release | needs-person | Nothing shipped: the release skill was deleted (bc8d7dad3) and sprint 133 work sits on ci/fast-tier, not master | 30 Nov 03:00 |
 
 ## Needs you
 
-- **agentsmd.vue** can't be read: no defineControl({...}) call in <script setup>
+- **release**: Nothing shipped: the release skill was deleted (bc8d7dad3) and sprint 133 work sits on ci/fast-tier, not master
 
 ## Vitals
 
@@ -33,6 +32,6 @@ _Written by axon from `.agents/control` after every run, 29 Nov 21:01. Don't edi
 
 **release**
 
-- shipped: terraverse@0.1.21
-- held: none
+- shipped: none
+- held: terraverse: release skill missing (.agents/skills/release/SKILL.md deleted in bc8d7dad3); new work is on ci/fast-tier, not master
 - fixes: 0

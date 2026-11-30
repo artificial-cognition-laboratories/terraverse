@@ -23,7 +23,6 @@
 
 - figure out how to allow shaders to work
  
-
 ## Physics
 
 - ropes
@@ -41,7 +40,6 @@
 
 ## Flora
 
-- make all trees plausible and diverse
 
 ## Water
 
