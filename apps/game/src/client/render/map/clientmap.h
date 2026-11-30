@@ -7,6 +7,7 @@
 #include "src/client/render/map/shaped_boxes.h"
 #include "src/client/render/map/march/pass.h"
 #include "src/client/render/map/near_draws.h"
+#include "src/client/render/map/gpu_blocks.h"
 #include "src/client/render/map/draw_list_build.h"
 #include <memory>
 
@@ -204,6 +205,10 @@ private:
 	// Terraverse: the opaque block buffers in the driver's near arena, drawn a call a material (made when first drawn)
 	std::unique_ptr<NearDraws> m_batched;
 	NearDraws &batched();
+	// Terraverse: the blocks the GPU culls and draws wholly (sprint 137), made when first drawn (none: the CPU's)
+	std::unique_ptr<GpuBlocks> m_gpu_blocks;
+	bool m_gpu_blocks_tried = false;
+	u64 m_drawlist_made = 0; // changes each time m_drawlist is made anew
 	std::unique_ptr<march::Pass> m_ground; // Terraverse: natural ground drawn from its heights (sprint 135), made when first drawn
 	ShapedBoxes m_shaped_boxes; // Terraverse: what's stood on, kept while the map's unchanged
 	video::SColor m_camera_light_color = video::SColor(0xFFFFFFFF);

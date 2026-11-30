@@ -23,6 +23,8 @@
 #include "src/client/render/textures/tile.h"
 
 #include <mt_opengl.h>
+#include <fstream>
+#include <sstream>
 
 /*
 	A cache from shader name to shader path
@@ -38,6 +40,17 @@ static MutexedMap<std::string, std::string> g_shadername_to_path_cache;
 
 	Utilizes a thread-safe cache.
 */
+std::string readShaderFile(const std::string &name_of_shader, const std::string &filename)
+{
+	const std::string path = getShaderPath(name_of_shader, filename);
+	std::ifstream in(path);
+	if (path.empty() || !in)
+		throw BaseException("no shader " + name_of_shader + "/" + filename);
+	std::stringstream s;
+	s << in.rdbuf();
+	return s.str();
+}
+
 std::string getShaderPath(const std::string &name_of_shader,
 		const std::string &filename)
 {

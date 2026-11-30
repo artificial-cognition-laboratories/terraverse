@@ -33,6 +33,9 @@ public:
 	// Each batch drawn, its material made ready by `ready` first (then turned to its twin), and all let go of.
 	void draw(video::IVideoDriver *driver, const std::function<void(video::SMaterial &)> &ready);
 
+	// A material's instanced twin (its shader's, placed by an instance's transform)
+	video::E_MATERIAL_TYPE twin(video::E_MATERIAL_TYPE material);
+
 private:
 	struct Batch
 	{
@@ -40,8 +43,6 @@ private:
 		std::vector<video::IVideoDriver::SNearRun> runs;
 		std::vector<video::IVideoDriver::SInstance> instances; // (a block's each: run i's is instance i)
 	};
-	video::E_MATERIAL_TYPE twin(video::E_MATERIAL_TYPE material);
-
 	IShaderSource &m_shaders;
 	std::vector<Batch> m_batches; // (kept between passes, their room with them: the first m_used in use)
 	size_t m_used = 0;

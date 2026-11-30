@@ -30,6 +30,9 @@
 std::string getShaderPath(const std::string &name_of_shader,
 		const std::string &filename);
 
+// Terraverse: a shader file's text (a compute shader's, made by the driver alone); throws if there's none
+std::string readShaderFile(const std::string &name_of_shader, const std::string &filename);
+
 /*
 	Abstraction for pushing constants (or what we pretend is) into
 	shaders. These end up as `#define` prepended to the shader source.

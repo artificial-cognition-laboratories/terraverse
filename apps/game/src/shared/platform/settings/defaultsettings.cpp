@@ -126,6 +126,7 @@ void set_default_settings()
 	settings->setDefault("mesh_generation_interval", "0");
 	settings->setDefault("mesh_generation_threads", "0");
 	settings->setDefault("mesh_buffer_min_vertices", "300");
+	settings->setDefault("map_gpu", "true"); // Terraverse: the map's blocks culled on the GPU (sprint 137)
 	settings->setDefault("plants_gpu", "true"); // Terraverse: plants chosen and culled on the GPU (sprint 136)
 	settings->setDefault("ground_march", "true"); // Terraverse: natural ground drawn from its heights (sprint 135)
 	settings->setDefault("free_move", "false");

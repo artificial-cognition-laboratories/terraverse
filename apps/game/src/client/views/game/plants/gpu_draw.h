@@ -7,7 +7,7 @@
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/standing.h"
 #include "src/client/views/game/plants/found.h"
-#include "src/client/views/game/plants/spans.h"
+#include "src/shared/util/data/spans.h"
 #include <chrono>
 #include <map>
 #include <unordered_map>

@@ -13,8 +13,6 @@
 #include <SViewFrustum.h>
 #include <algorithm>
 #include <cstring>
-#include <fstream>
-#include <sstream>
 
 namespace plants {
 
@@ -25,8 +23,6 @@ constexpr int LEVELS = 5; // details, finest first: 16 voxels a node down to 1
 constexpr auto ASK_EVERY = std::chrono::milliseconds(250);
 constexpr u32 NONE = 0xFFFFFFFFu;
 const v3s16 NO_BLOCK(S16_MIN, S16_MIN, S16_MIN);
-
-std::string sourceOf(const char *shader, const char *file);
 
 } // namespace
 
@@ -47,7 +43,7 @@ GpuDraw::GpuDraw(Opts o) :
 	o(o)
 {
 	static_assert(sizeof(Plant) == 80 && sizeof(Species) == 48, "as the shader's");
-	m_program = o.driver->addCompute(sourceOf("plants_cull", "opengl_compute.glsl").c_str());
+	m_program = o.driver->addCompute(readShaderFile("plants_cull", "opengl_compute.glsl").c_str());
 }
 
 GpuDraw::~GpuDraw()
@@ -354,20 +350,5 @@ void GpuDraw::ensure(u32 &buffer, size_t &have, size_t bytes)
 	have = std::max(bytes, have + have / 2);
 	buffer = o.driver->addGpuBuffer(have);
 }
-
-namespace {
-
-std::string sourceOf(const char *shader, const char *file)
-{
-	const std::string path = getShaderPath(shader, file);
-	std::ifstream in(path);
-	if (path.empty() || !in)
-		throw BaseException(std::string("plants: no shader ") + shader + "/" + file);
-	std::stringstream s;
-	s << in.rdbuf();
-	return s.str();
-}
-
-} // namespace
 
 } // namespace plants

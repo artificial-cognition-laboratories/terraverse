@@ -17,6 +17,7 @@ set(util_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/../game/pointing/pointabilities.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/timing/quicktune.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/data/serialize.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/data/spans.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/image/screenshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/hash/sha1.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/text/string.cpp

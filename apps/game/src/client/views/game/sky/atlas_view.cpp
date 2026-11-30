@@ -111,6 +111,16 @@ const core::matrix4 *AtlasView::transform(v3s16 block)
 	return it->second ? &*it->second : nullptr;
 }
 
+std::optional<terragen::Atlas::Vec> AtlasView::centre(v3s16 block)
+{
+	if (!m_eye)
+		return std::nullopt;
+	const auto &c = chart(block);
+	if (!c || *m_atlas.bodyAt(c->cell) != m_eye->body)
+		return std::nullopt;
+	return c->centre;
+}
+
 std::optional<v3f> AtlasView::where(v3s16 block, v3f local)
 {
 	if (const auto known = m_frame.find(block); known != m_frame.end()) {

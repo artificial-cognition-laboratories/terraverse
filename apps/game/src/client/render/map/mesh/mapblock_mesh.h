@@ -291,6 +291,11 @@ public:
 		return true;
 	}
 
+	// Terraverse: whether animate changes it (a texture animated, a crack): drawn by the CPU then, not map::GpuBlocks
+	bool animated() const { return m_has_animation; }
+	// Terraverse: whether it has triangles drawn in the transparent pass
+	bool transparent() const { return !m_transparent_triangles.empty(); }
+
 	bool isAnimationForced() const
 	{
 		return m_animation_force_timer == 0;

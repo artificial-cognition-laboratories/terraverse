@@ -48,7 +48,6 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/touch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/draw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/gpu_draw.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/spans.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/flight/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/bent.cpp
@@ -102,6 +101,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/drawn.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/pass.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/near_draws.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/gpu_blocks.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/draw_list_build.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/near_held.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/snapshot.cpp

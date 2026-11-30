@@ -1,10 +1,8 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/client/views/game/plants/spans.h"
+#include "src/shared/util/data/spans.h"
 #include <algorithm>
-
-namespace plants {
 
 u32 Spans::take(u32 n)
 {
@@ -38,5 +36,3 @@ void Spans::give(u32 first, u32 n)
 		m_free.erase(it);
 	}
 }
-
-} // namespace plants

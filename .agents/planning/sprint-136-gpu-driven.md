@@ -67,3 +67,11 @@ worst frame under 25 ms. Per step: `Main thread: CPU time` and `preempted`; `Pla
   of slots on the GPU (`Spans`), held again only when they change (Found stamps each block's generation), a free
   slot skipped by the shader; Found's flat list made only for the CPU's draw; Touch given only the blocks near a body.
   Not yet seen in game.
+- 137 begun (perf-1796049406: `renderMap` 3.1 ms a pass on ~1 000 drawn blocks, ~3 µs each on the CPU for 84 draws;
+  the transparent pass as dear, drawing nothing). Step A built, not yet seen in game: `GpuBlocks` holds each draw-list
+  block whose opaque buffers are all in the arena (no animation) as its middle, its ball and a command a buffer by
+  material; `blocks_cull` works each one's transform out from the eye's (`place(anchor)` moved by the block's middle:
+  every block shares the eye's turn), culls it, and turns its commands on or off; a call a material. The CPU's loop
+  walks only the blocks with something left for it (transparent, the marched ground, animated, not in the arena), and
+  the transparent pass only those with transparent triangles. `map_gpu = false` draws as before.
+  Next: the marched ground in one draw (its heights in a texture array), then the draw list itself on the GPU.

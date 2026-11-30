@@ -7,12 +7,10 @@
 #include <utility>
 #include <vector>
 
-namespace plants {
-
 /*
 	Runs of slots in a list that only grows: one taken where it first fits
 	among those given back (joined to their neighbours), else at the end.
-	GpuDraw's plants, a block's a run.
+	A block's plants (plants::GpuDraw), a block's buffers (GpuBlocks).
 */
 class Spans
 {
@@ -27,5 +25,3 @@ private:
 	std::vector<std::pair<u32, u32>> m_free; // (first, count), in order
 	u32 m_end = 0, m_taken = 0;
 };
-
-} // namespace plants

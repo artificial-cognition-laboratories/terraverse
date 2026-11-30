@@ -4,6 +4,7 @@
 
 #include "src/client/render/gputime/gputime.h"
 #include "src/client/render/map/clientmap.h"
+#include <ICameraSceneNode.h>
 #include "src/client/views/game/sky/atlas_view.h" // Terraverse
 #include "src/client/world/objects/localplayer.h" // Terraverse
 #include "src/client/world/session/client.h"
@@ -433,6 +434,7 @@ void ClientMap::clearDrawList()
 		block->refDrop();
 	}
 	m_drawlist.clear();
+	m_drawlist_made++;
 
 	for (auto &block : m_keeplist)
 		block->refDrop();
@@ -482,6 +484,7 @@ void ClientMap::updateDrawList()
 	clearDrawList();
 	m_needs_update_drawlist = wanted;
 	m_drawlist = std::move(made.drawlist);
+	m_drawlist_made++;
 	m_keeplist = std::move(made.keeplist);
 	m_coverage.take(std::move(made.coverage));
 	g_profiler->avg("MapBlocks in range [#]", made.in_range);
@@ -751,6 +754,7 @@ void ClientMap::updateDrawListWalked()
 		std::sort(m_drawlist.begin(), m_drawlist.end(),
 				[&](const auto &a, const auto &b) { return far_first(a.first, b.first); });
 	}
+	m_drawlist_made++;
 
 	g_profiler->avg("MapBlocks occlusion culled [#]", blocks_occlusion_culled);
 	g_profiler->avg("MapBlocks frustum culled [#]", blocks_frustum_culled);
@@ -1122,14 +1126,30 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 	auto is_frustum_culled = m_client->getCamera()->getFrustumCuller();
 	AtlasView *atlas = atlasView(); // Terraverse: each block where the eye sees it
 
-	for (auto &i : m_drawlist) {
-		const v3s16 block_pos = i.first;
-		MapBlock *block = i.second;
+	// Terraverse (sprint 137): the blocks the GPU draws wholly left out; the CPU walks only what it still draws of
+	if (!m_gpu_blocks_tried) {
+		m_gpu_blocks_tried = true;
+		m_gpu_blocks = GpuBlocks::boot({ /*driver*/ driver });
+	}
+	const GpuBlocks::Eye gpu_eye{ /*atlas*/ atlas, /*grid*/ mesh_grid, /*offset*/ m_camera_offset };
+	static thread_local std::vector<GpuBlocks::Left> every;
+	if (!m_gpu_blocks) {
+		every.clear();
+		for (auto &i : m_drawlist)
+			every.push_back({ i.first, i.second, false });
+	}
+	const std::vector<GpuBlocks::Left> &left = m_gpu_blocks ? m_gpu_blocks->sync(m_drawlist, m_drawlist_made, gpu_eye) : every;
+
+	for (const GpuBlocks::Left &i : left) {
+		const v3s16 block_pos = i.pos;
+		MapBlock *block = i.block;
 		MapBlockMesh *block_mesh = block->mesh;
 
 		// If the mesh of the block happened to get deleted, ignore it
 		if (!block_mesh)
 			continue;
+		if (is_transparent_pass && !block_mesh->transparent())
+			continue; // Terraverse: nothing of it drawn here
 
 		// Do exact frustum culling
 		// (The one in updateDrawList is only coarse.)
@@ -1177,8 +1197,9 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 					draw_order.emplace_back(get_block_wpos(block_pos), &buffer);
 			}
 		} else {
-			// Otherwise, group them
-			grouped_buffers.addFromBlock(block_pos, block_mesh, driver);
+			// Otherwise, group them (Terraverse: but for a block the GPU holds)
+			if (!i.held)
+				grouped_buffers.addFromBlock(block_pos, block_mesh, driver);
 			// Terraverse: and its ground drawn from its heights (sprint 135)
 			if (const march::Drawn *ground = block_mesh->ground()) {
 				if (!m_ground)
@@ -1262,6 +1283,13 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 	}
 	if (!is_transparent_pass) {
 		batched().draw(driver, ready); // Terraverse: the arena's, a call a material
+		// Terraverse: and the blocks the GPU culls (sprint 137)
+		scene::ICameraSceneNode *camera = SceneManager->getActiveCamera();
+		if (m_gpu_blocks && camera)
+			m_gpu_blocks->draw(*camera->getViewFrustum(), gpu_eye, [&](video::SMaterial &material) {
+				ready(material);
+				material.MaterialType = batched().twin(material.MaterialType);
+			});
 	}
 
 	g_profiler->avg(prefix + "draw meshes [ms]", tt_draw.stop(true));
