@@ -8,6 +8,9 @@
 
 #include "Driver.h"
 #include <stdexcept>
+#include <string>
+#include <vector>
+#include <algorithm>
 #include "CNullDriver.h"
 #include "IContextManager.h"
 
@@ -761,6 +764,122 @@ void COpenGL3DriverBase::freeNear(const SNearRange &range)
 	if (!Near)
 		return CNullDriver::freeNear(range);
 	Near->free(range);
+}
+
+u32 COpenGL3DriverBase::addGpuBuffer(size_t bytes)
+{
+	if (!NearArenaSupported)
+		return CNullDriver::addGpuBuffer(bytes);
+	GLuint name = 0;
+	GL.GenBuffers(1, &name);
+	if (!name)
+		throw std::runtime_error("addGpuBuffer: no buffer made");
+	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, name);
+	// (zeros written: ClearBufferData didn't take here, sprint 136)
+	const std::vector<u8> zeros(bytes, 0);
+	GL.BufferData(GL_SHADER_STORAGE_BUFFER, bytes, zeros.data(), GL_DYNAMIC_DRAW);
+	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+	return name;
+}
+
+void COpenGL3DriverBase::writeGpuBuffer(u32 buffer, size_t offset, const void *data, size_t bytes)
+{
+	if (!bytes)
+		return;
+	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, buffer);
+	// written from its start: what it held is let go of first (orphaned, as long as it was), so the driver needn't wait
+	// for the GPU's last reads of it; in part past its start, written in place
+	if (offset == 0) {
+		GLint size = 0;
+		GL.GetBufferParameteriv(GL_SHADER_STORAGE_BUFFER, GL_BUFFER_SIZE, &size);
+		GL.BufferData(GL_SHADER_STORAGE_BUFFER, size, nullptr, GL_DYNAMIC_DRAW);
+	}
+	GL.BufferSubData(GL_SHADER_STORAGE_BUFFER, offset, bytes, data);
+	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+}
+
+void COpenGL3DriverBase::removeGpuBuffer(u32 buffer)
+{
+	GLuint name = buffer;
+	GL.DeleteBuffers(1, &name);
+}
+
+u32 COpenGL3DriverBase::addCompute(const char *source)
+{
+	if (!NearArenaSupported)
+		return CNullDriver::addCompute(source);
+	const GLuint shader = GL.CreateShader(GL_COMPUTE_SHADER);
+	GL.ShaderSource(shader, 1, &source, nullptr);
+	GL.CompileShader(shader);
+	GLint ok = 0;
+	GL.GetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+	const auto logOf = [](GLuint of, bool program) {
+		GLint length = 0;
+		program ? GL.GetProgramiv(of, GL_INFO_LOG_LENGTH, &length) : GL.GetShaderiv(of, GL_INFO_LOG_LENGTH, &length);
+		std::string log(std::max(length, 1), '\0');
+		program ? GL.GetProgramInfoLog(of, length, nullptr, log.data()) : GL.GetShaderInfoLog(of, length, nullptr, log.data());
+		return log;
+	};
+	if (!ok) {
+		const std::string log = logOf(shader, false);
+		GL.DeleteShader(shader);
+		throw std::runtime_error("addCompute: the shader didn't compile: " + log);
+	}
+	const GLuint program = GL.CreateProgram();
+	GL.AttachShader(program, shader);
+	GL.LinkProgram(program);
+	GL.DeleteShader(shader);
+	GL.GetProgramiv(program, GL_LINK_STATUS, &ok);
+	if (!ok) {
+		const std::string log = logOf(program, true);
+		GL.DeleteProgram(program);
+		throw std::runtime_error("addCompute: the program didn't link: " + log);
+	}
+	return program;
+}
+
+void COpenGL3DriverBase::removeCompute(u32 program)
+{
+	GL.DeleteProgram(program);
+}
+
+void COpenGL3DriverBase::runCompute(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params, u32 paramVec4s,
+		u32 groups)
+{
+	// (through the cache: Irrlicht's next material sets its own program again)
+	CacheHandler->setProgram(program);
+	for (u32 i = 0; i < bufferCount; i++)
+		GL.BindBufferBase(GL_SHADER_STORAGE_BUFFER, i, buffers[i]);
+	if (paramVec4s)
+		GL.Uniform4fv(0, paramVec4s, params);
+	if (groups)
+		GL.DispatchCompute(groups, 1, 1);
+	GL.MemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT | GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT);
+	for (u32 i = 0; i < bufferCount; i++)
+		GL.BindBufferBase(GL_SHADER_STORAGE_BUFFER, i, 0);
+	ResetRenderStates = true;
+}
+
+void COpenGL3DriverBase::drawNearIndirect(u32 commands, u32 first, u32 count, u32 instances)
+{
+	if (!count)
+		return;
+	if (!Near)
+		return CNullDriver::drawNearIndirect(commands, first, count, instances);
+	GL.BindBuffer(GL_DRAW_INDIRECT_BUFFER, commands);
+	GL.BindBuffer(GL_ARRAY_BUFFER, instances);
+	bindInstances(0);
+	GL.BindBuffer(GL_ARRAY_BUFFER, Near->vertices());
+	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, Near->indices());
+	setRenderStates3DMode();
+	auto &vTypeDesc = getVertexTypeDescription(EVT_NEAR);
+	beginDraw(vTypeDesc, 0);
+	GL.MultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_SHORT, reinterpret_cast<const void *>((size_t)first * 20), count, 0);
+	endDraw(vTypeDesc);
+	unbindInstances();
+	GL.BindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
+	GL.BindBuffer(GL_ARRAY_BUFFER, 0);
+	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 
 COpenGL3DriverBase::SNearHeld COpenGL3DriverBase::nearHeld() const

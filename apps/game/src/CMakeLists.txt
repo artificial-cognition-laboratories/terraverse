@@ -540,6 +540,7 @@ set(independent_SRCS
 	shared/game/items/itemstackmetadata.cpp
 	shared/map/light/lighting.cpp
 	shared/platform/system/log.cpp
+	shared/platform/system/thread_cpu.cpp
 	shared/game/content/metadata.cpp
 	shared/map/block/nameidmapping.cpp
 	shared/game/content/nodemetadata.cpp

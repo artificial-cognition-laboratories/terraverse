@@ -1,0 +1,136 @@
+#version 430
+// Terraverse: the plants in view chosen on the GPU (sprint 136, plants::GpuDraw). Three passes over the same buffers,
+// by params[0].x:
+//   0. the counts zeroed (each thread one; a buffer clear on the CPU's side didn't take);
+//   1. each plant: culled by the view (its ball), its detail picked by the ground's rule (detail::Sight: its voxels
+//      never smaller than the LOD setting's pixels), its mesh at that detail; each of its mesh's buffers counted;
+//   2. one thread: the commands' instances laid end to end (each command's first, its count);
+//   3. each plant chosen: its instance written into each of its buffers' commands.
+// The CPU says only where the plants are, which meshes there are, and where each block is drawn.
+layout(local_size_x = 64) in;
+
+struct Plant
+{
+	vec4 local[4]; // its mesh to its block's (columns)
+	uint block;    // its block's slot (blocks[])
+	uint species;  // which plant (species[])
+	uint light;    // its light, as an instance's (SColor)
+	uint flags;    // 1: mirrored, 2: a crown (else a small plant: only near)
+};
+struct Species
+{
+	vec4 ball;     // its mesh's middle (xyz) and radius (w), in its own units (nodes)
+	uint mesh[5];  // its mesh at each detail, finest first (16, 8, 4, 2, 1 voxels a node); none: ~0u
+	uint pad[3];
+};
+
+layout(std430, binding = 0) readonly buffer Plants { Plant plants[]; };
+layout(std430, binding = 1) readonly buffer Blocks { mat4 blocks[]; };
+layout(std430, binding = 2) readonly buffer AllSpecies { Species species[]; };
+layout(std430, binding = 3) readonly buffer Meshes { uvec2 meshes[]; }; // first command, buffers
+layout(std430, binding = 4) buffer Commands { uint commands[]; };      // DrawElementsIndirectCommand, 5 each
+layout(std430, binding = 5) buffer Counts { uint counts[]; };          // each command's, then its cursor
+layout(std430, binding = 6) buffer Chosen { uint chosen[]; };          // each plant's mesh + 1 (0: none)
+layout(std430, binding = 7) writeonly buffer Instances { uint instances[]; }; // SInstance: 16 floats and a colour
+layout(std430, binding = 8) readonly buffer Hidden { uint hidden[]; };  // plants drawn by the CPU (bent)
+
+layout(location = 0) uniform vec4 params[10];
+// 0: pass, plants, commands (each winding's), hidden
+// 1: the eye (scene, BS), how far small plants are drawn (nodes)
+// 2: the sight's pixels over its scale, how far crowns are drawn (nodes), BS, the instances' room
+// 3–8: the view's planes (normal, distance), out of it where above a ball's radius
+
+const float BS = 10.0;
+const uint NONE = 0xFFFFFFFFu;
+
+uint command(uint mesh, uint part, bool mirrored)
+{
+	return meshes[mesh].x + part + (mirrored ? uint(params[0].z) : 0u);
+}
+
+void choose(uint i)
+{
+	chosen[i] = 0u;
+	for (uint h = 0u; h < uint(params[0].w); h++)
+		if (hidden[h] == i)
+			return;
+	Plant p = plants[i];
+	mat4 world = blocks[p.block] * mat4(p.local[0], p.local[1], p.local[2], p.local[3]);
+	Species s = species[p.species];
+	vec3 middle = (world * vec4(s.ball.xyz, 1.0)).xyz;
+	float radius = s.ball.w * length(world[0].xyz);
+	for (int k = 0; k < 6; k++) {
+		vec4 plane = params[3 + k];
+		if (dot(plane.xyz, middle) + plane.w > radius)
+			return;
+	}
+	vec3 foot = world[3].xyz;
+	float away = length(foot - params[1].xyz) / BS;
+	bool crown = (p.flags & 2u) != 0u;
+	if (away > (crown ? params[2].y : min(params[1].w, params[2].y)))
+		return;
+	int exponent = int(ceil(log2(params[2].x * max(away, 1e-3))));
+	uint mesh = s.mesh[clamp(exponent + 4, 0, 4)];
+	if (mesh == NONE)
+		return;
+	bool mirrored = (p.flags & 1u) != 0u;
+	chosen[i] = (mesh + 1u) | (mirrored ? 0x80000000u : 0u);
+	for (uint b = 0u; b < meshes[mesh].y; b++)
+		atomicAdd(counts[command(mesh, b, mirrored)], 1u);
+}
+
+void lay()
+{
+	uint n = 2u * uint(params[0].z), room = uint(params[2].w), at = 0u;
+	for (uint c = 0u; c < n; c++) {
+		uint count = min(counts[c], room - min(at, room));
+		commands[5u * c + 1u] = count;
+		commands[5u * c + 4u] = at;
+		counts[n + c] = 0u;
+		at += count;
+	}
+}
+
+void place(uint i)
+{
+	uint picked = chosen[i];
+	if (picked == 0u)
+		return;
+	bool mirrored = (picked & 0x80000000u) != 0u;
+	uint mesh = (picked & 0x7FFFFFFFu) - 1u;
+	Plant p = plants[i];
+	mat4 world = blocks[p.block] * mat4(p.local[0], p.local[1], p.local[2], p.local[3]);
+	uint n = 2u * uint(params[0].z);
+	for (uint b = 0u; b < meshes[mesh].y; b++) {
+		uint c = command(mesh, b, mirrored);
+		uint k = atomicAdd(counts[n + c], 1u);
+		if (k >= commands[5u * c + 1u])
+			continue; // (past the room)
+		uint slot = commands[5u * c + 4u] + k;
+		for (int col = 0; col < 4; col++)
+			for (int row = 0; row < 4; row++)
+				instances[17u * slot + uint(col * 4 + row)] = floatBitsToUint(world[col][row]);
+		instances[17u * slot + 16u] = p.light;
+	}
+}
+
+void main()
+{
+	uint pass = uint(params[0].x), i = gl_GlobalInvocationID.x;
+	if (pass == 0u) {
+		if (i < 4u * uint(params[0].z))
+			counts[i] = 0u;
+		return;
+	}
+	if (pass == 2u) {
+		if (i == 0u)
+			lay();
+		return;
+	}
+	if (i >= uint(params[0].y))
+		return;
+	if (pass == 1u)
+		choose(i);
+	else
+		place(i);
+}

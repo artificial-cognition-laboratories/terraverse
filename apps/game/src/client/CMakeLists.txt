@@ -47,6 +47,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/place.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/touch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/draw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/gpu_draw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/flight/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/bent.cpp

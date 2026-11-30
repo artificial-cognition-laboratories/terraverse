@@ -9,6 +9,7 @@
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/util/math/numeric.h"
 #include <algorithm>
+#include <chrono>
 
 namespace plants {
 
@@ -16,49 +17,30 @@ namespace {
 
 // blocks handed to the worker at once: the nearest, so what's near comes first and a job's never long
 const size_t BATCH = 32;
+// a frame's time for the scan, at most
+constexpr auto SCAN_EACH_FRAME = std::chrono::microseconds(1000);
 
 } // namespace
 
 void Found::scan(ClientMap &map, v3f camera, float range, float whole)
 {
 	TF_ZONE("Plants scan");
-	for (auto &[bp, kept] : m_kept)
-		kept.seen = false;
-	std::vector<v3s16> blocks;
-	map.getBlocksWithMeshes(blocks);
-	const float most = (range + MAP_BLOCKSIZE) * (range + MAP_BLOCKSIZE);
-	const float near = (whole + MAP_BLOCKSIZE) * (whole + MAP_BLOCKSIZE);
-	for (const v3s16 &bp : blocks) {
-		const v3f middle = intToFloat(bp * MAP_BLOCKSIZE + MAP_BLOCKSIZE / 2, 1);
-		if ((middle - camera).getLengthSQ() > most)
-			continue; // (not break: they may not be nearest first, and a block not seen is forgotten)
-		MapBlock *block = map.getBlockNoCreateNoEx(bp);
-		if (!block)
-			continue;
-		Kept &kept = m_kept[bp];
-		kept.seen = true;
-		// its small plants only once they'd be drawn: each reads the ground under it, and far off there are thousands
-		const bool whole_here = (middle - camera).getLengthSQ() <= near;
-		if (kept.mesh == block->mesh && kept.made == block->meshes_made && (!whole_here || kept.whole))
-			continue;
-		kept.mesh = block->mesh;
-		kept.made = block->meshes_made;
-		kept.whole = whole_here;
-		Plants plants;
-		block->m_sprigs.each([&](v3s16 rel, const sprig::Sprig &s) {
-			if (whole_here || s.crown())
-				plants.push_back({ rel, s });
-		});
-		// its trees first: quick (no ground to read under them), and while they're missing the far view's are gone too
-		std::stable_partition(plants.begin(), plants.end(), [](const auto &p) { return p.second.crown(); });
-		if (plants.empty()) {
-			kept.standing.clear();
-			kept.waiting = false;
-			m_asked.erase(bp);
-			continue;
-		}
-		m_asked[bp] = Ask{ block->mesh, block->meshes_made, std::move(plants) };
-		kept.waiting = true;
+	if (!m_scan.on) {
+		m_scan = Scan{};
+		m_scan.on = true;
+		map.getBlocksWithMeshes(m_scan.blocks);
+		m_scan.camera = camera;
+		m_scan.range = range;
+		m_scan.whole = whole;
+		for (auto &[bp, kept] : m_kept)
+			kept.seen = false;
+	}
+	// a share a frame (all at once, 4–11 ms the frames it ran, four times a second): the blocks looked at so far kept
+	const auto until = std::chrono::steady_clock::now() + SCAN_EACH_FRAME;
+	for (; m_scan.next < m_scan.blocks.size(); m_scan.next++) {
+		if ((m_scan.next & 15) == 15 && std::chrono::steady_clock::now() >= until)
+			return;
+		visit(map, m_scan.blocks[m_scan.next]);
 	}
 	for (auto it = m_kept.begin(); it != m_kept.end();) {
 		if (it->second.seen) {
@@ -68,7 +50,45 @@ void Found::scan(ClientMap &map, v3f camera, float range, float whole)
 		m_asked.erase(it->first);
 		it = m_kept.erase(it);
 	}
-	gather(camera, whole);
+	m_scan.on = false;
+	gather(m_scan.camera, m_scan.whole);
+}
+
+// A block of the scan's: its plants queued to be placed if they're stale
+void Found::visit(ClientMap &map, v3s16 bp)
+{
+	const float most = (m_scan.range + MAP_BLOCKSIZE) * (m_scan.range + MAP_BLOCKSIZE);
+	const float near = (m_scan.whole + MAP_BLOCKSIZE) * (m_scan.whole + MAP_BLOCKSIZE);
+	const v3f middle = intToFloat(bp * MAP_BLOCKSIZE + MAP_BLOCKSIZE / 2, 1);
+	if ((middle - m_scan.camera).getLengthSQ() > most)
+		return; // (not a stop: they may not be nearest first, and a block not seen is forgotten)
+	MapBlock *block = map.getBlockNoCreateNoEx(bp);
+	if (!block)
+		return;
+	Kept &kept = m_kept[bp];
+	kept.seen = true;
+	// its small plants only once they'd be drawn: each reads the ground under it, and far off there are thousands
+	const bool whole_here = (middle - m_scan.camera).getLengthSQ() <= near;
+	if (kept.mesh == block->mesh && kept.made == block->meshes_made && (!whole_here || kept.whole))
+		return;
+	kept.mesh = block->mesh;
+	kept.made = block->meshes_made;
+	kept.whole = whole_here;
+	Plants plants;
+	block->m_sprigs.each([&](v3s16 rel, const sprig::Sprig &s) {
+		if (whole_here || s.crown())
+			plants.push_back({ rel, s });
+	});
+	// its trees first: quick (no ground to read under them), and while they're missing the far view's are gone too
+	std::stable_partition(plants.begin(), plants.end(), [](const auto &p) { return p.second.crown(); });
+	if (plants.empty()) {
+		kept.standing.clear();
+		kept.waiting = false;
+		m_asked.erase(bp);
+		return;
+	}
+	m_asked[bp] = Ask{ block->mesh, block->meshes_made, std::move(plants) };
+	kept.waiting = true;
 }
 
 void Found::step(ClientMap &map, v3f camera, float whole)

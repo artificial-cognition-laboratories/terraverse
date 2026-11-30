@@ -6,6 +6,8 @@
 #include "src/client/render/gputime/gputime.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/util/math/numeric.h"
+#include "src/shared/platform/system/log.h"
+#include "src/shared/platform/settings/settings.h"
 #include <ICameraSceneNode.h>
 #include <SViewFrustum.h>
 #include <IMeshBuffer.h>
@@ -36,6 +38,32 @@ void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f 
 	const detail::Sight sight = detail::Sight::of((float)driver->getCurrentRenderTargetSize().Height,
 			active ? active->getFOV() : 1.2f, o.voxel_pixels);
 	m_whole_most = sight.reach(WHOLE_COARSEST);
+	// Terraverse (sprint 136): chosen and culled on the GPU where the driver runs compute shaders
+	if (frustum && gpuDraw(driver)) {
+		const std::vector<v3s16> bent = o.touch.feet();
+		m_gpu->draw({ /*standing*/ o.found.all(), /*found*/ o.found.generation(), /*map*/ map, /*offset*/ offset,
+				/*eye*/ eye, /*range*/ range, /*whole_most*/ m_whole_most, /*sight*/ sight, /*frustum*/ *frustum,
+				/*bent*/ bent });
+		if (m_gpu->asks() != m_gpu_asks) {
+			m_gpu_asks = m_gpu->asks();
+			plant(m_gpu->waiting());
+		}
+		// (a plant being bent draws its own, moved by its springs)
+		for (const v3s16 &foot : bent) {
+			const Standing *p = m_gpu->at(foot);
+			Bent *b = o.touch.at(foot);
+			const std::optional<core::matrix4> world = p ? Found::worldOf(*p, map, offset) : std::nullopt;
+			if (!b || !world)
+				continue;
+			driver->setTransform(video::ETS_WORLD, *world);
+			video::SMaterial material = *o.catalogue.bent();
+			material.ColorParam = p->light;
+			material.BackfaceCulling = !p->sprig.mirror();
+			material.FrontfaceCulling = p->sprig.mirror();
+			b->draw(driver, material);
+		}
+		return;
+	}
 	{
 		const Chose now{ o.found.generation(), o.catalogue.generation(), offset, eye, range,
 			m_whole_most, std::chrono::steady_clock::now() };
@@ -89,6 +117,25 @@ void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f 
 	// voxel_pixels, is the player's say in how much is drawn; plants are always the ground's detail)
 	trace::count("Plants: crowns over budget [#]", vertices[0] > BUDGETS[0] ? 1 : 0, trace::Fold::Sum);
 	trace::count("Plants: small plants over budget [#]", vertices[1] > BUDGETS[1] ? 1 : 0, trace::Fold::Sum);
+}
+
+// The GPU's chooser, made the first time it's asked for where the driver can (none if it can't, or its shader
+// won't build: said so, and plants are chosen on the CPU as before)
+GpuDraw *Draw::gpuDraw(video::IVideoDriver *driver)
+{
+	if (m_gpu || m_gpu_failed)
+		return m_gpu.get();
+	m_gpu_failed = true;
+	if (!g_settings->getBool("plants_gpu") || !driver->queryFeature(video::EVDF_NEAR_ARENA) || !o.catalogue.instanced() ||
+			!o.catalogue.bent())
+		return nullptr;
+	try {
+		m_gpu = std::make_unique<GpuDraw>(GpuDraw::Opts{ /*driver*/ driver, /*catalogue*/ o.catalogue });
+		m_gpu_failed = false;
+	} catch (const std::exception &e) {
+		errorstream << "plants: chosen on the CPU, the GPU's chooser couldn't be made: " << e.what() << std::endl;
+	}
+	return m_gpu.get();
 }
 
 // Whether what was chosen is out of date: the scene's origin moved; or, a tenth of a second on at least, other plants

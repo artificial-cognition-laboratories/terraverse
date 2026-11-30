@@ -6,6 +6,7 @@
 #include "src/client/render/map/detail/sight.h"
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/found.h"
+#include "src/client/views/game/plants/gpu_draw.h"
 #include "src/client/views/game/plants/touch.h"
 #include "src/client/world/frame/budget.h"
 #include "irr_ptr.h"
@@ -78,6 +79,10 @@ private:
 		int kind; // 0 a crown, 1 a small plant (BUDGETS)
 		double vertices;
 	};
+	std::unique_ptr<GpuDraw> m_gpu; // Terraverse: chosen on the GPU (sprint 136), where it can be
+	bool m_gpu_failed = false;
+	u64 m_gpu_asks = ~0ull;
+	GpuDraw *gpuDraw(video::IVideoDriver *driver);
 	std::vector<One> m_draws;                                // this frame's (Draw::render)
 	std::vector<video::IVideoDriver::SInstance> m_instances; // and their instances
 	// What the chosen were chosen for: worked out again only when it changes. Every plant every frame (where it

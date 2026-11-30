@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/trace/trace.h"
+#include "library/world/terragen/src/base/parallel.h"
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/render/items/wieldmesh.h"
 #include "library/life/flora/flora.h"
@@ -22,7 +23,7 @@ const float AGE_EVERY = 0.5f; // s between the meshes' idle times counted on
 const int WORKERS = 3;   // threads making meshes
 const s32 COARSE = 2; // a grain this coarse or coarser is made before finer ones
 const float COARSE_FIRST = 1e6f; // nodes: what a coarse one's put ahead by, past any distance
-const int TAKEN = 8;      // meshes made into buffers a frame at most: uploading many at once stalls the GPU
+const size_t VERTICES_TAKEN = 400'000; // vertices put on the card a frame at most: uploading many at once stalls the GPU
 const size_t MOST = 65532; // vertices a buffer holds (16-bit indices)
 
 
@@ -135,26 +136,32 @@ const NearHeld *Catalogue::near(const scene::IMesh *mesh) const
 
 void Catalogue::step(float dtime)
 {
-	std::vector<std::pair<Key, std::shared_ptr<const Made>>> made;
+	// what's made taken in, so many vertices a frame (one always: however big): each put on the card
+	std::vector<Ready> made;
 	{
 		std::lock_guard<std::mutex> hold(m_lock);
-		const size_t n = std::min(m_made.size(), (size_t)TAKEN);
-		made.assign(m_made.begin(), m_made.begin() + n);
+		size_t n = 0, vertices = 0;
+		while (n < m_made.size() && (n == 0 || vertices < VERTICES_TAKEN)) {
+			for (u32 b = 0; b < m_made[n].mesh->getMeshBufferCount(); b++)
+				vertices += m_made[n].mesh->getMeshBuffer(b)->getVertexCount();
+			n++;
+		}
+		made.assign(std::make_move_iterator(m_made.begin()), std::make_move_iterator(m_made.begin() + n));
 		m_made.erase(m_made.begin(), m_made.begin() + n);
 	}
-	for (const auto &[key, faces] : made) {
-		const auto found = m_meshes.find(key);
+	for (Ready &ready : made) {
+		const auto found = m_meshes.find(ready.key);
 		if (found != m_meshes.end()) { // (it may have been let go meanwhile)
 			Kept &kept = found->second;
 			if (kept.mesh)
 				m_near.erase(kept.mesh.get());
-			kept.mesh = meshOf(*faces);
+			kept.mesh = std::move(ready.mesh);
 			// (its colour's from its vertices: the texture's one colour, so none of its coordinates kept)
-			kept.near = m_instanced ? NearHeld::of(m_driver, *kept.mesh, NearHeld::Coords::Dropped) : nullptr;
+			kept.near = ready.packed ? NearHeld::put(m_driver, *kept.mesh, *ready.packed) : nullptr;
 			if (kept.near)
 				m_near[kept.mesh.get()] = kept.near.get();
 			m_generation++;
-			found->second.made = faces;
+			kept.made = std::move(ready.made);
 		}
 	}
 	// (aged twice a second, not each frame: thousands of meshes walked each frame were a share of the main thread's)
@@ -192,6 +199,7 @@ void Catalogue::step(float dtime)
 void Catalogue::work()
 {
 	trace::nameThread("Plant meshes");
+	terragen::background(); // the frame's thread first
 	for (;;) {
 		Key key;
 		{
@@ -217,9 +225,13 @@ void Catalogue::work()
 			errorstream << "plants: plant " << id << " of forest " << forest << " couldn't be meshed: " << e.what() << std::endl;
 			mesh = std::make_shared<const Made>();
 		}
+		// its buffers and packed vertices too, here: on the main thread a crown's million vertices were 100–200 ms
+		Ready ready{ key, mesh, meshOf(*mesh), std::nullopt };
+		if (m_instanced)
+			ready.packed = NearHeld::pack(*ready.mesh, NearHeld::Coords::Dropped);
 		std::lock_guard<std::mutex> hold(m_lock);
 		m_wanted.erase(key);
-		m_made.emplace_back(key, std::move(mesh));
+		m_made.push_back(std::move(ready));
 	}
 }
 

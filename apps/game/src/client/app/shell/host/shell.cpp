@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/render/gputime/gputime.h"
+#include "src/shared/platform/system/thread_cpu.h"
 #include "src/client/app/shell/host/ui_scale.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/shared/platform/home/home.h"
@@ -423,6 +424,16 @@ void Shell::frame()
 	// every screen's frame ends here: menu, loading and game alike
 	{
 		TF_ZONE("Trace: frame");
+		// Terraverse: what of the frame the main thread had a core for, and how often it lost it (a slow frame of
+		// little work was waiting for one: the workers' to give back)
+		static std::optional<ThreadCpu> last;
+		if (const std::optional<ThreadCpu> now = threadCpu()) {
+			if (last) {
+				trace::count("Main thread: CPU time [ms]", now->cpu_ms - last->cpu_ms, trace::Fold::Sum);
+				trace::count("Main thread: preempted [#]", (double)(now->preempted - last->preempted), trace::Fold::Sum);
+			}
+			last = now;
+		}
 		trace::frame();
 	}
 }

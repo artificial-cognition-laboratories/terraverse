@@ -37,8 +37,10 @@ public:
 	explicit Found(Opts o) : o(o) {}
 
 	// From the map's drawn blocks, round the camera (nodes) out to `range` (nodes), small plants out to `whole_most`:
-	// the blocks whose plants are stale queued to be placed, those gone let go.
+	// the blocks whose plants are stale queued to be placed, those gone let go. A share a frame: call it each frame
+	// while scanning() (what it began with kept till it's done).
 	void scan(ClientMap &map, v3f camera, float range, float whole_most);
+	bool scanning() const { return m_scan.on; }
 	// Each frame: what the worker's placed taken in, if it's done, and the nearest still to place handed to it.
 	void step(ClientMap &map, v3f camera, float whole_most);
 	const std::vector<Standing> &all() const { return m_standing; }
@@ -87,6 +89,15 @@ private:
 	std::unordered_map<v3s16, Ask> m_asked; // queued, by block
 	std::vector<Job> m_jobs;                // the worker's, while it runs; taken in on the main thread
 	void gather(v3f camera, float whole_most);
+	void visit(ClientMap &map, v3s16 block);
+	struct Scan
+	{
+		bool on = false;
+		std::vector<v3s16> blocks; // the map's with meshes, as it began
+		size_t next = 0;
+		v3f camera;
+		float range = 0, whole = 0;
+	} m_scan;
 	// last: the worker, waited for before what it reads goes
 	jobs::Runner m_runner{ "Plants placed" };
 };

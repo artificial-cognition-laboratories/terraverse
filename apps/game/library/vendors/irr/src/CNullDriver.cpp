@@ -4,6 +4,7 @@
 
 #include "CNullDriver.h"
 #include <stdexcept>
+#include <string>
 #include "IIndexBuffer.h"
 #include "IVertexBuffer.h"
 #include "IVideoDriver.h"
@@ -978,6 +979,22 @@ void CNullDriver::drawNear(const SNearRun *, u32, const SInstance *, u32)
 {
 	throw std::logic_error("drawNear: this driver keeps no near arena (ask queryFeature(EVDF_NEAR_ARENA))");
 }
+
+namespace
+{
+[[noreturn]] void noCompute(const char *what)
+{
+	throw std::logic_error(std::string(what) + ": this driver runs no compute shaders (ask queryFeature(EVDF_NEAR_ARENA))");
+}
+} // namespace
+
+u32 CNullDriver::addGpuBuffer(size_t) { noCompute("addGpuBuffer"); }
+void CNullDriver::writeGpuBuffer(u32, size_t, const void *, size_t) { noCompute("writeGpuBuffer"); }
+void CNullDriver::removeGpuBuffer(u32) { noCompute("removeGpuBuffer"); }
+u32 CNullDriver::addCompute(const char *) { noCompute("addCompute"); }
+void CNullDriver::removeCompute(u32) { noCompute("removeCompute"); }
+void CNullDriver::runCompute(u32, const u32 *, u32, const f32 *, u32, u32) { noCompute("runCompute"); }
+void CNullDriver::drawNearIndirect(u32, u32, u32, u32) { noCompute("drawNearIndirect"); }
 
 void CNullDriver::drawMeshBufferNormals(const scene::IMeshBuffer *mb, f32 length, SColor color)
 {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/jobs/runner.h"
+#include "library/world/terragen/src/base/parallel.h"
 #include "library/trace/trace.h"
 
 namespace jobs {
@@ -47,6 +48,7 @@ bool Runner::idle()
 void Runner::loop()
 {
 	trace::nameThread(m_name);
+	terragen::background(); // the frame's thread first
 	for (;;) {
 		std::function<void()> job;
 		{

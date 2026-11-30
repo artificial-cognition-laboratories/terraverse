@@ -40,6 +40,14 @@ public:
 	Bent *at(v3s16 foot);
 	// Whether any is (most frames none: no plant need be asked)
 	bool any() const { return !m_bent.empty(); }
+	// The feet of those being bent
+	std::vector<v3s16> feet() const
+	{
+		std::vector<v3s16> out;
+		for (const auto &[foot, bent] : m_bent)
+			out.push_back(foot);
+		return out;
+	}
 
 private:
 	Opts o;

@@ -114,7 +114,16 @@ private:
 	u64 m_generation = 0;
 	float m_aging = 0; // s since the meshes' idle times were counted on
 	std::multimap<float, Key> m_asked; // by when to make it: the coarse first, then the nearest
-	std::vector<std::pair<Key, std::shared_ptr<const Made>>> m_made;
+	// a mesh the workers have made: what it was made of, its buffers, and its vertices packed for the arena (all but
+	// putting it on the card, which is the main thread's)
+	struct Ready
+	{
+		Key key;
+		std::shared_ptr<const Made> made;
+		irr_ptr<scene::SMesh> mesh;
+		std::optional<NearHeld::Packed> packed;
+	};
+	std::vector<Ready> m_made;
 	bool m_stopping = false;
 	std::set<Key> m_wanted; // asked for and not yet made: the workers make only these
 	std::mutex m_forests_lock;

@@ -803,6 +803,22 @@ public:
 	};
 	virtual SNearHeld nearHeld() const = 0;
 
+	//! Terraverse: work done on the GPU by compute shaders (where queryFeature(EVDF_NEAR_ARENA): OpenGL 4.3), on buffers
+	//! the driver keeps for it. A buffer's made zeroed, `bytes` long; each is named by what add gives.
+	virtual u32 addGpuBuffer(size_t bytes) = 0;
+	virtual void writeGpuBuffer(u32 buffer, size_t offset, const void *data, size_t bytes) = 0;
+	virtual void removeGpuBuffer(u32 buffer) = 0;
+	//! A compute shader from its source (its #version its own); throws with the compiler's log if it won't build.
+	virtual u32 addCompute(const char *source) = 0;
+	virtual void removeCompute(u32 program) = 0;
+	//! Runs it over `groups` work groups: buffer i at its binding i (std430), its `params` (vec4s) at uniform location
+	//! 0 on. What it wrote is seen by what's drawn and run after.
+	virtual void runCompute(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params, u32 paramVec4s,
+			u32 groups) = 0;
+	//! As drawNear, its commands (`count`, from `first`) read from a GPU buffer (what a compute shader wrote:
+	//! DrawElementsIndirectCommand each, 20 bytes) and its instances from another (SInstance each).
+	virtual void drawNearIndirect(u32 commands, u32 first, u32 count, u32 instances) = 0;
+
 	//! Draws normals of a mesh buffer
 	/** \param mb Buffer to draw the normals of
 	\param length length scale factor of the normals

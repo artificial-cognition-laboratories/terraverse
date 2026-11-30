@@ -34,9 +34,10 @@ void View::update(ClientMap &map, v3s16 offset, v3f camera, float range, const s
 	m_frame.range = range;
 	catalogue.step(dtime);
 	m_frame.since_scan += dtime;
-	if (m_frame.since_scan >= SCAN_EVERY) {
-		m_frame.since_scan = 0;
-		found.scan(map, camera, range, draw.wholeMost());
+	if (found.scanning() || m_frame.since_scan >= SCAN_EVERY) {
+		if (!found.scanning())
+			m_frame.since_scan = 0;
+		found.scan(map, camera, range, draw.wholeMost()); // (a share a frame)
 	}
 	found.step(map, camera, draw.wholeMost());
 	touch.step(found.all(), map, offset, bodies, dtime);

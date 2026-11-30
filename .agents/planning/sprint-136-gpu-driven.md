@@ -1,0 +1,64 @@
+# Sprints 136–138: nothing breaks the frame
+
+The goal: move over low land at speed at a steady frame, things loading in as they should. On an 8-core i7-9700K the
+frame was 12.7 ms when settled and 35 ms while running onto new land (perf-1796044989). The GPU did 5–7 ms. In the slow
+frames the main thread drew less yet took longer, and ~13 ms of each was in no zone: it waited for a core among ~20
+workers (generation, meshing, far tiles, plants, water, decoding, ground physics, Chromium). The wall is CPU work per
+new block, and the main thread doing work the GPU could do.
+
+## The rule
+
+**The main thread only issues the frame; what's drawn is chosen on the GPU; what's built is built once, off it.** A
+frame never waits for loading: what isn't ready is drawn as it was, or by the far view.
+
+## Steps, in order (re-ordered as the numbers come in)
+
+0. **The main thread protected** (done, to be measured): every worker pool below the frame's thread
+   (`terragen::background()`: plants' mesh workers, block decoding and the job runner (water, plants) too now). Per
+   frame, `Main thread: CPU time` and `Main thread: preempted`: a slow frame of little CPU was waiting for a core.
+   If it's still starved, the pools are sized so their sum leaves the main thread and the driver a core each.
+
+1. **Plants chosen and culled on the GPU** (136). Each map block's plants as a list on the GPU (where, which plant,
+   its light), written once when the block's plants are found. Each frame a compute pass culls them by the frustum,
+   picks each one's detail by the ground's sight rule (`detail::Sight`), and writes the instances and the multi-draw
+   commands (drawNear's, indirect). No scan four times a second, no choose, no per-plant loop on the CPU: the CPU
+   says only which blocks have plants. The plant meshes stay in the near arena, made by the workers as now (asked
+   for by what the GPU picked, read back a frame late, or made for every detail a species has).
+
+2. **Blocks culled on the GPU** (137). Every drawn block's bounds and transform in a buffer; a compute pass culls by
+   frustum and range and writes each material's multi-draw commands and the marched ground's list (one draw: the
+   blocks' heights in a texture array, a block's layer an instance). No draw list (DrawListBuild), no per-block
+   transform or frustum on the CPU each frame; ~180 marched draws to one.
+
+3. **Near ground from the world's heights** (138). Natural ground drawn, near as far, from the generator's own
+   heightfield, streamed to the GPU by column (as the far view's tiles are), its heights at sixteenths worked out on
+   the GPU from the same function's samples (compute), not from blocks. A block overrides it only where it differs
+   (dug, built, a cave's second floor, water): the march's `taken`. Visible ground never waits on a block's
+   generation, sending, decoding or meshing. Ground heights from a block's nodes on the GPU (compute, the node data
+   uploaded) for blocks that differ: `Mesh: ground heights` off the mesh threads.
+
+Later, and only if the numbers ask: singleplayer's blocks handed across in memory, not sent (no compress, send,
+decode); the far view batched as the blocks are.
+
+## Measures
+
+A trace flying low and fast over new land, read per second (not the average): every second at 60 fps or better, the
+worst frame under 25 ms. Per step: `Main thread: CPU time` and `preempted`; `Plants render`/`update`; `renderMap`;
+`CM::updateDrawList`; GPU `frame`.
+
+## Status
+
+- 2026-11-30: planned. Step 0 built (pools lowered, the main thread's CPU measured). Traced (perf-1796045893): slow
+  frames 42.5 ms, the main thread on a core 23.6 of them (6.4 in a smooth one), preempted ~25 times: both more work
+  and waiting.
+- Step 1 built, not yet seen in game: the driver's compute (`addGpuBuffer`, `addCompute`, `runCompute`,
+  `drawNearIndirect`: through its program cache, its states reset after); `plants::GpuDraw` and `plants_cull`
+  (three passes: choose, lay, place); each block's plants' meshes asked a few times a second by the details its
+  distance spans; bent plants left out and drawn by Touch as before. The CPU chooser stays where the driver can't.
+- Seen in game: plants drawn scrambled, differently each frame, then gone. A read-back check (removed since) found the
+  choices right and the commands' counts piling up: `ClearBufferData` didn't take. The counts are zeroed by the shader
+  now (pass 0); buffers made with zeros written. Then right, the detail snappy (perf-1796048091).
+- Tied off: the plants' upload ~13 ms → a lookup per block and species change, not per plant; buffers written from
+  their start orphaned first (no wait on the GPU); the plant scan a share a frame (1 ms); plant meshes' buffers and
+  packing made on the workers, only the upload the main thread's (400 k vertices a frame: a crown's million were
+  100–200 ms there).
