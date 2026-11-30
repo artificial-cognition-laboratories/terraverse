@@ -19,7 +19,7 @@
 
 namespace {
 
-constexpr u32 GROUP = 64; // the shader's local_size_x
+constexpr u32 LOCAL_SIZE = 64; // the shader's local_size_x
 constexpr u32 NONE = 0xFFFFFFFFu;
 // how far the eye may go from the anchor before every block's held again from a new one (nodes): floats stay exact
 constexpr float REBASE = 4096;
@@ -159,9 +159,9 @@ void GpuBlocks::draw(const scene::SViewFrustum &frustum, const Eye &eye, const s
 	const u32 buffers[] = { m_blocks, m_commands, m_instances, m_visible };
 	// 0: each block placed and culled, 1: each command on or off
 	params[0] = 0;
-	o.driver->runCompute(m_program, buffers, 4, params, 11, (slots + GROUP - 1) / GROUP);
+	o.driver->runCompute(m_program, buffers, 4, params, 11, (slots + LOCAL_SIZE - 1) / LOCAL_SIZE);
 	params[0] = 1;
-	o.driver->runCompute(m_program, buffers, 4, params, 11, (commands + GROUP - 1) / GROUP);
+	o.driver->runCompute(m_program, buffers, 4, params, 11, (commands + LOCAL_SIZE - 1) / LOCAL_SIZE);
 	u32 first = 0;
 	for (const Group &g : m_groups) {
 		video::SMaterial material = g.material;
