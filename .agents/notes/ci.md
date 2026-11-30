@@ -54,6 +54,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-11-30 | 0/2 = 0% (11-29 03:13 to 11-30 21:26; one push of sprints 131-139 at f676a853: Windows 'GROUP' clash with winsock in gpu_blocks.cpp, fixed 08f522ec; Linux TestMoves.testBonesStayOut head shake 3.9 > 1.5, still red, movement's, named known-red in a0368e1f) | 18.7 min (2 pushes) | none green (windows 08f522ec ok, ~14 min) | none | none | 83 (2 runs) |
 | 2026-11-28 | 8/12 = 67% (11-27 03:12 to 11-28 20:21; 3 superseded cancels excluded; the red: v0.1.18 macOS and v0.1.19 Windows compile breaks, fixed upstream in 40e4b89c, 20a46121) | 11.2 min (11 pushes) | release linux 8.1, windows 11.3, macos 4.8; launcher 4.1 / 3.2 | none in window | 3/5 (v0.1.18, v0.1.19 failed; v0.1.17, launcher-v0.1.10, v0.1.20 ok) | 289 (495 min over 1.7 days) |
 | 2026-11-29 | 4/6 = 67% (11-28 03:03 to 11-29 03:13; 1 superseded excluded) | 12.7 min (6 pushes; fast job 0.5) | release linux 8.9, windows 12.4, macos 4.8 | none in window | 2/4 (v0.1.20, v0.1.21 ok) | 270 (274 min over 1.0 days) |
 | 2026-11-27 | 10/10 = 100% (11-26 21:21 to 11-27 19:21; 2 superseded cancels excluded) | 12.0 min (8 pushes) | release linux 8.3, windows 12.0, macos 4.4; launcher 3.6 / 3.5 | macos 18.9 (11-26 21:39) | 5/5 (v0.1.16, v0.1.17, launcher-v0.1.8/9/10) | 409 (22 runs over 1.0 day) |
@@ -138,6 +139,15 @@ kind's median (the API doesn't say whether caches hit).
 6. **Move inline YAML steps into scripts.** Done when: no `run:` block holds multi-line logic (the
    smoke tests and the publish steps are the big ones).
 
+## Open (2026-11-30)
+- Master red at Linux "Unit tests": TestMoves.testBonesStayOut (head shake 3.94 at 22.4 s, moving/stand;
+  reproduces locally in 14 s with `--test-module TestMoves`). Came in with a0368e1f's motion-store WIP
+  (new walk clips, walk.h speeds), which the developer's commit message calls known red. Movement's to fix.
+  Not skipped: skip.txt needs a job to cite and `.agents/jobs/` no longer exists (its two lines cite dead
+  paths too). Needs the developer: fix, or say where jobs live now.
+- 08f522ec's macOS job: cancelled after exactly 15 min with no steps and no log (BlobNotFound); the
+  prior run's macOS was green. Watch whether it recurs (runner loss?).
+
 ## Tried
 - `git commit` with no paths while someone has staged changes: sweeps them in (2026-11-20, broke the UI
   build). Always `git commit -- <paths>`.
@@ -157,6 +167,7 @@ Over the next few sessions we want to get everything setup properly to allow mac
 
 ## Log
 - 2026-11-29: Master green on arrival (release b11b2945 green). Window 67% (4/6), signal 12.7 min median (full run; the fast job itself answers in 0.5 min), 270 runner min/day, tags 2/4 first time. Short session: measured only, no step landed. Next: count time to signal as the first red job's finish (the fast job) in ci:status, then milestone 4.
+- 2026-11-30: Master red on arrival (sprints 131-139 in one push). Fixed Windows (08f522ec, GROUP vs winsock), run 46514007630 Windows green. Linux TestMoves.testBonesStayOut still red, movement's, needs the developer (see Open). macOS cancelled with no log once. 0/2, 18.7 min, 83 min/day.
 - 2026-11-28: Master green on arrival (67% over the window: v0.1.18/v0.1.19 compile breaks, fixed upstream). Added the `fast` job (milestone 4): UI types and terra's tests in 22 s. Branch dispatch 46189389110 green on every job.
 - 2026-11-27: Master green on arrival (100%, 10/10). Linux CI runs the whole engine suite (92 modules, 2.3 min) instead of 3 (milestone 4's blocker was gone: TestScale skipped by name). macOS: the page does paint (last session's "never paints" was the runner's software GL at 1 fps plus an early screenshot); the client runs under lldb in CI, which caught b165b8c8 (local, unpushed) crashing the legacy GL driver: job render-macos-packed-vertices-crash. Branch runs 46068295867, 46069031677, 46069712930 (superseded), 46070424322 green.
 - 2026-11-26: Master green on arrival (4/5 = 80%). macOS: Chromium's loop now pumped from the engine's frames, CefAppProtocol on SDL's NSApplication, bundle id for the helpers' rendezvous; the client runs on macOS and renders the menu (first screenshot). The page doesn't paint yet. Green rate 60% → 80%.
