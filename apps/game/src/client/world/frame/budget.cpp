@@ -41,6 +41,13 @@ Slice Budget::slice(const std::string &who, u64 most_us)
 	return Slice(*this, who, std::min(left(), most_us));
 }
 
+Slice Budget::slice(const std::string &who, u64 most_us, u64 least_us)
+{
+	if (!m_begun)
+		return Slice(*this, who, std::numeric_limits<u64>::max());
+	return Slice(*this, who, std::max(least_us, std::min(left(), most_us)));
+}
+
 bool Budget::room(u64 usual_us) const
 {
 	return !m_begun || m_spent_us == 0 || usual_us <= left();

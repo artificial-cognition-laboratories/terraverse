@@ -291,6 +291,49 @@ static const far::Generator &surfaceGenerator(Server *server, int body)
 	return *g;
 }
 
+const rivers::Field *terraRiverField(Server *server)
+{
+	ServerTerra &t = server->terra();
+	if (t.river_field)
+		return t.river_field.get();
+	if (mapgenName(server) != "terra")
+		return nullptr;
+	const std::optional<far::Horizon> h = server->horizon();
+	if (!h)
+		return nullptr;
+	const planet::Atlas &atlas = atlasOf(server);
+	// (every body's world made here, once: the field's read from the matter's thread too)
+	std::vector<const World *> worlds;
+	for (int b = 0; b < atlas.bodies(); b++)
+		worlds.push_back(&world(server, b));
+	const s16 water_level = h->water_level;
+	t.river_field = std::make_unique<rivers::Field>(rivers::Field::Opts{ /*column*/ [&atlas, worlds, water_level](
+			int32_t x, int32_t z) -> std::optional<rivers::Base> {
+		const planet::Atlas::Node at{ x, 0, z };
+		const std::optional<Place> place = atlas.place(at);
+		const std::optional<int> body = atlas.bodyAt(at);
+		if (!place || !body)
+			return std::nullopt;
+		const World &w = *worlds.at(*body);
+		std::optional<rivers::Base> b = rivers::baseOf(w, w.ground(*place, w.sunlight(*place, std::nullopt)), *place);
+		if (b)
+			b->surface += water_level;
+		return b;
+	} });
+	return t.river_field.get();
+}
+
+rivers::RiseOf terraRiseOf(Server *server)
+{
+	const std::shared_ptr<ServerTerra::RiverState> r = server->terra().rivers;
+	if (!r || !r->network || mapgenName(server) != "terra")
+		return [](int32_t) { return std::optional<rivers::Rise>(); };
+	const World *w = &world(server);
+	return [r, w](int32_t cell) -> std::optional<rivers::Rise> {
+		return rivers::riseOf(*r->network, cell, (double)w->runLook(cell).width / ONE);
+	};
+}
+
 // core.terra.weather(pos) → { temperature (°C), humidity (0..1), cloud (0..1),
 // precipitation (mm/h), snow, wind = { x, z } (m/s, east and north),
 // pressure (hPa), ash (0..1), soil (how wet the ground is, 0..1), events = { name, … }, atmosphere }: the
@@ -551,8 +594,15 @@ void terraSendRivers(Server *server)
 				if ((param2 & fill::HELD) && !(param2 & fill::LAKE) && (!rb.held || bp.Y * MAP_BLOCKSIZE + rel.Y > rb.held->Y))
 					rb.held = bp * MAP_BLOCKSIZE + rel; // (a river's own, not a lake's over it)
 			}
-			if (rb.held)
+			if (rb.held) {
 				rb.way = riverWay(server, w, *rb.held);
+				// the cells its surface's rise is blended from (rivers::Field)
+				if (const std::optional<Place> place = placeOf(server, intToFloat(*rb.held, 1)))
+					if (const std::optional<rivers::Base> base = rivers::baseOf(w, w.ground(*place, w.sunlight(*place, std::nullopt)), *place))
+						for (s32 c : base->cells)
+							if (c >= 0)
+								rb.cells.push_back(c);
+			}
 		}
 		if (rb.held && rb.read_at != t.rivers->step) {
 			rb.read_at = t.rivers->step;
@@ -570,6 +620,7 @@ void terraSendRivers(Server *server)
 	// the Live blocks (round players, and kept loaded): their rivers run, and flood
 	for (const v3s16 &bp : server->getEnv().getActiveBlocks())
 		read(bp);
+	const rivers::RiseOf rise = terraRiseOf(server);
 	std::unordered_map<u16, bool> connected;
 	for (RemotePlayer *player : server->getEnv().getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
@@ -578,7 +629,9 @@ void terraSendRivers(Server *server)
 		const u16 peer = player->getPeerId();
 		connected[peer] = true;
 		std::unordered_map<v3s16, u32> &sent = t.river_sent[peer];
+		std::unordered_map<s32, rivers::Rise> &rises_sent = t.rise_sent[peer];
 		std::vector<std::tuple<v3s16, s16, u8, u8>> out;
+		std::vector<std::pair<s32, rivers::Rise>> rises;
 		const v3s16 at = getNodeBlockPos(floatToInt(sao->getBasePosition(), BS));
 		for (s16 dz = -AROUND; dz <= AROUND; dz++)
 			for (s16 dx = -AROUND; dx <= AROUND; dx++)
@@ -599,6 +652,17 @@ void terraSendRivers(Server *server)
 					}
 					if (!rb->held)
 						continue;
+					for (s32 c : rb->cells) {
+						// (to a sixteenth, as sent)
+						rivers::Rise r = rise(c).value_or(rivers::Rise{});
+						r.run = std::round(r.run * 16) / 16;
+						r.stream = std::round(r.stream * 16) / 16;
+						auto was = rises_sent.find(c);
+						if (was == rises_sent.end() || !(was->second == r)) {
+							rises_sent[c] = r;
+							rises.emplace_back(c, r);
+						}
+					}
 					const u32 packed = ((u32)(u16)rb->rise << 16) | ((u32)rb->speed << 8) | rb->way;
 					auto was = sent.find(bp);
 					if (was == sent.end() || was->second != packed) {
@@ -606,11 +670,13 @@ void terraSendRivers(Server *server)
 						out.emplace_back(bp, rb->rise, rb->speed, rb->way);
 					}
 				}
-		if (!out.empty())
-			server->sendRivers(peer, out);
+		if (!out.empty() || !rises.empty())
+			server->sendRivers(peer, out, rises);
 	}
 	for (auto it = t.river_sent.begin(); it != t.river_sent.end();)
 		it = connected.count(it->first) ? std::next(it) : t.river_sent.erase(it);
+	for (auto it = t.rise_sent.begin(); it != t.rise_sent.end();)
+		it = connected.count(it->first) ? std::next(it) : t.rise_sent.erase(it);
 }
 
 TerraCalendar terraCalendar(Server *server)

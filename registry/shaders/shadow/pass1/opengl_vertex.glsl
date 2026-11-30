@@ -62,6 +62,10 @@ void main()
 	vec4 skinPos = inVertexPosition;
 #endif
 
+#ifdef USE_INSTANCING
+	// Terraverse: placed by its instance (a block's batched draw: LightMVP the light's alone)
+	skinPos = mat4(inInstance0, inInstance1, inInstance2, inInstance3) * skinPos;
+#endif
 	vec4 pos = LightMVP * skinPos;
 
 	tPos = applyPerspectiveDistortion(pos);

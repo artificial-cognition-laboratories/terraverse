@@ -8,6 +8,7 @@
 #include <unordered_map>
 
 #include "src/shared/game/content/nodedef.h"
+#include "src/client/render/map/mesh/corner_lights.h"
 #include "src/client/render/textures/tile.h"
 #include "library/world/planet/atlas.h" // Terraverse: cut cells
 #include "library/geometry/shape/shape.h" // Terraverse: cut nodes
@@ -56,6 +57,16 @@ public:
 	MapblockMeshGenerator(MeshMakeData *input, MeshCollector *output);
 	void generate();
 
+	// Terraverse: for the block's ground drawn from its heights (march::Builder, sprint 135): a node's smoothed
+	// ground (absolute; none if it isn't), the light over it (`below`: blocks under its column's top), and the nodes
+	// whose tops it holds (MAP_BLOCKSIZE³, x fastest), left out here
+	const ground::Top *groundTopAt(v3s16 p) const { return groundTop(p); }
+	video::SColor groundLight(v3s16 p, int below) const;
+	void leave(const std::vector<bool> *taken) { m_taken = taken; }
+	// Whether what it drew depends on the block's detail (ground or a cut node drawn here): if not, the block needn't
+	// be made again when its detail changes (its ground's heights hold every level)
+	bool usedDetail() const { return m_used_detail; }
+
 private:
 	MeshMakeData *const data;
 	MeshCollector *const collector;
@@ -82,6 +93,7 @@ private:
 	LightInfo blendLight(const v3f &vertex_pos);
 	video::SColor blendLightColor(const v3f &vertex_pos);
 	video::SColor blendLightColor(const v3f &vertex_pos, const v3f &vertex_normal);
+	CornerLights m_corner_lights; // Terraverse: a node's ground's, each blended once (sprint 134)
 
 	void useTile(TileSpec *tile_ret, int index = 0, u8 set_flags = 0,
 		u8 reset_flags = 0, bool special = false);
@@ -169,6 +181,8 @@ private:
 	// Its top, if it's smoothed ground; held by the generator (never copied: a top's ~600 bytes, asked for many times
 	// a node)
 	const ground::Top *groundTop(v3s16 p) const;
+	const std::vector<bool> *m_taken = nullptr; // Terraverse: nodes whose ground's drawn from heights (leave)
+	bool m_used_detail = false; // Terraverse: (usedDetail)
 	std::optional<ground::Top> findGroundTop(v3s16 p) const; // groundTop, worked out
 	// Each node's top, once a mesh: a node's asked of by itself and its six neighbours, and each
 	// asking walks its column (a buried block: 28 000 walks, 100–200 ms)
@@ -176,6 +190,7 @@ private:
 	mutable std::vector<const std::optional<ground::Top> *> m_top_at; // m_tops' by the area's index, once asked
 	// ... and each column's surface, once: every block under it reads it for its slice
 	mutable std::unordered_map<v3s16, std::optional<ground::Top>> m_surfaces;
+	mutable std::unordered_map<u64, ground::Column> m_columns; // Terraverse: each column's surface searched once (ground::Ground::top)
 	void drawGround(const ground::Top &top);
 	// how low each wall at its sides goes, by voxel along the side (sixteenths)
 	std::array<std::array<int, shape::STEPS>, 4> wallBottoms(const ground::Top &top, const bool (&open)[4]) const;

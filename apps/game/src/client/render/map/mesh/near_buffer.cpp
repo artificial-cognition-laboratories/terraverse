@@ -9,11 +9,12 @@
 
 namespace {
 
-bool exact(const video::S3DVertex &v);
-video::S3DVertexNear packed(const video::S3DVertex &v);
 u32 snorm10(float x);
 
 } // namespace
+
+using nearpack::exact;
+using nearpack::packed;
 
 void NearVertices::useSwSkinning()
 {
@@ -122,6 +123,8 @@ NearBuffer::NearBuffer(std::vector<video::S3DVertex> vertices, std::vector<u16> 
 
 NearBuffer::~NearBuffer()
 {
+	if (m_placed)
+		m_arena->freeNear(*m_placed);
 	m_vertices->drop();
 	m_indices->drop();
 }
@@ -151,6 +154,16 @@ void NearBuffer::release()
 	m_indices->release();
 }
 
+void NearBuffer::place(video::IVideoDriver *driver)
+{
+	if (m_placed || !packed() || released() || !driver->queryFeature(video::EVDF_NEAR_ARENA))
+		return;
+	m_placed = driver->putNear(m_vertices->near(), m_vertices->getCount(), m_indices->Data.data(), (u32)m_indices->Data.size());
+	m_arena = driver;
+	m_vertices->release();
+	m_indices->release();
+}
+
 size_t NearBuffer::ram() const
 {
 	return m_vertices->ram() + m_indices->Data.size() * sizeof(u16);
@@ -161,7 +174,7 @@ size_t NearBuffer::bytes() const
 	return (size_t)m_vertices->getCount() * m_vertices->getElementSize() + (size_t)m_indices->getCount() * sizeof(u16);
 }
 
-namespace {
+namespace nearpack {
 
 // Packing it changes nothing the shader reads: its normal of length one or
 // none (a small plant's is longer: its height), its texture coordinates where
@@ -186,6 +199,10 @@ video::S3DVertexNear packed(const video::S3DVertex &v)
 	out.Pad = 0;
 	return out;
 }
+
+} // namespace nearpack
+
+namespace {
 
 // -1..1 as a signed normalized 10-bit field (two's complement)
 u32 snorm10(float x)

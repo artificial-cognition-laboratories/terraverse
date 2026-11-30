@@ -1609,6 +1609,8 @@ Ground World::ground(const Place &at, fix sun) const
 	int64_t best_bar = 0; // how wide the point bar is here (blocks, fixed)
 	int64_t best_flow = 0; // the nearest run's flow (1 a river's least)
 	int32_t best_pool = 0; // how much deeper the bed is in a fall's plunge pool
+	int64_t best_surface = 0; // its water's top, unrounded (blocks over the sea, fixed)
+	fix best_t = 0;           // how far down its run
 	fix best_grade = 0;    // how steeply it runs there (rise over run)
 	int best_bend = 0; // the column's side of the bend: 1 inside (a bar), −1 outside (a cut bank), 0 on a straight
 	bool best_braided = false;
@@ -1714,18 +1716,22 @@ Ground World::ground(const Place &at, fix sun) const
 				const fix lip = ratio(25, 100) + (fix)(h % (HALF + 1));
 				best_level = std::max<int32_t>(0, within < lip ? profile[j] : profile[j + 1]);
 				best_part = 16;
+				best_surface = toFix(best_level + 1);
 				// (the pool: a few blocks past the foot, as deep as a third of the fall)
 				const int64_t past = (int64_t)(within - lip) * piece >> FRAC; // blocks
 				best_pool = within >= lip && past < (int64_t)drop * 2 ? drop / 3 : 0;
 			} else {
 				// a ramp: the surface down it to a sixteenth (a whole block at a time, it
 				// stepped: a staircase of level pools)
-				const WaterTop top = waterTop(std::max<int64_t>(0, lerp(toFix(profile[j]), toFix(profile[j + 1]), within)));
+				const int64_t level = std::max<int64_t>(0, lerp(toFix(profile[j]), toFix(profile[j + 1]), within));
+				const WaterTop top = waterTop(level);
 				best_level = top.node;
 				best_part = top.part;
+				best_surface = level + ONE;
 				best_pool = 0;
 			}
 			best_flow = flow;
+			best_t = t;
 		}
 	}
 	// Where runs meet at an angle, each alone a band with round ends, the
@@ -1749,6 +1755,13 @@ Ground World::ground(const Place &at, fix sun) const
 		out.river_braided = best_braided;
 		out.river_cell = best_run;
 		out.river_along = best_along;
+		out.river_t = best_t;
+		// (as far as its banks: past them, a stream's or none, never a river's far off)
+		if (best_gap < toFix(BANK)) {
+			out.surface = best_surface;
+			// (its banks' lip: their top's a block over the node at its lip's height)
+			out.brim = std::max<int64_t>(0, toFix(best_level + river::look(best_kind).lip + 1) - best_surface);
+		}
 	}
 	// a braided river's bars: islands at its water's level, among its channels
 	bool braid_bar = false;
@@ -1803,11 +1816,16 @@ Ground World::ground(const Place &at, fix sun) const
 		if (const Streams::Read *stream = streamsRead(at)) {
 			const bool shown = stream->level >= 0 && (m_streams->spacing(stream->level) << FRAC) >= tile * STREAM_TILES;
 			const bool sinks = stream->width < KARST_STREAM && karst(at, out.column.wet) > HALF;
-			const WaterTop top = waterTop(std::clamp<int64_t>(stream->bed, INT32_MIN / 2, INT32_MAX / 2));
+			// (its water's height is the land's kind, a surface: a level is a node's, its surface half a block over)
+			const int64_t bed = std::clamp<int64_t>(stream->bed, INT32_MIN / 2, INT32_MAX / 2) - HALF;
+			const WaterTop top = waterTop(bed);
 			const int32_t level = top.node;
 			if (shown && !sinks && level > 1) {
 				out.water = level;
 				out.water_part = top.part;
+				out.surface = bed + ONE;
+				out.stream = true;
+				out.brim = stream->freeboard;
 				out.atMost(level - 1 - (top.part < 16)); // (a block deep at least)
 				out.kind = Water::River;
 			}

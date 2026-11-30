@@ -28,6 +28,7 @@
 #include <map>
 #include <queue>
 #include <string>
+#include <set>
 #include <tuple>
 #include <vector>
 
@@ -43,9 +44,9 @@ inline Place flat(const World &w, int32_t x, int32_t z)
 
 // Codes for the water tests: default, a supercontinent, an archipelago (as the page encodes them).
 inline const char *const WATER_CODES[] = {
-	"TF24.dGVycmE",
-	"TF24.dGVycmE.AgKAqoCAAACmWZmAgICAgICCVQ",
-	"TF24.dGVycmE.AgKAqoCAAP9A2U2ApoCAgICCVQ",
+	"TF25.dGVycmE",
+	"TF25.dGVycmE.AgKAqoCAAACmWZmAgICAgICCVQ",
+	"TF25.dGVycmE.AgKAqoCAAP9A2U2ApoCAgICCVQ",
 };
 
 inline bool near(fix a, fix b, fix tolerance)
@@ -97,7 +98,7 @@ inline std::string codeWith(const SystemSpec &s)
 	}
 	if (bits > 0)
 		out.push_back(ABC[(acc << (6 - bits)) & 63]);
-	return "TF24.dGVycmE.AAKAqoCAAG1mgICAgICAgICCVQ." + out;
+	return "TF25.dGVycmE.AAKAqoCAAG1mgICAgICAgICCVQ." + out;
 }
 
 // the mean of a world's year at a place, °C

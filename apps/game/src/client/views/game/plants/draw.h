@@ -78,6 +78,8 @@ private:
 		int kind; // 0 a crown, 1 a small plant (BUDGETS)
 		double vertices;
 	};
+	std::vector<One> m_draws;                                // this frame's (Draw::render)
+	std::vector<video::IVideoDriver::SInstance> m_instances; // and their instances
 	// What the chosen were chosen for: worked out again only when it changes. Every plant every frame (where it
 	// stands, its distance, its detail, its mesh, the sort) was 4 ms of the main thread with the GPU done in 1.
 	struct Chose
@@ -85,7 +87,6 @@ private:
 		u64 found = ~0ull, made = ~0ull;
 		v3s16 offset;
 		v3f eye;
-		float detail[2] = { 0, 0 };
 		float range = 0, whole_most = 0;
 		// and once a second whatever: choosing is what tells the catalogue a mesh is still used (unasked, it's let go)
 		std::chrono::steady_clock::time_point at;
@@ -94,20 +95,14 @@ private:
 	{
 		double vertices = 0, calls = 0;
 	};
-	// What each kind of plant (Catalogue::Kind: crowns, small plants) may draw a frame, in vertices: past it, its
-	// finer detail comes in nearer, down to `least` of the ground's distances. 4.6 M between them held the GPU ~7 ms
-	// a frame (sprint 131's reports); a mid GPU draws ~2.5 M in a few.
-	struct Budget
-	{
-		double vertices;
-		float least;
-	};
-	static constexpr Budget BUDGETS[2] = { { 1'500'000, 0.3f }, { 1'000'000, 0.3f } };
+	// What each kind of plant (Catalogue::Kind: crowns, small plants) should draw a frame, in vertices: past it, the
+	// debugger says so (it once drew them coarser, down to 0.3 of the ground's distances: plants coarser than the sand
+	// they stood on). 4.6 M between them held the GPU ~7 ms a frame (sprint 131's reports); a mid GPU draws ~2.5 M in a few.
+	static constexpr double BUDGETS[2] = { 1'500'000, 1'000'000 };
 	static constexpr int WHOLE_COARSEST = 0; // whole blocks: as far as the near world (the far view goes on from there)
 	float m_whole_most = 48;
 	static s32 grainOf(const detail::Sight &sight, float away);
 	Opts o;
-	float m_detail[2] = { 1, 1 }; // how far each kind's detail reaches, of the ground's (BUDGETS)
 	std::vector<Chosen> m_chosen; // sorted by mesh, winding and light: the order they're drawn in
 	std::unordered_set<v2s16> m_planted;
 	u64 m_planted_generation = 0;

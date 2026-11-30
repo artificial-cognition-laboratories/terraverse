@@ -9,7 +9,7 @@
 // kind there. (On the flat map both were edges.)
 TEST_CASE("NoPoleOrSeam")
 {
-	World w(WorldCode::decode("TF24.dGVycmE"));
+	World w(WorldCode::decode("TF25.dGVycmE"));
 	const double R = w.radius() / (double)ONE;
 	// the steepest step of a walk of 20° along a great circle in plane (a, b), from angle `from`
 	const auto walk = [&](double from, std::array<double, 3> a, std::array<double, 3> b) {
@@ -272,7 +272,7 @@ TEST_CASE("LakesAreFlat")
 // is a block deep at least everywhere, its bed cut down from its surface.
 TEST_CASE("RiversSlopeSmoothly")
 {
-	World w(WorldCode::decode("TF24.dGVycmE"));
+	World w(WorldCode::decode("TF25.dGVycmE"));
 	const auto at = [&](int32_t x, int32_t z) { return w.ground(flat(w, x, z), w.sunlight(flat(w, x, z), std::nullopt)); };
 	const auto top = [](const Ground &g) { return g.water * 16 + g.water_part; }; // sixteenths over the sea
 	// a grid river's water, east along a few parallels
@@ -336,7 +336,7 @@ TEST_CASE("RiversSlopeSmoothly")
 // water set the ground to a level, it's the block's face (8).
 TEST_CASE("FineGround")
 {
-	const World w(WorldCode::decode("TF24.dGVycmE"));
+	const World w(WorldCode::decode("TF25.dGVycmE"));
 	int dry = 0, fractions = 0;
 	for (int32_t k = 0; k < 400; k++) {
 		const Place at = flat(w, (k * 2311) % w.code().size - w.code().size / 2, (k * 977) % (w.code().size / 2) - w.code().size / 4);
@@ -352,4 +352,145 @@ TEST_CASE("FineGround")
 	REQUIRE(dry > 40);
 	// (land is at the face one time in 16: most isn't)
 	REQUIRE(fractions * 4 > dry * 3);
+}
+
+// A river's surface is a field (sprint 134): every river column has one, the
+// nodes the generator writes stand at it to the nearest sixteenth, and side by
+// side down one run it's unrounded: apart by what its grade drops over the gap,
+// never a sixteenth's step (only a fall's lip is more).
+TEST_CASE("RiverSurfaceIsAField")
+{
+	World w(WorldCode::decode("TF25.dGVycmE"));
+	const auto at = [&](int32_t x, int32_t z) { return w.ground(flat(w, x, z), w.sunlight(flat(w, x, z), std::nullopt)); };
+	int32_t found_x = INT32_MIN, found_z = 0;
+	for (int32_t z : { 0, w.code().size / 16, -w.code().size / 16, w.code().size / 8, -w.code().size / 8 })
+		for (int32_t x = 0; x < w.code().size && found_x == INT32_MIN; x += 3) {
+			const Ground g = at(x, z);
+			if (g.kind == Water::River && g.river_cell >= 0 && g.river_width >= toFix(3) && g.water > 2) {
+				found_x = x;
+				found_z = z;
+			}
+		}
+	REQUIRE(found_x != INT32_MIN);
+	const int32_t R = 40, across = 2 * R + 1;
+	std::vector<Ground> square;
+	for (int32_t z = -R; z <= R; z++)
+		for (int32_t x = -R; x <= R; x++)
+			square.push_back(at(found_x + x, found_z + z));
+	const auto sixteenths = [](const Ground &g) { return (double)g.surface * 16 / ONE; };
+	int rivers = 0, pairs = 0, smooth = 0, stepped = 0;
+	for (int32_t z = 0; z < across; z++)
+		for (int32_t x = 0; x < across; x++) {
+			const Ground &g = square[(size_t)(z * across + x)];
+			if (g.kind != Water::River)
+				continue;
+			rivers++;
+			REQUIRE(g.surface != Ground::NONE);
+			REQUIRE(g.river_t >= 0);
+			REQUIRE(g.river_t <= ONE);
+			// the nodes written stand at it
+			REQUIRE(std::abs(sixteenths(g) - (g.water * 16 + g.water_part)) <= 0.5 + 1e-9);
+			for (const auto &[dx, dz] : { std::pair{ 1, 0 }, std::pair{ 0, 1 } }) {
+				if (x + dx >= across || z + dz >= across)
+					continue;
+				const Ground &n = square[(size_t)((z + dz) * across + x + dx)];
+				if (n.kind != Water::River || n.stream || g.stream || n.river_cell != g.river_cell)
+					continue;
+				pairs++;
+				const double d = std::abs(sixteenths(g) - sixteenths(n));
+				const double grade = std::max(g.river_slope, n.river_slope) / (double)ONE;
+				smooth += d <= 16 * grade * 1.5 + 0.25;
+				stepped += d > 0 && d < 1 && std::abs(d - std::round(d)) < 1e-6; // (never whole sixteenths alone)
+			}
+		}
+	note() << rivers << " river columns, " << pairs << " pairs down one run, " << smooth << " within their grade" << std::endl;
+	REQUIRE(pairs > 20);
+	REQUIRE(smooth * 20 >= pairs * 19);
+	REQUIRE(stepped == 0);
+}
+
+// (a look, not a check: run with -tc=RiverFieldDump -s)
+TEST_CASE("RiverFieldDump" * doctest::skip())
+{
+	World w(WorldCode::decode("TF25.dGVycmE"));
+	const auto at = [&](int32_t x, int32_t z) { return w.ground(flat(w, x, z), w.sunlight(flat(w, x, z), std::nullopt)); };
+	int found = 0;
+	for (int32_t z : { -w.code().size / 8, 0, w.code().size / 16, -w.code().size / 16 })
+		for (int32_t x = 0; x < w.code().size && found < 3; x += 3) {
+			const Ground g = at(x, z);
+			if (!(g.kind == Water::River && g.river_cell >= 0 && g.river_width >= toFix(3) && g.water > 2))
+				continue;
+			found++;
+			const int32_t x0 = x;
+			x += 400; // (the next one somewhere else)
+			int jumps = 0, pairs = 0, cells = 0;
+			std::set<int32_t> runs;
+			for (int32_t dz = -12; dz <= 12; dz++) {
+				std::string line;
+				for (int32_t dx = -12; dx <= 12; dx++) {
+					const Ground a = at(x0 + dx, z + dz), b = at(x0 + dx + 1, z + dz);
+					char buf[16];
+					if (a.surface == Ground::NONE)
+						snprintf(buf, sizeof buf, "%6s", a.kind == Water::River ? "R?" : ".");
+					else
+						snprintf(buf, sizeof buf, "%6.1f", a.surface * 16.0 / ONE);
+					line += buf;
+					if (a.kind == Water::River)
+						runs.insert(a.stream ? -2 : a.river_cell), cells++;
+					if (a.surface != Ground::NONE && b.surface != Ground::NONE) {
+						pairs++;
+						jumps += std::abs((double)(a.surface - b.surface) * 16 / ONE) > 4;
+					}
+				}
+				note() << line << std::endl;
+			}
+			{
+				const Ground c = at(x0, z), e = at(x0 + 1, z), e2 = at(x0 + 2, z);
+				note() << "centre width " << c.river_width / (double)ONE << " dist " << c.river_dist / (double)ONE << " kind " << (int)c.kind
+					   << " | +1 dist " << e.river_dist / (double)ONE << " width " << e.river_width / (double)ONE << " kind " << (int)e.kind << " terrain " << e.terrain << " water " << c.water
+					   << " | +2 dist " << e2.river_dist / (double)ONE << std::endl;
+			}
+			note() << "at " << x0 << "," << z << ": " << cells << " river cells, " << runs.size() << " runs, " << jumps << " of " << pairs << " neighbours > 4/16 apart" << std::endl << std::endl;
+		}
+}
+
+// (a look: run with -tc=StreamBanksDump --no-skip, TEST_NOTES=1) how often the ground beside a stream's or a
+// river's water stands under its surface, so nothing holds the water in
+TEST_CASE("StreamBanksDump" * doctest::skip())
+{
+	World w(WorldCode::decode("TF25.dGVycmE"));
+	const auto at = [&](int32_t x, int32_t z) { return w.ground(flat(w, x, z), w.sunlight(flat(w, x, z), std::nullopt)); };
+	int streams = 0, stream_low = 0, rivers = 0, river_low = 0;
+	double worst = 0, stream_margin = 0, river_margin = 0;
+	int stream_banks = 0, river_banks = 0;
+	for (int32_t z = -3072; z <= 3072; z += 128)
+		for (int32_t x = 0; x < w.code().size; x += 2) {
+			const Ground g = at(x, z);
+			if (g.kind != Water::River || g.surface == Ground::NONE)
+				continue;
+			const double surface = (double)g.surface * 16 / ONE;
+			bool low = false;
+			for (const auto &[dx, dz] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } }) {
+				const Ground n = at(x + dx, z + dz);
+				if (n.kind != Water::None)
+					continue;
+				const double ground = n.fine() + 8; // its drawn top, sixteenths over the sea
+				(g.stream ? stream_margin : river_margin) += (ground - surface) / 16;
+				(g.stream ? stream_banks : river_banks)++;
+				if (ground < surface) {
+					if (false)
+						note() << (g.stream ? "stream" : "river") << " at " << x << "," << z << " surface " << surface / 16 << " ground beside " << ground / 16
+							   << " its river " << n.river_dist / (double)ONE << " off (half width " << n.river_width / 2.0 / ONE << ", level " << n.river_level
+							   << ") stream_cells " << n.stream_cells / (double)ONE << std::endl;
+					low = true;
+					worst = std::max(worst, surface - ground);
+				}
+			}
+			(g.stream ? streams : rivers)++;
+			(g.stream ? stream_low : river_low) += low;
+		}
+	note() << "streams: " << stream_low << " of " << streams << " columns with dry ground beside under their surface; rivers: "
+		   << river_low << " of " << rivers << "; worst " << worst / 16 << " blocks under" << std::endl;
+	note() << "banks over the water, on average: streams " << stream_margin / std::max(1, stream_banks) << " blocks ("
+		   << stream_banks << " banks), rivers " << river_margin / std::max(1, river_banks) << " (" << river_banks << ")" << std::endl;
 }

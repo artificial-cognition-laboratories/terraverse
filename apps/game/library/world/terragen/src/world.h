@@ -159,6 +159,14 @@ struct Ground
 	// 16, and anything not a river: full), so a river slopes smoothly down its
 	// run (rivers/water_top.h, sprint 122)
 	int32_t water_part = 16;
+	// A river's surface as a field (sprint 134): its water's top, blocks over the
+	// sea, fixed, unrounded; on a grid river's water and its banks (so a bank's
+	// corner meets its water), or on a stream's water. NONE: none
+	static constexpr int64_t NONE = INT64_MIN;
+	int64_t surface = NONE;
+	fix river_t = 0;     // how far down that run, 0 at its cell .. 1 at its receiver
+	int64_t brim = 0;    // how far over `surface` its banks stand at the water's edge (blocks, fixed): what it may rise
+	bool stream = false; // the surface is a stream's (below the grid's rivers), not river_cell's run's
 	// The land to a sixteenth (sprint 128): where in its top block the ground
 	// stands, 0..15 sixteenths up it. What's drawn is the block's face moved
 	// by rise(): 8 is the face itself, what water and a river's work leave

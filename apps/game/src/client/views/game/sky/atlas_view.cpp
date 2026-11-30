@@ -127,6 +127,8 @@ std::optional<v3f> AtlasView::where(v3s16 block, v3f local)
 	// were the draw list's spikes
 	if (!m_blocks.count(block) && !m_atlas.prepared({ block.X, block.Y, block.Z }))
 		return std::nullopt;
+	// (not kept: the draw list asks of thousands of blocks, and keeping each was dearer than placing it again; those
+	// drawn are kept by transform)
 	const auto &c = chart(block);
 	if (!c || *m_atlas.bodyAt(c->cell) != m_eye->body)
 		return std::nullopt; // as transform: another body's, or no cell

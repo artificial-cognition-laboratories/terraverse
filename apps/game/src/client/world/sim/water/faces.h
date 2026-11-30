@@ -5,6 +5,7 @@
 
 #include "src/client/world/sim/water/parts.h"
 #include <CMeshBuffer.h>
+#include <optional>
 #include <unordered_map>
 
 class NodeDefManager;
@@ -27,9 +28,10 @@ struct Shown
 
 /*
 	A map block's flat liquid, as faces into its mesh: the sea's tops (alike
-	ones in runs) and the sides where it stands over what's beside; a river's
+	ones in runs) and the sides where it stands over what's beside; a lake's
 	top sloping through its corners (held::corners, as the grid's columns
-	stand); and fills, a top over the open sixteenths they stand in. What the
+	stand); a river's surface by column, at its field, over the open sixteenths
+	under it (sprint 134); and fills, a top over the open sixteenths they stand in. What the
 	grid draws, it leaves (Snapshot::owns).
 */
 class Faces
@@ -53,7 +55,15 @@ public:
 
 private:
 	void sea(const Block &b, Snapshot &map) const;
-	void riverTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, video::SColor top) const;
+	void lakeTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, video::SColor top) const;
+	void rivers(const Block &b, Snapshot &map) const;
+	struct Over
+	{
+		v3s16 node;   // where it lies
+		float eta;    // its surface, the map's sixteenths
+		v3s16 water;  // its river's water there
+	};
+	std::optional<Over> riverOver(Snapshot &map, s16 x, s16 z) const;
 	void fills(const Block &b, Snapshot &map) const;
 
 	const NodeDefManager &m_ndef;

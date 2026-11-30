@@ -83,7 +83,7 @@ float besideLevel(World &map, const NodeDefManager &ndef, v3s16 p)
 		return 2;
 	const ContentFeatures &f = ndef.get(n);
 	if (f.drawtype == NDT_LIQUID)
-		return (n.getParam2() & fill::HELD) ? fill::partOf(n.getParam2()) / 16.0f : 1; // full, or a river's top
+		return 1; // (a river's top as full: its surface is the field's, held::levelAt)
 	const std::optional<shape::Shape> &s = map.solidShape(p);
 	if (!s && f.walkable && f.param_type_2 != CPT2_LEVELED)
 		return 2;
@@ -131,7 +131,7 @@ float held::at(const std::array<float, 4> &c, float fx, float fz)
 }
 
 template <class World>
-s32 held::levelAt(World &map, const NodeDefManager &ndef, const Rivers &rivers, v3s16 p)
+s32 held::levelAt(World &map, const NodeDefManager &ndef, const HeldWater &held, v3s16 p)
 {
 	auto isHeld = [&](v3s16 q) {
 		const MapNode n = map.getNode(q);
@@ -141,7 +141,7 @@ s32 held::levelAt(World &map, const NodeDefManager &ndef, const Rivers &rivers, 
 		const v3s16 q = p + v3s16(0, dy, 0);
 		if (!isHeld(q) || isHeld(q + v3s16(0, 1, 0)))
 			continue;
-		return q.Y * 16 + fill::surface::of(map.getNode(q).getParam2(), riseAt(rivers, q));
+		return (s32)std::lround(held.top(map.getNode(q).getParam2(), q));
 	}
 	return NONE;
 }
@@ -151,7 +151,7 @@ template float light::shade(ClientMap &, const NodeDefManager &, v3s16, u32);
 template float light::shade(Snapshot &, const NodeDefManager &, v3s16, u32);
 template float besideLevel(ClientMap &, const NodeDefManager &, v3s16);
 template float besideLevel(Snapshot &, const NodeDefManager &, v3s16);
-template s32 held::levelAt(ClientMap &, const NodeDefManager &, const Rivers &, v3s16);
-template s32 held::levelAt(Snapshot &, const NodeDefManager &, const Rivers &, v3s16);
+template s32 held::levelAt(ClientMap &, const NodeDefManager &, const HeldWater &, v3s16);
+template s32 held::levelAt(Snapshot &, const NodeDefManager &, const HeldWater &, v3s16);
 
 } // namespace liquids

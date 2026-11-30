@@ -79,6 +79,8 @@ public:
 			return Texture2DArraySupported;
 		case EVDF_INSTANCING:
 			return InstancingSupported;
+		case EVDF_NEAR_ARENA:
+			return NearArenaSupported;
 		case EVDF_RENDER_TO_FLOAT_TEXTURE:
 			return RenderToFloatTextureSupported;
 		default:
@@ -183,6 +185,7 @@ public:
 	bool TextureMultisampleSupported = false;
 	bool Texture2DArraySupported = false;
 	bool InstancingSupported = false; // Terraverse: drawInstanced
+	bool NearArenaSupported = false; // Terraverse: putNear, drawNear
 	bool KHRDebugSupported = false;
 	bool RenderToFloatTextureSupported = false;
 	u32 MaxLabelLength = 0;

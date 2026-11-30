@@ -5,6 +5,7 @@
 #include "src/shared/platform/release/release.h" // Terraverse
 #include "src/shared/base/version.h" // Terraverse
 #include "src/server/app/server.h"
+#include "library/world/rivers/field.h" // Terraverse: rivers::Rise
 #include "src/server/app/world_lock.h"
 #include "library/trace/marks.h"
 #include "src/server/world/run/machines/workshop/workshop.h"
@@ -2761,12 +2762,16 @@ void Server::sendStream(v3f from, v3f to, video::SColor colour, u16 cups)
 }
 
 // Terraverse: the rivers round a player, as the weather fills them (sprint 115)
-void Server::sendRivers(session_t peer, const std::vector<std::tuple<v3s16, s16, u8, u8>> &blocks)
+void Server::sendRivers(session_t peer, const std::vector<std::tuple<v3s16, s16, u8, u8>> &blocks,
+		const std::vector<std::pair<s32, rivers::Rise>> &rises)
 {
-	NetworkPacket pkt(TOCLIENT_RIVERS, 2 + blocks.size() * 10, peer);
+	NetworkPacket pkt(TOCLIENT_RIVERS, 4 + blocks.size() * 10 + rises.size() * 8, peer);
 	pkt << u16(blocks.size());
 	for (const auto &[pos, rise, speed, way] : blocks)
 		pkt << pos << rise << speed << way;
+	pkt << u16(rises.size());
+	for (const auto &[cell, r] : rises)
+		pkt << cell << s16(std::lround(r.run * 16)) << s16(std::lround(r.stream * 16));
 	Send(&pkt);
 }
 

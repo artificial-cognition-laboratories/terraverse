@@ -77,6 +77,7 @@ struct ServerTerra; // Terraverse
 #include "library/world/planet/pager.h" // Terraverse
 #include "library/space/orbit/flight.h" // Terraverse
 #include "library/world/terragen/src/code/worlds.h" // Terraverse
+namespace rivers { struct Rise; } // Terraverse
 struct SunParams;
 
 namespace con {
@@ -173,7 +174,8 @@ class Server : public con::PeerHandler, public MapEventReceiver,
 public:
 	void sendStream(v3f from, v3f to, video::SColor colour, u16 cups); // Terraverse (sprint 82)
 	// Terraverse (sprint 115): map blocks' rivers, each its rise (sixteenths) and speed (nodes/s × 40)
-	void sendRivers(session_t peer, const std::vector<std::tuple<v3s16, s16, u8, u8>> &blocks);
+	void sendRivers(session_t peer, const std::vector<std::tuple<v3s16, s16, u8, u8>> &blocks,
+			const std::vector<std::pair<s32, rivers::Rise>> &rises);
 	// Terraverse (sprint 85): a node dug or built where it was `was`: the loose ground round it
 	void groundChanged(v3s16 p, MapNode was);
 	/*

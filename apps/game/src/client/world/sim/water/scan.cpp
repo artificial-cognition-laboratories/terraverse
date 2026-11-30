@@ -178,12 +178,11 @@ std::optional<Scan::Found> Scan::node(v3s16 at, s16 hi, s16 lo, ClientMap &map, 
 				// full water: a river's or lake's held at its own level (sprint 115), the
 				// sea's at or under its level; otherwise (blocks of water placed) it's water like a fill's
 				const bool held = n.getParam2() & fill::HELD;
-				surface = y * 16.0f + (held && f.rivers ? fill::surface::of(n.getParam2(), riseAt(*f.rivers, p))
-								: held ? fill::partOf(n.getParam2()) : 16);
+				surface = held ? f.held.top(n.getParam2(), p) : y * 16.0f + 16;
 				out.kind = held ? Kind::Lake : f.sea && y <= *f.sea ? Kind::Sea : Kind::Fill;
-				if (held && f.rivers) {
-					auto r = f.rivers->find(getNodeBlockPos(p));
-					if (r != f.rivers->end() && r->second.speed > 0 && (r->second.way[0] != 0 || r->second.way[1] != 0)) {
+				if (held && f.held.rivers) {
+					auto r = f.held.rivers->find(getNodeBlockPos(p));
+					if (r != f.held.rivers->end() && r->second.speed > 0 && (r->second.way[0] != 0 || r->second.way[1] != 0)) {
 						out.kind = Kind::River;
 						out.flow = { r->second.way[0] * r->second.speed, r->second.way[1] * r->second.speed };
 					}
@@ -204,6 +203,21 @@ std::optional<Scan::Found> Scan::node(v3s16 at, s16 hi, s16 lo, ClientMap &map, 
 		if (ground && !out.top)
 			break; // ground: no water of ours under it
 	}
+	// a river's water over a bank's or a bed's smoothed ground beside its own (sprint 134): in the open
+	// sixteenths of a node the map holds none in, at its field (a column not known yet: looked at again
+	// when it is, RiverSurface::takeLearnt)
+	if (!out.top && f.held.surface)
+		if (const std::optional<v3s16> under = riverBeside(x, z, map, f, out)) {
+			const std::optional<float> own = f.held.surface->known(x, z, f.held.rises).surface;
+			surface = own ? *own : *besideSurface(*f.held.surface, f.held.rises, x, z, /*wait*/ false);
+			out.top = *under;
+			out.kind = Kind::River;
+			if (f.held.rivers) {
+				auto r = f.held.rivers->find(getNodeBlockPos(*under));
+				if (r != f.held.rivers->end())
+					out.flow = { r->second.way[0] * r->second.speed, r->second.way[1] * r->second.speed };
+			}
+		}
 	out.target = out.top ? s32(std::lround(surface)) : NONE;
 	const int res = m_grid.res;
 	for (int iz = 0; iz < res; iz++)
@@ -227,6 +241,32 @@ std::optional<Scan::Found> Scan::node(v3s16 at, s16 hi, s16 lo, ClientMap &map, 
 			out.floor[iz * res + ix] = floor;
 		}
 	return out;
+}
+
+// The node a river's surface lies in over a column with no water of the map's,
+// where it's beside the river's own water (the node or one under it, round it)
+std::optional<v3s16> Scan::riverBeside(s16 x, s16 z, ClientMap &map, const Frame &f, Found &out) const
+{
+	std::optional<float> eta = f.held.surface->known(x, z, f.held.rises).surface;
+	if (!eta)
+		eta = besideSurface(*f.held.surface, f.held.rises, x, z, /*wait*/ false);
+	if (!eta)
+		return std::nullopt;
+	const v3s16 p(x, (s16)std::floor((*eta - 1e-3f) / 16), z);
+	for (s16 dy = 0; dy >= -1; dy--)
+		for (s16 dz = -1; dz <= 1; dz++)
+			for (s16 dx = -1; dx <= 1; dx++) {
+				const MapNode n = map.getNode(p + v3s16(dx, dy, dz));
+				const ContentFeatures &cf = m_ndef.get(n);
+				if (n.getContent() != CONTENT_IGNORE && cf.drawtype == NDT_LIQUID && (n.getParam2() & fill::HELD) &&
+						!(n.getParam2() & fill::LAKE)) {
+					// (its colour its river's: a tile of only a bank's columns had none, and was drawn black)
+					out.r = cf.color.getRed(), out.g = cf.color.getGreen(), out.b = cf.color.getBlue();
+					out.coloured = true;
+					return p;
+				}
+			}
+	return std::nullopt;
 }
 
 } // namespace liquids

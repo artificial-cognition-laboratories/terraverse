@@ -776,6 +776,33 @@ public:
 	//! attributes (EVA_INSTANCE*). Only where queryFeature(EVDF_INSTANCING).
 	virtual void drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count) = 0;
 
+	//! Terraverse: where a mesh lies in the near arena (putNear): its vertices and its 16-bit indices, each counted
+	//! from the mesh's own first
+	struct SNearRange
+	{
+		u32 vertex = 0, vertices = 0;
+		u32 index = 0, indices = 0;
+	};
+	//! Terraverse: a mesh drawn by drawNear once for each of `count` instances from `first`
+	struct SNearRun
+	{
+		SNearRange range;
+		u32 first = 0, count = 1;
+	};
+	//! Terraverse: a mesh of EVT_NEAR vertices and triangles kept in the near arena, the store drawNear draws from,
+	//! till freeNear. Only where queryFeature(EVDF_NEAR_ARENA).
+	virtual SNearRange putNear(const S3DVertexNear *vertices, u32 vertexCount, const u16 *indices, u32 indexCount) = 0;
+	virtual void freeNear(const SNearRange &range) = 0;
+	//! Terraverse: draws the runs in one call, under the current material and with the world transform the identity;
+	//! its shader reads each instance's attributes (EVA_INSTANCE*), as drawInstanced's, from `instances`.
+	virtual void drawNear(const SNearRun *runs, u32 count, const SInstance *instances, u32 instanceCount) = 0;
+	//! Terraverse: what the near arena holds on the card, and what of it is in use
+	struct SNearHeld
+	{
+		size_t bytes = 0, used = 0;
+	};
+	virtual SNearHeld nearHeld() const = 0;
+
 	//! Draws normals of a mesh buffer
 	/** \param mb Buffer to draw the normals of
 	\param length length scale factor of the normals

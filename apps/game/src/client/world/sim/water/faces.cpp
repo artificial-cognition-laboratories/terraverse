@@ -23,12 +23,14 @@ Faces::Faces(Opts o) : m_ndef(o.ndef) {}
 void Faces::build(const Block &b, Snapshot &map) const
 {
 	sea(b, map);
+	rivers(b, map);
 	fills(b, map);
 }
 
-// The sea: tops alike along x in one quad; sides as looked at. A river's
-// top slopes through its corners' heights (held::corners, as the grid's
-// columns stand), with no side against the river beside it.
+// The sea and lakes: tops alike along x in one quad; sides as looked at. A
+// lake's top slopes through its corners' heights (held::corners, as the grid's
+// columns stand), with no side against the lake beside it. A river's nodes
+// are none of its: its surface is drawn by column (rivers()).
 void Faces::sea(const Block &b, Snapshot &map) const
 {
 	scene::SMeshBuffer *mesh = b.mesh;
@@ -44,12 +46,16 @@ void Faces::sea(const Block &b, Snapshot &map) const
 					continue;
 				}
 				const Shown &s = it->second;
+				if (s.held && !(map.getNode(p).getParam2() & fill::LAKE)) {
+					x++;
+					continue;
+				}
 				const float shade = light::shade(map, m_ndef, p, daynight);
 				const v3f o(x - 0.5f, y - 0.5f, z - 0.5f);
 				const video::SColor colour = light::tint(s.r, s.g, s.b, shade, 0.85f, false);
 				const video::SColor top = light::tint(s.r, s.g, s.b, shade, 0.65f, true, u8(ALPHA + 60));
 				if (s.held && s.top) {
-					riverTop(b, map, p, o, s, colour, top);
+					lakeTop(b, map, p, o, s, colour, top);
 					x++;
 					continue;
 				}
@@ -76,14 +82,14 @@ void Faces::sea(const Block &b, Snapshot &map) const
 			}
 }
 
-// A river's top node: its surface through its corners, and its sides where
-// what's beside isn't its river (a bank's open air, a fall's foot)
-void Faces::riverTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, video::SColor top) const
+// A lake's top node: its surface through its corners, and its sides where
+// what's beside isn't its lake (a bank's open air)
+void Faces::lakeTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, video::SColor top) const
 {
 	held::Around around;
 	for (int dz = -1; dz <= 1; dz++)
 		for (int dx = -1; dx <= 1; dx++)
-			around[dz + 1][dx + 1] = held::levelAt(map, m_ndef, map.rivers(), p + v3s16(dx, 0, dz));
+			around[dz + 1][dx + 1] = held::levelAt(map, m_ndef, map.held(), p + v3s16(dx, 0, dz));
 	scene::SMeshBuffer *mesh = b.mesh;
 	const s32 own = around[1][1];
 	if (own == NONE)
@@ -99,7 +105,7 @@ void Faces::riverTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown 
 		const v3s16 n = p + SIDES[i];
 		const s32 there = around[1 + SIDES[i].Z][1 + SIDES[i].X];
 		if (s.from[i] < 0 || map.owns(n) || (there != NONE && std::abs(there - own) <= 16))
-			continue; // against ground, the grid's, or its own river: no side
+			continue; // against ground, the grid's, or its own lake: no side
 		const float from = o.Y + s.from[i] / 16.0f, a = h(EDGE[i][0]), d = h(EDGE[i][1]);
 		const v3f nv(SIDES[i].X, 0, SIDES[i].Z);
 		// the side's foot along the edge, under its two corners' tops
@@ -109,6 +115,114 @@ void Faces::riverTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown 
 		const v3f e0 = at(EDGE[i][0]), e1 = at(EDGE[i][1]);
 		quads::into(mesh, v3f(e0.X, from, e0.Z), v3f(e0.X, a, e0.Z), v3f(e1.X, d, e1.Z), v3f(e1.X, from, e1.Z), nv, colour);
 	}
+}
+
+// A river by column (sprint 134): its surface at its field, over the open
+// sixteenths of whatever node it lies in (its own water's, or a bank's or a
+// bed's smoothed ground beside it, which the nodes held never fill), sloped
+// through its corners (held::corners of the columns round it) and with sides
+// only where it falls past the column beside (a fall's step)
+void Faces::rivers(const Block &b, Snapshot &map) const
+{
+	const HeldWater held = map.held();
+	if (!held.surface)
+		return;
+	scene::SMeshBuffer *mesh = b.mesh;
+	const v3s16 base = b.blockpos * MAP_BLOCKSIZE;
+	const auto surfaceAt = [&](s16 x, s16 z) { return held.surface->at(x, z, held.rises); };
+	for (s16 z = 0; z < MAP_BLOCKSIZE; z++)
+		for (s16 x = 0; x < MAP_BLOCKSIZE; x++) {
+			const s16 wx = base.X + x, wz = base.Z + z;
+			const std::optional<Over> over = riverOver(map, wx, wz);
+			if (!over || over->node.Y < base.Y || over->node.Y >= base.Y + MAP_BLOCKSIZE)
+				continue;
+			const v3s16 p = over->node;
+			const s16 ny = p.Y;
+			const std::optional<float> eta = over->eta;
+			const std::optional<v3s16> water = over->water;
+			if (map.owns(p))
+				continue;
+			// what it's over in its node: open, its water, or ground shaped at sixteenths
+			const MapNode n = map.getNode(p);
+			const ContentFeatures &f = m_ndef.get(n);
+			const std::optional<shape::Shape> &solid = f.drawtype == NDT_LIQUID ? std::nullopt : map.solidShape(p);
+			if (!solid && f.drawtype != NDT_LIQUID && f.walkable && f.param_type_2 != CPT2_LEVELED)
+				continue; // a whole block of ground stands over it
+			const ContentFeatures &wf = m_ndef.get(map.getNode(*water));
+			const float shade = light::shade(map, m_ndef, p, b.daynight);
+			const video::SColor top = light::tint(wf.color.getRed(), wf.color.getGreen(), wf.color.getBlue(), shade, 0.65f,
+					true, u8(ALPHA + 60));
+			const video::SColor colour = light::tint(wf.color.getRed(), wf.color.getGreen(), wf.color.getBlue(), shade, 0.85f, false);
+			held::Around around;
+			for (int dz = -1; dz <= 1; dz++)
+				for (int dx = -1; dx <= 1; dx++) {
+					const std::optional<float> e = dx || dz ? surfaceAt(wx + dx, wz + dz) : eta;
+					around[dz + 1][dx + 1] = e ? (s32)std::lround(*e) : NONE;
+				}
+			const std::array<float, 4> c = held::corners(around);
+			const v3f o(x - 0.5f, ny - base.Y - 0.5f, z - 0.5f);
+			const auto h = [&](float fx, float fz) { return o.Y + (held::at(c, fx, fz) - ny * 16) / 16.0f; };
+			if (!solid) {
+				quads::into(mesh, v3f(o.X, h(0, 0), o.Z), v3f(o.X, h(0, 1), o.Z + 1), v3f(o.X + 1, h(1, 1), o.Z + 1),
+						v3f(o.X + 1, h(1, 0), o.Z), v3f(0, 1, 0), top);
+			} else {
+				// over the sixteenths open in the layer it stands in, in runs along x
+				const int layer = std::clamp((int)std::ceil(*eta - ny * 16) - 1, 0, 15);
+				for (int sz = 0; sz < 16; sz++)
+					for (int sx = 0; sx < 16;) {
+						if (solid->has(v3s16(sx, layer, sz))) {
+							sx++;
+							continue;
+						}
+						int end = sx;
+						while (end < 16 && !solid->has(v3s16(end, layer, sz)))
+							end++;
+						const float x0 = sx / 16.0f, x1 = end / 16.0f, z0 = sz / 16.0f, z1 = (sz + 1) / 16.0f;
+						quads::into(mesh, v3f(o.X + x0, h(x0, z0), o.Z + z0), v3f(o.X + x0, h(x0, z1), o.Z + z1),
+								v3f(o.X + x1, h(x1, z1), o.Z + z1), v3f(o.X + x1, h(x1, z0), o.Z + z0), v3f(0, 1, 0), top);
+						sx = end;
+					}
+			}
+			// a fall: its side down to the water past it, where that's more than a block lower
+			static const int EDGE[4][2] = { { 1, 3 }, { 0, 2 }, { 2, 3 }, { 0, 1 } };
+			for (int i = 0; i < 4; i++) {
+				const s32 there = around[1 + SIDES[i].Z][1 + SIDES[i].X];
+				if (there == NONE || around[1][1] - there <= 16)
+					continue;
+				const auto at = [&](int k) { return v3f(o.X + (k & 1), 0, o.Z + (k >> 1)); };
+				const v3f e0 = at(EDGE[i][0]), e1 = at(EDGE[i][1]);
+				const float from = o.Y + (there - ny * 16) / 16.0f;
+				const float a = o.Y + (c[EDGE[i][0]] - ny * 16) / 16.0f, d = o.Y + (c[EDGE[i][1]] - ny * 16) / 16.0f;
+				quads::into(mesh, v3f(e0.X, from, e0.Z), v3f(e0.X, a, e0.Z), v3f(e1.X, d, e1.Z), v3f(e1.X, from, e1.Z),
+						v3f(SIDES[i].X, 0, SIDES[i].Z), colour);
+			}
+		}
+}
+
+// Where a river's surface stands over a column: the node it lies in (a surface on a node's top is that
+// node's), when that's its river's (its own water, or beside or over it: a bank's, a bed's; a hollow
+// further off is dry). A stream's banks have no surface of their own: its water's beside them.
+std::optional<Faces::Over> Faces::riverOver(Snapshot &map, s16 x, s16 z) const
+{
+	const HeldWater held = map.held();
+	if (!held.surface)
+		return std::nullopt;
+	std::optional<float> eta = held.surface->at(x, z, held.rises);
+	if (!eta)
+		eta = besideSurface(*held.surface, held.rises, x, z);
+	if (!eta)
+		return std::nullopt;
+	const v3s16 p(x, (s16)std::floor((*eta - 1e-3f) / 16), z);
+	for (s16 dy = 0; dy >= -1; dy--)
+		for (s16 dz = -1; dz <= 1; dz++)
+			for (s16 dx = -1; dx <= 1; dx++) {
+				const v3s16 q = p + v3s16(dx, dy, dz);
+				const MapNode n = map.getNode(q);
+				if (n.getContent() != CONTENT_IGNORE && m_ndef.get(n).drawtype == NDT_LIQUID && (n.getParam2() & fill::HELD) &&
+						!(n.getParam2() & fill::LAKE))
+					return Over{ p, *eta, q };
+			}
+	return std::nullopt;
 }
 
 // Fills the grid doesn't draw: a top over the open sixteenths of the layer it
@@ -124,6 +238,9 @@ void Faces::fills(const Block &b, Snapshot &map) const
 		const v3s16 rel = keys::rel(k);
 		const v3s16 p = base + rel;
 		if (map.owns(p))
+			continue;
+		// a river's water poured into a bank's or a bed's node (the matter's): its surface is drawn (rivers())
+		if (const std::optional<Over> over = riverOver(map, p.X, p.Z); over && over->node.Y >= p.Y)
 			continue;
 		const float shade = light::shade(map, m_ndef, p, daynight);
 		const v3f o(rel.X - 0.5f, rel.Y - 0.5f, rel.Z - 0.5f);

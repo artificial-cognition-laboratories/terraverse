@@ -89,7 +89,7 @@ terra::Blocks blocks()
 
 struct Land
 {
-	terragen::World world{ terragen::WorldCode::decode("TF24.dGVycmE") };
+	terragen::World world{ terragen::WorldCode::decode("TF25.dGVycmE") };
 	planet::Atlas atlas = planet::Atlas::resident(ATLAS);
 	terra::Blocks b = blocks();
 	terra::Columns columns{ world, b, WATER_LEVEL, atlas, planet::Atlas::HOME };
@@ -119,8 +119,8 @@ struct Land
 
 } // namespace
 
-// Each river column's top node is held water filled to its column's part,
-// with air over it; every node under it is held water, full
+// Each river column's top node is held water with air over it, every node
+// under it held too, and its surface's field (sprint 134) stands in that top node
 void TestWater::testRiverTopHoldsItsPart()
 {
 	const Land land;
@@ -136,11 +136,15 @@ void TestWater::testRiverTopHoldsItsPart()
 			const MapNode top = land.columns.node(c, c.water);
 			UASSERTEQ(content_t, top.getContent(), WATER);
 			UASSERT(top.getParam2() & fill::HELD);
-			UASSERTEQ(int, fill::partOf(top.getParam2()), c.ground.water_part);
-			parted += c.ground.water_part < 16;
+			UASSERT(c.ground.surface != terragen::Ground::NONE);
+			// (the map's blocks: its water level is what c.water stands over the ground's)
+			const float surface = ((double)c.ground.surface / terragen::ONE + (c.water - c.ground.water)) * 16;
+			const std::optional<int> in = fill::surface::within(surface, (s16)c.water);
+			UASSERT(in && *in >= 1 && *in <= 16);
+			parted += *in < 16;
 			UASSERTEQ(content_t, land.columns.node(c, c.water + 1).getContent(), AIR_);
 			for (s32 y = c.height + 1; y < c.water; y++)
-				UASSERTEQ(int, fill::partOf(land.columns.node(c, y).getParam2()), 16);
+				UASSERT(land.columns.node(c, y).getParam2() & fill::HELD);
 		}
 	infostream << "water: " << columns << " river columns, " << parted << " with a top node part full" << std::endl;
 	UASSERT(columns > 20);

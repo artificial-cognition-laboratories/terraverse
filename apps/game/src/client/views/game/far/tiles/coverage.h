@@ -29,6 +29,12 @@ public:
 	void add(v3s16 block);
 	// The draw list is made again: what's here is the near world's now.
 	void done() { m_generation++; }
+	// What another made taken: the near world's now
+	void take(Coverage &&made)
+	{
+		m_columns = std::move(made.m_columns);
+		m_generation++;
+	}
 
 	const std::unordered_map<v2s16, std::vector<s16>> &columns() const { return m_columns; }
 	// Changes each time it's made again.

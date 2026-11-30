@@ -289,8 +289,9 @@ void LocalPlayer::move(f32 dtime, Environment *env,
 			v3s16 top = p;
 			for (int i = 0; i < MAP_BLOCKSIZE && is_held(top + v3s16(0, 1, 0)); i++)
 				top.Y++;
-			const int surface = fill::surface::of(map->getNode(top).getParam2(), liquids::riseAt(m_client->rivers(), top));
-			return at.Y / BS < top.Y - 0.5f + surface / 16.0f;
+			// (its top's surface in the map's sixteenths, from its node's floor: a river's its field's)
+			const float surface = m_client->heldWater().top(map->getNode(top).getParam2(), top);
+			return at.Y / BS < surface / 16.0f - 0.5f;
 		}
 		return cf.liquid_move_physics || under_fill(at);
 	};
@@ -944,8 +945,9 @@ void LocalPlayer::old_move(f32 dtime, Environment *env,
 			v3s16 top = p;
 			for (int i = 0; i < MAP_BLOCKSIZE && is_held(top + v3s16(0, 1, 0)); i++)
 				top.Y++;
-			const int surface = fill::surface::of(map->getNode(top).getParam2(), liquids::riseAt(m_client->rivers(), top));
-			return at.Y / BS < top.Y - 0.5f + surface / 16.0f;
+			// (its top's surface in the map's sixteenths, from its node's floor: a river's its field's)
+			const float surface = m_client->heldWater().top(map->getNode(top).getParam2(), top);
+			return at.Y / BS < surface / 16.0f - 0.5f;
 		}
 		return cf.liquid_move_physics || under_fill(at);
 	};

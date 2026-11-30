@@ -39,7 +39,7 @@ TEST_CASE("Cover")
 // the climate allows turns up somewhere, and fertility follows the rock.
 TEST_CASE("Climate")
 {
-	World w(WorldCode::decode("TF24.dGVycmE"));
+	World w(WorldCode::decode("TF25.dGVycmE"));
 	const Grid &g = w.grid();
 	auto band = [&](double lo, double hi) {
 		int64_t sum = 0, n = 0;
@@ -56,7 +56,7 @@ TEST_CASE("Climate")
 	REQUIRE(band(0, 10) > 3 * band(25, 38)); // the ITCZ, and the dry belts under the sinking air
 	REQUIRE(band(50, 65) > 2 * band(25, 38)); // the storm tracks
 	// the same code, the same climate
-	World again(WorldCode::decode("TF24.dGVycmE"));
+	World again(WorldCode::decode("TF25.dGVycmE"));
 	REQUIRE((again.grid().rain_season[0] == g.rain_season[0] && again.grid().rain_season[1] == g.rain_season[1]));
 
 	int counts[(int)Biome::Count] = {};
@@ -81,7 +81,7 @@ TEST_CASE("Climate")
 // and a rain shadow; a continent in the tropics gets its rain in summer.
 TEST_CASE("ClimateFromLand")
 {
-	WorldCode code = WorldCode::decode("TF24.dGVycmE");
+	WorldCode code = WorldCode::decode("TF25.dGVycmE");
 	const std::vector<fix> e = drawn([](double lat, double x) {
 		if (lat >= 38 && lat <= 58 && x >= 50 && x <= 74) // a north–south range, lowland either side
 			return x >= 60 && x <= 63 ? ratio(6, 10) : ratio(5, 100);
@@ -109,7 +109,7 @@ TEST_CASE("ClimateFromLand")
 // the second's west coast), which leaves that coast drier.
 TEST_CASE("OceanCurrents")
 {
-	WorldCode code = WorldCode::decode("TF24.dGVycmE");
+	WorldCode code = WorldCode::decode("TF25.dGVycmE");
 	const std::vector<fix> e = drawn([](double lat, double x) {
 		return lat >= 5 && lat <= 55 && ((x >= 20 && x <= 40) || (x >= 70 && x <= 90)) ? ratio(6, 100) : -ratio(3, 10);
 	});
@@ -146,10 +146,10 @@ TEST_CASE("EnergyBalance")
 		}
 		return (double)sum / area;
 	};
-	const Climate earth = climate(WorldCode::decode("TF24.dGVycmE"), e);
+	const Climate earth = climate(WorldCode::decode("TF25.dGVycmE"), e);
 	// the Temperature setting at −0.5 and −1
-	const Climate cool = climate(WorldCode::decode("TF24.dGVycmE.AAKAqoCAAG1mgICAQICAgICCVQ"), e);
-	const Climate cold = climate(WorldCode::decode("TF24.dGVycmE.AAKAqoCAAG1mgICAAICAgICCVQ"), e);
+	const Climate cool = climate(WorldCode::decode("TF25.dGVycmE.AAKAqoCAAG1mgICAQICAgICCVQ"), e);
+	const Climate cold = climate(WorldCode::decode("TF25.dGVycmE.AAKAqoCAAG1mgICAAICAgICCVQ"), e);
 	const double t_earth = mean(earth), t_cool = mean(cool), t_cold = mean(cold);
 	note() << "energy balance: " << t_earth << " °C, ice " << earth.ice / 655.36 << "%; cooler " << t_cool << " °C, ice "
 			<< cool.ice / 655.36 << "%; colder " << t_cold << " °C, ice " << cold.ice / 655.36 << "%" << std::endl;

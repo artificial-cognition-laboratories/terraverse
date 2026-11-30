@@ -564,13 +564,13 @@ void Client::step(float dtime)
 		// a frame or two. By vertices, not meshes: a forest block's plants are
 		// hundreds of thousands, and twelve of them was 7 million vertices in
 		// one frame, 1.5 s. One mesh always goes, however big.
-		constexpr int MESHES_A_FRAME = 12;
+		constexpr int MESHES_A_FRAME = 64; // (was 12: taking one in is ~26 us, and moving, hundreds waited)
 		constexpr u32 VERTICES_A_FRAME = 400'000;
 		// and by time, from the frame's budget (sprint 133): a mesh let go of is freed here too, and a burst of them was 18 ms
 		// (sent to the card first, a buffer at a time in the frame's budget, and taken only once all there: sprint 133)
 		m_mesh_uploads.step(*m_mesh_update_manager, m_rendering_engine->get_video_driver(), m_budget);
 		static const std::string ADOPTING = "adopt meshes";
-		frame::Slice slice = m_budget.slice(ADOPTING, 2000);
+		frame::Slice slice = m_budget.slice(ADOPTING, 2000, 1000);
 		u32 vertices_taken = 0;
 		while (num_processed_meshes < MESHES_A_FRAME && (num_processed_meshes == 0 || vertices_taken < VERTICES_A_FRAME)
 				&& slice.more())

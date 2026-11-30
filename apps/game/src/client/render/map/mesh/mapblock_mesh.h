@@ -7,6 +7,7 @@
 #include <functional>
 
 #include "library/base/irrlichttypes.h"
+#include "src/client/render/map/march/drawn.h"
 #include "irr_ptr.h"
 #include "IMesh.h"
 #include "CMeshBuffer.h"
@@ -279,7 +280,7 @@ public:
 
 	bool isEmpty() const
 	{
-		if (!m_transparent_triangles.empty())
+		if (!m_transparent_triangles.empty() || m_field || m_ground)
 			return false;
 		for (auto &mesh : m_mesh) {
 			for (u32 i = 0; i < mesh->getMeshBufferCount(); i++) {
@@ -371,6 +372,17 @@ private:
 	std::vector<NearBuffer *> m_opaque;
 	u32 m_keep_below = 0;
 	u32 m_uploaded = 0; // Terraverse: its buffers on the card so far (upload), every layer's in turn
+	// Terraverse: its natural ground as heights (sprint 135): made with it, and on the card once it's uploaded
+	std::optional<march::Field> m_field;
+	std::unique_ptr<march::Drawn> m_ground;
+	bool m_detail_free = false;
+public:
+	// Its ground drawn from its heights (march::Pass), once it's on the card; none if it has none
+	const march::Drawn *ground() const { return m_ground.get(); }
+	// Whether it looks the same at every detail (all its ground's in its heights, which hold every level, and no cut
+	// node): never made again for its detail (detail::Remaking)
+	bool detailFree() const { return m_detail_free; }
+private:
 
 	// list of all semitransparent triangles in the mapblock
 	std::vector<MeshTriangle> m_transparent_triangles;

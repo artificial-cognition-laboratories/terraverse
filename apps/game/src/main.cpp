@@ -338,7 +338,7 @@ int main(int argc, char *argv[])
 	if (cmd_args.exists("planetarium-probe")) {
 		planetarium::probe::Opts probe;
 		probe.code = cmd_args.exists("planetarium") && !cmd_args.get("planetarium").empty()
-				? cmd_args.get("planetarium") : "TF24.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ"; // a full-size world (perf-planetarium)
+				? cmd_args.get("planetarium") : "TF25.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ"; // a full-size world (perf-planetarium)
 		probe.out = cmd_args.get("planetarium-probe");
 		if (cmd_args.exists("planetarium-script"))
 			probe.script = cmd_args.get("planetarium-script");
@@ -353,7 +353,7 @@ int main(int argc, char *argv[])
 		const std::string code = cmd_args.get("planetarium");
 		const std::optional<double> bench = cmd_args.exists("planetarium-bench")
 				? std::optional<double>(cmd_args.getFloat("planetarium-bench")) : std::nullopt;
-		planetarium::runStandalone(code.empty() ? "TF24.dGVycmE" : code, bench);
+		planetarium::runStandalone(code.empty() ? "TF25.dGVycmE" : code, bench);
 		return 0;
 	}
 #endif

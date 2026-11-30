@@ -49,10 +49,11 @@ Flat::~Flat()
 }
 
 bool Flat::begin(const std::unordered_set<v3s16> &changed, const std::unordered_set<v3s16> &ground, ClientMap &map,
-		const Rivers &rivers, v3f camera, u32 daynight, float dtime)
+		const HeldWater &held, v3f camera, u32 daynight, float dtime)
 {
 	m_camera = camera;
-	m_rivers = &rivers;
+	m_held = held;
+	const Rivers &rivers = *held.rivers;
 	m_range = map.getControl().range_all ? INFINITY : map.getControl().wanted_range;
 	m_rebuild.clear();
 	auto taking = [&](v3s16 bp, bool g) {
@@ -176,7 +177,7 @@ size_t Flat::rebuild(ClientMap &map, u32 daynight, bool hurrying)
 			continue;
 		TF_ZONE("Water: flat snapshot");
 		m_jobs.push_back(Job{ bp, it->second.nodes,
-				std::make_unique<Snapshot>(Snapshot::Opts{ /*map*/ map, /*grid*/ m_grid, /*rivers*/ *m_rivers,
+				std::make_unique<Snapshot>(Snapshot::Opts{ /*map*/ map, /*grid*/ m_grid, /*held*/ m_held,
 						/*blockpos*/ bp, /*nodes*/ it->second.nodes }),
 				daynight });
 	}
@@ -307,7 +308,7 @@ void Flat::take(v3s16 blockpos, ClientMap &map, bool ground)
 					continue;
 				const MapNode n = block->getNodeNoCheck(x, y, z);
 				const bool held = n.getParam2() & fill::HELD;
-				const float top = held ? fill::partOf(n.getParam2()) / 16.0f : 1;
+				const float top = 1; // (a river's top drawn at its field: Faces::riverTop)
 				Shown s{ top, top, (u8)f.color.getRed(), (u8)f.color.getGreen(), (u8)f.color.getBlue(), true, held };
 				seaFaces(p, s, map);
 				b.nodes[keys::of(v3s16(x, y, z))] = s;

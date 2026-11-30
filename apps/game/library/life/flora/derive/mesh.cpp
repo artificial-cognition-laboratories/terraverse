@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <unordered_map>
 
 namespace flora::mesh {
 
@@ -15,6 +16,13 @@ namespace {
 
 const int TILTS = 9; // leaf templates: tilts from straight down to straight up
 const int32_t GRAINS[] = { 16, 8, 4, 2, 1 };
+const int32_t FINEST = GRAINS[0];
+// a coarser grain's made from one this many times finer (what's left of a point filling a whole cell: an eighth of
+// the coarse one's, unseen; laid at the finest, a crown at whole blocks took 64 times the cells)
+const int32_t FINER_BY = 4;
+// how much of a sheet of fine cells crossing a coarse cell fills it: as much as keeps a coarser plant the size of its
+// finest (TestFlora: half kept them a little small, any at all a voxel too large)
+const float SHEET = 0.4f;
 const float LEAF_VOXELS = 6; // a leaf's length in voxels below which it's a blob, not a leaf
 
 // voxels to a block from which a crack a voxel wide is filled (shell::Fill::Gaps): too fine to see into
@@ -66,12 +74,21 @@ private:
 	std::vector<Quad> merged(const std::vector<int> &tilts, std::map<int, Template> &made, float size, int32_t grain) const;
 	void flowers();
 	void voxels();
-	// A grid as the world's, `grain` cells to a block: each cell its part and the bone it rides
+	// A grid as the world's, `grain` cells to a block: each cell its part and the bone it rides. Hashed: laid a point
+	// at a time, a crown's tens of thousands of cells in an ordered map were a third of growing a far tile's tree
+	// (ordered only for its faces: facesOf)
+	struct CellHash
+	{
+		size_t operator()(const Cell &c) const
+		{
+			return (size_t)(uint32_t)c[0] * 73856093u ^ (size_t)(uint32_t)c[1] * 19349663u ^ (size_t)(uint32_t)c[2] * 83492791u;
+		}
+	};
 	struct Grid
 	{
 		int32_t grain;
-		std::map<Cell, Part> cells;
-		std::map<Cell, int32_t> riding;
+		std::unordered_map<Cell, Part, CellHash> cells;
+		std::unordered_map<Cell, int32_t, CellHash> riding;
 		void lay(Cell c, Part part, int32_t bone);
 		Cell of(F p) const;
 	};
@@ -79,6 +96,7 @@ private:
 	void layRod(Grid &grid, F from, F to, float half, Part part, int32_t bone, bool kept = false) const;
 	std::vector<Quad> facesOf(const Grid &grid) const;
 	Grid laidOut();
+	void coarsened(const Grid &fine, Grid &out) const;
 	Template laid(int tilt, float size, int32_t grain) const;
 };
 
@@ -285,7 +303,9 @@ void Builder::layRod(Grid &grid, F from, F to, float half, Part part, int32_t bo
 std::vector<Quad> Builder::facesOf(const Grid &grid) const
 {
 	const float size = 1.f / grid.grain;
-	return shell::faces({ /*cells*/ grid.cells, /*riding*/ grid.riding, /*size*/ size, /*origin*/ { -0.5f * size, 0, -0.5f * size } },
+	const std::map<Cell, Part> cells(grid.cells.begin(), grid.cells.end());
+	const std::map<Cell, int32_t> riding(grid.riding.begin(), grid.riding.end());
+	return shell::faces({ /*cells*/ cells, /*riding*/ riding, /*size*/ size, /*origin*/ { -0.5f * size, 0, -0.5f * size } },
 			grid.grain >= GAPS_FROM ? shell::Fill::Gaps : shell::Fill::Inside);
 }
 
@@ -316,22 +336,28 @@ void Builder::voxels()
 std::vector<Voxel> Builder::cells()
 {
 	std::vector<Voxel> out;
-	for (const auto &[c, part] : laidOut().cells)
+	const Grid grid = laidOut();
+	for (const auto &[c, part] : std::map<Cell, Part>(grid.cells.begin(), grid.cells.end())) // (in order: the same each time)
 		out.push_back({ c, part });
 	return out;
 }
 
-// Its stems, leaves and flowers in one grid of `leaf_grain` to a block.
+// Its stems, leaves and flowers in one grid of `leaf_grain` to a block. All but the map's wood is laid at a finer
+// grain (FINER_BY, at most the finest) and the grid's cells made from it (coarsened): laid straight at a coarse grain, every point a leaf
+// reaches filled a whole cell, so each coarser plant stood up to a cell larger all round, and seemed to shrink as it
+// came near. The map's wood is laid at the grain asked, every cell it reaches, as the generator cuts it into nodes.
 Builder::Grid Builder::laidOut()
 {
 	Grid grid{ opts.leaf_grain, {}, {} };
+	Grid fine{ std::min(FINEST, opts.leaf_grain * FINER_BY), {}, {} };
 	const std::vector<Beam> all = beams(g);
 	for (size_t i = 0; i < all.size(); i++) {
 		const Beam &b = all[i];
 		if (opts.wood == Wood::None || (opts.wood == Wood::Thin && solid(b, g.grain)))
 			continue;
 		// (wood the map holds is the world's, however thin: never left out, or the far view drops trunks that stand)
-		layRod(grid, at(b.from), at(b.to), b.half / 65536.f / g.grain, b.part, (int32_t)i, solid(b, g.grain));
+		const bool kept = solid(b, g.grain);
+		layRod(kept ? grid : fine, at(b.from), at(b.to), b.half / 65536.f / g.grain, b.part, (int32_t)i, kept);
 		m_mesh.beams++;
 	}
 	if (!g.leaves.empty()) {
@@ -339,17 +365,64 @@ Builder::Grid Builder::laidOut()
 		for (const Graph::Leaf &l : g.leaves)
 			tilts.push_back(tiltOf(real(l.out)));
 		std::map<int, Template> made;
-		layLeaves(grid, tilts, made, reference(g.leaves) / 65536.f / g.grain);
+		layLeaves(fine, tilts, made, reference(g.leaves) / 65536.f / g.grain);
 		m_mesh.templates = made.size();
 	}
 	const float raised = g.flower.raised / 65536.f / g.grain, head = std::max(g.flower.head / 65536.f / g.grain, 1.f / 16);
 	for (const Graph::Bud &bud : g.buds) {
 		const int32_t bone = find.tipOf(bud.axis);
 		const F base = at(bud.at), top = base + F{ 0, raised, 0 };
-		layRod(grid, base, top, THINNEST, Part::Flesh, bone);
-		layRod(grid, top, top + F{ 0, head, 0 }, head * 0.5f, Part::Flower, bone);
+		layRod(fine, base, top, THINNEST, Part::Flesh, bone);
+		layRod(fine, top, top + F{ 0, head, 0 }, head * 0.5f, Part::Flower, bone);
 	}
+	coarsened(fine, grid);
 	return grid;
+}
+
+// The fine grid's cells into a coarser one's: a coarse cell filled where enough of a sheet of fine cells (SHEET) crosses
+// it (a leaf's a sheet a fine cell thick), not wherever one's in it (an edge grazed filled a whole cell). The fine
+// cell's taken by its middle (x and z centred, y from its floor, as the map's cells). A plant too thin for any keeps
+// its fullest cell: something's drawn where it stands.
+void Builder::coarsened(const Grid &fine, Grid &out) const
+{
+	const int32_t r = fine.grain / out.grain;
+	if (r == 1) {
+		for (const auto &[c, part] : fine.cells)
+			out.lay(c, part, fine.riding.at(c));
+		return;
+	}
+	const auto down = [r](int32_t v) { return (v >= 0 ? v : v - r + 1) / r; }; // (floored)
+	struct Tally
+	{
+		int count = 0;
+		Part part;
+		int32_t bone;
+	};
+	std::unordered_map<Cell, Tally, CellHash> tally;
+	for (const auto &[c, part] : fine.cells) {
+		const Cell to{ down(c[0] + r / 2), down(c[1]), down(c[2] + r / 2) };
+		const auto [it, added] = tally.try_emplace(to, Tally{ 0, part, fine.riding.at(c) });
+		Tally &t = it->second;
+		t.count++;
+		if (!added && info(part).rank > info(t.part).rank) {
+			t.part = part;
+			t.bone = fine.riding.at(c);
+		}
+	}
+	const int least = std::max(1, (int)std::lround(r * r * SHEET));
+	const std::pair<const Cell, Tally> *fullest = nullptr;
+	bool any = false;
+	for (const auto &entry : tally) {
+		if (!fullest || entry.second.count > fullest->second.count ||
+				(entry.second.count == fullest->second.count && entry.first < fullest->first)) // (ties: the same each time)
+			fullest = &entry;
+		if (entry.second.count >= least) {
+			out.lay(entry.first, entry.second.part, entry.second.bone);
+			any = true;
+		}
+	}
+	if (!any && fullest)
+		out.lay(fullest->first, fullest->second.part, fullest->second.bone);
 }
 
 void Builder::flowers()

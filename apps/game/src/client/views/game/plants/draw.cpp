@@ -37,7 +37,7 @@ void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f 
 			active ? active->getFOV() : 1.2f, o.voxel_pixels);
 	m_whole_most = sight.reach(WHOLE_COARSEST);
 	{
-		const Chose now{ o.found.generation(), o.catalogue.generation(), offset, eye, { m_detail[0], m_detail[1] }, range,
+		const Chose now{ o.found.generation(), o.catalogue.generation(), offset, eye, range,
 			m_whole_most, std::chrono::steady_clock::now() };
 		// a new list begun when this one's stale (and none's being made, or the plants it's made from changed); the
 		// scene's origin moved, made at once (every place in the last one is off)
@@ -59,14 +59,15 @@ void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f 
 		}
 	}
 	// each frame: only what's in view, and the bent drawn from their own
-	std::vector<One> draws;
-	draws.reserve(m_chosen.size());
+	std::vector<One> &draws = m_draws; // (kept between frames, its room with it: thousands a frame)
+	draws.clear();
 	double vertices[2] = { 0, 0 };
+	const bool bending = o.touch.any();
 	for (const Chosen &c : m_chosen) {
 		if (frustum && outside(*frustum, c.middle, c.radius))
 			continue;
 		// (a plant being bent draws its own, moved by its springs)
-		if (Bent *bent = o.touch.at(c.foot)) {
+		if (Bent *bent = bending ? o.touch.at(c.foot) : nullptr) {
 			driver->setTransform(video::ETS_WORLD, c.one.world);
 			video::SMaterial material = *o.catalogue.bent(); // (only bent where there's one: Touch)
 			material.ColorParam = c.one.light;
@@ -84,19 +85,14 @@ void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f 
 	trace::count("Plants: draw calls [#]", drawn.calls, trace::Fold::Last);
 	trace::count("Plants: crowns' vertices [#]", vertices[0], trace::Fold::Last);
 	trace::count("Plants: small plants' vertices [#]", vertices[1], trace::Fold::Last);
-	// over budget, a kind's detail comes in a little a frame; well under, it goes back out
-	for (int k = 0; k < 2; k++) {
-		if (vertices[k] > BUDGETS[k].vertices)
-			m_detail[k] = std::max(BUDGETS[k].least, m_detail[k] * 0.95f);
-		else if (vertices[k] < BUDGETS[k].vertices * 0.6)
-			m_detail[k] = std::min(1.f, m_detail[k] * 1.02f);
-	}
-	trace::count("Plants: crowns' detail [%]", m_detail[0] * 100, trace::Fold::Last);
-	trace::count("Plants: small plants' detail [%]", m_detail[1] * 100, trace::Fold::Last);
+	// past what a mid GPU draws in a few ms: said in the debugger, never drawn coarser for it (the LOD setting,
+	// voxel_pixels, is the player's say in how much is drawn; plants are always the ground's detail)
+	trace::count("Plants: crowns over budget [#]", vertices[0] > BUDGETS[0] ? 1 : 0, trace::Fold::Sum);
+	trace::count("Plants: small plants over budget [#]", vertices[1] > BUDGETS[1] ? 1 : 0, trace::Fold::Sum);
 }
 
 // Whether what was chosen is out of date: the scene's origin moved; or, a tenth of a second on at least, other plants
-// found, meshes made or let go, the eye two nodes on, a kind's detail changed by a twentieth, or a second gone.
+// found, meshes made or let go, the eye two nodes on, or a second gone.
 bool Draw::stale(const Chose &now) const
 {
 	const Chose &was = m_chose;
@@ -109,9 +105,6 @@ bool Draw::stale(const Chose &now) const
 		return true;
 	if (now.eye.getDistanceFromSQ(was.eye) > 4 * BS * BS || now.at - was.at > std::chrono::seconds(1))
 		return true;
-	for (int k = 0; k < 2; k++)
-		if (std::abs(now.detail[k] - was.detail[k]) > was.detail[k] * 0.05f)
-			return true;
 	return false;
 }
 
@@ -145,8 +138,8 @@ bool Draw::choose(ClientMap &map, bool whole)
 		if (away > std::min(p.sprig.crown() ? 1e9f : m_whole_most, range + MAP_BLOCKSIZE))
 			continue;
 		const int kind = p.sprig.crown() ? 0 : 1;
-		// (finer grains come in nearer while its kind has too many vertices: m_detail)
-		const s32 grain = grainOf(c.sight, away / c.key.detail[kind]);
+		// (the ground's grain where it stands: the same LOD, voxel_pixels)
+		const s32 grain = grainOf(c.sight, away);
 		scene::IMesh *mesh = o.catalogue.get(p.sprig.forest, p.sprig.id, kind == 0 ? Catalogue::Kind::Crown : Catalogue::Kind::Whole,
 				grain, away);
 		if (!mesh) {
@@ -191,7 +184,8 @@ Draw::Drawn Draw::instanced(video::IVideoDriver *driver, const std::vector<One> 
 	driver->setTransform(video::ETS_WORLD, core::matrix4());
 	video::SMaterial material = *o.catalogue.instanced();
 	// every instance of the frame, uploaded once; each run of one mesh (and winding) drawn from its stretch of them
-	std::vector<video::IVideoDriver::SInstance> instances(draws.size());
+	std::vector<video::IVideoDriver::SInstance> &instances = m_instances; // (kept between frames, as draws)
+	instances.resize(draws.size());
 	for (size_t k = 0; k < draws.size(); k++) {
 		std::copy(draws[k].world.pointer(), draws[k].world.pointer() + 16, instances[k].world);
 		instances[k].light = draws[k].light;
@@ -199,22 +193,41 @@ Draw::Drawn Draw::instanced(video::IVideoDriver *driver, const std::vector<One> 
 	if (instances.empty())
 		return out;
 	driver->setInstances(instances.data(), (u32)instances.size());
+	// each run of a mesh in the near arena gathered by winding, all of a winding's drawn in one call (drawNear); the
+	// rest a call a buffer
+	std::vector<video::IVideoDriver::SNearRun> near[2];
 	for (size_t from = 0; from < draws.size();) {
 		const One &first = draws[from];
 		size_t to = from;
 		while (to < draws.size() && draws[to].mesh == first.mesh && draws[to].mirror == first.mirror)
 			to++;
+		for (u32 k = 0; k < first.mesh->getMeshBufferCount(); k++)
+			out.vertices += (double)first.mesh->getMeshBuffer(k)->getVertexCount() * (to - from);
+		if (const NearHeld *held = o.catalogue.near(first.mesh)) {
+			for (const video::IVideoDriver::SNearRange &r : held->ranges())
+				near[first.mirror].push_back({ r, (u32)from, (u32)(to - from) });
+			from = to;
+			continue;
+		}
 		// (mirrored, its faces wind the other way)
 		material.BackfaceCulling = !first.mirror;
 		material.FrontfaceCulling = first.mirror;
 		driver->setMaterial(material);
 		for (u32 k = 0; k < first.mesh->getMeshBufferCount(); k++) {
-			const scene::IMeshBuffer *buf = first.mesh->getMeshBuffer(k);
-			driver->drawInstanced(buf, (u32)from, (u32)(to - from));
-			out.vertices += (double)buf->getVertexCount() * (to - from);
+			driver->drawInstanced(first.mesh->getMeshBuffer(k), (u32)from, (u32)(to - from));
 			out.calls++;
 		}
 		from = to;
+	}
+	for (int mirror = 0; mirror < 2; mirror++) {
+		if (near[mirror].empty())
+			continue;
+		material.BackfaceCulling = !mirror;
+		material.FrontfaceCulling = mirror;
+		driver->setMaterial(material);
+		driver->setTransform(video::ETS_WORLD, core::matrix4());
+		driver->drawNear(near[mirror].data(), (u32)near[mirror].size(), instances.data(), (u32)instances.size());
+		out.calls++;
 	}
 	return out;
 }

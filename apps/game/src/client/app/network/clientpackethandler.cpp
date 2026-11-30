@@ -1760,6 +1760,8 @@ void Client::handleCommand_Ui(NetworkPacket *pkt)
 void Client::handleCommand_Horizon(NetworkPacket *pkt)
 {
 	m_horizon = far::read(*pkt);
+	if (m_atlas && !m_river_surface)
+		m_river_surface = std::make_unique<liquids::RiverSurface>(liquids::RiverSurface::Opts{ /*atlas*/ *m_atlas, /*horizon*/ *m_horizon });
 }
 
 void Client::handleCommand_Atlas(NetworkPacket *pkt)
@@ -1778,6 +1780,8 @@ void Client::handleCommand_Atlas(NetworkPacket *pkt)
 		throw SerializationError(std::string("TOCLIENT_ATLAS: ") + e.what());
 	}
 	m_env.getMap().setAtlas(&*m_atlas);
+	if (m_horizon && !m_river_surface)
+		m_river_surface = std::make_unique<liquids::RiverSurface>(liquids::RiverSurface::Opts{ /*atlas*/ *m_atlas, /*horizon*/ *m_horizon });
 	// a block's mesh is drawn with its region's transform: meshes of several
 	// blocks (client_mesh_chunk) could span two regions
 	m_mesh_grid = { 1 };
@@ -1889,12 +1893,26 @@ void Client::handleCommand_Rivers(NetworkPacket *pkt)
 		const bool rose = was == m_rivers.end() || was->second.rise != rise;
 		m_rivers[block] = r;
 		liquidsChanged(block);
-		// a river's rise is blended between its blocks (liquids::riseAt): those beside it move too
+		// a lake's rise is blended between its blocks (liquids::riseAt): those beside it move too
 		for (s16 dz = -1; dz <= 1 && rose; dz++)
 			for (s16 dx = -1; dx <= 1; dx++)
 				for (s16 dy = -1; dy <= 1; dy++)
 					if ((dx || dz) && m_rivers.count(block + v3s16(dx, dy, dz)))
 						liquidsChanged(block + v3s16(dx, dy, dz));
+	}
+	// each grid cell's rise (sprint 134): a river's surface is blended from its cells', so every
+	// river block near is drawn again (they're rare: a rivers step's)
+	*pkt >> count;
+	std::vector<std::pair<int32_t, rivers::Rise>> rises(count);
+	for (auto &[cell, r] : rises) {
+		s16 run, stream;
+		*pkt >> cell >> run >> stream;
+		r = { run / 16.0f, stream / 16.0f };
+	}
+	if (!rises.empty() && m_river_surface) {
+		m_river_surface->rose(rises);
+		for (const auto &[block, river] : m_rivers)
+			liquidsChanged(block);
 	}
 }
 

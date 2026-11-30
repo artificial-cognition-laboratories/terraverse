@@ -28,7 +28,8 @@ const size_t MOST = 65532; // vertices a buffer holds (16-bit indices)
 
 } // namespace
 
-Catalogue::Catalogue(Opts o)
+Catalogue::Catalogue(Opts o) :
+	m_driver(o.driver)
 {
 	for (int k = 0; k < WORKERS; k++)
 		m_workers.emplace_back([this] { work(); });
@@ -36,7 +37,7 @@ Catalogue::Catalogue(Opts o)
 	m_material.BackfaceCulling = true;
 	m_material.FogEnable = true;
 	getAdHocNodeShader(m_material, o.shaders, "object_shader", ALPHAMODE_OPAQUE, 0);
-	if (o.instancing) {
+	if (o.driver->queryFeature(video::EVDF_INSTANCING)) {
 		ShaderFeatures features;
 		features.instancing = true;
 		m_instanced = m_material;
@@ -126,6 +127,12 @@ std::optional<Catalogue::Held> Catalogue::held(u32 forest, u32 id, Kind kind, s3
 	return held;
 }
 
+const NearHeld *Catalogue::near(const scene::IMesh *mesh) const
+{
+	const auto it = m_near.find(mesh);
+	return it == m_near.end() ? nullptr : it->second;
+}
+
 void Catalogue::step(float dtime)
 {
 	std::vector<std::pair<Key, std::shared_ptr<const Made>>> made;
@@ -138,7 +145,14 @@ void Catalogue::step(float dtime)
 	for (const auto &[key, faces] : made) {
 		const auto found = m_meshes.find(key);
 		if (found != m_meshes.end()) { // (it may have been let go meanwhile)
-			found->second.mesh = meshOf(*faces);
+			Kept &kept = found->second;
+			if (kept.mesh)
+				m_near.erase(kept.mesh.get());
+			kept.mesh = meshOf(*faces);
+			// (its colour's from its vertices: the texture's one colour, so none of its coordinates kept)
+			kept.near = m_instanced ? NearHeld::of(m_driver, *kept.mesh, NearHeld::Coords::Dropped) : nullptr;
+			if (kept.near)
+				m_near[kept.mesh.get()] = kept.near.get();
 			m_generation++;
 			found->second.made = faces;
 		}
@@ -159,6 +173,8 @@ void Catalogue::step(float dtime)
 				unwanted.push_back(it->first);
 			else
 				m_generation++;
+			if (it->second.mesh)
+				m_near.erase(it->second.mesh.get());
 			it = m_meshes.erase(it);
 		} else
 			++it;

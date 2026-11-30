@@ -6,7 +6,7 @@
 // Codes produced by the page's encodeWorldCode (ui/src/worldgen/config.ts).
 TEST_CASE("DecodeDefaults")
 {
-	WorldCode w = WorldCode::decode("TF24.YWJj");
+	WorldCode w = WorldCode::decode("TF25.YWJj");
 	REQUIRE_EQ(std::string(w.seed), "abc");
 	REQUIRE_EQ(int(w.size), 16384); // as ui/src/worldgen/config.ts DEFAULTS
 	REQUIRE_EQ(std::string(w.star->id), "G");
@@ -21,7 +21,7 @@ TEST_CASE("DecodeParams")
 {
 	// size 1 (62832 round: radius 10k), red dwarf, continents 6, tilt 40,
 	// everything else default
-	WorldCode w = WorldCode::decode("TF24.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ");
+	WorldCode w = WorldCode::decode("TF25.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ");
 	REQUIRE_EQ(int(w.size), 62832);
 	REQUIRE_EQ(std::string(w.star->id), "M");
 	REQUIRE_EQ(int(w.continents), 6);
@@ -35,8 +35,8 @@ TEST_CASE("DecodeRejects")
 	REQUIRE_THROWS_AS(WorldCode::decode("TF1.YWJj"), CodeError); // an older generator: refused, not reinterpreted
 	REQUIRE_THROWS_AS(WorldCode::decode("TF2.YWJj"), CodeError); // before plates and geology: refused too
 	REQUIRE_THROWS_AS(WorldCode::decode("TF9."), CodeError);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF24.YWJj.AACAqoCAAA"), CodeError);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF24.YW*j"), CodeError);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF25.YWJj.AACAqoCAAA"), CodeError);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF25.YW*j"), CodeError);
 }
 
 TEST_CASE("Trig")

@@ -4,6 +4,7 @@
 
 #include "src/shared/platform/settings/settings.h"
 #include "src/client/render/map/mesh/mapblock_mesh.h"
+#include "library/trace/trace.h"
 #include "library/world/planet/atlas.h" // Terraverse
 #include "src/shared/base/exceptions.h"
 #include "CMeshBuffer.h"
@@ -498,7 +499,18 @@ MapBlockMesh::MapBlockMesh(Client *client, MeshMakeData *data):
 
 	{
 		// Generate everything
-		MapblockMeshGenerator(data, &collector).generate();
+		MapblockMeshGenerator generator(data, &collector);
+		// Terraverse: its natural ground as heights, drawn by the GPU (sprint 135); the mesher leaves those tops out
+		if (g_settings->getBool("ground_march")) {
+			TF_ZONE("Mesh: ground heights");
+			m_field = march::Builder({ /*data*/ *data,
+					/*top*/ [&](v3s16 p) { return generator.groundTopAt(p); },
+					/*light*/ [&](v3s16 p, int below) { return generator.groundLight(p, below); } }).build();
+			if (m_field)
+				generator.leave(&m_field->taken);
+		}
+		generator.generate();
+		m_detail_free = !generator.usedDetail();
 	}
 	// Terraverse: off a planet the map merges small buffers each frame, from RAM (clientmap.cpp)
 	m_keep_below = data->m_atlas ? 0 : g_settings->getU32("mesh_buffer_min_vertices");
@@ -512,6 +524,17 @@ MapBlockMesh::MapBlockMesh(Client *client, MeshMakeData *data):
 	*/
 
 	m_bounding_radius = std::sqrt(collector.m_bounding_radius_sq);
+	if (m_field) {
+		// (its box's corners, where they're drawn, inside the ball culled by)
+		for (int k = 0; k < 8; k++) {
+			v3f corner(k & 1 ? (MAP_BLOCKSIZE - 0.5f) * BS : -0.5f * BS, k & 2 ? (MAP_BLOCKSIZE + 0.5f) * BS : -0.5f * BS,
+					k & 4 ? (MAP_BLOCKSIZE - 0.5f) * BS : -0.5f * BS);
+			m_field->place.transformVect(corner);
+			m_bounding_radius = std::max(m_bounding_radius, corner.getDistanceFrom(m_bounding_sphere_center));
+		}
+		m_field->taken.clear();
+		m_field->taken.shrink_to_fit(); // (the mesher's done with it)
+	}
 
 	for (int layer = 0; layer < MAX_TILE_LAYERS; layer++) {
 		scene::SMesh *mesh = static_cast<scene::SMesh *>(m_mesh[layer].get());
@@ -829,10 +852,24 @@ bool MapBlockMesh::upload(video::IVideoDriver *driver, const std::function<bool(
 				return false;
 			// (one too small for the GPU gets no link: the driver passes it by)
 			scene::IMeshBuffer *buf = mesh->getMeshBuffer(i);
+			m_uploaded = at + 1;
+			// (an opaque one packed: into the driver's near arena, drawn by the batch, if it keeps one)
+			if (auto *near = dynamic_cast<NearBuffer *>(buf)) {
+				near->place(driver);
+				if (near->placed())
+					continue;
+			}
 			driver->updateHardwareBuffer(buf->getVertexBuffer());
 			driver->updateHardwareBuffer(buf->getIndexBuffer());
 			m_uploaded = at + 1;
 		}
+	}
+	// Terraverse: its ground's heights, as textures (one step: three small ones)
+	if (m_field) {
+		if (!more())
+			return false;
+		m_ground = march::Drawn::upload(driver, *m_field);
+		m_field.reset();
 	}
 	for (NearBuffer *buf : m_opaque)
 		if (buf->getVertexCount() >= m_keep_below)
@@ -861,8 +898,8 @@ MapBlockMesh::Held MapBlockMesh::held() const
 bool MapBlockMesh::touch(video::IVideoDriver *driver) const
 {
 	for (const NearBuffer *buf : m_opaque) {
-		if (!buf->released())
-			continue;
+		if (!buf->released() || buf->placed())
+			continue; // (the arena's never expire)
 		if (!buf->held())
 			return false;
 		driver->updateHardwareBuffer(buf->getVertexBuffer()); // (unchanged: only marks it used)

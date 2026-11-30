@@ -275,6 +275,11 @@ public:
 	//! Terraverse: no driver but OpenGL 3's draws instances
 	void setInstances(const SInstance *instances, u32 count) override;
 	void drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count) override;
+	//! Terraverse: no driver but OpenGL 4.3's keeps a near arena
+	SNearRange putNear(const S3DVertexNear *vertices, u32 vertexCount, const u16 *indices, u32 indexCount) override;
+	void freeNear(const SNearRange &range) override;
+	void drawNear(const SNearRun *runs, u32 count, const SInstance *instances, u32 instanceCount) override;
+	SNearHeld nearHeld() const override { return {}; }
 
 	//! Draws the normals of a mesh buffer
 	virtual void drawMeshBufferNormals(const scene::IMeshBuffer *mb, f32 length = 10.f,

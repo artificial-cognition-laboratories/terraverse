@@ -35,28 +35,19 @@ constexpr u8 HELD = 0x80;
 // ... and held water a dammed lake laid over the land (sprint 115, phase 5,
 // with HELD): its ground is under it, and it goes when the lake drains
 constexpr u8 LAKE = 0x40;
-// ... and in its low bits, the sixteenths of its top node under the surface
-// (sprint 122: a river slopes down its run to a sixteenth): 1..15; 0, full
-constexpr u8 PART = 0x0F;
-inline int partOf(u8 param2)
-{
-	const int p = param2 & PART;
-	return p ? p : 16;
-}
-inline u8 withPart(u8 param2, int part)
-{
-	return u8((param2 & ~PART) | (part >= 16 ? 0 : part & PART));
-}
-
-// A river's surface (sprint 122, R2): one function, read by the server's matter, the
-// client's water, its flat drawing and swimming alike, so none of them disagree
+// Held water's surface (sprint 134): a river's comes from its field (rivers::Field), a
+// lake's from its level; read by the server's matter, the client's water, its flat
+// drawing and swimming alike, so none of them disagree
 namespace surface {
-// Held water's top node's surface over the node's floor, sixteenths: its part, risen
-// or fallen by its river's rise, kept within the node (past its top is a flood, and
-// under its floor low water through the whole channel: neither yet, sprint 122 R6)
-inline int of(u8 param2, float rise)
+// A surface (sixteenths in the map) over node y's floor, when it's that node's: in it, or
+// up to a node under it (low water) or over it (risen, within its brim); none: it's
+// another's (a cave under a river's table is held water under no river's surface)
+inline std::optional<int> within(float sixteenths, s16 y)
 {
-	return std::clamp(partOf(param2) + int(std::lround(rise)), 0, 16);
+	const float over = sixteenths - y * 16.0f;
+	if (over < -16 || over > 32)
+		return std::nullopt;
+	return std::clamp((int)std::lround(over), 0, 16);
 }
 // A river's rise at node p, sixteenths: its map blocks' rises blended between
 // their middles, so neighbours rise alike and a river doesn't step at a block's

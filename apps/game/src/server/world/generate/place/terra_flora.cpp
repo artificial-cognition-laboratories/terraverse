@@ -139,6 +139,8 @@ struct CutNode
 };
 constexpr u16 FULL = 0xFFFF;
 
+std::pair<s32, s32> reach(const Cut &c, s32 y, s32 z, s32 x0, s32 x1);
+
 // The nodes a plant's wood fills, stood at `foot` as `pose` says: only the part between `lo` and `hi` (nodes).
 std::unordered_map<u64, CutNode> cut(const flora::Grown &plant, v3s16 foot, int turn, bool mirror, int rise, v3s16 lo, v3s16 hi)
 {
@@ -159,8 +161,15 @@ std::unordered_map<u64, CutNode> cut(const flora::Grown &plant, v3s16 foot, int 
 			b[k] = std::min(terragen::floorInt(std::max(of(c.from, k), end) + reach) + 1, hi_s[k]);
 		}
 		for (s32 y = a[1]; y < b[1]; y++)
-			for (s32 z = a[2]; z < b[2]; z++)
-				for (s32 x = a[0]; x < b[0]; x++) {
+			for (s32 z = a[2]; z < b[2]; z++) {
+				// (only the run of x the beam can reach along this row: its box is mostly empty for a slanted one, and every
+				// sixteenth of it was tried, most of a far tile's tree; each is still tried exactly, the run widened past
+				// what rounding could move, so what's cut is as before)
+				const auto [x0, x1] = reach(c, y, z, a[0], b[0]);
+				// (the node a run's in, looked up once a node: up to 16 sixteenths of a row are one)
+				CutNode *node = nullptr;
+				s32 node_x = S32_MIN;
+				for (s32 x = x0; x < x1; x++) {
 					// a sixteenth's middle, from the beam's start
 					const int64_t px = (int64_t)x * ONE + ONE / 2 - c.from.x, py = (int64_t)y * ONE + ONE / 2 - c.from.y,
 							pz = (int64_t)z * ONE + ONE / 2 - c.from.z;
@@ -168,9 +177,13 @@ std::unordered_map<u64, CutNode> cut(const flora::Grown &plant, v3s16 foot, int 
 					if (along < 0 || along > c.length || std::abs(dot(px, py, pz, c.side)) > c.half || std::abs(dot(px, py, pz, c.up)) > c.half)
 						continue;
 					const s32 nx = flooredDiv(x, STEPS), ny = flooredDiv(y, STEPS), nz = flooredDiv(z, STEPS);
-					const v3s16 at(foot.X + nx, foot.Y + ny, foot.Z + nz);
-					CutNode &n = nodes[keyOf(at)];
-					n.at = at;
+					if (!node || nx != node_x) {
+						const v3s16 at(foot.X + nx, foot.Y + ny, foot.Z + nz);
+						node = &nodes[keyOf(at)]; // (stable: an unordered_map's elements stay where they are)
+						node->at = at;
+						node_x = nx;
+					}
+					CutNode &n = *node;
 					u16 &row = n.rows[(y - ny * STEPS) * STEPS + (z - nz * STEPS)];
 					const u16 bit = (u16)(1u << (x - nx * STEPS));
 					if (!(row & bit)) {
@@ -178,8 +191,38 @@ std::unordered_map<u64, CutNode> cut(const flora::Grown &plant, v3s16 foot, int 
 						n.parts[(int)c.part]++;
 					}
 				}
+			}
 	}
 	return nodes;
+}
+
+// [x0, x1) narrowed to the sixteenths along row (y, z) the cut's tests can pass: each (along, across, up) is linear in x,
+// so its bounds give a run; worked in doubles, then widened by MARGIN (what's tried is still tested exactly).
+std::pair<s32, s32> reach(const Cut &c, s32 y, s32 z, s32 x0, s32 x1)
+{
+	constexpr double MARGIN = 2;
+	double lo = x0, hi = x1;
+	const double py = (double)y * ONE + ONE / 2 - c.from.y, pz = (double)z * ONE + ONE / 2 - c.from.z;
+	const auto bound = [&](flora::V n, double least, double most) {
+		// dot(x) = ((x * ONE + ONE / 2 - from.x) * n.x + py * n.y + pz * n.z) / ONE: k * x + m, in fix
+		const double k = (double)n.x, m = (((double)ONE / 2 - c.from.x) * n.x + py * n.y + pz * n.z) / ONE;
+		if (std::fabs(k) < 1) {
+			if (m < least - 2 * ONE || m > most + 2 * ONE)
+				hi = lo; // (flat along the row, and well outside: none)
+			return;
+		}
+		double a = (least - m) / k, b = (most - m) / k;
+		if (a > b)
+			std::swap(a, b);
+		lo = std::max(lo, std::floor(a) - MARGIN);
+		hi = std::min(hi, std::ceil(b) + 1 + MARGIN);
+	};
+	bound(c.way, 0, c.length);
+	bound(c.side, -c.half, c.half);
+	bound(c.up, -c.half, c.half);
+	if (hi <= lo)
+		return { x0, x0 };
+	return { (s32)lo, (s32)hi };
 }
 
 } // namespace

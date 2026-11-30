@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/client/world/sim/water/types.h"
+#include "src/client/world/sim/water/surface.h"
 #include <SColor.h>
 #include <array>
 #include <climits>
@@ -32,7 +33,7 @@ struct Frame
 	v3s16 offset;              // the scene's origin (the camera offset, nodes)
 	v3f camera;                // nodes
 	std::optional<s16> sea;    // the sea's highest node: full water at or under it is the sea's
-	const Rivers *rivers;      // the rivers near, as the server last said
+	HeldWater held;            // the rivers and lakes near, as the server last said
 	u32 daynight;
 };
 
@@ -84,10 +85,10 @@ std::array<float, 4> corners(const Around &around);
 // The field at (fx, fz) across the node, 0..1 each
 float at(const std::array<float, 4> &corners, float fx, float fz);
 // A node's held surface: the held water's top in the column at p's x, z, at
-// p's height or a node over or under (world sixteenths, with its river's
-// rise); NONE: none there
+// p's height or a node over or under (world sixteenths: a river's at its
+// field, sprint 134); NONE: none there
 template <class World>
-s32 levelAt(World &map, const NodeDefManager &ndef, const Rivers &rivers, v3s16 p);
+s32 levelAt(World &map, const NodeDefManager &ndef, const HeldWater &held, v3s16 p);
 } // namespace held
 
 } // namespace liquids

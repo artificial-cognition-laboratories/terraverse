@@ -18,12 +18,14 @@ constexpr s16 RIVERS_REACH = 2;
 Snapshot::Snapshot(Opts o) :
 	m_ndef(o.map.getNodeDefManager()),
 	m_atlas(o.map.getAtlas()),
-	m_around(blocks::Around::of(o.map, o.blockpos))
+	m_around(blocks::Around::of(o.map, o.blockpos)),
+	m_surface(o.held.surface),
+	m_rises(o.held.rises)
 {
 	for (s16 z = -RIVERS_REACH; z <= RIVERS_REACH; z++)
 		for (s16 y = -RIVERS_REACH; y <= RIVERS_REACH; y++)
 			for (s16 x = -RIVERS_REACH; x <= RIVERS_REACH; x++)
-				if (auto r = o.rivers.find(o.blockpos + v3s16(x, y, z)); r != o.rivers.end())
+				if (auto r = o.held.rivers->find(o.blockpos + v3s16(x, y, z)); r != o.held.rivers->end())
 					m_rivers.insert(*r);
 	const v3s16 base = o.blockpos * MAP_BLOCKSIZE;
 	auto own = [&](v3s16 p) {

@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include "src/client/render/map/mesh/content_mapblock.h"
+#include "src/client/render/map/mesh/coarsen.h"
 
 #include "library/world/planet/atlas.h" // Terraverse
 #include "src/server/world/run/ground/ground.h" // Terraverse
@@ -376,32 +377,6 @@ static shape::Shape coarsen(const shape::Shape &s, int g)
 						for (s16 c = 0; c < g; c++)
 							out.set(v3s16(x + a, y + b, z + c), true);
 			}
-	return out;
-}
-
-// Each g² of columns at their mean height, to the nearest g sixteenths.
-static ground::Top coarsen(const ground::Top &t, int g)
-{
-	using ground::STEPS;
-	ground::Top out = t;
-	for (int x = 0; x < STEPS; x += g)
-		for (int z = 0; z < STEPS; z += g) {
-			int sum = 0;
-			for (int a = 0; a < g; a++)
-				for (int b = 0; b < g; b++)
-					sum += t.cells[x + a][z + b];
-			const int h = std::clamp((sum + g * g * g / 2) / (g * g * g) * g, 0, 2 * STEPS);
-			// (its surface here if any of the fine one's is)
-			bool surface = false;
-			for (int a = 0; a < g; a++)
-				for (int b = 0; b < g; b++)
-					surface |= t.surface[x + a][z + b];
-			for (int a = 0; a < g; a++)
-				for (int b = 0; b < g; b++) {
-					out.cells[x + a][z + b] = u8(h);
-					out.surface[x + a][z + b] = surface;
-				}
-		}
 	return out;
 }
 
@@ -796,8 +771,12 @@ void MapblockMeshGenerator::drawSolidNode()
 		}
 		add_face(face, neighbor, backface_culling);
 	}
-	if (shape)
-		drawGround(data->m_detail > 1 ? coarsen(*shape, data->m_detail) : *shape);
+	// (unless its top's drawn from the block's heights: march::Field)
+	const s32 side = data->m_side_length;
+	if (shape && !(m_taken && (*m_taken)[(cur_node.p.Z * side + cur_node.p.Y) * side + cur_node.p.X])) {
+		m_used_detail = true;
+		drawGround(data->m_detail > 1 ? detail::coarsen(*shape, data->m_detail) : *shape);
+	}
 	if (!faces)
 		return;
 	u8 mask = faces ^ 0b0011'1111; // k-th bit is set if k-th face is to be *omitted*, as expected by cuboid drawing functions.
@@ -2129,9 +2108,10 @@ void MapblockMeshGenerator::drawNode()
 	cur_node.origin = intToFloat(cur_node.p, BS);
 	// Solid nodes don't need the usual setup
 	if (cur_node.f->drawtype == NDT_NORMAL) {
-		if (const shape::Shape *cut = cutShape(blockpos_nodes + cur_node.p))
+		if (const shape::Shape *cut = cutShape(blockpos_nodes + cur_node.p)) {
+			m_used_detail = true;
 			drawShape(data->m_detail > 1 ? coarsen(*cut, data->m_detail) : *cut);
-		else
+		} else
 			drawSolidNode<false>();
 		drawCutFace();
 		return;
@@ -2214,7 +2194,12 @@ std::optional<ground::Top> MapblockMeshGenerator::findGroundTop(v3s16 p) const
 		const auto known = m_surfaces.find(q);
 		return known != m_surfaces.end() ? known->second : m_surfaces.emplace(q, work()).first->second;
 	};
-	return ground::Ground(*nodedef).top(get, cut, rise, p, memo);
+	const auto columns = [&](s16 x, s16 z, int near, const auto &work) {
+		const u64 key = (u64)(u16)x | ((u64)(u16)z << 16) | ((u64)(u32)near << 32);
+		const auto known = m_columns.find(key);
+		return known != m_columns.end() ? known->second : m_columns.emplace(key, work()).first->second;
+	};
+	return ground::Ground(*nodedef).top(get, cut, rise, p, memo, columns);
 }
 
 /*
@@ -2227,11 +2212,24 @@ std::optional<ground::Top> MapblockMeshGenerator::findGroundTop(v3s16 p) const
 	riser from its own top edge down, as a cube's side from its top, so
 	each step shows the side's top (grass on a grass block).
 */
+video::SColor MapblockMeshGenerator::groundLight(v3s16 p, int below) const
+{
+	// (as drawGround's flat light: the air over it, past any cut node there, and over its column's top)
+	v3s16 over = p + v3s16(0, 1 + below, 0);
+	while (cutShape(over))
+		over += v3s16(0, 1, 0);
+	const MapNode n = data->m_vmanip.getNodeNoExNoEmerge(p);
+	return encode_light(getFaceLight(n, data->m_vmanip.getNodeNoExNoEmerge(over), nodedef), nodedef->get(n).light_source);
+}
+
 void MapblockMeshGenerator::drawGround(const ground::Top &top)
 {
 	using ground::STEPS;
 	if (data->m_smooth_lighting)
 		getSmoothLightFrame(s16(top.below));
+	// (its corners' light, kept while it's drawn: the light frame's this node's)
+	m_corner_lights.begin();
+	struct Ending { CornerLights &c; ~Ending() { c.end(); } } ending{ m_corner_lights };
 	const v3s16 p = blockpos_nodes + cur_node.p;
 	// the air over it, past any cut node there (a ridge pushed up onto it),
 	// and over its column's top, a slice's (natural ground under its top)
@@ -2405,7 +2403,7 @@ std::array<std::array<int, shape::STEPS>, 4> MapblockMeshGenerator::wallBottoms(
 		for (u8 g : DETAILS) {
 			if (g <= 1 || (inside && g != data->m_detail))
 				continue;
-			const ground::Top drawn = coarsen(*theirs, g);
+			const ground::Top drawn = detail::coarsen(*theirs, g);
 			for (int k = 0; k < STEPS; k++) {
 				// their column against this side at k: on their far edge
 				const bool along_x = s >= 2;
@@ -2433,9 +2431,12 @@ void MapblockMeshGenerator::voxelQuad(const TileSpec &tile, int face, std::array
 			// height, a thin layer low in its cell (a rut's ridge, its edge)
 			// took the light of the ground under the cell, black
 			v3f lit = q[k];
-			if (normal.Y > -0.5f)
+			if (normal.Y > -0.5f) {
 				lit.Y = 0.5f * BS;
-			v.Color = blendLightColor(lit, normal);
+				v.Color = m_corner_lights.at(face, lit, [&] { return blendLightColor(lit, normal); });
+			} else {
+				v.Color = blendLightColor(lit, normal); // (a bottom's: by its height, not kept)
+			}
 		} else {
 			v.Color = flat;
 			if (!cur_node.f->light_source)

@@ -4,6 +4,7 @@
 // Copyright (C) 2013 Kahrl <kahrl@gmx.net>
 
 #include "src/client/render/shaders/shader.h"
+#include "src/shared/base/exceptions.h"
 #include "library/trace/trace.h"
 #include "irr_ptr.h"
 #include "src/shared/platform/system/debug.h"
@@ -397,6 +398,8 @@ public:
 		m_uniform_factories.emplace_back(std::move(setter));
 	}
 
+	video::E_MATERIAL_TYPE instanced(video::E_MATERIAL_TYPE material) override;
+
 	bool supportsSampler2DArray() const override
 	{
 		auto *driver = RenderingEngine::get_video_driver();
@@ -597,6 +600,30 @@ u32 ShaderSource::getShaderIdDirect(const std::string &name,
 	return id;
 }
 
+
+video::E_MATERIAL_TYPE ShaderSource::instanced(video::E_MATERIAL_TYPE material)
+{
+	ShaderInfo found;
+	{
+		MutexAutoLock lock(m_shaderinfo_cache_mutex);
+		for (const ShaderInfo &info : m_shaderinfo_cache) {
+			if (info.material != material || info.name.empty())
+				continue;
+			if (info.input_constants.count("USE_INSTANCING"))
+				return material; // (already a twin)
+			found = info;
+			break;
+		}
+	}
+	if (found.name.empty())
+		throw BaseException("shaders: no shader makes material " + std::to_string((int)material) + " to twin");
+	ShaderConstants consts = found.input_constants;
+	consts["USE_INSTANCING"] = 1;
+	const video::E_MATERIAL_TYPE twin = getShaderInfo(getShader(found.name, consts, found.base_material)).material;
+	if (twin == video::EMT_INVALID)
+		throw BaseException("shaders: " + found.name + " made no instanced twin");
+	return twin;
+}
 
 const ShaderInfo &ShaderSource::getShaderInfo(u32 id)
 {

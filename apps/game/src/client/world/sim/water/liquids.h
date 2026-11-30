@@ -59,7 +59,7 @@ public:
 	// (nodes), the sea's level (the highest node of it; none in a world without
 	// one) and the time since the last frame.
 	void update(const std::unordered_set<v3s16> &changed, const std::unordered_set<v3s16> &ground,
-			const std::vector<Stream> &streams, const std::vector<Mover> &movers, const Rivers &rivers, ClientMap &map,
+			const std::vector<Stream> &streams, const std::vector<Mover> &movers, const HeldWater &held, ClientMap &map,
 			v3s16 offset, v3f camera, std::optional<s16> sea, u32 daynight, float dtime, bool hurrying);
 
 	// What the debugger's World tab shows of it, and how it's asked to show it

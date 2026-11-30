@@ -16,6 +16,7 @@
 #include "src/shared/game/content/nodedef.h"
 #include "library/world/planet/atlas.h"
 #include "library/world/terragen/src/base/parallel.h" // Terraverse: background()
+#include <algorithm>
 #include <optional>
 
 // Terraverse: what a cut cell shows across its cut face (below)
@@ -580,10 +581,11 @@ MeshUpdateManager::MeshUpdateManager(Client *client):
 {
 	int number_of_threads = rangelim(g_settings->getS32("mesh_generation_threads"), 0, 8);
 
-	// Terraverse: half the cores, at most 4. A quarter (Luanti's, at most 3) was 2 of 8: a dug block's
-	// ground (tens of ms a mesh, again each cut) held one, and the rest of the world waited on the other.
+	// Terraverse: all but two cores (the main thread, the server), at most 6. A quarter (Luanti's, at most 3) was 2 of
+	// 8: a dug block's ground held one, and the rest of the world waited on the other; half (sprint 132) was 4, and
+	// jogging, hundreds waited (a slope's block ~15 ms). The far view's threads are the background's: they give way.
 	if (number_of_threads == 0)
-		number_of_threads = std::min(4U, Thread::getNumberOfProcessors() / 2);
+		number_of_threads = (int)std::clamp(Thread::getNumberOfProcessors(), 3U, 8U) - 2;
 
 	// use at least one thread
 	number_of_threads = std::max(1, number_of_threads);
@@ -638,7 +640,14 @@ void MeshUpdateManager::updateBlock(Map *map, v3s16 p, bool ack_block_to_server,
 void MeshUpdateManager::takeAsked(Map *map)
 {
 	size_t skipped = 0;
-	const bool any = m_asks.flush(getNodeBlockPos(m_camera), [&](v3s16 p, bool ack, bool neighbor) {
+	// (its ground reads the blocks round it: made once they're all here, not again as each comes)
+	const auto ready = [&](v3s16 p) {
+		for (v3s16 dp : g_26dirs)
+			if (!map->getBlockNoCreateNoEx(p + dp))
+				return false;
+		return true;
+	};
+	const bool any = m_asks.flush(getNodeBlockPos(m_camera), ready, [&](v3s16 p, bool ack, bool neighbor) {
 		// asked only for a neighbour's sake, by a block that's never been meshed and isn't about to be: nothing to
 		// redo (as the map streams in, each block arriving asked 45 of these, most of them blocks not yet there)
 		if (neighbor && !ack) {

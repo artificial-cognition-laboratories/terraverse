@@ -38,6 +38,8 @@ public:
 	void step(const std::vector<Standing> &standing, ClientMap &map, v3s16 offset, const std::vector<Body> &bodies, float dtime);
 	// The plant at that foot, if it's being bent.
 	Bent *at(v3s16 foot);
+	// Whether any is (most frames none: no plant need be asked)
+	bool any() const { return !m_bent.empty(); }
 
 private:
 	Opts o;

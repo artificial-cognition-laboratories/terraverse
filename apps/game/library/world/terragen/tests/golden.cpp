@@ -47,9 +47,9 @@ static void describe(const char *code)
 // skipped: .agents/jobs/terragen-sprint-116-red-tests.md: golden rebaked at TF25, sprint 116's end
 TEST_CASE("DeterminismGolden" * doctest::test_suite("slow") * doctest::skip())
 {
-	describe("TF24.YWJj");
-	describe("TF24.dGVycmE");
-	World w(WorldCode::decode("TF24.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ"));
+	describe("TF25.YWJj");
+	describe("TF25.dGVycmE");
+	World w(WorldCode::decode("TF25.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ"));
 	Preview p = preview(w, std::nullopt, 48);
 	uint32_t h = 2166136261u;
 	auto mix = [&](uint32_t v) { h = (h ^ v) * 16777619u; };
@@ -80,7 +80,7 @@ TEST_CASE("DeterminismGolden" * doctest::test_suite("slow") * doctest::skip())
 	// big enough for channels below its cells has that land, so a new world's
 	// size): patches round a few land cells, a block apart and 9 apart
 	{
-		WorldCode big = WorldCode::decode("TF24.dGVycmE");
+		WorldCode big = WorldCode::decode("TF25.dGVycmE");
 		big.size = 628320;
 		const World land(big);
 		const Grid &g = land.grid();
@@ -169,7 +169,7 @@ TEST_CASE("DeterminismGolden" * doctest::test_suite("slow") * doctest::skip())
 	// 1580458716); valleys along a rising range (was 1392860933); TF23,
 	// sprint 115: a finer channel's hillside fades over 1½..2 of its lattice,
 	// not 2..2½ (was 3597410694, which had already drifted from what TF22 made)
-	// TF24: where every channel near fades out, the land eases to the noise's
+	// TF25: where every channel near fades out, the land eases to the noise's
 	// (the default size stood spires at the gaps; this size's golden unchanged)
 	REQUIRE_EQ(uint32_t(h), 3643851153u);
 }

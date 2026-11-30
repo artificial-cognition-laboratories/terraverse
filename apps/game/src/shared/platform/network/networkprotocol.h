@@ -774,7 +774,10 @@ enum ToClientCommand : u16
 		u16 count
 		for each: v3s16 block, s16 rise (sixteenths over the water as
 		generated), u8 speed (nodes/s × 40), u8 way (1..255 round from +x
-		toward +z; 0: none)
+		toward +z; 0: none; a river's rise is read from its cells' below, a lake's here)
+		u16 count
+		for each (sprint 134): s32 grid cell, s16 its run's rise, s16 a stream's
+		in it (sixteenths over their surface as generated: rivers::Rise)
 	*/
 
 	TOCLIENT_NUM_MSG_TYPES = 0x72,

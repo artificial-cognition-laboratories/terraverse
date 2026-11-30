@@ -245,7 +245,14 @@ void WorldView::step(float dtime, const Frame &frame)
 					std::max(box.getExtent().X, box.getExtent().Z) / (2 * BS), box.getExtent().Y / BS });
 		}
 		ScopeProfiler water_timed(g_profiler, "Water all [us]", SPT_GRAPH_ADD, PRECISION_MICRO);
-		m_liquids->update(m_client.takeLiquidsChanged(), m_client.takeLiquidGround(), m_client.takeStreams(), movers, m_client.rivers(),
+		// rivers' columns worked out since (sprint 134): their blocks round the camera drawn again
+		if (liquids::RiverSurface *rivers = m_client.riverSurface()) {
+			const s16 by = getContainerPos((s16)std::lround(m_camera.getPosition().Y / BS), MAP_BLOCKSIZE);
+			for (const v3s16 &column : rivers->takeLearnt())
+				for (s16 dy = -4; dy <= 4; dy++)
+					m_client.liquidsChanged(v3s16(column.X, by + dy, column.Z));
+		}
+		m_liquids->update(m_client.takeLiquidsChanged(), m_client.takeLiquidGround(), m_client.takeStreams(), movers, m_client.heldWater(),
 				map, m_camera.getOffset(), m_camera.getPosition() / BS,
 				m_client.getHorizon() ? std::optional<s16>(m_client.getHorizon()->water_level) : std::nullopt,
 				m_client.getEnv().getDayNightRatio(), dtime, player->getSpeed().getLength() / BS > 30);
@@ -325,7 +332,9 @@ void WorldView::step(float dtime, const Frame &frame)
 	constexpr float touch_mapblock_delta = 4.0f;
 	const v3f camera_direction = m_camera.getDirection();
 	// only one of updateDrawList, touchMapBlocks or updateShadows a frame (the else-ifs are meant)
-	if (m_update_draw_list_timer >= update_draw_list_delta
+	if (map.buildingDrawList()) {
+		map.updateDrawList(); // (a share a frame till it's done)
+	} else if (m_update_draw_list_timer >= update_draw_list_delta
 			|| m_update_draw_list_last_cam_dir.getDistanceFrom(camera_direction) > 0.2f
 			|| frame.offset_moved
 			|| map.needsUpdateDrawList()

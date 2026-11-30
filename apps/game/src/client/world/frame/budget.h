@@ -61,6 +61,9 @@ public:
 	// A share of what's left this frame, at most `most_us`. `who` names it in the debugger (kept by the caller,
 	// a constant)
 	Slice slice(const std::string &who, u64 most_us);
+	// ... at least `least_us` whatever's left: for a job that must keep up whatever the frame (meshes sent to the card:
+	// frames past 16.7 ms kept the pool at its floor, and finished terrain waited hundreds deep, sprint 134)
+	Slice slice(const std::string &who, u64 most_us, u64 least_us);
 	// For work budgeted its own way too (the far view's tiles, shared with the Planetarium): whether one costing
 	// `usual_us` fits what's left, and the time one took counted
 	bool room(u64 usual_us) const;

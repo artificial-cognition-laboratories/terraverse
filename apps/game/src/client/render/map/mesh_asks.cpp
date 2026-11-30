@@ -8,14 +8,14 @@
 
 void MeshAsks::ask(v3s16 p, bool ack, bool neighbor)
 {
-	auto [it, fresh] = m_asked.try_emplace(p, Asked{ ack, neighbor });
+	auto [it, fresh] = m_asked.try_emplace(p, Asked{ ack, neighbor, std::chrono::steady_clock::now() });
 	if (!fresh) {
 		it->second.ack |= ack;
 		it->second.neighbor &= neighbor;
 	}
 }
 
-bool MeshAsks::flush(v3s16 camera, const std::function<void(v3s16, bool, bool)> &queue)
+bool MeshAsks::flush(v3s16 camera, const std::function<bool(v3s16)> &ready, const std::function<void(v3s16, bool, bool)> &queue)
 {
 	if (m_asked.empty())
 		return false;
@@ -30,14 +30,22 @@ bool MeshAsks::flush(v3s16 camera, const std::function<void(v3s16, bool, bool)> 
 		order.push_back({ (s32)d.X * d.X + (s32)d.Y * d.Y + (s32)d.Z * d.Z, p });
 	}
 	std::sort(order.begin(), order.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+	size_t held = 0, queued = 0;
 	for (const auto &[far, p] : order) {
-		if (std::chrono::steady_clock::now() - start >= o.each_frame)
+		const auto now = std::chrono::steady_clock::now();
+		if (now - start >= o.each_frame)
 			break;
 		const auto it = m_asked.find(p);
+		if (now - it->second.since < HOLD && !ready(p)) {
+			held++;
+			continue;
+		}
 		queue(p, it->second.ack, it->second.neighbor);
 		m_asked.erase(it);
+		queued++;
 	}
-	return true;
+	trace::count("Mesh asks: held for neighbours [#]", (double)held, trace::Fold::Last);
+	return queued > 0;
 }
 
 void MeshAsks::clear(bool acked)

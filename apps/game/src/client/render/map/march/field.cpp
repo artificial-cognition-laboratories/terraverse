@@ -1,0 +1,170 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "src/client/render/map/march/field.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/mesh/coarsen.h"
+#include "src/client/render/textures/tile.h"
+#include "src/server/world/run/ground/ground.h"
+#include "library/world/planet/atlas.h"
+#include "library/trace/trace.h"
+#include <algorithm>
+
+namespace march {
+
+namespace {
+constexpr int N = MAP_BLOCKSIZE;
+int nodeIndex(v3s16 p) { return (p.Z * N + p.Y) * N + p.X; }
+} // namespace
+
+std::optional<Field> Builder::build()
+{
+	const std::optional<core::matrix4> placed = place();
+	if (!placed) {
+		trace::count("Ground march: blocks not held, a seam's [#]", 1, trace::Fold::Sum);
+		return std::nullopt;
+	}
+	Field field;
+	field.place = *placed;
+	field.heights.assign((size_t)ATLAS_W * ATLAS_H * 2, 0);
+	field.looks.assign((size_t)ATLAS_W * ATLAS_H * 4, 0);
+	field.light.assign((size_t)N * N, video::SColor(0));
+	field.taken.assign((size_t)N * N * N, false);
+	const v3s16 base = o.data.m_blockpos * MAP_BLOCKSIZE;
+	// a column of level k's texel
+	const auto texel = [](int k, int cx, int cz) { return (size_t)(LEVEL_AT[k][1] + cz) * ATLAS_W + LEVEL_AT[k][0] + cx; };
+	// each level's columns' node (its top's), for the sides' foot; the finest's, for which nodes are free
+	std::vector<s16> node_of((size_t)ATLAS_W * ATLAS_H, -1);
+	bool any = false;
+	for (s16 z = 0; z < N; z++)
+		for (s16 x = 0; x < N; x++)
+			for (s16 y = N - 1; y >= 0; y--) {
+				const v3s16 rel(x, y, z);
+				if (!o.data.m_hidden.empty() && o.data.m_hidden[nodeIndex(rel)])
+					continue;
+				const ground::Top *top = o.top(base + rel);
+				if (!top)
+					continue;
+				// held only whole: every column of its surface free (none held by a node over it)
+				bool free = true;
+				for (int i = 0; i < STEPS && free; i++)
+					for (int j = 0; j < STEPS && free; j++)
+						free = !top->surface[i][j] || node_of[texel(0, x * STEPS + i, z * STEPS + j)] < 0;
+				u16 top_layer = 0, side_layer = 0;
+				if (!free) {
+					trace::count("Ground march: nodes meshed, under another's top [#]", 1, trace::Fold::Sum);
+					continue;
+				}
+				if (!tiles(rel, field, top_layer, side_layer)) {
+					trace::count("Ground march: nodes meshed, their tiles [#]", 1, trace::Fold::Sum);
+					continue;
+				}
+				field.taken[nodeIndex(rel)] = true;
+				field.light[(size_t)z * N + x] = o.light(base + rel, top->below);
+				// every level's columns (the mesher's coarsen, made from the finer level's sums)
+				detail::eachLevel(*top, LEVELS, [&](int k, int i, int j, int h) {
+					const int per = STEPS >> k;
+					const size_t c = texel(k, x * per + i, z * per + j);
+					if (node_of[c] >= 0)
+						return; // (a coarse one a higher node's held already: the highest's)
+					field.heights[2 * c] = (u16)(y * STEPS + h + 1);
+					field.looks[4 * c] = (u8)top_layer;
+					field.looks[4 * c + 1] = (u8)(top_layer >> 8);
+					field.looks[4 * c + 2] = (u8)side_layer;
+					field.looks[4 * c + 3] = (u8)(side_layer >> 8);
+					node_of[c] = y;
+					any = true;
+				});
+			}
+	if (!any)
+		return std::nullopt;
+	trace::count("Ground march: blocks held [#]", 1, trace::Fold::Sum);
+	// each side goes down to the lowest of the columns beside it, no lower than its own node's floor (under it is the
+	// node below, meshed); at the block's edge, to its node's floor (the block beside draws its own)
+	int lowest = HIGHEST, highest = 0;
+	for (int k = 0; k < LEVELS; k++) {
+		const int W = SIDE >> k;
+		const auto heightAt = [&](int cx, int cz) -> int {
+			if (cx < 0 || cz < 0 || cx >= W || cz >= W)
+				return -1;
+			return (int)field.heights[2 * texel(k, cx, cz)] - 1;
+		};
+		for (int cz = 0; cz < W; cz++)
+			for (int cx = 0; cx < W; cx++) {
+				const int h = heightAt(cx, cz);
+				if (h < 0)
+					continue;
+				const int floor = node_of[texel(k, cx, cz)] * STEPS;
+				int foot = h;
+				for (const auto &[dx, dz] : { std::pair{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) {
+					const int beside = heightAt(cx + dx, cz + dz);
+					foot = std::min(foot, beside < 0 ? floor : beside);
+				}
+				field.heights[2 * texel(k, cx, cz) + 1] = (u16)std::max(foot, floor);
+				lowest = std::min(lowest, std::max(foot, floor));
+				highest = std::max(highest, h);
+			}
+	}
+	field.low = (u16)lowest;
+	field.high = (u16)std::min(highest + 1, HIGHEST); // (a top's met at its height: just over it)
+	return field;
+}
+
+// The tiles a node's ground wears, as layers of the field's array texture: false if they can't be (not an array's
+// layer, another array's, an overlay, coloured, animated, scaled to the world): its ground's meshed
+bool Builder::tiles(v3s16 rel, Field &field, u16 &top, u16 &side) const
+{
+	const MapNode n = o.data.m_vmanip.getNodeNoExNoEmerge(o.data.m_blockpos * MAP_BLOCKSIZE + rel);
+	TileSpec specs[2];
+	getNodeTile(n, rel, v3s16(0, 1, 0), &o.data, specs[0]);
+	getNodeTile(n, rel, v3s16(1, 0, 0), &o.data, specs[1]);
+	u16 layers[2];
+	for (int k = 0; k < 2; k++) {
+		const TileLayer &l = specs[k].layers[0];
+		if (!l.texture || l.texture->getType() != video::ETT_2D_ARRAY || specs[k].layers[1].texture ||
+				(l.material_flags & MATERIAL_FLAG_ANIMATION) || l.scale != 1 ||
+				(l.has_color && l.color != video::SColor(0xFFFFFFFF)))
+			return false;
+		if (field.tiles && field.tiles != l.texture)
+			return false;
+		field.tiles = l.texture;
+		layers[k] = l.texture_layer_idx;
+	}
+	top = layers[0];
+	side = layers[1];
+	return true;
+}
+
+// Where the block's flat space goes: as its mesh is (off a planet, as it's stored; on one, its chart's, read off four
+// points: within a block the chart bends a node by millionths). None for a seam's block (bent exactly, and cut to its
+// grid's territory: meshed).
+std::optional<core::matrix4> Builder::place() const
+{
+	core::matrix4 m;
+	if (o.data.m_mesh_grid.cell_size != 1)
+		return std::nullopt; // (meshes of several blocks: not held)
+	const planet::Atlas *atlas = o.data.m_atlas;
+	if (!atlas)
+		return m;
+	const v3s16 bp = o.data.m_blockpos;
+	const auto chart = atlas->blockChart({ bp.X, bp.Y, bp.Z });
+	if (!chart)
+		return m;
+	if (!atlas->interior({ bp.X, bp.Y, bp.Z }))
+		return std::nullopt;
+	const v3s16 low = bp * MAP_BLOCKSIZE;
+	const auto at = [&](double x, double y, double z) {
+		const auto p = atlas->onPlanet(*chart, low.X + x, low.Y + y, low.Z + z);
+		return v3f(p.x, p.y, p.z);
+	};
+	const v3f o0 = at(0, 0, 0), ex = at(1, 0, 0) - o0, ey = at(0, 1, 0) - o0, ez = at(0, 0, 1) - o0;
+	// columns: each flat axis (a node, BS) where it goes; the origin (node 0's middle) at its place, BS
+	f32 *v = m.pointer();
+	v[0] = ex.X; v[1] = ex.Y; v[2] = ex.Z; v[3] = 0;
+	v[4] = ey.X; v[5] = ey.Y; v[6] = ey.Z; v[7] = 0;
+	v[8] = ez.X; v[9] = ez.Y; v[10] = ez.Z; v[11] = 0;
+	v[12] = o0.X * BS; v[13] = o0.Y * BS; v[14] = o0.Z * BS; v[15] = 1;
+	return m;
+}
+
+} // namespace march

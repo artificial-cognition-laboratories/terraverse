@@ -14,7 +14,7 @@
 // tiles as narrow as an inlet draw it (sprint 112).
 TEST_CASE("Coarse" * doctest::test_suite("slow"))
 {
-	const WorldCode code = WorldCode::decode("TF24.a3U3eWd1Y2c.BQKAqoCAAG1mgICAgICAgICCVQ") /* 250k radius */;
+	const WorldCode code = WorldCode::decode("TF25.a3U3eWd1Y2c.BQKAqoCAAG1mgICAgICAgICCVQ") /* 250k radius */;
 	const World world(code);
 	// (each column on its own: a Coarse read is the thread's)
 	constexpr int N = 400;
@@ -60,7 +60,7 @@ TEST_CASE("Coarse" * doctest::test_suite("slow"))
 // skipped: .agents/jobs/terragen-sprint-116-red-tests.md: relief from the streams, median 304 m of 500 in 10 km, sprint 116 phase 6b
 TEST_CASE("RangesAtEarthsScale" * doctest::test_suite("slow") * doctest::skip())
 {
-	terragen::WorldCode code = terragen::WorldCode::decode("TF24.dGVycmE");
+	terragen::WorldCode code = terragen::WorldCode::decode("TF25.dGVycmE");
 	code.size = (int32_t)std::llround(6371000.0 * 2 * M_PI);
 	code.grid_key += "@earth";
 	const terragen::World w(code);
@@ -92,7 +92,7 @@ TEST_CASE("RangesAtEarthsScale" * doctest::test_suite("slow") * doctest::skip())
 // skipped: .agents/jobs/terragen-sprint-116-red-tests.md: plateaus cut by rivers, sprint 116 phase 4
 TEST_CASE("Ranges" * doctest::skip())
 {
-	terragen::WorldCode code = terragen::WorldCode::decode("TF24.dGVycmE");
+	terragen::WorldCode code = terragen::WorldCode::decode("TF25.dGVycmE");
 	code.size = 628320;
 	code.grid_key += "@wide"; // (what the grid's kept by)
 	terragen::World world(code);
@@ -171,7 +171,7 @@ TEST_CASE("Ranges" * doctest::skip())
 
 TEST_CASE("Streams")
 {
-	terragen::WorldCode code = terragen::WorldCode::decode("TF24.dGVycmE");
+	terragen::WorldCode code = terragen::WorldCode::decode("TF25.dGVycmE");
 	code.size = 628320;
 	code.grid_key += "@wide"; // (what the grid's kept by)
 	terragen::World world(code);

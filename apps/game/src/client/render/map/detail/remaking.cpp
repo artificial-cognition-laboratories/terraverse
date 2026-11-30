@@ -4,6 +4,8 @@
 #include "src/client/render/map/detail/remaking.h"
 #include "src/client/render/map/mesh_generator_thread.h"
 #include "src/shared/map/map.h"
+#include "src/shared/map/block/mapblock.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "library/trace/trace.h"
 #include <algorithm>
 #include <chrono>
@@ -70,13 +72,21 @@ bool Remaking::weigh(MeshUpdateManager &meshes, Map &map, std::chrono::steady_cl
 		const auto it = m_made.find(p);
 		if (it == m_made.end())
 			continue; // (let go of since)
-		if (!map.getBlockNoCreateNoEx(p)) {
+		const MapBlock *block = map.getBlockNoCreateNoEx(p);
+		if (!block) {
 			meshes.forgetDetail(p);
 			m_made.erase(it);
 			continue;
 		}
-		if (meshes.detailAt(p) != it->second)
-			m_wanting.push_back(p);
+		if (meshes.detailAt(p) == it->second)
+			continue;
+		// (one the same at every detail, its ground drawn from heights that hold every level, isn't made again for it:
+		// sprint 135)
+		if (block->mesh && block->mesh->detailFree()) {
+			it->second = meshes.detailAt(p);
+			continue;
+		}
+		m_wanting.push_back(p);
 	}
 	return true;
 }

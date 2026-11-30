@@ -7,6 +7,8 @@
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/server/world/terra.h"
 #include "src/shared/map/map.h"
+#include <algorithm>
+#include <cmath>
 
 std::optional<int> terraHeldSurface(Server *server, v3s16 node)
 {
@@ -17,12 +19,20 @@ std::optional<int> terraHeldSurface(Server *server, v3s16 node)
 	const MapNode over = map.getNode(node + v3s16(0, 1, 0));
 	if (over.getContent() == n.getContent() && (over.getParam2() & fill::HELD))
 		return 16; // under its top: full
-	// the rises the clients are sent (terraSendRivers: a block with a river's held water, once read)
 	const ServerTerra &t = server->terra();
+	if (!(n.getParam2() & fill::LAKE)) {
+		// a river's top: at its field (sprint 134); a cave's under its water table, full
+		if (const rivers::Field *field = terraRiverField(server))
+			if (const std::optional<float> surface = field->at(node.X, node.Z, terraRiseOf(server)))
+				if (const std::optional<int> in = fill::surface::within(*surface, node.Y))
+					return in;
+		return 16;
+	}
+	// a lake's: its block's rise (the clients are sent it, terraSendRivers)
 	const float rise = fill::surface::riseAt([&](v3s16 block) -> std::optional<float> {
 		auto rb = t.river_blocks.find(block);
 		return rb == t.river_blocks.end() || !rb->second.held || !rb->second.read_at ? std::nullopt
 				: std::optional<float>(rb->second.rise);
 	}, node);
-	return fill::surface::of(n.getParam2(), rise);
+	return std::clamp(16 + (int)std::lround(rise), 0, 16);
 }

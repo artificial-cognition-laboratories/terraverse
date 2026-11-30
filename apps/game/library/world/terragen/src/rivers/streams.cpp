@@ -95,7 +95,8 @@ Streams::Read Streams::read(const Place &p, int64_t above, int64_t least) const
 	// sloping from the water's edge up to the land; the land's never raised
 	if (out.level >= 0) {
 		const int64_t w = out.width;
-		const int64_t water = std::min(out.bed, out.land) - std::clamp<int64_t>(mulShift(w, FREEBOARD, FRAC), ONE / 2, 2 * ONE);
+		out.freeboard = std::clamp<int64_t>(mulShift(w, FREEBOARD, FRAC), ONE / 2, 2 * ONE);
+		const int64_t water = std::min(out.bed, out.land) - out.freeboard;
 		const int64_t half = w / 2, bank = bankOf(w);
 		if (out.from < half) {
 			const int64_t deep = std::max<int64_t>(mulShift(w, DEEP, FRAC), ONE);

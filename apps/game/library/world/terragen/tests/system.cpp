@@ -52,7 +52,7 @@ TEST_CASE("Binary")
 	int close_ones = 0, wide_ones = 0;
 	for (const char *seed : { "dGVycmE", "YWJj", "c2VlZDE", "c2VlZDI", "c2VlZDM", "c2VlZDQ", "c2VlZDU", "c2VlZDY", "c2VlZDc" })
 		for (int star = 0; star < STAR_COUNT; star++) {
-			WorldCode c = WorldCode::decode(std::string("TF24.") + seed);
+			WorldCode c = WorldCode::decode(std::string("TF25.") + seed);
 			c.style = SystemStyle::Binary;
 			c.star = &STARS[star];
 			c.star_mass = STARS[star].mass;
@@ -139,7 +139,7 @@ TEST_CASE("Double")
 
 	// everything the seed lays out holds together, doubles too
 	for (const char *seed : { "dGVycmE", "YWJj", "c2VlZDE", "c2VlZDI", "c2VlZDM", "c2VlZDQ", "c2VlZDU" }) {
-		WorldCode c = WorldCode::decode(std::string("TF24.") + seed);
+		WorldCode c = WorldCode::decode(std::string("TF25.") + seed);
 		for (int style = (int)SystemStyle::SunLike; style < (int)SystemStyle::Count; style++) {
 			c.style = (SystemStyle)style;
 			const System s{ SystemSpec::generate(c) };

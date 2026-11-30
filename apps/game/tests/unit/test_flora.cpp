@@ -41,6 +41,7 @@ public:
 	void testIdsKeepTheirPlants();
 	void testMeshesFromGraphs();
 	void testVoxelsAreTheWorlds();
+	void testCoarserIsNoLarger();
 	void testBodiesBendPlants();
 	void testWoodsAreCommunities();
 	void testSprigsKept(IGameDef *gamedef);
@@ -61,6 +62,7 @@ void TestFlora::runTests(IGameDef *gamedef)
 	TEST(testIdsKeepTheirPlants);
 	TEST(testMeshesFromGraphs);
 	TEST(testVoxelsAreTheWorlds);
+	TEST(testCoarserIsNoLarger);
 	TEST(testBodiesBendPlants);
 	TEST(testSprigsKept, gamedef);
 }
@@ -414,4 +416,48 @@ void TestFlora::testVoxelsAreTheWorlds()
 		checked++;
 	}
 	UASSERT(checked > 0);
+}
+
+// A coarser plant is the same plant from further off: no larger than its finest. Each side may snap to its grid by up
+// to a voxel either way, but on the whole they don't stand out further: laid straight at the coarse grain, every point
+// filled a whole voxel, and every plant stood larger (half a voxel a side at 8 a block), so seemed to shrink as it came
+// near.
+void TestFlora::testCoarserIsNoLarger()
+{
+	const auto extent = [](const mesh::Mesh &m) {
+		std::array<float, 6> e{ 1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f };
+		for (const mesh::Quad &q : m.quads)
+			for (const auto &c : q.corner)
+				for (int a = 0; a < 3; a++) {
+					e[a] = std::min(e[a], c[a]);
+					e[a + 3] = std::max(e[a + 3], c[a]);
+				}
+		return e;
+	};
+	for (const int32_t grain : { 8, 4, 2 }) {
+		double past = 0; // each side's stand past the finest's, in this grain's voxels, summed
+		int sides = 0;
+		for (const Lineage &l : lineages(WORLD, (int)presets().size())) {
+			const Traits t = traits(l, JUNGLE);
+			if (!t.lives || t.cover.on)
+				continue;
+			const Grown g = grown(t, l.seed);
+			mesh::Opts o;
+			o.leaves = mesh::Leaves::Voxels;
+			o.wood = mesh::Wood::Thin;
+			o.leaf_grain = 16;
+			const mesh::Mesh fine = mesh::build(g.graph, o);
+			o.leaf_grain = grain;
+			const mesh::Mesh coarse = mesh::build(g.graph, o);
+			if (fine.quads.empty() || coarse.quads.empty())
+				continue;
+			const auto f = extent(fine), c = extent(coarse);
+			for (int a = 0; a < 3; a++) {
+				past += (f[a] - c[a]) * grain + (c[a + 3] - f[a + 3]) * grain;
+				sides += 2;
+			}
+		}
+		UASSERT(sides > 0);
+		UASSERT(std::fabs(past / sides) < 0.25); // (nor smaller)
+	}
 }

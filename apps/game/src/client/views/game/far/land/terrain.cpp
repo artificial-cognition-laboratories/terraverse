@@ -18,7 +18,7 @@ namespace far {
 // A body's world code: the horizon's is the home's; another's is found
 // from it (terragen/worlds.h), and then the atlas must hold the system's
 // bodies. (A viewer of the home alone, the Planetarium, lays out the home.)
-static WorldCode codeOf(const Horizon &horizon, const planet::Atlas &atlas, int body)
+WorldCode codeOf(const Horizon &horizon, const planet::Atlas &atlas, int body)
 {
 	if (body == planet::Atlas::HOME)
 		return WorldCode::decode(horizon.code);

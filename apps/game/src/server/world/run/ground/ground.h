@@ -170,7 +170,16 @@ public:
 	// The same, each column's surface asked of `memo(q, work)`, which returns work() or what it
 	// gave before for q: every block under a surface reads it (a mesher, its slices: 15 a column).
 	template <class Get, class Cube, class Rise, class Memo>
-	std::optional<Top> top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Memo &memo) const;
+	std::optional<Top> top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Memo &memo) const
+	{
+		return top(get, cube, rise, p, memo, [](s16, s16, int, const auto &work) { return work(); });
+	}
+	// ... and each column's surface found asked of `columns(x, z, near, work)`, which returns work() or what it gave
+	// before for that column and height: every surface reads the 4 × 4 columns round it, each searched up and down
+	// (sprint 135: a block's heights were 5 ms, most of it searching the same columns again)
+	template <class Get, class Cube, class Rise, class Memo, class Columns>
+	std::optional<Top> top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Memo &memo,
+			const Columns &columns) const;
 	// (ground with no cut cells and none natural: what a test lays out)
 	template <class Get>
 	std::optional<Top> top(const Get &get, v3s16 p) const
@@ -180,8 +189,8 @@ public:
 
 private:
 	// The top of a column's top block p (nothing walkable over it)
-	template <class Get, class Cube, class Rise>
-	std::optional<Top> surface(const Get &get, const Cube &cube, const Rise &rise, v3s16 p) const;
+	template <class Get, class Cube, class Rise, class Columns>
+	std::optional<Top> surface(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Columns &columns) const;
 
 	// The column at (x, z)'s surface nearest to level `near` (ties: the
 	// higher), within REACH; past it, a wall (ground all the way up) or
@@ -219,10 +228,11 @@ Column Ground::column(const Get &get, const Cube &cube, const Rise &rise, s16 x,
 	return { Kind::None, near - REACH - 1 };
 }
 
-template <class Get, class Cube, class Rise, class Memo>
-std::optional<Top> Ground::top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Memo &memo) const
+template <class Get, class Cube, class Rise, class Memo, class Columns>
+std::optional<Top> Ground::top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Memo &memo,
+		const Columns &columns) const
 {
-	const auto surfaceOf = [&](v3s16 q) { return memo(q, [&]() { return surface(get, cube, rise, q); }); };
+	const auto surfaceOf = [&](v3s16 q) { return memo(q, [&]() { return surface(get, cube, rise, q, columns); }); };
 	const Kind own = kind(get(p));
 	if (own == Kind::None || cube(p))
 		return std::nullopt;
@@ -247,8 +257,8 @@ std::optional<Top> Ground::top(const Get &get, const Cube &cube, const Rise &ris
 	return std::nullopt;
 }
 
-template <class Get, class Cube, class Rise>
-std::optional<Top> Ground::surface(const Get &get, const Cube &cube, const Rise &rise, v3s16 p) const
+template <class Get, class Cube, class Rise, class Columns>
+std::optional<Top> Ground::surface(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Columns &columns) const
 {
 	const int own = p.Y + 1;
 	const int base = p.Y * STEPS;
@@ -258,7 +268,8 @@ std::optional<Top> Ground::surface(const Get &get, const Cube &cube, const Rise 
 	for (int a = 0; a < 4; a++)
 		for (int b = 0; b < 4; b++)
 			cols[a][b] = (a == 1 && b == 1) ? Column{ kind(get(p)), own, std::optional<int>(rise(p)) }
-					: column(get, cube, rise, p.X - 1 + a, p.Z - 1 + b, own);
+					: columns((s16)(p.X - 1 + a), (s16)(p.Z - 1 + b), own,
+							  [&]() { return column(get, cube, rise, p.X - 1 + a, p.Z - 1 + b, own); });
 
 	// the height, for column (a, b) of the grid, of its corner (cx, cz)
 	auto at = [&](int a, int b, int cx, int cz) {

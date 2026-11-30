@@ -36,7 +36,7 @@ Layer::Layer(Opts o) :
 {}
 
 void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordered_set<v3s16> &ground,
-		const std::vector<Stream> &streams, const std::vector<Mover> &movers, const Rivers &rivers, ClientMap &map,
+		const std::vector<Stream> &streams, const std::vector<Mover> &movers, const HeldWater &held, ClientMap &map,
 		v3s16 offset, v3f camera, std::optional<s16> sea, u32 daynight, float dtime, bool hurrying)
 {
 	m_offset = offset;
@@ -58,9 +58,9 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 
 	// (the debugger can have rivers drawn at the level they were generated at)
 	static const Rivers unrisen;
-	const Rivers &shown = m_look.rise ? rivers : unrisen;
-	m_inspect.frame(riseAt(rivers, v3s16(std::lround(camera.X), std::lround(camera.Y), std::lround(camera.Z))));
-	const Frame frame{ offset, camera, sea, &shown, daynight };
+	const HeldWater shown = m_look.rise ? held : HeldWater{ &unrisen, held.surface, nullptr };
+	m_inspect.frame(riseAt(*held.rivers, v3s16(std::lround(camera.X), std::lround(camera.Y), std::lround(camera.Z))));
+	const Frame frame{ offset, camera, sea, shown, daynight };
 	std::unordered_set<v3s16> all_changed = std::move(m_held_changed), all_ground = std::move(m_held_ground);
 	m_held_changed.clear();
 	m_held_ground.clear();

@@ -11,7 +11,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 "$tools/tool.sh" "$tmp/render" "$tools/render.cpp"
 
-version=TF24
+version=TF25
 # One region of one world, as four layers the landing steps through
 # (app/config/home.ts universe.layers): the same crop of each 1536² map (scale 6).
 code=$version.dGVycmE

@@ -219,9 +219,13 @@
 		An item's definition ends with its voxels, when it has them: what it is at the world's
 		finest grain, drawn in the hand (sprint 132). AO_CMD_SET_HELD: what a player holds, so
 		their figure shows it. Only 110 is accepted on either side.
+	PROTOCOL VERSION 111 (Terraverse)
+		TOCLIENT_RIVERS ends with each grid cell's rise (sprint 134): a river's surface is a
+		field the client reads from the world code, its weather blended down its run. Only
+		111 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 110;
+const u16 LATEST_PROTOCOL_VERSION = 111;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

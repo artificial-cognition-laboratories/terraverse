@@ -5,6 +5,9 @@
 #pragma once
 
 #include "src/client/render/map/shaped_boxes.h"
+#include "src/client/render/map/march/pass.h"
+#include "src/client/render/map/near_draws.h"
+#include "src/client/render/map/draw_list_build.h"
 #include <memory>
 
 #include "library/base/irrlichttypes_bloated.h"
@@ -102,7 +105,9 @@ public:
 	void getBlocksInViewRange(v3s16 cam_pos_nodes,
 		v3s16 *p_blocks_min, v3s16 *p_blocks_max, float range=-1.0f);
 
+	// The draw list made again: on a planet a share a frame (call it each frame while buildingDrawList())
 	void updateDrawList();
+	bool buildingDrawList() const { return (bool)m_building; }
 	/// @brief clears m_drawlist and m_keeplist
 	void clearDrawList();
 
@@ -196,14 +201,22 @@ private:
 	std::unique_ptr<AtlasView> m_atlas_view;
 	far::Coverage m_coverage;
 	NearMeshes m_near; // Terraverse: the blocks' meshes kept on the card, their RAM let go of
+	// Terraverse: the opaque block buffers in the driver's near arena, drawn a call a material (made when first drawn)
+	std::unique_ptr<NearDraws> m_batched;
+	NearDraws &batched();
+	std::unique_ptr<march::Pass> m_ground; // Terraverse: natural ground drawn from its heights (sprint 135), made when first drawn
 	ShapedBoxes m_shaped_boxes; // Terraverse: what's stood on, kept while the map's unchanged
 	video::SColor m_camera_light_color = video::SColor(0xFFFFFFFF);
 	bool m_needs_update_transparent_meshes = true;
 
-	std::map<v3s16, MapBlock*, MapBlockComparer> m_drawlist;
+	// Terraverse: far to near (MapBlockComparer), sorted once when it's made (a map's inserts and frees were a share of
+	// updateDrawList)
+	std::vector<std::pair<v3s16, MapBlock*>> m_drawlist;
 	// List of additional blocks to keep (relevant with mesh_chunk > 1, since
 	// not all blocks contain a mesh)
 	std::vector<MapBlock*> m_keeplist;
+	std::unique_ptr<DrawListBuild> m_building; // Terraverse: the next draw list, being made
+	void updateDrawListWalked();
 	std::map<v3s16, MapBlock*> m_drawlist_shadow;
 	bool m_needs_update_drawlist;
 	bool m_meshes_changed = false; // Terraverse: meshesChanged()

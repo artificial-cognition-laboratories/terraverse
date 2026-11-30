@@ -3,4 +3,5 @@
 set(rivers_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/rivers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/basin.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/field.cpp
 	PARENT_SCOPE)

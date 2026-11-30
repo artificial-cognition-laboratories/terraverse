@@ -7,6 +7,7 @@
 #include <cassert>
 
 #include "Driver.h"
+#include <stdexcept>
 #include "CNullDriver.h"
 #include "IContextManager.h"
 
@@ -204,6 +205,10 @@ COpenGL3DriverBase::~COpenGL3DriverBase()
 {
 	QuadIndexVBO.destroy();
 	InstanceVBO.destroy();
+	NearInstanceVBO.destroy();
+	Near.reset();
+	if (NearCommands)
+		GL.DeleteBuffers(1, &NearCommands);
 	JointTransformsUBO.destroy();
 
 	deleteMaterialRenders();
@@ -699,18 +704,8 @@ void COpenGL3DriverBase::drawInstanced(const scene::IMeshBuffer *mb, u32 first, 
 
 	// each instance's attributes from the instances set, from `first`, a step an instance (no base instance in GL 3.3:
 	// the pointers start at it instead)
-	const size_t from = (size_t)first * sizeof(SInstance);
 	GL.BindBuffer(GL_ARRAY_BUFFER, InstanceVBO.getName());
-	for (u32 c = 0; c < 4; c++) {
-		GL.EnableVertexAttribArray(EVA_INSTANCE0 + c);
-		GL.VertexAttribPointer(EVA_INSTANCE0 + c, 4, GL_FLOAT, GL_FALSE, sizeof(SInstance),
-				reinterpret_cast<void *>(from + offsetof(SInstance, world) + c * 4 * sizeof(f32)));
-		GL.VertexAttribDivisor(EVA_INSTANCE0 + c, 1);
-	}
-	GL.EnableVertexAttribArray(EVA_INSTANCE_LIGHT);
-	GL.VertexAttribPointer(EVA_INSTANCE_LIGHT, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(SInstance),
-			reinterpret_cast<void *>(from + offsetof(SInstance, light)));
-	GL.VertexAttribDivisor(EVA_INSTANCE_LIGHT, 1);
+	bindInstances((size_t)first * sizeof(SInstance));
 
 	GL.BindBuffer(GL_ARRAY_BUFFER, hwvert->Vbo.getName());
 	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, hwidx->Vbo.getName());
@@ -724,10 +719,100 @@ void COpenGL3DriverBase::drawInstanced(const scene::IMeshBuffer *mb, u32 first, 
 			nullptr, count);
 	endDraw(vTypeDesc);
 
+	unbindInstances();
+	GL.BindBuffer(GL_ARRAY_BUFFER, 0);
+	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+}
+
+void COpenGL3DriverBase::bindInstances(size_t from)
+{
+	for (u32 c = 0; c < 4; c++) {
+		GL.EnableVertexAttribArray(EVA_INSTANCE0 + c);
+		GL.VertexAttribPointer(EVA_INSTANCE0 + c, 4, GL_FLOAT, GL_FALSE, sizeof(SInstance),
+				reinterpret_cast<void *>(from + offsetof(SInstance, world) + c * 4 * sizeof(f32)));
+		GL.VertexAttribDivisor(EVA_INSTANCE0 + c, 1);
+	}
+	GL.EnableVertexAttribArray(EVA_INSTANCE_LIGHT);
+	GL.VertexAttribPointer(EVA_INSTANCE_LIGHT, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(SInstance),
+			reinterpret_cast<void *>(from + offsetof(SInstance, light)));
+	GL.VertexAttribDivisor(EVA_INSTANCE_LIGHT, 1);
+}
+
+void COpenGL3DriverBase::unbindInstances()
+{
 	for (u32 a = EVA_INSTANCE0; a <= EVA_INSTANCE_LIGHT; a++) {
 		GL.VertexAttribDivisor(a, 0);
 		GL.DisableVertexAttribArray(a);
 	}
+}
+
+COpenGL3DriverBase::SNearRange COpenGL3DriverBase::putNear(const S3DVertexNear *vertices, u32 vertexCount,
+		const u16 *indices, u32 indexCount)
+{
+	if (!NearArenaSupported)
+		return CNullDriver::putNear(vertices, vertexCount, indices, indexCount);
+	if (!Near)
+		Near = std::make_unique<NearArena>();
+	return Near->put(vertices, vertexCount, indices, indexCount);
+}
+
+void COpenGL3DriverBase::freeNear(const SNearRange &range)
+{
+	if (!Near)
+		return CNullDriver::freeNear(range);
+	Near->free(range);
+}
+
+COpenGL3DriverBase::SNearHeld COpenGL3DriverBase::nearHeld() const
+{
+	return Near ? Near->held() : SNearHeld{};
+}
+
+void COpenGL3DriverBase::drawNear(const SNearRun *runs, u32 count, const SInstance *instances, u32 instanceCount)
+{
+	if (!count)
+		return;
+	if (!Near)
+		return CNullDriver::drawNear(runs, count, instances, instanceCount);
+	// each run one command (its instances from its first: the base instance), the instances and the commands written
+	// anew (a buffer of their own each draw: the GPU keeps the last till it's done with it)
+	struct Command
+	{
+		GLuint count, instances, firstIndex;
+		GLint baseVertex;
+		GLuint baseInstance;
+	};
+	static thread_local std::vector<Command> commands;
+	commands.resize(count);
+	u32 primitives = 0;
+	for (u32 i = 0; i < count; i++) {
+		const SNearRange &r = runs[i].range;
+		if (runs[i].first + runs[i].count > instanceCount)
+			throw std::logic_error("drawNear: a run past the instances given");
+		commands[i] = {r.indices, runs[i].count, r.index, (GLint)r.vertex, runs[i].first};
+		primitives += r.indices / 3 * runs[i].count;
+	}
+	NearInstanceVBO.destroy();
+	NearInstanceVBO.upload(instances, instanceCount * sizeof(SInstance), 0, GL_STREAM_DRAW, true);
+	if (!NearCommands)
+		GL.GenBuffers(1, &NearCommands);
+	GL.BindBuffer(GL_DRAW_INDIRECT_BUFFER, NearCommands);
+	GL.BufferData(GL_DRAW_INDIRECT_BUFFER, count * sizeof(Command), nullptr, GL_STREAM_DRAW); // (orphaned)
+	GL.BufferSubData(GL_DRAW_INDIRECT_BUFFER, 0, count * sizeof(Command), commands.data());
+
+	GL.BindBuffer(GL_ARRAY_BUFFER, NearInstanceVBO.getName());
+	bindInstances(0);
+	GL.BindBuffer(GL_ARRAY_BUFFER, Near->vertices());
+	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, Near->indices());
+	CNullDriver::drawVertexPrimitiveList(nullptr, 0, nullptr, primitives, EVT_NEAR, scene::EPT_TRIANGLES, EIT_16BIT);
+	setRenderStates3DMode();
+	auto &vTypeDesc = getVertexTypeDescription(EVT_NEAR);
+	beginDraw(vTypeDesc, 0);
+	GL.MultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_SHORT, nullptr, count, 0);
+	endDraw(vTypeDesc);
+
+	unbindInstances();
+	GL.BindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
 	GL.BindBuffer(GL_ARRAY_BUFFER, 0);
 	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }

@@ -144,6 +144,10 @@ enum E_VIDEO_DRIVER_FEATURE
 	//! Terraverse: draws a buffer many times in one call (drawInstanced: OpenGL 3.3, OpenGL ES 3)
 	EVDF_INSTANCING,
 
+	//! Terraverse: keeps blocks' EVT_NEAR meshes in one store and draws many in one call (putNear, drawNear:
+	//! OpenGL 4.3's multi-draw indirect)
+	EVDF_NEAR_ARENA,
+
 	//! Only used for counting the elements of this enum
 	EVDF_COUNT
 };

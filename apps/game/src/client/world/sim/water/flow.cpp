@@ -17,7 +17,14 @@ const float SLEEP = 1;          // s quiet before a near tile stops being run
 const float SLEEP_FAR = 0.3;    // ... a far one (it's seen less)
 const float NEAR = 10;          // nodes
 const float WAKE = 4;           // per s: how fast what moves through water drives it at its own speed
-const float HIGHEST = 1;        // nodes: the most a disturbance stands over its level
+// m/s: what a body pushes with is its speed past this (a swimmer's never still: bobbing on the water and
+// the body's corrections drove a steady ring of short ripples round one floating in place, sprint 134)
+const float DRIFT = 0.35f;
+const float HIGHEST = 0.25f;    // nodes: the most a disturbance stands over its level
+// of the way a column's disturbance eases to its wet neighbours' mean each step: the pipes alone keep a
+// checkerboard ringing (each pipe sees two columns), and it grew to a buzz on a river's banks (sprint 134).
+// A wave a few columns long barely feels it; a column against its neighbours dies in a few steps.
+const float SMOOTH = 0.15f;
 // per s, by Kind: how fast a disturbance dies back to its level (a river's slower than the sea's,
 // so a wake's seen drifting downstream)
 constexpr float DECAY[] = { /*None*/ 8, /*Sea*/ 1.2f, /*River*/ 0.5f, /*Lake*/ 0.8f, /*Fill*/ 1 };
@@ -71,7 +78,8 @@ void Flow::pushOne(const Mover &m, v3f v, float dtime)
 			if (surface < m.feet.Y - 0.1f || surface > m.feet.Y + m.height)
 				continue;
 			for (int s = 0; s < 4; s++) {
-				const float ahead = std::max(0.0f, v.X * SIDES[s].X + v.Z * SIDES[s].Z) + std::max(0.0f, -v.Y) * 0.5f;
+				const float ahead = std::max(0.0f, v.X * SIDES[s].X + v.Z * SIDES[s].Z - DRIFT) +
+						std::max(0.0f, -v.Y - DRIFT) * 0.5f;
 				// toward the flow it'd have at the mover's speed, never past it
 				const float want = ahead * std::max(g.depth(c), 2 / 16.0f); // thin water's thrown too
 				if (want > g.out[c][s])
@@ -99,6 +107,7 @@ void Flow::step(float dt, v3f camera)
 	for (int t : awake)
 		move(t, dt, L);
 	carry(awake, dt);
+	smooth(awake);
 	for (int t : awake)
 		settle(t, dt, camera);
 }
@@ -191,6 +200,36 @@ void Flow::carry(const std::vector<int> &awake, float dt)
 	}
 }
 
+// Each column eased toward its wet neighbours' (SMOOTH): the shortest ripples, which nothing else damps
+void Flow::smooth(const std::vector<int> &awake)
+{
+	Grid &g = m_grid;
+	m_carried.clear();
+	for (int t : awake) {
+		const int first = g.firstOf(t);
+		for (int cz = 0; cz < 16; cz++)
+			for (int cx = 0; cx < 16; cx++) {
+				const int c = first + cz * g.cols + cx;
+				if (!g.wet(c))
+					continue;
+				const int gx = c % g.cols, gz = c / g.cols;
+				float sum = 0;
+				int n = 0;
+				for (int s = 0; s < 4; s++) {
+					const int nx = gx + SIDES[s].X, nz = gz + SIDES[s].Z;
+					if (nx < 0 || nx >= g.cols || nz < 0 || nz >= g.cols || !g.wet(nz * g.cols + nx))
+						continue;
+					sum += g.eta[nz * g.cols + nx];
+					n++;
+				}
+				if (n)
+					m_carried.push_back({ c, g.eta[c] + SMOOTH * (sum / n - g.eta[c]) });
+			}
+	}
+	for (const auto &[c, eta] : m_carried)
+		g.eta[c] = eta;
+}
+
 // Each disturbance dies back toward its level, stays within its water, and a
 // tile quiet long enough sleeps (sooner the further from the camera), at rest
 void Flow::settle(int t, float dt, v3f camera)
@@ -208,7 +247,10 @@ void Flow::settle(int t, float dt, v3f camera)
 				continue;
 			}
 			eta *= std::max(0.0f, 1 - DECAY[int(g.kind[c])] * dt);
-			eta = std::clamp(eta, -g.rest(c), HIGHEST);
+			// within its water both ways: a bank's thin edge, drawn under its level, was clamped back up
+			// each step (water made) and never down, so the banks crept up to HIGHEST over a while
+			const float rest = g.rest(c);
+			eta = std::clamp(eta, -rest, std::min(HIGHEST, rest));
 			most = std::max(most, std::fabs(eta));
 		}
 	k.quiet = most < QUIET ? k.quiet + dt : 0;

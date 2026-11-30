@@ -96,6 +96,12 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/jobs/runner.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/frame/budget.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/decoder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/field.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/drawn.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/pass.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/near_draws.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/draw_list_build.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/near_held.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/snapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/retired_meshes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh_uploads.cpp
@@ -108,6 +114,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/drops.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/draw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/flat.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/surface.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/faces.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/bend.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/mapblock_mesh.cpp

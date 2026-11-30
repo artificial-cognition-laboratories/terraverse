@@ -67,6 +67,7 @@ public:
 		int64_t bed = 0;             // its water's level, blocks, fixed
 		int64_t width = 0;           // blocks, fixed
 		int64_t from = 0;            // from its line, blocks, fixed
+		int64_t freeboard = 0;       // how far its water stands under its valley's floor, blocks, fixed
 		fix hillside = 0;            // −1 a valley floor .. 1 a ridge
 	};
 	// The land at a place, from `above` (the land there before its valleys,

@@ -8,7 +8,7 @@
 
 namespace {
 const std::string SENDING = "upload meshes";
-constexpr u64 SEND_MOST_US = 3000;
+constexpr u64 SEND_MOST_US = 4000, SEND_LEAST_US = 2000; // (one mesh ~0.13 ms: at least ~15 a frame)
 } // namespace
 
 MeshUploads::~MeshUploads()
@@ -27,7 +27,7 @@ void MeshUploads::step(MeshUpdateManager &made, video::IVideoDriver *driver, fra
 	if (m_ready == m_queue.size())
 		return;
 	TF_ZONE("Client: upload mesh");
-	frame::Slice slice = budget.slice(SENDING, SEND_MOST_US);
+	frame::Slice slice = budget.slice(SENDING, SEND_MOST_US, SEND_LEAST_US);
 	const auto more = [&] { return slice.more(); };
 	for (; m_ready < m_queue.size(); m_ready++) {
 		MapBlockMesh *mesh = m_queue[m_ready].mesh.get();

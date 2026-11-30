@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/world/blocks/around.h"
-#include "src/client/world/sim/water/types.h"
+#include "src/client/world/sim/water/surface.h"
 #include "src/server/world/run/ground/ground.h"
 #include "library/geometry/shape/shape.h"
 #include <optional>
@@ -37,7 +37,7 @@ public:
 	{
 		ClientMap &map;
 		const Grid &grid;
-		const Rivers &rivers;
+		const HeldWater &held;
 		v3s16 blockpos;
 		const std::unordered_map<u16, Shown> &nodes; // the block's, by keys::of: whose ownership's looked at
 	};
@@ -52,13 +52,15 @@ public:
 	const std::optional<shape::Shape> &solidShape(v3s16 p);
 	// Whether the grid draws p's liquid (only the block's nodes and those beside them are known)
 	bool owns(v3s16 p) const { return m_owned.count(p) > 0; }
-	const Rivers &rivers() const { return m_rivers; }
+	HeldWater held() const { return { &m_rivers, m_surface, m_rises, /*wait*/ true }; } // (the flat water's thread)
 
 private:
 	const NodeDefManager *m_ndef;
 	const planet::Atlas *m_atlas;
 	blocks::Around m_around;
 	Rivers m_rivers;
+	const RiverSurface *m_surface;
+	RiverRises m_rises;
 	std::unordered_set<v3s16> m_owned;
 	std::unordered_map<v3s16, std::optional<ground::Top>> m_surfaces; // a column's top, by its top node
 	std::unordered_map<v3s16, std::optional<shape::Shape>> m_solid;

@@ -148,12 +148,21 @@ float snoise(vec3 p)
 
 void main(void)
 {
+#ifdef USE_INSTANCING
+	// Terraverse: placed by its instance (a block's batched draw: the world transform's the identity, mWorld* the view's)
+	mat4 instanceWorld = mat4(inInstance0, inInstance1, inInstance2, inInstance3);
+	vec4 vertexPosition = instanceWorld * inVertexPosition;
+	vec3 vertexNormal = (instanceWorld * vec4(inVertexNormal, 0.0)).xyz;
+#else
+	vec4 vertexPosition = inVertexPosition;
+	vec3 vertexNormal = inVertexNormal;
+#endif
 #ifdef USE_ARRAY_TEXTURE
 	varTexLayer = inVertexAux;
 #endif
 	varTexCoord = inTexCoord0.st;
 
-	vec4 wpos = mWorld * inVertexPosition;
+	vec4 wpos = mWorld * vertexPosition;
 // OpenGL < 4.3 does not support continued preprocessor lines
 #if (MATERIAL_TYPE == TILE_MATERIAL_WAVING_LEAVES && ENABLE_WAVING_LEAVES) || (MATERIAL_TYPE == TILE_MATERIAL_WAVING_PLANTS && ENABLE_WAVING_PLANTS)
 	float disp_x;
@@ -167,7 +176,7 @@ void main(void)
 		smoothTriangleWave(animationTimer * 13.0 + tOffset)) * 0.5;
 #endif
 
-	vec4 pos = inVertexPosition;
+	vec4 pos = vertexPosition;
 #if MATERIAL_WAVING_LIQUID && ENABLE_WAVING_WATER
 	// Generate waves with Perlin-type noise.
 	// The constants are calibrated such that they roughly
@@ -187,7 +196,7 @@ void main(void)
 	// Terraverse: a small plant (client/sprigs) carries its height over its
 	// foot, in blocks, as how far its normal is longer than one: it bends in
 	// the wind from its foot up, its tips most, whatever the setting says
-	float sway = length(inVertexNormal) - 1.0;
+	float sway = length(vertexNormal) - 1.0;
 	if (sway > 0.001) {
 		vec3 at = wpos.xyz + cameraOffset;
 		float t = animationTimer * 100.0; // seconds
@@ -209,7 +218,7 @@ void main(void)
 #endif
 #if MATERIAL_TYPE == TILE_MATERIAL_WAVING_LEAVES || MATERIAL_TYPE == TILE_MATERIAL_WAVING_PLANTS
 	// Prevent z-fighting of oversized plants (not a small plant: it's its own solid shape)
-	if (length(inVertexNormal) < 1.001)
+	if (length(vertexNormal) < 1.001)
 		pos.z += fract(wpos.y * 0.1) * 0.1;
 #endif
 
@@ -218,7 +227,7 @@ void main(void)
 
 	eyeVec = -(mWorldView * pos).xyz;
 	// (a small plant's is longer: see above; some are zero, kept so)
-	vec3 unitNormal = length(inVertexNormal) > 1.001 ? normalize(inVertexNormal) : inVertexNormal;
+	vec3 unitNormal = length(vertexNormal) > 1.001 ? normalize(vertexNormal) : vertexNormal;
 #ifdef SECONDSTAGE
 	normalPass = normalize((unitNormal+1)/2);
 #endif
@@ -248,8 +257,8 @@ void main(void)
 	if (f_shadow_strength > 0.0) {
 #if MATERIAL_TYPE == TILE_MATERIAL_WAVING_PLANTS && ENABLE_WAVING_PLANTS
 		// The shadow shaders don't apply waving when creating the shadow-map.
-		// We are using the not waved inVertexPosition to avoid ugly self-shadowing.
-		vec4 shadow_pos = inVertexPosition;
+		// We are using the not waved vertexPosition to avoid ugly self-shadowing.
+		vec4 shadow_pos = vertexPosition;
 #else
 		vec4 shadow_pos = pos;
 #endif

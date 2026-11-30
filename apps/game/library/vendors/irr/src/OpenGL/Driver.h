@@ -15,6 +15,8 @@
 #include "EDriverFeatures.h"
 #include "ExtensionHandler.h"
 #include "IContextManager.h"
+#include "NearArena.h"
+#include <memory>
 
 namespace video
 {
@@ -70,6 +72,10 @@ public:
 
 	void setInstances(const SInstance *instances, u32 count) override;
 	void drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count) override;
+	SNearRange putNear(const S3DVertexNear *vertices, u32 vertexCount, const u16 *indices, u32 indexCount) override;
+	void freeNear(const SNearRange &range) override;
+	void drawNear(const SNearRun *runs, u32 count, const SInstance *instances, u32 instanceCount) override;
+	SNearHeld nearHeld() const override;
 
 	IRenderTarget *addRenderTarget() override;
 
@@ -364,6 +370,13 @@ private:
 	OGLBufferObject QuadIndexVBO = OGLBufferObject(OGLBufferObject::TARGET_IBO);
 	// Terraverse: the instances drawInstanced draws from (setInstances), written once a frame
 	OGLBufferObject InstanceVBO = OGLBufferObject(OGLBufferObject::TARGET_VBO);
+	// the instance attributes from the buffer bound, from byte `from` (drawInstanced, drawNear), and undone
+	void bindInstances(size_t from);
+	void unbindInstances();
+	// Terraverse: the blocks' meshes (putNear), and what drawNear draws them by, written each draw
+	std::unique_ptr<NearArena> Near;
+	OGLBufferObject NearInstanceVBO = OGLBufferObject(OGLBufferObject::TARGET_VBO);
+	GLuint NearCommands = 0;
 	void initQuadsIndices(u32 max_vertex_count = 65536);
 
 	u16 MaxJointTransforms = 0;

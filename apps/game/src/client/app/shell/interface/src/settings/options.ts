@@ -54,8 +54,8 @@ export const CATEGORIES: Category[] = [
     { key: "far_view_max", label: "Furthest view", note: "How far peaks show past the horizon.", kind: "slider", min: 2000, max: 64000, step: 1000, format: blocks, requires: yes("far_view") },
     { key: "far_view_debug_levels", label: "Show distant tile levels", note: "Debug: tint each distant tile by its detail level; stand-ins darker.", kind: "toggle", terms: "lod debug", requires: yes("far_view") },
   ] },
-  { id: "terrain", title: "Terrain detail", group: "World", note: "How finely the world is drawn: finer near you, coarser further off, in steps that each double.", options: [
-    { key: "voxel_pixels", label: "Smallest voxel", note: "The fewest pixels a voxel is drawn across, near and far. Smaller is finer further out, and more work.", kind: "slider", min: 2, max: 16, step: 1, format: v => `${v} px`, terms: "lod ground detail", applies: "rejoin" },
+  { id: "terrain", title: "LOD", group: "World", note: "How finely the world is drawn, land and plants alike: finer near you, coarser further off, in steps that each double. Your one control of how much is drawn.", options: [
+    { key: "voxel_pixels", label: "Smallest voxel", note: "The fewest pixels a voxel is drawn across, near and far. Smaller is finer further out, and more work.", kind: "slider", min: 2, max: 16, step: 1, format: v => `${v} px`, terms: "lod level of detail terrain ground plants trees detail", applies: "rejoin" },
   ] },
   { id: "water", title: "Water", group: "World", note: "Water near you is simulated in columns, so it sloshes and carries wakes. Further out it's drawn flat.", options: [
     { key: "water_fine", label: "Simulated water", note: "Off draws all water flat, which is cheapest.", kind: "toggle", terms: "fine waves lod", applies: "rejoin" },

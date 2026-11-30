@@ -123,13 +123,11 @@ MapNode Columns::node(const Column &c, s32 y) const
 		if (y > c.ice_end && y <= m_water_level)
 			return MapNode(b.biomes[(int)c.biome].water_top);
 		// a river's or lake's water is held at its level (the sea's is by being the sea);
-		// a river's top node filled to the sixteenth its surface reaches (sprint 122)
+		// a river's top node stands at its surface's field (rivers::Field, sprint 134), not
+		// at anything kept in the node
 		const terragen::Water kind = c.ground.kind;
 		const bool held = kind == terragen::Water::River || kind == terragen::Water::Lake;
-		if (!held)
-			return MapNode(b.water);
-		const int part = kind == terragen::Water::River && y == c.water ? c.ground.water_part : 16;
-		return MapNode(b.water, 0, fill::withPart(fill::HELD, part));
+		return held ? MapNode(b.water, 0, fill::HELD) : MapNode(b.water);
 	}
 	s32 depth = c.height - y;
 	MapNode n(b.stone); // inside the soil: painted below

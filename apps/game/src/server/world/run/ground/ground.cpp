@@ -81,10 +81,18 @@ int corner(const std::array<Column, 4> &around, size_t own)
 
 bool Top::build(int ceiling)
 {
+	// field() at each voxel's middle, in whole 32nds of a sixteenth (exact: its corners are whole, its middles at odd
+	// 32nds), rounded as lround does (halves away from zero): the same cells as the floats gave, without them (every
+	// slice of a column's ground builds its own: a block's heights were most of their time here, sprint 135)
+	const int h0 = corners[0], h1 = corners[1], h2 = corners[2], h3 = corners[3];
+	const auto rounded = [](int twice32) { return twice32 >= 0 ? (twice32 + STEPS) / (2 * STEPS) : -((-twice32 + STEPS) / (2 * STEPS)); };
 	bool crossed = false;
 	for (int x = 0; x < STEPS; x++)
 		for (int z = 0; z < STEPS; z++) {
-			const int raw = int(std::lround(field((x + 0.5f) / STEPS, (z + 0.5f) / STEPS)));
+			const int fx = 2 * x + 1, fz = 2 * z + 1; // the middle, in 32nds of the block
+			const int twice32 = x >= z ? 2 * STEPS * h0 + fx * (h1 - h0) + fz * (h3 - h1)
+					: 2 * STEPS * h0 + fz * (h2 - h0) + fx * (h3 - h2);
+			const int raw = rounded(twice32);
 			cells[x][z] = u8(std::clamp(raw, 0, ceiling));
 			// (at its base, the block under takes it, if the field may run there)
 			surface[x][z] = raw <= ceiling && (open > 0 ? raw > 0 : raw >= 0);

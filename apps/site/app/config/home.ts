@@ -34,7 +34,7 @@ export const hero = {
     title: ["A universe to", "play in."],
     lede: "A survival game on real planets, made of matter that melts, burns and flows. Then every mod, world and server the community makes on top.",
     /** The seed the page's sky and ground are drawn from */
-    code: "TF24.dGVycmE",
+    code: "TF25.dGVycmE",
 }
 
 export const facts = ["Open source", "Multiplayer", "TypeScript mods", "Agent API"]
@@ -154,7 +154,7 @@ game.commands.create(["kiln", "light"], {
     title: "Longhaul",
 
     // The star system: every planet in it is a world here
-    system: "TF24.dGVycmE",
+    system: "TF25.dGVycmE",
     worlds: { verdant: "@verdant", ember: "@ember" },
 
     settings: {
@@ -195,7 +195,7 @@ export const agents = {
         { title: "Scriptable worlds", text: "Spin up, drive, snapshot and replay." },
     ],
     transcript: [
-        { who: "agent", text: "join TF24.dGVycmE as @scout" },
+        { who: "agent", text: "join TF25.dGVycmE as @scout" },
         { who: "world", text: "spawned · temperate coast · 14:20 local" },
         { who: "agent", text: "look for: copper ore within 200 m" },
         { who: "world", text: "malachite in a granite contact · 82 m NE · 12 m down" },

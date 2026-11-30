@@ -141,6 +141,9 @@ struct Flow
 	                      // past `rise`'s bound it's over its banks, a flood (server/lakes.cpp spreads it)
 };
 
+// A grid river's channel's depth mid-stream (blocks), as terragen cuts it for its width (blocks)
+double channelDepth(double width);
+
 // `ground` is terragen's column at `at` (its water a river's or a lake's).
 // A grid river's flow is its run's cell's; a stream's, its own cell's
 // runoff over the stream's catchment; a lake stands at its level. Depth

@@ -70,7 +70,7 @@ void TestFar::runTests(IGameDef *gamedef)
 static Horizon horizon()
 {
 	Horizon h;
-	h.code = "TF24.dGVycmE";
+	h.code = "TF25.dGVycmE";
 	h.water_level = 1;
 	terra::Blocks &b = h.content.blocks;
 	content_t next = 100;

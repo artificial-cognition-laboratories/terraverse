@@ -103,6 +103,9 @@ struct Tile
 	Cell &at(s32 i, s32 j) { return cells[(size_t)(j + 1) * (TILE + 2) + (i + 1)]; }
 };
 
+// A body's world code: the horizon's is the home's, another's found from it (its system's)
+terragen::WorldCode codeOf(const Horizon &horizon, const planet::Atlas &atlas, int body);
+
 /*
 	Builds tiles of one body of a planet. Const and thread-safe: workers
 	share one. Each cell is the column of the atlas cell it stands for.

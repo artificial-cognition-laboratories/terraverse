@@ -4,6 +4,7 @@
 #pragma once
 
 #include "irr_ptr.h"
+#include "src/client/render/map/mesh/near_held.h"
 #include "library/base/irrlichttypes_bloated.h"
 #include "library/life/flora/forest/forest.h"
 #include "library/life/flora/derive/mesh.h"
@@ -18,6 +19,7 @@
 #include <set>
 #include <thread>
 #include <tuple>
+#include <unordered_map>
 #include <vector>
 
 class IShaderSource;
@@ -44,7 +46,7 @@ public:
 	{
 		IShaderSource *shaders;
 		ITextureSource *textures;
-		bool instancing; // the driver draws instances (EVDF_INSTANCING): instanced() is a material
+		video::IVideoDriver *driver; // instanced() is a material where it draws instances; meshes kept in its near arena too
 	};
 	explicit Catalogue(Opts o);
 	~Catalogue();
@@ -76,6 +78,9 @@ public:
 	const video::SMaterial &material() const { return m_material; }
 	// The material its buffers are drawn with as instances (IVideoDriver::drawInstanced); none if the driver can't.
 	const video::SMaterial *instanced() const { return m_instanced ? &*m_instanced : nullptr; }
+	// A mesh get() handed out, as it's kept in the driver's near arena (drawn with instanced() by drawNear); none if
+	// it isn't, or it's been let go of.
+	const NearHeld *near(const scene::IMesh *mesh) const;
 	// Makes buffers of what the worker's finished, and lets go of meshes unasked for a while.
 	void step(float dtime);
 	// Changes each time a mesh is made or let go of (what get() hands out may differ)
@@ -87,6 +92,7 @@ private:
 	struct Kept
 	{
 		irr_ptr<scene::SMesh> mesh; // none while it's being made
+		std::shared_ptr<const NearHeld> near; // the mesh in the near arena, if it can be
 		std::shared_ptr<const Made> made;
 		float idle = 0;             // s since it was last asked for
 	};
@@ -100,6 +106,8 @@ private:
 	std::optional<video::SMaterial> m_instanced;
 	std::optional<video::SMaterial> m_bent;
 	std::map<Key, Kept> m_meshes;
+	video::IVideoDriver *m_driver;
+	std::unordered_map<const scene::IMesh *, const NearHeld *> m_near; // (each a Kept's)
 	// the worker's: what's asked, what's made
 	std::mutex m_lock;
 	std::condition_variable m_wake;

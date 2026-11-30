@@ -14,6 +14,10 @@
 	reads the blocks round it, and a block arriving asks for its 45 neighbours'
 	too, so as the map streams in the same block was read dozens of times in a
 	frame: up to tens of ms of one packet.
+	And held till the blocks round it are here (sprint 134): its ground's shape
+	reads them, so each that came after it made it again, dozens of meshes a
+	block while moving (32 757 in a session's report). Held at most HOLD: at
+	the edge of what's loaded a neighbour may never come.
 */
 class MeshAsks
 {
@@ -28,16 +32,18 @@ public:
 	// if there's nothing in it to show).
 	void ask(v3s16 p, bool ack, bool neighbor);
 	// Queues what's asked through `queue` (the block, ack, neighbor), nearest `camera` (a block) first, till the
-	// frame's time's spent; whether any was.
-	bool flush(v3s16 camera, const std::function<void(v3s16, bool, bool)> &queue);
+	// frame's time's spent; one not yet `ready` (its neighbours not all here) kept, up to HOLD. Whether any was queued.
+	bool flush(v3s16 camera, const std::function<bool(v3s16)> &ready, const std::function<void(v3s16, bool, bool)> &queue);
 	// Forgets what's asked (`acked` too, or only what the server isn't waiting on).
 	void clear(bool acked);
 	size_t size() const { return m_asked.size(); }
 
 private:
+	static constexpr std::chrono::milliseconds HOLD{ 300 };
 	struct Asked
 	{
 		bool ack, neighbor;
+		std::chrono::steady_clock::time_point since; // first asked
 	};
 	Opts o;
 	std::unordered_map<v3s16, Asked> m_asked;

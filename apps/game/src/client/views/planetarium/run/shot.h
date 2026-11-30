@@ -50,6 +50,6 @@ inline constexpr double PLAY_ALTITUDE = 2.67, PLAY_OFF = 2.0944; // radii; 120°
 // the same sky the planetarium shows. The planet pulled back into the lower
 // left corner, most of it in view; the star well into the upper right, so its
 // light crosses the whole picture and lights the planet's near edge.
-inline constexpr Shot HOME_SHOT{ "TF24.dGVycmE", 0.25, 3.6, { -0.78f, -0.72f }, { 0.82f, 0.78f }, 1.9, 0.5f };
+inline constexpr Shot HOME_SHOT{ "TF25.dGVycmE", 0.25, 3.6, { -0.78f, -0.72f }, { 0.82f, 0.78f }, 1.9, 0.5f };
 
 } // namespace planetarium

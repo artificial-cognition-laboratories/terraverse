@@ -31,6 +31,7 @@ void bodies(Context &c);
 void far(Context &c);
 void terragen(Context &c);
 void interactProbe(Context &c);
+void river(Context &c);
 
 namespace {
 
@@ -40,7 +41,7 @@ const std::map<std::string, void (*)(Context &)> &probes()
 		{ "mods", mods }, { "matter", matter }, { "atlas-dig", atlasDig }, { "atlas-debug", atlasDebug },
 		{ "atlas-world", atlasWorld }, { "atlas-land", atlasLand }, { "atlas-seams", atlasSeams },
 		{ "window", window }, { "bodies", bodies }, { "far", far }, { "terragen", terragen },
-		{ "interact", interactProbe },
+		{ "interact", interactProbe }, { "river", river },
 	};
 	return all;
 }

@@ -10,6 +10,7 @@
 #include "library/world/terragen/src/system/system.h"
 #include "library/world/terragen/src/world.h"
 #include "library/world/rivers/basin.h"
+#include "library/world/rivers/field.h"
 #include "library/world/rivers/rivers.h"
 #include "library/world/weather/weather.h"
 #include "library/base/irr_v3d.h"
@@ -58,9 +59,12 @@ struct ServerTerra
 		s16 rise = 0;    // sixteenths
 		u8 speed = 0;    // nodes/s × 40
 		u8 way = 0;      // the way it runs, 1..255 round from +x toward +z (0: none, a lake or unknown)
+		std::vector<s32> cells; // the grid cells whose rises its river's surface is blended from (sprint 134)
 	};
 	std::unordered_map<v3s16, RiverBlock> river_blocks;
 	std::unordered_map<u16, std::unordered_map<v3s16, u32>> river_sent; // per peer: what it was sent
+	std::unordered_map<u16, std::unordered_map<s32, rivers::Rise>> rise_sent; // per peer: each cell's rise it was sent
+	std::unique_ptr<rivers::Field> river_field; // the rivers' surface over the map (sprint 134), made on first use
 	// lakes a river was dammed into (sprint 115, phase 5: server/lakes.cpp)
 	struct Lake
 	{
@@ -173,6 +177,10 @@ class Server;
 // Each player is sent the flow of the rivers in the map blocks round them
 // that changed since they were last told (sprint 115: TOCLIENT_RIVERS)
 void terraSendRivers(Server *server);
+// The rivers' surface over the map (sprint 134: rivers::Field), none where terra didn't make the world
+const rivers::Field *terraRiverField(Server *server);
+// Each cell's rise now, as the field's read with (none before the weather's opened: as generated)
+rivers::RiseOf terraRiseOf(Server *server);
 // m³/s of the river whose water is at `node` now, in the blocks (rivers::Flow::local;
 // 0: none, a lake, or no rivers yet)
 double terraRiverDischarge(Server *server, v3s16 node);

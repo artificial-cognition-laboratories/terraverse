@@ -25,6 +25,7 @@
 #include "src/shared/util/timing/tracy_wrapper.h"
 #include "src/client/render/renderingengine.h"
 
+#include <algorithm>
 #include <queue>
 #include "library/trace/owned.h"
 #include "library/trace/trace.h" // TEMP(2026-11-19): the draw list's phases, measured
@@ -195,7 +196,7 @@ ClientMap::ClientMap(
 	m_rendering_engine(rendering_engine),
 	m_control(control),
 	m_near(NearMeshes::Opts{ /* client */ *client }),
-	m_drawlist(MapBlockComparer(v3s16(0,0,0)))
+	m_drawlist()
 {
 
 	/*
@@ -426,6 +427,7 @@ private:
 
 void ClientMap::clearDrawList()
 {
+	m_building.reset(); // Terraverse: a list being made is made again from scratch
 	for (auto &i : m_drawlist) {
 		MapBlock *block = i.second;
 		block->refDrop();
@@ -442,10 +444,59 @@ void ClientMap::clearDrawList()
 void ClientMap::updateDrawList()
 {
 	ScopeProfiler sp(g_profiler, "CM::updateDrawList()", SPT_AVG);
-
-	const u64 t_clear = trace::now(); // TEMP(2026-11-19)
+	if (!useLoopsCuller()) {
+		updateDrawListWalked();
+		return;
+	}
+	// Terraverse: the loops culler's list made a share a frame (DrawListBuild); the last one drawn till it's done
+	constexpr auto STEP = std::chrono::microseconds(2000);
+	const v3s16 cam_pos_nodes = floatToInt(m_camera_position, BS);
+	if (!m_building) {
+		m_needs_update_drawlist = false;
+		m_meshes_changed = false;
+		v3s16 p_blocks_min, p_blocks_max;
+		getBlocksInViewRange(cam_pos_nodes, &p_blocks_min, &p_blocks_max);
+		const MeshGrid mesh_grid = m_client->getMeshGrid();
+		// (none with chunks of 4 or more, nor on a planet: drawn curved, the flat map's rays don't say what's hidden;
+		// nor with the camera in the ground, flying through)
+		bool occlusion = mesh_grid.cell_size < 4 && !m_client->getAtlas() && m_enable_raytraced_culling;
+		if (m_control.allow_noclip) {
+			MapNode n = getNode(cam_pos_nodes);
+			if (n.getContent() == CONTENT_IGNORE || NDT_solidness[m_nodedef->get(n).drawtype] == 2)
+				occlusion = false;
+		}
+		const u16 cell = mesh_grid.cell_size;
+		m_building = std::make_unique<DrawListBuild>(DrawListBuild::Opts{ /*sectors*/ m_sectors, /*atlas*/ atlasView(),
+				/*range_all*/ m_control.range_all, /*wanted_range*/ (f32)m_control.wanted_range, /*camera*/ m_camera_position,
+				/*camera_offset*/ m_camera_offset, /*box_min*/ p_blocks_min, /*box_max*/ p_blocks_max, /*grid*/ mesh_grid,
+				/*occluded*/ occlusion ? std::function<bool(MapBlock *)>([this, cell, cam_pos_nodes](MapBlock *b) {
+					return isMeshOccluded(b, cell, cam_pos_nodes);
+				}) : nullptr,
+				/*block*/ [this](v3s16 p) { return getBlockNoCreateNoEx(p); } });
+	}
+	if (!m_building->step(std::chrono::steady_clock::now() + STEP, m_client->getCamera()->getFrustumCuller()))
+		return;
+	DrawListBuild::Made made = m_building->take(getContainerPos(cam_pos_nodes, MAP_BLOCKSIZE));
+	m_building.reset();
+	const bool wanted = m_needs_update_drawlist; // (asked for again meanwhile: kept asked)
 	clearDrawList();
-	trace::count("Draw list: clear [us]", (trace::now() - t_clear) / 1000.0, trace::Fold::Max);
+	m_needs_update_drawlist = wanted;
+	m_drawlist = std::move(made.drawlist);
+	m_keeplist = std::move(made.keeplist);
+	m_coverage.take(std::move(made.coverage));
+	g_profiler->avg("MapBlocks in range [#]", made.in_range);
+	g_profiler->avg("MapBlocks loaded [#]", made.loaded);
+	trace::owned("Map: client blocks (estimated)", (u64)made.loaded * (sizeof(MapBlock) + MAP_BLOCKSIZE * MAP_BLOCKSIZE * MAP_BLOCKSIZE * sizeof(MapNode)), made.loaded);
+	trace::count("Draw list: drawn [#]", m_drawlist.size(), trace::Fold::Max);
+	g_profiler->avg("MapBlocks occlusion culled [#]", made.occlusion_culled);
+	g_profiler->avg("MapBlocks frustum culled [#]", made.frustum_culled);
+	g_profiler->avg("MapBlocks drawn [#]", m_drawlist.size());
+}
+
+// The BFS culler's list, all in one go (off a planet: it walks only what's seen)
+void ClientMap::updateDrawListWalked()
+{
+	clearDrawList();
 
 	m_needs_update_drawlist = false;
 	m_meshes_changed = false;
@@ -469,7 +520,6 @@ void ClientMap::updateDrawList()
 	// Terraverse: nor on a planet, where the world is drawn curved and the
 	//   flat map's rays don't say what's hidden
 	bool occlusion_culling_enabled = mesh_grid.cell_size < 4 && !m_client->getAtlas();
-	AtlasView *atlas = atlasView(); // Terraverse: each block where the eye sees it
 	if (m_control.allow_noclip) {
 		MapNode n = getNode(cam_pos_nodes);
 		if (n.getContent() == CONTENT_IGNORE || NDT_solidness[m_nodedef->get(n).drawtype] == 2)
@@ -478,7 +528,6 @@ void ClientMap::updateDrawList()
 
 	const v3s16 camera_block = getContainerPos(cam_pos_nodes, MAP_BLOCKSIZE);
 	assert(m_drawlist.empty());
-	m_drawlist = decltype(m_drawlist)(MapBlockComparer(camera_block));
 	m_coverage.clear();
 
 	auto is_frustum_culled = m_client->getCamera()->getFrustumCuller();
@@ -490,164 +539,14 @@ void ClientMap::updateDrawList()
 
 	const auto &add_to_drawlist = [this] (MapBlock *block) {
 		block->refGrab();
-		auto res = m_drawlist.emplace(block->getPos(), block);
-		(void)res;
-		assert(res.second); // must not already exist
+		m_drawlist.emplace_back(block->getPos(), block);
 	};
 
 	// Set of mesh holding blocks, will be transferred to m_drawlist
 	std::set<v3s16> shortlist;
 
-	// Perform occlusion culling to determine visible blocks
-	if (useLoopsCuller()) {
-		// Number of blocks currently loaded by the client
-		u32 blocks_loaded = 0;
-		// Number of blocks in rendering range
-		u32 blocks_in_range = 0;
-		assert(m_keeplist.empty());
-		u64 t_transform = 0, t_coverage = 0, t_list = 0; // TEMP(2026-11-19): ns in each phase
-		const u64 t_loop = trace::now();
-
-		for (auto &sector_it : m_sectors) {
-			const MapSector *sector = sector_it.second;
-			v2s16 sp = sector->getPos();
-
-			blocks_loaded += sector->size();
-			if (!m_control.range_all && !atlas) {
-				if (sp.X < p_blocks_min.X || sp.X > p_blocks_max.X ||
-						sp.Y < p_blocks_min.Z || sp.Y > p_blocks_max.Z)
-					continue;
-			}
-			// Terraverse: on a planet the flat map's box doesn't say what's in
-			// range (a seam brings a far region near), but where the column is
-			// seen does: one of its own blocks (loaded, so charted; one at the
-			// camera's height mostly wasn't, and nothing was skipped) placed,
-			// less the column's height either way of it, clearly past the
-			// range, and the column's skipped whole. Asking every loaded block
-			// (thousands, a hundred in range) was the draw list's spikes.
-			if (!m_control.range_all && atlas && !sector->empty()) {
-				const auto &blocks = sector->getBlocks();
-				s16 low = blocks.begin()->first, high = low;
-				for (const auto &entry : blocks) {
-					low = std::min(low, entry.first);
-					high = std::max(high, entry.first);
-				}
-				const s16 y = blocks.begin()->first;
-				const v3f middle((MAP_BLOCKSIZE * 0.5f - 0.5f) * BS);
-				const std::optional<v3f> seen = atlas->where(v3s16(sp.X, y, sp.Y), middle);
-				// the column's height from that block, a block's reach, and some (the planet's curve)
-				const f32 tall = (f32)std::max(y - low, high - y) * MAP_BLOCKSIZE * BS;
-				const f32 reach = m_control.wanted_range * BS + tall + 3 * MAP_BLOCKSIZE * BS;
-				if (seen && (*seen + intToFloat(m_camera_offset, BS)).getDistanceFrom(m_camera_position) > reach)
-					continue;
-			}
-			trace::count("Draw list: columns visited [#]", 1, trace::Fold::Sum);
-
-			// Loop through blocks in sector
-			for (const auto &entry : sector->getBlocks()) {
-				MapBlock *block = entry.second.get();
-				MapBlockMesh *mesh = block->mesh;
-
-				// Calculate the coordinates for range and frustum culling
-				v3f mesh_sphere_center;
-				f32 mesh_sphere_radius;
-
-				v3s16 block_pos = block->getPos();
-				v3s16 block_pos_nodes = block->getPosRelative();
-
-				if (mesh) {
-					mesh_sphere_center = intToFloat(block_pos_nodes, BS)
-							+ mesh->getBoundingSphereCenter();
-					mesh_sphere_radius = mesh->getBoundingRadius();
-				} else {
-					mesh_sphere_center = intToFloat(block_pos_nodes, BS)
-							+ v3f((MAP_BLOCKSIZE * 0.5f - 0.5f) * BS);
-					mesh_sphere_radius = 0.0f;
-				}
-
-				if (atlas) {
-					// where the eye sees it (the scene's frame, then absolute)
-					const u64 t0 = trace::now();
-					const v3f local = mesh ? mesh->getBoundingSphereCenter()
-							: v3f((MAP_BLOCKSIZE * 0.5f - 0.5f) * BS);
-					const std::optional<v3f> seen = atlas->where(block_pos, local);
-					t_transform += trace::now() - t0;
-					if (!seen)
-						continue;
-					mesh_sphere_center = *seen + intToFloat(m_camera_offset, BS);
-				}
-
-				// First, perform a simple distance check (on an atlas, where the block is drawn).
-				const f32 distance = mesh_sphere_center.getDistanceFrom(m_camera_position);
-				if (!m_control.range_all && distance > m_control.wanted_range * BS + mesh_sphere_radius)
-					continue; // Out of range, skip.
-
-				// Keep the block alive as long as it is in range.
-				block->resetUsageTimer();
-				blocks_in_range++;
-				// Terraverse: the near world's here (once it has what to draw), the far view's past it
-				if (atlas && (mesh || block->isAir())) {
-					const u64 t0 = trace::now();
-					m_coverage.add(block_pos);
-					t_coverage += trace::now() - t0;
-				}
-
-				// Frustum culling
-				// Only do coarse culling here, to account for fast camera movement.
-				// This is needed because this function is not called every frame.
-				float frustum_cull_extra_radius = 30.0f * BS;
-				if (is_frustum_culled(mesh_sphere_center,
-						mesh_sphere_radius + frustum_cull_extra_radius)) {
-					blocks_frustum_culled++;
-					continue;
-				}
-
-				// Raytraced occlusion culling - send rays from the camera to the block's corners
-				if (!m_control.range_all && occlusion_culling_enabled && m_enable_raytraced_culling &&
-						block &&
-						isMeshOccluded(block, mesh_grid.cell_size, cam_pos_nodes)) {
-					blocks_occlusion_culled++;
-					continue;
-				}
-
-				if (mesh_grid.cell_size > 1) {
-					// Block meshes are stored in the corner block of a chunk
-					// (where all coordinate are divisible by the chunk size)
-					// Deduplicate and add them later
-					shortlist.emplace(mesh_grid.getMeshPos(block_pos));
-					// All other blocks we can add to m_keeplist right away
-					if (!mesh_grid.isMeshPos(block_pos) || !mesh) {
-						m_keeplist.push_back(block);
-						block->refGrab();
-					}
-				} else {
-					if (mesh) {
-						// add directly to the drawlist
-						const u64 t0 = trace::now();
-						add_to_drawlist(block);
-						t_list += trace::now() - t0;
-					} else { // ...or to m_keeplist
-						m_keeplist.push_back(block);
-						block->refGrab();
-					}
-				}
-			}
-		}
-
-		g_profiler->avg("MapBlocks in range [#]", blocks_in_range);
-		g_profiler->avg("MapBlocks loaded [#]", blocks_loaded);
-		// an estimate: each block's nodes at full size (a block of one node holds less; meshes aren't in it)
-		trace::owned("Map: client blocks (estimated)", (u64)blocks_loaded * (sizeof(MapBlock) + MAP_BLOCKSIZE * MAP_BLOCKSIZE * MAP_BLOCKSIZE * sizeof(MapNode)), blocks_loaded);
-		m_coverage.done();
-		// TEMP(2026-11-19): where the draw list's time goes
-		trace::count("Draw list: loop [us]", (trace::now() - t_loop) / 1000.0, trace::Fold::Max);
-		trace::count("Draw list: transform [us]", t_transform / 1000.0, trace::Fold::Max);
-		trace::count("Draw list: coverage [us]", t_coverage / 1000.0, trace::Fold::Max);
-		trace::count("Draw list: insert [us]", t_list / 1000.0, trace::Fold::Max);
-		trace::count("Draw list: blocks loaded [#]", blocks_loaded, trace::Fold::Max);
-		trace::count("Draw list: blocks in range [#]", blocks_in_range, trace::Fold::Max);
-		trace::count("Draw list: drawn [#]", m_drawlist.size(), trace::Fold::Max);
-	} else {
+	// (the loops culler's: made a share a frame, updateDrawList)
+	{
 		// Blocks visited by the algorithm
 		u32 blocks_visited = 0;
 		// Block sides that were not traversed
@@ -846,6 +745,11 @@ void ClientMap::updateDrawList()
 		MapBlock *block = getBlockNoCreateNoEx(pos);
 		if (block && block->mesh)
 			add_to_drawlist(block);
+	}
+	{
+		const MapBlockComparer far_first(camera_block);
+		std::sort(m_drawlist.begin(), m_drawlist.end(),
+				[&](const auto &a, const auto &b) { return far_first(a.first, b.first); });
 	}
 
 	g_profiler->avg("MapBlocks occlusion culled [#]", blocks_occlusion_culled);
@@ -1141,6 +1045,29 @@ static void atlasBuffersToDrawOrder(const MeshBufListMaps::MeshBufList &list, Dr
 		draw_order[draw_order_pre].m_reuse_material = false;
 }
 
+// Terraverse: the list's buffers in the near arena gathered into their batch (each block where the eye sees it), the
+// rest left to be drawn alone; one with no place on an atlas is left, as atlasBuffersToDrawOrder passes it by
+template <typename F>
+static void batchBuffers(MeshBufListMaps::MeshBufList &list, NearDraws &batched, AtlasView *atlas, F get_world_pos)
+{
+	list.erase(std::remove_if(list.begin(), list.end(), [&] (const MeshBufListMaps::MeshBuf &b) {
+		if (atlas) {
+			const core::matrix4 *w = atlas->transform(b.first);
+			return w && batched.add(b.second, *w);
+		}
+		core::matrix4 at;
+		at.setTranslation(get_world_pos(b.first));
+		return batched.add(b.second, at);
+	}), list.end());
+}
+
+NearDraws &ClientMap::batched()
+{
+	if (!m_batched)
+		m_batched = std::make_unique<NearDraws>(NearDraws::Opts{ /*shaders*/ *m_client->getShaderSource() });
+	return *m_batched;
+}
+
 void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 {
 	ZoneScoped;
@@ -1252,12 +1179,25 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 		} else {
 			// Otherwise, group them
 			grouped_buffers.addFromBlock(block_pos, block_mesh, driver);
+			// Terraverse: and its ground drawn from its heights (sprint 135)
+			if (const march::Drawn *ground = block_mesh->ground()) {
+				if (!m_ground)
+					m_ground = std::make_unique<march::Pass>(march::Pass::Opts{ /*shaders*/ *m_client->getShaderSource(),
+							/*voxel_pixels*/ g_settings->getFloat("voxel_pixels") });
+				core::matrix4 at;
+				if (!world)
+					at.setTranslation(get_block_wpos(block_pos));
+				m_ground->add(world ? *world : at, *ground);
+			}
 		}
 	}
 
 	assert(!is_transparent_pass || grouped_buffers.empty());
 	for (auto &map : grouped_buffers.maps) {
 		for (auto &list : map) {
+			batchBuffers(list.second, batched(), atlas, get_block_wpos);
+			if (list.second.empty())
+				continue;
 			if (atlas) {
 				atlasBuffersToDrawOrder(list.second, draw_order, *atlas);
 				continue;
@@ -1280,31 +1220,33 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 	// Render all mesh buffers in order
 	drawcall_count += draw_order.size();
 
+	const auto ready = [this] (video::SMaterial &material) {
+		// Apply filter settings
+		material.forEachTexture([this] (auto &tex) {
+			setMaterialFilters(tex, m_cache_bilinear_filter, m_cache_trilinear_filter,
+					m_cache_anistropic_filter);
+		});
+		material.Wireframe = m_control.show_wireframe;
+
+		// pass the shadow map texture to the buffer texture
+		ShadowRenderer *shadow = m_rendering_engine->get_shadow_renderer();
+		if (shadow && shadow->is_active()) {
+			auto &layer = material.TextureLayers[ShadowRenderer::TEXTURE_LAYER_SHADOW];
+			layer.Texture = shadow->get_texture();
+			layer.TextureWrapU = video::E_TEXTURE_CLAMP::ETC_CLAMP_TO_EDGE;
+			layer.TextureWrapV = video::E_TEXTURE_CLAMP::ETC_CLAMP_TO_EDGE;
+			// Do not enable filter on shadow texture to avoid visual artifacts
+			// with colored shadows.
+			// Filtering is done in shader code anyway
+			layer.MinFilter = video::ETMINF_NEAREST_MIPMAP_NEAREST;
+			layer.MagFilter = video::ETMAGF_NEAREST;
+			layer.AnisotropicFilter = 0;
+		}
+	};
 	for (auto &descriptor : draw_order) {
 		if (!descriptor.m_reuse_material) {
 			auto &material = descriptor.getMaterial();
-
-			// Apply filter settings
-			material.forEachTexture([this] (auto &tex) {
-				setMaterialFilters(tex, m_cache_bilinear_filter, m_cache_trilinear_filter,
-						m_cache_anistropic_filter);
-			});
-			material.Wireframe = m_control.show_wireframe;
-
-			// pass the shadow map texture to the buffer texture
-			ShadowRenderer *shadow = m_rendering_engine->get_shadow_renderer();
-			if (shadow && shadow->is_active()) {
-				auto &layer = material.TextureLayers[ShadowRenderer::TEXTURE_LAYER_SHADOW];
-				layer.Texture = shadow->get_texture();
-				layer.TextureWrapU = video::E_TEXTURE_CLAMP::ETC_CLAMP_TO_EDGE;
-				layer.TextureWrapV = video::E_TEXTURE_CLAMP::ETC_CLAMP_TO_EDGE;
-				// Do not enable filter on shadow texture to avoid visual artifacts
-				// with colored shadows.
-				// Filtering is done in shader code anyway
-				layer.MinFilter = video::ETMINF_NEAREST_MIPMAP_NEAREST;
-				layer.MagFilter = video::ETMAGF_NEAREST;
-				layer.AnisotropicFilter = 0;
-			}
+			ready(material);
 
 			driver->setMaterial(material);
 			++material_swaps;
@@ -1317,6 +1259,9 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 		descriptor.place(driver, m);
 
 		vertex_count += descriptor.draw(driver);
+	}
+	if (!is_transparent_pass) {
+		batched().draw(driver, ready); // Terraverse: the arena's, a call a material
 	}
 
 	g_profiler->avg(prefix + "draw meshes [ms]", tt_draw.stop(true));
@@ -1344,6 +1289,8 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 
 	if (pass == scene::ESNRP_TRANSPARENT) {
 		g_profiler->avg("renderMap(): transparent buffers [#]", draw_order.size());
+	} else if (m_ground) {
+		m_ground->draw(driver, (float)RenderingEngine::getWindowSize().Y, m_client->getCamera()->getFovY()); // Terraverse
 	}
 
 	g_profiler->avg(prefix + "vertices drawn [#]", vertex_count);
@@ -1599,6 +1546,8 @@ void ClientMap::PrintInfo(std::ostream &out)
 void ClientMap::renderMapShadows(video::IVideoDriver *driver,
 		ModifyMaterialCallback cb, s32 pass, int frame, int total_frames)
 {
+	TF_ZONE("Map: shadows"); // Terraverse
+	gpu::Zone gpu("Map: shadows");
 	bool is_transparent_pass = pass != scene::ESNRP_SOLID;
 	std::string prefix;
 	if (is_transparent_pass)
@@ -1665,6 +1614,9 @@ void ClientMap::renderMapShadows(video::IVideoDriver *driver,
 
 	for (auto &map : grouped_buffers.maps) {
 		for (auto &list : map) {
+			batchBuffers(list.second, batched(), atlas, get_block_wpos);
+			if (list.second.empty())
+				continue;
 			if (atlas) {
 				atlasBuffersToDrawOrder(list.second, draw_order, *atlas);
 				continue;
@@ -1708,6 +1660,10 @@ void ClientMap::renderMapShadows(video::IVideoDriver *driver,
 		descriptor.place(driver, m);
 		vertex_count += descriptor.draw(driver);
 	}
+	// Terraverse: the arena's, a call a material, each made the shadow's as the rest
+	batched().draw(driver, [&] (video::SMaterial &material) {
+		cb(material, translucent_foliage && CONTAINS(leaves_material, material.MaterialType));
+	});
 
 	// restore the driver material state
 	video::SMaterial clean;

@@ -112,8 +112,12 @@ double WorldMatter::surface(Pos p, int depth) const
 			return NAN;
 		if (k.leveled)
 			share = k.fill * m_ground.level(p);
-		else if (!k.air && k.state == State::Liquid)
-			share = 1; // a block of liquid (the sea's)
+		else if (!k.air && k.state == State::Liquid) {
+			// a block of liquid: the sea's full; a river's held at its surface (sprint 134: asleep, read full,
+			// the ground beside it filled to the node's top and spilled on up the bank)
+			const std::optional<double> held = m_ground.held ? m_ground.held(p) : std::nullopt;
+			share = held ? *held : 1;
+		}
 		else
 			share = m_ground.fill(p).share;
 	}

@@ -42,6 +42,7 @@ private:
 	void pushOne(const Mover &m, v3f v, float dtime);
 	void pipes(int t, float dt, float L);
 	void move(int t, float dt, float L);
+	void smooth(const std::vector<int> &awake);
 	void carry(const std::vector<int> &awake, float dt);
 	void settle(int t, float dt, v3f camera);
 

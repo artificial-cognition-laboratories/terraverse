@@ -47,7 +47,7 @@ public:
 	// that arrived), taken; levels glide; blocks unloaded are let go. Whether
 	// the day's light changed (each tile's drawn again by it).
 	bool begin(const std::unordered_set<v3s16> &changed, const std::unordered_set<v3s16> &ground, ClientMap &map,
-			const Rivers &rivers, v3f camera, u32 daynight, float dtime);
+			const HeldWater &held, v3f camera, u32 daynight, float dtime);
 	// Blocks whose liquid the grid let go of (drawn again at once, else a gap)
 	// and took (drawn again too: till the flat mesh lets go of it both draw it)
 	void letGo(const std::vector<v3s16> &blocks);
@@ -92,7 +92,7 @@ private:
 	std::unordered_set<v3s16> m_reflat;  // to draw again: the grid took their liquid, or the last frame ran out of time
 	std::unordered_set<v3s16> m_unowned; // ... the grid let go of it: drawn again at once (else a gap)
 	v3f m_camera;
-	const Rivers *m_rivers = nullptr; // this frame's: a river's top stands at its block's rise
+	HeldWater m_held; // this frame's: a river's top stands at its field, a lake's at its block's rise
 	// how far the map's blocks are drawn (nodes): past it the far view draws
 	// the sea, so the flat sea stops where they do
 	float m_range = 0;

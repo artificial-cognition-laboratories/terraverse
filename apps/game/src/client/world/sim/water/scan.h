@@ -57,6 +57,7 @@ private:
 	void tile(int t, ClientMap &map, const Frame &f, Handover &handover);
 	// Nothing: a block not here yet, before anything was found
 	std::optional<Found> node(v3s16 at, s16 hi, s16 lo, ClientMap &map, const Frame &f) const;
+	std::optional<v3s16> riverBeside(s16 x, s16 z, ClientMap &map, const Frame &f, Found &out) const;
 
 	const NodeDefManager &m_ndef;
 	Grid &m_grid;

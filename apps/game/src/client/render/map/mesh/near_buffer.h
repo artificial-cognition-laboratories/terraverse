@@ -8,7 +8,9 @@
 #include <IMeshBuffer.h>
 #include <IVertexBuffer.h>
 #include <S3DVertex.h>
+#include <IVideoDriver.h>
 #include <SMaterial.h>
+#include <optional>
 #include <vector>
 
 /*
@@ -26,6 +28,12 @@
 	nothing the shader reads: every normal of length one or none (a small
 	plant's longer one is its height), texture coordinates a half holds closely.
 */
+// A vertex packed as a block's are kept (S3DVertexNear), if packing changes nothing the shader reads (exact).
+namespace nearpack {
+bool exact(const video::S3DVertex &v);
+video::S3DVertexNear packed(const video::S3DVertex &v);
+} // namespace nearpack
+
 class NearVertices final : public scene::IVertexBuffer
 {
 public:
@@ -50,6 +58,7 @@ public:
 	void useSwSkinning() override;
 
 	void release(); // the card's copy the only one now
+	const video::S3DVertexNear *near() const { return m_packed ? m_near.data() : nullptr; }
 	bool released() const { return m_released; }
 	size_t ram() const; // what it holds in RAM still
 
@@ -116,14 +125,21 @@ public:
 	void release();
 	bool released() const { return m_indices->released(); }
 	// On the card still (the driver lets a buffer go unused for long).
-	bool held() const { return m_vertices->Link && m_indices->Link; }
+	bool held() const { return m_placed || (m_vertices->Link && m_indices->Link); }
 	size_t ram() const; // what it holds in RAM still
 	size_t bytes() const; // its whole mesh's
 	bool packed() const { return m_vertices->getType() == video::EVT_NEAR; }
+	// Put in the driver's near arena and let go of in RAM, if it's packed and the driver keeps one
+	// (EVDF_NEAR_ARENA): drawn from there by drawNear, never by Irrlicht's own draw. Freed from it with this.
+	void place(video::IVideoDriver *driver);
+	// where it lies in the arena, if placed
+	const std::optional<video::IVideoDriver::SNearRange> &placed() const { return m_placed; }
 
 private:
 	NearVertices *m_vertices;
 	NearIndices *m_indices;
 	core::aabbox3df m_box{ v3f() };
 	scene::E_PRIMITIVE_TYPE m_primitive = scene::EPT_TRIANGLES;
+	video::IVideoDriver *m_arena = nullptr; // (not owned: the driver outlives the map's meshes)
+	std::optional<video::IVideoDriver::SNearRange> m_placed;
 };

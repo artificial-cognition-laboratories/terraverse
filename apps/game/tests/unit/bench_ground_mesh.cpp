@@ -4,11 +4,13 @@
 #include "tests/unit/test.h"
 
 #include "tests/unit/mesh_gamedef.h"
+#include "src/client/render/map/mesh/coarsen.h"
 #include "src/client/render/map/mesh/collector.h"
 #include "src/client/render/map/mesh/content_mapblock.h"
 #include <chrono>
 #include <cmath>
 #include <iostream>
+#include <random>
 
 /*
 	What meshing a block of natural ground costs (the shovel's lag, sprint
@@ -23,6 +25,7 @@ public:
 	const char *getName() { return "BenchGroundMesh"; }
 
 	void runTests(IGameDef *gamedef);
+	void testLevelsAreCoarsened();
 
 	void benchDiagonalSlope();
 };
@@ -31,7 +34,33 @@ static BenchGroundMesh g_test_instance;
 
 void BenchGroundMesh::runTests(IGameDef *gamedef)
 {
+	TEST(testLevelsAreCoarsened);
 	TEST(benchDiagonalSlope);
+}
+
+// The heights' levels (detail::eachLevel, made from each other) are exactly the mesher's (detail::coarsen, each from
+// the finest), on tops of every kind of roughness
+void BenchGroundMesh::testLevelsAreCoarsened()
+{
+	std::mt19937 rng(135);
+	for (int run = 0; run < 2000; run++) {
+		ground::Top t{};
+		const int spread = 1 + run % 32;
+		for (int i = 0; i < ground::STEPS; i++)
+			for (int j = 0; j < ground::STEPS; j++) {
+				t.cells[i][j] = u8(std::min<int>(2 * ground::STEPS, rng() % (spread + 1) + (run % 5) * 3));
+				t.surface[i][j] = rng() % 7 != 0;
+			}
+		int seen = 0;
+		detail::eachLevel(t, 5, [&](int k, int i, int j, int h) {
+			const int g = 1 << k;
+			const ground::Top c = k > 0 ? detail::coarsen(t, g) : t;
+			UASSERT(c.surface[i * g][j * g]);
+			UASSERTEQ(int, h, c.cells[i * g][j * g]);
+			seen++;
+		});
+		UASSERT(seen > 0);
+	}
 }
 
 void BenchGroundMesh::benchDiagonalSlope()
@@ -68,4 +97,20 @@ void BenchGroundMesh::benchDiagonalSlope()
 	const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / RUNS;
 	std::cout << "BenchGroundMesh: a diagonal slope's block, " << ms << " ms a mesh, " << vertices << " vertices" << std::endl;
 	UASSERT(vertices > 0);
+
+	// and its ground's shape alone, every node's (what its heights are made of: march::Builder)
+	size_t tops = 0;
+	const auto shaped = std::chrono::steady_clock::now();
+	for (int i = 0; i < RUNS; i++) {
+		MeshCollector col{ {} };
+		MapblockMeshGenerator gen(&data, &col);
+		tops = 0;
+		for (s16 z = 0; z < N; z++)
+			for (s16 y = 0; y < N; y++)
+				for (s16 x = 0; x < N; x++)
+					tops += gen.groundTopAt({ x, y, z }) != nullptr;
+	}
+	const double shape_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - shaped).count() / RUNS;
+	std::cout << "BenchGroundMesh: its ground's shape, " << shape_ms << " ms a block, " << tops << " tops" << std::endl;
+	UASSERT(tops > 0);
 }

@@ -310,6 +310,10 @@ public:
 	 * @brief Returns true if 'sampler2DArray' is supported in GLSL
 	 */
 	virtual bool supportsSampler2DArray() const = 0;
+
+	// Terraverse: the material of a shader's twin drawn by instance (USE_INSTANCING: a block's batched draw,
+	// IVideoDriver::drawNear), made the first time it's asked for. Main thread only.
+	virtual video::E_MATERIAL_TYPE instanced(video::E_MATERIAL_TYPE material) = 0;
 };
 
 class IWritableShaderSource : public IShaderSource {

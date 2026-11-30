@@ -3,6 +3,7 @@
 // For conditions of distribution and use, see copyright notice in irrlicht.h
 
 #include "CNullDriver.h"
+#include <stdexcept>
 #include "IIndexBuffer.h"
 #include "IVertexBuffer.h"
 #include "IVideoDriver.h"
@@ -961,6 +962,21 @@ void CNullDriver::setInstances(const SInstance *instances, u32 count)
 void CNullDriver::drawInstanced(const scene::IMeshBuffer *mb, u32 first, u32 count)
 {
 	os::Printer::log("drawInstanced: this driver can't draw instances (ask queryFeature(EVDF_INSTANCING))", ELL_ERROR);
+}
+
+CNullDriver::SNearRange CNullDriver::putNear(const S3DVertexNear *, u32, const u16 *, u32)
+{
+	throw std::logic_error("putNear: this driver keeps no near arena (ask queryFeature(EVDF_NEAR_ARENA))");
+}
+
+void CNullDriver::freeNear(const SNearRange &)
+{
+	throw std::logic_error("freeNear: this driver keeps no near arena");
+}
+
+void CNullDriver::drawNear(const SNearRun *, u32, const SInstance *, u32)
+{
+	throw std::logic_error("drawNear: this driver keeps no near arena (ask queryFeature(EVDF_NEAR_ARENA))");
 }
 
 void CNullDriver::drawMeshBufferNormals(const scene::IMeshBuffer *mb, f32 length, SColor color)
