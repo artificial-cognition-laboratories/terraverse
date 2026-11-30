@@ -42,10 +42,23 @@ public:
 	void scan(ClientMap &map, v3f camera, float range, float whole_most);
 	bool scanning() const { return m_scan.on; }
 	// Each frame: what the worker's placed taken in, if it's done, and the nearest still to place handed to it.
-	void step(ClientMap &map, v3f camera, float whole_most);
-	const std::vector<Standing> &all() const { return m_standing; }
-	// Changes each time all() is found again (what's drawn from it is worked out again then)
+	void step(ClientMap &map, v3f camera);
+	// Every kept block's plants in one list (the CPU's draw: made again only when asked after a change)
+	const std::vector<Standing> &all();
+	// Changes each time a block's plants do (or it's let go)
 	u64 generation() const { return m_generation; }
+	// Each kept block's plants, and the generation they last changed at: f(block, standing, changed)
+	template <class F> void eachBlock(F &&f) const
+	{
+		for (const auto &[bp, kept] : m_kept)
+			f(bp, kept.standing, kept.changed);
+	}
+	// A kept block's plants, none if it isn't kept
+	const std::vector<Standing> *block(v3s16 bp) const;
+	// The plant standing at a foot, none if none's kept there
+	const Standing *at(v3s16 foot) const;
+	// The plants of the blocks within `reach` (nodes) of any of `points` (nodes)
+	std::vector<Standing> near(const std::vector<v3f> &points, float reach) const;
 	// The kept blocks whose plants are placed, and those still to be
 	std::vector<v3s16> done() const;
 	std::vector<v3s16> left() const;
@@ -65,6 +78,7 @@ private:
 		u16 made = 0;
 		bool whole = false; // its small plants too (it was near)
 		std::vector<Standing> standing;
+		u64 changed = 0;      // the generation its plants last changed at
 		bool seen = false;    // in the last scan: one not is dropped
 		bool waiting = false; // queued or being placed
 	};
@@ -83,12 +97,12 @@ private:
 		blocks::Around around;
 		std::vector<Standing> placed;
 	};
-	std::vector<Standing> m_standing;
+	std::vector<Standing> m_all;
+	u64 m_all_of = ~0ull; // the generation m_all is
 	u64 m_generation = 0;
 	std::unordered_map<v3s16, Kept> m_kept;
 	std::unordered_map<v3s16, Ask> m_asked; // queued, by block
 	std::vector<Job> m_jobs;                // the worker's, while it runs; taken in on the main thread
-	void gather(v3f camera, float whole_most);
 	void visit(ClientMap &map, v3s16 block);
 	struct Scan
 	{

@@ -41,7 +41,7 @@ void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f 
 	// Terraverse (sprint 136): chosen and culled on the GPU where the driver runs compute shaders
 	if (frustum && gpuDraw(driver)) {
 		const std::vector<v3s16> bent = o.touch.feet();
-		m_gpu->draw({ /*standing*/ o.found.all(), /*found*/ o.found.generation(), /*map*/ map, /*offset*/ offset,
+		m_gpu->draw({ /*found*/ o.found, /*map*/ map, /*offset*/ offset,
 				/*eye*/ eye, /*range*/ range, /*whole_most*/ m_whole_most, /*sight*/ sight, /*frustum*/ *frustum,
 				/*bent*/ bent });
 		if (m_gpu->asks() != m_gpu_asks) {
@@ -50,7 +50,7 @@ void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f 
 		}
 		// (a plant being bent draws its own, moved by its springs)
 		for (const v3s16 &foot : bent) {
-			const Standing *p = m_gpu->at(foot);
+			const Standing *p = o.found.at(foot);
 			Bent *b = o.touch.at(foot);
 			const std::optional<core::matrix4> world = p ? Found::worldOf(*p, map, offset) : std::nullopt;
 			if (!b || !world)

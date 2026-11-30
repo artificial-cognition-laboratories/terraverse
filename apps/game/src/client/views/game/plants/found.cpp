@@ -48,10 +48,11 @@ void Found::scan(ClientMap &map, v3f camera, float range, float whole)
 			continue;
 		}
 		m_asked.erase(it->first);
+		if (!it->second.standing.empty())
+			m_generation++;
 		it = m_kept.erase(it);
 	}
 	m_scan.on = false;
-	gather(m_scan.camera, m_scan.whole);
 }
 
 // A block of the scan's: its plants queued to be placed if they're stale
@@ -82,6 +83,8 @@ void Found::visit(ClientMap &map, v3s16 bp)
 	// its trees first: quick (no ground to read under them), and while they're missing the far view's are gone too
 	std::stable_partition(plants.begin(), plants.end(), [](const auto &p) { return p.second.crown(); });
 	if (plants.empty()) {
+		if (!kept.standing.empty())
+			kept.changed = ++m_generation;
 		kept.standing.clear();
 		kept.waiting = false;
 		m_asked.erase(bp);
@@ -91,25 +94,22 @@ void Found::visit(ClientMap &map, v3s16 bp)
 	kept.waiting = true;
 }
 
-void Found::step(ClientMap &map, v3f camera, float whole)
+void Found::step(ClientMap &map, v3f camera)
 {
 	if (!m_runner.idle())
 		return; // (still placing: taken in when it's done)
 	m_runner.wait(); // (what it threw, if it did)
 	TF_ZONE("Plants placed: taken");
-	bool taken = false;
 	for (Job &job : m_jobs) {
 		const auto it = m_kept.find(job.bp);
 		// (only as of the mesh it still has: one remeshed since is asked again)
 		if (it == m_kept.end() || it->second.mesh != job.ask.mesh || it->second.made != job.ask.made)
 			continue;
 		it->second.standing = std::move(job.placed);
+		it->second.changed = ++m_generation;
 		it->second.waiting = m_asked.count(job.bp) > 0;
-		taken = true;
 	}
 	m_jobs.clear(); // (the blocks they held let go here, on the main thread)
-	if (taken)
-		gather(camera, whole);
 	if (m_asked.empty())
 		return;
 	// the nearest asked, with the blocks round each held
@@ -153,16 +153,49 @@ std::vector<v3s16> Found::left() const
 	return out;
 }
 
-// Every kept block's plants that are drawn: its trees, and its small plants near enough
-void Found::gather(v3f camera, float whole)
+const std::vector<Standing> &Found::all()
 {
-	const float whole_most = whole * whole;
-	m_standing.clear();
-	m_generation++;
+	if (m_all_of == m_generation)
+		return m_all;
+	m_all_of = m_generation;
+	m_all.clear();
 	for (const auto &[bp, kept] : m_kept)
-		for (const Standing &p : kept.standing)
-			if (p.sprig.crown() || (intToFloat(p.foot, 1) - camera).getLengthSQ() <= whole_most)
-				m_standing.push_back(p);
+		m_all.insert(m_all.end(), kept.standing.begin(), kept.standing.end());
+	return m_all;
+}
+
+const std::vector<Standing> *Found::block(v3s16 bp) const
+{
+	const auto it = m_kept.find(bp);
+	return it == m_kept.end() ? nullptr : &it->second.standing;
+}
+
+const Standing *Found::at(v3s16 foot) const
+{
+	if (const std::vector<Standing> *standing = block(getNodeBlockPos(foot)))
+		for (const Standing &p : *standing)
+			if (p.foot == foot)
+				return &p;
+	return nullptr;
+}
+
+std::vector<Standing> Found::near(const std::vector<v3f> &points, float reach) const
+{
+	std::vector<v3s16> blocks;
+	for (const v3f &p : points) {
+		const v3s16 lo = getNodeBlockPos(floatToInt(p - v3f(reach), 1)), hi = getNodeBlockPos(floatToInt(p + v3f(reach), 1));
+		for (s16 x = lo.X; x <= hi.X; x++)
+			for (s16 y = lo.Y; y <= hi.Y; y++)
+				for (s16 z = lo.Z; z <= hi.Z; z++)
+					blocks.emplace_back(x, y, z);
+	}
+	std::sort(blocks.begin(), blocks.end(), [](v3s16 a, v3s16 b) { return std::tie(a.X, a.Y, a.Z) < std::tie(b.X, b.Y, b.Z); });
+	blocks.erase(std::unique(blocks.begin(), blocks.end()), blocks.end());
+	std::vector<Standing> out;
+	for (const v3s16 &bp : blocks)
+		if (const std::vector<Standing> *standing = block(bp))
+			out.insert(out.end(), standing->begin(), standing->end());
+	return out;
 }
 
 std::optional<core::matrix4> Found::worldOf(const Standing &p, ClientMap &map, v3s16 offset)

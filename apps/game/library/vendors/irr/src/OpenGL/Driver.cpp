@@ -779,6 +779,7 @@ u32 COpenGL3DriverBase::addGpuBuffer(size_t bytes)
 	const std::vector<u8> zeros(bytes, 0);
 	GL.BufferData(GL_SHADER_STORAGE_BUFFER, bytes, zeros.data(), GL_DYNAMIC_DRAW);
 	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+	GpuBufferSizes[name] = bytes;
 	return name;
 }
 
@@ -789,11 +790,9 @@ void COpenGL3DriverBase::writeGpuBuffer(u32 buffer, size_t offset, const void *d
 	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, buffer);
 	// written from its start: what it held is let go of first (orphaned, as long as it was), so the driver needn't wait
 	// for the GPU's last reads of it; in part past its start, written in place
-	if (offset == 0) {
-		GLint size = 0;
-		GL.GetBufferParameteriv(GL_SHADER_STORAGE_BUFFER, GL_BUFFER_SIZE, &size);
-		GL.BufferData(GL_SHADER_STORAGE_BUFFER, size, nullptr, GL_DYNAMIC_DRAW);
-	}
+	// (its size as made, kept here: asking GL for it can wait for the driver's thread)
+	if (offset == 0)
+		GL.BufferData(GL_SHADER_STORAGE_BUFFER, GpuBufferSizes.at(buffer), nullptr, GL_DYNAMIC_DRAW);
 	GL.BufferSubData(GL_SHADER_STORAGE_BUFFER, offset, bytes, data);
 	GL.BindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 }
@@ -802,6 +801,7 @@ void COpenGL3DriverBase::removeGpuBuffer(u32 buffer)
 {
 	GLuint name = buffer;
 	GL.DeleteBuffers(1, &name);
+	GpuBufferSizes.erase(buffer);
 }
 
 u32 COpenGL3DriverBase::addCompute(const char *source)

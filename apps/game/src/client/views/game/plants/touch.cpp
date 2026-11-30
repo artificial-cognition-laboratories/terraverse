@@ -11,7 +11,6 @@ namespace plants {
 
 namespace {
 
-const float BRUSHED = 24; // nodes from a body a plant's foot may be and still be bent by it (a tree's crown reaches)
 
 } // namespace
 

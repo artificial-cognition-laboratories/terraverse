@@ -35,6 +35,9 @@ public:
 	explicit Touch(Opts o) : o(o) {}
 
 	// `dtime` s on: the plants near a body brushed (bent, at the first touch), stepped, let go once at rest.
+	// Nodes from a body a plant's foot may be and still be bent by it (a tree's crown reaches)
+	static constexpr float BRUSHED = 24;
+	// `standing`: the plants near the bodies and those bent (Found::near), not all
 	void step(const std::vector<Standing> &standing, ClientMap &map, v3s16 offset, const std::vector<Body> &bodies, float dtime);
 	// The plant at that foot, if it's being bent.
 	Bent *at(v3s16 foot);

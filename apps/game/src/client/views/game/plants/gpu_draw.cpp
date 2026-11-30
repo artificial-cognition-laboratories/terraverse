@@ -7,6 +7,7 @@
 #include "src/client/render/shaders/shader.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/base/constants.h"
+#include "src/shared/map/block/mapblock.h"
 #include "library/trace/trace.h"
 #include <IVideoDriver.h>
 #include <SViewFrustum.h>
@@ -23,6 +24,7 @@ constexpr u32 GROUP = 64; // the shader's local_size_x
 constexpr int LEVELS = 5; // details, finest first: 16 voxels a node down to 1
 constexpr auto ASK_EVERY = std::chrono::milliseconds(250);
 constexpr u32 NONE = 0xFFFFFFFFu;
+const v3s16 NO_BLOCK(S16_MIN, S16_MIN, S16_MIN);
 
 std::string sourceOf(const char *shader, const char *file);
 
@@ -56,22 +58,18 @@ GpuDraw::~GpuDraw()
 	o.driver->removeCompute(m_program);
 }
 
-const Standing *GpuDraw::at(v3s16 foot) const
-{
-	const auto it = m_foot.find(foot);
-	return it == m_foot.end() || !m_standing ? nullptr : &(*m_standing)[it->second];
-}
-
 void GpuDraw::draw(const Frame &f)
 {
-	if (f.found != m_found || &f.standing != m_standing)
+	if (f.found.generation() != m_found)
 		upload(f);
-	if (!m_count)
+	if (!m_spans.taken())
 		return;
 	// where each block's drawn this frame (one not drawn: its plants far off, culled)
 	std::vector<core::matrix4> worlds(m_blocks_at.size());
 	for (size_t b = 0; b < m_blocks_at.size(); b++) {
-		if (const std::optional<core::matrix4> w = Found::blockWorld(m_blocks_at[b], f.map, f.offset))
+		if (m_blocks_at[b] == NO_BLOCK)
+			worlds[b].setTranslation(v3f(1e9f));
+		else if (const std::optional<core::matrix4> w = Found::blockWorld(m_blocks_at[b], f.map, f.offset))
 			worlds[b] = *w;
 		else
 			worlds[b].setTranslation(v3f(1e9f));
@@ -97,16 +95,19 @@ void GpuDraw::draw(const Frame &f)
 		return;
 	std::vector<u32> hidden;
 	for (const v3s16 &foot : f.bent)
-		if (const auto it = m_foot.find(foot); it != m_foot.end())
-			hidden.push_back(it->second);
+		if (const auto it = m_held.find(getNodeBlockPos(foot)); it != m_held.end())
+			for (u32 i = it->second.first; i < it->second.first + it->second.count; i++)
+				if (m_feet[i] == foot)
+					hidden.push_back(i);
 	ensure(m_hidden, m_hidden_n, std::max<size_t>(hidden.size(), 1) * sizeof(u32));
 	o.driver->writeGpuBuffer(m_hidden, 0, hidden.data(), hidden.size() * sizeof(u32));
 
-	const size_t room = (size_t)m_count * m_most_buffers;
+	const u32 count = (u32)m_slots.size();
+	const size_t room = (size_t)m_spans.taken() * m_most_buffers;
 	ensure(m_instances, m_instances_n, room * sizeof(video::IVideoDriver::SInstance));
-	ensure(m_chosen, m_chosen_n, (size_t)m_count * sizeof(u32));
+	ensure(m_chosen, m_chosen_n, (size_t)count * sizeof(u32));
 	f32 params[40] = {};
-	params[1] = (f32)m_count;
+	params[1] = (f32)count;
 	params[2] = (f32)m_command_count;
 	params[3] = (f32)hidden.size();
 	params[4] = f.eye.X, params[5] = f.eye.Y, params[6] = f.eye.Z, params[7] = f.whole_most;
@@ -120,7 +121,7 @@ void GpuDraw::draw(const Frame &f)
 		params[15 + 4 * k] = p.D;
 	}
 	const u32 buffers[] = { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden };
-	const u32 groups = (m_count + GROUP - 1) / GROUP;
+	const u32 groups = (count + GROUP - 1) / GROUP;
 	// 0: the counts zeroed, 1: chosen, 2: laid out, 3: placed
 	const u32 zero_groups = (4 * m_command_count + GROUP - 1) / GROUP;
 	for (int pass = 0; pass <= 3; pass++) {
@@ -136,7 +137,8 @@ void GpuDraw::draw(const Frame &f)
 		o.driver->setMaterial(material);
 		o.driver->drawNearIndirect(m_commands, mirror * m_command_count, m_command_count, m_instances);
 	}
-	trace::count("Plants: on the GPU [#]", (double)m_count, trace::Fold::Last);
+	trace::count("Plants: on the GPU [#]", (double)m_spans.taken(), trace::Fold::Last);
+	trace::count("Plants: GPU slots [#]", (double)count, trace::Fold::Last);
 	trace::count("Plants: species × details needed [#]", (double)m_needed.size(), trace::Fold::Last);
 	const video::IVideoDriver::SNearHeld arena = o.driver->nearHeld();
 	trace::count("Near arena: on the card [MB]", arena.bytes / 1e6, trace::Fold::Last);
@@ -144,35 +146,56 @@ void GpuDraw::draw(const Frame &f)
 	trace::count("Plants: meshes drawn [#]", (double)m_mesh_list.size(), trace::Fold::Last);
 }
 
-// What's found, written to the GPU: each plant, its block's slot and its species'
+// What's found, written to the GPU: each block whose plants changed held again, each let go freed; the slots written
 void GpuDraw::upload(const Frame &f)
 {
 	TF_ZONE("Plants: upload");
-	m_found = f.found;
-	m_standing = &f.standing;
-	std::unordered_map<v3s16, u32> &block_of = m_block_of;
-	block_of.clear();
-	m_blocks_at.clear();
-	m_foot.clear();
-	m_foot.reserve(f.standing.size());
-	std::vector<Plant> plants;
-	plants.reserve(f.standing.size());
-	m_plant_block.clear();
-	m_plant_species.clear();
-	// (plants come a block at a time, and a block's are mostly a few species: each looked up only when it changes, so
-	// eighteen thousand plants are a few hundred lookups, not 13 ms of them)
-	v3s16 last_block(S16_MIN, S16_MIN, S16_MIN);
+	m_found = f.found.generation();
+	std::vector<v3s16> gone;
+	for (const auto &[bp, held] : m_held)
+		if (!f.found.block(bp))
+			gone.push_back(bp);
+	for (const v3s16 &bp : gone)
+		release(bp);
+	f.found.eachBlock([&](v3s16 bp, const std::vector<Standing> &standing, u64 changed) {
+		const auto it = m_held.find(bp);
+		if (it == m_held.end() ? !standing.empty() : it->second.changed != changed)
+			hold(bp, standing, changed);
+	});
+	TF_ZONE("Plants: upload, written");
+	ensure(m_plants, m_plants_n, std::max<size_t>(m_slots.size(), 1) * sizeof(Plant));
+	o.driver->writeGpuBuffer(m_plants, 0, m_slots.data(), m_slots.size() * sizeof(Plant));
+	m_needed_stale = true; // (asked again: other blocks, other plants)
+}
+
+// A block's plants held anew: its old span given back, a new one taken and filled
+void GpuDraw::hold(v3s16 bp, const std::vector<Standing> &standing, u64 changed)
+{
+	release(bp);
+	if (standing.empty())
+		return;
+	u32 slot;
+	if (!m_free_blocks.empty()) {
+		slot = m_free_blocks.back();
+		m_free_blocks.pop_back();
+		m_blocks_at[slot] = bp;
+	} else {
+		slot = (u32)m_blocks_at.size();
+		m_blocks_at.push_back(bp);
+	}
+	const u32 first = m_spans.take((u32)standing.size());
+	if (m_spans.end() > m_slots.size()) {
+		Plant none{};
+		none.species = NONE;
+		m_slots.resize(m_spans.end(), none);
+		m_feet.resize(m_spans.end());
+	}
+	m_held[bp] = Held{ first, (u32)standing.size(), slot, changed };
+	// (a block's plants are mostly a few species: each looked up only when it changes)
 	u64 last_species = ~0ull;
-	u32 block = 0, species = 0;
-	for (u32 i = 0; i < f.standing.size(); i++) {
-		const Standing &p = f.standing[i];
-		if (p.block != last_block) {
-			last_block = p.block;
-			auto [b, fresh] = block_of.try_emplace(p.block, (u32)m_blocks_at.size());
-			if (fresh)
-				m_blocks_at.push_back(p.block);
-			block = b->second;
-		}
+	u32 species = 0;
+	for (u32 k = 0; k < standing.size(); k++) {
+		const Standing &p = standing[k];
 		const bool crown = p.sprig.crown();
 		const u64 key = ((u64)p.sprig.forest << 32) ^ ((u64)p.sprig.id << 1) ^ (crown ? 1u : 0u);
 		if (key != last_species) {
@@ -184,21 +207,29 @@ void GpuDraw::upload(const Frame &f)
 			}
 			species = s->second;
 		}
-		Plant out;
+		Plant &out = m_slots[first + k];
 		std::memcpy(out.local, p.local.pointer(), sizeof(out.local));
-		out.block = block;
+		out.block = slot;
 		out.species = species;
-		m_plant_block.push_back(block);
-		m_plant_species.push_back(species);
 		out.light = p.light.color;
-		out.flags = (p.sprig.mirror() ? 1u : 0u) | (p.sprig.crown() ? 2u : 0u);
-		plants.push_back(out);
-		m_foot[p.foot] = i;
+		out.flags = (p.sprig.mirror() ? 1u : 0u) | (crown ? 2u : 0u);
+		m_feet[first + k] = p.foot;
 	}
-	m_count = (u32)plants.size();
-	ensure(m_plants, m_plants_n, std::max<size_t>(plants.size(), 1) * sizeof(Plant));
-	o.driver->writeGpuBuffer(m_plants, 0, plants.data(), plants.size() * sizeof(Plant));
-	m_needed_stale = true; // (asked again: other blocks, other plants)
+}
+
+// A block's plants let go: its span and its block slot free
+void GpuDraw::release(v3s16 bp)
+{
+	const auto it = m_held.find(bp);
+	if (it == m_held.end())
+		return;
+	const Held held = it->second;
+	m_held.erase(it);
+	m_spans.give(held.first, held.count);
+	for (u32 i = held.first; i < held.first + held.count; i++)
+		m_slots[i].species = NONE;
+	m_blocks_at[held.slot] = NO_BLOCK;
+	m_free_blocks.push_back(held.slot);
 }
 
 // Each plant's detail as the GPU will pick it (plants_cull's rule, from its foot): which species are needed at which
@@ -209,15 +240,17 @@ void GpuDraw::ask(const Frame &f, const std::vector<core::matrix4> &worlds)
 	std::vector<std::array<float, LEVELS>> nearest(m_species_key.size());
 	for (auto &n : nearest)
 		n.fill(-1.f);
-	for (size_t i = 0; i < m_plant_block.size(); i++) {
-		const Standing &p = (*m_standing)[i];
-		v3f foot(0, 0, 0);
-		(worlds[m_plant_block[i]] * p.local).transformVect(foot);
+	for (const Plant &p : m_slots) {
+		if (p.species == NONE)
+			continue;
+		// (its foot: its local's translation, in its block's world)
+		v3f foot(p.local[12], p.local[13], p.local[14]);
+		worlds[p.block].transformVect(foot);
 		const float away = (foot - f.eye).getLength() / BS;
-		if (away > (p.sprig.crown() ? f.range + MAP_BLOCKSIZE : std::min(f.whole_most, f.range + MAP_BLOCKSIZE)))
+		if (away > ((p.flags & 2u) ? f.range + MAP_BLOCKSIZE : std::min(f.whole_most, f.range + MAP_BLOCKSIZE)))
 			continue;
 		const int level = std::clamp(f.sight.exponent(away) + 4, 0, LEVELS - 1);
-		float &at = nearest[m_plant_species[i]][level];
+		float &at = nearest[p.species][level];
 		if (at < 0 || away < at)
 			at = away;
 	}
@@ -244,9 +277,9 @@ void GpuDraw::resolve()
 	std::vector<bool> none(m_species_mesh.size());
 	for (size_t s = 0; s < m_species_mesh.size(); s++)
 		none[s] = std::none_of(m_species_mesh[s].begin(), m_species_mesh[s].end(), [](scene::IMesh *m) { return m; });
-	for (size_t i = 0; i < m_plant_species.size(); i++)
-		if (none[m_plant_species[i]])
-			m_waiting.insert((*m_standing)[i].block);
+	for (const Plant &p : m_slots)
+		if (p.species != NONE && none[p.species])
+			m_waiting.insert(m_blocks_at[p.block]);
 	for (auto &levels : m_species_mesh)
 		for (int level = 0; level < LEVELS; level++)
 			for (int by = 1; !levels[level] && by < LEVELS; by++)

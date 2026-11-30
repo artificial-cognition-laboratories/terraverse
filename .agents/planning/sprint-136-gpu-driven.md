@@ -62,3 +62,8 @@ worst frame under 25 ms. Per step: `Main thread: CPU time` and `preempted`; `Pla
   their start orphaned first (no wait on the GPU); the plant scan a share a frame (1 ms); plant meshes' buffers and
   packing made on the workers, only the upload the main thread's (400 k vertices a frame: a crown's million were
   100–200 ms there).
+- The upload, again (perf-1796049048): writing was 0.3 ms of its 11.5; the rest rebuilding every plant whenever one
+  block's changed, and Found flattening them all (`Plants update` spikes to 17 ms). Now each block's plants are a run
+  of slots on the GPU (`Spans`), held again only when they change (Found stamps each block's generation), a free
+  slot skipped by the shader; Found's flat list made only for the CPU's draw; Touch given only the blocks near a body.
+  Not yet seen in game.

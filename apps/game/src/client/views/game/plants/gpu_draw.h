@@ -6,6 +6,8 @@
 #include "src/client/render/map/detail/sight.h"
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/standing.h"
+#include "src/client/views/game/plants/found.h"
+#include "src/client/views/game/plants/spans.h"
 #include <chrono>
 #include <map>
 #include <unordered_map>
@@ -43,8 +45,7 @@ public:
 
 	struct Frame
 	{
-		const std::vector<Standing> &standing; // every plant found (Found::all)
-		u64 found;                             // its generation
+		const Found &found; // every plant found, a block at a time
 		ClientMap &map;
 		v3s16 offset;     // the scene's origin, nodes
 		v3f eye;          // in the scene, BS
@@ -57,8 +58,6 @@ public:
 	void draw(const Frame &f);
 	// The blocks with a plant no mesh is made for yet (the far view's plants stay there meanwhile)
 	const std::unordered_set<v3s16> &waiting() const { return m_waiting; }
-	// The plant standing at a foot (a bent one's, to draw it), none if none's found there
-	const Standing *at(v3s16 foot) const;
 	// Changes each time the meshes are asked for again (waiting() with them)
 	u64 asks() const { return m_asks; }
 
@@ -66,6 +65,8 @@ private:
 	struct Plant;
 	struct Species;
 	void upload(const Frame &f);
+	void hold(v3s16 bp, const std::vector<Standing> &standing, u64 changed);
+	void release(v3s16 bp);
 	void ask(const Frame &f, const std::vector<core::matrix4> &worlds);
 	void resolve();
 	void table();
@@ -78,22 +79,29 @@ private:
 		m_instances = 0, m_hidden = 0;
 	size_t m_plants_n = 0, m_blocks_n = 0, m_species_n = 0, m_meshes_n = 0, m_commands_n = 0, m_counts_n = 0,
 		m_chosen_n = 0, m_instances_n = 0, m_hidden_n = 0;
-	// what's found, as uploaded
+	// what's found, as uploaded: each block's plants a span of slots, written again only when its plants change (all
+	// of them each time a block's did was 11 ms a time, twice a second, running into new land)
 	u64 m_found = ~0ull;
-	const std::vector<Standing> *m_standing = nullptr;
-	u32 m_count = 0;                                    // plants
-	std::vector<v3s16> m_blocks_at;                     // each block slot's
-	std::unordered_map<v3s16, u32> m_block_of;          // and each block's slot
+	std::vector<Plant> m_slots;  // the GPU's plants, as written (a free one's species NONE)
+	std::vector<v3s16> m_feet;   // each slot's plant's foot
+	Spans m_spans;               // each block's run of slots
+	struct Held
+	{
+		u32 first, count; // its span of slots
+		u32 slot;         // its slot in m_blocks_at (and the blocks' buffer)
+		u64 changed;      // its plants' generation, as held
+	};
+	std::unordered_map<v3s16, Held> m_held;
+	std::vector<v3s16> m_blocks_at;  // each block slot's (a free one's NO_BLOCK)
+	std::vector<u32> m_free_blocks;  // the block slots free
 	using Key = std::tuple<u32, u32, Catalogue::Kind>;  // forest, id, kind
 	std::unordered_map<u64, u32> m_species_of;          // by speciesKey(): forest, id and kind in one
 	std::vector<Key> m_species_key;
 	std::vector<std::array<scene::IMesh *, 5>> m_species_mesh; // each detail's, finest first
-	std::unordered_map<v3s16, u32> m_foot;              // a plant's index by its foot
 	// the meshes drawn (each one's buffers its commands), as last laid out
 	std::vector<scene::IMesh *> m_mesh_list;
 	u32 m_command_count = 0, m_most_buffers = 1;
 	u64 m_catalogue = ~0ull;
-	std::vector<u32> m_plant_block, m_plant_species; // each plant's slots, as uploaded
 	struct Needed
 	{
 		u32 species;

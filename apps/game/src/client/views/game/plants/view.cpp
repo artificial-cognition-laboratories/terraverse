@@ -3,6 +3,7 @@
 
 #include "src/client/views/game/plants/view.h"
 #include "library/trace/trace.h"
+#include "src/shared/util/math/numeric.h"
 #include <ISceneManager.h>
 #include <IVideoDriver.h>
 
@@ -39,8 +40,14 @@ void View::update(ClientMap &map, v3s16 offset, v3f camera, float range, const s
 			m_frame.since_scan = 0;
 		found.scan(map, camera, range, draw.wholeMost()); // (a share a frame)
 	}
-	found.step(map, camera, draw.wholeMost());
-	touch.step(found.all(), map, offset, bodies, dtime);
+	found.step(map, camera);
+	// (only the plants a body could reach, or still springing: not all of them, each frame)
+	std::vector<v3f> points;
+	for (const Body &body : bodies)
+		points.push_back(body.feet);
+	for (const v3s16 &foot : touch.feet())
+		points.push_back(intToFloat(foot, 1));
+	touch.step(found.near(points, Touch::BRUSHED), map, offset, bodies, dtime);
 }
 
 void View::OnRegisterSceneNode()

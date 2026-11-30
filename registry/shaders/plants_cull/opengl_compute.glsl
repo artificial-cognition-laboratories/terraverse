@@ -13,7 +13,7 @@ struct Plant
 {
 	vec4 local[4]; // its mesh to its block's (columns)
 	uint block;    // its block's slot (blocks[])
-	uint species;  // which plant (species[])
+	uint species;  // which plant (species[]); NONE: a free slot
 	uint light;    // its light, as an instance's (SColor)
 	uint flags;    // 1: mirrored, 2: a crown (else a small plant: only near)
 };
@@ -55,6 +55,8 @@ void choose(uint i)
 		if (hidden[h] == i)
 			return;
 	Plant p = plants[i];
+	if (p.species == NONE)
+		return; // (a free slot)
 	mat4 world = blocks[p.block] * mat4(p.local[0], p.local[1], p.local[2], p.local[3]);
 	Species s = species[p.species];
 	vec3 middle = (world * vec4(s.ball.xyz, 1.0)).xyz;

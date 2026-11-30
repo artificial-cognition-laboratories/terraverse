@@ -17,6 +17,7 @@
 #include "IContextManager.h"
 #include "NearArena.h"
 #include <memory>
+#include <unordered_map>
 
 namespace video
 {
@@ -384,6 +385,7 @@ private:
 	std::unique_ptr<NearArena> Near;
 	OGLBufferObject NearInstanceVBO = OGLBufferObject(OGLBufferObject::TARGET_VBO);
 	GLuint NearCommands = 0;
+	std::unordered_map<u32, size_t> GpuBufferSizes; // Terraverse: addGpuBuffer's, as made
 	void initQuadsIndices(u32 max_vertex_count = 65536);
 
 	u16 MaxJointTransforms = 0;
