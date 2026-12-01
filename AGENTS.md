@@ -573,3 +573,65 @@ has some, is invisible when it happens and compounds. An orphan function is a pr
 person, or agent, copies the shape they find. The default must be the right shape even when one
 instance would be fine.
 
+<!-- axon:controls -->
+## Control loops
+
+_Written by axon from `.agents/control` after every run, 1 Dec 13:45. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+
+**Needs attention**
+
+- **ci** drifted: Master red: Windows compile fixed (08f522ec, green), Linux TestMoves head-shake 3.9>1.5 from motion WIP still red, movement's; 0/2 green, 18.7 min signal (30 Nov 21:27)
+- **release** drifted: Nothing shipped: release skill restored (cfd04c96d); 300 s timeout too short to gate and deploy 16 commits (1 Dec 03:01)
+
+### Past 7 days
+
+| When | Control | Result | Took | Said |
+|---|---|---|---|---|
+| 1 Dec 03:00 | release | ⚠ drifted | 2m | Nothing shipped: release skill restored (cfd04c96d); 300 s timeout too short to gate and deploy 16 commits |
+| 30 Nov 21:00 | ci | ⚠ drifted | 27m | Master red: Windows compile fixed (08f522ec, green), Linux TestMoves head-shake 3.9>1.5 from motion WIP still red, movement's; 0/2 green, 18.7 min signal |
+| 30 Nov 03:00 | release | ✓ finished | 34s |  |
+| 29 Nov 21:00 | ci | ✓ finished | 1m |  |
+| 29 Nov 03:00 | release | ✓ finished | 1h00 |  |
+| 28 Nov 21:00 | ci | ✓ finished | 26m |  |
+
+ci 0/3 held · release 0/3 held
+
+### ci
+
+_Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
+
+⚠ **drifted**, 30 Nov 21:27: Master red: Windows compile fixed (08f522ec, green), Linux TestMoves head-shake 3.9>1.5 from motion WIP still red, movement's; 0/2 green, 18.7 min signal
+
+greenRate: 0 · signalMinutes: 18.7 · runnerMinutes: 83 · red: release/linux: Unit tests (TestMoves.testBonesStayOut)
+
+Last session (30 Nov 21:27):
+
+> Master is still red. The Windows half is fixed, but Linux fails a movement test that I left for its owner. I reported this run as **drifted**.
+>
+> **What happened:** sprints 131–139 went to master in one push (f676a853), and that run failed on two platforms:
+> - **Windows (fixed):** `gpu_blocks.cpp` defined a constant called `GROUP`, which clashes with a type of the same name in Windows' networking header. I renamed it to `LOCAL_SIZE` and pushed (08f522ec). Windows passed on run 46514007630.
+> - **Linux (still red):** the "Unit tests" step fails on `TestMoves.testBonesStayOut`. The head shakes 3.9 against a limit of 1.5. It fails the same way locally in about 14 s with `--test-module TestMoves`. It came in with a0368e1f, which brought in-progress motion work (new walk clips and walk speeds), and that commit's message already lists it as known red. Fixing it is a movement change, so I didn't touch it and didn't loosen the test.
+> - **macOS:** on the new run the job was cancelled after exactly 15 minutes, with no steps and no log. The macOS job on the previous run passed. I've noted it to see whether it happens again.
+>
+> …
+
+### release
+
+_Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
+
+⚠ **drifted**, 1 Dec 03:01: Nothing shipped: release skill restored (cfd04c96d); 300 s timeout too short to gate and deploy 16 commits
+
+shipped: none · held: terraverse: skill restored tonight (cfd04c96d, unpushed); 16 commits since v0.1.21 need the gate, which does not fit the 300 s control timeout, site/launcher: changed since v0.1.21, same timeout · fixes: 1
+
+Last session (1 Dec 03:01):
+
+> Nothing shipped tonight. I reported the run as **drifted**.
+>
+> **Fixed:** the reason the last run was blocked. The release skill had been deleted in `bc8d7dad3` (a large "movement" commit that reorganised `.agents/`), but the release control still points to it. I put it back from git history at `.agents/skills/release/SKILL.md` and committed it as `cfd04c96d`. That commit is local and not pushed yet, and it counts as fixes=1. The `ci/fast-tier` branch no longer exists locally, so that part of the old hold doesn't apply anymore.
+>
+> **Held back:**
+> - **terraverse:** there are 16 commits since `v0.1.21` (tagged 2026-11-29). They need the full gate (`arc gate`) and a deploy that follows CI, and that doesn't fit in this control's 300-second timeout.
+> - **launcher and site:** together, `apps/launcher`, `apps/site` and `install.sh` have changes since `v0.1.21` (6 files). I didn't check them against each target's own last release, and they're held for the same timeout.
+>
+> …
+<!-- /axon:controls -->

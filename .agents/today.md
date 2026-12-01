@@ -1,15 +1,16 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 30 Nov 03:00. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 1 Dec 13:45. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✓ | ci | holds | Master green; 67% over 24 h (4/6), signal 12.7 min (fast job 0.5), 270 runner min/day; measured only, no new step | 29 Nov 21:00 |
-| ✗ | release | needs-person | Nothing shipped: the release skill was deleted (bc8d7dad3) and sprint 133 work sits on ci/fast-tier, not master | 30 Nov 03:00 |
+| ⚠ | ci | drifted | Master red: Windows compile fixed (08f522ec, green), Linux TestMoves head-shake 3.9>1.5 from motion WIP still red, movement's; 0/2 green, 18.7 min signal | 30 Nov 21:27 |
+| ⚠ | release | drifted | Nothing shipped: release skill restored (cfd04c96d); 300 s timeout too short to gate and deploy 16 commits | 1 Dec 03:01 |
 
 ## Needs you
 
-- **release**: Nothing shipped: the release skill was deleted (bc8d7dad3) and sprint 133 work sits on ci/fast-tier, not master
+- **ci**: Master red: Windows compile fixed (08f522ec, green), Linux TestMoves head-shake 3.9>1.5 from motion WIP still red, movement's; 0/2 green, 18.7 min signal
+- **release**: Nothing shipped: release skill restored (cfd04c96d); 300 s timeout too short to gate and deploy 16 commits
 
 ## Vitals
 
@@ -17,21 +18,21 @@ _Written by axon from `.agents/control` after every run, 30 Nov 03:00. Don't edi
 |---|---|---|---|---|
 | Test coverage | 85.6% | ▲ 0.4% better | apps/game/src/client 63.4% | 28 Nov 09:00 |
 | Errors | 15 | ▼ 3 better | apps/game/library/matter 4 | 28 Nov 09:00 |
-| Failing checks | 0.3 | ▼ 0.7 better | .github/workflows 0.3 | 29 Nov 21:00 |
+| Failing checks | 1 | · | .github/workflows 1 | 30 Nov 21:27 |
 | Debt markers | 5 | ▼ 100 better | apps/game/src/client/app/shell/interface/src/game/inventory/CreativePanel.vue 1 | 28 Nov 14:16 |
-| Duration | 762s | ▼ 453.8s better | .github/workflows 762s | 29 Nov 21:00 |
+| Duration | 1122s | ▼ 73.3s better | .github/workflows 1122s | 30 Nov 21:27 |
 
 ## State
 
 **ci**
 
-- greenRate: 67
-- signalMinutes: 12.7
-- runnerMinutes: 270
-- red: none
+- greenRate: 0
+- signalMinutes: 18.7
+- runnerMinutes: 83
+- red: release/linux: Unit tests (TestMoves.testBonesStayOut)
 
 **release**
 
 - shipped: none
-- held: terraverse: release skill missing (.agents/skills/release/SKILL.md deleted in bc8d7dad3); new work is on ci/fast-tier, not master
-- fixes: 0
+- held: terraverse: skill restored tonight (cfd04c96d, unpushed); 16 commits since v0.1.21 need the gate, which does not fit the 300 s control timeout, site/launcher: changed since v0.1.21, same timeout
+- fixes: 1
