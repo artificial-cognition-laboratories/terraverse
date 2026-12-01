@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "src/client/world/player/thrust.h"
+
 #include "src/client/views/game/far/land/terrain.h"
 #include "library/base/irr_v3d.h"
 #include "library/space/orbit/field.h"
@@ -42,14 +44,12 @@ struct CollisionInfo;
 	its air drags. A velocity in the air is carried from place to place as
 	the same motion, so a fast enough throw falls around the planet.
 
-	Thrusting (sprint 59): flying, the aux1 key (Ctrl) hands the player to
-	the body to fly by Newton: gravity and drag act, and the controls push
-	(forward and back along the look, sideways, up and down along the
-	grid's), harder the longer they're held; the brake pushes against the
-	motion. Landing ends it and puts them on their feet.
+	Thrusting (sprint 59; its controls Thrust's, 1 Dec): flying is the body's,
+	by Newton: gravity and drag act, and the controls fly it at the speed
+	Shift and Ctrl set. Landing ends it and puts them on their feet.
 
-	The engine's movement still does what this doesn't yet: flying (until
-	thrust), noclip, swimming and climbing. The body takes over again from
+	The engine's movement still does what this doesn't yet: noclip,
+	swimming and climbing. The body takes over again from
 	wherever that left the player.
 */
 class Body
@@ -98,6 +98,10 @@ public:
 	bool takeMoveEnded() { return m_mover && m_mover->takeMoveEnded(); }
 	// The brake held (thrusting: push against the motion).
 	void brake(bool held) { m_brake = held; }
+	// Down held (thrusting: Z, against the pull; Ctrl's the throttle's).
+	void lower(bool held) { m_lowering = held; }
+	// The speed flying's set to (nodes/s), while it's thrusting.
+	std::optional<float> cruise() const { return m_thrusting ? std::optional<float>(m_thrust.cruise()) : std::nullopt; }
 	// The orbit the player's on (none till it's walked, or outside every grid).
 	std::optional<orbit::Elements> orbit() const;
 	// The path it coasts on from here (orbit::Field::path): points in its
@@ -201,8 +205,8 @@ private:
 	physics::Field m_pull; // m_field's, as the physics asks it
 	float m_scale = 1; // mods' gravity override
 	std::unique_ptr<physics::World> m_world;
-	bool m_thrusting = false, m_brake = false;
-	float m_held = 0; // s the thrust's been held: it grows
+	bool m_thrusting = false, m_brake = false, m_lowering = false;
+	Thrust m_thrust; // flying's throttle and push
 	std::unique_ptr<movement::Mover> m_mover; // the player as a character, once walked
 	LocalPlayer *m_player = nullptr; // this move()'s: a seam turns its view
 	double m_behind = 0;   // s not yet stepped

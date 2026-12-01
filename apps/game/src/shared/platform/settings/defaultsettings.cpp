@@ -562,7 +562,7 @@ void set_default_settings()
 	settings->setDefault("movement_acceleration_default", "3");
 	settings->setDefault("movement_acceleration_air", "2");
 	settings->setDefault("movement_acceleration_fast", "10");
-	settings->setDefault("movement_speed_walk", ftos(movement::WALK)); // Terraverse: a person's walk
+	settings->setDefault("movement_speed_walk", ftos(movement::JOG)); // Terraverse: a person's jog
 	settings->setDefault("movement_speed_crouch", "1.35");
 	settings->setDefault("movement_speed_fast", "20");
 	settings->setDefault("movement_speed_climb", "3");

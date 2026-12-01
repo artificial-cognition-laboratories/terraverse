@@ -119,6 +119,10 @@ public:
 	// catalogue has it (jump_jog, jump_run). Whether it had: without, it's a leap of the stride (Strides).
 	bool leap(float pace);
 	bool leaping() const { return m_clip && m_leap; }
+	// It's on its feet and just begun stopping hard from a run: a person's last steps into standing, if the
+	// catalogue has it (stop_run), from where its foot plants. Whether it had.
+	bool halt();
+	static constexpr float HALTS_FROM = 4.5f; // nodes/s: slower, a jog's stop is the stride's own
 	// Any move in the catalogue, start to end as recorded (its own rise too): what the debugger's preview plays,
 	// moves the game has no verb for yet among them.
 	void play(const std::string &role);

@@ -10,7 +10,7 @@ type Ui = { [K in keyof UiValues]: UiValues[K] | null }
  * invent a value.
  */
 export function GameStore(opts: { bridge: BridgeHandle }) {
-    const empty = (): Sections => ({ hud: null, player: null, mapPose: null, hotbar: null, tools: null, library: null, inventory: null })
+    const empty = (): Sections => ({ hud: null, player: null, mapPose: null, hotbar: null, flight: null, tools: null, library: null, inventory: null })
     const noUi = (): Ui => ({ cut: null, dig: null, commands: null, wiki: null, discovered: null, weather: null, travel: null, body: null, creative: null, map: null, map_position: null })
     const store = reactive({
         mode: null as Mode | null,

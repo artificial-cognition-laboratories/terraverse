@@ -4,6 +4,7 @@ import Corner from "../account/Corner.vue"
 import ChatFeed from "./chat/ChatFeed.vue"
 import { useBridge } from "../bridge/use.ts"
 import Crosshair from "./Crosshair.vue"
+import FlightReadout from "./FlightReadout.vue"
 import Hotbar from "./Hotbar.vue"
 import StatBar from "./StatBar.vue"
 import ActionRail from "./ActionRail.vue"
@@ -31,6 +32,7 @@ watch(() => store.ui.map ? mapKey(store.ui.map) : null, () => {
 }, { immediate: true })
 const hud = computed(() => store.state.hud)
 const player = computed(() => store.state.player)
+const flight = computed(() => store.state.flight?.flying ? store.state.flight : null)
 // pause keeps the world's HUD up, the mouse free over it; another screen covers it
 const paused = computed(() => store.screen === "pause")
 const covered = computed(() => store.screen !== null && !paused.value)
@@ -51,6 +53,7 @@ const hotbar = computed(() => {
         <ToolRail v-if="tools?.out && !covered" :tools="tools" :free="tools.cursor || paused" />
         <ActionRail v-if="tools?.out && library && !covered" :tools="tools" :library="library" :free="tools.cursor || paused" />
         <div class="bottom under-full-screen">
+            <FlightReadout v-if="flight && !covered" class="flight" :flight="flight" />
             <div v-if="player" class="stats">
                 <StatBar v-if="hud.health" kind="heart" :value="player.hp" :max="player.hpMax" />
                 <StatBar v-if="hud.breath && player.breath < player.breathMax" kind="bubble"
@@ -102,6 +105,7 @@ const hotbar = computed(() => {
     gap: 0.4rem;
 }
 .under { visibility: hidden; }
+.flight { align-self: center; }
 
 .stats {
     display: flex;

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "library/figure/flight.h"
 #include "library/figure/motion.h"
 #include "library/figure/pose.h"
 #include <matrix4.h>
@@ -88,7 +89,9 @@ private:
 	Skeleton m_skeleton;
 	Strides m_strides; // a person's stride, recorded, for going about on its feet
 	Moves m_moves;     // and a person's jump, played once
+	FlightPose m_flight; // and flying, held straight along its way
 	bool m_was_airborne = false;
+	float m_was_pace = 0; // nodes/s across, last step
 	bool m_let_go = false; // a move was let go of this step
 	std::optional<Hit> m_hit;
 	bool m_planted[2]{};

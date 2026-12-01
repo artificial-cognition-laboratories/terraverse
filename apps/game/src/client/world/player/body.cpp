@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include <cstdio>
 #include "src/server/world/run/machines/workshop/ground_read.h"
 #include "src/client/world/player/body.h"
 #include "library/movement/tuning.h"
@@ -33,15 +34,8 @@ constexpr float SMALL_MIRRORED = 6;
 constexpr int NEW_MIRRORS_A_FRAME = 2;
 // the player's key for what they grab (one world, one grabber)
 constexpr unsigned ME = 1;
-// A person's weight (movement::Mover's body), against the air when thrusting.
-constexpr float MASS = 75;
 // Jumping clears a block (nodes), as the engine's jump did under its doubled gravity.
 constexpr float JUMP = 1.25f;
-// A person to the air: a drag coefficient times the area they show (m²).
-constexpr float DRAG_AREA = 0.7f;
-// Thrusting (nodes/s²): from about a g, doubling each few seconds it's
-// held, so a hop is gentle and orbit (a hundred-odd m/s) is a short burn.
-constexpr float THRUST = 10, DOUBLING = 4, THRUST_MOST = 160;
 
 } // namespace
 
@@ -134,16 +128,27 @@ bool Body::moves(LocalPlayer &p)
 		return true; // in their seat, whatever else they were doing
 	PlayerSettings &s = p.getPlayerSettings();
 	const bool fly = m_client->checkLocalPrivilege("core:fly") && s.free_move;
-	const bool noclip = m_client->checkLocalPrivilege("core:noclip") && s.noclip;
-	// flying, Ctrl thrusts; it lasts till they land or stop flying
-	if (!fly || noclip || p.getParent())
-		m_thrusting = false;
-	else if (p.control.aux1)
-		m_thrusting = true;
+	// flying is thrust, the body's, from the moment it's turned on till they land or turn it off. Noclip too:
+	// TEMP (1 Dec): the body can't pass through the world yet, so noclip set flies as a flight does, never the
+	// engine's movement (a noclip left on in settings handed every flight back to it)
+	const bool thrusts = fly && !p.getParent();
+	if (thrusts && !m_thrusting)
+		m_thrust.start();
+	m_thrusting = thrusts;
+	{ // TEMP (1 Dec): see above
+		static FILE *log = std::fopen("/tmp/claude-1000/-home-cody-git-terraverse/e1fab43a-ca9f-4dfc-b59c-3f2cd01ed1d6/scratchpad/moves.log", "w");
+		static bool was = false;
+		if (log && thrusts != was) {
+			std::fprintf(log, "moves: thrusting %d (fly priv %d free_move %d parent %d)\n", thrusts,
+				m_client->checkLocalPrivilege("core:fly"), s.free_move, p.getParent() != nullptr);
+			std::fflush(log);
+			was = thrusts;
+		}
+	}
 	if (m_thrusting)
 		return true;
 	const bool on_wall = m_mover && m_mover->busy();
-	const bool walks = !p.getParent() && !fly && !noclip && !p.in_liquid && !p.is_climbing;
+	const bool walks = !p.getParent() && !fly && !p.in_liquid && !p.is_climbing;
 	// The engine's movement has no stances: on its feet as it's handed over
 	if (!walks && on_wall)
 		m_mover->onItsFeet();
@@ -540,23 +545,24 @@ v3f Body::thrust(LocalPlayer &p, v3f velocity, const physics::Here &h, float dt)
 	// where they look (the engine's: yaw turns +z toward −x, pitch up is negative)
 	const float yaw = c.yaw * core::DEGTORAD, pitch = c.pitch * core::DEGTORAD;
 	const v3f look(-std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch));
-	const v3f right(std::cos(yaw), 0, std::sin(yaw));
-	v3f ask = look * (std::cos(c.movement_direction) * c.movement_speed) +
-			right * (std::sin(c.movement_direction) * c.movement_speed) +
-			v3f(0, (c.jump ? 1.0f : 0.0f) - (c.sneak ? 1.0f : 0.0f), 0);
-	if (ask.getLengthSQ() > 1)
-		ask.normalize();
-	const float speed = velocity.getLength();
-	const bool pushing = ask.getLengthSQ() > 0 || (m_brake && speed > 0);
-	m_held = pushing ? m_held + dt : 0;
-	const float push = std::min(THRUST_MOST, THRUST * std::exp2(m_held / DOUBLING));
-
-	const v3f drag = velocity * (-0.5f * h.air * speed * DRAG_AREA / MASS);
-	v3f next = velocity + (h.gravity + drag + ask * push) * dt;
-	if (m_brake) {
-		// against the motion, as hard: to a stop, then holding it there
-		const float most = push * dt, left = next.getLength();
-		next = left <= most ? v3f(0) : next * ((left - most) / left);
+	const v3f side(std::cos(yaw), 0, std::sin(yaw));
+	Thrust::Keys keys;
+	keys.ahead = std::cos(c.movement_direction) * c.movement_speed;
+	keys.right = std::sin(c.movement_direction) * c.movement_speed;
+	keys.up = (c.jump ? 1.f : 0.f) - (m_lowering ? 1.f : 0.f);
+	keys.faster = c.aux1; // Shift
+	keys.slower = c.sneak; // Ctrl
+	keys.brake = m_brake;
+	const v3f next = m_thrust.step(velocity, look, side, keys, h, dt);
+	{ // TEMP (1 Dec): flight's keys and motion, while it won't answer; remove once found
+		static FILE *log = std::fopen("/tmp/claude-1000/-home-cody-git-terraverse/e1fab43a-ca9f-4dfc-b59c-3f2cd01ed1d6/scratchpad/flight.log", "w");
+		static int n = 0;
+		if (log && n++ % 15 == 0) {
+			std::fprintf(log, "thrust: keys ahead %.2f right %.2f up %.2f faster %d slower %d brake %d | v %.2f,%.2f,%.2f -> %.2f,%.2f,%.2f | cruise %.1f | g %.2f,%.2f,%.2f air %.2f\n",
+				keys.ahead, keys.right, keys.up, keys.faster, keys.slower, keys.brake, velocity.X, velocity.Y, velocity.Z,
+				next.X, next.Y, next.Z, m_thrust.cruise(), h.gravity.X, h.gravity.Y, h.gravity.Z, h.air);
+			std::fflush(log);
+		}
 	}
 	return next;
 }

@@ -46,6 +46,7 @@ public:
 	void testLook();
 	void testBurner();
 	void testRiverPatch();
+	void testNoThrustInAir();
 };
 
 static TestMoves g_test_instance;
@@ -68,6 +69,7 @@ void TestMoves::runTests(IGameDef *gamedef)
 	TEST(testLook);
 	TEST(testBurner);
 	TEST(testRiverPatch);
+	TEST(testNoThrustInAir);
 }
 
 void TestMoves::testEveryMove()
@@ -880,4 +882,41 @@ void TestMoves::testRiverPatch()
 	UASSERTEQ(int, relief.rounds(), 13);
 	UASSERT(relief.totalSediment(0) == 0 && relief.totalSediment(last) > 0);
 	UASSERT(relief.richest() > 0);
+}
+
+// Off the ground it can turn, but where it's going is the jump's: no key, Shift (a run) or not, pushes it on,
+// back or aside till it lands.
+void TestMoves::testNoThrustInAir()
+{
+	const std::unique_ptr<figure::Library> motion = loadMotion();
+	const movement::Actor::Boxes floor = [](v3s16 p, std::vector<aabb3f> &out) {
+		if (p.Y < 0)
+			out.emplace_back(v3f(-0.5f), v3f(0.5f));
+	};
+	struct Change { const char *name; float ahead, right; bool run; };
+	const Change changes[] = { { "let go", 0, 0, false }, { "back", -1, 0, false }, { "aside", 0, 1, false },
+		{ "Shift on", 1, 0, true }, { "Shift back", -1, 0, true }, { "Shift aside", 0, 1, true } };
+	for (const int from : { 0, 1, 2 }) // standing, a jog, a run
+		for (const Change &c : changes) {
+			const float jump = 2, go = from ? 1.f : 0.f;
+			const bool running = from == 2;
+			movement::Actor actor(floor, v3d(0, 0, 0), { { 0, go, 0, 0, running }, { jump, go, 0, 0, running, true },
+				{ jump + 0.08f, c.ahead, c.right, 0, c.run } }, *motion);
+			float t = 0;
+			v3f was = actor.at(), left(0), late(0);
+			while (t < jump + 0.4f) {
+				actor.update(1 / 60.f);
+				t += 1 / 60.f;
+				const v3f now = actor.at();
+				const v3f step = (now - was) * 60.f;
+				if (t > jump + 0.03f && t < jump + 0.06f)
+					left = v3f(step.X, 0, step.Z);
+				if (t > jump + 0.33f && t < jump + 0.36f)
+					late = v3f(step.X, 0, step.Z);
+				was = now;
+			}
+			std::cout << (const char *[]){ "stand", "jog", "run" }[from] << ", " << c.name << ": left at " << left.X << "," << left.Z
+				<< ", in the air later " << late.X << "," << late.Z << std::endl;
+			UASSERT(late.getDistanceFrom(left) < 0.3f);
+		}
 }

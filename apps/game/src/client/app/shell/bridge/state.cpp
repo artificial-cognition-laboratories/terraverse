@@ -18,6 +18,7 @@
 #include "src/shared/game/items/inventory.h"
 #include "library/world/planet/atlas.h"
 #include "library/trace/trace.h"
+#include "src/client/world/player/body.h"
 #include <cmath>
 
 namespace shell {
@@ -58,6 +59,7 @@ void State::update(const HudView &view)
 			send("mapPose", *pose);
 	}
 	send("hotbar", hotbar(*player));
+	send("flight", flight());
 	if ((!m_inventory || *m_inventory != player->inventory) && itemsReady(*player)) {
 		TF_ZONE("UI: state: inventory");
 		Json::Value inv = inventory(*player);
@@ -204,6 +206,34 @@ void State::send(const char *section, const Json::Value &value)
 	message["section"] = section;
 	message["value"] = value;
 	m_opts.shell.send(message);
+}
+
+} // namespace shell
+
+namespace shell {
+
+Json::Value State::flight() const
+{
+	// rounded as it's shown, so it's sent when what's shown changes, not every frame
+	const auto shown = [](double v, double to) { return std::round(v / to) * to; };
+	const Body &body = m_opts.client->getBody();
+	Json::Value out;
+	const std::optional<float> cruise = body.cruise();
+	out["flying"] = cruise.has_value();
+	if (!cruise)
+		return out;
+	out["cruise"] = shown(*cruise, 1);
+	if (const std::optional<orbit::Elements> e = body.orbit()) {
+		out["speed"] = shown(e->speed, 1);
+		out["altitude"] = shown(e->altitude, 1);
+		out["bound"] = e->bound;
+		out["apoapsis"] = e->bound ? Json::Value(shown(e->apoapsis, 10)) : Json::Value();
+		out["periapsis"] = shown(e->periapsis, 10);
+	} else {
+		out["speed"] = out["altitude"] = out["apoapsis"] = out["periapsis"] = Json::Value();
+		out["bound"] = true;
+	}
+	return out;
 }
 
 } // namespace shell

@@ -147,3 +147,21 @@ TEST_CASE("APreviewPlaysAStrideAndAMoveOnTheSpot")
 	CHECK(rose > 0.3f);  // nodes: off the ground
 	CHECK(played >= 2);  // and again
 }
+
+// Flying (FlightPose): fast, it's laid along the way it goes, its head first; let go of flying, it's what was asked.
+TEST_CASE("FlightLaysTheBodyAlongItsWay")
+{
+	FlightPose flight;
+	Bones upright{};
+	Bones b = upright;
+	for (int i = 0; i < 240; i++) // 4 s at 60 /s: eased all the way in
+		b = flight.step(1 / 60.f, upright, true, v3f(0, 0, 40), 0);
+	const v3f along = b.lower.matrix().rotateAndScaleVect(v3f(0, 1, 0));
+	CHECK_MESSAGE(along.Z > 0.95f, "its length along +z (ahead), got " << along.X << "," << along.Y << "," << along.Z);
+	// laid flat, looking level: its head's turned up off its body to look ahead, not at the ground under it
+	const v3f looks = (b.lower.matrix() * b.hips.matrix() * b.chest.matrix() * b.head.matrix()).rotateAndScaleVect(v3f(0, 0, 1));
+	CHECK_MESSAGE((looks.Z > 0.3f && looks.Y > -0.5f), "its head looks ahead, got " << looks.X << "," << looks.Y << "," << looks.Z);
+	for (int i = 0; i < 240; i++)
+		b = flight.step(1 / 60.f, upright, false, v3f(0, 0, 40), 0);
+	CHECK(flight.share() < 0.01f);
+}

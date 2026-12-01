@@ -171,6 +171,11 @@ export type StateSections = {
     player: { hp: number; hpMax: number; breath: number; breathMax: number }
     mapPose: { u: number; v: number; heading: number; height: number }
     hotbar: { size: number; selected: number }
+    /** Flying (src/client/world/player/thrust.h): the speed set (m/s), and how it's going; null fields before the world's bodies are known. Apoapsis is null when it's escaping. */
+    flight: { flying: false } | {
+        flying: true; cruise: number; speed: number | null; altitude: number | null
+        bound: boolean; apoapsis: number | null; periapsis: number | null
+    }
     /** The tools in hand (src/sculpt): which and how big (sixteenths), while they're out. */
     tools: { out: false } | {
         /** `focused`: an object's on the workbench. `cursor`: the cursor's free (Tab, or a menu open): the page is clicked. */

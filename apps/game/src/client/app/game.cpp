@@ -2146,6 +2146,7 @@ void Game::updatePlayerControl(const CameraOrientation &cam)
 
 	client->setPlayerControl(control);
 	client->getBody().brake(isKeyDown(KeyType::BRAKE)); // Terraverse: thrusting's brake
+	client->getBody().lower(isKeyDown(KeyType::PRONE)); // Terraverse: thrusting's down (Z)
 
 	//tt.stop();
 }
@@ -2904,7 +2905,8 @@ PointedThing Game::updatePointedThing(
 
 		runData.selected_object = client->getEnv().getActiveObject(result.object_id);
 		aabb3f selection_box{{0.0f, 0.0f, 0.0f}};
-		if (show_entity_selectionbox && runData.selected_object->doShowSelectionBox() &&
+		// Terraverse: TEMP(2026-12-01): no outline round what's pointed at while building's edit style settles
+		if (false && show_entity_selectionbox && runData.selected_object->doShowSelectionBox() &&
 				runData.selected_object->getSelectionBox(&selection_box)) {
 			v3f pos = runData.selected_object->getPosition();
 			selectionboxes->push_back(selection_box);
@@ -2921,20 +2923,9 @@ PointedThing Game::updatePointedThing(
 		// Update selection boxes
 		MapNode n = map.getNode(result.node_undersurface);
 		std::vector<aabb3f> boxes;
-		// Terraverse: a shaped node (cut, smoothed ground) is outlined
-		// round what's there, not each of its boxes
-		std::vector<aabb3f> shaped;
-		if (map.getShapedBoxes(result.node_undersurface, shaped)) {
-			if (!shaped.empty()) {
-				aabb3f all = shaped[0];
-				for (const aabb3f &b : shaped)
-					all.addInternalBox(b);
-				boxes.push_back(all);
-			}
-		} else {
-			n.getSelectionBoxes(nodedef, &boxes,
-				n.getNeighbors(result.node_undersurface, &map));
-		}
+		// Terraverse: TEMP(2026-12-01): no outline round the node pointed at; only what a
+		// chosen tool would take is shown (the cut, the shovel's previews below)
+		(void)n;
 
 		// Terraverse: a cut chosen, the member a dig would peel off instead (sprint 123)
 		if (m_cutting) {
@@ -3075,9 +3066,9 @@ void Game::handlePointingAtNode(const PointedThing &pointed,
 
 	ClientMap &map = client->getEnv().getClientMap();
 
-	// Terraverse: left click breaks with what's in the hand, as its tool
-	// capabilities allow (the bare hand only soft things); carving is build mode's
-	if (runData.nodig_delay_timer <= 0.0 && isKeyDown(KeyType::DIG)
+	// Terraverse: left click works only through a chosen tool (a cut, a shovel);
+	// TEMP(2026-12-01): whole-node digging is off until the new digging lands
+	if ((m_cutting || m_digging) && runData.nodig_delay_timer <= 0.0 && isKeyDown(KeyType::DIG)
 			&& !runData.digging_blocked
 			&& client->checkPrivilege("core:interact")) {
 		handleDigging(pointed, nodepos, selected_item, hand_item, dtime);
@@ -5701,7 +5692,7 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 		// Terraverse: a cut chosen, the cut's asked for where they aim, nothing predicted (sprint 123)
 		if (m_cutting && m_cutting->take(pointed)) {
 		} else if (m_digging && m_digging->take(pointed)) { // Terraverse: a scoop, with a shovel (sprint 124)
-		} else {
+		} else if (false) { // TEMP(2026-12-01): no whole-node dig, until the new digging
 			if (features.node_dig_prediction == "air") {
 				client->removeNode(nodepos);
 			} else if (!features.node_dig_prediction.empty()) {

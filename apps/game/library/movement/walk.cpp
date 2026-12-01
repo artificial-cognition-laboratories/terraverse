@@ -22,8 +22,9 @@ v3f walk(const Gait &gait, const Intent &intent, const Footing &now, float dt)
 	// across, relative to what it stands on
 	const v3f ground = now.on_ground ? now.ground_velocity : v3f(0);
 	v3f across(now.velocity.X - ground.X, 0, now.velocity.Z - ground.Z);
-	// In the air: what it left with it keeps, unless it was barely moving.
-	if (!now.on_ground && across.getLength() >= gait.air_reach)
+	// In the air: what it left with it keeps. It can turn to look, but no key, run or not, changes where it's going
+	// till it lands: a jump's a throw (1 Dec: steering in the air, Shift most of all, read as a thrust).
+	if (!now.on_ground)
 		return v3f(across.X, now.velocity.Y, across.Z) + gait.gravity * dt;
 	// Springing off: toward where it's asked, as far as a leg can throw it from the line it's
 	// on, keeping nearly all its speed. So jumps can zigzag, but never send it backward.
@@ -65,9 +66,7 @@ v3f walk(const Gait &gait, const Intent &intent, const Footing &now, float dt)
 	}
 	const v3f gap = target - across;
 	float rate;
-	if (!now.on_ground) {
-		rate = gait.air;
-	} else if (target.dotProduct(across) < 0 || target.getLength() < across.getLength()) {
+	if (target.dotProduct(across) < 0 || target.getLength() < across.getLength()) {
 		rate = gait.brake; // slowing, or turning back
 	} else {
 		// getting going, and turning, is quick (feet grip); only going

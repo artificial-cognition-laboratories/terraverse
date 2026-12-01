@@ -8,9 +8,10 @@ can't be cut, or fails its score, is dropped with why.
   .output/motion/candidates/<role>/<variant>.json   each cut: its clip, its score, how it was made
   .output/motion/sweep.log                          what each run did
 """
-import json, subprocess, sys, time
+import json, os, subprocess, sys, time
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (its helpers beside it, run isolated or not)
 import catalogue, kimodo, score
 
 CANDIDATES = kimodo.ROOT / '.output/motion/candidates'
@@ -100,3 +101,7 @@ def log(line):
     print(line, flush=True)
     with open(LOG, 'a') as f:
         f.write(f'{time.strftime("%Y-%m-%d %H:%M:%S")} {line}\n')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

@@ -37,4 +37,5 @@ def generate(wanted):
     path.parent.mkdir(parents=True, exist_ok=True)
     json.dump(requests, open(path, 'w'))
     print(f'generating {len(requests)}: {", ".join(r["name"] for r in requests)}', flush=True)
-    subprocess.run([str(ENV), str(HERE / 'generate.py'), str(path)], check=True)
+    # -I: its folder off the path, or kimodo.py beside it hides the kimodo package
+    subprocess.run([str(ENV), '-I', str(HERE / 'generate.py'), str(path)], check=True)

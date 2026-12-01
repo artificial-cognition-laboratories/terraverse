@@ -69,6 +69,7 @@ struct Contacts
 	float stagger = 0;
 	float throw_side = 0, throw_back = 0;
 	int strike = 0; // thrown this step: 1 a punch, 2 a kick (Moves)
+	bool flying = false; // thrust holds it up: it's held straight along its way (FlightPose)
 };
 
 // Two hands along an edge, moved one at a time: each stays where it's put till the body's

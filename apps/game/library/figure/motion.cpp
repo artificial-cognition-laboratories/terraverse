@@ -76,10 +76,10 @@ Ways waysFor(const Catalogue &cat, bool crouched)
 	if (crouched)
 		return { { k("crouch", 0.5f), k("crouch_run", 1.5f) }, { k("crouch_right", 0.5f) },
 			{ k("crouch_back", 0.5f) }, { k("crouch_left", 0.5f) } };
-	// (the game's, movement::WALK and RUN: a walk is 1.4 nodes/s, a run 5.6 building to 8; a jog's what's between)
-	return { { k("walk", 1.4f), k("jog", 3.2f), k("run", 5.6f), k("sprint", 7.5f) },
-		{ k("walk_right", 1.4f), k("jog_right", 3.2f) }, { k("walk_back", 1.4f), k("jog_back", 3.2f) },
-		{ k("walk_left", 1.4f), k("jog_left", 3.2f) } };
+	// (the game's, movement::JOG and RUN: a jog is 3.5 nodes/s, the default; a run 5.6 building to 8; a walk 1.4, below)
+	return { { k("walk", 1.4f), k("jog", 3.5f), k("run", 5.6f), k("sprint", 7.5f) },
+		{ k("walk_right", 1.4f), k("jog_right", 3.5f) }, { k("walk_back", 1.4f), k("jog_back", 3.5f) },
+		{ k("walk_left", 1.4f), k("jog_left", 3.5f) } };
 }
 
 void addPaced(Mix &m, const std::vector<Key> &keys, float pace, float weight)
@@ -580,6 +580,15 @@ bool Moves::leap(float pace)
 	m_frame = m_clip->off; // (already off the ground: its flight from here)
 	m_until = m_clip->frames - 1;
 	m_leap = true;
+	return true;
+}
+
+bool Moves::halt()
+{
+	if (!m_library.current()->hasClip("stop_run"))
+		return false;
+	play("stop_run");
+	m_frame = m_clip->back; // (what's before is the run into it: the mover's already there)
 	return true;
 }
 

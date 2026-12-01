@@ -325,12 +325,12 @@ Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance
 	// On its feet and going, stood or crouched, it strides as a person does: the recording's, at its own pace.
 	{
 		// (in the air, only from a run: a leap, a stride of it; Strides says)
-		const bool on = (stance == Stance::STAND || stance == Stance::CROUCH) && !face && !(grip && (grip->held[0] || grip->held[1])) &&
+		const bool on = !contacts.flying && (stance == Stance::STAND || stance == Stance::CROUCH) && !face && !(grip && (grip->held[0] || grip->held[1])) &&
 				contacts.stagger < 0.3f &&
 				contacts.push.getLengthSQ() < 0.01f;
 		// (off its feet, rolling, sliding, down, climbing, it lets go at once: what that is is the stance's, and the
 		// change is eased from below)
-		if (stance != Stance::STAND && stance != Stance::CROUCH)
+		if ((stance != Stance::STAND && stance != Stance::CROUCH) || contacts.flying) // (flying: no stride at all)
 			m_strides.drop();
 		// leaving the ground from a jog or a run: a person's jump from one, where the catalogue has it (Moves),
 		// and the stride lets go of it; where it hasn't, the stride leaps
@@ -338,6 +338,12 @@ Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance
 		if (airborne && !m_was_airborne && velocity.Y > 1 && stance == Stance::STAND && on && pace > Strides::LEAPS_FROM &&
 				!m_moves.playing())
 			m_moves.leap(pace);
+		// braking hard from a run, on its feet: a person's stop (Moves), not the stride slowing through a jog
+		constexpr float BRAKES = 15; // nodes/s²: harder than any turn or a run easing off costs
+		if (!airborne && !m_was_airborne && stance == Stance::STAND && on && m_was_pace >= Moves::HALTS_FROM &&
+				dtime > 0 && (m_was_pace - pace) / dtime > BRAKES && !m_moves.playing())
+			m_moves.halt();
+		m_was_pace = pace;
 		b = m_strides.step(dtime, b, velocity, turned, on && !m_moves.leaping(), stance == Stance::CROUCH, airborne, velocity.Y,
 				airborne ? std::max(0.f, -ground(v3f(0))) : 0.f);
 		for (int side : { 0, 1 })
@@ -347,7 +353,7 @@ Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance
 	// there's something its hands are going for: that's a climb's
 	m_let_go = false;
 	{
-		const bool jumps = stance == Stance::STAND && !face && !grip && contacts.push.getLengthSQ() < 0.01f;
+		const bool jumps = !contacts.flying && stance == Stance::STAND && !face && !grip && contacts.push.getLengthSQ() < 0.01f;
 		const bool striking = m_moves.striking() && (stance == Stance::STAND || stance == Stance::CROUCH) && !face &&
 				!(grip && (grip->held[0] || grip->held[1]));
 		if (!jumps && !striking)
@@ -474,6 +480,7 @@ Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance
 	m_clear += (wanted - m_clear) * std::min(1.f, rate * dtime);
 	const float on[2] = { m_skeleton.gripping(0), m_skeleton.gripping(1) };
 	keepArmsOut(b, clear, grip, on);
+	b = m_flight.step(dtime, b, contacts.flying, velocity, pitch);
 	m_last = b;
 	m_posed = true;
 	return b;

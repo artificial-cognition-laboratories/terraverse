@@ -23,6 +23,18 @@
       "prompts": { "fast": "a person runs forward in a straight line at a steady, fast pace" } },
     { "role": "sprint", "kind": "cycle", "duration": 10, "seeds": [1, 2, 3], "expect": { "pace": [5.2, 6.2] }, "path": { "speed": 5.5, "ramp": 2.5 },
       "prompts": { "flat_out": "a person sprints forward in a straight line as fast as they can" } },
+    { "role": "crouch", "kind": "cycle", "duration": 10, "seeds": [1], "expect": { "pace": [0.25, 0.9] },
+      "prompts": {
+        "sneak": "a person sneaks forward in a straight line, crouched low with knees deeply bent, stepping carefully and quietly",
+        "stalk": "a person creeps forward in a straight line in a low crouch, back bent, arms loose and forward, like a hunter stalking",
+        "duck": "a person walks forward in a straight line crouched down under a low ceiling, knees bent, head ducked, at a steady pace" } },
+    { "role": "crouch", "kind": "cycle", "duration": 16, "seeds": [2, 3], "expect": { "pace": [0.25, 0.9] },
+      "prompts": {
+        "sneak": "a person sneaks forward in a straight line, crouched low with knees deeply bent, stepping carefully and quietly",
+        "stealth": "a person moves forward in a straight line in a low stealth crouch, knees deeply bent, torso fairly upright, taking smooth steady steps at an even pace" } },
+    { "role": "crouch", "kind": "cycle", "duration": 16, "seeds": [4, 5], "expect": { "pace": [0.25, 0.9] }, "path": { "speed": 0.7, "ramp": 1.5 },
+      "prompts": {
+        "low": "a person sneaks forward in a straight line in a low stealth crouch, knees deeply bent, stepping carefully and quietly at an even pace" } },
     { "role": "jump", "kind": "jump", "duration": 4, "seeds": [1], "expect": { "air": [0.15, 0.8] },
       "prompts": {
         "up": "a person stands still, then jumps straight up as high as they can, and lands on both feet",

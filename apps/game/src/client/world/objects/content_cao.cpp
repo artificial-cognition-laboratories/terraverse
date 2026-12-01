@@ -1553,6 +1553,7 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 				contacts.stagger = body.stagger();
 				contacts.throw_side = body.thrownSide();
 				contacts.throw_back = body.thrownBack();
+				contacts.flying = body.thrusting();
 				// a click's a punch, the other a kick, each press one (till building's a mode of its own, it digs
 				// and places too)
 				const PlayerControl &held = env->getLocalPlayer()->control;

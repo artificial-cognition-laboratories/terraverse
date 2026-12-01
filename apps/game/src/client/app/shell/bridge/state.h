@@ -61,6 +61,7 @@ private:
 	Json::Value player(LocalPlayer &player) const;
 	Json::Value hud(LocalPlayer &player, const HudView &view) const;
 	Json::Value hotbar(LocalPlayer &player) const;
+	Json::Value flight() const; // flying's readout: the speed set, and the orbit it's on
 	Json::Value inventory(LocalPlayer &player);
 	bool itemsReady(LocalPlayer &player);
 	static constexpr float ICONS_MS = 3; // a frame's drawing of the inventory's new icons
