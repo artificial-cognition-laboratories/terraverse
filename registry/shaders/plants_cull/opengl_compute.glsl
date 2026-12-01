@@ -6,6 +6,8 @@
 //      never smaller than the LOD setting's pixels), its mesh at that detail; each of its mesh's buffers counted;
 //   2. one thread: the commands' instances laid end to end (each command's first, its count);
 //   3. each plant chosen: its instance written into each of its buffers' commands.
+// Crowns keep to a budget (sprint 140): pass 1 tallies what the crowns in view would cost at their own detail and one
+// and two coarser; pass 2 picks how many coarser next frame's are drawn (load[3]), so a dense wood costs no frames.
 // The CPU says only where the plants are, which meshes there are, and where each block is drawn.
 layout(local_size_x = 64) in;
 
@@ -35,13 +37,14 @@ layout(std430, binding = 7) writeonly buffer Instances { uint instances[]; }; //
 layout(std430, binding = 8) readonly buffer Hidden { uint hidden[]; };  // plants drawn by the CPU (bent)
 layout(std430, binding = 9) buffer Wanted { uint wanted[]; };          // each species × detail: its nearest plant's distance
                                                                          // (float bits; NONE: none), when asked (sprint 138)
+layout(std430, binding = 10) buffer Load { uint load[]; };             // the crowns' indices at 0, 1, 2 coarser; how many coarser
 
 layout(location = 0) uniform vec4 params[10];
 // 0: pass, plants, commands (each winding's), hidden
 // 1: the eye (scene, BS), how far small plants are drawn (nodes)
 // 2: the sight's pixels over its scale, how far crowns are drawn (nodes), BS, the instances' room
 // 3–8: the view's planes (normal, distance), out of it where above a ball's radius
-// 9: whether the meshes wanted are asked this frame (Wanted written), the species
+// 9: whether the meshes wanted are asked this frame (Wanted written), the species, the crowns' budget (indices)
 
 const float BS = 10.0;
 const uint NONE = 0xFFFFFFFFu;
@@ -49,6 +52,15 @@ const uint NONE = 0xFFFFFFFFu;
 uint command(uint mesh, uint part, bool mirrored)
 {
 	return meshes[mesh].x + part + (mirrored ? uint(params[0].z) : 0u);
+}
+
+// A mesh's indices, all its buffers'
+uint cost(uint mesh)
+{
+	uint n = 0u;
+	for (uint b = 0u; b < meshes[mesh].y; b++)
+		n += commands[5u * (meshes[mesh].x + b)];
+	return n;
 }
 
 void choose(uint i)
@@ -68,10 +80,11 @@ void choose(uint i)
 	if (away > (crown ? params[2].y : min(params[1].w, params[2].y)))
 		return;
 	int exponent = int(ceil(log2(params[2].x * max(away, 1e-3))));
+	int coarser = crown ? int(load[3]) : 0;
 	// what it wants, in view or not (turned to, it's there): its detail's nearest asked for (positive floats' bits
 	// order as they do)
 	if (params[9].x > 0.5)
-		atomicMin(wanted[p.species * 5u + uint(clamp(exponent + 4, 0, 4))], floatBitsToUint(away));
+		atomicMin(wanted[p.species * 5u + uint(clamp(exponent + 4 + coarser, 0, 4))], floatBitsToUint(away));
 	vec3 middle = (world * vec4(s.ball.xyz, 1.0)).xyz;
 	float radius = s.ball.w * length(world[0].xyz);
 	for (int k = 0; k < 6; k++) {
@@ -79,7 +92,13 @@ void choose(uint i)
 		if (dot(plane.xyz, middle) + plane.w > radius)
 			return;
 	}
-	uint mesh = s.mesh[clamp(exponent + 4, 0, 4)];
+	if (crown)
+		for (int k = 0; k < 3; k++) {
+			uint m = s.mesh[clamp(exponent + 4 + k, 0, 4)];
+			if (m != NONE)
+				atomicAdd(load[k], cost(m));
+		}
+	uint mesh = s.mesh[clamp(exponent + 4 + coarser, 0, 4)];
 	if (mesh == NONE)
 		return;
 	bool mirrored = (p.flags & 1u) != 0u;
@@ -98,6 +117,12 @@ void lay()
 		counts[n + c] = 0u;
 		at += count;
 	}
+	// one coarser when over, one finer when that would be well under (else it flickers between the two)
+	uint was = load[3], budget = uint(params[9].z);
+	if (was < 2u && load[was] > budget)
+		load[3] = was + 1u;
+	else if (was > 0u && load[was - 1u] < budget * 4u / 5u)
+		load[3] = was - 1u;
 }
 
 void place(uint i)
@@ -131,6 +156,8 @@ void main()
 			counts[i] = 0u;
 		if (params[9].x > 0.5 && i < 5u * uint(params[9].y))
 			wanted[i] = NONE;
+		if (i < 3u)
+			load[i] = 0u;
 		return;
 	}
 	if (pass == 2u) {

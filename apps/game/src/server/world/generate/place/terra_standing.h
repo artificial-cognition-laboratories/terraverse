@@ -17,12 +17,14 @@ namespace terra {
 
 // A column's place as flora knows it: its climate, its soil, its cover. `under`: a small plant's, under what
 // canopy the cover makes (its light what the canopy leaves); else a tree's, in the open.
-flora::Site siteOf(const terra::Column &c, const terragen::Cover &cover, bool under);
+// The site a plant of that layer grows in: its light what the layers over it leave
+flora::Site siteOf(const terra::Column &c, const terragen::Cover &cover, flora::Forest::Layer layer);
 
 struct Standing
 {
 	uint32_t id;  // flora::Forest::idOf: its lineage, rounded site and individual
 	int lineage;
+	flora::Forest::Layer layer;
 	bool tree;    // at one of terragen's tree spots: its wood blocks, its crown drawn
 	int turn;     // quarter turns
 	bool mirror;
@@ -30,7 +32,7 @@ struct Standing
 };
 
 // Of the columns between trees, the share that grow a plant where the cover's closed (the rest, as it thins).
-constexpr terragen::fix GROUND_PLANTS = 45 * terragen::ONE / 100;
+constexpr terragen::fix GROUND_PLANTS = 60 * terragen::ONE / 100;
 
 // Ground this steep (rise over run) or more is a slope a plant grows off (flora::Forest::idOf rounds it so).
 constexpr terragen::fix SLOPED = terragen::ONE / 8;

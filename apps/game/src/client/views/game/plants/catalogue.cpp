@@ -29,6 +29,13 @@ const size_t VERTICES_TAKEN = 400'000; // vertices put on the card a frame at mo
 constexpr u64 TAKE_MOST_US = 4000; // the frame's slack they may take, at most
 constexpr size_t PUT_EACH_BYTES = 2u << 20; // written to the card at a time: ~0.7 ms
 const size_t MOST = 65532; // vertices a buffer holds (16-bit indices)
+// a crown's finest voxels to a block (sprint 140): at sixteenths its twigs were most of a near tree's million vertices,
+// and eighths look as well from a step back; small plants, seen close, keep sixteenths
+const s32 CROWN_FINEST = 8;
+// and a crown made past this many vertices is made a grain coarser (a rainforest giant's at eighths was 720 k)
+const size_t CROWN_MOST = 100'000;
+
+s32 capped(Catalogue::Kind kind, s32 grain) { return kind == Catalogue::Kind::Crown ? std::min(grain, CROWN_FINEST) : grain; }
 
 
 } // namespace
@@ -70,6 +77,7 @@ Catalogue::~Catalogue()
 
 scene::IMesh *Catalogue::get(u32 forest, u32 id, Kind kind, s32 grain, float away)
 {
+	grain = capped(kind, grain);
 	const Key key(forest, id, kind, grain);
 	const auto found = m_meshes.find(key);
 	if (found != m_meshes.end()) {
@@ -114,6 +122,7 @@ scene::IMesh *Catalogue::nearest(u32 forest, u32 id, Kind kind, s32 grain)
 
 std::optional<Catalogue::Held> Catalogue::held(u32 forest, u32 id, Kind kind, s32 grain) const
 {
+	grain = capped(kind, grain);
 	const Kept *best = nullptr;
 	s32 off = 0;
 	for (auto it = m_meshes.lower_bound(Key(forest, id, kind, INT32_MIN));
@@ -321,6 +330,10 @@ Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, s32 grain)
 	}
 	TF_ZONE("Plant mesh: voxels");
 	Made out{ flora::mesh::build(*graph, opts), f->traitsOf(id).colours, flora::bones::of(*graph) };
+	while (kind == Kind::Crown && out.mesh.quads.size() * 4 > CROWN_MOST && opts.leaf_grain > 1) {
+		opts.leaf_grain /= 2;
+		out.mesh = flora::mesh::build(*graph, opts);
+	}
 	bool first = true;
 	for (const flora::mesh::Quad &q : out.mesh.quads)
 		for (const auto &c : q.corner) {

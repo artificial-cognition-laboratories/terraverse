@@ -175,6 +175,7 @@ namespace {
 
 const terragen::fix TREE_CHANCE = terragen::ONE * 85 / 100; // of a spot's, at full cover (terragen's cover: its tree roll)
 const float SPOT_AREA = 25;                                 // blocks a tree spot stands for (terragen's SPOT_CELL²)
+const float LATTICE = 0.25f; // how far crowns' cover is the lattice's (touching, none overlapping) over strewn at random's
 
 } // namespace
 
@@ -223,9 +224,11 @@ Generator::Finest Generator::finest(const terragen::Atlas::Cell &cell) const
 			found = m_finest.emplace(at, build(TileKey{ 0, x, z, face })).first;
 		const s32 i = (s32)((cell.i - g.low[0]) % TILE), j = (s32)((cell.j - g.low[1]) % TILE);
 		Finest out{ found->second.at(i, j), false, 0 };
+		// (its trunk's foot: on the ground, or over a shallow standing on it, as a tree beside a stream stands out over it)
+		const s32 base = out.cell.water > out.cell.ground ? std::min(out.cell.water + 1, out.cell.ground + 4) : out.cell.ground + 1;
 		for (const PlantVoxel &v : found->second.plants)
 			if (v.i == i && v.j == j) {
-				out.trunk |= v.of == PlantVoxel::Of::Wood && v.y == out.cell.ground + 1;
+				out.trunk |= v.of == PlantVoxel::Of::Wood && (v.y == out.cell.ground + 1 || v.y == base);
 				if (v.of == PlantVoxel::Of::Crown)
 					out.crown = std::max(out.crown, v.y - out.cell.ground);
 			}
@@ -243,10 +246,14 @@ std::optional<Generator::Crowns> Generator::crownsAt(const terra::Column &c, con
 	const std::optional<terra::Standing> tree = terra::treeAt(*m_forest, c, cover, x, z);
 	if (!tree)
 		return std::nullopt;
-	const flora::Traits t = flora::traits(m_forest->all()[tree->lineage], terra::siteOf(c, cover, false));
+	const flora::Traits t = flora::traits(m_forest->all()[tree->lineage], terra::siteOf(c, cover, tree->layer));
 	const Stands::Footprint crown = m_stands->footprintOf(tree->lineage, (float)t.gene(flora::Gene::Height) / terragen::ONE);
 	const float trees = (float)terragen::mul(cover.density, TREE_CHANCE) / terragen::ONE / SPOT_AREA;
-	return Crowns{ 1 - std::exp(-trees * (float)crown.area), std::max(0.f, crown.low), std::max(crown.low, crown.high), crown.leaf };
+	// (their spots a jittered lattice, crowns overlap less than strewn at random would, 1 − e^−covered: part the way to
+	// the lattice's own, all of it covered till they touch; sprint 140's crowns, larger and mixed, showed the gap)
+	const float laid = trees * (float)crown.area;
+	const float covered = LATTICE * std::min(1.f, laid) + (1 - LATTICE) * (1 - std::exp(-laid));
+	return Crowns{ covered, std::max(0.f, crown.low), std::max(crown.low, crown.high), crown.leaf };
 }
 
 // A voxel a cell across is the crowns' where they fill a FILLth of it (as Stands' voxels: the layer's share of its

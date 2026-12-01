@@ -47,14 +47,36 @@ struct Graph
 	{
 		fix raised, head; // voxels: its stalk over the leaves, its head across
 	};
+	// Its fruit, every one alike (Gene::Berry, Hang)
+	struct Fruit
+	{
+		fix size; // voxels across
+		fix hang; // −1 hangs under its tip .. 1 held up over it
+	};
 
 	int32_t grain = 1;
 	bool woody = false; // its stems are wood (else flesh)
 	leaf::Form leaf{};  // every leaf's
 	Flower flower{};    // every flower's
+	Fruit fruit{};      // every fruit's
 	std::vector<Axis> axes;
 	std::vector<Leaf> leaves;
 	std::vector<Bud> buds;
+	std::vector<Bud> fruits; // the tips it bears at
 };
+
+// A fruit's box from its tip, voxels: its half-width, and its bottom and top over the tip. A held-up one (a grain's
+// head) is longer and narrower; every drawing of a plant reads this one shape.
+struct FruitBox
+{
+	fix half, from, to;
+};
+inline FruitBox fruitBox(const Graph::Fruit &f)
+{
+	const fix up = f.hang > 0 ? f.hang : 0;
+	const fix tall = f.size + 3 * (int64_t)f.size * up / 2 / 65536, wide = f.size - (int64_t)f.size * up / 2 / 65536;
+	const fix from = f.hang > 0 ? (fix)((int64_t)f.size * up / 4 / 65536) : -tall; // (a hanging one under its tip)
+	return { std::max<fix>(wide / 2, 1 << 15), from, from + std::max<fix>(tall, 1 << 16) };
+}
 
 } // namespace flora

@@ -8,10 +8,10 @@
 namespace flora {
 
 // What a piece of a plant is made of. Every decision on a part reads PARTS.
-enum class Part : uint8_t { Wood, Branch, Leaf, Flesh, Flower, Vein, Count };
+enum class Part : uint8_t { Wood, Branch, Leaf, Flesh, Flower, Vein, Fruit, Count };
 
 // Which of a plant's colours a part takes.
-enum class Tone : uint8_t { Bark, Leaf, Vein, Bloom };
+enum class Tone : uint8_t { Bark, Leaf, Vein, Bloom, Fruit };
 
 struct PartInfo
 {
@@ -27,6 +27,7 @@ constexpr PartInfo PARTS[(int)Part::Count] = {
 	{ "flesh", 2, 2, Tone::Leaf },
 	{ "flower", 4, 2, Tone::Bloom },
 	{ "vein", 1, 1, Tone::Vein },
+	{ "fruit", 4, 2, Tone::Fruit },
 };
 constexpr const PartInfo &info(Part part) { return PARTS[(int)part]; }
 
@@ -37,6 +38,7 @@ constexpr uint32_t colourOf(Part part, const Colours &c)
 	case Tone::Bark: return c.bark;
 	case Tone::Vein: return c.vein;
 	case Tone::Bloom: return c.bloom;
+	case Tone::Fruit: return c.fruit;
 	default: return c.leaf;
 	}
 }

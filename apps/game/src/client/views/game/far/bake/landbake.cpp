@@ -28,7 +28,7 @@ static V unit(V a) { const double l = std::sqrt(dot(a, a)); return { a.x / l, a.
 
 Json::Value bakeRiverPatch()
 {
-	const WorldCode code = WorldCode::decode("TF25.dGVycmE");
+	const WorldCode code = WorldCode::decode("TF26.dGVycmE");
 	std::vector<std::vector<fix>> land, sediment;
 	std::vector<std::vector<int64_t>> flow;
 	std::vector<std::vector<fix>> every_land, every_sediment;

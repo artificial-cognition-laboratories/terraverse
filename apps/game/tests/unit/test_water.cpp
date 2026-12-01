@@ -89,7 +89,7 @@ terra::Blocks blocks()
 
 struct Land
 {
-	terragen::World world{ terragen::WorldCode::decode("TF25.dGVycmE") };
+	terragen::World world{ terragen::WorldCode::decode("TF26.dGVycmE") };
 	planet::Atlas atlas = planet::Atlas::resident(ATLAS);
 	terra::Blocks b = blocks();
 	terra::Columns columns{ world, b, WATER_LEVEL, atlas, planet::Atlas::HOME };

@@ -9,6 +9,7 @@
 #include "src/shared/base/serialization.h"
 #include "library/life/sprig/sprig.h"
 #include <map>
+#include <set>
 #include <algorithm>
 #include <cstring>
 #include <cmath>
@@ -44,6 +45,8 @@ public:
 	void testCoarserIsNoLarger();
 	void testBodiesBendPlants();
 	void testWoodsAreCommunities();
+	void testContinentsDiffer();
+	void testLinesDescend();
 	void testSprigsKept(IGameDef *gamedef);
 };
 
@@ -53,6 +56,8 @@ void TestFlora::runTests(IGameDef *gamedef)
 {
 	TEST(testSamePlantFromSameSeed);
 	TEST(testWoodsAreCommunities);
+	TEST(testContinentsDiffer);
+	TEST(testLinesDescend);
 	TEST(testKinderSitesGrowMore);
 	TEST(testPlacesKeepTheirPlants);
 	TEST(testEveryPresetGrows);
@@ -68,7 +73,7 @@ void TestFlora::runTests(IGameDef *gamedef)
 }
 
 static const uint32_t WORLD = 0x7e22a;
-static const uint32_t GOLDEN = 2156159303u; // testSamePlantFromSameSeed
+static const uint32_t GOLDEN = 4060992520u; // testSamePlantFromSameSeed (TF26: fruit, sprint 140)
 
 static Site site(int heat, int wet, int season = 0, int depth = 4)
 {
@@ -215,18 +220,24 @@ void TestFlora::testNothingReachesTooFar()
 {
 	// the generator grows plants this far into a chunk from its neighbours: past it, they'd be cut at the seam
 	const Site places[] = { TEMPERATE, TAIGA, JUNGLE, DESERT, site(90, 90), site(60, -15, 70) };
-	for (uint32_t world = 1; world <= 8; world++)
-		for (const Lineage &l : lineages(world, 2 * (int)presets().size()))
-			for (const Site &s : places) {
-				const Traits t = traits(l, s);
-				if (!t.lives)
-					continue;
-				const Plant p = grow(t, world);
-				const int32_t reach = (p.reach + p.grain - 1) / p.grain + 1;
-				UASSERT(reach <= MOST_REACH);
-				// (Forest's ground layer: under a tree's height)
-				UASSERT(l.genes[(int)Gene::Height] >= terragen::toFix(3) || reach <= MOST_GROUND_REACH);
-			}
+	// (each preset's founders, and a sample of the lines descended from them: they grow past their kind's ranges)
+	std::vector<Lineage> sample;
+	for (uint32_t world = 1; world <= 8; world++) {
+		const std::vector<Lineage> all = lineages(world, 1200);
+		for (size_t i = 0; i < all.size(); i += i < 2 * presets().size() ? 1 : 23)
+			sample.push_back(all[i]);
+	}
+	for (const Lineage &l : sample)
+		for (const Site &s : places) {
+			const Traits t = traits(l, s);
+			if (!t.lives)
+				continue;
+			const Plant p = grow(t, l.seed);
+			const int32_t reach = (p.reach + p.grain - 1) / p.grain + 1;
+			UASSERT(reach <= MOST_REACH);
+			// (a small plant: under a tree's height)
+			UASSERT(l.genes[(int)Gene::Height] >= terragen::toFix(3) || reach <= MOST_GROUND_REACH);
+		}
 }
 
 void TestFlora::testIdsKeepTheirPlants()
@@ -347,42 +358,97 @@ void TestFlora::testBodiesBendPlants()
 // in a window hold most of it), yet over a wide area several hold their own regions.
 void TestFlora::testWoodsAreCommunities()
 {
+	// a wood is many species, some commoner, in clumps (sprint 140: the best fit always won, and a wood was one plant);
+	// the harsher the site, the fewer do well there, and the more one holds it
 	const Forest forest(WORLD);
-	for (const Site &site : { TEMPERATE, JUNGLE, TAIGA }) {
-		std::map<int, int> everywhere;
-		int windows = 0, held = 0;
-		for (int32_t wz = 0; wz < 768; wz += 96)
-			for (int32_t wx = 0; wx < 768; wx += 96) {
+	const auto mixOf = [&](const Site &site) {
+		double distinct = 0, commonest = 0;
+		int windows = 0;
+		for (int32_t wz = 0; wz < 6144; wz += 768)
+			for (int32_t wx = 0; wx < 6144; wx += 768) {
 				std::map<int, int> here;
 				int n = 0;
-				for (int32_t z = wz; z < wz + 48; z += 8)
-					for (int32_t x = wx; x < wx + 48; x += 8) {
+				for (int32_t z = wz; z < wz + 48; z += 4)
+					for (int32_t x = wx; x < wx + 48; x += 4) {
 						const uint32_t roll = (uint32_t)x * 73856093u ^ (uint32_t)z * 19349663u;
-						const int l = forest.choose(Forest::Layer::Trees, site, x, z, roll);
+						int l = forest.choose(Forest::Layer::Canopy, site, { { ONE, 0, 0 }, x, z, roll });
+						if (l < 0)
+							l = forest.choose(Forest::Layer::Understory, site, { { ONE, 0, 0 }, x, z, roll });
 						if (l < 0)
 							continue;
 						here[l]++;
-						everywhere[l]++;
 						n++;
 					}
 				if (n == 0)
 					continue;
 				windows++;
-				// (its two commonest: a wood of one, or of two mixed)
-				std::vector<int> counts;
+				distinct += here.size();
+				int most = 0;
 				for (const auto &[_, c] : here)
-					counts.push_back(c);
-				std::sort(counts.rbegin(), counts.rend());
-				const int two = counts[0] + (counts.size() > 1 ? counts[1] : 0);
-				held += two * 10 >= n * 7;
+					most = std::max(most, c);
+				commonest += (double)most / n;
 			}
-		if (windows == 0)
+		UASSERT(windows > 0);
+		infostream << "flora communities: " << distinct / windows << " species a window, the commonest " << commonest / windows
+				<< " of it" << std::endl;
+		return std::make_pair(distinct / windows, commonest / windows);
+	};
+	const auto jungle = mixOf(JUNGLE), temperate = mixOf(TEMPERATE), taiga = mixOf(TAIGA);
+	UASSERT(jungle.first >= 8);       // mixed
+	UASSERT(jungle.second < 0.5);
+	UASSERT(jungle.second > 0.15);    // yet some commoner: not noise
+	UASSERT(taiga.first < jungle.first);
+	UASSERT(taiga.second > jungle.second);
+	UASSERT(temperate.first >= 5);
+}
+
+// Each lineage lives round its home: the same climate a world away grows other species (sprint 140)
+void TestFlora::testContinentsDiffer()
+{
+	const Forest forest(WORLD);
+	const auto speciesAt = [&](std::array<fix, 3> where) {
+		std::set<int> out;
+		for (int32_t z = 0; z < 512; z += 4)
+			for (int32_t x = 0; x < 512; x += 4)
+				for (const Forest::Layer layer : { Forest::Layer::Canopy, Forest::Layer::Shrub, Forest::Layer::Herb }) {
+					const int l = forest.choose(layer, JUNGLE, { where, x, z, (uint32_t)x * 73856093u ^ (uint32_t)z * 19349663u });
+					if (l >= 0)
+						out.insert(l);
+				}
+		return out;
+	};
+	const std::set<int> here = speciesAt({ ONE, 0, 0 }), there = speciesAt({ -ONE, 0, 0 });
+	int shared = 0;
+	for (const int l : here)
+		shared += there.count(l);
+	infostream << "flora continents: " << here.size() << " and " << there.size() << " species, " << shared << " shared" << std::endl;
+	UASSERT(here.size() >= 10 && there.size() >= 10);
+	UASSERT(shared * 5 < (int)std::min(here.size(), there.size()));
+}
+
+// A lineage past the founders is its parent a few genes changed, homed near it
+void TestFlora::testLinesDescend()
+{
+	const std::vector<Lineage> all = lineages(WORLD, 1000);
+	int descended = 0, differ = 0;
+	for (const Lineage &l : all) {
+		if (l.parent < 0)
 			continue;
-		infostream << "flora communities: " << held << " of " << windows << " windows held by one or two lineages, "
-				<< everywhere.size() << " lineages in all" << std::endl;
-		UASSERT(held * 4 >= windows * 3);
-		UASSERT(everywhere.size() >= 2);
+		descended++;
+		const Lineage &p = all.at(l.parent);
+		UASSERT(l.parent < (int)(&l - all.data()));
+		int changed = 0;
+		for (int g = 0; g < (int)Gene::Count; g++)
+			changed += l.genes[g] != p.genes[g];
+		UASSERT(changed <= 8); // (a few, and its fruit started or stopped)
+		differ += changed > 0;
+		fix away = 0;
+		for (int k = 0; k < 3; k++)
+			away += terragen::mul(l.home[k] - p.home[k], l.home[k] - p.home[k]);
+		UASSERT(away < ONE / 2); // (a chord under ~0.7: its home near its parent's, on the scale of their ranges)
 	}
+	UASSERT(descended > 600);
+	UASSERT(differ * 10 > descended * 9);
 }
 
 // As voxels, a plant's the world's: every corner on the grid of the grain asked (x and z from a node's middle, y from

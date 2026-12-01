@@ -3,6 +3,7 @@
 
 #include "library/life/flora/grow/grow.h"
 #include "library/life/flora/common/maths.h"
+#include "library/life/flora/derive/voxels.h"
 #include <deque>
 
 namespace flora {
@@ -45,6 +46,10 @@ private:
 		fix length, radius;
 	};
 	std::deque<Pending> m_pending;
+	// how far from its foot an axis may reach sideways, voxels: what the generator grows into a chunk from its
+	// neighbours (MOST_REACH, MOST_GROUND_REACH) less a leaf and a margin (sprint 140: a descended line can grow past
+	// its kind's ranges, and a crown cut at a chunk's seam showed it)
+	int64_t m_reach_most = 0;
 
 	fix gene(Gene g) const { return t.gene(g); }
 	int32_t count(Gene g) const { return roundInt(gene(g)); }
@@ -68,7 +73,13 @@ Graph Grower::grow()
 	m_graph.woody = gene(Gene::Woody) >= HALF;
 	m_graph.leaf = formOf(t);
 	m_graph.flower = { gene(Gene::Raised) * t.grain, gene(Gene::Head) * t.grain };
+	m_graph.fruit = { gene(Gene::Berry) * t.grain, gene(Gene::Hang) };
 	const fix height = mul(gene(Gene::Height) * t.grain, rng.in(R(88), R(112)));
+	{
+		const int32_t most = gene(Gene::Height) >= toFix(3) ? MOST_REACH : MOST_GROUND_REACH;
+		const fix leaf = mul(gene(Gene::Size), ONE + gene(Gene::Stalk)) + gene(Gene::Berry);
+		m_reach_most = std::max<int64_t>(ONE, (int64_t)(toFix(most - 2) - leaf) * t.grain);
+	}
 	const int32_t stems = std::max(1, roundInt(gene(Gene::Stems)));
 	const fix turn = rng.in(0, TWO_PI);
 	// on a slope its stems set off square to the ground (downhill, +x) and the upright pull turns them to the sky:
@@ -129,6 +140,8 @@ void Grower::axis(int32_t parent, int32_t joint, int32_t level, V at, V dir, fix
 		at = at + scaled(dir, STEP);
 		if (at.y < 0)
 			at.y = 0;
+		if (((int64_t)at.x * at.x + (int64_t)at.z * at.z) >> 16 > m_reach_most * m_reach_most >> 16)
+			break; // (as far as it may reach: its tip's here)
 		const fix here = mul(radius, ONE - mul(gene(Gene::Taper), along));
 		m_graph.axes[self].points.push_back({ at, here });
 		if (toFix(i) < next && i < steps)
@@ -160,6 +173,9 @@ void Grower::axis(int32_t parent, int32_t joint, int32_t level, V at, V dir, fix
 		}
 		if (last && t.flowering > 0 && gene(Gene::Bloom) > 0 && rng.unit() < gene(Gene::Bloom))
 			m_graph.buds.push_back({ at, self });
+		// (in leaf, it bears: the rng drawn only for a plant that fruits, so the rest grow as they did)
+		if (last && t.leafing > 0 && gene(Gene::Fruit) > 0 && rng.unit() < gene(Gene::Fruit))
+			m_graph.fruits.push_back({ at, self });
 	}
 }
 

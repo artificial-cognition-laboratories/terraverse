@@ -2,7 +2,7 @@
 // shaded relief, lakes, rivers by flow — and prints how long the grid took and
 // what share is land. For tuning generation by eye:
 //   apps/game/library/world/terragen/tools/tool.sh render apps/game/library/world/terragen/tools/render.cpp
-//   ./render TF25.dGVycmE out.png [scale] [relief|plates|provinces|settings|rain|season|biomes|fertility|currents|sediment|soil|uplift]
+//   ./render TF26.dGVycmE out.png [scale] [relief|plates|provinces|settings|rain|season|biomes|fertility|currents|sediment|soil|uplift]
 #include "library/world/terragen/src/world.h"
 #include "library/world/terragen/src/code/worlds.h"
 #include "library/world/terragen/src/base/sphere.h"

@@ -36,7 +36,7 @@ probe_world() {
 	case "$1" in
 	singlenode) printf 'mg_name = singlenode\nseed = 1\n' > "$world/map_meta.txt"; shift ;;
 	terra)
-		printf 'mg_name = terra\nmgterra_code = TF25.dGVycmE\nseed = 1\nchunksize = 1\n' > "$world/map_meta.txt"
+		printf 'mg_name = terra\nmgterra_code = TF26.dGVycmE\nseed = 1\nchunksize = 1\n' > "$world/map_meta.txt"
 		local atlas="$2"; shift 2
 		local extra; for extra in "$@"; do printf '%s\n' "$extra" >> "$world/map_meta.txt"; done
 		printf 'planet_atlas = %s\n' "$atlas" >> "$world/map_meta.txt"

@@ -6,7 +6,7 @@ import { ConfigEditor } from "../../src/terra/project/editor"
 const CONFIG = `// my universe
 export default defineServer({
     title: "Arena", // what players see
-    system: "TF25.abc",
+    system: "TF26.abc",
 
     access: {
         join: "friends",
@@ -55,26 +55,26 @@ describe("ConfigEditor", () => {
     })
 
     test("a one-line object stays on one line", () => {
-        const { edit, text } = editor(`export default defineServer({ title: "A", system: "TF25.x" })\n`)
+        const { edit, text } = editor(`export default defineServer({ title: "A", system: "TF26.x" })\n`)
         edit.set(["access"], { join: "anyone" })
-        expect(text()).toStartWith(`export default defineServer({ title: "A", system: "TF25.x", access: {`)
+        expect(text()).toStartWith(`export default defineServer({ title: "A", system: "TF26.x", access: {`)
     })
 
     test("an empty object gets its first key on a line of its own", () => {
         const { edit, text } = editor(`export default defineServer({})\n`)
-        edit.set(["system"], "TF25.x")
-        expect(text()).toBe(`export default defineServer({\n    system: "TF25.x",\n})\n`)
+        edit.set(["system"], "TF26.x")
+        expect(text()).toBe(`export default defineServer({\n    system: "TF26.x",\n})\n`)
     })
 
     test("removes a key with its line, keeping the comment above", () => {
         const { edit, text } = editor()
         expect(edit.remove(["system"])).toEqual({ changed: true })
-        expect(text()).toBe(CONFIG.replace('    system: "TF25.abc",\n', ""))
+        expect(text()).toBe(CONFIG.replace('    system: "TF26.abc",\n', ""))
         expect(edit.remove(["nothing"])).toEqual({ changed: false })
     })
 
     test("removes the last of several on a line", () => {
-        const { edit, text } = editor(`export default defineServer({ title: "A", system: "TF25.x" })\n`)
+        const { edit, text } = editor(`export default defineServer({ title: "A", system: "TF26.x" })\n`)
         edit.remove(["system"])
         expect(text()).toBe(`export default defineServer({ title: "A" })\n`)
     })

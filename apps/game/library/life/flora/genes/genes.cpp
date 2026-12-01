@@ -29,7 +29,7 @@ const GeneInfo GENES[(int)Gene::Count] = {
 	{ "rise", "Branches droop … rise", "Branches", -ONE, ONE, R(30), false },
 	{ "leafy", "Leafy share", "Leaves", R(2), ONE, ONE, false },
 	{ "leaves", "Leaves at a node", "Leaves", 0, toFix(12), ONE, true },
-	{ "size", "Leaf length (m)", "Leaves", R(2), toFix(3), R(30), false },
+	{ "size", "Leaf length (m)", "Leaves", R(2), toFix(6), R(30), false },
 	{ "stalk", "Leaf stalk", "Leaves", 0, toFix(2), R(20), false },
 	{ "width", "Leaf width", "Leaves", R(2), R(120), R(40), false },
 	{ "widest", "Widest at", "Leaves", R(10), R(90), R(40), false },
@@ -51,6 +51,9 @@ const GeneInfo GENES[(int)Gene::Count] = {
 	{ "bloom", "Flowering", "Flowers", 0, ONE, 0, false },
 	{ "head", "Flower size (m)", "Flowers", R(3), ONE, R(12), false },
 	{ "raised", "Flower stalk (m)", "Flowers", 0, toFix(2), 0, false },
+	{ "fruit", "Fruiting", "Fruit", 0, ONE, 0, false },
+	{ "berry", "Fruit size (m)", "Fruit", R(4), R(60), R(10), false },
+	{ "hang", "Hanging … held up", "Fruit", -ONE, ONE, -ONE, false },
 };
 
 } // namespace flora

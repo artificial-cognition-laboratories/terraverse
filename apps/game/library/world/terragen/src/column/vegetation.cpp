@@ -85,8 +85,10 @@ Cover World::cover(const Place &at, const Ground &ground) const
 	// warmth (heat already falls with height: treelines emerge) and water
 	fix warm = ramp(c.heat, -ratio(45, 100), -ratio(15, 100));
 	fix wet = ramp(c.wet, -ratio(40, 100), ratio(30, 100));
-	if (out.bank) // rivers water their banks through dry country
-		wet = std::max(wet, ratio(75, 100));
+	// rivers water their banks: a share more of what the land lacks (sprint 140: raised to three quarters outright, a
+	// wood stood thick along a stream and sparse a cell off it)
+	if (out.bank)
+		wet = wet + mul(ONE - wet, ratio(35, 100));
 	fix density = mul(warm, wet);
 	// steep ground holds little soil; bare peaks none
 	density = mul(density, ONE - ramp(out.slope, ratio(8, 10), ratio(16, 10)));

@@ -24,6 +24,7 @@ public:
 
 	void runTests(IGameDef *gamedef);
 	void benchVoxels();
+	void benchParts();
 };
 
 static BenchFloraMesh g_test_instance;
@@ -55,6 +56,36 @@ u64 fnv(u64 h, const void *data, size_t n)
 void BenchFloraMesh::runTests(IGameDef *gamedef)
 {
 	TEST(benchVoxels);
+	TEST(benchParts);
+}
+
+// What a near crown costs, by what its quads are of (sprint 140): each preset's crown as the catalogue makes it (its
+// wood the map's but what's thinner), at sixteenths, eighths and quarters, in vertices (four a quad).
+void BenchFloraMesh::benchParts()
+{
+	size_t total = 0;
+	for (const Lineage &l : lineages(WORLD, (int)presets().size())) {
+		const Traits t = traits(l, jungle());
+		if (!t.lives || t.cover.on)
+			continue;
+		const Grown g = grown(t, l.seed);
+		std::cout << "BenchFloraMesh: " << presets()[l.preset].id;
+		for (const int32_t grain : { 16, 8, 4 }) {
+			mesh::Opts o;
+			o.leaves = mesh::Leaves::Voxels;
+			o.wood = mesh::Wood::Thin;
+			o.leaf_grain = grain;
+			const mesh::Mesh m = mesh::build(g.graph, o);
+			size_t by[(int)Part::Count] = {};
+			for (const mesh::Quad &q : m.quads)
+				by[(int)q.part] += 4;
+			std::cout << "  /" << grain << ": " << m.quads.size() * 4 << " (twigs " << by[(int)Part::Branch] + by[(int)Part::Wood]
+					  << ", leaves " << by[(int)Part::Leaf] + by[(int)Part::Vein] << ", other " << by[(int)Part::Flesh] + by[(int)Part::Flower] << ")";
+			total += m.quads.size();
+		}
+		std::cout << std::endl;
+	}
+	UASSERT(total > 0);
 }
 
 void BenchFloraMesh::benchVoxels()

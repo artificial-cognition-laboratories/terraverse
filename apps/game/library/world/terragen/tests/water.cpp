@@ -9,7 +9,7 @@
 // kind there. (On the flat map both were edges.)
 TEST_CASE("NoPoleOrSeam")
 {
-	World w(WorldCode::decode("TF25.dGVycmE"));
+	World w(WorldCode::decode("TF26.dGVycmE"));
 	const double R = w.radius() / (double)ONE;
 	// the steepest step of a walk of 20° along a great circle in plane (a, b), from angle `from`
 	const auto walk = [&](double from, std::array<double, 3> a, std::array<double, 3> b) {
@@ -272,7 +272,7 @@ TEST_CASE("LakesAreFlat")
 // is a block deep at least everywhere, its bed cut down from its surface.
 TEST_CASE("RiversSlopeSmoothly")
 {
-	World w(WorldCode::decode("TF25.dGVycmE"));
+	World w(WorldCode::decode("TF26.dGVycmE"));
 	const auto at = [&](int32_t x, int32_t z) { return w.ground(flat(w, x, z), w.sunlight(flat(w, x, z), std::nullopt)); };
 	const auto top = [](const Ground &g) { return g.water * 16 + g.water_part; }; // sixteenths over the sea
 	// a grid river's water, east along a few parallels
@@ -336,7 +336,7 @@ TEST_CASE("RiversSlopeSmoothly")
 // water set the ground to a level, it's the block's face (8).
 TEST_CASE("FineGround")
 {
-	const World w(WorldCode::decode("TF25.dGVycmE"));
+	const World w(WorldCode::decode("TF26.dGVycmE"));
 	int dry = 0, fractions = 0;
 	for (int32_t k = 0; k < 400; k++) {
 		const Place at = flat(w, (k * 2311) % w.code().size - w.code().size / 2, (k * 977) % (w.code().size / 2) - w.code().size / 4);
@@ -360,7 +360,7 @@ TEST_CASE("FineGround")
 // never a sixteenth's step (only a fall's lip is more).
 TEST_CASE("RiverSurfaceIsAField")
 {
-	World w(WorldCode::decode("TF25.dGVycmE"));
+	World w(WorldCode::decode("TF26.dGVycmE"));
 	const auto at = [&](int32_t x, int32_t z) { return w.ground(flat(w, x, z), w.sunlight(flat(w, x, z), std::nullopt)); };
 	int32_t found_x = INT32_MIN, found_z = 0;
 	for (int32_t z : { 0, w.code().size / 16, -w.code().size / 16, w.code().size / 8, -w.code().size / 8 })
@@ -412,7 +412,7 @@ TEST_CASE("RiverSurfaceIsAField")
 // (a look, not a check: run with -tc=RiverFieldDump -s)
 TEST_CASE("RiverFieldDump" * doctest::skip())
 {
-	World w(WorldCode::decode("TF25.dGVycmE"));
+	World w(WorldCode::decode("TF26.dGVycmE"));
 	const auto at = [&](int32_t x, int32_t z) { return w.ground(flat(w, x, z), w.sunlight(flat(w, x, z), std::nullopt)); };
 	int found = 0;
 	for (int32_t z : { -w.code().size / 8, 0, w.code().size / 16, -w.code().size / 16 })
@@ -458,7 +458,7 @@ TEST_CASE("RiverFieldDump" * doctest::skip())
 // river's water stands under its surface, so nothing holds the water in
 TEST_CASE("StreamBanksDump" * doctest::skip())
 {
-	World w(WorldCode::decode("TF25.dGVycmE"));
+	World w(WorldCode::decode("TF26.dGVycmE"));
 	const auto at = [&](int32_t x, int32_t z) { return w.ground(flat(w, x, z), w.sunlight(flat(w, x, z), std::nullopt)); };
 	int streams = 0, stream_low = 0, rivers = 0, river_low = 0;
 	double worst = 0, stream_margin = 0, river_margin = 0;

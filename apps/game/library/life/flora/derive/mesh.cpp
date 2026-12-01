@@ -380,6 +380,12 @@ Builder::Grid Builder::laidOut()
 		layRod(fine, base, top, THINNEST, Part::Flesh, bone);
 		layRod(fine, top, top + F{ 0, head, 0 }, head * 0.5f, Part::Flower, bone);
 	}
+	const FruitBox fb = fruitBox(g.fruit);
+	const float half = fb.half / 65536.f / g.grain, from = fb.from / 65536.f / g.grain, to = fb.to / 65536.f / g.grain;
+	for (const Graph::Bud &bud : g.fruits) {
+		const F base = at(bud.at);
+		layRod(fine, base + F{ 0, from, 0 }, base + F{ 0, to, 0 }, half, Part::Fruit, find.tipOf(bud.axis), true);
+	}
 	coarsened(fine, grid);
 	return grid;
 }
@@ -441,6 +447,13 @@ void Builder::flowers()
 		if (raised > 0)
 			box(base, top, { 1, 0, 0 }, { 0, 0, 1 }, THINNEST, Part::Flesh);
 		box(top, top + F{ 0, head, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, head * 0.5f, Part::Flower);
+	}
+	const FruitBox fb = fruitBox(g.fruit);
+	const float half = fb.half / 65536.f / g.grain, from = fb.from / 65536.f / g.grain, to = fb.to / 65536.f / g.grain;
+	for (const Graph::Bud &bud : g.fruits) {
+		m_bone = find.tipOf(bud.axis);
+		const F base = at(bud.at);
+		box(base + F{ 0, from, 0 }, base + F{ 0, to, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, half, Part::Fruit);
 	}
 }
 

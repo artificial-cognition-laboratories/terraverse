@@ -108,7 +108,11 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 			if (!cover.tree)
 				continue;
 			const planet::Atlas::Spot spot = o.atlas.spotOf(at);
-			const std::optional<terra::Standing> st = terra::standing(o.forest, column, cover, spot.x, spot.z);
+			// (at the spot's own place, as the generator's column is: a cell's column stands a way off, and where a plant
+			// is decides which lineages are near their homes)
+			terra::Column here = column;
+			here.at = place;
+			const std::optional<terra::Standing> st = terra::standing(o.forest, here, cover, spot.x, spot.z);
 			if (!st || !st->tree)
 				continue;
 			// on a slope, turned to face down it, as the generator turns it (terra::Planting::downhill)

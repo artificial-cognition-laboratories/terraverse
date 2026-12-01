@@ -3,7 +3,7 @@
 // the same cells, under the same uplift and erodibility. A local check only:
 // fastscapelib is GPL-3, so it's fetched into .output/oracle and never
 // shipped, and nothing of it is copied into terragen (AGENTS.md, Licensing).
-//   bash apps/game/library/world/terragen/tools/oracle.sh TF25.dGVycmE out.png [rounds]
+//   bash apps/game/library/world/terragen/tools/oracle.sh TF26.dGVycmE out.png [rounds]
 // (out.png "-": no picture.) Exits 1 if the gate fails (GATE below); `bun
 // check:oracle` runs it over a few codes.
 // Two comparisons. The gate (sprint 116, phase 1): terragen's erosion core

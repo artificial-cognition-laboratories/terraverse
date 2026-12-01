@@ -1,6 +1,6 @@
 chunksize = 2
 seed = 2068765456
-mgterra_code = TF25.cTNyM2ZwZDg.BAKAqoCAAWZAgICAgICAgICCVQ
+mgterra_code = TF26.cTNyM2ZwZDg.BAKAqoCAAWZAgICAgICAgICCVQ
 mg_name = terra
 planet_atlas = atlas-v2 radius=100000.23384349968 segments=24 capLatitude=85 core=25000.05846087492 rounding=0.94999999999999996 height=28000
 mg_biome_np_humidity_blend = {

@@ -80,6 +80,10 @@ enum class Gene : uint8_t
 	Bloom,      // how freely it flowers, 0..1
 	Head,       // a flower's size, blocks
 	Raised,     // held up on a stalk over the leaves, blocks
+	// fruit (sprint 140): any plant may bear it; a berry bush is a shrub that does, a cereal a grass
+	Fruit,      // how freely it bears, 0..1: of its tips, the share with fruit
+	Berry,      // a fruit's size, blocks
+	Hang,       // −1 hanging under its tip (a berry, an apple) .. 1 held up over it (a grain's head)
 	Count,
 };
 struct GeneInfo
@@ -103,7 +107,7 @@ struct Cover
 // A lineage's colours: what climate only shades.
 struct Colours
 {
-	uint32_t bark, leaf, vein, bloom, autumn; // 0xRRGGBB
+	uint32_t bark, leaf, vein, bloom, autumn, fruit; // 0xRRGGBB
 };
 
 // The kinds a lineage starts from (it's then its own). See genes/presets.cpp.
@@ -126,8 +130,17 @@ struct Lineage
 	bool stores;    // it keeps water: a drought doesn't stunt it
 	bool evergreen; // it keeps its leaves whatever the year does
 	Colours colours;
+	// where it lives (sprint 140): its home, a point on the planet (a unit vector), and how far round it it's found
+	// (the same units: a chord); a descendant's home is near its parent's
+	std::array<fix, 3> home;
+	fix range;
+	int parent = -1; // the lineage it descends from (−1: a founder, drawn from its preset)
 };
-// A world's lineages: one of each preset first, so every site has a taker, then more of any.
+/*
+	A world's lineages: one of each preset first, so every site has a taker; then founders drawn round the presets
+	(a few of each, homed anywhere); then the rest, each descended from one before it, a few of its genes changed and
+	its home near its parent's, so the plants change little by little across the land, and each continent's are its own.
+*/
 std::vector<Lineage> lineages(uint32_t seed, int count);
 
 } // namespace flora

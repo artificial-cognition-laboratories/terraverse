@@ -73,7 +73,7 @@ export function Commands(opts: { terra: TerraT; presentation: PresentationT; ver
         if (args.command === undefined) return help.help
         const command = table[args.command]
         if (command) return command
-        // not a command: a reference to open (terra ., terra TF25.…, terra @you/game)
+        // not a command: a reference to open (terra ., terra TF26.…, terra @you/game)
         if (play.isRef(args.command)) return play.run
         throw err("COMMAND_UNKNOWN", { detail: `terra ${args.command}` })
     }

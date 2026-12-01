@@ -10,7 +10,8 @@ namespace flora {
 
 namespace {
 
-const fix TREE_FROM = toFix(3);  // a lineage this tall where it does best stands at tree spots
+// a lineage's layer by its height where it does best (Forest::Layer), the tallest first
+const fix LAYER_FROM[] = { toFix(10), toFix(3), R(50), 0 };
 /*
 	A community: over a region one or two lineages hold the ground (where its region field is high a lineage is
 	dominant, cubed so few are at once), and within it, clumps of the rest (a parent seeds round itself). A lineage
@@ -20,10 +21,22 @@ struct Scales
 {
 	int32_t region, clump; // blocks across
 };
-const Scales TREES{ 192, 24 }, GROUND{ 96, 10 };
-const fix HELD = R(12), DOMINANT = R(68), CLUMPED = R(20); // a score's floor, its region's share, its clump's
-const fix JITTER = R(2);         // (ties break by the spot's roll: little, or every edge between two woods is speckled)
-const uint32_t CLUMP_SALT = 0x9e3779b9u;
+const Scales SCALES[] = { { 1024, 24 }, { 768, 16 }, { 512, 10 }, { 384, 8 } }; // by layer
+/*
+	A spot's weights: how well a lineage does there against the best that does (to the FIT_POWER: where few do well they
+	win), how much its region's community holds it (to the REGION_POWER: a region of a kilometre or so has its dozen,
+	the rest barely there, RARE), and its clumps (a parent seeds round itself, CLUMP_FLOOR between them)
+*/
+const int FIT_POWER = 8, REGION_POWER = 18;
+const fix RARE = R(0), CLUMP_FLOOR = R(10);
+const uint32_t CLUMP_SALT = 0x9e3779b9u, DRAW_SALT = 0x51ed270bu;
+// the planet in patches this many to a unit of its radius (each axis of the unit vector): a patch's lineages are those
+// homed near enough it, worked out once (FITS_KEPT, then let go)
+const int32_t PATCHES = 32;
+const size_t FITS_KEPT = 20000;
+// where a spot is, as its lineages' homes are weighed: rounded to this many steps to the radius (~400 blocks on a
+// planet 100 km round), so readers whose columns place it a hair apart (the far view's, the generator's) agree
+const int32_t WHERE_STEPS = 256;
 const size_t KEPT = 4000;        // grown plants kept before they're all let go
 
 uint32_t hash2(int32_t x, int32_t z, uint32_t seed) { return hash3(x, 0, z, seed); }
@@ -53,8 +66,8 @@ const Step STEPS[] = {
 	{ &Site::heat, -ONE, ONE, 16 },
 	{ &Site::wet, -ONE, ONE, 16 },
 	{ &Site::season, -ONE, ONE, 4 },
-	{ &Site::fertility, 0, ONE, 4 },
-	{ &Site::wind, 0, ONE, 4 },
+	{ &Site::fertility, 0, ONE, 2 },
+	{ &Site::wind, 0, ONE, 1 },
 	{ &Site::light, 0, ONE, 4 },
 	{ &Site::slope, -toFix(1) / 2, toFix(2), 4 }, // (flat (its middle under 0: none), gentle, steep, a cliff)
 };
@@ -66,38 +79,118 @@ uint32_t bitsOf(uint32_t steps) { return steps <= 1 ? 0 : 1 + bitsOf(steps / 2);
 
 Forest::Forest(uint32_t world_seed) : m_seed(world_seed)
 {
-	m_lineages = lineages(world_seed, (int)presets().size() * PER_PRESET);
+	m_lineages = lineages(world_seed, LINEAGES);
 	if (m_lineages.size() > 1u << (31 - LINEAGE_SHIFT))
 		throw std::logic_error("flora: more lineages than a plant's id holds");
 	for (size_t i = 0; i < m_lineages.size(); i++) {
 		const Lineage &l = m_lineages[i];
 		if (l.cover.on)
 			continue; // (covers are the ground's, not a plant's)
-		(l.genes[(int)Gene::Height] >= TREE_FROM ? m_trees : m_ground).push_back((int)i);
+		m_layers[(size_t)layerOf(l.genes[(int)Gene::Height])].push_back((int)i);
 	}
 }
 
-int Forest::choose(Layer layer, const Site &site, int32_t x, int32_t z, uint32_t roll) const
+Forest::Layer Forest::layerOf(fix height)
 {
-	int best = -1;
-	fix score = 0;
-	const Scales &scale = layer == Layer::Trees ? TREES : GROUND;
-	for (const int i : layer == Layer::Trees ? m_trees : m_ground) {
-		const Lineage &l = m_lineages[i];
-		const Traits t = traits(l, site);
-		if (!t.lives)
+	for (int k = 0; k < (int)Layer::Count; k++)
+		if (height >= LAYER_FROM[k])
+			return (Layer)k;
+	return Layer::Herb;
+}
+
+int Forest::choose(Layer layer, const Site &site, const Spot &spot) const
+{
+	const Scales &scale = SCALES[(int)layer];
+	std::array<fix, 3> where;
+	for (int k = 0; k < 3; k++)
+		where[k] = (fix)((int64_t)roundInt(spot.where[k] * WHERE_STEPS) * ONE / WHERE_STEPS);
+	const Fits fits = fitting(layer, site, where);
+	// each that lives here weighed: how well it does against the best that does (to the FIT_POWER: where few do well,
+	// they win), how near its home this is, how common its stands are here, its clumps. One drawn by a race (each its
+	// own draw from the spot's roll, its time to win −log₂ of it over its weight; the soonest wins): as fair as drawing
+	// along their sum, and steady, as that isn't: a reader whose site is a hair off (a column read past its chunk, the
+	// far view's) moves the weights a little, and along a sum that moved where the roll fell for every lineage after
+	fix best = 1;
+	for (const Fit &f : *fits)
+		best = std::max(best, f.fit);
+	const auto power = [](fix v, int n) { // (by squaring)
+		fix out = ONE;
+		for (; n; n >>= 1, v = mul(v, v))
+			if (n & 1)
+				out = mul(out, v);
+		return out;
+	};
+	int chosen = -1;
+	int64_t soonest = INT64_MAX;
+	for (const Fit &f : *fits) {
+		const Lineage &l = m_lineages[f.lineage];
+		fix away = 0; // (its distance from home, squared, of its range's)
+		for (int k = 0; k < 3; k++) {
+			const fix d = where[k] - l.home[k];
+			away += mul(d, d);
+		}
+		away = div(away, mul(l.range, l.range));
+		const fix home = away >= ONE ? 0 : power(ONE - away, 2);
+		const fix fits_here = mul(power(div(f.fit, best), FIT_POWER), home);
+		if (fits_here <= 0)
+			continue; // (nothing to it: its stands' noise not worked out)
+		const fix region = RARE + power(patches(spot.x, spot.z, l.seed, scale.region), REGION_POWER);
+		const fix clump = CLUMP_FLOOR + power(patches(spot.x, spot.z, l.seed ^ CLUMP_SALT, scale.clump), 2);
+		// (in 1/65 536ths of 1/65 536ths: the product's small, kept to the int64 it's summed in)
+		const int64_t weight = (int64_t)fits_here * mul(region, clump) / 256;
+		if (weight <= 0)
 			continue;
-		// how near its full height it grows here, and how strongly its stands hold the spot
-		const fix fit = div(t.gene(Gene::Height), l.genes[(int)Gene::Height]);
-		const fix region = patches(x, z, l.seed, scale.region);
-		const fix held = HELD + mul(DOMINANT, mul(region, mul(region, region))) + mul(CLUMPED, patches(x, z, l.seed ^ CLUMP_SALT, scale.clump));
-		const fix s = mul(mul(fit, fit), held) + mul(JITTER, (fix)(hash2(i, 0, roll) >> 16));
-		if (s > score) {
-			score = s;
-			best = i;
+		const fix u = (fix)(hash3(spot.roll, (int32_t)layer, f.lineage, DRAW_SALT) >> 16) + 1; // (0, 1]
+		const int64_t at = ((int64_t)-terragen::log2(u) << 24) / weight;
+		if (at < soonest || (at == soonest && f.lineage < chosen)) {
+			soonest = at;
+			chosen = f.lineage;
 		}
 	}
-	return best;
+	return chosen;
+}
+
+// The lineages of a layer that live at a site as its plants grow from it (rounded: Forest::idOf) and are homed near
+// enough its patch of the planet to be found there, and how well each does: worked out once a site and patch (every
+// lineage's traits, a spot at a time, were most of choosing)
+Forest::Fits Forest::fitting(Layer layer, const Site &site, const std::array<fix, 3> &where) const
+{
+	std::array<int32_t, 3> patch;
+	for (int k = 0; k < 3; k++)
+		patch[k] = floorInt(where[k] * PATCHES);
+	// (7 bits each patch's axis, −33..33 made 31..97; 2 the layer)
+	const uint64_t key = (uint64_t)(idOf(0, site, 0) >> INDIVIDUAL_BITS) << 23 | (uint64_t)(patch[0] + 64) << 16 | (uint64_t)(patch[1] + 64) << 9 |
+			(uint64_t)(patch[2] + 64) << 2 | (uint64_t)layer;
+	{
+		std::shared_lock<std::shared_mutex> hold(m_fits_lock);
+		if (const auto found = m_fits.find(key); found != m_fits.end())
+			return found->second;
+	}
+	// (near enough: within its range of some point of the patch; the patch's middle, and its half-diagonal over)
+	std::array<fix, 3> middle;
+	for (int k = 0; k < 3; k++)
+		middle[k] = (fix)(((int64_t)patch[k] * 2 + 1) * ONE / (2 * PATCHES));
+	const fix margin = (fix)(ONE * 87 / 100 / PATCHES); // (√3 / 2 of a patch)
+	const Site rounded = siteOf(idOf(0, site, 0));
+	auto out = std::make_shared<std::vector<Fit>>();
+	for (const int i : m_layers[(size_t)layer]) {
+		const Lineage &l = m_lineages[i];
+		fix away = 0;
+		for (int k = 0; k < 3; k++) {
+			const fix d = middle[k] - l.home[k];
+			away += mul(d, d);
+		}
+		const fix reach = l.range + margin;
+		if (away >= mul(reach, reach))
+			continue;
+		const Traits t = traits(l, rounded);
+		if (t.lives)
+			out->push_back({ i, div(t.gene(Gene::Height), l.genes[(int)Gene::Height]) });
+	}
+	std::unique_lock<std::shared_mutex> hold(m_fits_lock);
+	if (m_fits.size() >= FITS_KEPT)
+		m_fits.clear(); // (each held by whoever asked: let go of here only)
+	return m_fits.emplace(key, std::move(out)).first->second;
 }
 
 uint32_t Forest::idOf(int lineage, const Site &site, uint32_t roll)
@@ -110,13 +203,13 @@ uint32_t Forest::idOf(int lineage, const Site &site, uint32_t roll)
 	}
 	id = (id << bitsOf(DEPTHS)) | (uint32_t)std::clamp<int32_t>(site.depth / DEPTH_STEP, 0, DEPTHS - 1);
 	id = (id << 1) | site.bank;
-	return ((uint32_t)lineage << LINEAGE_SHIFT) | (id << 3) | (roll % INDIVIDUALS);
+	return ((uint32_t)lineage << LINEAGE_SHIFT) | (id << INDIVIDUAL_BITS) | (roll % INDIVIDUALS);
 }
 
 Site Forest::siteOf(uint32_t id)
 {
 	Site site;
-	uint32_t at = (id & ((1u << LINEAGE_SHIFT) - 1)) >> 3;
+	uint32_t at = (id & ((1u << LINEAGE_SHIFT) - 1)) >> INDIVIDUAL_BITS;
 	site.bank = at & 1;
 	at >>= 1;
 	site.depth = (int32_t)(at & (DEPTHS - 1)) * DEPTH_STEP + DEPTH_STEP / 2;
@@ -144,7 +237,7 @@ std::shared_ptr<const Grown> Forest::grown(uint32_t id) const
 			return found->second;
 	}
 	// (grown outside the lock: two threads may grow the same one, and keep the same)
-	const uint32_t individual = id & 7;
+	const uint32_t individual = id & (INDIVIDUALS - 1);
 	auto fresh = std::make_shared<const Grown>(flora::grown(traitsOf(id), m_lineages.at(lineageOf(id)).seed + individual * 7919u));
 	std::lock_guard<std::mutex> lock(m_lock);
 	if (m_grown.size() >= KEPT)
@@ -171,7 +264,7 @@ std::shared_ptr<const Graph> Forest::graph(uint32_t id) const
 	// of the work)
 	// (as grown(): none for a plant that can't live there, or a cover's)
 	const Traits t = traitsOf(id);
-	const uint32_t individual = id & 7;
+	const uint32_t individual = id & (INDIVIDUALS - 1);
 	auto fresh = std::make_shared<const Graph>(t.lives && !t.cover.on ? flora::graph(t, m_lineages.at(lineageOf(id)).seed + individual * 7919u) : Graph{});
 	std::lock_guard<std::mutex> lock(m_lock);
 	if (m_graphs.size() >= KEPT)

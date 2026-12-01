@@ -77,6 +77,7 @@ private:
 	// the GPU's buffers, and how long each is (bytes)
 	u32 m_plants = 0, m_blocks = 0, m_species = 0, m_meshes = 0, m_commands = 0, m_counts = 0, m_chosen = 0,
 		m_instances = 0, m_hidden = 0, m_wanted = 0;
+	u32 m_load = 0; // the crowns' cost and how much coarser they're drawn (the shader's; never read back)
 	size_t m_plants_n = 0, m_blocks_n = 0, m_species_n = 0, m_meshes_n = 0, m_commands_n = 0, m_counts_n = 0,
 		m_chosen_n = 0, m_instances_n = 0, m_hidden_n = 0, m_wanted_n = 0;
 	// what's found, as uploaded: each block's plants a span of slots, written again only when its plants change (all

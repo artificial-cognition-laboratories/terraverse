@@ -25,6 +25,9 @@ constexpr auto ASK_EVERY = std::chrono::milliseconds(250);
 constexpr auto READ_GIVE_UP = std::chrono::seconds(2); // an ask not read back by then is asked again
 constexpr u32 NONE = 0xFFFFFFFFu;
 const v3s16 NO_BLOCK(S16_MIN, S16_MIN, S16_MIN);
+// the near crowns' vertices a frame, past which they're drawn a grain coarser (the shader's load, sprint 140); as
+// indices, six a quad's four vertices
+constexpr f32 CROWN_BUDGET = 8'000'000 * 1.5f;
 
 } // namespace
 
@@ -46,11 +49,12 @@ GpuDraw::GpuDraw(Opts o) :
 {
 	static_assert(sizeof(Plant) == 80 && sizeof(Species) == 48, "as the shader's");
 	m_program = o.driver->addCompute(readShaderFile("plants_cull", "opengl_compute.glsl").c_str());
+	m_load = o.driver->addGpuBuffer(4 * sizeof(u32), video::IVideoDriver::E_GPU_BUFFER_START::Zeroed);
 }
 
 GpuDraw::~GpuDraw()
 {
-	for (u32 b : { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden, m_wanted })
+	for (u32 b : { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden, m_wanted, m_load })
 		if (b)
 			o.driver->removeGpuBuffer(b);
 	o.driver->removeCompute(m_program);
@@ -129,15 +133,16 @@ void GpuDraw::draw(const Frame &f)
 	ensure(m_wanted, m_wanted_n, std::max<size_t>(kinds, 1) * LEVELS * sizeof(u32));
 	params[36] = asking ? 1.f : 0.f;
 	params[37] = (f32)kinds;
+	params[38] = CROWN_BUDGET;
 	const u32 buffers[] = { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden,
-		m_wanted };
+		m_wanted, m_load };
 	const u32 groups = (count + GROUP - 1) / GROUP;
 	// 0: the counts zeroed (and what's wanted), 1: chosen, 2: laid out, 3: placed
 	TF_ZONE("Plants: chosen and drawn");
-	const u32 zero_groups = (std::max(4 * m_command_count, asking ? LEVELS * kinds : 0u) + GROUP - 1) / GROUP;
+	const u32 zero_groups = (std::max({ 4 * m_command_count, asking ? LEVELS * kinds : 0u, 3u }) + GROUP - 1) / GROUP;
 	for (int pass = 0; pass <= (m_command_count ? 3 : 1); pass++) {
 		params[0] = (f32)pass;
-		o.driver->runCompute(m_program, buffers, 10, params, 10, pass == 0 ? zero_groups : pass == 2 ? 1 : groups);
+		o.driver->runCompute(m_program, buffers, 11, params, 10, pass == 0 ? zero_groups : pass == 2 ? 1 : groups);
 	}
 	if (asking) {
 		o.driver->beginReadGpuBuffer(m_wanted);
