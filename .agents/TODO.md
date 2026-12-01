@@ -16,9 +16,6 @@
 
 ## Debugger
 
-- improve perf, stop jittering
-
-
 ## Mods
 
 - figure out how to allow shaders to work

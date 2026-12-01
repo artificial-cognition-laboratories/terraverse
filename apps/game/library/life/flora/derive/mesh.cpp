@@ -221,7 +221,7 @@ std::vector<Quad> Builder::shaped(const std::vector<int> &tilts, std::map<int, T
 		const float yaw = std::atan2(way.z, way.x), c = std::cos(yaw), s = std::sin(yaw);
 		const float k = l.size / 65536.f / g.grain / size / grain; // template voxels to blocks
 		const auto turn = [&](F p) { return F{ p.x * c - p.z * s, p.y, p.x * s + p.z * c }; };
-		const int32_t bone = find.at(l.axis, l.point + 1);
+		const int32_t bone = find.leaf(i);
 		for (Quad q : found->second.quads) {
 			q.bone = bone;
 			for (auto &corner : q.corner) {
@@ -255,7 +255,7 @@ void Builder::layLeaves(Grid &grid, const std::vector<int> &tilts, std::map<int,
 		const F way = real(l.out), base = at(l.at);
 		const float yaw = std::atan2(way.z, way.x), c = std::cos(yaw), s = std::sin(yaw);
 		const float k = l.size / 65536.f / g.grain / size / grid.grain; // template voxels to blocks
-		const int32_t bone = find.at(l.axis, l.point + 1);
+		const int32_t bone = find.leaf(i);
 		for (const auto &[cell, part] : found->second.cells) {
 			const F p{ (float)cell[0] * k, (float)cell[1] * k, (float)cell[2] * k };
 			grid.lay(grid.of(base + F{ p.x * c - p.z * s, p.y, p.x * s + p.z * c }), part, bone);

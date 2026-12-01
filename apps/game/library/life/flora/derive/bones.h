@@ -45,9 +45,19 @@ public:
 	explicit Finder(const Graph &graph);
 	int32_t at(int32_t axis, int32_t point) const;
 	int32_t tipOf(int32_t axis) const;
+	// The bone leaf `leaf` (of graph.leaves) rides: its own, if it's large enough to have one, else its stem's.
+	int32_t leaf(size_t leaf) const;
+	// Whether it has its own (a blade that's bent where it's touched, at its stalk)
+	bool own(size_t leaf) const { return m_own[leaf] >= 0; }
+
+	// A leaf this long (blocks) or longer is a bone of its own; the largest LEAF_BONES of a plant at most
+	static constexpr float LEAF_BONE = 0.4f;
+	static constexpr size_t LEAF_BONES = 256;
 
 private:
 	std::vector<std::vector<std::pair<int32_t, int32_t>>> m_runs; // by axis: each beam's last point, and its index
+	std::vector<int32_t> m_stem; // by leaf: the bone of the stem it grows on
+	std::vector<int32_t> m_own;  // by leaf: its own bone, or −1 (after every beam's, in leaf order)
 };
 
 // A point of the plant in blocks from its foot's floor: x and z from the foot's middle, a voxel's middle half a voxel up.

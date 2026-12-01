@@ -91,6 +91,7 @@ void Bend::step(float dt, const std::vector<Body> &bodies)
 {
 	const int steps = std::clamp((int)std::ceil(dt / STEP), 1, 8);
 	m_touched = false;
+	m_moving.clear();
 	for (int s = 0; s < steps; s++) {
 		spring(dt / steps);
 		pose();
@@ -100,6 +101,14 @@ void Bend::step(float dt, const std::vector<Body> &bodies)
 				pose();
 			}
 	}
+	// what the bodies pushed shoves what it overlaps, once a frame (a reed's blades all meet at its foot: each
+	// substep, a bed of them was half a millisecond a plant)
+	std::sort(m_moving.begin(), m_moving.end());
+	m_moving.erase(std::unique(m_moving.begin(), m_moving.end()), m_moving.end());
+	m_moved.swap(m_moving);
+	crowd();
+	if (!m_moved.empty())
+		pose();
 }
 
 bool Bend::resting() const
@@ -130,54 +139,102 @@ void Bend::pose()
 bool Bend::push(const Body &body)
 {
 	bool any = false;
-	for (size_t i = 0; i < m_bones.size(); i++) {
-		Hinge &h = m_hinges[i];
-		if (h.rate == 0)
-			continue;
-		const bones::Bone &b = m_bones[i];
-		const Pose &p = m_poses[i];
-		const F3 pivot = p.point(b.pivot), tip = p.point(b.tip);
-		// its stem, and the ball of its leaves: what overlaps the body most
-		const auto [on_bone, on_body] = closestBetween(pivot, tip, body.a, body.b);
-		F3 at = on_bone, from = on_body;
-		float need = body.radius + b.half;
-		if (b.leaf_radius > 0) {
-			const F3 ball = p.point(b.leaves), on = closestOnSegment(body.a, body.b, ball);
-			const float leaf_need = body.radius + b.leaf_radius * 0.6f;
-			if (leaf_need - length(sub(ball, on)) > need - length(sub(on_bone, on_body))) {
-				at = ball;
-				from = on;
-				need = leaf_need;
-			}
+	for (size_t i = 0; i < m_bones.size(); i++)
+		if (m_hinges[i].rate != 0 && shove(i, body, With::Leaves, 0)) {
+			m_moving.push_back((int32_t)i);
+			any = true;
 		}
-		const F3 apart = sub(at, from);
-		const float distance = length(apart), depth = need - distance;
-		if (depth <= 0)
-			continue;
-		const F3 lever = sub(at, pivot);
-		const float arm = length(lever);
-		if (arm < 1e-3f)
-			continue;
-		// the turn that moves `at` out along `apart`, as this bone's own (its parent's turn undone)
-		const F3 out = unit(apart, unit(sub(at, add(body.a, mul(sub(body.b, body.a), 0.5f)))));
-		const F3 axis = unit(cross(lever, out));
-		const float angle = std::min(depth / arm, 0.5f) * GIVE;
-		const F3 world = mul(axis, angle);
-		F3 local = world;
-		if (b.parent >= 0) {
-			// (its parent's turn undone: a rotation's transpose)
-			const Pose &q = m_poses[b.parent];
-			local = { q.m[0][0] * world[0] + q.m[1][0] * world[1] + q.m[2][0] * world[2], q.m[0][1] * world[0] + q.m[1][1] * world[1] + q.m[2][1] * world[2],
-				q.m[0][2] * world[0] + q.m[1][2] * world[1] + q.m[2][2] * world[2] };
-		}
-		for (int k = 0; k < 2; k++) {
-			const float d = dot(local, k == 0 ? h.side : h.up);
-			h.angle[k] = std::clamp(h.angle[k] + d, -MOST, MOST);
-			h.speed[k] *= 0.5f; // (held where it's pushed, it loses its swing)
-		}
-		any = true;
-	}
 	return any;
+}
+
+// Each bone a body pushed last time shoves those of the plant it now overlaps (not its own line: they meet at their
+// joints), so a pushed leaf pushes the next rather than passing through it.
+void Bend::crowd()
+{
+	if (m_moved.empty())
+		return;
+	for (int32_t i : m_moved) {
+		const bones::Bone &b = m_bones[i];
+		const Body as{ m_poses[i].point(b.pivot), m_poses[i].point(b.tip), b.half };
+		const F3 middle = mul(add(as.a, as.b), 0.5f);
+		const float round = 0.5f * length(sub(as.b, as.a)) + b.half;
+		for (size_t j = 0; j < m_bones.size(); j++) {
+			if (m_hinges[j].rate == 0 || (int32_t)j == i)
+				continue;
+			// (first the balls round both: most of a plant's nowhere near)
+			const bones::Bone &c = m_bones[j];
+			const F3 ca = m_poses[j].point(c.pivot), cb = m_poses[j].point(c.tip);
+			const float reach = round + 0.5f * length(sub(cb, ca)) + c.half;
+			const F3 apart = sub(mul(add(ca, cb), 0.5f), middle);
+			if (dot(apart, apart) > reach * reach || kin((int32_t)j, i))
+				continue;
+			// (only past how far they overlap at rest: a rosette's leaves lie on each other)
+			const auto [on, off] = closestBetween(c.pivot, c.tip, b.pivot, b.tip);
+			const float rest = std::max(0.f, b.half + c.half - length(sub(on, off)));
+			// (shoved on no further: two leaves shoving each other would hold each other off their rest for ever)
+			shove(j, as, With::Stem, rest);
+		}
+	}
+}
+
+// Whether one grows from the other, however far along.
+bool Bend::kin(int32_t a, int32_t b) const
+{
+	for (int32_t p = m_bones[a].parent; p >= 0; p = m_bones[p].parent)
+		if (p == b)
+			return true;
+	for (int32_t p = m_bones[b].parent; p >= 0; p = m_bones[p].parent)
+		if (p == a)
+			return true;
+	return false;
+}
+
+// Turns bone `i` just out of the capsule `body`, but for `rest` of overlap: whether it overlapped further.
+bool Bend::shove(size_t i, const Body &body, With with, float rest)
+{
+	Hinge &h = m_hinges[i];
+	const bones::Bone &b = m_bones[i];
+	const Pose &p = m_poses[i];
+	const F3 pivot = p.point(b.pivot), tip = p.point(b.tip);
+	// its stem, and the ball of its small leaves: what overlaps the body most
+	const auto [on_bone, on_body] = closestBetween(pivot, tip, body.a, body.b);
+	F3 at = on_bone, from = on_body;
+	float need = body.radius + b.half;
+	if (b.leaf_radius > 0 && with == With::Leaves) {
+		const F3 ball = p.point(b.leaves), on = closestOnSegment(body.a, body.b, ball);
+		const float leaf_need = body.radius + b.leaf_radius * 0.6f;
+		if (leaf_need - length(sub(ball, on)) > need - length(sub(on_bone, on_body))) {
+			at = ball;
+			from = on;
+			need = leaf_need;
+		}
+	}
+	const F3 apart = sub(at, from);
+	const float distance = length(apart), depth = need - distance - rest;
+	if (depth <= 0)
+		return false;
+	const F3 lever = sub(at, pivot);
+	const float arm = length(lever);
+	if (arm < 1e-3f)
+		return false;
+	// the turn that moves `at` out along `apart`, as this bone's own (its parent's turn undone)
+	const F3 out = unit(apart, unit(sub(at, add(body.a, mul(sub(body.b, body.a), 0.5f)))));
+	const F3 axis = unit(cross(lever, out));
+	const float angle = std::min(depth / arm, 0.5f) * GIVE;
+	const F3 world = mul(axis, angle);
+	F3 local = world;
+	if (b.parent >= 0) {
+		// (its parent's turn undone: a rotation's transpose)
+		const Pose &q = m_poses[b.parent];
+		local = { q.m[0][0] * world[0] + q.m[1][0] * world[1] + q.m[2][0] * world[2], q.m[0][1] * world[0] + q.m[1][1] * world[1] + q.m[2][1] * world[2],
+			q.m[0][2] * world[0] + q.m[1][2] * world[1] + q.m[2][2] * world[2] };
+	}
+	for (int k = 0; k < 2; k++) {
+		const float d = dot(local, k == 0 ? h.side : h.up);
+		h.angle[k] = std::clamp(h.angle[k] + d, -MOST, MOST);
+		h.speed[k] *= 0.5f; // (held where it's pushed, it loses its swing)
+	}
+	return true;
 }
 
 // Each hinge sprung back toward rest, damped: semi-implicit, so a stiff one settles rather than ringing up.

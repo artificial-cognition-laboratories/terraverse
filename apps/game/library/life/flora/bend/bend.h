@@ -16,6 +16,8 @@
 	  - sprung back: by its stiffness over what it carries (k / I, I its
 	    mass at its reach), damped, so a twig flicks back and a laden
 	    stem sways home slowly;
+	  - crowded: a bone a body pushed shoves those of the plant it then
+	    overlaps, so leaves push each other rather than pass through;
 	and what grows from a bone turns with it.
 
 	A bone too stiff to see move (it'd ring faster than a step) doesn't:
@@ -65,6 +67,10 @@ private:
 	};
 	void pose();
 	bool push(const Body &body);
+	void crowd();
+	enum class With { Leaves, Stem }; // what of a bone a shove meets: its stem and the ball of its small leaves, or its stem
+	bool shove(size_t i, const Body &body, With with, float rest);
+	bool kin(int32_t a, int32_t b) const;
 	void spring(float dt);
 
 	const std::vector<bones::Bone> &m_bones;
@@ -72,6 +78,7 @@ private:
 	std::vector<Pose> m_poses;
 	F3 m_low, m_high; // its bones' box at rest
 	bool m_touched = false;
+	std::vector<int32_t> m_moving, m_moved; // the bones a body pushed this step, and last (each shoves what it overlaps: crowd)
 };
 
 } // namespace flora::bend

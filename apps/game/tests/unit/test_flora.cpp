@@ -14,6 +14,7 @@
 #include <cstring>
 #include <cmath>
 #include <sstream>
+#include <chrono>
 
 using namespace flora;
 using terragen::ratio;
@@ -44,6 +45,7 @@ public:
 	void testVoxelsAreTheWorlds();
 	void testCoarserIsNoLarger();
 	void testBodiesBendPlants();
+	void testLeavesBendWhereTouched();
 	void testWoodsAreCommunities();
 	void testContinentsDiffer();
 	void testLinesDescend();
@@ -69,6 +71,7 @@ void TestFlora::runTests(IGameDef *gamedef)
 	TEST(testVoxelsAreTheWorlds);
 	TEST(testCoarserIsNoLarger);
 	TEST(testBodiesBendPlants);
+	TEST(testLeavesBendWhereTouched);
 	TEST(testSprigsKept, gamedef);
 }
 
@@ -352,6 +355,61 @@ void TestFlora::testBodiesBendPlants()
 			b.step(1 / 60.f, {});
 		UASSERT(b.resting());
 	}
+}
+
+// A large leaf is a bone of its own: a body brushing only its far end, nowhere near the stem it grows on, bends it
+// (sprint 141: leaves rode their stem, and a body had to find its foot). And a plant's bending stays cheap.
+void TestFlora::testLeavesBendWhereTouched()
+{
+	int tried = 0;
+	double slowest = 0;
+	size_t most_bones = 0;
+	for (const Lineage &l : lineages(WORLD, (int)presets().size())) {
+		const Traits t = traits(l, presets()[l.preset].group == std::string("Succulents") ? DESERT : JUNGLE);
+		if (!t.lives || t.cover.on)
+			continue;
+		const Grown g = grown(t, l.seed);
+		const bones::Finder find(g.graph);
+		const std::vector<bones::Bone> all = bones::of(g.graph);
+		most_bones = std::max(most_bones, all.size());
+		// the largest leaf with its own bone
+		int32_t bone = -1;
+		for (size_t i = 0; i < g.graph.leaves.size(); i++)
+			if (find.own(i) && (bone < 0 || all[find.leaf(i)].reach > all[bone].reach))
+				bone = find.leaf(i);
+		if (bone < 0 || all[bone].reach < 0.6f)
+			continue;
+		const bones::Bone &leaf = all[bone];
+		UASSERT(leaf.parent >= 0 && leaf.parent < bone);
+		// a body standing on it three quarters out, coming in from beside it
+		bones::F3 at, side;
+		for (int k = 0; k < 3; k++)
+			at[k] = leaf.pivot[k] + 0.75f * (leaf.tip[k] - leaf.pivot[k]);
+		const float wx = leaf.tip[0] - leaf.pivot[0], wz = leaf.tip[2] - leaf.pivot[2], wl = std::max(std::hypot(wx, wz), 1e-3f);
+		side = { -wz / wl, 0, wx / wl };
+		bend::Bend b(all);
+		float moved = 0;
+		const auto began = std::chrono::steady_clock::now();
+		for (int f = 0; f < 60; f++) {
+			const float s = 1.2f - f * 1.2f / 60; // (from 1.2 blocks off its side onto it)
+			const bones::F3 a{ at[0] + side[0] * s, at[1] - 0.5f, at[2] + side[2] * s };
+			b.step(1 / 60.f, { { a, { a[0], a[1] + 1.2f, a[2] }, 0.3f } });
+			const bones::F3 tip = b.poses()[bone].point(leaf.tip);
+			moved = std::max(moved, std::hypot(tip[0] - leaf.tip[0], tip[1] - leaf.tip[1], tip[2] - leaf.tip[2]));
+		}
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count() / 60;
+		infostream << "flora leaves bend: " << presets()[l.preset].id << " " << all.size() << " bones, " << ms << " ms" << std::endl;
+		slowest = std::max(slowest, ms);
+		UASSERT(moved > 0.1f);
+		int f = 0;
+		for (; f < 1200 && !b.resting(); f++)
+			b.step(1 / 60.f, {});
+		UASSERT(b.resting());
+		tried++;
+	}
+	infostream << "flora leaves bend: " << tried << " plants, the slowest " << slowest << " ms a frame, " << most_bones
+			<< " bones the most" << std::endl;
+	UASSERT(tried >= 10);
 }
 
 // A wood is a community: over a stretch of one site, most of its trees are one or two lineages (the two commonest
