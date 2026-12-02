@@ -341,11 +341,11 @@ void TestPose::testKeepsItsMomentum()
 	const Footing flying{ v3f(0, 1, top), false };
 	const v3f turned = movement::walk(run, movement::Intent{ -1, 0, 0, false }, flying, dt);
 	UASSERT(std::abs(turned.Z - top) < 1e-3f);
-	// from a standstill it can still hop onto something, a little
+	// nor can a standstill steer itself anywhere: no air control at all (1 Dec, bd6fe99f8)
 	v3f hop(0);
 	for (int i = 0; i < 60; i++)
 		hop = walk(run, movement::Intent{ 1, 0, 0, false }, movement::Footing{ hop, false }, dt);
-	UASSERT(hop.Z > 1 && hop.Z < 1.6f);
+	UASSERT(std::abs(hop.Z) < 1e-3f);
 	// a clean line builds past a run; a sharp turn costs it
 	v3f v(0, 0, top);
 	for (int i = 0; i < 240; i++)

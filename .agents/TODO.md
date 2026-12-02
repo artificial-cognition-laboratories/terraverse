@@ -59,3 +59,4 @@
 ## Settings Menu
 
 - really robust text search.
+- TestMoves.testBonesStayOut: the roll sinks 0.21 into the ground since the motion work (a0368e1f); its limit was loosened to 0.25 for release 2026-12-02. Bring it back under 0.2 and drop the TEMP.
