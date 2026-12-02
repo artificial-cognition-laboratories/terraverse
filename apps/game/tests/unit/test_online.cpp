@@ -6,6 +6,7 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/online/endpoint.h"
 #include "src/shared/platform/online/gate.h"
+#include "src/shared/platform/online/knock.h"
 #include "src/shared/platform/online/relay.h"
 #include "src/shared/platform/online/stun.h"
 #include "src/shared/platform/network/socket.h"
@@ -26,6 +27,7 @@ public:
 	void testEndpointJson();
 	void testRoute();
 	void testUnreachable();
+	void testKnocks();
 	void testRelayPass();
 	void testRelayHello();
 	void testLocalGate();
@@ -41,6 +43,7 @@ void TestOnline::runTests(IGameDef *gamedef)
 	TEST(testEndpointJson);
 	TEST(testRoute);
 	TEST(testUnreachable);
+	TEST(testKnocks);
 	TEST(testRelayPass);
 	TEST(testRelayHello);
 	TEST(testLocalGate);
@@ -143,6 +146,21 @@ void TestOnline::testUnreachable()
 	says("cone", "cone", "usually connect");
 	me.pub = parseAddress("94.4.137.143:50000");
 	says("cone", "cone", "share a network");
+}
+
+// ArcLabs' answer to a waiting host: every joiner in it is heard.
+void TestOnline::testKnocks()
+{
+	std::vector<Knock> knocks = knocksFrom(R"({"knocks":[
+		{"username":"zeno","endpoint":{"public":"81.2.3.4:50000","lan":[],"nat":"cone"},
+			"relay":{"address":"1.2.3.4:3478","token":"body.mac"}},
+		{"username":"terry","endpoint":{"public":null,"lan":[],"nat":"unknown"},"relay":null}]})");
+	UASSERTEQ(size_t, knocks.size(), 2);
+	UASSERT(knocks[0].username == "zeno" && str(*knocks[0].endpoint.pub) == "81.2.3.4:50000");
+	UASSERT(knocks[0].relay && knocks[0].relay->token == "body.mac");
+	UASSERT(knocks[1].username == "terry" && !knocks[1].endpoint.pub && !knocks[1].relay);
+	UASSERT(knocksFrom(R"({"knocks":[]})").empty());
+	EXCEPTION_CHECK(BaseException, knocksFrom("{}"));
 }
 
 void TestOnline::testRelayPass()

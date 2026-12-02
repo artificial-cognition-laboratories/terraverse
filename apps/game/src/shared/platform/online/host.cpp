@@ -3,6 +3,7 @@
 
 #include "src/shared/platform/online/host.h"
 #include "src/shared/base/exceptions.h"
+#include "src/shared/platform/online/knock.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/platform/system/porting.h"
 #include <algorithm>
@@ -188,16 +189,16 @@ void Host::step()
 			m_next_knocks = now + 5000;
 			continue;
 		}
-		for (const Json::Value &knock : parse(result.data)["knocks"]) {
-			actionstream << "online: " << knock["username"].asString() << " is joining" << std::endl;
-			const Endpoint joiner = endpointFromJson(knock["endpoint"]);
-			actionstream << "online: punching toward " << (joiner.pub ? str(*joiner.pub) : "no public address")
+		for (const Knock &knock : knocksFrom(result.data)) {
+			const Endpoint &joiner = knock.endpoint;
+			actionstream << "online: " << knock.username << " is joining; punching toward "
+					<< (joiner.pub ? str(*joiner.pub) : "no public address")
 					<< " (they're " << joiner.nat << ")" << std::endl;
 			punch(joiner);
-			if (std::optional<RelayPass> pass = relayPassFromJson(knock["relay"])) {
+			if (knock.relay) {
 				std::lock_guard<std::mutex> lock(m_lock);
-				m_relayed.push_back({ RelayHello({ /*pass*/ *pass, /*handle*/ m_handle }),
-						knock["username"].asString(), now + RELAY_MS });
+				m_relayed.push_back({ RelayHello({ /*pass*/ *knock.relay, /*handle*/ m_handle }),
+						knock.username, now + RELAY_MS });
 			}
 		}
 	}
