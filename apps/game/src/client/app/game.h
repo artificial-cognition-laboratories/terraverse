@@ -35,6 +35,8 @@ struct CameraOrientation {
 
 #define GAME_FALLBACK_TIMEOUT 1.8f
 #define GAME_CONNECTION_TIMEOUT 10.0f
+// Terraverse: how long a friend's world gets to answer directly before the relay is tried
+#define GAME_RELAY_TIMEOUT 3.5f
 
 // Terraverse: the game's own server stopped because its mods' content changed (src/sidecar):
 // whoever started the game starts it again (main returns sidecar::EXIT_RESTART)

@@ -15,6 +15,9 @@ static const int TRIES = 4;
 static const u64 RETRY_MS = 400, ROUND_MS = 20000;
 // A joiner's client keeps trying for longer than this; punch until it's in.
 static const u64 PUNCH_MS = 8000, PUNCH_EVERY_MS = 100;
+// Long enough for a joiner to give up on the direct way and turn to the relay;
+// after that the game's own packets keep the mapping.
+static const u64 RELAY_MS = 45000;
 static const char PUNCH[] = "TFPUNCH";
 
 Host::Host(Api api, int handle, u16 port) :
@@ -58,6 +61,18 @@ void Host::stray(const Address &sender, const u8 *data, size_t size)
 			return;
 		}
 	}
+	for (Relayed &r : m_relayed) {
+		const RelayHello::State before = r.hello.state();
+		if (!r.hello.hear(sender, data, size))
+			continue;
+		if (r.hello.state() == before)
+			return;
+		if (r.hello.state() == RelayHello::State::Entered)
+			actionstream << "online: the relay is ready for " << r.username << " at " << str(r.hello.session()) << std::endl;
+		else if (r.hello.state() == RelayHello::State::Full)
+			warningstream << "online: the relay is full; " << r.username << " can only join directly" << std::endl;
+		return;
+	}
 }
 
 // What the answers so far say. Under m_lock.
@@ -96,7 +111,7 @@ void Host::settle()
 		m_endpoint = e;
 		m_known = true;
 		m_changed = true;
-		infostream << "online: hosting at " << toJson(e).toStyledString() << std::endl;
+		actionstream << "online: hosting at " << toJson(e).toStyledString() << std::endl;
 	}
 }
 
@@ -145,12 +160,22 @@ void Host::punch(const Endpoint &joiner)
 	m_next_punch = 0;
 }
 
+// Hellos to the relay for each joiner on the way. Under m_lock.
+void Host::relay(u64 now)
+{
+	m_relayed.erase(std::remove_if(m_relayed.begin(), m_relayed.end(),
+			[now](const Relayed &r) { return now > r.until; }), m_relayed.end());
+	for (Relayed &r : m_relayed)
+		r.hello.step(now);
+}
+
 void Host::step()
 {
 	const u64 now = porting::getTimeMs();
 	{
 		std::lock_guard<std::mutex> lock(m_lock);
 		ask(now);
+		relay(now);
 	}
 
 	HTTPFetchResult result;
@@ -164,8 +189,16 @@ void Host::step()
 			continue;
 		}
 		for (const Json::Value &knock : parse(result.data)["knocks"]) {
-			infostream << "online: " << knock["username"].asString() << " is joining" << std::endl;
-			punch(endpointFromJson(knock["endpoint"]));
+			actionstream << "online: " << knock["username"].asString() << " is joining" << std::endl;
+			const Endpoint joiner = endpointFromJson(knock["endpoint"]);
+			actionstream << "online: punching toward " << (joiner.pub ? str(*joiner.pub) : "no public address")
+					<< " (they're " << joiner.nat << ")" << std::endl;
+			punch(joiner);
+			if (std::optional<RelayPass> pass = relayPassFromJson(knock["relay"])) {
+				std::lock_guard<std::mutex> lock(m_lock);
+				m_relayed.push_back({ RelayHello({ /*pass*/ *pass, /*handle*/ m_handle }),
+						knock["username"].asString(), now + RELAY_MS });
+			}
 		}
 	}
 

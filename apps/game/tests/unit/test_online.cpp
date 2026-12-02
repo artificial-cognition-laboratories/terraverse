@@ -6,7 +6,9 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/online/endpoint.h"
 #include "src/shared/platform/online/gate.h"
+#include "src/shared/platform/online/relay.h"
 #include "src/shared/platform/online/stun.h"
+#include "src/shared/platform/network/socket.h"
 
 using namespace online;
 
@@ -23,6 +25,9 @@ public:
 	void testNotOurs();
 	void testEndpointJson();
 	void testRoute();
+	void testUnreachable();
+	void testRelayPass();
+	void testRelayHello();
 	void testLocalGate();
 };
 
@@ -35,6 +40,9 @@ void TestOnline::runTests(IGameDef *gamedef)
 	TEST(testNotOurs);
 	TEST(testEndpointJson);
 	TEST(testRoute);
+	TEST(testUnreachable);
+	TEST(testRelayPass);
+	TEST(testRelayHello);
 	TEST(testLocalGate);
 }
 
@@ -113,6 +121,63 @@ void TestOnline::testRoute()
 	UASSERTEQ(std::string, str(*route(me, host)), "94.4.137.143:40000");
 	// nobody knows anything: nowhere
 	UASSERT(!route(me, Endpoint()));
+}
+
+// A timed out join names both networks and the likeliest reason, and no address.
+void TestOnline::testUnreachable()
+{
+	Endpoint me, host;
+	me.pub = parseAddress("81.2.3.4:50000");
+	host.pub = parseAddress("94.4.137.143:40000");
+	auto says = [&](const char *mine, const char *theirs, const char *reason) {
+		me.nat = mine;
+		host.nat = theirs;
+		const std::string said = unreachable("zeno", me, host);
+		UASSERT(said.find(std::string("Your network: ") + mine + "; theirs: " + theirs) != std::string::npos);
+		UASSERT(said.find(reason) != std::string::npos);
+		UASSERT(said.find("81.2.3.4") == std::string::npos && said.find("94.4.137.143") == std::string::npos);
+	};
+	says("symmetric", "cone", "changes ports");
+	says("symmetric", "upnp", "looked reachable");
+	says("cone", "unknown", "blocking UDP");
+	says("cone", "cone", "usually connect");
+	me.pub = parseAddress("94.4.137.143:50000");
+	says("cone", "cone", "share a network");
+}
+
+void TestOnline::testRelayPass()
+{
+	UASSERT(!relayPassFromJson(Json::Value()));
+	Json::Value value;
+	value["address"] = "1.2.3.4:3478";
+	EXCEPTION_CHECK(BaseException, relayPassFromJson(value));
+	value["token"] = "body.mac";
+	std::optional<RelayPass> pass = relayPassFromJson(value);
+	UASSERT(pass && str(pass->door) == "1.2.3.4:3478" && pass->token == "body.mac");
+}
+
+// Two joiners on the way, one socket: each takes only the answers to its own token, from the relay.
+void TestOnline::testRelayHello()
+{
+	UDPSocket socket = UDPSocket::CreateEphemeral(false);
+	const Address door = parseAddress("127.0.0.1:3478"), port = parseAddress("127.0.0.1:40001");
+	RelayHello a({ { door, "body.mac-aaaaaaaa" }, socket.GetHandle() });
+	RelayHello b({ { door, "body.mac-bbbbbbbb" }, socket.GetHandle() });
+	auto says = [](RelayHello &hello, const Address &from, const std::string &text) {
+		return hello.hear(from, reinterpret_cast<const u8 *>(text.data()), text.size());
+	};
+	using State = RelayHello::State;
+	UASSERT(!says(a, door, "TVRELAY!port 40001 bbbbbbbb"));
+	UASSERT(!says(a, port, "TVRELAY!port 40001 aaaaaaaa"));
+	UASSERT(!says(a, door, "TFPUNCH"));
+	says(a, door, "TVRELAY!port 99999 aaaaaaaa");
+	UASSERT(a.state() == State::Asking);
+	UASSERT(says(a, door, "TVRELAY!port 40001 aaaaaaaa"));
+	UASSERT(a.state() == State::Entering && str(a.session()) == "127.0.0.1:40001");
+	UASSERT(says(a, port, "TVRELAY!waiting aaaaaaaa"));
+	UASSERT(a.state() == State::Entered);
+	UASSERT(says(b, door, "TVRELAY!full bbbbbbbb"));
+	UASSERT(b.state() == State::Full);
 }
 
 // A server terra ran for this machine: its secret from here lets anyone in, under their name;

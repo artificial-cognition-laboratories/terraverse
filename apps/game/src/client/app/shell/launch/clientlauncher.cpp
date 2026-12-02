@@ -382,7 +382,7 @@ bool ClientLauncher::online(GameStartData &start_data, shell::Choice &choice, st
 		start_data.socket_port = plan.target.getPort();
 		start_data.name = username;
 		start_data.password = plan.ticket;
-		start_data.online = { online::Launch::Kind::Join, *api, plan.socket, plan.host_name };
+		start_data.online = { online::Launch::Kind::Join, *api, plan.socket, plan.relay, plan.unreachable };
 		return true;
 	}
 
@@ -403,7 +403,7 @@ bool ClientLauncher::online(GameStartData &start_data, shell::Choice &choice, st
 		secret += "0123456789abcdef"[random() & 15];
 	start_data.password = secret;
 	start_data.socket_port = 0; // any free port: STUN tells friends which
-	start_data.online = { online::Launch::Kind::Host, *api, nullptr, "", m_home.root() + DIR_DELIM "running" };
+	start_data.online = { online::Launch::Kind::Host, *api, nullptr, std::nullopt, "", m_home.root() + DIR_DELIM "running" };
 	return true;
 }
 #endif

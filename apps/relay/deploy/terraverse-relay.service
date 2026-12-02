@@ -1,0 +1,17 @@
+[Unit]
+Description=Terraverse relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/terraverse-relay/terraverse-relay
+EnvironmentFile=/etc/terraverse-relay.env
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

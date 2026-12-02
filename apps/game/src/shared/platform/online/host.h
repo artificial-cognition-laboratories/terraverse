@@ -5,6 +5,7 @@
 
 #include "src/shared/platform/online/endpoint.h"
 #include "src/shared/platform/online/http.h"
+#include "src/shared/platform/online/relay.h"
 #include "src/shared/platform/online/stun.h"
 #include "src/shared/platform/online/upnp.h"
 #include <atomic>
@@ -28,7 +29,8 @@ namespace online {
 
 	Once a frame it also waits on ArcLabs for knocks — joiners on their way,
 	with their own public address — and sends packets toward each for a few
-	seconds, so this side's router expects the joiner's (hole punching).
+	seconds, so this side's router expects the joiner's (hole punching). It
+	enters the relay for each too, in case that isn't enough.
 */
 class Host
 {
@@ -53,6 +55,7 @@ private:
 	void ask(u64 now);
 	void settle();
 	void punch(const Endpoint &joiner);
+	void relay(u64 now);
 
 	const Api m_api;
 	const int m_handle;
@@ -68,6 +71,9 @@ private:
 	Endpoint m_endpoint;
 	bool m_known = false;   // m_endpoint is worth reporting
 	bool m_changed = false; // since changed() last said
+
+	struct Relayed { RelayHello hello; std::string username; u64 until; };
+	std::vector<Relayed> m_relayed;
 
 	std::thread m_worker;
 

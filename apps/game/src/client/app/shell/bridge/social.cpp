@@ -7,6 +7,7 @@
 #include "src/shared/platform/system/httpfetch.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/platform/system/porting.h"
+#include "src/shared/platform/settings/settings.h"
 #include <cctype>
 
 namespace shell {
@@ -105,7 +106,12 @@ online::JoinPlan Social::join(const std::string &id, const std::string &name)
 	if (!as)
 		throw Refused("sign in to ArcLabs first");
 	try {
-		return online::prepareJoin(*as, checked(id), name);
+		return online::prepareJoin({
+			.api = *as,
+			.host_id = checked(id),
+			.host_name = name,
+			.relay_only = g_settings->getBool("online_relay_only"),
+		});
 	} catch (const online::JoinRefused &e) {
 		throw Refused(e.what());
 	}

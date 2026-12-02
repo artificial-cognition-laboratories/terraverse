@@ -345,7 +345,7 @@ private:
 	std::unique_ptr<online::Listed> m_online_listed; // the hosted world, for this machine
 	// Terraverse: joining a friend's world: how to say a failed connection
 	online::Launch::Kind m_online_kind = online::Launch::Kind::Offline;
-	std::string m_online_host_name;
+	std::string m_online_unreachable;
 #endif
 	MapDrawControl *draw_control = nullptr;
 	Camera *camera = nullptr;

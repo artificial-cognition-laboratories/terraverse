@@ -46,4 +46,8 @@ std::vector<Address> lanAddresses(u16 port);
 */
 std::optional<Address> route(const Endpoint &me, const Endpoint &host);
 
+// What to tell a joiner whose connection to `host` timed out: what STUN made
+// of each network, and the likeliest reason. Never an address: it's on screen.
+std::string unreachable(const std::string &host_name, const Endpoint &me, const Endpoint &host);
+
 } // namespace online

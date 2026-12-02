@@ -884,7 +884,8 @@ bool Game::connectToServer(const GameStartData &start_data,
 
 #if USE_SHELL
 	m_online_kind = start_data.online.kind;
-	m_online_host_name = start_data.online.host_name;
+	m_online_unreachable = start_data.online.unreachable;
+	std::optional<online::RelayRoute> relay = start_data.online.relay;
 	if (start_data.online.kind == online::Launch::Kind::Join) {
 		// From the socket STUN mapped: the host is punching toward it.
 		client->connect(connect_address, address_name, std::move(*start_data.online.socket));
@@ -939,6 +940,13 @@ bool Game::connectToServer(const GameStartData &start_data,
 			wait_time += dtime;
 			if (server) {
 				// never time out
+#if USE_SHELL
+			} else if (relay && wait_time > GAME_RELAY_TIMEOUT && !client->hasServerReplied()) {
+				actionstream << "online: no answer directly; trying the relay" << std::endl;
+				client->connect(relay->address, address_name, std::move(*relay->socket));
+				relay.reset();
+				wait_time = 0;
+#endif
 			} else if (wait_time > GAME_FALLBACK_TIMEOUT && !did_fallback) {
 				if (!client->hasServerReplied() && fallback_address.isValid()) {
 					client->connect(fallback_address, address_name);
@@ -948,8 +956,7 @@ bool Game::connectToServer(const GameStartData &start_data,
 				*error_message = gettext("Connection timed out.");
 #if USE_SHELL
 				if (m_online_kind == online::Launch::Kind::Join)
-					*error_message = "Couldn't reach " + m_online_host_name + "'s world. One of your "
-						"networks may not allow direct connections between games.";
+					*error_message = m_online_unreachable;
 #endif
 				errorstream << *error_message << std::endl;
 				break;

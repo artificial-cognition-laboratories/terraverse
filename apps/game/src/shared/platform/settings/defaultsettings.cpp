@@ -497,6 +497,8 @@ void set_default_settings()
 
 	// Network
 	settings->setDefault("enable_ipv6", "true");
+	// Terraverse: join friends only through the relay, to test it
+	settings->setDefault("online_relay_only", "false");
 	settings->setDefault("ipv6_server", "true");
 	settings->setDefault("max_packets_per_iteration", "1024");
 	settings->setDefault("port", "30000");

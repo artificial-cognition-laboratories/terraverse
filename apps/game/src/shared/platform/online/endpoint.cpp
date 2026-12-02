@@ -135,4 +135,21 @@ std::optional<Address> route(const Endpoint &me, const Endpoint &host)
 	return std::nullopt;
 }
 
+std::string unreachable(const std::string &host_name, const Endpoint &me, const Endpoint &host)
+{
+	std::string reason;
+	if (me.pub && host.pub && sameHost(*me.pub, *host.pub))
+		reason = "You seem to share a network, so a firewall or guest Wi-Fi may be keeping your computers apart.";
+	else if (host.nat == "open" || host.nat == "upnp")
+		reason = "Their network looked reachable, so a firewall or their provider may be blocking it.";
+	else if (me.nat == "symmetric" || host.nat == "symmetric")
+		reason = "A symmetric network changes ports for every connection, which usually stops a direct one.";
+	else if (me.nat == "unknown" || host.nat == "unknown")
+		reason = "An unknown network got no answer when it asked for its public address; a firewall may be blocking UDP.";
+	else
+		reason = "These networks can usually connect directly, so a firewall may be in the way.";
+	return "Couldn't reach " + host_name + "'s world. Your network: " + me.nat +
+			"; theirs: " + host.nat + ". " + reason;
+}
+
 } // namespace online

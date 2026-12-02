@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/shared/platform/online/http.h"
+#include "src/shared/platform/online/relay.h"
 #include <memory>
 #include <string>
 
@@ -20,10 +21,11 @@ struct Launch
 {
 	enum class Kind { Offline, Host, Join } kind = Kind::Offline;
 	Api api;
-	// Join: the socket STUN mapped, which the client must connect from.
+	// Join: the socket the client must connect from, and the relay to turn to (join.h).
 	std::shared_ptr<UDPSocket> socket;
-	// Join: whose world, for the messages a failed connection gives.
-	std::string host_name;
+	std::optional<RelayRoute> relay;
+	// Join: what to say if the connection times out (endpoint.h).
+	std::string unreachable;
 	// Host: the home's running/, where the world is listed for this machine (listed.h).
 	std::string running;
 };

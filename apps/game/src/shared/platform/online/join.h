@@ -5,6 +5,7 @@
 
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/online/http.h"
+#include "src/shared/platform/online/relay.h"
 #include "src/shared/platform/network/address.h"
 #include <memory>
 #include <string>
@@ -22,11 +23,20 @@ struct JoinRefused : BaseException
 // Everything the game needs to connect to a friend's world.
 struct JoinPlan
 {
-	std::shared_ptr<UDPSocket> socket; // STUN mapped: the client connects from it
+	std::shared_ptr<UDPSocket> socket; // the client connects from it: STUN mapped, or the relay's
 	Address target;
+	std::optional<RelayRoute> relay; // to turn to when target doesn't answer; unset when target is the relay
 	std::string ticket;
 	std::string world;
+	std::string unreachable; // what to say if the connection times out
+};
+
+struct JoinOpts
+{
+	Api api;
+	std::string host_id;
 	std::string host_name;
+	bool relay_only; // skip the direct way, to test the relay
 };
 
 /*
@@ -35,6 +45,6 @@ struct JoinPlan
 	for a ticket — which also tells the host where to send its punches. Blocks
 	for a few seconds; off the main thread. Throws JoinRefused.
 */
-JoinPlan prepareJoin(const Api &api, const std::string &host_id, const std::string &host_name);
+JoinPlan prepareJoin(const JoinOpts &opts);
 
 } // namespace online

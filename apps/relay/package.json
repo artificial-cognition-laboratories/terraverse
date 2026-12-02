@@ -1,0 +1,15 @@
+{
+  "name": "@terraverse/relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "mkdir -p ../../.output/relay && bun build --compile --minify --target=bun-linux-x64-baseline bin/relay.ts --outfile ../../.output/relay/terraverse-relay",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "typescript": "7.0.2"
+  }
+}
