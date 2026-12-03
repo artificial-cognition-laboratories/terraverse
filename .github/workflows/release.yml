@@ -106,7 +106,7 @@ jobs:
       - name: Build the engine
         env:
           SCCACHE_GHA_ENABLED: "true"
-        run: cmake --build .output/build -j"$(nproc)" -- -k && bash apps/game/scripts/stage-runtime.sh
+        run: bash apps/game/scripts/release/sccache-up.sh && cmake --build .output/build -j"$(nproc)" -- -k && bash apps/game/scripts/stage-runtime.sh
 
       # bun run test's script (built above): every engine module, tests in
       # apps/game/tests/run/skip.txt skipped by name. terragen's own tests are fixed point:
@@ -236,7 +236,7 @@ jobs:
 
       # -k 0: one run reports every compile error, not just the first.
       - name: Build the engine
-        run: cmake --build .output/build -- -k 0 && bash apps/game/scripts/stage-runtime.sh
+        run: bash apps/game/scripts/release/sccache-up.sh && cmake --build .output/build -- -k 0 && bash apps/game/scripts/stage-runtime.sh
 
       # Through cmd: Git Bash refused to run terraverse.exe directly. Tests in
       # apps/game/tests/run/skip.txt are skipped by name, as bun run test does.
@@ -347,6 +347,7 @@ jobs:
       - name: Build the engine
         run: |
           set -o pipefail
+          bash apps/game/scripts/release/sccache-up.sh
           cmake --build .output/build -- -k 0 2>&1 | tee build.log
           bash apps/game/scripts/stage-runtime.sh
 
