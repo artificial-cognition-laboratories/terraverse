@@ -11,6 +11,8 @@
 #include "src/server/players/player_sao.h"
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/server/app/server.h"
+#include "src/server/world/run/machines/workshop/workshop.h"
+#include "src/shared/util/text/string.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/game/items/tool.h"
 #include "src/shared/game/pointing/pointedthing.h"
@@ -150,6 +152,15 @@ bool place(Server *server, PlayerSAO *placer, ItemStack &stack, const PointedThi
 {
 	const IItemDefManager *idef = server->idef();
 	const ItemDefinition &def = stack.getDefinition(idef);
+	// a mod's machine or part is stood there whole (sprint 142)
+	if (workshop::Workshop *w = server->getWorkshop(); placer && w->designed(def.name) && pointed.type == POINTEDTHING_NODE) {
+		try {
+			w->stand(*placer, def.name, pointed.node_abovesurface);
+		} catch (const workshop::Refused &e) {
+			server->notifyPlayer(placer->getPlayer()->getName().c_str(), utf8_to_wide(e.what()));
+		}
+		return false; // (creative: it's still in hand)
+	}
 	if (def.type != ITEM_NODE || pointed.type != POINTEDTHING_NODE)
 		return false;
 	ServerEnvironment &env = server->getEnv();

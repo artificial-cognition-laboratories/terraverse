@@ -43,6 +43,10 @@ struct RoleKind
 };
 extern const RoleKind ROLES[size_t(Role::Count)];
 
+// The surface's pull (a wheel's rolling resistance is set by its weight
+// where it's built: near enough anywhere it rolls).
+constexpr float SURFACE_G = 9.81f;
+
 struct Material
 {
 	float density;  // kg/m³
@@ -182,6 +186,7 @@ private:
 		size_t text;    // its piece text's hash: when it changes, it's rebuilt
 		std::optional<v3f> seat; // its driver's (nodes, its frame)
 		std::string parts_sent;
+		bool parts_kept = true; // the last of them sent so it can't be lost
 		bool resting = false; // it had come to rest, and was asked whether it holds
 	};
 	// What came to rest holds itself up and what's taken a blow survives it, or

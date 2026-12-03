@@ -6,6 +6,7 @@ import type { Pattern } from "./pattern"
 export type Material = {
     readonly matter: string
     readonly ramp: readonly Rgba[]      // darkest first
+    readonly worn: Rgba | null          // what shows where its edges are rubbed
     readonly rough: number
     readonly metal: number
     readonly glow: boolean
@@ -15,7 +16,7 @@ export type Material = {
 
 const read = reader("ART_INVALID")
 const AXES = { x: 0, y: 1, z: 2 } as const
-const KEYS = new Set(["matter", "base", "pattern", "rough", "metal", "glow", "seed"])
+const KEYS = new Set(["matter", "base", "worn", "pattern", "rough", "metal", "glow", "seed"])
 const PATTERNS = new Set(["blotch", "grain", "crystals", "bricks", "speck", "flicker"])
 
 /**
@@ -26,13 +27,14 @@ export function Materials(_opts: Record<string, never>) {
     const known = new WeakMap<object, Material>()
 
     function create(def: unknown): object {
-        const d = read.object(def, "art.material takes { matter, base, pattern?, rough?, metal?, glow?, seed? }")
+        const d = read.object(def, "art.material takes { matter, base, worn?, pattern?, rough?, metal?, glow?, seed? }")
         for (const k of Object.keys(d)) if (!KEYS.has(k)) throw read.invalid(`art.material has no ${k}: it takes ${[...KEYS].join(", ")}`)
         if (typeof d.matter !== "string" || !/^[a-z0-9_:]+$/.test(d.matter)) throw read.invalid(`matter is the substance it's made of ("wood", "bronze"), not ${JSON.stringify(d.matter)}`)
         if (!Array.isArray(d.base) || d.base.length < 1 || d.base.length > 8) throw read.invalid("base is 1 to 8 colours, darkest first")
         const m: Material = {
             matter: d.matter,
             ramp: d.base.map((c: unknown, i) => read.hex(c, `base[${i}]`)),
+            worn: d.worn === undefined ? null : read.hex(d.worn, "worn"),
             rough: read.number(d.rough ?? 0.8, "rough", 0, 1),
             metal: read.number(d.metal ?? 0, "metal", 0, 1),
             glow: flag(d.glow, "glow"),

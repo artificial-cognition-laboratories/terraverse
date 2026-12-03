@@ -1345,13 +1345,16 @@ void Game::processKeyInput()
 	} else if (wasKeyDown(KeyType::UNDO)) {
 		m_hand.ask(Hand::ACTIONS[size_t(Hand::Verb::Undo)].id, "");
 	} else if (!m_driving && wasKeyDown(KeyType::FOCUS)) { // (driving, F gets up)
-		// a cutting tool on a block it cuts: what to cut (sprint 123); else the focus view
-		if (m_cutting && m_cutting->menu(runData.pointed_old))
+		// a machine with a seat: in it; a cutting tool on a block it cuts: what to cut (sprint 123)
+		const PointedThing &at = runData.pointed_old;
+		if (!m_carry && !m_hold && at.type == POINTEDTHING_OBJECT && client->getBody().hasSeat(at.object_id))
+			m_get_in = at.object_id; // (as the frame's clicks are read: handleDrive reads F too)
+		else if (m_cutting && m_cutting->menu(runData.pointed_old))
 			m_shell_session->screens().open("cut");
 		else if (m_digging && m_digging->menu()) // a shovel held: dig or flatten (sprint 124)
 			m_shell_session->screens().open("dig");
-		else
-			m_hand.ask(Hand::ACTIONS[size_t(Hand::Verb::Focus)].id, "");
+	} else if (!m_driving && wasKeyDown(KeyType::WORKSHOP)) {
+		m_hand.ask(Hand::ACTIONS[size_t(Hand::Verb::Focus)].id, "");
 	} else if (m_menu && input->cancelPressed()) {
 		closeMenu();
 	} else if (m_naming && input->cancelPressed()) {
@@ -2791,8 +2794,9 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 	}
 	if (lit != m_lit) {
 		if (lit)
-			m_game_ui->showTranslatedStatusText(m_hand.out() ? "Draw on it here · F to pick it up · Tab: hands to carry it"
-					: "Hold left to grab it here · Alt: carry it · F to pick it up and work on it");
+			m_game_ui->showTranslatedStatusText(m_hand.out() ? "Draw on it here · `: work on it · Tab: hands to carry it"
+					: client->getBody().hasSeat(lit) ? "F: get in · Hold left to grab it here · Alt: carry it · `: work on it"
+					: "Hold left to grab it here · Alt: carry it · `: work on it");
 		m_lit = lit;
 	}
 	gridStep();
@@ -2802,6 +2806,11 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 			&& wasKeyPressed(KeyType::DIG) ? socketAt() : std::nullopt;
 	if (again) {
 		client->sendPlugAgain(again->first, again->second);
+	} else if (m_get_in) {
+		PointedThing at;
+		at.type = POINTEDTHING_OBJECT;
+		at.object_id = std::exchange(m_get_in, 0);
+		handleDrive(at, dtime);
 	} else if (m_driving) {
 		// Terraverse: sat in from an object's menu (sprint 69, 71)
 		handleDrive(pointed, dtime);
@@ -2854,7 +2863,7 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 		// Terraverse: the ground round the workpiece isn't dug (sprint 77:
 		// a press that missed a part dug under it)
 		if (wasKeyPressed(KeyType::DIG))
-			m_game_ui->showTranslatedStatusText("Not round the workpiece · F to put it down");
+			m_game_ui->showTranslatedStatusText("Not round the workpiece · ` to put it down");
 	} else if (pointed.type == POINTEDTHING_NODE) {
 		handlePointingAtNode(pointed, selected_item, hand_item, dtime);
 	} else if (pointed.type == POINTEDTHING_OBJECT) {
@@ -3552,7 +3561,8 @@ void Game::handleDrive(const PointedThing &pointed, f32 dtime)
 		if (!body.sit(pointed.object_id))
 			return;
 		m_driving = Driving{ pointed.object_id, SEND };
-		m_game_ui->showTranslatedStatusText("Driving · W/S: go and back · A/D: steer · Space: brake · F: get up");
+		m_game_ui->showTranslatedStatusText("Driving · W: go · S: brake, then back · A/D: steer · Space: handbrake · F: get out");
+		return; // (the press that sat them isn't one to get out)
 	}
 	const u16 object = m_driving->object;
 	const bool gone = body.driving() != object; // its machine went
@@ -3563,7 +3573,7 @@ void Game::handleDrive(const PointedThing &pointed, f32 dtime)
 			obj->setPosed(std::nullopt);
 		client->sendDrive(object, std::nullopt);
 		m_driving.reset();
-		m_game_ui->showTranslatedStatusText("Got up");
+		m_game_ui->showTranslatedStatusText("Got out");
 		return;
 	}
 	const auto key = [&](KeyType::T k) { return isKeyDown(k) ? 1.f : 0.f; };
@@ -4029,6 +4039,8 @@ void Game::labelPart(GenericCAO &obj, u64 id)
 	const NodeDefManager *ndef = client->ndef();
 	IItemDefManager *idef = client->idef();
 	auto material = [&](const piece::Machine::Part &of) {
+		if (!of.object.form().empty())
+			return idef->get(of.object.form()).description;
 		std::string name;
 		of.object.design().each([&](v3s16, MapNode n, const shape::Shape *) {
 			if (name.empty())
@@ -4040,7 +4052,11 @@ void Game::labelPart(GenericCAO &obj, u64 id)
 	// a cart, not a house, and this says which it is
 	float kg = 0;
 	std::vector<aabb3f> boxes;
-	for (const piece::Machine::Part &p : m.parts())
+	for (const piece::Machine::Part &p : m.parts()) {
+		if (!p.object.form().empty()) {
+			kg += idef->get(p.object.form()).part->mass;
+			continue;
+		}
 		p.object.built().each([&](v3s16, MapNode n, const shape::Shape *s) {
 			const workshop::Material *mat = client->getMaterials().get(n.getContent());
 			if (!mat)
@@ -4053,6 +4069,7 @@ void Game::labelPart(GenericCAO &obj, u64 id)
 			for (const aabb3f &b : boxes)
 				kg += b.getVolume() / (BS * BS * BS) * mat->density;
 		});
+	}
 	char weighs[32];
 	if (kg >= 1000)
 		snprintf(weighs, sizeof weighs, "%.1f t", kg / 1000);
@@ -5282,7 +5299,7 @@ void Game::focusOn(u16 id)
 	m_pose_age = 0;
 	client->sendHold(id, workshop::Grip::Still);
 	// build mode is Tab's alone (sprint 72): F only puts it on the bench
-	m_game_ui->showTranslatedStatusText("On the workbench: hold left on a part to pull it off · disc and ring turn it · F to put it down");
+	m_game_ui->showTranslatedStatusText("On the workbench: hold left on a part to pull it off · disc and ring turn it · ` to put it down");
 }
 
 void Game::closeFocus()

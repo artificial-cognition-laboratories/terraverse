@@ -13,12 +13,14 @@
 #include "library/matter/matter/matter.h"
 #include "src/server/app/server.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
+#include <algorithm>
 #include <stdexcept>
 
 namespace {
 
 void block(Server *server, const sidecar::Content::Block &b);
 void item(Server *server, const sidecar::Content::Item &i);
+parts::Part part(Server *server, const sidecar::Content::Item &i);
 
 } // namespace
 
@@ -72,15 +74,47 @@ void item(Server *server, const sidecar::Content::Item &i)
 	def["inventory_image"] = i.icon;
 	if (i.tool)
 		def["type"] = "tool";   // one to a stack
-	if (!i.voxels)
+	// a machine, or a part bigger than a person carries, is held as its picture
+	constexpr u16 HAND = 24; // sixteenths
+	const bool big = i.design && i.voxels && std::any_of(i.voxels->size().begin(), i.voxels->size().end(), [](u16 s) { return s > HAND; });
+	if (i.design && !i.part)
+		def["groups"]["creative_vehicles"] = 1;
+	if (!i.voxels || big)
 		def["wield_image"] = i.icon;   // a wield image is drawn before anything else: none when there are voxels
 	try {
 		ItemDefinition d = defs::item(i.name, def);
-		d.voxels = i.voxels;
+		// (a machine's voxels are only how terra draws it: what's placed is its parts')
+		if (i.part || !i.design)
+			d.voxels = i.voxels;
+		if (i.part)
+			d.part = part(server, i);
+		else if (i.design)
+			d.stack_max = 1; // a machine: one to a slot
 		server->getWritableItemDefManager()->registerItem(d);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("TypeScript mods: ") + e.what());
 	}
+}
+
+// What it's made of, as matter's table has it.
+parts::Part part(Server *server, const sidecar::Content::Item &i)
+{
+	parts::Part out;
+	if (!i.voxels || i.part->matter.size() != i.voxels->palette().size())
+		throw BaseException("TypeScript mods: " + i.name + ": a part says what each of its colours is made of");
+	out.mass = i.part->mass;
+	out.engine = i.part->engine;
+	out.seat = i.part->seat;
+	const auto &all = serverMatter(server).table.substances();
+	for (const std::string &id : i.part->matter) {
+		const auto s = std::find_if(all.begin(), all.end(), [&](const matter::Substance &s) { return s.id == id; });
+		if (s == all.end())
+			throw BaseException("TypeScript mods: " + i.name + " is made of " + id + ", which isn't a substance");
+		if (!(s->density_solid > 0))
+			throw BaseException("TypeScript mods: " + i.name + " is made of " + id + ", which is never solid");
+		out.stuffs.push_back({ (float)s->density_solid, s->friction ? (float)*s->friction : 0.6f });
+	}
+	return out;
 }
 
 } // namespace

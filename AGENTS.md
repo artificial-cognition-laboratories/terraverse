@@ -123,7 +123,7 @@ the engine runs its mods in a sidecar process.
 The wire's ops live in `apps/cli/src/runtime/wire/ops.ts`: change them there and run `bun run gen`
 in apps/cli, which writes `sidecar/ops.h`.
 
-The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`)
+The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`, `@terraverse/vehicles`)
 and run through `apps/game/server`, which staging prepares into `.output/server`. The engine
 runs that folder in every world not given another. Their blocks register beside the engine's
 (`server/game/registry`), so the world's matter, machines and the catalogue see them.
@@ -321,6 +321,7 @@ bun check:terragen      # probed world == standalone terragen, plus unit tests
 bun check:wiki          # every wiki scene in the engine sandbox
 bun check:moves         # every Movement, Vehicles and Flow scene through the real code
 bun check:matter        # a real fire on a live server
+bun check:vehicle       # the official buggy on a live server: stood, driven, turned, over rough ground, stopped
 bun check:far           # far view against generated chunks
 bun check:mods          # TypeScript mods: terra's unit tests, terra prepare, then the sidecar in a headless server
 bun check:dev           # terra dev on a new mod: reloads, a content restart, a broken save, Ctrl-C

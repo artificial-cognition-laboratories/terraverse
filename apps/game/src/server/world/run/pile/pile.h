@@ -27,6 +27,10 @@ namespace pile {
 
 constexpr int UNIT = 16; // sixteenths a node
 
+// TEMP (2026-12-03): off, ruts are half done and in the way of driving. The server's and the driver's
+// client's pressGround both read it, so they agree.
+constexpr bool WHEELS_PRESS = false;
+
 // How a loose material behaves, from its node's groups (data, never per kind)
 struct Material
 {

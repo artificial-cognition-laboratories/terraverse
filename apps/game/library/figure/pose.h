@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "library/figure/seated.h"
 #include "library/base/irr_v3d.h"
 #include "library/figure/stance.h"
 #include <functional>
@@ -69,6 +70,7 @@ struct Contacts
 	float stagger = 0;
 	float throw_side = 0, throw_back = 0;
 	int strike = 0; // thrown this step: 1 a punch, 2 a kick (Moves)
+	Seat seat; // sat (Stance::SIT), what in
 	bool flying = false; // thrust holds it up: it's held straight along its way (FlightPose)
 };
 

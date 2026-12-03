@@ -38,10 +38,20 @@ piece::Machine::Part &partOf(piece::Machine &m, u64 part)
 	return *p;
 }
 
+// A part that's to be sculpted: one made of blocks.
+piece::Machine::Part &carved(piece::Machine &m, u64 part)
+{
+	piece::Machine::Part &p = partOf(m, part);
+	if (!p.object.form().empty())
+		throw Refused("That's made whole: it can be joined and taken off, not carved");
+	return p;
+}
+
 } // namespace
 
 Workshop::Workshop(const Opts &opts) :
 	m_env(opts.env), m_gamedef(opts.gamedef), m_materials(opts.materials), m_entities(opts.env, opts.gamedef), m_library(porting::path_user + DIR_DELIM + "parts", opts.world_path),
+	m_designs({ opts.gamedef, opts.materials, opts.designs }),
 	m_motion(opts.env, opts.gamedef, opts.materials, opts.field), m_creative(opts.creative)
 {
 }
@@ -58,7 +68,8 @@ void Workshop::stroke(PlayerSAO &who, u16 id, u64 part, const sculpt::Stroke &s,
 		m = m_entities.read(*obj);
 		there = obj->getBasePosition();
 	}
-	piece::Machine::Part *p = m ? &partOf(*m, part) : nullptr;
+	// (a part of its own grown off one made whole is fine; a fitting too)
+	piece::Machine::Part *p = !m ? nullptr : apart || fitting(who) ? &partOf(*m, part) : &carved(*m, part);
 	within(who, there, s.size / 16.f + (m ? piece::SIDE * 2 : 0));
 
 	// a seat or an engine is a thing made whole (sprint 73): fitted, not drawn
@@ -341,7 +352,7 @@ void Workshop::hollow(PlayerSAO &who, u16 id, u64 part, int thickness)
 	EntitySAO &obj = m_entities.object(id);
 	within(who, obj.getBasePosition(), piece::SIDE * 2);
 	piece::Machine m = m_entities.read(obj);
-	sculpt::Edit edit = sculpt::Sculptor(partOf(m, part).object.design().map()).hollow(piece::Piece::area(), thickness);
+	sculpt::Edit edit = sculpt::Sculptor(carved(m, part).object.design().map()).hollow(piece::Piece::area(), thickness);
 	if (edit.was.empty())
 		throw Refused("Nothing's thicker than that to hollow");
 	m.build();
@@ -358,7 +369,7 @@ void Workshop::round(PlayerSAO &who, u16 id, u64 part, int radius)
 	EntitySAO &obj = m_entities.object(id);
 	within(who, obj.getBasePosition(), piece::SIDE * 2);
 	piece::Machine m = m_entities.read(obj);
-	sculpt::Edit edit = sculpt::Sculptor(partOf(m, part).object.design().map()).round(piece::Piece::area(), radius);
+	sculpt::Edit edit = sculpt::Sculptor(carved(m, part).object.design().map()).round(piece::Piece::area(), radius);
 	if (edit.was.empty())
 		throw Refused("Nothing has an edge that sharp to round");
 	m.build();
@@ -648,6 +659,70 @@ void Workshop::place(PlayerSAO &who, const std::string &as, v3s16 at)
 		m.build();
 		m_entities.spawn(intToFloat(at + part.offset, BS), v3f(0), m);
 	}
+}
+
+void Workshop::stand(PlayerSAO &who, const std::string &item, v3s16 at)
+{
+	if (!m_creative(name(who)))
+		throw Refused("Only in creative: making one isn't in the game yet");
+	within(who, intToFloat(at, BS), 0);
+	const u16 id = stand(item, at, who.getRotation().Y, who.getBasePosition() / BS);
+	actionstream << "workshop: " << name(who) << " placed " << item << " as object " << id << std::endl;
+}
+
+u16 Workshop::stand(const std::string &item, v3s16 at, f32 facing, std::optional<v3f> feet)
+{
+	piece::Machine m = m_designs.make(item);
+	std::optional<aabb3f> box; // nodes, its own
+	for (const piece::Machine::Part &p : m.parts()) {
+		const std::optional<aabb3f> f = m.filled(p.object.id());
+		if (!f)
+			continue;
+		for (const v3f &c : { f->MinEdge, f->MaxEdge }) {
+			const v3f q = p.pose.apply((c + v3f(0.5f)) * shape::STEPS) / shape::STEPS - v3f(0.5f);
+			if (box)
+				box->addInternalPoint(q);
+			else
+				box = aabb3f(q);
+		}
+	}
+	if (!box)
+		throw Refused("There's nothing of it");
+	// its middle where they point, or far enough ahead that its back's clear of them
+	const f32 yaw = facing * core::DEGTORAD;
+	const v3f ahead(-std::sin(yaw), 0, std::cos(yaw)), right(std::cos(yaw), 0, std::sin(yaw));
+	const v3f half = box->getExtent() / 2, centre = box->getCenter();
+	v3f middle = v3f::from(at);
+	if (feet)
+		middle = *feet + ahead * std::max((middle - *feet).dotProduct(ahead), half.Z + 1);
+	// on the highest ground under it, with room above that
+	constexpr s16 CLIMB = 4;
+	const auto solid = [&](v3s16 p) {
+		bool valid;
+		const MapNode n = m_env.getMap().getNode(p, &valid);
+		if (!valid)
+			throw Refused("That's not loaded yet");
+		return m_gamedef->ndef()->get(n).walkable;
+	};
+	const auto under = [&](s16 y) {
+		for (f32 x = -half.X; x <= half.X + 0.49f; x += 0.5f)
+			for (f32 z = -half.Z; z <= half.Z + 0.49f; z += 0.5f) {
+				const v3f p = middle + right * x + ahead * z;
+				if (solid(v3s16(std::floor(p.X + 0.5f), y, std::floor(p.Z + 0.5f))))
+					return true;
+			}
+		return false;
+	};
+	s16 floor = at.Y;
+	while (under(floor))
+		if (++floor > at.Y + CLIMB)
+			throw Refused("There's no room for it there");
+	for (s16 y = floor; y < floor + box->getExtent().Y; y++)
+		if (under(y))
+			throw Refused("There's no room for it there");
+	middle.Y = floor - 0.5f - box->MinEdge.Y + 0.05f; // a little up: it settles
+	const v3f origin = middle - right * centre.X - ahead * centre.Z;
+	return m_entities.spawn(origin * BS, v3f(0, facing, 0), m).getId();
 }
 
 void Workshop::within(PlayerSAO &who, v3f there, float extra) const

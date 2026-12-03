@@ -171,6 +171,30 @@ describe("an item's voxels", () => {
         expect(seen.size).toBe(filled.length)
     })
 
+    test("its form shades it: a hollow darker than a face, an edge lighter, and worn where the material says", async () => {
+        const { content, loading } = setup()
+        await loading(() => {
+            const base = ["#000000", "#202020", "#404040", "#606060", "#808080", "#a0a0a0", "#c0c0c0", "#e0e0e0"]
+            const m = (worn?: string) => content.art.material({ matter: "steel", base: base, pattern: { blotch: 0 }, ...(worn ? { worn: worn } : {}) })
+            const box = (material: object) => content.shape.box({ at: [12, 12, 12], size: [24, 24, 24], material: material })
+            const pit = content.shape.box({ at: [12, 22, 12], size: [6, 10, 6], material: m() })
+            content.api.items.create("tools:block", { shape: box(m()).cut(pit) })
+            content.api.items.create("tools:painted", { shape: box(m("#ff0000")) })
+        })
+        const [block, painted] = content.seal().items.map(i => i.voxels!)
+        const mean = (cells: readonly [number, number, number][]) =>
+            cells.reduce((n, [x, y, z]) => n + (block!.palette[block!.cells[(z * 24 + y) * 24 + x]! - 1]! & 255), 0) / cells.length
+        const row = [...Array(12).keys()].map(i => i + 6)
+        const face = mean(row.flatMap(i => [4, 5, 18, 19].map(z => [i, 23, z] as [number, number, number])))
+        const edge = mean(row.map(i => [i, 23, 0]))
+        const hollow = mean([[9, 16, 9], [14, 16, 9], [9, 16, 14], [14, 16, 14], [10, 16, 9], [11, 16, 9]])
+        expect(edge).toBeGreaterThan(face)
+        expect(hollow).toBeLessThan(face)
+        const red = painted!.palette.indexOf(0xff0000) + 1
+        expect(red).toBeGreaterThan(0)
+        expect(painted!.cells[(12 * 24 + 23) * 24 + 12]).not.toBe(red)   // a face's middle isn't rubbed
+    })
+
     test("a thing too big to hold says so", async () => {
         const { content, loading } = setup()
         await expect(loading(() => {

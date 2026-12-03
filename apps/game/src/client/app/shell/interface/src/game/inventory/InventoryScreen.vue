@@ -54,6 +54,7 @@ const TABS = [
     { id: "nature", label: "Nature", icon: "core:grass" },
     { id: "matter", label: "Matter: every substance", icon: "core:copper" },
     { id: "tools", label: "Tools", icon: "core:axe" },
+    { id: "vehicles", label: "Vehicles", icon: "" },
     { id: "items", label: "Items", icon: "" },
 ]
 const tabs = computed(() => TABS.flatMap((t) => {

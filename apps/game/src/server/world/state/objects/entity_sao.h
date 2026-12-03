@@ -68,7 +68,7 @@ public:
 	// own velocity and collisions; its rigid groups' poses sent to clients
 	void setDriven(bool driven) { m_driven = driven; }
 	bool isDriven() const { return m_driven; }
-	void sendParts(const std::string &data);
+	void sendParts(const std::string &data, bool reliable = false);
 
 	// Terraverse (sprint 119): what it does (server/kinds.h); null for an entity of no
 	// kind the engine knows, kept inert as it was saved

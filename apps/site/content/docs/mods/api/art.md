@@ -44,6 +44,7 @@ const flint = art.material({ matter: "silica", base: [/* … */], pattern: { cry
 | `matter` | The substance: `"wood"`, `"bronze"`, `"silica"` |
 | `base` | 1–8 colours, darkest first. Every pixel drawn of it is one of these, or its shadow |
 | `pattern` | How its surface varies (below). None: plain |
+| `worn` | the colour that shows where its edges are rubbed, in patches: bare steel under paint. In the world only, not the icon |
 | `rough` | 0 polished to 1 matte (0.8): how tight its highlight is |
 | `metal` | 0–1 (0): how much it shines like metal |
 | `glow` | Lights itself: fire, embers. Shadow and light don't touch it |
@@ -63,6 +64,9 @@ Take colours near the game's own: a low-contrast, warm palette. Beside the game'
 `terra art render --with stone,log` is where to judge them.
 
 ## The style stage
+
+In the world a shape's cells are shaded by its form: hollows and joins darker, edges lighter, no two
+cells quite alike, all from the material's own colours. Five or six with real steps between them show it best.
 
 `icon` and `surface` go through one stage, the same for every mod: an orthographic camera, light
 from the top-left, soft shadows and occlusion, every pixel a colour of its material's ramp, an

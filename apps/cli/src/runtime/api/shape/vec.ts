@@ -38,6 +38,14 @@ export const vec = {
 
 /** bounds — boxes round shapes, so a picture can frame what it draws. */
 export const bounds = {
+    /** How far a point is from the box: 0 in it. */
+    away(b: Bounds, p: V3): number {
+        const x = Math.max(b.lo[0] - p[0], p[0] - b.hi[0], 0)
+        const y = Math.max(b.lo[1] - p[1], p[1] - b.hi[1], 0)
+        const z = Math.max(b.lo[2] - p[2], p[2] - b.hi[2], 0)
+        return Math.sqrt(x * x + y * y + z * z)
+    },
+
     of(points: readonly V3[], pad: number): Bounds {
         const lo = [0, 1, 2].map(a => Math.min(...points.map(p => p[a]!)) - pad)
         const hi = [0, 1, 2].map(a => Math.max(...points.map(p => p[a]!)) + pad)

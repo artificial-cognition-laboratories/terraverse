@@ -98,6 +98,7 @@ constexpr StanceInfo STANCES[] = {
 	{ 1.2f, 1, false, 0, 0 },
 	{ 1.2f, 1, false, 0, 0 },
 	{ 0.7f, 0, false, 1.2f, 0.28f },
+	{ 0, 0, false, 0, 0 }, // sat: its machine has it
 };
 inline const StanceInfo &stanceInfo(Stance s) { return STANCES[(int)s]; }
 

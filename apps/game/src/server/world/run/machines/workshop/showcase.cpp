@@ -140,6 +140,10 @@ Json::Value bake(const piece::Machine &m, const Materials &materials, IGameDef *
 	out["facing"] = vec(a.facing);
 	out["power"] = a.power;
 	out["rpm"] = a.rpm;
+	out["gears"] = Json::arrayValue;
+	for (const float g : a.gears)
+		out["gears"].append(g);
+	out["slip"] = a.slip;
 
 	// what each body looks like: its boxes as compile's, each with its block's tiles
 	const NodeDefManager *ndef = gamedef->ndef();
@@ -213,6 +217,10 @@ physics::Assembly assemblyOf(const Json::Value &machine)
 	a.facing = readVec(machine["facing"]);
 	a.power = machine["power"].asFloat();
 	a.rpm = machine["rpm"].asFloat();
+	for (const Json::Value &g : machine["gears"]) // (none in one baked before there were)
+		a.gears.push_back(g.asFloat());
+	if (machine.isMember("slip"))
+		a.slip = machine["slip"].asFloat();
 	return a;
 }
 

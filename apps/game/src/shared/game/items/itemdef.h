@@ -6,6 +6,7 @@
 #pragma once
 
 #include "library/geometry/voxels/voxels.h"
+#include "src/shared/game/items/part.h"
 
 #include "library/base/irrlichttypes_bloated.h"
 #include <string>
@@ -104,6 +105,8 @@ struct ItemDefinition
 	// Terraverse (sprint 132): what it is at the world's finest grain, drawn in the hand in
 	// place of the extruded wield image. Made by terra from a mod's shape.
 	std::optional<voxels::Voxels> voxels;
+	// Terraverse (sprint 142): what it is as a machine's part, its voxels its shape
+	std::optional<parts::Part> part;
 
 	/*
 		Item stack and interaction properties

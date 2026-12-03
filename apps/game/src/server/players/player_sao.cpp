@@ -322,6 +322,8 @@ void PlayerSAO::step(float dtime, bool send_recommended)
 u8 PlayerSAO::stanceNow() const
 {
 	const PlayerControl &c = m_player->control;
+	if (m_driving)
+		return (u8)figure::Stance::SIT;
 	if (c.climb)
 		return (u8)figure::Stance::VAULT + c.climb - 1;
 	return (u8)(c.roll ? figure::Stance::ROLL : c.slide ? figure::Stance::SLIDE : c.prone ? figure::Stance::PRONE : c.sneak ? figure::Stance::CROUCH : figure::Stance::STAND);

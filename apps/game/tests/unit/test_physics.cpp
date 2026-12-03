@@ -46,6 +46,7 @@ public:
 	void testCorrectedTowardAnother();
 	void testCartOnACart();
 	void testDriven();
+	void testWheelsStayOnTheirAxles();
 	void testAeroReadsShapes();
 	void testGlides();
 	void testTreadGrips();
@@ -89,6 +90,7 @@ void TestPhysics::runTests(IGameDef *gamedef)
 	TEST(testCorrectedTowardAnother);
 	TEST(testCartOnACart);
 	TEST(testDriven);
+	TEST(testWheelsStayOnTheirAxles);
 	TEST(testAeroReadsShapes);
 	TEST(testGlides);
 	TEST(testTreadGrips);
@@ -841,11 +843,18 @@ void TestPhysics::testCorrectedTowardAnother()
 	World w(flat(v3f(0)));
 	World::Id id = w.add(cart(), Pose{ v3d(0, 2, 0), {} });
 	w.impulse(id, v3f(0)); // live
+	const std::vector<Relative> before = w.relatives(id);
 	w.correct(id, Pose{ v3d(1, 2, 0), {} }, 0.5f, 3);
 	UTEST(std::fabs(w.pose(id).position.X - 0.5) < 1e-3, "at %f", w.pose(id).position.X);
-	// the wheels came along (each body's frame is the cart's: none off it)
-	for (const Relative &r : w.relatives(id))
-		UTEST(r.offset.getLength() < 1e-3, "a wheel left %f behind", r.offset.getLength());
+	// the wheels came along: where they were in the cart's frame (in the air, hung at their springs' foot)
+	const std::vector<Relative> after = w.relatives(id);
+	UASSERT(after.size() == before.size() && !after.empty());
+	for (size_t i = 0; i < after.size(); i++) {
+		const float off = (after[i].offset - before[i].offset).getLength();
+		UTEST(off < 1e-3, "a wheel left %f behind", off);
+		UTEST(std::fabs(after[i].offset.X) + std::fabs(after[i].offset.Z) < 1e-3, "a wheel's off its axle by %f, %f",
+				after[i].offset.X, after[i].offset.Z);
+	}
 	w.correct(id, Pose{ v3d(10, 2, 0), {} }, 0.1f, 3);
 	UTEST(std::fabs(w.pose(id).position.X - 10) < 1e-3, "at %f", w.pose(id).position.X);
 }
@@ -1052,6 +1061,29 @@ void TestPhysics::testDriven()
 		UTEST(std::fabs(w.pose(id).rotation.y) < 0.01f, "no wheel steers, yet it turned %f", w.pose(id).rotation.y);
 		UTEST(w.velocity(id).X > 1, "it went %f", w.velocity(id).X);
 	}
+}
+
+// Sprint 142: a wheel was drawn a step behind the car it's on (0.3 nodes at 20 m/s): rolling fast,
+// each one's middle is where its axle is, but for its spring's up and down.
+void TestPhysics::testWheelsStayOnTheirAxles()
+{
+	World w(flat());
+	const Assembly a = car(0);
+	World::Id id = w.add(a, Pose{ v3d(2, 0.1, 8), {} }, v3f(8, 0, 0));
+	float most = 0, fastest = 0;
+	for (int i = 0; i < 60; i++) {
+		w.step(STEP);
+		const std::vector<Relative> rel = w.relatives(id);
+		fastest = std::max(fastest, w.velocity(id).getLength());
+		for (const Wheel &wheel : a.wheels) {
+			const Relative &r = rel.at(wheel.body - 1);
+			const v3f u(r.rotation.x, r.rotation.y, r.rotation.z), c = u.crossProduct(wheel.centre);
+			const v3f at = r.offset + wheel.centre + c * (2 * r.rotation.w) + u.crossProduct(c) * 2;
+			most = std::max(most, std::hypot(at.X - wheel.centre.X, at.Z - wheel.centre.Z));
+		}
+	}
+	UTEST(fastest > 5, "it only went %f", fastest);
+	UTEST(most < 0.01f, "a wheel's %f nodes off its axle, going %f", most, fastest);
 }
 
 // Sprint 69: something in someone's hands (grabbed, carried, driven) wasn't

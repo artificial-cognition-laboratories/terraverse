@@ -566,12 +566,12 @@ bool EntitySAO::collideWithObjects() const
 	return m_prop.collideWithObjects;
 }
 
-void EntitySAO::sendParts(const std::string &data)
+void EntitySAO::sendParts(const std::string &data, bool reliable)
 {
 	std::ostringstream os(std::ios::binary);
 	writeU8(os, AO_CMD_SET_PARTS);
 	os << data;
-	m_messages_out.emplace(getId(), false, os.str());
+	m_messages_out.emplace(getId(), reliable, os.str());
 }
 
 void EntitySAO::carry(const v3f &was)

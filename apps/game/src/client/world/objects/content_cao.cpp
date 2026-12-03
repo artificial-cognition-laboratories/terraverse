@@ -6,6 +6,7 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/platform/system/profiler.h"
 #include <array>
+#include "src/client/render/items/held.h" // Terraverse
 #include "src/server/world/run/machines/piece/frame.h" // Terraverse
 #include "src/server/world/run/machines/piece/machine.h" // Terraverse
 #include "src/client/world/player/figure.h" // Terraverse
@@ -320,13 +321,33 @@ static scene::SMesh *generatePieceMesh(Client *client, const piece::Piece &piece
 	return mesh;
 }
 
+// Terraverse: what's built of a machine's part: its blocks, or a catalogue part's own shape (sprint 142)
+static scene::SMesh *generatePartMesh(Client *client, const piece::Object &object, bool ghost,
+	std::optional<video::SColor> tint, std::vector<MeshAnimationInfo> &animation)
+{
+	if (object.form().empty())
+		return generatePieceMesh(client, object.built(), ghost, tint, animation);
+	scene::SMesh *mesh = held::part(*client->idef()->get(object.form()).voxels, client->tsrc()->getTextureForMesh("[fill:1x1:#ffffff"));
+	// (opaque: another part worked on leaves it dark, not see-through)
+	const video::SColor by = tint.value_or(ghost ? video::SColor(255, 110, 110, 110) : video::SColor(255, 255, 255, 255));
+	for (u32 i = 0; i < mesh->getMeshBufferCount(); i++) {
+		// lit as a block of a machine is: a machine's meshes bring their own shader, and with none it glowed
+		getAdHocNodeShader(mesh->getMeshBuffer(i)->getMaterial(), client->getShaderSource(), "object_shader", ALPHAMODE_OPAQUE, 0);
+		auto *v = static_cast<video::S3DVertex *>(mesh->getMeshBuffer(i)->getVertices());
+		for (u32 j = 0; j < mesh->getMeshBuffer(i)->getVertexCount(); j++)
+			v[j].Color.set(255, v[j].Color.getRed() * by.getRed() / 255, v[j].Color.getGreen() * by.getGreen() / 255,
+					v[j].Color.getBlue() * by.getBlue() / 255);
+	}
+	return mesh;
+}
+
 // Terraverse: a small thing in the hand (sprint 130): what's built of it, whole, at its size
 scene::SMesh *generateMachineMesh(Client *client, const piece::Machine &machine)
 {
 	auto *mesh = new scene::SMesh();
 	for (const piece::Machine::Part &part : machine.parts()) {
 		std::vector<MeshAnimationInfo> animation;
-		scene::SMesh *one = generatePieceMesh(client, part.object.built(), false, std::nullopt, animation);
+		scene::SMesh *one = generatePartMesh(client, part.object, false, std::nullopt, animation);
 		const core::matrix4 at = machine.scaling() * part.pose.matrix();
 		for (u32 i = 0; i < one->getMeshBufferCount(); i++) {
 			scene::IMeshBuffer *buf = one->getMeshBuffer(i);
@@ -907,6 +928,7 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 					v[j].Normal.normalize(); // (a small thing's frame is scaled)
 				}
 				buf->setDirty(scene::EBT_VERTEX);
+				buf->recalculateBoundingBox(); // (a wheel's middle is read from it: stale, it went round a point metres off)
 				mesh->addMeshBuffer(buf);
 			}
 			part->drop();
@@ -931,7 +953,7 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 					: hovered || m_look.lit ? std::optional<video::SColor>(video::SColor(255, 200, 235, 255)) : std::nullopt;
 			std::vector<MeshAnimationInfo> animation;
 			const u32 base = mesh->getMeshBufferCount();
-			append(generatePieceMesh(m_client, part.object.built(), dim, tint, animation), at);
+			append(generatePartMesh(m_client, part.object, dim, tint, animation), at);
 			for (MeshAnimationInfo &a : animation) {
 				a.i += base;
 				m_meshnode_animation.push_back(a);
@@ -1554,6 +1576,11 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 				contacts.throw_side = body.thrownSide();
 				contacts.throw_back = body.thrownBack();
 				contacts.flying = body.thrusting();
+				if (stance == figure::Stance::SIT) {
+					contacts.seat = body.seat();
+					back.transformVect(contacts.seat.ahead);
+					back.transformVect(contacts.seat.up);
+				}
 				// a click's a punch, the other a kick, each press one (till building's a mode of its own, it digs
 				// and places too)
 				const PlayerControl &held = env->getLocalPlayer()->control;
@@ -2269,7 +2296,7 @@ void GenericCAO::processMessage(const std::string &data)
 			m_held->set(m_held_item);
 	} else if (cmd == AO_CMD_SET_STANCE) { // Terraverse
 		const u8 stance = readU8(is);
-		if (stance <= (u8)figure::Stance::WALL_RUN)
+		if (stance <= (u8)figure::Stance::WALL_RUN || stance == (u8)figure::Stance::SIT)
 			m_figure_stance = (figure::Stance)stance;
 	} else if (cmd == AO_CMD_SET_PARTS) { // Terraverse
 		const u16 count = readU16(is);

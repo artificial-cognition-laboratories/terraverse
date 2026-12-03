@@ -10,6 +10,7 @@ add_library(figure STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/motion.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/pose.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/preview.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/seated.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/skeleton.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/store.cpp)
 target_include_directories(figure PUBLIC "${GAME_DIR}")

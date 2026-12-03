@@ -3,7 +3,11 @@ import type { RunningT } from "../../running"
 import { describe } from "./blocks"
 import type { ArtT } from "../art"
 import type { Voxels } from "../art/light"
+import type { Node } from "../shape"
+import type { ShapesT } from "../shape"
+import type { DesignRow } from "./machines"
 import type { MediaT } from "./media"
+import type { PartRow } from "./parts"
 
 /** One item as the engine is sent it: a thing held in the hand, drawn by its icon. */
 export type ItemRow = {
@@ -15,16 +19,31 @@ export type ItemRow = {
     readonly voxels: Voxels | null
     /** Held one at a time, and listed with the tools: an axe, a pick. */
     readonly tool: boolean
+    /** What it is as a machine's part; null for an item that isn't one. */
+    readonly part: PartRow | null
+    /** What placing it stands there: a machine, or a part alone. */
+    readonly design: DesignRow | null
 }
+
+/** A part a machine can be made of: its item, its shape, and where its grid's corner is in that shape's axes. */
+export type PartOf = { readonly name: string; readonly shape: Node; readonly origin: Voxels["origin"] }
+type Placed = { readonly part: PartRow | null; readonly design: DesignRow | null }
 
 const NAME = /^[a-z0-9_]+:[a-z0-9_]+$/
 
 /** Items — the hand-sized things mods declare while they load. Sealed once they all have. */
-export function Items(opts: { running: RunningT; media: MediaT; art: ArtT }) {
+export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shapes: ShapesT }) {
     const rows = new Map<string, ItemRow>()
+    const parts = new WeakMap<object, PartOf>()
     let sealed = false
 
+    /** A plain item, as a mod declares one. */
     function create(name: unknown, def: unknown): { readonly name: string } {
+        return declare(name, def, () => ({ part: null, design: null }))
+    }
+
+    /** An item that's placed as something: `placed` says what, given its voxels. */
+    function declare(name: unknown, def: unknown, placed: (voxels: Voxels | null) => Placed): { readonly name: string } {
         const mod = opts.running.loadingMod()
         if (sealed || !mod) throw err("CONTENT_SEALED", { detail: `${String(name)}: items are declared while mods load` })
         if (typeof name !== "string" || !NAME.test(name)) throw err("NAME_INVALID", { detail: `${JSON.stringify(name)} isn't prefix:lower_case` })
@@ -35,13 +54,16 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT }) {
         if (typeof description !== "string" || description === "") throw err("ARGUMENT_INVALID", { detail: `${name}: description is what players see it called` })
         // a shape is what the thing is; its icon is drawn from it unless the mod draws its own
         const shape = Reflect.get(def, "shape")
-        const icon = Reflect.get(def, "icon") ?? (shape === undefined ? undefined : opts.art.api.icon(shape))
+        const icon = Reflect.get(def, "icon") ?? (shape === undefined ? undefined : opts.art.api.icon(shape, { view: Reflect.get(def, "view") }))
         if (icon === undefined) throw err("ASSET_MISSING", { detail: `${name}: an item needs a shape, or an icon (a file, or art.texture)` })
         const tool: unknown = Reflect.get(def, "tool") ?? false
         if (typeof tool !== "boolean") throw err("ARGUMENT_INVALID", { detail: `${name}: tool is true or false` })
         const voxels = shape === undefined ? null : opts.art.held(shape, name)
-        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels, tool: tool })
-        return Object.freeze({ name: name })
+        const as = placed(voxels)
+        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels, tool: tool, part: as.part, design: as.design })
+        const type = Object.freeze({ name: name })
+        if (as.part && voxels) parts.set(type, { name: name, shape: opts.shapes.of(shape, `${name}'s shape`), origin: voxels.origin })
+        return type
     }
 
     /** Every item declared, and no more from now on. */
@@ -50,7 +72,12 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT }) {
         return [...rows.values()]
     }
 
-    return { create: create, seal: seal }
+    /** The part behind what content.parts.create returned; null for anything else. */
+    function partOf(v: unknown): PartOf | null {
+        return typeof v === "object" && v !== null ? parts.get(v) ?? null : null
+    }
+
+    return { create: create, declare: declare, partOf: partOf, seal: seal }
 }
 
 export type ItemsT = ReturnType<typeof Items>

@@ -7,6 +7,7 @@
 - make it easy for llms to be able to do things in game.
     - be able to open the game without a window
     - able to open in multiple scenarios
+- add all dev controls (build, stage, ...) 
 
 ## Game
 

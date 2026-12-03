@@ -18,6 +18,7 @@
 #include "library/world/planet/atlas.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/game/content/nodedef.h"
+#include "src/shared/game/items/itemdef.h"
 #include "src/shared/game/objects/object_properties.h"
 #include "src/server/world/run/machines/piece/frame.h"
 #include "src/server/world/run/machines/piece/machine.h"
@@ -39,20 +40,9 @@ namespace workshop {
 
 namespace {
 
-// Rolling resistance: what a wheel's axle costs it of its share of the
-// weight at its radius (a cart wheel on a road, roughly).
-constexpr float ROLLING = 0.02f;
-// A hinged group is round if, every way out from its axle, it reaches at
-// least this share of as far as it reaches any way.
-constexpr float ROUND = 0.85f;
-constexpr int ROUND_BINS = 32;
 // A player as the physics pushes with them (nodes): a little wider than
 // they collide, so what they walk into is pushed before they're stopped.
 constexpr float PLAYER_RADIUS = 0.35f, PLAYER_HEIGHT = 1.8f;
-
-// The surface's pull (a wheel's rolling resistance is set by its weight
-// where it's built: near enough anywhere it rolls).
-constexpr float SURFACE_G = 9.81f;
 
 // An entity's turn as a rotation matrix: R[r][c] is m[c * 4 + r].
 core::matrix4 turnOf(v3f rotation)
@@ -61,69 +51,6 @@ core::matrix4 turnOf(v3f rotation)
 	return m;
 }
 
-// The smooth cylinder a hinged group rolls as, if it's round about its axle.
-// A wheel's tread's friction (sprint 74): its blocks' that reach its rim
-// (within TREAD of its radius), by volume. A rubber rim on a wooden wheel
-// grips as rubber does.
-float treadGrip(const std::vector<physics::Box> &boxes, const physics::Round &round)
-{
-	constexpr float TREAD = 2.f / 16; // nodes
-	const int k = round.axis.X != 0 ? 0 : round.axis.Y != 0 ? 1 : 2, u = (k + 1) % 3, v = (k + 2) % 3;
-	float rubs = 0, volume = 0;
-	for (const physics::Box &b : boxes) {
-		// its corner furthest from the axle
-		const float du = std::max(std::fabs(b.box.MinEdge[u] - round.centre[u]), std::fabs(b.box.MaxEdge[u] - round.centre[u]));
-		const float dv = std::max(std::fabs(b.box.MinEdge[v] - round.centre[v]), std::fabs(b.box.MaxEdge[v] - round.centre[v]));
-		if (std::sqrt(du * du + dv * dv) < round.radius - TREAD)
-			continue;
-		const v3f e = b.box.getExtent();
-		rubs += e.X * e.Y * e.Z * b.friction;
-		volume += e.X * e.Y * e.Z;
-	}
-	return volume > 0 ? rubs / volume : physics::Wheel::GRIP;
-}
-
-std::optional<physics::Round> roundAbout(const std::vector<physics::Box> &boxes, v3f anchor, v3f axis)
-{
-	const int k = axis.X != 0 ? 0 : axis.Y != 0 ? 1 : 2, u = (k + 1) % 3, v = (k + 2) % 3;
-	float reach[ROUND_BINS] = {};
-	float lo = std::numeric_limits<float>::infinity(), hi = -lo;
-	for (const physics::Box &b : boxes) {
-		lo = std::min(lo, b.box.MinEdge[k]);
-		hi = std::max(hi, b.box.MaxEdge[k]);
-		const float u0 = b.box.MinEdge[u] - anchor[u], u1 = b.box.MaxEdge[u] - anchor[u];
-		const float v0 = b.box.MinEdge[v] - anchor[v], v1 = b.box.MaxEdge[v] - anchor[v];
-		for (int i = 0; i < ROUND_BINS; i++) {
-			// how far a ray out from the axle this way is still in the box
-			const float a = (i + 0.5f) * 2 * core::PI / ROUND_BINS;
-			const float d[2] = { std::cos(a), std::sin(a) }, from[2] = { u0, v0 }, to[2] = { u1, v1 };
-			float in = -std::numeric_limits<float>::infinity(), out = -in;
-			bool miss = false;
-			for (int j = 0; j < 2; j++) {
-				if (std::fabs(d[j]) < 1e-6f) {
-					miss |= from[j] > 0 || to[j] < 0;
-					continue;
-				}
-				const float t1 = from[j] / d[j], t2 = to[j] / d[j];
-				in = std::max(in, std::min(t1, t2));
-				out = std::min(out, std::max(t1, t2));
-			}
-			if (!miss && out >= std::max(in, 0.f))
-				reach[i] = std::max(reach[i], out);
-		}
-	}
-	float least = reach[0], most = reach[0], sum = 0;
-	for (float r : reach) {
-		least = std::min(least, r);
-		most = std::max(most, r);
-		sum += r;
-	}
-	if (!(least > 0) || least < ROUND * most)
-		return std::nullopt;
-	v3f centre = anchor;
-	centre[k] = (lo + hi) / 2;
-	return physics::Round{ centre, axis, sum / ROUND_BINS, (hi - lo) / 2 };
-}
 
 } // namespace
 
@@ -248,181 +175,6 @@ u8 facedirOf(v3f look)
 	if (std::abs(look.X) > std::abs(look.Z))
 		return look.X > 0 ? 1 : 3;
 	return look.Z >= 0 ? 0 : 2;
-}
-
-physics::Assembly compile(const piece::Machine &m, const Materials &materials, IGameDef *gamedef)
-{
-	const NodeDefManager *ndef = gamedef->ndef();
-	physics::Assembly a;
-	// ahead, with no seat to say: what the air takes as its front (sprint 103)
-	a.facing = v3f::from(m.front());
-	const std::vector<std::vector<u64>> groups = m.rigid();
-	// a small thing's boxes are scaled, and only its boxes (sprint 130)
-	const float scale = m.scale();
-	if (scale != 1 && groups.size() > 1)
-		throw std::runtime_error("a small thing can't have moving joints yet");
-	std::map<u64, size_t> group_of;
-	float mass = 0;
-	for (size_t gi = 0; gi < groups.size(); gi++) {
-		physics::Body body;
-		for (u64 id : groups[gi]) {
-			group_of[id] = gi;
-			const piece::Machine::Part &p = *m.part(id);
-			const core::matrix4 at = p.pose.matrix();
-			std::vector<aabb3f> boxes;
-			p.object.built().each([&](v3s16 n, MapNode node, const shape::Shape *s) {
-				const Material *mat = materials.get(node.getContent());
-				if (!mat)
-					throw std::runtime_error(ndef->get(node).name + " has no physics material");
-				// what it does (sprint 69): the root's first seat is where its
-				// driver sits (on its top), facing its front (sprint 73: its
-				// facedir); every engine drives the driven wheels
-				v3f facing = at.rotateAndScaleVect(v3f::from(facing2(node.getParam2())));
-				facing.Y = 0;
-				// (sprint 80: a seat facing up or down is somewhere to sit, not to drive
-				// from; it used to stop the whole machine moving)
-				if (mat->role == Role::Seat && gi == 0 && !a.seat && facing.getLengthSQ() >= 0.5f) {
-					v3f top = intToFloat(n, BS) + v3f(0, BS / 2, 0);
-					at.transformVect(top);
-					a.seat = top / BS;
-					a.facing = facing.normalize();
-				} else if (mat->role == Role::Motor) {
-					// their power together, turning as fast as the slowest
-					a.rpm = a.power > 0 ? std::min(a.rpm, mat->rpm) : mat->rpm;
-					a.power += mat->power;
-				}
-				boxes.clear();
-				if (s)
-					s->boxes(boxes);
-				else
-					boxes.push_back(aabb3f(v3f(-BS / 2), v3f(BS / 2)));
-				for (aabb3f b : boxes) {
-					b.MinEdge += intToFloat(n, BS);
-					b.MaxEdge += intToFloat(n, BS);
-					at.transformBoxEx(b);
-					b.MinEdge *= scale / BS;
-					b.MaxEdge *= scale / BS;
-					body.boxes.push_back({ b, mat->density, mat->friction });
-					mass += b.getVolume() * mat->density;
-				}
-			});
-		}
-		// a small thing's one box, of its weight (sprint 130): hundreds of 8 mm
-		// boxes each, with stones on every chunk, is more than it's worth to bump them
-		if (scale != 1 && !body.boxes.empty()) {
-			aabb3f whole = body.boxes[0].box;
-			float kg = 0;
-			for (const physics::Box &b : body.boxes) {
-				whole.addInternalBox(b.box);
-				kg += b.box.getVolume() * b.density;
-			}
-			const float friction = body.boxes[0].friction;
-			body.boxes.clear();
-			body.boxes.push_back({ whole, kg / whole.getVolume(), friction });
-		}
-		// a group of nothing built (all ghost) is nothing to move: it's left out
-		if (body.boxes.empty()) {
-			if (gi == 0)
-				throw std::runtime_error("nothing of it is built");
-			continue;
-		}
-		a.bodies.push_back(std::move(body));
-	}
-	// bodies left out shift the rest down
-	std::vector<std::optional<size_t>> body_of(groups.size());
-	for (size_t gi = 0, b = 0; gi < groups.size(); gi++) {
-		bool built = false;
-		for (u64 id : groups[gi])
-			built |= !m.part(id)->object.built().empty();
-		if (built)
-			body_of[gi] = b++;
-	}
-	// the hubs on springs (sprint 75; a body of their own, sprint 76): a
-	// wheel turning on one rides it. Off the root, the hub's the body that
-	// isn't; between two others, the part with fewer joints (its spring and
-	// its wheel), or the one made on it
-	std::map<u64, size_t> joints;
-	for (const piece::Machine::Link &l : m.links()) {
-		joints[l.a]++;
-		joints[l.b]++;
-	}
-	std::map<size_t, piece::Spring> hubs; // by body
-	for (const piece::Machine::Link &l : m.links()) {
-		if (!piece::JOINTS[size_t(l.joint)].sprung)
-			continue;
-		const std::optional<size_t> ba = body_of[group_of.at(l.a)], bb = body_of[group_of.at(l.b)];
-		if (!ba || !bb || *ba == *bb)
-			continue;
-		const size_t hub = *ba == 0 ? *bb : *bb == 0 ? *ba : joints[l.a] < joints[l.b] ? *ba : *bb;
-		hubs[hub] = l.spring;
-	}
-	std::map<size_t, size_t> hub_of; // a wheel's body to its hub's
-	size_t hinges = 0;
-	for (const piece::Machine::Link &l : m.links())
-		hinges += piece::JOINTS[size_t(l.joint)].turns && group_of.at(l.a) != group_of.at(l.b);
-	for (const piece::Machine::Link &l : m.links()) {
-		if (!piece::JOINTS[size_t(l.joint)].turns)
-			continue;
-		const std::optional<size_t> ba = body_of[group_of.at(l.a)], bb = body_of[group_of.at(l.b)];
-		if (!ba || !bb || *ba == *bb)
-			continue;
-		// sixteenths from the grid's corner (node (0, 0, 0)'s least) to nodes from its centre
-		const v3f anchor = l.anchor / 16.f - v3f(0.5f);
-		const v3f axis = v3f::from(l.axis);
-		// the part that turns is the one that isn't the machine's root (or a hub)
-		const bool on_hub = hubs.count(*ba) || hubs.count(*bb);
-		const size_t turns = hubs.count(*ba) ? *bb : hubs.count(*bb) ? *ba : *bb != 0 ? *bb : *ba;
-		physics::Body &turning = a.bodies[turns];
-		if (!turning.round)
-			turning.round = roundAbout(turning.boxes, anchor, axis);
-		const float radius = turning.round ? turning.round->radius : 0.5f;
-		const float friction = ROLLING * mass / hinges * SURFACE_G * radius;
-		const float limit = piece::JOINTS[size_t(l.joint)].limit * core::DEGTORAD;
-		// a round part turning freely on a level axle off the root (or a hub
-		// on it) is a wheel (sprint 66), if it's on the first wheel's axis
-		const bool wheel = turning.round && limit == 0 && (*ba == 0 || *bb == 0 || on_hub) && axis.Y == 0
-				&& (a.wheels.empty() || std::fabs(a.wheels[0].axis.dotProduct(axis)) > 0.99f);
-		if (wheel) {
-			physics::Wheel w{ turns, turning.round->centre, axis, turning.round->radius, turning.round->half_width, friction,
-				piece::JOINTS[size_t(l.joint)].steers, piece::JOINTS[size_t(l.joint)].driven,
-				treadGrip(turning.boxes, *turning.round) };
-			// on a hub (sprint 75), its spring's: sagged where it's built
-			if (on_hub) {
-				const size_t hub = turns == *bb ? *ba : *bb;
-				const piece::Spring &spring = hubs.at(hub);
-				w.travel = piece::TRAVELS[spring.travel].value;
-				const float hz = piece::FIRMNESSES[spring.firmness].value;
-				w.sag = SURFACE_G / (4 * core::PI * core::PI * hz * hz); // ω² = g / sag
-				hub_of[turns] = hub;
-			}
-			a.wheels.push_back(w);
-		}
-		else
-			a.hinges.push_back({ *ba, *bb, anchor, axis, friction, limit });
-	}
-	// a wheel something else hangs off by a hinge turns as a hinge, not a
-	// wheel (its body follows its wheel: nothing can hang off that)
-	for (auto w = a.wheels.begin(); w != a.wheels.end();) {
-		const bool hung = std::any_of(a.hinges.begin(), a.hinges.end(),
-				[&](const physics::Hinge &h) { return h.a == w->body || h.b == w->body; });
-		if (!hung) {
-			++w;
-			continue;
-		}
-		const physics::Body &b = a.bodies[w->body];
-		const auto hub = hub_of.find(w->body);
-		a.hinges.push_back({ hub != hub_of.end() ? hub->second : 0, w->body, b.round->centre, w->axis, w->friction, 0 });
-		w = a.wheels.erase(w);
-	}
-	// each hub, and the wheel that turns on it (if one does)
-	for (const auto &[body, spring] : hubs) {
-		physics::Hub h{ body, std::nullopt };
-		for (size_t i = 0; i < a.wheels.size(); i++)
-			if (const auto it = hub_of.find(a.wheels[i].body); it != hub_of.end() && it->second == body)
-				h.wheel = i;
-		a.hubs.push_back(h);
-	}
-	return a;
 }
 
 float surfaceGrip(Map &map, const NodeDefManager *, const Materials &materials, const v3d &at)
@@ -589,6 +341,11 @@ void Motion::step(float dtime)
 		if (!rel.empty() && os.str() != t.parts_sent) {
 			t.parts_sent = os.str();
 			e->sendParts(t.parts_sent);
+			t.parts_kept = false;
+		} else if (!rel.empty() && !t.parts_kept) {
+			// come to rest: said once more, surely (lost, its wheels stayed off it till it next moved)
+			e->sendParts(t.parts_sent, true);
+			t.parts_kept = true;
 		}
 	}
 	settle(seen);

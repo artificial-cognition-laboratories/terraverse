@@ -3,6 +3,7 @@
 #include "src/server/app/mods/sidecar/msgpack.h"
 #include "src/server/app/mods/sidecar/ops.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
+#include <cmath>
 #include <sstream>
 
 namespace sidecar::content {
@@ -10,6 +11,10 @@ namespace sidecar::content {
 namespace {
 voxels::Voxels voxelsOf(const std::string &item, const mp::Value &v);
 std::string serialized(const voxels::Voxels &v);
+std::array<float, 3> three(const std::string &item, const mp::Value &v);
+Content::Part partOf(const std::string &item, const mp::Value &v);
+workshop::Design designOf(const std::string &item, const mp::Value &v);
+std::string described(const Content::Item &i);
 } // namespace
 
 Content read(const mp::Value &p)
@@ -36,6 +41,10 @@ Content read(const mp::Value &p)
 			Content::Item item{ i.at("name").asString(), i.at("description").asString(), i.at("icon").asString(), std::nullopt, i.at("tool").asBool() };
 			if (!i.at("voxels").isNil())
 				item.voxels = voxelsOf(item.name, i.at("voxels"));
+			if (!i.at("part").isNil())
+				item.part = partOf(item.name, i.at("part"));
+			if (!i.at("design").isNil())
+				item.design = designOf(item.name, i.at("design"));
 			content.items.push_back(std::move(item));
 		}
 		for (const mp::Value &m : p.at("media").asArray())
@@ -55,7 +64,7 @@ std::string fingerprint(const Content &content)
 			out += t + '\n';
 	}
 	for (const auto &i : content.items)
-		out += i.name + '\n' + i.description + '\n' + i.icon + '\n' + (i.voxels ? serialized(*i.voxels) : "") + '\n' + (i.tool ? "tool" : "") + '\n';
+		out += i.name + '\n' + i.description + '\n' + i.icon + '\n' + (i.voxels ? serialized(*i.voxels) : "") + '\n' + (i.tool ? "tool" : "") + '\n' + described(i);
 	for (const auto &m : content.media)
 		out += m.name + '\n' + m.path + '\n';
 	return out;
@@ -91,6 +100,97 @@ voxels::Voxels voxelsOf(const std::string &item, const mp::Value &v)
 	} catch (const voxels::Error &e) {
 		throw Error(item + ": its voxels: " + e.what());
 	}
+}
+
+std::array<float, 3> three(const std::string &item, const mp::Value &v)
+{
+	const auto &a = v.asArray();
+	if (a.size() != 3)
+		throw Error(item + ": a point has x, y and z");
+	return { (float)a[0].asNumber(), (float)a[1].asNumber(), (float)a[2].asNumber() };
+}
+
+// (the mods' axes are a shape's: parts::turned)
+v3f turned(const std::array<float, 3> &p) { return parts::turned(v3f(p[0], p[1], p[2])); }
+
+Content::Part partOf(const std::string &item, const mp::Value &v)
+{
+	Content::Part p{ (float)v.at("mass").asNumber(), {}, std::nullopt, std::nullopt };
+	for (const mp::Value &m : v.at("matter").asArray())
+		p.matter.push_back(m.asString());
+	if (!v.at("engine").isNil()) {
+		const mp::Value &e = v.at("engine");
+		p.engine = parts::Part::Engine{ (float)e.at("kW").asNumber() * 1000, (float)e.at("rpm").asNumber(), {}, (float)e.at("slip").asNumber() };
+		for (const mp::Value &g : e.at("gears").asArray())
+			p.engine->gears.push_back((float)g.asNumber() / 3.6f);
+	}
+	if (!v.at("seat").isNil())
+		p.seat = turned(three(item, v.at("seat")));
+	return p;
+}
+
+// One of a table's, by its id.
+template <class T>
+size_t idIn(const std::string &item, const T *table, size_t count, const std::string &id)
+{
+	for (size_t k = 0; k < count; k++)
+		if (id == table[k].id)
+			return k;
+	throw Error(item + ": a machine's joints have no \"" + id + "\"");
+}
+
+workshop::Design designOf(const std::string &item, const mp::Value &v)
+{
+	workshop::Design d;
+	for (const mp::Value &p : v.at("parts").asArray()) {
+		const v3f c = turned(three(item, p.at("corner")));
+		d.parts.push_back({ p.at("item").asString(), v3s32(std::lround(c.X), std::lround(c.Y), std::lround(c.Z)) });
+	}
+	for (const mp::Value &j : v.at("joints").asArray()) {
+		const v3f axis = turned(three(item, j.at("axis")));
+		workshop::Design::Joint out{ (size_t)j.at("from").asInt(), (size_t)j.at("to").asInt(),
+			piece::Joint(idIn(item, piece::JOINTS, size_t(piece::Joint::Count), j.at("joint").asString())),
+			turned(three(item, j.at("at"))), v3s16(std::lround(axis.X), std::lround(axis.Y), std::lround(axis.Z)), {} };
+		if (std::abs(out.axis.X) + std::abs(out.axis.Y) + std::abs(out.axis.Z) != 1)
+			throw Error(item + ": a joint's axis is one of x, y and z");
+		out.spring.travel = (u8)idIn(item, piece::TRAVELS, piece::SPRING_STEPS, j.at("travel").asString());
+		out.spring.firmness = (u8)idIn(item, piece::FIRMNESSES, piece::SPRING_STEPS, j.at("firmness").asString());
+		d.joints.push_back(out);
+	}
+	return d;
+}
+
+// Its part and design, for the fingerprint.
+std::string described(const Content::Item &i)
+{
+	std::ostringstream os;
+	const auto put = [&](v3f p) { os << p.X << ',' << p.Y << ',' << p.Z << ' '; };
+	if (i.part) {
+		os << i.part->mass << ' ';
+		for (const std::string &m : i.part->matter)
+			os << m << ' ';
+		if (i.part->engine) {
+			os << i.part->engine->power << ' ' << i.part->engine->rpm << ' ' << i.part->engine->slip << ' ';
+			for (const float g : i.part->engine->gears)
+				os << g << ' ';
+		}
+		if (i.part->seat)
+			put(*i.part->seat);
+		os << '\n';
+	}
+	if (i.design) {
+		for (const auto &p : i.design->parts) {
+			os << p.item << ' ';
+			put(v3f::from(p.corner));
+		}
+		for (const auto &j : i.design->joints) {
+			os << j.from << ' ' << j.to << ' ' << int(j.joint) << ' ' << int(j.spring.travel) << ' ' << int(j.spring.firmness) << ' ';
+			put(j.at);
+			put(v3f::from(j.axis));
+		}
+		os << '\n';
+	}
+	return os.str();
 }
 
 std::string serialized(const voxels::Voxels &v)

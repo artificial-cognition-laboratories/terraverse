@@ -603,6 +603,7 @@ private:
 		f32 age; // s since the controls were last sent
 	};
 	std::optional<Driving> m_driving;
+	u16 m_get_in = 0; // F pressed on this machine, to sit in it
 	void handleDrive(const PointedThing &pointed, f32 dtime);
 	void showTool();
 	// an object's middle in its own grid (node coordinates); nothing if

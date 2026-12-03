@@ -18,7 +18,7 @@ class IGameDef;
 	Its id is its own and lasts (undo names it by it); its entity's object
 	id is only for now. Its text is "TFO1", the id, the design's and the
 	built piece's text; a piece's text from before (TFP1, TFP2) reads as
-	one built as designed.
+	one built as designed. A catalogue part's is "TFO2", its item after its id.
 */
 namespace piece {
 
@@ -30,6 +30,7 @@ u64 freshId();
 struct ObjectText
 {
 	std::optional<u64> id;
+	std::string form; // a catalogue part's item (TFO2), or none
 	std::string design, built;
 };
 ObjectText split(const std::string &text);
@@ -39,12 +40,17 @@ class Object
 public:
 	// A new object: nothing designed or built, an id of its own.
 	explicit Object(IGameDef *gamedef);
+	// A catalogue part (sprint 142): its cells are its definition's, whatever its text
+	// said, and it isn't sculpted. Throws SerializationError on an item that isn't one.
+	static Object of(IGameDef *gamedef, const std::string &item);
 
 	// Throws SerializationError on text that isn't an object or a piece.
 	void read(const std::string &text);
 	std::string write() const;
 
 	u64 id() const { return m_id; }
+	// Which catalogue part it is (its item); empty: made of blocks.
+	const std::string &form() const { return m_form; }
 	// A copy (a blueprint placed): an id of its own.
 	void renew();
 
@@ -68,7 +74,11 @@ public:
 private:
 	IGameDef *m_gamedef;
 	u64 m_id;
+	std::string m_form;
 	Piece m_design, m_built;
+
+	// Its cells made its definition's.
+	void fill();
 };
 
 } // namespace piece

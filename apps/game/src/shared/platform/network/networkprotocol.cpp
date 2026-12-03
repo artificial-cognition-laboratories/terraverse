@@ -223,9 +223,12 @@
 		TOCLIENT_RIVERS ends with each grid cell's rise (sprint 134): a river's surface is a
 		field the client reads from the world code, its weather blended down its run. Only
 		111 is accepted on either side.
+	PROTOCOL VERSION 112 (Terraverse)
+		An item's definition ends with what it is as a machine's part, when it's one (sprint
+		142); a machine's text can hold such parts (TFO2). A player's stance can be sat (10). Only 112 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 111;
+const u16 LATEST_PROTOCOL_VERSION = 112;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

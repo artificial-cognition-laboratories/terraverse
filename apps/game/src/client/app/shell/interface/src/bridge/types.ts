@@ -130,7 +130,7 @@ export type CommunityCatalog = {
 /** `faces`: a block drawn as a cube, its faces flat (the library turns them); null for anything else. */
 export type ItemFaces = { top: string; bottom: string; side: string }
 export type ItemInfo = { description: string; icon: string | null; mass: number | null; faces: ItemFaces | null }
-export type CreativeItem = ItemInfo & { item: string; stackMax: number; category: "building" | "nature" | "functional" | "tools" | "items" }
+export type CreativeItem = ItemInfo & { item: string; stackMax: number; category: "building" | "nature" | "matter" | "functional" | "vehicles" | "tools" | "items" }
 
 /**
  * A mod the player is developing: a folder in the active profile's mods/ (bridge/local_mods.h),

@@ -68,6 +68,8 @@ const Row ROWS[] = {
 	// down: arms out to it; everything else by Joints::fallen and the feet being drawn under it
 	{ { 0.f, 0.5f, 0.6f, 0.f, -1.2f, 0.f, 0.f, 0.f, 0.f, 0.f },
 	  { 0.f, 0.5f, 0.6f, 0.f, -1.2f, 0.f, 0.f, 0.f, 0.f, 0.f }, 3.2f, WALK, 0 },
+	// sat: figure::seated has all of it
+	{ STAND, STAND, 0, WALK, 0 },
 };
 // In the air, a foot's {z, y} for the trailing leg [0] and the leading [1].
 constexpr float AIR_RISE[2][2] = { { -0.5f, 0.22f }, { 0.42f, 0.42f } };

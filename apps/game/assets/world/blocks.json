@@ -2467,6 +2467,24 @@
 			],
 			"use_texture_alpha": "blend"
 		},
+		"core:part": {
+			"_machine": {
+				"mass": 1000
+			},
+			"_matter": {
+				"matter": "steel",
+				"share": 1
+			},
+			"description": "Part (what a catalogue part's cells are on its grid)",
+			"diggable": false,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1
+			},
+			"tiles": [
+				"tf_goodvibes_stone_bricks.png"
+			]
+		},
 		"core:seat": {
 			"_machine": {
 				"mass": 25,

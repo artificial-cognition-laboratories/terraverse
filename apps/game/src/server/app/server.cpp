@@ -668,8 +668,13 @@ void Server::init()
 	} else {
 		m_field = std::make_unique<orbit::Field>(terragen::home());
 	}
+	std::map<std::string, workshop::Design> designs;
+	if (m_sidecar)
+		for (const sidecar::Content::Item &i : m_sidecar->content().items)
+			if (i.design)
+				designs[i.name] = *i.design;
 	m_workshop = std::make_unique<workshop::Workshop>(workshop::Workshop::Opts{ *m_env, this, m_path_world, *m_materials, *m_field,
-		[this](const std::string &player) { return checkPriv(player, "core:creative"); } });
+		[this](const std::string &player) { return checkPriv(player, "core:creative"); }, std::move(designs) });
 	m_piles = std::make_unique<pile::Piles>(m_env->getMap(), *m_nodedef, nullptr, false,
 		[this](const std::vector<v3s16> &nodes) {
 			// each loose node's shape, as the server has it (a client skips what it has)
@@ -4887,7 +4892,7 @@ void Server::pressGround(float dtime)
 	constexpr float FOOT = 0.12f;      // nodes: a sole's patch, as a circle
 	constexpr float PERSON = 800.f;    // N
 	constexpr float PI = 3.14159265f;
-	if (m_workshop)
+	if (pile::WHEELS_PRESS && m_workshop)
 		for (const workshop::Motion::WheelOn &w : m_workshop->motion().wheelsOn()) {
 			const float r = w.contact.width / 2;
 			const v3f at(w.contact.at.X, w.contact.at.Y, w.contact.at.Z);
@@ -4895,7 +4900,7 @@ void Server::pressGround(float dtime)
 		}
 	for (RemotePlayer *player : m_env->getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
-		if (!sao || sao->isGone() || sao->getParent())
+		if (!sao || sao->isGone() || sao->getParent() || sao->driving()) // (sat, their feet aren't on it)
 			continue;
 		m_piles->press((u64(1) << 40) | sao->getId(), sao->getBasePosition() / BS, FOOT,
 				PERSON / (PI * FOOT * FOOT) / 1000);

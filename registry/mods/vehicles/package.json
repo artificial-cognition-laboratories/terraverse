@@ -1,0 +1,9 @@
+{
+    "name": "@terraverse/vehicles",
+    "version": "0.1.0",
+    "description": "A buggy to drive, made of parts: wheels, hubs, an engine, a seat and a frame, each a shape of real materials.",
+    "type": "module",
+    "exports": {
+        ".": "./server/main.ts"
+    }
+}

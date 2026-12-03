@@ -11,8 +11,8 @@
 namespace figure {
 
 // How a body holds itself (arc-movement, sprint 116).
-enum class Stance : unsigned char { STAND, CROUCH, PRONE, SLIDE, ROLL, VAULT, MANTLE, HANG, WALL_RUN, DOWN };
-constexpr const char *STANCE_NAMES[] = { "stand", "crouch", "prone", "slide", "roll", "vault", "mantle", "hang", "wall run", "down" };
+enum class Stance : unsigned char { STAND, CROUCH, PRONE, SLIDE, ROLL, VAULT, MANTLE, HANG, WALL_RUN, DOWN, SIT };
+constexpr const char *STANCE_NAMES[] = { "stand", "crouch", "prone", "slide", "roll", "vault", "mantle", "hang", "wall run", "down", "sit" };
 
 constexpr float ROLL_TIME = 0.7f;    // s, landing and all
 constexpr float ROLL_ABSORB = 0.14f; // s the legs take the fall before they spring it forward into the roll

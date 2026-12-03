@@ -18,4 +18,8 @@ namespace held {
 // A new mesh (the caller drops it), textured `white` so the colour is the vertices'.
 scene::SMesh *mesh(const voxels::Voxels &v, video::ITexture *white);
 
+// The same as a machine's part (sprint 142): in the part's own frame (BS), its grid's corner
+// node at the origin, the shape turned to the machine's axes (parts::turned).
+scene::SMesh *part(const voxels::Voxels &v, video::ITexture *white);
+
 } // namespace held

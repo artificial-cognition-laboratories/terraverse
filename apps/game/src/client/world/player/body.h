@@ -72,7 +72,7 @@ public:
 	// The near world this flight asks for, of `wanted` nodes.
 	float nearRange(float wanted) const;
 	// How it holds itself now: what was asked, unless a ceiling won't let it up.
-	figure::Stance stance() const { return m_mover ? m_mover->stance() : figure::Stance::STAND; }
+	figure::Stance stance() const { return m_driving ? figure::Stance::SIT : m_mover ? m_mover->stance() : figure::Stance::STAND; }
 	// A slide or roll has finished since last asked: a tapped crouch is used up by it.
 	// New presses, not holds: Space takes hold of what's in reach, Ctrl lets go.
 	void pressJump() { if (m_mover) m_mover->pressJump(); }
@@ -157,6 +157,8 @@ public:
 	void steer(u16 object, const physics::Drive &drive);
 	void getUp(u16 object);
 	std::optional<u16> driving() const { return m_driving; }
+	// The seat they're in: which way it faces and its up (the world's).
+	figure::Seat seat() const;
 	// The wheels of what's driven here on the ground (sprint 84: they press
 	// loose ground, predicted here); none if nothing's driven.
 	std::vector<physics::World::Contact> drivenWheels() const;
@@ -186,6 +188,7 @@ private:
 		size_t text; // the machine's text's hash: changed, it's rebuilt
 		std::optional<v3f> seat; // its driver's (nodes, its frame)
 		v3f facing{ 0, 0, 1 };   // the seat's front (its frame)
+		aabb3f extent{ v3f(0) }; // all of it (nodes, its frame)
 	};
 
 	// false until the world's bodies are known (its atlas came, its code not yet)

@@ -590,6 +590,7 @@ set(common_SRCS
 	shared/platform/system/gettext.cpp
 	shared/game/items/inventorymanager.cpp
 	shared/game/items/itemdef.cpp
+	shared/game/items/part.cpp
 	shared/map/light/light.cpp
 	main.cpp
 	shared/map/map_settings_manager.cpp

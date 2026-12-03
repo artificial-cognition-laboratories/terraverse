@@ -247,7 +247,7 @@ void Client::pressGround(float dtime)
 		}, true);
 	ScopeProfiler sp(g_profiler, "Client: piles [us]", SPT_AVG, PRECISION_MICRO);
 	if (m_body && m_body->driving()) {
-		for (const physics::World::Contact &c : m_body->drivenWheels()) {
+		for (const physics::World::Contact &c : pile::WHEELS_PRESS ? m_body->drivenWheels() : std::vector<physics::World::Contact>()) {
 			const float r = c.width / 2;
 			m_piles->press((u64(*m_body->driving()) << 8) | c.wheel, v3f(c.at.X, c.at.Y, c.at.Z), r,
 					c.load / (PI * r * r) / 1000);

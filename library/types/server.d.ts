@@ -47,9 +47,69 @@ declare global {
         create(name: OwnName, def: ItemDef): ItemType
     }
 
+    interface PartDef {
+        /** What players see it called. Default: from its name. */
+        description?: string
+        /** What it is, solid: x is ahead, y up, z to its right. At most 64 sixteenths a side. Its cells are what's drawn and bumped into. */
+        shape: Shape
+        icon?: Texture
+        /** kg. What its cells are made of shares it out, so where it's heavy follows from its materials. */
+        mass: number
+        /** It turns the machine's driven wheels. */
+        engine?: {
+            kW: number
+            rpm: number
+            /** km/h each gear reaches at `rpm`, the lowest first. Default: four, to suit the machine's weight. */
+            gears?: number[]
+            /** How much faster than the ground a driven wheel may turn before the engine eases off: 0.1 is a tenth. Default 0.1; 1 and over spins them. */
+            slip?: number
+        }
+        /** Its driver sits here (the seat's top), facing +x. */
+        seat?: ShapeVec
+    }
+
+    const partBrand: unique symbol
+    /** What content.parts.create returns: only that is a part. */
+    interface PartType extends ItemType {
+        readonly [partBrand]?: never
+    }
+
+    interface Parts {
+        /** Declare a thing made whole and joined into machines: a wheel, an engine, a frame. Load only. Throws PART_INVALID and what items.create does. */
+        create(name: OwnName, def: PartDef): PartType
+    }
+
+    interface MachineJoint<Id extends string> {
+        from: Id
+        to: Id
+        /** "free" turns (a trailer's wheel); "steered" and "driven" are wheels; "sprung" is a hub on its spring, a wheel turning on it. */
+        joint: "fixed" | "free" | "hinge" | "steered" | "driven" | "steered-driven" | "sprung"
+        /** Where. Default: the origin of `to`'s shape. */
+        at?: ShapeVec
+        /** What it turns about. Default "z", a wheel's axle. */
+        axis?: "x" | "y" | "z"
+        /** A sprung joint's. Default medium, medium. */
+        spring?: { travel?: "short" | "medium" | "long"; firmness?: "soft" | "medium" | "firm" }
+    }
+
+    interface MachineDef<Id extends string> {
+        description?: string
+        icon?: Texture
+        /** Its parts by a name of your own, each with its shape's origin `at` whole sixteenths. The first is its root. */
+        parts: Record<Id, { part: PartType; at?: ShapeVec }>
+        joints?: readonly MachineJoint<NoInfer<Id>>[]
+    }
+
+    interface Machines {
+        /** Declare a machine made of parts: in the creative menu, placed whole. It faces +x. Load only. Throws MACHINE_INVALID and what items.create does. */
+        create<Id extends string>(name: OwnName, def: MachineDef<Id>): ItemType
+    }
+
     interface ContentApi {
         readonly blocks: Blocks
         readonly items: Items
+        readonly parts: Parts
+        readonly machines: Machines
     }
 
     /** What things are. Declared while mods load, sealed after. */
@@ -108,6 +168,8 @@ declare global {
         matter: string
         /** 1–8 colours, darkest first: every pixel drawn of it is one of these, or its shadow, darker still. */
         base: readonly ArtColor[]
+        /** What shows where its edges are rubbed, in patches: bare steel under paint. Only on a shape in the world, not its icon. */
+        worn?: ArtColor
         /** How its surface varies. None: a plain surface. */
         pattern?: ArtPattern
         /** 0 polished – 1 matte (default 0.8): how tight its highlight is. */

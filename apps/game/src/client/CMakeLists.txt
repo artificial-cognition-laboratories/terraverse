@@ -136,6 +136,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/render/shaders/shader.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/sky.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/atlas_view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/player/getting_out.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/hand.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/hold.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/thrust.cpp

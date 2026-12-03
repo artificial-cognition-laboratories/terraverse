@@ -137,6 +137,8 @@ struct Assembly
 	std::optional<v3f> seat;
 	v3f facing{ 0, 0, 1 };
 	float power = 0, rpm = 0;
+	std::vector<float> gears; // m/s each reaches at the most revs, the first lowest (none: as suits its weight)
+	float slip = 0.1f; // how much faster than the ground a driven tyre's let turn before its engine eases off
 };
 
 // Where it's heavy and where it's lifted (sprint 103), the assembly's frame:
@@ -154,7 +156,7 @@ Balance balanceOf(const Assembly &a);
 // (-1 left .. 1), brake (0 .. 1). Forward is the seat's facing (sprint 73).
 struct Drive
 {
-	float forward = 0, right = 0, brake = 0;
+	float forward = 0, right = 0, brake = 0; // (brake: the handbrake, on the wheels that don't steer)
 };
 
 struct Quat
@@ -395,6 +397,7 @@ public:
 		size_t wheel;
 		v3d at;
 		float load, width, radius;
+		float slide; // m/s its tyre slides along its way, + spinning ahead
 	};
 	std::vector<Contact> contacts(Id id) const;
 

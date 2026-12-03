@@ -68158,6 +68158,24 @@
 		{
 			"flowing" : false,
 			"form" : false,
+			"friction" : 0.5,
+			"leveled" : false,
+			"liquid" : false,
+			"loose" : false,
+			"matter" : "steel",
+			"node" : "core:part",
+			"share" : 1.0,
+			"tiles" : 
+			[
+				"tf_goodvibes_stone_bricks.png",
+				"tf_goodvibes_stone_bricks.png",
+				"tf_goodvibes_stone_bricks.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : false,
 			"friction" : 0.34999999403953552,
 			"leveled" : false,
 			"liquid" : false,

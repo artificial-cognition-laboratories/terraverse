@@ -3,38 +3,33 @@
 
 #include "src/client/render/items/held.h"
 #include "library/base/irr_v2d.h"
+#include "src/shared/base/constants.h"
+#include "src/shared/game/items/part.h"
 #include <CMeshBuffer.h>
 #include <SMesh.h>
+#include <array>
 
 namespace held {
 
 namespace {
 constexpr f32 CELLS_PER_UNIT = 16.f;   // as an extruded 16-pixel icon spans one unit
 scene::SMeshBuffer *add(scene::SMesh *mesh, video::ITexture *white);
+// each corner where `at` puts it, each normal as `way` turns it
+template <class At, class Way>
+scene::SMesh *built(const voxels::Voxels &v, video::ITexture *white, At at, Way way, const std::array<u16, 6> &wound);
 }
 
 scene::SMesh *mesh(const voxels::Voxels &v, video::ITexture *white)
 {
 	const auto &s = v.size();
 	const v3f middle(s[0] / 2.f, s[1] / 2.f, s[2] / 2.f);
-	auto *mesh = new scene::SMesh();
-	scene::SMeshBuffer *buf = nullptr;
-	for (const voxels::Face &f : voxels::faces(v)) {
-		// a buffer's indices are 16 bits: a big thing takes more than one
-		if (!buf || buf->Vertices->Data.size() + 4 > 0xFFFF)
-			buf = add(mesh, white);
-		const video::SColor colour(0xFF000000 | f.colour);
-		const u16 base = buf->Vertices->Data.size();
-		for (const v3f &c : f.corners)
-			buf->Vertices->Data.emplace_back((c - middle) / CELLS_PER_UNIT, f.normal, colour, v2f(0, 0));
-		// two triangles, wound as the corners are: counter-clockwise seen from outside
-		for (u16 k : { 0, 1, 2, 0, 2, 3 })
-			buf->Indices->Data.push_back(base + k);
-	}
-	for (u32 i = 0; i < mesh->getMeshBufferCount(); i++)
-		mesh->getMeshBuffer(i)->recalculateBoundingBox();
-	mesh->recalculateBoundingBox();
-	return mesh;
+	return built(v, white, [&](v3f c) { return (c - middle) / CELLS_PER_UNIT; }, [](v3f n) { return n; }, { 0, 1, 2, 0, 2, 3 });
+}
+
+scene::SMesh *part(const voxels::Voxels &v, video::ITexture *white)
+{
+	// (two axes changing places turns a face inside out: wound the other way)
+	return built(v, white, [](v3f c) { return (parts::turned(c) / 16 - v3f(0.5f)) * BS; }, parts::turned, { 0, 2, 1, 0, 3, 2 });
 }
 
 namespace {
@@ -47,6 +42,28 @@ scene::SMeshBuffer *add(scene::SMesh *mesh, video::ITexture *white)
 	mesh->addMeshBuffer(buf);
 	buf->drop();
 	return buf;
+}
+
+template <class At, class Way>
+scene::SMesh *built(const voxels::Voxels &v, video::ITexture *white, At at, Way way, const std::array<u16, 6> &wound)
+{
+	auto *mesh = new scene::SMesh();
+	scene::SMeshBuffer *buf = nullptr;
+	for (const voxels::Face &f : voxels::faces(v)) {
+		// a buffer's indices are 16 bits: a big thing takes more than one
+		if (!buf || buf->Vertices->Data.size() + 4 > 0xFFFF)
+			buf = add(mesh, white);
+		const video::SColor colour(0xFF000000 | f.colour);
+		const u16 base = buf->Vertices->Data.size();
+		for (const v3f &c : f.corners)
+			buf->Vertices->Data.emplace_back(at(c), way(f.normal), colour, v2f(0, 0));
+		for (u16 k : wound)
+			buf->Indices->Data.push_back(base + k);
+	}
+	for (u32 i = 0; i < mesh->getMeshBufferCount(); i++)
+		mesh->getMeshBuffer(i)->recalculateBoundingBox();
+	mesh->recalculateBoundingBox();
+	return mesh;
 }
 } // namespace
 

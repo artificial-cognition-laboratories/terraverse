@@ -4,6 +4,7 @@
 #include <cstdio>
 #include "src/server/world/run/machines/workshop/ground_read.h"
 #include "src/client/world/player/body.h"
+#include "src/client/world/player/getting_out.h"
 #include "library/movement/tuning.h"
 #include "src/shared/platform/system/profiler.h"
 #include <sstream>
@@ -299,11 +300,12 @@ void Body::mirror(LocalPlayer &p)
 				it->second.text = text;
 				it->second.seat = a.seat;
 				it->second.facing = a.facing;
+				it->second.extent = getting_out::extent(a);
 			} else {
 				const physics::Pose at{ v3d::from(cao->getPosition() / BS), workshop::quatOf(cao->getRotation()) };
 				const physics::World::Id w = m_world->add(a, at);
 				m_world->hold(w, true); // the server's: it goes where it's drawn
-				m_mirrors[id] = { w, text, a.seat, a.facing };
+				m_mirrors[id] = { w, text, a.seat, a.facing, getting_out::extent(a) };
 			}
 			m_unweighed.erase(id);
 		} catch (const std::runtime_error &e) {
@@ -711,6 +713,15 @@ bool Body::sit(u16 object)
 	return true;
 }
 
+figure::Seat Body::seat() const
+{
+	const auto it = m_driving ? m_mirrors.find(*m_driving) : m_mirrors.end();
+	if (it == m_mirrors.end())
+		return {};
+	const physics::Quat turn = m_world->pose(it->second.id).rotation;
+	return { workshop::turned(turn, it->second.facing), workshop::turned(turn, v3f(0, 1, 0)) };
+}
+
 void Body::steer(u16 object, const physics::Drive &drive)
 {
 	if (m_driving != object)
@@ -727,7 +738,20 @@ void Body::getUp(u16 object)
 	if (it == m_mirrors.end())
 		return;
 	m_world->drive(it->second.id, std::nullopt);
-	m_world->hold(it->second.id, true); // the server's again: where it's drawn
+	const Mirror &m = it->second;
+	LocalPlayer *p = m_client->getEnv().getLocalPlayer();
+	v3f look(0, 0, 1);
+	look.rotateXZBy(p->getYaw());
+	if (const std::optional<v3f> out = getting_out::place({ m_world->pose(m.id), m.extent, *m.seat, m.facing, look,
+			[this](v3s16 n) { return solidAt(n); },
+			[this](v3s16 n) {
+				const std::optional<shape::Shape> s = m_client->getEnv().getMap().solidShape(n);
+				return s ? getting_out::height(*s) : 0.f;
+			} })) {
+		p->setPosition(*out * BS);
+		p->setSpeed(v3f(0));
+	} // (nowhere round it: up where they sat)
+	m_world->hold(m.id, true); // the server's again: where it's drawn
 }
 
 void Body::ride(LocalPlayer &p, float dtime)
@@ -744,7 +768,7 @@ void Body::ride(LocalPlayer &p, float dtime)
 	const Mirror &m = m_mirrors.at(*m_driving);
 	const physics::Pose pose = m_world->pose(m.id);
 	// sat: their hips on the seat, not their feet (sprint 73)
-	constexpr float SIT = 0.5f; // nodes the foot is below the seat's top
+	constexpr float SIT = 0.55f; // nodes the foot is below the seat's top: its thighs lie on it (figure::seated)
 	const v3f seat = v3f::from(pose.position) + workshop::turned(pose.rotation, *m.seat) - v3f(0, SIT, 0);
 	p.setPosition(seat * BS);
 	p.setSpeed(m_world->velocity(m.id) * BS);

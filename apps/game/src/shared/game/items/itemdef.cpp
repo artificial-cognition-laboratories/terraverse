@@ -128,6 +128,7 @@ ItemDefinition& ItemDefinition::operator=(const ItemDefinition &def)
 	wield_overlay = def.wield_overlay;
 	wield_scale = def.wield_scale;
 	voxels = def.voxels;
+	part = def.part;
 	stack_max = def.stack_max;
 	usable = def.usable;
 	liquids_pointable = def.liquids_pointable;
@@ -177,6 +178,7 @@ void ItemDefinition::reset()
 	color = video::SColor(0xFFFFFFFF);
 	wield_scale = v3f(1.0f);
 	voxels.reset();
+	part.reset();
 	stack_max = 99;
 	usable = false;
 	liquids_pointable = false;
@@ -276,6 +278,10 @@ void ItemDefinition::serialize(std::ostream &os, u16 protocol_version) const
 	writeU8(os, voxels.has_value());
 	if (voxels)
 		voxels->serialize(os);
+	// protocol_version >= 112 (Terraverse): what it is as a part
+	writeU8(os, part.has_value());
+	if (part)
+		part->serialize(os);
 }
 
 void ItemDefinition::deSerialize(std::istream &is, u16 protocol_version)
@@ -383,6 +389,11 @@ void ItemDefinition::deSerialize(std::istream &is, u16 protocol_version)
 			} catch (const voxels::Error &e) {
 				throw SerializationError(name + ": " + e.what());
 			}
+		}
+		if (readU8(is)) { // Terraverse, protocol 112: what it is as a part
+			if (!voxels)
+				throw SerializationError(name + ": a part with no shape");
+			part = parts::Part::deSerialize(is, *voxels);
 		}
 
 		//if (!canRead(is))

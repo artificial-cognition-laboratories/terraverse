@@ -61,6 +61,8 @@ std::optional<StructureOf> structureOf(const piece::Machine &m, const Materials 
 	if (m.parts().size() != 1 || !m.links().empty())
 		return std::nullopt;
 	const piece::Machine::Part &part = m.parts().front();
+	if (!part.object.form().empty())
+		return std::nullopt; // made whole: it doesn't crumble (yet)
 	const core::matrix4 at = part.pose.matrix();
 
 	std::unordered_map<Key, Raw, KeyHash> raw;

@@ -3,6 +3,8 @@
 #pragma once
 
 #include "library/geometry/voxels/voxels.h"
+#include "src/server/world/run/machines/workshop/design.h"
+#include "src/shared/game/items/part.h"
 #include <array>
 #include <optional>
 #include <string>
@@ -23,10 +25,21 @@ struct Content {
 	};
 	// A hand-sized thing: its icon (a media name) is drawn in the inventory; in the hand, its
 	// voxels if it has them (a mod's shape), or else the icon extruded.
+	// What an item is as a machine's part (sprint 142), as the mod said it: kg; the substance of
+	// each of its voxels' colours; its engine (W, rpm); its seat (sixteenths from its grid's
+	// corner, the machine's axes).
+	struct Part {
+		float mass;
+		std::vector<std::string> matter;
+		std::optional<parts::Part::Engine> engine;
+		std::optional<v3f> seat;
+	};
 	struct Item {
 		std::string name, description, icon;
 		std::optional<voxels::Voxels> voxels;
 		bool tool = false;   // held one at a time, listed with the tools
+		std::optional<Part> part;
+		std::optional<workshop::Design> design; // what placing it stands there
 	};
 	struct Media {
 		std::string name, path;

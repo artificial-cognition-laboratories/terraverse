@@ -290,7 +290,8 @@ Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance
 	PoseIn in;
 	in.moving = velocity;
 	in.pitch = pitch;
-	const bool climbing = stance == Stance::VAULT || stance == Stance::MANTLE || stance == Stance::HANG || stance == Stance::WALL_RUN || stance == Stance::DOWN;
+	const bool climbing = stance == Stance::VAULT || stance == Stance::MANTLE || stance == Stance::HANG || stance == Stance::WALL_RUN || stance == Stance::DOWN ||
+			stance == Stance::SIT;
 	in.airborne = airborne && !climbing;
 	in.stance = stance;
 	in.push = contacts.push;
@@ -397,6 +398,8 @@ Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance
 			b = blend(b, looking, LOOKS * recorded);
 		}
 	}
+	if (stance == Stance::SIT)
+		b = seated(b, contacts.seat, pitch);
 	// Down, it's the shape it holds that's asked: legs out, a little bent, not under it.
 	if (stance == Stance::DOWN && contacts.rising <= 0)
 		for (int side : { 0, 1 }) {
@@ -454,7 +457,7 @@ Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance
 	}
 	// Its head and shoulders go round what they meet. Asked where they'd be without the last
 	// answer, so being moved clear doesn't read as there being nothing to clear.
-	const bool upright = stance != Stance::ROLL && stance != Stance::PRONE && stance != Stance::SLIDE && stance != Stance::DOWN;
+	const bool upright = stance != Stance::ROLL && stance != Stance::PRONE && stance != Stance::SLIDE && stance != Stance::DOWN && stance != Stance::SIT;
 	v3f wanted;
 	float head_in = 0; // how far its head's into something
 	if (upright) {

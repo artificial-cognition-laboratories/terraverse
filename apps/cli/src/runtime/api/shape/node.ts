@@ -5,7 +5,12 @@ import { bounds, vec, type Bounds, type Turn, type V3 } from "./vec"
 export type Hit = { readonly d: number; readonly mat: Material; readonly local: V3 }
 
 /** A shape as the renderer sees it: a distance field, and the box it stays inside. */
-export type Node = { readonly sdf: (p: V3) => Hit; readonly bounds: Bounds }
+export type Node = {
+    readonly sdf: (p: V3) => Hit
+    readonly bounds: Bounds
+    /** Outside its bounds, its `d` is at least this share of how far they are (1: a true distance). */
+    readonly least: number
+}
 
 /**
  * node — shapes as signed distance fields, built from checked values. Each primitive's
@@ -22,6 +27,7 @@ export const node = {
                 return { d: d, mat: o.mat, local: vec.add(l, half) }
             },
             bounds: placed(bounds.of([vec.scale(half, -1), half], 0), o.at, o.turn),
+            least: 1,
         }
     },
 
@@ -37,6 +43,7 @@ export const node = {
                 return { d: (vec.len(vec.sub(pa, vec.scale(ba, h))) - r) * 0.95, mat: o.mat, local: [vec.dot(pa, side), h * L, pa[2]] }
             },
             bounds: bounds.of([o.from, o.to], Math.max(o.r, o.r2)),
+            least: 0.95,
         }
     },
 
@@ -48,11 +55,12 @@ export const node = {
                 return { d: Math.min(Math.max(dr, dh), 0) + Math.hypot(Math.max(dr, 0), Math.max(dh, 0)), mat: o.mat, local: l }
             },
             bounds: bounds.of([o.at], Math.hypot(o.r, o.h / 2)),
+            least: 1,
         }
     },
 
     sphere(o: { at: V3; r: number; mat: Material }): Node {
-        return { sdf: (p) => ({ d: vec.len(vec.sub(p, o.at)) - o.r, mat: o.mat, local: vec.sub(p, o.at) }), bounds: bounds.of([o.at], o.r) }
+        return { sdf: (p) => ({ d: vec.len(vec.sub(p, o.at)) - o.r, mat: o.mat, local: vec.sub(p, o.at) }), bounds: bounds.of([o.at], o.r), least: 1 }
     },
 
     /** A bar bent round a centre in x,y from one angle to another (degrees, 0 right, 90 up), thinning toward both ends. */
@@ -77,6 +85,7 @@ export const node = {
                 const a = a0 + ((a1 - a0) * i) / 32
                 return vec.add(o.at, [Math.cos(a) * o.radius, Math.sin(a) * o.radius, 0])
             }), o.r * Math.max(1, o.depth)),
+            least: 0.8 * Math.min(1, o.depth),
         }
     },
 
@@ -100,6 +109,7 @@ export const node = {
                 return { d: out, mat: o.mat, local: [p[0] - box.lo[0], p[1] - box.lo[1], p[2] - o.z] }
             },
             bounds: { lo: [box.lo[0], box.lo[1], o.z - o.depth / 2], hi: [box.hi[0], box.hi[1], o.z + o.depth / 2] },
+            least: 1,
         }
     },
 
@@ -108,12 +118,16 @@ export const node = {
             sdf: (p) => {
                 let best = parts[0]!.sdf(p)
                 for (let i = 1; i < parts.length; i++) {
-                    const h = parts[i]!.sdf(p)
+                    const part = parts[i]!
+                    // one whose box is further than the nearest so far can't be nearer: not asked (a buggy's hundred parts)
+                    if (bounds.away(part.bounds, p) * part.least > Math.max(best.d, 0)) continue
+                    const h = part.sdf(p)
                     if (h.d < best.d) best = h
                 }
                 return best
             },
             bounds: parts.map(n => n.bounds).reduce(bounds.merge),
+            least: Math.min(...parts.map(n => n.least)),
         }
     },
 
@@ -131,6 +145,7 @@ export const node = {
                 return best
             },
             bounds: grow(parts.map(n => n.bounds).reduce(bounds.merge), k),
+            least: Math.min(...parts.map(n => n.least)),
         }
     },
 
@@ -142,6 +157,7 @@ export const node = {
                 return -hb.d > ha.d ? { d: -hb.d, mat: ha.mat, local: ha.local } : ha
             },
             bounds: a.bounds,
+            least: a.least,
         }
     },
 
@@ -153,15 +169,16 @@ export const node = {
                 return hb.d > ha.d ? { d: hb.d, mat: ha.mat, local: ha.local } : ha
             },
             bounds: bounds.overlap(a.bounds, b.bounds),
+            least: 0,   // (its box is tighter than either's distance knows)
         }
     },
 
     turn(n: Node, turn: Turn, about: V3): Node {
-        return { sdf: (p) => n.sdf(vec.add(vec.into(p, about, turn), about)), bounds: placed(shift(n.bounds, vec.scale(about, -1)), about, turn) }
+        return { sdf: (p) => n.sdf(vec.add(vec.into(p, about, turn), about)), bounds: placed(shift(n.bounds, vec.scale(about, -1)), about, turn), least: n.least }
     },
 
     move(n: Node, by: V3): Node {
-        return { sdf: (p) => n.sdf(vec.sub(p, by)), bounds: shift(n.bounds, by) }
+        return { sdf: (p) => n.sdf(vec.sub(p, by)), bounds: shift(n.bounds, by), least: n.least }
     },
 }
 

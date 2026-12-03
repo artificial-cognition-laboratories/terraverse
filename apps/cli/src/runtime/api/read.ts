@@ -13,6 +13,13 @@ export function reader(code: ErrorCode) {
         return v as Record<string, unknown>
     }
 
+    /** An object with no keys but these: a misspelt one is said, not ignored. */
+    function only(v: unknown, what: string, keys: readonly string[]): Record<string, unknown> {
+        const d = object(v, `${what} is { ${keys.join(", ")} }`)
+        for (const k of Object.keys(d)) if (!keys.includes(k)) throw invalid(`${what} has no ${k}: it takes ${keys.join(", ")}`)
+        return d
+    }
+
     function number(v: unknown, at: string, min: number, max: number): number {
         if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max) throw invalid(`${at} is a number from ${min} to ${max}, not ${JSON.stringify(v)}`)
         return v
@@ -38,7 +45,7 @@ export function reader(code: ErrorCode) {
         return v as T
     }
 
-    return { invalid: invalid, object: object, number: number, hex: hex, vec: vec, oneOf: oneOf }
+    return { invalid: invalid, object: object, only: only, number: number, hex: hex, vec: vec, oneOf: oneOf }
 }
 
 export type Reader = ReturnType<typeof reader>

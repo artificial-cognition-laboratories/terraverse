@@ -1,5 +1,7 @@
 # workshop: what a player makes, on the world and on pieces, and keeps (sprint 48).
 set(workshop_SRCS
+	${CMAKE_CURRENT_SOURCE_DIR}/compile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/design.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/entities.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/fracture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/ground_read.cpp

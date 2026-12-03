@@ -39,7 +39,8 @@ public:
 		PRONE, // Terraverse: lie down (sprint 116)
 		BRAKE, // Terraverse: flight's brake (sprint 59)
 		TOOL_NEXT, // Terraverse
-		FOCUS, // Terraverse: the focus view
+		FOCUS, // Terraverse: use what's pointed at: get in and out, a tool's menu
+		WORKSHOP, // Terraverse: the focus view, an object on the workbench
 		MIRROR, // Terraverse
 		UNDO, // Terraverse
 		TURN_LEFT, TURN_RIGHT, // Terraverse: what's carried turned a quarter (sprint 64)

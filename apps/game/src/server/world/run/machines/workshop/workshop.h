@@ -6,6 +6,7 @@
 #include "library/space/orbit/field.h"
 
 #include "src/server/world/run/machines/workshop/entities.h"
+#include "src/server/world/run/machines/workshop/design.h"
 #include "src/server/world/run/machines/workshop/library.h"
 #include "src/server/world/run/machines/workshop/motion.h"
 #include "src/server/world/run/machines/piece/machine.h"
@@ -61,6 +62,7 @@ public:
 		const orbit::Field &field;
 		// Whether a player builds in creative (pulls as hard as they like)
 		std::function<bool(const std::string &player)> creative;
+		std::map<std::string, Design> designs; // the mods' machines and parts, by item
 	};
 	explicit Workshop(const Opts &opts);
 
@@ -129,6 +131,13 @@ public:
 	void save(PlayerSAO &who, u16 object, u64 part, const std::string &name);
 	// Its machines, from the open node `at`.
 	void place(PlayerSAO &who, const std::string &name, v3s16 at);
+	// A mod's machine or part (sprint 142), stood on the ground at `at`, ahead of
+	// them and facing as they do. Creative only: it's made from nothing.
+	bool designed(const std::string &item) const { return m_designs.has(item); }
+	void stand(PlayerSAO &who, const std::string &item, v3s16 at);
+	// The same with no one to ask (a check): facing `yaw` (degrees), and clear of `feet`
+	// (nodes) if there are any. Its object id.
+	u16 stand(const std::string &item, v3s16 at, f32 yaw, std::optional<v3f> feet);
 	void forget(PlayerSAO &who, const std::string &name);
 	// Theirs, and the starter parts (sprint 76) they've none of the same name of.
 	std::vector<std::string> blueprints(const std::string &player) const;
@@ -167,6 +176,7 @@ private:
 	const Materials &m_materials;
 	Entities m_entities;
 	Library m_library;
+	Designs m_designs;
 	sculpt::History m_history;
 	Motion m_motion;
 	std::function<bool(const std::string &player)> m_creative;

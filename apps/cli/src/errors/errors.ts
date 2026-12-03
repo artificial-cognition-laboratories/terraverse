@@ -210,6 +210,16 @@ const MAP = {
         description: "A shape is built from shape's primitives, each with a size above zero and a material from art.material, in sixteenths of a metre. The detail says which and where.",
         source: "runtime", severity: "fatal", expected: true,
     },
+    PART_INVALID: {
+        title: "That part can't be made",
+        description: "A part is built from part's primitives, each with a size above zero and a material from art.material, in sixteenths of a metre. The detail says which and where.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    MACHINE_INVALID: {
+        title: "That machine can't be made",
+        description: "A machine is built from machine's primitives, each with a size above zero and a material from art.material, in sixteenths of a metre. The detail says which and where.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
     TYPES_FAILED: {
         title: "The mod doesn't typecheck",
         description: "TypeScript found mistakes in the mod's code: each is listed with its file and line. The types are the mod API's: .terra/types/server.d.ts says what each verb takes.",

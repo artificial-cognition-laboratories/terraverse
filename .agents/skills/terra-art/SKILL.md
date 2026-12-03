@@ -48,6 +48,7 @@ in game.
   getting it in game). The reference is `registry/mods/tools` in a checkout.
 - A **block**: read `references/blocks.md`. One material is `art.surface(material)`; a log's
   end is `art.rings({ wood, bark })`. `examples/workshop/` is a block mod to this standard.
+- A **part or machine** (a wheel, a buggy): read `references/machines.md`.
 - Either way, colours from `references/palette.md`; `apps/site/content/docs/mods/api/art.md` is
   the API.
 

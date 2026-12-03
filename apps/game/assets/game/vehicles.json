@@ -51,9 +51,9 @@
    "distance": 14,
    "id": "brake",
    "group": "Driving",
-   "title": "Brake",
+   "title": "Handbrake",
    "keys": "Space",
-   "note": "Hard on the brakes from speed. Stopping takes as far as the tyres' grip and the car's weight say.",
+   "note": "The handbrake from speed: it locks the back wheels, and the car slides to a stop. S brakes all four, and stops sooner.",
    "size": [
     15,
     6,
@@ -717,7 +717,7 @@
    "group": "Surfaces",
    "title": "Braking on stone",
    "keys": "Space",
-   "note": "The baseline: full power for three seconds, then the brakes, on ordinary ground.",
+   "note": "The baseline: full power for three seconds, then the handbrake, on ordinary ground.",
    "size": [
     15,
     6,

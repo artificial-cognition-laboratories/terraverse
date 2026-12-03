@@ -3,6 +3,8 @@
 
 #include "library/physics/world.h"
 #include "library/physics/aero.h"
+#include "library/physics/jolt.h"
+#include "library/physics/vehicle.h"
 #include "src/shared/platform/system/profiler.h"
 #include "library/world/terragen/src/base/parallel.h"
 
@@ -56,9 +58,9 @@
 
 namespace physics {
 
-namespace {
+using namespace detail;
 
-using namespace JPH;
+namespace {
 
 // What touches what. Characters (players) aren't bodies: they move
 // themselves, meeting the ground and assemblies, but not what's carried
@@ -125,21 +127,6 @@ void startJolt()
 		Factory::sInstance = new Factory();
 		RegisterTypes();
 	});
-}
-
-Vec3 vec(v3f v) { return Vec3(v.X, v.Y, v.Z); }
-RVec3 rvec(v3d v) { return RVec3(v.X, v.Y, v.Z); }
-v3f out(Vec3 v) { return v3f(v.GetX(), v.GetY(), v.GetZ()); }
-v3d rout(RVec3 v) { return v3d(v.GetX(), v.GetY(), v.GetZ()); }
-JPH::Quat quat(physics::Quat q) { return JPH::Quat(q.x, q.y, q.z, q.w).Normalized(); }
-physics::Quat qout(JPH::Quat q) { return { q.GetX(), q.GetY(), q.GetZ(), q.GetW() }; }
-
-RefConst<Shape> made(ShapeSettings &s)
-{
-	ShapeSettings::ShapeResult r = s.Create();
-	if (r.HasError())
-		throw PhysicsError(std::string("physics: ") + r.GetError().c_str());
-	return r.Get();
 }
 
 // Boxes as one shape: Jolt's compound wants two or more.
@@ -213,18 +200,6 @@ s64 key(v3s16 b)
 	return ((s64)(b.X & 0xFFFF) << 32) | ((s64)(b.Y & 0xFFFF) << 16) | (s64)(b.Z & 0xFFFF);
 }
 
-struct Placed
-{
-	RVec3 position;
-	JPH::Quat rotation;
-};
-
-// a then b (b in a's frame)
-Placed then(const Placed &a, const Relative &b)
-{
-	return { a.position + RVec3(a.rotation * vec(b.offset)), a.rotation * quat(b.rotation) };
-}
-
 } // namespace
 
 struct World::Impl
@@ -270,7 +245,7 @@ struct World::Impl
 		Ref<GroupFilterTable> group;
 		std::vector<BodyID> bodies;      // live
 		std::vector<Ref<Constraint>> hinges;
-		Ref<VehicleConstraint> vehicle;  // live, not held: its wheels
+		std::unique_ptr<Vehicle> vehicle; // live, not held: its wheels
 		std::optional<Drive> drive;      // driven: so
 		Vec3 will_move = Vec3::sZero(), will_spin = Vec3::sZero(); // what its forces alone would make it, this step
 		bool expecting = false;
@@ -765,12 +740,12 @@ struct World::Impl
 			const Placed at = i == 0 ? root : then(root, r.rel[i]);
 			const bool wheel = r.follows(i);
 			const bool carries = !r.source.wheels.empty() || !r.source.hubs.empty(); // the root weighs them
-			BodyCreationSettings s(i == 0 && carries ? withWheels(r) : r.built.shapes[i], at.position,
+			BodyCreationSettings s(i == 0 && carries ? wheeled::shape(r.source, r.built.shapes, r.built.masses) : r.built.shapes[i], at.position,
 					at.rotation, r.held || wheel ? EMotionType::Kinematic : EMotionType::Dynamic,
 					wheel ? Layer::WHEEL : r.carried ? Layer::CARRIED : Layer::MOVING);
 			if (i == 0 && carries) {
 				s.mOverrideMassProperties = EOverrideMassProperties::MassAndInertiaProvided;
-				s.mMassPropertiesOverride = wheeledMass(r);
+				s.mMassPropertiesOverride = wheeled::mass(r.source, r.built.shapes, r.built.masses);
 			}
 			s.mAllowDynamicOrKinematic = true;
 			s.mFriction = r.built.friction[i];
@@ -810,227 +785,17 @@ struct World::Impl
 			roll(r, true);
 	}
 
-	// A wheel's suspension about where it's built (its travel and sag are
-	// its own: sprint 75). It droops by its sag, or half its travel if
-	// that's less, and rises the rest of its travel; Jolt's spring pushes
-	// nothing at full droop, so it's preloaded by the sag that's left: at
-	// rest it sits where it was built (sprint 76: a soft long spring rode
-	// high)
-	static float droop(const Wheel &w) { return std::min(w.sag, w.travel / 2); }
-	static float rise(const Wheel &w) { return w.travel - droop(w); }
-	// its backstop is short of its tyre by all it rises and a little
-	static float backstop(const Wheel &w) { return rise(w) + 0.02f; }
-
-	// Its root as it weighs with its wheels on (they're kinematic: their
-	// weight is the root's to carry), its centre of mass where all of
-	// theirs is: a cart with heavy wheels sits low.
-	MassProperties wheeledMass(const Rec &r) const
-	{
-		const Shape &shape = *r.built.shapes[0];
-		float mass = r.built.masses[0];
-		Vec3 centre = shape.GetCenterOfMass() * mass;
-		for (const Wheel &w : r.source.wheels) {
-			mass += r.built.masses[w.body];
-			centre += vec(w.centre) * r.built.masses[w.body];
-		}
-		for (const Hub &h : r.source.hubs) {
-			mass += r.built.masses[h.body];
-			centre += r.built.shapes[h.body]->GetCenterOfMass() * r.built.masses[h.body];
-		}
-		centre /= mass;
-		MassProperties all = shape.GetMassProperties();
-		all.Translate(shape.GetCenterOfMass() - centre);
-		for (const Wheel &w : r.source.wheels) {
-			// a solid cylinder about its axle (y), then turned onto it
-			const float m = r.built.masses[w.body], rr = w.radius * w.radius, ww = 4 * w.half_width * w.half_width;
-			MassProperties one;
-			one.mMass = m;
-			one.mInertia = Mat44::sScale(Vec3(m * (3 * rr + ww) / 12, m * rr / 2, m * (3 * rr + ww) / 12));
-			one.Rotate(Mat44::sRotation(JPH::Quat::sFromTo(Vec3::sAxisY(), vec(w.axis))));
-			one.Translate(vec(w.centre) - centre);
-			all.mMass += one.mMass;
-			for (int c = 0; c < 3; c++)
-				all.mInertia.SetColumn4(c, all.mInertia.GetColumn4(c) + one.mInertia.GetColumn4(c));
-		}
-		for (const Hub &h : r.source.hubs) { // a lump where it is
-			MassProperties one;
-			one.mMass = r.built.masses[h.body];
-			one.mInertia = Mat44::sScale(Vec3::sReplicate(0));
-			one.Translate(r.built.shapes[h.body]->GetCenterOfMass() - centre);
-			all.mMass += one.mMass;
-			for (int c = 0; c < 3; c++)
-				all.mInertia.SetColumn4(c, all.mInertia.GetColumn4(c) + one.mInertia.GetColumn4(c));
-		}
-		all.mInertia.SetColumn4(3, Vec4(0, 0, 0, 1));
-		return all;
-	}
-
-	// The root's shape with each wheel's backstop in it, its centre of
-	// mass moved to where its wheels' and its together is. A wheel's tyre
-	// is cast for the ground and its body never meets it; tipped on its
-	// side, or put down with a wheel in the ground, nothing would hold it
-	// up. The backstop is the wheel short of its suspension's travel: it
-	// only touches what the tyre's let past (sprint 67).
-	RefConst<Shape> withWheels(const Rec &r) const
-	{
-		const Shape &shape = *r.built.shapes[0];
-		float mass = r.built.masses[0];
-		Vec3 centre = shape.GetCenterOfMass() * mass;
-		StaticCompoundShapeSettings all;
-		all.AddShape(Vec3::sZero(), JPH::Quat::sIdentity(), r.built.shapes[0]);
-		for (const Hub &h : r.source.hubs) {
-			mass += r.built.masses[h.body];
-			centre += r.built.shapes[h.body]->GetCenterOfMass() * r.built.masses[h.body];
-		}
-		for (const Wheel &w : r.source.wheels) {
-			mass += r.built.masses[w.body];
-			centre += vec(w.centre) * r.built.masses[w.body];
-			const float radius = std::max(w.radius / 2, w.radius - backstop(w));
-			all.AddShape(vec(w.centre), JPH::Quat::sFromTo(Vec3::sAxisY(), vec(w.axis)),
-					new CylinderShape(w.half_width, radius, std::min(0.02f, w.half_width * 0.5f)));
-		}
-		const RefConst<Shape> with = made(all);
-		OffsetCenterOfMassShapeSettings s(centre / mass - with->GetCenterOfMass(), with);
-		return made(s);
-	}
-
-	// Its wheels rolling (a Jolt vehicle on its root), or not (it's held,
-	// or frozen).
+	// Its wheels rolling, or not (it's held, or frozen).
 	void roll(Rec &r, bool on)
 	{
-		if (!on) {
-			if (r.vehicle) {
-				system.RemoveStepListener(r.vehicle);
-				system.RemoveConstraint(r.vehicle);
-				r.vehicle = nullptr;
-			}
-			return;
-		}
-		if (r.vehicle || r.source.wheels.empty())
-			return;
-		const Vec3 up(0, 1, 0), axis = vec(r.source.wheels[0].axis);
-		VehicleConstraintSettings v;
-		v.mUp = up;
-		// forward is along the wheels' rolling line the way its seat faces
-		// (sprint 73)
-		const Vec3 rolling = up.Cross(axis).Normalized();
-		v.mForward = rolling.Dot(vec(r.source.facing)) >= 0 ? rolling : -rolling;
-		WheeledVehicleControllerSettings *controller = new WheeledVehicleControllerSettings();
-		v.mController = controller;
-		// along its rolling line, where each wheel is
-		const auto along = [&](const Wheel &w) { return vec(w.centre).Dot(v.mForward); };
-		for (const Wheel &w : r.source.wheels) {
-			WheelSettingsWV *s = new WheelSettingsWV();
-			// at rest where it was built, the spring sagged
-			s->mPosition = vec(w.centre) + up * rise(w);
-			s->mSuspensionDirection = -up;
-			s->mSuspensionMinLength = 0;
-			s->mSuspensionMaxLength = w.travel;
-			s->mSuspensionPreloadLength = w.sag - droop(w);
-			s->mSuspensionForcePoint = vec(w.centre);
-			s->mWheelUp = s->mSteeringAxis = up;
-			s->mWheelForward = v.mForward;
-			s->mRadius = w.radius;
-			s->mWidth = 2 * w.half_width;
-			s->mInertia = r.built.masses[w.body] * w.radius * w.radius / 2;
-			// its axle's friction is follow()'s: Jolt's brakes lock a wheel
-			// that's stopped for good
-			s->mAngularDamping = 0;
-			constexpr float STEER = 0.6f; // rad, a car's
-			// the wheels on steering joints steer (sprint 73), behind the
-			// driver as well as ahead (a forklift's)
-			s->mMaxSteerAngle = r.drive && w.steers ? STEER : 0;
-			s->mMaxBrakeTorque = r.built.mass * 9.81f * w.radius; // a stop in about a g
-			// its tread's grip (sprint 74)
-			for (LinearCurve *curve : { &s->mLongitudinalFriction, &s->mLateralFriction })
-				for (LinearCurve::Point &p : curve->mPoints)
-					p.mY *= w.grip / Wheel::GRIP;
-			v.mWheels.push_back(s);
-		}
-		// its engines' torque to each axle of driven wheels through a
-		// differential, shared by how many it has (sprint 69; only the driven
-		// ones, sprint 73)
-		if (driven(r) > 0) {
-			std::map<int, std::vector<uint>> axles; // by where along (tenths of a node)
-			for (uint i = 0; i < r.source.wheels.size(); i++)
-				if (r.source.wheels[i].driven)
-					axles[(int)std::lround(along(r.source.wheels[i]) * 10)].push_back(i);
-			const Vec3 rightward = v.mForward.Cross(up);
-			for (const auto &[at, wheels] : axles) {
-				VehicleDifferentialSettings d;
-				const auto side = [&](uint i) { return vec(r.source.wheels[i].centre).Dot(rightward); };
-				const auto [l, rt] = std::minmax_element(wheels.begin(), wheels.end(),
-						[&](uint a, uint b) { return side(a) < side(b); });
-				d.mLeftWheel = int(*l);
-				d.mRightWheel = wheels.size() > 1 ? int(*rt) : -1;
-				d.mEngineTorqueRatio = float(wheels.size()) / float(driven(r));
-				controller->mDifferentials.push_back(d);
-			}
-			// its power, as an engine's torque curve (Jolt's: 0.8 of its
-			// most at the top) gives it at its fastest (sprint 78)
-			const float fastest = r.source.rpm * 2 * JPH_PI / 60;
-			VehicleEngineSettings &engine = controller->mEngine;
-			engine.mMaxRPM = r.source.rpm;
-			engine.mMinRPM = r.source.rpm * 0.15f;
-			engine.mMaxTorque = r.source.power / (0.8f * fastest);
-			// gears changed by its revs, not Jolt's 4000 and 2000 (a car's
-			// at 6000); a clutch that holds the torque
-			VehicleTransmissionSettings &box = controller->mTransmission;
-			box.mShiftUpRPM = r.source.rpm * 0.8f;
-			box.mShiftDownRPM = r.source.rpm * 0.4f;
-			box.mClutchStrength = std::max(10.f, engine.mMaxTorque / 20);
-		}
-		// each spring as stiff as its sag under its share of the weight
-		// (ω² = g / sag), damped short of bouncing
-		for (size_t i = 0; i < v.mWheels.size(); i++) {
-			const float hz = std::sqrt(9.81f / r.source.wheels[i].sag) / (2 * JPH_PI);
-			v.mWheels[i]->mSuspensionSpring = SpringSettings(ESpringMode::FrequencyAndDamping, hz, 0.7f);
-		}
-		{
-			BodyLockWrite lock(system.GetBodyLockInterfaceNoLock(), r.bodies[0]);
-			r.vehicle = new VehicleConstraint(lock.GetBody(), v);
-		}
-		r.vehicle->SetVehicleCollisionTester(new VehicleCollisionTesterCastCylinder(Layer::TYRE));
-		if (opts.surface) {
-			VehicleConstraint *vehicle = r.vehicle;
-			const std::function<float(const v3d &)> &surface = opts.surface;
-			r.vehicle->SetCombineFriction([vehicle, &surface](uint wheel, float &longitudinal, float &lateral, const JPH::Body &body, const SubShapeID &) {
-				const RVec3 at = vehicle->GetWheel(wheel)->GetContactPosition();
-				const float here = surface(v3d(at.GetX(), at.GetY() - 0.05, at.GetZ()));
-				// (Jolt's own combining, then the ground's say)
-				longitudinal = sqrt(longitudinal * body.GetFriction()) * here;
-				lateral = sqrt(lateral * body.GetFriction()) * here;
-			});
-		}
-		system.AddConstraint(r.vehicle);
-		system.AddStepListener(r.vehicle);
-		inputs(r);
+		if (!on)
+			r.vehicle.reset();
+		else if (!r.vehicle && !r.source.wheels.empty())
+			r.vehicle = std::make_unique<Vehicle>(Vehicle::Opts{ system, r.bodies, r.source, r.built.masses,
+					r.built.mass, r.drive, opts.surface, Layer::TYRE });
 	}
 
-	// How many of its wheels its engines turn: none, if it has no engine.
-	static size_t driven(const Rec &r)
-	{
-		if (r.source.power <= 0)
-			return 0;
-		return std::count_if(r.source.wheels.begin(), r.source.wheels.end(), [](const Wheel &w) { return w.driven; });
-	}
-
-	// Its driver's hands and feet to its wheels.
-	void inputs(Rec &r)
-	{
-		if (!r.vehicle)
-			return;
-		const Drive d = r.drive.value_or(Drive{});
-		auto *c = static_cast<WheeledVehicleController *>(r.vehicle->GetController());
-		// Jolt steers right-handed; the world's left-handed (its x is east,
-		// z north): the driver's right is Jolt's left
-		c->SetDriverInput(driven(r) > 0 ? d.forward : 0, -d.right, d.brake, 0);
-		if (d.forward != 0 || d.right != 0 || d.brake != 0)
-			bi().ActivateBody(r.bodies[0]);
-	}
-
-	// Each wheel's axle friction taken from its turn, and its body put
-	// where it is (it follows; it's touched).
+	// Its wheels' and hubs' bodies put where they are (they follow; they're touched).
 	void follow(Rec &r)
 	{
 		if (!bi().IsActive(r.bodies[0]))
@@ -1041,25 +806,12 @@ struct World::Impl
 		const Placed root = placed(r.bodies[0]);
 		for (const Hub &h : r.source.hubs) {
 			RVec3 at = root.position;
-			if (r.vehicle && h.wheel) {
-				const Wheel &w = r.source.wheels[*h.wheel];
-				const RMat44 wheel = r.vehicle->GetWheelWorldTransform((uint)*h.wheel, vec(w.axis), Vec3(0, 1, 0));
-				at += Vec3(wheel.GetTranslation() - (root.position + RVec3(root.rotation * vec(w.centre))));
-			}
+			if (r.vehicle && h.wheel)
+				at += r.vehicle->sprung(*h.wheel, root);
 			bi().MoveKinematic(r.bodies[h.body], at, root.rotation, (float)STEP);
 		}
-		if (!r.vehicle)
-			return;
-		for (size_t i = 0; i < r.source.wheels.size(); i++) {
-			const Wheel &w = r.source.wheels[i];
-			JPH::Wheel &turning = *r.vehicle->GetWheel((uint)i);
-			const float spin = turning.GetAngularVelocity();
-			const float less = w.friction * (float)STEP / static_cast<const WheelSettingsWV *>(turning.GetSettings())->mInertia;
-			turning.SetAngularVelocity(std::fabs(spin) <= less ? 0.f : spin - std::copysign(less, spin));
-			const RMat44 at = r.vehicle->GetWheelWorldTransform((uint)i, vec(w.axis), Vec3(0, 1, 0))
-					* Mat44::sTranslation(-vec(w.centre));
-			bi().MoveKinematic(r.bodies[w.body], at.GetTranslation(), at.GetQuaternion(), (float)STEP);
-		}
+		if (r.vehicle)
+			r.vehicle->follow();
 	}
 
 	// Out of Jolt, kept as where it is.
@@ -1104,6 +856,17 @@ struct World::Impl
 		for (size_t i = 1; i < r.bodies.size(); i++) {
 			const Placed b = placed(r.bodies[i]);
 			all[i] = { out(back * Vec3(b.position - root.position)), qout(back * b.rotation) };
+		}
+		// rolling, a wheel's and a hub's bodies are sent to where they are as a step begins, so
+		// they're a step behind their root at its end: where they are now is the vehicle's to say (sprint 142)
+		if (r.vehicle) {
+			for (size_t i = 0; i < r.source.wheels.size(); i++) {
+				const Wheel &w = r.source.wheels[i];
+				const RMat44 now = r.vehicle->at(i, vec(w.axis), Vec3(0, 1, 0)) * Mat44::sTranslation(-vec(w.centre));
+				all[w.body] = { out(back * Vec3(now.GetTranslation() - root.position)), qout(back * now.GetQuaternion()) };
+			}
+			for (const Hub &h : r.source.hubs)
+				all[h.body] = { h.wheel ? out(back * Vec3(r.vehicle->sprung(*h.wheel, root))) : v3f(0), Quat{ 0, 0, 0, 1 } };
 		}
 		return all;
 	}
@@ -1444,7 +1207,7 @@ struct World::Impl
 				continue;
 			for (size_t k = 0; k < r.bodies.size(); k++) {
 				const BodyID &b = r.bodies[k];
-				// a wheel's weight is its root's (wheeledMass)
+				// a wheel's weight is its root's (wheeled::mass)
 				if (!bi().IsActive(b) || r.follows(k))
 					continue;
 				BodyLockRead lock(system.GetBodyLockInterfaceNoLock(), b);
@@ -1584,9 +1347,9 @@ struct World::Impl
 	void gripWheel(Rec &r, const Rec::Grip &g)
 	{
 		constexpr float TAU = 0.08f, FASTEST = 15, GAIN = 0.5f; // as grip's
-		JPH::Wheel &turning = *r.vehicle->GetWheel((uint)*g.wheel);
-		const float inertia = static_cast<const WheelSettingsWV *>(turning.GetSettings())->mInertia;
-		const RMat44 at = r.vehicle->GetWheelWorldTransform((uint)*g.wheel, Vec3::sAxisX(), Vec3::sAxisY());
+		JPH::Wheel &turning = r.vehicle->wheel(*g.wheel);
+		const float inertia = Vehicle::inertia(turning);
+		const RMat44 at = r.vehicle->at(*g.wheel, Vec3::sAxisX(), Vec3::sAxisY());
 		const RVec3 hub = at.GetTranslation();
 		const Vec3 axle = at.GetAxisX().Normalized(); // the wheel's angle turns about it
 		RVec3 p;
@@ -2206,8 +1969,8 @@ std::string World::describe(Id id) const
 	os << " at " << root.position.GetX() << "," << root.position.GetY() << "," << root.position.GetZ();
 	if (r.vehicle)
 		for (size_t i = 0; i < r.source.wheels.size(); i++) {
-			const JPH::Wheel &w = *r.vehicle->GetWheel((uint)i);
-			const RVec3 hub = r.vehicle->GetWheelWorldTransform((uint)i, Vec3::sAxisX(), Vec3::sAxisY()).GetTranslation();
+			const JPH::Wheel &w = r.vehicle->wheel(i);
+			const RVec3 hub = r.vehicle->at(i, Vec3::sAxisX(), Vec3::sAxisY()).GetTranslation();
 			os << " | wheel " << i << " hub y " << hub.GetY() << " susp " << w.GetSuspensionLength();
 			if (w.HasContact())
 				os << " on y " << w.GetContactPosition().GetY();
@@ -2275,7 +2038,8 @@ void World::drive(Id id, std::optional<Drive> drive)
 		m->roll(r, false);
 		m->roll(r, true);
 	} else {
-		m->inputs(r);
+		if (r.vehicle)
+			r.vehicle->drive(drive);
 	}
 }
 
@@ -2355,14 +2119,14 @@ std::vector<World::Contact> World::contacts(Id id) const
 	if (r.tier != Tier::Live || !r.vehicle)
 		return out;
 	for (size_t i = 0; i < r.source.wheels.size(); i++) {
-		const JPH::Wheel &w = *r.vehicle->GetWheel((uint)i);
+		const JPH::Wheel &w = r.vehicle->wheel(i);
 		if (!w.HasContact())
 			continue;
 		const RVec3 at = w.GetContactPosition();
 		// the spring's push over the last step: the wheel's share of the weight
 		const float load = std::max(0.f, w.GetSuspensionLambda() / (float)STEP);
 		const Wheel &spec = r.source.wheels[i];
-		out.push_back({ i, v3d(at.GetX(), at.GetY(), at.GetZ()), load, 2 * spec.half_width, spec.radius });
+		out.push_back({ i, v3d(at.GetX(), at.GetY(), at.GetZ()), load, 2 * spec.half_width, spec.radius, r.vehicle->slide(i).by });
 	}
 	return out;
 }

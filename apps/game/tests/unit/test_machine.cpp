@@ -11,7 +11,10 @@
 #include "src/server/world/run/machines/piece/header.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/server/world/run/sculpt/sculpt.h"
+#include "src/server/world/run/machines/workshop/design.h"
 #include "src/server/world/run/machines/workshop/motion.h"
+#include "src/shared/game/items/itemdef.h"
+#include <sstream>
 #include <cmath>
 #include <iostream>
 #include <set>
@@ -44,6 +47,7 @@ public:
 	void testStarters();
 	void testPulledOff();
 	void testOnAsHeld();
+	void testCatalogueParts();
 };
 
 static TestMachine g_test_instance;
@@ -69,6 +73,7 @@ void TestMachine::runTests(IGameDef *gamedef)
 	TEST(testStarters);
 	TEST(testPulledOff);
 	TEST(testOnAsHeld);
+	TEST(testCatalogueParts);
 }
 
 namespace {
@@ -769,4 +774,75 @@ void TestMachine::testOnAsHeld()
 	// a plug's face meets theirs whatever's nearest
 	const Fit plugged = nearestFit(v3s16(1, 0, 0), v3s16(0, 0, 1), core::matrix4());
 	UASSERT(plugged.side == v3s16(0, 0, 1));
+}
+
+// Catalogue parts (sprint 142): a lopsided part's cells turned to the machine's axes, its mass
+// shared by what it's made of; kept by name through its text; a design with a wheel on a hub
+// compiled as one that drives.
+void TestMachine::testCatalogueParts()
+{
+	Game g;
+	ContentFeatures f;
+	f.name = "core:part";
+	f.walkable = true;
+	g.gamedef.getWritableNodeDefManager()->set(f.name, std::move(f));
+	auto *idef = static_cast<IWritableItemDefManager *>(g.gamedef.getItemDefManager());
+	const auto part = [&](const std::string &name, std::array<u16, 3> size, const std::function<u8(int, int, int)> &cell, float mass) {
+		std::vector<u8> cells;
+		for (int z = 0; z < size[2]; z++)
+			for (int y = 0; y < size[1]; y++)
+				for (int x = 0; x < size[0]; x++)
+					cells.push_back(cell(x, y, z));
+		ItemDefinition d;
+		d.type = ITEM_CRAFT;
+		d.name = name;
+		d.voxels = voxels::Voxels::make(size, { 0x111111, 0xeeeeee }, std::move(cells));
+		d.part = parts::Part{ mass, { { 1000, 0.6f }, { 3000, 1 } }, std::nullopt, std::nullopt };
+		return d;
+	};
+	// long ahead (a shape's x), its front half three times as heavy
+	ItemDefinition body = part("t:body", { 32, 4, 8 }, [](int x, int, int) { return x < 16 ? 1 : 2; }, 400);
+	body.part->engine = parts::Part::Engine{ 50000, 6000, { 10, 20 }, 0.2f };
+	body.part->seat = v3f(4, 4, 10);
+	// sent and read back as it was
+	std::stringstream wire(std::ios::in | std::ios::out | std::ios::binary);
+	body.part->serialize(wire);
+	const parts::Part back = parts::Part::deSerialize(wire, *body.voxels);
+	UASSERT(back.mass == 400 && back.engine->rpm == 6000 && back.engine->gears == body.part->engine->gears && back.engine->slip == 0.2f && *back.seat == v3f(4, 4, 10) && back.stuffs.size() == 2);
+	idef->registerItem(body);
+	idef->registerItem(part("t:hub", { 3, 3, 2 }, [](int, int, int) { return 1; }, 8));
+	idef->registerItem(part("t:wheel", { 12, 12, 4 }, [](int x, int y, int) { return std::hypot(x - 5.5f, y - 5.5f) <= 6 ? 2 : 0; }, 16));
+
+	const std::vector<parts::Box> boxes = parts::boxes(*body.part, *body.voxels);
+	UASSERTEQ(size_t, boxes.size(), size_t(2));
+	float mass = 0, front = 0;
+	for (const parts::Box &b : boxes) {
+		const float m = b.box.getVolume() / 4096 * b.density;
+		mass += m;
+		if (b.box.getCenter().Z > 16)
+			front += m;
+	}
+	UASSERT(std::fabs(mass - 400) < 0.1f && std::fabs(front - 300) < 0.1f);
+
+	workshop::Design d;
+	d.parts = { { "t:body", v3s32(0) }, { "t:hub", v3s32(8, 0, 24) }, { "t:wheel", v3s32(10, -4, 20) } };
+	d.joints = { { 0, 1, Joint::Sprung, v3f(9, 1.5f, 25.5f), v3s16(1, 0, 0), {} },
+		{ 1, 2, Joint::SteerDriven, v3f(12, 2, 26), v3s16(1, 0, 0), {} } };
+	const Machine m = workshop::assemble(&g.gamedef, d);
+	Machine read(&g.gamedef);
+	read.read(m.write());
+	UASSERT(read.parts()[0].object.form() == "t:body" && read.parts()[2].object.form() == "t:wheel");
+	// its cells are the machine's way round: long along z
+	const std::optional<aabb3f> filled = read.filled(read.parts()[0].object.id());
+	UASSERT(filled && std::fabs(filled->getExtent().Z - 2) < 1e-3f && std::fabs(filled->getExtent().X - 0.5f) < 1e-3f);
+
+	const workshop::Materials none;
+	const physics::Assembly a = workshop::compile(read, none, &g.gamedef);
+	UASSERT(a.bodies.size() == 3 && a.hubs.size() == 1 && a.wheels.size() == 1);
+	UASSERT(a.wheels[0].steers && a.wheels[0].driven && std::fabs(a.wheels[0].radius - 6 / 16.f) < 0.05f);
+	UASSERT(a.power == 50000 && a.rpm == 6000);
+	UASSERT(a.seat && a.seat->getDistanceFrom(v3f(4, 4, 10) / 16 - v3f(0.5f)) < 1e-4f && a.facing == v3f(0, 0, 1));
+
+	d.parts[0].item = "t:nothing";
+	EXCEPTION_CHECK(SerializationError, workshop::assemble(&g.gamedef, d));
 }

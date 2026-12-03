@@ -103,7 +103,7 @@ export function Shapes(opts: { materials: MaterialsT }) {
         },
     })
 
-    return { api: api, of: of }
+    return { api: api, of: of, handle: handle }
 }
 
 export type ShapesT = ReturnType<typeof Shapes>

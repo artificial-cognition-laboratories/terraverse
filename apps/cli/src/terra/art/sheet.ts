@@ -8,7 +8,7 @@ export type Source = "mod" | "game" | "reference"
 /** One thing on the sheet: a block's faces or an item's icon; a mod's, or the game's own to compare with. */
 export type SheetEntry =
     | { readonly type: "block"; readonly source: Source; readonly name: string; readonly top: Raster; readonly bottom: Raster; readonly side: Raster }
-    | { readonly type: "item"; readonly source: Source; readonly name: string; readonly icon: Raster; readonly held?: Raster | null }
+    | { readonly type: "item"; readonly source: Source; readonly name: string; readonly icon: Raster; readonly held?: Raster | null; readonly large?: Raster | null }
 
 const CELL = { width: 380, height: 260, pad: 12 }
 const INK: Rgba = [214, 220, 228, 255]
@@ -32,9 +32,10 @@ export const sheet = {
         return out
     },
 
-    /** One entry alone, large: a cube at 8 or an icon at 16 to a texel. */
+    /** One entry alone, large: a cube at 8, an icon at 16 to a texel, or a thing bigger than the hand as it stands. */
     single(e: SheetEntry): Raster {
         if (e.type === "block") return iso.cube({ top: e.top, left: e.side, right: e.side }, Math.max(1, Math.round(128 / e.top.width)))
+        if (e.large) return e.large
         const out = raster.blank(e.icon.width * 16, e.icon.height * 16)
         raster.blit(out, e.icon, 0, 0, 16)
         return out

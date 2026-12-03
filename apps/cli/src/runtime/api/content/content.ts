@@ -6,6 +6,8 @@ import { Shapes } from "../shape"
 import { checks } from "../checks"
 import { Blocks, type BlockRow } from "./blocks"
 import { Items, type ItemRow } from "./items"
+import { Machines } from "./machines"
+import { Parts } from "./parts"
 import { Media, type MediaFile } from "./media"
 
 /** What the engine is sent once every mod has loaded. */
@@ -22,7 +24,9 @@ export function Content(opts: { running: RunningT; channel: ChannelT }) {
     const shapes = Shapes({ materials: materials })
     const art = Art({ running: opts.running, media: media, materials: materials, shapes: shapes })
     const blocks = Blocks({ running: opts.running, media: media })
-    const items = Items({ running: opts.running, media: media, art: art })
+    const items = Items({ running: opts.running, media: media, art: art, shapes: shapes })
+    const parts = Parts({ items: items })
+    const machines = Machines({ items: items, shapes: shapes })
 
     const api = Object.freeze({
         blocks: Object.freeze({
@@ -35,6 +39,8 @@ export function Content(opts: { running: RunningT; channel: ChannelT }) {
             get: () => checks.unwired("content.items.get"),
             list: () => checks.unwired("content.items.list"),
         }),
+        parts: Object.freeze({ create: parts.create }),
+        machines: Object.freeze({ create: machines.create }),
         get substances() { return checks.unwired("content.substances") },
         get mixtures() { return checks.unwired("content.mixtures") },
         get reactions() { return checks.unwired("content.reactions") },

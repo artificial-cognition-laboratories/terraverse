@@ -110,6 +110,36 @@ What a block does when it's used, placed or broken is part of what it is, so it'
 it. To watch blocks you didn't make, say every `core:` block broken in a world, use
 [universe](/docs/mods/api/game/worlds#events).
 
+## parts and machines
+
+A part is a thing made whole, and an item too. A machine is parts joined: it's in the creative
+menu under Vehicles, and placing it stands it on the ground, facing your way.
+
+```ts
+const wheel = content.parts.create("karts:wheel", { shape: wheelShape, mass: 16 })
+const engine = content.parts.create("karts:engine", { shape: engineShape, mass: 95, engine: { kW: 45, rpm: 7000, gears: [40, 70, 105, 140] } })
+
+content.machines.create("karts:kart", {
+    parts: {
+        frame: { part: frame },                       // the first is the root
+        engine: { part: engine, at: [8, 7, 0] },      // whole sixteenths of a metre
+        hub: { part: hub, at: [38, 6, 8] },
+        wheel: { part: wheel, at: [38, 6, 12] },
+    },
+    joints: [
+        { from: "frame", to: "engine", joint: "fixed" },
+        { from: "frame", to: "hub", joint: "sprung", spring: { travel: "medium", firmness: "medium" } },
+        { from: "hub", to: "wheel", joint: "steered" },
+    ],
+})
+```
+
+In a part's shape x is ahead, y up and z to its right. Its `mass` is stated, and its materials
+share it out, so where it's heavy follows from what it's made of. `seat` is where its driver
+sits. A joint is `fixed`, `free`, `hinge`, `steered`, `driven`, `steered-driven` or `sprung`, at
+the joined part's origin and about z unless `at` and `axis` say otherwise. A part can't be
+sculpted or hollowed. Every part must be joined to the root, and a mistake is refused at load, naming the field.
+
 ## substances
 
 ```ts

@@ -55,8 +55,10 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
             }),
             ...table.items.map(i => {
                 const icon = picture(i.icon)
-                const held = i.voxels ? iso.voxels(i.voxels, 4) : null
-                return { type: "item" as const, source: "mod" as const, name: i.name, description: i.description, matter: null, files: [icon.path], icon: icon.raster, held: held }
+                // what's bigger than a hand-sized thing is drawn smaller on the sheet, and large in its own file
+                const big = i.voxels !== null && Math.max(...i.voxels.size) > 24
+                const held = i.voxels ? iso.voxels(i.voxels, big ? 2 : 4) : null
+                return { type: "item" as const, source: "mod" as const, name: i.name, description: i.description, matter: null, files: [icon.path], icon: icon.raster, held: held, large: big && i.voxels ? iso.voxels(i.voxels, 8) : null }
             }),
         ].filter(e => e.name.startsWith(own) && (match === null || `${e.name} ${e.description}`.toLowerCase().includes(match.toLowerCase())))
         const reference: ArtEntry[] = game.entries(e.beside).map(g => ({ ...g, description: g.name, matter: null, files: [] }))

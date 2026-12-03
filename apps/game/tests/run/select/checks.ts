@@ -25,6 +25,7 @@ const table: Record<string, string[]> = {
 	"check:atlas-dig": [...atlas, `${game}src/server/game/`, ...probes],
 	"check:window": [...atlas, ...probes],
 	"check:bodies": [...atlas, ...probes],
+	"check:vehicle": [`${game}src/server/world/run/machines/`, `${game}library/physics/`, "registry/mods/vehicles/", `${game}tests/probe/vehicle.cpp`, ...probes],
 	"check:interact": [`${game}src/server/game/`, `${game}tests/probe/interact.cpp`, ...probes],
 	"check:matter": [`${game}library/matter/`, `${game}assets/matter/`, `${game}tests/probe/small.cpp`, ...probes],
 	"check:wiki": [`${game}library/matter/sandbox/`, `${game}tests/checks/wiki/`],

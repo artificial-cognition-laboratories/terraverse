@@ -218,7 +218,9 @@ static void render(const Sheet &sheet, const std::string &dir)
 		if (g)
 			for (int s : { 0, 1 })
 				g->wrist[s] -= f.foot;
-		const Bones b = skeleton.place(DT, j, 0, g ? &*g : nullptr);
+		Bones b = skeleton.place(DT, j, 0, g ? &*g : nullptr);
+		if (f.in.stance == Stance::SIT)
+			b = seated(b, Seat{}, 0);
 		if (i * (COLS - 1) / steps == cell && cell < COLS) {
 			for (int row = 0; row < ROWS; row++) {
 				im.clearDepth();
@@ -512,6 +514,12 @@ int main(int argc, char **argv)
 		s.script = [trace](float t) { return trace[std::min<size_t>(std::round(t * 60), trace.size() - 1)]; };
 		sheets.push_back(s);
 	}
+	sheets.push_back({ "sit", 0.6f, {}, [](float) { // (no seat drawn: its thighs' underside is 0.55 over its foot)
+		Frame f;
+		f.foot = v3f(0, -0.5f, 0);
+		f.in.stance = Stance::SIT;
+		return f;
+	} });
 	sheets.push_back({ "turn", 1.2f, {}, [](float t) {
 		Frame f;
 		const float a = t * 2.5f;
