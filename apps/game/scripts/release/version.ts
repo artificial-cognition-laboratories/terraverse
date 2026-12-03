@@ -15,6 +15,15 @@ export async function run(argv: string[]): Promise<string> {
     return out.trim()
 }
 
+export type Build = { databaseId: number; headSha: string; status: string; conclusion: string | null; url: string }
+
+/** The release builds of a version, newest first: release.yml's runs, by the name it gives them. */
+export async function builds(tag: string): Promise<Build[]> {
+    const runs = JSON.parse(await run(["gh", "run", "list", "--workflow", "release.yml", "--event", "workflow_dispatch",
+        "--json", "databaseId,headSha,status,conclusion,url,displayTitle", "--limit", "20"])) as (Build & { displayTitle: string })[]
+    return runs.filter(r => r.displayTitle === `release ${tag}`)
+}
+
 /** Bumps package.json's patch version (0.2.0 → 0.2.1, dropping any prerelease) and returns the new tag. */
 export function bumpPatch(): string {
     const fs = require("fs")

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What must hold before a release is tagged, checked here in minutes rather
-# than found by CI in half an hour: the engine builds, its tests pass, the UI
+# than found by CI in half an hour: the engine builds, the libraries' tests pass, the UI
 # typechecks and builds, and a world boots headless without Lua errors.
 set -euo pipefail
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -18,12 +18,10 @@ cmake --build .output/build -j"$(nproc)"
 # terra runs the game's TypeScript mods beside the engine; the boot below needs it, as CI builds it.
 (cd apps/cli && bun install --frozen-lockfile && bun run build)
 bash apps/game/scripts/stage-runtime.sh
-# The full tier (apps/game/tests/run/test.sh, `bun run test`): every library's tests, hot
-# and slow (terragen's goldens pin what a world code means), then every engine module
-# side by side, skipping by name what apps/game/tests/run/skip.txt cites a job for.
-# Three modules alone let 6 failing tests reach master unseen (2026-11-17); engine.sh
-# alone left terragen's tests out once they moved to their own binary (2026-11-20).
-BUILT=1 bash apps/game/tests/run/test.sh
+# The libraries' tests, hot and slow: terragen's goldens pin what a world code means, and CI
+# runs only the hot ones. The engine's modules are CI's (release.yml's Linux job runs them
+# all, before anything is published): run here as well they were minutes of every release.
+bash apps/game/tests/run/library.sh all
 (cd apps/game/src/client/app/shell/interface && bun install --frozen-lockfile && bun run typecheck && bun run build)
 
 world=$(mktemp -d)

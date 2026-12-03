@@ -13,40 +13,38 @@
 # (terragen's fixed point needs __int128) against vcpkg.
 name: release
 
-# A push to master that touches what ships builds and tests both platforms
-# without publishing: CI, and the caches (vcpkg, CEF, compiled objects) a tag
-# can read, since a tag sees only the default branch's. Without them a release
-# builds Windows from nothing (~45 min, not ~8).
+# One build per release, on master: `arc deploy terraverse` (apps/game/scripts/release/tag.ts)
+# starts it with the version. It builds, tests, packages and, with `publish`, puts the
+# release up, which is what makes the tag: a build that fails leaves no tag, and the same
+# version can be tried again. On master because a cache is read only by the ref that saved
+# it and by master's children: each release warms the next. A push runs push.yml alone.
 on:
-  push:
-    tags: ['v*']
-    branches: [master]
-    paths:
-      - 'apps/game/**' # the engine, its build files, vcpkg.json, assets, release scripts
-      - 'apps/cli/**'
-      - 'library/**'
-      - 'registry/mods/**' # the official mods, staged into every package
-      - '.gitignore'
-      - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to stamp a test build with'
+        description: 'Version to stamp: v0.2.0 for a release, anything for a test build'
         default: 'dev'
+      publish:
+        description: 'Publish it, making the tag'
+        type: boolean
+        default: false
+
+run-name: release ${{ inputs.version }}${{ !inputs.publish && ' (not published)' || '' }}
 
 permissions:
   contents: write # attach builds to the release
 
+# Tried again, a version's last build is dropped
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  group: release-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: true
 
 jobs:
   linux:
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     env:
-      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || 'dev' }}
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -141,7 +139,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 150
     env:
-      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || 'dev' }}
+      VERSION: ${{ inputs.version }}
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.output/vcpkg-cache
       SCCACHE_GHA_ENABLED: "true"
     defaults:
@@ -153,6 +151,7 @@ jobs:
       # vcpkg builds every dependency from source: keep what it built.
       # Saved even when a later step fails (below): every run builds on the last.
       - name: Restore vcpkg builds
+        id: vcpkg
         uses: actions/cache/restore@v4
         with:
           path: .output/vcpkg-cache
@@ -220,12 +219,20 @@ jobs:
             -DENABLE_LTO=OFF \
             -DTERRAVERSE_VERSION="$VERSION"
 
-      - name: Save vcpkg builds
+      # Named by the packages it holds, and saved only when they aren't the ones restored: a
+      # copy a run filled GitHub's 10 GB and pushed the compiled objects out (2026-12-03).
+      - name: Name the vcpkg builds
+        id: held
         if: always()
+        shell: bash
+        run: echo "key=$(cd .output/vcpkg-cache && find . -type f | LC_ALL=C sort | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+
+      - name: Save vcpkg builds
+        if: always() && steps.held.outputs.key && !endsWith(steps.vcpkg.outputs.cache-matched-key, steps.held.outputs.key)
         uses: actions/cache/save@v4
         with:
           path: .output/vcpkg-cache
-          key: vcpkg-x64-windows-${{ hashFiles('apps/game/vcpkg.json') }}-${{ github.run_id }}
+          key: vcpkg-x64-windows-${{ hashFiles('apps/game/vcpkg.json') }}-${{ steps.held.outputs.key }}
 
       # -k 0: one run reports every compile error, not just the first.
       - name: Build the engine
@@ -258,14 +265,14 @@ jobs:
           path: .output/releases/terraverse-${{ env.VERSION }}-windows-x86_64.tar.zst
           compression-level: 0 # already zstd
 
-  # macOS on Apple silicon: built, tested and booted on every push and tag, but not
+  # macOS on Apple silicon: built, tested and booted on every release, but not
   # published yet (no package, and publish doesn't wait for it), so a red here never
   # holds a release. The plan to ship it: .agents/notes/ci.md.
   macos:
     runs-on: macos-15 # arm64
     timeout-minutes: 150
     env:
-      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || 'dev' }}
+      VERSION: ${{ inputs.version }}
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.output/vcpkg-cache
       SCCACHE_GHA_ENABLED: "true"
     steps:
@@ -298,6 +305,7 @@ jobs:
       # vcpkg builds every dependency from source: keep what it built, even when a
       # later step fails, so every run builds on the last.
       - name: Restore vcpkg builds
+        id: vcpkg
         uses: actions/cache/restore@v4
         with:
           path: .output/vcpkg-cache
@@ -320,12 +328,20 @@ jobs:
           mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
           apps/game/scripts/release/configure-macos.sh "$VERSION"
 
-      - name: Save vcpkg builds
+      # Named by the packages it holds, and saved only when they aren't the ones restored: a
+      # copy a run filled GitHub's 10 GB and pushed the compiled objects out (2026-12-03).
+      - name: Name the vcpkg builds
+        id: held
         if: always()
+        shell: bash
+        run: echo "key=$(cd .output/vcpkg-cache && find . -type f | LC_ALL=C sort | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+
+      - name: Save vcpkg builds
+        if: always() && steps.held.outputs.key && !endsWith(steps.vcpkg.outputs.cache-matched-key, steps.held.outputs.key)
         uses: actions/cache/save@v4
         with:
           path: .output/vcpkg-cache
-          key: vcpkg-arm64-osx-${{ hashFiles('apps/game/vcpkg.json') }}-${{ github.run_id }}
+          key: vcpkg-arm64-osx-${{ hashFiles('apps/game/vcpkg.json') }}-${{ steps.held.outputs.key }}
 
       # -k 0: one run reports every compile error, not just the first.
       - name: Build the engine
@@ -361,37 +377,11 @@ jobs:
           path: shell-shot/
           if-no-files-found: ignore
 
-  # The official mods (registry/mods), which every world this release makes pins: a tag
+  # The official mods (registry/mods), which every world this release makes pins: a release
   # publishes any version the registry doesn't have, before the game's packages go up, and
-  # fails on a mod changed under a version already published. Anything else only checks:
-  # a dispatch fails as the tag would, a master push warns (the release bot bumps).
-  # Beside the builds, not after: publishing what the tag holds is harmless if they fail.
-  # The fast tier: what fails without an engine (the UI's types, terra), red in ~2 min
-  # rather than when the platform builds finish. Nothing needs it, so it never holds a release.
-  fast:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.0
-
-      - name: Typecheck the UI
-        working-directory: apps/game/src/client/app/shell/interface
-        run: |
-          bun install --frozen-lockfile
-          bun run typecheck
-
-      - name: Check terra
-        working-directory: apps/cli
-        run: |
-          bun install --frozen-lockfile
-          bun run gen:check
-          bunx tsc --noEmit -p .
-          bun test
-
+  # fails on a mod changed under a version already published. A test build only
+  # checks, failing as the release would (push.yml's check warns).
+  # Beside the builds, not after: publishing what the release holds is harmless if they fail.
   mods:
     runs-on: ubuntu-22.04
     timeout-minutes: 10
@@ -406,22 +396,21 @@ jobs:
         working-directory: apps/cli
         run: bun install --frozen-lockfile
 
-      # TERRA_TOKEN: a terra key for an account in the terraverse org, given only to a tag.
+      # TERRA_TOKEN: a terra key for an account in the terraverse org, given only to a release.
       - name: Publish the official mods
         env:
-          TERRA_TOKEN: ${{ github.ref_type == 'tag' && secrets.TERRA_TOKEN || '' }}
-          FLAGS: ${{ github.ref_type == 'tag' && ' ' || github.event_name == 'push' && '--dry-run --warn-unbumped' || '--dry-run' }}
+          TERRA_TOKEN: ${{ inputs.publish && secrets.TERRA_TOKEN || '' }}
+          FLAGS: ${{ inputs.publish && ' ' || '--dry-run' }}
         run: bun apps/game/scripts/release/publish-mods.ts $FLAGS
 
   # One manifest names every platform's build, signed once: a release is all
   # its platforms or none of them.
   publish:
     needs: [linux, windows, mods]
-    if: github.event_name != 'push' || github.ref_type == 'tag'
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     env:
-      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || 'dev' }}
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -446,7 +435,7 @@ jobs:
       # The private key exists only as this secret. The game trusts the public
       # half, so nothing else can publish an update it will accept.
       - name: Sign the manifest
-        if: github.ref_type == 'tag'
+        if: inputs.publish
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: |
@@ -461,26 +450,28 @@ jobs:
       # What the launcher shows for this version: apps/game/scripts/release/notes/<tag>.md
       # when written, with GitHub's list of changes after it either way.
       - name: Release notes
-        if: github.ref_type == 'tag'
+        if: inputs.publish
         run: |
           notes="apps/game/scripts/release/notes/$VERSION.md"
           if [ -f "$notes" ]; then cp "$notes" .output/releases/notes.md; else : > .output/releases/notes.md; fi
 
       # A tag with a suffix (v0.3.0-beta.1) is a pre-release: the launcher's beta channel.
       - name: Attach to the release
-        if: github.ref_type == 'tag'
+        if: inputs.publish
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.version }}
+          target_commitish: ${{ github.sha }}
           files: |
             .output/releases/terraverse-${{ env.VERSION }}-*.tar.zst
             .output/releases/manifest.json
             .output/releases/manifest.json.sig
           body_path: .output/releases/notes.md
           generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(inputs.version, '-') }}
 
       - name: Keep as an artifact
-        if: github.ref_type != 'tag'
+        if: '!inputs.publish'
         uses: actions/upload-artifact@v4
         with:
           name: terraverse-${{ env.VERSION }}

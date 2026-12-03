@@ -1,0 +1,49 @@
+# What a push to master is checked by: what fails without an engine, in a minute or two.
+# The engine is built by the release alone (release.yml), and by the local gate.
+name: push
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'apps/game/**'
+      - 'apps/cli/**'
+      - 'library/**'
+      - 'registry/mods/**'
+      - '.github/workflows/push.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Typecheck the UI
+        working-directory: apps/game/src/client/app/shell/interface
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+
+      - name: Check terra
+        working-directory: apps/cli
+        run: |
+          bun install --frozen-lockfile
+          bun run gen:check
+          bunx tsc --noEmit -p .
+          bun test
+
+      # A mod changed under a version already published: warned of here, refused by a release.
+      - name: Check the official mods
+        run: bun apps/game/scripts/release/publish-mods.ts --dry-run --warn-unbumped

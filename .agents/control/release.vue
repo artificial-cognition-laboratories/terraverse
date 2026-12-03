@@ -91,7 +91,7 @@ and why, then re-gate.
 ## 2b. Official mods
 
 Every new world pins `registry/mods/*` at the versions in their `package.json`; CI publishes any
-version the registry lacks, on the tag, before the game's packages
+version the registry lacks, in the release build, before the game's packages
 (`apps/game/scripts/release/publish-mods.ts`, the CI owner's). For each mod whose files changed
 since its version was last changed, **bump its version** (patch; minor if it adds or renames a
 block, setting or command) and commit `Release <name>@<version>`. A published version is never
@@ -105,10 +105,11 @@ Ship in order: `terraverse`, `launcher`, `site`.
   commits since the last tag (see the README there): a bold line naming the release, then what a
   player will notice. Skip internal refactors. Commit it.
 - `arc deploy <target>` with a shell timeout of at least 60 minutes, or in the background: it gates,
-  tags and waits on CI, and killing it partway leaves a tag nobody is watching.
+  starts CI's one build on master and waits on it. `release:wait` stops at the first job that fails.
+  The tag is made by publishing, so a failed build leaves none.
 - If `release:wait` gives up while CI is still building, run `bun run release:wait` again.
-- **If CI or the deploy fails**: `gh run view <id> --log-failed`, fix, commit, and ship a new patch
-  version. Tags are never moved or reused. Follow it until every package is out.
+- **If CI or the deploy fails**: `gh run view <id> --log-failed`, fix, commit, and `arc deploy`
+  again: with no tag made, the same version is tried again. Tags are never moved or reused. Follow it until every package is out.
 
 ## The only things that block a release
 

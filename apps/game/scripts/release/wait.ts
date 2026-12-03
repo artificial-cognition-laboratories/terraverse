@@ -1,22 +1,27 @@
-// Waits until the release's builds are attached on GitHub, or its workflow
+// Waits until the release's builds are attached on GitHub, or a job it needs
 // fails. Safe to run again: if it gives up while CI is still building, run
 // `bun run release:wait` to keep waiting.
-import { releaseTag, run } from "./version"
+import { builds, releaseTag, run } from "./version"
 
 const tag = releaseTag()
 // Every platform release.yml builds: the release is out only when all are attached.
 const PLATFORMS = ["linux-x86_64", "windows-x86_64"]
+// The jobs a release needs (macOS is built, not published).
+const NEEDED = [...PLATFORMS.map(p => p.split("-")[0]), "mods", "publish"]
 const ASSETS = [...PLATFORMS.map(p => `terraverse-${tag}-${p}.tar.zst`), "manifest.json", "manifest.json.sig"]
 const BUDGET_MS = 28 * 60_000 // under arc's 30-minute step limit
 const LOOK_MS = 30_000
 
 const started = Date.now()
 for (;;) {
-    const runs = JSON.parse(await run(["gh", "run", "list", "--workflow", "release.yml", "--branch", tag,
-        "--json", "status,conclusion,url", "--limit", "1"])) as { status: string; conclusion: string; url: string }[]
-    const latest = runs[0]
-    if (latest?.status === "completed" && latest.conclusion !== "success")
-        throw new Error(`release: the ${tag} build ${latest.conclusion}: ${latest.url}`)
+    const latest = (await builds(tag))[0]
+    if (latest) {
+        // the first of them to fail ends it: the others' builds can't make a release of it
+        const { jobs } = JSON.parse(await run(["gh", "run", "view", String(latest.databaseId), "--json", "jobs"])) as
+            { jobs: { name: string; status: string; conclusion: string | null }[] }
+        const failed = jobs.find(j => NEEDED.includes(j.name) && j.status === "completed" && j.conclusion !== "success")
+        if (failed) throw new Error(`release: ${tag}'s ${failed.name} job ended ${failed.conclusion}: ${latest.url}`)
+    }
 
     const release = await run(["gh", "release", "view", tag, "--json", "assets,url"]).catch(() => null)
     if (release) {

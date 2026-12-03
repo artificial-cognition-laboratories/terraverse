@@ -337,8 +337,8 @@ bun pose-sheet          # the figure's moves as PNGs
 .output/bin/terraverse --planetarium TF9.dGVycmE                                     # the planet viewer alone
 
 bun ci:status           # CI now: what's running, what's red on master and at which step, and the CI Scoreboard (--since <date>)
-arc gate terraverse     # build, the full tier (bun run test), UI and a headless world
-arc deploy terraverse   # package.json version → tag → CI attaches every platform's package
+arc gate terraverse     # build, the libraries' tests (hot and slow), UI and a headless world; CI runs the engine's modules
+arc deploy terraverse   # package.json version → one CI build on master → every platform's package, then the tag
 arc deploy launcher     # apps/launcher, on its own release track (version in tauri.conf.json)
 arc deploy site         # apps/site and install.sh to Cloud Run
 bun package:linux <version>   # the portable Linux package from the current build
