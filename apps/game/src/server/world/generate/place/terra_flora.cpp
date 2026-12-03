@@ -7,6 +7,7 @@
 #include "src/shared/game/content/nodedef.h"
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <cmath>
 #include <stdexcept>
 #include <unordered_map>
@@ -139,7 +140,20 @@ struct CutNode
 };
 constexpr u16 FULL = 0xFFFF;
 
-std::pair<s32, s32> reach(const Cut &c, s32 y, s32 z, s32 x0, s32 x1);
+// A beam's three tests as bounds along a row, worked out once a beam (reach)
+struct Reach
+{
+	struct Bound
+	{
+		double k, inverse; // along x; 1 / k, 0 when it's flat along the row
+		double m, y, z;    // the rest: m + py * y + pz * z
+		double least, most;
+	};
+	std::array<Bound, 3> bounds;
+	double py, pz; // a row's middle from the beam's start, less its y or z in sixteenths
+};
+Reach reachOf(const Cut &c);
+std::pair<s32, s32> reach(const Reach &r, s32 y, s32 z, s32 x0, s32 x1);
 
 // The nodes a plant's wood fills, stood at `foot` as `pose` says: only the part between `lo` and `hi` (nodes).
 std::unordered_map<u64, CutNode> cut(const flora::Grown &plant, v3s16 foot, int turn, bool mirror, int rise, v3s16 lo, v3s16 hi)
@@ -149,8 +163,11 @@ std::unordered_map<u64, CutNode> cut(const flora::Grown &plant, v3s16 foot, int 
 	// the area's nodes, in sixteenths from the foot node's corner: what's outside is never written
 	const s32 lo_s[3] = { (lo.X - foot.X) * STEPS, (lo.Y - foot.Y) * STEPS, (lo.Z - foot.Z) * STEPS };
 	const s32 hi_s[3] = { (hi.X - foot.X + 1) * STEPS, (hi.Y - foot.Y + 1) * STEPS, (hi.Z - foot.Z + 1) * STEPS };
+	CutNode *last_node = nullptr;
+	u64 last_key = 0;
 	for (const flora::Beam &beam : plant.wood) {
 		const Cut c = cutOf(beam, plant.graph.grain, turn, mirror, rise);
+		const Reach bounds = reachOf(c);
 		// its box, the chunk's part of it
 		s32 a[3], b[3];
 		for (int k = 0; k < 3; k++) {
@@ -160,66 +177,102 @@ std::unordered_map<u64, CutNode> cut(const flora::Grown &plant, v3s16 foot, int 
 			a[k] = std::max(terragen::floorInt(std::min(of(c.from, k), end) - reach), lo_s[k]);
 			b[k] = std::min(terragen::floorInt(std::max(of(c.from, k), end) + reach) + 1, hi_s[k]);
 		}
-		for (s32 y = a[1]; y < b[1]; y++)
-			for (s32 z = a[2]; z < b[2]; z++) {
-				// (only the run of x the beam can reach along this row: its box is mostly empty for a slanted one, and every
-				// sixteenth of it was tried, most of a far tile's tree; each is still tried exactly, the run widened past
-				// what rounding could move, so what's cut is as before)
-				const auto [x0, x1] = reach(c, y, z, a[0], b[0]);
-				// (the node a run's in, looked up once a node: up to 16 sixteenths of a row are one)
-				CutNode *node = nullptr;
-				s32 node_x = S32_MIN;
-				for (s32 x = x0; x < x1; x++) {
-					// a sixteenth's middle, from the beam's start
+		// (per layer, only the rows near the beam's line at that height, widened as `a` and `b` are: a slanted one's
+		// box is mostly rows it misses, and each was looked over)
+		const double from_y = c.from.y, from_z = c.from.z, dy = (double)c.way.y * c.length / ONE, dz = (double)c.way.z * c.length / ONE;
+		const double ry = ((double)std::abs(c.side.y) + std::abs(c.up.y)) * c.half / ONE + 2 * ONE,
+				rz = ((double)std::abs(c.side.z) + std::abs(c.up.z)) * c.half / ONE + 2 * ONE;
+		for (s32 y = a[1]; y < b[1]; y++) {
+			const double at_y = (double)y * ONE + ONE / 2 - from_y;
+			double t0 = 0, t1 = 1;
+			if (std::fabs(dy) > 1) {
+				t0 = std::max(t0, std::min((at_y - ry) / dy, (at_y + ry) / dy));
+				t1 = std::min(t1, std::max((at_y - ry) / dy, (at_y + ry) / dy));
+			} else if (std::fabs(at_y) > ry) {
+				continue;
+			}
+			if (t1 < t0)
+				continue;
+			const double z_lo = from_z + std::min(t0 * dz, t1 * dz) - rz, z_hi = from_z + std::max(t0 * dz, t1 * dz) + rz;
+			const s32 za = std::max(a[2], (s32)std::floor(z_lo / ONE) - 1), zb = std::min(b[2], (s32)std::ceil(z_hi / ONE) + 1);
+			for (s32 z = za; z < zb; z++) {
+				// (only the run of x the beam can reach along this row, widened past what rounding could move: its box is
+				// mostly empty for a slanted one)
+				const auto [x0, x1] = reach(bounds, y, z, a[0], b[0]);
+				// whether a sixteenth's middle is in the beam: each test is monotone along the row (a dot product linear in
+				// x, floored), so what's in it is one run; its ends are tried exactly, and it's filled a node's row at a
+				// time (every sixteenth was tried, most of planting a chunk)
+				const auto in = [&](s32 x) {
 					const int64_t px = (int64_t)x * ONE + ONE / 2 - c.from.x, py = (int64_t)y * ONE + ONE / 2 - c.from.y,
 							pz = (int64_t)z * ONE + ONE / 2 - c.from.z;
 					const fix along = dot(px, py, pz, c.way);
-					if (along < 0 || along > c.length || std::abs(dot(px, py, pz, c.side)) > c.half || std::abs(dot(px, py, pz, c.up)) > c.half)
-						continue;
-					const s32 nx = flooredDiv(x, STEPS), ny = flooredDiv(y, STEPS), nz = flooredDiv(z, STEPS);
-					if (!node || nx != node_x) {
-						const v3s16 at(foot.X + nx, foot.Y + ny, foot.Z + nz);
-						node = &nodes[keyOf(at)]; // (stable: an unordered_map's elements stay where they are)
-						node->at = at;
-						node_x = nx;
+					return along >= 0 && along <= c.length && std::abs(dot(px, py, pz, c.side)) <= c.half &&
+							std::abs(dot(px, py, pz, c.up)) <= c.half;
+				};
+				s32 first = x0;
+				while (first < x1 && !in(first))
+					first++;
+				if (first == x1)
+					continue;
+				s32 last = x1 - 1;
+				while (!in(last))
+					last--;
+				const s32 ny = flooredDiv(y, STEPS), nz = flooredDiv(z, STEPS);
+				for (s32 x = first; x <= last;) {
+					const s32 nx = flooredDiv(x, STEPS);
+					const s32 from = x - nx * STEPS, to = std::min(last - nx * STEPS, STEPS - 1);
+					const v3s16 at(foot.X + nx, foot.Y + ny, foot.Z + nz);
+					// (the last row's node, most often this one's: the map's lookup was most of a row's cost)
+					const u64 key = keyOf(at);
+					if (!last_node || key != last_key) {
+						last_node = &nodes[key]; // (stable: an unordered_map's elements stay where they are)
+						last_node->at = at;
+						last_key = key;
 					}
-					CutNode &n = *node;
+					CutNode &n = *last_node;
 					u16 &row = n.rows[(y - ny * STEPS) * STEPS + (z - nz * STEPS)];
-					const u16 bit = (u16)(1u << (x - nx * STEPS));
-					if (!(row & bit)) {
-						row |= bit;
-						n.parts[(int)c.part]++;
-					}
+					const u16 run = (u16)(((1u << (to + 1)) - 1) & ~((1u << from) - 1));
+					n.parts[(int)c.part] += (s32)std::bitset<STEPS>(run & ~row).count();
+					row |= run;
+					x = nx * STEPS + to + 1;
 				}
 			}
+		}
 	}
 	return nodes;
 }
 
+Reach reachOf(const Cut &c)
+{
+	const auto bound = [&](flora::V n, double least, double most) {
+		// dot(x) = ((x * ONE + ONE / 2 - from.x) * n.x + py * n.y + pz * n.z) / ONE: k * x + m, m linear in (py, pz)
+		return Reach::Bound{ (double)n.x, std::fabs((double)n.x) < 1 ? 0 : 1 / (double)n.x,
+			((double)ONE / 2 - c.from.x) * n.x / ONE, (double)n.y / ONE, (double)n.z / ONE, least, most };
+	};
+	return { { bound(c.way, 0, c.length), bound(c.side, -c.half, c.half), bound(c.up, -c.half, c.half) },
+		(double)ONE / 2 - c.from.y, (double)ONE / 2 - c.from.z };
+}
+
 // [x0, x1) narrowed to the sixteenths along row (y, z) the cut's tests can pass: each (along, across, up) is linear in x,
 // so its bounds give a run; worked in doubles, then widened by MARGIN (what's tried is still tested exactly).
-std::pair<s32, s32> reach(const Cut &c, s32 y, s32 z, s32 x0, s32 x1)
+std::pair<s32, s32> reach(const Reach &r, s32 y, s32 z, s32 x0, s32 x1)
 {
 	constexpr double MARGIN = 2;
 	double lo = x0, hi = x1;
-	const double py = (double)y * ONE + ONE / 2 - c.from.y, pz = (double)z * ONE + ONE / 2 - c.from.z;
-	const auto bound = [&](flora::V n, double least, double most) {
-		// dot(x) = ((x * ONE + ONE / 2 - from.x) * n.x + py * n.y + pz * n.z) / ONE: k * x + m, in fix
-		const double k = (double)n.x, m = (((double)ONE / 2 - c.from.x) * n.x + py * n.y + pz * n.z) / ONE;
-		if (std::fabs(k) < 1) {
-			if (m < least - 2 * ONE || m > most + 2 * ONE)
-				hi = lo; // (flat along the row, and well outside: none)
-			return;
+	const double py = (double)y * ONE + r.py, pz = (double)z * ONE + r.pz;
+	for (const Reach::Bound &b : r.bounds) {
+		const double m = b.m + py * b.y + pz * b.z;
+		if (b.inverse == 0) {
+			if (m < b.least - 2 * ONE || m > b.most + 2 * ONE)
+				return { x0, x0 }; // (flat along the row, and well outside: none)
+			continue;
 		}
-		double a = (least - m) / k, b = (most - m) / k;
-		if (a > b)
-			std::swap(a, b);
+		double a = (b.least - m) * b.inverse, e = (b.most - m) * b.inverse;
+		if (a > e)
+			std::swap(a, e);
 		lo = std::max(lo, std::floor(a) - MARGIN);
-		hi = std::min(hi, std::ceil(b) + 1 + MARGIN);
-	};
-	bound(c.way, 0, c.length);
-	bound(c.side, -c.half, c.half);
-	bound(c.up, -c.half, c.half);
+		hi = std::min(hi, std::ceil(e) + 1 + MARGIN);
+	}
 	if (hi <= lo)
 		return { x0, x0 };
 	return { (s32)lo, (s32)hi };
