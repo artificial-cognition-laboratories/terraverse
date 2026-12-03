@@ -22,6 +22,7 @@ uniform float fogDistance;
 uniform float fogShadingParameter;
 uniform float sightRatio; // a voxel's edge (blocks) = this × its distance (blocks)
 uniform vec2 span; // its ground's floor and top, sixteenths: the box (a ray through the air over it never stepped)
+uniform float marchDebug; // ground_march_debug: tinted by its level (0 red .. 4 blue)
 
 VARYING_ highp vec3 vLocal;
 VARYING_ highp vec3 vEye;
@@ -193,6 +194,10 @@ void main(void)
 	if (fogColorMax < 0.0000001)
 		fogColorMax = 1.0;
 	col = mix(fogColor * pow(fogColor / fogColorMax, vec4(2.0 * clarity)), col, clarity);
+	if (marchDebug > 0.5) {
+		vec3 tints[5] = vec3[5](vec3(1.0, 0.2, 0.2), vec3(1.0, 0.6, 0.1), vec3(0.2, 1.0, 0.2), vec3(0.1, 0.9, 1.0), vec3(0.3, 0.3, 1.0));
+		col.rgb = mix(col.rgb, tints[level], 0.7);
+	}
 	gl_FragColor = vec4(col.rgb, 1.0);
 
 	vec4 clip = mWorldViewProj * vec4(hit_local, 1.0);

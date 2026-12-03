@@ -33,6 +33,7 @@ VARYING_ highp float varSeen;  // how far off it's seen, scene units
 VARYING_ highp vec3 eyeVec;
 VARYING_ highp float varAltitude;
 VARYING_ lowp float varPlant;   // 1: a plant's
+VARYING_ lowp float varSkirt;
 VARYING_ lowp vec3 varDay;
 VARYING_ highp vec2 varGrid;
 
@@ -88,8 +89,12 @@ void main(void)
 
 	vec4 col = vec4(varColor.rgb, 1.0);
 	// (a stand-in, behind the rest: darker)
-	if (farLevel >= 0.0)
-		col.rgb = mix(col.rgb, levelTint(farLevel), 0.6) * (farBehind > 0.5 ? 0.45 : 1.0);
+	// (far_view_debug_levels: unfogged, so a tile far off still shows its tint; a skirt white)
+	if (farLevel >= 0.0) {
+		col.rgb = varSkirt > 0.5 ? vec3(1.0) : mix(col.rgb, levelTint(farLevel), 0.6) * (farBehind > 0.5 ? 0.45 : 1.0);
+		gl_FragColor = vec4(col.rgb, 1.0);
+		return;
+	}
 	float dist = length(eyeVec);
 
 	// the fog only over the last of the view's reach, so it ends in the sky's

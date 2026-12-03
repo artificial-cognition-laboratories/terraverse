@@ -7,6 +7,7 @@
 #include "src/client/render/shaders/shader.h"
 #include "src/client/render/map/detail/sight.h"
 #include "library/trace/trace.h"
+#include "src/shared/platform/settings/settings.h"
 #include <CMeshBuffer.h>
 #include <IVideoDriver.h>
 
@@ -38,15 +39,18 @@ class Pass::Sight : public IShaderUniformSetterRC
 public:
 	float ratio = 0;
 	float span[2] = { 0, 0 }; // the block's box: its floor and top, sixteenths (set before each block's drawn)
+	float debug = 0;          // ground_march_debug: each pixel tinted by its level, to tell the marched ground apart
 	void onSetUniforms(video::IMaterialRendererServices *services) override
 	{
 		m_ratio.set(&ratio, services);
 		m_span.set(span, services);
+		m_debug.set(&debug, services);
 	}
 
 private:
 	CachedPixelShaderSetting<float> m_ratio{ "sightRatio" };
 	CachedPixelShaderSetting<float, 2> m_span{ "span" };
+	CachedPixelShaderSetting<float> m_debug{ "marchDebug" };
 };
 
 Pass::Pass(Opts o) : o(o), m_sight(new Sight()), m_box(boxOf())
@@ -78,6 +82,7 @@ void Pass::draw(video::IVideoDriver *driver, float screen_h, float fov_y)
 {
 	const detail::Sight sight = detail::Sight::of(screen_h, fov_y, o.voxel_pixels);
 	m_sight->ratio = sight.pixels / sight.scale;
+	m_sight->debug = g_settings->getBool("ground_march_debug") ? 1 : 0;
 	trace::count("Ground march: blocks drawn [#]", (double)m_ones.size(), trace::Fold::Last);
 	if (m_ones.empty())
 		return;

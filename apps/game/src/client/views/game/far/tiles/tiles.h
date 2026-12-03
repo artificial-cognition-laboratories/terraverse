@@ -51,14 +51,13 @@ struct Eye
 	// held still draws); the rest once it's slowed (the Planetarium's zoom:
 	// planetarium/zooming.h)
 	bool hurried = false;
-	// How much wider than what the eye would draw there a stand-in may be
-	// (Eye::keep_fine); 0: any, a root's if nothing finer's built. Near the
-	// ground, two levels: any ancestor stood in, a root's quarter kilometres
-	// wide stood over a hole near the eye at its own coarse heights, and
-	// seen edge-on, nothing in front of the sky, it stood across it, coming
-	// and going as tiles were chosen again. A hole with nothing near enough
-	// built stays open a moment, till its own tile is. An eye that never sees
-	// across the ground (the Planetarium's, looking straight down) takes any.
+	// How the stand-ins are built (order.h): above 0, by blocks from the eye, each
+	// tile's few unbuilt ancestors just before it (the game's); 0, coarse before
+	// fine everywhere (the Planetarium's zoom). And how coarse one may be (fits):
+	// above 0, within this many times what the eye would draw there, or half its
+	// distance from the eye, whichever's wider (a coarse cell near the eye, at a
+	// hill top's height, stood as a slab against the sky; far out, anything built
+	// stands in, so the globe has no holes); 0, any.
 	float stand_in = 4;
 	// coming down (the Planetarium zooming in): the next level's built ahead
 	// of tiles near splitting, after all that's needed now (Tiles: AHEAD)
@@ -229,8 +228,7 @@ private:
 	// whether any of a tile is within what the eye sees (Eye::look)
 	bool seen(const TileKey &key, const Eye &eye) const;
 	bool choose(const Key &key, const Eye &eye, std::vector<Key> &draw, std::vector<std::pair<float, Key>> &want);
-	// Whether a tile `span` wide may stand in for `hole` (Eye::keep_fine): no
-	// coarser than Eye::stand_in times what the eye would draw there
+	// Whether a tile `span` wide may stand in for `hole` (Eye::stand_in)
 	bool fits(s32 span, const Key &hole, const Eye &eye) const;
 	bool install(); // whether it took any
 	void take(const TileKey &key, Packed &packed, bool sketch); // one built: its buffers, painted, on the GPU
@@ -269,7 +267,7 @@ private:
 	size_t m_bytes = 0; // every held tile's (Entry::bytes)
 	size_t m_ram = 0;   // of those, in RAM (Entry::ram)
 	size_t m_pending = 0;
-	size_t m_holes = 0; // tiles chosen that aren't there, with nothing allowed to stand in (Eye::stand_in)
+	size_t m_holes = 0; // tiles with nothing built that may stand in (fits): the sky, or the near world, shows through
 	std::vector<std::pair<float, Key>> m_ahead; // children of tiles near splitting, asked for after the rest (AHEAD)
 	size_t m_unready = 0; // stand-ins chosen with nothing yet to draw them with (quarter())
 	std::unique_ptr<terragen::Step> m_coarse; // the roots as they're built, till the coarse planet's all there (terragen/progress.h)

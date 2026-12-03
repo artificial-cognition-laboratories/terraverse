@@ -24,6 +24,7 @@ VARYING_ lowp vec3 varDay;        // the daylight, for the air
 VARYING_ highp float varSeen;     // how far off it's seen, scene units
 VARYING_ highp vec2 varGrid;      // in the tile's grid, cells from its corner
 VARYING_ lowp float varPlant;     // 1: a plant's (far/land/mesh.cpp: its alpha)
+VARYING_ lowp float varSkirt;     // 1: a skirt (alpha 0), for far_view_debug_levels
 
 void main(void)
 {
@@ -32,14 +33,16 @@ void main(void)
 	varGrid = inTexCoord1.xy;
 	varDay = dayLight;
 	gl_Position = mWorldViewProj * pos;
-	float z = clamp(gl_Position.z / gl_Position.w, -1.0, 1.0);
+	// (linear in clip space, never by z / w: divided, clamped and multiplied
+	// back, a triangle reaching behind the eye (w < 0) was clipped wrong)
 	bool back = inVertexColor.a < 0.5 || farBehind > 0.5;
-	z = back ? 1.0 - BACK * (1.0 - z) : -1.0 + (2.0 - 2.0 * BACK) * (z + 1.0) / 2.0;
-	gl_Position.z = z * gl_Position.w;
+	float z = gl_Position.z, w = gl_Position.w;
+	gl_Position.z = back ? (1.0 - BACK) * w + BACK * z : -BACK * w + (1.0 - BACK) * z;
 	eyeVec = -(mWorldView * pos).xyz;
 	varSeen = length(eyeVec);
 
 	// as nodes_shader lights a block in full sun
+	varSkirt = inVertexColor.a < 0.5 ? 1.0 : 0.0;
 	varPlant = inVertexColor.a > 0.5 && inVertexColor.a < 0.9 ? 1.0 : 0.0;
 	vec4 color = inVertexColor;
 	color.a = 1.0;

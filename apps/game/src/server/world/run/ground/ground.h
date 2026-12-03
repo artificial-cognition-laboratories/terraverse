@@ -200,7 +200,10 @@ private:
 	template <class Get, class Cube, class Rise>
 	Column column(const Get &get, const Cube &cube, const Rise &rise, s16 x, s16 z, int near) const;
 
-	bool walkable(const MapNode &n) const { return m_ndef.get(n).walkable; }
+	// (what isn't loaded yet covers what's under it, as the mesher draws no face toward it: read as open, a block
+	// whose upper neighbour hadn't come had a surface across its top layer, drawn from its heights as a flat sheet
+	// in the hill, against the sky, till that block came and it was meshed again)
+	bool walkable(const MapNode &n) const { return n.getContent() == CONTENT_IGNORE || m_ndef.get(n).walkable; }
 
 	const NodeDefManager &m_ndef;
 };

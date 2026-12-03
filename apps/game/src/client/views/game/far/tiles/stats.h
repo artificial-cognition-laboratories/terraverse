@@ -25,7 +25,7 @@ public:
 	// tiles let go to stay under the memory budget
 	void evicted(size_t count);
 	// once an update: what's held, wanted and drawn now, and the gaps showing
-	// through to what's behind: holes (nothing may stand in) and stand-ins not
+	// through to what's behind: holes (nothing built, not even a root) and stand-ins not
 	// ready (each Tiles' summed in a frame)
 	void now(size_t held, size_t bytes, size_t pending, size_t drawn, size_t holes, size_t unready);
 

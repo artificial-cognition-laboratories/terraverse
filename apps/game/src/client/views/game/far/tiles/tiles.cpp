@@ -47,6 +47,8 @@ static constexpr float AHEAD = 1.25f;
 static constexpr float STAY_WHOLE = 0.85f;
 // How many levels finer a tile not built yet looks for finer ones to stand in for it.
 static constexpr s32 FINER_DEPTH = 3;
+// a stand-in no wider than this share of its distance from the eye, whatever Eye::stand_in says (fits)
+static constexpr float FAR_STAND_IN = 0.5f;
 
 // Each Tiles its own figure: the game's far view and the planetarium's may show one body at once.
 static std::string ownerName(std::string_view system, int body)
@@ -141,7 +143,7 @@ void Tiles::choose(const Eye &eye)
 	{
 		TF_ZONE("Far view: choose");
 		for (const TileKey &root : m_tiling.roots())
-			choose(Key(root), eye, m_draw, want);
+			m_holes += !choose(Key(root), eye, m_draw, want); // nothing built there, not even its root
 	}
 
 	// the roots, everywhere, before anything: a coarse planet always there to
@@ -377,12 +379,6 @@ bool Tiles::choose(const Key &key, const Eye &eye, std::vector<Key> &draw, std::
 			return true;
 		if (!eye.keep_fine)
 			draw.resize(mark);
-		// with keep_fine, the parent stands in for it only if it isn't too coarse
-		// to: else it's a hole, and no coarser tile's asked to fill it
-		if (eye.keep_fine && !fits(key.tile().span() * 2, key, eye)) {
-			m_holes++;
-			return true;
-		}
 		return false;
 	}
 
@@ -399,25 +395,22 @@ bool Tiles::choose(const Key &key, const Eye &eye, std::vector<Key> &draw, std::
 		// for them, a whole view flashed coarse for each new tile. Only its
 		// quarters over the holes: the rest of it, at its own coarser heights,
 		// showed past the finer land's edge, a block of it above or below the ground.
-		// A quarter too coarse for its hole is left out: the hole stays open
+		// No coarser than fits() lets: near the eye a coarse cell's heights (a hill
+		// top's, hundreds of blocks across) stood as a slab against the sky; there
+		// the hole stays open, the near world's to fill
 		it->second.used = m_frame;
 		for (s32 c = 0; c < 4; c++) {
 			if (there[c])
 				continue;
-			if (fits(key.tile().span(), key.child(c), eye)) {
-				m_behind.emplace_back(key, c);
-				const Entry::Range &r = it->second.ranges[c];
-				m_unready += it->second.quarters[c].empty() && r.v1 > r.v0; // land there, nothing to draw it with: a gap
-			} else {
+			if (!fits(key.tile().span(), key.child(c), eye)) {
 				m_holes++;
+				continue;
 			}
+			m_behind.emplace_back(key, c);
+			const Entry::Range &r = it->second.ranges[c];
+			m_unready += it->second.quarters[c].empty() && r.v1 > r.v0; // land there, nothing to draw it with: a gap
 		}
 		return true;
-	}
-	if (eye.keep_fine && !fits(key.tile().span() * 2, key, eye)) {
-		for (s32 c = 0; c < 4; c++)
-			m_holes += !there[c];
-		return true; // its parent's too coarse to stand in: the holes stay open
 	}
 	if (it != m_tiles.end() && it->second.ready) {
 		draw.resize(mark);
@@ -426,16 +419,6 @@ bool Tiles::choose(const Key &key, const Eye &eye, std::vector<Key> &draw, std::
 		return true;
 	}
 	return false;
-}
-
-bool Tiles::fits(s32 span, const Key &hole, const Eye &eye) const
-{
-	// the span the eye would draw at the hole's distance: a tile splits while
-	// nearer than `split` of its spans past the cut (choose), so about this
-	const float d = distance(hole.tile(), eye);
-	const float seen = std::sqrt(d * d + eye.altitude * eye.altitude);
-	const float wanted = std::max((seen - eye.cut) / eye.split, (float)TILE);
-	return eye.stand_in <= 0 || (float)span <= eye.stand_in * wanted;
 }
 
 bool Tiles::install()
@@ -767,6 +750,18 @@ bool Tiles::evict()
 	}
 	m_stats.evicted(gone);
 	return gone > 0;
+}
+
+bool Tiles::fits(s32 span, const Key &hole, const Eye &eye) const
+{
+	// what the eye would draw there (choose splits a tile while nearer than
+	// `split` of its spans past the cut), Eye::stand_in times over; and anything
+	// no wider than half its distance: there a coarse cell's heights are a small
+	// angle off, and far out, whatever's built stands in (no holes in the globe)
+	const float d = distance(hole.tile(), eye);
+	const float seen = std::sqrt(d * d + eye.altitude * eye.altitude);
+	const float wanted = std::max((seen - eye.cut) / eye.split, (float)TILE);
+	return eye.stand_in <= 0 || (float)span <= std::max(eye.stand_in * wanted, seen * FAR_STAND_IN);
 }
 
 } // namespace far

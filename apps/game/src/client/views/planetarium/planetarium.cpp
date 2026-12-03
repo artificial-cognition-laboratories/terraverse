@@ -547,11 +547,9 @@ void Planetarium::update(v2u32 screen)
 	const Zooming::Motion motion = m_zooming.at(tilesEye.altitude, dt);
 	tilesEye.hurried = motion.fast;
 	tilesEye.ahead = motion.descending && !motion.fast; // (fast: the preview's built instead)
-	// any coarser tile may stand in for one not built yet (far::Eye::stand_in):
-	// the game's limit is for an eye looking across the ground, where a coarse
-	// one stood up against the sky. This one looks straight down through a lens
-	// no wider than 80°: the horizon's only in view from high up, where no
-	// tile's heights show, so there's always ground, sharpening as tiles come
+	// coarse before fine everywhere (far::Eye::stand_in), each level a step of
+	// the zoom, and any coarser tile stands in: it looks straight down, where no
+	// tile's heights stand against the sky
 	tilesEye.stand_in = 0;
 	if (!m_flight && m_target == m_tiled) {
 		// round it: what it sees is the screen, by the view's own axes in the

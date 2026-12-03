@@ -23,5 +23,5 @@ void main(void)
 	varSkirt = inVertexColor.a < 0.5 ? 1.0 : 0.0;
 	gl_Position = mWorldViewProj * inVertexPosition;
 	if (litBehind > 0.5)
-		gl_Position.z = (0.9980 + 0.0019 * clamp(gl_Position.z / gl_Position.w, -1.0, 1.0)) * gl_Position.w;
+		gl_Position.z = 0.9980 * gl_Position.w + 0.0019 * gl_Position.z; // (linear in clip space: by z / w, clamped, a triangle behind the eye was clipped wrong)
 }
