@@ -362,8 +362,12 @@ void atlasLand(Context &c)
 							block->m_rises.each([&](v3s16 rel, int) {
 								const v3s16 p = base + rel;
 								totals->rises++;
-								if (!ndef->get(map.getNode(p)).walkable || ndef->get(map.getNode(p + v3s16(0, 1, 0))).walkable)
+								if (!ndef->get(map.getNode(p)).walkable || ndef->get(map.getNode(p + v3s16(0, 1, 0))).walkable) {
+									if (totals->misplaced < 12)
+										c.say(format("LAND misplaced rise at %d %d %d: on %s under %s", p.X, p.Y, p.Z,
+												ndef->get(map.getNode(p)).name.c_str(), ndef->get(map.getNode(p + v3s16(0, 1, 0))).name.c_str()));
 									totals->misplaced++;
+								}
 							});
 						}
 				c.say(format("LAND box %s: %ld nodes", b.name.c_str(), n));

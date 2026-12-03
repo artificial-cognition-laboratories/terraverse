@@ -25,8 +25,8 @@
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/server/players/player_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
-#include "library/world/terragen/src/system/system.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/space/system/system.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include <json/json.h>
 #include <algorithm>
 #include <cmath>
@@ -210,7 +210,7 @@ std::optional<v3s16> terraGround(Server *server, int body, double lat, double lo
 std::string terraBodyName(Server *server, int body)
 {
 	const std::vector<terragen::BodyWorld> &worlds = server->bodyWorlds();
-	const terragen::System system(terragen::SystemSpec::forWorld(worlds.at(planet::Atlas::HOME).code));
+	const terragen::System system(terragen::SystemSpec::forWorld(worlds.at(planet::Atlas::HOME).code.system()));
 	return system.spec().bodies.at(worlds.at(body).system).name;
 }
 

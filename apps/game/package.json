@@ -40,6 +40,8 @@
     "sweep:motion": "python3 -I scripts/bake/motion/sweep.py",
     "pose-sheet": "bash library/figure/tools/pose-sheet.sh",
     "perf:gen": "bash tests/checks/perf-gen.sh",
+    "perf:land": "bash tests/checks/perf-land.sh",
+    "perf:flight": "bash tests/checks/perf-flight.sh",
     "perf:flora": "bun tests/checks/perf-flora/index.ts",
     "perf:planetarium": "bun tests/checks/perf-planetarium/index.ts",
     "shots:map": "bash scripts/map-shots.sh",

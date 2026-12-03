@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/world/terragen/src/system/body.h"
+#include "library/space/system/body.h"
 #include <array>
 
 /*

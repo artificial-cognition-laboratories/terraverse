@@ -10,7 +10,7 @@
 #include "library/trace/marks.h"
 #include "src/server/world/run/machines/workshop/workshop.h"
 #include "library/space/orbit/field.h"
-#include "library/world/terragen/src/system/planet.h"
+#include "library/space/system/planet.h"
 #include "src/server/game/command_book.h"
 #include "src/server/app/access/access.h"
 #include "src/server/world/state/objects/entity_sao.h"
@@ -928,7 +928,8 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 
 		// Terraverse: the planet's window follows the players
 		if (m_pager && (m_window_timer -= dtime) <= 0) {
-			m_window_timer = 1;
+			// often: a flight's lead (Pager::LEAD) is only as good as how soon it's seen
+			m_window_timer = 0.25f;
 			keepPlanetWindow();
 		}
 
@@ -2899,6 +2900,9 @@ void Server::SendBlocks(float dtime)
 		ScopeProfiler sp2(g_profiler, "Server::SendBlocks(): Collect list");
 
 		std::vector<session_t> clients = m_clients.getClientIDs();
+		// Terraverse: what emerge makes first (sprint 141; with no one here, the last kept)
+		if (std::vector<Focus::Eye> eyes = Focus::playersOf(*m_env); !eyes.empty())
+			m_emerge->focus.see(std::move(eyes));
 
 		ClientInterface::AutoLock clientlock(m_clients);
 		for (const session_t client_id : clients) {
@@ -4915,10 +4919,20 @@ void Server::keepPlanetWindow()
 			continue;
 		const v3f p = sao->getBasePosition() / BS;
 		const planet::Atlas::Node n = planet::Atlas::moverNode(p.X, p.Y, p.Z);
-		const std::optional<planet::Atlas::Cell> c = m_atlas->cell(n);
-		if (!c) // in seam (between slots, above the sky): no ground to keep
+		// above the sky, the column under them, as their mover charts it: flying high
+		// kept nothing, and the next tile never came
+		const std::optional<planet::Atlas::Node> under = m_atlas->charted(n);
+		const std::optional<planet::Atlas::Cell> c = under ? m_atlas->cell(*under) : std::nullopt;
+		if (!c) {
+			// in the seam: a mover held past its tile's edge till the next tile comes. Kept
+			// where it last was (Pager::Point): skipped, the tile it waited for never came
+			points.push_back({ player->getName(), std::nullopt });
 			continue;
-		points.push_back({ c->body, m_atlas->body(c->body).centre(*c) });
+		}
+		// where they are, not their column's top: high up, the columns lean off the
+		// ground under them, and that's what their mover steps into (Atlas::carry)
+		points.push_back({ player->getName(),
+				planet::Pager::Where{ c->body, *m_atlas->point(*under, p.X, p.Y + planet::Atlas::UP, p.Z) } });
 		// where they are on which body, for when they're back (emergePlayer)
 		sao->getMeta().setString("planet_cell", m_body_worlds.at(c->body).id + " " +
 				std::to_string(m_atlas->regionNumber(c->body, c->region, c->index)) + " " +

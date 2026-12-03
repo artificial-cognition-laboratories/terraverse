@@ -89,7 +89,7 @@ terra::Blocks blocks()
 
 struct Land
 {
-	terragen::World world{ terragen::WorldCode::decode("TF26.dGVycmE") };
+	terragen::World world{ terragen::WorldCode::decode("TF27.dGVycmE") };
 	planet::Atlas atlas = planet::Atlas::resident(ATLAS);
 	terra::Blocks b = blocks();
 	terra::Columns columns{ world, b, WATER_LEVEL, atlas, planet::Atlas::HOME };
@@ -98,7 +98,7 @@ struct Land
 	terra::Column at(s32 x, s32 z) const
 	{
 		const s32 size = world.code().size, half = size / 2;
-		return columns.atPlace(terragen::World::place(terragen::ratio((((x + half) % size) + size) % size, size),
+		return columns.atPlace(terragen::map::place(terragen::ratio((((x + half) % size) + size) % size, size),
 				terragen::ratio(half - z, size)));
 	}
 	// a grid river's column along a few parallels, wide enough to have banks

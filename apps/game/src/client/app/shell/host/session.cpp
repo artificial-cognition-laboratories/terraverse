@@ -7,7 +7,7 @@
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/world/player/body.h"
 #include "src/client/world/session/client.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/views/preview/preview.h"
@@ -327,7 +327,7 @@ planetarium::Planetarium::Opts Session::world(int body) const
 	if (!m_system) {
 		const terragen::WorldCode code = terragen::WorldCode::decode(horizon->code);
 		m_year = code.year;
-		m_system = std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(code));
+		m_system = std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(code.system()));
 		m_palette = far::Palette::live(m_client->ndef(), m_client->tsrc(), far::blocksIn(horizon->content));
 	}
 	return { *atlas, *horizon, *m_palette, m_system, body };

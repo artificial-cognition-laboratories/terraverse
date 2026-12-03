@@ -6,7 +6,7 @@
 #include "src/shared/platform/system/porting.h"
 #include "library/world/rivers/basin.h"
 #include "library/world/rivers/rivers.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include "library/world/terragen/src/base/sphere.h"
 #include "library/world/terragen/src/world.h"
 #include "library/world/weather/weather.h"
@@ -135,7 +135,7 @@ void TestRivers::testSaves()
 void TestRivers::testWeatherFillsRivers()
 {
 	static const matter::Matter table = matter::Matter::load(porting::path_share + DIR_DELIM "matter");
-	terragen::World world(terragen::WorldCode::decode("TF26.dGVycmE"));
+	terragen::World world(terragen::WorldCode::decode("TF27.dGVycmE"));
 	const terragen::Grid &grid = world.grid();
 	const terragen::Sphere &sphere = terragen::gridSphere();
 	std::optional<Network> net;

@@ -14,8 +14,8 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
 #include "src/client/views/game/far/bake/palette.h"
-#include "library/world/terragen/src/system/planet.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/space/system/planet.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include <ICameraSceneNode.h>
 #include <ISceneManager.h>
 #include <IVideoDriver.h>
@@ -27,7 +27,7 @@ namespace planetarium {
 static SystemLayer::Opts layerFor(const planet::Atlas &atlas, const far::Horizon &horizon, int body)
 {
 	auto system = std::make_shared<const terragen::System>(
-			terragen::SystemSpec::forWorld(terragen::WorldCode::decode(horizon.code)));
+			terragen::SystemSpec::forWorld(terragen::WorldCode::decode(horizon.code).system()));
 	const size_t focus = systemIndex(atlas, horizon, *system, body);
 	return { system, focus, atlas.body(body).params().radius / system->radius(focus), false, false };
 }

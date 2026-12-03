@@ -113,6 +113,8 @@ impl Runner {
         let mut out = std::fs::File::create(&log).context(|| format!("creating {}", log.display()))?;
         writeln!(out, "{LOG_HEADER}{id}").context(|| format!("writing {}", log.display()))?;
         let err = out.try_clone().context(|| format!("opening {}", log.display()))?;
+        // what it was doing, for when it dies unasked: a SIGKILL leaves it nothing else (blackbox.rs)
+        let boxed = crate::blackbox::path(&log);
 
         let mut command = tokio::process::Command::new(&entry);
         if let Some(appdir) = std::env::var_os("APPDIR") {
@@ -144,6 +146,7 @@ impl Runner {
             // the game points at the launcher for versions (release/release.h: launched)
             .env("TERRAVERSE_LAUNCHER", "1")
             .env("TERRAVERSE_PROFILE", &profile)
+            .env(crate::blackbox::ENV, &boxed)
             .stdin(Stdio::null())
             .stdout(Stdio::from(out))
             .stderr(Stdio::from(err))
@@ -164,7 +167,16 @@ impl Runner {
         tauri::async_runtime::spawn(async move {
             let status = child.wait().await;
             let code = match &status {
-                Ok(status) => exit_code(status),
+                Ok(status) => {
+                    // how it died and what it was doing, at the end of its session's log
+                    if let Some(verdict) = crate::blackbox::verdict(&boxed, status) {
+                        let written = std::fs::OpenOptions::new().append(true).open(&log).and_then(|mut f| writeln!(f, "{verdict}"));
+                        if let Err(e) = written {
+                            eprintln!("launcher: couldn't add how the game ended to {}: {e}", log.display());
+                        }
+                    }
+                    exit_code(status)
+                }
                 Err(e) => {
                     eprintln!("launcher: lost the game: {e}");
                     -1

@@ -25,6 +25,8 @@ public:
 	void testPagerSkipsWhatsInUse();
 	void testPagerFull();
 	void testPagerKeepsRoundPlayers();
+	void testPagerLeadsAFlight();
+	void testPagerKeepsWhereTheyWere();
 	void testBlocksFollowTheirTile();
 };
 
@@ -36,6 +38,8 @@ void TestPlanetWindow::runTests(IGameDef *gamedef)
 	TEST(testPagerSkipsWhatsInUse);
 	TEST(testPagerFull);
 	TEST(testPagerKeepsRoundPlayers);
+	TEST(testPagerLeadsAFlight);
+	TEST(testPagerKeepsWhereTheyWere);
 	TEST(testBlocksFollowTheirTile);
 }
 
@@ -75,8 +79,8 @@ void TestPlanetWindow::testPagerFillsThenTakesOut()
 	UASSERTEQ(size_t, w.moved.size(), (size_t)SLOTS);
 	// needing a tile again keeps it
 	UASSERTEQ(int, pager.need(nth(0), 10), 0);
-	// past HOLD: the one needed longest ago goes (tile 1, slot 1: 0 was needed again)
-	const double later = 10 + planet::Pager::HOLD - 1;
+	// the one needed longest ago goes (tile 1, slot 1: 0 was needed again)
+	const double later = 10;
 	UASSERTEQ(int, pager.need(nth(SLOTS), later + 1), 1);
 	UASSERT(w.emptied.back() == 1);
 	UASSERT(!a.slotOf(nth(1)));
@@ -102,8 +106,8 @@ void TestPlanetWindow::testPagerFull()
 	Watched w;
 	planet::Pager pager(a, w.hooks());
 	for (int n = 0; n < SLOTS; n++)
-		pager.need(nth(n), 0);
-	// every tile needed a moment ago
+		pager.need(nth(n), 1);
+	// every tile needed now
 	EXCEPTION_CHECK(std::runtime_error, pager.need(nth(SLOTS), 1));
 	// and none taken out
 	UASSERT(w.emptied.empty());
@@ -116,12 +120,71 @@ void TestPlanetWindow::testPagerKeepsRoundPlayers()
 	planet::Pager pager(a, w.hooks());
 	const double lon = 97.5 * M_PI / 180, r = EARTH.radius;
 	const terragen::Atlas::Vec here{ r * std::cos(lon), 0, r * std::sin(lon) };
-	pager.keep({ { Atlas::HOME, here } }, 0);
+	pager.keep({ { "p", planet::Pager::Where{ Atlas::HOME, here } } }, 0);
 	const Atlas::Cell c(Atlas::HOME, a.body(planet::Atlas::HOME).locate(here));
 	UASSERT(a.slotOf(a.tileOf(c)));
 	// the player's ground has a node, and it's the cell
 	UASSERT(*a.cell(a.node(c)) == c);
 	UASSERT(a.tiles().size() >= 1 && a.tiles().size() <= 4);
+}
+
+// Flying east at 2000 blocks a second: the tiles where it'll be in 4 s are in already,
+// and a jump (faster than any flight) isn't led.
+void TestPlanetWindow::testPagerLeadsAFlight()
+{
+	Atlas a(EARTH);
+	Watched w;
+	planet::Pager pager(a, w.hooks());
+	const double r = EARTH.radius;
+	const auto east = [&](double blocks) {
+		const double lon = 97.5 * M_PI / 180 + blocks / r;
+		return terragen::Atlas::Vec{ r * std::cos(lon), 0, r * std::sin(lon) };
+	};
+	const auto kept = [&](double blocks) {
+		return a.slotOf(a.tileOf(Atlas::Cell(Atlas::HOME, a.body(Atlas::HOME).locate(east(blocks))))).has_value();
+	};
+	pager.keep({ { "flier", planet::Pager::Where{ Atlas::HOME, east(0) } } }, 0);
+	UASSERT(!kept(2000 + 2000 * 4));
+	pager.keep({ { "flier", planet::Pager::Where{ Atlas::HOME, east(2000) } } }, 1);
+	UASSERT(kept(2000 + 2000 * 2));
+	UASSERT(kept(2000 + 2000 * 4));
+	// an orbit's 8000 a second: led all along its way, not just at its ends
+	pager.keep({ { "orbit", planet::Pager::Where{ Atlas::HOME, east(500000) } } }, 0);
+	pager.keep({ { "orbit", planet::Pager::Where{ Atlas::HOME, east(508000) } } }, 1);
+	for (double s = 0.5; s <= 4; s += 0.5)
+		UTEST(kept(508000 + 8000 * s), "%.1f s along an orbit's way: not kept", s);
+	// a jump: kept where it lands, nothing led from it
+	pager.keep({ { "flier", planet::Pager::Where{ Atlas::HOME, east(200000) } } }, 2);
+	UASSERT(kept(200000));
+	UASSERT(!kept(200000 + 198000 * 2));
+}
+
+// A player in the seam (a mover held past its tile's edge till the next comes) has no
+// point: kept where they last were, led on as they were going. (Skipped, the tile they
+// waited for never came: an orbit stopped dead, 2026-12-02.)
+void TestPlanetWindow::testPagerKeepsWhereTheyWere()
+{
+	Atlas a(EARTH);
+	Watched w;
+	planet::Pager pager(a, w.hooks());
+	const double r = EARTH.radius;
+	const auto east = [&](double blocks) {
+		const double lon = 97.5 * M_PI / 180 + blocks / r;
+		return terragen::Atlas::Vec{ r * std::cos(lon), 0, r * std::sin(lon) };
+	};
+	const auto kept = [&](double blocks) {
+		return a.slotOf(a.tileOf(Atlas::Cell(Atlas::HOME, a.body(Atlas::HOME).locate(east(blocks))))).has_value();
+	};
+	pager.keep({ { "flier", planet::Pager::Where{ Atlas::HOME, east(0) } } }, 0);
+	pager.keep({ { "flier", planet::Pager::Where{ Atlas::HOME, east(2000) } } }, 1);
+	// every tile let go of (as if the window had moved on), then the flier's in the seam
+	const auto window = a.window();
+	for (int s = 0; s < (int)window.size(); s++)
+		if (window[s])
+			a.put(s, std::nullopt);
+	pager.keep({ { "flier", std::nullopt } }, 2);
+	UASSERT(kept(2000));
+	UASSERT(kept(2000 + 2000 * 4));
 }
 
 // A block saved while its tile is in one slot loads from another; seam

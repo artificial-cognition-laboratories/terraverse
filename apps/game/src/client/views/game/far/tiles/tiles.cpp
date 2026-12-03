@@ -4,7 +4,7 @@
 #include "src/client/views/game/far/tiles/tiles.h"
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/tiles/workers.h"
-#include "src/client/views/game/far/tiles/preview.h"
+#include "src/client/views/game/far/tiles/order.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
@@ -165,17 +165,16 @@ void Tiles::choose(const Eye &eye)
 			want.emplace_back(first, Key(root));
 	}
 	m_pending = want.size(); // (what's asked for ahead isn't: the view's complete without it)
-	if (eye.hurried) { // passing through: a coarse preview of what's wanted (tiles/preview.h)
+	{ // in the order they're built (order.h): a preview passing through, else nearest first with stand-ins
 		std::vector<std::pair<float, TileKey>> wanted;
 		for (const auto &[priority, key] : want)
 			wanted.emplace_back(priority, key.tile());
 		want.clear();
-		for (const auto &[priority, key] : preview::of(wanted, m_tiling, [&](const TileKey &k) {
+		for (const auto &[priority, key] : order::of(wanted, m_tiling, eye, [&](const TileKey &k) {
 				auto it = m_tiles.find(Key(k));
 				return it != m_tiles.end() && it->second.ready; }))
 			want.emplace_back(priority, Key(key));
 	}
-	std::sort(want.begin(), want.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 	std::sort(m_ahead.begin(), m_ahead.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 	for (const auto &a : m_ahead)
 		want.push_back(a); // after all that's needed now
@@ -345,11 +344,11 @@ bool Tiles::choose(const Key &key, const Eye &eye, std::vector<Key> &draw, std::
 			const double to[3] = { m.x - eye.at.x, m.y - eye.at.y, m.z - eye.at.z };
 			const double len = std::max(1.0, std::hypot(to[0], to[1], to[2]));
 			const double ahead = (to[0] * eye.heading.x + to[1] * eye.heading.y + to[2] * eye.heading.z) / len;
-			// by distance in its own spans, so coarse tiles come before fine ones
-			// at the same place: a missing tile's stand-in is then its parent,
-			// not an ancestor kilometres wide (flying fast, hundreds wanted at
-			// once, the flat planes that flickered were those ancestors)
-			want.emplace_back(d * (float)(1 - 0.6 * ahead) / (float)key.tile().span(), key);
+			// a limited stand-in (the game's): by blocks, nearest first, its stand-ins
+			// put before it (order.h). Any stand-in (the Planetarium's, zooming): by its
+			// own spans, coarse before fine everywhere, each level a step of the zoom
+			const float away = d * (float)(1 - 0.6 * ahead);
+			want.emplace_back(eye.stand_in > 0 ? away : away / (float)key.tile().span(), key);
 		}
 		// meanwhile, finer tiles from before, if all of them are there
 		size_t mark = draw.size();

@@ -3,7 +3,7 @@
 // `perf_flight`, views/game/flight), and the frames' report it writes read back, as
 // `bun perf:flora`. Each run's a line in .output/perf/flora.jsonl, shown beside the
 // last like it.
-//   [CODE=TF26.dGVycmE] [CPUS=8] bun perf:flora
+//   [CODE=TF27.dGVycmE] [CPUS=8] bun perf:flora
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -12,10 +12,10 @@ const root = (await Bun.$`git rev-parse --show-toplevel`.text()).trim()
 const env = process.env
 const opts = {
     // the default size; its spawn stands in woods
-    code: env.CODE ?? "TF26.dGVycmE",
+    code: env.CODE ?? "TF27.dGVycmE",
     cpus: cores(env.CPUS),
 }
-// the atlas for TF26's size (16384 round), as check:terragen lays it
+// the atlas for TF27's size (16384 round), as check:terragen lays it
 const ATLAS = "atlas-v2 radius=2607.5945876176133 segments=24 capLatitude=85 core=651.8986469044033 rounding=0.95 height=256"
 // the plants' own zones and counters, beside the frame
 const ZONES = ["Plants render", "Plants scan", "Plants update", "Plants bend", "Draw world", "Client: receive"]

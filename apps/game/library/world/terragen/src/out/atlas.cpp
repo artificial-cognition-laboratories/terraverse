@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/world/terragen/src/out/atlas.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <iomanip>
 #include <limits>
@@ -24,6 +25,10 @@ constexpr double NONE = std::numeric_limits<double>::infinity();
 // A cell further than this inside its territory (blocks, from its centre)
 // is wholly in it: a cell's half diagonal is under 0.9.
 constexpr double CLEAR = 0.9;
+// how much faster than a step's length the clearance can change along a column, at most,
+// with room to spare (the caps' and the edges' arcs grow with the radius: by up to their
+// angle, under 1.5, a block of height)
+constexpr double SLOPE = 4;
 
 Vec operator+(Vec a, Vec b) { return { a.x + b.x, a.y + b.y, a.z + b.z }; }
 Vec operator-(Vec a, Vec b) { return { a.x - b.x, a.y - b.y, a.z - b.z }; }
@@ -301,7 +306,39 @@ Atlas::Cell Atlas::owner(const Vec &p) const
 // (locate), so every cell has faces to meet its neighbours with.
 bool Atlas::exists(const Cell &c) const
 {
-	return retained(c) > 0;
+	// (sprint 141: asked of every node a map chunk makes, and nearly every one's thousands
+	// of blocks inside its territory. The last column's clearance is kept: a cell k layers
+	// from it is surely in when what it was clear by, less SLOPE of its column's own
+	// steps a layer, still clears CLEAR — the distance is a signed distance along the
+	// surface, a step's change at most its step's length and its height's share of an arc)
+	struct Last
+	{
+		uint64_t atlas = 0; // whose (copies share it: the same planet)
+		Region region = Region::Core;
+		int index = 0;
+		int64_t i = 0, j = 0, k = 0;
+		double clear = 0, step = 0; // blocks; and per layer, the bound on its change
+	};
+	thread_local Last last;
+	if (c.region != Region::Core && c.k >= m_params.height)
+		return false;
+	if (last.atlas == m_kept->id && last.region == c.region && last.index == c.index && last.i == c.i && last.j == c.j &&
+			last.clear - last.step * (double)std::abs(c.k - last.k) >= CLEAR)
+		return true;
+	const Vec here = centre(c);
+	const double d = inside(c.region, c.index, here);
+	last = { m_kept->id, c.region, c.index, c.i, c.j, c.k, d, SLOPE * length(at(c, 0, 0, 1) - here) };
+	if (d >= CLEAR)
+		return true;
+	if (d <= -CLEAR)
+		return false;
+	return retained(c) > 0; // (a cut cell: sampled)
+}
+
+uint64_t Atlas::Kept::nextId()
+{
+	static std::atomic<uint64_t> next{ 1 };
+	return next++;
 }
 
 double Atlas::retained(const Cell &c) const

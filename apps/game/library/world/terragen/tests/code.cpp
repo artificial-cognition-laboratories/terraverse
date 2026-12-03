@@ -6,7 +6,7 @@
 // Codes produced by the page's encodeWorldCode (ui/src/worldgen/config.ts).
 TEST_CASE("DecodeDefaults")
 {
-	WorldCode w = WorldCode::decode("TF26.YWJj");
+	WorldCode w = WorldCode::decode("TF27.YWJj");
 	REQUIRE_EQ(std::string(w.seed), "abc");
 	REQUIRE_EQ(int(w.size), 16384); // as ui/src/worldgen/config.ts DEFAULTS
 	REQUIRE_EQ(std::string(w.star->id), "G");
@@ -21,7 +21,7 @@ TEST_CASE("DecodeParams")
 {
 	// size 1 (62832 round: radius 10k), red dwarf, continents 6, tilt 40,
 	// everything else default
-	WorldCode w = WorldCode::decode("TF26.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ");
+	WorldCode w = WorldCode::decode("TF27.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ");
 	REQUIRE_EQ(int(w.size), 62832);
 	REQUIRE_EQ(std::string(w.star->id), "M");
 	REQUIRE_EQ(int(w.continents), 6);
@@ -35,8 +35,8 @@ TEST_CASE("DecodeRejects")
 	REQUIRE_THROWS_AS(WorldCode::decode("TF1.YWJj"), CodeError); // an older generator: refused, not reinterpreted
 	REQUIRE_THROWS_AS(WorldCode::decode("TF2.YWJj"), CodeError); // before plates and geology: refused too
 	REQUIRE_THROWS_AS(WorldCode::decode("TF9."), CodeError);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF26.YWJj.AACAqoCAAA"), CodeError);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF26.YW*j"), CodeError);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF27.YWJj.AACAqoCAAA"), CodeError);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF27.YW*j"), CodeError);
 }
 
 TEST_CASE("Trig")
@@ -61,11 +61,11 @@ TEST_CASE("NoiseOnTheSphere")
 	// across the east–west seam it carries on, and at a pole every
 	// longitude is one place
 	for (fix v = ONE / 16; v < ONE; v += ONE / 7)
-		REQUIRE(near(fbm(World::place(0, v), 1234, 5, 6, HALF), fbm(World::place(ONE - 1, v), 1234, 5, 6, HALF), ONE / 64));
+		REQUIRE(near(fbm(map::place(0, v), 1234, 5, 6, HALF), fbm(map::place(ONE - 1, v), 1234, 5, 6, HALF), ONE / 64));
 	for (fix u = 0; u < ONE; u += ONE / 9) {
 		// (cos 90° in fixed point is a hair over 0: the same place within a unit)
-		REQUIRE(near(noise(World::place(u, 0), 99, 3), noise(World::place(0, 0), 99, 3), ONE / 1024));
-		REQUIRE(near(noise(World::place(u, ONE), 99, 3), noise(World::place(0, ONE), 99, 3), ONE / 1024));
+		REQUIRE(near(noise(map::place(u, 0), 99, 3), noise(map::place(0, 0), 99, 3), ONE / 1024));
+		REQUIRE(near(noise(map::place(u, ONE), 99, 3), noise(map::place(0, ONE), 99, 3), ONE / 1024));
 	}
 }
 

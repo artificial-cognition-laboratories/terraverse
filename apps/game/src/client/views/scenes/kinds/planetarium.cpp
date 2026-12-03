@@ -10,7 +10,7 @@
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/bridge/loading.h"
 #include "library/world/terragen/src/base/progress.h"
-#include "library/world/terragen/src/system/body.h"
+#include "library/space/system/body.h"
 #include "src/shared/util/text/base64.h"
 #include <IEventReceiver.h>
 #include <IVideoDriver.h>

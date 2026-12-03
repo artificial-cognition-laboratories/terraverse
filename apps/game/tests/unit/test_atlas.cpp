@@ -37,6 +37,7 @@ public:
 	void testNeighboursAgree();
 	void testOneGridDown();
 	void testLayersAreSpheres();
+	void testExistsAlongColumns();
 };
 
 static TestAtlas g_test_instance;
@@ -90,6 +91,7 @@ void TestAtlas::runTests(IGameDef *gamedef)
 	TEST(testNeighboursAgree);
 	TEST(testOneGridDown);
 	TEST(testLayersAreSpheres);
+	TEST(testExistsAlongColumns);
 }
 
 void TestAtlas::testCodeRoundTrip()
@@ -309,5 +311,30 @@ void TestAtlas::testLayersAreSpheres()
 							(long long)k, off);
 				}
 		}
+	}
+}
+
+// exists() keeps the last column's clearance (sprint 141): asked up a column and down it
+// again, as the map generator asks, it says what the cell's own retained volume says,
+// near the edges and the caps and the core as anywhere
+void TestAtlas::testExistsAlongColumns()
+{
+	for (const Atlas::Params &p : { dev(), moon(), kerbin() }) {
+		const Atlas a(p);
+		std::mt19937 rng(11);
+		int bad = 0, asked = 0;
+		for (const Atlas::Grid &g : a.grids())
+			for (int n = 0; n < 60; n++) {
+				const int64_t i = std::uniform_int_distribution<int64_t>(g.low[0], g.high[0])(rng);
+				const int64_t j = std::uniform_int_distribution<int64_t>(g.low[1], g.high[1])(rng);
+				const int64_t lo = g.low[2], hi = std::min<int64_t>(g.high[2], g.low[2] + 4000);
+				for (const int64_t from : { lo, hi })
+					for (int64_t k = from; from == lo ? k <= hi : k >= lo; k += from == lo ? 1 : -1) {
+						const Atlas::Cell cell{ g.region, g.index, i, j, k };
+						asked++;
+						bad += a.exists(cell) != (a.retained(cell) > 0 && (g.region == Region::Core || k < p.height));
+					}
+			}
+		UTEST(bad == 0, "%d of %d cells up and down columns told wrong", bad, asked);
 	}
 }

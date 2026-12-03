@@ -4,7 +4,7 @@
 #include "library/world/terragen/tests/support.h"
 
 // As the page's encodeWorldCode writes them: an Earth at 2 AU, a moon called Mún.
-static const char *const PAGE_BODIES = "TF26.YWJj.AAKAqoCAAG1mgICAgICAgICCVQ.AgVlYXJ0aAVFYXJ0aFCkxf8DaAkAACIrA1mZgAMuAW0ETcO6bqq7zAAAkTeAwdFWDU0aGvsO";
+static const char *const PAGE_BODIES = "TF27.YWJj.AAKAqoCAAG1mgICAgICAgICCVQ.AgVlYXJ0aAVFYXJ0aFCkxf8DaAkAACIrA1mZgAMuAW0ETcO6bqq7zAAAkTeAwdFWDU0aGvsO";
 
 TEST_CASE("Spin")
 {
@@ -66,7 +66,7 @@ TEST_CASE("Spin")
 TEST_CASE("HomeFollowsCard")
 {
 	// the default world is Earth's, with nothing pushing its climate
-	const WorldCode earth = WorldCode::decode("TF26.dGVycmE");
+	const WorldCode earth = WorldCode::decode("TF27.dGVycmE");
 	REQUIRE(earth.processes.warming == 0);
 	REQUIRE((earth.processes.water && earth.processes.life && earth.processes.regime == Regime::Plates));
 
@@ -104,7 +104,7 @@ TEST_CASE("HomeFollowsCard")
 	REQUIRE_EQ(std::string(worlds[0].id), "moon");
 	REQUIRE(std::any_of(worlds.begin(), worlds.end(), [](const BodyWorld &b) { return b.id == "earth"; }));
 	REQUIRE(worlds[0].surroundings.pressure == 0);
-	const System sys(SystemSpec::forWorld(there));
+	const System sys(SystemSpec::forWorld(there.system()));
 	REQUIRE(std::abs(sys.year() - 365.25) < 1);
 
 	// a giant can't be stood on: refused, not built
@@ -117,13 +117,13 @@ TEST_CASE("HomeFollowsCard")
 	for (int kind : { 1, 2, 3 }) {
 		int living = 0;
 		for (int seed = 0; seed < 50; seed++) {
-			WorldCode c = WorldCode::decode("TF26.dGVycmE");
+			WorldCode c = WorldCode::decode("TF27.dGVycmE");
 			c.seed_hash = seed * 2654435761u;
 			c.style = SystemStyle::SunLike;
 			c.star = &STARS[kind];
 			c.star_mass = STARS[kind].mass;
 			c.age = std::min(c.age, lifetime(c.star_mass));
-			const System s{ SystemSpec::forWorld(c) };
+			const System s{ SystemSpec::forWorld(c.system()) };
 			const BodyCard &home = s.cards()[s.playable()];
 			if (home.ocean && home.kind == Kind::Temperate)
 				living++;
@@ -143,7 +143,7 @@ TEST_CASE("EveryBodysLand")
 		throw std::logic_error("no moon to stand on");
 	};
 	const WorldCode usual = moonOf(SystemSpec::home());
-	REQUIRE(usual.mountains == WorldCode::decode("TF26.dGVycmE").mountains);
+	REQUIRE(usual.mountains == WorldCode::decode("TF27.dGVycmE").mountains);
 
 	// a slider reaches the moon's own land, and nothing else's
 	LandBytes high = defaultLand();
@@ -201,19 +201,19 @@ TEST_CASE("Stars" * doctest::test_suite("slow"))
 	REQUIRE(poor.metal < ours.metal);
 
 	// as the page encodes them (ui/src/worldgen/config.ts): the star's whole description
-	const WorldCode oh = WorldCode::decode("TF26.YWJj.AQa1VQVAAG1mgICAgICAgICCVQ");
+	const WorldCode oh = WorldCode::decode("TF27.YWJj.AQa1VQVAAG1mgICAgICAgICCVQ");
 	REQUIRE_EQ(std::string(oh.star->id), "O");
 	REQUIRE(near(oh.star_mass, toFix(40), ONE / 8));
 	REQUIRE(oh.metallicity == -HALF);
 	REQUIRE((oh.age >= ratio(2, 1000) && oh.age <= lifetime(oh.star_mass))); // however it rounds
 	REQUIRE(oh.activity == ONE / 4);
-	System{ SystemSpec::forWorld(oh) };
+	System{ SystemSpec::forWorld(oh.system()) };
 
 	// a system from the seed: its own, the same every time, in the model's range
-	WorldCode a = WorldCode::decode("TF26.YWJj.AAKAqoCAAW1mgICAgICAgICCVQ");
+	WorldCode a = WorldCode::decode("TF27.YWJj.AAKAqoCAAW1mgICAgICAgICCVQ");
 	WorldCode b = a;
 	b.seed_hash ^= 77;
-	const SystemSpec one = SystemSpec::generate(a), again = SystemSpec::generate(a), other = SystemSpec::generate(b);
+	const SystemSpec one = SystemSpec::generate(a.system()), again = SystemSpec::generate(a.system()), other = SystemSpec::generate(b.system());
 	REQUIRE(one.bodies.size() == again.bodies.size());
 	for (size_t i = 0; i < one.bodies.size(); i++) {
 		REQUIRE_EQ(std::string(one.bodies[i].name), std::string(again.bodies[i].name));
@@ -233,12 +233,12 @@ TEST_CASE("Stars" * doctest::test_suite("slow"))
 				c.star = &STARS[kind];
 				c.star_mass = STARS[kind].mass;
 				c.age = std::min(c.age, lifetime(c.star_mass));
-				const System made{ SystemSpec::forWorld(c) };
+				const System made{ SystemSpec::forWorld(c.system()) };
 				REQUIRE(!made.cards()[made.playable()].giant);
 			}
 
 	// the page's bodies (bodyBytes): one planet, one moon
-	const SystemSpec read = SystemSpec::forWorld(WorldCode::decode(PAGE_BODIES));
+	const SystemSpec read = SystemSpec::forWorld(WorldCode::decode(PAGE_BODIES).system());
 	REQUIRE(read.bodies.size() == 2);
 	REQUIRE_EQ(std::string(read.bodies[1].name), "Mún");
 	REQUIRE(read.bodies[1].causes.parent == 0);

@@ -455,6 +455,8 @@ add_subdirectory(${GAME_DIR}/src/server/world/generate ${CMAKE_CURRENT_BINARY_DI
 if(BUILD_UNITTESTS) # (first: the libraries below declare their tests with its library_test)
 	add_subdirectory(${GAME_DIR}/tests/library ${CMAKE_CURRENT_BINARY_DIR}/library_tests)
 endif()
+add_subdirectory(${GAME_DIR}/library/fixed ${CMAKE_CURRENT_BINARY_DIR}/fixed)
+add_subdirectory(${GAME_DIR}/library/space/system ${CMAKE_CURRENT_BINARY_DIR}/space_system)
 add_subdirectory(${GAME_DIR}/library/world/terragen ${CMAKE_CURRENT_BINARY_DIR}/terragen)
 add_subdirectory(${GAME_DIR}/library/life/flora ${CMAKE_CURRENT_BINARY_DIR}/flora)
 
@@ -463,6 +465,7 @@ add_subdirectory(${GAME_DIR}/library/life/flora ${CMAKE_CURRENT_BINARY_DIR}/flor
 # plants): kept far tiles, and their plants' shapes, are named by it
 file(GLOB_RECURSE far_tile_SRCS
 	"${GAME_DIR}/library/world/terragen/src/*.cpp" "${GAME_DIR}/library/world/terragen/src/*.h"
+	"${GAME_DIR}/library/fixed/*" "${GAME_DIR}/library/space/system/*"
 	"${GAME_DIR}/src/server/world/generate/place/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/place/terra_*.h" "${GAME_DIR}/src/server/world/generate/land/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/land/terra_*.h"
 	"${GAME_DIR}/src/server/world/generate/land/atlas_land.*" "${GAME_DIR}/library/world/planet/atlas.*"
 	"${GAME_DIR}/library/life/flora/*.cpp" "${GAME_DIR}/library/life/flora/*.h" "${GAME_DIR}/library/life/flora/*/*.cpp" "${GAME_DIR}/library/life/flora/*/*.h"
@@ -581,6 +584,7 @@ set(common_SRCS
 	shared/game/content/content_mapnode.cpp
 	shared/platform/settings/defaultsettings.cpp
 	server/world/load/emerge.cpp
+	server/world/load/focus.cpp
 	shared/game/environment/environment.cpp
 	shared/platform/system/filesys.cpp
 	shared/platform/system/gettext.cpp
@@ -599,6 +603,10 @@ set(common_SRCS
 	shared/platform/system/porting.cpp
 	shared/platform/system/spawn.cpp
 	shared/platform/system/crash.cpp
+	shared/platform/system/blackbox/blackbox.cpp
+	shared/platform/system/blackbox/measure.cpp
+	shared/platform/system/blackbox/tail.cpp
+	shared/platform/system/blackbox/writer.cpp
 	shared/map/raycast.cpp
 	shared/map/voxel/reflowscan.cpp
 	shared/game/objects/remoteplayer.cpp

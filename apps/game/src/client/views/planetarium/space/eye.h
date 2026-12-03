@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/base/irrlichttypes_bloated.h"
-#include "library/world/terragen/src/system/system.h"
+#include "library/space/system/system.h"
 #include <matrix4.h>
 #include <chrono>
 #include <optional>

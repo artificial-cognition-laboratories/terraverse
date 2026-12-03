@@ -24,6 +24,7 @@ set(far_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/tiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/stats.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/preview.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/tiles/order.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/workers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/budget.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/view.cpp

@@ -4,6 +4,7 @@
 #include "tests/unit/test.h"
 
 #include "library/world/planet/atlas.h"
+#include "library/world/planet/pager.h"
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -44,6 +45,10 @@ public:
 	void testStepsBetweenSlots();
 	void testTilesNear();
 	void testCellsAroundAsked();
+	void testRimWaitsForItsNeighbour();
+	void testOrbitKeepsWhatsUnderIt();
+	void testTilesNearFromHighUp();
+	void testTilesNearHaveTheTopLayer();
 };
 
 static TestPlanetAtlas g_test_instance;
@@ -115,6 +120,10 @@ void TestPlanetAtlas::runTests(IGameDef *gamedef)
 	TEST(testStepsBetweenSlots);
 	TEST(testTilesNear);
 	TEST(testCellsAroundAsked);
+	TEST(testRimWaitsForItsNeighbour);
+	TEST(testOrbitKeepsWhatsUnderIt);
+	TEST(testTilesNearFromHighUp);
+	TEST(testTilesNearHaveTheTopLayer);
 }
 
 namespace {
@@ -753,5 +762,120 @@ void TestPlanetAtlas::testCellsAroundAsked()
 					}
 		}
 		UASSERT(seams > blocks / 4); // most of them over a seam: where it's worth asking
+	}
+}
+
+/*
+	A block at a tile's edge, its neighbour tile not paged in yet: its rim has
+	nothing across there for now (the mesh preparer ended the game on it,
+	2026-12-02), and once the neighbour's in, the rim reaches into it.
+*/
+void TestPlanetAtlas::testRimWaitsForItsNeighbour()
+{
+	Atlas a(BIG);
+	const Atlas::Cell c(Atlas::HOME, a.body(planet::Atlas::HOME).locate(middle()));
+	const Atlas::TileId t = a.tileOf(c);
+	const Atlas::TileId east{ t.body, t.region, t.ti + 1, t.tj };
+	a.put(10, t);
+	const Atlas::Cell last(c.body, { c.region, c.index, (int64_t)t.ti * Atlas::TILE + Atlas::TILE - 1, c.j, -2 });
+	const Atlas::Block block = Atlas::blockOf(a.node(last));
+	const auto inSlot = [&](int slot) {
+		size_t n = 0;
+		for (const Atlas::RimNode &r : a.rim(block))
+			for (const Atlas::Node &across : r.across)
+				n += Atlas::slotAt(across) == slot;
+		return n;
+	};
+	a.prepare(block); // threw: "cell's tile isn't in the window"
+	for (const Atlas::RimNode &r : a.rim(block))
+		for (const Atlas::Node &across : r.across)
+			UASSERT(a.cell(across));
+	a.put(140, east);
+	UASSERT(inSlot(140) > 0);
+}
+
+/*
+	High over the land (an orbit), the tiles kept round a mover's point on the
+	planet are the ones its carry steps into: the server kept them round its
+	column's top cell (an orbit met tiles never paged in, 2026-12-02; whether
+	that was why isn't shown yet: the warning now says which tile it wanted).
+*/
+void TestPlanetAtlas::testOrbitKeepsWhatsUnderIt()
+{
+	constexpr double HIGH = 60000;
+	// (inside the segment: at its edge, the tile's edge column is cut)
+	for (double deg : { 97.5, 99.5, 101.5, 103.5 }) {
+		const double lon = deg * M_PI / 180, r = BIG.radius - 1;
+		Atlas a(BIG);
+		const Atlas::Cell c(Atlas::HOME, a.body(planet::Atlas::HOME).locate({ r * std::cos(lon), 0, r * std::sin(lon) }));
+		a.put(0, a.tileOf(c));
+		const Atlas::Tile tile = a.tiles().at(0);
+		// over the tile's east edge, stepping east off it
+		const double x = tile.rect.x + tile.rect.width - 1, y = HIGH, z = tile.rect.z + tile.rect.depth / 2;
+		const Atlas::Node under = *a.charted(Atlas::moverNode(x, y, z));
+		const terragen::Atlas::Vec point = *a.point(under, x, y + Atlas::UP, z);
+		const auto kept = a.tilesNear(Atlas::HOME, point, planet::Pager::AROUND);
+		int slot = 1;
+		for (const Atlas::TileId &t : kept)
+			if (!a.slotOf(t))
+				a.put(slot++, t);
+		const std::optional<Atlas::Carried> carried = a.carry(x, y, z, x + 1, y, z);
+		UTEST(carried.has_value(), "%.1f°: the step east off its tile, high up, went nowhere", deg);
+	}
+}
+
+// The tiles near a point high above the ground are the tiles near the ground under it:
+// the radius is along the ground. (Its square was laid at the point's height and then
+// brought down: 7000 blocks over a small body, 1024 round it was a sliver of ground, and
+// an orbit met the next tile never kept, 2026-12-02.)
+void TestPlanetAtlas::testTilesNearFromHighUp()
+{
+	const terragen::Atlas::Params small = terragen::Atlas::standard(8192 / (2 * M_PI));
+	const Atlas a(small);
+	const double r = small.radius - 1, lon = 97.5 * M_PI / 180;
+	const terragen::Atlas::Vec ground{ r * std::cos(lon), 0, r * std::sin(lon) };
+	auto sorted = [](std::vector<Atlas::TileId> t) {
+		std::sort(t.begin(), t.end(), [](const auto &x, const auto &y) {
+			return std::tie(x.body, x.region, x.ti, x.tj) < std::tie(y.body, y.region, y.ti, y.tj);
+		});
+		return t;
+	};
+	const auto near = sorted(a.tilesNear(Atlas::HOME, ground, 1024));
+	UASSERT(near.size() > 1);
+	for (double up : { 2874.0, 7193.0 }) {
+		const double k = (r + up) / r;
+		UASSERT(sorted(a.tilesNear(Atlas::HOME, { ground.x * k, ground.y * k, ground.z * k }, 1024)) == near);
+	}
+}
+
+// Above the sky a mover finds its cell in the top layer (Atlas::carry), and the regions'
+// borders there aren't the ground's (their grids are rounded): the tiles near a point
+// are the tiles under it at the top as well as on the ground. (Over a seam, an orbit
+// asked for a region's tile the ground's never named, and stopped there: 2026-12-02.)
+void TestPlanetAtlas::testTilesNearHaveTheTopLayer()
+{
+	// a small world's planet, and one the size of the body the orbit met it over
+	for (const double radius : { 8192 / (2 * M_PI), 45000.0 }) {
+		const terragen::Atlas::Params params = terragen::Atlas::standard(radius);
+		const Atlas a(params);
+		const terragen::Atlas &shape = a.body(Atlas::HOME);
+		const double top = params.radius + params.height - 0.5;
+		std::mt19937_64 rng(7);
+		std::uniform_real_distribution<double> unit(-1, 1);
+		int missing = 0, tried = 0;
+		while (tried < 2000) {
+			terragen::Atlas::Vec d{ unit(rng), unit(rng), unit(rng) };
+			const double l = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+			if (l > 1 || l < 0.1)
+				continue;
+			tried++;
+			d = { d.x / l, d.y / l, d.z / l };
+			const Atlas::TileId under = a.tileOf(Atlas::Cell(Atlas::HOME, shape.locate({ d.x * top, d.y * top, d.z * top })));
+			const double high = params.radius + 5000;
+			const auto near = a.tilesNear(Atlas::HOME, { d.x * high, d.y * high, d.z * high }, 1024);
+			missing += std::find(near.begin(), near.end(), under) == near.end();
+		}
+		UTEST(missing == 0, "radius %.0f: %d of %d points high up: the tile under them at the top isn't near them",
+				radius, missing, tried);
 	}
 }

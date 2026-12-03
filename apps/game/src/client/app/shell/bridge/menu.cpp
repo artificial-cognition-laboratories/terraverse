@@ -7,14 +7,14 @@
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/base/version.h"
 #include "src/client/app/shell/bridge/menu.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include "src/client/app/shell/bridge/system.h"
-#include "library/world/terragen/src/system/system.h"
+#include "library/space/system/system.h"
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/app/input/inputhandler.h"
 #include "src/shared/map/light/light.h"
 #include "src/server/world/generate/mapgen.h"
-#include "library/world/terragen/src/code/code.h"
+#include "library/world/terragen/src/spec/code.h"
 #include "library/world/terragen/src/base/progress.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/host/shell.h"
@@ -415,7 +415,7 @@ Planetarium::Making Menu::body(const Json::Value &body)
 	}
 	const planet::Atlas &atlas = laid->second;
 	return { atlas, far::Horizon{ code, MapgenParams().water_level, m_baked->content }, m_baked->palette,
-		std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world)) };
+		std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())) };
 	};
 }
 

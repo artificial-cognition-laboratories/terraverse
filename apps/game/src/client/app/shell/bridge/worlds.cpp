@@ -10,7 +10,7 @@
 #include "src/server/world/load/universe.h"
 #include "src/shared/platform/settings/settings.h"
 #include "library/world/terragen/src/out/atlas.h"
-#include "library/world/terragen/src/code/code.h"
+#include "library/world/terragen/src/spec/code.h"
 #include "src/shared/util/text/string.h"
 #include <algorithm>
 #include <ctime>

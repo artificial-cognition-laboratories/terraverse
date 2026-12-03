@@ -3,9 +3,9 @@
 
 #include "src/client/app/shell/bridge/system.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "library/world/terragen/src/system/body.h"
-#include "library/world/terragen/src/code/code.h"
-#include "library/world/terragen/src/system/system.h"
+#include "library/space/system/body.h"
+#include "library/world/terragen/src/spec/code.h"
+#include "library/space/system/system.h"
 #include <cmath>
 #include <cstring>
 #include <stdexcept>
@@ -210,7 +210,7 @@ Json::Value worldSystem(const Json::Value &intent)
 		throw Refused("system.world takes { code }");
 	const SystemSpec spec = [&] {
 		try {
-			return SystemSpec::forWorld(WorldCode::decode(intent["code"].asString()));
+			return SystemSpec::forWorld(WorldCode::decode(intent["code"].asString()).system());
 		} catch (const CodeError &e) {
 			throw Refused(std::string("system.world: ") + e.what());
 		}

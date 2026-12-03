@@ -3,9 +3,9 @@
 #include "src/server/app/server.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "library/world/planet/atlas.h"
-#include "library/world/terragen/src/base/fixed.h"
-#include "library/world/terragen/src/code/worlds.h"
-#include "library/world/terragen/src/system/calendar.h"
+#include "library/fixed/fixed.h"
+#include "library/world/terragen/src/out/worlds.h"
+#include "library/space/system/calendar.h"
 #include <cmath>
 
 namespace {

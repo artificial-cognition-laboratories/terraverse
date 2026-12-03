@@ -12,7 +12,7 @@
 #include "src/server/app/server.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "library/geometry/shape/shape.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include "src/shared/game/items/itemgroup.h"
 #include "src/shared/platform/system/log.h"
 #include "src/server/world/run/machines/workshop/motion.h"

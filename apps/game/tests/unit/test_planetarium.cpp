@@ -7,8 +7,8 @@
 #include "src/client/views/planetarium/camera.h"
 #include "src/client/views/planetarium/framing.h"
 #include "src/client/views/planetarium/overlays/paint.h"
-#include "library/world/terragen/src/code/worlds.h"
-#include "library/world/terragen/src/code/code.h"
+#include "library/world/terragen/src/out/worlds.h"
+#include "library/world/terragen/src/spec/code.h"
 #include <chrono>
 #include <set>
 #include <algorithm>
@@ -251,7 +251,7 @@ void TestPlanetarium::testShotLandsWhereItSays()
 
 void TestPlanetarium::testOverlaySharpUpClose()
 {
-	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF26.dGVycmE"));
+	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF27.dGVycmE"));
 	planetarium::Painter painter({ world, planetarium::Overlay::Elevation, nullptr, std::nullopt, std::nullopt, 0 });
 	const video::SColor land(255, 200, 200, 200);
 	// a few places, the best of them: one may lie on an even slope or a
@@ -287,7 +287,7 @@ void TestPlanetarium::testOverlaySharpUpClose()
 // Every overlay paints every kind of body: a sea-less lid, ice, a dead world.
 void TestPlanetarium::testOverlaysOnEveryBody()
 {
-	const terragen::WorldCode home = terragen::WorldCode::decode("TF26.dGVycmE");
+	const terragen::WorldCode home = terragen::WorldCode::decode("TF27.dGVycmE");
 	const auto worlds = terragen::bodyWorlds(home, terragen::Atlas::standard(250000));
 	UASSERT(worlds.size() > 4);
 	using O = planetarium::Overlay;
@@ -305,14 +305,14 @@ void TestPlanetarium::testOverlaysOnEveryBody()
 
 void TestPlanetarium::testOverlayKeepsWater()
 {
-	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF26.dGVycmE"));
+	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF27.dGVycmE"));
 	const video::SColor river(0, 40, 120, 215);
 	// a place on land
 	for (int i = 0; i < 4096; i++) {
 		const double lon = 2 * M_PI * i / 4096, lat = 0.4 * std::sin(i * 0.11);
 		const far::Tiling::Vec at{ std::cos(lat) * std::cos(lon), std::sin(lat), std::cos(lat) * std::sin(lon) };
 		const terragen::fix u = (terragen::fix)((lon / (2 * M_PI) + 0.5) * terragen::ONE), v = (terragen::fix)((0.5 - lat / M_PI) * terragen::ONE);
-		const terragen::Place place = terragen::World::place(u, v);
+		const terragen::Place place = terragen::map::place(u, v);
 		if (world->column(place, world->sunlight(place, std::nullopt)).elevation <= terragen::ONE / 20)
 			continue;
 		planetarium::Painter biomes({ world, planetarium::Overlay::Biomes, nullptr, std::nullopt, std::nullopt, 0 });

@@ -7,7 +7,7 @@
 #include "src/shared/platform/system/porting.h"
 #include <fstream>
 #include "src/shared/map/block/mapnode.h"
-#include "library/world/terragen/src/grid/geology.h"
+#include "library/world/terragen/src/planet/shape/geology.h"
 #include "library/world/terragen/src/world.h"
 #include <unordered_map>
 

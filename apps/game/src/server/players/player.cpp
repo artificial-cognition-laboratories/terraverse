@@ -36,7 +36,7 @@
 #include "src/server/players/player_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include "src/shared/util/text/base64.h"
 #include "library/movement/walk.h"
 #include <json/json.h>

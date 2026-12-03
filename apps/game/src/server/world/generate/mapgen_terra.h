@@ -10,7 +10,7 @@
 
 #include "src/server/world/generate/mapgen.h"
 #include "library/world/terragen/src/world.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include <memory>
 #include <mutex>
 #include <vector>

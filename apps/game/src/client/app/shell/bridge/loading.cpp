@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/loading.h"
-#include "library/world/terragen/src/code/code.h"
+#include "library/world/terragen/src/spec/code.h"
 #include "library/world/terragen/src/base/progress.h"
 #include <algorithm>
 #include <cmath>

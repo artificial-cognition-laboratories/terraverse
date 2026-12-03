@@ -36,7 +36,7 @@ probe_world() {
 	case "$1" in
 	singlenode) printf 'mg_name = singlenode\nseed = 1\n' > "$world/map_meta.txt"; shift ;;
 	terra)
-		printf 'mg_name = terra\nmgterra_code = TF26.dGVycmE\nseed = 1\nchunksize = 1\n' > "$world/map_meta.txt"
+		printf 'mg_name = terra\nmgterra_code = TF27.dGVycmE\nseed = 1\nchunksize = 1\n' > "$world/map_meta.txt"
 		local atlas="$2"; shift 2
 		local extra; for extra in "$@"; do printf '%s\n' "$extra" >> "$world/map_meta.txt"; done
 		printf 'planet_atlas = %s\n' "$atlas" >> "$world/map_meta.txt"
@@ -51,8 +51,9 @@ probe_world() {
 probe_run() {
 	local port="${PROBE_PORT:-$((30700 + RANDOM % 500))}" # checks.sh gives each its own
 	# no settings but the world's: a check can't depend on the minetest.conf of whoever runs it
-	timeout "$2" "$root/.output/bin/terraverse" --server --config /dev/null --world "$world" --probe "$1" --port "$port" 2>&1 \
-		| tee "$work/server.txt" | grep -oE "$3" | tee "$work/log.txt" || true
+	# (PROBE_WRAP: a command to run it under, as "perf record -g -o <file>")
+	timeout "$2" ${PROBE_WRAP:-} "$root/.output/bin/terraverse" --server --config /dev/null --world "$world" --probe "$1" --port "$port" 2>&1 \
+		| tee "$work/server.txt" ${PROBE_LOG:+"$PROBE_LOG"} | grep -oE "$3" | tee "$work/log.txt" || true
 }
 
 # The server's errors, when a probe printed no verdict.

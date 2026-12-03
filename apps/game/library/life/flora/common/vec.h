@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/world/terragen/src/base/fixed.h"
+#include "library/fixed/fixed.h"
 
 namespace flora {
 

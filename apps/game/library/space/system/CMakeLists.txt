@@ -1,0 +1,14 @@
+# system: a planetary system (planning/sprint-35-system.md): the star, each
+# body's causes and card, their orbits, the calendar and the sun. Takes a world
+# code's share as a SystemSeed (terragen's WorldCode::system()); knows no land.
+include(LibraryBoundary)
+add_library(space_system STATIC
+	${CMAKE_CURRENT_SOURCE_DIR}/body.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/calendar.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/planet.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/star.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/sun.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/system.cpp)
+target_include_directories(space_system PUBLIC "${GAME_DIR}")
+target_link_libraries(space_system PUBLIC fixed)
+library_boundary(space_system DIR "${CMAKE_CURRENT_SOURCE_DIR}" ALLOW "library/space/system/" "library/fixed/")

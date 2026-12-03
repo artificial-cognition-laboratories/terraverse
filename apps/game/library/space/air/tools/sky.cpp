@@ -4,7 +4,7 @@
 //   ./sky <code> <out.png> [real|game]
 // real: the air at its true size. game: its height a tenth of the radius, as the far view has it now.
 #include "library/space/air/tables.h"
-#include "library/world/terragen/src/system/system.h"
+#include "library/space/system/system.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -82,7 +82,7 @@ int main(int argc, char **argv)
 		return 2;
 	}
 	const bool game = argc > 3 && std::string(argv[3]) == "game";
-	const terragen::System system(terragen::SystemSpec::forWorld(terragen::WorldCode::decode(argv[1])));
+	const terragen::System system(terragen::SystemSpec::forWorld(terragen::WorldCode::decode(argv[1]).system()));
 	const double ELEVATIONS[] = { 60, 25, 8, 2, -1, -5 };
 	const int PANEL = 150, TALL = 110, GAP = 4;
 	const double EXPOSURE = 14;

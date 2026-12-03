@@ -23,7 +23,7 @@
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/platform/system/profiler.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/world/terragen/src/system/planet.h"
+#include "library/space/system/planet.h"
 #include <ICameraSceneNode.h>
 #include <SViewFrustum.h>
 #include <ISceneManager.h>

@@ -10,9 +10,9 @@
 #include "src/shared/platform/system/filesys.h"
 #include "library/world/planet/atlas.h"
 #include "src/client/views/preview/preview.h"
-#include "library/world/terragen/src/grid/grid.h"
-#include "library/world/terragen/src/system/system.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
+#include "library/space/system/system.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include "library/world/terragen/src/world.h"
 #include <cmath>
 #include <cstdio>
@@ -58,7 +58,7 @@ namespace {
 
 using planet::Atlas;
 
-const terragen::WorldCode HOME_CODE = terragen::WorldCode::decode("TF26.dGVycmE");
+const terragen::WorldCode HOME_CODE = terragen::WorldCode::decode("TF27.dGVycmE");
 
 std::vector<terragen::BodyWorld> worldsAt(double radius)
 {
@@ -73,7 +73,7 @@ void TestBodies::testWhichBodies()
 {
 	UASSERTEQ(size_t, worldsAt(2607.59).size(), 1); // the smallest world: its moon is too small
 	const std::vector<terragen::BodyWorld> earth = worldsAt(6371000);
-	const terragen::System system(terragen::SystemSpec::forWorld(HOME_CODE));
+	const terragen::System system(terragen::SystemSpec::forWorld(HOME_CODE.system()));
 	UASSERT(earth[0].system == system.playable());
 	std::set<std::string> ids, texts, seeds;
 	for (const terragen::BodyWorld &b : earth) {
@@ -204,7 +204,7 @@ void TestBodies::testABodysLandIsItsKind()
 		water = grows = 0;
 		for (int i = 0; i < 400; i++) {
 			// within ±30°
-			const terragen::Place at = terragen::World::place(terragen::ratio(i % 20, 20),
+			const terragen::Place at = terragen::map::place(terragen::ratio(i % 20, 20),
 					terragen::HALF + terragen::ratio(1, 6) - terragen::ratio(i / 20, 60));
 			const terragen::Ground g = world.ground(at, world.sunlight(at, std::nullopt));
 			water += g.kind != terragen::Water::None && g.kind != terragen::Water::Lava;
@@ -275,7 +275,7 @@ void TestBodies::testABodysLandIsItsKind()
 		const terragen::World moonWorld(w[3].code);
 		int seen[2] = {};
 		for (int k = 0; k < 400; k++) {
-			const terragen::Place at = terragen::World::place(terragen::ratio(k % 20, 20), terragen::ratio(k / 20 * 2 + 1, 42));
+			const terragen::Place at = terragen::map::place(terragen::ratio(k % 20, 20), terragen::ratio(k / 20 * 2 + 1, 42));
 			const terragen::Ground g = moonWorld.ground(at, moonWorld.sunlight(at, std::nullopt));
 			const terragen::Strata s = moonWorld.strata(at, g);
 			const terragen::Rock deep = moonWorld.rock(s, s.mare + s.breccia + 5, g.terrain - 400);
@@ -288,7 +288,7 @@ void TestBodies::testABodysLandIsItsKind()
 		}
 		UASSERT(seen[0] > 0 && seen[1] > 0);
 	}
-	terragen::WorldCode hundred = terragen::WorldCode::decode("TF26.dGVycmE");
+	terragen::WorldCode hundred = terragen::WorldCode::decode("TF27.dGVycmE");
 	hundred.size = 628320;
 	// a body never warm enough for volcanism floods none
 	for (const terragen::BodyWorld &b : w)
@@ -304,11 +304,11 @@ void TestBodies::testABodysLandIsItsKind()
 	// every body's land stays land-sized, the low-gravity ones too (a crater's
 	// size overflowed under a tenth of a g: holes and spikes tens of km high);
 	// an ice crust is ice, cracked as hard as its tides flex it
-	for (const terragen::BodyWorld &b : terragen::bodyWorlds(hundred, terragen::Atlas::standard(terragen::World::radiusOf(hundred) / 65536.0))) {
+	for (const terragen::BodyWorld &b : terragen::bodyWorlds(hundred, terragen::Atlas::standard(terragen::radiusOf(hundred) / 65536.0))) {
 		const terragen::World world(b.code);
 		const bool icy = b.code.processes.stiff < terragen::ONE;
 		for (int i = 0; i < 400; i++) {
-			const terragen::Place at = terragen::World::place((terragen::fix)(i * 163 % 65536), (terragen::fix)(i * 7919 % 65536));
+			const terragen::Place at = terragen::map::place((terragen::fix)(i * 163 % 65536), (terragen::fix)(i * 7919 % 65536));
 			const terragen::Ground g = world.ground(at, 0);
 			UASSERT(std::abs(g.terrain) < 4000);
 			if (icy)
@@ -407,7 +407,7 @@ void TestBodies::testLidsByTheirCards()
 			}
 			UASSERT(lakes > 50);
 			terragen::World w(b.code);
-			UASSERT(w.strata(terragen::World::place(terragen::ratio(1, 3), terragen::ratio(1, 3)), w.ground(terragen::World::place(terragen::ratio(1, 3), terragen::ratio(1, 3)), terragen::ONE / 2)).province == terragen::Province::Volcanic);
+			UASSERT(w.strata(terragen::map::place(terragen::ratio(1, 3), terragen::ratio(1, 3)), w.ground(terragen::map::place(terragen::ratio(1, 3), terragen::ratio(1, 3)), terragen::ONE / 2)).province == terragen::Province::Volcanic);
 		} else if (b.id != b.code.seed && b.id != "earth") {
 			UASSERT(p.plumes == 0 && p.ancient_water == 0 && p.eruptions == 0);
 		}

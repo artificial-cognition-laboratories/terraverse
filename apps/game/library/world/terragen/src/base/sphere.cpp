@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/world/terragen/src/base/sphere.h"
+#include "library/world/terragen/src/base/stages.h"
 #include <algorithm>
 #include <cstdlib>
 #include <stdexcept>
@@ -217,6 +218,7 @@ int32_t Sphere::cell(const Dir &d) const
 
 Sphere::Spot Sphere::spot(const Dir &d) const
 {
+	const stages::Timer timer(stages::Stage::Spot);
 	// the last two asked for, the thread's: a column reads a dozen fields between
 	// the cells at one place (World::between, surface, column), and finding
 	// them each time was a tenth of a far tile's time (sprint 114); two, as
@@ -322,6 +324,12 @@ int64_t chord(const Place &a, const Place &b)
 {
 	const int64_t x = (int64_t)a.x - b.x, y = (int64_t)a.y - b.y, z = (int64_t)a.z - b.z;
 	return (int64_t)isqrt((uint64_t)(x * x) + (uint64_t)(y * y) + (uint64_t)(z * z));
+}
+
+const Sphere &gridSphere()
+{
+	static const Sphere sphere(GRID_FREQUENCY);
+	return sphere;
 }
 
 } // namespace terragen

@@ -6,4 +6,5 @@ set(probe_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/seams.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/interact.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/river.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/flight.cpp
 	PARENT_SCOPE)

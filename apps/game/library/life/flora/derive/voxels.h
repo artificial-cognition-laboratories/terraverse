@@ -46,8 +46,11 @@ struct Grown
 	std::vector<Beam> wood; // its beams thick enough to be the world's: what the map holds (the rest is drawn)
 	int32_t reach = 0, top = 0; // how far that wood gets from its foot, sideways and up, in blocks (rounded out)
 };
+// What of a plant to grow: all of it, or only what the map holds (its graph and wood: the
+// generator's, whose crowns are drawn from the graph, never its voxels; sprint 141)
+enum class Parts { All, Wood };
 // A plant of those traits; `seed` is the individual's (its place's roll).
-Grown grown(const Traits &traits, uint32_t seed);
+Grown grown(const Traits &traits, uint32_t seed, Parts parts = Parts::All);
 inline Plant grow(const Traits &traits, uint32_t seed) { return grown(traits, seed).voxels; }
 
 } // namespace flora

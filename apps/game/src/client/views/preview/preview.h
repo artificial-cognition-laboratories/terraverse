@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/world/terragen/src/code/code.h"
+#include "library/world/terragen/src/spec/code.h"
 #include <json/json.h>
 #include <optional>
 

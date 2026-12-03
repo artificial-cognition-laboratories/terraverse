@@ -2,9 +2,9 @@
 // shaded relief, lakes, rivers by flow — and prints how long the grid took and
 // what share is land. For tuning generation by eye:
 //   apps/game/library/world/terragen/tools/tool.sh render apps/game/library/world/terragen/tools/render.cpp
-//   ./render TF26.dGVycmE out.png [scale] [relief|plates|provinces|settings|rain|season|biomes|fertility|currents|sediment|soil|uplift]
+//   ./render TF27.dGVycmE out.png [scale] [relief|plates|provinces|settings|rain|season|biomes|fertility|currents|sediment|soil|uplift]
 #include "library/world/terragen/src/world.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include "library/world/terragen/src/base/sphere.h"
 #include <algorithm>
 #include <chrono>
@@ -30,7 +30,7 @@ int main(int argc, char **argv)
 	WorldCode code = WorldCode::decode(arg.substr(0, at));
 	if (at != std::string::npos) {
 		bool found = false;
-		for (const BodyWorld &b : bodyWorlds(code, Atlas::standard(World::radiusOf(code) / 65536.0)))
+		for (const BodyWorld &b : bodyWorlds(code, Atlas::standard(radiusOf(code) / 65536.0)))
 			if (b.id == arg.substr(at + 1)) {
 				code = b.code;
 				found = true;
@@ -97,10 +97,10 @@ int main(int argc, char **argv)
 		for (int x = 0; x < W; x++) {
 			int cx = x / scale, cz = y / scale;
 			const fix pu = ratio(2 * cx + 1, 2 * MAP), pv = ratio(2 * cz + 1, 2 * MAP);
-			const Place at = World::place(pu, pv);
+			const Place at = map::place(pu, pv);
 			int i = world.cell(at);
 			double e = g->eroded[i] / 65536.0;
-			int ie = world.cell(World::place(pu < ratio(1, MAP) ? pu + ONE - ratio(1, MAP) : pu - ratio(1, MAP), std::max<fix>(pv - ratio(1, MAP), ratio(1, 2 * MAP))));
+			int ie = world.cell(map::place(pu < ratio(1, MAP) ? pu + ONE - ratio(1, MAP) : pu - ratio(1, MAP), std::max<fix>(pv - ratio(1, MAP), ratio(1, 2 * MAP))));
 			double shade = 1 + (g->eroded[ie] - g->eroded[i]) / 65536.0 * 18;
 			double r, gg, b;
 			if (e < 0) { double d = std::max(0.0, 1 + e * 1.4); r = 20 * d; gg = 50 + 50 * d; b = 110 + 70 * d; }
@@ -209,7 +209,7 @@ int main(int argc, char **argv)
 	// volcanoes: white (active) and grey rings
 	if (mode == "plates" || mode == "provinces") {
 		for (const Volcano &v : g->volcanoes) {
-			int cx = (int)(((int64_t)World::u(v.at) * MAP) >> FRAC), cz = (int)(((int64_t)World::v(v.at) * MAP) >> FRAC);
+			int cx = (int)(((int64_t)map::u(v.at) * MAP) >> FRAC), cz = (int)(((int64_t)map::v(v.at) * MAP) >> FRAC);
 			for (int dy = -2; dy <= 2; dy++)
 				for (int dx = -2; dx <= 2; dx++) {
 					int px = cx * scale + dx, py = cz * scale + dy;

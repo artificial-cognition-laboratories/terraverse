@@ -46,7 +46,7 @@ Preview preview(const World &world, std::optional<fix> date, int32_t resolution)
 		fix v = ratio(2 * y + 1, 2 * resolution); // cell centres
 		for (int32_t x = 0; x < resolution; x++) {
 			// the picture is equirectangular; what it shows is the place there
-			const Place at = World::place(ratio(x, resolution), v);
+			const Place at = map::place(ratio(x, resolution), v);
 			Column c = world.column(at, world.sunlight(at, date));
 			size_t i = (size_t)y * resolution + x;
 			const int32_t cell = world.cell(at);
@@ -72,8 +72,8 @@ Preview preview(const World &world, std::optional<fix> date, int32_t resolution)
 	}
 	// a place as u and v, 0..65535 across the map, little-endian
 	auto put = [&](std::vector<uint8_t> &out, const Dir &d) {
-		const uint32_t u = (uint32_t)(((int64_t)World::u(d) * 65535) >> FRAC);
-		const uint32_t vv = (uint32_t)std::clamp<int64_t>(((int64_t)World::v(d) * 65535) >> FRAC, 0, 65535);
+		const uint32_t u = (uint32_t)(((int64_t)map::u(d) * 65535) >> FRAC);
+		const uint32_t vv = (uint32_t)std::clamp<int64_t>(((int64_t)map::v(d) * 65535) >> FRAC, 0, 65535);
 		out.push_back(u & 255);
 		out.push_back((u >> 8) & 255);
 		out.push_back(vv & 255);

@@ -5,7 +5,7 @@
 // in the engine. The rest of terragen's tests are tests/library/terragen.
 #include "tests/unit/test.h"
 
-#include "library/world/terragen/src/grid/geology.h"
+#include "library/world/terragen/src/planet/shape/geology.h"
 #include "library/world/terragen/src/world.h"
 #include "library/matter/matter/grains.h"
 #include "src/shared/platform/system/porting.h"

@@ -7,6 +7,7 @@
 #include <array>
 #include <map>
 #include <memory>
+#include <future>
 #include <mutex>
 #include <shared_mutex>
 #include <unordered_map>
@@ -61,9 +62,9 @@ public:
 	static uint32_t idOf(int lineage, const Site &site, uint32_t roll);
 	static int lineageOf(uint32_t id) { return (int)(id >> LINEAGE_SHIFT); }
 	static Site siteOf(uint32_t id);
-	// The plant of that id as it grew, kept (and its voxels, or its graph, alone: they share it).
+	// The plant of that id as the map holds it (its graph and wood, never its voxels: the
+	// generator's, sprint 141), kept; or its graph alone (they share it).
 	std::shared_ptr<const Grown> grown(uint32_t id) const;
-	std::shared_ptr<const Plant> plant(uint32_t id) const;
 	std::shared_ptr<const Graph> graph(uint32_t id) const;
 	Traits traitsOf(uint32_t id) const;
 	// lineages a world has (sprint 140: two of each preset were ~46, and every wood looked one plant): many species,
@@ -86,7 +87,9 @@ private:
 	std::vector<Lineage> m_lineages;
 	std::array<std::vector<int>, (size_t)Layer::Count> m_layers; // each layer's lineages
 	mutable std::mutex m_lock; // (the kept plants: a cache, so a const forest grows them)
-	mutable std::map<uint32_t, std::shared_ptr<const Grown>> m_grown; // by id
+	// by id, each grown once: the first to ask grows it, any other asking meanwhile waits for it (sprint 141: six
+	// emerge threads making neighbouring chunks all want the same trees at once, and grew 80% of them over again)
+	mutable std::map<uint32_t, std::shared_future<std::shared_ptr<const Grown>>> m_grown;
 	mutable std::map<uint32_t, std::shared_ptr<const Graph>> m_graphs; // by id: those only drawn (graph())
 	mutable std::shared_mutex m_fits_lock;
 	mutable std::unordered_map<uint64_t, Fits> m_fits; // by rounded site, layer and the patch of planet (fitting())

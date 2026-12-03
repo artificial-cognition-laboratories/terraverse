@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/world/weather/weather.h"
-#include "library/world/terragen/src/system/planet.h"
+#include "library/space/system/planet.h"
 #include <stdexcept>
 #include <algorithm>
 #include <cmath>
@@ -58,14 +58,14 @@ static fluid::LayerOpts earth(const World &world, const matter::Matter &m)
 			for (int32_t dz = 0; dz < SPAN; dz++)
 				for (int32_t dx = 0; dx < SPAN; dx++) {
 					const fix pu = ratio(2 * (col * SPAN + dx) + 1, 2 * CELLS * SPAN), pv = ratio(2 * (row * SPAN + dz) + 1, 2 * CELLS * SPAN);
-					const int32_t i = world.cell(World::place(pu, pv));
+					const int32_t i = world.cell(map::place(pu, pv));
 					height += std::max(toDouble(grid.eroded[i]), 0.0) * LAND_METRES;
 					sea += grid.base[i] < 0 || grid.lake[i];
 				}
 			height /= SPAN * SPAN;
 			bool water = sea * 2 > SPAN * SPAN;
 			// the cell's centre
-			const Place at = World::place(ratio(2 * col + 1, 2 * CELLS), ratio(2 * row + 1, 2 * CELLS));
+			const Place at = map::place(ratio(2 * col + 1, 2 * CELLS), ratio(2 * row + 1, 2 * CELLS));
 			wet = toDouble(world.column(at, world.sunlight(at, std::nullopt)).wet);
 			// terragen's seasons there, at the hour the daily swing crosses zero:
 			// the annual mean and half the swing from northern winter to summer
@@ -85,8 +85,8 @@ static fluid::LayerOpts earth(const World &world, const matter::Matter &m)
 	for (const Volcano &vo : grid.volcanoes) {
 		if (!vo.active)
 			continue;
-		int32_t col = std::clamp((int32_t)(((int64_t)World::u(vo.at) * CELLS) >> FRAC), 0, CELLS - 1);
-		int32_t row = std::clamp((int32_t)(((int64_t)World::v(vo.at) * CELLS) >> FRAC), 0, CELLS - 1);
+		int32_t col = std::clamp((int32_t)(((int64_t)map::u(vo.at) * CELLS) >> FRAC), 0, CELLS - 1);
+		int32_t row = std::clamp((int32_t)(((int64_t)map::v(vo.at) * CELLS) >> FRAC), 0, CELLS - 1);
 		o.vents.push_back({ row * CELLS + col, 0.02 });
 	}
 	return o;
@@ -152,7 +152,7 @@ void Weather::advance(double target)
 
 double Weather::cellRain(const terragen::Grid &grid, const Dir &d, int32_t cell, double now, double &soil) const
 {
-	const double u = toDouble(World::u(d)), v = std::clamp(toDouble(World::v(d)), 0.0, 1.0 - 1e-9);
+	const double u = toDouble(map::u(d)), v = std::clamp(toDouble(map::v(d)), 0.0, 1.0 - 1e-9);
 	const double date = dateOf(now, m_layer_opts.planet.year);
 	const fluid::Sample s = m_layer->sample(u, v, 0, 0.5);
 	soil = s.soil;
@@ -184,7 +184,7 @@ fluid::Sample Weather::sampleCell(const Place &at, double now) const
 
 fluid::Sample Weather::sampleOver(const Place &at, int32_t y, double now, int32_t surface) const
 {
-	double u = toDouble(World::u(at)), v = std::clamp(toDouble(World::v(at)), 0.0, 1.0 - 1e-9);
+	double u = toDouble(map::u(at)), v = std::clamp(toDouble(map::v(at)), 0.0, 1.0 - 1e-9);
 	double hour = std::fmod(now / DAY, 1.0), date = dateOf(now, m_layer_opts.planet.year);
 	fluid::Sample s = m_layer->sample(u, v, y * BLOCK_METRES, hour);
 	// the temperature: terragen's climate for this very column, day and hour

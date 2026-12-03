@@ -6,7 +6,7 @@
 // a planet's worked out once, by whichever ran first, then read in moments.
 #define DOCTEST_CONFIG_IMPLEMENT
 #include "tests/library/check.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 
 int main(int argc, char **argv)
 {

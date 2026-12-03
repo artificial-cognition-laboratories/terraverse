@@ -230,33 +230,43 @@ Traits Forest::traitsOf(uint32_t id) const
 
 std::shared_ptr<const Grown> Forest::grown(uint32_t id) const
 {
+	std::promise<std::shared_ptr<const Grown>> growing;
+	std::shared_future<std::shared_ptr<const Grown>> grown;
+	bool mine = false;
 	{
 		std::lock_guard<std::mutex> lock(m_lock);
-		const auto found = m_grown.find(id);
-		if (found != m_grown.end())
-			return found->second;
+		if (const auto found = m_grown.find(id); found != m_grown.end()) {
+			grown = found->second;
+		} else {
+			if (m_grown.size() >= KEPT)
+				m_grown.clear(); // (whoever's waiting holds their own future)
+			mine = true;
+			grown = growing.get_future().share();
+			m_grown.emplace(id, grown);
+		}
 	}
-	// (grown outside the lock: two threads may grow the same one, and keep the same)
-	const uint32_t individual = id & (INDIVIDUALS - 1);
-	auto fresh = std::make_shared<const Grown>(flora::grown(traitsOf(id), m_lineages.at(lineageOf(id)).seed + individual * 7919u));
-	std::lock_guard<std::mutex> lock(m_lock);
-	if (m_grown.size() >= KEPT)
-		m_grown.clear();
-	return m_grown.emplace(id, fresh).first->second;
-}
-
-std::shared_ptr<const Plant> Forest::plant(uint32_t id) const
-{
-	const std::shared_ptr<const Grown> g = grown(id);
-	return { g, &g->voxels };
+	if (mine) {
+		try {
+			const uint32_t individual = id & (INDIVIDUALS - 1);
+			growing.set_value(std::make_shared<const Grown>(flora::grown(traitsOf(id), m_lineages.at(lineageOf(id)).seed + individual * 7919u, Parts::Wood)));
+		} catch (...) {
+			growing.set_exception(std::current_exception());
+			std::lock_guard<std::mutex> lock(m_lock);
+			m_grown.erase(id); // (asked again, tried again)
+		}
+	}
+	return grown.get(); // (another's still growing: waited for, outside the lock)
 }
 
 std::shared_ptr<const Graph> Forest::graph(uint32_t id) const
 {
 	{
 		std::lock_guard<std::mutex> lock(m_lock);
-		if (const auto found = m_grown.find(id); found != m_grown.end())
-			return { found->second, &found->second->graph };
+		if (const auto found = m_grown.find(id); found != m_grown.end() &&
+				found->second.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+			const std::shared_ptr<const Grown> g = found->second.get();
+			return { g, &g->graph };
+		}
 		if (const auto found = m_graphs.find(id); found != m_graphs.end())
 			return found->second;
 	}

@@ -27,7 +27,7 @@
 
 ## Asset Generation
 
-- figure out a way to produce high quality items and blocks
+- figure out a way to produce high quality music and sound FX
 
 ## Terragen
 

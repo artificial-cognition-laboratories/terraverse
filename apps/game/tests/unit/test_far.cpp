@@ -4,7 +4,7 @@
 #include "tests/unit/test.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/base/exceptions.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/world/terragen/src/out/worlds.h"
 
 #include <chrono>
 #include <cmath>
@@ -20,6 +20,7 @@
 #include "src/shared/base/constants.h"
 #include <algorithm>
 #include "src/client/views/game/far/tiles/tiling.h"
+#include "src/client/views/game/far/tiles/order.h"
 #include "src/server/world/generate/land/atlas_land.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/land/stands.h"
@@ -40,6 +41,7 @@ public:
 	void testKeptTileIsTheTile();
 	void testKeptTilesAreBounded();
 	void testSketchStandsInForTheTile();
+	void testBuiltNearestFirstWithStandIns();
 
 	void testPacketRoundTrip();
 	void testTilingIsTheAtlas();
@@ -64,13 +66,14 @@ void TestFar::runTests(IGameDef *gamedef)
 	TEST(testKeptTileIsTheTile);
 	TEST(testKeptTilesAreBounded);
 	TEST(testSketchStandsInForTheTile);
+	TEST(testBuiltNearestFirstWithStandIns);
 }
 
 // A horizon with made-up block ids: the far view only compares them.
 static Horizon horizon()
 {
 	Horizon h;
-	h.code = "TF26.dGVycmE";
+	h.code = "TF27.dGVycmE";
 	h.water_level = 1;
 	terra::Blocks &b = h.content.blocks;
 	content_t next = 100;
@@ -576,4 +579,36 @@ void TestFar::testKeptShapesAreTheShapes()
 		UASSERT(a.i == b.i && a.j == b.j && a.y == b.y && a.colour == b.colour && a.of == b.of);
 	}
 	UASSERT(reading < making);
+}
+
+// The game's far view builds the land beside the eye first, and before each tile the
+// parent and grandparent that stand in over its hole; what's built isn't asked again.
+// The Planetarium's (any stand-in) keeps its order, sorted.
+void TestFar::testBuiltNearestFirstWithStandIns()
+{
+	const terragen::Atlas atlas(ATLAS);
+	const Tiling t(atlas);
+	const TileKey root = t.roots()[0];
+	const TileKey near{ 0, 40, 40, root.face }, far{ 4, 1, 1, root.face };
+	const TileKey parent{ 1, 20, 20, root.face }, grandparent{ 2, 10, 10, root.face };
+	const std::vector<std::pair<float, TileKey>> want{ { 5000, far }, { 10, near }, { -2, root } };
+	const auto ready = [&](const TileKey &k) { return k == grandparent; };
+	Eye game{};
+	game.stand_in = 4;
+	const auto order = order::of(want, t, game, ready);
+	std::vector<TileKey> keys;
+	for (const auto &[priority, key] : order)
+		keys.push_back(key);
+	const TileKey farParent{ 5, 0, 0, root.face }, farGrand{ 6, 0, 0, root.face };
+	std::vector<TileKey> expected{ root, parent, near };
+	for (const TileKey &k : { farGrand, farParent })
+		if (k.level <= t.top(root.face))
+			expected.push_back(k);
+	expected.push_back(far);
+	UASSERT(keys == expected);
+	// any stand-in: as wanted, sorted
+	Eye planetarium{};
+	planetarium.stand_in = 0;
+	const auto plain = order::of(want, t, planetarium, ready);
+	UASSERT(plain.size() == 3 && plain[0].second == root && plain[1].second == near && plain[2].second == far);
 }

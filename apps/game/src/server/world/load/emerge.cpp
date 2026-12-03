@@ -59,7 +59,10 @@ EmergeParams::EmergeParams(EmergeManager *parent, const BiomeGen *biomegen,
 //// EmergeManager
 ////
 
-EmergeManager::EmergeManager(Server *server, MetricsBackend *mb)
+EmergeManager::EmergeManager(Server *server, MetricsBackend *mb) :
+	// (a player's way ahead: 1.5 s on; theirs: within what's sent them, and two
+	// blocks more; let go a second after they stop asking)
+	focus({ /*lead*/ 1.5f, /*reach*/ (g_settings->getS16("max_block_send_distance") + 2) * (float)MAP_BLOCKSIZE, /*linger*/ 1.0f })
 {
 	assert(server);
 	this->m_server  = server;
@@ -325,7 +328,9 @@ bool EmergeManager::enqueueBlockEmergeEx(
 		thread->pushBlock(blockpos);
 	}
 
-	thread->signal();
+	// Terraverse: any thread takes any queued block (popBlockEmerge): wake them all
+	for (EmergeThread *t : m_threads)
+		t->signal();
 
 	return true;
 }
@@ -394,7 +399,10 @@ bool EmergeManager::pushBlockEmergeData(
 {
 	u32 &count_peer = m_peer_queue_count[peer_requested];
 
-	if ((flags & BLOCK_EMERGE_FORCE_QUEUE) == 0) {
+	// Terraverse: one already queued is asked for again whatever the limits (its
+	// time refreshed, so it isn't let go as stale: sprint 141)
+	const bool queued = m_blocks_enqueued.count(pos) > 0;
+	if (!queued && (flags & BLOCK_EMERGE_FORCE_QUEUE) == 0) {
 		if (m_blocks_enqueued.size() >= m_qlimit_total)
 			return false;
 
@@ -418,6 +426,7 @@ bool EmergeManager::pushBlockEmergeData(
 	if (callback)
 		bedata.callbacks.emplace_back(callback, callback_param);
 
+	bedata.asked = porting::getTimeMs();
 	if (*entry_already_exists) {
 		bedata.flags |= flags;
 	} else {
@@ -506,7 +515,7 @@ void EmergeThread::signal()
 
 bool EmergeThread::pushBlock(v3s16 pos)
 {
-	m_block_queue.push(pos);
+	m_block_queue.push_back(pos);
 	return true;
 }
 
@@ -520,7 +529,7 @@ void EmergeThread::cancelPendingItems()
 		v3s16 pos;
 
 		pos = m_block_queue.front();
-		m_block_queue.pop();
+		m_block_queue.pop_front();
 
 		m_emerge->popBlockEmergeData(pos, &bedata);
 
@@ -548,17 +557,54 @@ void EmergeThread::runCompletionCallbacks(v3s16 pos, EmergeAction action,
 
 bool EmergeThread::popBlockEmerge(v3s16 *pos, BlockEmergeData *bedata)
 {
-	MutexAutoLock queuelock(m_emerge->m_queue_mutex);
-
-	if (m_block_queue.empty())
-		return false;
-
-	*pos = m_block_queue.front();
-	m_block_queue.pop();
-
-	m_emerge->popBlockEmergeData(*pos, bedata);
-
-	return true;
+	// Terraverse: the queued block nearest a player's way ahead, from any thread's
+	// queue (one ranking for all: no thread idles while another has a backlog), not
+	// its own oldest; and what a player asked for that's out of everyone's reach and
+	// stale, let go (sprint 141, phase 8: flying, the queue filled with what was behind)
+	std::vector<std::pair<v3s16, BlockEmergeData>> dropped;
+	bool found = false;
+	{
+		MutexAutoLock queuelock(m_emerge->m_queue_mutex);
+		const Focus::View view = m_emerge->focus.view();
+		const u64 now = porting::getTimeMs(), linger = (u64)(view.opts.linger * 1000);
+		std::deque<v3s16> *best_in = nullptr;
+		size_t best = 0;
+		float best_rank = 0;
+		for (EmergeThread *thread : m_emerge->m_threads) {
+			std::deque<v3s16> &queue = thread->m_block_queue;
+			for (size_t k = 0; k < queue.size();) {
+				const v3s16 p = queue[k];
+				const auto it = m_emerge->m_blocks_enqueued.find(p);
+				const bool theirs = it != m_emerge->m_blocks_enqueued.end() &&
+						it->second.peer_requested != PEER_ID_INEXISTENT && !(it->second.flags & BLOCK_EMERGE_FORCE_QUEUE);
+				if (theirs && now - it->second.asked > linger && view.beyond(p)) {
+					dropped.emplace_back(p, BlockEmergeData());
+					m_emerge->popBlockEmergeData(p, &dropped.back().second);
+					queue.erase(queue.begin() + k);
+					if (best_in == &queue && best > k)
+						best--;
+					continue;
+				}
+				// (ties to this thread's own, then the oldest)
+				const float r = view.rank(p);
+				if (!best_in || r < best_rank || (r == best_rank && &queue == &m_block_queue && best_in != &m_block_queue)) {
+					best_in = &queue;
+					best = k;
+					best_rank = r;
+				}
+				k++;
+			}
+		}
+		if (best_in) {
+			*pos = (*best_in)[best];
+			best_in->erase(best_in->begin() + best);
+			m_emerge->popBlockEmergeData(*pos, bedata);
+			found = true;
+		}
+	}
+	for (const auto &d : dropped)
+		runCompletionCallbacks(d.first, EMERGE_CANCELLED, d.second.callbacks);
+	return found;
 }
 
 
@@ -568,7 +614,6 @@ EmergeAction EmergeThread::getBlockOrStartGen(const v3s16 pos, bool allow_gen,
 	// create block stream without holding the lock
 	auto [is_ptr, version] = m_map->createBlockIStream(from_db);
 
-	//TimeTaker tt("", nullptr, PRECISION_MICRO);
 	Server::EnvAutoLock envlock(m_server);
 	//g_profiler->avg("EmergeThread: lock wait time [us]", tt.stop());
 

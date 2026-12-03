@@ -31,7 +31,7 @@
 #include "src/server/world/state/blockmodifier.h"
 #include "src/server/players/player_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
-#include "library/world/terragen/src/system/planet.h"
+#include "library/space/system/planet.h"
 #include <json/json.h>
 #include <cmath>
 #include <unordered_set>

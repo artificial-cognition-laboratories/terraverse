@@ -7,7 +7,7 @@
 #include "src/server/game/cut/cuts.h"
 #include "src/server/game/dig/digs.h"
 #include "library/matter/matter/matter.h"
-#include "library/world/terragen/src/system/system.h"
+#include "library/space/system/system.h"
 #include "library/world/terragen/src/world.h"
 #include "library/world/rivers/basin.h"
 #include "library/world/rivers/field.h"

@@ -3,6 +3,7 @@
 // Copyright (C) 2010-2013 kwolekr, Ryan Kwolek <kwolekr@minetest.net>
 
 #pragma once
+#include <deque>
 
 /******************************************************************/
 /* may only be included by emerge.cpp */
@@ -55,7 +56,7 @@ private:
 	UniqueQueue<v3s16> *m_trans_liquid; //< non-null only when generating a mapblock
 
 	Event m_queue_event;
-	std::queue<v3s16> m_block_queue;
+	std::deque<v3s16> m_block_queue; // Terraverse: taken by Focus's rank, not in order
 
 	bool popBlockEmerge(v3s16 *pos, BlockEmergeData *bedata);
 

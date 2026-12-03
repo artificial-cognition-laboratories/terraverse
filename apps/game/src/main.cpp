@@ -24,7 +24,7 @@
 #include "src/client/views/game/far/bake/export.h" // Terraverse
 #include "src/server/world/load/universe.h" // Terraverse
 #include "src/server/app/mods/sidecar/ops.h" // Terraverse
-#include "library/world/terragen/src/code/code.h" // Terraverse
+#include "library/world/terragen/src/spec/code.h" // Terraverse
 #include "src/client/views/planetarium/run/standalone.h" // Terraverse
 #include "src/client/views/planetarium/run/probe/probe.h"
 #include "src/client/views/planetarium/run/shot.h" // Terraverse
@@ -76,6 +76,7 @@
 
 #define CONFIGFILE "minetest.conf"
 #include "src/shared/platform/system/crash.h"
+#include "src/shared/platform/system/blackbox/blackbox.h"
 
 #define DEBUGFILE "debug.txt"
 #define DEFAULT_SERVER_PORT 30000
@@ -142,7 +143,7 @@ static int g_dedicated_exit = 0;
 static OptionList allowed_options;
 
 #if USE_SHELL
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include "library/world/terragen/src/base/progress.h"
 #include "library/world/terragen/src/base/parallel.h"
 #include <filesystem>
@@ -270,6 +271,10 @@ int main(int argc, char *argv[])
 
 	if (!init_common(cmd_args, argc, argv, *home))
 		return 1;
+	// Terraverse: the last second, kept for the parent that started us (blackbox.h); lives until leave()
+	std::unique_ptr<blackbox::BlackBox> box;
+	if (cmd_args.exists("blackbox"))
+		box = blackbox::BlackBox::boot({ /* .path = */ cmd_args.get("blackbox"), /* .version = */ g_version_string });
 
 	if (g_settings->getBool("enable_console"))
 		porting::attachOrCreateConsole();
@@ -339,7 +344,7 @@ int main(int argc, char *argv[])
 	if (cmd_args.exists("planetarium-probe")) {
 		planetarium::probe::Opts probe;
 		probe.code = cmd_args.exists("planetarium") && !cmd_args.get("planetarium").empty()
-				? cmd_args.get("planetarium") : "TF26.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ"; // a full-size world (perf-planetarium)
+				? cmd_args.get("planetarium") : "TF27.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ"; // a full-size world (perf-planetarium)
 		probe.out = cmd_args.get("planetarium-probe");
 		if (cmd_args.exists("planetarium-script"))
 			probe.script = cmd_args.get("planetarium-script");
@@ -354,7 +359,7 @@ int main(int argc, char *argv[])
 		const std::string code = cmd_args.get("planetarium");
 		const std::optional<double> bench = cmd_args.exists("planetarium-bench")
 				? std::optional<double>(cmd_args.getFloat("planetarium-bench")) : std::nullopt;
-		planetarium::runStandalone(code.empty() ? "TF26.dGVycmE" : code, bench);
+		planetarium::runStandalone(code.empty() ? "TF27.dGVycmE" : code, bench);
 		return 0;
 	}
 #endif
@@ -456,6 +461,17 @@ static int get_non_test_argc(int argc, char *argv[])
 
 static void get_env_opts(Settings &args)
 {
+	// Terraverse: the black box a parent asked for (blackbox.h). By the environment, not an option,
+	// so a launcher can ask any version, and versions from before it ignore it. Taken back out, so
+	// what we start (the sidecar, Chromium's helpers) doesn't write over it.
+	if (const char *box = std::getenv("TERRAVERSE_BLACKBOX"); box && box[0]) {
+		args.set("blackbox", box);
+#ifdef _WIN32
+		_putenv_s("TERRAVERSE_BLACKBOX", "");
+#else
+		unsetenv("TERRAVERSE_BLACKBOX");
+#endif
+	}
 	// CLICOLOR is a de-facto standard option for colors <https://bixense.com/clicolors/>
 	// CLICOLOR != 0: ANSI colors are supported (auto-detection, this is the default)
 	// CLICOLOR == 0: ANSI colors are NOT supported

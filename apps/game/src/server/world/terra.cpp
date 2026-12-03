@@ -6,10 +6,10 @@
 #include "src/server/app/server.h"
 #include "src/server/world/terra.h"
 #include "src/server/world/state/environment/serverenvironment.h"
-#include "library/world/terragen/src/system/calendar.h"
-#include "library/world/terragen/src/grid/geology.h"
-#include "library/world/terragen/src/system/sun.h"
-#include "library/world/terragen/src/system/system.h"
+#include "library/space/system/calendar.h"
+#include "library/world/terragen/src/planet/shape/geology.h"
+#include "library/space/system/sun.h"
+#include "library/space/system/system.h"
 #include "library/world/terragen/src/world.h"
 #include "src/server/world/generate/mapgen_terra.h"
 #include "src/client/views/game/far/land/terrain.h"
@@ -22,7 +22,7 @@
 #include "library/matter/fill/fill.h"
 #include "src/shared/platform/system/log.h"
 #include "library/world/terragen/src/base/sphere.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include <cstdio>
 #include <stdexcept>
 #include <sstream>
@@ -223,7 +223,7 @@ static terragen::System::Clock clockAt(Server *server, const v3f &pos)
 	const terragen::BodyWorld &body = server->bodyWorlds().at(bodyAt(server, pos));
 	std::unique_ptr<terragen::System> &system = server->terra().system;
 	if (!system)
-		system = std::make_unique<terragen::System>(terragen::SystemSpec::forWorld(world(server).code()));
+		system = std::make_unique<terragen::System>(terragen::SystemSpec::forWorld(world(server).code().system()));
 	const double now = server->getEnv().getDayCount() + (double)server->getEnv().getTimeOfDayF();
 	terragen::System::Clock c = system->clock(body.system, now, world(server).code().year);
 	if (body.code.processes.facing_star) {

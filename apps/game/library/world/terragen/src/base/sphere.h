@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/world/terragen/src/base/fixed.h"
+#include "library/fixed/fixed.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -162,5 +162,11 @@ fix longitudeOf(const Dir &d); // (−π, π]
 fix chord(const Dir &a, const Dir &b);
 // A vector made unit, any length but zero (fixed components).
 Dir normalise(int64_t x, int64_t y, int64_t z);
+
+// The coarse grid: the sphere's cells at this frequency (sphere.h), 64 002
+// of them, about as many as the flat map's 256² had (planning/sprint-86-sphere.md).
+constexpr int32_t GRID_FREQUENCY = 80;
+// That sphere, built once and shared.
+const Sphere &gridSphere();
 
 } // namespace terragen

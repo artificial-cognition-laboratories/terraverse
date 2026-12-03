@@ -44,12 +44,11 @@ static void describe(const char *code)
 
 // Any change to generation changes this. That is the point: a changed world
 // for an existing code needs a new code version, not a silent update.
-// skipped: .agents/jobs/terragen-sprint-116-red-tests.md: golden rebaked at TF26, sprint 116's end
-TEST_CASE("DeterminismGolden" * doctest::test_suite("slow") * doctest::skip())
+TEST_CASE("DeterminismGolden" * doctest::test_suite("slow"))
 {
-	describe("TF26.YWJj");
-	describe("TF26.dGVycmE");
-	World w(WorldCode::decode("TF26.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ"));
+	describe("TF27.YWJj");
+	describe("TF27.dGVycmE");
+	World w(WorldCode::decode("TF27.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ"));
 	Preview p = preview(w, std::nullopt, 48);
 	uint32_t h = 2166136261u;
 	auto mix = [&](uint32_t v) { h = (h ^ v) * 16777619u; };
@@ -80,7 +79,7 @@ TEST_CASE("DeterminismGolden" * doctest::test_suite("slow") * doctest::skip())
 	// big enough for channels below its cells has that land, so a new world's
 	// size): patches round a few land cells, a block apart and 9 apart
 	{
-		WorldCode big = WorldCode::decode("TF26.dGVycmE");
+		WorldCode big = WorldCode::decode("TF27.dGVycmE");
 		big.size = 628320;
 		const World land(big);
 		const Grid &g = land.grid();
@@ -90,11 +89,11 @@ TEST_CASE("DeterminismGolden" * doctest::test_suite("slow") * doctest::skip())
 				continue;
 			patches++;
 			const Dir d = gridSphere().centre(c);
-			const fix u0 = World::u(d), v0 = World::v(d);
+			const fix u0 = map::u(d), v0 = map::v(d);
 			for (int32_t a = 0; a < 16; a++)
 				for (int32_t b = 0; b < 16; b++) {
 					const int32_t step = a < 8 && b < 8 ? 1 : 9;
-					const Place at = World::place(u0 + ratio(a * step, big.size), v0 + ratio(b * step, big.size));
+					const Place at = map::place(u0 + ratio(a * step, big.size), v0 + ratio(b * step, big.size));
 					const Ground gr = land.ground(at, land.sunlight(at, std::nullopt));
 					mix((uint32_t)gr.terrain);
 					mix((uint32_t)gr.water);
@@ -171,5 +170,17 @@ TEST_CASE("DeterminismGolden" * doctest::test_suite("slow") * doctest::skip())
 	// not 2..2½ (was 3597410694, which had already drifted from what TF22 made)
 	// TF26: where every channel near fades out, the land eases to the noise's
 	// (the default size stood spires at the gaps; this size's golden unchanged)
-	REQUIRE_EQ(uint32_t(h), 3643851153u);
+	// TF27 (sprint 141): a stream drains to a neighbour with a way out, not
+	// down a whole chain; gathers its water six nodes up; and its bed starts
+	// where the old chain came to, read off the nearest coarser channel, so a
+	// region holds what it reads (was 3643851153); then the grid's smooth
+	// surface, steepness and slope read off a lattice 16 blocks apart (within
+	// 0.04 of a block), and the gullies' waves off a table (was 3739615867);
+	// the coarse levels' valleys and the rivers' warp off lattices 8 blocks
+	// apart, the gullies weighted by squares (was 1115076674); a far read
+	// wider than a lattice reads exactly, and none of the gullies finer than
+	// it (was 1111357679; 2092099773 under the old shared memo, whose first
+	// asker's read leaked in: the passes in tiles give 1111357679 again, at any
+	// tile size, thread and order)
+	REQUIRE_EQ(uint32_t(h), 1111357679u);
 }

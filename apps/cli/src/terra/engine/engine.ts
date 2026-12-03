@@ -5,6 +5,7 @@ import type { PreparedServer } from "../project"
 import type { SavedWorld } from "../worlds"
 import type { RunningT } from "../running"
 import { lines } from "./lines"
+import { Blackbox } from "./blackbox"
 
 /** How it runs: a dedicated server with no window, or the game, straight into the universe. */
 export type EngineMode = "server" | "game"
@@ -96,6 +97,8 @@ export function Engine(opts: {
     }
 
     function start(e: EngineRun): EngineProcess {
+        // what it was doing, for when it dies unasked: a SIGKILL leaves it nothing else (blackbox.ts)
+        const box = Blackbox()
         const args = [
             ...MODES[e.mode](e.port),
             ...(e.profile ? ["--profile", e.profile] : []),
@@ -105,7 +108,7 @@ export function Engine(opts: {
         // a server's run: its secret admits players from this machine (online/local.h); through
         // the environment, never the command line, which anyone here can read
         const run = e.mode === "server" && !("code" in e) ? opts.running.prepare() : null
-        const env = run ? { ...process.env, TERRA_LOCAL_SECRET: run.secret, ...(run.owner ? { TERRA_OWNER: run.owner } : {}) } : process.env
+        const env = run ? { ...process.env, ...box.env, TERRA_LOCAL_SECRET: run.secret, ...(run.owner ? { TERRA_OWNER: run.owner } : {}) } : { ...process.env, ...box.env }
         // SIGTERM, not SIGINT: the game's Chromium takes Ctrl-C for itself and never passes it on
         const output = e.output
         const proc = output
@@ -114,7 +117,11 @@ export function Engine(opts: {
         const read = output && proc.stdout instanceof ReadableStream && proc.stderr instanceof ReadableStream
             ? Promise.all([lines(proc.stdout, output), lines(proc.stderr, output)])
             : Promise.resolve()
-        const exited = read.then(() => proc.exited)
+        const exited = read.then(() => proc.exited).then(code => {
+            const verdict = box.verdict({ code: code, signal: proc.signalCode ?? null })
+            if (verdict) for (const line of verdict.split("\n")) (output ?? ((l: string) => console.error(l)))(line)
+            return code
+        })
         if (run && !("code" in e)) {
             const done = opts.running.started({
                 ...recorded(e),

@@ -20,7 +20,7 @@
 #include "src/shared/platform/system/porting.h"
 #include "library/trace/trace.h"
 #include "library/world/terragen/src/base/parallel.h"
-#include "library/world/terragen/src/code/code.h"
+#include "library/world/terragen/src/spec/code.h"
 #include "library/world/terragen/src/world.h"
 #include <IVideoDriver.h>
 #include <json/json.h>
@@ -70,7 +70,7 @@ void run(const Opts &opts)
 	recorder.begin(steps.front().name); // (making the Planetarium is the opening's)
 	const planet::Atlas atlas(terragen::Atlas::standard(world.size / (2 * M_PI)));
 	Planetarium planet({ atlas, far::Horizon{ opts.code, MapgenParams().water_level, std::move(baked.content) },
-			std::move(baked.palette), std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world)) });
+			std::move(baked.palette), std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())) });
 	planet.orbits(false);
 	planet.day(HOME_SHOT.date * planet.system().year());
 	const double radius = atlas.body(planet::Atlas::HOME).params().radius;

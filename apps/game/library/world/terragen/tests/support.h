@@ -6,23 +6,23 @@
 #pragma once
 
 #include "tests/library/check.h"
-#include "library/world/terragen/src/system/body.h"
-#include "library/world/terragen/src/system/calendar.h"
-#include "library/world/terragen/src/grid/climate.h"
-#include "library/world/terragen/src/code/code.h"
-#include "library/world/terragen/src/grid/drainage.h"
-#include "library/world/terragen/src/grid/erosion.h"
-#include "library/world/terragen/src/base/fixed.h"
-#include "library/world/terragen/src/grid/geology.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/space/system/body.h"
+#include "library/space/system/calendar.h"
+#include "library/world/terragen/src/planet/climate/climate.h"
+#include "library/world/terragen/src/spec/code.h"
+#include "library/world/terragen/src/planet/shape/drainage.h"
+#include "library/world/terragen/src/planet/shape/erosion.h"
+#include "library/fixed/fixed.h"
+#include "library/world/terragen/src/planet/shape/geology.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include "library/world/terragen/src/base/noise.h"
 #include "library/world/terragen/src/base/parallel.h"
 #include "library/world/terragen/src/out/preview.h"
 #include "library/world/terragen/src/base/sphere.h"
-#include "library/world/terragen/src/system/sun.h"
-#include "library/world/terragen/src/system/system.h"
+#include "library/space/system/sun.h"
+#include "library/space/system/system.h"
 #include "library/world/terragen/src/world.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -39,14 +39,14 @@ using namespace terragen;
 inline Place flat(const World &w, int32_t x, int32_t z)
 {
 	const int32_t size = w.code().size, half = size / 2;
-	return World::place(ratio((((x + half) % size) + size) % size, size), ratio(half - z, size));
+	return map::place(ratio((((x + half) % size) + size) % size, size), ratio(half - z, size));
 }
 
 // Codes for the water tests: default, a supercontinent, an archipelago (as the page encodes them).
 inline const char *const WATER_CODES[] = {
-	"TF26.dGVycmE",
-	"TF26.dGVycmE.AgKAqoCAAACmWZmAgICAgICCVQ",
-	"TF26.dGVycmE.AgKAqoCAAP9A2U2ApoCAgICCVQ",
+	"TF27.dGVycmE",
+	"TF27.dGVycmE.AgKAqoCAAACmWZmAgICAgICCVQ",
+	"TF27.dGVycmE.AgKAqoCAAP9A2U2ApoCAgICCVQ",
 };
 
 inline bool near(fix a, fix b, fix tolerance)
@@ -98,7 +98,7 @@ inline std::string codeWith(const SystemSpec &s)
 	}
 	if (bits > 0)
 		out.push_back(ABC[(acc << (6 - bits)) & 63]);
-	return "TF26.dGVycmE.AAKAqoCAAG1mgICAgICAgICCVQ." + out;
+	return "TF27.dGVycmE.AAKAqoCAAG1mgICAgICAgICCVQ." + out;
 }
 
 // the mean of a world's year at a place, °C
@@ -119,7 +119,7 @@ inline std::vector<fix> drawn(Height height)
 	std::vector<fix> e(s.size());
 	for (int32_t i = 0; i < s.size(); i++) {
 		const Dir &d = s.centre(i);
-		e[i] = height(latitudeOf(d) * 180.0 / PI, World::u(d) * 128.0 / ONE);
+		e[i] = height(latitudeOf(d) * 180.0 / PI, map::u(d) * 128.0 / ONE);
 	}
 	return e;
 }
@@ -132,7 +132,7 @@ inline double meanOver(const std::vector<fix> &f, Where where)
 	int n = 0;
 	for (int32_t i = 0; i < s.size(); i++) {
 		const Dir &d = s.centre(i);
-		if (where(latitudeOf(d) * 180.0 / PI, World::u(d) * 128.0 / ONE)) {
+		if (where(latitudeOf(d) * 180.0 / PI, map::u(d) * 128.0 / ONE)) {
 			sum += f[i] / 65536.0;
 			n++;
 		}

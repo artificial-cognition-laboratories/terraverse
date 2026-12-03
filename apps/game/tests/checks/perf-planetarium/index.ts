@@ -2,7 +2,7 @@
 // world, zoom in, pan, zoom out, zoom in again), cold (a new home: nothing kept)
 // then warm (opened again), as `bun perf:planetarium`. Each run's a line in
 // .output/perf/planetarium.jsonl, and the last like it is shown beside it.
-//   [CODE=TF26.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ] [SCRIPT=zoom|open] [CELL=2] [CPUS=8] [SHOTS=1] bun perf:planetarium
+//   [CODE=TF27.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ] [SCRIPT=zoom|open] [CELL=2] [CPUS=8] [SHOTS=1] bun perf:planetarium
 // CPUS pins it to that many cores (taskset), standing in for a smaller machine.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync, existsSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -14,7 +14,7 @@ const env = process.env
 const opts = {
     // a world as players make them: the engine's default code is a small one,
     // its peaks under the camera's lowest, which hid holes and memory
-    code: env.CODE ?? "TF26.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ",
+    code: env.CODE ?? "TF27.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ",
     script: env.SCRIPT ?? "zoom",
     cell: env.CELL,
     cpus: cores(env.CPUS),

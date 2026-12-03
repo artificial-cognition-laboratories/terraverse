@@ -4,6 +4,8 @@
 //     bun dev --profile two
 // It shares the first one's UI server, and signs in on its own.
 
+import { Blackbox } from "../../cli/src/terra/engine/blackbox"
+
 const root = `${import.meta.dir}/../../..`
 const ui = `${root}/apps/game/src/client/app/shell/interface`
 const devUrl = "http://localhost:5173"
@@ -31,6 +33,9 @@ async function waitFor(url: string, timeoutMs: number) {
     throw new Error(`UI dev server did not come up at ${url} within ${timeoutMs}ms`)
 }
 
+// what the game was doing, for when it dies unasked: a SIGKILL leaves it nothing else
+const box = Blackbox()
+
 async function launchGame(args: string[]) {
     const deadline = Date.now() + 120_000
     const binary = `${root}/.output/bin/terraverse`
@@ -38,6 +43,7 @@ async function launchGame(args: string[]) {
         try {
             return Bun.spawn(["./.output/bin/terraverse", "--shell-url", devUrl, "--arclabs-url", arclabsUrl, ...args], {
                 cwd: root,
+                env: { ...process.env, ...box.env },
                 stdio: ["inherit", "inherit", "pipe"],
             })
         } catch (error) {
@@ -113,9 +119,10 @@ try {
     const shown = show(launched.stderr)
     const code = await game.exited
     await shown
-    // a game that goes away unasked says how: a signal (and which) or its exit code; a clean quit says nothing
-    if (game.signalCode || code !== 0)
-        console.error(`dev: the engine ended: ${game.signalCode ? `killed by ${game.signalCode}` : `exit code ${code}`}`)
+    // a game that goes away unasked says how (a signal, which, and why if it can be told) and
+    // what it was doing; a clean quit says nothing
+    const verdict = box.verdict({ code: code, signal: game.signalCode ?? null })
+    if (verdict) console.error(verdict.split("\n").map(l => `dev: ${l}`).join("\n"))
     process.exitCode = code
 } finally {
     stop()

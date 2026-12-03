@@ -190,7 +190,7 @@ int main(int argc, char **argv)
 	std::shared_ptr<const Grid> g = gridFor(code);
 	World world(code);
 	const Sphere &sphere = gridSphere();
-	const double R = World::radiusOf(code) / 65536.0; // blocks
+	const double R = radiusOf(code) / 65536.0; // blocks
 	const double perM = real(blocksPerMetre(code));
 
 	// the grid's land, in blocks over the sea (each cell weighted alike: they're near equal)
@@ -247,7 +247,7 @@ int main(int argc, char **argv)
 	if (!std::getenv("PROTO")) { // (the prototype doesn't build the game's columns)
 		// (read at a cell's width: a column alone at full detail grows its
 		// streams' whole tree round it, every one somewhere new)
-		World::Coarse wide(world, (int64_t)(World::cellBlocksOf(code) >> 16));
+		World::Coarse wide(world, (int64_t)(cellBlocksOf(code) >> 16));
 		std::vector<double> blocks;
 		for (int32_t i = 0; i < g->size(); i += 7)
 			if (g->base[i] >= 0)
@@ -261,8 +261,8 @@ int main(int argc, char **argv)
 		v0 = std::stod(where.substr(where.find(',') + 1));
 	} else {
 		const Dir d = sphere.centre(pick);
-		u0 = real(World::u(d));
-		v0 = real(World::v(d));
+		u0 = real(map::u(d));
+		v0 = real(map::v(d));
 	}
 	std::printf("region %s at %.4f,%.4f · %.0f km across\n", where.c_str(), u0, v0, km);
 
@@ -293,7 +293,7 @@ int main(int argc, char **argv)
 			wet[(size_t)y * N + x] = gr.kind != Water::None && gr.water > gr.terrain ? gr.water : -1e9;
 		}
 	if (std::getenv("PROTO")) {
-		const double cellBlocks = World::cellBlocksOf(code) / 65536.0;
+		const double cellBlocks = cellBlocksOf(code) / 65536.0;
 		std::vector<double> base((size_t)N * N), ks((size_t)N * N);
 		for (int y = 0; y < N; y++)
 			for (int x = 0; x < N; x++) {

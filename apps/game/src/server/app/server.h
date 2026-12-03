@@ -76,7 +76,7 @@ struct ServerTerra; // Terraverse
 #include "library/world/planet/atlas.h" // Terraverse
 #include "library/world/planet/pager.h" // Terraverse
 #include "library/space/orbit/flight.h" // Terraverse
-#include "library/world/terragen/src/code/worlds.h" // Terraverse
+#include "library/world/terragen/src/out/worlds.h" // Terraverse
 namespace rivers { struct Rise; } // Terraverse
 struct SunParams;
 

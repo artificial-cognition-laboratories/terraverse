@@ -10,7 +10,7 @@
 #include "src/server/app/server.h"
 #include "src/server/world/terra.h"
 #include "src/server/world/state/environment/serverenvironment.h"
-#include "library/world/terragen/src/system/system.h"
+#include "library/space/system/system.h"
 #include <cmath>
 #include <cstdlib>
 #include <fstream>

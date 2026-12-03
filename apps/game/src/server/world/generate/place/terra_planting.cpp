@@ -53,12 +53,15 @@ void Planting::plant(BlockMakeData &data, MMVManip &vm, v3s16 lo, v3s16 hi)
 			const sprig::Sprig crown{ foot.seed, s.id, sprig::Sprig::poseOf(s.turn, s.mirror, true, 0) };
 			if (out <= 0 && at.Y >= lo.Y && at.Y <= hi.Y) {
 				data.sprigs[at] = crown;
-				for (auto &[p, rise] : data.rises)
-					if (p == v3s16(x, foot.height, z))
-						rise = 0;
 			}
 			place(*plant, foot.forest->traitsOf(s.id).colours, at, crown, lo, hi, m_blocks, vm, open, data.shapes);
 		}
+	// the ground's levelled under whatever stands on it, its rise let go (it stands at
+	// its face): a tree's foot, a wide trunk's wood off it, a tree rooted in the next
+	// chunk reaching in, a cactus (a rise under a walkable node can't be stood on)
+	data.rises.erase(std::remove_if(data.rises.begin(), data.rises.end(), [&](const auto &r) {
+		return o.ndef->get(vm.getNodeNoExNoEmerge(r.first + v3s16(0, 1, 0))).walkable;
+	}), data.rises.end());
 }
 
 int Planting::downhill(s16 x, s16 z, bool mirror, v3s16 lo, v3s16 hi)

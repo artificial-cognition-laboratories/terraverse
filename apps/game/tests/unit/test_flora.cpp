@@ -260,9 +260,9 @@ void TestFlora::testIdsKeepTheirPlants()
 	const int oak = 0;
 	UASSERTEQ(uint32_t, Forest::idOf(oak, near, 3), Forest::idOf(oak, TEMPERATE, 3));
 	Forest other(WORLD);
-	other.plant(Forest::idOf(oak, near, 3));
-	UASSERTEQ(uint32_t, fingerprint(*forest.plant(Forest::idOf(oak, TEMPERATE, 3))),
-			fingerprint(*other.plant(Forest::idOf(oak, TEMPERATE, 3))));
+	other.grown(Forest::idOf(oak, near, 3));
+	UASSERTEQ(uint32_t, fingerprint(flora::voxels(forest.grown(Forest::idOf(oak, TEMPERATE, 3))->graph)),
+			fingerprint(flora::voxels(other.grown(Forest::idOf(oak, TEMPERATE, 3))->graph)));
 }
 
 // A block's small plants survive the disk and the network; one from before (31) has none.

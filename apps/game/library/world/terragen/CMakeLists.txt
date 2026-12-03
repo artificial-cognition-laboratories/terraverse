@@ -1,56 +1,71 @@
-# terragen: the world model. No engine dependencies — the map generator, the
+# terragen: the world model. No engine dependencies. src/ is spec/ (what a code
+# says), planet/ (made once per code, kept: the grid), land/ (each place, on
+# demand) and out/ (atlas, preview); world.h is the door. The map generator, the
 # menu preview and its own tests (tests/) all link it as a
 # static library, so a change here rebuilds terragen and relinks, never more.
 set(terragen_SRCS
-	${CMAKE_CURRENT_SOURCE_DIR}/src/column/amplify.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/column/landform/catalogue.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/column/landform/landform.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/out/atlas.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/system/body.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/system/calendar.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/climate.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/surface/craters.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/drainage.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/erosion.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/code/code.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/base/fixed.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/geology.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/grid.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/grid_file.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/history.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/coast.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/crust.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/drift.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/fertility.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/past.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/setting.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/water.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/grid/wear.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/surface/maria.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/surface/lid.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/rivers/streams.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/rivers/streams_grow.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/rivers/river_line.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/base/lattice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/base/noise.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/base/parallel.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/system/planet.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/out/preview.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/base/progress.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/column/soil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/base/sphere.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/system/sun.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/system/system.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/column/vegetation.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/world.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/code/worlds.cpp)
+	${CMAKE_CURRENT_SOURCE_DIR}/src/base/stages.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/ground/column.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/ground/ground.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/life/vegetation.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/relief/amplify.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/relief/amplify_field.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/relief/landform/catalogue.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/relief/landform/landform.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/relief/relief.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/relief/surface.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/relief/volcanic.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/rivers/river_line.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/rivers/runs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/rivers/warp.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_coarse.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_grow.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_regions.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_tiles.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/under/soil.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/under/strata.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/out/atlas.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/out/preview.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/climate/climate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/climate/coast.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/climate/fertility.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/climate/water.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/grid/crust.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/grid/drift.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/grid/grid.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/grid/grid_file.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/grid/history.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/grid/past.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/grid/setting.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/shape/drainage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/shape/erosion.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/shape/geology.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/shape/wear.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/surface/craters.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/surface/lid.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/surface/maria.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/spec/code.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/spec/map.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/spec/processes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/spec/scale.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/out/worlds.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/world.cpp)
 
 # What a grid is built from: every source but those only a column's read runs
 # (the drainage land, soil, cover, the preview, the atlas). A kept grid is
 # named by their hash, so a change to how columns are read keeps the planets
 # already worked out (grid_file.cpp); anything else here works them out again.
-set(terragen_sampling streams.cpp streams_grow.cpp river_line.cpp soil.cpp vegetation.cpp preview.cpp atlas.cpp progress.cpp)
-file(GLOB_RECURSE terragen_headers "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
-set(terragen_grid_SRCS ${terragen_headers})
+set(terragen_sampling stages.cpp streams.cpp streams_coarse.cpp streams_grow.cpp streams_regions.cpp streams_tiles.cpp amplify_field.cpp lattice.cpp warp.cpp river_line.cpp soil.cpp vegetation.cpp preview.cpp atlas.cpp progress.cpp)
+# (with fixed and the system model: what a code decides goes through them too)
+file(GLOB_RECURSE terragen_headers "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h" "${GAME_DIR}/library/fixed/*.h" "${GAME_DIR}/library/space/system/*.h")
+file(GLOB terragen_below "${GAME_DIR}/library/fixed/*.cpp" "${GAME_DIR}/library/space/system/*.cpp")
+set(terragen_grid_SRCS ${terragen_headers} ${terragen_below})
 foreach(src ${terragen_SRCS})
 	get_filename_component(name ${src} NAME)
 	if(NOT name IN_LIST terragen_sampling)
@@ -75,7 +90,7 @@ add_custom_command(
 		"${GAME_DIR}/cmake/Modules/HashGridSources.cmake")
 # And of all terragen: what a world model's kept river levels and atlas
 # layouts are named by (anything outside it may change and keep them)
-file(GLOB_RECURSE terragen_all_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
+file(GLOB_RECURSE terragen_all_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h" ${terragen_below} "${GAME_DIR}/library/fixed/*.h" "${GAME_DIR}/library/space/system/*.h")
 list(SORT terragen_all_SRCS)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/terragen_sources.txt" "${terragen_all_SRCS}")
 add_custom_command(
@@ -96,7 +111,20 @@ add_library(terragen STATIC
 	"${CMAKE_CURRENT_BINARY_DIR}/terragen_grid_sources.cpp"
 	"${CMAKE_CURRENT_BINARY_DIR}/terragen_sources.cpp")
 target_include_directories(terragen PUBLIC "${GAME_DIR}")
-target_link_libraries(terragen PUBLIC Threads::Threads)
+target_link_libraries(terragen PUBLIC space_system fixed Threads::Threads)
+
+# Its layers, each seeing only those under it: base/ (numbers on a sphere),
+# spec/ (what a code says), planet/ (made once per code and kept: the grid),
+# land/ (each place, on demand), out/ (what the game reads: the atlas, each
+# body as a world). world.h, the door, wires planet/ to land/.
+include(LibraryBoundary)
+set(terragen_src "library/world/terragen/src")
+library_boundary(terragen NAME terragen_base DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/base"
+	ALLOW "${terragen_src}/base/" "library/fixed/")
+library_boundary(terragen NAME terragen_spec DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/spec"
+	ALLOW "${terragen_src}/base/" "${terragen_src}/spec/" "library/fixed/" "library/space/system/")
+library_boundary(terragen NAME terragen_planet DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/planet"
+	ALLOW "${terragen_src}/base/" "${terragen_src}/spec/" "${terragen_src}/planet/" "library/fixed/" "library/space/system/")
 
 if(BUILD_UNITTESTS)
 	library_test(terragen
@@ -109,6 +137,7 @@ if(BUILD_UNITTESTS)
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/geology.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/golden.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/ranges.cpp
+			${CMAKE_CURRENT_SOURCE_DIR}/tests/regions.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/soil.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/system.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/water.cpp)

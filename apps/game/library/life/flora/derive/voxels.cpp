@@ -36,16 +36,18 @@ Plant voxels(const Graph &graph)
 	return canvas.finish();
 }
 
-Grown grown(const Traits &traits, uint32_t seed)
+Grown grown(const Traits &traits, uint32_t seed, Parts parts)
 {
 	Grown out;
 	if (!traits.lives)
 		return out;
-	if (traits.cover.on)
-		out.voxels = cover(traits, seed);
-	else {
+	if (traits.cover.on) {
+		if (parts == Parts::All)
+			out.voxels = cover(traits, seed);
+	} else {
 		out.graph = graph(traits, seed);
-		out.voxels = voxels(out.graph);
+		if (parts == Parts::All)
+			out.voxels = voxels(out.graph);
 		for (const Beam &b : beams(out.graph)) {
 			if (!solid(b, out.graph.grain))
 				continue;
@@ -58,7 +60,8 @@ Grown grown(const Traits &traits, uint32_t seed)
 			}
 		}
 	}
-	findWoody(out.voxels);
+	if (parts == Parts::All)
+		findWoody(out.voxels);
 	return out;
 }
 

@@ -7,7 +7,7 @@
 // (a place with everything in it: land, a river, a coast), and the same
 // square again (what a tile's neighbour or a second look costs).
 #include "library/world/terragen/src/world.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -34,13 +34,13 @@ int main(int argc, char **argv)
 
 	// the widest river on land, on a coarse lattice (as the ladder looks;
 	// read coarse, so finding it isn't what's measured)
-	Place centre = World::place(HALF, HALF);
+	Place centre = map::place(HALF, HALF);
 	int64_t widest = -1;
 	{
 	const World::Coarse rough(world, 4096);
 	for (int j = 20; j < 100; j++)
 		for (int i = 0; i < 240; i++) {
-			const Place at = World::place(ratio(2 * i + 1, 480), ratio(2 * j + 1, 240));
+			const Place at = map::place(ratio(2 * i + 1, 480), ratio(2 * j + 1, 240));
 			const Ground g = world.ground(at, world.sunlight(at, std::nullopt));
 			if (g.terrain > 0 && g.river_width > widest && g.river_dist <= g.river_width) {
 				widest = g.river_width;
@@ -48,7 +48,7 @@ int main(int argc, char **argv)
 			}
 		}
 	}
-	const fix cu = World::u(centre), cv = World::v(centre);
+	const fix cu = map::u(centre), cv = map::v(centre);
 	const double round = 2 * M_PI * (double)world.radius() / ONE; // blocks round
 
 	std::printf("%8s %9s %9s %9s %9s %9s %9s   (µs a column)\n", "width", "sunlight", "ground", "strata", "soil", "solid", "again");
@@ -64,7 +64,7 @@ int main(int argc, char **argv)
 				for (int i = 0; i < N; i++) {
 					const fix u = cu + (fix)((double)(i - N / 2) * width / round * ONE);
 					const fix v = cv + (fix)((double)(j - N / 2) * width / (round / 2) * ONE);
-					const Place at = World::place(u & (ONE - 1), std::clamp<fix>(v, 0, ONE - 1));
+					const Place at = map::place(u & (ONE - 1), std::clamp<fix>(v, 0, ONE - 1));
 					auto s = Clock::now();
 					const fix light = world.sunlight(at, std::nullopt);
 					const double a = since(s);

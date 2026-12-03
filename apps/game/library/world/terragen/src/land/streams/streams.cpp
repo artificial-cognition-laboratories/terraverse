@@ -1,0 +1,290 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "library/world/terragen/src/land/streams/streams.h"
+#include "library/world/terragen/src/base/lattice.h"
+#include "library/world/terragen/src/base/stages.h"
+#include "library/world/terragen/src/land/streams/streams_detail.h"
+#include "library/world/terragen/src/land/relief/amplify.h"
+#include "library/world/terragen/src/planet/climate/climate.h"
+#include "library/world/terragen/src/planet/shape/drainage.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
+#include "library/world/terragen/src/world.h"
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <mutex>
+#include <unordered_map>
+#include <cstdio>
+#include <cstdlib>
+
+namespace terragen {
+
+using namespace streams;
+
+namespace {
+
+// Each Streams' own mark on what threads keep of it (never 0): an address is
+// reused once one's freed, and worlds sharing a seed would share each other's
+uint64_t nextOwner()
+{
+	static std::atomic<uint64_t> next{ 1 };
+	return next++;
+}
+
+} // namespace
+
+Streams::Streams(Opts o) :
+	m_grid(o.grid), m_world(o.world), m_amplifier(o.amplifier), m_radius(o.radius), m_cell_blocks(o.cell_blocks),
+	m_coarse_nodes(lattice::nodesFor(o.radius, COARSE_STEP)), m_coarse_levels(0), m_height(o.height), m_seed(o.seed), m_owner(nextOwner()), m_kept(std::make_unique<Kept>())
+{
+	m_spacing.push_back(m_cell_blocks >> FRAC);
+	m_scale.push_back(pow(toFix(2), FALL));
+	const int64_t finest = std::max<int64_t>(FINEST, (FINEST_M * o.metre) >> FRAC);
+	for (int64_t l = m_spacing[0] / 2; l >= finest && (int)m_spacing.size() <= MOST_LEVELS; l /= 2) {
+		m_spacing.push_back(l);
+		m_scale.push_back(pow(ratio(l, m_spacing[0] / 2), FALL));
+	}
+	m_coarse_levels = std::min(COARSE_LEVELS, (int)m_spacing.size());
+	m_main.assign((size_t)m_grid.size(), -1);
+	for (int32_t c = 0; c < m_grid.size(); c++) {
+		const int32_t r = m_grid.receiver[c];
+		if (r >= 0 && m_grid.base[c] >= 0 && (m_main[r] < 0 || m_grid.drained[c] > m_grid.drained[m_main[r]]))
+			m_main[r] = c;
+	}
+	// the floors: the grid's water, a cell's valley depth under it (none at a
+	// lake or the sea, never under the sea's level), never under what it drains
+	// to, from the outlets up
+	{
+		const Grid &g = m_grid;
+		const int64_t cell = m_cell_blocks;
+		m_floor.assign((size_t)g.size(), 0);
+		const auto height = [&](int32_t i) -> int64_t {
+			return g.base[i] < 0 ? 0 : (int64_t)std::max<fix>(0, g.lake[i] ? std::min(g.eroded[i], g.filled[i]) : g.filled[i]) * m_height >> FRAC;
+		};
+		for (int32_t c : upstreamOrder(g.receiver)) {
+			const int64_t top = height(c);
+			const int64_t ks = std::max<fix>(0, m_amplifier.steepnesses()[(size_t)c]);
+			const int64_t deep = g.base[c] < 0 || g.lake[c] ? 0 : mulShift(mulShift(mulShift(RELIEF, ks, FRAC), cell, FRAC), m_scale[0], FRAC);
+			int64_t f = std::max<int64_t>(std::min<int64_t>(top, ONE), top - deep);
+			const int32_t r = g.receiver[c];
+			if (r >= 0)
+				f = std::max(f, m_floor[(size_t)r]);
+			m_floor[(size_t)c] = std::min(f, top);
+		}
+	}
+	m_kept->runs.resize((size_t)m_grid.size());
+	m_kept->ran = std::make_unique<std::once_flag[]>((size_t)m_grid.size());
+	m_kept->rings.resize((size_t)m_grid.size());
+	m_kept->ringed = std::make_unique<std::once_flag[]>((size_t)m_grid.size());
+}
+
+Streams::~Streams() = default;
+
+Streams::Read Streams::read(const Place &p, int64_t above, int64_t least) const
+{
+	return readFrom(p, above, least, {});
+}
+
+int Streams::upto(int64_t least) const
+{
+	int n = 0;
+	// (a valley narrower than a few of a far tile's cells only aliases on it)
+	while (n < (int)m_spacing.size() && (m_spacing[(size_t)n] << FRAC) >= least * FAR_TILES)
+		n++;
+	return n;
+}
+
+Streams::Lists Streams::gather(const Place &p, int64_t least) const
+{
+	const V v = toV(p);
+	const Here h = here(v);
+	Lists out((size_t)upto(least));
+	for (int m = 0; m < (int)out.size(); m++)
+		near(v, h, m, [&](const Branch &b) { out[(size_t)m].push_back(&b); });
+	return out;
+}
+
+Streams::Read Streams::readFrom(const Place &p, int64_t above, int64_t least, const Lists &lists) const
+{
+	const V v = toV(p);
+	Read out;
+	const int64_t top = above + mulShift(depth(here(v), 0), UP, FRAC);
+	// (off the coarse lattice only where reads are as close as its nodes)
+	const bool dense = least <= (COARSE_STEP << FRAC);
+	const Coarse coarse = dense ? coarseAt(p, top) : Coarse{};
+	out.land = cut(v, { top, upto(least), &out, least * 4 / 10, lists.empty() ? nullptr : &lists, dense ? &coarse : nullptr }).land;
+	// the channel, cut into its valley's floor: water a freeboard under the
+	// floor (and never over the land: where it crosses a valley cut deeper
+	// than its own, a tributary over its trunk's floodplain, it runs down that
+	// one's), its bed a depth under the water across the channel, and banks
+	// sloping from the water's edge up to the land; the land's never raised
+	if (out.level >= 0) {
+		const int64_t w = out.width;
+		out.freeboard = std::clamp<int64_t>(mulShift(w, FREEBOARD, FRAC), ONE / 2, 2 * ONE);
+		const int64_t water = std::min(out.bed, out.land) - out.freeboard;
+		const int64_t half = w / 2, bank = bankOf(w);
+		if (out.from < half) {
+			const int64_t deep = std::max<int64_t>(mulShift(w, DEEP, FRAC), ONE);
+			const fix across = (fix)(((__int128)out.from << FRAC) / std::max<int64_t>(half, 1));
+			out.land = std::min(out.land, water - mulShift(deep, ONE - mul(across, across), FRAC));
+			out.bed = water;
+		} else if (out.from < least * 4 / 10) {
+			// (a far tile's: water drawn a cell wide, its land as it is)
+			out.bed = std::min(water, out.land);
+		} else {
+			// (a bank: smooth, steepest just over the water)
+			const fix t = (fix)std::clamp<int64_t>(((__int128)(out.from - half) << FRAC) / bank, 0, ONE);
+			if (out.land > water)
+				out.land = std::min(out.land, water + mulShift(out.land - water, mul(t, toFix(2) - t), FRAC));
+			out.level = -1;
+		}
+	}
+	return out;
+}
+
+Streams::Cut Streams::cut(const V &p, const Carving &k) const
+{
+	const int64_t above = k.above;
+	const int upto = k.upto;
+	Read *const wet = k.wet;
+	const int64_t within = k.within;
+	const Lists *const lists = k.lists;
+	const stages::Timer timer(stages::Stage::StreamsCarve);
+	const Here h = here(p);
+	int64_t land = above, lowest = INT64_MAX, widest = -1;
+	// (the coarse levels' cut off the lattice: those levels only for their water)
+	int first = 0;
+	if (k.coarse && upto >= m_coarse_levels) {
+		land = std::min(land, k.coarse->land);
+		lowest = k.coarse->lowest;
+		first = m_coarse_levels;
+	}
+	for (int m = 0; m < upto; m++) {
+		const int64_t S = m_spacing[(size_t)m] << FRAC;
+		const int64_t was = land;
+		const auto visit = [&](const Branch &b) {
+			// (a valley reaches a lattice at most past its channel's edge)
+			if (!b.within(p, S + b.widest / 2 + within))
+				return;
+			// (a bed nowhere under the land so far cuts nothing: then it's only
+			// read for its water, and only from within its channel's reach)
+			if ((m < first || b.lowest >= was) && (!wet || b.widest <= 0 || b.drawn || !b.within(p, std::max(b.widest / 2 + bankOf(b.widest), within))))
+				return;
+			const Near n = nearest(b, p);
+			// (in a channel's water before on any's bank; then the widest)
+			const int64_t rank = n.width + (n.d < std::max(n.width / 2, within) ? INT64_MAX / 2 : 0);
+			if (wet && n.width > 0 && !b.drawn && n.d < std::max(n.width / 2 + bankOf(n.width), within) && rank > widest) {
+				widest = rank;
+				wet->level = m;
+				wet->bed = n.bed;
+				wet->width = n.width;
+				wet->from = n.d;
+			}
+			if (m < first || n.bed >= was)
+				return;
+			// its valley cut into the land the coarser left: a floor the channel
+			// wide, sides t(2 − t) rising to that land, never past a hillside's
+			// gradient (but within the lattice)
+			const int64_t cut = was - n.bed;
+			const int64_t R = std::clamp<int64_t>((int64_t)((__int128)cut * 2 * ONE / CRITICAL), mulShift(S, VALLEY, FRAC), S);
+			const fix t = (fix)std::clamp<int64_t>(((int64_t)((__int128)std::max<int64_t>(0, n.d - n.width / 2) << FRAC) / R), 0, ONE);
+			const int64_t at = n.bed + mulShift(cut, mul(t, toFix(2) - t), FRAC);
+			if (at < land) {
+				land = at;
+				lowest = std::min(lowest, n.bed);
+			}
+		};
+		if (lists)
+			for (const Branch *b : (*lists)[(size_t)m])
+				visit(*b);
+		else
+			near(p, h, m, visit);
+	}
+	if (wet)
+		wet->hillside = lowest == INT64_MAX || above <= lowest ? ONE
+				: (fix)std::clamp<int64_t>((int64_t)((__int128)(land - lowest) * 2 * ONE / (above - lowest)) - ONE, -ONE, ONE);
+	return { land, lowest };
+}
+
+Streams::Here Streams::here(const V &p) const
+{
+	const Sphere::Spot s = gridSphere().spot(toPlace(p).dir());
+	return { s.cells, s.weights };
+}
+
+fix Streams::Here::of(const std::vector<fix> &field) const
+{
+	int64_t sum = 0;
+	for (int k = 0; k < 3; k++)
+		sum += (int64_t)weights[k] * field[(size_t)cells[k]];
+	return (fix)(sum >> FRAC);
+}
+
+int64_t Streams::depth(const Here &h, int level) const
+{
+	const int64_t ks = std::max<fix>(0, h.of(m_amplifier.steepnesses()));
+	return mulShift(mulShift(mulShift(RELIEF, ks, FRAC), m_cell_blocks, FRAC), m_scale[(size_t)level], FRAC);
+}
+
+// what runs off here, of a cell's average rain: its rain, less what the land
+// gives back to the air (the share of what passes through it that's still
+// water, Grid::discharge of Grid::drained)
+bool Streams::frozen(const Here &h) const
+{
+	return h.of(m_grid.heat) - mul(std::max<fix>(0, h.of(m_grid.eroded)), LAPSE) < ICE;
+}
+
+bool Streams::wet(int level, int64_t i, int64_t j, int64_t l, int64_t cells) const
+{
+	if (cells < WET)
+		return false;
+	int64_t keep = ONE;
+	for (int k = THIN_FROM; k < level; k++)
+		keep = mulShift(keep, KEEP, FRAC);
+	const fix more = (fix)std::min<int64_t>(64 * ONE, (int64_t)(((__int128)cells << FRAC) / WET));
+	keep = std::min<int64_t>(ONE, mulShift(keep, pow(more, WETTER), FRAC));
+	const uint64_t h = mix(keyOf(i, j, l) ^ ((uint64_t)m_seed << 32) ^ (uint64_t)level * 0x9e3779b97f4a7c15ull);
+	return (int64_t)(h & (ONE - 1)) < keep;
+}
+
+fix Streams::water(const Here &h) const
+{
+	int64_t sum = 0;
+	for (int k = 0; k < 3; k++) {
+		const int32_t c = h.cells[k];
+		const int64_t drained = m_grid.drained[(size_t)c];
+		const fix kept = drained > 0 ? (fix)std::min<int64_t>(ONE, (m_grid.discharge[(size_t)c] << FRAC) / drained) : 0;
+		sum += (int64_t)h.weights[k] * mul(m_grid.rain(c), kept);
+	}
+	return (fix)(sum >> FRAC);
+}
+
+void Streams::near(const V &p, const Here &h, int level, const std::function<void(const Branch &)> &f) const
+{
+	if (level == 0) {
+		// (the runs of the cells round the place's nearest, kept per cell: a
+		// place is within a spacing of it, a run's valley a spacing of its line)
+		const int32_t at = h.cells[0];
+		std::call_once(m_kept->ringed[(size_t)at], [&] {
+			const stages::Timer timer(stages::Stage::StreamsRings);
+			const Sphere &sphere = gridSphere();
+			const Place centre(sphere.centre(at));
+			const int64_t reach = (int64_t)sphere.spacing() * 5 / 2 << (PLACE_FRAC - FRAC);
+			std::vector<const Branch *> ring;
+			for (int32_t c : sphere.around(at, [&](int32_t k) { return chord(Place(sphere.centre(k)), centre) <= reach; }))
+				if (const std::shared_ptr<const Branch> &b = run(c))
+					ring.push_back(b.get());
+			m_kept->rings[(size_t)at] = std::move(ring);
+		});
+		for (const Branch *b : m_kept->rings[(size_t)at])
+			f(*b);
+		return;
+	}
+	// the branches through the place's cube and the cubes round it
+	const int64_t S = m_spacing[(size_t)level] << SUB;
+	for (const Branch *b : around(level, floorDiv(p.x, S), floorDiv(p.y, S), floorDiv(p.z, S)))
+		f(*b);
+}
+
+} // namespace terragen

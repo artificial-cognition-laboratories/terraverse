@@ -197,6 +197,8 @@ private:
 		using Key = std::tuple<int, int, int64_t, int64_t, int64_t>;
 		std::mutex lock;
 		std::map<Key, double> retained;
+		const uint64_t id = nextId(); // (one planet's, whoever holds it: exists() keeps a column by it)
+		static uint64_t nextId();
 	};
 	std::shared_ptr<Kept> m_kept = std::make_shared<Kept>();
 };

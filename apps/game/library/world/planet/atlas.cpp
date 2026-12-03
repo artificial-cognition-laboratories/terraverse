@@ -275,7 +275,9 @@ Atlas::TileId Atlas::tileOf(const Cell &c) const
 
 std::vector<Atlas::TileId> Atlas::tilesNear(int b, const terragen::Atlas::Vec &point, double radius) const
 {
-	// a square of points round it on the sphere through it, STEP apart
+	// a square of points round the ground under it, STEP apart: `radius` is along the
+	// ground (laid at the point's own height, 7000 blocks up over a small body it was a
+	// sliver of ground once brought down, and an orbit met tiles never kept)
 	constexpr double STEP = 256;
 	const double r = std::sqrt(point.x * point.x + point.y * point.y + point.z * point.z);
 	const terragen::Atlas::Vec up{ point.x / r, point.y / r, point.z / r };
@@ -293,8 +295,8 @@ std::vector<Atlas::TileId> Atlas::tilesNear(int b, const terragen::Atlas::Vec &p
 			const double du = u * STEP, dv = v * STEP;
 			if (du * du + dv * dv > radius * radius + STEP * STEP)
 				continue;
-			const terragen::Atlas::Vec d{ up.x * r + e.x * du + n.x * dv, up.y * r + e.y * du + n.y * dv,
-				up.z * r + e.z * du + n.z * dv };
+			const terragen::Atlas::Vec d{ up.x * surface + e.x * du + n.x * dv, up.y * surface + e.y * du + n.y * dv,
+				up.z * surface + e.z * du + n.z * dv };
 			const double dl = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
 			const TileId t = tileOf(Cell(b, shape.locate({ d.x / dl * surface, d.y / dl * surface, d.z / dl * surface })));
 			if (std::find(out.begin(), out.end(), t) == out.end())
@@ -716,6 +718,12 @@ std::vector<Atlas::RimNode> Atlas::findRim(Block block) const
 						if (std::find(cells.begin(), cells.end(), s) == cells.end())
 							cells.push_back(s);
 					}
+					// across into a tile not paged in yet: nothing across for now, as past the top.
+					// The window changing, when it comes, finds the block's rim again (kept()).
+					const bool waiting = std::any_of(cells.begin(), cells.end(),
+							[&](const Cell &s) { return !slotOf(tileOf(s)); });
+					if (waiting)
+						break;
 					RimNode rim{ q, quarters(c, straight), {} };
 					for (const Cell &s : cells)
 						rim.across.push_back(node(s));
@@ -1032,7 +1040,12 @@ std::optional<Atlas::Carried> Atlas::carry(double wasX, double wasY, double wasZ
 	// A mover can reach a tile before the server pages it in: it stays charted where
 	// it is and asks again next step, rather than ending the session.
 	if (!slotOf(tileOf(target))) {
-		warningstream << "planet::Atlas: a mover reached a tile that isn't in the window yet" << std::endl;
+		// which, from where, how high and how full the window is: what to look for when it's a wall
+		const TileId want = tileOf(target), was = tileOf(c);
+		warningstream << "planet::Atlas: a mover reached a tile that isn't in the window yet: tile " << want.body << "/"
+			<< want.region << " (" << want.ti << ", " << want.tj << ") from (" << was.ti << ", " << was.tj << ") of "
+			<< was.region << ", " << (long)(r - params.radius) << " blocks up, " << tiles().size() << " of "
+			<< SLOTS * SLOTS << " slots full" << std::endl;
 		return std::nullopt;
 	}
 	const Node n = node(target);

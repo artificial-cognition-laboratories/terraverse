@@ -17,7 +17,7 @@
 #include "src/shared/platform/settings/settings.h"
 #include "src/server/world/generate/mapgen.h"
 #include "src/shared/platform/system/porting.h"
-#include "library/world/terragen/src/code/code.h"
+#include "library/world/terragen/src/spec/code.h"
 #include "library/world/terragen/src/world.h"
 #include <IVideoDriver.h>
 #include <cmath>
@@ -67,7 +67,7 @@ void runStandalone(const std::string &code, std::optional<double> bench, std::op
 	const planet::Atlas atlas(terragen::Atlas::standard(world.size / (2 * M_PI)));
 	const far::Horizon horizon{ code, MapgenParams().water_level, std::move(baked.content) };
 	auto planet = std::make_unique<Planetarium>(Planetarium::Opts{ atlas, horizon, std::move(baked.palette),
-			std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world)) });
+			std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())) });
 	// the pictures to take, in turn: a composed shot, or the camera over a place
 	struct Picture
 	{
@@ -148,10 +148,10 @@ void runStandalone(const std::string &code, std::optional<double> bench, std::op
 			// two thirds in: another world, as a changed setting asks for one
 			// and again 100 ms on, a world still building thrown away (a setting changed twice)
 			if (swaps < 2 && t > *bench * 2 / 3 && (swaps == 0 || start - swappedAt > 100)) {
-				const std::string other = swaps++ ? "TF26.dGhpcmQ" : "TF26.b3RoZXI";
+				const std::string other = swaps++ ? "TF27.dGhpcmQ" : "TF27.b3RoZXI";
 				const terragen::WorldCode w = terragen::WorldCode::decode(other);
 				auto next = std::make_unique<Planetarium>(Planetarium::Opts{ atlas, far::Horizon{ other, MapgenParams().water_level, horizon.content },
-						palette, std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(w)) });
+						palette, std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(w.system())) });
 				next->keep(*planet);
 				const auto dropFrom = std::chrono::steady_clock::now();
 				planet = std::move(next);
@@ -222,12 +222,12 @@ void runStandalone(const std::string &code, std::optional<double> bench, std::op
 		// changed setting): its code, its atlas, its system, its Planetarium
 		const auto from = std::chrono::steady_clock::now();
 		const auto lap = [&] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count(); };
-		const std::string other = "TF26.b3RoZXI"; // another seed's world
+		const std::string other = "TF27.b3RoZXI"; // another seed's world
 		const terragen::WorldCode w = terragen::WorldCode::decode(other);
 		const double decoded = lap();
 		const planet::Atlas a(terragen::Atlas::standard(w.size / (2 * M_PI)));
 		const double laid = lap();
-		auto system = std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(w));
+		auto system = std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(w.system()));
 		const double systemed = lap();
 		Planetarium next({ a, far::Horizon{ other, MapgenParams().water_level, horizon.content }, palette, system });
 		rawstream << "PLANETARIUM BENCH a new world: decode " << decoded << " ms, atlas " << laid - decoded << " ms, system "

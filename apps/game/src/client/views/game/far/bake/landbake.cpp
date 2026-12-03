@@ -3,8 +3,8 @@
 
 #include "src/client/views/game/far/bake/landbake.h"
 #include "src/shared/base/exceptions.h"
-#include "library/world/terragen/src/code/code.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/spec/code.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include <cmath>
 #include <map>
 
@@ -28,7 +28,7 @@ static V unit(V a) { const double l = std::sqrt(dot(a, a)); return { a.x / l, a.
 
 Json::Value bakeRiverPatch()
 {
-	const WorldCode code = WorldCode::decode("TF26.dGVycmE");
+	const WorldCode code = WorldCode::decode("TF27.dGVycmE");
 	std::vector<std::vector<fix>> land, sediment;
 	std::vector<std::vector<int64_t>> flow;
 	std::vector<std::vector<fix>> every_land, every_sediment;

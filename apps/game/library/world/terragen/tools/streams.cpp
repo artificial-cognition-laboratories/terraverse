@@ -193,9 +193,9 @@ int main(int argc, char **argv)
 	std::shared_ptr<const Grid> g = gridFor(code);
 	World world(code);
 	const Sphere &sphere = gridSphere();
-	const double R = World::radiusOf(code) / 65536.0;
+	const double R = radiusOf(code) / 65536.0;
 	const double perM = real(blocksPerMetre(code));
-	const double cell = World::cellBlocksOf(code) / 65536.0;
+	const double cell = cellBlocksOf(code) / 65536.0;
 	const double hs = real(heightScale(code));
 
 	// where: a spot by u,v, or the grid cell that best fits a kind
@@ -215,8 +215,8 @@ int main(int argc, char **argv)
 			else if (where == "river") s = g->river(i) && !g->lake[i] && g->base[i] > ratio(2, 100) ? (double)g->drained[i] : -1e18;
 			if (s > best) { best = s; pick = i; }
 		}
-		u0 = real(World::u(sphere.centre(pick)));
-		v0 = real(World::v(sphere.centre(pick)));
+		u0 = real(map::u(sphere.centre(pick)));
+		v0 = real(map::v(sphere.centre(pick)));
 	}
 	const double lat = (0.5 - v0) * M_PI, coslat = std::max(0.05, std::cos(lat));
 	// the patch's flat frame: x east, y south, blocks from its middle
@@ -227,9 +227,9 @@ int main(int argc, char **argv)
 				(int32_t)std::llround(std::cos(la) * std::sin(lo) * PLACE_ONE));
 	};
 	const auto local = [&](const Dir &d) {
-		double du = real(World::u(d)) - u0;
+		double du = real(map::u(d)) - u0;
 		du -= std::round(du);
-		return V2{ du * 2 * M_PI * R * coslat, (real(World::v(d)) - v0) * M_PI * R };
+		return V2{ du * 2 * M_PI * R * coslat, (real(map::v(d)) - v0) * M_PI * R };
 	};
 	const double span = km * 1000 * perM, half = span / 2;
 	std::printf("region %s at %.4f,%.4f · %.1f km (%.0f blocks) · cell %.0f blocks · %.2f blocks a metre\n", where.c_str(), u0, v0, km, span, cell, perM);

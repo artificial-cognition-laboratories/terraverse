@@ -16,7 +16,7 @@
 //   hollows: closed depressions the ground holds (what ponds could fill)
 //   perched: river water standing over dry ground beside it (at 1–2 blocks a sample)
 #include "library/world/terragen/src/world.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -58,7 +58,7 @@ int main(int argc, char **argv)
 	std::shared_ptr<const Grid> g = gridFor(code);
 	World world(code);
 	const Sphere &sphere = gridSphere();
-	const double R = World::radiusOf(code) / 65536.0;
+	const double R = radiusOf(code) / 65536.0;
 	const double perM = real(blocksPerMetre(code));
 
 	// where: as region.cpp picks
@@ -84,8 +84,8 @@ int main(int argc, char **argv)
 			if (score > best) { best = score; pick = i; }
 		}
 		const Dir d = sphere.centre(pick);
-		u0 = real(World::u(d));
-		v0 = real(World::v(d));
+		u0 = real(map::u(d));
+		v0 = real(map::v(d));
 	}
 	const double span = km * 1000 * perM, step = span / N;
 	std::printf("%s %s at %.5f,%.5f · %.0f km (%.0f blocks) · %d² samples %.1f blocks apart\n", argv[1], where.c_str(), u0, v0, km, span, N, step);

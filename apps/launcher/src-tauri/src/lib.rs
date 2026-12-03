@@ -3,6 +3,7 @@
 // Each concern is its own module; this file only holds them and answers.
 
 mod account;
+mod blackbox;
 mod dev;
 mod events;
 mod failure;

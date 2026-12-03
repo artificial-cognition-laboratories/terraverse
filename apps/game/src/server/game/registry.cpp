@@ -19,7 +19,7 @@
 #include "src/server/app/server.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
 #include "src/server/world/terra.h"
-#include "library/world/terragen/src/base/fixed.h"
+#include "library/fixed/fixed.h"
 #include "library/world/terragen/src/world.h"
 #include <algorithm>
 #include <cmath>

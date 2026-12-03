@@ -58,7 +58,7 @@ struct Globe::Making
 			const terragen::World::Coarse coarse(gen.world(), std::max<int64_t>(1, (int64_t)texel), false);
 			for (s32 j; !stop && (j = next_row++) < HIGH;)
 				for (s32 i = 0; i < WIDE; i++) {
-					const terragen::Place at = terragen::World::place(terragen::ratio(2 * i + 1, 2 * WIDE), terragen::ratio(2 * j + 1, 2 * HIGH));
+					const terragen::Place at = terragen::map::place(terragen::ratio(2 * i + 1, 2 * WIDE), terragen::ratio(2 * j + 1, 2 * HIGH));
 					const far::Cell cell = gen.seenAt(at);
 					video::SColor c = cell.space ? video::SColor(255, 0, 0, 0) : far::surface(cell, palette).toSColor();
 					c.setAlpha(255);

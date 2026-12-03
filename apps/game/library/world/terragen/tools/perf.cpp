@@ -6,7 +6,7 @@
 // KEEP: grids and river levels kept there, as the game keeps them (none: all
 // made afresh). JSON: a line appended per run, for comparing runs.
 #include "library/world/terragen/src/world.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include "library/world/terragen/src/base/progress.h"
 #include <chrono>
 #include <cmath>
@@ -44,7 +44,7 @@ int main(int argc, char **argv)
 	// a spawn's worth of columns (128², one thread), at the map's middle
 	constexpr int N = 128;
 	const auto started = std::chrono::steady_clock::now();
-	const double R = World::radiusOf(code) / 65536.0;
+	const double R = radiusOf(code) / 65536.0;
 	for (int y = 0; y < N; y++)
 		for (int x = 0; x < N; x++) {
 			const double la = (y - N / 2) / R, lo = (x - N / 2) / R;

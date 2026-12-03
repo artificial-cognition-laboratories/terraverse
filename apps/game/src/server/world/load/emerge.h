@@ -13,6 +13,7 @@
 #include "src/shared/util/timing/metricsbackend.h"
 #include "src/server/world/generate/mapgen.h" // for MapgenParams
 #include "src/shared/map/map.h"
+#include "src/server/world/load/focus.h"
 
 #define BLOCK_EMERGE_ALLOW_GEN   (1 << 0)
 #define BLOCK_EMERGE_FORCE_QUEUE (1 << 1)
@@ -86,6 +87,7 @@ struct BlockEmergeData {
 	u16 peer_requested;
 	u16 flags;
 	EmergeCallbackList callbacks;
+	u64 asked = 0; // Terraverse: when last asked for, ms (Focus: one let go when stale)
 };
 
 class EmergeParams {
@@ -198,6 +200,12 @@ public:
 
 	/// @return min edge of chunk in block units
 	static v3s16 getContainingChunk(v3s16 blockpos, v3s16 chunksize);
+
+	// Terraverse: how many emerges have ended so (EMERGE_GENERATED: chunks made), for probes
+	double completed(EmergeAction action) const { return m_completed_emerge_counter[(int)action]->get(); }
+
+	// Terraverse: where the players are and are going, which orders the queue (sprint 141)
+	Focus focus;
 
 private:
 	void initThreads(bool should_multithread);

@@ -19,8 +19,11 @@ printf 'gameid = terraverse\nbackend = sqlite3\nplayer_backend = sqlite3\n' > "$
 printf 'mg_name = terra\nmgterra_code = %s\nseed = 1\nchunksize = 1\nplanet_atlas = %s\n[end_of_params]\n' "$1" "$2" > "$world/map_meta.txt"
 
 port=$((30700 + 10 * checks + RANDOM % 10)) # (each check its own: they run together)
-# no settings but the world's: a check can't depend on the minetest.conf of whoever runs it
-FAR_BODY="${3:-}" timeout 300 "$root/.output/bin/terraverse" --server --config /dev/null --world "$world" --probe far --port "$port" 2>&1 | grep -oE '(FAR|ERROR).*' > "$work/log.txt" || true
+# no settings but the world's and this check's: a check can't depend on the minetest.conf of whoever
+# runs it. Its own: the areas stay loaded till they're compared (under load, generating the rest took
+# past the server's 29 s and it unloaded the first, read back as ignore: a miss that wasn't the land's)
+printf 'server_unload_unused_data_timeout = 3600\n' > "$work/server.conf"
+FAR_BODY="${3:-}" timeout 300 "$root/.output/bin/terraverse" --server --config "$work/server.conf" --world "$world" --probe far --port "$port" 2>&1 | grep -oE '(FAR|ERROR).*' > "$work/log.txt" || true
 cat "$work/log.txt"
 
 python3 -I - "$work/log.txt" <<'PY'
@@ -83,18 +86,18 @@ run() {
 	checks=$((checks + 1))
 }
 
-# TF26.dGVycmE: the default size, 16384 round: an atlas of radius 8192 / 2π, the standard layout
-run TF26.dGVycmE "atlas-v2 radius=2607.5945876176133 segments=24 capLatitude=85 core=651.8986469044033 rounding=0.95 height=256"
+# TF27.dGVycmE: the default size, 16384 round: an atlas of radius 8192 / 2π, the standard layout
+run TF27.dGVycmE "atlas-v2 radius=2607.5945876176133 segments=24 capLatitude=85 core=651.8986469044033 rounding=0.95 height=256"
 # size 157088, large enough for the Moon to be stood on: the far view on another body
-run TF26.dGVycmE.AgKAqoCAAG1mgICAgICAgICCVQ "atlas-v2 radius=25001.331700419654 segments=24 capLatitude=85 core=6250.3329251049136 rounding=0.94999999999999996 height=256" moon
+run TF27.dGVycmE.AgKAqoCAAG1mgICAgICAgICCVQ "atlas-v2 radius=25001.331700419654 segments=24 capLatitude=85 core=6250.3329251049136 rounding=0.94999999999999996 height=256" moon
 # a world facing its star, its Moon held to it: the climate round the star's point, the far view and the clock
-run TF26.dGVycmE.AQKAqoCAAG1mgICAgICAgICCVQ.AgVlYXJ0aAVFYXJ0aICAgP8TAAAAACIrBFmZgAAABG1vb24ETW9vboCAgAAIkTdQxAJYBFkNgAAA "atlas-v2 radius=10000.023384349968 segments=24 capLatitude=85 core=2500.005846087492 rounding=0.95 height=256"
+run TF27.dGVycmE.AQKAqoCAAG1mgICAgICAgICCVQ.AgVlYXJ0aAVFYXJ0aICAgP8TAAAAACIrBFmZgAAABG1vb24ETW9vboCAgAAIkTdQxAJYBFkNgAAA "atlas-v2 radius=10000.023384349968 segments=24 capLatitude=85 core=2500.005846087492 rounding=0.95 height=256"
 # a double planet, on its other half: as much a world as the one you start on
-run TF26.dGVycmE.AQKAqoCABG1mgICAgICAgICCVQ "atlas-v2 radius=10000.023384349968 segments=24 capLatitude=85 core=2500.005846087492 rounding=0.95 height=256" b7
+run TF27.dGVycmE.AQKAqoCABG1mgICAgICAgICCVQ "atlas-v2 radius=10000.023384349968 segments=24 capLatitude=85 core=2500.005846087492 rounding=0.95 height=256" b7
 # two suns, the seed's: the world their combined light warms
-run TF26.dGVycmE.AQKAqoCAA21mgICAgICAgICCVQ "atlas-v2 radius=10000.023384349968 segments=24 capLatitude=85 core=2500.005846087492 rounding=0.95 height=256"
+run TF27.dGVycmE.AQKAqoCAA21mgICAgICAgICCVQ "atlas-v2 radius=10000.023384349968 segments=24 capLatitude=85 core=2500.005846087492 rounding=0.95 height=256"
 # and a close pair the code chooses, round the home system: Earth under both
-run TF26.dGVycmE.AQKAqoCAAG1mgICAgICAgICCVQEBgGk "atlas-v2 radius=10000.023384349968 segments=24 capLatitude=85 core=2500.005846087492 rounding=0.95 height=256"
+run TF27.dGVycmE.AQKAqoCAAG1mgICAgICAgICCVQEBgGk "atlas-v2 radius=10000.023384349968 segments=24 capLatitude=85 core=2500.005846087492 rounding=0.95 height=256"
 wait
 failed=0
 for ((k = 0; k < checks; k++)); do

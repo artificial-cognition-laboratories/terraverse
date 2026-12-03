@@ -3,7 +3,7 @@
 // the same cells, under the same uplift and erodibility. A local check only:
 // fastscapelib is GPL-3, so it's fetched into .output/oracle and never
 // shipped, and nothing of it is copied into terragen (AGENTS.md, Licensing).
-//   bash apps/game/library/world/terragen/tools/oracle.sh TF26.dGVycmE out.png [rounds]
+//   bash apps/game/library/world/terragen/tools/oracle.sh TF27.dGVycmE out.png [rounds]
 // (out.png "-": no picture.) Exits 1 if the gate fails (GATE below); `bun
 // check:oracle` runs it over a few codes.
 // Two comparisons. The gate (sprint 116, phase 1): terragen's erosion core
@@ -16,8 +16,8 @@
 // convention for lakes (Lakes::Bed), so both solve the same equations; the
 // game's is Lakes::Base (erosion.h). The PNG stacks terragen's finished
 // land, the core's and fastscapelib's after the last round.
-#include "library/world/terragen/src/grid/erosion.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/shape/erosion.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include "library/world/terragen/src/world.h"
 #include "library/world/terragen/tools/png.h"
 
@@ -322,7 +322,7 @@ int main(int argc, char **argv)
 				auto cell = [&](int px, int py) {
 					px = (px + W) % W;
 					py = std::clamp(py, 0, H - 1);
-					return sphere.cell(World::place(ratio(2 * px + 1, 2 * W), ratio(2 * py + 1, 2 * H)).dir());
+					return sphere.cell(map::place(ratio(2 * px + 1, 2 * W), ratio(2 * py + 1, 2 * H)).dir());
 				};
 				const int32_t i = cell(x, y), ie = cell(x - 1, y - 1);
 				const double e = l.h[i], shade = 1 + (l.h[ie] - e) * 18;

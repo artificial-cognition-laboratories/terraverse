@@ -19,8 +19,8 @@
 #include "src/server/world/run/machines/piece/machine.h"
 #include "library/world/planet/atlas.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/world/terragen/src/system/planet.h"
-#include "library/world/terragen/src/code/worlds.h"
+#include "library/space/system/planet.h"
+#include "library/world/terragen/src/out/worlds.h"
 #include "src/server/world/run/machines/workshop/motion.h"
 #include "library/world/terragen/src/base/parallel.h"
 #include <cmath>

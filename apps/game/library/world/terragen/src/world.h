@@ -3,15 +3,18 @@
 
 #pragma once
 
-#include "library/world/terragen/src/column/amplify.h"
-#include "library/world/terragen/src/column/landform/landform.h"
-#include "library/world/terragen/src/rivers/streams.h"
-#include "library/world/terragen/src/rivers/river_kind.h"
-#include "library/world/terragen/src/rivers/river_line.h"
-#include "library/world/terragen/src/code/code.h"
-#include "library/world/terragen/src/base/fixed.h"
-#include "library/world/terragen/src/grid/geology.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/land/relief/amplify.h"
+#include "library/world/terragen/src/land/relief/landform/landform.h"
+#include "library/world/terragen/src/land/rivers/warp.h"
+#include "library/world/terragen/src/land/streams/streams.h"
+#include "library/world/terragen/src/land/rivers/river_kind.h"
+#include "library/world/terragen/src/land/rivers/river_line.h"
+#include "library/world/terragen/src/spec/code.h"
+#include "library/world/terragen/src/spec/map.h"
+#include "library/world/terragen/src/spec/scale.h"
+#include "library/fixed/fixed.h"
+#include "library/world/terragen/src/planet/shape/geology.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include "library/world/terragen/src/base/sphere.h"
 #include <algorithm>
 #include <array>
@@ -232,11 +235,6 @@ public:
 	// (u, v) → the place on the planet, and back: how a flat picture of it
 	// (the preview's map) counts, u east from longitude −π, v south from the
 	// north pole.
-	static Place place(fix u, fix v);
-	static fix u(const Dir &d);
-	static fix v(const Dir &d);
-	static fix u(const Place &p) { return u(p.dir()); }
-	static fix v(const Place &p) { return v(p.dir()); }
 	// The planet the model is of, in blocks: its size round the equator / 2π.
 	// Fixed point in 64 bits: past 32 767 blocks round a radius doesn't fit
 	// a fix, and every distance in blocks came out wrong.
@@ -246,13 +244,11 @@ public:
 	// How hard the coast's rock is, 0 (soft or buried in sediment: beaches)
 	// to 1 (a shield, a range's core: cliffs), between the cells (sprint 97)
 	fix hardness(const Dir &d) const;
-	static int64_t radiusOf(const WorldCode &code);
 	// Blocks (fixed, 64 bits) spanned by `unit` radii: a chord or an offset
 	// on the unit sphere, made the planet's size.
 	int64_t blocks(fix unit) const { return blocksOf(unit, m_radius); }
 	// the same for a length at a place's precision (PLACE_ONE a radius)
 	int64_t blocksFine(int64_t unit) const { return mulShift(unit, m_radius, PLACE_FRAC); }
-	static int64_t blocksOf(fix unit, int64_t radius) { return ((int64_t)unit * radius) >> FRAC; }
 	// The angle (radians) `blocks` of ground spans.
 	fix angle(int32_t blocks) const { return (fix)(((int64_t)blocks << (2 * FRAC)) / m_radius); }
 	// Whether a grid cell's run to its receiver is drawn as water: a river,
@@ -297,7 +293,6 @@ public:
 	const int32_t *profile(int32_t c) const;
 	// The coarse grid's mean spacing between cell centres, in blocks (fixed, 64 bits).
 	int64_t cellBlocks() const { return m_cell_blocks; }
-	static int64_t cellBlocksOf(const WorldCode &code);
 	// Blocks between two places, straight through (the same as along the
 	// ground, this near).
 	int32_t blocksBetween(const Place &a, const Place &b) const;
@@ -441,6 +436,7 @@ private:
 	// the land below the grid cut from its streams, where water wears it (sprint 116, phase 6b)
 	std::optional<Streams> m_streams;
 	Craters m_craters;     // impacts: the grid holds the wide ones, a column finds the rest
+	Warp m_warp;           // where lakes and rivers are read from, off a place
 	// the ground at a place before volcanoes and water (blocks): the land
 	// and its detail, the old craters, the maria's lava over them, the young
 	// craters on top
@@ -485,24 +481,10 @@ private:
 	int32_t waterBlocks(fix filled) const { return std::max<int32_t>(0, floorInt(mul(filled, m_height))); }
 };
 
-/*
-	Heights in metres (planning/sprint-93-scale.md). A unit of the grid's
-	elevation is 5 km (the lapse rate's: 0.9 of heat, ~33 °C, is Earth's
-	6.5 °C/km over 5 km). A body is blocks per metre √(R / R⊕) (R in blocks,
-	R⊕ Earth's radius in metres; at most 1): an Earth-sized world is a block
-	a metre, and a smaller one's mountains are steeper than real by 1/that
-	(proportional heights would leave small worlds flat, real ones make
-	needles).
-*/
-constexpr int32_t METRES_PER_UNIT = 5000;
-constexpr int64_t EARTH_RADIUS_M = 6371000;
-fix blocksPerMetre(const WorldCode &code);
 
 // The world a code makes, shared: the server's generators, the far view and
 // the menu's planet all read one, built once (a big one takes seconds). A few
 // recent kept; asked for while it's being built, the asker waits for that build.
 std::shared_ptr<const World> worldFor(const WorldCode &code);
-// Blocks per unit of elevation, land and sea alike.
-inline fix heightScale(const WorldCode &code) { return mul(blocksPerMetre(code), toFix(METRES_PER_UNIT)); }
 
 } // namespace terragen

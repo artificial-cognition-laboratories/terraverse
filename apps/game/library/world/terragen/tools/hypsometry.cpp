@@ -11,7 +11,7 @@
 //   concavity, river slope ~ area^−θ: θ 0.4–0.6 (of the finished land: its
 //     filled hollows and sunk basins read higher than the erosion left it)
 //   how long the grid took
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include "library/world/terragen/src/world.h"
 #include <algorithm>
 #include <chrono>

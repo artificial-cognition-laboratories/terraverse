@@ -3,7 +3,7 @@
 
 #include "library/world/rivers/field.h"
 #include "library/world/rivers/rivers.h"
-#include "library/world/terragen/src/grid/grid.h"
+#include "library/world/terragen/src/planet/grid/grid.h"
 #include "library/world/terragen/src/base/sphere.h"
 #include "library/world/terragen/src/world.h"
 #include <algorithm>

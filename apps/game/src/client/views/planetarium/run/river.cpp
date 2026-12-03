@@ -21,7 +21,7 @@ std::pair<double, double> riverToShow(const terragen::WorldCode &code, double da
 			if (std::abs(std::remainder(longitude - sun, 2 * M_PI)) > 1)
 				continue;
 			const terragen::fix u = terragen::ratio(2 * i + 1, 2 * COLS), v = terragen::ratio(2 * j + 1, 2 * ROWS);
-			const terragen::Place at = terragen::World::place(u, v);
+			const terragen::Place at = terragen::map::place(u, v);
 			const terragen::Ground g = world.ground(at, world.sunlight(at, (terragen::fix)(date * terragen::ONE)));
 			// on the river's line, on land
 			if (g.terrain <= 0 || g.river_width <= widest || g.river_dist > g.river_width)
