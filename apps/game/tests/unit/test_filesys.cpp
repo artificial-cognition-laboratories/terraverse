@@ -848,6 +848,10 @@ void TestFileSys::testUnicodePathsFuzz()
 		UASSERTEQ(auto, actual, content);
 
 		UASSERT(fs::CopyFileContents(dst, src));
+		// over a file that's there: replaced, on Windows too
+		UASSERT(fs::Rename(src, dst));
+		UASSERT(!fs::PathExists(src));
+		UASSERT(fs::CopyFileContents(dst, src));
 		actual.clear();
 		UASSERT(fs::ReadFile(src, actual, true));
 		UASSERTEQ(auto, actual, content);

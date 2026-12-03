@@ -1124,7 +1124,12 @@ bool ReadFile(const std::string &path, std::string &out, bool log_error)
 
 bool Rename(const std::string &from, const std::string &to)
 {
+#ifdef _WIN32
+	// Windows' own rename() refuses to replace a file; everywhere else it does
+	return MoveFileEx(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED) != 0;
+#else
 	return rename(from.c_str(), to.c_str()) == 0;
+#endif
 }
 
 bool OpenStream(std::filebuf &stream, const char *filename,

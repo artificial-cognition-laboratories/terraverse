@@ -9,10 +9,10 @@
 #include "library/life/flora/derive/voxels.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/filesys.h"
+#include "src/shared/platform/system/log.h"
 #include <algorithm>
 #include <cstring>
 #include <fstream>
-#include <random>
 #include <unordered_map>
 
 namespace far {
@@ -309,7 +309,8 @@ std::optional<Stands::Shape> Stands::kept(uint32_t id, bool tree) const
 	return shape;
 }
 
-// Written whole under another name, then moved over (as a kept tile is): a reader never sees half of one.
+// Written whole under another name, then moved over (safeWriteToFile): a reader never sees half of one. One that can't
+// be kept is said in the log and grown again another time: a cache never ends the session.
 void Stands::keep(uint32_t id, bool tree, const Shape &shape) const
 {
 	if (o.shapes.empty())
@@ -322,13 +323,9 @@ void Stands::keep(uint32_t id, bool tree, const Shape &shape) const
 		out.append((const char *)&v.dx, 2).append((const char *)&v.dy, 2).append((const char *)&v.dz, 2);
 		out.push_back((char)v.wood);
 	}
-	if (!fs::CreateAllDirs(o.shapes))
-		throw BaseException("far plants: can't make " + o.shapes + " to keep plants' shapes in");
 	const std::string to = shapePath(o.shapes, id, tree);
-	thread_local std::mt19937_64 random{ std::random_device{}() };
-	const std::string temporary = to + "." + std::to_string(random()) + ".part";
-	if (!fs::safeWriteToFile(temporary, out) || !fs::Rename(temporary, to))
-		throw BaseException("far plants: can't keep a plant's shape at " + to);
+	if (!fs::CreateAllDirs(o.shapes) || !fs::safeWriteToFile(to, out))
+		errorstream << "far plants: can't keep a plant's shape at " << to << std::endl;
 }
 
 } // namespace far

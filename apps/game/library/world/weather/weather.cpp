@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -221,8 +222,11 @@ void Weather::save() const
 		if (!out)
 			throw fluid::FluidError("weather: couldn't write " + tmp);
 	}
-	if (std::rename(tmp.c_str(), m_path.c_str()) != 0)
-		throw fluid::FluidError("weather: couldn't replace " + m_path);
+	// (not std::rename: on Windows it refuses to replace a file)
+	std::error_code failed;
+	std::filesystem::rename(tmp, m_path, failed);
+	if (failed)
+		throw fluid::FluidError("weather: couldn't replace " + m_path + ": " + failed.message());
 }
 
 std::vector<fluid::Layer::Fields> Weather::year(const World &world, const matter::Matter &matter, int snapshots)

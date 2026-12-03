@@ -8,6 +8,7 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/network/networkpacket.h"
 #include "src/shared/base/serialization.h"
+#include "src/shared/platform/system/log.h"
 #include <cstring>
 #include <algorithm>
 #include <atomic>
@@ -209,11 +210,26 @@ void TileCache::save(const Tile &tile) const
 		std::ofstream file(temporary, std::ios::binary);
 		file.write(MAGIC, 4);
 		compressZstd(out, file);
-		if (!file)
-			throw BaseException("far tile cache: can't write " + temporary);
+		file.close();
+		if (!file) {
+			// (a cache never ends the session: the tile's built again another time)
+			errorstream << "far tile cache: can't write " << temporary << std::endl;
+			std::error_code gone;
+			fs::remove(temporary, gone);
+			return;
+		}
 	}
-	fs::rename(temporary, to);
-	if ((g_written += fs::file_size(to)) >= SWEEP_EVERY)
+	std::error_code failed;
+	const uintmax_t size = fs::file_size(temporary, failed);
+	if (!failed)
+		fs::rename(temporary, to, failed); // (Windows refuses while a reader has the old one open)
+	if (failed) {
+		errorstream << "far tile cache: can't keep " << to << ": " << failed.message() << std::endl;
+		std::error_code gone;
+		fs::remove(temporary, gone);
+		return;
+	}
+	if ((g_written += size) >= SWEEP_EVERY)
 		sweep();
 }
 

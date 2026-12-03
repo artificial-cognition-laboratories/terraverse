@@ -125,7 +125,15 @@ void keep(const std::string &key, const char *kind, const Write &write)
 		if (!out)
 			throw std::runtime_error(std::string("terragen: couldn't write a kept ") + kind + " to " + part.string());
 	}
-	fs::rename(part, file);
+	std::error_code failed;
+	fs::rename(part, file, failed);
+	if (!failed)
+		return;
+	std::error_code gone;
+	fs::remove(part, gone);
+	// Windows refuses while another has the file open: it's kept already then, and the same
+	if (!fs::exists(file))
+		throw std::runtime_error("terragen: couldn't keep " + file.string() + ": " + failed.message());
 }
 
 // The file for `key`, open after its name, or none (not kept, or another key with its hash)

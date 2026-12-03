@@ -504,6 +504,23 @@ private:
 		std::deque<std::unique_ptr<Layout>> layouts; // the newest last
 	};
 	std::shared_ptr<Shared> m_shared = std::make_shared<Shared>();
+	// While one lives, this thread sees one layout: an answer found over many
+	// lookups is of one window, though another thread changes it meanwhile.
+	class Pinned
+	{
+	public:
+		explicit Pinned(const Atlas &atlas);
+		~Pinned();
+		Pinned(const Pinned &) = delete;
+		Pinned &operator=(const Pinned &) = delete;
+
+	private:
+		friend class Atlas;
+		const Shared *m_of;
+		const Layout *m_layout;
+		const Pinned *m_outer;
+	};
+	static thread_local const Pinned *s_pinned;
 };
 
 } // namespace planet

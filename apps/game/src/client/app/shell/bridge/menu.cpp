@@ -331,6 +331,8 @@ std::optional<Choice> Menu::run(const std::string &error)
 	m_receiver.capture = [this](const SEvent &event) {
 		return m_planetarium.shown() && event.EventType == EET_MOUSE_INPUT_EVENT && m_planetarium.handle(event);
 	};
+	// let go however the loop ends: left by an exception, the next mouse event went to a menu that was gone
+	struct Release { MyEventReceiver &receiver; ~Release() { receiver.capture = nullptr; } } release{ m_receiver };
 	u64 last = porting::getTimeMs();
 	volatile auto *kill = porting::signal_handler_killstatus();
 	const u64 frame_ms = 1000 / 60;
@@ -373,7 +375,6 @@ std::optional<Choice> Menu::run(const std::string &error)
 			sleep_ms(frame_ms - spent);
 		}
 	}
-	m_receiver.capture = nullptr;
 	return m_choice;
 }
 

@@ -437,7 +437,11 @@ Server::~Server()
 		took("saving players and emptying the world");
 
 		infostream << "Server: Saving environment metadata" << std::endl;
-		m_env->saveMeta();
+		try {
+			m_env->saveMeta();
+		} catch (const BaseException &e) { // (out of a destructor it would abort, the map unsaved)
+			errorstream << "Server: " << e.what() << std::endl;
+		}
 		// Terraverse: what's awake in the world's matter (sprint 119: was tf_matter's on_shutdown)
 		try {
 			serverMatterSave();

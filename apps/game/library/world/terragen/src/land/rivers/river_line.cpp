@@ -124,8 +124,14 @@ RiverLine::Near RiverLine::nearest(int64_t x, int64_t y) const
 		const int end = std::min((int)m_x.size() - 1, (int)c * CHUNK + CHUNK);
 		for (int i = (int)c * CHUNK; i < end; i++) {
 			const int64_t ax = m_x[i], ay = m_y[i], ex = m_x[i + 1] - ax, ey = m_y[i + 1] - ay;
-			const int64_t l2 = ex * ex + ey * ey;
-			const fix f = l2 > 0 ? (fix)std::clamp<int64_t>((((px - ax) * ex + (py - ay) * ey) << FRAC) / l2, 0, ONE) : 0;
+			// (passed by its box when that's no nearer than the best: the point found on it lies in its box. The
+			// division, most of the cost, only where the fraction isn't clamped to an end. The same answer either way)
+			const int64_t gx = std::max<int64_t>({ 0, std::min(ax, ax + ex) - px, px - std::max(ax, ax + ex) }),
+					gy = std::max<int64_t>({ 0, std::min(ay, ay + ey) - py, py - std::max(ay, ay + ey) });
+			if (gx * gx + gy * gy >= best)
+				continue;
+			const int64_t l2 = ex * ex + ey * ey, dot = (px - ax) * ex + (py - ay) * ey;
+			const fix f = l2 <= 0 || dot <= 0 ? 0 : dot >= l2 ? ONE : (fix)((dot << FRAC) / l2);
 			const int64_t qx = ax + (ex * f >> FRAC) - px, qy = ay + (ey * f >> FRAC) - py;
 			const int64_t d2 = qx * qx + qy * qy;
 			if (d2 < best) {

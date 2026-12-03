@@ -86,11 +86,16 @@ fix fbm(const Dir &d, uint32_t seed, int32_t frequency, int octaves, fix persist
 	return div(sum, norm);
 }
 
-// floor division, and the fraction as a fixed value
+// floor division, and the fraction as a fixed value: one division and a fix-up, and the fraction in 32 bits (the
+// remainder's under `cell`, never near 2^16 blocks, so shifted it fits; the 64-bit divisions were most of value3)
 static int32_t cellOf(int32_t v, int32_t cell, fix &t)
 {
-	int32_t i = v >= 0 ? v / cell : -((-v + cell - 1) / cell);
-	t = (fix)(((int64_t)(v - i * cell) << FRAC) / cell);
+	int32_t i = v / cell, r = v - i * cell;
+	if (r < 0) {
+		i--;
+		r += cell;
+	}
+	t = (fix)(((uint32_t)r << FRAC) / (uint32_t)cell);
 	return i;
 }
 

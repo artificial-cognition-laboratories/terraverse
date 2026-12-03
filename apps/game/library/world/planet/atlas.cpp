@@ -157,7 +157,22 @@ Atlas::Tile Atlas::tileIn(int slot, const TileId &id) const
 
 const Atlas::Layout &Atlas::layout() const
 {
+	for (const Pinned *p = s_pinned; p; p = p->m_outer)
+		if (p->m_of == m_shared.get())
+			return *p->m_layout;
 	return *m_shared->current.load(std::memory_order_acquire);
+}
+
+thread_local const Atlas::Pinned *Atlas::s_pinned = nullptr;
+
+Atlas::Pinned::Pinned(const Atlas &atlas) : m_of(atlas.m_shared.get()), m_layout(&atlas.layout()), m_outer(s_pinned)
+{
+	s_pinned = this;
+}
+
+Atlas::Pinned::~Pinned()
+{
+	s_pinned = m_outer;
 }
 
 Atlas::Found &Atlas::kept() const
@@ -481,6 +496,7 @@ static uint64_t blockKey(const Atlas::Block &b)
 
 std::optional<Atlas::Step> Atlas::step(Node from, int axis, int sign) const
 {
+	const Pinned pinned(*this);
 	Found &cache = kept();
 	if (interior(blockOf(from)))
 		return std::nullopt;
@@ -633,6 +649,7 @@ std::optional<Atlas::BlockChart> Atlas::findChart(Block block) const
 
 std::vector<Atlas::Block> Atlas::blocksAt(Node from, double x, double y, double z) const
 {
+	const Pinned pinned(*this);
 	Found &cache = kept();
 	// a grid carried on is the same from any of a tile's cells: keyed by the tile (its storage frame)
 	const std::array<int64_t, 4> key{ tileIndex(from), std::llround(x * 2), std::llround(y * 2), std::llround(z * 2) };
@@ -649,6 +666,7 @@ std::vector<Atlas::Block> Atlas::blocksAt(Node from, double x, double y, double 
 
 const std::vector<Atlas::Block> &Atlas::blocksAcross(Block block) const
 {
+	const Pinned pinned(*this);
 	Found &cache = kept();
 	{
 		std::lock_guard<std::mutex> hold(cache.lock);
@@ -663,6 +681,7 @@ const std::vector<Atlas::Block> &Atlas::blocksAcross(Block block) const
 
 const std::vector<Atlas::RimNode> &Atlas::rim(Block block) const
 {
+	const Pinned pinned(*this);
 	Found &cache = kept();
 	{
 		std::lock_guard<std::mutex> hold(cache.lock);
@@ -736,6 +755,7 @@ std::vector<Atlas::RimNode> Atlas::findRim(Block block) const
 
 bool Atlas::interior(Block block) const
 {
+	const Pinned pinned(*this);
 	Found &cache = kept();
 	{
 		std::lock_guard<std::mutex> hold(cache.lock);
@@ -760,6 +780,7 @@ bool Atlas::interior(Block block) const
 
 std::optional<Atlas::Cut> Atlas::cut(Node n) const
 {
+	const Pinned pinned(*this);
 	Found &cache = kept();
 	if (interior(blockOf(n)))
 		return std::nullopt;
@@ -781,6 +802,7 @@ std::optional<Atlas::Cut> Atlas::cut(Node n) const
 
 bool Atlas::prepared(Block block) const
 {
+	const Pinned pinned(*this);
 	Found &cache = kept();
 	std::lock_guard<std::mutex> hold(cache.lock);
 	const uint64_t key = blockKey(block);
@@ -796,6 +818,7 @@ void Atlas::prepare(Block block) const
 
 const Atlas::Cuts &Atlas::cutsIn(Block block) const
 {
+	const Pinned pinned(*this);
 	Found &cache = kept();
 	{
 		std::lock_guard<std::mutex> hold(cache.lock);
@@ -935,6 +958,7 @@ std::vector<Atlas::Cut::Box> Atlas::Cut::boxes(int n) const
 
 std::optional<Atlas::BlockChart> Atlas::blockChart(Block block) const
 {
+	const Pinned pinned(*this);
 	Found &cache = kept();
 	{
 		std::lock_guard<std::mutex> hold(cache.lock);

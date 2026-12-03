@@ -171,6 +171,15 @@ minidump_failed:
 		Win32ExceptionCodeToString(excode), excode,
 		pExceptInfo->ExceptionRecord->ExceptionAddress);
 	dstream << buf;
+	// where in which module: the address alone moves each run (ASLR)
+	HMODULE module = nullptr;
+	char name[MAX_PATH] = "?";
+	if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+			(LPCSTR)pExceptInfo->ExceptionRecord->ExceptionAddress, &module)) {
+		GetModuleFileNameA(module, name, sizeof(name));
+		dstream << " >> in " << name << " + 0x" << std::hex
+			<< ((char *)pExceptInfo->ExceptionRecord->ExceptionAddress - (char *)module) << std::dec << std::endl;
+	}
 
 	if (minidump_created)
 		dstream << " >> Saved dump to " << dumpfile << std::endl;

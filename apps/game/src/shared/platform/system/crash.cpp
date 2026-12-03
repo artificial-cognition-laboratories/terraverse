@@ -176,11 +176,13 @@ const char *signalName(int sig)
 
 #else
 
+#include "src/shared/platform/system/debug.h"
+
 namespace crash {
 
-// TEMP(2026-11-27): Windows has no report yet; SetUnhandledExceptionFilter is its way in
-void watch(const std::string &) {}
-void again() {}
+// Windows' report is debug.cpp's filter: a minidump, and the address in the log
+void watch(const std::string &) { debug_set_exception_handler(); }
+void again() { debug_set_exception_handler(); }
 
 } // namespace crash
 

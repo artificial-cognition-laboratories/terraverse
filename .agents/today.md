@@ -1,11 +1,11 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 3 Dec 03:42. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 3 Dec 13:50. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
 | ✓ | ci | holds | Master green again (0% → 67%, latest of both workflows green) after movement's TestMoves fix; 17.8 min signal, 133 runner min/day | 2 Dec 21:00 |
-| ✓ | release | holds | terraverse v0.1.23 shipped (relay and hole-punching fix); staged terragen restructure left in checkout, unshipped | 3 Dec 03:34 |
+| ✓ | release | holds | terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25 | 3 Dec 13:50 |
 
 ## Vitals
 
@@ -28,7 +28,7 @@ _Written by axon from `.agents/control` after every run, 3 Dec 03:42. Don't edit
 
 **release**
 
-- shipped: terraverse@0.1.23
+- shipped: terraverse@0.1.25, launcher@0.1.11, site
 - held: none
-- fixes: 0
-- decisions: gated and tagged v0.1.23 from a clean worktree of bdec63e9e, leaving the staged terragen restructure in the checkout uncommitted and unshipped (5f153e724)
+- fixes: 1
+- decisions: v0.1.24 failed Linux CI (size_t in powertrain.h); fixed in 981f853ff and shipped as v0.1.25 (c4caa2fe8), vehicles mod left at its new unpublished 0.1.0 for CI to publish

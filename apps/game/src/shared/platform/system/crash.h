@@ -14,7 +14,8 @@
 	raised again as it came, so a core is still dumped.
 
 	Watched again after Chromium has started: it installs handlers of its own.
-	Windows: not wired yet (a crash there says nothing more than it did).
+	Windows: a minidump in the user folder, and the exception with its module and
+	offset in the log (debug.cpp).
 */
 namespace crash {
 

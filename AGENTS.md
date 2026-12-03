@@ -581,12 +581,13 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 3 Dec 03:42. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 3 Dec 13:50. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 3 Dec 12:51 | release | ✓ holds | 1h00 | terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25 |
 | 3 Dec 03:00 | release | ✓ holds | 42m | terraverse v0.1.23 shipped (relay and hole-punching fix); staged terragen restructure left in checkout, unshipped |
 | 2 Dec 21:00 | ci | ✓ holds | 41s | Master green again (0% → 67%, latest of both workflows green) after movement's TestMoves fix; 17.8 min signal, 133 runner min/day |
 | 2 Dec 10:53 | release | ✓ holds | 2m | terraverse v0.1.22 published (tools mod published by hand); CI's TERRA_TOKEN account still needs the terraverse org |
@@ -599,7 +600,7 @@ _Written by axon from `.agents/control` after every run, 3 Dec 03:42. Don't edit
 | 29 Nov 03:00 | release | ✓ finished | 1h00 |  |
 | 28 Nov 21:00 | ci | ✓ finished | 26m |  |
 
-ci 1/5 held · release 2/6 held
+ci 1/5 held · release 3/7 held
 
 ### ci
 
@@ -621,13 +622,11 @@ Last session (2 Dec 21:00):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 3 Dec 03:34: terraverse v0.1.23 shipped (relay and hole-punching fix); staged terragen restructure left in checkout, unshipped
+✓ **holds**, 3 Dec 13:50: terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25
 
-shipped: terraverse@0.1.23 · held: none · fixes: 0 · decisions: gated and tagged v0.1.23 from a clean worktree of bdec63e9e, leaving the staged terragen restructure in the checkout uncommitted and unshipped (5f153e724)
+shipped: terraverse@0.1.25, launcher@0.1.11, site · held: none · fixes: 1 · decisions: v0.1.24 failed Linux CI (size_t in powertrain.h); fixed in 981f853ff and shipped as v0.1.25 (c4caa2fe8), vehicles mod left at its new unpublished 0.1.0 for CI to publish
 
-Last session (3 Dec 03:42):
+Last session (3 Dec 13:50):
 
-> That's the backup wakeup I set early in the run, and it's out of date. Nothing is left to do: terraverse v0.1.23 is already out, with the Linux and Windows packages and the signed manifest on the GitHub release.
->
-> The gate in `/tmp/tv-release` failed because it filled `/tmp`, which is a 12G tmpfs. I removed that worktree and ran the gate again in a worktree on `/home`, and it passed. I've since removed that one too. The run is reported as **holds**.
+> This is the backup wakeup I set early in the run, and it's out of date. There's nothing left to do: v0.1.24 failed to build on Linux CI and was replaced by v0.1.25, which shipped on every platform. Launcher v0.1.11 and the site also shipped, and the run is reported as **holds**.
 <!-- /axon:controls -->
