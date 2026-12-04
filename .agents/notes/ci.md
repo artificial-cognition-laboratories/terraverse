@@ -54,6 +54,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-04 | 5/5 = 100% (12-03 15:52 to 12-04 03:52; 1 superseded excluded; v0.1.27 and launcher-v0.1.12 green) | 2.2 min (4 pushes; pushes now run the fast job alone, c3a7cdeeb) | release linux 19.0, windows 18.0, macos 9.9; launcher 3.3/3.6; push/fast 0.5 min | none | 1/1 | 65 (7 runs) |
 | 2026-12-02 | 2/3 = 67% (12-01 21:30 to 12-02 03:17; bd6fe99f's release red, TestMoves fixed upstream by movement in 882a17f7; latest of both workflows green) | 17.8 min (2 pushes) | linux 10.8, windows 13.5, macos 6.0, launcher 9.2/10.2 min | none | 0/1 (v0.1.22: TERRA_TOKEN missing, then its account not in the org; published by hand) | 133 (4 runs) |
 | 2026-12-03 | 5/8 = 63% (12-02 03:03 to 12-03 15:52; reds v0.1.23, v0.1.24 size_t in powertrain.h, 'bug fixes', all fixed upstream; latest of every workflow green) | 15.0 min (7 pushes) | linux 13.1, windows 13.9, macos 5.9, launcher 3.6/7.1 min | none | 4/5 | 325 (20 runs) |
 | 2026-11-30 | 0/2 = 0% (11-29 03:13 to 11-30 21:26; one push of sprints 131-139 at f676a853: Windows 'GROUP' clash with winsock in gpu_blocks.cpp, fixed 08f522ec; Linux TestMoves.testBonesStayOut head shake 3.9 > 1.5, still red, movement's, named known-red in a0368e1f) | 18.7 min (2 pushes) | none green (windows 08f522ec ok, ~14 min) | none | none | 83 (2 runs) |
@@ -132,24 +133,22 @@ kind's median (the API doesn't say whether caches hit).
    - [ ] Launcher (Tauri) on macOS in launcher.yml.
 3. **One-command CI status.** Done 2026-11-18: `bun ci:status`.
 4. **Fast tier first.** Done when: median time to signal under 10 min with the whole unit suite in CI.
+   (2026-12-04: signal is 2.2 min, but only because pushes no longer build the engine; the unit suite
+   now runs only in a release. Not done: next is the pure libraries' `bun test:hot` in push.yml, measured.)
    - [x] 2026-11-27: Linux runs every engine module (2.3 min of its 10.4 min job; locally 50 s).
    - [x] 2026-11-28: release.yml's `fast` job (UI typecheck, terra gen:check/tsc/test), 22 s, needed by
      nothing. A red there now arrives in under a minute. ci:status's signal for a green push is still
      the last job (Windows, ~11 min), so the median only moves on red pushes.
    - [ ] Next: `bun test:hot` in the fast job (needs cmake + the pure libraries' builds; measure), and
      decide whether the green-push signal should stay "last job finished" (it's what gates a release).
-5. **Path filters.** Done when: launcher-only pushes run 0 engine builds (looks true already; verify).
+5. **Path filters.** Done 2026-12-04: since c3a7cdeeb no push builds the engine at all (release.yml is
+   dispatch/tag only); push.yml's filter is apps/game, apps/cli, library, registry/mods; launcher.yml's is
+   apps/launcher and the UI kit. A site/docs/launcher-only push runs 0 engine builds by construction.
 6. **Move inline YAML steps into scripts.** Done when: no `run:` block holds multi-line logic (the
    smoke tests and the publish steps are the big ones).
 
-## Open (2026-11-30)
-- Master red at Linux "Unit tests": TestMoves.testBonesStayOut (head shake 3.94 at 22.4 s, moving/stand;
-  reproduces locally in 14 s with `--test-module TestMoves`). Came in with a0368e1f's motion-store WIP
-  (new walk clips, walk.h speeds), which the developer's commit message calls known red. Movement's to fix.
-  Not skipped: skip.txt needs a job to cite and `.agents/jobs/` no longer exists (its two lines cite dead
-  paths too). Needs the developer: fix, or say where jobs live now.
-- 08f522ec's macOS job: cancelled after exactly 15 min with no steps and no log (BlobNotFound); the
-  prior run's macOS was green. Watch whether it recurs (runner loss?).
+## Open
+- Release linux/windows jobs grew to 18-19 min (from ~13): watch; may be the 60-90 s boot budget (289b41e11) and sprint 145 code.
 
 ## Tried
 - `git commit` with no paths while someone has staged changes: sweeps them in (2026-11-20, broke the UI
@@ -169,6 +168,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-04: Master green on arrival, 5/5. Signal 15.0 → 2.2 min (push/release split). Closed milestone 5 by checking the triggers (no push builds the engine). Release jobs slower (18-19 min); watch. Next: test:hot in push.yml.
 - 2026-12-03: Master green on arrival; three reds in the window all fixed upstream. Push/release split and sccache start fixes (c3a7cdeeb..7c5842420) landed today outside this run. Measured only, no step of mine. Runner min/day 133 → 325 (four releases in 1.5 days). Next: macOS into publish.
 - 2026-12-02: Master green on arrival: movement fixed TestMoves upstream (882a17f7), both workflows' latest green. No CI change tonight. TERRA_TOKEN now set, but its account isn't in the terraverse org (release control's note); 2 local commits (online relay) unpushed, not mine. Green rate 0% → 67%.
 - 2026-12-01: No master push since last run; master still red on TestMoves.testBonesStayOut (Linux), a movement regression with its fix in progress in the uncommitted tree (test_moves.cpp, walk.cpp modified). Not a flake, so not skipped; nothing for CI to change. Next run: if it's still red with no movement push, raise it with the developer as needs-person.
