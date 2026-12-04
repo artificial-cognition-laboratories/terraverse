@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "src/client/world/land/lands.h" // Terraverse
 #include "src/client/world/session/client.h"
 #include "src/client/world/player/body.h" // Terraverse
 #include "src/server/world/run/ground/ground.h" // Terraverse
@@ -331,6 +332,21 @@ void Client::step(float dtime)
 
 	m_animation_time = fmodf(m_animation_time + dtime, 60.0f);
 
+	// Terraverse: natural blocks made unlike the server's, asked for whole; the land on the way
+	// made ahead (sprint 145)
+	if (m_lands)
+		if (LocalPlayer *me = m_env.getLocalPlayer()) {
+			// (riding: what it rides is what moves)
+			const ClientActiveObject *ridden = me->getParent();
+			m_lands->ahead(me->getPosition() / BS, (ridden ? ridden->getVelocity() : me->getSpeed()) / BS);
+		}
+	if (m_lands)
+		for (const v3s16 &p : m_lands->missed()) {
+			NetworkPacket pkt(TOSERVER_NATURAL_MISS, 6);
+			pkt << p;
+			Send(&pkt);
+		}
+
 	// Terraverse: the connection as the debugger's Network tab charts it
 	// (rates in KiB/s, the way the connection counts them; times in seconds)
 	if (m_con) {
@@ -350,7 +366,16 @@ void Client::step(float dtime)
 		ReceiveAll();
 	}
 	// Terraverse: what's been decoded since (sprint 133)
-	adoptBlocks(m_decoder.done());
+	{
+		blocks::Decoder::Through decoded = m_decoder.doneThrough();
+		adoptBlocks(std::move(decoded.decoded));
+		// Terraverse: what was held for the blocks before it, now they're in (sprint 145)
+		while (!m_after_blocks.empty() && m_after_blocks.front().after <= decoded.through) {
+			std::unique_ptr<NetworkPacket> pkt = std::move(m_after_blocks.front().pkt);
+			m_after_blocks.pop_front();
+			handleCommand(pkt.get());
+		}
+	}
 
 	// Terraverse: what this client's wheels and feet press, at once (sprint 84)
 	if (m_nodedef_received) {
@@ -1065,9 +1090,13 @@ void Client::ProcessData(NetworkPacket *pkt)
 		return;
 	}
 
-	// Terraverse: the blocks sent before it in first (sprint 133)
-	if (readsMap(command))
-		adoptBlocks(m_decoder.all());
+	// Terraverse: the blocks sent before it in first (sprint 133). Held till they are, not waited
+	// for: a block the client's making itself takes tens of ms, and matter's fills come all the time
+	// (sprint 145). What follows one held is held too, in order.
+	if (readsMap(command) && (!m_after_blocks.empty() || m_decoder.pending())) {
+		m_after_blocks.push_back({ m_decoder.added(), std::make_unique<NetworkPacket>(*pkt) });
+		return;
+	}
 	handleCommand(pkt);
 }
 

@@ -23,6 +23,7 @@
 #include "library/world/planet/atlas.h" // Terraverse
 
 #include <map>
+#include <deque>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -44,6 +45,7 @@
 #define CLIENT_CHAT_MESSAGE_LIMIT_PER_10S 10.0f
 
 namespace figure { class Library; }
+namespace land { class Lands; } // Terraverse
 class Body;
 namespace pile { class Piles; }
 class Camera;
@@ -210,6 +212,9 @@ public:
 	void handleCommand_Ui(NetworkPacket *pkt);
 	void handleCommand_Horizon(NetworkPacket *pkt);
 	void handleCommand_Atlas(NetworkPacket *pkt);
+	void handleCommand_Generator(NetworkPacket *pkt); // Terraverse (sprint 145)
+	void handleCommand_Natural(NetworkPacket *pkt);   // Terraverse (sprint 145)
+	void handleCommand_Unmade(NetworkPacket *pkt);    // Terraverse (sprint 145)
 	void handleCommand_Window(NetworkPacket *pkt);
 	void handleCommand_Shape(NetworkPacket *pkt); // Terraverse
 	void handleCommand_Fill(NetworkPacket *pkt); // Terraverse (sprint 81)
@@ -575,6 +580,15 @@ private:
 	void flushBodyGround(float dtime);
 	std::optional<std::pair<u16, workshop::Handed>> m_held; // Terraverse
 	std::optional<planet::Atlas> m_atlas; // Terraverse: or an atlas planet (never both)
+	// Terraverse: packets that read the map, held till the blocks sent before them are in (sprint 145)
+	struct Held
+	{
+		u64 after; // the decoder through this many
+		std::unique_ptr<NetworkPacket> pkt;
+	};
+	std::deque<Held> m_after_blocks;
+	std::string m_generator;              // Terraverse: the world's generator (TOCLIENT_GENERATOR), for m_lands
+	std::unique_ptr<land::Lands> m_lands; // Terraverse: the land it makes itself, once told the generator (sprint 145)
 
 	struct PendingMediaDownload {
 		// Tokens to ack to the server. multiple because server can send duplicate

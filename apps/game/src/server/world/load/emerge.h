@@ -62,6 +62,7 @@ enum EmergeAction {
 	EMERGE_FROM_MEMORY,
 	EMERGE_FROM_DISK,
 	EMERGE_GENERATED,
+	EMERGE_UNMADE, // Terraverse: asked not to generate it, and it's never been made (sprint 145)
 };
 
 constexpr const char *emergeActionStrs[] = {
@@ -70,6 +71,7 @@ constexpr const char *emergeActionStrs[] = {
 	"from_memory",
 	"from_disk",
 	"generated",
+	"unmade",
 };
 
 // Callback
@@ -114,6 +116,11 @@ public:
 		return GenerateNotifier(gen_notify_on, gen_notify_on_deco_ids,
 			gen_notify_on_custom);
 	}
+
+	// Terraverse: standing alone, a client's land maker's (generate/maker): its own copies of
+	// each, nothing notified
+	EmergeParams(const NodeDefManager *ndef, const BiomeGen *biomegen, const BiomeManager *biomemgr,
+		const OreManager *oremgr, const DecorationManager *decomgr, const SchematicManager *schemmgr);
 
 private:
 	EmergeParams(EmergeManager *parent, const BiomeGen *biomegen,
@@ -228,7 +235,7 @@ private:
 	u32 m_qlimit_generate;
 
 	// Emerge metrics
-	MetricCounterPtr m_completed_emerge_counter[5];
+	MetricCounterPtr m_completed_emerge_counter[ARRLEN(emergeActionStrs)];
 
 	// Managers of various map generation-related components
 	// Note that each Mapgen gets a copy(!) of these to work with

@@ -113,6 +113,8 @@ Our folders in `apps/game/src/`:
 | `shared/platform/online/` | STUN, hole punching, UPnP, the relay's client side (`online_relay_only` tests it), the gate (tickets, a run's secret), joining, `terra://` refs |
 | `client/body`, `figure`, `liquids`, `shallow.h` | Our client parts: the player's body and fine water |
 | `sidecar/` | TypeScript mods: spawns `terra runtime`, a window each step, answers its calls |
+| `client/world/land/` | The land the client makes itself (sprint 145): natural blocks from the world's generator, on workers, checked by hash |
+| `server/world/generate/maker/` | The generator standing alone: a chunk as emerge makes it, for a client (`Maker`) |
 | `client/app/headless/` | A body for a mind (sprint 126): the client with no window, `terraverse --body`, joined by the run secret and driven by terra over a JSON-line pipe |
 | `probe/` | The checks' probes: a headless server driven by `--probe <name>` (`apps/game/tests/checks/*.sh`) |
 
@@ -322,6 +324,8 @@ bun check:wiki          # every wiki scene in the engine sandbox
 bun check:moves         # every Movement, Vehicles and Flow scene through the real code
 bun check:matter        # a real fire on a live server
 bun check:vehicle       # the official buggy on a live server: stood, driven, turned, over rough ground, stopped
+bash apps/game/tests/checks/land-order.sh   # land made in any order is the same land, and a client's maker makes it byte for byte (~6 min)
+bash apps/game/tests/checks/pass.sh         # a body carried over the land at speed: what's late, server and client (PASS_SPEEDS, LOW=1, PASS_VISION)
 bun check:far           # far view against generated chunks
 bun check:mods          # TypeScript mods: terra's unit tests, terra prepare, then the sidecar in a headless server
 bun check:dev           # terra dev on a new mod: reloads, a content restart, a broken save, Ctrl-C
@@ -581,7 +585,7 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 3 Dec 21:01. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 4 Dec 03:57. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
@@ -591,6 +595,7 @@ _Written by axon from `.agents/control` after every run, 3 Dec 21:01. Don't edit
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 4 Dec 03:00 | release | ✓ holds | 57m | terraverse v0.1.27 (planes and the jet), launcher v0.1.12 and site shipped; boot budget raised for slow icon drawing |
 | 3 Dec 21:00 | ci | ⚠ drifted | 1m | Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight |
 | 3 Dec 12:51 | release | ✓ holds | 1h00 | terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25 |
 | 3 Dec 03:00 | release | ✓ holds | 42m | terraverse v0.1.23 shipped (relay and hole-punching fix); staged terragen restructure left in checkout, unshipped |
@@ -605,7 +610,7 @@ _Written by axon from `.agents/control` after every run, 3 Dec 21:01. Don't edit
 | 29 Nov 03:00 | release | ✓ finished | 1h00 |  |
 | 28 Nov 21:00 | ci | ✓ finished | 26m |  |
 
-ci 1/6 held · release 3/7 held
+ci 1/6 held · release 4/8 held
 
 ### ci
 
@@ -625,11 +630,13 @@ Last session (3 Dec 21:01):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 3 Dec 13:50: terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25
+✓ **holds**, 4 Dec 03:57: terraverse v0.1.27 (planes and the jet), launcher v0.1.12 and site shipped; boot budget raised for slow icon drawing
 
-shipped: terraverse@0.1.25, launcher@0.1.11, site · held: none · fixes: 1 · decisions: v0.1.24 failed Linux CI (size_t in powertrain.h); fixed in 981f853ff and shipped as v0.1.25 (c4caa2fe8), vehicles mod left at its new unpublished 0.1.0 for CI to publish
+shipped: terraverse@0.1.27, launcher@0.1.12, site · held: none · fixes: 1 · decisions: Release checks give a world 60-90 s to boot instead of 20 (289b41e11): terra runtime spends ~20 s drawing item icons at mod load, TEMP until that is made cheap, @terraverse/vehicles bumped minor to 0.2.0 for the plane and sabre (507769221), Developer's uncommitted sprint 145 work left alone; released from a clean worktree of HEAD, terragen.ranges.slow segfaulted once in the parallel gate under memory pressure, passed 3/3 alone; treated as flaky
 
-Last session (3 Dec 13:50):
+Last session (4 Dec 03:57):
 
-> This is the backup wakeup I set early in the run, and it's out of date. There's nothing left to do: v0.1.24 failed to build on Linux CI and was replaced by v0.1.25, which shipped on every platform. Launcher v0.1.11 and the site also shipped, and the run is reported as **holds**.
+> I shipped everything that changed tonight: terraverse v0.1.27 (planes, the Sabre jet, vehicles riding the smooth ground, machines carried across seams), launcher v0.1.12 (a clearer reason when the game is killed by the realtime limit), and the site. CI passed on all four platforms, and the mods job published `@terraverse/vehicles@0.2.0`. I bumped that mod a minor version because it adds new vehicles. The developer's uncommitted sprint 145 work ("ground at speed", files edited about an hour before the run) is still in their checkout and I didn't touch it. I gated and released from a temporary worktree of HEAD and removed it afterwards. The main checkout has been fast-forwarded to the release commit.
+>
+> …
 <!-- /axon:controls -->

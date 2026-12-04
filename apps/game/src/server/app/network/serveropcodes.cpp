@@ -116,6 +116,7 @@ const ToServerCommandHandler toServerCommandTable[TOSERVER_NUM_MSG_TYPES] =
 	{ "TOSERVER_DRIVE",                    TOSERVER_STATE_INGAME, &Server::handleCommand_Drive }, // 0x66 Terraverse
 	{ "TOSERVER_CLIPBOARD",                TOSERVER_STATE_INGAME, &Server::handleCommand_Clipboard }, // 0x67 Terraverse
 	{ "TOSERVER_UPRIGHT",                  TOSERVER_STATE_INGAME, &Server::handleCommand_Upright }, // 0x68 Terraverse
+	{ "TOSERVER_NATURAL_MISS",             TOSERVER_STATE_INGAME, &Server::handleCommand_NaturalMiss }, // 0x69 Terraverse
 };
 
 const static ClientCommandFactory null_command_factory = { nullptr, 0, false };
@@ -247,4 +248,7 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_FILL",                     0, true }, // 0x6F Terraverse: after TOCLIENT_ADDNODE's
 	{ "TOCLIENT_STREAM",                   0, true }, // 0x70 Terraverse
 	{ "TOCLIENT_RIVERS",                   0, true }, // 0x71 Terraverse
+	{ "TOCLIENT_GENERATOR",                2, true }, // 0x72 Terraverse: on the blocks' channel, so before any natural one
+	{ "TOCLIENT_NATURAL",                  2, true }, // 0x73 Terraverse: on TOCLIENT_BLOCKDATA's channel, in its order
+	{ "TOCLIENT_UNMADE",                   2, true }, // 0x74 Terraverse: the same
 };

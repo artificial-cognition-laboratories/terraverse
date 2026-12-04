@@ -1210,6 +1210,25 @@ void MMVManip::blitBackAll(std::map<v3s16, MapBlock*> *modified_blocks,
 			overwrite_generated ? v3s16(32767, 32767, 32767) : v3s16(0, 0, 0));
 }
 
+void MMVManip::blitBackWithin(std::map<v3s16, MapBlock*> *modified_blocks, v3s16 min, v3s16 max) const
+{
+	for (s16 z = min.Z; z <= max.Z; z++)
+	for (s16 y = min.Y; y <= max.Y; y++)
+	for (s16 x = min.X; x <= max.X; x++) {
+		const v3s16 p(x, y, z);
+		MapBlock *block = m_map->getBlockNoCreateNoEx(p);
+		if (!block && !blockpos_over_max_limit(p))
+			block = m_map->emergeBlock(p, true);
+		if (!block)
+			throw BaseException("blitBackWithin: a chunk's own block couldn't be made");
+		block->copyFrom(*this);
+		block->raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_VMANIP);
+		block->expireIsAirCache();
+		if (modified_blocks)
+			(*modified_blocks)[p] = block;
+	}
+}
+
 void MMVManip::blitBackAll(std::map<v3s16, MapBlock*> *modified_blocks,
 	v3s16 always_min, v3s16 always_max) const
 {

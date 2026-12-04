@@ -7,6 +7,8 @@ set(probe_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/interact.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/river.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/flight.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/pass.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/land_order.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/vehicle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aircraft.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/machine_seam.cpp

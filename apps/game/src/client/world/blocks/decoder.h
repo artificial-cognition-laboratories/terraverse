@@ -7,6 +7,8 @@
 #include <condition_variable>
 #include <deque>
 #include <exception>
+#include <future>
+#include <optional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -47,8 +49,22 @@ public:
 
 	// A block's bytes, as sent (`version`: the server's serialization)
 	void add(v3s16 pos, std::string bytes, u8 version);
+	// A block the client's making itself (sprint 145: a natural one), taken in its place in the
+	// order: its bytes when they're made, or none (it couldn't make it: the server sends it whole)
+	using Making = std::shared_future<std::optional<std::string>>;
+	void add(v3s16 pos, Making making, u8 version);
 	// Those decoded so far, in order
 	std::vector<Decoded> done();
+	// The same, and how many of those added it's through (decoded and taken, or let go):
+	// what's held till the blocks before it are in waits for that (sprint 145)
+	struct Through
+	{
+		std::vector<Decoded> decoded;
+		u64 through;
+	};
+	Through doneThrough();
+	// How many have been added: a ticket for what must follow them
+	u64 added();
 	// Every one sent, waiting for those not yet decoded
 	std::vector<Decoded> all();
 	// Whether any is sent and not yet taken
@@ -60,6 +76,7 @@ private:
 		v3s16 pos;
 		std::string bytes;
 		u8 version;
+		std::optional<Making> making; // its bytes, when they're made
 	};
 	void loop();
 	std::vector<Decoded> take(bool wait);
@@ -70,6 +87,7 @@ private:
 	std::deque<Sent> m_sent;
 	std::vector<Decoded> m_decoded;
 	size_t m_decoding = 0; // taken off m_sent, not yet in m_decoded
+	u64 m_added = 0, m_settled = 0; // added, and settled (decoded or let go), in order
 	std::exception_ptr m_failed;
 	bool m_stop = false;
 	std::thread m_thread; // last: started once the rest is

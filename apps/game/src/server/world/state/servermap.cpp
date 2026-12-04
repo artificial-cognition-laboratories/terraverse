@@ -257,6 +257,14 @@ bool ServerMap::initBlockMake(v3s16 blockpos, BlockMakeData *data)
 
 	data->vmanip = new MMVManip(this);
 	data->vmanip->initialEmerge(full_bpmin, full_bpmax, false);
+#if USE_SHELL
+	// Terraverse: and blank, its margin too (sprint 145). A chunk reading its neighbours' finished
+	// nodes came out by which of them were made first (a rise kept or let go by a trunk over it in
+	// the chunk above): a client making the land can't know that order. The generator makes all it
+	// needs of its margin itself, so a block's land is a function of where it is.
+	for (u32 i = 0; i < data->vmanip->m_area.getVolume(); i++)
+		data->vmanip->m_data[i] = MapNode(CONTENT_IGNORE);
+#endif
 
 	// Data is ready now.
 	return true;
@@ -299,21 +307,31 @@ void ServerMap::finishBlockMake(BlockMakeData *data,
 	// once): written back, it put an empty copy over its trees, and a world
 	// came out by which thread finished first. A chunk's own blocks aren't
 	// generated till after this, so they're all written.
-	data->vmanip->blitBackAll(changed_blocks, false);
+	// Sprint 145: and nothing outside the chunk at all. A neighbour not made yet had our margin
+	// written into it, and kept it when it was made: land came out by the order it was made in, and
+	// a client making land can't know that order. The generator makes what reaches into a chunk
+	// (a tree's crown) in that chunk.
+	data->vmanip->blitBackWithin(changed_blocks, bpmin, bpmax);
 #else
 	data->vmanip->blitBackAll(changed_blocks);
 #endif
 	// Terraverse: what the generator cut (its plants), now the nodes are there
+	// (the chunk's own: sprint 145, as above)
+	const auto own = [&](v3s16 p) {
+		const v3s16 bp = getNodeBlockPos(p);
+		return bp.X >= bpmin.X && bp.Y >= bpmin.Y && bp.Z >= bpmin.Z && bp.X <= bpmax.X && bp.Y <= bpmax.Y && bp.Z <= bpmax.Z;
+	};
 	for (const auto &[p, s] : data->shapes)
-		setShape(p, s);
+		if (own(p))
+			setShape(p, s);
 	for (const auto &[p, s] : data->sprigs) {
 		const v3s16 bp = getNodeBlockPos(p);
-		if (MapBlock *block = getBlockNoCreateNoEx(bp))
+		if (MapBlock *block = own(p) ? getBlockNoCreateNoEx(bp) : nullptr)
 			block->m_sprigs.set(p - bp * MAP_BLOCKSIZE, s);
 	}
 	for (const auto &[p, rise] : data->rises) {
 		const v3s16 bp = getNodeBlockPos(p);
-		if (MapBlock *block = getBlockNoCreateNoEx(bp))
+		if (MapBlock *block = own(p) ? getBlockNoCreateNoEx(bp) : nullptr)
 			block->m_rises.set(p - bp * MAP_BLOCKSIZE, rise);
 	}
 

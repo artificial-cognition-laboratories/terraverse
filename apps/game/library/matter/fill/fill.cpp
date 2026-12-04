@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include <algorithm>
 #include "library/matter/fill/fill.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"
@@ -98,8 +99,13 @@ void Fills::serialize(std::ostream &os) const
 {
 	std::vector<u16> palette;
 	std::map<u16, u16> index;
+	// in order of node: the same fills, the same bytes (sprint 145: a block's hash)
+	std::vector<u16> keys;
 	for (const auto &[k, f] : m_fills)
-		if (!index.count(f.liquid)) {
+		keys.push_back(k);
+	std::sort(keys.begin(), keys.end());
+	for (u16 k : keys)
+		if (const Fill &f = m_fills.at(k); !index.count(f.liquid)) {
 			index[f.liquid] = u16(palette.size());
 			palette.push_back(f.liquid);
 		}
@@ -107,7 +113,8 @@ void Fills::serialize(std::ostream &os) const
 	for (u16 l : palette)
 		os << serializeString16(name(l));
 	writeU16(os, u16(m_fills.size()));
-	for (const auto &[k, f] : m_fills) {
+	for (u16 k : keys) {
+		const Fill &f = m_fills.at(k);
 		writeU16(os, k);
 		writeU16(os, index.at(f.liquid));
 		writeU8(os, f.amount);

@@ -4,6 +4,7 @@
 
 #include "src/shared/game/chat/chatmessage.h"
 #include "src/server/app/server.h"
+#include "src/server/app/network/natural_sends.h" // Terraverse
 #include "src/server/game/interact.h"
 #include "src/server/world/terra.h" // Terraverse
 #include "src/server/world/run/rules/matter.h" // Terraverse
@@ -291,6 +292,7 @@ void Server::handleCommand_Init2(NetworkPacket* pkt)
 
 	SendPlanet(peer_id); // before the horizon: the far view is made with both
 	SendHorizon(peer_id);
+	SendGenerator(peer_id); // (before any block: a natural one's made with it)
 
 }
 
@@ -1705,6 +1707,19 @@ void Server::handleCommand_Drive(NetworkPacket *pkt)
 
 // Terraverse: a machine set back on its feet (sprint 79); anyone may,
 // as anyone can push one
+// Terraverse: a natural block the client made unlike ours: it's sent whole (sprint 145)
+void Server::handleCommand_NaturalMiss(NetworkPacket *pkt)
+{
+	v3s16 p;
+	*pkt >> p;
+	warningstream << "Server: " << pkt->getPeerId() << " made natural block " << p
+			<< " unlike the server's: sent whole" << std::endl;
+	m_natural->missed(pkt->getPeerId(), p);
+	ClientInterface::AutoLock lock(m_clients);
+	if (RemoteClient *client = m_clients.lockedGetClientNoEx(pkt->getPeerId()))
+		client->SetBlockNotSent(p);
+}
+
 void Server::handleCommand_Upright(NetworkPacket *pkt)
 {
 	u16 id;

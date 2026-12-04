@@ -11,6 +11,7 @@
 #include "src/shared/platform/threading/mutex_auto_lock.h"
 #include "src/client/world/session/clientdynamicinfo.h"
 #include "src/shared/base/constants.h" // PEER_ID_INEXISTENT
+#include "src/server/world/load/reach.h"
 
 #include <memory>
 #include <mutex>
@@ -21,6 +22,7 @@
 #include <vector>
 
 class EmergeManager;
+class NaturalSends;
 class MapBlock;
 class NetworkPacket;
 struct PointedThing;
@@ -214,7 +216,7 @@ public:
 		Environment should be locked when this is called.
 		dtime is used for resetting send radius at slow interval
 	*/
-	void GetNextBlocks(ServerEnvironment *env, EmergeManager* emerge,
+	void GetNextBlocks(ServerEnvironment *env, EmergeManager* emerge, NaturalSends &natural,
 			float dtime, std::vector<PrioritySortedBlockTransfer> &dest);
 
 	void GotBlock(v3s16 p);
@@ -352,6 +354,7 @@ private:
 	const s16 m_block_optimize_distance;
 	const s16 m_block_cull_optimize_distance;
 	const s16 m_max_gen_distance;
+	const Reach m_reach; // Terraverse: the way ahead, sent first (sprint 145)
 	const bool m_occ_cull;
 
 	/*

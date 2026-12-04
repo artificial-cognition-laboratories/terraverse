@@ -585,6 +585,7 @@ set(common_SRCS
 	shared/platform/settings/defaultsettings.cpp
 	server/world/load/emerge.cpp
 	server/world/load/focus.cpp
+	server/world/load/reach.cpp
 	shared/game/environment/environment.cpp
 	shared/platform/system/filesys.cpp
 	shared/platform/system/gettext.cpp
@@ -596,6 +597,7 @@ set(common_SRCS
 	shared/map/map_settings_manager.cpp
 	shared/map/map.cpp
 	shared/map/block/mapblock.cpp
+	shared/map/natural/natural.cpp
 	shared/map/block/mapnode.cpp
 	shared/map/block/mapsector.cpp
 	shared/game/content/nodedef.cpp

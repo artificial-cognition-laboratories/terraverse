@@ -172,6 +172,8 @@ void Headless::connect(const Opts &o, volatile std::sig_atomic_t *kill)
 			/* textures */ *m_textures, /* camera */ *m_camera, /* uniforms */ *uniforms,
 			/* dir */ pictures(o.name), /* size */ *o.vision, /* draw */ *m_draw });
 	m_senses = std::make_unique<Senses>(Senses::Opts{ /* client */ *m_client });
+	if (o.pace)
+		m_pace = std::make_unique<Pace>(Pace::Opts{ /* client */ *m_client });
 }
 
 int Headless::run(volatile std::sig_atomic_t *kill)
@@ -183,6 +185,7 @@ int Headless::run(volatile std::sig_atomic_t *kill)
 	for (;;) {
 		next += std::chrono::duration_cast<clock::duration>(std::chrono::duration<float>(STEP));
 		std::this_thread::sleep_until(next);
+		const auto began = clock::now();
 		const unsigned long long now = std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started).count();
 		if (*kill || m_link.closed())
 			return 0;
@@ -233,6 +236,8 @@ int Headless::run(volatile std::sig_atomic_t *kill)
 				(*seen)["t"] = "read";
 				m_link.say(*seen);
 			}
+		if (m_pace)
+			m_pace->step(std::chrono::duration<double, std::milli>(clock::now() - began).count(), now);
 	}
 }
 
@@ -302,20 +307,20 @@ Json::Value Headless::hello() const
 	return hello;
 }
 
-int runBody(const std::string &address, unsigned short port, const std::string &name, const std::string &vision)
+int runBody(const BodyArgs &args)
 {
 	std::optional<Eye::Size> size;
-	if (!vision.empty()) {
+	if (!args.vision.empty()) {
 		unsigned w = 0, h = 0;
-		if (std::sscanf(vision.c_str(), "%ux%u", &w, &h) != 2 || w < 16 || h < 16 || w > 4096 || h > 4096)
-			throw BaseException("body: --vision is WxH, 16 to 4096 each, not " + vision);
+		if (std::sscanf(args.vision.c_str(), "%ux%u", &w, &h) != 2 || w < 16 || h < 16 || w > 4096 || h > 4096)
+			throw BaseException("body: --vision is WxH, 16 to 4096 each, not " + args.vision);
 		size = Eye::Size{ w, h };
 	}
 	const char *secret = std::getenv("TERRA_LOCAL_SECRET");
 	if (!secret || !*secret)
 		throw BaseException("body: no run secret (TERRA_LOCAL_SECRET): only terra starts a body");
 	volatile std::sig_atomic_t *kill = porting::signal_handler_killstatus();
-	std::unique_ptr<Headless> body = Headless::boot({ address, port, name, secret, size }, kill);
+	std::unique_ptr<Headless> body = Headless::boot({ args.address, args.port, args.name, secret, size, args.pace }, kill);
 	return body->run(kill);
 }
 

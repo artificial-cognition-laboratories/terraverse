@@ -68,6 +68,8 @@
 #include "src/server/app/mods/sidecar/ledger.h"
 #include "src/server/game/registry.h" // Terraverse
 #include "tests/probe/probe.h" // Terraverse
+#include "src/server/app/network/natural_sends.h" // Terraverse
+#include "src/server/world/generate/maker/maker.h" // Terraverse
 #include "src/server/game/interact.h" // Terraverse
 
 // Network
@@ -697,6 +699,16 @@ void Server::init()
 		FATAL_ERROR("Couldn't create any mapgen type");
 	servermap.getMapgenParams()->planet = m_atlas ? &*m_atlas : nullptr;
 	m_emerge->initMapgens(servermap.getMapgenParams());
+	// Terraverse: what clients may make themselves (sprint 145): the generator's settings, unless
+	// the world keeps them to itself
+	{
+		Settings world;
+		world.readConfigFile((m_path_world + DIR_DELIM "world.mt").c_str());
+		const bool terra = m_emerge->mgparams->mgtype == MAPGEN_TERRA;
+		m_natural = std::make_unique<NaturalSends>(NaturalSends::Opts{
+				/* generator */ terra ? Maker::settingsOf(*m_emerge->mgparams) : "",
+				/* share */ NaturalSends::shareOf(world.exists("tf_client_generate") ? world.get("tf_client_generate") : "remote") });
+	}
 	// every terra world is a planet; one made before planets were is refused,
 	// not played flat
 	if (m_emerge->mgparams->mgtype == MAPGEN_TERRA && !m_atlas)
@@ -1252,6 +1264,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 				break;
 			case MEET_OTHER:
 				prof.add("MEET_OTHER", 1);
+				m_natural->made(event->modified_blocks); // Terraverse: now the server's made them
 				m_clients.markBlocksNotSent(event->modified_blocks, event->low_priority);
 				break;
 			default:
@@ -2883,6 +2896,14 @@ void Server::SendBlockNoLock(session_t peer_id, MapBlock *block, u8 ver,
 	}
 
 	// Serialize the block in the right format
+	// Terraverse: a block as the generator made it goes as its hash, for the client to make (sprint 145)
+	if (const std::optional<u64> hash = m_natural->natural(*block, ver, peer_id)) {
+		NetworkPacket pkt(TOCLIENT_NATURAL, 6 + 8, peer_id);
+		pkt << block->getPos() << *hash;
+		Send(&pkt);
+		return;
+	}
+
 	if (!sptr) {
 		std::ostringstream os(std::ios_base::binary);
 		block->serialize(os, ver, false, net_compression_level);
@@ -2926,7 +2947,7 @@ void Server::SendBlocks(float dtime)
 
 			total_sending += client->getSendingCount();
 			const auto old_count = queue.size();
-			client->GetNextBlocks(m_env, m_emerge.get(), dtime, queue);
+			client->GetNextBlocks(m_env, m_emerge.get(), *m_natural, dtime, queue);
 			unique_clients += queue.size() > old_count ? 1 : 0;
 		}
 	}
@@ -2957,7 +2978,9 @@ void Server::SendBlocks(float dtime)
 			break;
 
 		MapBlock *block = map.getBlockNoCreateNoEx(block_to_send.pos);
-		if (!block)
+		// Terraverse: never made, for the client to make (sprint 145)
+		const bool unmade = (!block || !block->isGenerated()) && m_natural->unmade(block_to_send.pos);
+		if (!block && !unmade)
 			continue;
 
 		RemoteClient *client = m_clients.lockedGetClientNoEx(block_to_send.peer_id,
@@ -2965,6 +2988,15 @@ void Server::SendBlocks(float dtime)
 		if (!client)
 			continue;
 
+		if (unmade) {
+			NetworkPacket pkt(TOCLIENT_UNMADE, 6, block_to_send.peer_id);
+			pkt << block_to_send.pos;
+			Send(&pkt);
+			m_natural->announced();
+			client->SentBlock(block_to_send.pos);
+			total_sending++;
+			continue;
+		}
 		SendBlockNoLock(block_to_send.peer_id, block, client->serialization_version,
 				client->net_proto_version, cache_ptr);
 
@@ -3586,6 +3618,7 @@ void Server::acceptAuth(session_t peer_id)
 void Server::DeleteClient(session_t peer_id, ClientDeletionReason reason)
 {
 	EnvAutoLock envlock(this);
+	m_natural->gone(peer_id); // Terraverse
 	std::wstring message;
 	{
 		/*
@@ -4844,6 +4877,18 @@ std::unordered_map<std::string, std::string> Server::mediaPaths() const
 	for (const auto &[name, info] : m_media)
 		out.emplace(name, info.path);
 	return out;
+}
+
+// Terraverse: the world's generator, for the client to make its natural land (sprint 145)
+void Server::SendGenerator(session_t peer_id)
+{
+	const std::optional<std::string> generator = m_natural->join(peer_id,
+			getPeerAddress(peer_id).isLocalhost() ? NaturalSends::Where::Local : NaturalSends::Where::Remote);
+	if (!generator)
+		return;
+	NetworkPacket pkt(TOCLIENT_GENERATOR, 4 + generator->size(), peer_id);
+	pkt.putLongString(*generator);
+	Send(&pkt);
 }
 
 void Server::SendHorizon(session_t peer_id)

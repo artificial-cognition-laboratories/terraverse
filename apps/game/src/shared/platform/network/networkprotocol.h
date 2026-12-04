@@ -10,10 +10,10 @@ extern const u16 LATEST_PROTOCOL_VERSION;
 
 // Server's supported network protocol range. Terraverse: only our own
 // protocol; stock Luanti peers are refused cleanly.
-constexpr u16 SERVER_PROTOCOL_VERSION_MIN = 114;
+constexpr u16 SERVER_PROTOCOL_VERSION_MIN = 116;
 
 // Client's supported network protocol range
-constexpr u16 CLIENT_PROTOCOL_VERSION_MIN = 114;
+constexpr u16 CLIENT_PROTOCOL_VERSION_MIN = 116;
 
 extern const u16 FORMSPEC_API_VERSION;
 
@@ -780,7 +780,32 @@ enum ToClientCommand : u16
 		in it (sixteenths over their surface as generated: rivers::Rise)
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x72,
+	TOCLIENT_GENERATOR = 0x72,
+	/*
+		Terraverse (sprint 145): the world's generator, for the client to make the land it's told
+		is natural (generate/maker), sent on join; never sent where the world keeps it to itself
+		(tf_client_generate in world.mt: remote, the default, always or never)
+		u32 len, u8[len] the generator's settings (Maker::settingsOf)
+	*/
+
+	TOCLIENT_NATURAL = 0x73,
+	/*
+		Terraverse (sprint 145): a block as the generator made it, for the client to make itself
+		in place of TOCLIENT_BLOCKDATA, on its channel. If what it makes doesn't hash so, it asks
+		for the block (TOSERVER_NATURAL_MISS).
+		v3s16 block
+		u64 its hash (natural::hashOf)
+	*/
+
+	TOCLIENT_UNMADE = 0x74,
+	/*
+		Terraverse (sprint 145): a block the server has never made, for the client to make itself
+		and take as it makes it. The server makes it later, as the land comes into its own range,
+		and sends it again then (natural, or whole if the server's changed it since).
+		v3s16 block
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x75,
 };
 
 enum ToServerCommand : u16
@@ -1114,7 +1139,14 @@ enum ToServerCommand : u16
 		u16 object
 	*/
 
-	TOSERVER_NUM_MSG_TYPES = 0x69,
+	TOSERVER_NATURAL_MISS = 0x69,
+	/*
+		Terraverse (sprint 145): a natural block the client made doesn't hash as the server's:
+		send it whole, it and anything of this client's from now
+		v3s16 block
+	*/
+
+	TOSERVER_NUM_MSG_TYPES = 0x6A,
 };
 
 enum AuthMechanism

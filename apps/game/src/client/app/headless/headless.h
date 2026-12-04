@@ -6,6 +6,7 @@
 #include "src/client/app/headless/eye.h"
 #include "src/client/app/headless/link.h"
 #include "src/client/app/headless/motor.h"
+#include "src/client/app/headless/pace.h"
 #include "src/client/app/headless/senses.h"
 #include "library/figure/catalogue.h"
 #include <csignal>
@@ -50,6 +51,8 @@ public:
 		std::string secret;
 		// Its eye's picture size, when it sees; none for a blind body (the NULL driver, nothing drawn).
 		std::optional<Eye::Size> vision;
+		// Whether it says how it keeps up (Pace), a line a second.
+		bool pace = false;
 	};
 
 	// Connected, its content received and its player in the world; or a thrown reason.
@@ -86,10 +89,20 @@ private:
 	Link m_link;
 	Motor m_motor;
 	std::unique_ptr<Senses> m_senses;
+	std::unique_ptr<Pace> m_pace; // when asked
 };
 
 // --body: boot a body from the command line's address, port and name (and its eye's size, `WxH`,
 // when it sees), run it, and its exit code.
-int runBody(const std::string &address, unsigned short port, const std::string &name, const std::string &vision);
+// The command line's say, unchecked: what runBody reads a body's Opts from.
+struct BodyArgs
+{
+	std::string address;
+	unsigned short port;
+	std::string name;
+	std::string vision; // WxH, or empty: blind
+	bool pace;
+};
+int runBody(const BodyArgs &args);
 
 } // namespace headless

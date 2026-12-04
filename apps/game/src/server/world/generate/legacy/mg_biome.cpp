@@ -16,9 +16,15 @@
 
 
 BiomeManager::BiomeManager(Server *server) :
-	ObjDefManager(server, OBJDEF_BIOME)
+	BiomeManager(static_cast<IGameDef *>(server))
 {
 	m_server = server;
+}
+
+BiomeManager::BiomeManager(IGameDef *gamedef) :
+	ObjDefManager(gamedef, OBJDEF_BIOME)
+{
+	m_server = nullptr;
 
 	// Create default biome to be used in case none exist
 	Biome *b = new Biome;
@@ -45,7 +51,7 @@ BiomeManager::BiomeManager(Server *server) :
 
 void BiomeManager::clear()
 {
-	EmergeManager *emerge = m_server->getEmergeManager();
+	EmergeManager *emerge = m_server ? m_server->getEmergeManager() : nullptr;
 
 	if (emerge) {
 		// Remove all dangling references in Decorations

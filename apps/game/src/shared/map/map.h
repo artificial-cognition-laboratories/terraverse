@@ -446,6 +446,10 @@ public:
 	*/
 	void blitBackAll(std::map<v3s16, MapBlock*> * modified_blocks,
 		bool overwrite_generated = true) const;
+	// Terraverse: only the blocks from `min` to `max` (a chunk's own: its margin's neighbours are
+	// theirs, made by their own chunk, so a block is the same whatever order they're made in;
+	// sprint 145)
+	void blitBackWithin(std::map<v3s16, MapBlock*> *modified_blocks, v3s16 min, v3s16 max) const;
 	// Terraverse: ... and the blocks from `always_min` to `always_max` (a
 	// chunk's own, its border's generated neighbours left as they are)
 	void blitBackAll(std::map<v3s16, MapBlock*> *modified_blocks,

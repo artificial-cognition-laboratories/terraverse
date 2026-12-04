@@ -12,7 +12,7 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/log.h"
-#include "src/server/world/generate/legacy/mg_biome.h"
+#include "src/server/world/generate/biomes.h"
 #include "src/server/world/run/rules/matter.h"
 #include "library/matter/matter/matter.h"
 #include "src/shared/platform/system/porting.h"
@@ -359,42 +359,13 @@ void planetBlocks(Server *server)
 	}
 }
 
-// What the generator places: its biomes (what terragen's land is made of where). Their blocks are
-// resolved by name once every block's registered. (Its plants are flora's: library/life/flora.)
+// What the generator places: its biomes (generate/biomes.h, the client's land maker reads them too).
 void generated(Server *server)
 {
 	EmergeManager *emerge = server->getEmergeManager();
 	if (!emerge)
 		return; // nothing's generated (the unit tests' mock server)
-	BiomeManager *biomes = emerge->getWritableBiomeManager();
-	const Json::Value biomeDefs = read("biomes.json")["biomes"];
-	for (const Json::Value &d : biomeDefs) {
-		auto b = std::unique_ptr<Biome>(static_cast<Biome *>(BiomeManager::create(BIOMETYPE_NORMAL)));
-		const auto need = [&](const char *field) -> const Json::Value & {
-			if (!d.isMember(field))
-				throw BaseException("world: biomes.json: a biome has no " + std::string(field));
-			return d[field];
-		};
-		b->name = need("name").asString();
-		b->depth_top = need("depth_top").asInt();
-		b->depth_filler = need("depth_filler").asInt();
-		b->depth_riverbed = need("depth_riverbed").asInt();
-		b->depth_water_top = d.get("depth_water_top", 0).asInt();
-		b->heat_point = need("heat_point").asFloat();
-		b->humidity_point = need("humidity_point").asFloat();
-		b->min_pos.Y = need("y_min").asInt();
-		b->max_pos.Y = need("y_max").asInt();
-		std::vector<std::string> &nn = b->m_nodenames;
-		nn = { need("node_top").asString(), need("node_filler").asString(), "",
-			d.get("node_water_top", "").asString(), "", "", need("node_riverbed").asString(), "" };
-		nn.push_back("ignore"); // no cave liquids
-		b->m_nnlistsizes.push_back(1);
-		nn.insert(nn.end(), { "", "", "" }); // no dungeons
-		server->getNodeDefManager()->pendNodeResolve(b.get());
-		if (biomes->add(b.get()) == OBJDEF_INVALID_HANDLE)
-			throw BaseException("world: biomes.json: " + b->name + " couldn't be added");
-		b.release(); // the manager's now
-	}
+	readBiomes(*emerge->getWritableBiomeManager(), *server->getNodeDefManager());
 }
 
 } // namespace

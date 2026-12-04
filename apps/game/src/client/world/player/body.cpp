@@ -815,6 +815,9 @@ void Body::ride(LocalPlayer &p, float dtime)
 	const v3f seat = v3f::from(pose.position) + workshop::turned(pose.rotation, *m.seat) - v3f(0, SIT, 0);
 	p.setPosition(seat * BS);
 	p.setSpeed(m_world->velocity(m.id) * BS);
+	// as much of the map as is any use at this speed, by its speed alone: what it rides isn't
+	// asked its height over the land (sprint 145)
+	m_tier = movement::flightTier(m_world->velocity(m.id).getLength(), 0, m_tier);
 	m_set = seat * BS;
 	// the view turned to the seat's front as they sit, then with the
 	// machine as it turns (the mouse still looks about)

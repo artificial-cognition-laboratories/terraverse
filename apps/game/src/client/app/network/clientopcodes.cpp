@@ -125,6 +125,9 @@ const ToClientCommandHandler toClientCommandTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_FILL",                     TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Fill }, // 0x6F Terraverse
 	{ "TOCLIENT_STREAM",                   TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Stream }, // 0x70 Terraverse
 	{ "TOCLIENT_RIVERS",                   TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Rivers }, // 0x71 Terraverse
+	{ "TOCLIENT_GENERATOR",                TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Generator }, // 0x72 Terraverse
+	{ "TOCLIENT_NATURAL",                  TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Natural }, // 0x73 Terraverse
+	{ "TOCLIENT_UNMADE",                   TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Unmade }, // 0x74 Terraverse
 };
 
 const static ServerCommandFactory null_command_factory = { nullptr, 0, false };
@@ -246,4 +249,5 @@ const ServerCommandFactory serverCommandFactoryTable[TOSERVER_NUM_MSG_TYPES] =
 	{ "TOSERVER_DRIVE",              0, true }, // 0x66 Terraverse
 	{ "TOSERVER_CLIPBOARD",          0, true }, // 0x67 Terraverse
 	{ "TOSERVER_UPRIGHT",            0, true }, // 0x68 Terraverse
+	{ "TOSERVER_NATURAL_MISS",       2, true }, // 0x69 Terraverse
 };

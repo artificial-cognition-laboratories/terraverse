@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2015 nerzhul, Loic Blot <loic.blot@unix-experience.fr>
 
+#include "src/client/world/land/lands.h" // Terraverse
+#include <thread>
 #include "library/trace/trace.h"
 #include "src/client/world/session/client.h"
 #include "src/client/views/game/far/land/horizon.h"
@@ -255,6 +257,50 @@ void Client::handleCommand_BlockData(NetworkPacket* pkt)
 	// Terraverse: decoded on its own thread, then taken in (adoptBlocks): decoding here took 3–9 ms a frame (sprint 133)
 	m_decoder.add(p, std::string(pkt->getRemainingNoCopy()), m_server_ser_ver);
 }
+
+// Terraverse: the world's generator: the land it's told is natural is made here (sprint 145)
+void Client::handleCommand_Generator(NetworkPacket *pkt)
+{
+	// (kept till the first natural block: the biomes it places are named by blocks still to come)
+	m_generator = pkt->readLongString();
+}
+
+// Terraverse: a block as the generator made it: made here, taken in in its turn (sprint 145)
+namespace {
+// The land maker, booted on the first block to make (TOCLIENT_GENERATOR names biomes by blocks still to come)
+std::unique_ptr<land::Lands> bootLands(IGameDef &gamedef, const planet::Atlas *atlas, const std::string &generator);
+} // namespace
+
+void Client::handleCommand_Natural(NetworkPacket *pkt)
+{
+	v3s16 p;
+	u64 hash;
+	*pkt >> p >> hash;
+	if (!m_lands)
+		m_lands = bootLands(*this, m_atlas ? &*m_atlas : nullptr, m_generator);
+	m_decoder.add(p, m_lands->make(p, hash), SER_FMT_VER_HIGHEST_WRITE);
+}
+
+void Client::handleCommand_Unmade(NetworkPacket *pkt)
+{
+	v3s16 p;
+	*pkt >> p;
+	if (!m_lands)
+		m_lands = bootLands(*this, m_atlas ? &*m_atlas : nullptr, m_generator);
+	m_decoder.add(p, m_lands->make(p, std::nullopt), SER_FMT_VER_HIGHEST_WRITE);
+}
+
+namespace {
+
+std::unique_ptr<land::Lands> bootLands(IGameDef &gamedef, const planet::Atlas *atlas, const std::string &generator)
+{
+	if (generator.empty() || !atlas)
+		throw BaseException("land to make before the world's generator and the planet's atlas");
+	return land::Lands::boot({ /* gamedef */ gamedef, /* atlas */ *atlas, /* generator */ generator,
+			/* workers */ std::max(1u, std::min(4u, std::thread::hardware_concurrency() / 2)) });
+}
+
+} // namespace
 
 void Client::adoptBlocks(std::vector<blocks::Decoded> decoded)
 {

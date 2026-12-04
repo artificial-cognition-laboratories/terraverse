@@ -5,6 +5,8 @@ set(mapgen_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/mapgen.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/legacy/mapgen_singlenode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/mapgen_terra.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/biomes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/maker/maker.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/terra_column.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/atlas_land.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/place/terra_flora.cpp

@@ -212,6 +212,8 @@ private:
 class BiomeManager : public ObjDefManager {
 public:
 	BiomeManager(Server *server);
+	// Terraverse: with no server, its definitions `gamedef`'s: a client's land maker (generate/maker)
+	explicit BiomeManager(IGameDef *gamedef);
 	virtual ~BiomeManager() = default;
 
 	BiomeManager *clone() const;

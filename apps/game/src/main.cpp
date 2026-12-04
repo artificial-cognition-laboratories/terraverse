@@ -370,8 +370,9 @@ int main(int argc, char *argv[])
 	// Terraverse: a body, joining a server terra runs (sprint 126; client/app/headless)
 	if (cmd_args.getFlag("body")) {
 		try {
-			return headless::runBody(cmd_args.get("address"), cmd_args.getU16("port"), cmd_args.get("name"),
-					cmd_args.exists("vision") ? cmd_args.get("vision") : "");
+			return headless::runBody({ /* address */ cmd_args.get("address"), /* port */ cmd_args.getU16("port"),
+					/* name */ cmd_args.get("name"), /* vision */ cmd_args.exists("vision") ? cmd_args.get("vision") : "",
+					/* pace */ cmd_args.getFlag("pace") });
 		} catch (const BaseException &e) {
 			errorstream << e.what() << std::endl;
 			return 1;
@@ -608,6 +609,8 @@ static void set_allowed_options(OptionList *allowed_options)
 			_("Behave as dedicated server"))));
 	allowed_options->insert(std::make_pair("vision", ValueSpec(VALUETYPE_STRING,
 			_("A body's eye, WxH pixels: it sees (--body)"))));
+	allowed_options->insert(std::make_pair("pace", ValueSpec(VALUETYPE_FLAG,
+			_("A body says how it keeps up, a line a second (--body; sprint 145's pass check)"))));
 	allowed_options->insert(std::make_pair("body", ValueSpec(VALUETYPE_FLAG,
 			_("A body for a mind: the client with no window, joining --address --port as --name; terra starts it"))));
 	allowed_options->insert(std::make_pair("name", ValueSpec(VALUETYPE_STRING,

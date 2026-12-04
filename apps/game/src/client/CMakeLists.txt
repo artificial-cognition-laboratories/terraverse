@@ -79,6 +79,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/headless.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/shaders/world_uniforms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/link.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/pace.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/land/lands.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/motor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/rig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses.cpp

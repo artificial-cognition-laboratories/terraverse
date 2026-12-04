@@ -7,6 +7,7 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/app/access/ban.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/state/blockmodifier.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/network/clientiface.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/network/natural_sends.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/commands.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/command_book.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/cut/cuts.cpp

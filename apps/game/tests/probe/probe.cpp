@@ -34,6 +34,8 @@ void interactProbe(Context &c);
 void vehicle(Context &c);
 void aircraft(Context &c);
 void jet(Context &c);
+void pass(Context &c);
+void landOrder(Context &c);
 void machineSeam(Context &c);
 void river(Context &c);
 void flight(Context &c);
@@ -46,7 +48,7 @@ const std::map<std::string, void (*)(Context &)> &probes()
 		{ "mods", mods }, { "matter", matter }, { "atlas-dig", atlasDig }, { "atlas-debug", atlasDebug },
 		{ "atlas-world", atlasWorld }, { "atlas-land", atlasLand }, { "atlas-seams", atlasSeams },
 		{ "window", window }, { "bodies", bodies }, { "far", far }, { "terragen", terragen },
-		{ "interact", interactProbe }, { "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "machine-seam", machineSeam },
+		{ "interact", interactProbe }, { "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "pass", pass }, { "land-order", landOrder }, { "machine-seam", machineSeam },
 	};
 	return all;
 }

@@ -569,6 +569,9 @@ public:
 	NodeMetadataList m_node_metadata;
 	// Terraverse: its cut nodes (sprint 44)
 	shape::Shapes m_shapes;
+	// Terraverse: its hash as the generator made it (natural::hashOf), or 0: not generated here
+	// since the server started. While it still hashes so, a client can make it (sprint 145)
+	u64 natural = 0;
 	fill::Fills m_fills; // Terraverse: liquid in its nodes' open space (sprint 81)
 	sprig::Sprigs m_sprigs; // Terraverse: its small plants, by their foot (sprint 113)
 	ground::Rises m_rises; // Terraverse: where its natural ground stands in its top blocks (sprint 128)

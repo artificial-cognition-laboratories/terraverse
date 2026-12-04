@@ -6,6 +6,7 @@
 
 #include "library/base/irr_v3d.h"
 #include "src/shared/map/map.h"
+class NaturalSends; // Terraverse
 class EntitySAO;
 namespace pile { class Piles; }
 namespace workshop { class Workshop; class Materials; }
@@ -254,6 +255,7 @@ public:
 	void handleCommand_Drive(NetworkPacket *pkt);
 	void handleCommand_Clipboard(NetworkPacket *pkt); // Terraverse
 	void handleCommand_Upright(NetworkPacket *pkt); // Terraverse
+	void handleCommand_NaturalMiss(NetworkPacket *pkt); // Terraverse (sprint 145)
 	void handleCommand_PlugAgain(NetworkPacket *pkt); // Terraverse
 	void handleCommand_Hollow(NetworkPacket *pkt); // Terraverse
 	void handleCommand_Link(NetworkPacket *pkt); // Terraverse
@@ -369,6 +371,7 @@ public:
 	u16 allocateUnknownNodeId(const std::string &name) override;
 	IRollbackManager *getRollbackManager() override { return m_rollback; }
 	EmergeManager *getEmergeManager() { return m_emerge.get(); }
+	const NaturalSends &natural() const { return *m_natural; } // Terraverse: what clients make themselves (sprint 145)
 
 	IWritableItemDefManager* getWritableItemDefManager();
 	NodeDefManager* getWritableNodeDefManager();
@@ -622,6 +625,7 @@ private:
 	void SendTimeOfDay(session_t peer_id, u16 time, f32 time_speed);
 	// Terraverse: what the far view needs, on a terra world
 	void SendHorizon(session_t peer_id);
+	void SendGenerator(session_t peer_id); // Terraverse (sprint 145)
 	void SendPlanet(session_t peer_id);
 	// the planet's window: every slot (on join), or one that changed
 	void SendWindow(session_t peer_id, const std::vector<int> &slots);
@@ -794,6 +798,7 @@ private:
 
 	// Emerge manager
 	std::unique_ptr<EmergeManager> m_emerge;
+	std::unique_ptr<NaturalSends> m_natural; // Terraverse: blocks a client makes itself (sprint 145)
 
 	// Item definition manager
 	IWritableItemDefManager *m_itemdef;

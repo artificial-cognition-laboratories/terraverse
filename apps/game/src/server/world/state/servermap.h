@@ -176,10 +176,12 @@ protected:
 
 	void reportMetrics(u64 save_time_us, u32 saved_blocks, u32 all_blocks) override;
 
-private:
-
-	// extra border area during mapgen (in blocks)
+public:
+	// extra border area during mapgen (in blocks; Terraverse: a client's land maker's too)
 	constexpr static v3s16 EMERGE_EXTRA_BORDER{1, 1, 1};
+protected:
+
+private:
 
 	// Emerge manager
 	EmergeManager *m_emerge;

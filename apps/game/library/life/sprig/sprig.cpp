@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include <algorithm>
 #include "library/life/sprig/sprig.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"
@@ -17,7 +18,13 @@ const Sprig *Sprigs::get(v3s16 rel) const
 void Sprigs::serialize(std::ostream &os) const
 {
 	writeU16(os, u16(m_sprigs.size()));
-	for (const auto &[k, s] : m_sprigs) {
+	// in order of where they stand: the same sprigs, the same bytes (sprint 145: a block's hash)
+	std::vector<u16> keys;
+	for (const auto &[k, s] : m_sprigs)
+		keys.push_back(k);
+	std::sort(keys.begin(), keys.end());
+	for (u16 k : keys) {
+		const Sprig &s = m_sprigs.at(k);
 		writeU16(os, k);
 		writeU32(os, s.forest);
 		writeU32(os, s.id);

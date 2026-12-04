@@ -235,7 +235,7 @@
 		one. Only 114 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 114;
+const u16 LATEST_PROTOCOL_VERSION = 116;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

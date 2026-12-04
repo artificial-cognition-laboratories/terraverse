@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include <algorithm>
 #include "library/geometry/shape/shape.h"
 
 #include "src/shared/base/constants.h"
@@ -119,7 +120,13 @@ Shapes::Map &Shapes::own()
 void Shapes::serialize(std::ostream &os) const
 {
 	writeU16(os, u16(m_shapes->size()));
-	for (const auto &[k, s] : *m_shapes) {
+	// in order of node: the same shapes, the same bytes (sprint 145: a block's hash)
+	std::vector<u16> keys;
+	for (const auto &[k, s] : *m_shapes)
+		keys.push_back(k);
+	std::sort(keys.begin(), keys.end());
+	for (u16 k : keys) {
+		const Shape &s = m_shapes->at(k);
 		writeU16(os, k);
 		s.serialize(os);
 	}

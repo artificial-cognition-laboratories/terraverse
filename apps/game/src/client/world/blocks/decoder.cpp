@@ -25,7 +25,18 @@ void Decoder::add(v3s16 pos, std::string bytes, u8 version)
 	{
 		std::lock_guard<std::mutex> lock(m_lock);
 		m_sent.push_back(Sent{ pos, std::move(bytes), version });
+		m_added++;
 		trace::count("Blocks: to decode [#]", m_sent.size(), trace::Fold::Max);
+	}
+	m_wake.notify_one();
+}
+
+void Decoder::add(v3s16 pos, Making making, u8 version)
+{
+	{
+		std::lock_guard<std::mutex> lock(m_lock);
+		m_sent.push_back(Sent{ pos, std::string(), version, std::move(making) });
+		m_added++;
 	}
 	m_wake.notify_one();
 }
@@ -33,6 +44,22 @@ void Decoder::add(v3s16 pos, std::string bytes, u8 version)
 std::vector<Decoded> Decoder::done()
 {
 	return take(false);
+}
+
+Decoder::Through Decoder::doneThrough()
+{
+	std::lock_guard<std::mutex> lock(m_lock);
+	if (m_failed)
+		std::rethrow_exception(std::exchange(m_failed, nullptr));
+	Through out{ {}, m_settled };
+	out.decoded.swap(m_decoded);
+	return out;
+}
+
+u64 Decoder::added()
+{
+	std::lock_guard<std::mutex> lock(m_lock);
+	return m_added;
 }
 
 std::vector<Decoded> Decoder::all()
@@ -76,7 +103,19 @@ void Decoder::loop()
 		}
 		Decoded decoded{ sent.pos, nullptr };
 		std::exception_ptr failed;
+		bool made = true;
 		try {
+			if (sent.making) {
+				TF_ZONE("Blocks: wait for the land made");
+				std::optional<std::string> bytes = sent.making->get();
+				made = bytes.has_value();
+				if (made)
+					sent.bytes = std::move(*bytes);
+			}
+		} catch (...) {
+			failed = std::current_exception();
+		}
+		if (made && !failed) try {
 			TF_ZONE("Blocks: decode");
 			decoded.block = std::make_unique<MapBlock>(sent.pos, m_gamedef);
 			std::istringstream is(std::move(sent.bytes), std::ios_base::binary);
@@ -88,9 +127,10 @@ void Decoder::loop()
 		{
 			std::lock_guard<std::mutex> lock(m_lock);
 			m_decoding--;
+			m_settled++;
 			if (failed)
 				m_failed = failed;
-			else
+			else if (made)
 				m_decoded.push_back(std::move(decoded));
 		}
 		m_finished.notify_all();

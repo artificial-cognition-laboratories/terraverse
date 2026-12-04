@@ -13,11 +13,26 @@ that, and from one rule: **work is ordered by when you'll get there, not how far
 
 ## Where it starts
 
-- Map blocks: emerged by the server round each player, sent by distance, a few each step.
+- Map blocks: emerged by the server round each player. Since sprint 141 the queue is ranked by
+  where players are going, 1.5 s ahead (`server/world/load/focus.h`), and `perf:flight` times each
+  block from asked to made. Emerge makes about 170–210 chunks (2³ blocks) a second on the
+  developer's machine. Trees are the biggest share, then terrain, then light. Sending is still by
+  distance, a few blocks each step.
 - Meshes: each block at sixteenth detail, uploaded on the main thread as they come.
 - Collision: from the client's map blocks (`GroundSnapshot`), built on workers. Since sprint 144 it's
   read 0.75 s ahead along a machine's velocity. Before that, every block was built in the step.
 - A driven machine whose ground isn't there runs on into it.
+
+## Decided
+
+- **The whole sprint is done**, every phase, whatever phase 0 shows: each one is a win on its own.
+  Phase 0 decides the order of work inside phases, not whether they happen.
+- **Phase 3 counts any block matter changes as changed**, sent in full.
+- **A world setting turns client generation off**, `tf_client_generate`, for a server that doesn't
+  want to share its generator.
+- **The developer's machine isn't the baseline.** Budgets are set in milliseconds per stage, not in
+  frame rate. The probe also runs on a constrained machine, pinned to 2 cores with workers to
+  match (`taskset`), standing in for the low end we support.
 
 ## Phase 0: measure
 
@@ -130,4 +145,121 @@ What isn't near doesn't need sixteenths.
 
 ## Built
 
-(as it lands)
+### Phase 0 (4 Dec, in progress)
+
+- `--probe pass` (`tests/probe/pass.cpp`) and `tests/checks/pass.sh`: a headless server carries a
+  body east over the land, 2 nodes over the ground, at each of PASS_SPEEDS. The body rides an
+  entity the probe moves, as a passenger rides a vehicle. The body is joined by a run secret
+  (`--body --pace`, `PASS_VISION=WxH` to draw). `LOW=1` pins both to 2 cores. Lines go to
+  `.output/perf/pass.txt`.
+- `headless::Pace` (`--pace`): each second, the body's step time (mean, worst, steps over 16.7 ms),
+  and for its own block and the block a second on, whether each is missing, has come, or is meshed.
+- First numbers (developer's machine, TF27.dGVycmE, a body seeing 160×90, 10 s a speed):
+
+  | | 30 m/s | 90 m/s |
+  |---|---|---|
+  | server: the block a second on not generated | 3–6% of steps | 86–91% |
+  | server: its own block not generated | 1–3% | 8–10% |
+  | client: the block a second on missing | 5–15% | 75–97% |
+  | client: its own block come, not meshed | ~0% | up to 45% |
+  | client: step mean / worst | 4 / 15 ms | 4–5 / 13 ms |
+
+  **Generation is late first.** At 90 m/s the server hasn't made the block a second ahead most of
+  the time, so neither sending nor meshing gets a chance. Meshing is late second. The step time
+  isn't the problem in a body; in the real game the cost of drawing and uploading has to be measured
+  separately.
+- On 2 cores (`LOW=1`), before phase 1: the server missed the block a second ahead 22% of steps at
+  30 m/s and 87% at 90 m/s.
+- Not measured: collision built in the step against ahead, and corrections. The client's speed
+  wobbles because the carrier (an item entity) has physics of its own; a kinematic carrier would
+  fix that.
+
+### Phase 1 (4 Dec)
+
+- `Reach` (`server/world/load/reach.h`): the blocks along a player's way, 3 s on (at most the
+  generate distance), a block either side, two under and one over, soonest first.
+  `RemoteClient::GetNextBlocks` generates and sends those before the shells. They're sent with a
+  priority of their time to reach, so they go ahead of everything else.
+- pass at 90 m/s, the block a second on: on the client, meshed 90–97% of steps (it was 2–25%); on
+  the server, not generated 19% (it was 86–91%). On 2 cores the server misses it 26% (it was 87%).
+- Mesh uploads already had a per-frame budget (`MeshUploads`, sprint 133); meshing keeps up once
+  blocks arrive in order.
+- Getting out of the ground: nothing to change. Jolt's solver moves bodies out by position alone
+  and adds no velocity, so the throws came from client and server correcting each other over ground
+  one had and the other didn't. Phase 2 and 3 remove that.
+
+### Phase 3, with phase 2's core (4 Dec)
+
+Collision from terragen needs a block's nodes as the generator makes them, so phases 2 and 3 share
+one piece: the client generating land.
+
+- **Land is the same whatever order it's made in.** `check:land-order` (`tests/checks/land-order.sh`,
+  `--probe land-order`) makes a square of blocks one at a time in two fresh worlds, in two orders,
+  and compares each inner block's hash as generated. Before: 21 of 196 differed. Three causes,
+  fixed:
+  - A chunk wrote its margin into neighbours not yet made, and they kept it: a chunk now writes
+    only its own blocks (`MMVManip::blitBackWithin`), and its cut shapes, sprigs and rises only into
+    those.
+  - A chunk read its neighbours' finished nodes (a rise was kept or dropped by a trunk over it in
+    the chunk above): every chunk now starts blank, margin too (`ServerMap::initBlockMake`).
+  - Sprigs, shapes and fills were written in hash-map order: they now write in key order.
+  - `check:atlas-land` (0 wrong, 0 misplaced rises) and `check:far` (100% ground and water) still
+    pass.
+- **A block's natural hash** (`shared/map/natural`): FNV-1a over the bytes a block is sent as,
+  taken by emerge as each chunk's finished (`MapBlock::natural`), before the server's own
+  after-steps (shore water, matter). In memory only: blocks loaded from disk after a restart go
+  whole.
+- **The generator standing alone**, `Maker` (`server/world/generate/maker`). It makes the chunk
+  holding a block as emerge does, into a scratch map, given node definitions, the atlas and the
+  generator's settings (`Maker::settingsOf`). Biomes are read by one function both sides use
+  (`generate/biomes.h`). `check:land-order`'s first run also remakes every block with a Maker:
+  0 of 196 differ, byte for byte.
+- **On the wire** (protocol 115):
+  - `TOCLIENT_GENERATOR` on join;
+  - `TOCLIENT_NATURAL {pos, hash}` in place of a block that still hashes as generated
+    (`NaturalSends`, a leaf the server holds);
+  - `TOSERVER_NATURAL_MISS` when the client makes one differently, after which it's sent whole.
+  - `tf_client_generate = false` in world.mt keeps the generator to the server.
+- **The client** (`client/world/land/Lands`): Makers on up to 4 workers, chunks made as they're
+  announced, and also ahead along the player's (or their vehicle's) way. A natural block goes into
+  the decoder as a promise of its bytes, in its place in the order. Packets that touch the map are
+  held, without waiting, until the blocks sent before them are in (`Client::m_after_blocks`;
+  waiting made the worst step 35–220 ms).
+- pass at 90 m/s: 3 407 blocks sent as hashes, 31 whole (99%); client steps mean 6–8 ms, worst
+  14–32 ms; the block a second on meshed 92–98% of steps.
+- Open:
+  - **The spawn block** is made differently by the client, every run, so it's asked for whole.
+    It's the block the server generates at start-up; generated normally, the same block matches.
+  - **The client's atlas window** is read by its land workers while the main thread may change it.
+  - **The server still has to generate a block** before it can call it natural. Never-generated
+    land is natural by definition, so it could be announced without generating it; that would
+    remove the server's generation from the client's path.
+  - **The natural hash isn't kept on disk.**
+
+### After phase 3 (4 Dec, afternoon)
+
+- **Land made once in a local game.** `tf_client_generate` is now `remote` (the default),
+  `always` or `never`. With `remote`, a client on this machine is sent every block whole: the
+  server's made it already and the wire's free, so making it again only doubled the work. The pass
+  check sets `always` (`PASS_CLIENT_GENERATE`).
+- **Never-made land announced before the server makes it.** Along a player's way, the server first
+  looks on disk without generating (an emerge with no generation, `EMERGE_UNMADE` when it isn't
+  there). A block never made goes as `TOCLIENT_UNMADE {pos}` (protocol 116), and the client makes
+  it and takes it as made. The server still generates it, for what of its own goes there: tried
+  without, the pass's carrier ran into unloaded blocks and the server stored it away. When the
+  server's made it, the block goes again, natural (14 bytes) or whole. `NaturalSends` keeps the
+  never-made set, cleared as the server's chunks finish.
+- pass at 90 m/s: 809 blocks announced before the server made them, 2 992 natural, 31 whole.
+
+### Phase 4 (4 Dec)
+
+- **Measured first:** `TestFarPass` (FAR_PASS=1, `tests/unit/test_far_pass.cpp`) flies the far
+  view's tiles 30 m over the pass's planet, in real time, a frame at a time. At 90 m/s no tile near
+  the eye is ever a stand-in. At 200 m/s there are some only in the first two seconds. An update
+  costs 0.3 ms. The far tiles keep up; what doesn't is the near world.
+- **Full detail sized by speed** already existed for the body's own flight (`FLIGHT_TIERS`: 64
+  blocks from 100 m/s, 16 from 400), but riding skipped it, so a jet low at 200 m/s still asked
+  for the whole near world. Riding now takes the tier from its vehicle's speed (not its height:
+  `Body::ride` doesn't ask the land below). Where the near world stops, the far view already
+  draws every column it doesn't (`far/mask.h`), so a smaller near world leaves no gap.
+- Not seen in a window: how it looks at the near world's edge as the tier changes.

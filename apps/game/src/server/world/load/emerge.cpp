@@ -5,6 +5,8 @@
 
 
 #include "src/server/world/load/emerge_internal.h"
+#include "src/shared/map/natural/natural.h"
+#include "src/shared/base/serialization.h"
 #include "src/server/world/generate/mapgen_terra.h"
 
 #include <cmath>
@@ -30,6 +32,11 @@
 #include "src/shared/map/voxel/voxel.h"
 #include "library/world/terragen/src/base/parallel.h" // Terraverse: background()
 
+namespace {
+const std::set<u32> NOTHING_NOTIFIED;
+const std::set<std::string> NOONE_NOTIFIED;
+} // namespace
+
 EmergeParams::~EmergeParams()
 {
 	// Delete everything that was cloned on creation of EmergeParams
@@ -49,6 +56,19 @@ EmergeParams::EmergeParams(EmergeManager *parent, const BiomeGen *biomegen,
 	gen_notify_on(parent->gen_notify_on),
 	gen_notify_on_deco_ids(&parent->gen_notify_on_deco_ids),
 	gen_notify_on_custom(&parent->gen_notify_on_custom),
+	biomemgr(biomemgr->clone()), oremgr(oremgr->clone()),
+	decomgr(decomgr->clone()), schemmgr(schemmgr->clone())
+{
+	this->biomegen = biomegen->clone(this->biomemgr);
+}
+
+EmergeParams::EmergeParams(const NodeDefManager *ndef, const BiomeGen *biomegen, const BiomeManager *biomemgr,
+	const OreManager *oremgr, const DecorationManager *decomgr, const SchematicManager *schemmgr) :
+	ndef(ndef),
+	enable_mapgen_debug_info(false),
+	gen_notify_on(0),
+	gen_notify_on_deco_ids(&NOTHING_NOTIFIED),
+	gen_notify_on_custom(&NOONE_NOTIFIED),
 	biomemgr(biomemgr->clone()), oremgr(oremgr->clone()),
 	decomgr(decomgr->clone()), schemmgr(schemmgr->clone())
 {
@@ -631,6 +651,10 @@ EmergeAction EmergeThread::getBlockOrStartGen(const v3s16 pos, bool allow_gen,
 				verbosestream << "getBlockOrStartGen: block loading raced" << std::endl;
 			return EMERGE_FROM_MEMORY;
 		}
+		// Terraverse: a placeholder a neighbour's making left; not to be made, so whether it's on
+		// disk says whether it was ever made (sprint 145)
+		if (!allow_gen && !from_db)
+			return EMERGE_FROM_DISK;
 	} else {
 		if (!from_db) {
 			// 2). We should attempt loading it
@@ -647,6 +671,9 @@ EmergeAction EmergeThread::getBlockOrStartGen(const v3s16 pos, bool allow_gen,
 	// 3). Attempt to start generation
 	if (allow_gen && m_map->initBlockMake(pos, bmdata))
 		return EMERGE_GENERATED;
+	// Terraverse: looked for on disk too, and not there: never made (sprint 145)
+	if (!allow_gen && from_db && from_db->empty())
+		return EMERGE_UNMADE;
 
 	// All attempts failed; cancel this block emerge
 	return EMERGE_CANCELLED;
@@ -665,6 +692,13 @@ MapBlock *EmergeThread::finishGen(v3s16 pos, BlockMakeData *bmdata,
 		transforms, etc.) to finish block make
 	*/
 	m_map->finishBlockMake(bmdata, modified_blocks, m_server->m_env);
+	// Terraverse: each of the chunk's blocks as the generator made it, before anything else
+	// touches it (sprint 145: what a client making the land must match)
+	for (s16 z = bmdata->blockpos_min.Z; z <= bmdata->blockpos_max.Z; z++)
+	for (s16 y = bmdata->blockpos_min.Y; y <= bmdata->blockpos_max.Y; y++)
+	for (s16 x = bmdata->blockpos_min.X; x <= bmdata->blockpos_max.X; x++)
+		if (MapBlock *made = m_map->getBlockNoCreateNoEx(v3s16(x, y, z)))
+			made->natural = natural::hashOf(natural::bytesOf(*made, SER_FMT_VER_HIGHEST_WRITE));
 
 	MapBlock *block = m_map->getBlockNoCreateNoEx(pos);
 	if (!block) {
