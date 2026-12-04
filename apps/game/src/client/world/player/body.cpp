@@ -45,8 +45,7 @@ Body::Body(Client *client) : m_client(client) {}
 
 Body::~Body()
 {
-	if (m_sky_answer.valid())
-		m_sky_answer.wait();
+	m_aloft.settle();
 	waitStandIns();
 }
 
@@ -206,8 +205,7 @@ bool Body::ensureWorld()
 	}
 	m_pull = workshop::fieldOf(*m_field);
 	m_mirrors.clear();
-	if (m_sky_answer.valid())
-		m_sky_answer.wait(); // (it reads what's replaced here)
+	m_aloft.settle(); // (it reads what's replaced here)
 	waitStandIns();
 	m_lands.clear();
 	Client *client = m_client;
@@ -423,11 +421,6 @@ float Body::landBelow(const v3f &at, const v3f &velocity)
 	return std::min(below(at), below(at + velocity * LOOK_AHEAD));
 }
 
-float Body::nearRange(float wanted) const
-{
-	return m_tier ? std::min(wanted, movement::FLIGHT_TIERS[m_tier - 1].near) : wanted;
-}
-
 void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisions)
 {
 	ScopeProfiler timed(g_profiler, "Body move [us]", SPT_GRAPH_ADD, PRECISION_MICRO);
@@ -483,28 +476,13 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 		m_mover->place(v3d::from(at / BS), p.getSpeed() / BS);
 		m_behind = 0;
 	}
-	// (a column's asked for only a few times a second: it's generated)
-	m_sky_check -= dtime;
-	if (!m_thrusting) {
-		m_clear_of_land = false;
-		m_above_land = 0;
-	} else {
-		// (asked on a worker: a column in new country took long enough to drop frames)
-		if (m_sky_answer.valid() && m_sky_answer.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
-		{
-			constexpr float CLEAR = 16; // nodes: over trees
-			m_above_land = m_sky_answer.get();
-			m_clear_of_land = m_above_land > CLEAR;
-		}
-		if (m_sky_check <= 0 && !m_sky_answer.valid()) {
-			m_sky_check = 0.25f;
-			m_sky_answer = m_sky_worker.run([this, here = at / BS, v = p.getSpeed() / BS] { TF_ZONE("Body: land below"); return landBelow(here, v); });
-		}
-	}
-	m_world->unknownIsAir(me, m_clear_of_land);
+	if (m_thrusting)
+		m_aloft.flying(dtime, at / BS, p.getSpeed() / BS);
+	else
+		m_aloft.grounded();
+	m_world->unknownIsAir(me, m_aloft.clear());
 	// ... and it asks for only as much of the map as is any use at this speed
-	m_tier = m_clear_of_land ? movement::flightTier(p.getSpeed().getLength() / BS, m_above_land, m_tier) : 0;
-	m_world->skipsGround(me, m_tier > 0);
+	m_world->skipsGround(me, m_aloft.tier() > 0);
 	m_world->keepsSpeed(me, m_thrusting); // (a flight held up by the map goes on as it was)
 	mirror(p);
 	m_moved = true;
@@ -815,9 +793,8 @@ void Body::ride(LocalPlayer &p, float dtime)
 	const v3f seat = v3f::from(pose.position) + workshop::turned(pose.rotation, *m.seat) - v3f(0, SIT, 0);
 	p.setPosition(seat * BS);
 	p.setSpeed(m_world->velocity(m.id) * BS);
-	// as much of the map as is any use at this speed, by its speed alone: what it rides isn't
-	// asked its height over the land (sprint 145)
-	m_tier = movement::flightTier(m_world->velocity(m.id).getLength(), 0, m_tier);
+	// as much of the map as is any use at this speed and height (sprint 145)
+	m_aloft.riding(dtime, seat, m_world->velocity(m.id));
 	m_set = seat * BS;
 	// the view turned to the seat's front as they sit, then with the
 	// machine as it turns (the mouse still looks about)
@@ -883,6 +860,6 @@ std::string Body::readout() const
 		const v3f v = m_world->character(m_mover->id()).velocity; // a character, not an assembly
 		os << " | speed: " << std::hypot(v.X, v.Z) << " nodes/s | rising: " << v.Y << " nodes/s";
 	}
-	os << " | stagger: " << stagger() << " | flight tier: " << m_tier << ", " << m_above_land << " over the land";
+	os << " | stagger: " << stagger() << " | flight tier: " << m_aloft.tier() << ", " << m_aloft.above() << " over the land";
 	return os.str();
 }

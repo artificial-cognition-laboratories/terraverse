@@ -19,6 +19,7 @@
 #include <mutex>
 #include <unordered_map>
 #include "src/shared/platform/threading/pool.h"
+#include "src/client/world/player/aloft.h"
 #include <optional>
 #include <utility>
 #include <vector>
@@ -68,9 +69,9 @@ public:
 	// A line for the debug text: what the body's doing and how fast (world controls, View).
 	std::string readout() const;
 	// Flying well above the land: in the open sky, whatever the blocks here say of their light.
-	bool inOpenSky() const { return m_clear_of_land; }
+	bool inOpenSky() const { return m_aloft.clear(); }
 	// The near world this flight asks for, of `wanted` nodes.
-	float nearRange(float wanted) const;
+	float nearRange(float wanted) const { return m_aloft.nearRange(wanted); }
 	// How it holds itself now: what was asked, unless a ceiling won't let it up.
 	figure::Stance stance() const { return m_driving ? figure::Stance::SIT : m_mover ? m_mover->stance() : figure::Stance::STAND; }
 	// A slide or roll has finished since last asked: a tapped crouch is used up by it.
@@ -173,7 +174,6 @@ private:
 	const far::Generator &land(int body);
 	std::mutex m_lands_lock;
 	std::map<int, std::unique_ptr<far::Generator>> m_lands; // the land under a flight, by body
-	std::future<float> m_sky_answer;
 	// Ground for a block the map hasn't got yet, as the world's generated:
 	// what's moved through meanwhile, not waited for. Built on a worker; false
 	// till it's there. The block's own, when it comes, replaces it (Client: groundChanged).
@@ -181,10 +181,6 @@ private:
 	std::vector<aabb3f> buildStandIn(v3s16 block);
 	void waitStandIns(); // before what they read goes
 	std::unordered_map<v3s16, std::shared_future<std::vector<aabb3f>>> m_standins;
-	float m_above_land = 0;
-	int m_tier = 0; // movement::FLIGHT_TIERS, from 1
-	float m_sky_check = 0;
-	bool m_clear_of_land = false;
 	struct Mirror
 	{
 		physics::World::Id id;
@@ -241,5 +237,5 @@ private:
 	// Last, so they're gone before what their work reads: stand-ins (standIn),
 	// and the land under a flight (landBelow) on its own, never queued behind them.
 	threading::Pool m_standin_workers{ { "Body: stand-ins", 2 } };
-	threading::Pool m_sky_worker{ { "Body: land below", 1 } };
+	Aloft m_aloft{ { /* land_below */ [this](v3f at, v3f velocity) { return landBelow(at, velocity); } } };
 };

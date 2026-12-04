@@ -12,6 +12,7 @@
 ## Game
 
 - establish sound synth pipeline
+- add ":mod x" commands for in game mod management.
 - remember game state like 1st or 3rd person
 
 ## Debugger
@@ -28,7 +29,6 @@
 
 - ropes
 - boats
-- planes 
 - rockets
 
 ## Asset Generation
@@ -43,14 +43,11 @@
 
 ## Flora
 
-
 ## Water
 
 - water runs naturally through carved land
 
 # Movement
-
-- complete basic movement library
 
 ## Interaction Mechanics
 

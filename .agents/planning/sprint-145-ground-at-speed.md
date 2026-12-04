@@ -280,3 +280,9 @@ one piece: the client generating land.
 - **`Reach`** moved to `shared/map/` (both sides use it). The path-ahead pick is a leaf of its own,
   `Ahead` (`server/app/network/ahead.h`). `clientiface.cpp` is 1001 lines, 14 over where it
   was before the sprint: the call into `Ahead`, and the shells passing over what it picked.
+- **The near world by height, riding too.** How much of the near world a body in the air needs is
+  its own leaf, `Aloft` (`client/world/player/aloft.h`), out of `Body` (885 → 865 lines): it looks
+  at the land below on a worker and picks the tier. `Body` asks it `flying` (on its own power, and
+  only clear of the land, as before) or `riding` (now by height as well as speed). So a plane
+  cruising slowly, 64 to 200 m up, no longer loads a circle of ground the far view already draws.
+  Not seen in a window.
