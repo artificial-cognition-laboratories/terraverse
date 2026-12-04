@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/land/lands.h"
+#include "library/world/planet/atlas.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/base/printing.h"
 #include <utility>
@@ -58,6 +59,12 @@ void Lands::ahead(v3f at, v3f velocity)
 Lands::Chunk Lands::chunkAt(v3s16 block)
 {
 	const v3s16 at = m_sizer->chunkOf(block);
+	// (made in another window, the land's elsewhere: what's being made still finishes for whoever holds it)
+	if (const uint64_t window = o.atlas.generation(); window != m_window) {
+		m_chunks.clear();
+		m_kept.clear();
+		m_window = window;
+	}
 	if (auto it = m_chunks.find(at); it != m_chunks.end())
 		return it->second;
 	Chunk chunk = m_pool.run([this, block] {

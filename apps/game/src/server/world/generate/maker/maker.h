@@ -51,13 +51,15 @@ public:
 		std::string bytes; // as the server sends a block (natural::bytesOf)
 		u64 hash;
 	};
-	// The chunk holding `block`, every block of it.
+	// The chunk holding `block`, every block of it, all of one atlas window: made again if the
+	// window changed while it was made (a seam's tiles paged on the main thread).
 	std::vector<Made> chunk(v3s16 block);
 	// The first block of the chunk holding `block` (what to cache its blocks under).
 	v3s16 chunkOf(v3s16 block) const;
 
 private:
 	explicit Maker(const Opts &o);
+	std::vector<Made> makeOnce(v3s16 block);
 
 	IGameDef &m_gamedef;
 	const planet::Atlas &m_atlas;

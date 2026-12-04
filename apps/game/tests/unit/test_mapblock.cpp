@@ -181,6 +181,7 @@ void TestMapBlock::testSaveLoad(IGameDef *gamedef, const u8 version)
 					MapNode(rval % max, (rval >> 16) & 0xff, (rval >> 24) & 0xff));
 		}
 
+		block.natural = seed; // Terraverse: kept on disk from 34 (sprint 145)
 		// Serialize
 		block.serialize(ss, version, true, -1);
 	}
@@ -189,6 +190,7 @@ void TestMapBlock::testSaveLoad(IGameDef *gamedef, const u8 version)
 		MapBlock block({}, gamedef);
 		// Deserialize
 		block.deSerialize(ss, version, true);
+		UASSERT(block.natural == (version >= 34 ? seed : 0));
 
 		// Check data
 		PcgRandom r(seed);

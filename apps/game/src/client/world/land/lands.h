@@ -7,7 +7,7 @@
 #include "src/client/world/blocks/decoder.h"
 #include "src/server/world/generate/maker/maker.h"
 #include "src/shared/platform/threading/pool.h"
-#include "src/server/world/load/reach.h"
+#include "src/shared/map/reach.h"
 #include <deque>
 #include <map>
 #include <memory>
@@ -63,6 +63,7 @@ private:
 	std::vector<std::unique_ptr<Maker>> m_idle; // makers not in use (one a worker at most)
 	std::map<v3s16, Chunk> m_chunks;           // by its first block: made or being made
 	std::deque<v3s16> m_kept;                   // their order, oldest first, to let go of
+	uint64_t m_window = 0;                      // the atlas window they were made in: another, and they go
 	std::vector<v3s16> m_missed;
 	std::unique_ptr<Maker> m_sizer;             // only for chunkOf: never made with
 	const Reach m_reach;                        // the way ahead (as the server sends it)

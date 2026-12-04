@@ -11,7 +11,7 @@
 #include "src/shared/platform/threading/mutex_auto_lock.h"
 #include "src/client/world/session/clientdynamicinfo.h"
 #include "src/shared/base/constants.h" // PEER_ID_INEXISTENT
-#include "src/server/world/load/reach.h"
+#include "src/server/app/network/ahead.h"
 
 #include <memory>
 #include <mutex>
@@ -354,7 +354,7 @@ private:
 	const s16 m_block_optimize_distance;
 	const s16 m_block_cull_optimize_distance;
 	const s16 m_max_gen_distance;
-	const Reach m_reach; // Terraverse: the way ahead, sent first (sprint 145)
+	const Ahead m_ahead; // Terraverse: what's sent first, along the way (sprint 145)
 	const bool m_occ_cull;
 
 	/*

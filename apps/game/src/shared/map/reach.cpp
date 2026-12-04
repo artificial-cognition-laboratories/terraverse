@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/server/world/load/reach.h"
+#include "src/shared/map/reach.h"
 #include "src/shared/base/constants.h"
 #include <algorithm>
 #include <cmath>

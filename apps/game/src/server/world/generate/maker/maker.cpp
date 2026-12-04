@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/world/generate/maker/maker.h"
+#include "library/world/planet/atlas.h"
 #include "src/server/world/generate/biomes.h"
 #include "src/server/world/generate/legacy/mg_biome.h"
 #include "src/server/world/generate/legacy/mg_decoration.h"
@@ -85,6 +86,18 @@ v3s16 Maker::chunkOf(v3s16 block) const
 }
 
 std::vector<Maker::Made> Maker::chunk(v3s16 block)
+{
+	constexpr int TRIES = 4; // (a window changing every few ms is a bug, not something to wait out)
+	for (int i = 0; i < TRIES; i++) {
+		const uint64_t window = m_atlas.generation();
+		std::vector<Made> made = makeOnce(block);
+		if (m_atlas.generation() == window)
+			return made;
+	}
+	throw BaseException("land: the atlas window changed under every try at making a chunk");
+}
+
+std::vector<Maker::Made> Maker::makeOnce(v3s16 block)
 {
 	// as ServerMap::initBlockMake: the chunk and its margin, blank
 	const v3s16 bpmin = chunkOf(block), bpmax = bpmin + m_params->chunksize - v3s16(1, 1, 1);

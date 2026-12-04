@@ -519,6 +519,9 @@ void MapBlock::serialize(std::ostream &os_compressed, u8 version, bool disk, int
 			// Node timers
 			m_node_timers.serialize(os, version);
 		}
+		// Terraverse: so a block kept as generated still goes as its hash after a restart
+		if (version >= 34)
+			writeU64(os, natural);
 	}
 
 	if (version >= 29) {
@@ -624,6 +627,8 @@ void MapBlock::deSerializeUncompressed(std::istream &is, u8 version, bool disk)
 		TRACESTREAM(<<"MapBlock::deSerialize "<<getPos()
 				<<": Node timers (ver>=25)"<<std::endl);
 		m_node_timers.deSerialize(is, version);
+		if (version >= 34)
+			natural = readU64(is);
 
 		if (nimap.size() == 1) {
 			tryShrinkNodes();

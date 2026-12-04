@@ -244,6 +244,10 @@ bool ServerMap::initBlockMake(v3s16 blockpos, BlockMakeData *data)
 				// Refer to the map generator heuristics.
 				bool ug = m_emerge->isBlockUnderground(p);
 				block->setIsUnderground(ug);
+			} else if (p.X >= bpmin.X && p.Y >= bpmin.Y && p.Z >= bpmin.Z && p.X <= bpmax.X && p.Y <= bpmax.Y && p.Z <= bpmax.Z) {
+				// Terraverse: one of the chunk's own, a placeholder till now (the spawn's search left
+				// one): flagged as a block made new is, or a client making it differs (sprint 145)
+				block->setIsUnderground(m_emerge->isBlockUnderground(p));
 			}
 			block->refGrab();
 	}

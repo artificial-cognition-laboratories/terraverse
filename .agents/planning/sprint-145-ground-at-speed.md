@@ -263,3 +263,20 @@ one piece: the client generating land.
   `Body::ride` doesn't ask the land below). Where the near world stops, the far view already
   draws every column it doesn't (`far/mask.h`), so a smaller near world leaves no gap.
 - Not seen in a window: how it looks at the near world's edge as the tier changes.
+
+### Open items closed (4 Dec, evening)
+
+- **The atlas window and the land workers.** The atlas was already safe to read across threads (a
+  window change builds a new layout and swaps it in; old ones are kept while in use). What wasn't:
+  a chunk made across a change could mix two windows, and `Lands` kept chunks by position alone, so
+  after a change it served the old window's land (wrong, and trusted, for a never-made block).
+  `Maker::chunk` now makes a chunk again if the window changed meanwhile, and `Lands` lets go of
+  what it kept when the window changes.
+- **The spawn block.** Its flags byte differed: the start-up spawn search left a placeholder, and
+  `initBlockMake` set `is_underground` only on blocks it created. Every block of the chunk being
+  made now gets it by the same rule. The pass: 0 made differently.
+- **The natural hash on disk:** block format 34 keeps it after the node timers, on disk only
+  (TestMapBlock round-trips it). Not yet seen end to end across a server restart.
+- **`Reach`** moved to `shared/map/` (both sides use it). The path-ahead pick is a leaf of its own,
+  `Ahead` (`server/app/network/ahead.h`). `clientiface.cpp` is 1001 lines, 14 over where it
+  was before the sprint: the call into `Ahead`, and the shells passing over what it picked.

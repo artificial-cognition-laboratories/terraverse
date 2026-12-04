@@ -585,7 +585,8 @@ set(common_SRCS
 	shared/platform/settings/defaultsettings.cpp
 	server/world/load/emerge.cpp
 	server/world/load/focus.cpp
-	server/world/load/reach.cpp
+	shared/map/reach.cpp
+	server/app/network/ahead.cpp
 	shared/game/environment/environment.cpp
 	shared/platform/system/filesys.cpp
 	shared/platform/system/gettext.cpp

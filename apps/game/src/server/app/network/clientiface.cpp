@@ -4,7 +4,6 @@
 
 #include <sstream>
 #include "src/server/app/network/clientiface.h"
-#include "src/server/app/network/natural_sends.h" // Terraverse
 #include "src/shared/platform/system/debug.h"
 #include "src/shared/platform/network/connection.h"
 #include "src/shared/platform/network/networkexceptions.h"
@@ -66,7 +65,7 @@ RemoteClient::RemoteClient() :
 	m_block_optimize_distance(g_settings->getS16("block_send_optimize_distance")),
 	m_block_cull_optimize_distance(g_settings->getS16("block_cull_optimize_distance")),
 	m_max_gen_distance(g_settings->getS16("max_block_generate_distance")),
-	m_reach({ /* seconds */ 3, /* most */ (float)m_max_gen_distance * MAP_BLOCKSIZE, /* across */ 1, /* below */ 2, /* above */ 1 }),
+	m_ahead({ /* reach */ { /* seconds */ 3, /* most */ (float)m_max_gen_distance * MAP_BLOCKSIZE, /* across */ 1, /* below */ 2, /* above */ 1 } }),
 	m_occ_cull(g_settings->getBool("server_side_occlusion_culling")),
 	m_connection_time(porting::getTimeS())
 {
@@ -130,32 +129,14 @@ void RemoteClient::GetNextBlocks (
 
 	// Terraverse: the way ahead before the shells round it, soonest first (sprint 145): at speed
 	// the shells grow too slowly to keep ahead of where the player will be
-	u16 ahead_selected = 0;
-	std::unordered_set<v3s16> ahead; // (so the shells don't pick them again)
-	for (const Reach::Block &b : m_reach.along(playerpos / BS, playerspeed / BS)) {
-		if (m_blocks_sending.size() + ahead_selected >= m_max_simul_sends)
-			break;
-		if (blockpos_over_max_limit(b.pos) || m_blocks_sending.count(b.pos) || m_blocks_sent.count(b.pos))
-			continue;
-		MapBlock *block = env->getMap().getBlockNoCreateNoEx(b.pos);
-		if (!block || !block->isGenerated()) {
-			// a client that makes land is told to make what's never been made as soon as that's
-			// known (a look on disk), not once the server's made it; the server still makes it, for
-			// what of its own goes there (a vehicle), and sends it again then (sprint 145)
-			const bool makes = natural.makes(peer_id);
-			const bool unmade = makes && natural.unmade(b.pos);
-			if (makes && !unmade)
-				emerge->enqueueBlockEmergeEx(b.pos, peer_id, 0, &NaturalSends::found, &natural);
-			else
-				emerge->enqueueBlockEmerge(peer_id, b.pos, true); // (refused when the queue's full: asked again next step)
-			if (!unmade)
-				continue;
-		} else
-			block->resetUsageTimer();
+	const Ahead::Picked picked = m_ahead.pick({ /* map */ env->getMap(), /* emerge */ *emerge, /* natural */ natural,
+			/* peer */ peer_id, /* at */ playerpos / BS, /* velocity */ playerspeed / BS,
+			/* room */ m_max_simul_sends > m_blocks_sending.size() ? m_max_simul_sends - m_blocks_sending.size() : 0,
+			/* sent */ [this](v3s16 p) { return m_blocks_sending.count(p) || m_blocks_sent.count(p); } });
+	for (const Reach::Block &b : picked.send)
 		dest.emplace_back(b.when, b.pos, peer_id); // (seconds: sorted before the shells' distances, in nodes × BS)
-		ahead_selected++;
-		ahead.insert(b.pos);
-	}
+	const u16 ahead_selected = picked.send.size();
+	const std::unordered_set<v3s16> &ahead = picked.blocks; // (so the shells don't pick them again)
 	trace::count("Send: ahead [#]", ahead_selected, trace::Fold::Max);
 
 	v3s16 center_nodepos = floatToInt(playerpos_predicted, BS);
