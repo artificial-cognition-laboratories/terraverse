@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/world/run/machines/workshop/motion.h"
+#include "src/server/world/run/machines/workshop/across.h"
+#include "library/world/planet/atlas.h"
+#include "src/server/app/server.h"
 #include "src/server/world/run/machines/workshop/ground_read.h"
 #include "src/server/world/run/machines/workshop/entities.h"
 #include "src/server/world/run/machines/workshop/fracture.h"
@@ -148,7 +151,7 @@ Motion::Motion(ServerEnvironment &env, IGameDef *gamedef, const Materials &mater
 	m_env(env), m_gamedef(gamedef), m_materials(materials)
 {
 	m_world = std::make_unique<physics::World>(physics::World::Opts{ fieldOf(field),
-			[this](v3s16 block, std::vector<aabb3f> &boxes) { return ground(block, boxes); },
+			[this](v3s16 block) { return ground(block); },
 			[this](const v3d &at) { return surfaceGrip(m_env.getMap(), m_gamedef->ndef(), m_materials, at); } });
 }
 
@@ -184,18 +187,19 @@ float surfaceGrip(Map &map, const NodeDefManager *, const Materials &materials, 
 	return m ? m->friction / physics::Wheel::GRIP : 1;
 }
 
-bool groundBoxes(Map &map, const NodeDefManager *ndef, v3s16 block, std::vector<aabb3f> &boxes)
+std::optional<physics::GroundParts> groundParts(Map &map, const NodeDefManager *ndef, v3s16 block)
 {
 	const std::optional<GroundSnapshot> snap = GroundSnapshot::take(map, block);
 	if (!snap)
-		return false;
-	boxes = snap->boxes(ndef, map.getAtlas(), Seam::Wall); // a machine isn't carried across: the seam stops it
-	return true;
+		return std::nullopt;
+	// open: a machine reaches it and is carried across (workshop/across.h, sprint 143: a wall, it stopped
+	// a plane dead in mid-air at every tile's edge)
+	return snap->parts(ndef, map.getAtlas(), Seam::Open);
 }
 
-bool Motion::ground(v3s16 block, std::vector<aabb3f> &boxes)
+std::optional<physics::GroundParts> Motion::ground(v3s16 block)
 {
-	return groundBoxes(m_env.getMap(), m_gamedef->ndef(), block, boxes);
+	return groundParts(m_env.getMap(), m_gamedef->ndef(), block);
 }
 
 Motion::Tracked *Motion::tracked(u16 object)
@@ -292,7 +296,7 @@ void Motion::step(float dtime)
 		if (Tracked *t = tracked(it->first))
 			m_world->drive(t->id, std::nullopt);
 		if (auto *sao = dynamic_cast<PlayerSAO *>(m_env.getActiveObject(it->second.who)))
-			sao->setDriving(false);
+			sao->setDriving(std::nullopt);
 		it = m_driven.erase(it);
 	}
 	// what's gone isn't grabbed, and who's gone grabs nothing
@@ -322,8 +326,13 @@ void Motion::step(float dtime)
 
 	m_world->step(dtime);
 
+	const planet::Atlas *atlas = m_env.getServer()->atlas();
 	for (auto &[id, t] : m_tracked) {
 		EntitySAO *e = seen.at(id);
+		// off its grid's edge since it was drawn: into the next, as one (across.h)
+		if (atlas)
+			if (const std::optional<double> turn = across(*atlas, *m_world, t.id, v3d::from(e->getBasePosition() / BS)))
+				actionstream << "workshop: object " << id << " carried over a seam, turned " << *turn * 180 / M_PI << "°" << std::endl;
 		const physics::Pose p = m_world->pose(t.id);
 		e->setBasePosition(v3f::from(p.position * BS));
 		e->setRotation(rotationOf(p.rotation));

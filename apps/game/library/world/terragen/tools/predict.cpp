@@ -71,6 +71,11 @@ static int terra(const char *code, const char *probed)
 		const Place &d = at.at(id);
 		fix hour = (fix)((float)tod * ONE);
 		Calendar c = calendar(w.code().year, day_count, hour);
+		// the sun and the warmth by the place's own hour: its longitude's on from longitude 0's (the engine's clockAt,
+		// a day of 24 hours)
+		const Dir way = d.dir();
+		const double local = std::atan2((double)way.z, (double)way.x) / (2 * M_PI) + tod;
+		hour = (fix)((local - std::floor(local)) * ONE);
 		fix latitude = latitudeOf(d.dir());
 		fix decl = declination(w.code().tilt, c.date);
 		Column column = w.column(d, w.sunlight(d, c.date));

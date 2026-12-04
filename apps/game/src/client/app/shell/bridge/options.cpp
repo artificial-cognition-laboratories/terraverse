@@ -89,6 +89,8 @@ static const Option OPTIONS[] = {
 	{ "water_fine", Kind::Flag, 0, 0 },
 	{ "water_fine_reach", Kind::Number, 4, 24 },
 	{ "voxel_pixels", Kind::Number, 2, 16 },
+	{ "ground_steps", Kind::Number, 0, 100 },
+	{ "ground_voxel_tint", Kind::Number, 0, 10 },
 	{ "far_view_max", Kind::Number, 2000, 64000 },
 	{ "far_view_debug_levels", Kind::Flag, 0, 0 },
 	{ "widget_map", Kind::Flag, 0, 0 },

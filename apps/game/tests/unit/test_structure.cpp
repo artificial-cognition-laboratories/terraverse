@@ -253,11 +253,11 @@ void TestStructure::testPiecesFallAndSleep()
 		const bool cx = x == 0 || x == 5, cz = z == 0 || z == 3, cy = y == 0 || y == 3;
 		return x <= 5 && y <= 3 && z <= 3 && ((cx && cz) || (cx && cy) || (cy && cz));
 	});
-	physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), [](v3s16 block, std::vector<aabb3f> &boxes) {
+	physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed([](v3s16 block, std::vector<aabb3f> &boxes) {
 		if (block.Y == -1)
 			boxes.push_back(aabb3f(-0.5f, 14.5f, -0.5f, 15.5f, 15.5f, 15.5f));
 		return true;
-	} });
+	}) });
 	world.players({ physics::Capsule{ v3d(2, 0, 12), 0.3f, 1.8f } }); // (Live: someone's near)
 	// it's laid just over the floor; each thing in it lands
 	const physics::Assembly a = compile(m, g.materials, &g.gamedef);
@@ -305,11 +305,11 @@ void TestStructure::testBlowsByHeight()
 	Game g;
 	const auto drop = [&](content_t material, float height, bool grabbed = false) {
 		const piece::Machine m = build(g, material, 16, [](s16 x, s16 y, s16 z) { return x <= 1 && y <= 1 && z <= 1; });
-		physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), [](v3s16 block, std::vector<aabb3f> &boxes) {
+		physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed([](v3s16 block, std::vector<aabb3f> &boxes) {
 			if (block.Y == -1)
 				boxes.push_back(aabb3f(-16.5f, 14.5f, -16.5f, 31.5f, 15.5f, 31.5f));
 			return true;
-		} });
+		}) });
 		world.players({ physics::Capsule{ v3d(2, 0, 12), 0.3f, 1.8f } });
 		const physics::World::Id id = world.add(compile(m, g.materials, &g.gamedef), physics::Pose{ v3d(2, 0.05f + height, 2), {} });
 		world.step(physics::STEP);
@@ -367,11 +367,11 @@ void TestStructure::testToughnessAndBlasts()
 	const content_t weak = g.add("test:weak", { 1500, 0.6f, Role::None, 0, 0, 3e4f, 3e5f, 100 });
 	for (const auto &[name, material] : { std::pair{ "aluminium", al }, std::pair{ "dirt", weak } }) {
 		const piece::Machine m = build(g, material, 1, frame);
-		physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), [](v3s16 block, std::vector<aabb3f> &boxes) {
+		physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed([](v3s16 block, std::vector<aabb3f> &boxes) {
 			if (block.Y == -1)
 				boxes.push_back(aabb3f(-16.5f, 14.5f, -16.5f, 31.5f, 15.5f, 31.5f));
 			return true;
-		} });
+		}) });
 		world.players({ physics::Capsule{ v3d(2, 0, 14), 0.3f, 1.8f } });
 		const physics::World::Id id = world.add(compile(m, g.materials, &g.gamedef), physics::Pose{ v3d(2, 2.0f, 2), { 0.1f, 0.05f, 0.08f, 0.99f } });
 		unsigned most = 1;
@@ -390,11 +390,11 @@ void TestStructure::testToughnessAndBlasts()
 	// A blast: near dirt goes, distant dirt's only pushed, steel stays whole.
 	for (const auto &[name, material, power] : { std::tuple{ "dirt near", g.dirt, 3000.f }, std::tuple{ "steel near", g.steel, 3000.f } }) {
 		const piece::Machine m = build(g, material, 16, [](s16 x, s16 y, s16 z) { return x <= 3 && y <= 3 && z == 0; });
-		physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), [](v3s16 block, std::vector<aabb3f> &boxes) {
+		physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed([](v3s16 block, std::vector<aabb3f> &boxes) {
 			if (block.Y == -1)
 				boxes.push_back(aabb3f(-16.5f, 14.5f, -16.5f, 31.5f, 15.5f, 31.5f));
 			return true;
-		} });
+		}) });
 		world.players({ physics::Capsule{ v3d(2, 0, 14), 0.3f, 1.8f } });
 		const physics::World::Id id = world.add(compile(m, g.materials, &g.gamedef), physics::Pose{ v3d(2, 0.05f, 2), {} });
 		for (int i = 0; i < 60; i++)
@@ -411,11 +411,11 @@ void TestStructure::testToughnessAndBlasts()
 void TestStructure::testRunningOverRubble()
 {
 	Game g;
-	physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), [](v3s16 block, std::vector<aabb3f> &boxes) {
+	physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed([](v3s16 block, std::vector<aabb3f> &boxes) {
 		if (block.Y == -1)
 			boxes.push_back(aabb3f(-16.5f, 14.5f, -16.5f, 31.5f, 15.5f, 31.5f));
 		return true;
-	} });
+	}) });
 	const piece::Machine bit = build(g, g.dirt, 3, [](s16 x, s16 y, s16 z) { return x == 0 && y == 0 && z == 0; });
 	const physics::Assembly a = compile(bit, g.materials, &g.gamedef);
 	std::vector<physics::World::Id> bits;

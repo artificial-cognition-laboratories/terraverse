@@ -4,6 +4,7 @@
 #include "src/shared/platform/system/blackbox/writer.h"
 #include "src/shared/platform/system/blackbox/measure.h"
 #include "src/shared/platform/system/blackbox/tail.h"
+#include "src/shared/platform/system/realtime.h"
 #include "src/shared/base/exceptions.h"
 #include "library/trace/owned.h"
 #include <algorithm>
@@ -114,6 +115,8 @@ std::string text(const Moment &m)
 	if (group)
 		out << "cgroup: " << group->path << "\n"
 			<< "oom kills: " << group->oom_kills << "\n";
+	if (const auto limit = realtime::limit())
+		out << "realtime limit: " << *limit << "\n";
 
 	out << "\nmemory\n";
 	if (const auto mem = measure::memory()) {

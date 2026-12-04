@@ -94,6 +94,7 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_clientactiveobjectmgr.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_body_rig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_driving.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_getting_out.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_solar.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bench_ground_mesh.cpp

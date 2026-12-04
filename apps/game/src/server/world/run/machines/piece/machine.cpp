@@ -6,6 +6,7 @@
 #include "src/shared/base/exceptions.h"
 #include "src/server/world/run/machines/piece/frame.h"
 #include "src/server/world/run/machines/piece/header.h"
+#include "src/server/world/run/machines/piece/links.h"
 #include "src/shared/util/data/serialize.h"
 #include <algorithm>
 #include <set>
@@ -23,6 +24,7 @@ const JointKind JOINTS[size_t(Joint::Count)] = {
 	{ "driven", "driven", true, 0, false, true },
 	{ "steers_driven", "steers, driven", true, 0, true, true },
 	{ "sprung", "sprung", false, 0, false, false, true },
+	{ "control", "control (set by a mod, for now)", true, 0, false, false },
 };
 
 // a car's: a hand's breadth to most of a block; a soft road car to a racer
@@ -39,12 +41,7 @@ const SpringStep FIRMNESSES[SPRING_STEPS] = {
 
 namespace {
 
-const char MAGIC[] = "TFM6";
-const char MAGIC_5[] = "TFM5";
-const char MAGIC_4[] = "TFM4";
-const char MAGIC_3[] = "TFM3";
-const char MAGIC_2[] = "TFM2";
-const char MAGIC_1[] = "TFM1";
+const char MAGIC[] = "TFM7";
 constexpr f32 STEPS = 16; // sixteenths a node
 
 // A part's box (its nodes, local: node n spans n ± 0.5) set in the
@@ -94,10 +91,9 @@ struct Texts
 
 Texts texts(const std::string &text)
 {
-	const bool first = text.compare(0, 4, MAGIC_1) == 0, second = text.compare(0, 4, MAGIC_2) == 0,
-			third = text.compare(0, 4, MAGIC_3) == 0, fourth = text.compare(0, 4, MAGIC_4) == 0,
-			fifth = text.compare(0, 4, MAGIC_5) == 0;
-	if (!first && !second && !third && !fourth && !fifth && text.compare(0, 4, MAGIC) != 0) // an object's, or a piece's: one part
+	const int version = links::versionOf(text);
+	const bool first = version == 1, second = version == 2, third = version == 3, fourth = version == 4, fifth = version == 5;
+	if (version == 0) // an object's, or a piece's: one part
 		return { std::nullopt, { { Pose{ v3s32(0), 0 }, text } }, {}, {} };
 	std::istringstream is(text, std::ios::binary);
 	is.ignore(4);
@@ -122,24 +118,8 @@ Texts texts(const std::string &text)
 		p.object = deSerializeString32(is);
 	}
 	out.links.resize(readU16(is));
-	for (Machine::Link &l : out.links) {
-		l.a = readU64(is);
-		l.b = readU64(is);
-		const u8 joint = readU8(is);
-		if (joint >= u8(Joint::Count))
-			throw SerializationError("machine: no such joint");
-		l.joint = Joint(joint);
-		l.anchor = readV3F32(is);
-		l.axis = readV3S16(is);
-		if (std::abs(l.axis.X) + std::abs(l.axis.Y) + std::abs(l.axis.Z) != 1)
-			throw SerializationError("machine: a joint's axis isn't one");
-		if (!first && !second && !third && !fourth) { // its spring (TFM5)
-			l.spring.travel = readU8(is);
-			l.spring.firmness = readU8(is);
-			if (l.spring.travel >= SPRING_STEPS || l.spring.firmness >= SPRING_STEPS)
-				throw SerializationError("machine: a joint's spring isn't one");
-		}
-	}
+	for (Machine::Link &l : out.links)
+		l = links::read(is, version);
 	if (!first && !second) {
 		out.sockets.resize(readU16(is));
 		for (Machine::Socket &k : out.sockets) {
@@ -255,15 +235,8 @@ std::string Machine::write() const
 		os << serializeString32(p.object.write());
 	}
 	writeU16(os, u16(m_links.size()));
-	for (const Link &l : m_links) {
-		writeU64(os, l.a);
-		writeU64(os, l.b);
-		writeU8(os, u8(l.joint));
-		writeV3F32(os, l.anchor);
-		writeV3S16(os, l.axis);
-		writeU8(os, l.spring.travel);
-		writeU8(os, l.spring.firmness);
-	}
+	for (const Link &l : m_links)
+		links::write(os, l);
 	writeU16(os, u16(m_sockets.size()));
 	for (const Socket &k : m_sockets) {
 		writeU64(os, k.id);
@@ -859,8 +832,8 @@ Header header(const std::string &text)
 	Header out{ t.id, std::nullopt, std::nullopt };
 	for (const Texts::Part &p : t.parts) {
 		const ObjectText o = split(p.object);
-		out.built = merged(out.built, placed(boxOf(o.built), p.pose));
-		out.designed = merged(out.designed, placed(boxOf(o.design), p.pose));
+		out.built = merged(out.built, placed(o.form.empty() || !o.box ? boxOf(o.built) : o.box, p.pose));
+		out.designed = merged(out.designed, placed(o.form.empty() || !o.box ? boxOf(o.design) : o.box, p.pose));
 		if (!t.id) // one part, from before machines: its id is the object's
 			out.id = o.id;
 	}

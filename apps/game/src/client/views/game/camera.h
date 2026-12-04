@@ -139,6 +139,10 @@ public:
 	void step(f32 dtime);
 
 	// Update the camera from the local player's position.
+	// Terraverse (sprint 143): how far what's ridden reaches (nodes), nothing on foot: the
+	// view over the shoulder stands back past it
+	void ride(std::optional<f32> reach) { m_ride = reach; }
+
 	void update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio);
 
 	// Adjust the camera offset when needed
@@ -257,6 +261,7 @@ private:
 
 	CameraMode m_camera_mode;
 	v3f m_stance_eye; // Terraverse: the view against standing (BS), eased
+	std::optional<f32> m_ride; // Terraverse: what's ridden reaches (nodes)
 	f32 m_shoulder_rise = 0, m_shoulder_share = 0; // Terraverse: the shoulder view lifted (BS), and how far out it is
 
 	f32 m_cache_view_bobbing_amount;

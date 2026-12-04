@@ -90,15 +90,27 @@ std::optional<physics::Round> roundAbout(const std::vector<physics::Box> &boxes,
 	return physics::Round{ centre, axis, sum / ROUND_BINS, (hi - lo) / 2 };
 }
 
-// A catalogue part's boxes on its body, and what it does (its engine; on the root, its seat): its mass.
-float fitPart(const ItemDefinition &def, const piece::Pose &pose, bool root, physics::Body &body, physics::Assembly &a)
+// What a catalogue part came to: its mass, and where it is if it's a propeller.
+struct Fitted
 {
+	float mass;
+	std::optional<aabb3f> propeller; // nodes, the machine's
+	std::optional<std::pair<aabb3f, float>> jet; // where, and its thrust (N)
+};
+
+// A catalogue part's boxes on its body, and what it does (its engine; on the root, its seat).
+Fitted fitPart(const ItemDefinition &def, const piece::Pose &pose, bool root, physics::Body &body, physics::Assembly &a)
+{
+	std::optional<aabb3f> whole;
 	// sixteenths from the part's corner to nodes from the machine's centre
 	const auto at = [&](v3f p) { return pose.apply(p) / 16.f - v3f(0.5f); };
 	for (const parts::Box &b : parts::boxes(*def.part, *def.voxels)) {
 		aabb3f box(at(b.box.MinEdge));
 		box.addInternalPoint(at(b.box.MaxEdge));
 		body.boxes.push_back({ box, b.density, b.friction });
+		if (!whole)
+			whole = box;
+		whole->addInternalBox(box);
 	}
 	if (const auto &engine = def.part->engine) {
 		a.rpm = a.power > 0 ? std::min(a.rpm, engine->rpm) : engine->rpm;
@@ -116,7 +128,31 @@ float fitPart(const ItemDefinition &def, const piece::Pose &pose, bool root, phy
 			a.facing = facing.normalize();
 		}
 	}
-	return def.part->mass;
+	return { def.part->mass, def.part->propeller ? whole : std::nullopt,
+		def.part->jet && whole ? std::optional(std::pair{ *whole, *def.part->jet }) : std::nullopt };
+}
+
+// A control joint's hinge (sprint 143): `surface` the body it turns, `on` what it's hinged to.
+// Its degrees are the back edge's down (a fin's: to the right) at full stick, whichever way
+// round it was built; the physics takes radians right-handed about its axis.
+physics::Hinge controlHinge(const physics::Assembly &a, size_t on, size_t surface, v3f anchor, v3f axis, float friction,
+		const piece::Control &c)
+{
+	// where its middle is from the hinge: its back edge's way
+	v3f middle(0);
+	float kg = 0;
+	for (const physics::Box &b : a.bodies[surface].boxes) {
+		const float m = b.box.getVolume() * b.density;
+		middle += b.box.getCenter() * m;
+		kg += m;
+	}
+	const v3f out = middle / std::max(kg, 1e-6f) - anchor;
+	// which way it moves turned right-handed about its axis, and which way's its right
+	const v3f moves = axis.crossProduct(out), up(0, 1, 0), right = up.crossProduct(a.facing);
+	const bool level = std::fabs(moves.dotProduct(up)) >= std::fabs(moves.dotProduct(right));
+	const bool along = level ? moves.dotProduct(up) < 0 : moves.dotProduct(right) > 0;
+	const float travel = c.degrees * core::DEGTORAD * (along ? 1 : -1);
+	return { on, surface, anchor, axis, friction, 0, physics::Control{ physics::Stick(c.by), travel } };
 }
 
 } // namespace
@@ -134,6 +170,9 @@ physics::Assembly compile(const piece::Machine &m, const Materials &materials, I
 		throw std::runtime_error("a small thing can't have moving joints yet");
 	std::map<u64, size_t> group_of;
 	float mass = 0;
+	std::vector<std::pair<size_t, aabb3f>> propellers; // by body, where
+	struct Jetted { size_t body; aabb3f box; float thrust; };
+	std::vector<Jetted> jets;
 	for (size_t gi = 0; gi < groups.size(); gi++) {
 		physics::Body body;
 		for (u64 id : groups[gi]) {
@@ -142,7 +181,12 @@ physics::Assembly compile(const piece::Machine &m, const Materials &materials, I
 			const core::matrix4 at = p.pose.matrix();
 			std::vector<aabb3f> boxes;
 			if (!p.object.form().empty()) {
-				mass += fitPart(gamedef->idef()->get(p.object.form()), p.pose, gi == 0, body, a);
+				const Fitted f = fitPart(gamedef->idef()->get(p.object.form()), p.pose, gi == 0, body, a);
+				mass += f.mass;
+				if (f.propeller)
+					propellers.push_back({ a.bodies.size(), *f.propeller });
+				if (f.jet)
+					jets.push_back({ a.bodies.size(), f.jet->first, f.jet->second });
 				continue;
 			}
 			p.object.built().each([&](v3s16 n, MapNode node, const shape::Shape *s) {
@@ -255,6 +299,10 @@ physics::Assembly compile(const piece::Machine &m, const Materials &materials, I
 		const float limit = piece::JOINTS[size_t(l.joint)].limit * core::DEGTORAD;
 		// a round part turning freely on a level axle off the root (or a hub
 		// on it) is a wheel (sprint 66), if it's on the first wheel's axis
+		if (l.joint == piece::Joint::Control) {
+			a.hinges.push_back(controlHinge(a, turns == *ba ? *bb : *ba, turns, anchor, axis, friction, l.control));
+			continue;
+		}
 		const bool wheel = turning.round && limit == 0 && (*ba == 0 || *bb == 0 || on_hub) && axis.Y == 0
 				&& (a.wheels.empty() || std::fabs(a.wheels[0].axis.dotProduct(axis)) > 0.99f);
 		if (wheel) {
@@ -289,6 +337,18 @@ physics::Assembly compile(const piece::Machine &m, const Materials &materials, I
 		a.hinges.push_back({ hub != hub_of.end() ? hub->second : 0, w->body, b.round->centre, w->axis, w->friction, 0 });
 		w = a.wheels.erase(w);
 	}
+	// its propellers (sprint 143) pull ahead, as wide as they reach across it
+	for (const auto &[body, box] : propellers) {
+		const v3f e = box.getExtent();
+		float across = 0;
+		for (int k = 0; k < 3; k++)
+			if (std::fabs(a.facing[k]) < 0.5f)
+				across = std::max(across, e[k]);
+		a.propellers.push_back({ body, box.getCenter(), a.facing, across / 2 });
+	}
+	// its jets (sprint 144) push ahead, through their middles
+	for (const Jetted &j : jets)
+		a.jets.push_back({ j.body, j.box.getCenter(), a.facing, j.thrust });
 	// each hub, and the wheel that turns on it (if one does)
 	for (const auto &[body, spring] : hubs) {
 		physics::Hub h{ body, std::nullopt };

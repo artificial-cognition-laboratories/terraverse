@@ -604,6 +604,7 @@ set(common_SRCS
 	shared/platform/system/porting.cpp
 	shared/platform/system/spawn.cpp
 	shared/platform/system/crash.cpp
+	shared/platform/system/realtime.cpp
 	shared/platform/system/blackbox/blackbox.cpp
 	shared/platform/system/blackbox/measure.cpp
 	shared/platform/system/blackbox/tail.cpp

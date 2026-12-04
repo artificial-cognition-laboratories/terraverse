@@ -182,6 +182,7 @@ public:
 	struct Served
 	{
 		v3f position, rotation, velocity;
+		u64 at = 0; // ms it came (porting::getTimeMs): how long it's been going on since
 	};
 private:
 	Served m_served;

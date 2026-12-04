@@ -31,6 +31,8 @@ struct Part
 	std::vector<Stuff> stuffs;       // each of its voxels' colours'
 	std::optional<Engine> engine;
 	std::optional<v3f> seat;         // where its driver sits: sixteenths from its grid's corner, the machine's axes
+	bool propeller = false;          // its machine's engines turn it, pulling ahead (sprint 143)
+	std::optional<float> jet;        // N: it pushes ahead by itself, at full throttle in sea level's air (sprint 144)
 
 	// Both throw SerializationError on what isn't a part of these voxels.
 	void serialize(std::ostream &os) const;

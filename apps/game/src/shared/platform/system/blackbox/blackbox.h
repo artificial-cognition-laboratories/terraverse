@@ -20,7 +20,9 @@
 
 	Its first lines are `key: value`, which a parent reads to judge the death:
 	`cgroup:` and `oom kills:` (the kernel's count of out-of-memory kills in
-	that group when it was written: a parent seeing it rise knows the cause).
+	that group when it was written: a parent seeing it rise knows the cause), and
+	`realtime limit:` (microseconds, only when there is one: the kernel may
+	SIGKILL for it, silently; realtime.h).
 */
 namespace blackbox {
 

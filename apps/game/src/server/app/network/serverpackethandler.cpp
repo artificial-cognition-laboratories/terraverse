@@ -1688,9 +1688,9 @@ void Server::handleCommand_Drive(NetworkPacket *pkt)
 	*pkt >> id >> seated;
 	std::optional<physics::Drive> drive;
 	if (seated) {
-		f32 forward, right, brake;
-		*pkt >> forward >> right >> brake;
-		drive = physics::Drive{ forward, right, brake };
+		f32 forward, right, brake, rudder, throttle;
+		*pkt >> forward >> right >> brake >> rudder >> throttle;
+		drive = physics::Drive{ forward, right, brake, rudder, throttle };
 	}
 	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;

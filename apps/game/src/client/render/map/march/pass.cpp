@@ -10,6 +10,7 @@
 #include "src/shared/platform/settings/settings.h"
 #include <CMeshBuffer.h>
 #include <IVideoDriver.h>
+#include <algorithm>
 
 namespace march {
 
@@ -38,19 +39,28 @@ class Pass::Sight : public IShaderUniformSetterRC
 {
 public:
 	float ratio = 0;
+	float pixel = 0;          // a pixel's size, nodes, a node away: how sharp a texture is wherever the ray met it
 	float span[2] = { 0, 0 }; // the block's box: its floor and top, sixteenths (set before each block's drawn)
+	float steps = 0;          // ground_steps: how much of a gentle step's side shade is kept (0–1)
+	float tint = 0;           // ground_voxel_tint: each column's brightness, ± this (0–0.1)
 	float debug = 0;          // ground_march_debug: each pixel tinted by its level, to tell the marched ground apart
 	void onSetUniforms(video::IMaterialRendererServices *services) override
 	{
 		m_ratio.set(&ratio, services);
+		m_pixel.set(&pixel, services);
 		m_span.set(span, services);
 		m_debug.set(&debug, services);
+		m_steps.set(&steps, services);
+		m_tint.set(&tint, services);
 	}
 
 private:
 	CachedPixelShaderSetting<float> m_ratio{ "sightRatio" };
+	CachedPixelShaderSetting<float> m_pixel{ "pixelSize" };
 	CachedPixelShaderSetting<float, 2> m_span{ "span" };
 	CachedPixelShaderSetting<float> m_debug{ "marchDebug" };
+	CachedPixelShaderSetting<float> m_steps{ "stepShade" };
+	CachedPixelShaderSetting<float> m_tint{ "voxelTint" };
 };
 
 Pass::Pass(Opts o) : o(o), m_sight(new Sight()), m_box(boxOf())
@@ -82,7 +92,11 @@ void Pass::draw(video::IVideoDriver *driver, float screen_h, float fov_y)
 {
 	const detail::Sight sight = detail::Sight::of(screen_h, fov_y, o.voxel_pixels);
 	m_sight->ratio = sight.pixels / sight.scale;
+	m_sight->pixel = 1 / sight.scale;
 	m_sight->debug = g_settings->getBool("ground_march_debug") ? 1 : 0;
+	// (read each frame: the settings' sliders show at once)
+	m_sight->steps = std::clamp(g_settings->getFloat("ground_steps"), 0.f, 100.f) / 100;
+	m_sight->tint = std::clamp(g_settings->getFloat("ground_voxel_tint"), 0.f, 10.f) / 100;
 	trace::count("Ground march: blocks drawn [#]", (double)m_ones.size(), trace::Fold::Last);
 	if (m_ones.empty())
 		return;

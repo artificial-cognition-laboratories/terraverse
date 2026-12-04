@@ -32,6 +32,9 @@ void far(Context &c);
 void terragen(Context &c);
 void interactProbe(Context &c);
 void vehicle(Context &c);
+void aircraft(Context &c);
+void jet(Context &c);
+void machineSeam(Context &c);
 void river(Context &c);
 void flight(Context &c);
 
@@ -43,7 +46,7 @@ const std::map<std::string, void (*)(Context &)> &probes()
 		{ "mods", mods }, { "matter", matter }, { "atlas-dig", atlasDig }, { "atlas-debug", atlasDebug },
 		{ "atlas-world", atlasWorld }, { "atlas-land", atlasLand }, { "atlas-seams", atlasSeams },
 		{ "window", window }, { "bodies", bodies }, { "far", far }, { "terragen", terragen },
-		{ "interact", interactProbe }, { "river", river }, { "flight", flight }, { "vehicle", vehicle },
+		{ "interact", interactProbe }, { "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "machine-seam", machineSeam },
 	};
 	return all;
 }
@@ -149,6 +152,22 @@ int Context::group(const std::string &name, const std::string &group)
 void Context::keep(v3s16 p)
 {
 	env().getForceloadedBlocks()->insert(getNodeBlockPos(p));
+}
+
+void Context::follow(v3s16 p, s16 r)
+{
+	std::set<v3s16> now;
+	const v3s16 lo = getNodeBlockPos(p - v3s16(r, r, r)), hi = getNodeBlockPos(p + v3s16(r, r, r));
+	for (s16 z = lo.Z; z <= hi.Z; z++)
+		for (s16 y = lo.Y; y <= hi.Y; y++)
+			for (s16 x = lo.X; x <= hi.X; x++)
+				now.insert(v3s16(x, y, z));
+	auto &kept = *env().getForceloadedBlocks();
+	for (const v3s16 &b : m_followed)
+		if (!now.count(b))
+			kept.erase(b);
+	kept.insert(now.begin(), now.end());
+	m_followed = std::move(now);
 }
 
 const planet::Atlas &Context::atlas()

@@ -14,16 +14,13 @@ import BodyStrip from "../../system/BodyStrip.vue"
 import { WorldDraft } from "./draft.ts"
 import DynamicsTab from "./DynamicsTab.vue"
 import GameTab from "./GameTab.vue"
-import Inspector from "./Inspector.vue"
 import { LOOKS, Looks } from "./looks.ts"
 import { worldSettings } from "./rules.ts"
-import LineupPage from "./LineupPage.vue"
 import ModsPage from "./ModsPage.vue"
-import StarsPage from "./StarsPage.vue"
-import WorldTab from "./WorldTab.vue"
+import WorldPage from "./WorldPage.vue"
 import Viewer from "./Viewer.vue"
 
-type Group = "start" | "mods" | "stars" | "lineup" | "body" | "surface" | "rules"
+type Group = "start" | "mods" | "world" | "rules"
 
 const emit = defineEmits<{ go: [screen: Screen] }>()
 onEscape(() => emit("go", "worlds"))
@@ -92,20 +89,14 @@ const title = computed(() => RAIL.find((item) => item.id === group.value)!.label
 const RAIL = [
     { id: "start", label: "Start", rows: ["...AAA...", "..ABBBA..", ".ABBBBBA.", "ABBBBBBBA", "ABBBBBBBA", ".ABBBBBA.", "..ABBBA..", "...AAA...", "........."], palette: { A: "#c9d4dc", B: "#40b8ec" } },
     { id: "mods", label: "Mods", rows: [".........", ".AAA.BBB.", ".AAA.BBB.", ".AAA.BBB.", ".........", ".BBB.AAA.", ".BBB.ACA.", ".BBB.AAA.", "........."], palette: { A: "#c9d4dc", B: "#40b8ec", C: "#ffb040" } },
-    { id: "stars", label: "Stars", rows: ["....A....", "....A....", ".B..A..B.", "..BAAAB..", "AAABABAAA", "..BAAAB..", ".B..A..B.", "....A....", "....A...."], palette: { A: "#c9d4dc", B: "#d9ae69" } },
-    { id: "lineup", label: "Planets", shortLabel: "Orbit", rows: ["A........", "AA..B....", "AA..B..C.", "AA..B..C.", "AA..B..C.", "AA..B....", "A........", ".........", "........."], palette: { A: "#d9ae69", B: "#46a6d5", C: "#c9d4dc" } },
-    { id: "body", label: "Body", rows: ["..AAAAA..", ".ABBBBBA.", "ABBBBBAAA", "ABBBBAAAA", "ABBBBBAAA", "ABBBBBBAA", ".ABBBBBA.", "..AAAAA..", "........."], palette: { A: "#c9d4dc", B: "#46a6d5" } },
-    { id: "surface", label: "Surface", shortLabel: "Land", rows: [".........", "....A....", "...AAA...", "..AABAA..", ".AABBBAA.", "AABBBBBAA", "CCCCCCCCC", "CCCCCCCCC", "........."], palette: { A: "#bec8bd", B: "#6caa73", C: "#46a6d5" } },
+    { id: "world", label: "World", rows: [".........", "....A....", "...AAA...", "..AABAA..", ".AABBBAA.", "AABBBBBAA", "CCCCCCCCC", "CCCCCCCCC", "........."], palette: { A: "#bec8bd", B: "#6caa73", C: "#46a6d5" } },
     { id: "rules", label: "Rules", rows: ["..AAAAA..", ".ABBBBBA.", ".AB.A.BA.", ".ABBBBBA.", ".AB.A.BA.", ".ABBBBBA.", "..AAAAA..", "...AAA...", "....A...."], palette: { A: "#c9d4dc", B: "#72b18a" } },
 ] as const
-// choosing from the strip opens what was chosen; the planets and surface pages stay, they're about any body
+// choosing from the strip opens the world page, on what was chosen
 function pick(id: string) {
     draft.system.selected = id
+    group.value = "world"
 }
-watch(() => draft.system.selected, (id) => {
-    if (id === STAR) group.value = "stars"
-    else if (group.value === "start" || group.value === "mods" || group.value === "stars" || group.value === "rules") group.value = "body"
-})
 
 onMounted(async () => {
     try {
@@ -135,12 +126,9 @@ async function create() {
         back="Back" @back="emit('go', 'worlds')">
         <template #workspace>
             <div class="controls">
-                <GameTab v-if="group === 'start'" :draft="draft" @mods="group = 'mods'" @browse="emit('go', 'library')" />
+                <GameTab v-if="group === 'start'" :draft="draft" />
                 <ModsPage v-else-if="group === 'mods'" :draft="draft" />
-                <StarsPage v-else-if="group === 'stars'" :draft="draft" />
-                <LineupPage v-else-if="group === 'lineup'" :draft="draft" @reset="resetSystem" />
-                <Inspector v-else-if="group === 'body'" :draft="draft" />
-                <WorldTab v-else-if="group === 'surface'" :draft="draft" />
+                <WorldPage v-else-if="group === 'world'" :draft="draft" @reset="resetSystem" />
                 <DynamicsTab v-else :draft="draft" />
             </div>
         </template>

@@ -10,10 +10,10 @@ extern const u16 LATEST_PROTOCOL_VERSION;
 
 // Server's supported network protocol range. Terraverse: only our own
 // protocol; stock Luanti peers are refused cleanly.
-constexpr u16 SERVER_PROTOCOL_VERSION_MIN = 110;
+constexpr u16 SERVER_PROTOCOL_VERSION_MIN = 114;
 
 // Client's supported network protocol range
-constexpr u16 CLIENT_PROTOCOL_VERSION_MIN = 110;
+constexpr u16 CLIENT_PROTOCOL_VERSION_MIN = 114;
 
 extern const u16 FORMSPEC_API_VERSION;
 
@@ -1095,7 +1095,8 @@ enum ToServerCommand : u16
 		Terraverse: driving a machine from its seat (sprint 69), sent while
 		they sit there; or getting up
 		u16 object, u8 seated (0: they get up, and nothing more)
-		f32 forward, f32 right, f32 brake (ahead is the seat's front: sprint 73)
+		f32 forward, f32 right, f32 brake (ahead is the seat's front: sprint 73),
+		f32 rudder, f32 throttle (flying: sprint 143)
 	*/
 
 	TOSERVER_CLIPBOARD = 0x67,

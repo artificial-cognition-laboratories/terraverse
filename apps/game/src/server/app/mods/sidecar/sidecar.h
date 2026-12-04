@@ -57,6 +57,12 @@ struct Host {
 	// The universe's clock (server/world/clock.h): a place's time, and skipping forward.
 	std::function<std::optional<WorldClock::Reading>(const v3f &nodes)> time;
 	std::function<void(u32 seconds)> skip;
+	// Put a player somewhere (blocks): "" once they're on their way, else why not.
+	std::function<std::string(const std::string &player, const v3f &blocks)> place;
+	// Where those new to a world (a body, by id) land; none if it has no land, or there's no such world.
+	std::function<std::optional<v3f>(const std::string &body)> spawn;
+	// The y one stands at on a column of a world, as its land was made; none if it's not that world's.
+	std::function<std::optional<f32>(const std::string &body, f32 x, f32 z)> ground;
 };
 
 class Calls;

@@ -2,6 +2,7 @@ import { err } from "../../../errors"
 import type { ChannelT, Step } from "../../channel"
 import { Call } from "../../wire"
 import { checks } from "../checks"
+import { Refused } from "../refused"
 import type { Disposer, HandlersT } from "../handlers"
 import type { Vec3, World, WorldsT } from "./worlds"
 
@@ -10,6 +11,7 @@ export type Player = {
     readonly connected: boolean
     readonly position: Vec3
     readonly world: World
+    place(pos: Vec3, world?: World): void
     tell(message: string): void
     can(permission: string): boolean
     kick(reason: string): void
@@ -85,6 +87,16 @@ function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT }) {
         },
         get world(): World {
             return opts.worlds.where(player.position).world
+        },
+        place(pos: Vec3, world?: World) {
+            here()
+            const to = checks.vec3(pos)
+            const there = opts.worlds.where(to).world
+            if (world !== undefined && world !== there)
+                throw err("WRONG_WORLD", { detail: `${JSON.stringify(to)} is on ${there.name}, not ${world.name}` })
+            const why = opts.channel.ask(Call["player.place"], opts.name, to[0], to[1], to[2])
+            if (typeof why !== "string") throw err("PROTOCOL", { detail: "player.place didn't answer" })
+            if (why !== "") throw new Refused(why)
         },
         tell(message: string) {
             here()

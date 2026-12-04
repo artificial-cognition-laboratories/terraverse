@@ -59,6 +59,10 @@ interface World {
     // What's at a position. Generates the land there if nobody has been yet.
     get(pos: Vec3): BlockType | "air"
 
+    // The y you stand at on a column, as the land was made (built or dug since isn't counted);
+    // over water, its surface. Throws WRONG_WORLD for a seam, or a column of another world.
+    ground(x: number, z: number): number
+
     // Every position in an area holding a block. Throws AREA_TOO_LARGE past 64³.
     find(area: Area, block: BlockName): readonly Vec3[]
 

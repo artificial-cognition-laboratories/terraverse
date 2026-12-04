@@ -1,6 +1,8 @@
 // Buggies to drive while the game's being made (sprint 142): nothing but parts, joined.
 
 import "./buggy2"
+import "./plane"
+import "./sabre"
 import { corners } from "./corners"
 import { engine, frame, hub, seat, wheel } from "./parts"
 

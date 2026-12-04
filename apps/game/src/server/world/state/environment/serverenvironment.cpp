@@ -1183,8 +1183,12 @@ void ServerEnvironment::getRemovedActiveObjects(PlayerSAO *playersao, s16 radius
 			continue;
 		}
 
+		// Terraverse: what they're sat in is always theirs to see: over a seam, it or they can be
+		// in seam a step, nowhere on the planet (Map::distance), and it was taken from them
+		// mid-flight (sprint 143)
+		const bool sat_in = playersao->driving() == id;
 		f32 distance_f = m_map->distance(object->getBasePosition(), playersao->getBasePosition());
-		bool in_range = object->getType() == ACTIVEOBJECT_TYPE_PLAYER
+		bool in_range = sat_in ? true : object->getType() == ACTIVEOBJECT_TYPE_PLAYER
 			? distance_f <= player_radius_f || player_radius_f == 0
 			: distance_f <= radius_f;
 

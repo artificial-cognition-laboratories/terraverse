@@ -438,8 +438,11 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 		const v3f right = abs_cam_up.crossProduct(m_camera_direction).normalize();
 		// Out far enough that the head never covers the crosshair, looking down most of all:
 		// that's where the work is when chipping at sixteenths.
-		const f32 side = 0.75f;
-		v3f away = (right * side + abs_cam_up * 0.15f - m_camera_direction * 2.2f) * BS;
+		// Riding, it stands back past what's ridden, over its middle, and a little above.
+		const f32 reach = m_ride.value_or(0);
+		const f32 side = m_ride ? 0 : 0.75f;
+		const f32 back = m_ride ? 2.2f + reach * 1.3f : 2.2f;
+		v3f away = (right * side + abs_cam_up * (0.15f + reach * 0.25f) - m_camera_direction * back) * BS;
 		constexpr f32 CLEAR = 0.35f * BS; // kept from a wall, so its face isn't cut by the near plane
 		const NodeDefManager *nodemgr = m_client->ndef();
 		ClientMap &map = m_client->getEnv().getClientMap();

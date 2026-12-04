@@ -13,18 +13,23 @@
 
 - establish sound synth pipeline
 - remember game state like 1st or 3rd person
-- deploy a relay for reliable multiplayer (£8/pm on compute engine)
 
 ## Debugger
 
+## CLI
+
+- add a --continue flag to resume playing the same world as last boot.
+
 ## Mods
 
-- figure out how to allow shaders to work
+- figure out how to allow shaders to work on the registry.
  
 ## Physics
 
 - ropes
 - boats
+- planes 
+- rockets
 
 ## Asset Generation
 
@@ -46,18 +51,12 @@
 # Movement
 
 - complete basic movement library
-- creative mode flight controls to get into orbit.
-
-- bug: player is able to accelerate toward cursor while in the air if holding shift. after the player has left the floor they should carry on their path unless otherwise acted on.
-
 
 ## Interaction Mechanics
 
-- remove 1m digging entirely
 - make it easy to edit the world with various tools
 - make it easy to construct static and dynamic objects using harvested and processed materials.
 
 ## Settings Menu
 
 - really robust text search.
-- TestMoves.testBonesStayOut: the roll sinks 0.21 into the ground since the motion work (a0368e1f); its limit was loosened to 0.25 for release 2026-12-02. Bring it back under 0.2 and drop the TEMP.

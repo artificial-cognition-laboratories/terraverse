@@ -9,15 +9,19 @@ export type PartRow = {
     /** Gears: km/h each reaches at the most revs, none if they're to suit the machine's weight. Slip: a driven wheel's, over the ground's pace, before it eases off. */
     readonly engine: { readonly kW: number; readonly rpm: number; readonly gears: readonly number[]; readonly slip: number } | null
     readonly seat: readonly [number, number, number] | null
+    /** Its machine's engines turn it, pulling the machine ahead. */
+    readonly propeller: boolean
+    /** A jet: it pushes the machine ahead by itself, kN at full throttle in sea level's air. */
+    readonly jet: { readonly kN: number } | null
 }
 
 const read = reader("PART_INVALID")
 const REACH = 256   // sixteenths, as a shape's
 
-/** Parts — things made whole and joined into machines: a wheel, an engine, a seat, a frame. Each is an item too. */
+/** Parts — things made whole and joined into machines: a wheel, an engine, a seat, a frame, a propeller, a jet. Each is an item too. */
 export function Parts(opts: { items: ItemsT }) {
     function create(name: unknown, def: unknown): { readonly name: string } {
-        const d = read.only(def, `${String(name)}: a part`, ["description", "shape", "icon", "mass", "engine", "seat"])
+        const d = read.only(def, `${String(name)}: a part`, ["description", "shape", "icon", "mass", "engine", "seat", "propeller", "jet"])
         if (d.shape === undefined) throw read.invalid(`${String(name)}: a part is a shape`)
         const mass = read.number(d.mass, `${String(name)}: mass (kg)`, 0.1, 100_000)
         const e = d.engine === undefined ? null : read.only(d.engine, `${String(name)}: engine`, ["kW", "rpm", "gears", "slip"])
@@ -28,11 +32,16 @@ export function Parts(opts: { items: ItemsT }) {
             slip: e.slip === undefined ? 0.1 : read.number(e.slip, "engine.slip", 0.02, 10),
         }
         const seat = d.seat === undefined ? null : read.vec(d.seat, "seat", REACH)
+        if (d.propeller !== undefined && d.propeller !== true) throw read.invalid(`${String(name)}: propeller is true, or left out`)
+        const propeller = d.propeller === true
+        const j = d.jet === undefined ? null : read.only(d.jet, `${String(name)}: jet`, ["kN"])
+        const jet = j && { kN: read.number(j.kN, "jet.kN", 0.01, 2_000) }
+        if (jet && propeller) throw read.invalid(`${String(name)}: a part is a propeller or a jet, not both`)
         return opts.items.declare(name, { description: d.description, shape: d.shape, icon: d.icon }, (voxels) => {
             if (!voxels) throw read.invalid(`${String(name)}: a part is a shape`)
             const o = voxels.origin
             return {
-                part: { mass: mass, matter: voxels.matter, engine: engine, seat: seat && [seat[0] - o[0], seat[1] - o[1], seat[2] - o[2]] },
+                part: { mass: mass, matter: voxels.matter, engine: engine, seat: seat && [seat[0] - o[0], seat[1] - o[1], seat[2] - o[2]], propeller: propeller, jet: jet },
                 // placed, it's a machine of one part, to be joined to others
                 design: { parts: [{ item: String(name), corner: [0, 0, 0] }], joints: [] },
             }

@@ -157,8 +157,9 @@ public:
 	// Returns true if cheated
 	bool checkMovementCheat();
 	// Terraverse: driving a machine (sprint 69): it moves them, as fast as it goes
-	void setDriving(bool driving) { m_driving = driving; }
-	bool driving() const { return m_driving; }
+	// the machine they're sat in, if they are
+	void setDriving(std::optional<u16> object) { m_driving = object; }
+	std::optional<u16> driving() const { return m_driving; }
 
 	// Other
 
@@ -219,7 +220,7 @@ private:
 	// Cached privileges for enforcement
 	std::set<std::string> m_privs;
 	const bool m_is_singleplayer;
-	bool m_driving = false; // Terraverse
+	std::optional<u16> m_driving; // Terraverse
 	bool m_is_new_player = false;
 
 	u16 m_breath = PLAYER_MAX_BREATH_DEFAULT;

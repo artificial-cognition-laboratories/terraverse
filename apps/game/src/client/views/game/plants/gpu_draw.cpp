@@ -94,7 +94,9 @@ void GpuDraw::draw(const Frame &f)
 		m_asked = now;
 		m_needed_stale = false;
 	}
-	if (o.catalogue.generation() != m_catalogue) {
+	// (and whenever there's a species the table hasn't: the shader read past its end, what was there as a mesh's count of
+	// buffers, and the GPU hung: every picture after was garbage, 2026-12-03)
+	if (o.catalogue.generation() != m_catalogue || m_species_mesh.size() != m_species_key.size()) {
 		m_catalogue = o.catalogue.generation();
 		resolve();
 		TF_ZONE("Plants: table");

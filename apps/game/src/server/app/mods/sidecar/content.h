@@ -33,6 +33,8 @@ struct Content {
 		std::vector<std::string> matter;
 		std::optional<parts::Part::Engine> engine;
 		std::optional<v3f> seat;
+		bool propeller = false;
+		std::optional<float> jet; // N
 	};
 	struct Item {
 		std::string name, description, icon;

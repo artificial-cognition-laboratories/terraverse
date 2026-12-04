@@ -159,6 +159,9 @@ public:
 	std::optional<u16> driving() const { return m_driving; }
 	// The seat they're in: which way it faces and its up (the world's).
 	figure::Seat seat() const;
+	// How far what they drive reaches from its seat, at most (nodes); nothing if they don't
+	// (sprint 143: the camera stands back by it, a plane's wings past a buggy's).
+	std::optional<float> reach() const;
 	// The wheels of what's driven here on the ground (sprint 84: they press
 	// loose ground, predicted here); none if nothing's driven.
 	std::vector<physics::World::Contact> drivenWheels() const;
@@ -216,7 +219,8 @@ private:
 	bool m_was_place = false; // right click held last step: each press is a kick
 	v3f m_set{ 0 };        // where it last put the player (BS): moved since, they were put elsewhere
 	std::map<u16, Mirror> m_mirrors;
-	std::map<u16, size_t> m_unweighed; // machines it can't weigh (its text's hash): said once
+	u64 m_crossed = 0; // ms: when what's driven last crossed a seam here (sprint 143)
+		std::map<u16, size_t> m_unweighed; // machines it can't weigh (its text's hash): said once
 	std::optional<std::pair<u16, float>> m_carrying;
 	std::optional<u16> m_grabbing;
 	// let go and still rolling: predicted here, corrected toward the server,

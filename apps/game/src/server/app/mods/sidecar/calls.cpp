@@ -7,6 +7,8 @@ namespace sidecar {
 namespace {
 std::vector<Host::Command> commandsOf(const mp::Value &set);
 void none(mp::Writer &w) { w.nil(); }
+// [x, y, z], or nil
+void position(mp::Writer &w, const std::optional<v3f> &at);
 }
 
 Calls::Calls(Opts o) :
@@ -51,14 +53,7 @@ std::function<void(mp::Writer &)> Calls::answer(const mp::Value &message)
 	}
 	case Call::PlayerPosition: {
 		const std::optional<v3f> at = m_host.position(arg(0).asString());
-		return [at](mp::Writer &w) {
-			if (!at)
-				return w.nil();
-			w.array(3);
-			w.number(at->X);
-			w.number(at->Y);
-			w.number(at->Z);
-		};
+		return [at](mp::Writer &w) { position(w, at); };
 	}
 	case Call::TimeSkip: {
 		const double seconds = arg(0).asNumber();
@@ -83,11 +78,38 @@ std::function<void(mp::Writer &)> Calls::answer(const mp::Value &message)
 			w.number(r->day_seconds);
 		};
 	}
+	case Call::PlayerPlace: {
+		const v3f to((f32)arg(1).asNumber(), (f32)arg(2).asNumber(), (f32)arg(3).asNumber());
+		std::string why = m_host.place(arg(0).asString(), to);
+		return [why = std::move(why)](mp::Writer &w) { w.string(why); };
+	}
+	case Call::WorldSpawn: {
+		const std::optional<v3f> at = m_host.spawn(arg(0).asString());
+		return [at](mp::Writer &w) { position(w, at); };
+	}
+	case Call::WorldGround: {
+		const std::optional<f32> y = m_host.ground(arg(0).asString(), (f32)arg(1).asNumber(), (f32)arg(2).asNumber());
+		return [y](mp::Writer &w) {
+			if (!y)
+				return w.nil();
+			w.number(*y);
+		};
+	}
 	}
 	throw mp::Error("no call " + std::to_string(call));
 }
 
 namespace {
+
+void position(mp::Writer &w, const std::optional<v3f> &at)
+{
+	if (!at)
+		return w.nil();
+	w.array(3);
+	w.number(at->X);
+	w.number(at->Y);
+	w.number(at->Z);
+}
 
 // [[path, description, usage, permission, [[arg, type, optional, options, description, suggest], …]], …]
 std::vector<Host::Command> commandsOf(const mp::Value &set)

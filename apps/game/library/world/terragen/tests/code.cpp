@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/world/terragen/tests/support.h"
+#include "library/world/terragen/src/planet/shape/flatland.h"
 
 // Codes produced by the page's encodeWorldCode (ui/src/worldgen/config.ts).
 TEST_CASE("DecodeDefaults")
@@ -153,4 +154,31 @@ TEST_CASE("LogExp")
 		REQUIRE(near(exp2(log2(v)), v, std::max<fix>(4, v / 2000)));
 	REQUIRE_EQ(fix(exp2(toFix(-40))), 0);
 	REQUIRE_EQ(fix(exp2(toFix(40))), fix(INT32_MAX));
+}
+
+// A flat world (planet/shape/flatland.h): its code's last byte, as the page's
+// encodeWorldCode writes it for relief "flat"; without it, the same code is a planet's.
+TEST_CASE("FlatWorld")
+{
+	const WorldCode planet = WorldCode::decode("TF27.ZmxhdA");
+	const WorldCode level = WorldCode::decode("TF27.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQE");
+	REQUIRE(planet.relief == Relief::Planet);
+	REQUIRE(level.relief == Relief::Flat);
+	REQUIRE(planet.grid_key != level.grid_key);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF27.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQA"), CodeError); // (a planet's is never written)
+	REQUIRE_THROWS_AS(WorldCode::decode("TF27.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQI"), CodeError);
+
+	// one level all the way round, dry, and still a climate: the poles colder than the equator
+	const World w(level);
+	std::set<Biome> biomes;
+	for (int32_t z = -level.size / 4 + 1; z < level.size / 4; z += level.size / 40)
+		for (int32_t x = 0; x < level.size; x += level.size / 16) {
+			const Place at = flat(w, x, z);
+			const Ground g = w.ground(at, w.sunlight(at, std::nullopt));
+			REQUIRE_EQ(g.terrain, flatland::BLOCKS);
+			REQUIRE(g.kind == Water::None);
+			biomes.insert(g.column.biome);
+		}
+	REQUIRE(biomes.size() > 2);
+	REQUIRE(yearly(w, flat(w, 0, 0)) > yearly(w, flat(w, 0, level.size / 4 - 64)));
 }

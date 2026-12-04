@@ -5,7 +5,7 @@
 
 namespace sidecar {
 
-constexpr u32 PROTOCOL = 8;
+constexpr u32 PROTOCOL = 11;
 constexpr int EXIT_RESTART = 75;
 
 enum class Op : u8 {
@@ -28,6 +28,9 @@ enum class Call : u8 {
 	PlayerPosition = 7,
 	TimeSkip = 8,
 	WorldTime = 9,
+	PlayerPlace = 10,
+	WorldSpawn = 11,
+	WorldGround = 12,
 };
 
 enum class Event : u8 {

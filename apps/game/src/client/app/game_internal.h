@@ -37,6 +37,7 @@ class FigureInspect;
 #include "src/client/app/shell/host/session.h"
 #include "src/shared/platform/online/host.h"
 #include "src/shared/platform/online/listed.h"
+#include "src/client/world/player/seat_keys.h"
 #endif
 
 /* DO NOT INCLUDE THIS FROM OUTSIDE GAME.CPP */
@@ -601,6 +602,7 @@ private:
 	{
 		u16 object;
 		f32 age; // s since the controls were last sent
+		SeatKeys keys;
 	};
 	std::optional<Driving> m_driving;
 	u16 m_get_in = 0; // F pressed on this machine, to sit in it

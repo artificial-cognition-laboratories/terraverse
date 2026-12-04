@@ -21,6 +21,7 @@
     "check:moves": "bun run stage && ../../.output/bin/terraverse --test-module TestMoves",
     "check:matter": "bash tests/checks/matter.sh",
     "check:vehicle": "bash tests/checks/vehicle.sh",
+    "check:aircraft": "bash tests/checks/aircraft.sh",
     "check:interact": "bash tests/checks/interact.sh",
     "check:far": "bash tests/checks/far.sh",
     "check:mods": "bash tests/checks/mods/check.sh",

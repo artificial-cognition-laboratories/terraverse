@@ -70,8 +70,8 @@ void choose(uint i)
 		if (hidden[h] == i)
 			return;
 	Plant p = plants[i];
-	if (p.species == NONE)
-		return; // (a free slot)
+	if (p.species >= uint(params[9].y))
+		return; // (a free slot: NONE; or one the species table hasn't, which would be read as garbage)
 	mat4 world = blocks[p.block] * mat4(p.local[0], p.local[1], p.local[2], p.local[3]);
 	Species s = species[p.species];
 	vec3 foot = world[3].xyz;

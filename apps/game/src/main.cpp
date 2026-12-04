@@ -37,6 +37,7 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/base/serialization.h" // SER_FMT_VER_HIGHEST_*
 #include "src/server/world/state/environment/serverenvironment.h"
+#include "src/shared/platform/system/realtime.h"
 #include "src/server/world/state/servermap.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/network/socket.h"
@@ -171,6 +172,7 @@ int main(int argc, char *argv[])
 		return code;
 #endif
 	int retval;
+	realtime::keepUnlimited();
 	debug_set_exception_handler();
 
 	g_logger.registerThread("Main");

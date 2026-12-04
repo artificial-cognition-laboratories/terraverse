@@ -68,41 +68,6 @@ std::string travelCommand(Server *server, RemotePlayer *player, const std::strin
 	return "travelling to " + w[0];
 }
 
-// /river: what the river you stand in is doing (the weather fills them, sprint 115).
-std::string riverCommand(Server *server, RemotePlayer *player, const std::string &)
-{
-	const v3f at = standing(player);
-	if (!terraWorld(server))
-		throw std::invalid_argument("this world has no rivers");
-	return terraRiverLine(server, at).value_or("no river or lake here");
-}
-
-// /rivers: a storm or a drought over the rivers round you, in place of the weather, so you
-// can watch them answer.
-std::string riversCommand(Server *server, RemotePlayer *player, const std::string &args)
-{
-	const v3f at = standing(player);
-	if (!terraWorld(server))
-		throw std::invalid_argument("this world has no rivers");
-	const double STORM = 8; // mm/h: a day of it is a big one (about 200 mm)
-	const std::vector<std::string> w = words(args);
-	if (w.size() == 1 && w[0] == "clear") {
-		terraForceRivers(server, at, 0, 0, 0);
-		return "the weather has the rivers again";
-	}
-	if (w.empty() || w.size() > 3 || (w[0] != "storm" && w[0] != "drought"))
-		throw std::invalid_argument("/rivers storm|drought [<hours> [<km>]] or /rivers clear");
-	const double hours = w.size() > 1 ? number(w[1], "hours") : 24;
-	const double km = w.size() > 2 ? number(w[2], "km") : 200;
-	if (hours <= 0 || km <= 0)
-		throw std::invalid_argument("hours and km must be over 0");
-	terraForceRivers(server, at, km, hours, w[0] == "storm" ? STORM : 0);
-	char line[160];
-	std::snprintf(line, sizeof line, "a %s over %g km for %g h: the rivers answer at the weather's next step (3 h)",
-			w[0].c_str(), km, hours);
-	return line;
-}
-
 } // namespace
 
 const std::vector<EngineCommand> &engineCommands()
@@ -111,11 +76,6 @@ const std::vector<EngineCommand> &engineCommands()
 		{ "travel", "<body> [<latitude> <longitude>]",
 			"Go to another body of the world (degrees; its equator when no place is given)",
 			"core:server", travelCommand },
-		{ "river", "", "What the river you stand in is doing: its flow, against its usual, its level and speed",
-			nullptr, riverCommand },
-		{ "rivers", "storm|drought [<hours> [<km>]] | clear",
-			"Bring a storm or a drought over the rivers round you, in place of the weather (default 24 h, 200 km)",
-			"core:server", riversCommand },
 	};
 	return commands;
 }

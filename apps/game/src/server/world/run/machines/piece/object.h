@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/server/world/run/machines/piece/piece.h"
+#include <optional>
 #include <string>
 
 class IGameDef;
@@ -18,7 +19,8 @@ class IGameDef;
 	Its id is its own and lasts (undo names it by it); its entity's object
 	id is only for now. Its text is "TFO1", the id, the design's and the
 	built piece's text; a piece's text from before (TFP1, TFP2) reads as
-	one built as designed. A catalogue part's is "TFO2", its item after its id.
+	one built as designed. A catalogue part's is "TFO3" (sprint 143), its item and its box
+	after its id: its cells are its item's, so they're not written (TFO2 wrote them, read past).
 */
 namespace piece {
 
@@ -30,8 +32,9 @@ u64 freshId();
 struct ObjectText
 {
 	std::optional<u64> id;
-	std::string form; // a catalogue part's item (TFO2), or none
+	std::string form; // a catalogue part's item (TFO2, TFO3), or none
 	std::string design, built;
+	std::optional<aabb3f> box; // a catalogue part's (TFO3): designed and built alike
 };
 ObjectText split(const std::string &text);
 
@@ -76,6 +79,7 @@ private:
 	u64 m_id;
 	std::string m_form;
 	Piece m_design, m_built;
+	std::optional<aabb3f> m_box; // a catalogue part's, as boxOf has it
 
 	// Its cells made its definition's.
 	void fill();

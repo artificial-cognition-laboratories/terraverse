@@ -4,6 +4,7 @@
 #include <cstdio>
 #include "src/server/world/run/machines/workshop/ground_read.h"
 #include "src/client/world/player/body.h"
+#include "src/server/world/run/machines/workshop/across.h"
 #include "src/client/world/player/getting_out.h"
 #include "library/movement/tuning.h"
 #include "src/shared/platform/system/profiler.h"
@@ -229,12 +230,12 @@ bool Body::ensureWorld()
 			// the seam open: walked into, it's carried across (Atlas::carry) as its
 			// middle reaches it. Solid, a capsule's side met it a radius short, a
 			// wall it kicked off, crossed only by a step long enough to get in
-			return [snap = std::move(*snap), ndef, atlas]() { return snap.boxes(ndef, atlas, workshop::Seam::Open); };
+			return [snap = std::move(*snap), ndef, atlas]() { return snap.parts(ndef, atlas, workshop::Seam::Open); };
 		}
 		std::vector<aabb3f> boxes;
 		if (!standIn(block, boxes))
 			return std::nullopt;
-		return [boxes = std::move(boxes)]() { return boxes; };
+		return [boxes = std::move(boxes)]() { return physics::GroundParts{ boxes, {} }; };
 	};
 	m_world = std::make_unique<physics::World>(opts);
 	if (m_carrying)
@@ -265,6 +266,13 @@ void Body::mirror(LocalPlayer &p)
 	int made = 0;
 	std::vector<DistanceSortedActiveObject> near;
 	m_client->getEnv().getActiveObjects(p.getPosition(), MIRRORED * BS, near);
+	// what they're in is theirs wherever it's drawn: over a seam this copy carries it (and them)
+	// a step before the server's word does, and the old grid's a world away in storage
+	// (sprint 143: dropped as out of range, it got them up mid-flight)
+	for (const std::optional<u16> &own : { m_driving, m_grabbing })
+		if (own && std::none_of(near.begin(), near.end(), [&](const DistanceSortedActiveObject &d) { return d.obj->getId() == *own; }))
+			if (ClientActiveObject *o = m_client->getEnv().getActiveObject(*own))
+				near.emplace_back(o, 0);
 	std::map<u16, GenericCAO *> seen;
 	for (const DistanceSortedActiveObject &d : near) {
 		auto *cao = dynamic_cast<GenericCAO *>(d.obj);
@@ -341,20 +349,35 @@ void Body::mirror(LocalPlayer &p)
 		if (grabbed) {
 			// toward where the server has it, as far on as the time its word
 			// took to come; a share each frame, or put there if far off
-			constexpr float LATE = 0.1f, SHARE = 0.05f, SNAP = 1.5f; // s; of the gap; nodes
+			constexpr float SHARE = 0.05f, SNAP = 1.5f; // of the gap; nodes
+			// (sprint 143: a plane at 30 m/s is 3 nodes on in the time the server's word takes:
+			// a fixed snap put it back every frame, a stutter and a knock from nothing. It's put
+			// only when it's further off than that time accounts for; nearer, eased.)
+			constexpr float BEHIND = 0.25f; // s a word can honestly be behind
 			const GenericCAO::Served &s_ = s->second->served();
+			// where it is now by the server's word: on from when that came, as well as the time it
+			// took (sprint 143: a fixed lead left it standing between words, ten a second, while
+			// a plane went on 4 nodes; pulled back each frame, it bounced at every word)
+			const float late = std::max(0.f, m_client->getRTT()) / 2
+					+ std::min(0.5f, (porting::getTimeMs() - s_.at) / 1000.f);
+			const float snap = SNAP + s_.velocity.getLength() / BS * BEHIND;
 			// what's wrong when they part (sprint 72: a car sank on one side
 			// while grabbed): both poses, its wheels and the ground under it,
 			// to the log, at most twice a second
 			const v3d here = m_world->pose(it->second.id).position, there = v3d::from(s_.position / BS);
-			if (!coasting && (here - there).getLength() > 0.2 && porting::getTimeMs() - m_parted_said > 500) {
+			if (!coasting && (here - there).getLength() > snap && porting::getTimeMs() - m_crossed > 1000 && porting::getTimeMs() - m_parted_said > 500) {
 				m_parted_said = porting::getTimeMs();
 				warningstream << "physics: the client's " << it->first << " is " << (here - there).getLength()
 						<< " nodes off the server's (" << there.X << "," << there.Y << "," << there.Z << "): "
 						<< m_world->describe(it->second.id) << std::endl;
 			}
-			m_world->correct(it->second.id, { v3d::from((s_.position + s_.velocity * LATE) / BS),
-					workshop::quatOf(s_.rotation) }, SHARE, SNAP);
+			// just over a seam, the server's word can still be from the grid before: a jump
+			// back across isn't taken for a while (it carries it too, a step or two on)
+			constexpr u64 CROSSING = 1000; // ms
+			const bool crossing = (here - there).getLength() > snap && porting::getTimeMs() - m_crossed < CROSSING;
+			if (!crossing)
+				m_world->correct(it->second.id, { v3d::from((s_.position + s_.velocity * late) / BS),
+						workshop::quatOf(s_.rotation) }, SHARE, snap);
 			// let go, it's this client's till the server has it still a while
 			// (sprint 72: drawn from the server's word as it rolled, it
 			// jittered); then the server's again
@@ -722,6 +745,21 @@ figure::Seat Body::seat() const
 	return { workshop::turned(turn, it->second.facing), workshop::turned(turn, v3f(0, 1, 0)) };
 }
 
+std::optional<float> Body::reach() const
+{
+	const auto it = m_driving ? m_mirrors.find(*m_driving) : m_mirrors.end();
+	if (it == m_mirrors.end())
+		return std::nullopt;
+	const v3f from = it->second.seat.value_or(it->second.extent.getCenter());
+	float most = 0;
+	const aabb3f &e = it->second.extent;
+	for (int i = 0; i < 8; i++) {
+		const v3f corner(i & 1 ? e.MaxEdge.X : e.MinEdge.X, i & 2 ? e.MaxEdge.Y : e.MinEdge.Y, i & 4 ? e.MaxEdge.Z : e.MinEdge.Z);
+		most = std::max(most, (corner - from).getLength());
+	}
+	return most;
+}
+
 void Body::steer(u16 object, const physics::Drive &drive)
 {
 	if (m_driving != object)
@@ -761,9 +799,14 @@ void Body::ride(LocalPlayer &p, float dtime)
 		return; // its machine's gone
 	m_moved = true;
 	m_behind += dtime;
+	const physics::World::Id driven = m_mirrors.at(*m_driving).id;
 	while (m_behind >= physics::STEP) {
+		const v3d was = m_world->pose(driven).position;
 		m_world->step(physics::STEP);
 		m_behind -= physics::STEP;
+		// over a seam as the server carries it, the same step (workshop/across.h)
+		if (m_atlas && workshop::across(*m_atlas, *m_world, driven, was))
+			m_crossed = porting::getTimeMs();
 	}
 	const Mirror &m = m_mirrors.at(*m_driving);
 	const physics::Pose pose = m_world->pose(m.id);

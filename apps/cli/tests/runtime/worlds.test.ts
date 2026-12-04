@@ -6,13 +6,28 @@ import { Handlers } from "../../src/runtime/api/handlers"
 import { Worlds } from "../../src/runtime/api/game/worlds"
 import { Players, type Player } from "../../src/runtime/api/game/players"
 
-// The engine played in memory: one player at `at`, whose time is `reading` there (null: seam).
-function setup(opts: { at: readonly number[] | null; reading: unknown[] | null }) {
+// The engine played in memory: one player at `at`, whose time is `reading` there (null: seam); a
+// world's spawn and its ground's height (null: none), and what placing answers ("" placed). Each
+// place asked for is kept in `placed`.
+function setup(opts: {
+    at: readonly number[] | null
+    reading: unknown[] | null
+    spawn?: readonly number[] | null
+    ground?: number | null
+    place?: string
+}) {
+    const placed: unknown[][] = []
     const memory = MemoryWire({
-        answer: (call) => {
+        answer: (call, args) => {
             if (call === Call["players.list"]) return ["@ana"]
             if (call === Call["player.position"]) return opts.at
             if (call === Call["world.time"]) return opts.reading
+            if (call === Call["world.spawn"]) return opts.spawn ?? null
+            if (call === Call["world.ground"]) return opts.ground ?? null
+            if (call === Call["player.place"]) {
+                placed.push([...args])
+                return opts.place ?? ""
+            }
             return null
         },
     })
@@ -25,7 +40,7 @@ function setup(opts: { at: readonly number[] | null; reading: unknown[] | null }
             players.step({ now: 0, dt: 0, happened: [] })
             fn(players.api.get("@ana")!)
         })
-    return { within: within }
+    return { within: within, placed: placed }
 }
 
 // a 1200 s day, 14:00, the sun up half of it: dawn at 06:00, dusk at 18:00
@@ -87,7 +102,36 @@ describe("Worlds", () => {
     test("what isn't wired says so", async () => {
         const { within } = setup({ at: [0, 0, 0], reading: AFTERNOON })
         await within(ana => {
-            expect(() => (ana.world as unknown as { spawn: unknown }).spawn).toThrow(expect.objectContaining({ code: "NOT_WIRED" }))
+            expect(() => (ana.world as unknown as { planet: unknown }).planet).toThrow(expect.objectContaining({ code: "NOT_WIRED" }))
+        })
+    })
+
+    test("a world's spawn and its ground, or why not", async () => {
+        const { within } = setup({ at: [0, 0, 0], reading: AFTERNOON, spawn: [5, 70, -2], ground: 63 })
+        await within(ana => {
+            expect(ana.world.spawn).toEqual([5, 70, -2])
+            expect(ana.world.ground(10, 20)).toBe(63)
+        })
+        const nowhere = setup({ at: [0, 0, 0], reading: AFTERNOON })
+        await nowhere.within(ana => {
+            expect(() => ana.world.spawn).toThrow(expect.objectContaining({ code: "NOT_PLACED" }))
+            expect(() => ana.world.ground(10, 20)).toThrow(expect.objectContaining({ code: "WRONG_WORLD" }))
+        })
+    })
+
+    test("placing someone asks the engine, and its no is a refusal", async () => {
+        const { within, placed } = setup({ at: [0, 0, 0], reading: AFTERNOON })
+        await within(ana => { ana.place([1, 2, 3], ana.world) })
+        expect(placed).toEqual([["@ana", 1, 2, 3]])
+        const seated = setup({ at: [0, 0, 0], reading: AFTERNOON, place: "@ana is in a seat: they need to get up first" })
+        await seated.within(ana => {
+            expect(() => ana.place([1, 2, 3])).toThrow("@ana is in a seat: they need to get up first")
+        })
+        // a position on another world than the one named
+        const moon = setup({ at: [0, 0, 0], reading: ["moon", 1, 1, 9, 1, "spring", 0] })
+        await moon.within(ana => {
+            const home = { name: "home" } as unknown as typeof ana.world
+            expect(() => ana.place([1, 2, 3], home)).toThrow(expect.objectContaining({ code: "WRONG_WORLD" }))
         })
     })
 })

@@ -56,6 +56,8 @@ export const CATEGORIES: Category[] = [
   ] },
   { id: "terrain", title: "LOD", group: "World", note: "How finely the world is drawn, land and plants alike: finer near you, coarser further off, in steps that each double. Your one control of how much is drawn.", options: [
     { key: "voxel_pixels", label: "Smallest voxel", note: "The fewest pixels a voxel is drawn across, near and far. Smaller is finer further out, and more work.", kind: "slider", min: 2, max: 16, step: 1, format: v => `${v} px`, terms: "lod level of detail terrain ground plants trees detail", applies: "rejoin" },
+    { key: "ground_steps", label: "Ground steps", note: "How much each small step in the ground shows its edge up close. Off is smooth slopes; far off they're smooth either way.", kind: "slider", min: 0, max: 100, step: 5, format: v => `${v}%`, terms: "voxel edges terrain shading" },
+    { key: "ground_voxel_tint", label: "Voxel shading", note: "How much each voxel of ground differs in brightness from its neighbours, so they read on flat ground.", kind: "slider", min: 0, max: 10, step: 1, format: v => v === 0 ? "Off" : `±${v}%`, terms: "voxel terrain variation" },
   ] },
   { id: "water", title: "Water", group: "World", note: "Water near you is simulated in columns, so it sloshes and carries wakes. Further out it's drawn flat.", options: [
     { key: "water_fine", label: "Simulated water", note: "Off draws all water flat, which is cheapest.", kind: "toggle", terms: "fine waves lod", applies: "rejoin" },

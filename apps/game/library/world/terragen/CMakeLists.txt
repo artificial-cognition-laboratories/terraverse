@@ -47,6 +47,7 @@ set(terragen_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/shape/erosion.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/shape/geology.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/shape/wear.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/shape/flatland.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/surface/craters.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/surface/lid.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/planet/surface/maria.cpp

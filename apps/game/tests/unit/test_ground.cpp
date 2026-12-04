@@ -42,6 +42,7 @@ public:
 	void testNaturalRockFollowsTheField();
 	void testADropMeetsAtOneHeight();
 	void testAPillarIsCutThrough();
+	void testSolidsAreTheField();
 };
 
 static TestGround g_test_instance;
@@ -63,6 +64,7 @@ void TestGround::runTests(IGameDef *gamedef)
 	TEST(testNaturalRockFollowsTheField);
 	TEST(testADropMeetsAtOneHeight);
 	TEST(testAPillarIsCutThrough);
+	TEST(testSolidsAreTheField);
 }
 
 namespace {
@@ -464,7 +466,7 @@ void TestGround::testFirstCutKeepsTheShape()
 }
 
 /*
-	A block's ground as physics stands on it (workshop::groundBoxes, which
+	A block's ground as physics stands on it (workshop::groundParts, which
 	reads each node once for the smoothing it does) is what the map says,
 	node by node: Map::getShapedBoxes, or a node's own boxes. A rough
 	hill of loose ground with stone in it, across blocks.
@@ -493,12 +495,14 @@ void TestGround::testBlockBoxesAsTheMapSays()
 						: (x * 3 + z) % 11 == 0 ? stone : dirt));
 
 	for (const v3s16 block : { v3s16(0, 0, 0), v3s16(0, -1, 0), v3s16(1, 0, 1) }) {
-		std::vector<aabb3f> got;
 		const auto t0 = std::chrono::steady_clock::now();
-		UASSERT(workshop::groundBoxes(map, ndef, block, got));
+		const std::optional<physics::GroundParts> parts = workshop::groundParts(map, ndef, block);
+		UASSERT(parts);
+		const std::vector<aabb3f> &got = parts->boxes;
 		const auto t1 = std::chrono::steady_clock::now();
 		// as it was read before: through the map, a node at a time
 		std::vector<aabb3f> want, nb;
+		size_t solids = 0; // natural ground's: met as its field is (sprint 144)
 		const v3s16 base = block * MAP_BLOCKSIZE;
 		auto whole = [&](v3s16 p) {
 			const ContentFeatures &f = ndef->get(map.getNode(p));
@@ -529,8 +533,11 @@ void TestGround::testBlockBoxesAsTheMapSays()
 					if (buried)
 						continue;
 					nb.clear();
+					std::optional<ground::Top> natural;
 					if (whole(p))
 						nb.push_back(aabb3f(v3f(-0.5f * BS), v3f(0.5f * BS)));
+					else if (!map.getShape(p) && (natural = map.groundTop(p)))
+						solids += natural->solids(natural->below > 0 ? ground::STEPS : 2 * ground::STEPS).size();
 					else if (!map.getShapedBoxes(p, nb))
 						n.getCollisionBoxes(ndef, &nb, n.getNeighbors(p, &map));
 					for (aabb3f b : nb) {
@@ -547,6 +554,8 @@ void TestGround::testBlockBoxesAsTheMapSays()
 		UTEST(got.size() == want.size(), "block (%d, %d, %d): %zu boxes, the map's %zu",
 				block.X, block.Y, block.Z, got.size(), want.size());
 		UASSERT(want.size() > 0);
+		UTEST(parts->solids.size() == solids, "block (%d, %d, %d): %zu solids, the map's %zu",
+				block.X, block.Y, block.Z, parts->solids.size(), solids);
 		for (size_t i = 0; i < want.size(); i++)
 			UASSERT(got[i].MinEdge.equals(want[i].MinEdge) && got[i].MaxEdge.equals(want[i].MaxEdge));
 	}
@@ -710,5 +719,28 @@ void TestGround::testAPillarIsCutThrough()
 		land.set(0, 0, h, true);
 		for (int y = 0; y < h; y++)
 			UASSERT(land.at(0, y, 0)); // (12 was whole cubes past REACH 8)
+	}
+}
+
+// What's met is the field, not its voxels (sprint 144): each point of each solid at the block's
+// base, or on the plane through the corners, within the ceiling; a field under the base, nothing.
+void TestGround::testSolidsAreTheField()
+{
+	struct Case { std::array<int, 4> corners; int ceiling; size_t solids; };
+	for (const Case &k : { Case{ { 4, 20, 4, 20 }, 32, 2 }, Case{ { -8, 8, -8, 8 }, 32, 2 },
+			Case{ { 0, 40, 0, 40 }, 32, 2 }, Case{ { -4, -2, -6, -1 }, 32, 0 }, Case{ { 8, 9, 7, 8 }, 16, 2 } }) {
+		ground::Top t{};
+		t.corners = k.corners;
+		const std::vector<std::vector<v3f>> solids = t.solids(k.ceiling);
+		UASSERTEQ(size_t, solids.size(), k.solids);
+		for (const std::vector<v3f> &points : solids) {
+			UASSERT(points.size() >= 6);
+			for (const v3f &p : points) {
+				const float x = p.X / BS + 0.5f, z = p.Z / BS + 0.5f, h = (p.Y / BS + 0.5f) * ground::STEPS;
+				UASSERT(x > -1e-4f && x < 1 + 1e-4f && z > -1e-4f && z < 1 + 1e-4f);
+				const float field = std::clamp(t.field(std::clamp(x, 0.f, 1.f), std::clamp(z, 0.f, 1.f)), 0.f, float(k.ceiling));
+				UTEST(std::fabs(h) < 1e-3f || std::fabs(h - field) < 1e-3f, "a point at %f, %f is %f high; the field's %f", x, z, h, field);
+			}
+		}
 	}
 }

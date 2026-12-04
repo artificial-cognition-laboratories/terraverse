@@ -71,3 +71,42 @@ export const coil = art.material({ matter: "steel", base: ["#5c1512", "#842019",
 export const black = art.material({ matter: "steel", base: ["#0c0d0f", "#15171a", "#202327", "#2e3237"], rough: 0.8, pattern: { blotch: 0.3 } })
 
 export const tail = art.material({ matter: "glass", base: ["#8e1d14", "#c8321f", "#e85a3c"], glow: true })
+
+/** An aircraft's skin: bare, brushed aluminium. */
+export const skin = art.material({
+    matter: "aluminium",
+    base: ["#5d6368", "#7b8287", "#989fa3", "#b3b9bc", "#cdd2d3", "#e2e5e4"],
+    rough: 0.3,
+    metal: 0.9,
+    pattern: { blotch: 0.2 },
+})
+
+/** Its trim: the deep ocean, painted over aluminium. */
+export const trim = art.material({
+    matter: "aluminium",
+    base: ["#0b1d2e", "#122b43", "#1a3c5c", "#245077", "#336891"],
+    worn: "#989fa3",
+    rough: 0.4,
+    metal: 0.3,
+    pattern: { blotch: 0.25 },
+})
+
+/** A propeller's blades: dark, their tips painted. */
+export const blade = art.material({ matter: "aluminium", base: ["#1a1c1f", "#26292d", "#33373c", "#43484e"], rough: 0.5, metal: 0.6 })
+export const tip = art.material({ matter: "aluminium", base: ["#8a5a10", "#b67a18", "#d99a2a", "#eab649"], rough: 0.5, metal: 0.3 })
+
+/** The jet's bands: chrome yellow, painted over aluminium. */
+export const band = art.material({
+    matter: "aluminium",
+    base: ["#6e5210", "#94701a", "#b88d26", "#d4a93a", "#e6c25a"],
+    worn: "#989fa3",
+    rough: 0.45,
+    metal: 0.3,
+    pattern: { blotch: 0.25 },
+})
+
+/** A canopy's glass. */
+export const canopy = art.material({ matter: "glass", base: ["#1c2a33", "#2a3d48", "#3e5663", "#5a7584"], rough: 0.1 })
+
+/** A jet's hot end: its tail pipe, burnt. */
+export const burnt = art.material({ matter: "steel", base: ["#1d1a19", "#2f2925", "#463a31", "#5e4b3c", "#7a6656"], rough: 0.6, metal: 0.7, pattern: { blotch: 0.4 } })

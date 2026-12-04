@@ -7,6 +7,7 @@
 #include "library/world/terragen/src/planet/climate/fertility.h"
 #include "library/world/terragen/src/planet/climate/water.h"
 #include "library/world/terragen/src/planet/shape/wear.h"
+#include "library/world/terragen/src/planet/shape/flatland.h"
 #include "library/world/terragen/src/planet/surface/craters.h"
 #include "library/world/terragen/src/planet/surface/maria.h"
 #include "library/world/terragen/src/planet/surface/lid.h"
@@ -102,6 +103,8 @@ std::shared_ptr<const Climate> climateKept(const WorldCode &c, const std::vector
 	return kept.get({ { c.processes.warming, c.temperature, c.humidity, c.tilt }, land }, [&] { return climate(c, land); });
 }
 
+std::shared_ptr<Grid> finish(const WorldCode &code, std::shared_ptr<Grid> g, std::optional<Step> &step);
+
 std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(const ErosionRound &)> *watch = nullptr)
 {
 	const Sphere &sphere = gridSphere();
@@ -125,6 +128,9 @@ std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(cons
 	thinCrust(code, *g);
 	shapeLid(code, *g);
 	crust::strike(code, *g);
+	const bool flat = code.relief == Relief::Flat;
+	if (flat)
+		flatland::lay(*g);
 
 	// The climate over the land as made (climate.h): where rain falls, which
 	// wears the land and feeds the rivers (a little everywhere, so every slope runs)
@@ -148,6 +154,10 @@ std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(cons
 
 	// The coasts the waves cut (coast.h), on the land the climate was made
 	// over: only coastal cells go, so its winds and rain still hold
+	if (flat) {
+		flatland::still(*g, rain);
+		return finish(code, g, step);
+	}
 	g->base = coast::cut(code, *g);
 	wear::scour(code, *g);
 	wear::erode(code, *g, rain, step, watch);
@@ -180,11 +190,19 @@ std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(cons
 
 	g->river_threshold = g->stream_threshold = water::riverThreshold(code);
 
-	// geology on the finished land: volcanoes, which cells their slopes
-	// reach, then provinces (lava fields need the volcanoes)
+	return finish(code, g, step);
+}
+
+// Geology on the finished land: volcanoes (none on a flat world), which cells
+// their slopes reach, then provinces (lava fields need the volcanoes)
+std::shared_ptr<Grid> finish(const WorldCode &code, std::shared_ptr<Grid> g, std::optional<Step> &step)
+{
+	const Sphere &sphere = gridSphere();
+	const size_t n = (size_t)sphere.size();
 	step.reset();
 	step.emplace(code.text, "geology");
-	g->volcanoes = volcanoes(code, *g);
+	if (code.relief != Relief::Flat)
+		g->volcanoes = volcanoes(code, *g);
 	{
 		const int64_t radius = radiusOf(code), cell = cellBlocksOf(code);
 		std::vector<std::vector<uint16_t>> reach(n);

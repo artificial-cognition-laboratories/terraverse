@@ -6,6 +6,7 @@ interact
 vehicle
 atlas-world
 atlas-land
+machine-seam
 atlas-seam   skip  .agents/jobs/atlas-seam-water.md  (water reads as air past 3 seams)
 atlas-debug
 atlas-dig

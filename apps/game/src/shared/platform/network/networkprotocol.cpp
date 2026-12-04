@@ -226,9 +226,16 @@
 	PROTOCOL VERSION 112 (Terraverse)
 		An item's definition ends with what it is as a machine's part, when it's one (sprint
 		142); a machine's text can hold such parts (TFO2). A player's stance can be sat (10). Only 112 is accepted on either side.
+	PROTOCOL VERSION 113 (Terraverse)
+		Flying (sprint 143): TOSERVER_DRIVE ends with the rudder and the throttle; a part can be a
+		propeller; a machine's text is TFM7, each joint with its control, and a catalogue part's
+		in it TFO3, its item and box without its cells; each item definition's a long string (voxels pass 64 KB). Only 113 is accepted on either side.
+	PROTOCOL VERSION 114 (Terraverse)
+		A catalogue part can be a jet (sprint 144): its definition ends with its thrust, when it's
+		one. Only 114 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 112;
+const u16 LATEST_PROTOCOL_VERSION = 114;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

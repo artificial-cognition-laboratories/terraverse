@@ -33,6 +33,7 @@ struct Design
 		v3f at;
 		v3s16 axis;
 		piece::Spring spring;
+		piece::Control control;
 	};
 	std::vector<Part> parts;
 	std::vector<Joint> joints;

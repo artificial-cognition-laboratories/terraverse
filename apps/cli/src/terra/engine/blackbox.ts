@@ -57,6 +57,9 @@ function cause(exit: Exit, box: string | null): string | null {
         if (now !== null && now > before)
             return `the kernel's out-of-memory killer took ${now - before} process(es) in its cgroup since the box was written: it ran out of memory`
     }
+    const limit = box ? field(box, "realtime limit") : null
+    if (exit.signal === "SIGKILL" && limit !== null)
+        return `SIGKILL, with a realtime limit of ${limit} µs on the process: likely the kernel's, which logs nothing (the engine's realtime.h); else systemd-oomd, a parent, or a kill -9`
     if (exit.signal === "SIGKILL")
         return "SIGKILL, and no out-of-memory kill counted in its cgroup: systemd-oomd (it kills whole groups), a parent, or a kill -9"
     if (exit.signal !== null) return "a crash: its report (crash-<time>.txt) is beside debug.txt, and the backtrace on its stderr"

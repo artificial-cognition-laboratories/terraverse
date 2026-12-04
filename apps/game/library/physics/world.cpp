@@ -3,7 +3,13 @@
 
 #include "library/physics/world.h"
 #include "library/physics/aero.h"
+#include "library/physics/air.h"
+#include "library/physics/flaps.h"
+#include "library/physics/ground.h"
+#include "library/physics/shapes.h"
 #include "library/physics/jolt.h"
+#include "library/physics/flight.h"
+#include "library/physics/hinges.h"
 #include "library/physics/vehicle.h"
 #include "src/shared/platform/system/profiler.h"
 #include "library/world/terragen/src/base/parallel.h"
@@ -59,6 +65,9 @@
 namespace physics {
 
 using namespace detail;
+using shapes::box;
+using shapes::compound;
+using shapes::volume;
 
 namespace {
 
@@ -129,70 +138,6 @@ void startJolt()
 	});
 }
 
-// Boxes as one shape: Jolt's compound wants two or more.
-RefConst<Shape> compound(std::vector<std::pair<Vec3, Ref<ShapeSettings>>> &parts, const JPH::Quat &turn = JPH::Quat::sIdentity())
-{
-	if (parts.size() == 1) {
-		RotatedTranslatedShapeSettings one(parts[0].first, turn, parts[0].second);
-		return made(one);
-	}
-	StaticCompoundShapeSettings all;
-	for (auto &[at, s] : parts)
-		all.AddShape(at, turn, s);
-	return made(all);
-}
-
-Ref<ShapeSettings> box(const aabb3f &b, float density)
-{
-	const Vec3 half = vec(b.getExtent() * 0.5f);
-	const float least = half.ReduceMin();
-	if (!(least > 0))
-		throw PhysicsError("physics: a box with no size");
-	// rounding its corners off by more than it is thick isn't allowed
-	auto *s = new BoxShapeSettings(half, std::min(0.01f, least * 0.5f));
-	s->SetDensity(density);
-	return s;
-}
-
-float volume(const aabb3f &b)
-{
-	const v3f e = b.getExtent();
-	return e.X * e.Y * e.Z;
-}
-
-// Boxes side by side that would make one box made one: first along x,
-// then those rows along z. The ground's 16³ blocks would be thousands of
-// boxes (shaped ground is each node in sixteenth slices), and a body
-// sliding over a seam between boxes can catch on its edge.
-void merge(std::vector<aabb3f> &boxes)
-{
-	constexpr float E = 1e-4f;
-	auto near = [](float a, float b) { return std::fabs(a - b) < E; };
-	// along axis `a`, boxes the same across the other two (`b`, `c`) joined end to end
-	auto along = [&](int a, int b, int c) {
-		std::sort(boxes.begin(), boxes.end(), [&](const aabb3f &p, const aabb3f &q) {
-			return std::tie(p.MinEdge[b], p.MinEdge[c], p.MaxEdge[b], p.MaxEdge[c], p.MinEdge[a])
-					< std::tie(q.MinEdge[b], q.MinEdge[c], q.MaxEdge[b], q.MaxEdge[c], q.MinEdge[a]);
-		});
-		std::vector<aabb3f> out;
-		for (const aabb3f &x : boxes) {
-			if (!out.empty()) {
-				aabb3f &last = out.back();
-				if (near(last.MinEdge[b], x.MinEdge[b]) && near(last.MaxEdge[b], x.MaxEdge[b])
-						&& near(last.MinEdge[c], x.MinEdge[c]) && near(last.MaxEdge[c], x.MaxEdge[c])
-						&& near(last.MaxEdge[a], x.MinEdge[a])) {
-					last.MaxEdge[a] = x.MaxEdge[a];
-					continue;
-				}
-			}
-			out.push_back(x);
-		}
-		boxes = std::move(out);
-	};
-	along(0, 1, 2);
-	along(2, 1, 0);
-}
-
 int blockOf(double node) { return (int)std::floor((node + 0.5) / BLOCK); }
 
 s64 key(v3s16 b)
@@ -219,6 +164,7 @@ struct World::Impl
 		std::vector<float> friction;
 		std::vector<float> masses;
 		std::vector<Aero> aero;
+		std::vector<Flap> flaps; // (sprint 143)
 		float mass = 0;
 	};
 	struct Rec
@@ -244,8 +190,9 @@ struct World::Impl
 		std::map<unsigned, Grip> grips; // grabbed, by who
 		Ref<GroupFilterTable> group;
 		std::vector<BodyID> bodies;      // live
-		std::vector<Ref<Constraint>> hinges;
+		std::vector<Ref<HingeConstraint>> hinges;
 		std::unique_ptr<Vehicle> vehicle; // live, not held: its wheels
+		std::unique_ptr<Flight> flight;   // live, not held: its controls and propellers
 		std::optional<Drive> drive;      // driven: so
 		Vec3 will_move = Vec3::sZero(), will_spin = Vec3::sZero(); // what its forces alone would make it, this step
 		bool expecting = false;
@@ -497,30 +444,6 @@ struct World::Impl
 		}
 	}
 
-	struct Ground
-	{
-		BodyID body; // invalid: nothing solid in it
-		int unused = 0;
-		std::future<RefConst<Shape>> making; // valid: its shape's being made on a worker
-		bool stale = false; // changed: its body stands in till the new shape's made
-	};
-	std::map<s64, Ground> ground;
-	// Shapes still being made for ground that's since changed or gone:
-	// waited for, never used (a worker reads `hulls`)
-	std::vector<std::future<RefConst<Shape>>> abandoned;
-	int making = 0; // shapes being made, abandoned ones too
-	// a block's boxes are read here (the map's this thread's), up to tens
-	// of ms in a forest: one block a step is read ahead, no more
-	int reads_ahead = 0; // this step's
-	// a block's shape took up to a quarter of a second (a forest's leaves,
-	// a hillside's hulls): made ahead on workers, where a character's going,
-	// so it's there when it's needed. What's needed now is waited for (the
-	// steps stay deterministic: ground is never late). Only so many at once
-	static constexpr int MAKING_AHEAD = 4;
-	// With Opts::read a read's the map's thread a copy, the rest a worker's: much more ahead
-	static constexpr int MAKING_AHEAD_SPLIT = 16, READS_AHEAD_SPLIT = 8;
-	enum class Want { NOW, AHEAD }; // NOW: built before it returns
-
 	struct Char
 	{
 		Ref<CharacterVirtual> c;
@@ -586,16 +509,16 @@ struct World::Impl
 	bool charGround(const Char &c)
 	{
 		const RVec3 p = c.to ? *c.to : c.c->GetPosition();
-		auto each = [&](const RVec3 &lo, const RVec3 &hi, Want want) {
+		auto each = [&](const RVec3 &lo, const RVec3 &hi, Ground::Want want) {
 			bool all = true; // every block's started that can be (one flying through needs the rest)
 			for (int x = blockOf(lo.GetX() - 2); x <= blockOf(hi.GetX() + 2); x++)
 				for (int y = blockOf(lo.GetY() - 2); y <= blockOf(hi.GetY() + 3); y++)
 					for (int z = blockOf(lo.GetZ() - 2); z <= blockOf(hi.GetZ() + 2); z++)
-						all = groundAt(v3s16(x, y, z), want) && all;
+						all = ground.at(v3s16(x, y, z), want) && all;
 			return all;
 		};
-		const bool here = each(p, p, Want::NOW);
-		reads_ahead = 0;
+		const bool here = each(p, p, Ground::Want::NOW);
+		ground.readAhead();
 		// half a second on, so it's made before it's stood in; no further
 		// than AHEAD_MOST (a placing far off, a teleport or one moved off a
 		// seam, is a speed of millions spread over a step: read ahead by it,
@@ -605,7 +528,7 @@ struct World::Impl
 		if (ahead.Length() > AHEAD_MOST)
 			ahead = ahead.Normalized() * AHEAD_MOST;
 		const RVec3 on = p + RVec3(ahead);
-		each(RVec3::sMin(p, on), RVec3::sMax(p, on), Want::AHEAD);
+		each(RVec3::sMin(p, on), RVec3::sMax(p, on), Ground::Want::AHEAD);
 		return here;
 	}
 
@@ -701,14 +624,6 @@ struct World::Impl
 			out.mass += mass;
 			out.masses.push_back(mass);
 			out.friction.push_back(rubs / mass);
-			std::vector<aabb3f> shape;
-			for (const Box &x : b.boxes)
-				shape.push_back(x.box);
-			Aero aero = aeroOf(shape, a.facing);
-			// a wheel rolls: it's no wing
-			if (b.round)
-				aero.surfaces.clear();
-			out.aero.push_back(std::move(aero));
 			if (b.round) {
 				const Round &r = *b.round;
 				const float v = core::PI * r.radius * r.radius * 2 * r.half_width;
@@ -723,6 +638,8 @@ struct World::Impl
 		for (const Hinge &h : a.hinges)
 			if (h.a >= a.bodies.size() || h.b >= a.bodies.size() || h.a == h.b)
 				throw PhysicsError("physics: a hinge between bodies it hasn't");
+		out.aero = airOf(a);
+		out.flaps = flapsOf(a, out.aero);
 		return out;
 	}
 
@@ -765,20 +682,8 @@ struct World::Impl
 			r.bodies.push_back(b);
 		}
 		for (const Hinge &h : r.source.hinges) {
-			HingeConstraintSettings s;
-			s.mSpace = EConstraintSpace::WorldSpace;
-			const Vec3 axis = (root.rotation * vec(h.axis)).Normalized();
-			s.mPoint1 = s.mPoint2 = root.position + RVec3(root.rotation * vec(h.anchor));
-			s.mHingeAxis1 = s.mHingeAxis2 = axis;
-			s.mNormalAxis1 = s.mNormalAxis2 = axis.GetNormalizedPerpendicular();
-			s.mMaxFrictionTorque = h.friction;
-			if (h.limit > 0) {
-				s.mLimitsMin = -h.limit;
-				s.mLimitsMax = h.limit;
-			}
-			Ref<Constraint> c = bi().CreateConstraint(&s, r.bodies[h.a], r.bodies[h.b]);
-			system.AddConstraint(c);
-			r.hinges.push_back(c);
+			r.hinges.push_back(hingeOf(bi(), h, root, r.bodies[h.a], r.bodies[h.b]));
+			system.AddConstraint(r.hinges.back());
 		}
 		r.tier = Tier::Live;
 		if (!r.held)
@@ -788,11 +693,16 @@ struct World::Impl
 	// Its wheels rolling, or not (it's held, or frozen).
 	void roll(Rec &r, bool on)
 	{
-		if (!on)
+		if (!on) {
 			r.vehicle.reset();
-		else if (!r.vehicle && !r.source.wheels.empty())
+			r.flight.reset();
+			return;
+		}
+		if (!r.vehicle && !r.source.wheels.empty())
 			r.vehicle = std::make_unique<Vehicle>(Vehicle::Opts{ system, r.bodies, r.source, r.built.masses,
-					r.built.mass, r.drive, opts.surface, Layer::TYRE });
+					r.built.mass, Flight::wheels(r.source, r.drive), opts.surface, Layer::TYRE });
+		if (!r.flight && Flight::flies(r.source))
+			r.flight = std::make_unique<Flight>(Flight::Opts{ system, r.bodies, r.source, r.hinges, opts.field });
 	}
 
 	// Its wheels' and hubs' bodies put where they are (they follow; they're touched).
@@ -823,7 +733,7 @@ struct World::Impl
 		r.rel = liveRelatives(r);
 		r.velocity = v3f(0);
 		roll(r, false);
-		for (Ref<Constraint> &c : r.hinges)
+		for (Ref<HingeConstraint> &c : r.hinges)
 			system.RemoveConstraint(c);
 		r.hinges.clear();
 		for (const BodyID &b : r.bodies) {
@@ -882,226 +792,33 @@ struct World::Impl
 			for (s16 x = lo.X; x <= hi.X; x++)
 				for (s16 y = lo.Y; y <= hi.Y; y++)
 					for (s16 z = lo.Z; z <= hi.Z; z++)
-						if (!groundAt(v3s16(x, y, z), Want::NOW)) // (an assembly that lacks it is frozen)
+						if (!ground.at(v3s16(x, y, z), Ground::Want::NOW)) // (an assembly that lacks it is frozen)
 							return false;
 		}
 		return true;
 	}
 
-	// The block built (if it isn't), kept a while longer; false: not
-	// loaded, or its shape's still being made. Changed ground stands as it
-	// was till its new shape's made (sprint 107: footprints and fills
-	// changed the block underfoot four times a second, and each time it
-	// was read and built again in the step, up to 50 ms)
-	bool groundAt(v3s16 block, Want want)
+	// The ground where a live assembly's going started on workers, as a character's is: so it's
+	// made before it's in it (sprint 144: a jet's takeoff roll at 90 m/s met a new block every few
+	// steps, each read and built in the step, on the client's frame; and driven, one not loaded
+	// yet was run into, to be found in when it came)
+	void lookAhead(Rec &r)
 	{
-		auto it = ground.find(key(block));
-		if (it == ground.end()) {
-			std::optional<Opts::GroundRead> read = readGround(block, want);
-			if (!read)
-				return false;
-			Ground &g = ground[key(block)];
-			if (want == Want::NOW) {
-				std::vector<aabb3f> boxes = (*read)();
-				if (!boxes.empty())
-					g.body = addGround(block, shapeOf(boxes));
-				return true;
-			}
-			// (a block started ahead but not needed yet: an empty entry
-			// marks it seen, its shape comes later)
-			make(g, std::move(*read));
-			return false;
-		}
-		Ground &g = it->second;
-		g.unused = 0;
-		if (g.stale && !g.making.valid()) {
-			if (std::optional<Opts::GroundRead> read = readGround(block, Want::AHEAD))
-				make(g, std::move(*read));
-			return true; // (unloaded since: it stays as it was)
-		}
-		if (!g.making.valid())
-			return true;
-		if ((want == Want::AHEAD || g.stale) && g.making.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
-			return g.stale;
-		making--;
-		RefConst<Shape> shape = g.making.get(); // (a worker's throw is rethrown here)
-		dropGround(g);
-		g.body = shape ? addGround(block, shape) : BodyID();
-		if (g.stale) {
-			g.stale = false;
-			// what may have stood on it looks again
-			for (auto &[id, r] : recs)
-				for (const BodyID &b : r.bodies)
-					bi().ActivateBody(b);
-		}
-		return true;
-	}
-
-	// A block's ground, to be worked out (the map's read here, this thread's).
-	// Only so much is read ahead a step; what's needed now always is. None:
-	// not read (not loaded, or not this step)
-	std::optional<Opts::GroundRead> readGround(v3s16 block, Want want)
-	{
-		const bool split = (bool)opts.read;
-		if (want == Want::AHEAD && (making >= (split ? MAKING_AHEAD_SPLIT : MAKING_AHEAD)
-				|| reads_ahead >= (split ? READS_AHEAD_SPLIT : 1)))
-			return std::nullopt;
-		if (want == Want::AHEAD)
-			reads_ahead++;
-		ScopeProfiler read(g_profiler, "Physics: ground read [us]", SPT_GRAPH_ADD, PRECISION_MICRO);
-		if (split)
-			return opts.read(block);
-		std::vector<aabb3f> boxes;
-		if (!opts.ground(block, boxes))
-			return std::nullopt;
-		return [boxes = std::move(boxes)]() { return boxes; };
-	}
-
-	// Its shape made on a worker, the read worked out there too (none: nothing solid's left in it)
-	void make(Ground &g, Opts::GroundRead read)
-	{
-		making++;
-		g.making = pool.run([this, read = std::move(read)]() {
-			TF_ZONE("Physics: ground shape");
-			std::vector<aabb3f> boxes = read();
-			return boxes.empty() ? RefConst<Shape>() : shapeOf(boxes);
-		});
-	}
-
-	// A block's ground leaves: its body, or the shape it was waiting for.
-	void forget(Ground &g)
-	{
-		dropGround(g);
-		if (g.making.valid())
-			abandoned.push_back(std::move(g.making));
-	}
-
-	void reap()
-	{
-		for (auto it = abandoned.begin(); it != abandoned.end();) {
-			if (it->wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-				making--;
-				it = abandoned.erase(it);
-			} else {
-				++it;
-			}
-		}
-	}
-
-	// Shaped ground (a slope, a wedge, a corner) comes as a node's worth of
-	// sixteenth slices: a staircase a wheel hops down. A node of slices
-	// whose hull is near enough what they fill is the hull (the slope that's
-	// drawn), and its slices are taken out; a node cut hollow keeps them.
-	// Each node's hull by its slices (sprint 85: a block's ground was built
-	// again with each change to it, a hull a sloped node, and smoothed sand
-	// is a few shapes many times): the hull, or none if its slices stay
-	std::unordered_map<std::string, Ref<ShapeSettings>> hulls;
-	std::mutex hulls_lock; // shapes are made on workers
-
-	void slopes(std::vector<aabb3f> &boxes, std::vector<std::pair<Vec3, Ref<ShapeSettings>>> &parts)
-	{
-		{
-			std::lock_guard lock(hulls_lock);
-			if (hulls.size() > 50000)
-				hulls.clear(); // a bound, not a policy: rebuilt as it's needed
-		}
-		// a 45° staircase of 16 steps overfills by 1/32 of a node
-		constexpr float OVERFILL = 0.06f;
-		std::map<std::tuple<int, int, int>, std::vector<size_t>> by_node;
-		for (size_t i = 0; i < boxes.size(); i++) {
-			const v3f c = boxes[i].getCenter();
-			by_node[{ (int)std::floor(c.X + 0.5f), (int)std::floor(c.Y + 0.5f), (int)std::floor(c.Z + 0.5f) }].push_back(i);
-		}
-		std::vector<bool> gone(boxes.size());
-		for (const auto &[n, in] : by_node) {
-			if (in.size() < 3)
-				continue; // a block, a slab, a step: boxes are its shape
-			const Vec3 at((float)std::get<0>(n), (float)std::get<1>(n), (float)std::get<2>(n));
-			// its slices from its centre, in 32nds (a sixteenth's half: box centres)
-			std::string key;
-			key.reserve(in.size() * 12);
-			for (size_t i : in) {
-				const aabb3f &b = boxes[i];
-				for (float v : { b.MinEdge.X - at.GetX(), b.MinEdge.Y - at.GetY(), b.MinEdge.Z - at.GetZ(),
-						b.MaxEdge.X - at.GetX(), b.MaxEdge.Y - at.GetY(), b.MaxEdge.Z - at.GetZ() })
-				{
-					const s16 q = s16(std::lround(v * 32)); // a box may run along a row of nodes
-					key.push_back(char(q & 0xff));
-					key.push_back(char(q >> 8));
-				}
-			}
-			{
-				std::lock_guard lock(hulls_lock);
-				if (auto hit = hulls.find(key); hit != hulls.end()) {
-					if (hit->second) {
-						parts.push_back({ at, hit->second });
-						for (size_t i : in)
-							gone[i] = true;
-					}
-					continue;
-				}
-			}
-			Array<Vec3> points;
-			float filled = 0;
-			for (size_t i : in) {
-				const aabb3f &b = boxes[i];
-				filled += volume(b);
-				for (int k = 0; k < 8; k++)
-					points.push_back(Vec3(k & 1 ? b.MaxEdge.X : b.MinEdge.X, k & 2 ? b.MaxEdge.Y : b.MinEdge.Y,
-							k & 4 ? b.MaxEdge.Z : b.MinEdge.Z) - at);
-			}
-			Ref<ConvexHullShapeSettings> hull = new ConvexHullShapeSettings(points, 0.f);
-			ShapeSettings::ShapeResult r = hull->Create();
-			// one that fills its hull is a box (or boxes) already: merged
-			// with its neighbours, it has no seams to catch on
-			const float hull_volume = r.HasError() ? 0 : r.Get()->GetVolume();
-			std::lock_guard lock(hulls_lock);
-			if (r.HasError() || hull_volume < filled + 1e-4f || hull_volume > filled + OVERFILL) {
-				hulls[key] = nullptr;
+		constexpr float SECONDS = 0.75f, MOST = 64; // (as charGround: far's a teleport, not a speed)
+		for (const BodyID &b : r.bodies) {
+			BodyLockRead lock(system.GetBodyLockInterfaceNoLock(), b);
+			const AABox box = lock.GetBody().GetWorldSpaceBounds();
+			Vec3 ahead = lock.GetBody().GetLinearVelocity() * SECONDS;
+			if (ahead.LengthSq() < 1)
 				continue;
-			}
-			hulls[key] = hull;
-			parts.push_back({ at, Ref<ShapeSettings>(hull) });
-			for (size_t i : in)
-				gone[i] = true;
+			if (ahead.Length() > MOST)
+				ahead = ahead.Normalized() * MOST;
+			const Vec3 lo = Vec3::sMin(box.mMin, box.mMin + ahead), hi = Vec3::sMax(box.mMax, box.mMax + ahead);
+			for (int x = blockOf(lo.GetX() - 2); x <= blockOf(hi.GetX() + 2); x++)
+				for (int y = blockOf(lo.GetY() - 2); y <= blockOf(hi.GetY() + 2); y++)
+					for (int z = blockOf(lo.GetZ() - 2); z <= blockOf(hi.GetZ() + 2); z++)
+						ground.at(v3s16(x, y, z), Ground::Want::AHEAD);
 		}
-		std::vector<aabb3f> kept;
-		for (size_t i = 0; i < boxes.size(); i++)
-			if (!gone[i])
-				kept.push_back(boxes[i]);
-		boxes = std::move(kept);
-	}
-
-	// A block's ground as one shape, from its boxes (not none). Made on a
-	// worker: touches nothing but `hulls`, under its lock
-	RefConst<Shape> shapeOf(std::vector<aabb3f> &boxes)
-	{
-		ScopeProfiler sp(g_profiler, "Physics: ground built [us]", SPT_GRAPH_ADD, PRECISION_MICRO);
-		std::vector<std::pair<Vec3, Ref<ShapeSettings>>> parts;
-		slopes(boxes, parts);
-		merge(boxes);
-		for (const aabb3f &b : boxes)
-			parts.push_back({ vec(b.getCenter()), box(b, 1000) });
-		return compound(parts);
-	}
-
-	BodyID addGround(v3s16 block, RefConst<Shape> shape)
-	{
-		BodyCreationSettings s(shape, RVec3(block.X * BLOCK, block.Y * BLOCK, block.Z * BLOCK),
-				JPH::Quat::sIdentity(), EMotionType::Static, Layer::GROUND);
-		s.mFriction = 0.7f;
-		const BodyID b = bi().CreateAndAddBody(s, EActivation::DontActivate);
-		if (b.IsInvalid())
-			throw PhysicsError("physics: too many bodies");
-		return b;
-	}
-
-	void dropGround(Ground &g)
-	{
-		if (g.body.IsInvalid())
-			return;
-		bi().RemoveBody(g.body);
-		bi().DestroyBody(g.body);
 	}
 
 	double nearest(const v3d &p) const
@@ -1124,6 +841,7 @@ struct World::Impl
 	// Which assemblies are Live, and the ground round those that are.
 	void tiers()
 	{
+		ground.readAhead(); // (the assemblies' own share of reading ahead, a step)
 		for (auto &[id, r] : recs) {
 			const v3d at = r.tier == Tier::Live ? livePose(r).position : r.pose.position;
 			const double d = nearest(at);
@@ -1146,17 +864,11 @@ struct World::Impl
 				const bool grounded = needs(r, unused);
 				if (!handled && (!grounded || (d > opts.freeze && r.settled && asleep(r))))
 					freeze(r);
+				else
+					lookAhead(r);
 			}
 		}
-		reap();
-		for (auto it = ground.begin(); it != ground.end();) {
-			if (++it->second.unused > 120) { // two seconds needed by nothing
-				forget(it->second);
-				it = ground.erase(it);
-			} else {
-				++it;
-			}
-		}
+		ground.sweep();
 	}
 
 	// Carried: pulled toward where it's to be (and turned to its turn) as
@@ -1205,6 +917,11 @@ struct World::Impl
 		for (auto &[id, r] : recs) {
 			if (r.tier != Tier::Live || r.held)
 				continue;
+			// each surface as its flaps bend it, by how they've turned
+			std::vector<physics::Quat> turns;
+			for (const BodyID &b : r.bodies)
+				turns.push_back(qout(bi().GetRotation(b)));
+			const std::vector<std::vector<Bend>> bends = bendsOf(r.built.flaps, r.built.aero, turns);
 			for (size_t k = 0; k < r.bodies.size(); k++) {
 				const BodyID &b = r.bodies[k];
 				// a wheel's weight is its root's (wheeled::mass)
@@ -1215,46 +932,20 @@ struct World::Impl
 				const float mass = 1 / std::max(1e-6f, body.GetMotionProperties()->GetInverseMass());
 				const Vec3 v = body.GetLinearVelocity();
 				const Here h = opts.field(rout(body.GetCenterOfMassPosition()), out(v));
-				const RMat44 frame = body.GetWorldTransform();
-				const Mat44 turn = frame.GetRotation();
 				const Aero &aero = r.built.aero[k];
 				// the air's push, each where it acts
-				std::vector<std::pair<Vec3, RVec3>> pushes;
-				if (h.air > 0) {
-					const float q = 0.5f * h.air;
-					for (int axis = 0; axis < 3; axis++) {
-						const RVec3 p = frame * vec(aero.centre[axis]);
-						const Vec3 d = turn.GetColumn3(axis);
-						const float along = body.GetPointVelocity(p).Dot(d);
-						if (along != 0)
-							pushes.push_back({ d * (-q * aero.shown[axis] * std::abs(along) * along), p });
-					}
-					for (const Surface &s : aero.surfaces) {
-						const RVec3 p = frame * vec(s.at);
-						const Vec3 n = turn.Multiply3x3(vec(s.normal)), c = turn.Multiply3x3(vec(s.chord));
-						const Vec3 at = body.GetPointVelocity(p);
-						// the flow across its span
-						const float vc = at.Dot(c), vn = at.Dot(n);
-						const float vv = vc * vc + vn * vn;
-						if (vv < 0.01f)
-							continue;
-						const Coefficients k2 = coefficients(s, std::atan2(-vn, vc));
-						const Vec3 along = (c * vc + n * vn) / std::sqrt(vv);
-						const Vec3 up = (n - along * vn / std::sqrt(vv)).NormalizedOr(n);
-						pushes.push_back({ (up * k2.lift - along * k2.drag) * (q * vv * s.area), p });
-					}
-				}
+				const std::vector<air::Push> pushes = h.air > 0 ? air::on(body, aero, bends[k], 0.5f * h.air) : std::vector<air::Push>{};
 				// a light thing in fast air stops, it doesn't go backward, in a step
 				Vec3 total = Vec3::sZero();
-				for (const auto &[f, p] : pushes)
-					total += f;
+				for (const air::Push &p : pushes)
+					total += p.force;
 				const float most = mass * std::max(v.Length(), 1.f) / (float)STEP;
 				const float scale = std::min(1.f, most / std::max(total.Length(), 1e-6f));
 				const Vec3 weight = vec(h.gravity) * mass;
 				lock.ReleaseLock();
 				bi().AddForce(b, weight, EActivation::DontActivate);
-				for (const auto &[f, p] : pushes)
-					bi().AddForce(b, f * scale, p, EActivation::DontActivate);
+				for (const air::Push &p : pushes)
+					bi().AddForce(b, p.force * scale, p.at, EActivation::DontActivate);
 			}
 		}
 	}
@@ -1413,6 +1104,8 @@ struct World::Impl
 				grip(r);
 			if (r.tier == Tier::Live && !r.held)
 				follow(r);
+			if (r.flight)
+				r.flight->fly(r.drive, (float)STEP);
 			if (r.tier != Tier::Live || !r.held || !r.target)
 				continue;
 			const Placed root{ rvec(r.target->position), quat(r.target->rotation) };
@@ -1424,29 +1117,43 @@ struct World::Impl
 		}
 	}
 
-	// where ground's shapes are made (make): last, so it's gone before what its work reads
-	threading::Pool pool{ { "Physics ground", 2 } };
+	// last: its workers are done and its bodies gone before the system they're in
+	Ground ground{ { .world = opts, .bodies = bi(), .layer = Layer::GROUND, .wake = [this] {
+		for (auto &[id, r] : recs)
+			for (const BodyID &b : r.bodies)
+				bi().ActivateBody(b);
+	} } };
 };
+
+std::vector<Aero> airOf(const Assembly &a)
+{
+	std::vector<std::vector<aabb3f>> shapes;
+	for (const Body &b : a.bodies) {
+		shapes.emplace_back();
+		for (const Box &x : b.boxes)
+			shapes.back().push_back(x.box);
+	}
+	std::vector<Aero> out = aeroOf(shapes, a.facing);
+	// a wheel rolls: it's no wing
+	for (size_t k = 0; k < a.bodies.size(); k++)
+		if (a.bodies[k].round)
+			out[k].surfaces.clear();
+	return out;
+}
 
 Balance balanceOf(const Assembly &a)
 {
 	Balance out;
 	v3f moment(0);
-	std::vector<Aero> aeros;
-	for (const Body &b : a.bodies) {
-		std::vector<aabb3f> shape;
+	for (const Body &b : a.bodies)
 		for (const Box &x : b.boxes) {
 			const float kg = x.box.getVolume() * x.density;
 			out.mass += kg;
 			moment += x.box.getCenter() * kg;
-			shape.push_back(x.box);
 		}
-		if (!b.round)
-			aeros.push_back(aeroOf(shape, a.facing));
-	}
 	if (out.mass > 0)
 		out.mass_at = moment / out.mass;
-	out.lifts = centreOfLift(aeros, v3f(0, 1, 0), out.lift_at);
+	out.lifts = centreOfLift(airOf(a), v3f(0, 1, 0), out.lift_at);
 	return out;
 }
 
@@ -1469,10 +1176,6 @@ World::~World()
 {
 	for (auto &[id, r] : m->recs)
 		m->freeze(r);
-	for (auto &[k, g] : m->ground)
-		m->forget(g);
-	for (auto &f : m->abandoned)
-		f.wait(); // (they read the hulls, gone with us)
 	m->chars.clear();
 }
 
@@ -1999,9 +1702,7 @@ std::string World::describe(Id id) const
 			const v3s16 block(std::floor(c.GetX() / 16), std::floor(c.GetY() / 16), std::floor(c.GetZ() / 16));
 			if (!seen.insert(key(block)).second)
 				continue;
-			auto it = m->ground.find(key(block));
-			os << " | ground " << block.X << "," << block.Y << "," << block.Z << ": "
-					<< (it == m->ground.end() ? "not built" : it->second.body.IsInvalid() ? "empty" : "built");
+			os << " | ground " << block.X << "," << block.Y << "," << block.Z << ": " << m->ground.state(block);
 		}
 	}
 	return os.str();
@@ -2025,12 +1726,14 @@ void World::drive(Id id, std::optional<Drive> drive)
 		drive->forward = clamped(drive->forward, -1);
 		drive->right = clamped(drive->right, -1);
 		drive->brake = clamped(drive->brake, 0);
+		drive->rudder = clamped(drive->rudder, -1);
+		drive->throttle = clamped(drive->throttle, 0);
 	}
 	// a driver come or gone: its wheels made again (they steer only for one)
 	const bool remade = r.drive.has_value() != drive.has_value();
 	r.drive = drive;
 	r.settled = false;
-	if (r.tier == Tier::Frozen && drive && (drive->forward != 0 || drive->right != 0))
+	if (r.tier == Tier::Frozen && drive && (drive->forward != 0 || drive->right != 0 || drive->throttle != 0))
 		m->wake(id, r);
 	if (r.tier != Tier::Live || r.held)
 		return;
@@ -2039,7 +1742,7 @@ void World::drive(Id id, std::optional<Drive> drive)
 		m->roll(r, true);
 	} else {
 		if (r.vehicle)
-			r.vehicle->drive(drive);
+			r.vehicle->drive(Flight::wheels(r.source, drive));
 	}
 }
 
@@ -2067,25 +1770,36 @@ void World::correct(Id id, const Pose &to, float share, float snap)
 				(turn * p.rotation).Normalized(), EActivation::DontActivate);
 	}
 }
+void World::shift(Id id, const v3d &to, float turn)
+{
+	Impl::Rec &r = m->rec(id);
+	// x toward z is a turn the other way about +y, as Jolt reckons it
+	const JPH::Quat about = JPH::Quat::sRotation(Vec3::sAxisY(), -turn);
+	const auto turned = [&](const physics::Pose &p) {
+		return physics::Pose{ to, qout((about * quat(p.rotation)).Normalized()) };
+	};
+	const v3d from = r.tier == Tier::Live ? rout(m->placed(r.bodies[0]).position) : r.pose.position;
+	if (r.target) // held or carried: where it's going, as it's moved
+		r.target = physics::Pose{ to + v3d::from(out(about * vec(v3f::from(r.target->position - from)))), qout((about * quat(r.target->rotation)).Normalized()) };
+	if (r.tier != Tier::Live) {
+		r.pose = turned(r.pose);
+		r.velocity = out(about * vec(r.velocity));
+		return;
+	}
+	const Placed root = m->placed(r.bodies[0]);
+	const RVec3 there = rvec(to);
+	for (const BodyID &b : r.bodies) {
+		const Placed p = m->placed(b);
+		m->bi().SetPositionAndRotation(b, there + RVec3(about * Vec3(p.position - root.position)), (about * p.rotation).Normalized(),
+				EActivation::DontActivate);
+		m->bi().SetLinearAndAngularVelocity(b, about * m->bi().GetLinearVelocity(b), about * m->bi().GetAngularVelocity(b));
+	}
+	r.pose = turned(r.pose);
+}
+
 bool World::held(Id id) const { return m->rec(id).held; }
 
-void World::groundChanged(v3s16 block)
-{
-	auto it = m->ground.find(key(block));
-	if (it == m->ground.end())
-		return;
-	// made again on a worker, the old standing in till then
-	Impl::Ground &g = it->second;
-	if (g.making.valid()) {
-		if (!g.stale) { // never built: started again from scratch
-			m->forget(g);
-			m->ground.erase(it);
-			return;
-		}
-		m->abandoned.push_back(std::move(g.making));
-	}
-	g.stale = true;
-}
+void World::groundChanged(v3s16 block) { m->ground.changed(block); }
 
 // a server steps every 0.09 s by default (5–6 of ours): up to a fifth of
 // a second is caught up, more is dropped
@@ -2200,6 +1914,16 @@ std::vector<Relative> World::relatives(Id id) const
 	std::vector<Relative> all = r.tier == Tier::Live ? m->liveRelatives(r) : r.rel;
 	all.erase(all.begin());
 	return all;
+}
+
+std::function<std::optional<GroundParts>(v3s16 block)> boxed(std::function<bool(v3s16 block, std::vector<aabb3f> &boxes)> fill)
+{
+	return [fill = std::move(fill)](v3s16 block) -> std::optional<GroundParts> {
+		GroundParts parts;
+		if (!fill(block, parts.boxes))
+			return std::nullopt;
+		return parts;
+	};
 }
 
 size_t World::groundBlocks() const { return m->ground.size(); }

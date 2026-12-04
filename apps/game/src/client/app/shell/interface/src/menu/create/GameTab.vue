@@ -1,19 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import PixelIcon from "../../game/PixelIcon.vue"
-import { Button, Field, IconChoice, Monogram, Section, Segmented, Slider } from "../../kit/index.ts"
+import { Button, Field, IconChoice, Section, Segmented, Slider } from "../../kit/index.ts"
 import { DEFAULTS, EARTH_RADIUS, SIZES, WORLD_PRESETS, type WorldConfig } from "../../worldgen/config.ts"
 import { worldName } from "../../worldgen/names.ts"
-import { matching, STYLE_CHOICES, type WorldDraftHandle } from "./draft.ts"
+import { STYLE_CHOICES, type WorldDraftHandle } from "./draft.ts"
 import { body as bodyOf } from "../../system/model.ts"
-import { RULE_PRESETS } from "./rules.ts"
 import SeedField from "./SeedField.vue"
-import Experiences from "./Experiences.vue"
-import { experience } from "./experiences.ts"
+import { EXPERIENCES } from "./experiences.ts"
 
 const props = defineProps<{ draft: WorldDraftHandle }>()
-const emit = defineEmits<{ mods: []; browse: [] }>()
-const worldMods = computed(() => [...experience(props.draft.mode).mods, ...props.draft.mods])
+const MODE_OPTIONS = EXPERIENCES.map((e) => ({ value: e.id, label: e.title }))
+const modeNote = computed(() => EXPERIENCES.find((e) => e.id === props.draft.mode)!.description)
 
 const DICE = ["KKKKKKK", "K.....K", "K.K...K", "K..K..K", "K...K.K", "K.....K", "KKKKKKK"] as const
 const LAND_ICONS = {
@@ -21,6 +19,7 @@ const LAND_ICONS = {
     archipelago: ["BBBBBBBBB", "BLBBBBLBB", "BLLBBBBBB", "BBBBLLBBB", "BBLBBBBLB", "BBBBBLBBB", "BBBBBBBBB"],
     pangaea: ["BBBBBBBBB", "BBBLLLBBB", "BBLLLLLBB", "BLLLLLLBB", "BBLLLLLBB", "BBBLLLBBB", "BBBBBBBBB"],
     highlands: ["BBBBBBBBB", "BBBMMBBBB", "BBMLMMBBB", "BMLMMLMBB", "BBLLMLBBB", "BBBLLBBBB", "BBBBBBBBB"],
+    flat: ["GGGGGGGGG", "GGGGGGGGG", "DDDDDDDDD", "DDDDDDDDD", "SSSSSSSSS", "SSSSSSSSS", "SSSSSSSSS"],
     waterworld: ["BBBBBBBBB", "BBBBBBBBB", "BBBLBBBBB", "BBLLBBBBB", "BBBBBBLBB", "BBBBBBBBB", "BBBBBBBBB"],
 } as const
 const LAND_OPTIONS = WORLD_PRESETS.map((preset) => ({
@@ -29,20 +28,18 @@ const LAND_OPTIONS = WORLD_PRESETS.map((preset) => ({
     rows: LAND_ICONS[preset.id],
     palette: { B: "#17416a", L: "#6caa73", M: "#bec8bd" },
 }))
+// flat stands beside the shapes: the same question (what's the ground like), answered by the relief, not the land
+const FLAT = "flat" as const
+const SHAPE_OPTIONS = [...LAND_OPTIONS, { id: FLAT, label: "Flat", rows: LAND_ICONS.flat, palette: { G: "#6caa73", D: "#7a5a3a", S: "#6b7078" } }]
 const LAND_KEYS = ["continents", "land", "coast", "mountains", "roughness", "temperature", "humidity", "rivers", "caves", "ores"] as const
 const nameTaken = computed(() => props.draft.taken.some((n) => n.toLowerCase() === props.draft.name.trim().toLowerCase()))
-const style = computed({
-    get: () => matching(RULE_PRESETS.map((p) => ({ id: p.id, values: p.rules })), props.draft.rules),
-    set: (id) => {
-        const preset = RULE_PRESETS.find((p) => p.id === id)
-        if (preset) Object.assign(props.draft.rules, preset.rules)
-    },
-})
-const styleNote = computed(() => RULE_PRESETS.find((p) => p.id === style.value)?.note ?? "Your own mix of survival rules")
 const land = computed({
-    get: () => WORLD_PRESETS.find((preset) => LAND_KEYS.every((key) =>
+    get: () => props.draft.config.relief === "flat" ? FLAT : WORLD_PRESETS.find((preset) => LAND_KEYS.every((key) =>
         Math.abs(props.draft.config[key] - ((preset.values as Partial<WorldConfig>)[key] ?? DEFAULTS[key])) < 0.005))?.id ?? null,
     set: (id) => {
+        props.draft.spawn = null
+        if (id === FLAT) { props.draft.config.relief = "flat"; return }
+        props.draft.config.relief = "planet"
         const preset = WORLD_PRESETS.find((p) => p.id === id)
         if (!preset) return
         const reset = Object.fromEntries(LAND_KEYS.map((key) => [key, DEFAULTS[key]])) as Pick<WorldConfig, typeof LAND_KEYS[number]>
@@ -50,7 +47,7 @@ const land = computed({
         props.draft.spawn = null
     },
 })
-const landNote = computed(() => WORLD_PRESETS.find((p) => p.id === land.value)?.note ?? "A custom land shape")
+const landNote = computed(() => land.value === FLAT ? "level ground all the way round: still a planet, with its seasons and climate" : WORLD_PRESETS.find((p) => p.id === land.value)?.note ?? "A custom land shape")
 
 const SYSTEM_OPTIONS = STYLE_CHOICES.map((style) => ({ value: style.id, label: style.label }))
 const systemNote = computed(() => STYLE_CHOICES.find((style) => style.id === props.draft.config.style)?.note ?? "Our own system, as it comes.")
@@ -107,22 +104,13 @@ const sizeNote = computed(() => {
             <SeedField :draft="draft" />
         </Section>
 
-        <Section title="How you play">
-            <Experiences v-model="draft.mode" @browse="emit('browse')" />
-            <div v-if="draft.mode === 'survival'" class="style-block">
-                <span class="sub-label">Survival style</span>
-                <Segmented v-model="style" :options="RULE_PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))" />
-                <p class="choice-note">{{ styleNote }}</p>
-            </div>
-            <button class="mods" type="button" @click="emit('mods')">
-                <span class="stack"><Monogram v-for="name in worldMods.slice(0, 4)" :key="name" :name="name" :size="24" /></span>
-                <span class="mods-copy"><strong>Mods</strong><small>{{ worldMods.length }} in this world{{ draft.mods.length ? ` · ${draft.mods.length} added by you` : "" }}</small></span>
-                <span class="go">Change »</span>
-            </button>
+        <Section title="Mode">
+            <Segmented v-model="draft.mode" :options="MODE_OPTIONS" />
+            <p class="choice-note">{{ modeNote }}</p>
         </Section>
 
         <Section title="Planet shape">
-            <IconChoice v-model="land" label="Land preset" :options="LAND_OPTIONS" :columns="5" layout="stacked" />
+            <IconChoice v-model="land" label="Land preset" :options="SHAPE_OPTIONS" :columns="3" layout="stacked" />
             <p class="choice-note">{{ landNote }}</p>
         </Section>
 
@@ -134,7 +122,7 @@ const sizeNote = computed(() => {
         <Section title="Solar system">
             <Segmented v-model="draft.config.style" :options="SYSTEM_OPTIONS" />
             <p class="choice-note">{{ systemNote }}</p>
-            <p v-if="draft.config.bodies" class="choice-note">You've changed this system, so it stays as it is when the seed or style changes. Orbit can put it back.</p>
+            <p v-if="draft.config.bodies" class="choice-note">You've changed this system, so it stays as it is when the seed or style changes. World · System can put it back.</p>
             <p class="choice-note">You start on {{ startOn }}.</p>
         </Section>
     </div>
@@ -148,14 +136,4 @@ const sizeNote = computed(() => {
 .start-intro h2 { margin: 0; font: 18px var(--font-display); text-transform: uppercase; }
 .taken { color: var(--danger); font-size: 11px; }
 .choice-note { margin: -5px 0 0; min-height: 16px; color: var(--ink-dim); font-size: 11px; }
-.style-block { display: grid; gap: 10px; }
-.mods { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--stone-3); border-radius: var(--radius); background: none; color: var(--ink); text-align: left; }
-.mods:hover { border-color: var(--accent-lo); }
-.stack { display: flex; }
-.stack > * + * { margin-left: -8px; }
-.mods-copy { display: grid; gap: 2px; min-width: 0; }
-.mods-copy strong { font: 11px var(--font-display); text-transform: uppercase; }
-.mods-copy small { color: var(--ink-faint); font-size: 10px; }
-.go { color: var(--accent-hi); font: 10px var(--font-display); text-transform: uppercase; white-space: nowrap; }
-.sub-label { color: var(--ink-dim); font-size: 11px; }
 </style>

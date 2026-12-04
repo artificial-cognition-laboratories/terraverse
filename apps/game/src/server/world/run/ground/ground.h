@@ -128,6 +128,11 @@ struct Top
 	// What's stood on: a box from the block's base up to the columns, one
 	// a rectangle of one height; node coordinates (from its centre, BS).
 	void boxes(std::vector<aabb3f> &out) const;
+	// What's met, as the field is (sprint 144: the voxels' sixteenth steps were kerbs a wheel
+	// was thrown by): under each of its two triangles, from the block's base up to the plane
+	// through its corners, within 0..`ceiling` sixteenths. Each a convex solid, as its corners'
+	// points; node coordinates (from its centre, BS). None where the field's under the base.
+	std::vector<std::vector<v3f>> solids(int ceiling) const;
 	// The columns as sixteenths of the block's own cell (layer 0) or of the
 	// cell above it (1): what it's cut from, the first time it's cut.
 	shape::Shape shape(int layer) const;

@@ -306,6 +306,8 @@ void set_default_settings()
 	settings->setDefault("smooth_lighting", "true");
 	// Terraverse (sprint 85): cut and smoothed ground drawn in sixteenths
 	// within the first, quarters to the second, whole nodes past it (nodes)
+	settings->setDefault("ground_steps", "35"); // % of a gentle step's side shade kept where it's big enough to see (ground_march)
+	settings->setDefault("ground_voxel_tint", "3"); // ± % each column's brightness differs, so the voxels read on flat ground
 	settings->setDefault("voxel_pixels", "4"); // the smallest a voxel's drawn, px: how fine the world is drawn (detail/sight.h)
 	// Terraverse: water run as columns: sixteenths and quarters, nodes round the camera
 	settings->setDefault("water_fine", "true");

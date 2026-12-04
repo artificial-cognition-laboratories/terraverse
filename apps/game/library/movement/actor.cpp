@@ -26,7 +26,7 @@ Actor::Actor(Boxes boxes, const v3d &foot, std::vector<Cue> cues, const figure::
 {
 	physics::World::Opts opts;
 	opts.field = [](const v3d &, const v3f &) { return physics::Here{ v3f(0, -GRAVITY, 0), AIR }; };
-	opts.ground = [this](v3s16 block, std::vector<aabb3f> &out) {
+	opts.ground = physics::boxed([this](v3s16 block, std::vector<aabb3f> &out) {
 		std::vector<aabb3f> node;
 		for (s16 x = 0; x < physics::BLOCK; x++)
 			for (s16 y = 0; y < physics::BLOCK; y++)
@@ -42,7 +42,7 @@ Actor::Actor(Boxes boxes, const v3d &foot, std::vector<Cue> cues, const figure::
 					}
 				}
 		return true;
-	};
+	});
 	m_world = std::make_unique<physics::World>(opts);
 	const auto solidAt = [this](v3s16 n) { return solid(n); };
 	Mover::Opts mover{ *m_world, solidAt, solidAt,

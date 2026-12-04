@@ -4,7 +4,7 @@
 // A frame is a u32 (little endian) length, then a MessagePack array [op, id, payload].
 // id is 0 when no answer is wanted.
 
-export const PROTOCOL = 8
+export const PROTOCOL = 11
 
 // What a frame is.
 export const Op = {
@@ -12,9 +12,11 @@ export const Op = {
     // { protocol, blocks: BlockDef[], items: { name, description, icon, voxels, tool, part, design }[], media: { name, path }[] }
     // An item's voxels are nil, or { size: [x, y, z], palette: 0xRRGGBB[], cells: (0 | colour + 1)[] }:
     // x fastest, then y (up), then z, each cell a sixteenth of a metre (sprint 132)
-    // Its part is nil, or { mass, matter: each colour's substance, engine: nil | { kW, rpm, gears: km/h[], slip }, seat: nil | [x, y, z] };
-    // its design nil, or { parts: { item, corner }[], joints: { from, to, joint, at, axis, travel, firmness }[] }
-    // (sprint 142). Points are in a shape's axes: x ahead, y up, z to its right
+    // Its part is nil, or { mass, matter: each colour's substance, engine: nil | { kW, rpm, gears: km/h[], slip }, seat: nil | [x, y, z],
+    // propeller: boolean, jet: nil | { kN } };
+    // its design nil, or { parts: { item, corner }[], joints: { from, to, joint, at, axis, travel, firmness,
+    // control: nil | { by: "pitch" | "roll" | "yaw", degrees } }[] }
+    // (sprint 142; propellers and controls, 143; jets, 144). Points are in a shape's axes: x ahead, y up, z to its right
     content: 1,
     // engine → sidecar: open a window. { now, dt, events: Event[] }
     step: 2,
@@ -41,6 +43,9 @@ export const Call = {
     "player.position": 7,   // name → [x, y, z] in blocks, or nil before they're placed
     "time.skip": 8,         // seconds of game time: the universe's clock forward, the sky's with it
     "world.time": 9,        // x, y, z → [body, year, day, hour, daylight, season, day seconds], or nil on seam or off a planet
+    "player.place": 10,     // name, x, y, z (blocks) → "" once they're on their way there (held while the land's made), else why not
+    "world.spawn": 11,      // body → [x, y, z]: where players new to it land
+    "world.ground": 12,     // body, x, z → the y one stands at on that column, as the land was made; nil if it's not that body's
 } as const
 
 // What happened since the last window.

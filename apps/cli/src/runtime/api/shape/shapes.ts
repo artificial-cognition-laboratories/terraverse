@@ -103,7 +103,14 @@ export function Shapes(opts: { materials: MaterialsT }) {
         },
     })
 
-    return { api: api, of: of, handle: handle }
+    /** Fitted within `side` sixteenths, scaled about its origin, if it's bigger: a model of it. */
+    function fitted(v: unknown, side: number): ShapeHandle {
+        const n = of(v, "a shape to fit")
+        const most = Math.max(...[0, 1, 2].map(i => n.bounds.hi[i]! - n.bounds.lo[i]!))
+        return handle(most <= side ? n : node.scale(n, side / most))
+    }
+
+    return { api: api, of: of, handle: handle, fitted: fitted }
 }
 
 export type ShapesT = ReturnType<typeof Shapes>

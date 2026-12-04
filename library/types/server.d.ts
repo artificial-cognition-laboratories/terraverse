@@ -66,6 +66,10 @@ declare global {
         }
         /** Its driver sits here (the seat's top), facing +x. */
         seat?: ShapeVec
+        /** Its machine's engines turn it instead of the wheels, pulling the machine ahead: harder the wider it is and the denser the air, less the faster it goes. */
+        propeller?: true
+        /** A jet: it pushes the machine ahead by itself, along its front, kN at full throttle in sea level's air; about as hard at any pace, less in thinner air, none in none. It spools up and down over a few seconds. Not with `propeller`. */
+        jet?: { kN: number }
     }
 
     const partBrand: unique symbol
@@ -82,14 +86,17 @@ declare global {
     interface MachineJoint<Id extends string> {
         from: Id
         to: Id
-        /** "free" turns (a trailer's wheel); "steered" and "driven" are wheels; "sprung" is a hub on its spring, a wheel turning on it. */
-        joint: "fixed" | "free" | "hinge" | "steered" | "driven" | "steered-driven" | "sprung"
+        /** "free" turns (a trailer's wheel); "steered" and "driven" are wheels; "sprung" is a hub on its spring, a wheel turning on it; "control" is a hinge its pilot moves (an aileron, an elevator, a rudder). */
+        joint: "fixed" | "free" | "hinge" | "steered" | "driven" | "steered-driven" | "sprung" | "control"
         /** Where. Default: the origin of `to`'s shape. */
         at?: ShapeVec
         /** What it turns about. Default "z", a wheel's axle. */
         axis?: "x" | "y" | "z"
         /** A sprung joint's. Default medium, medium. */
         spring?: { travel?: "short" | "medium" | "long"; firmness?: "soft" | "medium" | "firm" }
+        /** A control joint's, and only its: what moves it, and how far at full stick (at most 60°). Its back edge goes down that far, or a fin's to the right,
+         *  with the stick pushed (pitch), to the right (roll) or the right pedal (yaw); negative, up or to the left. */
+        control?: { by: "pitch" | "roll" | "yaw"; degrees: number }
     }
 
     interface MachineDef<Id extends string> {
@@ -271,6 +278,13 @@ declare global {
         readonly position: Vec3
         /** The world they're on. Throws NOT_PLACED before they're in the world. */
         readonly world: World
+        /**
+         * Put them somewhere, in blocks: for spawns, arenas and admin tools. Not a way to travel. They're
+         * held while the land there is made, then set down. `world`, if given, must be the one `pos` is on
+         * (WRONG_WORLD). Refused, saying why, while they're in a seat or already on their way somewhere,
+         * or if `pos` is on a seam.
+         */
+        place(pos: Vec3, world?: World): void
         /** A line in their chat, from the server. */
         tell(message: string): void
         /** Whether they hold a permission. Admins (the engine's `server` privilege) hold every one; roles don't grant any yet. */
@@ -333,6 +347,13 @@ declare global {
         /** The body's id in the system: "home", "moon". */
         readonly name: string
         readonly calendar: Calendar
+        /** Where players new to this world land. Throws NOT_PLACED if it has no land to stand on. */
+        readonly spawn: Vec3
+        /**
+         * The y one stands at on a column (blocks), as the land was made: what's been built or dug since
+         * isn't counted. Over water, its surface. Throws WRONG_WORLD for a seam or another world's column.
+         */
+        ground(x: number, z: number): number
     }
 
     /** A value the palette offers while an argument's typed: a word, or a word and what it means. */

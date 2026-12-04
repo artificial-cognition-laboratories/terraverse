@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/world/run/machines/piece/object.h"
+#include "src/server/world/run/machines/piece/header.h"
 
 #include "src/shared/base/exceptions.h"
 #include "src/shared/util/data/serialize.h"
@@ -17,7 +18,8 @@ namespace piece {
 namespace {
 
 const char MAGIC[] = "TFO1";
-const char MAGIC_PART[] = "TFO2";
+const char MAGIC_PART_2[] = "TFO2";
+const char MAGIC_PART[] = "TFO3";
 const char CARRIER[] = "core:part"; // what a part's cells are on its grid: pointed at, never drawn
 
 } // namespace
@@ -34,17 +36,22 @@ u64 freshId()
 
 ObjectText split(const std::string &text)
 {
-	const bool part = text.compare(0, 4, MAGIC_PART) == 0;
-	if (!part && text.compare(0, 4, MAGIC) != 0) // a piece from before objects
-		return { std::nullopt, "", text, text };
+	const bool part = text.compare(0, 4, MAGIC_PART) == 0, part_2 = text.compare(0, 4, MAGIC_PART_2) == 0;
+	if (!part && !part_2 && text.compare(0, 4, MAGIC) != 0) // a piece from before objects
+		return { std::nullopt, "", text, text, std::nullopt };
 	std::istringstream is(text, std::ios::binary);
 	is.ignore(4);
 	ObjectText out;
 	out.id = readU64(is);
 	if (*out.id == 0)
 		throw SerializationError("object: no id");
-	if (part)
+	if (part || part_2)
 		out.form = deSerializeString16(is);
+	if (part) {
+		if (readU8(is))
+			out.box = aabb3f(readV3F32(is), readV3F32(is));
+		return out;
+	}
 	out.design = deSerializeString32(is);
 	out.built = deSerializeString32(is);
 	return out;
@@ -81,8 +88,15 @@ std::string Object::write() const
 	std::ostringstream os(std::ios::binary);
 	os.write(m_form.empty() ? MAGIC : MAGIC_PART, 4);
 	writeU64(os, m_id);
-	if (!m_form.empty())
+	if (!m_form.empty()) { // its cells are its item's: its box is all that's read without it
 		os << serializeString16(m_form);
+		writeU8(os, m_box.has_value());
+		if (m_box) {
+			writeV3F32(os, m_box->MinEdge);
+			writeV3F32(os, m_box->MaxEdge);
+		}
+		return os.str();
+	}
 	os << serializeString32(m_design.write());
 	os << serializeString32(m_built.write());
 	return os.str();
@@ -119,6 +133,7 @@ void Object::fill()
 		m_design.map().setShape(p, cells);
 	}
 	build();
+	m_box = boxOf(m_built.write());
 }
 
 Piece Object::unbuilt() const

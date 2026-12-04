@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "library/world/terragen/src/planet/shape/flatland.h"
 #include "library/world/terragen/src/land/detail.h"
 #include "library/world/terragen/src/base/stages.h"
 #include "library/world/terragen/src/world.h"
@@ -37,6 +38,16 @@ Ground World::ground(const Place &at, fix sun) const
 	// a lifeless body's dust is dark where lava lies (the column's own guess is the cells')
 	if (!m_code.processes.life)
 		out.column.biome = bareBiome(at.dir(), mare > 0 && !rayed(at));
+	// a flat world stands at its one level: no relief, water or volcanoes over
+	// it, its biome the climate's alone (never a beach: there's no sea)
+	if (m_code.relief == Relief::Flat) {
+		out.terrain = flatland::BLOCKS;
+		out.frac = 8;
+		out.mare = 0;
+		if (out.column.biome == Biome::Beach && m_code.processes.life)
+			out.column.biome = classify(ratio(3, 100), out.column.heat, out.column.wet, out.column.season);
+		return out;
+	}
 	// volcanoes stand on the land (or rise from the sea floor to islands)
 	const Volcanic vol = volcanic(at, m_code.processes.water ? c.wet : -ONE);
 	const int32_t raise = vol.raise, floor = vol.floor;

@@ -2508,6 +2508,7 @@ void Game::updateCamera(f32 dtime)
 	float tool_reload_ratio = runData.time_from_last_punch / full_punch_interval;
 
 	tool_reload_ratio = std::min(tool_reload_ratio, 1.0f);
+	camera->ride(client->getBody().reach());
 	camera->update(player, dtime, tool_reload_ratio);
 	camera->step(dtime);
 
@@ -3560,8 +3561,8 @@ void Game::handleDrive(const PointedThing &pointed, f32 dtime)
 	if (!m_driving) {
 		if (!body.sit(pointed.object_id))
 			return;
-		m_driving = Driving{ pointed.object_id, SEND };
-		m_game_ui->showTranslatedStatusText("Driving · W: go · S: brake, then back · A/D: steer · Space: handbrake · F: get out");
+		m_driving = Driving{ pointed.object_id, SEND, {} };
+		m_game_ui->showTranslatedStatusText("Driving · W/S · A/D · Space: brake · flying, [ ]: rudder, Shift/Ctrl: throttle · F: get out");
 		return; // (the press that sat them isn't one to get out)
 	}
 	const u16 object = m_driving->object;
@@ -3576,9 +3577,9 @@ void Game::handleDrive(const PointedThing &pointed, f32 dtime)
 		m_game_ui->showTranslatedStatusText("Got out");
 		return;
 	}
-	const auto key = [&](KeyType::T k) { return isKeyDown(k) ? 1.f : 0.f; };
-	const physics::Drive d{ key(KeyType::FORWARD) - key(KeyType::BACKWARD), key(KeyType::RIGHT) - key(KeyType::LEFT),
-		key(KeyType::JUMP) };
+	const physics::Drive d = m_driving->keys.read({ isKeyDown(KeyType::FORWARD), isKeyDown(KeyType::BACKWARD),
+		isKeyDown(KeyType::LEFT), isKeyDown(KeyType::RIGHT), isKeyDown(KeyType::TURN_LEFT), isKeyDown(KeyType::TURN_RIGHT),
+		isKeyDown(KeyType::AUX1), isKeyDown(KeyType::SNEAK), isKeyDown(KeyType::JUMP) }, dtime);
 	body.steer(object, d);
 	// drawn where it is here, as the player in its seat is
 	if (auto *obj = dynamic_cast<GenericCAO *>(client->getEnv().getActiveObject(object)))
@@ -4438,7 +4439,7 @@ void Game::openMenu(const Aim &aim)
 // axle works (sprint 73)
 const std::pair<piece::Joint, int> Game::JOINT_ROWS[size_t(piece::Joint::Count)] = {
 	{ piece::Joint::Fixed, 0 }, { piece::Joint::Rotary, 0 }, { piece::Joint::Hinge, 0 }, { piece::Joint::Sprung, 0 },
-	{ piece::Joint::Steered, 1 }, { piece::Joint::Driven, 1 }, { piece::Joint::SteerDriven, 1 },
+	{ piece::Joint::Steered, 1 }, { piece::Joint::Driven, 1 }, { piece::Joint::SteerDriven, 1 }, { piece::Joint::Control, 0 },
 };
 
 void Game::springRows(Menu &m, int row)

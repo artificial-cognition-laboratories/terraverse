@@ -64,6 +64,7 @@ std::vector<BodyWorld> bodyWorlds(const WorldCode &home, const Atlas::Params &ho
 		code.processes = processesOf(system.cards()[b], system.spec().bodies[b].causes.life);
 		code.tilt = (fix)std::lround(system.spec().bodies[b].tilt * ONE);
 		code.setLand(system.spec().bodies[b].land.value_or(defaultLand()));
+		code.relief = Relief::Planet; // (flat is the home's alone)
 		code.text = home.text + "@" + id;
 		code.seed = home.seed + "@" + id;
 		code.seed_hash = home.seed_hash * 16777619u ^ hashOf(id);

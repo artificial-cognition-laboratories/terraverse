@@ -1,11 +1,15 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 3 Dec 13:50. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 3 Dec 21:01. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✓ | ci | holds | Master green again (0% → 67%, latest of both workflows green) after movement's TestMoves fix; 17.8 min signal, 133 runner min/day | 2 Dec 21:00 |
+| ⚠ | ci | drifted | Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight | 3 Dec 21:01 |
 | ✓ | release | holds | terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25 | 3 Dec 13:50 |
+
+## Needs you
+
+- **ci**: Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight
 
 ## Vitals
 
@@ -13,17 +17,17 @@ _Written by axon from `.agents/control` after every run, 3 Dec 13:50. Don't edit
 |---|---|---|---|---|
 | Test coverage | 85.6% | ▲ 0.4% better | apps/game/src/client 63.4% | 28 Nov 09:00 |
 | Errors | 15 | ▼ 3 better | apps/game/library/matter 4 | 28 Nov 09:00 |
-| Failing checks | 33 | ▲ 32 worse | .github/workflows 33 | 2 Dec 21:00 |
+| Failing checks | 37 | ▲ 32 worse | .github/workflows 37 | 3 Dec 21:01 |
 | Debt markers | 5 | ▼ 100 better | apps/game/src/client/app/shell/interface/src/game/inventory/CreativePanel.vue 1 | 28 Nov 14:16 |
-| Duration | 1068s | ▼ 168.5s better | .github/workflows 1068s | 2 Dec 21:00 |
+| Duration | 900s | ▼ 326.4s better | .github/workflows 900s | 3 Dec 21:01 |
 
 ## State
 
 **ci**
 
-- greenRate: 67
-- signalMinutes: 17.8
-- runnerMinutes: 133
+- greenRate: 63
+- signalMinutes: 15
+- runnerMinutes: 325
 - red: none
 
 **release**

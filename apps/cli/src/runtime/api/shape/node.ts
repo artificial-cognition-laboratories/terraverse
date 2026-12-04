@@ -180,6 +180,18 @@ export const node = {
     move(n: Node, by: V3): Node {
         return { sdf: (p) => n.sdf(vec.sub(p, by)), bounds: shift(n.bounds, by), least: n.least }
     },
+
+    /** k times the size about the origin: a model of it (sprint 143: a machine too big to hold). */
+    scale(n: Node, k: number): Node {
+        return {
+            sdf: (p) => {
+                const h = n.sdf(vec.scale(p, 1 / k))
+                return { d: h.d * k, mat: h.mat, local: h.local }
+            },
+            bounds: { lo: vec.scale(n.bounds.lo, k), hi: vec.scale(n.bounds.hi, k) },
+            least: n.least * k,
+        }
+    },
 }
 
 // a box in some frame, turned and set down at `at`: the box round its corners

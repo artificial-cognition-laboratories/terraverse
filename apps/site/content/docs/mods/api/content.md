@@ -136,9 +136,36 @@ content.machines.create("karts:kart", {
 
 In a part's shape x is ahead, y up and z to its right. Its `mass` is stated, and its materials
 share it out, so where it's heavy follows from what it's made of. `seat` is where its driver
-sits. A joint is `fixed`, `free`, `hinge`, `steered`, `driven`, `steered-driven` or `sprung`, at
-the joined part's origin and about z unless `at` and `axis` say otherwise. A part can't be
+sits. A joint is `fixed`, `free`, `hinge`, `steered`, `driven`, `steered-driven`, `sprung` or
+`control`, at the joined part's origin and about z unless `at` and `axis` say otherwise. A part can't be
 sculpted or hollowed. Every part must be joined to the root, and a mistake is refused at load, naming the field.
+
+### Flying machines
+
+Nothing is a wing by name: what lifts is the shape. A thin part with its chord along the machine's
+front is read as a wing where it is, its slope, camber and thickness taken off its cells, its span
+across everything it's joined through (a fuselage) to its other tip. A tail behind is a wing of
+its own. Lift and drag act where they arise, so a machine flies straight only with its mass ahead
+of its lift, which the workbench marks.
+
+```ts
+const prop = content.parts.create("planes:prop", { shape: propShape, mass: 18, propeller: true })
+
+// in the machine's joints: an aileron on the left wing's back edge, hinged along the span
+{ from: "wing", to: "aileronL", joint: "control", axis: "z", control: { by: "roll", degrees: 15 } },
+{ from: "wing", to: "aileronR", joint: "control", axis: "z", control: { by: "roll", degrees: -15 } },
+{ from: "tail", to: "elevator", joint: "control", axis: "z", control: { by: "pitch", degrees: 20 } },
+{ from: "tail", to: "rudder", joint: "control", axis: "y", control: { by: "yaw", degrees: 25 } },
+```
+
+A `propeller` is turned by the machine's engines instead of its wheels: it pulls ahead hardest
+standing, less the faster it goes, by how wide it is and how dense the air, so it does nothing on
+an airless moon. A `jet` (`jet: { kN: 26 }`) needs no engine: it pushes ahead by itself, about as
+hard at any pace, less in thinner air, and it spools up and down over a few seconds, so the
+throttle leads it. A `control` joint is held where the pilot puts it: its back edge goes `degrees`
+down (a fin's to the right) with the stick pushed, to the right, or the right pedal pressed. The
+pilot flies with W/S (the stick pushed and pulled), A/D (rolled), `[` and `]` (the pedals), Shift
+and Ctrl (the throttle, which stays where it's left) and Space (the wheels' brakes).
 
 ## substances
 

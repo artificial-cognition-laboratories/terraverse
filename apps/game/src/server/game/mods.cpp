@@ -105,6 +105,8 @@ parts::Part part(Server *server, const sidecar::Content::Item &i)
 	out.mass = i.part->mass;
 	out.engine = i.part->engine;
 	out.seat = i.part->seat;
+	out.propeller = i.part->propeller;
+	out.jet = i.part->jet;
 	const auto &all = serverMatter(server).table.substances();
 	for (const std::string &id : i.part->matter) {
 		const auto s = std::find_if(all.begin(), all.end(), [&](const matter::Substance &s) { return s.id == id; });

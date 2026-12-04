@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, toRef, watch } from "vue"
 import PixelIcon from "../../game/PixelIcon.vue"
-import { IconTile, Progress, Slider, Stages } from "../../kit/index.ts"
+import { IconTile } from "../../kit/index.ts"
 import { body as bodyOf, STAR, type Body } from "../../system/model.ts"
 import { useSystemPreview } from "../../system/preview.ts"
 import { paint, type OverlayId } from "../../worldgen/fields.ts"
 import LayerRail from "../../worldgen/LayerRail.vue"
 import { paintWeather } from "../../worldgen/weather.ts"
-import { season } from "../../worldgen/sun.ts"
 import type { WorldDraftHandle } from "./draft.ts"
 import { useLooks } from "./looks.ts"
 import { useBridge } from "../../bridge/use.ts"
@@ -20,13 +19,22 @@ import { useStore } from "../../game/store.ts"
 const props = defineProps<{ draft: WorldDraftHandle; frame: { left: number; right: number } }>()
 const cards = useSystemPreview()
 const store = useStore()
-// the bar names the stage under way, else the world as a whole
+// the stage under way, and how long the making has taken so far, counted here
 const makingLabel = computed(() => {
     const loading = store.making
     if (!loading) return ""
-    const running = loading.stages.find(stage => stage.state === "running")
-    return `${running?.label ?? "Making the world"} · ${Math.round(loading.share * 100)}%`
+    return loading.stages.find((stage) => stage.state === "running")?.label ?? "Making the world"
 })
+const makingSince = ref<number | null>(null)
+const now = ref(Date.now())
+let ticking: ReturnType<typeof setInterval> | undefined
+watch(() => store.making !== null, (making) => {
+    clearInterval(ticking)
+    makingSince.value = making ? Date.now() : null
+    if (making) ticking = setInterval(() => { now.value = Date.now() }, 100)
+}, { immediate: true })
+onBeforeUnmount(() => clearInterval(ticking))
+const makingTime = computed(() => makingSince.value === null ? "" : `${(Math.max(0, now.value - makingSince.value) / 1000).toFixed(1)} s`)
 const looks = useLooks()
 const previewer = looks.terrain
 const date = looks.date
@@ -69,7 +77,6 @@ const image = computed(() => {
     const weather = looks.weather.at(date.value)
     return weather ? paintWeather(fields, weather) : null
 })
-const day = computed(() => Math.floor(shownDate.value * props.draft.config.year) + 1)
 // The globe is the native Planetarium under the page (src/shell/planetarium.h):
 // the world's whole system, the camera round the body selected, its layer
 // over the land. Shown for as long as the viewer is.
@@ -119,24 +126,8 @@ watch(() => store.picked, (pick) => {
     const z = Math.min(half, Math.max(1 - half, Math.round(pick.latitude / Math.PI * size)))
     props.draft.spawn = { x: x, z: z }
 })
-// the clock: running, the date follows the native clock (the planets move,
-// the Earth turns); scrubbing stops it there, and the climate follows the date
-const running = ref(false) // stopped until asked: running, the camera goes round with the ground
-// never left running behind: the menu holds still
+// the menu holds still: the date is the draft's, and the clock never runs here
 onBeforeUnmount(() => planet.time({ running: false }))
-const shownDate = computed<number>({
-    get: () => running.value && store.clock ? store.clock.date : date.value,
-    set: (value) => {
-        running.value = false
-        date.value = value
-        planet.time({ running: false, date: value })
-    },
-})
-function toggleClock() {
-    running.value = !running.value
-    if (!running.value && store.clock) date.value = store.clock.date // stopped where it was
-    planet.time({ running: running.value, date: running.value ? undefined : date.value })
-}
 const seams = ref(false)
 watch(seams, (shown) => planet.seams(shown))
 // a double click on a body flew there: it's the one selected now
@@ -161,11 +152,10 @@ const kindNote = computed(() => chosenCard.value ? `${chosenCard.value.kind} · 
             </IconTile>
         </LayerRail>
         <div v-if="store.making !== null" class="making" role="status">
-            <div class="making-head">
-                <span class="spinner" aria-hidden="true" />
-                <Progress :value="store.making.share" :label="makingLabel" class="making-bar" />
-            </div>
-            <Stages :stages="store.making.stages" />
+            <span class="fill" :style="{ width: `${Math.round(store.making.share * 100)}%` }" aria-hidden="true" />
+            <span class="spinner" aria-hidden="true" />
+            <span class="stage">{{ makingLabel }}</span>
+            <span class="time">{{ makingTime }}</span>
         </div>
         <div class="notes">
             <div v-if="chosen && !playable" class="concept-note">{{ kindNote }}</div>
@@ -174,12 +164,6 @@ const kindNote = computed(() => chosenCard.value ? `${chosenCard.value.kind} · 
         </div>
 
         <div class="foot">
-            <div class="date">
-                <button class="clock" :aria-label="running ? 'Stop the clock' : 'Run the clock'" :title="running ? 'Stop' : 'Run'"
-                    @click="toggleClock">{{ running ? "❚❚" : "▶" }}</button>
-                <Slider v-model="shownDate" label="Date" :min="0" :max="0.999" :step="0.005"
-                    :format="() => `${season(shownDate)} · day ${day} of ${draft.config.year}`" />
-            </div>
             <p v-if="playable" class="spawn">
                 <span>Spawn</span><strong>{{ draft.spawn ? `${draft.spawn.x}, ${draft.spawn.z}` : 'random land · click the planet' }}</strong>
                 <button v-if="draft.spawn" @click="draft.spawn = null">reset</button>
@@ -194,17 +178,15 @@ const kindNote = computed(() => chosenCard.value ? `${chosenCard.value.kind} · 
 .overlays { position: absolute; top: 0; right: 0; max-height: calc(100% - 140px); overflow-y: auto; }
 .pending { color: var(--ink-faint); font: 12px var(--font-display); }
 /* over the date, as wide: clear of the system's bodies along the top. The old world stays drawn till the new one's ready */
-.making { position: absolute; left: 0; bottom: 96px; display: grid; gap: 8px; width: min(420px, 45%); padding: 8px 10px; border: var(--b) solid var(--edge); border-radius: var(--radius); background: rgb(12 14 16 / 0.85); }
-.making-head { display: flex; gap: 10px; align-items: center; min-width: 0; }
-.making-bar { flex: 1; min-width: 0; }
-.spinner { flex: none; width: 12px; height: 12px; background: var(--accent); animation: turn 0.8s steps(4) infinite; }
+.making { position: absolute; left: 0; bottom: 32px; display: flex; gap: 10px; align-items: center; width: min(360px, 45%); height: 30px; padding: 0 10px; overflow: hidden; border: 1px solid var(--glass-edge); border-radius: var(--radius); background: rgb(4 7 11 / 0.6); backdrop-filter: blur(8px); }
+.fill { position: absolute; inset: 0 auto 0 0; background: rgb(99 163 233 / 0.12); transition: width 0.2s; }
+.stage { position: relative; flex: 1; min-width: 0; overflow: hidden; font: 10px var(--font-display); text-transform: uppercase; text-overflow: ellipsis; white-space: nowrap; }
+.time { position: relative; color: var(--ink-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+.spinner { position: relative; flex: none; width: 12px; height: 12px; background: var(--accent); animation: turn 0.8s steps(4) infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
 .notes { position: absolute; right: 0; bottom: 64px; display: grid; gap: 6px; justify-items: end; }
 .concept-note { max-width: 240px; padding: 6px 8px; border: var(--b) solid var(--edge); border-radius: var(--radius); background: rgb(12 14 16 / 0.85); color: var(--ink-dim); font-size: 10px; }
 .foot { position: absolute; left: 0; bottom: 0; display: grid; gap: 8px; width: min(420px, 45%); }
-.date { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 10px; }
-.clock { width: 34px; height: 34px; border: var(--b) solid var(--edge); border-radius: var(--radius); background: var(--stone-2); color: var(--ink); font: 12px var(--font-display); cursor: pointer; }
-.clock:hover { background: var(--stone-3); }
 .spawn { display: flex; gap: 12px; align-items: center; margin: 0; font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
 .spawn strong { font: 400 12px var(--font-display); color: var(--ink); }
 .spawn button { border: 0; background: none; padding: 0; color: var(--accent-hi); font-size: 12px; }

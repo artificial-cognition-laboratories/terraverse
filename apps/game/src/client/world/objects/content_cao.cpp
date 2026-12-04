@@ -2160,7 +2160,7 @@ void GenericCAO::processMessage(const std::string &data)
 		m_rotation = readV3F32(is);
 
 		m_rotation = wrapDegrees_0_360_v3f(m_rotation);
-		m_served = { m_position, m_rotation, m_velocity };
+		m_served = { m_position, m_rotation, m_velocity, porting::getTimeMs() };
 		bool do_interpolate = readU8(is);
 		bool is_end_position = readU8(is);
 		float update_interval = readF32(is);

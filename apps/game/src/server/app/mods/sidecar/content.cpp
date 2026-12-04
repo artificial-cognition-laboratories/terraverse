@@ -115,7 +115,7 @@ v3f turned(const std::array<float, 3> &p) { return parts::turned(v3f(p[0], p[1],
 
 Content::Part partOf(const std::string &item, const mp::Value &v)
 {
-	Content::Part p{ (float)v.at("mass").asNumber(), {}, std::nullopt, std::nullopt };
+	Content::Part p{ (float)v.at("mass").asNumber(), {}, std::nullopt, std::nullopt, false };
 	for (const mp::Value &m : v.at("matter").asArray())
 		p.matter.push_back(m.asString());
 	if (!v.at("engine").isNil()) {
@@ -126,8 +126,15 @@ Content::Part partOf(const std::string &item, const mp::Value &v)
 	}
 	if (!v.at("seat").isNil())
 		p.seat = turned(three(item, v.at("seat")));
+	p.propeller = v.at("propeller").asBool();
+	if (!v.at("jet").isNil())
+		p.jet = (float)v.at("jet").at("kN").asNumber() * 1000;
 	return p;
 }
+
+// The pilot's hands and feet a control joint can follow (physics::Stick's order).
+struct StickId { const char *id; };
+constexpr StickId STICKS[piece::STICKS] = { { "pitch" }, { "roll" }, { "yaw" } };
 
 // One of a table's, by its id.
 template <class T>
@@ -150,11 +157,19 @@ workshop::Design designOf(const std::string &item, const mp::Value &v)
 		const v3f axis = turned(three(item, j.at("axis")));
 		workshop::Design::Joint out{ (size_t)j.at("from").asInt(), (size_t)j.at("to").asInt(),
 			piece::Joint(idIn(item, piece::JOINTS, size_t(piece::Joint::Count), j.at("joint").asString())),
-			turned(three(item, j.at("at"))), v3s16(std::lround(axis.X), std::lround(axis.Y), std::lround(axis.Z)), {} };
+			turned(three(item, j.at("at"))), v3s16(std::lround(axis.X), std::lround(axis.Y), std::lround(axis.Z)), {}, {} };
 		if (std::abs(out.axis.X) + std::abs(out.axis.Y) + std::abs(out.axis.Z) != 1)
 			throw Error(item + ": a joint's axis is one of x, y and z");
 		out.spring.travel = (u8)idIn(item, piece::TRAVELS, piece::SPRING_STEPS, j.at("travel").asString());
 		out.spring.firmness = (u8)idIn(item, piece::FIRMNESSES, piece::SPRING_STEPS, j.at("firmness").asString());
+		if (!j.at("control").isNil()) {
+			const mp::Value &c = j.at("control");
+			out.control.by = (u8)idIn(item, STICKS, piece::STICKS, c.at("by").asString());
+			const double degrees = c.at("degrees").asNumber();
+			if (!(std::abs(degrees) <= piece::MOST_DEGREES))
+				throw Error(item + ": a control joint turns at most " + std::to_string(piece::MOST_DEGREES) + " degrees");
+			out.control.degrees = (s8)std::lround(degrees);
+		}
 		d.joints.push_back(out);
 	}
 	return d;
@@ -176,7 +191,7 @@ std::string described(const Content::Item &i)
 		}
 		if (i.part->seat)
 			put(*i.part->seat);
-		os << '\n';
+		os << i.part->propeller << ' ' << i.part->jet.value_or(0) << '\n';
 	}
 	if (i.design) {
 		for (const auto &p : i.design->parts) {
@@ -184,7 +199,8 @@ std::string described(const Content::Item &i)
 			put(v3f::from(p.corner));
 		}
 		for (const auto &j : i.design->joints) {
-			os << j.from << ' ' << j.to << ' ' << int(j.joint) << ' ' << int(j.spring.travel) << ' ' << int(j.spring.firmness) << ' ';
+			os << j.from << ' ' << j.to << ' ' << int(j.joint) << ' ' << int(j.spring.travel) << ' ' << int(j.spring.firmness) << ' '
+			   << int(j.control.by) << ' ' << int(j.control.degrees) << ' ';
 			put(j.at);
 			put(v3f::from(j.axis));
 		}

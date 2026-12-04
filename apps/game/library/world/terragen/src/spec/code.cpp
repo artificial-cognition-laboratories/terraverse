@@ -129,7 +129,7 @@ void WorldCode::keepGrid()
 {
 	const Processes &p = processes;
 	grid_key = seed;
-	for (const int64_t v : std::initializer_list<int64_t>{ size, continents, land, coast, mountains, roughness, temperature, humidity, rivers, caves, ores, tilt, year,
+	for (const int64_t v : std::initializer_list<int64_t>{ size, (int64_t)relief, continents, land, coast, mountains, roughness, temperature, humidity, rivers, caves, ores, tilt, year,
 			p.day, p.facing_star, p.carrying, (int64_t)p.regime, p.water, p.life, (int64_t)p.bare, p.craters, p.smallest_crater, p.gravity,
 			p.flooding, p.young, p.stiff, p.flexing, p.plumes, p.ancient_water, p.eruptions, p.warming })
 		grid_key += "," + std::to_string(v);
@@ -180,6 +180,7 @@ WorldCode WorldCode::decode(const std::string &code)
 	std::vector<uint8_t> seed = base64url(seed_part);
 	uint8_t size = DEFAULT_SIZE, star = DEFAULT_STAR;
 	uint8_t style = 0;
+	uint8_t relief = (uint8_t)Relief::Planet;
 	uint8_t mass = USUAL_BYTE, metal = SOLAR_METAL, age = USUAL_BYTE, wind = USUAL_BYTE;
 	std::vector<uint8_t> bodies, pair;
 	uint8_t bytes[FIELD_COUNT];
@@ -191,6 +192,13 @@ WorldCode WorldCode::decode(const std::string &code)
 		std::vector<uint8_t> params = base64url(code.substr(second + 1, third == std::string::npos ? std::string::npos : third - second - 1));
 		if (third != std::string::npos)
 			bodies = base64url(code.substr(third + 1));
+		// (the relief's byte comes last, after the companion's if there is one, and only when it isn't a planet's)
+		if (params.size() == FIELD_COUNT + 8 || params.size() == FIELD_COUNT + 12) {
+			relief = params.back();
+			params.pop_back();
+			if (relief == (uint8_t)Relief::Planet || relief >= (uint8_t)Relief::Count)
+				throw CodeError("This world code names a kind of land this game doesn't have.");
+		}
 		if (params.size() != FIELD_COUNT + 7 && params.size() != FIELD_COUNT + 11)
 			throw CodeError("This world code is damaged, or from an older build.");
 		size = params[0];
@@ -214,6 +222,7 @@ WorldCode WorldCode::decode(const std::string &code)
 	WorldCode w;
 	w.text = code;
 	w.style = (SystemStyle)style;
+	w.relief = (Relief)relief;
 	w.bodies = std::move(bodies);
 	w.seed.assign(seed.begin(), seed.end());
 	w.seed_hash = hashOf(w.seed);

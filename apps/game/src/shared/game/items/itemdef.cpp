@@ -577,10 +577,11 @@ public:
 
 		for (const auto &it : m_item_definitions) {
 			ItemDefinition *def = it.second;
-			// Serialize ItemDefinition and write wrapped in a string
+			// Serialize ItemDefinition and write wrapped in a string: a long one
+			// (Terraverse, protocol 113: an item's voxels, a machine's held model, pass 64 KB)
 			std::ostringstream tmp_os(std::ios::binary);
 			def->serialize(tmp_os, protocol_version);
-			os << serializeString16(tmp_os.str());
+			os << serializeString32(tmp_os.str());
 		}
 
 		writeU16(os, m_aliases.size());
@@ -603,7 +604,7 @@ public:
 		for(u16 i=0; i<count; i++)
 		{
 			// Deserialize a string and grab an ItemDefinition from it
-			std::istringstream tmp_is(deSerializeString16(is), std::ios::binary);
+			std::istringstream tmp_is(deSerializeString32(is), std::ios::binary);
 			ItemDefinition def;
 			def.deSerialize(tmp_is, protocol_version);
 			// Register

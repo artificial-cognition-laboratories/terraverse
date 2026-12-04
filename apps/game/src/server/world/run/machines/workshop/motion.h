@@ -82,7 +82,7 @@ constexpr float STRENGTH_CREATIVE = 1e6f, STRENGTH = 1500;
 // node's centre), as things that move meet them: cut and smoothed shapes as
 // they're drawn, whole blocks inside the ground left out. False: it isn't
 // loaded. The server's physics and a client's use it alike.
-bool groundBoxes(Map &map, const NodeDefManager *ndef, v3s16 block, std::vector<aabb3f> &boxes);
+std::optional<physics::GroundParts> groundParts(Map &map, const NodeDefManager *ndef, v3s16 block);
 
 // Every block's material, by content id: declared as mods load, before
 // there's a world to move (Server owns it; Motion reads it).
@@ -223,7 +223,7 @@ private:
 	std::vector<Fallout> m_fallout;
 	void fall();
 
-	bool ground(v3s16 block, std::vector<aabb3f> &boxes);
+	std::optional<physics::GroundParts> ground(v3s16 block);
 	Tracked *tracked(u16 object);
 
 	ServerEnvironment &m_env;

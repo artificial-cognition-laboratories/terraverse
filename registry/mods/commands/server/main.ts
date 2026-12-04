@@ -1,9 +1,11 @@
 // The base commands every server has: talking to someone, seeing who's here, and an admin's
-// kick and announce. They were Luanti's builtin Lua; a mod's command shadows builtin's of
+// kick, announce and tp (./tp.ts). They were Luanti's builtin Lua; a mod's command shadows builtin's of
 // the same name (/msg, /kick) while it runs.
 //
-// Permissions are named here (commands:kick, commands:announce); until roles are granted
+// Permissions are named here (commands:kick, commands:announce, commands:tp); until roles are granted
 // permissions, admins hold them all and nobody else any.
+
+import "./tp"
 
 game.commands.create("msg", {
     description: "Say something to one player",

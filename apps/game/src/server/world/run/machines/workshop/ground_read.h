@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "library/physics/world.h"
+
 #include "library/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapnode.h"
 #include "library/geometry/shape/shape.h"
@@ -34,9 +36,10 @@ public:
 	// None: the block isn't loaded, or it holds a node not yet known.
 	static std::optional<GroundSnapshot> take(Map &map, v3s16 block);
 
-	// Its boxes: nodes, from the block's least node's centre. `ndef` and
-	// `atlas` (none: not a planet) outlive the call; both are read only.
-	std::vector<aabb3f> boxes(const NodeDefManager *ndef, const planet::Atlas *atlas, Seam seam) const;
+	// What's solid in it: nodes, from the block's least node's centre; natural ground as its field
+	// is, solids, not the voxels drawn (sprint 144). `ndef` and `atlas` (none: not a planet) outlive
+	// the call; both are read only.
+	physics::GroundParts parts(const NodeDefManager *ndef, const planet::Atlas *atlas, Seam seam) const;
 
 	// The margin round the block it holds: what a loose node's smoothing
 	// reads. Across, the columns round its corners; up and down, a slice

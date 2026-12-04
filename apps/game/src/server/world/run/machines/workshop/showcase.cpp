@@ -111,7 +111,27 @@ Json::Value bake(const piece::Machine &m, const Materials &materials, IGameDef *
 		j["axis"] = vec(h.axis);
 		j["friction"] = h.friction;
 		j["limit"] = h.limit;
+		if (h.control) {
+			j["control"]["by"] = int(h.control->by);
+			j["control"]["travel"] = h.control->travel;
+		}
 		out["hinges"].append(j);
+	}
+	for (const physics::Propeller &p : a.propellers) {
+		Json::Value j;
+		j["body"] = (Json::UInt64)p.body;
+		j["at"] = vec(p.at);
+		j["axis"] = vec(p.axis);
+		j["radius"] = p.radius;
+		out["propellers"].append(j);
+	}
+	for (const physics::Jet &p : a.jets) {
+		Json::Value j;
+		j["body"] = (Json::UInt64)p.body;
+		j["at"] = vec(p.at);
+		j["axis"] = vec(p.axis);
+		j["thrust"] = p.thrust;
+		out["jets"].append(j);
 	}
 	for (const physics::Wheel &w : a.wheels) {
 		Json::Value j;
@@ -201,8 +221,15 @@ physics::Assembly assemblyOf(const Json::Value &machine)
 			body.round = physics::Round{ readVec(b["round"]["centre"]), readVec(b["round"]["axis"]), b["round"]["radius"].asFloat(), b["round"]["half_width"].asFloat() };
 		a.bodies.push_back(std::move(body));
 	}
-	for (const Json::Value &j : machine["hinges"])
+	for (const Json::Value &j : machine["hinges"]) {
 		a.hinges.push_back({ j["a"].asUInt64(), j["b"].asUInt64(), readVec(j["anchor"]), readVec(j["axis"]), j["friction"].asFloat(), j["limit"].asFloat() });
+		if (j.isMember("control")) // (sprint 143)
+			a.hinges.back().control = physics::Control{ physics::Stick(j["control"]["by"].asInt()), j["control"]["travel"].asFloat() };
+	}
+	for (const Json::Value &j : machine["propellers"])
+		a.propellers.push_back({ j["body"].asUInt64(), readVec(j["at"]), readVec(j["axis"]), j["radius"].asFloat() });
+	for (const Json::Value &j : machine["jets"])
+		a.jets.push_back({ j["body"].asUInt64(), readVec(j["at"]), readVec(j["axis"]), j["thrust"].asFloat() });
 	for (const Json::Value &j : machine["wheels"]) {
 		physics::Wheel w{ j["body"].asUInt64(), readVec(j["centre"]), readVec(j["axis"]), j["radius"].asFloat(), j["half_width"].asFloat(), j["friction"].asFloat(),
 			j["steers"].asBool(), j["driven"].asBool(), j["grip"].asFloat() };

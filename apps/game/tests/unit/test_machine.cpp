@@ -155,20 +155,28 @@ void TestMachine::testWrittenAndReadBack()
 	UASSERT(back.parts()[1].pose.turn == 5 && back.parts()[1].pose.offset == v3s32(16, 0, 0));
 	UASSERT(back.links().size() == 1 && back.links()[0].joint == Joint::Rotary);
 	UASSERT(back.front() == v3s16(0, 0, 1));
+	// a control joint's say kept (TFM7, sprint 143)
+	m.links()[0].joint = Joint::Control;
+	m.links()[0].control = piece::Control{ 1, -15 };
+	back.read(m.write());
+	UASSERT(back.links()[0].joint == Joint::Control && back.links()[0].control == (piece::Control{ 1, -15 }));
+	m.links()[0].joint = Joint::Rotary;
+	m.links()[0].control = {};
 
 	// its front kept (sprint 70); one from before fronts faces its +z
 	m.setFront(v3s16(-1, 0, 0));
 	back.read(m.write());
 	UASSERT(back.front() == v3s16(-1, 0, 0));
-	// TFM4 (sprint 74 and before): its one joint with no spring, then no
-	// sockets (a u16) and its front; read with the spring's middle steps
+	// TFM4 (sprint 74 and before): its one joint with no spring (nor
+	// control: TFM7), then no sockets (a u16) and its front; read with the
+	// spring's middle steps
 	UASSERT(m.sockets().empty() && m.links().size() == 1);
 	std::string old = m.write();
-	old.erase(old.size() - 6 - 2 - 2, 2);
+	old.erase(old.size() - 6 - 2 - 2 - 2, 4);
 	old.erase(4 + 8, 4); // its scale (TFM6)
 	old.replace(0, 4, "TFM4");
 	back.read(old);
-	UASSERT(back.front() == v3s16(-1, 0, 0) && back.links()[0].spring == piece::Spring{});
+	UASSERT(back.front() == v3s16(-1, 0, 0) && back.links()[0].spring == piece::Spring{} && back.links()[0].control == piece::Control{});
 	old.replace(0, 4, "TFM3");
 	old.resize(old.size() - 6); // its front gone
 	back.read(old);

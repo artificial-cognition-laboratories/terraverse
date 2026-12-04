@@ -145,6 +145,11 @@ void terraOffSeam(Server *server, PlayerSAO *sao, const char *how)
 {
 	if (!server->atlas())
 		return;
+	// one sat in a machine goes where it does: it's carried over a seam by its root, and a
+	// seat behind that can be a step past the new grid's edge (sprint 143: a pilot was sent
+	// to the spawn mid-flight)
+	if (sao->driving())
+		return;
 	const v3f pos = sao->getBasePosition() / BS;
 	if (!terraSeam(server, pos))
 		return;
@@ -194,6 +199,44 @@ std::string terraTravel(Server *server, RemotePlayer *player, const std::string 
 	writer["indentation"] = "";
 	server->setUi(player, "travel", Json::writeString(writer, ui));
 	return "";
+}
+
+std::string terraPlace(Server *server, RemotePlayer *player, v3s16 node)
+{
+	ServerTerra &t = server->terra();
+	PlayerSAO *sao = player->getPlayerSAO();
+	if (!sao)
+		return player->getName() + " isn't in the world yet";
+	if (t.travelling.count(player->getName()))
+		return player->getName() + " is already on the way somewhere";
+	// (setPos does nothing to someone seated or held: said, not silently not done)
+	if (sao->driving() || sao->isAttached())
+		return player->getName() + " is in a seat: they need to get up first";
+	if (terraSeam(server, intToFloat(node, 1)))
+		return "there's no place there: it's between the planet's grids";
+	ServerTerra::Travel travel;
+	travel.had = player->physics_override;
+	travel.node = node;
+	t.travelling[player->getName()] = travel;
+	player->physics_override = held(player->physics_override);
+	sao->m_physics_override_sent = false;
+	return "";
+}
+
+std::optional<v3s16> terraSpawnOf(Server *server, int body)
+{
+	if (body == planet::Atlas::HOME)
+		return floatToInt(server->findSpawnPos(), BS);
+	return terraLanding(server, body, std::nullopt);
+}
+
+std::optional<s16> terraStand(Server *server, int body, s16 x, s16 z)
+{
+	const planet::Atlas *atlas = server->atlas();
+	if (!atlas || !atlas->place({ x, 0, z }) || atlas->bodyAt({ x, 0, z }) != body)
+		return std::nullopt;
+	const TerraSurface s = terraSurface(server, v3s16(x, 0, z));
+	return (s16)(std::max(s.ground, s.water.value_or(s.ground)) + 1);
 }
 
 std::optional<v3s16> terraGround(Server *server, int body, double lat, double lon)
@@ -262,7 +305,8 @@ void terraStepPlanet(Server *server, float dtime)
 			if (!made)
 				continue;
 			sao->setPos(intToFloat(travel.node, BS));
-			actionstream << "planet: " << name << " travelled to " << travel.body << " at " << travel.node << std::endl;
+			actionstream << "planet: " << name << (travel.body.empty() ? " placed" : " travelled to " + travel.body) <<
+					" at " << travel.node << std::endl;
 			travel.hold = HOLD;
 			continue;
 		}
@@ -270,7 +314,8 @@ void terraStepPlanet(Server *server, float dtime)
 			continue;
 		player->physics_override = travel.had;
 		sao->m_physics_override_sent = false;
-		server->setUi(player, "travel", "null");
+		if (!travel.body.empty())
+			server->setUi(player, "travel", "null");
 		t.travelling.erase(it);
 	}
 	for (auto it = t.travelling.begin(); it != t.travelling.end();)

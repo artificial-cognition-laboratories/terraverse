@@ -21,13 +21,15 @@ export type CalendarReading = {
 export type World = {
     readonly name: string
     readonly calendar: { at(pos: Vec3): CalendarReading }
+    readonly spawn: Vec3
+    ground(x: number, z: number): number
 }
 
 const SEASONS: readonly string[] = ["spring", "summer", "autumn", "winter"]
 
 /**
- * Worlds — the planets as mods hold them, by name. So far only a world's calendar is wired:
- * the rest of World (blocks, matter, bodies) says so when it's touched.
+ * Worlds — the planets as mods hold them, by name. So far a world's calendar, its spawn and its
+ * ground are wired: the rest of World (blocks, matter, bodies) says so when it's touched.
  */
 export function Worlds(opts: { channel: ChannelT }) {
     const held = new Map<string, World>()
@@ -53,7 +55,18 @@ export function Worlds(opts: { channel: ChannelT }) {
             }),
             get planet() { return checks.unwired("world.planet") },
             get players() { return checks.unwired("world.players") },
-            get spawn() { return checks.unwired("world.spawn") },
+            get spawn(): Vec3 {
+                const at = parse.at(opts.channel.ask(Call["world.spawn"], name), "world.spawn")
+                if (!at) throw err("NOT_PLACED", { detail: `${name} has no land to spawn on` })
+                return at
+            },
+            ground(x: number, z: number): number {
+                const [cx, , cz] = checks.vec3([x, 0, z])
+                const y = opts.channel.ask(Call["world.ground"], name, cx, cz)
+                if (y === null || y === undefined) throw err("WRONG_WORLD", { detail: `[${cx}, ${cz}] isn't a column of ${name} (a seam, or another world's)` })
+                if (typeof y !== "number" || !Number.isFinite(y)) throw err("PROTOCOL", { detail: "world.ground didn't answer a height" })
+                return y
+            },
             get matter() { return checks.unwired("world.matter") },
             get bodies() { return checks.unwired("world.bodies") },
             get store() { return checks.unwired("world.store") },
@@ -82,6 +95,13 @@ export function Worlds(opts: { channel: ChannelT }) {
 export type WorldsT = ReturnType<typeof Worlds>
 
 const parse = {
+    /** [x, y, z], or nil. */
+    at(answer: unknown, call: string): Vec3 | null {
+        if (answer === null || answer === undefined) return null
+        const [x, y, z] = Array.isArray(answer) && answer.length === 3 ? answer : []
+        if (typeof x !== "number" || typeof y !== "number" || typeof z !== "number") throw err("PROTOCOL", { detail: `${call} didn't answer [x, y, z]` })
+        return Object.freeze([x, y, z] as const)
+    },
     /** [body, year, day, hour, daylight, season, day seconds], or nil: off every world. */
     time(answer: unknown): { body: string; reading: CalendarReading } | null {
         if (answer === null || answer === undefined) return null

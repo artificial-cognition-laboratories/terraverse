@@ -19,7 +19,7 @@ piece::Machine assemble(IGameDef *gamedef, const Design &design)
 	for (const Design::Joint &j : design.joints) {
 		if (j.from >= ids.size() || j.to >= ids.size() || j.from == j.to)
 			throw SerializationError("a joint between parts it hasn't");
-		m.links().push_back({ ids[j.from], ids[j.to], j.joint, j.at, j.axis, j.spring });
+		m.links().push_back({ ids[j.from], ids[j.to], j.joint, j.at, j.axis, j.spring, j.control });
 	}
 	m.setFront(v3s16(0, 0, 1));
 	return m;

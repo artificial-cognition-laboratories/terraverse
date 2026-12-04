@@ -74,6 +74,11 @@ struct Processes
 	fix carrying = ONE;
 };
 
+// How the land stands: as the planet made it, or at one level all the way round
+// (a flat world: planet/shape/flat.h). The home's alone, from the code's last
+// params byte; a code without it is a planet's, as every code before it was.
+enum class Relief : uint8_t { Planet, Flat, Count };
+
 // What a body has when nobody has set its land.
 LandBytes defaultLand();
 // FNV-1a: the same on every machine, unlike std::hash.
@@ -100,6 +105,7 @@ struct WorldCode
 	fix rivers, caves, ores;               // 0..1
 	fix tilt;              // degrees: the code's own for a laid-out system, an edited system's home's otherwise
 	int32_t year;          // days, 8..128: a calendar's compression of the real orbit
+	Relief relief = Relief::Planet;
 	Processes processes; // not in the text (see Processes)
 
 	static WorldCode decode(const std::string &code); // throws CodeError

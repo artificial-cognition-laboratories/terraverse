@@ -5,6 +5,7 @@
 
 #include "library/base/irr_aabb3d.h"
 #include "library/base/irr_v3d.h"
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -51,6 +52,8 @@
 */
 namespace physics {
 
+struct Aero;
+
 struct PhysicsError : std::runtime_error
 {
 	using std::runtime_error::runtime_error;
@@ -81,6 +84,19 @@ struct Body
 	std::optional<Round> round;
 };
 
+// What a pilot's hands and feet move (sprint 143): the stick fore and aft
+// and side to side, and the rudder pedals.
+enum class Stick : uint8_t { Pitch, Roll, Yaw };
+
+// A hinge a pilot moves (sprint 143): held at `travel` × where their stick
+// or pedals are, by a motor as strong as it needs. Positive turns it
+// right-handed about its hinge's axis, `b` against `a`.
+struct Control
+{
+	Stick by;
+	float travel; // radians at full stick, signed
+};
+
 struct Hinge
 {
 	size_t a, b;   // bodies
@@ -88,6 +104,27 @@ struct Hinge
 	v3f axis;      // unit
 	float friction; // N·m that turning it costs (rolling resistance)
 	float limit = 0; // radians either way it turns; 0: no stops
+	std::optional<Control> control;
+};
+
+// A propeller (sprint 143): a body its engines turn, pushing the assembly
+// along `axis` by how much air it throws back (physics/propeller.h).
+struct Propeller
+{
+	size_t body;
+	v3f at;       // its hub, the assembly's frame
+	v3f axis;     // unit: the way it pulls
+	float radius; // nodes
+};
+
+// A jet engine (sprint 144): a body pushing the assembly along `axis` from its nozzle, as hard
+// as it's rated at full throttle in sea level's air (physics/jet.h).
+struct Jet
+{
+	size_t body;
+	v3f at;       // where it pushes from, the assembly's frame
+	v3f axis;     // unit: the way it pushes
+	float thrust; // N
 };
 
 // A wheel (sprint 66): a round body on an axle across the root, rolled as
@@ -138,6 +175,8 @@ struct Assembly
 	v3f facing{ 0, 0, 1 };
 	float power = 0, rpm = 0;
 	std::vector<float> gears; // m/s each reaches at the most revs, the first lowest (none: as suits its weight)
+	std::vector<Propeller> propellers; // its engines turn these, not its wheels (sprint 143)
+	std::vector<Jet> jets; // they push by themselves, the throttle theirs (sprint 144)
 	float slip = 0.1f; // how much faster than the ground a driven tyre's let turn before its engine eases off
 };
 
@@ -151,12 +190,18 @@ struct Balance
 	v3f lift_at;
 };
 Balance balanceOf(const Assembly &a);
+// What air does to each of its bodies (a wheel: nothing).
+std::vector<Aero> airOf(const Assembly &a);
 
 // A driver's hands and feet (sprint 69): forward (-1 back .. 1), right
 // (-1 left .. 1), brake (0 .. 1). Forward is the seat's facing (sprint 73).
+// Flying (sprint 143): forward is the stick pushed (nose down), right the
+// stick to the right (roll), rudder the pedals (-1 left .. 1), throttle a
+// lever left where it's put (0 .. 1).
 struct Drive
 {
 	float forward = 0, right = 0, brake = 0; // (brake: the handbrake, on the wheels that don't steer)
+	float rudder = 0, throttle = 0;
 };
 
 struct Quat
@@ -225,15 +270,31 @@ using Field = std::function<Here(const v3d &at, const v3f &velocity)>;
 // The same everywhere, with no air (tests, and worlds that want it).
 Field uniform(v3f gravity);
 
+// A map block's ground, in nodes from its least node's centre: boxes, and solids each the convex
+// hull of its points (natural ground, as its field is: sprint 144), at a node.
+struct GroundParts
+{
+	struct Solid
+	{
+		v3f at;                  // its node
+		std::vector<v3f> points; // from there
+	};
+	std::vector<aabb3f> boxes;
+	std::vector<Solid> solids;
+	bool empty() const { return boxes.empty() && solids.empty(); }
+};
+
+// Ground that's all boxes (a test's, a scene's): `fill` gives a block's, false where it isn't loaded.
+std::function<std::optional<GroundParts>(v3s16 block)> boxed(std::function<bool(v3s16 block, std::vector<aabb3f> &boxes)> fill);
+
 class World
 {
 public:
 	struct Opts
 	{
 		Field field;
-		// The ground in block `block`: boxes in nodes from its least node's
-		// centre. False: it isn't loaded (what's on it stays frozen).
-		std::function<bool(v3s16 block, std::vector<aabb3f> &boxes)> ground;
+		// The ground in block `block`. None: it isn't loaded (what's on it stays frozen).
+		std::function<std::optional<GroundParts>(v3s16 block)> ground;
 		// How near a player keeps an assembly Live (nodes); it freezes at
 		// rest past `freeze` (more: so it doesn't flicker at the edge).
 		// How well tyres grip the ground at a place, × their own (ordinary ground 1, ice much less). None: 1.
@@ -243,7 +304,7 @@ public:
 		// Or the ground read in two halves: taken here (cheap, the map's thread)
 		// and worked out wherever it's run, on a worker for ground ahead. None:
 		// it isn't loaded. Given, `ground` isn't asked (and may be none), and far more is read ahead.
-		using GroundRead = std::function<std::vector<aabb3f>()>;
+		using GroundRead = std::function<GroundParts()>;
 		std::function<std::optional<GroundRead>(v3s16 block)> read;
 	};
 	explicit World(const Opts &opts);
@@ -298,6 +359,10 @@ public:
 	// as they were: a copy brought toward another's word for it. Further
 	// than `snap` (nodes), it's put there.
 	void correct(Id id, const Pose &to, float share, float snap);
+	// Moved as one across a seam of the atlas (sprint 143): its root put at `to`, and all of it
+	// turned `turn` radians about the vertical through it, x toward z, its bodies' motion and
+	// spin turned with it. Nothing else of how it moves changes: it flies on in the new grid.
+	void shift(Id id, const v3d &to, float turn);
 
 	using CharId = unsigned;
 	CharId addCharacter(const CharacterSpec &spec, const v3d &foot);

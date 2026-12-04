@@ -29,7 +29,7 @@ withDefaults(defineProps<{ label: string; on?: boolean; disabled?: boolean; side
     height: var(--size);
     padding: 0;
     border: 1px solid var(--glass-edge); border-radius: var(--radius);
-    background: var(--glass);
+    background: rgb(4 7 11 / 0.6); /* the input boxes' glass (Field) */
     backdrop-filter: blur(8px);
     color: var(--ink-dim);
 }

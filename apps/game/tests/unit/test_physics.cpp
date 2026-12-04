@@ -7,6 +7,8 @@
 #include "library/physics/world.h"
 #include "library/physics/aero.h"
 #include "src/server/world/run/machines/workshop/motion.h"
+#include "src/server/world/run/ground/ground.h"
+#include "src/shared/base/constants.h"
 #include <algorithm>
 #include <cmath>
 
@@ -20,6 +22,8 @@ public:
 
 	void runTests(IGameDef *gamedef);
 
+	void testRollsOverSeams();
+	void testRollsUpSixteenths();
 	void testBlockComesToRest();
 	void testFreezesAndWakes();
 	void testCartRollsDownhill();
@@ -64,6 +68,8 @@ static TestPhysics g_test_instance;
 
 void TestPhysics::runTests(IGameDef *gamedef)
 {
+	TEST(testRollsOverSeams);
+	TEST(testRollsUpSixteenths);
 	TEST(testBlockComesToRest);
 	TEST(testFreezesAndWakes);
 	TEST(testCartRollsDownhill);
@@ -123,9 +129,64 @@ bool flatGround(v3s16 block, std::vector<aabb3f> &boxes)
 	return true;
 }
 
+// Ground rising along x at `slope`, cut at sixteenths as the world's is: a column of slices
+// each a sixteenth wide, each as high as the slope at its middle, down to a sixteenth.
+std::function<bool(v3s16, std::vector<aabb3f> &)> stairs(float slope)
+{
+	return [slope](v3s16 block, std::vector<aabb3f> &boxes) {
+		const float base = block.Y * BLOCK - 0.5f; // the block's floor, as the world has it
+		for (s16 x = 0; x < BLOCK; x++)
+			for (int s = 0; s < 16; s++) {
+				const float lo = x - 0.5f + s / 16.f, wx = block.X * BLOCK + lo + 1 / 32.f;
+				const float top = std::floor(std::max(0.f, wx) * slope * 16) / 16 - 0.5f; // world y
+				const float high = std::min(top, base + BLOCK) - base;
+				if (high <= 0)
+					continue;
+				for (s16 z = 0; z < BLOCK; z++)
+					boxes.push_back(aabb3f(lo, -0.5f, z - 0.5f, lo + 1 / 16.f, high - 0.5f, z + 0.5f));
+			}
+		return true;
+	};
+}
+
+// Natural ground rising along x at `slope`, as the world has it: each node's top the field
+// through its corners (each to a sixteenth), whole nodes under it (ground::Top).
+std::function<std::optional<GroundParts>(v3s16)> natural(float slope)
+{
+	return [slope](v3s16 block) -> std::optional<GroundParts> {
+		const auto surface = [slope](float x) { return slope * std::max(0.f, x) - 0.5f; }; // world y at world x
+		GroundParts out;
+		const v3s16 base = block * BLOCK;
+		for (s16 x = 0; x < BLOCK; x++) {
+			const float wx = base.X + x;
+			const float lo = std::min(surface(wx - 0.5f), surface(wx + 0.5f));
+			const s16 level = s16(std::floor(lo + 0.5f + 1e-4f)); // the node its top's in
+			ground::Top t{};
+			for (int i = 0; i < 4; i++)
+				t.corners[i] = int(std::lround((surface(wx + (i & 1 ? 0.5f : -0.5f)) - (level - 0.5f)) * ground::STEPS));
+			std::vector<std::vector<v3f>> solids = t.solids(2 * ground::STEPS);
+			for (s16 z = 0; z < BLOCK; z++) {
+				for (s16 y = 0; y < BLOCK; y++) {
+					const s16 wy = base.Y + y;
+					if (wy < level)
+						out.boxes.push_back(aabb3f(x - 0.5f, y - 0.5f, z - 0.5f, x + 0.5f, y + 0.5f, z + 0.5f));
+					else if (wy == level)
+						for (const std::vector<v3f> &points : solids) {
+							std::vector<v3f> nodes;
+							for (const v3f &p : points)
+								nodes.push_back(p / BS);
+							out.solids.push_back({ v3f(x, y, z), nodes });
+						}
+				}
+			}
+		}
+		return out;
+	};
+}
+
 World::Opts flat(v3f gravity = v3f(0, -G, 0))
 {
-	return World::Opts{ physics::uniform(gravity), flatGround };
+	return World::Opts{ physics::uniform(gravity), physics::boxed(flatGround) };
 }
 
 Body block(v3f centre, v3f size, float density, float friction = 0.6f)
@@ -185,6 +246,55 @@ void run(World &w, double seconds)
 }
 
 } // namespace
+
+// A cart rolling free across the seams between ground's blocks, quick as a light aircraft takes
+// off (sprint 143), keeps its pace: no seam catches it. (Its wheels spinning up from a launch
+// skid a while first.)
+void TestPhysics::testRollsOverSeams()
+{
+	World w(flat());
+	const World::Id id = w.add(cart(), Pose{ v3d(4, 0.6, 20), {} }, v3f(30, 0, 0));
+	run(w, 1);
+	float before = w.velocity(id).X, worst = 0;
+	for (int i = 0; i < 3 * 60; i++) { // over five seams
+		w.step(STEP);
+		worst = std::max(worst, before - w.velocity(id).X);
+		before = w.velocity(id).X;
+	}
+	UTEST(worst < 0.1f, "lost %f m/s in a step", worst);
+}
+
+// Up ground cut at sixteenths, as smoothly as up a ramp (sprint 144: each sixteenth's step was a
+// kerb to a wheel, and a buggy or a plane taking off was thrown at speed): a gentle slope fast,
+// a hill at 30° slower. The worst jolt in a step, up or down, is no worse than a ramp's.
+void TestPhysics::testRollsUpSixteenths()
+{
+	struct Case { const char *name; float slope, speed; int ground; }; // 0 a ramp (flat, gravity tilted), 1 natural, 2 built
+	std::string failed;
+	for (const Case &k : { Case{ "a ramp of 1 in 8 at 25 m/s", 0.125f, 25, 0 }, Case{ "natural ground 1 in 8 at 25 m/s", 0.125f, 25, 1 },
+			Case{ "natural ground 30° at 8 m/s", 0.577f, 8, 1 } }) {
+		const float a = std::atan(k.slope);
+		World w(k.ground == 0 ? World::Opts{ physics::uniform(v3f(-G * std::sin(a), -G * std::cos(a), 0)), physics::boxed(flatGround) }
+				: World::Opts{ physics::uniform(v3f(0, -G, 0)), natural(k.slope) });
+		const World::Id id = w.add(cart(), Pose{ v3d(-6, 0.1, 20), {} }, v3f(k.speed, 0, 0));
+		float worst = 0, last = w.velocity(id).Y;
+		for (int i = 0; i < 90; i++) { // a second and a half
+			w.step(STEP);
+			const float vy = w.velocity(id).Y;
+			// landed, and past the slope's foot (its crease is a jolt of its own)
+			if (i > 30 && (k.ground == 0 || w.pose(id).position.X > 2))
+				worst = std::max(worst, std::fabs(vy - last));
+			last = vy;
+		}
+		// g's worth in a step is 0.16 m/s
+		if (!(worst < 0.2f))
+			failed += std::string(k.name) + ": a jolt of " + std::to_string(worst) + " m/s in a step; ";
+		// and it went up it
+		if (k.ground != 0 && !(w.pose(id).position.Y > 0.5))
+			failed += std::string(k.name) + ": it never climbed; ";
+	}
+	UTEST(failed.empty(), "%s", failed.c_str());
+}
 
 void TestPhysics::testBlockComesToRest()
 {
@@ -584,7 +694,7 @@ void TestPhysics::testSixteenthsStayGrounded()
 		return true;
 	};
 	for (const movement::Intent way : { movement::Intent{ 0, 1, 0, false }, movement::Intent{ 1, 1, 0, false } }) {
-		World w(World::Opts{ physics::uniform(v3f(0, -G, 0)), stair });
+		World w(World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed(stair) });
 		World::CharId me = w.addCharacter(person, v3d(-0.4, -0.5, -0.4));
 		int off = 0, steps = 0;
 		for (double t = 0; t < 9; t += STEP) { // (at a walk)
@@ -632,9 +742,9 @@ void TestPhysics::testCarriedFollowsOrDrags()
 		// the ground above y 0 never loaded (a client's sky, a planet's
 		// seam) and the block held first, as a client's mirror is: carried,
 		// it still follows the hands
-		World w(World::Opts{ physics::uniform(v3f(0, -G, 0)), [](v3s16 block, std::vector<aabb3f> &boxes) {
+		World w(World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed([](v3s16 block, std::vector<aabb3f> &boxes) {
 			return block.Y < 0 && flatGround(block, boxes);
-		} });
+		}) });
 		Assembly a;
 		a.bodies.push_back(block(v3f(0), v3f(0.5f), WOOD));
 		World::Id id = w.add(a, Pose{ v3d(0, 0, 0), {} });
@@ -656,7 +766,7 @@ void TestPhysics::testAirGivesATopSpeed()
 {
 	const float AIR = 1.225f;
 	auto fall = [](float air) {
-		World w(World::Opts{ [air](const v3d &, const v3f &) { return physics::Here{ v3f(0, -G, 0), air }; }, flatGround });
+		World w(World::Opts{ [air](const v3d &, const v3f &) { return physics::Here{ v3f(0, -G, 0), air }; }, physics::boxed(flatGround) });
 		Assembly a;
 		a.bodies.push_back(block(v3f(0), v3f(1), 100)); // 100 kg, a square metre to the air
 		const World::Id id = w.add(a, { v3d(0, 3000, 0), {} });
@@ -664,7 +774,7 @@ void TestPhysics::testAirGivesATopSpeed()
 			w.step(STEP);
 		return -w.velocity(id).Y;
 	};
-	const float top = std::sqrt(2 * 100 * G / AIR); // ~40 m/s (Cd 1)
+	const float top = std::sqrt(2 * 100 * G / (AIR * 1.25f)); // ~36 m/s (a cube's Cd, face on and its wake: sprint 143)
 	UASSERT(std::fabs(fall(AIR) - top) < 0.03f * top);
 	UASSERT(std::fabs(fall(0) - G * 20) < 1);
 }
@@ -701,7 +811,7 @@ bool slicedSlope(v3s16 block, std::vector<aabb3f> &boxes)
 void TestPhysics::testRollsDownASlicedSlope()
 {
 	// down a staircase of sixteenths a wheel hops; down its hull it rolls
-	World w(World::Opts{ physics::uniform(v3f(0, -G, 0)), slicedSlope });
+	World w(World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed(slicedSlope) });
 	World::Id id = w.add(cart(), Pose{ v3d(-6, 2.5, 0.5), {} });
 	run(w, 1.5); // landed
 	float jolt = 0;
@@ -921,6 +1031,20 @@ void TestPhysics::testAeroReadsShapes()
 	}
 	UASSERT(std::fabs(plate.shown.Y - 6) < 0.1f);
 	UASSERT(plate.shown.Z < 0.1f * 6 / 16.f + 0.01f); // edge on, it parts the air
+	// what it drags like (sprint 143): flat on, its area and its wake; a cube much the same; a
+	// long cone point first a fraction, its blunt end first all of it
+	UASSERT(std::fabs(plate.drags[1][0] - 6 * 1.25f) < 0.2f && std::fabs(plate.drags[1][1] - 6 * 1.25f) < 0.2f);
+	const physics::Aero cube = physics::aeroOf({ aabb3f(0, 0, 0, 1, 1, 1) }, ahead);
+	UASSERT(std::fabs(cube.drags[2][0] - 1.25f) < 0.05f);
+	{
+		std::vector<aabb3f> cone; // a metre across, tapering over four ahead (+z)
+		for (int i = 0; i < 64; i++) {
+			const float r = 0.5f * (1 - i / 64.f);
+			cone.push_back(aabb3f(-r, -r, i / 16.f, r, r, (i + 1) / 16.f));
+		}
+		const physics::Aero c = physics::aeroOf(cone, ahead);
+		UTEST(c.drags[2][0] < 0.35f * c.shown.Z && c.drags[2][1] > 0.9f * c.shown.Z, "a cone drags %f point first, %f blunt end first, of %f", c.drags[2][0], c.drags[2][1], c.shown.Z);
+	}
 	// a fin: the same on its side
 	const physics::Aero fin = physics::aeroOf({ aabb3f(0, 0, -.5f, 1 / 16.f, 2, .5f) }, ahead);
 	UASSERT(!fin.surfaces.empty() && std::fabs(fin.surfaces[0].normal.X) == 1);
@@ -943,6 +1067,35 @@ void TestPhysics::testAeroReadsShapes()
 	const physics::Aero both = physics::aeroOf({ aabb3f(-3, 0, -.5f, 3, 1 / 16.f, .5f), aabb3f(-1, 0, -5, 1, 1 / 16.f, -4) }, ahead);
 	UASSERT(physics::centreOfLift({ both }, v3f(0, 1, 0), centre));
 	UASSERT(centre.Z < 0);
+	// a wing through a fuselage (sprint 143): one wing tip to tip, its tail its own, and an
+	// aileron hinged on as a body of its own is still of its wing
+	{
+		const std::vector<aabb3f> plane{
+			aabb3f(-.5f, -.5f, -6, .5f, .5f, 1),       // the fuselage
+			aabb3f(-5, 0, -1, -.5f, 1 / 16.f, 0.5f),  // the left wing,
+			aabb3f(.5f, 0, -1, 4, 1 / 16.f, 0.5f),    // the right, short of an aileron
+			aabb3f(-1.5f, 0, -6, -.5f, 1 / 16.f, -5), // the tail's halves
+			aabb3f(.5f, 0, -6, 1.5f, 1 / 16.f, -5),
+		};
+		const std::vector<aabb3f> aileron{ aabb3f(4, 0, -1, 5, 1 / 16.f, 0.5f) };
+		const std::vector<physics::Aero> both = physics::aeroOf(std::vector<std::vector<aabb3f>>{ plane, aileron }, ahead);
+		bool wing = false, tail = false;
+		for (const physics::Surface &s : both[0].surfaces) {
+			if (s.aspect < 1) // the fuselage, from above: a long, flat body's own little lift
+				continue;
+			if (s.at.Z > -2) {
+				UASSERT(std::fabs(s.aspect - 10 / 1.5f) < 0.2f); // 10 m over a metre and a half
+				wing = true;
+			} else {
+				UASSERT(std::fabs(s.aspect - 3) < 0.2f); // 3 m over 1
+				tail = true;
+			}
+		}
+		UASSERT(wing && tail);
+		UASSERT(!both[1].surfaces.empty());
+		for (const physics::Surface &s : both[1].surfaces)
+			UASSERT(std::fabs(s.aspect - 10 / 1.5f) < 0.2f);
+	}
 	// the balance of a machine: a stone ahead of a wing, its mass ahead of the lift
 	Assembly a;
 	a.bodies.push_back(block(v3f(0, 0, 0), v3f(6, 1 / 16.f, 1), WOOD));
@@ -955,7 +1108,7 @@ void TestPhysics::testAeroReadsShapes()
 void TestPhysics::testGlides()
 {
 	const float AIR = 1.225f;
-	World::Opts opts{ [AIR](const v3d &, const v3f &) { return physics::Here{ v3f(0, -G, 0), AIR }; }, flatGround };
+	World::Opts opts{ [AIR](const v3d &, const v3f &) { return physics::Here{ v3f(0, -G, 0), AIR }; }, physics::boxed(flatGround) };
 	struct Flown
 	{
 		float fell, went;
@@ -967,7 +1120,7 @@ void TestPhysics::testGlides()
 		for (int i = 0; i < settle * 60; i++)
 			w.step(STEP);
 		const Pose from = w.pose(id);
-		// the way it went, not how far off: with no dihedral it wanders round
+		// the way it went, not how far off: it wanders round
 		float went = 0;
 		for (int i = 0; i < judged * 60; i++) {
 			w.step(STEP);
@@ -981,8 +1134,13 @@ void TestPhysics::testGlides()
 	// centre of mass ahead of the wing's lift
 	Assembly glider;
 	Body whole;
-	for (int i = 0; i < 16; i++) // an eighth up over a metre and a half's chord
-		whole.boxes.push_back(Box{ aabb3f(-6, 1 / 8.f * i / 16, -1.5f + 1.5f * i / 16, 6, 1 / 8.f * i / 16 + 1 / 16.f, -1.5f + 1.5f * (i + 1) / 16), WOOD, 0.6f });
+	// (each metre out a little higher, 3° of dihedral: with none it spirals, and how far it glides
+	// turns on the least change to the air's model, sprint 144)
+	for (int k = -6; k < 6; k++) {
+		const float up = std::fabs(k + 0.5f) * std::tan(3 * 3.14159265f / 180);
+		for (int i = 0; i < 16; i++) // an eighth up over a metre and a half's chord
+			whole.boxes.push_back(Box{ aabb3f(k, up + 1 / 8.f * i / 16, -1.5f + 1.5f * i / 16, k + 1, up + 1 / 8.f * i / 16 + 1 / 16.f, -1.5f + 1.5f * (i + 1) / 16), WOOD, 0.6f });
+	}
 	whole.boxes.push_back(Box{ aabb3f(-1.5f, 0, -6, 1.5f, 1 / 16.f, -5), WOOD, 0.6f }); // tail
 	whole.boxes.push_back(Box{ aabb3f(-1 / 32.f, 0, -6, 1 / 32.f, 1, -5), WOOD, 0.6f }); // fin
 	whole.boxes.push_back(Box{ aabb3f(-1 / 16.f, -1 / 8.f, -6, 1 / 16.f, 0, 2), WOOD, 0.6f }); // boom

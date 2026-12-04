@@ -247,7 +247,7 @@ const MAP = {
     },
     WRONG_WORLD: {
         title: "That's on another world",
-        description: "A world's calendar reads places on that world. Use the calendar of the world the position is on: `player.world`.",
+        description: "A world's calendar, its ground and a place on it are that world's. Use the world the position is on (`player.world`), or a column of this one.",
         source: "runtime", severity: "fatal", expected: true,
     },
     // ── your account and the registry ──────────────────────────────────────

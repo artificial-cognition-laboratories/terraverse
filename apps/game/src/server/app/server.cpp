@@ -1374,9 +1374,13 @@ void Server::Receive(float min_time)
 			infostream << "Server::Receive(): InvalidIncomingDataException: what()="
 					<< e.what() << std::endl;
 		} catch (SerializationError &e) {
+			// Terraverse: never quiet. A client's bad packet, or what we'd send it not fitting
+			// the wire (sprint 143: an item's icon too big to send): either way the client
+			// would wait forever, so it's told, and so is the log.
 			enrich_exception(e, pkt, true);
-			infostream << "Server::Receive(): SerializationError: what()="
+			errorstream << "Server::Receive(): SerializationError: what()="
 					<< e.what() << std::endl;
+			DenyAccess(peer_id, SERVER_ACCESSDENIED_CUSTOM_STRING, std::string("The server couldn't send this: ") + e.what());
 		} catch (PacketError &e) {
 			enrich_exception(e, pkt, false);
 			actionstream << "Server::Receive(): PacketError: what()="
@@ -3111,6 +3115,21 @@ void Server::startSidecar()
 	host.skip = [this, clock](u32 seconds) {
 		clock->skip(seconds);
 		m_sidecar_now += seconds;
+	};
+	// where players are put, and where they'd stand (server/world/run/rules/planet.cpp)
+	host.place = [this](const std::string &name, const v3f &blocks) -> std::string {
+		RemotePlayer *player = m_env->getPlayer(name);
+		return player ? terraPlace(this, player, floatToInt(blocks, 1)) : name + " isn't here";
+	};
+	host.spawn = [this](const std::string &body) -> std::optional<v3f> {
+		const int b = terraBody(this, body);
+		const std::optional<v3s16> at = b < 0 ? std::nullopt : terraSpawnOf(this, b);
+		return at ? std::optional<v3f>(intToFloat(*at, 1)) : std::nullopt;
+	};
+	host.ground = [this](const std::string &body, f32 x, f32 z) -> std::optional<f32> {
+		const int b = terraBody(this, body);
+		const std::optional<s16> y = b < 0 ? std::nullopt : terraStand(this, b, (s16)std::floor(x + 0.5f), (s16)std::floor(z + 0.5f));
+		return y ? std::optional<f32>(*y) : std::nullopt;
 	};
 
 	try {

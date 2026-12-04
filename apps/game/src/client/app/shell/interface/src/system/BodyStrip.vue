@@ -63,13 +63,13 @@ const scroll = (way: number) => row.value?.scrollBy({ left: way * 216 })
 <style scoped>
 .strip { display: flex; align-items: stretch; gap: 8px; min-width: 0; padding: 5px 0; }
 .bodies { display: flex; align-items: start; gap: 5px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.arrow { flex: none; width: 24px; border: var(--b) solid var(--edge); border-radius: var(--radius); background: var(--stone-2); color: var(--ink); font: 14px var(--font-display); cursor: pointer; }
-.arrow:hover { background: var(--stone-3); }
+.arrow { flex: none; width: 24px; border: 1px solid var(--glass-edge); border-radius: var(--radius); background: rgb(4 7 11 / 0.6); backdrop-filter: blur(8px); color: var(--ink); font: 14px var(--font-display); cursor: pointer; }
+.arrow:hover { border-color: var(--edge-lit); }
 .body-block { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .body-button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; padding: 2px; border: var(--b) solid transparent; border-radius: var(--radius); background: none; color: var(--ink-dim); cursor: pointer; }
 .body-button { min-height: 53px; }
-.body-button:hover, .moon-row button:hover { background: var(--stone-2); color: var(--ink); }
-.body-button.on, .moon-row button.on { border-color: var(--edge); background: var(--accent-lo); box-shadow: var(--sunk); color: var(--ink); }
+.body-button:hover, .moon-row button:hover { border-color: var(--glass-edge); background: rgb(4 7 11 / 0.6); color: var(--ink); }
+.body-button.on, .moon-row button.on { border-color: var(--edge-lit-hi); background: rgb(4 7 11 / 0.6); backdrop-filter: blur(8px); color: var(--ink); }
 .body-button span:not(.icon) { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 9px var(--font-display); text-transform: uppercase; }
 .body-button small { color: var(--accent-hi); font: 7px var(--font-display); text-transform: uppercase; }
 .body-button :deep(.icon) { width: 24px; height: 24px; }

@@ -94,6 +94,22 @@ player.grant("core:creative")    // until revoked, or they leave
 
 Grants end when the player leaves; roles are saved with the server.
 
+### Placing someone
+
+`place` holds them where they are while the land at `pos` is made, then sets them down there,
+so a far place is never a fall through land that isn't there yet. To land them on the ground,
+ask the world where it is:
+
+```ts
+const world = player.world
+player.place([x, world.ground(x, z), z])
+player.place(world.spawn)
+```
+
+It's refused, with the reason, while they're in a seat (they get up first) or already on their
+way somewhere, and for a position on a seam between the planet's tiles. A `world` that isn't
+the one `pos` is on throws `WRONG_WORLD`.
+
 ### place is not travel
 
 Distance is real in Terraverse, and getting between places is part of the game. `place` exists

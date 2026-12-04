@@ -34,7 +34,13 @@ export type WorldConfig = {
     bodies: readonly SystemBodyWire[] | null // the system as edited, parents first; null: as the style lays it out
     tilt: number        // 0..45 degrees of axial tilt: how strong the seasons are
     year: number        // in-game days per year: how long each season lasts
+    relief: Relief      // how the land stands: the planet's own, or one level all round
 }
+
+/** How the land stands (src/terragen spec/code.h Relief, by index): flat is still a
+ *  sphere, its land a few blocks over a sea that isn't there, its climate its own. */
+export const RELIEFS = ["planet", "flat"] as const
+export type Relief = (typeof RELIEFS)[number]
 
 export type StarId = StarClass
 export const star = starClass
@@ -74,6 +80,7 @@ export const DEFAULTS: Omit<WorldConfig, "seed"> = {
     bodies: null,
     tilt: 23,
     year: 48,
+    relief: "planet",
 }
 
 /** One-click starting points for the land. Anything not listed stays as it is. */
@@ -104,6 +111,7 @@ export function surprise(): Omit<WorldConfig, "seed" | "size" | "style" | "bodie
         ...randomStar(),
         tilt: Math.round(between(0, 40)),
         year: Math.round(between(16, 96)),
+        relief: "planet",
     }
 }
 
@@ -128,7 +136,7 @@ export function randomSeed() {
  */
 const VERSION = "TF27"
 
-type Field = { key: Exclude<keyof WorldConfig, "seed" | "size" | "star" | "starMass" | "metallicity" | "age" | "wind" | "companion" | "style" | "bodies">; min: number; max: number }
+type Field = { key: Exclude<keyof WorldConfig, "seed" | "size" | "star" | "starMass" | "metallicity" | "age" | "wind" | "companion" | "style" | "bodies" | "relief">; min: number; max: number }
 const FIELDS: Field[] = [
     { key: "continents", min: 1, max: 16 },
     { key: "land", min: 0, max: 1 },
@@ -187,13 +195,15 @@ export function encodeWorldCode(config: WorldConfig): string {
         spannedByte(AGE, config.age), Math.min(255, Math.round(config.wind * 256))]
     const c = config.companion
     const second = c.kind === "none" ? [] : [COMPANION_KINDS.indexOf(c.kind), STAR_CLASSES.findIndex((s) => s.id === c.class), spannedByte(starClass(c.class).mass, c.mass), separationByte(c.kind, c.separation)]
-    const atDefaults = !second.length && !config.bodies && config.style === DEFAULTS.style && config.size === DEFAULTS.size && config.star === DEFAULTS.star && stars.join() === "128,170,128,128" &&
+    // (last, and only when it isn't a planet's: a code without it means what it always did)
+    const relief = config.relief === "planet" ? [] : [RELIEFS.indexOf(config.relief)]
+    const atDefaults = !second.length && !relief.length && !config.bodies && config.style === DEFAULTS.style && config.size === DEFAULTS.size && config.star === DEFAULTS.star && stars.join() === "128,170,128,128" &&
         FIELDS.every((f) => quantize(f, config[f.key]) === quantize(f, DEFAULTS[f.key]))
     if (atDefaults) return `${VERSION}.${seed}`
     const size = SIZES.findIndex((s) => s === config.size)
     const starIndex = STAR_CLASSES.findIndex((s) => s.id === config.star)
     if (size < 0 || starIndex < 0) throw new Error("world config has a size or star this build doesn't know")
-    const bytes = new Uint8Array([size, starIndex, ...stars, SYSTEM_STYLES.indexOf(config.style), ...FIELDS.map((f) => quantize(f, config[f.key])), ...second])
+    const bytes = new Uint8Array([size, starIndex, ...stars, SYSTEM_STYLES.indexOf(config.style), ...FIELDS.map((f) => quantize(f, config[f.key])), ...second, ...relief])
     return `${VERSION}.${seed}.${b64.encode(bytes)}${config.bodies ? `.${b64.encode(bodyBytes(config.bodies))}` : ""}`
 }
 
@@ -238,7 +248,13 @@ export function decodeWorldCode(code: string): WorldConfig {
     const config: WorldConfig = { ...DEFAULTS, companion: Companion(), seed: new TextDecoder().decode(b64.decode(seedPart)) }
     if (params === undefined) return config
 
-    const bytes = b64.decode(params)
+    let bytes = b64.decode(params)
+    if (bytes.length === FIELDS.length + 8 || bytes.length === FIELDS.length + 12) {
+        const relief = RELIEFS[bytes[bytes.length - 1]!]
+        if (!relief || relief === "planet") throw new WorldCodeError("This world code names a kind of land this game doesn't have.")
+        config.relief = relief
+        bytes = bytes.subarray(0, bytes.length - 1)
+    }
     if (bytes.length !== FIELDS.length + 7 && bytes.length !== FIELDS.length + 11) throw new WorldCodeError("This world code is damaged, or from an older build.")
     const size = SIZES[bytes[0]!]
     const starType = STAR_CLASSES[bytes[1]!]

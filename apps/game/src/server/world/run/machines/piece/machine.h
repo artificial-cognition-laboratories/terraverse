@@ -25,7 +25,7 @@ class IGameDef;
 	(node (0, 0, 0)'s least): a part's sixteenth (n, c) spans 16n + c to
 	16n + c + 1; the first part's are the machine's.
 
-	Its text is "TFM6" (sprint 130: its scale; TFM5 had none, sprint 75: each joint's spring, how far it travels and how firm; TFM4 had none: sprint 73's
+	Its text is "TFM7" (sprint 143: each joint's control; TFM6, sprint 130: its scale; TFM5 had none, sprint 75: each joint's spring, how far it travels and how firm; TFM4 had none: sprint 73's
 	joint kinds are new numbers in it), its id, its parts, its joints, its sockets, its
 	front (TFM3 had no front: its grid's +z; TFM2 had no sockets; TFM1, sprint 52, had what each part was made as: read
 	past). An object's text
@@ -59,6 +59,7 @@ enum class Joint : u8 {
 	Driven,       // a rotary the engines turn
 	SteerDriven,  // both
 	Sprung,       // a wheel's suspension (sprint 75): the part on it is a hub, riding its wheel's spring (sprint 76)
+	Control,      // a hinge its pilot moves (sprint 143): a control surface
 	Count,
 };
 struct JointKind
@@ -80,6 +81,19 @@ struct Spring
 	u8 travel = 1, firmness = 1;
 	bool operator==(const Spring &o) const { return travel == o.travel && firmness == o.firmness; }
 };
+// A control joint's say (sprint 143): which of the pilot's hands and feet
+// moves it (physics::Stick: pitch, roll, yaw), and how far at full stick:
+// degrees its back edge goes down (a fin's: to its right), the stick
+// pushed, to the right, or the right pedal pressed. Negative: up, or left.
+struct Control
+{
+	u8 by = 0;
+	s8 degrees = 0;
+	bool operator==(const Control &o) const { return by == o.by && degrees == o.degrees; }
+};
+constexpr u8 STICKS = 3;
+constexpr s8 MOST_DEGREES = 60;
+
 struct SpringStep
 {
 	const char *id, *label;
@@ -103,6 +117,7 @@ public:
 		v3f anchor; // sixteenths, the machine's
 		v3s16 axis; // a unit axis, the machine's: a hinge's
 		Spring spring = {}; // a sprung joint's
+		Control control = {}; // a control joint's
 	};
 	// A joint waiting for a part (sprint 56): on a part's face, its axis
 	// out of it. Something carried onto it is joined there, so, and it's

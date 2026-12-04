@@ -323,7 +323,7 @@ void Workshop::drive(PlayerSAO &who, u16 id, std::optional<physics::Drive> drive
 	if (!drive) {
 		if (driver == who.getId()) {
 			m_motion.drive(obj, who.getId(), std::nullopt);
-			who.setDriving(false);
+			who.setDriving(std::nullopt);
 			actionstream << "workshop: " << name(who) << " gets up from object " << id << std::endl;
 		}
 		return;
@@ -341,7 +341,7 @@ void Workshop::drive(PlayerSAO &who, u16 id, std::optional<physics::Drive> drive
 	}
 	if (m_motion.held(obj) || m_motion.carried(obj))
 		throw Refused("It's in someone's hands");
-	who.setDriving(true);
+	who.setDriving(id);
 	m_motion.drive(obj, who.getId(), drive);
 }
 

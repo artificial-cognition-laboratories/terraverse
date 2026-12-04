@@ -160,7 +160,7 @@ export type BrushId = (typeof BRUSH_IDS)[number]
 /** The brushes the rail picks, in its order (R steps through them). */
 export const RAIL_BRUSHES = ["add", "cut", "paint"] as const satisfies readonly BrushId[]
 /** piece::JOINTS (src/piece/machine.cpp): wheels steer and are driven by their joint (sprint 73). */
-export type JointId = "fixed" | "rotary" | "hinge" | "steers" | "driven" | "steers_driven" | "sprung"
+export type JointId = "fixed" | "rotary" | "hinge" | "steers" | "driven" | "steers_driven" | "sprung" | "control"
 export type Ask = { action: Exclude<ActionId, NamedActionId> } | { action: NamedActionId; name: string }
     | { action: "relink"; other: string; joint: JointId | "none" }
     | { action: "socket"; joint: JointId } | { action: "unsocket"; socket: string }

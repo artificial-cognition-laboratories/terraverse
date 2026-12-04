@@ -1375,10 +1375,10 @@ void Client::sendGrab(u16 object, std::optional<std::pair<v3f, v3f>> grip)
 
 void Client::sendDrive(u16 object, std::optional<physics::Drive> drive)
 {
-	NetworkPacket pkt(TOSERVER_DRIVE, 2 + 1 + 13);
+	NetworkPacket pkt(TOSERVER_DRIVE, 2 + 1 + 20);
 	pkt << object << u8(drive.has_value());
 	if (drive)
-		pkt << drive->forward << drive->right << drive->brake;
+		pkt << drive->forward << drive->right << drive->brake << drive->rudder << drive->throttle;
 	Send(&pkt);
 }
 

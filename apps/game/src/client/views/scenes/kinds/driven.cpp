@@ -11,7 +11,7 @@ Driven::Driven(movement::Actor::Boxes boxes, std::function<float(const v3d &)> s
 {
 	World::Opts opts;
 	opts.field = [](const v3d &, const v3f &) { return Here{ v3f(0, -9.81f, 0), 1.2f }; };
-	opts.ground = [this](v3s16 block, std::vector<aabb3f> &out) {
+	opts.ground = physics::boxed([this](v3s16 block, std::vector<aabb3f> &out) {
 		std::vector<aabb3f> node;
 		for (s16 x = 0; x < BLOCK; x++)
 			for (s16 y = 0; y < BLOCK; y++)
@@ -26,7 +26,7 @@ Driven::Driven(movement::Actor::Boxes boxes, std::function<float(const v3d &)> s
 					}
 				}
 		return true;
-	};
+	});
 	opts.surface = std::move(surface);
 	m_world = std::make_unique<World>(opts);
 	m_id = m_world->add(assembly, Pose{ at, Quat{} });

@@ -156,7 +156,7 @@ Axon's daemon runs one of the player's worlds (`terra worlds`) as `terra serve -
 (the engine's `core:fly`, a mod's `commands:kick`); roles (`player`, `builder`, `admin`) are sets
 of them, kept in `<world>/access.json`, and the world's owner is always its admin. **Chat** is
 native too (`Server::handleChat`, `server/game/commands`): a line is broadcast, and `/word` goes to the
-engine's admin commands (`/travel`, `/river`, `/rivers`) or a TypeScript mod's.
+engine's admin commands (`/travel`) or a TypeScript mod's.
 
 `apps/game/scripts/stage-runtime.sh` mirrors shipped resources into `.output/`, which the run-in-place
 engine uses as its share directory.
@@ -581,12 +581,17 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 3 Dec 13:50. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 3 Dec 21:01. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+
+**Needs attention**
+
+- **ci** drifted: Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight (3 Dec 21:01)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 3 Dec 21:00 | ci | ⚠ drifted | 1m | Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight |
 | 3 Dec 12:51 | release | ✓ holds | 1h00 | terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25 |
 | 3 Dec 03:00 | release | ✓ holds | 42m | terraverse v0.1.23 shipped (relay and hole-punching fix); staged terragen restructure left in checkout, unshipped |
 | 2 Dec 21:00 | ci | ✓ holds | 41s | Master green again (0% → 67%, latest of both workflows green) after movement's TestMoves fix; 17.8 min signal, 133 runner min/day |
@@ -600,21 +605,19 @@ _Written by axon from `.agents/control` after every run, 3 Dec 13:50. Don't edit
 | 29 Nov 03:00 | release | ✓ finished | 1h00 |  |
 | 28 Nov 21:00 | ci | ✓ finished | 26m |  |
 
-ci 1/5 held · release 3/7 held
+ci 1/6 held · release 3/7 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✓ **holds**, 2 Dec 21:00: Master green again (0% → 67%, latest of both workflows green) after movement's TestMoves fix; 17.8 min signal, 133 runner min/day
+⚠ **drifted**, 3 Dec 21:01: Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight
 
-greenRate: 67 · signalMinutes: 17.8 · runnerMinutes: 133 · red: none
+greenRate: 63 · signalMinutes: 15 · runnerMinutes: 325 · red: none
 
-Last session (2 Dec 21:00):
+Last session (3 Dec 21:01):
 
-> I reported this run as **holds**. Master is green again: the latest run of both workflows (`release.yml` and `launcher.yml`) passed. The green rate since the last check is 2 of 3 runs, or 67%, up from 0%. Time to signal is 17.8 min and runners used 133 min over the day.
->
-> The movement owner fixed the `TestMoves.testBonesStayOut` failure that had kept Linux red, in 882a17f7. Nothing was broken on the CI side, so I made no workflow change tonight. That means no step toward the current goal (getting macOS into releases) landed this run. The only commit I made is the dated row and log line in `.agents/notes/ci.md` (bdec63e9e), committed with `git commit -- <path>` so the renames and other work already staged in this checkout stayed out of it.
+> I reported this run as **drifted**. Master is green: the latest run of `launcher`, `push` and `release` all passed. But the green rate fell from 67% to 63% (5 of 8 master runs), and none of my own CI work landed tonight. All three red runs in the window were fixed outside CI before I started: v0.1.23's release, v0.1.24 failing on Linux (`size_t` in `powertrain.h`), and the "bug fixes" push. Time to signal is down to 15.0 min from 17.8. That's mostly because of today's change splitting pushes from release builds (c3a7cdeeb) and the two sccache startup fixes (5f5b010b2, 7c5842420), which landed earlier today outside this run. Runner use went up to 325 min a day from 133. The cause is four releases in a day and a half, not a regression. Four of the last five tags published first time.
 >
 > …
 

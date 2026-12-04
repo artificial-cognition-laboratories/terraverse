@@ -216,8 +216,11 @@ static Place placeAt(Server *server, const v3f &pos)
 	throw BaseException("terra: the position is seam: on no column of the planet");
 }
 
-// A column's clock: the engine's as this body reads it, in its own days. Time
-// is one across a spinning body; on one that faces its star it's where you are.
+// A column's clock: the engine's as this body reads it, in its own days, where it stands: its
+// longitude's hours on from longitude 0's (the sky turns the body so a place's way round its axis,
+// atan2(z, x), faces the star at noon: planetarium SystemLayer::spin). It was longitude 0's for a
+// spinning body, so the light, /time and the weather kept the prime meridian's hours wherever you
+// stood, under a sky drawn for where you are (2026-12-03).
 static terragen::System::Clock clockAt(Server *server, const v3f &pos)
 {
 	const terragen::BodyWorld &body = server->bodyWorlds().at(bodyAt(server, pos));
@@ -226,10 +229,8 @@ static terragen::System::Clock clockAt(Server *server, const v3f &pos)
 		system = std::make_unique<terragen::System>(terragen::SystemSpec::forWorld(world(server).code().system()));
 	const double now = server->getEnv().getDayCount() + (double)server->getEnv().getTimeOfDayF();
 	terragen::System::Clock c = system->clock(body.system, now, world(server).code().year);
-	if (body.code.processes.facing_star) {
-		const Dir d = placeAt(server, pos).dir();
-		c.at += std::atan2((double)d.z, (double)d.x) / (2 * M_PI);
-	}
+	const Dir d = placeAt(server, pos).dir();
+	c.at += std::atan2((double)d.z, (double)d.x) / (2 * M_PI);
 	return c;
 }
 
@@ -386,56 +387,6 @@ std::optional<TerraWorldFacts> terraWorldFacts(Server *server)
 	const World &w = world(server);
 	const WorldCode &c = w.code();
 	return TerraWorldFacts{ c.text, c.star->id, (int)c.size, toDouble(c.tilt), toDouble(today(server, w).date) };
-}
-
-void terraForceRivers(Server *server, const v3f &pos, double radius_km, double hours, double rain)
-{
-	ServerTerra &t = server->terra();
-	const weather::Weather *opened = weatherNow(server);
-	if (!opened || !t.rivers)
-		throw std::invalid_argument("the rivers are still settling (the world's just opened)");
-	if (radius_km <= 0) {
-		t.rivers->forcings.clear();
-		return;
-	}
-	if (hours <= 0 || rain < 0)
-		throw std::invalid_argument("hours must be over 0 and rain at least 0");
-	if (bodyAt(server, pos) != planet::Atlas::HOME)
-		throw std::invalid_argument("only the home world has rivers");
-	const std::optional<Place> centre = placeOf(server, pos);
-	if (!centre)
-		throw std::invalid_argument("you're on a seam, between the planet's tiles");
-	const weather::Weather &wx = *opened;
-	rivers::Forcing f;
-	f.centre = *centre;
-	f.radius = radius_km * 1000 / wx.layer().opts().planet.radius;
-	f.rain = rain / 1000 / 3600;
-	f.until = wx.now() + hours * 3600;
-	t.rivers->forcings.push_back(f);
-}
-
-std::optional<std::string> terraRiverLine(Server *server, const v3f &pos)
-{
-	if (bodyAt(server, pos) != planet::Atlas::HOME)
-		return std::nullopt;
-	const std::optional<Place> at = placeOf(server, pos);
-	if (!at)
-		return std::nullopt;
-	const World &w = world(server);
-	const terragen::Ground g = w.ground(*at, w.sunlight(*at, std::nullopt));
-	if (g.kind == terragen::Water::Lake)
-		return std::string("a lake: it stands at its level");
-	if (g.kind != terragen::Water::River)
-		return std::nullopt;
-	weatherNow(server);
-	ServerTerra &t = server->terra();
-	if (!t.rivers)
-		return std::string("a river, still settling with the weather as the world opens");
-	const rivers::Flow f = rivers::flowAt(*t.rivers->network, terragen::gridSphere(), g, *at);
-	char line[256];
-	std::snprintf(line, sizeof line, "%.0f m³/s (%.1f in its channel here) · ×%.2f its usual · %+.2f blocks · "
-			"%.2f blocks/s · %.1f days to the sea", f.discharge, f.local, f.ratio, f.rise, f.speed, f.to_sea / 86400);
-	return std::string(line);
 }
 
 // The way a river runs at a held node, in the map's x and z: down its run

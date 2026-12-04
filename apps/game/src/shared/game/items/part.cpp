@@ -35,6 +35,10 @@ void Part::serialize(std::ostream &os) const
 	writeU8(os, seat.has_value());
 	if (seat)
 		writeV3F32(os, *seat);
+	writeU8(os, propeller);
+	writeU8(os, jet.has_value());
+	if (jet)
+		writeF32(os, *jet);
 }
 
 Part Part::deSerialize(std::istream &is, const voxels::Voxels &v)
@@ -57,6 +61,9 @@ Part Part::deSerialize(std::istream &is, const voxels::Voxels &v)
 	}
 	if (readU8(is))
 		p.seat = readV3F32(is);
+	p.propeller = readU8(is) != 0;
+	if (readU8(is))
+		p.jet = readF32(is);
 	check(p, v);
 	return p;
 }

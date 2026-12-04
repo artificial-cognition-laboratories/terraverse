@@ -173,6 +173,54 @@ void Top::boxes(std::vector<aabb3f> &out) const
 		}
 }
 
+std::vector<std::vector<v3f>> Top::solids(int ceiling) const
+{
+	// corners 0 (0, 0), 1 (1, 0), 2 (0, 1), 3 (1, 1): split from 0 to 3, as field()
+	struct Point { float x, z, h; };
+	const auto corner = [&](int i) { return Point{ float(i & 1), float(i >> 1), float(corners[i]) }; };
+	const auto between = [](const Point &a, const Point &b, float t) {
+		return Point{ a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, a.h + (b.h - a.h) * t };
+	};
+	// a polygon's part where `keep` (a linear test: its signed value) is ≥ 0
+	const auto clip = [&](const std::vector<Point> &in, auto value) {
+		std::vector<Point> out;
+		for (size_t i = 0; i < in.size(); i++) {
+			const Point &a = in[i], &b = in[(i + 1) % in.size()];
+			const float va = value(a), vb = value(b);
+			if (va >= 0)
+				out.push_back(a);
+			if ((va >= 0) != (vb >= 0))
+				out.push_back(between(a, b, va / (va - vb)));
+		}
+		return out;
+	};
+	const auto at = [](float x, float h, float z) { return v3f(x - 0.5f, h / STEPS - 0.5f, z - 0.5f) * BS; };
+	std::vector<std::vector<v3f>> out;
+	for (const std::array<int, 3> &tri : { std::array<int, 3>{ 0, 1, 3 }, std::array<int, 3>{ 0, 3, 2 } }) {
+		// where the field's over the base; then cut flat at the ceiling
+		const std::vector<Point> ground = clip({ corner(tri[0]), corner(tri[1]), corner(tri[2]) }, [](const Point &p) { return p.h; });
+		if (ground.size() < 3)
+			continue;
+		const std::vector<Point> under = clip(ground, [&](const Point &p) { return ceiling - p.h; });
+		const std::vector<Point> over = clip(ground, [&](const Point &p) { return p.h - ceiling; });
+		std::vector<v3f> points;
+		float highest = 0;
+		for (const Point &p : under) {
+			points.push_back(at(p.x, 0, p.z));
+			points.push_back(at(p.x, p.h, p.z));
+			highest = std::max(highest, p.h);
+		}
+		for (const Point &p : over) {
+			points.push_back(at(p.x, 0, p.z));
+			points.push_back(at(p.x, float(ceiling), p.z));
+			highest = ceiling;
+		}
+		if (highest > 0.01f) // (a sliver no higher than nothing isn't a solid)
+			out.push_back(std::move(points));
+	}
+	return out;
+}
+
 shape::Shape Top::shape(int layer) const
 {
 	shape::Shape s;

@@ -76,9 +76,10 @@ std::optional<GroundSnapshot> GroundSnapshot::take(Map &map, v3s16 block)
 	return s;
 }
 
-std::vector<aabb3f> GroundSnapshot::boxes(const NodeDefManager *ndef, const planet::Atlas *atlas, Seam seam) const
+physics::GroundParts GroundSnapshot::parts(const NodeDefManager *ndef, const planet::Atlas *atlas, Seam seam) const
 {
-	std::vector<aabb3f> boxes;
+	physics::GroundParts out;
+	std::vector<aabb3f> &boxes = out.boxes;
 	const content_t open = seam == Seam::Open ? ndef->getId("core:seam") : CONTENT_IGNORE;
 	std::vector<aabb3f> nb;
 	const v3s16 base = m_block * MAP_BLOCKSIZE;
@@ -175,8 +176,16 @@ std::vector<aabb3f> GroundSnapshot::boxes(const NodeDefManager *ndef, const plan
 					nb.push_back(aabb3f(v3f(-0.5f * BS), v3f(0.5f * BS))); // buried, at the block's edge: no columns read
 				else if (const shape::Shape *cut = shape(p))
 					cut->boxes(nb);
-				else if (const std::optional<ground::Top> &t = top(p))
-					t->boxes(nb);
+				else if (const std::optional<ground::Top> &t = top(p)) {
+					// met as its field is: no sixteenth's step to catch a wheel (a slice of the field
+					// under a column's top holds a block's worth, a top two)
+					for (std::vector<v3f> &points : t->solids(t->below > 0 ? ground::STEPS : 2 * ground::STEPS)) {
+						for (v3f &q : points)
+							q /= BS;
+						out.solids.push_back({ v3f::from(rel), std::move(points) });
+					}
+					continue;
+				}
 				else
 					n.getCollisionBoxes(ndef, &nb, neighbours(n, p));
 				for (aabb3f box : nb) {
@@ -186,7 +195,7 @@ std::vector<aabb3f> GroundSnapshot::boxes(const NodeDefManager *ndef, const plan
 						boxes.push_back(box);
 				}
 			}
-	return boxes;
+	return out;
 }
 
 } // namespace workshop

@@ -55,10 +55,14 @@ fn cause(signal: Option<i32>, found: Option<&str>) -> Option<String> {
             }
         }
     }
-    match signal {
-        Some(9) => Some("SIGKILL, and no out-of-memory kill counted in its cgroup: systemd-oomd (it kills whole groups), or a kill -9".into()),
-        Some(_) => Some("a crash: its report (crash-<time>.txt) is beside debug.txt, and the backtrace is above".into()),
-        None => None,
+    let limit = found.and_then(|text| field(text, "realtime limit"));
+    match (signal, limit) {
+        (Some(9), Some(limit)) => Some(format!(
+            "SIGKILL, with a realtime limit of {limit} µs on the process: likely the kernel's, which logs nothing (the engine's realtime.h); else systemd-oomd, or a kill -9"
+        )),
+        (Some(9), None) => Some("SIGKILL, and no out-of-memory kill counted in its cgroup: systemd-oomd (it kills whole groups), or a kill -9".into()),
+        (Some(_), _) => Some("a crash: its report (crash-<time>.txt) is beside debug.txt, and the backtrace is above".into()),
+        (None, _) => None,
     }
 }
 

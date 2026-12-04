@@ -58,7 +58,9 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
         if (icon === undefined) throw err("ASSET_MISSING", { detail: `${name}: an item needs a shape, or an icon (a file, or art.texture)` })
         const tool: unknown = Reflect.get(def, "tool") ?? false
         if (typeof tool !== "boolean") throw err("ARGUMENT_INVALID", { detail: `${name}: tool is true or false` })
-        const voxels = shape === undefined ? null : opts.art.held(shape, name)
+        // what the hand holds: the thing, or a model of what's too big to hold (a machine's own)
+        const held = Reflect.get(def, "held") ?? shape
+        const voxels = held === undefined ? null : opts.art.held(held, name)
         const as = placed(voxels)
         rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels, tool: tool, part: as.part, design: as.design })
         const type = Object.freeze({ name: name })

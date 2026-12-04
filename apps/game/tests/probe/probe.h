@@ -16,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <set>
 #include <vector>
 
 struct ContentFeatures;
@@ -51,6 +52,10 @@ public:
 	int group(const std::string &name, const std::string &group);
 	// a map block kept active with no one near (a headless server has no players)
 	void keep(v3s16 p);
+	// the map blocks within `r` nodes of `p` kept active, as near a player, and what this kept
+	// before let go: a window that moves with what's flying (sprint 144: a jet's whole corridor
+	// kept active slowed its server eight times)
+	void follow(v3s16 p, s16 r);
 
 	// The planet. Each throws BaseException where the world isn't an atlas planet.
 	const planet::Atlas &atlas();
@@ -81,6 +86,7 @@ private:
 	std::vector<Timer> m_timers;
 	std::vector<Emerging> m_emerging;
 	std::vector<std::function<void(float)>> m_each;
+	std::set<v3s16> m_followed;
 	bool m_finished = false;
 };
 

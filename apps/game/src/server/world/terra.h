@@ -285,11 +285,6 @@ std::optional<TerraWeather> terraWeather(Server *server, const v3f &pos);
 void terraStepWeather(Server *server, float dtime);
 // Whether terra generated this world, as a planet (a singlenode one, for checks, isn't).
 bool terraWorld(Server *server);
-// The river or lake at a position, as a line for chat; none where there's neither.
-std::optional<std::string> terraRiverLine(Server *server, const v3f &pos);
-// A storm or drought over the rivers round a position, in place of the weather, for a while
-// (rain in mm/h); radius 0 hands them back to it. Throws std::invalid_argument, said to the player.
-void terraForceRivers(Server *server, const v3f &pos, double radius_km, double hours, double rain);
 void terraAddWeatherModifiers(Server *server);
 // What the weather does to the node at `pos` (the top of the ground or water, open to
 // the sky), done: "snow", "melt", "freeze", "thaw", or "" for nothing.
@@ -334,6 +329,15 @@ void terraOffSeam(Server *server, PlayerSAO *sao, const char *how);
 // Send a player to a body: "" when they're on the way, else why not.
 std::string terraTravel(Server *server, RemotePlayer *player, const std::string &body,
 		std::optional<std::pair<double, double>> near);
+// Put a player at a node (a mod's player.place, /tp): held while the land there is made, then set
+// down, as travel lands them. "" when they're on their way, else why not.
+std::string terraPlace(Server *server, RemotePlayer *player, v3s16 node);
+// Where one new to a body lands: the home's spawn (static_spawnpoint if it's set), another's
+// landing. None if it has no land.
+std::optional<v3s16> terraSpawnOf(Server *server, int body);
+// The y one stands at on a column of a body, as its land was made (built or dug since isn't
+// counted); over water, its surface. None if the column is seam or another body's.
+std::optional<s16> terraStand(Server *server, int body, s16 x, s16 z);
 // Each step: the travelling are landed and let go; anyone in seam is moved out.
 void terraStepPlanet(Server *server, float dtime);
 
