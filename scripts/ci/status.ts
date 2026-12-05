@@ -95,8 +95,9 @@ const span = master.length ? `${when(master[0]!.createdAt)} to ${when(master.at(
 console.log(`Master green rate: ${green}/${counted.length}${counted.length ? ` = ${Math.round(100 * green / counted.length)}%` : ""}  (${span}; ${master.length - counted.length} superseded cancels excluded)`)
 
 // Time to signal: per pushed commit, from its first run starting to the first red, or to the
-// last run finishing when all are green. Superseded commits have no signal and are left out.
-const bySha = Map.groupBy(counted, r => r.headSha)
+// last run finishing when all are green. Superseded commits have no signal and are left out. Pushed
+// runs only: a release is dispatched later, by hand, and its time is the release's, not the push's.
+const bySha = Map.groupBy(counted.filter(r => r.event === "push"), r => r.headSha)
 const signals: number[] = []
 for (const rs of bySha.values()) {
     const start = Math.min(...rs.map(r => Date.parse(r.createdAt)))
@@ -126,11 +127,16 @@ for (const [key, ds] of [...durations].sort()) {
     console.log(`  ${key.padEnd(24)} warm ${min(warm)} (${ds.length - cold.length} runs)   cold ${cold.length ? `${min(cold.at(-1)!.ms)} (${when(cold.at(-1)!.at)})` : "none in window"}`)
 }
 
-// Release reliability: tags whose run published on its first attempt.
+// Release reliability: releases that published on their first try. The launcher's are pushed tags;
+// the game's are dispatched on master ("release v0.1.28", the tag made by publishing), first try when
+// the first run of that version, superseded cancels aside, succeeded.
 const tags = runs.filter(r => r.event === "push" && r.headBranch !== "master" && /^(v|launcher-v)\d/.test(r.headBranch))
-const firstTry = (r: Run) => r.conclusion === "success" && gh<{ attempt: number }>("run", "view", String(r.databaseId), "--json", "attempt").attempt === 1
-const recent = tags.slice(-5)
-console.log(`Release reliability: ${recent.filter(firstTry).length}/${recent.length} of the last tags published first time (${recent.map(t => `${t.headBranch} ${t.conclusion}`).join(", ") || "none"})`)
+    .map(r => ({ name: r.headBranch, at: r.createdAt, ok: r.conclusion === "success" && gh<{ attempt: number }>("run", "view", String(r.databaseId), "--json", "attempt").attempt === 1 }))
+const dispatched = Map.groupBy(counted.filter(r => r.event === "workflow_dispatch" && /^release v\d[^ ]*$/.test(r.displayTitle)), r => r.displayTitle.slice("release ".length))
+const releases = [...tags, ...[...dispatched].map(([name, rs]) => ({ name: name, at: rs[0]!.createdAt, ok: rs[0]!.conclusion === "success" }))]
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+const recent = releases.slice(-5)
+console.log(`Release reliability: ${recent.filter(r => r.ok).length}/${recent.length} of the last releases published first time (${recent.map(r => `${r.name} ${r.ok ? "first try" : "retried or failed"}`).join(", ") || "none"})`)
 
 // Runner minutes per day, over every run listed: the sum of its jobs' durations.
 const allJobs = runs.filter(r => r.status === "completed").flatMap(jobs).filter(j => j.startedAt && j.completedAt && j.completedAt > j.startedAt)
