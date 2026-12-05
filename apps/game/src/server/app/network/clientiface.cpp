@@ -65,7 +65,7 @@ RemoteClient::RemoteClient() :
 	m_block_optimize_distance(g_settings->getS16("block_send_optimize_distance")),
 	m_block_cull_optimize_distance(g_settings->getS16("block_cull_optimize_distance")),
 	m_max_gen_distance(g_settings->getS16("max_block_generate_distance")),
-	m_ahead({ /* reach */ { /* seconds */ 3, /* most */ (float)m_max_gen_distance * MAP_BLOCKSIZE, /* across */ 1, /* below */ 2, /* above */ 1 } }),
+	m_ahead(Ahead::Opts{ /* reach */ { /* seconds */ 3, /* most */ (float)m_max_gen_distance * MAP_BLOCKSIZE, /* across */ 1, /* below */ 2, /* above */ 1 } }),
 	m_occ_cull(g_settings->getBool("server_side_occlusion_culling")),
 	m_connection_time(porting::getTimeS())
 {
