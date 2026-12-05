@@ -24,6 +24,11 @@
   ~1 s locally, ~40 s as a job. Today both mods are at 0.1.0 on production, identical to the repo.
 - Release scripts (manifest.ts, gate.sh) read engine sources by path: a move breaks them silently,
   only a tag or the gate would notice. A dispatch run exercises manifest.ts (publish's first step).
+- `.github/workflows/push.yml` (since c3a7cdeeb, pushes build no engine): `fast` (UI typecheck, terra
+  gen:check/tsc/test, mods dry-run; 0.6 min) and, since 1ab3634c2, `hot`: the pure libraries' hot tests
+  (`apps/game/tests/run/library.sh hot`, as `bun test:hot`) on a server-only configure (BUILD_CLIENT=FALSE:
+  no CEF, six apt packages), gcc-12; 1.8 min cold, no cache (build ~45 s, tests ~30 s, 12 tests:
+  terragen, figure, voxels). `workflow_dispatch` on it lets a branch try a change (`gh workflow run push.yml --ref <branch>`).
 - `.github/workflows/launcher.yml`: the launcher (Tauri/Rust). Warm: Linux 3.9 min, Windows 3.3 min.
 - macOS: release.yml's `macos` job (since 2026-11-21; macos.yml deleted), on every push, dispatch and
   tag, **not published** (`publish` doesn't need it, so a red macOS never holds a release). macos-15
@@ -54,6 +59,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-05 | 3/4 = 75% on arrival, 4/5 = 80% with tonight's (12-05 03:00 to 21:07; the red: v0.1.28's first dispatch, Linux compile, g++-12 found Ahead's brace-init Opts ambiguous in clientiface.cpp, fixed upstream 21187e781) | 0.9 min (3 pushes; pushed runs only from tonight, the old measure gave 23.6 by counting the release dispatch) | push fast 0.6, hot 1.8; release linux 15.2, windows 29.0 (!), macos 8.3 | none | 0/1 (v0.1.28 needed a second dispatch); 4/5 since 12-01 | 108 (7 runs) |
 | 2026-12-04 | 5/5 = 100% (12-03 15:52 to 12-04 03:52; 1 superseded excluded; v0.1.27 and launcher-v0.1.12 green) | 2.2 min (4 pushes; pushes now run the fast job alone, c3a7cdeeb) | release linux 19.0, windows 18.0, macos 9.9; launcher 3.3/3.6; push/fast 0.5 min | none | 1/1 | 65 (7 runs) |
 | 2026-12-02 | 2/3 = 67% (12-01 21:30 to 12-02 03:17; bd6fe99f's release red, TestMoves fixed upstream by movement in 882a17f7; latest of both workflows green) | 17.8 min (2 pushes) | linux 10.8, windows 13.5, macos 6.0, launcher 9.2/10.2 min | none | 0/1 (v0.1.22: TERRA_TOKEN missing, then its account not in the org; published by hand) | 133 (4 runs) |
 | 2026-12-03 | 5/8 = 63% (12-02 03:03 to 12-03 15:52; reds v0.1.23, v0.1.24 size_t in powertrain.h, 'bug fixes', all fixed upstream; latest of every workflow green) | 15.0 min (7 pushes) | linux 13.1, windows 13.9, macos 5.9, launcher 3.6/7.1 min | none | 4/5 | 325 (20 runs) |
@@ -139,8 +145,11 @@ kind's median (the API doesn't say whether caches hit).
    - [x] 2026-11-28: release.yml's `fast` job (UI typecheck, terra gen:check/tsc/test), 22 s, needed by
      nothing. A red there now arrives in under a minute. ci:status's signal for a green push is still
      the last job (Windows, ~11 min), so the median only moves on red pushes.
-   - [ ] Next: `bun test:hot` in the fast job (needs cmake + the pure libraries' builds; measure), and
-     decide whether the green-push signal should stay "last job finished" (it's what gates a release).
+   - [x] 2026-12-05: `bun test:hot` on every push (push.yml's `hot` job, 1ab3634c2), 1.8 min, beside `fast`.
+     Signal for a green push ~1.8 min. ci:status's signal now counts pushed runs only (44364bdf4).
+   - [ ] What's left of "the whole unit suite": the engine's modules need the engine, built only in a release.
+     See Proposals (a Linux engine compile on push); needs the developer's yes, since one build per
+     release was their decision (c3a7cdeeb).
 5. **Path filters.** Done 2026-12-04: since c3a7cdeeb no push builds the engine at all (release.yml is
    dispatch/tag only); push.yml's filter is apps/game, apps/cli, library, registry/mods; launcher.yml's is
    apps/launcher and the UI kit. A site/docs/launcher-only push runs 0 engine builds by construction.
@@ -148,7 +157,10 @@ kind's median (the API doesn't say whether caches hit).
    smoke tests and the publish steps are the big ones).
 
 ## Open
-- Release linux/windows jobs grew to 18-19 min (from ~13): watch; may be the 60-90 s boot budget (289b41e11) and sprint 145 code.
+- Release windows job 29.0 min on 21187e78 (was 18, before that ~13); linux 15.2. One sample each: measure the step split next
+  session (`gh run view 47475613783 --json jobs`) before acting. sccache hit rate is the first suspect.
+- Release reliability now counts game releases by their dispatched version (`release vX`), since tags
+  are made by publish and no longer push-trigger runs; 0/0 in the old measure was blind.
 
 ## Tried
 - `git commit` with no paths while someone has staged changes: sweeps them in (2026-11-20, broke the UI
@@ -159,7 +171,13 @@ kind's median (the API doesn't say whether caches hit).
   target is what every setup defines.
 
 ## Proposals
-- (none). Not a proposal but the developer's to do: create the `TERRA_TOKEN` secret (charter question, 2026-11-21).
+- **2026-12-05, a Linux engine compile on push.** Tonight's only red (v0.1.28) was g++-12 refusing a
+  brace-init in clientiface.cpp: engine code the developer's newer local GCC accepts. Pushes build no
+  engine, so the release found it 23 min after dispatch and needed a second run. A push job compiling the
+  engine on ubuntu-22.04/g++-12 with sccache (no tests, no package; est. 5-8 min warm, ~40 runner
+  min/day) would catch it within minutes of the push. Needs the developer's yes: c3a7cdeeb chose one
+  build per release.
+- Not a proposal but the developer's to do: create the `TERRA_TOKEN` secret (charter question, 2026-11-21).
 
 ## Direction
 
@@ -168,6 +186,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-05: Master green on arrival; the window's one red was v0.1.28's g++-12 compile, fixed upstream. Landed push.yml's `hot` job (pure libraries' hot tests, 1.8 min, branch run 47568947325, master 47569178880 green) and fixed ci:status's signal and release-reliability measures. Proposed a Linux engine compile on push. Next: Windows release job at 29 min.
 - 2026-12-04: Master green on arrival, 5/5. Signal 15.0 → 2.2 min (push/release split). Closed milestone 5 by checking the triggers (no push builds the engine). Release jobs slower (18-19 min); watch. Next: test:hot in push.yml.
 - 2026-12-03: Master green on arrival; three reds in the window all fixed upstream. Push/release split and sccache start fixes (c3a7cdeeb..7c5842420) landed today outside this run. Measured only, no step of mine. Runner min/day 133 → 325 (four releases in 1.5 days). Next: macOS into publish.
 - 2026-12-02: Master green on arrival: movement fixed TestMoves upstream (882a17f7), both workflows' latest green. No CI change tonight. TERRA_TOKEN now set, but its account isn't in the terraverse org (release control's note); 2 local commits (online relay) unpushed, not mine. Green rate 0% → 67%.
