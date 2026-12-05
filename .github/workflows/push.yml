@@ -11,6 +11,7 @@ on:
       - 'library/**'
       - 'registry/mods/**'
       - '.github/workflows/push.yml'
+  workflow_dispatch: # to try a change to this file on a branch
 
 permissions:
   contents: read
@@ -47,3 +48,28 @@ jobs:
       # A mod changed under a version already published: warned of here, refused by a release.
       - name: Check the official mods
         run: bun apps/game/scripts/release/publish-mods.ts --dry-run --warn-unbumped
+
+  # The pure libraries' quick tests (bun test:hot): their own small binaries, no engine. Configured
+  # server-only, so neither Chromium nor the client's libraries are fetched; gcc-12 as the release.
+  hot:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake g++-12 libgmp-dev libjsoncpp-dev libsqlite3-dev libssl-dev zlib1g-dev libzstd-dev
+
+      - name: Configure
+        run: |
+          cmake -S apps/game -B .output/build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12 \
+            -DBUILD_CLIENT=FALSE -DBUILD_SERVER=TRUE -DRUN_IN_PLACE=TRUE \
+            -DENABLE_POSTGRESQL=OFF -DENABLE_LEVELDB=OFF -DENABLE_UPDATE_CHECKER=OFF \
+            -DENABLE_CURL=OFF -DENABLE_GETTEXT=OFF -DENABLE_SOUND=OFF
+
+      - name: The libraries' hot tests
+        run: bash apps/game/tests/run/library.sh hot
