@@ -13,6 +13,7 @@
 
 - establish sound synth pipeline
 - add ":mod x" commands for in game mod management.
+- add ":time pause" + ":time play" commands to time mod.
 - remember game state like 1st or 3rd person
 
 ## Debugger

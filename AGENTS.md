@@ -585,16 +585,15 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 4 Dec 03:57. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
-
-**Needs attention**
-
-- **ci** drifted: Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight (3 Dec 21:01)
+_Written by axon from `.agents/control` after every run, 5 Dec 21:10. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 5 Dec 21:00 | ci | ✓ holds | 10m | Master green (latest push and release); 4/5 = 80% (the red was v0.1.28's g++-12 compile, fixed upstream); libraries' hot tests now on every push in 1.8 min; signal 0.9 min, 108 runner min/day |
+| 5 Dec 03:00 | release | ✓ holds | 1h23 | terraverse v0.1.28 (ground at speed) shipped; one Linux compile fix; launcher and site unchanged |
+| 4 Dec 21:00 | ci | ✓ holds | 2m | Master 5/5 green (63% → 100%); signal 15.0 → 2.2 min, 65 runner min/day; path-filter milestone closed, release jobs up to 18-19 min to watch |
 | 4 Dec 03:00 | release | ✓ holds | 57m | terraverse v0.1.27 (planes and the jet), launcher v0.1.12 and site shipped; boot budget raised for slow icon drawing |
 | 3 Dec 21:00 | ci | ⚠ drifted | 1m | Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight |
 | 3 Dec 12:51 | release | ✓ holds | 1h00 | terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25 |
@@ -608,21 +607,22 @@ _Written by axon from `.agents/control` after every run, 4 Dec 03:57. Don't edit
 | 30 Nov 03:00 | release | ✓ finished | 34s |  |
 | 29 Nov 21:00 | ci | ✓ finished | 1m |  |
 | 29 Nov 03:00 | release | ✓ finished | 1h00 |  |
-| 28 Nov 21:00 | ci | ✓ finished | 26m |  |
 
-ci 1/6 held · release 4/8 held
+ci 3/7 held · release 5/9 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-⚠ **drifted**, 3 Dec 21:01: Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight
+✓ **holds**, 5 Dec 21:09: Master green (latest push and release); 4/5 = 80% (the red was v0.1.28's g++-12 compile, fixed upstream); libraries' hot tests now on every push in 1.8 min; signal 0.9 min, 108 runner min/day
 
-greenRate: 63 · signalMinutes: 15 · runnerMinutes: 325 · red: none
+greenRate: 80 · signalMinutes: 0.9 · runnerMinutes: 108 · red: none
 
-Last session (3 Dec 21:01):
+Last session (5 Dec 21:10):
 
-> I reported this run as **drifted**. Master is green: the latest run of `launcher`, `push` and `release` all passed. But the green rate fell from 67% to 63% (5 of 8 master runs), and none of my own CI work landed tonight. All three red runs in the window were fixed outside CI before I started: v0.1.23's release, v0.1.24 failing on Linux (`size_t` in `powertrain.h`), and the "bug fixes" push. Time to signal is down to 15.0 min from 17.8. That's mostly because of today's change splitting pushes from release builds (c3a7cdeeb) and the two sccache startup fixes (5f5b010b2, 7c5842420), which landed earlier today outside this run. Runner use went up to 325 min a day from 133. The cause is four releases in a day and a half, not a regression. Four of the last five tags published first time.
+> I reported tonight's run as holds. Master is green, both the latest push and the latest release. Over the window 4 of 5 master runs passed (80%). The one red was v0.1.28's first release run: CI's g++-12 refused a brace initialiser in `clientiface.cpp` that newer local compilers accept. It was fixed upstream in 21187e781, and the second release run went green.
+>
+> I added one thing to CI tonight: every push now runs the pure libraries' hot tests (`bun test:hot`) in a new `hot` job in `push.yml` (1ab3634c2). It configures the build without the client, so it skips the 1.5 GB Chromium download and needs only six apt packages. It compiles with g++-12, the same as the release, and takes 1.8 minutes beside the existing 0.6-minute `fast` job. It was green on a branch run (47568947325) and then on master (47569178880). `push.yml` can now also be started by hand, so a change to it can be tried on a branch first.
 >
 > …
 
@@ -630,13 +630,17 @@ Last session (3 Dec 21:01):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 4 Dec 03:57: terraverse v0.1.27 (planes and the jet), launcher v0.1.12 and site shipped; boot budget raised for slow icon drawing
+✓ **holds**, 5 Dec 04:22: terraverse v0.1.28 (ground at speed) shipped; one Linux compile fix; launcher and site unchanged
 
-shipped: terraverse@0.1.27, launcher@0.1.12, site · held: none · fixes: 1 · decisions: Release checks give a world 60-90 s to boot instead of 20 (289b41e11): terra runtime spends ~20 s drawing item icons at mod load, TEMP until that is made cheap, @terraverse/vehicles bumped minor to 0.2.0 for the plane and sabre (507769221), Developer's uncommitted sprint 145 work left alone; released from a clean worktree of HEAD, terragen.ranges.slow segfaulted once in the parallel gate under memory pressure, passed 3/3 alone; treated as flaky
+shipped: terraverse@0.1.28 · held: none · fixes: 1 · decisions: Linux CI build fixed: Ahead Opts named explicitly in clientiface.cpp, CI GCC found the brace init ambiguous (21187e781), Gate boot failed once with the sidecar killed at the 60 s timeout shutdown; passed 3/3 alone, treated as flaky and re-gated, Released from a worktree on master (--ignore-other-worktrees) since the developer has uncommitted sprint 146 far-view work; main checkout synced for package.json and clientiface.cpp only
 
-Last session (4 Dec 03:57):
+Last session (5 Dec 04:23):
 
-> I shipped everything that changed tonight: terraverse v0.1.27 (planes, the Sabre jet, vehicles riding the smooth ground, machines carried across seams), launcher v0.1.12 (a clearer reason when the game is killed by the realtime limit), and the site. CI passed on all four platforms, and the mods job published `@terraverse/vehicles@0.2.0`. I bumped that mod a minor version because it adds new vehicles. The developer's uncommitted sprint 145 work ("ground at speed", files edited about an hour before the run) is still in their checkout and I didn't touch it. I gated and released from a temporary worktree of HEAD and removed it afterwards. The main checkout has been fast-forwarded to the release commit.
+> That reminder is out of date. The v0.1.28 deploy finished before it fired, and I've stopped the check-ins.
 >
-> …
+> terraverse v0.1.28 is published on GitHub with packages for every platform: https://github.com/artificial-cognition-laboratories/terraverse/releases/tag/v0.1.28
+>
+> The log you named no longer exists. I deleted it and the release worktree once the release was out.
+>
+> I've recorded tonight's run as "holds".
 <!-- /axon:controls -->

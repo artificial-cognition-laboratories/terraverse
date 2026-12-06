@@ -1,15 +1,11 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 3 Dec 21:01. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 5 Dec 21:10. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ⚠ | ci | drifted | Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight | 3 Dec 21:01 |
-| ✓ | release | holds | terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25 | 3 Dec 13:50 |
-
-## Needs you
-
-- **ci**: Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight
+| ✓ | ci | holds | Master green (latest push and release); 4/5 = 80% (the red was v0.1.28's g++-12 compile, fixed upstream); libraries' hot tests now on every push in 1.8 min; signal 0.9 min, 108 runner min/day | 5 Dec 21:09 |
+| ✓ | release | holds | terraverse v0.1.28 (ground at speed) shipped; one Linux compile fix; launcher and site unchanged | 5 Dec 04:22 |
 
 ## Vitals
 
@@ -17,22 +13,22 @@ _Written by axon from `.agents/control` after every run, 3 Dec 21:01. Don't edit
 |---|---|---|---|---|
 | Test coverage | 85.6% | ▲ 0.4% better | apps/game/src/client 63.4% | 28 Nov 09:00 |
 | Errors | 15 | ▼ 3 better | apps/game/library/matter 4 | 28 Nov 09:00 |
-| Failing checks | 37 | ▲ 32 worse | .github/workflows 37 | 3 Dec 21:01 |
+| Failing checks | 20 | ▲ 19.7 worse | .github/workflows 20 | 5 Dec 21:09 |
 | Debt markers | 5 | ▼ 100 better | apps/game/src/client/app/shell/interface/src/game/inventory/CreativePanel.vue 1 | 28 Nov 14:16 |
-| Duration | 900s | ▼ 326.4s better | .github/workflows 900s | 3 Dec 21:01 |
+| Duration | 54s | ▼ 618s better | .github/workflows 54s | 5 Dec 21:09 |
 
 ## State
 
 **ci**
 
-- greenRate: 63
-- signalMinutes: 15
-- runnerMinutes: 325
+- greenRate: 80
+- signalMinutes: 0.9
+- runnerMinutes: 108
 - red: none
 
 **release**
 
-- shipped: terraverse@0.1.25, launcher@0.1.11, site
+- shipped: terraverse@0.1.28
 - held: none
 - fixes: 1
-- decisions: v0.1.24 failed Linux CI (size_t in powertrain.h); fixed in 981f853ff and shipped as v0.1.25 (c4caa2fe8), vehicles mod left at its new unpublished 0.1.0 for CI to publish
+- decisions: Linux CI build fixed: Ahead Opts named explicitly in clientiface.cpp, CI GCC found the brace init ambiguous (21187e781), Gate boot failed once with the sidecar killed at the 60 s timeout shutdown; passed 3/3 alone, treated as flaky and re-gated, Released from a worktree on master (--ignore-other-worktrees) since the developer has uncommitted sprint 146 far-view work; main checkout synced for package.json and clientiface.cpp only
