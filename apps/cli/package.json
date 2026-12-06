@@ -12,7 +12,8 @@
     "lint": "oxlint --deny-warnings src tests bin scripts",
     "test": "bun test",
     "gen": "bun scripts/ops.ts && bun scripts/globals.ts",
-    "gen:check": "bun scripts/ops.ts --check && bun scripts/globals.ts --check"
+    "gen:check": "bun scripts/ops.ts --check && bun scripts/globals.ts --check",
+    "check": "bun run gen:check && bun run typecheck && bun test"
   },
   "dependencies": {
     "@arcforge/arcline": "2.0.245",

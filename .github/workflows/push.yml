@@ -39,11 +39,7 @@ jobs:
 
       - name: Check terra
         working-directory: apps/cli
-        run: |
-          bun install --frozen-lockfile
-          bun run gen:check
-          bunx tsc --noEmit -p .
-          bun test
+        run: bun install --frozen-lockfile && bun run check
 
       # A mod changed under a version already published: warned of here, refused by a release.
       - name: Check the official mods

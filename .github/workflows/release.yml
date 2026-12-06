@@ -45,6 +45,7 @@ jobs:
     timeout-minutes: 90
     env:
       VERSION: ${{ inputs.version }}
+      SCCACHE_GHA_ENABLED: "true"
     steps:
       - uses: actions/checkout@v4
 
@@ -71,63 +72,40 @@ jobs:
 
       - name: Build the UI
         working-directory: apps/game/src/client/app/shell/interface
-        run: |
-          bun install --frozen-lockfile
-          bun run build
+        run: bun install --frozen-lockfile && bun run build
 
       # terra: the CLI, and the sidecar that runs TypeScript mods beside the engine
       - name: Build terra
         working-directory: apps/cli
-        run: |
-          bun install --frozen-lockfile
-          bun run gen:check
-          bunx tsc --noEmit -p .
-          bun test
-          bun run build
+        run: bun install --frozen-lockfile && bun run check && bun run build
 
       # Compiled objects kept between runs: the engine is ~1000 files.
       - uses: mozilla-actions/sccache-action@v0.0.9
 
       - name: Configure
-        env:
-          SCCACHE_GHA_ENABLED: "true"
-        run: |
-          cmake -S apps/game -B .output/build \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12 \
-            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
-            -DRUN_IN_PLACE=TRUE \
-            -DTERRAVERSE_RELEASE=TRUE \
-            -DENABLE_POSTGRESQL=OFF -DENABLE_LEVELDB=OFF \
-            -DENABLE_UPDATE_CHECKER=OFF \
-            -DTERRAVERSE_VERSION="$VERSION"
+        run: apps/game/scripts/release/configure.sh "$VERSION"
 
-      # -k: one run reports every compile error, not just the first.
+      # Every compile error in one run, listed in the job summary when it fails.
       - name: Build the engine
-        env:
-          SCCACHE_GHA_ENABLED: "true"
-        run: bash apps/game/scripts/release/sccache-up.sh && cmake --build .output/build -j"$(nproc)" -- -k && bash apps/game/scripts/stage-runtime.sh
+        run: apps/game/scripts/release/build-engine.sh
 
-      # bun run test's script (built above): every engine module, tests in
-      # apps/game/tests/run/skip.txt skipped by name. terragen's own tests are fixed point:
-      # every platform must pass them alike.
+      # Every engine module, then terragen's and the hot libraries' own tests.
       - name: Unit tests
-        run: |
-          BUILT=1 bash apps/game/tests/run/engine.sh
-          ctest --test-dir .output/build -L '^terragen$' -L '^hot$' --output-on-failure
+        run: apps/game/scripts/release/unit-tests.sh
 
       - name: Package
         run: apps/game/scripts/release/package-linux.sh "$VERSION"
 
-      # The package on its own: its libraries resolve, and a world boots.
-      - name: Smoke test the package
+      # What a desktop has and the package doesn't bundle (Chromium's own needs)
+      - name: Install a desktop's libraries
         run: |
           sudo apt-get install -y --no-install-recommends \
             libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libxcomposite1 libxdamage1 \
             libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2 libxkbcommon0
-          pkg=".output/releases/terraverse-$VERSION-linux-x86_64"
-          if LD_LIBRARY_PATH="$pkg/lib" ldd "$pkg/bin/terraverse" | grep "not found"; then exit 1; fi
-          apps/game/scripts/release/smoke-server.sh "$pkg/terraverse" "$VERSION"
+
+      # The package on its own: its libraries resolve, and a world boots.
+      - name: Smoke test the package
+        run: apps/game/scripts/release/smoke-linux.sh "$VERSION"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -174,19 +152,12 @@ jobs:
 
       - name: Build the UI
         working-directory: apps/game/src/client/app/shell/interface
-        run: |
-          bun install --frozen-lockfile
-          bun run build
+        run: bun install --frozen-lockfile && bun run build
 
       # terra: the CLI, and the sidecar that runs TypeScript mods beside the engine
       - name: Build terra
         working-directory: apps/cli
-        run: |
-          bun install --frozen-lockfile
-          bun run gen:check
-          bunx tsc --noEmit -p .
-          bun test
-          bun run build
+        run: bun install --frozen-lockfile && bun run check && bun run build
 
       # Compiled objects kept between runs: the engine is ~1000 files.
       - uses: mozilla-actions/sccache-action@v0.0.9
@@ -196,28 +167,9 @@ jobs:
         with:
           arch: x64
 
-      # The runner's own LLVM, the newest clang-cl. The Windows SDK's mt.exe
-      # embeds the manifest: llvm-mt's merge is one Windows refuses to start.
+      # clang-cl and lld from the runner's LLVM, vcpkg x64-windows
       - name: Configure
-        run: |
-          LLVM="C:/Program Files/LLVM/bin"
-          "$LLVM/clang-cl.exe" --version
-          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
-          cmake -S apps/game -B .output/build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER="$LLVM/clang-cl.exe" -DCMAKE_CXX_COMPILER="$LLVM/clang-cl.exe" \
-            -DCMAKE_LINKER="$LLVM/lld-link.exe" \
-            -DCMAKE_MT="$(cygpath -m "$(command -v mt.exe)")" \
-            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
-            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
-            -DVCPKG_TARGET_TRIPLET=x64-windows \
-            -DRUN_IN_PLACE=TRUE \
-            -DTERRAVERSE_RELEASE=TRUE \
-            -DENABLE_CURSES=OFF -DENABLE_POSTGRESQL=OFF -DENABLE_LEVELDB=OFF \
-            -DENABLE_REDIS=OFF -DENABLE_SPATIAL=OFF -DENABLE_PROMETHEUS=OFF \
-            -DENABLE_UPDATE_CHECKER=OFF \
-            -DENABLE_LTO=OFF \
-            -DTERRAVERSE_VERSION="$VERSION"
+        run: apps/game/scripts/release/configure.sh "$VERSION"
 
       # Named by the packages it holds, and saved only when they aren't the ones restored: a
       # copy a run filled GitHub's 10 GB and pushed the compiled objects out (2026-12-03).
@@ -234,21 +186,13 @@ jobs:
           path: .output/vcpkg-cache
           key: vcpkg-x64-windows-${{ hashFiles('apps/game/vcpkg.json') }}-${{ steps.held.outputs.key }}
 
-      # -k 0: one run reports every compile error, not just the first.
+      # Every compile error in one run, listed in the job summary when it fails.
       - name: Build the engine
-        run: bash apps/game/scripts/release/sccache-up.sh && cmake --build .output/build -- -k 0 && bash apps/game/scripts/stage-runtime.sh
+        run: apps/game/scripts/release/build-engine.sh
 
-      # Through cmd: Git Bash refused to run terraverse.exe directly. Tests in
-      # apps/game/tests/run/skip.txt are skipped by name, as bun run test does.
+      # Three modules (through cmd, one at a time), then terragen's and the hot libraries' tests.
       - name: Unit tests
-        run: |
-          export TF_TEST_SKIP="$(bash apps/game/tests/run/skips.sh)"
-          cd .output/bin
-          for module in TestOnline TestRelease TestTerragenMatter; do
-            cmd.exe //C "terraverse.exe --test-module $module"
-          done
-          cd ../..
-          ctest --test-dir .output/build -L '^terragen$' -L '^hot$' --output-on-failure
+        run: apps/game/scripts/release/unit-tests.sh TestOnline TestRelease TestTerragenMatter
 
       - name: Package
         run: apps/game/scripts/release/package-windows.sh "$VERSION"
@@ -284,19 +228,12 @@ jobs:
 
       - name: Build the UI
         working-directory: apps/game/src/client/app/shell/interface
-        run: |
-          bun install --frozen-lockfile
-          bun run build
+        run: bun install --frozen-lockfile && bun run build
 
       # terra: the CLI, and the sidecar that runs TypeScript mods beside the engine
       - name: Build terra
         working-directory: apps/cli
-        run: |
-          bun install --frozen-lockfile
-          bun run gen:check
-          bunx tsc --noEmit -p .
-          bun test
-          bun run build
+        run: bun install --frozen-lockfile && bun run check && bun run build
 
       # vcpkg's ports build with autotools; Ninja drives the engine.
       - name: Install build tools
@@ -323,10 +260,9 @@ jobs:
 
       - uses: mozilla-actions/sccache-action@v0.0.9
 
+      # Apple's clang, every dependency static from vcpkg arm64-osx
       - name: Configure
-        run: |
-          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
-          apps/game/scripts/release/configure-macos.sh "$VERSION"
+        run: apps/game/scripts/release/configure.sh "$VERSION"
 
       # Named by the packages it holds, and saved only when they aren't the ones restored: a
       # copy a run filled GitHub's 10 GB and pushed the compiled objects out (2026-12-03).
@@ -343,24 +279,14 @@ jobs:
           path: .output/vcpkg-cache
           key: vcpkg-arm64-osx-${{ hashFiles('apps/game/vcpkg.json') }}-${{ steps.held.outputs.key }}
 
-      # -k 0: one run reports every compile error, not just the first.
+      # Every compile error in one run, listed in the job summary when it fails.
       - name: Build the engine
-        run: |
-          set -o pipefail
-          bash apps/game/scripts/release/sccache-up.sh
-          cmake --build .output/build -- -k 0 2>&1 | tee build.log
-          bash apps/game/scripts/stage-runtime.sh
+        run: apps/game/scripts/release/build-engine.sh
 
-      - name: List the errors
-        if: failure()
-        run: apps/game/scripts/release/build-errors.sh build.log
-
-      # The same modules as Linux and Windows: terragen's are fixed point, so any
-      # difference from Linux is a bug, not a platform tolerance.
+      # The same modules as Windows: terragen's are fixed point, so any difference from
+      # Linux is a bug, not a platform tolerance.
       - name: Unit tests
-        run: |
-          BUILT=1 bash apps/game/tests/run/engine.sh TestOnline TestRelease TestTerragenMatter
-          ctest --test-dir .output/build -L '^terragen$' -L '^hot$' --output-on-failure
+        run: apps/game/scripts/release/unit-tests.sh TestOnline TestRelease TestTerragenMatter
 
       # No package yet: the run-in-place build, booted as the packages are.
       - name: Smoke boot
@@ -439,22 +365,13 @@ jobs:
         if: inputs.publish
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
-        run: |
-          key="$RUNNER_TEMP/update.key"
-          trap 'rm -f "$key"' EXIT
-          (umask 077; printf '%s\n' "$UPDATE_SIGNING_KEY" > "$key")
-          cd .output/releases
-          openssl pkeyutl -sign -inkey "$key" -rawin -in manifest.json -out manifest.json.sig
-          openssl pkeyutl -verify -pubin -inkey "$GITHUB_WORKSPACE/apps/game/scripts/release/update-key.pub" \
-            -rawin -in manifest.json -sigfile manifest.json.sig
+        run: apps/game/scripts/release/sign-manifest.sh .output/releases
 
       # What the launcher shows for this version: apps/game/scripts/release/notes/<tag>.md
       # when written, with GitHub's list of changes after it either way.
       - name: Release notes
         if: inputs.publish
-        run: |
-          notes="apps/game/scripts/release/notes/$VERSION.md"
-          if [ -f "$notes" ]; then cp "$notes" .output/releases/notes.md; else : > .output/releases/notes.md; fi
+        run: apps/game/scripts/release/notes.sh "$VERSION" .output/releases/notes.md
 
       # A tag with a suffix (v0.3.0-beta.1) is a pre-release: the launcher's beta channel.
       - name: Attach to the release
