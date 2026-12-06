@@ -29,18 +29,26 @@
   (`apps/game/tests/run/library.sh hot`, as `bun test:hot`) on a server-only configure (BUILD_CLIENT=FALSE:
   no CEF, six apt packages), gcc-12; 1.8 min cold, no cache (build ~45 s, tests ~30 s, 12 tests:
   terragen, figure, voxels). `workflow_dispatch` on it lets a branch try a change (`gh workflow run push.yml --ref <branch>`).
+- Release steps are scripts in `apps/game/scripts/release/` (since milestone 6, 2026-12-06), each runnable
+  locally: `configure.sh [version]` (one script for linux/windows/macos by `uname -s`; each platform's
+  flags exactly as its sccache objects were cached under, so changing one makes that platform cold),
+  `build-engine.sh` (sccache-up, `-k`, tee to `.output/build/build.log`, on failure `build-errors.sh`
+  into the job summary, now on every platform), `unit-tests.sh [Module...]` (engine.sh, or through cmd one
+  module at a time on Windows, then ctest terragen+hot), `smoke-linux.sh <version>` (ldd + smoke-server),
+  `sign-manifest.sh <dir>` (UPDATE_SIGNING_KEY env), `notes.sh`. terra's checks are `bun run check` in apps/cli.
 - `.github/workflows/launcher.yml`: the launcher (Tauri/Rust). Warm: Linux 3.9 min, Windows 3.3 min.
+- Windows gotcha: ilammy/msvc-dev-cmd exports VCPKG_ROOT = Visual Studio's bundled vcpkg (registry from HEAD,
+  different ABI hashes). Our caches are built by the runner's C:\vcpkg (VCPKG_INSTALLATION_ROOT); configure.sh prefers it.
 - macOS: release.yml's `macos` job (since 2026-11-21; macos.yml deleted), on every push, dispatch and
   tag, **not published** (`publish` doesn't need it, so a red macOS never holds a release). macos-15
   arm64, vcpkg arm64-osx static (cache ~73 MB), CEF macosarm64, sccache.
-  `apps/game/scripts/release/configure-macos.sh`, build `-k 0`, `apps/game/scripts/release/build-errors.sh`
-  (errors in the job summary), stage, terra's tests, the three unit modules, smoke boot of the
+  `apps/game/scripts/release/configure.sh`, `build-engine.sh`, stage, terra's tests, the three unit modules, smoke boot of the
   run-in-place build. The repo is public: macOS minutes cost nothing, but count in runner-min/day.
 - `scripts/ci/status.ts` (`bun ci:status [--since date]`): what's running, each workflow's latest
   master run and its failing step, every Scoreboard number. ~20 s, read-only.
 - macOS state of the code: builds and links with vcpkg static; curl and FreeType link through their
   targets (`CURL_LINK`, `FREETYPE_LINK` in apps/game/src/CMakeLists.txt), OpenAL is the system framework
-  (configure-macos.sh). The shell loads the framework, then throws "not wired on macOS yet (Chromium's message loop)";
+  (configure.sh). The shell loads the framework, then throws "not wired on macOS yet (Chromium's message loop)";
   `main` skips `runHelper` on Apple (helpers are their own executable). So: tests and `--server` can run, the client can't.
   The "Shell" step (`check-macos-shell.sh`) runs the client under lldb (a crash prints every thread's
   backtrace; the engine's own crash report says nothing on macOS) and demands the page load and
@@ -59,6 +67,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-06 | 3/3 = 100% (12-05 21:09 to 12-06 22:12: v0.1.29's release, its notes push, my milestone-6 push) | 1.7 min (2 pushes) | push fast 0.4, hot 1.7; release linux 12.4, windows 14.9, macos 6.8 (v0.1.29); branch proof warm: linux 12.4, windows 13.6, macos 3.6 | windows 49.8 on my first branch run (my bug: Visual Studio's vcpkg; see Log) | 1/1 (v0.1.29 first try) | 140 (6 runs; ~95 of it my two branch proofs) |
 | 2026-12-05 | 3/4 = 75% on arrival, 4/5 = 80% with tonight's (12-05 03:00 to 21:07; the red: v0.1.28's first dispatch, Linux compile, g++-12 found Ahead's brace-init Opts ambiguous in clientiface.cpp, fixed upstream 21187e781) | 0.9 min (3 pushes; pushed runs only from tonight, the old measure gave 23.6 by counting the release dispatch) | push fast 0.6, hot 1.8; release linux 15.2, windows 29.0 (!), macos 8.3 | none | 0/1 (v0.1.28 needed a second dispatch); 4/5 since 12-01 | 108 (7 runs) |
 | 2026-12-04 | 5/5 = 100% (12-03 15:52 to 12-04 03:52; 1 superseded excluded; v0.1.27 and launcher-v0.1.12 green) | 2.2 min (4 pushes; pushes now run the fast job alone, c3a7cdeeb) | release linux 19.0, windows 18.0, macos 9.9; launcher 3.3/3.6; push/fast 0.5 min | none | 1/1 | 65 (7 runs) |
 | 2026-12-02 | 2/3 = 67% (12-01 21:30 to 12-02 03:17; bd6fe99f's release red, TestMoves fixed upstream by movement in 882a17f7; latest of both workflows green) | 17.8 min (2 pushes) | linux 10.8, windows 13.5, macos 6.0, launcher 9.2/10.2 min | none | 0/1 (v0.1.22: TERRA_TOKEN missing, then its account not in the org; published by hand) | 133 (4 runs) |
@@ -98,7 +107,11 @@ kind's median (the API doesn't say whether caches hit).
    - [x] Held: every finished master run since 451c28bb (2026-11-20 23:22) green, 7 in a row by
      2026-11-21. One cancel (eb735aac, 2 s in, during my own push/dispatch burst) still counts red.
    Done 2026-11-21; the number stays on the Scoreboard.
-2. **(current from next session, the developer's direction) macOS online.** Done when: release.yml builds, tests,
+2. **macOS online. On hold since 2026-12-06, my call, pending the developer (see Questions):** on
+   2026-11-30, outside this loop, the developer said macOS may never ship and won't be allowed to hold back
+   rendering (GL 4.3+ is fair game; macOS caps at 4.1, no compute); no macOS fallbacks unless asked. The
+   next steps below (a GL core-profile port, the page on screen) are exactly such fallbacks, so I stopped
+   here. The non-publishing macOS job stays: ~7 min, free (public repo), and it catches portability breaks. Done when: release.yml builds, tests,
    packages and smoke-boots macOS arm64 on master pushes, and a tag publishes a macOS package.
    - [x] Dispatch-only macos.yml (2026-11-18).
    - [x] Compiles (sidecar SOCK_CLOEXEC, st_mtimespec), links (curl/FreeType targets, system OpenAL),
@@ -153,12 +166,16 @@ kind's median (the API doesn't say whether caches hit).
 5. **Path filters.** Done 2026-12-04: since c3a7cdeeb no push builds the engine at all (release.yml is
    dispatch/tag only); push.yml's filter is apps/game, apps/cli, library, registry/mods; launcher.yml's is
    apps/launcher and the UI kit. A site/docs/launcher-only push runs 0 engine builds by construction.
-6. **Move inline YAML steps into scripts.** Done when: no `run:` block holds multi-line logic (the
+6. **(current) Move inline YAML steps into scripts.** Done when: no `run:` block holds multi-line logic (the
    smoke tests and the publish steps are the big ones).
+   - [x] 2026-12-06: release.yml and push.yml (10f9ec0ad, ffc601304; branch runs 47701430667, 47706854054).
+     What's left in release.yml is apt lists, one-line calls and the manifest call.
+   - [ ] launcher.yml: the version check and the bundle copies (two platforms) into a script in apps/launcher.
 
 ## Open
-- Release windows job 29.0 min on 21187e78 (was 18, before that ~13); linux 15.2. One sample each: measure the step split next
-  session (`gh run view 47475613783 --json jobs`) before acting. sccache hit rate is the first suspect.
+- (2026-12-06) The 29-min Windows job of 12-05 was one sample: v0.1.29's was 14.9 min, linux 12.4. Closed; watch.
+- GitHub annotates every job: actions/checkout@v4 targets Node 20, now forced onto Node 24. Bump to
+  checkout@v5 one workflow at a time (push.yml first, then launcher.yml, then release.yml with its dispatch proof).
 - Release reliability now counts game releases by their dispatched version (`release vX`), since tags
   are made by publish and no longer push-trigger runs; 0/0 in the old measure was blind.
 
@@ -186,6 +203,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-06: Master green on arrival (2/2) and after (3/3). Milestone 6: release.yml's steps became scripts (configure.sh for all three platforms, build-engine.sh with error listing everywhere, unit-tests.sh, smoke-linux.sh, sign-manifest.sh, notes.sh; terra's `bun run check`), 158 YAML lines → calls. First branch run green but Windows cold (49.8 min): msvc-dev-cmd sets VCPKG_ROOT to Visual Studio's own vcpkg and the script preferred it; fixed (ffc601304), deleted the branch's bad vcpkg cache, second run warm everywhere (vcpkg 26 restored, sccache 100% Windows, 99.9% Linux), packages within 4 KB of v0.1.29's. Put macOS on hold (the developer's 11-30 word; question asked). Next: launcher.yml's scripts, then checkout@v5.
 - 2026-12-05: Master green on arrival; the window's one red was v0.1.28's g++-12 compile, fixed upstream. Landed push.yml's `hot` job (pure libraries' hot tests, 1.8 min, branch run 47568947325, master 47569178880 green) and fixed ci:status's signal and release-reliability measures. Proposed a Linux engine compile on push. Next: Windows release job at 29 min.
 - 2026-12-04: Master green on arrival, 5/5. Signal 15.0 → 2.2 min (push/release split). Closed milestone 5 by checking the triggers (no push builds the engine). Release jobs slower (18-19 min); watch. Next: test:hot in push.yml.
 - 2026-12-03: Master green on arrival; three reds in the window all fixed upstream. Push/release split and sccache start fixes (c3a7cdeeb..7c5842420) landed today outside this run. Measured only, no step of mine. Runner min/day 133 → 325 (four releases in 1.5 days). Next: macOS into publish.
@@ -213,6 +231,11 @@ Over the next few sessions we want to get everything setup properly to allow mac
   certificate and an App Store Connect API key as GitHub secrets. Until then I'll ship ad-hoc signed
   builds (they run on Apple silicon after that one manual step). Do you want to enrol, and if so, which
   account? The launcher (Tauri) needs the same for its updates.
+
+- **2026-12-06, macOS: still a goal?** You said on 11-30 that macOS may never ship and won't hold back
+  rendering. The CI plan's macOS milestone (ship a package) needs a GL core-profile port and Apple signing,
+  both against that. I've put it on hold and kept only the cheap non-publishing build. Say if you want it
+  back, or the macOS job dropped too.
 
 - **2026-11-21, the `TERRA_TOKEN` secret.** Each tag now publishes any official mod version the registry
   doesn't have (`apps/game/scripts/release/publish-mods.ts`), signed in by a repo secret `TERRA_TOKEN`:
