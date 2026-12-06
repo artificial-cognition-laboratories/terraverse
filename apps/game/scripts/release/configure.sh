@@ -7,7 +7,7 @@
 #            from bash inside Visual Studio's environment (CI: ilammy/msvc-dev-cmd)
 #   macos    Apple's clang, Ninja, every dependency static from vcpkg (arm64-osx), so the app
 #            carries no dylibs but Chromium's framework
-# Windows and macOS need VCPKG_ROOT (or the runners' VCPKG_INSTALLATION_ROOT). Uses sccache when
+# Windows and macOS need VCPKG_ROOT (the runners' VCPKG_INSTALLATION_ROOT wins when set). Uses sccache when
 # it's on PATH. Each platform's flags are the ones its compiled objects were cached under: a
 # change here makes the next release build that platform from nothing.
 set -euo pipefail
@@ -32,7 +32,10 @@ lean=(
 )
 
 vcpkg() { # the toolchain file, from a vcpkg checkout
-	local at="${VCPKG_ROOT:-${VCPKG_INSTALLATION_ROOT:-}}"
+	# The runners' own checkout first: on Windows, Visual Studio's environment sets VCPKG_ROOT
+	# to the vcpkg bundled with it, whose packages hash differently, so preferring it rebuilt
+	# every dependency (38 min, 2026-12-06) and missed the cache.
+	local at="${VCPKG_INSTALLATION_ROOT:-${VCPKG_ROOT:-}}"
 	[[ -n "$at" ]] || { echo "configure: set VCPKG_ROOT to a vcpkg checkout" >&2; exit 1; }
 	# vcpkg refuses a binary cache folder that doesn't exist
 	[[ -z "${VCPKG_DEFAULT_BINARY_CACHE:-}" ]] || mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
