@@ -76,6 +76,7 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/mesh_compare.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_palette.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_pass.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_far_relief.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_ground.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_peel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_scoop.cpp

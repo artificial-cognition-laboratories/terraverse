@@ -43,9 +43,9 @@ public:
 	using Job = Workers::Job;
 	using Result = Workers::Result;
 
-	Crew(const planet::Atlas &atlas, int body, const Horizon &horizon, const Palette &palette, const Tiling &tiling) :
-		m_atlas(atlas), m_body(body), m_horizon(horizon), m_palette(palette), m_tiling(tiling),
-		m_cache(porting::path_cache, horizon, atlas, body)
+	explicit Crew(const Workers::Opts &o) :
+		m_atlas(o.atlas), m_body(o.body), m_horizon(o.horizon), m_palette(o.palette), m_tiling(o.tiling), m_boxes(o.boxes),
+		m_cache(porting::path_cache, o.horizon, o.atlas, o.body)
 	{}
 
 	void stop()
@@ -157,6 +157,11 @@ public:
 					TF_ZONE("Far tile: mesh");
 					mesh = onPlanet(*tile);
 				}
+				if (m_boxes) {
+					TF_ZONE("Far tile: relief");
+					r.relief = relief(*tile, m_palette);
+					r.corners = m_tiling.corners(job.key);
+				}
 				TF_ZONE("Far tile: pack");
 				r.mesh = pack(std::move(mesh));
 			} catch (const std::exception &e) {
@@ -192,7 +197,8 @@ private:
 	// Planetarium's contours), and its place in the tile's grid in the second.
 	Mesh onPlanet(const Tile &tile) const
 	{
-		Mesh m = far::mesh(tile, m_palette);
+		// (with boxes, its land's theirs: only its plants meshed)
+		Mesh m = m_boxes ? far::plantMesh(tile, m_palette) : far::mesh(tile, m_palette);
 		for (Mesh::Part &part : m.parts)
 			for (Vertex &v : part.vertices) {
 				v.TCoords = v2f(v.Pos.Y / BS + 0.5f - (m_horizon.water_level + 1), 0);
@@ -207,6 +213,7 @@ private:
 	const Horizon m_horizon;
 	const Palette m_palette;
 	const Tiling m_tiling;
+	const bool m_boxes;
 	const TileCache m_cache;
 	// the world model, made by the first worker a tile isn't kept for (the
 	// others missing one wait for it); none made if every tile was kept
@@ -237,13 +244,12 @@ private:
 	std::string m_error;
 };
 
-Workers::Workers(const planet::Atlas &atlas, int body, const Horizon &horizon, const Palette &palette, const Tiling &tiling,
-		unsigned threads) :
-	m_crew(std::make_shared<Crew>(atlas, body, horizon, palette, tiling))
+Workers::Workers(const Opts &o) :
+	m_crew(std::make_shared<Crew>(o))
 {
-	if (threads == 0)
+	if (o.threads == 0)
 		throw BaseException("far tiles: no threads to build with");
-	for (unsigned i = 0; i < threads; i++)
+	for (unsigned i = 0; i < o.threads; i++)
 		m_threads.emplace_back([crew = m_crew] {
 			trace::nameThread("Far tiles");
 			terragen::background();

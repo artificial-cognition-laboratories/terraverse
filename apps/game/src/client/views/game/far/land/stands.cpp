@@ -143,8 +143,10 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 					stand(shapeOf(st->id, false), cell.i, cell.j, column.height + 1, st->turn, st->mirror, false);
 			}
 
-	// the voxels their plants fill: wood where a run of it goes through (a trunk's never left out under its crown),
-	// leaves where they fill a FILLth of it; none under its cell's ground
+	// the voxels their plants fill, coloured by what fills most of them: wood where a run of it goes through and the
+	// crowns' leaves don't outnumber it (a trunk's never left out under its crown, nor hidden by the undergrowth at
+	// its foot; but branches run all through a crown, and a run of one made a coarse voxel brown, so crowns read brown
+	// further out); else leaves where they fill a FILLth of it; none under its cell's ground
 	const s64 volume = (s64)s * s * s;
 	for (const auto &[at, c] : counts) {
 		const s32 ci = (s32)(at / (1 << 20) / (TILE + 2)) - 1, cj = (s32)(at / (1 << 20) % (TILE + 2)) - 1;
@@ -152,7 +154,8 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 		const Cell &cell = tile.at(ci, cj);
 		if (cell.space || y + s - 1 <= cell.ground)
 			continue;
-		if (c.wood >= s)
+		// (a block across, the voxel's the world's block, and the world's wood is where crowns overlap a trunk)
+		if (c.wood >= s && (s == 1 || c.wood >= c.leaf))
 			tile.plants.push_back({ (s16)ci, (s16)cj, y, c.bark, PlantVoxel::Of::Wood });
 		else if ((s64)(c.leaf + c.under) * FILL >= volume)
 			tile.plants.push_back({ (s16)ci, (s16)cj, y, c.colour, c.leaf >= c.under ? PlantVoxel::Of::Crown : PlantVoxel::Of::Under });

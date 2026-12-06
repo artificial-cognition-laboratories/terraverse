@@ -79,6 +79,22 @@ Vec Tiling::middle(const TileKey &key) const
 	return point(key, (e.x0 + e.x1) / 2, -0.5, (e.z0 + e.z1) / 2);
 }
 
+std::vector<float> Tiling::corners(const TileKey &key) const
+{
+	const Vec mid = middle(key);
+	const double cell = key.cell();
+	std::vector<float> out;
+	out.reserve((size_t)(TILE + 1) * (TILE + 1) * 6);
+	for (s32 j = 0; j <= TILE; j++)
+		for (s32 i = 0; i <= TILE; i++) {
+			// (a cell centred on whole numbers: its corner at −½)
+			const Vec p = point(key, i * cell - 0.5, 0, j * cell - 0.5), q = point(key, i * cell - 0.5, 1, j * cell - 0.5);
+			out.insert(out.end(), { (float)(p.x - mid.x), (float)(p.y - mid.y), (float)(p.z - mid.z), (float)(q.x - p.x),
+				(float)(q.y - p.y), (float)(q.z - p.z) });
+		}
+	return out;
+}
+
 double Tiling::diagonal(const TileKey &key) const
 {
 	const Extent e = extent(key);

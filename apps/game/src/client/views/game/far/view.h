@@ -4,9 +4,11 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
+#include "src/client/views/game/far/grain.h"
 #include "src/client/views/game/far/tiles/mask.h"
 #include "irr_ptr.h"
 #include "library/base/irrlichttypes_bloated.h"
+#include <CMeshBuffer.h>
 #include <ISceneNode.h>
 #include <SMaterial.h>
 #include <functional>
@@ -30,6 +32,7 @@ class Mask;
 class Palette;
 class Tiles;
 struct DrawState;
+struct Drawn;
 class Uniforms;
 
 /*
@@ -76,15 +79,21 @@ public:
 	void readSettings();
 
 private:
+	// A tile's land as boxes, by its textures (tiles/boxes.h).
+	void boxes(const Drawn &tile, video::IVideoDriver *driver);
+
 	const s16 m_water_level;
 	const double m_radius; // blocks
 	const std::vector<terragen::Atlas::Grid> &m_grids; // the body's (the atlas outlives the view)
 	std::unique_ptr<Palette> m_palette;
+	std::unique_ptr<Grain> m_grain; // the grain its boxes wear
 	std::unique_ptr<Tiles> m_tiles; // after the palette it reads
 	std::shared_ptr<DrawState> m_state;
 	std::unique_ptr<Mask> m_mask;
 	Mask::Planted m_planted; // (the plants view's: where its plants are drawn)
 	irr_ptr<Uniforms> m_uniforms;
+	// the land stood as boxes on the GPU (tiles/boxes.h): one buffer of them for every tile
+	irr_ptr<scene::SMeshBufferLightMap> m_grid;
 	video::SMaterial m_material;
 	aabb3f m_box{ -1e7f, -1e7f, -1e7f, 1e7f, 1e7f, 1e7f };
 

@@ -55,6 +55,9 @@ struct Cell
 {
 	bool space;      // no cell of the planet here: nothing to draw
 	s32 ground;      // the top solid block
+	// sixteenths its ground stands over that block's face (−8..7: terra::Column::rise), as the near ground's field
+	// runs through it (ground::corner)
+	s8 rise = 0;
 	MapNode top;     // that block
 	// a cliff shows `top` down to top_end, `filler` down to filler_end, then `rock`
 	s32 top_end, filler_end;

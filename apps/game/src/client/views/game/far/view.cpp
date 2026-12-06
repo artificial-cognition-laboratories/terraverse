@@ -4,11 +4,14 @@
 #include "src/client/render/gputime/gputime.h"
 #include "library/trace/trace.h"
 #include "src/client/views/game/far/view.h"
+#include "src/client/views/game/far/draw_state.h"
+#include "src/client/views/game/far/edge.h"
 #include "src/shared/platform/system/log.h"
 #include <atomic>
 #include "src/client/views/game/far/tiles/mask.h"
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/tiles/tiles.h"
+#include "src/client/views/game/far/tiles/boxes.h"
 #include "src/client/views/game/sky/atlas_view.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/render/map/detail/sight.h"
@@ -36,129 +39,12 @@ namespace far {
 // The air's depth, in its scale heights: above it the haze has given way
 // to the planet seen from above.
 static constexpr double AIR_DEPTH = 8;
-// What the shader needs while the far view draws (scene units unless said).
-struct DrawState
-{
-	float cut = 0;
-	float share = 0;    // 0 down in the air's haze .. 1 above the air, seeing the planet
-	float sea = 0;      // the scene y of the sea
-	float place[4] = {}; // the eye: map x, z (blocks), altitude (m), unused
-	float air = 1;      // m: the air's scale height
-	float behind = 0;   // 1: a stand-in, behind everything
-	float under = 0;    // 1: the pass under the near world, for its cracks: land only, never a plant (unmasked, a far
-	                    // crown over the eye showed against the sky wherever the near world left it)
-	float level = -1;   // with far_view_debug_levels: the tile being drawn's level, to tint it by (−1: none)
-	// the near world's columns in the tile's region (far/mask.h): 0 none
-	float mask = 0;
-	float mask_shift[2] = {}; // the tile's grid position to the mask's, cells (+½: a cell's edge)
-	float mask_size[2] = { 1, 1 }; // texels
-	float mask_base = 0;     // the block the mask's heights are from
-	float layer = 0;         // a height over the sea (blocks) to the map's y, just under a face on it
-	float range = 0;         // scene units: past this from the eye nothing's drawn, whatever the tile's level
-	float show_mask = 0;     // far_view_debug_mask: what the mask drops painted magenta, not dropped
-};
-
-class Uniforms : public IShaderUniformSetterRC
-{
-public:
-	explicit Uniforms(std::shared_ptr<const DrawState> state) : m_state(std::move(state)) {}
-
-	void onSetUniforms(video::IMaterialRendererServices *services) override
-	{
-		m_cut_pixel.set(&m_state->cut, services);
-		m_share.set(&m_state->share, services);
-		m_sea.set(&m_state->sea, services);
-		m_place_vertex.set(m_state->place, services);
-		m_place_pixel.set(m_state->place, services);
-		m_air.set(&m_state->air, services);
-		m_behind.set(&m_state->behind, services);
-		m_under.set(&m_state->under, services);
-		m_level.set(&m_state->level, services);
-		m_mask.set(&m_state->mask, services);
-		m_mask_shift.set(m_state->mask_shift, services);
-		m_mask_size.set(m_state->mask_size, services);
-		m_mask_base.set(&m_state->mask_base, services);
-		m_layer.set(&m_state->layer, services);
-		m_range.set(&m_state->range, services);
-		m_show_mask.set(&m_state->show_mask, services);
-	}
-
-private:
-	std::shared_ptr<const DrawState> m_state;
-	CachedPixelShaderSetting<float> m_cut_pixel{"farCut"};
-	CachedPixelShaderSetting<float> m_share{"farShare"};
-	CachedVertexShaderSetting<float> m_sea{"farSea"};
-	CachedVertexShaderSetting<float, 4> m_place_vertex{"farPlace"};
-	CachedPixelShaderSetting<float, 4> m_place_pixel{"farPlace"};
-	CachedPixelShaderSetting<float> m_air{"farAir"};
-	CachedPixelShaderSetting<float> m_behind{"farBehind"};
-	CachedPixelShaderSetting<float> m_under{"farUnder"};
-	CachedPixelShaderSetting<float> m_level{"farLevel"};
-	CachedPixelShaderSetting<float> m_mask{"farMask"};
-	CachedPixelShaderSetting<float, 2> m_mask_shift{"farMaskShift"};
-	CachedPixelShaderSetting<float, 2> m_mask_size{"farMaskSize"};
-	CachedPixelShaderSetting<float> m_mask_base{"farMaskBase"};
-	CachedPixelShaderSetting<float> m_layer{"farLayer"};
-	CachedPixelShaderSetting<float> m_range{"farRange"};
-	CachedPixelShaderSetting<float> m_show_mask{"farShowMask"};
-};
-
 static void settingChanged(const std::string &, void *data)
 {
 	static_cast<View *>(data)->readSettings();
 }
 
-static const char *const SETTINGS[] = { "far_view", "voxel_pixels", "far_view_max", "far_view_debug_levels", "far_view_debug_mask" };
-
-// How far from the eye (blocks) the nearest part of a map block column is
-// that the near world doesn't draw, up to `most`: none of the far land is
-// nearer. A column it draws is open at every block of it it doesn't have
-// (flying, the air round the eye is loaded before the ground under it).
-static float openFrom(const Coverage &coverage, v3f eye, float most)
-{
-	const auto &columns = coverage.columns();
-	const s32 reach = (s32)std::ceil(most / MAP_BLOCKSIZE) + 1;
-	const s32 ex = (s32)std::floor(eye.X / MAP_BLOCKSIZE), ez = (s32)std::floor(eye.Z / MAP_BLOCKSIZE);
-	float open = most;
-	for (s32 dz = -reach; dz <= reach; dz++)
-		for (s32 dx = -reach; dx <= reach; dx++) {
-			const v2s16 c((s16)(ex + dx), (s16)(ez + dz));
-			// the nearest point of its square (a node's centre is whole: its edge ±½)
-			const float x0 = c.X * MAP_BLOCKSIZE - 0.5f, z0 = c.Y * MAP_BLOCKSIZE - 0.5f;
-			const float nx = std::clamp(eye.X, x0, x0 + MAP_BLOCKSIZE), nz = std::clamp(eye.Z, z0, z0 + MAP_BLOCKSIZE);
-			const float across = std::hypot(eye.X - nx, eye.Z - nz);
-			// up or down to the nearest block of it the near world doesn't have
-			float up = 0;
-			const auto it = columns.find(c);
-			if (it != columns.end()) {
-				const std::vector<s16> &ys = it->second;
-				const auto has = [&](s32 y) { return std::find(ys.begin(), ys.end(), y) != ys.end(); };
-				const s32 own = (s32)std::floor((eye.Y + 0.5f) / MAP_BLOCKSIZE);
-				if (has(own)) {
-					s32 below = own, above = own;
-					while (has(below - 1))
-						below--;
-					while (has(above + 1))
-						above++;
-					up = std::min(eye.Y - (below * MAP_BLOCKSIZE - 0.5f), (above + 1) * MAP_BLOCKSIZE - 0.5f - eye.Y);
-				}
-			}
-			open = std::min(open, std::hypot(across, up));
-		}
-	return open;
-}
-
-// The share of the way to the nearest far land the near plane may sit at.
-// `m_open` is a distance from the eye; the near plane cuts by depth along the
-// view, and land at a screen corner is only cos(its angle) as deep: taken as
-// half the distance, far land off to the side was clipped, the stand-ins
-// behind showing through it as flat slabs as you flew.
-static float nearShare(const scene::ICameraSceneNode *camera)
-{
-	const float tan_y = std::tan(camera->getFOV() / 2), tan_x = tan_y * camera->getAspectRatio();
-	const float corner = std::atan(std::hypot(tan_x, tan_y)); // the widest angle on screen
-	return 0.9f * std::cos(corner);
-}
+static const char *const SETTINGS[] = { "far_view", "voxel_pixels", "far_view_max", "far_view_debug_levels", "far_view_debug_mask", "ground_voxel_tint" };
 
 // Far views alive: there should be one (far/view.cpp's constructor says when there's more).
 static std::atomic<int> s_alive{ 0 };
@@ -170,10 +56,13 @@ View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc
 	m_radius(atlas.body(body).params().radius),
 	m_grids(atlas.body(body).grids()),
 	m_palette(std::make_unique<Palette>(Palette::live(ndef, tsrc, blocksIn(horizon.content)))),
+	m_grain(Grain::boot({ /* driver */ smgr->getVideoDriver(), /* tsrc */ tsrc, /* ndef */ ndef, /* blocks */ blocksIn(horizon.content) })),
 	m_tiles(std::make_unique<Tiles>(Tiles::Opts{ /* atlas */ atlas, /* body */ body, /* horizon */ horizon, /* palette */ *m_palette,
-		/* threads */ Tiles::threadsFor(0.5f), /* driver */ smgr->getVideoDriver(), /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never, /* shared */ &shared })), // half the machine: the horizon is what a world is first seen by
+		/* threads */ Tiles::threadsFor(0.5f), /* driver */ smgr->getVideoDriver(), /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never, /* shared */ &shared,
+		/* boxes */ true, /* grain */ m_grain.get() })), // half the machine: the horizon is what a world is first seen by
 	m_state(std::make_shared<DrawState>()),
-	m_mask(std::make_unique<Mask>(smgr->getVideoDriver(), atlas, body))
+	m_mask(std::make_unique<Mask>(smgr->getVideoDriver(), atlas, body)),
+	m_grid(Boxes::grid())
 {
 	// one horizon a world: a second alive is a view kept past its WorldView (each holds a Tiles, up to a GB)
 	if (++s_alive > 1)
@@ -183,7 +72,11 @@ View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc
 	m_material.MaterialType = ssrc->getShaderInfo(shader).material;
 	m_material.BackfaceCulling = false;
 	m_material.FogEnable = false; // the shader fogs to the horizon itself
+	// (no mipmaps: the grain's array has none, and sampled as though it had, it was incomplete and read black; the
+	// shader fades it out instead, where its texels are under a pixel)
 	m_material.UseMipMaps = false;
+	m_material.TextureLayers[3].MinFilter = video::ETMINF_NEAREST_MIPMAP_NEAREST;
+	m_material.TextureLayers[3].MagFilter = video::ETMAGF_NEAREST;
 	// the mask (far/mask.h): a texel a column, never blended
 	video::SMaterialLayer &layer = m_material.TextureLayers[0];
 	layer.MinFilter = video::ETMINF_NEAREST_MIPMAP_NEAREST;
@@ -214,6 +107,7 @@ void View::readSettings()
 	m_max = g_settings->getFloat("far_view_max");
 	m_debug_levels = g_settings->getBool("far_view_debug_levels");
 	m_debug_mask = g_settings->getBool("far_view_debug_mask");
+	m_state->tint = std::clamp(g_settings->getFloat("ground_voxel_tint"), 0.f, 10.f) / 100; // (as the near ground's: march/pass.cpp)
 }
 
 void View::update(const Camera &camera, ClientMap &map, float near_range, bool range_all,
@@ -266,6 +160,7 @@ void View::update(const Camera &camera, ClientMap &map, float near_range, bool r
 	// sight.reach(k - 1): there the near rule has finer voxels than its cells. So it's
 	// drawn from reach(k - 1) to reach(k), as the near meshes draw 2^k there.
 	const float split = sight.reach(-1) / (float)TILE;
+	m_state->scale = sight.scale;
 	const Eye at{ { o.x / centre * sea, o.y / centre * sea, o.z / centre * sea }, m_altitude, 0, range, split, true };
 	Eye moving = at;
 	if (const float pace = velocity.getLength(); pace > 1)
@@ -310,7 +205,7 @@ void View::render()
 	{
 		TF_ZONE("Far view: mask");
 		m_mask->update(m_map->coverage(), m_planted, (s16)std::floor((m_eye.Y + 0.5f) / MAP_BLOCKSIZE));
-		m_open = openFrom(m_map->coverage(), m_eye, m_cut);
+		m_open = edge::openFrom(m_map->coverage(), m_eye, m_cut);
 	}
 	// The camera's frustum as it draws this frame (its sides; the near and far
 	// planes aren't the far view's). Not Camera::getFrustumCuller's, taken in
@@ -335,6 +230,7 @@ void View::render()
 	m_state->place[1] = m_eye.Z;
 	m_state->place[2] = m_altitude;
 	m_state->air = (float)terragen::sphere(m_radius).scale_height;
+	m_state->water = m_water_level + 1.f;
 
 	// The near world's columns aren't drawn (far/mask.h): it draws them after,
 	// and the far land shows wherever it doesn't, a column at a time.
@@ -382,6 +278,10 @@ void View::render()
 			// (its parts' boxes joined, then placed once: each part's placed was a share of the frame, every tile)
 			aabb3f local(v3f(0));
 			bool first = true;
+			if (tile.boxes) {
+				local = tile.boxes->box(); // its land's (its parts are only its plants)
+				first = false;
+			}
 			for (const auto &part : tile.parts) {
 				if (first)
 					local = part->getBoundingBox();
@@ -411,6 +311,8 @@ void View::render()
 			if (under)
 				m_state->mask = 0;
 			m_state->level = m_debug_levels ? (float)p.tile->key.level : -1; // (the shader's told at each draw)
+			if (p.tile->boxes)
+				boxes(*p.tile, driver); // its land; its mesh is its plants
 			for (const auto &part : p.tile->parts)
 				driver->drawMeshBuffer(part.get());
 		}
@@ -442,7 +344,7 @@ void View::render()
 	const core::matrix4 projection = driver->getTransform(video::ETS_PROJECTION);
 	core::matrix4 own;
 	own.buildProjectionMatrixPerspectiveFovLH(camera->getFOV(), camera->getAspectRatio(),
-			std::max(m_open * nearShare(camera) * BS, 0.1f * BS), std::max(camera->getFarValue(), m_reach));
+			std::max(m_open * edge::nearShare(camera) * BS, 0.1f * BS), std::max(camera->getFarValue(), m_reach));
 	driver->setMaterial(m_material);
 	{
 		TF_ZONE("Far view: under");
@@ -464,6 +366,23 @@ void View::render()
 	m_state->mask = 0;
 	driver->setTransform(video::ETS_PROJECTION, projection);
 	driver->clearBuffers(video::ECBF_DEPTH);
+}
+
+void View::boxes(const Drawn &tile, video::IVideoDriver *driver)
+{
+	m_material.setTexture(2, tile.boxes->shape());
+	m_material.setTexture(3, m_grain->texture());
+	driver->setMaterial(m_material);
+	m_state->boxes = 1;
+	m_state->cell = (float)tile.key.cell();
+	m_state->quarter = tile.hole ? (float)((tile.hole->x & 1) | (tile.hole->z & 1) << 1) : -1.f;
+	m_state->origin[0] = (float)(((s64)tile.key.x * TILE % 4096 + 4096) % 4096);
+	m_state->origin[1] = (float)(((s64)tile.key.z * TILE % 4096 + 4096) % 4096);
+	m_state->origin[2] = (float)tile.key.level;
+	m_state->origin[3] = (float)tile.key.face;
+	driver->drawMeshBuffer(m_grid.get());
+	m_state->boxes = 0;
+	m_state->quarter = -1;
 }
 
 } // namespace far

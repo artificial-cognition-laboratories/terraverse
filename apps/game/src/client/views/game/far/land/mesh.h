@@ -38,10 +38,15 @@ struct Mesh
 
 // A tile's mesh, flat: in the tile's own cells (a layout bends it onto its planet).
 Mesh mesh(const Tile &tile, const Palette &palette);
+// Only its plants, as mesh() makes them: where its land is stood as boxes on the GPU (tiles/boxes.h).
+Mesh plantMesh(const Tile &tile, const Palette &palette);
 
 // What a cell shows from straight above: its top block, or its liquid seen
 // over it, lit as deep as the ground lies under it (as mesh() colours its top).
 video::SColorf surface(const Cell &cell, const Palette &palette);
+// A step's side as the near ground draws it: `rise` blocks high per block across, its topsoil's green
+// on a gentle slope going down into its dirt on a steep one (content_mapblock: drawGround's risers).
+video::SColorf topsoil(const Palette &palette, MapNode top, Face face, float rise);
 // A liquid's top over ground of colour `floor`, `depth` blocks under it.
 video::SColorf under(const Palette &palette, MapNode liquid, video::SColorf floor, s32 depth);
 

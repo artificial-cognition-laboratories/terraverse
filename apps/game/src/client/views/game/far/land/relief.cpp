@@ -1,0 +1,205 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "src/client/views/game/far/land/relief.h"
+#include "src/client/views/game/far/land/mesh.h"
+#include "src/client/views/game/far/bake/palette.h"
+#include "src/server/world/run/ground/ground.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace far {
+
+// a cell's values, as the levels are made of them
+namespace cells {
+
+struct Texel
+{
+	float height = Relief::NO;
+	bool wet = false;
+	video::SColorf top, side;
+};
+
+Texel finest(const Tile &tile, const Palette &palette, s32 i, s32 j);
+float topOf(const Tile &tile, s32 i, s32 j);
+float surface(const Tile &tile, s32 i, s32 j);
+Texel merged(const Texel *four, float voxel);
+float rounded(float height, float voxel);
+u32 packed(const video::SColorf &c);
+
+} // namespace cells
+
+Relief relief(const Tile &tile, const Palette &palette)
+{
+	Relief r;
+	r.key = tile.key;
+	r.heights.assign((size_t)Relief::WIDE * Relief::HIGH, Relief::NO);
+	r.tops.assign(r.heights.size(), 0);
+	r.sides.assign(r.heights.size(), 0);
+	r.low = std::numeric_limits<float>::max();
+	r.high = std::numeric_limits<float>::lowest();
+	std::vector<cells::Texel> level((size_t)TILE * TILE), coarser;
+	r.blocks.assign((size_t)TILE * TILE, CONTENT_IGNORE);
+	for (s32 j = 0; j < TILE; j++)
+		for (s32 i = 0; i < TILE; i++) {
+			level[(size_t)j * TILE + i] = cells::finest(tile, palette, i, j);
+			const Cell &c = tile.at(i, j);
+			if (!c.space)
+				r.blocks[(size_t)j * TILE + i] = (c.water > c.ground ? c.liquid : c.top).getContent();
+		}
+	const float cell = (float)tile.key.cell();
+	for (int k = 0; k < Relief::LEVELS; k++) {
+		const s32 n = TILE >> k;
+		if (k > 0) {
+			// each a merge of the four under it, its voxel twice theirs
+			coarser.assign((size_t)n * n, cells::Texel{});
+			for (s32 j = 0; j < n; j++)
+				for (s32 i = 0; i < n; i++) {
+					const s32 m = n * 2;
+					const cells::Texel four[4] = { level[(size_t)(2 * j) * m + 2 * i], level[(size_t)(2 * j) * m + 2 * i + 1],
+						level[(size_t)(2 * j + 1) * m + 2 * i], level[(size_t)(2 * j + 1) * m + 2 * i + 1] };
+					coarser[(size_t)j * n + i] = cells::merged(four, cell * (float)(1 << k));
+				}
+			level.swap(coarser);
+		}
+		for (s32 j = 0; j < n; j++)
+			for (s32 i = 0; i < n; i++) {
+				const cells::Texel &t = level[(size_t)j * n + i];
+				if (t.height == Relief::NO)
+					continue;
+				const size_t at = Relief::texel(k, i, j);
+				r.heights[at] = t.height;
+				r.tops[at] = cells::packed(t.top);
+				r.sides[at] = cells::packed(t.side);
+				r.low = std::min(r.low, t.height);
+				r.high = std::max(r.high, t.height);
+			}
+	}
+	// the rim: what each edge's walls go down to
+	r.rim.resize((size_t)4 * TILE);
+	for (s32 t = 0; t < TILE; t++) {
+		r.rim[t] = cells::topOf(tile, TILE, t);
+		r.rim[TILE + t] = cells::topOf(tile, -1, t);
+		r.rim[2 * TILE + t] = cells::topOf(tile, t, TILE);
+		r.rim[3 * TILE + t] = cells::topOf(tile, t, -1);
+	}
+	if (r.low > r.high)
+		r.low = r.high = 0; // (no cell of it there)
+	return r;
+}
+
+namespace cells {
+
+// A cell as the tile has it: its top (topOf); its colour from above; its sides' by how steeply it falls to its
+// neighbours (or its liquid's)
+Texel finest(const Tile &tile, const Palette &palette, s32 i, s32 j)
+{
+	const Cell &c = tile.at(i, j);
+	Texel t;
+	if (c.space)
+		return t;
+	t.wet = c.water > c.ground;
+	t.height = topOf(tile, i, j);
+	t.top = surface(c, palette);
+	if (t.wet) {
+		t.side = palette.face(c.liquid, EAST);
+		return t;
+	}
+	static const s32 DI[4] = { 1, -1, 0, 0 }, DJ[4] = { 0, 0, 1, -1 };
+	s32 drop = 0;
+	for (int k = 0; k < 4; k++) {
+		const Cell &n = tile.at(i + DI[k], j + DJ[k]);
+		if (!n.space)
+			drop = std::max(drop, c.ground - n.ground);
+	}
+	t.side = topsoil(palette, c.top, EAST, (float)drop / (float)tile.key.cell());
+	return t;
+}
+
+// A cell's top: its water's where that's over its ground (half a block under the block's top, as the near world's),
+// else its ground's surface rounded to its voxel; NO where there's no cell
+float topOf(const Tile &tile, s32 i, s32 j)
+{
+	const Cell &c = tile.at(i, j);
+	if (c.space)
+		return Relief::NO;
+	return c.water > c.ground ? (float)c.water + 0.5f : rounded(surface(tile, i, j), (float)tile.key.cell());
+}
+
+// Where a cell's ground stands on average (blocks, a block's middle at its y): the near ground's field over it.
+// Its corners as the near ground has them, where its cells are columns (a tile of blocks: ground::corner, the
+// near world's own call, so the two meet), else the plain mean of the four cells there; the mean of the field
+// through them (two triangles, split from corner 0 to 3: ground::Top). A corner with a cell missing (past the
+// tile's border, or no place) is the cell's own.
+float surface(const Tile &tile, s32 i, s32 j)
+{
+	const Cell &own = tile.at(i, j);
+	const auto column = [&](s32 a, s32 b) {
+		const bool in = a >= -1 && a <= TILE && b >= -1 && b <= TILE && !tile.at(a, b).space;
+		const Cell &c = in ? tile.at(a, b) : own;
+		return ground::Column{ ground::Kind::Loose, c.ground + 1, (int)c.rise };
+	};
+	float k[4]; // sixteenths of the world, corners 0 (−x −z), 1 (+x −z), 2 (−x +z), 3 (+x +z)
+	for (int q = 0; q < 4; q++) {
+		const s32 cx = q & 1, cz = q >> 1;
+		std::array<ground::Column, 4> around;
+		for (int b = 0; b < 2; b++)
+			for (int a = 0; a < 2; a++)
+				around[a + 2 * b] = column(i - 1 + cx + a, j - 1 + cz + b);
+		if (tile.key.level == 0) {
+			k[q] = (float)ground::corner(around, (size_t)((1 - cx) + 2 * (1 - cz)));
+		} else {
+			k[q] = 0;
+			for (const ground::Column &col : around)
+				k[q] += (float)col.fine() / 4.f;
+		}
+	}
+	return (2 * k[0] + k[1] + k[2] + 2 * k[3]) / 6.f / (float)ground::STEPS - 0.5f;
+}
+
+// Four cells as one, a voxel `voxel` blocks across: water where most of them are, at its own level (the highest of
+// theirs); else their ground's mean, rounded to the voxel (the near ground's coarsen). Its colours their mean.
+Texel merged(const Texel *four, float voxel)
+{
+	Texel t;
+	int there = 0, wet = 0;
+	float dry = 0, water = Relief::NO; // the dry ones' heights summed; the wet ones' highest
+	video::SColorf top(0, 0, 0, 0), side(0, 0, 0, 0);
+	for (int q = 0; q < 4; q++) {
+		const Texel &f = four[q];
+		if (f.height == Relief::NO)
+			continue;
+		there++;
+		wet += f.wet;
+		if (f.wet)
+			water = std::max(water, f.height);
+		else
+			dry += f.height;
+		top = video::SColorf(top.r + f.top.r, top.g + f.top.g, top.b + f.top.b, 1);
+		side = video::SColorf(side.r + f.side.r, side.g + f.side.g, side.b + f.side.b, 1);
+	}
+	if (there == 0)
+		return t;
+	t.wet = wet * 2 > there;
+	t.height = t.wet ? water : rounded(dry / (float)(there - wet), voxel);
+	const float k = 1.f / (float)there;
+	t.top = video::SColorf(top.r * k, top.g * k, top.b * k, 1);
+	t.side = video::SColorf(side.r * k, side.g * k, side.b * k, 1);
+	return t;
+}
+
+// to the nearest top a voxel's face can stand at: a block's face (its y + ½), every `voxel` blocks
+float rounded(float height, float voxel)
+{
+	return std::round((height + 0.5f) / voxel) * voxel - 0.5f;
+}
+
+u32 packed(const video::SColorf &c)
+{
+	return c.toSColor().color;
+}
+
+} // namespace cells
+
+} // namespace far

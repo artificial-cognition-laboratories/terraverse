@@ -57,6 +57,10 @@ public:
 	// it is. Both of the part of it in its grid (past the grid its chart
 	// only carries on, somewhere else on the planet).
 	Vec middle(const TileKey &key) const;
+	// A tile's cells' corners ((TILE + 1)², x fastest, six each): where height 0 is, from its middle (middle()),
+	// then how that moves a block up (the atlas's rows are rounded: not toward the planet's centre). Blocks. What
+	// the GPU's boxes are placed by (tiles/boxes.h): a height h over a corner is its first three + h × its last.
+	std::vector<float> corners(const TileKey &key) const;
 	// How far across a tile is (blocks, along its diagonal at the sea).
 	double diagonal(const TileKey &key) const;
 	// A tile's mesh (far/mesh.h, flat in its cells) bent onto the planet:

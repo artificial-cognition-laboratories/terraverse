@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "src/client/views/game/far/land/relief.h"
+
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "library/world/planet/atlas.h"
@@ -67,11 +69,22 @@ public:
 	{
 		TileKey key;
 		Packed mesh;
+		Relief relief;               // with Opts::boxes: what the GPU's boxes draw (tiles/boxes.h)
+		std::vector<float> corners;  // and where (Tiling::corners)
 		bool sketch = false; // a stand-in: the tile itself is still to build
 	};
 
-	Workers(const planet::Atlas &atlas, int body, const Horizon &horizon, const Palette &palette, const Tiling &tiling,
-			unsigned threads);
+	struct Opts
+	{
+		const planet::Atlas &atlas;
+		int body;
+		const Horizon &horizon;
+		const Palette &palette;
+		const Tiling &tiling;
+		unsigned threads;
+		bool boxes = false; // each tile's Relief and corners made (Result: the GPU's boxes), and only its plants meshed
+	};
+	explicit Workers(const Opts &o);
 	~Workers();
 
 	void want(const std::vector<Job> &jobs);

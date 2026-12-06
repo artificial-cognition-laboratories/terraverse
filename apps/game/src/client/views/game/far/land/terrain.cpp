@@ -62,6 +62,7 @@ static Cell cellOf(const terra::Columns &columns, const terra::Column &c)
 		return id == CONTENT_AIR || id == b.water || id == b.lava ? MapNode(b.stone) : n;
 	};
 	cell.ground = c.height;
+	cell.rise = (s8)c.rise;
 	cell.top = solid(c.height);
 	cell.top_end = c.top_end;
 	cell.filler_end = c.filler_end;

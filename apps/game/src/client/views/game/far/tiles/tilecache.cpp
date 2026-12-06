@@ -147,6 +147,7 @@ std::optional<Tile> TileCache::load(const TileKey &key) const
 	for (Cell &c : t.cells) {
 		c.space = get<u8>(in, at) != 0;
 		c.ground = get<s32>(in, at);
+		c.rise = get<s8>(in, at);
 		c.top = getNode(in, at);
 		c.top_end = get<s32>(in, at);
 		c.filler_end = get<s32>(in, at);
@@ -182,6 +183,7 @@ void TileCache::save(const Tile &tile) const
 	for (const Cell &c : tile.cells) {
 		put<u8>(out, c.space);
 		put<s32>(out, c.ground);
+		put<s8>(out, c.rise);
 		putNode(out, c.top);
 		put<s32>(out, c.top_end);
 		put<s32>(out, c.filler_end);

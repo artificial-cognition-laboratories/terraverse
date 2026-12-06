@@ -246,4 +246,11 @@ Mesh mesh(const Tile &tile, const Palette &palette)
 	return std::move(b.mesh);
 }
 
+Mesh plantMesh(const Tile &tile, const Palette &palette)
+{
+	Builder b;
+	plants(b, tile, palette);
+	return std::move(b.mesh);
+}
+
 } // namespace far

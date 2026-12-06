@@ -20,6 +20,7 @@ uniform float farShare;      // 0 in the air's haze .. 1 above the air, seeing t
 uniform highp vec4 farPlace; // the eye: map x, z (blocks), altitude (m), unused
 uniform float farAir;        // m: the air's scale height
 uniform float farLevel;      // far_view_debug_levels: the tile's level, to tint it by; −1 none
+uniform mediump sampler2DArray texture3; // the blocks' grain (far/grain.h): brightness over the mean, halved
 
 // a hue a level, round the wheel, so neighbouring levels differ
 vec3 levelTint(float level)
@@ -36,6 +37,8 @@ VARYING_ lowp float varPlant;   // 1: a plant's
 VARYING_ lowp float varSkirt;
 VARYING_ lowp vec3 varDay;
 VARYING_ highp vec2 varGrid;
+VARYING_ highp float varLayer;
+VARYING_ highp vec2 varUV;
 
 const float BS = 10.0;              // scene units per block
 const float CLEAR = 3.0 / 60000.0;  // per m: the air's haze through clear air, at the sea
@@ -54,6 +57,9 @@ float airmass(float eye, float altitude)
 
 void main(void)
 {
+	// (the grain's footprint taken first, before any branch or discard: in one only some pixels take, derivatives are
+	// undefined)
+	vec2 across = dFdx(varUV), down = dFdy(varUV);
 	// the near world's blocks are the land in its columns: in a block it
 	// has, the far land isn't drawn
 	if (varSeen > farRange)
@@ -88,6 +94,13 @@ void main(void)
 	}
 
 	vec4 col = vec4(varColor.rgb, 1.0);
+	// the block's texture's grain over the cell's colour: its own near, fading to none (the mean) as its texels
+	// shrink under a pixel (its array has no mipmaps: where they'd average it, it's faded)
+	if (varLayer >= 0.0) {
+		float texels = max(length(across), length(down)) * 16.0; // a pixel's footprint, texels (Grain::SIZE)
+		float grain = textureLod(texture3, vec3(fract(varUV), floor(varLayer + 0.5)), 0.0).r * 2.0;
+		col.rgb = clamp(col.rgb * mix(grain, 1.0, smoothstep(0.5, 1.0, texels)), 0.0, 1.0);
+	}
 	// (a stand-in, behind the rest: darker)
 	// (far_view_debug_levels: unfogged, so a tile far off still shows its tint; a skirt white)
 	if (farLevel >= 0.0) {
