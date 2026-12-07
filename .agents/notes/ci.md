@@ -36,7 +36,16 @@
   into the job summary, now on every platform), `unit-tests.sh [Module...]` (engine.sh, or through cmd one
   module at a time on Windows, then ctest terragen+hot), `smoke-linux.sh <version>` (ldd + smoke-server),
   `sign-manifest.sh <dir>` (UPDATE_SIGNING_KEY env), `notes.sh`. terra's checks are `bun run check` in apps/cli.
-- `.github/workflows/launcher.yml`: the launcher (Tauri/Rust). Warm: Linux 3.9 min, Windows 3.3 min.
+- `.github/workflows/launcher.yml`: the launcher (Tauri/Rust). Warm: Linux 3.9 min, Windows 2.9-3.4 min.
+  Its steps are scripts in `apps/launcher/scripts/ci/` (since 2026-12-07): `install.sh` (both bun installs),
+  `version.sh [tag]` (prints tauri.conf.json's version, or checks a tag names it), `gather.sh <linux|windows>`
+  (the bundle under release names into `.output/launcher-<platform>`; refuses two matches, i.e. a stale build),
+  `rolling.sh <dir> <owner/repo>` (fixed-name copies, latest.json, launcher.json into `<dir>/rolling`),
+  `point-updater.sh <dir>`. launcher.json is signed by the game's `sign-manifest.sh <dir> launcher.json`
+  (its file argument defaults to manifest.json). Its path filter includes sign-manifest.sh.
+- Every Linux job's first step is `apt-get update && install` from Ubuntu's mirrors, unpinned and uncached:
+  usually 17 s, but 3.7 min (push/hot) and 14.0 min (launcher/linux: 53 MB at 66 kB/s from the Ubuntu archive) on
+  2026-12-07 ~21:10. It's in the signal path.
 - Windows gotcha: ilammy/msvc-dev-cmd exports VCPKG_ROOT = Visual Studio's bundled vcpkg (registry from HEAD,
   different ABI hashes). Our caches are built by the runner's C:\vcpkg (VCPKG_INSTALLATION_ROOT); configure.sh prefers it.
 - macOS: release.yml's `macos` job (since 2026-11-21; macos.yml deleted), on every push, dispatch and
@@ -67,6 +76,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-07 | 2/2 = 100% (12-06 22:12 to 12-07 21:00: v0.1.30's notes push and release) | 1.9 min (1 push) | push fast 0.5, hot 1.8; release linux 12.1, windows 18.4, macos 9.3 (v0.1.30); launcher branch proof (Rust cache full hits): windows 3.4/2.9, linux 3.9/17.0 (14.0 of it apt) | none | 1/1 (v0.1.30 first try) | 43 (2 runs) |
 | 2026-12-06 | 3/3 = 100% (12-05 21:09 to 12-06 22:12: v0.1.29's release, its notes push, my milestone-6 push) | 1.7 min (2 pushes) | push fast 0.4, hot 1.7; release linux 12.4, windows 14.9, macos 6.8 (v0.1.29); branch proof warm: linux 12.4, windows 13.6, macos 3.6 | windows 49.8 on my first branch run (my bug: Visual Studio's vcpkg; see Log) | 1/1 (v0.1.29 first try) | 140 (6 runs; ~95 of it my two branch proofs) |
 | 2026-12-05 | 3/4 = 75% on arrival, 4/5 = 80% with tonight's (12-05 03:00 to 21:07; the red: v0.1.28's first dispatch, Linux compile, g++-12 found Ahead's brace-init Opts ambiguous in clientiface.cpp, fixed upstream 21187e781) | 0.9 min (3 pushes; pushed runs only from tonight, the old measure gave 23.6 by counting the release dispatch) | push fast 0.6, hot 1.8; release linux 15.2, windows 29.0 (!), macos 8.3 | none | 0/1 (v0.1.28 needed a second dispatch); 4/5 since 12-01 | 108 (7 runs) |
 | 2026-12-04 | 5/5 = 100% (12-03 15:52 to 12-04 03:52; 1 superseded excluded; v0.1.27 and launcher-v0.1.12 green) | 2.2 min (4 pushes; pushes now run the fast job alone, c3a7cdeeb) | release linux 19.0, windows 18.0, macos 9.9; launcher 3.3/3.6; push/fast 0.5 min | none | 1/1 | 65 (7 runs) |
@@ -166,16 +176,23 @@ kind's median (the API doesn't say whether caches hit).
 5. **Path filters.** Done 2026-12-04: since c3a7cdeeb no push builds the engine at all (release.yml is
    dispatch/tag only); push.yml's filter is apps/game, apps/cli, library, registry/mods; launcher.yml's is
    apps/launcher and the UI kit. A site/docs/launcher-only push runs 0 engine builds by construction.
-6. **(current) Move inline YAML steps into scripts.** Done when: no `run:` block holds multi-line logic (the
+6. **Move inline YAML steps into scripts.** Done 2026-12-07. Done when: no `run:` block holds multi-line logic (the
    smoke tests and the publish steps are the big ones).
    - [x] 2026-12-06: release.yml and push.yml (10f9ec0ad, ffc601304; branch runs 47701430667, 47706854054).
      What's left in release.yml is apt lists, one-line calls and the manifest call.
-   - [ ] launcher.yml: the version check and the bundle copies (two platforms) into a script in apps/launcher.
+   - [x] 2026-12-07: launcher.yml (`apps/launcher/scripts/ci/`; branch runs 47918649317, 47919810905). What's
+     left in any workflow is apt lists and one-line calls.
+7. **(current) Actions on Node 24.** Done when: no job carries GitHub's Node 20 annotation. One workflow at a
+   time, newest major: actions/checkout@v7 (v5 moved to Node 24; v6/v7 change credential storage and
+   fork-PR handling, neither used here).
+   - [x] 2026-12-07: push.yml on checkout@v7 (branch run 47918744821, no annotation).
+   - [ ] launcher.yml, then release.yml (dispatch proof). Then the others still on Node 20 (upload/download-artifact@v4,
+     cache@v4, setup-bun@v2: check each job's annotations).
 
 ## Open
 - (2026-12-06) The 29-min Windows job of 12-05 was one sample: v0.1.29's was 14.9 min, linux 12.4. Closed; watch.
-- GitHub annotates every job: actions/checkout@v4 targets Node 20, now forced onto Node 24. Bump to
-  checkout@v5 one workflow at a time (push.yml first, then launcher.yml, then release.yml with its dispatch proof).
+- Ubuntu's apt mirrors: slow tonight (see Map). If it recurs, cache the .debs (e.g. awalsh128/cache-apt-pkgs-action)
+  or bake the packages into a container image; measure before choosing.
 - Release reliability now counts game releases by their dispatched version (`release vX`), since tags
   are made by publish and no longer push-trigger runs; 0/0 in the old measure was blind.
 
@@ -203,6 +220,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-07: Master green on arrival and after (2/2, v0.1.30 first try). Milestone 6 done: launcher.yml's logic is scripts in apps/launcher/scripts/ci/, sign-manifest.sh signs launcher.json too; branch runs 47918649317 and 47919810905 green on every job, full Rust cache hits, builds within 3 KB of launcher-v0.1.12's. Started milestone 7: push.yml on checkout@v7 (run 47918744821, annotation gone). Ubuntu's apt mirror was slow (14 min for 53 MB): watch. Next: launcher.yml and release.yml on checkout@v7.
 - 2026-12-06: Master green on arrival (2/2) and after (3/3). Milestone 6: release.yml's steps became scripts (configure.sh for all three platforms, build-engine.sh with error listing everywhere, unit-tests.sh, smoke-linux.sh, sign-manifest.sh, notes.sh; terra's `bun run check`), 158 YAML lines → calls. First branch run green but Windows cold (49.8 min): msvc-dev-cmd sets VCPKG_ROOT to Visual Studio's own vcpkg and the script preferred it; fixed (ffc601304), deleted the branch's bad vcpkg cache, second run warm everywhere (vcpkg 26 restored, sccache 100% Windows, 99.9% Linux), packages within 4 KB of v0.1.29's. Put macOS on hold (the developer's 11-30 word; question asked). Next: launcher.yml's scripts, then checkout@v5.
 - 2026-12-05: Master green on arrival; the window's one red was v0.1.28's g++-12 compile, fixed upstream. Landed push.yml's `hot` job (pure libraries' hot tests, 1.8 min, branch run 47568947325, master 47569178880 green) and fixed ci:status's signal and release-reliability measures. Proposed a Linux engine compile on push. Next: Windows release job at 29 min.
 - 2026-12-04: Master green on arrival, 5/5. Signal 15.0 → 2.2 min (push/release split). Closed milestone 5 by checking the triggers (no push builds the engine). Release jobs slower (18-19 min); watch. Next: test:hot in push.yml.
