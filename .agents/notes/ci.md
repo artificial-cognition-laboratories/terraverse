@@ -76,7 +76,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
-| 2026-12-07 | 2/2 = 100% (12-06 22:12 to 12-07 21:00: v0.1.30's notes push and release) | 1.9 min (1 push) | push fast 0.5, hot 1.8; release linux 12.1, windows 18.4, macos 9.3 (v0.1.30); launcher branch proof (Rust cache full hits): windows 3.4/2.9, linux 3.9/17.0 (14.0 of it apt) | none | 1/1 (v0.1.30 first try) | 43 (2 runs) |
+| 2026-12-07 | 4/4 = 100% (12-06 22:12 to 12-07 21:44: v0.1.30's notes push and release, my push's push.yml and launcher.yml) | 8.5 min (2 pushes: 1.9, and mine 15.2, its last job launcher/linux waiting 12.3 min on apt; push.yml alone 1.8) | push fast 0.5, hot 1.8; release linux 12.1, windows 18.4, macos 9.3 (v0.1.30); launcher branch proof (Rust cache full hits): windows 3.4/2.9, linux 3.9/17.0 (14.0 of it apt); launcher master windows 4.0, linux 15.2 (12.3 apt) | none | 1/1 (v0.1.30 first try) | 97 (7 runs; 46 of it my branch proofs) |
 | 2026-12-06 | 3/3 = 100% (12-05 21:09 to 12-06 22:12: v0.1.29's release, its notes push, my milestone-6 push) | 1.7 min (2 pushes) | push fast 0.4, hot 1.7; release linux 12.4, windows 14.9, macos 6.8 (v0.1.29); branch proof warm: linux 12.4, windows 13.6, macos 3.6 | windows 49.8 on my first branch run (my bug: Visual Studio's vcpkg; see Log) | 1/1 (v0.1.29 first try) | 140 (6 runs; ~95 of it my two branch proofs) |
 | 2026-12-05 | 3/4 = 75% on arrival, 4/5 = 80% with tonight's (12-05 03:00 to 21:07; the red: v0.1.28's first dispatch, Linux compile, g++-12 found Ahead's brace-init Opts ambiguous in clientiface.cpp, fixed upstream 21187e781) | 0.9 min (3 pushes; pushed runs only from tonight, the old measure gave 23.6 by counting the release dispatch) | push fast 0.6, hot 1.8; release linux 15.2, windows 29.0 (!), macos 8.3 | none | 0/1 (v0.1.28 needed a second dispatch); 4/5 since 12-01 | 108 (7 runs) |
 | 2026-12-04 | 5/5 = 100% (12-03 15:52 to 12-04 03:52; 1 superseded excluded; v0.1.27 and launcher-v0.1.12 green) | 2.2 min (4 pushes; pushes now run the fast job alone, c3a7cdeeb) | release linux 19.0, windows 18.0, macos 9.9; launcher 3.3/3.6; push/fast 0.5 min | none | 1/1 | 65 (7 runs) |
@@ -191,7 +191,8 @@ kind's median (the API doesn't say whether caches hit).
 
 ## Open
 - (2026-12-06) The 29-min Windows job of 12-05 was one sample: v0.1.29's was 14.9 min, linux 12.4. Closed; watch.
-- Ubuntu's apt mirrors: slow tonight (see Map). If it recurs, cache the .debs (e.g. awalsh128/cache-apt-pkgs-action)
+- Ubuntu's apt mirrors: slow all evening 2026-12-07 for the launcher's webkit set (~53 MB, three runs: 14.0, 12.3 min),
+  fast for push/hot's small set. Check release/linux's apt step next run. If it recurs, cache the .debs (e.g. awalsh128/cache-apt-pkgs-action)
   or bake the packages into a container image; measure before choosing.
 - Release reliability now counts game releases by their dispatched version (`release vX`), since tags
   are made by publish and no longer push-trigger runs; 0/0 in the old measure was blind.
