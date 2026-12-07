@@ -45,7 +45,9 @@ public:
 
 	explicit Crew(const Workers::Opts &o) :
 		m_atlas(o.atlas), m_body(o.body), m_horizon(o.horizon), m_palette(o.palette), m_tiling(o.tiling), m_boxes(o.boxes),
-		m_cache(porting::path_cache, o.horizon, o.atlas, o.body)
+		m_forehand(o.forehand), m_forehand_most(std::max(1u, o.threads / 2)),
+		m_cache({ /* root */ porting::path_cache, /* horizon */ o.horizon, /* atlas */ o.atlas, /* body */ o.body,
+				/* cap */ TileCache::CAP_BYTES, /* hold */ o.forehand.empty() ? INT32_MAX : o.forehand.back().level })
 	{}
 
 	void stop()
@@ -70,8 +72,18 @@ public:
 				for (const Job &job : jobs)
 					if (!m_busy.count(id(job.key)) && (m_kept.count(id(job.key)) > 0) == (pass == 0))
 						m_queue.push_back(job);
+			m_wanted.clear();
+			for (const Job &job : jobs)
+				m_wanted.insert(id(job.key));
 		}
 		m_wake.notify_all();
+	}
+
+	size_t aheadLeft()
+	{
+		std::lock_guard lock(m_mutex);
+		forehandNext(); // (past what's kept since)
+		return m_forehand.size() - m_forehand_at + m_forehand_busy;
 	}
 
 	std::optional<Result> take()
@@ -106,13 +118,21 @@ public:
 		while (true) {
 			// built tiles wait for the main thread to take them, a few a frame: past
 			// WAITING the workers wait too, or they piled up in RAM (800 MB at a peak)
-			m_wake.wait(lock, [this] { return m_stop || !m_error.empty() || (!m_queue.empty() && m_results.size() < WAITING); });
+			m_wake.wait(lock, [this] {
+				return m_stop || !m_error.empty() || (m_results.size() < WAITING && (!m_queue.empty() || forehandNext()));
+			});
 			if (!m_error.empty())
 				return; // take() reports it
 			if (m_stop)
 				return;
-			const Job job = m_queue.front();
-			m_queue.pop_front();
+			// what's wanted first; with nothing wanted, the next coarse tile not kept yet (no more at once than
+			// m_forehand_most, so a turn's tiles find workers free)
+			const bool behind = m_queue.empty();
+			const Job job = behind ? Job{ m_forehand[m_forehand_at++], false } : m_queue.front();
+			if (behind)
+				m_forehand_busy++;
+			else
+				m_queue.pop_front();
 			m_busy.insert(id(job.key));
 			lock.unlock();
 
@@ -152,6 +172,18 @@ public:
 					std::lock_guard kept(m_mutex);
 					m_kept.insert(id(job.key));
 				}
+				if (behind) {
+					// kept, and only meshed if it's been wanted meanwhile (want() passed it over: busy)
+					lock.lock();
+					m_forehand_busy--;
+					if (!m_wanted.count(id(job.key))) {
+						m_busy.erase(id(job.key));
+						trace::count("Far tile: made ahead [#]", 1, trace::Fold::Sum);
+						m_wake.notify_all();
+						continue; // (the lock held, as the loop's top wants it)
+					}
+					lock.unlock();
+				}
 				Mesh mesh;
 				{
 					TF_ZONE("Far tile: mesh");
@@ -177,6 +209,18 @@ public:
 	}
 
 private:
+	// Whether a coarse tile's left to build ahead (and a worker free for it): those kept or busy passed over (the
+	// lock held)
+	bool forehandNext()
+	{
+		if (m_forehand_busy >= m_forehand_most)
+			return false;
+		while (m_forehand_at < m_forehand.size() &&
+				(m_kept.count(id(m_forehand[m_forehand_at])) || m_busy.count(id(m_forehand[m_forehand_at]))))
+			m_forehand_at++;
+		return m_forehand_at < m_forehand.size();
+	}
+
 	// What's kept on disk, listed by the first worker (a directory of them:
 	// tens of ms, on the main thread a hitch each time a planet was shown);
 	// what was asked for meanwhile is put in kept-first order then, as want() does
@@ -214,6 +258,10 @@ private:
 	const Palette m_palette;
 	const Tiling m_tiling;
 	const bool m_boxes;
+	const std::vector<TileKey> m_forehand; // coarsest first
+	const unsigned m_forehand_most;        // built at once, most
+	size_t m_forehand_at = 0;              // the next to look at (those before it kept, or being built)
+	unsigned m_forehand_busy = 0;
 	const TileCache m_cache;
 	// the world model, made by the first worker a tile isn't kept for (the
 	// others missing one wait for it); none made if every tile was kept
@@ -240,6 +288,7 @@ private:
 	std::deque<Job> m_queue;
 	std::set<std::tuple<s32, s32, s32, s32>> m_busy; // being built, or built and not yet taken
 	std::set<std::tuple<s32, s32, s32, s32>> m_kept; // on disk (TileCache: some may be swept since)
+	std::set<std::tuple<s32, s32, s32, s32>> m_wanted; // as the last want() said
 	std::deque<Result> m_results;
 	std::string m_error;
 };
@@ -266,6 +315,7 @@ Workers::~Workers()
 
 void Workers::want(const std::vector<Job> &jobs) { m_crew->want(jobs); }
 std::optional<Workers::Result> Workers::take() { return m_crew->take(); }
+size_t Workers::aheadLeft() const { return m_crew->aheadLeft(); }
 
 namespace {
 

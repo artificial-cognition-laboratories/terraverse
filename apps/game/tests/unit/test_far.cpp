@@ -403,7 +403,7 @@ void TestFar::testKeptTileIsTheTile()
 	const Generator gen(h, atlas, planet::Atlas::HOME);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
 	const std::string root = getTestTempDirectory();
-	const TileCache cache(root, h, atlas, planet::Atlas::HOME);
+	const TileCache cache({ /* root */ root, /* horizon */ h, /* atlas */ atlas, /* body */ planet::Atlas::HOME });
 	const TileKey key = tiling.roots()[0];
 	UASSERT(!cache.load(key));
 	const Tile built = gen.build(key);
@@ -424,7 +424,7 @@ void TestFar::testKeptTileIsTheTile()
 	}
 	Horizon other = h;
 	other.water_level++;
-	const TileCache elsewhere(root, other, atlas, planet::Atlas::HOME);
+	const TileCache elsewhere({ /* root */ root, /* horizon */ other, /* atlas */ atlas, /* body */ planet::Atlas::HOME });
 	UASSERT(!elsewhere.load(key));
 	UASSERT(cache.load(key)); // (and making it kept these)
 }
@@ -487,14 +487,14 @@ void TestFar::testKeptTilesAreBounded()
 	};
 	uintmax_t bytes[3];
 	{
-		const TileCache sizing(root, h, atlas, planet::Atlas::HOME);
+		const TileCache sizing({ /* root */ root, /* horizon */ h, /* atlas */ atlas, /* body */ planet::Atlas::HOME });
 		for (int k = 0; k < 3; k++) {
 			sizing.save(tiles[k]);
 			bytes[k] = fs::file_size(fileOf(k));
 		}
 	}
 	// swept to nine tenths of the cap: room for the first and third, not all three
-	const TileCache cache(root, h, atlas, planet::Atlas::HOME, (bytes[0] + bytes[2]) * 10 / 9 + 10);
+	const TileCache cache({ /* root */ root, /* horizon */ h, /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* cap */ (bytes[0] + bytes[2]) * 10 / 9 + 10 });
 	// used an hour apart, the first longest ago; then the first read: used now
 	const auto now = fs::file_time_type::clock::now();
 	for (int k = 0; k < 3; k++)
@@ -582,7 +582,7 @@ void TestFar::testKeptShapesAreTheShapes()
 }
 
 // The game's far view builds the land beside the eye first, and before each tile the
-// parent and grandparent that stand in over its hole; what's built isn't asked again.
+// ancestors (order::STANDS) that stand in over its hole; what's built isn't asked again.
 // The Planetarium's (any stand-in) keeps its order, sorted.
 void TestFar::testBuiltNearestFirstWithStandIns()
 {
@@ -590,7 +590,7 @@ void TestFar::testBuiltNearestFirstWithStandIns()
 	const Tiling t(atlas);
 	const TileKey root = t.roots()[0];
 	const TileKey near{ 0, 40, 40, root.face }, far{ 4, 1, 1, root.face };
-	const TileKey parent{ 1, 20, 20, root.face }, grandparent{ 2, 10, 10, root.face };
+	const TileKey grandparent{ 2, 10, 10, root.face }; // (built: never asked again)
 	const std::vector<std::pair<float, TileKey>> want{ { 5000, far }, { 10, near }, { -2, root } };
 	const auto ready = [&](const TileKey &k) { return k == grandparent; };
 	Eye game{};
@@ -599,12 +599,21 @@ void TestFar::testBuiltNearestFirstWithStandIns()
 	std::vector<TileKey> keys;
 	for (const auto &[priority, key] : order)
 		keys.push_back(key);
-	const TileKey farParent{ 5, 0, 0, root.face }, farGrand{ 6, 0, 0, root.face };
-	std::vector<TileKey> expected{ root, parent, near };
-	for (const TileKey &k : { farGrand, farParent })
-		if (k.level <= t.top(root.face))
-			expected.push_back(k);
-	expected.push_back(far);
+	// each tile's unbuilt ancestors, order::STANDS of them (none: 0, sprint 147), coarsest first, just before it
+	const auto with = [&](std::vector<TileKey> &out, const TileKey &k) {
+		std::vector<TileKey> up;
+		TileKey a = k;
+		for (int i = 1; i <= order::STANDS && a.level < t.top(k.face); i++) {
+			a = { a.level + 1, a.x >> 1, a.z >> 1, a.face };
+			if (!ready(a))
+				up.push_back(a);
+		}
+		out.insert(out.end(), up.rbegin(), up.rend());
+		out.push_back(k);
+	};
+	std::vector<TileKey> expected{ root };
+	with(expected, near);
+	with(expected, far);
 	UASSERT(keys == expected);
 	// any stand-in: as wanted, sorted
 	Eye planetarium{};

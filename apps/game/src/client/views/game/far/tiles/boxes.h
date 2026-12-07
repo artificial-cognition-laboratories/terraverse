@@ -40,6 +40,11 @@ public:
 	//   position: its corner (x, z: 0..TILE) and its edge (y: 1 the upper, 0 the lower; a top's 1)
 	//   normal: the face's way (a top's up); texture coords: its cell; colour's alpha: 255 a wall, 0 a skirt
 	static irr_ptr<scene::SMeshBufferLightMap> grid();
+	// The same in blocks of BLOCK × BLOCK cells, (i, j) the block, for a stand-in over a hole smaller than its
+	// tile: only the blocks under the hole drawn (sprint 148: every stand-in a whole grid, a few dozen holes were
+	// millions of vertices a frame)
+	static constexpr s32 BLOCK = 8, BLOCKS = TILE / BLOCK;
+	static irr_ptr<scene::SMeshBufferLightMap> block(s32 i, s32 j);
 
 	// (grain: the blocks' textures' grain, none to wear none)
 	static std::unique_ptr<Boxes> upload(

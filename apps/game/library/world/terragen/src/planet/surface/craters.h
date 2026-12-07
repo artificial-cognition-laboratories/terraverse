@@ -6,6 +6,7 @@
 #include "library/world/terragen/src/spec/code.h"
 #include "library/fixed/fixed.h"
 #include "library/world/terragen/src/base/sphere.h"
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -60,6 +61,9 @@ private:
 		uint32_t keep;    // a cell holds one if its hash's low 16 bits are under this
 	};
 	bool candidate(int k, int32_t i, int32_t j, int32_t l, Crater &out) const;
+	// class k's craters in the cells [i0, i1] × [j0, j1] × [l0, l1], in the order found (box: those six): kept by
+	// the thread for the last box asked of each class, as a tile's columns ask the same box dozens of times
+	const std::vector<Crater> &inBox(int k, const std::array<int32_t, 6> &box) const;
 
 	uint32_t m_seed;
 	int64_t m_radius;   // blocks, fixed
@@ -69,6 +73,7 @@ private:
 	uint32_t m_young; // a crater is young if its age hash's 16 bits are under this
 	fix m_stiff; // what the crust keeps of a crater's relief (Processes::stiff)
 	std::vector<Class> m_classes;
+	uint64_t m_owner; // its own, of every Craters made: what the threads' kept boxes know it by
 };
 
 } // namespace terragen

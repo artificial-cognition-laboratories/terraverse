@@ -120,6 +120,9 @@ Tile Generator::sketch(const TileKey &key) const
 	return made(key, 2);
 }
 
+// Blocks between the cells an undergrowth's kind is chosen at (made): a clump's narrower than twice it (flora's SCALES)
+constexpr s32 UNDERGROWTH_BLOCKS = 4;
+
 Tile Generator::made(const TileKey &key, s32 stride) const
 {
 	Tile tile;
@@ -162,10 +165,30 @@ Tile Generator::made(const TileKey &key, s32 stride) const
 				continue;
 			const terragen::Cover cover = m_world->cover(column.at, column.ground);
 			const planet::Atlas::Spot spot = m_atlas.spotOf(at);
-			undergrowth(out, column, cover, spot.x, spot.z);
-			if (key.level > Stands::STAMPED)
+			// (its kind chosen a cell in UNDERGROWTH_BLOCKS each way, the others between taking it: within a clump, 8–10
+			// blocks, the same few plants. Chosen at every cell, each weighing every lineage and two noise patches each,
+			// it was 11 µs a cell, 40% of a tile's columns; sprint 147)
+			const s32 every = std::max<s32>(1, UNDERGROWTH_BLOCKS >> key.level);
+			const s32 li = i - (i + 1) % every, lj = j - (j + 1) % every;
+			undergrowth(out, column, cover, spot.x, spot.z, li == i && lj == j ? nullptr : &tile.at(li, lj));
+			if (key.level > Stands::STAMPED || stride > 1)
 				canopy(tile, i, j, column, cover, spot.x, spot.z);
 		}
+	}
+	if (stride > 1) {
+		// a sketch's trees as a coarse tile's, averaged (each tree stood was most of a fine tile's sketch), each read
+		// cell's in the cells copying it too
+		const size_t read = tile.plants.size();
+		for (size_t k = 0; k < read; k++)
+			for (s32 dj = 0; dj < stride; dj++)
+				for (s32 di = 0; di < stride; di++) {
+					PlantVoxel v = tile.plants[k];
+					v.i = (s16)(v.i + di);
+					v.j = (s16)(v.j + dj);
+					if ((di || dj) && v.i <= TILE && v.j <= TILE && from(v.i) == tile.plants[k].i && from(v.j) == tile.plants[k].j)
+						tile.plants.push_back(v);
+				}
+		return tile;
 	}
 	TF_ZONE("Far tile: stands");
 	m_stands->into(tile, columns);
@@ -284,8 +307,16 @@ void Generator::canopy(Tile &tile, s32 i, s32 j, const terra::Column &c, const t
 
 // The plants under the trees from afar: too small for a voxel there, a shade of the ground, as much of it as they
 // cover (the share of the columns the generator gives a plant: terra::standing's), their kind the one standing here.
-void Generator::undergrowth(Cell &cell, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const
+void Generator::undergrowth(Cell &cell, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z, const Cell *like) const
 {
+	const u8 share = (u8)std::clamp(terragen::mul(cover.density, terra::GROUND_PLANTS) * 255 / terragen::ONE, 0, 255);
+	if (like && like->undergrowth != 0) {
+		if (share > 0) {
+			cell.undergrowth = like->undergrowth;
+			cell.undergrowth_share = share;
+		}
+		return;
+	}
 	terragen::Cover under = cover;
 	under.tree = false;
 	under.roll = 0; // (one that grows here: its kind's what matters, not whether this column's)
@@ -294,7 +325,7 @@ void Generator::undergrowth(Cell &cell, const terra::Column &c, const terragen::
 		return;
 	const flora::Colours colours = m_forest->traitsOf(plant->id).colours;
 	cell.undergrowth = colours.leaf;
-	cell.undergrowth_share = (u8)std::clamp(terragen::mul(cover.density, terra::GROUND_PLANTS) * 255 / terragen::ONE, 0, 255);
+	cell.undergrowth_share = share;
 }
 
 } // namespace far

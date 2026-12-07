@@ -19,6 +19,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace video { class IVideoDriver; }
@@ -96,13 +97,31 @@ public:
 		size_t bytes = 0; // its mesh's (what evict() keeps the tiles under)
 		size_t ram = 0;   // of those, still in RAM (Paint::Never lets go of what's on the card: release())
 		std::unique_ptr<Boxes> boxes; // with Opts::boxes
+		bool built = false; // made whole (not a sketch) by the workers
+		bool shown = false; // drawn, whole or standing in, since (Choice marks it)
 	};
+	// Work done for nothing: tiles built, and of them never drawn (let go of so, or held so now). The sprint's measure
+	// of dead work (sprint 147); counted, never acted on.
+	struct Waste
+	{
+		size_t built = 0, unseen = 0;
+		std::array<size_t, 16> unseen_at{}; // by level
+	};
+	Waste waste() const;
 
 	// Choosings so far (not frames: standing still, nothing's chosen, and nothing ages).
 	u32 frame() const { return m_frame; }
 	void tick() { m_frame++; }
 
 	Entry &entry(const Key &key) { return m_tiles[key]; } // made if it isn't held
+	// How many ready tiles lie under a tile, BELOW levels down at most: none, and there's nothing finer to draw in its
+	// place (Choice looked for them under every tile not built, 11 000 searches a frame flying; sprint 147).
+	static constexpr s32 BELOW = 3;
+	u32 readyBelow(const Key &key) const
+	{
+		const auto it = m_below.find(key);
+		return it == m_below.end() ? 0 : it->second;
+	}
 	Entry *find(const Key &key);
 	const Entry *find(const Key &key) const;
 	size_t size() const { return m_tiles.size(); }
@@ -127,11 +146,17 @@ public:
 	void report() const; // what it holds, to the debugger (trace::owned)
 
 private:
+	// Tiles this few levels under their roots are never evicted: what the whole
+	// planet's drawn with from afar (the Planetarium's from orbit, the far view's
+	// horizon), a few hundred MB at most. Evicted, zooming out took them all
+	// again, the planet laid anew (bun perf:planetarium); only fine tiles left
+	// behind go.
+	static constexpr s32 KEEP_COARSE = 3;
 	void quarter(Entry &e, const std::array<aabb3f, 4> &boxes); // a merged tile's quarters, over its own vertices
 	void paint(const Key &key, Entry &e) const; // its colours, tinted or its own
 	void upload(TileBuffer &buffer) const;      // to the GPU, if there's a driver
 	void release(Entry &e);                     // its buffers the driver holds let go of in RAM
-	void drop(std::map<Key, Entry>::iterator &it); // let go of, its bytes with it
+	void drop(std::unordered_map<Key, Entry, Key::Hash>::iterator &it); // let go of, its bytes with it
 
 	const Tiling &m_tiling;
 	const Places &m_places;
@@ -142,7 +167,10 @@ private:
 	const Paint m_paint;
 	const bool m_boxes;
 	const Grain *m_grain;
-	std::map<Key, Entry> m_tiles;
+	std::unordered_map<Key, Entry, Key::Hash> m_tiles; // (hashed: Choice finds each it visits, 2 400 a frame flying; sprint 147)
+	Waste m_gone; // of the tiles let go of
+	std::unordered_map<Key, u32, Key::Hash> m_below; // readyBelow's, of every tile with any
+	void counted(const Key &key, int by); // a ready tile's ancestors' counts moved by `by`
 	// a retaken tile's old buffers, let go of a few a frame (sprint 139: each deleted on the card in its install)
 	std::vector<irr_ptr<TileBuffer>> m_letting_go;
 	u32 m_frame = 0;

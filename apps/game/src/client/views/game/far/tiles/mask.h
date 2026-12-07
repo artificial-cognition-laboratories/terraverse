@@ -7,6 +7,7 @@
 #include "library/base/irrlichttypes_bloated.h"
 #include <cstdint>
 #include <map>
+#include <set>
 #include <unordered_set>
 
 namespace video { class ITexture; class IVideoDriver; }
@@ -57,6 +58,10 @@ public:
 	// A region's (its grid in terragen::Atlas::grids, a far TileKey's face); none
 	// where the near world isn't.
 	const Face *face(int face) const;
+	// Whether the near world has every map block column of cells [i0, i0 + span)² of a region's grid (a far tile's
+	// square): there its land is the near world's, and a tile needn't be built for it (sprint 147). As of the last
+	// update.
+	bool covers(int face, int64_t i0, int64_t j0, int64_t span) const;
 
 private:
 	void drop();
@@ -67,6 +72,14 @@ private:
 	uint64_t m_generation = UINT64_MAX, m_planted = UINT64_MAX;
 	s16 m_eye_block = 0;
 	std::map<int, Face> m_faces;
+	// each region's columns the near world has, by map block of its grid (a column at cell i starts block
+	// (i − phase) / MAP_BLOCKSIZE)
+	struct Columns
+	{
+		int64_t phase_i = 0, phase_j = 0;
+		std::set<std::pair<int64_t, int64_t>> blocks;
+	};
+	std::map<int, Columns> m_columns;
 };
 
 } // namespace far

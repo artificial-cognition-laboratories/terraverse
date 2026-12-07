@@ -5,6 +5,7 @@
 set(far_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/land/terrain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/stands.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/land/stands_shapes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/plant_faces.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/tiling.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/horizon.cpp
@@ -24,6 +25,7 @@ set(far_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/tilecache.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/tiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/held.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/tiles/held_release.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/choice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/places.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/boxes.cpp

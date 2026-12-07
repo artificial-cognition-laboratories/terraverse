@@ -28,7 +28,7 @@ struct Kept
 	};
 	std::array<Node, KEPT> nodes;
 };
-thread_local Kept kept;
+thread_local Kept kept, kept_wide; // (the fine lattice's, the wide one's: Amplifier::FIELD_STEP_WIDE)
 
 uint64_t mixKey(uint64_t v)
 {
@@ -42,10 +42,13 @@ uint64_t mixKey(uint64_t v)
 
 Amplifier::Field Amplifier::field(const Place &p, int64_t width) const
 {
-	if (width > (FIELD_STEP << FRAC))
+	// (wider than the wide lattice, each read would make its four nodes afresh: exact, once)
+	if (width > (FIELD_STEP << FRAC) && (m_nodes_wide == 0 || width > (m_step_wide << FRAC)))
 		return exact(p, width > coarsest() ? Slope::Skip : Slope::Read);
-	const lattice::Cell cell = lattice::cellOf(p, m_nodes);
-	Kept &k = kept;
+	const bool wide = width > (FIELD_STEP << FRAC);
+	const int64_t nodes = wide ? m_nodes_wide : m_nodes;
+	const lattice::Cell cell = lattice::cellOf(p, nodes);
+	Kept &k = wide ? kept_wide : kept;
 	if (k.owner != m_owner) {
 		k.nodes = {};
 		k.owner = m_owner;
@@ -55,7 +58,7 @@ Amplifier::Field Amplifier::field(const Place &p, int64_t width) const
 		Kept::Node &n = k.nodes[mixKey(key) % KEPT];
 		if (n.key != key) {
 			n.key = key;
-			n.f = exact(lattice::nodeAt(cell.face, cell.i + di, cell.j + dj, m_nodes));
+			n.f = exact(lattice::nodeAt(cell.face, cell.i + di, cell.j + dj, nodes));
 		}
 		return n.f;
 	};
@@ -72,8 +75,9 @@ Amplifier::Field Amplifier::field(const Place &p, int64_t width) const
 Amplifier::Field Amplifier::exact(const Place &p, Slope slope) const
 {
 	Field f;
-	f.base = smooth(m_grid.eroded, p);
-	f.ks = smooth(m_ks, p);
+	const std::array<fix, 2> both = smooth(m_grid.eroded, m_ks, p);
+	f.base = both[0];
+	f.ks = both[1];
 	if (slope == Slope::Skip)
 		return f;
 	// the slope: read a stride either way along two ways on the ground

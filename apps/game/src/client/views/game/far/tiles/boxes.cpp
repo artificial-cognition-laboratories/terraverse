@@ -13,6 +13,7 @@ namespace far {
 
 namespace {
 video::ITexture *made(video::IVideoDriver *driver, const char *what, video::ECOLOR_FORMAT format, u32 w, u32 h, const void *data);
+irr_ptr<scene::SMeshBufferLightMap> cells(s32 i0, s32 j0, s32 n);
 } // namespace
 
 std::unique_ptr<Boxes> Boxes::upload(
@@ -68,6 +69,19 @@ std::unique_ptr<Boxes> Boxes::upload(
 
 irr_ptr<scene::SMeshBufferLightMap> Boxes::grid()
 {
+	return cells(0, 0, TILE);
+}
+
+irr_ptr<scene::SMeshBufferLightMap> Boxes::block(s32 i, s32 j)
+{
+	return cells(i * BLOCK, j * BLOCK, BLOCK);
+}
+
+namespace {
+
+// The boxes of n × n cells from (i0, j0) (Boxes::grid)
+irr_ptr<scene::SMeshBufferLightMap> cells(s32 i0, s32 j0, s32 n)
+{
 	auto b = make_irr<scene::SMeshBufferLightMap>();
 	auto &vertices = b->Vertices->Data;
 	auto &indices = b->Indices->Data;
@@ -77,8 +91,8 @@ irr_ptr<scene::SMeshBufferLightMap> Boxes::grid()
 			vertices.emplace_back(c, normal, video::SColor(alpha, 255, 255, 255), v2f((f32)i, (f32)j), v2f(0, 0));
 		indices.insert(indices.end(), { base, (u16)(base + 1), (u16)(base + 2), base, (u16)(base + 2), (u16)(base + 3) });
 	};
-	for (s32 j = 0; j < TILE; j++)
-		for (s32 i = 0; i < TILE; i++) {
+	for (s32 j = j0; j < j0 + n; j++)
+		for (s32 i = i0; i < i0 + n; i++) {
 			const f32 x0 = (f32)i, x1 = x0 + 1, z0 = (f32)j, z1 = z0 + 1;
 			quad({ { x0, 1, z0 }, { x0, 1, z1 }, { x1, 1, z1 }, { x1, 1, z0 } }, { 0, 1, 0 }, i, j, 255);
 			for (const u32 alpha : { 255u, 0u }) {
@@ -93,6 +107,8 @@ irr_ptr<scene::SMeshBufferLightMap> Boxes::grid()
 	b->setHardwareMappingHint(scene::EHM_STATIC);
 	return b;
 }
+
+} // namespace
 
 Boxes::~Boxes()
 {

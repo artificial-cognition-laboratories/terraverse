@@ -42,6 +42,8 @@ struct Eye
 	// of tiles near splitting, after all that's needed now (Tiles: AHEAD)
 	bool ahead = false;
 	Tiling::Vec heading{ 0, 0, 0 }; // unit, or none: which way it's moving, on the planet. What's ahead is built first
+	// how fast (blocks a second): the faster, the more what's ahead comes before what's behind (Choice: LEAN)
+	float speed = 0;
 	// What it can see, if it knows: the way it looks, the screen's right and
 	// up (unit, square to each other), and how far its edges are off the way
 	// it looks (the tangents of half its width and height, margin and all). A
@@ -50,5 +52,15 @@ struct Eye
 	Tiling::Vec look{ 0, 0, 0 }, right{ 0, 0, 0 }, upward{ 0, 0, 0 };
 	float wide = 0, high = 0; // 0: sees all round
 };
+
+// Detail by speed (sprint 148): moving faster than DETAIL_SPEED, a tile splits as much nearer as it's faster (its
+// cells that many times wider on screen than voxel_pixels has them). At 500 blocks a second a block crosses the screen
+// in milliseconds: there's no finer detail to see, and the finest levels were most of what flying wanted (each level's
+// tiles wanted a second go as the speed over their span).
+constexpr float DETAIL_SPEED = 150; // blocks a second
+inline float splitAt(float split, float speed)
+{
+	return speed > DETAIL_SPEED ? split * DETAIL_SPEED / speed : split;
+}
 
 } // namespace far

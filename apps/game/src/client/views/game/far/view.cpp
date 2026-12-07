@@ -36,6 +36,11 @@
 
 namespace far {
 
+namespace {
+// The box grid's blocks, row by row (Boxes::block)
+std::vector<irr_ptr<scene::SMeshBufferLightMap>> blocks();
+} // namespace
+
 // The air's depth, in its scale heights: above it the haze has given way
 // to the planet seen from above.
 static constexpr double AIR_DEPTH = 8;
@@ -57,12 +62,13 @@ View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc
 	m_grids(atlas.body(body).grids()),
 	m_palette(std::make_unique<Palette>(Palette::live(ndef, tsrc, blocksIn(horizon.content)))),
 	m_grain(Grain::boot({ /* driver */ smgr->getVideoDriver(), /* tsrc */ tsrc, /* ndef */ ndef, /* blocks */ blocksIn(horizon.content) })),
+	m_mask(std::make_unique<Mask>(smgr->getVideoDriver(), atlas, body)),
 	m_tiles(std::make_unique<Tiles>(Tiles::Opts{ /* atlas */ atlas, /* body */ body, /* horizon */ horizon, /* palette */ *m_palette,
 		/* threads */ Tiles::threadsFor(0.5f), /* driver */ smgr->getVideoDriver(), /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never, /* shared */ &shared,
-		/* boxes */ true, /* grain */ m_grain.get() })), // half the machine: the horizon is what a world is first seen by
+		/* boxes */ true, /* grain */ m_grain.get(), /* near */ [this](const TileKey &k) { return near(k); }, /* forehand */ true })), // half the machine: the horizon is what a world is first seen by
 	m_state(std::make_shared<DrawState>()),
-	m_mask(std::make_unique<Mask>(smgr->getVideoDriver(), atlas, body)),
-	m_grid(Boxes::grid())
+	m_grid(Boxes::grid()),
+	m_blocks(blocks())
 {
 	// one horizon a world: a second alive is a view kept past its WorldView (each holds a Tiles, up to a GB)
 	if (++s_alive > 1)
@@ -161,9 +167,14 @@ void View::update(const Camera &camera, ClientMap &map, float near_range, bool r
 	// drawn from reach(k - 1) to reach(k), as the near meshes draw 2^k there.
 	const float split = sight.reach(-1) / (float)TILE;
 	m_state->scale = sight.scale;
-	const Eye at{ { o.x / centre * sea, o.y / centre * sea, o.z / centre * sea }, m_altitude, 0, range, split, true };
+	// coarser moving fast (splitAt): at once speeding up, back over a second or so slowing down, so the finer tiles
+	// come back as they're built rather than all wanted at once
+	const float pace = velocity.getLength();
+	m_pace = std::max(pace, m_pace * SLOWING);
+	const Eye at{ { o.x / centre * sea, o.y / centre * sea, o.z / centre * sea }, m_altitude, 0, range, splitAt(split, m_pace), true };
 	Eye moving = at;
-	if (const float pace = velocity.getLength(); pace > 1)
+	moving.speed = pace;
+	if (pace > 1)
 		for (int i = 0; i < 3; i++) {
 			const float share = (i == 0 ? velocity.X : i == 1 ? velocity.Y : velocity.Z) / pace;
 			moving.heading.x += frame->axes[i].x * share;
@@ -177,6 +188,12 @@ void View::update(const Camera &camera, ClientMap &map, float near_range, bool r
 	g_profiler->avg("Far view: stand-ins [#]", m_tiles->behind().size());
 	g_profiler->avg("Far view: tiles wanted [#]", m_tiles->pending());
 	m_eye = eye;
+}
+
+bool View::near(const TileKey &key) const
+{
+	const terragen::Atlas::Grid &g = m_grids.at(key.face);
+	return m_mask->covers(key.face, g.low[0] + (int64_t)key.x * key.span(), g.low[1] + (int64_t)key.z * key.span(), key.span());
 }
 
 void View::OnRegisterSceneNode()
@@ -375,14 +392,49 @@ void View::boxes(const Drawn &tile, video::IVideoDriver *driver)
 	driver->setMaterial(m_material);
 	m_state->boxes = 1;
 	m_state->cell = (float)tile.key.cell();
-	m_state->quarter = tile.hole ? (float)((tile.hole->x & 1) | (tile.hole->z & 1) << 1) : -1.f;
+	if (tile.hole) {
+		// the hole in the stand-in's cells: its corner from the stand-in's, its span (doubles: a fine hole's
+		// coordinates are large)
+		const double cells = std::ldexp(1.0, tile.hole->level - tile.key.level) * TILE;
+		const double x0 = tile.hole->x * cells - (double)tile.key.x * TILE, z0 = tile.hole->z * cells - (double)tile.key.z * TILE;
+		m_state->hole[0] = (float)x0;
+		m_state->hole[1] = (float)z0;
+		m_state->hole[2] = (float)(x0 + cells);
+		m_state->hole[3] = (float)(z0 + cells);
+	}
 	m_state->origin[0] = (float)(((s64)tile.key.x * TILE % 4096 + 4096) % 4096);
 	m_state->origin[1] = (float)(((s64)tile.key.z * TILE % 4096 + 4096) % 4096);
 	m_state->origin[2] = (float)tile.key.level;
 	m_state->origin[3] = (float)tile.key.face;
-	driver->drawMeshBuffer(m_grid.get());
+	if (!tile.hole) {
+		driver->drawMeshBuffer(m_grid.get());
+	} else {
+		// only the blocks the hole meets
+		const auto span = [](float a, float b) {
+			return std::pair<s32, s32>{ std::clamp((s32)std::floor(a / Boxes::BLOCK), 0, Boxes::BLOCKS - 1),
+				std::clamp((s32)std::ceil(b / Boxes::BLOCK) - 1, 0, Boxes::BLOCKS - 1) };
+		};
+		const auto [i0, i1] = span(m_state->hole[0], m_state->hole[2]);
+		const auto [j0, j1] = span(m_state->hole[1], m_state->hole[3]);
+		for (s32 j = j0; j <= j1; j++)
+			for (s32 i = i0; i <= i1; i++)
+				driver->drawMeshBuffer(m_blocks[(size_t)j * Boxes::BLOCKS + i].get());
+	}
 	m_state->boxes = 0;
-	m_state->quarter = -1;
+	m_state->hole[0] = -1;
 }
+
+namespace {
+
+std::vector<irr_ptr<scene::SMeshBufferLightMap>> blocks()
+{
+	std::vector<irr_ptr<scene::SMeshBufferLightMap>> out;
+	for (s32 j = 0; j < Boxes::BLOCKS; j++)
+		for (s32 i = 0; i < Boxes::BLOCKS; i++)
+			out.push_back(Boxes::block(i, j));
+	return out;
+}
+
+} // namespace
 
 } // namespace far

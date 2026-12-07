@@ -13,21 +13,6 @@
 
 namespace far {
 
-// What the held tiles' meshes may take, all of them: past it the least
-// recently wanted go. (Dropped after ten seconds unwanted, a spot panned away
-// from and back to was built again, coarse meanwhile; sprint 114). At 256 MB the
-// Planetarium's whole planet from orbit was over it alone: zoomed in, every
-// one went, and zooming out built the planet again (bun perf:planetarium)
-static constexpr size_t KEEP_BYTES = (size_t)512 << 20;
-static constexpr u32 KEEP_UPDATES = 120; // a tile wanted this lately isn't evicted (about two seconds)
-// Tiles this few levels under their roots are never evicted: what the whole
-// planet's drawn with from afar (the Planetarium's from orbit, the far view's
-// horizon), a few hundred MB at most. Evicted, zooming out took them all
-// again, the planet laid anew (bun perf:planetarium); only fine tiles left
-// behind go.
-static constexpr s32 KEEP_COARSE = 3;
-static constexpr size_t LET_GO_EACH_FRAME = 8;
-
 Held::Held(Opts o) :
 	m_tiling(o.tiling),
 	m_places(o.places),
@@ -65,20 +50,28 @@ void Held::report() const
 	trace::owned(m_owner + " on the card", m_bytes - m_ram, m_tiles.size(), trace::Where::Gpu);
 }
 
-void Held::letGo()
+Held::Waste Held::waste() const
 {
-	if (m_letting_go.empty())
-		return;
-	TF_ZONE("Far view: old tiles let go");
-	const size_t n = std::min(m_letting_go.size(), LET_GO_EACH_FRAME);
-	m_letting_go.erase(m_letting_go.end() - n, m_letting_go.end());
+	Waste w = m_gone;
+	for (const auto &[key, e] : m_tiles)
+		if (e.built) {
+			w.built++;
+			w.unseen += !e.shown;
+			w.unseen_at[std::min<size_t>((size_t)key.level, 15)] += !e.shown;
+		}
+	return w;
 }
 
-void Held::drop(std::map<Key, Entry>::iterator &it)
+void Held::counted(const Key &key, int by)
 {
-	m_bytes -= it->second.bytes;
-	m_ram -= it->second.ram;
-	it = m_tiles.erase(it);
+	Key up = key;
+	for (s32 i = 0; i < BELOW && up.level < m_tiling.top(up.face); i++) {
+		up = Key(up.level + 1, up.x >> 1, up.z >> 1, up.face);
+		u32 &n = m_below[up];
+		n += by;
+		if (n == 0)
+			m_below.erase(up);
+	}
 }
 
 bool Held::take(Workers::Result &built)
@@ -87,6 +80,12 @@ bool Held::take(Workers::Result &built)
 	Packed &packed = built.mesh;
 	const bool sketch = built.sketch;
 	Entry &e = m_tiles[Key(key)];
+	if (sketch && e.ready && !e.sketch)
+		return false; // (a sketch finished after the tile itself: the tile's kept)
+	if (!sketch && !e.built) {
+		e.built = true;
+		e.shown = false;
+	}
 	m_bytes -= e.bytes;
 	m_ram -= e.ram;
 	e.bytes = 0;
@@ -152,6 +151,8 @@ bool Held::take(Workers::Result &built)
 		release(e);
 	}
 	const bool first = !e.ready;
+	if (first)
+		counted(Key(key), 1);
 	e.ready = true;
 	e.sketch = sketch;
 	return first;
@@ -206,24 +207,6 @@ bool Held::tint(std::shared_ptr<const Tint> tint)
 		dropped = true;
 	}
 	return dropped;
-}
-
-bool Held::trim()
-{
-	size_t gone = 0;
-	for (auto it = m_tiles.begin(); it != m_tiles.end();) {
-		if (it->second.used == m_frame || m_tiling.top(it->first.face) - it->first.level < KEEP_COARSE) {
-			++it;
-			continue;
-		}
-		drop(it);
-		gone++;
-	}
-	m_stats.evicted(gone);
-	// (a view put away isn't updated again till it's wanted: what it holds now, said now)
-	report();
-	infostream << "far: " << m_owner << " trimmed: " << gone << " tiles let go of, " << m_tiles.size() << " kept" << std::endl;
-	return gone > 0;
 }
 
 void Held::repaint(const std::vector<Key> &first)
@@ -282,89 +265,6 @@ void Held::paint(const Key &key, Entry &e) const
 	}
 }
 
-void Held::release(Entry &e)
-{
-	if (!m_driver)
-		return; // nothing's on the card till it's drawn: kept
-	// each buffer the driver holds (a small one it draws from RAM: kept)
-	const auto let = [](TileBuffer &b) {
-		if (b.Vertices->Link)
-			b.Vertices->release();
-		if (b.Indices->Link)
-			b.Indices->release();
-	};
-	for (const auto &part : e.parts)
-		let(*part);
-	for (const auto &q : e.quarters)
-		for (const auto &part : q)
-			let(*part);
-	std::vector<std::vector<video::SColor>>().swap(e.own); // (only a repaint reads them)
-	// what's left in RAM: the buffers the driver didn't take
-	size_t kept = 0;
-	for (const auto &part : e.parts)
-		kept += part->Vertices->Data.size() * sizeof(PackedVertex) + part->Indices->Data.size() * sizeof(u16);
-	for (const auto &q : e.quarters)
-		for (const auto &part : q)
-			kept += part->Indices->Data.size() * sizeof(u16);
-	m_ram -= e.ram;
-	e.ram = kept;
-	m_ram += e.ram;
-}
-
-// Every held tile's buffers on the card used, so the driver never lets one go
-// as unused (it would upload a released one again, from nothing): touched every
-// few seconds of the clock. A tile the driver let go of anyway (its owner didn't
-// update it for long) is dropped, to be built again.
-bool Held::touch()
-{
-	if (!m_driver)
-		return false;
-	// the driver lets a buffer go after 25 s unused (CNullDriver::expireHardwareBuffers):
-	// touched every 5. By the clock, not by updates: the sky updates a body's tiles
-	// only while it's drawn, so one out of sight went untouched past the driver's limit
-	const auto now = std::chrono::steady_clock::now();
-	if (now - m_touched < std::chrono::seconds(5))
-		return false;
-	m_touched = now;
-	TF_ZONE("Far view: touch");
-	// a tile whose buffer the driver let go anyway is let go of too, and built again
-	// (from the disk cache): drawn, it would be uploaded from nothing
-	size_t lost = 0;
-	for (auto it = m_tiles.begin(); it != m_tiles.end();) {
-		Entry &e = it->second;
-		bool gone = false;
-		const auto use = [&](TileBuffer &b) {
-			if (b.Vertices->released()) {
-				if (b.Vertices->Link)
-					m_driver->updateHardwareBuffer(b.Vertices); // (unchanged: only marks it used)
-				else
-					gone = true;
-			}
-			if (b.Indices->released()) {
-				if (b.Indices->Link)
-					m_driver->updateHardwareBuffer(b.Indices);
-				else
-					gone = true;
-			}
-		};
-		for (const auto &part : e.parts)
-			use(*part);
-		for (const auto &q : e.quarters)
-			for (const auto &part : q)
-				use(*part);
-		if (!gone) {
-			++it;
-			continue;
-		}
-		drop(it);
-		lost++;
-	}
-	// (the sky's bodies: one out of sight for long is let go of so, and read from the disk cache when seen again)
-	if (lost)
-		infostream << "far: " << m_owner << ": " << lost << " tiles unseen long enough for the driver to let them go, built again when wanted" << std::endl;
-	return lost > 0;
-}
-
 void Held::upload(TileBuffer &buffer) const
 {
 	if (!m_driver)
@@ -372,32 +272,6 @@ void Held::upload(TileBuffer &buffer) const
 	TF_ZONE("Far view: upload");
 	m_driver->updateHardwareBuffer(buffer.getVertexBuffer());
 	m_driver->updateHardwareBuffer(buffer.getIndexBuffer());
-}
-
-bool Held::evict()
-{
-	if (m_bytes <= KEEP_BYTES)
-		return false;
-	// the least recently wanted first, down to the budget; nothing wanted
-	// lately (the roots are wanted every update: kept). Not just this update's:
-	// a tile drawn whole for an update doesn't want its children, and over the
-	// budget they went, so the next it split again and found them gone: its
-	// oldest kept ancestor stood in, a kilometre-wide tile flashing at the horizon.
-	size_t gone = 0;
-	std::vector<std::pair<u32, Key>> old;
-	for (const auto &[key, e] : m_tiles)
-		if (e.used + KEEP_UPDATES < m_frame && m_tiling.top(key.face) - key.level >= KEEP_COARSE)
-			old.emplace_back(e.used, key);
-	std::sort(old.begin(), old.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
-	for (const auto &[used, key] : old) {
-		if (m_bytes <= KEEP_BYTES)
-			break;
-		auto it = m_tiles.find(key);
-		drop(it);
-		gone++;
-	}
-	m_stats.evicted(gone);
-	return gone > 0;
 }
 
 } // namespace far

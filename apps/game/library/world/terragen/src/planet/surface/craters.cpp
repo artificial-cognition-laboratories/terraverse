@@ -4,6 +4,7 @@
 #include "library/world/terragen/src/planet/surface/craters.h"
 #include "library/world/terragen/src/planet/grid/plates.h"
 #include <algorithm>
+#include <atomic>
 #include <stdexcept>
 
 namespace terragen {
@@ -37,12 +38,19 @@ int32_t floorDiv(int64_t v, int64_t d)
 	return (int32_t)(v >= 0 ? v / d : -((-v + d - 1) / d));
 }
 
+// Each Craters' own mark on the boxes threads keep of it (never 0)
+uint64_t nextOwner()
+{
+	static std::atomic<uint64_t> next{ 1 };
+	return next++;
+}
+
 } // namespace
 
 Craters::Craters(const WorldCode &code, int64_t radius, fix blocksPerMetre) :
 	m_seed(code.seed_hash + IMPACT), m_radius(radius), m_scale(blocksPerMetre), m_water(code.processes.water),
 	m_young((uint32_t)std::min<int64_t>(65536, ((int64_t)code.processes.young * 65536) >> FRAC)),
-	m_stiff(code.processes.stiff)
+	m_stiff(code.processes.stiff), m_owner(nextOwner())
 {
 	const Processes &p = code.processes;
 	if (p.gravity <= 0)
@@ -159,7 +167,6 @@ fix Craters::shape(const Crater &c, const Place &at)
 fix Craters::height(const Place &at, int from, Age age, int64_t least) const
 {
 	fix sum = 0;
-	Crater c;
 	for (int k = std::max(0, from); k < (int)m_classes.size(); k++) {
 		const int64_t L = m_classes[k].lattice;
 		if (L < least)
@@ -170,13 +177,36 @@ fix Craters::height(const Place &at, int from, Age age, int64_t least) const
 		const int32_t i0 = floorDiv(at.x - reach, L), i1 = floorDiv(at.x + reach, L);
 		const int32_t j0 = floorDiv(at.y - reach, L), j1 = floorDiv(at.y + reach, L);
 		const int32_t l0 = floorDiv(at.z - reach, L), l1 = floorDiv(at.z + reach, L);
-		for (int32_t i = i0; i <= i1; i++)
-			for (int32_t j = j0; j <= j1; j++)
-				for (int32_t l = l0; l <= l1; l++)
-					if (candidate(k, i, j, l, c))
-						sum += shape(c, at);
+		for (const Crater &c : inBox(k, { i0, i1, j0, j1, l0, l1 }))
+			sum += shape(c, at);
 	}
 	return sum;
+}
+
+const std::vector<Crater> &Craters::inBox(int k, const std::array<int32_t, 6> &box) const
+{
+	struct Kept
+	{
+		uint64_t owner = 0;
+		std::array<int32_t, 6> box{};
+		std::vector<Crater> craters;
+	};
+	thread_local std::vector<Kept> kept;
+	if (kept.size() < m_classes.size())
+		kept.resize(m_classes.size());
+	Kept &e = kept[(size_t)k];
+	if (e.owner == m_owner && e.box == box)
+		return e.craters;
+	e.owner = m_owner;
+	e.box = box;
+	e.craters.clear();
+	Crater c;
+	for (int32_t i = box[0]; i <= box[1]; i++)
+		for (int32_t j = box[2]; j <= box[3]; j++)
+			for (int32_t l = box[4]; l <= box[5]; l++)
+				if (candidate(k, i, j, l, c))
+					e.craters.push_back(c);
+	return e.craters;
 }
 
 } // namespace terragen

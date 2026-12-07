@@ -34,7 +34,7 @@ public:
 	void testSeaIsWater();
 	void testTintPaintsTheLand();
 	void testInsideTheCutIsFine();
-	void testStandInsAreNearlyAsFine();
+	void testNeverEmpty();
 };
 
 static TestFarPalette g_test_instance;
@@ -48,7 +48,7 @@ void TestFarPalette::runTests(IGameDef *gamedef)
 	TEST(testSeaIsWater);
 	TEST(testTintPaintsTheLand);
 	TEST(testInsideTheCutIsFine);
-	TEST(testStandInsAreNearlyAsFine);
+	TEST(testNeverEmpty);
 }
 
 namespace {
@@ -339,37 +339,27 @@ void TestFarPalette::testInsideTheCutIsFine()
 }
 
 
-// A hole where a finer tile isn't built yet is stood in for by a tile at most a
-// couple of levels coarser, never any ancestor: a root's quarter, kilometres
-// wide at its own coarse heights, stood across the sky over a player who'd
-// just arrived, and flickered as they moved.
-void TestFarPalette::testStandInsAreNearlyAsFine()
+// The eye's view never has a hole: what's built stands in, clipped to the hole (far_globe_shader: farHole), so a
+// root's coarse heights never stand across the sky past it.
+void TestFarPalette::testNeverEmpty()
 {
+	// Sprint 148: never empty. What's built stands in wherever the eye's own tiles aren't yet, however coarse (once a
+	// stand-in near the eye had to be within 4× of what it wanted, and flying fast the hole stayed empty): with only
+	// the far side and the coarse planet built, the eye's side has no hole, and the coarser tiles stand in or show
 	const Baked b = shipped();
 	const Horizon h{ "TF27.dGVycmE", 1, b.content };
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(8192 / (2 * M_PI) * 4));
 	const double sea = atlas.body(planet::Atlas::HOME).params().radius + h.water_level + 1;
 	const float CUT = 300, SPLIT = 2;
 	Tiles tiles(Tiles::Opts{ /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* horizon */ h, /* palette */ b.palette, /* threads */ 2 });
-	// the far side of the planet built, so only the coarse planet's there for the eye's own side
 	settle(tiles, Eye{ { -sea, 0, 0 }, 2, CUT, 1500, SPLIT, true });
 	const Eye eye{ { sea, 0, 0 }, 2, CUT, 1500, SPLIT, true };
-	const Tiling &g = tiles.tiling();
-	size_t seen = 0;
+	size_t coarse = 0;
 	for (int i = 0; i < 3; i++) {
 		tiles.update(eye);
-		for (const Tiles::Drawn &t : tiles.behind()) {
-			// how near its hole is, so how fine the eye wants it there
-			UASSERT(t.hole);
-			const Tiling::Vec m = g.middle(*t.hole);
-			const double d = std::hypot(m.x * sea / g.radius() - eye.at.x, m.y * sea / g.radius() - eye.at.y,
-					m.z * sea / g.radius() - eye.at.z) - g.diagonal(*t.hole) / 2;
-			const double wanted = std::max((d - CUT) / SPLIT, (double)TILE);
-			UTEST(t.key.span() <= 4 * wanted + 1, "a level %d tile (%d blocks) stands in where the eye wants about %.0f",
-					t.key.level, t.key.span(), wanted);
-			seen++;
-		}
+		UTEST(tiles.holes().empty(), "%zu holes in the eye's view, the coarse planet built", tiles.holes().size());
+		coarse += tiles.behind().size() + tiles.drawn().size();
 	}
-	infostream << "far stand-ins: " << seen << " over 3 updates" << std::endl;
-	UTEST(seen > 0, "no stand-ins in %d updates: the eye's tiles were all built, so this tested nothing", 3);
+	UTEST(coarse > 0, "nothing drawn in %d updates", 3);
+	UTEST(tiles.pending() > 0, "the eye%ss tiles were all built at once, so this tested nothing", "'");
 }

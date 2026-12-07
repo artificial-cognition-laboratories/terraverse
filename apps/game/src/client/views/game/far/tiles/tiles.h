@@ -63,6 +63,13 @@ public:
 		bool boxes = false;
 		// the grain its boxes wear (far/grain.h; none: their colours alone)
 		const Grain *grain = nullptr;
+		// Whether the near world has all of a tile's land (far/tiles/mask.h): a level-0 tile there isn't built, what's
+		// held stands in where the near world hasn't drawn yet (sprint 147: half the tiles built flying low were
+		// these, hidden under the near world). None: every tile's built.
+		std::function<bool(const TileKey &)> near;
+		// Its planet's coarse levels made with whatever time the workers have, and kept (order::forehand: sprint 147,
+		// the whole planet there to stand in from the first look anywhere): the game's own far view.
+		bool forehand = false;
 	};
 	explicit Tiles(const Opts &opts);
 
@@ -88,9 +95,14 @@ public:
 	// each only the quarter over its child that isn't there (all of it stood
 	// above or below the finer land round the hole: its own heights, coarser).
 	std::vector<Drawn> behind() const;
+	// Where nothing's drawn at all (the last update's): the backdrop, or the near world, shows there
+	const std::vector<Key> &holes() const { return m_choice.holeKeys(); }
 	// How many tiles update() wanted that aren't built yet: 0 once the eye's
 	// view is complete.
 	size_t pending() const { return m_choice.pending(); }
+	// The coarse tiles still to make ahead (Opts::forehand)
+	size_t aheadLeft() const;
+	Held::Waste waste() const { return m_held.waste(); }
 	// Whether every root is built: the coarse planet is all there.
 	bool based() const;
 
@@ -111,6 +123,7 @@ private:
 	const planet::Atlas m_atlas; // kept: the workers build from them
 	const Horizon m_horizon;
 	const Tiling m_tiling;
+	std::vector<TileKey> m_ahead; // the coarse levels made ahead (Opts::forehand), coarsest first
 	std::unique_ptr<Workers> m_workers;
 	std::unique_ptr<terragen::Step> m_coarse; // the roots as they're built, till the coarse planet's all there (terragen/progress.h)
 	TileStats m_stats; // what's done with the tiles, told to the trace

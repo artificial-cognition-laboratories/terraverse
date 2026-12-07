@@ -45,6 +45,8 @@ public:
 	// A grid field at a place, smooth (C², and so its slope) between cells:
 	// a Wendland kernel over the cells within REACH spacings
 	fix smooth(const std::vector<fix> &field, const Place &p) const;
+	// two fields at once, by the same weights (as each alone)
+	std::array<fix, 2> smooth(const std::vector<fix> &a, const std::vector<fix> &b, const Place &p) const;
 	// The grid's channel steepness (S·√A, A in cells) at a place, smooth
 	fix steepness(const Place &p) const { return smooth(m_ks, p); }
 	const std::vector<fix> &steepnesses() const { return m_ks; } // each cell's
@@ -66,6 +68,12 @@ public:
 	// the widest gullies' lattice (blocks, fixed; 0 none): a read wider shows none
 	int64_t coarsest() const { return m_octaves.empty() ? 0 : m_octaves.front() << FRAC; }
 	static constexpr int64_t FIELD_STEP = 16; // blocks, at a face's middle
+	// Read wider than FIELD_STEP (a far tile's cells), from a lattice this much sparser: the field is smooth at the
+	// grid's cells (a kilometre and more), and read exactly at every far cell it was most of a coarse column's cost
+	// (sprint 147). Never for the world's own blocks (width 1). No coarser than a quarter of the grid's cells:
+	// on a small planet (cells ~36 blocks apart) a 256-block lattice missed the field, and its nodes found no cell
+	// within the smooth kernel's reach. Where that leaves it no wider than FIELD_STEP there's none: exact.
+	static constexpr int64_t FIELD_STEP_WIDE = 256;
 	// The relief at a place over the grid's smooth surface, blocks (fixed),
 	// from its field there (`below`: only the octaves finer than this, blocks; 0 all)
 	int64_t relief(const Place &p, const Field &f, int64_t below = 0) const;
@@ -82,6 +90,8 @@ private:
 	std::vector<int64_t> m_octaves; // the lattices' spacings, blocks, coarsest first
 	uint64_t m_owner;               // its own, of every Amplifier: what threads keep its nodes by
 	int64_t m_nodes;                // the field's lattice: nodes along a face of the cube
+	int64_t m_step_wide;            // the wide lattice's step, blocks: FIELD_STEP_WIDE, or less on a small planet
+	int64_t m_nodes_wide;           // its nodes along a face (0: none, wide reads are exact)
 };
 
 } // namespace terragen

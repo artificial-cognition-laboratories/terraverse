@@ -168,6 +168,18 @@ int32_t Sphere::lattice(int32_t face, int32_t i, int32_t j) const
 
 Sphere::Onface Sphere::onFace(const Dir &d) const
 {
+	// the face the thread's last direction was on first: neighbouring columns nearly always share one, and the loop
+	// below looked through ten faces on average (4% of a far tile's time). Only strictly inside it: on an edge or
+	// corner two faces hold it, and the loop's order decides which (the lowest), so there it's asked as ever
+	thread_local const Sphere *hinted = nullptr;
+	thread_local int32_t hint = 0;
+	if (hinted == this) {
+		int64_t w[3];
+		for (int k = 0; k < 3; k++)
+			w[k] = dot(d, m_cross[hint][k]);
+		if (w[0] > 0 && w[1] > 0 && w[2] > 0)
+			return weighed(hint, w);
+	}
 	for (int32_t f = 0; f < 20; f++) {
 		// the volumes d makes with each pair of corners: all ≥ 0 inside the
 		// face's cone, and in proportion to where it meets the face's plane
@@ -176,19 +188,31 @@ Sphere::Onface Sphere::onFace(const Dir &d) const
 			w[k] = dot(d, m_cross[f][k]);
 		if (w[0] < 0 || w[1] < 0 || w[2] < 0)
 			continue;
-		int64_t sum = w[0] + w[1] + w[2];
-		// down to where n · ONE · w stays in 64 bits
-		while (sum >= ((int64_t)1 << 38)) {
-			for (int64_t &v : w)
-				v >>= 1;
-			sum = w[0] + w[1] + w[2];
-		}
-		if (sum == 0)
+		if (w[0] + w[1] + w[2] == 0)
 			continue;
-		const int64_t scale = (int64_t)m_n * ONE;
-		return { f, (fix)(scale * w[1] / sum), (fix)(scale * w[2] / sum) };
+		const Onface o = weighed(f, w);
+		if (o.face >= 0) {
+			hinted = this;
+			hint = f;
+			return o;
+		}
 	}
 	throw std::invalid_argument("sphere: a direction on no face (zero?)");
+}
+
+Sphere::Onface Sphere::weighed(int32_t f, int64_t (&w)[3]) const
+{
+	int64_t sum = w[0] + w[1] + w[2];
+	// down to where n · ONE · w stays in 64 bits
+	while (sum >= ((int64_t)1 << 38)) {
+		for (int64_t &v : w)
+			v >>= 1;
+		sum = w[0] + w[1] + w[2];
+	}
+	if (sum == 0)
+		return { -1, 0, 0 }; // (shifted to nothing: the next face, as ever)
+	const int64_t scale = (int64_t)m_n * ONE;
+	return { f, (fix)(scale * w[1] / sum), (fix)(scale * w[2] / sum) };
 }
 
 int32_t Sphere::cell(const Dir &d) const

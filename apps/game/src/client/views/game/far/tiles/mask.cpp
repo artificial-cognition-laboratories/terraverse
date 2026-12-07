@@ -90,6 +90,19 @@ void Mask::drop()
 	m_faces.clear();
 }
 
+bool Mask::covers(int face, int64_t i0, int64_t j0, int64_t span) const
+{
+	const auto it = m_columns.find(face);
+	if (it == m_columns.end())
+		return false;
+	const Columns &c = it->second;
+	for (int64_t bj = floorDiv(j0 - c.phase_j, MAP_BLOCKSIZE); bj <= floorDiv(j0 + span - 1 - c.phase_j, MAP_BLOCKSIZE); bj++)
+		for (int64_t bi = floorDiv(i0 - c.phase_i, MAP_BLOCKSIZE); bi <= floorDiv(i0 + span - 1 - c.phase_i, MAP_BLOCKSIZE); bi++)
+			if (!c.blocks.count({ bi, bj }))
+				return false;
+	return true;
+}
+
 const Mask::Face *Mask::face(int face) const
 {
 	auto it = m_faces.find(face);
@@ -130,11 +143,17 @@ void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_bloc
 
 	columning.reset();
 	TF_ZONE("Far view: mask, textures");
+	m_columns.clear();
 	for (const auto &[face, columns] : by) {
 		// a map block is 16 cells of its grid, from the same phase throughout (tiles
 		// sit on the grid's multiples of planet::Atlas::TILE, slots on whole blocks)
 		const int64_t phase_i = ((columns[0].i % MAP_BLOCKSIZE) + MAP_BLOCKSIZE) % MAP_BLOCKSIZE;
 		const int64_t phase_j = ((columns[0].j % MAP_BLOCKSIZE) + MAP_BLOCKSIZE) % MAP_BLOCKSIZE;
+		Columns &had = m_columns[face];
+		had.phase_i = phase_i;
+		had.phase_j = phase_j;
+		for (const Column &c : columns)
+			had.blocks.emplace(floorDiv(c.i - phase_i, MAP_BLOCKSIZE), floorDiv(c.j - phase_j, MAP_BLOCKSIZE));
 		int64_t ci0 = std::numeric_limits<int64_t>::max(), cj0 = ci0, ci1 = std::numeric_limits<int64_t>::min(), cj1 = ci1;
 		for (const Column &c : columns) {
 			if (((c.i - phase_i) % MAP_BLOCKSIZE) != 0 || ((c.j - phase_j) % MAP_BLOCKSIZE) != 0)

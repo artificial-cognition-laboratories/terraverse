@@ -5,6 +5,7 @@
 #include "library/life/flora/common/maths.h"
 #include "library/life/flora/grow/grow.h"
 #include <stdexcept>
+#include <vector>
 
 namespace flora {
 
@@ -41,14 +42,38 @@ const size_t KEPT = 4000;        // grown plants kept before they're all let go
 
 uint32_t hash2(int32_t x, int32_t z, uint32_t seed) { return hash3(x, 0, z, seed); }
 
-// Smooth 0..1 over blocks, `cell` across.
-fix patches(int32_t x, int32_t z, uint32_t seed, int32_t cell)
+// Where a spot falls on a lattice `cell` blocks across: its cell, and how far across it (smoothed). The same for every
+// lineage a spot weighs, so worked out once a spot (its divides, each lineage's, were most of choosing's patches)
+struct Lattice
+{
+	int32_t ix, iz;
+	fix tx, tz;
+};
+Lattice latticeOf(int32_t x, int32_t z, int32_t cell)
 {
 	const auto floorDiv = [](int32_t a, int32_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); };
 	const int32_t ix = floorDiv(x, cell), iz = floorDiv(z, cell);
-	const fix tx = smooth(ratio(x - ix * cell, cell)), tz = smooth(ratio(z - iz * cell, cell));
+	return { ix, iz, smooth(ratio(x - ix * cell, cell)), smooth(ratio(z - iz * cell, cell)) };
+}
+
+// −log₂ of a draw in (0, 1] (fixed: 1..ONE, every one it can be), each worked out once by terragen::log2 itself: the
+// race's times, a log a lineage a spot, were a sixth of choosing (sprint 148)
+fix minusLog2(fix u)
+{
+	static const std::vector<fix> table = [] {
+		std::vector<fix> t((size_t)ONE + 1, 0);
+		for (fix v = 1; v <= ONE; v++)
+			t[(size_t)v] = -terragen::log2(v);
+		return t;
+	}();
+	return table[(size_t)u];
+}
+
+// A field smooth 0..1 over blocks, a lattice's cell across, by its seed
+fix patches(const Lattice &l, uint32_t seed)
+{
 	const auto at = [&](int32_t cx, int32_t cz) { return (fix)(hash2(cx, cz, seed) >> 16); };
-	return lerp(lerp(at(ix, iz), at(ix + 1, iz), tx), lerp(at(ix, iz + 1), at(ix + 1, iz + 1), tx), tz);
+	return lerp(lerp(at(l.ix, l.iz), at(l.ix + 1, l.iz), l.tx), lerp(at(l.ix, l.iz + 1), at(l.ix + 1, l.iz + 1), l.tx), l.tz);
 }
 
 /*
@@ -120,6 +145,7 @@ int Forest::choose(Layer layer, const Site &site, const Spot &spot) const
 				out = mul(out, v);
 		return out;
 	};
+	const Lattice regions = latticeOf(spot.x, spot.z, scale.region), clumps = latticeOf(spot.x, spot.z, scale.clump);
 	int chosen = -1;
 	int64_t soonest = INT64_MAX;
 	for (const Fit &f : *fits) {
@@ -134,14 +160,14 @@ int Forest::choose(Layer layer, const Site &site, const Spot &spot) const
 		const fix fits_here = mul(power(div(f.fit, best), FIT_POWER), home);
 		if (fits_here <= 0)
 			continue; // (nothing to it: its stands' noise not worked out)
-		const fix region = RARE + power(patches(spot.x, spot.z, l.seed, scale.region), REGION_POWER);
-		const fix clump = CLUMP_FLOOR + power(patches(spot.x, spot.z, l.seed ^ CLUMP_SALT, scale.clump), 2);
+		const fix region = RARE + power(patches(regions, l.seed), REGION_POWER);
+		const fix clump = CLUMP_FLOOR + power(patches(clumps, l.seed ^ CLUMP_SALT), 2);
 		// (in 1/65 536ths of 1/65 536ths: the product's small, kept to the int64 it's summed in)
 		const int64_t weight = (int64_t)fits_here * mul(region, clump) / 256;
 		if (weight <= 0)
 			continue;
 		const fix u = (fix)(hash3(spot.roll, (int32_t)layer, f.lineage, DRAW_SALT) >> 16) + 1; // (0, 1]
-		const int64_t at = ((int64_t)-terragen::log2(u) << 24) / weight;
+		const int64_t at = ((int64_t)minusLog2(u) << 24) / weight;
 		if (at < soonest || (at == soonest && f.lineage < chosen)) {
 			soonest = at;
 			chosen = f.lineage;

@@ -47,10 +47,13 @@ static std::string hex(uint64_t v)
 	return buf;
 }
 
-TileCache::TileCache(const std::string &root, const Horizon &horizon, const planet::Atlas &atlas, int body, uintmax_t cap) :
-	m_cap(cap)
+TileCache::TileCache(const Opts &o) :
+	m_cap(o.cap), m_hold(o.hold)
 {
-	const fs::path base = fs::path(root) / "far";
+	const Horizon &horizon = o.horizon;
+	const planet::Atlas &atlas = o.atlas;
+	const int body = o.body;
+	const fs::path base = fs::path(o.root) / "far";
 	const std::string sources = std::string(FAR_SOURCES).substr(0, 16);
 	// what decides the tiles besides the sources: the horizon as it's sent,
 	// and where the body lies on the atlas
@@ -106,19 +109,27 @@ static MapNode getNode(const std::string &in, size_t &at)
 	return MapNode(c, p1, p2);
 }
 
+namespace {
+
+// A kept tile's key from its file's name, <level>_<face>_<x>_<z>.tile (TileCache::path); anything else isn't one
+std::optional<TileKey> keyOf(const std::string &name)
+{
+	TileKey key{ 0, 0, 0, 0 };
+	char tail[8] = {};
+	if (std::sscanf(name.c_str(), "%d_%d_%d_%d%7s", &key.level, &key.face, &key.x, &key.z, tail) == 5 && std::string(tail) == ".tile")
+		return key;
+	return std::nullopt;
+}
+
+} // namespace
+
 std::vector<TileKey> TileCache::kept() const
 {
 	std::vector<TileKey> out;
 	std::error_code error;
-	for (const fs::directory_entry &entry : fs::directory_iterator(m_dir, error)) {
-		// <level>_<face>_<x>_<z>.tile (path()); anything else isn't one
-		const std::string name = entry.path().filename().string();
-		TileKey key{ 0, 0, 0, 0 };
-		char tail[8] = {};
-		if (std::sscanf(name.c_str(), "%d_%d_%d_%d%7s", &key.level, &key.face, &key.x, &key.z, tail) == 5 &&
-				std::string(tail) == ".tile")
-			out.push_back(key);
-	}
+	for (const fs::directory_entry &entry : fs::directory_iterator(m_dir, error))
+		if (const std::optional<TileKey> key = keyOf(entry.path().filename().string()))
+			out.push_back(*key);
 	if (error && error != std::errc::no_such_file_or_directory)
 		throw BaseException("far tile cache: can't list " + m_dir + ": " + error.message());
 	return out;
@@ -263,6 +274,11 @@ void TileCache::sweep() const
 			if (used < stale)
 				fs::remove(p, e); // a writer that died
 			continue;
+		}
+		if (p.parent_path() == fs::path(m_dir)) {
+			const std::optional<TileKey> key = keyOf(p.filename().string());
+			if (key && key->level >= m_hold)
+				continue; // (this world's coarse land: made once, kept)
 		}
 		const uintmax_t bytes = it->file_size(e);
 		if (e)

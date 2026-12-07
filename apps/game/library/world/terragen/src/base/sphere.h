@@ -141,6 +141,12 @@ private:
 		fix i, j;
 	};
 	Onface onFace(const Dir &d) const;
+
+private:
+	// face f's place for its corners' weights w (each ≥ 0), scaled down to fit; face −1 if they come to nothing
+	Onface weighed(int32_t f, int64_t (&w)[3]) const;
+
+public:
 	int32_t lattice(int32_t face, int32_t i, int32_t j) const;
 
 	int32_t m_n;

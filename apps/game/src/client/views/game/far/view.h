@@ -81,19 +81,23 @@ public:
 private:
 	// A tile's land as boxes, by its textures (tiles/boxes.h).
 	void boxes(const Drawn &tile, video::IVideoDriver *driver);
+	// Whether the near world has all of a tile's land (its mask's columns, as of the last frame drawn)
+	bool near(const TileKey &key) const;
 
 	const s16 m_water_level;
 	const double m_radius; // blocks
 	const std::vector<terragen::Atlas::Grid> &m_grids; // the body's (the atlas outlives the view)
 	std::unique_ptr<Palette> m_palette;
 	std::unique_ptr<Grain> m_grain; // the grain its boxes wear
-	std::unique_ptr<Tiles> m_tiles; // after the palette it reads
-	std::shared_ptr<DrawState> m_state;
 	std::unique_ptr<Mask> m_mask;
+	std::unique_ptr<Tiles> m_tiles; // after the palette it reads, and the mask it asks what the near world has
+	std::shared_ptr<DrawState> m_state;
 	Mask::Planted m_planted; // (the plants view's: where its plants are drawn)
 	irr_ptr<Uniforms> m_uniforms;
 	// the land stood as boxes on the GPU (tiles/boxes.h): one buffer of them for every tile
 	irr_ptr<scene::SMeshBufferLightMap> m_grid;
+	// and in blocks, for a stand-in's hole (Boxes::block: BLOCKS², row by row)
+	std::vector<irr_ptr<scene::SMeshBufferLightMap>> m_blocks;
 	video::SMaterial m_material;
 	aabb3f m_box{ -1e7f, -1e7f, -1e7f, 1e7f, 1e7f, 1e7f };
 
@@ -110,6 +114,8 @@ private:
 	float m_range = 0;    // blocks from the eye: what's farther isn't drawn
 	bool m_showing = false;
 	float m_altitude = 0; // m above the sea
+	float m_pace = 0;     // blocks a second: the speed the tiles' detail goes by (splitAt), eased down
+	static constexpr float SLOWING = 0.97f; // m_pace kept a frame, slowing
 	float m_share = 0;    // 0 in the air's haze .. 1 above the air
 	AtlasView *m_view = nullptr; // where it draws the planet, this frame
 	ClientMap *m_map = nullptr;  // the near world's, this frame

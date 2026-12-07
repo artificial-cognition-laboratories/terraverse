@@ -26,7 +26,7 @@ void Uniforms::onSetUniforms(video::IMaterialRendererServices *services)
 	m_boxes.set(&m_state->boxes, services);
 	m_cell.set(&m_state->cell, services);
 	m_water.set(&m_state->water, services);
-	m_quarter.set(&m_state->quarter, services);
+	m_hole.set(m_state->hole, services);
 	m_tint.set(&m_state->tint, services);
 	m_scale.set(&m_state->scale, services);
 	m_origin.set(m_state->origin, services);

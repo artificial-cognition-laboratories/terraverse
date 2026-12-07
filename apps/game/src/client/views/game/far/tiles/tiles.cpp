@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/tiles/tiles.h"
+#include "src/client/views/game/far/tiles/order.h"
 #include "src/client/views/game/far/tiles/workers.h"
 #include "src/shared/platform/system/log.h"
 #include "library/world/terragen/src/base/parallel.h"
@@ -26,8 +27,9 @@ Tiles::Tiles(const Opts &o) :
 	m_atlas(o.atlas),
 	m_horizon(o.horizon),
 	m_tiling(o.atlas.body(o.body)),
+	m_ahead(o.forehand ? order::forehand(m_tiling) : std::vector<TileKey>{}),
 	m_workers(std::make_unique<Workers>(Workers::Opts{ /* atlas */ m_atlas, /* body */ o.body, /* horizon */ m_horizon,
-			/* palette */ o.palette, /* tiling */ m_tiling, /* threads */ o.threads, /* boxes */ o.boxes && o.driver })),
+			/* palette */ o.palette, /* tiling */ m_tiling, /* threads */ o.threads, /* forehand */ m_ahead, /* boxes */ o.boxes })), // (made with or without a card: a test measures them)
 	m_coarse(std::make_unique<terragen::Step>(o.horizon.code, "coarse planet", (int64_t)m_tiling.roots().size())),
 	m_own(o.budget ? nullptr : std::make_unique<Budget>(o.shared)),
 	m_budget(o.budget ? *o.budget : *m_own),
@@ -35,7 +37,8 @@ Tiles::Tiles(const Opts &o) :
 	m_held({ /* tiling */ m_tiling, /* places */ m_places, /* budget */ m_budget, /* stats */ m_stats,
 			/* driver */ o.driver, /* owner */ ownerName(o.system, o.body), /* paint */ o.paint, /* boxes */ o.boxes,
 			/* grain */ o.grain }),
-	m_choice({ /* tiling */ m_tiling, /* places */ m_places, /* held */ m_held, /* water_level */ (double)o.horizon.water_level })
+	m_choice({ /* tiling */ m_tiling, /* places */ m_places, /* held */ m_held, /* water_level */ (double)o.horizon.water_level, /* near */ o.near,
+			/* boxes */ o.boxes, /* kept_from */ m_ahead.empty() ? INT32_MAX : m_ahead.back().level })
 {
 }
 
@@ -54,8 +57,12 @@ void Tiles::update(const Eye &eye)
 	// Moving, every frame (a turn waiting a frame left holes at the edge).
 	constexpr u32 SETTLING = 4;
 	// first: a tile the driver let go of is dropped, and what's drawn chosen again without it
+	std::optional<trace::Zone> early;
+	static const u32 EARLY_ZONE = trace::intern("Far view: touch and still");
+	early.emplace(EARLY_ZONE);
 	const bool lost = m_held.touch();
 	const bool moved = !m_choice.still(eye);
+	early.reset();
 	if (lost || m_rechoose || moved || (m_changed && ++m_settling >= SETTLING)) {
 		m_rechoose = false;
 		m_settling = 0;
@@ -74,7 +81,10 @@ void Tiles::update(const Eye &eye)
 		TF_ZONE("Far view: install");
 		m_changed |= install();
 	}
-	m_held.letGo();
+	{
+		TF_ZONE("Far view: let go");
+		m_held.letGo();
+	}
 	if (m_coarse && based()) {
 		m_coarse.reset();
 		actionstream << "far: " << m_horizon.code << " coarse planet there; " << terragen::breakdown(terragen::making(m_horizon.code)) << std::endl;
@@ -84,6 +94,7 @@ void Tiles::update(const Eye &eye)
 		m_changed |= m_held.stale();
 		m_held.repaint(m_choice.keys());
 	}
+	TF_ZONE("Far view: stats");
 	m_stats.now(m_held.size(), m_held.bytes(), m_choice.pending(), m_choice.keys().size(), m_choice.holes(), m_choice.unready());
 	m_held.report();
 }
@@ -127,6 +138,11 @@ bool Tiles::based() const
 std::vector<Drawn> Tiles::drawn() const
 {
 	return m_choice.drawn();
+}
+
+size_t Tiles::aheadLeft() const
+{
+	return m_workers->aheadLeft();
 }
 
 std::vector<Drawn> Tiles::behind() const

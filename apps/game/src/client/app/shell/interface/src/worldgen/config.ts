@@ -51,9 +51,10 @@ export const SIZES = [16384, 62832, 157088, 314160, 628320, 1570800, 3141600, 62
 /** The Earth's radius in blocks (a block a metre). */
 export const EARTH_RADIUS = 6_371_000
 
-/** What a new world starts at: radius 100k, 44 hours' walk round. Not DEFAULTS.size:
- *  that's what a code with no settings means, which never changes. */
-export const NEW_WORLD_SIZE = 628320
+/** What a new world starts at: radius 50k, 22 hours' walk round (100k until sprint 147: a quarter the surface, so
+ *  its coarse far land can be made with it). Not DEFAULTS.size: that's what a code with no settings means, which
+ *  never changes. */
+export const NEW_WORLD_SIZE = 314160
 
 /** What a new world is laid out as: its seed's own system. */
 export const NEW_WORLD_STYLE: SystemStyle = "sunlike"

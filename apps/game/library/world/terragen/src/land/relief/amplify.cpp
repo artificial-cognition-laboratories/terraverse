@@ -74,11 +74,26 @@ struct Wave
 };
 Wave wave(fix turns);
 
+// The cells a place's three reach for the smooth surface (them, and two rings round each), found once for the
+// three and kept by the thread: the columns of a tile share their three for dozens at a time, and finding them
+// (with the duplicates passed) was most of smooth()'s cost (sprint 148)
+constexpr int REACHED = 96;
+struct Reached
+{
+	std::array<int32_t, 3> cells{ -1, -1, -1 };
+	int count = 0;
+	std::array<int32_t, REACHED> near;
+	std::array<Place, REACHED> at; // their centres
+};
+const Reached &reached(const Sphere &sphere, const std::array<int32_t, 3> &cells);
+
 } // namespace
 
 Amplifier::Amplifier(const Grid &grid, int64_t radius, int64_t cell_blocks, fix height, fix metre, uint32_t seed) :
 	m_grid(grid), m_radius(radius), m_cell_blocks(cell_blocks), m_height(height), m_seed(seed), m_owner(nextOwner()),
-	m_nodes(lattice::nodesFor(radius, FIELD_STEP))
+	m_nodes(lattice::nodesFor(radius, FIELD_STEP)),
+	m_step_wide(std::min<int64_t>(FIELD_STEP_WIDE, (cell_blocks >> FRAC) / 4)),
+	m_nodes_wide(m_step_wide > FIELD_STEP ? lattice::nodesFor(radius, m_step_wide) : 0)
 {
 	const Sphere &sphere = gridSphere();
 	// each cell's channel steepness: its fall to its receiver over the way
@@ -107,42 +122,35 @@ Amplifier::Amplifier(const Grid &grid, int64_t radius, int64_t cell_blocks, fix 
 
 fix Amplifier::smooth(const std::vector<fix> &field, const Place &p) const
 {
+	return smooth(field, field, p)[0];
+}
+
+std::array<fix, 2> Amplifier::smooth(const std::vector<fix> &a, const std::vector<fix> &b, const Place &p) const
+{
 	const stages::Timer timer(stages::Stage::Smooth);
 	const Sphere &sphere = gridSphere();
 	const int64_t reach = (int64_t)mul(REACH, sphere.spacing()) << (PLACE_FRAC - FRAC);
-	// the cells near: the place's three, and two rings round them (a cell
-	// within REACH of the place is within that of one of its three)
-	int32_t near[96];
-	int count = 0;
-	const auto add = [&](int32_t c) {
-		for (int k = 0; k < count; k++)
-			if (near[k] == c)
-				return;
-		if (count < 96)
-			near[count++] = c;
-	};
-	const Sphere::Spot spot = sphere.spot(p.dir());
-	for (int32_t c : spot.cells) {
-		add(c);
-		for (const int32_t *q = sphere.neighboursBegin(c); q != sphere.neighboursEnd(c); q++) {
-			add(*q);
-			for (const int32_t *r = sphere.neighboursBegin(*q); r != sphere.neighboursEnd(*q); r++)
-				add(*r);
-		}
-	}
-	int64_t sum = 0, weights = 0;
-	for (int k = 0; k < count; k++) {
-		const int64_t d = chord(p, Place(sphere.centre(near[k])));
-		if (d >= reach)
+	// (a cell within REACH of the place is within that of one of its three)
+	const Reached &near = reached(sphere, sphere.spot(p.dir()).cells);
+	// (out of reach by squares, as ⌊√n⌋ ≥ reach exactly when n ≥ reach²: the root only for the few in it)
+	const uint64_t reach2 = (uint64_t)reach * (uint64_t)reach;
+	int64_t sum_a = 0, sum_b = 0, weights = 0;
+	for (int k = 0; k < near.count; k++) {
+		const Place &c = near.at[(size_t)k];
+		const int64_t x = (int64_t)p.x - c.x, y = (int64_t)p.y - c.y, z = (int64_t)p.z - c.z;
+		const uint64_t n = (uint64_t)(x * x) + (uint64_t)(y * y) + (uint64_t)(z * z);
+		if (n >= reach2)
 			continue;
+		const int64_t d = (int64_t)isqrt(n); // (chord(), as it reads)
 		const fix q = (fix)((d << FRAC) / reach), o = ONE - q;
 		const fix w = mul(mul(mul(o, o), mul(o, o)), 4 * q + ONE); // (1 − q)⁴ (4q + 1)
-		sum += (int64_t)w * field[near[k]];
+		sum_a += (int64_t)w * a[(size_t)near.near[(size_t)k]];
+		sum_b += (int64_t)w * b[(size_t)near.near[(size_t)k]];
 		weights += w;
 	}
 	if (weights <= 0)
 		throw std::logic_error("terragen::Amplifier::smooth: no cell within reach");
-	return (fix)(sum / weights);
+	return { (fix)(sum_a / weights), (fix)(sum_b / weights) };
 }
 
 int64_t Amplifier::relief(const Place &p, const Field &f, int64_t below) const
@@ -222,6 +230,46 @@ Wave wave(fix turns)
 		return table[k] + (fix)(((int64_t)(table[k + 1] - table[k]) * part) >> (FRAC - WAVE_BITS));
 	};
 	return { at((uint32_t)turns), at((uint32_t)turns + ONE / 4) };
+}
+
+const Reached &reached(const Sphere &sphere, const std::array<int32_t, 3> &cells)
+{
+	// (a few: a tile's columns cross between neighbouring threes, and the slope's reads stray into the next)
+	constexpr int KEPT = 8;
+	thread_local std::array<Reached, KEPT> kept;
+	thread_local const Sphere *of = nullptr;
+	thread_local int next = 0;
+	if (of != &sphere) {
+		kept = {};
+		of = &sphere;
+	}
+	for (const Reached &r : kept)
+		if (r.cells == cells)
+			return r;
+	Reached &r = kept[(size_t)next];
+	next = (next + 1) % KEPT;
+	r.cells = cells;
+	r.count = 0;
+	// in the order found, the first REACHED kept, as ever
+	const auto add = [&](int32_t c) {
+		for (int k = 0; k < r.count; k++)
+			if (r.near[(size_t)k] == c)
+				return;
+		if (r.count < REACHED) {
+			r.near[(size_t)r.count] = c;
+			r.at[(size_t)r.count] = Place(sphere.centre(c));
+			r.count++;
+		}
+	};
+	for (int32_t c : cells) {
+		add(c);
+		for (const int32_t *q = sphere.neighboursBegin(c); q != sphere.neighboursEnd(c); q++) {
+			add(*q);
+			for (const int32_t *n = sphere.neighboursBegin(*q); n != sphere.neighboursEnd(*q); n++)
+				add(*n);
+		}
+	}
+	return r;
 }
 
 } // namespace

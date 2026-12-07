@@ -176,7 +176,9 @@ private:
 	// Those crowns into a coarse tile's cell (i, j): voxels where they fill enough of one, else a shade of the ground.
 	void canopy(Tile &tile, s32 i, s32 j, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
 	// And the plants under them as a shade of the ground.
-	void undergrowth(Cell &cell, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
+	// The plant the ground's grown over with, and how much of it: chosen here, or its kind taken from `like` (a cell
+	// near, chosen already) where that has one
+	void undergrowth(Cell &cell, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z, const Cell *like) const;
 	Horizon m_horizon;
 	std::shared_ptr<const terragen::World> m_world; // (terragen::worldFor: the game's own, in one process)
 	planet::Atlas m_atlas;

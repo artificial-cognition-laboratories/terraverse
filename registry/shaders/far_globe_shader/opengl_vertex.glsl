@@ -13,7 +13,7 @@ uniform float farBehind; // 1: a stand-in, where a finer tile isn't built yet
 uniform float farBoxes;          // 1: these are the boxes
 uniform float farCell;           // its cells' size (blocks)
 uniform float farWater;          // the sea's datum: a height's altitude is its top over it (the mesh's TCoords)
-uniform float farQuarter;        // a stand-in: only its quarter (0..3, TileKey's) over the hole; −1 all of it
+uniform highp vec4 farHole;      // a stand-in: only its part over the hole, cells from its corner (x0, z0, x1, z1); x0 −1 all
 uniform float farTint;           // each cell's brightness, ± this (ground_voxel_tint: the near ground's)
 uniform float farScale;          // pixels a block covers a block off: how big a cell is on screen
 uniform highp vec4 farOrigin;    // the tile's first cell on its level's grid (x, z, wrapped), its level, its region
@@ -31,6 +31,7 @@ const float NO = -1e8;           // under this: no cell (Relief::NO)
 // the finer land beside it stood over it; a skirt stood as a wall in a gap),
 // and keep their own order among themselves.
 const float BACK = 0.002; // of the depth range (−1..1), the slice's
+const float LEVELS = 16.0; // its parts: a tile level each
 
 const float BS = 10.0;
 VARYING_ lowp vec4 varColor;
@@ -54,6 +55,17 @@ float beside(ivec2 c, ivec2 n)
 	return n.x > 0 ? rim.r : n.x < 0 ? rim.g : n.y > 0 ? rim.b : rim.a;
 }
 
+// A place among the corners (cells from the tile's corner, 0..TILE), between the four round it: one of the
+// corners' rows (CORNERS: where height 0 is; UPS: a block up)
+vec3 cornerAt(vec2 at, int row)
+{
+	ivec2 i = ivec2(min(floor(at), vec2(TILE - 1)));
+	vec2 f = at - vec2(i);
+	vec3 a = texelFetch(texture2, ivec2(i.x, row + i.y), 0).rgb, b = texelFetch(texture2, ivec2(i.x + 1, row + i.y), 0).rgb;
+	vec3 c = texelFetch(texture2, ivec2(i.x, row + i.y + 1), 0).rgb, d = texelFetch(texture2, ivec2(i.x + 1, row + i.y + 1), 0).rgb;
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 const float SIDE_X = 0.670820, SIDE_Z = 0.836660; // the faces' shades (land/faces.h: SHADE)
 
 // 0xRRGGBB as a float holds it (Boxes)
@@ -71,9 +83,12 @@ vec4 boxVertex(out vec4 color, out float altitude, out vec2 grid, out float laye
 	vec3 n = inVertexNormal;
 	float h = texelFetch(texture2, c, 0).r;
 	bool there = h > NO;
-	if (farQuarter >= 0.0) {
-		int q = int(farQuarter + 0.5);
-		there = there && (c.x >= TILE / 2) == ((q & 1) == 1) && (c.y >= TILE / 2) == ((q & 2) == 2);
+	// over a hole, a cell only where it meets it, and its corners drawn in to the hole's edge (a hole can be a
+	// fraction of a coarse cell: the cell drawn whole, its coarse heights stood round the hole, against the sky)
+	vec2 spot = vec2(corner);
+	if (farHole.x > -0.5) {
+		there = there && float(c.x + 1) > farHole.x && float(c.x) < farHole.z && float(c.y + 1) > farHole.y && float(c.y) < farHole.w;
+		spot = clamp(spot, farHole.xy, farHole.zw);
 	}
 	float y = h, shade = 1.0;
 	bool top = n.y > 0.5;
@@ -89,19 +104,33 @@ vec4 boxVertex(out vec4 color, out float altitude, out vec2 grid, out float laye
 		y = inVertexPosition.y > 0.5 ? upper : lower;
 		shade = abs(n.x) > 0.5 ? SIDE_X : SIDE_Z;
 	}
-	vec3 p = texelFetch(texture2, ivec2(corner.x, CORNERS + corner.y), 0).rgb;
-	vec3 up = texelFetch(texture2, ivec2(corner.x, UPS + corner.y), 0).rgb; // (a block up there: Tiling::corners)
+	vec3 p = cornerAt(spot, CORNERS);
+	vec3 up = cornerAt(spot, UPS); // (a block up there: Tiling::corners)
 	vec4 own = texelFetch(texture2, c, 0);
 	color = vec4(unpacked(top ? own.g : own.b) * shade, inVertexColor.a);
 	altitude = y + 0.5 - farWater;
-	grid = vec2(corner) * farCell - 0.5;
+	grid = spot * farCell - 0.5;
 	// a top's grain a block a layer, as the near ground's textures; a side's up its face, from the face above it
 	layer = own.a < 0.0 ? -1.0 : top ? mod(own.a, SIDE) : floor(own.a / SIDE);
-	vec2 at2 = vec2(corner) * farCell;
+	vec2 at2 = spot * farCell;
 	uv = top ? at2 : vec2(abs(n.x) > 0.5 ? at2.y : at2.x, -(y + 0.5));
 	if (!there)
 		return vec4(0.0, 0.0, 0.0, 1.0); // (every vertex of it here: no area)
 	vec4 at = vec4((p + up * y) * BS, 1.0);
+	// a wall facing away from the eye isn't drawn (collapsed, as one not there): its own box stands in front of it,
+	// and drawn it was the far side of a stand-in's boxes showing through the land in front (sprint 147). Which way
+	// it faces from the cell's own corners, so a region laid mirrored can't turn it round, as the triangles' winding
+	// would
+	if (!top) {
+		ivec2 dir = ivec2(n.xz);
+		ivec2 along = dir.x != 0 ? ivec2(1, 0) : ivec2(0, 1);
+		vec3 c0 = texelFetch(texture2, ivec2(c.x, CORNERS + c.y), 0).rgb;
+		vec3 c1 = texelFetch(texture2, ivec2(c.x + along.x, CORNERS + c.y + along.y), 0).rgb;
+		vec3 outward = (c1 - c0) * float(dir.x + dir.y);
+		vec3 seen = (mWorldView * at).xyz; // (from the eye)
+		if (dot(mat3(mWorldView) * outward, seen) > 0.0)
+			return vec4(0.0, 0.0, 0.0, 1.0);
+	}
 	// each cell a touch lighter or darker, as the near ground's columns (ground_march: voxelTint), by a hash of where
 	// it is (no pattern to line up), fading as it nears a pixel: the cells read near, and the far land stays even
 	vec2 cell = vec2(c) + farOrigin.xy + vec2(farOrigin.z * 7919.0, farOrigin.w * 104729.0);
@@ -127,7 +156,12 @@ void main(void)
 	// back, a triangle reaching behind the eye (w < 0) was clipped wrong)
 	bool back = own.a < 0.5 || farBehind > 0.5;
 	float z = gl_Position.z, w = gl_Position.w;
-	gl_Position.z = back ? (1.0 - BACK) * w + BACK * z : -BACK * w + (1.0 - BACK) * z;
+	// (the back slice, a level a part of it, finer in front: stand-ins of two levels over one place, a quarter's
+	// grandchildren and the quarter's own, fought in one slice, two tiles' blocks through each other)
+	float level = farBoxes > 0.5 ? clamp(log2(farCell), 0.0, LEVELS - 1.0) : 0.0;
+	float part = 2.0 * BACK / LEVELS; // of the depth range (−1..1)
+	float behind = 1.0 - 2.0 * BACK + part * (level + 0.5 + 0.5 * z / max(w, 1e-6)); // (its own part, by its depth)
+	gl_Position.z = back ? behind * w : -BACK * w + (1.0 - BACK) * z;
 	eyeVec = -(mWorldView * pos).xyz;
 	varSeen = length(eyeVec);
 

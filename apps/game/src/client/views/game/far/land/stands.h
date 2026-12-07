@@ -4,7 +4,9 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
+#include <future>
 #include <map>
+#include <tuple>
 #include <mutex>
 
 namespace far {
@@ -44,6 +46,14 @@ public:
 	// Tiles this fine or finer read each tree's own column (its foot's height, exactly: the hand-over to the near
 	// world); coarser, a tree stands on its cell's, a few blocks off at most.
 	static constexpr s32 EXACT = 1;
+	// Cells this wide or wider (blocks) stamp a tree's shape merged into their voxels once, its foot at its voxel's
+	// middle, across and up (half a voxel off at most: a pixel or so there), turned and mirrored voxel by voxel; finer,
+	// each of its block voxels is counted where it falls. Counted one by one, a level-3 tile's trees were 45 ms of it;
+	// merged for each turn and rise as it fell, each merge was used six times, and merging was 93%; merged by tree, each
+	// grew its own shape, 3 ms each (sprint 147). So a lineage's reference shape (grown at an even site, as the
+	// canopy's footprintOf) scaled to the tree's height, in eighths (HEIGHT_STEPS) of the reference's.
+	static constexpr s32 MERGED = 4;
+	static constexpr s32 HEIGHT_STEPS = 8;
 	// Its plants into a tile's voxels (Tile::plants): the trees, and at a block a cell what grows between them, as
 	// their whole-block voxels counted into voxels a cell across.
 	// `columns`: each cell's ((j + 1) · (TILE + 2) + i + 1, as Tile's cells), none where there's no land.
@@ -76,6 +86,22 @@ private:
 		u32 bark, leaf; // 0xRRGGBB
 	};
 	const Shape &shapeOf(uint32_t id, bool tree) const; // (a tree's wood the map's; a small plant's all drawn)
+	// A lineage's reference tree `steps` HEIGHT_STEPSths of its height, in voxels `s` blocks across, its foot at a
+	// voxel's middle: each voxel it reaches, how much of it is wood (by length: a trunk stays a block thick) and leaf
+	// (by volume). Made once, kept. Its colours are each tree's own (Forest::traitsOf).
+	struct Merged
+	{
+		struct Voxel
+		{
+			s16 di, dy, dj;
+			s32 wood, leaf;
+		};
+		std::vector<Voxel> voxels;
+	};
+	const Merged &mergedOf(int lineage, s32 s, s32 steps) const;
+	// a / b, rounded down (a voxel's index)
+	static int64_t down(int64_t a, int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
+	float referenceHeight(int lineage) const; // blocks: its tree's at an even site
 	Shape made(uint32_t id, bool tree) const;
 	std::optional<Shape> kept(uint32_t id, bool tree) const;
 	void keep(uint32_t id, bool tree, const Shape &shape) const;
@@ -84,6 +110,8 @@ private:
 	Opts o;
 	mutable std::mutex m_lock;
 	mutable std::map<uint32_t, Shape> m_shapes; // (an id's always a tree or never: its lineage's layer)
+	mutable std::map<uint32_t, std::shared_future<void>> m_growing; // ids a worker's growing: the rest wait on it
+	mutable std::map<std::tuple<int, s32, s32>, Merged> m_merged; // by lineage, s and steps
 	mutable std::map<int, std::pair<Footprint, float>> m_references; // by lineage: its crown at the even site, and its height there
 };
 

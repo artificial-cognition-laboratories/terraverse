@@ -32,7 +32,8 @@ struct DrawState
 	float boxes = 0;
 	float cell = 1;          // its cells' size (blocks)
 	float water = 0;         // the sea's datum (the horizon's water level + 1)
-	float quarter = -1;      // a stand-in's quarter over its hole (0..3), else −1
+	// a stand-in's hole: the part of it drawn, cells from its corner (x0, z0, x1, z1); x0 −1: all of it
+	float hole[4] = { -1, -1, -1, -1 };
 	// each cell a touch lighter or darker, as the near ground's voxels (ground_voxel_tint), fading as one nears a
 	// pixel: tint its share (0..0.1), scale the pixels a block covers a block off (detail::Sight), and the tile's first
 	// cell's place on its level's grid (wrapped: a float's exact), its level, its region, so the noise runs on across
@@ -70,7 +71,7 @@ private:
 	CachedVertexShaderSetting<float> m_boxes{"farBoxes"};
 	CachedVertexShaderSetting<float> m_cell{"farCell"};
 	CachedVertexShaderSetting<float> m_water{"farWater"};
-	CachedVertexShaderSetting<float> m_quarter{"farQuarter"};
+	CachedVertexShaderSetting<float, 4> m_hole{"farHole"};
 	CachedVertexShaderSetting<float> m_tint{"farTint"};
 	CachedVertexShaderSetting<float> m_scale{"farScale"};
 	CachedVertexShaderSetting<float, 4> m_origin{"farOrigin"};

@@ -71,18 +71,14 @@ void sincos(fix angle, fix &s, fix &c)
 		flip = true;
 	}
 
+	// (each turn's way by z's sign as a mask, m 0 or −1, (v ^ m) − m being v or −v: the same sums as branching on it,
+	// whose sixteen turns the processor guessed wrong half the time; sincos was a sixth of a column's time)
 	int64_t x = CORDIC_GAIN, y = 0, z = angle;
 	for (int i = 0; i < 16; i++) {
-		int64_t dx = x >> i, dy = y >> i;
-		if (z >= 0) {
-			x -= dy;
-			y += dx;
-			z -= ATAN[i];
-		} else {
-			x += dy;
-			y -= dx;
-			z += ATAN[i];
-		}
+		const int64_t dx = x >> i, dy = y >> i, m = z >> 63;
+		x -= (dy ^ m) - m;
+		y += (dx ^ m) - m;
+		z -= ((int64_t)ATAN[i] ^ m) - m;
 	}
 	s = (fix)y;
 	c = flip ? (fix)-x : (fix)x;
@@ -114,18 +110,13 @@ fix atan2(fix y, fix x)
 		vx = -vx;
 		vy = -vy;
 	}
+	// (by a mask as sincos: m 0 while vy > 0, else −1; vy is a fix's, rotated, nowhere near the int64's least)
 	int64_t z = 0;
 	for (int i = 0; i < 16; i++) {
-		int64_t dx = vx >> i, dy = vy >> i;
-		if (vy > 0) {
-			vx += dy;
-			vy -= dx;
-			z += ATAN[i];
-		} else {
-			vx -= dy;
-			vy += dx;
-			z -= ATAN[i];
-		}
+		const int64_t dx = vx >> i, dy = vy >> i, m = (vy - 1) >> 63;
+		vx += (dy ^ m) - m;
+		vy -= (dx ^ m) - m;
+		z += ((int64_t)ATAN[i] ^ m) - m;
 	}
 	fix angle = base + (fix)z;
 	return angle > PI ? angle - TWO_PI : angle;
@@ -158,10 +149,10 @@ fix log2(fix v)
 	fix frac = 0;
 	for (int bit = FRAC - 1; bit >= 0; bit--) {
 		x = (x * x) >> 30;
-		if (x >= (uint64_t)2 << 30) {
-			x >>= 1;
-			frac |= (fix)1 << bit;
-		}
+		// (x in [1, 4) as Q30, under 2³²: its bit 31 is whether it's reached 2, without a branch guessed wrong)
+		const uint64_t over = x >> 31;
+		x >>= over;
+		frac |= (fix)over << bit;
 	}
 	return toFix(whole) + frac;
 }

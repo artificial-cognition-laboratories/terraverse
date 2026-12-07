@@ -5,6 +5,7 @@
 
 #include "src/client/views/game/far/land/terrain.h"
 #include <cstdint>
+#include <climits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -19,7 +20,9 @@
 
 	Bounded (CAP_BYTES, every world's together): as tiles are written, now and
 	then the least recently used go, read counting as used, so a world opened
-	often keeps its planet and a long journey's fine tiles make way.
+	often keeps its planet and a long journey's fine tiles make way. Its own
+	world's coarse tiles (Opts::hold up: what's made in the background, once,
+	order::forehand) are never swept, nor counted against the cap.
 */
 namespace far {
 
@@ -32,9 +35,16 @@ public:
 	static constexpr uintmax_t CAP_BYTES = (uintmax_t)512 << 20;
 	static constexpr uintmax_t SWEEP_EVERY = (uintmax_t)32 << 20; // bytes written between sweeps
 
-	// Under `root` (the engine's cache folder); other sources' tiles there are
-	// removed. `cap`: what every world's together are swept down under
-	TileCache(const std::string &root, const Horizon &horizon, const planet::Atlas &atlas, int body, uintmax_t cap = CAP_BYTES);
+	struct Opts
+	{
+		const std::string &root; // the engine's cache folder: other sources' tiles there are removed
+		const Horizon &horizon;
+		const planet::Atlas &atlas;
+		int body;
+		uintmax_t cap = CAP_BYTES; // what every world's together are swept down under
+		s32 hold = INT32_MAX;     // this world's tiles from this level up are kept whatever the cap
+	};
+	explicit TileCache(const Opts &o);
 
 	std::optional<Tile> load(const TileKey &key) const;
 	// The tiles kept for this world, by their files (some may be swept before they're read)
@@ -55,6 +65,7 @@ public:
 	const std::string &dir() const { return m_dir; }
 private:
 	uintmax_t m_cap;
+	s32 m_hold;
 };
 
 } // namespace far

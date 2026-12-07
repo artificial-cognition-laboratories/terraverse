@@ -82,6 +82,8 @@ public:
 		const Palette &palette;
 		const Tiling &tiling;
 		unsigned threads;
+		// the coarse tiles built when there's nothing else to build, kept (order::forehand: TileCache::Opts::hold)
+		std::vector<TileKey> forehand;
 		bool boxes = false; // each tile's Relief and corners made (Result: the GPU's boxes), and only its plants meshed
 	};
 	explicit Workers(const Opts &o);
@@ -89,6 +91,8 @@ public:
 
 	void want(const std::vector<Job> &jobs);
 	std::optional<Result> take();
+	// The coarse tiles still to make ahead (Opts::forehand): 0 once every one's kept
+	size_t aheadLeft() const;
 
 private:
 	std::shared_ptr<class Crew> m_crew;
