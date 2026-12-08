@@ -76,6 +76,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-08 | 7/8 = 88% (12-08 03:08 to 21:38; the red: v0.1.31's first dispatch, Windows compile of TestFarCost (a POSIX timer), fixed upstream a70e79a9a by the release control, which cancelled Linux; the redo green; my master launcher run green) | 1.9 min (5 pushes) | push fast 0.5, hot 1.6; release linux 15.3, windows 16.9, macos 8.2 (v0.1.31); my branch proofs linux 14.1/11.8, windows 12.9/13.5, macos 5.2/4.7; launcher linux 3.1, windows 3.5 | none | 1/2 (v0.1.31 needed a second dispatch; launcher-v0.1.13 first try) | 168 (12 runs; ~75 of it my branch proofs) |
 | 2026-12-07 | 4/4 = 100% (12-06 22:12 to 12-07 21:44: v0.1.30's notes push and release, my push's push.yml and launcher.yml) | 8.5 min (2 pushes: 1.9, and mine 15.2, its last job launcher/linux waiting 12.3 min on apt; push.yml alone 1.8) | push fast 0.5, hot 1.8; release linux 12.1, windows 18.4, macos 9.3 (v0.1.30); launcher branch proof (Rust cache full hits): windows 3.4/2.9, linux 3.9/17.0 (14.0 of it apt); launcher master windows 4.0, linux 15.2 (12.3 apt) | none | 1/1 (v0.1.30 first try) | 97 (7 runs; 46 of it my branch proofs) |
 | 2026-12-06 | 3/3 = 100% (12-05 21:09 to 12-06 22:12: v0.1.29's release, its notes push, my milestone-6 push) | 1.7 min (2 pushes) | push fast 0.4, hot 1.7; release linux 12.4, windows 14.9, macos 6.8 (v0.1.29); branch proof warm: linux 12.4, windows 13.6, macos 3.6 | windows 49.8 on my first branch run (my bug: Visual Studio's vcpkg; see Log) | 1/1 (v0.1.29 first try) | 140 (6 runs; ~95 of it my two branch proofs) |
 | 2026-12-05 | 3/4 = 75% on arrival, 4/5 = 80% with tonight's (12-05 03:00 to 21:07; the red: v0.1.28's first dispatch, Linux compile, g++-12 found Ahead's brace-init Opts ambiguous in clientiface.cpp, fixed upstream 21187e781) | 0.9 min (3 pushes; pushed runs only from tonight, the old measure gave 23.6 by counting the release dispatch) | push fast 0.6, hot 1.8; release linux 15.2, windows 29.0 (!), macos 8.3 | none | 0/1 (v0.1.28 needed a second dispatch); 4/5 since 12-01 | 108 (7 runs) |
@@ -186,8 +187,18 @@ kind's median (the API doesn't say whether caches hit).
    time, newest major: actions/checkout@v7 (v5 moved to Node 24; v6/v7 change credential storage and
    fork-PR handling, neither used here).
    - [x] 2026-12-07: push.yml on checkout@v7 (branch run 47918744821, no annotation).
-   - [ ] launcher.yml, then release.yml (dispatch proof). Then the others still on Node 20 (upload/download-artifact@v4,
-     cache@v4, setup-bun@v2: check each job's annotations).
+   - [x] 2026-12-08: launcher.yml and release.yml (d48fca939): checkout@v7, upload-artifact@v7,
+     download-artifact@v8 (pattern + merge-multiple: v5's by-ID path change and v8's digest check don't touch
+     us), cache@v6, sccache-action v0.0.11, action-gh-release@v3. Branch runs: launcher 48160485737, release
+     48160490995 and 48163849813, every job green, sccache 100%, vcpkg 26 restored, packages within 8 KB of
+     v0.1.31's. **action-gh-release@v3 runs only when publishing**: the next release (or launcher tag) is its
+     first proof; v3 is a runtime-only change.
+   - [ ] **Next: ilammy/msvc-dev-cmd@v1**, the last annotation (Windows release job). No Node 24 release
+     upstream (last v1.13.0, 2024). Replace with a script (`apps/game/scripts/release/msvc-env.sh`): vswhere
+     finds Visual Studio, `cmd /c vcvarsall.bat x64 && set` dumps the environment, diff against the plain
+     one into `$GITHUB_ENV` (PATH into `$GITHUB_PATH`). Keep VCPKG_ROOT out of it (see the Map's gotcha:
+     configure.sh already prefers C:\vcpkg). Release-path change: branch dispatch twice, Windows sccache must
+     stay warm (the compiler path is in sccache's key: same VS, same path, should hit).
 
 ## Open
 - (2026-12-06) The 29-min Windows job of 12-05 was one sample: v0.1.29's was 14.9 min, linux 12.4. Closed; watch.
@@ -206,7 +217,10 @@ kind's median (the API doesn't say whether caches hit).
   target is what every setup defines.
 
 ## Proposals
-- **2026-12-05, a Linux engine compile on push.** Tonight's only red (v0.1.28) was g++-12 refusing a
+- **2026-12-05, a Linux engine compile on push.** (2026-12-08: the second release-time compile break in four
+  days, v0.1.31's, was Windows-only (TestFarCost used a POSIX timer): a Linux compile on push would not have
+  caught it. Catching both needs a Windows compile too, ~10-12 min warm and ~2x the runner cost. Still the
+  developer's call.) Tonight's only red (v0.1.28) was g++-12 refusing a
   brace-init in clientiface.cpp: engine code the developer's newer local GCC accepts. Pushes build no
   engine, so the release found it 23 min after dispatch and needed a second run. A push job compiling the
   engine on ubuntu-22.04/g++-12 with sccache (no tests, no package; est. 5-8 min warm, ~40 runner
@@ -221,6 +235,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-08: Master green on arrival (6/7 = 86%: v0.1.31's first dispatch red on a Windows TestFarCost compile, fixed upstream by the release control). Milestone 7: launcher.yml and release.yml on Node 24 actions (d48fca939), branch-proven (launcher 48160485737; release 48160490995, 48163849813: green, warm, packages within 8 KB). Only msvc-dev-cmd's annotation is left. One sccache "1 error" in the second release run (1200 hits), not chased: watch. Next: replace msvc-dev-cmd with a script.
 - 2026-12-07: Master green on arrival and after (2/2, v0.1.30 first try). Milestone 6 done: launcher.yml's logic is scripts in apps/launcher/scripts/ci/, sign-manifest.sh signs launcher.json too; branch runs 47918649317 and 47919810905 green on every job, full Rust cache hits, builds within 3 KB of launcher-v0.1.12's. Started milestone 7: push.yml on checkout@v7 (run 47918744821, annotation gone). Ubuntu's apt mirror was slow (14 min for 53 MB): watch. Next: launcher.yml and release.yml on checkout@v7.
 - 2026-12-06: Master green on arrival (2/2) and after (3/3). Milestone 6: release.yml's steps became scripts (configure.sh for all three platforms, build-engine.sh with error listing everywhere, unit-tests.sh, smoke-linux.sh, sign-manifest.sh, notes.sh; terra's `bun run check`), 158 YAML lines → calls. First branch run green but Windows cold (49.8 min): msvc-dev-cmd sets VCPKG_ROOT to Visual Studio's own vcpkg and the script preferred it; fixed (ffc601304), deleted the branch's bad vcpkg cache, second run warm everywhere (vcpkg 26 restored, sccache 100% Windows, 99.9% Linux), packages within 4 KB of v0.1.29's. Put macOS on hold (the developer's 11-30 word; question asked). Next: launcher.yml's scripts, then checkout@v5.
 - 2026-12-05: Master green on arrival; the window's one red was v0.1.28's g++-12 compile, fixed upstream. Landed push.yml's `hot` job (pure libraries' hot tests, 1.8 min, branch run 47568947325, master 47569178880 green) and fixed ci:status's signal and release-reliability measures. Proposed a Linux engine compile on push. Next: Windows release job at 29 min.
