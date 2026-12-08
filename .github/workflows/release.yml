@@ -47,7 +47,7 @@ jobs:
       VERSION: ${{ inputs.version }}
       SCCACHE_GHA_ENABLED: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
@@ -61,7 +61,7 @@ jobs:
 
       # Chromium (CEF) is a large download: keep it between runs.
       - name: Cache CEF
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .output/build/_deps
           key: cef-linux64-${{ hashFiles('apps/game/cmake/Modules/CEF.cmake') }}
@@ -80,7 +80,7 @@ jobs:
         run: bun install --frozen-lockfile && bun run check && bun run build
 
       # Compiled objects kept between runs: the engine is ~1000 files.
-      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - name: Configure
         run: apps/game/scripts/release/configure.sh "$VERSION"
@@ -107,7 +107,7 @@ jobs:
       - name: Smoke test the package
         run: apps/game/scripts/release/smoke-linux.sh "$VERSION"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: build-linux-x86_64
           path: .output/releases/terraverse-${{ env.VERSION }}-linux-x86_64.tar.zst
@@ -124,13 +124,13 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # vcpkg builds every dependency from source: keep what it built.
       # Saved even when a later step fails (below): every run builds on the last.
       - name: Restore vcpkg builds
         id: vcpkg
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .output/vcpkg-cache
           key: vcpkg-x64-windows-${{ hashFiles('apps/game/vcpkg.json') }}-${{ github.run_id }}
@@ -141,7 +141,7 @@ jobs:
             vcpkg-x64-windows-
 
       - name: Cache CEF
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .output/build/_deps
           key: cef-windows64-${{ hashFiles('apps/game/cmake/Modules/CEF.cmake') }}
@@ -160,7 +160,7 @@ jobs:
         run: bun install --frozen-lockfile && bun run check && bun run build
 
       # Compiled objects kept between runs: the engine is ~1000 files.
-      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       # clang-cl, the linker and the packaged C++ runtime need Visual Studio's environment.
       - uses: ilammy/msvc-dev-cmd@v1
@@ -181,7 +181,7 @@ jobs:
 
       - name: Save vcpkg builds
         if: always() && steps.held.outputs.key && !endsWith(steps.vcpkg.outputs.cache-matched-key, steps.held.outputs.key)
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .output/vcpkg-cache
           key: vcpkg-x64-windows-${{ hashFiles('apps/game/vcpkg.json') }}-${{ steps.held.outputs.key }}
@@ -203,7 +203,7 @@ jobs:
         shell: bash
         run: apps/game/scripts/release/smoke-server.sh ".output/releases/terraverse-$VERSION-windows-x86_64/bin/terraverse.exe" "$VERSION"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: build-windows-x86_64
           path: .output/releases/terraverse-${{ env.VERSION }}-windows-x86_64.tar.zst
@@ -220,7 +220,7 @@ jobs:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.output/vcpkg-cache
       SCCACHE_GHA_ENABLED: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -243,7 +243,7 @@ jobs:
       # later step fails, so every run builds on the last.
       - name: Restore vcpkg builds
         id: vcpkg
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .output/vcpkg-cache
           key: vcpkg-arm64-osx-${{ hashFiles('apps/game/vcpkg.json') }}-${{ github.run_id }}
@@ -253,12 +253,12 @@ jobs:
             vcpkg-arm64-osx-
 
       - name: Cache CEF
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .output/build/_deps
           key: cef-macosarm64-${{ hashFiles('apps/game/cmake/Modules/CEF.cmake') }}
 
-      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       # Apple's clang, every dependency static from vcpkg arm64-osx
       - name: Configure
@@ -274,7 +274,7 @@ jobs:
 
       - name: Save vcpkg builds
         if: always() && steps.held.outputs.key && !endsWith(steps.vcpkg.outputs.cache-matched-key, steps.held.outputs.key)
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .output/vcpkg-cache
           key: vcpkg-arm64-osx-${{ hashFiles('apps/game/vcpkg.json') }}-${{ steps.held.outputs.key }}
@@ -298,7 +298,7 @@ jobs:
 
       - name: Keep the screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: macos-shell
           path: shell-shot/
@@ -313,7 +313,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -339,13 +339,13 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: build-*
           path: .output/releases
@@ -376,7 +376,7 @@ jobs:
       # A tag with a suffix (v0.3.0-beta.1) is a pre-release: the launcher's beta channel.
       - name: Attach to the release
         if: inputs.publish
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.version }}
           target_commitish: ${{ github.sha }}
@@ -390,7 +390,7 @@ jobs:
 
       - name: Keep as an artifact
         if: '!inputs.publish'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: terraverse-${{ env.VERSION }}
           path: |
