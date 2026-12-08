@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/unit/test.h"
+#include "tests/unit/cpu_time.h"
 
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/views/game/far/land/terrain.h"
@@ -11,7 +12,6 @@
 #include "src/shared/platform/system/filesys.h"
 #include <algorithm>
 #include <cmath>
-#include <ctime>
 #include <cstdlib>
 #include <numeric>
 
@@ -49,7 +49,6 @@ namespace {
 constexpr s32 FINEST = 0, COARSEST = 7; // levels measured
 // the tiles round `point` (blocks from the planet's centre) at each level: the one under it and its 8 neighbours
 std::vector<TileKey> around(const Tiling &tiling, const Tiling::Vec &point);
-double cpuMs(); // this thread's CPU time
 void report(const char *what, s32 level, std::vector<double> ms);
 
 } // namespace
@@ -77,17 +76,17 @@ void TestFarCost::testCost()
 	// (each tile built twice: first as a flight meets it, its region's caches filling; then again, what it costs alone)
 	std::vector<std::vector<double>> first(COARSEST + 1), built(COARSEST + 1), sketched(COARSEST + 1);
 	terragen::stages::start(); // (terragen's own stages, the whole run's: where its share of the time goes)
-	const double began = cpuMs();
+	const double began = threadCpuMs();
 	for (int p = 0; p < places; p++) {
 		const double a = 0.05 + p * 0.37; // (radians round the flight's great circle: apart, none twice)
 		for (const TileKey &key : around(tiling, { sea * std::cos(a), 0, sea * std::sin(a) })) {
 			if (only >= 0 && key.level != only)
 				continue;
-			double t = cpuMs();
+			double t = threadCpuMs();
 			// (FAR_COST_SKETCHED: sketched first, as a fast flight meets a tile: the sketch pays for what's new)
 			const bool sketched_first = std::getenv("FAR_COST_SKETCHED");
 			const Tile tile = sketched_first ? gen.sketch(key) : gen.build(key);
-			const double cold = cpuMs() - t;
+			const double cold = threadCpuMs() - t;
 			// (land's tiles only: the sea's are cheap, and would be most of the measure)
 			size_t land = 0;
 			for (const Cell &c : tile.cells)
@@ -97,17 +96,17 @@ void TestFarCost::testCost()
 			first[key.level].push_back(cold);
 			if (std::getenv("FAR_COST_FIRST"))
 				continue; // (the first builds alone: to profile them)
-			t = cpuMs();
+			t = threadCpuMs();
 			for (int r = 0; r < again; r++)
 				gen.build(key);
-			built[key.level].push_back((cpuMs() - t) / again);
-			t = cpuMs();
+			built[key.level].push_back((threadCpuMs() - t) / again);
+			t = threadCpuMs();
 			for (int r = 0; r < again; r++)
 				gen.sketch(key);
-			sketched[key.level].push_back((cpuMs() - t) / again);
+			sketched[key.level].push_back((threadCpuMs() - t) / again);
 		}
 	}
-	const double all = cpuMs() - began;
+	const double all = threadCpuMs() - began;
 	const terragen::stages::Totals stages = terragen::stages::stop();
 	double land = 0;
 	for (size_t k = 0; k < stages.ns.size(); k++) {
@@ -150,13 +149,6 @@ std::vector<TileKey> around(const Tiling &tiling, const Tiling::Vec &point)
 				}
 	}
 	return out;
-}
-
-double cpuMs()
-{
-	timespec t;
-	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
-	return t.tv_sec * 1e3 + t.tv_nsec / 1e6;
 }
 
 void report(const char *what, s32 level, std::vector<double> ms)
