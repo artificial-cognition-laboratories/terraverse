@@ -202,14 +202,16 @@ Streams::Choice Streams::makeChoice(int level, int64_t i, int64_t j, int64_t l, 
 					ways.push_back({ (n.height - m.height) / d, d, a, b, c, m });
 				}
 		std::sort(ways.begin(), ways.end(), [](const Way &x, const Way &y) { return x.fall != y.fall ? x.fall > y.fall : std::tie(x.a, x.b, x.c) < std::tie(y.a, y.b, y.c); });
-		// (which cross a coarser channel, all before anything else is read: the
-		// channels are held only while no other region of their level is fetched)
+		// (which cross a coarser channel, all before anything else is read: a
+		// finer level's near can fetch a region whose making reads the coarser
+		// ones' again, dropping what they'd kept, so their regions are held)
 		std::vector<bool> across(ways.size());
 		{
 			std::vector<const Branch *> coarser;
+			Held held;
 			const Here h = here(n.p);
 			for (int m = 0; m < level; m++)
-				near(n.p, h, m, [&](const Branch &b) { coarser.push_back(&b); });
+				near(n.p, h, m, [&](const Branch &b) { coarser.push_back(&b); }, &held);
 			for (size_t k = 0; k < ways.size(); k++)
 				across[k] = crosses(n.p, ways[k].m.p, coarser);
 		}
@@ -276,6 +278,8 @@ Near Streams::joinOf(int level, const V &p) const
 {
 	const Here h = here(p);
 	Near join;
+	// (its branch held with it: the caller reads it after reading more)
+	Held held;
 	for (int m = 0; m < level; m++)
 		near(p, h, m, [&](const Branch &b) {
 			if (join.b && ((int64_t)isqrt((uint64_t)b.outside(p)) << (FRAC - SUB)) >= join.d)
@@ -283,7 +287,8 @@ Near Streams::joinOf(int level, const V &p) const
 			const Near q = nearest(b, p);
 			if (q.d < join.d)
 				join = q;
-		});
+		}, &held);
+	join.held = std::move(held);
 	return join;
 }
 

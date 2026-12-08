@@ -98,7 +98,7 @@ const std::shared_ptr<const Streams::Region> &Streams::regionAt(int level, int64
 	return oldest->region;
 }
 
-const std::vector<const Streams::Branch *> &Streams::around(int level, int64_t ci, int64_t cj, int64_t cl) const
+const std::vector<const Streams::Branch *> &Streams::around(int level, int64_t ci, int64_t cj, int64_t cl, Held *held) const
 {
 	const uint64_t key = keyOf(ci, cj, cl);
 	{
@@ -108,8 +108,11 @@ const std::vector<const Streams::Branch *> &Streams::around(int level, int64_t c
 			r.around = {};
 				r.owner = m_owner;
 		}
-		if (r.around[(size_t)level].valid && r.around[(size_t)level].key == key)
+		if (r.around[(size_t)level].valid && r.around[(size_t)level].key == key) {
+			if (held)
+				held->insert(held->end(), r.around[(size_t)level].held.begin(), r.around[(size_t)level].held.end());
 			return r.around[(size_t)level].branches;
+		}
 	}
 	const int64_t S = m_spacing[(size_t)level] << SUB;
 	const Ground g(m_radius, S);
@@ -137,6 +140,8 @@ const std::vector<const Streams::Branch *> &Streams::around(int level, int64_t c
 			}
 	made.valid = true;
 	made.key = key;
+	if (held)
+		held->insert(held->end(), made.held.begin(), made.held.end());
 	Reader &r = reader;
 	r.around[(size_t)level] = std::move(made);
 	return r.around[(size_t)level].branches;

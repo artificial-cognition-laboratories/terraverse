@@ -96,6 +96,9 @@ public:
 
 	struct Kept;
 	struct Region; // (streams_detail.h)
+	// regions held while branches in them are read: a thread's own few may
+	// drop one as a read under it fetches others (sprint 150)
+	using Held = std::vector<std::shared_ptr<const Region>>;
 	struct Tile;   // (streams_detail.h)
 	// what the coarse levels cut at a place: the land after them, and the
 	// lowest bed that cut it (the land, where none did)
@@ -155,8 +158,9 @@ private:
 	const std::shared_ptr<const Region> &regionAt(int level, int64_t ri, int64_t rj, int64_t rl) const;
 	// the branches through a cube and the 26 round it, each once, in the order
 	// they're filed: this thread's last of each level kept (every column in a
-	// cube asks the same), holding the regions they're in
-	const std::vector<const Branch *> &around(int level, int64_t ci, int64_t cj, int64_t cl) const;
+	// cube asks the same), holding the regions they're in (and added to held,
+	// for a caller keeping the branches past another read)
+	const std::vector<const Branch *> &around(int level, int64_t ci, int64_t cj, int64_t cl, Held *held = nullptr) const;
 	std::shared_ptr<const Region> fetch(int level, int64_t ri, int64_t rj, int64_t rl) const;
 	std::shared_ptr<const Region> build(int level, int64_t ri, int64_t rj, int64_t rl) const;
 	// A level's work in passes, each built a tile of TILE³ cubes at once into a
@@ -187,8 +191,9 @@ private:
 	streams::Near joinOf(int level, const V &p) const; // where a node's channel starts, blocks (fixed)
 	std::shared_ptr<const Branch> edge(int level, int64_t i, int64_t j, int64_t l) const; // (streams_grow.cpp)
 	std::shared_ptr<const Branch> run(int32_t c) const;
-	// the channels near a place on a level
-	void near(const V &p, const Here &h, int level, const std::function<void(const Branch &)> &f) const;
+	// the channels near a place on a level (their regions added to held, to
+	// keep them past another read: level 0's are kept for good)
+	void near(const V &p, const Here &h, int level, const std::function<void(const Branch &)> &f, Held *held = nullptr) const;
 	V toV(const Place &p) const;
 	Place toPlace(const V &v) const;
 	V ground(V v) const; // onto the sphere's surface

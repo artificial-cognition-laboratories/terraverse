@@ -108,6 +108,7 @@ struct Near
 	const Streams::Branch *b = nullptr;
 	size_t seg = 0; // q's piece of b, and how far along it
 	fix t = 0;
+	Streams::Held held; // (what keeps b while it's read)
 };
 
 } // namespace streams

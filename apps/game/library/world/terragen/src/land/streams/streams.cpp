@@ -260,7 +260,7 @@ fix Streams::water(const Here &h) const
 	return (fix)(sum >> FRAC);
 }
 
-void Streams::near(const V &p, const Here &h, int level, const std::function<void(const Branch &)> &f) const
+void Streams::near(const V &p, const Here &h, int level, const std::function<void(const Branch &)> &f, Held *held) const
 {
 	if (level == 0) {
 		// (the runs of the cells round the place's nearest, kept per cell: a
@@ -283,7 +283,7 @@ void Streams::near(const V &p, const Here &h, int level, const std::function<voi
 	}
 	// the branches through the place's cube and the cubes round it
 	const int64_t S = m_spacing[(size_t)level] << SUB;
-	for (const Branch *b : around(level, floorDiv(p.x, S), floorDiv(p.y, S), floorDiv(p.z, S)))
+	for (const Branch *b : around(level, floorDiv(p.x, S), floorDiv(p.y, S), floorDiv(p.z, S), held))
 		f(*b);
 }
 
