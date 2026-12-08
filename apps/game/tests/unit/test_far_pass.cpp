@@ -28,7 +28,8 @@ using namespace far;
 	The far view flown over low at speed (sprint 145, phase 4): an eye carried along the
 	ground in real time, a frame at a time, as the game updates it, and each second how much of
 	the land near it the far view has as it should be. A measure, not a check: set FAR_PASS=1
-	(FAR_PASS_SPEEDS, metres a second, "90 200" by default; FAR_PASS_SECONDS each, 6), and read
+	(FAR_PASS_SPEEDS, metres a second, "90 200" by default; FAR_PASS_SECONDS each, 6; FAR_PASS_THREADS workers, the
+	game's by default), and read
 	its FARPASS lines. Unset, it says so and runs nothing (every module runs in the suite).
 	Built as the game builds them (boxes: a tile's relief and corners, its plants alone meshed), and cold: its own
 	empty tile cache, so every tile's made. FAR_PASS_REPORT=<path> writes the trace's report of the run there
@@ -110,7 +111,8 @@ void TestFarPass::testFlownOverLow()
 	// (a game's world laid as the client lays it: an empty window, tiles placed as the near world comes; the far view
 	// reads the body alone. resident() fits only small ones)
 	const planet::Atlas atlas = code ? planet::Atlas(planet_params) : planet::Atlas::resident(planet_params);
-	rawstream << "FARPASS world " << h.code << ", radius " << planet_params.radius << " blocks" << std::endl;
+	rawstream << "FARPASS world " << h.code << ", radius " << planet_params.radius << " blocks, "
+			  << (unsigned)envOr("FAR_PASS_THREADS", (float)Tiles::threadsFor(0.5f)) << " workers" << std::endl;
 	// cold: a cache of its own, empty (the tiles' cache is keyed by their sources, so a warm one read them all)
 	const std::string cache = porting::path_cache, own = fs::TempPath() + DIR_DELIM "far-pass-cache";
 	fs::RecursiveDelete(own);
@@ -121,8 +123,8 @@ void TestFarPass::testFlownOverLow()
 	const bool with_near = !std::getenv("FAR_PASS_NO_NEAR");
 	std::function<bool(const TileKey &)> near;
 	Tiles tiles(Tiles::Opts{ /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* horizon */ h, /* palette */ b.palette,
-			/* threads */ Tiles::threadsFor(0.5f), /* driver */ nullptr, /* budget */ nullptr, /* system */ "Far view",
-			/* paint */ Tiles::Paint::Never, /* shared */ nullptr, /* boxes */ true, /* grain */ nullptr,
+			/* threads (FAR_PASS_THREADS, else the game's) */ (unsigned)envOr("FAR_PASS_THREADS", (float)Tiles::threadsFor(0.5f)),
+			/* driver */ nullptr, /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never, /* shared */ nullptr, /* boxes */ true, /* grain */ nullptr,
 			/* near */ [&](const TileKey &k) { return near && near(k); }, /* forehand (FAR_PASS_NO_AHEAD: none, to profile the flight alone) */ !std::getenv("FAR_PASS_NO_AHEAD") });
 	if (with_near)
 		near = [&](const TileKey &k) { return underNear(tiles.tiling(), k, seen_from, sea); };

@@ -5,6 +5,7 @@
 
 #include "library/fixed/fixed.h"
 #include "library/world/terragen/src/base/sphere.h"
+#include "library/world/terragen/src/base/stages.h"
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -123,6 +124,7 @@ private:
 		int64_t within = 0;            // …within this of the place (blocks, fixed)
 		const Lists *lists = nullptr;  // the branches to visit, else the kept ones
 		const Coarse *coarse = nullptr; // the coarse levels' cut, read off the lattice: they're visited only for their water
+		stages::Stage stage = stages::Stage::StreamsCarve; // (what it's timed as: who asked)
 	};
 	struct Cut
 	{

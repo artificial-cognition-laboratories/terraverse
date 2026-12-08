@@ -150,7 +150,7 @@ Streams::Cut Streams::cut(const V &p, const Carving &k) const
 	Read *const wet = k.wet;
 	const int64_t within = k.within;
 	const Lists *const lists = k.lists;
-	const stages::Timer timer(stages::Stage::StreamsCarve);
+	const stages::Timer timer(k.stage);
 	const Here h = here(p);
 	int64_t land = above, lowest = INT64_MAX, widest = -1;
 	// (the coarse levels' cut off the lattice: those levels only for their water)

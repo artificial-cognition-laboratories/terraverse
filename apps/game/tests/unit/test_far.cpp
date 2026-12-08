@@ -150,9 +150,9 @@ void TestFar::testTilingIsTheAtlas()
 			}
 }
 
-// A level-0 tile is the game's surface, cell for cell: where the atlas has a
-// cell, its ground is the column terra::AtlasLand builds there and its top
-// block AtlasLand's at that layer; where it has none, nothing is drawn.
+// A level-0 tile is the game's surface, cell for cell (the near world's hand-over: every cell read, survey.h):
+// where the atlas has a cell, its ground is the column terra::AtlasLand builds there and its top block AtlasLand's
+// at that layer; where it has none, nothing is drawn.
 void TestFar::testTileIsTheAtlasLand()
 {
 	Horizon h = horizon();
@@ -563,8 +563,8 @@ void TestFar::testKeptShapesAreTheShapes()
 	const planet::Atlas atlas = planet::Atlas::resident(ATLAS);
 	const std::string shapes = getTestTempDirectory() + DIR_DELIM "shapes";
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
-	// the wood testNearAndFarForestsAgree finds: the first root's stamped tile under its level-4 (0, 4)
-	const TileKey wood{ Stands::STAMPED, 0, 8, tiling.roots()[0].face };
+	// the wood testNearAndFarForestsAgree finds: the first root's stamped tile under its level-3 (0, 8)
+	const TileKey wood{ Stands::STAMPED, 0, 16, tiling.roots()[0].face };
 	u64 from = porting::getTimeMs();
 	const Tile made = Generator(h, atlas, planet::Atlas::HOME, shapes).build(wood);
 	const u64 making = porting::getTimeMs() - from;

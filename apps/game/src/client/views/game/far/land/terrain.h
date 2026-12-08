@@ -126,9 +126,9 @@ public:
 	const terragen::World &world() const { return *m_world; }
 
 	Tile build(const TileKey &key) const;
-	// A rough tile, built in about a quarter of the time: the land read at
-	// every other cell (each odd one a copy of the one before it), as land
-	// twice as coarse. It stands in till the tile itself is built.
+	// A rough tile, built in a fraction of the time: its land surveyed more
+	// loosely (survey.h), its trees averaged as a coarser tile's. It stands in
+	// till the tile itself is built.
 	Tile sketch(const TileKey &key) const;
 
 	// The top solid block of an atlas cell's column, or the liquid's surface if that's higher.
@@ -163,7 +163,8 @@ public:
 	const terra::AtlasLand &land() const { return *m_land; }
 
 private:
-	Tile made(const TileKey &key, s32 stride) const; // every stride-th cell read, the rest copied
+	enum class Made { Built, Sketched };
+	Tile made(const TileKey &key, Made how) const;
 	// A forest's crowns over a cell, averaged (a tile coarser than Stands stamps): the share of the ground they
 	// cover, their layer (blocks over the ground), their colour; none where no tree grows. (`x`, `z`: its place's
 	// planet::Atlas::Spot, as the generator's.)
@@ -173,12 +174,22 @@ private:
 		u32 leaf; // 0xRRGGBB
 	};
 	std::optional<Crowns> crownsAt(const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
-	// Those crowns into a coarse tile's cell (i, j): voxels where they fill enough of one, else a shade of the ground.
-	void canopy(Tile &tile, s32 i, s32 j, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
-	// And the plants under them as a shade of the ground.
-	// The plant the ground's grown over with, and how much of it: chosen here, or its kind taken from `like` (a cell
-	// near, chosen already) where that has one
-	void undergrowth(Cell &cell, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z, const Cell *like) const;
+	// (the kind of tree's crown standing there: Stands::Footprint's; how much of the ground such crowns cover where it
+	// grows as `cover` says)
+	struct Crown
+	{
+		s32 area;
+		float low, high;
+		u32 leaf; // 0xRRGGBB
+	};
+	std::optional<Crown> crownOf(const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
+	static Crowns covering(const Crown &crown, const terragen::Cover &cover);
+	// Crowns into a coarse tile's cell (i, j) over column `c`: voxels where they fill enough of one, else a shade of
+	// the ground.
+	void canopy(Tile &tile, s32 i, s32 j, const terra::Column &c, const Crowns &crowns) const;
+	// The plants under them as a shade of the ground: the colour (0xRRGGBB) of the plant the ground's grown over with
+	// here; 0 where nothing grows
+	u32 undergrowth(const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
 	Horizon m_horizon;
 	std::shared_ptr<const terragen::World> m_world; // (terragen::worldFor: the game's own, in one process)
 	planet::Atlas m_atlas;

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/space/system/sun.h"
+#include <array>
+#include <cstddef>
 
 namespace terragen {
 
@@ -40,27 +42,41 @@ fix dayShare(fix latitude, fix decl)
 	return div(halfArc(sl, cl, sd, cd), PI);
 }
 
+// Insolation from the sines and cosines of latitude and declination
+static fix insolationOf(fix sl, fix cl, fix sd, fix cd)
+{
+	fix h = halfArc(sl, cl, sd, cd);
+	return mul(mul(h, sl), sd) + mul(mul(cl, cd), sin(h));
+}
+
 fix insolation(fix latitude, fix decl)
 {
 	fix sl, cl, sd, cd;
 	sincos(latitude, sl, cl);
 	sincos(decl, sd, cd);
-	fix h = halfArc(sl, cl, sd, cd);
-	return mul(mul(h, sl), sd) + mul(mul(cl, cd), sin(h));
+	return insolationOf(sl, cl, sd, cd);
 }
 
 fix annualInsolation(fix latitude, fix tilt_degrees)
 {
 	// asked over and over of one place (a column, a climate's cell)
+	constexpr int SAMPLES = 16;
 	thread_local fix last_latitude = 0, last_tilt = -1, last = 0;
 	if (latitude == last_latitude && tilt_degrees == last_tilt)
 		return last;
-	const int SAMPLES = 16;
-	fix sum = 0;
-	for (int i = 0; i < SAMPLES; i++) {
-		fix date = ratio(2 * i + 1, 2 * SAMPLES);
-		sum += insolation(latitude, declination(tilt_degrees, date));
+	// (the year's declinations depend only on the tilt: worked out once for it)
+	thread_local fix decl_tilt = -1;
+	thread_local std::array<fix, SAMPLES> sds, cds;
+	if (tilt_degrees != decl_tilt) {
+		for (int i = 0; i < SAMPLES; i++)
+			sincos(declination(tilt_degrees, ratio(2 * i + 1, 2 * SAMPLES)), sds[(std::size_t)i], cds[(std::size_t)i]);
+		decl_tilt = tilt_degrees;
 	}
+	fix sl, cl;
+	sincos(latitude, sl, cl);
+	fix sum = 0;
+	for (int i = 0; i < SAMPLES; i++)
+		sum += insolationOf(sl, cl, sds[(std::size_t)i], cds[(std::size_t)i]);
 	last_latitude = latitude;
 	last_tilt = tilt_degrees;
 	return last = sum / SAMPLES;

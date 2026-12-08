@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
+#include <functional>
 #include <future>
 #include <map>
 #include <tuple>
@@ -38,21 +39,20 @@ public:
 	};
 	explicit Stands(Opts o) : o(o) {}
 
-	// Tiles this fine or finer (level) are stamped tree by tree.
-	static constexpr s32 STAMPED = 3;
+	// Tiles this fine or finer (level) are stamped tree by tree. (A level-3 tile's every block visited for its trees
+	// was over half its time, and its voxels are 8 blocks: a tree's a voxel or two, as its average makes it; sprint 149)
+	static constexpr s32 STAMPED = 2;
 	// How full of leaves a voxel coarser than a block is to be one, a FILLth (a quarter): crowns rarely fall on a
 	// tile's grid, and at half a crown fell through it; near, a whole-block cell is a leaf where any leaf lands in it.
 	static constexpr s32 FILL = 4;
-	// Tiles this fine or finer read each tree's own column (its foot's height, exactly: the hand-over to the near
-	// world); coarser, a tree stands on its cell's, a few blocks off at most.
-	static constexpr s32 EXACT = 1;
 	// Cells this wide or wider (blocks) stamp a tree's shape merged into their voxels once, its foot at its voxel's
 	// middle, across and up (half a voxel off at most: a pixel or so there), turned and mirrored voxel by voxel; finer,
 	// each of its block voxels is counted where it falls. Counted one by one, a level-3 tile's trees were 45 ms of it;
 	// merged for each turn and rise as it fell, each merge was used six times, and merging was 93%; merged by tree, each
 	// grew its own shape, 3 ms each (sprint 147). So a lineage's reference shape (grown at an even site, as the
-	// canopy's footprintOf) scaled to the tree's height, in eighths (HEIGHT_STEPS) of the reference's.
-	static constexpr s32 MERGED = 4;
+	// canopy's footprintOf) scaled to the tree's height, in eighths (HEIGHT_STEPS) of the reference's. From a level-1
+	// tile's 2 blocks: there too each tree grew its own shape, two thirds of the tile's first making (sprint 149).
+	static constexpr s32 MERGED = 2;
 	static constexpr s32 HEIGHT_STEPS = 8;
 	// Its plants into a tile's voxels (Tile::plants): the trees, and at a block a cell what grows between them, as
 	// their whole-block voxels counted into voxels a cell across.
@@ -105,7 +105,9 @@ private:
 	Shape made(uint32_t id, bool tree) const;
 	std::optional<Shape> kept(uint32_t id, bool tree) const;
 	void keep(uint32_t id, bool tree, const Shape &shape) const;
-	int downhill(const terragen::Atlas::Cell &cell, bool mirror) const;
+	// The way a tree on a slope faces (0..3: +i, +j, −i, −j), down it: `beside(k)` the ground's height that way
+	// (sixteenths), none where there's none; mirrored, the other way
+	static int downhill(const std::function<std::optional<s32>(int k)> &beside, bool mirror);
 
 	Opts o;
 	mutable std::mutex m_lock;

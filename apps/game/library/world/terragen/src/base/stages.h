@@ -32,7 +32,9 @@ enum class Stage : uint8_t {
 	Delta,
 	Hardness,     // the rock's hardness (cliffs, falls)
 	Spot,         // finding a place's grid triangle (Sphere::spot)
-	StreamsCarve, // the streams' valleys: each level's branches near, the nearest point of each
+	StreamsCarve, // the streams' valleys under a column: each level's branches near, the nearest point of each
+	StreamsLattice, // the same at a node of the coarse levels' lattice (streams_coarse.cpp), the first time it's read
+	StreamsUnder, // the same under a branch's point as it's grown: the land its bed can't rise over
 	StreamsRings, // the runs round a cell, gathered the first time (level 0)
 	StreamsIndex, // a region of a level's index, built the first time it's read
 	StreamsGrow,  // a branch grown the first time it's asked for (nodes, choices, areas: its walk)
@@ -43,7 +45,7 @@ enum class Stage : uint8_t {
 
 constexpr const char *NAMES[(int)Stage::Count] = {
 	"ground", "column", "terrain", "surface", "smooth", "landforms", "detail", "volcanic", "dunes", "delta", "hardness",
-	"spot", "streams carve", "streams rings", "streams index", "streams grow", "strata", "soil",
+	"spot", "streams carve", "streams lattice", "streams under", "streams rings", "streams index", "streams grow", "strata", "soil",
 };
 
 // What's counted without being timed: lookups, to set against the misses (the

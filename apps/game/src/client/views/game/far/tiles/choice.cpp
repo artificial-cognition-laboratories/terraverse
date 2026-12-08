@@ -260,7 +260,7 @@ bool Choice::choose(const Key &key, const Eye &eye, std::vector<std::pair<float,
 		if (key.level == 0 && m_near && m_near(key.tile()))
 			return true;
 		want.emplace_back(priority, key);
-		// moving fast, sketched first (a quarter of the work: each other cell's land read), the tile itself after
+		// moving fast, sketched first (its land read only where its lines cross: a tenth of a tile's), the tile itself after
 		if (eye.speed > SKETCH_FASTER)
 			m_sketches.insert(key);
 		// meanwhile, finer tiles from before, if all of them are there

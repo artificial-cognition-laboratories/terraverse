@@ -74,7 +74,8 @@ Streams::Coarse Streams::coarseExact(const Place &p) const
 {
 	const V v = toV(p);
 	const int64_t top = ((int64_t)m_amplifier.field(p).base * m_height >> FRAC) + mulShift(depth(here(v), 0), UP, FRAC);
-	const Cut c = cut(v, { top, m_coarse_levels });
+	const Cut c = cut(v, { /* above */ top, /* upto */ m_coarse_levels, /* wet */ nullptr, /* within */ 0, /* lists */ nullptr, /* coarse */ nullptr,
+			/* stage */ stages::Stage::StreamsLattice });
 	// (uncut, its lowest is its land: so a column between cut and uncut fades)
 	return { c.land, c.lowest == INT64_MAX ? c.land : c.lowest };
 }
@@ -84,7 +85,8 @@ int64_t Streams::carve(const V &p, int upto) const
 	// (exact, not off the lattices: a branch's points are scattered, each
 	// read once, where a lattice's four nodes would each be worked out)
 	const int64_t top = ((int64_t)m_amplifier.smooth(m_grid.eroded, toPlace(p)) * m_height >> FRAC) + mulShift(depth(here(p), 0), UP, FRAC);
-	return cut(p, { top, upto }).land;
+	return cut(p, { /* above */ top, /* upto */ upto, /* wet */ nullptr, /* within */ 0, /* lists */ nullptr, /* coarse */ nullptr,
+			/* stage */ stages::Stage::StreamsUnder }).land;
 }
 
 } // namespace terragen

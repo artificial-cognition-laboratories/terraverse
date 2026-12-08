@@ -12,6 +12,7 @@ namespace far {
 namespace {
 
 const s32 REACH = 8; // blocks a crown reaches past its foot's column: trees standing that far past a tile reach in
+const int SIDES[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }; // (Stands::downhill's ways: +i, +j, −i, −j)
 
 // How much of a tile's voxel its plants fill: their whole-block voxels in it, and their colours
 struct Count
@@ -107,8 +108,10 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 			if (!o.world.treeSpot(place))
 				continue;
 			spots++;
-			// its column: its own, or its cell's (its place's roll and spot all the same: the cover's read at it)
-			const terra::Column column = key.level > EXACT && cells && *cells ? **cells : o.columns.atPlace(place);
+			// its column: its cell's, the ground the tile stands it on (at level 0 its own, read; read for each tree, it was
+			// 40% of a fine tile's trees; sprint 149), or past the tile's its own (its place's roll and spot all the same:
+			// the cover's read at it)
+			const terra::Column column = cells && *cells ? **cells : o.columns.atPlace(place);
 			if (column.space || column.water_above || column.lava)
 				continue;
 			const terragen::Cover cover = o.world.cover(place, column.ground);
@@ -123,7 +126,23 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 			if (!st || !st->tree)
 				continue;
 			// on a slope, turned to face down it, as the generator turns it (terra::Planting::downhill)
-			const int turn = st->sloped ? downhill(cell, st->mirror) : st->turn;
+			// (the ground beside it: the tile's cell that way, or past the tile's, read)
+			const auto beside = [&](int k) -> std::optional<s32> {
+				std::optional<terra::Column> read;
+				const std::optional<terra::Column> *c = columnOf(ci + SIDES[k][0], cj + SIDES[k][1]);
+				if (!c) {
+					terragen::Atlas::Cell n = cell;
+					n.i += SIDES[k][0];
+					n.j += SIDES[k][1];
+					if (atlas.exists(n))
+						read = o.columns.atPlace(o.atlas.place(planet::Atlas::Cell(o.body, n)));
+					c = &read;
+				}
+				if (!*c || (*c)->space)
+					return std::nullopt;
+				return (*c)->height * 16 + std::clamp((*c)->rise, -8, 7);
+			};
+			const int turn = st->sloped ? downhill(beside, st->mirror) : st->turn;
 			if (s >= MERGED)
 			{
 				const flora::Traits t = o.forest.traitsOf(st->id);
@@ -178,24 +197,14 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 	}
 }
 
-int Stands::downhill(const terragen::Atlas::Cell &cell, bool mirror) const
+int Stands::downhill(const std::function<std::optional<s32>(int k)> &beside, bool mirror)
 {
-	static const int SIDES[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
-	const terragen::Atlas &atlas = o.atlas.body(o.body);
 	int best = 0;
 	s32 lowest = S32_MAX;
 	for (int k = 0; k < 4; k++) {
-		terragen::Atlas::Cell n = cell;
-		n.i += SIDES[k][0];
-		n.j += SIDES[k][1];
-		if (!atlas.exists(n))
-			continue;
-		const terra::Column c = o.columns.atPlace(o.atlas.place(planet::Atlas::Cell(o.body, n)));
-		if (c.space)
-			continue;
-		const s32 at = c.height * 16 + std::clamp(c.rise, -8, 7);
-		if (at < lowest) {
-			lowest = at;
+		const std::optional<s32> at = beside(k);
+		if (at && *at < lowest) {
+			lowest = *at;
 			best = k;
 		}
 	}
