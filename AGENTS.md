@@ -585,12 +585,14 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 6 Dec 22:12. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 7 Dec 21:45. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 7 Dec 21:00 | ci | ✓ holds | 45m | Master 4/4 green; milestone 6 done (launcher.yml now scripts, proven twice, builds within 3 KB); push.yml off Node 20; signal 8.5 min only because a slow Ubuntu mirror held the launcher's apt 12 min |
+| 7 Dec 03:00 | release | ✓ holds | 28m | terraverse v0.1.30 (the far land at flying speed: sprints 147 and 148 committed and shipped); no fixes needed |
 | 6 Dec 21:00 | ci | ✓ holds | 1h13 | Master 3/3 green, signal 1.7 min; the release's steps are now scripts anyone runs (158 YAML lines out), proven warm on all 3 platforms, packages within 4 KB |
 | 6 Dec 03:00 | release | ✓ holds | 25m | terraverse v0.1.29 (the far land, stood up: sprint 146 committed and shipped) and site shipped; no fixes needed |
 | 5 Dec 21:00 | ci | ✓ holds | 10m | Master green (latest push and release); 4/5 = 80% (the red was v0.1.28's g++-12 compile, fixed upstream); libraries' hot tests now on every push in 1.8 min; signal 0.9 min, 108 runner min/day |
@@ -605,28 +607,20 @@ _Written by axon from `.agents/control` after every run, 6 Dec 22:12. Don't edit
 | 2 Dec 03:00 | release | ✗ needs-person | 22m | site shipped; terraverse v0.1.22 built green but unpublished: add TERRA_TOKEN secret, then re-run release.yml on v0.1.22 |
 | 1 Dec 21:00 | ci | ⚠ drifted | 39s | Master still red (0/2): TestMoves head-shake 3.9>1.5 on Linux, movement's WIP; no push since 08f522ec, nothing for CI to fix |
 | 1 Dec 03:00 | release | ⚠ drifted | 2m | Nothing shipped: release skill restored (cfd04c96d); 300 s timeout too short to gate and deploy 16 commits |
-| 30 Nov 21:00 | ci | ⚠ drifted | 27m | Master red: Windows compile fixed (08f522ec, green), Linux TestMoves head-shake 3.9>1.5 from motion WIP still red, movement's; 0/2 green, 18.7 min signal |
-| 30 Nov 03:00 | release | ✓ finished | 34s |  |
 
-ci 4/7 held · release 6/9 held
+ci 5/7 held · release 7/9 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✓ **holds**, 6 Dec 22:12: Master 3/3 green, signal 1.7 min; the release's steps are now scripts anyone runs (158 YAML lines out), proven warm on all 3 platforms, packages within 4 KB
+✓ **holds**, 7 Dec 21:45: Master 4/4 green; milestone 6 done (launcher.yml now scripts, proven twice, builds within 3 KB); push.yml off Node 20; signal 8.5 min only because a slow Ubuntu mirror held the launcher's apt 12 min
 
-greenRate: 100 · signalMinutes: 1.7 · runnerMinutes: 140 · red: none
+greenRate: 100 · signalMinutes: 8.5 · runnerMinutes: 97 · red: none
 
-Last session (6 Dec 22:12):
+Last session (7 Dec 21:45):
 
-> I reported tonight's run as **holds**. Master was green when I arrived (v0.1.29 shipped first try) and is green now: 3/3 runs, a median of 1.7 min from push to result, 140 runner min/day. About 95 of those minutes were my two proof runs on a branch.
->
-> The release workflow now runs scripts instead of inline YAML, which was milestone 6 (10f9ec0ad, ffc601304). In `apps/game/scripts/release/`:
-> - `configure.sh` configures all three platforms, picked by `uname`. Each platform keeps exactly the flags its cached compiles were made under, so changing one makes that platform's next release build from scratch. It replaces `configure-macos.sh`.
-> - `build-engine.sh` builds the engine and stages its files. When the build fails it lists the compile errors in the job summary, which until now only macOS did.
-> - `unit-tests.sh [Module...]`, `smoke-linux.sh`, `sign-manifest.sh` and `notes.sh` hold the rest of the inline logic.
-> - In `apps/cli`, terra's checks are one command, `bun run check`.
+> I reported tonight's run as **holds**. Master was green when I arrived and is green now: 4/4 runs, with v0.1.30 published on its first try.
 >
 > …
 
@@ -634,17 +628,13 @@ Last session (6 Dec 22:12):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 6 Dec 03:25: terraverse v0.1.29 (the far land, stood up: sprint 146 committed and shipped) and site shipped; no fixes needed
+✓ **holds**, 7 Dec 03:27: terraverse v0.1.30 (the far land at flying speed: sprints 147 and 148 committed and shipped); no fixes needed
 
-shipped: terraverse@0.1.29, site · held: none · fixes: 0 · decisions: Committed the developer's uncommitted sprint 146 far-view work (idle since 4 Dec, plan logged all phases done; built, TestFar/FarPass/FarRelief/FarPalette/Planetarium green) and shipped it (cd18a6907), Site redeployed: 4e2681a5b's docs change was after the last site run in arc history
+shipped: terraverse@0.1.30 · held: none · fixes: 0 · decisions: Committed the developer's uncommitted sprint 147/148 far-view and terragen work (last edited 02:07, both plans log their phases done; built, TestFar/FarAhead/FarPalette/FarPass/FarRelief/Planetarium, test:hot and check:terragen 43/43 green) and shipped it (91db7af44, build.sh -j fix 3e2fd38ff), release:wait hit a GitHub HTTP 500 mid-build; re-ran it, no rebuild needed
 
-Last session (6 Dec 03:25):
+Last session (7 Dec 03:27):
 
-> I shipped terraverse v0.1.29 and the site tonight. There were no fixes, and I recorded the run as **holds**.
->
-> The only commits since v0.1.28 were CI work. The real change was in the checkout and uncommitted: the sprint 146 far-view work (`apps/game/src/client/views/game/far`, `far_globe_shader`, TestFarRelief). Nobody had touched it since 4 Dec 19:37, and its plan, `.agents/planning/sprint-146-far-marched.md`, logs every phase as done, with parts confirmed in game. I built it, and TestFar, TestFarPass, TestFarRelief, TestFarPalette and TestPlanetarium all passed. So I committed it as the developer's work in cd18a6907 and shipped it as v0.1.29, "the far land, stood up". The control-loop notes and a one-line TODO went in a separate notes commit.
->
-> The gate passed first time, and CI built Linux and Windows, the same packages as v0.1.28; nothing has been published for macOS for at least two releases. I also redeployed the site. Its last successful run in `arc history` was c4caa2fe, and 4e2681a5b changed `apps/site` docs after that, even though the 4 Dec report said the site had shipped. The launcher and official mods hadn't changed.
+> I shipped terraverse v0.1.30, "the far land at flying speed", and needed no fixes, so I reported tonight's run as **holds**. The only commits since v0.1.29 were CI work. The real change was uncommitted in the checkout: the sprint 147 and 148 work on the far view (`apps/game/src/client/views/game/far`, `far_globe_shader`, the new TestFarAhead). It also changes terragen to make columns faster (sphere, amplify, craters, the fixed-point CORDIC and log2, and how `Forest::choose` picks trees), and both plans claim the land comes out byte for byte the same. The files were last edited at 02:07, an hour before this run started, and a Claude session opened in this repo at 01:30 was still running. The sprint 148 plan logs phases 1–6 as done. The engine was already built from that tree. TestFar, TestFarAhead, TestFarPalette, TestFarPass, TestFarRelief and TestPlanetarium passed, and so did `bun test:hot` and `check:terragen` (43/43 columns agree, goldens unchanged). TestFarPass took 0.1 s, so its flight measure probably didn't run.
 >
 > …
 <!-- /axon:controls -->
