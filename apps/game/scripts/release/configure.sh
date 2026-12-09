@@ -4,7 +4,7 @@
 #   apps/game/scripts/release/configure.sh [version]
 #   linux    g++-12 and Make: the release's compiler, on the oldest Ubuntu we support
 #   windows  clang-cl and lld (terragen's fixed point needs __int128), Ninja, vcpkg x64-windows;
-#            from bash inside Visual Studio's environment (CI: ilammy/msvc-dev-cmd)
+#            from bash inside Visual Studio's environment (msvc-env.sh)
 #   macos    Apple's clang, Ninja, every dependency static from vcpkg (arm64-osx), so the app
 #            carries no dylibs but Chromium's framework
 # Windows and macOS need VCPKG_ROOT (the runners' VCPKG_INSTALLATION_ROOT wins when set). Uses sccache when
