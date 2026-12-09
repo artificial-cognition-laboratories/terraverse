@@ -585,12 +585,14 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 7 Dec 21:45. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 8 Dec 21:39. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 8 Dec 21:00 | ci | … running | 39m |  |
+| 8 Dec 03:00 | release | ✓ holds | 1h23 | terraverse v0.1.31 (the far land, surveyed: sprint 149) and launcher v0.1.13 shipped; 2 fixes: TestFarCost on Windows, a terragen streams use-after-free behind intermittent slow-test segfaults |
 | 7 Dec 21:00 | ci | ✓ holds | 45m | Master 4/4 green; milestone 6 done (launcher.yml now scripts, proven twice, builds within 3 KB); push.yml off Node 20; signal 8.5 min only because a slow Ubuntu mirror held the launcher's apt 12 min |
 | 7 Dec 03:00 | release | ✓ holds | 28m | terraverse v0.1.30 (the far land at flying speed: sprints 147 and 148 committed and shipped); no fixes needed |
 | 6 Dec 21:00 | ci | ✓ holds | 1h13 | Master 3/3 green, signal 1.7 min; the release's steps are now scripts anyone runs (158 YAML lines out), proven warm on all 3 platforms, packages within 4 KB |
@@ -605,18 +607,16 @@ _Written by axon from `.agents/control` after every run, 7 Dec 21:45. Don't edit
 | 2 Dec 21:00 | ci | ✓ holds | 41s | Master green again (0% → 67%, latest of both workflows green) after movement's TestMoves fix; 17.8 min signal, 133 runner min/day |
 | 2 Dec 10:53 | release | ✓ holds | 2m | terraverse v0.1.22 published (tools mod published by hand); CI's TERRA_TOKEN account still needs the terraverse org |
 | 2 Dec 03:00 | release | ✗ needs-person | 22m | site shipped; terraverse v0.1.22 built green but unpublished: add TERRA_TOKEN secret, then re-run release.yml on v0.1.22 |
-| 1 Dec 21:00 | ci | ⚠ drifted | 39s | Master still red (0/2): TestMoves head-shake 3.9>1.5 on Linux, movement's WIP; no push since 08f522ec, nothing for CI to fix |
-| 1 Dec 03:00 | release | ⚠ drifted | 2m | Nothing shipped: release skill restored (cfd04c96d); 300 s timeout too short to gate and deploy 16 commits |
 
-ci 5/7 held · release 7/9 held
+ci 5/6 held · release 8/9 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✓ **holds**, 7 Dec 21:45: Master 4/4 green; milestone 6 done (launcher.yml now scripts, proven twice, builds within 3 KB); push.yml off Node 20; signal 8.5 min only because a slow Ubuntu mirror held the launcher's apt 12 min
+… **running**, 8 Dec 21:00: Master green, 7/8 = 88% (the red: v0.1.31's Windows compile, fixed upstream); launcher.yml and release.yml off Node 20 (d48fca939), branch-proven warm, packages within 8 KB; msvc-dev-cmd is the last Node 20 annotation; signal 1.9 min
 
-greenRate: 100 · signalMinutes: 8.5 · runnerMinutes: 97 · red: none
+greenRate: 88 · signalMinutes: 1.9 · runnerMinutes: 168 · red: none
 
 Last session (7 Dec 21:45):
 
@@ -628,13 +628,15 @@ Last session (7 Dec 21:45):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 7 Dec 03:27: terraverse v0.1.30 (the far land at flying speed: sprints 147 and 148 committed and shipped); no fixes needed
+✓ **holds**, 8 Dec 04:22: terraverse v0.1.31 (the far land, surveyed: sprint 149) and launcher v0.1.13 shipped; 2 fixes: TestFarCost on Windows, a terragen streams use-after-free behind intermittent slow-test segfaults
 
-shipped: terraverse@0.1.30 · held: none · fixes: 0 · decisions: Committed the developer's uncommitted sprint 147/148 far-view and terragen work (last edited 02:07, both plans log their phases done; built, TestFar/FarAhead/FarPalette/FarPass/FarRelief/Planetarium, test:hot and check:terragen 43/43 green) and shipped it (91db7af44, build.sh -j fix 3e2fd38ff), release:wait hit a GitHub HTTP 500 mid-build; re-ran it, no rebuild needed
+shipped: terraverse@0.1.31, launcher@0.1.13 · held: none · fixes: 2 · decisions: Committed the developer's uncommitted sprint 149 (far land surveyed) and sprint 150 phase 0 work, last edited 7 Dec 15:52, sprint 149 logged closed and seen in game (68676f1ed), Fixed a pre-existing heap use-after-free in terragen streams (makeChoice/joinOf branch pointers outliving their regions) that segfaulted the slow gate; land byte-identical (5aa30ca61), Shipped launcher 0.1.13 with no app change, only its new CI release scripts, to prove the scripted path (8810dbb14)
 
-Last session (7 Dec 03:27):
+Last session (8 Dec 04:23):
 
-> I shipped terraverse v0.1.30, "the far land at flying speed", and needed no fixes, so I reported tonight's run as **holds**. The only commits since v0.1.29 were CI work. The real change was uncommitted in the checkout: the sprint 147 and 148 work on the far view (`apps/game/src/client/views/game/far`, `far_globe_shader`, the new TestFarAhead). It also changes terragen to make columns faster (sphere, amplify, craters, the fixed-point CORDIC and log2, and how `Forest::choose` picks trees), and both plans claim the land comes out byte for byte the same. The files were last edited at 02:07, an hour before this run started, and a Claude session opened in this repo at 01:30 was still running. The sprint 148 plan logs phases 1–6 as done. The engine was already built from that tree. TestFar, TestFarAhead, TestFarPalette, TestFarPass, TestFarRelief and TestPlanetarium passed, and so did `bun test:hot` and `check:terragen` (43/43 columns agree, goldens unchanged). TestFarPass took 0.1 s, so its flight measure probably didn't run.
+> I shipped **terraverse v0.1.31** ("the far land, surveyed") and **launcher v0.1.13**, and reported the run as **holds**. The site hadn't changed since its 7 Dec deploy, so it didn't ship. No mod files changed either.
+>
+> The game's changes were the developer's uncommitted sprint 149 work plus phase 0 of sprint 150: the far view, new tests, and a stage split and insolation speed-up in terragen. The files were last edited 7 Dec at 15:52, and the sprint 149 plan says it closed and was seen clean in game. Before committing it (68676f1ed) I built it and ran all the far-view tests, `test:hot` and `check:terragen`; all passed, with 43/43 columns agreeing and the goldens unchanged.
 >
 > …
 <!-- /axon:controls -->

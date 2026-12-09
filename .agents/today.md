@@ -1,11 +1,11 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 7 Dec 21:45. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 8 Dec 21:39. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✓ | ci | holds | Master 4/4 green; milestone 6 done (launcher.yml now scripts, proven twice, builds within 3 KB); push.yml off Node 20; signal 8.5 min only because a slow Ubuntu mirror held the launcher's apt 12 min | 7 Dec 21:45 |
-| ✓ | release | holds | terraverse v0.1.30 (the far land at flying speed: sprints 147 and 148 committed and shipped); no fixes needed | 7 Dec 03:27 |
+| … | ci | running | Master green, 7/8 = 88% (the red: v0.1.31's Windows compile, fixed upstream); launcher.yml and release.yml off Node 20 (d48fca939), branch-proven warm, packages within 8 KB; msvc-dev-cmd is the last Node 20 annotation; signal 1.9 min | 8 Dec 21:00 |
+| ✓ | release | holds | terraverse v0.1.31 (the far land, surveyed: sprint 149) and launcher v0.1.13 shipped; 2 fixes: TestFarCost on Windows, a terragen streams use-after-free behind intermittent slow-test segfaults | 8 Dec 04:22 |
 
 ## Vitals
 
@@ -13,22 +13,22 @@ _Written by axon from `.agents/control` after every run, 7 Dec 21:45. Don't edit
 |---|---|---|---|---|
 | Test coverage | 85.6% | ▲ 0.4% better | apps/game/src/client 63.4% | 28 Nov 09:00 |
 | Errors | 15 | ▼ 3 better | apps/game/library/matter 4 | 28 Nov 09:00 |
-| Failing checks | 0 | ▼ 1 better | .github/workflows 0 | 7 Dec 21:44 |
+| Failing checks | 12.5 | ▼ 20.5 better | .github/workflows 12.5 | 8 Dec 21:39 |
 | Debt markers | 5 | ▼ 100 better | apps/game/src/client/app/shell/interface/src/game/inventory/CreativePanel.vue 1 | 28 Nov 14:16 |
-| Duration | 510s | ▼ 612s better | .github/workflows 510s | 7 Dec 21:44 |
+| Duration | 114s | ▼ 954s better | .github/workflows 114s | 8 Dec 21:39 |
 
 ## State
 
 **ci**
 
-- greenRate: 100
-- signalMinutes: 8.5
-- runnerMinutes: 97
+- greenRate: 88
+- signalMinutes: 1.9
+- runnerMinutes: 168
 - red: none
 
 **release**
 
-- shipped: terraverse@0.1.30
+- shipped: terraverse@0.1.31, launcher@0.1.13
 - held: none
-- fixes: 0
-- decisions: Committed the developer's uncommitted sprint 147/148 far-view and terragen work (last edited 02:07, both plans log their phases done; built, TestFar/FarAhead/FarPalette/FarPass/FarRelief/Planetarium, test:hot and check:terragen 43/43 green) and shipped it (91db7af44, build.sh -j fix 3e2fd38ff), release:wait hit a GitHub HTTP 500 mid-build; re-ran it, no rebuild needed
+- fixes: 2
+- decisions: Committed the developer's uncommitted sprint 149 (far land surveyed) and sprint 150 phase 0 work, last edited 7 Dec 15:52, sprint 149 logged closed and seen in game (68676f1ed), Fixed a pre-existing heap use-after-free in terragen streams (makeChoice/joinOf branch pointers outliving their regions) that segfaulted the slow gate; land byte-identical (5aa30ca61), Shipped launcher 0.1.13 with no app change, only its new CI release scripts, to prove the scripted path (8810dbb14)
