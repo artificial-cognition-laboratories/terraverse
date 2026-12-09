@@ -156,6 +156,21 @@ std::optional<std::ifstream> kept(const std::string &key, const char *kind)
 	return in;
 }
 
+// Another build's kept file or folder gone. Every process starting after a
+// build clears the same ones at once, so an entry can vanish under remove_all:
+// that's another doing the same work, and it goes again until it's gone.
+void sweep(const fs::path &path)
+{
+	for (;;) {
+		std::error_code failed;
+		fs::remove_all(path, failed);
+		if (!failed || !fs::exists(path))
+			return;
+		if (failed != std::errc::no_such_file_or_directory)
+			throw fs::filesystem_error("terragen: couldn't clear another build's kept land", path, failed);
+	}
+}
+
 } // namespace
 
 void keepGridsIn(const std::string &dir, const std::string &build, const std::string &grid_build, Keep keep)
@@ -170,7 +185,7 @@ void keepGridsIn(const std::string &dir, const std::string &build, const std::st
 	for (const fs::directory_entry &e : fs::directory_iterator(dir)) {
 		const std::string name = e.path().filename().string();
 		if (name.rfind(g_build + "-", 0) != 0 && name.rfind(g_grid_build + "-", 0) != 0)
-			fs::remove_all(e.path()); // another build's (a dev tree makes one per compile; a code's kept folder too)
+			sweep(e.path()); // another build's (a dev tree makes one per compile; a code's kept folder too)
 	}
 }
 
