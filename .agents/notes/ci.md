@@ -46,8 +46,11 @@
 - Every Linux job's first step is `apt-get update && install` from Ubuntu's mirrors, unpinned and uncached:
   usually 17 s, but 3.7 min (push/hot) and 14.0 min (launcher/linux: 53 MB at 66 kB/s from the Ubuntu archive) on
   2026-12-07 ~21:10. It's in the signal path.
-- Windows gotcha: ilammy/msvc-dev-cmd exports VCPKG_ROOT = Visual Studio's bundled vcpkg (registry from HEAD,
-  different ABI hashes). Our caches are built by the runner's C:\vcpkg (VCPKG_INSTALLATION_ROOT); configure.sh prefers it.
+- Windows: Visual Studio's environment comes from `apps/game/scripts/release/msvc-env.sh` (since 2026-12-09, was
+  ilammy/msvc-dev-cmd): vswhere, then cmd's `set` before and after `vcvarsall.bat x64`, the difference into
+  GITHUB_ENV, new PATH entries into GITHUB_PATH (written last-first to keep order); by hand it prints exports.
+  Gotcha: vcvarsall sets VCPKG_ROOT = Visual Studio's bundled vcpkg (registry from HEAD, different ABI hashes);
+  msvc-env.sh leaves it out, and configure.sh prefers the runner's C:\vcpkg (VCPKG_INSTALLATION_ROOT) anyway.
 - macOS: release.yml's `macos` job (since 2026-11-21; macos.yml deleted), on every push, dispatch and
   tag, **not published** (`publish` doesn't need it, so a red macOS never holds a release). macos-15
   arm64, vcpkg arm64-osx static (cache ~73 MB), CEF macosarm64, sccache.
@@ -76,6 +79,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-09 | 3/3 = 100% (12-09 03:21 to 21:30: v0.1.32's notes push and release, my push) | 1.8 min (2 pushes) | push fast 0.5, hot 1.8; release linux 10.8, windows 18.1 (engine 8.6 of it: 204 sccache misses after sprint 151; unit tests 4.5), macos 9.5 (v0.1.32); my branch proofs linux 11.4/11.1, windows 13.2/10.4 (engine 3.1, tests 2.6, package 2.5), macos 7.2/5.2 | none | 1/1 (v0.1.32 first try; action-gh-release@v3's first publish, green) | 104 (5 runs; ~60 of it my branch proofs) |
 | 2026-12-08 | 7/8 = 88% (12-08 03:08 to 21:38; the red: v0.1.31's first dispatch, Windows compile of TestFarCost (a POSIX timer), fixed upstream a70e79a9a by the release control, which cancelled Linux; the redo green; my master launcher run green) | 1.9 min (5 pushes) | push fast 0.5, hot 1.6; release linux 15.3, windows 16.9, macos 8.2 (v0.1.31); my branch proofs linux 14.1/11.8, windows 12.9/13.5, macos 5.2/4.7; launcher linux 3.1, windows 3.5 | none | 1/2 (v0.1.31 needed a second dispatch; launcher-v0.1.13 first try) | 168 (12 runs; ~75 of it my branch proofs) |
 | 2026-12-07 | 4/4 = 100% (12-06 22:12 to 12-07 21:44: v0.1.30's notes push and release, my push's push.yml and launcher.yml) | 8.5 min (2 pushes: 1.9, and mine 15.2, its last job launcher/linux waiting 12.3 min on apt; push.yml alone 1.8) | push fast 0.5, hot 1.8; release linux 12.1, windows 18.4, macos 9.3 (v0.1.30); launcher branch proof (Rust cache full hits): windows 3.4/2.9, linux 3.9/17.0 (14.0 of it apt); launcher master windows 4.0, linux 15.2 (12.3 apt) | none | 1/1 (v0.1.30 first try) | 97 (7 runs; 46 of it my branch proofs) |
 | 2026-12-06 | 3/3 = 100% (12-05 21:09 to 12-06 22:12: v0.1.29's release, its notes push, my milestone-6 push) | 1.7 min (2 pushes) | push fast 0.4, hot 1.7; release linux 12.4, windows 14.9, macos 6.8 (v0.1.29); branch proof warm: linux 12.4, windows 13.6, macos 3.6 | windows 49.8 on my first branch run (my bug: Visual Studio's vcpkg; see Log) | 1/1 (v0.1.29 first try) | 140 (6 runs; ~95 of it my two branch proofs) |
@@ -193,18 +197,22 @@ kind's median (the API doesn't say whether caches hit).
      48160490995 and 48163849813, every job green, sccache 100%, vcpkg 26 restored, packages within 8 KB of
      v0.1.31's. **action-gh-release@v3 runs only when publishing**: the next release (or launcher tag) is its
      first proof; v3 is a runtime-only change.
-   - [ ] **Next: ilammy/msvc-dev-cmd@v1**, the last annotation (Windows release job). No Node 24 release
-     upstream (last v1.13.0, 2024). Replace with a script (`apps/game/scripts/release/msvc-env.sh`): vswhere
-     finds Visual Studio, `cmd /c vcvarsall.bat x64 && set` dumps the environment, diff against the plain
-     one into `$GITHUB_ENV` (PATH into `$GITHUB_PATH`). Keep VCPKG_ROOT out of it (see the Map's gotcha:
-     configure.sh already prefers C:\vcpkg). Release-path change: branch dispatch twice, Windows sccache must
-     stay warm (the compiler path is in sccache's key: same VS, same path, should hit).
+   - [x] 2026-12-09: ilammy/msvc-dev-cmd replaced by `apps/game/scripts/release/msvc-env.sh` (see Log).
+     Branch runs 48404277514 and 48407205544: every job green, Windows sccache 1080/1 then 1081/0, no annotation,
+     packages within 1 KB of v0.1.32's. action-gh-release@v3 proven by v0.1.32's publish.
+   Done 2026-12-09: no job carries the Node 20 annotation.
+8. **(current) Windows release job under 10 min warm.** Done when: a release's (or branch proof's) Windows job,
+   with sccache over 95%, takes under 10 min. Now 10.4-13.2 min on branch proofs, 18.1 on v0.1.32 (cold-ish
+   engine). Where it goes (warm): engine 3.1, unit tests 2.6, package 2.5, configure 0.7, UI 0.4, terra, caches.
+   - [ ] **Next:** Package is 2.5 min every run, warm or not: read package-windows.sh's log by step (likely
+     zstd level or copying CEF); then unit tests (three modules through cmd one at a time, plus terragen's and
+     hot tests: run them in parallel as engine.sh does on Linux?). Tests are the testing owner's: speed how they
+     run, not what runs. Release-path change: two branch dispatches as usual.
 
 ## Open
 - (2026-12-06) The 29-min Windows job of 12-05 was one sample: v0.1.29's was 14.9 min, linux 12.4. Closed; watch.
-- Ubuntu's apt mirrors: slow all evening 2026-12-07 for the launcher's webkit set (~53 MB, three runs: 14.0, 12.3 min),
-  fast for push/hot's small set. Check release/linux's apt step next run. If it recurs, cache the .debs (e.g. awalsh128/cache-apt-pkgs-action)
-  or bake the packages into a container image; measure before choosing.
+- Ubuntu's apt mirrors: slow all evening 2026-12-07 for the launcher's webkit set (~53 MB, 14.0, 12.3 min). 2026-12-09:
+  release/linux's apt 19 s, fine. Only act if it recurs (cache the .debs, or a container image; measure first).
 - Release reliability now counts game releases by their dispatched version (`release vX`), since tags
   are made by publish and no longer push-trigger runs; 0/0 in the old measure was blind.
 
@@ -235,6 +243,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-09: Master green on arrival (2/2, v0.1.32 first try, action-gh-release@v3's first publish green) and after (3/3). Milestone 7 done: msvc-dev-cmd replaced by apps/game/scripts/release/msvc-env.sh, branch-proven twice (48404277514, 48407205544: green, sccache 100%, packages within 1 KB), no Node 20 annotation anywhere; master push green. Previous run's "lost" in axon was the daemon stopping, not CI. New milestone 8: Windows release job under 10 min warm. Next: why Package takes 2.5 min.
 - 2026-12-08: Master green on arrival (6/7 = 86%: v0.1.31's first dispatch red on a Windows TestFarCost compile, fixed upstream by the release control). Milestone 7: launcher.yml and release.yml on Node 24 actions (d48fca939), branch-proven (launcher 48160485737; release 48160490995, 48163849813: green, warm, packages within 8 KB). Only msvc-dev-cmd's annotation is left. One sccache "1 error" in the second release run (1200 hits), not chased: watch. Next: replace msvc-dev-cmd with a script.
 - 2026-12-07: Master green on arrival and after (2/2, v0.1.30 first try). Milestone 6 done: launcher.yml's logic is scripts in apps/launcher/scripts/ci/, sign-manifest.sh signs launcher.json too; branch runs 47918649317 and 47919810905 green on every job, full Rust cache hits, builds within 3 KB of launcher-v0.1.12's. Started milestone 7: push.yml on checkout@v7 (run 47918744821, annotation gone). Ubuntu's apt mirror was slow (14 min for 53 MB): watch. Next: launcher.yml and release.yml on checkout@v7.
 - 2026-12-06: Master green on arrival (2/2) and after (3/3). Milestone 6: release.yml's steps became scripts (configure.sh for all three platforms, build-engine.sh with error listing everywhere, unit-tests.sh, smoke-linux.sh, sign-manifest.sh, notes.sh; terra's `bun run check`), 158 YAML lines → calls. First branch run green but Windows cold (49.8 min): msvc-dev-cmd sets VCPKG_ROOT to Visual Studio's own vcpkg and the script preferred it; fixed (ffc601304), deleted the branch's bad vcpkg cache, second run warm everywhere (vcpkg 26 restored, sccache 100% Windows, 99.9% Linux), packages within 4 KB of v0.1.29's. Put macOS on hold (the developer's 11-30 word; question asked). Next: launcher.yml's scripts, then checkout@v5.
@@ -253,7 +262,6 @@ Over the next few sessions we want to get everything setup properly to allow mac
 - 2026-11-21: Official mods publish with each release (milestone 0, the developer's direction): terra reads TERRA_TOKEN (556ceb2b), publish-mods.ts and the mods job, which publish needs (91e750e4); a changed, unbumped mod fails a tag. macOS moved into release.yml, non-publishing (38b395f5), macos.yml gone. ci:status miscounted superseded cancels (a07919e6). Branch runs 44949973289 and 44950944032 green on every platform, packages within 2 KB of master's. Milestone 1 held (green streak 7). Green rate 33% to 88%.
 - 2026-11-20: The hierarchy move broke master in 8 places (terra, launcher, ops.h gen, two publish key paths, terragen on gcc-12 and clang-cl, winresource.rc, the deleted official-mods server folder, manifest.ts, gate.sh); fixed one CI round at a time, green at 9c412f43. Smoke boot is one script for all platforms (2d28a08f). Cache keys fixed (stale since the move) with an ABI-safe vcpkg fallback; macOS boots a world headless in CI (milestone 2 step 3). My first commit swept in a staged deletion (restored b6d9f331). Green rate 60% → 33% over the window (all red from the move), now green.
 - 2026-11-19: Master red again (sprint 119 + registry). Fixed Linux Package (builtin/ gone), verified by local package + smoke boot. Windows terra failure undiagnosed: GitHub's API unreachable all session; 00c128d6's run not watched. Green rate 69% → 60%.
-- 2026-11-17: First session. Fixed red master: the launcher test `leaves_the_appimage_behind` assumed ':'-separated path lists and failed on Windows; it is now `#[cfg(unix)]`. Baseline green rate: 43%.
 - 2026-11-18: Master red since 05ec8cb6, fixed through five layers (gitignored terra sources, release's path filter, terra on Windows, cxxabi.h, sprint 116's red tests skipped by name); 4 green in a row since. CI's unit tests honour skip.txt. `bun ci:status` (milestone 3 done). macOS from nothing to green on a dispatch run: compiles, links, unit tests pass, warm 3.6 min. Green rate 43% → 69%.
 ## Questions for the developer
 
