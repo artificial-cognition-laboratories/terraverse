@@ -85,6 +85,7 @@ public:
 		// the coarse tiles built when there's nothing else to build, kept (order::forehand: TileCache::Opts::hold)
 		std::vector<TileKey> forehand;
 		bool boxes = false; // each tile's Relief and corners made (Result: the GPU's boxes), and only its plants meshed
+		bool bake = false;  // what the world's code decides made once with the world model (Generator::bake)
 	};
 	explicit Workers(const Opts &o);
 	~Workers();

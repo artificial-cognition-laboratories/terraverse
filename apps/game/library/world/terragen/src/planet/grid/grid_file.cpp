@@ -4,6 +4,7 @@
 #include "library/world/terragen/src/planet/grid/grid.h"
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <functional>
 #include <mutex>
 #include <optional>
@@ -25,9 +26,12 @@ namespace fs = std::filesystem;
 namespace {
 
 constexpr size_t GRID_SIZE = 1376;
+// what the files kept besides grids hold (river levels, atlas extents): bumped with their layout
+constexpr int KEPT_FORMAT = 1;
 
 std::mutex g_lock;
 std::string g_dir, g_build, g_grid_build;
+bool g_land = false; // the land kept too (loadKept)
 
 struct Writer
 {
@@ -154,17 +158,19 @@ std::optional<std::ifstream> kept(const std::string &key, const char *kind)
 
 } // namespace
 
-void keepGridsIn(const std::string &dir, const std::string &build, const std::string &grid_build)
+void keepGridsIn(const std::string &dir, const std::string &build, const std::string &grid_build, Keep keep)
 {
 	std::lock_guard<std::mutex> hold(g_lock);
 	g_dir = dir;
-	g_build = build;
-	g_grid_build = "g" + grid_build; // (never a build's name)
+	g_land = keep == Keep::Land;
+	// (a release's builds are "stable", so a kept file's layout is in its name too: a grid's size, the rest's format)
+	g_build = build + "." + std::to_string(KEPT_FORMAT);
+	g_grid_build = "g" + grid_build + "." + std::to_string(GRID_SIZE); // (never a build's name)
 	fs::create_directories(dir);
 	for (const fs::directory_entry &e : fs::directory_iterator(dir)) {
 		const std::string name = e.path().filename().string();
 		if (name.rfind(g_build + "-", 0) != 0 && name.rfind(g_grid_build + "-", 0) != 0)
-			fs::remove(e.path()); // another build's (a dev tree makes one per compile)
+			fs::remove_all(e.path()); // another build's (a dev tree makes one per compile; a code's kept folder too)
 	}
 }
 
@@ -210,6 +216,70 @@ void saveAtlasExtents(const std::string &code, const std::vector<int64_t> &exten
 	if (g_dir.empty())
 		return;
 	keep(code, ".atlas", [&](Writer &io) { field(io, extents); });
+}
+
+namespace {
+
+// A code's kept folder, and what a kept blob begins with (the code and its name: another code with its hash, or a
+// stray file, is made again over it)
+fs::path keptFolder(const std::string &code)
+{
+	std::lock_guard<std::mutex> hold(g_lock);
+	return g_dir.empty() || !g_land ? fs::path() : fs::path(g_dir) / (g_build + "-" + std::to_string(std::hash<std::string>{}(code)) + ".kept");
+}
+std::string keptHeader(const std::string &code, const std::string &name) { return "TFK1 " + code + " " + name + "\n"; }
+
+} // namespace
+
+std::optional<std::string> loadKept(const std::string &code, const std::string &name)
+{
+	const fs::path folder = keptFolder(code);
+	if (folder.empty())
+		return std::nullopt;
+	std::ifstream in(folder / name, std::ios::binary);
+	if (!in)
+		return std::nullopt;
+	std::string all((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	const std::string header = keptHeader(code, name);
+	if (all.compare(0, header.size(), header) != 0)
+		return std::nullopt;
+	return all.substr(header.size());
+}
+
+bool keptExists(const std::string &code, const std::string &name)
+{
+	const fs::path folder = keptFolder(code);
+	std::error_code e;
+	return !folder.empty() && fs::exists(folder / name, e);
+}
+
+void saveKept(const std::string &code, const std::string &name, const std::string &bytes)
+{
+	const fs::path folder = keptFolder(code);
+	if (folder.empty())
+		return;
+	const fs::path file = folder / name;
+	fs::create_directories(file.parent_path());
+	fs::path part = file;
+	static const unsigned process = std::random_device{}();
+	part += "." + std::to_string(process) + "." + std::to_string(std::hash<std::thread::id>{}(std::this_thread::get_id()));
+	{
+		std::ofstream out(part, std::ios::binary);
+		const std::string header = keptHeader(code, name);
+		out.write(header.data(), (std::streamsize)header.size());
+		out.write(bytes.data(), (std::streamsize)bytes.size());
+		if (!out)
+			throw std::runtime_error("terragen: couldn't write a kept " + name + " to " + part.string());
+	}
+	std::error_code failed;
+	fs::rename(part, file, failed);
+	if (!failed)
+		return;
+	std::error_code gone;
+	fs::remove(part, gone);
+	// (Windows refuses while another has it open: it's kept already then, and the same)
+	if (!fs::exists(file))
+		throw std::runtime_error("terragen: couldn't keep " + file.string() + ": " + failed.message());
 }
 
 } // namespace terragen

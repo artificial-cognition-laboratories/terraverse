@@ -68,7 +68,9 @@ public:
 		// these, hidden under the near world). None: every tile's built.
 		std::function<bool(const TileKey &)> near;
 		// Its planet's coarse levels made with whatever time the workers have, and kept (order::forehand: sprint 147,
-		// the whole planet there to stand in from the first look anywhere): the game's own far view.
+		// the whole planet there to stand in from the first look anywhere), and what its code decides made once before
+		// the first tile (Generator::bake: sprint 151): the game's own far view. (Not the Planetarium's: a drafted
+		// code changes as its settings are dragged.)
 		bool forehand = false;
 	};
 	explicit Tiles(const Opts &opts);

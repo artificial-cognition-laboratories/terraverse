@@ -44,7 +44,7 @@ public:
 	using Result = Workers::Result;
 
 	explicit Crew(const Workers::Opts &o) :
-		m_atlas(o.atlas), m_body(o.body), m_horizon(o.horizon), m_palette(o.palette), m_tiling(o.tiling), m_boxes(o.boxes),
+		m_atlas(o.atlas), m_body(o.body), m_horizon(o.horizon), m_palette(o.palette), m_tiling(o.tiling), m_boxes(o.boxes), m_bake(o.bake),
 		m_forehand(o.forehand), m_forehand_most(std::max(1u, o.threads / 2)),
 		m_cache({ /* root */ porting::path_cache, /* horizon */ o.horizon, /* atlas */ o.atlas, /* body */ o.body,
 				/* cap */ TileCache::CAP_BYTES, /* hold */ o.forehand.empty() ? INT32_MAX : o.forehand.back().level })
@@ -258,6 +258,7 @@ private:
 	const Palette m_palette;
 	const Tiling m_tiling;
 	const bool m_boxes;
+	const bool m_bake;
 	const std::vector<TileKey> m_forehand; // coarsest first
 	const unsigned m_forehand_most;        // built at once, most
 	size_t m_forehand_at = 0;              // the next to look at (those before it kept, or being built)
@@ -274,7 +275,9 @@ private:
 		std::call_once(m_made, [&] {
 			TF_ZONE("Far tile: world model");
 			try {
-				m_generator = std::make_unique<Generator>(m_horizon, m_atlas, m_body, m_cache.dir() + DIR_DELIM "shapes");
+				m_generator = std::make_unique<Generator>(m_horizon, m_atlas, m_body, m_cache.plants());
+				if (m_bake)
+					m_generator->bake();
 			} catch (const std::exception &e) {
 				throw BaseException(std::string("the world can't be built from the server's data: ") + e.what());
 			}

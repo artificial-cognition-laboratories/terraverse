@@ -6,6 +6,7 @@
 #pragma once
 
 #include "library/world/terragen/src/land/streams/streams.h"
+#include "library/world/terragen/src/base/memory.h"
 #include <algorithm>
 #include <array>
 #include <future>
@@ -176,6 +177,48 @@ struct Streams::Region
 {
 	std::unordered_map<uint64_t, std::vector<const Branch *>> cubes; // in each, by its node's i, j, l
 	std::vector<std::shared_ptr<const Branch>> keep;                 // what they point to
+	size_t bytes = 0; // what it holds, as counted() said (memory.h)
+
+	Region() = default;
+	Region(const Region &) = delete;
+	Region &operator=(const Region &) = delete;
+	~Region() { memory::held(memory::Owner::RiverRegions, -(int64_t)bytes, bytes ? -1 : 0); }
+	// finished: what it holds worked out and said (a branch two regions share counted in each)
+	void counted()
+	{
+		bytes = sizeof(Region);
+		for (const auto &[key, in] : cubes)
+			bytes += sizeof(key) + sizeof(in) + in.capacity() * sizeof(const Branch *) + 2 * sizeof(void *);
+		for (const std::shared_ptr<const Branch> &b : keep)
+			bytes += sizeof(Branch) + 2 * sizeof(void *) + b->pts.capacity() * sizeof(V) + (b->bed.capacity() + b->width.capacity()) * sizeof(int64_t);
+		memory::held(memory::Owner::RiverRegions, (int64_t)bytes, 1);
+	}
+};
+
+// A page of the coarse lattice (sprint 151): PAGE² of its nodes on one face, each the land the coarse levels left
+// there (Coarse) and the surface it was cut from; made whole by one thread, kept, never changed
+struct Streams::Page
+{
+	static constexpr int64_t PAGE = 64;
+	struct Node
+	{
+		int64_t top = 0;
+		Coarse c;
+	};
+	int64_t i0 = 0, j0 = 0, w = 0, h = 0; // its first node's, and how many across and down
+	std::vector<Node> nodes;               // j fastest
+	size_t bytes = 0;
+
+	Page() = default;
+	Page(const Page &) = delete;
+	Page &operator=(const Page &) = delete;
+	~Page() { memory::held(memory::Owner::RiverLattice, -(int64_t)bytes, bytes ? -1 : 0); }
+	const Node &at(int64_t i, int64_t j) const { return nodes[(size_t)((i - i0) * h + (j - j0))]; }
+	void counted()
+	{
+		bytes = sizeof(Page) + nodes.capacity() * sizeof(Node);
+		memory::held(memory::Owner::RiverLattice, (int64_t)bytes, 1);
+	}
 };
 
 struct Streams::Kept
@@ -211,6 +254,18 @@ struct Streams::Kept
 	// each cell's runs near enough to cut the land round it
 	std::vector<std::vector<const Branch *>> rings;
 	std::unique_ptr<std::once_flag[]> ringed;
+	// the coarse lattice's pages (streams_coarse.cpp): one maker each (the rest wait on its future)
+	struct Pages
+	{
+		std::mutex lock;
+		struct Entry
+		{
+			std::shared_future<std::shared_ptr<const Page>> made;
+			uint64_t asked;
+		};
+		std::unordered_map<uint64_t, Entry> made;
+		uint64_t tick = 0;
+	} pages;
 };
 
 namespace streams {

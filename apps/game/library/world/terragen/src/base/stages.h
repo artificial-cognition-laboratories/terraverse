@@ -38,6 +38,7 @@ enum class Stage : uint8_t {
 	StreamsRings, // the runs round a cell, gathered the first time (level 0)
 	StreamsIndex, // a region of a level's index, built the first time it's read
 	StreamsGrow,  // a branch grown the first time it's asked for (nodes, choices, areas: its walk)
+	StreamsKept,  // a region read from what's kept (or looked for and not there)
 	Strata,
 	Soil,
 	Count
@@ -45,7 +46,7 @@ enum class Stage : uint8_t {
 
 constexpr const char *NAMES[(int)Stage::Count] = {
 	"ground", "column", "terrain", "surface", "smooth", "landforms", "detail", "volcanic", "dunes", "delta", "hardness",
-	"spot", "streams carve", "streams lattice", "streams under", "streams rings", "streams index", "streams grow", "strata", "soil",
+	"spot", "streams carve", "streams lattice", "streams under", "streams rings", "streams index", "streams grow", "streams kept", "strata", "soil",
 };
 
 // What's counted without being timed: lookups, to set against the misses (the

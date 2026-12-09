@@ -148,12 +148,16 @@ static OptionList allowed_options;
 #include "library/world/terragen/src/base/progress.h"
 #include "library/world/terragen/src/base/parallel.h"
 #include <filesystem>
+#include "library/world/terragen/src/base/memory.h"
+#include "library/trace/owned.h"
 #include "src/shared/platform/online/local.h"
 // Terraverse: built planet grids kept between runs, named by what they're
 // built from; the river levels and atlas layouts by all terragen's sources
 static void keepTerrainGrids()
 {
-	terragen::keepGridsIn(porting::path_cache + DIR_DELIM + "grids", terragen::TERRAGEN_SOURCES, terragen::GRID_SOURCES);
+	terragen::keepGridsIn(porting::path_cache + DIR_DELIM + "grids", terragen::TERRAGEN_SOURCES, terragen::GRID_SOURCES, terragen::Keep::Land);
+	// what terragen holds, in the debugger's Memory tab
+	terragen::memory::setReport([](const char *name, uint64_t bytes, uint64_t count) { trace::owned(name, bytes, count); });
 	// where a world's making spent its time, a line in the log
 	terragen::setMakingReport([](const std::string &code, const terragen::Making &m) {
 		actionstream << "terragen: " << code << " " << terragen::breakdown(m) << std::endl;

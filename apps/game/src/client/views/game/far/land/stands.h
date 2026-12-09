@@ -72,6 +72,11 @@ public:
 	// the square). What a coarse tile averages: one voxel there is many trees, and growing each kind at each site
 	// it meets across a continent was minutes of work.
 	Footprint footprintOf(int lineage, float height) const;
+	// Every tree lineage's reference shape grown and kept (a world's species, made once: they were an eighth of a
+	// standing load, grown as tiles met them, sprint 151), on the machine's cores; `done` told each one finished
+	void bake(const std::function<void()> &done) const;
+	// How many bake() grows: the world's tree lineages
+	size_t trees() const;
 
 private:
 	// A plant as whole-block voxels from its foot's floor (x and z from its middle), and its colours
@@ -102,6 +107,7 @@ private:
 	// a / b, rounded down (a voxel's index)
 	static int64_t down(int64_t a, int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 	float referenceHeight(int lineage) const; // blocks: its tree's at an even site
+	bool isTree(int lineage) const;           // a canopy's or an understory's: stood at tree spots
 	Shape made(uint32_t id, bool tree) const;
 	std::optional<Shape> kept(uint32_t id, bool tree) const;
 	void keep(uint32_t id, bool tree, const Shape &shape) const;

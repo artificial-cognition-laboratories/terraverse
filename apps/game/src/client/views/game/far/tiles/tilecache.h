@@ -26,8 +26,12 @@
 */
 namespace far {
 
-// The hash of the sources a far tile is built from (generated: src/CMakeLists.txt)
+// The hash of the sources a far tile is built from (generated: src/CMakeLists.txt); in a release, "stable": a
+// release keeps its tiles by FAR_FORMAT and the world alone, so the next release reads them (sprint 151)
 extern const char FAR_SOURCES[];
+// What a built tile holds, and how it looks: bumped whenever a change shows in a tile, never otherwise, so kept
+// tiles (and their plants' shapes) outlive releases. TestFarFormat pins it to the tiles a small planet builds.
+constexpr int FAR_FORMAT = 1;
 
 class TileCache
 {
@@ -60,9 +64,13 @@ private:
 
 	std::string m_base; // every world's
 	std::string m_dir;  // this one's
+	std::string m_plants;
 public:
 	// Where its world's tiles are kept (named by what they're built from, and the world).
 	const std::string &dir() const { return m_dir; }
+	// Where its world's plants' shapes are kept: by what they're built from and the world's code alone (not the
+	// horizon's block ids), never swept (Stands::bake makes them all once, sprint 151)
+	const std::string &plants() const { return m_plants; }
 private:
 	uintmax_t m_cap;
 	s32 m_hold;

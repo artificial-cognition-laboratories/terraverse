@@ -29,7 +29,7 @@ Tiles::Tiles(const Opts &o) :
 	m_tiling(o.atlas.body(o.body)),
 	m_ahead(o.forehand ? order::forehand(m_tiling) : std::vector<TileKey>{}),
 	m_workers(std::make_unique<Workers>(Workers::Opts{ /* atlas */ m_atlas, /* body */ o.body, /* horizon */ m_horizon,
-			/* palette */ o.palette, /* tiling */ m_tiling, /* threads */ o.threads, /* forehand */ m_ahead, /* boxes */ o.boxes })), // (made with or without a card: a test measures them)
+			/* palette */ o.palette, /* tiling */ m_tiling, /* threads */ o.threads, /* forehand */ m_ahead, /* boxes */ o.boxes, /* bake */ o.forehand })), // (made with or without a card: a test measures them)
 	m_coarse(std::make_unique<terragen::Step>(o.horizon.code, "coarse planet", (int64_t)m_tiling.roots().size())),
 	m_own(o.budget ? nullptr : std::make_unique<Budget>(o.shared)),
 	m_budget(o.budget ? *o.budget : *m_own),

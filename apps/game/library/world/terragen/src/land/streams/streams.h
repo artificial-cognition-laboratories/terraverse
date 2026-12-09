@@ -90,12 +90,17 @@ public:
 	// cell's scale under it; falling downstream, none under a lake or the sea
 	int64_t floor(int32_t c) const { return m_floor[(size_t)c]; }
 	int levels() const { return (int)m_spacing.size() - 1; }
+	// The whole planet's regions of levels 1..`upto` made (read or built) and kept, on the machine's cores: what a
+	// code decides, worked out once (sprint 151). `done` told each region finished. How many: regions(upto)
+	void bake(int upto, const std::function<void()> &done) const;
+	size_t regions(int upto) const;
 	// its own, of every Streams made: what the threads' caches know it by
 	uint64_t owner() const { return m_owner; }
 	int64_t spacing(int level) const { return m_spacing[(size_t)level]; } // blocks
 
 	struct Kept;
 	struct Region; // (streams_detail.h)
+	struct Page;   // a page of the coarse lattice (streams_detail.h)
 	// regions held while branches in them are read: a thread's own few may
 	// drop one as a read under it fetches others (sprint 150)
 	using Held = std::vector<std::shared_ptr<const Region>>;
@@ -119,6 +124,11 @@ private:
 	// them, and the lowest bed that cut it (the land, where none did)
 	Coarse coarseAt(const Place &p, int64_t above) const;
 	Coarse coarseExact(const Place &p) const; // a node's
+	// the lattice's page holding node i, j of a face: this thread's last few, else the kept ones, else read from
+	// what's kept on disk, else made and kept (sprint 151)
+	const Page &pageOf(int face, int64_t i, int64_t j) const;
+	std::shared_ptr<const Page> fetchPage(int face, int64_t pi, int64_t pj) const;
+	std::shared_ptr<Page> makePage(int face, int64_t pi, int64_t pj) const;
 	struct Carving
 	{
 		int64_t above;                 // the land before, blocks (fixed)
@@ -162,7 +172,10 @@ private:
 	// for a caller keeping the branches past another read)
 	const std::vector<const Branch *> &around(int level, int64_t ci, int64_t cj, int64_t cl, Held *held = nullptr) const;
 	std::shared_ptr<const Region> fetch(int level, int64_t ri, int64_t rj, int64_t rl) const;
-	std::shared_ptr<const Region> build(int level, int64_t ri, int64_t rj, int64_t rl) const;
+	std::shared_ptr<Region> build(int level, int64_t ri, int64_t rj, int64_t rl) const;
+	// a region read from what's kept (loadKept), else built and kept (streams_kept.cpp; sprint 151)
+	std::shared_ptr<const Region> made(int level, int64_t ri, int64_t rj, int64_t rl) const;
+	bool keptRegion(int level, int64_t ri, int64_t rj, int64_t rl) const; // there to be read
 	// A level's work in passes, each built a tile of TILE³ cubes at once into a
 	// flat array by one thread, never changed after, reading only earlier
 	// passes and coarser levels (streams_tiles.cpp; sprint 141, phase 9)

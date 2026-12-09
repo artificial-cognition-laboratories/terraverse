@@ -5,6 +5,7 @@
 #include "library/world/terragen/src/out/worlds.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/land/stands.h"
+#include "library/world/terragen/src/base/progress.h"
 #include "src/client/views/game/far/land/survey.h"
 #include "src/server/world/generate/place/terra_flora.h"
 #include "src/shared/map/map.h"
@@ -132,6 +133,14 @@ constexpr float BUILT_WITHIN = 0.5f;
 // Levels this fine read every cell: the near world's hand-over, built where the eye's slow (at a flight's speed it's
 // coarser), and held to the world's own trunks (check:far)
 constexpr s32 READ_WHOLE = 0;
+
+void Generator::bake() const
+{
+	if (!m_world->code().processes.life || m_horizon.content.leaf == CONTENT_IGNORE)
+		return; // (nothing grows)
+	terragen::Step step(m_horizon.code, "plants' shapes", (int64_t)m_stands->trees());
+	m_stands->bake([&] { step.advance(); });
+}
 
 Tile Generator::made(const TileKey &key, Made how) const
 {

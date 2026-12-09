@@ -130,6 +130,11 @@ public:
 	// loosely (survey.h), its trees averaged as a coarser tile's. It stands in
 	// till the tile itself is built.
 	Tile sketch(const TileKey &key) const;
+	// The world's plant species made once, before any tile needs them (Stands::bake): told to the world's making as
+	// its step "plants' shapes", each kept from another session or grown now. (Rivers aren't baked here: kept as
+	// they're first visited, Streams::made; the whole planet's coarse levels made ahead saved a first visit 3%,
+	// for 11 s and 30 000 files at radius 100k: sprint 151)
+	void bake() const;
 
 	// The top solid block of an atlas cell's column, or the liquid's surface if that's higher.
 	s32 surfaceAt(const planet::Atlas::Cell &cell) const;

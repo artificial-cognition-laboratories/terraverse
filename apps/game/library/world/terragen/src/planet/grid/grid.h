@@ -125,7 +125,10 @@ std::shared_ptr<const Grid> watchErosion(const WorldCode &code, const std::funct
 // but changed sources may not reach it the same way), the others are removed. Grids go by `grid_build` instead, what they're
 // built from (GRID_SOURCES), so changing how a column's read keeps them. Not
 // called: nothing is kept (tools, tests of terragen alone).
-void keepGridsIn(const std::string &dir, const std::string &build, const std::string &grid_build);
+// What's kept: grids (and the atlas's extents, the river levels) alone, or the land a code decides too (loadKept:
+// its river regions; the game's, sprint 151). terragen's own tests keep grids alone, so they build the land they test.
+enum class Keep { Grids, Land };
+void keepGridsIn(const std::string &dir, const std::string &build, const std::string &grid_build, Keep keep = Keep::Grids);
 // The hash of the sources grids are built from (generated: terragen/CMakeLists.txt)
 extern const char GRID_SOURCES[];
 // The hash of all terragen's sources (generated: terragen/CMakeLists.txt)
@@ -134,6 +137,12 @@ extern const char TERRAGEN_SOURCES[];
 // probes a region), kept beside the grids by its code; none if not kept
 std::optional<std::vector<int64_t>> loadAtlasExtents(const std::string &code);
 void saveAtlasExtents(const std::string &code, const std::vector<int64_t> &extents);
+// What a world's code decides, made once and kept by name beside its grid (a river region: sprint 151), by the
+// whole build as the atlas's are; none if it isn't kept, or nothing is. Any thread, no lock held while reading
+// or writing. Kept for good: what a code decides never changes.
+std::optional<std::string> loadKept(const std::string &code, const std::string &name);
+void saveKept(const std::string &code, const std::string &name, const std::string &bytes);
+bool keptExists(const std::string &code, const std::string &name);
 
 // Every cell, lowest first (level with level: lower index first).
 std::vector<int32_t> lowestFirst(const std::vector<fix> &height);

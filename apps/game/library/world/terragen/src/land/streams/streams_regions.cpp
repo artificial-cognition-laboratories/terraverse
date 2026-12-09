@@ -180,7 +180,7 @@ std::shared_ptr<const Streams::Region> Streams::fetch(int level, int64_t ri, int
 	}
 	if (mine) {
 		try {
-			building.set_value(build(level, ri, rj, rl));
+			building.set_value(made(level, ri, rj, rl));
 		} catch (...) {
 			building.set_exception(std::current_exception());
 			std::lock_guard<std::mutex> hold(regions.lock);
@@ -189,14 +189,15 @@ std::shared_ptr<const Streams::Region> Streams::fetch(int level, int64_t ri, int
 	}
 	// (not ours and not done: build its edges' tiles no one has begun beside
 	// its builder, rather than wait idle)
-	if (!mine && built.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+	// (one being read from what's kept needs no help)
+	if (!mine && built.wait_for(std::chrono::seconds(0)) != std::future_status::ready && !keptRegion(level, ri, rj, rl)) {
 		constexpr int64_t SPAN = BLOCK * REGION / TILE;
 		prepare(level, Pass::Edges, ri * SPAN, rj * SPAN, rl * SPAN, -1, SPAN);
 	}
 	return built.get();
 }
 
-std::shared_ptr<const Streams::Region> Streams::build(int level, int64_t ri, int64_t rj, int64_t rl) const
+std::shared_ptr<Streams::Region> Streams::build(int level, int64_t ri, int64_t rj, int64_t rl) const
 {
 	const stages::Timer timer(stages::Stage::StreamsIndex);
 	const int64_t S = m_spacing[(size_t)level] << SUB;

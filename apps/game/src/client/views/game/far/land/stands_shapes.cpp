@@ -12,6 +12,7 @@
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/log.h"
 #include "library/trace/trace.h"
+#include "library/world/terragen/src/base/parallel.h"
 #include <algorithm>
 #include <cstring>
 #include <fstream>
@@ -62,6 +63,33 @@ Stands::Footprint Stands::footprintOf(int lineage, float height) const
 	const float k = height / reference.second;
 	return { (s32)std::lround(reference.first.area * k * k), reference.first.low * k, reference.first.high * k, reference.first.leaf };
 }
+size_t Stands::trees() const
+{
+	size_t n = 0;
+	for (size_t l = 0; l < o.forest.all().size(); l++)
+		n += isTree((int)l);
+	return n;
+}
+
+void Stands::bake(const std::function<void()> &done) const
+{
+	std::vector<int> trees;
+	for (size_t l = 0; l < o.forest.all().size(); l++)
+		if (isTree((int)l))
+			trees.push_back((int)l);
+	terragen::parallelFor((int32_t)trees.size(), [&](int32_t k) {
+		footprintOf(trees[(size_t)k], referenceHeight(trees[(size_t)k]));
+		done();
+	});
+}
+
+bool Stands::isTree(int lineage) const
+{
+	// (as the forest files it: by its own height gene)
+	const flora::Forest::Layer layer = flora::Forest::layerOf(o.forest.all()[(size_t)lineage].genes[(int)flora::Gene::Height]);
+	return layer == flora::Forest::Layer::Canopy || layer == flora::Forest::Layer::Understory;
+}
+
 float Stands::referenceHeight(int lineage) const
 {
 	return std::max(1.f, (float)flora::traits(o.forest.all()[lineage], flora::Site{}).gene(flora::Gene::Height) / terragen::ONE);

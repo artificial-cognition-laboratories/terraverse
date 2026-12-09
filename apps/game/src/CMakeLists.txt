@@ -473,17 +473,21 @@ file(GLOB_RECURSE far_tile_SRCS
 	"${GAME_DIR}/src/client/views/game/far/tiles/tiling.*" "${GAME_DIR}/src/client/views/game/far/tiles/tilecache.*")
 list(SORT far_tile_SRCS)
 file(WRITE "${PROJECT_BINARY_DIR}/far_sources.txt" "${far_tile_SRCS}")
+# (whether this is a release, for the hashes below: rewritten only when it changes, so they run again then)
+file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/stable.txt" CONTENT "${TERRAVERSE_VERSION}")
 add_custom_command(
 	OUTPUT "${PROJECT_BINARY_DIR}/far_sources.cpp"
 	COMMAND ${CMAKE_COMMAND}
 	-D "GRID_SRCS_FILE=${PROJECT_BINARY_DIR}/far_sources.txt"
 	-D "TEMPLATE=${GAME_DIR}/src/client/views/game/far/far_sources.cpp.in"
 	-D "OUTPUT=${PROJECT_BINARY_DIR}/far_sources.cpp"
+	-D "STABLE=${TERRAVERSE_VERSION}"
 	-P "${CMAKE_SOURCE_DIR}/cmake/Modules/HashGridSources.cmake"
 	DEPENDS
 		${far_tile_SRCS}
 		"${GAME_DIR}/src/client/views/game/far/far_sources.cpp.in"
-		"${CMAKE_SOURCE_DIR}/cmake/Modules/HashGridSources.cmake")
+		"${CMAKE_SOURCE_DIR}/cmake/Modules/HashGridSources.cmake"
+		"${PROJECT_BINARY_DIR}/stable.txt")
 add_subdirectory(${GAME_DIR}/src/shared/platform/release ${CMAKE_CURRENT_BINARY_DIR}/release)
 add_subdirectory(${GAME_DIR}/src/shared/platform/home ${CMAKE_CURRENT_BINARY_DIR}/home)
 add_subdirectory(${GAME_DIR}/library/world/planet ${CMAKE_CURRENT_BINARY_DIR}/planet)

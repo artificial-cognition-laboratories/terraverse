@@ -10,6 +10,12 @@ foreach(P ${GRID_SRCS})
 	string(APPEND ALL "${H}")
 endforeach()
 string(SHA256 SOURCES_SHA256 "${ALL}")
+# A release (STABLE: its tag) names what it keeps "stable" instead: what's kept outlives the release, and
+# stays right by what names it besides (a world code's version, a file's format; sprint 151). A dev tree
+# keeps the hash, so land changed before its code's version is bumped is never read stale.
+if(STABLE)
+	set(SOURCES_SHA256 "stable")
+endif()
 
 # (written only if it changed: the hash holds when a column's read changes)
 configure_file("${TEMPLATE}" "${OUTPUT}")

@@ -30,6 +30,7 @@ const Stage STAGES[] = {
 	{ "climate", "Setting the climate", { "crust and climate" }, 0.35, false },
 	{ "erosion", "Wearing the land", { "erosion", "lakes and rivers", "geology" }, 0.15, false },
 	{ "rivers", "Tracing the rivers", { "rivers' runs", "channels", "river levels" }, 4.8, true },
+	{ "plants", "Growing the plants", { "plants' shapes" }, 1.5, false },
 	{ "planet", "Seeing it from orbit", { "coarse planet" }, 6.8, false },
 };
 

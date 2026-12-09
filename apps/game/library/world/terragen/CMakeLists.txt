@@ -4,6 +4,7 @@
 # menu preview and its own tests (tests/) all link it as a
 # static library, so a change here rebuilds terragen and relinks, never more.
 set(terragen_SRCS
+	${CMAKE_CURRENT_SOURCE_DIR}/src/base/memory.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/base/lattice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/base/noise.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/base/parallel.cpp
@@ -27,6 +28,7 @@ set(terragen_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_coarse.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_grow.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_regions.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_kept.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_tiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/under/soil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/under/strata.cpp
@@ -62,7 +64,7 @@ set(terragen_SRCS
 # (the drainage land, soil, cover, the preview, the atlas). A kept grid is
 # named by their hash, so a change to how columns are read keeps the planets
 # already worked out (grid_file.cpp); anything else here works them out again.
-set(terragen_sampling stages.cpp streams.cpp streams_coarse.cpp streams_grow.cpp streams_regions.cpp streams_tiles.cpp amplify_field.cpp lattice.cpp warp.cpp river_line.cpp soil.cpp vegetation.cpp preview.cpp atlas.cpp progress.cpp)
+set(terragen_sampling memory.cpp stages.cpp streams.cpp streams_coarse.cpp streams_grow.cpp streams_regions.cpp streams_kept.cpp streams_tiles.cpp amplify_field.cpp lattice.cpp warp.cpp river_line.cpp soil.cpp vegetation.cpp preview.cpp atlas.cpp progress.cpp)
 # (with fixed and the system model: what a code decides goes through them too)
 file(GLOB_RECURSE terragen_headers "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h" "${GAME_DIR}/library/fixed/*.h" "${GAME_DIR}/library/space/system/*.h")
 file(GLOB terragen_below "${GAME_DIR}/library/fixed/*.cpp" "${GAME_DIR}/library/space/system/*.cpp")
@@ -78,17 +80,21 @@ endforeach()
 # (sorted: a list's order mustn't change the hash)
 list(SORT terragen_grid_SRCS)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/terragen_grid_sources.txt" "${terragen_grid_SRCS}") # (a list in -D would split the command)
+# (whether this is a release, for the hashes below: rewritten only when it changes, so they run again then)
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/stable.txt" CONTENT "${TERRAVERSE_VERSION}")
 add_custom_command(
 	OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/terragen_grid_sources.cpp"
 	COMMAND ${CMAKE_COMMAND}
 	-D "GRID_SRCS_FILE=${CMAKE_CURRENT_BINARY_DIR}/terragen_grid_sources.txt"
 	-D "TEMPLATE=${CMAKE_CURRENT_SOURCE_DIR}/src/grid_sources.cpp.in"
 	-D "OUTPUT=${CMAKE_CURRENT_BINARY_DIR}/terragen_grid_sources.cpp"
+	-D "STABLE=${TERRAVERSE_VERSION}"
 	-P "${GAME_DIR}/cmake/Modules/HashGridSources.cmake"
 	DEPENDS
 		${terragen_grid_SRCS}
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/grid_sources.cpp.in"
-		"${GAME_DIR}/cmake/Modules/HashGridSources.cmake")
+		"${GAME_DIR}/cmake/Modules/HashGridSources.cmake"
+		"${CMAKE_CURRENT_BINARY_DIR}/stable.txt")
 # And of all terragen: what a world model's kept river levels and atlas
 # layouts are named by (anything outside it may change and keep them)
 file(GLOB_RECURSE terragen_all_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h" ${terragen_below} "${GAME_DIR}/library/fixed/*.h" "${GAME_DIR}/library/space/system/*.h")
@@ -100,11 +106,13 @@ add_custom_command(
 	-D "GRID_SRCS_FILE=${CMAKE_CURRENT_BINARY_DIR}/terragen_sources.txt"
 	-D "TEMPLATE=${CMAKE_CURRENT_SOURCE_DIR}/src/terragen_sources.cpp.in"
 	-D "OUTPUT=${CMAKE_CURRENT_BINARY_DIR}/terragen_sources.cpp"
+	-D "STABLE=${TERRAVERSE_VERSION}"
 	-P "${GAME_DIR}/cmake/Modules/HashGridSources.cmake"
 	DEPENDS
 		${terragen_all_SRCS}
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/terragen_sources.cpp.in"
-		"${GAME_DIR}/cmake/Modules/HashGridSources.cmake")
+		"${GAME_DIR}/cmake/Modules/HashGridSources.cmake"
+		"${CMAKE_CURRENT_BINARY_DIR}/stable.txt")
 
 find_package(Threads REQUIRED)
 add_library(terragen STATIC

@@ -54,7 +54,7 @@ TileCache::TileCache(const Opts &o) :
 	const planet::Atlas &atlas = o.atlas;
 	const int body = o.body;
 	const fs::path base = fs::path(o.root) / "far";
-	const std::string sources = std::string(FAR_SOURCES).substr(0, 16);
+	const std::string sources = "f" + std::to_string(FAR_FORMAT) + "-" + std::string(FAR_SOURCES).substr(0, 16);
 	// what decides the tiles besides the sources: the horizon as it's sent,
 	// and where the body lies on the atlas
 	NetworkPacket pkt(0, 0, 0);
@@ -64,11 +64,15 @@ TileCache::TileCache(const Opts &o) :
 	m_base = base.string();
 	m_dir = (base / sources / hex(world)).string();
 	fs::create_directories(m_dir);
+	const fs::path plants = fs::path(o.root) / "far-plants";
+	m_plants = (plants / sources / hex(fnv(atlas.body(body).code()))).string();
+	fs::create_directories(m_plants);
 	TF_ZONE("Far view: old builds' tiles removed");
 	// (another build's tiles are another generation's: never read again)
-	for (const fs::directory_entry &e : fs::directory_iterator(base))
-		if (e.path().filename().string() != sources)
-			fs::remove_all(e.path());
+	for (const fs::path &kept : { base, plants })
+		for (const fs::directory_entry &e : fs::directory_iterator(kept))
+			if (e.path().filename().string() != sources)
+				fs::remove_all(e.path());
 }
 
 std::string TileCache::path(const TileKey &key) const
