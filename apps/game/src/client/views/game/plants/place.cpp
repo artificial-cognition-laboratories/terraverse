@@ -20,8 +20,6 @@ const float SUNK = 1.f / 16; // nodes a small plant's stem stands into the groun
 // Where under a plant its floor's read, of its node (0..1 each way): round its middle, the lowest of them
 const float UNDER[][2] = { { 0.5f, 0.5f }, { 0.35f, 0.35f }, { 0.65f, 0.35f }, { 0.35f, 0.65f }, { 0.65f, 0.65f } };
 
-core::matrix4 standing(const sprig::Sprig &s, float floor);
-
 } // namespace
 
 std::vector<Standing> Place::block(v3s16 bp, const std::vector<std::pair<v3s16, sprig::Sprig>> &plants, const blocks::Around &around) const
@@ -110,10 +108,6 @@ float Place::floorOf(const blocks::Around &around, v3s16 foot, const sprig::Spri
 	return floor - SUNK;
 }
 
-namespace {
-
-// From its mesh (blocks from its foot's floor, before it's turned) to node units round its foot node's centre:
-// mirrored, then turned a quarter at a time ((x, z) → (−z, x)), on its floor (nodes over its foot node's floor)
 core::matrix4 standing(const sprig::Sprig &s, float floor)
 {
 	const auto turned = [&](v3f c) {
@@ -131,7 +125,5 @@ core::matrix4 standing(const sprig::Sprig &s, float floor)
 	m.setTranslation(v3f(0, -0.5f + floor, 0));
 	return m;
 }
-
-} // namespace
 
 } // namespace plants

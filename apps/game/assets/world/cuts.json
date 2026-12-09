@@ -1,24 +1,8 @@
 {
-	"note": "Cutting (sprint 123): what a tool peels off a block. `tools`: each cutting tool's item definition (as hand.json's) and the groups of blocks it cuts. `woods`: each block that's cut, as the wood its members are; placed, a member is that wood's timber (core:timber_<wood>, drawn with `tiles`), cut at sixteenths, to be cut again. `forms`: what can be cut, each in standard sizes, a box of sixteenths: along the grain (up to 64: a member longer than a block is cut from a log of several), across it, in from the face; every size divides a block, so nothing's left between them. `offcut`: what's left when no member fits, an item per wood (core:offcut_<wood>), one for each `cells` sixteenths of it. Every form × size × wood is an item: core:<form>_<size>_<wood>. TEMP(2026-11-23): faces drawn as flat colour until the asset tools draw them.",
+	"note": "Cutting (sprint 123): what a tool peels off a block. `tools`: each form of tool that cuts (forms.json: an item says its form) and the groups of blocks it cuts. `woods`: each block that's cut, as the wood its members are; placed, a member is that wood's timber (core:timber_<wood>, drawn with `tiles`), cut at sixteenths, to be cut again. `forms`: what can be cut, each in standard sizes, a box of sixteenths: along the grain (up to 64: a member longer than a block is cut from a log of several), across it, in from the face; every size divides a block, so nothing's left between them. `offcut`: what's left when no member fits, an item per wood (core:offcut_<wood>), one for each `cells` sixteenths of it. Every form × size × wood is an item: core:<form>_<size>_<wood>. TEMP(2026-11-23): faces drawn as flat colour until the asset tools draw them.",
 	"tools": {
-		"core:axe": {
-			"cuts": ["tree", "timber"],
-			"item": {
-				"type": "tool",
-				"description": "Axe",
-				"inventory_image": "[fill:16x16:0,0:#00000000^[fill:2x13:7,3:#7a5530^[fill:7x5:3,1:#9aa0a8^[fill:2x3:3,2:#cfd3d8",
-				"wield_image": "[fill:16x16:0,0:#00000000^[fill:2x13:7,3:#7a5530^[fill:7x5:3,1:#9aa0a8^[fill:2x3:3,2:#cfd3d8",
-				"tool_capabilities": {
-					"full_punch_interval": 0.6,
-					"groupcaps": {
-						"choppy": { "times": { "1": 0.6, "2": 0.4, "3": 0.25 }, "uses": 0 },
-						"snappy": { "times": { "3": 0.2 }, "uses": 0 }
-					},
-					"max_drop_level": 1,
-					"damage_groups": { "fleshy": 4 }
-				}
-			}
-		}
+		"axe": { "cuts": ["log", "timber"] },
+		"saw": { "cuts": ["log", "timber"] }
 	},
 	"woods": {
 		"core:log": { "id": "oak", "tiles": ["tf_goodvibes_oak_log_top.png", "tf_goodvibes_oak_log_top.png", "tf_goodvibes_oak_log.png"], "name": "Oak", "colour": "#a0743f" },

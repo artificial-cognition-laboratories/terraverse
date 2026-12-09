@@ -2,6 +2,7 @@ import { err } from "../../../errors"
 import type { ManifestMod } from "../../../terra"
 import type { RunningT } from "../../running"
 import { checks } from "../checks"
+import { arms, type ChargeRow } from "./arms"
 import type { MediaT } from "./media"
 
 /** One block as the engine is sent it. */
@@ -12,6 +13,8 @@ export type BlockRow = {
     readonly tiles: readonly string[]
     readonly matter: string
     readonly share: number
+    /** What it goes off with when it's set off (sprint 154); null for a block that doesn't. */
+    readonly charge: ChargeRow | null
 }
 
 type BlocksOpts = {
@@ -54,7 +57,7 @@ export function Blocks(opts: BlocksOpts) {
         if (Reflect.get(def, "on") !== undefined) checks.unwired("a block's handlers (on)")
         const description: unknown = Reflect.get(def, "description") ?? describe(name)
         if (typeof description !== "string" || description === "") throw err("ARGUMENT_INVALID", { detail: `${name}: description is what players see it called` })
-        return { name: name, description: description, tiles: tiles(mod, texture), matter: matter, share: share }
+        return { name: name, description: description, tiles: tiles(mod, texture), matter: matter, share: share, charge: arms.charge(name, def) }
     }
 
     function tiles(mod: ManifestMod, texture: unknown): string[] {

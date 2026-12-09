@@ -25,4 +25,7 @@ Block block(const std::string &name, const Json::Value &def);
 // An item that isn't a block: the hand ("" with "type": "none"), or a thing.
 ItemDefinition item(const std::string &name, const Json::Value &def);
 
+// A table's field that must be there: throws std::invalid_argument saying `where` has none.
+const Json::Value &need(const Json::Value &v, const char *field, const std::string &where);
+
 } // namespace defs

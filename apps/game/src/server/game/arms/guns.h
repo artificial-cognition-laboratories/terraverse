@@ -1,0 +1,75 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#pragma once
+
+#include "library/base/irr_v3d.h"
+#include <chrono>
+#include <map>
+#include <optional>
+#include <random>
+#include <string>
+
+class PlayerSAO;
+class RemotePlayer;
+class Server;
+struct ItemStack;
+
+namespace arms {
+
+class Shots;
+class Effects;
+struct Gun;
+struct Table;
+
+/*
+	Guns in players' hands (sprint 154): a shot asked for (the dig button, the client's aim) fired if the gun
+	held is loaded and it's been long enough since the last; a reload asked for takes the gun's time, then
+	fills it from the rounds they carry. What's loaded is the gun's own (its item's metadata), so it keeps it
+	in a chest. What they hold is told to their HUD ("arms.held") as it changes.
+*/
+class Guns
+{
+public:
+	struct Opts
+	{
+		Server *server;
+		const Table &table;
+		Shots &shots;
+		Effects &effects;
+	};
+	explicit Guns(Opts o) : o(o) {}
+
+	// A shot along `dir`, if the gun they hold may fire.
+	void fire(PlayerSAO &who, v3f dir);
+	// The gun they hold loaded, its reload time from now.
+	void reload(PlayerSAO &who);
+	// Every gun there is, to a player as they join ("arms").
+	void tell(RemotePlayer *player) const;
+	// Reloads finished, and what each holds told to them if it's changed.
+	void step();
+
+private:
+	using Clock = std::chrono::steady_clock;
+	struct Reloading
+	{
+		Clock::time_point done;
+		u16 slot; // the hotbar slot of the gun being loaded: changing it stops loading
+	};
+	// The gun they hold, and its stack; none if it isn't one.
+	std::optional<std::pair<const Gun *, ItemStack>> held(PlayerSAO &who) const;
+	// Rounds of `round` they carry.
+	u32 carried(PlayerSAO &who, const std::string &round) const;
+	// Their gun loaded from what they carry.
+	void load(PlayerSAO &who);
+	// What they hold, for their HUD.
+	std::string shown(PlayerSAO &who) const;
+
+	Opts o;
+	std::map<std::string, Clock::time_point> m_fired;     // each player's last shot
+	std::map<std::string, Reloading> m_reloading;
+	std::map<std::string, std::string> m_shown;           // what each was last told
+	std::mt19937 m_random{ std::random_device{}() };      // where each shot strays
+};
+
+} // namespace arms

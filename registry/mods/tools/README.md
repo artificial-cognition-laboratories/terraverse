@@ -1,9 +1,13 @@
 # @terraverse/tools
 
-The first tools, drawn from what they are: each is a `shape` of real materials (`art.material`),
-and its icon comes from the shape. The test of the shape and art API.
+The tools, drawn from what they are: each is a `shape` of real materials (`art.material`), and its
+icon comes from the shape. Each says its `form`, and does what that form does, whatever it's made of
+(the engine's `assets/world/forms.json`).
 
 - **Flint axe:** an oak haft, a knapped flint head, a rawhide lashing.
-- **Bronze pickaxe:** an oak haft, a bronze head, a rawhide lashing.
+- **The iron set:** axe, pickaxe, shovel, longsword, shortsword and saw: oak hafts and grips, forged
+  iron heads and blades, blackened iron collars and guards.
 
-They exist, show and stack. Cutting and digging by tool × material aren't wired yet.
+An axe chops a standing tree down and cuts logs; a saw cuts logs; a shovel digs loose ground. A
+pickaxe and the swords swing and do no more yet, and every material works alike until breaking is
+tool × material.

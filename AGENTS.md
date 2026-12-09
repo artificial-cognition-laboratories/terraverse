@@ -239,8 +239,9 @@ molecular chemistry, subdividing the whole world.
   never block counts. Weight never refuses a pickup; it slows you, down to a crawl, so dragging ore
   home is possible and slow. Hauling is built because it's faster: sled, handcart, animals in
   harness, boats, rails. The first cart must come early. Each era is a jump in what you can move, and
-  big geological deposits make a route worth engineering. Physical felled trees and winched logs are
-  later spectacle, never something the economy depends on.
+  big geological deposits make a route worth engineering. A tree is chopped until it snaps and
+  falls as physics (sprint 152), but where it comes to rest is decided: a log laid on the land, so the
+  economy never depends on Jolt behaving. Winched logs are later spectacle.
 - **Do it once, then hand it over.** Automation is two primitives: a *pattern* (a build or a run
   of processes recorded at a workplace) and a *route* (a journey recorded between workplaces). Whoever runs
   them, a worker, a machine or the player, is policy in a mod. Away from players a route runs
@@ -585,13 +586,15 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 8 Dec 21:39. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 9 Dec 21:31. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
-| 8 Dec 21:00 | ci | … running | 39m |  |
+| 9 Dec 21:00 | ci | ✓ holds | 32m | Master 3/3 green, signal 1.8 min; last Node 20 action gone (msvc-dev-cmd → msvc-env.sh, proven twice: Windows 10.4 min, sccache 100%, packages within 1 KB) |
+| 9 Dec 03:00 | release | … running | 18h32 |  |
+| 8 Dec 21:00 | ci | ✗ failed | 6h44 | lost: the daemon that started it stopped before it ended |
 | 8 Dec 03:00 | release | ✓ holds | 1h23 | terraverse v0.1.31 (the far land, surveyed: sprint 149) and launcher v0.1.13 shipped; 2 fixes: TestFarCost on Windows, a terragen streams use-after-free behind intermittent slow-test segfaults |
 | 7 Dec 21:00 | ci | ✓ holds | 45m | Master 4/4 green; milestone 6 done (launcher.yml now scripts, proven twice, builds within 3 KB); push.yml off Node 20; signal 8.5 min only because a slow Ubuntu mirror held the launcher's apt 12 min |
 | 7 Dec 03:00 | release | ✓ holds | 28m | terraverse v0.1.30 (the far land at flying speed: sprints 147 and 148 committed and shipped); no fixes needed |
@@ -604,23 +607,22 @@ _Written by axon from `.agents/control` after every run, 8 Dec 21:39. Don't edit
 | 3 Dec 21:00 | ci | ⚠ drifted | 1m | Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight |
 | 3 Dec 12:51 | release | ✓ holds | 1h00 | terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25 |
 | 3 Dec 03:00 | release | ✓ holds | 42m | terraverse v0.1.23 shipped (relay and hole-punching fix); staged terragen restructure left in checkout, unshipped |
-| 2 Dec 21:00 | ci | ✓ holds | 41s | Master green again (0% → 67%, latest of both workflows green) after movement's TestMoves fix; 17.8 min signal, 133 runner min/day |
-| 2 Dec 10:53 | release | ✓ holds | 2m | terraverse v0.1.22 published (tools mod published by hand); CI's TERRA_TOKEN account still needs the terraverse org |
-| 2 Dec 03:00 | release | ✗ needs-person | 22m | site shipped; terraverse v0.1.22 built green but unpublished: add TERRA_TOKEN secret, then re-run release.yml on v0.1.22 |
 
-ci 5/6 held · release 8/9 held
+ci 5/7 held · release 7/7 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-… **running**, 8 Dec 21:00: Master green, 7/8 = 88% (the red: v0.1.31's Windows compile, fixed upstream); launcher.yml and release.yml off Node 20 (d48fca939), branch-proven warm, packages within 8 KB; msvc-dev-cmd is the last Node 20 annotation; signal 1.9 min
+✓ **holds**, 9 Dec 21:31: Master 3/3 green, signal 1.8 min; last Node 20 action gone (msvc-dev-cmd → msvc-env.sh, proven twice: Windows 10.4 min, sccache 100%, packages within 1 KB)
 
-greenRate: 88 · signalMinutes: 1.9 · runnerMinutes: 168 · red: none
+greenRate: 100 · signalMinutes: 1.8 · runnerMinutes: 104 · red: none
 
-Last session (7 Dec 21:45):
+Last session (9 Dec 21:31):
 
-> I reported tonight's run as **holds**. Master was green when I arrived and is green now: 4/4 runs, with v0.1.30 published on its first try.
+> Master is green and tonight's change is on it. I reported **holds**: master 3/3 green, a push gets its answer in 1.8 minutes, and the last action still running on Node 20 is gone.
+>
+> Master was already green when I got here. v0.1.32 published on its first try, which is also the first real publish through `action-gh-release@v3`, so that upgrade is now proven. I replaced `ilammy/msvc-dev-cmd`, the last action carrying GitHub's Node 20 warning, with `apps/game/scripts/release/msvc-env.sh`. The script finds Visual Studio, compares cmd's environment before and after `vcvarsall.bat x64`, and passes the differences to later steps. It leaves out `VCPKG_ROOT`, because that one points at Visual Studio's own vcpkg and used to force a rebuild of every dependency. Run by hand from Git Bash, it prints `export` lines you can `eval`. I tried it twice on a branch first (runs 48404277514 and 48407205544). Every job passed, the Windows compile cache hit 100%, and the packages came out within 1 KB of v0.1.32's. I committed it to master as 299445989, and the push run on master passed. That finishes milestone 7: no job shows the Node 20 warning now.
 >
 > …
 
@@ -628,9 +630,9 @@ Last session (7 Dec 21:45):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 8 Dec 04:22: terraverse v0.1.31 (the far land, surveyed: sprint 149) and launcher v0.1.13 shipped; 2 fixes: TestFarCost on Windows, a terragen streams use-after-free behind intermittent slow-test segfaults
+… **running**, 9 Dec 03:00: terraverse v0.1.32 (the far land, kept: sprint 151 phases 1-3) shipped; 1 fix: a kept-land sweep race that aborted processes starting together after a rebuild
 
-shipped: terraverse@0.1.31, launcher@0.1.13 · held: none · fixes: 2 · decisions: Committed the developer's uncommitted sprint 149 (far land surveyed) and sprint 150 phase 0 work, last edited 7 Dec 15:52, sprint 149 logged closed and seen in game (68676f1ed), Fixed a pre-existing heap use-after-free in terragen streams (makeChoice/joinOf branch pointers outliving their regions) that segfaulted the slow gate; land byte-identical (5aa30ca61), Shipped launcher 0.1.13 with no app change, only its new CI release scripts, to prove the scripted path (8810dbb14)
+shipped: terraverse@0.1.32 · held: none · fixes: 1 · decisions: Committed the developer's uncommitted sprint 151 phases 1-3 (far tiles, plant shapes, river regions and lattice kept across releases; last edited 8 Dec 20:56, plan logs it measured and green) after build, test:hot, TestFar* and check:terragen 43/43 (410133860), Fixed a race in that work: processes starting together after a rebuild each remove_all the same stale kept folders and abort; sweep() tolerates entries vanishing (f87bad103)
 
 Last session (8 Dec 04:23):
 

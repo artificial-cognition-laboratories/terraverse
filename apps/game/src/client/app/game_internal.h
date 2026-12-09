@@ -10,8 +10,10 @@
 #include <optional>
 #include <vector>
 #include "src/client/views/game/camera.h"
+#include "src/client/world/cut/chopping.h"
 #include "src/client/world/cut/cutting.h"
 #include "src/client/world/dig/digging.h"
+#include "src/client/world/arms/firing.h"
 #include "src/client/world/session/client.h"
 #include "src/client/app/clientevent.h"
 #include "src/client/render/renderingengine.h"
@@ -339,7 +341,9 @@ private:
 #if USE_SHELL
 	std::unique_ptr<shell::Session> m_shell_session;
 	std::unique_ptr<dig::Digging> m_digging; // Terraverse: the shovel (sprint 124)
+	std::unique_ptr<arms::Firing> m_firing;  // Terraverse: guns, grenades, detonators (sprint 154)
 	std::unique_ptr<cut::Cutting> m_cutting; // Terraverse: F's cut menu, and what a dig would peel off (sprint 123)
+	std::unique_ptr<cut::Chopping> m_chopping; // Terraverse: an axe dug at a standing tree chops it (sprint 152)
 	// Terraverse: this world hosted for friends (src/online/host.h); null otherwise.
 	// Holds the server's socket handle, so it goes before the server does.
 	std::unique_ptr<online::Host> m_online_host;

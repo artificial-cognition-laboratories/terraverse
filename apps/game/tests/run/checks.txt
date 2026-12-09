@@ -12,3 +12,5 @@ atlas-debug
 atlas-dig
 window
 bodies
+fell
+arms

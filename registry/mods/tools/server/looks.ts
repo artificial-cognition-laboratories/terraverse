@@ -18,12 +18,21 @@ export const flint = art.material({
     pattern: { crystals: { size: 1.6, mix: 0.9 }, blotch: 0.2 },
 })
 
-export const bronze = art.material({
-    matter: "bronze",
-    base: ["#4a2a14", "#7a4c22", "#a86e34", "#cf9a52", "#ecc887"],
-    metal: 0.9,
+/** Forged iron: a blade, a head. Warm grey, as the game's stone leans warm. */
+export const iron = art.material({
+    matter: "iron",
+    base: ["#302f2c", "#46453f", "#605e56", "#7d7a6f", "#9b978a"],
+    metal: 0.85,
     rough: 0.35,
-    pattern: { blotch: 0.3 },
+    pattern: { blotch: 0.2 },
+})
+
+/** Blackened iron: the collar a head's socketed in, a sword's guard and pommel. */
+export const darkIron = art.material({
+    matter: "iron",
+    base: ["#232222", "#323130", "#43413e", "#57544f"],
+    metal: 0.7,
+    rough: 0.45,
 })
 
 /** Rawhide lashing. TEMP(2026-11-29): wood until there's a substance for hide. */

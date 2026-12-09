@@ -83,6 +83,8 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_levels.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_survey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_ground.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_fell.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_holding.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_peel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_scoop.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_shape.cpp

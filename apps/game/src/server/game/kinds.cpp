@@ -2,6 +2,7 @@
 // falling block were builtin/game/item_entity.lua and falling.lua; the machine's carrier
 // was builtin/game/world.lua's core:piece.
 #include "src/server/game/kinds.h"
+#include "src/server/game/arms/throws.h"
 
 #include "src/shared/game/objects/collision.h"
 #include "src/shared/base/exceptions.h"
@@ -570,6 +571,8 @@ std::unique_ptr<EntityKind> entityKind(const std::string &name)
 		return std::make_unique<Falling>();
 	if (name == "core:piece" || name == "tf_world:piece") // (machines saved before)
 		return std::make_unique<Piece>();
+	if (name == arms::Throws::KIND) // a grenade thrown (sprint 154)
+		return arms::Throws::thrown();
 	return nullptr;
 }
 

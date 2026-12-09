@@ -233,9 +233,13 @@
 	PROTOCOL VERSION 114 (Terraverse)
 		A catalogue part can be a jet (sprint 144): its definition ends with its thrust, when it's
 		one. Only 114 is accepted on either side.
+	PROTOCOL VERSIONS 115, 116 (Terraverse): sprint 145's, not written up here.
+	PROTOCOL VERSION 117 (Terraverse)
+		A machine's text is TFM8 (sprint 152): after its front, the crowns it carries (a felled
+		tree's: each one's sprig and its foot's node). Only 117 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 116;
+const u16 LATEST_PROTOCOL_VERSION = 117;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

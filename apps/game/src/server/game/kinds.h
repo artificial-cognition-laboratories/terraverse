@@ -4,6 +4,7 @@
 //   core:piece             a machine (src/workshop), its text kept as its state
 //   __builtin:item         something dropped, lying on the ground to be picked up
 //   __builtin:falling_node a block falling, which lands as a block
+//   core:thrown            a grenade thrown, its fuse burning (server/game/arms)
 //
 // The names are the ones worlds saved them under. An entity of any other name is kept
 // as it was saved, inert, and goes when it's punched.

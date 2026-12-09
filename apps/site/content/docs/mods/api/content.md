@@ -45,6 +45,7 @@ interface BlockDef {
     share?: number                        // 0–1: how much of the block is matter. default 1
     texture: TextureName | { top?: TextureName; bottom?: TextureName; sides: TextureName }
     sounds?: { place?: SoundName; break?: SoundName; step?: SoundName }
+    charge?: { joules: number }           // an explosive: what it releases when set off (see items, arms)
     on?: BlockHandlers
 }
 
@@ -280,7 +281,35 @@ interface ItemDef {
     description?: string   // what players see it called. default: from its name
     shape?: Shape          // what it is, solid: its icon is drawn from it
     icon?: Texture         // a picture of your own instead. default: art.icon(shape)
-    tool?: boolean         // held one at a time, listed with the tools. default false
+    tool?: boolean         // held one at a time, listed with the tools. default false, true with a form
+    form?: ToolForm        // the hand tool it is: "axe" | "saw" | "pickaxe" | "shovel" | "longsword" | "shortsword"
+    gun?: GunDef           // arms: one of these at most, and not with a form
+    grenade?: GrenadeDef
+    detonator?: { range: number }   // m: it sets off the charges its holder placed within this
+}
+
+interface ShotDef {
+    speed: number          // m/s leaving the muzzle
+    grams: number          // the bullet's mass
+    mm: number             // its diameter: how much the air slows it
+}
+
+interface GunDef extends ShotDef {
+    round: ItemName        // what it's loaded with, carried in the inventory
+    rate: number           // shots a second at most
+    auto?: boolean         // fires while held. default false: one a press
+    pellets?: number       // shots each fire: a shotgun's. default 1
+    spread?: number        // degrees they stray. default 0
+    magazine: number       // rounds it holds
+    reload: number         // s to load it
+}
+
+interface GrenadeDef {
+    fuse: number           // s from thrown to going off
+    joules: number         // what it releases
+    throw: number          // m/s it leaves the hand at
+    fragments?: number     // its casing, flown out as shots. default 0
+    fragment?: ShotDef
 }
 ```
 
@@ -291,9 +320,39 @@ content.items.create("tools:bronze_pickaxe", { shape: pickaxe })
 ```
 
 An item needs a shape, an icon or both. For now an item exists, shows and stacks, and is held as
-its icon, extruded. Coming from the same shape: the model in the hand, the item on the ground,
-and its mass, each part's volume by its substance's density. What a tool does is designed with
-crafting: an item as a form (axe, saw, rope) in a material.
+its shape. Coming from the same shape: the item on the ground, and its mass, each part's volume by
+its substance's density.
+
+An item is a form in a material. Give it a `form` and it does what that form does, whatever it's
+made of: an axe chops a standing tree down and cuts logs into planks and beams, a saw cuts logs,
+a shovel digs loose ground. A flint axe and an iron one fell the same tree:
+
+```ts
+content.items.create("tools:iron_axe", { description: "Iron axe", shape: axe, form: "axe" })
+```
+
+How well it does it, by its material, comes later; so does what a pickaxe and the swords do
+beyond swinging.
+
+### Arms
+
+The numbers are the mod's, what they do the engine's. A gun fires with the dig button and loads with
+R from the rounds carried; each shot is flown through the air, slowed by drag, pulled down, and does
+harm by the energy it still carries when it lands. A grenade is thrown with the dig button. A block
+with a `charge` is placed like any block, and a detonator sets off its holder's. A blast's pressure
+falls with distance as a real one's does: it cuts the ground (more when packed in by solid blocks),
+throws rubble, hurts and pushes players, breaks machines, and sets off charges close beside it.
+
+```ts
+content.items.create("arms:pistol", {
+    shape: pistol,
+    gun: { round: "arms:pistol_round", speed: 360, grams: 8, mm: 9, rate: 5, magazine: 15, reload: 1.6 },
+})
+content.blocks.create("arms:charge", { matter: "rubber", texture: putty, charge: { joules: 1.05e7 } })
+content.items.create("arms:detonator", { shape: detonator, detonator: { range: 120 } })
+```
+
+Bullets breaking what they hit comes later.
 
 ## biomes
 

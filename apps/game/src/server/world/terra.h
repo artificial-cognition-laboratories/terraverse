@@ -4,8 +4,11 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
+#include "src/server/game/arms/arms.h"
 #include "src/server/game/cut/cuts.h"
 #include "src/server/game/dig/digs.h"
+#include "src/server/game/fell/fell.h"
+#include "src/server/game/forms/forms.h"
 #include "library/matter/matter/matter.h"
 #include "library/space/system/system.h"
 #include "library/world/terragen/src/world.h"
@@ -34,8 +37,11 @@
 struct ServerTerra
 {
 	// cutting (sprint 123): what tools peel off blocks, and each player's chosen cut
+	std::unique_ptr<forms::Forms> forms; // what a hand tool is (sprint 152): before what asks a tool's form
 	std::unique_ptr<cut::Cuts> cuts;
 	std::unique_ptr<dig::Digs> digs; // the shovel (sprint 124)
+	std::unique_ptr<fell::Fell> fell; // chopping trees down (sprint 152): after cuts, whose logs it lays
+	std::unique_ptr<arms::Arms> arms; // guns, grenades, charges (sprint 154): booted once the mods have declared theirs
 	std::vector<std::unique_ptr<terragen::World>> worlds; // by body
 	std::unique_ptr<matter::Matter> matter;
 	// the rivers as the weather fills them (sprint 115): stepped by the

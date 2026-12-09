@@ -208,7 +208,9 @@ bool Game::startup(volatile std::sig_atomic_t *kill,
 		*g_shell, client, driver, guienv, m_hand, address });
 	{ const u64 at = trace::now(); trace::mark("world", "entered the world", at, at); } // the Memory tab's timeline
 	m_cutting = std::make_unique<cut::Cutting>(cut::Cutting::Opts{ client, m_shell_session->ui() });
+	m_chopping = std::make_unique<cut::Chopping>(cut::Chopping::Opts{ client, m_shell_session->ui() });
 	m_digging = std::make_unique<dig::Digging>(dig::Digging::Opts{ client, m_shell_session->ui() });
+	m_firing = std::make_unique<arms::Firing>(arms::Firing::Opts{ client, m_shell_session->ui() });
 	// the Planetarium, while shown, takes the mouse where the page doesn't;
 	// the keyboard only when its key opened it (a screen over it keeps its own)
 	input->capture([this](const SEvent &event) {
@@ -1334,6 +1336,8 @@ void Game::processKeyInput()
 #endif
 	} else if (wasKeyDown(KeyType::PLANETARIUM)) {
 		openPlanetarium();
+	} else if (!m_hand.out() && wasKeyDown(KeyType::TOOL_NEXT) && m_firing && m_firing->reload()) {
+		// Terraverse: a gun held loaded (R) (sprint 154)
 	} else if (!m_hand.out() && wasKeyDown(KeyType::TOOL_NEXT) && m_cutting &&
 			(isKeyDown(KeyType::AUX1) ? m_cutting->tip() : m_cutting->turn())) {
 		// Terraverse: a member held turned round the up (R), or tipped end over end (Shift+R) (sprint 123)
@@ -2105,6 +2109,9 @@ void Game::updateCameraOrientation(CameraOrientation *cam, float dtime)
 	if (input->isKeyDown(KeyType::CAMERA_PITCH_DOWN))
 		cam->camera_pitch += input->getAxisValue(KeyType::CAMERA_PITCH_DOWN) * rate;
 
+	if (m_firing) // Terraverse: a shot's recoil (sprint 154)
+		cam->camera_pitch -= m_firing->kick(dtime);
+
 	cam->camera_pitch = rangelim(cam->camera_pitch, -90, 90);
 }
 
@@ -2660,6 +2667,16 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 			camera_offset);
 	if (m_digging) // Terraverse: a shovel held down bores a cell at a time, evenly (sprint 124)
 		m_digging->swing(dtime);
+	// Terraverse: arms held take the dig button (sprint 154): a shot, a throw, a detonation; nothing's dug or punched
+	if (m_firing && m_firing->update(dtime, isKeyDown(KeyType::DIG) ? arms::Firing::Button::Down : arms::Firing::Button::Up,
+			camera_direction)) {
+		runData.pointed_old = pointed;
+		input->clearWasKeyPressed();
+		input->clearWasKeyReleased();
+		wasKeyDown(KeyType::DIG);
+		wasKeyDown(KeyType::PLACE);
+		return;
+	}
 
 	// Terraverse: machines are pointed at by what they're built of, not by
 	// a box round them (sprint 69): through the box's empty corners, what's
@@ -5715,7 +5732,8 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 				m_repeat_dig_time - runData.dig_time_complete);
 
 		// Terraverse: a cut chosen, the cut's asked for where they aim, nothing predicted (sprint 123)
-		if (m_cutting && m_cutting->take(pointed)) {
+		if (m_chopping && m_chopping->take(pointed)) { // Terraverse: an axe at a standing tree, a bite of it (sprint 152)
+		} else if (m_cutting && m_cutting->take(pointed)) {
 		} else if (m_digging && m_digging->take(pointed)) { // Terraverse: a scoop, with a shovel (sprint 124)
 		} else if (false) { // TEMP(2026-12-01): no whole-node dig, until the new digging
 			if (features.node_dig_prediction == "air") {

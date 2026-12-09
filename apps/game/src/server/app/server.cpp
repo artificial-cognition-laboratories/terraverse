@@ -893,6 +893,9 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		// Terraverse: machines move by physics, then the environment steps (sprint 57)
 		if (m_workshop)
 			{ TF_ZONE("Server: machines"); m_workshop->step(dtime); }
+		// Terraverse: felled trees pushed over, and laid as logs where they rest (sprint 152)
+		if (terra().fell)
+			{ TF_ZONE("Server: felled trees"); terra().fell->felled.step(this, dtime); }
 		// Terraverse: what that pressed into loose ground, and how it slides (sprint 84)
 		if (m_piles)
 			pressGround(dtime);
@@ -923,6 +926,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		{ TF_ZONE("Server: planet"); terraStepPlanet(this, dtime); }
 		{ TF_ZONE("Server: weather"); terraStepWeather(this, dtime); }
 		{ TF_ZONE("Server: players"); terraStepPlayers(this, dtime); }
+		if (m_terra->arms) { TF_ZONE("Server: arms"); m_terra->arms->guns.step(); } // reloads done, ammunition shown (sprint 154)
 		{ TF_ZONE("Server: matter"); terraStepMatter(this, dtime); }
 		// Terraverse: the shore's smoothed ground holds water as a fill (sprint 81; sprint
 		// 119: was tf_world's on_generated)
@@ -1209,6 +1213,10 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		bool disable_single_change_sending = false;
 		if(m_unsent_map_edit_queue.size() >= 4)
 			disable_single_change_sending = true;
+		// Terraverse: busy, a change is still sent to whoever's as near as they reach (sprint 152): a bore
+		// digs 5 nodes from their eyes, and a step of it is a dozen changes; past Luanti's 5 from their feet
+		// the block was sent again whole, as the block queue got to it, seconds later
+		constexpr float BUSY_NEAR = 16, NEAR = 30; // nodes
 
 		const auto event_count = m_unsent_map_edit_queue.size();
 		m_map_edit_event_counter->increment(event_count);
@@ -1233,13 +1241,13 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 			case MEET_SWAPNODE:
 				prof.add("MEET_ADDNODE", 1);
 				sendAddNode(event->p, event->n, &far_players,
-						disable_single_change_sending ? 5 : 30,
+						disable_single_change_sending ? BUSY_NEAR : NEAR,
 						event->type == MEET_ADDNODE);
 				break;
 			case MEET_REMOVENODE:
 				prof.add("MEET_REMOVENODE", 1);
 				sendRemoveNode(event->p, &far_players,
-						disable_single_change_sending ? 5 : 30);
+						disable_single_change_sending ? BUSY_NEAR : NEAR);
 				break;
 			case MEET_BLOCK_NODE_METADATA_CHANGED: {
 				prof.add("MEET_BLOCK_NODE_METADATA_CHANGED", 1);
@@ -1256,11 +1264,11 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 			}
 			case MEET_SHAPE:
 				prof.add("MEET_SHAPE", 1);
-				sendShape(event->p, &far_players, disable_single_change_sending ? 5 : 30);
+				sendShape(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
 				break;
 			case MEET_FILL:
 				prof.add("MEET_FILL", 1);
-				sendFill(event->p, &far_players, disable_single_change_sending ? 5 : 30);
+				sendFill(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
 				break;
 			case MEET_OTHER:
 				prof.add("MEET_OTHER", 1);
@@ -2808,6 +2816,11 @@ void Server::sendNodeChangePkt(NetworkPacket &pkt, v3s16 block_pos,
 	float maxd = far_d_nodes * BS;
 	std::vector<session_t> clients = m_clients.getClientIDs();
 	ClientInterface::AutoLock clientlock(m_clients);
+	// Terraverse: a change on its block's channel goes after the block, so it's sent while the block's on its way
+	// too (sprint 152). Unsent till the block was acknowledged, a dug block was sent again whole for every cell
+	// dug while it travelled, and the client only acknowledges a block once it's decoded it: seconds, digging
+	const bool after_block = clientCommandFactoryTable[pkt.getCommand()].channel ==
+			clientCommandFactoryTable[TOCLIENT_BLOCKDATA].channel;
 
 	for (session_t client_id : clients) {
 		RemoteClient *client = m_clients.lockedGetClientNoEx(client_id);
@@ -2818,7 +2831,8 @@ void Server::sendNodeChangePkt(NetworkPacket &pkt, v3s16 block_pos,
 		PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 
 		// If player is far away, only set modified blocks not sent
-		if (!client->isBlockSent(block_pos) || (sao &&
+		const bool has = client->isBlockSent(block_pos) || (after_block && client->isBlockSending(block_pos));
+		if (!has || (sao &&
 				sao->getBasePosition().getDistanceFrom(p) > maxd)) {
 			if (far_players)
 				far_players->emplace(client_id);

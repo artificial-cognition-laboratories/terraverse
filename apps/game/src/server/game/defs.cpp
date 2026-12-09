@@ -549,4 +549,11 @@ ItemDefinition item(const std::string &name, const Json::Value &def)
 	return d;
 }
 
+const Json::Value &need(const Json::Value &v, const char *field, const std::string &where)
+{
+	if (!v.isObject() || !v.isMember(field))
+		throw std::invalid_argument(where + " has no " + field);
+	return v[field];
+}
+
 } // namespace defs

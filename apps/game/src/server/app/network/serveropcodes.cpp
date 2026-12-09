@@ -166,8 +166,8 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	null_command_factory, // 0x1E
 	null_command_factory, // 0x1F
 	{ "TOCLIENT_BLOCKDATA",                2, true }, // 0x20
-	{ "TOCLIENT_ADDNODE",                  0, true }, // 0x21
-	{ "TOCLIENT_REMOVENODE",               0, true }, // 0x22
+	{ "TOCLIENT_ADDNODE",                  2, true }, // 0x21 Terraverse: on TOCLIENT_BLOCKDATA's channel, after its block (sprint 152)
+	{ "TOCLIENT_REMOVENODE",               2, true }, // 0x22 Terraverse: the same
 	null_command_factory, // 0x23
 	null_command_factory, // 0x24
 	null_command_factory, // 0x25
@@ -223,7 +223,7 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_UPDATE_PLAYER_LIST",       0, true }, // 0x56
 	null_command_factory, // 0x57
 	null_command_factory, // 0x58
-	{ "TOCLIENT_NODEMETA_CHANGED",         0, true }, // 0x59
+	{ "TOCLIENT_NODEMETA_CHANGED",         2, true }, // 0x59 Terraverse: after TOCLIENT_ADDNODE's (sprint 152)
 	{ "TOCLIENT_SET_SUN",                  0, true }, // 0x5a
 	{ "TOCLIENT_SET_MOON",                 0, true }, // 0x5b
 	{ "TOCLIENT_SET_STARS",                0, true }, // 0x5c
@@ -241,11 +241,11 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	null_command_factory, // 0x68 (Terraverse's TOCLIENT_PLANET, gone)
 	{ "TOCLIENT_ATLAS",                    2, true }, // 0x69 Terraverse: on the window's channel, so it comes first
 	{ "TOCLIENT_WINDOW",                   2, true }, // 0x6A Terraverse: with the blocks, so it comes before the new tile's
-	{ "TOCLIENT_SHAPE",                    0, true }, // 0x6B Terraverse: after TOCLIENT_ADDNODE's
+	{ "TOCLIENT_SHAPE",                    2, true }, // 0x6B Terraverse: after TOCLIENT_ADDNODE's, and its block
 	{ "TOCLIENT_BLUEPRINTS",               0, true }, // 0x6C Terraverse
 	{ "TOCLIENT_HELD",                     0, true }, // 0x6D Terraverse
 	{ "TOCLIENT_MATERIALS",                0, true }, // 0x6E Terraverse
-	{ "TOCLIENT_FILL",                     0, true }, // 0x6F Terraverse: after TOCLIENT_ADDNODE's
+	{ "TOCLIENT_FILL",                     2, true }, // 0x6F Terraverse: after TOCLIENT_ADDNODE's, and its block
 	{ "TOCLIENT_STREAM",                   0, true }, // 0x70 Terraverse
 	{ "TOCLIENT_RIVERS",                   0, true }, // 0x71 Terraverse
 	{ "TOCLIENT_GENERATOR",                2, true }, // 0x72 Terraverse: on the blocks' channel, so before any natural one

@@ -239,13 +239,6 @@ void Client::handleCommand_NodemetaChanged(NetworkPacket *pkt)
 }
 
 // Terraverse: what reads or writes the map, and so must come after the blocks sent before it are in (sprint 133)
-bool Client::readsMap(ToClientCommand command)
-{
-	static constexpr ToClientCommand READS[] = { TOCLIENT_ADDNODE, TOCLIENT_REMOVENODE, TOCLIENT_NODEMETA_CHANGED,
-			TOCLIENT_FILL, TOCLIENT_SHAPE, TOCLIENT_WINDOW, TOCLIENT_ATLAS };
-	return std::find(std::begin(READS), std::end(READS), command) != std::end(READS);
-}
-
 void Client::handleCommand_BlockData(NetworkPacket* pkt)
 {
 	// Ignore too small packet

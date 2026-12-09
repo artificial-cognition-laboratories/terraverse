@@ -12,6 +12,10 @@ namespace planet { class Atlas; }
 
 namespace plants {
 
+// From a plant's mesh (blocks from its foot's floor, before it's turned) to node units round its foot node's
+// centre: mirrored, then turned a quarter at a time ((x, z) → (−z, x)), on its floor (nodes over its foot node's floor).
+core::matrix4 standing(const sprig::Sprig &s, float floor);
+
 /*
 	A block's plants placed: where each stands in its block's mesh
 	coordinates (on the planet, as the block's mesh is bent onto it), the

@@ -13,6 +13,9 @@
 #include "library/matter/matter/matter.h"
 #include "src/server/app/server.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
+#include "src/server/game/arms/arms.h"
+#include "src/server/game/forms/forms.h"
+#include "src/server/world/terra.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -21,6 +24,8 @@ namespace {
 void block(Server *server, const sidecar::Content::Block &b);
 void item(Server *server, const sidecar::Content::Item &i);
 parts::Part part(Server *server, const sidecar::Content::Item &i);
+// What the mods declared as arms (sprint 154): their guns, grenades and detonators by name, their charges by content.
+arms::Table armsOf(Server *server, const sidecar::Content &content);
 
 } // namespace
 
@@ -30,6 +35,7 @@ void registerModContent(Server *server, const sidecar::Content &content)
 		block(server, b);
 	for (const sidecar::Content::Item &i : content.items)
 		item(server, i);
+	server->terra().arms = arms::Arms::boot({ /*server*/ server, /*table*/ armsOf(server, content), /*world*/ server->getWorldPath() });
 }
 
 namespace {
@@ -81,6 +87,12 @@ void item(Server *server, const sidecar::Content::Item &i)
 		def["groups"]["creative_vehicles"] = 1;
 	if (!i.voxels || big)
 		def["wield_image"] = i.icon;   // a wield image is drawn before anything else: none when there are voxels
+	// a hand tool of a form (an axe, a saw): a tool of that group, swinging as its form does (sprint 152)
+	if (i.form) {
+		if (!server->terra().forms->has(*i.form))
+			throw BaseException("TypeScript mods: " + i.name + ": there's no form \"" + *i.form + "\" of tool (forms.json)");
+		def = server->terra().forms->made(*i.form, def);
+	}
 	try {
 		ItemDefinition d = defs::item(i.name, def);
 		// (a machine's voxels are only how terra draws it: what's placed is its parts')
@@ -94,6 +106,23 @@ void item(Server *server, const sidecar::Content::Item &i)
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("TypeScript mods: ") + e.what());
 	}
+}
+
+arms::Table armsOf(Server *server, const sidecar::Content &content)
+{
+	arms::Table out;
+	for (const sidecar::Content::Item &i : content.items) {
+		if (i.gun)
+			out.guns[i.name] = *i.gun;
+		if (i.grenade)
+			out.grenades[i.name] = *i.grenade;
+		if (i.detonator)
+			out.detonators[i.name] = *i.detonator;
+	}
+	for (const sidecar::Content::Block &b : content.blocks)
+		if (b.charge)
+			out.charges[server->ndef()->getId(b.name)] = *b.charge;
+	return out;
 }
 
 // What it's made of, as matter's table has it.

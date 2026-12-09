@@ -4,7 +4,9 @@
 #include "src/server/game/cut/cuts.h"
 
 #include "src/server/app/server.h"
+#include "src/shared/base/exceptions.h"
 #include "src/server/game/defs.h"
+#include "src/server/game/forms/forms.h"
 #include "src/server/game/interact.h"
 #include "src/server/game/registry.h"
 #include "src/shared/game/cut/record.h"
@@ -18,35 +20,40 @@
 #include "src/shared/platform/system/log.h"
 #include "src/shared/util/text/string.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 
 namespace cut {
 
 namespace {
-const Json::Value &need(const Json::Value &v, const char *field, const std::string &where);
+using defs::need;
 std::string product(const std::string &form, const std::string &size, const std::string &wood);
 std::string face(const std::string &colour, int length, int thick);
 std::string json(const Json::Value &v);
 } // namespace
 
-std::unique_ptr<Cuts> Cuts::boot(Server *server, const Json::Value &table)
+std::unique_ptr<Cuts> Cuts::boot(Server *server, const Json::Value &table, const forms::Forms &tool_forms)
 {
-	auto c = std::unique_ptr<Cuts>(new Cuts());
+	auto c = std::unique_ptr<Cuts>(new Cuts(tool_forms));
 	IWritableItemDefManager *idef = server->getWritableItemDefManager();
 
 	const Json::Value &tools = need(table, "tools", "cuts.json");
 	for (const std::string &name : tools.getMemberNames()) {
 		const Json::Value &t = tools[name];
+		if (!tool_forms.has(name))
+			throw std::invalid_argument("tools: no form \"" + name + "\" (forms.json)");
 		for (const Json::Value &g : need(t, "cuts", name))
 			c->m_tools[name].push_back(g.asString());
-		idef->registerItem(defs::item(name, need(t, "item", name)));
 	}
 	const Json::Value &woods = need(table, "woods", "cuts.json");
 	for (const std::string &block : woods.getMemberNames()) {
 		const Json::Value &w = woods[block];
 		const Wood wood{ need(w, "id", block).asString(), need(w, "name", block).asString(),
 			need(w, "colour", block).asString(), "core:timber_" + need(w, "id", block).asString() };
+		if (wood.colour.size() != 7 || wood.colour[0] != '#' ||
+				wood.colour.find_first_not_of("0123456789abcdefABCDEF", 1) != std::string::npos)
+			throw std::invalid_argument(block + ": colour is #rrggbb");
 		c->m_woods[block] = wood;
 		// placed, a member is its wood's timber: cut at sixteenths, its grain kept, cut again as a log is
 		Json::Value def;
@@ -111,9 +118,11 @@ std::unique_ptr<Cuts> Cuts::boot(Server *server, const Json::Value &table)
 void Cuts::tell(Server *server, RemotePlayer *player) const
 {
 	Json::Value v;
-	for (const auto &[tool, groups] : m_tools)
-		for (const std::string &g : groups)
-			v["tools"][tool].append(g);
+	// (by item, every tool of each form: what the client knows a held thing by)
+	for (const auto &[form, groups] : m_tools)
+		for (const std::string &item : m_tool_forms.items(*server->idef(), form))
+			for (const std::string &g : groups)
+				v["tools"][item].append(g);
 	v["forms"] = Json::Value(Json::arrayValue);
 	for (const Form &f : m_forms) {
 		Json::Value form;
@@ -193,7 +202,8 @@ void Cuts::take(Server *server, PlayerSAO *who, const Json::Value &payload)
 	}
 	auto chosen = m_chosen.find(name);
 	ItemStack selected, hand;
-	auto tool = m_tools.find(who->getWieldedItem(&selected, &hand).name);
+	const std::optional<std::string> held = m_tool_forms.of(server->idef()->get(who->getWieldedItem(&selected, &hand).name));
+	auto tool = held ? m_tools.find(*held) : m_tools.end();
 	Map &map = server->getEnv().getMap();
 	const ContentFeatures &f = server->ndef()->get(map.getNode(*node));
 	auto wood = m_woods.find(f.name);
@@ -239,6 +249,30 @@ void Cuts::take(Server *server, PlayerSAO *who, const Json::Value &payload)
 	actionstream << "cut: " << name << " cut " << got.count << " " << got.name << " off " << f.name << " at " << *node << std::endl;
 }
 
+Cuts::Log Cuts::logLike(u32 rgb) const
+{
+	const auto channels = [](u32 c) { return std::array<long, 3>{ (long)(c >> 16 & 255), (long)(c >> 8 & 255), (long)(c & 255) }; };
+	const std::array<long, 3> want = channels(rgb);
+	const std::pair<const std::string, Wood> *best = nullptr;
+	long nearest = 0;
+	for (const auto &entry : m_woods) {
+		const auto &[block, wood] = entry;
+		if (block == wood.timber)
+			continue; // (what a member's placed as: a log is what grows)
+		const std::array<long, 3> has = channels((u32)std::stoul(wood.colour.substr(1), nullptr, 16));
+		long d = 0;
+		for (int k = 0; k < 3; k++)
+			d += (has[k] - want[k]) * (has[k] - want[k]);
+		if (!best || d < nearest) {
+			best = &entry;
+			nearest = d;
+		}
+	}
+	if (!best)
+		throw BaseException("cut: no log for a felled tree to be laid as (cuts.json has no woods)");
+	return { best->first, "core:offcut_" + best->second.id, m_offcut_cells };
+}
+
 bool Cuts::cuts(const std::string &tool, const ItemGroupList &groups) const
 {
 	auto t = m_tools.find(tool);
@@ -261,13 +295,6 @@ void Cuts::give(Server *server, PlayerSAO *who, v3s16 at, const ItemStack &stack
 }
 
 namespace {
-const Json::Value &need(const Json::Value &v, const char *field, const std::string &where)
-{
-	if (!v.isObject() || !v.isMember(field))
-		throw std::invalid_argument(where + " has no " + field);
-	return v[field];
-}
-
 std::string product(const std::string &form, const std::string &size, const std::string &wood)
 {
 	return "core:" + form + "_" + size + "_" + wood;

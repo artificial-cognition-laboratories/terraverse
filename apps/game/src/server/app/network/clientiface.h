@@ -248,6 +248,8 @@ public:
 	{
 		return m_blocks_sent.find(p) != m_blocks_sent.end();
 	}
+	// Terraverse: sent and on its way, not yet acknowledged
+	bool isBlockSending(v3s16 p) const { return m_blocks_sending.count(p) > 0; }
 
 	bool markMediaSent(const std::string &name) {
 		auto insert_result = m_media_sent.emplace(name);

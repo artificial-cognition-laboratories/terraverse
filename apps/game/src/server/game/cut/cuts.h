@@ -16,6 +16,7 @@
 class PlayerSAO;
 class RemotePlayer;
 class Server;
+namespace forms { class Forms; }
 struct ItemStack;
 
 /*
@@ -32,9 +33,9 @@ namespace cut {
 class Cuts
 {
 public:
-	// The table (cuts.json, read), its tools and every form × size × wood and
+	// The table (cuts.json, read: its tools are forms, as `tool_forms` has them), every form × size × wood and
 	// offcut registered as items. Throws std::invalid_argument naming what's wrong.
-	static std::unique_ptr<Cuts> boot(Server *server, const Json::Value &table);
+	static std::unique_ptr<Cuts> boot(Server *server, const Json::Value &table, const forms::Forms &tool_forms);
 
 	// The menu and their chosen cut, as the UI value "cut".
 	void tell(Server *server, RemotePlayer *player) const;
@@ -56,6 +57,16 @@ public:
 	// A dig of the block at p: true if it was timber, given back as offcuts
 	// (a member's cut off it with a cutting tool instead: take).
 	bool dig(Server *server, PlayerSAO *who, v3s16 p);
+
+	// What a felled tree's laid as (sprint 152): the log (a block it cuts) whose wood looks most
+	// like `rgb` (0xRRGGBB), the offcuts its wood gives, and the sixteenths that make one.
+	// TEMP(2026-12-09): by colour, until woods are species of matter (making-and-labour.md).
+	struct Log
+	{
+		std::string block, offcut;
+		int offcut_cells;
+	};
+	Log logLike(u32 rgb) const;
 
 private:
 	struct Size
@@ -83,7 +94,7 @@ private:
 		peel::Size box;
 	};
 
-	Cuts() = default;
+	explicit Cuts(const forms::Forms &tool_forms) : m_tool_forms(tool_forms) {}
 	// Tells them why not, in their chat.
 	static void refuse(Server *server, PlayerSAO *who, const std::string &why);
 	// Into their inventory, or at their feet if it's full.
@@ -100,8 +111,9 @@ private:
 	// The timber at p given as offcuts, by how much of it there is.
 	void offcuts(Server *server, PlayerSAO *who, v3s16 p, const std::string &wood);
 
-	std::map<std::string, std::vector<std::string>> m_tools; // tool → the groups of blocks it cuts
-	// whether `tool` cuts a block of these groups
+	const forms::Forms &m_tool_forms;
+	std::map<std::string, std::vector<std::string>> m_tools; // a tool's form → the groups of blocks it cuts
+	// whether a tool of that form cuts a block of these groups
 	bool cuts(const std::string &tool, const ItemGroupList &groups) const;
 	std::map<std::string, Wood> m_woods;        // block (a log, a timber) → the wood it is
 	std::vector<Form> m_forms;

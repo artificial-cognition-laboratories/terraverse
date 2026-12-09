@@ -48,6 +48,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/touch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/draw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/gpu_draw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/riding.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/flight/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/bent.cpp
@@ -60,6 +61,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/clientobject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/clouds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/content_cao.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/crowns_carried.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/content_cso.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/content_mapblock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/network/filecache.cpp
@@ -87,6 +89,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/render/items/item_visuals_manager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/input/keycode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/localplayer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/chopping.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/cutting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/placing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/dig/digging.cpp
@@ -99,7 +102,9 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/liquids.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/jobs/runner.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/frame/budget.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/arms/firing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/decoder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/holding.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/field.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/drawn.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/pass.cpp

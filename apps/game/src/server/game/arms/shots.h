@@ -1,0 +1,56 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#pragma once
+
+#include "library/base/irr_v3d.h"
+#include "src/shared/game/arms/kinds.h"
+#include <optional>
+
+class Server;
+class ServerActiveObject;
+
+namespace arms {
+
+class Effects;
+
+/*
+	Shots in the world (sprint 154): each flown through the air (shared/game/arms/ballistics), step by step,
+	till it hits a block, a player or a machine, or is spent. A player hit is harmed by the energy it still
+	carries; a machine is pushed by its momentum. What's soft or open (a plant, water) it passes through.
+	Bullets breaking the matter they hit is to come.
+*/
+class Shots
+{
+public:
+	struct Opts
+	{
+		Server *server;
+		Effects &effects;
+	};
+	explicit Shots(Opts o) : o(o) {}
+
+	// What a shot ended on.
+	enum class Ended { Spent, Block, Object };
+	struct Hit
+	{
+		Ended ended;
+		v3f at;        // nodes
+		float speed;   // m/s it arrived at
+		u16 object = 0; // the object hit
+	};
+	// How it's seen: a gun's shot leaves a trace and marks where it lands; a blast's fragments are its smoke.
+	enum class Seen { Traced, Unseen };
+	// One shot from `from` (nodes) along `dir`, fired by `by` (null: a blast), which it never hits.
+	Hit fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *by, Seen seen);
+
+private:
+	// What it struck along the line from `a` to `b` (nodes), if anything.
+	std::optional<Hit> struck(v3f a, v3f b, float speed, ServerActiveObject *by);
+	// What it does to what it hit.
+	void land(const Hit &hit, const Shot &shot, v3f dir, ServerActiveObject *by);
+
+	Opts o;
+};
+
+} // namespace arms

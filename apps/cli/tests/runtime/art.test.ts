@@ -52,7 +52,7 @@ describe("art", () => {
         const { content, loading } = setup()
         await loading(() => content.api.items.create("bench:chisel", { icon: content.art.texture({ palette: { a: "#888" }, rows: ROWS.map(r => r.replace("b", "a")), layers: [{ outline: "#000" }] }) }))
         const table = content.seal()
-        expect(table.items).toEqual([{ name: "bench:chisel", description: "Chisel", icon: table.media[0]!.name, voxels: null, tool: false, part: null, design: null }])
+        expect(table.items).toEqual([{ name: "bench:chisel", description: "Chisel", icon: table.media[0]!.name, voxels: null, tool: false, form: null, part: null, design: null, gun: null, grenade: null, detonator: null }])
     })
 
     test("a bad grid says where", async () => {

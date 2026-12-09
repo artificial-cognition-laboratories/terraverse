@@ -123,6 +123,7 @@ private:
 	bool solid(v3s32 c) const;
 	static constexpr int NEXT = 4;   // cells lit ahead of a bore
 	static constexpr int SLOPE = 24; // sixteenths: how far over or under the aimed face a ring's face is looked for
+	static constexpr f32 RING_LIFT = 3; // sixteenths a ring's drawn toward their eye, over the ground as drawn
 	// The chosen operation's size, and its operation's shape (the first's, none chosen).
 	std::pair<Json::Value, std::string> chosen() const;
 	// The ground's top over a column near `near` (world sixteenths), or `near` if there's none.

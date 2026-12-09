@@ -419,6 +419,18 @@ export type UiValues = {
         operations: { id: string; name: string; shape: "bore" | "cell" | "box" | "round" | "level"; sizes: { id: string; name: string; along: number; across: number; deep: number }[] }[]
         chosen: { operation: string; size: string } | null
     }
+    /**
+     * The engine (server/game/arms): what each item is as arms, told as a player joins (sprint 154). A gun:
+     * its rounds a second, whether it fires while held, rounds it holds, seconds to load, the round it takes,
+     * and its recoil (degrees the view's raised a shot). The page shows; the client's firing reads it.
+     */
+    arms: {
+        guns: Record<string, { rate: number; auto: boolean; magazine: number; reload: number; round: string; kick: number }>
+        grenades: string[]
+        detonators: string[]
+    }
+    /** The engine (server/game/arms): the gun this player holds, what's loaded and what they carry for it; null holding none. */
+    "arms.held": { gun: string; loaded: number; magazine: number; carried: number; reloading: boolean }
 	/** The engine (server/player.cpp): the server permits this player to use the creative catalogue. */
 	creative: boolean
     /**

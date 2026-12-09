@@ -1,0 +1,104 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "src/client/world/arms/firing.h"
+
+#include "src/client/app/shell/host/ui.h"
+#include "src/client/world/objects/localplayer.h"
+#include "src/client/world/session/client.h"
+#include "src/shared/game/items/inventory.h"
+#include <algorithm>
+#include <json/json.h>
+
+namespace arms {
+
+namespace {
+constexpr float TAKE = 30; // of the recoil owed taken a second: it's over in a few frames
+} // namespace
+
+bool Firing::update(float dtime, Button dig, v3f aim)
+{
+	std::string name;
+	const Held h = held(&name);
+	const bool pressed = dig == Button::Down && m_was == Button::Up;
+	m_was = dig;
+	m_wait = std::max(m_wait - dtime, 0.f);
+	if (h == Held::Nothing)
+		return false;
+	if (h == Held::Grenade && pressed)
+		send("arms.throw", aim);
+	if (h == Held::Detonator && pressed)
+		send("arms.detonate", aim);
+	if (h != Held::Gun)
+		return true;
+	// what's loaded: the server's count when it's new, else ours since
+	const Json::Value &told = m_opts.ui.get("arms.held");
+	const std::string as_told = told.toStyledString();
+	if (as_told != m_told) {
+		m_told = as_told;
+		m_loaded = told["gun"].asString() == name ? told["loaded"].asInt() : -1;
+	}
+	const Json::Value &gun = m_opts.ui.get("arms")["guns"][name];
+	const bool fires = dig == Button::Down && (gun["auto"].asBool() || pressed);
+	if (!fires || m_wait > 0 || m_loaded == 0 || told["reloading"].asBool())
+		return true;
+	send("arms.fire", aim);
+	m_wait = 1 / std::max(gun["rate"].asFloat(), 0.1f);
+	m_owed_kick += gun["kick"].asFloat();
+	if (m_loaded > 0)
+		m_loaded--;
+	return true;
+}
+
+bool Firing::reload()
+{
+	if (held(nullptr) != Held::Gun)
+		return false;
+	send("arms.reload", v3f(0));
+	return true;
+}
+
+float Firing::kick(float dtime)
+{
+	const float now = m_owed_kick * std::min(dtime * TAKE, 1.f);
+	m_owed_kick -= now;
+	return now;
+}
+
+Firing::Held Firing::held(std::string *name) const
+{
+	LocalPlayer *player = m_opts.client->getEnv().getLocalPlayer();
+	ItemStack selected, hand;
+	const std::string item = player->getWieldedItem(&selected, &hand).name;
+	if (name)
+		*name = item;
+	const Json::Value &arms = m_opts.ui.get("arms");
+	if (item.empty() || !arms.isObject())
+		return Held::Nothing; // (not told yet)
+	if (arms["guns"].isMember(item))
+		return Held::Gun;
+	const auto in = [&](const Json::Value &list) {
+		return std::any_of(list.begin(), list.end(), [&](const Json::Value &v) { return v.asString() == item; });
+	};
+	if (in(arms["grenades"]))
+		return Held::Grenade;
+	if (in(arms["detonators"]))
+		return Held::Detonator;
+	return Held::Nothing;
+}
+
+void Firing::send(const std::string &event, v3f aim) const
+{
+	Json::Value payload;
+	if (aim.getLengthSQ() > 0) {
+		aim.normalize();
+		payload["aim"].append(aim.X);
+		payload["aim"].append(aim.Y);
+		payload["aim"].append(aim.Z);
+	}
+	Json::StreamWriterBuilder writer;
+	writer["indentation"] = "";
+	m_opts.client->sendUiEvent(event, Json::writeString(writer, payload));
+}
+
+} // namespace arms

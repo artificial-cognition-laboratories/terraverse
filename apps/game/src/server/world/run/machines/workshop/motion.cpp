@@ -401,6 +401,8 @@ Motion::Crater Motion::blast(v3f centre, float power)
 	// How far it digs goes as the cube root of its power over the ground's strength, as real
 	// craters do: this is what makes it about 3.6 nodes in dirt for 1500.
 	constexpr float CRATERING = 930;
+	constexpr float BRITTLE = 1e3;  // J/m²: tougher than this (wood, metal) isn't cracked through already
+	constexpr float ROCK_MASS = 10; // a rock mass's strength under its flawless crystal's (Hoek–Brown, fair rock)
 	std::map<content_t, u32> dug; // sixteenths of it, by what they were
 	float furthest = 0;
 	const auto reachIn = [&](const MapNode &n) -> float {
@@ -410,8 +412,13 @@ Motion::Crater Motion::blast(v3f centre, float power)
 		if (!f.walkable) // plants and such: nothing to them
 			return std::cbrt(CRATERING * power / 1e5f);
 		const Material *mat = m_materials.get(n.getContent());
-		// (past this it's the ground's weight that holds it in, not what binds it: sand digs as soil does)
-		return mat && mat->tension > 0 ? std::cbrt(CRATERING * power / std::max(mat->tension, 3e4f)) : 0;
+		if (!mat || mat->tension <= 0)
+			return 0;
+		// a brittle block in bulk is cracked rock, a tenth as strong as its flawless crystal (sprint 154: granite's
+		// 5e7 left a charge's blast nothing to cut); past 3e4 it's the ground's weight holding it in, not what
+		// binds it: sand digs as soil does
+		const float bulk = mat->toughness < BRITTLE ? mat->tension / ROCK_MASS : mat->tension;
+		return std::cbrt(CRATERING * power / std::max(bulk, 3e4f));
 	};
 	constexpr int MOST_REACH = 12;
 	const v3s16 middle = floatToInt(centre, 1.f);

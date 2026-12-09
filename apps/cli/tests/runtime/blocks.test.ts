@@ -31,6 +31,7 @@ describe("blocks", () => {
             tiles: ["kilns--stone--top.png", "kilns--brick.png", "kilns--brick.png", "kilns--brick.png", "kilns--brick.png", "kilns--brick.png"],
             matter: "granite",
             share: 1,
+            charge: null,
         }])
         expect(table.media.map(m => m.name).sort()).toEqual(["kilns--brick.png", "kilns--stone--top.png"])
     })

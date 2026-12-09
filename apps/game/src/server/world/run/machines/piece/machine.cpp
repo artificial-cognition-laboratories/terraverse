@@ -4,6 +4,7 @@
 #include "src/server/world/run/machines/piece/machine.h"
 
 #include "src/shared/base/exceptions.h"
+#include "src/server/world/run/machines/piece/crowns.h"
 #include "src/server/world/run/machines/piece/frame.h"
 #include "src/server/world/run/machines/piece/header.h"
 #include "src/server/world/run/machines/piece/links.h"
@@ -41,7 +42,7 @@ const SpringStep FIRMNESSES[SPRING_STEPS] = {
 
 namespace {
 
-const char MAGIC[] = "TFM7";
+const char MAGIC[] = "TFM8";
 constexpr f32 STEPS = 16; // sixteenths a node
 
 // A part's box (its nodes, local: node n spans n ± 0.5) set in the
@@ -84,6 +85,7 @@ struct Texts
 	std::vector<Part> parts;
 	std::vector<Machine::Link> links;
 	std::vector<Machine::Socket> sockets;
+	std::vector<Machine::Crown> crowns; // before crowns (TFM7 and older): none
 	v3s16 front{ 0, 0, 1 }; // before fronts (TFM3 and older): its grid's +z
 	std::optional<Machine::Plug> plug;
 	f32 scale = 1; // before scale (TFM5 and older): full size
@@ -140,6 +142,8 @@ Texts texts(const std::string &text)
 		if (out.front.Y != 0 || std::abs(out.front.X) + std::abs(out.front.Z) != 1)
 			throw SerializationError("machine: its front isn't a level axis");
 	}
+	if (version >= 8)
+		out.crowns = crowns::read(is);
 	// how a copy hung (sprint 76): at its end, if it's one
 	if (!first && !second && !third && !fourth && is.peek() != std::char_traits<char>::eof()) {
 		Machine::Plug p;
@@ -215,6 +219,7 @@ void Machine::read(const std::string &text)
 	m_links = std::move(t.links);
 	m_sockets = std::move(t.sockets);
 	m_front = t.front;
+	m_crowns = std::move(t.crowns);
 	m_plug = t.plug;
 	m_scale = t.scale;
 	// one part from before machines: the machine's id is the object's (as
@@ -246,6 +251,7 @@ std::string Machine::write() const
 		writeU8(os, u8(k.joint));
 	}
 	writeV3S16(os, m_front);
+	crowns::write(os, m_crowns);
 	if (m_plug) {
 		writeU8(os, u8(m_plug->joint));
 		writeU8(os, m_plug->spring.travel);
@@ -256,6 +262,13 @@ std::string Machine::write() const
 		}
 	}
 	return os.str();
+}
+
+void Machine::carry(const Crown &crown)
+{
+	if (!crown.sprig.crown())
+		throw BaseException("Machine::carry: not a tree's crown");
+	m_crowns.push_back(crown);
 }
 
 void Machine::setScale(f32 scale)

@@ -369,12 +369,9 @@ void Client::step(float dtime)
 	{
 		blocks::Decoder::Through decoded = m_decoder.doneThrough();
 		adoptBlocks(std::move(decoded.decoded));
-		// Terraverse: what was held for the blocks before it, now they're in (sprint 145)
-		while (!m_after_blocks.empty() && m_after_blocks.front().after <= decoded.through) {
-			std::unique_ptr<NetworkPacket> pkt = std::move(m_after_blocks.front().pkt);
-			m_after_blocks.pop_front();
+		// Terraverse: what was held for what it reads, now that's in (sprint 145)
+		for (const std::unique_ptr<NetworkPacket> &pkt : m_holding.free(decoded.through))
 			handleCommand(pkt.get());
-		}
 	}
 
 	// Terraverse: what this client's wheels and feet press, at once (sprint 84)
@@ -1090,13 +1087,10 @@ void Client::ProcessData(NetworkPacket *pkt)
 		return;
 	}
 
-	// Terraverse: the blocks sent before it in first (sprint 133). Held till they are, not waited
-	// for: a block the client's making itself takes tens of ms, and matter's fills come all the time
-	// (sprint 145). What follows one held is held too, in order.
-	if (readsMap(command) && (!m_after_blocks.empty() || m_decoder.pending())) {
-		m_after_blocks.push_back({ m_decoder.added(), std::make_unique<NetworkPacket>(*pkt) });
+	// Terraverse: what it reads in first (sprint 133). Held till it is, not waited for: a block the
+	// client's making itself takes tens of ms, and matter's fills come all the time (sprint 145)
+	if (blocks::Holding::reads(command) && m_holding.hold(*pkt))
 		return;
-	}
 	handleCommand(pkt);
 }
 

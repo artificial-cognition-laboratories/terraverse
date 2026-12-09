@@ -6,6 +6,7 @@
 #include "library/life/flora/forest/forest.h"
 #include "src/server/world/generate/land/terra_column.h"
 #include <optional>
+#include <vector>
 
 /*
 	What stands on a column: the one decision every reader of the world's
@@ -40,6 +41,23 @@ constexpr terragen::fix SLOPED = terragen::ONE / 8;
 // The plant on a column at (x, z) on its land, if any: a tree at terragen's tree spots; between them, as thick
 // as the cover, one that grows under.
 std::optional<Standing> standing(const flora::Forest &forest, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z);
+
+/*
+	What stands over many columns as one, seen from afar (a far cell): of the plants `standing` puts there, the
+	lineages and how much of them each is. Its trees' (at tree spots) apart from what grows between them. `spacing`:
+	the blocks between the places it's read at: a layer's clumps show where they're no finer (flora::Forest::mix).
+*/
+struct Growing
+{
+	struct Kind
+	{
+		uint32_t id; // its plant, as at a spot of these (its rounded site's)
+		int lineage;
+		float share; // of the layers' plants
+	};
+	std::vector<Kind> under, trees;
+};
+Growing growing(const flora::Forest &forest, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z, int32_t spacing);
 
 // The tree a forest has at (x, z) in the open, tree spot or not (the far view's canopy, a stand's look from afar).
 std::optional<Standing> treeAt(const flora::Forest &forest, const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z);

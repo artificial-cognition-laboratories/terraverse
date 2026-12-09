@@ -2,6 +2,7 @@
 // the media both draw from, as the sidecar sends it once, read here into a strict shape.
 #pragma once
 
+#include "src/shared/game/arms/kinds.h"
 #include "library/geometry/voxels/voxels.h"
 #include "src/server/world/run/machines/workshop/design.h"
 #include "src/shared/game/items/part.h"
@@ -22,6 +23,7 @@ struct Content {
 		std::array<std::string, 6> tiles;  // top, bottom, right, left, back, front: media names
 		std::string matter;
 		double share;
+		std::optional<double> charge; // J it goes off with, if it's a charge (sprint 154)
 	};
 	// A hand-sized thing: its icon (a media name) is drawn in the inventory; in the hand, its
 	// voxels if it has them (a mod's shape), or else the icon extruded.
@@ -40,8 +42,12 @@ struct Content {
 		std::string name, description, icon;
 		std::optional<voxels::Voxels> voxels;
 		bool tool = false;   // held one at a time, listed with the tools
+		std::optional<std::string> form; // the hand tool it is (forms.json): an axe, a saw
 		std::optional<Part> part;
 		std::optional<workshop::Design> design; // what placing it stands there
+		std::optional<arms::Gun> gun;             // what it is as arms (sprint 154)
+		std::optional<arms::Grenade> grenade;
+		std::optional<arms::Detonator> detonator;
 	};
 	struct Media {
 		std::string name, path;

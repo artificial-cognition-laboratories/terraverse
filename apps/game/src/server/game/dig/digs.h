@@ -17,9 +17,11 @@
 #include <string>
 #include <vector>
 
+class Map;
 class PlayerSAO;
 class RemotePlayer;
 class Server;
+namespace forms { class Forms; }
 
 /*
 	Digging by hand (sprint 124, .agents/planning/sprint-124-shovel.md): digging
@@ -39,7 +41,7 @@ class Digs
 public:
 	// The table (digs.json, read): its tools and the scoop registered as items.
 	// Throws std::invalid_argument naming what's wrong.
-	static std::unique_ptr<Digs> boot(Server *server, const Json::Value &table);
+	static std::unique_ptr<Digs> boot(Server *server, const Json::Value &table, const forms::Forms &tool_forms);
 
 	// The operations and their chosen one, as the UI value "dig".
 	void tell(Server *server, RemotePlayer *player) const;
@@ -51,7 +53,7 @@ public:
 	void take(Server *server, PlayerSAO *who, const Json::Value &payload);
 
 private:
-	Digs() = default;
+	explicit Digs(const forms::Forms &tool_forms) : m_tool_forms(tool_forms) {}
 	struct Tool
 	{
 		std::vector<std::string> moves; // the groups of blocks it moves
@@ -96,10 +98,15 @@ private:
 	// The scoop of the soil at p.
 	ItemStack scoopOf(Server *server, v3s16 p) const;
 	static void refuse(Server *server, PlayerSAO *who, const std::string &why);
+	// The node at p told again as it is (to whoever's near): what a client predicted there is put back.
+	static void retell(Map &map, v3s16 p);
 	static constexpr float REACH = 8; // nodes: how far from their eyes they dig
 
 	std::map<std::string, Pace> m_pace;                       // player → how fast they're boring
-	std::map<std::string, Tool> m_tools;                      // a digging tool's item → it
+	const forms::Forms &m_tool_forms;
+	std::map<std::string, Tool> m_tools;                      // a digging tool's form → it
+	// what they hold, if it digs
+	const Tool *held(Server *server, PlayerSAO *who) const;
 	std::vector<Operation> m_operations;
 	std::string m_scoop;                                      // the scoop's item
 	std::map<std::string, std::pair<size_t, size_t>> m_chosen; // player → their operation, its size

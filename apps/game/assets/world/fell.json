@@ -1,0 +1,15 @@
+{
+	"note": "Felling (sprint 152): what chops a standing tree. `tools`: each form of tool that fells (forms.json: an item says its form), the groups of blocks it fells (a standing tree's wood is `trunk`), and its bite: what one swing takes out of the face it hits, in sixteenths: `high` (the notch's height; bites at one height line up into one notch, on a grid of it), `wide` (across the face, round where it's aimed) and `deep` (in from what's left of the face). When the trunk snaps, and which way it falls, is the engine's judgement of what's left (server/game/fell/judge.h), never data here.",
+	"tools": {
+		"axe": {
+			"fells": [
+				"trunk"
+			],
+			"bite": {
+				"high": 4,
+				"wide": 12,
+				"deep": 2
+			}
+		}
+	}
+}

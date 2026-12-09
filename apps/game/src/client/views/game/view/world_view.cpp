@@ -16,6 +16,7 @@
 #include "src/client/views/game/sky/particles.h"
 #include "src/client/views/game/sky/sky.h"
 #include "src/client/views/planetarium/space/sky.h"
+#include "src/client/world/objects/crowns_carried.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/session/clientenvironment.h"
@@ -267,7 +268,8 @@ void WorldView::step(float dtime, const Frame &frame)
 		std::vector<plants::Body> bodies;
 		for (const liquids::Mover &m : movers)
 			bodies.push_back({ m.feet, m.radius, m.height });
-		m_plants->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, m_draw.wanted_range, bodies, dtime);
+		m_plants->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, m_draw.wanted_range, bodies,
+				objects::crownsCarried(m_client.getEnv(), player->getPosition(), m_draw.wanted_range * BS), dtime);
 	}
 	if (m_far) {
 		std::optional<float> fog_limit;

@@ -4,6 +4,7 @@
     "private": true,
     "type": "module",
     "dependencies": {
+        "@terraverse/arms": "file:../../../registry/mods/arms",
         "@terraverse/commands": "file:../../../registry/mods/commands",
         "@terraverse/materials": "file:../../../registry/mods/materials",
         "@terraverse/time": "file:../../../registry/mods/time",

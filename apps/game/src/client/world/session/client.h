@@ -37,6 +37,7 @@
 #include "src/client/render/map/retired_meshes.h" // Terraverse
 #include "src/client/render/map/mesh_uploads.h" // Terraverse
 #include "src/client/world/blocks/decoder.h" // Terraverse
+#include "src/client/world/blocks/holding.h" // Terraverse
 
 #if !IS_CLIENT_BUILD
 #error Do not include in server builds
@@ -183,7 +184,6 @@ public:
 	void handleCommand_BlockData(NetworkPacket* pkt);
 	// Terraverse: blocks decoded off the main thread, put in the map (as handleCommand_BlockData once did itself)
 	void adoptBlocks(std::vector<blocks::Decoded> decoded);
-	static bool readsMap(ToClientCommand command);
 	void handleCommand_Inventory(NetworkPacket* pkt);
 	void handleCommand_TimeOfDay(NetworkPacket* pkt);
 	void handleCommand_ChatMessage(NetworkPacket *pkt);
@@ -580,13 +580,6 @@ private:
 	void flushBodyGround(float dtime);
 	std::optional<std::pair<u16, workshop::Handed>> m_held; // Terraverse
 	std::optional<planet::Atlas> m_atlas; // Terraverse: or an atlas planet (never both)
-	// Terraverse: packets that read the map, held till the blocks sent before them are in (sprint 145)
-	struct Held
-	{
-		u64 after; // the decoder through this many
-		std::unique_ptr<NetworkPacket> pkt;
-	};
-	std::deque<Held> m_after_blocks;
 	std::string m_generator;              // Terraverse: the world's generator (TOCLIENT_GENERATOR), for m_lands
 	std::unique_ptr<land::Lands> m_lands; // Terraverse: the land it makes itself, once told the generator (sprint 145)
 
@@ -651,6 +644,8 @@ private:
 	ClientEnvironment m_env;
 	// Terraverse: the blocks the server sends, decoded on their own thread and taken into m_env's map (sprint 133)
 	blocks::Decoder m_decoder{ blocks::Decoder::Opts{ /*gamedef*/ this } };
+	// Terraverse: packets that read the map, held till what they read is in (sprint 145, 152)
+	blocks::Holding m_holding{ blocks::Holding::Opts{ /*decoder*/ m_decoder } };
 	std::unique_ptr<ParticleManager> m_particle_manager;
 	std::unique_ptr<con::IConnection> m_con;
 	std::string m_address_name;

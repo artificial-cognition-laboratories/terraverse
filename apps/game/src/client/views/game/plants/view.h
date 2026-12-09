@@ -6,6 +6,7 @@
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/draw.h"
 #include "src/client/views/game/plants/found.h"
+#include "src/client/views/game/plants/riding.h"
 #include "src/client/views/game/plants/touch.h"
 #include <ISceneNode.h>
 #include <vector>
@@ -40,8 +41,9 @@ public:
 	explicit View(Opts o);
 
 	// A frame: the map, where the scene's origin is (the camera offset, nodes), the camera (nodes), how far the map's
-	// drawn (nodes) and the bodies about.
-	void update(ClientMap &map, v3s16 offset, v3f camera, float range, const std::vector<Body> &bodies, float dtime);
+	// drawn (nodes), the bodies about, and the crowns carried by things that move (sprint 152).
+	void update(ClientMap &map, v3s16 offset, v3f camera, float range, const std::vector<Body> &bodies,
+			std::vector<Riding::Carried> carried, float dtime);
 
 	void OnRegisterSceneNode() override;
 	void render() override;
@@ -52,6 +54,7 @@ public:
 	Found found;
 	Touch touch;
 	Draw draw;
+	Riding riding;
 
 private:
 	frame::Budget &m_budget; // (the catalogue's new meshes taken in by it)

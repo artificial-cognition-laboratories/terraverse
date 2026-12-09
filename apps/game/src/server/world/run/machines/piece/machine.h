@@ -5,6 +5,7 @@
 
 #include "src/server/world/run/machines/piece/object.h"
 #include "library/geometry/shape/shape.h"
+#include "library/life/sprig/sprig.h"
 #include "library/base/irr_aabb3d.h"
 #include <optional>
 #include <string>
@@ -25,7 +26,7 @@ class IGameDef;
 	(node (0, 0, 0)'s least): a part's sixteenth (n, c) spans 16n + c to
 	16n + c + 1; the first part's are the machine's.
 
-	Its text is "TFM7" (sprint 143: each joint's control; TFM6, sprint 130: its scale; TFM5 had none, sprint 75: each joint's spring, how far it travels and how firm; TFM4 had none: sprint 73's
+	Its text is "TFM8" (sprint 152: the crowns it carries; TFM7, sprint 143: each joint's control; TFM6, sprint 130: its scale; TFM5 had none, sprint 75: each joint's spring, how far it travels and how firm; TFM4 had none: sprint 73's
 	joint kinds are new numbers in it), its id, its parts, its joints, its sockets, its
 	front (TFM3 had no front: its grid's +z; TFM2 had no sockets; TFM1, sprint 52, had what each part was made as: read
 	past). An object's text
@@ -131,6 +132,15 @@ public:
 		Joint joint;
 	};
 
+	// A tree's crown it carries (sprint 152: a felled tree): its sprig, and its foot's node
+	// on the first part's grid (where its foot stood, under what was cut off). Its leaves
+	// aren't blocks: the client draws them from the plants' meshes, where the machine is.
+	struct Crown
+	{
+		sprig::Sprig sprig;
+		v3s16 foot;
+	};
+
 	// A new machine: no parts yet, an id of its own.
 	explicit Machine(IGameDef *gamedef);
 
@@ -148,6 +158,9 @@ public:
 	std::vector<Link> &links() { return m_links; }
 	const std::vector<Link> &links() const { return m_links; }
 	const std::vector<Socket> &sockets() const { return m_sockets; }
+	const std::vector<Crown> &crowns() const { return m_crowns; }
+	// Throws on a sprig that isn't a tree's crown.
+	void carry(const Crown &crown);
 	// Its front (sprint 70): a level unit axis of its own, set as it was
 	// begun (the way its maker faced). Mirroring is left to right of it.
 	v3s16 front() const { return m_front; }
@@ -275,6 +288,7 @@ private:
 	std::vector<Part> m_parts;
 	std::vector<Link> m_links;
 	std::vector<Socket> m_sockets;
+	std::vector<Crown> m_crowns;
 	v3s16 m_front{ 0, 0, 1 };
 	f32 m_scale = 1;
 	std::optional<Plug> m_plug;

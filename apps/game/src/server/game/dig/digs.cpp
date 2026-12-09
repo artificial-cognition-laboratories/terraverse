@@ -5,6 +5,8 @@
 
 #include "src/server/app/server.h"
 #include "src/server/game/defs.h"
+#include "src/server/game/forms/forms.h"
+#include "src/shared/game/dig/turf.h"
 #include "src/server/game/interact.h"
 #include "src/server/players/player_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
@@ -21,7 +23,7 @@
 namespace dig {
 
 namespace {
-const Json::Value &need(const Json::Value &v, const char *field, const std::string &where);
+using defs::need;
 // The node's sixteenths as they stand: its cut shape, else whole.
 shape::Shape shapeAt(Map &map, v3s16 p);
 // Cells of `cell` sixteenths a side a second, for `litres` a second: the pace is the tool's, the
@@ -33,13 +35,15 @@ constexpr const char *SHAPES[] = { "bore", "flatten", "cell", "box", "round" };
 std::optional<earthwork::Kind> kindOf(const std::string &v);
 } // namespace
 
-std::unique_ptr<Digs> Digs::boot(Server *server, const Json::Value &table)
+std::unique_ptr<Digs> Digs::boot(Server *server, const Json::Value &table, const forms::Forms &tool_forms)
 {
-	auto d = std::unique_ptr<Digs>(new Digs());
+	auto d = std::unique_ptr<Digs>(new Digs(tool_forms));
 	IWritableItemDefManager *idef = server->getWritableItemDefManager();
 	const Json::Value &tools = need(table, "tools", "digs.json");
 	for (const std::string &name : tools.getMemberNames()) {
 		const Json::Value &t = tools[name];
+		if (!tool_forms.has(name))
+			throw std::invalid_argument("tools: no form \"" + name + "\" (forms.json)");
 		Tool &tool = d->m_tools[name];
 		for (const Json::Value &g : need(t, "moves", name))
 			tool.moves.push_back(g.asString());
@@ -51,7 +55,6 @@ std::unique_ptr<Digs> Digs::boot(Server *server, const Json::Value &table)
 		if (tool.bite < 1 || tool.cell < 1 || tool.cell > shape::STEPS || shape::STEPS % tool.cell != 0)
 			throw std::invalid_argument(name + ": bite is sixteenths a swing takes, at least 1; cell, 1, 2, 4, 8 or 16");
 		tool.rate = cellsPerSecond(litres, tool.cell);
-		idef->registerItem(defs::item(name, need(t, "item", name)));
 	}
 	for (const Json::Value &o : need(table, "operations", "digs.json")) {
 		Operation op{ need(o, "id", "an operation").asString(), need(o, "name", "an operation").asString(), {} };
@@ -83,12 +86,14 @@ std::unique_ptr<Digs> Digs::boot(Server *server, const Json::Value &table)
 void Digs::tell(Server *server, RemotePlayer *player) const
 {
 	Json::Value v;
-	for (const auto &[name, tool] : m_tools) {
-		for (const std::string &g : tool.moves)
-			v["tools"][name]["moves"].append(g);
-		v["tools"][name]["cell"] = tool.cell;
-		v["tools"][name]["rate"] = tool.rate;
-	}
+	// (by item, every tool of each form: what the client knows a held thing by)
+	for (const auto &[form, tool] : m_tools)
+		for (const std::string &name : m_tool_forms.items(*server->idef(), form)) {
+			for (const std::string &g : tool.moves)
+				v["tools"][name]["moves"].append(g);
+			v["tools"][name]["cell"] = tool.cell;
+			v["tools"][name]["rate"] = tool.rate;
+		}
 	v["operations"] = Json::Value(Json::arrayValue);
 	for (const Operation &o : m_operations) {
 		Json::Value op;
@@ -165,13 +170,12 @@ void Digs::take(Server *server, PlayerSAO *who, const Json::Value &payload)
 		warningstream << "dig: " << name << " dug out of reach, at " << *lo << std::endl;
 		return;
 	}
-	ItemStack selected, hand;
-	const auto tool = m_tools.find(who->getWieldedItem(&selected, &hand).name);
-	if (tool == m_tools.end())
+	const Tool *tool = held(server, who);
+	if (!tool)
 		return refuse(server, who, "Hold a shovel to dig.");
 	// a swing's worth of it, the highest first
 	Shapes shapes;
-	excavate(server, who, earthwork::bite(target, tool->second.bite, [&](s32 x, s32 z) {
+	excavate(server, who, earthwork::bite(target, tool->bite, [&](s32 x, s32 z) {
 		return surface(server, shapes, x, z, target.max.Y);
 	}));
 }
@@ -222,8 +226,14 @@ void Digs::excavate(Server *server, PlayerSAO *who, const std::vector<earthwork:
 		const MapNode was = map.getNode(p);
 		if (s.empty())
 			map.removeNodeWithEvent(p);
-		else
+		else {
+			// dug into, turf's the soil under it (its kind changed, its shape's set again)
+			const MapNode under = map.getNode(p - v3s16(0, 1, 0));
+			if (const std::optional<MapNode> bare = turf::bared({ was, server->ndef()->get(was).groups },
+						{ under, server->ndef()->get(under).groups }))
+				map.addNodeWithEvent(p, *bare, false);
 			map.keepShape(p, s);
+		}
 		server->groundChanged(p, was); // what's round it holds its shape, and settles as it can
 		m_carried.put(server, who, soil, cells);
 	}
@@ -232,11 +242,10 @@ void Digs::excavate(Server *server, PlayerSAO *who, const std::vector<earthwork:
 void Digs::bore(Server *server, PlayerSAO *who, const Json::Value &at, const earthwork::Size &size)
 {
 	const std::string name = who->getPlayer()->getName();
-	ItemStack selected, hand;
-	const auto tool = m_tools.find(who->getWieldedItem(&selected, &hand).name);
-	if (tool == m_tools.end())
+	const Tool *tool = held(server, who);
+	if (!tool)
 		return refuse(server, who, "Hold a shovel to dig.");
-	const s32 cell = tool->second.cell;
+	const s32 cell = tool->cell;
 	if (!at.isArray() || at.size() != 3 || !at[0].isInt() || !at[1].isInt() || !at[2].isInt() ||
 			at[0].asInt() % cell || at[1].asInt() % cell || at[2].asInt() % cell) {
 		warningstream << "dig: " << name << " bored something that isn't { cell }, on the tool's grid" << std::endl;
@@ -245,7 +254,7 @@ void Digs::bore(Server *server, PlayerSAO *who, const Json::Value &at, const ear
 	const v3s32 c(at[0].asInt(), at[1].asInt(), at[2].asInt());
 	const v3s16 p(c.X >> 4, c.Y >> 4, c.Z >> 4);
 	// their client cut it already (predicted): a cell refused is put back as it is here
-	const auto refused = [&]() { server->SendBlock(who->getPeerID(), getNodeBlockPos(p)); };
+	const auto refused = [&]() { retell(server->getEnv().getMap(), p); };
 	// within the bore's reach of their eyes, a cell's slack
 	const v3f eye = who->getEyePosition() / BS * shape::STEPS + v3f(8, 8, 8);
 	if ((v3f(c.X, c.Y, c.Z) + v3f(cell, cell, cell) / 2.0f - eye).getLength() > size.along + size.across / 2.0f + cell) {
@@ -255,7 +264,7 @@ void Digs::bore(Server *server, PlayerSAO *who, const Json::Value &at, const ear
 	// no faster than the tool: a little to spare for the network's bunching
 	const auto now = std::chrono::steady_clock::now();
 	Pace &pace = m_pace[name];
-	pace.owed = std::min<f32>(pace.owed + std::chrono::duration<f32>(now - pace.at).count() * tool->second.rate, BURST);
+	pace.owed = std::min<f32>(pace.owed + std::chrono::duration<f32>(now - pace.at).count() * tool->rate, BURST);
 	pace.at = now;
 	if (pace.owed < 1)
 		return refused();
@@ -291,6 +300,14 @@ bool Digs::solid(Server *server, Shapes &shapes, v3s32 c)
 	return !s || s->has(v3s16(c.X & 15, c.Y & 15, c.Z & 15));
 }
 
+const Digs::Tool *Digs::held(Server *server, PlayerSAO *who) const
+{
+	ItemStack selected, hand;
+	const std::optional<std::string> form = m_tool_forms.of(server->idef()->get(who->getWieldedItem(&selected, &hand).name));
+	auto it = form ? m_tools.find(*form) : m_tools.end();
+	return it == m_tools.end() ? nullptr : &it->second;
+}
+
 bool Digs::moves(Server *server, v3s16 p) const
 {
 	const ContentFeatures &f = server->ndef()->get(server->getEnv().getMap().getNode(p));
@@ -320,14 +337,24 @@ void Digs::refuse(Server *server, PlayerSAO *who, const std::string &why)
 	server->notifyPlayer(who->getPlayer()->getName().c_str(), utf8_to_wide(why));
 }
 
-namespace {
-const Json::Value &need(const Json::Value &v, const char *field, const std::string &where)
+void Digs::retell(Map &map, v3s16 p)
 {
-	if (!v.isObject() || !v.isMember(field))
-		throw std::invalid_argument(where + " has no " + field);
-	return v[field];
+	// (as events, not the block sent again: that's a no-op to a client that has it, and stale behind its
+	// later predictions; the node, then its shape, or that it's whole)
+	MapEditEvent node;
+	node.type = MEET_SWAPNODE;
+	node.p = p;
+	node.n = map.getNode(p);
+	node.modified_blocks.push_back(getNodeBlockPos(p));
+	map.dispatchEvent(node);
+	if (node.n.getContent() == CONTENT_AIR)
+		return;
+	MapEditEvent shape = node;
+	shape.type = MEET_SHAPE;
+	map.dispatchEvent(shape);
 }
 
+namespace {
 shape::Shape shapeAt(Map &map, v3s16 p)
 {
 	const shape::Shape *s = map.getShape(p);

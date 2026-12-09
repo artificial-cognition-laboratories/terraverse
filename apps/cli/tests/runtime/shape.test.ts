@@ -83,6 +83,31 @@ describe("shape", () => {
 })
 
 describe("an item from its shape", () => {
+    test("a form makes it a tool of that form, and only forms there are", async () => {
+        const { content, loading } = setup()
+        await loading(() => {
+            content.api.items.create("tools:iron_pickaxe", { shape: pickaxe(content.art, content.shape), form: "pickaxe" })
+            expect(() => content.api.items.create("tools:spoon", { shape: pickaxe(content.art, content.shape), form: "spoon" })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID", message: expect.stringContaining("form") }))
+            expect(() => content.api.items.create("tools:held", { shape: pickaxe(content.art, content.shape), form: "axe", tool: false })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID" }))
+        })
+        expect(content.seal().items).toMatchObject([{ name: "tools:iron_pickaxe", tool: true, form: "pickaxe" }])
+    })
+
+    test("arms: a gun is a tool with its numbers checked, a grenade isn't, and an item is one kind of arms", async () => {
+        const { content, loading } = setup()
+        const shot = { speed: 360, grams: 8, mm: 9 }
+        await loading(() => {
+            content.api.items.create("tools:pistol", { shape: pickaxe(content.art, content.shape), gun: { round: "tools:round", ...shot, rate: 4, magazine: 15, reload: 1.8 } })
+            content.api.items.create("tools:grenade", { shape: pickaxe(content.art, content.shape), grenade: { fuse: 4, joules: 7.5e5, throw: 14, fragments: 300, fragment: { speed: 1200, grams: 0.4, mm: 4 } } })
+            expect(() => content.api.items.create("tools:bad", { shape: pickaxe(content.art, content.shape), gun: { round: "tools:round", ...shot, rate: 0, magazine: 15, reload: 1 } })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID", message: expect.stringContaining("gun.rate") }))
+            expect(() => content.api.items.create("tools:both", { shape: pickaxe(content.art, content.shape), gun: { round: "tools:round", ...shot, rate: 1, magazine: 1, reload: 1 }, detonator: { range: 50 } })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID" }))
+        })
+        expect(content.seal().items).toMatchObject([
+            { name: "tools:pistol", tool: true, gun: { round: "tools:round", shot: shot, rate: 4, auto: false, pellets: 1, spread: 0, magazine: 15, reload: 1.8 }, grenade: null },
+            { name: "tools:grenade", tool: false, gun: null, grenade: { fuse: 4, fragments: 300 } },
+        ])
+    })
+
     test("its icon is drawn from the shape: framed, outlined, clear round the edge", async () => {
         const { content, loading } = setup()
         await loading(() => content.api.items.create("tools:bronze_pickaxe", { shape: pickaxe(content.art, content.shape) }))

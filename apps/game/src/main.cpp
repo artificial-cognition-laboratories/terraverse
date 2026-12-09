@@ -344,7 +344,10 @@ int main(int argc, char *argv[])
 	if (cmd_args.exists("planetarium-ladder")) {
 		if (cmd_args.exists("planetarium-cell"))
 			planetarium::OrbitCamera::cell = cmd_args.getFloat("planetarium-cell");
-		planetarium::runStandalone(planetarium::HOME_SHOT.code, std::nullopt, std::nullopt, cmd_args.get("planetarium-ladder"));
+		// (on the home shot's world, or --planetarium's)
+		const std::string code = cmd_args.exists("planetarium") && !cmd_args.get("planetarium").empty() ? cmd_args.get("planetarium")
+				: planetarium::HOME_SHOT.code;
+		planetarium::runStandalone(code, std::nullopt, std::nullopt, cmd_args.get("planetarium-ladder"));
 		return 0;
 	}
 	if (cmd_args.exists("planetarium-probe")) {

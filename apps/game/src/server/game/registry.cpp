@@ -403,15 +403,28 @@ void registerContent(Server *server)
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: hand.json: ") + e.what());
 	}
-	// cutting: its tools, and every member they cut, as items (sprint 123)
+	// what a hand tool is: an axe, a saw; a mod's items say theirs (sprint 152)
 	try {
-		server->terra().cuts = cut::Cuts::boot(server, read("cuts.json"));
+		server->terra().forms = forms::Forms::boot(read("forms.json"));
+	} catch (const std::invalid_argument &e) {
+		throw BaseException(std::string("world: forms.json: ") + e.what());
+	}
+	const forms::Forms &tool_forms = *server->terra().forms;
+	// cutting: what each form of tool cuts, and every member, as items (sprint 123)
+	try {
+		server->terra().cuts = cut::Cuts::boot(server, read("cuts.json"), tool_forms);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: cuts.json: ") + e.what());
 	}
+	// felling: what chops a standing tree (sprint 152), its logs the cut table's
+	try {
+		server->terra().fell = fell::Fell::boot(read("fell.json"), *server->terra().cuts, tool_forms);
+	} catch (const std::invalid_argument &e) {
+		throw BaseException(std::string("world: fell.json: ") + e.what());
+	}
 	// digging by hand: the shovel, and the scoops it moves (sprint 124)
 	try {
-		server->terra().digs = dig::Digs::boot(server, read("digs.json"));
+		server->terra().digs = dig::Digs::boot(server, read("digs.json"), tool_forms);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: digs.json: ") + e.what());
 	}

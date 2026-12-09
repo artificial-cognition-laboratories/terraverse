@@ -12,4 +12,6 @@ set(probe_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/vehicle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aircraft.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/machine_seam.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/fell.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/arms.cpp
 	PARENT_SCOPE)

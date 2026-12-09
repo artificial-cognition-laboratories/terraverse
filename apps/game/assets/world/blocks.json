@@ -40,6 +40,7 @@
 			"description": "Grass",
 			"drop": "core:dirt",
 			"groups": {
+				"turf": 1,
 				"crumbly": 3,
 				"loose": 1,
 				"pile_bearing": 60,
@@ -1461,6 +1462,7 @@
 			"description": "Dry Grass",
 			"drop": "core:dirt",
 			"groups": {
+				"turf": 1,
 				"crumbly": 3,
 				"loose": 1,
 				"pile_bearing": 60,
@@ -1614,6 +1616,7 @@
 			"description": "Oak log",
 			"groups": {
 				"choppy": 2,
+				"log": 1,
 				"tree": 1
 			},
 			"paramtype2": "facedir",
@@ -1651,6 +1654,7 @@
 			"description": "Birch log",
 			"groups": {
 				"choppy": 2,
+				"log": 1,
 				"tree": 1
 			},
 			"paramtype2": "facedir",
@@ -1688,6 +1692,7 @@
 			"description": "Spruce log",
 			"groups": {
 				"choppy": 2,
+				"log": 1,
 				"tree": 1
 			},
 			"paramtype2": "facedir",
@@ -1725,6 +1730,7 @@
 			"description": "Jungle log",
 			"groups": {
 				"choppy": 2,
+				"log": 1,
 				"tree": 1
 			},
 			"paramtype2": "facedir",
@@ -1762,6 +1768,7 @@
 			"description": "Acacia log",
 			"groups": {
 				"choppy": 2,
+				"log": 1,
 				"tree": 1
 			},
 			"paramtype2": "facedir",
@@ -1799,6 +1806,7 @@
 			"description": "Palm log",
 			"groups": {
 				"choppy": 2,
+				"log": 1,
 				"tree": 1
 			},
 			"paramtype2": "facedir",
@@ -1836,6 +1844,7 @@
 			"description": "Willow log",
 			"groups": {
 				"choppy": 2,
+				"log": 1,
 				"tree": 1
 			},
 			"paramtype2": "facedir",
@@ -2536,7 +2545,8 @@
 			"description": "Wood",
 			"groups": {
 				"choppy": 2,
-				"tree": 1
+				"tree": 1,
+				"trunk": 1
 			},
 			"palette": "tf_flora_palette.png",
 			"paramtype": "light",

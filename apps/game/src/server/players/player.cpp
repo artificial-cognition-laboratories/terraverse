@@ -251,6 +251,9 @@ void terraJoinPlayer(Server *server, PlayerSAO *sao)
 	server->commands().tell(player); // what they may run, for the palette
 	server->terra().cuts->tell(server, player); // what their tools cut, and their chosen cut
 	server->terra().digs->tell(server, player); // what a shovel does, and their chosen operation
+	server->terra().fell->chops.tell(server, player); // what fells a tree
+	if (server->terra().arms)
+		server->terra().arms->guns.tell(player); // every gun, grenade and detonator
 
 	// the wiki (key G), where the world's rules allow it (tf_wiki in world.mt, chosen on
 	// the create screen's Rules); a world from before the rule keeps it
@@ -362,6 +365,10 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 		server->terra().cuts->lift(server, sao, payload);
 		return true;
 	}
+	if (name == "fell.chop") {
+		server->terra().fell->chop(server, sao, payload);
+		return true;
+	}
 	if (name == "dig.choose") {
 		server->terra().digs->choose(server, player, payload);
 		return true;
@@ -370,6 +377,8 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 		server->terra().digs->take(server, sao, payload);
 		return true;
 	}
+	if (server->terra().arms && server->terra().arms->requests.answer(*sao, name, payload)) // guns, grenades (sprint 154)
+		return true;
 	if (name == "cut.place") {
 		server->terra().cuts->place(server, sao, payload);
 		return true;

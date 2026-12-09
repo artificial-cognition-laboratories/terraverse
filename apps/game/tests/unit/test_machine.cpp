@@ -163,6 +163,15 @@ void TestMachine::testWrittenAndReadBack()
 	m.links()[0].joint = Joint::Rotary;
 	m.links()[0].control = {};
 
+	// a felled tree's crown carried (TFM8, sprint 152); only a tree's crown is one
+	Machine carrying(&g.gamedef);
+	carrying.read(m.write());
+	carrying.carry({ sprig::Sprig{ 7, 1234, sprig::Sprig::poseOf(3, true, true, 0) }, v3s16(1, -4, 2) });
+	back.read(carrying.write());
+	UASSERT(back.crowns().size() == 1 && back.crowns()[0].sprig == carrying.crowns()[0].sprig &&
+			back.crowns()[0].foot == v3s16(1, -4, 2));
+	EXCEPTION_CHECK(BaseException, carrying.carry({ sprig::Sprig{ 7, 1234, 0 }, v3s16(0, 0, 0) }));
+
 	// its front kept (sprint 70); one from before fronts faces its +z
 	m.setFront(v3s16(-1, 0, 0));
 	back.read(m.write());
@@ -172,6 +181,7 @@ void TestMachine::testWrittenAndReadBack()
 	// spring's middle steps
 	UASSERT(m.sockets().empty() && m.links().size() == 1);
 	std::string old = m.write();
+	old.resize(old.size() - 2); // no crowns (TFM8)
 	old.erase(old.size() - 6 - 2 - 2 - 2, 4);
 	old.erase(4 + 8, 4); // its scale (TFM6)
 	old.replace(0, 4, "TFM4");

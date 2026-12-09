@@ -4,6 +4,7 @@
 #include "library/life/flora/forest/forest.h"
 #include "library/life/flora/common/maths.h"
 #include "library/life/flora/grow/grow.h"
+#include <algorithm>
 #include <stdexcept>
 #include <vector>
 
@@ -123,7 +124,8 @@ Forest::Layer Forest::layerOf(fix height)
 	return Layer::Herb;
 }
 
-int Forest::choose(Layer layer, const Site &site, const Spot &spot) const
+template <class Each>
+void Forest::weigh(Layer layer, const Site &site, const Spot &spot, bool clumps, Each &&each) const
 {
 	const Scales &scale = SCALES[(int)layer];
 	std::array<fix, 3> where;
@@ -131,10 +133,7 @@ int Forest::choose(Layer layer, const Site &site, const Spot &spot) const
 		where[k] = (fix)((int64_t)roundInt(spot.where[k] * WHERE_STEPS) * ONE / WHERE_STEPS);
 	const Fits fits = fitting(layer, site, where);
 	// each that lives here weighed: how well it does against the best that does (to the FIT_POWER: where few do well,
-	// they win), how near its home this is, how common its stands are here, its clumps. One drawn by a race (each its
-	// own draw from the spot's roll, its time to win −log₂ of it over its weight; the soonest wins): as fair as drawing
-	// along their sum, and steady, as that isn't: a reader whose site is a hair off (a column read past its chunk, the
-	// far view's) moves the weights a little, and along a sum that moved where the roll fell for every lineage after
+	// they win), how near its home this is, how common its stands are here, its clumps
 	fix best = 1;
 	for (const Fit &f : *fits)
 		best = std::max(best, f.fit);
@@ -145,9 +144,7 @@ int Forest::choose(Layer layer, const Site &site, const Spot &spot) const
 				out = mul(out, v);
 		return out;
 	};
-	const Lattice regions = latticeOf(spot.x, spot.z, scale.region), clumps = latticeOf(spot.x, spot.z, scale.clump);
-	int chosen = -1;
-	int64_t soonest = INT64_MAX;
+	const Lattice regions = latticeOf(spot.x, spot.z, scale.region), clumped = latticeOf(spot.x, spot.z, scale.clump);
 	for (const Fit &f : *fits) {
 		const Lineage &l = m_lineages[f.lineage];
 		fix away = 0; // (its distance from home, squared, of its range's)
@@ -161,19 +158,55 @@ int Forest::choose(Layer layer, const Site &site, const Spot &spot) const
 		if (fits_here <= 0)
 			continue; // (nothing to it: its stands' noise not worked out)
 		const fix region = RARE + power(patches(regions, l.seed), REGION_POWER);
-		const fix clump = CLUMP_FLOOR + power(patches(clumps, l.seed ^ CLUMP_SALT), 2);
+		// (averaged away, a clump's the same for every lineage: left out, as a share's of their sum)
+		const fix clump = clumps ? CLUMP_FLOOR + power(patches(clumped, l.seed ^ CLUMP_SALT), 2) : ONE;
 		// (in 1/65 536ths of 1/65 536ths: the product's small, kept to the int64 it's summed in)
 		const int64_t weight = (int64_t)fits_here * mul(region, clump) / 256;
-		if (weight <= 0)
-			continue;
-		const fix u = (fix)(hash3(spot.roll, (int32_t)layer, f.lineage, DRAW_SALT) >> 16) + 1; // (0, 1]
-		const int64_t at = ((int64_t)minusLog2(u) << 24) / weight;
-		if (at < soonest || (at == soonest && f.lineage < chosen)) {
-			soonest = at;
-			chosen = f.lineage;
-		}
+		if (weight > 0)
+			each(f.lineage, weight);
 	}
+}
+
+// One drawn by a race (each its own draw from the spot's roll, its time to win −log₂ of it over its weight; the soonest
+// wins): as fair as drawing along their sum, and steady, as that isn't: a reader whose site is a hair off (a column
+// read past its chunk, the far view's) moves the weights a little, and along a sum that moved where the roll fell for
+// every lineage after
+int Forest::choose(Layer layer, const Site &site, const Spot &spot) const
+{
+	int chosen = -1;
+	int64_t soonest = INT64_MAX;
+	weigh(layer, site, spot, true, [&](int lineage, int64_t weight) {
+		const fix u = (fix)(hash3(spot.roll, (int32_t)layer, lineage, DRAW_SALT) >> 16) + 1; // (0, 1]
+		const int64_t at = ((int64_t)minusLog2(u) << 24) / weight;
+		if (at < soonest || (at == soonest && lineage < chosen)) {
+			soonest = at;
+			chosen = lineage;
+		}
+	});
 	return chosen;
+}
+
+// (a race's winner is each as often as its weight is of their sum)
+std::vector<Forest::Share> Forest::mix(Layer layer, const Site &site, const Spot &spot, bool clumps) const
+{
+	std::vector<std::pair<int64_t, int>> weights;
+	weigh(layer, site, spot, clumps, [&](int lineage, int64_t weight) { weights.emplace_back(weight, lineage); });
+	const size_t kept = std::min(weights.size(), MIXED);
+	std::partial_sort(weights.begin(), weights.begin() + (ptrdiff_t)kept, weights.end(),
+			[](const auto &a, const auto &b) { return a.first > b.first || (a.first == b.first && a.second < b.second); });
+	double sum = 0;
+	for (size_t k = 0; k < kept; k++)
+		sum += (double)weights[k].first;
+	std::vector<Share> out;
+	out.reserve(kept);
+	for (size_t k = 0; k < kept; k++)
+		out.push_back({ weights[k].second, (float)((double)weights[k].first / sum) });
+	return out;
+}
+
+int32_t Forest::clumpOf(Layer layer)
+{
+	return SCALES[(int)layer].clump;
 }
 
 // The lineages of a layer that live at a site as its plants grow from it (rounded: Forest::idOf) and are homed near

@@ -289,6 +289,21 @@ std::vector<v3s16> woodNodes(const flora::Grown &plant, int turn, bool mirror)
 	return out;
 }
 
+std::map<v3s16, shape::Shape> woodShapes(const flora::Grown &plant, v3s16 foot, const sprig::Sprig &pose)
+{
+	const s16 far = (s16)(flora::MOST_REACH + 8);
+	std::map<v3s16, shape::Shape> out;
+	for (const auto &[key, n] : cut(plant, foot, pose.turn(), pose.mirror(), pose.rise(), foot - v3s16(far, far, far),
+				 foot + v3s16(far, (s16)(far * 8), far))) {
+		shape::Shape s;
+		for (s32 y = 0; y < STEPS; y++)
+			for (s32 z = 0; z < STEPS; z++)
+				s.setRow(y, z, n.rows[y * STEPS + z]);
+		out[n.at] = s;
+	}
+	return out;
+}
+
 void place(const flora::Grown &plant, const flora::Colours &colours, v3s16 foot, const sprig::Sprig &pose, v3s16 lo, v3s16 hi,
 		const PlantBlocks &blocks, MMVManip &vm, const Open &open, std::map<v3s16, shape::Shape> &shapes)
 {

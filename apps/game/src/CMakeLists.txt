@@ -570,6 +570,9 @@ set(independent_SRCS
 	shared/game/cut/snap.cpp
 	shared/game/cut/stack.cpp
 	shared/game/dig/earthwork.cpp
+	shared/game/dig/turf.cpp
+	shared/game/arms/ballistics.cpp
+	shared/game/arms/blast.cpp
 	${PROJECT_BINARY_DIR}/far_sources.cpp
 	${common_network_SRCS}
 	${content_SRCS}

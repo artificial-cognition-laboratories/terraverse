@@ -53,6 +53,21 @@ public:
 	};
 	int choose(Layer layer, const Site &site, const Spot &spot) const;
 	/*
+		What choose draws from, as shares: the lineages of a layer that hold a spot, each its chance of being the one
+		drawn there (summing to 1; none where none lives). How a place looks from afar, where one cell is many spots:
+		`clumps` false where they're finer than it's seen at (a clump's field averages away, the same for every
+		lineage). The few holding most of it (MIXED), the rest let go.
+	*/
+	struct Share
+	{
+		int lineage;
+		float share;
+	};
+	static constexpr size_t MIXED = 6;
+	std::vector<Share> mix(Layer layer, const Site &site, const Spot &spot, bool clumps) const;
+	// a layer's clumps, blocks across: the finest its mix of lineages varies by
+	static int32_t clumpOf(Layer layer);
+	/*
 		A plant's id: its lineage, its site rounded (plants for sites that
 		round the same are the same plants, grown from the rounded site, so
 		they never depend on which came first) and which of a few
@@ -82,6 +97,10 @@ private:
 	};
 	using Fits = std::shared_ptr<const std::vector<Fit>>;
 	Fits fitting(Layer layer, const Site &site, const std::array<fix, 3> &where) const;
+	// each lineage that holds a spot and its weight there (choose's draw and mix's shares are of these): `each`
+	// (lineage, weight) called for those over nothing
+	template <class Each>
+	void weigh(Layer layer, const Site &site, const Spot &spot, bool clumps, Each &&each) const;
 
 	uint32_t m_seed;
 	std::vector<Lineage> m_lineages;

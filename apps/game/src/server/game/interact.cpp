@@ -11,6 +11,7 @@
 #include "src/server/players/player_sao.h"
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/server/app/server.h"
+#include "src/server/world/terra.h"
 #include "src/server/world/run/machines/workshop/workshop.h"
 #include "src/shared/util/text/string.h"
 #include "src/server/world/state/environment/serverenvironment.h"
@@ -219,6 +220,9 @@ bool place(Server *server, PlayerSAO *placer, ItemStack &stack, const PointedThi
 
 	actionstream << who << " places node " << def.name << " at " << where(at) << std::endl;
 	env.setNode(at, n);
+	// a charge is kept by whoever placed it, for their detonator (sprint 154)
+	if (const arms::Arms *a = server->terra().arms.get(); a && a->table.charges.count(n.getContent()))
+		server->terra().arms->charges.placed(at, who);
 	// in creative, what's in hand never runs out
 	if (!creative(server, placer))
 		stack.takeItem(1);

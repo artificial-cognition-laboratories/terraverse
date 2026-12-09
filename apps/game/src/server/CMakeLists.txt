@@ -15,6 +15,23 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/dig/carried.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/dig/digs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/defs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/forms/forms.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/arms.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/blasts.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/charges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/detonators.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/effects.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/guns.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/requests.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/shots.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/throws.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/chops.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/fell.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/felled.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/judge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/log.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/notch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/trees.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/interact.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/kinds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/registry.cpp

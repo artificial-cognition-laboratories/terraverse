@@ -16,6 +16,8 @@ declare global {
         description?: string
         /** One texture on every face, or the top and bottom apart from the sides. */
         texture: Texture | { top?: Texture; bottom?: Texture; sides: Texture }
+        /** A charge: it goes off with this energy when a detonator sets it off, or a blast reaches it. Placed like any block. */
+        charge?: { joules: number }
     }
 
     interface BlockType {
@@ -34,9 +36,58 @@ declare global {
         shape?: Shape
         /** Shown in the inventory. In the hand, the shape if it has one, else this extruded into a thick sprite: clear pixels are its outline. Default: art.icon(shape). */
         icon?: Texture
-        /** A tool: held one at a time, and listed with the tools. Default false. */
+        /** A tool: held one at a time, and listed with the tools. Default false, or true with a form. */
         tool?: boolean
+        /** The hand tool it is, whatever it's made of: an axe fells trees and cuts logs, a saw cuts logs, a shovel digs loose ground. What it does is the form's; its material, from its shape, is what it's made of. */
+        form?: ToolForm
+        /** A gun: the dig button fires it, R loads it from the rounds carried. A tool. */
+        gun?: GunDef
+        /** A grenade: the dig button throws it, and it goes off after its fuse. */
+        grenade?: GrenadeDef
+        /** A detonator: the dig button sets off every charge its holder placed within `range` m. A tool. */
+        detonator?: { range: number }
     }
+
+    /** A shot: a mass at a speed, slowed by the air and pulled down. What's left of its energy when it hits is the harm it does. */
+    interface ShotDef {
+        /** m/s as it leaves. */
+        speed: number
+        grams: number
+        /** Its diameter: what the air pushes on. */
+        mm: number
+    }
+
+    interface GunDef extends ShotDef {
+        /** The item it's loaded with: a round each shot. */
+        round: BlockName
+        /** Shots a second, at most. */
+        rate: number
+        /** Fires for as long as the button's held. Default false: once a press. */
+        auto?: boolean
+        /** Shots each round fires: a shotgun's pellets. Default 1. */
+        pellets?: number
+        /** Degrees each strays at most from where it's aimed. Default 0. */
+        spread?: number
+        /** Rounds it holds. */
+        magazine: number
+        /** Seconds to load it. */
+        reload: number
+    }
+
+    interface GrenadeDef {
+        /** Seconds from its throw till it goes off. */
+        fuse: number
+        /** The energy it releases: 4.2 MJ is a kilogram of TNT. */
+        joules: number
+        /** m/s it's thrown at. */
+        throw: number
+        /** Its casing flying apart: how many pieces (default 0), and each one. */
+        fragments?: number
+        fragment: ShotDef
+    }
+
+    /** The hand tools there are. A pickaxe and the swords swing, and do no more yet. */
+    type ToolForm = "axe" | "saw" | "pickaxe" | "shovel" | "longsword" | "shortsword"
 
     interface ItemType {
         readonly name: BlockName

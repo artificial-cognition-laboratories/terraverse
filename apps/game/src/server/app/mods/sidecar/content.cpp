@@ -14,6 +14,9 @@ std::string serialized(const voxels::Voxels &v);
 std::array<float, 3> three(const std::string &item, const mp::Value &v);
 Content::Part partOf(const std::string &item, const mp::Value &v);
 workshop::Design designOf(const std::string &item, const mp::Value &v);
+arms::Gun gunOf(const mp::Value &v);
+arms::Grenade grenadeOf(const mp::Value &v);
+arms::Shot shotOf(const mp::Value &v);
 std::string described(const Content::Item &i);
 } // namespace
 
@@ -35,16 +38,26 @@ Content read(const mp::Value &p)
 				block.tiles[i] = tiles[i].asString();
 			block.matter = b.at("matter").asString();
 			block.share = b.at("share").asNumber();
+			if (!b.at("charge").isNil())
+				block.charge = b.at("charge").at("joules").asNumber();
 			content.blocks.push_back(std::move(block));
 		}
 		for (const mp::Value &i : p.at("items").asArray()) {
 			Content::Item item{ i.at("name").asString(), i.at("description").asString(), i.at("icon").asString(), std::nullopt, i.at("tool").asBool() };
+			if (!i.at("form").isNil())
+				item.form = i.at("form").asString();
 			if (!i.at("voxels").isNil())
 				item.voxels = voxelsOf(item.name, i.at("voxels"));
 			if (!i.at("part").isNil())
 				item.part = partOf(item.name, i.at("part"));
 			if (!i.at("design").isNil())
 				item.design = designOf(item.name, i.at("design"));
+			if (!i.at("gun").isNil())
+				item.gun = gunOf(i.at("gun"));
+			if (!i.at("grenade").isNil())
+				item.grenade = grenadeOf(i.at("grenade"));
+			if (!i.at("detonator").isNil())
+				item.detonator = arms::Detonator{ (float)i.at("detonator").at("range").asNumber() };
 			content.items.push_back(std::move(item));
 		}
 		for (const mp::Value &m : p.at("media").asArray())
@@ -59,12 +72,13 @@ std::string fingerprint(const Content &content)
 {
 	std::string out;
 	for (const auto &b : content.blocks) {
-		out += b.name + '\n' + b.description + '\n' + b.matter + '\n' + std::to_string(b.share) + '\n';
+		out += b.name + '\n' + b.description + '\n' + b.matter + '\n' + std::to_string(b.share) + '\n' +
+				(b.charge ? std::to_string(*b.charge) : "") + '\n';
 		for (const auto &t : b.tiles)
 			out += t + '\n';
 	}
 	for (const auto &i : content.items)
-		out += i.name + '\n' + i.description + '\n' + i.icon + '\n' + (i.voxels ? serialized(*i.voxels) : "") + '\n' + (i.tool ? "tool" : "") + '\n' + described(i);
+		out += i.name + '\n' + i.description + '\n' + i.icon + '\n' + (i.voxels ? serialized(*i.voxels) : "") + '\n' + (i.tool ? "tool" : "") + '\n' + i.form.value_or("") + '\n' + described(i);
 	for (const auto &m : content.media)
 		out += m.name + '\n' + m.path + '\n';
 	return out;
@@ -175,6 +189,24 @@ workshop::Design designOf(const std::string &item, const mp::Value &v)
 	return d;
 }
 
+// A shot as terra sends it: { speed (m/s), grams, mm }
+arms::Shot shotOf(const mp::Value &v)
+{
+	return { (float)v.at("speed").asNumber(), (float)v.at("grams").asNumber() / 1000, (float)v.at("mm").asNumber() / 1000 };
+}
+
+arms::Gun gunOf(const mp::Value &v)
+{
+	return { v.at("round").asString(), shotOf(v.at("shot")), (float)v.at("rate").asNumber(), v.at("auto").asBool(),
+		(u16)v.at("pellets").asInt(), (float)v.at("spread").asNumber(), (u16)v.at("magazine").asInt(), (float)v.at("reload").asNumber() };
+}
+
+arms::Grenade grenadeOf(const mp::Value &v)
+{
+	return { (float)v.at("fuse").asNumber(), v.at("joules").asNumber(), (float)v.at("throw").asNumber(),
+		(u16)v.at("fragments").asInt(), shotOf(v.at("fragment")) };
+}
+
 // Its part and design, for the fingerprint.
 std::string described(const Content::Item &i)
 {
@@ -193,6 +225,20 @@ std::string described(const Content::Item &i)
 			put(*i.part->seat);
 		os << i.part->propeller << ' ' << i.part->jet.value_or(0) << '\n';
 	}
+	const auto shot = [&](const arms::Shot &s) { os << s.speed << ' ' << s.mass << ' ' << s.diameter << ' '; };
+	if (i.gun) {
+		os << i.gun->round << ' ' << i.gun->rate << ' ' << i.gun->automatic << ' ' << i.gun->pellets << ' ' << i.gun->spread << ' '
+		   << i.gun->magazine << ' ' << i.gun->reload << ' ';
+		shot(i.gun->shot);
+		os << '\n';
+	}
+	if (i.grenade) {
+		os << i.grenade->fuse << ' ' << i.grenade->joules << ' ' << i.grenade->thrown << ' ' << i.grenade->fragments << ' ';
+		shot(i.grenade->fragment);
+		os << '\n';
+	}
+	if (i.detonator)
+		os << i.detonator->range << '\n';
 	if (i.design) {
 		for (const auto &p : i.design->parts) {
 			os << p.item << ' ';

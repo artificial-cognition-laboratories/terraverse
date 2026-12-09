@@ -9,6 +9,7 @@
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/game/dig/earthwork.h"
 #include "src/shared/game/dig/scoop.h"
+#include "src/shared/game/dig/turf.h"
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/game/pointing/pointedthing.h"
 #include "src/shared/map/map.h"
@@ -150,6 +151,11 @@ void Digging::predict(v3s32 c, s32 cell)
 		m_opts.client->removeNode(p);
 		return;
 	}
+	// dug into, turf's the soil under it, as the server makes it (shared/game/dig/turf.h)
+	const MapNode dug = map.getNode(p), under = map.getNode(p - v3s16(0, 1, 0));
+	const NodeDefManager *ndef = m_opts.client->ndef();
+	if (const std::optional<MapNode> bare = turf::bared({ dug, ndef->get(dug).groups }, { under, ndef->get(under).groups }))
+		m_opts.client->addNode(p, *bare, false);
 	map.keepShape(p, s);
 	m_opts.client->groundChanged(p);
 }
@@ -230,9 +236,11 @@ std::optional<Digging::Bore> Digging::bore(const PointedThing &pointed)
 	for (const auto &[e, count] : edges) {
 		if (count != 1)
 			continue;
-		// a touch toward them, so the ground doesn't hide it
+		// toward them, so the ground doesn't hide it: its edges are the sixteenths' steps, and smoothed ground's
+		// drawn as the slope through them, up to a sixteenth over a step's edge, and that's several sixteenths
+		// along a look across the ground
 		const v3f p(e[0], e[1], e[2]), q(e[3], e[4], e[5]);
-		const auto lift = [&](v3f v) { return local(v + (m_eye - v).normalize() * 0.15f); };
+		const auto lift = [&](v3f v) { return local(v + (m_eye - v).normalize() * RING_LIFT); };
 		out.ring.emplace_back(lift(p), lift(q));
 	}
 	// the next cells it'll take, in order, as the server will (server/game/dig)

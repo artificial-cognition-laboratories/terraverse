@@ -1,0 +1,66 @@
+{
+	"note": "What a hand tool is, whatever it's made of (AGENTS.md: an item is form × material): its form gives what it can do, its material (later) how well. A TypeScript mod's item says its form (`form: \"axe\"`), and what works the world (cuts.json, digs.json, fell.json) names forms, never items. Each form's `tool_capabilities` (as hand.json's) is how fast it swings and digs. TEMP(2026-12-09): one speed for every material until breaking is tool × material.",
+	"forms": {
+		"axe": {
+			"tool_capabilities": {
+				"full_punch_interval": 0.6,
+				"groupcaps": {
+					"choppy": { "times": { "1": 0.6, "2": 0.4, "3": 0.25 }, "uses": 0 },
+					"snappy": { "times": { "3": 0.2 }, "uses": 0 }
+				},
+				"max_drop_level": 1,
+				"damage_groups": { "fleshy": 4 }
+			}
+		},
+		"saw": {
+			"tool_capabilities": {
+				"full_punch_interval": 0.5,
+				"groupcaps": {
+					"choppy": { "times": { "1": 0.5, "2": 0.35, "3": 0.25 }, "uses": 0 }
+				},
+				"max_drop_level": 1,
+				"damage_groups": { "fleshy": 2 }
+			}
+		},
+		"pickaxe": {
+			"tool_capabilities": {
+				"full_punch_interval": 0.7,
+				"groupcaps": {
+					"cracky": { "times": { "1": 1.6, "2": 0.9, "3": 0.5 }, "uses": 0 }
+				},
+				"max_drop_level": 1,
+				"damage_groups": { "fleshy": 3 }
+			}
+		},
+		"shovel": {
+			"tool_capabilities": {
+				"full_punch_interval": 0.5,
+				"groupcaps": {
+					"crumbly": { "times": { "1": 0.05, "2": 0.04, "3": 0.03 }, "uses": 0 }
+				},
+				"max_drop_level": 1,
+				"damage_groups": { "fleshy": 2 }
+			}
+		},
+		"longsword": {
+			"tool_capabilities": {
+				"full_punch_interval": 0.9,
+				"groupcaps": {
+					"snappy": { "times": { "1": 0.6, "2": 0.4, "3": 0.2 }, "uses": 0 }
+				},
+				"max_drop_level": 1,
+				"damage_groups": { "fleshy": 7 }
+			}
+		},
+		"shortsword": {
+			"tool_capabilities": {
+				"full_punch_interval": 0.55,
+				"groupcaps": {
+					"snappy": { "times": { "1": 0.8, "2": 0.5, "3": 0.25 }, "uses": 0 }
+				},
+				"max_drop_level": 1,
+				"damage_groups": { "fleshy": 5 }
+			}
+		}
+	}
+}

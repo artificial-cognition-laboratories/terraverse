@@ -1,4 +1,5 @@
 import { err } from "../../../errors"
+import { arms, type DetonatorRow, type GrenadeRow, type GunRow } from "./arms"
 import type { RunningT } from "../../running"
 import { describe } from "./blocks"
 import type { ArtT } from "../art"
@@ -19,10 +20,16 @@ export type ItemRow = {
     readonly voxels: Voxels | null
     /** Held one at a time, and listed with the tools: an axe, a pick. */
     readonly tool: boolean
+    /** The hand tool it is, whatever it's made of: what it does is the form's (the engine's forms.json); null for none. */
+    readonly form: string | null
     /** What it is as a machine's part; null for an item that isn't one. */
     readonly part: PartRow | null
     /** What placing it stands there: a machine, or a part alone. */
     readonly design: DesignRow | null
+    /** What it is as arms (sprint 154): a gun, a grenade, a detonator; null when it isn't. */
+    readonly gun: GunRow | null
+    readonly grenade: GrenadeRow | null
+    readonly detonator: DetonatorRow | null
 }
 
 /** A part a machine can be made of: its item, its shape, and where its grid's corner is in that shape's axes. */
@@ -30,6 +37,8 @@ export type PartOf = { readonly name: string; readonly shape: Node; readonly ori
 type Placed = { readonly part: PartRow | null; readonly design: DesignRow | null }
 
 const NAME = /^[a-z0-9_]+:[a-z0-9_]+$/
+/** The hand tools there are (the engine's assets/world/forms.json, which refuses any other): ItemDef's form. */
+const FORMS: readonly string[] = ["axe", "saw", "pickaxe", "shovel", "longsword", "shortsword"]
 
 /** Items — the hand-sized things mods declare while they load. Sealed once they all have. */
 export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shapes: ShapesT }) {
@@ -56,13 +65,18 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
         const shape = Reflect.get(def, "shape")
         const icon = Reflect.get(def, "icon") ?? (shape === undefined ? undefined : opts.art.api.icon(shape, { view: Reflect.get(def, "view") }))
         if (icon === undefined) throw err("ASSET_MISSING", { detail: `${name}: an item needs a shape, or an icon (a file, or art.texture)` })
-        const tool: unknown = Reflect.get(def, "tool") ?? false
+        const form: unknown = Reflect.get(def, "form") ?? null
+        if (form !== null && !(typeof form === "string" && FORMS.includes(form))) throw err("ARGUMENT_INVALID", { detail: `${name}: form is one of ${FORMS.join(", ")}` })
+        const armed = arms.item(name, def)
+        // (a tool of a form is a tool, as are a gun and a detonator)
+        const tool: unknown = Reflect.get(def, "tool") ?? (form !== null || armed.gun !== null || armed.detonator !== null)
         if (typeof tool !== "boolean") throw err("ARGUMENT_INVALID", { detail: `${name}: tool is true or false` })
+        if (form !== null && !tool) throw err("ARGUMENT_INVALID", { detail: `${name}: a ${form} is a tool` })
         // what the hand holds: the thing, or a model of what's too big to hold (a machine's own)
         const held = Reflect.get(def, "held") ?? shape
         const voxels = held === undefined ? null : opts.art.held(held, name)
         const as = placed(voxels)
-        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels, tool: tool, part: as.part, design: as.design })
+        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels, tool: tool, form: form, part: as.part, design: as.design, gun: armed.gun, grenade: armed.grenade, detonator: armed.detonator })
         const type = Object.freeze({ name: name })
         if (as.part && voxels) parts.set(type, { name: name, shape: opts.shapes.of(shape, `${name}'s shape`), origin: voxels.origin })
         return type

@@ -46,6 +46,10 @@ using Open = std::function<bool(v3s16)>;
 // The nodes a plant's wood fills (what place() cuts into the map), from its foot node, turned and mirrored as it stands.
 std::vector<v3s16> woodNodes(const flora::Grown &plant, int turn, bool mirror);
 
+// `plant`'s wood stood at `foot` as `pose` says, every node of it as place() cuts it (a whole one whole), wherever it
+// reaches: what it was before anyone cut it (sprint 152: a trunk's judged against it).
+std::map<v3s16, shape::Shape> woodShapes(const flora::Grown &plant, v3s16 foot, const sprig::Sprig &pose);
+
 void place(const flora::Grown &plant, const flora::Colours &colours, v3s16 foot, const sprig::Sprig &pose, v3s16 lo, v3s16 hi,
 		const PlantBlocks &blocks, MMVManip &vm, const Open &open, std::map<v3s16, shape::Shape> &shapes);
 

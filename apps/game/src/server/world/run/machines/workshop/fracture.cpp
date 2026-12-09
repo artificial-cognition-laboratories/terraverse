@@ -60,6 +60,8 @@ std::optional<StructureOf> structureOf(const piece::Machine &m, const Materials 
 {
 	if (m.parts().size() != 1 || !m.links().empty())
 		return std::nullopt;
+	if (!m.crowns().empty())
+		return std::nullopt; // a felled tree: it's laid as a log where it comes to rest (server/game/fell), not judged as a build
 	const piece::Machine::Part &part = m.parts().front();
 	if (!part.object.form().empty())
 		return std::nullopt; // made whole: it doesn't crumble (yet)
