@@ -30,6 +30,7 @@ void Uniforms::onSetUniforms(video::IMaterialRendererServices *services)
 	m_tint.set(&m_state->tint, services);
 	m_scale.set(&m_state->scale, services);
 	m_origin.set(m_state->origin, services);
+	m_blocks.set(m_state->blocks, services);
 }
 
 } // namespace far

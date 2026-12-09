@@ -303,6 +303,13 @@ void SystemLayer::parts(int which)
 	m_programs->lit.parts(which);
 }
 
+const video::SMaterial &SystemLayer::tile(const Lit::Tile &tile)
+{
+	if (!m_programs)
+		throw BaseException("planetarium: bodies drawn before SystemLayer::shaders");
+	return m_programs->lit.tile(tile);
+}
+
 void SystemLayer::standIns(bool on)
 {
 	if (!m_programs)

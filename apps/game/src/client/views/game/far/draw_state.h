@@ -41,6 +41,9 @@ struct DrawState
 	float tint = 0;
 	float scale = 1;
 	float origin[4] = {};
+	// the tile's first block on its level's grid (x, z), wrapped at a multiple of the tree spots' lattice (and past
+	// any planet's grid), so the crowns painted on it fall where its neighbours' do (far_globe_shader: crowns)
+	float blocks[2] = {};
 };
 
 // Tells far_globe_shader the DrawState, at each draw.
@@ -75,6 +78,7 @@ private:
 	CachedVertexShaderSetting<float> m_tint{"farTint"};
 	CachedVertexShaderSetting<float> m_scale{"farScale"};
 	CachedVertexShaderSetting<float, 4> m_origin{"farOrigin"};
+	CachedPixelShaderSetting<float, 2> m_blocks{"farBlocks"};
 };
 
 } // namespace far

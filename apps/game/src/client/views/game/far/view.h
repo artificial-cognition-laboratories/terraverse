@@ -103,7 +103,8 @@ private:
 
 	// settings
 	bool m_enabled = true;
-	float m_pixels = 4; // voxel_pixels: a tile splits while its cells are narrower than this on screen (detail/sight.h)
+	float m_hold = 1; // far_detail_hold: each coarser level held this much further out, again a level (Eye::hold)
+	float m_pixels = 2; // far_voxel_pixels (no more than voxel_pixels): a tile splits while its cells are narrower than this on screen (detail/sight.h)
 	bool m_debug_levels = false; // far_view_debug_levels: each tile tinted by its level
 	bool m_debug_mask = false;   // far_view_debug_mask: the mask's drops shown, not made
 	float m_max = 0; // past the eye's own horizon, it draws no farther than this

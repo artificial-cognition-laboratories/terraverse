@@ -57,6 +57,7 @@ public:
 	// The vertices let go of: the card's copy is the only one now.
 	void release();
 	bool released() const { return m_released; }
+	bool reloadable() const override { return !m_released; } // (HWBuffer::reloadable)
 
 private:
 	const PackedVertex &at(u32 i) const;
@@ -80,6 +81,7 @@ public:
 
 	void release();
 	bool released() const { return m_released; }
+	bool reloadable() const override { return !m_released; } // (HWBuffer::reloadable)
 
 private:
 	u32 m_count = 0;

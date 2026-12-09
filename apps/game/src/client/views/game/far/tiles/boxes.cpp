@@ -48,6 +48,10 @@ std::unique_ptr<Boxes> Boxes::upload(
 	for (int t = 0; t < TILE; t++)
 		for (int side = 0; side < 4; side++)
 			texel(t, RIM)[side] = relief.rim[(size_t)side * TILE + t];
+	for (int j = 0; j < TILE; j++)
+		for (int i = 0; i < TILE; i++)
+			for (int a = 0; a < 4; a++)
+				texel(i, PLANTS + j)[a] = relief.plants[((size_t)j * TILE + i) * 4 + a];
 	std::unique_ptr<Boxes> b(new Boxes(driver));
 	// (a skirt hangs two cells under the lowest: far_globe_shader's SKIRT)
 	const float low = relief.low - 2.f * (float)relief.key.cell(), high = relief.high;

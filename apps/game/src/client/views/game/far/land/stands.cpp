@@ -32,7 +32,7 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 	const terragen::Atlas &atlas = o.atlas.body(o.body);
 	// the tile's finest cells, from its first cell's low corner, and REACH past every side
 	const terragen::Atlas::Cell first = o.tiling.cell(key, 0, 0);
-	const int64_t i0 = first.i - s / 2, j0 = first.j - s / 2;
+	const int64_t i0 = first.i, j0 = first.j;
 	// its voxels' fill, by cell and height: ((i + 1) · (TILE + 2) + (j + 1)) · 2²⁰ + the voxel's height (offset)
 	std::unordered_map<int64_t, Count> counts;
 	const auto keyOf = [](int64_t ci, int64_t cj, int64_t yi) { return ((ci + 1) * (TILE + 2) + (cj + 1)) * (1 << 20) + (yi + (1 << 19)); };

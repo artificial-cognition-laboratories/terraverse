@@ -674,6 +674,9 @@ void Planetarium::draw(video::IVideoDriver *driver, core::recti view)
 				world.setTranslation(v3f((float)(tile.middle.x - ground.x), (float)(tile.middle.y - ground.y),
 						(float)(tile.middle.z - ground.z)) * BS);
 				driver->setTransform(video::ETS_WORLD, world);
+				// (its plants painted on it: its own plants texture, each tile)
+				driver->setMaterial(m_system.tile({ (float)tile.key.cell(), v2f(tile.key.painted(0), tile.key.painted(1)),
+						tile.plants ? tile.plants->texture() : nullptr }));
 				for (const auto &part : tile.parts)
 					driver->drawMeshBuffer(part.get());
 			}

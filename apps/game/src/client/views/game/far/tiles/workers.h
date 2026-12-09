@@ -71,6 +71,7 @@ public:
 		Packed mesh;
 		Relief relief;               // with Opts::boxes: what the GPU's boxes draw (tiles/boxes.h)
 		std::vector<float> corners;  // and where (Tiling::corners)
+		std::vector<float> plants;   // without boxes, its plants as the shaders paint them (paintedPlants; with, the relief's)
 		bool sketch = false; // a stand-in: the tile itself is still to build
 	};
 

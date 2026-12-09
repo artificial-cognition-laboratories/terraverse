@@ -140,6 +140,7 @@ void TestFarPass::testFlownOverLow()
 	const auto eyeAt = [&](double a) {
 		// (as the game's: no cut, View::update; its detail by speed unless FAR_PASS_FULL_DETAIL)
 		Eye eye{ along(sea, a), ALTITUDE, 0, range, std::getenv("FAR_PASS_FULL_DETAIL") ? split : splitAt(split, speed_now), true };
+		eye.hold = envOr("FAR_HOLD", 1);
 		eye.speed = speed_now;
 		eye.heading = { -std::sin(a), 0, std::cos(a) }; // (along(): round x-z, increasing angle)
 		seen_from = eye.at; // (the near world loads round wherever it's asked from)
@@ -231,6 +232,7 @@ void TestFarPass::testCellsOnScreen()
 	const detail::Sight sight = detail::Sight::of(screen, 72 * M_PI / 180, pixels);
 	const float altitude = 2, range = 4000;
 	Eye eye{ along(sea, 0), altitude, WALKING, range, sight.reach(-1) / (float)TILE, true };
+	eye.hold = envOr("FAR_HOLD", 1);
 	eye.heading = { 0, 0, 1 };
 	for (int i = 0; i < 6000 && (i < 50 || tiles.pending() > 0); i++) {
 		tiles.update(eye);

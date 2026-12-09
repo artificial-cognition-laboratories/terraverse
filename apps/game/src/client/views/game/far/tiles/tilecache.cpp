@@ -26,7 +26,7 @@ namespace far {
 
 // A kept tile's file: this, then its cells, zstd. Changed with the layout
 // below (the sources' hash changes with it anyway: this guards a stray file)
-static const char MAGIC[4] = { 'T', 'F', 'T', '5' }; // 5: its plants' colours exact (4: all voxels, no runs; 3: voxels in the finer levels)
+static const char MAGIC[4] = { 'T', 'F', 'T', '7' }; // 7: its canopy, voxels or a shade (canopy.h); 6: its trees painted (their chance, crowns' area, leaves); 5: its plants' colours exact (4: all voxels, no runs; 3: voxels in the finer levels)
 
 static uint64_t fnv(std::string_view bytes, uint64_t h = 1469598103934665603ull)
 {
@@ -172,8 +172,8 @@ std::optional<Tile> TileCache::load(const TileKey &key) const
 		c.liquid = getNode(in, at);
 		c.undergrowth = get<u32>(in, at);
 		c.undergrowth_share = get<u8>(in, at);
-		c.crowns = get<u32>(in, at);
 		c.canopy_share = get<u8>(in, at);
+		c.leaf = get<u32>(in, at);
 	}
 	t.plants.resize(get<u32>(in, at));
 	for (PlantVoxel &v : t.plants) {
@@ -208,8 +208,8 @@ void TileCache::save(const Tile &tile) const
 		putNode(out, c.liquid);
 		put<u32>(out, c.undergrowth);
 		put<u8>(out, c.undergrowth_share);
-		put<u32>(out, c.crowns);
 		put<u8>(out, c.canopy_share);
+		put<u32>(out, c.leaf);
 	}
 	put<u32>(out, (u32)tile.plants.size());
 	for (const PlantVoxel &v : tile.plants) {

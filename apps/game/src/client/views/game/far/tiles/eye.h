@@ -25,6 +25,10 @@ struct Eye
 	float range;     // farther than this along the ground, nothing is drawn
 	float split;     // a tile splits while nearer than this many of its spans past the cut
 	bool keep_fine = false; // what isn't built yet shows a coarser tile behind the rest (behind()), not instead of it
+	// How much further out each coarser level is held than its cells' size on screen alone would have it: a level-k
+	// tile splits nearer than split · hold^k. 1: cells the same few pixels to the horizon; above, they shrink on screen
+	// as they go, the far land sharper than the near rule would draw it (far_detail_hold; sprint 153)
+	float hold = 1;
 	// passing through: zooming fast, what's chosen now is gone in a moment.
 	// Only a coarse preview of it's built meanwhile (tiles/preview.h; what's
 	// held still draws); the rest once it's slowed (the Planetarium's zoom:

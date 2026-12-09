@@ -7,6 +7,8 @@
 #include "library/base/irrlichttypes_bloated.h"
 #include <SMaterial.h>
 
+namespace video { class ITexture; }
+
 class IShaderSource;
 
 /*
@@ -48,6 +50,16 @@ public:
 	void standIns(bool on);
 	// Which of a tile's parts are drawn: 0 its land, 1 its skirts, 2 both (the default)
 	void parts(int which);
+	// The far tile drawn next: its cells' size (blocks), its first block (far::TileKey::painted) and its plants,
+	// painted on its tops (far::paintedPlants; none: none painted, as a globe's). The material to draw it with, set
+	// again.
+	struct Tile
+	{
+		float cell;
+		v2f blocks;
+		video::ITexture *plants;
+	};
+	const video::SMaterial &tile(const Tile &tile);
 
 private:
 	struct Uniforms;

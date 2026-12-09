@@ -1048,7 +1048,9 @@ void CNullDriver::expireHardwareBuffers()
 		const u16 unused = link->UnusedCounter;
 		link->UnusedCounter = unused > DELETE_AFTER_UNUSED_FRAMES ? unused : u16(unused + SLICES);
 
-		bool del = unused >= DELETE_AFTER_UNUSED_FRAMES ||
+		// Terraverse: never one that can't be uploaded again (HWBuffer::reloadable): counted in frames, at a few hundred
+		// a second its owner's touching every few seconds lost the race, and it was drawn from nothing
+		bool del = (unused >= DELETE_AFTER_UNUSED_FRAMES && link->Buffer && link->Buffer->reloadable()) ||
 			!link->Buffer || link->Buffer->getReferenceCount() == 1;
 
 		// deleting swaps the last into its place: look at this place again

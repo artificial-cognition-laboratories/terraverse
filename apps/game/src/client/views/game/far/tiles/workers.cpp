@@ -193,6 +193,8 @@ public:
 					TF_ZONE("Far tile: relief");
 					r.relief = relief(*tile, m_palette);
 					r.corners = m_tiling.corners(job.key);
+				} else {
+					r.plants = paintedPlants(*tile);
 				}
 				TF_ZONE("Far tile: pack");
 				r.mesh = pack(std::move(mesh));

@@ -60,6 +60,7 @@ public:
 	void release(); // the card's copy the only one now
 	const video::S3DVertexNear *near() const { return m_packed ? m_near.data() : nullptr; }
 	bool released() const { return m_released; }
+	bool reloadable() const override { return !m_released; } // (HWBuffer::reloadable)
 	size_t ram() const; // what it holds in RAM still
 
 private:
@@ -88,6 +89,7 @@ public:
 
 	void release();
 	bool released() const { return m_released; }
+	bool reloadable() const override { return !m_released; } // (HWBuffer::reloadable)
 
 private:
 	u32 m_count = 0;

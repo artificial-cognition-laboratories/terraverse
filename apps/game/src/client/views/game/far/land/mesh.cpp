@@ -80,20 +80,8 @@ video::SColorf topsoil(const Palette &palette, MapNode top, Face face, float ris
 video::SColorf surface(const Cell &cell, const Palette &palette)
 {
 	video::SColorf ground = palette.face(cell.top, UP);
-	// the plants on it, smaller than a voxel here: the ground's colour as much theirs as they cover of it
-	if (cell.undergrowth_share) {
-		const video::SColorf plants = rgb(cell.undergrowth);
-		const float k = cell.undergrowth_share / 255.f;
-		ground = video::SColorf(ground.r + (plants.r - ground.r) * k, ground.g + (plants.g - ground.g) * k,
-				ground.b + (plants.b - ground.b) * k, 1);
-	}
-	// and the crowns over it, too few for a canopy here: as much theirs as they cover
-	if (cell.canopy_share) {
-		const video::SColorf crowns = rgb(cell.crowns);
-		const float k = cell.canopy_share / 255.f;
-		ground = video::SColorf(ground.r + (crowns.r - ground.r) * k, ground.g + (crowns.g - ground.g) * k,
-				ground.b + (crowns.b - ground.b) * k, 1);
-	}
+	// (the plants on it, its undergrowth and the crowns over it, are the shaders', painted a block at a time:
+	// paintedPlants)
 	if (cell.water <= cell.ground)
 		return ground;
 	// the liquid, seen through as the near world's is

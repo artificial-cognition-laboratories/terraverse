@@ -5,6 +5,7 @@
 
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/tiles/boxes.h"
+#include "src/client/views/game/far/tiles/plants_texture.h"
 #include "src/client/views/game/far/tiles/budget.h"
 #include "src/client/views/game/far/tiles/key.h"
 #include "src/client/views/game/far/tiles/places.h"
@@ -38,6 +39,7 @@ struct Drawn
 	// behind(): the quarter of it (a child's key) it stands in over; else none
 	std::optional<TileKey> hole = std::nullopt;
 	const Boxes *boxes = nullptr; // its land as the GPU draws it, if it's held so (Held::Opts::boxes)
+	const PlantsTexture *plants = nullptr; // else its plants, to paint (the Planetarium's)
 };
 
 /*
@@ -97,6 +99,7 @@ public:
 		size_t bytes = 0; // its mesh's (what evict() keeps the tiles under)
 		size_t ram = 0;   // of those, still in RAM (Paint::Never lets go of what's on the card: release())
 		std::unique_ptr<Boxes> boxes; // with Opts::boxes
+		std::unique_ptr<PlantsTexture> plants; // without, its plants as the shaders paint them (with, the boxes')
 		bool built = false; // made whole (not a sketch) by the workers
 		bool shown = false; // drawn, whole or standing in, since (Choice marks it)
 	};

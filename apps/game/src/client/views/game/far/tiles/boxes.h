@@ -26,14 +26,15 @@ class Grain;
 	        top + side · Grain::SIDE; −1 none, and on coarser levels); rows CORNERS..
 	        CORNERS + TILE its corners (rgb: Tiling::corners' first three), rows UPS..UPS + TILE their
 	        ups (rgb: its last three); row RIM its rim
-	        (texel t: r east, g west, b north, a south: Relief::rim)
+	        (texel t: r east, g west, b north, a south: Relief::rim); rows PLANTS..PLANTS + TILE − 1 its
+	        finest cells' plants as the shader paints them (Relief::plants: paintedPlants)
 	(The colours were a texture of their own: one texture a tile is one bind, and a material's fourth slot free.)
 */
 class Boxes
 {
 public:
 	static constexpr int SHAPE_W = Relief::WIDE, CORNERS = Relief::HIGH, UPS = CORNERS + TILE + 1, RIM = UPS + TILE + 1,
-		SHAPE_H = RIM + 1;
+		PLANTS = RIM + 1, SHAPE_H = PLANTS + TILE;
 
 	// The boxes every tile's drawn with: a cell's top and, each side, its wall down to its neighbour and its
 	// skirt below that (alpha 0), each vertex saying which (far_globe_shader stands them by a tile's textures):

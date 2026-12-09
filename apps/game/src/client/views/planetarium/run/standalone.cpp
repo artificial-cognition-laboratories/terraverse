@@ -35,6 +35,7 @@ struct Rung
 };
 static constexpr Rung LADDER[] = {
 	{ "1-small", 5.0 }, { "2-orbit", 1.2 }, { "3-continent", 0.3 }, { "4-region", 0.12 }, { "5-close", 0.04 },
+	{ "6-hills", 0.012 }, { "7-woods", 0.005 }, { "8-trees", 0.002 }, // (the far view's finer levels: its trees)
 };
 
 // What's drawn on a render target, as an image (the caller drops it)
@@ -67,7 +68,8 @@ void runStandalone(const std::string &code, std::optional<double> bench, std::op
 	const planet::Atlas atlas(terragen::Atlas::standard(world.size / (2 * M_PI)));
 	const far::Horizon horizon{ code, MapgenParams().water_level, std::move(baked.content) };
 	auto planet = std::make_unique<Planetarium>(Planetarium::Opts{ atlas, horizon, std::move(baked.palette),
-			std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())) });
+			std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())), planet::Atlas::HOME,
+			engine.get_video_driver() });
 	// the pictures to take, in turn: a composed shot, or the camera over a place
 	struct Picture
 	{
@@ -151,7 +153,8 @@ void runStandalone(const std::string &code, std::optional<double> bench, std::op
 				const std::string other = swaps++ ? "TF27.dGhpcmQ" : "TF27.b3RoZXI";
 				const terragen::WorldCode w = terragen::WorldCode::decode(other);
 				auto next = std::make_unique<Planetarium>(Planetarium::Opts{ atlas, far::Horizon{ other, MapgenParams().water_level, horizon.content },
-						palette, std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(w.system())) });
+						palette, std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(w.system())), planet::Atlas::HOME,
+						engine.get_video_driver() });
 				next->keep(*planet);
 				const auto dropFrom = std::chrono::steady_clock::now();
 				planet = std::move(next);

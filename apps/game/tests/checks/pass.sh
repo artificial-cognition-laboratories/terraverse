@@ -2,7 +2,8 @@
 # A pass near the ground (sprint 145, phase 0): a headless server running the pass probe, and a
 # body (`--body --pace`) joined to it by a run secret, carried east at each speed (PASS_SPEEDS,
 # m/s) for PASS_SECONDS. The server's PASS lines and the body's PACE lines, to
-# .output/perf/pass.txt. LOW=1 pins both to 2 cores, standing in for the low end.
+# .output/perf/pass.txt. LOW=1 pins both to 2 cores, standing in for the low end; PASS_WRAP runs the server under a
+# command (as "perf record -g -o <file>").
 set -euo pipefail
 source "$(dirname "$0")/lib/probe.sh"
 
@@ -18,7 +19,7 @@ mkfifo "$work/link"; exec 3<>"$work/link"
 until grep -q "listening on" "$work/server.txt" 2>/dev/null; do sleep 1; done && exec "${pin[@]}" "$root/.output/bin/terraverse" --body --pace ${PASS_VISION:+--vision "$PASS_VISION"} --address 127.0.0.1 --port "$port" --name passer \
 	<&3 > "$work/body.txt" 2>&1 &
 body=$!
-PROBE_PORT=$port PROBE_WRAP="${pin[*]}" probe_run pass 900 '(PASS|ERROR).*'
+PROBE_PORT=$port PROBE_WRAP="${PASS_WRAP:-${pin[*]}}" probe_run pass 900 '(PASS|ERROR).*'
 kill "$body" 2>/dev/null || true
 timeout 10 tail --pid="$body" -f /dev/null || kill -9 "$body" 2>/dev/null || true
 grep -oE 'PACE.*' "$work/body.txt" > "$work/pace.txt" || true

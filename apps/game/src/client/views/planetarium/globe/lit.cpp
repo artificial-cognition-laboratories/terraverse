@@ -14,6 +14,9 @@ struct Lit::Uniforms : public IShaderUniformSetterRC
 		m_textured{"litTextured"};
 	CachedPixelShaderSetting<float, 4> m_occ[OCCLUDERS] = { {"litOcc0"}, {"litOcc1"}, {"litOcc2"}, {"litOcc3"} };
 	float behind = 0, parts = 2;
+	float cell = 1, blocks[2] = {}, plants = 0;
+	CachedPixelShaderSetting<float> m_cell{"litCell"}, m_plants{"litPlants"};
+	CachedPixelShaderSetting<float, 2> m_blocks{"litBlocks"};
 	CachedVertexShaderSetting<float> m_behind{"litBehind"};
 	CachedPixelShaderSetting<float> m_parts{"litParts"};
 
@@ -33,6 +36,9 @@ struct Lit::Uniforms : public IShaderUniformSetterRC
 			m_occ[i].set(light.occluders[i], s);
 		m_behind.set(&behind, s);
 		m_parts.set(&parts, s);
+		m_cell.set(&cell, s);
+		m_blocks.set(blocks, s);
+		m_plants.set(&plants, s);
 	}
 };
 
@@ -62,6 +68,18 @@ void Lit::standIns(bool on)
 const video::SMaterial &Lit::material(const Light &light)
 {
 	m_uniforms->light = light;
+	m_uniforms->plants = 0;
+	m_material.TextureLayers[1].Texture = nullptr;
+	return m_material;
+}
+
+const video::SMaterial &Lit::tile(const Tile &tile)
+{
+	m_uniforms->cell = tile.cell;
+	m_uniforms->blocks[0] = tile.blocks.X;
+	m_uniforms->blocks[1] = tile.blocks.Y;
+	m_uniforms->plants = tile.plants ? 1 : 0;
+	m_material.TextureLayers[1].Texture = tile.plants;
 	return m_material;
 }
 

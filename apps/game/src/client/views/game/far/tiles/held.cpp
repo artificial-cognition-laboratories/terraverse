@@ -129,6 +129,9 @@ bool Held::take(Workers::Result &built)
 		TF_ZONE("Far view: install, boxes");
 		e.boxes = Boxes::upload(m_driver, built.relief, built.corners, m_grain);
 		e.bytes += e.boxes->bytes(); // (on the card alone)
+	} else if (m_driver) {
+		e.plants = PlantsTexture::upload(m_driver, built.plants);
+		e.bytes += PlantsTexture::BYTES;
 	}
 	m_bytes += e.bytes;
 	m_stats.taken(key, sketch, e.bytes);

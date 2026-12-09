@@ -21,6 +21,10 @@ uniform highp vec4 farPlace; // the eye: map x, z (blocks), altitude (m), unused
 uniform float farAir;        // m: the air's scale height
 uniform float farLevel;      // far_view_debug_levels: the tile's level, to tint it by; −1 none
 uniform mediump sampler2DArray texture3; // the blocks' grain (far/grain.h): brightness over the mean, halved
+uniform highp sampler2D texture2; // the tile's shape (far/tiles/boxes.h): its plants in rows PLANTS..
+uniform float farCell;            // its cells' size (blocks)
+uniform highp vec2 farBlocks;     // its first block, on its grid (wrapped far past any planet's: TileKey::painted)
+const int TILE = 32, PLANTS = 99; // Boxes::PLANTS
 
 // a hue a level, round the wheel, so neighbouring levels differ
 vec3 levelTint(float level)
@@ -39,6 +43,80 @@ VARYING_ lowp vec3 varDay;
 VARYING_ highp vec2 varGrid;
 VARYING_ highp float varLayer;
 VARYING_ highp vec2 varUV;
+VARYING_ lowp float varTop;
+
+// the tile's plants at a cell (its shape's rows PLANTS..: far::paintedPlants)
+vec4 plantsAt(ivec2 c)
+{
+	return texelFetch(texture2, ivec2(c.x, PLANTS + c.y), 0);
+}
+
+// The plants smaller than a tile's voxels, painted (sprint 152): its undergrowth, and crowns too low for a voxel of its
+// size (its taller crowns are its voxels: far::canopy), drawn a block at a time from its cells' fields
+// (far::paintedPlants), so they look as the near world's from afar at every level: on each block a plant or none, as
+// often as their share. Sharp-edged, each pixel a plant or not, till a pixel spans a few blocks: past that the pixel's
+// their mean (never a cell's: no cell shows, its fields blended between the four round each pixel). Twin of
+// planet_lit_shader's: change both.
+uint plantHash(ivec2 s, uint salt)
+{
+	uint h = uint(s.x) * 0x8da6b343u ^ uint(s.y) * 0xd8163841u ^ salt;
+	h ^= h >> 16;
+	h *= 0x7feb352du;
+	h ^= h >> 15;
+	h *= 0x846ca68bu;
+	h ^= h >> 16;
+	return h;
+}
+
+vec3 plantColour(float v)
+{
+	return vec3(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0)) / 255.0;
+}
+
+// A tile's plants at `at` (cells from its corner), between the four cells round it that are there (a cell by a gap in
+// its grid stretches over it: the gap's no land, not land bare), each by how much grows there: the share of blocks
+// they cover, and in `colour` theirs
+float plantsBetween(vec2 at, out vec3 colour)
+{
+	vec2 p = at - 0.5;
+	ivec2 i0 = ivec2(floor(p));
+	vec2 f = p - vec2(i0);
+	float share = 0.0, there = 0.0, weight = 0.0;
+	colour = vec3(0.0);
+	for (int k = 0; k < 4; k++) {
+		ivec2 o = ivec2(k & 1, k >> 1);
+		vec4 t = plantsAt(clamp(i0 + o, ivec2(0), ivec2(TILE - 1)));
+		float w = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y) * t.a;
+		there += w;
+		share += w * t.r;
+		if (t.r > 0.0) {
+			colour += w * t.r * plantColour(t.g);
+			weight += w * t.r;
+		}
+	}
+	if (weight > 0.0)
+		colour /= weight;
+	return there > 0.0 ? share / there : 0.0;
+}
+
+// `ground` with a tile's plants painted over it at `at` (cells from the tile's corner), `block` there (blocks, on the
+// tile's grid's lattice); `pixel` blocks a pixel covers there
+vec3 plants(vec3 ground, vec2 at, vec2 block, float pixel, vec3 light)
+{
+	vec3 plant;
+	float share = plantsBetween(at, plant);
+	if (share <= 0.0)
+		return ground;
+	plant *= light;
+	vec3 mean = mix(ground, plant, share);
+	float own = 1.0 - smoothstep(1.5, 3.0, pixel);
+	if (own <= 0.0)
+		return mean;
+	uint h = plantHash(ivec2(floor(block)), 0x51ed270bu);
+	float here = float(h & 0xffffu) / 65536.0 < share ? 1.0 : 0.0;
+	vec3 seen = plant * (0.85 + 0.3 * float((h >> 16) & 15u) / 15.0); // (each its own shade)
+	return mix(mean, mix(ground, seen, here), own);
+}
 
 const float BS = 10.0;              // scene units per block
 const float CLEAR = 3.0 / 60000.0;  // per m: the air's haze through clear air, at the sea
@@ -100,6 +178,10 @@ void main(void)
 		float texels = max(length(across), length(down)) * 16.0; // a pixel's footprint, texels (Grain::SIZE)
 		float grain = textureLod(texture3, vec3(fract(varUV), floor(varLayer + 0.5)), 0.0).r * 2.0;
 		col.rgb = clamp(col.rgb * mix(grain, 1.0, smoothstep(0.5, 1.0, texels)), 0.0, 1.0);
+	}
+	// its plants, painted on its tops
+	if (varTop > 0.5) {
+		col.rgb = plants(col.rgb, varUV / farCell, farBlocks + varUV, max(length(across), length(down)), varDay);
 	}
 	// (a stand-in, behind the rest: darker)
 	// (far_view_debug_levels: unfogged, so a tile far off still shows its tint; a skirt white)

@@ -100,6 +100,8 @@ void set_default_settings()
 	// Terraverse: the far view (planning/sprint-20-horizon.md)
 	settings->setDefault("far_view", "true");
 	settings->setDefault("far_view_max", "16000");
+	settings->setDefault("far_detail_hold", "15"); // %: each coarser far level held this much further out, again a level
+	settings->setDefault("far_voxel_pixels", "2"); // the far land's own: finer than the near world's costs only far tiles (sprint 153)
 	settings->setDefault("far_view_debug_levels", "false");
 	settings->setDefault("far_view_debug_mask", "false"); // Terraverse: each far tile tinted by its level
 	settings->setDefault("remote_port", "30000");

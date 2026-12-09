@@ -49,7 +49,7 @@ static void settingChanged(const std::string &, void *data)
 	static_cast<View *>(data)->readSettings();
 }
 
-static const char *const SETTINGS[] = { "far_view", "voxel_pixels", "far_view_max", "far_view_debug_levels", "far_view_debug_mask", "ground_voxel_tint" };
+static const char *const SETTINGS[] = { "far_view", "voxel_pixels", "far_view_max", "far_voxel_pixels", "far_detail_hold", "far_view_debug_levels", "far_view_debug_mask", "ground_voxel_tint" };
 
 // Far views alive: there should be one (far/view.cpp's constructor says when there's more).
 static std::atomic<int> s_alive{ 0 };
@@ -109,8 +109,11 @@ View::~View()
 void View::readSettings()
 {
 	m_enabled = g_settings->getBool("far_view");
-	m_pixels = g_settings->getFloat("voxel_pixels");
+	// its own, never coarser than the near world's: voxel_pixels also sets where the near world's whole blocks end
+	// (camera.cpp), and finer there is four times the blocks; the far view's level 0 meets them either way (sprint 153)
+	m_pixels = std::min(g_settings->getFloat("far_voxel_pixels"), g_settings->getFloat("voxel_pixels"));
 	m_max = g_settings->getFloat("far_view_max");
+	m_hold = 1 + std::clamp(g_settings->getFloat("far_detail_hold"), 0.f, 100.f) / 100; // (Eye::hold)
 	m_debug_levels = g_settings->getBool("far_view_debug_levels");
 	m_debug_mask = g_settings->getBool("far_view_debug_mask");
 	m_state->tint = std::clamp(g_settings->getFloat("ground_voxel_tint"), 0.f, 10.f) / 100; // (as the near ground's: march/pass.cpp)
@@ -173,6 +176,7 @@ void View::update(const Camera &camera, ClientMap &map, float near_range, bool r
 	m_pace = std::max(pace, m_pace * SLOWING);
 	const Eye at{ { o.x / centre * sea, o.y / centre * sea, o.z / centre * sea }, m_altitude, 0, range, splitAt(split, m_pace), true };
 	Eye moving = at;
+	moving.hold = m_hold;
 	moving.speed = pace;
 	if (pace > 1)
 		for (int i = 0; i < 3; i++) {
@@ -406,6 +410,8 @@ void View::boxes(const Drawn &tile, video::IVideoDriver *driver)
 	m_state->origin[1] = (float)(((s64)tile.key.z * TILE % 4096 + 4096) % 4096);
 	m_state->origin[2] = (float)tile.key.level;
 	m_state->origin[3] = (float)tile.key.face;
+	m_state->blocks[0] = tile.key.painted(0);
+	m_state->blocks[1] = tile.key.painted(1);
 	if (!tile.hole) {
 		driver->drawMeshBuffer(m_grid.get());
 	} else {

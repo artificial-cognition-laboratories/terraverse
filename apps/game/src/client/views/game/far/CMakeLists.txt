@@ -4,6 +4,8 @@
 # `tiles` and `view` are the client's.
 set(far_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/land/terrain.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/land/kinds.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/land/canopy.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/survey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/stands.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/stands_shapes.cpp
@@ -16,6 +18,7 @@ set(far_SRCS
 
 set(far_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/coverage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/tiles/plants_texture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bake/export.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bake/landbake.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/mask.cpp

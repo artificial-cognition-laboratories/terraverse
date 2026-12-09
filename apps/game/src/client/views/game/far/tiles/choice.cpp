@@ -129,7 +129,7 @@ bool Choice::still(const Eye &eye) const
 		return std::max({ std::abs(a.x - b.x), std::abs(a.y - b.y), std::abs(a.z - b.z) });
 	};
 	return off(eye.at, was.at) < MOVED && std::abs(eye.altitude - was.altitude) < MOVED
-			&& eye.cut == was.cut && eye.range == was.range && eye.split == was.split && eye.keep_fine == was.keep_fine
+			&& eye.cut == was.cut && eye.range == was.range && eye.split == was.split && eye.hold == was.hold && eye.keep_fine == was.keep_fine
 			&& eye.hurried == was.hurried && eye.ahead == was.ahead
 			&& off(eye.heading, was.heading) < TURNED && off(eye.look, was.look) < TURNED
 			&& off(eye.right, was.right) < TURNED && off(eye.upward, was.upward) < TURNED
@@ -149,7 +149,7 @@ std::vector<Drawn> Choice::behind() const
 		// round it, against the sky
 		const bool quarter = hole.level == key.level - 1;
 		out.push_back({ key.tile(), m_places.of(key).middle, quarter ? e->quarters[quarterOf(key, hole)] : none, hole.tile(),
-				e->boxes.get() });
+				e->boxes.get(), e->plants.get() });
 	}
 	return out;
 }
@@ -162,7 +162,7 @@ std::vector<Drawn> Choice::drawn() const
 		const Held::Entry *e = m_held.find(key);
 		if (!e)
 			continue; // dropped since it was chosen (tint()): the next update chooses again
-		out.push_back({ key.tile(), m_places.of(key).middle, e->parts, std::nullopt, e->boxes.get() });
+		out.push_back({ key.tile(), m_places.of(key).middle, e->parts, std::nullopt, e->boxes.get(), e->plants.get() });
 	}
 	return out;
 }
@@ -224,7 +224,8 @@ bool Choice::choose(const Key &key, const Eye &eye, std::vector<std::pair<float,
 	// (once whole a tile stays whole a little longer: on the line, it flipped between two details)
 	Held::Entry *held = m_held.find(key);
 	const float stay = held && held->whole == frame - 1 ? STAY_WHOLE : 1.0f;
-	bool split = key.level > 0 && seen - eye.cut < (float)key.tile().span() * eye.split * stay;
+	const float within = (float)key.tile().span() * eye.split * std::pow(eye.hold, (float)key.level); // (Eye::hold)
+	bool split = key.level > 0 && seen - eye.cut < within * stay;
 
 	if (!split) {
 		Held::Entry &e = held ? *held : m_held.entry(key);
@@ -248,7 +249,7 @@ bool Choice::choose(const Key &key, const Eye &eye, std::vector<std::pair<float,
 			if (e.sketch)
 				want.emplace_back(priority + SKETCHED_LATER, key);
 			// near splitting: its children asked for ahead, after all that's needed
-			if (eye.ahead && key.level > 0 && seen - eye.cut < (float)key.tile().span() * eye.split * AHEAD)
+			if (eye.ahead && key.level > 0 && seen - eye.cut < within * AHEAD)
 				for (s32 c = 0; c < 4; c++) {
 					const Key child = key.child(c);
 					if (!ready(child) && Choice::seen(child.tile(), eye))

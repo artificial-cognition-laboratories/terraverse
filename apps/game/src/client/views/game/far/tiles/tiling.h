@@ -41,9 +41,15 @@ public:
 	// The level of a region's roots (its grid's index in the atlas: TileKey::face)
 	s32 top(s32 face) const { return m_tops.at(face); }
 
-	// The atlas cell a tile's cell stands for at the surface layer (the
-	// middle fine cell of a coarse one), (i, j) from the tile's corner.
+	// The atlas cell a tile's cell stands for at the surface layer (a coarse
+	// one's first fine cell: so each level reads a subset of what the finer
+	// reads, and a coarse tile is the fine land thinned, the same pattern at
+	// every level; its middle, each level's own reads, showed each level a
+	// different land: sprint 153), (i, j) from the tile's corner.
 	terragen::Atlas::Cell cell(const TileKey &key, s32 i, s32 j) const;
+	// The atlas cell in the middle of a tile's cell: whether it's there (in its grid, on the planet) is decided by
+	// this, as the seams between regions are laid out (by its first, a coarse cell's at a seam left holes)
+	terragen::Atlas::Cell middle(const TileKey &key, s32 i, s32 j) const;
 
 	// Whether a cell of a tile's region is inside the region's grid's box.
 	bool inGrid(const TileKey &key, const terragen::Atlas::Cell &cell) const;

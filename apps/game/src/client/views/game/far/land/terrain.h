@@ -67,9 +67,11 @@ struct Cell
 	// the plants under them, a shade of the ground: their colour, and how much of the ground they cover (0..255)
 	u32 undergrowth = 0; // 0xRRGGBB
 	u8 undergrowth_share = 0;
-	// the crowns over it where they're too few to fill a voxel (Tile::plants): the ground that much their colour
-	u32 crowns = 0; // 0xRRGGBB
-	u8 canopy_share = 0; // 0..255
+	// its crowns where they're lower than a voxel of its size (canopy::of: a tile far coarser than a tree), a shade
+	// of its ground: as much of it as they cover (0..255), their leaves' colour (where they're higher they're its
+	// voxels: Tile::plants)
+	u8 canopy_share = 0;
+	u32 leaf = 0; // 0xRRGGBB
 };
 
 // Cells per tile side. A tile at level k has cells 2ᵏ blocks wide.
@@ -81,6 +83,13 @@ struct TileKey
 	s32 face = 0;    // on an atlas (far/tiling.h), the region: its grid in terragen::Atlas::grids
 	s32 cell() const { return 1 << level; }
 	s32 span() const { return TILE << level; }
+	// its first block along x (0) or z (1) on its level's grid, as the shaders paint its trees by it (Cell::trees):
+	// wrapped at a multiple of the tree spots' lattice (5 blocks) past any planet's grid, a float's exact
+	float painted(int axis) const
+	{
+		constexpr s64 WRAP = (s64)5 << 20;
+		return (float)((((s64)(axis == 0 ? x : z) * span()) % WRAP + WRAP) % WRAP);
+	}
 	bool operator==(const TileKey &o) const { return level == o.level && x == o.x && z == o.z && face == o.face; }
 };
 
@@ -171,30 +180,20 @@ private:
 	enum class Made { Built, Sketched };
 	Tile made(const TileKey &key, Made how) const;
 	// A forest's crowns over a cell, averaged (a tile coarser than Stands stamps): the share of the ground they
-	// cover, their layer (blocks over the ground), their colour; none where no tree grows. (`x`, `z`: its place's
-	// planet::Atlas::Spot, as the generator's.)
+	// cover, their layer (blocks over the ground), their colour
 	struct Crowns
 	{
 		float covered, low, high;
 		u32 leaf; // 0xRRGGBB
 	};
-	std::optional<Crowns> crownsAt(const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
-	// (the kind of tree's crown standing there: Stands::Footprint's; how much of the ground such crowns cover where it
-	// grows as `cover` says)
+	// (the trees' crowns standing there, mixed (Kinds): their area a tree, layer and colour)
 	struct Crown
 	{
-		s32 area;
+		float area;
 		float low, high;
 		u32 leaf; // 0xRRGGBB
 	};
-	std::optional<Crown> crownOf(const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
 	static Crowns covering(const Crown &crown, const terragen::Cover &cover);
-	// Crowns into a coarse tile's cell (i, j) over column `c`: voxels where they fill enough of one, else a shade of
-	// the ground.
-	void canopy(Tile &tile, s32 i, s32 j, const terra::Column &c, const Crowns &crowns) const;
-	// The plants under them as a shade of the ground: the colour (0xRRGGBB) of the plant the ground's grown over with
-	// here; 0 where nothing grows
-	u32 undergrowth(const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z) const;
 	Horizon m_horizon;
 	std::shared_ptr<const terragen::World> m_world; // (terragen::worldFor: the game's own, in one process)
 	planet::Atlas m_atlas;
@@ -204,6 +203,7 @@ private:
 	std::unique_ptr<terra::AtlasLand> m_land;
 	std::unique_ptr<flora::Forest> m_forest; // its plants, as the generator chooses them (terra::standing)
 	std::unique_ptr<class Stands> m_stands;  // its trees, stamped into the finer tiles
+	std::unique_ptr<class Kinds> m_kinds;    // what grows over a cell, mixed: its colours, its crowns averaged
 	mutable std::mutex m_finest_lock;
 	mutable std::map<std::tuple<s32, s32, s32>, Tile> m_finest; // finest(): the tiles built, by face, x, z
 };

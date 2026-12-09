@@ -15,6 +15,9 @@ namespace headless {
 namespace {
 
 constexpr double BUDGET = 1000.0 / 60; // ms: a frame at 60 a second
+// what's looked at round it, blocks: across (the near world's meshes at the default range), down and up
+constexpr s16 AROUND = 10, BELOW = 8, ABOVE = 3;
+constexpr unsigned long long FORGOTTEN_AFTER = 10000; // ms: a block this long come and still not meshed is forgotten
 
 } // namespace
 
@@ -49,6 +52,33 @@ Pace::Known Pace::known(v3s16 block) const
 	return b->meshes_made > 0 ? Known::Meshed : Known::Come; // (an empty one keeps no mesh)
 }
 
+Pace::Forgotten Pace::forgotten(v3s16 here, unsigned long long now)
+{
+	Forgotten out;
+	ClientMap &map = o.client.getEnv().getClientMap();
+	std::unordered_map<v3s16, unsigned long long> come;
+	for (s16 z = -AROUND; z <= AROUND; z++)
+		for (s16 x = -AROUND; x <= AROUND; x++)
+			for (s16 y = -BELOW; y <= ABOVE; y++) {
+				const v3s16 p = here + v3s16(x, y, z);
+				const MapBlock *b = map.getBlockNoCreateNoEx(p);
+				if (!b)
+					continue;
+				const auto was = m_come.find(p);
+				const unsigned long long since = was == m_come.end() ? now : was->second;
+				come[p] = since;
+				out.held++;
+				out.meshed += b->meshes_made > 0;
+				if (b->meshes_made == 0 && now - since >= FORGOTTEN_AFTER) {
+					out.count++;
+					if (out.some.size() < 3)
+						out.some.push_back(p);
+				}
+			}
+	m_come = std::move(come); // (one gone from round it and back counts again from then)
+	return out;
+}
+
 void Pace::say(unsigned long long now)
 {
 	const auto share = [this](const int (&k)[3]) {
@@ -57,7 +87,14 @@ void Pace::say(unsigned long long now)
 	actionstream << "PACE t " << now / 1000.0 << " speed " << m_velocity.getLength()
 			<< " steps " << m_steps << " mean " << m_total / std::max(1, m_steps) << " worst " << m_worst
 			<< " over " << m_over << " here " << share(m_here) << " ahead " << share(m_ahead)
-			<< " (missing/come/meshed)" << std::endl;
+			<< " (missing/come/meshed)";
+	if (const LocalPlayer *player = o.client.getEnv().getLocalPlayer()) {
+		const Forgotten f = forgotten(getNodeBlockPos(floatToInt(player->getPosition() / BS, 1)), now);
+		actionstream << " round " << f.held << " held " << f.meshed << " meshed, forgotten " << f.count;
+		for (const v3s16 &p : f.some)
+			actionstream << " " << p;
+	}
+	actionstream << std::endl;
 	m_since = now;
 	m_steps = m_over = 0;
 	m_total = m_worst = 0;

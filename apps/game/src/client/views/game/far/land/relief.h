@@ -39,6 +39,8 @@ struct Relief
 	// the finest level's blocks, a cell's top (its liquid where that's over it), TILE × TILE by j · TILE + i: the
 	// grain it wears (far/grain.h); CONTENT_IGNORE where there's no cell
 	std::vector<u16> blocks;
+	// the finest level's plants as the shaders paint them (paintedPlants)
+	std::vector<float> plants;
 	// the finest level's neighbours past each edge, TILE each: east (i = TILE), west (i = −1), north (j = TILE),
 	// south (j = −1), by the cell along it; as `heights`, NO where there's none
 	std::vector<float> rim;
@@ -48,5 +50,10 @@ struct Relief
 
 // A built tile's relief.
 Relief relief(const Tile &tile, const Palette &palette);
+// Its finest cells' plants smaller than its voxels as the shaders paint them, a plant on a block or none
+// (far_globe_shader, planet_lit_shader): TILE × TILE by j · TILE + i, four floats a cell: the share of its blocks
+// they cover (its undergrowth and crowns too low for a voxel, Cell::canopy_share), their colour (0xRRGGBB, a
+// float's exact), 0, and 1 if the cell's there. What a tile drawn without its relief (the Planetarium's) paints by too.
+std::vector<float> paintedPlants(const Tile &tile);
 
 } // namespace far

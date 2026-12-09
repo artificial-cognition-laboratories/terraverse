@@ -3,6 +3,7 @@
 
 #include "src/client/views/game/far/land/relief.h"
 #include "src/client/views/game/far/land/mesh.h"
+#include "src/client/views/game/far/land/faces.h"
 #include "src/client/views/game/far/bake/palette.h"
 #include "src/server/world/run/ground/ground.h"
 #include <algorithm>
@@ -41,6 +42,7 @@ Relief relief(const Tile &tile, const Palette &palette)
 	r.high = std::numeric_limits<float>::lowest();
 	std::vector<cells::Texel> level((size_t)TILE * TILE), coarser;
 	r.blocks.assign((size_t)TILE * TILE, CONTENT_IGNORE);
+	r.plants = paintedPlants(tile);
 	for (s32 j = 0; j < TILE; j++)
 		for (s32 i = 0; i < TILE; i++) {
 			level[(size_t)j * TILE + i] = cells::finest(tile, palette, i, j);
@@ -87,6 +89,32 @@ Relief relief(const Tile &tile, const Palette &palette)
 	if (r.low > r.high)
 		r.low = r.high = 0; // (no cell of it there)
 	return r;
+}
+
+std::vector<float> paintedPlants(const Tile &tile)
+{
+	std::vector<float> out((size_t)TILE * TILE * 4, 0.f);
+	for (s32 j = 0; j < TILE; j++)
+		for (s32 i = 0; i < TILE; i++) {
+			const Cell &c = tile.at(i, j);
+			if (c.space)
+				continue;
+			float *t = &out[((size_t)j * TILE + i) * 4];
+			t[3] = 1; // (there: a gap's none, not left out of what's between)
+			if (c.water > c.ground)
+				continue; // (none under water)
+			// the undergrowth and the crowns too low for a voxel, as one: what they cover between them, each's colour
+			// as much as it covers
+			const float under = (float)c.undergrowth_share / 255.f, crowns = (float)c.canopy_share / 255.f;
+			if (under + crowns <= 0)
+				continue;
+			const video::SColorf a = faces::rgb(c.undergrowth), b = faces::rgb(c.leaf);
+			const float k = crowns / (under + crowns);
+			const video::SColorf mixed(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1);
+			t[0] = 1 - (1 - under) * (1 - crowns);
+			t[1] = (float)(mixed.toSColor().color & 0xffffff);
+		}
+	return out;
 }
 
 namespace cells {

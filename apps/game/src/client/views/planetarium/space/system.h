@@ -76,6 +76,7 @@ public:
 	// The land drawn next is stand-ins (Lit::standIns)
 	void standIns(bool on);
 	void parts(int which); // Lit::parts
+	const video::SMaterial &tile(const Lit::Tile &tile); // Lit::tile
 	using Surface = std::function<bool(size_t body, const terragen::System::Vec &at, double pixels, float near, float far)>;
 	void draw(video::IVideoDriver *driver, const Camera &camera, double day,
 			const std::function<void(float near, float far)> &focused, const Surface &surface = nullptr);

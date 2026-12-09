@@ -82,6 +82,8 @@ void pass(Context &c)
 				throw BaseException("pass probe: no carrier for the body");
 			*carrier = e->getId();
 			sao->setAttachment(e->getId(), "", v3f(0, 0, 0), v3f(0, 0, 0), false);
+			c.say(format("PASS carrier %u made at %.0f %.0f %.0f", (unsigned)e->getId(), sao->getBasePosition().X / BS,
+					sao->getBasePosition().Y / BS, sao->getBasePosition().Z / BS));
 			return;
 		}
 		auto *ride = static_cast<EntitySAO *>(carried); // (it's the item spawned above)

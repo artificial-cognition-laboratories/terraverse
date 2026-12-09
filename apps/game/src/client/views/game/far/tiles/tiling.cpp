@@ -38,8 +38,15 @@ terragen::Atlas::Cell Tiling::cell(const TileKey &key, s32 i, s32 j) const
 {
 	const terragen::Atlas::Grid &g = m_atlas.grids().at(key.face);
 	const s64 c = key.cell();
-	return { g.region, g.index, g.low[0] + (s64)key.x * key.span() + i * c + c / 2,
-		g.low[1] + (s64)key.z * key.span() + j * c + c / 2, 0 };
+	return { g.region, g.index, g.low[0] + (s64)key.x * key.span() + i * c, g.low[1] + (s64)key.z * key.span() + j * c, 0 };
+}
+
+terragen::Atlas::Cell Tiling::middle(const TileKey &key, s32 i, s32 j) const
+{
+	terragen::Atlas::Cell c = cell(key, i, j);
+	c.i += key.cell() / 2;
+	c.j += key.cell() / 2;
+	return c;
 }
 
 bool Tiling::inGrid(const TileKey &key, const terragen::Atlas::Cell &cell) const

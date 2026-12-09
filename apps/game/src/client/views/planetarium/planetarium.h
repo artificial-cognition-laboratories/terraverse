@@ -56,7 +56,8 @@ public:
 		// playable body); the rest of the system round it
 		int body = planet::Atlas::HOME;
 		// tiles go to the GPU as they're installed, in its budget (none: as
-		// they're first drawn, all of a frame's new ones in its draw)
+		// they're first drawn, all of a frame's new ones in its draw, and their
+		// plants aren't painted: far::PlantsTexture is made at install)
 		video::IVideoDriver *driver = nullptr;
 	};
 

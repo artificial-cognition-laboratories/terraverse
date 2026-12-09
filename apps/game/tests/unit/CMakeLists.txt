@@ -80,6 +80,7 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_format.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_ahead.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_relief.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_far_levels.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_survey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_ground.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_peel.cpp

@@ -24,6 +24,7 @@
 #include "src/client/views/game/far/tiles/order.h"
 #include "src/server/world/generate/land/atlas_land.h"
 #include "src/client/views/game/far/land/terrain.h"
+#include "src/client/views/game/far/land/canopy.h"
 #include "src/client/views/game/far/land/stands.h"
 #include "src/server/world/generate/land/terra_column.h"
 #include "library/world/planet/atlas.h"
@@ -50,6 +51,7 @@ public:
 	void testABodysOwnLand();
 	void testNoHolesFromAbove();
 	void testNearAndFarForestsAgree();
+	void testCanopyIsTheCover();
 	void testKeptShapesAreTheShapes();
 };
 
@@ -63,6 +65,7 @@ void TestFar::runTests(IGameDef *gamedef)
 	TEST(testABodysOwnLand);
 	TEST(testNoHolesFromAbove);
 	TEST(testNearAndFarForestsAgree);
+	TEST(testCanopyIsTheCover);
 	TEST(testKeptShapesAreTheShapes);
 	TEST(testKeptTileIsTheTile);
 	TEST(testKeptTilesAreBounded);
@@ -389,8 +392,8 @@ void TestFar::testKeptTileIsTheTile()
 		const Cell &a = built.cells[i], &b = kept->cells[i];
 		UASSERT(a.space == b.space && a.ground == b.ground && same(a.top, b.top) && a.top_end == b.top_end &&
 				a.filler_end == b.filler_end && same(a.filler, b.filler) && same(a.rock, b.rock) && a.water == b.water &&
-				same(a.liquid, b.liquid) && a.crowns == b.crowns &&
-				a.undergrowth == b.undergrowth && a.undergrowth_share == b.undergrowth_share && a.canopy_share == b.canopy_share);
+				same(a.liquid, b.liquid) && a.canopy_share == b.canopy_share && a.leaf == b.leaf &&
+				a.undergrowth == b.undergrowth && a.undergrowth_share == b.undergrowth_share);
 	}
 	UASSERT(kept->plants.size() == built.plants.size());
 	for (size_t i = 0; i < built.plants.size(); i++) {
@@ -483,7 +486,8 @@ void TestFar::testKeptTilesAreBounded()
 
 
 // A forest from afar is the trees standing there: the finest tile its trees stamped (Stands) and the next coarser one
-// its average (Generator::canopy) cover as much of the same ground with crowns, give or take, wherever there's a forest.
+// its canopy (canopy.h: a cell under crowns as often as they cover its ground) cover as much of the same ground, give
+// or take, wherever there's a forest.
 void TestFar::testNearAndFarForestsAgree()
 {
 	const Horizon h = horizon();
@@ -491,8 +495,9 @@ void TestFar::testNearAndFarForestsAgree()
 	const Generator gen(h, atlas, planet::Atlas::HOME);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
 	const TileKey root = tiling.roots()[0];
-	// a cell's crowns: all of it under leaf voxels (each plant's, or their average's), else its shade's
-	const auto covered = [](const Cell &c) { return c.space ? 0.f : c.canopy_share / 255.f; };
+	// a cell's crowns: all of it under leaf voxels (each plant's, or a canopy's: canopy.h), else as much as their
+	// shade covers
+	const auto covered = [](const Cell &c) { return c.space ? 0.f : (float)c.canopy_share / 255.f; };
 	const auto leaved = [](const Tile &t) {
 		std::set<std::pair<s32, s32>> out;
 		for (const PlantVoxel &v : t.plants)
@@ -503,31 +508,69 @@ void TestFar::testNearAndFarForestsAgree()
 	int forests = 0;
 	for (s32 z = 0; z < 24 && forests < 3; z++)
 		for (s32 x = 0; x < 24 && forests < 3; x++) {
-			// a coarse tile's first quarter, and the stamped tile there: only where there's a forest (found by the
+			// each quarter of a coarse tile, and the stamped tile under it: only where there's a forest (found by the
 			// coarse one, cheap; the stamped one reads every column)
 			const TileKey coarse{ Stands::STAMPED + 1, x, z, root.face };
 			const Tile far = gen.build(coarse);
-			float coarse_cover = 0;
 			const std::set<std::pair<s32, s32>> averaged = leaved(far);
-			for (s32 j = 0; j < TILE / 2; j++)
-				for (s32 i = 0; i < TILE / 2; i++)
-					coarse_cover += averaged.count({ i, j }) ? 1.f : covered(far.at(i, j));
-			coarse_cover /= (TILE / 2) * (TILE / 2);
-			if (coarse_cover < 0.05f)
-				continue;
-			const Tile near = gen.build(TileKey{ Stands::STAMPED, x * 2, z * 2, root.face });
-			float fine_cover = 0;
-			const std::set<std::pair<s32, s32>> leaves = leaved(near);
-			for (s32 j = 0; j < TILE; j++)
-				for (s32 i = 0; i < TILE; i++)
-					fine_cover += leaves.count({ i, j }) ? 1.f : covered(near.at(i, j));
-			fine_cover /= TILE * TILE;
-			infostream << "far: forest at (" << x << ", " << z << "): stamped " << fine_cover << ", averaged " << coarse_cover << std::endl;
-			forests++;
-			UTEST(std::fabs(fine_cover - coarse_cover) < 0.3f, "tile (%d, %d): its trees cover %.2f of it, its average %.2f",
-					x, z, fine_cover, coarse_cover);
+			for (int q = 0; q < 4 && forests < 3; q++) {
+				const s32 qi = (q & 1) * TILE / 2, qj = (q >> 1) * TILE / 2;
+				float coarse_cover = 0;
+				for (s32 j = qj; j < qj + TILE / 2; j++)
+					for (s32 i = qi; i < qi + TILE / 2; i++)
+						coarse_cover += averaged.count({ i, j }) ? 1.f : covered(far.at(i, j));
+				coarse_cover /= (TILE / 2) * (TILE / 2);
+				if (coarse_cover < 0.05f)
+					continue;
+				const s32 fx = x * 2 + (q & 1), fz = z * 2 + (q >> 1);
+				const Tile near = gen.build(TileKey{ Stands::STAMPED, fx, fz, root.face });
+				float fine_cover = 0;
+				const std::set<std::pair<s32, s32>> leaves = leaved(near);
+				for (s32 j = 0; j < TILE; j++)
+					for (s32 i = 0; i < TILE; i++)
+						fine_cover += leaves.count({ i, j }) ? 1.f : covered(near.at(i, j));
+				fine_cover /= TILE * TILE;
+				infostream << "far: forest at (" << fx << ", " << fz << "): stamped " << fine_cover << ", averaged "
+						   << coarse_cover << std::endl;
+				forests++;
+				UTEST(std::fabs(fine_cover - coarse_cover) < 0.3f, "tile (%d, %d): its trees cover %.2f of it, its average %.2f",
+						fx, fz, fine_cover, coarse_cover);
+			}
 		}
 	UASSERT(forests > 0); // (else no forest in the tiles looked at: nothing compared)
+}
+
+// Sprint 153: a forest where its trees are narrower than a cell is cells under a canopy as often as crowns cover the
+// ground (canopy.h), its voxels over the ground's and up to its top; a cell far wider than a tree is tall is a shade
+// of its ground instead; and a cell rolls as every level's cell starting at its first block does
+void TestFar::testCanopyIsTheCover()
+{
+	const terragen::Atlas::Cell corner{ terragen::Atlas::Region::Segment, 3, 1000, 2000, 0 };
+	for (const float covered : { 0.1f, 0.45f, 0.8f }) {
+		int canopies = 0;
+		const int n = 20000;
+		for (int k = 0; k < n; k++) {
+			terragen::Atlas::Cell c = corner;
+			c.i += k * 8;
+			const canopy::Seen seen = canopy::of(64, 3, 9, covered, 8, canopy::rollOf(c));
+			UASSERT(seen.shade == 0);
+			if (!seen.voxels())
+				continue;
+			canopies++;
+			UASSERT(seen.from >= 64 && seen.to >= seen.from && seen.from % 8 == 0 && seen.to % 8 == 0);
+			UASSERT(seen.to + 8 - 0.5f >= 64 + 1 + 9 + 0.5f - 4); // (its top the layer's, to the nearest voxel)
+		}
+		UTEST(std::fabs((float)canopies / n - covered) < 0.02f, "covered %.2f: a canopy on %.3f of cells", covered,
+				(float)canopies / n);
+	}
+	// a 32-block cell over a 10-block forest: a shade, not a voxel three times its height
+	const canopy::Seen wide = canopy::of(64, 3, 9, 0.6f, 32, 0.1f);
+	UASSERT(!wide.voxels() && wide.shade == 0.6f);
+	// the same first block, the same roll, whatever the level; another block, another
+	terragen::Atlas::Cell other = corner;
+	other.j += 1;
+	UASSERT(canopy::rollOf(corner) == canopy::rollOf(terragen::Atlas::Cell(corner)));
+	UASSERT(canopy::rollOf(corner) != canopy::rollOf(other));
 }
 
 // A plant's shape kept between sessions (beside the kept tiles) is the shape made: a wood's tile built by a world

@@ -10,6 +10,7 @@ VARYING_ highp vec3 varWorld;
 VARYING_ mediump vec3 varNormal;
 VARYING_ highp float varHeight;
 VARYING_ mediump vec2 varTexCoord;
+VARYING_ highp vec2 varBlocks; // a far tile's: where in it, blocks from its corner (far/tiles/workers.cpp onPlanet)
 
 void main(void)
 {
@@ -19,6 +20,7 @@ void main(void)
 	varHeight = inTexCoord0.x;
 	// a globe's: where on its texture (planetarium/globe.h)
 	varTexCoord = inTexCoord0.xy;
+	varBlocks = inTexCoord1.xy;
 	varColor = inVertexColor;
 	varSkirt = inVertexColor.a < 0.5 ? 1.0 : 0.0;
 	gl_Position = mWorldViewProj * inVertexPosition;

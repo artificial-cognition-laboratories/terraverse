@@ -44,6 +44,7 @@ VARYING_ lowp float varPlant;     // 1: a plant's (far/land/mesh.cpp: its alpha)
 VARYING_ lowp float varSkirt;     // 1: a skirt (alpha 0), for far_view_debug_levels
 VARYING_ highp float varLayer;    // the face's grain, a layer of far/grain.h's; −1 none
 VARYING_ highp vec2 varUV;        // where on it, blocks (a layer a block, unwrapped: the fragment's mipmap)
+VARYING_ lowp float varTop;       // 1: a box's top, where its trees are painted (the fragment's crowns)
 
 // a neighbour's top past a cell's side: in the tile, or its rim's
 float beside(ivec2 c, ivec2 n)
@@ -148,6 +149,7 @@ void main(void)
 	vec4 own = inVertexColor;
 	varLayer = -1.0;
 	varUV = vec2(0.0);
+	varTop = farBoxes > 0.5 && inVertexNormal.y > 0.5 ? 1.0 : 0.0;
 	if (farBoxes > 0.5)
 		pos = boxVertex(own, varAltitude, varGrid, varLayer, varUV);
 	varDay = dayLight;

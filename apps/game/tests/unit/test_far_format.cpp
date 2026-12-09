@@ -43,7 +43,7 @@ struct Pin
 	int format;
 	u64 hash;
 };
-constexpr Pin PIN{ 1, 0x23670b20a2b52744ull };
+constexpr Pin PIN{ 6, 0x5cd4cd89f812815eull };
 
 struct Hash
 {
@@ -92,7 +92,7 @@ void hash(Hash &h, const Tile &t)
 			continue;
 		h.add(c.ground), h.add(c.rise), h.add(c.top_end), h.add(c.filler_end), h.add(c.water);
 		h.node(c.top), h.node(c.filler), h.node(c.rock), h.node(c.liquid);
-		h.add(c.undergrowth), h.add(c.undergrowth_share), h.add(c.crowns), h.add(c.canopy_share);
+		h.add(c.undergrowth), h.add(c.undergrowth_share), h.add(c.canopy_share), h.add(c.leaf);
 	}
 	h.add((u64)t.plants.size());
 	for (const PlantVoxel &p : t.plants)

@@ -24,6 +24,11 @@ struct HWBuffer : public virtual IReferenceCounted {
 	/// Pointer to the buffer data
 	virtual const void *getData() const = 0;
 
+	// Terraverse: whether the driver may let its copy on the card go while unused, to upload it again when drawn. Not
+	// once its own copy's been let go (a far tile's, a map block's: on the card alone): uploaded again it would be from
+	// nothing, and drawn as whatever the card's memory held (sprint 153)
+	virtual bool reloadable() const { return true; }
+
 	/// Get the currently used ID for identification of changes. Should be used only by driver.
 	u32 getChangedID() const { return ChangedID; }
 

@@ -92,6 +92,8 @@ static const Option OPTIONS[] = {
 	{ "ground_steps", Kind::Number, 0, 100 },
 	{ "ground_voxel_tint", Kind::Number, 0, 10 },
 	{ "far_view_max", Kind::Number, 2000, 64000 },
+	{ "far_voxel_pixels", Kind::Number, 1, 16 },
+	{ "far_detail_hold", Kind::Number, 0, 100 },
 	{ "far_view_debug_levels", Kind::Flag, 0, 0 },
 	{ "widget_map", Kind::Flag, 0, 0 },
 	{ "widget_map_corner", Kind::Number, 0, 3 },
