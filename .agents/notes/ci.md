@@ -79,6 +79,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-10 | 0/0 (12-09 21:30 to 12-10 21:40: no master run; the 2 developer commits of 12-09 23:43 are local, unpushed; the latest of each workflow on master green) | not measured (no push; last 1.8) | my branch proof 48648773524: linux 12.4 (unit tests 2.9, package 2.2), windows 13.1 (engine 4.8, unit tests 3.5, package 2.3), macos 5.3; sccache 1204/1 linux, 1080/1 windows | none | 0/0 (no release since v0.1.32) | 31 (1 run, my branch proof) |
 | 2026-12-09 | 3/3 = 100% (12-09 03:21 to 21:30: v0.1.32's notes push and release, my push) | 1.8 min (2 pushes) | push fast 0.5, hot 1.8; release linux 10.8, windows 18.1 (engine 8.6 of it: 204 sccache misses after sprint 151; unit tests 4.5), macos 9.5 (v0.1.32); my branch proofs linux 11.4/11.1, windows 13.2/10.4 (engine 3.1, tests 2.6, package 2.5), macos 7.2/5.2 | none | 1/1 (v0.1.32 first try; action-gh-release@v3's first publish, green) | 104 (5 runs; ~60 of it my branch proofs) |
 | 2026-12-08 | 7/8 = 88% (12-08 03:08 to 21:38; the red: v0.1.31's first dispatch, Windows compile of TestFarCost (a POSIX timer), fixed upstream a70e79a9a by the release control, which cancelled Linux; the redo green; my master launcher run green) | 1.9 min (5 pushes) | push fast 0.5, hot 1.6; release linux 15.3, windows 16.9, macos 8.2 (v0.1.31); my branch proofs linux 14.1/11.8, windows 12.9/13.5, macos 5.2/4.7; launcher linux 3.1, windows 3.5 | none | 1/2 (v0.1.31 needed a second dispatch; launcher-v0.1.13 first try) | 168 (12 runs; ~75 of it my branch proofs) |
 | 2026-12-07 | 4/4 = 100% (12-06 22:12 to 12-07 21:44: v0.1.30's notes push and release, my push's push.yml and launcher.yml) | 8.5 min (2 pushes: 1.9, and mine 15.2, its last job launcher/linux waiting 12.3 min on apt; push.yml alone 1.8) | push fast 0.5, hot 1.8; release linux 12.1, windows 18.4, macos 9.3 (v0.1.30); launcher branch proof (Rust cache full hits): windows 3.4/2.9, linux 3.9/17.0 (14.0 of it apt); launcher master windows 4.0, linux 15.2 (12.3 apt) | none | 1/1 (v0.1.30 first try) | 97 (7 runs; 46 of it my branch proofs) |
@@ -204,10 +205,15 @@ kind's median (the API doesn't say whether caches hit).
 8. **(current) Windows release job under 10 min warm.** Done when: a release's (or branch proof's) Windows job,
    with sccache over 95%, takes under 10 min. Now 10.4-13.2 min on branch proofs, 18.1 on v0.1.32 (cold-ish
    engine). Where it goes (warm): engine 3.1, unit tests 2.6, package 2.5, configure 0.7, UI 0.4, terra, caches.
-   - [ ] **Next:** Package is 2.5 min every run, warm or not: read package-windows.sh's log by step (likely
-     zstd level or copying CEF); then unit tests (three modules through cmd one at a time, plus terragen's and
-     hot tests: run them in parallel as engine.sh does on Linux?). Tests are the testing owner's: speed how they
-     run, not what runs. Release-path change: two branch dispatches as usual.
+   - [x] 2026-12-10, measured, nothing landed. **Package** (2.2-2.5 min on Linux and Windows) is `zstd -19 -T0`:
+     on a 538 MB tar locally at -T4: -19 102 s / 179.1 MB, -17 51 s / 185.4, -16 38 s / 190.3, -12 18 s / 196.5
+     (--long=27 buys ~1.5%, slower). The launcher downloads this tarball (install.rs), so a lower level costs every
+     player 6-17 MB an update: the developer's call (Questions, 12-10). The package's content is all needed (libcef
+     264 MB, swiftshader, icudtl, terra 79 MB). **Unit tests' ctest** (terragen + hot, 152 s Windows serial): side by
+     side is no faster (see Tried).
+   - [ ] **Next:** on the developer's answer, the zstd level in package-linux.sh and package-windows.sh (one line
+     each; two branch dispatches; packages' file lists must match master's, sizes will differ by design). Without
+     it, the milestone floor is ~10.5 min warm and this milestone should close as "not worth it".
 
 ## Open
 - (2026-12-06) The 29-min Windows job of 12-05 was one sample: v0.1.29's was 14.9 min, linux 12.4. Closed; watch.
@@ -217,6 +223,15 @@ kind's median (the API doesn't say whether caches hit).
   are made by publish and no longer push-trigger runs; 0/0 in the old measure was blind.
 
 ## Tried
+- 2026-12-10, `ctest -j` for the release's terragen and hot tests (unit-tests.sh), branch run 48648773524: Windows
+  152 s → 207 s (golden 1.4 → 116 s), Linux 31.4 → 30.8 s. On a fresh runner the time is the planets worked out
+  once and kept on disk (~/.terraverse-dev/cache/engine/grids); serially the first test makes them and the rest read
+  them, side by side each test makes them at once, each already multi-threaded. Locally (grids warm) -j wins, which
+  is why `bun test:hot` uses it. Reverted, not landed.
+- 2026-12-10, considered and dropped: an actions/cache of those grids. A versioned build (any TERRAVERSE_VERSION,
+  'dev' included) names them `stable`, not by hash (sprint 151), so only an exact key on terragen's sources would be
+  correct, and those sources changed before nearly every release since 12-03 (hit rate ~0); ~11-14 MB a grid against
+  a cache already at 7.9 of 10 GB (eviction would make vcpkg/CEF cold).
 - `git commit` with no paths while someone has staged changes: sweeps them in (2026-11-20, broke the UI
   build). Always `git commit -- <paths>`.
 - Homebrew dependencies for macOS: not tried, decided against (dylibs to bundle and relink, built for
@@ -243,6 +258,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-10: Master green (no master run in the window; the developer's two 12-09 commits unpushed). Milestone 8: measured where Windows' last minutes go. Package = zstd -19 (a download-size trade, asked the developer); ctest side by side tried on branch 48648773524 and slower on Windows (planets made once per runner, see Tried), reverted. Nothing landed. Next: the developer's zstd answer, else close milestone 8.
 - 2026-12-09: Master green on arrival (2/2, v0.1.32 first try, action-gh-release@v3's first publish green) and after (3/3). Milestone 7 done: msvc-dev-cmd replaced by apps/game/scripts/release/msvc-env.sh, branch-proven twice (48404277514, 48407205544: green, sccache 100%, packages within 1 KB), no Node 20 annotation anywhere; master push green. Previous run's "lost" in axon was the daemon stopping, not CI. New milestone 8: Windows release job under 10 min warm. Next: why Package takes 2.5 min.
 - 2026-12-08: Master green on arrival (6/7 = 86%: v0.1.31's first dispatch red on a Windows TestFarCost compile, fixed upstream by the release control). Milestone 7: launcher.yml and release.yml on Node 24 actions (d48fca939), branch-proven (launcher 48160485737; release 48160490995, 48163849813: green, warm, packages within 8 KB). Only msvc-dev-cmd's annotation is left. One sccache "1 error" in the second release run (1200 hits), not chased: watch. Next: replace msvc-dev-cmd with a script.
 - 2026-12-07: Master green on arrival and after (2/2, v0.1.30 first try). Milestone 6 done: launcher.yml's logic is scripts in apps/launcher/scripts/ci/, sign-manifest.sh signs launcher.json too; branch runs 47918649317 and 47919810905 green on every job, full Rust cache hits, builds within 3 KB of launcher-v0.1.12's. Started milestone 7: push.yml on checkout@v7 (run 47918744821, annotation gone). Ubuntu's apt mirror was slow (14 min for 53 MB): watch. Next: launcher.yml and release.yml on checkout@v7.
@@ -262,10 +278,14 @@ Over the next few sessions we want to get everything setup properly to allow mac
 - 2026-11-21: Official mods publish with each release (milestone 0, the developer's direction): terra reads TERRA_TOKEN (556ceb2b), publish-mods.ts and the mods job, which publish needs (91e750e4); a changed, unbumped mod fails a tag. macOS moved into release.yml, non-publishing (38b395f5), macos.yml gone. ci:status miscounted superseded cancels (a07919e6). Branch runs 44949973289 and 44950944032 green on every platform, packages within 2 KB of master's. Milestone 1 held (green streak 7). Green rate 33% to 88%.
 - 2026-11-20: The hierarchy move broke master in 8 places (terra, launcher, ops.h gen, two publish key paths, terragen on gcc-12 and clang-cl, winresource.rc, the deleted official-mods server folder, manifest.ts, gate.sh); fixed one CI round at a time, green at 9c412f43. Smoke boot is one script for all platforms (2d28a08f). Cache keys fixed (stale since the move) with an ABI-safe vcpkg fallback; macOS boots a world headless in CI (milestone 2 step 3). My first commit swept in a staged deletion (restored b6d9f331). Green rate 60% → 33% over the window (all red from the move), now green.
 - 2026-11-19: Master red again (sprint 119 + registry). Fixed Linux Package (builtin/ gone), verified by local package + smoke boot. Windows terra failure undiagnosed: GitHub's API unreachable all session; 00c128d6's run not watched. Green rate 69% → 60%.
-- 2026-11-18: Master red since 05ec8cb6, fixed through five layers (gitignored terra sources, release's path filter, terra on Windows, cxxabi.h, sprint 116's red tests skipped by name); 4 green in a row since. CI's unit tests honour skip.txt. `bun ci:status` (milestone 3 done). macOS from nothing to green on a dispatch run: compiles, links, unit tests pass, warm 3.6 min. Green rate 43% → 69%.
 ## Questions for the developer
 
 (Append questions here; the developer answers inline.)
+
+- **2026-12-10, package compression.** Every release's Linux and Windows package step spends ~2 min in `zstd -19`.
+  Players download that tarball through the launcher. Measured on our 538 MB package: -19 179 MB (102 s on 4 threads),
+  -17 185 MB (51 s), -16 190 MB (38 s), -12 197 MB (18 s). I'd keep -19 unless you value a ~1-1.5 min faster release
+  over +6 MB (-17) per player update; CI minutes are free here. Say a level, or "keep", and I'll close milestone 8.
 
 - **2026-11-18, macOS signing.** A macOS app downloaded from the web must be signed with a Developer ID
   and notarised by Apple, or Gatekeeper refuses it (the player has to right-click → Open, or clear the
