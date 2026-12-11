@@ -157,7 +157,6 @@ void MapblockMeshGenerator::drawQuad(const TileSpec &tile, v3f *coords, const v3
 	const v2f tcoords[4] = {v2f(0.0, 0.0), v2f(1.0, 0.0),
 		v2f(1.0, vertical_tiling), v2f(0.0, vertical_tiling)};
 	video::S3DVertex vertices[4];
-	bool shade_face = !cur_node.f->light_source && (normal != v3s16(0, 0, 0));
 	v3f normal2 = v3f::from(normal);
 	for (int j = 0; j < 4; j++) {
 		vertices[j].Pos = coords[j] + cur_node.origin;
@@ -166,8 +165,6 @@ void MapblockMeshGenerator::drawQuad(const TileSpec &tile, v3f *coords, const v3
 			vertices[j].Color = blendLightColor(coords[j]);
 		else
 			vertices[j].Color = cur_node.lcolor;
-		if (shade_face)
-			applyFacesShading(vertices[j].Color, normal2);
 		vertices[j].TCoords = tcoords[j];
 	}
 	collector->append(tile, vertices, 4, quad_indices, 6);
@@ -577,8 +574,6 @@ video::SColor MapblockMeshGenerator::blendLightColor(const v3f &vertex_pos,
 	LightInfo light = blendLight(vertex_pos);
 	video::SColor color = encode_light(light.getPair(MYMAX(0.0f, vertex_normal.Y)),
 			cur_node.f->light_source);
-	if (!cur_node.f->light_source)
-		applyFacesShading(color, vertex_normal);
 	return color;
 }
 
@@ -652,16 +647,12 @@ void MapblockMeshGenerator::drawAutoLightedCuboid(aabb3f box,
 				video::S3DVertex &vertex = vertices[j];
 				final_lights[j] = lights[light_indices[face][j]].getPair(MYMAX(0.0f, vertex.Normal.Y));
 				vertex.Color = encode_light(final_lights[j], cur_node.f->light_source);
-				if (!cur_node.f->light_source)
-					applyFacesShading(vertex.Color, vertex.Normal);
 			}
 			return getSmoothLightingQuadDiagonal(final_lights);
 		});
 	} else {
 		drawCuboid(box, tiles, tile_count, txc, mask, [&] (int face, video::S3DVertex vertices[4]) {
 			video::SColor color = cur_node.lcolor;
-			if (!cur_node.f->light_source)
-				applyFacesShading(color, vertices[0].Normal);
 			for (int j = 0; j < 4; j++) {
 				video::S3DVertex &vertex = vertices[j];
 				vertex.Color = color;
@@ -810,16 +801,12 @@ void MapblockMeshGenerator::drawSolidNode()
 			for (int j = 0; j < 4; j++) {
 				video::S3DVertex &vertex = vertices[j];
 				vertex.Color = encode_light(face_lights[j], cur_node.f->light_source);
-				if (!cur_node.f->light_source)
-					applyFacesShading(vertex.Color, vertex.Normal);
 			}
 			return getSmoothLightingQuadDiagonal(face_lights);
 		});
 	} else {
 		drawCuboid(box, tiles, 6, nullptr, mask, [&] (int face, video::S3DVertex vertices[4]) {
 			video::SColor color = encode_light(lights[face], cur_node.f->light_source);
-			if (!cur_node.f->light_source)
-				applyFacesShading(color, vertices[0].Normal);
 			for (int j = 0; j < 4; j++) {
 				video::S3DVertex &vertex = vertices[j];
 				vertex.Color = color;
@@ -2077,13 +2064,9 @@ void MapblockMeshGenerator::drawMeshNode()
 				vertex.Pos += cur_node.origin;
 			}
 		} else {
-			bool is_light_source = cur_node.f->light_source != 0;
 			for (u32 k = 0; k < vertex_count; k++) {
 				video::S3DVertex &vertex = vertices[k];
-				video::SColor color = cur_node.lcolor;
-				if (!is_light_source)
-					applyFacesShading(color, vertex.Normal);
-				vertex.Color = color;
+				vertex.Color = cur_node.lcolor;
 				vertex.Pos += cur_node.origin;
 			}
 		}
@@ -2439,8 +2422,6 @@ void MapblockMeshGenerator::voxelQuad(const TileSpec &tile, int face, std::array
 			}
 		} else {
 			v.Color = flat;
-			if (!cur_node.f->light_source)
-				applyFacesShading(v.Color, normal);
 		}
 		v.TCoords = uv(q[k]);
 	}
@@ -2634,8 +2615,6 @@ void MapblockMeshGenerator::drawCutFace()
 			v.Pos = p * BS + cur_node.origin;
 			v.Normal = out;
 			v.Color = data->m_smooth_lighting ? blendLightColor(p * BS) : flat;
-			if (!cur_node.f->light_source)
-				applyFacesShading(v.Color, out);
 			v.TCoords = v2f(d[b] + 0.5f, 0.5f - d[c]);
 		}
 		std::vector<u16> indices;

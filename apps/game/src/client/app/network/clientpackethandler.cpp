@@ -274,6 +274,12 @@ void Client::handleCommand_Natural(NetworkPacket *pkt)
 	m_decoder.add(p, m_lands->make(p, hash), SER_FMT_VER_HIGHEST_WRITE);
 }
 
+// Terraverse: what a strike took, for the chips (sprint 155)
+void Client::handleCommand_Hit(NetworkPacket *pkt)
+{
+	m_hits.push_back(breaking::wire::read(*pkt));
+}
+
 void Client::handleCommand_Unmade(NetworkPacket *pkt)
 {
 	v3s16 p;

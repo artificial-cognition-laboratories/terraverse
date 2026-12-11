@@ -59,6 +59,7 @@ export function Commands(opts: { terra: TerraT; presentation: PresentationT; ver
         check: check.run,
         info: info.info,
         deprecate: info.deprecate,
+        "--continue": play.resume,
         help: help.help,
         "--help": help.help,
         "-h": help.help,

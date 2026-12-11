@@ -23,8 +23,10 @@ namespace far {
 	An item's started only if what one has cost lately fits what's left (the
 	check was only that time was left: one large tile's upload ran 5 ms past
 	it). The first of a kind each frame always goes, so nothing waits forever.
-	In a game it draws from the frame's own (frame::Budget, sprint 133) too,
-	so tiles arriving don't land on a frame meshes and plants have filled.
+	In a game it draws from the frame's own (frame::Budget, sprint 133)
+	instead: whatever the frame has spare, after what came before it (the near
+	world's meshes), so tiles arriving don't land on a frame meshes and plants
+	have filled, and a frame with room to spare isn't left idle (sprint 158).
 */
 class Budget
 {

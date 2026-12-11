@@ -9,6 +9,7 @@ import PaletteScreen from "./game/palette/PaletteScreen.vue"
 import CutScreen from "./game/cut/CutScreen.vue"
 import DigScreen from "./game/dig/DigScreen.vue"
 import { useStore } from "./game/store.ts"
+import { useMusic } from "./music/index.ts"
 import MainMenu from "./menu/MainMenu.vue"
 import Friends from "./friends/Friends.vue"
 import { Spinner } from "./kit/index.ts"
@@ -23,6 +24,8 @@ const Library = defineAsyncComponent(loadLibrary)
 requestIdleCallback(() => { void loadWiki(); void loadLibrary() }, { timeout: 5000 })
 const bridge = useBridge()
 const store = useStore()
+// the session's music: here at the root, so it plays on from the menu into a world and back
+if (bridge.connected) useMusic()
 // asked for from the popover (a friend's page, your account): the library opens on it, and forgets it once left
 const libraryOpen = ref<LibraryOpen | null>(null)
 watch(() => store.screen, (screen) => { if (screen !== "library") libraryOpen.value = null })

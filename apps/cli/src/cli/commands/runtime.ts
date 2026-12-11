@@ -21,7 +21,11 @@ export function RuntimeCommand(opts: { terra: TerraT }) {
         // the engine's end is waiting for us: open it before loading, so a slow load isn't
         // mistaken for one that never came
         const fd = pipe === undefined ? FD : openSync(pipe, "r+")
-        const manifest = await opts.terra.projects.server(folder).server.manifest.read()
+        const server = opts.terra.projects.server(folder).server
+        const manifest = await server.manifest.read()
+        // prepared by an older terra, its art isn't baked: baked now, once, and said (the engine logs it)
+        if (await server.baked(manifest))
+            process.stderr.write(`terra runtime: ${folder}'s mods were prepared before their art was baked: baked it once, now\n`)
         const runtime = Runtime({ manifest: manifest, wire: Wire({ fd: fd }) })
         await runtime.run()
         return 0

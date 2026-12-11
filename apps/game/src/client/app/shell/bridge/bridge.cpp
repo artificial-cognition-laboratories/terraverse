@@ -144,7 +144,7 @@ void Bridge::answer(const std::string &request, CefRefPtr<Callback> callback)
 		{
 			const double ms = (trace::now() - start) / 1e6;
 			if (ms > 8)
-				warningstream << "shell: intent " << kind << " took " << ms << " ms of the frame" << std::endl;
+				infostream << "shell: intent " << kind << " took " << ms << " ms of the frame" << std::endl;
 		}
 	} slow{ kind };
 	if (m_async.count(kind)) {

@@ -26,6 +26,7 @@ export function PublishCommand(opts: { terra: TerraT; presentation: Presentation
         try {
             surface.preparing()
             await project.prepare()
+            await opts.terra.art.bake(project.root) // its art drawn once, here, and carried
             const published = await opts.terra.registry.publish(project.root, { progress: step => surface.publishing(step) })
             if (p.mode.machine) p.emit(JSON.stringify({ ...published, media: published.media.length }))
             surface.finish({
@@ -42,6 +43,7 @@ export function PublishCommand(opts: { terra: TerraT; presentation: Presentation
     /** --dry-run: what would go up, checked and listed. Nothing leaves the machine. */
     async function dry(project: { root: string; prepare(): Promise<unknown> }): Promise<number> {
         await project.prepare()
+        await opts.terra.art.bake(project.root)
         const checked = await opts.terra.registry.check(project.root)
         if (p.mode.machine) {
             p.emit(JSON.stringify({ name: checked.name, version: checked.version, api: checked.api, files: checked.files, media: checked.media, dryRun: true }))

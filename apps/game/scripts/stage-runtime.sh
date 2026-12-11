@@ -33,6 +33,9 @@ stage apps/game/assets/misc misc
 # beside it. The engine skips it if this version's there; staged before a build, it waits.
 engine="$out/bin/terraverse"; [[ -x "$engine.exe" ]] && engine="$engine.exe"
 [[ -x "$engine" ]] && "$engine" --bake-galaxy "$out/client"
+# The motion store, baked (library/figure/baked.h): its JSON read once, here, into the one file the game reads
+# at launch. Staged before a build, the game refuses to start and says to stage again.
+[[ -x "$engine" ]] && "$engine" --bake-motion "$out/games/terraverse/motion"
 
 # The game's own server folder (apps/game/server): its official TypeScript mods, prepared
 # from source here, then only what runs (.terra's build and manifest, which point nowhere

@@ -1,6 +1,6 @@
 import type { ChannelT } from "../channel"
 import type { RunningT } from "../running"
-import { Content } from "./content"
+import { Content, type ArtSource } from "./content"
 import { Game } from "./game"
 import type { ManifestMod } from "../../terra"
 import { Handlers } from "./handlers"
@@ -8,9 +8,9 @@ import { ModApi } from "./mod"
 import { Refused } from "./refused"
 
 /** Api — what a mod's server half sees: content, shape, art, game and Refused as globals, and its own `mod`. */
-export function Api(opts: { channel: ChannelT; running: RunningT; mods: readonly ManifestMod[] }) {
+export function Api(opts: { channel: ChannelT; running: RunningT; mods: readonly ManifestMod[]; art: ArtSource }) {
     const handlers = Handlers({ running: opts.running })
-    const content = Content({ running: opts.running, channel: opts.channel })
+    const content = Content({ running: opts.running, channel: opts.channel, art: opts.art })
     const game = Game({ channel: opts.channel, running: opts.running, handlers: handlers })
     const mod = ModApi({ mods: opts.mods })
 

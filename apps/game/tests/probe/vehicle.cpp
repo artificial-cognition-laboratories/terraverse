@@ -1,6 +1,7 @@
 // Terraverse: the check's probe of a mod's machine (sprint 142: tests/checks/vehicle.sh), on a
 // live server: the official buggy stood on the ground as creative stands it, settling level on
-// its springs, then driven: away, round a corner and to a stop; and another over rough ground and up a hill.
+// its springs, then driven: away, round a corner and to a stop; another over rough ground and up a hill;
+// and a third straight up a ramp of 30°.
 #include "tests/probe/probe.h"
 
 #include "library/geometry/shape/shape.h"
@@ -24,7 +25,7 @@ namespace {
 struct Run
 {
 	int pass = 0, fail = 0;
-	u16 id = 0, rough = 0; // the one on the flat, the one on the lane
+	u16 id = 0, rough = 0, steep = 0; // the one on the flat, the one on the lane, the one on the ramp
 	physics::Drive drive;
 	float fastest = 0, tipped = 1; // its up's least y, so far
 	v3f from;
@@ -45,21 +46,29 @@ int lane(int x, int z)
 	return std::min((z - 24 * 16) / 4, 4 * 16);
 }
 
-void layLane(Context &c, v3s16 at, s16 half)
+void layLane(Context &c, v3s16 at, s16 half, int (*height)(int x, int z))
 {
-	for (s16 z = 8; z <= 70; z++)
+	for (s16 z = 0; z <= 70; z++)
 		for (s16 x = -half; x <= half; x++)
 			for (s16 y = 0; y < 5; y++) {
 				shape::Shape cut;
 				for (int i = 0; i < 16; i++)
 					for (int k = 0; k < 16; k++)
-						for (int j = 0; j < 16 && y * 16 + j < lane(x * 16 + i, z * 16 + k); j++)
+						for (int j = 0; j < 16 && y * 16 + j < height(x * 16 + i, z * 16 + k); j++)
 							cut.set(v3s16(i, j, k), true);
 				if (cut.empty())
 					continue;
 				c.set(at + v3s16(x, y, z), "core:stone");
 				c.env().getMap().setShape(at + v3s16(x, y, z), cut);
 			}
+}
+// A ramp just ahead, from z = 2 (sixteenths of a metre), so it's climbed from a standstill, not
+// rushed: up at 30° to a flat top 6 nodes up.
+constexpr int RAMP_FROM = 2;
+int ramp(int, int z)
+{
+	constexpr float RISE = 0.57735f; // tan 30°
+	return z < RAMP_FROM * 16 ? 0 : std::min((int)((z - RAMP_FROM * 16) * RISE), 6 * 16);
 }
 
 // What's driven: PROBE_MACHINE, else the first.
@@ -110,8 +119,11 @@ void vehicle(Context &c)
 			const auto car = [&c, r]() -> EntitySAO * { return dynamic_cast<EntitySAO *>(c.env().getActiveObject(r->id)); };
 			r->id = w.stand(tried.name, O - v3s16(0, 0, 60), 0, std::nullopt);
 			const v3s16 R = O - v3s16(40, 0, 0);
-			layLane(c, R, 5);
+			layLane(c, R, 5, lane);
 			r->rough = w.stand(tried.name, R, 0, std::nullopt);
+			const v3s16 S = O - v3s16(60, 0, 0); // (left of the rough lane: the first turns right)
+			layLane(c, S, 5, ramp);
+			r->steep = w.stand(tried.name, S, 0, std::nullopt);
 			const ItemDefinition &frame = c.server()->idef()->get(tried.frame);
 			c.say(format("VEHICLE note the frame is %zu boxes", parts::boxes(*frame.part, *frame.voxels).size()));
 			if (EntitySAO *e = car())
@@ -160,6 +172,8 @@ void vehicle(Context &c)
 				w.motion().drive(*e, 1, physics::Drive{ 1, 0, 0 });
 				if (auto *o = dynamic_cast<EntitySAO *>(c.env().getActiveObject(r->rough)))
 					w.motion().drive(*o, 2, physics::Drive{ 0.6f, 0, 0 });
+				if (auto *o = dynamic_cast<EntitySAO *>(c.env().getActiveObject(r->steep)))
+					w.motion().drive(*o, 3, physics::Drive{ 1, 0, 0 });
 			});
 			// the hill's top, within 12 s
 			auto topped = std::make_shared<bool>(false);
@@ -186,7 +200,36 @@ void vehicle(Context &c)
 					w.motion().drive(*o, 2, physics::Drive{ 0.6f, std::clamp(-aside * 0.15f - ahead.X * 1.5f, -1.f, 1.f), 0 });
 				}
 			});
-			c.after(16, [&c, check, r, topped, took, least] {
+			// the ramp's top, full throttle from a standstill at its foot: how slow it got on the way up
+			auto up = std::make_shared<bool>(false);
+			auto climb = std::make_shared<float>(0);
+			auto crawl = std::make_shared<float>(99);
+			auto over = std::make_shared<float>(0);
+			c.eachStep([&c, &w, r, up, climb, crawl, over, O](float dtime) {
+				auto *o = dynamic_cast<EntitySAO *>(c.env().getActiveObject(r->steep));
+				if (!o || *up || !w.motion().driver(*o))
+					return;
+				*climb += dtime;
+				const v3f p = o->getBasePosition() / BS;
+				// on the slope, all of it on it, till it's near the top (the floor's top is O.Y - 0.5)
+				if (p.Y > O.Y + 1 && p.Y < O.Y + 4.5f)
+					*crawl = std::min(*crawl, w.motion().velocity(r->steep).value_or(v3f(0)).getLength() / BS);
+				if (p.Y > O.Y + 5 && p.Z > O.Z + RAMP_FROM + 11) {
+					*up = true;
+					*over = w.motion().velocity(r->steep).value_or(v3f(0)).getLength() / BS;
+					w.motion().drive(*o, 3, physics::Drive{ 0, 0, 1 });
+				} else {
+					v3f ahead(0, 0, 1);
+					ahead = piece::frame(v3f(0), o->getRotation()).rotateAndScaleVect(ahead);
+					const float aside = p.X - (O.X - 60);
+					w.motion().drive(*o, 3, physics::Drive{ 1, std::clamp(-aside * 0.15f - ahead.X * 1.5f, -1.f, 1.f), 0 });
+				}
+			});
+			c.after(16, [&c, check, r, topped, took, least, up, climb, crawl, over] {
+				auto *s = dynamic_cast<EntitySAO *>(c.env().getActiveObject(r->steep));
+				const v3f q = s ? s->getBasePosition() / BS : v3f(0);
+				check(*up, format("straight up a ramp of 30° (%.1f s; it's at %.1f, %.1f, %.1f)", *climb, q.X, q.Y, q.Z));
+				c.say(format("VEHICLE note on the 30° ramp it went no slower than %.1f m/s, and topped it at %.1f", *crawl, *over));
 				auto *o = dynamic_cast<EntitySAO *>(c.env().getActiveObject(r->rough));
 				const v3f p = o ? o->getBasePosition() / BS : v3f(0);
 				check(*topped, format("over rough ground and up a hill of 1 in 4 (%.1f s; it's at %.1f, %.1f, %.1f)", *took, p.X, p.Y, p.Z));

@@ -13,7 +13,7 @@ function setup() {
     const mod: ManifestMod = { name: "@t/bench", prefix: "bench", version: "1.0.0", root: root, server: null, settings: {} }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
-    const content = Content({ running: running, channel: channel })
+    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null } })
     const loading = <T>(fn: () => T) => running.load(mod, async () => fn())
     return { content: content, loading: loading }
 }

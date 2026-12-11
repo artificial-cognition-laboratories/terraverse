@@ -426,11 +426,8 @@ void Sky::update(float time_of_day, float time_brightness,
 	video::SColor pointcolor = video::SColor(m_bgcolor.getAlpha(), 255, 255, 255);
 	if (m_directional_colored_fog) {
 		if (m_horizon_blend() != 0) {
-			// Calculate hemisphere value from yaw, (inverted in third person front view)
-			s8 dir_factor = 1;
-			if (cam_mode == CAMERA_MODE_THIRD_FRONT)
-				dir_factor = -1;
-			f32 pointcolor_blend = wrapDegrees_0_360(yaw * dir_factor + 90);
+			// Calculate hemisphere value from yaw
+			f32 pointcolor_blend = wrapDegrees_0_360(yaw + 90);
 			if (pointcolor_blend > 180)
 				pointcolor_blend = 360 - pointcolor_blend;
 			pointcolor_blend /= 180;

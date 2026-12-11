@@ -130,6 +130,7 @@ void Sky::update(const Camera &camera, ClientMap &map, double worldDays)
 {
 	m_eye.reset();
 	m_light.reset();
+	m_daylight.reset();
 	const AtlasView *view = map.atlasView();
 	const std::optional<planet::Atlas::Frame> &frame = view ? view->eye() : std::nullopt;
 	if (!frame) {
@@ -214,10 +215,14 @@ void Sky::update(const Camera &camera, ClientMap &map, double worldDays)
 		return (f32)((star_way.x * axis.x + star_way.y * axis.y + star_way.z * axis.z) / (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z));
 	};
 	const double rising = std::clamp(star_up / 0.1, 0.0, 1.0);
-	// (airless: nothing but the ground fills them in)
-	const float darkest = m_air.any() ? 0.6f : 0.85f;
-	m_light = Light{ v3f(along(frame->axes[0]), along(frame->axes[1]), along(frame->axes[2])).normalize(),
-			(f32)(rising * rising * (3 - 2 * rising)) * darkest };
+	const double risen = rising * rising * (3 - 2 * rising);
+	// (whole: the sky's light fills them in, lighting.glsl, or on a body with no air nothing does)
+	m_light = Light{ v3f(along(frame->axes[0]), along(frame->axes[1]), along(frame->axes[2])).normalize(), (f32)risen };
+	// the star's light: its colour after the air, as much as gets through, as bright as it is here; and the sky's
+	const double sun = risen * m_air.through() * m_air.brightness();
+	const air::Rgb sky = m_air.skyLight();
+	m_daylight = Daylight{ m_light->way, video::SColorf((f32)(tint[0] * sun), (f32)(tint[1] * sun), (f32)(tint[2] * sun)),
+			video::SColorf((f32)sky[0], (f32)sky[1], (f32)sky[2]) };
 	say(m_airHeight >= 1 ? "above the air" : m_air.any() ? "in the air" : "no air on this body");
 }
 

@@ -249,30 +249,6 @@ void Cuts::take(Server *server, PlayerSAO *who, const Json::Value &payload)
 	actionstream << "cut: " << name << " cut " << got.count << " " << got.name << " off " << f.name << " at " << *node << std::endl;
 }
 
-Cuts::Log Cuts::logLike(u32 rgb) const
-{
-	const auto channels = [](u32 c) { return std::array<long, 3>{ (long)(c >> 16 & 255), (long)(c >> 8 & 255), (long)(c & 255) }; };
-	const std::array<long, 3> want = channels(rgb);
-	const std::pair<const std::string, Wood> *best = nullptr;
-	long nearest = 0;
-	for (const auto &entry : m_woods) {
-		const auto &[block, wood] = entry;
-		if (block == wood.timber)
-			continue; // (what a member's placed as: a log is what grows)
-		const std::array<long, 3> has = channels((u32)std::stoul(wood.colour.substr(1), nullptr, 16));
-		long d = 0;
-		for (int k = 0; k < 3; k++)
-			d += (has[k] - want[k]) * (has[k] - want[k]);
-		if (!best || d < nearest) {
-			best = &entry;
-			nearest = d;
-		}
-	}
-	if (!best)
-		throw BaseException("cut: no log for a felled tree to be laid as (cuts.json has no woods)");
-	return { best->first, "core:offcut_" + best->second.id, m_offcut_cells };
-}
-
 bool Cuts::cuts(const std::string &tool, const ItemGroupList &groups) const
 {
 	auto t = m_tools.find(tool);

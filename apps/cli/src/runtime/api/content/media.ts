@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { err } from "../../../errors"
-import { png, type Raster } from "../../../image"
 import type { ManifestMod } from "../../../terra"
 
 export type MediaFile = { readonly name: string; readonly path: string }
@@ -32,17 +31,29 @@ export function Media(_opts: Record<string, never>) {
         return name
     }
 
-    /** A picture art painted, written into the mod's built folder: the handle that names it. */
-    function draw(mod: ManifestMod, picture: Raster): object {
-        const bytes = png.encode(picture)
-        const name = `${mod.prefix}--art-${Bun.hash(bytes).toString(16).padStart(16, "0")}.png`
+    /** A picture art drew (a PNG), written into the mod's built folder: the handle that names it, its name and size. */
+    function bytes(mod: ManifestMod, png: Uint8Array): { handle: object; name: string; size: number } {
+        const name = `${mod.prefix}--art-${Bun.hash(png).toString(16).padStart(16, "0")}.png`
         const path = `${mod.root}/art/${name}`
         if (!files.has(name)) {
             mkdirSync(`${mod.root}/art`, { recursive: true })
-            writeFileSync(path, bytes)
+            writeFileSync(path, png)
             files.set(name, { name: name, path: path })
         }
-        const handle = Object.freeze({ size: picture.width })
+        const size = new DataView(png.buffer, png.byteOffset).getUint32(16) // (the PNG's IHDR width)
+        return { handle: handleOf(name, size), name: name, size: size }
+    }
+
+    /** A picture a bake drew, already in the mod's built folder: its handle. */
+    function baked(mod: ManifestMod, name: string, size: number): object {
+        const path = `${mod.root}/art/${name}`
+        if (!existsSync(path)) throw err("ART_NOT_BAKED", { detail: `${mod.name}: its baked art names ${name}, and it isn't there. Prepare the server again (terra prepare)` })
+        files.set(name, { name: name, path: path })
+        return handleOf(name, size)
+    }
+
+    function handleOf(name: string, size: number): object {
+        const handle = Object.freeze({ size: size })
         drawn.set(handle, name)
         return handle
     }
@@ -51,7 +62,7 @@ export function Media(_opts: Record<string, never>) {
         return [...files.values()]
     }
 
-    return { texture: texture, drawn: draw, list: list }
+    return { texture: texture, bytes: bytes, baked: baked, list: list }
 }
 
 export type MediaT = ReturnType<typeof Media>

@@ -48,6 +48,7 @@ set(unittest_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_terragen_matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_flora.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_shade.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_sphere.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas_view.cpp
@@ -77,6 +78,7 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_palette.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_pass.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_cost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_frame_budget.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_format.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_ahead.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_relief.cpp
@@ -84,6 +86,8 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far_survey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_ground.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_fell.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_breaking.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_pose_buffer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_holding.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_peel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_scoop.cpp

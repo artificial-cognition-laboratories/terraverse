@@ -28,6 +28,9 @@ constexpr int LEVELS = 5;
 constexpr int ATLAS_W = SIDE + SIDE / 2, ATLAS_H = SIDE;
 constexpr int LEVEL_AT[LEVELS][2] = { { 0, 0 }, { SIDE, 0 }, { SIDE, SIDE / 2 }, { SIDE + SIDE / 4, SIDE / 2 },
 	{ SIDE + SIDE / 4 + SIDE / 8, SIDE / 2 } };
+// beside them, a texel a node (MAP_BLOCKSIZE²): the highest top + 1 of every level's columns in it (0: none held), so a
+// ray passing over a node crosses it in one step, not a step a column (ground_march's NODE_MOST)
+constexpr int NODE_MOST_AT[2] = { SIDE, SIDE / 2 + SIDE / 4 };
 
 /*
 	A block's natural ground as its columns' heights (sprint 135), for the GPU
@@ -43,7 +46,7 @@ constexpr int LEVEL_AT[LEVELS][2] = { { 0, 0 }, { SIDE, 0 }, { SIDE, SIDE / 2 },
 struct Field
 {
 	// ATLAS_W × ATLAS_H, x fastest, each level at LEVEL_AT: two each, the top + 1 (0: none held) and the sides'
-	// foot, sixteenths over the block's floor (its lowest node's base)
+	// foot, sixteenths over the block's floor (its lowest node's base); and each node's highest at NODE_MOST_AT
 	std::vector<u16> heights;
 	// the same: four each, the top's layer and the sides' (16 bits each, low byte first)
 	std::vector<u8> looks;

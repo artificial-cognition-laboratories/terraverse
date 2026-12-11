@@ -11,7 +11,7 @@ export type ScaffoldInput = {
 export type Scaffold = { readonly files: Readonly<Record<string, string>>; readonly dirs: readonly string[] }
 
 const json = (value: unknown) => JSON.stringify(value, null, 4) + "\n"
-const GITIGNORE = "node_modules/\n.terra/\n"
+const GITIGNORE = "node_modules/\n.terra/\nbaked/\n"
 
 /** Templates — what `terra <kind> init` writes, per kind. Pure: input in, files out. */
 export const templates = {

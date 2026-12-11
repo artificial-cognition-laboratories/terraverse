@@ -13,6 +13,7 @@
 
 class ClientMap;
 class NodeDefManager;
+class ShadowRenderer;
 
 namespace plants {
 
@@ -37,8 +38,10 @@ public:
 		const NodeDefManager *ndef;
 		float voxel_pixels; // the smallest a voxel's drawn on screen (as the ground's: detail::Sight)
 		frame::Budget &budget; // the frame's time for what can wait (sprint 133)
+		ShadowRenderer *shadows; // the crowns cast into its map while they're here (sprint 160); none: shadows off
 	};
 	explicit View(Opts o);
+	~View();
 
 	// A frame: the map, where the scene's origin is (the camera offset, nodes), the camera (nodes), how far the map's
 	// drawn (nodes), the bodies about, and the crowns carried by things that move (sprint 152).
@@ -58,6 +61,7 @@ public:
 
 private:
 	frame::Budget &m_budget; // (the catalogue's new meshes taken in by it)
+	ShadowRenderer *m_shadows;
 	struct Frame
 	{
 		ClientMap *map = nullptr;

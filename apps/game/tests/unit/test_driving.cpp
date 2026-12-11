@@ -23,6 +23,7 @@ public:
 	void testHeldAtAStandstill();
 	void testGears();
 	void testHoldsBackLetGo();
+	void testNeverAgainstTheWheels();
 };
 
 static TestDriving g_test_instance;
@@ -35,6 +36,7 @@ void TestDriving::runTests(IGameDef *gamedef)
 	TEST(testHeldAtAStandstill);
 	TEST(testGears);
 	TEST(testHoldsBackLetGo);
+	TEST(testNeverAgainstTheWheels);
 }
 
 static constexpr float DT = 1 / 60.f;
@@ -100,4 +102,11 @@ void TestDriving::testHoldsBackLetGo()
 {
 	Powertrain p({ 40000, { 10 } });
 	UASSERT(p.step(0, 8, DT) < 0 && p.step(0, -8, DT) > 0 && p.step(0, 0, DT) == 0);
+}
+
+void TestDriving::testNeverAgainstTheWheels()
+{
+	Powertrain p({ 40000, { 10 } });
+	UASSERT(p.step(-1, 6, DT) == 0 && p.step(1, -6, DT) == 0); // rolling the other way: the brakes'
+	UASSERT(p.step(-1, 0.2f, DT) < 0);                          // at a crawl, it's driven back
 }

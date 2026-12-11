@@ -8,7 +8,9 @@ namespace far {
 
 namespace {
 
-// ms a frame for each kind of work (a frame at 60 fps is 16.7), by Budget::Work
+// ms a frame for each kind of work (a frame at 60 fps is 16.7), by Budget::Work, where there's no frame's budget to
+// say what's spare (the Planetarium). In a game the frame's slack is the limit (sprint 158: at 1.5 ms a world's
+// start took a second to install a horizon already on disk, while the frame stood idle)
 constexpr double LIMIT_MS[] = {
 	1.5, // Install: at 3, installs ran to 10 ms a frame
 	2,   // Paint
@@ -37,7 +39,9 @@ bool Budget::room(Work work) const
 	const Kind &k = m_kinds[(size_t)work];
 	if (k.spent == 0) // (the first: if the frame has room, or it's waited long enough)
 		return !m_shared || k.waited >= WAIT_MOST || m_shared->room((u64)(k.usual * 1000));
-	return k.spent + k.usual <= LIMIT_MS[(size_t)work] && (!m_shared || m_shared->room((u64)(k.usual * 1000)));
+	if (m_shared)
+		return m_shared->room((u64)(k.usual * 1000));
+	return k.spent + k.usual <= LIMIT_MS[(size_t)work];
 }
 
 void Budget::spent(Work work, double ms)

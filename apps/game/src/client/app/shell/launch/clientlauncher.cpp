@@ -7,6 +7,8 @@
 #include "src/client/views/game/sky/clouds.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/client/app/game.h"
+#include "library/trace/marks.h"
+#include <optional>
 #include "src/shared/game/objects/player.h"
 #include "src/shared/platform/system/gettext.h"
 #include "src/client/app/input/inputhandler.h"
@@ -14,6 +16,8 @@
 #include "src/shared/base/exceptions.h"
 #include "src/client/render/fonts/fontengine.h"
 #include "src/client/app/shell/launch/clientlauncher.h"
+#include "library/trace/marks.h"
+#include <optional>
 #include "src/client/world/player/motion.h"
 #include "src/shared/platform/home/home.h"
 #include "src/shared/base/version.h"
@@ -125,6 +129,9 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 
 	init_args(start_data, cmd_args);
 
+	// Terraverse: the debugger's Startup waterfall, and perf:boot (ended before the menu)
+	std::optional<trace::Stages> stages(std::in_place, "startup");
+	stages->next("Launcher: the window");
 	try {
 		init_engine();
 	} catch (BaseException &e) {
@@ -155,6 +162,7 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 	g_settings->registerChangedCallback("gui_scaling", setting_changed_callback, this);
 	g_settings->registerChangedCallback("smooth_scrolling", setting_changed_callback, this);
 
+	stages->next("Launcher: fonts and the menu's clouds");
 	try {
 		g_fontengine = new FontEngine(guienv);
 	} catch (BaseException &e) {
@@ -182,7 +190,9 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 		return false;
 	}
 #if USE_SHELL
+	stages->next("Launcher: the motion store");
 	m_motion = loadMotion();
+	stages->next("Launcher: Chromium");
 	m_shell = std::make_unique<shell::Shell>(shell::Shell::Opts{
 		m_rendering_engine->get_video_driver(),
 		guienv,
@@ -200,6 +210,7 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 	g_settings->registerChangedCallback("ui_scale", [](const std::string &, void *data) {
 		static_cast<ClientLauncher *>(data)->m_shell->chooseUiScale(g_settings->getFloat("ui_scale"));
 	}, this);
+	stages->next("Launcher: the shell's parts");
 	m_motion_browser = std::make_unique<shell::MotionBrowser>(shell::MotionBrowser::Opts{
 		.inspectors = m_shell->inspectors(), .library = *m_motion, .staged = motionStagedPath(), .source = motionSourcePath() });
 	m_motion_preview = std::make_unique<shell::MotionPreview>(shell::MotionPreview::Opts{
@@ -216,6 +227,7 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 		.first = cmd_args.exists("join") ? std::optional(shell::Joins::parse(cmd_args.get("join"))) : std::nullopt });
 #endif
 
+	stages.reset();
 	g_menuclouds->setHeight(100.0f);
 	g_menuclouds->update(v3f(0, 0, 0), m_rendering_engine->m_menu_clouds_color);
 	scene::ICameraSceneNode* camera;
@@ -266,7 +278,11 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 #if USE_SHELL
 			m_shell->setMode(shell::Mode::Menu);
 #endif
-			bool should_run_game = launch_game(errordata, start_data, cmd_args);
+			bool should_run_game;
+			{
+				trace::Marking choosing("startup", "Launcher: the menu, or the world given");
+				should_run_game = launch_game(errordata, start_data, cmd_args);
+			}
 
 			// Reset the reconnect_requested flag
 			errordata.reconnect_requested = false;
@@ -569,6 +585,16 @@ bool ClientLauncher::launch_game(GameErrorData &errordata, GameStartData &start_
 		}
 		if (!online(start_data, *choice, error_message))
 			return false;
+	} else if (start_data.mode == GameClientData::GM_SINGLEPLAYER) {
+		// --go into a world (terra --continue, terra .): entered as the menu enters it, so
+		// you're yourself (your ArcLabs name, hosted for friends) and never "singleplayer",
+		// a stranger with nothing. A server folder given on the command line stays.
+		const std::string folder = start_data.server_folder;
+		shell::Choice choice{start_data.world_spec, std::nullopt, std::nullopt};
+		if (!online(start_data, choice, error_message))
+			return false;
+		if (!folder.empty())
+			start_data.server_folder = folder;
 	}
 #else
 	// the Lua main menu is gone (sprint 119): without the shell, a world is given on the command line

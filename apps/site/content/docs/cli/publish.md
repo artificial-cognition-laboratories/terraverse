@@ -17,7 +17,9 @@ bump it.
 ## A mod
 
 What its layout says belongs: `package.json`, `mod.config.ts`, `tsconfig.json`, the README and
-licence, and `server/`, `client/`, `shared/` and `assets/`. Never `.terra/`, `node_modules/`,
+licence, and `server/`, `client/`, `shared/` and `assets/`. And `baked/`: its
+[art](/docs/mods/api/art#drawn-once-when-its-prepared), drawn as it publishes, so no server
+that installs it draws it again. Never `.terra/`, `node_modules/`,
 tests or hidden files. Mods it depends on travel as names, installed by whoever installs yours.
 
 Its name, version, description and dependencies come from `package.json` and nowhere else:

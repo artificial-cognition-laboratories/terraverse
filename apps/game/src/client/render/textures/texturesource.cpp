@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "library/trace/trace.h"
 #include "src/client/render/textures/texturesource.h"
 
 #include <cassert>
@@ -411,14 +412,23 @@ u32 TextureSource::generateTexture(const std::string &name)
 	sanity_check(driver);
 
 	std::set<std::string> source_image_names;
-	video::IImage *img = getOrGenerateImage(name, source_image_names);
+	video::IImage *img = [&] {
+		TF_ZONE("Textures: image made");
+		return getOrGenerateImage(name, source_image_names);
+	}();
 
 	video::ITexture *tex = nullptr;
 
 	if (img) {
 		// Create texture from resulting image
-		tex = driver->addTexture(name.c_str(), img);
-		guiScalingCache(io::path(name.c_str()), driver, img);
+		{
+			TF_ZONE("Textures: to the GPU");
+			tex = driver->addTexture(name.c_str(), img);
+		}
+		{
+			TF_ZONE("Textures: GUI scaling cache");
+			guiScalingCache(io::path(name.c_str()), driver, img);
+		}
 		img->drop();
 	}
 	if (!tex) {

@@ -13,7 +13,7 @@
 */
 namespace piece::links {
 
-// Which of "TFM1" to "TFM8" a text begins with; 0: none (an object's, or a piece's).
+// Which of "TFM1" to "TFM9" a text begins with; 0: none (an object's, or a piece's).
 int versionOf(const std::string &text);
 // Throws SerializationError on a joint that isn't one.
 Machine::Link read(std::istream &is, int version);

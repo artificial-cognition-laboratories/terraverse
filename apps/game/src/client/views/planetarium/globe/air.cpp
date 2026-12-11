@@ -117,8 +117,16 @@ void Air::update(double height, double drawn_dip, const Star &first, const std::
 	const double real_dip = std::acos(m.radius / (m.radius + height * (m.top - m.radius)));
 	m_dips[0] = (float)drawn_dip;
 	m_dips[1] = (float)real_dip;
-	m_tint = air::sunTint(*m_tables, height * (m.top - m.radius),
-			air::realElevation(std::asin(std::clamp((double)first.way.Y, -1.0, 1.0)), drawn_dip, real_dip));
+	const double elevation = air::realElevation(std::asin(std::clamp((double)first.way.Y, -1.0, 1.0)), drawn_dip, real_dip);
+	m_tint = air::sunTint(*m_tables, height * (m.top - m.radius), elevation);
+	{
+		const air::Rgb now = m_tables->transmittance(height * (m.top - m.radius), std::sin(elevation));
+		const air::Rgb noon = m_tables->transmittance(height * (m.top - m.radius), 1);
+		double sum = 0;
+		for (int c = 0; c < 3; c++)
+			sum += now[c] / std::max(noon[c], 1e-9) / 3;
+		m_through = elevation > 0 ? std::clamp(sum, 0.0, 1.0) : 0;
+	}
 	ask(m_parts[0], height, drawn_dip, real_dip, first, m_tints[0]);
 	if (second)
 		ask(m_parts[1], height, drawn_dip, real_dip, *second, m_tints[1]);
@@ -130,6 +138,7 @@ void Air::step(Part &part, video::IVideoDriver *driver)
 		return;
 	const air::SkyImage image = part.making.get();
 	part.horizon = image.horizon;
+	part.above = image.above;
 	part.sun = image.sun;
 	if (!part.texture) {
 		video::IImage *blank = driver->createImage(video::ECF_A8R8G8B8, { air::SkyImage::W, air::SkyImage::H });
@@ -154,6 +163,16 @@ void Air::step(Part &part, video::IVideoDriver *driver)
 			to[3] = in[3];
 		}
 	part.texture->unlock();
+}
+
+air::Rgb Air::skyLight() const
+{
+	air::Rgb sum{ 0, 0, 0 };
+	for (const Part &part : m_parts)
+		if (part.shown && part.texture)
+			for (int c = 0; c < 3; c++)
+				sum[c] += part.above[c];
+	return sum;
 }
 
 std::optional<video::SColor> Air::horizon() const

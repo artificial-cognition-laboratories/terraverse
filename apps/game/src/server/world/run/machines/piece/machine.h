@@ -26,7 +26,7 @@ class IGameDef;
 	(node (0, 0, 0)'s least): a part's sixteenth (n, c) spans 16n + c to
 	16n + c + 1; the first part's are the machine's.
 
-	Its text is "TFM8" (sprint 152: the crowns it carries; TFM7, sprint 143: each joint's control; TFM6, sprint 130: its scale; TFM5 had none, sprint 75: each joint's spring, how far it travels and how firm; TFM4 had none: sprint 73's
+	Its text is "TFM9" (sprint 156: the rods it collides as; TFM8, sprint 152: the crowns it carries; TFM7, sprint 143: each joint's control; TFM6, sprint 130: its scale; TFM5 had none, sprint 75: each joint's spring, how far it travels and how firm; TFM4 had none: sprint 73's
 	joint kinds are new numbers in it), its id, its parts, its joints, its sockets, its
 	front (TFM3 had no front: its grid's +z; TFM2 had no sockets; TFM1, sprint 52, had what each part was made as: read
 	past). An object's text
@@ -140,6 +140,15 @@ public:
 		sprig::Sprig sprig;
 		v3s16 foot;
 	};
+	// A rod it collides as (sprint 156: a felled tree's stem, limbs and leaves), in place of its
+	// first part's blocks: from `a` to `b` on the first part's grid (nodes, node n spanning n ± 0.5),
+	// `radius` round. A rod of no density shares its blocks' mass; one with a density adds its own.
+	struct Rod
+	{
+		v3f a, b;
+		f32 radius;
+		f32 density = 0;
+	};
 
 	// A new machine: no parts yet, an id of its own.
 	explicit Machine(IGameDef *gamedef);
@@ -161,6 +170,9 @@ public:
 	const std::vector<Crown> &crowns() const { return m_crowns; }
 	// Throws on a sprig that isn't a tree's crown.
 	void carry(const Crown &crown);
+	const std::vector<Rod> &rods() const { return m_rods; }
+	// It collides as these, not its blocks. Throws on a rod of no radius.
+	void collideAs(std::vector<Rod> rods);
 	// Its front (sprint 70): a level unit axis of its own, set as it was
 	// begun (the way its maker faced). Mirroring is left to right of it.
 	v3s16 front() const { return m_front; }
@@ -289,6 +301,7 @@ private:
 	std::vector<Link> m_links;
 	std::vector<Socket> m_sockets;
 	std::vector<Crown> m_crowns;
+	std::vector<Rod> m_rods;
 	v3s16 m_front{ 0, 0, 1 };
 	f32 m_scale = 1;
 	std::optional<Plug> m_plug;

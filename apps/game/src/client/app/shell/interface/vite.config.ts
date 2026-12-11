@@ -1,9 +1,9 @@
 import { defineConfig } from "vite"
 import vue from "@vitejs/plugin-vue"
-import { createReadStream, statSync } from "node:fs"
+import { createReadStream, readdirSync, statSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
-const gaia = fileURLToPath(new URL("../../../../../assets/music/if-gaia-was-one-of-us-part-four-denovaire-main-version-25244-02-27.mp3", import.meta.url))
+const music = fileURLToPath(new URL("../../../../../assets/music/", import.meta.url))
 
 // Relative base so the built app loads from file:// inside the engine.
 export default defineConfig({
@@ -14,11 +14,14 @@ export default defineConfig({
         rollupOptions: { input: { index: "index.html", debugger: "debugger.html" } },
     },
     plugins: [vue(), {
-        name: "local-menu-music",
+        name: "local-music",
         configureServer(server) {
-            // The local preview can play the supplied track without copying it into release builds.
-            server.middlewares.use("/menu-music/gaia.mp3", (request, response) => {
-                const size = statSync(gaia).size
+            // The local preview plays assets/music's tracks (src/music) without copying them into release builds.
+            server.middlewares.use("/music", (request, response, next) => {
+                const name = decodeURIComponent((request.url ?? "").replace(/^\//, "").split("?")[0] ?? "")
+                if (!readdirSync(music).includes(name)) return next()
+                const file = music + name
+                const size = statSync(file).size
                 const range = request.headers.range?.match(/^bytes=(\d+)-(\d*)$/)
                 const start = range ? Number(range[1]) : 0
                 const end = range && range[2] ? Number(range[2]) : size - 1
@@ -33,7 +36,7 @@ export default defineConfig({
                     "Content-Length": end - start + 1,
                     ...(range ? { "Content-Range": `bytes ${start}-${end}/${size}` } : {}),
                 })
-                createReadStream(gaia, { start, end }).pipe(response)
+                createReadStream(file, { start, end }).pipe(response)
             })
         },
     }],

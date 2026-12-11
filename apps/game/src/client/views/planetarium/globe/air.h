@@ -8,6 +8,7 @@
 #include "library/base/irrlichttypes_bloated.h"
 #include "library/space/system/system.h"
 #include <SMaterial.h>
+#include <cmath>
 #include <future>
 #include <memory>
 #include <optional>
@@ -51,6 +52,14 @@ public:
 	std::optional<video::SColor> horizon() const;
 	// What daylight's coloured by here. White with no air.
 	const air::Rgb &tint() const { return m_tint; }
+	// How much of the star's noon light reaches the ground through the air now (0..1, by its height; under the
+	// horizon none). 1 with no air: nothing takes any.
+	double through() const { return m_through; }
+	// The star's light here against the home world's (√, as the eye takes it, as the sky's drawn)
+	double brightness() const { return std::sqrt(m_sunlight); }
+	// The sky's light on a surface facing up, every star's as shown (0..1). None till there's a picture; black with
+	// no air.
+	air::Rgb skyLight() const;
 
 private:
 	struct Part
@@ -58,7 +67,7 @@ private:
 		std::future<air::SkyImage> making;
 		video::ITexture *texture = nullptr;
 		double elevation = 10, height = -1, light = -1; // what its picture was asked for
-		air::Rgb horizon{}, sun{};
+		air::Rgb horizon{}, sun{}, above{};
 		bool shown = false;
 		Star star{};
 	};
@@ -71,6 +80,7 @@ private:
 	air::Rgb m_tints[2]{};
 	double m_sunlight = 1;
 	air::Rgb m_tint{ 1, 1, 1 };
+	double m_through = 1;
 	float m_dips[2]{}; // the drawn horizon's and the real air's, radians
 	video::SMaterial m_material;
 	struct Uniforms;

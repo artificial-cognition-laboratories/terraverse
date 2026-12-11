@@ -28,13 +28,17 @@ describe("Runtime", () => {
 
         await Runtime({ manifest: manifest, wire: memory.wire }).run()
 
-        const ops = memory.written().map(f => f.op)
+        // what the start took (the runtime's, the mod's, sealing) is logged around the mod's own lines
+        const timed = (text: unknown) => typeof text === "string" && / in \d+ ms$/.test(text)
+        const written = memory.written().filter(f => !(f.op === Op.log && Array.isArray(f.payload) && timed(f.payload[2])))
+        expect(memory.written().filter(f => f.op === Op.log).map(f => (f.payload as unknown[])[1])).toEqual(["", "@t/hello", "@t/hello", ""])
+        const ops = written.map(f => f.op)
         // the first window says which commands there are, none here: a restarted sidecar's replace its predecessor's
         expect(ops).toEqual([Op.log, Op.content, Op.call, Op.call, Op.call, Op.idle])
-        expect(memory.written()[0]?.payload).toEqual([Level.info, "@t/hello", "loaded"])
-        expect(memory.written()[1]?.payload).toMatchObject({ blocks: [{ name: "hello:brick" }] })
-        expect(memory.written()[3]?.payload).toEqual([Call["player.tell"], "@ana", "Hello, @ana"])
-        expect(memory.written()[4]?.payload).toEqual([Call["commands.set"], []])
+        expect(written[0]?.payload).toEqual([Level.info, "@t/hello", "loaded"])
+        expect(written[1]?.payload).toMatchObject({ blocks: [{ name: "hello:brick" }] })
+        expect(written[3]?.payload).toEqual([Call["player.tell"], "@ana", "Hello, @ana"])
+        expect(written[4]?.payload).toEqual([Call["commands.set"], []])
         // and leaves the process as it found it
         expect("content" in globalThis).toBe(false)
     })

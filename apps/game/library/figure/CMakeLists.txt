@@ -5,6 +5,7 @@
 include(LibraryBoundary)
 
 add_library(figure STATIC
+	${CMAKE_CURRENT_SOURCE_DIR}/baked.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/catalogue.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/motion.cpp

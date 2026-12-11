@@ -171,6 +171,12 @@ void TestMachine::testWrittenAndReadBack()
 	UASSERT(back.crowns().size() == 1 && back.crowns()[0].sprig == carrying.crowns()[0].sprig &&
 			back.crowns()[0].foot == v3s16(1, -4, 2));
 	EXCEPTION_CHECK(BaseException, carrying.carry({ sprig::Sprig{ 7, 1234, 0 }, v3s16(0, 0, 0) }));
+	// and the rods it collides as (TFM9, sprint 156): its stem's sharing its blocks' mass, its leaves their own
+	carrying.collideAs({ { v3f(0, 0, 0), v3f(0, 6.5f, 0.25f), 0.4f }, { v3f(1, 7, 0), v3f(1, 7, 0), 1.5f, 40 } });
+	back.read(carrying.write());
+	UASSERT(back.rods().size() == 2 && back.rods()[0].b == v3f(0, 6.5f, 0.25f) && back.rods()[0].density == 0 &&
+			back.rods()[1].radius == 1.5f && back.rods()[1].density == 40);
+	EXCEPTION_CHECK(BaseException, carrying.collideAs({ { v3f(0), v3f(1), 0 } }));
 
 	// its front kept (sprint 70); one from before fronts faces its +z
 	m.setFront(v3s16(-1, 0, 0));
@@ -181,7 +187,7 @@ void TestMachine::testWrittenAndReadBack()
 	// spring's middle steps
 	UASSERT(m.sockets().empty() && m.links().size() == 1);
 	std::string old = m.write();
-	old.resize(old.size() - 2); // no crowns (TFM8)
+	old.resize(old.size() - 2 - 2); // no rods (TFM9), no crowns (TFM8)
 	old.erase(old.size() - 6 - 2 - 2 - 2, 4);
 	old.erase(4 + 8, 4); // its scale (TFM6)
 	old.replace(0, 4, "TFM4");

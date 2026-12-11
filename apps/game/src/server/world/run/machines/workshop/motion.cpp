@@ -259,6 +259,8 @@ void Motion::step(float dtime)
 				if (auto g = m_grabbed.find(id); g != m_grabbed.end())
 					for (const auto &[who, grab] : g->second)
 						grip(id, who, grab, true);
+				if (auto p = m_pinned.find(id); p != m_pinned.end())
+					m_world->pin(m_tracked[id].id, p->second);
 				e->setDriven(true);
 			}
 			m_broken.erase(id);
@@ -299,6 +301,9 @@ void Motion::step(float dtime)
 			sao->setDriving(std::nullopt);
 		it = m_driven.erase(it);
 	}
+	// what's gone isn't hinged
+	for (auto it = m_pinned.begin(); it != m_pinned.end();)
+		it = m_env.getActiveObject(it->first) ? std::next(it) : m_pinned.erase(it);
 	// what's gone isn't grabbed, and who's gone grabs nothing
 	for (auto it = m_grabbed.begin(); it != m_grabbed.end();) {
 		for (auto g = it->second.begin(); g != it->second.end();) {
@@ -770,6 +775,20 @@ void Motion::grab(EntitySAO &obj, u16 who, std::optional<Grab> grab)
 		grab->point = m_grabbed[id][who].point;
 	m_grabbed[id][who] = *grab;
 	grip(id, who, *grab, fresh);
+}
+
+void Motion::pin(EntitySAO &obj, std::optional<std::pair<v3f, v3f>> hinge)
+{
+	const u16 id = obj.getId();
+	std::optional<physics::Pin> pin;
+	if (hinge)
+		pin = physics::Pin{ v3d::from(hinge->first / BS), hinge->second };
+	if (pin)
+		m_pinned[id] = *pin;
+	else
+		m_pinned.erase(id);
+	if (Tracked *t = tracked(id))
+		m_world->pin(t->id, pin);
 }
 
 bool Motion::grabbing(const EntitySAO &obj, u16 who) const

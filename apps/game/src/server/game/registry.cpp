@@ -418,7 +418,8 @@ void registerContent(Server *server)
 	}
 	// felling: what chops a standing tree (sprint 152), its logs the cut table's
 	try {
-		server->terra().fell = fell::Fell::boot(read("fell.json"), *server->terra().cuts, tool_forms);
+		server->terra().hits = std::make_unique<breaking::Hits>(breaking::Hits::Opts{ /*server*/ server });
+		server->terra().fell = fell::Fell::boot(read("fell.json"), tool_forms, *server->terra().hits);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: fell.json: ") + e.what());
 	}

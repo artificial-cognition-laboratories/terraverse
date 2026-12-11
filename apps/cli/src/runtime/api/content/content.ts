@@ -1,6 +1,7 @@
 import type { ChannelT } from "../../channel"
 import type { RunningT } from "../../running"
 import { Art } from "../art"
+import { Bake, Baked, type ArtStore } from "../art/store"
 import { Materials } from "../art/material"
 import { Shapes } from "../shape"
 import { checks } from "../checks"
@@ -17,12 +18,19 @@ export type ContentTable = {
     readonly media: readonly MediaFile[]
 }
 
+/**
+ * Where art comes from: drawn (terra prepare's bake, `cache` its .terra/art, or null to keep
+ * nothing), or looked up in what a bake left (a boot: the sidecar).
+ */
+export type ArtSource = { readonly kind: "draw"; readonly cache: string | null } | { readonly kind: "baked" }
+
 /** Content — what things are, declared while mods load and sealed after: the `content`, `shape` and `art` globals. */
-export function Content(opts: { running: RunningT; channel: ChannelT }) {
+export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSource }) {
     const media = Media({})
     const materials = Materials({})
     const shapes = Shapes({ materials: materials })
-    const art = Art({ running: opts.running, media: media, materials: materials, shapes: shapes })
+    const store: ArtStore = opts.art.kind === "draw" ? Bake({ media: media, cache: opts.art.cache }) : Baked({ media: media })
+    const art = Art({ running: opts.running, store: store, materials: materials, shapes: shapes })
     const blocks = Blocks({ running: opts.running, media: media })
     const items = Items({ running: opts.running, media: media, art: art, shapes: shapes })
     const parts = Parts({ items: items })
@@ -48,7 +56,9 @@ export function Content(opts: { running: RunningT; channel: ChannelT }) {
     })
 
     function seal(): ContentTable {
-        return { blocks: blocks.seal(), items: items.seal(), media: media.list() }
+        const table = { blocks: blocks.seal(), items: items.seal(), media: media.list() }
+        store.seal()
+        return table
     }
 
     return { api: api, art: art.api, shape: shapes.api, seal: seal }

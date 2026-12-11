@@ -501,6 +501,8 @@ Server::~Server()
 void Server::init()
 {
 	trace::Marking marking("startup", "Server init"); // Terraverse: the debugger's Startup waterfall
+	trace::Stages stages("startup"); // and each step of it (perf:boot reads them too)
+	stages.next("Server: world opened");
 	infostream << "Server created for gameid \"" << m_gamespec.id << "\"";
 	if (m_simple_singleplayer_mode)
 		infostream << " in simple singleplayer mode" << std::endl;
@@ -543,6 +545,7 @@ void Server::init()
 	EnvAutoLock envlock(this);
 
 	// Create the Map (loads map_meta.txt, overriding configured mapgen params)
+	stages.next("Server: map and atlas");
 	std::unique_ptr<ServerMap> startup_server_map;
 	try {
 		startup_server_map = std::make_unique<ServerMap>(m_path_world, this,
@@ -619,6 +622,7 @@ void Server::init()
 	// Must be created before content, as the world's inventories are
 	m_inventory_mgr = std::make_unique<ServerInventoryManager>();
 
+	stages.next("Server: the engine's content");
 	m_gamespec.checkAndLog();
 	m_materials = std::make_unique<workshop::Materials>();
 	// Terraverse (sprint 119): what the world's made of, natively (server/registry): the
@@ -630,13 +634,17 @@ void Server::init()
 		if (fs::PathExists(game + DIR_DELIM ".terra" DIR_DELIM "manifest.json"))
 			m_server_folder = game;
 	}
+	stages.next("Server: TypeScript mods");
 	if (!m_server_folder.empty())
 		startSidecar();
 	// what every block's made of, into the world's matter and machines
+	stages.next("Server: matter");
 	terraRegisterMatter(this);
 
 	// Read Textures and calculate sha1 sums
+	stages.next("Server: media");
 	fillMediaCache();
+	stages.next("Server: definitions resolved");
 
 	// Apply item aliases in the node definition manager
 	m_nodedef->updateAliases(m_itemdef);
@@ -662,6 +670,7 @@ void Server::init()
 	m_craftdef->initHashes(this);
 
 	// Initialize Environment
+	stages.next("Server: environment");
 	m_env = new ServerEnvironment(std::move(startup_server_map),
 		this, m_metrics_backend.get());
 	m_env->init();
@@ -694,6 +703,7 @@ void Server::init()
 	m_clients.setEnv(m_env);
 
 	// Initialize mapgens
+	stages.next("Server: map generator");
 	auto &servermap = m_env->getServerMap();
 	if (!servermap.settings_mgr.makeMapgenParams())
 		FATAL_ERROR("Couldn't create any mapgen type");
@@ -738,6 +748,7 @@ void Server::init()
 	// Register us to receive map edit events
 	servermap.addEventReceiver(this);
 
+	stages.next("Server: environment's state");
 	m_env->loadMeta();
 	m_sidecar_now = m_env->getGameTime();
 	if (!m_probe_name.empty())
@@ -881,8 +892,8 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 			(max_lag < lag_warn_threshold && dtime >= lag_warn_threshold)) {
 			const float steplen = getStepSettings().steplen;
 			if (dtime > steplen * 1.1f) {
-				auto &to = dtime >= lag_warn_threshold ? warningstream : infostream;
-				to << "Server: Maximum lag peaked at " << dtime
+				// slow, not wrong: the debugger's Performance tab is where it's read
+				infostream << "Server: Maximum lag peaked at " << dtime
 					<< " (steplen=" << steplen << ")" << std::endl;
 			}
 		}
@@ -4980,7 +4991,7 @@ void Server::pressGround(float dtime)
 			const v3f at(w.contact.at.X, w.contact.at.Y, w.contact.at.Z);
 			m_piles->press((u64(w.object) << 8) | w.contact.wheel, at, r, w.contact.load / (PI * r * r) / 1000);
 		}
-	for (RemotePlayer *player : m_env->getPlayers()) {
+	for (RemotePlayer *player : pile::FEET_PRESS ? m_env->getPlayers() : std::vector<RemotePlayer *>()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao || sao->isGone() || sao->getParent() || sao->driving()) // (sat, their feet aren't on it)
 			continue;

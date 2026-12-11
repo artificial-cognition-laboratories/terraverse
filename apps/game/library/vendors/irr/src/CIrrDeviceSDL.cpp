@@ -760,7 +760,8 @@ static int wrap_PollEvent(SDL_Event *ev)
 	if (d >= 5) {
 		auto msg = std::string("SDL_PollEvent took too long: ") + std::to_string(d) + "ms";
 		// 50ms delay => more than three missed frames (at 60fps)
-		os::Printer::log(msg.c_str(), d >= 50 ? ELL_WARNING : ELL_INFORMATION);
+		// Terraverse: slow, not wrong: information, read in the debugger's frames, never a warning
+		os::Printer::log(msg.c_str(), ELL_INFORMATION);
 	}
 	return ret;
 }

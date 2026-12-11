@@ -3,6 +3,7 @@ import type { ApiT } from "./api"
 import type { ChannelT } from "./channel"
 import type { GlobalsT } from "./globals"
 import type { LoaderT } from "./loader"
+import { Level } from "./wire"
 
 type LifecycleOpts = {
     mods: readonly ManifestMod[]
@@ -24,8 +25,14 @@ export function Lifecycle(opts: LifecycleOpts) {
         process.on("SIGINT", ignore)
         const restore = opts.globals.install()
         try {
+            // the runtime's own start (since its process began), each mod's load, then sealing what
+            // they declared: what a world's start waits on here (perf:boot reads them from the engine's log)
+            opts.channel.log(Level.info, "", `runtime up in ${performance.now().toFixed(0)} ms`)
             await opts.loader.load(opts.mods)
-            opts.channel.content(opts.api.seal())
+            const sealing = performance.now()
+            const content = opts.api.seal()
+            opts.channel.log(Level.info, "", `content sealed in ${(performance.now() - sealing).toFixed(0)} ms`)
+            opts.channel.content(content)
             for (;;) {
                 const step = opts.channel.next()
                 if (step === "stop") return

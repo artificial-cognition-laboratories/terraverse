@@ -68,6 +68,7 @@ struct SkyImage
 	static constexpr int W = 192, H = 96;
 	std::vector<unsigned char> rgba; // W × H × 4
 	Rgb horizon;                     // the row above the horizon's mean, ready to show (0..1)
+	Rgb above;                       // the upper half's light on a surface facing up: its mean, cosine-weighted (0..1)
 	Rgb sun;                         // the star's own light after the air, ready to show (0..1)
 };
 // `light`: the star's brightness as the eye takes it. `tint`: its colour against the air's star.

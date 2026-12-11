@@ -245,6 +245,9 @@ struct ShaderFeatures {
 	/// Terraverse: a plant bent on the GPU: each vertex moved by its bone's pose (its bone in the texture
 	/// coordinate's x, −1 none), read from a texture in slot 1 of three texels a bone, one row a bone (plants::Bent).
 	bool plant_bones = false;
+	/// Terraverse: lit as leaves are (lighting.glsl, FOLIAGE): thin and translucent, the star through them from behind
+	/// and wrapped round their sides (sprint 160).
+	bool foliage = false;
 
 	void setConstants(ShaderConstants &consts) const;
 };

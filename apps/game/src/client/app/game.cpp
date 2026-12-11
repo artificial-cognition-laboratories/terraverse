@@ -51,6 +51,8 @@
 #include "src/client/render/shaders/world_uniforms.h"
 #include "src/client/views/game/view/world_view.h"
 #include "src/client/views/game/flight/flight.h"
+#include "src/client/views/game/shots/shots.h"
+#include "src/client/render/shaders/daylight.h"
 #include "src/client/app/shell/host/perf_report.h"
 #include "src/client/app/output/sound/sound_maker.h"
 #include "src/shared/platform/threading/lambda.h"
@@ -65,6 +67,7 @@
 #include "src/shared/util/timing/tracy_wrapper.h"
 #include "library/trace/report.h"
 #include "library/trace/marks.h"
+#include "src/client/app/boot/watch.h"
 #include "src/client/render/items/item_visuals_manager.h"
 #include "src/shared/base/config.h"
 #if USE_SHELL
@@ -78,6 +81,16 @@
 #endif
 
 // Terraverse: a held member's ghost's edges, where it fits and where it doesn't (sprint 123)
+// Terraverse: going back while the world's on its way: Esc, or the page's Back (shell/bridge/entering.h)
+static bool goingBack(InputHandler *input)
+{
+#if USE_SHELL
+	if (g_shell && g_shell->entering().cancelled())
+		return true;
+#endif
+	return input->cancelPressed();
+}
+
 static const video::SColor GHOST_FITS(255, 90, 220, 150), GHOST_BLOCKED(255, 240, 80, 70);
 // a bore's next cells, the very next brightest (sprint 124)
 static const video::SColor BORE_NEXT[] = { { 255, 255, 230, 140 }, { 140, 255, 230, 140 }, { 60, 255, 230, 140 }, { 18, 255, 230, 140 } };
@@ -194,7 +207,12 @@ bool Game::startup(volatile std::sig_atomic_t *kill,
 
 	if (!createClient(start_data))
 		return false;
+	// Terraverse: (asked for while the blocks' looks were made: nothing there looks for it)
+	if (goingBack(input))
+		return false;
 
+	trace::Stages stages("startup"); // Terraverse: the debugger's Startup waterfall, and perf:boot
+	stages.next("Game: renderer and the page's session");
 	m_rendering_engine->initialize(client, hud);
 
 
@@ -365,6 +383,18 @@ void Game::run()
 			} else if (m_flight->done())
 				g_gamecallback->exitToOS();
 		}
+		if (m_shots) { // Terraverse: pictures for judging the look
+			if (const std::optional<Shots::Pose> pose = m_shots->step(*client->getEnv().getLocalPlayer(), dtime)) {
+				client->getEnv().getLocalPlayer()->setPosition(pose->position);
+				client->getEnv().getLocalPlayer()->setSpeed(v3f(0, 0, 0));
+				cam_view_target.camera_yaw = pose->view.yaw;
+				cam_view_target.camera_pitch = pose->view.pitch;
+				camera->setCameraMode(pose->camera == Shots::Camera::Third ? CAMERA_MODE_SHOULDER : CAMERA_MODE_FIRST);
+			} else if (m_shots->done())
+				g_gamecallback->exitToOS();
+		}
+		if (m_boot && m_boot->step()) // Terraverse: the world's there, measured
+			g_gamecallback->exitToOS();
 		if (m_cache_cam_smoothing <= 0.0f) {
 			cam_view.camera_yaw = cam_view_target.camera_yaw;
 			cam_view.camera_pitch = cam_view_target.camera_pitch;
@@ -525,6 +555,8 @@ void Game::shutdown()
 
 bool Game::init(GameStartData &start_data)
 {
+	trace::Stages stages("startup"); // Terraverse: the debugger's Startup waterfall, and perf:boot
+	stages.next("Game: textures, shaders, sound");
 	texture_src = createTextureSource();
 
 	showOverlayMessage(N_("Loading..."), 0, 0);
@@ -547,6 +579,7 @@ bool Game::init(GameStartData &start_data)
 		return false;
 
 	// Create a server if not connecting to an existing one
+	stages.next("Game: the server started");
 	if (start_data.address.empty()) {
 		if (!createServer(start_data))
 			return false;
@@ -629,9 +662,12 @@ bool Game::createServer(GameStartData &start_data)
 	}
 #endif
 
-	server = new Server(start_data.world_spec.path, start_data.game_spec,
-		simple_singleplayer_mode, std::move(server_socket),
-		false, nullptr, &(errordata->message));
+	{
+		trace::Marking made("startup", "Server: made"); // Terraverse: perf:boot
+		server = new Server(start_data.world_spec.path, start_data.game_spec,
+			simple_singleplayer_mode, std::move(server_socket),
+			false, nullptr, &(errordata->message));
+	}
 	// Terraverse: a TypeScript server's mods run beside it (src/sidecar, sprint 119)
 	server->setServerFolder(start_data.server_folder);
 #if USE_SHELL
@@ -651,6 +687,7 @@ bool Game::createServer(GameStartData &start_data)
 
 	auto start_thread = runInThread([=] {
 		server->start();
+		trace::Marking copied("startup", "Server: media copied to the client's cache"); // Terraverse: perf:boot
 		copyServerClientCache();
 	}, "ServerStart");
 
@@ -661,7 +698,7 @@ bool Game::createServer(GameStartData &start_data)
 	fps_control.reset();
 
 	while (start_thread->isRunning()) {
-		if (!m_rendering_engine->run() || input->cancelPressed())
+		if (!m_rendering_engine->run() || goingBack(input))
 			success = false;
 		f32 dtime;
 		fps_control.limit(device, &dtime);
@@ -707,6 +744,8 @@ bool Game::createClient(const GameStartData &start_data)
 	if (!draw_control)
 		return false;
 
+	trace::Stages stages("startup"); // Terraverse: the debugger's Startup waterfall, and perf:boot
+	stages.next("Client: connected");
 	bool could_connect, connect_aborted;
 	if (!connectToServer(start_data, &could_connect, &connect_aborted))
 		return false;
@@ -719,6 +758,7 @@ bool Game::createClient(const GameStartData &start_data)
 		return false;
 	}
 
+	stages.next("Client: media and definitions");
 	if (!getServerContent(&connect_aborted)) {
 		if (error_message->empty() && !connect_aborted) {
 			// Should not happen if error messages are set properly
@@ -727,6 +767,7 @@ bool Game::createClient(const GameStartData &start_data)
 		return false;
 	}
 
+	stages.next("Client: content set up");
 	// Pre-calculate crack length
 	{
 		auto size = texture_src->getTextureDimensions("crack_anylength.png");
@@ -745,6 +786,10 @@ bool Game::createClient(const GameStartData &start_data)
 
 	shader_src->addShaderUniformSetterFactory(
 		std::make_unique<FogShaderUniformSetterFactory>());
+	// Terraverse: the light outdoors (sprint 159), set by the world view each frame
+	auto daylight_up = std::make_unique<DaylightUniforms>();
+	DaylightUniforms *daylight = daylight_up.get();
+	shader_src->addShaderUniformSetterFactory(std::move(daylight_up));
 
 	ShadowRenderer::preInit(shader_src);
 
@@ -753,6 +798,7 @@ bool Game::createClient(const GameStartData &start_data)
 
 	/* Camera
 	 */
+	stages.next("Client: the world's view");
 	camera = new Camera(*draw_control, client, m_rendering_engine);
 	client->setCamera(camera);
 
@@ -760,7 +806,7 @@ bool Game::createClient(const GameStartData &start_data)
 	 */
 	m_world_view = std::make_unique<WorldView>(WorldView::Opts{ /* client */ *client, /* camera */ *camera,
 		/* engine */ *m_rendering_engine, /* shaders */ *shader_src, /* textures */ *texture_src, /* draw */ *draw_control,
-		/* inspectors */ g_shell ? &g_shell->inspectors() : nullptr });
+		/* inspectors */ g_shell ? &g_shell->inspectors() : nullptr, /* daylight */ *daylight });
 	scsf->setSky(&m_world_view->sky());
 	if (g_settings->exists("perf_flight")) {
 		const std::string out = g_settings->get("perf_flight");
@@ -771,9 +817,26 @@ bool Game::createClient(const GameStartData &start_data)
 			/* report */ [out] { return shell::perf_report::write(out); },
 			/* shot */ [this] { client->requestScreenshot(); } });
 	}
+	if (g_settings->exists("look_shots")) { // (bun shots:look: the settle, s; the pictures go to screenshot_path)
+		// held where it stands, never fallen (a fall's stance turns the camera)
+		g_settings->setBool("free_move", true);
+		g_settings->setBool("noclip", true);
+		const std::string report = g_settings->exists("look_report") ? g_settings->get("look_report") : "";
+		m_shots = std::make_unique<Shots>(Shots::Opts{ /* shot */ [this] { client->requestScreenshot(); },
+			/* report */ report.empty() ? std::function<void(u64)>() : [report](u64 since) { shell::perf_report::write(report, since); },
+			/* settle */ g_settings->getFloat("look_shots"),
+			/* hold */ g_settings->exists("look_hold") ? g_settings->getFloat("look_hold") : 1.5f,
+			/* over */ g_settings->exists("look_over") ? g_settings->getFloat("look_over") : 6.f,
+			/* views */ g_settings->exists("look_views") ? Shots::parseViews(g_settings->get("look_views")) : Shots::Opts{}.views,
+			/* camera */ g_settings->exists("look_camera") && g_settings->get("look_camera") == "third" ? Shots::Camera::Third : Shots::Camera::First });
+	}
+	if (g_settings->exists("perf_boot")) // (bun perf:boot: the report's file; the game ends once it's written)
+		m_boot = std::make_unique<boot::Watch>(boot::Watch::Opts{ /* out */ g_settings->get("perf_boot"),
+			/* limit */ g_settings->exists("perf_boot_limit") ? g_settings->getFloat("perf_boot_limit") : 300.f });
 	if (g_shell)
 		m_figure_inspect = std::make_unique<FigureInspect>(FigureInspect::Opts{ /* inspectors */ g_shell->inspectors(), /* client */ *client });
 
+	stages.next("Client: HUD");
 	if (!initGui())
 		return false;
 
@@ -933,7 +996,7 @@ bool Game::connectToServer(const GameStartData &start_data,
 			if (!checkConnection())
 				break;
 
-			if (input->cancelPressed()) {
+			if (goingBack(input)) {
 				*connection_aborted = true;
 				infostream << "Connect aborted [Escape]" << std::endl;
 				break;
@@ -1010,7 +1073,7 @@ bool Game::getServerContent(bool *aborted)
 			return false;
 		}
 
-		if (input->cancelPressed()) {
+		if (goingBack(input)) {
 			*aborted = true;
 			infostream << "Connect aborted [Escape]" << std::endl;
 			return false;
@@ -1349,10 +1412,13 @@ void Game::processKeyInput()
 	} else if (wasKeyDown(KeyType::UNDO)) {
 		m_hand.ask(Hand::ACTIONS[size_t(Hand::Verb::Undo)].id, "");
 	} else if (!m_driving && wasKeyDown(KeyType::FOCUS)) { // (driving, F gets up)
-		// a machine with a seat: in it; a cutting tool on a block it cuts: what to cut (sprint 123)
+		// a machine with a seat: in it; anything else pointed at: used, as its kind says (a
+		// dropped item's taken); a cutting tool on a block it cuts: what to cut (sprint 123)
 		const PointedThing &at = runData.pointed_old;
 		if (!m_carry && !m_hold && at.type == POINTEDTHING_OBJECT && client->getBody().hasSeat(at.object_id))
 			m_get_in = at.object_id; // (as the frame's clicks are read: handleDrive reads F too)
+		else if (!m_carry && !m_hold && at.type == POINTEDTHING_OBJECT)
+			client->interact(INTERACT_PLACE, at);
 		else if (m_cutting && m_cutting->menu(runData.pointed_old))
 			m_shell_session->screens().open("cut");
 		else if (m_digging && m_digging->menu()) // a shovel held: dig or flatten (sprint 124)
@@ -2082,7 +2148,7 @@ void Game::updateCameraOrientation(CameraOrientation *cam, float dtime)
 	{
 		v2s32 dist = input->getMouseMovement();
 
-		if (m_invert_mouse || camera->getCameraMode() == CAMERA_MODE_THIRD_FRONT) {
+		if (m_invert_mouse) {
 			dist.Y = -dist.Y;
 		}
 
@@ -2625,15 +2691,6 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 		// Shoot from camera position, with bobbing
 		shootline.start = camera->getPosition();
 		break;
-	case CAMERA_MODE_THIRD:
-		// Shoot from player head, no bobbing
-		shootline.start = camera->getHeadPosition();
-		break;
-	case CAMERA_MODE_THIRD_FRONT:
-		shootline.start = camera->getHeadPosition();
-		// prevent player pointing anything in front-view
-		d = 0;
-		break;
 	case CAMERA_MODE_SHOULDER:
 		// Terraverse: along the crosshair, but reach counts from level with the head
 		shootline.start = camera->getPosition() + camera_direction *
@@ -2667,6 +2724,9 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 			camera_offset);
 	if (m_digging) // Terraverse: a shovel held down bores a cell at a time, evenly (sprint 124)
 		m_digging->swing(dtime);
+	// Terraverse: an axe's swing that lands on a trunk takes its bite there (sprint 155)
+	if (m_chopping && player->getCAO() && player->getCAO()->figure())
+		m_chopping->landed(*player->getCAO()->figure(), pointed);
 	// Terraverse: arms held take the dig button (sprint 154): a shot, a throw, a detonation; nothing's dug or punched
 	if (m_firing && m_firing->update(dtime, isKeyDown(KeyType::DIG) ? arms::Firing::Button::Down : arms::Firing::Button::Up,
 			camera_direction)) {
@@ -5732,7 +5792,7 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 				m_repeat_dig_time - runData.dig_time_complete);
 
 		// Terraverse: a cut chosen, the cut's asked for where they aim, nothing predicted (sprint 123)
-		if (m_chopping && m_chopping->take(pointed)) { // Terraverse: an axe at a standing tree, a bite of it (sprint 152)
+		if (m_chopping && m_chopping->fells(pointed)) { // Terraverse: an axe at a standing tree: its swing bites (sprint 155)
 		} else if (m_cutting && m_cutting->take(pointed)) {
 		} else if (m_digging && m_digging->take(pointed)) { // Terraverse: a scoop, with a shovel (sprint 124)
 		} else if (false) { // TEMP(2026-12-01): no whole-node dig, until the new digging
@@ -5864,9 +5924,7 @@ void Game::drawScene(RunStats *stats)
 	bool draw_wield_tool = (this->m_game_ui->m_flags.show_hud &&
 			(player->hud_flags & HUD_FLAG_WIELDITEM_VISIBLE) &&
 			(this->camera->getCameraMode() == CAMERA_MODE_FIRST));
-	bool draw_crosshair = (
-			(player->hud_flags & HUD_FLAG_CROSSHAIR_VISIBLE) &&
-			(this->camera->getCameraMode() != CAMERA_MODE_THIRD_FRONT));
+	bool draw_crosshair = player->hud_flags & HUD_FLAG_CROSSHAIR_VISIBLE;
 
 #if USE_SHELL
 	{

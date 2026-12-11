@@ -19,7 +19,8 @@
 
 ShadowRenderer::ShadowRenderer(IrrlichtDevice *device, Client *client) :
 		m_smgr(device->getSceneManager()), m_driver(device->getVideoDriver()),
-		m_client(client), m_shadow_strength(0.0f), m_shadow_tint(255, 0, 0, 0),
+		m_client(client), m_objects({ /*driver*/ m_driver }),
+		m_canopy({ /*driver*/ m_driver, /*shaders*/ client->getShaderSource() }), m_shadow_strength(0.0f), m_shadow_tint(255, 0, 0, 0),
 		m_time_day(0.0f), m_force_update_shadow_map(false), m_current_frame(0),
 		m_perspective_bias_xy(0.8f), m_perspective_bias_z(0.5f)
 {
@@ -356,6 +357,8 @@ void ShadowRenderer::update(video::ITexture *outputTarget)
 		return;
 	}
 
+	m_objects.receive(m_shadow_node_array, maps()); // Terraverse
+
 
 	if (!m_shadow_node_array.empty()) {
 		for (DirectionalLight &light : m_light_list) {
@@ -370,7 +373,13 @@ void ShadowRenderer::update(video::ITexture *outputTarget)
 			// render shadows for the non-map objects.
 			m_driver->setRenderTarget(shadowMapTextureDynamicObjects, true,
 					true, video::SColor(255, 255, 255, 255));
-			renderShadowObjects(shadowMapTextureDynamicObjects, light);
+			// Terraverse (sprint 162): ObjectShadows
+			m_driver->setTransform(video::ETS_VIEW, light.getViewMatrix());
+			m_driver->setTransform(video::ETS_PROJECTION, light.getProjectionMatrix());
+			m_objects.cast(m_shadow_node_array,
+					{ /*plain*/ depth_shader, /*skinned*/ depth_shader_skinned,
+						/*instanced*/ m_client->getShaderSource()->instanced(depth_shader) },
+					light.getPlayerPos(), m_shadow_map_max_distance * BS);
 			// clear the Render Target
 			m_driver->setRenderTarget(0, false, false);
 
@@ -387,6 +396,9 @@ void ShadowRenderer::update(video::ITexture *outputTarget)
 					video::SColor(255, 255, 255, 255));
 			m_screen_quad->render(m_driver);
 			m_driver->setRenderTarget(0, false, false);
+
+			// Terraverse (sprint 162): the crowns chosen for it, drawn again from above
+			m_canopy.draw(light.getPlayerPos(), [this](video::E_MATERIAL_TYPE type) { m_objects.again(type); });
 
 		} // end for lights
 	}
@@ -485,71 +497,6 @@ void ShadowRenderer::renderShadowMap(video::ITexture *target,
 	map_node.renderMapShadows(m_driver, cb, pass, frame, total_frames);
 }
 
-void ShadowRenderer::renderShadowObjects(
-		video::ITexture *target, DirectionalLight &light)
-{
-	m_driver->setTransform(video::ETS_VIEW, light.getViewMatrix());
-	m_driver->setTransform(video::ETS_PROJECTION, light.getProjectionMatrix());
-
-	struct MaterialProps {
-		video::E_MATERIAL_TYPE type;
-		bool backface_culling;
-		bool frontface_culling;
-		video::E_BLEND_OPERATION blend;
-	};
-
-	std::vector<MaterialProps> old_materials;
-
-	for (const auto &shadow_node : m_shadow_node_array) {
-		// we only take care of the shadow casters and only visible nodes cast shadows
-		if (shadow_node.shadowMode == ESM_RECEIVE || !shadow_node.node->isVisible())
-			continue;
-
-		// render other objects
-		u32 n_node_materials = shadow_node.node->getMaterialCount();
-
-		old_materials.clear();
-		old_materials.reserve(n_node_materials);
-
-		// backup materialtype for each material
-		// (aka shader)
-		// and replace it by our "depth" shader
-		for (u32 m = 0; m < n_node_materials; m++) {
-			auto &current_mat = shadow_node.node->getMaterial(m);
-
-			// backup original material properties
-			old_materials.push_back({current_mat.MaterialType, current_mat.BackfaceCulling,
-					current_mat.FrontfaceCulling, current_mat.BlendOperation});
-
-			// Note: this suffers from the same misdesign as renderShadowMap()
-			// and will break once we start doing more special shader things for entities.
-			current_mat.MaterialType = depth_shader;
-
-			current_mat.BackfaceCulling = true;
-			current_mat.FrontfaceCulling = false;
-
-			// shouldn't we be setting EBO_MIN here?
-		}
-
-		m_driver->setTransform(video::ETS_WORLD,
-				shadow_node.node->getAbsoluteTransformation());
-		shadow_node.node->render();
-
-		// restore the material.
-
-		for (u32 m = 0; m < n_node_materials; m++) {
-			auto &current_mat = shadow_node.node->getMaterial(m);
-			auto &old_mat = old_materials[m];
-
-			current_mat.MaterialType = old_mat.type;
-			current_mat.BackfaceCulling = old_mat.backface_culling;
-			current_mat.FrontfaceCulling = old_mat.frontface_culling;
-			current_mat.BlendOperation = old_mat.blend;
-		}
-
-	} // end for caster shadow nodes
-}
-
 void ShadowRenderer::createShaders()
 {
 	auto *shdsrc = m_client->getShaderSource();
@@ -559,24 +506,24 @@ void ShadowRenderer::createShaders()
 	ShaderConstants a_const;
 	a_const["USE_ARRAY_TEXTURE"] = 1;
 
+	// Terraverse (sprint 161): two, one skinned for animated meshes. A mesh with no joints drawn by the skinned one
+	// read its switched-off weights as (0, 0, 0, 1), was moved by an empty joint, and cast nothing: every object, a
+	// player's figure and the plants' crowns among them.
 	{
-		// As this shader is used for objects, it must support skinning
-		// (c.f. object_shader/opengl_vertex.glsl)
-		// Maybe have two instances of this shader, one with USE_SKINNING=0?
-		// (Does not seem necessary at the moment, performance impact of USE_SKINNING=1
-		// when weights are disabled should be negligible.)
-		const auto max_joints = m_driver->getMaxJointTransforms();
-		ShaderConstants consts;
-		if (max_joints > 0) {
-			// only if the driver supports HW skinning at all
-			consts["USE_SKINNING"] = 1;
-			consts["MAX_JOINTS"] = max_joints;
-		}
 		auto *cb = new ShadowDepthUniformSetter();
 		m_shadow_depth_cb.push_back(cb);
-		u32 shader_id = shdsrc->getShader("shadow/pass1", consts,
-			video::EMT_SOLID, cb);
+		u32 shader_id = shdsrc->getShader("shadow/pass1", {}, video::EMT_SOLID, cb);
 		depth_shader = shdsrc->getShaderInfo(shader_id).material;
+	}
+	if (const auto max_joints = m_driver->getMaxJointTransforms(); max_joints > 0) {
+		// (only if the driver supports HW skinning at all)
+		ShaderConstants consts;
+		consts["USE_SKINNING"] = 1;
+		consts["MAX_JOINTS"] = max_joints;
+		auto *cb = new ShadowDepthUniformSetter();
+		m_shadow_depth_cb.push_back(cb);
+		u32 shader_id = shdsrc->getShader("shadow/pass1", consts, video::EMT_SOLID, cb);
+		depth_shader_skinned = shdsrc->getShaderInfo(shader_id).material;
 	}
 
 	if (shdsrc->supportsSampler2DArray()) {

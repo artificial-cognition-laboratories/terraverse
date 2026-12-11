@@ -318,6 +318,21 @@ static double shown(double v)
 // The sky short of white, so the star's disc (white) has an edge against the
 // halo round it: there the sky's tens of times its zenith, all of it white
 static constexpr double SKY_TOP = 0.9;
+
+// The sky as it's shown (sprint 161): its light's luminance eased toward white as shown() eases each channel, its colour
+// kept. Each channel on its own squeezed the bright blue most and greyed the sky, which read as haze in a clear one.
+static Rgb shownKeepingColour(const Rgb &v)
+{
+	const double lum = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+	const double scale = lum > 1e-12 ? 1 / (1 + lum) : 1;
+	Rgb out;
+	for (int c = 0; c < 3; c++) {
+		double x = v[c] * scale;
+		x = x <= 0.0031308 ? 12.92 * x : 1.055 * std::pow(x, 1 / 2.4) - 0.055;
+		out[c] = std::clamp(x, 0.0, 1.0);
+	}
+	return out;
+}
 // The disc's light against the sky's: thousands of times as bright beside it
 // really, even low and reddened; as bright as the sky at sunrise, it was lost
 // in its own halo. Enough to stand over the halo and keep its colour.
@@ -329,6 +344,8 @@ SkyImage skyImage(const Tables &tables, double height, double elevation, double 
 	SkyImage image;
 	image.rgba.resize((size_t)SkyImage::W * SkyImage::H * 4);
 	image.horizon = { 0, 0, 0 };
+	image.above = { 0, 0, 0 };
+	double weights = 0;
 	const int horizon_row = SkyImage::H / 2 - 1; // (rows run from up: just above the middle)
 	for (int y = 0; y < SkyImage::H; y++) {
 		const double v = 1 - (y + 0.5) / SkyImage::H; // 0 down .. 1 up
@@ -341,20 +358,34 @@ SkyImage skyImage(const Tables &tables, double height, double elevation, double 
 			const Rgb sky = tables.sky(height, view, sun);
 			const Rgb through = tables.through(height, view);
 			unsigned char *p = &image.rgba[((size_t)y * SkyImage::W + x) * 4];
-			Rgb out;
+			// shown keeping its colour; the light it sheds on the land (above) as each channel's eased, as the land's
+			// lighting was tuned against (sprint 159)
+			Rgb out, lit_by;
+			const Rgb shown_sky = shownKeepingColour({ sky[0] * light * tint[0], sky[1] * light * tint[1], sky[2] * light * tint[2] });
 			for (int c = 0; c < 3; c++) {
-				out[c] = SKY_TOP * shown(sky[c] * light * tint[c]);
+				out[c] = SKY_TOP * shown_sky[c];
+				lit_by[c] = SKY_TOP * shown(sky[c] * light * tint[c]);
 				p[c] = (unsigned char)std::lround(out[c] * 255);
 			}
 			if (y == horizon_row)
 				for (int c = 0; c < 3; c++)
 					image.horizon[c] += out[c] / SkyImage::W;
+			// over the horizon, each pixel weighed by its share of the sky (its band of the √ rows, cos) and how
+			// squarely it shines down (sin): the light on the ground
+			if (side > 0) {
+				const double weight = cos_up * sin_up * side;
+				for (int c = 0; c < 3; c++)
+					image.above[c] += lit_by[c] * weight;
+				weights += weight;
+			}
 			// a bright sky drowns what's behind it, whatever gets through
 			const double bright = (out[0] + out[1] + out[2]) / 3;
 			const double drown = std::clamp(1 - bright / 0.25, 0.0, 1.0);
 			p[3] = (unsigned char)std::lround((through[0] + through[1] + through[2]) / 3 * drown * 255);
 		}
 	}
+	for (int c = 0; c < 3; c++)
+		image.above[c] /= std::max(weights, 1e-12);
 	const Rgb lit = tables.transmittance(height, sun.y);
 	const Rgb &star = tables.medium().star;
 	for (int c = 0; c < 3; c++)

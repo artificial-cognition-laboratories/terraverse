@@ -144,6 +144,9 @@ public:
 	void grab(EntitySAO &obj, u16 who, std::optional<Grab> grab);
 	// Whether `who` has it grabbed.
 	bool grabbing(const EntitySAO &obj, u16 who) const;
+	// Hinged to the world (sprint 156: a felled tree's hinge wood) through `anchor` (BS, the world) about
+	// `axis`, or let go (none).
+	void pin(EntitySAO &obj, std::optional<std::pair<v3f, v3f>> hinge);
 	// Driven by `who` (their object id) so, or got up from (none): a
 	// driver isn't a body in its way (sprint 69). The machine's seat, if
 	// it has one (BS, in its frame).
@@ -235,6 +238,7 @@ private:
 	std::set<u16> m_held;                             // held, tracked yet or not
 	std::map<u16, float> m_carried;                   // carried, how hard, tracked yet or not
 	std::map<u16, std::map<u16, Grab>> m_grabbed;     // grabbed, by whom, tracked yet or not
+	std::map<u16, physics::Pin> m_pinned; // hinged to the world (sprint 156)
 	struct Driven
 	{
 		u16 who;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/library/check.h"
+#include "library/figure/baked.h"
 #include "library/figure/catalogue.h"
 #include "library/figure/motion.h"
 #include "library/figure/skeleton.h"
@@ -83,6 +84,47 @@ TEST_CASE("ItRefusesWhatTheFigureCantPlay")
 		std::filesystem::copy(copy.dir / "walk" / "mocap.json", copy.dir / "amble" / "mocap.json");
 		copy.refused("no default for amble");
 	}
+}
+
+// The same catalogue, every value of it
+void same(const Catalogue &a, const Catalogue &b)
+{
+	const auto roles = [](const auto &x, const auto &y, const auto &each) {
+		REQUIRE(x.size() == y.size());
+		for (const auto &[name, role] : x) {
+			const auto &other = y.at(name);
+			CHECK(role.chosen == other.chosen);
+			REQUIRE(role.variants.size() == other.variants.size());
+			for (const auto &[variant, v] : role.variants)
+				each(v, other.variants.at(variant));
+		}
+	};
+	roles(a.cycles(), b.cycles(), [](const Cycle &x, const Cycle &y) {
+		CHECK((x.pace == y.pace && x.period == y.period && x.strides == y.strides && x.way == y.way && x.at == y.at &&
+				x.down == y.down && x.about == y.about && x.score == y.score && x.notes == y.notes));
+	});
+	roles(a.clips(), b.clips(), [](const Clip &x, const Clip &y) {
+		CHECK((x.fps == y.fps && x.frames == y.frames && x.off == y.off && x.back == y.back && x.hit == y.hit && x.pace == y.pace &&
+				x.at == y.at && x.down == y.down && x.about == y.about && x.score == y.score && x.notes == y.notes));
+	});
+}
+
+TEST_CASE("TheBakedStoreIsTheStore")
+{
+	Copy copy;
+	baked::bake(copy.dir.string());
+	same(baked::open(copy.dir.string()), store());
+}
+
+TEST_CASE("ABakeFromAnotherBuildIsRefused")
+{
+	const std::string b = baked::bytes(store());
+	CHECK_THROWS_WITH_AS(baked::read(b.substr(0, b.size() / 2), "half"), doctest::Contains("cut short"), CatalogueError);
+	std::string other = b;
+	other[8] = (char)(other[8] + 1); // its version
+	CHECK_THROWS_WITH_AS(baked::read(other, "other"), doctest::Contains("another build"), CatalogueError);
+	CHECK_THROWS_WITH_AS(baked::read("not a bake", "text"), doctest::Contains("not a baked"), CatalogueError);
+	CHECK_THROWS_WITH_AS(baked::open("/nowhere"), doctest::Contains("isn't baked"), CatalogueError);
 }
 
 TEST_CASE("ChoosingAVariantChangesOnlyThatRole")

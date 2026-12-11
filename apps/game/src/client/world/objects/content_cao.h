@@ -8,6 +8,7 @@ namespace piece { class Machine; }
 class Figure;
 class HeldItem;
 #include "src/client/world/player/step_ease.h"
+#include "src/client/world/objects/pose_buffer.h" // Terraverse
 #include "library/movement/walk.h" // Terraverse: stances
 
 #include "library/base/irrlichttypes.h"
@@ -123,6 +124,7 @@ private:
 	v3f m_acceleration;
 	v3f m_rotation;
 	std::unique_ptr<piece::Machine> m_machine; // Terraverse
+	objects::PoseBuffer m_poses; // Terraverse: where a machine is drawn, from the poses it's sent (sprint 156)
 	std::unique_ptr<Figure> m_figure; // Terraverse: visual "body" (sprint 58)
 	std::unique_ptr<HeldItem> m_held; // Terraverse: what its figure holds (sprint 132)
 	std::string m_held_item;          // others': what the server last said they hold

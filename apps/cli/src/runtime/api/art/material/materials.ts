@@ -1,4 +1,5 @@
 import type { Rgba } from "../../../../image"
+import { key } from "../../key"
 import { reader } from "../../read"
 import type { Pattern } from "./pattern"
 
@@ -12,6 +13,8 @@ export type Material = {
     readonly glow: boolean
     readonly pattern: Pattern
     readonly seed: number
+    /** What it is (key.ts): its checked definition. A shape of it, and a face drawn of it, are keyed by this. */
+    readonly key: string
 }
 
 const read = reader("ART_INVALID")
@@ -31,7 +34,7 @@ export function Materials(_opts: Record<string, never>) {
         for (const k of Object.keys(d)) if (!KEYS.has(k)) throw read.invalid(`art.material has no ${k}: it takes ${[...KEYS].join(", ")}`)
         if (typeof d.matter !== "string" || !/^[a-z0-9_:]+$/.test(d.matter)) throw read.invalid(`matter is the substance it's made of ("wood", "bronze"), not ${JSON.stringify(d.matter)}`)
         if (!Array.isArray(d.base) || d.base.length < 1 || d.base.length > 8) throw read.invalid("base is 1 to 8 colours, darkest first")
-        const m: Material = {
+        const looks = {
             matter: d.matter,
             ramp: d.base.map((c: unknown, i) => read.hex(c, `base[${i}]`)),
             worn: d.worn === undefined ? null : read.hex(d.worn, "worn"),
@@ -41,6 +44,7 @@ export function Materials(_opts: Record<string, never>) {
             pattern: pattern(d.pattern),
             seed: read.number(d.seed ?? 1, "seed", 0, 1e9),
         }
+        const m: Material = { ...looks, key: key("material", looks) }
         const handle = Object.freeze({ matter: m.matter })
         known.set(handle, m)
         return handle

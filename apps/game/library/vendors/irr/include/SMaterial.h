@@ -228,7 +228,9 @@ const c8 *const ZWriteNames[] = {
 /** SMaterial might ignore some textures in most function, like assignment and comparison,
 	when SIrrlichtCreationParameters::MaxTextureUnits is set to a lower number.
 */
-constexpr static u32 MATERIAL_MAX_TEXTURES = 4;
+// Terraverse: 5, so the ground marched (march::Pass) keeps its four and the shadow map has its layer (sprint 159); 6,
+// and the canopy's heights have one (sprint 162: shadows::CANOPY_LAYER)
+constexpr static u32 MATERIAL_MAX_TEXTURES = 6;
 
 //! Struct for holding parameters for a material renderer
 // Note for implementors: Serialization is in CNullDriver

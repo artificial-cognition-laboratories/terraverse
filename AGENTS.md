@@ -72,7 +72,7 @@ apps/relay/         the relay for friends whose networks won't connect directly:
 apps/cli/           terra: the CLI, and the sidecar that runs TypeScript mods (sprint 119)
 packages/types/     @terraverse/types: the TypeScript mod API's globals, as implemented
 assets/             shipped static files; assets/matter/ holds elements, substances, reactions and thermo data;
-                    apps/game/assets/motion/ is the motion store: the figure's clips, a file each, and each role's default
+                    apps/game/assets/motion/ is the motion store: the figure's clips, a file each, and each role's default (staging bakes it into motion.bin, all the game reads)
 registry/           shaders, textures; registry/worlds is user data, never clean it up
 registry/mods/      the game's own TypeScript mods (@terraverse/*), run by apps/game/server
 library/            our pure libraries and vendored dependencies (library/vendors: jolt MIT; irr is ours to change as the engine needs, its changes marked `Terraverse:`);
@@ -125,6 +125,9 @@ the engine runs its mods in a sidecar process.
 The wire's ops live in `apps/cli/src/runtime/wire/ops.ts`: change them there and run `bun run gen`
 in apps/cli, which writes `sidecar/ops.h`.
 
+A mod's art (icons, faces, held shapes, drawn from code) is drawn once, when a server is prepared
+(`terra prepare` bakes it into `.terra/`, by what each is made of), and only looked up at a world's start; a
+published mod carries its bake in `baked/` (sprint 157).
 The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`, `@terraverse/vehicles`)
 and run through `apps/game/server`, which staging prepares into `.output/server`. The engine
 runs that folder in every world not given another. Their blocks register beside the engine's
@@ -240,8 +243,9 @@ molecular chemistry, subdividing the whole world.
   home is possible and slow. Hauling is built because it's faster: sled, handcart, animals in
   harness, boats, rails. The first cart must come early. Each era is a jump in what you can move, and
   big geological deposits make a route worth engineering. A tree is chopped until it snaps and
-  falls as physics (sprint 152), but where it comes to rest is decided: a log laid on the land, so the
-  economy never depends on Jolt behaving. Winched logs are later spectacle.
+  falls as physics on its hinge wood (sprints 152, 156), and stays as it lies, a machine keeping all its wood,
+  so the economy never depends on Jolt behaving: what's decided is working it (limbing, bucking).
+  Winched logs are later spectacle.
 - **Do it once, then hand it over.** Automation is two primitives: a *pattern* (a build or a run
   of processes recorded at a workplace) and a *route* (a journey recorded between workplaces). Whoever runs
   them, a worker, a machine or the player, is policy in a mod. Away from players a route runs
@@ -334,6 +338,7 @@ bun check:serve         # terra server init, terra serve, its running/ record, j
 bun check:registry      # terra against the ArcLabs staging backend (../arclabs: arc u): login, publish, refusals, install, a headless boot
 terral <args>           # terra from apps/cli source, against .output/bin's engine; the sidecar runs from source too (TERRA_CLI)
 bun perf:gen            # where making a world spends its time, by step, cold and warm at 50k and 100k (SIZES=, CODE=)
+bun perf:boot           # a world from launch to the far view at the horizon, cold then warm: each start-up step, each mod's load, the land arriving, each sample's frames, zones and frame budget (WORLD=, CODE=, RUNS=, SCREEN=, CPUS=; drawn by the GPU on a headless sway, GPU=soft for Xvfb)
 bun perf:land           # what reading the land costs, stage by stage, at widths 1 to 4096, first time and again, all cores and one (CODE=, WIDTHS=, SQUARES=)
 bun palette             # re-bake palette.json after changing blocks, textures or species
 bun check:palette       # fails if palette.json is stale
@@ -586,14 +591,19 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 9 Dec 21:31. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 10 Dec 21:39. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+
+**Needs attention**
+
+- **ci** needs-person: Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted (10 Dec 21:30)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 10 Dec 21:00 | ci | ✗ needs-person | 39m | Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted |
 | 9 Dec 21:00 | ci | ✓ holds | 32m | Master 3/3 green, signal 1.8 min; last Node 20 action gone (msvc-dev-cmd → msvc-env.sh, proven twice: Windows 10.4 min, sccache 100%, packages within 1 KB) |
-| 9 Dec 03:00 | release | … running | 18h32 |  |
+| 9 Dec 03:00 | release | … running | 42h39 |  |
 | 8 Dec 21:00 | ci | ✗ failed | 6h44 | lost: the daemon that started it stopped before it ended |
 | 8 Dec 03:00 | release | ✓ holds | 1h23 | terraverse v0.1.31 (the far land, surveyed: sprint 149) and launcher v0.1.13 shipped; 2 fixes: TestFarCost on Windows, a terragen streams use-after-free behind intermittent slow-test segfaults |
 | 7 Dec 21:00 | ci | ✓ holds | 45m | Master 4/4 green; milestone 6 done (launcher.yml now scripts, proven twice, builds within 3 KB); push.yml off Node 20; signal 8.5 min only because a slow Ubuntu mirror held the launcher's apt 12 min |
@@ -604,27 +614,20 @@ _Written by axon from `.agents/control` after every run, 9 Dec 21:31. Don't edit
 | 5 Dec 03:00 | release | ✓ holds | 1h23 | terraverse v0.1.28 (ground at speed) shipped; one Linux compile fix; launcher and site unchanged |
 | 4 Dec 21:00 | ci | ✓ holds | 2m | Master 5/5 green (63% → 100%); signal 15.0 → 2.2 min, 65 runner min/day; path-filter milestone closed, release jobs up to 18-19 min to watch |
 | 4 Dec 03:00 | release | ✓ holds | 57m | terraverse v0.1.27 (planes and the jet), launcher v0.1.12 and site shipped; boot budget raised for slow icon drawing |
-| 3 Dec 21:00 | ci | ⚠ drifted | 1m | Master green, but green rate 67% → 63% (3 reds, all fixed upstream); signal 17.8 → 15.0 min; no CI step of mine landed tonight |
-| 3 Dec 12:51 | release | ✓ holds | 1h00 | terraverse v0.1.25, launcher v0.1.11 and site shipped; v0.1.24 failed Linux CI, fixed in 0.1.25 |
-| 3 Dec 03:00 | release | ✓ holds | 42m | terraverse v0.1.23 shipped (relay and hole-punching fix); staged terragen restructure left in checkout, unshipped |
 
-ci 5/7 held · release 7/7 held
+ci 5/7 held · release 5/5 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✓ **holds**, 9 Dec 21:31: Master 3/3 green, signal 1.8 min; last Node 20 action gone (msvc-dev-cmd → msvc-env.sh, proven twice: Windows 10.4 min, sccache 100%, packages within 1 KB)
+✗ **needs-person**, 10 Dec 21:30: Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted
 
-greenRate: 100 · signalMinutes: 1.8 · runnerMinutes: 104 · red: none
+greenRate: 100 · signalMinutes: 1.8 · runnerMinutes: 31 · red: none
 
-Last session (9 Dec 21:31):
+Last session (10 Dec 21:39):
 
-> Master is green and tonight's change is on it. I reported **holds**: master 3/3 green, a push gets its answer in 1.8 minutes, and the last action still running on Node 20 is gone.
->
-> Master was already green when I got here. v0.1.32 published on its first try, which is also the first real publish through `action-gh-release@v3`, so that upgrade is now proven. I replaced `ilammy/msvc-dev-cmd`, the last action carrying GitHub's Node 20 warning, with `apps/game/scripts/release/msvc-env.sh`. The script finds Visual Studio, compares cmd's environment before and after `vcvarsall.bat x64`, and passes the differences to later steps. It leaves out `VCPKG_ROOT`, because that one points at Visual Studio's own vcpkg and used to force a rebuild of every dependency. Run by hand from Git Bash, it prints `export` lines you can `eval`. I tried it twice on a branch first (runs 48404277514 and 48407205544). Every job passed, the Windows compile cache hit 100%, and the packages came out within 1 KB of v0.1.32's. I committed it to master as 299445989, and the push run on master passed. That finishes milestone 7: no job shows the Node 20 warning now.
->
-> …
+> Nothing left to do, so I've stopped the wake-up timer. Tonight's CI run already finished and reported needs-person, waiting on the developer's call about the compression level in `.agents/notes/ci.md`.
 
 ### release
 

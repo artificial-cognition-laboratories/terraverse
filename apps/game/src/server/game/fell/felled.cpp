@@ -3,9 +3,8 @@
 
 #include "src/server/game/fell/felled.h"
 
-#include "src/server/game/fell/log.h"
+#include "src/server/game/fell/rods.h"
 #include "src/server/app/server.h"
-#include "src/server/game/interact.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/server/world/run/machines/workshop/entities.h"
 #include "src/server/world/run/machines/workshop/motion.h"
@@ -13,11 +12,8 @@
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/server/world/state/objects/entity_sao.h"
 #include "src/shared/base/exceptions.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/game/cut/peel.h"
-#include "src/shared/game/items/inventory.h"
-#include "src/shared/game/items/itemdef.h"
 #include "src/shared/map/block/mapblock.h"
+#include "src/shared/game/content/nodedef.h"
 #include "src/shared/map/map.h"
 #include "src/shared/platform/system/log.h"
 #include <algorithm>
@@ -49,7 +45,6 @@ void Felled::fall(Server *server, const Snap &snap)
 		std::optional<shape::Shape> under; // the stump's part of a node it breaks through
 	};
 	std::vector<Lifted> lifted;
-	size_t cells = 0;
 	double butt_x = 0, butt_z = 0, butt_cells = 0;
 	s32 top = snap.layer;
 	for (const auto &[rel, grew] : *tree.wood) {
@@ -70,7 +65,6 @@ void Felled::fall(Server *server, const Snap &snap)
 				(wy > snap.layer ? over : under).setRow(y, z, row);
 				if (wy <= snap.layer || !row)
 					continue;
-				cells += (size_t)__builtin_popcount(row);
 				top = std::max(top, wy);
 				if (wy == snap.layer + 1)
 					for (u16 r = row; r; r &= r - 1) {
@@ -105,9 +99,41 @@ void Felled::fall(Server *server, const Snap &snap)
 		machine.add({ std::move(object), piece::Pose{ v3s32(part.X, part.Y, part.Z) * (piece::SIDE * S), 0 } });
 	}
 	machine.carry({ tree.sprig, tree.foot - origin });
-	const v3f butt = framed(butt_x / butt_cells, snap.layer + 1, butt_z / butt_cells, origin);
-	Falling falling{ 0, snap.way_x, snap.way_z, butt, framed(butt_x / butt_cells, top, butt_z / butt_cells, origin), stem(snap),
-		cells, o.cuts.logLike(tree.bark) };
+	// (what's solid where it's made: the map, but of what it lifts only what's left, the stump's part)
+	std::map<v3s16, const Lifted *> lifting;
+	for (const Lifted &l : lifted)
+		lifting[l.at] = &l;
+	const NodeDefManager *ndef = server->ndef();
+	const auto solid = [&](v3f p) {
+		const v3f world = p + v3f::from(origin);
+		const v3s16 at = floatToInt(world * BS, BS);
+		const auto own = lifting.find(at);
+		bool valid;
+		const MapNode n = map.getNode(at, &valid);
+		if (!valid || !ndef->get(n).walkable)
+			return false;
+		const shape::Shape *shape = own != lifting.end() ? (own->second->under ? &*own->second->under : nullptr) : map.getShape(at);
+		if (own != lifting.end() && !shape)
+			return false;
+		if (!shape)
+			return true;
+		const v3f in = (world - v3f::from(at) + v3f(0.5f)) * (float)S;
+		const v3s16 cell(std::clamp((s16)in.X, (s16)0, (s16)(S - 1)), std::clamp((s16)in.Y, (s16)0, (s16)(S - 1)),
+				std::clamp((s16)in.Z, (s16)0, (s16)(S - 1)));
+		return shape->has(cell);
+	};
+	const std::vector<piece::Machine::Rod> all = rods::of(tree, snap.layer + 1, std::sqrt(butt_cells / M_PI), origin), clear = rods::clear(all, solid);
+	if (clear.empty()) {
+		warningstream << "fell: the tree at " << tree.foot << " snapped, but none of it is clear to fall" << std::endl;
+		return;
+	}
+	machine.collideAs(clear);
+	// its hinge: the uncut wood by its notch, a line across its butt near its edge the way it falls (its butt as round
+	// as it has sixteenths), on the break: all of the butt's behind it, so it turns over the stump, not into it
+	const double reach = std::sqrt(butt_cells / M_PI) * 0.9;
+	const double hinge_x = butt_x / butt_cells + snap.way_x * reach, hinge_z = butt_z / butt_cells + snap.way_z * reach;
+	const v3f hinge = framed(hinge_x, snap.layer + 1, hinge_z, origin);
+	Falling falling{ 0, snap.way_x, snap.way_z, hinge, framed(butt_x / butt_cells, top, butt_z / butt_cells, origin) };
 	// made first: if it can't be, the tree stands as it is
 	try {
 		falling.object = workshop::Entities(env, server).spawn(intToFloat(origin, BS), v3f(0), machine).getId();
@@ -134,7 +160,8 @@ void Felled::fall(Server *server, const Snap &snap)
 	event.setModifiedBlocks(modified);
 	map.dispatchEvent(event);
 	actionstream << "fell: the tree at " << tree.foot << " fell, " << lifted.size() << " blocks of it in " << parts.size()
-			<< " pieces, object " << falling.object << std::endl;
+			<< " pieces, colliding as " << clear.size() << " rods (" << all.size() - clear.size() << " started in something), object "
+			<< falling.object << std::endl;
 	m_falling.push_back(std::move(falling));
 }
 
@@ -149,126 +176,56 @@ void Felled::step(Server *server, float dtime)
 		Falling &f = *it;
 		auto *obj = dynamic_cast<EntitySAO *>(env.getActiveObject(f.object));
 		if (!obj || obj->isGone()) {
-			warningstream << "fell: a felled tree (object " << f.object << ") went before it was laid" << std::endl;
+			warningstream << "fell: a felled tree (object " << f.object << ") went before it lay still" << std::endl;
 			it = m_falling.erase(it);
 			continue;
 		}
 		f.age += dtime;
 		const std::optional<float> mass = motion.mass(f.object);
-		if (!f.pushed && mass) {
-			// its top sent the way it goes: it tips over its break
+		const v3f up = workshop::turned(workshop::quatOf(obj->getRotation()), v3f(0, 1, 0));
+		const float lean = std::acos(std::clamp(up.Y, -1.f, 1.f));
+		if (f.pushed && !f.torn && lean < TIPPED) {
+			// its top pushed the way it goes, as a feller's wedges do, till its weight's past its hinge (standing
+			// straight, its weight's behind it: it would sit back on its stump)
 			const v3f top = obj->getBasePosition() + workshop::turned(workshop::quatOf(obj->getRotation()), f.top);
-			motion.impulse(f.object, v3f((float)f.way_x, 0, (float)f.way_z) * (*mass * PUSH * BS), top);
+			motion.impulse(f.object, v3f((float)f.way_x, 0, (float)f.way_z) * (*mass * WEDGE * dtime * BS), top);
+		}
+		if (!f.pushed && mass) {
+			// held by its own wood at its hinge, where that is now (physics has had it a step), and pushed from the next
+			const v3f at = obj->getBasePosition() + workshop::turned(workshop::quatOf(obj->getRotation()), f.hinge);
+			motion.pin(*obj, std::pair{ at, v3f(-(float)f.way_z, 0, (float)f.way_x) });
 			f.pushed = true;
 		}
+		if (f.pushed && !f.torn) {
+			// stalled: it's leant no further for a while (caught on something), and its hinge takes its weight
+			f.stalled = lean > f.most_lean + STALLS ? 0 : f.stalled + dtime;
+			f.most_lean = std::max(f.most_lean, lean);
+			if (lean > TEARS)
+				tear(motion, *obj, f, "it leant over");
+			else if (f.stalled > STALLED)
+				tear(motion, *obj, f, "it stalled, caught");
+			else if (f.age > LONGEST_HELD)
+				tear(motion, *obj, f, "it was held too long");
+		}
 		const std::optional<v3f> velocity = motion.velocity(f.object);
-		f.still = f.pushed && f.age > 2 * SETTLED && velocity && velocity->getLength() / BS < RESTING ? f.still + dtime : 0;
+		f.still = f.torn && velocity && velocity->getLength() / BS < RESTING ? f.still + dtime : 0;
 		if (f.still < SETTLED && f.age < LONGEST) {
 			++it;
 			continue;
 		}
-		if (lay(server, f, *obj))
-			obj->markForRemoval();
+		actionstream << "fell: a felled tree (object " << f.object << ") lies " << (f.still >= SETTLED ? "still" : "moving still")
+				<< " after " << f.age << " s, at (" << obj->getBasePosition().X / BS << ", " << obj->getBasePosition().Y / BS
+				<< ", " << obj->getBasePosition().Z / BS << "), leaning " << lean * 180 / M_PI
+				<< "°" << std::endl;
 		it = m_falling.erase(it);
 	}
 }
 
-bool Felled::lay(Server *server, const Falling &f, EntitySAO &obj)
+void Felled::tear(workshop::Motion &motion, EntitySAO &obj, Falling &f, const char *why)
 {
-	ServerEnvironment &env = server->getEnv();
-	Map &map = env.getMap();
-	const NodeDefManager *ndef = server->ndef();
-	const physics::Quat q = workshop::quatOf(obj.getRotation());
-	const v3f up = workshop::turned(q, v3f(0, 1, 0));
-	if (std::fabs(up.Y) > 0.8f) {
-		warningstream << "fell: a felled tree (object " << f.object << ") came to rest still standing: left as it is" << std::endl;
-		return false;
-	}
-	const int axis = std::fabs(up.X) >= std::fabs(up.Z) ? 0 : 2, sign = up[axis] > 0 ? 1 : -1;
-	const v3s16 start = floatToInt(obj.getBasePosition() + workshop::turned(q, f.butt), BS);
-	content_t wood;
-	if (!ndef->getId(f.log.block, wood))
-		throw BaseException("fell: no block " + f.log.block + " to lay a log as");
-	const auto open = [&](v3s16 p) {
-		bool valid;
-		const MapNode n = map.getNode(p, &valid);
-		return valid && (n.getContent() == CONTENT_AIR || ndef->get(n).buildable_to);
-	};
-	// where it fits: as low as it lies or a little up, as far along as there's room
-	std::vector<log::Block> blocks;
-	for (s16 lift = 0; lift <= 2 && blocks.empty(); lift++) {
-		std::vector<log::Block> laid = log::lay(start + v3s16(0, lift, 0), axis, sign, f.radii);
-		int fits = (int)f.radii.size();
-		for (const log::Block &b : laid)
-			if (!open(b.at))
-				fits = std::min(fits, b.along);
-		laid.erase(std::remove_if(laid.begin(), laid.end(), [&](const log::Block &b) { return b.along >= fits; }), laid.end());
-		blocks = std::move(laid);
-	}
-	std::map<v3s16, MapBlock *> modified;
-	size_t kept = 0;
-	for (const log::Block &b : blocks) {
-		map.addNodeAndUpdate(b.at, MapNode(wood, 0, peel::facedir(axis)), modified);
-		kept += b.cells;
-	}
-	for (const log::Block &b : blocks)
-		if (b.shape)
-			map.setShape(b.at, *b.shape);
-	MapEditEvent event;
-	event.type = MEET_OTHER;
-	event.setModifiedBlocks(modified);
-	map.dispatchEvent(event);
-	// the rest of its wood (branches, what didn't fit) as offcuts by the log's butt
-	std::vector<ItemStack> offcuts;
-	const u16 most = server->idef()->get(f.log.offcut).stack_max;
-	for (long left = std::lround(double(f.cells > kept ? f.cells - kept : 0) / f.log.offcut_cells); left > 0; left -= most) {
-		ItemStack s;
-		s.name = f.log.offcut;
-		s.count = (u16)std::min<long>(left, most);
-		offcuts.push_back(s);
-	}
-	interact::scatter(env, start + v3s16(0, 1, 0), offcuts);
-	actionstream << "fell: a felled tree (object " << f.object << ") laid as " << f.log.block << ", "
-			<< (blocks.empty() ? 0 : blocks.back().along + 1) << " blocks long, at " << start << ", and "
-			<< offcuts.size() << " stacks of offcuts" << std::endl;
-	return true;
-}
-
-std::vector<double> Felled::stem(const Snap &snap)
-{
-	const flora::Graph &graph = snap.tree.grown->graph;
-	// its stem: of the axes from its foot, the longest
-	const flora::Graph::Axis *stem = nullptr;
-	for (const flora::Graph::Axis &a : graph.axes)
-		if (a.parent < 0 && (!stem || a.points.size() > stem->points.size()))
-			stem = &a;
-	if (!stem || stem->points.empty())
-		return {};
-	const double per = (double)S / graph.grain; // sixteenths a voxel
-	constexpr double ONE = terragen::ONE;
-	// each point's height over its foot's floor and its radius, sixteenths (as terra::place cuts it: a quarter wider)
-	std::vector<std::pair<double, double>> points;
-	for (const flora::Graph::Point &p : stem->points)
-		points.push_back({ p.at.y / ONE * per + per / 2, p.radius / ONE * per + 0.25 });
-	std::sort(points.begin(), points.end());
-	const double base = snap.layer + 1 - snap.tree.foot.Y * S;
-	std::vector<double> out;
-	for (int i = 0;; i++) {
-		const double h = base + (i + 0.5) * S;
-		if (h > points.back().first)
-			break;
-		auto above = std::lower_bound(points.begin(), points.end(), std::make_pair(h, -1.0));
-		double r = above->second;
-		if (above != points.begin()) {
-			const auto below = std::prev(above);
-			const double t = (h - below->first) / std::max(1e-9, above->first - below->first);
-			r = below->second + (above->second - below->second) * t;
-		}
-		if (r < log::THINNEST)
-			break;
-		out.push_back(r);
-	}
-	return out;
+	motion.pin(obj, std::nullopt);
+	f.torn = true;
+	actionstream << "fell: a felled tree's hinge (object " << f.object << ") tore: " << why << ", after " << f.age << " s" << std::endl;
 }
 
 } // namespace fell

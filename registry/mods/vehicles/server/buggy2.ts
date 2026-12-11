@@ -35,7 +35,7 @@ const left = content.parts.create("vehicles:hub_arms_left", { mass: 12, shape: h
 
 const engine = content.parts.create("vehicles:engine_flat_four", {
     mass: 120,
-    engine: { kW: 65, rpm: 7500, gears: [42, 75, 110, 150] },
+    engine: { kW: 140, rpm: 7500, gears: [42, 75, 110, 150] },
     shape: shape.union(
         shape.box({ at: [0, 3, 0], size: [9, 6, 6], bevel: 0.6, material: tube }),
         // a pair of finned cylinders each side
@@ -114,6 +114,7 @@ const wheels = corners({
     wheel: { front: narrow, back: wide }, hub: { left: left, right: right },
     front: 48, back: 9, axle: 7, hubs: 11, wheels: 15,
     spring: { travel: "medium", firmness: "medium" },
+    drive: "all",
 })
 
 content.machines.create("vehicles:buggy2", {

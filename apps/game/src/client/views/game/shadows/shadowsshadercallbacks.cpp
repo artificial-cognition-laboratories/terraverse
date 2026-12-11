@@ -40,6 +40,13 @@ void ShadowUniformSetter::onSetUniforms(video::IMaterialRendererServices *servic
 
 	s32 TextureLayerID = ShadowRenderer::TEXTURE_LAYER_SHADOW;
 	m_shadow_texture.set(&TextureLayerID, services);
+	// Terraverse (sprint 162): the canopy's, where it's drawn (canopy.glsl)
+	s32 canopy_layer = shadows::CANOPY_LAYER;
+	m_canopy_texture.set(&canopy_layer, services);
+	std::array<f32, 4> place = shadow->canopy().place();
+	if (!shadow->maps().canopy)
+		place[3] = 0;
+	m_canopy_place.set(place.data(), services);
 
 	f32 bias0 = shadow->getPerspectiveBiasXY();
 	m_perspective_bias0_vertex.set(&bias0, services);

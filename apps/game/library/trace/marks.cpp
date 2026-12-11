@@ -56,4 +56,29 @@ Marking::~Marking()
 	mark(m_lane, m_what, m_start, now());
 }
 
+Stages::Stages(std::string_view lane) :
+	m_lane(lane)
+{
+}
+
+Stages::~Stages()
+{
+	end(now());
+}
+
+void Stages::next(std::string what)
+{
+	const u64 at = now();
+	end(at);
+	m_what = std::move(what);
+	m_start = at;
+}
+
+void Stages::end(u64 at)
+{
+	if (!m_what.empty())
+		mark(m_lane, m_what, m_start, at);
+	m_what.clear();
+}
+
 } // namespace trace

@@ -16,6 +16,7 @@
 class PlayerSAO;
 class RemotePlayer;
 class Server;
+namespace breaking { class Hits; }
 namespace forms { class Forms; }
 
 namespace fell {
@@ -42,6 +43,7 @@ public:
 		Trees &trees;
 		const forms::Forms &forms;
 		std::map<std::string, Tool> tools; // by form
+		breaking::Hits &hits;              // each bite told, for its chips (sprint 155)
 	};
 	explicit Chops(Opts opts) : o(std::move(opts)) {}
 

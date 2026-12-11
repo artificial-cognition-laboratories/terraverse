@@ -27,6 +27,8 @@ Testing/*
 node_modules/
 # a server folder's generated state (terra prepare)
 .terra/
+# a mod's art, baked by terra publish and carried in its package
+registry/mods/*/baked/
 
 # GNU Global
 tags

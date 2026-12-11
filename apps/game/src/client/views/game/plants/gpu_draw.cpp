@@ -5,6 +5,7 @@
 #include "src/client/views/game/plants/found.h"
 #include "src/client/render/map/mesh/near_held.h"
 #include "src/client/render/shaders/shader.h"
+#include "src/client/views/game/shadows/layer.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/map/block/mapblock.h"
@@ -19,7 +20,6 @@ namespace plants {
 
 namespace {
 
-constexpr u32 GROUP = 64; // the shader's local_size_x
 constexpr int LEVELS = 5; // details, finest first: 16 voxels a node down to 1
 constexpr auto ASK_EVERY = std::chrono::milliseconds(250);
 constexpr auto READ_GIVE_UP = std::chrono::seconds(2); // an ask not read back by then is asked again
@@ -28,6 +28,10 @@ const v3s16 NO_BLOCK(S16_MIN, S16_MIN, S16_MIN);
 // the near crowns' vertices a frame, past which they're drawn a grain coarser (the shader's load, sprint 140); as
 // indices, six a quad's four vertices
 constexpr f32 CROWN_BUDGET = 8'000'000 * 1.5f;
+// The sun's look (sprint 160): a shadow needs no leaf, so no finer than 4 voxels a node (a giant's crown 140k quads,
+// not 2.4M), and small plants only this near (nodes): a fern's shadow is its own ground's
+constexpr int SHADOW_LEAST = 2;
+constexpr float SHADOW_WHOLE = 24;
 
 } // namespace
 
@@ -45,18 +49,18 @@ struct GpuDraw::Species
 };
 
 GpuDraw::GpuDraw(Opts o) :
-	o(o)
+	o(o),
+	m_program(o.driver->addCompute(readShaderFile("plants_cull", "opengl_compute.glsl").c_str())),
+	m_eye({ /*driver*/ o.driver, /*program*/ m_program }),
+	m_sun({ /*driver*/ o.driver, /*program*/ m_program })
 {
 	static_assert(sizeof(Plant) == 80 && sizeof(Species) == 48, "as the shader's");
-	m_program = o.driver->addCompute(readShaderFile("plants_cull", "opengl_compute.glsl").c_str());
-	m_load = o.driver->addGpuBuffer(4 * sizeof(u32), video::IVideoDriver::E_GPU_BUFFER_START::Zeroed);
 }
 
 GpuDraw::~GpuDraw()
 {
-	for (u32 b : { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden, m_wanted, m_load })
-		if (b)
-			o.driver->removeGpuBuffer(b);
+	for (GpuBuffer *b : { &m_plants, &m_blocks, &m_species, &m_meshes, &m_hidden, &m_wanted })
+		b->free(o.driver);
 	o.driver->removeCompute(m_program);
 }
 
@@ -66,22 +70,7 @@ void GpuDraw::draw(const Frame &f)
 		upload(f);
 	if (!m_spans.taken())
 		return;
-	// where each block's drawn this frame (one not drawn: its plants far off, culled)
-	std::optional<trace::Zone> placing;
-	static const u32 PLACING_ZONE = trace::intern("Plants: blocks placed");
-	placing.emplace(PLACING_ZONE);
-	std::vector<core::matrix4> worlds(m_blocks_at.size());
-	for (size_t b = 0; b < m_blocks_at.size(); b++) {
-		if (m_blocks_at[b] == NO_BLOCK)
-			worlds[b].setTranslation(v3f(1e9f));
-		else if (const std::optional<core::matrix4> w = Found::blockWorld(m_blocks_at[b], f.map, f.offset))
-			worlds[b] = *w;
-		else
-			worlds[b].setTranslation(v3f(1e9f));
-	}
-	ensure(m_blocks, m_blocks_n, worlds.size() * sizeof(core::matrix4));
-	o.driver->writeGpuBuffer(m_blocks, 0, worlds.data(), worlds.size() * sizeof(core::matrix4));
-	placing.reset();
+	place(f);
 	// what the plants want (the shader's picks: each species' details, and their nearest), asked a few times a second
 	// and read back a frame or two later, never waited for (sprint 138: worked out on the CPU, every plant, it was a
 	// spike); the catalogue's meshes looked up again whenever it's changed (a mesh let go of and another made where it
@@ -102,73 +91,93 @@ void GpuDraw::draw(const Frame &f)
 		TF_ZONE("Plants: table");
 		table();
 	}
-	if (!m_command_count && !asking)
+	if (m_eye.empty() && !asking)
 		return;
-	std::vector<u32> hidden;
-	for (const v3s16 &foot : f.bent)
-		if (const auto it = m_held.find(getNodeBlockPos(foot)); it != m_held.end())
-			for (u32 i = it->second.first; i < it->second.first + it->second.count; i++)
-				if (m_feet[i] == foot)
-					hidden.push_back(i);
-	ensure(m_hidden, m_hidden_n, std::max<size_t>(hidden.size(), 1) * sizeof(u32));
-	o.driver->writeGpuBuffer(m_hidden, 0, hidden.data(), hidden.size() * sizeof(u32));
-
-	const u32 count = (u32)m_slots.size();
-	const size_t room = (size_t)m_spans.taken() * m_most_buffers;
-	ensure(m_instances, m_instances_n, room * sizeof(video::IVideoDriver::SInstance));
-	ensure(m_chosen, m_chosen_n, (size_t)count * sizeof(u32));
-	f32 params[40] = {};
-	params[1] = (f32)count;
-	params[2] = (f32)m_command_count;
-	params[3] = (f32)hidden.size();
-	params[4] = f.eye.X, params[5] = f.eye.Y, params[6] = f.eye.Z, params[7] = f.whole_most;
-	params[8] = f.sight.pixels / f.sight.scale;
-	params[9] = f.range + MAP_BLOCKSIZE;
-	params[10] = BS;
-	params[11] = (f32)room;
-	for (int k = 0; k < scene::SViewFrustum::VF_PLANE_COUNT; k++) {
-		const core::plane3df &p = f.frustum.planes[k];
-		params[12 + 4 * k] = p.Normal.X, params[13 + 4 * k] = p.Normal.Y, params[14 + 4 * k] = p.Normal.Z;
-		params[15 + 4 * k] = p.D;
-	}
-	const u32 kinds = (u32)m_species_key.size();
-	ensure(m_wanted, m_wanted_n, std::max<size_t>(kinds, 1) * LEVELS * sizeof(u32));
-	params[36] = asking ? 1.f : 0.f;
-	params[37] = (f32)kinds;
-	params[38] = CROWN_BUDGET;
-	const u32 buffers[] = { m_plants, m_blocks, m_species, m_meshes, m_commands, m_counts, m_chosen, m_instances, m_hidden,
-		m_wanted, m_load };
-	const u32 groups = (count + GROUP - 1) / GROUP;
-	// 0: the counts zeroed (and what's wanted), 1: chosen, 2: laid out, 3: placed
+	hide(f.bent);
+	m_wanted.ensure(o.driver, std::max<size_t>(m_species_key.size(), 1) * LEVELS * sizeof(u32));
+	m_pixels = f.sight.pixels / f.sight.scale;
+	m_whole_most = f.whole_most;
+	std::array<core::plane3df, 6> planes;
+	for (int k = 0; k < scene::SViewFrustum::VF_PLANE_COUNT; k++)
+		planes[k] = f.frustum.planes[k];
 	TF_ZONE("Plants: chosen and drawn");
-	const u32 zero_groups = (std::max({ 4 * m_command_count, asking ? LEVELS * kinds : 0u, 3u }) + GROUP - 1) / GROUP;
-	for (int pass = 0; pass <= (m_command_count ? 3 : 1); pass++) {
-		params[0] = (f32)pass;
-		o.driver->runCompute(m_program, buffers, 11, params, 10, pass == 0 ? zero_groups : pass == 2 ? 1 : groups);
-	}
+	m_eye.run(shared(), { /*eye*/ f.eye, /*whole_most*/ f.whole_most, /*pixels*/ m_pixels, /*range*/ f.range,
+			/*planes*/ planes, /*asking*/ asking, /*least*/ 0, /*budget*/ CROWN_BUDGET });
 	if (asking) {
-		o.driver->beginReadGpuBuffer(m_wanted);
+		o.driver->beginReadGpuBuffer(m_wanted.id);
 		m_reading = true;
-		m_wanted_kinds = kinds;
+		m_wanted_kinds = (u32)m_species_key.size();
 	}
-	if (!m_command_count)
-		return;
-	// each winding in one call
-	video::SMaterial material = *o.catalogue.instanced();
-	o.driver->setTransform(video::ETS_WORLD, core::matrix4());
-	for (int mirror = 0; mirror < 2; mirror++) {
-		material.BackfaceCulling = !mirror;
-		material.FrontfaceCulling = mirror;
-		o.driver->setMaterial(material);
-		o.driver->drawNearIndirect(m_commands, mirror * m_command_count, m_command_count, m_instances);
-	}
+	m_eye.draw(*o.catalogue.instanced());
 	trace::count("Plants: on the GPU [#]", (double)m_spans.taken(), trace::Fold::Last);
-	trace::count("Plants: GPU slots [#]", (double)count, trace::Fold::Last);
+	trace::count("Plants: GPU slots [#]", (double)m_slots.size(), trace::Fold::Last);
 	trace::count("Plants: species × details needed [#]", (double)m_needed.size(), trace::Fold::Last);
 	const video::IVideoDriver::SNearHeld arena = o.driver->nearHeld();
 	trace::count("Near arena: on the card [MB]", arena.bytes / 1e6, trace::Fold::Last);
 	trace::count("Near arena: used [MB]", arena.used / 1e6, trace::Fold::Last);
 	trace::count("Plants: meshes drawn [#]", (double)m_mesh_list.size(), trace::Fold::Last);
+}
+
+void GpuDraw::cast(const Cast &c)
+{
+	if (!m_spans.taken() || m_sun.empty())
+		return;
+	TF_ZONE("Plants: cast");
+	m_sun.run(shared(), { /*eye*/ c.centre, /*whole_most*/ std::min(m_whole_most, SHADOW_WHOLE), /*pixels*/ m_pixels,
+			/*range*/ c.reach / BS, /*planes*/ std::nullopt, /*asking*/ false, /*least*/ SHADOW_LEAST,
+			/*budget*/ CROWN_BUDGET * 4 });
+	video::SMaterial depth = *o.catalogue.instanced();
+	depth.MaterialType = c.depth;
+	// (never the shadow map it's drawing: bound, it's read while it's made, and the sun's map came out garbage)
+	shadows::layer(depth, {});
+	// (their far sides, as the map's blocks: a crown's a closed shell of voxels, and its near side, drawn, shaded itself)
+	depth.BackfaceCulling = false;
+	depth.FrontfaceCulling = true;
+	m_sun.draw(depth);
+}
+
+void GpuDraw::again(video::E_MATERIAL_TYPE type)
+{
+	if (!m_spans.taken() || m_sun.empty())
+		return;
+	TF_ZONE("Plants: again");
+	video::SMaterial material = *o.catalogue.instanced();
+	material.MaterialType = type;
+	shadows::layer(material, {}); // (the canopy's map's being drawn)
+	material.BackfaceCulling = false;
+	material.FrontfaceCulling = false;
+	m_sun.draw(material);
+}
+
+// Where each block's drawn this frame (one not drawn: its plants far off, culled)
+void GpuDraw::place(const Frame &f)
+{
+	TF_ZONE("Plants: blocks placed");
+	std::vector<core::matrix4> worlds(m_blocks_at.size());
+	for (size_t b = 0; b < m_blocks_at.size(); b++) {
+		if (m_blocks_at[b] == NO_BLOCK)
+			worlds[b].setTranslation(v3f(1e9f));
+		else if (const std::optional<core::matrix4> w = Found::blockWorld(m_blocks_at[b], f.map, f.offset))
+			worlds[b] = *w;
+		else
+			worlds[b].setTranslation(v3f(1e9f));
+	}
+	m_blocks.ensure(o.driver, worlds.size() * sizeof(core::matrix4));
+	o.driver->writeGpuBuffer(m_blocks.id, 0, worlds.data(), worlds.size() * sizeof(core::matrix4));
+}
+
+// The plants being bent (Touch draws them), left out
+void GpuDraw::hide(const std::vector<v3s16> &bent)
+{
+	std::vector<u32> hidden;
+	for (const v3s16 &foot : bent)
+		if (const auto it = m_held.find(getNodeBlockPos(foot)); it != m_held.end())
+			for (u32 i = it->second.first; i < it->second.first + it->second.count; i++)
+				if (m_feet[i] == foot)
+					hidden.push_back(i);
+	m_hidden.ensure(o.driver, std::max<size_t>(hidden.size(), 1) * sizeof(u32));
+	o.driver->writeGpuBuffer(m_hidden.id, 0, hidden.data(), hidden.size() * sizeof(u32));
+	m_hidden_count = (u32)hidden.size();
 }
 
 // What's found, written to the GPU: each block whose plants changed held again, each let go freed; the slots written
@@ -188,8 +197,8 @@ void GpuDraw::upload(const Frame &f)
 			hold(bp, standing, changed);
 	});
 	TF_ZONE("Plants: upload, written");
-	ensure(m_plants, m_plants_n, std::max<size_t>(m_slots.size(), 1) * sizeof(Plant));
-	o.driver->writeGpuBuffer(m_plants, 0, m_slots.data(), m_slots.size() * sizeof(Plant));
+	m_plants.ensure(o.driver, std::max<size_t>(m_slots.size(), 1) * sizeof(Plant));
+	o.driver->writeGpuBuffer(m_plants.id, 0, m_slots.data(), m_slots.size() * sizeof(Plant));
 	m_needed_stale = true; // (asked again: other blocks, other plants)
 }
 
@@ -265,7 +274,7 @@ void GpuDraw::release(v3s16 bp)
 bool GpuDraw::read()
 {
 	std::vector<u32> wanted((size_t)m_wanted_kinds * LEVELS);
-	if (wanted.empty() || !o.driver->readGpuBuffer(m_wanted, wanted.data(), wanted.size() * sizeof(u32))) {
+	if (wanted.empty() || !o.driver->readGpuBuffer(m_wanted.id, wanted.data(), wanted.size() * sizeof(u32))) {
 		if (wanted.empty())
 			m_reading = false;
 		return false;
@@ -294,6 +303,13 @@ void GpuDraw::resolve()
 	for (const Needed &n : m_needed) {
 		const auto [forest, id, kind] = m_species_key[n.species];
 		m_species_mesh[n.species][n.level] = o.catalogue.get(forest, id, kind, 16 >> n.level, n.away);
+	}
+	// a crown drawn finer than the sun's look is cast at, that too (sprint 160): its shadow its coarse mesh's, never the
+	// near one's millions of quads drawn again
+	for (const Needed &n : m_needed) {
+		const auto [forest, id, kind] = m_species_key[n.species];
+		if (kind == Catalogue::Kind::Crown && n.level < SHADOW_LEAST && !m_species_mesh[n.species][SHADOW_LEAST])
+			m_species_mesh[n.species][SHADOW_LEAST] = o.catalogue.get(forest, id, kind, 16 >> SHADOW_LEAST, n.away);
 	}
 	// a block with a plant of no mesh at all yet: the far view's plants stay there meanwhile
 	m_waiting.clear();
@@ -359,30 +375,20 @@ void GpuDraw::table()
 			}
 	}
 
-	m_command_count = (u32)(commands.size() / 5);
-	// the same again for the other winding
-	const std::vector<u32> once = commands;
-	commands.insert(commands.end(), once.begin(), once.end());
-	ensure(m_species, m_species_n, species.size() * sizeof(Species));
-	o.driver->writeGpuBuffer(m_species, 0, species.data(), species.size() * sizeof(Species));
-	ensure(m_meshes, m_meshes_n, std::max<size_t>(meshes.size(), 2) * sizeof(u32));
-	o.driver->writeGpuBuffer(m_meshes, 0, meshes.data(), meshes.size() * sizeof(u32));
-	ensure(m_commands, m_commands_n, std::max<size_t>(commands.size(), 5) * sizeof(u32));
-	o.driver->writeGpuBuffer(m_commands, 0, commands.data(), commands.size() * sizeof(u32));
-	ensure(m_counts, m_counts_n, std::max<size_t>(4 * m_command_count, 1) * sizeof(u32));
+	m_eye.table(commands);
+	m_sun.table(commands);
+	m_species.ensure(o.driver, species.size() * sizeof(Species));
+	o.driver->writeGpuBuffer(m_species.id, 0, species.data(), species.size() * sizeof(Species));
+	m_meshes.ensure(o.driver, std::max<size_t>(meshes.size(), 2) * sizeof(u32));
+	o.driver->writeGpuBuffer(m_meshes.id, 0, meshes.data(), meshes.size() * sizeof(u32));
 }
 
-// A buffer at least `bytes` long (made anew, twice as long, when it isn't)
-void GpuDraw::ensure(u32 &buffer, size_t &have, size_t bytes)
+// The plants as the shader's looks read them
+Cull::Shared GpuDraw::shared() const
 {
-	if (buffer && have >= bytes)
-		return;
-	TF_ZONE("Plants: a buffer grown");
-	if (buffer)
-		o.driver->removeGpuBuffer(buffer);
-	have = std::max(bytes, have * 2);
-	// (none read before it's written: the counts and what's wanted are zeroed by the shader's first pass)
-	buffer = o.driver->addGpuBuffer(have, video::IVideoDriver::E_GPU_BUFFER_START::Undefined);
+	return { /*plants*/ m_plants.id, /*blocks*/ m_blocks.id, /*species*/ m_species.id, /*meshes*/ m_meshes.id,
+		/*hidden*/ m_hidden.id, /*wanted*/ m_wanted.id, /*count*/ (u32)m_slots.size(), /*hidden_count*/ m_hidden_count,
+		/*kinds*/ (u32)m_species_key.size(), /*room*/ (size_t)m_spans.taken() * m_most_buffers };
 }
 
 } // namespace plants

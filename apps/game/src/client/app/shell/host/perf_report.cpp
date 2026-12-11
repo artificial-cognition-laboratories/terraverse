@@ -44,13 +44,15 @@ std::ofstream create(const std::string &path);
 
 namespace perf_report {
 
-std::string write(const std::string &dir)
+std::string write(const std::string &dir, u64 since)
 {
 	const std::string path = dir + DIR_DELIM "perf-" + std::to_string(std::time(nullptr));
 	if (!fs::CreateAllDirs(path))
 		throw BaseException("debugger: could not create " + path);
-	const std::vector<trace::Frame> frames = trace::framesSince(0);
-	const std::vector<trace::Track> tracks = trace::between(0, trace::now());
+	std::vector<trace::Frame> frames = trace::framesSince(0);
+	frames.erase(std::remove_if(frames.begin(), frames.end(), [since](const trace::Frame &f) { return f.start < since; }),
+		frames.end());
+	const std::vector<trace::Track> tracks = trace::between(since, trace::now());
 
 	{
 		std::ofstream out = create(path + DIR_DELIM "summary.md");

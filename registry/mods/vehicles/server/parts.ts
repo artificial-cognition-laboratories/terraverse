@@ -27,7 +27,7 @@ export const hub = content.parts.create("vehicles:hub", {
 
 export const engine = content.parts.create("vehicles:engine", {
     mass: 95,
-    engine: { kW: 45, rpm: 7000, gears: [40, 70, 105, 140] },
+    engine: { kW: 95, rpm: 7000, gears: [40, 70, 105, 140] },
     shape: shape.union(
         shape.box({ at: [0, 3, 0], size: [8, 6, 7], bevel: 0.8, material: tube }),
         shape.box({ at: [0, 7, -2.4], size: [7, 3, 2.6], bevel: 0.5, material: alloy }),

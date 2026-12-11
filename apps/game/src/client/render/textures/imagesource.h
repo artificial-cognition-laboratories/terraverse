@@ -40,6 +40,8 @@ struct ImageSource {
 	 * source_image_names is important to determine when to flush the image from a cache (dynamic media)
 	 */
 	video::IImage* generateImage(std::string_view name, std::set<std::string> &source_image_names);
+	// Terraverse: a frame of a plain image's vertical strip, cropped from it as read (sprint 158)
+	video::IImage *frameOf(std::string_view base, std::string_view part, std::set<std::string> &source_image_names);
 
 	// Insert a source image into the cache without touching the filesystem.
 	void insertSourceImage(const std::string &name, video::IImage *img, bool prefer_local);

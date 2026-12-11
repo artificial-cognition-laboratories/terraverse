@@ -177,7 +177,7 @@ void set_default_settings()
 	settings->setDefault("keymap_tools", "SYSTEM_SCANCODE_43"); // KEY_TAB (Terraverse: build mode, sprint 70)
 	settings->setDefault("keymap_brake", "SYSTEM_SCANCODE_5"); // KEY_KEY_B (Terraverse: flight's brake)
 	settings->setDefault("keymap_tool_next", "SYSTEM_SCANCODE_21"); // KEY_KEY_R (Terraverse: the next tool)
-	settings->setDefault("keymap_focus", "SYSTEM_SCANCODE_9"); // KEY_KEY_F (Terraverse: get in and out, a tool's menu)
+	settings->setDefault("keymap_focus", "SYSTEM_SCANCODE_9"); // KEY_KEY_F (Terraverse: pick up, get in and out, a tool's menu)
 	settings->setDefault("keymap_workshop", "SYSTEM_SCANCODE_53"); // ` (Terraverse: the focus view)
 	settings->setDefault("keymap_mirror", "SYSTEM_SCANCODE_28"); // KEY_KEY_Y (Terraverse: mirrored strokes)
 	settings->setDefault("keymap_undo", "SYSTEM_SCANCODE_24"); // KEY_KEY_U (Terraverse: undo a stroke)
@@ -308,7 +308,7 @@ void set_default_settings()
 	settings->setDefault("smooth_lighting", "true");
 	// Terraverse (sprint 85): cut and smoothed ground drawn in sixteenths
 	// within the first, quarters to the second, whole nodes past it (nodes)
-	settings->setDefault("ground_steps", "35"); // % of a gentle step's side shade kept where it's big enough to see (ground_march)
+	settings->setDefault("ground_steps", "0"); // % of a gentle step's side shade kept where it's big enough to see (ground_march); 0 since sprint 159: lit by the real sun, a riser's own way striped hills
 	settings->setDefault("ground_voxel_tint", "3"); // ± % each column's brightness differs, so the voxels read on flat ground
 	settings->setDefault("voxel_pixels", "4"); // the smallest a voxel's drawn, px: how fine the world is drawn (detail/sight.h)
 	// Terraverse: water run as columns: sixteenths and quarters, nodes round the camera
@@ -397,7 +397,7 @@ void set_default_settings()
 	settings->setDefault("debanding", "true");
 	settings->setDefault("antialiasing", "none");
 	settings->setDefault("fxaa", "false");
-	settings->setDefault("enable_bloom", "false");
+	settings->setDefault("enable_bloom", "true"); // Terraverse (sprint 161): a threshold glow (extract_bloom)
 	settings->setDefault("enable_bloom_debug", "false");
 	settings->setDefault("enable_volumetric_lighting", "false");
 	settings->setDefault("enable_water_reflections", "false");

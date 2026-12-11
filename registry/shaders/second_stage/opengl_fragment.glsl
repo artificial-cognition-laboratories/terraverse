@@ -38,7 +38,8 @@ vec4 applyBloom(vec4 color, vec2 uv)
 	if (uv.x < 0.5)
 		return color;
 #endif
-	color.rgb = mix(color.rgb, light, bloomIntensity);
+	// Terraverse (sprint 161): added, not mixed in: the extract keeps only what's bright (a mix darkened the rest)
+	color.rgb += light * bloomIntensity;
 	return color;
 }
 

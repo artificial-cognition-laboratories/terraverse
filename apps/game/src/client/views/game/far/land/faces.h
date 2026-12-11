@@ -13,8 +13,6 @@ namespace far::faces {
 // its ground isn't in its blocks.
 inline constexpr u8 PLANT_ALPHA = 192;
 
-// The near mesh's shade per face (client/mesh.cpp applyFacesShading).
-inline const float SHADE[6] = { 1.0f, 0.447213f, 0.670820f, 0.670820f, 0.836660f, 0.836660f };
 inline const v3f NORMAL[6] = { { 0, 1, 0 }, { 0, -1, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
 
 
@@ -48,8 +46,8 @@ public:
 		Mesh::Part &p = mesh.parts[at];
 		u16 base = p.vertices.size();
 		for (int k = 0; k < 4; k++) {
-			float s = SHADE[face] * lit[k];
-			video::SColor c = video::SColorf(colour.r * s, colour.g * s, colour.b * s, 1).toSColor();
+			// (no shade by the way it faces: the shader lights it by its normal, lighting.glsl)
+			video::SColor c = video::SColorf(colour.r * lit[k], colour.g * lit[k], colour.b * lit[k], 1).toSColor();
 			c.setAlpha(skirt ? 0 : plant ? PLANT_ALPHA : 255);
 			p.vertices.emplace_back(corner[k] * BS, normal, c, v2f(0, 0), v2f(0, 0));
 		}
@@ -83,7 +81,7 @@ public:
 		}
 		Mesh::Part &p = mesh.parts[at];
 		const u16 base = p.vertices.size();
-		const video::SColor c = video::SColorf(colour.r * SHADE[UP], colour.g * SHADE[UP], colour.b * SHADE[UP], 1).toSColor();
+		const video::SColor c = video::SColorf(colour.r, colour.g, colour.b, 1).toSColor();
 		for (float x : xs) {
 			p.vertices.emplace_back(v3f(x, y, z0) * BS, normal, c, v2f(0, 0), v2f(0, 0));
 			p.vertices.emplace_back(v3f(x, y, z1) * BS, normal, c, v2f(0, 0), v2f(0, 0));

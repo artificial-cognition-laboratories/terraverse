@@ -67,6 +67,10 @@
     { "role": "vault", "kind": "jump", "duration": 4, "seeds": [1], "expect": { "air": [0.2, 0.9] },
       "prompts": { "one_hand": "a person runs up to a waist-high wall, puts one hand on it and vaults over, landing and running on" } },
     { "role": "throw", "kind": "strike", "duration": 3, "seeds": [1], "cut": ["--strike", "RightWrist"],
-      "prompts": { "overarm": "a person throws a stone overarm with their right hand" } }
+      "prompts": { "overarm": "a person throws a stone overarm with their right hand" } },
+    { "role": "chop", "kind": "strike", "duration": 3, "seeds": [1, 2], "cut": ["--strike", "RightWrist"],
+      "prompts": {
+        "level": "a woodcutter stands side on to a tree and swings an axe with both hands level into its trunk at waist height, then draws it back",
+        "down": "a woodcutter swings an axe with both hands from over the right shoulder down and across into a tree trunk at waist height, then draws it back" } }
   ]
 }

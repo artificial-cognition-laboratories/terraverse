@@ -12,6 +12,8 @@
 #include "src/server/world/state/objects/entity_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/game/pointing/pointedthing.h"
+#include "library/geometry/shape/shape.h"
+#include <algorithm>
 #include <memory>
 
 namespace probe {
@@ -33,6 +35,20 @@ std::vector<std::string> itemsNear(Context &c, v3s16 p, float radius)
 	}
 	return out;
 }
+
+// The dropped item nearest p, within a node: null if there's none.
+EntitySAO *itemAt(Context &c, v3s16 p)
+{
+	std::vector<ServerActiveObject *> near;
+	c.env().getObjectsInsideRadius(near, intToFloat(p, BS), 1.5f * BS, [](ServerActiveObject *o) {
+		return !o->isGone() && o->getType() == ACTIVEOBJECT_TYPE_LUAENTITY &&
+				static_cast<EntitySAO *>(o)->getName() == "__builtin:item";
+	});
+	return near.empty() ? nullptr : static_cast<EntitySAO *>(near.front());
+}
+
+// How far something rises and falls while it lies still: the highest and lowest it's been seen.
+struct Span { float low = 1e9f, high = -1e9f; float range() const { return high - low; } };
 
 } // namespace
 
@@ -111,14 +127,46 @@ void interactProbe(Context &c)
 				const v3s16 heap = O + v3s16(-2, 0, -4);
 				for (int i = 0; i < 3; i++)
 					spawnItem(c.env(), intToFloat(heap, 1), ItemStack("core:dirt", 2, 0, c.server()->idef()));
-				c.after(3, [&c, check, t, heap] {
+				c.after(3, [&c, check, t, heap, O] {
 					// (within a node, as far as a merge reaches: the dirt dug under the poppy above can
 					// come to rest under 2 nodes off, and was counted)
 					const auto merged = itemsNear(c, heap, 1);
 					check(merged.size() == 1 && merged[0] == "core:dirt 6",
 							"three drops of dirt lying together become one of 6 (found " + std::to_string(merged.size()) + ")");
-					c.say(format("INTERACT pass %d fail %d", t->pass, t->fail));
-					c.finish();
+					// a drop lies still where it lands: on whole stone, and on sand cut to half a
+					// node, as smoothed and dug ground is (it once rose out of the cell it lay in,
+					// "stuck", fell back, and rose again: a bob)
+					const v3s16 cut = O + v3s16(2, 0, 4), whole = O + v3s16(-2, 0, 4);
+					// (a patch, so there's no free side beside it: pushed out, it went up)
+					shape::Shape half;
+					for (int i = 0; i < 16; i++)
+						for (int k = 0; k < 16; k++)
+							for (int j = 0; j < 8; j++)
+								half.set(v3s16(i, j, k), true);
+					for (s16 x = -1; x <= 1; x++)
+						for (s16 z = -1; z <= 1; z++) {
+							c.set(cut + v3s16(x, 0, z), "core:sand");
+							c.env().getMap().setShape(cut + v3s16(x, 0, z), half);
+						}
+					spawnItem(c.env(), intToFloat(cut, 1) + v3f(0, 0.5f, 0), ItemStack("core:dirt", 1, 0, c.server()->idef()));
+					spawnItem(c.env(), intToFloat(whole, 1) + v3f(0, 0.5f, 0), ItemStack("core:dirt", 1, 0, c.server()->idef()));
+					auto spans = std::make_shared<std::pair<Span, Span>>();
+					// watched once it's landed, a second on, for 3 s
+					for (int i = 0; i < 30; i++)
+						c.after(2 + i * 0.1f, [&c, spans, cut, whole] {
+							for (auto [p, span] : { std::pair{ cut, &spans->first }, std::pair{ whole, &spans->second } })
+								if (EntitySAO *e = itemAt(c, p)) {
+									span->low = std::min(span->low, e->getBasePosition().Y / BS);
+									span->high = std::max(span->high, e->getBasePosition().Y / BS);
+								}
+						});
+					c.after(5.2f, [&c, check, t, spans, cut] {
+						check(spans->second.range() < 0.02f, format("a drop on stone lies still (rose and fell %.2f nodes)", spans->second.range()));
+						check(spans->first.range() < 0.02f, format("and on sand cut to half a node (rose and fell %.2f nodes)", spans->first.range()));
+						check(itemAt(c, cut) != nullptr, "the drop on the sand is still there");
+						c.say(format("INTERACT pass %d fail %d", t->pass, t->fail));
+						c.finish();
+					});
 				});
 			});
 		});

@@ -9,15 +9,15 @@
 // node's always one level whichever pixel sees it, and between two levels its columns' heights slide from the
 // coarser's to their own as it nears (geomorphed): the ground sharpens in place rather than along a line on screen.
 //   texture2: looks (BGRA: b + g·256 the top's layer, r + a·256 the sides')
-//   texture3: light, a texel a node column (as a vertex's colour)
+//   texture4: light, a texel a node column (as a vertex's colour); texture3 is the shadow map's (shadow_map.glsl)
 uniform mediump sampler2DArray texture0;
 uniform highp sampler2D texture1;
 uniform lowp sampler2D texture2;
-uniform lowp sampler2D texture3;
+uniform lowp sampler2D texture4;
 
 uniform highp mat4 mWorldViewProj;
 uniform highp mat4 mWorldView;
-uniform vec3 dayLight;
+uniform highp mat4 mWorld;
 uniform lowp vec4 fogColor;
 uniform float fogDistance;
 uniform float fogShadingParameter;
@@ -31,11 +31,20 @@ uniform float marchDebug; // ground_march_debug: tinted by its level (0 red .. 4
 VARYING_ highp vec3 vLocal;
 VARYING_ highp vec3 vEye;
 
+// the hit's place on the shadow map, as a vertex shader's varyings would carry it (shadow_map.glsl reads these)
+float f_normal_length = 1.0;
+float perspective_factor = 1.0;
+#include "shadow_place.glsl"
+#include "shadow_map.glsl"
+#include "lighting.glsl"
+#include "canopy.glsl"
+#include "variation.glsl"
+uniform highp vec3 cameraOffset;
+
 const float BLOCK_BS = 10.0;   // a node, BS
 const float STEPS = 16.0;      // sixteenths a node
 const int MOST_STEPS = 600;    // a ray crosses at most this many columns (all a sixteenth: 512)
 const float GENTLE_RISE = 2.0; // a riser this low wears the top's tile (the mesher's)
-const vec3 artificialLight = vec3(1.04, 1.04, 1.04);
 
 vec3 toGrid(vec3 l) { return vec3(l.x / BLOCK_BS + 0.5, l.y / BLOCK_BS + 0.5, l.z / BLOCK_BS + 0.5) * STEPS; }
 vec3 toLocal(vec3 g) { return (g / STEPS - 0.5) * BLOCK_BS; }
@@ -48,6 +57,13 @@ ivec2 levelAt(int k)
 	if (k == 2) return ivec2(256, 128);
 	if (k == 3) return ivec2(320, 128);
 	return ivec2(352, 128);
+}
+
+// a node's highest top, every level's (march::NODE_MOST_AT; < 0: none held)
+const ivec2 NODE_MOST = ivec2(256, 192);
+float mostIn(ivec2 node)
+{
+	return floor(texelFetch(texture1, NODE_MOST + node, 0).r * 65535.0 + 0.5) - 1.0;
 }
 
 // a column's top and its sides' foot at level k (top < 0: none)
@@ -120,7 +136,8 @@ vec2 nodeSlope(ivec2 n)
 	return vec2((d.x * has.x + d.y * has.y) / max(has.x + has.y, 1.0), (d.z * has.z + d.w * has.w) / max(has.z + has.w, 1.0));
 }
 
-float shaded(int face, float faceShade, vec3 g, float rise, float footprint)
+// The way a face is lit as facing: the slope's own way, or where a riser's a real step, its side's
+vec3 litNormal(int face, vec3 faceNormal, vec3 g, float rise, float footprint)
 {
 	// blended from the four nodes round the point, by where it is between their middles
 	vec2 p = g.xz / STEPS - 0.5;
@@ -128,17 +145,28 @@ float shaded(int face, float faceShade, vec3 g, float rise, float footprint)
 	vec2 f = p - vec2(n);
 	vec2 slope = mix(mix(nodeSlope(n), nodeSlope(n + ivec2(1, 0)), f.x), mix(nodeSlope(n + ivec2(0, 1)), nodeSlope(n + ivec2(1, 1)), f.x), f.y);
 	vec3 up = normalize(vec3(-slope.x, STEPS, -slope.y));
-	// the mesher's faces' light, weighed by which way it faces: 1 up, these to the sides
-	float lit = up.y * up.y + up.x * up.x * 0.670820 + up.z * up.z * 0.836660;
 	if (face == 0)
-		return lit;
+		return up;
 	// a riser's height on screen, pixels (footprint: nodes a pixel, at the hit)
 	float pixels = rise / STEPS / max(footprint, 1e-6);
-	// a real step keeps its side's shade; a gentle one some of it (stepShade), where it's big enough on screen to
+	// a real step keeps its side's way; a gentle one some of it (stepShade), where it's big enough on screen to
 	// show without beating against the pixels
 	float seen = smoothstep(0.75, 2.0, pixels);
 	float real = max(smoothstep(2.0, 6.0, rise), stepShade) * seen;
-	return mix(lit, faceShade, real);
+	return normalize(mix(up, faceNormal, real));
+}
+
+// The column at p (sixteenths across the block) at its node's level: its top and foot; its level, how far it's slid
+// toward the next, its place and its size (sixteenths)
+vec2 columnHere(vec2 p, vec3 eye16, out int level, out float slide, out ivec2 c, out float cell)
+{
+	ivec2 node = clamp(ivec2(floor(p / STEPS)), ivec2(0), ivec2(15));
+	float lv = levelOf(node, eye16);
+	level = min(int(floor(lv)), 4);
+	slide = lv - float(level);
+	cell = float(1 << level);
+	c = clamp(ivec2(floor(p / cell)), ivec2(0), ivec2((256 >> level) - 1));
+	return morphed(level, c, slide);
 }
 
 void main(void)
@@ -175,13 +203,23 @@ void main(void)
 	for (int i = 0; i < MOST_STEPS; i++) {
 		// the column the ray's in: nudged along it, so one met on its edge is the one it's going into
 		vec2 p = o.xz + d.xz * t + dir * 1e-3;
+		// a node it passes over (every column in it lower all the way across) is crossed in one step: on a slope
+		// the box's top is the crest's, and a ray came down it a sixteenth at a time, a hundred steps and more
 		ivec2 node = clamp(ivec2(floor(p / STEPS)), ivec2(0), ivec2(15));
-		float lv = levelOf(node, o);
-		level = min(int(floor(lv)), 4);
-		slide = lv - float(level);
-		cell = float(1 << level);
-		c = clamp(ivec2(floor(p / cell)), ivec2(0), ivec2((256 >> level) - 1));
-		h = morphed(level, c, slide);
+		vec2 node_edge = (vec2(node) + max(dir, vec2(0.0))) * STEPS;
+		vec2 node_out2 = vec2(d.x != 0.0 ? (node_edge.x - o.x) * inv.x : 1e30, d.z != 0.0 ? (node_edge.y - o.z) * inv.z : 1e30);
+		float node_out = min(min(node_out2.x, node_out2.y), t1);
+		if (min(o.y + d.y * t, o.y + d.y * node_out) > mostIn(node)) {
+			if (node_out >= t1)
+				break;
+			// what the next column's beside: the last this node's crossed (a riser met next is shaded by it)
+			int k_; float s_; ivec2 c_; float cell_;
+			beside = columnHere(o.xz + d.xz * node_out - dir * 1e-3, o, k_, s_, c_, cell_).x;
+			across = node_out2.x < node_out2.y ? 0 : 1;
+			t = node_out;
+			continue;
+		}
+		h = columnHere(p, o, level, slide, c, cell);
 		// where it leaves this column
 		vec2 edge = (vec2(c) + max(dir, vec2(0.0))) * cell;
 		vec2 out2 = vec2(d.x != 0.0 ? (edge.x - o.x) * inv.x : 1e30, d.z != 0.0 ? (edge.y - o.z) * inv.z : 1e30);
@@ -222,12 +260,10 @@ void main(void)
 	vec2 uv;
 	float layer;
 	vec3 normal;
-	float shade;
 	if (face == 0) {
 		uv = vec2(f.x, 1.0 - f.y);
 		layer = top_layer;
 		normal = vec3(0.0, 1.0, 0.0);
-		shade = 1.0;
 	} else {
 		// facing back along the ray's step: u along the side, as the mesher's risers; v down from the column's top
 		float v = (top.x - g.y) / STEPS;
@@ -235,12 +271,10 @@ void main(void)
 			float s = -dir.x;
 			uv = vec2(s > 0.0 ? f.y : 1.0 - f.y, v);
 			normal = vec3(s, 0.0, 0.0);
-			shade = 0.670820;
 		} else {
 			float s = -dir.y;
 			uv = vec2(s > 0.0 ? 1.0 - f.x : f.x, v);
 			normal = vec3(0.0, 0.0, s);
-			shade = 0.836660;
 		}
 		layer = top.x - low <= GENTLE_RISE * cell ? top_layer : side_layer;
 	}
@@ -251,22 +285,27 @@ void main(void)
 	vec3 hit_local = toLocal(g);
 	float footprint = pixelSize * length(hit_local - vEye) / BLOCK_BS;
 	vec4 base = textureGrad(texture0, vec3(uv, layer), vec2(footprint, 0.0), vec2(0.0, footprint));
-	shade = shaded(face, shade, g, top.x - low, footprint);
+	vec3 lit = litNormal(face, normal, g, top.x - low, footprint);
+	// its colour drifting across the land (variation.glsl), as a block's
+	base.rgb *= driftOf(base.rgb, ((mWorld * vec4(hit_local, 1.0)).xyz + cameraOffset).xz / 10.0);
 	// each column a touch lighter or darker, fixed by where it is (a hash, so no pattern to line up), fading as a
 	// voxel nears a pixel's size: the voxels read on flat ground near, and the far land stays even
 	vec2 voxel = vec2(c) * cell + vec2(level * 7919);
 	float noise = fract(sin(dot(voxel, vec2(12.9898, 78.233))) * 43758.5453) * 2.0 - 1.0;
-	shade *= 1.0 + voxelTint * noise * smoothstep(1.5, 4.0, cell / STEPS / max(footprint, 1e-6));
+	float tint = 1.0 + voxelTint * noise * smoothstep(1.5, 4.0, cell / STEPS / max(footprint, 1e-6));
 
-	// lit as a node's vertex: by its column's light, its face shaded (the mesher's flat light)
-	vec4 color = texelFetch(texture3, ivec2(vec2(c) * cell / STEPS), 0);
-	color.rgb *= shade;
-	float nightRatio = 1.0 - color.a;
-	color.rgb = color.rgb * (color.a * dayLight.rgb + nightRatio * artificialLight.rgb) * 2.0;
-	float brightness = (color.r + color.g + color.b) / 3.0;
-	color.b += max(0.0, 0.021 - abs(0.2 * brightness - 0.021) + 0.07 * brightness);
-	color = clamp(color, 0.0, 1.0);
-	vec4 col = vec4(base.rgb * color.rgb, 1.0);
+	// lit as a node is (lighting.glsl): by its column's light, the star where the shadow map lets it through
+	float visible = 1.0;
+#ifdef ENABLE_DYNAMIC_SHADOWS
+	if (f_shadow_strength > 0.0) {
+		ShadowPlace place = shadowPlace(mWorld * vec4(hit_local, 1.0), lit, 2.0, 1.0);
+		f_normal_length = place.normalLength;
+		perspective_factor = place.perspective;
+		visible = sunVisible(place.position, place.cosLight);
+	}
+#endif
+	vec4 light = texelFetch(texture4, ivec2(vec2(c) * cell / STEPS), 0);
+	vec4 col = vec4(base.rgb * tint * lightOn(lit, light.rgb * 2.0, light.a, visible, canopyOver((mWorld * vec4(hit_local, 1.0)).xyz)), 1.0);
 
 	vec3 eyeVec = -(mWorldView * vec4(hit_local, 1.0)).xyz;
 	float clarity = clamp(fogShadingParameter - fogShadingParameter * length(eyeVec) / fogDistance, 0.0, 1.0);

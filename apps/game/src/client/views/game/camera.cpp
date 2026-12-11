@@ -368,14 +368,6 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 			eye_offset += player->eye_offset_first;
 			eye_offset.Y -= FACE_ABOVE_NECK * BS; // Terraverse: the head turns at the neck (below)
 			break;
-		case CAMERA_MODE_THIRD:
-			eye_offset += player->eye_offset_third;
-			break;
-		case CAMERA_MODE_THIRD_FRONT:
-			eye_offset.X += player->eye_offset_third_front.X;
-			eye_offset.Y += player->eye_offset_third_front.Y;
-			eye_offset.Z -= player->eye_offset_third_front.Z;
-			break;
 		case CAMERA_MODE_SHOULDER: // Terraverse: from the head, moved below
 			break;
 		}
@@ -408,7 +400,7 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 	v3f rel_cam_up = v3f(0,1,0);
 
 	if (m_cache_view_bobbing_amount != 0.0f && m_view_bobbing_anim != 0.0f &&
-		m_camera_mode < CAMERA_MODE_THIRD) {
+		m_camera_mode == CAMERA_MODE_FIRST) {
 		f32 bobfrac = my_modf(m_view_bobbing_anim * 2);
 		f32 bobdir = (m_view_bobbing_anim < 0.5) ? 1.0 : -1.0;
 
@@ -495,45 +487,6 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 			}
 		}
 		m_camera_position = pivot + line;
-	} else if (m_camera_mode > CAMERA_MODE_FIRST)
-	{
-		v3f my_cp = m_camera_position;
-
-		if (m_camera_mode == CAMERA_MODE_THIRD_FRONT)
-			m_camera_direction *= -1;
-
-		my_cp.Y += 2;
-
-		// Calculate new position
-		bool abort = false;
-		for (int i = BS; i <= BS * 2.75; i++) {
-			my_cp.X = m_camera_position.X + m_camera_direction.X * -i;
-			my_cp.Z = m_camera_position.Z + m_camera_direction.Z * -i;
-			if (i > 12)
-				my_cp.Y = m_camera_position.Y + (m_camera_direction.Y * -i);
-
-			// Prevent camera positioned inside nodes
-			const NodeDefManager *nodemgr = m_client->ndef();
-			MapNode n = m_client->getEnv().getClientMap()
-				.getNode(floatToInt(my_cp, BS));
-
-			const ContentFeatures& features = nodemgr->get(n);
-			if (features.walkable) {
-				my_cp.X += m_camera_direction.X*-1*-BS/2;
-				my_cp.Z += m_camera_direction.Z*-1*-BS/2;
-				my_cp.Y += m_camera_direction.Y*-1*-BS/2;
-				abort = true;
-				break;
-			}
-		}
-
-		// If node blocks camera position don't move y to height
-		if (abort && my_cp.Y > player_position.Y+BS*2)
-			my_cp.Y = player_position.Y+BS*2;
-
-		// update the camera position in third-person mode to render blocks behind player
-		// and correctly apply liquid post FX.
-		m_camera_position = my_cp;
 	}
 
 	// Set camera node transformation
@@ -741,14 +694,8 @@ void Camera::drawWieldedTool(core::matrix4* translation)
 
 void Camera::toggleCameraMode()
 {
-	if (m_camera_mode == CAMERA_MODE_FIRST)
-		m_camera_mode = CAMERA_MODE_SHOULDER;
-	else if (m_camera_mode == CAMERA_MODE_SHOULDER)
-		m_camera_mode = CAMERA_MODE_THIRD;
-	else if (m_camera_mode == CAMERA_MODE_THIRD)
-		m_camera_mode = CAMERA_MODE_THIRD_FRONT;
-	else
-		m_camera_mode = CAMERA_MODE_FIRST;
+	// Terraverse: first person and over the shoulder, no others
+	m_camera_mode = m_camera_mode == CAMERA_MODE_FIRST ? CAMERA_MODE_SHOULDER : CAMERA_MODE_FIRST;
 }
 
 void Camera::drawNametags()

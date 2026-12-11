@@ -20,12 +20,6 @@ namespace video {
 }
 
 
-/*!
- * Applies shading to a color based on the surface's
- * normal vector.
- */
-void applyFacesShading(video::SColor &color, v3f normal);
-
 /*
 	Create a new cube mesh.
 	Vertices are at (+-scale.X/2, +-scale.Y/2, +-scale.Z/2).

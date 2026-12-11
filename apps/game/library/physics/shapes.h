@@ -13,5 +13,10 @@ namespace physics::detail::shapes {
 RefConst<Shape> compound(std::vector<std::pair<Vec3, Ref<ShapeSettings>>> &parts, const JPH::Quat &turn = JPH::Quat::sIdentity());
 Ref<ShapeSettings> box(const aabb3f &b, float density);
 float volume(const aabb3f &b);
+// Rods as one shape (sprint 156): those of no density carrying `mass` between them, by volume. Throws
+// PhysicsError on a rod of no radius.
+RefConst<Shape> rods(const std::vector<Rod> &rods, float mass);
+// What rods weigh of their own (those with a density).
+float ownMass(const std::vector<Rod> &rods);
 
 } // namespace physics::detail::shapes

@@ -24,6 +24,8 @@
   ],
   "phases": 32,
   "defaults": {
+    "chop": "level-s1-t0",
+    "chop": "level-s1-t3",
     "cross": "orthodox-s1-t3",
     "crouch": "sneak-s1-t3",
     "crouch_back": "mocap",

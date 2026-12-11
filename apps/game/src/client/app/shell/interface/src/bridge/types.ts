@@ -7,7 +7,7 @@ import type { StarId } from "../worldgen/config"
 // Change both sides together: intents are answered by verbs registered with
 // Shell::on() (shell.cpp, menu.cpp), messages are sent by Shell::send().
 
-/** entering: a world chosen and on its way (src/shell/entering.h); the menu stays up, locked, till its first frame. */
+/** entering: a world chosen and on its way (src/shell/entering.h); the menu stays up till its first frame, and going back from it stops it (entering.cancel). */
 /** leaving: the game is over, its world being saved and closed (nothing in it answers) */
 export type Mode = "menu" | "entering" | "game" | "leaving"
 
@@ -882,6 +882,8 @@ export type Intents = {
     /** A world's own system and every body's card (the game's: its map). */
     "system.world": { request: { code: string }; response: SystemWire & { cards: BodyCard[] } }
     play: { request: { path: string }; response: null }
+    /** Back while a world is on its way (mode "entering"): it stops where it is, and the menu comes back (mode "menu"). Refused once it's there. */
+    "entering.cancel": { request: {}; response: null }
     /** Every Lab scenario, from the game's lab.json files (src/shell/lab.cpp). */
     /** Builds that scenario's own world and enters it (src/shell/worlds.cpp: Worlds::lab). */
     /** An event for game Lua (src/shell/ui.cpp). */

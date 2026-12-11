@@ -18,8 +18,8 @@ import { chipsOf, GEAR, RAIL, type Section } from "./worldIcons.ts"
  * friends' open worlds, or an address typed into the search),
  * and the chosen one over its planet in the room the dock leaves, with Play.
  */
-// entering: the world chosen on its way (src/shell/entering.h; the menu's locked
-// meanwhile); error: why the last one wasn't, or ended
+// entering: the world chosen on its way (src/shell/entering.h): the list's fixed meanwhile, and Back stops it
+// (MainMenu); error: why the last one wasn't, or ended
 const props = defineProps<{ entering: Loading | null; error: string | null }>()
 const emit = defineEmits<{ go: [screen: Screen]; dismiss: [] }>()
 const bridge = useBridge()
@@ -29,8 +29,8 @@ const query = ref("")
 const worlds = ref<World[] | null>(null)
 const selected = ref<string | null>(null)
 const details = ref(false) // the selected world's own page, in the dock
-// Esc steps back as Back does: out of a world's page, then home; never while a world is on its way
-onEscape(() => { if (props.entering) return; if (details.value) details.value = false; else emit("go", "home") })
+// Esc steps back as Back does: out of a world's page, then home (a world on its way stops)
+onEscape(() => { if (details.value && !props.entering) details.value = false; else emit("go", "home") })
 const busy = ref(false)
 const problem = ref<string | null>(null)
 const running = ref<LocalServer[]>([]) // servers terra runs on this machine (running/), under Online
@@ -192,7 +192,7 @@ onBeforeUnmount(() => { void orbits(true) })
             title="Play" :section="details && local ? local.name : ''" :groups="RAIL" rail-label="Places to play"
             :search-label="details ? undefined : section === 'online' ? 'Search, or join an address' : 'Search worlds'"
             :search-placeholder="section === 'online' ? 'Search, or terra://host:port…' : 'Search worlds…'"
-            back="Back" @back="details ? details = false : emit('go', 'home')">
+            back="Back" @back="details && !entering ? details = false : emit('go', 'home')">
 
             <template v-if="details && local" #workspace>
                 <WorldDetails :world="local" @changed="refreshWorlds" @removed="removed" />
@@ -200,7 +200,7 @@ onBeforeUnmount(() => { void orbits(true) })
 
             <template v-else #list>
                 <div v-if="section === 'mine' && worlds === null" class="list-message">Reading your worlds…</div>
-                <WorldList v-else-if="groups.length" v-model="selected" :groups="groups" @activate="activate" />
+                <div v-else-if="groups.length" class="list-wrap" :inert="entering !== null"><WorldList v-model="selected" :groups="groups" @activate="activate" /></div>
                 <div v-else class="list-message">
                     <template v-if="query">No matches. An address joins as you type it: terra://host:port.</template>
                     <template v-else-if="section === 'mine'">No worlds yet. Make one to start.</template>
@@ -217,7 +217,7 @@ onBeforeUnmount(() => { void orbits(true) })
             </template>
 
             <template v-if="section === 'mine' && !details" #footer>
-                <Button @click="emit('go', 'create')">+ New world</Button>
+                <Button :disabled="entering !== null" @click="emit('go', 'create')">+ New world</Button>
             </template>
         </Dock>
 
@@ -238,6 +238,7 @@ onBeforeUnmount(() => { void orbits(true) })
 
 <style scoped>
 .gear { width: 20px; height: 20px; }
+.list-wrap { display: contents; }
 .list-message { display: grid; gap: 0.6rem; justify-items: start; padding: 1rem 0.65rem; color: var(--ink-dim); font: 0.82rem/1.5 var(--font-sans); }
 .list-message p { margin: 0; }
 </style>

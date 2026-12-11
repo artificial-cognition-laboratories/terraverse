@@ -4,6 +4,7 @@
 // Copyright (C) 2013 Kahrl <kahrl@gmx.net>
 
 #include "src/client/render/shaders/shader.h"
+#include "src/client/render/shaders/includes.h"
 #include "src/shared/base/exceptions.h"
 #include "library/trace/trace.h"
 #include "irr_ptr.h"
@@ -293,6 +294,8 @@ class MainShaderUniformSetter : public IShaderUniformSetter
 	CachedPixelShaderSetting<SamplerLayer_t> m_texture1{"texture1"};
 	CachedPixelShaderSetting<SamplerLayer_t> m_texture2{"texture2"};
 	CachedPixelShaderSetting<SamplerLayer_t> m_texture3{"texture3"};
+	CachedPixelShaderSetting<SamplerLayer_t> m_texture4{"texture4"}; // Terraverse: a fifth (ground_march's light, sprint 159)
+	CachedPixelShaderSetting<SamplerLayer_t> m_texture5{"texture5"}; // Terraverse: a sixth (the canopy's, sprint 162)
 
 	// common material variables passed to shader
 	video::SColor m_material_color;
@@ -340,6 +343,10 @@ public:
 		m_texture2.set(&tex_id, services);
 		tex_id = 3;
 		m_texture3.set(&tex_id, services);
+		tex_id = 4;
+		m_texture4.set(&tex_id, services);
+		tex_id = 5;
+		m_texture5.set(&tex_id, services);
 
 		video::SColorf colorf(m_material_color);
 		m_material_color_setting.set(colorf, services);
@@ -632,7 +639,9 @@ video::E_MATERIAL_TYPE ShaderSource::instanced(video::E_MATERIAL_TYPE material)
 		throw BaseException("shaders: no shader makes material " + std::to_string((int)material) + " to twin");
 	ShaderConstants consts = found.input_constants;
 	consts["USE_INSTANCING"] = 1;
-	const video::E_MATERIAL_TYPE twin = getShaderInfo(getShader(found.name, consts, found.base_material)).material;
+	// (with the original's own uniforms: the shadow map's depth shader is told the light's place by its setter)
+	const video::E_MATERIAL_TYPE twin =
+			getShaderInfo(getShader(found.name, consts, found.base_material, found.setter_cb.get())).material;
 	if (twin == video::EMT_INVALID)
 		throw BaseException("shaders: " + found.name + " made no instanced twin");
 	return twin;
@@ -884,6 +893,17 @@ void ShaderSource::generateShader(ShaderInfo &shaderinfo)
 	if (vertex_shader.empty() || fragment_shader.empty()) {
 		throw ShaderException(fmtgettext("Failed to find \"%s\" shader files.", name.c_str()));
 	}
+	// Terraverse: what every world shader shares (registry/shaders/include: the light, sprint 159)
+	const auto include = [this](const std::string &file) {
+		const std::string text = m_sourcecache.getOrLoad("include", file);
+		if (text.empty())
+			throw ShaderException("no shader include \"" + file + "\" (registry/shaders/include)");
+		return text;
+	};
+	vertex_shader = shaders::resolveIncludes(vertex_shader, name, include);
+	fragment_shader = shaders::resolveIncludes(fragment_shader, name, include);
+	if (!geometry_shader.empty())
+		geometry_shader = shaders::resolveIncludes(geometry_shader, name, include);
 
 	vertex_shader = common_header + vertex_header + final_header + vertex_shader;
 	fragment_shader = common_header + fragment_header + final_header + fragment_shader;
@@ -960,6 +980,8 @@ void ShaderFeatures::setConstants(ShaderConstants &consts) const
 		consts["USE_INSTANCING"] = 1;
 	if (plant_bones)
 		consts["USE_PLANT_BONES"] = 1;
+	if (foliage)
+		consts["FOLIAGE"] = 1;
 	if (skinning) {
 		const auto max_joints = RenderingEngine::get_video_driver()->getMaxJointTransforms();
 		if (max_joints > 0) {

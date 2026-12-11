@@ -251,4 +251,5 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_GENERATOR",                2, true }, // 0x72 Terraverse: on the blocks' channel, so before any natural one
 	{ "TOCLIENT_NATURAL",                  2, true }, // 0x73 Terraverse: on TOCLIENT_BLOCKDATA's channel, in its order
 	{ "TOCLIENT_UNMADE",                   2, true }, // 0x74 Terraverse: the same
+	{ "TOCLIENT_HIT",                      0, true }, // 0x75 Terraverse: carries what it took, so its order's nobody's
 };

@@ -45,13 +45,27 @@ Catalogue Catalogue::parse(const std::string &text, const std::string &where, Wh
 		throw CatalogueError(where + ": joints: " + std::to_string(JOINTS) + " wanted");
 	if (read::whole(root, "phases", where) != PHASES)
 		throw CatalogueError(where + ": phases: " + std::to_string(PHASES) + " wanted");
-	Catalogue c;
-	c.m_cycles = read::roles<Cycle>(read::field(root, "cycles", where), where + ": cycles", read::cycle);
-	c.m_clips = read::roles<Clip>(read::field(root, "clips", where), where + ": clips", read::clip);
+	return made(read::roles<Cycle>(read::field(root, "cycles", where), where + ": cycles", read::cycle),
+			read::roles<Clip>(read::field(root, "clips", where), where + ": clips", read::clip), where, whole);
+}
+
+Catalogue Catalogue::made(std::map<std::string, Role<Cycle>> cycles, std::map<std::string, Role<Clip>> clips,
+		const std::string &where, Whole whole)
+{
+	const auto chosen = [&](const auto &roles, const std::string &at) {
+		for (const auto &[name, role] : roles)
+			if (!role.variants.count(role.chosen))
+				throw CatalogueError(at + ": " + name + ": chosen " + role.chosen + " isn't one of its variants");
+	};
+	chosen(cycles, where + ": cycles");
+	chosen(clips, where + ": clips");
 	if (whole == Whole::REQUIRED) {
-		require(c.m_cycles, CYCLE_ROLES, where + ": cycles");
-		require(c.m_clips, CLIP_ROLES, where + ": clips");
+		require(cycles, CYCLE_ROLES, where + ": cycles");
+		require(clips, CLIP_ROLES, where + ": clips");
 	}
+	Catalogue c;
+	c.m_cycles = std::move(cycles);
+	c.m_clips = std::move(clips);
 	return c;
 }
 

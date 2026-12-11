@@ -30,6 +30,9 @@ constexpr int UNIT = 16; // sixteenths a node
 // TEMP (2026-12-03): off, ruts are half done and in the way of driving. The server's and the driver's
 // client's pressGround both read it, so they agree.
 constexpr bool WHEELS_PRESS = false;
+// TEMP (2026-12-10): off, feet leave ruts in sand as they walk, which isn't wanted yet. Read by
+// both pressGrounds, as WHEELS_PRESS is.
+constexpr bool FEET_PRESS = false;
 
 // How a loose material behaves, from its node's groups (data, never per kind)
 struct Material

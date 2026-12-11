@@ -4,10 +4,12 @@
 #pragma once
 
 #include "irr_ptr.h"
+#include "src/client/views/game/view/ground_bounce.h"
 #include "library/base/irr_v3d.h"
 #include <SColor.h>
 
 class Camera;
+class DaylightUniforms;
 class Client;
 class Clouds;
 class IWritableShaderSource;
@@ -16,6 +18,7 @@ class RenderingEngine;
 class Sky;
 struct ClientEvent;
 struct MapDrawControl;
+namespace breaking { class View; }
 namespace far { class View; }
 namespace liquids { class Layer; }
 namespace plants { class View; }
@@ -46,6 +49,8 @@ public:
 		MapDrawControl &draw;
 		// The debugger's World tab: what's inspected of the water (none: no debugger, a body with no window)
 		shell::Inspectors *inspectors;
+		// What every world shader's lit by: set each frame from the planet's sky
+		DaylightUniforms &daylight;
 	};
 	explicit WorldView(Opts o);
 	~WorldView();
@@ -97,13 +102,16 @@ private:
 	IWritableTextureSource &m_textures;
 	MapDrawControl &m_draw;
 	shell::Inspectors *m_inspectors;
+	DaylightUniforms &m_daylight;
 
 	irr_ptr<Clouds> m_clouds;
 	irr_ptr<Sky> m_sky;
+	GroundBounce m_bounce; // the ground's colour, lighting what stands on it from below (sprint 161)
 	irr_ptr<planetarium::Sky> m_space; // the system round the planet, behind the far view
 	irr_ptr<far::View> m_far;          // the horizon, on a terra world
 	irr_ptr<liquids::Layer> m_liquids; // liquid in the world's open space (sprint 81)
 	irr_ptr<plants::View> m_plants;    // trees' crowns, drawn on their own (sprint 130)
+	irr_ptr<breaking::View> m_breaking; // what strikes knock off, thrown as chips (sprint 155)
 	int m_far_body = 0;                // the atlas body the far view draws
 
 	float m_fog_range = 0;

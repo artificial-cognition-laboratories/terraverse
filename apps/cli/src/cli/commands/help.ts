@@ -10,6 +10,7 @@ export function HelpCommand(opts: { presentation: PresentationT; version: string
             `  terra server init <name>         ${r.c.dim("a new server, ready to serve")}`,
             `  terra mod init <name>            ${r.c.dim("a new mod, ready to run (--scope @you to publish it as yours)")}`,
             `  terra <ref>                      ${r.c.dim("open it in the game: . or a server folder, or a world code")}`,
+            `  terra --continue                 ${r.c.dim("back into the world you played last")}`,
             `  terra prepare [folder]           ${r.c.dim("make the nearest server or mod ready")}`,
             `  terra dev [folder]               ${r.c.dim("play the nearest server or mod, reloading as you save")}`,
             `      --headless [--port n]        ${r.c.dim("no window: join it from the game")}`,

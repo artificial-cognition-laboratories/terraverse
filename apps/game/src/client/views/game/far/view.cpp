@@ -223,6 +223,9 @@ void View::render()
 	// and one just let go was drawn by neither, a hole.
 	m_material.setTexture(0, nullptr); // (the material lets go of the mask's old textures before they go)
 	m_material.setTexture(1, nullptr);
+	// and of the last tile's shape (boxes()): a tile let go since (a new coarse planet lets go of many) took its
+	// texture with it, and the frame's first setMaterial bound what was left, a crash (sprint 158)
+	m_material.setTexture(2, nullptr);
 	{
 		TF_ZONE("Far view: mask");
 		m_mask->update(m_map->coverage(), m_planted, (s16)std::floor((m_eye.Y + 0.5f) / MAP_BLOCKSIZE));

@@ -10,7 +10,7 @@
 namespace piece::links {
 namespace {
 
-constexpr int LATEST = 8;
+constexpr int LATEST = 9;
 
 } // namespace
 

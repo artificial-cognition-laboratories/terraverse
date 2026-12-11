@@ -57,6 +57,19 @@ public:
 	// The plants in view, the scene's origin at `offset` (nodes), the camera at `camera` (nodes), the map drawn out to
 	// `range` (nodes).
 	void render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f camera, float range);
+	// Into the sun's shadow map, as last drawn (sprint 160; drawn on the CPU, none cast: its fallback's for drivers
+	// with no compute)
+	void cast(const GpuDraw::Cast &c)
+	{
+		if (m_gpu)
+			m_gpu->cast(c);
+	}
+	// What the last cast chose, drawn again by `type` (the canopy's, from above: sprint 162)
+	void again(video::E_MATERIAL_TYPE type)
+	{
+		if (m_gpu)
+			m_gpu->again(type);
+	}
 
 private:
 	// A plant drawn from a shared mesh: where, lit how, mirrored or not

@@ -237,9 +237,15 @@
 	PROTOCOL VERSION 117 (Terraverse)
 		A machine's text is TFM8 (sprint 152): after its front, the crowns it carries (a felled
 		tree's: each one's sprig and its foot's node). Only 117 is accepted on either side.
+	PROTOCOL VERSION 118 (Terraverse)
+		TOCLIENT_HIT (sprint 155): what a strike took, thrown by the client as chips. Only 118 is
+		accepted on either side.
+	PROTOCOL VERSION 119 (Terraverse)
+		A machine's text is TFM9 (sprint 156): after its crowns, the rods it collides as (a felled
+		tree's wood and leaves: each one's ends, radius and density). Only 119 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 117;
+const u16 LATEST_PROTOCOL_VERSION = 119;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

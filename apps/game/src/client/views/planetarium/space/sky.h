@@ -9,6 +9,7 @@
 #include "library/world/planet/atlas.h"
 #include "src/client/views/planetarium/globe/air.h"
 #include "src/client/views/planetarium/space/system.h"
+#include "src/client/render/shaders/daylight.h"
 #include <ISceneNode.h>
 #include <memory>
 #include <optional>
@@ -58,6 +59,8 @@ public:
 		float strength;
 	};
 	const std::optional<Light> &light() const { return m_light; }
+	// The light outdoors (what the world's shaders light it by: render/shaders/daylight.h). None: the eye has no grid.
+	const std::optional<Daylight> &daylight() const { return m_daylight; }
 
 	void OnRegisterSceneNode() override;
 	void render() override;
@@ -84,6 +87,7 @@ private:
 	std::optional<Eye> m_eye; // none: the eye has no grid (seam)
 	Air m_air;
 	std::optional<Light> m_light;
+	std::optional<Daylight> m_daylight;
 	std::string m_said; // what the log last said of the sky's state
 	void say(const std::string &state);
 	double m_airHeight = 0; // the eye, as a share of the air's depth; 1: above it

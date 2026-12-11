@@ -215,13 +215,18 @@ void EntitySAO::step(float dtime, bool send_recommended)
 		} else if(m_last_sent_position_timer > 0.2){
 			minchange = 0.05*BS;
 		}
+		// Terraverse: moved by physics, every pose it moves to is sent, for a client to draw it
+		// smoothly between them (sprint 156: pose_buffer.h)
+		const float turns = m_driven ? 0.05f : 1.0f;
+		if (m_driven)
+			minchange = 0.002f * BS;
 		float move_d = getBasePosition().getDistanceFrom(m_last_sent_position);
 		move_d += m_last_sent_move_precision;
 		float vel_d = m_velocity.getDistanceFrom(m_last_sent_velocity);
 		if (move_d > minchange || vel_d > minchange ||
-				std::fabs(m_rotation.X - m_last_sent_rotation.X) > 1.0f ||
-				std::fabs(m_rotation.Y - m_last_sent_rotation.Y) > 1.0f ||
-				std::fabs(m_rotation.Z - m_last_sent_rotation.Z) > 1.0f) {
+				std::fabs(m_rotation.X - m_last_sent_rotation.X) > turns ||
+				std::fabs(m_rotation.Y - m_last_sent_rotation.Y) > turns ||
+				std::fabs(m_rotation.Z - m_last_sent_rotation.Z) > turns) {
 
 			sendPosition(true, false);
 		}
@@ -361,7 +366,9 @@ u32 EntitySAO::punch(v3f dir,
 
 void EntitySAO::rightClick(ServerActiveObject *clicker)
 {
-	// nothing's done by right-clicking an entity yet
+	// Terraverse: used, as its kind says (F on a dropped item takes it)
+	if (auto *player = dynamic_cast<PlayerSAO *>(clicker); player && m_kind && !isGone())
+		m_kind->use(*this, *player);
 }
 
 void EntitySAO::setPos(const v3f &pos)

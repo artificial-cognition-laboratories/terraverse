@@ -5,6 +5,7 @@
 #include "src/client/render/textures/imagesource.h"
 
 #include "src/shared/base/exceptions.h"
+#include <algorithm>
 #include <IFileSystem.h>
 #include <IReadFile.h>
 #include "src/client/render/textures/imagefilters.h"
@@ -1714,6 +1715,27 @@ ImageSource::ImageSource() :
 		m_setting_anisotropic_filter{g_settings->getBool("anisotropic_filter")}
 {}
 
+// Terraverse: frame `part` ([verticalframe:N:I) of the plain image `base`, read once and kept (m_sourcecache), cropped
+// from it as it is; none if `base` can't be read (the usual way then says why)
+video::IImage *ImageSource::frameOf(std::string_view base, std::string_view part, std::set<std::string> &source_image_names)
+{
+	const std::string base_s(base);
+	video::IImage *image = m_sourcecache.getOrLoad(base_s);
+	if (!image)
+		return nullptr;
+	source_image_names.insert(base_s);
+	Strfnd sf(part);
+	sf.next(":");
+	const u32 count = std::max(1, stoi(sf.next(":")));
+	const u32 index = std::min<u32>(std::max(0, stoi(sf.next(":"))), count - 1);
+	core::dimension2d<u32> size = image->getDimension();
+	size.Height = std::max<u32>(1, size.Height / count);
+	video::IImage *frame = RenderingEngine::get_video_driver()->createImage(video::ECF_A8R8G8B8, size);
+	image->copyTo(frame, core::position2d<s32>(0, 0), core::rect<s32>(core::position2d<s32>(0, index * size.Height), size), nullptr);
+	image->drop(); // (getOrLoad's grab: the cache keeps its own)
+	return frame;
+}
+
 video::IImage* ImageSource::generateImage(std::string_view name,
 		std::set<std::string> &source_image_names)
 {
@@ -1762,6 +1784,16 @@ video::IImage* ImageSource::generateImage(std::string_view name,
 
 
 	video::IImage *baseimg = NULL;
+
+	// Terraverse: a frame of a plain image's strip (water's 32 frames, 512 × 16384), cropped straight from the
+	// image as it was read: made the usual way, the whole strip was copied into a base image (32 MB) for each
+	// frame, then cut down to its 1/32nd, 13 ms a frame and 0.4 s of a world's start (sprint 158)
+	if (last_separator_pos != -1) {
+		const std::string_view base = name.substr(0, last_separator_pos), part = name.substr(last_separator_pos + 1);
+		if (str_starts_with(part, "[verticalframe:") && base.find_first_of("^[()") == std::string_view::npos)
+			if (video::IImage *frame = frameOf(base, part, source_image_names))
+				return frame;
+	}
 
 	/*
 		If separator was found, make the base image

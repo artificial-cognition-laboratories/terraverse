@@ -32,5 +32,14 @@ void main(void)
 	color *= exposure;
 #endif
 
+	// Terraverse (sprint 161): only what's brighter than lit ground glows (the star, the sky by it, a lamp, sun on
+	// snow), eased in over a knee so nothing pops; all of the picture blurred in was a haze over everything
+	const float THRESHOLD = 0.85; // linear: sunlit sand's about 0.6, the sky beside the sun 0.8 (0.75 bloomed it all into a haze)
+	const float KNEE = 0.1;
+	float bright = max(color.r, max(color.g, color.b));
+	float soft = clamp(bright - THRESHOLD + KNEE, 0.0, 2.0 * KNEE);
+	soft = soft * soft / (4.0 * KNEE + 1e-5);
+	color *= max(soft, bright - THRESHOLD) / max(bright, 1e-5);
+
 	gl_FragColor = vec4(color, 1.0); // force full alpha to avoid holes in the image.
 }

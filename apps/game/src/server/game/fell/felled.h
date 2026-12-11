@@ -3,38 +3,33 @@
 
 #pragma once
 
-#include "src/server/game/cut/cuts.h"
 #include "src/server/game/fell/snap.h"
 #include "library/base/irr_v3d.h"
 #include <vector>
 
 class EntitySAO;
 class Server;
+namespace workshop { class Motion; }
 
 namespace fell {
 
 /*
-	The felled trees (sprint 152), from leaving the map till they're back in it
-	as logs. All of a tree over where it snapped leaves the map as one machine:
-	its wood as it was (a piece is 16 blocks a side, so as many as it needs, one
-	rigid body), its crown carried on it (piece::Machine::Crown). Physics takes
-	it once it's tracked, given a push the way it goes; where it comes to rest
-	it's laid as a log along the level axis its trunk lies nearest, tapering as
-	its stem did (log.h), the rest of its wood offcuts beside it. Structure is
-	world, motion is machine (sprint 123).
+	The felled trees (sprint 152; sprint 156: as they really fall). All of a
+	tree over where it snapped leaves the map as one machine: its wood as it was
+	(a piece is 16 blocks a side, so as many as it needs, one rigid body), its
+	crown carried on it (piece::Machine::Crown), colliding as its stem, limbs
+	and leaves (rods.h). It holds itself at its hinge wood, the uncut wood by its
+	notch, and is pushed the way it goes, so it turns there, until it leans so
+	far that the hinge tears and it's free. Then it's physics' until it's still,
+	and stays where it lies: nothing is laid, the wood never leaves it.
 */
 class Felled
 {
 public:
-	struct Opts
-	{
-		const cut::Cuts &cuts; // what a log's laid as
-	};
-	explicit Felled(Opts o) : o(o) {}
-
 	// A snapped tree made a machine and let fall. Nothing changes if it can't be (said in the log).
 	void fall(Server *server, const Snap &snap);
-	// Each server step: the fallen pushed over once physics has them; those come to rest laid as logs.
+	// Each server step: the fallen hinged and pushed over once physics has them; let go as they tip;
+	// forgotten once they lie still.
 	void step(Server *server, float dtime);
 
 private:
@@ -42,23 +37,24 @@ private:
 	{
 		u16 object;
 		double way_x, way_z;
-		v3f butt, top;             // the stem's middle where it was cut, and its top (BS, the machine's frame)
-		std::vector<double> radii; // the stem's, a node at a time from the cut (sixteenths)
-		size_t cells;              // the sixteenths of wood it took from the map
-		cut::Cuts::Log log;
-		bool pushed = false;
+		v3f hinge, top; // its hinge wood and its top (BS, the machine's frame)
+		bool pushed = false, torn = false;
 		float age = 0, still = 0; // s since it fell, and it's been at rest
+		float most_lean = 0, stalled = 0; // radians it's leant at most; s since it leant further
 	};
-	// Its log written where it lies; false where it didn't fall (it's left as it is).
-	bool lay(Server *server, const Falling &f, EntitySAO &obj);
-	static std::vector<double> stem(const Snap &snap);
+	// Its hinge torn: let go, and said so.
+	void tear(workshop::Motion &motion, EntitySAO &obj, Falling &f, const char *why);
 
-	Opts o;
 	std::vector<Falling> m_falling;
-	static constexpr float PUSH = 0.6f;   // m/s: how fast its top's sent the way it goes
-	static constexpr float RESTING = 0.2f; // nodes/s: under this, it's still
-	static constexpr float SETTLED = 1;   // s still before it's laid
-	static constexpr float LONGEST = 30;  // s: past this, it's laid where it is
+	static constexpr float WEDGE = 3;       // m/s²: how hard its top's pushed the way it goes (× its mass, N)...
+	static constexpr float TIPPED = 0.2f;   // ...till it leans this far (12°): its weight's past its hinge
+	static constexpr float TEARS = 0.7f;    // radians it leans before its hinge tears (40°)
+	static constexpr float LONGEST_HELD = 8; // s: a hinge that hasn't torn by now does
+	static constexpr float STALLS = 0.005f;  // radians: leaning no further than this...
+	static constexpr float STALLED = 1;      // ...for this long (s), it's caught, and its hinge tears
+	static constexpr float RESTING = 0.2f;  // nodes/s: under this, it's still
+	static constexpr float SETTLED = 1;     // s still before it's forgotten (it's asleep, where it lies)
+	static constexpr float LONGEST = 60;    // s: past this it's forgotten, moving or not
 };
 
 } // namespace fell

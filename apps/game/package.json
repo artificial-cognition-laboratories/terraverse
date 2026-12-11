@@ -44,9 +44,11 @@
     "perf:gen": "bash tests/checks/perf-gen.sh",
     "perf:land": "bash tests/checks/perf-land.sh",
     "perf:flight": "bash tests/checks/perf-flight.sh",
+    "perf:boot": "bun tests/checks/perf-boot/index.ts",
     "perf:flora": "bun tests/checks/perf-flora/index.ts",
     "perf:planetarium": "bun tests/checks/perf-planetarium/index.ts",
     "shots:map": "bash scripts/map-shots.sh",
+    "shots:look": "bun tests/checks/look/index.ts",
 
     "release:gate": "bash scripts/release/gate.sh",
     "release:tag": "bun scripts/release/tag.ts",

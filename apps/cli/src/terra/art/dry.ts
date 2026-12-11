@@ -1,6 +1,6 @@
 import { err } from "../../errors"
 import { Api } from "../../runtime/api"
-import type { ContentTable } from "../../runtime/api/content"
+import type { ArtSource, ContentTable } from "../../runtime/api/content"
 import { Channel } from "../../runtime/channel"
 import { Globals } from "../../runtime/globals"
 import { Loader } from "../../runtime/loader"
@@ -14,9 +14,10 @@ export type DryLog = { readonly mod: string; readonly text: string }
 /**
  * DryRun — a prepared server's mods loaded as the sidecar loads them, with no engine: the
  * real API over a wire that goes nowhere. What they declare is what the engine would be
- * sent, and art draws into their built folders as it would there.
+ * sent. Art is drawn (`art`: terra prepare's bake, its cache), or found baked (`terra art`,
+ * after preparing), into their built folders, as the sidecar then finds it.
  */
-export function DryRun(_opts: Record<string, never>) {
+export function DryRun(opts: { art: ArtSource }) {
     // each load imports its bundles afresh: a process that loads twice (terra art view) must
     // see the second build, not the module it cached the first time
     let loads = 0
@@ -27,7 +28,7 @@ export function DryRun(_opts: Record<string, never>) {
         const memory = MemoryWire({ answer: () => { throw err("NOT_RUNNING", { detail: "a mod asked the universe something while it loaded, and a dry run has none" }) } })
         const channel = Channel({ wire: memory.wire })
         const running = Running({ channel: channel })
-        const api = Api({ channel: channel, running: running, mods: mods })
+        const api = Api({ channel: channel, running: running, mods: mods, art: opts.art })
         const loader = Loader({ running: running })
         const globals = Globals({ api: api, channel: channel, running: running })
         const restore = globals.install()

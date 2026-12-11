@@ -27,13 +27,16 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/throws.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/chops.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/fell.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/breaking/hits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/felled.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/judge.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/log.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/rods.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/notch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/trees.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/interact.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/kinds.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/kinds_state.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/dropped.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/registry.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/mods.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/run/rules/lakes.cpp

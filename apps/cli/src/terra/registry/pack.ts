@@ -10,7 +10,8 @@ import { err } from "../../errors"
  * scratch folder never goes by accident.
  */
 const ROOT_FILES = [/^package\.json$/, /^mod\.config\.ts$/, /^tsconfig\.json$/, /^README(\.md)?$/i, /^LICEN[CS]E(\.\w+)?$/i]
-const FOLDERS = ["server", "client", "shared", "assets"]
+// (baked: its art, drawn once by terra publish, so no server that installs it draws it again)
+const FOLDERS = ["server", "client", "shared", "assets", "baked"]
 
 /** Within those folders, what still never ships: tests, and anything hidden. */
 const NEVER = [/\.test\.tsx?$/, /\.spec\.tsx?$/, /(^|\/)\./]

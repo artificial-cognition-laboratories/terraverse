@@ -1,6 +1,4 @@
 uniform mat4 mWorld;
-// Color of the light emitted by the sun.
-uniform vec3 dayLight;
 
 // The cameraOffset is the current center of the visible world.
 uniform highp vec3 cameraOffset;
@@ -22,72 +20,16 @@ CENTROID_ VARYING_ mediump vec2 varTexCoord;
 #ifdef USE_ARRAY_TEXTURE
 flat VARYING_ uint varTexLayer;
 #endif
-CENTROID_ VARYING_ float nightRatio;
 
+#include "shadow_place.glsl"
 #ifdef ENABLE_DYNAMIC_SHADOWS
-	// shadow uniforms
-	uniform vec3 v_LightDirection;
-	uniform float f_textureresolution;
-	uniform mat4 m_ShadowViewProj;
-	uniform float f_shadowfar;
-	uniform float f_shadow_strength;
-	uniform float f_timeofday;
-	uniform vec4 CameraPos;
-
 	VARYING_ float cosLight;
-	VARYING_ float normalOffsetScale;
-	VARYING_ float adj_shadow_strength;
 	VARYING_ float f_normal_length;
 	VARYING_ vec3 shadow_position;
 	VARYING_ float perspective_factor;
 #endif
 
 VARYING_ highp vec3 eyeVec;
-// Color of the light emitted by the light sources.
-const vec3 artificialLight = vec3(1.04, 1.04, 1.04);
-
-#ifdef ENABLE_DYNAMIC_SHADOWS
-
-uniform float xyPerspectiveBias0;
-uniform float xyPerspectiveBias1;
-uniform float zPerspectiveBias;
-
-vec4 getRelativePosition(in vec4 position)
-{
-	vec2 l = position.xy - CameraPos.xy;
-	vec2 s = l / abs(l);
-	s = (1.0 - s * CameraPos.xy);
-	l /= s;
-	return vec4(l, s);
-}
-
-float getPerspectiveFactor(in vec4 relativePosition)
-{
-	float pDistance = length(relativePosition.xy);
-	float pFactor = pDistance * xyPerspectiveBias0 + xyPerspectiveBias1;
-	return pFactor;
-}
-
-vec4 applyPerspectiveDistortion(in vec4 position)
-{
-	vec4 l = getRelativePosition(position);
-	float pFactor = getPerspectiveFactor(l);
-	l.xy /= pFactor;
-	position.xy = l.xy * l.zw + CameraPos.xy;
-	position.z *= zPerspectiveBias;
-	return position;
-}
-
-#if __VERSION__ >= 130
-#define mtsmoothstep smoothstep
-#else
-float mtsmoothstep(in float edge0, in float edge1, in float x)
-{
-	float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
-	return t * t * (3.0 - 2.0 * t);
-}
-#endif
-#endif
 
 
 float smoothCurve(float x)
@@ -233,25 +175,9 @@ void main(void)
 #endif
 	vNormal = unitNormal;
 
-	// Calculate color.
-	vec4 color = inVertexColor;
-	// Red, green and blue components are pre-multiplied with
-	// the brightness, so now we have to multiply these
-	// colors with the color of the incoming light.
-	// The pre-baked colors are halved to prevent overflow.
-	// The alpha gives the ratio of sunlight in the incoming light.
-	nightRatio = 1.0 - color.a;
-	color.rgb = color.rgb * (color.a * dayLight.rgb +
-		nightRatio * artificialLight.rgb) * 2.0;
-	color.a = 1.0;
-
-	// Emphase blue a bit in darker places
-	// See C++ implementation in mapblock_mesh.cpp final_color_blend()
-	float brightness = (color.r + color.g + color.b) / 3.0;
-	color.b += max(0.0, 0.021 - abs(0.2 * brightness - 0.021) +
-		0.07 * brightness);
-
-	varColor = clamp(color, 0.0, 1.0);
+	// Terraverse: the light's left to the fragment (lighting.glsl): how open it is to the sky (the pre-baked
+	// colours are halved, to keep from overflowing) and, in the alpha, how much of that is the sky's
+	varColor = vec4(inVertexColor.rgb * 2.0, inVertexColor.a);
 
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	if (f_shadow_strength > 0.0) {
@@ -262,47 +188,11 @@ void main(void)
 #else
 		vec4 shadow_pos = pos;
 #endif
-		vec3 nNormal;
-		f_normal_length = length(vNormal);
-
-		/* normalOffsetScale is in world coordinates (1/10th of a meter)
-		   z_bias is in light space coordinates */
-		float normalOffsetScale, z_bias;
-		float pFactor = getPerspectiveFactor(getRelativePosition(m_ShadowViewProj * mWorld * shadow_pos));
-		if (f_normal_length > 0.0) {
-			nNormal = normalize(vNormal);
-			cosLight = max(1e-5, dot(nNormal, -v_LightDirection));
-			float sinLight = pow(1.0 - pow(cosLight, 2.0), 0.5);
-			normalOffsetScale = 2.0 * pFactor * pFactor * sinLight * min(f_shadowfar, 500.0) /
-					xyPerspectiveBias1 / f_textureresolution;
-			z_bias = 1.0 * sinLight / cosLight;
-		}
-		else {
-			nNormal = vec3(0.0);
-			cosLight = clamp(dot(v_LightDirection, normalize(vec3(v_LightDirection.x, 0.0, v_LightDirection.z))), 1e-2, 1.0);
-			float sinLight = pow(1.0 - pow(cosLight, 2.0), 0.5);
-			normalOffsetScale = 0.0;
-			z_bias = 3.6e3 * sinLight / cosLight;
-		}
-		z_bias *= pFactor * pFactor / f_textureresolution / f_shadowfar;
-
-		shadow_position = applyPerspectiveDistortion(m_ShadowViewProj * mWorld * (shadow_pos + vec4(normalOffsetScale * nNormal, 0.0))).xyz;
-#if !defined(ENABLE_TRANSLUCENT_FOLIAGE) || MATERIAL_TYPE != TILE_MATERIAL_WAVING_LEAVES
-		shadow_position.z -= z_bias;
-#endif
-		perspective_factor = pFactor;
-
-		if (f_timeofday < 0.2) {
-			adj_shadow_strength = f_shadow_strength * 0.5 *
-				(1.0 - mtsmoothstep(0.18, 0.2, f_timeofday));
-		} else if (f_timeofday >= 0.8) {
-			adj_shadow_strength = f_shadow_strength * 0.5 *
-				mtsmoothstep(0.8, 0.83, f_timeofday);
-		} else {
-			adj_shadow_strength = f_shadow_strength *
-				mtsmoothstep(0.20, 0.25, f_timeofday) *
-				(1.0 - mtsmoothstep(0.7, 0.8, f_timeofday));
-		}
+		ShadowPlace place = shadowPlace(mWorld * shadow_pos, vNormal, 2.0, 1.0);
+		shadow_position = place.position;
+		cosLight = place.cosLight;
+		perspective_factor = place.perspective;
+		f_normal_length = place.normalLength;
 	}
 #endif
 }

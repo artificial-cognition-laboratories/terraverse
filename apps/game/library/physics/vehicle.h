@@ -58,6 +58,9 @@ public:
 private:
 	// Its pedals and steering, as its driver's come to hold them.
 	void control();
+	// The sine of the ground's rise along its way, from its back wheels to its front: + going up,
+	// 0 with an end in the air.
+	float slope() const;
 	// What its tyre can hold along its way before it slides (N), by the weight on it.
 	float holds(size_t i) const;
 	// How many of its wheels its engines turn: none, if it has no engine.

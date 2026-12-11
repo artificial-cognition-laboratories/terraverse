@@ -58,16 +58,6 @@ public:
 	// (a member's cut off it with a cutting tool instead: take).
 	bool dig(Server *server, PlayerSAO *who, v3s16 p);
 
-	// What a felled tree's laid as (sprint 152): the log (a block it cuts) whose wood looks most
-	// like `rgb` (0xRRGGBB), the offcuts its wood gives, and the sixteenths that make one.
-	// TEMP(2026-12-09): by colour, until woods are species of matter (making-and-labour.md).
-	struct Log
-	{
-		std::string block, offcut;
-		int offcut_cells;
-	};
-	Log logLike(u32 rgb) const;
-
 private:
 	struct Size
 	{

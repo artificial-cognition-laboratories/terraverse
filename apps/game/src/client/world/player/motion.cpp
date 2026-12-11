@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/player/motion.h"
+#include "library/figure/baked.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/platform/settings/settings.h"
@@ -9,7 +10,8 @@
 
 std::unique_ptr<figure::Library> loadMotion()
 {
-	return std::make_unique<figure::Library>(figure::Catalogue::open(motionStagedPath()));
+	// (baked when the game's staged: its JSON is the source, never read here)
+	return std::make_unique<figure::Library>(figure::baked::open(motionStagedPath()));
 }
 
 std::string motionStagedPath()

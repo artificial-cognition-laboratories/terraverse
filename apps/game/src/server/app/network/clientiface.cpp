@@ -149,8 +149,6 @@ void RemoteClient::GetNextBlocks (
 	camera_dir.rotateYZBy(sao->getLookPitch());
 	camera_dir.rotateXZBy(sao->getRotation().Y);
 
-	if (sao->getCameraInverted())
-		camera_dir = -camera_dir;
 
 	// Terraverse: nothing left to send, for now: unless they've moved or
 	// turned, or a teleport waits out the pause on an empty view

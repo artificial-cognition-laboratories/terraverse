@@ -100,7 +100,7 @@ Nothing about `core:basalt` is more discoverable than a block you wrote four lin
 |---|---|
 | `server/` · `client/` · `mod.config.ts` · anything else you add | **Yours.** Source |
 | `assets/` | **Yours.** Shipped with the mod |
-| `.terra/` · `node_modules/` | Generated. Delete freely |
+| `.terra/` · `node_modules/` · `baked/` | Generated. Delete freely |
 
 ## Not in here
 

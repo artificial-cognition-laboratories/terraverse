@@ -78,10 +78,27 @@ struct Round
 	float radius, half_width;
 };
 
+// A capsule a body collides as instead of its boxes (sprint 156: a felled
+// tree's stem and limbs, and its crown's leaves): from `a` to `b`, `radius`
+// round. Rods of no density (a stem's) share their body's boxes' mass, by
+// their volume; one with a density (a crown's leaves) adds its own. A body
+// of rods digs in where it lies (twigs, bark: it grips as GRIP at least) and
+// its spin dies away (SETTLES): round, it would roll like a bearing. It isn't
+// swept against the ground as it moves: it's thick enough not to pass
+// through it between steps, and sweeping hundreds of rods is dear.
+struct Rod
+{
+	v3f a, b;     // nodes, its body's frame
+	float radius; // nodes
+	float density = 0; // kg/m³, its own; 0: a share of its boxes'
+	static constexpr float GRIP = 0.9f, SETTLES = 0.6f;
+};
+
 struct Body
 {
 	std::vector<Box> boxes;
 	std::optional<Round> round;
+	std::vector<Rod> rods;
 };
 
 // What a pilot's hands and feet move (sprint 143): the stick fore and aft
@@ -224,6 +241,14 @@ struct Relative
 	Quat rotation;
 };
 
+// A hinge to the world (sprint 156: a felled tree's hinge wood): its root
+// turns about `axis` through `anchor` and only so, till it's let go.
+struct Pin
+{
+	v3d anchor; // nodes, the world
+	v3f axis;   // unit
+};
+
 enum class Tier : unsigned char {
 	Live,   // in Jolt, stepped
 	Frozen, // at rest and away from players: a pose, costing nothing
@@ -348,6 +373,8 @@ public:
 	void grab(Id id, unsigned who, v3f point, float strength);
 	void grabTo(Id id, unsigned who, const v3d &hand);
 	void release(Id id, unsigned who);
+	// Hinged to the world so, or let go (none). Kept while it's frozen.
+	void pin(Id id, std::optional<Pin> pin);
 	bool grabbed(Id id) const;
 	// Where `who`'s grip is now (nodes): on the body it's on, as that's
 	// turned (a wheel's turns with it); nothing if they've none.

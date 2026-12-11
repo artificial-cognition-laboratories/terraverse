@@ -517,10 +517,14 @@ bool Shell::onEvent(const SEvent &event)
 
 	// In the menu Esc is always the page's: there's no game to hand it to, and its screens close on it
 	const bool escape = event.EventType == EET_KEY_INPUT_EVENT && event.KeyInput.Key == KEY_ESCAPE;
-	const bool keys = m->keyboard || (m->mode == Mode::Menu && escape);
+	// (and while a world's on its way, when the menu is still up: Esc there is its Back, entering.cancel)
+	const bool keys = m->keyboard || ((m->mode == Mode::Menu || m->mode == Mode::Entering) && escape);
 	const bool took = m->input.handle(event, m->browser->GetHost(), keys);
 	if (took)
 		m->latency.input(trace::now());
+	// a world on its way: the menu's planet takes the mouse the page leaves, as in the menu (Menu::run)
+	if (!took && m->mode == Mode::Entering && event.EventType == EET_MOUSE_INPUT_EVENT && m->planetarium->shown())
+		return m->planetarium->handle(event);
 	if (m->underlays.empty() || event.EventType != EET_MOUSE_INPUT_EVENT)
 		return took;
 	// (a drag carries on over the page's panels)

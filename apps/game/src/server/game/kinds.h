@@ -18,6 +18,7 @@
 
 class EntitySAO;
 class ServerActiveObject;
+class PlayerSAO;
 class ServerEnvironment;
 struct ItemStack;
 struct CollisionMoveResult;
@@ -34,6 +35,8 @@ public:
 	virtual std::string state(const EntitySAO &self) const = 0;
 	// Punched: true when that's handled (no damage is done).
 	virtual bool punch(EntitySAO &self, ServerActiveObject *puncher) { return false; }
+	// Used: a player pressed F on it (a dropped item is taken). Most kinds do nothing.
+	virtual void use(EntitySAO &self, PlayerSAO &user) {}
 };
 
 // The kind of that name; null for one that isn't (kept inert).

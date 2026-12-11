@@ -50,6 +50,17 @@ std::vector<v3s16> woodNodes(const flora::Grown &plant, int turn, bool mirror);
 // reaches: what it was before anyone cut it (sprint 152: a trunk's judged against it).
 std::map<v3s16, shape::Shape> woodShapes(const flora::Grown &plant, v3s16 foot, const sprig::Sprig &pose);
 
+// One of a plant's beams stood as `pose` says (sprint 156: a felled tree collides as them): its ends' middles
+// and its half-width as place() cuts it, in sixteenths from its foot node's least corner; whether the map holds it
+// (thick enough to be the world's) or it's only drawn (a twig, among its leaves).
+struct Stood
+{
+	v3f from, to;
+	float half;
+	bool world;
+};
+std::vector<Stood> stoodBeams(const flora::Grown &plant, const sprig::Sprig &pose);
+
 void place(const flora::Grown &plant, const flora::Colours &colours, v3s16 foot, const sprig::Sprig &pose, v3s16 lo, v3s16 hi,
 		const PlantBlocks &blocks, MMVManip &vm, const Open &open, std::map<v3s16, shape::Shape> &shapes);
 

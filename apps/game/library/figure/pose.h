@@ -69,7 +69,7 @@ struct Contacts
 	float fallen = 0, rising = 0;
 	float stagger = 0;
 	float throw_side = 0, throw_back = 0;
-	int strike = 0; // thrown this step: 1 a punch, 2 a kick (Moves)
+	int strike = 0; // thrown this step: 1 a punch, 2 a kick, 3 a tool swung (Moves)
 	Seat seat; // sat (Stance::SIT), what in
 	bool flying = false; // thrust holds it up: it's held straight along its way (FlightPose)
 };

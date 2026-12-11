@@ -40,4 +40,16 @@ Ref<HingeConstraint> hingeOf(BodyInterface &bodies, const Hinge &h, const Placed
 	return c;
 }
 
+Ref<HingeConstraint> pinOf(BodyInterface &bodies, const Pin &p, BodyID body)
+{
+	HingeConstraintSettings s;
+	s.mSpace = EConstraintSpace::WorldSpace;
+	const Vec3 axis = vec(p.axis).Normalized();
+	s.mPoint1 = s.mPoint2 = rvec(p.anchor);
+	s.mHingeAxis1 = s.mHingeAxis2 = axis;
+	s.mNormalAxis1 = s.mNormalAxis2 = axis.GetNormalizedPerpendicular();
+	// (an invalid body is the world, fixed)
+	return StaticCast<HingeConstraint>(Ref<Constraint>(bodies.CreateConstraint(&s, BodyID(), body)));
+}
+
 } // namespace physics::detail

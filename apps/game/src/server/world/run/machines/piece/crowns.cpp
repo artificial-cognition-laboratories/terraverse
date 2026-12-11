@@ -33,4 +33,29 @@ void write(std::ostream &os, const std::vector<Machine::Crown> &crowns)
 	}
 }
 
+std::vector<Machine::Rod> readRods(std::istream &is)
+{
+	std::vector<Machine::Rod> out(readU16(is));
+	for (Machine::Rod &r : out) {
+		r.a = readV3F32(is);
+		r.b = readV3F32(is);
+		r.radius = readF32(is);
+		r.density = readF32(is);
+		if (!(r.radius > 0) || !std::isfinite(r.radius) || !(r.density >= 0) || !std::isfinite(r.density))
+			throw SerializationError("machine: a rod of no radius, or a density less than none");
+	}
+	return out;
+}
+
+void writeRods(std::ostream &os, const std::vector<Machine::Rod> &rods)
+{
+	writeU16(os, u16(rods.size()));
+	for (const Machine::Rod &r : rods) {
+		writeV3F32(os, r.a);
+		writeV3F32(os, r.b);
+		writeF32(os, r.radius);
+		writeF32(os, r.density);
+	}
+}
+
 } // namespace piece::crowns

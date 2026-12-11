@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { err } from "../../errors"
 
@@ -35,8 +35,19 @@ export function Worlds(opts: { dir: () => string }) {
             .sort((a, b) => a.name.localeCompare(b.name))
     }
 
+    /**
+     * The world played last: the one the engine saved most recently. It rewrites env_meta.txt on
+     * every save (and once more as it closes); a world never played has only its world.mt.
+     */
+    function last(): SavedWorld {
+        const worlds = list()
+        if (worlds.length === 0) throw err("USAGE", { detail: `there are no worlds in ${opts.dir()} to continue: make one in the game` })
+        return worlds.map(w => ({ world: w, at: saved(w.path) })).sort((a, b) => b.at - a.at)[0]!.world
+    }
+
     return {
         list: list,
+        last: last,
         /** One by its name in the Play list, or a folder's path. */
         find(said: string): SavedWorld {
             if (said.includes("/")) {
@@ -48,6 +59,12 @@ export function Worlds(opts: { dir: () => string }) {
             return found
         },
     }
+}
+
+/** When a world was last saved, ms. */
+function saved(path: string): number {
+    const meta = join(path, "env_meta.txt")
+    return statSync(existsSync(meta) ? meta : join(path, "world.mt")).mtimeMs
 }
 
 export type WorldsT = ReturnType<typeof Worlds>

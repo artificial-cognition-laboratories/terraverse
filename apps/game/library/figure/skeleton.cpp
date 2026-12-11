@@ -367,7 +367,7 @@ Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance
 		if (contacts.strike == 2 && can_strike && !airborne && std::hypot(velocity.X, velocity.Z) >= FLYING_KICK_FROM)
 			m_moves.flyingKick(); // (the mover hops it)
 		else if (contacts.strike && can_strike)
-			m_moves.strike(contacts.strike == 2 ? Strike::KICK : Strike::PUNCH);
+			m_moves.strike(contacts.strike == 3 ? Strike::SWING : contacts.strike == 2 ? Strike::KICK : Strike::PUNCH);
 		b = m_moves.step(dtime, b, airborne, velocity.Y, airborne ? std::max(0.f, -ground(v3f(0))) : 0.f,
 				airborne || m_strides.share() > 0.3f);
 		m_hit = m_moves.takeHit();

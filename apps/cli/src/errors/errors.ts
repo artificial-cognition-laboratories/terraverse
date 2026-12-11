@@ -195,6 +195,11 @@ const MAP = {
         description: "Every block says what it's made of: a substance or a mixture.",
         source: "runtime", severity: "fatal", expected: true,
     },
+    ART_NOT_BAKED: {
+        title: "A mod's art isn't baked",
+        description: "Art is drawn once, when the server is prepared, and a boot only looks it up. Prepare the server again.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
     ASSET_MISSING: {
         title: "An asset is missing",
         description: "A texture is a file in the mod's assets/textures/.",

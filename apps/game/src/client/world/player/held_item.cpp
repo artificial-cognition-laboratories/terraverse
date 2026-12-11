@@ -3,6 +3,8 @@
 
 #include "src/client/world/player/held_item.h"
 
+#include <algorithm>
+
 #include "src/client/world/player/figure.h"
 #include "src/shared/game/items/itemdef.h"
 
@@ -20,6 +22,16 @@ void HeldItem::set(const std::string &item)
 bool HeldItem::punches(const std::string &item) const
 {
 	return !shapeOf(item);
+}
+
+bool HeldItem::swings(const std::string &item) const
+{
+	// the forms there's a recorded swing for (the figure's "chop"): an item's form is one of its groups
+	static constexpr const char *SWUNG[] = { "axe" };
+	if (item.empty() || !m_items.isKnown(item))
+		return false;
+	const ItemDefinition &def = m_items.get(item);
+	return std::any_of(std::begin(SWUNG), std::end(SWUNG), [&](const char *form) { return def.groups.count(form) > 0; });
 }
 
 const voxels::Voxels *HeldItem::shapeOf(const std::string &item) const

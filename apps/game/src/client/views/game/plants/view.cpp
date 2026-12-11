@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/plants/view.h"
+#include "src/client/views/game/shadows/dynamicshadowsrender.h"
 #include "library/trace/trace.h"
 #include "src/shared/util/math/numeric.h"
 #include <ISceneManager.h>
@@ -23,9 +24,22 @@ View::View(Opts o) :
 	touch({ /*catalogue*/ catalogue, /*driver*/ o.smgr->getVideoDriver() }),
 	draw({ /*catalogue*/ catalogue, /*found*/ found, /*touch*/ touch, /*voxel_pixels*/ o.voxel_pixels, /*budget*/ o.budget }),
 	riding({ /*catalogue*/ catalogue, /*ndef*/ o.ndef }),
-	m_budget(o.budget)
+	m_budget(o.budget),
+	m_shadows(o.shadows)
 {
 	setAutomaticCulling(scene::EAC_OFF);
+	// (the crowns cast, coarse, from the light: a canopy's shade, sprint 160; and drawn again from above, the canopy
+	// over the ground, sprint 162)
+	if (m_shadows)
+		m_shadows->objects().setCaster({
+			/*cast*/ [this](const ObjectShadows::Cast &c) { draw.cast({ /*centre*/ c.centre, /*reach*/ c.reach, /*depth*/ c.depth }); },
+			/*again*/ [this](video::E_MATERIAL_TYPE type) { draw.again(type); } });
+}
+
+View::~View()
+{
+	if (m_shadows)
+		m_shadows->objects().setCaster({});
 }
 
 void View::update(ClientMap &map, v3s16 offset, v3f camera, float range, const std::vector<Body> &bodies,
@@ -63,6 +77,7 @@ void View::OnRegisterSceneNode()
 
 void View::render()
 {
+	catalogue.shadow(m_shadows ? m_shadows->maps() : shadows::Maps{});
 	if (m_frame.map)
 		draw.render(SceneManager, *m_frame.map, m_frame.offset, m_frame.camera, m_frame.range);
 	riding.render(SceneManager->getVideoDriver());

@@ -9,6 +9,8 @@
 #include <memory>
 #include <IrrlichtDevice.h>
 #include "src/client/views/game/shadows/dynamicshadows.h"
+#include "src/client/views/game/shadows/canopy.h"
+#include "src/client/views/game/shadows/objects.h"
 #include <ISceneNode.h>
 #include <ISceneManager.h>
 
@@ -17,31 +19,10 @@ class ShadowScreenQuad;
 class ShadowScreenQuadUniformSetter;
 class IWritableShaderSource;
 
-enum E_SHADOW_MODE : u8
-{
-	ESM_RECEIVE = 0,
-	ESM_BOTH,
-};
-
-struct NodeToApply
-{
-	NodeToApply(scene::ISceneNode *n,
-			E_SHADOW_MODE m = E_SHADOW_MODE::ESM_BOTH) :
-			node(n),
-			shadowMode(m){};
-
-	bool operator==(scene::ISceneNode *n) const { return node == n; }
-
-	scene::ISceneNode *node;
-
-	E_SHADOW_MODE shadowMode{E_SHADOW_MODE::ESM_BOTH};
-	bool dirty{false};
-};
-
 class ShadowRenderer
 {
 public:
-	static const int TEXTURE_LAYER_SHADOW = 3;
+	static const int TEXTURE_LAYER_SHADOW = shadows::SUN_LAYER;
 
 	ShadowRenderer(IrrlichtDevice *device, Client *client);
 	~ShadowRenderer();
@@ -70,6 +51,9 @@ public:
 			E_SHADOW_MODE shadowMode = ESM_BOTH);
 	void removeNodeFromShadowList(scene::ISceneNode *node);
 
+	// Terraverse (sprint 162): what isn't the map's blocks, and casts or takes its shadow
+	ObjectShadows &objects() { return m_objects; }
+
 	void update(video::ITexture *outputTarget = nullptr);
 	/// Force shadow map to be re-drawn in one go next frame
 	void setForceUpdateShadowMap() { m_force_update_shadow_map = true; }
@@ -79,6 +63,9 @@ public:
 	{
 		return shadowMapTextureFinal;
 	}
+	// Terraverse (sprint 162): what the frame's shaders read, the sun's map and the canopy's; none while not active
+	shadows::Maps maps() const { return is_active() ? shadows::Maps{ shadowMapTextureFinal, m_canopy.map() } : shadows::Maps{}; }
+	const Canopy &canopy() const { return m_canopy; }
 
 
 	bool is_active() const { return m_shadows_enabled && shadowMapTextureFinal != nullptr; }
@@ -103,7 +90,6 @@ private:
 	void renderShadowMap(video::ITexture *target, DirectionalLight &light,
 			scene::E_SCENE_NODE_RENDER_PASS pass =
 					scene::ESNRP_SOLID);
-	void renderShadowObjects(video::ITexture *target, DirectionalLight &light);
 	void updateSMTextures();
 
 	void disable();
@@ -121,6 +107,8 @@ private:
 
 	std::vector<DirectionalLight> m_light_list;
 	std::vector<NodeToApply> m_shadow_node_array;
+	ObjectShadows m_objects; // Terraverse
+	Canopy m_canopy;         // Terraverse
 
 	float m_shadow_strength;
 	video::SColor m_shadow_tint;
@@ -147,7 +135,8 @@ private:
 
 	// _a suffix is with support for array textures
 	video::E_MATERIAL_TYPE depth_shader{video::EMT_INVALID},
-		depth_shader_a{video::EMT_INVALID};
+		depth_shader_a{video::EMT_INVALID},
+		depth_shader_skinned{video::EMT_INVALID}; // Terraverse: animated meshes'
 	video::E_MATERIAL_TYPE depth_shader_trans{video::EMT_INVALID},
 		depth_shader_trans_a{video::EMT_INVALID};
 

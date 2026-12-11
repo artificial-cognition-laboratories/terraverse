@@ -3,6 +3,8 @@
 
 #include "src/server/game/fell/chops.h"
 
+#include "src/server/game/breaking/hits.h"
+
 #include "src/server/game/fell/judge.h"
 #include "src/server/app/server.h"
 #include "src/server/game/defs.h"
@@ -27,6 +29,7 @@ namespace fell {
 namespace {
 using defs::need;
 constexpr s32 S = shape::STEPS;
+constexpr float CHIPS_FLY = 5; // m/s a bite's chips leave the notch at, at most: an axe's, swung
 std::optional<v3s16> vec(const Json::Value &v);
 // floored, as the world's grid is
 s32 down(s32 v) { return v >= 0 ? v / S : -((-v + S - 1) / S); }
@@ -137,11 +140,13 @@ std::optional<Snap> Chops::chop(Server *server, const std::string &held, v3s16 n
 	const std::vector<v3s32> bitten = notch::bite(aimed, face, tool->second.bite, THROUGH, ours);
 	if (bitten.empty())
 		throw workshop::Refused("Nothing of the trunk's left there to chop.");
-	std::map<v3s16, shape::Shape> left;
+	std::map<v3s16, shape::Shape> left, taken;
+	std::map<v3s16, u8> colours; // each node's param2, as it was: its species' colour
 	for (const v3s32 &c : bitten) {
-		const v3s16 at = nodeOf(c);
-		auto it = left.try_emplace(at, *read(at)).first;
-		it->second.set(v3s16((s16)(c.X - at.X * S), (s16)(c.Y - at.Y * S), (s16)(c.Z - at.Z * S)), false);
+		const v3s16 at = nodeOf(c), in((s16)(c.X - at.X * S), (s16)(c.Y - at.Y * S), (s16)(c.Z - at.Z * S));
+		left.try_emplace(at, *read(at)).first->second.set(in, false);
+		taken[at].set(in, true);
+		colours.try_emplace(at, map.getNode(at).param2);
 	}
 	for (const auto &[at, s] : left) {
 		if (s.empty())
@@ -150,6 +155,12 @@ std::optional<Snap> Chops::chop(Server *server, const std::string &held, v3s16 n
 			map.setShape(at, s);
 	}
 	verbosestream << "fell: " << bitten.size() << " sixteenths chopped out of the tree at " << tree->foot << std::endl;
+	// its chips: out of the notch, the axe going in
+	breaking::Hit hit{ /*from*/ (v3f(aimed.X, aimed.Y, aimed.Z) + v3f(0.5f)) / (float)S - v3f(0.5f),
+		/*dir*/ v3f(-face.X, -face.Y, -face.Z), /*speed*/ CHIPS_FLY, /*taken*/ {} };
+	for (auto &[at, cells] : taken)
+		hit.taken.push_back({ /*node*/ at, /*content*/ wood, /*param2*/ colours.at(at), /*cells*/ cells });
+	o.hits.tell(hit);
 	return judge(server, *tree, wood, notch::band(aimed.Y, tool->second.bite.high));
 }
 

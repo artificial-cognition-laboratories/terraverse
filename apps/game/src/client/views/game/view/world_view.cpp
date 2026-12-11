@@ -12,6 +12,7 @@
 #include "src/client/views/game/camera.h"
 #include "src/client/views/game/far/view.h"
 #include "src/client/views/game/plants/view.h"
+#include "src/client/world/breaking/view.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/client/views/game/sky/particles.h"
 #include "src/client/views/game/sky/sky.h"
@@ -21,6 +22,7 @@
 #include "src/client/world/session/client.h"
 #include "src/client/world/session/clientenvironment.h"
 #include "src/client/world/sim/water/liquids.h"
+#include "src/client/render/shaders/daylight.h"
 #include "src/client/app/shell/host/inspectors.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/game/environment/skyparams.h"
@@ -42,8 +44,10 @@ WorldView::WorldView(Opts o) :
 	m_textures(o.textures),
 	m_draw(o.draw),
 	m_inspectors(o.inspectors),
+	m_daylight(o.daylight),
 	m_clouds(make_irr<Clouds>(o.engine.get_scene_manager(), &o.shaders, -1, myrand())),
-	m_sky(make_irr<Sky>(-1, &o.engine, &o.textures, &o.shaders))
+	m_sky(make_irr<Sky>(-1, &o.engine, &o.textures, &o.shaders)),
+	m_bounce({ /*ndef*/ *o.client.ndef() })
 {}
 
 WorldView::~WorldView()
@@ -64,6 +68,9 @@ WorldView::~WorldView()
 	if (m_plants)
 		m_plants->remove();
 	m_plants.reset();
+	if (m_breaking)
+		m_breaking->remove();
+	m_breaking.reset();
 	m_sky.reset();
 }
 
@@ -221,6 +228,10 @@ void WorldView::step(float dtime, const Frame &frame)
 	ensurePlanet();
 	if (m_space)
 		m_space->update(m_camera, map, m_client.getEnv().getDayCount() + m_client.getEnv().getTimeOfDayF());
+	// the light outdoors, the planet's sky's (in a seam, with no grid, the last stands)
+	if (m_space && m_space->daylight())
+		m_daylight.set(*m_space->daylight());
+	m_daylight.ground(m_bounce.update(map, m_camera.getPosition() / BS, dtime));
 	// Terraverse: land fades into the air's own horizon
 	if (m_space)
 		m_sky->setFogColor(m_space->fog().value_or(video::SColor(0, 0, 0, 0))); // (no alpha: the sky's own)
@@ -263,7 +274,8 @@ void WorldView::step(float dtime, const Frame &frame)
 	// Terraverse: trees' crowns, drawn on their own (sprint 130)
 	if (!m_plants)
 		m_plants = make_irr<plants::View>(plants::View::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*shaders*/ &m_shaders,
-				/*textures*/ &m_textures, /*ndef*/ m_client.ndef(), /*voxel_pixels*/ g_settings->getFloat("voxel_pixels"), /*budget*/ m_client.budget() });
+				/*textures*/ &m_textures, /*ndef*/ m_client.ndef(), /*voxel_pixels*/ g_settings->getFloat("voxel_pixels"), /*budget*/ m_client.budget(),
+				/*shadows*/ RenderingEngine::get_shadow_renderer() });
 	{
 		std::vector<plants::Body> bodies;
 		for (const liquids::Mover &m : movers)
@@ -271,6 +283,11 @@ void WorldView::step(float dtime, const Frame &frame)
 		m_plants->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, m_draw.wanted_range, bodies,
 				objects::crownsCarried(m_client.getEnv(), player->getPosition(), m_draw.wanted_range * BS), dtime);
 	}
+	// Terraverse: what strikes knocked off, flying (sprint 155)
+	if (!m_breaking)
+		m_breaking = make_irr<breaking::View>(breaking::View::Opts{ /*smgr*/ m_engine.get_scene_manager(),
+				/*textures*/ &m_textures, /*ndef*/ m_client.ndef() });
+	m_breaking->update(m_client.takeHits(), map, m_camera.getOffset(), m_client.getEnv().getDayNightRatio(), dtime);
 	if (m_far) {
 		std::optional<float> fog_limit;
 		if (m_sky->getFogDistance() >= 0)

@@ -6,6 +6,7 @@
 #include "library/base/irrlichttypes_bloated.h"
 #include <CMeshBuffer.h>
 #include <SMaterial.h>
+#include "src/client/views/game/shadows/layer.h"
 #include <matrix4.h>
 #include <memory>
 #include "irr_ptr.h"
@@ -39,8 +40,15 @@ public:
 
 	// A block's ground, `world` where its mesh is drawn (its place's applied here)
 	void add(const core::matrix4 &world, const Drawn &drawn);
-	// Draws what was added, and forgets it: on a screen `screen_h` pixels high, a view `fov_y` high (radians)
-	void draw(video::IVideoDriver *driver, float screen_h, float fov_y);
+	// What a frame draws it on
+	struct Frame
+	{
+		float screen_h;          // pixels high
+		float fov_y;             // the view's height, radians
+		shadows::Maps shadows;   // the shadows' maps (ShadowRenderer's), none without them
+	};
+	// Draws what was added, and forgets it
+	void draw(video::IVideoDriver *driver, const Frame &frame);
 
 private:
 	struct One

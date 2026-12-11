@@ -1,0 +1,52 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "src/client/views/game/shots/shots.h"
+#include "library/trace/trace.h"
+#include "src/client/world/objects/localplayer.h"
+#include "src/shared/base/constants.h"
+#include "src/shared/base/exceptions.h"
+#include <sstream>
+
+std::optional<Shots::Pose> Shots::step(const LocalPlayer &player, float dtime)
+{
+	if (done())
+		return std::nullopt;
+	m_time += dtime;
+	if (m_time < o.settle)
+		return std::nullopt;
+	if (m_next == o.views.size()) { // the last picture's frame is drawn
+		m_next++;
+		if (o.report)
+			o.report(m_since);
+		return std::nullopt;
+	}
+	if (!m_at) {
+		m_at = player.getPosition() + v3f(0, o.over * BS, 0);
+		m_since = trace::now();
+	}
+	// each view's held for `hold`, its picture asked for on its last frame (drawn as it's still turned there)
+	const View view = o.views[m_next];
+	if ((size_t)((m_time - o.settle) / o.hold) > m_next) {
+		o.shot();
+		m_next++;
+	}
+	return Pose{ *m_at, view, o.camera };
+}
+
+std::vector<Shots::View> Shots::parseViews(const std::string &spelled)
+{
+	std::vector<View> views;
+	std::istringstream each(spelled);
+	std::string one;
+	while (std::getline(each, one, ',')) {
+		std::istringstream in(one);
+		View v;
+		if (!(in >> v.yaw >> v.pitch))
+			throw BaseException("look_views: \"" + one + "\" isn't \"yaw pitch\" (degrees)");
+		views.push_back(v);
+	}
+	if (views.empty())
+		throw BaseException("look_views: no views in \"" + spelled + "\"");
+	return views;
+}

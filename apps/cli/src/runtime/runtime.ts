@@ -5,7 +5,7 @@ import { Globals } from "./globals"
 import { Lifecycle } from "./lifecycle"
 import { Loader } from "./loader"
 import { Running } from "./running"
-import type { WireT } from "./wire"
+import { Level, type WireT } from "./wire"
 
 type RuntimeOpts = {
     /** The prepared server's mods. */
@@ -22,8 +22,10 @@ type RuntimeOpts = {
 export function Runtime(opts: RuntimeOpts) {
     const channel = Channel({ wire: opts.wire })
     const running = Running({ channel: channel })
-    const api = Api({ channel: channel, running: running, mods: opts.manifest.mods })
-    const loader = Loader({ running: running })
+    // a boot never draws: the art was baked when the server was prepared (art/store.ts)
+    const api = Api({ channel: channel, running: running, mods: opts.manifest.mods, art: { kind: "baked" } })
+    // what each mod costs a world's start, into the engine's log (perf:boot reads it there)
+    const loader = Loader({ running: running, loaded: (mod, ms) => channel.log(Level.info, mod, `loaded in ${ms.toFixed(0)} ms`) })
     const globals = Globals({ api: api, channel: channel, running: running })
     const lifecycle = Lifecycle({ mods: opts.manifest.mods, channel: channel, api: api, loader: loader, globals: globals })
 

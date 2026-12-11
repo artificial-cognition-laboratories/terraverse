@@ -114,7 +114,7 @@ void Items::warm(float budget_ms)
 		describe(name);
 		const u64 took = porting::getTimeUs() - began;
 		if (took > 50'000)
-			warningstream << "UI: the icon of " << name << " took " << took / 1000 << " ms to draw" << std::endl;
+			infostream << "UI: the icon of " << name << " took " << took / 1000 << " ms to draw" << std::endl;
 	}
 }
 

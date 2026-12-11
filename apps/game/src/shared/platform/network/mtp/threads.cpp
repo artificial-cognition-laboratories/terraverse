@@ -788,7 +788,7 @@ void ConnectionSendThread::sendPackets(float dtime, u32 peer_packet_quota)
 			if (!peer)
 				continue;
 			if (peer->m_increment_packets_remaining == 0) {
-				LOG(warningstream << m_connection->getDesc()
+				LOG(infostream << m_connection->getDesc()
 					<< " Packet quota used up for peer_id=" << peerId
 					<< ", was " << peer_packet_quota << " pkts" << std::endl);
 			}

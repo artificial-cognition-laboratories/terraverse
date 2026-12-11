@@ -5,6 +5,7 @@
 #include "src/client/render/map/march/drawn.h"
 #include "src/client/render/gputime/gputime.h"
 #include "src/client/render/shaders/shader.h"
+#include "src/client/views/game/shadows/layer.h"
 #include "src/client/render/map/detail/sight.h"
 #include "library/trace/trace.h"
 #include "src/shared/platform/settings/settings.h"
@@ -88,9 +89,9 @@ void Pass::add(const core::matrix4 &world, const Drawn &drawn)
 	m_ones.push_back({ world * drawn.place(), &drawn });
 }
 
-void Pass::draw(video::IVideoDriver *driver, float screen_h, float fov_y)
+void Pass::draw(video::IVideoDriver *driver, const Frame &frame)
 {
-	const detail::Sight sight = detail::Sight::of(screen_h, fov_y, o.voxel_pixels);
+	const detail::Sight sight = detail::Sight::of(frame.screen_h, frame.fov_y, o.voxel_pixels);
 	m_sight->ratio = sight.pixels / sight.scale;
 	m_sight->pixel = 1 / sight.scale;
 	m_sight->debug = g_settings->getBool("ground_march_debug") ? 1 : 0;
@@ -101,11 +102,13 @@ void Pass::draw(video::IVideoDriver *driver, float screen_h, float fov_y)
 	if (m_ones.empty())
 		return;
 	gpu::Zone gpu("Map: ground marched");
+	// the shadow map, on its layer as the map's own materials have it (clientmap.cpp)
+	shadows::layer(m_material, frame.shadows);
 	for (const One &one : m_ones) {
 		m_material.setTexture(0, one.drawn->tiles());
 		m_material.setTexture(1, one.drawn->heights());
 		m_material.setTexture(2, one.drawn->looks());
-		m_material.setTexture(3, one.drawn->light());
+		m_material.setTexture(4, one.drawn->light()); // (3 is the shadow map's: ShadowRenderer::TEXTURE_LAYER_SHADOW)
 		driver->setMaterial(m_material);
 		driver->setTransform(video::ETS_WORLD, one.world);
 		m_sight->span[0] = one.drawn->low();

@@ -289,6 +289,18 @@ std::vector<v3s16> woodNodes(const flora::Grown &plant, int turn, bool mirror)
 	return out;
 }
 
+std::vector<Stood> stoodBeams(const flora::Grown &plant, const sprig::Sprig &pose)
+{
+	std::vector<Stood> out;
+	const auto real = [](const flora::V &v) { return v3f((float)v.x / ONE, (float)v.y / ONE, (float)v.z / ONE); };
+	for (const flora::Beam &beam : flora::beams(plant.graph)) {
+		const Cut c = cutOf(beam, plant.graph.grain, pose.turn(), pose.mirror(), pose.rise());
+		const v3f from = real(c.from);
+		out.push_back({ from, from + real(c.way) * ((float)c.length / ONE), (float)c.half / ONE, flora::solid(beam, plant.graph.grain) });
+	}
+	return out;
+}
+
 std::map<v3s16, shape::Shape> woodShapes(const flora::Grown &plant, v3s16 foot, const sprig::Sprig &pose)
 {
 	const s16 far = (s16)(flora::MOST_REACH + 8);

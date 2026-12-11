@@ -55,7 +55,7 @@ describe("a dry run", () => {
         const root = mkdtempSync(`${tmpdir()}/terra-dry-`)
         const server = `${root}/server.js`
         const mod: ManifestMod = { name: "m", prefix: "m", version: "1.0.0", root: root, server: server, settings: {} }
-        const dry = DryRun({})
+        const dry = DryRun({ art: { kind: "draw", cache: null } })
         const build = (description: string) => writeFileSync(server, `content.items.create("m:axe", { description: ${JSON.stringify(description)}, icon: art.texture({ layers: [{ fill: "#888" }] }) })`)
         build("First")
         expect((await dry.load({ version: 1, mods: [mod] })).table.items[0]?.description).toBe("First")

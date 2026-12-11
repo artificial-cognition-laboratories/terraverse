@@ -19,8 +19,20 @@ interface ArtApi {
 }
 ```
 
-`icon`, `surface`, `rings` and `texture` draw while your mod loads, and throw `CONTENT_SEALED`
-after. A bad definition throws `ART_INVALID`, saying where.
+`icon`, `surface`, `rings` and `texture` are called while your mod loads, and throw
+`CONTENT_SEALED` after. A bad definition throws `ART_INVALID`, saying where.
+
+## Drawn once, when it's prepared
+
+Drawing is slow (an icon traces every pixel through its shape), so nothing is drawn when a
+world starts. [`terra prepare`](/docs/cli/prepare) loads your mods once and draws every
+picture and held shape they ask for; a world's start looks each one up, by what it's made of.
+Change a shape or a material and only that is drawn again. [`terra publish`](/docs/cli/publish)
+carries your mod's drawings in `baked/`, so a server that installs it draws none of them.
+
+A start that asks for a picture prepare didn't draw stops with `ART_NOT_BAKED`: prepare
+again. Your code runs the same either way, so a picture can't depend on anything that changes
+between loads (the time, a random number): it's drawn from what the mod says, once.
 
 ## Materials
 

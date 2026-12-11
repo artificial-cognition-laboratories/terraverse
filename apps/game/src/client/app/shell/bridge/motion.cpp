@@ -3,6 +3,7 @@
 
 #include "src/client/app/shell/bridge/motion.h"
 #include "src/client/app/shell/host/inspectors.h"
+#include "library/figure/baked.h"
 #include "library/figure/catalogue.h"
 #include <filesystem>
 #include <type_traits>
@@ -94,6 +95,11 @@ std::optional<std::string> MotionBrowser::discard(const std::string &role, const
 	if (!fs::remove(fs::path(m_source) / file, e) || e)
 		return (fs::path(m_source) / file).string() + ": can't be deleted" + (e ? ": " + e.message() : "");
 	fs::remove(fs::path(m_staged) / file, e); // (the share's copy: staging would drop it anyway)
+	try {
+		figure::baked::write(next, m_staged); // (what the next launch reads)
+	} catch (const figure::CatalogueError &err) {
+		return std::string(err.what());
+	}
 	m_library.replace(std::move(next));
 	return std::nullopt;
 }

@@ -10,10 +10,10 @@ extern const u16 LATEST_PROTOCOL_VERSION;
 
 // Server's supported network protocol range. Terraverse: only our own
 // protocol; stock Luanti peers are refused cleanly.
-constexpr u16 SERVER_PROTOCOL_VERSION_MIN = 117;
+constexpr u16 SERVER_PROTOCOL_VERSION_MIN = 119;
 
 // Client's supported network protocol range
-constexpr u16 CLIENT_PROTOCOL_VERSION_MIN = 117;
+constexpr u16 CLIENT_PROTOCOL_VERSION_MIN = 119;
 
 extern const u16 FORMSPEC_API_VERSION;
 
@@ -805,7 +805,15 @@ enum ToClientCommand : u16
 		v3s16 block
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x75,
+	TOCLIENT_HIT = 0x75,
+	/*
+		Terraverse (sprint 155): what a strike took out of the world, for the client to throw as chips
+		(shared/game/breaking/hit.h, its wire). Not held to its blocks: it carries what it took.
+		v3f from (nodes), v3f dir, f32 speed (m/s)
+		u16 count, then each: v3s16 node, u16 content, u8 param2, its sixteenths taken (512 bytes, shape::Shape's)
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x76,
 };
 
 enum ToServerCommand : u16
@@ -838,7 +846,7 @@ enum ToServerCommand : u16
 		u32 keyPressed
 		u8 fov*80
 		u8 ceil(wanted_range / MAP_BLOCKSIZE)
-		u8 camera_inverted (bool)
+		u8 flags, none yet
 		f32 movement_speed
 		f32 movement_direction
 	*/

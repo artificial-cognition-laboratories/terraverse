@@ -191,6 +191,8 @@ struct World::Impl
 		Ref<GroupFilterTable> group;
 		std::vector<BodyID> bodies;      // live
 		std::vector<Ref<HingeConstraint>> hinges;
+		std::optional<Pin> pinned;       // hinged to the world (sprint 156)...
+		Ref<HingeConstraint> pin;        // ...live
 		std::unique_ptr<Vehicle> vehicle; // live, not held: its wheels
 		std::unique_ptr<Flight> flight;   // live, not held: its controls and propellers
 		std::optional<Drive> drive;      // driven: so
@@ -621,10 +623,14 @@ struct World::Impl
 			}
 			if (!(mass > 0))
 				throw PhysicsError("physics: a body of no mass");
+			const float boxes = mass;
+			mass += shapes::ownMass(b.rods);
 			out.mass += mass;
 			out.masses.push_back(mass);
-			out.friction.push_back(rubs / mass);
-			if (b.round) {
+			out.friction.push_back(rubs / boxes);
+			if (!b.rods.empty()) {
+				out.shapes.push_back(shapes::rods(b.rods, boxes));
+			} else if (b.round) {
 				const Round &r = *b.round;
 				const float v = core::PI * r.radius * r.radius * 2 * r.half_width;
 				auto *c = new CylinderShapeSettings(r.half_width, r.radius, std::min(0.02f, r.half_width * 0.5f));
@@ -665,17 +671,18 @@ struct World::Impl
 				s.mMassPropertiesOverride = wheeled::mass(r.source, r.built.shapes, r.built.masses);
 			}
 			s.mAllowDynamicOrKinematic = true;
-			s.mFriction = r.built.friction[i];
-			s.mRestitution = 0.05f;
+			const bool rods = !r.source.bodies[i].rods.empty(); // (Rod: it digs in and settles, unswept)
+			s.mFriction = rods ? std::max(r.built.friction[i], Rod::GRIP) : r.built.friction[i];
+			s.mRestitution = rods ? 0 : 0.05f;
 			s.mLinearDamping = 0; // the air drags (weigh), as the field says
-			s.mAngularDamping = 0.1f;
+			s.mAngularDamping = rods ? Rod::SETTLES : 0.1f;
 			s.mCollisionGroup = CollisionGroup(r.group, id, (CollisionGroup::SubGroupID)i);
 			s.mLinearVelocity = vec(r.velocity);
 			// over the ground's seams without catching on their edges
 			s.mEnhancedInternalEdgeRemoval = true;
 			// a plate a sixteenth thick falling fast passes through the
 			// ground between two steps: it's swept instead (sprint 67)
-			s.mMotionQuality = EMotionQuality::LinearCast;
+			s.mMotionQuality = rods ? EMotionQuality::Discrete : EMotionQuality::LinearCast;
 			const BodyID b = bi().CreateAndAddBody(s, EActivation::Activate);
 			if (b.IsInvalid())
 				throw PhysicsError("physics: too many bodies");
@@ -686,8 +693,26 @@ struct World::Impl
 			system.AddConstraint(r.hinges.back());
 		}
 		r.tier = Tier::Live;
+		repin(r);
 		if (!r.held)
 			roll(r, true);
+	}
+
+	// Its hinge to the world (sprint 156) taken down, and put up as it says (it's live).
+	void unpin(Rec &r)
+	{
+		if (r.pin)
+			system.RemoveConstraint(r.pin);
+		r.pin = nullptr;
+	}
+	void repin(Rec &r)
+	{
+		unpin(r);
+		if (!r.pinned || r.tier != Tier::Live)
+			return;
+		r.pin = pinOf(bi(), *r.pinned, r.bodies[0]);
+		system.AddConstraint(r.pin);
+		bi().ActivateBody(r.bodies[0]);
 	}
 
 	// Its wheels rolling, or not (it's held, or frozen).
@@ -736,6 +761,7 @@ struct World::Impl
 		for (Ref<HingeConstraint> &c : r.hinges)
 			system.RemoveConstraint(c);
 		r.hinges.clear();
+		unpin(r);
 		for (const BodyID &b : r.bodies) {
 			bi().RemoveBody(b);
 			bi().DestroyBody(b);
@@ -1647,6 +1673,15 @@ void World::grabTo(Id id, unsigned who, const v3d &hand)
 	it->second.hand = rvec(hand);
 	if (r.tier == Tier::Live)
 		m->bi().ActivateBody(r.bodies[it->second.body]);
+}
+
+void World::pin(Id id, std::optional<Pin> pin)
+{
+	Impl::Rec &r = m->rec(id);
+	r.pinned = pin;
+	m->repin(r);
+	if (!pin && r.tier == Tier::Live)
+		m->bi().ActivateBody(r.bodies[0]);
 }
 
 void World::release(Id id, unsigned who)

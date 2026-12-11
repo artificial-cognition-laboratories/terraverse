@@ -25,6 +25,7 @@ uniform highp sampler2D texture2; // the tile's shape (far/tiles/boxes.h): its p
 uniform float farCell;            // its cells' size (blocks)
 uniform highp vec2 farBlocks;     // its first block, on its grid (wrapped far past any planet's: TileKey::painted)
 const int TILE = 32, PLANTS = 99; // Boxes::PLANTS
+#include "variation.glsl"
 
 // a hue a level, round the wheel, so neighbouring levels differ
 vec3 levelTint(float level)
@@ -182,6 +183,8 @@ void main(void)
 	// its plants, painted on its tops
 	if (varTop > 0.5) {
 		col.rgb = plants(col.rgb, varUV / farCell, farBlocks + varUV, max(length(across), length(down)), varDay);
+		// drifting across the land as the near's (variation.glsl)
+		col.rgb *= driftOf(col.rgb, farBlocks + varUV);
 	}
 	// (a stand-in, behind the rest: darker)
 	// (far_view_debug_levels: unfogged, so a tile far off still shows its tint; a skirt white)

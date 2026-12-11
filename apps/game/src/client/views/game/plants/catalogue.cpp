@@ -6,6 +6,7 @@
 #include "src/client/world/frame/budget.h"
 #include "library/world/terragen/src/base/parallel.h"
 #include "src/client/views/game/plants/catalogue.h"
+#include "src/client/views/game/shadows/layer.h"
 #include "src/client/render/items/wieldmesh.h"
 #include "library/life/flora/flora.h"
 #include "src/client/render/shaders/shader.h"
@@ -52,16 +53,26 @@ Catalogue::Catalogue(Opts o) :
 	if (o.driver->queryFeature(video::EVDF_INSTANCING)) {
 		ShaderFeatures features;
 		features.instancing = true;
+		features.foliage = true;
 		m_instanced = m_material;
 		const u32 shader = o.shaders->getShader("object_shader", alpha_mode_to_material_type(ALPHAMODE_OPAQUE), NDT_NORMAL, features);
 		m_instanced->MaterialType = o.shaders->getShaderInfo(shader).material;
 		// (a bent plant: its shared mesh, each vertex moved by its bone's pose, read from a texture in slot 1)
 		ShaderFeatures bones;
 		bones.plant_bones = true;
+		bones.foliage = true;
 		m_bent = m_material;
 		const u32 bent = o.shaders->getShader("object_shader", alpha_mode_to_material_type(ALPHAMODE_OPAQUE), NDT_NORMAL, bones);
 		m_bent->MaterialType = o.shaders->getShaderInfo(bent).material;
 	}
+}
+
+void Catalogue::shadow(const shadows::Maps &maps)
+{
+	shadows::layer(m_material, maps);
+	for (std::optional<video::SMaterial> *m : { &m_instanced, &m_bent })
+		if (*m)
+			shadows::layer(**m, maps);
 }
 
 Catalogue::~Catalogue()
@@ -289,20 +300,29 @@ irr_ptr<scene::SMesh> Catalogue::meshOf(const Made &made) const
 			buf->Material = m_material;
 		}
 		const u32 rgb = flora::colourOf(f.part, made.colours);
-		const video::SColor c(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+		// each corner its colour in the sky the plant itself leaves it (flora's shade: a crown lit on top, dark under)
+		const auto shaded = [&](int k) {
+			const f32 s = f.shade[k];
+			return video::SColor(255, (u32)(((rgb >> 16) & 255) * s), (u32)(((rgb >> 8) & 255) * s), (u32)((rgb & 255) * s));
+		};
 		const v3f normal(f.normal[0], f.normal[1], f.normal[2]);
 		// (its bone in the texture coordinate's x: what a bent plant's moved by, ShaderFeatures::plant_bones; its
 		// texture's a single colour, so it reads the same wherever it's sampled)
 		const v2f bone((float)f.bone, 0);
 		// (wound as the map's quads are: front where the normal points)
 		v3f q[4];
-		for (int k = 0; k < 4; k++)
+		video::SColor c[4];
+		for (int k = 0; k < 4; k++) {
 			q[k] = v3f(f.corner[k][0], f.corner[k][1], f.corner[k][2]);
-		if ((q[1] - q[0]).crossProduct(q[3] - q[0]).dotProduct(normal) < 0)
+			c[k] = shaded(k);
+		}
+		if ((q[1] - q[0]).crossProduct(q[3] - q[0]).dotProduct(normal) < 0) {
 			std::swap(q[1], q[3]);
+			std::swap(c[1], c[3]);
+		}
 		const video::S3DVertex v[4] = {
-			{ q[0], normal, c, bone }, { q[1], normal, c, bone },
-			{ q[2], normal, c, bone }, { q[3], normal, c, bone },
+			{ q[0], normal, c[0], bone }, { q[1], normal, c[1], bone },
+			{ q[2], normal, c[2], bone }, { q[3], normal, c[3], bone },
 		};
 		static const u16 QUAD[6] = { 0, 1, 2, 2, 3, 0 };
 		buf->append(v, 4, QUAD, 6);

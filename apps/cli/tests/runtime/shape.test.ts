@@ -15,7 +15,7 @@ function setup() {
     const mod: ManifestMod = { name: "@t/tools", prefix: "tools", version: "1.0.0", root: root, server: null, settings: {} }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
-    const content = Content({ running: running, channel: channel })
+    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null } })
     const loading = <T>(fn: () => T) => running.load(mod, async () => fn())
     return { content: content, loading: loading }
 }
@@ -230,3 +230,43 @@ describe("an item's voxels", () => {
 })
 
 const GOLDEN = "tools--art-1bc1e54009bdd816.png"
+
+describe("keys", () => {
+    // each test its own materials and shapes, as each process has: a key mustn't depend on what else was made
+    const make = () => {
+        const materials = Materials({})
+        const shapes = Shapes({ materials: materials })
+        const stone = (base = ["#555", "#999"]) => materials.create({ matter: "silica", base: base })
+        const box = (m: object, at = [8, 8, 0]) => shapes.api.box({ at: at, size: [4, 2, 2], bevel: 0.5, material: m })
+        return { shapes: shapes, stone: stone, box: box, key: (h: unknown) => shapes.of(h, "test").key }
+    }
+
+    test("the same source makes the same key, however many times and wherever", () => {
+        const a = make(), b = make()
+        const build = (m: ReturnType<typeof make>) => {
+            const s = m.stone()
+            return m.shapes.api.union(m.box(s), m.box(s, [2, 2, 2]).turn(45).move([1, 0, 0])).cut(m.box(s, [9, 9, 0]))
+        }
+        expect(a.key(build(a))).toBe(b.key(build(b)))
+        expect(a.key(build(a))).toBe(a.key(build(a)))
+        expect(a.key(build(a))).toMatch(/^[0-9a-f]{32}$/)
+    })
+
+    test("any value, material or part changed is another key", () => {
+        const m = make()
+        const s = m.stone()
+        const base = m.key(m.box(s))
+        const differ = [
+            m.key(m.box(s, [8, 8, 1])),                          // a value
+            m.key(m.box(m.stone(["#555", "#99a"]))),             // its material's colours
+            m.key(m.box(s).turn(90)),                            // turned
+            m.key(m.box(s).move([0, 0, 1])),                     // moved
+            m.key(m.shapes.api.union(m.box(s), m.box(s, [1, 1, 1]))),
+            m.key(m.shapes.fitted(m.box(s), 2)),                 // a model of it, scaled
+        ]
+        for (const k of differ) expect(k).not.toBe(base)
+        expect(new Set(differ).size).toBe(differ.length)
+        // and a union's parts in another order are another shape (the nearer of two equal is the first's)
+        expect(m.key(m.shapes.api.union(m.box(s), m.box(s, [1, 1, 1])))).not.toBe(m.key(m.shapes.api.union(m.box(s, [1, 1, 1]), m.box(s))))
+    })
+})

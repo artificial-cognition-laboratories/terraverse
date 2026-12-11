@@ -10,6 +10,7 @@ const wheels = corners({
     wheel: { front: wheel, back: wheel }, hub: { left: hub, right: hub },
     front: 38, back: 7, axle: 6, hubs: 8, wheels: 12,
     spring: { travel: "medium", firmness: "medium" },
+    drive: "all",
 })
 
 content.machines.create("vehicles:buggy", {

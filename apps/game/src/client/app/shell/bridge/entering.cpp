@@ -3,8 +3,10 @@
 
 #include "library/trace/trace.h"
 #include "src/client/app/shell/bridge/entering.h"
+#include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/views/scenes/kinds/planetarium.h"
 #include "src/client/app/shell/host/shell.h"
+#include "src/shared/platform/system/log.h"
 #include "src/shared/platform/system/porting.h"
 #include <IVideoDriver.h>
 #include <ICursorControl.h>
@@ -45,9 +47,23 @@ double now()
 
 } // namespace
 
+Entering::Entering(Opts opts) : m_opts(opts)
+{
+	m_opts.shell.on("entering.cancel", [this](const Json::Value &) {
+		if (!m_active)
+			throw Refused("No world is on its way: it's there already, or it stopped.");
+		m_cancelled = true;
+		actionstream << "entering: the page went back; the world stops where it's got to" << std::endl;
+		m_told = Json::Value(); // (told at once)
+		tell();
+		return Json::Value();
+	});
+}
+
 void Entering::begin()
 {
 	m_active = true;
+	m_cancelled = false;
 	m_seen.assign(N, Seen{});
 	m_at = 0;
 	m_share.reset();
@@ -139,6 +155,8 @@ void Entering::tell()
 			behind += stage.seconds;
 		} else if (k == m_at) {
 			out["state"] = "running";
+			if (m_cancelled)
+				out["label"] = "Going back"; // (what's running finishes, or stops, first)
 			if (m_share) {
 				out["share"] = std::round(*m_share * 100) / 100;
 				behind += stage.seconds * *m_share;

@@ -32,6 +32,7 @@ struct Quad
 {
 	std::array<std::array<float, 3>, 4> corner; // counter-clockwise seen from outside
 	std::array<float, 3> normal;
+	std::array<float, 4> shade{ 1, 1, 1, 1 }; // each corner's sky past the plant itself (derive/shade.h), 0..1
 	Part part;
 	int32_t bone = -1; // the bone it rides (derive/bones.h), −1 none
 };

@@ -19,6 +19,8 @@ class Shell;
 	showed stays on screen (Planetarium::hold), the page over it, and the page
 	is told how far it's got by stage, as the planetarium's making is
 	(ui/src/bridge/types.ts: Loading, sent as { kind: "entering", loading }).
+	The page stays live meanwhile (sprint 158): the planet takes the mouse it
+	leaves, and going back asks the game to stop (entering.cancel).
 
 	The engine's own load screen (RenderingEngine::draw_load_screen) is a frame
 	here: its progress (0..100, the steps upstream gives each) says which stage
@@ -34,7 +36,8 @@ public:
 		gui::ICursorControl *cursor;
 	};
 
-	explicit Entering(Opts opts) : m_opts(opts) {}
+	// Answers entering.cancel: the page's Back while a world's on its way
+	explicit Entering(Opts opts);
 
 	// Play chosen: the stages from the start
 	void begin();
@@ -42,6 +45,9 @@ public:
 	// told there's nothing being entered, the planet let go
 	void end();
 	bool active() const { return m_active; }
+	// The page asked to go back (entering.cancel): the game stops where it is, as for Esc
+	// (Game: its start-up loops), and the menu comes back
+	bool cancelled() const { return m_cancelled; }
 
 	// A frame of the engine's load screen, at its progress (0..100)
 	void step(int percent);
@@ -53,6 +59,7 @@ private:
 
 	Opts m_opts;
 	bool m_active = false;
+	bool m_cancelled = false;
 	struct Seen
 	{
 		bool begun = false;

@@ -89,12 +89,13 @@ private:
 	its landing as recorded, from when it's down. Its hips as the recording's against the ground, but for the
 	jump's own rise: that's the mover's.
 
-	And punches and kicks, as a person throws them: each played once, through to where it lands (its hit) and
+	And punches, kicks and a tool swung (sprint 155: an axe's chop), as a person throws them: each played once, through to where it lands (its hit) and
 	back. One thrown before the last's done is next: it follows from partway back from the last's hit, not
 	cutting it off. A punch going about is its upper body's only, its legs going on as they are, whenever it
-	starts or stops going; stood still, and a kick always, it's the whole of it.
+	starts or stops going; stood still, and a kick always, it's the whole of it. A swing's as a punch, its right
+	hand's, and as a punch where the catalogue has no swing.
 */
-enum class Strike { PUNCH, KICK };
+enum class Strike { PUNCH, KICK, SWING };
 // Where a strike landed, as it landed: which, with which side (0 right, 1 left), and the fist or foot's place in
 // the figure's frame (nodes).
 struct Hit

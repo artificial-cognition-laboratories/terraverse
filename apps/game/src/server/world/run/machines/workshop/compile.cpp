@@ -239,6 +239,11 @@ physics::Assembly compile(const piece::Machine &m, const Materials &materials, I
 			body.boxes.clear();
 			body.boxes.push_back({ whole, kg / whole.getVolume(), friction });
 		}
+		// what it collides as, if it says (sprint 156: a felled tree's wood and leaves, a few capsules where its
+		// blocks would be hundreds of boxes catching on the ground's edges); its blocks still weigh it
+		if (gi == 0)
+			for (const piece::Machine::Rod &r : m.rods())
+				body.rods.push_back({ r.a * scale, r.b * scale, r.radius * scale, r.density });
 		// a group of nothing built (all ghost) is nothing to move: it's left out
 		if (body.boxes.empty()) {
 			if (gi == 0)

@@ -42,7 +42,7 @@ const SpringStep FIRMNESSES[SPRING_STEPS] = {
 
 namespace {
 
-const char MAGIC[] = "TFM8";
+const char MAGIC[] = "TFM9";
 constexpr f32 STEPS = 16; // sixteenths a node
 
 // A part's box (its nodes, local: node n spans n ± 0.5) set in the
@@ -86,6 +86,7 @@ struct Texts
 	std::vector<Machine::Link> links;
 	std::vector<Machine::Socket> sockets;
 	std::vector<Machine::Crown> crowns; // before crowns (TFM7 and older): none
+	std::vector<Machine::Rod> rods; // before rods (TFM8 and older): none
 	v3s16 front{ 0, 0, 1 }; // before fronts (TFM3 and older): its grid's +z
 	std::optional<Machine::Plug> plug;
 	f32 scale = 1; // before scale (TFM5 and older): full size
@@ -144,6 +145,8 @@ Texts texts(const std::string &text)
 	}
 	if (version >= 8)
 		out.crowns = crowns::read(is);
+	if (version >= 9)
+		out.rods = crowns::readRods(is);
 	// how a copy hung (sprint 76): at its end, if it's one
 	if (!first && !second && !third && !fourth && is.peek() != std::char_traits<char>::eof()) {
 		Machine::Plug p;
@@ -220,6 +223,7 @@ void Machine::read(const std::string &text)
 	m_sockets = std::move(t.sockets);
 	m_front = t.front;
 	m_crowns = std::move(t.crowns);
+	m_rods = std::move(t.rods);
 	m_plug = t.plug;
 	m_scale = t.scale;
 	// one part from before machines: the machine's id is the object's (as
@@ -252,6 +256,7 @@ std::string Machine::write() const
 	}
 	writeV3S16(os, m_front);
 	crowns::write(os, m_crowns);
+	crowns::writeRods(os, m_rods);
 	if (m_plug) {
 		writeU8(os, u8(m_plug->joint));
 		writeU8(os, m_plug->spring.travel);
@@ -269,6 +274,14 @@ void Machine::carry(const Crown &crown)
 	if (!crown.sprig.crown())
 		throw BaseException("Machine::carry: not a tree's crown");
 	m_crowns.push_back(crown);
+}
+
+void Machine::collideAs(std::vector<Rod> rods)
+{
+	for (const Rod &r : rods)
+		if (!(r.radius > 0) || !std::isfinite(r.radius))
+			throw BaseException("Machine::collideAs: a rod of no radius");
+	m_rods = std::move(rods);
 }
 
 void Machine::setScale(f32 scale)

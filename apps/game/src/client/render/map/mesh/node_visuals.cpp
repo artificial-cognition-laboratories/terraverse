@@ -14,6 +14,9 @@
 #include <IMeshManipulator.h>
 #include <SMesh.h>
 #include <SkinnedMesh.h>
+#include "library/trace/marks.h"
+#include "library/trace/trace.h"
+#include <optional>
 
 struct TileAttribContext {
 	ITextureSource *tsrc;
@@ -529,6 +532,8 @@ void NodeVisuals::fillNodeVisuals(NodeDefManager *ndef, Client *client, void *pr
 	const u32 size = ndef->size();
 
 	/* collect all textures we might use */
+	std::optional<trace::Stages> stages(std::in_place, "startup"); // Terraverse: where a world's start spends it (perf:boot)
+	stages->next("Looks: the textures each block names");
 	std::unordered_set<std::string> pool;
 	ndef->applyFunction([&](ContentFeatures &f) {
 		f.visuals = std::make_unique<NodeVisuals>();
@@ -536,6 +541,7 @@ void NodeVisuals::fillNodeVisuals(NodeDefManager *ndef, Client *client, void *pr
 	});
 
 	/* texture pre-loading stage */
+	stages->next("Looks: each texture made, for its size");
 	const size_t arraymax = getArrayTextureMax(shdsrc);
 	// Group by size
 	std::unordered_map<v2u32, std::vector<std::string_view>> sizes;
@@ -553,6 +559,7 @@ void NodeVisuals::fillNodeVisuals(NodeDefManager *ndef, Client *client, void *pr
 	}
 
 	// create array textures as far as possible
+	stages->next("Looks: array textures");
 	size_t num_preloadable = 0, preload_progress = 0;
 	for (auto &it : sizes) {
 		if (it.second.size() < 2)
@@ -591,19 +598,28 @@ void NodeVisuals::fillNodeVisuals(NodeDefManager *ndef, Client *client, void *pr
 	// note that standard textures aren't preloaded
 
 	/* final step */
+	stages->next("Looks: each block's textures, meshes and materials");
 	u32 progress = 0;
 	ndef->applyFunction([&](ContentFeatures &f) {
 		auto &v = f.visuals;
-		v->updateTextures(f, tsrc, shdsrc, client, &plt, tsettings);
+		{
+			TF_ZONE("Looks: a block's textures");
+			v->updateTextures(f, tsrc, shdsrc, client, &plt, tsettings);
+		}
 
-		if (f.drawtype == NDT_MESH)
+		if (f.drawtype == NDT_MESH) {
+			TF_ZONE("Looks: a block's mesh");
 			v->updateMesh(f.mesh, f.visual_scale, client, tsettings);
+		}
 
 		if (f.drawtype != NDT_AIRLIKE)
 			v->collectMaterials(ndef->m_leaves_materials);
 
-		client->showUpdateProgressTexture(progress_callback_args,
-				0.66666f + 0.33333f * progress / size);
+		{
+			TF_ZONE("Looks: the loading screen drawn");
+			client->showUpdateProgressTexture(progress_callback_args,
+					0.66666f + 0.33333f * progress / size);
+		}
 		progress++;
 	});
 
@@ -611,6 +627,7 @@ void NodeVisuals::fillNodeVisuals(NodeDefManager *ndef, Client *client, void *pr
 	verbosestream << "m_leaves_materials.size() = " << ndef->m_leaves_materials.size()
 		<< std::endl;
 
+	stages.reset();
 	plt.printStats(infostream);
 	tsrc->setImageCaching(false);
 }

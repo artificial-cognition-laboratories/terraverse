@@ -6,6 +6,7 @@
 #include "irr_ptr.h"
 #include "src/client/render/map/mesh/near_held.h"
 #include "library/base/irrlichttypes_bloated.h"
+#include "src/client/views/game/shadows/layer.h"
 #include "library/life/flora/forest/forest.h"
 #include "library/life/flora/derive/mesh.h"
 #include "library/life/flora/derive/bones.h"
@@ -80,6 +81,9 @@ public:
 	const video::SMaterial &material() const { return m_material; }
 	// The material its buffers are drawn with as instances (IVideoDriver::drawInstanced); none if the driver can't.
 	const video::SMaterial *instanced() const { return m_instanced ? &*m_instanced : nullptr; }
+	// The shadows' maps put on its materials (none: shadows off), so a plant's shade is read where it is (sprint
+	// 160: unset, a plant's shader read an empty layer as full shade), and the canopy over it (sprint 162)
+	void shadow(const shadows::Maps &maps);
 	// A mesh get() handed out, as it's kept in the driver's near arena (drawn with instanced() by drawNear); none if
 	// it isn't, or it's been let go of.
 	const NearHeld *near(const scene::IMesh *mesh) const;

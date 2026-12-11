@@ -573,6 +573,7 @@ set(independent_SRCS
 	shared/game/dig/turf.cpp
 	shared/game/arms/ballistics.cpp
 	shared/game/arms/blast.cpp
+	shared/game/breaking/hit.cpp
 	${PROJECT_BINARY_DIR}/far_sources.cpp
 	${common_network_SRCS}
 	${content_SRCS}

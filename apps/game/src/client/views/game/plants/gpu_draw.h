@@ -5,6 +5,8 @@
 
 #include "src/client/render/map/detail/sight.h"
 #include "src/client/views/game/plants/catalogue.h"
+#include "src/client/views/game/plants/cull.h"
+#include "src/client/views/game/plants/gpu_buffer.h"
 #include "src/client/views/game/plants/standing.h"
 #include "src/client/views/game/plants/found.h"
 #include "src/shared/util/data/spans.h"
@@ -28,7 +30,9 @@ namespace plants {
 	commands; drawn in two calls, one a winding. The CPU says only where each
 	block is drawn this frame, and, a few times a second, which plant meshes
 	each block's distance needs (asked of the Catalogue, the nearest made
-	drawn meanwhile). A plant being bent is left out (Touch draws it).
+	drawn meanwhile). A plant being bent is left out (Touch draws it). Two
+	looks are culled each frame (Cull): the eye's, drawn, and the sun's,
+	coarser, cast into the shadow map (sprint 160).
 */
 class GpuDraw
 {
@@ -56,6 +60,18 @@ public:
 		const std::vector<v3s16> &bent; // the feet of those drawn by Touch
 	};
 	void draw(const Frame &f);
+	// Into the sun's shadow map (sprint 160): what's about `centre` (the scene, BS) out to `reach` (BS), at 4 voxels a
+	// node or coarser, drawn with `depth`, the shadow map's instanced depth shader. The plants as last drawn.
+	struct Cast
+	{
+		v3f centre;
+		float reach;
+		video::E_MATERIAL_TYPE depth;
+	};
+	void cast(const Cast &c);
+	// What the last cast chose, drawn again by `type` with the view and projection set: both sides, depth tested (the
+	// canopy, from above, sprint 162)
+	void again(video::E_MATERIAL_TYPE type);
 	// The blocks with a plant no mesh is made for yet (the far view's plants stay there meanwhile)
 	const std::unordered_set<v3s16> &waiting() const { return m_waiting; }
 	// Changes each time the meshes are asked for again (waiting() with them)
@@ -65,21 +81,23 @@ private:
 	struct Plant;
 	struct Species;
 	void upload(const Frame &f);
+	void place(const Frame &f);
+	void hide(const std::vector<v3s16> &bent);
 	void hold(v3s16 bp, const std::vector<Standing> &standing, u64 changed);
 	void release(v3s16 bp);
 	bool read();
 	void resolve();
 	void table();
-	void ensure(u32 &buffer, size_t &have, size_t bytes);
+	Cull::Shared shared() const;
 
 	Opts o;
 	u32 m_program = 0;
-	// the GPU's buffers, and how long each is (bytes)
-	u32 m_plants = 0, m_blocks = 0, m_species = 0, m_meshes = 0, m_commands = 0, m_counts = 0, m_chosen = 0,
-		m_instances = 0, m_hidden = 0, m_wanted = 0;
-	u32 m_load = 0; // the crowns' cost and how much coarser they're drawn (the shader's; never read back)
-	size_t m_plants_n = 0, m_blocks_n = 0, m_species_n = 0, m_meshes_n = 0, m_commands_n = 0, m_counts_n = 0,
-		m_chosen_n = 0, m_instances_n = 0, m_hidden_n = 0, m_wanted_n = 0;
+	// the GPU's buffers both looks share
+	GpuBuffer m_plants, m_blocks, m_species, m_meshes, m_hidden, m_wanted;
+	u32 m_hidden_count = 0;
+	Cull m_eye, m_sun; // its two looks: what's drawn, and what casts a shadow
+	// the eye's last look: the sun's picks its details alike
+	float m_pixels = 1, m_whole_most = 0;
 	// what's found, as uploaded: each block's plants a span of slots, written again only when its plants change (all
 	// of them each time a block's did was 11 ms a time, twice a second, running into new land)
 	u64 m_found = ~0ull;
@@ -102,7 +120,7 @@ private:
 	std::vector<std::array<scene::IMesh *, 5>> m_species_mesh; // each detail's, finest first
 	// the meshes drawn (each one's buffers its commands), as last laid out
 	std::vector<scene::IMesh *> m_mesh_list;
-	u32 m_command_count = 0, m_most_buffers = 1;
+	u32 m_most_buffers = 1;
 	u64 m_catalogue = ~0ull;
 	struct Needed
 	{

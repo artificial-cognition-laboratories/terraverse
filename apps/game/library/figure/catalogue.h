@@ -77,6 +77,10 @@ public:
 	static Catalogue open(const std::string &dir);
 	// Read from a whole catalogue's text (`where` names it in errors). Throws CatalogueError.
 	static Catalogue parse(const std::string &text, const std::string &where, Whole whole = Whole::REQUIRED);
+	// From its roles, read already (the motion store's bake, baked.h): held to what parse holds them to. Throws
+	// CatalogueError.
+	static Catalogue made(std::map<std::string, Role<Cycle>> cycles, std::map<std::string, Role<Clip>> clips,
+			const std::string &where, Whole whole = Whole::REQUIRED);
 
 	// A role's chosen variant. Every role the figure plays is there (load made sure).
 	const Cycle &cycle(const std::string &role) const;

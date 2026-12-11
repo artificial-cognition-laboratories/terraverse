@@ -2,6 +2,8 @@
 // falling block were builtin/game/item_entity.lua and falling.lua; the machine's carrier
 // was builtin/game/world.lua's core:piece.
 #include "src/server/game/kinds.h"
+#include "src/server/game/dropped.h"
+#include "src/server/game/kinds_state.h"
 #include "src/server/game/arms/throws.h"
 
 #include "src/shared/game/objects/collision.h"
@@ -26,294 +28,14 @@
 
 namespace {
 
-const char ITEM[] = "__builtin:item";
+using kinds::gravity;
+using kinds::luaField;
+using kinds::parse;
+using kinds::write;
+
 const char FALLING[] = "__builtin:falling_node";
 
-float gravity()
-{
-	return g_settings->getFloat("movement_gravity") * BS;
-}
 
-Json::Value parse(const std::string &state)
-{
-	Json::Value v;
-	std::istringstream in(state);
-	std::string errors;
-	if (!Json::parseFromStream(Json::CharReaderBuilder(), in, &v, &errors))
-		return Json::Value();
-	return v;
-}
-
-std::string write(const Json::Value &v)
-{
-	Json::StreamWriterBuilder w;
-	w["indentation"] = "";
-	return Json::writeString(w, v);
-}
-
-// What a world saved before (Lua's serialize: return { ["key"] = "value", … }): the text
-// of one string field, or "" if it's not there.
-std::string luaField(const std::string &state, const std::string &key)
-{
-	const std::string tag = "[\"" + key + "\"] = \"";
-	size_t i = state.find(tag);
-	if (i == std::string::npos)
-		return "";
-	std::string out;
-	for (i += tag.size(); i < state.size() && state[i] != '"'; i++) {
-		if (state[i] == '\\' && i + 1 < state.size())
-			i++;
-		out += state[i];
-	}
-	return out;
-}
-
-// Something dropped, lying on the ground to be picked up (a punch takes it), merging with
-// others of its kind that lie close. Gone after item_entity_ttl seconds.
-class Item : public EntityKind
-{
-public:
-	void activate(EntitySAO &self, const std::string &state, u32 dtime_s) override
-	{
-		ObjectProperties &p = *self.accessObjectProperties();
-		p.hp_max = 1;
-		p.physical = true;
-		p.collideWithObjects = false;
-		p.collisionbox = p.selectionbox = aabb3f(-0.3f, -0.3f, -0.3f, 0.3f, 0.3f, 0.3f);
-		p.visual = OBJECTVISUAL_WIELDITEM;
-		p.visual_size = v3f(0.4f, 0.4f, 0.4f);
-		p.textures = { "" };
-		p.is_visible = false;
-
-		if (state.rfind("return", 0) == 0) { // saved by Lua
-			m_item = luaField(state, "itemstring");
-		} else if (const Json::Value v = parse(state); v.isObject()) {
-			m_item = v["item"].asString();
-			m_age = v["age"].asFloat();
-		} else {
-			m_item = state; // only the item, as Lua's oldest
-		}
-		m_age += dtime_s;
-		self.setArmorGroups({ { "immortal", 1 } });
-		self.setVelocity(v3f(0, 2 * BS, 0));
-		self.setAcceleration(v3f(0, -gravity(), 0));
-		set(self, m_item);
-	}
-
-	std::string state(const EntitySAO &) const override
-	{
-		Json::Value v;
-		v["item"] = m_item;
-		v["age"] = m_age;
-		return write(v);
-	}
-
-	void step(EntitySAO &self, float dtime, const CollisionMoveResult *moved) override
-	{
-		ServerEnvironment &env = *self.getEnv();
-		m_age += dtime;
-		const float ttl = g_settings->getFloat("item_entity_ttl");
-		if (ttl > 0 && m_age > ttl) {
-			remove(self);
-			return;
-		}
-		const v3f pos = self.getBasePosition() / BS;
-		// gone where there's no map (ignore)
-		if (env.getMap().getNode(floatToInt(v3f(pos.X, pos.Y + m_box.MinEdge.Y - 0.05f, pos.Z), 1)).getContent() == CONTENT_IGNORE) {
-			remove(self);
-			return;
-		}
-		if (m_force_out) {
-			// pushed out of a solid block: until it's clear of it
-			const aabb3f &c = m_box;
-			const v3f &f = *m_force_out;
-			const v3f s = intToFloat(m_force_out_start, 1);
-			const bool out = (f.X > 0 && pos.X + c.MinEdge.X > s.X + 0.5f) ||
-					(f.Y > 0 && pos.Y + c.MinEdge.Y > s.Y + 0.5f) ||
-					(f.Z > 0 && pos.Z + c.MinEdge.Z > s.Z + 0.5f) ||
-					(f.X < 0 && pos.X + c.MaxEdge.X < s.X - 0.5f) ||
-					(f.Z < 0 && pos.Z + c.MaxEdge.Z < s.Z - 0.5f);
-			if (out) {
-				m_force_out.reset();
-				physics(self, true);
-				return;
-			}
-		}
-		if (!m_physical || !moved || !moved->collides)
-			return;
-
-		const NodeDefManager *ndef = env.getGameDef()->ndef();
-		// stuck in a solid block: out by whichever side is free, or up
-		const v3s16 here = floatToInt(pos, 1);
-		bool loaded;
-		const MapNode in = env.getMap().getNode(here, &loaded);
-		if (loaded) {
-			const ContentFeatures &f = ndef->get(in);
-			if (f.walkable && f.collision_box.type == NODEBOX_REGULAR && f.node_box.type == NODEBOX_REGULAR) {
-				static const v3s16 SIDES[4] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-				std::optional<v3s16> dir;
-				for (const v3s16 &d : SIDES) {
-					const MapNode side = env.getMap().getNode(here + d);
-					if (side.getContent() != CONTENT_IGNORE && !ndef->get(side).walkable) {
-						dir = d;
-						break;
-					}
-				}
-				if (!dir && env.getMap().getNode(here + v3s16(0, 1, 0)).getContent() != CONTENT_IGNORE)
-					dir = v3s16(0, 1, 0);
-				if (dir) {
-					physics(self, false);
-					m_force_out = intToFloat(*dir, 1) * 3;
-					m_force_out_start = here;
-					self.setVelocity(*m_force_out * BS);
-					return;
-				}
-			}
-		}
-
-		// on the ground: slides on what's slippery, else stops
-		bool sliding = false;
-		if (moved->touching_ground) {
-			for (const CollisionInfo &c : moved->collisions) {
-				if (c.axis != COLLISION_AXIS_Y || c.type != COLLISION_NODE)
-					continue;
-				const int slippery = itemgroup_get(ndef->get(env.getMap().getNode(c.node_p)).groups, "slippery");
-				const v3f vel = self.getVelocity() / BS;
-				if (slippery != 0 && (std::fabs(vel.X) > 0.1f || std::fabs(vel.Z) > 0.1f)) {
-					const float k = std::min(4.0f / (slippery + 4) * dtime, 1.0f);
-					self.setVelocity(v3f(vel.X * (1 - k), 0, vel.Z * (1 - k)) * BS);
-					sliding = true;
-				}
-				break;
-			}
-		}
-		if (!sliding)
-			self.setVelocity(v3f(0, 0, 0));
-		if (m_moving == sliding)
-			return; // only when it comes to rest
-		m_moving = sliding;
-		if (m_moving)
-			return;
-		merge(self);
-	}
-
-	bool punch(EntitySAO &self, ServerActiveObject *puncher) override
-	{
-		if (m_item.empty()) {
-			self.markForRemoval();
-			return true;
-		}
-		auto *player = dynamic_cast<PlayerSAO *>(puncher);
-		Inventory *inv = player ? player->getInventory() : nullptr;
-		InventoryList *main = inv ? inv->getList("main") : nullptr;
-		if (!main)
-			return true;
-		ServerEnvironment &env = *self.getEnv();
-		IItemDefManager *idef = env.getGameDef()->getItemDefManager();
-		ItemStack stack;
-		stack.deSerialize(m_item, idef);
-		const ItemStack left = main->addItem(stack);
-		if (left.count != stack.count) {
-			env.getServer()->SendInventory(player->getPlayer(), true);
-			actionstream << player->getPlayer()->getName() << " picks up " << stack.getItemString(false) << std::endl;
-		}
-		if (left.empty())
-			remove(self);
-		else
-			set(self, left.getItemString());
-		return true;
-	}
-
-	const std::string &item() const { return m_item; }
-	float age() const { return m_age; }
-
-	void set(EntitySAO &self, const std::string &item)
-	{
-		m_item = item;
-		if (m_item.empty())
-			return;
-		ServerEnvironment &env = *self.getEnv();
-		const IItemDefManager *idef = env.getGameDef()->idef();
-		ItemStack stack;
-		stack.deSerialize(m_item, env.getGameDef()->getItemDefManager());
-		const std::string name = stack.isKnown(idef) ? stack.name : "unknown";
-		const u16 max = stack.getStackMax(idef);
-		const float size = 0.2f + 0.1f * std::cbrt((float)std::min(stack.count, max) / max);
-		ObjectProperties &p = *self.accessObjectProperties();
-		const float bias = 1e-3f * (float)(self.getId() % 97) / 97; // against z-fighting
-		m_box = aabb3f(-size, -size, -size, size, size, size);
-		p.is_visible = true;
-		p.visual = OBJECTVISUAL_WIELDITEM;
-		p.textures = { name };
-		p.visual_size = v3f(size + bias, size + bias, size + bias);
-		p.collisionbox = p.selectionbox = m_box;
-		p.automatic_rotate = M_PI * 0.5f * 0.2f / size;
-		p.wield_item = m_item;
-		const u8 light = name == "unknown" ? 0 : env.getGameDef()->ndef()->get(name).light_source;
-		p.glow = (s8)std::floor(light / 2.0f + 0.5f);
-		p.infotext = stack.getDescription(idef);
-		self.notifyObjectPropertiesModified();
-	}
-
-private:
-	void remove(EntitySAO &self)
-	{
-		m_item.clear();
-		self.markForRemoval();
-	}
-
-	void physics(EntitySAO &self, bool on)
-	{
-		if (m_physical == on)
-			return;
-		m_physical = on;
-		self.accessObjectProperties()->physical = on;
-		self.notifyObjectPropertiesModified();
-		self.setVelocity(v3f(0, 0, 0));
-		self.setAcceleration(on ? v3f(0, -gravity(), 0) : v3f(0, 0, 0));
-	}
-
-	// Others of its kind lying within a node join it while there's room in the stack.
-	void merge(EntitySAO &self)
-	{
-		ServerEnvironment &env = *self.getEnv();
-		IItemDefManager *idef = env.getGameDef()->getItemDefManager();
-		ItemStack own;
-		own.deSerialize(m_item, idef);
-		if (own.freeSpace(idef) == 0)
-			return;
-		std::vector<ServerActiveObject *> near;
-		env.getObjectsInsideRadius(near, self.getBasePosition(), 1.0f * BS, [&](ServerActiveObject *obj) {
-			return obj != &self && !obj->isGone() && obj->getType() == ACTIVEOBJECT_TYPE_LUAENTITY;
-		});
-		for (ServerActiveObject *obj : near) {
-			auto *other = static_cast<EntitySAO *>(obj);
-			auto *it = dynamic_cast<Item *>(other->kind());
-			if (!it || it->m_item.empty())
-				continue;
-			ItemStack theirs;
-			theirs.deSerialize(it->m_item, idef);
-			if (!own.stacksWith(theirs) || own.count + theirs.count > own.getStackMax(idef))
-				continue;
-			v3f at = other->getBasePosition();
-			at.Y += (float)theirs.count / own.getStackMax(idef) * 0.15f * BS;
-			self.moveTo(at, false);
-			m_age = 0; // as if new
-			own.count += theirs.count;
-			set(self, own.getItemString());
-			it->remove(*other);
-			if (own.freeSpace(idef) == 0)
-				return;
-		}
-	}
-
-	std::string m_item;
-	float m_age = 0;
-	bool m_moving = true, m_physical = true;
-	aabb3f m_box = aabb3f(-0.3f, -0.3f, -0.3f, 0.3f, 0.3f, 0.3f);
-	std::optional<v3f> m_force_out;
-	v3s16 m_force_out_start;
-};
 
 // A block falling. It lands as the block where it comes to rest, or as items when it
 // can't (it lands on the edge of something, or on what won't give way).
@@ -565,8 +287,8 @@ std::unique_ptr<EntityKind> entityKind(const std::string &name)
 {
 	if (auto it = probeKinds().find(name); it != probeKinds().end())
 		return it->second();
-	if (name == ITEM)
-		return std::make_unique<Item>();
+	if (name == dropped::KIND)
+		return dropped::make();
 	if (name == FALLING)
 		return std::make_unique<Falling>();
 	if (name == "core:piece" || name == "tf_world:piece") // (machines saved before)
@@ -574,21 +296,6 @@ std::unique_ptr<EntityKind> entityKind(const std::string &name)
 	if (name == arms::Throws::KIND) // a grenade thrown (sprint 154)
 		return arms::Throws::thrown();
 	return nullptr;
-}
-
-EntitySAO *spawnItem(ServerEnvironment &env, v3f pos, const ItemStack &stack)
-{
-	if (stack.empty())
-		return nullptr;
-	auto obj = std::make_unique<EntitySAO>(&env, pos * BS, ITEM, "");
-	EntitySAO *out = obj.get();
-	if (env.addActiveObject(std::move(obj)) == 0)
-		return nullptr;
-	auto *item = dynamic_cast<Item *>(out->kind());
-	if (!item)
-		throw BaseException("spawnItem: the item entity isn't an item");
-	item->set(*out, stack.getItemString());
-	return out;
 }
 
 bool spawnFalling(ServerEnvironment &env, v3s16 p, MapNode n)

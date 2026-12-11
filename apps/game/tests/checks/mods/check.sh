@@ -52,7 +52,7 @@ expect() {
 	fi
 }
 expect "mods load in dependency order, sharing exports (hello's code reading hello's settings)"  "\[@check/greeter\] CHECK greeter loaded: Hello, check\."
-expect "blocks are registered"                           "mods: 2 blocks and 0 items from"
+expect "blocks and items are registered"                 "mods: 2 blocks and 1 items from"
 expect "a mod reads the server's settings and its defaults" "\[@check/hello\] CHECK settings @check/hello Hello loud=true"
 expect "each mod's mod is its own, wherever it's called from" "\[@check/greeter\] CHECK greeter is @check/greeter"
 expect "timers run in game time"                         "CHECK after 1\.[0-9] ticks=2 players=0"
@@ -68,6 +68,7 @@ expect "a command typed reaches its mod, its args parsed" "\[@check/hello\] CHEC
 expect "a command typed wrong is answered with its usage"  "\[@check/hello\] n is a whole number, not x\. Usage: /check <n> <text>"
 expect "commands answer after a restart"                  "\[@check/hello\] CHECK command from console: 2 again"
 expect "a skip moves game time on, and settles"            "\[@check/hello\] CHECK skipped 36[0-9][0-9]"
+if grep -qE "ART_NOT_BAKED|art isn't baked|baked it once" "$work/log.txt"; then echo "  FAIL  a boot found art not baked"; failed=1; fi
 if grep -q "their content changed" "$work/log.txt"; then echo "  FAIL  a restart declared different content"; failed=1; fi
 if pgrep -f "terra runtime $work" > /dev/null; then echo "  FAIL  the sidecar outlived the server"; failed=1; fi
 

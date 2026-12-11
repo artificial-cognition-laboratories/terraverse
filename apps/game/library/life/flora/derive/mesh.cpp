@@ -5,6 +5,7 @@
 #include "library/life/flora/derive/beams.h"
 #include "library/life/flora/derive/bones.h"
 #include "library/life/flora/derive/shell.h"
+#include "library/life/flora/derive/shade.h"
 #include <algorithm>
 #include <optional>
 #include <cmath>
@@ -332,7 +333,10 @@ void Builder::voxels()
 {
 	Grid grid = laidOut();
 	m_mesh.leaf_grain = grid.grain;
-	const std::vector<Quad> quads = facesOf(grid);
+	std::vector<Quad> quads = facesOf(grid);
+	// (as facesOf lays them: a cell 1/grain blocks, cell 0's middle at the foot's x and z)
+	const float size = 1.f / grid.grain;
+	shade::apply(quads, { /*cells*/ grid.cells, /*size*/ size, /*origin*/ { -0.5f * size, 0, -0.5f * size } });
 	m_mesh.quads.insert(m_mesh.quads.end(), quads.begin(), quads.end());
 }
 

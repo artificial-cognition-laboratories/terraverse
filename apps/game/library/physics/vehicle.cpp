@@ -119,7 +119,7 @@ Vehicle::Vehicle(const Opts &opts) : o(opts)
 	if (driven() > 0) {
 		// a push at the ground lifts the end it goes toward once it's the weight × (how far the middle
 		// of its mass is from the wheels it'd tip over) / (how high that is)
-		constexpr float SHARE = 0.5f; // of that: its springs let it squat, and the mass is higher and further back then
+		constexpr float SHARE = 0.8f; // of that: its springs let it squat, and the mass is higher and further back then
 		const Vec3 mass = m_vehicle->GetVehicleBody()->GetShape()->GetCenterOfMass();
 		float low = INFINITY, front = -INFINITY, back = INFINITY;
 		for (size_t i = 0; i < m_corners.size(); i++) {
@@ -201,24 +201,68 @@ void Vehicle::control()
 	if (m_keys.forward != 0)
 		o.system.GetBodyInterfaceNoLock().ResetSleepTimer(o.bodies[0]);
 	float push = m_powertrain->step(now.throttle, rim, (float)STEP);
-	push = std::clamp(push, -m_lifts[1], m_lifts[0]) / driven();
-	// the same to each, as a differential shares it: as the one that holds least can take (one in the air's left out)
-	float weakest = INFINITY;
-	for (size_t i = 0; i < m_corners.size(); i++)
-		if (o.assembly.wheels[i].driven && m_vehicle->GetWheel((uint)i)->HasContact())
-			weakest = std::min(weakest, holds(i));
+	// What lifts an end is pushing harder than the slope holds it back: climbing steadily
+	// lifts nothing. So on a slope the most it's pushed is gravity's pull down it, and the
+	// flat's most on top, less as the slope leans its weight off its wheels (a buggy that
+	// could have topped 30° was held to under half its weight).
+	const float rise = slope(); // sine of its way up the ground
+	const float level = std::sqrt(std::max(0.f, 1 - rise * rise)), weight = o.mass * 9.81f;
+	push = std::clamp(push, -(m_lifts[1] * level + weight * std::max(0.f, -rise)),
+			m_lifts[0] * level + weight * std::max(0.f, rise)) / driven();
+	// shared as an open differential on each axle shares it: the same to each wheel, as much as
+	// the one of its axle that holds least can take (one in the air's left out). Each axle its
+	// own, so a light front climbing never holds back the back; open, so a turn's unloaded
+	// inner wheels keep it from being pushed round (shared all round, a strong one spun)
+	if (now.handbrake > 0)
+		return;
+	std::vector<float> most(m_corners.size(), 0.f);
 	for (size_t i = 0; i < m_corners.size(); i++) {
-		const Wheel &w = o.assembly.wheels[i];
-		if (!w.driven || now.handbrake > 0)
+		if (!o.assembly.wheels[i].driven)
 			continue;
-		// eased off as its tyre begins to slide the way it's pushed, and never past what it holds
+		// eased off as its tyre begins to slide the way it's pushed, and never past what its grip
+		// has left after holding the turn (a tyre cornering hard has little to push with)
 		constexpr float CREEP = 0.3f; // m/s: at a crawl a share of its pace is nothing
 		const Slide s = slide(i);
 		const float let = std::max(CREEP, o.assembly.slip * std::fabs(s.pace));
-		const float most = std::min(holds(i), weakest) * (0.85f + o.assembly.slip) * std::clamp(2 - s.by * std::copysign(1.f, push) / let, 0.f, 1.f);
-		wheel(i).SetAngularVelocity(wheel(i).GetAngularVelocity() +
-				std::clamp(push, -most, most) * w.radius * (float)STEP / inertia(wheel(i)));
+		const float turning = std::fabs(wheel(i).GetLateralLambda()) / (float)STEP, grip = holds(i);
+		most[i] = std::sqrt(std::max(0.f, grip * grip - turning * turning));
+		most[i] *= (0.85f + o.assembly.slip) * std::clamp(2 - s.by * std::copysign(1.f, push) / let, 0.f, 1.f);
 	}
+	for (size_t i = 0; i < m_corners.size(); i++) {
+		if (!o.assembly.wheels[i].driven)
+			continue;
+		float axle = most[i]; // the least of its axle's on the ground
+		for (size_t k = 0; k < m_corners.size(); k++)
+			if (o.assembly.wheels[k].driven && std::fabs(m_corners[k].ahead - m_corners[i].ahead) < 0.1f &&
+					m_vehicle->GetWheel((uint)k)->HasContact())
+				axle = std::min(axle, most[k]);
+		wheel(i).SetAngularVelocity(wheel(i).GetAngularVelocity() +
+				std::clamp(push, -axle, axle) * o.assembly.wheels[i].radius * (float)STEP / inertia(wheel(i)));
+	}
+}
+
+float Vehicle::slope() const
+{
+	// the ground's, between where its front and back wheels touch it: not the body's pitch,
+	// which its springs dip under braking, nor the contacts' normals, which tip with a tyre
+	// sliding sideways in a hard turn
+	RVec3 ends[2] = { RVec3::sZero(), RVec3::sZero() };
+	int touching[2] = { 0, 0 };
+	float middle = 0;
+	for (const Corner &c : m_corners)
+		middle += c.ahead / m_corners.size();
+	for (size_t i = 0; i < m_corners.size(); i++) {
+		const JPH::Wheel &w = *m_vehicle->GetWheel((uint)i);
+		if (!w.HasContact())
+			continue;
+		const int end = m_corners[i].ahead >= middle ? 0 : 1;
+		ends[end] += w.GetContactPosition();
+		touching[end]++;
+	}
+	if (!touching[0] || !touching[1])
+		return 0; // an end in the air: nothing to say
+	const Vec3 along(ends[0] / touching[0] - ends[1] / touching[1]);
+	return along.LengthSq() < 1e-6f ? 0 : along.Normalized().Dot(m_vehicle->GetWorldUp());
 }
 
 float Vehicle::holds(size_t i) const

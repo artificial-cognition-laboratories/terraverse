@@ -1,4 +1,5 @@
 import type { Material } from "../art/material"
+import { key } from "../key"
 import { bounds, vec, type Bounds, type Turn, type V3 } from "./vec"
 
 /** What a shape says about a point: how far to its surface (negative inside), what's there, and where in that part's own frame. */
@@ -10,6 +11,8 @@ export type Node = {
     readonly bounds: Bounds
     /** Outside its bounds, its `d` is at least this share of how far they are (1: a true distance). */
     readonly least: number
+    /** What it is (key.ts): its kind, its values and its parts' keys. What's drawn of it is found by this. */
+    readonly key: string
 }
 
 /**
@@ -28,6 +31,7 @@ export const node = {
             },
             bounds: placed(bounds.of([vec.scale(half, -1), half], 0), o.at, o.turn),
             least: 1,
+            key: key("box", { ...o, mat: o.mat.key }),
         }
     },
 
@@ -44,6 +48,7 @@ export const node = {
             },
             bounds: bounds.of([o.from, o.to], Math.max(o.r, o.r2)),
             least: 0.95,
+            key: key("capsule", { ...o, mat: o.mat.key }),
         }
     },
 
@@ -56,11 +61,12 @@ export const node = {
             },
             bounds: bounds.of([o.at], Math.hypot(o.r, o.h / 2)),
             least: 1,
+            key: key("cylinder", { ...o, mat: o.mat.key }),
         }
     },
 
     sphere(o: { at: V3; r: number; mat: Material }): Node {
-        return { sdf: (p) => ({ d: vec.len(vec.sub(p, o.at)) - o.r, mat: o.mat, local: vec.sub(p, o.at) }), bounds: bounds.of([o.at], o.r), least: 1 }
+        return { sdf: (p) => ({ d: vec.len(vec.sub(p, o.at)) - o.r, mat: o.mat, local: vec.sub(p, o.at) }), bounds: bounds.of([o.at], o.r), least: 1, key: key("sphere", { ...o, mat: o.mat.key }) }
     },
 
     /** A bar bent round a centre in x,y from one angle to another (degrees, 0 right, 90 up), thinning toward both ends. */
@@ -86,6 +92,7 @@ export const node = {
                 return vec.add(o.at, [Math.cos(a) * o.radius, Math.sin(a) * o.radius, 0])
             }), o.r * Math.max(1, o.depth)),
             least: 0.8 * Math.min(1, o.depth),
+            key: key("arc", { ...o, mat: o.mat.key }),
         }
     },
 
@@ -110,6 +117,7 @@ export const node = {
             },
             bounds: { lo: [box.lo[0], box.lo[1], o.z - o.depth / 2], hi: [box.hi[0], box.hi[1], o.z + o.depth / 2] },
             least: 1,
+            key: key("prism", { ...o, mat: o.mat.key }),
         }
     },
 
@@ -128,6 +136,7 @@ export const node = {
             },
             bounds: parts.map(n => n.bounds).reduce(bounds.merge),
             least: Math.min(...parts.map(n => n.least)),
+            key: key("union", parts.map(n => n.key)),
         }
     },
 
@@ -146,6 +155,7 @@ export const node = {
             },
             bounds: grow(parts.map(n => n.bounds).reduce(bounds.merge), k),
             least: Math.min(...parts.map(n => n.least)),
+            key: key("blend", { k: k, parts: parts.map(n => n.key) }),
         }
     },
 
@@ -158,6 +168,7 @@ export const node = {
             },
             bounds: a.bounds,
             least: a.least,
+            key: key("cut", [a.key, b.key]),
         }
     },
 
@@ -170,15 +181,16 @@ export const node = {
             },
             bounds: bounds.overlap(a.bounds, b.bounds),
             least: 0,   // (its box is tighter than either's distance knows)
+            key: key("and", [a.key, b.key]),
         }
     },
 
     turn(n: Node, turn: Turn, about: V3): Node {
-        return { sdf: (p) => n.sdf(vec.add(vec.into(p, about, turn), about)), bounds: placed(shift(n.bounds, vec.scale(about, -1)), about, turn), least: n.least }
+        return { sdf: (p) => n.sdf(vec.add(vec.into(p, about, turn), about)), bounds: placed(shift(n.bounds, vec.scale(about, -1)), about, turn), least: n.least, key: key("turn", { n: n.key, turn: turn, about: about }) }
     },
 
     move(n: Node, by: V3): Node {
-        return { sdf: (p) => n.sdf(vec.sub(p, by)), bounds: shift(n.bounds, by), least: n.least }
+        return { sdf: (p) => n.sdf(vec.sub(p, by)), bounds: shift(n.bounds, by), least: n.least, key: key("move", { n: n.key, by: by }) }
     },
 
     /** k times the size about the origin: a model of it (sprint 143: a machine too big to hold). */
@@ -190,6 +202,7 @@ export const node = {
             },
             bounds: { lo: vec.scale(n.bounds.lo, k), hi: vec.scale(n.bounds.hi, k) },
             least: n.least * k,
+            key: key("scale", { n: n.key, k: k }),
         }
     },
 }

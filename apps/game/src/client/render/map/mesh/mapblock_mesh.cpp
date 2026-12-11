@@ -782,6 +782,11 @@ video::SColor encode_light(LightPair light, u8 emissive_light)
 	// Get components
 	u32 day = light.lightDay;
 	u32 night = light.lightNight;
+	// Terraverse (sprint 159): the day's light is how open a place is to the sky (it falls a level a node from the
+	// sky's: under a canopy, in a crown, into a crease or a cave's mouth), but the light curve was made for lamps and
+	// keeps 14 at 92%, 13 at 84%: the shade under a tree read as open ground. The sky's goes as the square of it
+	// (14: 84%, 13: 70%, 12: 59%), a corner's occlusion with it; a lamp's (the night bank) as the curve has it.
+	day = day * day / 255;
 	// Add emissive light, multiplied by the magical number 2.5
 	night += (emissive_light * 5) / 2;
 	if (night > 255)

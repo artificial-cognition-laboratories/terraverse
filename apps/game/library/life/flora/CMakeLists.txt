@@ -14,6 +14,7 @@ set(flora_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/derive/beams.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/derive/mesh.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/derive/shell.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/derive/shade.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/derive/bones.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bend/bend.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/forest/forest.cpp

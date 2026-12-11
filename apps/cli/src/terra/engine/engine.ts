@@ -38,6 +38,10 @@ export type EngineUniverse =
         /** Its own server folder, prepared; null runs the game's, as the game does. */
         server: PreparedServer | null
     }
+    | {
+        /** A world the player has, opened as the game opens it: its own server folder as last prepared, never again. */
+        resumed: SavedWorld
+    }
 
 /** One running engine. */
 export type EngineProcess = {
@@ -176,11 +180,14 @@ export type EngineT = ReturnType<typeof Engine>
 function universe(e: EngineUniverse): string[] {
     if ("code" in e) return ["--world-code", e.code]
     if ("saved" in e) return ["--world", e.saved.path, ...(e.server ? ["--server-folder", e.server.root] : [])]
+    if ("resumed" in e) return ["--world", e.resumed.path, ...(e.resumed.server ? ["--server-folder", e.resumed.server] : [])]
     return ["--world", e.world, "--world-code", e.server.config.system, "--server-folder", e.server.root]
 }
 
 /** A server's running/ record: what the game lists it as. */
 function recorded(e: Exclude<EngineUniverse, { code: string }>): { title: string; mods: string[]; server: string } {
     if ("saved" in e) return { title: e.saved.title, mods: e.server ? e.server.mods.map(m => m.name) : [], server: e.saved.path }
+    // its mods are whatever it was last prepared with: unread, as the game leaves them
+    if ("resumed" in e) return { title: e.resumed.title, mods: [], server: e.resumed.path }
     return { title: e.server.title, mods: e.server.mods.map(m => m.name), server: e.server.root }
 }

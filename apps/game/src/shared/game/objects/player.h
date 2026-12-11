@@ -152,9 +152,7 @@ enum CameraMode : int {
 	// not a mode. indicates that any may be used.
 	CAMERA_MODE_ANY = 0,
 	CAMERA_MODE_FIRST,
-	CAMERA_MODE_THIRD,
-	CAMERA_MODE_THIRD_FRONT,
-	CAMERA_MODE_SHOULDER, // Terraverse: behind and beside the head, aimed by the crosshair
+	CAMERA_MODE_SHOULDER, // Terraverse: behind and beside the head, aimed by the crosshair (the only other view)
 
 	CameraMode_END // Dummy for validity check
 };

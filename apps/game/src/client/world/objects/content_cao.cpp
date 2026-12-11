@@ -1300,6 +1300,9 @@ void GenericCAO::updateNodePos()
 
 void GenericCAO::setPosed(std::optional<std::pair<v3f, v3f>> posed)
 {
+	// (let go, it's drawn from what it's sent next: not from before, behind where it was put)
+	if (m_posed && !posed)
+		m_poses.clear();
 	m_posed = posed;
 }
 
@@ -1485,6 +1488,12 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 			m_group_t = std::min(1.f, m_group_t + dtime / m_group_interval);
 			poseGroups();
 		}
+		// Terraverse: a machine where its poses put it now (sprint 156: pose_buffer.h)
+		if (m_machine && !m_poses.empty()) {
+			const auto [at, turn] = m_poses.at(porting::getTimeMs() / 1000.0);
+			pos_translator.init(at);
+			rot_translator.init(turn);
+		}
 		// Terraverse: carried or held here, it's where this client says,
 		// each frame (the server's word comes late and stepped)
 		if (m_posed) {
@@ -1582,11 +1591,13 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 					back.transformVect(contacts.seat.up);
 				}
 				// a click's a punch, the other a kick, each press one (till building's a mode of its own, it digs
-				// and places too)
+				// and places too); a tool that's swung swings as long as it's held, one after another (sprint 155)
 				const PlayerControl &held = env->getLocalPlayer()->control;
 				ItemStack in_hand;
 				env->getLocalPlayer()->getWieldedItem(&in_hand, nullptr);
-				if (held.dig && !m_was_dig && m_held->punches(in_hand.name))
+				if (held.dig && m_held->swings(in_hand.name))
+					contacts.strike = m_figure->posing().moves().striking() ? 0 : 3;
+				else if (held.dig && !m_was_dig && m_held->punches(in_hand.name))
 					contacts.strike = 1;
 				else if (held.place && !m_was_place)
 					contacts.strike = 2;
@@ -2180,6 +2191,13 @@ void GenericCAO::processMessage(const std::string &data)
 
 		if(getParent() != NULL) // Just in case
 			return;
+
+		// Terraverse: a machine's drawn from the poses it's sent, a moment behind (sprint 156)
+		if (m_machine) {
+			if (!do_interpolate)
+				m_poses.clear();
+			m_poses.heard(m_position, m_rotation, m_velocity, porting::getTimeMs() / 1000.0);
+		}
 
 		if(do_interpolate)
 		{

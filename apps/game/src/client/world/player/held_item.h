@@ -26,8 +26,10 @@ public:
 	// Hold this item ("" for nothing). The same again changes nothing.
 	void set(const std::string &item);
 	// Whether a click with this in the hand is a punch: not with a thing that has a shape,
-	// which swings (TEMP(2026-11-29): no swing yet, so nothing moves) rather than boxes.
+	// which swings (TEMP(2026-11-29): only an axe has a swing yet, so the rest don't move) rather than boxes.
 	bool punches(const std::string &item) const;
+	// Whether this in the hand is swung, while the button's held: a tool of a form there's a swing for (sprint 155).
+	bool swings(const std::string &item) const;
 
 private:
 	const voxels::Voxels *shapeOf(const std::string &item) const;

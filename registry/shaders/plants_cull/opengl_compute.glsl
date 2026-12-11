@@ -8,7 +8,8 @@
 //   3. each plant chosen: its instance written into each of its buffers' commands.
 // Crowns keep to a budget (sprint 140): pass 1 tallies what the crowns in view would cost at their own detail and one
 // and two coarser; pass 2 picks how many coarser next frame's are drawn (load[3]), so a dense wood costs no frames.
-// The CPU says only where the plants are, which meshes there are, and where each block is drawn.
+// The CPU says only where the plants are, which meshes there are, and where each block is drawn. Run once a look
+// (plants::Cull): the eye's, and the sun's for the shadow map (sprint 160), each with its own commands and instances.
 layout(local_size_x = 64) in;
 
 struct Plant
@@ -44,7 +45,9 @@ layout(location = 0) uniform vec4 params[10];
 // 1: the eye (scene, BS), how far small plants are drawn (nodes)
 // 2: the sight's pixels over its scale, how far crowns are drawn (nodes), BS, the instances' room
 // 3–8: the view's planes (normal, distance), out of it where above a ball's radius
-// 9: whether the meshes wanted are asked this frame (Wanted written), the species, the crowns' budget (indices)
+// 9: whether the meshes wanted are asked this frame (Wanted written), the species, the crowns' budget (indices), the
+//    finest detail drawn (0: as near as it's wanted; the sun's look for shadows, 2: no finer than 4 voxels a node,
+//    sprint 160)
 
 const float BS = 10.0;
 const uint NONE = 0xFFFFFFFFu;
@@ -81,6 +84,7 @@ void choose(uint i)
 		return;
 	int exponent = int(ceil(log2(params[2].x * max(away, 1e-3))));
 	int coarser = crown ? int(load[3]) : 0;
+	int least = int(params[9].w);
 	// what it wants, in view or not (turned to, it's there): its detail's nearest asked for (positive floats' bits
 	// order as they do)
 	if (params[9].x > 0.5)
@@ -98,7 +102,7 @@ void choose(uint i)
 			if (m != NONE)
 				atomicAdd(load[k], cost(m));
 		}
-	uint mesh = s.mesh[clamp(exponent + 4 + coarser, 0, 4)];
+	uint mesh = s.mesh[clamp(max(exponent + 4 + coarser, least), 0, 4)];
 	if (mesh == NONE)
 		return;
 	bool mirrored = (p.flags & 1u) != 0u;

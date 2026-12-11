@@ -604,11 +604,15 @@ void Moves::strike(Strike which)
 
 void Moves::start(Strike which)
 {
-	const int k = which == Strike::KICK;
-	m_side = m_next[k];
-	m_next[k] = 1 - m_side;
-	static const char *const CLIPS[2][2] = { { "punch_right", "punch_left" }, { "kick_right", "kick_left" } };
 	m_catalogue = m_library.current();
+	// each strike's clips, by the side it's thrown with: a swing's two-handed, led by its right
+	static const char *const CLIPS[3][2] = { { "punch_right", "punch_left" }, { "kick_right", "kick_left" }, { "chop", "chop" } };
+	if (which == Strike::SWING && !m_catalogue->hasClip("chop"))
+		which = Strike::PUNCH;
+	const int k = (int)which;
+	m_side = which == Strike::SWING ? 0 : m_next[k];
+	if (which != Strike::SWING)
+		m_next[k] = 1 - m_side;
 	m_role = CLIPS[k][m_side];
 	m_leap = false;
 	m_whole = false;
@@ -729,7 +733,7 @@ Bones Moves::step(float dt, const Bones &asked, bool airborne, float up, float a
 	Bones out = blend(asked, b, m_share);
 	// a punch going about: its legs, and the hips they turn under it, as they're going, from whenever it goes
 	constexpr float LEGS_FOLLOW = 8; // /s
-	const float legs = m_strike == Strike::PUNCH && m_part == Part::STRIKE && going ? 0.f : 1.f;
+	const float legs = m_strike != Strike::KICK && m_part == Part::STRIKE && going ? 0.f : 1.f;
 	m_legs += (legs - m_legs) * std::min(1.f, LEGS_FOLLOW * dt);
 	if (m_part == Part::STRIKE || m_legs < 1) {
 		out.lower = blend(asked.lower, out.lower, m_legs);
@@ -743,7 +747,7 @@ Bones Moves::step(float dt, const Bones &asked, bool airborne, float up, float a
 		m_landing = false;
 		const core::matrix4 lower = out.lower.matrix();
 		v3f end;
-		if (m_strike == Strike::PUNCH) {
+		if (m_strike != Strike::KICK) {
 			end = v3f(0, -FOREARM * S, 0);
 			(lower * out.hips.matrix() * out.chest.matrix() * out.upper[m_side].matrix() * out.fore[m_side].matrix()).transformVect(end);
 		} else {

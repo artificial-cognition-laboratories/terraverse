@@ -20,6 +20,8 @@ class ShadowUniformSetter : public IShaderUniformSetter
 	CachedPixelShaderSetting<f32> m_shadowfar{"f_shadowfar"};
 	CachedPixelShaderSetting<f32, 4> m_camera_pos{"CameraPos"};
 	CachedPixelShaderSetting<s32> m_shadow_texture{"ShadowMapSampler"};
+	CachedPixelShaderSetting<s32> m_canopy_texture{"canopyMap"};       // Terraverse (sprint 162)
+	CachedPixelShaderSetting<f32, 4> m_canopy_place{"canopyPlace"};
 	CachedVertexShaderSetting<f32>
 		m_perspective_bias0_vertex{"xyPerspectiveBias0"};
 	CachedPixelShaderSetting<f32>
@@ -61,13 +63,16 @@ public:
 	v3f CameraPos;
 
 private:
-	CachedVertexShaderSetting<f32, 16> m_light_mvp_setting{"LightMVP"};
-	CachedVertexShaderSetting<f32> m_map_resolution_setting{"MapResolution"};
-	CachedVertexShaderSetting<f32> m_max_far_setting{"MaxFar"};
-	CachedPixelShaderSetting<s32>
+	// Terraverse (sprint 161): never cached. One setter serves several programs (a depth shader and its instanced
+	// twin, ShaderSource::instanced), and GL keeps uniforms per program: cached, the twin drawn just after the
+	// original was never sent the light's matrix, kept zeros, and the plants cast nothing.
+	CachedVertexShaderSetting<f32, 16, false> m_light_mvp_setting{"LightMVP"};
+	CachedVertexShaderSetting<f32, 1, false> m_map_resolution_setting{"MapResolution"};
+	CachedVertexShaderSetting<f32, 1, false> m_max_far_setting{"MaxFar"};
+	CachedPixelShaderSetting<s32, 1, false>
 		m_color_map_sampler_setting{"ColorMapSampler"};
-	CachedVertexShaderSetting<f32> m_perspective_bias0{"xyPerspectiveBias0"};
-	CachedVertexShaderSetting<f32> m_perspective_bias1{"xyPerspectiveBias1"};
-	CachedVertexShaderSetting<f32> m_perspective_zbias{"zPerspectiveBias"};
-	CachedVertexShaderSetting<f32, 4> m_cam_pos_setting{"CameraPos"};
+	CachedVertexShaderSetting<f32, 1, false> m_perspective_bias0{"xyPerspectiveBias0"};
+	CachedVertexShaderSetting<f32, 1, false> m_perspective_bias1{"xyPerspectiveBias1"};
+	CachedVertexShaderSetting<f32, 1, false> m_perspective_zbias{"zPerspectiveBias"};
+	CachedVertexShaderSetting<f32, 4, false> m_cam_pos_setting{"CameraPos"};
 };

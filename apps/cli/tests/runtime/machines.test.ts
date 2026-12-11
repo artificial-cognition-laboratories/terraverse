@@ -12,7 +12,7 @@ function setup() {
     const mod: ManifestMod = { name: "@t/cars", prefix: "cars", version: "1.0.0", root: root, server: null, settings: {} }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
-    const content = Content({ running: running, channel: channel })
+    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null } })
     const steel = content.art.material({ matter: "steel", base: ["#444", "#888"] })
     const box = (at: number[], size: number[]) => content.shape.box({ at: at, size: size, material: steel })
     return { content: content, box: box, loading: <T>(fn: () => T) => running.load(mod, async () => fn()) }

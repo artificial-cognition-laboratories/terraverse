@@ -2,9 +2,10 @@
 import { defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue"
 import Corner from "../account/Corner.vue"
 import Friends from "../friends/Friends.vue"
+import { BridgeError } from "../bridge/index.ts"
 import { useBridge } from "../bridge/use.ts"
 import PixelIcon from "../game/PixelIcon.vue"
-import { IconTile, Progress, Spinner } from "../kit/index.ts"
+import { IconTile, onEscape, Progress, Spinner } from "../kit/index.ts"
 import Attributions from "./Attributions.vue"
 import CreateWorld from "./create/CreateWorld.vue"
 import Home from "./Home.vue"
@@ -16,16 +17,14 @@ import { SHOT, type Screen } from "./screens.ts"
 import type { Loading, PlanetariumShot, SystemWire, UpdateCheck } from "../bridge/index.ts"
 import WorldSelect from "./WorldSelect.vue"
 import { useStore } from "../game/store.ts"
-import { useMenuMusic } from "./music.ts"
 import { PendingJoin } from "./pendingJoin.ts"
 
 // the wiki brings three.js: loaded when first opened
 const WikiScreen = defineAsyncComponent(() => import("../wiki/WikiScreen.vue"))
 
 // entering: a world on its way (src/shell/entering.h): Play shows it; any other screen (a world entered from the command line) has it in a corner
-const props = withDefaults(defineProps<{ error: string | null; entering?: Loading | null; playMusic?: boolean }>(), { entering: null, playMusic: true })
+const props = withDefaults(defineProps<{ error: string | null; entering?: Loading | null }>(), { entering: null })
 defineEmits<{ dismiss: [] }>()
-useMenuMusic(props.playMusic)
 
 const store = useStore()
 const friends = ref(false)
@@ -45,9 +44,13 @@ if (store.hop) {
 // a world that wasn't entered: the menu's host is new, and has none of what it was told
 watch(() => store.mode, (mode, was) => { if (mode === "menu" && was === "entering") void scene(SHOT[screen.value]) })
 onBeforeUnmount(() => scene(null))
-// null until the engine answers; a failed check still names the running version
+// null until the engine answers; a failed check still names the running version. Asked only
+// once the menu is really up: going straight into a world (--go) passes through here with no
+// menu host to answer it
 const update = ref<UpdateCheck | null>(null)
-bridge.send("update.check", {}).then(answer => { update.value = answer })
+watch(() => store.mode, (mode) => {
+    if (mode === "menu" && !update.value) void bridge.send("update.check", {}).then(answer => { update.value = answer })
+}, { immediate: true })
 const REPO = "https://github.com/artificial-cognition-laboratories/terraverse"
 
 // the system a new world's draft starts from: the engine's, asked once
@@ -67,6 +70,7 @@ async function create() {
     screen.value = "create"
 }
 function go(next: Screen) {
+    if (props.entering) return back(next)
     if (next === "create") {
         seedCode.value = null
         return void create()
@@ -74,6 +78,25 @@ function go(next: Screen) {
     if (next !== "library") libraryOpen.value = null
     screen.value = next
 }
+// A world on its way: leaving its screen stops it (entering.cancel), and once the menu's back (its verbs
+// answered again: shell/bridge/menu.cpp) the screen asked for opens. Refused: it got there first.
+const after = ref<Screen | null>(null)
+function back(next: Screen) {
+    after.value = next
+    bridge.send("entering.cancel", {}).catch((error) => {
+        after.value = null
+        if (!(error instanceof BridgeError && error.refused)) console.error("entering.cancel", error)
+    })
+}
+watch(() => store.mode, (mode) => {
+    if (mode !== "menu" || after.value === null) return
+    const next = after.value
+    after.value = null
+    go(next)
+})
+// (the other screens leave on Esc themselves)
+onEscape(() => { if (props.entering && screen.value === "home") back("home") })
+
 // asked for from the popover (a friend's page, your account): the library opens on it
 const libraryOpen = ref<LibraryOpen | null>(null)
 function openLibrary(to: LibraryOpen) {
@@ -94,8 +117,8 @@ const CREDITS_ICON = {
 </script>
 
 <template>
-    <!-- a world on its way: nothing here answers till it is, or isn't -->
-    <main class="menu" :inert="entering !== null">
+    <!-- a world on its way: the screen stays live, and leaving it stops it (back) -->
+    <main class="menu">
         <div v-if="homeProblem" class="error" role="alert">
             <span><strong>Can't start a world:</strong> {{ homeProblem }}</span>
             <button @click="homeProblem = null">✕</button>
@@ -110,20 +133,21 @@ const CREDITS_ICON = {
 
         <Home v-if="screen === 'home'" @go="go" />
         <WorldSelect v-else-if="screen === 'worlds'" :entering="entering" :error="error" @go="go" @dismiss="$emit('dismiss')" />
-        <CreateWorld v-else-if="screen === 'create' && home" :initial-code="seedCode" :home="home" @go="go" />
+        <CreateWorld v-else-if="screen === 'create' && home" :initial-code="seedCode" :home="home" :entering="entering !== null" @go="go" />
         <Settings v-else-if="screen === 'settings'" @go="go" />
         <Library v-else-if="screen === 'library'" :open="libraryOpen" @close="go('home')" />
         <Online v-else-if="screen === 'online'" @close="go('home')" />
         <Attributions v-else-if="screen === 'attributions'" @go="go" />
-        <WikiScreen v-else-if="screen === 'wiki'" place="menu" @close="screen = 'home'" />
+        <WikiScreen v-else-if="screen === 'wiki'" place="menu" @close="go('home')" />
 
         <!-- the home screen's corners -->
         <div v-if="screen === 'home'" class="corners">
-            <Corner :account="store.account" :social="store.social" @open="friends = !friends" />
-            <Friends v-if="friends" :account="store.account" :social="store.social" @close="friends = false" @library="openLibrary" />
+            <!-- (joining a friend is the menu's to answer: not while a world's on its way) -->
+            <Corner :account="store.account" :social="store.social" :inert="entering !== null" @open="friends = !friends" />
+            <Friends v-if="friends && entering === null" :account="store.account" :social="store.social" @close="friends = false" @library="openLibrary" />
             <!-- the workshop: places to see the engine's building blocks and mechanics -->
             <nav class="tools" aria-label="Workshop">
-                <IconTile label="Wiki — what everything is made of, and how it behaves" side="left" @click="screen = 'wiki'">
+                <IconTile label="Wiki — what everything is made of, and how it behaves" side="left" @click="go('wiki')">
                     <PixelIcon :rows="WIKI_ICON.rows" :palette="WIKI_ICON.palette" style="--u: 3px" />
                 </IconTile>
                 <IconTile label="Terraverse on GitHub" side="left" @click="bridge.send('open', { url: REPO })">
@@ -131,7 +155,7 @@ const CREDITS_ICON = {
                         <path fill="currentColor" d="M8 1a7 7 0 0 0-2.21 13.64c.35.06.48-.15.48-.34v-1.19c-1.96.42-2.37-.83-2.37-.83-.32-.81-.78-1.03-.78-1.03-.64-.44.05-.43.05-.43.71.05 1.08.73 1.08.73.63 1.07 1.65.76 2.05.58.06-.46.25-.76.45-.93-1.56-.18-3.2-.78-3.2-3.48 0-.77.27-1.4.72-1.9-.07-.18-.31-.9.07-1.87 0 0 .59-.19 1.93.73A6.7 6.7 0 0 1 8 4.45c.59 0 1.18.08 1.73.23 1.34-.92 1.93-.73 1.93-.73.38.97.14 1.69.07 1.87.45.5.72 1.13.72 1.9 0 2.71-1.64 3.3-3.2 3.47.25.22.48.64.48 1.29v1.82c0 .19.13.4.48.34A7 7 0 0 0 8 1Z" />
                     </svg>
                 </IconTile>
-                <IconTile label="Attributions" side="left" @click="screen = 'attributions'">
+                <IconTile label="Attributions" side="left" @click="go('attributions')">
                     <PixelIcon :rows="CREDITS_ICON.rows" :palette="CREDITS_ICON.palette" style="--u: 3px" />
                 </IconTile>
             </nav>

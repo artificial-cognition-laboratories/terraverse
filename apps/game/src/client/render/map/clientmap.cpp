@@ -6,6 +6,7 @@
 #include "src/client/render/map/clientmap.h"
 #include <ICameraSceneNode.h>
 #include "src/client/views/game/sky/atlas_view.h" // Terraverse
+#include "src/client/views/game/shadows/layer.h" // Terraverse
 #include "src/client/world/objects/localplayer.h" // Terraverse
 #include "src/client/world/session/client.h"
 #include "src/client/render/mesh/mesh.h"
@@ -1251,18 +1252,8 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 
 		// pass the shadow map texture to the buffer texture
 		ShadowRenderer *shadow = m_rendering_engine->get_shadow_renderer();
-		if (shadow && shadow->is_active()) {
-			auto &layer = material.TextureLayers[ShadowRenderer::TEXTURE_LAYER_SHADOW];
-			layer.Texture = shadow->get_texture();
-			layer.TextureWrapU = video::E_TEXTURE_CLAMP::ETC_CLAMP_TO_EDGE;
-			layer.TextureWrapV = video::E_TEXTURE_CLAMP::ETC_CLAMP_TO_EDGE;
-			// Do not enable filter on shadow texture to avoid visual artifacts
-			// with colored shadows.
-			// Filtering is done in shader code anyway
-			layer.MinFilter = video::ETMINF_NEAREST_MIPMAP_NEAREST;
-			layer.MagFilter = video::ETMAGF_NEAREST;
-			layer.AnisotropicFilter = 0;
-		}
+		if (shadow)
+			shadows::layer(material, shadow->maps());
 	};
 	for (auto &descriptor : draw_order) {
 		if (!descriptor.m_reuse_material) {
@@ -1318,7 +1309,9 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 	if (pass == scene::ESNRP_TRANSPARENT) {
 		g_profiler->avg("renderMap(): transparent buffers [#]", draw_order.size());
 	} else if (m_ground) {
-		m_ground->draw(driver, (float)RenderingEngine::getWindowSize().Y, m_client->getCamera()->getFovY()); // Terraverse
+		ShadowRenderer *shadow = m_rendering_engine->get_shadow_renderer(); // Terraverse
+		m_ground->draw(driver, march::Pass::Frame{ /* screen_h */ (float)RenderingEngine::getWindowSize().Y,
+				/* fov_y */ m_client->getCamera()->getFovY(), /* shadows */ shadow ? shadow->maps() : shadows::Maps{} });
 	}
 
 	g_profiler->avg(prefix + "vertices drawn [#]", vertex_count);

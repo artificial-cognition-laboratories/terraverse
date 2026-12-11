@@ -41,4 +41,24 @@ private:
 	u64 m_start;
 };
 
+// Marks one after another, each from where the last ended: a long start-up's steps,
+// written where they begin (stages.next("Media")). The last ends with the scope.
+class Stages
+{
+public:
+	explicit Stages(std::string_view lane);
+	~Stages();
+	Stages(const Stages &) = delete;
+	Stages &operator=(const Stages &) = delete;
+
+	// Ends the step under way, if any, and begins `what`.
+	void next(std::string what);
+
+private:
+	void end(u64 at);
+
+	std::string m_lane, m_what;
+	u64 m_start = 0;
+};
+
 } // namespace trace

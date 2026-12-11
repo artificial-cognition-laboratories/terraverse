@@ -4,7 +4,6 @@
 #include "tests/unit/test.h"
 
 #include "src/server/game/fell/judge.h"
-#include "src/server/game/fell/log.h"
 #include "src/server/game/fell/notch.h"
 #include <cmath>
 #include <set>
@@ -27,7 +26,6 @@ public:
 	void testLeaningGoesSooner();
 	void testNothingLeftSnaps();
 	void testBiteLinesUp();
-	void testLogIsRoundAndTapers();
 };
 
 static TestFell g_test_instance;
@@ -40,7 +38,6 @@ void TestFell::runTests(IGameDef *gamedef)
 	TEST(testLeaningGoesSooner);
 	TEST(testNothingLeftSnaps);
 	TEST(testBiteLinesUp);
-	TEST(testLogIsRoundAndTapers);
 }
 
 namespace {
@@ -132,20 +129,3 @@ void TestFell::testBiteLinesUp()
 	EXCEPTION_CHECK(std::invalid_argument, fell::notch::bite(v3s32(0, 0, 0), v3s16(0, 1, 0), { 4, 6, 2 }, 48, ours));
 }
 
-void TestFell::testLogIsRoundAndTapers()
-{
-	// along +x from (10, 5, 3): a 6 sixteenth round, then a 3: one block across each
-	const std::vector<fell::log::Block> log = fell::log::lay(v3s16(10, 5, 3), 0, 1, { 6, 3 });
-	UASSERTEQ(size_t, log.size(), size_t(2));
-	UASSERT(log[0].at == v3s16(10, 5, 3) && log[1].at == v3s16(11, 5, 3));
-	UASSERT(log[0].shape && log[0].cells > log[1].cells);
-	// round: about π r² a slice, the same all along it
-	UASSERT(std::fabs(log[0].cells / 16.0 - M_PI * 36) < 12);
-	UASSERT(log[0].shape->has(v3s16(0, 8, 8)) && log[0].shape->has(v3s16(15, 8, 8)) && !log[0].shape->has(v3s16(8, 0, 0)));
-	// along −z, a trunk wider than a block: runs side by side (the corners' blocks are outside its round)
-	const std::vector<fell::log::Block> wide = fell::log::lay(v3s16(0, 0, 0), 2, -1, { 12 });
-	UASSERTEQ(size_t, wide.size(), size_t(5));
-	for (const fell::log::Block &b : wide)
-		UASSERT(b.at.Z == 0 && std::abs(b.at.X) + std::abs(b.at.Y) <= 1);
-	EXCEPTION_CHECK(std::invalid_argument, fell::log::lay(v3s16(0, 0, 0), 1, 1, { 4 }));
-}

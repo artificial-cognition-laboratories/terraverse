@@ -49,6 +49,7 @@
 #include "src/server/app/network/serveropcodes.h"
 #include "library/trace/net.h"
 #include "library/trace/trace.h"
+#include "library/trace/marks.h"
 #include "src/shared/platform/network/connection.h"
 #include "src/shared/platform/network/networkexceptions.h"
 #include "src/shared/platform/network/networkpacket.h"
@@ -253,7 +254,7 @@ void Client::pressGround(float dtime)
 			m_piles->press((u64(*m_body->driving()) << 8) | c.wheel, v3f(c.at.X, c.at.Y, c.at.Z), r,
 					c.load / (PI * r * r) / 1000);
 		}
-	} else if (LocalPlayer *me = m_env.getLocalPlayer()) {
+	} else if (LocalPlayer *me = pile::FEET_PRESS ? m_env.getLocalPlayer() : nullptr) {
 		m_piles->press(u64(1) << 40, me->getPosition() / BS, FOOT, PERSON / (PI * FOOT * FOOT) / 1000);
 	}
 	m_piles->step(dtime);
@@ -1103,7 +1104,7 @@ void Client::Send(NetworkPacket* pkt)
 }
 
 // Will fill up 12 + 12 + 4 + 4 + 4 + 1 + 1 + 1 + 4 + 4 bytes
-void writePlayerPos(LocalPlayer *myplayer, ClientMap *clientMap, NetworkPacket *pkt, bool camera_inverted)
+void writePlayerPos(LocalPlayer *myplayer, ClientMap *clientMap, NetworkPacket *pkt)
 {
 	v3s32 position   = v3s32::from(myplayer->getPosition() * 100);
 	v3s32 speed      = v3s32::from(myplayer->getSpeed() * 100);
@@ -1126,13 +1127,13 @@ void writePlayerPos(LocalPlayer *myplayer, ClientMap *clientMap, NetworkPacket *
 		[12+12+4+4] u32 keyPressed
 		[12+12+4+4+4] u8 fov*80
 		[12+12+4+4+4+1] u8 ceil(wanted_range / MAP_BLOCKSIZE)
-		[12+12+4+4+4+1+1] u8 camera_inverted (bool)
+		[12+12+4+4+4+1+1] u8 flags, none yet (was the camera facing backwards, a view that's gone)
 		[12+12+4+4+4+1+1+1] f32 movement_speed
 		[12+12+4+4+4+1+1+1+4] f32 movement_direction
 	*/
 	*pkt << position << speed << pitch << yaw << keyPressed;
 	*pkt << fov << wanted_range;
-	*pkt << camera_inverted;
+	*pkt << u8(0);
 	*pkt << movement_speed << movement_dir;
 }
 
@@ -1168,7 +1169,7 @@ void Client::interact(InteractAction action, const PointedThing& pointed)
 
 	pkt.putLongString(tmp_os.str());
 
-	writePlayerPos(myplayer, &m_env.getClientMap(), &pkt, m_camera->getCameraMode() == CAMERA_MODE_THIRD_FRONT);
+	writePlayerPos(myplayer, &m_env.getClientMap(), &pkt);
 
 	Send(&pkt);
 }
@@ -1592,7 +1593,6 @@ void Client::sendPlayerPos()
 			std::ceil(map.getWantedRange() * (1.0f / MAP_BLOCKSIZE)));
 
 	u32 keyPressed = player->control.getKeysPressed();
-	bool camera_inverted = m_camera->getCameraMode() == CAMERA_MODE_THIRD_FRONT;
 	f32 movement_speed = player->control.movement_speed;
 	f32 movement_dir = player->control.movement_direction;
 
@@ -1603,7 +1603,6 @@ void Client::sendPlayerPos()
 			player->last_yaw             == player->getYaw()      &&
 			player->last_keyPressed      == keyPressed            &&
 			player->last_camera_fov      == camera_fov            &&
-			player->last_camera_inverted == camera_inverted       &&
 			player->last_wanted_range    == wanted_range          &&
 			player->last_movement_speed  == movement_speed        &&
 			player->last_movement_dir    == movement_dir);
@@ -1626,14 +1625,13 @@ void Client::sendPlayerPos()
 	player->last_yaw             = player->getYaw();
 	player->last_keyPressed      = keyPressed;
 	player->last_camera_fov      = camera_fov;
-	player->last_camera_inverted = camera_inverted;
 	player->last_wanted_range    = wanted_range;
 	player->last_movement_speed  = movement_speed;
 	player->last_movement_dir    = movement_dir;
 
 	NetworkPacket pkt(TOSERVER_PLAYERPOS, 12 + 12 + 4 + 4 + 4 + 1 + 1 + 1 + 4 + 4);
 
-	writePlayerPos(player, &map, &pkt, camera_inverted);
+	writePlayerPos(player, &map, &pkt);
 
 	Send(&pkt);
 }
@@ -2022,12 +2020,18 @@ void Client::afterContentReceived()
 	infostream<<"- Rebuilding images and textures"<<std::endl;
 	m_rendering_engine->draw_load_screen(wstrgettext("Loading textures..."),
 			guienv, m_tsrc, 0, 66);
-	m_tsrc->rebuildImagesAndTextures();
+	{
+		const trace::Marking marking("startup", "Client: textures decoded again");
+		m_tsrc->rebuildImagesAndTextures();
+	}
 
 	infostream<<"- Rebuilding shaders"<<std::endl;
 	m_rendering_engine->draw_load_screen(wstrgettext("Rebuilding shaders..."),
 			guienv, m_tsrc, 0, 68);
-	m_shsrc->rebuildShaders();
+	{
+		const trace::Marking marking("startup", "Client: shaders rebuilt");
+		m_shsrc->rebuildShaders();
+	}
 
 	infostream<<"- Updating node aliases"<<std::endl;
 	m_rendering_engine->draw_load_screen(wstrgettext("Initializing nodes..."),
@@ -2046,7 +2050,10 @@ void Client::afterContentReceived()
 	TextureUpdateArgs tu_args;
 	tu_args.last_time_ms = porting::getTimeMs();
 	tu_args.text_base = wstrgettext("Initializing nodes");
-	NodeVisuals::fillNodeVisuals(m_nodedef, this, &tu_args);
+	{
+		const trace::Marking marking("startup", "Client: each block's look (its tiles, special tiles, meshes)");
+		NodeVisuals::fillNodeVisuals(m_nodedef, this, &tu_args);
+	}
 
 	// cf. updateStaticLighting()
 	set_light_curve(g_settings->getFloat("display_gamma"));

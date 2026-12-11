@@ -46,6 +46,11 @@ float Powertrain::step(float throttle, float rim, float dt)
 	const float revs = pace / o.gears[m_gear];
 	if (throttle == 0)
 		return rim == 0 ? 0 : -std::copysign(most * HOLDS_BACK * std::min(revs, 1.f), rim);
+	// never against wheels still rolling the other way: that's the brakes' to stop (driven back
+	// on top of them, a strong one sliding round a turn lost its grip and spun)
+	constexpr float ROLLING = 0.5f; // m/s, as the driver's
+	if (throttle * rim < 0 && pace > ROLLING)
+		return 0;
 	return revs >= 1 && throttle * rim > 0 ? 0 : throttle * most * curve(std::clamp(revs, IDLE, 1.f));
 }
 

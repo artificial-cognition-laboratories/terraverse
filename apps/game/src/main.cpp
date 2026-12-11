@@ -150,6 +150,7 @@ static OptionList allowed_options;
 #include <filesystem>
 #include "library/world/terragen/src/base/memory.h"
 #include "library/trace/owned.h"
+#include "library/figure/baked.h"
 #include "src/shared/platform/online/local.h"
 // Terraverse: built planet grids kept between runs, named by what they're
 // built from; the river levels and atlas layouts by all terragen's sources
@@ -341,6 +342,16 @@ int main(int argc, char *argv[])
 		planetarium::picture::ship(cmd_args.get("bake-galaxy"));
 		return 0;
 	}
+	// Terraverse: the motion store's JSON, staged, baked into the one file the game reads (library/figure/baked.h)
+	if (cmd_args.exists("bake-motion")) {
+		try {
+			figure::baked::bake(cmd_args.get("bake-motion"));
+		} catch (const figure::CatalogueError &e) {
+			errorstream << "bake-motion: " << e.what() << std::endl;
+			return 1;
+		}
+		return 0;
+	}
 	if (cmd_args.exists("planetarium-ladder")) {
 		if (cmd_args.exists("planetarium-cell"))
 			planetarium::OrbitCamera::cell = cmd_args.getFloat("planetarium-cell");
@@ -395,6 +406,13 @@ int main(int argc, char *argv[])
 	const bool isServer = cmd_args.getFlag("server");
 	if (isServer)
 		porting::attachOrCreateConsole();
+	// Terraverse: the game you play says only what's wrong in its terminal, as a dev server
+	// does; debug.txt keeps everything, and --info brings the rest back. A dedicated server
+	// keeps its actions there (who joined, where it listens): what an admin and terra read.
+	else if (!cmd_args.getFlag("info") && !cmd_args.getFlag("verbose") && !cmd_args.getFlag("trace")) {
+		g_logger.removeOutput(&stderr_output);
+		g_logger.addOutputMaxLevel(&stderr_output, cmd_args.getFlag("quiet") ? LL_ERROR : LL_WARNING);
+	}
 	game_params.is_dedicated_server = isServer;
 #endif
 
@@ -554,6 +572,8 @@ static void set_allowed_options(OptionList *allowed_options)
 			_("With --planetarium-probe: a picture at each step's end, in the folder <value>"))));
 	allowed_options->insert(std::make_pair("bake-galaxy", ValueSpec(VALUETYPE_STRING,
 			_("Bake the sky's galaxy picture into the folder <value> to ship with the game, unless it's there (stage-runtime.sh), and exit"))));
+	allowed_options->insert(std::make_pair("bake-motion", ValueSpec(VALUETYPE_STRING,
+			_("Bake the motion store's JSON in the folder <value> into its motion.bin, which the game reads (stage-runtime.sh), and exit"))));
 	allowed_options->insert(std::make_pair("export-palette", ValueSpec(VALUETYPE_STRING,
 			_("Write the game's baked palette (Terraverse) to <value>, from --world, and exit"))));
 	allowed_options->insert(std::make_pair("run-unittests", ValueSpec(VALUETYPE_FLAG,

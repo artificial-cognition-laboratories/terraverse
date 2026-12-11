@@ -31,6 +31,7 @@
 #include <unordered_set>
 #include <vector>
 #include "src/client/world/sim/water/liquids.h" // Terraverse: liquids::Stream
+#include "src/shared/game/breaking/hit.h" // Terraverse: breaking::Hit
 #include "src/client/world/sim/water/surface.h" // Terraverse: liquids::RiverSurface
 #include "src/client/render/map/detail/remaking.h" // Terraverse: detail::Remaking
 #include "src/client/world/frame/budget.h" // Terraverse: frame::Budget
@@ -223,6 +224,9 @@ public:
 	// Terraverse: map blocks whose liquid changed since the liquid layer last looked (sprint 81)
 	std::unordered_set<v3s16> takeLiquidsChanged() { std::unordered_set<v3s16> out; out.swap(m_liquids_changed); return out; }
 	std::vector<liquids::Stream> takeStreams() { std::vector<liquids::Stream> out; out.swap(m_streams); return out; }
+	void handleCommand_Hit(NetworkPacket *pkt); // Terraverse (sprint 155)
+	// Terraverse: what strikes took since the last frame, for the chips (sprint 155)
+	std::vector<breaking::Hit> takeHits() { std::vector<breaking::Hit> out; out.swap(m_hits); return out; }
 	const liquids::Rivers &rivers() const { return m_rivers; } // Terraverse (sprint 115)
 	// Terraverse: held water as the server last said, rivers at their surface's field (sprint 134)
 	liquids::RiverSurface *riverSurface() { return m_river_surface.get(); }
@@ -558,6 +562,7 @@ private:
 	std::unordered_set<v3s16> m_liquids_changed; // Terraverse: blocks whose liquid changed (sprint 81)
 	std::unordered_set<v3s16> m_liquid_ground; // Terraverse: blocks whose nodes changed (sprint 82)
 	std::vector<liquids::Stream> m_streams; // Terraverse: liquid poured since the last frame (sprint 82)
+	std::vector<breaking::Hit> m_hits;      // Terraverse: struck since the last frame (sprint 155)
 	liquids::Rivers m_rivers; // Terraverse: the rivers near, as the server last said (sprint 115)
 	std::unique_ptr<liquids::RiverSurface> m_river_surface; // Terraverse: once the horizon and atlas are known (sprint 134)
 	workshop::Materials m_materials; // Terraverse

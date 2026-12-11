@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { basename, join } from "node:path"
+import { png, raster } from "../../src/image"
 import { serverFixture } from "../fixtures"
 
 describe("projects", () => {
@@ -42,7 +43,7 @@ describe("preparing a server", () => {
         const project = terra.projects.server(root)
         const steps: string[] = []
         const prepared = await project.prepare({ progress: step => { steps.push(step) } })
-        expect(steps).toEqual(["install", "config", "types", "mods", "build"])
+        expect(steps).toEqual(["install", "config", "types", "mods", "build", "bake"])
         expect(prepared).toMatchObject({ kind: "server", name: "@check/server", installed: true })
         expect(prepared.mods.map(m => m.name)).toEqual(["@check/hello", "@check/greeter"])
         // a local mod is used where it is, not bun's copy
@@ -88,5 +89,55 @@ describe("preparing a mod", () => {
         const { root, terra } = serverFixture()
         writeFileSync(`${root}/mods/hello/mod.config.ts`, "export const nothing = 1")
         await expect(terra.projects.find(`${root}/mods/hello`).prepare()).rejects.toMatchObject({ code: "CONFIG_INVALID" })
+    })
+})
+
+describe("baked art", () => {
+    // the icon greeter's token has, by the bake's index: its file in the build
+    const icon = (root: string) => {
+        const art = join(root, ".terra/build/greeter/art")
+        const index = JSON.parse(readFileSync(join(art, "baked.json"), "utf8")) as { pictures: Record<string, { file: string }> }
+        const [picture] = Object.values(index.pictures)
+        return join(art, picture!.file)
+    }
+    // a picture no bake would draw: if it comes out the other side, it was taken, not drawn
+    const stranger = png.encode(raster.blank(32, 32))
+
+    test("prepare draws every mod's art into its build, and a mod that draws none says so", async () => {
+        const { root, terra } = serverFixture()
+        await terra.projects.server(root).prepare()
+        expect(existsSync(icon(root))).toBe(true)
+        expect(JSON.parse(readFileSync(join(root, ".terra/build/hello/art/baked.json"), "utf8"))).toMatchObject({ pictures: {}, held: {} })
+    })
+
+    test("what a build baked is kept when the next build replaces it, even with the cache gone", async () => {
+        const { root, terra } = serverFixture()
+        const project = terra.projects.server(root)
+        await project.prepare()
+        writeFileSync(icon(root), stranger)
+        rmSync(join(root, ".terra/art"), { recursive: true })
+        await project.prepare()
+        expect(new Uint8Array(readFileSync(icon(root)))).toEqual(stranger)
+    })
+
+    test("a mod's own baked/ is taken, not drawn again", async () => {
+        const { root, terra } = serverFixture()
+        const project = terra.projects.server(root)
+        await project.prepare()
+        cpSync(join(root, ".terra/build/greeter/art"), join(root, "mods/greeter/baked"), { recursive: true })
+        writeFileSync(join(root, "mods/greeter/baked", basename(icon(root))), stranger)
+        rmSync(join(root, ".terra"), { recursive: true })
+        await project.prepare()
+        expect(new Uint8Array(readFileSync(icon(root)))).toEqual(stranger)
+    })
+
+    test("a folder prepared before baking is baked once, by the runtime that finds it so", async () => {
+        const { root, terra } = serverFixture()
+        const project = terra.projects.server(root)
+        const prepared = await project.prepare()
+        for (const mod of ["hello", "greeter"]) rmSync(join(root, ".terra/build", mod, "art"), { recursive: true })
+        expect(await project.server.baked(prepared.manifest)).toBe(true)
+        expect(existsSync(icon(root))).toBe(true)
+        expect(await project.server.baked(prepared.manifest)).toBe(false)
     })
 })

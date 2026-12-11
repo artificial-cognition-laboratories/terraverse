@@ -4,6 +4,7 @@
 #pragma once
 
 #include "library/base/irrlichttypes.h"
+#include <array>
 #include <string>
 #include <unordered_map>
 
@@ -40,9 +41,14 @@ private:
 	installing far tiles, choosing plants. One pool a frame, shared, so a burst
 	in one system doesn't land on the frame another's already filled. Sprint
 	138: the pool is the frame's slack, the frame aimed for less what the rest
-	of its work takes (learnt from the frames before: up at once, down gently),
-	so standing still a load comes in fast and a heavy frame takes only the
-	least; and a job always takes its first unit, so nothing ever stops.
+	of its work takes (learnt from the frames before), so standing still a load
+	comes in fast and a heavy frame takes only the least; and a job always takes
+	its first unit, so nothing ever stops. Sprint 158: what the rest takes is the
+	second heaviest of the last RECENT frames. Learnt as up at once and down
+	gently, one hitch (a shader built, the window's events) held the pool at its
+	floor for half a second, and through a world's start, hitch after hitch, the
+	far view came in at 25 tiles a second with the main thread idle 60% of each
+	frame. One hitch is forgotten; frames heavy again and again are counted at once.
 	Outside a frame (a headless client, never begun) every slice is whole.
 */
 class Budget
@@ -82,7 +88,9 @@ private:
 	bool m_begun = false;
 	u64 m_frame_start = 0;
 	u64 m_worked_us = 0;
-	double m_rest_us = 0; // the frame's own work, outside the pool's (learnt)
+	static constexpr size_t RECENT = 16;
+	std::array<u64, RECENT> m_rests{}; // the frame's own work, outside the pool's, in the last frames (a ring)
+	size_t m_rest_at = 0;
 	u64 m_pool_us;
 	u64 m_spent_us = 0;
 	std::unordered_map<const std::string *, double> m_usual; // by the job's name (a constant: its address will do)

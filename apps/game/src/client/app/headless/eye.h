@@ -16,6 +16,7 @@ class IWritableShaderSource;
 class IWritableTextureSource;
 class RenderingEngine;
 class WorldView;
+class DaylightUniforms;
 struct ClientEvent;
 struct MapDrawControl;
 
@@ -46,6 +47,8 @@ public:
 		Camera &camera;
 		// What the world's shaders read each frame (added to the shaders before the content).
 		GameGlobalShaderUniformSetterFactory &uniforms;
+		// The light outdoors the world's shaders read (added beside them)
+		DaylightUniforms &daylight;
 		// Where its pictures are kept: a folder of its own.
 		std::string dir;
 		Size size;

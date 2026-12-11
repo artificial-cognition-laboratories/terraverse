@@ -9,7 +9,7 @@ import type { PrepareCommandT } from "./prepare"
 /**
  * terra <ref> — open something straight away, in the game: a server folder (`terra .`) as
  * it is, or a world code as a clean universe with no mods. A published server waits for the
- * registry.
+ * registry. `terra --continue` goes back into the world played last.
  */
 export function PlayCommand(opts: { terra: TerraT; presentation: PresentationT; prepare: PrepareCommandT }) {
     /** Whether `word`, in a command's place, is a reference to open. */
@@ -44,6 +44,18 @@ export function PlayCommand(opts: { terra: TerraT; presentation: PresentationT; 
         }
     }
 
+    /**
+     * terra --continue: the world played last (the game's Play list), opened as the game opens
+     * it: its own mods as they were last prepared, never prepared again.
+     */
+    async function resume(args: Args): Promise<number> {
+        flags.only(args, [])
+        if (args.positional.length > 0) throw err("USAGE", { detail: "terra --continue takes nothing more: it opens the world you played last" })
+        const saved = opts.terra.worlds.last()
+        opts.presentation.line(status(opts.presentation.renderer, "info", `Continuing ${saved.title}`, saved.server ? "with its own mods" : "with the game's mods"))
+        return opts.terra.engine.run({ mode: "game", port: 0, resumed: saved })
+    }
+
     /** A ref, in the game. */
     function open(ref: Ref): Promise<number> {
         switch (ref.kind) {
@@ -54,7 +66,7 @@ export function PlayCommand(opts: { terra: TerraT; presentation: PresentationT; 
         }
     }
 
-    return { isRef: isRef, run: run }
+    return { isRef: isRef, run: run, resume: resume }
 }
 
 const isPath = (word: string) => word.startsWith(".") || word.startsWith("/")

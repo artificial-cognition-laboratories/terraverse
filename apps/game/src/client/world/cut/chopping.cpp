@@ -3,6 +3,7 @@
 
 #include "src/client/world/cut/chopping.h"
 #include "src/client/world/cut/cutting_detail.h"
+#include "src/client/world/player/figure.h"
 
 #include "src/client/app/shell/host/ui.h"
 #include "src/client/world/objects/localplayer.h"
@@ -32,6 +33,12 @@ bool Chopping::take(const PointedThing &pointed) const
 	payload["aim"] = detail::list(cell);
 	detail::send(m_opts.client, "fell.chop", payload);
 	return true;
+}
+
+bool Chopping::landed(const Figure &figure, const PointedThing &pointed) const
+{
+	const std::optional<figure::Hit> &hit = figure.hit();
+	return hit && hit->strike == figure::Strike::SWING && take(pointed);
 }
 
 bool Chopping::fells(const PointedThing &pointed) const

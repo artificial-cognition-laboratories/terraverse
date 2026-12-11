@@ -24,7 +24,8 @@ type Group = "start" | "mods" | "world" | "rules"
 
 const emit = defineEmits<{ go: [screen: Screen] }>()
 onEscape(() => emit("go", "worlds"))
-const props = defineProps<{ initialCode?: string | null; home: SystemWire }>()
+// entering: the world made here on its way: what made it is fixed, Back stops it (MainMenu)
+const props = defineProps<{ initialCode?: string | null; home: SystemWire; entering: boolean }>()
 const bridge = useBridge()
 const draft = WorldDraft({ home: props.home })
 if (props.initialCode) draft.config = decodeWorldCode(props.initialCode)
@@ -125,7 +126,7 @@ async function create() {
         rail-label="World creator sections" width="min(470px, 42vw)"
         back="Back" @back="emit('go', 'worlds')">
         <template #workspace>
-            <div class="controls">
+            <div class="controls" :inert="entering">
                 <GameTab v-if="group === 'start'" :draft="draft" />
                 <ModsPage v-else-if="group === 'mods'" :draft="draft" />
                 <WorldPage v-else-if="group === 'world'" :draft="draft" @reset="resetSystem" />
@@ -140,7 +141,7 @@ async function create() {
             :image="looks.image" :tag="startTag" @pick="pick" /></div>
         <div class="go">
             <span v-if="problem" class="problem" role="alert">{{ problem }}</span>
-            <Button variant="primary" :busy="busy" :disabled="!draft.name.trim()" @click="create">{{ busy && draft.mods.length ? "Getting mods…" : "Create & play »" }}</Button>
+            <Button variant="primary" :busy="busy || entering" :disabled="!draft.name.trim() || entering" @click="create">{{ busy && draft.mods.length ? "Getting mods…" : "Create & play »" }}</Button>
         </div>
     </div>
     </div>

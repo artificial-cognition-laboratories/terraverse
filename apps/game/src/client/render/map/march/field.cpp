@@ -105,6 +105,19 @@ std::optional<Field> Builder::build()
 				highest = std::max(highest, h);
 			}
 	}
+	// each node's highest top, every level's: a ray over it has nothing in it to meet (a level's columns slide only
+	// toward the next coarser's, in the same node)
+	for (int nz = 0; nz < MAP_BLOCKSIZE; nz++)
+		for (int nx = 0; nx < MAP_BLOCKSIZE; nx++) {
+			u16 most = 0;
+			for (int k = 0; k < LEVELS; k++) {
+				const int per = STEPS >> k;
+				for (int j = 0; j < per; j++)
+					for (int i = 0; i < per; i++)
+						most = std::max(most, field.heights[2 * texel(k, nx * per + i, nz * per + j)]);
+			}
+			field.heights[2 * ((size_t)(NODE_MOST_AT[1] + nz) * ATLAS_W + NODE_MOST_AT[0] + nx)] = most;
+		}
 	field.low = (u16)lowest;
 	field.high = (u16)std::min(highest + 1, HIGHEST); // (a top's met at its height: just over it)
 	return field;

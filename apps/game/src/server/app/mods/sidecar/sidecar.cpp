@@ -715,7 +715,7 @@ void Sidecar::window(float dtime, double now)
 
 	const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - started).count();
 	if (ms > WINDOW_WARN_MS)
-		warningstream << "mods: took " << ms << " ms in one step" << std::endl;
+		infostream << "mods: took " << ms << " ms in one step" << std::endl;
 }
 
 // [level, mod, text]: a mod's line, into the server's log under its name.

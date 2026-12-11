@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { err } from "../../errors"
 import { png, type Raster } from "../../image"
@@ -27,7 +27,8 @@ export type Catalogue = { readonly root: string; readonly entries: readonly ArtE
  * wrote, and drawn as a sheet. A mod alone is shown alone; a server, with all its mods.
  */
 export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: string }) {
-    const dry = DryRun({})
+    // (prepared first: the server's bake drew it all, and this finds it as a boot would)
+    const dry = DryRun({ art: { kind: "baked" } })
     const game = GameBlocks({ share: opts.share })
     const packages = Packages({})
 
@@ -111,12 +112,32 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
         return out
     }
 
+    /**
+     * A mod's art baked into its own baked/ (its index and pictures), for publishing: a server
+     * that installs it takes them, and draws none of it again. The mod and the mods it builds
+     * on, in a universe of their own, prepared: the folder's path.
+     */
+    async function bake(root: string): Promise<string> {
+        const project = opts.projects.find(root)
+        if (project.kind !== "mod") throw err("USAGE", { detail: "only a mod carries its art baked: a server bakes its own when it's prepared" })
+        const prefix = names.prefix((await packages.read(`${project.root}/package.json`)).name)
+        const server = await opts.scratch.serverOf(project, { in: null })
+        const prepared = await server.prepare()
+        const built = prepared.manifest.mods.find(m => m.prefix === prefix)
+        if (!built) throw err("ART_INVALID", { detail: `${prefix} wasn't among the mods its own server prepared` })
+        const out = join(project.root, "baked")
+        rmSync(out, { recursive: true, force: true })
+        // (a mod with no server half, or one that draws nothing, carries nothing)
+        if (existsSync(join(built.root, "art"))) cpSync(join(built.root, "art"), out, { recursive: true })
+        return out
+    }
+
     /** The folder of the nearest project at or above `from`: what to watch. */
     function rootOf(from: string): string {
         return opts.projects.find(from).root
     }
 
-    return { catalogue: catalogue, render: render, pictures: pictures, rootOf: rootOf }
+    return { catalogue: catalogue, render: render, pictures: pictures, rootOf: rootOf, bake: bake }
 }
 
 export type ArtT = ReturnType<typeof Art>

@@ -9,15 +9,18 @@
 
 namespace frame {
 
-// how fast what the rest of a frame takes is learnt down (up, it's taken at once: a heavy frame mustn't be overfilled)
-constexpr double EASE = 0.1;
+namespace {
+// What the rest of a frame takes, as the pool allows for: the second heaviest of the recent frames
+template <size_t N>
+u64 secondHeaviest(const std::array<u64, N> &rests);
+} // namespace
 
 Budget::Budget(Opts o) : o(o), m_pool_us(o.most_us) {}
 
 void Budget::begin()
 {
 	if (m_begun) {
-		const double room = (double)o.frame_us - o.margin_us - m_rest_us;
+		const double room = (double)o.frame_us - o.margin_us - (double)secondHeaviest(m_rests);
 		m_pool_us = (u64)std::clamp(room, (double)o.least_us, (double)o.most_us);
 	}
 	m_begun = true;
@@ -30,8 +33,8 @@ void Budget::end()
 	if (!m_begun)
 		return; // (the first frame's wait)
 	m_worked_us = porting::getTimeUs() - m_frame_start;
-	const double rest = m_worked_us > m_spent_us ? (double)(m_worked_us - m_spent_us) : 0;
-	m_rest_us = rest > m_rest_us ? rest : m_rest_us + (rest - m_rest_us) * EASE;
+	m_rests[m_rest_at] = m_worked_us > m_spent_us ? m_worked_us - m_spent_us : 0;
+	m_rest_at = (m_rest_at + 1) % RECENT;
 	trace::count("Frame budget: pool [us]", m_pool_us, trace::Fold::Last);
 	trace::count("Frame budget: spent [us]", m_spent_us, trace::Fold::Last);
 }
@@ -102,5 +105,22 @@ void Slice::left(u32 waiting)
 {
 	trace::count("Frame budget: " + m_who + " waiting [#]", waiting, trace::Fold::Last);
 }
+
+namespace {
+template <size_t N>
+u64 secondHeaviest(const std::array<u64, N> &rests)
+{
+	u64 first = 0, second = 0;
+	for (u64 r : rests) {
+		if (r > first) {
+			second = first;
+			first = r;
+		} else if (r > second) {
+			second = r;
+		}
+	}
+	return second;
+}
+} // namespace
 
 } // namespace frame
