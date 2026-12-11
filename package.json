@@ -16,6 +16,7 @@
     "test:launcher": "todo",
 
     "ci:status": "bun scripts/ci/status.ts",
+    "ci:linux": "bash scripts/ci/linux.sh",
 
     "setup:terral": "echo 'todo add terral to path'"
   },
