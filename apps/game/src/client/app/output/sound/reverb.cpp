@@ -7,6 +7,7 @@
 
 namespace audio {
 
+#if TERRA_EFX
 namespace {
 constexpr float EASE = 0.6f;     // s: about how long a change in the surroundings takes to be heard whole
 constexpr float NOTICED = 0.01f; // a change smaller than this (as a share) isn't worth re-making the effect for
@@ -15,7 +16,6 @@ constexpr float NOTICED = 0.01f; // a change smaller than this (as a share) isn'
 constexpr float LEVEL = 0.316f, CAVE_EARLY = 0.5f, CAVE_LATE = 0.706f;
 } // namespace
 
-#if TERRA_EFX
 Reverb::Reverb(Opts o) :
 	m_efx(o.efx)
 {
@@ -70,6 +70,17 @@ void Reverb::apply()
 	m_applied = m_now;
 	check("shaping the reverb");
 }
+#else
+// No EFX (Apple's OpenAL): audio.cpp's reverbOn makes no reverb, but what holds one still names these to link
+Reverb::Reverb(Opts o) :
+	m_efx(o.efx)
+{
+	throw AudioError("making the reverb: this OpenAL has no effects extension (EFX)");
+}
+
+Reverb::~Reverb() = default;
+
+void Reverb::step(float) {}
 #endif
 
 } // namespace audio
