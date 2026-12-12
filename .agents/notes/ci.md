@@ -56,6 +56,14 @@
   arm64, vcpkg arm64-osx static (cache ~73 MB), CEF macosarm64, sccache.
   `apps/game/scripts/release/configure.sh`, `build-engine.sh`, stage, terra's tests, the three unit modules, smoke boot of the
   run-in-place build. The repo is public: macOS minutes cost nothing, but count in runner-min/day.
+- `apps/game/scripts/release/deps-linux.sh build|desktop`: the Linux release's apt packages, one list read by
+  release.yml and the container below (since d8c73202b, 2026-12-12; run 11's work, landed in the developer's commit).
+- `scripts/ci/linux.sh` (`bun ci:linux [ref] [--tests]`): builds a commit as the release's Linux job does, in a
+  container on this machine (`scripts/ci/linux.Dockerfile`: ubuntu:22.04, deps-linux.sh, the runner's CMake 3.31.6
+  pinned by checksum, bun), in its own kept clone `.output/ci-linux/tree`, on a docker network with IPv6
+  (`terraverse-ci`, made on first use). First green 2026-12-12 on master d8c73202b: all 111 modules and terragen/hot
+  ctest, 23 min cold at JOBS=3, 6.1 min warm. It's the local answer to "Linux compile on push" for g++-12 breaks;
+  it catches nothing Windows- or macOS-only. Bump CMAKE in the Dockerfile when the ubuntu22 image's readme does.
 - `scripts/ci/status.ts` (`bun ci:status [--since date]`): what's running, each workflow's latest
   master run and its failing step, every Scoreboard number. ~20 s, read-only.
 - macOS state of the code: builds and links with vcpkg static; curl and FreeType link through their
@@ -79,6 +87,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-12 | 2/3 = 67% (12-10 21:40 to 12-12 21:37: 2 pushes green; my master dispatch 49025707968 of d8c73202b red: Windows compile (3 breaks), macOS link (Reverb), mods unbumped; Windows and macOS build fixed in b66cfbfec, 01b5d6771, proven on branch 49027557715) | 1.9 min (2 pushes) | push fast 0.6, hot 1.9; release linux 18.9 (master, sound assets new to sccache), branch proof linux 13.3 (engine 6.1, tests 3.3, package 2.2), windows 15.2 (engine 6.2, tests 4.4, package 2.3); packages +1.8 MB each (sound) | none | 0/0 (no release since v0.1.32) | 122 (6 runs; ~85 of it tonight's master dispatch and branch proof, ~30 run 11's branch proof) |
 | 2026-12-10 | 0/0 (12-09 21:30 to 12-10 21:40: no master run; the 2 developer commits of 12-09 23:43 are local, unpushed; the latest of each workflow on master green) | not measured (no push; last 1.8) | my branch proof 48648773524: linux 12.4 (unit tests 2.9, package 2.2), windows 13.1 (engine 4.8, unit tests 3.5, package 2.3), macos 5.3; sccache 1204/1 linux, 1080/1 windows | none | 0/0 (no release since v0.1.32) | 31 (1 run, my branch proof) |
 | 2026-12-09 | 3/3 = 100% (12-09 03:21 to 21:30: v0.1.32's notes push and release, my push) | 1.8 min (2 pushes) | push fast 0.5, hot 1.8; release linux 10.8, windows 18.1 (engine 8.6 of it: 204 sccache misses after sprint 151; unit tests 4.5), macos 9.5 (v0.1.32); my branch proofs linux 11.4/11.1, windows 13.2/10.4 (engine 3.1, tests 2.6, package 2.5), macos 7.2/5.2 | none | 1/1 (v0.1.32 first try; action-gh-release@v3's first publish, green) | 104 (5 runs; ~60 of it my branch proofs) |
 | 2026-12-08 | 7/8 = 88% (12-08 03:08 to 21:38; the red: v0.1.31's first dispatch, Windows compile of TestFarCost (a POSIX timer), fixed upstream a70e79a9a by the release control, which cancelled Linux; the redo green; my master launcher run green) | 1.9 min (5 pushes) | push fast 0.5, hot 1.6; release linux 15.3, windows 16.9, macos 8.2 (v0.1.31); my branch proofs linux 14.1/11.8, windows 12.9/13.5, macos 5.2/4.7; launcher linux 3.1, windows 3.5 | none | 1/2 (v0.1.31 needed a second dispatch; launcher-v0.1.13 first try) | 168 (12 runs; ~75 of it my branch proofs) |
@@ -211,11 +220,23 @@ kind's median (the API doesn't say whether caches hit).
      player 6-17 MB an update: the developer's call (Questions, 12-10). The package's content is all needed (libcef
      264 MB, swiftshader, icudtl, terra 79 MB). **Unit tests' ctest** (terragen + hot, 152 s Windows serial): side by
      side is no faster (see Tried).
+   - 2026-12-11 (run 11, cut off by the account's weekly limit before it wrote notes): built `bun ci:linux` and
+     deps-linux.sh (see Map), branch run 48875396327 green; the developer's d8c73202b carried them to master.
+   - 2026-12-12: no answer on zstd yet. Engine time rose (6.2 Windows, 6.1 Linux on the branch: sprint 163-169's
+     code), so the floor is now ~15 min warm; this milestone needs the zstd answer and is otherwise "not worth it".
    - [ ] **Next:** on the developer's answer, the zstd level in package-linux.sh and package-windows.sh (one line
      each; two branch dispatches; packages' file lists must match master's, sizes will differ by design). Without
      it, the milestone floor is ~10.5 min warm and this milestone should close as "not worth it".
 
 ## Open
+- (2026-12-12) **macOS "Shell" step red since sprint 153** (2f1129112): planet_lit_shader uses `uint` (GLSL 1.30+), and
+  the macOS client runs on the legacy GL 2.1 driver, so the page never loads. Not a CI bug and not flaky: the
+  developer said rendering won't wait for macOS (11-30; memory: GL 4.3+ fair game). Asked (Questions, 12-12).
+  macOS doesn't hold publish. Its build, link, unit tests and smoke boot are green again (branch 49027557715).
+- (2026-12-12) **Unbumped mods on master**: @terraverse/tools 0.1.0 and @terraverse/vehicles 0.2.0 changed since
+  published, so a release's `mods` job fails "bump" until the release control bumps them (its charter does).
+- (2026-12-12) Master's latest *release* run is d8c73202b's red one; fixes are on master since 01b5d6771 but no
+  release has run there since. The next release (or dispatch) shows it.
 - (2026-12-06) The 29-min Windows job of 12-05 was one sample: v0.1.29's was 14.9 min, linux 12.4. Closed; watch.
 - Ubuntu's apt mirrors: slow all evening 2026-12-07 for the launcher's webkit set (~53 MB, 14.0, 12.3 min). 2026-12-09:
   release/linux's apt 19 s, fine. Only act if it recurs (cache the .debs, or a container image; measure first).
@@ -258,6 +279,8 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-12: Master green on pushes; my master dispatch of d8c73202b (to prove run 11's deps-linux.sh, landed unannounced) found 4 platform breaks from sprints 163-169: Windows compile x3 (01b5d6771), macOS link of audio::Reverb without EFX (b66cfbfec); branch 49027557715 Linux and Windows green, macOS builds but its Shell step fails on GL 2.1 vs `uint` (asked). Made `bun ci:linux` actually match the runner (CMake 3.31.6, IPv6 network; 621616368): green on master, 23 min cold, 6 warm. Mods unbumped (release control's). Next: zstd and macOS Shell answers; else close milestone 8.
+- 2026-12-11: Run cut off by the account's weekly usage limit after its branch proof (48875396327, green); its deps-linux.sh and ci:linux reached master inside the developer's d8c73202b. No notes written that night.
 - 2026-12-10: Master green (no master run in the window; the developer's two 12-09 commits unpushed). Milestone 8: measured where Windows' last minutes go. Package = zstd -19 (a download-size trade, asked the developer); ctest side by side tried on branch 48648773524 and slower on Windows (planets made once per runner, see Tried), reverted. Nothing landed. Next: the developer's zstd answer, else close milestone 8.
 - 2026-12-09: Master green on arrival (2/2, v0.1.32 first try, action-gh-release@v3's first publish green) and after (3/3). Milestone 7 done: msvc-dev-cmd replaced by apps/game/scripts/release/msvc-env.sh, branch-proven twice (48404277514, 48407205544: green, sccache 100%, packages within 1 KB), no Node 20 annotation anywhere; master push green. Previous run's "lost" in axon was the daemon stopping, not CI. New milestone 8: Windows release job under 10 min warm. Next: why Package takes 2.5 min.
 - 2026-12-08: Master green on arrival (6/7 = 86%: v0.1.31's first dispatch red on a Windows TestFarCost compile, fixed upstream by the release control). Milestone 7: launcher.yml and release.yml on Node 24 actions (d48fca939), branch-proven (launcher 48160485737; release 48160490995, 48163849813: green, warm, packages within 8 KB). Only msvc-dev-cmd's annotation is left. One sccache "1 error" in the second release run (1200 hits), not chased: watch. Next: replace msvc-dev-cmd with a script.
@@ -276,11 +299,15 @@ Over the next few sessions we want to get everything setup properly to allow mac
 - 2026-11-25: Master green on arrival (v0.1.12's Windows red was fixed upstream). macOS milestone: Chromium's framework now loads in the client from `Frameworks/`, with 5 helper apps; the shell refuses one step later, at the message loop. The macOS job checks it (new "Shell" step). Branch run 45701234394. Green rate 50% → 60%.
 - 2026-11-24: Master red on both workflows from outside CI: the launcher's ProfileMenu missed Panel's new `remembered` prop (UI typecheck), terra's running/ test asserted POSIX modes on Windows. Fixed in 5cc38760 (launcher run 45487045883 green); that release run then showed a third break, terragen's tests on Windows (7f04a5ae put $ENV{APPDATA}'s backslashes into a C string), fixed in a CMake string(REPLACE); release run 45490107989 green on every job. Lesson: read a run's job list before writing it down as green. No macOS progress tonight (short session). Green rate 88% → 50% over the window.
 - 2026-11-21: Official mods publish with each release (milestone 0, the developer's direction): terra reads TERRA_TOKEN (556ceb2b), publish-mods.ts and the mods job, which publish needs (91e750e4); a changed, unbumped mod fails a tag. macOS moved into release.yml, non-publishing (38b395f5), macos.yml gone. ci:status miscounted superseded cancels (a07919e6). Branch runs 44949973289 and 44950944032 green on every platform, packages within 2 KB of master's. Milestone 1 held (green streak 7). Green rate 33% to 88%.
-- 2026-11-20: The hierarchy move broke master in 8 places (terra, launcher, ops.h gen, two publish key paths, terragen on gcc-12 and clang-cl, winresource.rc, the deleted official-mods server folder, manifest.ts, gate.sh); fixed one CI round at a time, green at 9c412f43. Smoke boot is one script for all platforms (2d28a08f). Cache keys fixed (stale since the move) with an ABI-safe vcpkg fallback; macOS boots a world headless in CI (milestone 2 step 3). My first commit swept in a staged deletion (restored b6d9f331). Green rate 60% → 33% over the window (all red from the move), now green.
-- 2026-11-19: Master red again (sprint 119 + registry). Fixed Linux Package (builtin/ gone), verified by local package + smoke boot. Windows terra failure undiagnosed: GitHub's API unreachable all session; 00c128d6's run not watched. Green rate 69% → 60%.
 ## Questions for the developer
 
 (Append questions here; the developer answers inline.)
+
+- **2026-12-12, the macOS Shell step.** Since sprint 153 the planet shader uses `uint`, which macOS's GL 2.1 driver
+  can't compile, so release.yml's macOS "Shell" step (does the client paint its menu) fails every run. It doesn't hold
+  a release. Given macOS won't hold rendering back, I suggest removing that step (keep macOS's build, tests and
+  headless boot, which still catch compile and link breaks: tonight's Reverb one). Or say "keep it red", or "drop
+  the macOS job". I won't remove a check without your word.
 
 - **2026-12-10, package compression.** Every release's Linux and Windows package step spends ~2 min in `zstd -19`.
   Players download that tarball through the launcher. Measured on our 538 MB package: -19 179 MB (102 s on 4 threads),
