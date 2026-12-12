@@ -41,11 +41,15 @@ apps/game/scripts/release/build-engine.sh'
 if $tests; then steps+='
 apps/game/scripts/release/unit-tests.sh'; fi
 
+# A network with IPv6, as the runner has: on docker's default one localhost resolves only to 127.0.0.1
+# (twice), and TestAddress.testResolve fails where the release passes
+docker network inspect terraverse-ci >/dev/null 2>&1 || docker network create -q --ipv6 terraverse-ci >/dev/null
+
 echo "ci:linux: $(git -C "$root" log -1 --format='%h %s' "$sha")"
 mkdir -p "$tree/.output"
 # The tree at its own path, so an error's path opens here; as you, so what it makes is yours.
 # Low priority and a cap on memory: a build never takes the desktop down.
-docker run --rm --init --user "$(id -u):$(id -g)" --cpu-shares 128 --cpus "$jobs" --memory "$((jobs * 2))g" \
+docker run --rm --init --network terraverse-ci --user "$(id -u):$(id -g)" --cpu-shares 128 --cpus "$jobs" --memory "$((jobs * 2))g" \
 	-e HOME="$home/home" -e JOBS="$jobs" -v "$home:$home" -w "$tree" \
 	terraverse-ci-linux bash -euo pipefail -c "$steps"
 echo "ci:linux: builds as the release's Linux job does"
