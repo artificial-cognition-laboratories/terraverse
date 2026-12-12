@@ -33,6 +33,8 @@ struct WaterDraw
 
 namespace {
 
+const float CURRENT_MOST = 4; // nodes/s: a current drawn at most (a splash's wake is brief and fast)
+
 class WaterUniforms : public IShaderUniformSetterRC
 {
 public:
@@ -100,22 +102,31 @@ Draw::Draw(Opts o) :
 	m_draw(std::make_shared<WaterDraw>()), m_uniforms(make_irr<WaterUniforms>(m_draw))
 {
 	video::IVideoDriver *driver = m_smgr->getVideoDriver();
-	const u32 shader = o.shaders->getShader("liquid_shader", ShaderConstants{}, video::EMT_TRANSPARENT_VERTEX_ALPHA,
+	// (premultiplied: what it mirrors and glints is added over what's under it, and how much of that shows is its depth's)
+	const u32 shader = o.shaders->getShader("liquid_shader", ShaderConstants{}, video::EMT_ONETEXTURE_BLEND,
 			m_uniforms.get());
 	m_material.MaterialType = o.shaders->getShaderInfo(shader).material;
+	m_material.MaterialTypeParam = video::pack_textureBlendFunc(video::EBF_ONE, video::EBF_ONE_MINUS_SRC_ALPHA);
 	m_material.FogEnable = false; // the shader fogs
 	m_material.TextureLayers[0].MinFilter = video::ETMINF_NEAREST_MIPMAP_NEAREST;
 	m_material.TextureLayers[0].MagFilter = video::ETMAGF_NEAREST;
+	m_material.TextureLayers[1].MinFilter = video::ETMINF_NEAREST_MIPMAP_NEAREST;
+	m_material.TextureLayers[1].MagFilter = video::ETMAGF_NEAREST;
 	const bool mipmaps = driver->getTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS);
 	driver->setTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS, false);
 	video::IImage *image = driver->createImage(video::ECF_A32B32G32R32F, core::dimension2du(m_grid.cols, m_grid.cols));
 	m_heights = driver->addTexture("liquids_fine", image);
 	image->drop();
+	video::IImage *currents = driver->createImage(video::ECF_G32R32F, core::dimension2du(m_grid.cols, m_grid.cols));
+	m_currents = driver->addTexture("liquids_currents", currents);
+	currents->drop();
 	driver->setTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS, mipmaps);
-	if (!m_heights)
-		throw BaseException("liquids: the driver made no float texture for the water's heights");
+	if (!m_heights || !m_currents)
+		throw BaseException("liquids: the driver made no float texture for the water's heights or currents");
 	m_heights->grab();
+	m_currents->grab();
 	m_texels.assign(size_t(m_grid.cols) * m_grid.cols * 4, NONE_TEXEL);
+	m_current_texels.assign(size_t(m_grid.cols) * m_grid.cols * 2, 0.0f);
 	m_shape = tileShape();
 	m_whole = wholeShape();
 }
@@ -126,16 +137,19 @@ Draw::~Draw()
 	m_whole->drop();
 	m_smgr->getVideoDriver()->removeTexture(m_heights);
 	m_heights->drop();
+	m_smgr->getVideoDriver()->removeTexture(m_currents);
+	m_currents->drop();
 }
 
 void Draw::moved()
 {
 	m_kinds.assign(m_grid.tile.size(), Kind::None); // (sized as the grid is: it has no tiles till it's first placed)
 	std::fill(m_texels.begin(), m_texels.end(), NONE_TEXEL);
+	std::fill(m_current_texels.begin(), m_current_texels.end(), 0.0f);
 	dirty(0, m_grid.cols);
 }
 
-void Draw::texels(bool relight)
+void Draw::texels()
 {
 	TF_ZONE("Water thread: texels");
 	Grid &g = m_grid;
@@ -143,8 +157,6 @@ void Draw::texels(bool relight)
 		Tile &k = g.tile[t];
 		if (!k.known)
 			continue; // (looked at again after a climb, it's still drawn as it was meanwhile)
-		if (relight)
-			k.drawn = false;
 		if ((k.awake || k.easing) && settle(t))
 			k.drawn = false;
 		if (k.awake && k.drawn)
@@ -163,7 +175,7 @@ void Draw::dirtyTile(int t)
 	dirty(z, z + 16);
 }
 
-void Draw::collect(ClientMap &map, u32 daynight)
+void Draw::collect(ClientMap &map)
 {
 	TF_ZONE("Water: collect");
 	Grid &g = m_grid;
@@ -178,8 +190,8 @@ void Draw::collect(ClientMap &map, u32 daynight)
 		const s16 y = s16(std::floor((tile.high + base) / 16.0f));
 		float shade = 0;
 		for (const v2s16 at : { v2s16(per / 2, per / 2), v2s16(0, 0), v2s16(per - 1, 0), v2s16(0, per - 1), v2s16(per - 1, per - 1) })
-			shade = std::max(shade, light::shade(map, m_ndef,
-					v3s16(g.origin.X + (t % g.tiles) * per + at.X, y, g.origin.Z + (t / g.tiles) * per + at.Y), daynight));
+			shade = std::max(shade, light::open(map, m_ndef,
+					v3s16(g.origin.X + (t % g.tiles) * per + at.X, y, g.origin.Z + (t / g.tiles) * per + at.Y)));
 		tile.shade = shade;
 	}
 	m_unlit.clear();
@@ -191,6 +203,7 @@ void Draw::collect(ClientMap &map, u32 daynight)
 		// (only the rows written: written whole, never read back from the GPU first, which cost tens of ms)
 		const size_t row = size_t(m_grid.cols) * 4;
 		m_heights->writeRows(u32(m_rows_lo), u32(m_rows_hi - m_rows_lo), m_texels.data() + size_t(m_rows_lo) * row);
+		m_currents->writeRows(u32(m_rows_lo), u32(m_rows_hi - m_rows_lo), m_current_texels.data() + size_t(m_rows_lo) * m_grid.cols * 2);
 		m_rows_lo = m_rows_hi = 0;
 	}
 }
@@ -220,11 +233,13 @@ bool Draw::settle(int t)
 	return moved;
 }
 
-// A tile's columns' ripples and foam into the height texture (liquidlook.h)
+// A tile's columns' surfaces, foam and currents into their textures: each surface unsnapped (sixteenths over the
+// grid's base), what the light follows; its current, its river's and its wake's
 void Draw::surfaceTexels(int t)
 {
 	Grid &g = m_grid;
 	const int first = g.firstOf(t);
+	const float base = g.origin.Y * 16.0f;
 	const auto top = [&](int c) { return g.depth(c) <= 0 ? -1e9f : g.surface(c); };
 	for (int cz = 0; cz < 16; cz++)
 		for (int cx = 0; cx < 16; cx++) {
@@ -233,8 +248,13 @@ void Draw::surfaceTexels(int t)
 				gz + 1 < g.cols ? top(c + g.cols) : -1e9f, gz > 0 ? top(c - g.cols) : -1e9f };
 			const look::Surface s = look::surface(top(c), beside, 1.0f / g.res, g.out[c], g.depth(c));
 			const bool stirred = m_look.view == View::Disturbance;
-			m_texels[c * 4 + 2] = stirred ? 1 : s.light;
+			m_texels[c * 4 + 2] = g.depth(c) <= 0 ? NONE_TEXEL : g.surface(c) * 16 - base;
 			m_texels[c * 4 + 3] = stirred ? std::min(1.0f, std::fabs(g.eta[c]) * 16) : s.foam;
+			// (a wake's: what flows out of it each way over how deep it is; at most a fast river's)
+			const auto &out = g.out[c];
+			const float deep = std::max(g.depth(c), 0.05f);
+			m_current_texels[c * 2] = std::clamp(g.vel[c][0] + (out[0] - out[1]) / deep, -CURRENT_MOST, CURRENT_MOST);
+			m_current_texels[c * 2 + 1] = std::clamp(g.vel[c][1] + (out[2] - out[3]) / deep, -CURRENT_MOST, CURRENT_MOST);
 		}
 	dirtyTile(t);
 }
@@ -294,6 +314,7 @@ void Draw::render(video::IVideoDriver *driver, v3s16 offset)
 	m_draw->grid[3] = g.cols;
 	m_draw->colour[3] = g.res;
 	m_material.TextureLayers[0].Texture = m_heights;
+	m_material.TextureLayers[1].Texture = m_currents;
 	const int per = g.per();
 	const scene::SViewFrustum *frustum = m_smgr->getActiveCamera()->getViewFrustum();
 	for (int t = 0; t < int(m_shown.tiles.size()); t++) {

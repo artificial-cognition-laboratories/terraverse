@@ -1641,20 +1641,8 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 		m_step_distance_counter += moved;
 		if (m_step_distance_counter > 1.5f * BS) {
 			m_step_distance_counter = 0.0f;
-			if (!m_is_local_player && m_prop.makes_footstep_sound) {
-				const NodeDefManager *ndef = m_client->ndef();
-				v3f foot_pos = getPosition() * (1.0f/BS)
-						+ v3f(0.0f, m_prop.collisionbox.MinEdge.Y, 0.0f);
-				v3s16 node_below_pos = floatToInt(foot_pos + v3f(0.0f, -0.5f, 0.0f),
-						1.0f);
-				MapNode n = m_env->getMap().getNode(node_below_pos);
-				SoundSpec spec = ndef->get(n).sound_footstep;
-				// Reduce footstep gain, as non-local-player footsteps are
-				// somehow louder.
-				spec.gain *= 0.6f;
-				// The footstep-sound doesn't travel with the object. => vel=0
-				m_client->sound()->playSoundAt(0, spec, foot_pos, v3f(0.0f));
-			}
+			// Terraverse: other players' steps come back with sprint 163's step 7 (told by the server, heard by
+			// what they stand on); a block's sound is its matter now, not a file
 		}
 	}
 

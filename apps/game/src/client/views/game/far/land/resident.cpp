@@ -18,7 +18,7 @@ PackedVertex packed(const Vertex &v)
 	// whole blocks: the haze and the contours read it, a block's half is nothing to them
 	const float h = std::round(v.TCoords.X);
 	out.TCoords[0] = (s16)std::clamp(h, -32768.f, 32767.f);
-	out.TCoords[1] = 0;
+	out.TCoords[1] = (s16)v.TCoords.Y; // (Builder::cell_at)
 	out.TCoords2[0] = toHalf(v.TCoords2.X);
 	out.TCoords2[1] = toHalf(v.TCoords2.Y);
 	return out;

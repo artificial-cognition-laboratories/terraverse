@@ -5,6 +5,7 @@
 
 #include "src/server/world/generate/land/terra_column.h"
 #include "library/life/flora/forest/forest.h"
+#include <array>
 #include <shared_mutex>
 #include <unordered_map>
 
@@ -37,6 +38,19 @@ public:
 		float area = 0, low = 0, high = 0;
 		u32 leaf = 0; // 0xRRGGBB
 		float trees_of = 0;
+		// its main kinds of tree, each its crown's colour from above and its share of the trees (the most KINDS):
+		// a coarse voxel's one of them (pick), so a forest of three colours reads as three from afar, never their mean
+		// (a purple, a teal and a green kind averaged grey: the far forest lost its colour, sprint 168)
+		static constexpr size_t KINDS = 4;
+		struct Kind
+		{
+			u32 colour; // 0xRRGGBB
+			float share;
+		};
+		std::array<Kind, KINDS> kinds{};
+		size_t count = 0;
+		// one kind by `roll` (0..1), each as often as its share; its mean leaf if it has none
+		u32 pick(float roll) const;
 	};
 	// The mix at a place (x, z: its planet::Atlas::Spot), read every `spacing` blocks (terra::growing)
 	Mix at(const terra::Column &c, const terragen::Cover &cover, int32_t x, int32_t z, int32_t spacing) const;
@@ -47,7 +61,7 @@ public:
 private:
 	struct Plant
 	{
-		u32 leaf;     // 0xRRGGBB
+		flora::Colours colours;
 		float height; // blocks
 	};
 	// a plant's look by its id, worked out once (flora::traits is dear; a place mixes a dozen)

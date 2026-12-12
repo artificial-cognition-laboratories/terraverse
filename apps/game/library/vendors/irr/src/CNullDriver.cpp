@@ -186,8 +186,8 @@ void CNullDriver::deleteAllTextures()
 
 	// remove textures.
 
-	for (u32 i = 0; i < Textures.size(); ++i)
-		Textures[i].Surface->drop();
+	for (auto &[_, t] : Textures)
+		t->drop();
 
 	Textures.clear();
 
@@ -241,17 +241,11 @@ void CNullDriver::removeTexture(ITexture *texture)
 {
 	if (!texture)
 		return;
-	SSurface s;
-	s.Surface = texture;
-
-	s32 last;
-	s32 first = Textures.binary_search_multi(s, last);
-	if (first == -1)
-		return;
-	for (u32 i = first; i <= (u32)last; i++) {
-		if (Textures[i].Surface == texture) {
+	const auto [first, last] = Textures.equal_range(texture->getName().getInternalName());
+	for (auto it = first; it != last; ++it) {
+		if (it->second == texture) {
+			Textures.erase(it);
 			texture->drop();
-			Textures.erase(i);
 			return;
 		}
 	}
@@ -481,30 +475,17 @@ video::ITexture *CNullDriver::loadTextureFromFile(io::IReadFile *file, const io:
 void CNullDriver::addTexture(video::ITexture *texture)
 {
 	if (texture) {
-		SSurface s;
-		s.Surface = texture;
 		texture->grab();
-
-		Textures.push_back(s);
-
-		// the new texture is now at the end of the texture list. when searching for
-		// the next new texture, the texture array will be sorted and the index of this texture
-		// will be changed.
+		Textures.emplace(texture->getName().getInternalName(), texture);
 	}
 }
 
 //! looks if the image is already loaded
 video::ITexture *CNullDriver::findTexture(const io::path &filename)
 {
-	SSurface s;
-	SDummyTexture dummy(filename, ETT_2D);
-	s.Surface = &dummy;
-
-	s32 index = Textures.binary_search(s);
-	if (index != -1)
-		return Textures[index].Surface;
-
-	return 0;
+	SDummyTexture dummy(filename, ETT_2D); // (its name as a texture's is kept: SNamedPath's internal name)
+	const auto it = Textures.find(dummy.getName().getInternalName());
+	return it == Textures.end() ? nullptr : it->second;
 }
 
 ITexture *CNullDriver::createDeviceDependentTexture(const io::path &name, E_TEXTURE_TYPE type,

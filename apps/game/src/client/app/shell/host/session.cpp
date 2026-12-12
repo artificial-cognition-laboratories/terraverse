@@ -72,7 +72,11 @@ Session::Session(const Opts &opts) :
 		m_actions.drop(intent);
 		return Json::Value();
 	});
-	m_shell.on("creative.list", [this](const Json::Value &) {
+	// its icons drawn a few milliseconds a frame till they all are (drawn at once, opened just after joining:
+	// 240 ms of one frame)
+	m_shell.onPaced("creative.list", [this](const Json::Value &) -> std::optional<Json::Value> {
+		if (!m_items.warm(CATALOG_MS_A_FRAME))
+			return std::nullopt;
 		return m_items.catalog();
 	});
 	// a body of this world names it (its world isn't a code of its own);

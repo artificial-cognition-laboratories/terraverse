@@ -21,10 +21,12 @@ void DirectionalLight::createSplitMatrices(const Camera *cam)
 
 	// if current look direction is < 15 degrees away from the captured
 	// look direction then stick to the captured value, otherwise recapture.
-	if (look.dotProduct(last_look) >= COS_15_DEG)
+	if (look.dotProduct(last_look) >= COS_15_DEG) {
 		look = last_look;
-	else
+	} else {
 		last_look = look;
+		moved = true;
+	}
 
 	// camera view tangents
 	float tanFovY = tanf(cam->getFovY() * 0.5f);
@@ -40,10 +42,12 @@ void DirectionalLight::createSplitMatrices(const Camera *cam)
 
 	// if world position is less than 1 node away from the captured
 	// world position then stick to the captured value, otherwise recapture.
-	if (cam_pos_world.getDistanceFromSQ(last_cam_pos_world) < BS * BS)
+	if (cam_pos_world.getDistanceFromSQ(last_cam_pos_world) < BS * BS) {
 		cam_pos_world = last_cam_pos_world;
-	else
+	} else {
 		last_cam_pos_world = cam_pos_world;
+		moved = true;
+	}
 
 	v3f cam_pos_scene = v3f(cam_pos_world.X - cam->getOffset().X * BS,
 			cam_pos_world.Y - cam->getOffset().Y * BS,
@@ -120,7 +124,9 @@ void DirectionalLight::updateFrustum(const Camera *cam, Client *client)
 	// update shadow frustum
 	createSplitMatrices(cam);
 	// get the draw list for shadows
-	client_map.updateDrawListShadow(getPosition(), getDirection(),
+	// Terraverse (sprint 163): round the frustum being drawn (the future's), never the one shown: the blocks round where
+	// the eye had moved to were left out of the map drawn for it
+	client_map.updateDrawListShadow(future_frustum.position, getDirection(),
 		future_frustum.radius, future_frustum.length);
 	should_update_map_shadow = true;
 	dirty = true;

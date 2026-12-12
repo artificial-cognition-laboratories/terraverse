@@ -6,6 +6,7 @@
 
 #include "src/client/render/map/shaped_boxes.h"
 #include "src/client/render/map/march/pass.h"
+#include "src/client/render/map/march/pool.h"
 #include "src/client/render/map/near_draws.h"
 #include "src/client/render/map/gpu_blocks.h"
 #include "src/client/render/map/draw_list_build.h"
@@ -150,6 +151,8 @@ public:
 	void PrintInfo(std::ostream &out) override;
 
 	const MapDrawControl & getControl() const { return m_control; }
+	// Terraverse: where a block's ground textures come from and go back to (march::Pool)
+	const std::shared_ptr<march::Pool> &groundTextures() const { return m_ground_textures; }
 	f32 getWantedRange() const { return m_control.wanted_range; }
 	f32 getCameraFov() const { return m_camera_fov; }
 
@@ -209,6 +212,9 @@ private:
 	std::unique_ptr<GpuBlocks> m_gpu_blocks;
 	bool m_gpu_blocks_tried = false;
 	u64 m_drawlist_made = 0; // changes each time m_drawlist is made anew
+	// Terraverse: the ground's textures kept for the next block (sprint 164: deleting one stalled the driver); shared
+	// with each block's, which can outlive the map
+	std::shared_ptr<march::Pool> m_ground_textures;
 	std::unique_ptr<march::Pass> m_ground; // Terraverse: natural ground drawn from its heights (sprint 135), made when first drawn
 	ShapedBoxes m_shaped_boxes; // Terraverse: what's stood on, kept while the map's unchanged
 	video::SColor m_camera_light_color = video::SColor(0xFFFFFFFF);

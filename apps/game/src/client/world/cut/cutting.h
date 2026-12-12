@@ -18,7 +18,7 @@ namespace shell { class Ui; }
 
 /*
 	Cutting, as the client sees it (sprint 123; the server's is server/game/cut):
-	whether F opens the cut menu; what a dig would take (a member peeled off,
+	what a dig would take (a member peeled off,
 	or one placed taken back); and, holding a member, where it would go:
 	snapped to what's built near the crosshair, turned as they've turned it.
 	Read from the UI value "cut" the server tells and the blocks round them,
@@ -41,8 +41,6 @@ public:
 	// Each frame, before anything's asked: the line they look along (BS, the world's), and how they place.
 	void look(const core::line3d<f32> &ray, Mode mode);
 
-	// A cutting tool held, pointed at a block it cuts: F is the cut menu's.
-	bool menu(const PointedThing &pointed) const;
 	// What a dig would take where they aim (BS, about the pointed node's
 	// centre): the member it would peel off, with a cut chosen; else the
 	// placed member it would take back. None where it's neither.

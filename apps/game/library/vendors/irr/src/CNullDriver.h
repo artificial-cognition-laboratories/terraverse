@@ -12,6 +12,7 @@
 #include "IFileSystem.h"
 #include "IGPUProgrammingServices.h"
 #include "irrArray.h"
+#include <map> // Terraverse
 #include "irrString.h"
 #include "IMesh.h"
 #include "IMeshBuffer.h"
@@ -568,16 +569,6 @@ protected:
 		return true; // never should get here, but some compilers don't know and complain
 	}
 
-	struct SSurface
-	{
-		video::ITexture *Surface;
-
-		bool operator<(const SSurface &other) const
-		{
-			return Surface->getName() < other.Surface->getName();
-		}
-	};
-
 	struct SMaterialRenderer
 	{
 		core::stringc Name;
@@ -599,7 +590,9 @@ protected:
 			os::Printer::log("writeRows: a texture of a driver that has none", ELL_ERROR);
 		}
 	};
-	core::array<SSurface> Textures;
+	// Terraverse: by name, each found and let go of in log time (sprint 164): a sorted array, re-sorted whole at the
+	// first look after any was added, every frame the ground's and the far view's textures come and go
+	std::multimap<io::path, ITexture *> Textures;
 
 	struct SOccQuery
 	{

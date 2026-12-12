@@ -198,6 +198,7 @@ ClientMap::ClientMap(
 	m_rendering_engine(rendering_engine),
 	m_control(control),
 	m_near(NearMeshes::Opts{ /* client */ *client }),
+	m_ground_textures(std::make_shared<march::Pool>(rendering_engine->get_video_driver())),
 	m_drawlist()
 {
 
@@ -1202,7 +1203,7 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 			if (!i.held)
 				grouped_buffers.addFromBlock(block_pos, block_mesh, driver);
 			// Terraverse: and its ground drawn from its heights (sprint 135)
-			if (const march::Drawn *ground = block_mesh->ground()) {
+			if (const march::Drawn *ground = block_mesh->ground(m_ground_textures)) {
 				if (!m_ground)
 					m_ground = std::make_unique<march::Pass>(march::Pass::Opts{ /*shaders*/ *m_client->getShaderSource(),
 							/*voxel_pixels*/ g_settings->getFloat("voxel_pixels") });
@@ -1311,7 +1312,8 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 	} else if (m_ground) {
 		ShadowRenderer *shadow = m_rendering_engine->get_shadow_renderer(); // Terraverse
 		m_ground->draw(driver, march::Pass::Frame{ /* screen_h */ (float)RenderingEngine::getWindowSize().Y,
-				/* fov_y */ m_client->getCamera()->getFovY(), /* shadows */ shadow ? shadow->maps() : shadows::Maps{} });
+				/* fov_y */ m_client->getCamera()->getFovY(), /* shadows */ shadow ? shadow->maps() : shadows::Maps{},
+				/* eye */ SceneManager->getActiveCamera() ? SceneManager->getActiveCamera()->getAbsolutePosition() : v3f(0) });
 	}
 
 	g_profiler->avg(prefix + "vertices drawn [#]", vertex_count);

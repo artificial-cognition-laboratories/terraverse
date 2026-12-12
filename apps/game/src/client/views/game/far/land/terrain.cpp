@@ -257,10 +257,12 @@ Tile Generator::made(const TileKey &key, Made how) const
 			// a forest where its trees are narrower than a cell, seen as the near world's from above (canopy.h)
 			if (averaged && mix.trees_of > 0 && mix.area > 0) {
 				const Crowns crowns = covering(Crown{ mix.area, mix.low, mix.high, mix.leaf }, cover);
-				const canopy::Seen seen = canopy::of(column->height, crowns.low, crowns.high, crowns.covered, key.cell(),
-						canopy::rollOf(m_tiling->cell(key, i, j)));
+				const float roll = canopy::rollOf(m_tiling->cell(key, i, j));
+				const canopy::Seen seen = canopy::of(column->height, crowns.low, crowns.high, crowns.covered, key.cell(), roll);
+				// (a column of it one kind, by the roll's low bits: as a tree is one kind)
+				const u32 kind = mix.pick(std::fmod(roll * 4096.f, 1.f));
 				for (s32 y = seen.from; seen.voxels() && y <= seen.to; y += key.cell())
-					tile.plants.push_back({ (s16)i, (s16)j, y, crowns.leaf, PlantVoxel::Of::Crown });
+					tile.plants.push_back({ (s16)i, (s16)j, y, kind, PlantVoxel::Of::Crown });
 				if (seen.shade > 0) {
 					out.canopy_share = (u8)std::lround(seen.shade * 255);
 					out.leaf = crowns.leaf;

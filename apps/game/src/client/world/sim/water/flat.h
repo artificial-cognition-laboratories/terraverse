@@ -50,17 +50,18 @@ public:
 	Flat &operator=(const Flat &) = delete;
 
 	// A frame's start: the blocks whose fills changed, and whose nodes did (or
-	// that arrived), taken; levels glide; blocks unloaded are let go. Whether
-	// the day's light changed (each tile's drawn again by it).
-	bool begin(const std::unordered_set<v3s16> &changed, const std::unordered_set<v3s16> &ground, ClientMap &map,
-			const HeldWater &held, v3f camera, u32 daynight, float dtime);
+	// that arrived), taken; levels glide; blocks unloaded are let go. (Never
+	// drawn again by the day's light: how open it is to the sky is its, the
+	// time of day the shader's, sprint 169.)
+	void begin(const std::unordered_set<v3s16> &changed, const std::unordered_set<v3s16> &ground, ClientMap &map,
+			const HeldWater &held, v3f camera, float dtime);
 	// Blocks whose liquid the grid let go of (drawn again at once, else a gap)
 	// and took (drawn again too: till the flat mesh lets go of it both draw it)
 	void letGo(const std::vector<v3s16> &blocks);
 	void taken(const std::vector<v3s16> &blocks);
 	// The blocks to draw again, so long a frame at most (the rest wait for the
 	// next): how many there were
-	size_t rebuild(ClientMap &map, u32 daynight, bool hurrying);
+	size_t rebuild(ClientMap &map, bool hurrying);
 	void render(video::IVideoDriver *driver, v3s16 offset);
 	// Map blocks it has liquid of
 	size_t blocks() const { return m_blocks.size(); }
@@ -90,7 +91,6 @@ private:
 		v3s16 blockpos;
 		std::unordered_map<u16, Shown> nodes;
 		std::unique_ptr<Snapshot> snapshot; // (let go of on the main thread: it holds blocks)
-		u32 daynight;
 		scene::SMeshBuffer *mesh = nullptr;
 	};
 	void adopt();
@@ -104,7 +104,6 @@ private:
 	std::unordered_set<v3s16> m_rebuild; // this frame's
 	// blocks whose liquid (or ground: the sea looked at again) changed, still to be taken: a frame's share each
 	std::unordered_map<v3s16, bool> m_to_take; // its ground's too
-	std::unordered_set<v3s16> m_relit;   // to draw again by the day's light, a few a frame
 	std::unordered_set<v3s16> m_reflat;  // to draw again: the grid took their liquid, or the last frame ran out of time
 	std::unordered_set<v3s16> m_unowned; // ... the grid let go of it: drawn again at once (else a gap)
 	v3f m_camera;
@@ -112,10 +111,8 @@ private:
 	// how far the map's blocks are drawn (nodes): past it the far view draws
 	// the sea, so the flat sea stops where they do
 	float m_range = 0;
-	float m_relight = 0; // s until the light's looked at again
 	float m_unload_check = 0; // s till its blocks are looked for in the map again
 	static constexpr float UNLOAD_EVERY = 0.5f;
-	u32 m_daynight = 0;  // the day's light it was last drawn by
 	std::vector<Job> m_jobs; // handed to m_runner; the main thread's again once it's idle
 	std::vector<Take> m_takes, m_taking; // to hand to it, and handed
 	jobs::Runner m_runner{ "Water flat" }; // last: stopped first

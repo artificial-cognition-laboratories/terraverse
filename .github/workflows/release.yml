@@ -50,14 +50,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            cmake g++-12 gettext zstd \
-            libpng-dev libjpeg-dev libgl1-mesa-dev libsdl2-dev libfreetype-dev \
-            libsqlite3-dev libcurl4-openssl-dev libzstd-dev libssl-dev libgmp-dev \
-            libogg-dev libvorbis-dev libopenal-dev libzip-dev \
-            libjsoncpp-dev libminiupnpc-dev
+        run: apps/game/scripts/release/deps-linux.sh build
 
       # Chromium (CEF) is a large download: keep it between runs.
       - name: Cache CEF
@@ -98,10 +91,7 @@ jobs:
 
       # What a desktop has and the package doesn't bundle (Chromium's own needs)
       - name: Install a desktop's libraries
-        run: |
-          sudo apt-get install -y --no-install-recommends \
-            libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libxcomposite1 libxdamage1 \
-            libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2 libxkbcommon0
+        run: apps/game/scripts/release/deps-linux.sh desktop
 
       # The package on its own: its libraries resolve, and a world boots.
       - name: Smoke test the package

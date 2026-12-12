@@ -118,6 +118,11 @@ std::optional<Field> Builder::build()
 			}
 			field.heights[2 * ((size_t)(NODE_MOST_AT[1] + nz) * ATLAS_W + NODE_MOST_AT[0] + nx)] = most;
 		}
+	for (int z = 0; z < MEAN_W; z++)
+		for (int x = 0; x < MEAN_W; x++)
+			if (const std::optional<float> mean = meanTop(x - MEAN_RING, z - MEAN_RING))
+				field.heights[2 * ((size_t)(MEAN_AT[1] + z) * ATLAS_W + MEAN_AT[0] + x)] =
+						(u16)std::clamp(std::lround((*mean + MEAN_UNDER) * MEAN_STEPS) + 1, 1L, 65535L);
 	field.low = (u16)lowest;
 	field.high = (u16)std::min(highest + 1, HIGHEST); // (a top's met at its height: just over it)
 	return field;
@@ -178,6 +183,26 @@ std::optional<core::matrix4> Builder::place() const
 	v[8] = ez.X; v[9] = ez.Y; v[10] = ez.Z; v[11] = 0;
 	v[12] = o0.X * BS; v[13] = o0.Y * BS; v[14] = o0.Z * BS; v[15] = 1;
 	return m;
+}
+
+std::optional<float> Builder::meanTop(s16 x, s16 z) const
+{
+	const v3s16 base = o.data.m_blockpos * MAP_BLOCKSIZE;
+	for (s16 y = N - 1; y >= 0; y--) {
+		const ground::Top *top = o.top(base + v3s16(x, y, z));
+		if (!top)
+			continue;
+		int sum = 0, held = 0;
+		for (int i = 0; i < STEPS; i++)
+			for (int j = 0; j < STEPS; j++)
+				if (top->surface[i][j]) {
+					sum += top->cells[i][j];
+					held++;
+				}
+		if (held)
+			return y * STEPS + (float)sum / held;
+	}
+	return std::nullopt;
 }
 
 } // namespace march

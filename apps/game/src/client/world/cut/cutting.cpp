@@ -25,11 +25,6 @@ namespace {
 std::optional<peel::Size> chosenSize(const Json::Value &cut);
 } // namespace
 
-bool Cutting::menu(const PointedThing &pointed) const
-{
-	return cuts(pointed);
-}
-
 std::optional<aabb3f> Cutting::preview(const PointedThing &pointed) const
 {
 	std::optional<peel::Box> world;

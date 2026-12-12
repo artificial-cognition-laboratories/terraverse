@@ -94,15 +94,15 @@ private:
 	std::shared_ptr<DrawState> m_state;
 	Mask::Planted m_planted; // (the plants view's: where its plants are drawn)
 	irr_ptr<Uniforms> m_uniforms;
-	// the land stood as boxes on the GPU (tiles/boxes.h): one buffer of them for every tile
-	irr_ptr<scene::SMeshBufferLightMap> m_grid;
-	// and in blocks, for a stand-in's hole (Boxes::block: BLOCKS², row by row)
-	std::vector<irr_ptr<scene::SMeshBufferLightMap>> m_blocks;
+	// the land stood as boxes on the GPU (tiles/boxes.h): one buffer of slots every tile's faces are drawn into
+	irr_ptr<scene::SMeshBufferLightMap> m_faces;
+	irr_ptr<scene::SMeshBufferLightMap> m_smooth_grid; // and one grid of corners, for a smooth tile
 	video::SMaterial m_material;
 	aabb3f m_box{ -1e7f, -1e7f, -1e7f, 1e7f, 1e7f, 1e7f };
 
 	// settings
 	bool m_enabled = true;
+	bool m_smooth = false; // far_smooth: tiles past the finest level drawn smooth (Boxes::smooth)
 	float m_hold = 1; // far_detail_hold: each coarser level held this much further out, again a level (Eye::hold)
 	float m_pixels = 2; // far_voxel_pixels (no more than voxel_pixels): a tile splits while its cells are narrower than this on screen (detail/sight.h)
 	bool m_debug_levels = false; // far_view_debug_levels: each tile tinted by its level

@@ -6,24 +6,35 @@
 // first texture coordinate is the vertex's height over the sea, in blocks; the
 // second where it is in its tile's grid, in cells (far/mesh.h), for the mask.
 #include "lighting.glsl"
+// a tile's place: its planet's frame (the corners', its meshes') turned into the eye's grid, the scene's
+// (AtlasView::place). Every way it has, normals and ups, is the planet's: turned by it before it's lit, as the
+// star's way (sunWay) is the scene's (sprint 168: lit unturned, the far land faced wherever the planet's frame
+// and the eye's grid disagreed, darker than the near land beside it and barely shaded)
+uniform highp mat4 mWorld;
 uniform float farBehind; // 1: a stand-in, where a finer tile isn't built yet
 uniform float farCut;    // the near world's reach from the eye (scene units)
 
-// The land as boxes the GPU stands (sprint 146, far/tiles/boxes.h): the vertices one buffer of them for every tile,
-// each placed by the tile's textures. Its plants are still its mesh (far/land/mesh.h: plantMesh).
+// The land as boxes the GPU stands (sprint 146, far/tiles/boxes.h): the vertices one buffer of slots for every tile,
+// each a face of the tile's own list (faceVertex), placed by the tile's textures. Its plants are still its mesh (far/land/mesh.h: plantMesh).
 uniform float farBoxes;          // 1: these are the boxes
 uniform float farCell;           // its cells' size (blocks)
 uniform float farWater;          // the sea's datum: a height's altitude is its top over it (the mesh's TCoords)
 uniform highp vec4 farHole;      // a stand-in: only its part over the hole, cells from its corner (x0, z0, x1, z1); x0 −1 all
+uniform float farFirst;          // the tile's face its slots start at (Boxes::Run)
+uniform float farSmooth;         // 1: a smooth tile (Boxes::smooth): a vertex a corner, its heights its SMOOTH rows
 uniform float farTint;           // each cell's brightness, ± this (ground_voxel_tint: the near ground's)
 uniform float farScale;          // pixels a block covers a block off: how big a cell is on screen
 uniform highp vec4 farOrigin;    // the tile's first cell on its level's grid (x, z, wrapped), its level, its region
 uniform highp sampler2D texture2; // shape: heights, colours, layers, corners, rim (Boxes)
 const int TILE = 32;
 const float SIDE = 4096.0;       // a block's grain layers: top + side · SIDE (far/grain.h)
-const int CORNERS = 32, UPS = 65, RIM = 98; // Boxes::CORNERS, UPS, RIM
+const int CORNERS = 32, UPS = 65, RIM = 98, SMOOTH = 131, FACES = 177; // Boxes::CORNERS, UPS, RIM, SMOOTH, FACES
+const int SHAPE_W = 48;          // Boxes::SHAPE_W
+const int KINDS = 9;             // Boxes::KINDS: a top, then walls and skirts east, west, north, south
 const float SKIRT = 2.0;         // cells a skirt hangs (land/mesh.cpp)
 const float NO = -1e8;           // under this: no cell (Relief::NO)
+const float CLOSE = 2.0;         // a coarse tile's cells off the eye kept no higher than it (boxVertex)
+const float GRADE = 0.2;         // and past that, rising this many blocks a block off
 
 // The depth range split in two: the land in front, and behind it all, in a
 // thin slice at the back, what only fills gaps: a tile's skirts (alpha 0,
@@ -47,8 +58,49 @@ VARYING_ lowp float varSkirt;     // 1: a skirt (alpha 0), for far_view_debug_le
 VARYING_ highp float varLayer;    // the face's grain, a layer of far/grain.h's; −1 none
 VARYING_ highp vec2 varUV;        // where on it, blocks (a layer a block, unwrapped: the fragment's mipmap)
 VARYING_ lowp float varTop;       // 1: a box's top, where its trees are painted (the fragment's crowns)
+VARYING_ mediump float varSteep;   // a smooth tile's: how far it's turned from level (1 − cos), for its colours by slope
+VARYING_ highp vec3 varNormal;     // the way it faces, lit by (eased to the eye's up near it: main); none, a plant's
+VARYING_ mediump float varOpen;    // how open it is to the sky (a smooth tile's corners': far/tiles/smooth.h); 1 else
+VARYING_ mediump float varVisible; // how much of the star clears the land round it (sunOver); 1 else
+VARYING_ mediump vec3 varSun;      // the star in the tile's frame (sunInTile): its grid's i, j and up; a tile's land's
+// a box's top on water (sprint 169: lit as the near water, water.glsl): how deep (blocks; −1 dry), what's under it
+// (its top's colour as the palette has it); its varColor's then its water's own
+VARYING_ mediump float varDeep;
+VARYING_ lowp vec3 varUnder;
+VARYING_ highp vec3 varToEye;      // from it to the eye, scene axes
 
-vec3 faceUp = vec3(0.0, 1.0, 0.0); // the land's own way up where a box is (boxVertex); the mesh's: the scene's
+vec3 faceUp; // the land's own way up where a box is (boxVertex), the planet's frame; a mesh's: the scene's up (main)
+
+// A box's face's corner (sprint 164, Boxes::faces): the vertex is a slot, the tile's faces read from its shape, a face
+// a code (cell · KINDS + kind). What the vertex was when every cell had all nine faces in the buffer:
+ivec2 boxCell;   // its cell
+vec3 boxCorner;  // its corner (x, z: 0..TILE) and its edge (y: 1 the upper, 0 the lower; a top's 1)
+vec3 boxNormal;  // the face's way (a top's up)
+float boxAlpha;  // 1 a top or a wall, 0 a skirt
+
+// each kind's corners, from its cell's (0, ·, 0): a top, then a side each way (as land/faces.h's Builder::side:
+// bottom, top, top, bottom)
+const vec3 FACE_CORNERS[20] = vec3[](
+	vec3(0, 1, 0), vec3(0, 1, 1), vec3(1, 1, 1), vec3(1, 1, 0),
+	vec3(1, 0, 0), vec3(1, 1, 0), vec3(1, 1, 1), vec3(1, 0, 1),
+	vec3(0, 0, 1), vec3(0, 1, 1), vec3(0, 1, 0), vec3(0, 0, 0),
+	vec3(1, 0, 1), vec3(1, 1, 1), vec3(0, 1, 1), vec3(0, 0, 1),
+	vec3(0, 0, 0), vec3(0, 1, 0), vec3(1, 1, 0), vec3(1, 0, 0));
+const vec3 FACE_NORMALS[5] = vec3[](vec3(0, 1, 0), vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 0, 1), vec3(0, 0, -1));
+
+void faceVertex()
+{
+	int slot = int(inTexCoord0.x + 0.5) + int(farFirst + 0.5);
+	int corner = int(inTexCoord0.y + 0.5);
+	int texel = slot / 4;
+	int code = int(texelFetch(texture2, ivec2(texel % SHAPE_W, FACES + texel / SHAPE_W), 0)[slot % 4] + 0.5);
+	int cell = code / KINDS, kind = code % KINDS;
+	int shape = kind == 0 ? 0 : (kind - 1) % 4 + 1;
+	boxCell = ivec2(cell % TILE, cell / TILE);
+	boxCorner = FACE_CORNERS[shape * 4 + corner] + vec3(boxCell.x, 0.0, boxCell.y);
+	boxNormal = FACE_NORMALS[shape];
+	boxAlpha = kind >= 5 ? 0.0 : 1.0;
+}
 
 // a neighbour's top past a cell's side: in the tile, or its rim's
 float beside(ivec2 c, ivec2 n)
@@ -77,13 +129,100 @@ vec3 unpacked(float v)
 	return vec3(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0)) / 255.0;
 }
 
+// A coarse top's height near the eye, pressed down to it (boxVertex says why): a place on the planet p, its way up
+// `up` (a block's length), its height h
+float pressed(vec3 p, vec3 up, float h)
+{
+	vec3 at0 = (mWorldView * vec4((p + up * h) * BS, 1.0)).xyz;
+	vec3 way = normalize(mat3(mWorldView) * up);
+	float rise = dot(at0, way) / BS; // its top over the eye, blocks
+	float off = length(at0 - way * dot(at0, way)) / BS;
+	float allowed = max(off - CLOSE * farCell, 0.0) * GRADE;
+	return h - max(rise - allowed, 0.0);
+}
+
+// A smooth tile's vertex (sprint 166): a corner, at the mean of its cells' ground (or their water), pressed down near
+// the eye as a box's top is; a skirt's foot hung below. Its height and way out are its SMOOTH texel (Boxes), so a
+// vertex is three reads. Its colour's the light alone: the fragment colours it by its cell and its slope
+// How much of the star clears the land round a smooth tile's corner (step 3, sprint 167): its horizon the way the star
+// is (far/tiles/smooth.h: eight ways, a byte each, the land's highest over its level), between the two ways either
+// side of it, against how high the star stands. Eased over a couple of degrees, as the sun's disc and the corners'
+// spacing blur it.
+const float HALF_PI = 1.5707963;
+const float SUN_EDGE = 0.035; // radians either side
+float wayByte(vec3 ways, int w)
+{
+	float v = floor(ways[w / 3] + 0.5);
+	return mod(floor(v / exp2(float(8 * (w % 3)))), 256.0);
+}
+// the star in a tile's own frame at its corner k (0..TILE): along its grid's i, its j (along the ground), and up
+vec3 sunInTile(ivec2 k)
+{
+	ivec2 on = min(k, ivec2(TILE - 1));
+	vec3 up = normalize(texelFetch(texture2, ivec2(k.x, UPS + k.y), 0).rgb);
+	vec3 across = texelFetch(texture2, ivec2(on.x + 1, CORNERS + k.y), 0).rgb - texelFetch(texture2, ivec2(on.x, CORNERS + k.y), 0).rgb;
+	vec3 along = texelFetch(texture2, ivec2(k.x, CORNERS + on.y + 1), 0).rgb - texelFetch(texture2, ivec2(k.x, CORNERS + on.y), 0).rgb;
+	vec3 i = normalize(across - up * dot(across, up));
+	vec3 j = normalize(along - up * dot(along, up) - i * dot(along, i));
+	vec3 sun = transpose(mat3(mWorld)) * sunWay; // (into the planet's frame, as the corners are)
+	return vec3(dot(sun, i), dot(sun, j), dot(sun, up));
+}
+
+// a smooth tile's corner's horizon texel (its second: far/tiles/smooth.h)
+vec4 shadeAt(ivec2 k)
+{
+	int at = 2 * (k.y * (TILE + 1) + k.x) + 1;
+	return texelFetch(texture2, ivec2(at % SHAPE_W, SMOOTH + at / SHAPE_W), 0);
+}
+
+// sun: sunInTile's
+float sunOver(vec3 ways, vec3 sun)
+{
+	float high = asin(clamp(sun.z, -1.0, 1.0));
+	if (high <= -SUN_EDGE)
+		return 0.0;
+	float turn = atan(sun.y, sun.x) / (HALF_PI / 2.0); // eighths, from +i toward +j
+	turn = mod(turn + 8.0, 8.0);
+	int a = int(floor(turn)) % 8;
+	float horizon = mix(wayByte(ways, a), wayByte(ways, (a + 1) % 8), fract(turn)) / 255.0 * HALF_PI;
+	return smoothstep(horizon - SUN_EDGE, horizon + SUN_EDGE, high);
+}
+
+vec4 smoothVertex(out vec4 color, out float altitude, out vec2 grid, out float layer, out vec2 uv, out vec3 normal)
+{
+	ivec2 k = ivec2(inTexCoord0.xy + 0.5);
+	int at = 2 * (k.y * (TILE + 1) + k.x); // (two texels a corner: far/tiles/smooth.h)
+	vec4 own = texelFetch(texture2, ivec2(at % SHAPE_W, SMOOTH + at / SHAPE_W), 0);
+	vec4 shade = shadeAt(k);
+	varOpen = shade.a;
+	vec3 p = texelFetch(texture2, ivec2(k.x, CORNERS + k.y), 0).rgb;
+	vec3 up = texelFetch(texture2, ivec2(k.x, UPS + k.y), 0).rgb;
+	varSun = sunInTile(k);
+	varVisible = sunOver(shade.rgb, varSun);
+	float h = own.r;
+	float hang = inTexCoord1.x > 0.5 ? SKIRT * farCell : 0.0;
+	float y = h - hang;
+	if (farCell > 1.5)
+		y = min(y, pressed(p, up, h) - hang);
+	vec3 upward = normalize(up);
+	faceUp = upward;
+	normal = own.gba;
+	varSteep = 1.0 - dot(normal, upward);
+	color = vec4(1.0, 1.0, 1.0, inVertexColor.a);
+	altitude = y + 0.5 - farWater;
+	grid = vec2(k) * farCell - 0.5;
+	layer = -1.0;
+	uv = vec2(k) * farCell;
+	return vec4((p + up * y) * BS, 1.0);
+}
+
 // A box's vertex: where it stands, its colour, its grain, and whether it's land (else collapsed: no area, nothing
 // drawn)
 vec4 boxVertex(out vec4 color, out float altitude, out vec2 grid, out float layer, out vec2 uv, out vec3 normal)
 {
-	ivec2 c = ivec2(inTexCoord0.xy + 0.5);
-	ivec2 corner = ivec2(inVertexPosition.xz + 0.5);
-	vec3 n = inVertexNormal;
+	ivec2 c = boxCell;
+	ivec2 corner = ivec2(boxCorner.xz + 0.5);
+	vec3 n = boxNormal;
 	float h = texelFetch(texture2, c, 0).r;
 	bool there = h > NO;
 	// over a hole, a cell only where it meets it, and its corners drawn in to the hole's edge (a hole can be a
@@ -99,17 +238,30 @@ vec4 boxVertex(out vec4 color, out float altitude, out vec2 grid, out float laye
 		ivec2 dir = ivec2(n.xz);
 		float b = beside(c, dir);
 		bool edge = c.x + dir.x < 0 || c.y + dir.y < 0 || c.x + dir.x >= TILE || c.y + dir.y >= TILE || b <= NO;
-		bool skirt = inVertexColor.a < 0.5;
+		bool skirt = boxAlpha < 0.5;
 		float foot = b > NO ? min(b, h) : h;
 		// a wall: from its neighbour's top up to its own; a skirt: only toward a tile's edge (or none beside),
 		// hung below that
 		float upper = skirt ? foot : h, lower = skirt ? (edge ? foot - SKIRT * farCell : foot) : foot;
-		y = inVertexPosition.y > 0.5 ? upper : lower;
+		y = boxCorner.y > 0.5 ? upper : lower;
 	}
 	vec3 p = cornerAt(spot, CORNERS);
 	vec3 up = cornerAt(spot, UPS); // (a block up there: Tiling::corners)
+	varSun = sunInTile(clamp(ivec2(spot + 0.5), ivec2(0), ivec2(TILE)));
+	// a coarse tile near the eye pressed down to it (sprint 164): there only while nothing finer's built yet (whole,
+	// or a stand-in over the holes), its cells' heights means over hundreds of blocks, a hill's mean stood tens of
+	// blocks over the land round it, a ceiling over the eye or beams and pillars against the sky. Near the eye it
+	// fills in as ground, pressed flat; it rises from CLOSE cells off, at a grade (chosen as it should be, a coarse
+	// tile's thousands of blocks off, and never reaches it)
+	if (farCell > 1.5) {
+		vec2 middle = vec2(c) + 0.5;
+		y = min(y, pressed(cornerAt(middle, CORNERS), cornerAt(middle, UPS), h));
+	}
 	vec4 own = texelFetch(texture2, c, 0);
-	color = vec4(unpacked(top ? own.g : own.b), inVertexColor.a);
+	// (a wet cell's grain's its depth: Boxes::upload, −2 − blocks)
+	varDeep = top && own.a < -1.5 ? -2.0 - own.a : -1.0;
+	varUnder = unpacked(own.g);
+	color = vec4(unpacked(top && varDeep < 0.0 ? own.g : own.b), boxAlpha);
 	// its way out on the planet: up is the land's own there; a side's square to it
 	vec3 upward = normalize(up);
 	faceUp = upward;
@@ -149,15 +301,44 @@ vec4 boxVertex(out vec4 color, out float altitude, out vec2 grid, out float laye
 void main(void)
 {
 	vec4 pos = inVertexPosition;
+	faceUp = transpose(mat3(mWorld)) * vec3(0.0, 1.0, 0.0);
 	varAltitude = inTexCoord0.x;
 	varGrid = inTexCoord1.xy;
 	vec4 own = inVertexColor;
 	varLayer = -1.0;
 	varUV = vec2(0.0);
-	varTop = farBoxes > 0.5 && inVertexNormal.y > 0.5 ? 1.0 : 0.0;
+	varTop = 0.0;
+	varSteep = 0.0;
+	varOpen = 1.0;
+	varVisible = 1.0;
+	varSun = vec3(0.0, 0.0, 1.0);
+	varDeep = -1.0;
+	varUnder = vec3(0.0);
 	vec3 normal = inVertexNormal;
-	if (farBoxes > 0.5)
+	// a smooth tile's plants (its mesh's, Builder::cell_at: their cell): stood on its smooth ground, not their cell's
+	// rounded top (a coarse cell's tens of blocks: its crowns sunk into the hill, or over it)
+	if (farBoxes < 0.5 && farSmooth > 0.5 && inTexCoord0.y > -0.5) {
+		int at = int(inTexCoord0.y + 0.5);
+		ivec2 c = ivec2(at % TILE, at / TILE);
+		float ground = 0.0;
+		for (int q = 0; q < 4; q++) {
+			int k = 2 * ((c.y + q / 2) * (TILE + 1) + c.x + q % 2);
+			ground += texelFetch(texture2, ivec2(k % SHAPE_W, SMOOTH + k / SHAPE_W), 0).r / 4.0;
+		}
+		float shift = ground - texelFetch(texture2, c, 0).r;
+		// and in the land's shadow where its ground is (its cell's first corner's horizon: a cell's a few blocks)
+		varVisible = sunOver(shadeAt(c).rgb, sunInTile(c));
+		pos.xyz += texelFetch(texture2, ivec2(c.x, UPS + c.y), 0).rgb * shift * BS;
+		varAltitude += shift;
+	}
+	if (farBoxes > 0.5 && farSmooth > 0.5) {
+		varTop = 1.0;
+		pos = smoothVertex(own, varAltitude, varGrid, varLayer, varUV, normal);
+	} else if (farBoxes > 0.5) {
+		faceVertex();
+		varTop = boxNormal.y > 0.5 ? 1.0 : 0.0;
 		pos = boxVertex(own, varAltitude, varGrid, varLayer, varUV, normal);
+	}
 	varDay = lightOn(vec3(0.0, 1.0, 0.0), vec3(1.0), 1.0, 1.0, 0.0);
 	gl_Position = mWorldViewProj * pos;
 	// (linear in clip space, never by z / w: divided, clamped and multiplied
@@ -172,17 +353,22 @@ void main(void)
 	gl_Position.z = back ? behind * w : -BACK * w + (1.0 - BACK) * z;
 	eyeVec = -(mWorldView * pos).xyz;
 	varSeen = length(eyeVec);
+	// (the eye in the tile's own frame, then turned into the scene's, as the normal is)
+	vec3 eye = -transpose(mat3(mWorldView)) * mWorldView[3].xyz;
+	varToEye = mat3(mWorld) * (eye - pos.xyz);
 
 	// lit as the near world is (lighting.glsl): in the open, no shadow map out here. By its own way up only some way
 	// past the near world (sprint 162): the near world's lit as flat, by the eye's up, and on a small planet the land
 	// just past it is already tilted a few degrees, so at a low sun it stood past its own sunset, a black band behind
 	// the near land. Its tilt's eased in from there, so the land far off still falls into the night before the eye's.
 	float tilted = smoothstep(farCut, farCut * TILTED, varSeen);
-	normal = normalize(normal + (1.0 - tilted) * (vec3(0.0, 1.0, 0.0) - faceUp));
+	normal = normalize(mat3(mWorld) * normal);
+	normal = normalize(normal + (1.0 - tilted) * (vec3(0.0, 1.0, 0.0) - normalize(mat3(mWorld) * faceUp)));
 	varSkirt = own.a < 0.5 ? 1.0 : 0.0;
 	varPlant = own.a > 0.5 && own.a < 0.9 ? 1.0 : 0.0;
+	// (lit in the fragment, sprint 167: a smooth tile's slope runs across its cells, not a vertex's light between them)
+	varNormal = normal;
 	vec4 color = own;
 	color.a = 1.0;
-	color.rgb *= lightOn(normal, vec3(1.0), 1.0, 1.0, 0.0);
 	varColor = color;
 }

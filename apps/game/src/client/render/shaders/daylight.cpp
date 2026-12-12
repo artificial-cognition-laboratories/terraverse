@@ -18,6 +18,13 @@ public:
 		m_sun.set(m_daylight.sun, services);
 		m_sky.set(m_daylight.sky, services);
 		m_ground.set(m_ground_albedo, services);
+		float dome[27];
+		for (int k = 0; k < 9; k++) {
+			dome[k * 3] = m_daylight.dome[k].r;
+			dome[k * 3 + 1] = m_daylight.dome[k].g;
+			dome[k * 3 + 2] = m_daylight.dome[k].b;
+		}
+		m_dome.set(dome, services);
 	}
 
 private:
@@ -27,6 +34,7 @@ private:
 	CachedPixelShaderSetting<float, 3> m_sun{ "sunLight" };
 	CachedPixelShaderSetting<float, 3> m_sky{ "skyLight" };
 	CachedPixelShaderSetting<float, 3> m_ground{ "groundAlbedo" };
+	CachedPixelShaderSetting<float, 27> m_dome{ "skyDome" };
 };
 
 } // namespace

@@ -16,13 +16,13 @@ export const BINDING_GROUPS = [
         ["keymap_autoforward", "Automatic forward"],
     ] },
     { title: "Building", bindings: [
-        ["keymap_tools", "Build mode"], ["keymap_cursor", "Free the cursor"],
-        ["keymap_focus", "Pick up / get in or out / tool menu"], ["keymap_workshop", "Work on an object"], ["keymap_turn_left", "Turn what's carried left"],
+        ["keymap_cursor", "Free the cursor"],
+        ["keymap_focus", "Pick up / get in or out / tool menu"], ["keymap_turn_left", "Turn what's carried left"],
         ["keymap_turn_right", "Turn what's carried right"], ["keymap_tool_next", "Next tool (Add, Cut, Paint) / tilt what's carried"],
         ["keymap_undo", "Undo"], ["keymap_mirror", "Mirror"],
         ["keymap_copy", "Ctrl+: copy a part"], ["keymap_paste", "Ctrl+: paste"],
         ["keymap_save_part", "Ctrl+: save a part to the library"],
-        ["keymap_alt", "Alt: add into the world, 1–9 hotbar while building, = mirror, click carries"],
+        ["keymap_alt", "Alt: the held tool's mode (wheel, 1–9), click carries"],
     ] },
     { title: "Screens", bindings: [
         ["keymap_wiki", "Wiki"], ["keymap_library", "Library"], ["keymap_planetarium", "Planetarium"],

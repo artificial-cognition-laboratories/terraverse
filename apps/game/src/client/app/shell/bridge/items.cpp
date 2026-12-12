@@ -92,13 +92,13 @@ const std::vector<std::string> &Items::listed()
 	return *(m_listed = std::move(out));
 }
 
-void Items::warm(float budget_ms)
+bool Items::warm(float budget_ms)
 {
 	// nothing to list or draw until the server's items and their pictures are in
 	if (!m_opts.client->itemdefReceived() || !m_opts.client->mediaReceived())
-		return;
+		return false;
 	if (m_warmed > 0 && m_warmed >= listed().size())
-		return; // (all warmed)
+		return true; // (all warmed)
 	const std::vector<std::string> &names = [&]() -> const std::vector<std::string> & {
 		TF_ZONE("UI: item icons listed");
 		return listed();
@@ -116,6 +116,7 @@ void Items::warm(float budget_ms)
 		if (took > 50'000)
 			infostream << "UI: the icon of " << name << " took " << took / 1000 << " ms to draw" << std::endl;
 	}
+	return m_warmed >= names.size();
 }
 
 bool Items::ready(const std::vector<std::string> &names, float budget_ms)

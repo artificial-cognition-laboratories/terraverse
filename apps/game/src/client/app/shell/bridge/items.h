@@ -38,8 +38,8 @@ public:
 	// All visible registered items, with icons generated on the main thread.
 	Json::Value catalog();
 	// Main thread: describe the catalog's items ahead of being asked, one at least, then for about
-	// `budget_ms`, so opening the creative inventory renders no icons of its own.
-	void warm(float budget_ms);
+	// `budget_ms`, so opening the creative inventory renders no icons of its own. Whether they all are.
+	bool warm(float budget_ms);
 	// Main thread: these described, for about `budget_ms` at most this frame;
 	// whether they all are now. (Each is an icon drawn and written to disk:
 	// a new inventory's all at once, its first send, was 150 ms of a frame.)

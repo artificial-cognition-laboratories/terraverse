@@ -9,6 +9,7 @@
 #include <json/json.h>
 #include "library/geometry/shape/shape.h"
 #include "src/shared/game/dig/earthwork.h"
+#include "src/shared/map/block/mapnode.h"
 #include <array>
 #include <map>
 #include <optional>
@@ -66,8 +67,13 @@ public:
 	};
 	std::optional<Bore> bore(const PointedThing &pointed);
 	// Each frame, after bore(): held, the next cell asked of the server at the tool's rate, one at
-	// a time, evenly.
-	void swing(f32 dtime);
+	// a time, evenly. A cell asked for: its node, as it was before the bite (what it sounds like, sprint 163).
+	struct Bite
+	{
+		v3s16 node;
+		MapNode was;
+	};
+	std::optional<Bite> swing(f32 dtime);
 
 private:
 	// Whether what's held is a shovel; and that, pointed at ground it moves.

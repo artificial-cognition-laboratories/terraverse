@@ -4,51 +4,11 @@
 
 #include "src/client/app/output/sound/sound.h"
 
-#include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/log.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/settings/settings.h"
 #include "src/shared/util/math/numeric.h"
 #include <algorithm>
 #include <string>
 #include <vector>
-
-std::vector<std::string> SoundFallbackPathProvider::
-		getLocalFallbackPathsForSoundname(const std::string &name)
-{
-	std::vector<std::string> paths;
-
-	// only try each name once
-	if (m_done_names.count(name))
-		return paths;
-	m_done_names.insert(name);
-
-	addThePaths(name, paths);
-
-	// remove duplicates
-	std::sort(paths.begin(), paths.end());
-	auto end = std::unique(paths.begin(), paths.end());
-	paths.erase(end, paths.end());
-
-	return paths;
-}
-
-void SoundFallbackPathProvider::addAllAlternatives(const std::string &common,
-		std::vector<std::string> &paths)
-{
-	paths.reserve(paths.size() + 11);
-	for (auto &&ext : {".ogg", ".0.ogg", ".1.ogg", ".2.ogg", ".3.ogg", ".4.ogg",
-			".5.ogg", ".6.ogg", ".7.ogg", ".8.ogg", ".9.ogg", }) {
-		paths.push_back(common + ext);
-	}
-}
-
-void SoundFallbackPathProvider::addThePaths(const std::string &name,
-		std::vector<std::string> &paths)
-{
-	addAllAlternatives(porting::path_share + DIR_DELIM + "sounds" + DIR_DELIM + name, paths);
-	addAllAlternatives(porting::path_user + DIR_DELIM + "sounds" + DIR_DELIM + name, paths);
-}
 
 void ISoundManager::reportRemovedSound(sound_handle_t id)
 {
@@ -82,25 +42,3 @@ void ISoundManager::freeId(sound_handle_t id, u32 num_owners)
 		it->second -= num_owners;
 }
 
-void sound_volume_control(ISoundManager *sound_mgr, bool is_window_active)
-{
-	bool mute_sound = g_settings->getBool("mute_sound");
-	if (mute_sound) {
-		sound_mgr->setListenerGain(0.0f);
-	} else {
-		// Check if volume is in the proper range, else fix it.
-		float old_volume = g_settings->getFloat("sound_volume");
-		float new_volume = rangelim(old_volume, 0.0f, 1.0f);
-
-		if (old_volume != new_volume) {
-			g_settings->setFloat("sound_volume", new_volume);
-		}
-
-		if (!is_window_active) {
-			new_volume *= g_settings->getFloat("sound_volume_unfocused");
-			new_volume = rangelim(new_volume, 0.0f, 1.0f);
-		}
-
-		sound_mgr->setListenerGain(new_volume);
-	}
-}

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <utility>
+
 #include "library/base/irrlichttypes_bloated.h"
 #include <matrix4.h>
 #include "src/shared/base/constants.h"
@@ -44,6 +46,9 @@ public:
 	v3f getPosition() const;
 	v3f getPlayerPos() const;
 	v3f getFuturePlayerPos() const;
+	// Terraverse (sprint 163): whether the frustum's moved (the eye a node on, or turned 15°) since last asked: the map's
+	// shadows are then drawn whole at once, not over frames
+	bool takeMoved() { return std::exchange(moved, false); }
 
 	/// Gets the light's matrices.
 	const core::matrix4 &getViewMatrix() const;
@@ -105,4 +110,5 @@ private:
 	shadowFrustum shadow_frustum;
 	shadowFrustum future_frustum;
 	bool dirty{false};
+	bool moved{false};
 };

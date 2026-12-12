@@ -15,6 +15,10 @@ namespace {
 // plants' looks kept before they're all let go (a world's few hundred lineages near a place, by a few sites each)
 const size_t PLANTS_KEPT = 1 << 16;
 
+// a kind's share added to a mix's kinds: with its colour's own if it's there, else in its own place, the least let go
+// past KINDS
+void addKind(Kinds::Mix &m, u32 colour, float share);
+
 // colours summed by weight, then their mean
 struct Colour
 {
@@ -35,7 +39,7 @@ Kinds::Mix Kinds::at(const terra::Column &c, const terragen::Cover &cover, int32
 	Mix out;
 	Colour under, leaf;
 	for (const terra::Growing::Kind &k : growing.under) {
-		under.add(plantOf(k.id).leaf, k.share);
+		under.add(plantOf(k.id).colours.leaf, k.share);
 		out.under_of += k.share;
 	}
 	for (const terra::Growing::Kind &k : growing.trees) {
@@ -43,7 +47,9 @@ Kinds::Mix Kinds::at(const terra::Column &c, const terragen::Cover &cover, int32
 		const Stands::Footprint f = o.stands.footprintOf(k.lineage, plant.height);
 		// (its leaves as it grows here, as the stamped tree's are: the footprint's are its lineage's reference's, grown
 		// at no site of its own, greyer than the trees standing near)
-		leaf.add(plant.leaf, k.share);
+		const u32 seen = Stands::seenColour(f, plant.colours);
+		leaf.add(seen, k.share);
+		addKind(out, seen, k.share);
 		out.area += k.share * (float)f.area;
 		out.low += k.share * f.low;
 		out.high += k.share * f.high;
@@ -51,6 +57,11 @@ Kinds::Mix Kinds::at(const terra::Column &c, const terragen::Cover &cover, int32
 	}
 	out.under = under.mean();
 	out.leaf = leaf.mean();
+	float kinds = 0;
+	for (size_t q = 0; q < out.count; q++)
+		kinds += out.kinds[q].share;
+	for (size_t q = 0; q < out.count; q++)
+		out.kinds[q].share /= kinds;
 	if (out.trees_of > 0) {
 		out.low /= out.trees_of;
 		out.high /= out.trees_of;
@@ -68,6 +79,8 @@ Kinds::Mix Kinds::between(const Mix *mixes, const float *weights, size_t n)
 		under.add(m.under, w * m.under_of);
 		out.under_of += w * m.under_of;
 		leaf.add(m.leaf, w * m.trees_of);
+		for (size_t q = 0; q < m.count; q++)
+			addKind(out, m.kinds[q].colour, w * m.trees_of * m.kinds[q].share);
 		out.area += w * m.area;
 		out.low += w * m.trees_of * m.low;
 		out.high += w * m.trees_of * m.high;
@@ -75,6 +88,11 @@ Kinds::Mix Kinds::between(const Mix *mixes, const float *weights, size_t n)
 	}
 	out.under = under.mean();
 	out.leaf = leaf.mean();
+	float kinds = 0;
+	for (size_t q = 0; q < out.count; q++)
+		kinds += out.kinds[q].share;
+	for (size_t q = 0; q < out.count; q++)
+		out.kinds[q].share /= kinds;
 	if (out.trees_of > 0) {
 		out.low /= out.trees_of;
 		out.high /= out.trees_of;
@@ -90,7 +108,7 @@ Kinds::Plant Kinds::plantOf(uint32_t id) const
 			return found->second;
 	}
 	const flora::Traits t = o.forest.traitsOf(id);
-	const Plant plant{ t.colours.leaf, std::max(1.f, (float)t.gene(flora::Gene::Height) / terragen::ONE) };
+	const Plant plant{ t.colours, std::max(1.f, (float)t.gene(flora::Gene::Height) / terragen::ONE) };
 	std::unique_lock<std::shared_mutex> hold(m_lock);
 	if (m_plants.size() >= PLANTS_KEPT)
 		m_plants.clear();
@@ -98,7 +116,38 @@ Kinds::Plant Kinds::plantOf(uint32_t id) const
 	return plant;
 }
 
+u32 Kinds::Mix::pick(float roll) const
+{
+	for (size_t q = 0; q < count; q++) {
+		roll -= kinds[q].share;
+		if (roll < 0 || q + 1 == count)
+			return kinds[q].colour;
+	}
+	return leaf;
+}
+
 namespace {
+
+void addKind(Kinds::Mix &m, u32 colour, float share)
+{
+	if (share <= 0)
+		return;
+	for (size_t q = 0; q < m.count; q++)
+		if (m.kinds[q].colour == colour) {
+			m.kinds[q].share += share;
+			return;
+		}
+	if (m.count < Kinds::Mix::KINDS) {
+		m.kinds[m.count++] = { colour, share };
+		return;
+	}
+	Kinds::Mix::Kind *least = &m.kinds[0];
+	for (Kinds::Mix::Kind &k : m.kinds)
+		if (k.share < least->share)
+			least = &k;
+	if (share > least->share)
+		*least = { colour, share };
+}
 
 void Colour::add(u32 rgb, float w)
 {

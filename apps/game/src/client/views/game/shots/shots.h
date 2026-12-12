@@ -38,6 +38,15 @@ public:
 		float over = 6;    // nodes it's lifted over where it stood: held in the air, no stance turns the camera
 		std::vector<View> views = { { 0, 12 }, { 90, 12 }, { 180, 12 }, { 270, 12 }, { 45, 40 } };
 		Camera camera = Camera::First;
+		// Moving instead (sprint 163: what changes from frame to frame): from the first view, carried along its yaw
+		// at `walk` nodes/s and turned `turn` degrees/s (at 60 frames a second), `frames` pictures, one every `every` frames; none: held still
+		struct Moving
+		{
+			float walk = 0, turn = 0;
+			size_t frames = 0;
+			u32 every = 2; // frames a picture (a picture's frame is slow: few, to measure what moving costs)
+		};
+		std::optional<Moving> moving;
 	};
 	// Views as a setting spells them: "yaw pitch, yaw pitch, ..." (degrees). Throws on anything else.
 	static std::vector<View> parseViews(const std::string &spelled);
@@ -52,12 +61,15 @@ public:
 	};
 	// This frame's pose; none while it settles, and once every picture's taken (the game ends)
 	std::optional<Pose> step(const LocalPlayer &player, float dtime);
-	bool done() const { return m_next > o.views.size(); }
+	bool done() const { return m_next > pictures(); }
 
 private:
+	size_t pictures() const { return o.moving ? o.moving->frames : o.views.size(); }
 	Opts o;
 	float m_time = 0;
 	std::optional<v3f> m_at; // ×BS: where it's held
 	u64 m_since = 0; // trace::now() as the first view began
+	float m_turned = 0; // degrees turned, moving
+	u64 m_frame = 0;    // frames moved
 	size_t m_next = 0; // the view being held; past the last, done
 };

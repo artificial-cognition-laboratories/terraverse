@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -80,6 +81,10 @@ public:
 	void on(const std::string &kind, Verb verb);
 	// Slow, thread-safe work answered off the main thread (see Bridge::onAsync).
 	void onAsync(const std::string &kind, Verb verb);
+	// Main-thread work too big for a frame, answered over several (see Bridge::onPaced).
+	void onPaced(const std::string &kind, std::function<std::optional<Json::Value>(const Json::Value &intent)> verb);
+	// Whose a key is (keyboard.h): a screen that types takes it for the page as it opens.
+	class Keyboard &keyboard();
 	// What draws between the planet and the page, and takes the mouse the page leaves (a wiki scene, the figure).
 	class Underlays &underlays();
 	void drain(); // until the worker has finished what it was given
@@ -140,6 +145,11 @@ public:
 	void onAsync(const std::string &kind, Verb verb)
 	{
 		m_shell.onAsync(kind, std::move(verb));
+		m_kinds.push_back(kind);
+	}
+	void onPaced(const std::string &kind, std::function<std::optional<Json::Value>(const Json::Value &intent)> verb)
+	{
+		m_shell.onPaced(kind, std::move(verb));
 		m_kinds.push_back(kind);
 	}
 	void clear()

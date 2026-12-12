@@ -3,6 +3,7 @@
 
 #include "src/client/world/sim/water/liquids.h"
 #include "src/client/render/gputime/gputime.h"
+#include "src/client/render/shaders/shader.h"
 #include "library/trace/trace.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/log.h"
@@ -16,6 +17,7 @@ namespace liquids {
 
 namespace {
 video::SMaterial flatMaterial();
+video::SMaterial litMaterial(IShaderSource *shaders, const video::SMaterial &from);
 bool runsOnGpu(scene::ISceneManager *smgr);
 Grid::Opts fineGrid();
 } // namespace
@@ -23,6 +25,7 @@ Grid::Opts fineGrid();
 Layer::Layer(Opts o) :
 	scene::ISceneNode(o.smgr->getRootSceneNode(), o.smgr, -1),
 	m_material(flatMaterial()),
+	m_water(litMaterial(o.shaders, m_material)),
 	m_gpu(runsOnGpu(o.smgr)),
 	m_grid(fineGrid()),
 	m_flat({ /*ndef*/ *o.ndef, /*grid*/ m_grid, /*budget*/ o.budget }),
@@ -62,7 +65,7 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 	m_ask.reset(); // (its blocks let go of here, on the main thread)
 	letting.reset();
 	if (m_draw)
-		m_draw->collect(map, daynight);
+		m_draw->collect(map);
 
 	// (the debugger can have rivers drawn at the level they were generated at)
 	static const Rivers unrisen;
@@ -74,10 +77,10 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 	m_held_ground.clear();
 	all_changed.insert(changed.begin(), changed.end());
 	all_ground.insert(ground.begin(), ground.end());
-	const bool relight = [&] {
+	{
 		TF_ZONE("Water: flat, begun");
-		return m_flat.begin(all_changed, all_ground, map, shown, camera, daynight, dtime);
-	}();
+		m_flat.begin(all_changed, all_ground, map, shown, camera, dtime);
+	}
 
 	std::unordered_set<v3s16> blocks(all_changed);
 	blocks.insert(all_ground.begin(), all_ground.end());
@@ -94,19 +97,19 @@ void Layer::update(const std::unordered_set<v3s16> &changed, const std::unordere
 	}
 	{
 		TF_ZONE("Water: flat");
-		g_profiler->graphAdd("Water flat blocks", m_flat.rebuild(map, daynight, hurrying));
+		g_profiler->graphAdd("Water flat blocks", m_flat.rebuild(map, hurrying));
 	}
 	{
 		TF_ZONE("Water: drops");
 		m_drops.build(map, offset, daynight);
 	}
 	if (grid_runs)
-		m_runner.start([this, frame, dtime, relight, movers] { run(frame, dtime, relight, movers); });
+		m_runner.start([this, frame, dtime, movers] { run(frame, dtime, movers); });
 }
 
 // The grid's own work, on the water's thread: following the camera, easing to the server's levels, the shallow
 // water, the texels. Nothing of the map's: what it lets go of is drawn flat at the next frame (m_done).
-void Layer::run(const Frame &frame, float dtime, bool relight, const std::vector<Mover> &movers)
+void Layer::run(const Frame &frame, float dtime, const std::vector<Mover> &movers)
 {
 	TF_ZONE("Water thread");
 	const v3f camera = frame.camera;
@@ -136,7 +139,7 @@ void Layer::run(const Frame &frame, float dtime, bool relight, const std::vector
 				m_flow.step(dt, camera);
 		}
 	}
-	m_draw->texels(relight);
+	m_draw->texels();
 }
 
 Inspect &Layer::inspect()
@@ -160,7 +163,7 @@ void Layer::render()
 	video::IVideoDriver *driver = SceneManager->getVideoDriver();
 	if (SceneManager->getSceneNodeRenderPass() != scene::ESNRP_TRANSPARENT)
 		return;
-	driver->setMaterial(m_material);
+	driver->setMaterial(m_water);
 	if (m_look.flat)
 		m_flat.render(driver, m_offset);
 	if (m_draw && m_look.grid) {
@@ -179,6 +182,18 @@ video::SMaterial flatMaterial()
 	m.BackfaceCulling = false;
 	m.ZWriteEnable = video::EZW_OFF;
 	m.FogEnable = true;
+	return m;
+}
+
+// The flat water lit as the grid's is (water.glsl): what it mirrors and glints added over what's under it, how much
+// of that shows its depth's (blended premultiplied)
+video::SMaterial litMaterial(IShaderSource *shaders, const video::SMaterial &from)
+{
+	video::SMaterial m = from;
+	const u32 shader = shaders->getShader("liquid_flat_shader", ShaderConstants{}, video::EMT_ONETEXTURE_BLEND);
+	m.MaterialType = shaders->getShaderInfo(shader).material;
+	m.MaterialTypeParam = video::pack_textureBlendFunc(video::EBF_ONE, video::EBF_ONE_MINUS_SRC_ALPHA);
+	m.FogEnable = false; // (the shader fogs)
 	return m;
 }
 

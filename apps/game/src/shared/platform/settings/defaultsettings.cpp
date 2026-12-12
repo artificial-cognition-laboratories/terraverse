@@ -100,6 +100,7 @@ void set_default_settings()
 	// Terraverse: the far view (planning/sprint-20-horizon.md)
 	settings->setDefault("far_view", "true");
 	settings->setDefault("far_view_max", "16000");
+	settings->setDefault("far_smooth", "false"); // Terraverse: the far land past its finest level smooth, not boxes (sprint 166)
 	settings->setDefault("far_detail_hold", "15"); // %: each coarser far level held this much further out, again a level
 	settings->setDefault("far_voxel_pixels", "2"); // the far land's own: finer than the near world's costs only far tiles (sprint 153)
 	settings->setDefault("far_view_debug_levels", "false");
@@ -122,6 +123,8 @@ void set_default_settings()
 	settings->setDefault("touch_gui", bool_to_cstr(has_touch));
 	settings->setDefault("sound_volume", "0.8");
 	settings->setDefault("music_volume", "0.45");
+	settings->setDefault("effects_volume", "1.0"); // Terraverse: the world's sounds, under the master (sprint 163)
+	settings->setDefault("sound_hrtf", "auto");     // Terraverse: auto (OpenAL Soft's call: headphones), on, off
 	settings->setDefault("sound_volume_unfocused", "0.3");
 	settings->setDefault("mute_sound", "false");
 	settings->setDefault("sound_extensions_blacklist", "");
@@ -174,11 +177,12 @@ void set_default_settings()
 	settings->setDefault("keymap_planetarium", "SYSTEM_SCANCODE_64"); // KEY_F7 (Terraverse: the planet viewer)
 	settings->setDefault("keymap_wiki", "SYSTEM_SCANCODE_10"); // KEY_KEY_G (Terraverse: the wiki)
 	settings->setDefault("keymap_library", "SYSTEM_SCANCODE_15"); // KEY_KEY_L (Terraverse: the library)
-	settings->setDefault("keymap_tools", "SYSTEM_SCANCODE_43"); // KEY_TAB (Terraverse: build mode, sprint 70)
+	// Terraverse: building (sprint 70) and the machine editor are kept but unbound, Tab and ` free (sprint 165)
+	settings->setDefault("keymap_tools", "");
 	settings->setDefault("keymap_brake", "SYSTEM_SCANCODE_5"); // KEY_KEY_B (Terraverse: flight's brake)
 	settings->setDefault("keymap_tool_next", "SYSTEM_SCANCODE_21"); // KEY_KEY_R (Terraverse: the next tool)
 	settings->setDefault("keymap_focus", "SYSTEM_SCANCODE_9"); // KEY_KEY_F (Terraverse: pick up, get in and out, a tool's menu)
-	settings->setDefault("keymap_workshop", "SYSTEM_SCANCODE_53"); // ` (Terraverse: the focus view)
+	settings->setDefault("keymap_workshop", ""); // (the machine editor's focus view: unbound, above)
 	settings->setDefault("keymap_mirror", "SYSTEM_SCANCODE_28"); // KEY_KEY_Y (Terraverse: mirrored strokes)
 	settings->setDefault("keymap_undo", "SYSTEM_SCANCODE_24"); // KEY_KEY_U (Terraverse: undo a stroke)
 	settings->setDefault("keymap_cursor", "SYSTEM_SCANCODE_17"); // KEY_KEY_N (Terraverse: the cursor freed)

@@ -4,6 +4,8 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
+#include "library/life/flora/graph/part.h"
+#include <array>
 #include <functional>
 #include <future>
 #include <map>
@@ -59,14 +61,20 @@ public:
 	// `columns`: each cell's ((j + 1) · (TILE + 2) + i + 1, as Tile's cells), none where there's no land.
 	void into(Tile &tile, const std::vector<std::optional<terra::Column>> &columns) const;
 
+	// the green tones a plant's leaf is counted by (flora::Tone, past Bark)
+	static constexpr int TONES = 4;
 	// A tree's crown as the ground sees it: the columns it covers, and its leaves' mean lowest and highest (blocks
 	// from its foot's floor); its leaves' colour.
 	struct Footprint
 	{
 		s32 area;
 		float low, high;
-		u32 leaf; // 0xRRGGBB
+		// what its crown shows from above, its columns' top voxels: each green tone's share (Merged::Voxel::tones'),
+		// coloured by each tree's own (seenColour): a kind in bloom read as bloom from afar, not its leaf alone
+		std::array<float, TONES> seen;
 	};
+	// a tree's crown's colour from above: its footprint's tones in its own colours
+	static u32 seenColour(const Footprint &f, const flora::Colours &c);
 	Footprint footprintOf(uint32_t id) const;
 	// A lineage's crown where it grows `height` blocks tall: its own grown once at an even site, scaled (its area as
 	// the square). What a coarse tile averages: one voxel there is many trees, and growing each kind at each site
@@ -86,9 +94,10 @@ private:
 		{
 			s16 dx, dy, dz;
 			bool wood;
+			flora::Part part; // what shows there, as the near view colours it (flora::colourOf)
 		};
 		std::vector<Voxel> voxels;
-		u32 bark, leaf; // 0xRRGGBB
+		flora::Colours colours;
 	};
 	const Shape &shapeOf(uint32_t id, bool tree) const; // (a tree's wood the map's; a small plant's all drawn)
 	// A lineage's reference tree `steps` HEIGHT_STEPSths of its height, in voxels `s` blocks across, its foot at a
@@ -100,10 +109,14 @@ private:
 		{
 			s16 di, dy, dj;
 			s32 wood, leaf;
+			// its leaf by what shows (flora::Part's tones, in its order: leaf, vein, bloom, fruit), coloured by each tree's own
+			std::array<s32, TONES> tones;
 		};
 		std::vector<Voxel> voxels;
 	};
 	const Merged &mergedOf(int lineage, s32 s, s32 steps) const;
+	// a tone's colour of a plant's (Merged::Voxel::tones)
+	static u32 toneColour(int tone, const flora::Colours &c);
 	// a / b, rounded down (a voxel's index)
 	static int64_t down(int64_t a, int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 	float referenceHeight(int lineage) const; // blocks: its tree's at an even site

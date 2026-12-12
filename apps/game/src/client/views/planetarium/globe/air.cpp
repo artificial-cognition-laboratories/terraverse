@@ -140,6 +140,7 @@ void Air::step(Part &part, video::IVideoDriver *driver)
 	part.horizon = image.horizon;
 	part.above = image.above;
 	part.sun = image.sun;
+	part.dome = image.dome;
 	if (!part.texture) {
 		video::IImage *blank = driver->createImage(video::ECF_A8R8G8B8, { air::SkyImage::W, air::SkyImage::H });
 		// (a name of its own: a sky rebuilt on another body must not be handed the old one's)
@@ -172,6 +173,17 @@ air::Rgb Air::skyLight() const
 		if (part.shown && part.texture)
 			for (int c = 0; c < 3; c++)
 				sum[c] += part.above[c];
+	return sum;
+}
+
+std::array<air::Rgb, 9> Air::dome() const
+{
+	std::array<air::Rgb, 9> sum{};
+	for (const Part &part : m_parts)
+		if (part.shown && part.texture)
+			for (int k = 0; k < 9; k++)
+				for (int c = 0; c < 3; c++)
+					sum[k][c] += part.dome[k][c];
 	return sum;
 }
 

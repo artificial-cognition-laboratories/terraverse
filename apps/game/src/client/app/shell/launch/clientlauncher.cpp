@@ -41,10 +41,6 @@
 #include <ICameraSceneNode.h>
 #include <unordered_map>
 
-#if USE_SOUND
-	#include "src/client/app/output/sound/sound_openal.h"
-#endif
-
 /* mainmenumanager.h
  */
 gui::IGUIEnvironment *guienv = nullptr;
@@ -115,10 +111,6 @@ ClientLauncher::~ClientLauncher()
 
 	// delete event receiver only after all Irrlicht stuff is gone
 	delete receiver;
-
-#if USE_SOUND
-	g_sound_manager_singleton.reset();
-#endif
 }
 
 
@@ -148,10 +140,6 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 	g_gamecallback = new MainGameCallback();
 
 	m_rendering_engine->setResizable(true);
-
-#if USE_SOUND
-	g_sound_manager_singleton = createSoundManagerSingleton();
-#endif
 
 	init_input();
 

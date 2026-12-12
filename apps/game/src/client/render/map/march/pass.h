@@ -46,6 +46,7 @@ public:
 		float screen_h;          // pixels high
 		float fov_y;             // the view's height, radians
 		shadows::Maps shadows;   // the shadows' maps (ShadowRenderer's), none without them
+		v3f eye;                 // the camera, where the blocks' worlds place them (the scene's, offset)
 	};
 	// Draws what was added, and forgets it
 	void draw(video::IVideoDriver *driver, const Frame &frame);
@@ -57,9 +58,21 @@ private:
 		const Drawn *drawn;
 	};
 	class Sight;
+	// How a block's box is drawn (sprint 164): from outside, its front faces, its ground never nearer than they are
+	// (ground_march's MARCH_FROM_OUTSIDE: so a pixel already nearer, a trunk or a leaf, isn't marched at all); from
+	// inside (the eye in it, or the near plane through it), its inside, every pixel marched
+	struct Way
+	{
+		irr_ptr<Sight> sight; // (its shader's uniforms)
+		video::SMaterial material;
+	};
+	enum class From { Outside, Inside };
+	static Way way(IShaderSource &shaders, From from);
+	// Whether the eye's inside a block's box (its own frame), or near enough its faces that the near plane cuts them
+	static bool inside(const One &one, v3f eye);
+	void drawOne(video::IVideoDriver *driver, Way &w, const One &one);
 	Opts o;
-	irr_ptr<Sight> m_sight; // (the shader's: its uniform)
-	video::SMaterial m_material;
+	Way m_inside, m_outside;
 	scene::SMeshBuffer *m_box;
 	std::vector<One> m_ones;
 };

@@ -14,9 +14,13 @@ namespace shell {
 // Failure codes the page sees (ui/src/bridge/types.ts: FailureCode).
 enum Failure { MALFORMED = 1, UNKNOWN_INTENT = 2, REFUSED = 3, ENGINE_ERROR = 4 };
 
+// An answer to the page, said in the log when it's a no (from any thread of the browser process).
+static void deliver(CefRefPtr<CefMessageRouterBrowserSide::Callback> callback, const std::string &kind,
+		bool ok, int code, const std::string &text);
+
 void Bridge::on(const std::string &kind, Verb verb)
 {
-	if (!m_verbs.emplace(kind, std::move(verb)).second)
+	if (m_paced.count(kind) || !m_verbs.emplace(kind, std::move(verb)).second)
 		throw BaseException("shell: intent '" + kind + "' already has a handler");
 }
 
@@ -28,11 +32,56 @@ void Bridge::onAsync(const std::string &kind, Verb verb)
 		m_worker = std::thread([this] { work(); });
 }
 
+void Bridge::onArrival(const std::string &kind, Verb verb)
+{
+	std::lock_guard<std::mutex> guard(m_lock);
+	if (!m_arrival.emplace(kind, std::move(verb)).second)
+		throw BaseException("shell: intent '" + kind + "' already has a handler on arrival");
+}
+
+void Bridge::onPaced(const std::string &kind, Paced verb)
+{
+	if (m_verbs.count(kind) || !m_paced.emplace(kind, std::move(verb)).second)
+		throw BaseException("shell: intent '" + kind + "' already has a handler");
+}
+
 void Bridge::off(const std::string &kind)
 {
-	if (m_verbs.erase(kind) == 0)
+	if (m_verbs.erase(kind) + m_paced.erase(kind) == 0)
 		throw BaseException("shell: intent '" + kind + "' had no handler to remove");
 	m_async.erase(kind);
+}
+
+void Bridge::step()
+{
+	if (m_waiting.empty())
+		return;
+	std::vector<Waiting> waiting;
+	waiting.swap(m_waiting);
+	for (Waiting &w : waiting) {
+		if (!m_paced.count(w.kind)) { // (whoever answered it went, a screen closing: it says so)
+			deliver(w.callback, w.kind, false, UNKNOWN_INTENT, "nothing answers '" + w.kind + "' any more");
+			continue;
+		}
+		if (!pace(w.kind, w.intent, w.callback))
+			m_waiting.push_back(std::move(w));
+	}
+}
+
+bool Bridge::pace(const std::string &kind, const Json::Value &intent, CefRefPtr<Callback> callback)
+{
+	const trace::Zone zone(trace::intern("UI: " + kind));
+	try {
+		std::optional<Json::Value> answer = m_paced.at(kind)(intent);
+		if (!answer)
+			return false;
+		deliver(callback, kind, true, 0, fastWriteJson(*answer));
+	} catch (const Refused &e) {
+		deliver(callback, kind, false, REFUSED, e.what());
+	} catch (const std::exception &e) {
+		deliver(callback, kind, false, ENGINE_ERROR, e.what());
+	}
+	return true;
 }
 
 void Bridge::drain()
@@ -107,23 +156,46 @@ bool Bridge::OnQuery(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
 		int64_t query_id, const CefString &request, bool persistent,
 		CefRefPtr<Callback> callback)
 {
-	m_inbox.post([this, request = request.ToString(), callback] { answer(request, callback); });
+	// read here, on Chromium's thread: the main thread gets it parsed
+	const std::string text = request.ToString();
+	Json::Value intent;
+	std::string errors;
+	std::istringstream in(text);
+	if (!Json::parseFromStream(Json::CharReaderBuilder(), in, &intent, &errors) ||
+			!intent.isObject() || !intent["kind"].isString()) {
+		errorstream << "shell: malformed intent: " << text << std::endl;
+		callback->Failure(MALFORMED, "malformed intent: " + errors);
+		return true;
+	}
+	std::string kind = intent["kind"].asString();
+	Verb now;
+	{
+		std::lock_guard<std::mutex> guard(m_lock);
+		const auto arrival = m_arrival.find(kind);
+		if (arrival != m_arrival.end())
+			now = arrival->second;
+	}
+	if (now) {
+		try {
+			deliver(callback, kind, true, 0, fastWriteJson(now(intent)));
+		} catch (const Refused &e) {
+			deliver(callback, kind, false, REFUSED, e.what());
+		} catch (const std::exception &e) {
+			deliver(callback, kind, false, ENGINE_ERROR, e.what());
+		}
+		return true;
+	}
+	m_inbox.post([this, kind = std::move(kind), intent = std::move(intent), callback] { answer(kind, intent, callback); });
 	return true;
 }
 
-void Bridge::answer(const std::string &request, CefRefPtr<Callback> callback)
+void Bridge::answer(const std::string &kind, const Json::Value &intent, CefRefPtr<Callback> callback)
 {
-	Json::Value intent;
-	std::string errors;
-	std::istringstream in(request);
-	if (!Json::parseFromStream(Json::CharReaderBuilder(), in, &intent, &errors) ||
-			!intent.isObject() || !intent["kind"].isString()) {
-		errorstream << "shell: malformed intent: " << request << std::endl;
-		callback->Failure(MALFORMED, "malformed intent: " + errors);
+	if (m_paced.count(kind)) {
+		if (!pace(kind, intent, callback))
+			m_waiting.push_back({ kind, intent, callback });
 		return;
 	}
-
-	std::string kind = intent["kind"].asString();
 	auto verb = m_verbs.find(kind);
 	if (verb == m_verbs.end()) {
 		errorstream << "shell: no handler for intent " << kind << std::endl;

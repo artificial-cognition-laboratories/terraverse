@@ -504,6 +504,7 @@ add_subdirectory(${GAME_DIR}/src/server/world/run/sculpt ${CMAKE_CURRENT_BINARY_
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/piece ${CMAKE_CURRENT_BINARY_DIR}/piece)
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/workshop ${CMAKE_CURRENT_BINARY_DIR}/workshop)
 add_subdirectory(${GAME_DIR}/library/figure ${CMAKE_CURRENT_BINARY_DIR}/figure)
+add_subdirectory(${GAME_DIR}/library/sound ${CMAKE_CURRENT_BINARY_DIR}/sound)
 add_subdirectory(${GAME_DIR}/library/geometry/voxels ${CMAKE_CURRENT_BINARY_DIR}/voxels)
 add_subdirectory(${GAME_DIR}/library/movement ${CMAKE_CURRENT_BINARY_DIR}/movement)
 add_subdirectory(${GAME_DIR}/library/physics ${CMAKE_CURRENT_BINARY_DIR}/physics)
@@ -610,6 +611,7 @@ set(common_SRCS
 	shared/map/block/mapnode.cpp
 	shared/map/block/mapsector.cpp
 	shared/game/content/nodedef.cpp
+	shared/game/content/sound_wire.cpp
 	shared/game/objects/pathfinder.cpp
 	shared/game/objects/player.cpp
 	shared/platform/system/porting.cpp
@@ -877,6 +879,7 @@ if(BUILD_CLIENT)
 		terragen
 		movement
 		figure
+		sound
 		voxels
 		${ZSTD_LIBRARY}
 		${SOUND_LIBRARIES}
@@ -1005,6 +1008,7 @@ if(BUILD_SERVER)
 		terragen
 		movement
 		figure
+		sound
 		voxels
 		${ZLIB_LIBRARIES}
 		${ZSTD_LIBRARY}

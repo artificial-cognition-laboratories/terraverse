@@ -40,6 +40,23 @@ float light::shade(World &map, const NodeDefManager &ndef, v3s16 p, u32 daynight
 	return 0.25f + 0.75f * lit / 255.0f;
 }
 
+template <class World>
+float light::open(World &map, const NodeDefManager &ndef, v3s16 p)
+{
+	u8 lit = 0;
+	bool known = false;
+	const v3s16 up = p + v3s16(0, 1, 0);
+	for (v3s16 q : { p, up, up + v3s16(0, 1, 0), up + SIDES[0], up + SIDES[1], up + SIDES[2], up + SIDES[3] }) {
+		const MapNode n = map.getNode(q);
+		if (n.getContent() != CONTENT_IGNORE) {
+			lit = std::max(lit, decode_light(n.getLight(LIGHTBANK_DAY, ndef.getLightingFlags(n))));
+			known = true;
+		}
+	}
+	// (none of it here yet, as at a block's edge the map hasn't sent: as the open sea, as most water is, never black)
+	return known ? lit / 255.0f : 1.0f;
+}
+
 video::SColor light::tint(u8 r, u8 g, u8 b, float shade, float by, bool top, u8 alpha)
 {
 	const float k = top ? look::SHEEN : 0;
@@ -52,7 +69,7 @@ video::SColor light::tint(u8 r, u8 g, u8 b, float shade, float by, bool top)
 	return tint(r, g, b, shade, by, top, ALPHA);
 }
 
-void quads::into(scene::SMeshBuffer *mesh, v3f a, v3f c1, v3f c2, v3f d, v3f normal, video::SColor colour)
+void quads::into(scene::SMeshBuffer *mesh, v3f a, v3f c1, v3f c2, v3f d, v3f normal, video::SColor colour, v2f look)
 {
 	auto &vertices = mesh->Vertices->Data;
 	auto &indices = mesh->Indices->Data;
@@ -60,7 +77,7 @@ void quads::into(scene::SMeshBuffer *mesh, v3f a, v3f c1, v3f c2, v3f d, v3f nor
 	if (at + 4 > 65535)
 		return; // past what one buffer draws (a block's water never is)
 	for (const v3f &p : { a, c1, c2, d })
-		vertices.emplace_back(p * BS, normal, colour, v2f(0, 0));
+		vertices.emplace_back(p * BS, normal, colour, look);
 	for (u16 i : { 0, 1, 2, 2, 3, 0 })
 		indices.push_back(u16(at + i));
 }
@@ -150,6 +167,8 @@ s32 held::levelAt(World &map, const NodeDefManager &ndef, const HeldWater &held,
 // (for the map, and a block's snapshot)
 template float light::shade(ClientMap &, const NodeDefManager &, v3s16, u32);
 template float light::shade(Snapshot &, const NodeDefManager &, v3s16, u32);
+template float light::open(ClientMap &, const NodeDefManager &, v3s16);
+template float light::open(Snapshot &, const NodeDefManager &, v3s16);
 template float besideLevel(ClientMap &, const NodeDefManager &, v3s16);
 template float besideLevel(Snapshot &, const NodeDefManager &, v3s16);
 template float besideLevel(Region &, const NodeDefManager &, v3s16);

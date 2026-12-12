@@ -248,6 +248,11 @@ Matter Matter::load(const std::string &dir)
 			throw MatterError(where + ": give a boiling point at 1 atm, or where it sublimes at 1 atm, not both");
 		if (x.sublime && (x.triple.p <= ATMOSPHERE || *x.sublime >= x.triple.t))
 			throw MatterError(where + ": a substance that sublimes at 1 atm has its triple point above 1 atm and its sublimation below it");
+		if (s.isMember("hardness")) {
+			x.hardness = number(s, "hardness", where);
+			if (*x.hardness <= 0 || *x.hardness > 10)
+				throw MatterError(where + ": hardness must be on Mohs' scale (above 0, to 10)");
+		}
 		if (s.isMember("grain")) {
 			x.grain = number(s, "grain", where);
 			if (*x.grain <= 0)

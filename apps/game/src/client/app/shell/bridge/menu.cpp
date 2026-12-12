@@ -333,9 +333,11 @@ std::optional<Choice> Menu::run(const std::string &error)
 	};
 	// let go however the loop ends: left by an exception, the next mouse event went to a menu that was gone
 	struct Release { MyEventReceiver &receiver; ~Release() { receiver.capture = nullptr; } } release{ m_receiver };
-	u64 last = porting::getTimeMs();
 	volatile auto *kill = porting::signal_handler_killstatus();
-	const u64 frame_ms = 1000 / 60;
+	// paced as the game is (fps_max, fps_max_unfocused): the page's frames come with ours
+	FpsControl fps;
+	fps.reset();
+	f32 dtime = 0;
 
 	// (the window's events: the page's input, and the planet's mouse)
 	const auto pump = [&] { TF_ZONE("Window events"); return m_engine->run(); };
@@ -349,7 +351,6 @@ std::optional<Choice> Menu::run(const std::string &error)
 				break;
 			}
 		}
-		u64 start = porting::getTimeMs();
 		{
 			TF_ZONE("Begin scene");
 			driver->beginScene(true, true, video::SColor(255, 12, 14, 12));
@@ -357,9 +358,8 @@ std::optional<Choice> Menu::run(const std::string &error)
 		m_planetarium.pointer(cursor->getPosition());
 		{
 			TF_ZONE("Planetarium: tick"); // a body made on the worker goes on screen here
-			m_planetarium.tick((start - last) / 1000.0); // the universe's clock (the page may stop it, or set it)
+			m_planetarium.tick(dtime); // the universe's clock (the page may stop it, or set it)
 		}
-		last = start;
 		{
 			TF_ZONE("Planetarium");
 			m_planetarium.draw(driver); // always shown: the backdrop when no page asks for another
@@ -369,10 +369,9 @@ std::optional<Choice> Menu::run(const std::string &error)
 			TF_ZONE("Present"); // the swap: where waiting on the GPU shows
 			driver->endScene();
 		}
-		u64 spent = porting::getTimeMs() - start;
-		if (spent < frame_ms) {
+		{
 			TF_ZONE("Wait");
-			sleep_ms(frame_ms - spent);
+			fps.limit(device, &dtime);
 		}
 	}
 	return m_choice;

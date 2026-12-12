@@ -1,0 +1,618 @@
+{
+ "note": "What bun sweep:sound makes (sprint 163): each sweep an event's sound on one kind of surface, the matter it's the sound of (what a block's matter is matched against: library/sound/catalogue.h), its prompts and seeds, how long a take is and how it's cut (cut.py). Prompts ask for dry, close sound: the engine adds the space. `keep`: how many grains the set holds, the best first.",
+ "defaults": {
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "channels": 1,
+  "keep": 12
+ },
+ "sweeps": [
+  {
+   "event": "step",
+   "name": "gravel-soft",
+   "matter": {
+    "hold": "loose",
+    "grain": 20,
+    "density": 2650
+   },
+   "force": 0.3,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -27,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "sneak": "TrackType: SFX. A single person sneaking slowly and carefully, light quiet footsteps on loose gravel, crunchy stone crunch, each step separate with a long pause between, close-mic, dry, no reverb.",
+    "tiptoe": "TrackType: SFX. Light careful tiptoe footsteps one at a time on loose gravel, quiet crunchy stone crunch, long gaps between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "gravel",
+   "matter": {
+    "hold": "loose",
+    "grain": 20,
+    "density": 2650
+   },
+   "force": 1.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -20,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "walk": "TrackType: SFX. A single person walking at an even pace, individual footsteps on loose gravel, crunchy stone crunch, a clear gap between each step, close-mic, dry, no reverb.",
+    "boots": "TrackType: SFX. Boots stepping one at a time on loose gravel, crunchy stone crunch, a clean pause between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "gravel-hard",
+   "matter": {
+    "hold": "loose",
+    "grain": 20,
+    "density": 2650
+   },
+   "force": 3.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -14,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "run": "TrackType: SFX. A single person running hard, heavy fast footfalls on loose gravel, loud crunchy stone crunch, each footfall distinct with a gap, close-mic, dry, no reverb.",
+    "stomp": "TrackType: SFX. Heavy stomping footsteps one at a time on loose gravel, forceful loud crunchy stone crunch, pauses between, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "sand-soft",
+   "matter": {
+    "hold": "loose",
+    "grain": 0.3,
+    "density": 2650
+   },
+   "force": 0.3,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -27,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "sneak": "TrackType: SFX. A single person sneaking slowly and carefully, light quiet footsteps on dry loose sand, soft gritty sandy crunch, each step separate with a long pause between, close-mic, dry, no reverb.",
+    "tiptoe": "TrackType: SFX. Light careful tiptoe footsteps one at a time on dry loose sand, quiet soft gritty sandy crunch, long gaps between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "sand",
+   "matter": {
+    "hold": "loose",
+    "grain": 0.3,
+    "density": 2650
+   },
+   "force": 1.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -20,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "walk": "TrackType: SFX. A single person walking at an even pace, individual footsteps on dry loose sand, soft gritty sandy crunch, a clear gap between each step, close-mic, dry, no reverb.",
+    "boots": "TrackType: SFX. Boots stepping one at a time on dry loose sand, soft gritty sandy crunch, a clean pause between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "sand-hard",
+   "matter": {
+    "hold": "loose",
+    "grain": 0.3,
+    "density": 2650
+   },
+   "force": 3.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -14,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "run": "TrackType: SFX. A single person running hard, heavy fast footfalls on dry loose sand, loud soft gritty sandy crunch, each footfall distinct with a gap, close-mic, dry, no reverb.",
+    "stomp": "TrackType: SFX. Heavy stomping footsteps one at a time on dry loose sand, forceful loud soft gritty sandy crunch, pauses between, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "soil-soft",
+   "matter": {
+    "hold": "loose",
+    "grain": 0.02,
+    "density": 2650
+   },
+   "force": 0.3,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -27,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "sneak": "TrackType: SFX. A single person sneaking slowly and carefully, light quiet footsteps on bare packed dirt, dull earthy thud with slight grit, each step separate with a long pause between, close-mic, dry, no reverb.",
+    "tiptoe": "TrackType: SFX. Light careful tiptoe footsteps one at a time on bare packed dirt, quiet dull earthy thud with slight grit, long gaps between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "soil",
+   "matter": {
+    "hold": "loose",
+    "grain": 0.02,
+    "density": 2650
+   },
+   "force": 1.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -20,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "walk": "TrackType: SFX. A single person walking at an even pace, individual footsteps on bare packed dirt, dull earthy thud with slight grit, a clear gap between each step, close-mic, dry, no reverb.",
+    "boots": "TrackType: SFX. Boots stepping one at a time on bare packed dirt, dull earthy thud with slight grit, a clean pause between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "soil-hard",
+   "matter": {
+    "hold": "loose",
+    "grain": 0.02,
+    "density": 2650
+   },
+   "force": 3.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -14,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "run": "TrackType: SFX. A single person running hard, heavy fast footfalls on bare packed dirt, loud dull earthy thud with slight grit, each footfall distinct with a gap, close-mic, dry, no reverb.",
+    "stomp": "TrackType: SFX. Heavy stomping footsteps one at a time on bare packed dirt, forceful loud dull earthy thud with slight grit, pauses between, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "grass-soft",
+   "matter": {
+    "hold": "turf"
+   },
+   "force": 0.3,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -27,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.05,
+   "keep": 10,
+   "prompts": {
+    "sneak": "TrackType: SFX. A single person sneaking slowly and carefully, light quiet footsteps on short dry grass, soft swish and crunch of grass blades, each step separate with a long pause between, close-mic, dry, no reverb.",
+    "tiptoe": "TrackType: SFX. Light careful tiptoe footsteps one at a time on short dry grass, quiet soft swish and crunch of grass blades, long gaps between steps, close-mic, dry."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "event": "step",
+   "name": "grass",
+   "matter": {
+    "hold": "turf"
+   },
+   "force": 1.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -20,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.05,
+   "keep": 10,
+   "prompts": {
+    "walk": "TrackType: SFX. A single person walking at an even pace, individual footsteps on short dry grass, soft swish and crunch of grass blades, a clear gap between each step, close-mic, dry, no reverb.",
+    "boots": "TrackType: SFX. Boots stepping one at a time on short dry grass, soft swish and crunch of grass blades, a clean pause between steps, close-mic, dry."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "event": "step",
+   "name": "grass-hard",
+   "matter": {
+    "hold": "turf"
+   },
+   "force": 3.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -14,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.05,
+   "keep": 10,
+   "prompts": {
+    "run": "TrackType: SFX. A single person running hard, heavy fast footfalls on short dry grass, loud soft swish and crunch of grass blades, each footfall distinct with a gap, close-mic, dry, no reverb.",
+    "stomp": "TrackType: SFX. Heavy stomping footsteps one at a time on short dry grass, forceful loud soft swish and crunch of grass blades, pauses between, close-mic, dry."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "event": "step",
+   "name": "snow-soft",
+   "matter": {
+    "hold": "loose",
+    "grain": 0.5,
+    "density": 917
+   },
+   "force": 0.3,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -27,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "sneak": "TrackType: SFX. A single person sneaking slowly and carefully, light quiet footsteps on fresh crisp snow, dry squeaky compressing crunch, each step separate with a long pause between, close-mic, dry, no reverb.",
+    "tiptoe": "TrackType: SFX. Light careful tiptoe footsteps one at a time on fresh crisp snow, quiet dry squeaky compressing crunch, long gaps between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "snow",
+   "matter": {
+    "hold": "loose",
+    "grain": 0.5,
+    "density": 917
+   },
+   "force": 1.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -20,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "walk": "TrackType: SFX. A single person walking at an even pace, individual footsteps on fresh crisp snow, dry squeaky compressing crunch, a clear gap between each step, close-mic, dry, no reverb.",
+    "boots": "TrackType: SFX. Boots stepping one at a time on fresh crisp snow, dry squeaky compressing crunch, a clean pause between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "snow-hard",
+   "matter": {
+    "hold": "loose",
+    "grain": 0.5,
+    "density": 917
+   },
+   "force": 3.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -14,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "run": "TrackType: SFX. A single person running hard, heavy fast footfalls on fresh crisp snow, loud dry squeaky compressing crunch, each footfall distinct with a gap, close-mic, dry, no reverb.",
+    "stomp": "TrackType: SFX. Heavy stomping footsteps one at a time on fresh crisp snow, forceful loud dry squeaky compressing crunch, pauses between, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "wood-soft",
+   "matter": {
+    "hold": "solid",
+    "density": 1500,
+    "hardness": 2
+   },
+   "force": 0.3,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -27,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "sneak": "TrackType: SFX. A single person sneaking slowly and carefully, light quiet footsteps on thick wooden boards, solid hollow woody knock, each step separate with a long pause between, close-mic, dry, no reverb.",
+    "tiptoe": "TrackType: SFX. Light careful tiptoe footsteps one at a time on thick wooden boards, quiet solid hollow woody knock, long gaps between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "wood",
+   "matter": {
+    "hold": "solid",
+    "density": 1500,
+    "hardness": 2
+   },
+   "force": 1.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -20,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "walk": "TrackType: SFX. A single person walking at an even pace, individual footsteps on thick wooden boards, solid hollow woody knock, a clear gap between each step, close-mic, dry, no reverb.",
+    "boots": "TrackType: SFX. Boots stepping one at a time on thick wooden boards, solid hollow woody knock, a clean pause between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "wood-hard",
+   "matter": {
+    "hold": "solid",
+    "density": 1500,
+    "hardness": 2
+   },
+   "force": 3.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -14,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "run": "TrackType: SFX. A single person running hard, heavy fast footfalls on thick wooden boards, loud solid hollow woody knock, each footfall distinct with a gap, close-mic, dry, no reverb.",
+    "stomp": "TrackType: SFX. Heavy stomping footsteps one at a time on thick wooden boards, forceful loud solid hollow woody knock, pauses between, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "rock-soft",
+   "matter": {
+    "hold": "solid",
+    "density": 2700,
+    "hardness": 6
+   },
+   "force": 0.3,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -27,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "sneak": "TrackType: SFX. A single person sneaking slowly and carefully, light quiet footsteps on a bare granite slab, hard gritty heel tap on stone, each step separate with a long pause between, close-mic, dry, no reverb.",
+    "tiptoe": "TrackType: SFX. Light careful tiptoe footsteps one at a time on a bare granite slab, quiet hard gritty heel tap on stone, long gaps between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "rock",
+   "matter": {
+    "hold": "solid",
+    "density": 2700,
+    "hardness": 6
+   },
+   "force": 1.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -20,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "walk": "TrackType: SFX. A single person walking at an even pace, individual footsteps on a bare granite slab, hard gritty heel tap on stone, a clear gap between each step, close-mic, dry, no reverb.",
+    "boots": "TrackType: SFX. Boots stepping one at a time on a bare granite slab, hard gritty heel tap on stone, a clean pause between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "rock-hard",
+   "matter": {
+    "hold": "solid",
+    "density": 2700,
+    "hardness": 6
+   },
+   "force": 3.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -14,
+   "length": [
+    0.06,
+    0.35
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "run": "TrackType: SFX. A single person running hard, heavy fast footfalls on a bare granite slab, loud hard gritty heel tap on stone, each footfall distinct with a gap, close-mic, dry, no reverb.",
+    "stomp": "TrackType: SFX. Heavy stomping footsteps one at a time on a bare granite slab, forceful loud hard gritty heel tap on stone, pauses between, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "water-soft",
+   "matter": {
+    "hold": "liquid",
+    "density": 1000
+   },
+   "force": 0.3,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -27,
+   "length": [
+    0.06,
+    0.5
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "sneak": "TrackType: SFX. A single person sneaking slowly and carefully, light quiet footsteps on ankle-deep water, wet splash, each step separate with a long pause between, close-mic, dry, no reverb.",
+    "tiptoe": "TrackType: SFX. Light careful tiptoe footsteps one at a time on ankle-deep water, quiet wet splash, long gaps between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "water",
+   "matter": {
+    "hold": "liquid",
+    "density": 1000
+   },
+   "force": 1.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -20,
+   "length": [
+    0.06,
+    0.5
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "walk": "TrackType: SFX. A single person walking at an even pace, individual footsteps on ankle-deep water, wet splash, a clear gap between each step, close-mic, dry, no reverb.",
+    "boots": "TrackType: SFX. Boots stepping one at a time on ankle-deep water, wet splash, a clean pause between steps, close-mic, dry."
+   }
+  },
+  {
+   "event": "step",
+   "name": "water-hard",
+   "matter": {
+    "hold": "liquid",
+    "density": 1000
+   },
+   "force": 3.0,
+   "kind": "grains",
+   "seconds": 6,
+   "level": -14,
+   "length": [
+    0.06,
+    0.5
+   ],
+   "attack": 0.035,
+   "keep": 10,
+   "prompts": {
+    "run": "TrackType: SFX. A single person running hard, heavy fast footfalls on ankle-deep water, loud wet splash, each footfall distinct with a gap, close-mic, dry, no reverb.",
+    "stomp": "TrackType: SFX. Heavy stomping footsteps one at a time on ankle-deep water, forceful loud wet splash, pauses between, close-mic, dry."
+   }
+  },
+  {
+   "event": "chop",
+   "name": "wood",
+   "matter": {
+    "hold": "solid",
+    "density": 1500,
+    "hardness": 2
+   },
+   "force": 1,
+   "kind": "grains",
+   "seconds": 8,
+   "level": -16,
+   "length": [
+    0.08,
+    0.6
+   ],
+   "attack": 0.03,
+   "keep": 12,
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "prompts": {
+    "axe": "TrackType: SFX. A steel axe chopping into the trunk of a standing tree, single heavy chops with a long pause between each, deep woody thunk with a sharp bite, close-mic, dry, outdoors, no voice.",
+    "hatchet": "TrackType: SFX. Chopping firewood log with an axe, one solid strike at a time, crisp wood crack and thud, clear gaps between strikes, close-mic, dry, no reverb."
+   }
+  }
+ ]
+}

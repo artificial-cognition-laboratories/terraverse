@@ -60,6 +60,8 @@ public:
 	// The sky's light on a surface facing up, every star's as shown (0..1). None till there's a picture; black with
 	// no air.
 	air::Rgb skyLight() const;
+	// The sky as shown at a few ways (air::SkyImage::dome), every star's; black till there's a picture, or no air
+	std::array<air::Rgb, 9> dome() const;
 
 private:
 	struct Part
@@ -68,6 +70,7 @@ private:
 		video::ITexture *texture = nullptr;
 		double elevation = 10, height = -1, light = -1; // what its picture was asked for
 		air::Rgb horizon{}, sun{}, above{};
+		std::array<air::Rgb, 9> dome{};
 		bool shown = false;
 		Star star{};
 	};

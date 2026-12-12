@@ -31,6 +31,13 @@ constexpr int LEVEL_AT[LEVELS][2] = { { 0, 0 }, { SIDE, 0 }, { SIDE, SIDE / 2 },
 // beside them, a texel a node (MAP_BLOCKSIZE²): the highest top + 1 of every level's columns in it (0: none held), so a
 // ray passing over a node crosses it in one step, not a step a column (ground_march's NODE_MOST)
 constexpr int NODE_MOST_AT[2] = { SIDE, SIDE / 2 + SIDE / 4 };
+// and beside that, a texel a node column, MEAN_RING more round the block (its neighbours' edges): its ground's mean
+// top, sixteenths over the block's floor, as (top + MEAN_UNDER) · MEAN_STEPS + 1 (0: none). The slope its light
+// follows (ground_march's nodeHeight), never its levels' rounded heights (a gentle slope's terraces a block high, a
+// band of light at each), and at the block's edge the same as the block beside works out (a line at every edge)
+constexpr int MEAN_RING = 2, MEAN_W = MAP_BLOCKSIZE + 2 * MEAN_RING;
+constexpr int MEAN_AT[2] = { SIDE + MAP_BLOCKSIZE, SIDE / 2 + SIDE / 4 };
+constexpr int MEAN_STEPS = 16, MEAN_UNDER = 2 * SIDE;
 
 /*
 	A block's natural ground as its columns' heights (sprint 135), for the GPU
@@ -86,6 +93,9 @@ public:
 
 private:
 	bool tiles(v3s16 p, Field &field, u16 &top, u16 &side) const;
+	// a node column's ground's mean top (its topmost top in the block's height; sixteenths over its floor): any column,
+	// in the block or beside it
+	std::optional<float> meanTop(s16 x, s16 z) const;
 	std::optional<core::matrix4> place() const;
 	Opts o;
 };

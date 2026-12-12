@@ -54,7 +54,6 @@
 #include "src/client/views/game/shots/shots.h"
 #include "src/client/render/shaders/daylight.h"
 #include "src/client/app/shell/host/perf_report.h"
-#include "src/client/app/output/sound/sound_maker.h"
 #include "src/shared/platform/threading/lambda.h"
 #include "src/shared/platform/system/translation.h"
 #include "src/shared/util/data/basic_macros.h"
@@ -96,8 +95,11 @@ static const video::SColor GHOST_FITS(255, 90, 220, 150), GHOST_BLOCKED(255, 240
 static const video::SColor BORE_NEXT[] = { { 255, 255, 230, 140 }, { 140, 255, 230, 140 }, { 60, 255, 230, 140 }, { 18, 255, 230, 140 } };
 
 
+#include "library/sound/catalogue.h"
+#include "src/client/world/player/figure.h"
+#include "src/shared/platform/system/filesys.h"
 #if USE_SOUND
-	#include "src/client/app/output/sound/sound_openal.h"
+	#include "src/client/world/player/hearing.h"
 #endif
 
 typedef s32 SamplerLayer_t;
@@ -139,7 +141,7 @@ Game::~Game()
 #endif
 	m_figure_inspect.reset(); // (it reads the client)
 	delete client;
-	soundmaker.reset();
+	m_hearing.reset();
 	sound_manager.reset();
 
 	delete server;
@@ -228,6 +230,7 @@ bool Game::startup(volatile std::sig_atomic_t *kill,
 	m_cutting = std::make_unique<cut::Cutting>(cut::Cutting::Opts{ client, m_shell_session->ui() });
 	m_chopping = std::make_unique<cut::Chopping>(cut::Chopping::Opts{ client, m_shell_session->ui() });
 	m_digging = std::make_unique<dig::Digging>(dig::Digging::Opts{ client, m_shell_session->ui() });
+	m_modes = std::make_unique<tools::Modes>(tools::Modes::Opts{ client, m_shell_session->ui() });
 	m_firing = std::make_unique<arms::Firing>(arms::Firing::Opts{ client, m_shell_session->ui() });
 	// the Planetarium, while shown, takes the mouse where the page doesn't;
 	// the keyboard only when its key opened it (a screen over it keeps its own)
@@ -521,7 +524,7 @@ void Game::shutdown()
 
 	delete client;
 	client = nullptr;
-	soundmaker.reset();
+	m_hearing.reset();
 	sound_manager.reset();
 
 	if (server && server->restartForMods())
@@ -590,26 +593,21 @@ bool Game::init(GameStartData &start_data)
 
 bool Game::initSound()
 {
+	// Luanti's sound interface, silent: the client's sound packets still take one (sprint 163, step 7)
+	sound_manager = std::make_unique<DummySoundManager>();
 #if USE_SOUND
-	if (g_sound_manager_singleton.get()) {
-		infostream << "Attempting to use OpenAL audio" << std::endl;
-		sound_manager = createOpenALSoundManager(g_sound_manager_singleton.get(),
-				std::make_unique<SoundFallbackPathProvider>());
-		if (!sound_manager)
-			infostream << "Failed to initialize OpenAL audio" << std::endl;
-	} else {
-		infostream << "Sound disabled." << std::endl;
+	// what's heard (sprint 163): a store that isn't whole is a broken install, and the game won't start;
+	// no sound device, and it goes on silent, saying so
+	const std::string store = porting::path_share + DIR_DELIM "games" DIR_DELIM + g_settings->get("game_id") + DIR_DELIM "sound";
+	try {
+		m_hearing = Hearing::boot({/* store */ store, /* hrtf */ audio::hrtfOf(*g_settings), /* nodes */ *nodedef_manager}); // (sound::SoundError goes up: the_game says why)
+	} catch (const audio::AudioError &e) {
+		errorstream << "Audio: " << e.what() << ": playing without sound" << std::endl;
+		return true;
 	}
+#else
+	infostream << "Audio: built without sound (no OpenAL)" << std::endl;
 #endif
-
-	if (!sound_manager) {
-		infostream << "Using dummy audio." << std::endl;
-		sound_manager = std::make_unique<DummySoundManager>();
-	}
-
-	soundmaker = std::make_unique<SoundMaker>(sound_manager.get(), nodedef_manager);
-	soundmaker->registerReceiver(eventmgr);
-
 	return true;
 }
 
@@ -828,7 +826,12 @@ bool Game::createClient(const GameStartData &start_data)
 			/* hold */ g_settings->exists("look_hold") ? g_settings->getFloat("look_hold") : 1.5f,
 			/* over */ g_settings->exists("look_over") ? g_settings->getFloat("look_over") : 6.f,
 			/* views */ g_settings->exists("look_views") ? Shots::parseViews(g_settings->get("look_views")) : Shots::Opts{}.views,
-			/* camera */ g_settings->exists("look_camera") && g_settings->get("look_camera") == "third" ? Shots::Camera::Third : Shots::Camera::First });
+			/* camera */ g_settings->exists("look_camera") && g_settings->get("look_camera") == "third" ? Shots::Camera::Third : Shots::Camera::First,
+			/* moving */ g_settings->exists("look_frames") ? std::optional<Shots::Opts::Moving>(Shots::Opts::Moving{
+					/* walk */ g_settings->exists("look_walk") ? g_settings->getFloat("look_walk") : 0.f,
+					/* turn */ g_settings->exists("look_turn") ? g_settings->getFloat("look_turn") : 0.f,
+					/* frames */ (size_t)g_settings->getU32("look_frames"),
+					/* every */ g_settings->exists("look_every") ? std::max(g_settings->getU32("look_every"), 1u) : 2u }) : std::nullopt });
 	}
 	if (g_settings->exists("perf_boot")) // (bun perf:boot: the report's file; the game ends once it's written)
 		m_boot = std::make_unique<boot::Watch>(boot::Watch::Opts{ /* out */ g_settings->get("perf_boot"),
@@ -1413,14 +1416,12 @@ void Game::processKeyInput()
 		m_hand.ask(Hand::ACTIONS[size_t(Hand::Verb::Undo)].id, "");
 	} else if (!m_driving && wasKeyDown(KeyType::FOCUS)) { // (driving, F gets up)
 		// a machine with a seat: in it; anything else pointed at: used, as its kind says (a
-		// dropped item's taken); a cutting tool on a block it cuts: what to cut (sprint 123)
+		// dropped item's taken); a shovel: its menu (sprint 124)
 		const PointedThing &at = runData.pointed_old;
 		if (!m_carry && !m_hold && at.type == POINTEDTHING_OBJECT && client->getBody().hasSeat(at.object_id))
 			m_get_in = at.object_id; // (as the frame's clicks are read: handleDrive reads F too)
 		else if (!m_carry && !m_hold && at.type == POINTEDTHING_OBJECT)
 			client->interact(INTERACT_PLACE, at);
-		else if (m_cutting && m_cutting->menu(runData.pointed_old))
-			m_shell_session->screens().open("cut");
 		else if (m_digging && m_digging->menu()) // a shovel held: dig or flatten (sprint 124)
 			m_shell_session->screens().open("dig");
 	} else if (!m_driving && wasKeyDown(KeyType::WORKSHOP)) {
@@ -1556,6 +1557,13 @@ void Game::processItemSelection(u16 *new_playeritem)
 		constexpr f32 STEP = 0.25f * BS, NEAREST = 0.75f * BS, FURTHEST = 4.f * BS;
 		m_grab->distance = std::clamp(m_grab->distance + (wheel > 0 ? STEP : -STEP), NEAREST, FURTHEST);
 		wheel = 0;
+	}
+	// Terraverse: with Alt, the wheel and the slot keys pick the held tool's mode (sprint 165: its minibar)
+	if (!m_hand.out() && isKeyDown(KeyType::ALT) && m_modes->step(wheel)) {
+		for (size_t i = 0; i < 9; i++)
+			if (wasKeyDown((GameKeyType) (KeyType::SLOT_1 + i)))
+				m_modes->pick(i);
+		return;
 	}
 	// Terraverse: with the tools out the wheel sizes them
 	if (m_hand.out() && wheel != 0) {
@@ -2246,10 +2254,12 @@ void Game::updatePauseState()
 
 	if (!was_paused && this->m_is_paused) {
 		this->pauseAnimation();
-		this->sound_manager->pauseAll();
+		if (m_hearing)
+			m_hearing->audio->pause(true);
 	} else if (was_paused && !this->m_is_paused) {
 		this->resumeAnimation();
-		this->sound_manager->resumeAll();
+		if (m_hearing)
+			m_hearing->audio->pause(false);
 	}
 }
 
@@ -2642,24 +2652,21 @@ void Game::updateCameraOffset()
 
 void Game::updateSound(f32 dtime)
 {
-	// Update sound listener
+#if USE_SOUND
+	if (!m_hearing)
+		return;
 	LocalPlayer *player = client->getEnv().getLocalPlayer();
 	ClientActiveObject *parent = player->getParent();
-	v3s16 camera_offset = camera->getOffset();
-	sound_manager->updateListener(
-			(1.0f/BS) * camera->getCameraNode()->getPosition()
-					+ intToFloat(camera_offset, 1.0f),
-			(1.0f/BS) * (parent ? parent->getVelocity() : player->getSpeed()),
-			camera->getDirection(),
-			camera->getCameraNode()->getUpVector());
-
-	sound_volume_control(sound_manager.get(), device->isWindowActive());
-
-	// Update sound maker
-	ClientMap &map = client->getEnv().getClientMap();
-	MapNode n = map.getNode(player->getFootstepNodePos());
-	soundmaker->update(dtime, player->makes_footstep_sound,
-			nodedef_manager->get(n).sound_footstep);
+	const bool figured = player->getCAO() && player->getCAO()->figure();
+	m_hearing->update({/* map */ client->getEnv().getClientMap(),
+			/* ear */ (1.0f / BS) * camera->getCameraNode()->getPosition() + intToFloat(camera->getOffset(), 1.0f),
+			/* velocity */ (1.0f / BS) * (parent ? parent->getVelocity() : player->getSpeed()),
+			/* facing */ camera->getDirection(), /* up */ camera->getCameraNode()->getUpVector(),
+			/* posing */ figured ? &player->getCAO()->figure()->posing() : nullptr,
+			/* feet */ player->getPosition() / BS, /* under */ player->getFootstepNodePos(),
+			/* moving */ player->getSpeed() / BS,
+			/* volume */ audio::Volume::of(*g_settings, device->isWindowActive()), /* dtime */ dtime});
+#endif
 }
 
 
@@ -2722,11 +2729,25 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 			selected_def.pointabilities,
 			!runData.btn_down_for_dig,
 			camera_offset);
-	if (m_digging) // Terraverse: a shovel held down bores a cell at a time, evenly (sprint 124)
-		m_digging->swing(dtime);
+	if (m_digging) { // Terraverse: a shovel held down bores a cell at a time, evenly (sprint 124)
+		const std::optional<dig::Digging::Bite> bite = m_digging->swing(dtime);
+#if USE_SOUND
+		if (bite && m_hearing)
+			m_hearing->handwork.struck("dig", bite->node, bite->was);
+#else
+		(void)bite;
+#endif
+	}
 	// Terraverse: an axe's swing that lands on a trunk takes its bite there (sprint 155)
-	if (m_chopping && player->getCAO() && player->getCAO()->figure())
-		m_chopping->landed(*player->getCAO()->figure(), pointed);
+	if (m_chopping && player->getCAO() && player->getCAO()->figure()) {
+		const bool bit = m_chopping->landed(*player->getCAO()->figure(), pointed);
+#if USE_SOUND
+		if (bit && m_hearing && pointed.type == POINTEDTHING_NODE)
+			m_hearing->handwork.struck("chop", pointed.node_undersurface, client->getEnv().getMap().getNode(pointed.node_undersurface));
+#else
+		(void)bit;
+#endif
+	}
 	// Terraverse: arms held take the dig button (sprint 154): a shot, a throw, a detonation; nothing's dug or punched
 	if (m_firing && m_firing->update(dtime, isKeyDown(KeyType::DIG) ? arms::Firing::Button::Down : arms::Firing::Button::Up,
 			camera_direction)) {
@@ -2820,10 +2841,6 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 		runData.btn_down_for_dig = false;
 
 	runData.punching = false;
-
-	soundmaker->m_player_leftpunch_sound = SoundSpec();
-	soundmaker->m_player_leftpunch_sound2 = pointed.type != POINTEDTHING_NOTHING ?
-		selected_def.sound_use : selected_def.sound_use_air;
 
 	// Prepare for repeating, unless we're not supposed to
 	if (isKeyDown(KeyType::PLACE) && !g_settings->getBool("safe_dig_and_place"))
@@ -3190,8 +3207,6 @@ void Game::handlePointingAtNode(const PointedThing &pointed,
 
 		// Placing animation (always shown for feedback)
 		camera->setDigging(1);
-
-		soundmaker->m_player_rightpunch_sound = SoundSpec();
 
 		// If the wielded item has node placement prediction,
 		// make that happen
@@ -5410,7 +5425,6 @@ bool Game::nodePlacement(const ItemDefinition &selected_def,
 
 	node = map.getNode(nodepos, &is_valid_position);
 	if (!is_valid_position) {
-		soundmaker->m_player_rightpunch_sound = selected_def.sound_place_failed;
 		return false;
 	}
 
@@ -5445,8 +5459,7 @@ bool Game::nodePlacement(const ItemDefinition &selected_def,
 		} else {
 			node = map.getNode(p, &is_valid_position);
 			if (is_valid_position && !nodedef->get(node).buildable_to) {
-				soundmaker->m_player_rightpunch_sound = selected_def.sound_place_failed;
-				// Report to server
+						// Report to server
 				client->interact(INTERACT_PLACE, pointed);
 				return false;
 			}
@@ -5554,8 +5567,7 @@ bool Game::nodePlacement(const ItemDefinition &selected_def,
 		}
 
 		if (!nodedef->get(map.getNode(pp)).walkable) {
-			soundmaker->m_player_rightpunch_sound = selected_def.sound_place_failed;
-			// Report to server
+				// Report to server
 			client->interact(INTERACT_PLACE, pointed);
 			return false;
 		}
@@ -5611,18 +5623,14 @@ bool Game::nodePlacement(const ItemDefinition &selected_def,
 			client->addNode(p, predicted_node);
 			// Report to server
 			client->interact(INTERACT_PLACE, pointed);
-			// A node is predicted, also play a sound
-			soundmaker->m_player_rightpunch_sound = selected_def.sound_place;
 			return true;
 		} else {
-			soundmaker->m_player_rightpunch_sound = selected_def.sound_place_failed;
-			return false;
+				return false;
 		}
 	} catch (const InvalidPositionException &e) {
 		errorstream << "Node placement prediction failed for "
 			<< selected_def.name << " (places "
 			<< prediction << ") - Position not loaded" << std::endl;
-		soundmaker->m_player_rightpunch_sound = selected_def.sound_place_failed;
 		return false;
 	}
 }
@@ -5746,21 +5754,6 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 		runData.dig_index = crack_animation_length;
 	}
 
-	const auto &sound_dig = features.sound_dig;
-
-	if (sound_dig.exists() && params.diggable) {
-		if (sound_dig.name == "__group") {
-			if (!params.main_group.empty()) {
-				soundmaker->m_player_leftpunch_sound.gain = 0.5;
-				soundmaker->m_player_leftpunch_sound.name =
-						std::string("default_dig_") +
-						params.main_group;
-			}
-		} else {
-			soundmaker->m_player_leftpunch_sound = sound_dig;
-		}
-	}
-
 	// Don't show cracks if not diggable
 	if (runData.dig_time_complete >= 100000.0) {
 	} else if (runData.dig_index < crack_animation_length) {
@@ -5813,8 +5806,10 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 			client->getParticleManager()->addDiggingParticles(player, nodepos, n);
 		}
 
-		// Send event to trigger sound
-		client->getEventManager()->put(new NodeDugEvent(nodepos, n));
+#if USE_SOUND
+		if (m_hearing) // Terraverse: heard as it breaks (sprint 163)
+			m_hearing->handwork.struck("dig", nodepos, n);
+#endif
 	}
 
 	if (runData.dig_time_complete < 100000.0) {
@@ -6077,6 +6072,8 @@ void the_game(volatile std::sig_atomic_t *kill,
 		error_message = e.what();
 	} catch (SocketException &e) {
 		error_message = e.what();
+	} catch (sound::SoundError &e) { // Terraverse: the sound store isn't whole (sprint 163)
+		error_message = std::string("The game's sounds can't be read: ") + e.what();
 	}
 
 	if (!error_message.empty()) {

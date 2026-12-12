@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/tiles/workers.h"
+#include "src/client/views/game/far/tiles/smooth.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
 #include "src/client/views/game/far/tiles/tiling.h"
@@ -193,6 +194,7 @@ public:
 					TF_ZONE("Far tile: relief");
 					r.relief = relief(*tile, m_palette);
 					r.corners = m_tiling.corners(job.key);
+					r.smooth = smooth::texels(r.relief.smooth, r.corners);
 				} else {
 					r.plants = paintedPlants(*tile);
 				}
@@ -247,7 +249,7 @@ private:
 		Mesh m = m_boxes ? far::plantMesh(tile, m_palette) : far::mesh(tile, m_palette);
 		for (Mesh::Part &part : m.parts)
 			for (Vertex &v : part.vertices) {
-				v.TCoords = v2f(v.Pos.Y / BS + 0.5f - (m_horizon.water_level + 1), 0);
+				v.TCoords = v2f(v.Pos.Y / BS + 0.5f - (m_horizon.water_level + 1), v.TCoords.Y); // (y: Builder::cell_at)
 				v.TCoords2 = v2f(v.Pos.X / BS, v.Pos.Z / BS); // (far/mesh.h: which column it's in)
 			}
 		m_tiling.place(m, tile.key);

@@ -386,6 +386,14 @@ SkyImage skyImage(const Tables &tables, double height, double elevation, double 
 	}
 	for (int c = 0; c < 3; c++)
 		image.above[c] /= std::max(weights, 1e-12);
+	for (int e = 0; e < 3; e++)
+		for (int r = 0; r < 3; r++) {
+			const double up = SkyImage::DOME_UP[e], round = r * M_PI / 2;
+			const Rgb sky = tables.sky(height, Vec{ std::cos(up) * std::sin(round), std::sin(up), std::cos(up) * std::cos(round) }, sun);
+			const Rgb shown_sky = shownKeepingColour({ sky[0] * light * tint[0], sky[1] * light * tint[1], sky[2] * light * tint[2] });
+			for (int c = 0; c < 3; c++)
+				image.dome[e * 3 + r][c] = SKY_TOP * shown_sky[c];
+		}
 	const Rgb lit = tables.transmittance(height, sun.y);
 	const Rgb &star = tables.medium().star;
 	for (int c = 0; c < 3; c++)

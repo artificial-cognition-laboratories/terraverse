@@ -28,7 +28,8 @@ class Grid;
 	Draws the grid on the GPU (GL 3): each column's top and ground in a float
 	texture, raised by liquid_shader over a tile's shape of columns; a level
 	tile as one quad. Each top sits on a sixteenth and moves only when its
-	water's well past it, so still water is still on screen.
+	water's well past it, so still water is still on screen; it's lit by its
+	surface unsnapped and its current (sprint 169: water.glsl).
 */
 class Draw
 {
@@ -49,11 +50,11 @@ public:
 
 	// The grid moved: its texels are written again as its tiles are drawn
 	void moved();
-	// Its tiles' texels as their tops move, from the grid alone (the water's thread). `relight`: the day's light changed
-	void texels(bool relight);
+	// Its tiles' texels as their tops move, from the grid alone (the water's thread)
+	void texels();
 	// On the main thread, the water's thread idle: the light of the tiles drawn anew (read from the map), the texels
 	// uploaded, and the grid's tiles as they are kept to be drawn from while the next job runs
-	void collect(ClientMap &map, u32 daynight);
+	void collect(ClientMap &map);
 	void render(video::IVideoDriver *driver, v3s16 offset);
 
 private:
@@ -78,6 +79,8 @@ private:
 	} m_shown;
 	video::ITexture *m_heights = nullptr;
 	std::vector<float> m_texels;
+	video::ITexture *m_currents = nullptr; // per column its water's current (x, z), nodes/s: what carries its ripples
+	std::vector<float> m_current_texels;
 	// The texture's rows written since the last upload (columns' z), [lo, hi): only those uploaded. Ripples on one pond
 	// uploaded the whole texture each frame (1.6 MB).
 	int m_rows_lo = 0, m_rows_hi = 0;

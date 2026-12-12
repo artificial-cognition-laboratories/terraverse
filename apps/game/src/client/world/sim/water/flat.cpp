@@ -25,7 +25,6 @@ namespace liquids {
 namespace {
 const float GLIDE = 4;         // per s: how fast a shown level closes on its fill (a quarter-second's ease)
 const float SETTLED = 0.002;   // of its room: close enough to stop gliding
-const float RELIGHT = 2;       // s between drawing again by the day's light
 const int PER_FRAME = 6;       // blocks drawn again by the day's light in a frame (no hitch)
 const float BLOCK_REACH = MAP_BLOCKSIZE * 0.8660254f; // a block's half diagonal (nodes)
 const u8 ALPHA = u8(look::ALPHA * 255 + 0.5f);
@@ -50,8 +49,8 @@ Flat::~Flat()
 			b.mesh->drop();
 }
 
-bool Flat::begin(const std::unordered_set<v3s16> &changed, const std::unordered_set<v3s16> &ground, ClientMap &map,
-		const HeldWater &held, v3f camera, u32 daynight, float dtime)
+void Flat::begin(const std::unordered_set<v3s16> &changed, const std::unordered_set<v3s16> &ground, ClientMap &map,
+		const HeldWater &held, v3f camera, float dtime)
 {
 	m_camera = camera;
 	m_held = held;
@@ -97,13 +96,6 @@ bool Flat::begin(const std::unordered_set<v3s16> &changed, const std::unordered_
 		}
 		trace::count("Water: flat blocks to take [#]", (double)m_to_take.size(), trace::Fold::Last);
 	}
-	// drawn again by the day's light only when it's changed (each 2 s it cost ms for nothing)
-	m_relight -= dtime;
-	const bool relight = m_relight <= 0 && daynight != m_daynight;
-	if (m_relight <= 0) {
-		m_relight = RELIGHT;
-		m_daynight = daynight;
-	}
 	const float step = std::min(1.0f, GLIDE * dtime);
 	// (whether its block's still loaded, asked twice a second: each block of it a lookup a frame was a share of the
 	// main thread's; one gone draws a moment longer)
@@ -118,7 +110,6 @@ bool Flat::begin(const std::unordered_set<v3s16> &changed, const std::unordered_
 		if (check && !map.getBlockNoCreateNoEx(it->first)) {
 			if (b.mesh)
 				b.mesh->drop();
-			m_relit.erase(it->first);
 			m_reflat.erase(it->first);
 			it = m_blocks.erase(it);
 			continue;
@@ -143,13 +134,10 @@ bool Flat::begin(const std::unordered_set<v3s16> &changed, const std::unordered_
 			// (drained away: as forgetIfDry, in the walk)
 			if (b.mesh)
 				b.mesh->drop();
-			m_relit.erase(it->first);
 			m_reflat.erase(it->first);
 			it = m_blocks.erase(it);
 			continue;
 		}
-		if (relight && !b.nodes.empty())
-			m_relit.insert(it->first);
 		// its river risen or fallen (sprint 115): its held water drawn there
 		auto r = rivers.find(it->first);
 		const float rise = r == rivers.end() ? 0 : r->second.rise / 16.0f;
@@ -163,16 +151,11 @@ bool Flat::begin(const std::unordered_set<v3s16> &changed, const std::unordered_
 		}
 		++it;
 	}
-	// by the day's light, and as the grid takes or lets go of liquid, a few at a time
-	for (int i = 0; i < PER_FRAME && !m_relit.empty(); i++) {
-		m_rebuild.insert(*m_relit.begin());
-		m_relit.erase(m_relit.begin());
-	}
+	// as the grid takes or lets go of liquid
 	m_rebuild.insert(m_unowned.begin(), m_unowned.end());
 	m_unowned.clear();
 	m_rebuild.insert(m_reflat.begin(), m_reflat.end());
 	m_reflat.clear();
-	return relight;
 }
 
 void Flat::letGo(const std::vector<v3s16> &blocks)
@@ -185,7 +168,7 @@ void Flat::taken(const std::vector<v3s16> &blocks)
 	m_reflat.insert(blocks.begin(), blocks.end());
 }
 
-size_t Flat::rebuild(ClientMap &map, u32 daynight, bool hurrying)
+size_t Flat::rebuild(ClientMap &map, bool hurrying)
 {
 	// the last frame's still building: these wait with it
 	if (!m_runner.idle()) {
@@ -211,8 +194,7 @@ size_t Flat::rebuild(ClientMap &map, u32 daynight, bool hurrying)
 		TF_ZONE("Water: flat snapshot");
 		m_jobs.push_back(Job{ bp, it->second.nodes,
 				std::make_unique<Snapshot>(Snapshot::Opts{ /*map*/ map, /*grid*/ m_grid, /*held*/ m_held,
-						/*blockpos*/ bp, /*nodes*/ it->second.nodes }),
-				daynight });
+						/*blockpos*/ bp, /*nodes*/ it->second.nodes }) });
 	}
 	trace::count("Water: flat blocks built [#]", m_jobs.size(), trace::Fold::Sum);
 	trace::count("Water: flat blocks waiting [#]", m_reflat.size(), trace::Fold::Last);
@@ -231,7 +213,7 @@ size_t Flat::rebuild(ClientMap &map, u32 daynight, bool hurrying)
 				const s64 began = micros();
 				scene::SMeshBuffer *mesh = nullptr;
 				quads::emptied(mesh);
-				m_faces.build({ /*blockpos*/ job.blockpos, /*nodes*/ job.nodes, /*mesh*/ mesh, /*daynight*/ job.daynight },
+				m_faces.build({ /*blockpos*/ job.blockpos, /*nodes*/ job.nodes, /*mesh*/ mesh },
 						*job.snapshot);
 				mesh->recalculateBoundingBox();
 				job.mesh = mesh;
@@ -307,7 +289,6 @@ void Flat::forgetIfDry(v3s16 blockpos)
 		return;
 	if (it->second.mesh)
 		it->second.mesh->drop();
-	m_relit.erase(blockpos);
 	m_reflat.erase(blockpos);
 	m_blocks.erase(it);
 }

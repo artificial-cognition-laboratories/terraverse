@@ -5,6 +5,7 @@
 #include "src/server/world/generate/place/terra_standing.h"
 #include "library/trace/trace.h"
 #include <algorithm>
+#include <array>
 #include <unordered_map>
 
 namespace far {
@@ -18,7 +19,21 @@ const int SIDES[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }; // (Stands
 struct Count
 {
 	s32 leaf = 0, wood = 0, under = 0; // a tree's leaves, its wood, the leaves of the plants under them
-	u32 colour = 0, bark = 0; // 0xRRGGBB
+	u32 bark = 0; // 0xRRGGBB
+	// its green's colour, each channel summed by how much of it each part fills (a crown's flowers among its leaves
+	// as the near view shows them: its colour was its kind's leaf alone, the last stamped, its blossom gone)
+	std::array<s64, 3> green{};
+	void add(u32 rgb, s32 amount)
+	{
+		green[0] += (s64)((rgb >> 16) & 255) * amount;
+		green[1] += (s64)((rgb >> 8) & 255) * amount;
+		green[2] += (s64)(rgb & 255) * amount;
+	}
+	u32 colour() const
+	{
+		const s64 n = std::max<s64>(leaf + under, 1);
+		return (u32)((green[0] + n / 2) / n << 16 | (green[1] + n / 2) / n << 8 | (green[2] + n / 2) / n);
+	}
 };
 
 } // namespace
@@ -48,10 +63,10 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 			Count &c = counts[keyOf(ci, cj, down(floor + v.dy, s))];
 			if (v.wood) {
 				c.wood++;
-				c.bark = shape.bark;
+				c.bark = shape.colours.bark;
 			} else {
 				(tree ? c.leaf : c.under)++;
-				c.colour = shape.leaf;
+				c.add(flora::colourOf(v.part, shape.colours), 1);
 			}
 		}
 	};
@@ -72,7 +87,9 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 			}
 			if (v.leaf) {
 				c.leaf += v.leaf;
-				c.colour = colours.leaf;
+				for (int t = 0; t < TONES; t++)
+					if (v.tones[t])
+						c.add(toneColour(t, colours), v.tones[t]);
 			}
 		}
 	};
@@ -193,7 +210,7 @@ void Stands::into(Tile &tile, const std::vector<std::optional<terra::Column>> &c
 		if (c.wood >= s && (s == 1 || c.wood >= c.leaf))
 			tile.plants.push_back({ (s16)ci, (s16)cj, y, c.bark, PlantVoxel::Of::Wood });
 		else if ((s64)(c.leaf + c.under) * FILL >= volume)
-			tile.plants.push_back({ (s16)ci, (s16)cj, y, c.colour, c.leaf >= c.under ? PlantVoxel::Of::Crown : PlantVoxel::Of::Under });
+			tile.plants.push_back({ (s16)ci, (s16)cj, y, c.colour(), c.leaf >= c.under ? PlantVoxel::Of::Crown : PlantVoxel::Of::Under });
 	}
 }
 

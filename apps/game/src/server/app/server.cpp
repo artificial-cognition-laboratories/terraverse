@@ -5,6 +5,7 @@
 #include "src/shared/platform/release/release.h" // Terraverse
 #include "src/shared/base/version.h" // Terraverse
 #include "src/server/app/server.h"
+#include "src/server/game/sound/derive.h"
 #include "library/world/rivers/field.h" // Terraverse: rivers::Rise
 #include "src/server/app/world_lock.h"
 #include "library/trace/marks.h"
@@ -640,6 +641,8 @@ void Server::init()
 	// what every block's made of, into the world's matter and machines
 	stages.next("Server: matter");
 	terraRegisterMatter(this);
+	// and so what each sounds like, sent with the definitions (sprint 163)
+	sounds::derive(*m_nodedef, serverMatter(this).table);
 
 	// Read Textures and calculate sha1 sums
 	stages.next("Server: media");

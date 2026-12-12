@@ -3,6 +3,7 @@
 
 #include "src/client/app/shell/bridge/screens.h"
 #include "src/client/app/shell/host/shell.h"
+#include "src/client/app/shell/host/keyboard.h"
 #include "src/client/app/shell/host/ui.h"
 #include "src/shared/base/exceptions.h"
 #include "src/client/app/menus/mainmenumanager.h"
@@ -17,14 +18,17 @@
 namespace shell {
 
 // Each screen the page can show in-game: whether it pauses singleplayer, the
-// key setting that also closes it (besides Esc), if any, and the UI value
-// the server must have set for it to open, if any.
+// key setting that also closes it (besides Esc), if any, the UI value the
+// server must have set for it to open, if any, and whether it opens typing
+// (its field focused at once: the keyboard's the page's from the moment it
+// opens, not once the page says so, keyboard.h).
 struct ScreenKind
 {
 	const char *name;
 	bool pauses;
 	const char *toggle;
 	const char *needs;
+	bool types = false;
 };
 
 static const ScreenKind SCREENS[] = {
@@ -36,9 +40,7 @@ static const ScreenKind SCREENS[] = {
 	// friends, worlds to join and profiles (the corner's account button)
 	{ "online", false, nullptr, nullptr },
 	// chat and commands (the page's palette): Esc is the page's, its input has the keyboard
-	{ "palette", false, nullptr, nullptr },
-	// what a cutting tool cuts (sprint 123): F on a block it cuts opens it, and closes it
-	{ "cut", false, "keymap_focus", "cut" },
+	{ "palette", false, nullptr, nullptr, true },
 	// what a shovel does (sprint 124): F on ground it moves opens it, and closes it
 	{ "dig", false, "keymap_focus", "dig" },
 };
@@ -130,6 +132,7 @@ void Screens::open(const std::string &name, const Json::Value &with)
 	close();
 	m_overlay = new Overlay(m_opts.guienv, kind, [this] { gone(); });
 	m_overlay->drop(); // the GUI environment owns it now, as it does every menu
+	m_opts.shell.keyboard().hold(kind.types);
 	infostream << "shell: screen " << name << " opened" << std::endl;
 	announce(name, with);
 }
@@ -143,6 +146,7 @@ void Screens::close()
 void Screens::gone()
 {
 	m_overlay = nullptr;
+	m_opts.shell.keyboard().hold(false); // (its field went with it)
 	if (!m_ending)
 		announce("");
 }

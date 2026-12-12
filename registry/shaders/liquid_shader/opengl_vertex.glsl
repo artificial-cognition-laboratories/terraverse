@@ -3,26 +3,27 @@
 // once per tile with water. Each vertex finds its column's top (and its
 // neighbour's) in the height texture; a face not there (dry, or a side with
 // nothing lower beside it) is put behind the eye and never drawn. So
-// moving water is a texture upload, never a mesh rebuilt.
+// moving water is a texture upload, never a mesh rebuilt. How it's lit is
+// the fragment's (water.glsl, sprint 169): this only places it.
 //
 // Vertex: position x, z the corner in columns within the tile, y 0 (a
 // side's foot) or 1 (its head); texture x the face (0 top, 1..4 the sides
 // +x −x +z −z, 5 a level tile's one top), y the column in the tile (x + 16 z).
 // Two grids share it: a column's a sixteenth of a node (fine) or a quarter (coarse).
-uniform sampler2D texture0; // per column: r its top, g its ground (sixteenths over the grid's base; −1e9: none), b its light, a its foam (client/liquidlook.h)
+uniform sampler2D texture0; // per column: r its top as drawn, g its ground (sixteenths over the grid's base; −1e9: none), b its surface unsnapped, a its foam
 uniform highp vec4 waterGrid;   // scene x, y, z of the grid's corner at its base; columns a side
-uniform highp vec4 waterTile;   // the tile's first column x, z; its tops' mean; its light
+uniform highp vec4 waterTile;   // the tile's first column x, z; its tops' mean; how open it is to the sky
 uniform highp vec4 waterColour; // the liquid's; columns a node
 
-VARYING_ lowp vec4 varColor;
 VARYING_ highp vec3 eyeVec;
+VARYING_ highp vec3 varPos;   // scene
+VARYING_ highp vec3 varToEye; // scene
+VARYING_ highp vec2 varCol;   // where in the grid's columns (a column's [c, c + 1))
+VARYING_ mediump vec3 varSide; // a side's way out; a top's none
+VARYING_ mediump float varOpen;
 
 const float BS = 10.0;
 const float NONE = -1.0e8;
-const float SHEEN = 0.22;                         // tops catch the sky (clear liquids are still seen)
-const vec3 SKY = vec3(190.0, 215.0, 235.0) / 255.0;
-const float ALPHA = 175.0 / 255.0;
-const vec3 FOAM = vec3(0.92, 0.96, 1.0);
 
 void main(void)
 {
@@ -51,8 +52,9 @@ void main(void)
 	}
 	if (!shown) {
 		gl_Position = vec4(0.0, 0.0, -2.0, 1.0); // past the near plane: clipped
-		varColor = vec4(0.0);
-		eyeVec = vec3(0.0);
+		eyeVec = varPos = varToEye = varSide = vec3(0.0);
+		varCol = vec2(0.0);
+		varOpen = 0.0;
 		return;
 	}
 	float res = waterColour.a;
@@ -62,16 +64,11 @@ void main(void)
 	gl_Position = mWorldViewProj * p;
 	eyeVec = -(mWorldView * p).xyz;
 
-	float shade = waterTile.w;
-	if (face == 0 || face == 5) {
-		// deep reads deep (darker, less clear); higher than the rest a little lighter (ripples are seen)
-		float deep = clamp((h - here.g) / 16.0, 0.0, 1.0);
-		float by = (1.0 + 0.3 * (h - waterTile.z) / 16.0) * (1.0 - 0.35 * deep);
-		if (face == 0)
-			by *= here.b;
-		vec3 lit = mix(mix(waterColour.rgb, SKY, SHEEN), FOAM, face == 0 ? here.a : 0.0);
-		varColor = vec4(clamp(lit * shade * by, 0.0, 1.0), ALPHA + 60.0 / 255.0 * deep);
-	} else {
-		varColor = vec4(clamp(waterColour.rgb * shade * 0.85, 0.0, 1.0), ALPHA);
-	}
+	// (the world's transform is none: the eye's where the view takes the origin from)
+	vec3 eye = -transpose(mat3(mWorldView)) * mWorldView[3].xyz;
+	varPos = p.xyz;
+	varToEye = eye - p.xyz;
+	varCol = vec2(waterTile.x + inVertexPosition.x, waterTile.y + inVertexPosition.z);
+	varSide = face >= 1 && face <= 4 ? inVertexNormal : vec3(0.0);
+	varOpen = waterTile.w;
 }

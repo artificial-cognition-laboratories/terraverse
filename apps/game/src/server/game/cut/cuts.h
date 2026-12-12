@@ -26,7 +26,7 @@ struct ItemStack;
 	to be built with and cut again.
 	What's cut, in which sizes, by which tool, is assets/world/cuts.json; each
 	player's chosen cut is kept here and told to their page and client as the
-	UI value "cut", which also lists the menu.
+	UI value "cut", which also lists the cuts (the held tool's minibar, sprint 165).
 */
 namespace cut {
 
@@ -37,7 +37,7 @@ public:
 	// offcut registered as items. Throws std::invalid_argument naming what's wrong.
 	static std::unique_ptr<Cuts> boot(Server *server, const Json::Value &table, const forms::Forms &tool_forms);
 
-	// The menu and their chosen cut, as the UI value "cut".
+	// The cuts and their chosen one, as the UI value "cut".
 	void tell(Server *server, RemotePlayer *player) const;
 	// A cut chosen on the page ({ form, size }, or null: none, the tool digs
 	// whole blocks). Checked here: what isn't one is warned of and ignored.

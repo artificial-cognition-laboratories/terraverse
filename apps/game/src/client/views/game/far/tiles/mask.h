@@ -59,8 +59,8 @@ public:
 	// where the near world isn't.
 	const Face *face(int face) const;
 	// Whether the near world has every map block column of cells [i0, i0 + span)² of a region's grid (a far tile's
-	// square): there its land is the near world's, and a tile needn't be built for it (sprint 147). As of the last
-	// update.
+	// square), each whole (its blocks unbroken, none waiting for its mesh: sprint 164): there its land is the near
+	// world's, and a tile needn't be built for it (sprint 147). As of the last update.
 	bool covers(int face, int64_t i0, int64_t j0, int64_t span) const;
 
 private:

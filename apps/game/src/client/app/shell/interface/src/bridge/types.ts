@@ -12,7 +12,7 @@ import type { StarId } from "../worldgen/config"
 export type Mode = "menu" | "entering" | "game" | "leaving"
 
 /** In-game screens the engine can open (src/shell/screens.cpp: SCREENS). */
-export type ScreenName = "pause" | "inventory" | "wiki" | "map" | "library" | "online" | "palette" | "cut" | "dig"
+export type ScreenName = "pause" | "inventory" | "wiki" | "map" | "library" | "online" | "palette" | "dig"
 
 /** A slot in the local player's inventory, or with `at` a node's (a station's worktop). */
 export type NodePos = { x: number; y: number; z: number }

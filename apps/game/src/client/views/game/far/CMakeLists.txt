@@ -33,6 +33,7 @@ set(far_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/choice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/places.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/boxes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/tiles/smooth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/grain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/stats.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/preview.cpp

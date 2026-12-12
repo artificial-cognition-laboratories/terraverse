@@ -48,14 +48,13 @@ public:
 		v3s16 blockpos;
 		const std::unordered_map<u16, Shown> &nodes; // by keys::of
 		scene::SMeshBuffer *mesh;                    // emptied: faces are added
-		u32 daynight;
 	};
 	// From what's held of the map round it, on any thread (the flat water's)
 	void build(const Block &b, Snapshot &map) const;
 
 private:
 	void sea(const Block &b, Snapshot &map) const;
-	void lakeTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, video::SColor top) const;
+	void lakeTop(const Block &b, Snapshot &map, v3s16 p, v3f o, const Shown &s, video::SColor colour, float open) const;
 	void rivers(const Block &b, Snapshot &map) const;
 	struct Over
 	{

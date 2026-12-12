@@ -22,22 +22,35 @@ namespace far {
 Stands::Footprint Stands::footprintOf(uint32_t id) const
 {
 	const Shape &shape = shapeOf(id, true);
-	// its leaves' columns: each the lowest and highest of them
-	std::map<std::pair<s32, s32>, std::pair<s32, s32>> columns;
+	// its leaves' columns: each the lowest and highest of them, and what shows at its top
+	struct Column
+	{
+		s32 low, high;
+		flora::Part top;
+	};
+	std::map<std::pair<s32, s32>, Column> columns;
 	for (const Shape::Voxel &v : shape.voxels)
 		if (!v.wood) {
-			auto [it, fresh] = columns.try_emplace({ v.dx, v.dz }, v.dy, v.dy);
-			it->second.first = std::min<s32>(it->second.first, v.dy);
-			it->second.second = std::max<s32>(it->second.second, v.dy);
+			auto [it, fresh] = columns.try_emplace({ v.dx, v.dz }, Column{ v.dy, v.dy, v.part });
+			it->second.low = std::min<s32>(it->second.low, v.dy);
+			if (v.dy >= it->second.high) {
+				it->second.high = v.dy;
+				it->second.top = v.part;
+			}
 		}
-	Footprint out{ (s32)columns.size(), 0, 0, shape.leaf };
-	for (const auto &[at, span] : columns) {
-		out.low += (float)span.first;
-		out.high += (float)span.second;
+	Footprint out{ (s32)columns.size(), 0, 0, {} };
+	for (const auto &[at, c] : columns) {
+		out.low += (float)c.low;
+		out.high += (float)c.high;
+		out.seen[std::max(0, (int)flora::info(c.top).tone - 1)] += 1;
 	}
 	if (out.area) {
 		out.low /= (float)out.area;
 		out.high /= (float)out.area;
+		for (float &t : out.seen)
+			t /= (float)out.area;
+	} else {
+		out.seen[0] = 1; // (no leaves: its leaf colour, as ever)
 	}
 	return out;
 }
@@ -61,7 +74,7 @@ Stands::Footprint Stands::footprintOf(int lineage, float height) const
 		m_references.emplace(lineage, reference);
 	}
 	const float k = height / reference.second;
-	return { (s32)std::lround(reference.first.area * k * k), reference.first.low * k, reference.first.high * k, reference.first.leaf };
+	return { (s32)std::lround(reference.first.area * k * k), reference.first.low * k, reference.first.high * k, reference.first.seen };
 }
 size_t Stands::trees() const
 {
@@ -105,21 +118,30 @@ const Stands::Merged &Stands::mergedOf(int lineage, s32 s, s32 steps) const
 	}
 	const Shape &shape = shapeOf(flora::Forest::idOf(lineage, flora::Site{}, 0), true);
 	const float k = (float)steps / HEIGHT_STEPS;
-	std::map<std::tuple<s16, s16, s16>, std::pair<float, float>> by; // (di, dy, dj) → wood, leaf
+	struct Fill
+	{
+		float wood = 0;
+		std::array<float, TONES> tones{};
+	};
+	std::map<std::tuple<s16, s16, s16>, Fill> by; // (di, dy, dj) → its wood, its leaf by tone
 	const auto at = [&](s32 d) { return (s16)down(s / 2 + (int64_t)std::lround(d * k), s); };
 	for (const Shape::Voxel &v : shape.voxels) {
-		auto &[wood, leaf] = by[{ at(v.dx), at(v.dy), at(v.dz) }];
+		Fill &f = by[{ at(v.dx), at(v.dy), at(v.dz) }];
 		if (v.wood)
-			wood += k;
-		else
-			leaf += k * k * k;
+			f.wood += k;
+		else // (a green part's tone, Leaf on: Bark's never green, counted as leaf)
+			f.tones[std::max(0, (int)flora::info(v.part).tone - 1)] += k * k * k;
 	}
 	Merged m;
 	m.voxels.reserve(by.size());
-	for (const auto &[a, n] : by) {
-		const s32 wood = (s32)std::lround(n.first), leaf = (s32)std::lround(n.second);
-		if (wood || leaf)
-			m.voxels.push_back({ std::get<0>(a), std::get<1>(a), std::get<2>(a), wood, leaf });
+	for (const auto &[a, f] : by) {
+		Merged::Voxel v{ std::get<0>(a), std::get<1>(a), std::get<2>(a), (s32)std::lround(f.wood), 0, {} };
+		for (int t = 0; t < TONES; t++) {
+			v.tones[t] = (s32)std::lround(f.tones[t]);
+			v.leaf += v.tones[t];
+		}
+		if (v.wood || v.leaf)
+			m.voxels.push_back(v);
 	}
 	std::lock_guard<std::mutex> hold(m_lock);
 	return m_merged.emplace(key, std::move(m)).first->second; // (another made it meanwhile: theirs, the same)
@@ -178,8 +200,7 @@ Stands::Shape Stands::made(uint32_t id, bool tree) const
 {
 	Shape shape;
 	const flora::Colours colours = o.forest.traitsOf(id).colours;
-	shape.bark = colours.bark;
-	shape.leaf = colours.leaf;
+	shape.colours = colours;
 	const std::shared_ptr<const flora::Graph> graph = o.forest.graph(id);
 	flora::Grown wood;
 	wood.graph = *graph;
@@ -188,17 +209,17 @@ Stands::Shape Stands::made(uint32_t id, bool tree) const
 			wood.wood.push_back(b);
 	if (tree)
 		for (const v3s16 &n : terra::woodNodes(wood, 0, false))
-			shape.voxels.push_back({ n.X, n.Y, n.Z, true });
+			shape.voxels.push_back({ n.X, n.Y, n.Z, true, flora::Part::Wood });
 	// (a small plant's all drawn: the map keeps only its sprig, never its wood)
 	for (const flora::mesh::Voxel &v : flora::mesh::voxels(*graph, 1, tree ? flora::mesh::Wood::Thin : flora::mesh::Wood::All))
 		if (!tree || (v.part != flora::Part::Wood && v.part != flora::Part::Branch))
-			shape.voxels.push_back({ (s16)v.at[0], (s16)v.at[1], (s16)v.at[2], false });
+			shape.voxels.push_back({ (s16)v.at[0], (s16)v.at[1], (s16)v.at[2], false, v.part });
 	return shape;
 }
 
 namespace {
 
-const char SHAPE_MAGIC[4] = { 'F', 'S', 'H', '2' }; // 2: its colours exact (1: a palette's)
+const char SHAPE_MAGIC[4] = { 'F', 'S', 'H', '3' }; // 3: each voxel's part, all its colours (2: one leaf colour; 1: a palette's)
 
 std::string shapePath(const std::string &dir, uint32_t id, bool tree)
 {
@@ -220,12 +241,15 @@ std::optional<Stands::Shape> Stands::kept(uint32_t id, bool tree) const
 		return std::nullopt;
 	Shape shape;
 	u32 count = 0;
-	in.read((char *)&shape.bark, 4).read((char *)&shape.leaf, 4).read((char *)&count, 4);
+	in.read((char *)&shape.colours, sizeof(flora::Colours)).read((char *)&count, 4);
 	shape.voxels.resize(count);
 	for (Shape::Voxel &v : shape.voxels) {
-		u8 wood = 0;
-		in.read((char *)&v.dx, 2).read((char *)&v.dy, 2).read((char *)&v.dz, 2).read((char *)&wood, 1);
+		u8 wood = 0, part = 0;
+		in.read((char *)&v.dx, 2).read((char *)&v.dy, 2).read((char *)&v.dz, 2).read((char *)&wood, 1).read((char *)&part, 1);
+		if (part >= (u8)flora::Part::Count)
+			return std::nullopt; // (another layout's: made again)
 		v.wood = wood != 0;
+		v.part = (flora::Part)part;
 	}
 	if (!in)
 		return std::nullopt; // (cut short: made again)
@@ -239,16 +263,36 @@ void Stands::keep(uint32_t id, bool tree, const Shape &shape) const
 	if (o.shapes.empty())
 		return;
 	std::string out(SHAPE_MAGIC, 4);
-	out.append((const char *)&shape.bark, 4).append((const char *)&shape.leaf, 4);
+	out.append((const char *)&shape.colours, sizeof(flora::Colours));
 	const u32 count = (u32)shape.voxels.size();
 	out.append((const char *)&count, 4);
 	for (const Shape::Voxel &v : shape.voxels) {
 		out.append((const char *)&v.dx, 2).append((const char *)&v.dy, 2).append((const char *)&v.dz, 2);
 		out.push_back((char)v.wood);
+		out.push_back((char)v.part);
 	}
 	const std::string to = shapePath(o.shapes, id, tree);
 	if (!fs::CreateAllDirs(o.shapes) || !fs::safeWriteToFile(to, out))
 		errorstream << "far plants: can't keep a plant's shape at " << to << std::endl;
+}
+
+u32 Stands::seenColour(const Footprint &f, const flora::Colours &c)
+{
+	float rgb[3] = { 0, 0, 0 };
+	for (int t = 0; t < TONES; t++) {
+		const u32 col = toneColour(t, c);
+		rgb[0] += f.seen[t] * ((col >> 16) & 255);
+		rgb[1] += f.seen[t] * ((col >> 8) & 255);
+		rgb[2] += f.seen[t] * (col & 255);
+	}
+	const auto byte = [](float v) { return (u32)std::clamp((int)std::lround(v), 0, 255); };
+	return byte(rgb[0]) << 16 | byte(rgb[1]) << 8 | byte(rgb[2]);
+}
+
+u32 Stands::toneColour(int tone, const flora::Colours &c)
+{
+	static constexpr u32 flora::Colours::*BY[TONES] = { &flora::Colours::leaf, &flora::Colours::vein, &flora::Colours::bloom, &flora::Colours::fruit };
+	return c.*BY[tone];
 }
 
 } // namespace far

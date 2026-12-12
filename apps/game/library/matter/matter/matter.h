@@ -117,6 +117,8 @@ struct Substance
 	// under 2 µm, whatever rock they're in); a rock falling apart frees
 	// them at this size
 	std::optional<double> grain;
+	// Mohs: what it scratches and what scratches it (sprint 163: how bright it sounds struck)
+	std::optional<double> hardness;
 
 	State state(double t, double p) const;
 	double vapourPressure(double t) const;   // liquid–gas, triple..critical

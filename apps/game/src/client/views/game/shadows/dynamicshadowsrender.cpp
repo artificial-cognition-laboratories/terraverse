@@ -282,6 +282,10 @@ void ShadowRenderer::updateSMTextures()
 		for (DirectionalLight &light : m_light_list) {
 			reset_sm_texture |= light.should_update_map_shadow;
 			light.should_update_map_shadow = false;
+			// Terraverse (sprint 163): a moved frustum's map drawn whole now. Drawn over frames, the one shown stayed
+			// the old for a cycle or two (half a second), and nothing near where the eye had gone was shaded: the
+			// wood's ground flashed sunlit walking, and its shadows changed once turning
+			m_force_update_shadow_map |= light.takeMoved();
 		}
 
 		if (reset_sm_texture || m_force_update_shadow_map)

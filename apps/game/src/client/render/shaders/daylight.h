@@ -6,6 +6,7 @@
 #include "src/client/render/shaders/shader.h"
 #include "library/base/irrlichttypes_bloated.h"
 #include <SColor.h>
+#include <array>
 
 /*
 	The light outdoors this frame, as every world shader takes it (registry/shaders/include/lighting.glsl):
@@ -16,6 +17,9 @@ struct Daylight
 	v3f way{ 0, 1, 0 };            // toward the brighter star (scene axes), unit
 	video::SColorf sun{ 0, 0, 0 }; // its light after the air: its colour, brightest channel 1 in full day; 0 once down
 	video::SColorf sky{ 0, 0, 0 }; // the sky's on a surface facing up (its upper half, cosine-weighted, as drawn)
+	// the sky as drawn at a few ways, for what mirrors it (air::SkyImage::dome: 3°, 25° and straight up, each toward
+	// the star, side on and away); black with no air
+	std::array<video::SColorf, 9> dome{};
 };
 
 // Hands the daylight to every shader as it's drawn. It holds this frame's: until it's first set (a world's first

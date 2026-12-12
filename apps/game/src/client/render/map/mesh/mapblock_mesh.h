@@ -263,7 +263,7 @@ public:
 	// A buffer at a time, while `more` says so (sprint 133: a forest block's
 	// dozen buffers in one frame were 18 ms): whether it's all on the card.
 	// Asked again, it goes on where it stopped.
-	bool upload(video::IVideoDriver *driver, const std::function<bool()> &more);
+	bool upload(video::IVideoDriver *driver, const std::shared_ptr<march::Pool> &ground, const std::function<bool()> &more);
 
 	// What it holds (NearMeshes reports them).
 	struct Held
@@ -383,7 +383,10 @@ private:
 	bool m_detail_free = false;
 public:
 	// Its ground drawn from its heights (march::Pass), once it's on the card; none if it has none
-	const march::Drawn *ground() const { return m_ground.get(); }
+	// Its ground's textures (sprint 135), made now if it was handed on unsent (MeshUploads: past the range, sprint 164)
+	const march::Drawn *ground(const std::shared_ptr<march::Pool> &textures);
+	// Whether it has ground to draw (its textures made or still to be)
+	bool hasGround() const { return m_ground || m_field; }
 	// Whether it looks the same at every detail (all its ground's in its heights, which hold every level, and no cut
 	// node): never made again for its detail (detail::Remaking)
 	bool detailFree() const { return m_detail_free; }

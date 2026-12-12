@@ -95,6 +95,7 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_sculpt.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_piece.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_axond.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_shell_page.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_library.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_listed.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_memory.cpp

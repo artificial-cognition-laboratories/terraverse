@@ -282,6 +282,14 @@ Bones Skeleton::place(float dt, const Joints &j, float tilt, const Grip *grip, v
 	return b;
 }
 
+v3f Posing::foot(int side) const
+{
+	constexpr float S = FIGURE_SCALE;
+	v3f sole(0, -SHIN * S, 0);
+	(m_last.lower.matrix() * m_last.thigh[side].matrix() * m_last.shin[side].matrix()).transformVect(sole);
+	return sole;
+}
+
 Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance stance, float turned, std::optional<float> face,
 		float tilt, const Contacts &contacts, const Ground &ground, const Clear &clear)
 {

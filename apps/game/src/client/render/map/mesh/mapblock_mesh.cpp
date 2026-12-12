@@ -844,7 +844,7 @@ u8 get_solid_sides(MeshMakeData *data)
 }
 
 // Terraverse (mapblock_mesh.h)
-bool MapBlockMesh::upload(video::IVideoDriver *driver, const std::function<bool()> &more)
+bool MapBlockMesh::upload(video::IVideoDriver *driver, const std::shared_ptr<march::Pool> &ground, const std::function<bool()> &more)
 {
 	u32 at = 0; // (every layer's buffers, counted through in turn)
 	for (const auto &mesh : m_mesh) {
@@ -873,13 +873,22 @@ bool MapBlockMesh::upload(video::IVideoDriver *driver, const std::function<bool(
 	if (m_field) {
 		if (!more())
 			return false;
-		m_ground = march::Drawn::upload(driver, *m_field);
+		m_ground = march::Drawn::upload(ground, *m_field);
 		m_field.reset();
 	}
 	for (NearBuffer *buf : m_opaque)
 		if (buf->getVertexCount() >= m_keep_below)
 			buf->release(); // (only if the driver holds it)
 	return true;
+}
+
+const march::Drawn *MapBlockMesh::ground(const std::shared_ptr<march::Pool> &textures)
+{
+	if (m_field) {
+		m_ground = march::Drawn::upload(textures, *m_field);
+		m_field.reset();
+	}
+	return m_ground.get();
 }
 
 MapBlockMesh::Held MapBlockMesh::held() const

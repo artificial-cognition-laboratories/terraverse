@@ -5,6 +5,7 @@
 
 #include "src/client/world/sim/water/types.h"
 #include "src/client/world/sim/water/surface.h"
+#include "library/base/irr_v2d.h"
 #include <SColor.h>
 #include <array>
 #include <climits>
@@ -51,6 +52,10 @@ namespace light {
 // brighter (liquid in a pit cut in sand is in a node that's dark itself)
 template <class World>
 float shade(World &map, const NodeDefManager &ndef, v3s16 p, u32 daynight);
+// How open liquid in a node is to the sky (0..1): the day's light there, by the node or the open air over it, the
+// brighter, as the mesher hands a block's faces theirs (sprint 169: the outdoor light does the time of day, water.glsl)
+template <class World>
+float open(World &map, const NodeDefManager &ndef, v3s16 p);
 // A liquid's colour lit, its tops catching the sky
 video::SColor tint(u8 r, u8 g, u8 b, float shade, float by, bool top, u8 alpha);
 video::SColor tint(u8 r, u8 g, u8 b, float shade, float by, bool top);
@@ -59,7 +64,8 @@ video::SColor tint(u8 r, u8 g, u8 b, float shade, float by, bool top);
 // Quads into a mesh buffer
 namespace quads {
 // A quad, its corners in node units, facing `normal`
-void into(scene::SMeshBuffer *mesh, v3f a, v3f c1, v3f c2, v3f d, v3f normal, video::SColor colour);
+// `look`: how open it is to the sky (0..1) and how deep the water under it is (nodes), for liquid_flat_shader
+void into(scene::SMeshBuffer *mesh, v3f a, v3f c1, v3f c2, v3f d, v3f normal, video::SColor colour, v2f look);
 // The buffer, made if there's none, emptied
 scene::SMeshBuffer *emptied(scene::SMeshBuffer *&mesh);
 } // namespace quads

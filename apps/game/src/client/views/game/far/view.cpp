@@ -36,11 +36,6 @@
 
 namespace far {
 
-namespace {
-// The box grid's blocks, row by row (Boxes::block)
-std::vector<irr_ptr<scene::SMeshBufferLightMap>> blocks();
-} // namespace
-
 // The air's depth, in its scale heights: above it the haze has given way
 // to the planet seen from above.
 static constexpr double AIR_DEPTH = 8;
@@ -49,7 +44,7 @@ static void settingChanged(const std::string &, void *data)
 	static_cast<View *>(data)->readSettings();
 }
 
-static const char *const SETTINGS[] = { "far_view", "voxel_pixels", "far_view_max", "far_voxel_pixels", "far_detail_hold", "far_view_debug_levels", "far_view_debug_mask", "ground_voxel_tint" };
+static const char *const SETTINGS[] = { "far_view", "voxel_pixels", "far_view_max", "far_voxel_pixels", "far_detail_hold", "far_smooth", "far_view_debug_levels", "far_view_debug_mask", "ground_voxel_tint" };
 
 // Far views alive: there should be one (far/view.cpp's constructor says when there's more).
 static std::atomic<int> s_alive{ 0 };
@@ -67,8 +62,8 @@ View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc
 		/* threads */ Tiles::threadsFor(0.5f), /* driver */ smgr->getVideoDriver(), /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never, /* shared */ &shared,
 		/* boxes */ true, /* grain */ m_grain.get(), /* near */ [this](const TileKey &k) { return near(k); }, /* forehand */ true })), // half the machine: the horizon is what a world is first seen by
 	m_state(std::make_shared<DrawState>()),
-	m_grid(Boxes::grid()),
-	m_blocks(blocks())
+	m_faces(Boxes::faces()),
+	m_smooth_grid(Boxes::smooth())
 {
 	// one horizon a world: a second alive is a view kept past its WorldView (each holds a Tiles, up to a GB)
 	if (++s_alive > 1)
@@ -114,6 +109,7 @@ void View::readSettings()
 	m_pixels = std::min(g_settings->getFloat("far_voxel_pixels"), g_settings->getFloat("voxel_pixels"));
 	m_max = g_settings->getFloat("far_view_max");
 	m_hold = 1 + std::clamp(g_settings->getFloat("far_detail_hold"), 0.f, 100.f) / 100; // (Eye::hold)
+	m_smooth = g_settings->getBool("far_smooth");
 	m_debug_levels = g_settings->getBool("far_view_debug_levels");
 	m_debug_mask = g_settings->getBool("far_view_debug_mask");
 	m_state->tint = std::clamp(g_settings->getFloat("ground_voxel_tint"), 0.f, 10.f) / 100; // (as the near ground's: march/pass.cpp)
@@ -190,6 +186,10 @@ void View::update(const Camera &camera, ClientMap &map, float near_range, bool r
 	// what it chose (the debugger's counters): stand-ins mean holes the backdrop shows through
 	g_profiler->avg("Far view: tiles drawn [#]", m_tiles->drawn().size());
 	g_profiler->avg("Far view: stand-ins [#]", m_tiles->behind().size());
+	size_t finest = 0;
+	for (const Drawn &d : m_tiles->drawn())
+		finest += d.key.level == 0;
+	g_profiler->avg("Far view: finest tiles drawn [#]", finest); // (boxes even smooth: far_smooth)
 	g_profiler->avg("Far view: tiles wanted [#]", m_tiles->pending());
 	m_eye = eye;
 }
@@ -339,6 +339,7 @@ void View::render()
 				boxes(*p.tile, driver); // its land; its mesh is its plants
 			for (const auto &part : p.tile->parts)
 				driver->drawMeshBuffer(part.get());
+			m_state->smooth = 0;
 		}
 	};
 	const std::vector<Tiles::Drawn> behind_tiles = m_tiles->behind(), drawn_tiles = m_tiles->drawn();
@@ -415,35 +416,24 @@ void View::boxes(const Drawn &tile, video::IVideoDriver *driver)
 	m_state->origin[3] = (float)tile.key.face;
 	m_state->blocks[0] = tile.key.painted(0);
 	m_state->blocks[1] = tile.key.painted(1);
-	if (!tile.hole) {
-		driver->drawMeshBuffer(m_grid.get());
-	} else {
-		// only the blocks the hole meets
-		const auto span = [](float a, float b) {
-			return std::pair<s32, s32>{ std::clamp((s32)std::floor(a / Boxes::BLOCK), 0, Boxes::BLOCKS - 1),
-				std::clamp((s32)std::ceil(b / Boxes::BLOCK) - 1, 0, Boxes::BLOCKS - 1) };
-		};
-		const auto [i0, i1] = span(m_state->hole[0], m_state->hole[2]);
-		const auto [j0, j1] = span(m_state->hole[1], m_state->hole[3]);
-		for (s32 j = j0; j <= j1; j++)
-			for (s32 i = i0; i <= i1; i++)
-				driver->drawMeshBuffer(m_blocks[(size_t)j * Boxes::BLOCKS + i].get());
-	}
+	const auto run = [&](Boxes::Run r) {
+		m_state->first = (float)r.first;
+		driver->drawBuffers(m_faces->getVertexBuffer(), m_faces->getIndexBuffer(), r.count * 2);
+	};
+	// smooth past the finest level (its neighbour's the near world's ground), whole, and not a stand-in over a hole
+	// (a hole's cells cut out one by one: only boxes have cells of their own)
+	// (left set for its plants, drawn next: stood on its smooth ground, View::render's draw clears it)
+	if (m_smooth && tile.key.level > 0 && !tile.hole && tile.boxes->whole()) {
+		m_state->smooth = 1;
+		driver->drawMeshBuffer(m_smooth_grid.get());
+	} else if (!tile.hole)
+		run(tile.boxes->all());
+	else
+		for (const Boxes::Run r : tile.boxes->under(m_state->hole))
+			run(r);
+	m_state->first = 0;
 	m_state->boxes = 0;
 	m_state->hole[0] = -1;
 }
-
-namespace {
-
-std::vector<irr_ptr<scene::SMeshBufferLightMap>> blocks()
-{
-	std::vector<irr_ptr<scene::SMeshBufferLightMap>> out;
-	for (s32 j = 0; j < Boxes::BLOCKS; j++)
-		for (s32 i = 0; i < Boxes::BLOCKS; i++)
-			out.push_back(Boxes::block(i, j));
-	return out;
-}
-
-} // namespace
 
 } // namespace far

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/debugger.h"
+#include "src/client/app/shell/host/settle.h"
 #include "src/client/app/shell/host/pump.h"
 #include "src/client/app/shell/host/app.h"
 #include "src/client/app/shell/bridge/bridge.h"
@@ -81,6 +82,7 @@ struct Debugger::Impl
 	Opts opts;
 	Viewport viewport; // the panel's, for its page
 	std::unique_ptr<Canvas> canvas; // before Input, which reads it
+	Settle settle; // its page as it stands, once it's gone quiet
 	EdgeGlow glow; // under its page: the game's colours from the edge it's docked to
 	Input input;
 	Bridge bridge;
@@ -242,7 +244,7 @@ struct Debugger::Impl
 		window.shared_texture_enabled = canvas->shared();
 		window.external_begin_frame_enabled = true; // (Shell::beginFrame)
 		CefBrowserSettings settings;
-		settings.windowless_frame_rate = 60;
+		settings.windowless_frame_rate = PAGE_FRAME_RATE; // (settle.h)
 		settings.background_color = 0; // transparent: the page paints its own glass, and leaves the Body tab's viewer a window
 		const std::string url = besides(opts.url);
 		onChromium([&] {
@@ -420,6 +422,8 @@ void Debugger::draw(core::dimension2du window)
 	m->opts.driver->draw2DRectangle(video::SColor(255, 4, 7, 11), panel);
 	m->glow.draw(window, panel, m->dock == Dock::Right ? EdgeGlow::Side::Right : EdgeGlow::Side::Bottom);
 	m->underlays.draw(m->opts.driver);
+	if (m->settle.step(m->canvas->taken().paints, trace::now()))
+		m->browser->GetHost()->Invalidate(PET_VIEW);
 	if (m->ready) // (before, what the canvas holds is no page of ours yet)
 		m->canvas->draw(panel.UpperLeftCorner);
 }

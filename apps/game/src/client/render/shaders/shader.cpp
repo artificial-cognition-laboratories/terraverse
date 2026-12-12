@@ -735,6 +735,10 @@ void ShaderSource::generateShader(ShaderInfo &shaderinfo)
 		if (use_glsl15) {
 			assert(!use_glsl3);
 			shaders_header << "#version 150\n"
+				// Terraverse: a shader that writes its own depth may say which way it goes from its face's (sprint 164:
+				// ground_march), so the depth test still comes first. Enabled where the driver has it; a shader asks
+				// by #ifdef GL_ARB_conservative_depth
+				<< "#extension GL_ARB_conservative_depth : enable\n"
 				<< "#define CENTROID_ centroid\n";
 		} else if (driver->getDriverType() == video::EDT_OGLES2) {
 			if (use_glsl3) {

@@ -24,6 +24,9 @@ public:
 	u8 quarter = 0; // the quarter the cell being built lies in
 	bool plant = false; // what's built now is a plant's: the near world's own plants stand where it has columns
 	bool skirt = false; // what's built now hangs below the ground to fill a crack
+	// the cell what's built now stands on (j · TILE + i), −1 none: a plant's, so a smooth tile stands it on its own
+	// ground, not its cell's rounded top (far_globe_shader; its vertices' first texture coords' y)
+	s32 cell_at = -1;
 
 	// a quad from four corners (in blocks), wound to face `face`. A skirt's
 	// carry alpha 0 (skirt, below): the far view draws them only behind the
@@ -49,7 +52,7 @@ public:
 			// (no shade by the way it faces: the shader lights it by its normal, lighting.glsl)
 			video::SColor c = video::SColorf(colour.r * lit[k], colour.g * lit[k], colour.b * lit[k], 1).toSColor();
 			c.setAlpha(skirt ? 0 : plant ? PLANT_ALPHA : 255);
-			p.vertices.emplace_back(corner[k] * BS, normal, c, v2f(0, 0), v2f(0, 0));
+			p.vertices.emplace_back(corner[k] * BS, normal, c, v2f(0, (f32)cell_at), v2f(0, 0));
 		}
 		p.indices.insert(p.indices.end(), { base, (u16)(base + 1), (u16)(base + 2), base, (u16)(base + 2), (u16)(base + 3) });
 	}
@@ -83,8 +86,8 @@ public:
 		const u16 base = p.vertices.size();
 		const video::SColor c = video::SColorf(colour.r, colour.g, colour.b, 1).toSColor();
 		for (float x : xs) {
-			p.vertices.emplace_back(v3f(x, y, z0) * BS, normal, c, v2f(0, 0), v2f(0, 0));
-			p.vertices.emplace_back(v3f(x, y, z1) * BS, normal, c, v2f(0, 0), v2f(0, 0));
+			p.vertices.emplace_back(v3f(x, y, z0) * BS, normal, c, v2f(0, (f32)cell_at), v2f(0, 0));
+			p.vertices.emplace_back(v3f(x, y, z1) * BS, normal, c, v2f(0, (f32)cell_at), v2f(0, 0));
 		}
 		// as flat()'s UP quad winds: (x0, z0), (x0, z1), (x1, z1), (x1, z0)
 		for (size_t k = 0; k + 1 < n; k++) {

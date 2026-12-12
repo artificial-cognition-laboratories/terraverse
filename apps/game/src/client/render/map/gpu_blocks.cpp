@@ -109,7 +109,7 @@ const std::vector<GpuBlocks::Left> &GpuBlocks::sync(const std::vector<std::pair<
 					m_never.erase(never);
 			}
 		}
-		if (!held || mesh->transparent() || mesh->ground())
+		if (!held || mesh->transparent() || mesh->hasGround())
 			m_left.push_back({ pos, block, held });
 	}
 	trace::count("Map: GPU blocks held [#]", (double)m_held.size(), trace::Fold::Last);

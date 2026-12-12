@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/client/render/map/march/field.h"
+#include "src/client/render/map/march/pool.h"
 #include <memory>
 
 namespace video { class IVideoDriver; }
@@ -13,13 +14,14 @@ namespace march {
 /*
 	A block's Field on the card (sprint 135): its heights (two 16-bit channels a
 	column), looks (a texel a column) and light (a texel a node column) as
-	textures, made on the main thread when its mesh is uploaded, and let go of
-	with it. Drawn by Pass.
+	textures, made on the main thread when its mesh is uploaded, and given back
+	to the Pool with it (it holds a share: a mesh can outlive the map). Drawn by
+	Pass.
 */
 class Drawn
 {
 public:
-	static std::unique_ptr<Drawn> upload(video::IVideoDriver *driver, const Field &field);
+	static std::unique_ptr<Drawn> upload(const std::shared_ptr<Pool> &pool, const Field &field);
 	~Drawn();
 	Drawn(const Drawn &) = delete;
 	Drawn &operator=(const Drawn &) = delete;
@@ -35,8 +37,8 @@ public:
 	size_t bytes() const;
 
 private:
-	explicit Drawn(video::IVideoDriver *driver) : m_driver(driver) {}
-	video::IVideoDriver *m_driver;
+	explicit Drawn(std::shared_ptr<Pool> pool) : m_pool(std::move(pool)) {}
+	std::shared_ptr<Pool> m_pool;
 	video::ITexture *m_tiles = nullptr; // (the tiles' own: not ours)
 	video::ITexture *m_heights = nullptr, *m_looks = nullptr, *m_light = nullptr;
 	core::matrix4 m_place;

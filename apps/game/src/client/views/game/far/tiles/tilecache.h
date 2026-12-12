@@ -31,7 +31,7 @@ namespace far {
 extern const char FAR_SOURCES[];
 // What a built tile holds, and how it looks: bumped whenever a change shows in a tile, never otherwise, so kept
 // tiles (and their plants' shapes) outlive releases. TestFarFormat pins it to the tiles a small planet builds.
-constexpr int FAR_FORMAT = 6;
+constexpr int FAR_FORMAT = 7; // 7: a plant voxel coloured by its parts (sprint 168)
 
 class TileCache
 {

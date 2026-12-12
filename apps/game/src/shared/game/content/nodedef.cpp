@@ -3,6 +3,7 @@
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "src/shared/game/content/nodedef.h"
+#include "src/shared/game/content/sound_wire.h"
 
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/platform/system/log.h"
@@ -369,9 +370,7 @@ void ContentFeatures::reset()
 	waving = 0;
 	legacy_facedir_simple = false;
 	legacy_wallmounted = false;
-	sound_footstep = SoundSpec();
-	sound_dig = SoundSpec("__group");
-	sound_dug = SoundSpec();
+	sound.reset();
 	connects_to.clear();
 	connects_to_ids.clear();
 	connect_sides = 0;
@@ -492,10 +491,7 @@ void ContentFeatures::serialize(std::ostream &os, u16 protocol_version) const
 	selection_box.serialize(os, protocol_version);
 	collision_box.serialize(os, protocol_version);
 
-	// sound
-	sound_footstep.serializeSimple(os, protocol_version);
-	sound_dig.serializeSimple(os, protocol_version);
-	sound_dug.serializeSimple(os, protocol_version);
+	sound_wire::write(os, sound);
 
 	// legacy
 	writeU8(os, legacy_facedir_simple);
@@ -602,10 +598,7 @@ void ContentFeatures::deSerialize(std::istream &is, u16 protocol_version)
 	selection_box.deSerialize(is);
 	collision_box.deSerialize(is);
 
-	// sounds
-	sound_footstep.deSerializeSimple(is, protocol_version);
-	sound_dig.deSerializeSimple(is, protocol_version);
-	sound_dug.deSerializeSimple(is, protocol_version);
+	sound = sound_wire::read(is);
 
 	// read legacy properties
 	legacy_facedir_simple = readU8(is);

@@ -13,6 +13,7 @@
 #include "src/client/world/cut/chopping.h"
 #include "src/client/world/cut/cutting.h"
 #include "src/client/world/dig/digging.h"
+#include "src/client/world/tools/modes.h"
 #include "src/client/world/arms/firing.h"
 #include "src/client/world/session/client.h"
 #include "src/client/app/clientevent.h"
@@ -48,7 +49,7 @@ class FigureInspect;
 
 class Game;
 class GameUI;
-class SoundMaker;
+class Hearing;
 class Server;
 class NodeMetadata;
 class EventManager;
@@ -332,8 +333,8 @@ private:
 	NodeDefManager *nodedef_manager = nullptr;
 	std::unique_ptr<ItemVisualsManager> m_item_visuals_manager;
 
-	std::unique_ptr<ISoundManager> sound_manager;
-	std::unique_ptr<SoundMaker> soundmaker;
+	std::unique_ptr<ISoundManager> sound_manager; // Luanti's, a dummy: the client's sound packets (sprint 163, step 7)
+	std::unique_ptr<Hearing> m_hearing;           // Terraverse: what's heard (sprint 163); none with no sound device
 
 	EventManager *eventmgr = nullptr;
 	QuicktuneShortcutter *quicktune = nullptr;
@@ -344,7 +345,8 @@ private:
 	std::unique_ptr<shell::Session> m_shell_session;
 	std::unique_ptr<dig::Digging> m_digging; // Terraverse: the shovel (sprint 124)
 	std::unique_ptr<arms::Firing> m_firing;  // Terraverse: guns, grenades, detonators (sprint 154)
-	std::unique_ptr<cut::Cutting> m_cutting; // Terraverse: F's cut menu, and what a dig would peel off (sprint 123)
+	std::unique_ptr<cut::Cutting> m_cutting; // Terraverse: what a dig would peel off, and where a member goes (sprint 123)
+	std::unique_ptr<tools::Modes> m_modes; // Terraverse: the held tool's mode, by Alt (sprint 165)
 	std::unique_ptr<cut::Chopping> m_chopping; // Terraverse: an axe dug at a standing tree chops it (sprint 152)
 	// Terraverse: this world hosted for friends (src/online/host.h); null otherwise.
 	// Holds the server's socket handle, so it goes before the server does.

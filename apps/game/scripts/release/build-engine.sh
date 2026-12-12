@@ -13,7 +13,7 @@ log="$build/build.log"
 if command -v sccache >/dev/null; then bash apps/game/scripts/release/sccache-up.sh; fi
 
 if [[ -f "$build/build.ninja" ]]; then keep=(-- -k 0) # Ninja runs as wide as the machine itself
-else keep=(-j"$(getconf _NPROCESSORS_ONLN)" -- -k); fi
+else keep=(-j"${JOBS:-$(getconf _NPROCESSORS_ONLN)}" -- -k); fi # JOBS: fewer compilers at once
 if ! cmake --build "$build" "${keep[@]}" 2>&1 | tee "$log"; then
 	bash apps/game/scripts/release/build-errors.sh "$log"
 	echo "build-engine: the build failed; the whole log is $log" >&2

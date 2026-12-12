@@ -6,6 +6,7 @@
 #include "src/client/views/game/far/land/relief.h"
 #include "irr_ptr.h"
 #include <CMeshBuffer.h>
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -20,36 +21,57 @@ class Grain;
 	cells' corners are, as one texture, made as the tile's installed and let go
 	of with it. The far shader stands a box on every cell from it
 	(far_globe_shader, farBoxes), one buffer of boxes for every tile (View).
-	  shape (RGBA32F, SHAPE_W × SHAPE_H): rows 0..HIGH − 1 the relief's levels as
+	  shape (RGBA32F, SHAPE_W wide): rows 0..HIGH − 1 the relief's levels as
 	        Relief lays them: r its heights, g its tops' colour, b its sides'
 	        (0xRRGGBB, a float's exact), a the finest's blocks' grain (Grain:
 	        top + side · Grain::SIDE; −1 none, and on coarser levels); rows CORNERS..
 	        CORNERS + TILE its corners (rgb: Tiling::corners' first three), rows UPS..UPS + TILE their
 	        ups (rgb: its last three); row RIM its rim
 	        (texel t: r east, g west, b north, a south: Relief::rim); rows PLANTS..PLANTS + TILE − 1 its
-	        finest cells' plants as the shader paints them (Relief::plants: paintedPlants)
+	        finest cells' plants as the shader paints them (Relief::plants: paintedPlants); rows SMOOTH..
+	        FACES − 1 its corners smooth, two texels each (tiles/smooth.h); rows FACES.. its faces, four
+	        to a texel (Boxes::faces)
 	(The colours were a texture of their own: one texture a tile is one bind, and a material's fourth slot free.)
 */
 class Boxes
 {
 public:
 	static constexpr int SHAPE_W = Relief::WIDE, CORNERS = Relief::HIGH, UPS = CORNERS + TILE + 1, RIM = UPS + TILE + 1,
-		PLANTS = RIM + 1, SHAPE_H = PLANTS + TILE;
+		PLANTS = RIM + 1, SMOOTH = PLANTS + TILE, FACES = SMOOTH + (2 * (TILE + 1) * (TILE + 1) + SHAPE_W - 1) / SHAPE_W;
 
-	// The boxes every tile's drawn with: a cell's top and, each side, its wall down to its neighbour and its
-	// skirt below that (alpha 0), each vertex saying which (far_globe_shader stands them by a tile's textures):
-	//   position: its corner (x, z: 0..TILE) and its edge (y: 1 the upper, 0 the lower; a top's 1)
-	//   normal: the face's way (a top's up); texture coords: its cell; colour's alpha: 255 a wall, 0 a skirt
-	static irr_ptr<scene::SMeshBufferLightMap> grid();
-	// The same in blocks of BLOCK × BLOCK cells, (i, j) the block, for a stand-in over a hole smaller than its
-	// tile: only the blocks under the hole drawn (sprint 148: every stand-in a whole grid, a few dozen holes were
-	// millions of vertices a frame)
+	// A cell's faces, each a quad: its top, a wall each side down to its neighbour, and a skirt each side hung below
+	// that (toward the tile's edge, or a cell not there). A face is a code, cell · KINDS + kind (the cell j · TILE + i)
+	enum Kind { TOP, WALLS = 1, SKIRTS = WALLS + 4, KINDS = SKIRTS + 4 }; // (walls and skirts east, west, north, south)
+	static constexpr s32 MOST = TILE * TILE * KINDS;
+	// The faces every tile's drawn from (sprint 164): MOST quads, slots the shader reads each tile's own faces into.
+	// A tile lists only the faces it has (a wall where its neighbour's lower, a skirt at its edge), and draws that
+	// many slots: every cell drawn with all nine, most of them squashed flat in the shader, the far view was its
+	// vertices, ~37 000 a tile. A vertex's texture coords: its slot, and its corner (0..3)
+	static irr_ptr<scene::SMeshBufferLightMap> faces();
+	// Its faces in blocks of BLOCK × BLOCK cells, (i, j) the block, so a stand-in over a hole smaller than its tile
+	// draws only the blocks under the hole (sprint 148: every stand-in whole, a few dozen holes were millions of
+	// vertices a frame)
 	static constexpr s32 BLOCK = 8, BLOCKS = TILE / BLOCK;
-	static irr_ptr<scene::SMeshBufferLightMap> block(s32 i, s32 j);
+	// A run of its faces, drawn as one: from its `first`, `count` of them
+	struct Run
+	{
+		u32 first, count;
+	};
+	Run all() const { return { 0, m_starts[BLOCKS * BLOCKS] }; }
+	// The runs under a hole (cells from the tile's corner: x0, z0, x1, z1), a row of blocks each
+	std::vector<Run> under(const float (&hole)[4]) const;
+
+	// The land as a smooth surface instead (sprint 166, far_smooth): a vertex at each of a tile's (TILE + 1)² corners
+	// (texture coords: which), two triangles a cell, and a skirt hung under each edge (colour's alpha 0, the second
+	// texture coords' x 1 at its foot). One for every tile, stood by its SMOOTH rows
+	static irr_ptr<scene::SMeshBufferLightMap> smooth();
+	// Whether it can be drawn smooth: every cell and corner of it there (a seam's tile has cells missing)
+	bool whole() const { return m_whole; }
 
 	// (grain: the blocks' textures' grain, none to wear none)
-	static std::unique_ptr<Boxes> upload(
-			video::IVideoDriver *driver, const Relief &relief, const std::vector<float> &corners, const Grain *grain);
+	// (smooth: its corners as a smooth tile reads them, smooth::texels)
+	static std::unique_ptr<Boxes> upload(video::IVideoDriver *driver, const Relief &relief, const std::vector<float> &corners,
+			const std::vector<float> &smooth, const Grain *grain);
 	~Boxes();
 	Boxes(const Boxes &) = delete;
 	Boxes &operator=(const Boxes &) = delete;
@@ -57,12 +79,15 @@ public:
 	video::ITexture *shape() const { return m_shape; }
 	// what its boxes can reach, round the tile's middle (BS): from its lowest top's skirt to its highest top
 	const aabb3f &box() const { return m_box; }
-	size_t bytes() const { return (size_t)SHAPE_W * SHAPE_H * 16; }
+	size_t bytes() const { return (size_t)SHAPE_W * m_high * 16; }
 
 private:
 	explicit Boxes(video::IVideoDriver *driver) : m_driver(driver) {}
 	video::IVideoDriver *m_driver;
 	video::ITexture *m_shape = nullptr;
+	bool m_whole = false;
+	u32 m_high = 0;                                    // its shape's rows: FACES and its faces'
+	std::array<u32, BLOCKS * BLOCKS + 1> m_starts{};   // where each block's faces start, row by row, then their end
 	aabb3f m_box{ v3f(0) };
 };
 

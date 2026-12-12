@@ -99,6 +99,8 @@ void DrawListBuild::visit(const MapSector &sector, const Culled &culled)
 		// the near world's here (once it has what to draw), the far view's past it
 		if (o.atlas && (mesh || block->isAir()))
 			m_made.coverage.add(block_pos);
+		else if (o.atlas)
+			m_made.coverage.wait(block_pos);
 		// coarse: the list's kept a while, and the camera turns meanwhile
 		if (culled(centre, radius + 30.0f * BS)) {
 			m_made.frustum_culled++;

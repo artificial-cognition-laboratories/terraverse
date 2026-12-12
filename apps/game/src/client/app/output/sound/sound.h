@@ -18,19 +18,9 @@
 
 struct SoundSpec;
 
-class SoundFallbackPathProvider
-{
-public:
-	virtual ~SoundFallbackPathProvider() = default;
-	std::vector<std::string> getLocalFallbackPathsForSoundname(const std::string &name);
-protected:
-	virtual void addThePaths(const std::string &name, std::vector<std::string> &paths);
-	// adds <common>.ogg, <common>.1.ogg, ..., <common>.9.ogg to paths
-	void addAllAlternatives(const std::string &common, std::vector<std::string> &paths);
-private:
-	std::unordered_set<std::string> m_done_names;
-};
-
+// Luanti's sound interface, by name and handle. TEMP (2026-12-11): kept, with only its DummySoundManager, for the
+// client's sound packets (TOCLIENT_PLAY_SOUND and kin) and item sounds, which nothing sends; they go with sprint
+// 163's step 7. What's heard is audio::Audio (audio.h).
 
 /**
  * IDs for playing sounds.
@@ -186,4 +176,3 @@ public:
  * A helper function to control sound volume based on some values: sound volume
  * settings, mute sound setting, and window activity.
  */
-void sound_volume_control(ISoundManager *sound_mgr, bool is_window_active);

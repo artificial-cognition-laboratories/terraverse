@@ -222,7 +222,10 @@ void Sky::update(const Camera &camera, ClientMap &map, double worldDays)
 	const double sun = risen * m_air.through() * m_air.brightness();
 	const air::Rgb sky = m_air.skyLight();
 	m_daylight = Daylight{ m_light->way, video::SColorf((f32)(tint[0] * sun), (f32)(tint[1] * sun), (f32)(tint[2] * sun)),
-			video::SColorf((f32)sky[0], (f32)sky[1], (f32)sky[2]) };
+			video::SColorf((f32)sky[0], (f32)sky[1], (f32)sky[2]), {} };
+	const std::array<air::Rgb, 9> dome = m_air.dome();
+	for (int k = 0; k < 9; k++)
+		m_daylight->dome[k] = video::SColorf((f32)dome[k][0], (f32)dome[k][1], (f32)dome[k][2]);
 	say(m_airHeight >= 1 ? "above the air" : m_air.any() ? "in the air" : "no air on this body");
 }
 

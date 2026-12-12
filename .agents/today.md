@@ -1,15 +1,15 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 10 Dec 21:39. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 11 Dec 21:20. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✗ | ci | needs-person | Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted | 10 Dec 21:30 |
+| ✗ | ci | failed | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log | 11 Dec 21:20 |
 | … | release | running | terraverse v0.1.32 (the far land, kept: sprint 151 phases 1-3) shipped; 1 fix: a kept-land sweep race that aborted processes starting together after a rebuild | 9 Dec 03:00 |
 
 ## Needs you
 
-- **ci**: Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted
+- **ci**: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log
 
 ## Vitals
 

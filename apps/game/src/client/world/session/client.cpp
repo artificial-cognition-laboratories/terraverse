@@ -591,7 +591,8 @@ void Client::step(float dtime)
 		constexpr u32 VERTICES_A_FRAME = 400'000;
 		// and by time, from the frame's budget (sprint 133): a mesh let go of is freed here too, and a burst of them was 18 ms
 		// (sent to the card first, a buffer at a time in the frame's budget, and taken only once all there: sprint 133)
-		m_mesh_uploads.step(*m_mesh_update_manager, m_rendering_engine->get_video_driver(), m_budget);
+		m_mesh_uploads.step({ /*made*/ *m_mesh_update_manager, /*driver*/ m_rendering_engine->get_video_driver(), /*budget*/ m_budget,
+				/*range*/ m_env.getClientMap().getWantedRange(), /*ground*/ m_env.getClientMap().groundTextures() });
 		static const std::string ADOPTING = "adopt meshes";
 		frame::Slice slice = m_budget.slice(ADOPTING, 2000, 500); // (one taken in is ~26 us: kept up with what's sent)
 		u32 vertices_taken = 0;

@@ -9,6 +9,7 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/local_servers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/profiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/identity.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/bridge/people.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/agents.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/axond.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/joins.cpp
@@ -42,6 +43,10 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/host/input.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/items.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/latency.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/host/settle.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/host/keyboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/host/unpainted.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/host/layout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/menu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/options.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/pixels.cpp
@@ -60,6 +65,7 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/loading.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/../../views/scenes/kinds/planetarium.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/shell.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/host/shell_frame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/social.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/state.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/ui.cpp

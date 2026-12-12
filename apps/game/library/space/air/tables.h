@@ -70,6 +70,10 @@ struct SkyImage
 	Rgb horizon;                     // the row above the horizon's mean, ready to show (0..1)
 	Rgb above;                       // the upper half's light on a surface facing up: its mean, cosine-weighted (0..1)
 	Rgb sun;                         // the star's own light after the air, ready to show (0..1)
+	// The sky as shown at a few ways, for what mirrors it (water, sprint 169): DOME_UP's heights over the horizon, each
+	// toward the star, side on and away from it (a row each, in that order), ready to show (0..1)
+	static constexpr double DOME_UP[3] = { 0.05, 0.44, 1.5707963 }; // radians: 3°, 25°, straight up
+	std::array<Rgb, 9> dome;
 };
 // `light`: the star's brightness as the eye takes it. `tint`: its colour against the air's star.
 SkyImage skyImage(const Tables &tables, double height, double elevation, double light, const Rgb &tint);

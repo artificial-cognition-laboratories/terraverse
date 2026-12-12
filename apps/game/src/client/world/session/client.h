@@ -645,7 +645,7 @@ private:
 	frame::Budget m_budget{ frame::Budget::Opts{ /*frame_us*/ 16'667, /*margin_us*/ 2'000, /*least_us*/ 1'000, /*most_us*/ 10'000 } };
 	std::unique_ptr<MeshUpdateManager> m_mesh_update_manager;
 	RetiredMeshes m_retired_meshes; // Terraverse: old meshes freed a few a frame
-	MeshUploads m_mesh_uploads;     // Terraverse: new meshes sent to the card a buffer at a time
+	MeshUploads m_mesh_uploads{ MeshUploads::Opts{ /*retired*/ m_retired_meshes } }; // Terraverse: new meshes sent to the card a buffer at a time
 	ClientEnvironment m_env;
 	// Terraverse: the blocks the server sends, decoded on their own thread and taken into m_env's map (sprint 133)
 	blocks::Decoder m_decoder{ blocks::Decoder::Opts{ /*gamedef*/ this } };

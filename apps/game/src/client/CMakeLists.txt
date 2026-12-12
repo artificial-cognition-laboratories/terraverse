@@ -1,16 +1,17 @@
 set(sound_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/sound.cpp)
 
 if(USE_SOUND)
+	# what the player hears (sprint 163): audio::Audio, the door; library/sound decides, this plays
 	list(APPEND sound_SRCS
-		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/al_extensions.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/al_helpers.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/ogg_file.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/playing_sound.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/proxy_sound_manager.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/sound_data.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/sound_manager.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/sound_openal.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/sound_singleton.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/audio.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/bank.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/device.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/reverb.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/voices.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/world/player/footfalls.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/world/player/handwork.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/world/player/hearing.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/world/player/surroundings.cpp
 	)
 	set(SOUND_INCLUDE_DIRS
 		${OPENAL_INCLUDE_DIR}
@@ -98,6 +99,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/cutting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/placing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/dig/digging.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/tools/modes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/body.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/aloft.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure.cpp
@@ -115,6 +117,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/holding.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/field.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/drawn.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/pool.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/pass.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/near_draws.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/gpu_blocks.cpp
@@ -160,7 +163,6 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/hold.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/thrust.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/solar.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/sound_maker.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/tile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/texturepaths.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/texturesource.cpp

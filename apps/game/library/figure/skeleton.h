@@ -81,6 +81,9 @@ public:
 	const Bones &last() const { return m_last; }
 	// Which feet are down and carrying it, as it's posed now.
 	bool planted(int side) const { return m_planted[side]; }
+	// Where a foot's sole is, as it was posed last (the figure's frame, nodes): how fast it came down is how hard
+	// it struck (client/world/player/footfalls hears it).
+	v3f foot(int side) const;
 	Bones pose(float dtime, v3f velocity, float pitch, bool airborne, Stance stance, float turned, std::optional<float> face,
 			float tilt, const Contacts &contacts, const Ground &ground, const Clear &clear);
 

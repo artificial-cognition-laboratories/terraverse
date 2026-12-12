@@ -243,9 +243,12 @@
 	PROTOCOL VERSION 119 (Terraverse)
 		A machine's text is TFM9 (sprint 156): after its crowns, the rods it collides as (a felled
 		tree's wood and leaves: each one's ends, radius and density). Only 119 is accepted on either side.
+	PROTOCOL VERSION 120 (Terraverse)
+		A node's definition carries its sound facts (sprint 163: how its matter's held, its grain, density
+		and hardness, derived by the server) in place of its three sound specs. Only 120 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 119;
+const u16 LATEST_PROTOCOL_VERSION = 120;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

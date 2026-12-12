@@ -13,6 +13,7 @@
 #include <cstring>
 #include <limits>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -21,7 +22,8 @@ namespace far {
 namespace {
 
 // A region the near world reaches, wider than this many columns a side, is
-// cut down to it round its middle (a near range is a few dozen).
+// cut down to it round its middle (a near range is a few dozen). Its textures' side too (far_globe_shader:
+// MASK_TEXELS).
 constexpr u32 MOST = 256;
 
 struct Column
@@ -34,6 +36,9 @@ struct Column
 // The 32 blocks from `base` a texel holds.
 constexpr s16 BITS = 32;
 
+// What the mask reads a near world column by
+namespace nearby {
+
 // The cell a map block column starts at, if it's one of the body's.
 std::optional<planet::Atlas::Cell> columnCell(const planet::Atlas &atlas, int body, v2s16 column, s16 block)
 {
@@ -42,6 +47,14 @@ std::optional<planet::Atlas::Cell> columnCell(const planet::Atlas &atlas, int bo
 		if (const std::optional<planet::Atlas::Cell> c = atlas.cell({ x, y, z }))
 			return c->body == body ? c : std::nullopt;
 	return std::nullopt;
+}
+
+// Whether a column's blocks run unbroken from its lowest to its highest: one missing between them (not sent yet) is
+// land the near world hasn't
+bool whole(const std::vector<s16> &ys)
+{
+	const auto [low, high] = std::minmax_element(ys.begin(), ys.end());
+	return std::set<s16>(ys.begin(), ys.end()).size() == (size_t)(*high - *low + 1);
 }
 
 int64_t floorDiv(int64_t a, int64_t b)
@@ -54,8 +67,8 @@ int64_t floorDiv(int64_t a, int64_t b)
 // no block that's all air, so the air over a hill wasn't the near world's, and the
 // far land's cell there, at the column's whole height over the near world's smoothed
 // ground, stood up through it: a sheet along every crest against the sky. (A column
-// whose ground's block isn't drawn yet, under one that is, shows the sky there a
-// moment, not the far land.)
+// whose ground's block isn't drawn yet, under one that is, shows the far view's finest
+// tile there, built for it as the column isn't whole, and never a coarse one: sprint 164.)
 video::SColor bitsOf(const std::vector<s16> &ys, s16 base)
 {
 	uint32_t bits = 0;
@@ -69,6 +82,8 @@ video::SColor bitsOf(const std::vector<s16> &ys, s16 base)
 		bits |= 1u << (y - base);
 	return video::SColor(bits >> 24 & 0xff, bits & 0xff, bits >> 8 & 0xff, bits >> 16 & 0xff);
 }
+
+} // namespace nearby
 
 } // namespace
 
@@ -96,8 +111,8 @@ bool Mask::covers(int face, int64_t i0, int64_t j0, int64_t span) const
 	if (it == m_columns.end())
 		return false;
 	const Columns &c = it->second;
-	for (int64_t bj = floorDiv(j0 - c.phase_j, MAP_BLOCKSIZE); bj <= floorDiv(j0 + span - 1 - c.phase_j, MAP_BLOCKSIZE); bj++)
-		for (int64_t bi = floorDiv(i0 - c.phase_i, MAP_BLOCKSIZE); bi <= floorDiv(i0 + span - 1 - c.phase_i, MAP_BLOCKSIZE); bi++)
+	for (int64_t bj = nearby::floorDiv(j0 - c.phase_j, MAP_BLOCKSIZE); bj <= nearby::floorDiv(j0 + span - 1 - c.phase_j, MAP_BLOCKSIZE); bj++)
+		for (int64_t bi = nearby::floorDiv(i0 - c.phase_i, MAP_BLOCKSIZE); bi <= nearby::floorDiv(i0 + span - 1 - c.phase_i, MAP_BLOCKSIZE); bi++)
 			if (!c.blocks.count({ bi, bj }))
 				return false;
 	return true;
@@ -129,7 +144,7 @@ void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_bloc
 	const std::vector<terragen::Atlas::Grid> &grids = m_atlas.body(m_body).grids();
 	std::map<int, std::vector<Column>> by;
 	for (const auto &[column, ys] : coverage.columns()) {
-		const std::optional<planet::Atlas::Cell> c = columnCell(m_atlas, m_body, column, ys.front());
+		const std::optional<planet::Atlas::Cell> c = nearby::columnCell(m_atlas, m_body, column, ys.front());
 		if (!c)
 			continue; // seam
 		int face = -1;
@@ -153,12 +168,13 @@ void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_bloc
 		had.phase_i = phase_i;
 		had.phase_j = phase_j;
 		for (const Column &c : columns)
-			had.blocks.emplace(floorDiv(c.i - phase_i, MAP_BLOCKSIZE), floorDiv(c.j - phase_j, MAP_BLOCKSIZE));
+			if (nearby::whole(*c.ys) && !coverage.waiting().count(c.at))
+				had.blocks.emplace(nearby::floorDiv(c.i - phase_i, MAP_BLOCKSIZE), nearby::floorDiv(c.j - phase_j, MAP_BLOCKSIZE));
 		int64_t ci0 = std::numeric_limits<int64_t>::max(), cj0 = ci0, ci1 = std::numeric_limits<int64_t>::min(), cj1 = ci1;
 		for (const Column &c : columns) {
 			if (((c.i - phase_i) % MAP_BLOCKSIZE) != 0 || ((c.j - phase_j) % MAP_BLOCKSIZE) != 0)
 				throw BaseException("far view: a map block doesn't start on its grid's blocks");
-			const int64_t ci = floorDiv(c.i, MAP_BLOCKSIZE), cj = floorDiv(c.j, MAP_BLOCKSIZE);
+			const int64_t ci = nearby::floorDiv(c.i, MAP_BLOCKSIZE), cj = nearby::floorDiv(c.j, MAP_BLOCKSIZE);
 			ci0 = std::min(ci0, ci), ci1 = std::max(ci1, ci);
 			cj0 = std::min(cj0, cj), cj1 = std::max(cj1, cj);
 		}
@@ -174,19 +190,21 @@ void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_bloc
 		fit(cj0, cj1);
 		const u32 width = (u32)(ci1 - ci0 + 1), height = (u32)(cj1 - cj0 + 1);
 
-		video::IImage *image = m_driver->createImage(video::ECF_A8R8G8B8, core::dimension2du(width, height));
-		video::IImage *plants = m_driver->createImage(video::ECF_A8R8G8B8, core::dimension2du(width, height));
+		// (every face's textures MOST a side, whatever it uses of them: made anew at each size, deleting the old
+		// stalled the driver, 60 ms, every few frames moving: sprint 164)
+		video::IImage *image = m_driver->createImage(video::ECF_A8R8G8B8, core::dimension2du(MOST, MOST));
+		video::IImage *plants = m_driver->createImage(video::ECF_A8R8G8B8, core::dimension2du(MOST, MOST));
 		image->fill(video::SColor(0, 0, 0, 0));
 		plants->fill(video::SColor(0, 0, 0, 0));
 		for (const Column &c : columns) {
-			const int64_t ti = floorDiv(c.i, MAP_BLOCKSIZE) - ci0, tj = floorDiv(c.j, MAP_BLOCKSIZE) - cj0;
+			const int64_t ti = nearby::floorDiv(c.i, MAP_BLOCKSIZE) - ci0, tj = nearby::floorDiv(c.j, MAP_BLOCKSIZE) - cj0;
 			if (ti < 0 || tj < 0 || ti >= width || tj >= height)
 				continue;
-			image->setPixel((u32)ti, (u32)tj, bitsOf(*c.ys, base));
+			image->setPixel((u32)ti, (u32)tj, nearby::bitsOf(*c.ys, base));
 			if (planted.columns && planted.columns->count(c.at))
 				plants->setPixel((u32)ti, (u32)tj, video::SColor(255, 255, 255, 255));
 		}
-		if (const auto was = old.find(face); was != old.end() && was->second.width == width && was->second.height == height) {
+		if (const auto was = old.find(face); was != old.end()) {
 			const auto rewrite = [](video::ITexture *texture, video::IImage *from) {
 				void *to = texture->lock(video::ETLM_WRITE_ONLY);
 				if (!to)
@@ -202,11 +220,6 @@ void Mask::update(const Coverage &coverage, const Planted &planted, s16 eye_bloc
 					cj0 * MAP_BLOCKSIZE + phase_j, width, height, base });
 			old.erase(was);
 			continue;
-		}
-		if (const auto was = old.find(face); was != old.end()) { // (another size: its name's made anew)
-			m_driver->removeTexture(was->second.texture);
-			m_driver->removeTexture(was->second.plants);
-			old.erase(was);
 		}
 		// a texel is a column, never blended with its neighbour's
 		const bool mipmaps = m_driver->getTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS);

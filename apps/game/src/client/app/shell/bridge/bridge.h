@@ -10,6 +10,7 @@
 #include <deque>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -21,6 +22,9 @@ namespace shell {
 // An intent's handler. Returns the response; throws Refused for an expected
 // "no" (the page shows it), anything else is an engine bug.
 using Verb = std::function<Json::Value(const Json::Value &intent)>;
+// A verb whose answer takes frames: asked once a frame on the main thread, a
+// little of the work each time, until it has the answer (nullopt till then).
+using Paced = std::function<std::optional<Json::Value>(const Json::Value &intent)>;
 
 struct Refused : std::runtime_error
 {
@@ -46,6 +50,13 @@ public:
 	// time, and its answer goes straight back to the page. The verb must be
 	// safe off the main thread (pure, or its own locking).
 	void onAsync(const std::string &kind, Verb verb);
+	// For what must be known before the next frame: the verb runs on Chromium's thread as the
+	// intent arrives, ahead of the Inbox. Thread-safe and quick; registered before the page loads.
+	void onArrival(const std::string &kind, Verb verb);
+	// For work too big for one frame that must be the main thread's: the page waits, the frames don't.
+	void onPaced(const std::string &kind, Paced verb);
+	// The main thread, once a frame after the Inbox: paced verbs asked again.
+	void step();
 	void off(const std::string &kind);
 	// Finishes the job in hand and stops the worker. Before Chromium shuts down.
 	void stop();
@@ -70,12 +81,23 @@ private:
 
 	void work();
 	// On the main thread: the query's verb, answered.
-	void answer(const std::string &request, CefRefPtr<Callback> callback);
+	void answer(const std::string &kind, const Json::Value &intent, CefRefPtr<Callback> callback);
+	// On the main thread: a paced verb asked; whether it's answered.
+	bool pace(const std::string &kind, const Json::Value &intent, CefRefPtr<Callback> callback);
 
 	Inbox &m_inbox;
 
 	std::unordered_map<std::string, Verb> m_verbs;
 	std::unordered_set<std::string> m_async;
+	std::unordered_map<std::string, Paced> m_paced;
+	struct Waiting
+	{
+		std::string kind;
+		Json::Value intent;
+		CefRefPtr<Callback> callback;
+	};
+	std::vector<Waiting> m_waiting; // paced intents not answered yet, oldest first
+	std::unordered_map<std::string, Verb> m_arrival; // (Chromium's thread reads it: under m_lock)
 
 	std::thread m_worker;
 	std::mutex m_lock;

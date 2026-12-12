@@ -10,6 +10,7 @@
 #include <memory> // shared_ptr
 #include "src/shared/map/block/mapnode.h"
 #include "library/matter/matter/block.h" // Terraverse
+#include "library/sound/catalogue.h" // Terraverse
 #include "src/shared/map/block/nameidmapping.h"
 #include "src/shared/game/items/itemgroup.h"
 #include "src/shared/game/content/sound_spec.h"
@@ -417,11 +418,11 @@ struct ContentFeatures
 	NodeBox selection_box;
 	NodeBox collision_box;
 
-	// --- SOUND PROPERTIES ---
+	// --- SOUND (Terraverse, sprint 163) ---
 
-	SoundSpec sound_footstep;
-	SoundSpec sound_dig;
-	SoundSpec sound_dug;
+	// What the server derived from its matter (server/game/sound): how a step, a dig or a chop on it sounds is
+	// the sound store's nearest set to this. None: no matter, no sound.
+	std::optional<sound::Matter> sound;
 
 	// --- LEGACY ---
 

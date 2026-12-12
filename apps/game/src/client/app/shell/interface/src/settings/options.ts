@@ -57,6 +57,7 @@ export const CATEGORIES: Category[] = [
   { id: "terrain", title: "LOD", group: "World", note: "How finely the world is drawn, land and plants alike: finer near you, coarser further off, in steps that each double. Your one control of how much is drawn.", options: [
     { key: "voxel_pixels", label: "Smallest voxel", note: "The fewest pixels a voxel is drawn across, near and far. Smaller is finer further out, and more work.", kind: "slider", min: 2, max: 16, step: 1, format: v => `${v} px`, terms: "lod level of detail terrain ground plants trees detail", applies: "rejoin" },
     { key: "far_voxel_pixels", label: "Smallest distant voxel", note: "The same past loaded blocks, where finer costs only distant land. Never coarser than the smallest voxel.", kind: "slider", min: 1, max: 16, step: 0.5, format: v => `${v} px`, terms: "lod level of detail far distant horizon terrain", requires: yes("far_view") },
+    { key: "far_smooth", label: "Smooth distant land", note: "Distant land past the nearest ring drawn as smooth ground instead of blocks. Much cheaper, and its steps in detail are harder to see, so less distant sharpness is needed.", kind: "toggle", terms: "lod far distant horizon terrain smooth blocky", requires: yes("far_view") },
     { key: "far_detail_hold", label: "Distant sharpness", note: "How much further out each coarser step starts, again for every step, so land toward the horizon stays sharper. More is more distant land to build and draw.", kind: "slider", min: 0, max: 100, step: 5, format: v => v === 0 ? "Off" : `+${v}%`, terms: "lod level of detail far distant horizon falloff", requires: yes("far_view") },
     { key: "ground_steps", label: "Ground steps", note: "How much each small step in the ground shows its edge up close. Off is smooth slopes; far off they're smooth either way.", kind: "slider", min: 0, max: 100, step: 5, format: v => `${v}%`, terms: "voxel edges terrain shading" },
     { key: "ground_voxel_tint", label: "Voxel shading", note: "How much each voxel of ground differs in brightness from its neighbours, so they read on flat ground.", kind: "slider", min: 0, max: 10, step: 1, format: v => v === 0 ? "Off" : `±${v}%`, terms: "voxel terrain variation" },
@@ -139,8 +140,10 @@ export const CATEGORIES: Category[] = [
 { id: "audio", title: "Audio", pages: [{ id: "levels", title: "Volume", group: "Sound", note: "Sound and music levels for active and background play.", options: [
   { key: "sound_volume", label: "Master volume", note: "Overall game sound level.", kind: "slider", min: 0, max: 1, step: .01, format: pct },
   { key: "music_volume", label: "Music volume", note: "Menu and future in-world music level.", kind: "slider", min: 0, max: 1, step: .01, format: pct },
+  { key: "effects_volume", label: "World volume", note: "Footsteps, digging and everything else in the world.", kind: "slider", min: 0, max: 1, step: .01, format: pct },
   { key: "sound_volume_unfocused", label: "Background volume", note: "Sound multiplier while out of focus.", kind: "slider", min: 0, max: 1, step: .01, format: pct },
   { key: "mute_sound", label: "Mute all sound", note: "Turn off all game audio.", kind: "toggle" },
+  { key: "sound_hrtf", label: "3D for headphones", note: "Hear above, below and behind. Takes effect in the next world.", kind: "choice", choices: pick(["auto", "Auto"], ["on", "On"], ["off", "Off"]) },
 ] }] },
 { id: "interface", title: "Interface", pages: [
   { id: "map", title: "Map", group: "HUD", note: "A terrain map centred on you in Terraverse worlds.", options: [

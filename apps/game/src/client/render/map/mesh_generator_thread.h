@@ -284,6 +284,7 @@ public:
 	// Terraverse (sprint 85): where the camera is, and the detail a block's
 	// mesh is made at from there
 	void setCamera(v3s16 node) { m_camera = node; m_queue_in.setCamera(node); }
+	v3s16 camera() const { return m_camera; } // (nodes)
 	// How fine things are drawn from it (detail/sight.h)
 	void see(detail::Sight sight) { m_queue_in.see(sight); }
 	u8 detailAt(v3s16 p) const { return m_queue_in.detailAt(p); }

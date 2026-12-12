@@ -64,19 +64,27 @@ private:
 	CachedPixelShaderSetting<float> m_tint{ "voxelTint" };
 };
 
-Pass::Pass(Opts o) : o(o), m_sight(new Sight()), m_box(boxOf())
+Pass::Pass(Opts o) : o(o), m_inside(way(o.shaders, From::Inside)), m_outside(way(o.shaders, From::Outside)), m_box(boxOf()) {}
+
+Pass::Way Pass::way(IShaderSource &shaders, From from)
 {
-	const u32 shader = o.shaders.getShader("ground_march", ShaderConstants{}, video::EMT_SOLID, m_sight.get());
-	m_material.MaterialType = o.shaders.getShaderInfo(shader).material;
-	m_material.BackfaceCulling = false;
-	m_material.FrontfaceCulling = true; // (its inside: the eye may be in it)
-	m_material.FogEnable = true;
-	m_material.forEachTexture([](auto &tex) {
+	Way w{ irr_ptr<Sight>(new Sight()), {} };
+	ShaderConstants constants;
+	if (from == From::Outside)
+		constants["MARCH_FROM_OUTSIDE"] = 1;
+	const u32 shader = shaders.getShader("ground_march", constants, video::EMT_SOLID, w.sight.get());
+	video::SMaterial &m = w.material;
+	m.MaterialType = shaders.getShaderInfo(shader).material;
+	m.BackfaceCulling = from == From::Outside;
+	m.FrontfaceCulling = from == From::Inside;
+	m.FogEnable = true;
+	m.forEachTexture([](auto &tex) {
 		tex.MinFilter = video::ETMINF_NEAREST_MIPMAP_NEAREST;
 		tex.MagFilter = video::ETMAGF_NEAREST;
 	});
 	// (the tiles mipmapped as the map's: the shader picks the level)
-	m_material.TextureLayers[0].MinFilter = video::ETMINF_LINEAR_MIPMAP_LINEAR;
+	m.TextureLayers[0].MinFilter = video::ETMINF_LINEAR_MIPMAP_LINEAR;
+	return w;
 }
 
 Pass::~Pass()
@@ -92,30 +100,61 @@ void Pass::add(const core::matrix4 &world, const Drawn &drawn)
 void Pass::draw(video::IVideoDriver *driver, const Frame &frame)
 {
 	const detail::Sight sight = detail::Sight::of(frame.screen_h, frame.fov_y, o.voxel_pixels);
-	m_sight->ratio = sight.pixels / sight.scale;
-	m_sight->pixel = 1 / sight.scale;
-	m_sight->debug = g_settings->getBool("ground_march_debug") ? 1 : 0;
-	// (read each frame: the settings' sliders show at once)
-	m_sight->steps = std::clamp(g_settings->getFloat("ground_steps"), 0.f, 100.f) / 100;
-	m_sight->tint = std::clamp(g_settings->getFloat("ground_voxel_tint"), 0.f, 10.f) / 100;
+	for (Way *w : { &m_inside, &m_outside }) {
+		Sight &s = *w->sight;
+		s.ratio = sight.pixels / sight.scale;
+		s.pixel = 1 / sight.scale;
+		s.debug = g_settings->getBool("ground_march_debug") ? 1 : 0;
+		// (read each frame: the settings' sliders show at once)
+		s.steps = std::clamp(g_settings->getFloat("ground_steps"), 0.f, 100.f) / 100;
+		s.tint = std::clamp(g_settings->getFloat("ground_voxel_tint"), 0.f, 10.f) / 100;
+		// the shadow map, on its layer as the map's own materials have it (clientmap.cpp)
+		shadows::layer(w->material, frame.shadows);
+	}
 	trace::count("Ground march: blocks drawn [#]", (double)m_ones.size(), trace::Fold::Last);
 	if (m_ones.empty())
 		return;
 	gpu::Zone gpu("Map: ground marched");
-	// the shadow map, on its layer as the map's own materials have it (clientmap.cpp)
-	shadows::layer(m_material, frame.shadows);
+	// nearest first: what's nearer is in the depth before the boxes behind it, which then aren't marched
+	const auto far = [&](const One &one) { return one.world.getTranslation().getDistanceFromSQ(frame.eye); };
+	std::sort(m_ones.begin(), m_ones.end(), [&](const One &a, const One &b) { return far(a) < far(b); });
+	size_t inside = 0;
 	for (const One &one : m_ones) {
-		m_material.setTexture(0, one.drawn->tiles());
-		m_material.setTexture(1, one.drawn->heights());
-		m_material.setTexture(2, one.drawn->looks());
-		m_material.setTexture(4, one.drawn->light()); // (3 is the shadow map's: ShadowRenderer::TEXTURE_LAYER_SHADOW)
-		driver->setMaterial(m_material);
-		driver->setTransform(video::ETS_WORLD, one.world);
-		m_sight->span[0] = one.drawn->low();
-		m_sight->span[1] = one.drawn->high();
-		driver->drawMeshBuffer(m_box);
+		const bool in = Pass::inside(one, frame.eye);
+		inside += in;
+		drawOne(driver, in ? m_inside : m_outside, one);
 	}
+	trace::count("Ground march: blocks drawn from inside [#]", (double)inside, trace::Fold::Last);
 	m_ones.clear();
+}
+
+bool Pass::inside(const One &one, v3f eye)
+{
+	core::matrix4 to_local;
+	if (!one.world.getInverse(to_local))
+		return true; // (no frame to tell by: marched from inside, every pixel, as it always was)
+	v3f e = eye;
+	to_local.transformVect(e);
+	// the box (BS, node 0's middle at 0: its floor and top the ground's), and a block round it: the near plane a
+	// tenth of a block off, and a box's corner on screen's edge
+	constexpr f32 MARGIN = 1.0f * BS;
+	const f32 lo = -0.5f * BS - MARGIN, hi = (MAP_BLOCKSIZE - 0.5f) * BS + MARGIN;
+	const f32 floor = (one.drawn->low() / 16.0f - 0.5f) * BS - MARGIN, top = (one.drawn->high() / 16.0f - 0.5f) * BS + MARGIN;
+	return e.X >= lo && e.X <= hi && e.Z >= lo && e.Z <= hi && e.Y >= floor && e.Y <= top;
+}
+
+void Pass::drawOne(video::IVideoDriver *driver, Way &w, const One &one)
+{
+	video::SMaterial &m = w.material;
+	m.setTexture(0, one.drawn->tiles());
+	m.setTexture(1, one.drawn->heights());
+	m.setTexture(2, one.drawn->looks());
+	m.setTexture(4, one.drawn->light()); // (3 is the shadow map's: ShadowRenderer::TEXTURE_LAYER_SHADOW)
+	driver->setMaterial(m);
+	driver->setTransform(video::ETS_WORLD, one.world);
+	w.sight->span[0] = one.drawn->low();
+	w.sight->span[1] = one.drawn->high();
+	driver->drawMeshBuffer(m_box);
 }
 
 } // namespace march

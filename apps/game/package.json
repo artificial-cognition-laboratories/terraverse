@@ -40,6 +40,7 @@
 
     "palette": "bash scripts/bake/palette.sh",
     "sweep:motion": "python3 -I scripts/bake/motion/sweep.py",
+    "sweep:sound": "python3 -I scripts/bake/sound/sweep.py",
     "pose-sheet": "bash library/figure/tools/pose-sheet.sh",
     "perf:gen": "bash tests/checks/perf-gen.sh",
     "perf:land": "bash tests/checks/perf-land.sh",
@@ -49,6 +50,7 @@
     "perf:planetarium": "bun tests/checks/perf-planetarium/index.ts",
     "shots:map": "bash scripts/map-shots.sh",
     "shots:look": "bun tests/checks/look/index.ts",
+    "shots:pair": "bun tests/checks/look/pair.ts",
 
     "release:gate": "bash scripts/release/gate.sh",
     "release:tag": "bun scripts/release/tag.ts",

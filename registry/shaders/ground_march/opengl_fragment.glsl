@@ -10,6 +10,11 @@
 // coarser's to their own as it nears (geomorphed): the ground sharpens in place rather than along a line on screen.
 //   texture2: looks (BGRA: b + g·256 the top's layer, r + a·256 the sides')
 //   texture4: light, a texel a node column (as a vertex's colour); texture3 is the shadow map's (shadow_map.glsl)
+// Drawn from outside (march::Pass: its front faces), the ground met is never nearer than the face it was drawn on:
+// said so, the depth test runs before the march, and a pixel a trunk or a leaf already holds isn't marched (sprint 164)
+#if defined(GL_ARB_conservative_depth) && defined(MARCH_FROM_OUTSIDE)
+layout(depth_greater) out float gl_FragDepth;
+#endif
 uniform mediump sampler2DArray texture0;
 uniform highp sampler2D texture1;
 uniform lowp sampler2D texture2;
@@ -112,15 +117,23 @@ vec2 morphed(int k, ivec2 c, float f)
 // a pixel struck or missed by each pixel's one ray beat against the pixels (moiré). So the slope's
 // own way lights the tops and the low risers, as the mesher's smooth light would; a riser keeps its
 // side's shade only where it's a real step, a few sixteenths tall, and a couple of pixels on screen.
-// The slope's the whole nodes' (level 4), blended between them: the same at every level, so a
+// The slope's the whole nodes' (their ground's mean tops), blended between them: the same at every level, so a
 // level's change or a coarse level's big columns show no facets (2026-12-03).
 
-// a node's height, sixteenths; none (< 0) off the block or with nothing there
+// a node's height, sixteenths over the block's floor: its ground's mean top (march::MEAN_AT, two nodes round the block
+// too, so a slope at the block's edge is the one the block beside works out); none (NONE) past that or with nothing
+// there. Not its level 4 column's: rounded to whole nodes, a gentle slope's terraces a block high, its light a band at
+// every step (2026-12-11)
+const float NONE = -1e4;
+const ivec2 MEAN_AT = ivec2(272, 192);
+const int MEAN_RING = 2;
+const float MEAN_STEPS = 16.0, MEAN_UNDER = 512.0;
 float nodeHeight(ivec2 n)
 {
-	if (n.x < 0 || n.y < 0 || n.x > 15 || n.y > 15)
-		return -1.0;
-	return columnAt(4, n).x;
+	if (any(lessThan(n, ivec2(-MEAN_RING))) || any(greaterThan(n, ivec2(15 + MEAN_RING))))
+		return NONE;
+	float v = floor(texelFetch(texture1, MEAN_AT + MEAN_RING + n, 0).r * 65535.0 + 0.5);
+	return v < 0.5 ? NONE : (v - 1.0) / MEAN_STEPS - MEAN_UNDER;
 }
 
 // how a node's ground rises along x and z, sixteenths a node: across it, or on the side it has a
@@ -128,11 +141,11 @@ float nodeHeight(ivec2 n)
 vec2 nodeSlope(ivec2 n)
 {
 	float h = nodeHeight(n);
-	if (h < 0.0)
+	if (h <= NONE)
 		return vec2(0.0);
 	vec4 by = vec4(nodeHeight(n + ivec2(-1, 0)), nodeHeight(n + ivec2(1, 0)), nodeHeight(n + ivec2(0, -1)), nodeHeight(n + ivec2(0, 1)));
 	vec4 d = clamp(vec4(h - by.x, by.y - h, h - by.z, by.w - h), -STEPS, STEPS);
-	vec4 has = step(0.0, by);
+	vec4 has = step(NONE + 1.0, by);
 	return vec2((d.x * has.x + d.y * has.y) / max(has.x + has.y, 1.0), (d.z * has.z + d.w * has.w) / max(has.z + has.w, 1.0));
 }
 

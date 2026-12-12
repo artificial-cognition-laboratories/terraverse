@@ -73,7 +73,8 @@ public:
 	const aabb3f &getBoundingBox() const override { return m_box; }
 
 private:
-	video::SMaterial m_material; // the flat layer's and the drops'
+	video::SMaterial m_material; // the drops', and what the water's own are made from
+	video::SMaterial m_water;    // the flat layer's: lit (liquid_flat_shader, water.glsl), premultiplied
 	const bool m_gpu;
 	Look m_look; // (the debugger's)            // the grid's run and drawn on the GPU; without it (no GL 3), water's drawn flat only
 
@@ -95,7 +96,7 @@ private:
 	} m_done;
 	// what the scan's to look at on the water's thread, its blocks held (let go of on the main thread, once it's done)
 	std::optional<Scan::Ask> m_ask;
-	void run(const Frame &frame, float dtime, bool relight, const std::vector<Mover> &movers);
+	void run(const Frame &frame, float dtime, const std::vector<Mover> &movers);
 	// last: gone first, waiting for its job, before what the job uses goes
 	jobs::Runner m_runner{ "Water" };
 	v3s16 m_offset;

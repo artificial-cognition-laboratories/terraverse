@@ -35,6 +35,7 @@ static const Option OPTIONS[] = {
 	{ "mouse_sensitivity", Kind::Number, 0.05f, 1.0f },
 	{ "sound_volume", Kind::Number, 0, 1 },
 	{ "music_volume", Kind::Number, 0, 1 },
+	{ "effects_volume", Kind::Number, 0, 1 },
 	{ "sound_volume_unfocused", Kind::Number, 0, 1 },
 	{ "chat_font_size", Kind::Number, 0, 36 },
 	{ "recent_chat_messages", Kind::Number, 2, 20 },
@@ -94,6 +95,7 @@ static const Option OPTIONS[] = {
 	{ "far_view_max", Kind::Number, 2000, 64000 },
 	{ "far_voxel_pixels", Kind::Number, 1, 16 },
 	{ "far_detail_hold", Kind::Number, 0, 100 },
+	{ "far_smooth", Kind::Flag, 0, 0 },
 	{ "far_view_debug_levels", Kind::Flag, 0, 0 },
 	{ "widget_map", Kind::Flag, 0, 0 },
 	{ "widget_map_corner", Kind::Number, 0, 3 },
@@ -104,6 +106,7 @@ static const Option OPTIONS[] = {
 	{ "antialiasing", Kind::Choice, 0, 0, "none,fsaa,ssaa" },
 	{ "fsaa", Kind::Choice, 0, 0, "2,4,8,16" },
 	{ "leaves_style", Kind::Choice, 0, 0, "fancy,simple,opaque" },
+	{ "sound_hrtf", Kind::Choice, 0, 0, "auto,on,off" },
 	{ "shadow_filters", Kind::Choice, 0, 0, "0,1,2" },
 	{ "shadow_map_texture_size", Kind::Choice, 0, 0, "1024,2048,4096,8192" },
 	{ "occlusion_culler", Kind::Choice, 0, 0, "bfs,loops" },
@@ -192,6 +195,36 @@ static void save()
 {
 	if (!g_settings_path.empty() && !g_settings->updateConfigFile(g_settings_path.c_str()))
 		throw BaseException("shell: could not save settings to " + g_settings_path);
+}
+
+Options::Options(Bridge &bridge)
+{
+	bridge.on("settings.get", [this](const Json::Value &) {
+		return get();
+	});
+	bridge.on("settings.set", [this](const Json::Value &intent) {
+		if (!intent["key"].isString())
+			throw Refused("settings.set needs a string 'key'");
+		set(intent["key"].asString(), intent["value"]);
+		return Json::Value();
+	});
+	bridge.on("settings.apply", [this](const Json::Value &intent) {
+		apply(intent["values"]);
+		return Json::Value();
+	});
+	bridge.on("settings.bindings.get", [this](const Json::Value &) {
+		return bindings();
+	});
+	bridge.on("settings.bindings.set", [this](const Json::Value &intent) {
+		if (!intent["key"].isString() || !intent["scancode"].isInt() || !intent["replace"].isBool())
+			throw Refused("settings.bindings.set needs key, scancode, and replace");
+		bind(intent["key"].asString(), intent["scancode"].asInt(), intent["replace"].asBool());
+		return Json::Value();
+	});
+	bridge.on("settings.bindings.reset", [this](const Json::Value &) {
+		resetBindings();
+		return Json::Value();
+	});
 }
 
 Json::Value Options::get() const

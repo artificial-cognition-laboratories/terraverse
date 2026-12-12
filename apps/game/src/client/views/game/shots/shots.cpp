@@ -15,7 +15,7 @@ std::optional<Shots::Pose> Shots::step(const LocalPlayer &player, float dtime)
 	m_time += dtime;
 	if (m_time < o.settle)
 		return std::nullopt;
-	if (m_next == o.views.size()) { // the last picture's frame is drawn
+	if (m_next == pictures()) { // the last picture's frame is drawn
 		m_next++;
 		if (o.report)
 			o.report(m_since);
@@ -24,6 +24,17 @@ std::optional<Shots::Pose> Shots::step(const LocalPlayer &player, float dtime)
 	if (!m_at) {
 		m_at = player.getPosition() + v3f(0, o.over * BS, 0);
 		m_since = trace::now();
+	}
+	if (o.moving) { // a picture every `every` frames (one each, every frame, came out black by turns), moved a 60th of a
+		// second's worth each frame however long it took: a picture's frame is slow, and by its time it jumped
+		const float yaw = o.views[0].yaw * core::DEGTORAD;
+		m_at = *m_at + v3f(-std::sin(yaw), 0, std::cos(yaw)) * (o.moving->walk * BS / 60.f);
+		m_turned += o.moving->turn / 60.f;
+		if (++m_frame % o.moving->every == 0) {
+			o.shot();
+			m_next++;
+		}
+		return Pose{ *m_at, View{ o.views[0].yaw + m_turned, o.views[0].pitch }, o.camera };
 	}
 	// each view's held for `hold`, its picture asked for on its last frame (drawn as it's still turned there)
 	const View view = o.views[m_next];

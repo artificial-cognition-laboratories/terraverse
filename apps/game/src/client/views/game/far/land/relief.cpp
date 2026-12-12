@@ -19,12 +19,14 @@ struct Texel
 {
 	float height = Relief::NO;
 	bool wet = false;
+	float deep = 0; // a wet one's: its water over its ground, blocks
 	video::SColorf top, side;
 };
 
 Texel finest(const Tile &tile, const Palette &palette, s32 i, s32 j);
 float topOf(const Tile &tile, s32 i, s32 j);
 float surface(const Tile &tile, s32 i, s32 j);
+float corner(const Tile &tile, s32 i, s32 j);
 Texel merged(const Texel *four, float voxel);
 float rounded(float height, float voxel);
 u32 packed(const video::SColorf &c);
@@ -38,6 +40,7 @@ Relief relief(const Tile &tile, const Palette &palette)
 	r.heights.assign((size_t)Relief::WIDE * Relief::HIGH, Relief::NO);
 	r.tops.assign(r.heights.size(), 0);
 	r.sides.assign(r.heights.size(), 0);
+	r.deep.assign(r.heights.size(), Relief::DRY);
 	r.low = std::numeric_limits<float>::max();
 	r.high = std::numeric_limits<float>::lowest();
 	std::vector<cells::Texel> level((size_t)TILE * TILE), coarser;
@@ -74,6 +77,7 @@ Relief relief(const Tile &tile, const Palette &palette)
 				r.heights[at] = t.height;
 				r.tops[at] = cells::packed(t.top);
 				r.sides[at] = cells::packed(t.side);
+				r.deep[at] = t.wet ? t.deep : Relief::DRY;
 				r.low = std::min(r.low, t.height);
 				r.high = std::max(r.high, t.height);
 			}
@@ -86,6 +90,16 @@ Relief relief(const Tile &tile, const Palette &palette)
 		r.rim[2 * TILE + t] = cells::topOf(tile, t, TILE);
 		r.rim[3 * TILE + t] = cells::topOf(tile, t, -1);
 	}
+	r.smooth.resize((size_t)(TILE + 1) * (TILE + 1));
+	for (s32 j = 0; j <= TILE; j++)
+		for (s32 i = 0; i <= TILE; i++) {
+			const float h = cells::corner(tile, i, j);
+			r.smooth[(size_t)j * (TILE + 1) + i] = h;
+			if (h != Relief::NO) {
+				r.low = std::min(r.low, h);
+				r.high = std::max(r.high, h);
+			}
+		}
 	if (r.low > r.high)
 		r.low = r.high = 0; // (no cell of it there)
 	return r;
@@ -94,6 +108,14 @@ Relief relief(const Tile &tile, const Palette &palette)
 std::vector<float> paintedPlants(const Tile &tile)
 {
 	std::vector<float> out((size_t)TILE * TILE * 4, 0.f);
+	// each cell's crown voxels' span over its ground (blocks): the third float, (bottom + top · CROWN_SPAN) + 1
+	std::vector<std::pair<s32, s32>> spans((size_t)TILE * TILE, { INT32_MAX, INT32_MIN });
+	for (const PlantVoxel &v : tile.plants)
+		if (v.of == PlantVoxel::Of::Crown && v.i >= 0 && v.i < TILE && v.j >= 0 && v.j < TILE) {
+			auto &[low, high] = spans[(size_t)v.j * TILE + v.i];
+			low = std::min(low, v.y);
+			high = std::max(high, v.y + tile.key.cell());
+		}
 	for (s32 j = 0; j < TILE; j++)
 		for (s32 i = 0; i < TILE; i++) {
 			const Cell &c = tile.at(i, j);
@@ -101,6 +123,10 @@ std::vector<float> paintedPlants(const Tile &tile)
 				continue;
 			float *t = &out[((size_t)j * TILE + i) * 4];
 			t[3] = 1; // (there: a gap's none, not left out of what's between)
+			if (const auto &[low, high] = spans[(size_t)j * TILE + i]; low <= high) {
+				const s32 bottom = std::clamp(low - c.ground - 1, 0, CROWN_SPAN - 1), top = std::clamp(high - c.ground - 1, 0, CROWN_SPAN - 1);
+				t[2] = (float)(bottom + top * CROWN_SPAN + 1);
+			}
 			if (c.water > c.ground)
 				continue; // (none under water)
 			// the undergrowth and the crowns too low for a voxel, as one: what they cover between them, each's colour
@@ -132,6 +158,7 @@ Texel finest(const Tile &tile, const Palette &palette, s32 i, s32 j)
 	t.top = surface(c, palette);
 	if (t.wet) {
 		t.side = palette.face(c.liquid, EAST);
+		t.deep = (float)(c.water - c.ground);
 		return t;
 	}
 	static const s32 DI[4] = { 1, -1, 0, 0 }, DJ[4] = { 0, 0, 1, -1 };
@@ -186,6 +213,29 @@ float surface(const Tile &tile, s32 i, s32 j)
 	return (2 * k[0] + k[1] + k[2] + 2 * k[3]) / 6.f / (float)ground::STEPS - 0.5f;
 }
 
+// A corner of the finest cells (i, j: 0..TILE) as Relief::smooth has it: the cells round it, (i − 1, j − 1) to (i, j)
+// (the tile holds its neighbours' ring, so two tiles agree on their shared edge)
+float corner(const Tile &tile, s32 i, s32 j)
+{
+	float ground = 0, water = Relief::NO;
+	int dry = 0;
+	for (s32 b = j - 1; b <= j; b++)
+		for (s32 a = i - 1; a <= i; a++) {
+			const Cell &c = tile.at(a, b);
+			if (c.space)
+				continue;
+			if (c.water > c.ground) {
+				water = std::max(water, (float)c.water + 0.5f); // (as topOf)
+				continue;
+			}
+			ground += (float)ground::Column{ ground::Kind::Loose, c.ground + 1, (int)c.rise }.fine();
+			dry++;
+		}
+	if (water != Relief::NO)
+		return water;
+	return dry ? ground / (float)dry / (float)ground::STEPS - 0.5f : Relief::NO;
+}
+
 // Four cells as one, a voxel `voxel` blocks across: water where most of them are, at its own level (the highest of
 // theirs); else their ground's mean, rounded to the voxel (the near ground's coarsen). Its colours their mean.
 Texel merged(const Texel *four, float voxel)
@@ -193,16 +243,19 @@ Texel merged(const Texel *four, float voxel)
 	Texel t;
 	int there = 0, wet = 0;
 	float dry = 0, water = Relief::NO; // the dry ones' heights summed; the wet ones' highest
-	video::SColorf top(0, 0, 0, 0), side(0, 0, 0, 0);
+	float deep = 0;                    // the wet ones' depths summed
+	video::SColorf top(0, 0, 0, 0), side(0, 0, 0, 0), wet_side(0, 0, 0, 0);
 	for (int q = 0; q < 4; q++) {
 		const Texel &f = four[q];
 		if (f.height == Relief::NO)
 			continue;
 		there++;
 		wet += f.wet;
-		if (f.wet)
+		if (f.wet) {
 			water = std::max(water, f.height);
-		else
+			deep += f.deep;
+			wet_side = video::SColorf(wet_side.r + f.side.r, wet_side.g + f.side.g, wet_side.b + f.side.b, 1);
+		} else
 			dry += f.height;
 		top = video::SColorf(top.r + f.top.r, top.g + f.top.g, top.b + f.top.b, 1);
 		side = video::SColorf(side.r + f.side.r, side.g + f.side.g, side.b + f.side.b, 1);
@@ -214,6 +267,12 @@ Texel merged(const Texel *four, float voxel)
 	const float k = 1.f / (float)there;
 	t.top = video::SColorf(top.r * k, top.g * k, top.b * k, 1);
 	t.side = video::SColorf(side.r * k, side.g * k, side.b * k, 1);
+	if (t.wet) {
+		// (its water's own colour, the wet ones', not a bank's mixed in: what it's lit as, far_globe_shader)
+		const float w = 1.f / (float)wet;
+		t.deep = deep * w;
+		t.side = video::SColorf(wet_side.r * w, wet_side.g * w, wet_side.b * w, 1);
+	}
 	return t;
 }
 

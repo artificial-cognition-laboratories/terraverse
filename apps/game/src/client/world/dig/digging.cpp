@@ -107,7 +107,7 @@ bool Digging::bores() const
 	return shape == "bore" || shape == "flatten";
 }
 
-void Digging::swing(f32 dtime)
+std::optional<Digging::Bite> Digging::swing(f32 dtime)
 {
 	// what's been asked for is forgotten after a while: dug by then, or refused
 	for (auto it = m_sent.begin(); it != m_sent.end();)
@@ -115,14 +115,16 @@ void Digging::swing(f32 dtime)
 	const std::optional<Tool> t = tool();
 	if (m_button == Button::Up || !t || m_next.empty()) {
 		m_owed = 0;
-		return;
+		return std::nullopt;
 	}
 	// a cell at a time, evenly: the tool's rate a second, never two together
 	m_owed = std::min(m_owed + dtime * t->rate, 1.0f);
 	if (m_owed < 1)
-		return;
+		return std::nullopt;
 	m_owed -= 1;
 	const v3s32 c = m_next.front();
+	const v3s16 node(c.X >> 4, c.Y >> 4, c.Z >> 4); // a cell's within one node: its side divides 16
+	const Bite bite{node, m_opts.client->getEnv().getMap().getNode(node)};
 	m_sent[c] = SENT;
 	Json::Value payload;
 	payload["cell"] = list(c);
@@ -130,6 +132,7 @@ void Digging::swing(f32 dtime)
 	writer["indentation"] = "";
 	m_opts.client->sendUiEvent("dig.take", Json::writeString(writer, payload));
 	predict(c, t->cell);
+	return bite;
 }
 
 void Digging::predict(v3s32 c, s32 cell)
