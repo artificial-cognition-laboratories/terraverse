@@ -6,6 +6,7 @@
 #include "src/shared/map/block/mapnode.h"
 #include <SColor.h>
 #include <array>
+#include <string>
 #include <unordered_map>
 
 class ITextureSource;

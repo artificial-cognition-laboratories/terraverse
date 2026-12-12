@@ -10,7 +10,7 @@
 namespace {
 
 // Tuning: what's round the eye that the sky's taken from
-constexpr u32 SIZE = 256;            // texels a side
+constexpr u32 SIDE = 256;            // texels a side
 constexpr float HALF = 40.f * BS;    // scene units from the centre to its side (a texel's ~0.3 of a block)
 constexpr float DEEP = 120.f * BS;   // scene units over and under the centre a crown's counted
 
@@ -32,12 +32,12 @@ void Canopy::draw(v3f centre, const std::function<void(video::E_MATERIAL_TYPE)> 
 	if (m_type == video::EMT_INVALID) {
 		const u32 shader = m_shaders->getShader("canopy", {}, video::EMT_SOLID);
 		m_type = m_shaders->instanced(m_shaders->getShaderInfo(shader).material);
-		m_map = m_driver->addRenderTargetTexture(core::dimension2du(SIZE, SIZE), "canopy", video::ECF_R32F);
+		m_map = m_driver->addRenderTargetTexture(core::dimension2du(SIDE, SIDE), "canopy", video::ECF_R32F);
 		if (!m_map)
 			throw BaseException("canopy: the driver made no map to draw it in");
 	}
 	// (its texels held to a grid: moving, a crown's edge doesn't crawl)
-	const float texel = 2 * HALF / SIZE;
+	const float texel = 2 * HALF / SIDE;
 	const float cx = std::floor(centre.X / texel) * texel, cz = std::floor(centre.Z / texel) * texel;
 	m_driver->setRenderTarget(m_map, true, true, video::SColor(0, 0, 0, 0));
 	m_driver->setTransform(video::ETS_VIEW, core::matrix4());

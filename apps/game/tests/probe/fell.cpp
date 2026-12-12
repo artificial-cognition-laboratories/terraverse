@@ -3,6 +3,7 @@
 // first swing nor after the last of its trunk; fall as a machine with its crown, its stump left standing and its
 // crown gone from where it stood; go over on its hinge, lie still soon, and stay as it lies (sprint 156).
 #include "tests/probe/probe.h"
+#include "tests/unit/cpu_time.h"
 
 #include "src/server/app/server.h"
 #include "src/server/game/fell/fell.h"
@@ -18,7 +19,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <ctime>
 #include <memory>
 #include <set>
 
@@ -200,9 +200,7 @@ void fellProbe(Context &c)
 				if (r->done)
 					return;
 				r->clock += dtime;
-				timespec cpu;
-				clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu);
-				const double now = cpu.tv_sec * 1e3 + cpu.tv_nsec / 1e6;
+				const double now = threadCpuMs();
 				if (r->steps++ > 0) {
 					const double ms = now - r->last;
 					r->longest_ms = std::max(r->longest_ms, ms);
