@@ -87,6 +87,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-13 | 2/4 = 50% (12-12 12:19 to 12-13 21:14: 2 pushes green; 2 master dispatches red: last night's d8c73202b, and tonight's 49163190201 of 05bc8eee1, where **linux and windows went green** (the four fixes hold) and only macOS Shell (GL 2.1, asked) and mods (tools, vehicles unbumped; arms, commands refused by the registry's intermittent 500s) are red) | 1.9 min (2 pushes) | push fast 0.6, hot 1.9; master release linux 13.9 (engine 6.7, tests 3.2, package 2.1), windows 12.5 (configure 0.7, engine 4.6, tests 3.6, package 2.4), macos 6.8 to Shell | none | 0/0 (no release since v0.1.32, 9 Dec) | 90 (6 runs over 1.4 days) |
 | 2026-12-12 | 2/3 = 67% (12-10 21:40 to 12-12 21:37: 2 pushes green; my master dispatch 49025707968 of d8c73202b red: Windows compile (3 breaks), macOS link (Reverb), mods unbumped; Windows and macOS build fixed in b66cfbfec, 01b5d6771, proven on branch 49027557715) | 1.9 min (2 pushes) | push fast 0.6, hot 1.9; release linux 18.9 (master, sound assets new to sccache), branch proof linux 13.3 (engine 6.1, tests 3.3, package 2.2), windows 15.2 (engine 6.2, tests 4.4, package 2.3); packages +1.8 MB each (sound) | none | 0/0 (no release since v0.1.32) | 122 (6 runs; ~85 of it tonight's master dispatch and branch proof, ~30 run 11's branch proof) |
 | 2026-12-10 | 0/0 (12-09 21:30 to 12-10 21:40: no master run; the 2 developer commits of 12-09 23:43 are local, unpushed; the latest of each workflow on master green) | not measured (no push; last 1.8) | my branch proof 48648773524: linux 12.4 (unit tests 2.9, package 2.2), windows 13.1 (engine 4.8, unit tests 3.5, package 2.3), macos 5.3; sccache 1204/1 linux, 1080/1 windows | none | 0/0 (no release since v0.1.32) | 31 (1 run, my branch proof) |
 | 2026-12-09 | 3/3 = 100% (12-09 03:21 to 21:30: v0.1.32's notes push and release, my push) | 1.8 min (2 pushes) | push fast 0.5, hot 1.8; release linux 10.8, windows 18.1 (engine 8.6 of it: 204 sccache misses after sprint 151; unit tests 4.5), macos 9.5 (v0.1.32); my branch proofs linux 11.4/11.1, windows 13.2/10.4 (engine 3.1, tests 2.6, package 2.5), macos 7.2/5.2 | none | 1/1 (v0.1.32 first try; action-gh-release@v3's first publish, green) | 104 (5 runs; ~60 of it my branch proofs) |
@@ -229,14 +230,20 @@ kind's median (the API doesn't say whether caches hit).
      it, the milestone floor is ~10.5 min warm and this milestone should close as "not worth it".
 
 ## Open
+- (2026-12-13) **The ArcLabs registry answers 500 intermittently**: GET .../api/terrafirma/registry/npm/-/@terraverse/<mod>
+  gave 500 on ~1 in 4 requests tonight, any package (curl, 16 tries), and `terra publish --dry-run` "Internal server error".
+  Tonight's mods job lost arms and commands to it (both fine 12-12). ArcLabs' backend, not CI; no retries added (charter).
+  A tag would fail the same way. Raised for the developer (Questions, 12-13).
+- (2026-12-13) **The release control looks lost**: axon shows its 9 Dec 03:00 run "running" for 4+ days; no release
+  since v0.1.32. So nobody bumps tools and vehicles, and master's release stays red on mods. Raised.
 - (2026-12-12) **macOS "Shell" step red since sprint 153** (2f1129112): planet_lit_shader uses `uint` (GLSL 1.30+), and
   the macOS client runs on the legacy GL 2.1 driver, so the page never loads. Not a CI bug and not flaky: the
   developer said rendering won't wait for macOS (11-30; memory: GL 4.3+ fair game). Asked (Questions, 12-12).
   macOS doesn't hold publish. Its build, link, unit tests and smoke boot are green again (branch 49027557715).
 - (2026-12-12) **Unbumped mods on master**: @terraverse/tools 0.1.0 and @terraverse/vehicles 0.2.0 changed since
   published, so a release's `mods` job fails "bump" until the release control bumps them (its charter does).
-- (2026-12-12) Master's latest *release* run is d8c73202b's red one; fixes are on master since 01b5d6771 but no
-  release has run there since. The next release (or dispatch) shows it.
+- (2026-12-12, closed 12-13) Master's release proven on 05bc8eee1 (49163190201): linux and windows green, macOS
+  builds, tests and boots; only its Shell step and mods are red, both above.
 - (2026-12-06) The 29-min Windows job of 12-05 was one sample: v0.1.29's was 14.9 min, linux 12.4. Closed; watch.
 - Ubuntu's apt mirrors: slow all evening 2026-12-07 for the launcher's webkit set (~53 MB, 14.0, 12.3 min). 2026-12-09:
   release/linux's apt 19 s, fine. Only act if it recurs (cache the .debs, or a container image; measure first).
@@ -279,6 +286,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-13: No commits since last run. Dispatched master's release (49163190201) to prove last night's four fixes: linux (13.9 min) and windows (12.5) green, macOS green to its Shell step (GL 2.1, asked). Mods red: tools and vehicles unbumped (release control's, which looks lost since 9 Dec) and the ArcLabs registry answering 500 on ~1 in 4 requests (arms, commands). Nothing of mine landed; nothing in CI to fix. Next: the developer's answers (macOS Shell, zstd, registry, release control); then close milestone 8.
 - 2026-12-12: Master green on pushes; my master dispatch of d8c73202b (to prove run 11's deps-linux.sh, landed unannounced) found 4 platform breaks from sprints 163-169: Windows compile x3 (01b5d6771), macOS link of audio::Reverb without EFX (b66cfbfec); branch 49027557715 Linux and Windows green, macOS builds but its Shell step fails on GL 2.1 vs `uint` (asked). Made `bun ci:linux` actually match the runner (CMake 3.31.6, IPv6 network; 621616368): green on master, 23 min cold, 6 warm. Mods unbumped (release control's). Next: zstd and macOS Shell answers; else close milestone 8.
 - 2026-12-11: Run cut off by the account's weekly usage limit after its branch proof (48875396327, green); its deps-linux.sh and ci:linux reached master inside the developer's d8c73202b. No notes written that night.
 - 2026-12-10: Master green (no master run in the window; the developer's two 12-09 commits unpushed). Milestone 8: measured where Windows' last minutes go. Package = zstd -19 (a download-size trade, asked the developer); ctest side by side tried on branch 48648773524 and slower on Windows (planets made once per runner, see Tried), reverted. Nothing landed. Next: the developer's zstd answer, else close milestone 8.
@@ -298,10 +306,15 @@ Over the next few sessions we want to get everything setup properly to allow mac
 - 2026-11-26: Master green on arrival (4/5 = 80%). macOS: Chromium's loop now pumped from the engine's frames, CefAppProtocol on SDL's NSApplication, bundle id for the helpers' rendezvous; the client runs on macOS and renders the menu (first screenshot). The page doesn't paint yet. Green rate 60% → 80%.
 - 2026-11-25: Master green on arrival (v0.1.12's Windows red was fixed upstream). macOS milestone: Chromium's framework now loads in the client from `Frameworks/`, with 5 helper apps; the shell refuses one step later, at the message loop. The macOS job checks it (new "Shell" step). Branch run 45701234394. Green rate 50% → 60%.
 - 2026-11-24: Master red on both workflows from outside CI: the launcher's ProfileMenu missed Panel's new `remembered` prop (UI typecheck), terra's running/ test asserted POSIX modes on Windows. Fixed in 5cc38760 (launcher run 45487045883 green); that release run then showed a third break, terragen's tests on Windows (7f04a5ae put $ENV{APPDATA}'s backslashes into a C string), fixed in a CMake string(REPLACE); release run 45490107989 green on every job. Lesson: read a run's job list before writing it down as green. No macOS progress tonight (short session). Green rate 88% → 50% over the window.
-- 2026-11-21: Official mods publish with each release (milestone 0, the developer's direction): terra reads TERRA_TOKEN (556ceb2b), publish-mods.ts and the mods job, which publish needs (91e750e4); a changed, unbumped mod fails a tag. macOS moved into release.yml, non-publishing (38b395f5), macos.yml gone. ci:status miscounted superseded cancels (a07919e6). Branch runs 44949973289 and 44950944032 green on every platform, packages within 2 KB of master's. Milestone 1 held (green streak 7). Green rate 33% to 88%.
 ## Questions for the developer
 
 (Append questions here; the developer answers inline.)
+
+- **2026-12-13, three things only you can move.** (1) The ArcLabs registry (axon-api on Cloud Run) answers 500 on about
+  1 in 4 package reads; a tag's mods job would fail on it. Someone on the arclabs side should look at its logs.
+  (2) The release control's 9 Dec run still shows "running" in axon: no release since v0.1.32, and tools 0.1.0 and
+  vehicles 0.2.0 sit unbumped, so master's release is red on mods until it runs again. (3) The 12-12 macOS Shell
+  and 12-10 zstd questions below are still open.
 
 - **2026-12-12, the macOS Shell step.** Since sprint 153 the planet shader uses `uint`, which macOS's GL 2.1 driver
   can't compile, so release.yml's macOS "Shell" step (does the client paint its menu) fails every run. It doesn't hold
