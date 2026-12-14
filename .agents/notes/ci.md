@@ -87,6 +87,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-14 | 1/2 = 50% (12-13 21:15 to 12-14 21:25: the push of 7a8f7df1c (sprint 170, grass) green; my master dispatch 49391587297 of it red: linux Unit tests (TestFarFormat, TestFarLevels: sprint 170's flora changed far tiles, red by design until its FAR_FORMAT/TF bump, per its plan) and mods (tools, vehicles unbumped); windows green; macOS never got a runner (GitHub arm64 capacity, cancelled at 15 min), rerun) | 2.1 min (1 push) | push fast 0.5, hot 2.0; release linux 18.4 (engine 14.9: sprint 170 touched serialization.h and mapblock.h, sccache mostly missed), windows 21.9 (engine 12.4, tests 4.5, package 2.6) | none (the engine near-cold by header churn, not cache loss) | 0/0 (no release since v0.1.32, 9 Dec) | 43 (2 runs; the macOS job billed nothing, it never got a runner, twice) |
 | 2026-12-13 | 2/4 = 50% (12-12 12:19 to 12-13 21:14: 2 pushes green; 2 master dispatches red: last night's d8c73202b, and tonight's 49163190201 of 05bc8eee1, where **linux and windows went green** (the four fixes hold) and only macOS Shell (GL 2.1, asked) and mods (tools, vehicles unbumped; arms, commands refused by the registry's intermittent 500s) are red) | 1.9 min (2 pushes) | push fast 0.6, hot 1.9; master release linux 13.9 (engine 6.7, tests 3.2, package 2.1), windows 12.5 (configure 0.7, engine 4.6, tests 3.6, package 2.4), macos 6.8 to Shell | none | 0/0 (no release since v0.1.32, 9 Dec) | 90 (6 runs over 1.4 days) |
 | 2026-12-12 | 2/3 = 67% (12-10 21:40 to 12-12 21:37: 2 pushes green; my master dispatch 49025707968 of d8c73202b red: Windows compile (3 breaks), macOS link (Reverb), mods unbumped; Windows and macOS build fixed in b66cfbfec, 01b5d6771, proven on branch 49027557715) | 1.9 min (2 pushes) | push fast 0.6, hot 1.9; release linux 18.9 (master, sound assets new to sccache), branch proof linux 13.3 (engine 6.1, tests 3.3, package 2.2), windows 15.2 (engine 6.2, tests 4.4, package 2.3); packages +1.8 MB each (sound) | none | 0/0 (no release since v0.1.32) | 122 (6 runs; ~85 of it tonight's master dispatch and branch proof, ~30 run 11's branch proof) |
 | 2026-12-10 | 0/0 (12-09 21:30 to 12-10 21:40: no master run; the 2 developer commits of 12-09 23:43 are local, unpushed; the latest of each workflow on master green) | not measured (no push; last 1.8) | my branch proof 48648773524: linux 12.4 (unit tests 2.9, package 2.2), windows 13.1 (engine 4.8, unit tests 3.5, package 2.3), macos 5.3; sccache 1204/1 linux, 1080/1 windows | none | 0/0 (no release since v0.1.32) | 31 (1 run, my branch proof) |
@@ -230,6 +231,16 @@ kind's median (the API doesn't say whether caches hit).
      it, the milestone floor is ~10.5 min warm and this milestone should close as "not worth it".
 
 ## Open
+- (2026-12-14) **Sprint 170 (grass, 7a8f7df1c) reds the release's Linux Unit tests**: TestFarFormat (tiles changed, the pin
+  0x212f95ab91b64a14 at FAR_FORMAT 7 moved) and TestFarLevels (one patch 0.071 off its finest, limit 0.05). Reproduced
+  locally. Its plan (`.agents/planning/sprint-170-grass.md`, "Far tests, red from the flora changes, to settle at the bump")
+  owns both: they settle with the sprint's batched FAR_FORMAT/TF bump. Not flaky and not CI's, so not skipped. Windows
+  builds and tests sprint 170 green. A release dispatched before that bump goes red here.
+- (2026-12-14) **macOS arm64 runners unavailable**: release 49391587297's macOS job was never picked up ("not acquired by
+  Runner of type hosted even after multiple attempts", GitHub's capacity note), cancelled at 15 min, twice (attempt 2
+  too). So sprint 170's macOS build is unproven. If it recurs, consider macos-14 (also arm64) for the non-publishing
+  job; measure first. Closed: **the registry's 500s** (0 of 80 reads failed tonight; publish-mods --dry-run clean but
+  tools and vehicles' bumps; arms, new, would publish).
 - (2026-12-13) **The ArcLabs registry answers 500 intermittently**: GET .../api/terrafirma/registry/npm/-/@terraverse/<mod>
   gave 500 on ~1 in 4 requests tonight, any package (curl, 16 tries), and `terra publish --dry-run` "Internal server error".
   Tonight's mods job lost arms and commands to it (both fine 12-12). ArcLabs' backend, not CI; no retries added (charter).
@@ -286,6 +297,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-14: Master push of sprint 170 (7a8f7df1c) green (2.1 min). Dispatched master's release (49391587297) to check it on every platform: Windows green (21.9 min, engine 12.4: header churn); Linux Unit tests red on TestFarFormat and TestFarLevels, sprint 170's own known red until its FAR_FORMAT/TF bump (its plan says so), left for the bump; mods red only on tools/vehicles bumps (registry's 500s gone, 0/80); macOS never got a GitHub arm64 runner, twice. No CI change. Questions unanswered. Next: after sprint 170's bump, dispatch again; watch macOS capacity.
 - 2026-12-13: No commits since last run. Dispatched master's release (49163190201) to prove last night's four fixes: linux (13.9 min) and windows (12.5) green, macOS green to its Shell step (GL 2.1, asked). Mods red: tools and vehicles unbumped (release control's, which looks lost since 9 Dec) and the ArcLabs registry answering 500 on ~1 in 4 requests (arms, commands). Nothing of mine landed; nothing in CI to fix. Next: the developer's answers (macOS Shell, zstd, registry, release control); then close milestone 8.
 - 2026-12-12: Master green on pushes; my master dispatch of d8c73202b (to prove run 11's deps-linux.sh, landed unannounced) found 4 platform breaks from sprints 163-169: Windows compile x3 (01b5d6771), macOS link of audio::Reverb without EFX (b66cfbfec); branch 49027557715 Linux and Windows green, macOS builds but its Shell step fails on GL 2.1 vs `uint` (asked). Made `bun ci:linux` actually match the runner (CMake 3.31.6, IPv6 network; 621616368): green on master, 23 min cold, 6 warm. Mods unbumped (release control's). Next: zstd and macOS Shell answers; else close milestone 8.
 - 2026-12-11: Run cut off by the account's weekly usage limit after its branch proof (48875396327, green); its deps-linux.sh and ci:linux reached master inside the developer's d8c73202b. No notes written that night.
@@ -309,6 +321,10 @@ Over the next few sessions we want to get everything setup properly to allow mac
 ## Questions for the developer
 
 (Append questions here; the developer answers inline.)
+
+- **2026-12-14, nothing new to decide; still open:** tools and vehicles need bumps (the release control has shown its
+  9 Dec run "running" for 5 days, so nobody does), the macOS Shell step (12-12) and zstd (12-10). The registry's 500s
+  cleared on their own. Sprint 170's two red far tests are yours by plan, at its bump.
 
 - **2026-12-13, three things only you can move.** (1) The ArcLabs registry (axon-api on Cloud Run) answers 500 on about
   1 in 4 package reads; a tag's mods job would fail on it. Someone on the arclabs side should look at its logs.
