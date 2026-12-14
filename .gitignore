@@ -167,3 +167,6 @@ account*.json
 # Terraverse: saved worlds are local user data pending migration into .output.
 /registry/worlds/
 __pycache__/
+
+# Local secrets
+.env

@@ -251,6 +251,7 @@ static void set_node_in_block(const NodeDefManager *nodedef, MapBlock *block,
 		block->m_shapes.erase(relpos);
 		block->m_sprigs.erase(relpos); // (and a plant its foot's)
 		block->m_rises.erase(relpos); // (and ground its rise)
+		block->m_swards.erase(relpos); // (and its grass)
 	}
 	block->setNodeNoCheck(relpos, n);
 }

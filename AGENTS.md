@@ -591,42 +591,44 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 11 Dec 21:20. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 13 Dec 21:15. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
-- **ci** failed: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log (11 Dec 21:20)
+- **ci** needs-person: Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads (13 Dec 21:15)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 13 Dec 21:00 | ci | ✗ needs-person | 16m | Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads |
+| 12 Dec 21:00 | ci | ✗ needs-person | 39m | Master's release had 4 platform breaks from sprints 163-169 (3 Windows compile, 1 macOS link): fixed, branch-proven green; bun ci:linux now matches the runner (23 min cold, 6 warm). Needs the developer: macOS Shell step vs GL 2.1, and zstd; mods need a bump at release |
 | 11 Dec 21:00 | ci | ✗ failed | 20m | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log |
 | 10 Dec 21:00 | ci | ✗ needs-person | 39m | Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted |
 | 9 Dec 21:00 | ci | ✓ holds | 32m | Master 3/3 green, signal 1.8 min; last Node 20 action gone (msvc-dev-cmd → msvc-env.sh, proven twice: Windows 10.4 min, sccache 100%, packages within 1 KB) |
-| 9 Dec 03:00 | release | … running | 66h20 |  |
+| 9 Dec 03:00 | release | … running | 114h16 |  |
 | 8 Dec 21:00 | ci | ✗ failed | 6h44 | lost: the daemon that started it stopped before it ended |
 | 8 Dec 03:00 | release | ✓ holds | 1h23 | terraverse v0.1.31 (the far land, surveyed: sprint 149) and launcher v0.1.13 shipped; 2 fixes: TestFarCost on Windows, a terragen streams use-after-free behind intermittent slow-test segfaults |
 | 7 Dec 21:00 | ci | ✓ holds | 45m | Master 4/4 green; milestone 6 done (launcher.yml now scripts, proven twice, builds within 3 KB); push.yml off Node 20; signal 8.5 min only because a slow Ubuntu mirror held the launcher's apt 12 min |
 | 7 Dec 03:00 | release | ✓ holds | 28m | terraverse v0.1.30 (the far land at flying speed: sprints 147 and 148 committed and shipped); no fixes needed |
-| 6 Dec 21:00 | ci | ✓ holds | 1h13 | Master 3/3 green, signal 1.7 min; the release's steps are now scripts anyone runs (158 YAML lines out), proven warm on all 3 platforms, packages within 4 KB |
-| 6 Dec 03:00 | release | ✓ holds | 25m | terraverse v0.1.29 (the far land, stood up: sprint 146 committed and shipped) and site shipped; no fixes needed |
-| 5 Dec 21:00 | ci | ✓ holds | 10m | Master green (latest push and release); 4/5 = 80% (the red was v0.1.28's g++-12 compile, fixed upstream); libraries' hot tests now on every push in 1.8 min; signal 0.9 min, 108 runner min/day |
-| 5 Dec 03:00 | release | ✓ holds | 1h23 | terraverse v0.1.28 (ground at speed) shipped; one Linux compile fix; launcher and site unchanged |
 
-ci 4/7 held · release 4/4 held
+ci 2/7 held · release 2/2 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **failed**, 11 Dec 21:20: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log
+✗ **needs-person**, 13 Dec 21:15: Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads
 
-greenRate: 100 · signalMinutes: 1.8 · runnerMinutes: 31 · red: none
+greenRate: 50 · signalMinutes: 1.9 · runnerMinutes: 90 · red: release: macos Shell (GL 2.1 vs uint, asked the developer), release: mods Publish the official mods (tools, vehicles unbumped; registry 500s on arms, commands)
 
-Last session (10 Dec 21:39):
+Last session (13 Dec 21:15):
 
-> Nothing left to do, so I've stopped the wake-up timer. Tonight's CI run already finished and reported needs-person, waiting on the developer's call about the compression level in `.agents/notes/ci.md`.
+> I reported tonight as **needs-person**. Last night's four platform fixes work on master, but the master release run is still red on two things only a person can unblock.
+>
+> There were no commits since last run, so I started a non-publishing release on master (run 49163190201) to check those fixes. Linux and Windows passed, in 13.9 and 12.5 minutes. macOS built, passed its unit tests and booted headless, then failed its Shell step, because its GL 2.1 driver can't compile the planet shader. That has been the case since sprint 153, and the question is with the developer. Over the window 2 of 4 master runs were green (50%), the median time to signal was 1.9 minutes and runners used 90 minutes a day. I changed no CI code and committed and pushed only the notebook (c5763bc75).
+>
+> …
 
 ### release
 

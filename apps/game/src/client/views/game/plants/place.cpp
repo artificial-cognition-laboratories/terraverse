@@ -29,27 +29,26 @@ std::vector<Standing> Place::block(v3s16 bp, const std::vector<std::pair<v3s16, 
 	for (const auto &[rel, s] : plants) {
 		const v3s16 foot = bp * MAP_BLOCKSIZE + rel;
 		// its node in its block's mesh coordinates: an atlas's (on the planet), or the block's own
-		core::matrix4 node;
-		if (o.atlas) {
-			const std::optional<core::matrix4> f = frame(foot);
-			if (!f)
-				continue;
-			node = *f;
-		} else {
-			node.setScale(BS);
-			node.setTranslation(intToFloat(rel, BS));
-		}
+		const std::optional<core::matrix4> node = frame(bp, foot);
+		if (!node)
+			continue;
 		// (a tree's crown stands on its levelled node's face; a small plant on the ground as it's drawn)
 		const float floor = s.crown() ? 0 : floorOf(around, foot, s);
-		out.push_back(Standing{ bp, foot, s, lightOf(around, foot, s.crown() ? CROWN_UP : 1), node * standing(s, floor) });
+		out.push_back(Standing{ bp, foot, s, lightOf(around, foot, s.crown() ? CROWN_UP : 1), *node * standing(s, floor) });
 	}
 	return out;
 }
 
 // Its node's axes and corner on the planet, as its block's mesh is bent (AtlasView::frame, from the atlas itself:
-// it's shared between threads)
-std::optional<core::matrix4> Place::frame(v3s16 node) const
+// it's shared between threads); off one, its place in `bp`, the block it's drawn with
+std::optional<core::matrix4> Place::frame(v3s16 drawn_with, v3s16 node) const
 {
+	if (!o.atlas) {
+		core::matrix4 m;
+		m.setScale(BS);
+		m.setTranslation(intToFloat(node - drawn_with * MAP_BLOCKSIZE, BS));
+		return m;
+	}
 	const v3s16 bp = getNodeBlockPos(node);
 	const std::optional<planet::Atlas::BlockChart> c = o.atlas->blockChart({ bp.X, bp.Y, bp.Z });
 	if (!c)
@@ -91,21 +90,24 @@ video::SColor Place::lightOf(const blocks::Around &around, v3s16 foot, int up) c
 float Place::floorOf(const blocks::Around &around, v3s16 foot, const sprig::Sprig &s) const
 {
 	float floor = s.rise() / 16.f;
-	const v3s16 under = foot - v3s16(0, 1, 0);
-	// as Map::groundTop, from what's held
-	std::optional<ground::Top> top;
-	if (!around.shape(under) && !around.shape(foot)) {
-		const auto get = [&](v3s16 q) { return ground::seen(around.node(q), around.shape(q)); };
-		const auto cube = [&](v3s16 q) { return o.atlas && o.atlas->cut({ q.X, q.Y, q.Z }).has_value(); };
-		const auto rise = [&](v3s16 q) { return around.rise(q); };
-		top = ground::Ground(*o.ndef).top(get, cube, rise, under);
-	}
+	const std::optional<ground::Top> top = this->top(around, foot - v3s16(0, 1, 0));
 	if (top && top->below == 0) {
 		floor = 1e9f;
 		for (const auto &at : UNDER)
 			floor = std::min(floor, top->height(at[0], at[1]) - 1);
 	}
 	return floor - SUNK;
+}
+
+// as Map::groundTop, from what's held
+std::optional<ground::Top> Place::top(const blocks::Around &around, v3s16 under) const
+{
+	if (around.shape(under) || around.shape(under + v3s16(0, 1, 0)))
+		return std::nullopt;
+	const auto get = [&](v3s16 q) { return ground::seen(around.node(q), around.shape(q)); };
+	const auto cube = [&](v3s16 q) { return o.atlas && o.atlas->cut({ q.X, q.Y, q.Z }).has_value(); };
+	const auto rise = [&](v3s16 q) { return around.rise(q); };
+	return ground::Ground(*o.ndef).top(get, cube, rise, under);
 }
 
 core::matrix4 standing(const sprig::Sprig &s, float floor)

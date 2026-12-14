@@ -7,6 +7,7 @@
 #include <map>
 #include "library/geometry/shape/shape.h"
 #include "library/life/sprig/sprig.h"
+#include "library/life/sward/sward.h"
 #include <mutex>
 #include "src/shared/platform/network/networkprotocol.h"
 #include "library/base/irr_v3d.h"
@@ -49,6 +50,8 @@ struct BlockMakeData {
 	std::map<v3s16, sprig::Sprig> sprigs;
 	// Terraverse: where its natural ground stands in each column's top block (sprint 128: ground::Rises)
 	std::vector<std::pair<v3s16, int>> rises;
+	// Terraverse: the grass on its ground, by the ground node (sprint 170: sward::Swards)
+	std::map<v3s16, sward::Sward> swards;
 
 	BlockMakeData() = default;
 

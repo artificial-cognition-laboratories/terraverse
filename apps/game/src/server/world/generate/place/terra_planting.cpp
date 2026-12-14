@@ -62,6 +62,19 @@ void Planting::plant(BlockMakeData &data, MMVManip &vm, v3s16 lo, v3s16 hi)
 	data.rises.erase(std::remove_if(data.rises.begin(), data.rises.end(), [&](const auto &r) {
 		return o.ndef->get(vm.getNodeNoExNoEmerge(r.first + v3s16(0, 1, 0))).walkable;
 	}), data.rises.end());
+	grass(data, lo, hi);
+}
+
+void Planting::grass(BlockMakeData &data, v3s16 lo, v3s16 hi)
+{
+	for (s16 z = lo.Z; z <= hi.Z; z++)
+		for (s16 x = lo.X; x <= hi.X; x++) {
+			const Foot &foot = footAt(x, z, true);
+			if (!foot.grass || foot.height < lo.Y || foot.height > hi.Y)
+				continue;
+			data.swards[v3s16(x, foot.height, z)] = { foot.seed, foot.grass->id, foot.grass->height, foot.grass->density,
+				sward::State::Standing };
+		}
 }
 
 int Planting::downhill(s16 x, s16 z, bool mirror, v3s16 lo, v3s16 hi)
@@ -89,12 +102,13 @@ int Planting::downhill(s16 x, s16 z, bool mirror, v3s16 lo, v3s16 hi)
 const Planting::Foot &Planting::footAt(s16 x, s16 z, bool own)
 {
 	const u32 key = ((u32)(u16)x << 16) | (u16)z;
-	if (const auto found = m_feet.find(key); found != m_feet.end())
+	// (one read past an earlier chunk, a tree spot, wasn't grassed: read again as its own, the same whatever came first)
+	if (const auto found = m_feet.find(key); found != m_feet.end() && (!own || found->second.grassed))
 		return found->second;
 	if (m_feet.size() > FEET_KEPT)
 		m_feet.clear();
 	Foot &out = m_feet[key];
-	out = { false, 0, 0, nullptr, 0, std::nullopt };
+	out = { false, 0, 0, nullptr, 0, std::nullopt, own, std::nullopt };
 	const std::optional<Land> land = o.land(x, z, own);
 	if (!land)
 		return out;
@@ -106,7 +120,10 @@ const Planting::Foot &Planting::footAt(s16 x, s16 z, bool own)
 		return out;
 	out.forest = &land->forest;
 	out.seed = land->world.code().seed_hash;
-	out.standing = standing(land->forest, c, land->world.cover(c.at, c.ground), land->x, land->z);
+	const terragen::Cover cover = land->world.cover(c.at, c.ground);
+	out.standing = standing(land->forest, c, cover, land->x, land->z);
+	if (own)
+		out.grass = sward(land->forest, c, cover, land->x, land->z);
 	return out;
 }
 

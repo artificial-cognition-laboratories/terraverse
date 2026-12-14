@@ -243,6 +243,11 @@ void MapBlock::copyFrom(const VoxelManipulator &src)
 	m_rises.each([&](v3s16 rel, int) {
 		risen.emplace_back(rel, getNodeNoCheck(rel).getContent());
 	});
+	// and grass its ground's
+	std::vector<std::pair<v3s16, content_t>> grassed;
+	m_swards.each([&](v3s16 rel, const sward::Sward &) {
+		grassed.emplace_back(rel, getNodeNoCheck(rel).getContent());
+	});
 	// Copy from VoxelManipulator to data
 	src.copyTo(data, data_area, v3s16(0,0,0),
 			getPosRelative(), data_size);
@@ -255,6 +260,9 @@ void MapBlock::copyFrom(const VoxelManipulator &src)
 	for (const auto &[rel, was] : risen)
 		if (getNodeNoCheck(rel).getContent() != was)
 			m_rises.erase(rel);
+	for (const auto &[rel, was] : grassed)
+		if (getNodeNoCheck(rel).getContent() != was)
+			m_swards.erase(rel);
 	tryShrinkNodes();
 }
 
@@ -494,6 +502,8 @@ void MapBlock::serialize(std::ostream &os_compressed, u8 version, bool disk, int
 		m_sprigs.serialize(os);
 	if (version >= 33)
 		m_rises.serialize(os);
+	if (version >= 35)
+		m_swards.serialize(os);
 
 	/*
 		Data that goes to disk, but not the network
@@ -611,6 +621,8 @@ void MapBlock::deSerializeUncompressed(std::istream &is, u8 version, bool disk)
 		m_sprigs.deSerialize(is);
 	if (version >= 33)
 		m_rises.deSerialize(is);
+	if (version >= 35)
+		m_swards.deSerialize(is);
 
 	/*
 		Data that is only on disk
@@ -664,6 +676,7 @@ void MapBlock::takeContents(MapBlock &decoded)
 	std::swap(m_fills, decoded.m_fills);
 	std::swap(m_sprigs, decoded.m_sprigs);
 	std::swap(m_rises, decoded.m_rises);
+	std::swap(m_swards, decoded.m_swards);
 }
 
 void MapBlock::deSerializeNetworkSpecific(std::istream &is)

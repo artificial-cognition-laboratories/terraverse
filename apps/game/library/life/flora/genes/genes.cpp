@@ -54,6 +54,8 @@ const GeneInfo GENES[(int)Gene::Count] = {
 	{ "fruit", "Fruiting", "Fruit", 0, ONE, 0, false },
 	{ "berry", "Fruit size (m)", "Fruit", R(4), R(60), R(10), false },
 	{ "hang", "Hanging … held up", "Fruit", -ONE, ONE, -ONE, false },
+	{ "spike", "Open spray … dense spike", "Grass heads", 0, ONE, HALF, false },
+	{ "awns", "Awns (of the head)", "Grass heads", 0, toFix(3), 0, false },
 };
 
 } // namespace flora

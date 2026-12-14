@@ -26,6 +26,10 @@ struct Row
 	bool stores, evergreen;
 	uint32_t leaf[2];
 	Cover cover = {};
+	// a grass that grows as a sward (sprint 170): not a plant at a column but the ground's own stand, a record on
+	// each node it covers (terra::sward), drawn as tufts; its genes say what a tuft is (flora::tuft)
+	bool sward = false;
+	bool wet_feet = false; // it grows only where its roots stand in water: a bank (Lineage::wet_feet)
 };
 const std::vector<Row> &rows();
 

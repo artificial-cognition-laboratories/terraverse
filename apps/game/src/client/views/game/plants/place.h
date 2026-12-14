@@ -5,6 +5,7 @@
 
 #include "src/client/world/blocks/around.h"
 #include "src/client/views/game/plants/standing.h"
+#include "src/server/world/run/ground/ground.h"
 #include <vector>
 
 class NodeDefManager;
@@ -35,10 +36,17 @@ public:
 	// Its plants (each its foot in the block, and its sprig) as they stand; none where one's on an atlas's seam
 	std::vector<Standing> block(v3s16 bp, const std::vector<std::pair<v3s16, sprig::Sprig>> &plants, const blocks::Around &around) const;
 
+	// What else stands on the ground reads as a plant does (a grass's tufts, sward::Lay, sprint 170):
+	// A node's axes and corner on the planet, as its block's mesh is bent (none: on an atlas's seam); off a planet,
+	// its place in its block, BS a node
+	std::optional<core::matrix4> frame(v3s16 bp, v3s16 node) const;
+	// The brightest of a few nodes up from `foot`, `up` nodes at most: as an object's light, encoded
+	video::SColor lightOf(const blocks::Around &around, v3s16 foot, int up) const;
+	// The ground as it's drawn on the node `under`, where it's natural ground smoothed (none: cut, or a whole block)
+	std::optional<ground::Top> top(const blocks::Around &around, v3s16 under) const;
+
 private:
 	Opts o;
-	std::optional<core::matrix4> frame(v3s16 foot) const;
-	video::SColor lightOf(const blocks::Around &around, v3s16 foot, int up) const;
 	float floorOf(const blocks::Around &around, v3s16 foot, const sprig::Sprig &s) const;
 };
 

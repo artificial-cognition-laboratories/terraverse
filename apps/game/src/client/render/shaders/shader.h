@@ -248,6 +248,9 @@ struct ShaderFeatures {
 	/// Terraverse: lit as leaves are (lighting.glsl, FOLIAGE): thin and translucent, the star through them from behind
 	/// and wrapped round their sides (sprint 160).
 	bool foliage = false;
+	/// Terraverse: bent by the wind from its foot up, its tips most (USE_SWAY, with instancing: a grass's tufts,
+	/// sprint 170): each vertex by how high it stands over its instance's foot, in the mesh's own units (blocks).
+	bool sway = false;
 
 	void setConstants(ShaderConstants &consts) const;
 };

@@ -986,6 +986,8 @@ void ShaderFeatures::setConstants(ShaderConstants &consts) const
 		consts["USE_PLANT_BONES"] = 1;
 	if (foliage)
 		consts["FOLIAGE"] = 1;
+	if (sway)
+		consts["USE_SWAY"] = 1;
 	if (skinning) {
 		const auto max_joints = RenderingEngine::get_video_driver()->getMaxJointTransforms();
 		if (max_joints > 0) {

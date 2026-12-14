@@ -22,6 +22,7 @@ namespace breaking { class View; }
 namespace far { class View; }
 namespace liquids { class Layer; }
 namespace plants { class View; }
+namespace sward { class View; }
 namespace planetarium { class Sky; }
 namespace shell { class Inspectors; }
 
@@ -111,6 +112,7 @@ private:
 	irr_ptr<far::View> m_far;          // the horizon, on a terra world
 	irr_ptr<liquids::Layer> m_liquids; // liquid in the world's open space (sprint 81)
 	irr_ptr<plants::View> m_plants;    // trees' crowns, drawn on their own (sprint 130)
+	irr_ptr<sward::View> m_grass;      // the ground's grass, as tufts (sprint 170): after m_plants, whose catalogue it draws from
 	irr_ptr<breaking::View> m_breaking; // what strikes knock off, thrown as chips (sprint 155)
 	int m_far_body = 0;                // the atlas body the far view draws
 

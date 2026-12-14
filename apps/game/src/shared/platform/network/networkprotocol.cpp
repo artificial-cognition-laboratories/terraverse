@@ -246,9 +246,12 @@
 	PROTOCOL VERSION 120 (Terraverse)
 		A node's definition carries its sound facts (sprint 163: how its matter's held, its grain, density
 		and hardness, derived by the server) in place of its three sound specs. Only 120 is accepted on either side.
+	PROTOCOL VERSION 121 (Terraverse)
+		Grass (sprint 170): map blocks carry swards (serialization 35), the grass each node of ground keeps.
+		Only 121 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 120;
+const u16 LATEST_PROTOCOL_VERSION = 121;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

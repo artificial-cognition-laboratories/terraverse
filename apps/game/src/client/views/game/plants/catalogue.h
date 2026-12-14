@@ -54,7 +54,9 @@ public:
 	explicit Catalogue(Opts o);
 	~Catalogue();
 
-	enum class Kind : u8 { Crown, Whole };
+	// a tree's crown, a small plant whole, or one tuft of a grass's sward (sprint 170: flora::tuft; the plant's id its
+	// sward's, which of a few tufts its seed)
+	enum class Kind : u8 { Crown, Whole, Tuft };
 	// What the worker makes: a plant's quads, its colours (the quads say only which part each is) and its bones
 	struct Made
 	{
@@ -106,6 +108,7 @@ private:
 	irr_ptr<scene::SMesh> meshOf(const Made &made) const;
 	scene::IMesh *nearest(u32 forest, u32 id, Kind kind, s32 grain);
 	Made build(u32 forest, u32 id, Kind kind, s32 grain);
+	static Made boxed(Made made);
 	const flora::Forest &forestOf(u32 seed);
 
 	video::SMaterial m_material;

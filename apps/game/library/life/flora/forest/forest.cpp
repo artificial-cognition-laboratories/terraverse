@@ -3,6 +3,7 @@
 
 #include "library/life/flora/forest/forest.h"
 #include "library/life/flora/common/maths.h"
+#include "library/life/flora/genes/presets.h"
 #include "library/life/flora/grow/grow.h"
 #include <algorithm>
 #include <stdexcept>
@@ -12,8 +13,10 @@ namespace flora {
 
 namespace {
 
-// a lineage's layer by its height where it does best (Forest::Layer), the tallest first
+// a lineage's layer by its height where it does best (Forest::Layer), the tallest first (the sward's isn't by height)
 const fix LAYER_FROM[] = { toFix(10), toFix(3), R(50), 0 };
+constexpr int BY_HEIGHT = (int)Forest::Layer::Sward;
+static_assert(sizeof(LAYER_FROM) / sizeof(LAYER_FROM[0]) == BY_HEIGHT, "a height for each layer but the sward");
 /*
 	A community: over a region one or two lineages hold the ground (where its region field is high a lineage is
 	dominant, cubed so few are at once), and within it, clumps of the rest (a parent seeds round itself). A lineage
@@ -23,7 +26,8 @@ struct Scales
 {
 	int32_t region, clump; // blocks across
 };
-const Scales SCALES[] = { { 1024, 24 }, { 768, 16 }, { 512, 10 }, { 384, 8 } }; // by layer
+const Scales SCALES[] = { { 1024, 24 }, { 768, 16 }, { 512, 10 }, { 384, 8 }, { 256, 6 } }; // by layer
+static_assert(sizeof(SCALES) / sizeof(SCALES[0]) == (size_t)Forest::Layer::Count, "a scale for each layer");
 /*
 	A spot's weights: how well a lineage does there against the best that does (to the FIT_POWER: where few do well they
 	win), how much its region's community holds it (to the REGION_POWER: a region of a kilometre or so has its dozen,
@@ -112,13 +116,14 @@ Forest::Forest(uint32_t world_seed) : m_seed(world_seed)
 		const Lineage &l = m_lineages[i];
 		if (l.cover.on)
 			continue; // (covers are the ground's, not a plant's)
-		m_layers[(size_t)layerOf(l.genes[(int)Gene::Height])].push_back((int)i);
+		const Layer layer = preset::rows()[(size_t)l.preset].sward ? Layer::Sward : layerOf(l.genes[(int)Gene::Height]);
+		m_layers[(size_t)layer].push_back((int)i);
 	}
 }
 
 Forest::Layer Forest::layerOf(fix height)
 {
-	for (int k = 0; k < (int)Layer::Count; k++)
+	for (int k = 0; k < BY_HEIGHT; k++)
 		if (height >= LAYER_FROM[k])
 			return (Layer)k;
 	return Layer::Herb;
@@ -217,9 +222,10 @@ Forest::Fits Forest::fitting(Layer layer, const Site &site, const std::array<fix
 	std::array<int32_t, 3> patch;
 	for (int k = 0; k < 3; k++)
 		patch[k] = floorInt(where[k] * PATCHES);
-	// (7 bits each patch's axis, −33..33 made 31..97; 2 the layer)
-	const uint64_t key = (uint64_t)(idOf(0, site, 0) >> INDIVIDUAL_BITS) << 23 | (uint64_t)(patch[0] + 64) << 16 | (uint64_t)(patch[1] + 64) << 9 |
-			(uint64_t)(patch[2] + 64) << 2 | (uint64_t)layer;
+	// (7 bits each patch's axis, −33..33 made 31..97; 3 the layer)
+	static_assert((int)Layer::Count <= 8, "a layer in the key's three bits");
+	const uint64_t key = (uint64_t)(idOf(0, site, 0) >> INDIVIDUAL_BITS) << 24 | (uint64_t)(patch[0] + 64) << 17 | (uint64_t)(patch[1] + 64) << 10 |
+			(uint64_t)(patch[2] + 64) << 3 | (uint64_t)layer;
 	{
 		std::shared_lock<std::shared_mutex> hold(m_fits_lock);
 		if (const auto found = m_fits.find(key); found != m_fits.end())

@@ -8,6 +8,7 @@
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/base/serialization.h"
 #include "library/life/sprig/sprig.h"
+#include "library/life/sward/sward.h"
 #include <map>
 #include <set>
 #include <algorithm>
@@ -50,6 +51,10 @@ public:
 	void testContinentsDiffer();
 	void testLinesDescend();
 	void testSprigsKept(IGameDef *gamedef);
+	void testGrassesAreSwards();
+	void testClimatesChooseGrasses();
+	void testSwardsKept(IGameDef *gamedef);
+	void testTuftsFromGenes();
 };
 
 static TestFlora g_test_instance;
@@ -73,6 +78,10 @@ void TestFlora::runTests(IGameDef *gamedef)
 	TEST(testBodiesBendPlants);
 	TEST(testLeavesBendWhereTouched);
 	TEST(testSprigsKept, gamedef);
+	TEST(testGrassesAreSwards);
+	TEST(testClimatesChooseGrasses);
+	TEST(testSwardsKept, gamedef);
+	TEST(testTuftsFromGenes);
 }
 
 static const uint32_t WORLD = 0x7e22a;
@@ -164,6 +173,8 @@ void TestFlora::testEveryPresetGrows()
 	// each where it does best of a few places, standing on the ground
 	const Site places[] = { TEMPERATE, TAIGA, JUNGLE, DESERT, site(60, -15, 70) };
 	for (const Lineage &l : lineages(WORLD, (int)presets().size())) {
+		if (presets()[l.preset].group == std::string("Grasses"))
+			continue; // (a sward's: tufts, not a plant grown at a column; testTuftsFromGenes)
 		const Site *home = nullptr;
 		fix best = -1;
 		for (const Site &s : places)
@@ -329,7 +340,7 @@ void TestFlora::testMeshesFromGraphs()
 // gone the plant sways back to rest; nothing it does is ever not a number.
 void TestFlora::testBodiesBendPlants()
 {
-	for (const char *preset : { "shrub", "reed", "herb", "broadleaf" }) {
+	for (const char *preset : { "shrub", "grass", "herb", "broadleaf" }) {
 		const Grown g = grown(traits(of(preset), TEMPERATE), 1);
 		const std::vector<bones::Bone> all = bones::of(g.graph);
 		UASSERT(!all.empty());
@@ -419,9 +430,12 @@ void TestFlora::testWoodsAreCommunities()
 	// a wood is many species, some commoner, in clumps (sprint 140: the best fit always won, and a wood was one plant);
 	// the harsher the site, the fewer do well there, and the more one holds it
 	const Forest forest(WORLD);
+	// (three places on the planet: which lineages are homed near one is the world's luck, sprint 170)
+	const std::array<std::array<fix, 3>, 3> places{ { { ONE, 0, 0 }, { 0, ONE, 0 }, { 0, 0, -ONE } } };
 	const auto mixOf = [&](const Site &site) {
 		double distinct = 0, commonest = 0;
 		int windows = 0;
+		for (const std::array<fix, 3> &where : places)
 		for (int32_t wz = 0; wz < 6144; wz += 768)
 			for (int32_t wx = 0; wx < 6144; wx += 768) {
 				std::map<int, int> here;
@@ -429,9 +443,9 @@ void TestFlora::testWoodsAreCommunities()
 				for (int32_t z = wz; z < wz + 48; z += 4)
 					for (int32_t x = wx; x < wx + 48; x += 4) {
 						const uint32_t roll = (uint32_t)x * 73856093u ^ (uint32_t)z * 19349663u;
-						int l = forest.choose(Forest::Layer::Canopy, site, { { ONE, 0, 0 }, x, z, roll });
+						int l = forest.choose(Forest::Layer::Canopy, site, { where, x, z, roll });
 						if (l < 0)
-							l = forest.choose(Forest::Layer::Understory, site, { { ONE, 0, 0 }, x, z, roll });
+							l = forest.choose(Forest::Layer::Understory, site, { where, x, z, roll });
 						if (l < 0)
 							continue;
 						here[l]++;
@@ -583,5 +597,119 @@ void TestFlora::testCoarserIsNoLarger()
 		}
 		UASSERT(sides > 0);
 		UASSERT(std::fabs(past / sides) < 0.25); // (nor smaller)
+	}
+}
+
+static bool grassy(const Lineage &l) { return presets()[l.preset].group == std::string("Grasses"); }
+
+// The grasses are the sward's (sprint 170): chosen there and nowhere else, and a temperate field always has one
+void TestFlora::testGrassesAreSwards()
+{
+	const Forest forest(WORLD);
+	int grassed = 0, spots = 0;
+	for (int32_t z = 0; z < 256; z += 4)
+		for (int32_t x = 0; x < 256; x += 4) {
+			const Forest::Spot spot{ { ONE, 0, 0 }, x, z, (uint32_t)x * 73856093u ^ (uint32_t)z * 19349663u };
+			spots++;
+			const int sward = forest.choose(Forest::Layer::Sward, TEMPERATE, spot);
+			if (sward >= 0) {
+				UASSERT(grassy(forest.all()[(size_t)sward]));
+				grassed++;
+			}
+			for (const Forest::Layer layer : { Forest::Layer::Canopy, Forest::Layer::Understory, Forest::Layer::Shrub, Forest::Layer::Herb }) {
+				const int l = forest.choose(layer, TEMPERATE, spot);
+				UASSERT(l < 0 || !grassy(forest.all()[(size_t)l]));
+			}
+		}
+	UASSERT(grassed == spots);
+	// (a grass is never a plant by its height: layerOf only ever gives the four that are)
+	UASSERT(Forest::layerOf(0) == Forest::Layer::Herb);
+}
+
+// The climate chooses the grass: spike and awned grasses where summers are dry, panicle and meadow grasses where it's
+// cool and moist, reeds on a bank (each preset counted by what's chosen over a field)
+void TestFlora::testClimatesChooseGrasses()
+{
+	const Forest forest(WORLD);
+	const auto counted = [&](const Site &site) {
+		std::map<std::string, int> out;
+		for (int32_t z = 0; z < 512; z += 4)
+			for (int32_t x = 0; x < 512; x += 4) {
+				const int l = forest.choose(Forest::Layer::Sward, site, { { ONE, 0, 0 }, x, z, (uint32_t)x * 73856093u ^ (uint32_t)z * 19349663u });
+				if (l >= 0)
+					out[presets()[forest.all()[(size_t)l].preset].id]++;
+			}
+		std::string said;
+		for (const auto &[id, n] : out)
+			said += " " + id + " " + std::to_string(n);
+		infostream << "flora grasses:" << said << std::endl;
+		return out;
+	};
+	Site steppe = site(25, -15, -60), moist = site(-5, 55), bank = site(10, 10);
+	bank.bank = true;
+	auto dry = counted(steppe), cool = counted(moist), wet = counted(bank);
+	UASSERT(dry["spike"] + dry["awned"] > dry["panicle"] + dry["reed"]);
+	UASSERT(cool["panicle"] + cool["meadow"] + cool["sedge"] > cool["spike"] + cool["awned"]);
+	UASSERT(wet["reed"] > 0);
+	UASSERT(dry["reed"] == 0 && cool["reed"] == 0); // (a reed's roots stand in water: only on a bank)
+	UASSERT(cool["spike"] + cool["awned"] == 0);     // (they rot in soaked ground)
+}
+
+// A block keeps its swards, on disk and sent, and lets one go when its ground node changes
+void TestFlora::testSwardsKept(IGameDef *gamedef)
+{
+	const sward::Sward s{ 0xdeadbeef, Forest::idOf(3, TEMPERATE, 5), 12, 200, sward::State::Standing };
+	for (bool disk : { true, false }) {
+		MapBlock block({}, gamedef);
+		block.setNodeNoCheck({ 2, 3, 4 }, MapNode(CONTENT_AIR));
+		block.m_swards.set({ 2, 3, 4 }, s);
+		std::stringstream ss(std::ios::binary | std::ios::in | std::ios::out);
+		block.serialize(ss, SER_FMT_VER_HIGHEST_WRITE, disk, -1);
+		MapBlock back({}, gamedef);
+		back.deSerialize(ss, SER_FMT_VER_HIGHEST_WRITE, disk);
+		const sward::Sward *got = back.m_swards.get({ 2, 3, 4 });
+		UASSERT(got && *got == s);
+		UASSERT(!back.m_swards.get({ 2, 3, 5 }));
+	}
+	MapBlock block({}, gamedef);
+	block.m_swards.set({ 1, 1, 1 }, s);
+	std::stringstream ss(std::ios::binary | std::ios::in | std::ios::out);
+	block.serialize(ss, 34, true, -1);
+	MapBlock back({}, gamedef);
+	back.deSerialize(ss, 34, true);
+	UASSERT(back.m_swards.empty());
+}
+
+// A grass's tuft (sprint 170): as tall as its traits say, standing on the ground round its foot, its heads its grain
+// where it heads; coarser, fewer quads; the same seed the same tuft; and the heads show the kind: a spike grass's head
+// is all fruit at its top, a panicle grass's spikelets hang below where its stem ends
+void TestFlora::testTuftsFromGenes()
+{
+	for (const char *preset : { "meadow", "spike", "awned", "panicle", "reed", "sedge" }) {
+		const Lineage l = of(preset);
+		Site s = TEMPERATE;
+		s.bank = true;
+		const Traits t = traits(l, s);
+		UASSERT(t.lives);
+		const float tall = (float)t.gene(Gene::Height) / ONE;
+		const mesh::Mesh fine = tuft::build(t, 7, 16), coarse = tuft::build(t, 7, 4), again = tuft::build(t, 7, 16);
+		UASSERT(!fine.quads.empty());
+		UASSERT(coarse.quads.size() < fine.quads.size());
+		UASSERT(again.quads.size() == fine.quads.size() && again.quads[0].corner == fine.quads[0].corner);
+		float top = 0, low = 1e9f, fruit = 0;
+		for (const mesh::Quad &q : fine.quads)
+			for (const auto &c : q.corner) {
+				for (const float v : c)
+					UASSERT(std::isfinite(v));
+				top = std::max(top, c[1]);
+				low = std::min(low, c[1]);
+				UASSERT(std::hypot(c[0], c[2]) < tall + 0.5f);
+				if (q.part == Part::Fruit)
+					fruit++;
+			}
+		infostream << "flora tuft: " << preset << " " << fine.quads.size() << " quads, " << coarse.quads.size() << " coarse, top " << top << " of " << tall << std::endl;
+		UASSERT(top <= tall + 2 / 16.f && top >= tall * 0.5f); // (within a voxel or two: a beam is a voxel across)
+		UASSERT(low >= -0.05f);
+		UASSERT(fruit > 0); // (every grass preset heads)
 	}
 }

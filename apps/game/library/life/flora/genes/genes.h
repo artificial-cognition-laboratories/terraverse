@@ -84,6 +84,9 @@ enum class Gene : uint8_t
 	Fruit,      // how freely it bears, 0..1: of its tips, the share with fruit
 	Berry,      // a fruit's size, blocks
 	Hang,       // −1 hanging under its tip (a berry, an apple) .. 1 held up over it (a grain's head)
+	// a grass's head (sprint 170): a sward's, drawn on its fertile stems
+	Spike,      // 0 an open spray of hanging spikelets (an oat's) .. 1 one dense spike (a wheat's)
+	Awns,       // bristles off its grains, of the head's length (a barley's long ones)
 	Count,
 };
 struct GeneInfo
@@ -129,6 +132,7 @@ struct Lineage
 	fix sodden;     // the most water: past it, it rots (over 1: never)
 	bool stores;    // it keeps water: a drought doesn't stunt it
 	bool evergreen; // it keeps its leaves whatever the year does
+	bool wet_feet = false; // it lives only where its roots stand in water: a bank (a reed's, sprint 170)
 	Colours colours;
 	// where it lives (sprint 140): its home, a point on the planet (a unit vector), and how far round it it's found
 	// (the same units: a chord); a descendant's home is near its parent's

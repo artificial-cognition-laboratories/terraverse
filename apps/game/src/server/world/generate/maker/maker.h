@@ -25,7 +25,7 @@ namespace planet { class Atlas; }
 	each block by its hash against the server's (natural::hashOf).
 
 	The same steps as the server's (ServerMap::initBlockMake, Mapgen::makeChunk, finishBlockMake):
-	a blank area, the chunk made, only its own blocks written, with their cut shapes, sprigs and
+	a blank area, the chunk made, only its own blocks written, with their cut shapes, sprigs, swards and
 	rises. check:client-land holds the two to the same bytes. One a thread: a generator isn't
 	shared.
 */

@@ -74,8 +74,23 @@ void main(void)
 	// Terraverse: placed by its instance (the world transform's the identity: mWorld* are the view's)
 	mat4 instanceWorld = mat4(inInstance0, inInstance1, inInstance2, inInstance3);
 	varOwn = ownOf((inInstance3.xyz + cameraOffset) / 10.0);
+	float above = skinPos.y; // (blocks over its foot, as made: USE_SWAY's)
 	skinPos = instanceWorld * skinPos;
 	skinNormal = (instanceWorld * vec4(skinNormal, 0.0)).xyz;
+#ifdef USE_SWAY
+	// Terraverse (sprint 170): a grass's tuft bent by the wind from its foot up, its tips most, all one way across
+	// the land (as the map's small plants are, nodes_shader); gusts roll over it and each tuft shivers in them
+	if (above > 0.0) {
+		vec3 at = skinPos.xyz + cameraOffset;
+		float t = animationTimer * 100.0; // seconds
+		float gust = 0.55 + 0.45 * sin(t * 0.4 - at.x * 0.006 - at.z * 0.003);
+		float shiver = sin(t * 2.1 + at.x * 0.05 + at.z * 0.03) + 0.4 * sin(t * 4.3 + at.x * 0.11 - at.z * 0.07);
+		float bend = pow(above, 1.5) * gust * 2.0; // BS
+		skinPos.x += bend * (1.0 + 0.5 * shiver);
+		skinPos.z += bend * 0.35 * sin(t * 1.7 + at.z * 0.05 - at.x * 0.02);
+		skinPos.y -= bend * bend * 0.02; // (a bent blade is no longer)
+	}
+#endif
 #endif
 
 #ifdef USE_ARRAY_TEXTURE

@@ -53,6 +53,10 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/gpu_draw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/riding.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/lay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/fields.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/gpu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/flight/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shots/shots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/boot/watch.cpp

@@ -25,5 +25,6 @@
 #include "library/life/flora/derive/beams.h"
 #include "library/life/flora/derive/mesh.h"
 #include "library/life/flora/derive/bones.h"
+#include "library/life/flora/derive/tuft.h"
 #include "library/life/flora/bend/bend.h"
 #include "library/life/flora/forest/forest.h"

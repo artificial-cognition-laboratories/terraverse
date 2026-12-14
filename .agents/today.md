@@ -1,15 +1,15 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 11 Dec 21:20. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 13 Dec 21:15. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✗ | ci | failed | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log | 11 Dec 21:20 |
+| ✗ | ci | needs-person | Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads | 13 Dec 21:15 |
 | … | release | running | terraverse v0.1.32 (the far land, kept: sprint 151 phases 1-3) shipped; 1 fix: a kept-land sweep race that aborted processes starting together after a rebuild | 9 Dec 03:00 |
 
 ## Needs you
 
-- **ci**: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log
+- **ci**: Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads
 
 ## Vitals
 
@@ -17,18 +17,18 @@ _Written by axon from `.agents/control` after every run, 11 Dec 21:20. Don't edi
 |---|---|---|---|---|
 | Test coverage | 85.6% | ▲ 0.4% better | apps/game/src/client 63.4% | 28 Nov 09:00 |
 | Errors | 15 | ▼ 3 better | apps/game/library/matter 4 | 28 Nov 09:00 |
-| Failing checks | 0 | · | .github/workflows 0 | 10 Dec 21:30 |
+| Failing checks | 50 | ▲ 50 worse | .github/workflows 50 | 13 Dec 21:15 |
 | Debt markers | 5 | ▼ 100 better | apps/game/src/client/app/shell/interface/src/game/inventory/CreativePanel.vue 1 | 28 Nov 14:16 |
-| Duration | 108s | ▼ 24s better | .github/workflows 108s | 10 Dec 21:30 |
+| Duration | 114s | ▲ 12s worse | .github/workflows 114s | 13 Dec 21:15 |
 
 ## State
 
 **ci**
 
-- greenRate: 100
-- signalMinutes: 1.8
-- runnerMinutes: 31
-- red: none
+- greenRate: 50
+- signalMinutes: 1.9
+- runnerMinutes: 90
+- red: release: macos Shell (GL 2.1 vs uint, asked the developer), release: mods Publish the official mods (tools, vehicles unbumped; registry 500s on arms, commands)
 
 **release**
 

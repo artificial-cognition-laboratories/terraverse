@@ -137,6 +137,9 @@ std::vector<Maker::Made> Maker::makeOnce(v3s16 block)
 	for (const auto &[p, rise] : data.rises)
 		if (own(p))
 			map.getBlockNoCreateNoEx(getNodeBlockPos(p))->m_rises.set(p - getNodeBlockPos(p) * MAP_BLOCKSIZE, rise);
+	for (const auto &[p, s] : data.swards)
+		if (own(p))
+			map.getBlockNoCreateNoEx(getNodeBlockPos(p))->m_swards.set(p - getNodeBlockPos(p) * MAP_BLOCKSIZE, s);
 	m_mapgen->vm = nullptr;
 	m_mapgen->gennotify.clearEvents();
 

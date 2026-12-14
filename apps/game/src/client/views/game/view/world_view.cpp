@@ -12,6 +12,7 @@
 #include "src/client/views/game/camera.h"
 #include "src/client/views/game/far/view.h"
 #include "src/client/views/game/plants/view.h"
+#include "src/client/views/game/sward/view.h"
 #include "src/client/world/breaking/view.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/client/views/game/sky/particles.h"
@@ -65,6 +66,9 @@ WorldView::~WorldView()
 	if (m_liquids)
 		m_liquids->remove();
 	m_liquids.reset();
+	if (m_grass)
+		m_grass->remove();
+	m_grass.reset();
 	if (m_plants)
 		m_plants->remove();
 	m_plants.reset();
@@ -283,6 +287,12 @@ void WorldView::step(float dtime, const Frame &frame)
 		m_plants->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, m_draw.wanted_range, bodies,
 				objects::crownsCarried(m_client.getEnv(), player->getPosition(), m_draw.wanted_range * BS), dtime);
 	}
+	// Terraverse: the ground's grass (sprint 170)
+	if (!m_grass)
+		m_grass = make_irr<sward::View>(sward::View::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*shaders*/ &m_shaders,
+				/*ndef*/ m_client.ndef(), /*budget*/ m_client.budget(), /*catalogue*/ m_plants->catalogue,
+				/*shadows*/ RenderingEngine::get_shadow_renderer(), /*on*/ g_settings->getBool("grass") });
+	m_grass->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, dtime);
 	// Terraverse: what strikes knocked off, flying (sprint 155)
 	if (!m_breaking)
 		m_breaking = make_irr<breaking::View>(breaking::View::Opts{ /*smgr*/ m_engine.get_scene_manager(),

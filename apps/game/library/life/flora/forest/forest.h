@@ -39,9 +39,11 @@ public:
 	/*
 		A wood's layers (sprint 140), by a lineage's height where it does best: the canopy (over 10 blocks) and the
 		trees under it, at the generator's tree spots; shrubs and herbs between them. Each layer's chosen apart, by
-		the light that reaches it (Site::light).
+		the light that reaches it (Site::light). And the sward (sprint 170): the grasses, the ground's own stand under
+		all of them, chosen apart (terra::sward), never by height.
 	*/
-	enum class Layer { Canopy, Understory, Shrub, Herb, Count };
+	enum class Layer { Canopy, Understory, Shrub, Herb, Sward, Count };
+	// A plant's layer by its height (never the sward: a grass's is its preset's, Lineage::preset)
 	static Layer layerOf(fix height);
 	// The lineage of that layer at a spot (its place on the planet, a unit vector; block x, z on its land; its roll),
 	// or −1: none lives there.

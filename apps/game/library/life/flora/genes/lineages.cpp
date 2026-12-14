@@ -21,14 +21,14 @@ fix rangeHi(const preset::Row &row, Gene gene);
 
 /*
 	A world's lineages past the first of each preset (sprint 140): drawn by weight (the small plants most, where variety
-	is seen; covers least), each blended a way toward another preset of its group (a broadleaf a little weeping), and
+	is seen; swards next; covers least), each blended a way toward another preset of its group (a broadleaf a little weeping), and
 	every gene's range widened, so two of one preset differ as two species do, not two individuals.
 */
 const fix BLENDS = R(60);   // of lineages, the share blended toward a partner
 const fix BLEND_MOST = R(55);
 const fix WIDEN = R(30);    // a range widened by this much of itself each way
 const fix SMALL_BELOW = toFix(3); // a preset's tallest under this: a small plant's (weighted SMALL)
-const uint32_t SMALL = 6, TALL = 3, COVER = 1;
+const uint32_t SMALL = 6, TALL = 3, COVER = 1, SWARD = 4;
 
 // What bears fruit, and how: a preset's fruit (its size, how it hangs), and the share of its lineages that bear
 struct Fruiting
@@ -46,7 +46,6 @@ const Fruiting FRUITING[] = {
 	{ "fanpalm", { R(10), R(20) }, { -ONE, R(-70) } },
 	{ "banana", { R(25), R(40) }, { -ONE, -ONE } },
 	{ "grass", { R(8), R(15) }, { R(60), ONE } },       // grain
-	{ "reed", { R(10), R(20) }, { R(60), ONE } },
 	{ "herb", { R(5), R(10) }, { -ONE, ONE } },
 	{ "cactus", { R(10), R(20) }, { R(50), ONE } },
 	{ "barrel", { R(8), R(15) }, { R(50), ONE } },
@@ -125,6 +124,7 @@ Lineage founder(uint32_t seed, uint32_t own, int i)
 	l.sodden = row.sodden;
 	l.stores = row.stores;
 	l.evergreen = row.evergreen;
+	l.wet_feet = row.wet_feet;
 	uint32_t n = 0;
 	const auto in = [&](fix lo, fix hi) { return draw(own, n++, lo, hi); };
 	const auto roll = [&]() { return mix(own, 1000 + n++); };
@@ -185,6 +185,9 @@ Lineage founder(uint32_t seed, uint32_t own, int i)
 			l.genes[(int)Gene::Hang] = in(f.hang[0], f.hang[1]);
 			l.colours.fruit = l.genes[(int)Gene::Hang] > HALF ? among(GRAINS, countOf(GRAINS)) : among(FRUITS, countOf(FRUITS));
 		}
+	// a grass's heads are its grain's colour, whatever it bears
+	if (row.sward)
+		l.colours.fruit = among(GRAINS, countOf(GRAINS));
 	l.home = somewhere(own, 5000);
 	l.range = draw(own, 5100, RANGE[0], RANGE[1]);
 	return l;
@@ -268,7 +271,7 @@ int presetFor(uint32_t own)
 {
 	const auto &rows = preset::rows();
 	const auto weight = [&](const preset::Row &row) {
-		return row.cover.on ? COVER : rangeHi(row, Gene::Height) < SMALL_BELOW ? SMALL : TALL;
+		return row.cover.on ? COVER : row.sward ? SWARD : rangeHi(row, Gene::Height) < SMALL_BELOW ? SMALL : TALL;
 	};
 	uint32_t total = 0;
 	for (const preset::Row &row : rows)

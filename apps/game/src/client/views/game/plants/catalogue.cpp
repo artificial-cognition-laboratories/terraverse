@@ -270,7 +270,7 @@ void Catalogue::work()
 			TF_ZONE("Plant mesh");
 			mesh = std::make_shared<const Made>(build(forest, id, kind, grain));
 			// (each mesh's size, by kind: how heavy a plant is to make and to draw)
-			trace::count(kind == Kind::Crown ? "Plant mesh: crown quads [#]" : "Plant mesh: small plant quads [#]",
+			trace::count(kind == Kind::Crown ? "Plant mesh: crown quads [#]" : kind == Kind::Tuft ? "Plant mesh: tuft quads [#]" : "Plant mesh: small plant quads [#]",
 					(double)mesh->mesh.quads.size(), trace::Fold::Max);
 		} catch (const std::exception &e) {
 			// (a plant that can't be made is drawn as none, and said so)
@@ -338,6 +338,8 @@ irr_ptr<scene::SMesh> Catalogue::meshOf(const Made &made) const
 Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, s32 grain)
 {
 	const flora::Forest *f = &forestOf(forest);
+	if (kind == Kind::Tuft)
+		return boxed({ flora::tuft::build(f->traitsOf(id), id, grain), f->traitsOf(id).colours, {} });
 	// the world's voxels at the grain asked for, a crown's wood the map's but for what's thinner than a node
 	flora::mesh::Opts opts;
 	opts.leaves = flora::mesh::Leaves::Voxels;
@@ -354,17 +356,23 @@ Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, s32 grain)
 		opts.leaf_grain /= 2;
 		out.mesh = flora::mesh::build(*graph, opts);
 	}
+	return boxed(std::move(out));
+}
+
+// It with the box round its quads
+Catalogue::Made Catalogue::boxed(Made made)
+{
 	bool first = true;
-	for (const flora::mesh::Quad &q : out.mesh.quads)
+	for (const flora::mesh::Quad &q : made.mesh.quads)
 		for (const auto &c : q.corner) {
 			const v3f p(c[0], c[1], c[2]);
 			if (first)
-				out.box.reset(p);
+				made.box.reset(p);
 			else
-				out.box.addInternalPoint(p);
+				made.box.addInternalPoint(p);
 			first = false;
 		}
-	return out;
+	return made;
 }
 
 const flora::Forest &Catalogue::forestOf(u32 seed)

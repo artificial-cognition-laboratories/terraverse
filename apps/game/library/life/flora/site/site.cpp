@@ -101,6 +101,8 @@ Traits traits(const Lineage &l, const Site &site, const Life &life)
 		t.why = Limit::Drought;
 	else if (s.water > l.sodden)
 		t.why = Limit::Wet;
+	else if (l.wet_feet && !site.bank)
+		t.why = Limit::Drought; // (its roots want standing water, whatever the rain)
 	else if (s.light < l.shade)
 		t.why = Limit::Shade;
 	t.lives = t.why == Limit::None;

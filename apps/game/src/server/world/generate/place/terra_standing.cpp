@@ -13,8 +13,8 @@ using terragen::ONE;
 using Layer = flora::Forest::Layer;
 
 // the light a layer's left by the cover over it, at the most (a closed wood: density 1), by layer (sprint 140): the
-// canopy in the sun, the trees under it in part shade, shrubs and herbs in the deepest
-const fix SHADED[(int)Layer::Count] = { 0, 50 * ONE / 100, 85 * ONE / 100, 95 * ONE / 100 };
+// canopy in the sun, the trees under it in part shade, shrubs and herbs in the deepest; the sward under all of them
+const fix SHADED[(int)Layer::Count] = { 0, 50 * ONE / 100, 85 * ONE / 100, 95 * ONE / 100, 95 * ONE / 100 };
 // of tree spots, the share the trees under the canopy take; of the ground's plants, the shrubs'
 const uint32_t UNDER_OF = 5, UNDER = 2, SHRUBS_OF = 20, SHRUBS = 7;
 
