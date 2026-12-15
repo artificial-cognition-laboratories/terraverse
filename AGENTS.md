@@ -591,50 +591,61 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 13 Dec 21:15. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 15 Dec 11:17. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
-- **ci** needs-person: Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads (13 Dec 21:15)
+- **ci** needs-person: Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days (14 Dec 21:39)
+- **release** failed: lost: the daemon that started it stopped before it ended (15 Dec 11:17)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 14 Dec 21:00 | ci | ✗ needs-person | 50m | Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days |
 | 13 Dec 21:00 | ci | ✗ needs-person | 16m | Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads |
 | 12 Dec 21:00 | ci | ✗ needs-person | 39m | Master's release had 4 platform breaks from sprints 163-169 (3 Windows compile, 1 macOS link): fixed, branch-proven green; bun ci:linux now matches the runner (23 min cold, 6 warm). Needs the developer: macOS Shell step vs GL 2.1, and zstd; mods need a bump at release |
 | 11 Dec 21:00 | ci | ✗ failed | 20m | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log |
 | 10 Dec 21:00 | ci | ✗ needs-person | 39m | Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted |
 | 9 Dec 21:00 | ci | ✓ holds | 32m | Master 3/3 green, signal 1.8 min; last Node 20 action gone (msvc-dev-cmd → msvc-env.sh, proven twice: Windows 10.4 min, sccache 100%, packages within 1 KB) |
-| 9 Dec 03:00 | release | … running | 114h16 |  |
+| 9 Dec 03:00 | release | ✗ failed | 152h17 | lost: the daemon that started it stopped before it ended |
 | 8 Dec 21:00 | ci | ✗ failed | 6h44 | lost: the daemon that started it stopped before it ended |
-| 8 Dec 03:00 | release | ✓ holds | 1h23 | terraverse v0.1.31 (the far land, surveyed: sprint 149) and launcher v0.1.13 shipped; 2 fixes: TestFarCost on Windows, a terragen streams use-after-free behind intermittent slow-test segfaults |
-| 7 Dec 21:00 | ci | ✓ holds | 45m | Master 4/4 green; milestone 6 done (launcher.yml now scripts, proven twice, builds within 3 KB); push.yml off Node 20; signal 8.5 min only because a slow Ubuntu mirror held the launcher's apt 12 min |
-| 7 Dec 03:00 | release | ✓ holds | 28m | terraverse v0.1.30 (the far land at flying speed: sprints 147 and 148 committed and shipped); no fixes needed |
 
-ci 2/7 held · release 2/2 held
+ci 1/7 held · release 0/1 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **needs-person**, 13 Dec 21:15: Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads
+✗ **needs-person**, 14 Dec 21:39: Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days
 
-greenRate: 50 · signalMinutes: 1.9 · runnerMinutes: 90 · red: release: macos Shell (GL 2.1 vs uint, asked the developer), release: mods Publish the official mods (tools, vehicles unbumped; registry 500s on arms, commands)
+greenRate: 50 · signalMinutes: 2.1 · runnerMinutes: 43 · red: release: linux Unit tests (TestFarFormat, TestFarLevels: sprint 170 red by plan until its FAR_FORMAT/TF bump), release: mods Publish the official mods (tools, vehicles unbumped), release: macos no runner (GitHub arm64 capacity, cancelled twice)
 
-Last session (13 Dec 21:15):
+Last session (14 Dec 21:50):
 
-> I reported tonight as **needs-person**. Last night's four platform fixes work on master, but the master release run is still red on two things only a person can unblock.
+> This wake-up had nothing left to do; tonight's run was already finished before it fired:
 >
-> There were no commits since last run, so I started a non-publishing release on master (run 49163190201) to check those fixes. Linux and Windows passed, in 13.9 and 12.5 minutes. macOS built, passed its unit tests and booted headless, then failed its Shell step, because its GL 2.1 driver can't compile the planet shader. That has been the case since sprint 153, and the question is with the developer. Over the window 2 of 4 master runs were green (50%), the median time to signal was 1.9 minutes and runners used 90 minutes a day. I changed no CI code and committed and pushed only the notebook (c5763bc75).
+> - **macOS rerun:** it never got a GitHub arm64 runner and was cancelled at 15 minutes, just like the first attempt. So sprint 170 still isn't checked on macOS.
+> - **Notebook:** finished, committed and pushed (5c2073605), with nothing left as a placeholder.
+> - **Report:** filed as **needs-person**, with the vitals at 50% of master runs failed and 126 s to signal.
 >
-> …
+> Master's release is still red on three things:
+> - **Linux:** `TestFarFormat` and `TestFarLevels` fail. Sprint 170's own plan says they stay red until its far-view format and world-code bump.
+> - **Mods:** `@terraverse/tools` and `@terraverse/vehicles` changed without a version bump.
+> - **macOS:** no runner was available.
+>
+> Only the developer can move the rest:
+> - Revive the release control, which has shown "running" since 9 Dec; nothing bumps those two mods until it runs.
+> - Answer the macOS Shell question from 12-12.
+> - Answer the zstd question from 12-10.
+>
+> I've stopped the wake-up loop.
 
 ### release
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-… **running**, 9 Dec 03:00: terraverse v0.1.32 (the far land, kept: sprint 151 phases 1-3) shipped; 1 fix: a kept-land sweep race that aborted processes starting together after a rebuild
+✗ **failed**, 15 Dec 11:17: lost: the daemon that started it stopped before it ended
 
 shipped: terraverse@0.1.32 · held: none · fixes: 1 · decisions: Committed the developer's uncommitted sprint 151 phases 1-3 (far tiles, plant shapes, river regions and lattice kept across releases; last edited 8 Dec 20:56, plan logs it measured and green) after build, test:hot, TestFar* and check:terragen 43/43 (410133860), Fixed a race in that work: processes starting together after a rebuild each remove_all the same stale kept folders and abort; sweep() tolerates entries vanishing (f87bad103)
 
