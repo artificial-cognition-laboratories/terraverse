@@ -591,17 +591,17 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 15 Dec 11:17. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 15 Dec 11:22. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
 - **ci** needs-person: Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days (14 Dec 21:39)
-- **release** failed: lost: the daemon that started it stopped before it ended (15 Dec 11:17)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 15 Dec 11:17 | release | … running | 5m |  |
 | 14 Dec 21:00 | ci | ✗ needs-person | 50m | Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days |
 | 13 Dec 21:00 | ci | ✗ needs-person | 16m | Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads |
 | 12 Dec 21:00 | ci | ✗ needs-person | 39m | Master's release had 4 platform breaks from sprints 163-169 (3 Windows compile, 1 macOS link): fixed, branch-proven green; bun ci:linux now matches the runner (23 min cold, 6 warm). Needs the developer: macOS Shell step vs GL 2.1, and zstd; mods need a bump at release |
@@ -645,7 +645,7 @@ Last session (14 Dec 21:50):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✗ **failed**, 15 Dec 11:17: lost: the daemon that started it stopped before it ended
+… **running**, 15 Dec 11:17: terraverse v0.1.32 (the far land, kept: sprint 151 phases 1-3) shipped; 1 fix: a kept-land sweep race that aborted processes starting together after a rebuild
 
 shipped: terraverse@0.1.32 · held: none · fixes: 1 · decisions: Committed the developer's uncommitted sprint 151 phases 1-3 (far tiles, plant shapes, river regions and lattice kept across releases; last edited 8 Dec 20:56, plan logs it measured and green) after build, test:hot, TestFar* and check:terragen 43/43 (410133860), Fixed a race in that work: processes starting together after a rebuild each remove_all the same stale kept folders and abort; sweep() tolerates entries vanishing (f87bad103)
 

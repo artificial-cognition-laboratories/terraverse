@@ -1,16 +1,15 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 15 Dec 11:17. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 15 Dec 11:22. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
 | ✗ | ci | needs-person | Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days | 14 Dec 21:39 |
-| ✗ | release | failed | lost: the daemon that started it stopped before it ended | 15 Dec 11:17 |
+| … | release | running | terraverse v0.1.32 (the far land, kept: sprint 151 phases 1-3) shipped; 1 fix: a kept-land sweep race that aborted processes starting together after a rebuild | 15 Dec 11:17 |
 
 ## Needs you
 
 - **ci**: Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days
-- **release**: lost: the daemon that started it stopped before it ended
 
 ## Vitals
 
