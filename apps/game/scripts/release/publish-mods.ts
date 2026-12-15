@@ -35,6 +35,9 @@ function Releaser(opts: { base: string; dryRun: boolean; warnUnbumped: boolean; 
     async function release(mod: Mod): Promise<{ outcome: Outcome; detail: string }> {
         const page = await registry.page(mod.name)
         if (page?.versions.some(v => v.version === mod.version)) {
+            // a published mod carries its art in baked/, drawn by terra publish and never committed:
+            // drawn here the same way (a dry run prepares and bakes, nothing leaves), so it's compared too
+            terra(["publish", mod.dir, "--json", "--dry-run"])
             const changed = await drift(mod)
             if (changed.length === 0) return { outcome: "unchanged", detail: "already published, the same files" }
             return { outcome: "unbumped", detail: `changed since ${mod.version} was published (${changed.join(", ")}): bump ${mod.name}'s version` }
@@ -59,7 +62,10 @@ function Releaser(opts: { base: string; dryRun: boolean; warnUnbumped: boolean; 
             const tar = Bun.spawnSync(["tar", "-xzf", "-", "-C", unpacked], { stdin: new Uint8Array(await response.arrayBuffer()), stderr: "pipe" })
             if (tar.exitCode !== 0) throw new Error(`${tarball} didn't unpack: ${tar.stderr.toString()}`)
             const published = join(unpacked, "package")
-            const here = Pack({ root: mod.dir }).contents().files.map(f => f.path)
+            // a version published before mods carried their art (sprint 157) has no baked/: a server
+            // that installs it bakes its own, so the bake drawn here is no change to it
+            const carriesBake = existsSync(join(published, "baked"))
+            const here = Pack({ root: mod.dir }).contents().files.map(f => f.path).filter(path => carriesBake || !path.startsWith("baked/"))
             const there = existsSync(published) ? files(published) : []
             const paths = [...new Set([...here, ...there])].sort()
             return paths.filter(path => {
