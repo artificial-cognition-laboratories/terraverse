@@ -19,10 +19,12 @@ type LifecycleOpts = {
  */
 export function Lifecycle(opts: LifecycleOpts) {
     async function run(): Promise<void> {
-        // Ctrl-C in the terminal reaches the whole process group: the engine stops this
-        // sidecar itself, in order (Op.stop), never a signal ahead of it
+        // Ctrl-C in the terminal, or a SIGTERM to the whole process group (`timeout`, a service
+        // manager), reaches this sidecar too: the engine stops it itself, in order (Op.stop), never a
+        // signal ahead of it. If the engine dies instead, its pipe closing ends this.
         const ignore = () => {}
         process.on("SIGINT", ignore)
+        process.on("SIGTERM", ignore)
         const restore = opts.globals.install()
         try {
             // the runtime's own start (since its process began), each mod's load, then sealing what
@@ -41,6 +43,7 @@ export function Lifecycle(opts: LifecycleOpts) {
         } finally {
             restore()
             process.off("SIGINT", ignore)
+            process.off("SIGTERM", ignore)
         }
     }
 
