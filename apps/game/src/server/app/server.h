@@ -256,6 +256,7 @@ public:
 	void handleCommand_Clipboard(NetworkPacket *pkt); // Terraverse
 	void handleCommand_Upright(NetworkPacket *pkt); // Terraverse
 	void handleCommand_NaturalMiss(NetworkPacket *pkt); // Terraverse (sprint 145)
+	void handleCommand_Spot(NetworkPacket *pkt); // Terraverse (sprint 171)
 	void handleCommand_PlugAgain(NetworkPacket *pkt); // Terraverse
 	void handleCommand_Hollow(NetworkPacket *pkt); // Terraverse
 	void handleCommand_Link(NetworkPacket *pkt); // Terraverse
@@ -322,6 +323,7 @@ public:
 	std::set<std::string> getPlayerEffectivePrivs(const std::string &name);
 	bool checkPriv(const std::string &name, const std::string &priv);
 	void reportPrivsModified(const std::string &name=""); // ""=all
+	Access &access() { return *m_access; } // Terraverse: who may do what, by role (server/access)
 	void reportInventoryFormspecModified(const std::string &name);
 	void reportFormspecPrependModified(const std::string &name);
 
@@ -668,6 +670,7 @@ private:
 	// Terraverse: a node's cut shape, as the map has it now
 	void sendFill(v3s16 p, std::unordered_set<u16> *far_players = nullptr, float far_d_nodes = 100); // Terraverse (sprint 81)
 	void sendShape(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes);
+	void sendPlot(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes); // Terraverse (sprint 171)
 	void sendNodeChangePkt(NetworkPacket &pkt, v3s16 block_pos,
 			v3f p, float far_d_nodes, std::unordered_set<u16> *far_players);
 

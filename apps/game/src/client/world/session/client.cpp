@@ -333,6 +333,10 @@ void Client::step(float dtime)
 
 	m_animation_time = fmodf(m_animation_time + dtime, 60.0f);
 
+	// Terraverse: meshes whose crops have come to their next stage, drawn again (sprint 171)
+	for (const v3s16 &mesh : m_growth.due(crops::Crops::now(m_env)))
+		addUpdateMeshTask(mesh);
+
 	// Terraverse: natural blocks made unlike the server's, asked for whole; the land on the way
 	// made ahead (sprint 145)
 	if (m_lands)
@@ -1455,6 +1459,14 @@ void Client::sendPull(u16 piece, u64 part)
 	Send(&pkt);
 }
 
+// Terraverse: a spot of the quarter grid worked (sprint 171); the server answers with its plot
+void Client::sendSpot(v3s16 ground, int spot, u8 verb)
+{
+	NetworkPacket pkt(TOSERVER_SPOT, 6 + 1 + 1);
+	pkt << ground << (u8)spot << verb;
+	Send(&pkt);
+}
+
 void Client::sendUpright(u16 piece)
 {
 	NetworkPacket pkt(TOSERVER_UPRIGHT, 2);
@@ -2058,6 +2070,9 @@ void Client::afterContentReceived()
 
 	// cf. updateStaticLighting()
 	set_light_curve(g_settings->getFloat("display_gamma"));
+
+	// Terraverse: the quarter grid's plants, their sprites now known (sprint 171)
+	m_growth.boot(*m_nodedef);
 
 	infostream<<"- Starting mesh update thread"<<std::endl;
 	m_mesh_update_manager->start();

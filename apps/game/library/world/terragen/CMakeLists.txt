@@ -131,7 +131,7 @@ set(terragen_src "library/world/terragen/src")
 library_boundary(terragen NAME terragen_base DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/base"
 	ALLOW "${terragen_src}/base/" "library/fixed/")
 library_boundary(terragen NAME terragen_spec DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/spec"
-	ALLOW "${terragen_src}/base/" "${terragen_src}/spec/" "library/fixed/" "library/space/system/")
+	ALLOW "${terragen_src}/base/" "${terragen_src}/spec/" "library/fixed/" "library/space/system/" "library/tune/")
 library_boundary(terragen NAME terragen_planet DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/planet"
 	ALLOW "${terragen_src}/base/" "${terragen_src}/spec/" "${terragen_src}/planet/" "library/fixed/" "library/space/system/")
 
@@ -149,6 +149,7 @@ if(BUILD_UNITTESTS)
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/regions.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/soil.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/system.cpp
+			${CMAKE_CURRENT_SOURCE_DIR}/tests/tuning.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/water.cpp)
 	# where a source build of the game keeps them (.agents/planning/home.md): ~/.terraverse-dev/cache/engine/grids
 	if(WIN32)

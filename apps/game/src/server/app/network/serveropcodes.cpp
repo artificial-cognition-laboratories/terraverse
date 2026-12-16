@@ -117,6 +117,7 @@ const ToServerCommandHandler toServerCommandTable[TOSERVER_NUM_MSG_TYPES] =
 	{ "TOSERVER_CLIPBOARD",                TOSERVER_STATE_INGAME, &Server::handleCommand_Clipboard }, // 0x67 Terraverse
 	{ "TOSERVER_UPRIGHT",                  TOSERVER_STATE_INGAME, &Server::handleCommand_Upright }, // 0x68 Terraverse
 	{ "TOSERVER_NATURAL_MISS",             TOSERVER_STATE_INGAME, &Server::handleCommand_NaturalMiss }, // 0x69 Terraverse
+	{ "TOSERVER_SPOT",                     TOSERVER_STATE_INGAME, &Server::handleCommand_Spot }, // 0x6A Terraverse
 };
 
 const static ClientCommandFactory null_command_factory = { nullptr, 0, false };
@@ -252,4 +253,5 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_NATURAL",                  2, true }, // 0x73 Terraverse: on TOCLIENT_BLOCKDATA's channel, in its order
 	{ "TOCLIENT_UNMADE",                   2, true }, // 0x74 Terraverse: the same
 	{ "TOCLIENT_HIT",                      0, true }, // 0x75 Terraverse: carries what it took, so its order's nobody's
+	{ "TOCLIENT_PLOT",                     2, true }, // 0x76 Terraverse: after TOCLIENT_ADDNODE's, and its block
 };

@@ -134,7 +134,9 @@ bool dig(Server *server, PlayerSAO *digger, v3s16 p)
 	if (digger)
 		actionstream << who << " digs " << f.name << " at " << where(p) << std::endl;
 
-	const std::vector<ItemStack> given = drops(server, n);
+	// (a small plant gives what it's made of, sprint 171)
+	const std::optional<std::vector<ItemStack>> plant = server->terra().harvest->broken(env.getMap(), p, server->idef());
+	const std::vector<ItemStack> given = plant ? *plant : drops(server, n);
 	if (digger && !creative(server, digger)) {
 		// the tool wears with use
 		ItemStack selected, hand;

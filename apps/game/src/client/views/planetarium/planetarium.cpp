@@ -32,7 +32,7 @@ size_t systemIndex(const planet::Atlas &atlas, const far::Horizon &horizon, cons
 	if (body == planet::Atlas::HOME)
 		return system.playable();
 	const std::vector<terragen::BodyWorld> worlds = terragen::bodyWorlds(
-			terragen::WorldCode::decode(horizon.code), atlas.body(planet::Atlas::HOME).params());
+			horizon.world(), atlas.body(planet::Atlas::HOME).params());
 	if ((int)worlds.size() != atlas.bodies())
 		throw BaseException("planetarium: the atlas holds " + std::to_string(atlas.bodies()) +
 				" bodies, the world code's system " + std::to_string(worlds.size()));

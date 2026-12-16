@@ -252,6 +252,7 @@ static void set_node_in_block(const NodeDefManager *nodedef, MapBlock *block,
 		block->m_sprigs.erase(relpos); // (and a plant its foot's)
 		block->m_rises.erase(relpos); // (and ground its rise)
 		block->m_swards.erase(relpos); // (and its grass)
+		block->m_plots.erase(relpos); // (and the plants on it)
 	}
 	block->setNodeNoCheck(relpos, n);
 }
@@ -727,6 +728,22 @@ const fill::Fill *Map::getFill(v3s16 p)
 	const v3s16 bp = getNodeBlockPos(p);
 	MapBlock *block = getBlockNoCreateNoEx(bp);
 	return block ? block->m_fills.get(p - bp * MAP_BLOCKSIZE) : nullptr;
+}
+
+bool Map::setPlot(v3s16 p, const plot::Plot &plot)
+{
+	const v3s16 bp = getNodeBlockPos(p);
+	MapBlock *block = getBlockNoCreateNoEx(bp);
+	if (!block)
+		return false;
+	block->m_plots.set(p - bp * MAP_BLOCKSIZE, plot);
+	block->raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_SET_NODE);
+	MapEditEvent event;
+	event.type = MEET_PLOT;
+	event.p = p;
+	event.modified_blocks.push_back(bp);
+	dispatchEvent(event);
+	return true;
 }
 
 bool Map::setFill(v3s16 p, const fill::Fill &f)

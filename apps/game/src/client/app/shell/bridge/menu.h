@@ -8,11 +8,9 @@
 #include "src/client/app/shell/bridge/world_server.h"
 #include "src/shared/platform/online/join.h"
 #include "src/client/app/shell/bridge/local_servers.h"
+#include "src/client/app/shell/bridge/bodies.h"
 #include "src/client/views/scenes/kinds/planetarium.h"
 #include "src/client/app/shell/host/shell.h"
-#include "library/world/planet/atlas.h"
-#include "src/client/views/game/far/bake/baked.h"
-#include <map>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -68,8 +66,7 @@ private:
 	// world being made, from a code
 	Planetarium &m_planetarium;
 	Planetarium::Making body(const Json::Value &body);
-	std::optional<far::Baked> m_baked; // the game's palette, read once it's first needed
-	std::map<std::string, planet::Atlas> m_atlases; // by the bodies' sizes: each laid out once, every body of its system
+	Bodies m_bodies; // what it shows made of a code
 	std::optional<Choice> m_choice;
 	bool m_quit = false;
 	// Set on the bridge's worker once a join is ready; taken by run().

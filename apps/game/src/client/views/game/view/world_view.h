@@ -88,6 +88,8 @@ public:
 
 	// The game's sky (what the world's shaders read its sun and moon from).
 	Sky &sky() { return *m_sky; }
+	// The plants drawn on their own (none until the world's are made): what's looked at among them (sprint 171).
+	plants::View *plants() { return m_plants.get(); }
 	// Whether the fog's drawn: the player's choice, unless the server sets a fog distance.
 	bool fogEnabled() const;
 

@@ -50,6 +50,7 @@
 #include "src/client/render/shaders/shader.h"
 #include "src/client/render/shaders/world_uniforms.h"
 #include "src/client/views/game/view/world_view.h"
+#include "src/client/views/game/plants/view.h"
 #include "src/client/views/game/flight/flight.h"
 #include "src/client/views/game/shots/shots.h"
 #include "src/client/render/shaders/daylight.h"
@@ -230,6 +231,7 @@ bool Game::startup(volatile std::sig_atomic_t *kill,
 	m_cutting = std::make_unique<cut::Cutting>(cut::Cutting::Opts{ client, m_shell_session->ui() });
 	m_chopping = std::make_unique<cut::Chopping>(cut::Chopping::Opts{ client, m_shell_session->ui() });
 	m_digging = std::make_unique<dig::Digging>(dig::Digging::Opts{ client, m_shell_session->ui() });
+	m_field = std::make_unique<field::Hands>(field::Hands::Opts{ client });
 	m_modes = std::make_unique<tools::Modes>(tools::Modes::Opts{ client, m_shell_session->ui() });
 	m_firing = std::make_unique<arms::Firing>(arms::Firing::Opts{ client, m_shell_session->ui() });
 	// the Planetarium, while shown, takes the mouse where the page doesn't;
@@ -2959,6 +2961,8 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 		// a press that missed a part dug under it)
 		if (wasKeyPressed(KeyType::DIG))
 			m_game_ui->showTranslatedStatusText("Not round the workpiece · ` to put it down");
+	} else if (m_field && m_field->press(wasKeyPressed(KeyType::DIG), wasKeyPressed(KeyType::PLACE))) {
+		// Terraverse: a spot of the quarter grid worked (sprint 171)
 	} else if (pointed.type == POINTEDTHING_NODE) {
 		handlePointingAtNode(pointed, selected_item, hand_item, dtime);
 	} else if (pointed.type == POINTEDTHING_OBJECT) {
@@ -3011,6 +3015,16 @@ PointedThing Game::updatePointedThing(
 	RaycastState s(shootline, look_for_object, liquids_pointable, pointabilities);
 	PointedThing result;
 	env.continueRaycast(&s, &result);
+	// Terraverse: a small plant looked at, in front of what the map's ray found: its foot node (sprint 171)
+	std::optional<plants::Aim::Hit> plant = m_world_view->plants() ? m_world_view->plants()->aim.along(shootline, result) : std::nullopt;
+	if (plant)
+		result = plant->pointed;
+	// Terraverse: a spot of the quarter grid looked at: its plant, or a seed held, where it'd be sown (sprint 171)
+	ItemStack held;
+	client->getEnv().getLocalPlayer()->getWieldedItem(&held, nullptr);
+	const std::optional<field::Hands::Aimed> spot = m_field ? m_field->aim(shootline, result, held.name) : std::nullopt;
+	if (spot)
+		result = spot->pointed;
 	if (result.type == POINTEDTHING_OBJECT) {
 		hud->pointing_at_object = true;
 
@@ -3037,6 +3051,10 @@ PointedThing Game::updatePointedThing(
 		// Terraverse: TEMP(2026-12-01): no outline round the node pointed at; only what a
 		// chosen tool would take is shown (the cut, the shovel's previews below)
 		(void)n;
+		if (plant)
+			boxes = { plant->box };
+		if (spot)
+			boxes = { spot->box };
 
 		// Terraverse: a cut chosen, the member a dig would peel off instead (sprint 123)
 		if (m_cutting) {
@@ -3177,9 +3195,11 @@ void Game::handlePointingAtNode(const PointedThing &pointed,
 
 	ClientMap &map = client->getEnv().getClientMap();
 
-	// Terraverse: left click works only through a chosen tool (a cut, a shovel);
+	// Terraverse: left click works only through a chosen tool (a cut, a shovel), or on what the
+	// hand pulls up whole (group pulled: a small plant, sprint 171);
 	// TEMP(2026-12-01): whole-node digging is off until the new digging lands
-	if ((m_cutting || m_digging) && runData.nodig_delay_timer <= 0.0 && isKeyDown(KeyType::DIG)
+	const bool pulled = itemgroup_get(nodedef_manager->get(map.getNode(nodepos)).groups, "pulled") > 0;
+	if ((m_cutting || m_digging || pulled) && runData.nodig_delay_timer <= 0.0 && isKeyDown(KeyType::DIG)
 			&& !runData.digging_blocked
 			&& client->checkPrivilege("core:interact")) {
 		handleDigging(pointed, nodepos, selected_item, hand_item, dtime);
@@ -5784,8 +5804,12 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 		runData.nodig_delay_timer = std::max(runData.nodig_delay_timer,
 				m_repeat_dig_time - runData.dig_time_complete);
 
-		// Terraverse: a cut chosen, the cut's asked for where they aim, nothing predicted (sprint 123)
-		if (m_chopping && m_chopping->fells(pointed)) { // Terraverse: an axe at a standing tree: its swing bites (sprint 155)
+		// Terraverse: what the hand pulls up whole (group pulled: a small plant, sprint 171), whatever's held;
+		// a cut chosen, the cut's asked for where they aim, nothing predicted (sprint 123)
+		if (itemgroup_get(features.groups, "pulled") > 0) {
+			client->removeNode(nodepos);
+			client->interact(INTERACT_DIGGING_COMPLETED, pointed);
+		} else if (m_chopping && m_chopping->fells(pointed)) { // Terraverse: an axe at a standing tree: its swing bites (sprint 155)
 		} else if (m_cutting && m_cutting->take(pointed)) {
 		} else if (m_digging && m_digging->take(pointed)) { // Terraverse: a scoop, with a shovel (sprint 124)
 		} else if (false) { // TEMP(2026-12-01): no whole-node dig, until the new digging

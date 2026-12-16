@@ -48,6 +48,9 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/host/unpainted.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/layout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/menu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/bridge/bodies.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/lab.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/terragen.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/options.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/pixels.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/process.cpp

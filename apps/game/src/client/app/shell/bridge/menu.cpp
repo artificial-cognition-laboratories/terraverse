@@ -377,46 +377,12 @@ std::optional<Choice> Menu::run(const std::string &error)
 	return m_choice;
 }
 
-// The world a code makes, as a new world of it is laid out (worlds.cpp: as
-// many blocks round as it is), its land from the game's baked palette.
+// The world a code makes, as a new world of it is laid out (Bodies), with the build's tuning.
 Planetarium::Making Menu::body(const Json::Value &body)
 {
 	if (!body.isObject() || !body["code"].isString())
 		throw Refused("planetarium.show in the menu needs body { code }");
-	const std::string code = body["code"].asString();
-	terragen::WorldCode world;
-	try {
-		world = terragen::WorldCode::decode(code);
-	} catch (const std::exception &e) {
-		throw Refused(std::string("that world code doesn't decode: ") + e.what());
-	}
-	// on the worker, one at a time: m_baked and m_atlases are only touched here
-	return [this, code, world]() -> planetarium::Planetarium::Opts {
-	terragen::Step step(code, "system laid out"); // (shell/loading.h)
-	if (!m_baked)
-		m_baked = far::Baked::load(g_settings->get("game_id"));
-	// every body of its system, as the server lays them out (server.cpp), so
-	// the others show their land too; laid out once a shape (40 ms a body): most edits move bodies, not resize them
-	std::vector<terragen::Atlas::Params> bodies;
-	std::string shape;
-	try {
-		for (const terragen::BodyWorld &b : terragen::bodyWorlds(world, terragen::Atlas::standard(world.size / (2 * M_PI)))) {
-			bodies.push_back(b.atlas);
-			shape += terragen::Atlas(b.atlas).code() + ";";
-		}
-	} catch (const std::exception &e) {
-		throw Refused(std::string("that system can't exist: ") + e.what());
-	}
-	auto laid = m_atlases.find(shape);
-	if (laid == m_atlases.end()) {
-		if (m_atlases.size() >= 8)
-			m_atlases.clear(); // a setting dragged through many: only the latest few kept
-		laid = m_atlases.emplace(shape, planet::Atlas(bodies)).first;
-	}
-	const planet::Atlas &atlas = laid->second;
-	return { atlas, far::Horizon{ code, MapgenParams().water_level, m_baked->content }, m_baked->palette,
-		std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())) };
-	};
+	return m_bodies.make(body["code"].asString(), terragen::shippedTuning());
 }
 
 } // namespace shell

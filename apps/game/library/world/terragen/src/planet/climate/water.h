@@ -23,7 +23,14 @@ fix evaporation(fix heat);
 // What rain runs off the land (Turc–Pike)
 fix runoff(fix rain, fix heat);
 // The water on the finished land: its ways, lakes and salt pans
-void stand(Grid &g, const std::vector<fix> &rain, const std::vector<fix> &melted);
+// What the water stands from: each cell's rain and what of it melts, and the tuning's
+struct Standing
+{
+	const std::vector<fix> &rain;
+	const std::vector<fix> &melted;
+	const tuning::Water &tuning;
+};
+void stand(Grid &g, const Standing &in);
 // How much gathered rain makes a river (cells of it), by the Rivers setting
 int64_t riverThreshold(const WorldCode &code);
 

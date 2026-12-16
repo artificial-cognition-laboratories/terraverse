@@ -11,6 +11,18 @@ namespace terra {
 namespace {
 
 const s16 REACH = flora::MOST_REACH;
+// a grassed node's wild spots, its grass thinnest to thickest (of plot::SPOTS)
+const int SPOTS_LEAST = 2, SPOTS_MOST = 8;
+
+// A roll from a roll and a step (fixed: the same plants on every machine)
+u32 mixed(u32 a, u32 b)
+{
+	u32 h = a * 0x9E3779B1u ^ (b + 0x7F4A7C15u + (a << 6) + (a >> 2));
+	h ^= h >> 15;
+	h *= 0x2C1B3C6Du;
+	h ^= h >> 12;
+	return h;
+}
 const size_t FEET_KEPT = 1 << 18; // (a few hundred chunks' columns)
 
 } // namespace
@@ -62,6 +74,7 @@ void Planting::plant(BlockMakeData &data, MMVManip &vm, v3s16 lo, v3s16 hi)
 	data.rises.erase(std::remove_if(data.rises.begin(), data.rises.end(), [&](const auto &r) {
 		return o.ndef->get(vm.getNodeNoExNoEmerge(r.first + v3s16(0, 1, 0))).walkable;
 	}), data.rises.end());
+	// (sprint 170's swards are no more, Cody 15 Dec: "that was a new test that failed"; its record stays till it's taken out)
 	grass(data, lo, hi);
 }
 
@@ -72,8 +85,23 @@ void Planting::grass(BlockMakeData &data, v3s16 lo, v3s16 hi)
 			const Foot &foot = footAt(x, z, true);
 			if (!foot.grass || foot.height < lo.Y || foot.height > hi.Y)
 				continue;
-			data.swards[v3s16(x, foot.height, z)] = { foot.seed, foot.grass->id, foot.grass->height, foot.grass->density,
-				sward::State::Standing };
+			// as thick as its grass, its spots and what's in each drawn from where it is (the same on every machine)
+			const int count = SPOTS_LEAST + foot.grass->density * (SPOTS_MOST - SPOTS_LEAST) / 255;
+			u32 roll = mixed(foot.seed ^ ((u32)(u16)x << 16 | (u16)z), (u32)foot.height);
+			plot::Plot plot;
+			for (int i = 0, tries = 0; i < count && tries < plot::SPOTS * 2; tries++) {
+				roll = mixed(roll, (u32)tries);
+				plot::Spot &spot = plot.spots[roll % plot::SPOTS];
+				if (!spot.empty())
+					continue;
+				const std::optional<u8> plant = o.crops.wild(mixed(roll, 0x57494c44u)); // "WILD"
+				if (!plant)
+					break;
+				spot = { *plant, plot::WILD };
+				i++;
+			}
+			if (!plot.empty())
+				data.plots[v3s16(x, foot.height, z)] = plot;
 		}
 }
 

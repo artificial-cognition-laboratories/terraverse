@@ -33,14 +33,14 @@ std::shared_ptr<const Streams::Region> Streams::made(int level, int64_t ri, int6
 	const std::string name = nameOf(level, ri, rj, rl);
 	{
 		const stages::Timer timer(stages::Stage::StreamsKept);
-		if (const std::optional<std::string> bytes = loadKept(m_world.code().text, name)) {
+		if (const std::optional<std::string> bytes = loadKept(m_world.code().key(), name)) {
 			std::shared_ptr<Region> region = decode(*bytes, level);
 			region->counted();
 			return region;
 		}
 	}
 	std::shared_ptr<Region> region = build(level, ri, rj, rl);
-	saveKept(m_world.code().text, name, encode(*region));
+	saveKept(m_world.code().key(), name, encode(*region));
 	region->counted();
 	return region;
 }
@@ -80,7 +80,7 @@ size_t Streams::regions(int upto) const
 
 bool Streams::keptRegion(int level, int64_t ri, int64_t rj, int64_t rl) const
 {
-	return keptExists(m_world.code().text, nameOf(level, ri, rj, rl));
+	return keptExists(m_world.code().key(), nameOf(level, ri, rj, rl));
 }
 
 namespace {

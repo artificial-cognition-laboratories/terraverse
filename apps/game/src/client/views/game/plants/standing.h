@@ -17,6 +17,7 @@ struct Standing
 	sprig::Sprig sprig;
 	video::SColor light; // encoded, as an object's (day, night)
 	core::matrix4 local; // its mesh (blocks from its foot's floor) to its block's mesh coordinates, stood as it stands
+	float floor = 0;     // its floor, nodes over its foot node's (plants::standing): where it stands in the map, unbent
 };
 
 } // namespace plants

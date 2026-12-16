@@ -1893,6 +1893,19 @@ void Client::handleCommand_Shape(NetworkPacket *pkt)
 	m_ground_nodes.insert(p); // made again once a frame, with the rest (Client::flushGround)
 }
 
+// Terraverse: the plants a node of ground keeps (sprint 171): kept in its block, which is drawn again
+void Client::handleCommand_Plot(NetworkPacket *pkt)
+{
+	v3s16 p;
+	std::string bytes;
+	*pkt >> p >> bytes;
+	std::istringstream is(bytes, std::ios::binary);
+	const plot::Plot plot = plot::Plots::read(is);
+	if (!m_env.getMap().setPlot(p, plot))
+		return; // its block isn't here: it comes with the plot when it is
+	addUpdateMeshTaskForNode(p + v3s16(0, 1, 0), false, true);
+}
+
 // Terraverse: a node's liquid (sprint 81): kept in its block, drawn by the
 // liquid layer (client/liquids), which glides to it; the block isn't remeshed
 void Client::handleCommand_Fill(NetworkPacket *pkt)

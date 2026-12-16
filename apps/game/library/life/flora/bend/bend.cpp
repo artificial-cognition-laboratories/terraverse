@@ -196,6 +196,10 @@ bool Bend::shove(size_t i, const Body &body, With with, float rest)
 	const bones::Bone &b = m_bones[i];
 	const Pose &p = m_poses[i];
 	const F3 pivot = p.point(b.pivot), tip = p.point(b.tip);
+	// a bone whose pivot's inside the body can't be turned out of it: turned, it went one way then the other, as
+	// far as its hinge goes, every step (a body stood in a bush's middle). It's left to the body to move.
+	if (length(sub(pivot, closestOnSegment(body.a, body.b, pivot))) < body.radius + b.half)
+		return false;
 	// its stem, and the ball of its small leaves: what overlaps the body most
 	const auto [on_bone, on_body] = closestBetween(pivot, tip, body.a, body.b);
 	F3 at = on_bone, from = on_body;

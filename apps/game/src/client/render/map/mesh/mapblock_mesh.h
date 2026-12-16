@@ -17,6 +17,7 @@
 #include "src/client/render/textures/tile.h"
 #include "src/shared/map/voxel/voxel.h"
 #include "library/geometry/shape/shape.h"
+#include "library/life/plot/plot.h"
 #include <unordered_map>
 #include <map>
 
@@ -38,6 +39,8 @@ struct LightPair;
 struct MinimapMapblock;
 
 namespace planet { class Atlas; }
+
+namespace crops { class Crops; }
 
 struct MeshMakeData
 {
@@ -67,6 +70,11 @@ struct MeshMakeData
 	std::unordered_map<v3s16, shape::Shape> m_shapes;
 	// Terraverse: where its natural ground stands in its loose nodes (ground::Rises), by node (absolute)
 	std::unordered_map<v3s16, s8> m_rises;
+	// Terraverse (sprint 171): the quarter grid's plants of the area and its margin, by ground node (absolute), the
+	// table they're drawn by (none: not drawn) and the time they're drawn at (game minutes)
+	std::vector<std::pair<v3s16, plot::Plot>> m_plots;
+	std::shared_ptr<const crops::Crops> m_crops;
+	u32 m_now = 0;
 	// Terraverse: the small plants footed in the area, by their foot (absolute)
 	float m_ao_gamma_inv = 0.0f;
 	// Terraverse (sprint 85): how coarsely cut and smoothed ground is drawn

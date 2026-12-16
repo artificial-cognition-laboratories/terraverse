@@ -1,0 +1,89 @@
+{
+	"why": "terragen's tuning: the constants tuned by eye in the terragen lab (bun dev:terragen). Changing a value changes the land every code makes: the goldens move and it rides a TF bump.",
+	"namespace": "terragen::tuning",
+	"header": "src/spec/tuning.gen.h",
+	"tiers": [
+		{
+			"name": "grid",
+			"why": "the planet grid: plates, climate, erosion, water (about 3.5 s, at any size)"
+		},
+		{
+			"name": "world",
+			"why": "the world over a kept grid: rivers' runs, streams, detail (0.1 to 0.2 s)"
+		}
+	],
+	"groups": [
+		{
+			"name": "water",
+			"why": "Lakes, pans and how much water makes a river, on the finished land (planet/climate/water.cpp)",
+			"knobs": [
+				{
+					"name": "lake_depth",
+					"kind": "fix",
+					"value": "1/160",
+					"min": "0",
+					"max": "1/16",
+					"unit": "height units",
+					"tier": "grid",
+					"why": "Water standing deeper than this over the ground is a lake; shallower, it's a hollow that fills with sediment. 1/160 is a block at 160 blocks a unit."
+				},
+				{
+					"name": "pan_wet",
+					"kind": "int",
+					"value": "3",
+					"min": "1",
+					"max": "12",
+					"unit": "× inflow",
+					"tier": "grid",
+					"why": "A closed basin floods its floor, lowest first, until its water would give back this many times what flows in: that floor is a salt pan."
+				},
+				{
+					"name": "river_from",
+					"kind": "fix",
+					"value": "24",
+					"min": "4",
+					"max": "96",
+					"unit": "cells drained",
+					"tier": "grid",
+					"why": "How much land a river drains before it shows, at the rivers setting's least: higher, fewer and bigger rivers."
+				},
+				{
+					"name": "river_to",
+					"kind": "fix",
+					"value": "4",
+					"min": "1",
+					"max": "24",
+					"unit": "cells drained",
+					"tier": "grid",
+					"why": "The same at the rivers setting's most: lower, a network that branches into every valley."
+				}
+			]
+		},
+		{
+			"name": "detail",
+			"why": "The relief between the grid's cells: real land's roughness falls as a power of its wavelength (world.cpp)",
+			"knobs": [
+				{
+					"name": "metres",
+					"kind": "int",
+					"value": "1500",
+					"min": "0",
+					"max": "4000",
+					"unit": "m",
+					"tier": "world",
+					"why": "The detail noise's range at a 4 km wavelength in a rising range (its typical swing is a third of it)."
+				},
+				{
+					"name": "slope",
+					"kind": "fix",
+					"value": "8/10",
+					"min": "3/10",
+					"max": "12/10",
+					"unit": "exponent",
+					"tier": "world",
+					"why": "How fast roughness grows with wavelength: amplitude ∝ wavelength^slope. Higher, big landforms stand out over small ones."
+				}
+			]
+		}
+	]
+}

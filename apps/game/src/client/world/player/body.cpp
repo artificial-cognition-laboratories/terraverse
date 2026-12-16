@@ -486,6 +486,19 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 	m_world->keepsSpeed(me, m_thrusting); // (a flight held up by the map goes on as it was)
 	mirror(p);
 	m_moved = true;
+	if (m_shove != v3f(0)) {
+		if (!m_thrusting && !m_mover->busy()) {
+			// moved aside, and no longer moving into what pushed it
+			const physics::World::CharacterState c = m_world->character(me);
+			const v3f way = m_shove / m_shove.getLength();
+			v3f velocity = c.velocity;
+			const float in = velocity.dotProduct(way);
+			if (in < 0)
+				velocity -= way * in;
+			m_mover->place(c.foot + v3d::from(m_shove), velocity);
+		}
+		m_shove = v3f(0);
+	}
 
 	const PlayerControl &c = p.control;
 	const PlayerPhysicsOverride &o = p.physics_override;

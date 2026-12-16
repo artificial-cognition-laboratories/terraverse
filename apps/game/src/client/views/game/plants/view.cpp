@@ -24,6 +24,8 @@ View::View(Opts o) :
 	touch({ /*catalogue*/ catalogue, /*driver*/ o.smgr->getVideoDriver() }),
 	draw({ /*catalogue*/ catalogue, /*found*/ found, /*touch*/ touch, /*voxel_pixels*/ o.voxel_pixels, /*budget*/ o.budget }),
 	riding({ /*catalogue*/ catalogue, /*ndef*/ o.ndef }),
+	aim({ /*found*/ found, /*catalogue*/ catalogue }),
+	thicket({ /*found*/ found, /*catalogue*/ catalogue }),
 	m_budget(o.budget),
 	m_shadows(o.shadows)
 {

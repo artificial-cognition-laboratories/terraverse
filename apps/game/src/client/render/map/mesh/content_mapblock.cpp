@@ -7,6 +7,7 @@
 #include <cmath>
 #include "src/client/render/map/mesh/content_mapblock.h"
 #include "src/client/render/map/mesh/coarsen.h"
+#include "src/client/render/map/mesh/spots.h" // Terraverse
 
 #include "library/world/planet/atlas.h" // Terraverse
 #include "src/server/world/run/ground/ground.h" // Terraverse
@@ -2083,6 +2084,39 @@ void MapblockMeshGenerator::errorUnknownDrawtype()
 	FATAL_ERROR("Unknown drawtype");
 }
 
+void MapblockMeshGenerator::drawSpots()
+{
+	if (!data->m_crops || data->m_plots.empty())
+		return;
+	const s32 side = data->m_side_length;
+	for (const spots::Sprite &s : spots::of(data->m_plots, *data->m_crops, data->m_now)) {
+		// drawn by the mesh its stand (the node over its ground) is in, unless something solid stands there
+		const v3s16 stand = s.ground + v3s16(0, 1, 0), rel = stand - blockpos_nodes;
+		if (rel.X < 0 || rel.Y < 0 || rel.Z < 0 || rel.X >= side || rel.Y >= side || rel.Z >= side)
+			continue;
+		const MapNode there = data->m_vmanip.getNodeRefUnsafeCheckFlags(stand);
+		const ContentFeatures &f = nodedef->get(there);
+		if (f.walkable || f.drawtype == NDT_LIQUID || f.drawtype == NDT_FLOWINGLIQUID)
+			continue;
+		cur_node.p = rel;
+		cur_node.n = MapNode(s.content, there.param1, 0);
+		cur_node.f = &nodedef->get(s.content);
+		const ground::Top *top = groundTop(s.ground);
+		const float lift = top ? top->height(s.x, s.z) - 1 : 0;
+		cur_node.origin = intToFloat(rel, BS) + v3f((s.x - 0.5f) * BS, (lift - 0.5f) * BS, (s.z - 0.5f) * BS);
+		if (data->m_smooth_lighting)
+			getSmoothLightFrame();
+		else
+			cur_node.lcolor = encode_light(LightPair(getInteriorLight(cur_node.n, 0, nodedef)), 0);
+		TileSpec tile;
+		useTile(&tile);
+		for (const std::array<v3f, 4> &q : s.quads) {
+			v3f corners[4] = { q[0], q[1], q[2], q[3] };
+			drawQuad(tile, corners, v3s16(0, 0, 0), 1);
+		}
+	}
+}
+
 void MapblockMeshGenerator::drawNode()
 {
 	if (cur_node.f->drawtype == NDT_AIRLIKE)
@@ -2713,6 +2747,13 @@ void MapblockMeshGenerator::generate()
 				"cut ground" : drawtypeName(cur_node.f->drawtype);
 		made[kind] += collectedVertices() - before;
 		took[kind] += spent;
+	}
+	{
+		const size_t before = collectedVertices();
+		const auto start = std::chrono::steady_clock::now();
+		drawSpots();
+		made["spots"] += collectedVertices() - before;
+		took["spots"] += std::chrono::steady_clock::now() - start;
 	}
 	for (const auto &[kind, n] : made)
 		g_profiler->add(std::string("Mesh vertices: ") + kind + " [#]", n);

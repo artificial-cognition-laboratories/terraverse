@@ -118,6 +118,9 @@ public:
 
 	// Knocked (nodes/s added to how it's moving).
 	void nudge(v3f by);
+	// Pushed aside (nodes, across) at its next step: a bush's middle it's walked into (sprint 171). Not while it's
+	// busy (climbing, down, flying): what it's doing holds it.
+	void shove(v3f by) { m_shove += by; }
 	// A map block of this client's changed: its ground's built again.
 	void groundChanged(v3s16 block);
 
@@ -214,6 +217,7 @@ private:
 	double m_behind = 0;   // s not yet stepped
 	bool m_was_place = false; // right click held last step: each press is a kick
 	v3f m_set{ 0 };        // where it last put the player (BS): moved since, they were put elsewhere
+	v3f m_shove{ 0 };      // pushed aside since its last step (nodes: shove)
 	std::map<u16, Mirror> m_mirrors;
 	u64 m_crossed = 0; // ms: when what's driven last crossed a seam here (sprint 143)
 		std::map<u16, size_t> m_unweighed; // machines it can't weigh (its text's hash): said once

@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/client/app/shell/host/inbox.h"
+#include "src/client/app/shell/bridge/refused.h"
 #include <include/wrapper/cef_message_router.h>
 #include <json/json.h>
 #include <condition_variable>
@@ -26,10 +27,6 @@ using Verb = std::function<Json::Value(const Json::Value &intent)>;
 // little of the work each time, until it has the answer (nullopt till then).
 using Paced = std::function<std::optional<Json::Value>(const Json::Value &intent)>;
 
-struct Refused : std::runtime_error
-{
-	using std::runtime_error::runtime_error;
-};
 
 /*
 	The engine's side of the page contract (ui/src/bridge/types.ts). Intents

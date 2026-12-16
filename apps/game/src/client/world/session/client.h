@@ -39,6 +39,7 @@
 #include "src/client/render/map/mesh_uploads.h" // Terraverse
 #include "src/client/world/blocks/decoder.h" // Terraverse
 #include "src/client/world/blocks/holding.h" // Terraverse
+#include "src/client/world/growth/growth.h" // Terraverse
 
 #if !IS_CLIENT_BUILD
 #error Do not include in server builds
@@ -225,6 +226,10 @@ public:
 	std::unordered_set<v3s16> takeLiquidsChanged() { std::unordered_set<v3s16> out; out.swap(m_liquids_changed); return out; }
 	std::vector<liquids::Stream> takeStreams() { std::vector<liquids::Stream> out; out.swap(m_streams); return out; }
 	void handleCommand_Hit(NetworkPacket *pkt); // Terraverse (sprint 155)
+	void handleCommand_Plot(NetworkPacket *pkt); // Terraverse (sprint 171)
+	growth::Growth &growth() { return m_growth; } // Terraverse (sprint 171)
+	// Terraverse: a spot of the quarter grid worked (sprint 171: field::Field::Verb)
+	void sendSpot(v3s16 ground, int spot, u8 verb);
 	// Terraverse: what strikes took since the last frame, for the chips (sprint 155)
 	std::vector<breaking::Hit> takeHits() { std::vector<breaking::Hit> out; out.swap(m_hits); return out; }
 	const liquids::Rivers &rivers() const { return m_rivers; } // Terraverse (sprint 115)
@@ -564,6 +569,7 @@ private:
 	std::vector<liquids::Stream> m_streams; // Terraverse: liquid poured since the last frame (sprint 82)
 	std::vector<breaking::Hit> m_hits;      // Terraverse: struck since the last frame (sprint 155)
 	liquids::Rivers m_rivers; // Terraverse: the rivers near, as the server last said (sprint 115)
+	growth::Growth m_growth; // Terraverse: the quarter grid's plants growing (sprint 171)
 	std::unique_ptr<liquids::RiverSurface> m_river_surface; // Terraverse: once the horizon and atlas are known (sprint 134)
 	workshop::Materials m_materials; // Terraverse
 	std::unique_ptr<Body> m_body; // Terraverse: made when it's first asked for

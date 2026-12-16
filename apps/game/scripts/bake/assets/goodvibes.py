@@ -23,6 +23,7 @@ CACHE = ROOT / ".output" / "assets-cache"
 OUT = ROOT / "registry" / "textures" / "base" / "pack"
 BLOCK = "minecraft/textures/block/"
 BOP = "biomesoplenty/blocks/"
+ITEM = "minecraft/textures/item/"
 
 # target name (tf_goodvibes_<name>.png) → pack path, copied unchanged
 COPIES = {
@@ -54,6 +55,15 @@ COPIES = {
     "brown_mushroom": BLOCK + "brown_mushroom.png", "red_mushroom": BLOCK + "red_mushroom.png",
     "reed": BOP + "reed.png", "cattail": BOP + "cattail.png", "desert_grass": BOP + "desertgrass.png",
     "dune_grass": BOP + "dunegrass.png", "berry_bush": BOP + "berrybush.png",
+    # the quarter grid's plants (sprint 171): wild flowers, crops' stages and what they give
+    "azure_bluet": BLOCK + "azure_bluet.png", "oxeye_daisy": BLOCK + "oxeye_daisy.png", "allium": BLOCK + "allium.png",
+    "blue_orchid": BLOCK + "blue_orchid.png", "red_tulip": BLOCK + "red_tulip.png", "pink_tulip": BLOCK + "pink_tulip.png",
+    **{f"wheat_{i}": BLOCK + f"wheat_stage{i}.png" for i in range(8)},
+    **{f"carrots_{i}": BLOCK + f"carrots_stage{i}.png" for i in range(4)},
+    **{f"potatoes_{i}": BLOCK + f"potatoes_stage{i}.png" for i in range(4)},
+    **{f"beetroots_{i}": BLOCK + f"beetroots_stage{i}.png" for i in range(4)},
+    "wheat": ITEM + "wheat.png", "wheat_seeds": ITEM + "wheat_seeds.png", "carrot": ITEM + "carrot.png",
+    "potato": ITEM + "potato.png", "beetroot": ITEM + "beetroot.png", "beetroot_seeds": ITEM + "beetroot_seeds.png",
 }
 
 
@@ -131,6 +141,73 @@ def derived():
         "kreep_ore": recolour_ore(gold, stone, tint(diorite, (222, 222, 218)), (190, 140, 96)),
         # river gravel with the gold ore's flecks in it
         "placer_gravel": recolour_ore(gold, stone, gravel, (232, 196, 60)),
+        **plants(),
+    }
+
+
+def stacked(*parts):
+    """Sprites one over another, the first on top: a plant two or three blocks tall, as one."""
+    out = Image.new("RGBA", (parts[0].width, sum(p.height for p in parts)))
+    y = 0
+    for p in parts:
+        out.alpha_composite(p, (0, y))
+        y += p.height
+    return out
+
+
+def recoloured(src, colour):
+    """Its pixels' light and shade, in a colour; transparent stays so."""
+    img = src.copy()
+    p = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = p[x, y]
+            if a:
+                k = lum((r, g, b)) / 128
+                p[x, y] = tuple(max(0, min(255, int(c * k))) for c in colour) + (a,)
+    return img
+
+
+def cobs(img, rows):
+    """Ears of maize on a stalk: a husk and its kernels showing, at each (x, y) of rows."""
+    out = img.copy()
+    p = out.load()
+    for x, y in rows:
+        for dy in range(5):
+            for dx in range(2):
+                p[x + dx, y + dy] = (232, 196, 64, 255) if 0 < dy < 4 else (112, 150, 60, 255)
+        p[x + 2, y + 1] = (100, 140, 52, 255)
+    return out
+
+
+def cob():
+    """A maize cob, for the hand: kernels in rows, its husk pulled back."""
+    img = Image.new("RGBA", (16, 16))
+    p = img.load()
+    for i in range(10):
+        for w in range(-1, 2):
+            x, y = 4 + i + w, 12 - i
+            if 0 <= x < 16 and 0 <= y < 16:
+                p[x, y] = (236, 200, 70, 255) if (i + w) % 2 else (214, 170, 48, 255)
+    for x, y in [(2, 14), (3, 13), (3, 14), (4, 14), (2, 13), (5, 14), (2, 12)]:
+        p[x, y] = (110, 150, 58, 255)
+    return img
+
+
+def plants():
+    tall_top, tall_bottom = fetch(BLOCK + "tall_grass_top.png"), fetch(BLOCK + "tall_grass_bottom.png")
+    fern_top, fern_bottom = fetch(BLOCK + "large_fern_top.png"), fetch(BLOCK + "large_fern_bottom.png")
+    leaf = (74, 130, 46)
+    stalk_top, stalk = recoloured(tall_top, leaf), recoloured(tall_bottom, leaf)
+    tassel = recoloured(tall_top, (196, 170, 90))
+    return {
+        "tall_grass": stacked(tall_top, tall_bottom),
+        "large_fern": stacked(fern_top, fern_bottom),
+        "maize_0": recoloured(tall_bottom, leaf),
+        "maize_1": stacked(stalk_top, stalk),
+        "maize_2": stacked(stalk_top, stalk, stalk),
+        "maize_3": cobs(stacked(tassel, stalk, stalk), [(3, 22), (10, 28)]),
+        "maize": cob(),
     }
 
 
@@ -153,6 +230,13 @@ DERIVED = {
     "ilmenite_ore": "iron ore's specks recoloured black, on retinted andesite",
     "kreep_ore": "gold ore's specks recoloured tan, on retinted diorite",
     "placer_gravel": "gold ore's specks set into gravel",
+    "tall_grass": "tall grass's top over its bottom, as one sprite",
+    "large_fern": "large fern's top over its bottom, as one sprite",
+    "maize_0": "tall grass's bottom, recoloured leaf green",
+    "maize_1": "tall grass's top over its bottom, recoloured leaf green",
+    "maize_2": "tall grass's top over two of its bottom, recoloured leaf green",
+    "maize_3": "as maize_2 with its top recoloured tan (a tassel), and ears drawn on",
+    "maize": "drawn for Terraverse (a cob), not the pack's",
 }
 
 

@@ -429,12 +429,29 @@ void registerContent(Server *server)
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: digs.json: ") + e.what());
 	}
+	// what a small plant broken gives: its parts (sprint 171)
+	try {
+		server->terra().harvest = harvest::Harvest::boot(read("plants.json"), server->getWritableItemDefManager());
+	} catch (const std::invalid_argument &e) {
+		throw BaseException(std::string("world: plants.json: ") + e.what());
+	}
 	worldBlocks(server);
 	soils(server);
 	matterBlocks(server);
 	planetBlocks(server);
+	// the quarter grid's plants: their sprites and what they give (sprint 171)
+	try {
+		server->terra().field = field::Field::boot(server, read("crops.json"));
+	} catch (const std::invalid_argument &e) {
+		throw BaseException(std::string("world: crops.json: ") + e.what());
+	}
 	const Json::Value aliases = read("aliases.json")["aliases"];
 	for (const std::string &from : aliases.getMemberNames())
 		alias(server, from, aliases[from].asString());
+	try {
+		server->terra().field->resolve(server);
+	} catch (const std::invalid_argument &e) {
+		throw BaseException(std::string("world: crops.json: ") + e.what());
+	}
 	generated(server);
 }

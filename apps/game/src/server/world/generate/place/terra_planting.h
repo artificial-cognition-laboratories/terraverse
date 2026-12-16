@@ -6,6 +6,7 @@
 #include "src/server/world/generate/place/terra_flora.h"
 #include "src/server/world/generate/place/terra_standing.h"
 #include "src/server/world/generate/place/terra_sward.h"
+#include "src/shared/game/crops/crops.h"
 #include <functional>
 #include <optional>
 #include <unordered_map>
@@ -23,9 +24,10 @@ struct BlockMakeData;
 
 	A small plant is a sprig at its foot (sprig::Sprig): the client grows
 	and draws it. A tree's wood is blocks (terra::place), its crown a sprig
-	(Sprig::CROWN) at the foot of its trunk. The grass is a sward on each
-	of the chunk's own ground nodes (terra::sward, sprint 170), under
-	whatever else stands there.
+	(Sprig::CROWN) at the foot of its trunk. Where grass grows (terra::sward,
+	sprint 170), each of the chunk's own ground nodes keeps a few wild plants
+	on its quarter grid (plot::Plot, sprint 171: crops.json's wild ones, as
+	thick as the grass), under whatever else stands there.
 */
 namespace terra {
 
@@ -50,10 +52,11 @@ public:
 		const NodeDefManager *ndef;
 		LandAt land;
 		TreeSpot spot;
+		const crops::Crops &crops; // what grows wild on the quarter grid
 	};
 	explicit Planting(Opts opts);
 
-	// The chunk between `lo` and `hi`'s plants, into `vm` and `data`'s sprigs, swards, shapes and rises.
+	// The chunk between `lo` and `hi`'s plants, into `vm` and `data`'s sprigs, plots, shapes and rises.
 	void plant(BlockMakeData &data, MMVManip &vm, v3s16 lo, v3s16 hi);
 
 private:
@@ -72,7 +75,7 @@ private:
 		bool grassed; // its grass worked out: only for a column read as a chunk's own (a neighbour's tree spot isn't)
 		std::optional<Grass> grass;
 	};
-	// The chunk's own ground nodes' grass, into `data`'s swards.
+	// The chunk's own ground nodes' wild plants, into `data`'s plots (sprint 171; sprint 170's swards no more).
 	void grass(BlockMakeData &data, v3s16 lo, v3s16 hi);
 	const Foot &footAt(s16 x, s16 z, bool own);
 	// The quarter turn that faces a plant's +x down its slope (mirrored or not): toward the lowest column beside it.

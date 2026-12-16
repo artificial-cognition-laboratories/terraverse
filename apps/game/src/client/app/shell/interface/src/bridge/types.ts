@@ -1,4 +1,5 @@
 import type { CompanionWire } from "../system/stars"
+import type { LabIntents } from "./lab"
 import type { OverlayId, PreviewWire } from "../worldgen/fields"
 import type { WeatherWire } from "../worldgen/weather"
 import type { StarId } from "../worldgen/config"
@@ -602,7 +603,8 @@ export type PlanetariumFlight = {
 export type PlanetariumMarker = PlanetariumPlace & { colour: string /* "#rrggbb" */; altitude?: number /* blocks over the sea */ }
 /** In game the body is always the world being played (null); on the create screen, the world being made. */
 /** A world (its code); in game, `body` one of its bodies (by id), drawn from its tiles. */
-export type PlanetariumBody = null | { code: string; body?: string }
+/** `tuned`: a lab's knobs' revision (bridge/lab.ts), so a changed tuning is another body to show. */
+export type PlanetariumBody = null | { code: string; body?: string; tuned?: number }
 /** Where the planet is drawn: a part of the page (page pixels), or the whole window. (A request is spread into the message, so it's never null.) */
 export type PlanetariumViewport = { whole: true } | { x: number; y: number; width: number; height: number }
 /** A body under the mouse: who it is, and its disc on screen (page pixels). */
@@ -992,7 +994,7 @@ export type Intents = {
     /** Craft from the grid into craftresult; `collect` moves the result straight into main. */
     "inventory.craft": { request: { count: number; collect: boolean }; response: null }
     "inventory.drop": { request: { from: SlotRef; count: number }; response: null }
-}
+} & LabIntents
 
 export type IntentKind = keyof Intents
 

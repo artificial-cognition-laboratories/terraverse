@@ -30,6 +30,7 @@
 #if USE_SHELL
 #include "src/client/app/shell/bridge/account.h"
 #include "src/client/app/shell/bridge/menu.h"
+#include "src/client/app/shell/lab/lab.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/bridge/entering.h"
 #include "src/client/app/shell/bridge/social.h"
@@ -114,6 +115,15 @@ ClientLauncher::~ClientLauncher()
 }
 
 
+#if USE_SHELL
+// The page the shell loads: the game's (shell_url, or --shell-url's), or a lab's beside it (--lab)
+static std::string shellUrl(const Settings &cmd_args)
+{
+	const std::string url = cmd_args.exists("shell-url") ? cmd_args.get("shell-url") : g_settings->get("shell_url");
+	return cmd_args.exists("lab") ? lab::page(url, cmd_args.get("lab")) : url;
+}
+#endif
+
 bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args)
 {
 	GameStartData start_data;
@@ -185,7 +195,7 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 		m_rendering_engine->get_video_driver(),
 		guienv,
 		m_rendering_engine->get_raw_device()->getCursorControl(),
-		cmd_args.exists("shell-url") ? cmd_args.get("shell-url") : g_settings->get("shell_url"),
+		shellUrl(cmd_args),
 		porting::path_share + DIR_DELIM "ui" DIR_DELIM "dist",
 		m_home.browserCache(), // one Chromium per process: a second player has its own (home.md)
 		RenderingEngine::getDisplayDensity(),
@@ -561,6 +571,17 @@ bool ClientLauncher::launch_game(GameErrorData &errordata, GameStartData &start_
 	 * Show the GUI menu
 	 */
 #if USE_SHELL
+	// Terraverse: a lab in place of the menu (lab/lab.h), till its window closes
+	if (cmd_args.exists("lab")) {
+		// (main checked it can run; what fails past that, its tuning.json unreadable, is told and ends it)
+		try {
+			lab::run(cmd_args.get("lab"), { /* shell */ *m_shell, /* engine */ m_rendering_engine, /* receiver */ *receiver });
+		} catch (const std::runtime_error &e) {
+			errorstream << "lab: " << e.what() << std::endl;
+		}
+		g_gamecallback->shutdown_requested = true;
+		return false;
+	}
 	if (!skip_main_menu) {
 		shell::Worlds worlds(g_settings->get("game_id"));
 		shell::Menu menu({ *m_shell, m_rendering_engine, *receiver, worlds, *m_local_servers });

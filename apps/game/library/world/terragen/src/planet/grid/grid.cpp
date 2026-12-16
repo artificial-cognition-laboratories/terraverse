@@ -171,7 +171,7 @@ std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(cons
 		melted[i] = mul(rain[i], clamp(div(celsius - MELT_NONE, MELT_FROM - MELT_NONE), 0, ONE));
 	}
 	if (code.processes.water)
-		water::stand(*g, rain, melted);
+		water::stand(*g, { /* rain */ rain, /* melted */ melted, /* tuning */ code.tuning->water });
 	else {
 		// (basins stand dry: water, if any, ends in each)
 		g->filled = g->eroded;

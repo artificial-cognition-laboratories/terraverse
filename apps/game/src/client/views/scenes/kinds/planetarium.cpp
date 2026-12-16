@@ -234,7 +234,7 @@ void Planetarium::collect()
 void Planetarium::show(View::Opts body)
 {
 	TF_ZONE("Planetarium: a body shown");
-	if (m_parked && !shown() && m_parked->body() == body.body && m_parked->code() == body.horizon.code) {
+	if (m_parked && !shown() && m_parked->body() == body.body && m_parked->code() == body.horizon.code && m_parked->tuned() == body.horizon.tuned()) {
 		// the one hidden last (or prepared): back as it was, its land already built
 		m_current = std::move(m_parked);
 		m_parkedAt.reset();

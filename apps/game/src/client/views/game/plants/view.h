@@ -3,10 +3,12 @@
 
 #pragma once
 
+#include "src/client/views/game/plants/aim.h"
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/draw.h"
 #include "src/client/views/game/plants/found.h"
 #include "src/client/views/game/plants/riding.h"
+#include "src/client/views/game/plants/thicket.h"
 #include "src/client/views/game/plants/touch.h"
 #include <ISceneNode.h>
 #include <vector>
@@ -58,6 +60,8 @@ public:
 	Touch touch;
 	Draw draw;
 	Riding riding;
+	Aim aim; // the small plant looked at (sprint 171)
+	Thicket thicket; // the bushes' middles, which push bodies out (sprint 171)
 
 private:
 	frame::Budget &m_budget; // (the catalogue's new meshes taken in by it)

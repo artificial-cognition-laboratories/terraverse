@@ -1707,6 +1707,19 @@ void Server::handleCommand_Drive(NetworkPacket *pkt)
 // Terraverse: a machine set back on its feet (sprint 79); anyone may,
 // as anyone can push one
 // Terraverse: a natural block the client made unlike ours: it's sent whole (sprint 145)
+// Terraverse: a spot of the quarter grid worked (sprint 171)
+void Server::handleCommand_Spot(NetworkPacket *pkt)
+{
+	v3s16 p;
+	u8 spot, verb;
+	*pkt >> p >> spot >> verb;
+	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
+	if (!sao || !checkPriv(player->getName(), "core:interact") || verb > (u8)field::Field::Verb::Sow)
+		return;
+	terra().field->ask(this, *sao, p, spot, (field::Field::Verb)verb);
+}
+
 void Server::handleCommand_NaturalMiss(NetworkPacket *pkt)
 {
 	v3s16 p;

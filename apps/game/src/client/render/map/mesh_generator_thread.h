@@ -9,6 +9,7 @@
 
 #include "src/shared/map/block/mapnode.h"
 #include "library/geometry/shape/shape.h"
+#include "library/life/plot/plot.h"
 #include <ctime>
 #include <mutex>
 #include <unordered_map>
@@ -30,6 +31,8 @@ class MapBlockMesh;
 struct MeshMakeData;
 struct MeshUpdateResult;
 class Client;
+
+namespace crops { class Crops; }
 
 struct QueuedMeshUpdate
 {
@@ -56,6 +59,11 @@ struct QueuedMeshUpdate
 	// main thread, which changes them, and read on the mesh's
 	std::vector<std::pair<v3s16, std::shared_ptr<const shape::Shapes::Map>>> shapes;
 	std::vector<std::pair<v3s16, s8>> rises; // (ground::Rises)
+	// Terraverse: the quarter grid's plants of the blocks read, by their ground node (absolute), taken on the main
+	// thread as the shapes are; the table they're drawn by, and when (game minutes: crops::Crops::now)
+	std::vector<std::pair<v3s16, plot::Plot>> plots;
+	std::shared_ptr<const crops::Crops> crops;
+	u32 now = 0;
 	u16 epoch = U16_MAX;
 	bool urgent = false;
 
@@ -69,6 +77,8 @@ struct QueuedMeshUpdate
 	 * @param cell_size mesh grid cell size
 	 */
 	void retrieveBlocks(Map *map, u16 cell_size);
+	// Terraverse: the blocks' plots, read again (main thread)
+	void readPlots();
 	// The mesh's nodes, from what retrieveBlocks took (any thread).
 	void fill(MeshMakeData *data) const;
 	/**
@@ -207,6 +217,8 @@ private:
 
 	void fillDataFromMapBlocks(QueuedMeshUpdate *q);
 	void noteReads(const QueuedMeshUpdate &q);
+	// Terraverse: what its crops are drawn by, now, and when it's to be drawn again (growth::Growth)
+	void noteGrowth(QueuedMeshUpdate &q);
 };
 
 struct MeshUpdateResult

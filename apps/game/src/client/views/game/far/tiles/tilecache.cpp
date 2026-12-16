@@ -56,11 +56,11 @@ TileCache::TileCache(const Opts &o) :
 	const fs::path base = fs::path(o.root) / "far";
 	const std::string sources = "f" + std::to_string(FAR_FORMAT) + "-" + std::string(FAR_SOURCES).substr(0, 16);
 	// what decides the tiles besides the sources: the horizon as it's sent,
-	// and where the body lies on the atlas
+	// its tuning (a lab's), and where the body lies on the atlas
 	NetworkPacket pkt(0, 0, 0);
 	write(pkt, horizon);
 	pkt.seek(0); // (one offset for writing and reading: back to the start to read it all)
-	const uint64_t world = fnv(atlas.body(body).code() + "/" + std::to_string(body), fnv(pkt.getRemainingNoCopy()));
+	const uint64_t world = fnv(atlas.body(body).code() + "/" + std::to_string(body) + horizon.tuned(), fnv(pkt.getRemainingNoCopy()));
 	m_base = base.string();
 	m_dir = (base / sources / hex(world)).string();
 	fs::create_directories(m_dir);

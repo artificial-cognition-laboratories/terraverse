@@ -40,12 +40,13 @@ World::World(const WorldCode &code) :
 	m_warp(Warp::Opts{ /* seed */ code.seed_hash, /* meander */ m_meander, /* radius */ m_radius >> FRAC })
 {
 	// The detail between cells: real land's roughness falls as wavelength^0.8,
-	// DETAIL_M at 4 km in a rising range; here from a cell's wavelength (in the
+	// detail.metres at 4 km in a rising range; here from a cell's wavelength (in the
 	// body's metres) down to 16 blocks, in blocks
 	const fix s = blocksPerMetre(code);
 	const int64_t cell_m = (m_cell_blocks << FRAC) / s; // fixed, 64 bits
-	const fix top = pow((fix)std::max<int64_t>(1, cell_m / 4000), DETAIL_SLOPE);
-	m_detail = mul(mul(mul(toFix(DETAIL_M), top), s), code.processes.stiff);
+	const tuning::Detail &detail = code.tuning->detail;
+	const fix top = pow((fix)std::max<int64_t>(1, cell_m / 4000), detail.slope);
+	m_detail = mul(mul(mul(toFix(detail.metres), top), s), code.processes.stiff);
 	m_detail_octaves = 1;
 	for (int64_t w = m_cell_blocks >> FRAC; w > 32; w /= 2)
 		m_detail_octaves++;
@@ -88,19 +89,20 @@ std::shared_ptr<const World> worldFor(const WorldCode &code)
 {
 	using Built = std::shared_future<std::shared_ptr<const World>>;
 	static std::mutex lock;
-	static std::vector<std::pair<std::string, Built>> recent; // by the code's text, latest first
+	static std::vector<std::pair<std::string, Built>> recent; // by the code's key (its text, and tuning), latest first
 	std::promise<std::shared_ptr<const World>> building;
 	Built built;
 	bool mine = false; // this call builds it; else whoever is, waited for outside the lock
+	const std::string key = code.key();
 	{
 		std::lock_guard<std::mutex> guard(lock);
 		for (auto &entry : recent)
-			if (entry.first == code.text)
+			if (entry.first == key)
 				built = entry.second;
 		if (!built.valid()) {
 			mine = true;
 			built = building.get_future().share();
-			recent.insert(recent.begin(), { code.text, built });
+			recent.insert(recent.begin(), { key, built });
 			if (recent.size() > 4)
 				recent.pop_back();
 		}
@@ -115,7 +117,7 @@ std::shared_ptr<const World> worldFor(const WorldCode &code)
 			building.set_exception(std::current_exception());
 			std::lock_guard<std::mutex> guard(lock);
 			// asked again, tried again
-			recent.erase(std::remove_if(recent.begin(), recent.end(), [&](const auto &entry) { return entry.first == code.text; }), recent.end());
+			recent.erase(std::remove_if(recent.begin(), recent.end(), [&](const auto &entry) { return entry.first == key; }), recent.end());
 		}
 	}
 	return built.get(); // (rethrows what building it threw)

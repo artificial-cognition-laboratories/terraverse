@@ -209,6 +209,8 @@ void MapgenTerra::makeChunk(BlockMakeData *data)
 		if (flags & MG_DECORATIONS)
 			m_emerge->decomgr->placeAllDecos(this, blockseed, node_min, node_max);
 	}
+	if (!m_crops)
+		m_crops.emplace(crops::Crops::boot(crops::Crops::shipped()));
 	if (!m_planting)
 		m_planting.emplace(terra::Planting::Opts{
 			ndef, // ndef
@@ -217,6 +219,7 @@ void MapgenTerra::makeChunk(BlockMakeData *data)
 				const std::optional<terragen::Place> at = m_atlas.place({ x, 0, z });
 				return at && landAt(x, z).world.treeSpot(*at);
 			},
+			*m_crops, // crops
 		});
 	{
 		TF_ZONE("Terra: planting");

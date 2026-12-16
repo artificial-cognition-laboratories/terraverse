@@ -58,8 +58,9 @@ void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f 
 			driver->setTransform(video::ETS_WORLD, *world);
 			video::SMaterial material = *o.catalogue.bent();
 			material.ColorParam = p->light;
-			material.BackfaceCulling = !p->sprig.mirror();
-			material.FrontfaceCulling = p->sprig.mirror();
+			// (both faces: pulled apart, its voxels show their insides, which were never meant to be seen)
+			material.BackfaceCulling = false;
+			material.FrontfaceCulling = false;
 			b->draw(driver, material);
 		}
 		return;
@@ -99,8 +100,8 @@ void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f 
 			driver->setTransform(video::ETS_WORLD, c.one.world);
 			video::SMaterial material = *o.catalogue.bent(); // (only bent where there's one: Touch)
 			material.ColorParam = c.one.light;
-			material.BackfaceCulling = !c.one.mirror;
-			material.FrontfaceCulling = c.one.mirror;
+			material.BackfaceCulling = false; // (both faces, as above)
+			material.FrontfaceCulling = false;
 			bent->draw(driver, material);
 			continue;
 		}

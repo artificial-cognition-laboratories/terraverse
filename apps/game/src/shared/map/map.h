@@ -47,6 +47,7 @@ enum MapEditEventType {
 	// Terraverse: a node's cut shape changed (Map::setShape)
 	MEET_SHAPE,
 	MEET_FILL, // Terraverse: a node's liquid (sprint 81)
+	MEET_PLOT, // Terraverse: the plants a node of ground keeps (sprint 171)
 };
 
 struct MapEditEvent
@@ -87,6 +88,7 @@ struct MapEditEvent
 		case MEET_BLOCK_NODE_METADATA_CHANGED:
 		case MEET_SHAPE:
 		case MEET_FILL:
+		case MEET_PLOT:
 			return VoxelArea(p);
 		case MEET_OTHER:
 		{
@@ -258,6 +260,9 @@ public:
 	// false where its block isn't loaded.
 	const fill::Fill *getFill(v3s16 p);
 	bool setFill(v3s16 p, const fill::Fill &f);
+	// Terraverse: the plants a node of ground keeps (sprint 171: plot::Plot; empty: none). Setting it tells the
+	// clients (MEET_PLOT); false where its block isn't loaded.
+	bool setPlot(v3s16 p, const plot::Plot &plot);
 	/*
 		The boxes the node at p is stood on and pointed at, if it isn't
 		its definition's: a cut node's sixteenths, smoothed ground's

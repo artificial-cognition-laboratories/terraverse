@@ -21,6 +21,7 @@
 			},
 			"description": "Dirt",
 			"groups": {
+				"soil": 1,
 				"crumbly": 3,
 				"loose": 1,
 				"pile_bearing": 60,
@@ -2616,13 +2617,14 @@
 		"core:growth": {
 			"buildable_to": true,
 			"description": "Small plant",
-			"diggable": false,
 			"drawtype": "airlike",
 			"drop": "",
 			"floodable": true,
 			"groups": {
 				"not_in_creative_inventory": 1,
-				"plant": 1
+				"plant": 1,
+				"pulled": 1,
+				"snappy": 3
 			},
 			"paramtype": "light",
 			"pointable": false,

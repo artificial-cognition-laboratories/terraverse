@@ -174,6 +174,8 @@ public:
 	size_t target() const { return m_target; }
 	int body() const { return m_body; } // the atlas's body it's made for (Opts::body)
 	const std::string &code() const { return m_horizon.code; }
+	// its tuning's mark (far::Horizon::tuned): a lab's, or "" for the build's
+	std::string tuned() const { return m_horizon.tuned(); }
 	// the body it is round, or a flight is taking it to
 	size_t heading() const { return m_flight ? m_flight->to : m_target; }
 	const terragen::System &system() const { return m_system.system(); }

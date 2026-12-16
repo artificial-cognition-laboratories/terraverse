@@ -60,7 +60,7 @@ std::shared_ptr<const terragen::World> Tinting::worldOf(int body)
 {
 	auto found = m_worlds.find(body);
 	if (found == m_worlds.end()) {
-		const terragen::WorldCode home = terragen::WorldCode::decode(m_opts.horizon.code);
+		const terragen::WorldCode home = m_opts.horizon.world();
 		const terragen::WorldCode code = body == planet::Atlas::HOME ? home
 				: terragen::bodyWorlds(home, m_opts.atlas.body(planet::Atlas::HOME).params()).at(body).code;
 		// a thread of its own, not std::async: a Planetarium let go mid-build mustn't wait for it

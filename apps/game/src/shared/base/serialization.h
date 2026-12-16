@@ -54,14 +54,15 @@
 	33: Terraverse: where natural ground stands in its top blocks (ground::Rises), after the plants (sprint 128)
 	34: Terraverse: on disk only, the block's hash as generated (MapBlock::natural), after the node timers (sprint 145)
 	35: Terraverse: the grass its ground keeps (sward::Swards), after the rises (sprint 170)
+	36: Terraverse: the plants its ground keeps on the quarter grid (plot::Plots), after the swards (sprint 171)
 */
 
 // This represents an uninitialized or invalid format
 constexpr u8 SER_FMT_VER_INVALID = 255;
 // Highest supported serialization version
-constexpr u8 SER_FMT_VER_HIGHEST_READ = 35;
+constexpr u8 SER_FMT_VER_HIGHEST_READ = 36;
 // Saved on disk version
-constexpr u8 SER_FMT_VER_HIGHEST_WRITE = 35;
+constexpr u8 SER_FMT_VER_HIGHEST_WRITE = 36;
 // Lowest supported serialization version
 constexpr u8 SER_FMT_VER_LOWEST_READ = 0;
 // Lowest serialization version for writing

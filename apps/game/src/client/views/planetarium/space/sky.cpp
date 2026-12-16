@@ -27,7 +27,7 @@ namespace planetarium {
 static SystemLayer::Opts layerFor(const planet::Atlas &atlas, const far::Horizon &horizon, int body)
 {
 	auto system = std::make_shared<const terragen::System>(
-			terragen::SystemSpec::forWorld(terragen::WorldCode::decode(horizon.code).system()));
+			terragen::SystemSpec::forWorld(horizon.world().system()));
 	const size_t focus = systemIndex(atlas, horizon, *system, body);
 	return { system, focus, atlas.body(body).params().radius / system->radius(focus), false, false };
 }
@@ -35,7 +35,7 @@ static SystemLayer::Opts layerFor(const planet::Atlas &atlas, const far::Horizon
 Sky::Sky(scene::ISceneManager *smgr, IShaderSource *ssrc, const planet::Atlas &atlas, const far::Horizon &horizon, int body) :
 	scene::ISceneNode(smgr->getRootSceneNode(), smgr, -1),
 	m_system(layerFor(atlas, horizon, body)),
-	m_year(terragen::WorldCode::decode(horizon.code).year),
+	m_year(horizon.world().year),
 	m_body(body),
 	m_atlas(atlas),
 	m_horizon(horizon),
@@ -44,7 +44,7 @@ Sky::Sky(scene::ISceneManager *smgr, IShaderSource *ssrc, const planet::Atlas &a
 	m_system.shaders(std::make_shared<Programs>(ssrc));
 	setAutomaticCulling(scene::EAC_OFF); // all round the camera
 	const std::vector<terragen::BodyWorld> worlds = terragen::bodyWorlds(
-			terragen::WorldCode::decode(horizon.code), atlas.body(planet::Atlas::HOME).params());
+			horizon.world(), atlas.body(planet::Atlas::HOME).params());
 	if ((int)worlds.size() != atlas.bodies())
 		throw BaseException("sky: the atlas holds " + std::to_string(atlas.bodies()) +
 				" bodies, the world code's system " + std::to_string(worlds.size()));

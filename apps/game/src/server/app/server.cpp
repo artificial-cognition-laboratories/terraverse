@@ -90,7 +90,8 @@
 #include "src/server/world/load/database/database-files.h"
 #include "src/server/world/load/database/database-dummy.h"
 
-#include "src/server/world/terra.h" // Terraverse
+#include "src/server/world/terra.h"
+#include "src/server/players/mode.h" // Terraverse
 #include "src/server/world/run/rules/matter.h" // Terraverse
 #include <iostream>
 #include <queue>
@@ -1283,6 +1284,10 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 			case MEET_FILL:
 				prof.add("MEET_FILL", 1);
 				sendFill(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
+				break;
+			case MEET_PLOT:
+				prof.add("MEET_PLOT", 1);
+				sendPlot(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
 				break;
 			case MEET_OTHER:
 				prof.add("MEET_OTHER", 1);
@@ -2800,6 +2805,20 @@ void Server::sendFill(v3s16 p, std::unordered_set<u16> *far_players, float far_d
 	sendNodeChangePkt(pkt, getNodeBlockPos(p), intToFloat(p, BS), far_d_nodes, far_players);
 }
 
+// Terraverse: the plants a node of ground keeps (sprint 171)
+void Server::sendPlot(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes)
+{
+	plot::Plot plot;
+	if (const MapBlock *block = m_env->getMap().getBlockNoCreateNoEx(getNodeBlockPos(p)))
+		if (const plot::Plot *kept = block->m_plots.get(p - getNodeBlockPos(p) * MAP_BLOCKSIZE))
+			plot = *kept;
+	std::ostringstream os(std::ios::binary);
+	plot::Plots::write(os, plot);
+	NetworkPacket pkt(TOCLIENT_PLOT, 6 + 2 + os.str().size());
+	pkt << p << os.str();
+	sendNodeChangePkt(pkt, getNodeBlockPos(p), intToFloat(p, BS), far_d_nodes, far_players);
+}
+
 // Terraverse: liquid poured (sprint 82), to the players near enough to see it fall
 void Server::sendStream(v3f from, v3f to, video::SColor colour, u16 cups)
 {
@@ -3923,13 +3942,15 @@ std::set<std::string> Server::getPlayerEffectivePrivs(const std::string &name)
 {
 	// Terraverse: their roles' and grants' (server/access), and creative's (sprint 119)
 	std::set<std::string> privs = m_access->permissions(name);
-	terraCreativePrivs(privs);
+	mode::permissions(mode::of(this, name), privs); // creative's by their mode, whatever their role (sprint 171)
 	return privs;
 }
 
 bool Server::checkPriv(const std::string &name, const std::string &priv)
 {
 	// an admin may do anything, a mod's permissions too: so ask, rather than look in a list
+	if (mode::creatives(priv)) // (an admin playing survival plays it)
+		return getPlayerEffectivePrivs(name).count(priv) != 0;
 	return m_access->can(name, priv) || getPlayerEffectivePrivs(name).count(priv) != 0;
 }
 

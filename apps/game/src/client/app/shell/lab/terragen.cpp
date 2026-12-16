@@ -1,0 +1,72 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "src/client/app/shell/lab/terragen.h"
+#include "src/client/views/scenes/kinds/planetarium.h"
+#include <json/json.h>
+
+namespace lab {
+
+namespace {
+
+std::string stringField(const Json::Value &intent, const char *field);
+
+} // namespace
+
+Terragen::Terragen(Opts opts) :
+	m_opts(std::move(opts)),
+	m_knobs(Knobs<TerragenTable>::boot({ /* file */ m_opts.file })),
+	m_intents(m_opts.shell)
+{
+	m_opts.shell.planetarium().serve([this](const Json::Value &body) {
+		if (!body.isObject() || !body["code"].isString())
+			throw shell::Refused("planetarium.show in the lab needs body { code, tuned }");
+		// (`tuned` only makes a changed tuning another body: what's shown is the knobs' now)
+		return m_bodies.make(body["code"].asString(), m_knobs->shown());
+	});
+	m_intents.on("lab.knobs", [this](const Json::Value &) { return m_knobs->describe(); });
+	m_intents.on("lab.set", [this](const Json::Value &intent) {
+		Json::Value out;
+		out["tier"] = m_knobs->set(stringField(intent, "name"), stringField(intent, "value"));
+		out["knobs"] = m_knobs->describe();
+		return out;
+	});
+	m_intents.on("lab.reset", [this](const Json::Value &intent) {
+		m_knobs->reset(intent["name"].isString() ? std::optional(intent["name"].asString()) : std::nullopt);
+		return m_knobs->describe();
+	});
+	m_intents.on("lab.flip", [this](const Json::Value &intent) {
+		if (!intent["saved"].isBool())
+			throw shell::Refused("lab.flip needs { saved }");
+		m_knobs->flip(intent["saved"].asBool());
+		return m_knobs->describe();
+	});
+	m_intents.on("lab.save", [this](const Json::Value &) {
+		Json::Value out;
+		try {
+			out["changed"] = m_knobs->save();
+		} catch (const std::runtime_error &e) {
+			throw shell::Refused(std::string("not saved: ") + e.what());
+		}
+		out["knobs"] = m_knobs->describe();
+		return out;
+	});
+}
+
+Terragen::~Terragen()
+{
+	m_opts.shell.planetarium().serve(nullptr); // its bodies were this lab's
+}
+
+namespace {
+
+std::string stringField(const Json::Value &intent, const char *field)
+{
+	if (!intent[field].isString())
+		throw shell::Refused(std::string("missing text field '") + field + "'");
+	return intent[field].asString();
+}
+
+} // namespace
+
+} // namespace lab

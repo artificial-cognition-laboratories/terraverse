@@ -125,6 +125,25 @@ static void followCard(WorldCode &w)
 	w.keepGrid();
 }
 
+const std::shared_ptr<const tuning::Tuning> &shippedTuning()
+{
+	static const std::shared_ptr<const tuning::Tuning> shipped = std::make_shared<const tuning::Tuning>();
+	return shipped;
+}
+
+std::string tuned(const tuning::Tuning &t, std::optional<tuning::Tier> tier)
+{
+	const tuning::Tier *only = tier ? &*tier : nullptr;
+	if (tune::same(t, *shippedTuning(), tuning::KNOBS, only))
+		return "";
+	return "~" + std::to_string(tune::hashOf(t, tuning::KNOBS, only));
+}
+
+std::string WorldCode::key() const
+{
+	return text + tuned(*tuning);
+}
+
 void WorldCode::keepGrid()
 {
 	const Processes &p = processes;
@@ -133,6 +152,7 @@ void WorldCode::keepGrid()
 			p.day, p.facing_star, p.carrying, (int64_t)p.regime, p.water, p.life, (int64_t)p.bare, p.craters, p.smallest_crater, p.gravity,
 			p.flooding, p.young, p.stiff, p.flexing, p.plumes, p.ancient_water, p.eruptions, p.warming })
 		grid_key += "," + std::to_string(v);
+	grid_key += tuned(*tuning, tuning::Tier::Grid);
 }
 
 SystemSeed WorldCode::system() const
@@ -162,7 +182,7 @@ void WorldCode::setLand(const LandBytes &b)
 	ores = unquantize(FIELDS[ORES], b[ORES]);
 }
 
-WorldCode WorldCode::decode(const std::string &code)
+WorldCode WorldCode::decode(const std::string &code, std::shared_ptr<const tuning::Tuning> tuning)
 {
 	size_t first = code.find('.');
 	if (first == std::string::npos)
@@ -221,6 +241,7 @@ WorldCode WorldCode::decode(const std::string &code)
 
 	WorldCode w;
 	w.text = code;
+	w.tuning = std::move(tuning);
 	w.style = (SystemStyle)style;
 	w.relief = (Relief)relief;
 	w.bodies = std::move(bodies);

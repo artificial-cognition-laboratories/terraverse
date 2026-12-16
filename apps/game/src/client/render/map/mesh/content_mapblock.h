@@ -87,6 +87,9 @@ private:
 		video::SColor lcolor; // unsmooth lighting
 	} cur_node;
 
+	// Terraverse: the quarter grid's plants standing in the block (sprint 171: spots::of lays them)
+	void drawSpots();
+
 // lighting
 	// (lift: from that many nodes up, a slice of natural ground: lit as its column's top)
 	void getSmoothLightFrame(s16 lift = 0);

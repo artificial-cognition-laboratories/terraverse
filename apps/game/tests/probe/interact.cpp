@@ -9,10 +9,17 @@
 #include "src/server/app/server.h"
 #include "src/server/game/interact.h"
 #include "src/server/game/kinds.h"
+#include "src/server/game/field/field.h"
+#include "src/server/world/terra.h"
+#include "src/shared/base/serialization.h"
+#include <sstream>
 #include "src/server/world/state/objects/entity_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/game/pointing/pointedthing.h"
 #include "library/geometry/shape/shape.h"
+#include "library/life/flora/forest/forest.h"
+#include "library/life/flora/genes/presets.h"
+#include "src/shared/map/block/mapblock.h"
 #include <algorithm>
 #include <memory>
 
@@ -91,6 +98,97 @@ void interactProbe(Context &c)
 			interact::dig(c.server(), nullptr, grass);
 			const auto dirt = itemsNear(c, grass, 1.5f);
 			check(dirt.size() == 1 && dirt[0] == "core:dirt", "grass gives dirt");
+			// a small plant broken gives what it's made of (sprint 171): a fruiting shrub, its sprig on a core:growth
+			{
+				const u32 seed = 12345;
+				const flora::Forest forest(seed);
+				int shrub = -1;
+				for (size_t i = 0; i < forest.all().size() && shrub < 0; i++) {
+					const flora::Lineage &l = forest.all()[i];
+					if (std::string(flora::preset::rows()[l.preset].preset.id) == "shrub" && l.genes[(int)flora::Gene::Fruit] > 0)
+						shrub = (int)i;
+				}
+				check(shrub >= 0, "a world has a fruiting shrub");
+				flora::Site site;
+				site.heat = terragen::ONE / 4;
+				site.wet = terragen::ONE / 4;
+				u32 id = 0;
+				size_t fruits = 0;
+				for (u32 roll = 0; roll < 64 && fruits == 0; roll++) {
+					id = flora::Forest::idOf(shrub, site, roll);
+					fruits = forest.graph(id)->fruits.size();
+				}
+				const v3s16 foot = O + v3s16(4, 0, -4);
+				c.set(foot, "core:growth");
+				MapBlock *block = c.env().getMap().getBlockNoCreateNoEx(getNodeBlockPos(foot));
+				block->m_sprigs.set(foot - block->getPosRelative(), sprig::Sprig{ seed, id, sprig::Sprig::poseOf(0, false, false, 0) });
+				check(interact::dig(c.server(), nullptr, foot), "a small plant can be broken");
+				check(c.node(foot) == "air", "and it's gone");
+				check(block->m_sprigs.get(foot - block->getPosRelative()) == nullptr, "and its sprig with it");
+				const auto parts = itemsNear(c, foot, 1.5f);
+				std::string seen;
+				bool stems = false, fruit = false;
+				for (const std::string &i : parts) {
+					seen += " [" + i + "]";
+					stems = stems || i.rfind("core:stick", 0) == 0 || i.rfind("core:fibre", 0) == 0;
+					fruit = fruit || (i.rfind("core:fruit", 0) == 0 && i.find("berry") != std::string::npos);
+				}
+				check(stems, "it gives its stems and leaves:" + seen);
+				check(fruits == 0 || fruit, format("and its %d berries, by the handful, as its lineage's", (int)fruits));
+			}
+			// the quarter grid (sprint 171): a seed sown in a spot of earth, broken green gives the seed back; a ripe
+			// one its crop; stone takes no seed; and the plot's kept by its block, saved and loaded
+			{
+				field::Field &field = *c.server()->terra().field;
+				const v3s16 earth = O + v3s16(-2, -1, 4), rock = O + v3s16(-3, -1, 4);
+				c.set(earth, "core:dirt");
+				const auto plotAt = [&c](v3s16 p) {
+					const MapBlock *b = c.env().getMap().getBlockNoCreateNoEx(getNodeBlockPos(p));
+					return b ? b->m_plots.get(p - getNodeBlockPos(p) * MAP_BLOCKSIZE) : nullptr;
+				};
+				const auto refusal = [&](v3s16 p, int spot, const std::string &seed) {
+					try {
+						field.sow(c.server(), p, spot, seed);
+					} catch (const field::Field::Refused &e) {
+						return std::string(e.what());
+					}
+					return std::string();
+				};
+				check(refusal(earth, 5, "core:wheat_seeds").empty(), "wheat seeds sow in earth");
+				const plot::Plot *sown = plotAt(earth);
+				const std::optional<u8> wheat = field.crops().sownBy("core:wheat_seeds");
+				check(sown && wheat && sown->spots[5].plant == *wheat && !field.crops().ripe(sown->spots[5], crops::Crops::now(c.env())),
+						"its spot holds wheat, green");
+				check(!refusal(earth, 5, "core:wheat_seeds").empty(), "a spot holds one plant");
+				check(!refusal(rock, 0, "core:wheat_seeds").empty(), "stone takes no seed: " + refusal(rock, 0, "core:wheat_seeds"));
+				check(!refusal(earth, 6, "core:stick").empty(), "a stick isn't a seed");
+				const std::optional<std::vector<ItemStack>> green = field.broken(c.server(), earth, 5);
+				bool seed_back = false, crop = false;
+				for (const ItemStack &i : green ? *green : std::vector<ItemStack>())
+					seed_back = seed_back || i.name == "core:wheat_seeds", crop = crop || i.name == "core:wheat";
+				check(green && seed_back && !crop, "broken green, it gives its seed back, no wheat");
+				check(!plotAt(earth), "and the spot's empty (the plot with it)");
+				check(!field.broken(c.server(), earth, 5), "an empty spot breaks to nothing");
+				plot::Plot ripe;
+				ripe.spots[9] = { *wheat, plot::WILD };
+				c.env().getMap().setPlot(earth, ripe);
+				const std::optional<std::vector<ItemStack>> grown = field.broken(c.server(), earth, 9);
+				crop = false;
+				for (const ItemStack &i : grown ? *grown : std::vector<ItemStack>())
+					crop = crop || i.name == "core:wheat";
+				check(crop, "broken ripe, it gives wheat");
+				ripe.spots[3] = { *wheat, 1234 };
+				c.env().getMap().setPlot(earth, ripe);
+				MapBlock *block = c.env().getMap().getBlockNoCreateNoEx(getNodeBlockPos(earth));
+				std::ostringstream os(std::ios::binary);
+				block->serialize(os, SER_FMT_VER_HIGHEST_WRITE, true, -1);
+				MapBlock loaded(block->getPos(), c.server());
+				std::istringstream is(os.str(), std::ios::binary);
+				loaded.deSerialize(is, SER_FMT_VER_HIGHEST_READ, true);
+				const plot::Plot *back = loaded.m_plots.get(earth - getNodeBlockPos(earth) * MAP_BLOCKSIZE);
+				check(back && *back == ripe, "a block keeps its plots, saved and loaded");
+				c.env().getMap().setPlot(earth, {});
+			}
 			// the seam can't be dug
 			const v3s16 seam = O + v3s16(4, 0, 4);
 			c.set(seam, "core:seam");

@@ -36,6 +36,7 @@
 #include <IVideoDriver.h>
 #include "src/shared/platform/system/profiler.h"
 #include <cmath>
+#include "src/client/world/player/body.h" // Terraverse: pushed by a bush (sprint 171)
 
 WorldView::WorldView(Opts o) :
 	m_client(o.client),
@@ -286,6 +287,9 @@ void WorldView::step(float dtime, const Frame &frame)
 			bodies.push_back({ m.feet, m.radius, m.height });
 		m_plants->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, m_draw.wanted_range, bodies,
 				objects::crownsCarried(m_client.getEnv(), player->getPosition(), m_draw.wanted_range * BS), dtime);
+		// a bush's middle pushes the player out, a share of the way a frame (the first body's the player)
+		if (const v3f into = m_plants->thicket.into(bodies.front()); into != v3f(0))
+			m_client.getBody().shove(into * std::min(1.f, dtime * plants::Thicket::RATE));
 	}
 	// Terraverse: the ground's grass (sprint 170)
 	if (!m_grass)

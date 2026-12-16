@@ -19,12 +19,10 @@ namespace terragen {
 
 enum MareStream : uint32_t { WRINKLE = 239, RILLE = 241, DOME = 251, RAY = 257, LINEA = 263, CHAOS = 293, CAP = 307, FLOW = 311, CANYON = 313, PATERA = 317, FOLDS = 367 };
 
-// Real land's roughness: amplitude ∝ wavelength^0.8, so each octave (half
+// Real land's roughness: amplitude ∝ wavelength^0.8 (the tuning's
+// detail.slope, for the range; this for the octaves), so each octave (half
 // the wavelength) 2^−0.8 of the last
-static const fix DETAIL_SLOPE = ratio(8, 10);
 static const fix DETAIL_PERSISTENCE = ratio(574, 1000);
-// (an fbm's typical swing is a third of its range: this is its range)
-static const int32_t DETAIL_M = 1500;
 
 // Each octave of the detail is read through one more turn of this rotation
 // (a radian about (1, 2, 3), at 2³⁰), so the octaves' lattices never line

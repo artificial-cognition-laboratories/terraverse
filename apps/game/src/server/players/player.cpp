@@ -9,9 +9,9 @@
 	- Joining: a jointed body (client/figure.h), the inventory laid out as the
 	  page draws it (a 2×2 crafting grid, nine columns), and the page told
 	  whether they have the creative catalogue and the wiki.
-	- Creative is the world's (creative_mode): there, a player can fly, run fast
-	  and pass through walls (Server::getPlayerEffectivePrivs), digs anything at
-	  once (Game::handleDigging), can't be hurt, and takes from the catalogue.
+	- Creative is each player's mode (mode.h: the world's, till they switch): there
+	  they can fly, run fast and pass through walls, dig anything at once
+	  (Game::handleDigging), can't be hurt, and take from the catalogue.
 	- Sprinting, in every mode: hold Aux1, or double-tap forward; it lasts while
 	  they keep moving forward.
 	- The map: the body they're on, what they've explored of it (kept in their
@@ -34,6 +34,7 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/server/players/player_sao.h"
+#include "src/server/players/mode.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/platform/settings/settings.h"
 #include "library/world/terragen/src/out/worlds.h"
@@ -58,9 +59,11 @@ std::string json(const Json::Value &v)
 	return Json::writeString(writer, v);
 }
 
-bool creative()
+// Whether they play creative (their mode: mode.h)
+bool creative(RemotePlayer *player)
 {
-	return g_settings->getBool("creative_mode");
+	const PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
+	return sao && mode::creative(*sao);
 }
 
 // The home's explored map under the key it always had; another body's under its id.
@@ -118,7 +121,7 @@ void sendMap(Server *server, RemotePlayer *player, const ServerTerra::MapState &
 	v["sea"] = server->getEmergeManager()->mgparams->water_level;
 	v["star"] = facts.star;
 	v["tilt"] = facts.tilt;
-	v["mode"] = creative() ? "creative" : "survival";
+	v["mode"] = creative(player) ? "creative" : "survival";
 	v["explored"] = base64_encode(state.explored);
 	v["grid"] = GRID;
 	server->setUi(player, "map", json(v));
@@ -181,7 +184,7 @@ void mapAt(Server *server, RemotePlayer *player, PlayerSAO *sao, ServerTerra::Ma
 		if (reveal(state.explored, cx, cz, radius)) {
 			sao->getMeta().setString(exploredKey(server, state.body), base64_encode(state.explored));
 			// in creative the whole map shows: nothing new to send
-			if (state.ready && !creative())
+			if (state.ready && !creative(player))
 				sendMap(server, player, state, facts);
 		}
 	}
@@ -239,15 +242,7 @@ void terraJoinPlayer(Server *server, PlayerSAO *sao)
 
 	layOut(server, player, sao);
 	server->hudSetHotbarItemcount(player, 9);
-	// health and breath that can't change get no bars
-	if (creative() || !g_settings->getBool("enable_damage"))
-		server->hudSetFlags(player, 0, HUD_FLAG_HEALTHBAR_VISIBLE | HUD_FLAG_BREATHBAR_VISIBLE);
-	if (creative()) {
-		ItemGroupList armor = sao->getArmorGroups();
-		armor["immortal"] = 1;
-		sao->setArmorGroups(armor);
-	}
-	server->setUi(player, "creative", creative() ? "true" : "false");
+	mode::apply(server, *sao); // their bars, being hurt and the catalogue, by their mode
 	server->commands().tell(player); // what they may run, for the palette
 	server->terra().cuts->tell(server, player); // what their tools cut, and their chosen cut
 	server->terra().digs->tell(server, player); // what a shovel does, and their chosen operation
@@ -326,7 +321,7 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 	RemotePlayer *player = sao->getPlayer();
 	if (name == "creative.take" || name == "creative.clear") {
 		// the catalogue is only a view: the world's mode and the item's definition decide
-		if (!creative() || !payload.isObject() || !payload["slot"].isInt())
+		if (!creative(player) || !payload.isObject() || !payload["slot"].isInt())
 			return true;
 		InventoryList *main = sao->getInventory()->getList("main");
 		const int slot = payload["slot"].asInt();
@@ -386,7 +381,7 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 	if (name == "map.teleport") {
 		// the map's Go there, in creative: to the ground at a place (radians) on the body it shows
 		const std::string who = player->getName();
-		if (!server->atlas() || !creative()) {
+		if (!server->atlas() || !creative(player)) {
 			warningstream << "player: " << who << " asked to go somewhere on the map, out of creative or off a planet" << std::endl;
 			return true;
 		}
@@ -414,12 +409,4 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 		return true;
 	}
 	return false;
-}
-
-void terraCreativePrivs(std::set<std::string> &privs)
-{
-	if (!creative())
-		return;
-	for (const char *p : { "core:fly", "core:fast", "core:noclip", "core:creative", "core:give" })
-		privs.insert(p);
 }

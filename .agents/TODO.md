@@ -20,8 +20,6 @@
 
 ## CLI
 
-- add a --continue flag to resume playing the same world as last boot.
-
 ## Mods
 
 - figure out how to allow shaders to work on the registry.

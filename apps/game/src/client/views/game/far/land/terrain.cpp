@@ -25,9 +25,9 @@ namespace far {
 WorldCode codeOf(const Horizon &horizon, const planet::Atlas &atlas, int body)
 {
 	if (body == planet::Atlas::HOME)
-		return WorldCode::decode(horizon.code);
+		return horizon.world();
 	const std::vector<terragen::BodyWorld> worlds =
-			terragen::bodyWorlds(WorldCode::decode(horizon.code), atlas.body(planet::Atlas::HOME).params());
+			terragen::bodyWorlds(horizon.world(), atlas.body(planet::Atlas::HOME).params());
 	if ((int)worlds.size() != atlas.bodies())
 		throw BaseException("far: the atlas holds " + std::to_string(atlas.bodies()) + " bodies, the world code's system " +
 				std::to_string(worlds.size()));

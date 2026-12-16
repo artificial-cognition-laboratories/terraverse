@@ -1,0 +1,41 @@
+{
+	"note": "What a small plant broken gives (sprint 171, .agents/planning/sprint-171-plants-worked.md): what it's made of, measured from the plant as it grew (server/game/harvest), never authored per plant. `parts`: each part's item, and how much of a plant one is, in litres: `wood` a woody stem (its stems as cylinders), `fibre` soft stems and leaves (a leaf a millimetre thick), `fruit` a fruit an item, or `berries` (those `berry_most` blocks across or less) a handful an item, carrying its lineage (its name and colour in its metadata). A plant is voxel-styled, not life-sized (a big shrub grows ~100 m of twigs and thousands of 30 cm leaves), so the litres are set by what reads in play: a big shrub gives about ten of each, a herb one or two. TEMP(2026-12-15): counted until the inventory holds mass; drawn as flat colour until the asset tools draw them.",
+	"parts": {
+		"wood": {
+			"item": "core:stick",
+			"litres": 5
+		},
+		"fibre": {
+			"item": "core:fibre",
+			"litres": 25
+		},
+		"fruit": {
+			"item": "core:fruit",
+			"berries": 20,
+			"berry_most": 0.12
+		}
+	},
+	"items": {
+		"core:stick": {
+			"description": "Stick",
+			"groups": {
+				"stick": 1
+			},
+			"inventory_image": "[fill:16x16:0,0:#00000000^[fill:2x14:7,1:#7a5a38^[fill:2x4:9,3:#7a5a38"
+		},
+		"core:fibre": {
+			"description": "Plant fibre",
+			"groups": {
+				"fibre": 1
+			},
+			"inventory_image": "[fill:16x16:0,0:#00000000^[fill:1x12:5,2:#6a8a3a^[fill:1x12:8,3:#7a9a48^[fill:1x11:11,2:#5a7a30"
+		},
+		"core:fruit": {
+			"description": "Fruit",
+			"groups": {
+				"fruit": 1
+			},
+			"inventory_image": "[fill:16x16:0,0:#00000000^[fill:8x8:4,5:#c03838^[fill:6x10:5,4:#c03838^[fill:1x3:8,2:#4a3a20"
+		}
+	}
+}

@@ -52,6 +52,7 @@
 #include "src/client/app/game.h" // Terraverse: g_game_restart_for_mods
 #if USE_SHELL
 #include "src/client/app/shell/host/shell.h"
+#include "src/client/app/shell/lab/lab.h"
 #endif
 #endif
 #if BUILD_UNITTESTS
@@ -437,6 +438,17 @@ int main(int argc, char *argv[])
 		leave(run_dedicated_server(game_params, cmd_args) ? g_dedicated_exit : 1);
 
 #if CHECK_CLIENT_BUILD()
+#if USE_SHELL
+	// Terraverse: a lab that can't run says so before its window opens (lab/lab.h)
+	if (cmd_args.exists("lab")) {
+		try {
+			lab::file(cmd_args.get("lab"));
+		} catch (const std::runtime_error &e) {
+			errorstream << "lab: " << e.what() << std::endl;
+			return 1;
+		}
+	}
+#endif
 	terragen::keepCoreForFrame(); // Terraverse (sprint 139): a core the workers leave for the frame's thread
 	retval = ClientLauncher(*home).run(game_params, cmd_args) ? 0 : 1;
 	// Terraverse: its mods' content changed; whoever started it starts it again
@@ -651,6 +663,8 @@ static void set_allowed_options(OptionList *allowed_options)
 #if USE_SHELL
 	allowed_options->insert(std::make_pair("ui-check", ValueSpec(VALUETYPE_FLAG,
 			_("Sweep the mouse over the menu's page, judge the UI against its budgets, and quit (bun check:ui)"))));
+	allowed_options->insert(std::make_pair("lab", ValueSpec(VALUETYPE_STRING,
+			_("Open the lab <value> (terragen): its page over the planetarium, to tune its library's constants by eye (bun dev:terragen)"))));
 	allowed_options->insert(std::make_pair("shell-url", ValueSpec(VALUETYPE_STRING,
 			_("Load the UI from this URL instead of shell_url (e.g. a dev server)"))));
 	allowed_options->insert(std::make_pair("arclabs-url", ValueSpec(VALUETYPE_STRING,

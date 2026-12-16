@@ -3,8 +3,12 @@
 // A second game alongside the first, as another player:
 //     bun dev --profile two
 // It shares the first one's UI server, and signs in on its own.
+// A lab in place of the menu (bun dev:terragen is `bun dev --lab terragen`): what it saves
+// into a tuning.json is put in its one form and its header made at once (bun gen:tuning).
 
 import { Blackbox } from "../../cli/src/terra/engine/blackbox"
+import { watch } from "node:fs"
+import { Glob } from "bun"
 
 const root = `${import.meta.dir}/../../..`
 const ui = `${root}/apps/game/src/client/app/shell/interface`
@@ -108,6 +112,23 @@ async function show(stderr: ReadableStream<Uint8Array>) {
             if (!quiet.some((q) => q.test(line))) process.stderr.write(line + "\n")
     }
     if (rest && !quiet.some((q) => q.test(rest))) process.stderr.write(rest + "\n")
+}
+
+// a lab's saves: each library's tuning.json, watched by its folder (the lab writes it by a rename)
+if (process.argv.includes("--lab")) {
+    const game = `${root}/apps/game`
+    for await (const file of new Glob("library/**/tuning.json").scan({ cwd: game })) {
+        const folder = `${game}/${file.slice(0, file.lastIndexOf("/"))}`
+        let busy = false
+        watch(folder, async (_, name) => {
+            if (name !== "tuning.json" || busy) return
+            busy = true
+            const code = await Bun.spawn(["bun", "scripts/gen/tuning.ts"], { cwd: game, stdio: ["ignore", "inherit", "inherit"] }).exited
+            if (code !== 0) console.error(`dev: bun gen:tuning failed on ${file} (exit ${code})`)
+            busy = false
+        })
+        console.log(`dev: watching ${file} for the lab's saves`)
+    }
 }
 
 try {

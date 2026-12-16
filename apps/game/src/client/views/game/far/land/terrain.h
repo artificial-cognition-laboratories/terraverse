@@ -47,6 +47,13 @@ struct Horizon
 	std::string code;
 	s16 water_level;
 	Content content;
+	// The generator's tuning its land is made with: a lab's (sprint 172), or
+	// the build's. Never sent: a world's is always the build's own.
+	std::shared_ptr<const terragen::tuning::Tuning> tuning = terragen::shippedTuning();
+
+	terragen::WorldCode world() const { return terragen::WorldCode::decode(code, tuning); }
+	// what's kept of its land is kept apart from the shipped tuning's by this ("" for the build's)
+	std::string tuned() const { return terragen::tuned(*tuning); }
 };
 
 

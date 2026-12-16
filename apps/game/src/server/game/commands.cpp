@@ -5,6 +5,8 @@
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/server/app/server.h"
 #include "src/server/world/terra.h"
+#include "src/server/players/mode.h"
+#include "src/shared/platform/system/log.h"
 #include <cmath>
 #include <cstdio>
 #include <sstream>
@@ -68,6 +70,22 @@ std::string travelCommand(Server *server, RemotePlayer *player, const std::strin
 	return "travelling to " + w[0];
 }
 
+// /creative, /survival: their own mode (sprint 171). Anyone may play survival; creative, in a world that
+// isn't, is a builder's or an admin's.
+std::string modeCommand(Server *server, RemotePlayer *player, mode::Mode to)
+{
+	standing(player);
+	PlayerSAO &sao = *player->getPlayerSAO();
+	const char *name = to == mode::Mode::Creative ? "creative" : "survival";
+	if (mode::of(sao) == to)
+		return std::string("you're already in ") + name;
+	if (to == mode::Mode::Creative && !mode::mayCreate(server, player->getName()))
+		throw std::invalid_argument("this world is survival: only a builder or an admin may play creative");
+	mode::set(server, sao, to);
+	actionstream << player->getName() << " plays " << name << std::endl;
+	return std::string("you're in ") + name;
+}
+
 } // namespace
 
 const std::vector<EngineCommand> &engineCommands()
@@ -76,6 +94,10 @@ const std::vector<EngineCommand> &engineCommands()
 		{ "travel", "<body> [<latitude> <longitude>]",
 			"Go to another body of the world (degrees; its equator when no place is given)",
 			"core:server", travelCommand },
+		{ "creative", "", "Play creative: fly, take anything from the catalogue, dig at once, never hurt", nullptr,
+			[](Server *s, RemotePlayer *p, const std::string &) { return modeCommand(s, p, mode::Mode::Creative); } },
+		{ "survival", "", "Play survival: walk, gather, be hurt", nullptr,
+			[](Server *s, RemotePlayer *p, const std::string &) { return modeCommand(s, p, mode::Mode::Survival); } },
 	};
 	return commands;
 }

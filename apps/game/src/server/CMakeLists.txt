@@ -13,6 +13,8 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/cut/cuts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/cut/placing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/dig/carried.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/harvest/harvest.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/field/field.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/dig/digs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/defs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/forms/forms.cpp
@@ -54,6 +56,7 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/run/rules/planet.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/run/rules/weather.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/players/player.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/players/mode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/run/rules/matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/run/rules/river_surface.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/state/objects/unit_sao.cpp

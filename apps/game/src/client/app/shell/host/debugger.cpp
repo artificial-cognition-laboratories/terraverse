@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/debugger.h"
+#include "src/client/app/shell/host/pages.h"
 #include "src/client/app/shell/host/settle.h"
 #include "src/client/app/shell/host/pump.h"
 #include "src/client/app/shell/host/app.h"
@@ -66,15 +67,6 @@ static const char *dockName(Dock dock)
 			return d.name;
 	}
 	throw BaseException("debugger: a dock without a name");
-}
-
-// The game's page is index.html, or the dev server's root; the debugger's is beside it.
-static std::string besides(const std::string &url)
-{
-	const std::string html = ".html";
-	if (url.size() > html.size() && url.compare(url.size() - html.size(), html.size(), html) == 0)
-		return url.substr(0, url.rfind('/') + 1) + "debugger.html";
-	return url + (url.back() == '/' ? "" : "/") + "debugger.html";
 }
 
 struct Debugger::Impl
@@ -246,7 +238,7 @@ struct Debugger::Impl
 		CefBrowserSettings settings;
 		settings.windowless_frame_rate = PAGE_FRAME_RATE; // (settle.h)
 		settings.background_color = 0; // transparent: the page paints its own glass, and leaves the Body tab's viewer a window
-		const std::string url = besides(opts.url);
+		const std::string url = besides(opts.url, "debugger.html");
 		onChromium([&] {
 			router->AddHandler(&bridge, true);
 			// A context of its own (in memory, nothing kept): Chromium then

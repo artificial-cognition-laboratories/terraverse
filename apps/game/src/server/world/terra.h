@@ -9,6 +9,8 @@
 #include "src/server/game/dig/digs.h"
 #include "src/server/game/breaking/hits.h"
 #include "src/server/game/fell/fell.h"
+#include "src/server/game/harvest/harvest.h"
+#include "src/server/game/field/field.h"
 #include "src/server/game/forms/forms.h"
 #include "library/matter/matter/matter.h"
 #include "library/space/system/system.h"
@@ -41,6 +43,8 @@ struct ServerTerra
 	std::unique_ptr<forms::Forms> forms; // what a hand tool is (sprint 152): before what asks a tool's form
 	std::unique_ptr<cut::Cuts> cuts;
 	std::unique_ptr<dig::Digs> digs; // the shovel (sprint 124)
+	std::unique_ptr<harvest::Harvest> harvest; // what a small plant broken gives (sprint 171)
+	std::unique_ptr<field::Field> field; // the quarter grid's plants, broken and sown (sprint 171)
 	std::unique_ptr<breaking::Hits> hits; // what strikes take, told to who's near (sprint 155): before what strikes
 	std::unique_ptr<fell::Fell> fell; // chopping trees down (sprint 152): after cuts, whose logs it lays
 	std::unique_ptr<arms::Arms> arms; // guns, grenades, charges (sprint 154): booted once the mods have declared theirs
@@ -304,12 +308,11 @@ void terraStepSkies(Server *server, float dtime);
 
 // A player's own (server/player.cpp): what they're given as they join, sprinting and
 // the map each step, the page's events about them (true when handled: the catalogue,
-// the map's Go there), and what creative grants.
+// the map's Go there); what creative grants is mode.h's.
 class PlayerSAO;
 void terraJoinPlayer(Server *server, PlayerSAO *sao);
 void terraStepPlayers(Server *server, float dtime);
 bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const Json::Value &payload);
-void terraCreativePrivs(std::set<std::string> &privs);
 
 // A player's weight (server/gravity.cpp): the planet's pull at their height.
 void terraStepGravity(Server *server);

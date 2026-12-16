@@ -249,9 +249,12 @@
 	PROTOCOL VERSION 121 (Terraverse)
 		Grass (sprint 170): map blocks carry swards (serialization 35), the grass each node of ground keeps.
 		Only 121 is accepted on either side.
+	PROTOCOL VERSION 122 (Terraverse)
+		The quarter grid's plants (sprint 171): map blocks carry plots (serialization 36), TOCLIENT_PLOT,
+		TOSERVER_SPOT. Only 122 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 121;
+const u16 LATEST_PROTOCOL_VERSION = 122;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

@@ -15,6 +15,7 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/game/content/nodedef.h"
 #include "library/world/planet/atlas.h"
+#include "src/shared/game/crops/crops.h" // Terraverse
 #include "library/world/terragen/src/base/parallel.h" // Terraverse: background()
 #include <algorithm>
 #include <optional>
@@ -67,6 +68,7 @@ void QueuedMeshUpdate::retrieveBlocks(Map *map, u16 cell_size)
 			block->m_rises.each([&](v3s16 rel, int rise) {
 				rises.emplace_back(block->getPosRelative() + rel, s8(rise));
 			});
+	readPlots();
 
 	// Terraverse: the border past an atlas's seams, read now (this is the
 	// main thread; meshes are made on others)
@@ -136,6 +138,16 @@ static MapNode across(Map &map, const std::vector<planet::Atlas::Node> &nodes, s
 	return mixed ? open : *first;
 }
 
+void QueuedMeshUpdate::readPlots()
+{
+	plots.clear();
+	for (MapBlock *block : map_blocks)
+		if (block)
+			block->m_plots.each([&](v3s16 rel, const plot::Plot &plot) {
+				plots.emplace_back(block->getPosRelative() + rel, plot);
+			});
+}
+
 void QueuedMeshUpdate::fill(MeshMakeData *data) const
 {
 	data->fillBlockDataBegin(p);
@@ -150,6 +162,9 @@ void QueuedMeshUpdate::fill(MeshMakeData *data) const
 	data->m_rises.clear();
 	for (const auto &[pos, r] : rises)
 		data->m_rises.emplace(pos, r);
+	data->m_plots = plots;
+	data->m_crops = crops;
+	data->m_now = now;
 
 	// NOTE: the "data race" mentioned by MapBlock::tryShrinkNodes() is right here
 	for (auto *block : map_blocks) {
@@ -287,6 +302,7 @@ bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server,
 		q->urgent |= urgent;
 		q->retrieveBlocks(map, mesh_grid.cell_size);
 		noteReads(*q);
+		noteGrowth(*q);
 		return true;
 	}
 
@@ -302,6 +318,7 @@ bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server,
 	q->urgent = urgent;
 	q->retrieveBlocks(map, mesh_grid.cell_size);
 	noteReads(*q);
+	noteGrowth(*q);
 
 	/*
 		Air blocks won't suddenly become visible due to a neighbor update, so
@@ -380,6 +397,13 @@ void MeshUpdateQueue::Preparer::run()
 	}
 }
 
+void MeshUpdateQueue::noteGrowth(QueuedMeshUpdate &q)
+{
+	q.crops = m_client->growth().crops();
+	q.now = crops::Crops::now(m_client->getEnv());
+	m_client->growth().meshing(q.p, q.plots, q.now);
+}
+
 void MeshUpdateQueue::noteReads(const QueuedMeshUpdate &q)
 {
 	for (const v3s16 &b : q.read)
@@ -423,6 +447,8 @@ void MeshUpdateQueue::reAddBlock(MeshUpdateResult &r)
 	q->crack_pos = m_client->getCrackPos();
 	q->urgent = r.urgent;
 	q->map_blocks = std::move(r.map_blocks);
+	q->readPlots();
+	noteGrowth(*q);
 
 	m_queued[mesh_position] = q.get();
 	m_queue.push_back(q.release());

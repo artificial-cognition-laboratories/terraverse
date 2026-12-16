@@ -34,7 +34,7 @@ std::vector<Standing> Place::block(v3s16 bp, const std::vector<std::pair<v3s16, 
 			continue;
 		// (a tree's crown stands on its levelled node's face; a small plant on the ground as it's drawn)
 		const float floor = s.crown() ? 0 : floorOf(around, foot, s);
-		out.push_back(Standing{ bp, foot, s, lightOf(around, foot, s.crown() ? CROWN_UP : 1), *node * standing(s, floor) });
+		out.push_back(Standing{ bp, foot, s, lightOf(around, foot, s.crown() ? CROWN_UP : 1), *node * standing(s, floor), floor });
 	}
 	return out;
 }

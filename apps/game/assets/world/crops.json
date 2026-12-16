@@ -1,0 +1,1246 @@
+{
+	"note": "The plants of the quarter grid (sprint 171, .agents/planning/sprint-171-plants-worked.md): a node of ground keeps sixteen spots (library/life/plot), each empty or one of these plants, sown at a time. `plants`: each its `stages`, a sprite (`node`, one of `nodes`: plantlike blocks never placed, only lent their tile), drawn `width` blocks across and `height` sixteenths tall, standing `days` (game days) before the next; the last stands forever. What stage a spot's at is the calendar's, never stored. `seed`: the item that sows it (right click on ground), none if it's only found. `wild`: how often the generator lays it where grass grows (weights; 0 or none: never). `drops`: what breaking it gives, each with a `chance` (default 1) and `ripe` (only at its last stage). A wild spot's always ripe. TEMP(2026-12-15): a crop's stages last a tenth of a day (about two minutes) while it's played with. Sprites are Good Vibes' (CC BY 4.0), maize derived (assets/CREDITS.md). `sown_on`: the groups of ground a seed takes in (any of them).",
+	"sown_on": [
+		"turf",
+		"soil"
+	],
+	"plants": [
+		{
+			"id": "grass",
+			"name": "Grass",
+			"wild": 60,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_grass",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				},
+				{
+					"item": "core:wheat_seeds",
+					"chance": 0.08
+				}
+			]
+		},
+		{
+			"id": "tall_grass",
+			"name": "Tall grass",
+			"wild": 18,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_tall_grass",
+					"height": 16,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre",
+					"count": 2
+				},
+				{
+					"item": "core:wheat_seeds",
+					"chance": 0.15
+				},
+				{
+					"item": "core:maize",
+					"chance": 0.04
+				}
+			]
+		},
+		{
+			"id": "fern",
+			"name": "Fern",
+			"wild": 4,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_fern",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "large_fern",
+			"name": "Large fern",
+			"wild": 2,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_large_fern",
+					"height": 16,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre",
+					"count": 2
+				}
+			]
+		},
+		{
+			"id": "dandelion",
+			"name": "Dandelion",
+			"wild": 2,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_dandelion",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "poppy",
+			"name": "Poppy",
+			"wild": 2,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_poppy",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "azure_bluet",
+			"name": "Azure bluet",
+			"wild": 1.5,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_azure_bluet",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "oxeye_daisy",
+			"name": "Oxeye daisy",
+			"wild": 1.5,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_oxeye_daisy",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "allium",
+			"name": "Allium",
+			"wild": 0.7,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_allium",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "blue_orchid",
+			"name": "Blue orchid",
+			"wild": 0.5,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_blue_orchid",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "red_tulip",
+			"name": "Red tulip",
+			"wild": 0.7,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_red_tulip",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "pink_tulip",
+			"name": "Pink tulip",
+			"wild": 0.7,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_pink_tulip",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "orange_tulip",
+			"name": "Orange tulip",
+			"wild": 0.5,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_orange_tulip",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "white_tulip",
+			"name": "White tulip",
+			"wild": 0.5,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_white_tulip",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "lavender",
+			"name": "Lavender",
+			"wild": 0.5,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_lavender",
+					"height": 8,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:fibre"
+				}
+			]
+		},
+		{
+			"id": "wheat",
+			"name": "Wheat",
+			"seed": "core:wheat_seeds",
+			"wild": 0.6,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_wheat_0",
+					"height": 12,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_wheat_1",
+					"height": 12,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_wheat_2",
+					"height": 12,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_wheat_3",
+					"height": 12,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_wheat_4",
+					"height": 12,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_wheat_5",
+					"height": 12,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_wheat_6",
+					"height": 12,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_wheat_7",
+					"height": 12,
+					"days": 0.1
+				}
+			],
+			"drops": [
+				{
+					"item": "core:wheat_seeds"
+				},
+				{
+					"item": "core:wheat",
+					"ripe": true
+				},
+				{
+					"item": "core:wheat_seeds",
+					"chance": 0.6,
+					"ripe": true
+				}
+			]
+		},
+		{
+			"id": "maize",
+			"name": "Maize",
+			"seed": "core:maize",
+			"width": 0.6,
+			"stages": [
+				{
+					"node": "core:spot_maize_0",
+					"height": 10,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_maize_1",
+					"height": 20,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_maize_2",
+					"height": 30,
+					"days": 0.2
+				},
+				{
+					"node": "core:spot_maize_3",
+					"height": 30,
+					"days": 0
+				}
+			],
+			"drops": [
+				{
+					"item": "core:maize",
+					"ripe": true,
+					"count": 2
+				},
+				{
+					"item": "core:fibre",
+					"count": 2
+				}
+			]
+		},
+		{
+			"id": "carrots",
+			"name": "Carrots",
+			"seed": "core:carrot",
+			"wild": 0.4,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_carrots_0",
+					"height": 8,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_carrots_1",
+					"height": 8,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_carrots_2",
+					"height": 8,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_carrots_3",
+					"height": 8,
+					"days": 0.1
+				}
+			],
+			"drops": [
+				{
+					"item": "core:carrot",
+					"ripe": true,
+					"count": 2
+				}
+			]
+		},
+		{
+			"id": "potatoes",
+			"name": "Potatoes",
+			"seed": "core:potato",
+			"wild": 0.3,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_potatoes_0",
+					"height": 8,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_potatoes_1",
+					"height": 8,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_potatoes_2",
+					"height": 8,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_potatoes_3",
+					"height": 8,
+					"days": 0.1
+				}
+			],
+			"drops": [
+				{
+					"item": "core:potato",
+					"ripe": true,
+					"count": 2
+				}
+			]
+		},
+		{
+			"id": "beetroots",
+			"name": "Beetroots",
+			"seed": "core:beetroot_seeds",
+			"wild": 0.2,
+			"width": 0.5,
+			"stages": [
+				{
+					"node": "core:spot_beetroots_0",
+					"height": 8,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_beetroots_1",
+					"height": 8,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_beetroots_2",
+					"height": 8,
+					"days": 0.1
+				},
+				{
+					"node": "core:spot_beetroots_3",
+					"height": 8,
+					"days": 0.1
+				}
+			],
+			"drops": [
+				{
+					"item": "core:beetroot_seeds"
+				},
+				{
+					"item": "core:beetroot",
+					"ripe": true
+				}
+			]
+		}
+	],
+	"nodes": {
+		"core:spot_grass": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_grass.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_tall_grass": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_tall_grass.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_fern": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_fern.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_large_fern": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_large_fern.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_dandelion": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_dandelion.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_poppy": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_poppy.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_azure_bluet": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_azure_bluet.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_oxeye_daisy": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_oxeye_daisy.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_allium": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_allium.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_blue_orchid": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_blue_orchid.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_red_tulip": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_red_tulip.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_pink_tulip": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_pink_tulip.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_orange_tulip": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_orange_tulip.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_white_tulip": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_white_tulip.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_lavender": {
+			"description": "Plant",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_lavender.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_wheat_0": {
+			"description": "Wheat",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_wheat_0.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_wheat_1": {
+			"description": "Wheat",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_wheat_1.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_wheat_2": {
+			"description": "Wheat",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_wheat_2.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_wheat_3": {
+			"description": "Wheat",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_wheat_3.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_wheat_4": {
+			"description": "Wheat",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_wheat_4.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_wheat_5": {
+			"description": "Wheat",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_wheat_5.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_wheat_6": {
+			"description": "Wheat",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_wheat_6.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_wheat_7": {
+			"description": "Wheat",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_wheat_7.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_maize_0": {
+			"description": "Maize",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_maize_0.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_maize_1": {
+			"description": "Maize",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_maize_1.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_maize_2": {
+			"description": "Maize",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_maize_2.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_maize_3": {
+			"description": "Maize",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_maize_3.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_carrots_0": {
+			"description": "Carrots",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_carrots_0.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_carrots_1": {
+			"description": "Carrots",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_carrots_1.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_carrots_2": {
+			"description": "Carrots",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_carrots_2.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_carrots_3": {
+			"description": "Carrots",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_carrots_3.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_potatoes_0": {
+			"description": "Potatoes",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_potatoes_0.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_potatoes_1": {
+			"description": "Potatoes",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_potatoes_1.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_potatoes_2": {
+			"description": "Potatoes",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_potatoes_2.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_potatoes_3": {
+			"description": "Potatoes",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_potatoes_3.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_beetroots_0": {
+			"description": "Beetroots",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_beetroots_0.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_beetroots_1": {
+			"description": "Beetroots",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_beetroots_1.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_beetroots_2": {
+			"description": "Beetroots",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_beetroots_2.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		},
+		"core:spot_beetroots_3": {
+			"description": "Beetroots",
+			"drawtype": "plantlike",
+			"tiles": [
+				"tf_goodvibes_beetroots_3.png"
+			],
+			"paramtype": "light",
+			"sunlight_propagates": true,
+			"walkable": false,
+			"pointable": false,
+			"diggable": false,
+			"buildable_to": true,
+			"drop": "",
+			"groups": {
+				"not_in_creative_inventory": 1,
+				"spot": 1
+			}
+		}
+	},
+	"items": {
+		"core:wheat_seeds": {
+			"description": "Wheat seeds",
+			"groups": {},
+			"inventory_image": "tf_goodvibes_wheat_seeds.png"
+		},
+		"core:wheat": {
+			"description": "Wheat",
+			"groups": {},
+			"inventory_image": "tf_goodvibes_wheat.png"
+		},
+		"core:maize": {
+			"description": "Maize",
+			"groups": {},
+			"inventory_image": "tf_goodvibes_maize.png"
+		},
+		"core:carrot": {
+			"description": "Carrot",
+			"groups": {},
+			"inventory_image": "tf_goodvibes_carrot.png"
+		},
+		"core:potato": {
+			"description": "Potato",
+			"groups": {},
+			"inventory_image": "tf_goodvibes_potato.png"
+		},
+		"core:beetroot": {
+			"description": "Beetroot",
+			"groups": {},
+			"inventory_image": "tf_goodvibes_beetroot.png"
+		},
+		"core:beetroot_seeds": {
+			"description": "Beetroot seeds",
+			"groups": {},
+			"inventory_image": "tf_goodvibes_beetroot_seeds.png"
+		}
+	}
+}

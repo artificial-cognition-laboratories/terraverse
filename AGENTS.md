@@ -115,6 +115,7 @@ Our folders in `apps/game/src/`:
 | `sidecar/` | TypeScript mods: spawns `terra runtime`, a window each step, answers its calls |
 | `client/world/land/` | The land the client makes itself (sprint 145): natural blocks from the world's generator, on workers, checked by hash |
 | `server/world/generate/maker/` | The generator standing alone: a chunk as emerge makes it, for a client (`Maker`) |
+| `client/app/shell/lab/` | Labs (sprint 172): a dev client per library, `terraverse --lab <name>`, its page (`lab.html#<name>`) over what it tunes, editing the library's `tuning.json` in the checkout (`Knobs`, the same for all) |
 | `client/app/headless/` | A body for a mind (sprint 126): the client with no window, `terraverse --body`, joined by the run secret and driven by terra over a JSON-line pipe |
 | `probe/` | The checks' probes: a headless server driven by `--probe <name>` (`apps/game/tests/checks/*.sh`) |
 
@@ -267,6 +268,11 @@ Scheduled or Frozen further out; handovers conserve matter, energy and time.
 Variants live in tables, never `if` chains across files. Biomes: terragen decides where, the
 data says what it's made of (`assets/world/biomes.json`); the generator refuses to start if a biome is missing. World settings go
 in `world.mt` as `tf_*` keys, and the engine accepts only known keys.
+A library's tuning (the constants tuned by eye) is a table too: its `tuning.json` declares each knob once
+(value, range, unit, why, and the tier a change rebuilds), and `bun gen:tuning` makes the struct of shipped
+values and the knob table the library reads (`tuning.gen.h`; `library/tune/tune.h`). Code reads its
+tuning from what it's given (terragen: `code.tuning`), never a global; a cache of what it makes is keyed by
+it (`WorldCode::key()`). A saved change is a generator change: goldens move, and it rides the TF bump.
 
 **The wiki.** Wiki pages are native scenes running the real code, never animations, and every
 scene is checked by `check:wiki` or `check:moves`. Worlds scenes replay
@@ -307,6 +313,8 @@ else below is the game's, run from `apps/game` (`cd apps/game && bun check:wiki`
 
 ```bash
 bun dev                 # engine, Vite, game against the dev server (hot reload); --go enters a world; --profile two adds a second player
+bun dev:terragen        # the terragen lab: its knobs beside the planetarium, the planet made again as they change; Save writes tuning.json
+bun gen:tuning          # each library's tuning.gen.h (and tuning.json in its one form) from its tuning.json; bun check fails if stale
 bun run build           # engine + production UI
 bash apps/game/scripts/build.sh -j8              # engine only, waits its turn if another build is running (after cmake -S . -B .output/build -DRUN_IN_PLACE=TRUE)
 bun run stage           # refresh resources in the runtime tree
@@ -591,17 +599,19 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 15 Dec 11:22. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 15 Dec 22:12. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
-- **ci** needs-person: Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days (14 Dec 21:39)
+- **ci** needs-person: v0.1.33 shipped; fixed publish-mods calling every baked mod unbumped (next release would have failed) and a macOS watch flake; master 67% green, the only red left macOS Shell, awaiting your call (15 Dec 22:12)
+- **release** failed: lost: the daemon that started it stopped before it ended (15 Dec 12:20)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
-| 15 Dec 11:17 | release | … running | 5m |  |
+| 15 Dec 21:00 | ci | ✗ needs-person | 1h12 | v0.1.33 shipped; fixed publish-mods calling every baked mod unbumped (next release would have failed) and a macOS watch flake; master 67% green, the only red left macOS Shell, awaiting your call |
+| 15 Dec 11:17 | release | ✗ failed | 1h04 | lost: the daemon that started it stopped before it ended |
 | 14 Dec 21:00 | ci | ✗ needs-person | 50m | Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days |
 | 13 Dec 21:00 | ci | ✗ needs-person | 16m | Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads |
 | 12 Dec 21:00 | ci | ✗ needs-person | 39m | Master's release had 4 platform breaks from sprints 163-169 (3 Windows compile, 1 macOS link): fixed, branch-proven green; bun ci:linux now matches the runner (23 min cold, 6 warm). Needs the developer: macOS Shell step vs GL 2.1, and zstd; mods need a bump at release |
@@ -609,45 +619,32 @@ _Written by axon from `.agents/control` after every run, 15 Dec 11:22. Don't edi
 | 10 Dec 21:00 | ci | ✗ needs-person | 39m | Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted |
 | 9 Dec 21:00 | ci | ✓ holds | 32m | Master 3/3 green, signal 1.8 min; last Node 20 action gone (msvc-dev-cmd → msvc-env.sh, proven twice: Windows 10.4 min, sccache 100%, packages within 1 KB) |
 | 9 Dec 03:00 | release | ✗ failed | 152h17 | lost: the daemon that started it stopped before it ended |
-| 8 Dec 21:00 | ci | ✗ failed | 6h44 | lost: the daemon that started it stopped before it ended |
 
-ci 1/7 held · release 0/1 held
+ci 1/7 held · release 0/2 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **needs-person**, 14 Dec 21:39: Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days
+✗ **needs-person**, 15 Dec 22:12: v0.1.33 shipped; fixed publish-mods calling every baked mod unbumped (next release would have failed) and a macOS watch flake; master 67% green, the only red left macOS Shell, awaiting your call
 
-greenRate: 50 · signalMinutes: 2.1 · runnerMinutes: 43 · red: release: linux Unit tests (TestFarFormat, TestFarLevels: sprint 170 red by plan until its FAR_FORMAT/TF bump), release: mods Publish the official mods (tools, vehicles unbumped), release: macos no runner (GitHub arm64 capacity, cancelled twice)
+greenRate: 67 · signalMinutes: 1.9 · runnerMinutes: 135 · red: release: macos Shell (GL 2.1 driver can't compile the planet shader; the developer's call, asked 12-12)
 
-Last session (14 Dec 21:50):
+Last session (15 Dec 22:12):
 
-> This wake-up had nothing left to do; tonight's run was already finished before it fired:
+> I've reported this run as **needs-person**. v0.1.33 shipped, and I fixed a CI bug that would have failed the next release. The one thing still keeping master's release red, the macOS Shell step, needs the developer's decision.
 >
-> - **macOS rerun:** it never got a GitHub arm64 runner and was cancelled at 15 minutes, just like the first attempt. So sprint 170 still isn't checked on macOS.
-> - **Notebook:** finished, committed and pushed (5c2073605), with nothing left as a placeholder.
-> - **Report:** filed as **needs-person**, with the vitals at 50% of master runs failed and 126 s to signal.
+> **The release.** The release control shipped v0.1.33 at 11:35. Linux, Windows, mods and publish all passed. Only macOS failed, and macOS doesn't hold a release. The failure was a flaky terra test, "a source save is code", which had passed on the previous 10 runs. On macOS the file watcher takes a moment to come up, and the test saved a file the instant it started the watch, so the save was never seen. I changed the tests to give the watch 100 ms to come up first; the checks themselves are unchanged (9aa40c517).
 >
-> Master's release is still red on three things:
-> - **Linux:** `TestFarFormat` and `TestFarLevels` fail. Sprint 170's own plan says they stay red until its far-view format and world-code bump.
-> - **Mods:** `@terraverse/tools` and `@terraverse/vehicles` changed without a version bump.
-> - **macOS:** no runner was available.
->
-> Only the developer can move the rest:
-> - Revive the release control, which has shown "running" since 9 Dec; nothing bumps those two mods until it runs.
-> - Answer the macOS Shell question from 12-12.
-> - Answer the zstd question from 12-10.
->
-> I've stopped the wake-up loop.
+> …
 
 ### release
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-… **running**, 15 Dec 11:17: terraverse v0.1.32 (the far land, kept: sprint 151 phases 1-3) shipped; 1 fix: a kept-land sweep race that aborted processes starting together after a rebuild
+✗ **failed**, 15 Dec 12:20: lost: the daemon that started it stopped before it ended
 
-shipped: terraverse@0.1.32 · held: none · fixes: 1 · decisions: Committed the developer's uncommitted sprint 151 phases 1-3 (far tiles, plant shapes, river regions and lattice kept across releases; last edited 8 Dec 20:56, plan logs it measured and green) after build, test:hot, TestFar* and check:terragen 43/43 (410133860), Fixed a race in that work: processes starting together after a rebuild each remove_all the same stale kept folders and abort; sweep() tolerates entries vanishing (f87bad103)
+shipped: terraverse@0.1.33, site · held: none · fixes: 3 · decisions: FAR_FORMAT 7 to 8 and TestFarFormat re-pinned for sprint 170 grass tiles (99086abd1), TestFarLevels skipped as a known failure until sprint 170 far tint, worst 0.071 vs 0.05 (d88467ada), @terraverse/tools minor bump to 0.2.0 (iron set replaces bronze pickaxe) (576a652df), @terraverse/vehicles patch bump to 0.2.1 (b77ba14ea), Committed axon control-loop rewrites of AGENTS.md and today.md (cf4ccaac9, 8b826cdc3), No TF world-code bump: left to sprint 170 per Cody 12 Dec
 
 Last session (8 Dec 04:23):
 

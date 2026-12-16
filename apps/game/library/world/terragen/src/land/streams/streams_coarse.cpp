@@ -128,7 +128,7 @@ std::shared_ptr<Streams::Page> Streams::makePage(int face, int64_t pi, int64_t p
 	const std::string name = pageName(face, pi, pj);
 	{
 		const stages::Timer timer(stages::Stage::StreamsKept);
-		if (const std::optional<std::string> bytes = loadKept(m_world.code().text, name)) {
+		if (const std::optional<std::string> bytes = loadKept(m_world.code().key(), name)) {
 			std::shared_ptr<Page> page = decode(*bytes);
 			page->counted();
 			return page;
@@ -150,7 +150,7 @@ std::shared_ptr<Streams::Page> Streams::makePage(int face, int64_t pi, int64_t p
 			n.top = ((int64_t)m_amplifier.field(at).base * m_height >> FRAC) + mulShift(depth(here(toV(at)), 0), UP, FRAC);
 			n.c = coarseExact(at);
 		}
-	saveKept(m_world.code().text, name, encode(*page));
+	saveKept(m_world.code().key(), name, encode(*page));
 	page->counted();
 	return page;
 }

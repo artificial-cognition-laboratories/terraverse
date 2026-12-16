@@ -13,6 +13,7 @@
 #include "src/client/world/cut/chopping.h"
 #include "src/client/world/cut/cutting.h"
 #include "src/client/world/dig/digging.h"
+#include "src/client/views/game/field/hands.h" // Terraverse
 #include "src/client/world/tools/modes.h"
 #include "src/client/world/arms/firing.h"
 #include "src/client/world/session/client.h"
@@ -344,6 +345,7 @@ private:
 #if USE_SHELL
 	std::unique_ptr<shell::Session> m_shell_session;
 	std::unique_ptr<dig::Digging> m_digging; // Terraverse: the shovel (sprint 124)
+	std::unique_ptr<field::Hands> m_field; // Terraverse: the quarter grid's plants broken and sown (sprint 171)
 	std::unique_ptr<arms::Firing> m_firing;  // Terraverse: guns, grenades, detonators (sprint 154)
 	std::unique_ptr<cut::Cutting> m_cutting; // Terraverse: what a dig would peel off, and where a member goes (sprint 123)
 	std::unique_ptr<tools::Modes> m_modes; // Terraverse: the held tool's mode, by Alt (sprint 165)

@@ -498,6 +498,7 @@ add_subdirectory(${GAME_DIR}/library/geometry/shape ${CMAKE_CURRENT_BINARY_DIR}/
 add_subdirectory(${GAME_DIR}/library/matter/fill ${CMAKE_CURRENT_BINARY_DIR}/fill)
 add_subdirectory(${GAME_DIR}/library/life/sprig ${CMAKE_CURRENT_BINARY_DIR}/sprig)
 add_subdirectory(${GAME_DIR}/library/life/sward ${CMAKE_CURRENT_BINARY_DIR}/sward)
+add_subdirectory(${GAME_DIR}/library/life/plot ${CMAKE_CURRENT_BINARY_DIR}/plot)
 add_subdirectory(${GAME_DIR}/src/server/world/run/pile ${CMAKE_CURRENT_BINARY_DIR}/pile)
 add_subdirectory(${GAME_DIR}/src/server/app/mods/sidecar ${CMAKE_CURRENT_BINARY_DIR}/sidecar)
 add_subdirectory(${GAME_DIR}/tests/probe ${CMAKE_CURRENT_BINARY_DIR}/probe)
@@ -576,6 +577,7 @@ set(independent_SRCS
 	shared/game/arms/ballistics.cpp
 	shared/game/arms/blast.cpp
 	shared/game/breaking/hit.cpp
+	shared/game/crops/crops.cpp
 	${PROJECT_BINARY_DIR}/far_sources.cpp
 	${common_network_SRCS}
 	${content_SRCS}
@@ -647,6 +649,7 @@ set(common_SRCS
 	${fill_SRCS}
 	${sprig_SRCS}
 	${sward_SRCS}
+	${plot_SRCS}
 	${pile_SRCS}
 	${sidecar_SRCS}
 	${probe_SRCS}

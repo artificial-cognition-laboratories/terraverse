@@ -8,10 +8,10 @@ const music = fileURLToPath(new URL("../../../../../assets/music/", import.meta.
 // Relative base so the built app loads from file:// inside the engine.
 export default defineConfig({
     base: "./",
-    // Two pages in the engine: the game's, and the debugger's beside it (shell/debugger.h).
+    // Three pages in the engine: the game's, the debugger's beside it (shell/debugger.h), and a lab's in place of the game's (shell/lab/lab.h).
     build: {
         outDir: "../../../../../../../.output/ui/dist", emptyOutDir: true,
-        rollupOptions: { input: { index: "index.html", debugger: "debugger.html" } },
+        rollupOptions: { input: { index: "index.html", debugger: "debugger.html", lab: "lab.html" } },
     },
     plugins: [vue(), {
         name: "local-music",

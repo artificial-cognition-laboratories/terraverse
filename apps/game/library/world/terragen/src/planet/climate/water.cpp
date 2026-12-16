@@ -10,15 +10,6 @@
 
 namespace terragen::water {
 
-namespace {
-
-// Water deeper than a block (at 160 blocks per unit) counts as a lake…
-const fix LAKE_DEPTH = ratio(1, 160);
-// and dries back from; Bonneville's flats were its ice-age lake's floor)
-const int64_t PAN_WET = 3;
-
-} // namespace
-
 // Open water's evaporation a year, in rain's units, by the yearly heat:
 // little where it's cold, several times the mean rain in a hot desert
 fix evaporation(fix heat)
@@ -43,13 +34,14 @@ fix runoff(fix rain, fix heat)
 	ran on (drainage.h): lakes where the water stands a block or more over
 	the ground; shallower, it's a hollow, which fills with sediment (the land
 	rises to the water). A closed basin's floor, as far as its water spreads
-	in the wet years (PAN_WET times its inflow), beyond its standing lake, is
+	in the wet years (the tuning's pan_wet times its inflow), beyond its standing lake, is
 	a salt pan (Bonneville's flats were its ice-age lake's floor). `filled`
 	is the water's surface with a hair of fall along every way, so water on
 	it always runs downhill.
 */
-void stand(Grid &g, const std::vector<fix> &rain, const std::vector<fix> &melted)
+void stand(Grid &g, const Standing &in)
 {
+	const std::vector<fix> &rain = in.rain, &melted = in.melted;
 	const Sphere &sphere = gridSphere();
 	const int32_t n = (int32_t)g.eroded.size();
 	std::vector<fix> gives(n), sheds(n);
@@ -63,7 +55,7 @@ void stand(Grid &g, const std::vector<fix> &rain, const std::vector<fix> &melted
 	bool hollows = false;
 	for (int32_t i = 0; i < n; i++) {
 		const fix deep = way.surface[i] - g.eroded[i];
-		if (g.eroded[i] >= 0 && deep > 0 && deep < LAKE_DEPTH) {
+		if (g.eroded[i] >= 0 && deep > 0 && deep < in.tuning.lake_depth) {
 			// (not carried in by the rivers' balance: counted apart)
 			g.sediment[i] += deep;
 			g.hollows += (int64_t)deep * sphere.area(i);
@@ -87,14 +79,14 @@ void stand(Grid &g, const std::vector<fix> &rain, const std::vector<fix> &melted
 		const int32_t r = way.receiver[c];
 		g.filled[c] = r < 0 ? way.surface[c] : std::max(way.surface[c], g.filled[r] + 1);
 		end[c] = r < 0 ? c : end[r];
-		if (g.eroded[c] >= 0 && way.surface[c] - g.eroded[c] >= LAKE_DEPTH) {
+		if (g.eroded[c] >= 0 && way.surface[c] - g.eroded[c] >= in.tuning.lake_depth) {
 			g.lake[c] = 1;
 			g.lake_level[c] = way.surface[c];
 		}
 	}
 
 	// each closed basin's floor, flooded lowest first till its water would
-	// give back PAN_WET times what comes in
+	// give back pan_wet times what comes in
 	std::vector<std::vector<int32_t>> basin(n);
 	for (int32_t i = 0; i < n; i++)
 		if (way.receiver[end[i]] < 0 && g.eroded[end[i]] >= 0)
@@ -113,7 +105,7 @@ void stand(Grid &g, const std::vector<fix> &rain, const std::vector<fix> &melted
 		std::vector<int32_t> wet;
 		fix stood = g.eroded[cells[0]];
 		for (int32_t c : cells) {
-			if (!wet.empty() && given >= inflow * PAN_WET)
+			if (!wet.empty() && given >= inflow * in.tuning.pan_wet)
 				break;
 			wet.push_back(c);
 			stood = std::max(stood, g.eroded[c]);
@@ -138,11 +130,11 @@ void stand(Grid &g, const std::vector<fix> &rain, const std::vector<fix> &melted
 // smaller is a dry valley till water can follow the fine ground.)
 int64_t riverThreshold(const WorldCode &code)
 {
-	static const fix RIVER_FROM = toFix(24), RIVER_TO = toFix(4);
 	if (!code.processes.water)
 		return INT64_MAX;
+	const tuning::Water &t = code.tuning->water;
 	const fix left = ONE - code.rivers;
-	return (int64_t)(RIVER_TO + mul(RIVER_FROM - RIVER_TO, mul(mul(left, left), left)));
+	return (int64_t)(t.river_to + mul(t.river_from - t.river_to, mul(mul(left, left), left)));
 }
 
 } // namespace terragen::water

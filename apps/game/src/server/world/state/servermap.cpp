@@ -343,6 +343,11 @@ void ServerMap::finishBlockMake(BlockMakeData *data,
 		if (MapBlock *block = own(p) ? getBlockNoCreateNoEx(bp) : nullptr)
 			block->m_swards.set(p - bp * MAP_BLOCKSIZE, s);
 	}
+	for (const auto &[p, plot] : data->plots) {
+		const v3s16 bp = getNodeBlockPos(p);
+		if (MapBlock *block = own(p) ? getBlockNoCreateNoEx(bp) : nullptr)
+			block->m_plots.set(p - bp * MAP_BLOCKSIZE, plot);
+	}
 
 	EMERGE_DBG_OUT("finishBlockMake: changed_blocks.size()="
 		<< changed_blocks->size());

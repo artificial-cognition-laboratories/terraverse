@@ -5,9 +5,12 @@
 
 #include "library/fixed/fixed.h"
 #include "library/space/system/star.h"
+#include "library/world/terragen/src/spec/tuning.gen.h"
 #include <array>
 #include <stdexcept>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -83,6 +86,11 @@ enum class Relief : uint8_t { Planet, Flat, Count };
 LandBytes defaultLand();
 // FNV-1a: the same on every machine, unlike std::hash.
 uint32_t hashOf(const std::string &bytes);
+// The tuning this build ships (tuning.gen.h's values): what a code means here.
+const std::shared_ptr<const tuning::Tuning> &shippedTuning();
+// A tuning's mark on what's kept of a world: none where it's the build's (on
+// the tier given, or all), so a shipped world's keys never change.
+std::string tuned(const tuning::Tuning &t, std::optional<tuning::Tier> tier = std::nullopt);
 
 struct WorldCode
 {
@@ -107,11 +115,20 @@ struct WorldCode
 	int32_t year;          // days, 8..128: a calendar's compression of the real orbit
 	Relief relief = Relief::Planet;
 	Processes processes; // not in the text (see Processes)
+	// The generator's tuning it's made with (planning/sprint-172-terragen-lab.md):
+	// the build's own, or a lab's. Not in the text either: a code means the land
+	// this build's tuning makes of it, so what's kept of a world is kept by key().
+	std::shared_ptr<const tuning::Tuning> tuning = shippedTuning();
 
-	static WorldCode decode(const std::string &code); // throws CodeError
+	// throws CodeError
+	static WorldCode decode(const std::string &code, std::shared_ptr<const tuning::Tuning> tuning = shippedTuning());
+	// What a world made of this is kept by: its text, and its tuning's hash
+	// when that isn't what the build ships (so a shipped world's key never changes).
+	std::string key() const;
 	void setLand(const LandBytes &bytes);
 	// Sets grid_key from what decides the land: the seed, settings and card,
-	// so an edit elsewhere in the system doesn't rebuild this body.
+	// so an edit elsewhere in the system doesn't rebuild this body; and the
+	// grid's tuning, where it isn't the build's.
 	void keepGrid();
 	// the system's share of it: what SystemSpec lays out (systemOf, worlds.h)
 	SystemSeed system() const;

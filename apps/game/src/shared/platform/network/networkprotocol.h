@@ -813,7 +813,14 @@ enum ToClientCommand : u16
 		u16 count, then each: v3s16 node, u16 content, u8 param2, its sixteenths taken (512 bytes, shape::Shape's)
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x76,
+	TOCLIENT_PLOT = 0x76,
+	/*
+		Terraverse (sprint 171): the plants a node of ground keeps changed (plot::Plot)
+		v3s16 ground node
+		std::string the plot (plot::Plots::write; an empty plot: none)
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x77,
 };
 
 enum ToServerCommand : u16
@@ -1154,7 +1161,15 @@ enum ToServerCommand : u16
 		v3s16 block
 	*/
 
-	TOSERVER_NUM_MSG_TYPES = 0x6A,
+	TOSERVER_SPOT = 0x6A,
+	/*
+		Terraverse (sprint 171): a spot of the quarter grid worked: its plant broken, or the held seed sown
+		v3s16 ground node
+		u8 spot (0..15: plot::spotAt)
+		u8 verb (field::Field::Verb: 0 break, 1 sow)
+	*/
+
+	TOSERVER_NUM_MSG_TYPES = 0x6B,
 };
 
 enum AuthMechanism

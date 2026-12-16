@@ -42,6 +42,9 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/activeobjectmgr.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/camera.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/view/world_view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/aim.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/thicket.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/field/hands.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/catalogue.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/found.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/around.cpp
@@ -74,6 +77,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/crowns_carried.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/content_cso.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/content_mapblock.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/spots.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/growth/growth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/network/filecache.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/fonts/fontengine.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/game.cpp

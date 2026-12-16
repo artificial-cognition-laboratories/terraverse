@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "bun run --cwd apps/game dev",
+    "dev:terragen": "bun run --cwd apps/game dev:terragen",
     "dev:site": "bun run --cwd apps/site dev",
     "dev:launcher": "bun run --cwd apps/launcher dev",
     "build:game": "bun run --cwd apps/game build",

@@ -98,6 +98,7 @@ private:
 	} m_paint{};
 	terra::Blocks m_blocks;
 	// Plants: its trees and what grows under them, grown by flora (place/terra_planting.h); made with the first chunk
+	std::optional<crops::Crops> m_crops; // what grows wild on the quarter grid (sprint 171): read when it first plants
 	std::optional<terra::Planting> m_planting;
 	std::optional<terra::Planting::Land> plantingLand(s16 x, s16 z, bool own) const;
 	// An atlas's bodies, each a world of its own (terragen/worlds.h): its
