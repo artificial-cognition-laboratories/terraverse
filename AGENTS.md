@@ -322,7 +322,8 @@ bun dev:faunagen        # the faunagen lab: a creature's genes and coat, walked 
 bun gen:tuning          # each library's tuning.gen.h (and tuning.json in its one form) from its tuning.json; bun check fails if stale
 bun gen:errors          # each errors.json's errors.gen.h, and the UI's catalogues (interface/src/errors); refuses a code used twice; bun check fails if stale
 bun run build           # engine + production UI
-bash apps/game/scripts/build.sh -j8              # engine only, waits its turn if another build is running (after cmake -S . -B .output/build -DRUN_IN_PLACE=TRUE)
+bash apps/game/scripts/configure.sh             # configure the dev build: Ninja, precompiled headers, no LTO (ccache and mold when installed)
+bash apps/game/scripts/build.sh -j8              # engine only, waits its turn if another build is running
 bun run stage           # refresh resources in the runtime tree
 cd apps/game/src/client/app/shell/interface && bun run typecheck
 ./.output/bin/terraverse --server --gameid terraverse --world <tmp dir> --port <n>   # headless boot: catches content and start-up errors

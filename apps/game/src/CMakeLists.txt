@@ -52,7 +52,7 @@ if(NOT (BUILD_CLIENT OR BUILD_SERVER))
 endif()
 
 
-option(PRECOMPILE_HEADERS "Precompile some headers (experimental; requires CMake 3.16 or later)" FALSE)
+option(PRECOMPILE_HEADERS "Precompile the headers in cmake/precompiled_headers.txt: the dev build does (scripts/configure.sh), a release doesn't" FALSE)
 set(PRECOMPILED_HEADERS_PATH "" CACHE FILEPATH "Path to a file listing all headers to precompile")
 
 if(PRECOMPILE_HEADERS)

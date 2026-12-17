@@ -101,3 +101,12 @@
 
 # jsoncpp
 <json/json.h>
+
+# Terraverse: what the profile (-ftime-trace, 2026-12-17) found parsed in hundreds of files besides the above.
+# Only what never changes belongs here: a header of ours would rebuild everything when it's edited.
+<format>
+<span>
+<ranges>
+<irrMath.h>
+<vector2d.h>
+<vector3d.h>

@@ -21,6 +21,7 @@ common=(
 	-DENABLE_POSTGRESQL=OFF -DENABLE_LEVELDB=OFF
 	-DENABLE_UPDATE_CHECKER=OFF
 	-DTERRAVERSE_VERSION="$version"
+	-DPRECOMPILE_HEADERS=OFF # (built without, a missing include fails here and not on a player's compiler)
 )
 if command -v sccache >/dev/null; then
 	common+=(-DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache)

@@ -69,11 +69,8 @@ async function launchGame(args: string[]) {
 }
 
 await Bun.$`mkdir -p ${root}/.output`
-if (!(await Bun.file(`${root}/.output/build/CMakeCache.txt`).exists()))
-    await run(locked(["cmake", "-S", "apps/game", "-B", ".output/build", "-DRUN_IN_PLACE=TRUE"]), root, "configure")
-// CMake regenerates its build files when CMake inputs change.
-// (no link-time optimisation here: that's most of a rebuild's wait; a release has its own)
-await run(locked(["cmake", "-S", "apps/game", "-B", ".output/build", "-DRUN_IN_PLACE=TRUE", "-DENABLE_LTO=FALSE"]), root, "configure")
+// The dev build's configuration lives in one place (Ninja, precompiled headers, no link-time optimisation)
+await run(["bash", "apps/game/scripts/configure.sh"], root, "configure")
 await run(["bash", "apps/game/scripts/build.sh", "-j8"], root, "engine build")
 await run(locked(["bash", "apps/game/scripts/stage-runtime.sh"]), root, "runtime staging")
 if (!(await Bun.file(`${ui}/node_modules/.bin/vite`).exists()))
