@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/trace/trace.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/shared/platform/release/release.h"
 #include "src/shared/platform/online/http.h"
 #include "src/shared/platform/settings/settings.h"
@@ -92,10 +94,10 @@ static std::string bytes(const void *data, size_t size)
 static Json::Value weatherJson(const Json::Value &intent)
 {
 	if (!intent["code"].isString())
-		throw Refused("weather.preview needs a world code");
+		err::fail(shell::errors::BadIntent, { .detail = "weather.preview needs a world code" });
 	int snapshots = intent["snapshots"].isInt() ? intent["snapshots"].asInt() : 0;
 	if (snapshots < 1 || snapshots > 64)
-		throw Refused("weather.preview: snapshots must be 1..64");
+		err::fail(shell::errors::BadIntent, { .detail = "weather.preview: snapshots must be 1..64" });
 	static const matter::Matter table = matter::Matter::load(porting::path_share + DIR_DELIM "matter");
 	terragen::World world(readWorldCode(intent["code"].asString()));
 	std::vector<fluid::Layer::Fields> year = weather::Weather::year(world, table, snapshots);
@@ -131,18 +133,18 @@ static Json::Value weatherJson(const Json::Value &intent)
 static std::string stringField(const Json::Value &intent, const char *field)
 {
 	if (!intent[field].isString())
-		throw Refused(std::string("missing string field '") + field + "'");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("missing string field '") + field + "'" });
 	return intent[field].asString();
 }
 
 static std::vector<std::string> stringList(const Json::Value &intent, const char *field)
 {
 	if (!intent[field].isArray())
-		throw Refused(std::string("missing list field '") + field + "'");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("missing list field '") + field + "'" });
 	std::vector<std::string> out;
 	for (const Json::Value &v : intent[field]) {
 		if (!v.isString())
-			throw Refused(std::string("'") + field + "' holds something that isn't a string");
+			err::fail(shell::errors::BadIntent, { .detail = std::string("'") + field + "' holds something that isn't a string" });
 		out.push_back(v.asString());
 	}
 	return out;
@@ -233,7 +235,7 @@ Menu::Menu(const Opts &opts) :
 	});
 	m_intents.on("worlds.pin", [this](const Json::Value &intent) {
 		if (!intent["pinned"].isBool())
-			throw Refused("worlds.pin needs pinned");
+			err::fail(shell::errors::BadIntent, { .detail = "worlds.pin needs pinned" });
 		m_worlds.pin(stringField(intent, "path"), intent["pinned"].asBool());
 		return Json::Value();
 	});
@@ -246,10 +248,10 @@ Menu::Menu(const Opts &opts) :
 		const std::string text = stringField(intent, "ref");
 		std::optional<online::ref::Ref> ref = online::ref::parse(text);
 		if (!ref)
-			throw Refused("\"" + text + "\" isn't an address: try terra://localhost:30000.");
+			err::fail(shell::errors::BadAddress, { .detail = text });
 		const auto *address = std::get_if<online::ref::Address>(&*ref);
 		if (!address)
-			throw Refused("Joining " + online::ref::print(*ref) + " isn't built yet: only server addresses.");
+			err::fail(shell::errors::NotWired, { .detail = "joining " + online::ref::print(*ref) + ": only server addresses" });
 		online::LocalJoin join = m_local_servers.join(*address);
 		m_shell.social().enter(join.title, false);
 		m_choice = Choice{ std::nullopt, std::nullopt, std::move(join) };
@@ -272,7 +274,7 @@ Menu::Menu(const Opts &opts) :
 		try {
 			return weatherJson(intent);
 		} catch (const fluid::FluidError &e) {
-			throw Refused(e.what());
+			err::fail(shell::errors::WeatherRefused, { .detail = e.what(), .cause = std::current_exception() });
 		}
 	});
 	// microseconds: a few hundred fixed-point steps per body
@@ -381,7 +383,7 @@ std::optional<Choice> Menu::run(const std::string &error)
 Planetarium::Making Menu::body(const Json::Value &body)
 {
 	if (!body.isObject() || !body["code"].isString())
-		throw Refused("planetarium.show in the menu needs body { code }");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.show in the menu needs body { code }" });
 	return m_bodies.make(body["code"].asString(), terragen::shippedTuning());
 }
 

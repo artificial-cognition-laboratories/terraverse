@@ -455,6 +455,7 @@ add_subdirectory(${GAME_DIR}/src/server/world/generate ${CMAKE_CURRENT_BINARY_DI
 if(BUILD_UNITTESTS) # (first: the libraries below declare their tests with its library_test)
 	add_subdirectory(${GAME_DIR}/tests/library ${CMAKE_CURRENT_BINARY_DIR}/library_tests)
 endif()
+add_subdirectory(${GAME_DIR}/library/error ${CMAKE_CURRENT_BINARY_DIR}/error)
 add_subdirectory(${GAME_DIR}/library/fixed ${CMAKE_CURRENT_BINARY_DIR}/fixed)
 add_subdirectory(${GAME_DIR}/library/space/system ${CMAKE_CURRENT_BINARY_DIR}/space_system)
 add_subdirectory(${GAME_DIR}/library/world/terragen ${CMAKE_CURRENT_BINARY_DIR}/terragen)
@@ -786,6 +787,7 @@ add_library(EngineCommon OBJECT
 add_dependencies(EngineCommon GenerateVersion)
 target_link_libraries(EngineCommon
 	sha256
+	error
 )
 if(USE_OPENSSL)
 	target_link_libraries(EngineCommon OpenSSL::Crypto)
@@ -905,15 +907,8 @@ if(BUILD_CLIENT)
 	)
 	target_compile_definitions(${PROJECT_NAME} PRIVATE "MT_BUILDTARGET=1")
 	if(USE_SHELL)
-		# CEF's headers require C++20; the rest of the engine stays on its own standard.
-		# (Source properties are directory-scoped, so they are set here, by the target.)
-		if(MSVC)
-			set(shell_std "/std:c++20")
-		else()
-			set(shell_std "-std=c++20")
-		endif()
+		# The shell's sources skip the engine's precompiled headers.
 		set_source_files_properties(${shell_SRCS} PROPERTIES
-			COMPILE_OPTIONS "${shell_std}"
 			SKIP_PRECOMPILE_HEADERS ON)
 		target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE "${CEF_ROOT}")
 		if(APPLE)

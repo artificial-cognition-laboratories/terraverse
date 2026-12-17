@@ -54,7 +54,7 @@ struct SystemSpec
 	// throughout. Changing what it makes for a seed needs a new code version.
 	static SystemSpec generate(const SystemSeed &code);
 	// The code's bodies as the page wrote them (ui/src/worldgen/config.ts
-	// bodyBytes). Throws CodeError if they can't be read.
+	// bodyBytes). Fails with one of errors.json if they can't be read.
 	static SystemSpec read(const std::vector<uint8_t> &bytes);
 	// A world's system: the code's own bodies, or its style's, round its star,
 	// its playable body tilted as the code says unless its bodies say.

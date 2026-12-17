@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/trace/trace.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/entering.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/views/scenes/kinds/planetarium.h"
@@ -51,7 +53,7 @@ Entering::Entering(Opts opts) : m_opts(opts)
 {
 	m_opts.shell.on("entering.cancel", [this](const Json::Value &) {
 		if (!m_active)
-			throw Refused("No world is on its way: it's there already, or it stopped.");
+			err::fail(shell::errors::NothingOnItsWay);
 		m_cancelled = true;
 		actionstream << "entering: the page went back; the world stops where it's got to" << std::endl;
 		m_told = Json::Value(); // (told at once)

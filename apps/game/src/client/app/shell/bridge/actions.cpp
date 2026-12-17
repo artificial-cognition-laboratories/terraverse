@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/actions.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/objects/localplayer.h"
@@ -24,7 +26,7 @@ static InventoryLocation where(const Json::Value &s)
 	if (at.isNull())
 		return player();
 	if (!at.isObject() || !at["x"].isInt() || !at["y"].isInt() || !at["z"].isInt())
-		throw Refused("'at' needs whole x, y and z");
+		err::fail(shell::errors::BadIntent, { .detail = "'at' needs whole x, y and z" });
 	InventoryLocation loc;
 	loc.setNodeMeta(v3s16(at["x"].asInt(), at["y"].asInt(), at["z"].asInt()));
 	return loc;
@@ -34,18 +36,18 @@ Actions::Slot Actions::slot(const Json::Value &value, const char *field, bool an
 {
 	const Json::Value &s = value[field];
 	if (!s.isObject() || !s["list"].isString())
-		throw Refused(std::string("'") + field + "' needs a list");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("'") + field + "' needs a list" });
 
 	const InventoryLocation inv = where(s);
 	Inventory *inventory = m_client->getInventory(inv);
 	const InventoryList *list = inventory ? inventory->getList(s["list"].asString()) : nullptr;
 	if (!list)
-		throw Refused("no inventory list '" + s["list"].asString() + "'" + (inventory ? "" : " there"));
+		err::fail(shell::errors::BadIntent, { .detail = "no inventory list '" + s["list"].asString() + "'" + (inventory ? "" : " there") });
 
 	if (any_index && s["index"].isNull())
 		return { inv, list->getName(), -1 };
 	if (!s["index"].isInt() || s["index"].asInt() < 0 || (u32)s["index"].asInt() >= list->getSize())
-		throw Refused("slot " + s["index"].toStyledString() + " is outside '" + list->getName() + "'");
+		err::fail(shell::errors::BadIntent, { .detail = "slot " + s["index"].toStyledString() + " is outside '" + list->getName() + "'" });
 	return { inv, list->getName(), (s16)s["index"].asInt() };
 }
 
@@ -53,7 +55,7 @@ u16 Actions::count(const Json::Value &intent) const
 {
 	const Json::Value &c = intent["count"];
 	if (!c.isInt() || c.asInt() < 1 || c.asInt() > 65535)
-		throw Refused("count must be a whole number from 1");
+		err::fail(shell::errors::BadIntent, { .detail = "count must be a whole number from 1" });
 	return (u16)c.asInt();
 }
 

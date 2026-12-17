@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/shell_impl.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 
 shell::Shell *g_shell = nullptr;
 
@@ -46,14 +48,14 @@ Shell::Shell(const Opts &opts) : m(std::make_unique<Impl>(opts))
 	// as it arrives: keys typed before the next frame are the page's (keyboard.h)
 	m->bridge.onArrival("capture", [this](const Json::Value &intent) {
 		if (!intent["keyboard"].isBool())
-			throw Refused("capture needs a boolean 'keyboard'");
+			err::fail(shell::errors::BadIntent, { .detail = "capture needs a boolean 'keyboard'" });
 		m->keyboard.hold(intent["keyboard"].asBool());
 		return Json::Value();
 	});
 	// The page's own cost (ui/src/bridge/pagePerf.ts), once a second: counters for the debugger.
 	m->bridge.on("page.perf", [](const Json::Value &intent) {
 		if (!intent["longestTask"].isNumeric() || !intent["busy"].isNumeric() || !intent["longestGap"].isNumeric())
-			throw Refused("page.perf needs longestTask, busy and longestGap (ms)");
+			err::fail(shell::errors::BadIntent, { .detail = "page.perf needs longestTask, busy and longestGap (ms)" });
 		trace::count("UI: page longest task", intent["longestTask"].asDouble() * 1000, trace::Fold::Max);
 		trace::count("UI: page script", intent["busy"].asDouble() * 1000, trace::Fold::Sum);
 		trace::count("UI: page frame gap", intent["longestGap"].asDouble() * 1000, trace::Fold::Max);
@@ -62,7 +64,7 @@ Shell::Shell(const Opts &opts) : m(std::make_unique<Impl>(opts))
 	m->bridge.on("open", [](const Json::Value &intent) {
 		std::string url = intent["url"].isString() ? intent["url"].asString() : "";
 		if (url.rfind("https://", 0) != 0)
-			throw Refused("only https links can be opened");
+			err::fail(shell::errors::LinkNotHttps);
 		if (!porting::open_url(url))
 			throw BaseException("shell: the system could not open " + url);
 		return Json::Value();

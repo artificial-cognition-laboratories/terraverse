@@ -3,6 +3,8 @@
 // Copyright (C) 2015 nerzhul, Loic Blot <loic.blot@unix-experience.fr>
 
 #include "src/shared/game/chat/chatmessage.h"
+#include "library/error/error.h"
+#include "src/server/world/run/machines/workshop/errors.gen.h"
 #include "src/server/app/server.h"
 #include "src/server/app/network/natural_sends.h" // Terraverse
 #include "src/server/game/interact.h"
@@ -1471,8 +1473,10 @@ void Server::inWorkshop(session_t peer_id, const char *what, F &&f)
 		return refuse("The tools are only in creative for now");
 	try {
 		f(*sao);
-	} catch (const workshop::Refused &e) {
-		refuse(e.what());
+	} catch (const err::Error &e) {
+		if (!e.entry->expected)
+			warningstream << "workshop: " << player->getName() << ": " << e.render() << std::endl;
+		refuse(e.headline());
 	}
 }
 
@@ -1503,14 +1507,14 @@ void Server::handleCommand_Sculpt(NetworkPacket *pkt)
 	}
 	inWorkshop(pkt->getPeerId(), "stroke", [&](PlayerSAO &sao) {
 		if (axis != 255 && axis > 2)
-			throw workshop::Refused("No such mirror axis");
+			err::fail(workshop::errors::BadRequest, { .detail = "No such mirror axis" });
 		const sculpt::Stroke stroke{ sculpt::Tool(tool), size, { node, v3s16(x, y, z) }, normal, sculpt::Act(act),
 			axis == 255 ? std::nullopt : std::optional<sculpt::Stroke::Mirror>({ axis, twice }), to, deep };
 		if (!stroke.valid())
-			throw workshop::Refused("That's not a stroke");
+			err::fail(workshop::errors::BadRequest, { .detail = "That's not a stroke" });
 		// apart: 0 none, else the new part's joint, one on (piece::Joint)
 		if (apart > u8(piece::Joint::Count))
-			throw workshop::Refused("No such joint for a part");
+			err::fail(workshop::errors::BadRequest, { .detail = "No such joint for a part" });
 		m_workshop->stroke(sao, piece_id, part, stroke,
 				apart ? std::optional<piece::Joint>(piece::Joint(apart - 1)) : std::nullopt);
 	});
@@ -1654,7 +1658,9 @@ void Server::handleCommand_ObjectPush(NetworkPacket *pkt)
 		return;
 	try {
 		m_workshop->push(*sao, id, impulse);
-	} catch (const workshop::Refused &) {
+	} catch (const err::Error &e) {
+		// (a push is a nudge, often of what just went: said in the log, not to the player)
+		verbosestream << "workshop: a push refused: " << e.what() << std::endl;
 	}
 }
 
@@ -1678,7 +1684,8 @@ void Server::handleCommand_ObjectGrab(NetworkPacket *pkt)
 		return;
 	try {
 		m_workshop->grab(*sao, id, grip);
-	} catch (const workshop::Refused &) {
+	} catch (const err::Error &e) {
+		verbosestream << "workshop: a grab refused: " << e.what() << std::endl;
 	}
 }
 
@@ -1700,8 +1707,8 @@ void Server::handleCommand_Drive(NetworkPacket *pkt)
 		return;
 	try {
 		m_workshop->drive(*sao, id, drive);
-	} catch (const workshop::Refused &e) {
-		SendChatMessage(pkt->getPeerId(), ChatMessage(utf8_to_wide(e.what())));
+	} catch (const err::Error &e) {
+		SendChatMessage(pkt->getPeerId(), ChatMessage(utf8_to_wide(e.headline())));
 	}
 }
 
@@ -1760,8 +1767,8 @@ void Server::handleCommand_Upright(NetworkPacket *pkt)
 		return;
 	try {
 		m_workshop->upright(*sao, id);
-	} catch (const workshop::Refused &e) {
-		SendChatMessage(pkt->getPeerId(), ChatMessage(utf8_to_wide(e.what())));
+	} catch (const err::Error &e) {
+		SendChatMessage(pkt->getPeerId(), ChatMessage(utf8_to_wide(e.headline())));
 	}
 }
 
@@ -1793,7 +1800,7 @@ static piece::Machine::Face readFace(NetworkPacket &pkt)
 static void checkFace(const piece::Machine::Face &f)
 {
 	if (!shape::Shape::inside(f.at.cell) || std::abs(f.normal.X) + std::abs(f.normal.Y) + std::abs(f.normal.Z) != 1)
-		throw workshop::Refused("That's not a face");
+		err::fail(workshop::errors::BadRequest, { .detail = "That's not a face" });
 }
 
 // Terraverse: the joint between two parts set (sprint 53)
@@ -1813,12 +1820,12 @@ void Server::handleCommand_Link(NetworkPacket *pkt)
 			checkFace(*face);
 		// 255: the joint taken away
 		if (joint != 255 && joint >= u8(piece::Joint::Count))
-			throw workshop::Refused("No such joint");
+			err::fail(workshop::errors::BadRequest, { .detail = "No such joint" });
 		// 255: its spring as it was
 		std::optional<piece::Spring> spring;
 		if (travel != 255 || firmness != 255) {
 			if (travel >= piece::SPRING_STEPS || firmness >= piece::SPRING_STEPS)
-				throw workshop::Refused("No such spring");
+				err::fail(workshop::errors::BadRequest, { .detail = "No such spring" });
 			spring = piece::Spring{ travel, firmness };
 		}
 		m_workshop->relink(sao, id, a, b, joint == 255 ? std::nullopt : std::optional<piece::Joint>(piece::Joint(joint)), face,
@@ -1840,9 +1847,9 @@ void Server::handleCommand_Join(NetworkPacket *pkt)
 		checkFace(on_a);
 		checkFace(on_b);
 		if (joint >= u8(piece::Joint::Count))
-			throw workshop::Refused("No such joint");
+			err::fail(workshop::errors::BadRequest, { .detail = "No such joint" });
 		if (spin >= 4)
-			throw workshop::Refused("A spin's a number of quarter turns, under 4");
+			err::fail(workshop::errors::BadRequest, { .detail = "A spin's a number of quarter turns, under 4" });
 		m_workshop->join(sao, a, on_a, b, on_b, piece::Joint(joint), spin);
 	});
 }
@@ -1856,7 +1863,7 @@ void Server::handleCommand_Part(NetworkPacket *pkt)
 	*pkt >> id >> part >> action;
 	inWorkshop(pkt->getPeerId(), "part", [&](PlayerSAO &sao) {
 		if (action > 1)
-			throw workshop::Refused("No such thing to do to a part");
+			err::fail(workshop::errors::BadRequest, { .detail = "No such thing to do to a part" });
 		if (action == 0)
 			m_workshop->detach(sao, id, part);
 		else
@@ -1883,11 +1890,11 @@ void Server::handleCommand_Socket(NetworkPacket *pkt)
 	inWorkshop(pkt->getPeerId(), "socket", [&](PlayerSAO &sao) {
 		checkFace(face);
 		if (action != 0)
-			throw workshop::Refused("No such thing to do to a socket");
+			err::fail(workshop::errors::BadRequest, { .detail = "No such thing to do to a socket" });
 		if (joint >= u8(piece::Joint::Count))
-			throw workshop::Refused("No such joint");
+			err::fail(workshop::errors::BadRequest, { .detail = "No such joint" });
 		if (axis != 255 && axis > 2)
-			throw workshop::Refused("No such mirror axis");
+			err::fail(workshop::errors::BadRequest, { .detail = "No such mirror axis" });
 		m_workshop->socket(sao, id, face, piece::Joint(joint),
 				axis == 255 ? std::nullopt : std::optional<sculpt::Stroke::Mirror>({ axis, twice }));
 	});
@@ -1916,7 +1923,7 @@ void Server::handleCommand_Plug(NetworkPacket *pkt)
 	inWorkshop(pkt->getPeerId(), "plug", [&](PlayerSAO &sao) {
 		checkFace(on_b);
 		if (spin >= 4)
-			throw workshop::Refused("A spin's a number of quarter turns, under 4");
+			err::fail(workshop::errors::BadRequest, { .detail = "A spin's a number of quarter turns, under 4" });
 		m_workshop->plug(sao, a, socket, b, on_b, spin);
 	});
 }

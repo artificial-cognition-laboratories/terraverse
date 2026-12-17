@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/axond.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/config.h"
 #include "src/shared/base/exceptions.h"
@@ -62,7 +64,7 @@ Json::Value Axond::call(const std::vector<std::string> &path, const Json::Value 
 	if (!reader->parse(text.data(), text.data() + text.size(), &answer, &errors) || !answer.isObject() || !answer["ok"].isBool())
 		throw BaseException("axond answered " + std::to_string(status) + " with what isn't its answer: " + text.substr(0, 200));
 	if (!answer["ok"].asBool())
-		throw Refused(answer["error"].isString() ? answer["error"].asString() : "Axon refused, saying nothing");
+		err::fail(shell::errors::AxonRefused, { .detail = answer["error"].isString() ? answer["error"].asString() : "Axon refused, saying nothing" });
 	return answer["value"];
 }
 
@@ -71,7 +73,7 @@ namespace {
 #ifdef _WIN32
 std::string exchange(const std::string &, int, const std::string &)
 {
-	throw Refused("Agents aren't wired on Windows yet: Axon's daemon listens on a unix socket.");
+	err::fail(shell::errors::NotWired, { .detail = "agents on Windows: Axon's daemon listens on a unix socket" });
 }
 #else
 std::string exchange(const std::string &socket, int timeout_ms, const std::string &request)
@@ -103,9 +105,9 @@ std::string exchange(const std::string &socket, int timeout_ms, const std::strin
 		if (n == 0)
 			return raw;
 		if (n < 0)
-			throw Refused(errno == EAGAIN || errno == EWOULDBLOCK
+			err::fail(shell::errors::AxonUnreachable, { .detail = errno == EAGAIN || errno == EWOULDBLOCK
 					? "Axon didn't answer in time."
-					: std::string("Axon's answer was cut off: ") + std::strerror(errno));
+					: std::string("Axon's answer was cut off: ") + std::strerror(errno) });
 		raw.append(buffer, (size_t)n);
 	}
 }

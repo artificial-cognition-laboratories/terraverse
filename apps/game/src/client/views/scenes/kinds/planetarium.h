@@ -42,9 +42,9 @@ class Planetarium
 {
 public:
 	// The body the page asks for (`body` as the page sent it; may be null).
-	// Throws shell::Refused for one this window can't show.
+	// Fails with an err::Error (shell/errors.json) for one this window can't show.
 	// What it gives back is run on a worker: a body's atlas and system take long
-	// enough to freeze the window (it may throw Refused there too; logged, the
+	// enough to freeze the window (it may fail there too; logged, the
 	// view stays). The window keeps drawing what it has until it's made.
 	using Making = std::function<planetarium::Planetarium::Opts()>;
 	using Body = std::function<Making(const Json::Value &body)>;
@@ -111,7 +111,7 @@ private:
 	Json::Value seams(const Json::Value &intent);
 	// the body the page asked for, made, unless it's the one shown already
 	void ask(const Json::Value &body);
-	// a body's index in the system shown, by its id; Refused for none
+	// a body's index in the system shown, by its id; refused for none
 	size_t bodyIndex(const planetarium::Planetarium &p, const Json::Value &id) const;
 
 	Opts m_opts;

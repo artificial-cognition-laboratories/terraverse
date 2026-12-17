@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/profiles.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/account.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
@@ -50,7 +52,7 @@ Json::Value Profiles::list() const
 void Profiles::use(const std::string &name)
 {
 	if (!home::Home::validName(name) || name[0] != '@' || !fs::PathExists(keyPath(dirOf(name), m_opts.api)))
-		throw Refused("This machine doesn't remember " + name + ": sign in to add it.");
+		err::fail(shell::errors::ProfileForgotten, { .detail = name });
 	if (!m_opts.account.signedOut())
 		m_opts.account.leave();
 	m_opts.home.use(name);
@@ -73,9 +75,9 @@ void Profiles::signOut()
 void Profiles::forget(const std::string &name)
 {
 	if (!home::Home::validName(name) || name[0] != '@')
-		throw Refused("No profile is called " + name + ".");
+		err::fail(shell::errors::NoSuchProfile, { .detail = name });
 	if (name == m_opts.home.profile() && !m_opts.account.signedOut())
-		throw Refused("Sign out of " + name + " first.");
+		err::fail(shell::errors::SignOutFirst, { .detail = name });
 	const std::string key = keyPath(dirOf(name), m_opts.api);
 	if (fs::PathExists(key) && !fs::DeleteSingleFileOrEmptyDirectory(key, true))
 		throw BaseException("shell: could not delete " + key);
@@ -84,15 +86,15 @@ void Profiles::forget(const std::string &name)
 void Profiles::playAs(const std::string &name) const
 {
 	if (!home::Home::validName(name) || name[0] != '@' || !fs::PathExists(keyPath(dirOf(name), m_opts.api)))
-		throw Refused("This machine doesn't remember " + name + ": sign in to add it.");
+		err::fail(shell::errors::ProfileForgotten, { .detail = name });
 	if (name == m_opts.home.profile())
-		throw Refused("This game is " + name + " already.");
+		err::fail(shell::errors::AlreadyThatProfile, { .detail = name });
 	char exe[4096];
 	if (!porting::getCurrentExecPath(exe, sizeof(exe)))
 		throw BaseException("shell: can't find this game's own executable to start another");
 	// TERRAVERSE_HOME and the rest come with the environment; --profile outranks TERRAVERSE_PROFILE
 	if (!spawn::detached({ exe, "--profile", name, "--shell-url", m_opts.page, "--arclabs-url", m_opts.api }))
-		throw Refused("Another game couldn't be started.");
+		err::fail(shell::errors::GameWontStart);
 }
 
 std::string Profiles::dirOf(const std::string &name) const

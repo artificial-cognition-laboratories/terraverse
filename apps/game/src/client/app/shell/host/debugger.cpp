@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/debugger.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/host/pages.h"
 #include "src/client/app/shell/host/settle.h"
 #include "src/client/app/shell/host/pump.h"
@@ -57,7 +59,7 @@ static Dock dockNamed(const std::string &name)
 		if (name == d.name)
 			return d.dock;
 	}
-	throw Refused("the debugger docks right or bottom, not '" + name + "'");
+	err::fail(shell::errors::BadIntent, { .detail = "the debugger docks right or bottom, not '" + name + "'" });
 }
 
 static const char *dockName(Dock dock)
@@ -154,18 +156,18 @@ struct Debugger::Impl
 		// thread, so a long range never stalls the game.
 		bridge.onAsync("perf.capture", [](const Json::Value &intent) {
 			if (!intent["from"].isNumeric() || !intent["to"].isNumeric())
-				throw Refused("perf.capture needs numbers 'from' and 'to' (ms)");
+				err::fail(shell::errors::BadIntent, { .detail = "perf.capture needs numbers 'from' and 'to' (ms)" });
 			const double from = intent["from"].asDouble(), to = intent["to"].asDouble();
 			if (from < 0 || to < from)
-				throw Refused("perf.capture needs 0 <= from <= to");
+				err::fail(shell::errors::BadIntent, { .detail = "perf.capture needs 0 <= from <= to" });
 			return captures::zones((u64)(from * 1e6), (u64)(to * 1e6));
 		});
 		bridge.onAsync("net.capture", [](const Json::Value &intent) {
 			if (!intent["from"].isNumeric() || !intent["to"].isNumeric())
-				throw Refused("net.capture needs numbers 'from' and 'to' (ms)");
+				err::fail(shell::errors::BadIntent, { .detail = "net.capture needs numbers 'from' and 'to' (ms)" });
 			const double from = intent["from"].asDouble(), to = intent["to"].asDouble();
 			if (from < 0 || to < from)
-				throw Refused("net.capture needs 0 <= from <= to");
+				err::fail(shell::errors::BadIntent, { .detail = "net.capture needs 0 <= from <= to" });
 			return captures::messages((u64)(from * 1e6), (u64)(to * 1e6));
 		});
 		bridge.onAsync("perf.export", [](const Json::Value &) {
@@ -182,22 +184,22 @@ struct Debugger::Impl
 		// the page's own clipboard is refused here (navigator.clipboard): the window's, through the engine
 		bridge.on("clipboard.copy", [](const Json::Value &intent) {
 			if (!intent["text"].isString())
-				throw Refused("clipboard.copy needs a string 'text'");
+				err::fail(shell::errors::BadIntent, { .detail = "clipboard.copy needs a string 'text'" });
 			IrrlichtDevice *device = RenderingEngine::get_raw_device();
 			if (!device || !device->getOSOperator())
-				throw Refused("There's no window to copy from.");
+				err::fail(shell::errors::NoWindow);
 			device->getOSOperator()->copyToClipboard(intent["text"].asCString());
 			return Json::Value();
 		});
 		bridge.on("capture", [this](const Json::Value &intent) {
 			if (!intent["keyboard"].isBool())
-				throw Refused("capture needs a boolean 'keyboard'");
+				err::fail(shell::errors::BadIntent, { .detail = "capture needs a boolean 'keyboard'" });
 			capture(intent["keyboard"].asBool());
 			return Json::Value();
 		});
 		bridge.on("debugger.dock", [this](const Json::Value &intent) {
 			if (!intent["side"].isString())
-				throw Refused("debugger.dock needs a string 'side'");
+				err::fail(shell::errors::BadIntent, { .detail = "debugger.dock needs a string 'side'" });
 			dock = dockNamed(intent["side"].asString());
 			save();
 			sendDock();
@@ -210,7 +212,7 @@ struct Debugger::Impl
 		});
 		bridge.on("debugger.tab", [this](const Json::Value &intent) {
 			if (!intent["tab"].isString())
-				throw Refused("debugger.tab needs a string 'tab'");
+				err::fail(shell::errors::BadIntent, { .detail = "debugger.tab needs a string 'tab'" });
 			tab = intent["tab"].asString();
 			inspect_at = 0; // (a tab that shows some, at once)
 			return Json::Value();

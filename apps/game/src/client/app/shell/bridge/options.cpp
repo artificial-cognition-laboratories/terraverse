@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/options.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
@@ -135,7 +137,7 @@ static const Option &find(const std::string &key)
 		if (key == option.key)
 			return option;
 	}
-	throw Refused("\"" + key + "\" is not a setting the menu can change");
+	err::fail(shell::errors::BadIntent, { .detail = "\"" + key + "\" is not a setting the menu can change" });
 }
 
 static std::vector<std::string> bindingNames()
@@ -154,7 +156,7 @@ static void checkBinding(const std::string &key)
 		if (name == key)
 			return;
 	}
-	throw Refused("unknown key binding " + key);
+	err::fail(shell::errors::BadIntent, { .detail = "unknown key binding " + key });
 }
 
 static std::string keyboardToken(const std::string &value)
@@ -204,7 +206,7 @@ Options::Options(Bridge &bridge)
 	});
 	bridge.on("settings.set", [this](const Json::Value &intent) {
 		if (!intent["key"].isString())
-			throw Refused("settings.set needs a string 'key'");
+			err::fail(shell::errors::BadIntent, { .detail = "settings.set needs a string 'key'" });
 		set(intent["key"].asString(), intent["value"]);
 		return Json::Value();
 	});
@@ -217,7 +219,7 @@ Options::Options(Bridge &bridge)
 	});
 	bridge.on("settings.bindings.set", [this](const Json::Value &intent) {
 		if (!intent["key"].isString() || !intent["scancode"].isInt() || !intent["replace"].isBool())
-			throw Refused("settings.bindings.set needs key, scancode, and replace");
+			err::fail(shell::errors::BadIntent, { .detail = "settings.bindings.set needs key, scancode, and replace" });
 		bind(intent["key"].asString(), intent["scancode"].asInt(), intent["replace"].asBool());
 		return Json::Value();
 	});
@@ -251,24 +253,24 @@ void Options::set(const std::string &key, const Json::Value &value) const
 void Options::apply(const Json::Value &values) const
 {
 	if (!values.isObject() || values.empty())
-		throw Refused("settings.apply needs a non-empty object");
+		err::fail(shell::errors::BadIntent, { .detail = "settings.apply needs a non-empty object" });
 	const auto keys = values.getMemberNames();
 	for (const std::string &key : keys) {
 		const Option &option = find(key);
 		const Json::Value &value = values[key];
 		if (option.kind == Kind::Flag) {
 			if (!value.isBool())
-				throw Refused(key + " takes true or false");
+				err::fail(shell::errors::BadIntent, { .detail = key + " takes true or false" });
 		} else if (option.kind == Kind::Number) {
 			if (!value.isNumeric() || !std::isfinite(value.asDouble()))
-				throw Refused(key + " takes a finite number");
+				err::fail(shell::errors::BadIntent, { .detail = key + " takes a finite number" });
 			double v = value.asDouble();
 			if (v < option.min || v > option.max)
-				throw Refused(key + " must be between " + std::to_string(option.min) +
-						" and " + std::to_string(option.max));
+				err::fail(shell::errors::BadIntent, { .detail = key + " must be between " + std::to_string(option.min) +
+						" and " + std::to_string(option.max) });
 		} else {
 			if (!value.isString() || !isChoice(option, value.asString()))
-				throw Refused(key + " is not a supported choice");
+				err::fail(shell::errors::BadIntent, { .detail = key + " is not a supported choice" });
 		}
 	}
 	for (const std::string &key : keys) {
@@ -297,7 +299,7 @@ void Options::bind(const std::string &key, int scancode, bool replace) const
 	checkBinding(key);
 	// SDL scancodes used by KeyPress. Escape remains the modal's close key.
 	if (scancode < 4 || scancode > 231 || scancode == 41)
-		throw Refused("that key cannot be assigned");
+		err::fail(shell::errors::KeyUnassignable);
 	const std::string token = "SYSTEM_SCANCODE_" + std::to_string(scancode);
 	std::vector<std::string> conflicts;
 	for (const std::string &name : bindingNames()) {
@@ -305,7 +307,7 @@ void Options::bind(const std::string &key, int scancode, bool replace) const
 			conflicts.push_back(name);
 	}
 	if (!conflicts.empty() && !replace)
-		throw Refused("key already assigned to " + conflicts.front());
+		err::fail(shell::errors::KeyTaken, { .detail = conflicts.front() });
 	for (const std::string &name : conflicts)
 		g_settings->set(name, withKeyboard(g_settings->get(name), ""));
 	g_settings->set(key, withKeyboard(g_settings->get(key), token));

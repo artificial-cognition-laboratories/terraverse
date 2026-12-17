@@ -1,4 +1,5 @@
 // Terraverse: digging, placing and what falls (sprint 119). See interact.h.
+#include "library/error/error.h"
 #include "src/server/game/interact.h"
 
 #include "src/shared/game/items/inventory.h"
@@ -160,8 +161,8 @@ bool place(Server *server, PlayerSAO *placer, ItemStack &stack, const PointedThi
 	if (workshop::Workshop *w = server->getWorkshop(); placer && w->designed(def.name) && pointed.type == POINTEDTHING_NODE) {
 		try {
 			w->stand(*placer, def.name, pointed.node_abovesurface);
-		} catch (const workshop::Refused &e) {
-			server->notifyPlayer(placer->getPlayer()->getName().c_str(), utf8_to_wide(e.what()));
+		} catch (const err::Error &e) {
+			server->notifyPlayer(placer->getPlayer()->getName().c_str(), utf8_to_wide(e.headline()));
 		}
 		return false; // (creative: it's still in hand)
 	}

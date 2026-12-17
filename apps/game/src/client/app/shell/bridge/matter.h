@@ -22,8 +22,8 @@ class MatterVerbs
 {
 public:
 	Json::Value list();
-	Json::Value state(const Json::Value &intent); // throws Refused
-	Json::Value react(const Json::Value &intent); // throws Refused
+	Json::Value state(const Json::Value &intent); // fails (shell/errors.json)
+	Json::Value react(const Json::Value &intent); // fails (shell/errors.json)
 
 	// The tables, loaded on first use.
 	const matter::Matter &table();

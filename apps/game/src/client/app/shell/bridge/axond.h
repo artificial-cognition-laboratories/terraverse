@@ -32,7 +32,7 @@ public:
 	// Nothing answers on the socket: axond isn't running (or Axon isn't installed).
 	struct Down : std::runtime_error { using std::runtime_error::runtime_error; };
 
-	// One verb's answer. Throws Down when nothing answers, Refused with the daemon's own words
+	// One verb's answer. Throws Down when nothing answers, refused with the daemon's own words
 	// when the verb fails, and BaseException when what came back isn't the daemon's.
 	Json::Value call(const std::vector<std::string> &path, const Json::Value &arg) const;
 

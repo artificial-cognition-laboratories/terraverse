@@ -26,13 +26,13 @@ public:
 	std::vector<WorldSpec> list() const;
 	// `code` is the world code (TF1.…): terragen builds the land from it.
 	// `settings` go into the world's world.mt (see validateSetting in
-	// worlds.cpp). Throws Refused.
+	// worlds.cpp). Fails (shell/errors.json).
 	WorldSpec create(const std::string &name, const std::string &code,
 			const Json::Value &settings) const;
-	void remove(const std::string &path) const;      // throws Refused
+	void remove(const std::string &path) const;      // fails (shell/errors.json)
 	void pin(const std::string &path, bool pinned) const;
-	void rename(const std::string &path, const std::string &name) const; // Refused for no name
-	WorldSpec find(const std::string &path) const;   // throws Refused
+	void rename(const std::string &path, const std::string &name) const; // refused for no name
+	WorldSpec find(const std::string &path) const;   // fails (shell/errors.json)
 	// Before playing a world: its creative_mode / enable_damage (world.mt)
 	// become the engine's, as the old Lua menu did when you picked a world.
 	void select(const WorldSpec &world) const;

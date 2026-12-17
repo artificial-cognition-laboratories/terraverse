@@ -4,7 +4,8 @@
 #pragma once
 
 #include "library/tune/tune.h"
-#include "src/client/app/shell/bridge/refused.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include <json/json.h>
 #include <cstdio>
 #include <fstream>
@@ -104,7 +105,7 @@ public:
 
 	// A knob set from its text (`1/160`, `0.8`, `3`): the tier its change
 	// makes again. Showing the saved tuning, it's edited unseen till flipped back.
-	// Throws Refused for no such knob, text that isn't a value, or one out of its range.
+	// Fails (shell/errors.json) for no such knob, text that isn't a value, or one out of its range.
 	const char *set(const std::string &name, const std::string &text)
 	{
 		const size_t i = indexOf(name);
@@ -113,10 +114,10 @@ public:
 		try {
 			v = tune::parse(text, k.kind);
 		} catch (const std::invalid_argument &e) {
-			throw shell::Refused(e.what());
+			err::fail(shell::errors::KnobNotAValue, { .detail = e.what(), .cause = std::current_exception() });
 		}
 		if (v < tune::parse(k.min, k.kind) || v > tune::parse(k.max, k.kind))
-			throw shell::Refused(name + " goes from " + k.min + " to " + k.max);
+			err::fail(shell::errors::KnobOutOfRange, { .detail = name + " goes from " + k.min + " to " + k.max });
 		m_edited[i] = text;
 		remake();
 		return Table::TIER_NAMES[(size_t)k.tier];
@@ -193,7 +194,7 @@ private:
 		for (size_t i = 0; i < COUNT; i++)
 			if (name == Table::KNOBS[i].name)
 				return i;
-		throw shell::Refused("no knob " + name);
+		err::fail(shell::errors::BadIntent, { .detail = "no knob " + name });
 	}
 
 	// a value as a slider shows it (a fixed one in its units)

@@ -22,7 +22,7 @@ class Flora
 public:
 	Flora();
 	// { world: string, lineage: index, plant: its own seed, look?: "mesh" | "game" | "voxels", push?: bool (a body swept through it, back and forth), leafGrain?: 0 (the budget's) | 1 | 2 | 4 | 8 | 16, life: { age, season } (0..1), genes?: { id: value } (over the lineage's), site: { heat, wet, season, fertility, sand, clay, stones,
-	//   depth, wind, slope, upset, bank } }: throws Refused on what isn't one
+	//   depth, wind, slope, upset, bank } }: fails (shell/errors.json) on what isn't one
 	void set(const Json::Value &intent);
 	// The world's lineages, what the site comes to, and the plant's traits and blocks.
 	Json::Value state() const;

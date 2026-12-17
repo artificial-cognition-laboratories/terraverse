@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/world/run/machines/workshop/workshop.h"
+#include "library/error/error.h"
+#include "src/server/world/run/machines/workshop/errors.gen.h"
 
 #include "src/shared/base/gamedef.h"
 #include "src/shared/platform/system/filesys.h"
@@ -34,7 +36,7 @@ piece::Machine::Part &partOf(piece::Machine &m, u64 part)
 {
 	piece::Machine::Part *p = m.part(part);
 	if (!p)
-		throw Refused("That part's gone");
+		err::fail(workshop::errors::PartGone);
 	return *p;
 }
 
@@ -43,7 +45,7 @@ piece::Machine::Part &carved(piece::Machine &m, u64 part)
 {
 	piece::Machine::Part &p = partOf(m, part);
 	if (!p.object.form().empty())
-		throw Refused("That's made whole: it can be joined and taken off, not carved");
+		err::fail(workshop::errors::MadeWhole);
 	return p;
 }
 
@@ -59,7 +61,7 @@ Workshop::Workshop(const Opts &opts) :
 void Workshop::stroke(PlayerSAO &who, u16 id, u64 part, const sculpt::Stroke &s, std::optional<piece::Joint> apart)
 {
 	if (apart && s.act != sculpt::Act::Add)
-		throw Refused("Only what's added makes a part");
+		err::fail(workshop::errors::OnlyAddedMakesPart);
 	// on the world, or on a machine's part's design in its own grid
 	EntitySAO *obj = id ? &m_entities.object(id) : nullptr;
 	std::optional<piece::Machine> m;
@@ -75,9 +77,9 @@ void Workshop::stroke(PlayerSAO &who, u16 id, u64 part, const sculpt::Stroke &s,
 	// a seat or an engine is a thing made whole (sprint 73): fitted, not drawn
 	if (const std::optional<content_t> f = fitting(who); f && s.act != sculpt::Act::Cut) {
 		if (s.act != sculpt::Act::Add)
-			throw Refused("A fitting goes on whole: add it");
+			err::fail(workshop::errors::FittingWhole);
 		if (!m)
-			throw Refused("A fitting goes on an object: fit it to one");
+			err::fail(workshop::errors::FittingOnObject);
 		fit(who, *obj, *m, part, s, *f);
 		return;
 	}
@@ -102,7 +104,7 @@ void Workshop::stroke(PlayerSAO &who, u16 id, u64 part, const sculpt::Stroke &s,
 		try {
 			by = m->makeRoom(part, lo, hi);
 		} catch (const BaseException &) {
-			throw Refused("A part's at most 16 blocks a side: make another part");
+			err::fail(workshop::errors::PartTooBig);
 		}
 		if (by != v3s16(0, 0, 0)) {
 			stroke.at.node += by;
@@ -117,7 +119,7 @@ void Workshop::stroke(PlayerSAO &who, u16 id, u64 part, const sculpt::Stroke &s,
 	bool valid;
 	const MapNode pointed = map.getNode(stroke.at.node, &valid);
 	if (!valid)
-		throw Refused("That's not loaded yet");
+		err::fail(workshop::errors::NotLoaded);
 
 	// what's placed or painted: the block held, else the material pointed at
 	content_t material = CONTENT_IGNORE;
@@ -126,7 +128,7 @@ void Workshop::stroke(PlayerSAO &who, u16 id, u64 part, const sculpt::Stroke &s,
 		if (material == CONTENT_IGNORE && m_gamedef->ndef()->get(pointed).drawtype == NDT_NORMAL)
 			material = pointed.getContent();
 		if (material == CONTENT_IGNORE)
-			throw Refused("Nothing to place: hold a block, or point at one");
+			err::fail(workshop::errors::NothingToPlace);
 	}
 	if (apart && !m) {
 		// drawn on the world: a new object, of what's drawn, where it is
@@ -141,7 +143,7 @@ void Workshop::stroke(PlayerSAO &who, u16 id, u64 part, const sculpt::Stroke &s,
 			const v3s32 l = c - least * 16;
 			const v3s16 n(l.X >> 4, l.Y >> 4, l.Z >> 4);
 			if (n.X >= piece::SIDE || n.Y >= piece::SIDE || n.Z >= piece::SIDE)
-				throw Refused("That's bigger than an object can start");
+				err::fail(workshop::errors::TooBigToStart);
 			nodes[n].set(v3s16(l.X & 15, l.Y & 15, l.Z & 15), true);
 		}
 		for (const auto &[n, cut] : nodes) {
@@ -199,14 +201,14 @@ void Workshop::undo(PlayerSAO &who)
 {
 	const std::optional<sculpt::History::Entry> last = m_history.pop(name(who));
 	if (!last)
-		throw Refused("Nothing to undo");
+		err::fail(workshop::errors::NothingToUndo);
 	if (!last->machine) {
 		last->edit.restore(m_env.getMap());
 		return;
 	}
 	EntitySAO *obj = m_entities.find(who, last->machine);
 	if (!obj)
-		throw Refused("That object is gone");
+		err::fail(workshop::errors::ObjectGone);
 	piece::Machine m = m_entities.read(*obj);
 	last->edit.restore(partOf(m, last->part).object.design().map());
 	m.build();
@@ -217,12 +219,12 @@ u16 Workshop::start(PlayerSAO &who)
 {
 	const content_t material = held(who);
 	if (material == CONTENT_IGNORE)
-		throw Refused("Hold a block to start an object from");
+		err::fail(workshop::errors::HoldABlock);
 	const f32 yaw = who.getRotation().Y * core::DEGTORAD;
 	const v3f at = who.getEyePosition() + v3f(-std::sin(yaw), 0, std::cos(yaw)) * AHEAD * BS - v3f(0, 0.5f * BS, 0);
 	bool valid;
 	if (!m_gamedef->ndef()->get(m_env.getMap().getNode(floatToInt(at, BS), &valid)).buildable_to || !valid)
-		throw Refused("There's no room in front of you");
+		err::fail(workshop::errors::NoRoomInFront);
 	piece::Machine m(m_gamedef);
 	piece::Object o(m_gamedef);
 	o.design().map().setNode({ 0, 0, 0 }, MapNode(material));
@@ -249,7 +251,7 @@ void Workshop::pose(PlayerSAO &who, u16 id, v3f position, v3f rotation)
 {
 	auto finite = [](v3f v) { return std::isfinite(v.X) && std::isfinite(v.Y) && std::isfinite(v.Z); };
 	if (!finite(position) || !finite(rotation))
-		throw Refused("That's not a pose");
+		err::fail(workshop::errors::BadRequest, { .detail = "That's not a pose" });
 	EntitySAO &obj = m_entities.object(id);
 	// the holder sends poses ~20 times a second: one sent before they let
 	// go can arrive after; it's moot, not an error (the physics has it now)
@@ -273,7 +275,7 @@ void Workshop::push(PlayerSAO &who, u16 id, v3f impulse)
 	// resistance (0.2 m/s²)
 	constexpr float CREATIVE_PUSH = 2 * 0.25f;
 	if (!std::isfinite(impulse.X) || !std::isfinite(impulse.Y) || !std::isfinite(impulse.Z))
-		throw Refused("That's not a push");
+		err::fail(workshop::errors::BadRequest, { .detail = "That's not a push" });
 	EntitySAO &obj = m_entities.object(id);
 	within(who, obj.getBasePosition(), piece::SIDE * 2);
 	if (m_motion.held(obj) || m_motion.carried(obj) || !m_motion.velocity(id))
@@ -300,7 +302,7 @@ void Workshop::grab(PlayerSAO &who, u16 id, std::optional<std::pair<v3f, v3f>> g
 	}
 	const auto finite = [](v3f v) { return std::isfinite(v.X) && std::isfinite(v.Y) && std::isfinite(v.Z); };
 	if (!finite(grip->first) || !finite(grip->second))
-		throw Refused("That's not a grip");
+		err::fail(workshop::errors::BadRequest, { .detail = "That's not a grip" });
 	if (m_motion.held(obj) || m_motion.carried(obj) || !m_motion.velocity(id))
 		return; // in someone's hands, or not moved by physics
 	// the hand within reach (a grip can't pull from across the world), and
@@ -329,18 +331,18 @@ void Workshop::drive(PlayerSAO &who, u16 id, std::optional<physics::Drive> drive
 		return;
 	}
 	if (driver && *driver != who.getId())
-		throw Refused("Someone's driving it");
+		err::fail(workshop::errors::BeingDriven);
 	if (!driver) {
 		const std::optional<v3f> seat = m_motion.seat(id);
 		if (!seat)
-			throw Refused("It has no seat");
+			err::fail(workshop::errors::NoSeat);
 		v3f at = *seat;
 		piece::frame(obj.getBasePosition(), obj.getRotation()).transformVect(at);
 		within(who, at, 1);
 		actionstream << "workshop: " << name(who) << " drives object " << id << std::endl;
 	}
 	if (m_motion.held(obj) || m_motion.carried(obj))
-		throw Refused("It's in someone's hands");
+		err::fail(workshop::errors::Held);
 	who.setDriving(id);
 	m_motion.drive(obj, who.getId(), drive);
 }
@@ -348,13 +350,13 @@ void Workshop::drive(PlayerSAO &who, u16 id, std::optional<physics::Drive> drive
 void Workshop::hollow(PlayerSAO &who, u16 id, u64 part, int thickness)
 {
 	if (thickness < 1 || thickness > sculpt::MAX_SIZE)
-		throw Refused("A wall's 1 to 64 sixteenths");
+		err::fail(workshop::errors::WallRange);
 	EntitySAO &obj = m_entities.object(id);
 	within(who, obj.getBasePosition(), piece::SIDE * 2);
 	piece::Machine m = m_entities.read(obj);
 	sculpt::Edit edit = sculpt::Sculptor(carved(m, part).object.design().map()).hollow(piece::Piece::area(), thickness);
 	if (edit.was.empty())
-		throw Refused("Nothing's thicker than that to hollow");
+		err::fail(workshop::errors::NothingToHollow);
 	m.build();
 	m_entities.store(obj, m);
 	m_history.record(name(who), { m.id(), part, std::move(edit) });
@@ -365,13 +367,13 @@ void Workshop::round(PlayerSAO &who, u16 id, u64 part, int radius)
 	// a ball's offsets are checked round each sixteenth near the surface:
 	// a block's radius at most keeps it quick
 	if (radius < 1 || radius > shape::STEPS)
-		throw Refused("A rounding's 1 to 16 sixteenths: size the tool");
+		err::fail(workshop::errors::RoundingRange);
 	EntitySAO &obj = m_entities.object(id);
 	within(who, obj.getBasePosition(), piece::SIDE * 2);
 	piece::Machine m = m_entities.read(obj);
 	sculpt::Edit edit = sculpt::Sculptor(carved(m, part).object.design().map()).round(piece::Piece::area(), radius);
 	if (edit.was.empty())
-		throw Refused("Nothing has an edge that sharp to round");
+		err::fail(workshop::errors::NothingToRound);
 	m.build();
 	m_entities.store(obj, m);
 	m_history.record(name(who), { m.id(), part, std::move(edit) });
@@ -386,7 +388,7 @@ void Workshop::relink(PlayerSAO &who, u16 id, u64 a, u64 b, std::optional<piece:
 	partOf(m, a);
 	partOf(m, b);
 	if (a == b)
-		throw Refused("Join a part to another, not to itself");
+		err::fail(workshop::errors::JoinToItself);
 	if (joint) {
 		m.relink(a, b, *joint, at);
 		if (spring)
@@ -403,7 +405,7 @@ void Workshop::join(PlayerSAO &who, u16 a, const piece::Machine::Face &on_a, u16
 		piece::Joint joint, u8 spin)
 {
 	if (a == b)
-		throw Refused("Join two things, not one to itself");
+		err::fail(workshop::errors::JoinToItself);
 	EntitySAO &into = m_entities.object(a), &from = m_entities.object(b);
 	within(who, into.getBasePosition(), piece::SIDE * 2);
 	within(who, from.getBasePosition(), piece::SIDE * 2);
@@ -424,7 +426,7 @@ void Workshop::upright(PlayerSAO &who, u16 id)
 	const piece::Machine m = m_entities.read(obj);
 	const std::optional<aabb3f> box = m.built();
 	if (!box)
-		throw Refused("There's nothing built of it to set up");
+		err::fail(workshop::errors::NothingBuilt);
 	// lifted clear of where it lies whichever way it's turned
 	const v3f size = box->getExtent();
 	m_motion.upright(obj, std::max({ size.X, size.Y, size.Z }) / 2 + 0.5f);
@@ -437,7 +439,7 @@ void Workshop::detach(PlayerSAO &who, u16 id, u64 part)
 	within(who, obj.getBasePosition(), piece::SIDE * 2);
 	piece::Machine m = m_entities.read(obj);
 	if (m.parts().size() < 2)
-		throw Refused("It's in one part already");
+		err::fail(workshop::errors::AlreadyOnePart);
 	piece::Machine::Part p = m.take(part);
 	// where it was: the machine's frame, then the part's in it
 	const core::matrix4 world = piece::frame(obj.getBasePosition(), obj.getRotation()) * p.pose.matrix();
@@ -475,14 +477,14 @@ void Workshop::unsocket(PlayerSAO &who, u16 id, u64 socket)
 void Workshop::plug(PlayerSAO &who, u16 a, u64 socket, u16 b, const piece::Machine::Face &on_b, u8 spin)
 {
 	if (a == b)
-		throw Refused("Plug one thing into another, not into itself");
+		err::fail(workshop::errors::PlugIntoItself);
 	EntitySAO &into = m_entities.object(a), &from = m_entities.object(b);
 	within(who, into.getBasePosition(), piece::SIDE * 2);
 	within(who, from.getBasePosition(), piece::SIDE * 2);
 	piece::Machine m = m_entities.read(into), other = m_entities.read(from);
 	partOf(other, on_b.part);
 	if (std::none_of(m.sockets().begin(), m.sockets().end(), [&](const piece::Machine::Socket &k) { return k.id == socket; }))
-		throw Refused("That socket's taken, or gone");
+		err::fail(workshop::errors::SocketTaken);
 	const auto &parts = other.parts();
 	const size_t index = std::find_if(parts.begin(), parts.end(),
 			[&](const piece::Machine::Part &p) { return p.object.id() == on_b.part; }) - parts.begin();
@@ -496,15 +498,15 @@ void Workshop::plug(PlayerSAO &who, u16 a, u64 socket, u16 b, const piece::Machi
 void Workshop::plugAgain(PlayerSAO &who, u16 a, u64 socket)
 {
 	if (!m_creative(name(who)))
-		throw Refused("Another of the same is made from nothing: creative only, for now");
+		err::fail(workshop::errors::CreativeOnly, { .detail = "another of the same is made from nothing" });
 	const auto last = m_plugged.find(name(who));
 	if (last == m_plugged.end())
-		throw Refused("Plug something in first: then Shift-click puts another of it on a socket");
+		err::fail(workshop::errors::PlugSomethingFirst);
 	EntitySAO &into = m_entities.object(a);
 	within(who, into.getBasePosition(), piece::SIDE * 2);
 	piece::Machine m = m_entities.read(into);
 	if (std::none_of(m.sockets().begin(), m.sockets().end(), [&](const piece::Machine::Socket &k) { return k.id == socket; }))
-		throw Refused("That socket's taken, or gone");
+		err::fail(workshop::errors::SocketTaken);
 	piece::Machine other(m_gamedef);
 	other.read(last->second.machine);
 	other.renew();
@@ -528,10 +530,10 @@ void Workshop::remove(PlayerSAO &who, u16 id, u64 part)
 void Workshop::save(PlayerSAO &who, u16 id, u64 part, const std::string &as)
 {
 	if (!Library::named(as))
-		throw Refused("A part's name is up to 32 letters, digits, spaces, - and _");
+		err::fail(workshop::errors::BadPartName);
 	const piece::Machine m = m_entities.read(m_entities.object(id));
 	if (!m.part(part))
-		throw Refused("That part's gone");
+		err::fail(workshop::errors::PartGone);
 	m_library.save(name(who), as, Blueprint{ { { v3s16(0), m.extract(part).write() } } });
 }
 
@@ -542,8 +544,8 @@ void Workshop::forget(PlayerSAO &who, const std::string &as)
 	} catch (const std::out_of_range &) {
 		const std::vector<std::string> starters = starterNames();
 		if (std::find(starters.begin(), starters.end(), as) != starters.end())
-			throw Refused("\"" + as + "\" is a starter part: it stays");
-		throw Refused("You've no part \"" + as + "\"");
+			err::fail(workshop::errors::StarterPartStays, { .detail = as });
+		err::fail(workshop::errors::NoSuchPart, { .detail = as });
 	}
 }
 
@@ -557,9 +559,9 @@ Blueprint Workshop::blueprintOf(PlayerSAO &who, const std::string &as) const
 	try {
 		return Blueprint{ { { v3s16(0), starter(m_gamedef, as).write() } } };
 	} catch (const std::out_of_range &) {
-		throw Refused("You've no part \"" + as + "\"");
+		err::fail(workshop::errors::NoSuchPart, { .detail = as });
 	} catch (const std::runtime_error &e) {
-		throw Refused(e.what());
+		err::fail(workshop::errors::StarterUnreadable, { .detail = as, .cause = std::current_exception() });
 	}
 }
 
@@ -578,7 +580,7 @@ size_t Workshop::copy(PlayerSAO &who, u16 id, u64 part)
 	within(who, obj.getBasePosition(), piece::SIDE * 2);
 	const piece::Machine m = m_entities.read(obj);
 	if (!m.part(part))
-		throw Refused("That part's gone");
+		err::fail(workshop::errors::PartGone);
 	const piece::Machine copied = m.extract(part);
 	m_clipboard[name(who)] = copied.write();
 	return copied.parts().size();
@@ -587,21 +589,21 @@ size_t Workshop::copy(PlayerSAO &who, u16 id, u64 part)
 u16 Workshop::paste(PlayerSAO &who)
 {
 	if (!m_creative(name(who)))
-		throw Refused("A copy is made from nothing: creative only, for now");
+		err::fail(workshop::errors::CreativeOnly, { .detail = "a copy is made from nothing" });
 	const auto clip = m_clipboard.find(name(who));
 	if (clip == m_clipboard.end())
-		throw Refused("Copy a part first (Ctrl+C on it)");
+		err::fail(workshop::errors::CopyFirst);
 	return spawnHeld(who, clip->second);
 }
 
 u16 Workshop::take(PlayerSAO &who, const std::string &as)
 {
 	if (!m_creative(name(who)))
-		throw Refused("A part from the library is made from nothing: creative only, for now");
+		err::fail(workshop::errors::CreativeOnly, { .detail = "a part from the library is made from nothing" });
 	const Blueprint blueprint = blueprintOf(who, as);
 	// a blueprint of several machines (none are made so now) is placed, not carried
 	if (blueprint.parts.size() != 1)
-		throw Refused("\"" + as + "\" is several objects: place it on the ground instead");
+		err::fail(workshop::errors::SeveralObjects, { .detail = as });
 	m_clipboard[name(who)] = blueprint.parts.front().machine;
 	return spawnHeld(who, blueprint.parts.front().machine);
 }
@@ -613,9 +615,9 @@ u16 Workshop::pull(PlayerSAO &who, u16 id, u64 part)
 	piece::Machine m = m_entities.read(obj);
 	const piece::Machine::Part *p = m.part(part);
 	if (!p)
-		throw Refused("That part's gone");
+		err::fail(workshop::errors::PartGone);
 	if (m.parts().front().object.id() == part)
-		throw Refused("The rest hangs from this part: pull the others off it");
+		err::fail(workshop::errors::HangsFromPart);
 	// where its first part was: the machine's frame, moved to that part
 	// (extract keeps its turn, moves its corner to the copy's)
 	const core::matrix4 world = piece::frame(obj.getBasePosition(), obj.getRotation())
@@ -649,7 +651,7 @@ void Workshop::place(PlayerSAO &who, const std::string &as, v3s16 at)
 	const Blueprint blueprint = blueprintOf(who, as);
 	bool valid;
 	if (!m_gamedef->ndef()->get(m_env.getMap().getNode(at, &valid)).buildable_to || !valid)
-		throw Refused("It's not open there");
+		err::fail(workshop::errors::NotOpen);
 	for (const Blueprint::Part &part : blueprint.parts) {
 		piece::Machine m(m_gamedef);
 		m.read(part.machine);
@@ -664,7 +666,7 @@ void Workshop::place(PlayerSAO &who, const std::string &as, v3s16 at)
 void Workshop::stand(PlayerSAO &who, const std::string &item, v3s16 at)
 {
 	if (!m_creative(name(who)))
-		throw Refused("Only in creative: making one isn't in the game yet");
+		err::fail(workshop::errors::CreativeOnly, { .detail = "making one isn't in the game yet" });
 	within(who, intToFloat(at, BS), 0);
 	const u16 id = stand(item, at, who.getRotation().Y, who.getBasePosition() / BS);
 	actionstream << "workshop: " << name(who) << " placed " << item << " as object " << id << std::endl;
@@ -687,7 +689,7 @@ u16 Workshop::stand(const std::string &item, v3s16 at, f32 facing, std::optional
 		}
 	}
 	if (!box)
-		throw Refused("There's nothing of it");
+		err::fail(workshop::errors::NothingOfIt);
 	// its middle where they point, or far enough ahead that its back's clear of them
 	const f32 yaw = facing * core::DEGTORAD;
 	const v3f ahead(-std::sin(yaw), 0, std::cos(yaw)), right(std::cos(yaw), 0, std::sin(yaw));
@@ -701,7 +703,7 @@ u16 Workshop::stand(const std::string &item, v3s16 at, f32 facing, std::optional
 		bool valid;
 		const MapNode n = m_env.getMap().getNode(p, &valid);
 		if (!valid)
-			throw Refused("That's not loaded yet");
+			err::fail(workshop::errors::NotLoaded);
 		return m_gamedef->ndef()->get(n).walkable;
 	};
 	const auto under = [&](s16 y) {
@@ -716,10 +718,10 @@ u16 Workshop::stand(const std::string &item, v3s16 at, f32 facing, std::optional
 	s16 floor = at.Y;
 	while (under(floor))
 		if (++floor > at.Y + CLIMB)
-			throw Refused("There's no room for it there");
+			err::fail(workshop::errors::NoRoom);
 	for (s16 y = floor; y < floor + box->getExtent().Y; y++)
 		if (under(y))
-			throw Refused("There's no room for it there");
+			err::fail(workshop::errors::NoRoom);
 	middle.Y = floor - 0.5f - box->MinEdge.Y + 0.05f; // a little up: it settles
 	const v3f origin = middle - right * centre.X - ahead * centre.Z;
 	return m_entities.spawn(origin * BS, v3f(0, facing, 0), m).getId();
@@ -728,7 +730,7 @@ u16 Workshop::stand(const std::string &item, v3s16 at, f32 facing, std::optional
 void Workshop::within(PlayerSAO &who, v3f there, float extra) const
 {
 	if (who.getEyePosition().getDistanceFrom(there) > (sculpt::REACH + extra) * BS)
-		throw Refused("That's out of reach");
+		err::fail(workshop::errors::OutOfReach);
 }
 
 sculpt::Stroke::Mirror partMirror(const piece::Pose &pose, const sculpt::Stroke::Mirror &m)
@@ -769,7 +771,7 @@ void Workshop::fit(PlayerSAO &who, EntitySAO &obj, piece::Machine &m, u64 part, 
 	const u8 facedir = facedirOf(into.rotateAndScaleVect(v3f(-std::sin(yaw), 0, std::cos(yaw))));
 	// a part turned on its side has no level way for it to face (a seat's set level)
 	if (std::abs(from.pose.matrix().rotateAndScaleVect(v3f::from(facing2(facedir))).normalize().Y) > 0.5f)
-		throw Refused("That part's on its side: fit it to one that's upright");
+		err::fail(workshop::errors::PartOnSide);
 	piece::Object o(m_gamedef);
 	o.design().map().setNode({ 0, 0, 0 }, MapNode(fitting, 0, facedir));
 	o.build();

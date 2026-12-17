@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/system.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
+#include "library/world/terragen/src/spec/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "library/space/system/body.h"
 #include "library/world/terragen/src/spec/code.h"
@@ -18,10 +21,10 @@ using namespace terragen;
 static fix number(const Json::Value &v, const char *field, const std::string &where)
 {
 	if (!v[field].isNumeric())
-		throw Refused(where + " needs a number '" + field + "'");
+		err::fail(shell::errors::BadIntent, { .detail = where + " needs a number '" + field + "'" });
 	double d = v[field].asDouble();
 	if (d < -30000 || d > 30000)
-		throw Refused(where + ": '" + field + "' is out of range");
+		err::fail(shell::errors::BadIntent, { .detail = where + ": '" + field + "' is out of range" });
 	return (fix)(d * ONE);
 }
 
@@ -92,14 +95,14 @@ Json::Value systemPreview(const Json::Value &intent)
 		if (intent["star"].isString() && intent["star"].asString() == STARS[i].id)
 			star.type = i;
 	if (star.type < 0)
-		throw Refused("the system's star must be a star class");
+		err::fail(shell::errors::BadIntent, { .detail = "the system's star must be a star class" });
 	const Json::Value &second = intent["companion"];
 	if (!second.isObject() || !second["kind"].isString())
-		throw Refused("the system needs a 'companion'");
+		err::fail(shell::errors::BadIntent, { .detail = "the system needs a 'companion'" });
 	const std::string pairing = second["kind"].asString();
 	if (pairing != "none") {
 		if (pairing != "close" && pairing != "wide")
-			throw Refused("a companion is none, close or wide");
+			err::fail(shell::errors::BadIntent, { .detail = "a companion is none, close or wide" });
 		star.companion.kind = pairing == "close" ? Pairing::Close : Pairing::Wide;
 		star.companion.mass = number(second, "mass", "the companion");
 		star.companion.separation = number(second, "separation", "the companion");
@@ -108,33 +111,33 @@ Json::Value systemPreview(const Json::Value &intent)
 			if (second["class"].isString() && second["class"].asString() == STARS[i].id)
 				star.companion.type = i;
 		if (star.companion.type < 0)
-			throw Refused("the companion's star must be a star class");
+			err::fail(shell::errors::BadIntent, { .detail = "the companion's star must be a star class" });
 	}
 	if (!intent["bodies"].isArray())
-		throw Refused("the system needs a 'bodies' list");
+		err::fail(shell::errors::BadIntent, { .detail = "the system needs a 'bodies' list" });
 
 	const auto spinOf = [](const Json::Value &b, const std::string &where) {
 		for (int i = 0; i < (int)Spin::Count; i++)
 			if (b["spin"].isString() && b["spin"].asString() == SPIN_NAMES[i])
 				return (Spin)i;
-		throw Refused(where + " needs a 'spin' this game has");
+		err::fail(shell::errors::BadIntent, { .detail = where + " needs a 'spin' this game has" });
 	};
 	std::vector<BodyCauses> causes;
 	std::vector<std::string> ids;
 	std::unordered_map<std::string, int32_t> index;
 	for (const Json::Value &b : intent["bodies"]) {
 		if (!b["id"].isString())
-			throw Refused("every body needs an id");
+			err::fail(shell::errors::BadIntent, { .detail = "every body needs an id" });
 		std::string id = b["id"].asString(), where = "body " + id;
 		int32_t parent = -1;
 		if (!b["parent"].isNull()) {
 			auto found = index.find(b["parent"].asString());
 			if (found == index.end())
-				throw Refused(where + ": its parent must come before it");
+				err::fail(shell::errors::BadIntent, { .detail = where + ": its parent must come before it" });
 			parent = found->second;
 		}
 		if (!b["life"].isBool())
-			throw Refused(where + " needs 'life' true or false");
+			err::fail(shell::errors::BadIntent, { .detail = where + " needs 'life' true or false" });
 		causes.push_back({ parent, number(b, "orbit", where), number(b, "eccentricity", where),
 				number(b, "mass", where), number(b, "formed", where), number(b, "volatiles", where),
 				number(b, "day", where), b["life"].asBool(), spinOf(b, where) });
@@ -146,7 +149,7 @@ Json::Value systemPreview(const Json::Value &intent)
 	try {
 		cards = bodies(star, causes);
 	} catch (const std::invalid_argument &e) {
-		throw Refused(e.what());
+		err::fail(terragen::errors::SystemImpossible, { .detail = e.what(), .cause = std::current_exception() });
 	}
 
 	return cardsJson(cards, ids);
@@ -207,19 +210,13 @@ Json::Value systemJson(const SystemSpec &spec)
 Json::Value worldSystem(const Json::Value &intent)
 {
 	if (!intent["code"].isString())
-		throw Refused("system.world takes { code }");
-	const SystemSpec spec = [&] {
-		try {
-			return SystemSpec::forWorld(WorldCode::decode(intent["code"].asString()).system());
-		} catch (const CodeError &e) {
-			throw Refused(std::string("system.world: ") + e.what());
-		}
-	}();
+		err::fail(shell::errors::BadIntent, { .detail = "system.world takes { code }" });
+	const SystemSpec spec = SystemSpec::forWorld(WorldCode::decode(intent["code"].asString()).system());
 	const System system = [&] {
 		try {
 			return System(spec);
 		} catch (const std::invalid_argument &e) {
-			throw Refused(std::string("system.world: ") + e.what());
+			err::fail(terragen::errors::SystemImpossible, { .detail = e.what(), .cause = std::current_exception() });
 		}
 	}();
 	Json::Value out = systemJson(spec);

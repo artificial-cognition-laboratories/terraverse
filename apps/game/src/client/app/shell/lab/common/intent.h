@@ -20,7 +20,7 @@ std::string text(const Json::Value &intent, const char *field);
 double number(const Json::Value &intent, const char *field);
 uint32_t whole(const Json::Value &intent, const char *field);
 
-// The move's answer, or shell::Refused with the reason for an invalid_argument or runtime_error.
+// The move's answer, or shell::refused with the reason for an invalid_argument or runtime_error.
 Json::Value refusing(const std::function<Json::Value()> &move);
 
 } // namespace lab::intent

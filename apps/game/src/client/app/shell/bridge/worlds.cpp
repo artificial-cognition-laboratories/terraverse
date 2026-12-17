@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/worlds.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/filesys.h"
@@ -39,20 +41,16 @@ static void validateSetting(const std::string &key, const Json::Value &value)
 	bool ours = key.size() > 3 && key.rfind("tf_", 0) == 0 &&
 			key.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") == std::string::npos;
 	if (!engine && !ours)
-		throw Refused("\"" + key + "\" is not a world setting this menu may write");
+		err::fail(shell::errors::BadIntent, { .detail = "\"" + key + "\" is not a world setting this menu may write" });
 	if (!value.isBool() && !value.isNumeric() && !value.isString())
-		throw Refused(key + " must be a word, number or true/false");
+		err::fail(shell::errors::BadIntent, { .detail = key + " must be a word, number or true/false" });
 	if (value.isString() && value.asString().find_first_of("\n\r\"") != std::string::npos)
-		throw Refused(key + " has characters a setting can't hold");
+		err::fail(shell::errors::BadIntent, { .detail = key + " has characters a setting can't hold" });
 }
 
 terragen::WorldCode readWorldCode(const std::string &code)
 {
-	try {
-		return terragen::WorldCode::decode(code);
-	} catch (const terragen::CodeError &e) {
-		throw Refused(e.what());
-	}
+	return terragen::WorldCode::decode(code); // (a code that isn't one fails with terragen's own errors)
 }
 
 static std::string settingText(const Json::Value &value)
@@ -69,13 +67,13 @@ WorldSpec Worlds::create(const std::string &name, const std::string &code,
 {
 	readWorldCode(code); // refused before anything is written
 	if (!settings.isObject())
-		throw Refused("world settings must be an object");
+		err::fail(shell::errors::BadIntent, { .detail = "world settings must be an object" });
 	for (const auto &key : settings.getMemberNames())
 		validateSetting(key, settings[key]);
 
 	std::string trimmed(trim(std::string_view(name)));
 	if (trimmed.empty())
-		throw Refused("A world needs a name.");
+		err::fail(shell::errors::WorldNeedsName);
 
 	SubgameSpec game = findSubgame(m_gameid);
 	if (!game.isValid())
@@ -84,13 +82,9 @@ WorldSpec Worlds::create(const std::string &name, const std::string &code,
 	std::string path = porting::path_user + DIR_DELIM "worlds" DIR_DELIM +
 			sanitizeDirName(trimmed, "world_");
 	if (fs::PathExists(path))
-		throw Refused("A world called \"" + trimmed + "\" already exists.");
+		err::fail(shell::errors::WorldExists, { .detail = trimmed });
 
-	try {
-		universe::make(path, trimmed, game, code);
-	} catch (const terragen::CodeError &e) {
-		throw Refused(e.what());
-	}
+	universe::make(path, trimmed, game, code); // (a code that isn't one fails with terragen's own errors)
 	if (!settings.empty()) {
 		std::string conf = path + DIR_DELIM "world.mt";
 		Settings world;
@@ -130,7 +124,7 @@ void Worlds::rename(const std::string &path, const std::string &name) const
 	WorldSpec world = find(path);
 	const std::string trimmed(trim(std::string_view(name)));
 	if (trimmed.empty())
-		throw Refused("A world needs a name.");
+		err::fail(shell::errors::WorldNeedsName);
 	std::string conf = world.path + DIR_DELIM "world.mt";
 	Settings settings;
 	if (!settings.readConfigFile(conf.c_str()))
@@ -184,7 +178,7 @@ std::optional<std::string> Worlds::lastVisited() const
 			continue; // not a terra world (no system to show)
 		try {
 			terragen::WorldCode::decode(meta.get("mgterra_code"));
-		} catch (const terragen::CodeError &) {
+		} catch (const err::Error &) {
 			continue; // an older build's code (TF5): this build can't make its system
 		}
 		latest = *t;
@@ -200,7 +194,7 @@ WorldSpec Worlds::find(const std::string &path) const
 		if (world.path == path)
 			return world;
 	}
-	throw Refused("That world no longer exists.");
+	err::fail(shell::errors::WorldGone);
 }
 
 } // namespace shell

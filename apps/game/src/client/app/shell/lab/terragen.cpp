@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/lab/terragen.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/views/scenes/kinds/planetarium.h"
 #include <json/json.h>
 
@@ -20,7 +22,7 @@ Terragen::Terragen(Opts opts) :
 {
 	m_opts.shell.planetarium().serve([this](const Json::Value &body) {
 		if (!body.isObject() || !body["code"].isString())
-			throw shell::Refused("planetarium.show in the lab needs body { code, tuned }");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.show in the lab needs body { code, tuned }" });
 		// (`tuned` only makes a changed tuning another body: what's shown is the knobs' now)
 		return m_bodies.make(body["code"].asString(), m_knobs->shown());
 	});
@@ -37,7 +39,7 @@ Terragen::Terragen(Opts opts) :
 	});
 	m_intents.on("lab.flip", [this](const Json::Value &intent) {
 		if (!intent["saved"].isBool())
-			throw shell::Refused("lab.flip needs { saved }");
+			err::fail(shell::errors::BadIntent, { .detail = "lab.flip needs { saved }" });
 		m_knobs->flip(intent["saved"].asBool());
 		return m_knobs->describe();
 	});
@@ -46,7 +48,7 @@ Terragen::Terragen(Opts opts) :
 		try {
 			out["changed"] = m_knobs->save();
 		} catch (const std::runtime_error &e) {
-			throw shell::Refused(std::string("not saved: ") + e.what());
+			err::fail(shell::errors::LabNotSaved, { .detail = e.what(), .cause = std::current_exception() });
 		}
 		out["knobs"] = m_knobs->describe();
 		return out;
@@ -77,7 +79,7 @@ namespace {
 std::string stringField(const Json::Value &intent, const char *field)
 {
 	if (!intent[field].isString())
-		throw shell::Refused(std::string("missing text field '") + field + "'");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("missing text field '") + field + "'" });
 	return intent[field].asString();
 }
 

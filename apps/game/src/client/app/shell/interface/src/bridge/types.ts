@@ -1006,8 +1006,8 @@ export type IntentKind = keyof Intents
 export const FailureCode = {
     Malformed: 1,
     UnknownIntent: 2,
-    Refused: 3, // an expected "no": show the message to the player
-    EngineError: 4,
+    Refused: 3, // a "no" with a reason (an err::Error's JSON, its code in the catalogues: src/errors): show it to the player
+    EngineError: 4, // an uncoded failure, a bug: its JSON is UNKNOWN (TERRA-ERROR-001)
 } as const
 
 /** Injected by the engine's renderer process (CefMessageRouter). */

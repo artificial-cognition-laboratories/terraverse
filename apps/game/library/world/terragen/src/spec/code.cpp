@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/world/terragen/src/spec/code.h"
+#include "library/world/terragen/src/spec/errors.gen.h"
+#include "library/error/error.h"
 #include "library/space/system/system.h"
 #include "library/world/terragen/src/spec/processes.h"
 #include <algorithm>
@@ -82,7 +84,7 @@ static std::vector<uint8_t> base64url(const std::string &text)
 		else if (ch >= '0' && ch <= '9') v = ch - '0' + 52;
 		else if (ch == '-') v = 62;
 		else if (ch == '_') v = 63;
-		else throw CodeError("This world code has characters a code can't contain.");
+		else err::fail(errors::BadCharacters);
 		acc = (acc << 6) | (uint32_t)v;
 		bits += 6;
 		if (bits >= 8) {
@@ -112,12 +114,12 @@ static void followCard(WorldCode &w)
 	try {
 		system.emplace(SystemSpec::forWorld(w.system()));
 	} catch (const std::invalid_argument &e) {
-		throw CodeError(std::string("This world code's system can't exist: ") + e.what());
+		err::fail(errors::SystemImpossible, { .detail = e.what(), .cause = std::current_exception() });
 	}
 	const size_t home = system->playable();
 	const BodyCard &card = system->cards()[home];
 	if (card.giant)
-		throw CodeError("This world code starts on a giant, which has no surface to stand on.");
+		err::fail(errors::StartsOnGiant);
 	const SystemBody &body = system->spec().bodies[home];
 	w.processes = processesOf(card, body.causes.life);
 	if (!w.bodies.empty())
@@ -194,17 +196,17 @@ WorldCode WorldCode::decode(const std::string &code, std::shared_ptr<const tunin
 {
 	size_t first = code.find('.');
 	if (first == std::string::npos)
-		throw CodeError("This isn't a world code.");
+		err::fail(errors::NotACode);
 	std::string version = code.substr(0, first);
 	// (a code of an older build: its worlds were made by generators gone since, so it reads as no code at all)
 	if (const std::optional<int> v = versionOf(version); v && *v < VERSION)
-		throw CodeError("This world code is from an older build of Terraverse (" + version + "); its worlds can't be generated any more.");
+		err::fail(errors::OldVersion, { .detail = version });
 	if (version != "TF" + std::to_string(VERSION))
-		throw CodeError("This isn't a world code this game reads (TF" + std::to_string(VERSION) + ").");
+		err::fail(errors::OtherVersion, { .detail = version + ", where this game reads TF" + std::to_string(VERSION) });
 	size_t second = code.find('.', first + 1);
 	std::string seed_part = code.substr(first + 1, second == std::string::npos ? std::string::npos : second - first - 1);
 	if (seed_part.empty())
-		throw CodeError("This world code has no seed.");
+		err::fail(errors::NoSeed);
 
 	std::vector<uint8_t> seed = base64url(seed_part);
 	uint8_t size = DEFAULT_SIZE, star = DEFAULT_STAR;
@@ -226,10 +228,10 @@ WorldCode WorldCode::decode(const std::string &code, std::shared_ptr<const tunin
 			relief = params.back();
 			params.pop_back();
 			if (relief == (uint8_t)Relief::Planet || relief >= (uint8_t)Relief::Count)
-				throw CodeError("This world code names a kind of land this game doesn't have.");
+				err::fail(errors::UnknownRelief);
 		}
 		if (params.size() != FIELD_COUNT + 7 && params.size() != FIELD_COUNT + 11)
-			throw CodeError("This world code is damaged, or from an older build.");
+			err::fail(errors::Damaged);
 		size = params[0];
 		star = params[1];
 		mass = params[2];
@@ -243,10 +245,10 @@ WorldCode WorldCode::decode(const std::string &code, std::shared_ptr<const tunin
 			pair.assign(params.begin() + FIELD_COUNT + 7, params.end());
 	}
 	if (size >= sizeof(SIZES) / sizeof(SIZES[0]) || star >= sizeof(STARS) / sizeof(STARS[0]))
-		throw CodeError("This world code names a world size or star this game doesn't have.");
+		err::fail(errors::UnknownSizeOrStar);
 
 	if (style >= (uint8_t)SystemStyle::Count)
-		throw CodeError("This world code names a kind of system this game doesn't have.");
+		err::fail(errors::UnknownStyle);
 
 	WorldCode w;
 	w.text = code;
@@ -266,7 +268,7 @@ WorldCode WorldCode::decode(const std::string &code, std::shared_ptr<const tunin
 	if (!pair.empty()) {
 		// kind, class, mass, and the separation evenly in the logarithm over the kind's reach
 		if (pair[0] == 0 || pair[0] >= (uint8_t)Pairing::Count || pair[1] >= STAR_COUNT)
-			throw CodeError("This world code names a companion star this game doesn't have.");
+			err::fail(errors::UnknownCompanion);
 		Companion &c = w.companion;
 		c.kind = (Pairing)pair[0];
 		c.type = pair[1];

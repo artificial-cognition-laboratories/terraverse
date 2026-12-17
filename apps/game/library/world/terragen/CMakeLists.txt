@@ -120,7 +120,7 @@ add_library(terragen STATIC
 	"${CMAKE_CURRENT_BINARY_DIR}/terragen_grid_sources.cpp"
 	"${CMAKE_CURRENT_BINARY_DIR}/terragen_sources.cpp")
 target_include_directories(terragen PUBLIC "${GAME_DIR}")
-target_link_libraries(terragen PUBLIC space_system fixed Threads::Threads)
+target_link_libraries(terragen PUBLIC space_system fixed error Threads::Threads)
 
 # Its layers, each seeing only those under it: base/ (numbers on a sphere),
 # spec/ (what a code says), planet/ (made once per code and kept: the grid),

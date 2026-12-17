@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/world/terragen/tests/support.h"
+#include "library/error/error.h"
 
 // As the page's encodeWorldCode writes them: an Earth at 2 AU, a moon called Mún.
 static const char *const PAGE_BODIES = "TF28.YWJj.AAKAqoCAAG1mgICAgICAgICCVQ.AgVlYXJ0aAVFYXJ0aFCkxf8DaAkAACIrA1mZgAMuAW0ETcO6bqq7zAAAkTeAwdFWDU0aGvsO";
@@ -111,7 +112,7 @@ TEST_CASE("HomeFollowsCard")
 	SystemSpec giant = SystemSpec::home();
 	giant.bodies[1].playable = false;
 	giant.bodies[3].playable = true;
-	REQUIRE_THROWS_AS(WorldCode::decode(codeWith(giant)), CodeError);
+	REQUIRE_THROWS_AS(WorldCode::decode(codeWith(giant)), err::Error);
 
 	// a sun-like seed round each ordinary star is somewhere to live
 	for (int kind : { 1, 2, 3 }) {
@@ -246,7 +247,7 @@ TEST_CASE("Stars" * doctest::test_suite("slow"))
 	REQUIRE(near(read.bodies[1].causes.mass, ratio(1, 100), 8));
 	REQUIRE(read.bodies[0].playable);
 	System{ read };
-	REQUIRE_THROWS_AS(SystemSpec::read({ 1, 9 }), CodeError);
+	REQUIRE_THROWS_AS(SystemSpec::read({ 1, 9 }), err::Error);
 
 	// a star can't have outlived itself
 	REQUIRE_THROWS_AS(bodies({ 6, toFix(30), 0, toFix(4), real(0.5) }, earth), std::invalid_argument);

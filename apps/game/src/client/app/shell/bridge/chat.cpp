@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/chat.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/world/session/client.h"
@@ -30,9 +32,9 @@ Chat::Chat(Opts o) : m_shell(o.shell), m_client(o.client), m_log(g_logger)
 	m_shell.on("chat.send", [this](const Json::Value &intent) {
 		const Json::Value &text = intent["text"];
 		if (!text.isString() || trim(text.asString()).empty())
-			throw Refused("chat.send needs a line of 'text'");
+			err::fail(shell::errors::BadIntent, { .detail = "chat.send needs a line of 'text'" });
 		if (text.asString().find_first_of("\r\n") != std::string::npos)
-			throw Refused("a chat line is one line");
+			err::fail(shell::errors::ChatOneLine);
 		m_client->typeChatMessage(utf8_to_wide(trim(text.asString())));
 		return Json::Value();
 	});

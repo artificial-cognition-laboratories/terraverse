@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/community.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/bridge/worlds.h"
 #include "src/shared/game/content/content.h"
@@ -90,7 +92,7 @@ void Community::setTexture(const std::string &id) const
 	if (!id.empty()) {
 		auto found = textures();
 		if (std::none_of(found.begin(), found.end(), [&](const ContentSpec &pack) { return pack.path == id; }))
-			throw Refused("That texture pack is no longer installed.");
+			err::fail(shell::errors::TexturePackGone);
 	}
 	g_settings->set("texture_path", id.empty() ? "" : id + DIR_DELIM);
 	if (!g_settings_path.empty() && !g_settings->updateConfigFile(g_settings_path.c_str()))

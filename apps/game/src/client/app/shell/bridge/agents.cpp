@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/agents.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/axond.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/platform/system/log.h"
@@ -121,18 +123,18 @@ Json::Value Agents::list()
 Json::Value Agents::embark(const Json::Value &intent)
 {
 	if (!intent["agent"].isString() || intent["agent"].asString().empty())
-		throw Refused("missing string field 'agent'");
+		err::fail(shell::errors::BadIntent, { .detail = "missing string field 'agent'" });
 	if (!m_world)
-		throw Refused("This world isn't open to agents: sign in, then open it again.");
+		err::fail(shell::errors::WorldClosedToAgents);
 	const std::string agent = intent["agent"].asString();
 	{
 		std::lock_guard<std::mutex> held(m_shared->lock);
 		for (const auto &[session, h] : m_shared->here)
 			if (h.agent == agent)
-				throw Refused(h.name + " is already here.");
+				err::fail(shell::errors::AgentAlreadyHere, { .detail = h.name });
 		auto asked = m_shared->asked.find(agent);
 		if (asked != m_shared->asked.end() && !asked->second.failed)
-			throw Refused(asked->second.name + " is on its way.");
+			err::fail(shell::errors::AgentOnItsWay, { .detail = asked->second.name });
 		m_shared->asked[agent] = { nameOf(agent), std::nullopt };
 	}
 	// its own thread: an agent boots in seconds, and the bridge's worker is everyone's
@@ -163,7 +165,7 @@ Json::Value Agents::embark(const Json::Value &intent)
 Json::Value Agents::stop(const Json::Value &intent)
 {
 	if (!intent["session"].isString())
-		throw Refused("missing string field 'session'");
+		err::fail(shell::errors::BadIntent, { .detail = "missing string field 'session'" });
 	const std::string session = intent["session"].asString();
 	Axond({ Axond::socketPath(), ASK_MS }).call({ "agents", "stop" }, Json::Value(session));
 	std::lock_guard<std::mutex> held(m_shared->lock);

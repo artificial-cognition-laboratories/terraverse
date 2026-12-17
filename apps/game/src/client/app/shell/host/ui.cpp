@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/ui.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/world/session/client.h"
@@ -53,7 +55,7 @@ const Json::Value &Ui::get(const std::string &key) const
 void Ui::send(const Json::Value &intent)
 {
 	if (!intent["name"].isString())
-		throw Refused("ui.send needs a string 'name'");
+		err::fail(shell::errors::BadIntent, { .detail = "ui.send needs a string 'name'" });
 	Json::StreamWriterBuilder writer;
 	writer["indentation"] = "";
 	m_opts.client->sendUiEvent(intent["name"].asString(), Json::writeString(writer, intent["payload"]));

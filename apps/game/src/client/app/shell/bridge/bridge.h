@@ -4,7 +4,6 @@
 #pragma once
 
 #include "src/client/app/shell/host/inbox.h"
-#include "src/client/app/shell/bridge/refused.h"
 #include <include/wrapper/cef_message_router.h>
 #include <json/json.h>
 #include <condition_variable>
@@ -20,8 +19,8 @@
 
 namespace shell {
 
-// An intent's handler. Returns the response; throws Refused for an expected
-// "no" (the page shows it), anything else is an engine bug.
+// An intent's handler. Returns the response; fails with an err::Error from a catalogue for a
+// "no" with a reason (the page shows it: shell/errors.json), anything uncoded is an engine bug.
 using Verb = std::function<Json::Value(const Json::Value &intent)>;
 // A verb whose answer takes frames: asked once a frame on the main thread, a
 // little of the work each time, until it has the answer (nullopt till then).

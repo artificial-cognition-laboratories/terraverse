@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/lab/common/intent.h"
-#include "src/client/app/shell/bridge/refused.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include <stdexcept>
 
 namespace lab::intent {
@@ -33,10 +34,10 @@ Json::Value refusing(const std::function<Json::Value()> &move)
 	try {
 		return move();
 	} catch (const std::invalid_argument &e) {
-		throw shell::Refused(e.what());
+		err::fail(shell::errors::LabRefused, { .detail = e.what(), .cause = std::current_exception() });
 	} catch (const std::runtime_error &e) {
 		// (a specimen that isn't one, a file that can't be written: the page says so, the lab carries on)
-		throw shell::Refused(e.what());
+		err::fail(shell::errors::LabRefused, { .detail = e.what(), .cause = std::current_exception() });
 	}
 }
 

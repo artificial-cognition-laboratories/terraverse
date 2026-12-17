@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/matter.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "library/matter/matter/mixture.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/platform/system/filesys.h"
@@ -70,7 +72,7 @@ Json::Value MatterVerbs::list()
 static double positive(const Json::Value &v, const char *field, double most)
 {
 	if (!v[field].isNumeric() || v[field].asDouble() < 0 || v[field].asDouble() > most)
-		throw Refused(std::string("matter.react: '") + field + "' must be a number from 0 to " + std::to_string(most));
+		err::fail(shell::errors::BadIntent, { .detail = std::string("matter.react: '") + field + "' must be a number from 0 to " + std::to_string(most) });
 	return v[field].asDouble();
 }
 
@@ -79,13 +81,13 @@ Json::Value MatterVerbs::react(const Json::Value &intent)
 	const Matter &m = table();
 	Mixture mix(m);
 	if (!intent["amounts"].isObject())
-		throw Refused("matter.react needs 'amounts': { substance: moles }");
+		err::fail(shell::errors::BadIntent, { .detail = "matter.react needs 'amounts': { substance: moles }" });
 	for (const std::string &id : intent["amounts"].getMemberNames()) {
 		size_t i;
 		try {
 			i = m.index(id);
 		} catch (const MatterError &e) {
-			throw Refused(e.what());
+			err::fail(shell::errors::UnknownSubstance, { .detail = e.what(), .cause = std::current_exception() });
 		}
 		mix.amounts[i] = positive(intent["amounts"], id.c_str(), 1e6);
 	}
@@ -117,15 +119,15 @@ Json::Value MatterVerbs::react(const Json::Value &intent)
 Json::Value MatterVerbs::state(const Json::Value &intent)
 {
 	if (!intent["id"].isString() || !intent["t"].isNumeric() || !intent["p"].isNumeric())
-		throw Refused("matter.state needs { id, t (kelvin), p (pascals) }");
+		err::fail(shell::errors::BadIntent, { .detail = "matter.state needs { id, t (kelvin), p (pascals) }" });
 	double t = intent["t"].asDouble(), p = intent["p"].asDouble();
 	if (!(t > 0) || !(p > 0))
-		throw Refused("temperature and pressure must be positive");
+		err::fail(shell::errors::BadIntent, { .detail = "temperature and pressure must be positive" });
 	const Substance *s;
 	try {
 		s = &table().substance(intent["id"].asString());
 	} catch (const MatterError &e) {
-		throw Refused(e.what());
+		err::fail(shell::errors::UnknownSubstance, { .detail = e.what(), .cause = std::current_exception() });
 	}
 	Json::Value out;
 	out["state"] = STATE_NAMES[(int)s->state(t, p)];

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/scenes/kinds/flora.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "library/life/flora/derive/paint.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include <algorithm>
@@ -19,10 +21,10 @@ static double real(terragen::fix v) { return v / (double)terragen::ONE; }
 static terragen::fix fixed(const Json::Value &site, const char *field, double lo, double hi)
 {
 	if (!site[field].isNumeric())
-		throw Refused(std::string("flora: a site's '") + field + "' is a number");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("flora: a site's '") + field + "' is a number" });
 	const double v = site[field].asDouble();
 	if (!(v >= lo && v <= hi))
-		throw Refused(std::string("flora: a site's '") + field + "' is out of range");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("flora: a site's '") + field + "' is out of range" });
 	return (terragen::fix)std::lround(v * terragen::ONE);
 }
 
@@ -50,10 +52,10 @@ void Flora::set(const Json::Value &intent)
 {
 	const Json::Value &site = intent["site"];
 	if (!intent["world"].isString() || !intent["lineage"].isInt() || !intent["plant"].isInt() || !site.isObject() || !site["bank"].isBool() || !site["depth"].isInt())
-		throw Refused("flora.set takes { world, lineage, plant, site }");
+		err::fail(shell::errors::BadIntent, { .detail = "flora.set takes { world, lineage, plant, site }" });
 	const int chosen = intent["lineage"].asInt();
 	if (chosen < 0 || chosen >= lineageCount())
-		throw Refused("flora: no such lineage");
+		err::fail(shell::errors::BadIntent, { .detail = "flora: no such lineage" });
 	flora::Site s;
 	s.heat = fixed(site, "heat", -1, 1);
 	s.wet = fixed(site, "wet", -1, 1);
@@ -68,18 +70,18 @@ void Flora::set(const Json::Value &intent)
 	s.light = fixed(site, "light", 0, 1);
 	s.depth = site["depth"].asInt();
 	if (s.depth < 0 || s.depth > 64)
-		throw Refused("flora: a site's 'depth' is out of range");
+		err::fail(shell::errors::BadIntent, { .detail = "flora: a site's 'depth' is out of range" });
 	s.bank = site["bank"].asBool();
 	const Json::Value &life = intent["life"];
 	if (!life.isObject())
-		throw Refused("flora.set takes a life: { age, season }");
+		err::fail(shell::errors::BadIntent, { .detail = "flora.set takes a life: { age, season }" });
 	m_life.age = fixed(life, "age", 0, 1);
 	m_life.season = fixed(life, "season", 0, 1);
 	// genes set by hand, over the lineage's: by id
 	m_genes.clear();
 	const Json::Value &genes = intent["genes"];
 	if (!genes.isNull() && !genes.isObject())
-		throw Refused("flora: genes are { id: value }");
+		err::fail(shell::errors::BadIntent, { .detail = "flora: genes are { id: value }" });
 	for (int g = 0; g < (int)flora::Gene::Count; g++) {
 		const flora::GeneInfo &info = flora::GENES[g];
 		if (!genes.isMember(info.id))
@@ -89,12 +91,12 @@ void Flora::set(const Json::Value &intent)
 	}
 	const Json::Value &look = intent["look"];
 	if (!look.isNull() && look != "mesh" && look != "game" && look != "voxels")
-		throw Refused("flora: a look is \"mesh\", \"game\" or \"voxels\"");
+		err::fail(shell::errors::BadIntent, { .detail = "flora: a look is \"mesh\", \"game\" or \"voxels\"" });
 	const Json::Value &grain = intent["leafGrain"];
 	if (!grain.isNull() && (!grain.isInt() || (grain.asInt() != 0 && (grain.asInt() < 1 || grain.asInt() > 16 || (grain.asInt() & (grain.asInt() - 1))))))
-		throw Refused("flora: leafGrain is 0, 1, 2, 4, 8 or 16");
+		err::fail(shell::errors::BadIntent, { .detail = "flora: leafGrain is 0, 1, 2, 4, 8 or 16" });
 	if (!intent["push"].isNull() && !intent["push"].isBool())
-		throw Refused("flora: push is true or false");
+		err::fail(shell::errors::BadIntent, { .detail = "flora: push is true or false" });
 	m_push = intent["push"].isBool() && intent["push"].asBool();
 	m_look = look == "voxels" ? Look::Voxels : look == "game" ? Look::Game : Look::Mesh;
 	m_leaf_grain = grain.isNull() ? 0 : grain.asInt();

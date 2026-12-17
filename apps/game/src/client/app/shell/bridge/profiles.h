@@ -35,16 +35,16 @@ public:
 
 	// Those remembered, as the page shows them (bridge RememberedProfile[]).
 	Json::Value list() const;
-	// Run as `name` and sign in with its key. Throws Refused for one not remembered.
+	// Run as `name` and sign in with its key. Fails (shell/errors.json) for one not remembered.
 	void use(const std::string &name);
 	// Signed out of this one, its key kept: back to playing signed out.
 	void leave();
 	// Signed out of this one, and its key forgotten.
 	void signOut();
-	// Forgets `name`'s key. Throws Refused for the one signed in now.
+	// Forgets `name`'s key. Fails (shell/errors.json) for the one signed in now.
 	void forget(const std::string &name);
 	// Another game beside this one, as `name` (Play as): this executable again, on the same
-	// backend and page. Throws Refused for one not remembered, or the one this game is.
+	// backend and page. Fails (shell/errors.json) for one not remembered, or the one this game is.
 	void playAs(const std::string &name) const;
 
 private:

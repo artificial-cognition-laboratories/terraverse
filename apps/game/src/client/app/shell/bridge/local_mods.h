@@ -26,7 +26,7 @@ public:
 	// Every mod in the active profile's mods/, shaped as the registry's (bridge LocalMod).
 	Json::Value list() const;
 	// One of them, loaded by terra: its blocks and items as the Library shows them
-	// (bridge CreativeItem[]). Throws Refused with terra's reason when the mod doesn't load.
+	// (bridge CreativeItem[]). Fails (shell/errors.json) with terra's reason when the mod doesn't load.
 	// Blocking: a worker thread's (bridge onAsync).
 	Json::Value contents(const std::string &path) const;
 

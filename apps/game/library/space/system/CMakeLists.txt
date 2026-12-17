@@ -10,5 +10,5 @@ add_library(space_system STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/sun.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/system.cpp)
 target_include_directories(space_system PUBLIC "${GAME_DIR}")
-target_link_libraries(space_system PUBLIC fixed)
+target_link_libraries(space_system PUBLIC fixed error)
 library_boundary(space_system DIR "${CMAKE_CURRENT_SOURCE_DIR}" ALLOW "library/space/system/" "library/fixed/")

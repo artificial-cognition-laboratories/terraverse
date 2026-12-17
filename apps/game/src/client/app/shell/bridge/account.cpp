@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/account.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/filesys.h"
@@ -46,7 +48,7 @@ Account::Account(std::string api, std::string key_path, Send send) :
 void Account::resume()
 {
 	if (m_status != Status::SignedOut)
-		throw Refused("already signed in, or signing in");
+		err::fail(shell::errors::AlreadySigningIn);
 	std::string saved;
 	if (!fs::PathExists(m_key_path))
 		return;
@@ -92,7 +94,7 @@ Json::Value Account::get() const
 void Account::signIn()
 {
 	if (m_status != Status::SignedOut)
-		throw Refused("already signed in, or signing in");
+		err::fail(shell::errors::AlreadySigningIn);
 	Json::Value body;
 	body["client"] = "terrafirma";
 	become(Status::Starting);
@@ -102,7 +104,7 @@ void Account::signIn()
 void Account::cancel()
 {
 	if (m_status != Status::Starting && m_status != Status::Pending)
-		throw Refused("not signing in");
+		err::fail(shell::errors::NotSigningIn);
 	++m_generation;
 	m_in_flight = false;
 	become(Status::SignedOut);
@@ -111,7 +113,7 @@ void Account::cancel()
 void Account::signOut()
 {
 	if (m_status == Status::SignedOut)
-		throw Refused("not signed in");
+		err::fail(shell::errors::SignInFirst);
 	++m_generation;
 	m_in_flight = false;
 	forget();
@@ -121,7 +123,7 @@ void Account::signOut()
 void Account::leave()
 {
 	if (m_status == Status::SignedOut)
-		throw Refused("not signed in");
+		err::fail(shell::errors::SignInFirst);
 	++m_generation;
 	m_in_flight = false;
 	m_key.clear();
@@ -131,7 +133,7 @@ void Account::leave()
 void Account::retry()
 {
 	if (m_status != Status::Unreachable)
-		throw Refused("nothing to retry");
+		err::fail(shell::errors::NothingToRetry);
 	check();
 }
 

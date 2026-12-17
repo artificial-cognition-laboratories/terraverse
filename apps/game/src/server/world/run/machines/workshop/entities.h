@@ -23,7 +23,7 @@ class Entities
 public:
 	Entities(ServerEnvironment &env, IGameDef *gamedef) : m_env(env), m_gamedef(gamedef) {}
 
-	// Throws Refused on an id that isn't a machine's entity.
+	// Fails with NotAnObject on an id that isn't a machine's entity.
 	EntitySAO &object(u16 id);
 	// The entity carrying machine `machine`, round `who`; nothing if it's gone.
 	EntitySAO *find(PlayerSAO &who, u64 machine);

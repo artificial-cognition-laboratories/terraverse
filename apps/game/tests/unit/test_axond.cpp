@@ -1,6 +1,8 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "tests/unit/test.h"
 
 #include "src/client/app/shell/bridge/axond.h"
@@ -106,8 +108,9 @@ void TestAxond::testRefusedAndDown()
 			UASSERT(false);
 		} catch (const shell::Axond::Down &) {
 			UASSERT(false);
-		} catch (const std::runtime_error &e) { // shell::Refused (bridge.h, C++20 with CEF)
-			UASSERT(std::string(e.what()) == "no such agent: @x/y");
+		} catch (const err::Error &e) {
+			UASSERT(e.is(shell::errors::AxonRefused));
+			UASSERT(e.detail == "no such agent: @x/y");
 		}
 	}
 	EXCEPTION_CHECK(shell::Axond::Down, shell::Axond({ dir + DIR_DELIM "nobody.sock", 2000 }).call({ "version" }, Json::Value()));

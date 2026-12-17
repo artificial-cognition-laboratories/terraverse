@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/preview/preview.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/bridge/worlds.h"
 #include "library/world/terragen/src/out/preview.h"
@@ -18,17 +20,17 @@ static std::string bytes(const void *data, size_t size)
 Json::Value previewJson(const Json::Value &intent, const std::optional<terragen::WorldCode> &world)
 {
 	if (!intent["code"].isString())
-		throw Refused("worldgen.preview needs a world code");
+		err::fail(shell::errors::BadIntent, { .detail = "worldgen.preview needs a world code" });
 	int resolution = intent["resolution"].isInt() ? intent["resolution"].asInt() : 0;
 	if (resolution < 16 || resolution > 512)
-		throw Refused("preview resolution must be 16..512");
+		err::fail(shell::errors::BadIntent, { .detail = "preview resolution must be 16..512" });
 
 	const terragen::WorldCode code = world ? *world : readWorldCode(intent["code"].asString());
 	std::optional<terragen::fix> date;
 	if (intent["date"].isNumeric()) {
 		double d = intent["date"].asDouble();
 		if (d < 0 || d >= 1)
-			throw Refused("preview date must be in [0, 1)");
+			err::fail(shell::errors::BadIntent, { .detail = "preview date must be in [0, 1)" });
 		date = (terragen::fix)(d * terragen::ONE);
 	}
 

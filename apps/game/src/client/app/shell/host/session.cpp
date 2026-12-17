@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/session.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/world/player/hand.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/client/app/shell/bridge/bridge.h"
@@ -35,7 +37,7 @@ size_t lookup(const std::string &id, const Row *table, size_t count, Id idOf, co
 	for (size_t i = 0; i < count; i++)
 		if (id == idOf(table[i]))
 			return i;
-	throw Refused(std::string("no ") + what + " \"" + id + "\"");
+	err::fail(shell::errors::BadIntent, { .detail = std::string("no ") + what + " \"" + id + "\"" });
 }
 
 } // namespace
@@ -97,23 +99,23 @@ Session::Session(const Opts &opts) :
 	// a tool picked on the page's rail (the focus view frees the mouse for it)
 	m_shell.on("tools.pick", [&hand = opts.hand](const Json::Value &intent) {
 		if (!intent["tool"].isString())
-			throw Refused("tools.pick needs a string 'tool'");
+			err::fail(shell::errors::BadIntent, { .detail = "tools.pick needs a string 'tool'" });
 		hand.pick(intent["tool"].asString());
 		return Json::Value();
 	});
 	// an action on the page's rail: what a key does, or the library's
 	m_shell.on("tools.ask", [&hand = opts.hand](const Json::Value &intent) {
 		if (!intent["action"].isString() || (intent.isMember("name") && !intent["name"].isString()))
-			throw Refused("tools.ask needs a string 'action', and 'name' a string if given");
+			err::fail(shell::errors::BadIntent, { .detail = "tools.ask needs a string 'action', and 'name' a string if given" });
 		if (intent["action"].asString() == "relink") {
 			// the selected part's joint to another: its id (a string: it's 64 bits) and kind
 			if (!intent["other"].isString() || !intent["joint"].isString())
-				throw Refused("tools.ask relink needs string 'other' and 'joint'");
+				err::fail(shell::errors::BadIntent, { .detail = "tools.ask relink needs string 'other' and 'joint'" });
 			u64 other;
 			try {
 				other = std::stoull(intent["other"].asString());
 			} catch (const std::exception &) {
-				throw Refused("tools.ask relink: 'other' isn't a part's id");
+				err::fail(shell::errors::BadIntent, { .detail = "tools.ask relink: 'other' isn't a part's id" });
 			}
 			// "none": the joint taken away
 			const std::string joint = intent["joint"].asString();
@@ -124,18 +126,18 @@ Session::Session(const Opts &opts) :
 		// a socket on the face the menu's on, of a joint; one taken away, by its id
 		if (intent["action"].asString() == "socket") {
 			if (!intent["joint"].isString())
-				throw Refused("tools.ask socket needs a string 'joint'");
+				err::fail(shell::errors::BadIntent, { .detail = "tools.ask socket needs a string 'joint'" });
 			hand.socket(piece::Joint(lookup(intent["joint"].asString(), piece::JOINTS, size_t(piece::Joint::Count),
 					[](const piece::JointKind &j) { return j.id; }, "joint")));
 			return Json::Value();
 		}
 		if (intent["action"].asString() == "unsocket") {
 			if (!intent["socket"].isString())
-				throw Refused("tools.ask unsocket needs a string 'socket'");
+				err::fail(shell::errors::BadIntent, { .detail = "tools.ask unsocket needs a string 'socket'" });
 			try {
 				hand.unsocket(std::stoull(intent["socket"].asString()));
 			} catch (const std::logic_error &) {
-				throw Refused("tools.ask unsocket: 'socket' isn't a socket's id");
+				err::fail(shell::errors::BadIntent, { .detail = "tools.ask unsocket: 'socket' isn't a socket's id" });
 			}
 			return Json::Value();
 		}
@@ -145,12 +147,12 @@ Session::Session(const Opts &opts) :
 	// what the brush does with a shape: add, cut, paint, a new part
 	m_shell.on("tools.brush", [&hand = opts.hand](const Json::Value &intent) {
 		if (!intent["brush"].isString())
-			throw Refused("tools.brush needs a string 'brush'");
+			err::fail(shell::errors::BadIntent, { .detail = "tools.brush needs a string 'brush'" });
 		hand.pickBrush(intent["brush"].asString());
 		// a new part's joint, if it's said
 		if (intent.isMember("joint")) {
 			if (!intent["joint"].isString())
-				throw Refused("tools.brush: 'joint' must be a string");
+				err::fail(shell::errors::BadIntent, { .detail = "tools.brush: 'joint' must be a string" });
 			hand.setPartJoint(piece::Joint(lookup(intent["joint"].asString(), piece::JOINTS,
 					size_t(piece::Joint::Count), [](const piece::JointKind &j) { return j.id; }, "joint")));
 		}
@@ -161,7 +163,7 @@ Session::Session(const Opts &opts) :
 		LocalPlayer *player = m_client->getEnv().getLocalPlayer();
 		const u32 slots = player->getMaxHotbarItemcount();
 		if (!intent["slot"].isUInt() || intent["slot"].asUInt() >= slots)
-			throw Refused("hotbar.select needs a 'slot' under " + std::to_string(slots));
+			err::fail(shell::errors::BadIntent, { .detail = "hotbar.select needs a 'slot' under " + std::to_string(slots) });
 		m_client->setPlayerItem(u16(intent["slot"].asUInt()));
 		return Json::Value();
 	});
@@ -173,7 +175,7 @@ Session::Session(const Opts &opts) :
 	// Only screens in the table, and only where offered.
 	m_shell.on("screen.open", [this](const Json::Value &intent) {
 		if (!intent["name"].isString())
-			throw Refused("screen.open needs a string 'name'");
+			err::fail(shell::errors::BadIntent, { .detail = "screen.open needs a string 'name'" });
 		m_screens.open(intent["name"].asString(), intent["with"]);
 		return Json::Value();
 	});
@@ -293,7 +295,7 @@ std::vector<terragen::BodyWorld> Session::bodies() const
 	const planet::Atlas *atlas = m_client->getAtlas();
 	const std::optional<far::Horizon> &horizon = m_client->getHorizon();
 	if (!atlas || !horizon)
-		throw Refused("this world isn't a planet: it has no bodies");
+		err::fail(shell::errors::NotAPlanet);
 	return terragen::bodyWorlds(terragen::WorldCode::decode(horizon->code), atlas->body(planet::Atlas::HOME).params());
 }
 
@@ -302,13 +304,13 @@ int Session::bodyNamed(const Json::Value &intent) const
 	if (!intent.isMember("body"))
 		return planet::Atlas::HOME;
 	if (!intent["body"].isString())
-		throw Refused("a body is named by its id (a string)");
+		err::fail(shell::errors::BadIntent, { .detail = "a body is named by its id (a string)" });
 	const std::string id = intent["body"].asString();
 	const std::vector<terragen::BodyWorld> worlds = bodies();
 	for (size_t b = 0; b < worlds.size(); b++)
 		if (worlds[b].id == id)
 			return (int)b;
-	throw Refused("this world has no body '" + id + "' to show");
+	err::fail(shell::errors::NoSuchBody, { .detail = id });
 }
 
 int Session::bodyHere() const
@@ -326,7 +328,7 @@ planetarium::Planetarium::Opts Session::world(int body) const
 	const planet::Atlas *atlas = m_client->getAtlas();
 	const std::optional<far::Horizon> &horizon = m_client->getHorizon();
 	if (!atlas || !horizon)
-		throw Refused("the Planetarium shows a planet, and this world isn't one");
+		err::fail(shell::errors::NotAPlanet);
 	// made once: the body model and the palette are too slow for the main thread on every opening
 	if (!m_system) {
 		const terragen::WorldCode code = terragen::WorldCode::decode(horizon->code);
@@ -341,8 +343,8 @@ std::optional<std::string> Session::showWorld()
 {
 	try {
 		m_planetarium.show(world(bodyHere()));
-	} catch (const Refused &e) {
-		return std::string(e.what());
+	} catch (const err::Error &e) {
+		return e.headline();
 	}
 	return std::nullopt;
 }

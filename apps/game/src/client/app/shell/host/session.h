@@ -57,7 +57,7 @@ public:
 	// The planet under the page: this world's, when the page or a key shows it.
 	Planetarium &planetarium() { return m_planetarium; }
 	// A body of this world (its atlas index), as the Planetarium shows it.
-	// Throws Refused off a planet.
+	// Fails (shell/errors.json) off a planet.
 	planetarium::Planetarium::Opts world(int body) const;
 	mutable std::shared_ptr<const terragen::System> m_system; // world()'s
 	mutable std::optional<far::Palette> m_palette;
@@ -65,7 +65,7 @@ public:
 	std::optional<std::string> showWorld();
 
 private:
-	// This world's bodies (terragen/worlds.h), the home first; Refused off a planet.
+	// This world's bodies (terragen/worlds.h), the home first; refused off a planet.
 	std::vector<terragen::BodyWorld> bodies() const;
 	// A body the page names: `{ body: id }` (none: the home), its atlas index.
 	int bodyNamed(const Json::Value &intent) const;

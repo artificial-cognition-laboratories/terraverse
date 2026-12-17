@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "library/error/error.h"
 #include "src/server/world/generate/mapgen_terra.h"
 #include "src/server/world/generate/land/terra_column.h"
 #include "library/trace/trace.h"
@@ -32,8 +33,8 @@ static WorldCode decodeOrFail(const std::string &code)
 		throw BaseException("terra map generator: this world has no world code (mgterra_code in map_meta.txt)");
 	try {
 		return WorldCode::decode(code);
-	} catch (const CodeError &e) {
-		throw BaseException(std::string("terra map generator: ") + e.what());
+	} catch (const err::Error &e) {
+		throw BaseException(std::string("terra map generator: ") + e.headline());
 	}
 }
 

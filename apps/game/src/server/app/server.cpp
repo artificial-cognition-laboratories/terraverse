@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "library/error/error.h"
 #include "src/shared/platform/release/release.h" // Terraverse
 #include "src/shared/base/version.h" // Terraverse
 #include "src/server/app/server.h"
@@ -592,8 +593,8 @@ void Server::init()
 			startup_server_map->layOn(*m_atlas, ids);
 		} catch (const std::invalid_argument &e) {
 			throw ServerError(std::string("This world's planet_atlas can't be used: ") + e.what());
-		} catch (const terragen::CodeError &e) {
-			throw ServerError(std::string("This world's world code can't be read: ") + e.what());
+		} catch (const err::Error &e) {
+			throw ServerError(std::string("This world's world code can't be read: ") + e.headline());
 		}
 	}
 	if (m_atlas) {

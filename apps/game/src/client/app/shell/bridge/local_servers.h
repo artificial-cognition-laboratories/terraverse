@@ -26,7 +26,7 @@ public:
 
 	// Those running now, as the page shows them (bridge LocalServer[]).
 	Json::Value list() const;
-	// How to join the one at `address`. Throws Refused when nothing of terra's runs there.
+	// How to join the one at `address`. Fails (shell/errors.json) when nothing of terra's runs there.
 	online::LocalJoin join(const online::ref::Address &address) const;
 
 private:

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/world/run/machines/workshop/entities.h"
+#include "library/error/error.h"
+#include "src/server/world/run/machines/workshop/errors.gen.h"
 
 #include "src/shared/game/objects/object_properties.h"
 #include "src/server/world/run/machines/piece/header.h"
@@ -28,7 +30,7 @@ EntitySAO &Entities::object(u16 id)
 	ServerActiveObject *obj = m_env.getActiveObject(id);
 	auto *entity = obj && !obj->isGone() ? dynamic_cast<EntitySAO *>(obj) : nullptr;
 	if (!entity || entity->accessObjectProperties()->visual != OBJECTVISUAL_PIECE)
-		throw Refused("That's not an object");
+		err::fail(workshop::errors::NotAnObject);
 	return *entity;
 }
 
@@ -69,7 +71,7 @@ EntitySAO &Entities::spawn(v3f at, v3f rotation, const piece::Machine &m)
 	EntitySAO &out = *obj;
 	out.setRotation(rotation);
 	if (m_env.addActiveObject(std::move(obj)) == 0)
-		throw Refused("The object couldn't be made there");
+		err::fail(workshop::errors::ObjectNotMade);
 	return out;
 }
 

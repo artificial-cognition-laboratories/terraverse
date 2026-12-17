@@ -33,7 +33,7 @@ public:
 	void update();
 	// The page has reloaded: every value set, again.
 	void replay();
-	// The page's `ui.send` intent: { name, payload }. Throws Refused.
+	// The page's `ui.send` intent: { name, payload }. Fails (shell/errors.json).
 	void send(const Json::Value &intent);
 	bool has(const std::string &key) const { return m_values.count(key) != 0; }
 	// The latest value for a key, or null when unset.

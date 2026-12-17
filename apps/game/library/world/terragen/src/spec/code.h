@@ -129,7 +129,7 @@ struct WorldCode
 	// this build's tuning makes of it, so what's kept of a world is kept by key().
 	std::shared_ptr<const tuning::Tuning> tuning = shippedTuning();
 
-	// throws CodeError
+	// fails with one of src/spec/errors.json (or the system's, library/space/system/errors.json)
 	static WorldCode decode(const std::string &code, std::shared_ptr<const tuning::Tuning> tuning = shippedTuning());
 	// What a world made of this is kept by: its text, and its tuning's hash
 	// when that isn't what the build ships (so a shipped world's key never changes).

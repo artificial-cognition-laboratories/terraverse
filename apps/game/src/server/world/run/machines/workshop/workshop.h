@@ -25,12 +25,6 @@ class ServerEnvironment;
 
 namespace workshop {
 
-// What a player asked that can't be done, in words for them.
-struct Refused : std::runtime_error
-{
-	using std::runtime_error::runtime_error;
-};
-
 /*
 	Workshop: what players make (sprints 48–52), the server's side of the
 	tools in hand. Strokes on the world and on machines' parts, undoing
@@ -40,7 +34,7 @@ struct Refused : std::runtime_error
 	a part taken off or deleted; the library: a
 	machine kept as a blueprint, placed again. In creative what's built
 	follows the design. Each verb is for a player the caller has let use
-	the tools (interact, creative), and throws Refused on what can't be.
+	the tools (interact, creative), and fails with one of errors.json on what can't be.
 
 	A machine is named here by its entity's object id (what the client
 	points at), a part by its own id; the history keeps the machine's id,
@@ -192,7 +186,7 @@ private:
 	std::map<std::string, Plugged> m_plugged;
 	// each player's clipboard: a machine's text
 	std::map<std::string, std::string> m_clipboard;
-	// theirs of that name, else the starter part (Refused: neither)
+	// theirs of that name, else the starter part (NoSuchPart: neither)
 	Blueprint blueprintOf(PlayerSAO &who, const std::string &name) const;
 	// the machine `text`, made anew, held up in front of them
 	u16 spawnHeld(PlayerSAO &who, const std::string &text);

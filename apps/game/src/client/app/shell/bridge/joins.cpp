@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/joins.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/host/shell.h"
 #include <stdexcept>
@@ -43,7 +45,7 @@ namespace {
 std::string field(const Json::Value &intent, const char *name)
 {
 	if (!intent[name].isString() || intent[name].asString().empty())
-		throw Refused(std::string("join.later needs a string '") + name + "'");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("join.later needs a string '") + name + "'" });
 	return intent[name].asString();
 }
 

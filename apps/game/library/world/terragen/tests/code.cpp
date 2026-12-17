@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/world/terragen/tests/support.h"
+#include "library/world/terragen/src/spec/errors.gen.h"
+#include "library/error/error.h"
 #include "library/world/terragen/src/planet/shape/flatland.h"
 
 // Codes produced by the page's encodeWorldCode (ui/src/worldgen/config.ts).
@@ -32,21 +34,22 @@ TEST_CASE("DecodeParams")
 
 TEST_CASE("DecodeRejects")
 {
-	REQUIRE_THROWS_AS(WorldCode::decode("XX.YWJj"), CodeError);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF1.YWJj"), CodeError); // an older generator: refused, not reinterpreted
-	REQUIRE_THROWS_AS(WorldCode::decode("TF2.YWJj"), CodeError); // before plates and geology: refused too
-	REQUIRE_THROWS_AS(WorldCode::decode("TF9."), CodeError);
+	REQUIRE_THROWS_AS(WorldCode::decode("XX.YWJj"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF1.YWJj"), err::Error); // an older generator: refused, not reinterpreted
+	REQUIRE_THROWS_AS(WorldCode::decode("TF2.YWJj"), err::Error); // before plates and geology: refused too
+	REQUIRE_THROWS_AS(WorldCode::decode("TF9."), err::Error);
 	// the last build's (TF27, before sprint 176's species): refused, saying it's older, not that it's no code
 	try {
 		WorldCode::decode("TF27.YWJj");
 		FAIL("TF27 decoded");
-	} catch (const CodeError &e) {
-		REQUIRE(std::string(e.what()).find("older build") != std::string::npos);
+	} catch (const err::Error &e) {
+		REQUIRE(e.is(errors::OldVersion));
+		REQUIRE(e.detail == "TF27");
 	}
 	REQUIRE(versionOf("TF28") == 28);
 	REQUIRE(!versionOf("TFx").has_value());
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.YWJj.AACAqoCAAA"), CodeError);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.YW*j"), CodeError);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF28.YWJj.AACAqoCAAA"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF28.YW*j"), err::Error);
 }
 
 TEST_CASE("Trig")
@@ -174,8 +177,8 @@ TEST_CASE("FlatWorld")
 	REQUIRE(planet.relief == Relief::Planet);
 	REQUIRE(level.relief == Relief::Flat);
 	REQUIRE(planet.grid_key != level.grid_key);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQA"), CodeError); // (a planet's is never written)
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQI"), CodeError);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQA"), err::Error); // (a planet's is never written)
+	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQI"), err::Error);
 
 	// one level all the way round, dry, and still a climate: the poles colder than the equator
 	const World w(level);

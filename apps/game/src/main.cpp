@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "library/error/error.h"
 #include "src/shared/platform/home/home.h"
 #include <map>
 #include "library/base/irrlichttypes_bloated.h"
@@ -1395,8 +1396,8 @@ static bool make_universe(const GameParams &game_params)
 		}
 		try {
 			universe::make(path, fs::GetFilenameFromPath(path.c_str()), game_params.game_spec, game_params.world_code);
-		} catch (const terragen::CodeError &e) {
-			errorstream << "The server's system isn't a world code: " << e.what() << std::endl;
+		} catch (const err::Error &e) {
+			errorstream << "The server's system isn't a world code: " << e.render() << std::endl;
 			return false;
 		}
 		actionstream << "Made a universe from " << game_params.world_code << " at " << path << std::endl;

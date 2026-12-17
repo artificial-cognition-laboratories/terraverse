@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/library.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 
 namespace shell {
@@ -17,7 +19,7 @@ Library::Library(Opts opts) :
 	});
 	m_intents.onAsync("mods.contents", [this](const Json::Value &intent) {
 		if (!intent["path"].isString())
-			throw Refused("missing string field 'path'");
+			err::fail(shell::errors::BadIntent, { .detail = "missing string field 'path'" });
 		return m_local_mods.contents(intent["path"].asString());
 	});
 	// the public directory isn't wired yet (unavailable); servers on this machine are
@@ -30,7 +32,7 @@ Library::Library(Opts opts) :
 		return out;
 	});
 	m_intents.on("servers.favorite.set", [](const Json::Value &) -> Json::Value {
-		throw Refused("Public server discovery is not connected yet.");
+		err::fail(shell::errors::NotWired, { .detail = "public server discovery" });
 	});
 }
 

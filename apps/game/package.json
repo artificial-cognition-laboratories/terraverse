@@ -33,6 +33,7 @@
     "dev:floragen": "bun scripts/dev.ts --lab floragen",
     "dev:faunagen": "bun scripts/dev.ts --lab faunagen",
     "gen:tuning": "bun scripts/gen/tuning.ts",
+    "gen:errors": "bun scripts/gen/errors.ts",
     "check:tuning": "bun scripts/gen/tuning.ts --check",
     "check:atlas-world": "bash tests/checks/atlas-world.sh",
     "check:atlas-land": "bash tests/checks/atlas-land.sh",

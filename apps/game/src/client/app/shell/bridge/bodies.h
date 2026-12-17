@@ -27,8 +27,8 @@ public:
 	using Tuning = std::shared_ptr<const terragen::tuning::Tuning>;
 
 	// What makes it, run on the planetarium's worker (one at a time: the
-	// palette and the layouts are only touched there). Throws Refused for a
-	// code that doesn't decode; what it gives throws Refused for a system that can't exist.
+	// palette and the layouts are only touched there). Fails (shell/errors.json) for a
+	// code that doesn't decode; what it gives fails (shell/errors.json) for a system that can't exist.
 	Planetarium::Making make(const std::string &code, Tuning tuning);
 
 private:

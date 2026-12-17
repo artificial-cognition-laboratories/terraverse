@@ -23,15 +23,15 @@ public:
 
 	// A new world's server: the game's official mods at the versions this build ships,
 	// plus `mods` (@scope/name[@version]) from the registry, installed and prepared by
-	// terra. Throws Refused with terra's reason; the folder is left as far as it got.
+	// terra. Fails (shell/errors.json) with terra's reason; the folder is left as far as it got.
 	void make(const std::string &world, const std::vector<std::string> &mods) const;
 
 	// What `world` runs, as the page's WorldMods (bridge/types.ts): each mod, its pinned
 	// version, whether it's the game's, and the blocks it has put in this world.
 	Json::Value mods(const std::string &world) const;
-	// Added, or moved to the version named (@scope/name@1.2.0). Throws Refused.
+	// Added, or moved to the version named (@scope/name@1.2.0). Fails (shell/errors.json).
 	Json::Value add(const std::string &world, const std::vector<std::string> &mods) const;
-	// Taken out, unless it has put blocks in this world. Throws Refused.
+	// Taken out, unless it has put blocks in this world. Fails (shell/errors.json).
 	Json::Value remove(const std::string &world, const std::string &name) const;
 	// How many mods it runs beyond the game's: what the Play list shows.
 	int added(const std::string &world) const;

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/identity.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/bridge/social.h"
 #include "src/shared/base/exceptions.h"
@@ -35,15 +37,15 @@ Json::Value Identity::call(HttpMethod method, const std::string &path, const Jso
 {
 	std::optional<online::Api> as = m_social.api();
 	if (!as)
-		throw Refused("Sign in to ArcLabs first.");
+		err::fail(shell::errors::SignInFirst);
 	HTTPFetchResult result = online::fetch(online::request(*as, method, path, body));
 	if (!result.succeeded)
-		throw Refused("Couldn't reach ArcLabs. Check your connection.");
+		err::fail(shell::errors::ArclabsUnreachable);
 	if (result.response_code >= 500)
 		throw BaseException("shell: identity: " + path + " failed (" +
 				std::to_string(result.response_code) + "): " + result.data);
 	if (result.response_code != 200)
-		throw Refused(online::reason(result.response_code, result.data));
+		err::fail(shell::errors::ArclabsRefused, { .detail = online::reason(result.response_code, result.data) });
 	return online::parse(result.data);
 }
 
@@ -57,7 +59,7 @@ Json::Value editOf(const Json::Value &intent)
 		if (intent.isMember(field))
 			out[field] = intent[field];
 	if (out.empty())
-		throw Refused("nothing to change");
+		err::fail(shell::errors::NothingToChange);
 	return out;
 }
 

@@ -1,3 +1,4 @@
+import { lookup, type Entry, type ErrorJson } from "../errors"
 import { FailureCode, type EngineMessage, type IntentKind, type Intents } from "./types"
 
 export type { Account, AgentRow, AgentsView, AccountProfile, ProfileEdit, ProfileLink, ChatLine, CommandArg, CommandChoice, CommandInfo, Friend, Invite, Player, Presence, Social, BodyCard, BodyCausesWire, BodyKind, CommunityCatalog, RegistryType, RegistrySort, RegistryListing, RegistrySearch, RegistryResults, RegistryCategory, RegistryShelf, RegistryFront, RegistryVersion, RegistryFile, RegistryMod, WorldMod, WorldMods, DockSide, LogLevel, LogLine, PerfCapture, PerfFrame, NetCapture, NetEvent, ServerSummary, InspectorState, WorldInspector, MotionInspector, MotionRole, MotionVariant, FigureInspector, PreviewInspector, PreviewOrbit, PreviewShows, InspectValue, InspectorControl, ServerPlayer, ServerMod, ProcessSample, MemorySample, MemoryProcess, MemoryOwner, TraceMark, CommunityTexture, CommunityWorld, CreativeItem, LocalMod, LocalServer, RememberedProfile, EngineMessage, IntentKind, Intents, ItemInfo, Loading, LoadingStage, MatterElement, MatterMixture, MatterReaction, MatterRock, MatterState, MatterStructure, MatterSubstance, Mode, PlanetariumBody, PlanetariumCell, PlanetariumMarker,
@@ -12,14 +13,40 @@ export { ACTION_IDS, BRUSH_IDS, FailureCode, RAIL_BRUSHES, TOOL_IDS } from "./ty
 type Listener = (message: EngineMessage) => void
 
 export class BridgeError extends Error {
-    constructor(readonly kind: IntentKind, readonly code: number, message: string) {
-        super(message)
+    /** The engine's err::Error, when it sent one (every refusal, and every failure it caught). */
+    readonly error: ErrorJson | undefined
+    /** Its catalogue entry, by code: the title and description to show (undefined for a code this build lacks). */
+    readonly entry: Entry | undefined
+
+    constructor(readonly kind: IntentKind, readonly code: number, text: string) {
+        const error = parseError(text)
+        const entry = error ? lookup(error.code) : undefined
+        super(error ? headline(error, entry) : text)
+        this.error = error
+        this.entry = entry
     }
 
     /** The engine said no for a reason the player should read. */
     get refused() {
         return this.code === FailureCode.Refused
     }
+}
+
+// A failure's text is an err::Error's JSON (shell/bridge/bridge.cpp: deliverFailure), or plain words for the
+// bridge's own (a malformed intent, one nothing answers)
+function parseError(text: string): ErrorJson | undefined {
+    if (!text.startsWith("{")) return undefined
+    const parsed: unknown = JSON.parse(text)
+    if (typeof parsed !== "object" || parsed === null || typeof (parsed as ErrorJson).code !== "string") {
+        throw new Error(`the engine's failure isn't an error: ${text}`)
+    }
+    return parsed as ErrorJson
+}
+
+// What the player reads: the catalogue's title (this build's words, else the engine's), and the detail
+function headline(error: ErrorJson, entry: Entry | undefined): string {
+    const title = entry?.title ?? error.title
+    return error.detail ? `${title}: ${error.detail}` : title
 }
 
 /** The UI's only line to the engine: intents out, engine messages in. */

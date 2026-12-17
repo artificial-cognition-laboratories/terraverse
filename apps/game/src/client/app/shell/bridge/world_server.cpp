@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "world_server.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/server/app/mods/sidecar/ledger.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
@@ -28,11 +30,11 @@ WorldServer::WorldServer(Opts o) : m_game(std::move(o.game)) {}
 void WorldServer::make(const std::string &world, const std::vector<std::string> &mods) const
 {
 	if (!fs::PathExists(m_game + MANIFEST))
-		throw Refused("The game's own mods aren't here to start a world from (bun run stage).");
+		err::fail(shell::errors::GameModsMissing);
 	const std::string dir = world + DIR_DELIM "server";
 	if (!fs::CreateAllDirs(dir) || !fs::CopyDir(m_game + DIR_DELIM ".terra", dir + DIR_DELIM ".terra") ||
 			!fs::CopyFileContents(m_game + DIR_DELIM "server.config.ts", dir + DIR_DELIM "server.config.ts"))
-		throw Refused("Couldn't write the world's server folder at " + dir + ".");
+		err::fail(shell::errors::FileUnwritable, { .detail = dir });
 
 	Json::Value pkg(Json::objectValue);
 	pkg["name"] = "world";
@@ -44,7 +46,7 @@ void WorldServer::make(const std::string &world, const std::vector<std::string> 
 	pkg["dependencies"] = pinned(readJson(m_game + MANIFEST, "the game's own mods"));
 	writeJson(dir + PACKAGE, pkg);
 	if (!fs::safeWriteToFile(dir + DIR_DELIM "tsconfig.json", "{\n    \"extends\": \"./.terra/types/root.json\"\n}\n"))
-		throw Refused("Couldn't write the world's server folder at " + dir + ".");
+		err::fail(shell::errors::FileUnwritable, { .detail = dir });
 	if (mods.empty())
 		return; // the game's mods, already prepared: nothing to fetch, so it works offline
 	std::vector<std::string> args{ "install" };
@@ -63,7 +65,7 @@ Json::Value WorldServer::mods(const std::string &world) const
 	try {
 		blocks = sidecar::Ledger({ .world = world }).read();
 	} catch (const sidecar::Error &e) {
-		throw Refused(e.what());
+		err::fail(shell::errors::WorldModsUnreadable, { .detail = e.what(), .cause = std::current_exception() });
 	}
 
 	Json::Value out(Json::objectValue);
@@ -87,7 +89,7 @@ Json::Value WorldServer::mods(const std::string &world) const
 Json::Value WorldServer::add(const std::string &world, const std::vector<std::string> &mods) const
 {
 	if (mods.empty())
-		throw Refused("Name a mod to add.");
+		err::fail(shell::errors::NameAMod);
 	if (folder(world).empty()) {
 		make(world, mods); // a world from before its own folder: it gets one now
 		return this->mods(world);
@@ -109,11 +111,11 @@ Json::Value WorldServer::remove(const std::string &world, const std::string &nam
 			continue;
 		found = true;
 		if (!m["blocks"].empty())
-			throw Refused(name + " has put " + std::to_string(m["blocks"].size()) +
-					" kinds of block in this world: taking it out would leave them as unknown blocks.");
+			err::fail(shell::errors::ModHasBlocks, { .detail = name + " has put " + std::to_string(m["blocks"].size()) +
+					" kinds of block in this world: taking it out would leave them as unknown blocks." });
 	}
 	if (!found)
-		throw Refused(name + " isn't in this world.");
+		err::fail(shell::errors::ModNotInWorld, { .detail = name });
 	if (folder(world).empty())
 		make(world, {});
 	const std::string dir = folder(world);
@@ -148,15 +150,15 @@ void WorldServer::terra(const std::string &dir, const std::vector<std::string> &
 	static const std::regex spec("^@[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*(@[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?)?$");
 	for (const std::string &a : args)
 		if (a.rfind("@", 0) == 0 && !std::regex_match(a, spec))
-			throw Refused("\"" + a + "\" isn't a mod (@scope/name, or @scope/name@1.2.3)");
+			err::fail(shell::errors::BadModName, { .detail = a });
 	sidecar::Terra::Ran ran{ 0, "" };
 	try {
 		ran = sidecar::Terra::locate().run(args, dir);
 	} catch (const sidecar::Error &e) {
-		throw Refused("Couldn't " + doing + ": " + e.what());
+		err::fail(shell::errors::TerraMissing, { .detail = doing + ": " + e.what(), .cause = std::current_exception() });
 	}
 	if (ran.code != 0)
-		throw Refused("Couldn't " + doing + ": " + reason(ran.output));
+		err::fail(shell::errors::TerraFailed, { .detail = doing + ": " + reason(ran.output) });
 }
 
 namespace {
@@ -165,13 +167,13 @@ Json::Value readJson(const std::string &path, const std::string &what)
 {
 	std::string text;
 	if (!fs::ReadFile(path, text))
-		throw Refused("Couldn't read " + what + " (" + path + ").");
+		err::fail(shell::errors::FileUnreadable, { .detail = what + " (" + path + ")" });
 	Json::Value data;
 	Json::CharReaderBuilder reader;
 	std::string errors;
 	std::istringstream in(text);
 	if (!Json::parseFromStream(reader, in, &data, &errors) || !data.isObject())
-		throw Refused(what + " is unreadable: " + errors);
+		err::fail(shell::errors::FileUnreadable, { .detail = what + " is unreadable: " + errors });
 	return data;
 }
 
@@ -180,7 +182,7 @@ void writeJson(const std::string &path, const Json::Value &value)
 	Json::StreamWriterBuilder out;
 	out["indentation"] = "    ";
 	if (!fs::safeWriteToFile(path, Json::writeString(out, value) + "\n"))
-		throw Refused("Couldn't write " + path + ".");
+		err::fail(shell::errors::FileUnwritable, { .detail = path });
 }
 
 // each mod of a manifest at its exact version, as package.json dependencies
@@ -189,7 +191,7 @@ Json::Value pinned(const Json::Value &manifest)
 	Json::Value deps(Json::objectValue);
 	for (const Json::Value &mod : manifest["mods"]) {
 		if (!mod["name"].isString() || !mod["version"].isString())
-			throw Refused("A prepared mod is missing its name or version.");
+			err::fail(shell::errors::PreparedModBroken);
 		deps[mod["name"].asString()] = mod["version"].asString();
 	}
 	return deps;

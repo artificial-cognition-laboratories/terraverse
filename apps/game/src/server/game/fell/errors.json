@@ -1,0 +1,35 @@
+{
+	"namespace": "fell",
+	"NEED_AXE": {
+		"code": "TERRA-FELL-001",
+		"title": "Hold an axe, and aim at a tree's trunk",
+		"description": "A tree is felled by chopping its trunk with an axe.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"CHOP_FROM_SIDE": {
+		"code": "TERRA-FELL-002",
+		"title": "Chop a trunk from its side",
+		"description": "An axe bites into a trunk from beside it, not from above or below.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"NOT_STANDING_TREE": {
+		"code": "TERRA-FELL-003",
+		"title": "That wood isn't a standing tree's",
+		"description": "Only a growing tree can be chopped down; placed wood is broken like any block.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"NOTHING_LEFT": {
+		"code": "TERRA-FELL-004",
+		"title": "Nothing of the trunk's left there to chop",
+		"description": "That side is cut through already. Chop another side.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	}
+}

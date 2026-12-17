@@ -34,7 +34,7 @@ public:
 	void remove(const std::string &name);
 	// The description of each one a tab shows ("world", "body"), by name
 	Json::Value describe(const std::string &tab) const;
-	// A control used, from the page: { name, control, value }. Refused: no such one.
+	// A control used, from the page: { name, control, value }. refused: no such one.
 	void act(const Json::Value &intent);
 
 private:

@@ -53,7 +53,7 @@ public:
 	// the form of what they hold, where they reach; told why not where it can't be.
 	std::optional<Snap> take(Server *server, PlayerSAO *who, const Json::Value &payload);
 	// A tool of the form `tool` swung at the trunk at `node`, on its side `face` (outward), at its sixteenth `aim`: a bite taken, and
-	// the tree, if what's left no longer holds it up. Throws workshop::Refused, with why, where it can't be.
+	// the tree, if what's left no longer holds it up. Fails with one of fell's errors.json, saying why, where it can't be.
 	std::optional<Snap> chop(Server *server, const std::string &tool, v3s16 node, v3s16 face, v3s16 aim);
 
 private:

@@ -6,6 +6,8 @@
 // figure of every sample, one fact a line.
 
 #include "src/client/app/shell/host/memory.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "library/trace/marks.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
@@ -49,7 +51,7 @@ namespace memory {
 std::string write(const std::string &dir, const std::vector<Memory::Sample> &samples)
 {
 	if (samples.empty())
-		throw Refused("No memory samples yet: the first comes a second after the game starts.");
+		err::fail(shell::errors::NoMemorySamples);
 	const std::string path = dir + DIR_DELIM "memory-" + std::to_string(std::time(nullptr));
 	if (!fs::CreateAllDirs(path))
 		throw BaseException("memory: could not create " + path);

@@ -108,6 +108,7 @@ Our folders in `apps/game/src/`:
 | `library/movement` | How a body moves under its own power: `mover`, `walk`, `reach`, its limbs. Decides; sees only the figure, physics and `library/base` |
 | `library/figure` | How the body looks doing what movement decided: pose, the catalogue of recorded strides and moves (the motion store, `assets/motion`: each a role with variants), bones. Sees only itself and `library/base` |
 | `library/base` | Irrlicht's vector and box types as the engine names them (`v3f`, `aabb3f`): what every library may use |
+| `library/error` | Structured errors: `err::fail`/`make`/`wrap`, `err::Result`, an entry from an area's `errors.json` (`bun gen:errors`); every library may use it |
 | `piece/`, `workshop/` | Machines: parts and joints, compiled into physics |
 | `orbit/` | Flight under a planet's gravity and air |
 | `fluid/`, `weather/` | Atmosphere layer on a sphere, and live weather |
@@ -188,7 +189,7 @@ folders; where they reach into engine files, change those files as the design ne
 - Stock Luanti peers are refused. **Bump the protocol** (`network/networkprotocol.cpp`) whenever
   it changes, so mismatches fail cleanly.
 - The non-shell build isn't a supported target. Irrlicht here has **no `irr::` namespace**.
-- CEF needs C++20: shell sources are compiled `-std=c++20`, set on the target.
+- The whole engine builds as C++20 (`CMAKE_CXX_STANDARD`), which CEF needs too.
 
 ## Core mechanics
 
@@ -286,7 +287,8 @@ Each file in `shell/` owns one concern.
 
 **The bridge.** `interface/src/bridge/types.ts` is the source of truth; **change both sides together.**
 - Intents (page → engine) are verbs registered with `shell.on`. An unanswered intent fails
-  loudly. Verbs throw `Refused("…")` for an expected no.
+  loudly. Verbs `err::fail(shell::errors::…)` for a no with a reason (`shell/errors.json`); the page gets its JSON and
+  shows the catalogue's title by code (`interface/src/errors`).
 - Slow verbs use `shell.onAsync`: a worker thread, so they must be pure.
 - Messages (engine → page) carry a `kind`, so never name a payload field `kind`.
 - The engine talks to the page with `Server::setUi(player, key, value)`, and answers its events
@@ -318,6 +320,7 @@ bun dev:terragen        # the terragen lab: its knobs beside the planetarium, th
 bun dev:floragen        # the floragen lab: a plant's genes and site, its neighbours to step through, its spread over places; ★ keeps it in flora/lab/candidates.json
 bun dev:faunagen        # the faunagen lab: a creature's genes and coat, walked at a share of its top speed over flat, slopes, steps or rough; its neighbours walking beside it; ★ keeps it in fauna/lab/candidates.json
 bun gen:tuning          # each library's tuning.gen.h (and tuning.json in its one form) from its tuning.json; bun check fails if stale
+bun gen:errors          # each errors.json's errors.gen.h, and the UI's catalogues (interface/src/errors); refuses a code used twice; bun check fails if stale
 bun run build           # engine + production UI
 bash apps/game/scripts/build.sh -j8              # engine only, waits its turn if another build is running (after cmake -S . -B .output/build -DRUN_IN_PLACE=TRUE)
 bun run stage           # refresh resources in the runtime tree
@@ -382,7 +385,8 @@ failure states that move code up it, and the invariants. Read it before writing 
 full to new code; code being worked on climbs as it's touched; stable code waits. Offenders you
 find are raised in your response, first. Below is how it's spelled here.
 
-Here, specifically: expected refusals are `Refused` and `WorldCodeError`, shown to the player;
+Here, specifically: every failure a person sees is an entry in its area's `errors.json` (`library/error`), `expected` when
+they caused it, shown to them by its title;
 the seams are the bridge, file I/O, world settings, the wire and inventory slots; unwired things
 also say so in the UI (a Notice).
 
@@ -401,7 +405,7 @@ written for grep. Read those when asked about a snapshot.
 
 ### C++
 
-The file limit is **~400 lines** of `.cpp`. The engine builds as C++17 (the shell as C++20).
+The file limit is **~400 lines** of `.cpp`. The engine builds as C++20.
 
 | Rung | Spelled |
 |---|---|
@@ -437,10 +441,8 @@ swapped or optional); a child is handed its siblings as references through `Opts
 them. A reference or raw pointer never owns.
 
 Opts are built with **designated initializers** (`{.ground = ground}`), so the wiring names both
-sides. They're C++20: GCC accepts them in our C++17 files, but MSVC refuses them below
-`/std:c++20`, so the Windows build breaks. Moving the engine to C++20 is the first step of this
-standard; until it lands, new `Opts` are written as above only where the file already
-builds as C++20 (the shell), and elsewhere positionally with each field named in a comment.
+sides. They're C++20, which the whole engine now builds as, so new `Opts` are written this way
+everywhere; older positional call sites climb as they're touched.
 
 Failure states only C++ has:
 
@@ -456,6 +458,51 @@ Failure states only C++ has:
 | `reinterpret_cast`, or a `static_cast` quieting a mismatch | Fix whichever shape is wrong |
 | A `switch` on a kind repeated across files | A `constexpr` table indexed by an `enum class` |
 | A header including what only its `.cpp` needs | Move the include down; forward-declare; pimpl if the private side is heavy |
+| A destructor, copy or move written by hand | Rule of zero: members that manage themselves (`unique_ptr`, `vector`), so none is written. A hand-written one is a member that should own something |
+| Something that isn't changed, not marked `const` (a parameter, a local, a method that reads) | `const`. It's C++'s `readonly`, and the compiler holds it |
+| A big value passed by copy, or a small one by `const &` | Small (numbers, `v3f`, handles) by value, big by `const &`; return by value, which moves |
+| Members in a different order from the initializer list | The declaration order is the build order whatever the list says (`-Wreorder`): make them agree |
+
+**Plain data is a rung too.** A `struct` of public fields with no verbs (a world code, a pose, a
+species) is a value, like a value function: it stays a struct, never wrapped in a class to look
+like a leaf. Designated initializers name its fields in declaration order, and a field left out
+takes its default silently, so give every field one (references, which can't be left out, are
+the exception).
+
+**Hot paths are data, not nouns.** What there are millions of (blocks, cells, particles, a
+mesh's vertices) is never one object each: one leaf owns them as flat arrays of plain structs,
+and its verbs work on a whole range at once. The ladder shapes systems; inside a system's hot
+loop, data is laid out for the loop (terragen's grid, the matter's sparse state).
+
+**Errors, by where they happen.** Throwing is for seams and start-up; a hot loop or a worker
+thread never relies on it.
+
+| Where | How it fails |
+|---|---|
+| A seam or start-up: files, the wire, settings, world codes, a boot root | `err::fail(entry)` (`library/error`), caught where a person is told; `err::make` for one returned |
+| An expected outcome inside: a refusal, "can't place here", not found | Return it: `std::optional`, or a result struct the caller must read (`[[nodiscard]]`) |
+| A bug: an invariant that can't be false, in any code | An assertion that crashes with its message and a backtrace (`crash.h`), never a throw to be caught |
+| A worker thread's job | Caught at the thread's edge (`err::wrap`) and handed to whoever owns the work, as a value (`err::Result<T>`). An exception never escapes a thread (it ends the process with no message) or waits unread in a future |
+
+**Lifetimes.** A reference, pointer, `std::string_view`, `std::span` or iterator is borrowed: it
+compiles whatever it outlives, and crashes later when what it points at is gone or moved. The tree
+makes most borrows safe (a child borrows a sibling built before it, destroyed after it). The rest
+are the dangerous ones:
+
+| You see | Move |
+|---|---|
+| A `[&]` lambda, or one holding `this`, stored, queued or handed to another thread | Capture by value what the job needs, or hold it by `shared_ptr` the job owns. `[&]` only for a lambda run before the call returns |
+| A `string_view`, `span` or iterator kept in a member, or past a change to its container | Keep the value, or an index. A view lives only as long as the call it was passed to |
+| A reference returned to a local or a temporary | Return by value |
+| A pointer into a `vector` kept while it may grow | An index, or a container that doesn't move (`deque`, a pool) |
+
+**Threads.** A thread belongs to the noun that starts it: started by its constructor or a verb,
+stopped and joined by its destructor, never detached. What crosses threads is either immutable
+(built, then only read: a world code, a catalogue, a baked table) or passed as a message (a job
+in, a result out, through a queue the owner holds). Data written by one thread and read by another
+without either is a bug, even when it seems to work. A lock guards one noun's own state, inside
+its verbs; it's never held across a call into another noun. Each system's threads, and what they
+share, are written in its door.
 
 **Luanti's code** is legacy: god classes (`Game` in `client/game.cpp`, `Server`, `Client`),
 globals, positional parameters. Its size alone is never a reason to refactor it. Touching it is:

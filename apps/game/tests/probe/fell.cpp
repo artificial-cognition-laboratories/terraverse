@@ -2,6 +2,7 @@
 // chopped from one side with an axe as a player's swings chop it: it must snap partway through, not before the
 // first swing nor after the last of its trunk; fall as a machine with its crown, its stump left standing and its
 // crown gone from where it stood; go over on its hinge, lie still soon, and stay as it lies (sprint 156).
+#include "library/error/error.h"
 #include "tests/probe/probe.h"
 #include "tests/unit/cpu_time.h"
 
@@ -298,7 +299,7 @@ void fellProbe(Context &c)
 								if ((snap = fell.chops.chop(c.server(), "axe", at, face, aim)))
 									break;
 							}
-						} catch (const workshop::Refused &) {
+						} catch (const err::Error &) {
 						}
 					}
 				}

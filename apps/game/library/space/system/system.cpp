@@ -3,6 +3,8 @@
 
 #include "library/space/system/system.h"
 #include "library/space/system/star.h"
+#include "library/space/system/errors.gen.h"
+#include "library/error/error.h"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -217,7 +219,7 @@ SystemSpec SystemSpec::read(const std::vector<uint8_t> &b)
 	size_t at = 0;
 	const auto byte = [&]() -> uint8_t {
 		if (at >= b.size())
-			throw CodeError("This world code's system is damaged.");
+			err::fail(space::errors::SystemDamaged);
 		return b[at++];
 	};
 	const auto word = [&]() { const int lo = byte(); return (int16_t)(uint16_t)(lo | byte() << 8); };
@@ -229,7 +231,7 @@ SystemSpec SystemSpec::read(const std::vector<uint8_t> &b)
 	SystemSpec s;
 	const size_t count = byte();
 	if (count > MOST_BODIES)
-		throw CodeError("This world code's system has too many bodies.");
+		err::fail(space::errors::TooManyBodies);
 	for (size_t i = 0; i < count; i++) {
 		SystemBody o;
 		o.id = text();
@@ -248,7 +250,7 @@ SystemSpec SystemSpec::read(const std::vector<uint8_t> &b)
 		c.life = flags & 1;
 		const uint8_t spin = flags >> 3;
 		if (spin >= (uint8_t)Spin::Count)
-			throw CodeError("This world code names a spin this game doesn't have.");
+			err::fail(space::errors::UnknownSpin);
 		c.spin = (Spin)spin;
 		o.playable = flags & 2;
 		c.orbit = c.parent < 0 ? logged(ratio(5, 100), toFix(100)) : logged(ratio(150, 100), toFix(200));
@@ -269,7 +271,7 @@ SystemSpec SystemSpec::read(const std::vector<uint8_t> &b)
 		s.bodies.push_back(std::move(o));
 	}
 	if (at != b.size())
-		throw CodeError("This world code's system is damaged.");
+		err::fail(space::errors::SystemDamaged);
 	return s;
 }
 

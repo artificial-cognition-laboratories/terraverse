@@ -16,12 +16,6 @@
 */
 namespace terragen {
 
-// A world code that can't be read. The message is meant for the player.
-struct CodeError : std::runtime_error
-{
-	using std::runtime_error::runtime_error;
-};
-
 struct Star
 {
 	const char *id;

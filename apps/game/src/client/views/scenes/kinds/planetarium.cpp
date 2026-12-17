@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/scenes/kinds/planetarium.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/views/planetarium/framing.h"
 #include "library/trace/trace.h"
 #include "src/shared/base/exceptions.h"
@@ -36,14 +38,14 @@ using View = planetarium::Planetarium;
 static const char *const VERBS[] = { "planetarium.show", "planetarium.hide", "planetarium.focus", "planetarium.markers",
 	"planetarium.viewport", "planetarium.fly", "planetarium.frame", "planetarium.layer", "planetarium.time", "planetarium.seams", "planetarium.scene", "planetarium.orbits" };
 
-// a finite number field, or none if it's absent; Refused if it's anything else
+// a finite number field, or none if it's absent; BadIntent if it's anything else
 static std::optional<double> number(const Json::Value &v, const char *name)
 {
 	if (!v.isMember(name))
 		return std::nullopt;
 	const Json::Value &f = v[name];
 	if (!f.isNumeric() || !std::isfinite(f.asDouble()))
-		throw Refused(std::string("planetarium: '") + name + "' must be a number");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("planetarium: '") + name + "' must be a number" });
 	return f.asDouble();
 }
 
@@ -51,22 +53,22 @@ static double needed(const Json::Value &v, const char *name)
 {
 	const std::optional<double> n = number(v, name);
 	if (!n)
-		throw Refused(std::string("planetarium: needs '") + name + "'");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("planetarium: needs '") + name + "'" });
 	return *n;
 }
 
 static std::vector<MarkerLayer::Marker> markersOf(const Json::Value &list)
 {
 	if (!list.isArray())
-		throw Refused("planetarium: markers must be a list");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium: markers must be a list" });
 	std::vector<MarkerLayer::Marker> out;
 	for (const Json::Value &m : list) {
 		if (!m.isObject() || !m["colour"].isString())
-			throw Refused("planetarium: a marker is { latitude, longitude, colour: \"#rrggbb\" }");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium: a marker is { latitude, longitude, colour: \"#rrggbb\" }" });
 		unsigned r, g, b;
 		const std::string colour = m["colour"].asString();
 		if (colour.size() != 7 || std::sscanf(colour.c_str(), "#%2x%2x%2x", &r, &g, &b) != 3)
-			throw Refused("planetarium: a marker's colour is \"#rrggbb\", not '" + colour + "'");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium: a marker's colour is \"#rrggbb\", not '" + colour + "'" });
 		out.push_back({ needed(m, "latitude"), needed(m, "longitude"), video::SColor(255, r, g, b),
 				m.isMember("altitude") ? needed(m, "altitude") : 0.0 });
 	}
@@ -90,7 +92,7 @@ Planetarium::Planetarium(Opts opts) : m_opts(std::move(opts))
 	m_opts.shell.on("planetarium.seams", [this](const Json::Value &intent) { return seams(intent); });
 	m_opts.shell.on("planetarium.orbits", [this](const Json::Value &intent) {
 		if (!intent.isObject() || !intent["shown"].isBool())
-			throw Refused("planetarium.orbits takes { shown }");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.orbits takes { shown }" });
 		m_orbits = intent["shown"].asBool();
 		return Json::Value();
 	});
@@ -171,7 +173,7 @@ void Planetarium::clear()
 void Planetarium::ask(const Json::Value &body)
 {
 	if (!m_body)
-		throw Refused("planetarium.show: no planet can be shown here now");
+		err::fail(shell::errors::NotAPlanet);
 	if (shown() && body == m_asked)
 		return; // that one's on screen (or coming): kept, not made again
 	m_wanted = m_body(body);
@@ -208,7 +210,7 @@ void Planetarium::collect()
 		}
 		m_wanted.reset();
 		show(std::move(made));
-	} catch (const Refused &e) {
+	} catch (const err::Error &e) {
 		if (!wanted) {
 			start();
 			return;
@@ -225,7 +227,7 @@ void Planetarium::collect()
 	for (const auto &ask : after) {
 		try {
 			ask();
-		} catch (const Refused &e) {
+		} catch (const err::Error &e) {
 			infostream << "shell: planetarium: " << e.what() << std::endl;
 		}
 	}
@@ -341,15 +343,15 @@ void Planetarium::tellMaking()
 Json::Value Planetarium::time(const Json::Value &intent)
 {
 	if (!intent.isObject())
-		throw Refused("planetarium.time takes { running?, date? } (date: 0..1 of the year)");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.time takes { running?, date? } (date: 0..1 of the year)" });
 	if (intent.isMember("running")) {
 		if (!intent["running"].isBool())
-			throw Refused("planetarium.time: 'running' is true or false");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.time: 'running' is true or false" });
 		m_clock.running = intent["running"].asBool();
 	}
 	if (const std::optional<double> date = number(intent, "date")) {
 		if (*date < 0 || *date > 1)
-			throw Refused("planetarium.time: 'date' is 0 to 1, through the year");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.time: 'date' is 0 to 1, through the year" });
 		m_clock.date = *date;
 	}
 	for (View *p : { m_current.get(), m_next.get() })
@@ -431,15 +433,15 @@ Json::Value Planetarium::scene(const Json::Value &intent)
 {
 	static const std::map<std::string, Shot> SHOTS{ { "home", Shot::Home }, { "play", Shot::Play } };
 	if (!intent.isObject() || !(intent["shot"].isNull() || intent["shot"].isString()))
-		throw Refused("planetarium.scene takes { shot: \"home\" | \"play\" | null, seconds }");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.scene takes { shot: \"home\" | \"play\" | null, seconds }" });
 	const double seconds = needed(intent, "seconds");
 	if (seconds <= 0 || seconds > 60)
-		throw Refused("planetarium.scene: it takes up to 60 seconds");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.scene: it takes up to 60 seconds" });
 	std::optional<Shot> shot;
 	if (intent["shot"].isString()) {
 		const auto found = SHOTS.find(intent["shot"].asString());
 		if (found == SHOTS.end())
-			throw Refused("planetarium.scene: no shot '" + intent["shot"].asString() + "'");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.scene: no shot '" + intent["shot"].asString() + "'" });
 		shot = found->second;
 	}
 	if (shot == m_scene.shot)
@@ -473,7 +475,7 @@ Json::Value Planetarium::scene(const Json::Value &intent)
 Json::Value Planetarium::seams(const Json::Value &intent)
 {
 	if (!intent.isObject() || !intent["shown"].isBool())
-		throw Refused("planetarium.seams takes { shown }");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.seams takes { shown }" });
 	m_seams = intent["shown"].asBool();
 	for (View *p : { m_current.get(), m_next.get() })
 		if (p)
@@ -564,7 +566,7 @@ void Planetarium::idle(std::optional<std::pair<double, double>> player)
 Json::Value Planetarium::show(const Json::Value &intent)
 {
 	if (!intent.isObject())
-		throw Refused("planetarium.show takes an object");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.show takes an object" });
 	if (intent.isMember("markers"))
 		m_markers = markersOf(intent["markers"]);
 	if (intent.isMember("viewport"))
@@ -578,7 +580,7 @@ Json::Value Planetarium::show(const Json::Value &intent)
 Json::Value Planetarium::focus(const Json::Value &intent)
 {
 	if (!intent.isObject())
-		throw Refused("planetarium.focus takes { latitude, longitude, altitude? } or { body }");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.focus takes { latitude, longitude, altitude? } or { body }" });
 	if (waiting()) {
 		m_afterMade.push_back([this, intent] { focus(intent); });
 		return Json::Value();
@@ -586,7 +588,7 @@ Json::Value Planetarium::focus(const Json::Value &intent)
 	if (intent.isMember("body")) {
 		// another body of the system, by its id
 		if (!intent["body"].isString())
-			throw Refused("planetarium.focus: 'body' is a body's id");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.focus: 'body' is a body's id" });
 		for (View *p : { m_current.get(), m_next.get() })
 			if (p)
 				p->focusBody(bodyIndex(*p, intent["body"]));
@@ -603,36 +605,36 @@ Json::Value Planetarium::focus(const Json::Value &intent)
 size_t Planetarium::bodyIndex(const View &p, const Json::Value &id) const
 {
 	if (!id.isString())
-		throw Refused("planetarium: a body is named by its id");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium: a body is named by its id" });
 	if (id.asString() == "star")
 		return p.star();
 	const auto &bodies = p.system().spec().bodies;
 	for (size_t i = 0; i < bodies.size(); i++)
 		if (bodies[i].id == id.asString())
 			return i;
-	throw Refused("planetarium: no body '" + id.asString() + "' in this system");
+	err::fail(shell::errors::BadIntent, { .detail = "planetarium: no body '" + id.asString() + "' in this system" });
 }
 
 Json::Value Planetarium::fly(const Json::Value &intent)
 {
 	if (!intent.isObject())
-		throw Refused("planetarium.fly takes { body?, latitude?, longitude?, altitude? or radii?, seconds }");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.fly takes { body?, latitude?, longitude?, altitude? or radii?, seconds }" });
 	if (waiting()) {
 		m_afterMade.push_back([this, intent] { fly(intent); });
 		return Json::Value();
 	}
 	const double seconds = needed(intent, "seconds");
 	if (seconds < 0 || seconds > 60)
-		throw Refused("planetarium.fly: a flight takes 0 to 60 seconds");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.fly: a flight takes 0 to 60 seconds" });
 	const std::optional<double> lat = number(intent, "latitude"), lon = number(intent, "longitude"),
 			altitude = number(intent, "altitude"), radii = number(intent, "radii");
 	if (altitude && radii)
-		throw Refused("planetarium.fly: an altitude or radii, not both");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.fly: an altitude or radii, not both" });
 	const bool lit = intent["lit"].isBool() && intent["lit"].asBool();
 	if (lit && lat)
-		throw Refused("planetarium.fly: lit, or a place, not both");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.fly: lit, or a place, not both" });
 	if (lat.has_value() != lon.has_value())
-		throw Refused("planetarium.fly: a place is a latitude and a longitude");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.fly: a place is a latitude and a longitude" });
 	for (View *p : { m_current.get(), m_next.get() })
 		if (p) {
 			const size_t body = intent.isMember("body") ? bodyIndex(*p, intent["body"]) : p->target();
@@ -645,43 +647,43 @@ Json::Value Planetarium::fly(const Json::Value &intent)
 Json::Value Planetarium::layer(const Json::Value &intent)
 {
 	if (!intent.isObject())
-		throw Refused("planetarium.layer takes { overlay, date?, explored? }, { width, height, rgba } (the weather: base64 RGBA, the preview's layout), { inside: true } or { none: true }");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer takes { overlay, date?, explored? }, { width, height, rgba } (the weather: base64 RGBA, the preview's layout), { inside: true } or { none: true }" });
 	const bool inside = intent.isMember("inside");
 	if (inside && !(intent["inside"].isBool() && intent["inside"].asBool()))
-		throw Refused("planetarium.layer: 'inside' is true or absent");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer: 'inside' is true or absent" });
 	std::optional<View::Layer> layer;
 	if (!inside && !intent.isMember("none") && intent.isMember("rgba")) {
 		const double w = needed(intent, "width"), h = needed(intent, "height");
 		if (w < 1 || h < 1 || w > 4096 || h > 4096 || w != std::floor(w) || h != std::floor(h))
-			throw Refused("planetarium.layer: a size is 1 to 4096 whole pixels");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer: a size is 1 to 4096 whole pixels" });
 		if (!intent["rgba"].isString() || !base64_is_valid(intent["rgba"].asString()))
-			throw Refused("planetarium.layer: 'rgba' is base64");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer: 'rgba' is base64" });
 		const std::string bytes = base64_decode(intent["rgba"].asString());
 		if (bytes.size() != (size_t)w * h * 4)
-			throw Refused("planetarium.layer: " + std::to_string(bytes.size()) + " bytes for a " + std::to_string((int)w) + "×" +
-					std::to_string((int)h) + " image");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer: " + std::to_string(bytes.size()) + " bytes for a " + std::to_string((int)w) + "×" +
+					std::to_string((int)h) + " image" });
 		layer = View::Layer{ planetarium::Overlay::Biomes,
 			std::make_shared<const planetarium::Painter::Opts::Image>(planetarium::Painter::Opts::Image{ (u32)w, (u32)h, std::vector<u8>(bytes.begin(), bytes.end()) }) };
 	} else if (!inside && !intent.isMember("none")) {
 		if (!intent["overlay"].isString())
-			throw Refused("planetarium.layer: 'overlay' is an overlay's name");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer: 'overlay' is an overlay's name" });
 		const std::optional<planetarium::Overlay> overlay = planetarium::overlayNamed(intent["overlay"].asString());
 		if (!overlay)
-			throw Refused("planetarium.layer: no overlay '" + intent["overlay"].asString() + "' is painted on the land");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer: no overlay '" + intent["overlay"].asString() + "' is painted on the land" });
 		layer = View::Layer{ *overlay, nullptr, number(intent, "date"), std::nullopt, 0 };
 		if (layer->date && (*layer->date < 0 || *layer->date >= 1))
-			throw Refused("planetarium.layer: 'date' is 0 to 1, through the year");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer: 'date' is 0 to 1, through the year" });
 		if (intent.isMember("explored")) {
 			// survival: what the player's seen (server/player.cpp's mask, a bit a cell)
 			const Json::Value &e = intent["explored"];
 			if (!e.isObject() || !e["grid"].isUInt() || e["grid"].asUInt() < 1 || e["grid"].asUInt() > 4096 ||
 					!e["mask"].isString() || !base64_is_valid(e["mask"].asString()))
-				throw Refused("planetarium.layer: 'explored' is { grid, mask } (base64, a bit a cell)");
+				err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer: 'explored' is { grid, mask } (base64, a bit a cell)" });
 			const std::string bytes = base64_decode(e["mask"].asString());
 			const u32 grid = e["grid"].asUInt();
 			if (bytes.size() * 8 != (size_t)grid * grid)
-				throw Refused("planetarium.layer: an explored mask of " + std::to_string(bytes.size()) + " bytes isn't a " +
-						std::to_string(grid) + "² grid");
+				err::fail(shell::errors::BadIntent, { .detail = "planetarium.layer: an explored mask of " + std::to_string(bytes.size()) + " bytes isn't a " +
+						std::to_string(grid) + "² grid" });
 			layer->explored = std::vector<u8>(bytes.begin(), bytes.end());
 			layer->grid = grid;
 		}
@@ -699,12 +701,12 @@ Json::Value Planetarium::layer(const Json::Value &intent)
 Json::Value Planetarium::frame(const Json::Value &intent)
 {
 	if (!intent.isObject())
-		throw Refused("planetarium.frame takes { left?, right?, top?, bottom? } (page pixels the page covers)");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.frame takes { left?, right?, top?, bottom? } (page pixels the page covers)" });
 	Insets in;
 	for (auto [name, field] : { std::pair{ "left", &in.left }, { "right", &in.right }, { "top", &in.top }, { "bottom", &in.bottom } }) {
 		const std::optional<double> v = number(intent, name);
 		if (v && *v < 0)
-			throw Refused(std::string("planetarium.frame: '") + name + "' can't be negative");
+			err::fail(shell::errors::BadIntent, { .detail = std::string("planetarium.frame: '") + name + "' can't be negative" });
 		*field = v.value_or(0); // an edge not given: the page covers none of it
 	}
 	m_insets = in;
@@ -714,7 +716,7 @@ Json::Value Planetarium::frame(const Json::Value &intent)
 Json::Value Planetarium::markers(const Json::Value &intent)
 {
 	if (!intent.isObject())
-		throw Refused("planetarium.markers takes { markers }");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.markers takes { markers }" });
 	m_markers = markersOf(intent["markers"]);
 	for (View *p : { m_current.get(), m_next.get() })
 		if (p)
@@ -725,16 +727,16 @@ Json::Value Planetarium::markers(const Json::Value &intent)
 Json::Value Planetarium::viewport(const Json::Value &intent)
 {
 	if (!intent.isObject())
-		throw Refused("planetarium.viewport takes { x, y, width, height } (page pixels), or { whole: true }");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.viewport takes { x, y, width, height } (page pixels), or { whole: true }" });
 	if (intent.isMember("whole")) {
 		if (!intent["whole"].isBool() || !intent["whole"].asBool())
-			throw Refused("planetarium.viewport: 'whole' is true or absent");
+			err::fail(shell::errors::BadIntent, { .detail = "planetarium.viewport: 'whole' is true or absent" });
 		m_view.reset(); // the whole window
 		return Json::Value();
 	}
 	const Rect r{ needed(intent, "x"), needed(intent, "y"), needed(intent, "width"), needed(intent, "height") };
 	if (r.width <= 0 || r.height <= 0)
-		throw Refused("planetarium.viewport: an empty rectangle");
+		err::fail(shell::errors::BadIntent, { .detail = "planetarium.viewport: an empty rectangle" });
 	m_view = r;
 	return Json::Value();
 }

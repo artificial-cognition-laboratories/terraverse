@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "library/error/error.h"
 #include "tests/unit/test.h"
 
 #include "src/client/app/shell/lab/knobs.h"
@@ -75,9 +76,9 @@ void TestLab::testSetAndRefuse()
 	UASSERT(knobs->shown()->water.river_to == toFix(8));
 	UASSERT(std::string(knobs->set("detail.slope", "0.9")) == "world");
 	UASSERT(knobs->shown()->detail.slope == ratio(9, 10));
-	EXCEPTION_CHECK(shell::Refused, knobs->set("water.nothing", "1"));
-	EXCEPTION_CHECK(shell::Refused, knobs->set("water.river_to", "eight"));
-	EXCEPTION_CHECK(shell::Refused, knobs->set("water.river_to", "100")); // past its max
+	EXCEPTION_CHECK(err::Error, knobs->set("water.nothing", "1"));
+	EXCEPTION_CHECK(err::Error, knobs->set("water.river_to", "eight"));
+	EXCEPTION_CHECK(err::Error, knobs->set("water.river_to", "100")); // past its max
 	UASSERT(knobs->shown()->water.river_to == toFix(8)); // refused: nothing changed
 	// the world made of it is kept apart from the shipped one's
 	const terragen::WorldCode tuned = terragen::WorldCode::decode("TF28.dGVycmE", knobs->shown());

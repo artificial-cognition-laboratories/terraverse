@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/wiki.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/bridge/scene_rect.h"
 #include "src/client/app/shell/host/shell.h"
@@ -25,7 +27,7 @@ static const size_t MOST_SANDBOXES = 8; // a page shows one or two; more is a le
 static double number(const Json::Value &v, const char *field)
 {
 	if (!v[field].isNumeric())
-		throw Refused(std::string("missing number '") + field + "'");
+		err::fail(shell::errors::BadIntent, { .detail = std::string("missing number '") + field + "'" });
 	return v[field].asDouble();
 }
 
@@ -100,7 +102,7 @@ Wiki::Wiki(Shell &shell, const figure::Library &motion) : m_shell(shell), m_moti
 	});
 	m_shell.on("relief.set", [this](const Json::Value &intent) {
 		if (!m_relief)
-			throw Refused("no time-lapse is playing");
+			err::fail(shell::errors::NothingPlaying, { .detail = "a time-lapse" });
 		m_relief->lens = intent["lens"].asString();
 		m_relief->speed = number(intent, "speed");
 		m_relief->running = intent["running"].asBool();
@@ -109,14 +111,14 @@ Wiki::Wiki(Shell &shell, const figure::Library &motion) : m_shell(shell), m_moti
 	});
 	m_shell.on("relief.restart", [this](const Json::Value &) {
 		if (!m_relief)
-			throw Refused("no time-lapse is playing");
+			err::fail(shell::errors::NothingPlaying, { .detail = "a time-lapse" });
 		m_relief->at = 0;
 		m_relief->touch();
 		return Json::Value();
 	});
 	m_shell.on("relief.state", [this](const Json::Value &) {
 		if (!m_relief)
-			throw Refused("no time-lapse is playing");
+			err::fail(shell::errors::NothingPlaying, { .detail = "a time-lapse" });
 		return m_relief->state();
 	});
 	m_shell.on("flora.show", [this](const Json::Value &intent) {
@@ -138,7 +140,7 @@ Wiki::Wiki(Shell &shell, const figure::Library &motion) : m_shell(shell), m_moti
 	});
 	m_shell.on("flora.set", [this](const Json::Value &intent) {
 		if (!m_flora)
-			throw Refused("no plant is showing");
+			err::fail(shell::errors::NothingPlaying, { .detail = "a plant" });
 		// (the camera steps back only when the plant's another size: the wheel's zoom holds while a slider's nudged)
 		const float before = m_flora->distance();
 		m_flora->set(intent);
@@ -171,24 +173,24 @@ Wiki::Wiki(Shell &shell, const figure::Library &motion) : m_shell(shell), m_moti
 			m_course_at = porting::getTimeMs();
 			return Json::Value();
 		}
-		throw Refused("no such move: " + id);
+		err::fail(shell::errors::BadIntent, { .detail = "no such move: " + id });
 	});
 	m_shell.on("moves.set", [this](const Json::Value &intent) {
 		if (!m_course)
-			throw Refused("no move is playing");
+			err::fail(shell::errors::NothingPlaying, { .detail = "a move" });
 		m_course->speed = number(intent, "speed");
 		m_course->running = intent["running"].asBool();
 		return Json::Value();
 	});
 	m_shell.on("moves.restart", [this](const Json::Value &) {
 		if (!m_course)
-			throw Refused("no move is playing");
+			err::fail(shell::errors::NothingPlaying, { .detail = "a move" });
 		m_course->restart();
 		return Json::Value();
 	});
 	m_shell.on("moves.state", [this](const Json::Value &) {
 		if (!m_course)
-			throw Refused("no move is playing");
+			err::fail(shell::errors::NothingPlaying, { .detail = "a move" });
 		return m_course->state();
 	});
 	m_underlay = m_shell.underlays().add([this](video::IVideoDriver *driver) {
@@ -258,7 +260,7 @@ Wiki::~Wiki()
 static sandbox::Pos at(const Json::Value &v)
 {
 	if (!v.isArray() || v.size() != 3 || !v[0].isInt() || !v[1].isInt() || !v[2].isInt())
-		throw Refused("a block's position is [x, y, z]");
+		err::fail(shell::errors::BadIntent, { .detail = "a block's position is [x, y, z]" });
 	return { v[0].asInt(), v[1].asInt(), v[2].asInt() };
 }
 
@@ -267,7 +269,7 @@ const Json::Value &Wiki::moves(const std::string &kind)
 	static const std::map<std::string, std::string> FILES = { { "movement", "moves.json" }, { "vehicles", "vehicles.json" }, { "ground", "ground.json" } };
 	const auto file = FILES.find(kind);
 	if (file == FILES.end())
-		throw Refused("no scenes of kind " + kind);
+		err::fail(shell::errors::BadIntent, { .detail = "no scenes of kind " + kind });
 	Json::Value &kept = m_moves[kind];
 	if (kept.isNull())
 		kept = Course::read(porting::path_share + DIR_DELIM "games" DIR_DELIM + g_settings->get("game_id") + DIR_DELIM + file->second);
@@ -293,10 +295,10 @@ const std::vector<sandbox::StageBlock> &Wiki::blocks()
 Json::Value Wiki::create(const Json::Value &intent)
 {
 	if (m_stages.size() >= MOST_SANDBOXES)
-		throw Refused("too many scenes open: drop one first");
+		err::fail(shell::errors::TooManyScenes);
 	const Json::Value &size = intent["size"];
 	if (!size.isArray() || size.size() != 3)
-		throw Refused("sandbox.create needs size: [x, y, z]");
+		err::fail(shell::errors::BadIntent, { .detail = "sandbox.create needs size: [x, y, z]" });
 	try {
 		std::vector<std::pair<std::string, double>> air;
 		for (const std::string &id : intent["air"].getMemberNames())
@@ -310,7 +312,7 @@ Json::Value Wiki::create(const Json::Value &intent)
 		out["id"] = id;
 		return out;
 	} catch (const std::runtime_error &e) { // SandboxError, MatterError
-		throw Refused(e.what());
+		err::fail(shell::errors::SandboxRefused, { .detail = e.what(), .cause = std::current_exception() });
 	}
 }
 
@@ -318,7 +320,7 @@ sandbox::Stage &Wiki::find(const Json::Value &intent)
 {
 	auto it = m_stages.find(intent["id"].asInt());
 	if (it == m_stages.end())
-		throw Refused("no such sandbox (dropped, or never made)");
+		err::fail(shell::errors::SceneGone);
 	return *it->second;
 }
 
@@ -327,11 +329,11 @@ Json::Value Wiki::step(const Json::Value &intent)
 	sandbox::Stage &s = find(intent);
 	double seconds = number(intent, "seconds");
 	if (seconds <= 0 || seconds > 3600)
-		throw Refused("a sandbox steps 0..3600 s at a time");
+		err::fail(shell::errors::BadIntent, { .detail = "a sandbox steps 0..3600 s at a time" });
 	try {
 		s.step(seconds);
 	} catch (const std::runtime_error &e) {
-		throw Refused(e.what());
+		err::fail(shell::errors::SandboxRefused, { .detail = e.what(), .cause = std::current_exception() });
 	}
 	publish(intent["id"].asInt(), s);
 	return view(s);
@@ -391,7 +393,7 @@ Json::Value Wiki::coast(const Json::Value &intent)
 	double altitude = number(intent, "altitude"), speed = number(intent, "speed"), angle = number(intent, "angle");
 	double mass = number(intent, "mass"), drag = number(intent, "drag_area"), seconds = number(intent, "seconds");
 	if (altitude < 0 || speed < 0 || mass <= 0 || drag < 0 || seconds <= 0 || seconds > 86400)
-		throw Refused("orbit.coast: altitude, speed, drag ≥ 0; mass > 0; 0 < seconds ≤ a day");
+		err::fail(shell::errors::BadIntent, { .detail = "orbit.coast: altitude, speed, drag ≥ 0; mass > 0; 0 < seconds ≤ a day" });
 	const orbit::Flight &f = m_flight;
 	double a = angle * M_PI / 180;
 	orbit::State s = f.at({ 0, 0, altitude, { speed * std::cos(a), speed * std::sin(a), 0 } });

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/social.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/httpfetch.h"
@@ -29,7 +31,7 @@ static const std::string &checked(const std::string &id)
 		ok = (i == 8 || i == 13 || i == 18 || i == 23) ? c == '-' : std::isxdigit(static_cast<unsigned char>(c));
 	}
 	if (!ok)
-		throw Refused("not a player or invite id: " + id);
+		err::fail(shell::errors::BadIntent, { .detail = "not a player or invite id: " + id });
 	return id;
 }
 
@@ -104,7 +106,7 @@ online::JoinPlan Social::join(const std::string &id, const std::string &name)
 {
 	std::optional<online::Api> as = api();
 	if (!as)
-		throw Refused("sign in to ArcLabs first");
+		err::fail(shell::errors::SignInFirst);
 	try {
 		return online::prepareJoin({
 			.api = *as,
@@ -113,7 +115,7 @@ online::JoinPlan Social::join(const std::string &id, const std::string &name)
 			.relay_only = g_settings->getBool("online_relay_only"),
 		});
 	} catch (const online::JoinRefused &e) {
-		throw Refused(e.what());
+		err::fail(shell::errors::JoinRefused, { .detail = e.what(), .cause = std::current_exception() });
 	}
 }
 
@@ -131,7 +133,7 @@ void Social::leave()
 void Social::open(bool open)
 {
 	if (m_world.empty() || !m_joinable)
-		throw Refused("friends can only join your own world");
+		err::fail(shell::errors::FriendsJoinOwnWorld);
 	m_open = open;
 	soon();
 	publish();
@@ -245,16 +247,16 @@ Json::Value Social::call(HttpMethod method, const std::string &path, const Json:
 {
 	std::optional<online::Api> as = api();
 	if (!as)
-		throw Refused("sign in to ArcLabs first");
+		err::fail(shell::errors::SignInFirst);
 	HTTPFetchRequest req = online::request(*as, method, path, body);
 	HTTPFetchResult result = online::fetch(req);
 	if (!result.succeeded)
-		throw Refused("Couldn't reach ArcLabs. Check your connection.");
+		err::fail(shell::errors::ArclabsUnreachable);
 	if (result.response_code >= 500)
 		throw BaseException("shell: social: " + path + " failed (" +
 				std::to_string(result.response_code) + "): " + result.data);
 	if (result.response_code != 200)
-		throw Refused(reason(result.response_code, result.data));
+		err::fail(shell::errors::ArclabsRefused, { .detail = reason(result.response_code, result.data) });
 	soon(); // show the change without waiting for the next poll
 	return parse(result.data);
 }
@@ -262,7 +264,7 @@ Json::Value Social::call(HttpMethod method, const std::string &path, const Json:
 void Social::request(const std::string &username)
 {
 	if (username.empty() || username.size() > 64)
-		throw Refused("type their ArcLabs username");
+		err::fail(shell::errors::NoUsername);
 	Json::Value body;
 	body["username"] = username;
 	call(HTTP_POST, "/api/terrafirma/friends", body);

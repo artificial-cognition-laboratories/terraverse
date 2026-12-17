@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/people.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/account.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/bridge/profiles.h"
@@ -55,19 +57,19 @@ People::People(Opts opts)
 	});
 	opts.bridge.on("social.open", [&social = opts.social](const Json::Value &intent) {
 		if (!intent["open"].isBool())
-			throw Refused("social.open needs a boolean 'open'");
+			err::fail(shell::errors::BadIntent, { .detail = "social.open needs a boolean 'open'" });
 		social.open(intent["open"].asBool());
 		return Json::Value();
 	});
 	// The player's own actions wait on the backend: off the main thread.
 	auto idOf = [](const Json::Value &intent) {
 		if (!intent["id"].isString())
-			throw Refused("needs a string 'id'");
+			err::fail(shell::errors::BadIntent, { .detail = "needs a string 'id'" });
 		return intent["id"].asString();
 	};
 	opts.bridge.onAsync("social.request", [&social = opts.social](const Json::Value &intent) {
 		if (!intent["username"].isString())
-			throw Refused("social.request needs a string 'username'");
+			err::fail(shell::errors::BadIntent, { .detail = "social.request needs a string 'username'" });
 		social.request(intent["username"].asString());
 		return Json::Value();
 	});

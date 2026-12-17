@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/inspectors.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
 #include "library/trace/trace.h"
@@ -36,12 +38,12 @@ Json::Value Inspectors::describe(const std::string &tab) const
 void Inspectors::act(const Json::Value &intent)
 {
 	if (!intent["name"].isString() || !intent["control"].isString())
-		throw Refused("inspect.act needs strings 'name' and 'control'");
+		err::fail(shell::errors::BadIntent, { .detail = "inspect.act needs strings 'name' and 'control'" });
 	const auto it = m_inspectors.find(intent["name"].asString());
 	if (it == m_inspectors.end())
-		throw Refused("nothing called '" + intent["name"].asString() + "' is being inspected");
+		err::fail(shell::errors::BadIntent, { .detail = "nothing called '" + intent["name"].asString() + "' is being inspected" });
 	if (const std::optional<std::string> refused = it->second.inspector.act(intent["control"].asString(), intent["value"]))
-		throw Refused(*refused);
+		err::fail(shell::errors::InspectorRefused, { .detail = *refused });
 }
 
 } // namespace shell

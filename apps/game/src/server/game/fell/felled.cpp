@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "library/error/error.h"
 #include "src/server/game/fell/felled.h"
 
 #include "src/server/game/fell/rods.h"
@@ -137,8 +138,8 @@ void Felled::fall(Server *server, const Snap &snap)
 	// made first: if it can't be, the tree stands as it is
 	try {
 		falling.object = workshop::Entities(env, server).spawn(intToFloat(origin, BS), v3f(0), machine).getId();
-	} catch (const workshop::Refused &e) {
-		warningstream << "fell: the tree at " << tree.foot << " snapped, but couldn't be made to fall: " << e.what() << std::endl;
+	} catch (const err::Error &e) {
+		warningstream << "fell: the tree at " << tree.foot << " snapped, but couldn't be made to fall: " << e.render() << std::endl;
 		return;
 	}
 	// then taken out of the map: what's over the break, and the crown at its foot

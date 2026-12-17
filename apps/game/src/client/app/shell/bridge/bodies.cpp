@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/shared/game/species/species.h"
+#include "library/error/error.h"
+#include "library/world/terragen/src/spec/errors.gen.h"
 #include "src/client/app/shell/bridge/bodies.h"
-#include "src/client/app/shell/bridge/refused.h"
 #include "library/world/terragen/src/base/progress.h"
 #include "library/world/terragen/src/out/worlds.h"
 #include "library/space/system/system.h"
@@ -17,12 +18,8 @@ namespace shell {
 
 Planetarium::Making Bodies::make(const std::string &code, Tuning tuning)
 {
-	terragen::WorldCode world;
-	try {
-		world = terragen::WorldCode::decode(code, tuning);
-	} catch (const std::exception &e) {
-		throw Refused(std::string("that world code doesn't decode: ") + e.what());
-	}
+	// (a code that isn't one fails with terragen's own errors)
+	const terragen::WorldCode world = terragen::WorldCode::decode(code, tuning);
 	return [this, code, world, tuning]() -> planetarium::Planetarium::Opts {
 		terragen::Step step(code, "system laid out"); // (shell/loading.h)
 		if (!m_baked)
@@ -36,8 +33,10 @@ Planetarium::Making Bodies::make(const std::string &code, Tuning tuning)
 				bodies.push_back(b.atlas);
 				shape += terragen::Atlas(b.atlas).code() + ";";
 			}
+		} catch (const err::Error &) {
+			throw;
 		} catch (const std::exception &e) {
-			throw Refused(std::string("that system can't exist: ") + e.what());
+			err::fail(terragen::errors::SystemImpossible, { .detail = e.what(), .cause = std::current_exception() });
 		}
 		auto laid = m_atlases.find(shape);
 		if (laid == m_atlases.end()) {

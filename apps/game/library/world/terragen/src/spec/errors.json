@@ -1,0 +1,99 @@
+{
+	"namespace": "terragen",
+	"BAD_CHARACTERS": {
+		"code": "TERRA-TERRAGEN-001",
+		"title": "This world code has characters a code can't contain",
+		"description": "A world code is letters, digits, dashes and underscores between its dots. Check it was copied whole.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"SYSTEM_IMPOSSIBLE": {
+		"code": "TERRA-TERRAGEN-002",
+		"title": "This world code's system can't exist",
+		"description": "The stars and bodies it names couldn't hold together. The detail says what doesn't fit.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"STARTS_ON_GIANT": {
+		"code": "TERRA-TERRAGEN-003",
+		"title": "This world code starts on a giant",
+		"description": "A gas giant has no surface to stand on. Choose a rocky body in the system to start on.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"NOT_A_CODE": {
+		"code": "TERRA-TERRAGEN-004",
+		"title": "This isn't a world code",
+		"description": "A world code starts with TF and its version, then a dot and the seed, like TF28.dGVycmE.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"OLD_VERSION": {
+		"code": "TERRA-TERRAGEN-005",
+		"title": "This world code is from an older build",
+		"description": "Its worlds were made by a generator this build no longer has, so they can't be made again. Make a new world instead.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"OTHER_VERSION": {
+		"code": "TERRA-TERRAGEN-006",
+		"title": "This isn't a world code this game reads",
+		"description": "It names a version of the generator this build doesn't have: a newer build's, or a mistyped one.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"NO_SEED": {
+		"code": "TERRA-TERRAGEN-007",
+		"title": "This world code has no seed",
+		"description": "The part after the first dot, the seed, is empty. Check it was copied whole.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"UNKNOWN_RELIEF": {
+		"code": "TERRA-TERRAGEN-008",
+		"title": "This world code names land this game doesn't have",
+		"description": "It asks for a kind of land (a flat or shaped world) this build doesn't know.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"DAMAGED": {
+		"code": "TERRA-TERRAGEN-009",
+		"title": "This world code is damaged",
+		"description": "Its settings aren't the length a code's are: it was cut short, changed by hand, or comes from an older build.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"UNKNOWN_SIZE_OR_STAR": {
+		"code": "TERRA-TERRAGEN-010",
+		"title": "This world code names a size or star this game doesn't have",
+		"description": "Its world size or its star is one this build doesn't know.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"UNKNOWN_STYLE": {
+		"code": "TERRA-TERRAGEN-011",
+		"title": "This world code names a system this game doesn't have",
+		"description": "It asks for a kind of planetary system this build doesn't know.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	},
+	"UNKNOWN_COMPANION": {
+		"code": "TERRA-TERRAGEN-012",
+		"title": "This world code names a companion star this game doesn't have",
+		"description": "The second star it names is a kind, or a class, this build doesn't know.",
+		"source": "player",
+		"severity": "fatal",
+		"expected": true
+	}
+}

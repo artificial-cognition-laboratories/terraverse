@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/local_mods.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
@@ -51,21 +53,21 @@ Json::Value LocalMods::contents(const std::string &path) const
 {
 	// only the profile's own mods: the page names one by the path list() gave it
 	if (!fs::PathStartsWith(path, modsDir()) || fs::PathsEqual(path, modsDir()) || path.find("..") != std::string::npos)
-		throw Refused("not one of your mods: " + path);
+		err::fail(shell::errors::BadIntent, { .detail = "not one of your mods: " + path });
 	const std::string id = hex_encode(hashing::sha1(path)).substr(0, 16);
 	const std::string pictures = m_opts.dir + DIR_DELIM + id;
 	sidecar::Terra::Ran ran;
 	try {
 		ran = sidecar::Terra::locate().run({ "art", "list", path, "--json", "--pictures", pictures }, path);
 	} catch (const sidecar::Error &e) {
-		throw Refused(std::string("can't run terra to read the mod: ") + e.what());
+		err::fail(shell::errors::TerraMissing, { .detail = e.what(), .cause = std::current_exception() });
 	}
 	if (ran.code != 0)
-		throw Refused(lastLines(ran.output, 8));
+		err::fail(shell::errors::ModWontLoad, { .detail = lastLines(ran.output, 8) });
 	// the JSON is terra's last line: anything before it is the mods' own logging
 	const size_t at = ran.output.rfind("{\"entries\"");
 	if (at == std::string::npos)
-		throw Refused("terra said nothing it could show: " + lastLines(ran.output, 4));
+		err::fail(shell::errors::ModWontLoad, { .detail = "terra said nothing it could show: " + lastLines(ran.output, 4) });
 	const Json::Value listed = parse(ran.output.substr(at), "terra art list");
 	static std::atomic<unsigned> drawn{ 0 };
 	const std::string base = "shell://contents/" + id + "/";
@@ -171,7 +173,7 @@ Json::Value parse(const std::string &text, const std::string &what)
 	std::string errors;
 	std::istringstream in(text);
 	if (!Json::parseFromStream(reader, in, &v, &errors))
-		throw Refused(what + " isn't JSON: " + errors);
+		err::fail(shell::errors::FileUnreadable, { .detail = what + " isn't JSON: " + errors });
 	return v;
 }
 

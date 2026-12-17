@@ -6,6 +6,8 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
 #include "library/trace/trace.h"
+#include "library/error/error.h"
+#include "library/error/errors.gen.h"
 #include <json/json.h>
 #include <sstream>
 
@@ -17,6 +19,9 @@ enum Failure { MALFORMED = 1, UNKNOWN_INTENT = 2, REFUSED = 3, ENGINE_ERROR = 4 
 // An answer to the page, said in the log when it's a no (from any thread of the browser process).
 static void deliver(CefRefPtr<CefMessageRouterBrowserSide::Callback> callback, const std::string &kind,
 		bool ok, int code, const std::string &text);
+// What a verb threw, as the page reads it: its err::Error as JSON (anything uncoded wrapped as UNKNOWN)
+static void deliverFailure(CefRefPtr<CefMessageRouterBrowserSide::Callback> callback, const std::string &kind,
+		std::exception_ptr caught);
 
 void Bridge::on(const std::string &kind, Verb verb)
 {
@@ -76,10 +81,8 @@ bool Bridge::pace(const std::string &kind, const Json::Value &intent, CefRefPtr<
 		if (!answer)
 			return false;
 		deliver(callback, kind, true, 0, fastWriteJson(*answer));
-	} catch (const Refused &e) {
-		deliver(callback, kind, false, REFUSED, e.what());
-	} catch (const std::exception &e) {
-		deliver(callback, kind, false, ENGINE_ERROR, e.what());
+	} catch (...) {
+		deliverFailure(callback, kind, std::current_exception());
 	}
 	return true;
 }
@@ -111,11 +114,21 @@ static void deliver(CefRefPtr<CefMessageRouterBrowserSide::Callback> callback, c
 		callback->Success(text);
 		return;
 	}
-	if (code == REFUSED)
-		infostream << "shell: " << kind << " refused: " << text << std::endl;
-	else
-		errorstream << "shell: " << kind << " failed: " << text << std::endl;
+	errorstream << "shell: " << kind << " failed: " << text << std::endl;
 	callback->Failure(code, text);
+}
+
+static void deliverFailure(CefRefPtr<CefMessageRouterBrowserSide::Callback> callback, const std::string &kind,
+		std::exception_ptr caught)
+{
+	const err::Error e = err::wrap(caught);
+	// a coded error is a deliberate no with a reason (REFUSED: the page shows it); an uncoded one is a bug
+	const int code = e.is(err::errors::Unknown) ? ENGINE_ERROR : REFUSED;
+	if (e.entry->expected)
+		infostream << "shell: " << kind << " refused: " << e.render() << std::endl;
+	else
+		errorstream << "shell: " << kind << " failed: " << e.render() << std::endl;
+	callback->Failure(code, fastWriteJson(e.json()));
 }
 
 void Bridge::work()
@@ -144,10 +157,8 @@ void Bridge::work()
 		} done{ *this };
 		try {
 			deliver(job.callback, job.kind, true, 0, fastWriteJson(job.verb(job.intent)));
-		} catch (const Refused &e) {
-			deliver(job.callback, job.kind, false, REFUSED, e.what());
-		} catch (const std::exception &e) {
-			deliver(job.callback, job.kind, false, ENGINE_ERROR, e.what());
+		} catch (...) {
+			deliverFailure(job.callback, job.kind, std::current_exception());
 		}
 	}
 }
@@ -178,10 +189,8 @@ bool Bridge::OnQuery(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
 	if (now) {
 		try {
 			deliver(callback, kind, true, 0, fastWriteJson(now(intent)));
-		} catch (const Refused &e) {
-			deliver(callback, kind, false, REFUSED, e.what());
-		} catch (const std::exception &e) {
-			deliver(callback, kind, false, ENGINE_ERROR, e.what());
+		} catch (...) {
+			deliverFailure(callback, kind, std::current_exception());
 		}
 		return true;
 	}
@@ -229,12 +238,8 @@ void Bridge::answer(const std::string &kind, const Json::Value &intent, CefRefPt
 	}
 	try {
 		callback->Success(fastWriteJson(verb->second(intent)));
-	} catch (const Refused &e) {
-		infostream << "shell: " << kind << " refused: " << e.what() << std::endl;
-		callback->Failure(REFUSED, e.what());
-	} catch (const std::exception &e) {
-		errorstream << "shell: " << kind << " failed: " << e.what() << std::endl;
-		callback->Failure(ENGINE_ERROR, e.what());
+	} catch (...) {
+		deliverFailure(callback, kind, std::current_exception());
 	}
 }
 

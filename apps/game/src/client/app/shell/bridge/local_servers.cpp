@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/local_servers.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/log.h"
@@ -61,11 +63,11 @@ online::LocalJoin LocalServers::join(const online::ref::Address &address) const
 {
 	const std::string ref = online::ref::print(address);
 	if (!loopback(address.host))
-		throw Refused("Joining a server elsewhere (" + ref + ") isn't built yet: only servers on this machine.");
+		err::fail(shell::errors::NotWired, { .detail = "joining a server elsewhere (" + ref + "): only servers on this machine" });
 	for (const Record &r : running(m_opts.dir))
 		if (r.port == address.port)
 			return { address.host, address.port, r.secret, r.title };
-	throw Refused("Nothing of terra's is running at " + ref + ". Start one with `terra serve`.");
+	err::fail(shell::errors::NothingRunningThere, { .detail = ref });
 }
 
 namespace {

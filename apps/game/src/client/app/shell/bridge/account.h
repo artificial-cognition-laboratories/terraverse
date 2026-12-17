@@ -38,7 +38,7 @@ public:
 	std::string username() const { return m_status == Status::SignedIn ? m_username : ""; }
 	// The account's id; empty unless signed in. Stays the same through a rename.
 	std::string id() const { return m_status == Status::SignedIn ? m_id : ""; }
-	// Starts the device flow and opens the browser. Throws Refused unless signed out.
+	// Starts the device flow and opens the browser. Fails (shell/errors.json) unless signed out.
 	void signIn();
 	// Stops waiting for an approval.
 	void cancel();

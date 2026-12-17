@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/game/fell/chops.h"
+#include "library/error/error.h"
+#include "src/server/game/fell/errors.gen.h"
 #include "src/server/world/terra.h"
 
 #include "src/server/game/breaking/hits.h"
@@ -95,8 +97,8 @@ std::optional<Snap> Chops::take(Server *server, PlayerSAO *who, const Json::Valu
 		actionstream << "fell: " << name << " chopped the trunk at " << *node << (snap ? ", and it snapped" : "")
 				<< std::endl;
 		return snap;
-	} catch (const workshop::Refused &e) {
-		server->notifyPlayer(name.c_str(), utf8_to_wide(e.what()));
+	} catch (const err::Error &e) {
+		server->notifyPlayer(name.c_str(), utf8_to_wide(e.headline()));
 		return std::nullopt;
 	}
 }
@@ -109,12 +111,12 @@ std::optional<Snap> Chops::chop(Server *server, const std::string &held, v3s16 n
 	auto tool = o.tools.find(held);
 	if (tool == o.tools.end() || std::none_of(tool->second.fells.begin(), tool->second.fells.end(),
 					[&](const std::string &g) { return f.groups.count(g) > 0; }))
-		throw workshop::Refused("Hold an axe, and aim at a tree's trunk.");
+		err::fail(fell::errors::NeedAxe);
 	if (face.Y != 0)
-		throw workshop::Refused("Chop a trunk from its side.");
+		err::fail(fell::errors::ChopFromSide);
 	const std::optional<Trees::Tree> tree = o.trees.at(map, node, *server->terra().forests);
 	if (!tree)
-		throw workshop::Refused("That wood isn't a standing tree's.");
+		err::fail(fell::errors::NotStandingTree);
 	const content_t wood = n.getContent();
 	// each node's sixteenths read once: none where it isn't the tree's wood
 	std::map<v3s16, std::optional<shape::Shape>> now;
@@ -140,7 +142,7 @@ std::optional<Snap> Chops::chop(Server *server, const std::string &held, v3s16 n
 	const v3s32 aimed(node.X * S + aim.X, node.Y * S + aim.Y, node.Z * S + aim.Z);
 	const std::vector<v3s32> bitten = notch::bite(aimed, face, tool->second.bite, THROUGH, ours);
 	if (bitten.empty())
-		throw workshop::Refused("Nothing of the trunk's left there to chop.");
+		err::fail(fell::errors::NothingLeft);
 	std::map<v3s16, shape::Shape> left, taken;
 	std::map<v3s16, u8> colours; // each node's param2, as it was: its species' colour
 	for (const v3s32 &c : bitten) {

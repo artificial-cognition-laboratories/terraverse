@@ -41,20 +41,20 @@ public:
 	// Entering a world, and back to the menu. `joinable`: whether friends may.
 	void enter(const std::string &world, bool joinable);
 	void leave();
-	// The host's "friends can join". Throws Refused outside a joinable world.
+	// The host's "friends can join". Fails (shell/errors.json) outside a joinable world.
 	void open(bool open);
 	// Where this world can be reached, while hosting (src/online/host.h); sent with presence.
 	void hosting(const Json::Value &endpoint);
 
 	// The ArcLabs API as this player, while signed in.
 	std::optional<online::Api> api() const;
-	// Gets ready to join a friend's world (the bridge's worker). Throws Refused.
+	// Gets ready to join a friend's world (the bridge's worker). Fails (shell/errors.json).
 	online::JoinPlan join(const std::string &id, const std::string &name);
 
 	// As the page sees it (ui/src/bridge/types.ts: Social); null while signed out.
 	Json::Value get() const;
 
-	// The player's actions, on the bridge's worker. Throw Refused with the backend's reason.
+	// The player's actions, on the bridge's worker. Fail with the backend's reason.
 	void request(const std::string &username);
 	void accept(const std::string &id);
 	void remove(const std::string &id);

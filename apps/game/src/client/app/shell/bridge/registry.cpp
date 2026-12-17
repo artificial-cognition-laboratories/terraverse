@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/registry.h"
+#include "library/error/error.h"
+#include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/platform/online/http.h"
@@ -26,16 +28,16 @@ Registry::Registry(Opts opts) : m_api(std::move(opts.api))
 	opts.intents.onAsync("registry.search", [this](const Json::Value &intent) { return search(intent); });
 	opts.intents.onAsync("registry.mod", [this](const Json::Value &intent) {
 		if (!intent["name"].isString())
-			throw Refused("missing string field 'name'");
+			err::fail(shell::errors::BadIntent, { .detail = "missing string field 'name'" });
 		return mod(intent["name"].asString());
 	});
 	opts.intents.onAsync("registry.owner", [this](const Json::Value &intent) {
 		if (!intent["scope"].isString())
-			throw Refused("missing string field 'scope'");
+			err::fail(shell::errors::BadIntent, { .detail = "missing string field 'scope'" });
 		return owner(intent["scope"].asString());
 	});
 	opts.intents.onAsync("registry.file", [](const Json::Value &) -> Json::Value {
-		throw Refused("the registry doesn't serve a mod's files yet");
+		err::fail(shell::errors::NotWired, { .detail = "the registry doesn't serve a mod's files" });
 	});
 }
 
@@ -111,11 +113,11 @@ Json::Value Registry::owner(const std::string &scope) const
 	const HTTPFetchResult res = online::fetch(online::request({ m_api, "" }, HTTP_GET,
 		"/api/terrafirma/registry/owners/" + scopeName(scope)));
 	if (!res.succeeded)
-		throw Refused("the registry couldn't be reached");
+		err::fail(shell::errors::RegistryUnreachable);
 	if (res.response_code == 404)
 		return Json::Value();
 	if (res.response_code != 200)
-		throw Refused(online::reason(res.response_code, res.data));
+		err::fail(shell::errors::RegistryRefused, { .detail = online::reason(res.response_code, res.data) });
 	const Json::Value page = online::parse(res.data);
 	Json::Value out;
 	out["scope"] = scope;
@@ -133,9 +135,9 @@ Json::Value Registry::get(const std::string &path) const
 {
 	const HTTPFetchResult res = online::fetch(online::request({ m_api, "" }, HTTP_GET, path));
 	if (!res.succeeded)
-		throw Refused("the registry couldn't be reached");
+		err::fail(shell::errors::RegistryUnreachable);
 	if (res.response_code != 200)
-		throw Refused(online::reason(res.response_code, res.data));
+		err::fail(shell::errors::RegistryRefused, { .detail = online::reason(res.response_code, res.data) });
 	return online::parse(res.data);
 }
 
@@ -145,7 +147,7 @@ namespace {
 	{
 		static const std::regex shape("^@[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$");
 		if (!std::regex_match(name, shape))
-			throw Refused("not a mod name: " + name);
+			err::fail(shell::errors::BadModName, { .detail = name });
 		return name;
 	}
 
@@ -154,7 +156,7 @@ namespace {
 	{
 		static const std::regex shape("^@[A-Za-z0-9][A-Za-z0-9._-]*$");
 		if (!std::regex_match(scope, shape))
-			throw Refused("not a player's handle: " + scope);
+			err::fail(shell::errors::BadHandle, { .detail = scope });
 		return scope;
 	}
 
@@ -183,13 +185,13 @@ namespace {
 	void refuseUnsupported(const Json::Value &search)
 	{
 		if (search["sort"].isString() && search["sort"].asString() != "relevance")
-			throw Refused("the registry only sorts by best match so far");
+			err::fail(shell::errors::NotWired, { .detail = "the registry only sorts by best match" });
 		if (search["categories"].isArray() && !search["categories"].empty())
-			throw Refused("the registry doesn't keep categories yet");
+			err::fail(shell::errors::NotWired, { .detail = "the registry doesn't keep categories" });
 		if (search["type"].isString() && search["type"].asString() != "mod")
-			throw Refused("the registry has no texture packs yet");
+			err::fail(shell::errors::NotWired, { .detail = "the registry has no texture packs" });
 		if (search["installed"].asBool())
-			throw Refused("installing from the registry isn't wired yet");
+			err::fail(shell::errors::NotWired, { .detail = "installing from the registry" });
 	}
 }
 
