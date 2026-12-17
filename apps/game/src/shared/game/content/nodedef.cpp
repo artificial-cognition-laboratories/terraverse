@@ -268,7 +268,6 @@ void TextureSettings::readSettings()
 {
 	connected_glass                = g_settings->getBool("connected_glass");
 	translucent_liquids            = g_settings->getBool("translucent_liquids");
-	enable_minimap                 = g_settings->getBool("enable_minimap");
 	node_texture_size              = rangelim(g_settings->getU16("texture_min_size"),
 		TEXTURE_FILTER_MIN_SIZE, 16384);
 	std::string leaves_style_str   = g_settings->get("leaves_style");

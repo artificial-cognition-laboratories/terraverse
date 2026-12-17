@@ -6,7 +6,7 @@
 export default defineServer({
     title: "Terraverse",
 
-    system: "TF27.cTNyM2ZwZDg.BAKAqoCAAWZAgICAgICAgICCVQ",
+    system: "TF28.cTNyM2ZwZDg.BAKAqoCAAWZAgICAgICAgICCVQ",
 
     access: {
         join: "friends",

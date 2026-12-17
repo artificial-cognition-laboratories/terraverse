@@ -3,6 +3,7 @@
 // was builtin/game/world.lua's core:piece.
 #include "src/server/game/kinds.h"
 #include "src/server/game/dropped.h"
+#include "src/server/game/creatures/creatures.h"
 #include "src/server/game/kinds_state.h"
 #include "src/server/game/arms/throws.h"
 
@@ -293,6 +294,8 @@ std::unique_ptr<EntityKind> entityKind(const std::string &name)
 		return std::make_unique<Falling>();
 	if (name == "core:piece" || name == "tf_world:piece") // (machines saved before)
 		return std::make_unique<Piece>();
+	if (name == creatures::KIND) // a creature (sprint 177)
+		return creatures::make();
 	if (name == arms::Throws::KIND) // a grenade thrown (sprint 154)
 		return arms::Throws::thrown();
 	return nullptr;

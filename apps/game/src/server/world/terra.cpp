@@ -277,7 +277,7 @@ std::optional<TerraSun> terraSun(Server *server, const v3f &pos)
 
 // The far view's generator of a body, built from what the server sends its
 // clients.
-static const far::Generator &surfaceGenerator(Server *server, int body)
+const far::Generator &terraBodyLand(Server *server, int body)
 {
 	ServerTerra &t = server->terra();
 	const planet::Atlas &atlas = atlasOf(server);
@@ -508,7 +508,7 @@ s32 terraGeneratedTop(Server *server, s32 x, s32 z)
 	const std::optional<int> body = atlas.bodyAt({ (s16)x, 0, (s16)z });
 	if (!atlas.place({ (s16)x, 0, (s16)z }) || !body)
 		return rivers::Basin::UNKNOWN;
-	const far::Cell c = surfaceGenerator(server, *body).column((s16)x, (s16)z);
+	const far::Cell c = terraBodyLand(server, *body).column((s16)x, (s16)z);
 	return std::max(c.ground, c.water) + 1;
 }
 
@@ -662,7 +662,7 @@ TerraSurface terraSurface(Server *server, v3s16 column)
 	const planet::Atlas &atlas = atlasOf(server);
 	if (!atlas.place({ column.X, 0, column.Z }))
 		throw BaseException("terra: the column is seam: no place on the planet");
-	const far::Cell c = surfaceGenerator(server, *atlas.bodyAt({ column.X, 0, column.Z })).column(column.X, column.Z);
+	const far::Cell c = terraBodyLand(server, *atlas.bodyAt({ column.X, 0, column.Z })).column(column.X, column.Z);
 	const NodeDefManager *ndef = server->getNodeDefManager();
 	TerraSurface s{ c.ground, ndef->get(c.top).name, std::nullopt, "" };
 	if (c.water > c.ground) {
@@ -679,7 +679,7 @@ double terraFarTrees(Server *server, v3s16 column)
 	const std::optional<planet::Atlas::Spot> spot = atlas.spot({ column.X, 0, column.Z });
 	if (!place || !spot)
 		throw BaseException("terra: the column is seam: no place on the planet");
-	return surfaceGenerator(server, *atlas.bodyAt({ column.X, 0, column.Z })).treesAt(*place, spot->x, spot->z);
+	return terraBodyLand(server, *atlas.bodyAt({ column.X, 0, column.Z })).treesAt(*place, spot->x, spot->z);
 }
 
 TerraFarCanopy terraFarCanopy(Server *server, v3s16 column)
@@ -690,7 +690,7 @@ TerraFarCanopy terraFarCanopy(Server *server, v3s16 column)
 	const std::optional<planet::Atlas::Spot> spot = atlas.spot({ column.X, 0, column.Z });
 	if (!cell || !place || !spot)
 		throw BaseException("terra: the column is seam: no place on the planet");
-	const far::Generator &g = surfaceGenerator(server, cell->body);
+	const far::Generator &g = terraBodyLand(server, cell->body);
 	const far::Generator::Finest stamped = g.finest(*cell);
 	const auto [share, top] = g.averagedAt(*place, spot->x, spot->z);
 	return { stamped.crown > 0, (double)stamped.crown, share, top };
@@ -702,7 +702,7 @@ double terraCover(Server *server, v3s16 column)
 	const std::optional<terragen::Place> place = atlas.place({ column.X, 0, column.Z });
 	if (!place)
 		throw BaseException("terra: the column is seam: no place on the planet");
-	return surfaceGenerator(server, *atlas.bodyAt({ column.X, 0, column.Z })).coverAt(*place);
+	return terraBodyLand(server, *atlas.bodyAt({ column.X, 0, column.Z })).coverAt(*place);
 }
 
 bool terraFarTrunk(Server *server, v3s16 column)
@@ -711,7 +711,7 @@ bool terraFarTrunk(Server *server, v3s16 column)
 	const std::optional<planet::Atlas::Cell> cell = atlas.cell({ column.X, 0, column.Z });
 	if (!cell)
 		throw BaseException("terra: the column is seam: no place on the planet");
-	return surfaceGenerator(server, cell->body).finest(*cell).trunk;
+	return terraBodyLand(server, cell->body).finest(*cell).trunk;
 }
 
 std::vector<std::optional<content_t>> terraLand(Server *server, v3s16 a, v3s16 b)
@@ -731,7 +731,7 @@ std::vector<std::optional<content_t>> terraLand(Server *server, v3s16 a, v3s16 b
 			const int body = atlas.bodyAt({ x, 0, z }).value_or(planet::Atlas::HOME); // seam reads as seam in any
 			std::optional<terra::AtlasLand::Reader> &reader = readers[body];
 			if (!reader)
-				reader.emplace(surfaceGenerator(server, body).land());
+				reader.emplace(terraBodyLand(server, body).land());
 			for (s16 y = a.Y; y <= b.Y; y++) {
 				const std::optional<MapNode> n = reader->node({ x, y, z });
 				out[(z - a.Z) * sy * sx + (y - a.Y) * sx + (x - a.X)] =

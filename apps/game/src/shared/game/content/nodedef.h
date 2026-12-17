@@ -173,7 +173,6 @@ public:
 	int node_texture_size;
 	bool translucent_liquids;
 	bool connected_glass;
-	bool enable_minimap;
 
 	TextureSettings() = default;
 

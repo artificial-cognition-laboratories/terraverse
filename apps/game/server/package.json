@@ -6,6 +6,8 @@
     "dependencies": {
         "@terraverse/arms": "file:../../../registry/mods/arms",
         "@terraverse/commands": "file:../../../registry/mods/commands",
+        "@terraverse/fauna": "file:../../../registry/mods/fauna",
+        "@terraverse/flora": "file:../../../registry/mods/flora",
         "@terraverse/materials": "file:../../../registry/mods/materials",
         "@terraverse/time": "file:../../../registry/mods/time",
         "@terraverse/tools": "file:../../../registry/mods/tools",

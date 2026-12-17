@@ -168,6 +168,56 @@ down (a fin's to the right) with the stick pushed, to the right, or the right pe
 pilot flies with W/S (the stick pushed and pulled), A/D (rolled), `[` and `]` (the pedals), Shift
 and Ctrl (the throttle, which stays where it's left) and Space (the wheels' brakes).
 
+## plants
+
+A plant species: what a world's generator grows. It's a lineage, the floragen lab's way of writing a plant down
+(what kind it grows as, every gene, how much cold, drought, shade and wet it stands, its colours), and the game's
+own come from the lab: a favourite's *Add to game* writes one. Declare it, and every world running your mod grows it
+wherever the climate, the water and the light suit it, in clumps, with a few kin of its own beside it that differ a
+little from planet to planet.
+
+```ts
+import species from "./species.json"
+
+for (const [name, def] of Object.entries(species.species)) {
+    content.plants.create(`orchard:${name}`, def as PlantDef)
+}
+```
+
+A species that isn't whole (a gene out of its range, a kind that doesn't exist, a colour that isn't `#rrggbb`) stops
+the world starting, saying which and why. A world keeps each species in a slot of its own, so adding one, or taking
+your mod away, moves no other's plants: one that's gone leaves what grew of it as it was, and comes back as itself.
+An admin's `/plant orchard:pear` grows one a few steps ahead, as the land there would.
+
+## creatures
+
+A creature species: what an egg hatches. It's a specimen, the faunagen lab's way of writing a creature down (its
+body plan, every gene, its coat's colours), and the game's own come from the lab. Declare one, and the game gives it
+an egg (`<name>_egg`, in the creative inventory's nature): placed on the ground, it hatches one, a little different
+from the species each time, which wanders, and runs from what hurts it.
+
+```ts
+import table from "./creatures.json"
+
+for (const [name, def] of Object.entries(table.creatures)) {
+    content.creatures.create(`zoo:${name}`, def as CreatureDef)
+}
+```
+
+A species that isn't whole (a gene missing or out of its range, a plan that doesn't exist, a colour that isn't
+`#rrggbb`) stops the world starting, saying which and why. A creature in a world whose species is gone goes.
+
+Its `temper` says how it meets a player: `"calm"` carries on whatever happens, `"shy"` (the default) runs from
+what hurts it, and `"hostile"` goes after a player it sees within 16 m, at its own pace (a lurching zombie slowly),
+and strikes them in reach, knocking them back; hurt, it turns on whoever hurt it. A `"biped"` (two legs, upright,
+with arms) raises its arms and brings them down; others lunge. `"defensive"` wanders like a shy one, but
+hurt, it turns on whoever hurt it (a boar, a bear).
+
+Its `lives` fills the world with it: `{ biomes: ["forest", "taiga"], group: [2, 4] }` brings two to four, now and
+then, to forest and taiga a little way off from a player, in the light; `{ dark: true }` brings it anywhere dark (at
+night, and in caves). About ten at most come near each player, and one found wild goes once no one's within 96 m.
+Left out, it comes only from its egg.
+
 ## substances
 
 ```ts

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "bun run --cwd apps/game dev",
     "dev:terragen": "bun run --cwd apps/game dev:terragen",
+    "dev:floragen": "bun run --cwd apps/game dev:floragen",
+    "dev:faunagen": "bun run --cwd apps/game dev:faunagen",
     "dev:site": "bun run --cwd apps/site dev",
     "dev:launcher": "bun run --cwd apps/launcher dev",
     "build:game": "bun run --cwd apps/game build",

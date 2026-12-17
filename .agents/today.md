@@ -1,16 +1,15 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 15 Dec 22:12. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 16 Dec 21:00. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✗ | ci | needs-person | v0.1.33 shipped; fixed publish-mods calling every baked mod unbumped (next release would have failed) and a macOS watch flake; master 67% green, the only red left macOS Shell, awaiting your call | 15 Dec 22:12 |
-| ✗ | release | failed | lost: the daemon that started it stopped before it ended | 15 Dec 12:20 |
+| ✗ | ci | needs-person | v0.1.34 shipped green on Linux, Windows, mods; master 67% only because macOS Shell (GL 2.1) still waits on your call since 12-12; signal 3.8 min, 57 runner min/day | 16 Dec 21:00 |
+| ✓ | release | holds | terraverse v0.1.34 shipped (plants you can work: sprints 171-172) on Linux and Windows; macOS Shell still red on GL 2.1, as before | 16 Dec 03:28 |
 
 ## Needs you
 
-- **ci**: v0.1.33 shipped; fixed publish-mods calling every baked mod unbumped (next release would have failed) and a macOS watch flake; master 67% green, the only red left macOS Shell, awaiting your call
-- **release**: lost: the daemon that started it stopped before it ended
+- **ci**: v0.1.34 shipped green on Linux, Windows, mods; master 67% only because macOS Shell (GL 2.1) still waits on your call since 12-12; signal 3.8 min, 57 runner min/day
 
 ## Vitals
 
@@ -18,22 +17,22 @@ _Written by axon from `.agents/control` after every run, 15 Dec 22:12. Don't edi
 |---|---|---|---|---|
 | Test coverage | 85.6% | ▲ 0.4% better | apps/game/src/client 63.4% | 28 Nov 09:00 |
 | Errors | 15 | ▼ 3 better | apps/game/library/matter 4 | 28 Nov 09:00 |
-| Failing checks | 33 | ▲ 33 worse | .github/workflows 33 | 15 Dec 22:11 |
+| Failing checks | 33 | ▲ 33 worse | .github/workflows 33 | 16 Dec 21:00 |
 | Debt markers | 5 | ▼ 100 better | apps/game/src/client/app/shell/interface/src/game/inventory/CreativePanel.vue 1 | 28 Nov 14:16 |
-| Duration | 114s | ▲ 6s worse | .github/workflows 114s | 15 Dec 22:11 |
+| Duration | 228s | ▲ 120s worse | .github/workflows 228s | 16 Dec 21:00 |
 
 ## State
 
 **ci**
 
 - greenRate: 67
-- signalMinutes: 1.9
-- runnerMinutes: 135
-- red: release: macos Shell (GL 2.1 driver can't compile the planet shader; the developer's call, asked 12-12)
+- signalMinutes: 3.8
+- runnerMinutes: 57
+- red: release: macos Shell (GL 2.1 can't compile the planet shader; the developer's call)
 
 **release**
 
-- shipped: terraverse@0.1.33, site
+- shipped: terraverse@0.1.34
 - held: none
-- fixes: 3
-- decisions: FAR_FORMAT 7 to 8 and TestFarFormat re-pinned for sprint 170 grass tiles (99086abd1), TestFarLevels skipped as a known failure until sprint 170 far tint, worst 0.071 vs 0.05 (d88467ada), @terraverse/tools minor bump to 0.2.0 (iron set replaces bronze pickaxe) (576a652df), @terraverse/vehicles patch bump to 0.2.1 (b77ba14ea), Committed axon control-loop rewrites of AGENTS.md and today.md (cf4ccaac9, 8b826cdc3), No TF world-code bump: left to sprint 170 per Cody 12 Dec
+- fixes: 0
+- decisions: Committed the developer's uncommitted sprints 171 (plants worked) and 172 (terragen lab) as one commit, built, gate green (e4002422d), No TF world-code bump: terragen goldens unmoved; new ground plants only in unvisited land of old worlds, as noted in the release notes (a283155e9)

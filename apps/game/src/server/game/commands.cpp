@@ -6,6 +6,8 @@
 #include "src/server/app/server.h"
 #include "src/server/world/terra.h"
 #include "src/server/players/mode.h"
+#include "src/server/game/plant/plant.h"
+#include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/platform/system/log.h"
 #include <cmath>
 #include <cstdio>
@@ -86,6 +88,21 @@ std::string modeCommand(Server *server, RemotePlayer *player, mode::Mode to)
 	return std::string("you're in ") + name;
 }
 
+// /plant: one of the world's species grown a few steps ahead, on the ground there (sprint 176: an admin's, to try one)
+std::string plantCommand(Server *server, RemotePlayer *player, const std::string &args)
+{
+	const v3f at = standing(player);
+	const std::vector<std::string> w = words(args);
+	if (w.size() != 1)
+		throw std::invalid_argument("plant one of the world's species: /plant flora:<name>");
+	const float yaw = player->getPlayerSAO()->getRotation().Y * M_PI / 180;
+	const v3s16 ahead(std::floor(at.X - 3 * std::sin(yaw) + 0.5f), std::floor(at.Y + 0.5f), std::floor(at.Z + 3 * std::cos(yaw) + 0.5f));
+	const std::optional<v3s16> foot = plant::groundUnder(server, ahead + v3s16(0, 6, 0), 18);
+	if (!foot)
+		throw std::invalid_argument("there's no ground a few steps ahead to plant on");
+	return plant::grow(server, *foot, w[0]);
+}
+
 } // namespace
 
 const std::vector<EngineCommand> &engineCommands()
@@ -94,6 +111,8 @@ const std::vector<EngineCommand> &engineCommands()
 		{ "travel", "<body> [<latitude> <longitude>]",
 			"Go to another body of the world (degrees; its equator when no place is given)",
 			"core:server", travelCommand },
+		{ "plant", "<species>", "Grow one of the world's plant species a few steps ahead (flora:<name>), as the land there grows it",
+			"core:server", plantCommand },
 		{ "creative", "", "Play creative: fly, take anything from the catalogue, dig at once, never hurt", nullptr,
 			[](Server *s, RemotePlayer *p, const std::string &) { return modeCommand(s, p, mode::Mode::Creative); } },
 		{ "survival", "", "Play survival: walk, gather, be hurt", nullptr,

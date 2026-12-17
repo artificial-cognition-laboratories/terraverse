@@ -30,8 +30,6 @@
 #define HUD_FLAG_CROSSHAIR_VISIBLE     (1 << 2)
 #define HUD_FLAG_WIELDITEM_VISIBLE     (1 << 3)
 #define HUD_FLAG_BREATHBAR_VISIBLE     (1 << 4)
-#define HUD_FLAG_MINIMAP_VISIBLE       (1 << 5)
-#define HUD_FLAG_MINIMAP_RADAR_VISIBLE (1 << 6)
 #define HUD_FLAG_BASIC_DEBUG           (1 << 7)
 #define HUD_FLAG_CHAT_VISIBLE          (1 << 8)
 
@@ -52,7 +50,7 @@ enum HudElementType {
 	HUD_ELEM_WAYPOINT  = 4,
 	HUD_ELEM_IMAGE_WAYPOINT = 5,
 	HUD_ELEM_COMPASS   = 6,
-	HUD_ELEM_MINIMAP   = 7,
+	// 7 was the minimap
 	HUD_ELEM_HOTBAR    = 8,
 };
 
@@ -105,12 +103,4 @@ extern const EnumString es_HudElementType[];
 extern const EnumString es_HudElementStat[];
 extern const EnumString es_HudBuiltinElement[];
 
-// Minimap stuff
-
-enum MinimapType {
-	MINIMAP_TYPE_OFF,
-	MINIMAP_TYPE_SURFACE,
-	MINIMAP_TYPE_RADAR,
-	MINIMAP_TYPE_TEXTURE,
-};
 

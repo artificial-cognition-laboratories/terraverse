@@ -104,6 +104,12 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_planet_window.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_bodies.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_lab.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_foot.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_paint.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_fruit.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_species.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_floragen_lab.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/test_faunagen_lab.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_planetarium.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_system.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_clientactiveobjectmgr.cpp

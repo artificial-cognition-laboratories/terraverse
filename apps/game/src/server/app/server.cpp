@@ -25,6 +25,7 @@
 #include "src/shared/game/content/content_nodemeta.h"
 #include "src/shared/game/items/craftdef.h"
 #include "src/shared/game/environment/environment.h"
+#include "src/server/game/species/world_species.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/base/gameparams.h"
 #include "src/shared/platform/system/gettext.h"
@@ -639,6 +640,15 @@ void Server::init()
 	stages.next("Server: TypeScript mods");
 	if (!m_server_folder.empty())
 		startSidecar();
+	// the world's plant species (sprint 176): what its mods declared, in the slots the world keeps
+	stages.next("Server: plant species");
+	try {
+		static const std::vector<sidecar::Content::Plant> NONE;
+		terra().forests = std::make_unique<flora::Forests>(species::WorldSpecies::boot(
+				{ /*world*/ m_path_world, /*declared*/ m_sidecar ? m_sidecar->content().plants : NONE }));
+	} catch (const std::runtime_error &e) {
+		throw ServerError(std::string("This world's plants: ") + e.what());
+	}
 	// what every block's made of, into the world's matter and machines
 	stages.next("Server: matter");
 	terraRegisterMatter(this);
@@ -712,6 +722,7 @@ void Server::init()
 	if (!servermap.settings_mgr.makeMapgenParams())
 		FATAL_ERROR("Couldn't create any mapgen type");
 	servermap.getMapgenParams()->planet = m_atlas ? &*m_atlas : nullptr;
+	servermap.getMapgenParams()->species = terra().forests->species();
 	m_emerge->initMapgens(servermap.getMapgenParams());
 	// Terraverse: what clients may make themselves (sprint 145): the generator's settings, unless
 	// the world keeps them to itself
@@ -941,6 +952,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		{ TF_ZONE("Server: planet"); terraStepPlanet(this, dtime); }
 		{ TF_ZONE("Server: weather"); terraStepWeather(this, dtime); }
 		{ TF_ZONE("Server: players"); terraStepPlayers(this, dtime); }
+		if (m_terra->creatures) { TF_ZONE("Server: creatures"); m_terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
 		if (m_terra->arms) { TF_ZONE("Server: arms"); m_terra->arms->guns.step(); } // reloads done, ammunition shown (sprint 154)
 		{ TF_ZONE("Server: matter"); terraStepMatter(this, dtime); }
 		// Terraverse: the shore's smoothed ground holds water as a fill (sprint 81; sprint
@@ -3500,22 +3512,6 @@ void Server::stepPendingDynMediaCallbacks(float dtime)
 	});
 }
 
-void Server::SendMinimapModes(session_t peer_id,
-		std::vector<MinimapMode> &modes, size_t wanted_mode)
-{
-	RemotePlayer *player = m_env->getPlayer(peer_id);
-	if (!player)
-		return;
-
-	NetworkPacket pkt(TOCLIENT_MINIMAP_MODES, 0, peer_id);
-	pkt << (u16)modes.size() << (u16)wanted_mode;
-
-	for (auto &mode : modes)
-		pkt << (u16)mode.type << mode.label << mode.size << mode.texture << mode.scale;
-
-	Send(&pkt);
-}
-
 void Server::sendDetachedInventory(Inventory *inventory, const std::string &name, session_t peer_id)
 {
 	NetworkPacket pkt(TOCLIENT_DETACHED_INVENTORY, 0, peer_id);
@@ -4917,6 +4913,7 @@ std::optional<far::Horizon> Server::horizon()
 	h.content.blocks = terraBlocks(m_emerge->getBiomeManager(), m_nodedef);
 	if (!m_nodedef->getId("core:plant_leaf", h.content.leaf))
 		throw BaseException("the game has no core:plant_leaf (a far forest's canopy is made of it)");
+	h.species = terra().forests->species();
 	return h;
 }
 

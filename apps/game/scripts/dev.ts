@@ -3,7 +3,7 @@
 // A second game alongside the first, as another player:
 //     bun dev --profile two
 // It shares the first one's UI server, and signs in on its own.
-// A lab in place of the menu (bun dev:terragen is `bun dev --lab terragen`): what it saves
+// A lab in place of the menu (bun dev:terragen is `bun dev --lab terragen`, bun dev:floragen and dev:faunagen the same): what it saves
 // into a tuning.json is put in its one form and its header made at once (bun gen:tuning).
 
 import { Blackbox } from "../../cli/src/terra/engine/blackbox"
@@ -88,12 +88,23 @@ const serving = await fetch(devUrl).then(() => true, () => false)
 const vite = serving ? null : Bun.spawn(["./node_modules/.bin/vite", "--port", "5173", "--strictPort", "--logLevel", "warn"], { cwd: ui, stdio: ["ignore", "inherit", "inherit"] })
 if (serving) console.log(`dev: sharing the UI server already at ${devUrl}`)
 let game: ReturnType<typeof Bun.spawn> | null = null
+// what keeps the loop alive besides the game: closed when it ends, or the script never exits
+const watchers: ReturnType<typeof watch>[] = []
 const stop = () => {
     game?.kill("SIGINT") // lets the engine shut Chromium down cleanly
     vite?.kill()
+    for (const w of watchers) w.close()
 }
-process.on("SIGINT", stop)
-process.on("SIGTERM", stop)
+// Ctrl-C with the game already gone (or a second Ctrl-C): nothing left to wait for, so go
+const interrupted = () => {
+    if (!game || game.exitCode !== null || game.signalCode !== null || game.killed) {
+        stop()
+        process.exit(130)
+    }
+    stop()
+}
+process.on("SIGINT", interrupted)
+process.on("SIGTERM", interrupted)
 
 /**
  * The engine's stderr, without what a dev session needn't read: its ACTION lines (they stay in
@@ -120,13 +131,13 @@ if (process.argv.includes("--lab")) {
     for await (const file of new Glob("library/**/tuning.json").scan({ cwd: game })) {
         const folder = `${game}/${file.slice(0, file.lastIndexOf("/"))}`
         let busy = false
-        watch(folder, async (_, name) => {
+        watchers.push(watch(folder, async (_, name) => {
             if (name !== "tuning.json" || busy) return
             busy = true
             const code = await Bun.spawn(["bun", "scripts/gen/tuning.ts"], { cwd: game, stdio: ["ignore", "inherit", "inherit"] }).exited
             if (code !== 0) console.error(`dev: bun gen:tuning failed on ${file} (exit ${code})`)
             busy = false
-        })
+        }))
         console.log(`dev: watching ${file} for the lab's saves`)
     }
 }

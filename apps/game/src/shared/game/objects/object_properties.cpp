@@ -27,6 +27,7 @@ const struct EnumString es_ObjectVisual[] =
 	{OBJECTVISUAL_NODE, "node"},
 	{OBJECTVISUAL_PIECE, "piece"},
 	{OBJECTVISUAL_BODY, "body"},
+	{OBJECTVISUAL_CREATURE, "creature"},
 	{0, nullptr},
 };
 
@@ -99,7 +100,6 @@ std::string ObjectProperties::dump() const
 	os << ", use_texture_alpha=" << use_texture_alpha;
 	os << ", damage_texture_modifier=" << damage_texture_modifier;
 	os << ", shaded=" << shaded;
-	os << ", show_on_minimap=" << show_on_minimap;
 	os << ", nametag_scale_z=" << nametag_scale_z;
 	os << ", step_up_mode=" << enum_to_string(es_StepUpMode, step_up_mode);
 	return os.str();
@@ -118,7 +118,7 @@ static inline auto tie(const ObjectProperties &o)
 	o.node, o.hp_max, o.breath_max, o.glow, o.pointable, o.physical,
 	o.collideWithObjects, o.rotate_selectionbox, o.is_visible, o.makes_footstep_sound,
 	o.automatic_face_movement_dir, o.backface_culling, o.static_save, o.use_texture_alpha,
-	o.shaded, o.show_on_minimap, o.nametag_scale_z, o.step_up_mode, o.piece
+	o.shaded, o.nametag_scale_z, o.step_up_mode, o.piece, o.creature
 	);
 }
 
@@ -219,7 +219,6 @@ void ObjectProperties::serialize(std::ostream &os) const
 	writeU8(os, use_texture_alpha);
 	os << serializeString16(damage_texture_modifier);
 	writeU8(os, shaded);
-	writeU8(os, show_on_minimap);
 
 	// use special value to tell apart nil, fully transparent and other colors
 	if (!nametag_bgcolor)
@@ -242,6 +241,7 @@ void ObjectProperties::serialize(std::ostream &os) const
 	writeU8(os, nametag_scale_z);
 	writeU8(os, static_cast<u8>(step_up_mode));
 	os << serializeString32(piece); // Terraverse, protocol 66
+	os << serializeString32(creature); // Terraverse, protocol 124
 
 	// Add stuff only at the bottom.
 	// Never remove anything, because we don't want new versions of this!
@@ -313,7 +313,6 @@ void ObjectProperties::deSerialize(std::istream &is)
 		return;
 	// >= 5.4.0-dev
 
-	show_on_minimap = readU8(is);
 	auto bgcolor = readARGB8(is);
 	if (bgcolor != NULL_BGCOLOR)
 		nametag_bgcolor = bgcolor;
@@ -355,6 +354,11 @@ void ObjectProperties::deSerialize(std::istream &is)
 		return;
 	// Terraverse, protocol 66
 	piece = deSerializeString32(is);
+
+	if (!canRead(is))
+		return;
+	// Terraverse, protocol 124
+	creature = deSerializeString32(is);
 
 	//if (!canRead(is))
 	//	return;

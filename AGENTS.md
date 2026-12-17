@@ -56,7 +56,7 @@ mod and map registry. Nothing is built for that yet.
 | Online | ArcLabs accounts, friends, hosted worlds by hole punching, or through our relay when that fails |
 | UI | Menus, HUD, inventory, wiki with native scenes, planetarium |
 
-**Not there yet:** trees (being rewritten as species), creatures, boats, aircraft, swimming
+**Not there yet:** creatures beyond wildlife and the first enemies (sprints 177–182: found wild by biome and dark, tempers, no harm to players yet), boats, aircraft, swimming
 by the body, breaking and structural strength, electricity and networks, crafting by operations,
 carrying and routes (see Making and moving), and a survival loop
 threading these together. Known gaps belong in `TODO.md`.
@@ -102,7 +102,8 @@ Our folders in `apps/game/src/`:
 | `matter/` | Substances, mixtures, reactions |
 | `sandbox/` | Block physics of matter: `WorldMatter` runs in the world, `Stage` in wiki scenes |
 | `fill/`, `pile/`, `ground/`, `shape/`, `sculpt/` | Liquid in a node's open space, loose ground, cut and smoothed ground, shapes |
-| `flora/`, `sprig/` | Plants grown from their site (pure, fixed point); small plants as the map keeps them |
+| `flora/`, `sprig/` | Plants grown from their site (pure, fixed point), each world's from the species its mods declare (sprint 176: `content.plants`, kept in `<world>/species.json`, read at `src/shared/game/species`); small plants as the map keeps them |
+| `library/life/fauna` | Creatures' bodies (sprint 175): body plan (four legs, a bird, two legs with arms: the walking dead, sprint 179), horns and antlers (sprint 182) × genes → a rig, posed each frame by its gait (`Walker`: footfalls by Froude, feet that stay planted, legs by IK, a spine swinging with its girdles; what rides on them, each plan's `Carriage`; a bird in the air, `Flyer`), drawn in cubes at the world's grain, each bone's riding it (`voxel/`). Floats; behaviour isn't here. In the world (sprint 177): `server/game/creatures` (the kind `core:creature`, where it goes, its health, its temper: calm, shy, defensive, or hostile, chasing a player it sees and striking; found wild about players by its `lives`, `spawn.h`; an egg of each preset hatching one) and `client/world/objects/creature.h` (each client poses it) |
 | `library/physics` | Jolt: the physics world, rigid bodies, machines, flight through air |
 | `library/movement` | How a body moves under its own power: `mover`, `walk`, `reach`, its limbs. Decides; sees only the figure, physics and `library/base` |
 | `library/figure` | How the body looks doing what movement decided: pose, the catalogue of recorded strides and moves (the motion store, `assets/motion`: each a role with variants), bones. Sees only itself and `library/base` |
@@ -115,7 +116,7 @@ Our folders in `apps/game/src/`:
 | `sidecar/` | TypeScript mods: spawns `terra runtime`, a window each step, answers its calls |
 | `client/world/land/` | The land the client makes itself (sprint 145): natural blocks from the world's generator, on workers, checked by hash |
 | `server/world/generate/maker/` | The generator standing alone: a chunk as emerge makes it, for a client (`Maker`) |
-| `client/app/shell/lab/` | Labs (sprint 172): a dev client per library, `terraverse --lab <name>`, its page (`lab.html#<name>`) over what it tunes, editing the library's `tuning.json` in the checkout (`Knobs`, the same for all) |
+| `client/app/shell/lab/` | Labs (sprint 172): a dev client per library, `terraverse --lab <name>`, its page (`lab.html#<name>`) over what it tunes, editing the library's `tuning.json` in the checkout (`Knobs`, the same for all); `floragen/` (sprint 173) finds plant species by eye, its favourites kept in `library/life/flora/lab/candidates.json`; `faunagen/` (sprint 175) creatures, walked on a treadmill of ground, kept in `library/life/fauna/lab/candidates.json`, and the game's creatures (`@terraverse/fauna`'s `creatures.json`) edited there; `common/` what labs share (the shelf of favourites) |
 | `client/app/headless/` | A body for a mind (sprint 126): the client with no window, `terraverse --body`, joined by the run secret and driven by terra over a JSON-line pipe |
 | `probe/` | The checks' probes: a headless server driven by `--probe <name>` (`apps/game/tests/checks/*.sh`) |
 
@@ -129,7 +130,7 @@ in apps/cli, which writes `sidecar/ops.h`.
 A mod's art (icons, faces, held shapes, drawn from code) is drawn once, when a server is prepared
 (`terra prepare` bakes it into `.terra/`, by what each is made of), and only looked up at a world's start; a
 published mod carries its bake in `baked/` (sprint 157).
-The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`, `@terraverse/vehicles`)
+The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`, `@terraverse/vehicles`, `@terraverse/flora`: the plant species, `@terraverse/fauna`: the creatures, each with its egg)
 and run through `apps/game/server`, which staging prepares into `.output/server`. The engine
 runs that folder in every world not given another. Their blocks register beside the engine's
 (`server/game/registry`), so the world's matter, machines and the catalogue see them.
@@ -314,6 +315,8 @@ else below is the game's, run from `apps/game` (`cd apps/game && bun check:wiki`
 ```bash
 bun dev                 # engine, Vite, game against the dev server (hot reload); --go enters a world; --profile two adds a second player
 bun dev:terragen        # the terragen lab: its knobs beside the planetarium, the planet made again as they change; Save writes tuning.json
+bun dev:floragen        # the floragen lab: a plant's genes and site, its neighbours to step through, its spread over places; ★ keeps it in flora/lab/candidates.json
+bun dev:faunagen        # the faunagen lab: a creature's genes and coat, walked at a share of its top speed over flat, slopes, steps or rough; its neighbours walking beside it; ★ keeps it in fauna/lab/candidates.json
 bun gen:tuning          # each library's tuning.gen.h (and tuning.json in its one form) from its tuning.json; bun check fails if stale
 bun run build           # engine + production UI
 bash apps/game/scripts/build.sh -j8              # engine only, waits its turn if another build is running (after cmake -S . -B .output/build -DRUN_IN_PLACE=TRUE)
@@ -349,6 +352,7 @@ bun perf:gen            # where making a world spends its time, by step, cold an
 bun perf:boot           # a world from launch to the far view at the horizon, cold then warm: each start-up step, each mod's load, the land arriving, each sample's frames, zones and frame budget (WORLD=, CODE=, RUNS=, SCREEN=, CPUS=; drawn by the GPU on a headless sway, GPU=soft for Xvfb)
 bun perf:land           # what reading the land costs, stage by stage, at widths 1 to 4096, first time and again, all cores and one (CODE=, WIDTHS=, SQUARES=)
 bun palette             # re-bake palette.json after changing blocks, textures or species
+bash apps/game/scripts/bake/flora-starter.sh   # draw @terraverse/flora's starter species again (kept data: run by hand, never by a build)
 bun check:palette       # fails if palette.json is stale
 bun sweep:motion [role] # more clips: sweeps.json generated by Kimodo, cut, scored, and each that passes written into the motion store
 bun pose-sheet          # the figure's moves as PNGs
@@ -599,17 +603,18 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 15 Dec 22:12. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 16 Dec 21:00. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
-- **ci** needs-person: v0.1.33 shipped; fixed publish-mods calling every baked mod unbumped (next release would have failed) and a macOS watch flake; master 67% green, the only red left macOS Shell, awaiting your call (15 Dec 22:12)
-- **release** failed: lost: the daemon that started it stopped before it ended (15 Dec 12:20)
+- **ci** needs-person: v0.1.34 shipped green on Linux, Windows, mods; master 67% only because macOS Shell (GL 2.1) still waits on your call since 12-12; signal 3.8 min, 57 runner min/day (16 Dec 21:00)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 16 Dec 21:00 | ci | ✗ needs-person | 51s | v0.1.34 shipped green on Linux, Windows, mods; master 67% only because macOS Shell (GL 2.1) still waits on your call since 12-12; signal 3.8 min, 57 runner min/day |
+| 16 Dec 03:00 | release | ✓ holds | 28m | terraverse v0.1.34 shipped (plants you can work: sprints 171-172) on Linux and Windows; macOS Shell still red on GL 2.1, as before |
 | 15 Dec 21:00 | ci | ✗ needs-person | 1h12 | v0.1.33 shipped; fixed publish-mods calling every baked mod unbumped (next release would have failed) and a macOS watch flake; master 67% green, the only red left macOS Shell, awaiting your call |
 | 15 Dec 11:17 | release | ✗ failed | 1h04 | lost: the daemon that started it stopped before it ended |
 | 14 Dec 21:00 | ci | ✗ needs-person | 50m | Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days |
@@ -617,24 +622,28 @@ _Written by axon from `.agents/control` after every run, 15 Dec 22:12. Don't edi
 | 12 Dec 21:00 | ci | ✗ needs-person | 39m | Master's release had 4 platform breaks from sprints 163-169 (3 Windows compile, 1 macOS link): fixed, branch-proven green; bun ci:linux now matches the runner (23 min cold, 6 warm). Needs the developer: macOS Shell step vs GL 2.1, and zstd; mods need a bump at release |
 | 11 Dec 21:00 | ci | ✗ failed | 20m | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log |
 | 10 Dec 21:00 | ci | ✗ needs-person | 39m | Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted |
-| 9 Dec 21:00 | ci | ✓ holds | 32m | Master 3/3 green, signal 1.8 min; last Node 20 action gone (msvc-dev-cmd → msvc-env.sh, proven twice: Windows 10.4 min, sccache 100%, packages within 1 KB) |
-| 9 Dec 03:00 | release | ✗ failed | 152h17 | lost: the daemon that started it stopped before it ended |
 
-ci 1/7 held · release 0/2 held
+ci 0/7 held · release 1/2 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **needs-person**, 15 Dec 22:12: v0.1.33 shipped; fixed publish-mods calling every baked mod unbumped (next release would have failed) and a macOS watch flake; master 67% green, the only red left macOS Shell, awaiting your call
+✗ **needs-person**, 16 Dec 21:00: v0.1.34 shipped green on Linux, Windows, mods; master 67% only because macOS Shell (GL 2.1) still waits on your call since 12-12; signal 3.8 min, 57 runner min/day
 
-greenRate: 67 · signalMinutes: 1.9 · runnerMinutes: 135 · red: release: macos Shell (GL 2.1 driver can't compile the planet shader; the developer's call, asked 12-12)
+greenRate: 67 · signalMinutes: 3.8 · runnerMinutes: 57 · red: release: macos Shell (GL 2.1 can't compile the planet shader; the developer's call)
 
-Last session (15 Dec 22:12):
+Last session (16 Dec 21:00):
 
-> I've reported this run as **needs-person**. v0.1.33 shipped, and I fixed a CI bug that would have failed the next release. The one thing still keeping master's release red, the macOS Shell step, needs the developer's decision.
+> I'm reporting this run as **needs-person**. Master is green except one step, and only you can unblock that step.
 >
-> **The release.** The release control shipped v0.1.33 at 11:35. Linux, Windows, mods and publish all passed. Only macOS failed, and macOS doesn't hold a release. The failure was a flaky terra test, "a source save is code", which had passed on the previous 10 runs. On macOS the file watcher takes a moment to come up, and the test saved a file the instant it started the watch, so the save was never seen. I changed the tests to give the watch 100 ms to come up first; the checks themselves are unchanged (9aa40c517).
+> The release control shipped v0.1.34 overnight. Its Linux, Windows, mods and publish jobs all passed. The only failure is the macOS "Shell" step, which has been red since sprint 153. The macOS runner can only use the old OpenGL 2.1 driver, and that driver can't compile the planet shader (`uint` needs GLSL 1.30). macOS doesn't hold back a release, but it keeps master at 67% green. Since 12-12 I've been asking you to pick one of two options: port the client to OpenGL's core profile on Apple, or decide the macOS Shell check no longer applies because macOS may never ship. You've said rendering won't wait for macOS. Removing a check is beyond what I'm allowed to do on my own, so I need your answer.
+>
+> | Measure (since 12-15 22:11) | Value |
+> |---|---|
+> | Master green rate | 2/3 = 67% |
+> | Median time to signal | 3.8 min, from 1 push |
+> | Runner minutes per day | 57 |
 >
 > …
 
@@ -642,15 +651,13 @@ Last session (15 Dec 22:12):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✗ **failed**, 15 Dec 12:20: lost: the daemon that started it stopped before it ended
+✓ **holds**, 16 Dec 03:28: terraverse v0.1.34 shipped (plants you can work: sprints 171-172) on Linux and Windows; macOS Shell still red on GL 2.1, as before
 
-shipped: terraverse@0.1.33, site · held: none · fixes: 3 · decisions: FAR_FORMAT 7 to 8 and TestFarFormat re-pinned for sprint 170 grass tiles (99086abd1), TestFarLevels skipped as a known failure until sprint 170 far tint, worst 0.071 vs 0.05 (d88467ada), @terraverse/tools minor bump to 0.2.0 (iron set replaces bronze pickaxe) (576a652df), @terraverse/vehicles patch bump to 0.2.1 (b77ba14ea), Committed axon control-loop rewrites of AGENTS.md and today.md (cf4ccaac9, 8b826cdc3), No TF world-code bump: left to sprint 170 per Cody 12 Dec
+shipped: terraverse@0.1.34 · held: none · fixes: 0 · decisions: Committed the developer's uncommitted sprints 171 (plants worked) and 172 (terragen lab) as one commit, built, gate green (e4002422d), No TF world-code bump: terragen goldens unmoved; new ground plants only in unvisited land of old worlds, as noted in the release notes (a283155e9)
 
-Last session (8 Dec 04:23):
+Last session (16 Dec 03:28):
 
-> I shipped **terraverse v0.1.31** ("the far land, surveyed") and **launcher v0.1.13**, and reported the run as **holds**. The site hadn't changed since its 7 Dec deploy, so it didn't ship. No mod files changed either.
->
-> The game's changes were the developer's uncommitted sprint 149 work plus phase 0 of sprint 150: the far view, new tests, and a stage split and insolation speed-up in terragen. The files were last edited 7 Dec at 15:52, and the sprint 149 plan says it closed and was seen clean in game. Before committing it (68676f1ed) I built it and ran all the far-view tests, `test:hot` and `check:terragen`; all passed, with 43/43 columns agreeing and the goldens unchanged.
+> Terraverse v0.1.34 ("plants you can work") is out on Linux and Windows, and I reported the run as **holds**. The launcher and site had no changes, so they didn't ship. The macOS package wasn't built: its Shell step failed on the same old problem. Its OpenGL 2.1 driver can't compile the planet shader. That still needs the developer's decision, but macOS doesn't hold a release.
 >
 > …
 <!-- /axon:controls -->

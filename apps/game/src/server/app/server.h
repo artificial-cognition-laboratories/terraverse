@@ -149,14 +149,6 @@ struct ServerPlayingSound
 	std::unordered_set<session_t> clients; // peer ids
 };
 
-struct MinimapMode {
-	MinimapType type = MINIMAP_TYPE_OFF;
-	std::string label;
-	u16 size = 0;
-	std::string texture;
-	u16 scale = 1;
-};
-
 // structure for everything getClientInfo returns, for convenience
 struct ClientInfo {
 	ClientState state;
@@ -257,6 +249,7 @@ public:
 	void handleCommand_Upright(NetworkPacket *pkt); // Terraverse
 	void handleCommand_NaturalMiss(NetworkPacket *pkt); // Terraverse (sprint 145)
 	void handleCommand_Spot(NetworkPacket *pkt); // Terraverse (sprint 171)
+	void handleCommand_Pick(NetworkPacket *pkt); // Terraverse (sprint 178)
 	void handleCommand_PlugAgain(NetworkPacket *pkt); // Terraverse
 	void handleCommand_Hollow(NetworkPacket *pkt); // Terraverse
 	void handleCommand_Link(NetworkPacket *pkt); // Terraverse
@@ -535,9 +528,6 @@ public:
 	void SendPlayerFov(session_t peer_id);
 	void SendCamera(session_t peer_id, Player *player);
 
-	void SendMinimapModes(session_t peer_id,
-			std::vector<MinimapMode> &modes,
-			size_t wanted_mode);
 
 	// Send detached inventories to one player (for init)
 	void sendDetachedInventories(session_t peer_id);

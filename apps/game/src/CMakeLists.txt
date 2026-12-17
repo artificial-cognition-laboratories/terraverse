@@ -506,6 +506,7 @@ add_subdirectory(${GAME_DIR}/src/server/world/run/sculpt ${CMAKE_CURRENT_BINARY_
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/piece ${CMAKE_CURRENT_BINARY_DIR}/piece)
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/workshop ${CMAKE_CURRENT_BINARY_DIR}/workshop)
 add_subdirectory(${GAME_DIR}/library/figure ${CMAKE_CURRENT_BINARY_DIR}/figure)
+add_subdirectory(${GAME_DIR}/library/life/fauna ${CMAKE_CURRENT_BINARY_DIR}/fauna)
 add_subdirectory(${GAME_DIR}/library/sound ${CMAKE_CURRENT_BINARY_DIR}/sound)
 add_subdirectory(${GAME_DIR}/library/geometry/voxels ${CMAKE_CURRENT_BINARY_DIR}/voxels)
 add_subdirectory(${GAME_DIR}/library/movement ${CMAKE_CURRENT_BINARY_DIR}/movement)
@@ -578,6 +579,9 @@ set(independent_SRCS
 	shared/game/arms/blast.cpp
 	shared/game/breaking/hit.cpp
 	shared/game/crops/crops.cpp
+	shared/game/species/species.cpp
+	shared/game/creatures/specimen.cpp
+	shared/game/picked/picked.cpp
 	${PROJECT_BINARY_DIR}/far_sources.cpp
 	${common_network_SRCS}
 	${content_SRCS}
@@ -884,6 +888,7 @@ if(BUILD_CLIENT)
 		terragen
 		movement
 		figure
+		fauna
 		sound
 		voxels
 		${ZSTD_LIBRARY}
@@ -1013,6 +1018,7 @@ if(BUILD_SERVER)
 		terragen
 		movement
 		figure
+		fauna
 		sound
 		voxels
 		${ZLIB_LIBRARIES}

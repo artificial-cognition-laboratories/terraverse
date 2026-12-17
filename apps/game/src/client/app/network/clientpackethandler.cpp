@@ -19,7 +19,6 @@
 #include "src/shared/platform/system/log.h"
 #include "src/server/world/state/servermap.h"
 #include "src/shared/map/block/mapsector.h"
-#include "src/client/views/game/minimap/minimap.h"
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/base/serialization.h"
@@ -261,7 +260,8 @@ void Client::handleCommand_Generator(NetworkPacket *pkt)
 // Terraverse: a block as the generator made it: made here, taken in in its turn (sprint 145)
 namespace {
 // The land maker, booted on the first block to make (TOCLIENT_GENERATOR names biomes by blocks still to come)
-std::unique_ptr<land::Lands> bootLands(IGameDef &gamedef, const planet::Atlas *atlas, const std::string &generator);
+std::unique_ptr<land::Lands> bootLands(IGameDef &gamedef, const planet::Atlas *atlas, const std::string &generator,
+		std::shared_ptr<const flora::Table> species);
 } // namespace
 
 void Client::handleCommand_Natural(NetworkPacket *pkt)
@@ -270,7 +270,7 @@ void Client::handleCommand_Natural(NetworkPacket *pkt)
 	u64 hash;
 	*pkt >> p >> hash;
 	if (!m_lands)
-		m_lands = bootLands(*this, m_atlas ? &*m_atlas : nullptr, m_generator);
+		m_lands = bootLands(*this, m_atlas ? &*m_atlas : nullptr, m_generator, m_horizon ? m_horizon->species : nullptr);
 	m_decoder.add(p, m_lands->make(p, hash), SER_FMT_VER_HIGHEST_WRITE);
 }
 
@@ -285,17 +285,18 @@ void Client::handleCommand_Unmade(NetworkPacket *pkt)
 	v3s16 p;
 	*pkt >> p;
 	if (!m_lands)
-		m_lands = bootLands(*this, m_atlas ? &*m_atlas : nullptr, m_generator);
+		m_lands = bootLands(*this, m_atlas ? &*m_atlas : nullptr, m_generator, m_horizon ? m_horizon->species : nullptr);
 	m_decoder.add(p, m_lands->make(p, std::nullopt), SER_FMT_VER_HIGHEST_WRITE);
 }
 
 namespace {
 
-std::unique_ptr<land::Lands> bootLands(IGameDef &gamedef, const planet::Atlas *atlas, const std::string &generator)
+std::unique_ptr<land::Lands> bootLands(IGameDef &gamedef, const planet::Atlas *atlas, const std::string &generator,
+		std::shared_ptr<const flora::Table> species)
 {
-	if (generator.empty() || !atlas)
-		throw BaseException("land to make before the world's generator and the planet's atlas");
-	return land::Lands::boot({ /* gamedef */ gamedef, /* atlas */ *atlas, /* generator */ generator,
+	if (generator.empty() || !atlas || !species)
+		throw BaseException("land to make before the world's generator, the planet's atlas and its plant species (the horizon's)");
+	return land::Lands::boot({ /* gamedef */ gamedef, /* atlas */ *atlas, /* generator */ generator, /* species */ std::move(species),
 			/* workers */ std::max(1u, std::min(4u, std::thread::hardware_concurrency() / 2)) });
 }
 
@@ -1307,24 +1308,8 @@ void Client::handleCommand_HudSetFlags(NetworkPacket* pkt)
 	LocalPlayer *player = m_env.getLocalPlayer();
 	assert(player != NULL);
 
-	bool was_minimap_radar_visible = player->hud_flags & HUD_FLAG_MINIMAP_RADAR_VISIBLE;
-
 	player->hud_flags &= ~mask;
 	player->hud_flags |= flags;
-
-	bool m_minimap_radar_disabled_by_server = !(player->hud_flags & HUD_FLAG_MINIMAP_RADAR_VISIBLE);
-
-	// Not so satisying code to keep compatibility with old fixed mode system
-	// -->
-	// If radar has been disabled, try to find a non radar mode or fall back to 0
-	if (m_minimap && m_minimap_radar_disabled_by_server
-			&& was_minimap_radar_visible) {
-		while (m_minimap->getModeIndex() > 0 &&
-				m_minimap->getModeDef().type == MINIMAP_TYPE_RADAR)
-			m_minimap->nextMode();
-	}
-	// <--
-	// End of 'not so satifying code'
 }
 
 void Client::handleCommand_HudSetParam(NetworkPacket* pkt)
@@ -1720,33 +1705,6 @@ void Client::handleCommand_MediaPush(NetworkPacket *pkt)
 /*
  * Mod channels
  */
-
-void Client::handleCommand_MinimapModes(NetworkPacket *pkt)
-{
-	u16 count; // modes
-	u16 mode;  // wanted current mode index after change
-
-	*pkt >> count >> mode;
-
-	if (m_minimap)
-		m_minimap->clearModes();
-
-	for (size_t index = 0; index < count; index++) {
-		u16 type;
-		std::string label;
-		u16 size;
-		std::string texture;
-		u16 scale;
-
-		*pkt >> type >> label >> size >> texture >> scale;
-
-		if (m_minimap)
-			m_minimap->addMode(MinimapType(type), size, label, texture, scale);
-	}
-
-	if (m_minimap)
-		m_minimap->setModeIndex(mode);
-}
 
 void Client::handleCommand_SetLighting(NetworkPacket *pkt)
 {

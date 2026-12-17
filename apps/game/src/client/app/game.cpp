@@ -34,7 +34,6 @@
 #include "src/client/render/textures/texturesource.h"
 #include "src/client/app/menus/mainmenumanager.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/client/views/game/minimap/minimap.h"
 #include "src/shared/platform/network/networkexceptions.h"
 #include "src/shared/game/content/nodedef.h"         // Needed for determining pointing to nodes
 #include "src/shared/game/content/nodemetadata.h"
@@ -864,8 +863,6 @@ bool Game::createClient(const GameStartData &start_data)
 
 	hud = new Hud(client, player, &player->inventory);
 
-	mapper = client->getMinimap();
-
 	return true;
 }
 
@@ -1487,16 +1484,11 @@ void Game::processKeyInput()
 		toggleBlockBounds();
 	} else if (wasKeyPressed(KeyType::TOGGLE_HUD)) {
 		m_game_ui->toggleHud();
-	} else if (wasKeyPressed(KeyType::MINIMAP)) {
-		bool opened_map = false;
+	} else if (wasKeyPressed(KeyType::MAP)) {
 #if USE_SHELL
-		if (m_shell_session && client->getHorizon()) {
+		if (m_shell_session && client->getHorizon())
 			m_shell_session->screens().open("map");
-			opened_map = true;
-		}
 #endif
-		if (!opened_map)
-			toggleMinimap(isKeyDown(KeyType::AUX1));
 	} else if (wasKeyPressed(KeyType::TOGGLE_FOG)) {
 		toggleFog();
 	} else if (wasKeyDown(KeyType::TOGGLE_UPDATE_CAMERA)) {
@@ -1815,35 +1807,6 @@ bool Game::planetariumShown()
 #else
 	return false;
 #endif
-}
-
-void Game::toggleMinimap(bool shift_pressed)
-{
-	if (!mapper || !m_game_ui->m_flags.show_hud || !g_settings->getBool("enable_minimap"))
-		return;
-
-	if (shift_pressed)
-		mapper->toggleMinimapShape();
-	else
-		mapper->nextMode();
-
-	// TODO: When legacy minimap is deprecated, keep only HUD minimap stuff here
-
-	// Not so satisying code to keep compatibility with old fixed mode system
-	// -->
-	u32 hud_flags = client->getEnv().getLocalPlayer()->hud_flags;
-
-	// If radar is disabled, try to find a non radar mode or fall back to 0
-	if (!(hud_flags & HUD_FLAG_MINIMAP_RADAR_VISIBLE))
-		while (mapper->getModeIndex() &&
-				mapper->getModeDef().type == MINIMAP_TYPE_RADAR)
-			mapper->nextMode();
-	// <--
-	// End of 'not so satifying code'
-	if (hud && hud->hasElementOfType(HUD_ELEM_MINIMAP))
-		m_game_ui->showStatusText(utf8_to_wide(mapper->getModeDef().label));
-	else
-		m_game_ui->showTranslatedStatusText("Minimap currently disabled by game or mod");
 }
 
 void Game::toggleFog()
@@ -2961,6 +2924,10 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 		// a press that missed a part dug under it)
 		if (wasKeyPressed(KeyType::DIG))
 			m_game_ui->showTranslatedStatusText("Not round the workpiece · ` to put it down");
+	} else if (isKeyDown(KeyType::DIG) && m_world_view->plants() && m_world_view->plants()->aim.aimed()) {
+		// Terraverse: a fruit picked, not its plant broken (sprint 178): once a press
+		if (wasKeyPressed(KeyType::DIG))
+			client->sendPick(m_world_view->plants()->aim.aimed()->foot, m_world_view->plants()->aim.aimed()->fruit);
 	} else if (m_field && m_field->press(wasKeyPressed(KeyType::DIG), wasKeyPressed(KeyType::PLACE))) {
 		// Terraverse: a spot of the quarter grid worked (sprint 171)
 	} else if (pointed.type == POINTEDTHING_NODE) {
@@ -3015,7 +2982,7 @@ PointedThing Game::updatePointedThing(
 	RaycastState s(shootline, look_for_object, liquids_pointable, pointabilities);
 	PointedThing result;
 	env.continueRaycast(&s, &result);
-	// Terraverse: a small plant looked at, in front of what the map's ray found: its foot node (sprint 171)
+	// Terraverse: a small plant or a fruit looked at, in front of what the map's ray found: its foot node (sprints 171, 178)
 	std::optional<plants::Aim::Hit> plant = m_world_view->plants() ? m_world_view->plants()->aim.along(shootline, result) : std::nullopt;
 	if (plant)
 		result = plant->pointed;
@@ -5875,14 +5842,6 @@ void Game::updateFrame(RunStats *stats, f32 dtime,
 
 		if (player->hurt_tilt_timer < 0.0f)
 			player->hurt_tilt_strength = 0.0f;
-	}
-
-	/*
-		Update minimap pos and rotation
-	*/
-	if (mapper && m_game_ui->m_flags.show_hud) {
-		mapper->setPos(floatToInt(player->getPosition(), BS));
-		mapper->setAngle(player->getYaw());
 	}
 
 	/*

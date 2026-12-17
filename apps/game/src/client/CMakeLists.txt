@@ -73,6 +73,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/clientobject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/clouds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/content_cao.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/creature.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/pose_buffer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/crowns_carried.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/content_cso.cpp
@@ -157,7 +158,6 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/shaped_boxes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/detail/rings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/detail/remaking.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/views/game/minimap/minimap.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/node_visuals.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/particles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/renderingengine.cpp

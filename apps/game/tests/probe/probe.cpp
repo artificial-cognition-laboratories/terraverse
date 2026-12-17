@@ -41,6 +41,7 @@ void river(Context &c);
 void flight(Context &c);
 void fellProbe(Context &c);
 void armsProbe(Context &c);
+void creaturesProbe(Context &c);
 
 namespace {
 
@@ -50,7 +51,7 @@ const std::map<std::string, void (*)(Context &)> &probes()
 		{ "mods", mods }, { "matter", matter }, { "atlas-dig", atlasDig }, { "atlas-debug", atlasDebug },
 		{ "atlas-world", atlasWorld }, { "atlas-land", atlasLand }, { "atlas-seams", atlasSeams },
 		{ "window", window }, { "bodies", bodies }, { "far", far }, { "terragen", terragen },
-		{ "interact", interactProbe }, { "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "pass", pass }, { "land-order", landOrder }, { "machine-seam", machineSeam }, { "fell", fellProbe }, { "arms", armsProbe },
+		{ "interact", interactProbe }, { "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "pass", pass }, { "land-order", landOrder }, { "machine-seam", machineSeam }, { "fell", fellProbe }, { "arms", armsProbe }, { "creatures", creaturesProbe },
 	};
 	return all;
 }

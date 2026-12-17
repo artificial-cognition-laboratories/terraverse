@@ -633,17 +633,6 @@ enum ToClientCommand : u16
 		u8[len] formspec
 	*/
 
-	TOCLIENT_MINIMAP_MODES = 0x62,
-	/*
-		u16 count // modes
-		u16 mode  // wanted current mode index after change
-		for each mode
-			u16 type
-			std::string label
-			u16 size
-			std::string extra
-	*/
-
 	TOCLIENT_SET_LIGHTING = 0x63,
 	/*
 		f32 shadow_intensity
@@ -687,7 +676,8 @@ enum ToClientCommand : u16
 		Terraverse: this is a terra world; what the far view needs to build
 		it as the generator does (src/far/horizon.cpp: far::write). Sent once,
 		on join: the world code and water level, the generator's blocks
-		(terra::Blocks), and a plant's leaf block.
+		(terra::Blocks), a plant's leaf block, and the world's plant species (sprint 176:
+		species::text, a long string): what its generator, far view and plants grow.
 	*/
 
 	// 0x67: Terraverse's TOCLIENT_ALOFT (space bubbles), gone in protocol 60
@@ -1169,7 +1159,14 @@ enum ToServerCommand : u16
 		u8 verb (field::Field::Verb: 0 break, 1 sow)
 	*/
 
-	TOSERVER_NUM_MSG_TYPES = 0x6B,
+	TOSERVER_PICK = 0x6B,
+	/*
+		Terraverse (sprint 178): a plant's fruit picked (src/server/game/pick)
+		v3s16 the plant's foot node
+		u16 which fruit (flora::Graph::fruits)
+	*/
+
+	TOSERVER_NUM_MSG_TYPES = 0x6C,
 };
 
 enum AuthMechanism

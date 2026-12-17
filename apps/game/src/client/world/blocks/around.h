@@ -53,8 +53,10 @@ public:
 	// thread (sprint 139: freeing the copies there was 5–14 ms a frame). Nothing's read after.
 	void shed();
 
-private:
+	// how far round a block `of` gathers, blocks (what's derived from it is stale when any of those change: plants::Found)
 	static constexpr s16 SIDE = 1, UP = 2;
+
+private:
 	Around(v3s16 low, v3s16 size);
 	int indexOf(v3s16 block) const; // −1 past what's held
 

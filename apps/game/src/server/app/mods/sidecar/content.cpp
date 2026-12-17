@@ -62,6 +62,10 @@ Content read(const mp::Value &p)
 		}
 		for (const mp::Value &m : p.at("media").asArray())
 			content.media.push_back({ m.at("name").asString(), m.at("path").asString() });
+		for (const mp::Value &s : p.at("plants").asArray())
+			content.plants.push_back({ s.at("name").asString(), s.at("json").asString() });
+		for (const mp::Value &s : p.at("creatures").asArray())
+			content.creatures.push_back({ s.at("name").asString(), s.at("json").asString() });
 	} catch (const mp::Error &e) {
 		throw Error(std::string("its content isn't what the engine reads: ") + e.what());
 	}
@@ -81,6 +85,10 @@ std::string fingerprint(const Content &content)
 		out += i.name + '\n' + i.description + '\n' + i.icon + '\n' + (i.voxels ? serialized(*i.voxels) : "") + '\n' + (i.tool ? "tool" : "") + '\n' + i.form.value_or("") + '\n' + described(i);
 	for (const auto &m : content.media)
 		out += m.name + '\n' + m.path + '\n';
+	for (const auto &s : content.plants)
+		out += s.name + '\n' + s.json + '\n';
+	for (const auto &s : content.creatures)
+		out += s.name + '\n' + s.json + '\n';
 	return out;
 }
 

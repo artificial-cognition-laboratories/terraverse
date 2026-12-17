@@ -4,6 +4,7 @@
 #include "src/shared/game/items/inventory.h"
 #include "src/shared/game/items/itemdef.h"
 #include "src/server/game/kinds.h"
+#include "src/server/game/creatures/creatures.h"
 #include "src/server/world/state/objects/entity_sao.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/map/map.h"
@@ -135,7 +136,7 @@ bool dig(Server *server, PlayerSAO *digger, v3s16 p)
 		actionstream << who << " digs " << f.name << " at " << where(p) << std::endl;
 
 	// (a small plant gives what it's made of, sprint 171)
-	const std::optional<std::vector<ItemStack>> plant = server->terra().harvest->broken(env.getMap(), p, server->idef());
+	const std::optional<std::vector<ItemStack>> plant = server->terra().harvest->broken(env.getMap(), p, server->idef(), *server->terra().forests);
 	const std::vector<ItemStack> given = plant ? *plant : drops(server, n);
 	if (digger && !creative(server, digger)) {
 		// the tool wears with use
@@ -163,6 +164,18 @@ bool place(Server *server, PlayerSAO *placer, ItemStack &stack, const PointedThi
 			server->notifyPlayer(placer->getPlayer()->getName().c_str(), utf8_to_wide(e.what()));
 		}
 		return false; // (creative: it's still in hand)
+	}
+	// an egg hatches where it's put, the creature facing away from who put it (sprint 177)
+	const creatures::Creatures *eggs = server->terra().creatures.get();
+	if (const std::optional<std::string> species = eggs ? eggs->hatches(def.name) : std::nullopt; species && pointed.type == POINTEDTHING_NODE) {
+		const v3f look = placer ? lookDir(placer) : v3f(0, 0, 1);
+		const v3f feet = intToFloat(pointed.node_abovesurface, BS) - v3f(0, 0.5f * BS, 0);
+		if (!creatures::Creatures::hatch(server->getEnv(), *species, feet, std::atan2(look.X, look.Z), creatures::Origin::Egg))
+			return false;
+		actionstream << (placer ? placer->getPlayer()->getName() : "") << " hatches a " << *species << " at " << where(pointed.node_abovesurface) << std::endl;
+		if (!creative(server, placer))
+			stack.takeItem(1);
+		return true;
 	}
 	if (def.type != ITEM_NODE || pointed.type != POINTEDTHING_NODE)
 		return false;

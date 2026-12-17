@@ -66,7 +66,6 @@ fake_function() {
 	gettext("Decrease volume");
 	gettext("Toggle automatic forward");
 	gettext("Toggle cinematic mode");
-	gettext("Toggle minimap");
 	gettext("Screenshot");
 	gettext("Toggle fullscreen");
 	gettext("Drop item");
@@ -782,8 +781,6 @@ fake_function() {
 	gettext("Number of threads to use for mesh generation.\nValue of 0 (default) will let Terraverse automatically choose the number of threads.");
 	gettext("Minimum vertex count for mesh buffers");
 	gettext("All mesh buffers with less than this number of vertices will be merged\nduring map rendering. This improves rendering performance.");
-	gettext("Minimap scan height");
-	gettext("True = 256\nFalse = 128\nUsable to make minimap smoother on slower machines.");
 	gettext("World-aligned textures mode");
 	gettext("Textures on a node may be aligned either to the node or to the world.\nThe former mode suits better things like machines, furniture, etc., while\nthe latter makes stairs and microblocks fit surroundings better.\nHowever, as this possibility is new, thus may not be used by older servers,\nthis option allows enforcing it for certain node types. Note though that\nthat is considered EXPERIMENTAL and may not work properly.");
 	gettext("Autoscaling mode");

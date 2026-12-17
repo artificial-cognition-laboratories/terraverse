@@ -80,7 +80,6 @@ std::unique_ptr<Headless> Headless::boot(const Opts &o, volatile std::sig_atomic
 		// blind: the NULL video driver composes what it must on the CPU, and draws nothing
 		g_settings->set("video_driver", "null");
 	}
-	g_settings->setBool("enable_minimap", false);
 	g_settings->setBool("enable_sound", false);
 	std::unique_ptr<Headless> body(new Headless(o));
 	body->connect(o, kill);

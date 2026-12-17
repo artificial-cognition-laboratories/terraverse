@@ -132,6 +132,7 @@ void set_default_settings()
 	settings->setDefault("mesh_generation_threads", "0");
 	settings->setDefault("mesh_buffer_min_vertices", "300");
 	settings->setDefault("map_gpu", "true"); // Terraverse: the map's blocks culled on the GPU (sprint 137)
+	settings->setDefault("plants_leaf_gaps", "0.3"); // Terraverse: near plants' leaf voxels left out, to see through a crown (sprint 178)
 	settings->setDefault("plants_gpu", "true"); // Terraverse: plants chosen and culled on the GPU (sprint 136)
 	settings->setDefault("grass", "true"); // Terraverse: the ground's grass drawn (sprint 170)
 	settings->setDefault("ground_march_debug", "false"); // Terraverse: the marched ground tinted by its level
@@ -195,7 +196,7 @@ void set_default_settings()
 	settings->setDefault("keymap_aux1", "SYSTEM_SCANCODE_225|GAMEPAD_BUTTON_2"); // KEY_LSHIFT|Gamepad West (Terraverse: run and thrust; also the modifier Shift-clicks read)
 	settings->setDefault("keymap_chat", "SYSTEM_SCANCODE_23"); // KEY_KEY_T
 	settings->setDefault("keymap_cmd", "SYSTEM_SCANCODE_56"); // /
-	settings->setDefault("keymap_minimap", "SYSTEM_SCANCODE_25|GAMEPAD_BUTTON_4"); // KEY_KEY_V|Gamepad Back
+	settings->setDefault("keymap_map", "SYSTEM_SCANCODE_25|GAMEPAD_BUTTON_4"); // KEY_KEY_V|Gamepad Back
 	settings->setDefault("keymap_console", "SYSTEM_SCANCODE_67"); // KEY_F10
 
 	// see <https://github.com/luanti-org/luanti/issues/12792>
@@ -377,9 +378,6 @@ void set_default_settings()
 	settings->setDefault("transparency_sorting_group_by_buffers", "true");
 	settings->setDefault("transparency_sorting_distance", "16");
 
-	settings->setDefault("enable_minimap", "true");
-	settings->setDefault("minimap_shape_round", "true");
-	settings->setDefault("minimap_double_scan_height", "true");
 
 	// Effects
 	settings->setDefault("enable_post_processing", "true");

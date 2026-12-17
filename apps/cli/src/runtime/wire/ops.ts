@@ -4,12 +4,14 @@
 // A frame is a u32 (little endian) length, then a MessagePack array [op, id, payload].
 // id is 0 when no answer is wanted.
 
-export const PROTOCOL = 11
+export const PROTOCOL = 13
 
 // What a frame is.
 export const Op = {
     // sidecar → engine, once, after every mod's server half has loaded:
-    // { protocol, blocks: BlockDef[], items: { name, description, icon, voxels, tool, part, design }[], media: { name, path }[] }
+    // { protocol, blocks: BlockDef[], items: { name, description, icon, voxels, tool, part, design }[], media: { name, path }[],
+    // plants: { name, json }[], creatures: { name, json }[] } (sprint 176: a species' lineage as JSON, read by the engine;
+    // sprint 177: a creature species, the faunagen lab's specimen as JSON)
     // An item's voxels are nil, or { size: [x, y, z], palette: 0xRRGGBB[], cells: (0 | colour + 1)[] }:
     // x fastest, then y (up), then z, each cell a sixteenth of a metre (sprint 132)
     // Its part is nil, or { mass, matter: each colour's substance, engine: nil | { kW, rpm, gears: km/h[], slip }, seat: nil | [x, y, z],

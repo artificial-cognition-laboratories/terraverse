@@ -163,11 +163,81 @@ declare global {
         create<Id extends string>(name: OwnName, def: MachineDef<Id>): ItemType
     }
 
+    /**
+     * A plant species: a lineage as the floragen lab writes one (its ★ Add to game). The world's generator grows it
+     * wherever its climate suits it, its kin beside it; what isn't whole is refused when the world starts, saying why.
+     */
+    interface PlantDef {
+        /** What it grows as: "tree", "shrub", "herb", "grass", "palm", "fern"… (the lab's kinds). */
+        kind: string
+        name: string
+        /** Species of one family (a tree and its siblings) live in the same places in a world, so they grow together. */
+        family?: string
+        seed: number
+        /** By gene id; a gene left out is its usual. */
+        genes: Record<string, number>
+        cover: { on: boolean; tufted: number; flowers: number }
+        /** 0–1: how much cold, drought and shade it stands; sodden 0–2, how wet its ground may be. */
+        cold: number
+        dry: number
+        shade: number
+        sodden: number
+        stores: boolean
+        evergreen: boolean
+        wetFeet: boolean
+        colours: { bark: string; leaf: string; vein: string; bloom: string; autumn: string; fruit: string }
+    }
+
+    interface PlantType {
+        readonly name: OwnName
+    }
+
+    interface Plants {
+        /** Declare a plant species the world grows. Load only. Throws NAME_TAKEN, NAME_NOT_YOURS, CONTENT_SEALED. */
+        create(name: OwnName, def: PlantDef): PlantType
+    }
+
+    /**
+     * A creature species (sprint 177): the faunagen lab's specimen, as it writes one. An egg of each is the game's
+     * (`<name>_egg`), and hatches one, a little different each time; what isn't whole is refused when the world
+     * starts, saying why.
+     */
+    interface CreatureDef {
+        /** Its body plan: "quadruped", "bird" or "biped" (two legs, upright, with arms). */
+        plan: string
+        /** The lab's preset it was started from ("deer", "crow"…). */
+        preset: string
+        /** By gene id: every one of its plan's, inside its range. */
+        genes: Record<string, number>
+        /** "#rrggbb" each. */
+        coat: { back: string; belly: string; legs: string; face: string; feet: string }
+        /** Which individual of its genes it is (0: them exactly). */
+        individual: number
+        /** How it meets a player: "calm", "shy" (runs when hurt; the default), "defensive" (turns on what hurts it)
+         * or "hostile" (goes after one it sees, and strikes within reach). */
+        temper?: "calm" | "shy" | "defensive" | "hostile"
+        /** Where it's found wild, about players: in the light where the land is one of `biomes` (the world's:
+         * "forest", "desert"…), or with `dark`, anywhere dark (night, caves); `group` is how many come together, [least, most] (the engine refuses any other).
+         * Left out, it comes only from its egg. */
+        lives?: { biomes?: string[]; dark?: boolean; group?: number[] }
+    }
+
+    interface CreatureType {
+        readonly name: string
+    }
+
+    interface Creatures {
+        /** Declare a creature species. Load only. Throws NAME_TAKEN, NAME_NOT_YOURS, CONTENT_SEALED. */
+        create(name: OwnName, def: CreatureDef): CreatureType
+    }
+
     interface ContentApi {
         readonly blocks: Blocks
         readonly items: Items
         readonly parts: Parts
         readonly machines: Machines
+        readonly plants: Plants
+        readonly creatures: Creatures
     }
 
     /** What things are. Declared while mods load, sealed after. */

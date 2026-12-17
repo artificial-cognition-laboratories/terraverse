@@ -6,6 +6,7 @@
 
 namespace piece { class Machine; }
 class Figure;
+class CreatureVisual;
 class HeldItem;
 #include "src/client/world/player/step_ease.h"
 #include "src/client/world/objects/pose_buffer.h" // Terraverse
@@ -34,7 +35,6 @@ namespace scene {
 
 class Client;
 struct Nametag;
-struct MinimapMarker;
 class WieldMeshSceneNode;
 
 enum class LocalPlayerAnimation : u8;
@@ -109,7 +109,6 @@ private:
 	scene::IBillboardSceneNode *m_spritenode = nullptr;
 	scene::IDummyTransformationSceneNode *m_matrixnode = nullptr;
 	Nametag *m_nametag = nullptr;
-	MinimapMarker *m_marker = nullptr;
 	bool m_visuals_expired = false;
 	video::SColor m_last_light = video::SColor(0xFFFFFFFF);
 	bool m_is_visible = false;
@@ -127,6 +126,7 @@ private:
 	objects::PoseBuffer m_poses; // Terraverse: where a machine is drawn, from the poses it's sent (sprint 156)
 	std::unique_ptr<Figure> m_figure; // Terraverse: visual "body" (sprint 58)
 	std::unique_ptr<HeldItem> m_held; // Terraverse: what its figure holds (sprint 132)
+	std::unique_ptr<CreatureVisual> m_creature; // Terraverse: visual "creature" (sprint 177)
 	std::string m_held_item;          // others': what the server last said they hold
 public:
 	// Terraverse: its figure, posed, when its visual is a body; null otherwise
@@ -376,7 +376,6 @@ public:
 
 	void updateNametag();
 
-	void updateMarker();
 
 	void updateNodePos();
 

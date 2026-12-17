@@ -184,7 +184,6 @@ protected:
 	void toggleBlockBounds();
 	void toggleAutoforward();
 
-	void toggleMinimap(bool shift_pressed);
 	// Terraverse: the Planetarium (the session's: shell/planetarium.h) over
 	// the whole window, by its key; and whether it's shown, by the key or the page
 	void openPlanetarium();
@@ -658,7 +657,6 @@ private:
 	bool m_ghost_shown = false; // a stroke's ghost drawn this frame: seen through the ground
 	std::vector<std::pair<v3s32, v3s32>> m_ghost;
 	Hud *hud = nullptr;
-	Minimap *mapper = nullptr;
 
 	// Map server hud ids to client hud ids
 	std::unordered_map<u32, u32> m_hud_server_to_client;

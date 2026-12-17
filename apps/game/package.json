@@ -30,6 +30,8 @@
     "check:registry": "bash tests/checks/registry.sh",
     "check:palette": "bash scripts/bake/palette.sh --check",
     "dev:terragen": "bun scripts/dev.ts --lab terragen",
+    "dev:floragen": "bun scripts/dev.ts --lab floragen",
+    "dev:faunagen": "bun scripts/dev.ts --lab faunagen",
     "gen:tuning": "bun scripts/gen/tuning.ts",
     "check:tuning": "bun scripts/gen/tuning.ts --check",
     "check:atlas-world": "bash tests/checks/atlas-world.sh",

@@ -10,6 +10,7 @@
 #include "src/server/game/breaking/hits.h"
 #include "src/server/game/fell/fell.h"
 #include "src/server/game/harvest/harvest.h"
+#include "src/server/game/creatures/creatures.h"
 #include "src/server/game/field/field.h"
 #include "src/server/game/forms/forms.h"
 #include "library/matter/matter/matter.h"
@@ -43,11 +44,15 @@ struct ServerTerra
 	std::unique_ptr<forms::Forms> forms; // what a hand tool is (sprint 152): before what asks a tool's form
 	std::unique_ptr<cut::Cuts> cuts;
 	std::unique_ptr<dig::Digs> digs; // the shovel (sprint 124)
+	// the world's plants: its species (sprint 176: its own table, from the mods' declarations), each world seed's
+	// forest drawn from them once. After the mods have declared theirs: everything that grows plants asks it
+	std::unique_ptr<flora::Forests> forests;
 	std::unique_ptr<harvest::Harvest> harvest; // what a small plant broken gives (sprint 171)
 	std::unique_ptr<field::Field> field; // the quarter grid's plants, broken and sown (sprint 171)
 	std::unique_ptr<breaking::Hits> hits; // what strikes take, told to who's near (sprint 155): before what strikes
 	std::unique_ptr<fell::Fell> fell; // chopping trees down (sprint 152): after cuts, whose logs it lays
 	std::unique_ptr<arms::Arms> arms; // guns, grenades, charges (sprint 154): booted once the mods have declared theirs
+	std::unique_ptr<creatures::Creatures> creatures; // the mods' creature species and their eggs (sprint 177): the same
 	std::vector<std::unique_ptr<terragen::World>> worlds; // by body
 	std::unique_ptr<matter::Matter> matter;
 	// the rivers as the weather fills them (sprint 115): stepped by the
@@ -267,6 +272,8 @@ bool terraFarTrunk(Server *server, v3s16 column);
 double terraCover(Server *server, v3s16 column);
 // The trees a block the far view's average expects on a storage column (check:far holds it to the generator's).
 double terraFarTrees(Server *server, v3s16 column);
+// A body's land as the far view reads it, made on first asking (what reads a column's land on the server)
+const far::Generator &terraBodyLand(Server *server, int body);
 // The far view at a storage column: its finest tile's canopy (covered or not, its top over the ground), and its
 // average's (the share covered, its top).
 struct TerraFarCanopy

@@ -118,6 +118,7 @@ const ToServerCommandHandler toServerCommandTable[TOSERVER_NUM_MSG_TYPES] =
 	{ "TOSERVER_UPRIGHT",                  TOSERVER_STATE_INGAME, &Server::handleCommand_Upright }, // 0x68 Terraverse
 	{ "TOSERVER_NATURAL_MISS",             TOSERVER_STATE_INGAME, &Server::handleCommand_NaturalMiss }, // 0x69 Terraverse
 	{ "TOSERVER_SPOT",                     TOSERVER_STATE_INGAME, &Server::handleCommand_Spot }, // 0x6A Terraverse
+	{ "TOSERVER_PICK",                     TOSERVER_STATE_INGAME, &Server::handleCommand_Pick }, // 0x6B Terraverse
 };
 
 const static ClientCommandFactory null_command_factory = { nullptr, 0, false };
@@ -233,7 +234,7 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	null_command_factory, // 0x5f
 	null_command_factory, // 0x60
 	{ "TOCLIENT_FORMSPEC_PREPEND",         0, true }, // 0x61
-	{ "TOCLIENT_MINIMAP_MODES",            0, true }, // 0x62
+	null_command_factory, // 0x62 (was the minimap's modes)
 	{ "TOCLIENT_SET_LIGHTING",             0, true }, // 0x63
 	{ "TOCLIENT_SPAWN_PARTICLE_BATCH",     0, true }, // 0x64
 	{ "TOCLIENT_UI",                       0, true }, // 0x65 Terraverse

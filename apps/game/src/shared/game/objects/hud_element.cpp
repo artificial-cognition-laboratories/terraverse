@@ -13,7 +13,6 @@ const struct EnumString es_HudElementType[] =
 	{HUD_ELEM_WAYPOINT,  "waypoint"},
 	{HUD_ELEM_IMAGE_WAYPOINT, "image_waypoint"},
 	{HUD_ELEM_COMPASS,   "compass"},
-	{HUD_ELEM_MINIMAP,   "minimap"},
 	{HUD_ELEM_HOTBAR,    "hotbar"},
 	{0, NULL},
 };
@@ -47,8 +46,6 @@ const struct EnumString es_HudBuiltinElement[] =
 	{HUD_FLAG_CROSSHAIR_VISIBLE,     "crosshair"},
 	{HUD_FLAG_WIELDITEM_VISIBLE,     "wielditem"},
 	{HUD_FLAG_BREATHBAR_VISIBLE,     "breathbar"},
-	{HUD_FLAG_MINIMAP_VISIBLE,       "minimap"},
-	{HUD_FLAG_MINIMAP_RADAR_VISIBLE, "minimap_radar"},
 	{HUD_FLAG_BASIC_DEBUG,           "basic_debug"},
 	{HUD_FLAG_CHAT_VISIBLE,          "chat"},
 	{0, NULL},

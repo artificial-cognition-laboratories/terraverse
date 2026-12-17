@@ -31,7 +31,6 @@
 #include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/shared/map/block/mapnode.h"
 #include "src/shared/map/block/mapsector.h"
-#include "src/client/views/game/minimap/minimap.h"
 #include "src/client/render/map/mesh/node_visuals.h"
 #include "src/shared/platform/system/profiler.h"
 #include "src/client/render/shaders/shader.h"
@@ -160,10 +159,6 @@ Client::Client(
 	// Add local player
 	m_env.setLocalPlayer(new LocalPlayer(this, playername));
 
-	if (g_settings->getBool("enable_minimap")) {
-		m_minimap = std::make_unique<Minimap>(this);
-	}
-
 	m_cache_save_interval = g_settings->getU16("server_map_save_interval");
 	m_mesh_grid = { g_settings->getU16("client_mesh_chunk") };
 	m_voxel_pixels = g_settings->getFloat("voxel_pixels");
@@ -284,7 +279,6 @@ Client::~Client()
 
 	guiScalingCacheClear();
 
-	m_minimap.reset();
 	m_media_downloader.reset();
 
 	// Write the changes and delete
@@ -611,9 +605,6 @@ void Client::step(float dtime)
 			if (r.mesh)
 				vertices_taken += r.mesh->vertexCount();
 
-			std::vector<MinimapMapblock*> minimap_mapblocks;
-			bool do_mapper_update = true;
-
 			ClientMap &map = m_env.getClientMap();
 			MapSector *sector = map.emergeSector(v2s16(r.p.X, r.p.Z));
 
@@ -637,29 +628,12 @@ void Client::step(float dtime)
 
 				m_remaking.made(r.p, r.detail); // Terraverse: made again when the camera's moved across its ring
 				if (r.mesh) {
-					minimap_mapblocks = r.mesh->moveMinimapMapblocks();
-					if (minimap_mapblocks.empty())
-						do_mapper_update = false;
-
 					if (!r.mesh->isEmpty()) {
 						// Replace with the new mesh (Terraverse: on the card already, MeshUploads)
 						block->mesh = r.mesh.release();
 						if (r.urgent)
 							force_update_shadows = true;
 					}
-				}
-			}
-
-			if (m_minimap && do_mapper_update) {
-				v3s16 ofs;
-
-				// See also mapblock_mesh.cpp for the code that creates the array of minimap blocks.
-				for (ofs.Z = 0; ofs.Z < m_mesh_grid.cell_size; ofs.Z++)
-				for (ofs.Y = 0; ofs.Y < m_mesh_grid.cell_size; ofs.Y++)
-				for (ofs.X = 0; ofs.X < m_mesh_grid.cell_size; ofs.X++) {
-					size_t i = m_mesh_grid.getOffsetIndex(ofs);
-					if (i < minimap_mapblocks.size() && minimap_mapblocks[i])
-						m_minimap->addBlock(r.p + ofs, minimap_mapblocks[i]);
 				}
 			}
 
@@ -1464,6 +1438,14 @@ void Client::sendSpot(v3s16 ground, int spot, u8 verb)
 {
 	NetworkPacket pkt(TOSERVER_SPOT, 6 + 1 + 1);
 	pkt << ground << (u8)spot << verb;
+	Send(&pkt);
+}
+
+// Terraverse: a plant's fruit picked (sprint 178); the server answers with the plant's metadata and the inventory
+void Client::sendPick(v3s16 foot, u16 fruit)
+{
+	NetworkPacket pkt(TOSERVER_PICK, 6 + 2);
+	pkt << foot << fruit;
 	Send(&pkt);
 }
 

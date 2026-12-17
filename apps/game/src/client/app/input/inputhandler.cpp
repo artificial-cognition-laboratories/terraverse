@@ -73,7 +73,7 @@ void MyEventReceiver::reloadKeybindings()
 	keybindings[KeyType::CHAT] = getKeySetting("keymap_chat");
 	keybindings[KeyType::CMD] = getKeySetting("keymap_cmd");
 	keybindings[KeyType::CONSOLE] = getKeySetting("keymap_console");
-	keybindings[KeyType::MINIMAP] = getKeySetting("keymap_minimap");
+	keybindings[KeyType::MAP] = getKeySetting("keymap_map");
 	keybindings[KeyType::FREEMOVE] = getKeySetting("keymap_freemove");
 	keybindings[KeyType::PITCHMOVE] = getKeySetting("keymap_pitchmove");
 	keybindings[KeyType::FASTMOVE] = getKeySetting("keymap_fastmove");

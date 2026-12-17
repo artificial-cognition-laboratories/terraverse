@@ -252,9 +252,20 @@
 	PROTOCOL VERSION 122 (Terraverse)
 		The quarter grid's plants (sprint 171): map blocks carry plots (serialization 36), TOCLIENT_PLOT,
 		TOSERVER_SPOT. Only 122 is accepted on either side.
+	PROTOCOL VERSION 123 (Terraverse)
+		Plant species (sprint 176): TOCLIENT_HORIZON ends with the world's species table (a long string,
+		species::text). Only 123 is accepted on either side.
+	PROTOCOL VERSION 124 (Terraverse)
+		Creatures (sprint 177): an object's properties end with `creature` (its body: creatures::specimen::line), for
+		visual "creature". Only 124 is accepted on either side.
+	PROTOCOL VERSION 125 (Terraverse)
+		Fruit picked (sprint 178): TOSERVER_PICK. Only 125 is accepted on either side.
+	PROTOCOL VERSION 126 (Terraverse)
+		The old 2D minimap removed: TOCLIENT_MINIMAP_MODES (0x62) gone, and an object's properties lose
+		show_on_minimap. Only 126 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 122;
+const u16 LATEST_PROTOCOL_VERSION = 126;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

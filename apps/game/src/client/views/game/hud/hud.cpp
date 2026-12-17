@@ -20,7 +20,6 @@
 #include "src/client/render/textures/guiscalingfilter.h"
 #include "src/client/render/mesh/mesh.h"
 #include "src/client/render/renderingengine.h"
-#include "src/client/views/game/minimap/minimap.h"
 #include "src/client/render/textures/texturesource.h"
 #include "src/shared/util/text/enriched_string.h"
 #include "src/client/render/fonts/CGUITTFont.h"
@@ -447,13 +446,7 @@ void Hud::drawLuaElements(const v3s16 &camera_offset, bool only_unhidable)
 
 	// Add builtin elements if the server doesn't send them.
 	// Declared here such that they have the same lifetime as the elems vector
-	HudElement minimap;
 	HudElement hotbar;
-	if (client->getProtoVersion() < 44 && (player->hud_flags & HUD_FLAG_MINIMAP_VISIBLE)) {
-		minimap = {HUD_ELEM_MINIMAP, v2f(1, 0), "", v2f(), "", 0 , 0, 0, v2f(-1, 1),
-				v2f(-10, 10), v3f(), v2f(256.0f, 256.0f), 0, "", 0};
-		elems.push_back(&minimap);
-	}
 	if (client->getProtoVersion() < 46 && player->hud_flags & HUD_FLAG_HOTBAR_VISIBLE) {
 		hotbar = {HUD_ELEM_HOTBAR, v2f(0.5, 1), "", v2f(), "", 0 , 0, 0, v2f(0, -1),
 				v2f(0, -4), v3f(), v2f(), 0, "", 0};
@@ -649,29 +642,6 @@ void Hud::drawLuaElements(const v3s16 &camera_offset, bool only_unhidable)
 				default:
 					break;
 				}
-				break; }
-			case HUD_ELEM_MINIMAP: {
-				if (!client->getMinimap())
-					break;
-				// Draw a minimap of size "size"
-				v2s32 dstsize(e->size.X * m_scale_factor,
-				              e->size.Y * m_scale_factor);
-
-				// Only one percentage is supported to avoid distortion.
-				if (e->size.X < 0)
-					dstsize.X = dstsize.Y = m_screensize.X * (e->size.X * -0.01);
-				else if (e->size.Y < 0)
-					dstsize.X = dstsize.Y = m_screensize.Y * (e->size.Y * -0.01);
-
-				if (dstsize.X <= 0 || dstsize.Y <= 0)
-					continue;
-
-				v2s32 offset((e->align.X - 1.0) * dstsize.X / 2,
-				             (e->align.Y - 1.0) * dstsize.Y / 2);
-				core::rect<s32> rect(0, 0, dstsize.X, dstsize.Y);
-				rect += pos + offset + v2s32(e->offset.X * m_scale_factor,
-				                             e->offset.Y * m_scale_factor);
-				client->getMinimap()->drawMinimap(rect);
 				break; }
 			case HUD_ELEM_HOTBAR: {
 				drawHotbar(pos, e->offset, e->dir, e->align);

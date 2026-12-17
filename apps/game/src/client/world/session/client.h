@@ -60,7 +60,6 @@ class IWritableTextureSource;
 
 class MapDatabase;
 class MeshUpdateManager;
-class Minimap;
 class MtEventManager;
 class NetworkPacket;
 class NodeDefManager;
@@ -230,6 +229,7 @@ public:
 	growth::Growth &growth() { return m_growth; } // Terraverse (sprint 171)
 	// Terraverse: a spot of the quarter grid worked (sprint 171: field::Field::Verb)
 	void sendSpot(v3s16 ground, int spot, u8 verb);
+	void sendPick(v3s16 foot, u16 fruit); // Terraverse (sprint 178)
 	// Terraverse: what strikes took since the last frame, for the chips (sprint 155)
 	std::vector<breaking::Hit> takeHits() { std::vector<breaking::Hit> out; out.swap(m_hits); return out; }
 	const liquids::Rivers &rivers() const { return m_rivers; } // Terraverse (sprint 115)
@@ -264,7 +264,6 @@ public:
 	void handleCommand_FormspecPrepend(NetworkPacket *pkt);
 	void handleCommand_PlayerSpeed(NetworkPacket *pkt);
 	void handleCommand_MediaPush(NetworkPacket *pkt);
-	void handleCommand_MinimapModes(NetworkPacket *pkt);
 	void handleCommand_SetLighting(NetworkPacket *pkt);
 	void handleCommand_Camera(NetworkPacket* pkt);
 
@@ -479,7 +478,6 @@ public:
 		return getProtoVersion() != 0; // (set in TOCLIENT_HELLO)
 	}
 
-	Minimap* getMinimap() { return m_minimap.get(); }
 	void setCamera(Camera* camera) { m_camera = camera; }
 
 	Camera* getCamera () { return m_camera; }
@@ -661,7 +659,6 @@ private:
 	std::unique_ptr<con::IConnection> m_con;
 	std::string m_address_name;
 	Camera *m_camera = nullptr;
-	std::unique_ptr<Minimap> m_minimap;
 
 	// Server serialization version
 	u8 m_server_ser_ver;

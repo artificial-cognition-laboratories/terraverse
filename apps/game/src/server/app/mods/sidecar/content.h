@@ -52,9 +52,21 @@ struct Content {
 	struct Media {
 		std::string name, path;
 	};
+	// A plant species (sprint 176): its id ("flora:veabroupea") and its lineage as JSON text, read at the
+	// species seam (src/shared/game/species) when the world takes it
+	struct Plant {
+		std::string name, json;
+	};
 	std::vector<Block> blocks;
 	std::vector<Item> items;
 	std::vector<Media> media;
+	std::vector<Plant> plants;
+	// A creature species (sprint 177): its id ("fauna:deer") and the faunagen lab's specimen as JSON text, read by
+	// server/game/creatures when the world takes it
+	struct Creature {
+		std::string name, json;
+	};
+	std::vector<Creature> creatures;
 };
 
 namespace content {

@@ -34,7 +34,7 @@ struct ScreenKind
 static const ScreenKind SCREENS[] = {
 	{ "pause", true, nullptr, nullptr },
 	{ "inventory", false, "keymap_inventory", nullptr },
-	{ "map", true, "keymap_minimap", "map" },
+	{ "map", true, "keymap_map", "map" },
 	{ "wiki", false, "keymap_wiki", "wiki" }, // offered where the world's rules allow it (server/player.cpp)
 	{ "library", false, "keymap_library", nullptr },
 	// friends, worlds to join and profiles (the corner's account button)

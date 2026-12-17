@@ -21,7 +21,7 @@ grep -qF "$version" "$work/version.log" || fail "--version doesn't say $version"
 
 # The server runs until stopped: give it 90 s to make a world and listen, then stop it.
 # TEMP(2026-12-04): was 20 s; drawing every item's icon at mod load takes ~20 s since the jet: the sabre's wing parts, ray-marched (art/light/trace.ts). Back to 20 s once that's cheap.
-"$exe" --server --gameid terraverse --world "$work/world" --world-code TF27.dGVycmE \
+"$exe" --server --gameid terraverse --world "$work/world" --world-code TF28.dGVycmE \
 	--port 30500 >"$work/boot.log" 2>&1 &
 pid=$!
 for _ in $(seq 1 180); do

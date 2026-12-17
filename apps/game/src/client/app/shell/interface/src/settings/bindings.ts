@@ -26,7 +26,7 @@ export const BINDING_GROUPS = [
     ] },
     { title: "Screens", bindings: [
         ["keymap_wiki", "Wiki"], ["keymap_library", "Library"], ["keymap_planetarium", "Planetarium"],
-        ["keymap_minimap", "Map"], ["keymap_toggle_hud", "Toggle HUD"],
+        ["keymap_map", "Map"], ["keymap_toggle_hud", "Toggle HUD"],
         ["keymap_camera_mode", "Camera mode"],
     ] },
     { title: "System", bindings: [

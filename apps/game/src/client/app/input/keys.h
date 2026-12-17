@@ -50,7 +50,7 @@ public:
 		CHAT,
 		CMD,
 		CONSOLE,
-		MINIMAP,
+		MAP, // Terraverse: the planet map screen
 		FREEMOVE,
 		PITCHMOVE,
 		FASTMOVE,

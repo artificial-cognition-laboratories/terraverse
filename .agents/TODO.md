@@ -4,26 +4,30 @@
 
 ## Platform
 
-- make it easy for llms to be able to do things in game.
-    - be able to open the game without a window
-    - able to open in multiple scenarios
-- add all dev controls (build, stage, ...) 
-
 ## Game
 
-- establish sound synth pipeline
 - add ":mod x" commands for in game mod management.
 - add ":time pause" + ":time play" commands to time mod.
 - remember game state like 1st or 3rd person
-
+- be able to spawn non solar systems
+- be able to spawn tiny flat worlds for minigames.
+- be able to open baked mod assets from the vscode editor.
 ## Debugger
+
+- add movement view.
+  - see all the different movements.
+  - add extra to the generation pipeline
+  - adjust different constants to tune the movement
 
 ## CLI
 
 ## Mods
 
-- figure out how to allow shaders to work on the registry.
- 
+## FaunaGen
+
+- realistic animals
+- good enemy lineages
+
 ## Physics
 
 - ropes
@@ -31,8 +35,6 @@
 - rockets
 
 ## Asset Generation
-
-- figure out a way to produce high quality music and sound FX
 
 ## Terragen
 

@@ -10,6 +10,7 @@
 #include "src/server/world/run/machines/piece/frame.h" // Terraverse
 #include "src/server/world/run/machines/piece/machine.h" // Terraverse
 #include "src/client/world/player/figure.h" // Terraverse
+#include "src/client/world/objects/creature.h" // Terraverse
 #include "src/client/world/player/body.h" // Terraverse
 #include "library/world/planet/atlas.h" // Terraverse
 #include <IBillboardSceneNode.h>
@@ -44,7 +45,6 @@
 #include "src/client/world/player/held_item.h"
 
 #include "src/client/render/shaders/shader.h"
-#include "src/client/views/game/minimap/minimap.h"
 #include <quaternion.h>
 #include <SMesh.h>
 #include <IMeshBuffer.h>
@@ -520,6 +520,8 @@ scene::ISceneNode *GenericCAO::getSceneNode() const
 	}
 	if (m_figure) // Terraverse
 		return m_figure->root();
+	if (m_creature) // Terraverse
+		return m_creature->node();
 	return NULL;
 }
 
@@ -662,6 +664,7 @@ void GenericCAO::removeFromScene(bool permanent)
 	m_group_middles.clear();
 	m_held.reset(); // Terraverse: before the figure it holds in
 	m_figure.reset();
+	m_creature.reset(); // Terraverse
 	if (m_meshnode) {
 		m_meshnode->remove();
 		m_meshnode->drop();
@@ -692,9 +695,6 @@ void GenericCAO::removeFromScene(bool permanent)
 		m_client->getCamera()->removeNametag(m_nametag);
 		m_nametag = nullptr;
 	}
-
-	if (m_marker && m_client->getMinimap())
-		m_client->getMinimap()->removeMarker(&m_marker);
 }
 
 void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
@@ -996,6 +996,18 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 		m_figure_was = m_position;
 		m_figure_moving = v3f(0);
 		break;
+	} case OBJECTVISUAL_CREATURE: { // Terraverse (sprint 177)
+		updateMaterialType(false);
+		try {
+			m_creature = std::make_unique<CreatureVisual>(CreatureVisual::Opts{ /* smgr */ m_smgr, /* parent */ m_matrixnode,
+					/* white */ m_client->tsrc()->getTextureForMesh("[fill:1x1:#ffffff"),
+					/* material */ [setMaterial](scene::ISceneNode *node) { node->forEachMaterial(setMaterial); },
+					/* creature */ m_prop.creature });
+		} catch (const std::runtime_error &e) {
+			// (a body this client can't make: it isn't drawn, and says so)
+			errorstream << "GenericCAO: a creature isn't drawn: " << e.what() << std::endl;
+		}
+		break;
 	} case OBJECTVISUAL_NODE: {
 		auto *mesh = generateNodeMesh(m_client, m_prop.node, m_meshnode_animation);
 		assert(mesh);
@@ -1039,7 +1051,6 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 	}
 
 	updateNametag();
-	updateMarker();
 	updateNodePos();
 	updateAttachments();
 	setNodeLight(m_last_light);
@@ -1210,6 +1221,8 @@ void GenericCAO::setNodeLight(const video::SColor &light_color)
 			setColorParam(g, light_color);
 		if (m_figure) // Terraverse
 			m_figure->light(light_color);
+		if (m_creature) // Terraverse
+			m_creature->light(light_color);
 	}
 }
 
@@ -1224,26 +1237,6 @@ u16 GenericCAO::getLightPosition(v3s16 *pos)
 		return 2;
 	pos[2] = floatToInt(m_position + box.getCenter() * BS, BS);
 	return 3;
-}
-
-void GenericCAO::updateMarker()
-{
-	if (!m_client->getMinimap())
-		return;
-
-	if (!m_prop.show_on_minimap) {
-		if (m_marker)
-			m_client->getMinimap()->removeMarker(&m_marker);
-		return;
-	}
-
-	if (m_marker)
-		return;
-
-	scene::ISceneNode *node = getSceneNode();
-	if (!node)
-		return;
-	m_marker = m_client->getMinimap()->addMarker(node);
 }
 
 void GenericCAO::updateNametag()
@@ -1504,6 +1497,11 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 		}
 		updateNodePos();
 
+		// Terraverse: a creature posed by how it moves (sprint 177), on the ground round it
+		// (where its box is drawn: m_position is where it's going)
+		if (m_creature && dtime > 0)
+			m_creature->step({ dtime, pos_translator.val_current, rot_translator.val_current.Y * core::DEGTORAD,
+					[&](v3f at) { return groundUnder(at); } });
 		// Terraverse: the figure posed by how it moves, in its own frame
 		if (m_figure && dtime > 0) {
 			v3f moving;
@@ -1997,6 +1995,7 @@ bool GenericCAO::visualExpiryRequired(const ObjectProperties &new_) const
 		old.use_texture_alpha != new_.use_texture_alpha ||
 		old.node != new_.node ||
 		old.piece != new_.piece || // Terraverse
+		old.creature != new_.creature || // Terraverse
 		old.mesh != new_.mesh ||
 		old.visual != new_.visual ||
 		old.visual_size != new_.visual_size ||
@@ -2101,7 +2100,6 @@ void GenericCAO::processMessage(const std::string &data)
 	u8 cmd = readU8(is);
 	if (cmd == AO_CMD_SET_PROPERTIES) {
 		ObjectProperties newprops;
-		newprops.show_on_minimap = m_is_player; // default
 
 		newprops.deSerialize(is);
 
@@ -2136,8 +2134,6 @@ void GenericCAO::processMessage(const std::string &data)
 
 		if ((m_is_player && !m_is_local_player) && m_prop.nametag.empty())
 			m_prop.nametag = m_name;
-		if (m_is_local_player)
-			m_prop.show_on_minimap = false;
 
 		if (expire_visuals) {
 			expireVisuals();
@@ -2148,7 +2144,6 @@ void GenericCAO::processMessage(const std::string &data)
 					updateTextures(m_current_texture_modifier);
 			}
 			updateNametag();
-			updateMarker();
 		}
 	} else if (cmd == AO_CMD_UPDATE_POSITION) {
 		// Not sent by the server if this object is an attachment.
@@ -2270,6 +2265,12 @@ void GenericCAO::processMessage(const std::string &data)
 			track_id = readTrackIdentifier(is);
 			anim.priority = readS32(is);
 			cur_frame = std::max(0.0f, readF32(is));
+		}
+
+		if (m_creature) { // Terraverse: a creature's blow (its server's only animation: it has no mesh to play one on)
+			if (anim.fps > 0)
+				m_creature->strike((range.Y - range.X) / anim.fps);
+			return;
 		}
 
 		anim.setFrameRange(range.X, range.Y);

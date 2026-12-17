@@ -6,6 +6,7 @@
 #include "src/server/app/server.h"
 #include "src/server/app/network/natural_sends.h" // Terraverse
 #include "src/server/game/interact.h"
+#include "src/server/game/pick/pick.h"
 #include "src/server/world/terra.h" // Terraverse
 #include "src/server/world/run/rules/matter.h" // Terraverse
 #include "src/shared/platform/online/gate.h"
@@ -1718,6 +1719,23 @@ void Server::handleCommand_Spot(NetworkPacket *pkt)
 	if (!sao || !checkPriv(player->getName(), "core:interact") || verb > (u8)field::Field::Verb::Sow)
 		return;
 	terra().field->ask(this, *sao, p, spot, (field::Field::Verb)verb);
+}
+
+// Terraverse: a plant's fruit picked (sprint 178)
+void Server::handleCommand_Pick(NetworkPacket *pkt)
+{
+	v3s16 foot;
+	u16 fruit;
+	*pkt >> foot >> fruit;
+	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
+	if (!sao || !checkPriv(player->getName(), "core:interact"))
+		return;
+	try {
+		pick::pick(this, *sao, foot, fruit);
+	} catch (const std::invalid_argument &e) {
+		SendChatMessage(pkt->getPeerId(), ChatMessage(utf8_to_wide(e.what())));
+	}
 }
 
 void Server::handleCommand_NaturalMiss(NetworkPacket *pkt)

@@ -51,6 +51,26 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/bodies.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/lab.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/terragen.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/floragen.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/verbs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/bench.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/specimen.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/game.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/species.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/ground.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/grower.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/common/shelf.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/common/intent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/common/orbit.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/common/figure.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/faunagen.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/verbs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/bench.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/game.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/species.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/options.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/pixels.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/host/process.cpp
