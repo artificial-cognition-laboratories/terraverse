@@ -1,0 +1,63 @@
+# Terraverse's C++ style, derived from how our code is written (see AGENTS.md, Code standards).
+# Measured to leave our newer code almost untouched: ~1.9% of lines in library/ and the shell move.
+# ColumnLimit 0: lines are wrapped by hand (p90 85, p99 128 columns); a limit rewraps far more than it fixes.
+# Includes aren't sorted: our blocks (own header, library/, irr, std) are grouped by hand.
+# library/vendors has its own .clang-format turning this off.
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++20
+UseTab: ForContinuationAndIndentation
+IndentWidth: 4
+TabWidth: 4
+ContinuationIndentWidth: 8
+ColumnLimit: 0
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+  AfterClass: true
+  AfterStruct: true
+  AfterEnum: false
+  AfterUnion: false
+  AfterNamespace: false
+  AfterControlStatement: Never
+  BeforeElse: false
+  BeforeCatch: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
+AccessModifierOffset: -4
+IndentAccessModifiers: false
+NamespaceIndentation: None
+FixNamespaceComments: true
+PointerAlignment: Right
+ReferenceAlignment: Right
+BreakConstructorInitializers: AfterColon
+PackConstructorInitializers: Never
+ConstructorInitializerIndentWidth: 4
+SpaceBeforeCpp11BracedList: false
+Cpp11BracedListStyle: false
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortLambdasOnASingleLine: All
+AllowShortEnumsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: true
+IndentCaseLabels: false
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+AlignTrailingComments:
+  Kind: Leave
+AlignConsecutiveAssignments: None
+AlignEscapedNewlines: DontAlign
+BreakBeforeBinaryOperators: None
+AlwaysBreakTemplateDeclarations: Yes
+SortIncludes: Never
+IncludeBlocks: Preserve
+SortUsingDeclarations: false
+ReflowComments: false
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 2
+SpacesBeforeTrailingComments: 1
+InsertBraces: false
+AlignConsecutiveDeclarations: None

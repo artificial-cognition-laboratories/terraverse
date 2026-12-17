@@ -1,0 +1,3 @@
+# Vendored code keeps its own style (AGENTS.md: vendored code keeps its licence beside it).
+DisableFormat: true
+SortIncludes: Never

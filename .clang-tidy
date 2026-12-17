@@ -1,0 +1,100 @@
+# Terraverse's clang-tidy: the C++ failure-state table in AGENTS.md (Code standards), made mechanical.
+# This root is the full set, reported as warnings. The tiers below it:
+#   apps/game/library/.clang-tidy          strict: the same set, the enforced ones as errors
+#   apps/game/library/vendors/.clang-tidy  off: vendored code isn't ours to shape
+#   apps/game/src/.clang-tidy              lenient: Luanti's legacy (globals, new, macros) not reported
+#   apps/game/src/client/app/shell/.clang-tidy   our shell: the ownership checks back on
+# Run it with `bun lint:cpp --tidy` (scripts/lint/cpp.ts).
+Checks: >
+  -*,
+  cppcoreguidelines-owning-memory,
+  cppcoreguidelines-no-malloc,
+  modernize-make-unique,
+  modernize-make-shared,
+  cppcoreguidelines-pro-type-reinterpret-cast,
+  cppcoreguidelines-pro-type-cstyle-cast,
+  cppcoreguidelines-avoid-non-const-global-variables,
+  cppcoreguidelines-macro-usage,
+  misc-const-correctness,
+  cppcoreguidelines-special-member-functions,
+  performance-unnecessary-value-param,
+  bugprone-easily-swappable-parameters,
+  readability-function-size,
+  modernize-use-override,
+  bugprone-use-after-move,
+  bugprone-dangling-handle,
+  bugprone-unused-return-value,
+  bugprone-narrowing-conversions,
+  bugprone-unchecked-optional-access,
+  bugprone-virtual-near-miss,
+  bugprone-infinite-loop,
+  bugprone-sizeof-expression,
+  bugprone-suspicious-string-compare,
+  bugprone-string-constructor,
+  bugprone-undelegated-constructor,
+  bugprone-unused-raii,
+  bugprone-forwarding-reference-overload,
+  bugprone-move-forwarding-reference,
+  bugprone-parent-virtual-call,
+  bugprone-fold-init-type,
+  bugprone-integer-division,
+  bugprone-misplaced-widening-cast,
+  performance-move-const-arg,
+  performance-for-range-copy,
+  performance-unnecessary-copy-initialization,
+  performance-noexcept-move-constructor,
+  performance-inefficient-vector-operation,
+  performance-inefficient-string-concatenation,
+  performance-faster-string-find,
+  performance-type-promotion-in-math-fn,
+  performance-implicit-conversion-in-loop,
+  modernize-use-emplace,
+  modernize-avoid-bind,
+  misc-throw-by-value-catch-by-reference,
+  misc-unconventional-assign-operator
+# What each is for (AGENTS.md row it enforces, in brackets):
+#  owning-memory, no-malloc              new/delete, an owning raw pointer [`new` or `delete`; owning raw pointer]
+#  make-unique, make-shared              std::make_unique over new [`new` or `delete`]
+#  pro-type-reinterpret-cast, cstyle-cast  [reinterpret_cast, or a cast quieting a mismatch]
+#  avoid-non-const-global-variables      [a mutable static or global]
+#  macro-usage                           [a macro beyond include guards and platform switches]
+#  misc-const-correctness                locals that never change say so (the invariants: state is visible)
+#  special-member-functions              rule of zero/five: define all or none
+#  unnecessary-value-param               a big type copied in that's only read: const&
+#  easily-swappable-parameters           [two of one type side by side: one Opts]
+#  readability-function-size             [more than three positional parameters: one Opts] (ParameterThreshold 3)
+#  use-override                          an override says so, so a signature drift fails to compile
+#  (Luanti's old apps/game/.clang-tidy: use-emplace, avoid-bind, throw-by-value, string checks, folded in)
+#  bugprone-* / performance-* above      real bugs: use after move, a string_view of a temporary, a
+#                                        discarded result that mattered, narrowing, an unchecked optional,
+#                                        a mutex guard dropped at once, int division into a float, needless copies
+# Rejected as noise: readability-identifier-naming (Luanti's and ours differ), modernize-use-trailing-return-type,
+#  readability-magic-numbers (tuning lives in tuning.json, terragen's fixed point is numbers),
+#  cppcoreguidelines-pro-bounds-* (every array index), readability-implicit-bool-conversion (no bool-argument
+#  check exists; this one flags every `if (ptr)`), modernize-pass-by-value (fights Opts by value), misc-include-cleaner
+#  (until the include rewrite settles), cppcoreguidelines-avoid-magic-numbers, -non-private-member-variables
+#  (our bags and Opts are public structs), bugprone-exception-escape (Luanti throws everywhere).
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*/apps/game/(library|src)/.*'
+ExcludeHeaderFilterRegex: '.*/(vendors|\.output|_deps)/.*|.*\.gen\.h'
+FormatStyle: file
+CheckOptions:
+  readability-function-size.ParameterThreshold: 3
+  readability-function-size.LineThreshold: none
+  readability-function-size.StatementThreshold: none
+  readability-function-size.BranchThreshold: none
+  bugprone-easily-swappable-parameters.MinimumLength: 2
+  bugprone-easily-swappable-parameters.ModelImplicitConversions: false
+  bugprone-easily-swappable-parameters.QualifiersMix: false
+  # platform switches are allowed; constants and function-like macros aren't
+  cppcoreguidelines-macro-usage.AllowedRegexp: '^(TERRA_|DEBUG|NDEBUG|_WIN32|__APPLE__|__linux__)'
+  cppcoreguidelines-macro-usage.CheckCapsOnly: false
+  cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true
+  cppcoreguidelines-special-member-functions.AllowMissingMoveFunctionsWhenCopyIsDeleted: true
+  cppcoreguidelines-avoid-non-const-global-variables.AllowInternalLinkage: false
+  misc-const-correctness.AnalyzeValues: true
+  misc-const-correctness.AnalyzeReferences: true
+  misc-const-correctness.WarnPointersAsValues: false
+  misc-const-correctness.TransformPointersAsValues: false
+  performance-unnecessary-value-param.AllowedTypes: 'Opts$;v[23]f;v[23][su](16|32)'
+  bugprone-unused-return-value.CheckedReturnTypes: '^::std::error_code$;^::std::expected;^::err::Error$'

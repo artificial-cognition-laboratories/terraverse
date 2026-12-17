@@ -1,0 +1,15 @@
+# Lenient tier: the engine, Luanti's legacy beside our folders. Report only, and without the checks
+# its god classes, globals and macros would bury under thousands of hits (AGENTS.md: the god files
+# only shrink, stable code waits). Real-bug checks stay on.
+InheritParentConfig: true
+Checks: >
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-macro-usage,
+  -cppcoreguidelines-pro-type-cstyle-cast,
+  -cppcoreguidelines-special-member-functions,
+  -misc-const-correctness,
+  -bugprone-easily-swappable-parameters,
+  -readability-function-size,
+  -bugprone-narrowing-conversions
+WarningsAsErrors: ''

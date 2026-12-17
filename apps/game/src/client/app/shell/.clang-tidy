@@ -1,0 +1,11 @@
+# Our shell, inside the lenient src/: the ownership and shape checks back on, still report only.
+InheritParentConfig: true
+Checks: >
+  cppcoreguidelines-owning-memory,
+  cppcoreguidelines-avoid-non-const-global-variables,
+  cppcoreguidelines-pro-type-cstyle-cast,
+  cppcoreguidelines-special-member-functions,
+  readability-function-size
+WarningsAsErrors: ''
+# Only the shell's own headers: the Luanti headers it includes stay lenient.
+HeaderFilterRegex: '.*/apps/game/src/client/app/shell/.*'

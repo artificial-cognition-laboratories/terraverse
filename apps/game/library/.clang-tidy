@@ -1,0 +1,22 @@
+# Strict tier: our pure libraries. The same checks as the root; the ones that enforce a rule in
+# AGENTS.md's C++ failure-state table, and the bug catchers, fail the run.
+InheritParentConfig: true
+WarningsAsErrors: >
+  cppcoreguidelines-owning-memory,
+  cppcoreguidelines-no-malloc,
+  modernize-make-unique,
+  modernize-make-shared,
+  cppcoreguidelines-pro-type-reinterpret-cast,
+  cppcoreguidelines-pro-type-cstyle-cast,
+  cppcoreguidelines-avoid-non-const-global-variables,
+  cppcoreguidelines-macro-usage,
+  cppcoreguidelines-special-member-functions,
+  readability-function-size,
+  modernize-use-override,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions
+# Reported, not failing: const-correctness, swappable parameters and narrowing are many and slow to
+# clear; they become errors once the first tidy pass has cleared them.
+# Only the library's own headers: a src/ header it reaches is judged by src/'s tier, not this one.
+HeaderFilterRegex: '.*/apps/game/library/.*'

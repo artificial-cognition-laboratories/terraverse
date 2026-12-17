@@ -17,6 +17,7 @@
     "test:game": "bun run --cwd apps/game test",
     "test:cli": "todo",
     "test:launcher": "todo",
+    "lint:cpp": "bun apps/game/scripts/lint/cpp.ts",
 
     "ci:status": "bun scripts/ci/status.ts",
     "ci:linux": "bash scripts/ci/linux.sh",

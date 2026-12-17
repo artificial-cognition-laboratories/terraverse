@@ -1,0 +1,3 @@
+# Vendored code isn't ours to shape: nothing is checked here.
+Checks: '-*,misc-definitions-in-headers'
+WarningsAsErrors: ''
