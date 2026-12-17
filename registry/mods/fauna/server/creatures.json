@@ -1,0 +1,1428 @@
+{
+	"creatures": {
+		"bear": {
+			"coat": {
+				"back": "#5a3e2a",
+				"belly": "#4e3524",
+				"face": "#6a4a32",
+				"feet": "#2a1e16",
+				"legs": "#3e2a1e"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 1.0,
+				"ear_set": 0.6,
+				"ears": 0.18,
+				"flex": 0.35,
+				"head": 0.3,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.5,
+				"length": 1.2,
+				"neck": 0.3,
+				"neck_set": 0.4,
+				"paws": 0.3,
+				"shoulder": 1.1,
+				"slope": 0.04,
+				"snout": 0.35,
+				"sprawl": 0.0,
+				"stance": 0.0,
+				"tail": 0.05,
+				"tail_girth": 0.04
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"forest",
+					"taiga"
+				],
+				"group": [
+					1,
+					1
+				]
+			},
+			"plan": "quadruped",
+			"preset": "bear",
+			"temper": "defensive"
+		},
+		"boar": {
+			"coat": {
+				"back": "#4a3d33",
+				"belly": "#6a5a4c",
+				"face": "#4f4238",
+				"feet": "#1e1a18",
+				"legs": "#3a302a"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.85,
+				"ear_set": 0.7,
+				"ears": 0.25,
+				"flex": 0.2,
+				"head": 0.45,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.42,
+				"length": 1.3,
+				"neck": 0.15,
+				"neck_set": 0.15,
+				"paws": 0.08,
+				"shoulder": 0.8,
+				"slope": 0.1,
+				"snout": 0.55,
+				"sprawl": 0.0,
+				"stance": 0.85,
+				"tail": 0.2,
+				"tail_girth": 0.02
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"forest",
+					"mediterranean",
+					"jungle",
+					"monsoon"
+				],
+				"group": [
+					1,
+					3
+				]
+			},
+			"plan": "quadruped",
+			"preset": "boar",
+			"temper": "defensive"
+		},
+		"brute": {
+			"coat": {
+				"back": "#4a4038",
+				"belly": "#5a4e44",
+				"face": "#7a7466",
+				"feet": "#2a2622",
+				"legs": "#3a342e"
+			},
+			"genes": {
+				"arms": 0.52,
+				"build": 1.0,
+				"gaunt": 0.1,
+				"head": 0.11,
+				"height": 2.4,
+				"hunch": 0.5,
+				"legs": 0.44,
+				"lurch": 0.4,
+				"neck": 0.03,
+				"reach": 0.2
+			},
+			"individual": 0,
+			"lives": {
+				"dark": true,
+				"group": [
+					1,
+					1
+				]
+			},
+			"plan": "biped",
+			"preset": "brute",
+			"temper": "hostile"
+		},
+		"camel": {
+			"coat": {
+				"back": "#c49a64",
+				"belly": "#d8b480",
+				"face": "#c49a64",
+				"feet": "#6a5038",
+				"legs": "#b08a58"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.45,
+				"ear_set": 0.3,
+				"ears": 0.2,
+				"flex": 0.1,
+				"head": 0.3,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.68,
+				"length": 1.2,
+				"neck": 0.9,
+				"neck_set": 0.6,
+				"paws": 0.25,
+				"shoulder": 1.9,
+				"slope": 0.0,
+				"snout": 0.5,
+				"sprawl": 0.0,
+				"stance": 0.5,
+				"tail": 0.3,
+				"tail_girth": 0.03
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"desert",
+					"saltflat",
+					"savanna"
+				],
+				"group": [
+					1,
+					3
+				]
+			},
+			"plan": "quadruped",
+			"preset": "camel"
+		},
+		"chicken": {
+			"coat": {
+				"back": "#9a5a2a",
+				"belly": "#b06a32",
+				"face": "#a65a30",
+				"feet": "#d8b048",
+				"legs": "#9a5a2a"
+			},
+			"genes": {
+				"beak": 0.4,
+				"beak_curve": 0.2,
+				"beak_depth": 0.8,
+				"build": 0.75,
+				"head": 0.38,
+				"head_bob": 1.0,
+				"hops": 0.0,
+				"legs": 1.0,
+				"neck": 0.45,
+				"neck_curve": 0.2,
+				"neck_set": 1.25,
+				"posture": 0.45,
+				"size": 0.3,
+				"tail": 0.55,
+				"tail_fan": 0.8,
+				"tail_set": 0.75,
+				"toes": 0.24,
+				"wings": 0.7
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"grassland",
+					"jungle"
+				],
+				"group": [
+					2,
+					4
+				]
+			},
+			"plan": "bird",
+			"preset": "chicken",
+			"temper": "calm"
+		},
+		"cow": {
+			"coat": {
+				"back": "#6a4430",
+				"belly": "#d8ccb8",
+				"face": "#e8e0d0",
+				"feet": "#2a2420",
+				"legs": "#5a3a28"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.9,
+				"ear_set": 0.2,
+				"ears": 0.25,
+				"flex": 0.1,
+				"head": 0.4,
+				"horn_curve": 0.8,
+				"horn_set": 0.3,
+				"horn_spread": 1.2,
+				"horns": 0.6,
+				"legs": 0.44,
+				"length": 1.3,
+				"neck": 0.35,
+				"neck_set": 0.4,
+				"paws": 0.06,
+				"shoulder": 1.4,
+				"slope": 0.0,
+				"snout": 0.5,
+				"sprawl": 0.0,
+				"stance": 1.0,
+				"tail": 0.6,
+				"tail_girth": 0.03
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"grassland",
+					"floodplain",
+					"mediterranean"
+				],
+				"group": [
+					2,
+					5
+				]
+			},
+			"plan": "quadruped",
+			"preset": "cow",
+			"temper": "calm"
+		},
+		"crocodile": {
+			"coat": {
+				"back": "#4a5638",
+				"belly": "#b8b088",
+				"face": "#4a5638",
+				"feet": "#2e3624",
+				"legs": "#3e4a30"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.85,
+				"ear_set": 0.0,
+				"ears": 0.0,
+				"flex": 0.2,
+				"head": 0.8,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.42,
+				"length": 3.0,
+				"neck": 0.25,
+				"neck_set": 0.0,
+				"paws": 0.3,
+				"shoulder": 0.35,
+				"slope": 0.02,
+				"snout": 0.72,
+				"sprawl": 0.75,
+				"stance": 0.0,
+				"tail": 1.7,
+				"tail_girth": 0.35
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"marsh",
+					"jungle",
+					"monsoon",
+					"floodplain"
+				],
+				"group": [
+					1,
+					2
+				]
+			},
+			"plan": "quadruped",
+			"preset": "crocodile",
+			"temper": "hostile"
+		},
+		"crow": {
+			"coat": {
+				"back": "#24242c",
+				"belly": "#2c2c34",
+				"face": "#202028",
+				"feet": "#18181c",
+				"legs": "#24242c"
+			},
+			"genes": {
+				"beak": 0.8,
+				"beak_curve": 0.12,
+				"beak_depth": 0.7,
+				"build": 0.5,
+				"head": 0.4,
+				"head_bob": 0.7,
+				"hops": 0.0,
+				"legs": 0.95,
+				"neck": 0.25,
+				"neck_curve": 0.0,
+				"neck_set": 0.9,
+				"posture": 0.35,
+				"size": 0.24,
+				"tail": 0.75,
+				"tail_fan": 0.7,
+				"tail_set": -0.05,
+				"toes": 0.2,
+				"wings": 1.15
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"grassland",
+					"forest",
+					"taiga",
+					"floodplain"
+				],
+				"group": [
+					1,
+					3
+				]
+			},
+			"plan": "bird",
+			"preset": "crow"
+		},
+		"deer": {
+			"coat": {
+				"back": "#8a5a35",
+				"belly": "#e6d6bc",
+				"face": "#7c5232",
+				"feet": "#2a2420",
+				"legs": "#6e4a2e"
+			},
+			"genes": {
+				"antlers": 0.7,
+				"build": 0.15,
+				"ear_set": 0.9,
+				"ears": 0.38,
+				"flex": 0.3,
+				"head": 0.32,
+				"horn_curve": 0.7,
+				"horn_set": 0.8,
+				"horn_spread": 0.6,
+				"horns": 1.3,
+				"legs": 0.58,
+				"length": 1.05,
+				"neck": 0.55,
+				"neck_set": 0.85,
+				"paws": 0.08,
+				"shoulder": 1.0,
+				"slope": -0.05,
+				"snout": 0.5,
+				"sprawl": 0.0,
+				"stance": 1.0,
+				"tail": 0.12,
+				"tail_girth": 0.03
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"forest",
+					"taiga",
+					"mediterranean",
+					"grassland"
+				],
+				"group": [
+					2,
+					4
+				]
+			},
+			"plan": "quadruped",
+			"preset": "deer"
+		},
+		"duck": {
+			"coat": {
+				"back": "#7a6e60",
+				"belly": "#b0a490",
+				"face": "#2e6a3e",
+				"feet": "#e8902e",
+				"legs": "#7a6e60"
+			},
+			"genes": {
+				"beak": 0.95,
+				"beak_curve": -0.05,
+				"beak_depth": 0.45,
+				"build": 0.7,
+				"head": 0.38,
+				"head_bob": 0.1,
+				"hops": 0.0,
+				"legs": 0.6,
+				"neck": 0.55,
+				"neck_curve": 0.25,
+				"neck_set": 1.0,
+				"posture": 0.15,
+				"size": 0.28,
+				"tail": 0.3,
+				"tail_fan": 0.6,
+				"tail_set": 0.35,
+				"toes": 0.24,
+				"wings": 0.85
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"marsh",
+					"floodplain",
+					"grassland"
+				],
+				"group": [
+					2,
+					4
+				]
+			},
+			"plan": "bird",
+			"preset": "duck"
+		},
+		"eagle": {
+			"coat": {
+				"back": "#4a3424",
+				"belly": "#5a4030",
+				"face": "#f0ece4",
+				"feet": "#e0b040",
+				"legs": "#4a3424"
+			},
+			"genes": {
+				"beak": 0.6,
+				"beak_curve": 0.8,
+				"beak_depth": 1.0,
+				"build": 0.6,
+				"head": 0.38,
+				"head_bob": 0.2,
+				"hops": 0.0,
+				"legs": 0.7,
+				"neck": 0.35,
+				"neck_curve": 0.1,
+				"neck_set": 0.9,
+				"posture": 0.5,
+				"size": 0.6,
+				"tail": 0.45,
+				"tail_fan": 0.8,
+				"tail_set": -0.1,
+				"toes": 0.3,
+				"wings": 1.35
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"rock",
+					"tundra",
+					"taiga",
+					"savanna"
+				],
+				"group": [
+					1,
+					1
+				]
+			},
+			"plan": "bird",
+			"preset": "eagle"
+		},
+		"elk": {
+			"coat": {
+				"back": "#6a4a30",
+				"belly": "#c8b490",
+				"face": "#5a3c26",
+				"feet": "#2a2420",
+				"legs": "#4a3424"
+			},
+			"genes": {
+				"antlers": 1.0,
+				"build": 0.5,
+				"ear_set": 0.9,
+				"ears": 0.3,
+				"flex": 0.25,
+				"head": 0.4,
+				"horn_curve": 1.0,
+				"horn_set": 1.0,
+				"horn_spread": 0.9,
+				"horns": 2.2,
+				"legs": 0.6,
+				"length": 1.1,
+				"neck": 0.55,
+				"neck_set": 0.8,
+				"paws": 0.07,
+				"shoulder": 1.5,
+				"slope": -0.05,
+				"snout": 0.55,
+				"sprawl": 0.0,
+				"stance": 1.0,
+				"tail": 0.1,
+				"tail_girth": 0.03
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"taiga",
+					"tundra",
+					"forest"
+				],
+				"group": [
+					2,
+					4
+				]
+			},
+			"plan": "quadruped",
+			"preset": "elk"
+		},
+		"finch": {
+			"coat": {
+				"back": "#8a6a48",
+				"belly": "#d4b48a",
+				"face": "#9a5a3a",
+				"feet": "#b8a08a",
+				"legs": "#8a6a48"
+			},
+			"genes": {
+				"beak": 0.45,
+				"beak_curve": 0.05,
+				"beak_depth": 1.0,
+				"build": 0.6,
+				"head": 0.45,
+				"head_bob": 0.2,
+				"hops": 1.0,
+				"legs": 0.85,
+				"neck": 0.15,
+				"neck_curve": 0.0,
+				"neck_set": 1.0,
+				"posture": 0.45,
+				"size": 0.08,
+				"tail": 0.7,
+				"tail_fan": 0.6,
+				"tail_set": 0.1,
+				"toes": 0.22,
+				"wings": 0.9
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"forest",
+					"grassland",
+					"mediterranean",
+					"jungle"
+				],
+				"group": [
+					1,
+					3
+				]
+			},
+			"plan": "bird",
+			"preset": "finch"
+		},
+		"fox": {
+			"coat": {
+				"back": "#c0602a",
+				"belly": "#f0e6d8",
+				"face": "#c0602a",
+				"feet": "#2a2220",
+				"legs": "#2a2220"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.2,
+				"ear_set": 1.3,
+				"ears": 0.45,
+				"flex": 0.7,
+				"head": 0.4,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.55,
+				"length": 1.3,
+				"neck": 0.35,
+				"neck_set": 0.5,
+				"paws": 0.16,
+				"shoulder": 0.4,
+				"slope": 0.0,
+				"snout": 0.6,
+				"sprawl": 0.0,
+				"stance": 0.55,
+				"tail": 1.1,
+				"tail_girth": 0.12
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"forest",
+					"taiga",
+					"grassland"
+				],
+				"group": [
+					1,
+					1
+				]
+			},
+			"plan": "quadruped",
+			"preset": "fox"
+		},
+		"frog": {
+			"coat": {
+				"back": "#4a7a3a",
+				"belly": "#d8d0a0",
+				"face": "#4a7a3a",
+				"feet": "#3e6a30",
+				"legs": "#3e6a30"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.8,
+				"ear_set": 0.0,
+				"ears": 0.0,
+				"flex": 0.2,
+				"head": 0.5,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.5,
+				"length": 0.9,
+				"neck": 0.05,
+				"neck_set": 0.3,
+				"paws": 0.4,
+				"shoulder": 0.05,
+				"slope": -0.1,
+				"snout": 0.3,
+				"sprawl": 0.8,
+				"stance": 0.0,
+				"tail": 0.0,
+				"tail_girth": 0.01
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"marsh",
+					"floodplain",
+					"jungle"
+				],
+				"group": [
+					1,
+					3
+				]
+			},
+			"plan": "quadruped",
+			"preset": "frog"
+		},
+		"ghoul": {
+			"coat": {
+				"back": "#6a6e66",
+				"belly": "#7a7e74",
+				"face": "#8a907e",
+				"feet": "#4a4c44",
+				"legs": "#5e6258"
+			},
+			"genes": {
+				"arms": 0.52,
+				"build": 0.15,
+				"gaunt": 0.6,
+				"head": 0.14,
+				"height": 1.45,
+				"hunch": 0.8,
+				"legs": 0.44,
+				"lurch": 0.35,
+				"neck": 0.07,
+				"reach": 0.35
+			},
+			"individual": 0,
+			"lives": {
+				"dark": true,
+				"group": [
+					1,
+					2
+				]
+			},
+			"plan": "biped",
+			"preset": "ghoul",
+			"temper": "hostile"
+		},
+		"goat": {
+			"coat": {
+				"back": "#a89a86",
+				"belly": "#d8ccb8",
+				"face": "#9a8c78",
+				"feet": "#2a2420",
+				"legs": "#8a7c6a"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.35,
+				"ear_set": 0.5,
+				"ears": 0.3,
+				"flex": 0.3,
+				"head": 0.35,
+				"horn_curve": 1.4,
+				"horn_set": 0.9,
+				"horn_spread": 0.3,
+				"horns": 1.2,
+				"legs": 0.55,
+				"length": 1.1,
+				"neck": 0.45,
+				"neck_set": 0.8,
+				"paws": 0.07,
+				"shoulder": 0.75,
+				"slope": -0.03,
+				"snout": 0.5,
+				"sprawl": 0.0,
+				"stance": 1.0,
+				"tail": 0.12,
+				"tail_girth": 0.03
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"mediterranean",
+					"rock",
+					"grassland"
+				],
+				"group": [
+					2,
+					4
+				]
+			},
+			"plan": "quadruped",
+			"preset": "goat"
+		},
+		"gull": {
+			"coat": {
+				"back": "#b8c0c8",
+				"belly": "#f0f2f4",
+				"face": "#f0f2f4",
+				"feet": "#e0a040",
+				"legs": "#d8b060"
+			},
+			"genes": {
+				"beak": 0.9,
+				"beak_curve": 0.15,
+				"beak_depth": 0.55,
+				"build": 0.45,
+				"head": 0.38,
+				"head_bob": 0.3,
+				"hops": 0.0,
+				"legs": 0.8,
+				"neck": 0.35,
+				"neck_curve": 0.1,
+				"neck_set": 1.0,
+				"posture": 0.25,
+				"size": 0.35,
+				"tail": 0.45,
+				"tail_fan": 0.7,
+				"tail_set": 0.1,
+				"toes": 0.22,
+				"wings": 1.3
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"beach"
+				],
+				"group": [
+					2,
+					4
+				]
+			},
+			"plan": "bird",
+			"preset": "gull"
+		},
+		"heron": {
+			"coat": {
+				"back": "#8c98a4",
+				"belly": "#dcdfe2",
+				"face": "#e4e6e8",
+				"feet": "#c8a848",
+				"legs": "#b09a5a"
+			},
+			"genes": {
+				"beak": 1.5,
+				"beak_curve": 0.0,
+				"beak_depth": 0.5,
+				"build": 0.2,
+				"head": 0.32,
+				"head_bob": 0.6,
+				"hops": 0.0,
+				"legs": 1.5,
+				"neck": 1.2,
+				"neck_curve": 0.45,
+				"neck_set": 1.2,
+				"posture": 0.55,
+				"size": 0.45,
+				"tail": 0.35,
+				"tail_fan": 0.5,
+				"tail_set": -0.25,
+				"toes": 0.24,
+				"wings": 1.0
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"marsh",
+					"floodplain"
+				],
+				"group": [
+					1,
+					1
+				]
+			},
+			"plan": "bird",
+			"preset": "heron"
+		},
+		"horse": {
+			"coat": {
+				"back": "#7a4a2a",
+				"belly": "#8a5a3a",
+				"face": "#6e4426",
+				"feet": "#2a2420",
+				"legs": "#3a2a20"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.5,
+				"ear_set": 1.3,
+				"ears": 0.14,
+				"flex": 0.1,
+				"head": 0.38,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.6,
+				"length": 1.0,
+				"neck": 0.62,
+				"neck_set": 0.9,
+				"paws": 0.06,
+				"shoulder": 1.6,
+				"slope": 0.0,
+				"snout": 0.6,
+				"sprawl": 0.0,
+				"stance": 1.0,
+				"tail": 0.6,
+				"tail_girth": 0.05
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"grassland",
+					"savanna",
+					"floodplain"
+				],
+				"group": [
+					2,
+					5
+				]
+			},
+			"plan": "quadruped",
+			"preset": "horse"
+		},
+		"ibex": {
+			"coat": {
+				"back": "#7a6a52",
+				"belly": "#c8b898",
+				"face": "#6a5a44",
+				"feet": "#2a2420",
+				"legs": "#4a3e30"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.55,
+				"ear_set": 0.5,
+				"ears": 0.25,
+				"flex": 0.35,
+				"head": 0.35,
+				"horn_curve": 2.2,
+				"horn_set": 1.0,
+				"horn_spread": 0.25,
+				"horns": 2.6,
+				"legs": 0.55,
+				"length": 1.1,
+				"neck": 0.45,
+				"neck_set": 0.8,
+				"paws": 0.07,
+				"shoulder": 0.9,
+				"slope": -0.03,
+				"snout": 0.5,
+				"sprawl": 0.0,
+				"stance": 1.0,
+				"tail": 0.1,
+				"tail_girth": 0.03
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"rock",
+					"snow",
+					"tundra"
+				],
+				"group": [
+					1,
+					3
+				]
+			},
+			"plan": "quadruped",
+			"preset": "ibex"
+		},
+		"lizard": {
+			"coat": {
+				"back": "#5e7a3c",
+				"belly": "#c4c48c",
+				"face": "#5e7a3c",
+				"feet": "#3a4628",
+				"legs": "#4e6630"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.45,
+				"ear_set": 0.0,
+				"ears": 0.0,
+				"flex": 0.3,
+				"head": 0.6,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.5,
+				"length": 2.6,
+				"neck": 0.4,
+				"neck_set": 0.1,
+				"paws": 0.35,
+				"shoulder": 0.1,
+				"slope": 0.0,
+				"snout": 0.55,
+				"sprawl": 1.0,
+				"stance": 0.0,
+				"tail": 2.0,
+				"tail_girth": 0.3
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"desert",
+					"savanna",
+					"jungle",
+					"mediterranean"
+				],
+				"group": [
+					1,
+					2
+				]
+			},
+			"plan": "quadruped",
+			"preset": "lizard"
+		},
+		"newt": {
+			"coat": {
+				"back": "#5a4630",
+				"belly": "#e0802a",
+				"face": "#5a4630",
+				"feet": "#5a4630",
+				"legs": "#5a4630"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.35,
+				"ear_set": 0.0,
+				"ears": 0.0,
+				"flex": 0.4,
+				"head": 0.55,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.55,
+				"length": 3.0,
+				"neck": 0.3,
+				"neck_set": 0.0,
+				"paws": 0.3,
+				"shoulder": 0.02,
+				"slope": 0.0,
+				"snout": 0.4,
+				"sprawl": 1.0,
+				"stance": 0.0,
+				"tail": 1.6,
+				"tail_girth": 0.25
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"marsh",
+					"floodplain"
+				],
+				"group": [
+					1,
+					2
+				]
+			},
+			"plan": "quadruped",
+			"preset": "newt"
+		},
+		"owl": {
+			"coat": {
+				"back": "#8a7050",
+				"belly": "#d8c8a8",
+				"face": "#c8b48c",
+				"feet": "#5a4a30",
+				"legs": "#8a7050"
+			},
+			"genes": {
+				"beak": 0.3,
+				"beak_curve": 0.6,
+				"beak_depth": 1.0,
+				"build": 0.9,
+				"head": 0.55,
+				"head_bob": 0.1,
+				"hops": 0.0,
+				"legs": 0.7,
+				"neck": 0.1,
+				"neck_curve": 0.0,
+				"neck_set": 1.2,
+				"posture": 1.0,
+				"size": 0.3,
+				"tail": 0.45,
+				"tail_fan": 0.8,
+				"tail_set": -0.2,
+				"toes": 0.2,
+				"wings": 1.1
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"forest",
+					"taiga"
+				],
+				"group": [
+					1,
+					1
+				]
+			},
+			"plan": "bird",
+			"preset": "owl"
+		},
+		"pig": {
+			"coat": {
+				"back": "#d8a090",
+				"belly": "#e0b0a0",
+				"face": "#d8a090",
+				"feet": "#8a6a5a",
+				"legs": "#d09888"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 1.0,
+				"ear_set": 0.6,
+				"ears": 0.3,
+				"flex": 0.2,
+				"head": 0.45,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.38,
+				"length": 1.35,
+				"neck": 0.12,
+				"neck_set": 0.1,
+				"paws": 0.08,
+				"shoulder": 0.7,
+				"slope": 0.05,
+				"snout": 0.55,
+				"sprawl": 0.0,
+				"stance": 0.85,
+				"tail": 0.15,
+				"tail_girth": 0.02
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"grassland",
+					"floodplain",
+					"forest"
+				],
+				"group": [
+					2,
+					4
+				]
+			},
+			"plan": "quadruped",
+			"preset": "pig",
+			"temper": "calm"
+		},
+		"rabbit": {
+			"coat": {
+				"back": "#8a7a64",
+				"belly": "#e0d6c4",
+				"face": "#8a7a64",
+				"feet": "#6a5a48",
+				"legs": "#7a6a54"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.55,
+				"ear_set": 1.4,
+				"ears": 0.7,
+				"flex": 0.8,
+				"head": 0.5,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.5,
+				"length": 1.2,
+				"neck": 0.15,
+				"neck_set": 0.6,
+				"paws": 0.35,
+				"shoulder": 0.2,
+				"slope": -0.2,
+				"snout": 0.3,
+				"sprawl": 0.0,
+				"stance": 0.3,
+				"tail": 0.1,
+				"tail_girth": 0.1
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"grassland",
+					"forest",
+					"mediterranean",
+					"tundra"
+				],
+				"group": [
+					1,
+					3
+				]
+			},
+			"plan": "quadruped",
+			"preset": "rabbit"
+		},
+		"sheep": {
+			"coat": {
+				"back": "#e8e2d4",
+				"belly": "#d8d0c0",
+				"face": "#3a3430",
+				"feet": "#2a2420",
+				"legs": "#3a3430"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.95,
+				"ear_set": 0.2,
+				"ears": 0.3,
+				"flex": 0.1,
+				"head": 0.38,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.45,
+				"length": 1.2,
+				"neck": 0.3,
+				"neck_set": 0.6,
+				"paws": 0.06,
+				"shoulder": 0.75,
+				"slope": 0.0,
+				"snout": 0.5,
+				"sprawl": 0.0,
+				"stance": 1.0,
+				"tail": 0.15,
+				"tail_girth": 0.05
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"grassland",
+					"mediterranean",
+					"tundra"
+				],
+				"group": [
+					3,
+					6
+				]
+			},
+			"plan": "quadruped",
+			"preset": "sheep",
+			"temper": "calm"
+		},
+		"skeleton": {
+			"coat": {
+				"back": "#d8d2bc",
+				"belly": "#c8c0a8",
+				"face": "#e0dac6",
+				"feet": "#b8b09a",
+				"legs": "#d0c8b0"
+			},
+			"genes": {
+				"arms": 0.46,
+				"build": 0.2,
+				"gaunt": 1.0,
+				"head": 0.13,
+				"height": 1.85,
+				"hunch": 0.1,
+				"legs": 0.49,
+				"lurch": 0.2,
+				"neck": 0.06,
+				"reach": 0.1
+			},
+			"individual": 0,
+			"lives": {
+				"dark": true,
+				"group": [
+					1,
+					2
+				]
+			},
+			"plan": "biped",
+			"preset": "skeleton",
+			"temper": "hostile"
+		},
+		"squirrel": {
+			"coat": {
+				"back": "#8a4a2a",
+				"belly": "#e0d0b8",
+				"face": "#8a4a2a",
+				"feet": "#5a3420",
+				"legs": "#7a4024"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.4,
+				"ear_set": 1.3,
+				"ears": 0.3,
+				"flex": 0.9,
+				"head": 0.5,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.45,
+				"length": 1.5,
+				"neck": 0.2,
+				"neck_set": 0.6,
+				"paws": 0.3,
+				"shoulder": 0.11,
+				"slope": -0.15,
+				"snout": 0.4,
+				"sprawl": 0.0,
+				"stance": 0.3,
+				"tail": 1.5,
+				"tail_girth": 0.25
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"forest",
+					"taiga",
+					"jungle"
+				],
+				"group": [
+					1,
+					2
+				]
+			},
+			"plan": "quadruped",
+			"preset": "squirrel"
+		},
+		"tortoise": {
+			"coat": {
+				"back": "#5a5a3a",
+				"belly": "#b8a878",
+				"face": "#7a7458",
+				"feet": "#5a5440",
+				"legs": "#7a7458"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 1.0,
+				"ear_set": 0.0,
+				"ears": 0.0,
+				"flex": 0.0,
+				"head": 0.3,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.3,
+				"length": 1.2,
+				"neck": 0.4,
+				"neck_set": 0.2,
+				"paws": 0.2,
+				"shoulder": 0.3,
+				"slope": 0.0,
+				"snout": 0.3,
+				"sprawl": 0.6,
+				"stance": 0.0,
+				"tail": 0.1,
+				"tail_girth": 0.1
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"desert",
+					"savanna",
+					"mediterranean"
+				],
+				"group": [
+					1,
+					1
+				]
+			},
+			"plan": "quadruped",
+			"preset": "tortoise",
+			"temper": "calm"
+		},
+		"wolf": {
+			"coat": {
+				"back": "#7d7a73",
+				"belly": "#d8d2c4",
+				"face": "#8f8a82",
+				"feet": "#3a3632",
+				"legs": "#a8a196"
+			},
+			"genes": {
+				"antlers": 0.0,
+				"build": 0.4,
+				"ear_set": 1.25,
+				"ears": 0.3,
+				"flex": 0.7,
+				"head": 0.33,
+				"horn_curve": 0.0,
+				"horn_set": 0.0,
+				"horn_spread": 0.0,
+				"horns": 0.0,
+				"legs": 0.54,
+				"length": 1.25,
+				"neck": 0.4,
+				"neck_set": 0.5,
+				"paws": 0.16,
+				"shoulder": 0.8,
+				"slope": 0.02,
+				"snout": 0.5,
+				"sprawl": 0.0,
+				"stance": 0.5,
+				"tail": 0.45,
+				"tail_girth": 0.05
+			},
+			"individual": 0,
+			"lives": {
+				"biomes": [
+					"taiga",
+					"forest",
+					"tundra",
+					"snow"
+				],
+				"group": [
+					2,
+					4
+				]
+			},
+			"plan": "quadruped",
+			"preset": "wolf",
+			"temper": "defensive"
+		},
+		"zombie": {
+			"coat": {
+				"back": "#5a4a3a",
+				"belly": "#6e5c48",
+				"face": "#8c8a78",
+				"feet": "#2e2a26",
+				"legs": "#3e3a34"
+			},
+			"genes": {
+				"arms": 0.44,
+				"build": 0.55,
+				"gaunt": 0.25,
+				"head": 0.13,
+				"height": 1.75,
+				"hunch": 0.35,
+				"legs": 0.47,
+				"lurch": 0.85,
+				"neck": 0.05,
+				"reach": 0.8
+			},
+			"individual": 0,
+			"lives": {
+				"dark": true,
+				"group": [
+					1,
+					3
+				]
+			},
+			"plan": "biped",
+			"preset": "zombie",
+			"temper": "hostile"
+		}
+	},
+	"lab": {}
+}

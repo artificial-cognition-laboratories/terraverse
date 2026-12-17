@@ -1,0 +1,9 @@
+{
+    "name": "@terraverse/fauna",
+    "version": "0.1.0",
+    "description": "The game's creatures: four-legged and birds, each with an egg that hatches one.",
+    "type": "module",
+    "exports": {
+        ".": "./server/main.ts"
+    }
+}
