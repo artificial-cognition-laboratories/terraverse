@@ -5,7 +5,7 @@
 
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/shared/game/species/species.h"
-#include "library/world/terragen/src/out/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/atlas.h"
 #include <cmath>
 
 // What the far view's tests share: a small planet, and a horizon with made-up block ids (the far view only compares them)

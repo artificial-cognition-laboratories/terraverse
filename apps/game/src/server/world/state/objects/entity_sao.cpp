@@ -4,7 +4,7 @@
 // Copyright (C) 2013-2020 Luanti core developers & community
 
 #include "src/server/world/state/objects/entity_sao.h"
-#include "library/world/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
 #include "src/server/app/server.h"
 #include "AnimSpec.h"
 #include "src/shared/game/objects/collision.h"

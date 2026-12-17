@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/shared/map/map.h"
 class NaturalSends; // Terraverse
 class EntitySAO;
@@ -74,10 +74,10 @@ struct SkyboxParams;
 struct SoundSpec;
 struct StarParams;
 struct ServerTerra; // Terraverse
-#include "library/world/planet/atlas.h" // Terraverse
-#include "library/world/planet/pager.h" // Terraverse
-#include "library/space/orbit/flight.h" // Terraverse
-#include "library/world/terragen/src/out/worlds.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/pager.h" // Terraverse
+#include "library/universe/space/orbit/flight.h" // Terraverse
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h" // Terraverse
 namespace rivers { struct Rise; } // Terraverse
 struct SunParams;
 

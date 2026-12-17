@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/render/shaders/shader.h"
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <SColor.h>
 #include <array>
 

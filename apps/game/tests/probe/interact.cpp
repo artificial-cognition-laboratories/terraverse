@@ -16,9 +16,9 @@
 #include "src/server/world/state/objects/entity_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/game/pointing/pointedthing.h"
-#include "library/geometry/shape/shape.h"
-#include "library/life/flora/forest/forest.h"
-#include "library/life/flora/genes/presets.h"
+#include "library/universe/form/shape/shape.h"
+#include "library/universe/worlds/gen/flora/floragen/forest/forest.h"
+#include "library/universe/worlds/gen/flora/floragen/genes/presets.h"
 #include "src/shared/map/block/mapblock.h"
 #include <algorithm>
 #include <memory>

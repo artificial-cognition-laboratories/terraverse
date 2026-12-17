@@ -9,7 +9,7 @@
 #include "src/server/world/terra.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/world/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include <algorithm>
 #include <cmath>
 #include <memory>

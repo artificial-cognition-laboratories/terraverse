@@ -75,13 +75,13 @@ assets/             shipped static files; assets/matter/ holds elements, substan
                     apps/game/assets/motion/ is the motion store: the figure's clips, a file each, and each role's default (staging bakes it into motion.bin, all the game reads)
 registry/           shaders, textures; registry/worlds is user data, never clean it up
 registry/mods/      the game's own TypeScript mods (@terraverse/*), run by apps/game/server
-library/            our pure libraries and vendored dependencies (library/vendors: jolt MIT; irr is ours to change as the engine needs, its changes marked `Terraverse:`);
+library/            our pure libraries in tiers (platform/, universe/, render/; see Libraries) and vendored dependencies (library/vendors: jolt MIT; irr is ours to change as the engine needs, its changes marked `Terraverse:`);
                     a library with its own CMake target is held to what it may include by library_boundary()
                     (cmake/Modules/LibraryBoundary.cmake): reaching past it, into src/ or another library, fails the build
 scripts/            monorepo only: the bots, CI status
 apps/game/scripts/  the game's dev loop, build, staging, bakes (bake/), release packaging (release/)
 apps/game/tests/    engine unit modules (unit/), probes, the runners (run/) and whole-engine checks (checks/);
-                    a library's own tests and tools sit in its folder (library/world/terragen/tests, tools/)
+                    a library's own tests and tools sit in its folder (library/universe/worlds/gen/terra/terragen/tests, tools/)
 planning/           sprint plans, arcs and design notes
 cmake/Modules/CEF.cmake   fetches the pinned CEF build
 .output/            ignored: build, runtime staging, caches, accounts
@@ -92,9 +92,9 @@ Our folders in `apps/game/src/`:
 | Folder | Owns |
 |---|---|
 | `client/app/shell/` | The web UI host: embedded Chromium (its own pages on `shell://`), bridge, screens, state stream, wiki scenes |
-| `library/world/terragen` | The world model: a pure, fixed-point function of the world code, no engine deps. In layers, each seeing only those under it (checked by the build): `base/`, `spec/` (what a code says), `planet/` (made once per code and kept: the grid), `land/` (each place, on demand), `out/` (the atlas, each body as a world); `world.h` is the door |
-| `library/space/system` | A planetary system: the star, each body's card, orbits, the calendar, the sun. Takes a code's share as a `SystemSeed` (`WorldCode::system()`) |
-| `library/fixed` | The fixed-point numbers everything that decides a world is worked in |
+| `library/universe/worlds/gen/terra/terragen` | The world model: a pure, fixed-point function of the world code, no engine deps. In layers, each seeing only those under it (checked by the build): `base/`, `spec/` (what a code says), `planet/` (made once per code and kept: the grid), `land/` (each place, on demand), `out/` (the atlas, each body as a world); `world.h` is the door |
+| `library/universe/space/system` | A planetary system: the star, each body's card, orbits, the calendar, the sun. Takes a code's share as a `SystemSeed` (`WorldCode::system()`) |
+| `library/platform/fixed` | The fixed-point numbers everything that decides a world is worked in |
 | `mapgen/mapgen_terra.*`, `mapgen/terra_*` | The `terra` generator: blocks from terragen |
 | `planet/` | The atlas: voxel grids laid round a sphere |
 | `far/` | The far view to the horizon, and the palette bake |
@@ -103,12 +103,12 @@ Our folders in `apps/game/src/`:
 | `sandbox/` | Block physics of matter: `WorldMatter` runs in the world, `Stage` in wiki scenes |
 | `fill/`, `pile/`, `ground/`, `shape/`, `sculpt/` | Liquid in a node's open space, loose ground, cut and smoothed ground, shapes |
 | `flora/`, `sprig/` | Plants grown from their site (pure, fixed point), each world's from the species its mods declare (sprint 176: `content.plants`, kept in `<world>/species.json`, read at `src/shared/game/species`); small plants as the map keeps them |
-| `library/life/fauna` | Creatures' bodies (sprint 175): body plan (four legs, a bird, two legs with arms: the walking dead, sprint 179), horns and antlers (sprint 182) × genes → a rig, posed each frame by its gait (`Walker`: footfalls by Froude, feet that stay planted, legs by IK, a spine swinging with its girdles; what rides on them, each plan's `Carriage`; a bird in the air, `Flyer`), drawn in cubes at the world's grain, each bone's riding it (`voxel/`). Floats; behaviour isn't here. In the world (sprint 177): `server/game/creatures` (the kind `core:creature`, where it goes, its health, its temper: calm, shy, defensive, or hostile, chasing a player it sees and striking; found wild about players by its `lives`, `spawn.h`; an egg of each preset hatching one) and `client/world/objects/creature.h` (each client poses it) |
-| `library/physics` | Jolt: the physics world, rigid bodies, machines, flight through air |
-| `library/movement` | How a body moves under its own power: `mover`, `walk`, `reach`, its limbs. Decides; sees only the figure, physics and `library/base` |
-| `library/figure` | How the body looks doing what movement decided: pose, the catalogue of recorded strides and moves (the motion store, `assets/motion`: each a role with variants), bones. Sees only itself and `library/base` |
-| `library/base` | Irrlicht's vector and box types as the engine names them (`v3f`, `aabb3f`): what every library may use |
-| `library/error` | Structured errors: `err::fail`/`make`/`wrap`, `err::Result`, an entry from an area's `errors.json` (`bun gen:errors`); every library may use it |
+| `library/universe/entities/fauna/faunagen` | Creatures' bodies (sprint 175): body plan (four legs, a bird, two legs with arms: the walking dead, sprint 179), horns and antlers (sprint 182) × genes → a rig, posed each frame by its gait (`Walker`: footfalls by Froude, feet that stay planted, legs by IK, a spine swinging with its girdles; what rides on them, each plan's `Carriage`; a bird in the air, `Flyer`), drawn in cubes at the world's grain, each bone's riding it (`voxel/`). Floats; behaviour isn't here. In the world (sprint 177): `server/game/creatures` (the kind `core:creature`, where it goes, its health, its temper: calm, shy, defensive, or hostile, chasing a player it sees and striking; found wild about players by its `lives`, `spawn.h`; an egg of each preset hatching one) and `client/world/objects/creature.h` (each client poses it) |
+| `library/universe/physics` | Jolt: the physics world, rigid bodies, machines, flight through air |
+| `library/universe/entities/movement` | How a body moves under its own power: `mover`, `walk`, `reach`, its limbs. Decides; sees only the figure, physics and `library/platform/base` |
+| `library/universe/entities/figure` | How the body looks doing what movement decided: pose, the catalogue of recorded strides and moves (the motion store, `assets/motion`: each a role with variants), bones. Sees only itself and `library/platform/base` |
+| `library/platform/base` | Irrlicht's vector and box types as the engine names them (`v3f`, `aabb3f`): what every library may use |
+| `library/platform/error` | Structured errors: `err::fail`/`make`/`wrap`, `err::Result`, an entry from an area's `errors.json` (`bun gen:errors`); every library may use it |
 | `piece/`, `workshop/` | Machines: parts and joints, compiled into physics |
 | `orbit/` | Flight under a planet's gravity and air |
 | `fluid/`, `weather/` | Atmosphere layer on a sphere, and live weather |
@@ -117,7 +117,7 @@ Our folders in `apps/game/src/`:
 | `sidecar/` | TypeScript mods: spawns `terra runtime`, a window each step, answers its calls |
 | `client/world/land/` | The land the client makes itself (sprint 145): natural blocks from the world's generator, on workers, checked by hash |
 | `server/world/generate/maker/` | The generator standing alone: a chunk as emerge makes it, for a client (`Maker`) |
-| `client/app/shell/lab/` | Labs (sprint 172): a dev client per library, `terraverse --lab <name>`, its page (`lab.html#<name>`) over what it tunes, editing the library's `tuning.json` in the checkout (`Knobs`, the same for all); `floragen/` (sprint 173) finds plant species by eye, its favourites kept in `library/life/flora/lab/candidates.json`; `faunagen/` (sprint 175) creatures, walked on a treadmill of ground, kept in `library/life/fauna/lab/candidates.json`, and the game's creatures (`@terraverse/fauna`'s `creatures.json`) edited there; `common/` what labs share (the shelf of favourites) |
+| `client/app/shell/lab/` | Labs (sprint 172): a dev client per library, `terraverse --lab <name>`, its page (`lab.html#<name>`) over what it tunes, editing the library's `tuning.json` in the checkout (`Knobs`, the same for all); `floragen/` (sprint 173) finds plant species by eye, its favourites kept in `library/universe/worlds/gen/flora/floragen/lab/candidates.json`; `faunagen/` (sprint 175) creatures, walked on a treadmill of ground, kept in `library/universe/entities/fauna/faunagen/lab/candidates.json`, and the game's creatures (`@terraverse/fauna`'s `creatures.json`) edited there; `common/` what labs share (the shelf of favourites) |
 | `client/app/headless/` | A body for a mind (sprint 126): the client with no window, `terraverse --body`, joined by the run secret and driven by terra over a JSON-line pipe |
 | `probe/` | The checks' probes: a headless server driven by `--probe <name>` (`apps/game/tests/checks/*.sh`) |
 
@@ -272,7 +272,7 @@ data says what it's made of (`assets/world/biomes.json`); the generator refuses 
 in `world.mt` as `tf_*` keys, and the engine accepts only known keys.
 A library's tuning (the constants tuned by eye) is a table too: its `tuning.json` declares each knob once
 (value, range, unit, why, and the tier a change rebuilds), and `bun gen:tuning` makes the struct of shipped
-values and the knob table the library reads (`tuning.gen.h`; `library/tune/tune.h`). Code reads its
+values and the knob table the library reads (`tuning.gen.h`; `library/platform/tune/tune.h`). Code reads its
 tuning from what it's given (terragen: `code.tuning`), never a global; a cache of what it makes is keyed by
 it (`WorldCode::key()`). A saved change is a generator change: goldens move, and it rides the TF bump.
 
@@ -326,12 +326,12 @@ bash apps/game/scripts/build.sh -j8              # engine only, waits its turn i
 bun run stage           # refresh resources in the runtime tree
 cd apps/game/src/client/app/shell/interface && bun run typecheck
 ./.output/bin/terraverse --server --gameid terraverse --world <tmp dir> --port <n>   # headless boot: catches content and start-up errors
-bun test:hot [library]   # the pure libraries' quick tests (each library's tests/, as library/world/terragen/tests): their own small binaries, seconds; the loop to keep running
+bun test:hot [library]   # the pure libraries' quick tests (each library's tests/, as library/universe/worlds/gen/terra/terragen/tests): their own small binaries, seconds; the loop to keep running
 bun test:slow [library]  # their slow ones: goldens, Earth-sized worlds
 bun check                # before a commit: test:hot, every engine module, the UI's types
 bun check --changed [base]   # the same, only what your uncommitted changes (or everything since base) reach
 bun run test             # (apps/game) the full tier, as the gate runs it: every library's tests hot and slow, every engine module
-bun run test <system|path|Module>...  # what covers far, physics, library/world/terragen, a file; --changed [base] as above
+bun run test <system|path|Module>...  # what covers far, physics, library/universe/worlds/gen/terra/terragen, a file; --changed [base] as above
 bun apps/game/tests/run/select/main.ts --changed   # just say what would run and why, which changed files no suite is built against, and which check:* the change reaches
 ./.output/bin/terraverse --test-module TestFar                                       # one engine test module; --run-unittests for all
 bash apps/game/tests/run/engine.sh [Module...]  # every engine unit test module in parallel, slowest listed first; skips (apps/game/tests/run/skip.txt) cite their job
@@ -370,7 +370,7 @@ bun package:linux <version>   # the portable Linux package from the current buil
 ```
 
 To tune by eye, render a code's grid to a PNG:
-`apps/game/library/world/terragen/tools/tool.sh /tmp/render apps/game/library/world/terragen/tools/render.cpp && /tmp/render TF9.dGVycmE out.png [scale] [relief|plates|provinces|rain|season|biomes|fertility|currents|sediment]`
+`apps/game/library/universe/worlds/gen/terra/terragen/tools/tool.sh /tmp/render apps/game/library/universe/worlds/gen/terra/terragen/tools/render.cpp && /tmp/render TF9.dGVycmE out.png [scale] [relief|plates|provinces|rain|season|biomes|fertility|currents|sediment]`
 (`<code>@<body>` draws another body.)
 
 **How agents verify:** build the engine, typecheck and build the UI, boot headless for start-up errors,
@@ -385,7 +385,7 @@ failure states that move code up it, and the invariants. Read it before writing 
 full to new code; code being worked on climbs as it's touched; stable code waits. Offenders you
 find are raised in your response, first. Below is how it's spelled here.
 
-Here, specifically: every failure a person sees is an entry in its area's `errors.json` (`library/error`), `expected` when
+Here, specifically: every failure a person sees is an entry in its area's `errors.json` (`library/platform/error`), `expected` when
 they caused it, shown to them by its title;
 the seams are the bridge, file I/O, world settings, the wire and inventory slots; unwired things
 also say so in the UI (a Notice).
@@ -398,7 +398,7 @@ on it says it's gone rather than calling it a bug (terra's sidecar: `ENGINE_GONE
 
 **Debugging memory and time.** The debugger's Memory tab samples every process of the game's
 tree, the engine's heap and each owner's own figure once a second; a system that holds memory
-reports it with `trace::owned("System: what", bytes, count)` (`library/trace/owned.h`), and what
+reports it with `trace::owned("System: what", bytes, count)` (`library/platform/trace/owned.h`), and what
 no owner claims shows as unaccounted. Both Memory and Performance save a report folder (the
 download button, which copies its path): `summary.md` first, then one fact a line (`*.jsonl`),
 written for grep. Read those when asked about a snapshot.
@@ -479,7 +479,7 @@ thread never relies on it.
 
 | Where | How it fails |
 |---|---|
-| A seam or start-up: files, the wire, settings, world codes, a boot root | `err::fail(entry)` (`library/error`), caught where a person is told; `err::make` for one returned |
+| A seam or start-up: files, the wire, settings, world codes, a boot root | `err::fail(entry)` (`library/platform/error`), caught where a person is told; `err::make` for one returned |
 | An expected outcome inside: a refusal, "can't place here", not found | Return it: `std::optional`, or a result struct the caller must read (`[[nodiscard]]`) |
 | A bug: an invariant that can't be false, in any code | An assertion that crashes with its message and a backtrace (`crash.h`), never a throw to be caught |
 | A worker thread's job | Caught at the thread's edge (`err::wrap`) and handed to whoever owns the work, as a value (`err::Result<T>`). An exception never escapes a thread (it ends the process with no message) or waits unread in a future |
@@ -515,6 +515,29 @@ globals, positional parameters. Its size alone is never a reason to refactor it.
 
 The god files only shrink. No reference module exists yet in C++; `sandbox/world` is the first
 candidate (its `Ground` is already an `Opts` of dependencies).
+
+### Libraries
+
+`apps/game/library/` is four tiers; each includes only what's beneath it.
+
+| Tier | Holds | May include |
+|---|---|---|
+| `platform/` | Knows nothing of the game: base types, errors, fixed point, trace, tuning | Nothing of ours |
+| `universe/` | The simulated world, the same on server and client: worlds, matter, physics, entities, space, form | `platform/` |
+| `render/` | What only the client needs to show things: sky, air, sound | `universe/`, `platform/` |
+| `vendors/` | Third-party code under its own licence | Used by anyone that declares it |
+
+Only `src/` includes `render/`. Inside `universe/worlds`, `gen/` is a pure function of the world code
+(fixed point, pinned by goldens) and never includes `sim/`; `sim/` is state over time and may read `gen/`.
+
+A library's layout, adopted as each is worked on: `CMakeLists.txt`, a `README.md` (≤400 lines), the door
+header at its top, `errors.json` and `tuning.json` beside it, `src/` private, `tests/`. Only the door is
+included from outside, and what crosses it is plain data and the library's root built from `Opts`, never
+engine types.
+
+Splits owed: faunagen (genes and plan are gen; `voxel/` is render), floragen's `derive/` (mesh, shade and
+paint are render), and physics into separate rigid, vehicles and flight libraries. `library_boundary()`
+doesn't enforce the tiers yet.
 
 ### TypeScript
 

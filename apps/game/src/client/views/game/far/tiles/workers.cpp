@@ -9,9 +9,9 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/platform/system/profiler.h"
 #include "src/shared/base/exceptions.h"
-#include "library/trace/trace.h"
-#include "library/world/terragen/src/base/progress.h"
-#include "library/world/terragen/src/base/parallel.h"
+#include "library/platform/trace/trace.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
 #include "src/shared/base/constants.h"
 #include <algorithm>
 #include <array>

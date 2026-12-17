@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/world/terragen/src/spec/tuning.gen.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/tuning.gen.h"
 
 /*
 	Each library's generated tuning (its tuning.gen.h), named as Knobs reads

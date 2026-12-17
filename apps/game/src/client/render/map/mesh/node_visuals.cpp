@@ -14,8 +14,8 @@
 #include <IMeshManipulator.h>
 #include <SMesh.h>
 #include <SkinnedMesh.h>
-#include "library/trace/marks.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/marks.h"
+#include "library/platform/trace/trace.h"
 #include <optional>
 
 struct TileAttribContext {

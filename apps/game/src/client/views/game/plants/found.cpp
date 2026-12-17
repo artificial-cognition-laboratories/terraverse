@@ -4,7 +4,7 @@
 #include "src/client/views/game/plants/found.h"
 #include "src/shared/game/content/nodemetadata.h"
 #include "src/shared/game/picked/picked.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/world/frame/budget.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/client/views/game/sky/atlas_view.h"

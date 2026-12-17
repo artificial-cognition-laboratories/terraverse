@@ -5,7 +5,7 @@
 
 #include "src/client/world/sim/water/region.h"
 #include "src/server/world/run/ground/ground.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/form/shape/shape.h"
 #include <optional>
 #include <unordered_map>
 #include <unordered_set>

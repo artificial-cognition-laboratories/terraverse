@@ -4,8 +4,8 @@
 #pragma once
 
 #include <json/json.h>
-#include "library/base/irrlichttypes.h"
-#include "library/base/irr_v2d.h"
+#include "library/platform/base/irrlichttypes.h"
+#include "library/platform/base/irr_v2d.h"
 #include "src/shared/game/items/inventory.h"
 #include <optional>
 #include <utility>

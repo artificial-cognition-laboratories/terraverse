@@ -6,7 +6,7 @@
 #include "src/client/render/map/retired_meshes.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/client/world/frame/budget.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <algorithm>
 #include <vector>
 

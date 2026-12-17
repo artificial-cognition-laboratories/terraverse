@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irr_aabb3d.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_aabb3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/shared/map/map.h"
 #include "src/shared/map/voxel/voxel.h"
 #include <line3d.h>

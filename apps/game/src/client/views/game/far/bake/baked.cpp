@@ -7,8 +7,8 @@
 #include "src/shared/platform/system/porting.h"
 #include <fstream>
 #include "src/shared/map/block/mapnode.h"
-#include "library/world/terragen/src/planet/shape/geology.h"
-#include "library/world/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/src/planet/shape/geology.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include <unordered_map>
 
 namespace far {

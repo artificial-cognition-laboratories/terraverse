@@ -4,7 +4,7 @@
 #include "src/client/render/map/retired_meshes.h"
 #include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/client/world/frame/budget.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 
 namespace {
 const std::string FREEING = "free old meshes";

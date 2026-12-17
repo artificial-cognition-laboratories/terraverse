@@ -3,7 +3,7 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "src/shared/game/environment/environment.h"
-#include "library/world/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
 #include "src/shared/base/exceptions.h"
 #include "src/shared/game/objects/collision.h"
 #include "src/shared/map/raycast.h"

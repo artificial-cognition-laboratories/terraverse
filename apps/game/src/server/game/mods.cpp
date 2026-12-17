@@ -11,7 +11,7 @@
 #include "src/server/game/defs.h"
 #include "src/shared/base/exceptions.h"
 #include "src/server/world/run/rules/matter.h"
-#include "library/matter/matter/matter.h"
+#include "library/universe/matter/matter/matter.h"
 #include "src/server/app/server.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
 #include "src/server/game/arms/arms.h"

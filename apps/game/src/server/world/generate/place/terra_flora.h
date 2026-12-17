@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include "src/shared/map/block/mapnode.h"
-#include "library/life/flora/flora.h"
-#include "library/life/sprig/sprig.h"
+#include "library/universe/worlds/gen/flora/floragen/flora.h"
+#include "library/universe/worlds/sim/flora/sprig/sprig.h"
 #include "src/server/world/generate/place/terra_standing.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/form/shape/shape.h"
 #include <functional>
 #include <map>
 

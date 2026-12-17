@@ -5,7 +5,7 @@
 #include "src/client/views/planetarium/camera.h"
 #include "src/client/views/planetarium/space/picture.h"
 #include "src/client/views/planetarium/space/stars.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/render/shaders/shader.h"
 #include "src/shared/base/exceptions.h"
 #include <IMeshBuffer.h>

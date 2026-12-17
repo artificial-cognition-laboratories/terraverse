@@ -715,7 +715,7 @@ export type ServerSummary =
 export type ProcessSample = { pid: number; cpu: number; rss: number; threads: { name: string; cpu: number }[] }
 /** A process of the game's tree (the engine, Chromium's, terra's sidecar): its memory, bytes. `private` is what it alone holds. */
 export type MemoryProcess = { pid: number; role: string; rss: number; pss: number; private: number; swap: number; gpu: number }
-/** Who holds what, as an owner says (library/trace/owned.h): bytes, and how many of whatever it holds. */
+/** Who holds what, as an owner says (library/platform/trace/owned.h): bytes, and how many of whatever it holds. */
 export type MemoryOwner = { name: string; bytes: number; count: number; gpu: boolean }
 /**
  * Where the memory was, sampled ten times a second (shell/host/memory.h); the processes,

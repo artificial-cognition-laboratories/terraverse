@@ -5,7 +5,7 @@
 #pragma once
 
 #include <string>
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 
 /*	Simple PNG encoder. Encodes an RGBA image with no predictors.
 	Returns a binary string. */

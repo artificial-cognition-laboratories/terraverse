@@ -4,7 +4,7 @@
 #include "src/client/views/planetarium/globe/globe.h"
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/shared/base/exceptions.h"
-#include "library/world/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include <IVideoDriver.h>
 #include <algorithm>
 #include <atomic>

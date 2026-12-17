@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/server/game/dig/carried.h"
 #include "src/shared/game/dig/earthwork.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/form/shape/shape.h"
 #include "src/shared/game/items/inventory.h"
 #include <chrono>
 #include <json/json.h>

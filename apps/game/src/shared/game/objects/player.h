@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/game/items/inventory.h"
 #include "src/shared/util/data/basic_macros.h"
 #include <memory>

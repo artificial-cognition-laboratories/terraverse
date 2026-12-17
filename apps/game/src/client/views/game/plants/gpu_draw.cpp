@@ -9,7 +9,7 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/map/block/mapblock.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <optional>
 #include <IVideoDriver.h>
 #include <SViewFrustum.h>

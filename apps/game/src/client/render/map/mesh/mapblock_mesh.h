@@ -6,7 +6,7 @@
 
 #include <functional>
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include "src/client/render/map/march/drawn.h"
 #include "irr_ptr.h"
 #include "IMesh.h"
@@ -16,8 +16,8 @@
 #include "src/shared/util/math/numeric.h"
 #include "src/client/render/textures/tile.h"
 #include "src/shared/map/voxel/voxel.h"
-#include "library/geometry/shape/shape.h"
-#include "library/life/plot/plot.h"
+#include "library/universe/form/shape/shape.h"
+#include "library/universe/worlds/sim/flora/plot/plot.h"
 #include <unordered_map>
 #include <map>
 

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/game/objects/collision.h"
 #include <algorithm>
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <cmath>
-#include "library/base/irr_aabb3d.h"
+#include "library/platform/base/irr_aabb3d.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/map/map.h"
 #include "src/shared/game/content/nodedef.h"

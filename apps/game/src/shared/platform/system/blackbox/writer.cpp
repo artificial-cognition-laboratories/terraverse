@@ -6,7 +6,7 @@
 #include "src/shared/platform/system/blackbox/tail.h"
 #include "src/shared/platform/system/realtime.h"
 #include "src/shared/base/exceptions.h"
-#include "library/trace/owned.h"
+#include "library/platform/trace/owned.h"
 #include <algorithm>
 #include <cstdio>
 #include <ctime>

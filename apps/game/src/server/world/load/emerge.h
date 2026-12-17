@@ -5,13 +5,13 @@
 #pragma once
 
 #include <map>
-#include "library/geometry/shape/shape.h"
-#include "library/life/sprig/sprig.h"
-#include "library/life/sward/sward.h"
-#include "library/life/plot/plot.h"
+#include "library/universe/form/shape/shape.h"
+#include "library/universe/worlds/sim/flora/sprig/sprig.h"
+#include "library/universe/worlds/sim/flora/sward/sward.h"
+#include "library/universe/worlds/sim/flora/plot/plot.h"
 #include <mutex>
 #include "src/shared/platform/network/networkprotocol.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/shared/util/timing/metricsbackend.h"
 #include "src/server/world/generate/mapgen.h" // for MapgenParams
 #include "src/shared/map/map.h"

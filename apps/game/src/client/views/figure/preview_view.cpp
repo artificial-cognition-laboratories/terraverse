@@ -5,7 +5,7 @@
 #include "src/client/views/figure/figure_mesh.h"
 #include "src/client/views/planetarium/camera.h"
 #include "src/shared/platform/system/porting.h"
-#include "library/figure/catalogue.h"
+#include "library/universe/entities/figure/catalogue.h"
 #include <IVideoDriver.h>
 #include <SMaterial.h>
 #include <algorithm>

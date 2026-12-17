@@ -4,7 +4,7 @@
 #include "src/client/world/sim/water/liquids.h"
 #include "src/client/render/gputime/gputime.h"
 #include "src/client/render/shaders/shader.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/platform/system/profiler.h"

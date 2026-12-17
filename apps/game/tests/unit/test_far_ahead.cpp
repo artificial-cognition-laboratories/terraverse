@@ -9,7 +9,7 @@
 #include "src/client/views/game/far/tiles/order.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
 #include "src/client/views/game/far/tiles/tiling.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <chrono>
 #include <cstdlib>
 #include <cmath>

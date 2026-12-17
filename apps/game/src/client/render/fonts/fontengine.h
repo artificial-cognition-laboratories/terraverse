@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include "irr_ptr.h"
 #include "src/shared/util/data/basic_macros.h"
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include "irrString.h" // utf8_to_wide
 #include "src/shared/platform/threading/mutex_auto_lock.h"
 

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <path.h>
 #include <rect.h>
 #include <SColor.h>

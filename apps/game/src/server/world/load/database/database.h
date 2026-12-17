@@ -7,8 +7,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include "library/base/irr_v3d.h"
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/platform/base/irrlichttypes.h"
 #include "src/shared/util/text/string.h"
 
 class Database

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/plants/place.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/server/world/run/ground/ground.h"
 #include "src/shared/base/constants.h"

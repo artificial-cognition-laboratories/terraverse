@@ -5,11 +5,11 @@
 
 #include "irr_ptr.h"
 #include "src/client/render/map/mesh/near_held.h"
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/client/views/game/shadows/layer.h"
-#include "library/life/flora/forest/forests.h"
-#include "library/life/flora/derive/mesh.h"
-#include "library/life/flora/derive/bones.h"
+#include "library/universe/worlds/gen/flora/floragen/forest/forests.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/mesh.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/bones.h"
 #include <SMesh.h>
 #include <condition_variable>
 #include <deque>

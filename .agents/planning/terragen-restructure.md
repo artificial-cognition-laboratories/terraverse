@@ -7,9 +7,9 @@ measured stage by stage, at every width the game reads it.
 ## The layers
 
 ```
-library/fixed/          fixed point (out of terragen: the system model needs it too)
-library/space/system/   the star, bodies, orbits, calendar, sun; takes a SystemSeed (WorldCode::system())
-library/world/terragen/src/
+library/platform/fixed/          fixed point (out of terragen: the system model needs it too)
+library/universe/space/system/   the star, bodies, orbits, calendar, sun; takes a SystemSeed (WorldCode::system())
+library/universe/worlds/gen/terra/terragen/src/
   base/     numbers on a sphere: noise, the grid's sphere, threads, progress (Steps), stages (timers)
   spec/     what a code says: code, processes (a card's), scale (radius, cell, metre), map (u, v)
   planet/   made once per code and kept: grid/, climate/, shape/ (erosion, drainage, geology), surface/

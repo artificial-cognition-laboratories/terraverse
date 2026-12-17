@@ -3,10 +3,10 @@
 
 #include "tests/unit/test.h"
 
-#include "library/world/fluid/fluid.h"
+#include "library/universe/physics/fluid/fluid.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/platform/system/filesys.h"
-#include "library/world/weather/weather.h"
+#include "library/universe/worlds/sim/weather/weather.h"
 #include <cmath>
 
 using namespace fluid;

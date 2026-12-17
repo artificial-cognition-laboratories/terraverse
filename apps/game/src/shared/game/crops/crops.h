@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
-#include "library/life/plot/plot.h"
+#include "library/platform/base/irrlichttypes.h"
+#include "library/universe/worlds/sim/flora/plot/plot.h"
 #include "src/shared/map/block/mapnode.h"
 #include <json/json.h>
 #include <optional>

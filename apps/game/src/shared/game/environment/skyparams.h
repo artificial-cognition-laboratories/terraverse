@@ -7,7 +7,7 @@
 #include <vector>
 #include <string>
 #include "SColor.h"
-#include "library/base/irr_v2d.h"
+#include "library/platform/base/irr_v2d.h"
 
 
 struct SkyColor

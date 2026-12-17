@@ -5,7 +5,7 @@
 
 #include "irr_ptr.h"
 #include "src/client/views/game/view/ground_bounce.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include <SColor.h>
 
 class Camera;

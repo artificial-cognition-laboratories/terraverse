@@ -5,7 +5,7 @@
 #include "tests/unit/far_fixtures.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/base/exceptions.h"
-#include "library/world/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
 
 #include <chrono>
 #include <cmath>
@@ -27,7 +27,7 @@
 #include "src/client/views/game/far/land/canopy.h"
 #include "src/client/views/game/far/land/stands.h"
 #include "src/server/world/generate/land/terra_column.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/shared/platform/network/networkpacket.h"
 #include "src/shared/platform/network/networkprotocol.h"
 #include "src/shared/util/data/pointer.h"

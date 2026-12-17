@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/server/game/fell/felled.h"
 
 #include "src/server/game/fell/rods.h"

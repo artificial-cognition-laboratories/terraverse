@@ -8,12 +8,12 @@
 #include "src/server/world/load/database/database-planet.h"
 #include "src/server/world/load/database/database-sqlite3.h"
 #include "src/shared/platform/system/filesys.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/client/views/preview/preview.h"
-#include "library/world/terragen/src/planet/grid/grid.h"
-#include "library/space/system/system.h"
-#include "library/world/terragen/src/out/worlds.h"
-#include "library/world/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/src/planet/grid/grid.h"
+#include "library/universe/space/system/system.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include <cmath>
 #include <cstdio>
 #include <set>

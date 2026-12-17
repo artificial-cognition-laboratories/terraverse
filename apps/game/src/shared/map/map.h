@@ -13,10 +13,10 @@
 #include <unordered_map>
 #include <memory>
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapblock.h" // for forEachNodeInArea
 #include "src/shared/map/block/mapnode.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/form/shape/shape.h"
 #include "src/server/world/run/ground/ground.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/map/voxel/voxel.h"

@@ -47,7 +47,7 @@
     "palette": "bash scripts/bake/palette.sh",
     "sweep:motion": "python3 -I scripts/bake/motion/sweep.py",
     "sweep:sound": "python3 -I scripts/bake/sound/sweep.py",
-    "pose-sheet": "bash library/figure/tools/pose-sheet.sh",
+    "pose-sheet": "bash library/universe/entities/figure/tools/pose-sheet.sh",
     "perf:gen": "bash tests/checks/perf-gen.sh",
     "perf:land": "bash tests/checks/perf-land.sh",
     "perf:flight": "bash tests/checks/perf-flight.sh",

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/game/objects/activeobject.h"
 #include <memory>
 #include <unordered_map>

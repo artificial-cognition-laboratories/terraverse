@@ -2,7 +2,7 @@
 // change the JSON and run `bun gen:errors` in apps/game.
 #pragma once
 
-#include "library/error/entry.h"
+#include "library/platform/error/entry.h"
 
 namespace workshop::errors {
 

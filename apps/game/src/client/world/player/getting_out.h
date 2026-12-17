@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/physics/world.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/physics/rigid/world.h"
+#include "library/universe/form/shape/shape.h"
 #include <functional>
 #include <optional>
 

@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
-#include "library/matter/matter/block.h"
-#include "library/matter/matter/matter.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/universe/matter/matter/block.h"
+#include "library/universe/matter/matter/matter.h"
 #include "src/shared/map/block/mapnode.h"
-#include "library/matter/sandbox/sandbox.h"
-#include "library/matter/sandbox/world.h"
+#include "library/universe/matter/sandbox/sandbox.h"
+#include "library/universe/matter/sandbox/world.h"
 #include <memory>
 #include <string>
 #include <unordered_map>

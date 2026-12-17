@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <map>
 #include <optional>
 #include <string>
@@ -43,7 +43,7 @@ struct StepRecord
 };
 
 /*
-	Folds what the trace keeps (library/trace) into a probe's steps: the
+	Folds what the trace keeps (library/platform/trace) into a probe's steps: the
 	frames' times and counters, and every thread's zones whole. Read once a
 	frame, after trace::frame(), so nothing's lost to the rings going round.
 */

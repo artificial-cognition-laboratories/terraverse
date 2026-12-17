@@ -3,7 +3,7 @@
 // Copyright (C) 2022 x2048, Dmitry Kostenko <codeforsmile@gmail.com>
 
 #include "src/client/render/gputime/gputime.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/render/pipeline/pipeline.h"
 #include "src/client/world/session/client.h"
 #include "src/client/views/game/hud/hud.h"

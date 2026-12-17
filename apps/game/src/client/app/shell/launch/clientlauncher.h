@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/figure/catalogue.h"
+#include "library/universe/entities/figure/catalogue.h"
 
 #include <string>
 

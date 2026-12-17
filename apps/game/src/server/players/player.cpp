@@ -28,8 +28,8 @@
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/platform/system/log.h"
 #include "src/server/world/generate/mapgen.h"
-#include "library/space/orbit/flight.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/space/orbit/flight.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/game/objects/remoteplayer.h"
@@ -37,9 +37,9 @@
 #include "src/server/players/mode.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/world/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
 #include "src/shared/util/text/base64.h"
-#include "library/movement/walk.h"
+#include "library/universe/entities/movement/walk.h"
 #include <json/json.h>
 #include <cmath>
 #include <unordered_set>

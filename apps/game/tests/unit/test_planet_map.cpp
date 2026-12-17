@@ -4,7 +4,7 @@
 #include "tests/unit/test.h"
 
 #include "src/shared/map/dummymap.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <cmath>
 #include <limits>
 

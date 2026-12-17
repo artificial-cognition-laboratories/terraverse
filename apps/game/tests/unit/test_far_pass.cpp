@@ -7,10 +7,10 @@
 #include "src/client/render/map/detail/sight.h"
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/views/game/far/tiles/tiles.h"
-#include "library/movement/walk.h"
-#include "library/trace/report.h"
-#include "library/world/terragen/src/spec/code.h"
-#include "library/trace/trace.h"
+#include "library/universe/entities/movement/walk.h"
+#include "library/platform/trace/report.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/map/light/light.h"
@@ -34,7 +34,7 @@ using namespace far;
 	its FARPASS lines. Unset, it says so and runs nothing (every module runs in the suite).
 	Built as the game builds them (boxes: a tile's relief and corners, its plants alone meshed), and cold: its own
 	empty tile cache, so every tile's made. FAR_PASS_REPORT=<path> writes the trace's report of the run there
-	(library/trace/report.h: each `Far tile:` stage on the workers, p50/p95/max), the sprint's measure.
+	(library/platform/trace/report.h: each `Far tile:` stage on the workers, p50/p95/max), the sprint's measure.
 */
 class TestFarPass : public TestBase {
 public:

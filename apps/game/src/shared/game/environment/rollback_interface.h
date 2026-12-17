@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include <string>
 #include <list>
 #include "src/shared/game/items/inventory.h"

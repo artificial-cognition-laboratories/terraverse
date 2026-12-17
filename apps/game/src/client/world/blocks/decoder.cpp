@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/blocks/decoder.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/map/block/mapblock.h"
 #include <sstream>
 #include <unordered_set>

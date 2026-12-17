@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/shared/platform/release/release.h" // Terraverse
 #include "src/shared/base/version.h" // Terraverse
 #include "src/server/app/server.h"
 #include "src/server/game/sound/derive.h"
-#include "library/world/rivers/field.h" // Terraverse: rivers::Rise
+#include "library/universe/worlds/gen/terra/rivers/field.h" // Terraverse: rivers::Rise
 #include "src/server/app/world_lock.h"
-#include "library/trace/marks.h"
+#include "library/platform/trace/marks.h"
 #include "src/server/world/run/machines/workshop/workshop.h"
-#include "library/space/orbit/field.h"
-#include "library/space/system/planet.h"
+#include "library/universe/space/orbit/field.h"
+#include "library/universe/space/system/planet.h"
 #include "src/server/game/command_book.h"
 #include "src/server/app/access/access.h"
 #include "src/server/world/state/objects/entity_sao.h"
@@ -30,7 +30,7 @@
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/base/gameparams.h"
 #include "src/shared/platform/system/gettext.h"
-#include "library/base/irr_v2d.h"
+#include "library/platform/base/irr_v2d.h"
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/map/block/mapblock.h"

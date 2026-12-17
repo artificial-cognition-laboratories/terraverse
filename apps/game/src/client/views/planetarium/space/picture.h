@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/space/milkyway/milkyway.h"
+#include "library/render/space/milkyway/milkyway.h"
 #include <memory>
 #include <string>
 

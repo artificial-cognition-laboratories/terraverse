@@ -6,7 +6,7 @@
 #include "src/shared/map/map.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/game/content/nodedef.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <array>
 
 namespace workshop {

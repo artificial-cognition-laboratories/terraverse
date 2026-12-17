@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/server/game/fell/snap.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include <vector>
 
 class EntitySAO;

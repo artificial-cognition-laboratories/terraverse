@@ -1,4 +1,4 @@
-// Writes each library's tuning header from its tuning.json (library/tune/tune.h says what they are):
+// Writes each library's tuning header from its tuning.json (library/platform/tune/tune.h says what they are):
 // a struct of the shipped values and the table of knobs a lab reads. It writes the JSON back in one
 // form too (its keys in the order below, tabs), since a lab saves it through jsoncpp, which sorts
 // them: so a saved change is only the values in the diff. --check fails if either is stale.
@@ -7,7 +7,7 @@ import { Glob } from "bun"
 import { dirname, relative } from "node:path"
 
 const game = `${import.meta.dir}/../..`
-const ONE = 1n << 16n // library/fixed: FRAC
+const ONE = 1n << 16n // library/platform/fixed: FRAC
 
 type Kind = "fix" | "int"
 type Knob = { name: string, kind: Kind, value: string, min: string, max: string, unit: string, tier: string, why: string }
@@ -94,7 +94,7 @@ const header = (file: string, table: Table) => {
 // ${table.why}
 #pragma once
 
-#include "library/tune/tune.h"
+#include "library/platform/tune/tune.h"
 
 namespace ${table.namespace} {
 

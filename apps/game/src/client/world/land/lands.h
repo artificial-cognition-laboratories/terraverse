@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/client/world/blocks/decoder.h"
 #include "src/server/world/generate/maker/maker.h"
 #include "src/shared/platform/threading/pool.h"

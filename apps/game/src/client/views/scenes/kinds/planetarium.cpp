@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/scenes/kinds/planetarium.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/views/planetarium/framing.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/bridge/loading.h"
-#include "library/world/terragen/src/base/progress.h"
-#include "library/space/system/body.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
+#include "library/universe/space/system/body.h"
 #include "src/shared/util/text/base64.h"
 #include <IEventReceiver.h>
 #include <IVideoDriver.h>

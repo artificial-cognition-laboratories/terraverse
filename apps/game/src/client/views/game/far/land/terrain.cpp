@@ -1,12 +1,12 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "library/trace/trace.h"
-#include "library/world/terragen/src/out/worlds.h"
+#include "library/platform/trace/trace.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/land/stands.h"
 #include "src/client/views/game/far/land/kinds.h"
-#include "library/world/terragen/src/base/progress.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
 #include "src/client/views/game/far/land/survey.h"
 #include "src/client/views/game/far/land/canopy.h"
 #include "src/server/world/generate/place/terra_flora.h"

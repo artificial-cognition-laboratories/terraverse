@@ -1,10 +1,10 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "library/world/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
 #include "src/client/views/planetarium/planetarium.h"
 #include "src/client/views/planetarium/framing.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/render/shaders/shader.h"
 #include "src/client/views/planetarium/overlays/ribbon.h"
 #include "src/shared/base/constants.h"

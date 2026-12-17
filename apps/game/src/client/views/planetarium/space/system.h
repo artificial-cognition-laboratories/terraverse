@@ -3,11 +3,11 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "irr_ptr.h"
 #include "src/client/views/planetarium/space/programs.h"
 #include "src/client/views/planetarium/space/eye.h"
-#include "library/space/system/system.h"
+#include "library/universe/space/system/system.h"
 #include <CMeshBuffer.h>
 #include <functional>
 #include <memory>

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/shots/shots.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"

@@ -46,9 +46,9 @@
 // Network
 #include "src/client/app/network/clientopcodes.h"
 #include "src/server/app/network/serveropcodes.h"
-#include "library/trace/net.h"
-#include "library/trace/trace.h"
-#include "library/trace/marks.h"
+#include "library/platform/trace/net.h"
+#include "library/platform/trace/trace.h"
+#include "library/platform/trace/marks.h"
 #include "src/shared/platform/network/connection.h"
 #include "src/shared/platform/network/networkexceptions.h"
 #include "src/shared/platform/network/networkpacket.h"

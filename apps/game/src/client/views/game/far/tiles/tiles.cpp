@@ -5,9 +5,9 @@
 #include "src/client/views/game/far/tiles/order.h"
 #include "src/client/views/game/far/tiles/workers.h"
 #include "src/shared/platform/system/log.h"
-#include "library/world/terragen/src/base/parallel.h"
-#include "library/world/terragen/src/base/progress.h"
-#include "library/trace/trace.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
+#include "library/platform/trace/trace.h"
 #include <algorithm>
 #include <atomic>
 

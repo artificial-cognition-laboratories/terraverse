@@ -23,7 +23,7 @@
 #include "src/shared/game/pointing/pointedthing.h"
 #include "src/shared/util/text/string.h"
 #include "src/shared/map/light/face_position_cache.h"
-#include "library/trace/trace.h" // TEMP(2026-11-19)
+#include "library/platform/trace/trace.h" // TEMP(2026-11-19)
 
 static std::string string_sanitize_ascii(const std::string &s, u32 max_length)
 {

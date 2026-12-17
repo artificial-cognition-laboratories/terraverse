@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/system.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
-#include "library/world/terragen/src/spec/errors.gen.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "library/space/system/body.h"
-#include "library/world/terragen/src/spec/code.h"
-#include "library/space/system/system.h"
+#include "library/universe/space/system/body.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
+#include "library/universe/space/system/system.h"
 #include <cmath>
 #include <cstring>
 #include <stdexcept>

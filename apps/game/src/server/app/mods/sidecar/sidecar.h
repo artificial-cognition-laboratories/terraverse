@@ -9,8 +9,8 @@
 
 #include "src/server/app/mods/sidecar/content.h"
 #include "src/server/world/clock.h"
-#include "library/base/irr_v3d.h"
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <array>
 #include <chrono>
 #include <functional>

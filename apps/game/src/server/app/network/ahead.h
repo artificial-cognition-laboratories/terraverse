@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/shared/map/reach.h"
 #include "src/shared/platform/network/networkprotocol.h" // session_t
 #include <functional>

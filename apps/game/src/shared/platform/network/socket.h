@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include "src/shared/platform/network/address.h"
 
 void sockets_init();

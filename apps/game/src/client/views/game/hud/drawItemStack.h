@@ -6,8 +6,8 @@
 
 #include <IGUIFont.h>
 #include <IVideoDriver.h>
-#include "library/base/irrlichttypes.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irrlichttypes.h"
+#include "library/platform/base/irr_v3d.h"
 
 struct ItemStack;
 class Client;

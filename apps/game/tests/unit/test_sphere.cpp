@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/world/terragen/src/base/sphere.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/sphere.h"
 #include <algorithm>
 #include <cmath>
 #include <set>

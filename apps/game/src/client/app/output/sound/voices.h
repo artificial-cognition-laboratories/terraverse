@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
-#include "library/sound/voice.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/render/sound/voice.h"
 #include "src/client/app/output/sound/device.h"
 #include <cstdint>
 #include <vector>

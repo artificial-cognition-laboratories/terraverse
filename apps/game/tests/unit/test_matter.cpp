@@ -3,9 +3,9 @@
 
 #include "tests/unit/test.h"
 
-#include "library/matter/matter/grains.h"
-#include "library/matter/matter/matter.h"
-#include "library/matter/matter/mixture.h"
+#include "library/universe/matter/matter/grains.h"
+#include "library/universe/matter/matter/matter.h"
+#include "library/universe/matter/matter/mixture.h"
 #include "src/shared/platform/system/porting.h"
 
 using namespace matter;

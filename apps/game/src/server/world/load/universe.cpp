@@ -4,8 +4,8 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/world/terragen/src/out/atlas.h"
-#include "library/world/terragen/src/spec/code.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
 #include <algorithm>
 #include <cmath>
 

@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <IMaterialRendererServices.h>
 #include "irr_ptr.h"
 #include <string>

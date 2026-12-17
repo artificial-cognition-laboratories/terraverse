@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/frame/budget.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/platform/system/porting.h"
 #include <algorithm>
 #include <limits>

@@ -5,7 +5,7 @@
 #pragma once
 
 #include "irr_ptr.h"
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 
 #include <IGUIEnvironment.h>
 #include <IGUIStaticText.h>

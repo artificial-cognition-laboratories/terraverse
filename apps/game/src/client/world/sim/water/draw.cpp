@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/sim/water/draw.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/parts.h"
 #include "src/client/world/sim/water/shallow.h"

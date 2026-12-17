@@ -5,13 +5,13 @@
 
 #include <vector>
 
-#include "library/base/irrlichttypes_bloated.h"
-#include "library/geometry/shape/shape.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
+#include "library/universe/form/shape/shape.h"
 #include "src/server/world/run/ground/rises.h"
 #include "src/shared/map/block/mapnode.h"
 #include <array>
 #include <memory>
-#include "library/matter/fill/fill.h"
+#include "library/universe/matter/fill/fill.h"
 #include <optional>
 
 class Map;

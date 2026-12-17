@@ -5,8 +5,8 @@
 
 #include "src/shared/base/dummygamedef.h"
 #include "src/shared/game/content/nodedef.h"
-#include "library/physics/structure.h"
-#include "library/physics/world.h"
+#include "library/universe/physics/rigid/structure.h"
+#include "library/universe/physics/rigid/world.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/server/world/run/machines/workshop/fracture.h"
 #include "src/server/world/run/machines/workshop/motion.h"

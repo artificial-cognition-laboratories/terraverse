@@ -3,10 +3,10 @@
 
 #include "tests/unit/test.h"
 
-#include "library/space/orbit/field.h"
-#include "library/space/orbit/flight.h"
-#include "library/world/planet/atlas.h"
-#include "library/world/terragen/src/planet/climate/climate.h"
+#include "library/universe/space/orbit/field.h"
+#include "library/universe/space/orbit/flight.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/src/planet/climate/climate.h"
 #include <cmath>
 
 using namespace orbit;

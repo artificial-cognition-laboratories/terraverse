@@ -4,7 +4,7 @@
 #pragma once
 
 #include <cstdint>
-#include "library/world/terragen/src/out/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/atlas.h"
 
 namespace far {
 

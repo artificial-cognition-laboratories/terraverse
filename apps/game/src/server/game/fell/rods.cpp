@@ -4,7 +4,7 @@
 #include "src/server/game/fell/rods.h"
 
 #include "src/server/world/generate/place/terra_flora.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/form/shape/shape.h"
 #include <algorithm>
 #include <cmath>
 #include <map>

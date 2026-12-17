@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/render/gputime/gputime.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/views/planetarium/space/sky.h"
 #include "src/client/views/planetarium/camera.h"
 #include "src/client/views/planetarium/planetarium.h"
@@ -14,8 +14,8 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
 #include "src/client/views/game/far/bake/palette.h"
-#include "library/space/system/planet.h"
-#include "library/world/terragen/src/out/worlds.h"
+#include "library/universe/space/system/planet.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
 #include <ICameraSceneNode.h>
 #include <ISceneManager.h>
 #include <IVideoDriver.h>

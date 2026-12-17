@@ -9,7 +9,7 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/filesys.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 
 #ifdef __ANDROID__
 #include "src/shared/platform/system/log.h"

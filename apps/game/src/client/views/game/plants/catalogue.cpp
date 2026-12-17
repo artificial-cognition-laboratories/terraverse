@@ -1,17 +1,17 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <optional>
 #include "src/client/world/frame/budget.h"
-#include "library/world/terragen/src/base/parallel.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/shared/game/picked/picked.h"
-#include "library/life/flora/derive/fruits.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/fruits.h"
 #include "src/client/views/game/shadows/layer.h"
 #include "src/client/render/items/wieldmesh.h"
-#include "library/life/flora/derive/paint.h"
-#include "library/life/flora/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/paint.h"
+#include "library/universe/worlds/gen/flora/floragen/flora.h"
 #include "src/client/render/shaders/shader.h"
 #include "src/client/render/map/mesh/node_visuals.h"
 #include "src/client/render/textures/texturesource.h"

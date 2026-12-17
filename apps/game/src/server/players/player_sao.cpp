@@ -4,8 +4,8 @@
 // Copyright (C) 2013-2020 Luanti core developers & community
 
 #include "src/server/players/player_sao.h"
-#include "library/movement/walk.h" // Terraverse: stances
-#include "library/world/planet/atlas.h" // Terraverse
+#include "library/universe/entities/movement/walk.h" // Terraverse: stances
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/server/app/server.h"

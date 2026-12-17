@@ -1,10 +1,10 @@
-// Terraverse: a driver's feet and hands, and the gearbox (library/physics/driver.h, powertrain.h)
+// Terraverse: a driver's feet and hands, and the gearbox (library/universe/physics/vehicles/driver.h, powertrain.h)
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/unit/test.h"
 
-#include "library/physics/driver.h"
-#include "library/physics/powertrain.h"
+#include "library/universe/physics/vehicles/driver.h"
+#include "library/universe/physics/vehicles/powertrain.h"
 #include <cmath>
 
 using namespace physics;

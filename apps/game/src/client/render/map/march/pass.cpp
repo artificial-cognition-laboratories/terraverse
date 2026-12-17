@@ -7,7 +7,7 @@
 #include "src/client/render/shaders/shader.h"
 #include "src/client/views/game/shadows/layer.h"
 #include "src/client/render/map/detail/sight.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/platform/settings/settings.h"
 #include <CMeshBuffer.h>
 #include <IVideoDriver.h>

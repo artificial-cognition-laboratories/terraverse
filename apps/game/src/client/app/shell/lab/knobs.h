@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/tune/tune.h"
-#include "library/error/error.h"
+#include "library/platform/tune/tune.h"
+#include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include <json/json.h>
 #include <cstdio>

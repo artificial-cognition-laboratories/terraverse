@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/tiles/coverage.h"
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <cstdint>
 #include <map>
 #include <set>

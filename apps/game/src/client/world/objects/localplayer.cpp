@@ -4,9 +4,9 @@
 
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/player/body.h" // Terraverse
-#include "library/world/planet/atlas.h" // Terraverse
-#include "library/matter/fill/fill.h" // Terraverse
-#include "library/geometry/shape/shape.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
+#include "library/universe/matter/fill/fill.h" // Terraverse
+#include "library/universe/form/shape/shape.h" // Terraverse
 #include <cmath>
 #include "src/client/app/input/mtevent.h"
 #include "src/shared/game/objects/collision.h"

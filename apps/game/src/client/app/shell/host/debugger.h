@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <dimension2d.h>
 #include <rect.h>
 #include <vector2d.h>

@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
-#include "library/base/irr_v2d.h"
+#include "library/platform/base/irrlichttypes.h"
+#include "library/platform/base/irr_v2d.h"
 #include "src/shared/map/block/mapblock.h"
 #include <memory>
 

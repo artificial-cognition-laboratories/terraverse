@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # terragen's erosion core against fastscapelib on a few worlds at once
-# (apps/game/library/world/terragen/tools/oracle.cpp; sprint 116): fails if any drifts from
+# (apps/game/library/universe/worlds/gen/terra/terragen/tools/oracle.cpp; sprint 116): fails if any drifts from
 # the reference past its gate. Worlds with water: a dry body's land is closed
 # basins everywhere, each spilling over a pass where either side's an equal
 # way down; the two models choose differently and wander apart (and the game
@@ -9,7 +9,7 @@ set -euo pipefail
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 codes=(TF28.dGVycmE TF28.YmZ2bmVmZzQ TF28.Y3gyMzlqNHY TF28.dGVycmE.AgKAqoCAAP9A2U2ApoCAgICCVQ)
 # build once (the first run builds; the rest only run)
-bash "$root/apps/game/library/world/terragen/tools/oracle.sh" --build-only
+bash "$root/apps/game/library/universe/worlds/gen/terra/terragen/tools/oracle.sh" --build-only
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 pids=()

@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/scenes/scene.h"
-#include "library/life/flora/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/flora.h"
 #include <json/json.h>
 #include <map>
 #include <memory>

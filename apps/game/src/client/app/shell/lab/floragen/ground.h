@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/life/flora/grow/ground.h"
+#include "library/universe/worlds/gen/flora/floragen/grow/ground.h"
 #include "src/client/views/scenes/quads.h"
 #include "src/client/app/shell/lab/floragen/specimen.h"
 #include <string>

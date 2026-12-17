@@ -8,7 +8,7 @@
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/map/map.h"
-#include "library/life/flora/graph/graph.h"
+#include "library/universe/worlds/gen/flora/floragen/graph/graph.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>

@@ -8,7 +8,7 @@
 #include "src/client/views/game/far/tiles/tilecache.h"
 #include "src/client/views/game/far/tiles/tiling.h"
 #include "src/shared/platform/system/filesys.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 
 using namespace far;
 

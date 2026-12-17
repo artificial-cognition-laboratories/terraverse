@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
-#include "library/life/sprig/sprig.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
+#include "library/universe/worlds/sim/flora/sprig/sprig.h"
 #include <matrix4.h>
 #include <SColor.h>
 #include <string>

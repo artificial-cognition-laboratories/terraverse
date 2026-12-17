@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
-#include "library/life/plot/plot.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/universe/worlds/sim/flora/plot/plot.h"
 #include "src/shared/game/crops/crops.h"
 #include <map>
 #include <memory>

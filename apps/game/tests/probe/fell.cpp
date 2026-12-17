@@ -2,7 +2,7 @@
 // chopped from one side with an axe as a player's swings chop it: it must snap partway through, not before the
 // first swing nor after the last of its trunk; fall as a machine with its crown, its stump left standing and its
 // crown gone from where it stood; go over on its hinge, lie still soon, and stay as it lies (sprint 156).
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "tests/probe/probe.h"
 #include "tests/unit/cpu_time.h"
 
@@ -10,7 +10,7 @@
 #include "src/server/game/fell/fell.h"
 #include "src/server/game/forms/forms.h"
 #include "src/server/game/plant/plant.h"
-#include "library/life/flora/genes/presets.h"
+#include "library/universe/worlds/gen/flora/floragen/genes/presets.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/server/world/run/machines/workshop/motion.h"
 #include "src/server/world/run/machines/workshop/workshop.h"

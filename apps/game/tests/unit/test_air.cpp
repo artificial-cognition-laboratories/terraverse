@@ -3,9 +3,9 @@
 
 #include "tests/unit/test.h"
 
-#include "library/space/air/optics.h"
-#include "library/space/air/tables.h"
-#include "library/space/system/system.h"
+#include "library/render/space/air/optics.h"
+#include "library/render/space/air/tables.h"
+#include "library/universe/space/system/system.h"
 #include <cmath>
 #include <string>
 

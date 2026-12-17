@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/render/items/held.h"
-#include "library/base/irr_v2d.h"
+#include "library/platform/base/irr_v2d.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/game/items/part.h"
 #include <CMeshBuffer.h>

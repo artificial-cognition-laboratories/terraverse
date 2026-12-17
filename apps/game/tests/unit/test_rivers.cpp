@@ -4,12 +4,12 @@
 #include "tests/unit/test.h"
 
 #include "src/shared/platform/system/porting.h"
-#include "library/world/rivers/basin.h"
-#include "library/world/rivers/rivers.h"
-#include "library/world/terragen/src/planet/grid/grid.h"
-#include "library/world/terragen/src/base/sphere.h"
-#include "library/world/terragen/src/world.h"
-#include "library/world/weather/weather.h"
+#include "library/universe/worlds/gen/terra/rivers/basin.h"
+#include "library/universe/worlds/gen/terra/rivers/rivers.h"
+#include "library/universe/worlds/gen/terra/terragen/src/planet/grid/grid.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/sphere.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/sim/weather/weather.h"
 #include <cmath>
 
 using rivers::Network;

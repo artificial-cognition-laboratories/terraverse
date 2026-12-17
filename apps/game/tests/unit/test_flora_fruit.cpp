@@ -3,9 +3,9 @@
 
 #include "tests/unit/test.h"
 
-#include "library/life/flora/flora.h"
-#include "library/life/flora/fruit/fruit.h"
-#include "library/life/flora/derive/fruits.h"
+#include "library/universe/worlds/gen/flora/floragen/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/fruit/fruit.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/fruits.h"
 #include "src/shared/game/picked/picked.h"
 #include <stdexcept>
 

@@ -5,7 +5,7 @@
 #pragma once
 
 #include "src/shared/platform/system/debug.h" // FATAL_ERROR
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/platform/system/log.h"
 
 #include <istream>

@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irr_aabb3d.h"
-#include "library/geometry/voxels/voxels.h"
+#include "library/platform/base/irr_aabb3d.h"
+#include "library/universe/form/voxels/voxels.h"
 #include <iosfwd>
 #include <optional>
 #include <vector>

@@ -8,13 +8,13 @@
 #include <atomic>
 
 #include "src/shared/map/block/mapnode.h"
-#include "library/geometry/shape/shape.h"
-#include "library/life/plot/plot.h"
+#include "library/universe/form/shape/shape.h"
+#include "library/universe/worlds/sim/flora/plot/plot.h"
 #include <ctime>
 #include <mutex>
 #include <unordered_map>
 #include <unordered_set>
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/platform/threading/mutex_auto_lock.h"
 #include "src/shared/util/data/thread.h"
 #include <vector>

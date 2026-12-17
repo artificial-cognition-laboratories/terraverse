@@ -1,4 +1,4 @@
-// The shape of a catalogue's entry and of an err::Error as JSON (library/error: entry.h, json.cpp).
+// The shape of a catalogue's entry and of an err::Error as JSON (library/platform/error: entry.h, json.cpp).
 // The catalogues beside this are generated (bun gen:errors); this file isn't.
 
 export type Source = "player" | "world" | "mod" | "engine" | "network" | "file"

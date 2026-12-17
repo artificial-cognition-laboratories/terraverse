@@ -3,7 +3,7 @@
 # (library.sh), every one or only what a change reaches (tests/run/select).
 #   bun run test                        every suite: the full tier, as the release gate runs it
 #   bun run test --changed [base]       what uncommitted changes reach (or everything since base)
-#   bun run test <system|path>...       what covers far, physics, library/world/terragen, a file
+#   bun run test <system|path>...       what covers far, physics, library/universe/worlds/gen/terra/terragen, a file
 #   bun run test TestFar Catch          those engine modules
 #   --hot                               libraries' quick cases only (bun check --changed passes it)
 # Selection reads the last build's depfiles, so it builds first when anything

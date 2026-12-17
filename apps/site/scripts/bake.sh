@@ -5,7 +5,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 root=$(git -C "$here" rev-parse --show-toplevel)
-tools=$root/apps/game/library/world/terragen/tools
+tools=$root/apps/game/library/universe/worlds/gen/terra/terragen/tools
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 

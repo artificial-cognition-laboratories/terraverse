@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/client/views/game/far/tiles/coverage.h"
 #include "src/shared/util/math/numeric.h"
 #include <chrono>

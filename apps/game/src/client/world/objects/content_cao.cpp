@@ -12,7 +12,7 @@
 #include "src/client/world/player/figure.h" // Terraverse
 #include "src/client/world/objects/creature.h" // Terraverse
 #include "src/client/world/player/body.h" // Terraverse
-#include "library/world/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
 #include <IBillboardSceneNode.h>
 #include <ICameraSceneNode.h>
 #include <IMeshManipulator.h>

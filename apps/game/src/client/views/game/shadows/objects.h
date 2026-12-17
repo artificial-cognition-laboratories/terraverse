@@ -7,7 +7,7 @@
 #include <vector>
 #include <ISceneNode.h>
 #include <IVideoDriver.h>
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/client/views/game/shadows/layer.h"
 
 enum E_SHADOW_MODE : u8

@@ -3,7 +3,7 @@
 #pragma once
 
 #include "src/shared/game/arms/kinds.h"
-#include "library/geometry/voxels/voxels.h"
+#include "library/universe/form/voxels/voxels.h"
 #include "src/server/world/run/machines/workshop/design.h"
 #include "src/shared/game/items/part.h"
 #include <array>

@@ -4,8 +4,8 @@
 #pragma once
 
 #include "irr_ptr.h"
-#include "library/base/irrlichttypes_bloated.h"
-#include "library/space/milkyway/milkyway.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
+#include "library/render/space/milkyway/milkyway.h"
 #include <CMeshBuffer.h>
 #include <SMaterial.h>
 #include <S3DVertex.h>

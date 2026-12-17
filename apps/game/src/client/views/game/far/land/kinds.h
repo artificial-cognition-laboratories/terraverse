@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/server/world/generate/land/terra_column.h"
-#include "library/life/flora/forest/forest.h"
+#include "library/universe/worlds/gen/flora/floragen/forest/forest.h"
 #include <array>
 #include <shared_mutex>
 #include <unordered_map>

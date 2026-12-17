@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/player/footfalls.h"
-#include "library/figure/skeleton.h"
+#include "library/universe/entities/figure/skeleton.h"
 #include "src/client/app/output/sound/audio.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/map/map.h"

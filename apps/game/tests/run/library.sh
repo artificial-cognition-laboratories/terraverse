@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The pure libraries' tests (each library's tests/, as library/world/terragen/tests): builds only their small
+# The pure libraries' tests (each library's tests/, as library/universe/worlds/gen/terra/terragen/tests): builds only their small
 # binaries, never the engine, then runs them side by side through ctest.
 #   bun test:hot [library]    the quick cases: the loop to keep running while you work
 #   bun test:slow [library]   the slow ones (goldens, Earth-sized worlds)

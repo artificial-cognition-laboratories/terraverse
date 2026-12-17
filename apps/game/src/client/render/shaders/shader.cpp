@@ -6,7 +6,7 @@
 #include "src/client/render/shaders/shader.h"
 #include "src/client/render/shaders/includes.h"
 #include "src/shared/base/exceptions.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "irr_ptr.h"
 #include "src/shared/platform/system/debug.h"
 #include "src/shared/platform/system/filesys.h"

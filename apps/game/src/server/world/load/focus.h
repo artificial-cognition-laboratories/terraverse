@@ -8,7 +8,7 @@
 // players, everything's kept, in the order it came.
 #pragma once
 
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include <mutex>
 #include <vector>
 

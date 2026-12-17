@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irrlichttypes.h"
+#include "library/platform/base/irr_v3d.h"
 #include <iostream>
 #include <cassert>
 #include "src/shared/base/exceptions.h"

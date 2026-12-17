@@ -11,7 +11,7 @@
 // as it was saved, inert, and goes when it's punched.
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapnode.h"
 #include <functional>
 #include <memory>

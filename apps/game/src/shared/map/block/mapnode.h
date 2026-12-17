@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/map/light/light.h"
 #include "src/shared/util/data/pointer.h"
 #include <vector>

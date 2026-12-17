@@ -5,7 +5,7 @@
 #pragma once
 
 #include <string>
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include "src/shared/game/objects/hud_element.h" // HudElementStat
 
 struct ParticleParameters;

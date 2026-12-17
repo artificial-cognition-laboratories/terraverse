@@ -4,7 +4,7 @@
 #include "src/client/app/shell/host/ui_check.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/platform/system/porting.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <IEventReceiver.h>
 #include <algorithm>
 #include <cmath>

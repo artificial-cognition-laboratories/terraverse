@@ -5,7 +5,7 @@ import type { Hit, Node } from "../../shape"
 import { relief } from "./relief"
 import { tone } from "./tone"
 
-/** A shape at the world's finest grain, as the engine is sent it (library/geometry/voxels). */
+/** A shape at the world's finest grain, as the engine is sent it (library/universe/form/voxels). */
 export type Voxels = {
     readonly size: readonly [number, number, number]
     readonly palette: readonly number[]      // 0xRRGGBB

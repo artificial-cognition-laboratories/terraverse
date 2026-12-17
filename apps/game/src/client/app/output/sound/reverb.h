@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/sound/voice.h"
+#include "library/render/sound/voice.h"
 #include "src/client/app/output/sound/device.h"
 
 namespace audio {

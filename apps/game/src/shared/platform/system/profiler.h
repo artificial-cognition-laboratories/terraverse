@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <cassert>
 #include <string>
 #include <map>
@@ -13,7 +13,7 @@
 #include "src/shared/platform/threading/mutex_auto_lock.h"
 #include "src/shared/util/timing/timetaker.h"
 #include "src/shared/util/data/basic_macros.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <optional>
 
 // Global profiler

@@ -16,7 +16,7 @@ namespace planetarium {
 // How far a star moves, or the eye climbs, before its picture is made again.
 static constexpr double MOVED = 0.003; // radians: about a day-length's 1/2000
 static constexpr double CLIMBED = 0.005; // of the air's depth
-// The eye takes a dim star's light partway (as the sheets in library/space/air/tools do).
+// The eye takes a dim star's light partway (as the sheets in library/render/space/air/tools do).
 static constexpr double EXPOSURE = 14;
 // Fainter than this share of the light, a star's sky doesn't show.
 static constexpr double FAINTEST = 0.01;

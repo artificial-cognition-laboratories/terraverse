@@ -13,7 +13,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 code="TF28.dGVycmE"
 
-"$root/apps/game/library/world/terragen/tools/tool.sh" "$work/predict" "$root/apps/game/library/world/terragen/tools/predict.cpp"
+"$root/apps/game/library/universe/worlds/gen/terra/terragen/tools/tool.sh" "$work/predict" "$root/apps/game/library/universe/worlds/gen/terra/terragen/tools/predict.cpp"
 world="$work/world"
 mkdir -p "$world"
 "$work/predict" "$code" "$world/points.txt"

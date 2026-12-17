@@ -8,9 +8,9 @@
 // the server's thread, one step at a time, never blocking it.
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapnode.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <atomic>
 #include <functional>
 #include <memory>

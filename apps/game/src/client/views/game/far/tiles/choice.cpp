@@ -3,7 +3,7 @@
 
 #include "src/client/views/game/far/tiles/choice.h"
 #include "src/client/views/game/far/tiles/order.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

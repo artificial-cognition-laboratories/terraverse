@@ -7,7 +7,7 @@
 #include <utility>
 #include <iterator>
 #include "src/server/world/state/environment/serverenvironment.h"
-#include "library/base/irr_aabb3d.h"
+#include "library/platform/base/irr_aabb3d.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/map/block/mapblock.h"

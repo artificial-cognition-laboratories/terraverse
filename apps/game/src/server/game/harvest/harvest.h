@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
-#include "library/life/flora/forest/forests.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/universe/worlds/gen/flora/floragen/forest/forests.h"
 #include "src/shared/game/items/inventory.h"
 #include <json/json.h>
 #include <map>

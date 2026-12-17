@@ -30,7 +30,7 @@
 #include "src/shared/util/data/serialize.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/map/voxel/voxel.h"
-#include "library/world/terragen/src/base/parallel.h" // Terraverse: background()
+#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h" // Terraverse: background()
 
 namespace {
 const std::set<u32> NOTHING_NOTIFIED;

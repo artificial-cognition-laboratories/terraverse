@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/life/flora/genes/genes.h"
+#include "library/universe/worlds/gen/flora/floragen/genes/genes.h"
 #include <json/json.h>
 #include <map>
 #include <memory>
@@ -25,7 +25,7 @@ public:
 	struct Opts
 	{
 		std::string file;   // registry/mods/flora/server/species.json
-		std::string thumbs; // its species' thumbnails, <name>.png (library/life/flora/lab/species)
+		std::string thumbs; // its species' thumbnails, <name>.png (library/universe/worlds/gen/flora/floragen/lab/species)
 	};
 	// Throws std::runtime_error naming the file for one that can't be read.
 	static std::unique_ptr<Game> boot(Opts opts);

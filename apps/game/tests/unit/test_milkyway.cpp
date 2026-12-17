@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/space/milkyway/milkyway.h"
+#include "library/render/space/milkyway/milkyway.h"
 #include <cmath>
 
 /*

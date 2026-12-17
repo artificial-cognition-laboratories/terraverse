@@ -6,7 +6,7 @@
 
 #include <string>
 #include <vector>
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 
 class IItemDefManager;
 class NodeDefManager;

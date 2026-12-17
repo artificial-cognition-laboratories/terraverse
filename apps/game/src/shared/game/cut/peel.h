@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/geometry/shape/shape.h"
-#include "library/base/irr_v3d.h"
+#include "library/universe/form/shape/shape.h"
+#include "library/platform/base/irr_v3d.h"
 #include <array>
 #include <functional>
 #include <optional>

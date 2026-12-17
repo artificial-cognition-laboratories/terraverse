@@ -6,7 +6,7 @@
 
 #include "src/client/views/game/far/tiles/held.h"
 #include "src/shared/platform/system/log.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <IVideoDriver.h>
 #include <algorithm>
 

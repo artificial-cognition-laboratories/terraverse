@@ -5,18 +5,18 @@
 #pragma once
 
 #include <vector>
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/shared/map/block/mapnode.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/game/objects/staticobject.h"
 #include "src/shared/game/content/nodemetadata.h" // NodeMetadataList
 #include "src/shared/game/content/nodetimer.h"
-#include "library/geometry/shape/shape.h"
-#include "library/matter/fill/fill.h"
-#include "library/life/sprig/sprig.h"
-#include "library/life/sward/sward.h"
-#include "library/life/plot/plot.h"
+#include "library/universe/form/shape/shape.h"
+#include "library/universe/matter/fill/fill.h"
+#include "library/universe/worlds/sim/flora/sprig/sprig.h"
+#include "library/universe/worlds/sim/flora/sward/sward.h"
+#include "library/universe/worlds/sim/flora/plot/plot.h"
 #include "src/server/world/run/ground/rises.h"
 #include "src/shared/map/block/modifiedstate.h"
 #include "src/shared/util/math/numeric.h" // getContainerPos

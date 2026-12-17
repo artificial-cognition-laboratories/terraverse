@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <functional>
 #include <json/json.h>
 #include <map>

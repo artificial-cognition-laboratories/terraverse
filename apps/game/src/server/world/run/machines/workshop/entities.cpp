@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/world/run/machines/workshop/entities.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/server/world/run/machines/workshop/errors.gen.h"
 
 #include "src/shared/game/objects/object_properties.h"

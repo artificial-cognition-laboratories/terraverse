@@ -3,9 +3,9 @@
 
 #include "tests/unit/test.h"
 
-#include "library/world/planet/atlas.h"
-#include "library/world/terragen/src/spec/code.h"
-#include "library/world/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include <chrono>
 #include <cmath>
 #include <vector>

@@ -5,7 +5,7 @@
 
 #include "src/client/world/sim/water/types.h"
 #include "src/client/world/jobs/runner.h"
-#include "library/world/rivers/field.h"
+#include "library/universe/worlds/gen/terra/rivers/field.h"
 #include <memory>
 #include <mutex>
 #include <optional>

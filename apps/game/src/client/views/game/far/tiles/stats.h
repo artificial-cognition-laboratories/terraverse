@@ -6,13 +6,13 @@
 #include "src/client/views/game/far/land/terrain.h"
 #include <set>
 #include <tuple>
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 
 namespace far {
 
 /*
 	What a Tiles does with its tiles, told to the trace as counters each
-	frame (library/trace): taken from the workers, let go, taken again after
+	frame (library/platform/trace): taken from the workers, let go, taken again after
 	being let go (work done twice: what a probe of zooming in and out looks
 	for, planetarium/run/probe), and what it holds. Nothing here changes
 	what's drawn.

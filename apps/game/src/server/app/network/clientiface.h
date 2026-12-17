@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"                   // for irrlicht datatypes
+#include "library/platform/base/irr_v3d.h"                   // for irrlicht datatypes
 
 #include "src/shared/platform/network/address.h"
 #include "src/shared/platform/network/networkprotocol.h" // session_t

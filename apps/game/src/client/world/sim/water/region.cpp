@@ -4,7 +4,7 @@
 #include "src/client/world/sim/water/region.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/shared/map/shapes_down.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 
 namespace liquids {
 

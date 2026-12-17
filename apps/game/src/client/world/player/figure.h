@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
-#include "library/figure/skeleton.h"
-#include "library/geometry/voxels/voxels.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/universe/entities/figure/skeleton.h"
+#include "library/universe/form/voxels/voxels.h"
 #include <ISceneNode.h>
 #include <SColor.h>
 #include <functional>

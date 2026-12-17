@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/plants/place.h"
-#include "library/life/sward/sward.h"
+#include "library/universe/worlds/sim/flora/sward/sward.h"
 #include <vector>
 
 namespace sward {

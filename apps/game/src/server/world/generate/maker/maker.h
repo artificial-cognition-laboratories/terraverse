@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
-#include "library/life/flora/genes/species.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/universe/worlds/gen/flora/floragen/genes/species.h"
 #include <memory>
 #include <string>
 #include <vector>

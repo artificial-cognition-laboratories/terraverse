@@ -48,7 +48,7 @@
 #include "src/shared/platform/system/log.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/client/app/input/keycode.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <IVideoDriver.h>
 #include <json/json.h>
 #include <cctype>

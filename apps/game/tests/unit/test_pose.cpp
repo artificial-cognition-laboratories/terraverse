@@ -3,12 +3,12 @@
 
 #include "tests/unit/test.h"
 #include "src/client/world/player/motion.h"
-#include "library/figure/skeleton.h"
+#include "library/universe/entities/figure/skeleton.h"
 #include <functional>
 
-#include "library/figure/pose.h"
-#include "library/movement/reach.h"
-#include "library/movement/walk.h"
+#include "library/universe/entities/figure/pose.h"
+#include "library/universe/entities/movement/reach.h"
+#include "library/universe/entities/movement/walk.h"
 #include <cmath>
 
 using namespace movement;

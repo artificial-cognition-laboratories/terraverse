@@ -4,10 +4,10 @@
 #include "src/client/world/sim/water/surface.h"
 #include "src/client/world/sim/water/parts.h"
 #include "src/client/views/game/far/land/terrain.h"
-#include "library/matter/fill/fill.h"
-#include "library/trace/trace.h"
-#include "library/world/planet/atlas.h"
-#include "library/world/terragen/src/world.h"
+#include "library/universe/matter/fill/fill.h"
+#include "library/platform/trace/trace.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include "src/shared/map/block/mapblock.h"
 #include <algorithm>
 #include <cmath>

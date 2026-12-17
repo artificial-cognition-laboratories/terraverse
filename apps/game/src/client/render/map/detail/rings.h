@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/render/map/detail/sight.h"
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <mutex>
 #include <unordered_map>
 

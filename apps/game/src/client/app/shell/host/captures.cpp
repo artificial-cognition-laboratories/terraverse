@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/captures.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/app/network/clientopcodes.h"
 #include "src/server/app/network/serveropcodes.h"
 #include <algorithm>

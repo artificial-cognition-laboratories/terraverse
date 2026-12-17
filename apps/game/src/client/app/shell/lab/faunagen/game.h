@@ -24,7 +24,7 @@ public:
 	struct Opts
 	{
 		std::string file;   // registry/mods/fauna/server/creatures.json
-		std::string thumbs; // its species' thumbnails, <name>.png (library/life/fauna/lab/species)
+		std::string thumbs; // its species' thumbnails, <name>.png (library/universe/entities/fauna/faunagen/lab/species)
 	};
 	// Throws std::runtime_error naming the file for one that can't be read.
 	static std::unique_ptr<Game> boot(Opts opts);

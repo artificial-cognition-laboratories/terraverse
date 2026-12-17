@@ -3,9 +3,9 @@
 
 #include "tests/unit/test.h"
 
-#include "library/movement/walk.h"
-#include "library/physics/world.h"
-#include "library/physics/aero.h"
+#include "library/universe/entities/movement/walk.h"
+#include "library/universe/physics/rigid/world.h"
+#include "library/universe/physics/flight/aero.h"
 #include "src/server/world/run/machines/workshop/motion.h"
 #include "src/server/world/run/ground/ground.h"
 #include "src/shared/base/constants.h"

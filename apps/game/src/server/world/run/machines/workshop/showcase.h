@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/physics/world.h"
+#include "library/universe/physics/rigid/world.h"
 #include <json/json.h>
 
 class IGameDef;

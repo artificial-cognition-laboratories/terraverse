@@ -3,11 +3,11 @@
 
 #pragma once
 
-#include "library/base/irr_aabb3d.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_aabb3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/shared/map/block/mapnode.h"
 #include "src/shared/game/content/nodedef.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/form/shape/shape.h"
 #include <array>
 #include <cmath>
 #include <optional>

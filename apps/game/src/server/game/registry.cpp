@@ -14,13 +14,13 @@
 #include "src/shared/platform/system/log.h"
 #include "src/server/world/generate/biomes.h"
 #include "src/server/world/run/rules/matter.h"
-#include "library/matter/matter/matter.h"
+#include "library/universe/matter/matter/matter.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/server/app/server.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
 #include "src/server/world/terra.h"
-#include "library/fixed/fixed.h"
-#include "library/world/terragen/src/world.h"
+#include "library/platform/fixed/fixed.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

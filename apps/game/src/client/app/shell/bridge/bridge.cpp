@@ -5,9 +5,9 @@
 #include "src/shared/base/convert_json.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
-#include "library/trace/trace.h"
-#include "library/error/error.h"
-#include "library/error/errors.gen.h"
+#include "library/platform/trace/trace.h"
+#include "library/platform/error/error.h"
+#include "library/platform/error/errors.gen.h"
 #include <json/json.h>
 #include <sstream>
 

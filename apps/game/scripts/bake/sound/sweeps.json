@@ -1,5 +1,5 @@
 {
- "note": "What bun sweep:sound makes (sprint 163): each sweep an event's sound on one kind of surface, the matter it's the sound of (what a block's matter is matched against: library/sound/catalogue.h), its prompts and seeds, how long a take is and how it's cut (cut.py). Prompts ask for dry, close sound: the engine adds the space. `keep`: how many grains the set holds, the best first.",
+ "note": "What bun sweep:sound makes (sprint 163): each sweep an event's sound on one kind of surface, the matter it's the sound of (what a block's matter is matched against: library/render/sound/catalogue.h), its prompts and seeds, how long a take is and how it's cut (cut.py). Prompts ask for dry, close sound: the engine adds the space. `keep`: how many grains the set holds, the best first.",
  "defaults": {
   "seeds": [
    1,

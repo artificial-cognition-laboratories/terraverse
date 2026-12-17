@@ -4,8 +4,8 @@
 #pragma once
 
 #include "src/client/views/scenes/kinds/planetarium.h"
-#include "library/world/planet/atlas.h"
-#include "library/world/terragen/src/spec/code.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
 #include "src/client/views/game/far/bake/baked.h"
 #include <map>
 #include <memory>

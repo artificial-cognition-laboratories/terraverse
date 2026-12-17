@@ -6,7 +6,7 @@
 #include "src/client/world/blocks/around.h"
 #include "src/client/world/sim/water/surface.h"
 #include "src/server/world/run/ground/ground.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/form/shape/shape.h"
 #include <optional>
 #include <unordered_map>
 

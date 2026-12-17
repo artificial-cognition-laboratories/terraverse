@@ -9,7 +9,7 @@
 #include <sstream>
 #include <vector>
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/map/block/mapnode.h"

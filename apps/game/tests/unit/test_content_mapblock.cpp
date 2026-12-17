@@ -15,7 +15,7 @@
 #include "tests/unit/mesh_compare.h"
 #include "tests/unit/mesh_gamedef.h"
 #include "src/server/world/run/ground/ground.h" // Terraverse
-#include "library/geometry/shape/shape.h" // Terraverse
+#include "library/universe/form/shape/shape.h" // Terraverse
 #include "src/shared/base/noise.h"
 #include <map>
 

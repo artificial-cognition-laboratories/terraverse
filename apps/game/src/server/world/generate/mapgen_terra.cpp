@@ -1,10 +1,10 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/server/world/generate/mapgen_terra.h"
 #include "src/server/world/generate/land/terra_column.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <optional>
 #include "src/server/world/load/emerge.h"
 #include "src/shared/base/exceptions.h"

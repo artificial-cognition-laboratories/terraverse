@@ -3,7 +3,7 @@
 // Copyright (C) 2015 nerzhul, Loic Blot <loic.blot@unix-experience.fr>
 
 #include "src/shared/game/chat/chatmessage.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/server/world/run/machines/workshop/errors.gen.h"
 #include "src/server/app/server.h"
 #include "src/server/app/network/natural_sends.h" // Terraverse

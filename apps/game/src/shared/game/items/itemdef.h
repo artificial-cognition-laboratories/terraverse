@@ -5,10 +5,10 @@
 
 #pragma once
 
-#include "library/geometry/voxels/voxels.h"
+#include "library/universe/form/voxels/voxels.h"
 #include "src/shared/game/items/part.h"
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <string>
 #include <iostream>
 #include <optional>

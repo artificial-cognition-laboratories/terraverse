@@ -6,7 +6,7 @@
 #include "src/server/game/fell/notch.h"
 #include "src/server/game/fell/snap.h"
 #include "src/server/game/fell/trees.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include <json/json.h>
 #include <map>
 #include <optional>

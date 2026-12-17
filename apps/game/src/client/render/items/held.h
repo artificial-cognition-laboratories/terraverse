@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/geometry/voxels/voxels.h"
+#include "library/universe/form/voxels/voxels.h"
 
 namespace scene { struct SMesh; }
 namespace video { class ITexture; }

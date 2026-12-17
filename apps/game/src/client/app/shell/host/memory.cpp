@@ -5,8 +5,8 @@
 #include "src/client/app/shell/host/gpu.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/base/exceptions.h"
-#include "library/trace/owned.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/owned.h"
+#include "library/platform/trace/trace.h"
 #include <chrono>
 #include <condition_variable>
 #include <deque>

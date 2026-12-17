@@ -20,7 +20,7 @@ stage() {
 # data in .output are deliberately outside these targets.
 stage apps/game/assets/game games/terraverse
 stage apps/game/assets/motion games/terraverse/motion # the motion store (after the game's own: its --delete drops it)
-stage apps/game/assets/sound games/terraverse/sound # the sound store (bun sweep:sound; library/sound reads it)
+stage apps/game/assets/sound games/terraverse/sound # the sound store (bun sweep:sound; library/render/sound reads it)
 rm -rf "$out/games/terrafirma" # the game's old id (rename step 2): its folder here would be a second game
 stage registry/shaders client/shaders
 stage registry/textures textures
@@ -34,7 +34,7 @@ stage apps/game/assets/misc misc
 # beside it. The engine skips it if this version's there; staged before a build, it waits.
 engine="$out/bin/terraverse"; [[ -x "$engine.exe" ]] && engine="$engine.exe"
 [[ -x "$engine" ]] && "$engine" --bake-galaxy "$out/client"
-# The motion store, baked (library/figure/baked.h): its JSON read once, here, into the one file the game reads
+# The motion store, baked (library/universe/entities/figure/baked.h): its JSON read once, here, into the one file the game reads
 # at launch. Staged before a build, the game refuses to start and says to stage again.
 [[ -x "$engine" ]] && "$engine" --bake-motion "$out/games/terraverse/motion"
 

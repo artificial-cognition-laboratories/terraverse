@@ -8,7 +8,7 @@
 #include "src/client/app/headless/motor.h"
 #include "src/client/app/headless/pace.h"
 #include "src/client/app/headless/senses.h"
-#include "library/figure/catalogue.h"
+#include "library/universe/entities/figure/catalogue.h"
 #include <csignal>
 #include <memory>
 #include <string>

@@ -9,7 +9,7 @@
 #include <string>
 #include <mutex>
 #include "src/server/world/load/database/database.h"
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 
 class Database_Dummy : public MapDatabase, public PlayerDatabase
 {

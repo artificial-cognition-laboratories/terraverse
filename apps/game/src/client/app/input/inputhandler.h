@@ -7,8 +7,8 @@
 #include <functional>
 #include "src/shared/base/exceptions.h"
 
-#include "library/base/irrlichttypes.h"
-#include "library/base/irr_v2d.h"
+#include "library/platform/base/irrlichttypes.h"
+#include "library/platform/base/irr_v2d.h"
 #include <array>
 #include <bitset>
 #include <map>

@@ -3,8 +3,8 @@
 
 #include "tests/unit/test.h"
 
-#include "library/life/flora/derive/paint.h"
-#include "library/life/flora/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/paint.h"
+#include "library/universe/worlds/gen/flora/floragen/flora.h"
 
 using namespace flora;
 

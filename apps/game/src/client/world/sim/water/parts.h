@@ -5,7 +5,7 @@
 
 #include "src/client/world/sim/water/types.h"
 #include "src/client/world/sim/water/surface.h"
-#include "library/base/irr_v2d.h"
+#include "library/platform/base/irr_v2d.h"
 #include <SColor.h>
 #include <array>
 #include <climits>

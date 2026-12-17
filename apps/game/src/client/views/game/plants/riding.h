@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/plants/catalogue.h"
-#include "library/life/sprig/sprig.h"
+#include "library/universe/worlds/sim/flora/sprig/sprig.h"
 #include <vector>
 
 class ClientMap;

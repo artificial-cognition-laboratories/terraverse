@@ -18,7 +18,7 @@
 #include "src/shared/map/map.h"
 #include "src/shared/map/block/mapsector.h"
 #include "src/shared/game/content/nodedef.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/shared/util/math/numeric.h"
 #include <chrono>
 #include <cmath>

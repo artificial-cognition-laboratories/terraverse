@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/player/motion.h"
-#include "library/figure/baked.h"
+#include "library/universe/entities/figure/baked.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/platform/settings/settings.h"

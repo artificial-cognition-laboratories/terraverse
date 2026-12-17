@@ -6,7 +6,7 @@
 #include <array>
 #include <functional>
 #include <IVideoDriver.h>
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 
 class IShaderSource;
 

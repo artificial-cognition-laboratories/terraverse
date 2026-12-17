@@ -33,7 +33,7 @@ class Flight;
 class Shots;
 namespace boot { class Watch; }
 class FigureInspect;
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/platform/system/log_internal.h"
 #include "src/client/views/game/sky/sky.h"
 #include "src/shared/game/pointing/pointedthing.h"

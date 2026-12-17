@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/world/generate/maker/maker.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/server/world/generate/biomes.h"
 #include "src/server/world/generate/legacy/mg_biome.h"
 #include "src/server/world/generate/legacy/mg_decoration.h"

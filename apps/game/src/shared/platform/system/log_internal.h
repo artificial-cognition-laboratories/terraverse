@@ -11,7 +11,7 @@
 #include <mutex>
 #include "src/shared/platform/threading/mutex_auto_lock.h"
 #include "src/shared/util/data/basic_macros.h"
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 
 class ILogOutput;
 

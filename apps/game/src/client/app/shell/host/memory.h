@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <json/json.h>
 #include <memory>
 #include <string>
@@ -26,7 +26,7 @@ namespace shell {
 	- the engine's heap, as malloc counts it;
 	- the graphics card's memory, total and free, and each process's on it
 	  (NVIDIA's driver says, gpu.h; other cards aren't read yet);
-	- each owner's own figure (library/trace/owned.h), and what no owner claims.
+	- each owner's own figure (library/platform/trace/owned.h), and what no owner claims.
 
 	Linux only for now: elsewhere a sample says so (`supported` false).
 */

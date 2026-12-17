@@ -4,12 +4,12 @@
 #include "tests/unit/test.h"
 
 #include "src/shared/base/exceptions.h"
-#include "library/life/flora/flora.h"
-#include "library/life/flora/genes/presets.h"
+#include "library/universe/worlds/gen/flora/floragen/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/genes/presets.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/base/serialization.h"
-#include "library/life/sprig/sprig.h"
-#include "library/life/sward/sward.h"
+#include "library/universe/worlds/sim/flora/sprig/sprig.h"
+#include "library/universe/worlds/sim/flora/sward/sward.h"
 #include <map>
 #include <set>
 #include <algorithm>

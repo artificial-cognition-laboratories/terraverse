@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "The sound store (sprint 163): every set an event on one kind of surface, the matter it is the sound of, and its grains. Written by bun sweep:sound (apps/game/scripts/bake/sound); a grain is discarded by removing it here and its file. Read by library/sound.",
+ "note": "The sound store (sprint 163): every set an event on one kind of surface, the matter it is the sound of, and its grains. Written by bun sweep:sound (apps/game/scripts/bake/sound); a grain is discarded by removing it here and its file. Read by library/render/sound.",
  "sets": [
   {
    "event": "step",

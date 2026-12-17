@@ -6,7 +6,7 @@
 #include "src/client/world/player/body.h" // Terraverse
 #include "src/client/world/session/client.h"
 #include "src/client/render/map/clientmap.h"     // MapDrawControl
-#include "library/world/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
 #include "src/client/render/map/detail/sight.h" // Terraverse
 #include "src/client/world/objects/localplayer.h"
 #include "src/shared/game/objects/player.h"

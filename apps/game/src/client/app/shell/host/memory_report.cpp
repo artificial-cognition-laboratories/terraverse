@@ -6,9 +6,9 @@
 // figure of every sample, one fact a line.
 
 #include "src/client/app/shell/host/memory.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
-#include "library/trace/marks.h"
+#include "library/platform/trace/marks.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/base/version.h"

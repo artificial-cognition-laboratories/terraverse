@@ -9,7 +9,7 @@
 #include <optional>
 #include <queue>
 #include "AnimSpec.h"
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/game/objects/activeobject.h"
 #include "src/shared/game/items/itemgroup.h"
 

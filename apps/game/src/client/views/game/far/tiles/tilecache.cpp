@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
 #include "src/shared/game/species/species.h"
 #include <cstdio>

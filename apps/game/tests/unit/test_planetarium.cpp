@@ -7,8 +7,8 @@
 #include "src/client/views/planetarium/camera.h"
 #include "src/client/views/planetarium/framing.h"
 #include "src/client/views/planetarium/overlays/paint.h"
-#include "library/world/terragen/src/out/worlds.h"
-#include "library/world/terragen/src/spec/code.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
 #include <chrono>
 #include <set>
 #include <algorithm>

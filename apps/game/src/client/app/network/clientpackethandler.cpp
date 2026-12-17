@@ -4,13 +4,13 @@
 
 #include "src/client/world/land/lands.h" // Terraverse
 #include <thread>
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/world/session/client.h"
 #include "src/client/views/game/far/land/horizon.h"
 #include "src/shared/platform/system/porting.h"
 
 #include "src/shared/base/exceptions.h"
-#include "library/base/irr_v2d.h"
+#include "library/platform/base/irr_v2d.h"
 #include "src/shared/util/text/base64.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/render/map/mesh_generator_thread.h"

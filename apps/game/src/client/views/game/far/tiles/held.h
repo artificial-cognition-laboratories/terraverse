@@ -69,7 +69,7 @@ public:
 		Budget &budget;
 		TileStats &stats;
 		video::IVideoDriver *driver; // none: tiles go to the GPU as they're drawn
-		std::string owner;           // its name in the Memory tab (library/trace/owned.h)
+		std::string owner;           // its name in the Memory tab (library/platform/trace/owned.h)
 		Paint paint;
 		bool boxes = false; // each tile's land on the card as boxes too (tiles/boxes.h), with a driver
 		const Grain *grain = nullptr; // the grain the boxes wear (none: their colours alone)

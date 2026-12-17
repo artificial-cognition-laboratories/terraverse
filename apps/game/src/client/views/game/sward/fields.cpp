@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/sward/fields.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/client/world/frame/budget.h"
 #include "src/shared/base/constants.h"

@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/shared/game/breaking/hit.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include <SColor.h>
 #include <functional>
 #include <random>

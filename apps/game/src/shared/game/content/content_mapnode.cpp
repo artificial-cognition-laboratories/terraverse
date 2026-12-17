@@ -4,7 +4,7 @@
 
 #include "src/shared/game/content/content_mapnode.h"
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapnode.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/map/block/nameidmapping.h"

@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
-#include "library/geometry/voxels/voxels.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/universe/form/voxels/voxels.h"
 
 /*
 	grip: where a hand-sized thing is held, read from its voxels, so no item says it. Its long

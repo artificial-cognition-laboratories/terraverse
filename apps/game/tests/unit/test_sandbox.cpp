@@ -6,8 +6,8 @@
 #include "tests/unit/cpu_time.h"
 
 #include "src/shared/platform/system/porting.h"
-#include "library/matter/sandbox/sandbox.h"
-#include "library/matter/sandbox/world.h"
+#include "library/universe/matter/sandbox/sandbox.h"
+#include "library/universe/matter/sandbox/world.h"
 #include <map>
 #include <tuple>
 #include <cmath>

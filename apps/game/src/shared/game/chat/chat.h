@@ -9,7 +9,7 @@
 #include <vector>
 #include <optional>
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include "src/shared/util/text/enriched_string.h"
 
 // Chat console related classes

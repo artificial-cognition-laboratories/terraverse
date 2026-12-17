@@ -3,7 +3,7 @@
 
 #include "src/client/render/map/mesh/bend.h"
 
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/client/render/map/mesh/collector.h"
 #include "src/shared/map/block/mapblock.h"
 #include <algorithm>

@@ -6,9 +6,9 @@
 #include <array>
 namespace planet { class Atlas; }
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include "src/shared/map/block/mapnode.h"
-#include "library/world/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include <optional>
 
 /*

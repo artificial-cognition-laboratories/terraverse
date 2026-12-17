@@ -37,7 +37,7 @@ Canvas::Painted GpuCanvas::taken() { unreachable(); return {}; }
 #include "src/client/app/shell/host/gpu_egl.h"
 #include "src/client/app/shell/host/gpu_programs.h"
 #include "src/client/app/shell/host/gl_restore.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/platform/system/log.h"
 #include <mt_opengl.h>
 #include <GL/gl.h>

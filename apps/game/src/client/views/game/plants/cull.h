@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/client/views/game/plants/gpu_buffer.h"
 #include <SMaterial.h>
 #include <array>

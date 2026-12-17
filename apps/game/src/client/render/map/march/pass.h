@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <CMeshBuffer.h>
 #include <SMaterial.h>
 #include "src/client/views/game/shadows/layer.h"

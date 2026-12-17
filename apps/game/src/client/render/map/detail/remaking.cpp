@@ -6,7 +6,7 @@
 #include "src/shared/map/map.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/client/render/map/mesh/mapblock_mesh.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <algorithm>
 #include <chrono>
 

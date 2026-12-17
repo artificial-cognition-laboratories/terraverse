@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/render/gputime/gputime.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/views/game/far/view.h"
 #include "src/client/views/game/far/draw_state.h"
 #include "src/client/views/game/far/edge.h"
@@ -26,7 +26,7 @@
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/platform/system/profiler.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/space/system/planet.h"
+#include "library/universe/space/system/planet.h"
 #include <ICameraSceneNode.h>
 #include <SViewFrustum.h>
 #include <ISceneManager.h>

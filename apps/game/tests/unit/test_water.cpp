@@ -3,9 +3,9 @@
 
 #include "tests/unit/test.h"
 
-#include "library/matter/fill/fill.h"
-#include "library/world/planet/atlas.h"
-#include "library/world/terragen/src/world.h"
+#include "library/universe/matter/fill/fill.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include "src/server/world/generate/land/terra_column.h"
 #include "src/client/world/sim/water/base.h"
 #include "src/client/world/sim/water/flow.h"

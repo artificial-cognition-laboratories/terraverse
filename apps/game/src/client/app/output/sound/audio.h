@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
-#include "library/sound/catalogue.h"
-#include "library/sound/pick.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/render/sound/catalogue.h"
+#include "library/render/sound/pick.h"
 #include "src/client/app/output/sound/bank.h"
 #include "src/client/app/output/sound/device.h"
 #include "src/client/app/output/sound/reverb.h"
@@ -19,7 +19,7 @@ class Settings;
 
 /*
 	What the player hears (sprint 163): the world's sounds, each an event on what it happened to, placed where it
-	happened. library/sound decides which grain and how it's shaped; this plays it through OpenAL. The door to
+	happened. library/render/sound decides which grain and how it's shaped; this plays it through OpenAL. The door to
 	client/app/output/sound: Game holds one, and tells it where the listener is, how loud, and what happened.
 */
 namespace audio {

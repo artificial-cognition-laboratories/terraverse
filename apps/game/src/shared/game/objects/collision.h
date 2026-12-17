@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <vector>
 #include "src/shared/game/objects/object_properties.h"
 

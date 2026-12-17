@@ -6,7 +6,7 @@
 #include "src/client/app/shell/host/debugger.h"
 #include "src/client/app/shell/host/inspectors.h"
 #include "src/client/app/shell/host/underlays.h"
-#include "library/figure/catalogue.h"
+#include "library/universe/entities/figure/catalogue.h"
 #include <IVideoDriver.h>
 
 namespace shell {

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/client/app/output/sound/audio.h"
 #include "src/client/world/player/footfalls.h"
 #include "src/client/world/player/handwork.h"

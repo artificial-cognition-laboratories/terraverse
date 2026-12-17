@@ -12,7 +12,7 @@
 #include "src/shared/game/chat/chatmessage.h"
 #include "src/shared/base/gameparams.h"
 #include "src/shared/game/items/inventorymanager.h"
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include "src/shared/map/light/lighting.h"
 #include "src/shared/platform/network/address.h"
 #include "src/shared/platform/network/networkprotocol.h" // multiple enums
@@ -20,7 +20,7 @@
 #include "src/shared/util/math/numeric.h"
 #include "src/shared/util/text/string.h" // StringMap
 #include "src/client/views/game/far/land/terrain.h" // Terraverse: far::Horizon
-#include "library/world/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
 
 #include <map>
 #include <deque>

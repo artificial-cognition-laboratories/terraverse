@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/views/game/sky/particles.h"
 #include <cmath>
 #include <array>

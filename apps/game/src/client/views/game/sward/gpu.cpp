@@ -7,7 +7,7 @@
 #include "src/client/render/shaders/shader.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/util/math/numeric.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <IVideoDriver.h>
 #include <SViewFrustum.h>
 #include <algorithm>

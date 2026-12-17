@@ -21,7 +21,7 @@
 
 #else
 
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 
 // Copied from Tracy.hpp
 

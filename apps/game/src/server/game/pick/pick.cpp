@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/game/pick/pick.h"
-#include "library/life/flora/derive/bones.h"
-#include "library/life/flora/derive/fruits.h"
-#include "library/life/flora/forest/forests.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/bones.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/fruits.h"
+#include "library/universe/worlds/gen/flora/floragen/forest/forests.h"
 #include "src/server/app/server.h"
 #include "src/shared/game/items/inventory.h"
 #include "src/server/game/harvest/harvest.h"

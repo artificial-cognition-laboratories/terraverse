@@ -7,9 +7,9 @@
 #include "src/client/views/scenes/kinds/flora.h"
 #include "src/client/app/shell/bridge/matter.h"
 #include "src/client/views/scenes/kinds/relief.h"
-#include "library/space/orbit/flight.h"
+#include "library/universe/space/orbit/flight.h"
 #include "src/client/views/scenes/scene.h"
-#include "library/matter/sandbox/stage.h"
+#include "library/universe/matter/sandbox/stage.h"
 #include <json/json.h>
 #include <map>
 #include <memory>

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/game/fell/chops.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/server/game/fell/errors.gen.h"
 #include "src/server/world/terra.h"
 

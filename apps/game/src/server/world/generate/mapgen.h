@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "library/life/flora/genes/species.h"
+#include "library/universe/worlds/gen/flora/floragen/genes/species.h"
 #include <memory>
 namespace planet { class Atlas; } // Terraverse
 

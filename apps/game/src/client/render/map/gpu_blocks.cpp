@@ -8,7 +8,7 @@
 #include "src/client/views/game/sky/atlas_view.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/map/block/mapblock.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/log.h"
 #include <IMaterialRenderer.h>

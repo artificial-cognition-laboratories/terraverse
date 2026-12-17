@@ -4,7 +4,7 @@
 // and a third straight up a ramp of 30°.
 #include "tests/probe/probe.h"
 
-#include "library/geometry/shape/shape.h"
+#include "library/universe/form/shape/shape.h"
 #include "src/server/app/server.h"
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/game/items/part.h"

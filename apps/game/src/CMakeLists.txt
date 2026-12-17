@@ -455,21 +455,21 @@ add_subdirectory(${GAME_DIR}/src/server/world/generate ${CMAKE_CURRENT_BINARY_DI
 if(BUILD_UNITTESTS) # (first: the libraries below declare their tests with its library_test)
 	add_subdirectory(${GAME_DIR}/tests/library ${CMAKE_CURRENT_BINARY_DIR}/library_tests)
 endif()
-add_subdirectory(${GAME_DIR}/library/error ${CMAKE_CURRENT_BINARY_DIR}/error)
-add_subdirectory(${GAME_DIR}/library/fixed ${CMAKE_CURRENT_BINARY_DIR}/fixed)
-add_subdirectory(${GAME_DIR}/library/space/system ${CMAKE_CURRENT_BINARY_DIR}/space_system)
-add_subdirectory(${GAME_DIR}/library/world/terragen ${CMAKE_CURRENT_BINARY_DIR}/terragen)
-add_subdirectory(${GAME_DIR}/library/life/flora ${CMAKE_CURRENT_BINARY_DIR}/flora)
+add_subdirectory(${GAME_DIR}/library/platform/error ${CMAKE_CURRENT_BINARY_DIR}/error)
+add_subdirectory(${GAME_DIR}/library/platform/fixed ${CMAKE_CURRENT_BINARY_DIR}/fixed)
+add_subdirectory(${GAME_DIR}/library/universe/space/system ${CMAKE_CURRENT_BINARY_DIR}/space_system)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/terragen ${CMAKE_CURRENT_BINARY_DIR}/terragen)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/flora/floragen ${CMAKE_CURRENT_BINARY_DIR}/flora)
 
 # And of what a far tile's built from (all of terragen, the terra generator's
 # columns and plants, the atlas, all of flora, the far view's land and its
 # plants): kept far tiles, and their plants' shapes, are named by it
 file(GLOB_RECURSE far_tile_SRCS
-	"${GAME_DIR}/library/world/terragen/src/*.cpp" "${GAME_DIR}/library/world/terragen/src/*.h"
-	"${GAME_DIR}/library/fixed/*" "${GAME_DIR}/library/space/system/*"
+	"${GAME_DIR}/library/universe/worlds/gen/terra/terragen/src/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/terra/terragen/src/*.h"
+	"${GAME_DIR}/library/platform/fixed/*" "${GAME_DIR}/library/universe/space/system/*"
 	"${GAME_DIR}/src/server/world/generate/place/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/place/terra_*.h" "${GAME_DIR}/src/server/world/generate/land/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/land/terra_*.h"
-	"${GAME_DIR}/src/server/world/generate/land/atlas_land.*" "${GAME_DIR}/library/world/planet/atlas.*"
-	"${GAME_DIR}/library/life/flora/*.cpp" "${GAME_DIR}/library/life/flora/*.h" "${GAME_DIR}/library/life/flora/*/*.cpp" "${GAME_DIR}/library/life/flora/*/*.h"
+	"${GAME_DIR}/src/server/world/generate/land/atlas_land.*" "${GAME_DIR}/library/universe/worlds/gen/terra/planet/atlas.*"
+	"${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*.h" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*/*.h"
 	"${GAME_DIR}/src/client/views/game/far/land/terrain.*" "${GAME_DIR}/src/client/views/game/far/land/stands.*"
 	"${GAME_DIR}/src/client/views/game/far/tiles/tiling.*" "${GAME_DIR}/src/client/views/game/far/tiles/tilecache.*")
 list(SORT far_tile_SRCS)
@@ -491,35 +491,35 @@ add_custom_command(
 		"${PROJECT_BINARY_DIR}/stable.txt")
 add_subdirectory(${GAME_DIR}/src/shared/platform/release ${CMAKE_CURRENT_BINARY_DIR}/release)
 add_subdirectory(${GAME_DIR}/src/shared/platform/home ${CMAKE_CURRENT_BINARY_DIR}/home)
-add_subdirectory(${GAME_DIR}/library/world/planet ${CMAKE_CURRENT_BINARY_DIR}/planet)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/planet ${CMAKE_CURRENT_BINARY_DIR}/planet)
 add_subdirectory(${GAME_DIR}/src/client/views/game/far ${CMAKE_CURRENT_BINARY_DIR}/far)
-add_subdirectory(${GAME_DIR}/library/space/air ${CMAKE_CURRENT_BINARY_DIR}/air)
+add_subdirectory(${GAME_DIR}/library/render/space/air ${CMAKE_CURRENT_BINARY_DIR}/air)
 add_subdirectory(${GAME_DIR}/src/server/world/run/ground ${CMAKE_CURRENT_BINARY_DIR}/ground)
-add_subdirectory(${GAME_DIR}/library/geometry/shape ${CMAKE_CURRENT_BINARY_DIR}/shape)
-add_subdirectory(${GAME_DIR}/library/matter/fill ${CMAKE_CURRENT_BINARY_DIR}/fill)
-add_subdirectory(${GAME_DIR}/library/life/sprig ${CMAKE_CURRENT_BINARY_DIR}/sprig)
-add_subdirectory(${GAME_DIR}/library/life/sward ${CMAKE_CURRENT_BINARY_DIR}/sward)
-add_subdirectory(${GAME_DIR}/library/life/plot ${CMAKE_CURRENT_BINARY_DIR}/plot)
+add_subdirectory(${GAME_DIR}/library/universe/form/shape ${CMAKE_CURRENT_BINARY_DIR}/shape)
+add_subdirectory(${GAME_DIR}/library/universe/matter/fill ${CMAKE_CURRENT_BINARY_DIR}/fill)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/flora/sprig ${CMAKE_CURRENT_BINARY_DIR}/sprig)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/flora/sward ${CMAKE_CURRENT_BINARY_DIR}/sward)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/flora/plot ${CMAKE_CURRENT_BINARY_DIR}/plot)
 add_subdirectory(${GAME_DIR}/src/server/world/run/pile ${CMAKE_CURRENT_BINARY_DIR}/pile)
 add_subdirectory(${GAME_DIR}/src/server/app/mods/sidecar ${CMAKE_CURRENT_BINARY_DIR}/sidecar)
 add_subdirectory(${GAME_DIR}/tests/probe ${CMAKE_CURRENT_BINARY_DIR}/probe)
 add_subdirectory(${GAME_DIR}/src/server/world/run/sculpt ${CMAKE_CURRENT_BINARY_DIR}/sculpt)
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/piece ${CMAKE_CURRENT_BINARY_DIR}/piece)
 add_subdirectory(${GAME_DIR}/src/server/world/run/machines/workshop ${CMAKE_CURRENT_BINARY_DIR}/workshop)
-add_subdirectory(${GAME_DIR}/library/figure ${CMAKE_CURRENT_BINARY_DIR}/figure)
-add_subdirectory(${GAME_DIR}/library/life/fauna ${CMAKE_CURRENT_BINARY_DIR}/fauna)
-add_subdirectory(${GAME_DIR}/library/sound ${CMAKE_CURRENT_BINARY_DIR}/sound)
-add_subdirectory(${GAME_DIR}/library/geometry/voxels ${CMAKE_CURRENT_BINARY_DIR}/voxels)
-add_subdirectory(${GAME_DIR}/library/movement ${CMAKE_CURRENT_BINARY_DIR}/movement)
-add_subdirectory(${GAME_DIR}/library/physics ${CMAKE_CURRENT_BINARY_DIR}/physics)
+add_subdirectory(${GAME_DIR}/library/universe/entities/figure ${CMAKE_CURRENT_BINARY_DIR}/figure)
+add_subdirectory(${GAME_DIR}/library/universe/entities/fauna/faunagen ${CMAKE_CURRENT_BINARY_DIR}/fauna)
+add_subdirectory(${GAME_DIR}/library/render/sound ${CMAKE_CURRENT_BINARY_DIR}/sound)
+add_subdirectory(${GAME_DIR}/library/universe/form/voxels ${CMAKE_CURRENT_BINARY_DIR}/voxels)
+add_subdirectory(${GAME_DIR}/library/universe/entities/movement ${CMAKE_CURRENT_BINARY_DIR}/movement)
+add_subdirectory(${GAME_DIR}/library/universe/physics ${CMAKE_CURRENT_BINARY_DIR}/physics)
 add_subdirectory(${GAME_DIR}/src/client/views/planetarium ${CMAKE_CURRENT_BINARY_DIR}/planetarium)
-add_subdirectory(${GAME_DIR}/library/matter/matter ${CMAKE_CURRENT_BINARY_DIR}/matter)
-add_subdirectory(${GAME_DIR}/library/trace ${CMAKE_CURRENT_BINARY_DIR}/trace)
-add_subdirectory(${GAME_DIR}/library/world/fluid ${CMAKE_CURRENT_BINARY_DIR}/fluid)
-add_subdirectory(${GAME_DIR}/library/space/orbit ${CMAKE_CURRENT_BINARY_DIR}/orbit)
-add_subdirectory(${GAME_DIR}/library/world/weather ${CMAKE_CURRENT_BINARY_DIR}/weather)
-add_subdirectory(${GAME_DIR}/library/world/rivers ${CMAKE_CURRENT_BINARY_DIR}/rivers)
-add_subdirectory(${GAME_DIR}/library/matter/sandbox ${CMAKE_CURRENT_BINARY_DIR}/sandbox)
+add_subdirectory(${GAME_DIR}/library/universe/matter/matter ${CMAKE_CURRENT_BINARY_DIR}/matter)
+add_subdirectory(${GAME_DIR}/library/platform/trace ${CMAKE_CURRENT_BINARY_DIR}/trace)
+add_subdirectory(${GAME_DIR}/library/universe/physics/fluid ${CMAKE_CURRENT_BINARY_DIR}/fluid)
+add_subdirectory(${GAME_DIR}/library/universe/space/orbit ${CMAKE_CURRENT_BINARY_DIR}/orbit)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/weather ${CMAKE_CURRENT_BINARY_DIR}/weather)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/rivers ${CMAKE_CURRENT_BINARY_DIR}/rivers)
+add_subdirectory(${GAME_DIR}/library/universe/matter/sandbox ${CMAKE_CURRENT_BINARY_DIR}/sandbox)
 add_subdirectory(${GAME_DIR}/src/shared/platform/online ${CMAKE_CURRENT_BINARY_DIR}/online)
 add_subdirectory(${GAME_DIR}/src/shared/platform/network ${CMAKE_CURRENT_BINARY_DIR}/network)
 add_subdirectory(${GAME_DIR}/src/shared/util ${CMAKE_CURRENT_BINARY_DIR}/util)

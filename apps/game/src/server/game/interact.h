@@ -8,7 +8,7 @@
 // material (AGENTS.md, Making and moving) replaces this.
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapnode.h"
 #include <vector>
 

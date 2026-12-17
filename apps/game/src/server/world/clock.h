@@ -3,8 +3,8 @@
 // time_speed times faster than it, and each body turns at its own rate through them.
 #pragma once
 
-#include "library/base/irrlichttypes.h"
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irrlichttypes.h"
+#include "library/platform/base/irr_v3d.h"
 #include <optional>
 #include <string>
 

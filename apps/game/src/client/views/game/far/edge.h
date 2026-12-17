@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 
 namespace scene { class ICameraSceneNode; }
 

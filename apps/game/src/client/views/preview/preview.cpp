@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/preview/preview.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/bridge/worlds.h"
-#include "library/world/terragen/src/out/preview.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/preview.h"
 #include "src/shared/util/text/base64.h"
 #include <optional>
 

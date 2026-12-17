@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/app/shell/host/surface.h"
 #include "src/client/app/shell/host/pixels.h"
 #include "src/shared/base/exceptions.h"

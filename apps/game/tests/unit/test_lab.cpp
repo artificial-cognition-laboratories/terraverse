@@ -1,12 +1,12 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "tests/unit/test.h"
 
 #include "src/client/app/shell/lab/knobs.h"
 #include "src/client/app/shell/lab/tables.h"
-#include "library/world/terragen/src/spec/code.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
 #include "src/shared/platform/system/filesys.h"
 #include <fstream>
 #include <json/json.h>

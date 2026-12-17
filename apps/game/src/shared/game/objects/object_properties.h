@@ -6,7 +6,7 @@
 
 #include <optional>
 #include <string>
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <iostream>
 #include <vector>
 #include "src/shared/game/pointing/pointabilities.h"
@@ -25,7 +25,7 @@ enum ObjectVisual : u8 {
 	OBJECTVISUAL_NODE,
 	OBJECTVISUAL_PIECE, // Terraverse: a piece (src/piece), its blocks in `piece`
 	OBJECTVISUAL_BODY, // Terraverse: a jointed figure posed by how it moves (client/figure.h)
-	OBJECTVISUAL_CREATURE, // Terraverse: a creature (library/life/fauna) named in `creature`, posed by how it moves
+	OBJECTVISUAL_CREATURE, // Terraverse: a creature (library/universe/entities/fauna/faunagen) named in `creature`, posed by how it moves
 };
 
 extern const EnumString es_ObjectVisual[];

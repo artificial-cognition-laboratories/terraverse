@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/worlds.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
@@ -11,8 +11,8 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/server/world/load/universe.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/world/terragen/src/out/atlas.h"
-#include "library/world/terragen/src/spec/code.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
 #include "src/shared/util/text/string.h"
 #include <algorithm>
 #include <ctime>

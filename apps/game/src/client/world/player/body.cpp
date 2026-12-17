@@ -6,7 +6,7 @@
 #include "src/client/world/player/body.h"
 #include "src/server/world/run/machines/workshop/across.h"
 #include "src/client/world/player/getting_out.h"
-#include "library/movement/tuning.h"
+#include "library/universe/entities/movement/tuning.h"
 #include "src/shared/platform/system/profiler.h"
 #include <sstream>
 
@@ -19,12 +19,12 @@
 #include "src/shared/map/map.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/server/world/run/machines/piece/machine.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/space/system/planet.h"
-#include "library/world/terragen/src/out/worlds.h"
+#include "library/universe/space/system/planet.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
 #include "src/server/world/run/machines/workshop/motion.h"
-#include "library/world/terragen/src/base/parallel.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
 #include <cmath>
 #include <functional>
 

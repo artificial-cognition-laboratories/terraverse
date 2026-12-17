@@ -6,8 +6,8 @@
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
-#include "library/trace/owned.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/owned.h"
+#include "library/platform/trace/trace.h"
 #include <IVideoDriver.h>
 #include <algorithm>
 

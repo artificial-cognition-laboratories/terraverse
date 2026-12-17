@@ -10,7 +10,7 @@ code="${CODE:-TF28.Y3gyMzlqNHY}"
 out="$root/.output/perf"
 tool="$out/perf_land"
 mkdir -p "$out"
-bash "$root/apps/game/library/world/terragen/tools/tool.sh" "$tool" "$root/apps/game/library/world/terragen/tools/perf_land.cpp" 2> >(grep -v DT_TEXTREL >&2)
+bash "$root/apps/game/library/universe/worlds/gen/terra/terragen/tools/tool.sh" "$tool" "$root/apps/game/library/universe/worlds/gen/terra/terragen/tools/perf_land.cpp" 2> >(grep -v DT_TEXTREL >&2)
 # grids kept between runs (a world's made once; what's measured is reading it)
 keep="$out/land-grids"
 mkdir -p "$keep"

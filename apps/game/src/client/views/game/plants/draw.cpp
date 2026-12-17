@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/plants/draw.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/render/gputime/gputime.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/util/math/numeric.h"

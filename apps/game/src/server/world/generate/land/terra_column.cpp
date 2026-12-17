@@ -3,8 +3,8 @@
 
 #include "src/server/world/generate/land/terra_column.h"
 #include "src/server/world/generate/mapgen.h" // MAX_MAP_GENERATION_LIMIT
-#include "library/matter/fill/fill.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/matter/fill/fill.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <stdexcept>
 
 using namespace terragen;

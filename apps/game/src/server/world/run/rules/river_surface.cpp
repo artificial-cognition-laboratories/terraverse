@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/world/run/rules/river_surface.h"
-#include "library/matter/fill/fill.h"
+#include "library/universe/matter/fill/fill.h"
 #include "src/server/app/server.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/server/world/terra.h"

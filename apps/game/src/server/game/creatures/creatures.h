@@ -5,7 +5,7 @@
 // table. An egg of each species (<name>_egg) hatches one where it's placed.
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/server/app/mods/sidecar/content.h"
 #include "src/server/game/creatures/spawn.h"
 #include "src/server/game/creatures/temper.h"

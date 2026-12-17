@@ -4,7 +4,7 @@
 #include "src/client/render/map/near_draws.h"
 #include "src/client/render/map/mesh/near_buffer.h"
 #include "src/client/render/shaders/shader.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <cstring>
 
 NearDraws::NearDraws(Opts o) :

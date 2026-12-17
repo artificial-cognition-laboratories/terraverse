@@ -5,7 +5,7 @@
 #include "src/shared/game/objects/activeobjectmgr.h"
 #include "src/shared/base/catch.h"
 #include "irrTypes.h"
-#include "library/base/irr_aabb3d.h"
+#include "library/platform/base/irr_aabb3d.h"
 #include "tests/unit/mock_serveractiveobject.h"
 #include <algorithm>
 #include <iterator>

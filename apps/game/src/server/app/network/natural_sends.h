@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/platform/network/networkprotocol.h" // session_t
 #include "src/server/world/load/emerge.h" // EmergeAction
 #include <map>

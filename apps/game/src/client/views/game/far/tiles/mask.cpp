@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/tiles/mask.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <optional>
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <IVideoDriver.h>
 #include <algorithm>
 #include <cstring>

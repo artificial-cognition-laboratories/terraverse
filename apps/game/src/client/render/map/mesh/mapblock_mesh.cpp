@@ -4,8 +4,8 @@
 
 #include "src/shared/platform/settings/settings.h"
 #include "src/client/render/map/mesh/mapblock_mesh.h"
-#include "library/trace/trace.h"
-#include "library/world/planet/atlas.h" // Terraverse
+#include "library/platform/trace/trace.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
 #include "src/shared/base/exceptions.h"
 #include "CMeshBuffer.h"
 #include "src/client/world/session/client.h"

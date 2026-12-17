@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/shared/platform/home/home.h"
 #include <map>
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/game/chat/chat_interface.h"
 #include "src/shared/platform/system/debug.h"
 #include "tests/unit/test.h"
@@ -25,7 +25,7 @@
 #include "src/client/views/game/far/bake/export.h" // Terraverse
 #include "src/server/world/load/universe.h" // Terraverse
 #include "src/server/app/mods/sidecar/ops.h" // Terraverse
-#include "library/world/terragen/src/spec/code.h" // Terraverse
+#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h" // Terraverse
 #include "src/client/views/planetarium/run/standalone.h" // Terraverse
 #include "src/client/views/planetarium/run/probe/probe.h"
 #include "src/client/views/planetarium/run/shot.h" // Terraverse
@@ -146,13 +146,13 @@ static int g_dedicated_exit = 0;
 static OptionList allowed_options;
 
 #if USE_SHELL
-#include "library/world/terragen/src/planet/grid/grid.h"
-#include "library/world/terragen/src/base/progress.h"
-#include "library/world/terragen/src/base/parallel.h"
+#include "library/universe/worlds/gen/terra/terragen/src/planet/grid/grid.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
 #include <filesystem>
-#include "library/world/terragen/src/base/memory.h"
-#include "library/trace/owned.h"
-#include "library/figure/baked.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/memory.h"
+#include "library/platform/trace/owned.h"
+#include "library/universe/entities/figure/baked.h"
 #include "src/shared/platform/online/local.h"
 // Terraverse: built planet grids kept between runs, named by what they're
 // built from; the river levels and atlas layouts by all terragen's sources
@@ -344,7 +344,7 @@ int main(int argc, char *argv[])
 		planetarium::picture::ship(cmd_args.get("bake-galaxy"));
 		return 0;
 	}
-	// Terraverse: the motion store's JSON, staged, baked into the one file the game reads (library/figure/baked.h)
+	// Terraverse: the motion store's JSON, staged, baked into the one file the game reads (library/universe/entities/figure/baked.h)
 	if (cmd_args.exists("bake-motion")) {
 		try {
 			figure::baked::bake(cmd_args.get("bake-motion"));

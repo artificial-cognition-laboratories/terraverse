@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/debugger.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/host/pages.h"
 #include "src/client/app/shell/host/settle.h"
@@ -30,7 +30,7 @@
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/porting.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <fstream>
 #include <IEventReceiver.h>
 #include <IVideoDriver.h>

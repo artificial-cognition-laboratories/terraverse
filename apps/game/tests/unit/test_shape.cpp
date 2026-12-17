@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/geometry/shape/shape.h"
+#include "library/universe/form/shape/shape.h"
 #include "src/shared/map/dummymap.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/base/noise.h"

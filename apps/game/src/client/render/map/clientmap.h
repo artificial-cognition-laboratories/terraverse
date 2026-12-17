@@ -12,7 +12,7 @@
 #include "src/client/render/map/draw_list_build.h"
 #include <memory>
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/map/map.h"
 #include "src/client/views/game/far/tiles/coverage.h"
 #include "src/client/render/map/near_meshes.h"

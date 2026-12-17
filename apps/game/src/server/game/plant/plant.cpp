@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/game/plant/plant.h"
-#include "library/life/flora/genes/presets.h"
+#include "library/universe/worlds/gen/flora/floragen/genes/presets.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/server/app/server.h"

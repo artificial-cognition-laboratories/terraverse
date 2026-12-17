@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/sim/water/flat.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/world/frame/budget.h"
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/faces.h"
@@ -10,8 +10,8 @@
 #include "src/client/world/sim/water/snapshot.h"
 #include "src/client/views/game/water/liquidlook.h"
 #include "src/client/render/map/clientmap.h"
-#include "library/matter/fill/fill.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/matter/fill/fill.h"
+#include "library/universe/form/shape/shape.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/game/items/itemgroup.h"
 #include "src/shared/map/block/mapblock.h"

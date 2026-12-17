@@ -1,5 +1,5 @@
 """
-A clip as the motion store keeps it (apps/game/assets/motion/<role>/<variant>.json), as library/figure/store.cpp
+A clip as the motion store keeps it (apps/game/assets/motion/<role>/<variant>.json), as library/universe/entities/figure/store.cpp
 reads it. Numbers to 4 places, keys in order, so the same clip always writes the same file.
 """
 import json

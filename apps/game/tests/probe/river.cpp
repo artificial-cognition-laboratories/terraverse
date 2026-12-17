@@ -4,8 +4,8 @@
 // A look, not a check: nothing passes or fails.
 #include "tests/probe/probe.h"
 
-#include "library/geometry/shape/shape.h"
-#include "library/matter/fill/fill.h"
+#include "library/universe/form/shape/shape.h"
+#include "library/universe/matter/fill/fill.h"
 #include "src/server/app/server.h"
 #include "src/server/world/terra.h"
 #include "src/server/world/state/environment/serverenvironment.h"

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013, 2017 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/render/map/mesh_generator_thread.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/profiler.h"
@@ -14,9 +14,9 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/game/content/nodedef.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/shared/game/crops/crops.h" // Terraverse
-#include "library/world/terragen/src/base/parallel.h" // Terraverse: background()
+#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h" // Terraverse: background()
 #include <algorithm>
 #include <optional>
 

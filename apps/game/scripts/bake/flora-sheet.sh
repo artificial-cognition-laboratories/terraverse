@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Plants on a contact sheet, without a window (library/life/flora/tools/sheet.cpp, sprint 178): what an agent finds
+# Plants on a contact sheet, without a window (library/universe/worlds/gen/flora/floragen/tools/sheet.cpp, sprint 178): what an agent finds
 # species by. Builds the tool from flora's sources, then runs it with what it's given:
 #   bash apps/game/scripts/bake/flora-sheet.sh draw broadleaf 1 24 temperate /tmp/oaks
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../../../.." && pwd)"
 game="$root/apps/game"
-flora="$game/library/life/flora"
+flora="$game/library/universe/worlds/gen/flora/floragen"
 tool="$root/.output/tools/flora-sheet"
 sources=$(find "$flora" -name '*.cpp' -not -path '*/tools/*' -not -path '*/tests/*' -not -path '*/lab/*')
 newest=$(ls -t $sources "$flora/tools/sheet.cpp" "$game/src/shared/game/species/species.cpp" | head -1)

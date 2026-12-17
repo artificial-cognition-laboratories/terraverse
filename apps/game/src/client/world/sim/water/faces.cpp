@@ -4,8 +4,8 @@
 #include "src/client/world/sim/water/faces.h"
 #include "src/client/world/sim/water/snapshot.h"
 #include "src/client/views/game/water/liquidlook.h"
-#include "library/matter/fill/fill.h"
-#include "library/geometry/shape/shape.h"
+#include "library/universe/matter/fill/fill.h"
+#include "library/universe/form/shape/shape.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/map/block/mapblock.h"
 #include <algorithm>

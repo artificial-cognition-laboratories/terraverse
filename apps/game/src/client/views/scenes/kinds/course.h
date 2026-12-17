@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/movement/actor.h"
+#include "library/universe/entities/movement/actor.h"
 #include "src/client/views/scenes/kinds/driven.h"
 #include "src/server/world/run/pile/pile.h"
 #include "src/client/views/scenes/scene.h"

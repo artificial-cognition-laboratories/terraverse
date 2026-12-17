@@ -3,8 +3,8 @@
 
 #include "tests/unit/test.h"
 
-#include "library/life/flora/flora.h"
-#include "library/life/flora/genes/presets.h"
+#include "library/universe/worlds/gen/flora/floragen/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/genes/presets.h"
 #include <stdexcept>
 #include <string>
 

@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
-#include "library/trace/trace.h"
+#include "library/platform/base/irrlichttypes.h"
+#include "library/platform/trace/trace.h"
 #include <IVideoDriver.h>
 #include <algorithm>
 #include <cstddef>

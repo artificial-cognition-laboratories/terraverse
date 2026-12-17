@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/sound/catalogue.h"
+#include "library/render/sound/catalogue.h"
 #include "src/client/app/output/sound/al.h"
 #include <string>
 #include <unordered_map>

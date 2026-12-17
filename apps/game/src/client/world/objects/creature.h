@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
-#include "library/life/fauna/fauna.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
+#include "library/universe/entities/fauna/faunagen/fauna.h"
 #include <SColor.h>
 #include <functional>
 #include <memory>

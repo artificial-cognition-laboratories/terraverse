@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "library/space/orbit/field.h"
+#include "library/universe/space/orbit/field.h"
 
-#include "library/base/irr_v3d.h"
+#include "library/platform/base/irr_v3d.h"
 #include "src/shared/map/block/mapnode.h"
-#include "library/physics/structure.h"
-#include "library/physics/world.h"
+#include "library/universe/physics/rigid/structure.h"
+#include "library/universe/physics/rigid/world.h"
 #include <future>
 #include <map>
 #include <memory>

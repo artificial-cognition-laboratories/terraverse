@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include "library/geometry/shape/shape.h"
-#include "library/life/flora/forest/forests.h"
-#include "library/life/sprig/sprig.h"
-#include "library/base/irr_v3d.h"
+#include "library/universe/form/shape/shape.h"
+#include "library/universe/worlds/gen/flora/floragen/forest/forests.h"
+#include "library/universe/worlds/sim/flora/sprig/sprig.h"
+#include "library/platform/base/irr_v3d.h"
 #include <map>
 #include <memory>
 #include <optional>

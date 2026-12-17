@@ -1,7 +1,7 @@
 set(sound_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/sound.cpp)
 
 if(USE_SOUND)
-	# what the player hears (sprint 163): audio::Audio, the door; library/sound decides, this plays
+	# what the player hears (sprint 163): audio::Audio, the door; library/render/sound decides, this plays
 	list(APPEND sound_SRCS
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/audio.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/bank.cpp

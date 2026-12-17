@@ -5,7 +5,7 @@
 #include <cstring>
 #include <cmath>
 #include "src/client/views/game/shadows/dynamicshadowsrender.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "SMaterial.h"
 #include "src/client/views/game/shadows/shadowsScreenQuad.h"
 #include "src/client/views/game/shadows/shadowsshadercallbacks.h"

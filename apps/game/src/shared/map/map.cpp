@@ -3,7 +3,7 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "src/shared/map/map.h"
-#include "library/world/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
 #include "src/server/world/run/ground/ground.h" // Terraverse
 #include <algorithm>
 #include "src/shared/map/block/mapsector.h"

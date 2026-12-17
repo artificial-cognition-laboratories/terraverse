@@ -5,7 +5,7 @@
 
 #include "src/client/views/game/far/tiles/tiles.h"
 #include "src/client/views/planetarium/overlays/paint.h"
-#include "library/world/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <future>
 #include <map>
 #include <memory>

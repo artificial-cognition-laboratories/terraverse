@@ -14,7 +14,7 @@
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/util/text/string.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <ICursorControl.h>
 #include <IVideoDriver.h>
 #include <IrrlichtDevice.h>
@@ -38,14 +38,14 @@ struct Kind
 	std::function<std::unique_ptr<Lab>(shell::Shell &shell, const std::string &file)> make;
 };
 const Kind LABS[] = {
-	{ "terragen", "library/world/terragen/tuning.json", [](shell::Shell &shell, const std::string &file) {
+	{ "terragen", "library/universe/worlds/gen/terra/terragen/tuning.json", [](shell::Shell &shell, const std::string &file) {
 		return std::make_unique<Terragen>(Terragen::Opts{ /* shell */ shell, /* file */ file });
 	} },
-	{ "floragen", "library/life/flora/lab/candidates.json", [](shell::Shell &shell, const std::string &file) {
+	{ "floragen", "library/universe/worlds/gen/flora/floragen/lab/candidates.json", [](shell::Shell &shell, const std::string &file) {
 		return std::make_unique<Floragen>(Floragen::Opts{ /* shell */ shell, /* file */ file,
 				/* game */ checkout("../../registry/mods/flora/server/species.json") });
 	} },
-	{ "faunagen", "library/life/fauna/lab/candidates.json", [](shell::Shell &shell, const std::string &file) {
+	{ "faunagen", "library/universe/entities/fauna/faunagen/lab/candidates.json", [](shell::Shell &shell, const std::string &file) {
 		return std::make_unique<Faunagen>(Faunagen::Opts{ /* shell */ shell, /* file */ file,
 				/* game */ checkout("../../registry/mods/fauna/server/creatures.json") });
 	} },

@@ -1,6 +1,6 @@
 // Prints every soil point terragen defines (index sand silt clay organic), for
 // the palette script: the grid lives in one place, src/terragen/soil.cpp.
-#include "library/world/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include <cstdio>
 using namespace terragen;
 int main()

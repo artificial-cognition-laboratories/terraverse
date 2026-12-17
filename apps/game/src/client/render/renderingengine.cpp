@@ -6,7 +6,7 @@
 #include <optional>
 #include <unordered_map>
 #include <irrlicht.h>
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include "IMeshCache.h"
 #include "src/client/render/fonts/fontengine.h"
 #include "src/client/world/session/client.h"

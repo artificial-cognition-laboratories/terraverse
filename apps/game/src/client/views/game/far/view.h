@@ -7,7 +7,7 @@
 #include "src/client/views/game/far/grain.h"
 #include "src/client/views/game/far/tiles/mask.h"
 #include "irr_ptr.h"
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <CMeshBuffer.h>
 #include <ISceneNode.h>
 #include <SMaterial.h>

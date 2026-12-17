@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/planetarium/run/probe/report.h"
-#include "library/world/terragen/src/base/progress.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
 #include <json/json.h>
 #include <algorithm>
 

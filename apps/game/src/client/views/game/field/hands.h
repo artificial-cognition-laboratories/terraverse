@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irr_aabb3d.h"
+#include "library/platform/base/irr_aabb3d.h"
 #include "src/shared/game/pointing/pointedthing.h"
 #include <line3d.h>
 #include <optional>

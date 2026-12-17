@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <json/json.h>
 
 // What the debugger's page asks for over a range, read from the recorder: safe off the main thread (each read

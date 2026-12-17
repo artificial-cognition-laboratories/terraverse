@@ -4,8 +4,8 @@
 #pragma once
 
 #include "src/client/world/sim/water/parts.h"
-#include "library/base/irr_v3d.h"
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <algorithm>
 #include <array>
 #include <optional>

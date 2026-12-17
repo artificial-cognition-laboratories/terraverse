@@ -3,17 +3,17 @@
 
 #pragma once
 
-#include "library/base/irr_v2d.h"
-#include "library/base/irr_v3d.h"
-#include "library/base/irrlichttypes.h"
-#include "library/world/planet/atlas.h"
+#include "library/platform/base/irr_v2d.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/platform/base/irrlichttypes.h"
+#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <matrix4.h>
 #include <array>
 #include <optional>
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#include "library/base/irr_aabb3d.h"
+#include "library/platform/base/irr_aabb3d.h"
 
 /*
 	An atlas planet as the eye sees it (planning/sprint-30-atlas.md, phase

@@ -4,9 +4,9 @@
 #pragma once
 
 #include "src/server/world/run/machines/piece/object.h"
-#include "library/geometry/shape/shape.h"
-#include "library/life/sprig/sprig.h"
-#include "library/base/irr_aabb3d.h"
+#include "library/universe/form/shape/shape.h"
+#include "library/universe/worlds/sim/flora/sprig/sprig.h"
+#include "library/platform/base/irr_aabb3d.h"
 #include <optional>
 #include <string>
 #include <vector>

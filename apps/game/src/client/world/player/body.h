@@ -6,13 +6,13 @@
 #include "src/client/world/player/thrust.h"
 
 #include "src/client/views/game/far/land/terrain.h"
-#include "library/base/irr_v3d.h"
-#include "library/space/orbit/field.h"
-#include "library/movement/mover.h"
-#include "library/figure/pose.h"
-#include "library/movement/reach.h"
-#include "library/movement/walk.h"
-#include "library/physics/world.h"
+#include "library/platform/base/irr_v3d.h"
+#include "library/universe/space/orbit/field.h"
+#include "library/universe/entities/movement/mover.h"
+#include "library/universe/entities/figure/pose.h"
+#include "library/universe/entities/movement/reach.h"
+#include "library/universe/entities/movement/walk.h"
+#include "library/universe/physics/rigid/world.h"
 #include <future>
 #include <map>
 #include <memory>

@@ -7,7 +7,7 @@
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/player/figure.h"
 #include "src/client/world/session/client.h"
-#include "library/figure/skeleton.h"
+#include "library/universe/entities/figure/skeleton.h"
 #include <cmath>
 
 FigureInspect::FigureInspect(Opts o) :

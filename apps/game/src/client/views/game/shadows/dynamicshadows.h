@@ -6,7 +6,7 @@
 
 #include <utility>
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include <matrix4.h>
 #include "src/shared/base/constants.h"
 

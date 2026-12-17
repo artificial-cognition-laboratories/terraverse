@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
-#include "library/space/system/system.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
+#include "library/universe/space/system/system.h"
 #include <matrix4.h>
 #include <chrono>
 #include <optional>

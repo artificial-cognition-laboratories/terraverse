@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes_bloated.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/base/constants.h"
 #include "irr_ptr.h"
 #include "src/shared/game/environment/skyparams.h"

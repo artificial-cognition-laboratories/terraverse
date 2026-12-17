@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/session.h"
-#include "library/error/error.h"
+#include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/world/player/hand.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/world/player/body.h"
 #include "src/client/world/session/client.h"
-#include "library/world/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/views/preview/preview.h"

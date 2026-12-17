@@ -22,7 +22,7 @@ and the one `chosen`. A variant is:
   `bun check:motion` needs no GPU.
 
 The bake writes every variant into `apps/game/assets/game/motion.json`, the catalogue the figure reads at start
-(`library/figure/catalogue.h`: refused, naming the file and the fault, if any role the figure plays is missing).
+(`library/universe/entities/figure/catalogue.h`: refused, naming the file and the fault, if any role the figure plays is missing).
 `figure::Library` holds the catalogue being played and swaps it whole (`choose(role, variant)`): a clip partway
 through keeps the catalogue it started from. One library per client, owned by the launcher.
 

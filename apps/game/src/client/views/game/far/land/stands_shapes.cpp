@@ -6,13 +6,13 @@
 
 #include "src/client/views/game/far/land/stands.h"
 #include "src/server/world/generate/place/terra_flora.h"
-#include "library/life/flora/derive/mesh.h"
-#include "library/life/flora/derive/voxels.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/mesh.h"
+#include "library/universe/worlds/gen/flora/floragen/derive/voxels.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/log.h"
-#include "library/trace/trace.h"
-#include "library/world/terragen/src/base/parallel.h"
+#include "library/platform/trace/trace.h"
+#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
 #include <algorithm>
 #include <cstring>
 #include <fstream>

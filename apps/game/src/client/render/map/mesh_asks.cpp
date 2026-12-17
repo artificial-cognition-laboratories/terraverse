@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/render/map/mesh_asks.h"
-#include "library/trace/trace.h"
+#include "library/platform/trace/trace.h"
 #include <algorithm>
 #include <vector>
 

@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include "library/space/air/tables.h"
+#include "library/render/space/air/tables.h"
 #include "irr_ptr.h"
-#include "library/base/irrlichttypes_bloated.h"
-#include "library/space/system/system.h"
+#include "library/platform/base/irrlichttypes_bloated.h"
+#include "library/universe/space/system/system.h"
 #include <SMaterial.h>
 #include <future>
 #include <map>

@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "library/base/irrlichttypes.h"
+#include "library/platform/base/irrlichttypes.h"
 #include <IGUIEnvironment.h>
 #include <memory>
 #include "src/client/app/game.h"
