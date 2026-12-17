@@ -58,6 +58,20 @@ Terragen::~Terragen()
 	m_opts.shell.planetarium().serve(nullptr); // its bodies were this lab's
 }
 
+void Terragen::draw(const Frame &frame)
+{
+	shell::Planetarium &planet = m_opts.shell.planetarium();
+	planet.pointer(frame.pointer);
+	planet.tick(frame.dtime); // a body made on the worker goes on screen here
+	planet.draw(frame.driver);
+}
+
+bool Terragen::mouse(const SEvent &event)
+{
+	shell::Planetarium &planet = m_opts.shell.planetarium();
+	return planet.shown() && planet.handle(event);
+}
+
 namespace {
 
 std::string stringField(const Json::Value &intent, const char *field)

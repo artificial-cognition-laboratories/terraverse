@@ -3,7 +3,7 @@
 // m/n = 0.5) channel slope falls as drained area^−0.5; this fits the exponent
 // over every stream cell. Checked in sprint 89 (plates with history):
 //   apps/game/library/world/terragen/tools/tool.sh concavity apps/game/library/world/terragen/tools/concavity.cpp
-//   ./concavity TF27.dGVycmE
+//   ./concavity TF28.dGVycmE
 #include "library/world/terragen/src/world.h"
 #include "library/world/terragen/src/planet/grid/grid.h"
 #include <cstdio>

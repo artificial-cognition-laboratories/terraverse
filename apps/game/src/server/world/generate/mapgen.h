@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "library/life/flora/genes/species.h"
+#include <memory>
 namespace planet { class Atlas; } // Terraverse
 
 #include "src/shared/base/constants.h"
@@ -121,6 +123,9 @@ struct MapgenParams {
 	// Terraverse: the server's atlas, the window its map is (set before the
 	// mapgens are made; a mapgen's copy shares its window). Not saved.
 	const planet::Atlas *planet = nullptr;
+	// Terraverse: the world's plant species (sprint 176), set as planet is: the server's from its mods, a client's
+	// as the server sent them. Never written with the params
+	std::shared_ptr<const flora::Table> species;
 	// Terraverse, TEMP(2026-10-27): an atlas planet with no terrain: a smooth
 	// sphere (ground below layer 0) painted by what each cell is, its regions
 	// and seams, to look at (sprint 30). Never in a production world.

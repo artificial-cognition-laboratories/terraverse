@@ -13,12 +13,12 @@ namespace terragen {
 
 namespace {
 
-// Each octave's depth: RELIEF · k_s · cell, × FALL for each octave finer
+// Each octave's depth: relief · k_s · cell, × fall for each octave finer
 // (2^−0.35: the big valleys organise the small, as drainage does), never
-// steeper than CRITICAL (a hillside's gradient: past it, it slides)
-const fix RELIEF = ratio(6, 10), FALL = ratio(7846, 10000), CRITICAL = ratio(35, 100);
+// steeper than critical (a hillside's gradient: past it, it slides)
+// (relief, fall and critical: the tuning's gullies)
 // Below a hillside's length (metres) nothing's gullied; and never under SMALLEST blocks
-const int32_t HILLSIDE_M = 400;
+// (hillside_m: the tuning's gullies)
 const int64_t SMALLEST = 4;
 // The smooth surface: a Wendland kernel over the cells within REACH spacings
 const fix REACH = ratio(12, 10);
@@ -89,12 +89,14 @@ const Reached &reached(const Sphere &sphere, const std::array<int32_t, 3> &cells
 
 } // namespace
 
-Amplifier::Amplifier(const Grid &grid, int64_t radius, int64_t cell_blocks, fix height, fix metre, uint32_t seed) :
-	m_grid(grid), m_radius(radius), m_cell_blocks(cell_blocks), m_height(height), m_seed(seed), m_owner(nextOwner()),
-	m_nodes(lattice::nodesFor(radius, FIELD_STEP)),
-	m_step_wide(std::min<int64_t>(FIELD_STEP_WIDE, (cell_blocks >> FRAC) / 4)),
-	m_nodes_wide(m_step_wide > FIELD_STEP ? lattice::nodesFor(radius, m_step_wide) : 0)
+Amplifier::Amplifier(const Opts &o) :
+	m_grid(o.grid), m_radius(o.radius), m_cell_blocks(o.cell_blocks), m_height(o.height), m_seed(o.seed), m_tuning(o.tuning),
+	m_owner(nextOwner()),
+	m_nodes(lattice::nodesFor(o.radius, FIELD_STEP)),
+	m_step_wide(std::min<int64_t>(FIELD_STEP_WIDE, (o.cell_blocks >> FRAC) / 4)),
+	m_nodes_wide(m_step_wide > FIELD_STEP ? lattice::nodesFor(o.radius, m_step_wide) : 0)
 {
+	const Grid &grid = o.grid;
 	const Sphere &sphere = gridSphere();
 	// each cell's channel steepness: its fall to its receiver over the way
 	// (blocks a block), × √ the rain it drains (in cells)
@@ -115,8 +117,8 @@ Amplifier::Amplifier(const Grid &grid, int64_t radius, int64_t cell_blocks, fix 
 		m_ks[c] = (fix)std::min<int64_t>(INT32_MAX, mulShift(slope, sqrtWide64(std::max<int64_t>(ONE, grid.drained[c])), FRAC));
 	}
 	// the octaves: half a cell, halving, down to a hillside's length
-	const int64_t least = std::max<int64_t>(SMALLEST, ((int64_t)HILLSIDE_M * metre) >> FRAC);
-	for (int64_t l = (cell_blocks >> FRAC) / 2; l >= least; l /= 2)
+	const int64_t least = std::max<int64_t>(SMALLEST, ((int64_t)m_tuning.hillside_m * o.metre) >> FRAC);
+	for (int64_t l = (o.cell_blocks >> FRAC) / 2; l >= least; l /= 2)
 		m_octaves.push_back(l);
 }
 
@@ -168,7 +170,7 @@ int64_t Amplifier::relief(const Place &p, const Field &f, int64_t below) const
 	const V at_blocks{ (int64_t)p.x * m_radius >> (PLACE_FRAC - SUB), (int64_t)p.y * m_radius >> (PLACE_FRAC - SUB),
 		(int64_t)p.z * m_radius >> (PLACE_FRAC - SUB) };
 	int64_t height = 0, fall = ONE;
-	for (size_t k = 0; k < m_octaves.size(); k++, fall = mulShift(fall, FALL, FRAC)) {
+	for (size_t k = 0; k < m_octaves.size(); k++, fall = mulShift(fall, m_tuning.fall, FRAC)) {
 		const int64_t steep = length(slope);
 		if (steep < 4 || (below > 0 && m_octaves[k] >= below))
 			continue; // (no way down to groove; or the streams' own)
@@ -201,8 +203,8 @@ int64_t Amplifier::relief(const Place &p, const Field &f, int64_t below) const
 			continue;
 		const int64_t cn = (c << FRAC) / m, sn = (s << FRAC) / m;
 		// how deep: the drainage's fall at this size, held to a hillside's
-		const int64_t a = std::min(mulShift(mulShift(mulShift(RELIEF, ks, FRAC), m_cell_blocks, FRAC), fall, FRAC),
-				(int64_t)CRITICAL * L * ONE / TWO_PI);
+		const int64_t a = std::min(mulShift(mulShift(mulShift(m_tuning.relief, ks, FRAC), m_cell_blocks, FRAC), fall, FRAC),
+				(int64_t)m_tuning.critical * L * ONE / TWO_PI);
 		height += (a * cn) >> FRAC;
 		// the slope it leaves the next octave: its grooves across this one
 		const int64_t groove = -(((a * sn) >> FRAC) * TWO_PI >> FRAC) / L;

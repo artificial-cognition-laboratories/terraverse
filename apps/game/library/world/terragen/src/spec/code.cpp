@@ -182,16 +182,25 @@ void WorldCode::setLand(const LandBytes &b)
 	ores = unquantize(FIELDS[ORES], b[ORES]);
 }
 
+std::optional<int> versionOf(const std::string &version)
+{
+	if (version.size() < 3 || version.compare(0, 2, "TF") != 0 || version.size() > 6 ||
+			version.find_first_not_of("0123456789", 2) != std::string::npos)
+		return std::nullopt;
+	return std::stoi(version.substr(2));
+}
+
 WorldCode WorldCode::decode(const std::string &code, std::shared_ptr<const tuning::Tuning> tuning)
 {
 	size_t first = code.find('.');
 	if (first == std::string::npos)
 		throw CodeError("This isn't a world code.");
 	std::string version = code.substr(0, first);
-	if (version == "TF26" || version == "TF19" || version == "TF18" || version == "TF17" || version == "TF16" || version == "TF15" || version == "TF14" || version == "TF13" || version == "TF12" || version == "TF11" || version == "TF10" || version == "TF9" || version == "TF1" || version == "TF2" || version == "TF3" || version == "TF4" || version == "TF5" || version == "TF6" || version == "TF7" || version == "TF8")
+	// (a code of an older build: its worlds were made by generators gone since, so it reads as no code at all)
+	if (const std::optional<int> v = versionOf(version); v && *v < VERSION)
 		throw CodeError("This world code is from an older build of Terraverse (" + version + "); its worlds can't be generated any more.");
-	if (version != "TF27")
-		throw CodeError("This isn't a world code this game reads (TF27).");
+	if (version != "TF" + std::to_string(VERSION))
+		throw CodeError("This isn't a world code this game reads (TF" + std::to_string(VERSION) + ").");
 	size_t second = code.find('.', first + 1);
 	std::string seed_part = code.substr(first + 1, second == std::string::npos ? std::string::npos : second - first - 1);
 	if (seed_part.empty())

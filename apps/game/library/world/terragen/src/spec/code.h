@@ -7,6 +7,8 @@
 #include "library/space/system/star.h"
 #include "library/world/terragen/src/spec/tuning.gen.h"
 #include <array>
+#include <optional>
+#include <string>
 #include <stdexcept>
 #include <cstdint>
 #include <memory>
@@ -16,10 +18,17 @@
 
 namespace terragen {
 
+// The world code's version: what a code is written as (TF28.…). Bumped with any change to what a code makes, so a
+// code never silently changes meaning; older ones are refused, saying so
+constexpr int VERSION = 28;
+// A code's version's number (TF28: 28), or none if it isn't one ("TF" and digits)
+std::optional<int> versionOf(const std::string &version);
+
 /*
-	A decoded world code: TF27.<seed>.<params>[.<bodies>], as ui/src/worldgen/config.ts
+	A decoded world code: TF28.<seed>.<params>[.<bodies>], as ui/src/worldgen/config.ts
 	writes it. (TF1: sprint 1, without water or exact land; TF2: sprint 2, before
-	plates and geology; TF3: sprint 9, before the climate; TF4: sprint 13, before the ocean currents; TF5: sprint 14, on the flat map before the sphere; TF6: sprint 86, places to 1/65 536 of the radius; TF7: sprint 87, before the plates had a history; TF8: sprint 89, before the energy-balance climate; TF9: before stars had classes; TF10: before the code carried the system; TF11: before the home followed its card; TF12: before each body had its own land; TF13: before the winds followed a body's day; TF20: sprint 110, before the rivers' levels came from the network; TF21: sprint 110, before the rivers wandered and each level branched; TF24: sprint 134, before a stream's water stood at its surface, not half a block over it; TF25: sprint 140, before a world's plants were hundreds of species, drawn as communities, some bearing fruit.)
+	plates and geology; TF3: sprint 9, before the climate; TF4: sprint 13, before the ocean currents; TF5: sprint 14, on the flat map before the sphere; TF6: sprint 86, places to 1/65 536 of the radius; TF7: sprint 87, before the plates had a history; TF8: sprint 89, before the energy-balance climate; TF9: before stars had classes; TF10: before the code carried the system; TF11: before the home followed its card; TF12: before each body had its own land; TF13: before the winds followed a body's day; TF20: sprint 110, before the rivers' levels came from the network; TF21: sprint 110, before the rivers wandered and each level branched; TF24: sprint 134, before a stream's water stood at its surface, not half a block over it; TF25: sprint 140, before a world's plants were hundreds of species, drawn as communities, some bearing fruit; TF27: sprint 176, before a world grew the species
+	its mods declare, every one rooted, flared and fruiting as the floragen lab draws them.)
 	Parameters are kept as the fixed values their quantized bytes stand for,
 	so the same code always gives exactly the same numbers.
 */

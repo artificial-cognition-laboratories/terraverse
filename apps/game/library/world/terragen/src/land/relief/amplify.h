@@ -5,6 +5,7 @@
 
 #include "library/fixed/fixed.h"
 #include "library/world/terragen/src/base/sphere.h"
+#include "library/world/terragen/src/spec/tuning.gen.h"
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -30,8 +31,8 @@ struct Grid;
 
 	How deep: as stream power at its balance cuts, a drainage L across falls
 	k_s · cell / L a block (k_s the grid's channel steepness, S·√A), so each
-	octave adds about RELIEF · k_s · cell, less for the smaller ones (FALL),
-	and never steeper than a hillside stands (CRITICAL). Below a hillside's
+	octave adds about relief · k_s · cell, less for the smaller ones (fall),
+	and never steeper than a hillside stands (critical: the tuning's gullies). Below a hillside's
 	length nothing's gullied: soil creeps smooth faster than water cuts.
 
 	A pure function of the place: the same on every machine, seamless.
@@ -39,8 +40,17 @@ struct Grid;
 class Amplifier
 {
 public:
-	// radius: blocks; cell_blocks: blocks, fixed; height: blocks per unit of elevation; metre: blocks a metre
-	Amplifier(const Grid &grid, int64_t radius, int64_t cell_blocks, fix height, fix metre, uint32_t seed);
+	struct Opts
+	{
+		const Grid &grid;
+		int64_t radius;      // blocks
+		int64_t cell_blocks; // blocks, fixed
+		fix height;          // blocks per unit of elevation
+		fix metre;           // blocks a metre
+		uint32_t seed;
+		tuning::Gullies tuning; // how deep, how fast each octave falls, how steep, how short
+	};
+	explicit Amplifier(const Opts &o);
 
 	// A grid field at a place, smooth (C², and so its slope) between cells:
 	// a Wendland kernel over the cells within REACH spacings
@@ -86,6 +96,7 @@ private:
 	int64_t m_cell_blocks; // blocks, fixed
 	fix m_height;          // blocks per unit of elevation
 	uint32_t m_seed;
+	tuning::Gullies m_tuning;
 	std::vector<fix> m_ks; // each cell's channel steepness (S·√A, A in cells)
 	std::vector<int64_t> m_octaves; // the lattices' spacings, blocks, coarsest first
 	uint64_t m_owner;               // its own, of every Amplifier: what threads keep its nodes by

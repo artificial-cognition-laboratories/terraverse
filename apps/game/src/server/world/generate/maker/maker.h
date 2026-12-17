@@ -4,6 +4,7 @@
 #pragma once
 
 #include "library/base/irr_v3d.h"
+#include "library/life/flora/genes/species.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -37,6 +38,7 @@ public:
 		IGameDef &gamedef;          // its blocks' definitions (read only)
 		const planet::Atlas &atlas; // the planet's, its window as the server's
 		std::string generator;      // the server's generator settings (map_meta's), as text
+		std::shared_ptr<const flora::Table> species; // the world's plant species, as the server sent them (sprint 176)
 	};
 	// A server's generator as the text a Maker is booted with (Opts::generator).
 	static std::string settingsOf(const MapgenParams &params);

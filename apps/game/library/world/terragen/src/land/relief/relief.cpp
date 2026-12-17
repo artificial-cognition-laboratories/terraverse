@@ -39,12 +39,13 @@ World::Folds World::folds(const Place &at) const
 	// (the cell's fraction is what's kept: a cell's height fits a fix)
 	const fix front = between(t.front, at) + fbm(at, seed, m_meander, 2, HALF) / 4 + fbm(at, seed + 2, m_meander * 4, 2, HALF) / 12;
 	const fix u = (fix)((front * m_fold_waves) & (ONE - 1));
-	const fix up = u < FOLD_STEEP ? div(u, FOLD_STEEP) : div(ONE - u, ONE - FOLD_STEEP);
+	const tuning::Folds &tf = m_code.tuning->folds;
+	const fix up = u < tf.steep ? div(u, tf.steep) : div(ONE - u, ONE - tf.steep);
 	out.crest = smooth(up);
 	// each ridge plunges and dies out along its length, and the next takes over
 	// (in patches: about half of a belt has standing ridges, the rest is worn low)
 	const fix live = smooth(clamp(ratio(15, 100) + fbm(at, seed + 1, m_meander, 3, HALF) * 3, 0, ONE));
-	const fix metres = toFix(FOLD_M) + mul(toFix(FOLD_OLD_M - FOLD_M), between(t.oldness, at));
+	const fix metres = toFix(tf.young_m) + mul(toFix(tf.old_m - tf.young_m), between(t.oldness, at));
 	// (no steeper than the ridges are wide can carry)
 	const fix most = (fix)std::min<int64_t>((m_cell_blocks / m_fold_waves) / 3, toFix(4000));
 	out.height = mul(mul(std::min(mul(metres, m_metre), most), weight), live);

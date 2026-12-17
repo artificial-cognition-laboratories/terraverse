@@ -3,11 +3,14 @@
 
 #pragma once
 
+#include "library/base/irrlichttypes_bloated.h"
+#include <IEventReceiver.h>
 #include <string>
 
 class MyEventReceiver;
 class RenderingEngine;
 namespace shell { class Shell; }
+namespace video { class IVideoDriver; }
 
 /*
 	A lab (planning/sprint-172-terragen-lab.md): a dev client for tuning a
@@ -19,12 +22,24 @@ namespace shell { class Shell; }
 */
 namespace lab {
 
-// A lab live in the window: its verbs answered and what it shows served,
+// What a lab draws in a frame with: the window's driver, where the mouse is, the time since the last.
+struct Frame
+{
+	video::IVideoDriver *driver;
+	v2s32 pointer;
+	float dtime;
+};
+
+// A lab live in the window: its verbs answered and what it shows drawn,
 // till it's let go. One for each library that has a lab.
 class Lab
 {
 public:
 	virtual ~Lab() = default;
+	// What it shows, under the page.
+	virtual void draw(const Frame &frame) = 0;
+	// The mouse the page leaves: whether it took it.
+	virtual bool mouse(const SEvent &event) = 0;
 };
 
 struct Opts

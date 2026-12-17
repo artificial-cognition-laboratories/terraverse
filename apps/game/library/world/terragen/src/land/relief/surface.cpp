@@ -106,9 +106,9 @@ fix World::surface(fix e, const Place &d) const
 		const Place w = placeOf((int64_t)d.x + mulShift(fbm(d, m_code.seed_hash + DETAIL + 1, m_meander * 2, 2, HALF), by, FRAC),
 				(int64_t)d.y + mulShift(fbm(d, m_code.seed_hash + DETAIL + 2, m_meander * 2, 2, HALF), by, FRAC),
 				(int64_t)d.z + mulShift(fbm(d, m_code.seed_hash + DETAIL + 3, m_meander * 2, 2, HALF), by, FRAC));
-		detail = detailNoise(w, m_code.seed_hash + DETAIL, m_meander, m_detail_octaves, range);
+		detail = detailNoise(w, m_code.seed_hash + DETAIL, m_meander, m_detail_octaves, range, m_code.tuning->detail.persistence);
 	} else {
-		detail = detailNoise(d, m_code.seed_hash + DETAIL, m_meander, m_detail_octaves, range);
+		detail = detailNoise(d, m_code.seed_hash + DETAIL, m_meander, m_detail_octaves, range, m_code.tuning->detail.persistence);
 	}
 	fix rugged = mul(ratio(1, 10) + mul(range, ratio(9, 10)), HALF + m_code.roughness);
 	// a shield's worn smooth: gently rolling, not a plain's hummocks

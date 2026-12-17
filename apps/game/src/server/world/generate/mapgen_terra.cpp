@@ -92,8 +92,11 @@ MapgenTerra::MapgenTerra(MapgenTerraParams *params, EmergeParams *emerge) :
 	MapgenBasic(MAPGEN_TERRA, params, emerge),
 	m_code(decodeOrFail(params->code)),
 	m_atlas(sharedAtlas(*params)),
+	m_species(params->species),
 	m_blocks(terraBlocks(m_bmgr, ndef))
 {
+	if (!m_species)
+		throw BaseException("mapgen terra: made before the world's plant species were known");
 	m_bodyWorlds = terragen::bodyWorlds(m_code, terragen::Atlas::parse(params->planet_atlas));
 	if ((int)m_bodyWorlds.size() != m_atlas.bodies())
 		throw BaseException("mapgen terra: the server's atlas holds " + std::to_string(m_atlas.bodies()) +
@@ -124,7 +127,7 @@ MapgenTerra::BodyLand &MapgenTerra::bodyLand(int body) const
 	std::lock_guard<std::mutex> hold(m_building);
 	std::unique_ptr<BodyLand> &land = m_bodies.at(body);
 	if (!land)
-		land = std::make_unique<BodyLand>(m_bodyWorlds[body].code, m_blocks, water_level, m_atlas, body);
+		land = std::make_unique<BodyLand>(m_bodyWorlds[body].code, *m_species, m_blocks, water_level, m_atlas, body);
 	return *land;
 }
 

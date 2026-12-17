@@ -88,12 +88,15 @@ private:
 	std::vector<std::pair<Key, std::shared_ptr<const Value>>> m_recent;
 };
 
-// (exactly what history() reads of a code, and landmass() for it)
+// (exactly what history() reads of a code, and landmass() for it: its
+// tuning's grid knobs too, the lab's plates.*)
 std::shared_ptr<const History> historyKept(const WorldCode &c)
 {
 	static Kept<std::vector<int64_t>, History> kept;
+	const tuning::Tier grid = tuning::Tier::Grid;
 	return kept.get({ c.seed_hash, c.continents, c.land, c.coast, c.roughness, c.mountains,
-			(int64_t)c.processes.regime, c.processes.water }, [&] { return history(c); });
+			(int64_t)c.processes.regime, c.processes.water, (int64_t)tune::hashOf(*c.tuning, tuning::KNOBS, &grid) },
+			[&] { return history(c); });
 }
 
 // (exactly what climate() reads: the land, and the sky's settings)

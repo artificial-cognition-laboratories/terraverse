@@ -43,13 +43,11 @@ const uint32_t ARC_CONES = 197;
 const fix STEP_CELLS = ratio(3, 2);
 // What a step of collision or subduction pushes the land up by, at its
 // peak (× the Mountains setting, 0.5..1.5), and how far it reaches, in
-// cells: into the plate on top (the Himalaya with Tibet behind), less far
-// into the one going under (the foreland), an arc's peak a few cells in.
-const fix COLLIDE = ratio(7, 100);
-const fix ARC = ratio(9, 100); // (at a cone's peak; between cones, nothing)
-const int32_t COLLIDE_REACH = 4, UNDER_REACH = 2, ARC_PEAK = 2, ARC_REACH = 4;
-// The highest crust stands: a plateau as thick as crust gets.
-const fix TOP = ratio(18, 10);
+// cells: into the plate on top (the Himalaya with Tibet behind, the tuning's
+// plates.collide_reach), less far into the one going under (the foreland),
+// an arc's peak a few cells in. The highest crust stands, and how fast
+// recent uplift fades from `rate`, are the tuning's too (plates.top, .fade).
+const int32_t UNDER_REACH = 2, ARC_PEAK = 2, ARC_REACH = 4;
 // Ocean floor: shallow at the ridge where it forms, sinking as it cools
 // (as √age) to the abyss.
 const fix YOUNG = drift::RIDGE_TOP, ABYSS = -ratio(40, 100);
@@ -65,8 +63,6 @@ const int32_t WANDER_FREQUENCY = 2;
 // Plates: this many and one more for each continent asked for (Earth has
 // 15 or so that matter)
 const int PLATES = 9;
-// How fast recent uplift fades from `rate`, per step.
-const fix FADE = ratio(3, 4);
 // The rivers between steps (as the finished land's: grid.cpp).
 const fix ERODIBILITY = ratio(6, 100);
 const fix CREEP = ratio(1, 50);
@@ -132,6 +128,7 @@ void wear(std::vector<fix> &h)
 
 History history(const WorldCode &c)
 {
+	const tuning::Plates &t = c.tuning->plates;
 	const Sphere &sphere = gridSphere();
 	const size_t n = (size_t)sphere.size();
 	History out;
@@ -236,10 +233,10 @@ History history(const WorldCode &c)
 
 		// Uplift: ranges where continents collide (broad, highest at the
 		// suture), arcs a few cells into the plate above sinking floor
-		const std::vector<int32_t> to_collision = spread(collisions, cells, COLLIDE_REACH, false);
+		const std::vector<int32_t> to_collision = spread(collisions, cells, t.collide_reach, false);
 		const std::vector<int32_t> to_arc = spread(arcs, cells, ARC_REACH, true);
 		// (a collision's cells keep the winner's crust, so this is the side on top)
-		const std::vector<int32_t> behind = spread(collisions, cells, COLLIDE_REACH, true);
+		const std::vector<int32_t> behind = spread(collisions, cells, t.collide_reach, true);
 		const fix sea = levelAbove([&] {
 			std::vector<fix> h(n);
 			for (size_t i = 0; i < n; i++)
@@ -249,30 +246,30 @@ History history(const WorldCode &c)
 		std::atomic<int64_t> made{ 0 };
 		parallelFor((int32_t)n, [&](int32_t i) {
 			History::Cell &cell = cells[i];
-			const fix folded = mul(COLLIDE, falloff(to_collision[i], behind[i] <= COLLIDE_REACH ? COLLIDE_REACH : UNDER_REACH));
+			const fix folded = mul(t.collide, falloff(to_collision[i], behind[i] <= t.collide_reach ? t.collide_reach : UNDER_REACH));
 			// an arc is built by its volcanoes, each a cone a cell or two across
 			// carried with the crust (drawn where the crust formed), so it rises
 			// as a chain of islands that only merges where they crowd
 			const fix cones = to_arc[i] <= ARC_REACH ? clamp((noise(cell.home, c.seed_hash + ARC_CONES, 36) - ratio(15, 100)) * 3, 0, ONE) : 0;
-			const fix arc = to_arc[i] <= ARC_REACH ? mul(mul(ARC, cones), falloff(std::abs(to_arc[i] - ARC_PEAK), ARC_REACH - ARC_PEAK + 1)) : 0;
+			const fix arc = to_arc[i] <= ARC_REACH ? mul(mul(t.arc, cones), falloff(std::abs(to_arc[i] - ARC_PEAK), ARC_REACH - ARC_PEAK + 1)) : 0;
 			// ridges along the range, sharp where their noise crosses zero
 			const fix ridge = ONE - fabsx(fbm(sphere.centre((int32_t)i), c.seed_hash + RIDGE, c.continents * 4, 3, HALF));
 			const fix up = mul(mul(folded + arc, lift), HALF + ridge / 2);
-			// (a push held step after step settles at itself, not 1/(1 − FADE)
+			// (a push held step after step settles at itself, not 1/(1 − t.fade)
 			// of it: summed raw it filled the cap across the whole reach, and a
 			// belt was peaks from edge to edge with no foothills)
-			cell.rate = std::min<fix>(ONE, mul(cell.rate, FADE) + mul(div(up, COLLIDE), ONE - FADE));
+			cell.rate = std::min<fix>(ONE, mul(cell.rate, t.fade) + mul(div(up, t.collide), ONE - t.fade));
 			if (cell.continental) {
-				(behind[i] <= COLLIDE_REACH ? cell.over : cell.under) += mul(folded, lift);
+				(behind[i] <= t.collide_reach ? cell.over : cell.under) += mul(folded, lift);
 				// inland of an arc on a continent the crust is squeezed too (the Subandes)
 				if (to_arc[i] > ARC_PEAK && to_arc[i] <= ARC_REACH)
-					cell.under += mul(mul(ARC, falloff(to_arc[i] - ARC_PEAK, ARC_REACH - ARC_PEAK + 1)), lift) / 2;
+					cell.under += mul(mul(t.arc, falloff(to_arc[i] - ARC_PEAK, ARC_REACH - ARC_PEAK + 1)), lift) / 2;
 			}
 			if (up < ratio(1, 200))
 				return;
 			const Formed built = folded >= arc ? Formed::Orogen : Formed::Arc;
 			if (cell.continental) {
-				cell.height = std::min(TOP, cell.height + up);
+				cell.height = std::min(t.top, cell.height + up);
 				cell.formed = built;
 				cell.age = 0;
 			} else {

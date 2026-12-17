@@ -3,9 +3,10 @@
 
 #include "src/client/app/shell/lab/lab.h"
 #include "src/client/app/shell/lab/terragen.h"
+#include "src/client/app/shell/lab/faunagen/faunagen.h"
+#include "src/client/app/shell/lab/floragen/floragen.h"
 #include "src/client/app/shell/host/pages.h"
 #include "src/client/app/shell/host/shell.h"
-#include "src/client/views/scenes/kinds/planetarium.h"
 #include "src/client/app/input/inputhandler.h"
 #include "src/client/render/renderingengine.h"
 #include "src/shared/map/light/light.h"
@@ -25,6 +26,9 @@ namespace lab {
 
 namespace {
 
+// A file of the checkout's, from apps/game. Throws std::runtime_error if there's none, or no checkout
+std::string checkout(const std::string &file);
+
 // Each lab: its name (lab.html#<name>, --lab <name>), its library's
 // tuning.json in the checkout, and what makes it
 struct Kind
@@ -37,11 +41,18 @@ const Kind LABS[] = {
 	{ "terragen", "library/world/terragen/tuning.json", [](shell::Shell &shell, const std::string &file) {
 		return std::make_unique<Terragen>(Terragen::Opts{ /* shell */ shell, /* file */ file });
 	} },
+	{ "floragen", "library/life/flora/lab/candidates.json", [](shell::Shell &shell, const std::string &file) {
+		return std::make_unique<Floragen>(Floragen::Opts{ /* shell */ shell, /* file */ file,
+				/* game */ checkout("../../registry/mods/flora/server/species.json") });
+	} },
+	{ "faunagen", "library/life/fauna/lab/candidates.json", [](shell::Shell &shell, const std::string &file) {
+		return std::make_unique<Faunagen>(Faunagen::Opts{ /* shell */ shell, /* file */ file,
+				/* game */ checkout("../../registry/mods/fauna/server/creatures.json") });
+	} },
 };
 
 const Kind &kindOf(const std::string &name);
-std::string checkout(const std::string &file);
-void frames(const Opts &opts);
+void frames(Lab &lab, const Opts &opts);
 
 } // namespace
 
@@ -49,7 +60,7 @@ void run(const std::string &name, const Opts &opts)
 {
 	const std::unique_ptr<Lab> lab = kindOf(name).make(opts.shell, file(name));
 	opts.engine->get_raw_device()->setWindowCaption(utf8_to_wide("Terraverse — " + name + " lab").c_str());
-	frames(opts);
+	frames(*lab, opts);
 }
 
 std::string file(const std::string &name)
@@ -89,8 +100,8 @@ std::string checkout(const std::string &file)
 #endif
 }
 
-// Frames till the window closes: the planet, then the lab's page over it, paced as the menu is
-void frames(const Opts &opts)
+// Frames till the window closes: what the lab shows, then its page over it, paced as the menu is
+void frames(Lab &lab, const Opts &opts)
 {
 	auto *device = opts.engine->get_raw_device();
 	auto *cursor = device->getCursorControl();
@@ -98,9 +109,8 @@ void frames(const Opts &opts)
 	cursor->setRelativeMode(false);
 	video::IVideoDriver *driver = opts.engine->get_video_driver();
 	set_light_curve(g_settings->getFloat("display_gamma")); // lit as a game's planet is
-	shell::Planetarium &planet = opts.shell.planetarium();
-	opts.receiver.capture = [&planet](const SEvent &event) {
-		return planet.shown() && event.EventType == EET_MOUSE_INPUT_EVENT && planet.handle(event);
+	opts.receiver.capture = [&lab](const SEvent &event) {
+		return event.EventType == EET_MOUSE_INPUT_EVENT && lab.mouse(event);
 	};
 	// let go however the loop ends: a mouse event mustn't reach a lab that's gone
 	struct Release { MyEventReceiver &receiver; ~Release() { receiver.capture = nullptr; } } release{ opts.receiver };
@@ -110,11 +120,9 @@ void frames(const Opts &opts)
 	f32 dtime = 0;
 	while (opts.engine->run() && !*kill) {
 		driver->beginScene(true, true, video::SColor(255, 12, 14, 12));
-		planet.pointer(cursor->getPosition());
-		planet.tick(dtime); // a body made on the worker goes on screen here
 		{
-			TF_ZONE("Planetarium");
-			planet.draw(driver);
+			TF_ZONE("Lab");
+			lab.draw({ /* driver */ driver, /* pointer */ cursor->getPosition(), /* dtime */ dtime });
 		}
 		opts.shell.frame();
 		driver->endScene();

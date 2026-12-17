@@ -7,7 +7,7 @@ import { usePlanetarium } from "../planetarium/use.ts"
 import LayerRail from "../worldgen/LayerRail.vue"
 import type { OverlayId } from "../worldgen/fields.ts"
 import Changes from "./Changes.vue"
-import KnobList from "./KnobList.vue"
+import Pipeline from "./Pipeline.vue"
 import { Lab } from "./lab.ts"
 
 /**
@@ -17,14 +17,14 @@ import { Lab } from "./lab.ts"
  */
 const bridge = useBridge()
 const lab = Lab({ bridge: bridge })
-const DEFAULT_CODE = "TF27.dGVycmE"
+const DEFAULT_CODE = "TF28.dGVycmE"
 const code = ref(DEFAULT_CODE)
 const draft = ref(DEFAULT_CODE)
 const layer = ref<OverlayId | string>("terrain")
 const LAYERS: readonly OverlayId[] = ["terrain", "biomes", "elevation", "temperature", "moisture", "seasons", "fertility", "soil", "currents", "plates", "geology"]
 
 // the page's sides the panels cover (page pixels): the planet's framed in the rest
-const LEFT = 400, RIGHT = 320
+const LEFT = 340, RIGHT = 280
 const planet = usePlanetarium({
     bridge: bridge,
     place: "whole",
@@ -50,7 +50,7 @@ const share = computed(() => lab.making.value?.share ?? null)
                 <Field v-model="draft" label="World code" mono @keydown.enter="code = draft.trim()">
                     <template #action><Button size="sm" @click="code = draft.trim()">Show</Button></template>
                 </Field>
-                <KnobList :lab="lab" />
+                <Pipeline :lab="lab" />
             </div>
         </Panel>
         <div class="right">

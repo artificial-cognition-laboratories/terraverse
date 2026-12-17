@@ -17,6 +17,8 @@ const props = defineProps<{
     why: string
     edited: boolean
     unbuilt: boolean
+    /** Its reason only on hover, not under it: a long list of knobs (the terragen lab's pipeline). */
+    dense?: boolean
 }>()
 const emit = defineEmits<{ set: [text: string]; reset: [] }>()
 
@@ -32,7 +34,7 @@ function commit() { if (text.value.trim() !== props.value) emit("set", text.valu
 </script>
 
 <template>
-    <div class="knob" :class="{ edited: edited }">
+    <div class="knob" :class="{ edited: edited, dense: dense }">
         <div class="head">
             <span class="label" :title="why">{{ label }}</span>
             <span v-if="unbuilt" class="mark" title="saved, not built yet">saved</span>
@@ -45,12 +47,13 @@ function commit() { if (text.value.trim() !== props.value) emit("set", text.valu
             <input v-model="text" class="text" spellcheck="false" @keydown.enter="commit" @blur="commit">
             <span class="unit" :title="unit">{{ unit }}</span>
         </div>
-        <p class="why">{{ why }}</p>
+        <p v-if="!dense" class="why">{{ why }}</p>
     </div>
 </template>
 
 <style scoped>
 .knob { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius); }
+.knob.dense { gap: 2px; padding: 3px 6px; }
 .knob.edited { border-color: var(--edge-lit-hi); background: var(--glass-lit); }
 .head { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .label { overflow: hidden; color: var(--ink); font-size: 0.78rem; white-space: nowrap; text-overflow: ellipsis; }

@@ -84,6 +84,7 @@ private:
 
 	terragen::WorldCode m_code;
 	planet::Atlas m_atlas;                  // the world's (planet_atlas)
+	std::shared_ptr<const flora::Table> m_species; // the world's plant species (sprint 176)
 	content_t c_seam = CONTENT_IGNORE;      // an atlas's storage that is no cell
 	MapNode atlasNode(s16 x, s16 y, s16 z);
 	// The debug sphere's block for a cell: what it is, painted.
@@ -112,9 +113,9 @@ private:
 		terra::Columns columns;
 		terra::AtlasLand land;
 		terra::AtlasLand::Reader reader;
-		BodyLand(const terragen::WorldCode &code, const terra::Blocks &blocks, s16 water_level,
+		BodyLand(const terragen::WorldCode &code, const flora::Table &species, const terra::Blocks &blocks, s16 water_level,
 				const planet::Atlas &atlas, int body) :
-			shared(terragen::worldFor(code)), world(*shared), forest(world.code().seed_hash), columns(world, blocks, water_level, atlas, body), land(columns, atlas), reader(land)
+			shared(terragen::worldFor(code)), world(*shared), forest(world.code().seed_hash, species), columns(world, blocks, water_level, atlas, body), land(columns, atlas), reader(land)
 		{
 		}
 	};

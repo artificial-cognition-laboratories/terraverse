@@ -31,6 +31,8 @@ public:
 	// Throws std::runtime_error for a tuning.json it can't read.
 	explicit Terragen(Opts opts);
 	~Terragen() override;
+	void draw(const Frame &frame) override;
+	bool mouse(const SEvent &event) override;
 
 private:
 	Opts m_opts;

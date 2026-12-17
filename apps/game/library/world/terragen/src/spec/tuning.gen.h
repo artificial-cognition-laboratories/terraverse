@@ -14,6 +14,27 @@ enum class Tier : uint8_t {
 };
 inline constexpr const char *TIER_NAMES[] = { "grid", "world" };
 
+// Mountains as the plates' history raises them, before any wear (planet/grid/history.cpp)
+struct Plates
+{
+	fix collide = 4587; // 7/100 height a step
+	fix arc = 5898; // 9/100 height a step
+	int32_t collide_reach = 4; // 4 cells
+	fix top = 117964; // 18/10 height units
+	fix fade = 49152; // 3/4 share a step
+};
+
+// Rivers wearing the raised land toward balance with uplift, round by round (planet/shape/wear.cpp)
+struct Erosion
+{
+	fix erodibility = 3932; // 6/100 a round
+	fix uplift = 491; // 15/2000 height a round
+	fix creep = 52; // 1/1250 share a round
+	fix deposit = 16384; // 25/100 × area / flow
+	fix rebound = 53739; // 82/100 share of worn
+	int32_t rounds = 300; // 300 rounds
+};
+
 // Lakes, pans and how much water makes a river, on the finished land (planet/climate/water.cpp)
 struct Water
 {
@@ -23,27 +44,86 @@ struct Water
 	fix river_to = 262144; // 4 cells drained
 };
 
+// Below the grid's cells: valleys and spurs cut downhill by an erosion filter, octave by octave (land/relief/amplify.cpp)
+struct Gullies
+{
+	fix relief = 39321; // 6/10 × k_s · cell
+	fix fall = 51419; // 7846/10000 × an octave
+	fix critical = 22937; // 35/100 gradient
+	int32_t hillside_m = 400; // 400 m
+};
+
+// Fold ridges in a collision belt: the Appalachians' zigzags, the Zagros' whalebacks (land/relief/relief.cpp)
+struct Folds
+{
+	int32_t young_m = 650; // 650 m
+	int32_t old_m = 250; // 250 m
+	fix steep = 19660; // 30/100 share of a wave
+};
+
 // The relief between the grid's cells: real land's roughness falls as a power of its wavelength (world.cpp)
 struct Detail
 {
 	int32_t metres = 1500; // 1500 m
 	fix slope = 52428; // 8/10 exponent
+	fix persistence = 37617; // 574/1000 × an octave
 };
 
 struct Tuning
 {
+	Plates plates;
+	Erosion erosion;
 	Water water;
+	Gullies gullies;
+	Folds folds;
 	Detail detail;
 };
 
 struct Group { const char *name, *why; };
 inline constexpr Group GROUPS[] = {
+	{ "plates", "Mountains as the plates' history raises them, before any wear (planet/grid/history.cpp)" },
+	{ "erosion", "Rivers wearing the raised land toward balance with uplift, round by round (planet/shape/wear.cpp)" },
 	{ "water", "Lakes, pans and how much water makes a river, on the finished land (planet/climate/water.cpp)" },
+	{ "gullies", "Below the grid's cells: valleys and spurs cut downhill by an erosion filter, octave by octave (land/relief/amplify.cpp)" },
+	{ "folds", "Fold ridges in a collision belt: the Appalachians' zigzags, the Zagros' whalebacks (land/relief/relief.cpp)" },
 	{ "detail", "The relief between the grid's cells: real land's roughness falls as a power of its wavelength (world.cpp)" },
 };
 
 using Knob = ::tune::Knob<Tuning, Tier>;
 inline constexpr Knob KNOBS[] = {
+	{ "plates.collide", ::tune::Kind::Fix, Tier::Grid, "7/100", "1/100", "3/10", "height a step",
+		"How far a collision belt is pushed up each step of the history, at its front: the young ranges' height before erosion.",
+		[](const Tuning &t) -> const int32_t & { return t.plates.collide; }, [](Tuning &t) -> int32_t & { return t.plates.collide; } },
+	{ "plates.arc", ::tune::Kind::Fix, Tier::Grid, "9/100", "0", "3/10", "height a step",
+		"A volcanic arc's rise each step, at a cone's peak, behind a subducting edge.",
+		[](const Tuning &t) -> const int32_t & { return t.plates.arc; }, [](Tuning &t) -> int32_t & { return t.plates.arc; } },
+	{ "plates.collide_reach", ::tune::Kind::Int, Tier::Grid, "4", "1", "10", "cells",
+		"How far behind the front a collision lifts the land: wider, broader ranges and plateaus.",
+		[](const Tuning &t) -> const int32_t & { return t.plates.collide_reach; }, [](Tuning &t) -> int32_t & { return t.plates.collide_reach; } },
+	{ "plates.top", ::tune::Kind::Fix, Tier::Grid, "18/10", "1/2", "4", "height units",
+		"The highest the history may raise any land (a height unit is 160 blocks at the default height).",
+		[](const Tuning &t) -> const int32_t & { return t.plates.top; }, [](Tuning &t) -> int32_t & { return t.plates.top; } },
+	{ "plates.fade", ::tune::Kind::Fix, Tier::Grid, "3/4", "0", "95/100", "share a step",
+		"How much of last step's push a belt keeps: higher, ranges remember old collisions longer.",
+		[](const Tuning &t) -> const int32_t & { return t.plates.fade; }, [](Tuning &t) -> int32_t & { return t.plates.fade; } },
+	{ "erosion.erodibility", ::tune::Kind::Fix, Tier::Grid, "6/100", "0", "3/10", "a round",
+		"How hard running water bites: higher, ranges are cut lower and valleys run deeper into them.",
+		[](const Tuning &t) -> const int32_t & { return t.erosion.erodibility; }, [](Tuning &t) -> int32_t & { return t.erosion.erodibility; } },
+	{ "erosion.uplift", ::tune::Kind::Fix, Tier::Grid, "15/2000", "0", "1/20", "height a round",
+		"How fast collision belts keep rising against the wear: a range stands where the two balance.",
+		[](const Tuning &t) -> const int32_t & { return t.erosion.uplift; }, [](Tuning &t) -> int32_t & { return t.erosion.uplift; } },
+	{ "erosion.creep", ::tune::Kind::Fix, Tier::Grid, "1/1250", "0", "1/100", "share a round",
+		"Hillslope creep between neighbouring cells: higher, the cells' sharp notches fill and ridges round off.",
+		[](const Tuning &t) -> const int32_t & { return t.erosion.creep; }, [](Tuning &t) -> int32_t & { return t.erosion.creep; } },
+	{ "erosion.deposit", ::tune::Kind::Fix, Tier::Grid, "25/100", "0", "2", "× area / flow",
+		"How readily a stream lays down its load: higher, fans and floodplains build below the mountains.",
+		[](const Tuning &t) -> const int32_t & { return t.erosion.deposit; }, [](Tuning &t) -> int32_t & { return t.erosion.deposit; } },
+	{ "erosion.rebound", ::tune::Kind::Fix, Tier::Grid, "82/100", "0", "1", "share of worn",
+		"Land worn away floats back up by this share (isostasy): lower, eroded ranges sink with their wear.",
+		[](const Tuning &t) -> const int32_t & { return t.erosion.rebound; }, [](Tuning &t) -> int32_t & { return t.erosion.rebound; } },
+	{ "erosion.rounds", ::tune::Kind::Int, Tier::Grid, "300", "20", "800", "rounds",
+		"How long water gets to work on a wet world: fewer, the land stays nearer the history's raw shape.",
+		[](const Tuning &t) -> const int32_t & { return t.erosion.rounds; }, [](Tuning &t) -> int32_t & { return t.erosion.rounds; } },
 	{ "water.lake_depth", ::tune::Kind::Fix, Tier::Grid, "1/160", "0", "1/16", "height units",
 		"Water standing deeper than this over the ground is a lake; shallower, it's a hollow that fills with sediment. 1/160 is a block at 160 blocks a unit.",
 		[](const Tuning &t) -> const int32_t & { return t.water.lake_depth; }, [](Tuning &t) -> int32_t & { return t.water.lake_depth; } },
@@ -56,12 +136,36 @@ inline constexpr Knob KNOBS[] = {
 	{ "water.river_to", ::tune::Kind::Fix, Tier::Grid, "4", "1", "24", "cells drained",
 		"The same at the rivers setting's most: lower, a network that branches into every valley.",
 		[](const Tuning &t) -> const int32_t & { return t.water.river_to; }, [](Tuning &t) -> int32_t & { return t.water.river_to; } },
+	{ "gullies.relief", ::tune::Kind::Fix, Tier::World, "6/10", "0", "2", "× k_s · cell",
+		"Each octave's depth against the grid's channel steepness: the gullies' overall strength.",
+		[](const Tuning &t) -> const int32_t & { return t.gullies.relief; }, [](Tuning &t) -> int32_t & { return t.gullies.relief; } },
+	{ "gullies.fall", ::tune::Kind::Fix, Tier::World, "7846/10000", "3/10", "1", "× an octave",
+		"How much shallower each finer octave is than the last: lower, only the big valleys show.",
+		[](const Tuning &t) -> const int32_t & { return t.gullies.fall; }, [](Tuning &t) -> int32_t & { return t.gullies.fall; } },
+	{ "gullies.critical", ::tune::Kind::Fix, Tier::World, "35/100", "1/10", "1", "gradient",
+		"The steepest a gully's side may stand: a hillside's angle of repose.",
+		[](const Tuning &t) -> const int32_t & { return t.gullies.critical; }, [](Tuning &t) -> int32_t & { return t.gullies.critical; } },
+	{ "gullies.hillside_m", ::tune::Kind::Int, Tier::World, "400", "50", "2000", "m",
+		"Below this length nothing is gullied: soil creeps smooth faster than water cuts.",
+		[](const Tuning &t) -> const int32_t & { return t.gullies.hillside_m; }, [](Tuning &t) -> int32_t & { return t.gullies.hillside_m; } },
+	{ "folds.young_m", ::tune::Kind::Int, Tier::World, "650", "0", "3000", "m",
+		"A fold ridge's height in a young belt.",
+		[](const Tuning &t) -> const int32_t & { return t.folds.young_m; }, [](Tuning &t) -> int32_t & { return t.folds.young_m; } },
+	{ "folds.old_m", ::tune::Kind::Int, Tier::World, "250", "0", "3000", "m",
+		"The same in an old, worn belt.",
+		[](const Tuning &t) -> const int32_t & { return t.folds.old_m; }, [](Tuning &t) -> int32_t & { return t.folds.old_m; } },
+	{ "folds.steep", ::tune::Kind::Fix, Tier::World, "30/100", "5/100", "95/100", "share of a wave",
+		"Where a ridge's crest sits across its wave: lower, a steep face and a long back slope.",
+		[](const Tuning &t) -> const int32_t & { return t.folds.steep; }, [](Tuning &t) -> int32_t & { return t.folds.steep; } },
 	{ "detail.metres", ::tune::Kind::Int, Tier::World, "1500", "0", "4000", "m",
 		"The detail noise's range at a 4 km wavelength in a rising range (its typical swing is a third of it).",
 		[](const Tuning &t) -> const int32_t & { return t.detail.metres; }, [](Tuning &t) -> int32_t & { return t.detail.metres; } },
 	{ "detail.slope", ::tune::Kind::Fix, Tier::World, "8/10", "3/10", "12/10", "exponent",
 		"How fast roughness grows with wavelength: amplitude ∝ wavelength^slope. Higher, big landforms stand out over small ones.",
 		[](const Tuning &t) -> const int32_t & { return t.detail.slope; }, [](Tuning &t) -> int32_t & { return t.detail.slope; } },
+	{ "detail.persistence", ::tune::Kind::Fix, Tier::World, "574/1000", "3/10", "9/10", "× an octave",
+		"Each finer octave of the detail noise against the last (2^−slope is real land's): higher, the land is noisier up close.",
+		[](const Tuning &t) -> const int32_t & { return t.detail.persistence; }, [](Tuning &t) -> int32_t & { return t.detail.persistence; } },
 };
 
 } // namespace terragen::tuning

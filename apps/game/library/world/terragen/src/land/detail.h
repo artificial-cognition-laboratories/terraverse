@@ -19,10 +19,9 @@ namespace terragen {
 
 enum MareStream : uint32_t { WRINKLE = 239, RILLE = 241, DOME = 251, RAY = 257, LINEA = 263, CHAOS = 293, CAP = 307, FLOW = 311, CANYON = 313, PATERA = 317, FOLDS = 367 };
 
-// Real land's roughness: amplitude ∝ wavelength^0.8 (the tuning's
-// detail.slope, for the range; this for the octaves), so each octave (half
-// the wavelength) 2^−0.8 of the last
-static const fix DETAIL_PERSISTENCE = ratio(574, 1000);
+// (Real land's roughness: amplitude ∝ wavelength^0.8 (the tuning's
+// detail.slope, for the range; its detail.persistence for the octaves), so
+// each octave (half the wavelength) 2^−0.8 of the last)
 
 // Each octave of the detail is read through one more turn of this rotation
 // (a radian about (1, 2, 3), at 2³⁰), so the octaves' lattices never line
@@ -40,8 +39,9 @@ inline Place turned(const Place &p)
 }
 
 // The detail's noise, −1..1: rolling (fbm) and ridged (each octave folded at
-// its middle: sharp crests, V-shaped valleys), mixed `ridges` of the way
-inline fix detailNoise(Place d, uint32_t seed, int32_t frequency, int octaves, fix ridges)
+// its middle: sharp crests, V-shaped valleys), mixed `ridges` of the way;
+// each octave `persistence` of the last
+inline fix detailNoise(Place d, uint32_t seed, int32_t frequency, int octaves, fix ridges, fix persistence)
 {
 	const stages::Timer timer(stages::Stage::Detail);
 	fix sum = 0, amp = ONE, norm = 0;
@@ -49,7 +49,7 @@ inline fix detailNoise(Place d, uint32_t seed, int32_t frequency, int octaves, f
 		const fix n = noise(d, seed + (uint32_t)o * 1013u, frequency);
 		sum += mul(amp, ridges > 0 ? n + mul(ridges, ONE - 2 * std::abs(n) - n) : n);
 		norm += amp;
-		amp = mul(amp, DETAIL_PERSISTENCE);
+		amp = mul(amp, persistence);
 		frequency *= 2;
 		d = turned(d);
 	}
@@ -60,8 +60,7 @@ inline fix detailNoise(Place d, uint32_t seed, int32_t frequency, int octaves, f
 // and this high (metres), young and worn down. Thrust-faulted ridges are
 // steep toward the belt's edge (Davis, Suppe & Dahlen 1983; papers only)
 static const int32_t FOLD_WAVES = 4, FOLD_CELL_LEAST = 256;
-static const int32_t FOLD_M = 650, FOLD_OLD_M = 250;
-static const fix FOLD_STEEP = ratio(30, 100);
+// (how high, young and old, and how steep a face: the tuning's folds)
 
 /*
 	Land biomes by climate, as data: the first niche a column fits. Heat

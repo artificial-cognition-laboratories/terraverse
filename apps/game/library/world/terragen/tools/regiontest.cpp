@@ -56,7 +56,8 @@ int main(int argc, char **argv)
 		// a world of its own: nothing grown before
 		const World world(code);
 		const Streams &streams = *world.streams();
-		const Amplifier amp(world.grid(), world.radius() >> FRAC, world.cellBlocks(), heightScale(code), world.metre(), code.seed_hash);
+		const Amplifier amp(Amplifier::Opts{ /* grid */ world.grid(), /* radius */ world.radius() >> FRAC, /* cell_blocks */ world.cellBlocks(),
+			/* height */ heightScale(code), /* metre */ world.metre(), /* seed */ code.seed_hash, /* tuning */ code.tuning->gullies });
 		const int64_t H = heightScale(code);
 		const double round = 2 * M_PI * (double)world.radius() / ONE;
 		const fix cu = map::u(centre), cv = map::v(centre);

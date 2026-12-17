@@ -22,8 +22,7 @@ namespace {
 // doesn't move, and the implicit stream power is stable at any step (creep,
 // explicit, holds below a sixth)
 const int STEP = 4;
-const fix ERODIBILITY = ratio(6, 100) * STEP;
-const int EROSION_ROUNDS = 300, DRY_ROUNDS = 12;
+const int DRY_ROUNDS = 12; // (a wet world's rounds, and how hard water bites, are the tuning's: erosion.rounds, .erodibility)
 // The glacial buzzsaw (Brozović, Burbank & Meigs 1997; Egholm et al. 2009):
 // above the snowline ice wears the land far faster than rivers, so ranges
 // stand little over it however fast they rise. Erodibility grows to
@@ -31,7 +30,7 @@ const int EROSION_ROUNDS = 300, DRY_ROUNDS = 12;
 const fix BUZZSAW = toFix(8), ICE_FULL = toFix(12);
 // The crust floats (erosion.h): land worn away rises back by this share,
 // spread over this many rounds of neighbour averaging
-const fix REBOUND = ratio(82, 100);
+// (the share: the tuning's erosion.rebound)
 const int FLEX_PASSES = 3;
 // What a stream lays down (the ξ–q model: Davy & Lague 2009; SPACE, Shobe
 // et al. 2017, Landlab's SpaceLargeScaleEroder, MIT): crossing a cell it
@@ -39,20 +38,20 @@ const int FLEX_PASSES = 3;
 // through it (rain-weighted, in cells), and lays the rest. A small stream
 // lays down most of what it carries, a big river little; where it lays more
 // than it wears the bed builds up and steepens until it carries on.
-const fix DEPOSIT = ratio(25, 100);
+// (G: the tuning's erosion.deposit)
 // Heavy grains (gold, tin) settle this many times as readily as the rest of
 // a river's load: they gather where it first slows, below the mountains.
 const int64_t HEAVY = 2;
 // Each round, where the plates collide the land is pushed up by this much
 // (times the belt, 0..1: the history's recent uplift), against which rivers
 // wear it: a range stands where the two balance, not as the history left it.
-const fix UPLIFT = ratio(15, 2000) * STEP;
+// (the tuning's erosion.uplift, a round of STEP 1)
 // Hillslopes creep (erosion.h): each round a land cell trades this share of
 // its height difference with each land neighbour, which fills the cells'
 // sharpest notches. Soil creep is a hillside's process: across a cell's
 // tens of kilometres it barely acts, so it reaches about a cell over the
 // whole run (√(4κ·rounds)), whatever the rounds and their STEP.
-const fix CREEP = ratio(1, 1250);
+// (the tuning's erosion.creep)
 // (shallower, it's a hollow that sediment fills)
 // a closed basin's salt pan: where its water stands in the wet years, when
 // this many times its mean inflow comes in (the floor its lake spreads over
@@ -95,13 +94,14 @@ void scour(const WorldCode &code, Grid &g)
 void erode(const WorldCode &code, Grid &g, const std::vector<fix> &rain, std::optional<Step> &step,
 		const std::function<void(const ErosionRound &)> *watch)
 {
+	const tuning::Erosion &t = code.tuning->erosion;
 	const Sphere &sphere = gridSphere();
 	const size_t n = (size_t)sphere.size();
 	// Erosion (erosion.h): rounds of uplift, stream power over the land's
 	// drainage with its pits routed to the sea (drainage.h), and creep. Lakes
 	// don't erode their beds; the sea stays put. What it wears comes off the
 	// cell's loose sediment first, then its rock, and is carried down the same
-	// receivers, laid by DEPOSIT where streams are small (floodplains, fans);
+	// receivers, laid by erosion.deposit where streams are small (floodplains, fans);
 	// a lake takes all that reaches it till it's full, and the sea builds a
 	// shelf at the coast. Nothing is made or lost but what goes out to the
 	// deep sea (Grid::sediment, testSediment).
@@ -191,7 +191,7 @@ void erode(const WorldCode &code, Grid &g, const std::vector<fix> &rain, std::op
 	const fix pace = code.processes.water ? ONE : ONE / STEP;
 	std::vector<fix> erodibility(n), hard(n);
 	for (size_t i = 0; i < n; i++)
-		hard[i] = mul(mul(mul(ERODIBILITY, pace), ONE - g.tectonics.plateau[i] * 19 / 20), SETTINGS[(int)made[i]].hard);
+		hard[i] = mul(mul(mul(t.erodibility * STEP, pace), ONE - g.tectonics.plateau[i] * 19 / 20), SETTINGS[(int)made[i]].hard);
 	std::vector<int64_t> heavy_laid(n, 0); // heavy grains in each cell's sediment, as height × area
 	// the last round's, per cell: what it wore, and what it laid (and of the
 	// heavy grains): where it wore at least as much, that's load in transit
@@ -201,7 +201,7 @@ void erode(const WorldCode &code, Grid &g, const std::vector<fix> &rain, std::op
 	// (no water, no erosion: the land stays as the history left it. Seas long
 	// gone wore it as long as they lasted, against their own level, with no
 	// belts rising to renew it: the old valleys)
-	const int rounds = code.processes.water ? EROSION_ROUNDS : std::min<int>(DRY_ROUNDS, floorInt(DRY_ROUNDS * code.processes.ancient_water) * 2 / 9);
+	const int rounds = code.processes.water ? t.rounds : std::min<int>(DRY_ROUNDS, floorInt(DRY_ROUNDS * code.processes.ancient_water) * 2 / 9);
 	fix old_sea = 0;
 	if (!code.processes.water && rounds > 0) {
 		std::vector<fix> low = h;
@@ -227,7 +227,7 @@ void erode(const WorldCode &code, Grid &g, const std::vector<fix> &rain, std::op
 				// (and a setting's own: a swell's, a margin's shoulder; a craton's long stopped)
 				const SettingRow &row = SETTINGS[(int)made[i]];
 				const fix push = mul(g.tectonics.belt[i], row.still) + row.rise;
-				const fix up = mul(mul(mul(UPLIFT, HALF + code.mountains), push), ONE - g.tectonics.plateau[i]);
+				const fix up = mul(mul(mul(t.uplift * STEP, HALF + code.mountains), push), ONE - g.tectonics.plateau[i]);
 				h[i] += up;
 				g.uplifted += (int64_t)up * sphere.area((int32_t)i);
 				// (sinking is the crust's doing, not the rivers': uplift's
@@ -299,7 +299,7 @@ void erode(const WorldCode &code, Grid &g, const std::vector<fix> &rain, std::op
 				share = ONE;
 			} else {
 				keep = (int64_t)lowest_donor[c] - 1 - h[c]; // (64 bits: with no donor that's INT32_MAX less a height)
-				const int64_t settles = mulShift(DEPOSIT, a, FRAC);
+				const int64_t settles = mulShift(t.deposit, a, FRAC);
 				share = (settles << FRAC) / std::max<int64_t>(area[c] + settles, 1);
 			}
 			const fix laid = (fix)std::clamp<int64_t>(std::min(keep, mulShift(load[c], share, FRAC) / a), 0, INT32_MAX);
@@ -324,8 +324,8 @@ void erode(const WorldCode &code, Grid &g, const std::vector<fix> &rain, std::op
 			}
 		}
 		// creep, between land cells (the coast stays where the rivers left it)
-		creep(h, mul(CREEP, pace), crumbs);
-		g.uplifted += rebound(h, floated, REBOUND, FLEX_PASSES);
+		creep(h, mul(t.creep, pace), crumbs);
+		g.uplifted += rebound(h, floated, t.rebound, FLEX_PASSES);
 		if (watch)
 			(*watch)({ h, g.sediment, area });
 	}

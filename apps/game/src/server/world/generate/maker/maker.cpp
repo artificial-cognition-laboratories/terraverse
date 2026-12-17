@@ -38,7 +38,7 @@ public:
 	}
 };
 
-std::unique_ptr<MapgenParams> paramsOf(const std::string &text, const planet::Atlas &atlas);
+std::unique_ptr<MapgenParams> paramsOf(const Maker::Opts &o);
 
 } // namespace
 
@@ -61,7 +61,7 @@ std::unique_ptr<Maker> Maker::boot(const Opts &o)
 Maker::Maker(const Opts &o) :
 	m_gamedef(o.gamedef),
 	m_atlas(o.atlas),
-	m_params(paramsOf(o.generator, o.atlas)),
+	m_params(paramsOf(o)),
 	m_biomes(std::make_unique<BiomeManager>(&o.gamedef)),
 	m_ores(std::make_unique<OreManager>(&o.gamedef)),
 	m_decorations(std::make_unique<DecorationManager>(&o.gamedef)),
@@ -162,10 +162,12 @@ std::vector<Maker::Made> Maker::makeOnce(v3s16 block)
 
 namespace {
 
-std::unique_ptr<MapgenParams> paramsOf(const std::string &text, const planet::Atlas &atlas)
+std::unique_ptr<MapgenParams> paramsOf(const Maker::Opts &o)
 {
+	if (!o.species)
+		throw BaseException("land maker: the world's plant species weren't sent");
 	Settings settings;
-	std::istringstream in(text);
+	std::istringstream in(o.generator);
 	if (!settings.parseConfigLines(in))
 		throw BaseException("land maker: the server's generator settings don't read");
 	std::string name;
@@ -176,7 +178,8 @@ std::unique_ptr<MapgenParams> paramsOf(const std::string &text, const planet::At
 		throw BaseException("land maker: no generator " + name);
 	params->MapgenParams::readParams(&settings);
 	params->readParams(&settings);
-	params->planet = &atlas;
+	params->planet = &o.atlas;
+	params->species = o.species;
 	return params;
 }
 

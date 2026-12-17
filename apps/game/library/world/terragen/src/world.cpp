@@ -54,7 +54,8 @@ World::World(const WorldCode &code) :
 		m_fold_waves = FOLD_WAVES;
 	// the land below the grid where water wears it: the erosion filter's (sprint 116)
 	if (code.processes.water)
-		m_amplifier.emplace(*m_grid, m_radius >> FRAC, m_cell_blocks, m_height, m_metre, code.seed_hash);
+		m_amplifier.emplace(Amplifier::Opts{ /* grid */ *m_grid, /* radius */ m_radius >> FRAC, /* cell_blocks */ m_cell_blocks,
+			/* height */ m_height, /* metre */ m_metre, /* seed */ code.seed_hash, /* tuning */ code.tuning->gullies });
 	if (code.processes.water)
 		m_landforms.emplace(Landforms::Opts{ /* grid */ *m_grid, /* code */ m_code, /* radius */ m_radius >> FRAC, /* meander */ m_meander });
 	if (code.processes.water) {

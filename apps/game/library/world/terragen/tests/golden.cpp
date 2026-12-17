@@ -46,9 +46,9 @@ static void describe(const char *code)
 // for an existing code needs a new code version, not a silent update.
 TEST_CASE("DeterminismGolden" * doctest::test_suite("slow"))
 {
-	describe("TF27.YWJj");
-	describe("TF27.dGVycmE");
-	World w(WorldCode::decode("TF27.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ"));
+	describe("TF28.YWJj");
+	describe("TF28.dGVycmE");
+	World w(WorldCode::decode("TF28.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ"));
 	Preview p = preview(w, std::nullopt, 48);
 	uint32_t h = 2166136261u;
 	auto mix = [&](uint32_t v) { h = (h ^ v) * 16777619u; };
@@ -79,7 +79,7 @@ TEST_CASE("DeterminismGolden" * doctest::test_suite("slow"))
 	// big enough for channels below its cells has that land, so a new world's
 	// size): patches round a few land cells, a block apart and 9 apart
 	{
-		WorldCode big = WorldCode::decode("TF27.dGVycmE");
+		WorldCode big = WorldCode::decode("TF28.dGVycmE");
 		big.size = 628320;
 		const World land(big);
 		const Grid &g = land.grid();

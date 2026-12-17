@@ -14,6 +14,128 @@
 	],
 	"groups": [
 		{
+			"name": "plates",
+			"why": "Mountains as the plates' history raises them, before any wear (planet/grid/history.cpp)",
+			"knobs": [
+				{
+					"name": "collide",
+					"kind": "fix",
+					"value": "7/100",
+					"min": "1/100",
+					"max": "3/10",
+					"unit": "height a step",
+					"tier": "grid",
+					"why": "How far a collision belt is pushed up each step of the history, at its front: the young ranges' height before erosion."
+				},
+				{
+					"name": "arc",
+					"kind": "fix",
+					"value": "9/100",
+					"min": "0",
+					"max": "3/10",
+					"unit": "height a step",
+					"tier": "grid",
+					"why": "A volcanic arc's rise each step, at a cone's peak, behind a subducting edge."
+				},
+				{
+					"name": "collide_reach",
+					"kind": "int",
+					"value": "4",
+					"min": "1",
+					"max": "10",
+					"unit": "cells",
+					"tier": "grid",
+					"why": "How far behind the front a collision lifts the land: wider, broader ranges and plateaus."
+				},
+				{
+					"name": "top",
+					"kind": "fix",
+					"value": "18/10",
+					"min": "1/2",
+					"max": "4",
+					"unit": "height units",
+					"tier": "grid",
+					"why": "The highest the history may raise any land (a height unit is 160 blocks at the default height)."
+				},
+				{
+					"name": "fade",
+					"kind": "fix",
+					"value": "3/4",
+					"min": "0",
+					"max": "95/100",
+					"unit": "share a step",
+					"tier": "grid",
+					"why": "How much of last step's push a belt keeps: higher, ranges remember old collisions longer."
+				}
+			]
+		},
+		{
+			"name": "erosion",
+			"why": "Rivers wearing the raised land toward balance with uplift, round by round (planet/shape/wear.cpp)",
+			"knobs": [
+				{
+					"name": "erodibility",
+					"kind": "fix",
+					"value": "6/100",
+					"min": "0",
+					"max": "3/10",
+					"unit": "a round",
+					"tier": "grid",
+					"why": "How hard running water bites: higher, ranges are cut lower and valleys run deeper into them."
+				},
+				{
+					"name": "uplift",
+					"kind": "fix",
+					"value": "15/2000",
+					"min": "0",
+					"max": "1/20",
+					"unit": "height a round",
+					"tier": "grid",
+					"why": "How fast collision belts keep rising against the wear: a range stands where the two balance."
+				},
+				{
+					"name": "creep",
+					"kind": "fix",
+					"value": "1/1250",
+					"min": "0",
+					"max": "1/100",
+					"unit": "share a round",
+					"tier": "grid",
+					"why": "Hillslope creep between neighbouring cells: higher, the cells' sharp notches fill and ridges round off."
+				},
+				{
+					"name": "deposit",
+					"kind": "fix",
+					"value": "25/100",
+					"min": "0",
+					"max": "2",
+					"unit": "× area / flow",
+					"tier": "grid",
+					"why": "How readily a stream lays down its load: higher, fans and floodplains build below the mountains."
+				},
+				{
+					"name": "rebound",
+					"kind": "fix",
+					"value": "82/100",
+					"min": "0",
+					"max": "1",
+					"unit": "share of worn",
+					"tier": "grid",
+					"why": "Land worn away floats back up by this share (isostasy): lower, eroded ranges sink with their wear."
+				},
+				{
+					"name": "rounds",
+					"kind": "int",
+					"value": "300",
+					"min": "20",
+					"max": "800",
+					"unit": "rounds",
+					"tier": "grid",
+					"why": "How long water gets to work on a wet world: fewer, the land stays nearer the history's raw shape."
+				}
+			]
+		},
+		{
 			"name": "water",
 			"why": "Lakes, pans and how much water makes a river, on the finished land (planet/climate/water.cpp)",
 			"knobs": [
@@ -60,6 +182,88 @@
 			]
 		},
 		{
+			"name": "gullies",
+			"why": "Below the grid's cells: valleys and spurs cut downhill by an erosion filter, octave by octave (land/relief/amplify.cpp)",
+			"knobs": [
+				{
+					"name": "relief",
+					"kind": "fix",
+					"value": "6/10",
+					"min": "0",
+					"max": "2",
+					"unit": "× k_s · cell",
+					"tier": "world",
+					"why": "Each octave's depth against the grid's channel steepness: the gullies' overall strength."
+				},
+				{
+					"name": "fall",
+					"kind": "fix",
+					"value": "7846/10000",
+					"min": "3/10",
+					"max": "1",
+					"unit": "× an octave",
+					"tier": "world",
+					"why": "How much shallower each finer octave is than the last: lower, only the big valleys show."
+				},
+				{
+					"name": "critical",
+					"kind": "fix",
+					"value": "35/100",
+					"min": "1/10",
+					"max": "1",
+					"unit": "gradient",
+					"tier": "world",
+					"why": "The steepest a gully's side may stand: a hillside's angle of repose."
+				},
+				{
+					"name": "hillside_m",
+					"kind": "int",
+					"value": "400",
+					"min": "50",
+					"max": "2000",
+					"unit": "m",
+					"tier": "world",
+					"why": "Below this length nothing is gullied: soil creeps smooth faster than water cuts."
+				}
+			]
+		},
+		{
+			"name": "folds",
+			"why": "Fold ridges in a collision belt: the Appalachians' zigzags, the Zagros' whalebacks (land/relief/relief.cpp)",
+			"knobs": [
+				{
+					"name": "young_m",
+					"kind": "int",
+					"value": "650",
+					"min": "0",
+					"max": "3000",
+					"unit": "m",
+					"tier": "world",
+					"why": "A fold ridge's height in a young belt."
+				},
+				{
+					"name": "old_m",
+					"kind": "int",
+					"value": "250",
+					"min": "0",
+					"max": "3000",
+					"unit": "m",
+					"tier": "world",
+					"why": "The same in an old, worn belt."
+				},
+				{
+					"name": "steep",
+					"kind": "fix",
+					"value": "30/100",
+					"min": "5/100",
+					"max": "95/100",
+					"unit": "share of a wave",
+					"tier": "world",
+					"why": "Where a ridge's crest sits across its wave: lower, a steep face and a long back slope."
+				}
+			]
+		},
+		{
 			"name": "detail",
 			"why": "The relief between the grid's cells: real land's roughness falls as a power of its wavelength (world.cpp)",
 			"knobs": [
@@ -82,6 +286,16 @@
 					"unit": "exponent",
 					"tier": "world",
 					"why": "How fast roughness grows with wavelength: amplitude ∝ wavelength^slope. Higher, big landforms stand out over small ones."
+				},
+				{
+					"name": "persistence",
+					"kind": "fix",
+					"value": "574/1000",
+					"min": "3/10",
+					"max": "9/10",
+					"unit": "× an octave",
+					"tier": "world",
+					"why": "Each finer octave of the detail noise against the last (2^−slope is real land's): higher, the land is noisier up close."
 				}
 			]
 		}
