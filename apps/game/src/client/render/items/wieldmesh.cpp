@@ -328,7 +328,7 @@ void WieldMeshSceneNode::setExtruded(video::ITexture *texture,
 		material.MaterialTypeParam = 0.5f;
 		material.BackfaceCulling = true;
 		// don't filter low-res textures, makes them look blurry
-		material.forEachTexture([=] (auto &tex) {
+		material.forEachTexture([=, this] (auto &tex) {
 			video::ITexture *t = tex.Texture;
 			if (!t)
 				return;

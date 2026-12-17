@@ -14,7 +14,9 @@ endif()
 get_filename_component(REPO_DIR "${CMAKE_SOURCE_DIR}/../.." ABSOLUTE)
 set(PROJECT_NAME_CAPITALIZED "Terraverse")
 
-set(CMAKE_CXX_STANDARD 17)
+# C++20 everywhere: designated initializers for Opts (STANDARDS.md), which clang-cl refuses below
+# /std:c++20. CMAKE_CXX_STANDARD gives every compiler its own flag (-std=c++20, /std:c++20).
+set(CMAKE_CXX_STANDARD 20)
 
 # Faster rebuilds where the tools are installed: ccache for compiles already
 # done (a branch switched back, a clean build), mold for links in a second.

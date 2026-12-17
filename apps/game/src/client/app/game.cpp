@@ -530,7 +530,7 @@ void Game::shutdown()
 
 	if (server && server->restartForMods())
 		g_game_restart_for_mods = true;
-	auto stop_thread = runInThread([=] {
+	auto stop_thread = runInThread([=, this] {
 		delete server;
 		server = nullptr;
 	}, "ServerStop");
@@ -684,7 +684,7 @@ bool Game::createServer(GameStartData &start_data)
 	}
 #endif
 
-	auto start_thread = runInThread([=] {
+	auto start_thread = runInThread([=, this] {
 		server->start();
 		trace::Marking copied("startup", "Server: media copied to the client's cache"); // Terraverse: perf:boot
 		copyServerClientCache();
