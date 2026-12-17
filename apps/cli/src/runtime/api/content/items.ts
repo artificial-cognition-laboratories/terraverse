@@ -1,5 +1,6 @@
 import { err } from "../../../errors"
 import { arms, type DetonatorRow, type GrenadeRow, type GunRow } from "./arms"
+import { spells, type SpellRow } from "./spells"
 import type { RunningT } from "../../running"
 import { describe } from "./blocks"
 import type { ArtT } from "../art"
@@ -30,6 +31,10 @@ export type ItemRow = {
     readonly gun: GunRow | null
     readonly grenade: GrenadeRow | null
     readonly detonator: DetonatorRow | null
+    /** What it is as a spell (sprint 184): the dig button casts it; null when it isn't one. */
+    readonly spell: SpellRow | null
+    /** An effect worn while it's held (sprint 184): a staff's mist, a blade's embers; null for none. */
+    readonly aura: string | null
 }
 
 /** A part a machine can be made of: its item, its shape, and where its grid's corner is in that shape's axes. */
@@ -68,15 +73,17 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
         const form: unknown = Reflect.get(def, "form") ?? null
         if (form !== null && !(typeof form === "string" && FORMS.includes(form))) throw err("ARGUMENT_INVALID", { detail: `${name}: form is one of ${FORMS.join(", ")}` })
         const armed = arms.item(name, def)
+        const spell = spells.item(name, def)
+        if (spell && (armed.gun || armed.grenade || armed.detonator)) throw err("ARGUMENT_INVALID", { detail: `${name}: an item is a spell or arms, not both` })
         // (a tool of a form is a tool, as are a gun and a detonator)
-        const tool: unknown = Reflect.get(def, "tool") ?? (form !== null || armed.gun !== null || armed.detonator !== null)
+        const tool: unknown = Reflect.get(def, "tool") ?? (form !== null || armed.gun !== null || armed.detonator !== null || spell !== null)
         if (typeof tool !== "boolean") throw err("ARGUMENT_INVALID", { detail: `${name}: tool is true or false` })
         if (form !== null && !tool) throw err("ARGUMENT_INVALID", { detail: `${name}: a ${form} is a tool` })
         // what the hand holds: the thing, or a model of what's too big to hold (a machine's own)
         const held = Reflect.get(def, "held") ?? shape
         const voxels = held === undefined ? null : opts.art.held(held, name)
         const as = placed(voxels)
-        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels, tool: tool, form: form, part: as.part, design: as.design, gun: armed.gun, grenade: armed.grenade, detonator: armed.detonator })
+        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels, tool: tool, form: form, part: as.part, design: as.design, gun: armed.gun, grenade: armed.grenade, detonator: armed.detonator, spell: spell, aura: spells.aura(name, def) })
         const type = Object.freeze({ name: name })
         if (as.part && voxels) parts.set(type, { name: name, shape: opts.shapes.of(shape, `${name}'s shape`), origin: voxels.origin })
         return type

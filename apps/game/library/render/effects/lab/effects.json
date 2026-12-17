@@ -1,0 +1,109 @@
+{
+	"effects": [
+		{
+			"name": "fireball",
+			"life": 1,
+			"loop": true,
+			"emitters": [
+				{
+					"shape": "sphere", "radius": 0.25, "rate": 2500,
+					"speed": [0.2, 0.8], "life": [0.25, 0.6], "size": [0.08, 0.16],
+					"grow": [[0, 1], [0.6, 0.7], [1, 0]],
+					"colour": [[0, "#fff4d0"], [0.25, "#ffb02e"], [0.6, "#e0400f"], [1, "#3a0a04"]],
+					"emission": [[0, 2.5], [0.5, 1.2], [1, 0]],
+					"blend": "glow",
+					"forces": { "gravity": -2.5, "drag": 1.5, "churn": 6, "churnSize": 0.4 }
+				},
+				{
+					"shape": "sphere", "radius": 0.3, "rate": 120,
+					"speed": [0.2, 0.5], "along": 1.4, "life": [1.2, 2.2], "size": [0.05, 0.09],
+					"grow": [[0, 0], [0.25, 0], [0.5, 0.8], [1, 1.6]],
+					"colour": [[0, "#3a332e"], [1, "#151312"]],
+					"emission": 0,
+					"blend": "solid",
+					"forces": { "gravity": -1.2, "drag": 0.8, "churn": 3, "churnSize": 0.8 }
+				}
+			]
+		},
+		{
+			"name": "frost-nova",
+			"life": 0.3,
+			"emitters": [
+				{
+					"shape": "ring", "radius": 0.4, "burst": 6000,
+					"speed": [6, 9], "along": 0.4, "life": [0.6, 1.1], "size": [0.05, 0.12],
+					"grow": [[0, 1], [0.7, 0.8], [1, 0]],
+					"colour": [[0, "#ffffff"], [0.3, "#9fe6ff"], [1, "#2a6dd8"]],
+					"emission": [[0, 2], [0.4, 0.8], [1, 0]],
+					"blend": "glow",
+					"forces": { "drag": 3, "churn": 2, "churnSize": 0.6 }
+				},
+				{
+					"shape": "disc", "radius": 3.5, "rate": 4000, "until": 0.3,
+					"speed": [0, 0.3], "along": 1.5, "life": [1.5, 3], "size": [0.08, 0.2],
+					"colour": [[0, "#e8f8ff"], [1, "#b4dcf0"]],
+					"emission": [[0, 0.6], [1, 0]],
+					"blend": "solid",
+					"forces": { "gravity": 6 },
+					"collide": "settle"
+				}
+			]
+		},
+		{
+			"name": "sparks",
+			"life": 0.1,
+			"emitters": [
+				{
+					"shape": "cone", "angle": 60, "burst": 1500,
+					"speed": [3, 11], "life": [0.6, 1.6], "size": [0.03, 0.06],
+					"grow": [[0, 1], [1, 0.3]],
+					"colour": [[0, "#fff8e0"], [0.4, "#ffc040"], [1, "#a02808"]],
+					"emission": [[0, 4], [1, 0.3]],
+					"blend": "glow",
+					"forces": { "gravity": 9.8, "drag": 0.4 },
+					"collide": "bounce", "bounce": 0.45
+				}
+			]
+		},
+		{
+			"name": "arcane-orb",
+			"life": 1,
+			"loop": true,
+			"emitters": [
+				{
+					"shape": "shell", "radius": 1.4, "rate": 3000,
+					"speed": 0, "life": [0.6, 1.0], "size": [0.04, 0.08],
+					"grow": [[0, 0], [0.2, 1], [1, 0.2]],
+					"colour": [[0, "#f0d8ff"], [0.5, "#a64dff"], [1, "#3a0a8c"]],
+					"emission": [[0, 0.3], [0.5, 1.2], [1, 0.6]],
+					"blend": "glow",
+					"forces": { "pull": 8, "swirl": 3, "churn": 1, "churnSize": 0.3 }
+				},
+				{
+					"shape": "sphere", "radius": 0.15, "rate": 600,
+					"speed": [0, 0.2], "life": [0.2, 0.4], "size": [0.1, 0.18],
+					"grow": [[0, 1], [1, 0]],
+					"colour": "#e8c8ff",
+					"emission": 2,
+					"blend": "glow"
+				}
+			]
+		},
+		{
+			"name": "shield",
+			"life": 1,
+			"loop": true,
+			"emitters": [
+				{
+					"shape": "shell", "radius": 1.8, "rate": 6000,
+					"speed": 0, "life": [0.4, 0.8], "size": [0.1, 0.14],
+					"grow": [[0, 0], [0.3, 1], [0.7, 1], [1, 0]],
+					"colour": [[0, "#c0f0ff"], [1, "#3090d0"]],
+					"emission": [[0, 0.1], [0.5, 0.4], [1, 0.1]],
+					"blend": "glow",
+					"forces": { "swirl": 0.6 }
+				}
+			]
+		}
+	]
+}

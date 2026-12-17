@@ -280,6 +280,12 @@ void Client::handleCommand_Hit(NetworkPacket *pkt)
 	m_hits.push_back(breaking::wire::read(*pkt));
 }
 
+// Terraverse: an effect defined, played, moved or stopped (sprint 183)
+void Client::handleCommand_Effect(NetworkPacket *pkt)
+{
+	m_effects.push_back(effects_wire::read(*pkt));
+}
+
 void Client::handleCommand_Unmade(NetworkPacket *pkt)
 {
 	v3s16 p;

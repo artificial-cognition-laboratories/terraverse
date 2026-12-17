@@ -32,6 +32,7 @@
     "dev:terragen": "bun scripts/dev.ts --lab terragen",
     "dev:floragen": "bun scripts/dev.ts --lab floragen",
     "dev:faunagen": "bun scripts/dev.ts --lab faunagen",
+    "dev:effects": "bun scripts/dev.ts --lab effects",
     "gen:tuning": "bun scripts/gen/tuning.ts",
     "gen:errors": "bun scripts/gen/errors.ts",
     "check:tuning": "bun scripts/gen/tuning.ts --check",

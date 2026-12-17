@@ -955,6 +955,8 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		{ TF_ZONE("Server: players"); terraStepPlayers(this, dtime); }
 		if (m_terra->creatures) { TF_ZONE("Server: creatures"); m_terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
 		if (m_terra->arms) { TF_ZONE("Server: arms"); m_terra->arms->guns.step(); } // reloads done, ammunition shown (sprint 154)
+		if (m_terra->magic) { TF_ZONE("Server: magic"); m_terra->magic->step(dtime); } // bolts flying (sprint 184)
+		if (m_terra->auras) { TF_ZONE("Server: auras"); m_terra->auras->step(); } // what's held, worn (sprint 184)
 		{ TF_ZONE("Server: matter"); terraStepMatter(this, dtime); }
 		// Terraverse: the shore's smoothed ground holds water as a fill (sprint 81; sprint
 		// 119: was tf_world's on_generated)

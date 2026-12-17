@@ -14,6 +14,7 @@
 #include "src/client/views/game/plants/view.h"
 #include "src/client/views/game/sward/view.h"
 #include "src/client/world/breaking/view.h"
+#include "src/client/world/effects/view.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/client/views/game/sky/particles.h"
 #include "src/client/views/game/sky/sky.h"
@@ -47,6 +48,7 @@ WorldView::WorldView(Opts o) :
 	m_draw(o.draw),
 	m_inspectors(o.inspectors),
 	m_daylight(o.daylight),
+	m_effect_lights(o.effect_lights),
 	m_clouds(make_irr<Clouds>(o.engine.get_scene_manager(), &o.shaders, -1, myrand())),
 	m_sky(make_irr<Sky>(-1, &o.engine, &o.textures, &o.shaders)),
 	m_bounce({ /*ndef*/ *o.client.ndef() })
@@ -76,6 +78,9 @@ WorldView::~WorldView()
 	if (m_breaking)
 		m_breaking->remove();
 	m_breaking.reset();
+	if (m_effects)
+		m_effects->remove();
+	m_effects.reset();
 	m_sky.reset();
 }
 
@@ -304,6 +309,11 @@ void WorldView::step(float dtime, const Frame &frame)
 		m_breaking = make_irr<breaking::View>(breaking::View::Opts{ /*smgr*/ m_engine.get_scene_manager(),
 				/*textures*/ &m_textures, /*ndef*/ m_client.ndef() });
 	m_breaking->update(m_client.takeHits(), map, m_camera.getOffset(), m_client.getEnv().getDayNightRatio(), dtime);
+	// Terraverse: effects made of voxels, as the server plays them (sprint 183)
+	if (!m_effects)
+		m_effects = make_irr<effects_view::View>(effects_view::View::Opts{ .smgr = m_engine.get_scene_manager(),
+				.shaders = &m_shaders, .ndef = m_client.ndef(), .env = m_client.getEnv(), .lights = m_effect_lights });
+	m_effects->update(m_client.takeEffects(), map, m_camera.getOffset(), m_camera.getPosition() / BS, dtime);
 	if (m_far) {
 		std::optional<float> fog_limit;
 		if (m_sky->getFogDistance() >= 0)

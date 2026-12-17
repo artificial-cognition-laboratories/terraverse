@@ -1,0 +1,18 @@
+{
+	"namespace": "effects",
+	"BAD_DEF": {
+		"code": "TERRA-EFFECTS-001",
+		"title": "An effect couldn't be read",
+		"description": "An effect is declared as data: its emitters, their shapes, forces and curves. This one has a field it can't have, is missing one it needs, or holds a value out of range, so it isn't played.",
+		"source": "mod",
+		"severity": "recovered",
+		"expected": true
+	},
+	"NO_EFFECT_FILE": {
+		"code": "TERRA-EFFECTS-002",
+		"title": "A file of effects couldn't be read",
+		"description": "Effects are kept as a JSON file of definitions. This one couldn't be opened or written.",
+		"source": "file",
+		"severity": "recovered"
+	}
+}

@@ -11,6 +11,9 @@
 #include "src/server/game/fell/fell.h"
 #include "src/server/game/harvest/harvest.h"
 #include "src/server/game/creatures/creatures.h"
+#include "src/server/game/effects/auras.h"
+#include "src/server/game/effects/played.h"
+#include "src/server/game/magic/magic.h"
 #include "src/server/game/field/field.h"
 #include "src/server/game/forms/forms.h"
 #include "library/universe/matter/matter/matter.h"
@@ -50,6 +53,9 @@ struct ServerTerra
 	std::unique_ptr<breaking::Hits> hits; // what strikes take, told to who's near (sprint 155): before what strikes
 	std::unique_ptr<fell::Fell> fell; // chopping trees down (sprint 152): after cuts, whose logs it lays
 	std::unique_ptr<arms::Arms> arms; // guns, grenades, charges (sprint 154): booted once the mods have declared theirs
+	std::unique_ptr<effects_played::Played> effects; // the mods' effects, played to players near (sprint 183)
+	std::unique_ptr<effects_played::Auras> auras;    // items' effects worn while held (sprint 184)
+	std::unique_ptr<magic::Magic> magic;             // spells on items, cast (sprint 184): after effects, which they play
 	std::unique_ptr<creatures::Creatures> creatures; // the mods' creature species and their eggs (sprint 177): the same
 	std::vector<std::unique_ptr<terragen::World>> worlds; // by body
 	std::unique_ptr<matter::Matter> matter;

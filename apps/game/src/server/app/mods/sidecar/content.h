@@ -3,6 +3,7 @@
 #pragma once
 
 #include "src/shared/game/arms/kinds.h"
+#include "src/shared/game/magic/spell.h"
 #include "library/universe/form/voxels/voxels.h"
 #include "src/server/world/run/machines/workshop/design.h"
 #include "src/shared/game/items/part.h"
@@ -48,6 +49,8 @@ struct Content {
 		std::optional<arms::Gun> gun;             // what it is as arms (sprint 154)
 		std::optional<arms::Grenade> grenade;
 		std::optional<arms::Detonator> detonator;
+		std::optional<magic::Spell> spell;        // what casting it does (sprint 184)
+		std::optional<std::string> aura;          // an effect worn while it's held
 	};
 	struct Media {
 		std::string name, path;
@@ -67,6 +70,12 @@ struct Content {
 		std::string name, json;
 	};
 	std::vector<Creature> creatures;
+	// An effect made of voxels (sprint 183): its name ("magic:frost_nova") and its definition as JSON, read by
+	// library/render/effects when the world takes it
+	struct Effect {
+		std::string name, json;
+	};
+	std::vector<Effect> effects;
 };
 
 namespace content {

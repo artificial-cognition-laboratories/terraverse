@@ -16,6 +16,7 @@
 #include "src/client/views/game/field/hands.h" // Terraverse
 #include "src/client/world/tools/modes.h"
 #include "src/client/world/arms/firing.h"
+#include "src/client/world/magic/casting.h"
 #include "src/client/world/session/client.h"
 #include "src/client/app/clientevent.h"
 #include "src/client/render/renderingengine.h"
@@ -346,6 +347,7 @@ private:
 	std::unique_ptr<dig::Digging> m_digging; // Terraverse: the shovel (sprint 124)
 	std::unique_ptr<field::Hands> m_field; // Terraverse: the quarter grid's plants broken and sown (sprint 171)
 	std::unique_ptr<arms::Firing> m_firing;  // Terraverse: guns, grenades, detonators (sprint 154)
+	std::unique_ptr<magic::Casting> m_casting; // Terraverse: spells (sprint 184)
 	std::unique_ptr<cut::Cutting> m_cutting; // Terraverse: what a dig would peel off, and where a member goes (sprint 123)
 	std::unique_ptr<tools::Modes> m_modes; // Terraverse: the held tool's mode, by Alt (sprint 165)
 	std::unique_ptr<cut::Chopping> m_chopping; // Terraverse: an axe dug at a standing tree chops it (sprint 152)

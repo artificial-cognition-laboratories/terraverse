@@ -25,6 +25,10 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/defs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/forms/forms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/arms.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/effects/auras.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/effects/played.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/magic/magic.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/magic/reach.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/blasts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/charges.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/detonators.cpp

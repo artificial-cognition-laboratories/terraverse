@@ -10,6 +10,7 @@
 
 class Camera;
 class DaylightUniforms;
+class EffectLightUniforms;
 class Client;
 class Clouds;
 class IWritableShaderSource;
@@ -19,6 +20,7 @@ class Sky;
 struct ClientEvent;
 struct MapDrawControl;
 namespace breaking { class View; }
+namespace effects_view { class View; }
 namespace far { class View; }
 namespace liquids { class Layer; }
 namespace plants { class View; }
@@ -52,6 +54,8 @@ public:
 		shell::Inspectors *inspectors;
 		// What every world shader's lit by: set each frame from the planet's sky
 		DaylightUniforms &daylight;
+		// What effects light the world by: set each frame from what's playing (sprint 183)
+		EffectLightUniforms &effect_lights;
 	};
 	explicit WorldView(Opts o);
 	~WorldView();
@@ -106,6 +110,7 @@ private:
 	MapDrawControl &m_draw;
 	shell::Inspectors *m_inspectors;
 	DaylightUniforms &m_daylight;
+	EffectLightUniforms &m_effect_lights;
 
 	irr_ptr<Clouds> m_clouds;
 	irr_ptr<Sky> m_sky;
@@ -116,6 +121,7 @@ private:
 	irr_ptr<plants::View> m_plants;    // trees' crowns, drawn on their own (sprint 130)
 	irr_ptr<sward::View> m_grass;      // the ground's grass, as tufts (sprint 170): after m_plants, whose catalogue it draws from
 	irr_ptr<breaking::View> m_breaking; // what strikes knock off, thrown as chips (sprint 155)
+	irr_ptr<effects_view::View> m_effects; // effects made of voxels the server plays (sprint 183)
 	int m_far_body = 0;                // the atlas body the far view draws
 
 	float m_fog_range = 0;

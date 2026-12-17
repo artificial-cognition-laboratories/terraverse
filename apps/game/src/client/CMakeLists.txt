@@ -35,6 +35,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/factory.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/plain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/gputime/gputime.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/effects/draw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/effects/lights.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/stereo/sidebyside.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/stereo/stereo.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/secondstage.cpp
@@ -123,6 +125,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/breaking/chips.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/breaking/looks.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/breaking/view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/effects/view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/magic/casting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/decoder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/holding.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/field.cpp

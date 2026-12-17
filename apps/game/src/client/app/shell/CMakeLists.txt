@@ -50,6 +50,8 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/menu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/bodies.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/lab.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/effects/effects_lab.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/effects/stage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/terragen.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/floragen.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/verbs.cpp

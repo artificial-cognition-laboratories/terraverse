@@ -509,6 +509,7 @@ add_subdirectory(${GAME_DIR}/src/server/world/run/machines/workshop ${CMAKE_CURR
 add_subdirectory(${GAME_DIR}/library/universe/entities/figure ${CMAKE_CURRENT_BINARY_DIR}/figure)
 add_subdirectory(${GAME_DIR}/library/universe/entities/fauna/faunagen ${CMAKE_CURRENT_BINARY_DIR}/fauna)
 add_subdirectory(${GAME_DIR}/library/render/sound ${CMAKE_CURRENT_BINARY_DIR}/sound)
+add_subdirectory(${GAME_DIR}/library/render/effects ${CMAKE_CURRENT_BINARY_DIR}/effects)
 add_subdirectory(${GAME_DIR}/library/universe/form/voxels ${CMAKE_CURRENT_BINARY_DIR}/voxels)
 add_subdirectory(${GAME_DIR}/library/universe/entities/movement ${CMAKE_CURRENT_BINARY_DIR}/movement)
 add_subdirectory(${GAME_DIR}/library/universe/physics ${CMAKE_CURRENT_BINARY_DIR}/physics)
@@ -579,6 +580,7 @@ set(independent_SRCS
 	shared/game/arms/ballistics.cpp
 	shared/game/arms/blast.cpp
 	shared/game/breaking/hit.cpp
+	shared/game/effects/wire.cpp
 	shared/game/crops/crops.cpp
 	shared/game/species/species.cpp
 	shared/game/creatures/specimen.cpp
@@ -892,6 +894,7 @@ if(BUILD_CLIENT)
 		figure
 		fauna
 		sound
+		effects
 		voxels
 		trace
 		${ZSTD_LIBRARY}

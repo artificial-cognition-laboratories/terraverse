@@ -1,0 +1,99 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#pragma once
+
+#include "library/platform/base/irr_v3d.h"
+#include "src/shared/game/magic/spell.h"
+#include <json/json.h>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+class PlayerSAO;
+class RemotePlayer;
+class Server;
+namespace effects_played { class Played; }
+
+namespace magic {
+
+/*
+	Spells in the world (sprint 184; the client's half is client/world/magic): an item's spell cast by its holder
+	("magic.cast", with their aim), at most once each cooldown. A nova and a slam land at once about the caster; a
+	bolt flies, stepped here, till it strikes a block or a body or goes its range, and lands there. Where one lands,
+	what it reaches is brought to its temperature (the world's matter does the rest: water freezes, wood catches),
+	and each body in reach, not the caster, is harmed and thrown. What's seen is the effects it names, played to
+	everyone near (effects_played). Positions in nodes.
+
+	The server thread.
+*/
+class Magic
+{
+public:
+	struct Opts
+	{
+		Server *server;
+		effects_played::Played &played;
+		std::map<std::string, Spell> spells; // by item
+	};
+	// Throws BaseException for a spell naming an effect no mod declared.
+	static std::unique_ptr<Magic> boot(Opts o);
+
+	// A UI event: true if it was magic's.
+	bool answer(PlayerSAO &who, const std::string &name, const Json::Value &payload);
+	// Bolts on by `dtime`.
+	void step(float dtime);
+	// Every spell, for the client: UI value "magic".
+	void tell(RemotePlayer *player) const;
+	// `item`'s spell landing at `at`, going `dir`, cast by no one: what it does there (a check's probe asks).
+	// False if it isn't a spell.
+	bool strike(const std::string &item, v3f at, v3f dir);
+	// `item`'s spell cast by no one standing at `feet`, their eye at `eye`, aiming `aim`: as a player would (a check's
+	// probe asks). False if it isn't a spell.
+	bool cast(const std::string &item, v3f feet, v3f eye, v3f aim);
+	// Bolts in flight and what's put off: none once every cast has landed.
+	size_t busy() const { return m_bolts.size() + m_later.size(); }
+	const std::map<std::string, Spell> &spells() const { return o.spells; }
+
+private:
+	explicit Magic(Opts o) : o(std::move(o)) {}
+	void cast(PlayerSAO &who, v3f aim);
+	// What casting `s` does, from someone at `feet` looking from `eye` along `aim`.
+	void fire(const Spell &s, v3f feet, v3f eye, v3f aim, u16 caster);
+	// A bolt (or a fall) let fly from `from` along `dir`.
+	void loose(const Spell &s, v3f from, v3f dir, u16 caster);
+	// Lightning from `from`: the body nearest the aim, then each next within reach.
+	void chain(const Spell &s, v3f from, v3f aim, u16 caster);
+	// One arc of it, its effect stretched from `from` to `to`.
+	void arc(const Spell &s, v3f from, v3f to);
+	// It lands at `at`, going `dir`: what it reaches is heated or chilled, hurt and thrown.
+	void land(const Spell &s, v3f at, v3f dir, u16 caster);
+
+	struct Bolt
+	{
+		const Spell *spell;
+		v3f at, dir;
+		float flown = 0; // m
+		u16 caster;
+		float speed;     // m/s
+		uint32_t effect;
+	};
+	// What's put off: a line's nova, a storm's fall
+	struct Later
+	{
+		double when;
+		const Spell *spell;
+		v3f at, dir;
+		u16 caster;
+		enum class What { Line, Fall } what;
+	};
+
+	Opts o;
+	std::map<std::string, double> m_ready; // by player: the time each may cast again
+	std::vector<Bolt> m_bolts;
+	std::vector<Later> m_later;
+	double m_now = 0;
+};
+
+} // namespace magic

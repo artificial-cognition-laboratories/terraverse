@@ -46,6 +46,50 @@ declare global {
         grenade?: GrenadeDef
         /** A detonator: the dig button sets off every charge its holder placed within `range` m. A tool. */
         detonator?: { range: number }
+        /** A spell: the dig button casts it, at most once each `cooldown`. A tool. */
+        spell?: SpellDef
+        /** An effect (content.effects) worn at the hand while it's held: a staff's mist, a blade's embers. Loop it. */
+        aura?: string
+    }
+
+    /**
+     * A spell (sprint 184): what casting it does, run by the engine. It plays an effect (content.effects), and
+     * what it reaches it heats or chills toward `temperature`, harms, and pushes: the world's matter does the rest
+     * (water freezes, wood catches).
+     */
+    interface SpellDef {
+        /** "nova": all round the caster. "slam": a half circle before them, on the ground. "bolt": flies where
+         * they aim, at `speed`, till it strikes something, and lands there as a nova of its own. "chain": lightning,
+         * at the body nearest their aim, then jumping `count` times to the next within `reach`; its effect played
+         * along each arc, its length the arc's. "line": `count` novas marching from them along their aim, one each
+         * `every` s. "fall": a bolt dropped from `height` over where they aim: a meteor. "storm": `count` falls,
+         * one each `every` s, spread `spread` round where they aim. */
+        kind: "nova" | "slam" | "bolt" | "chain" | "line" | "fall" | "storm"
+        /** Played where it's cast (a bolt's: as it flies, following it). */
+        effect: string
+        /** A bolt's: played where it lands. */
+        impact?: string
+        /** m: how far a nova or slam reaches, a bolt's landing reaches, a chain's each jump. */
+        reach: number
+        /** m it flies or is aimed at most (default 60); a bolt's m/s (default 30). */
+        range?: number
+        speed?: number
+        /** K: blocks reached are brought this hot (a fire's ~1200), or this cold (a frost's ~250). Left out: neither. */
+        temperature?: number
+        /** Health taken from each creature or player reached (not the caster). Default 0. */
+        harm?: number
+        /** m/s what's reached is thrown away from where it landed. Default 0. */
+        push?: number
+        /** s before it can be cast again. */
+        cooldown: number
+        /** A chain's jumps, a line's novas, a storm's falls. Default 1. */
+        count?: number
+        /** s between each of a line's or storm's. Default 0.1. */
+        every?: number
+        /** m round where it's aimed a storm's falls land. Default 0. */
+        spread?: number
+        /** m over where it's aimed a fall starts. Default 30. */
+        height?: number
     }
 
     /** A shot: a mass at a speed, slowed by the air and pulled down. What's left of its energy when it hits is the harm it does. */
@@ -72,6 +116,8 @@ declare global {
         magazine: number
         /** Seconds to load it. */
         reload: number
+        /** Effects (content.effects) played in place of its plain flash and spark: at the muzzle as it fires, and where each shot lands. */
+        effects?: { muzzle?: string; impact?: string }
     }
 
     interface GrenadeDef {
@@ -231,7 +277,71 @@ declare global {
         create(name: OwnName, def: CreatureDef): CreatureType
     }
 
+    /**
+     * An effect made of voxels (sprint 183), as the effects lab writes one (`bun dev:effects`): its emitters, each
+     * throwing voxels from a shape, pushed by forces and changed over their lives by curves. Lengths m, times s.
+     * The engine reads it when the world starts, refusing what's wrong and saying where.
+     */
+    interface EffectDef {
+        /** s it emits for. Default 1. */
+        life?: number
+        /** Emits again from the start till it's stopped. */
+        loop?: boolean
+        /** The light it gives what's round it: `radius` m, its brightness over its life (each time round), fading over `fade` s once it stops (default 0.25). */
+        light?: { colour: string; radius: number; intensity?: EffectCurve; fade?: number }
+        emitters: EffectEmitter[]
+    }
+
+    /** A number held over a voxel's life, or [[at 0–1, value], ...]. */
+    type EffectCurve = number | readonly (readonly [number, number])[]
+
+    interface EffectEmitter {
+        /** "bolt": lightning, a jagged forking line `length` along the way (a chain's: to what it struck), wandering `radius` from straight, made again each `flicker` s (default 0.08). */
+        shape?: "point" | "sphere" | "shell" | "ring" | "disc" | "cone" | "line" | "bolt"
+        radius?: number
+        /** The radius it's grown to by the time it stops emitting: a shockwave's ring. */
+        sweep?: number
+        flicker?: number
+        /** A cone's half opening, degrees. */
+        angle?: number
+        length?: number
+        /** Voxels a second while it emits, and all at once as it starts. One of them at least. */
+        rate?: number
+        burst?: number
+        /** s into the effect it starts and stops emitting. */
+        from?: number
+        until?: number
+        /** m/s out of its shape: a number, or [least, most]. */
+        speed?: number | readonly [number, number]
+        /** m/s along the effect's way, and the share of the effect's own motion each is thrown with. */
+        along?: number
+        inherit?: number
+        life?: number | readonly [number, number]
+        size?: number | readonly [number, number]
+        /** Its size over its life, a share of its birth size. */
+        grow?: EffectCurve
+        /** "#rrggbb", or [[at, "#rrggbb"], ...]. */
+        colour?: string | readonly (readonly [number, string])[]
+        /** Light it gives: 0 lit by the world only. */
+        emission?: EffectCurve
+        /** "glow": light over what's behind; "solid": a lit cube. */
+        blend?: "glow" | "solid"
+        forces?: { gravity?: number; drag?: number; churn?: number; churnSize?: number; swirl?: number; pull?: number }
+        collide?: "none" | "bounce" | "settle"
+        bounce?: number
+    }
+
+    interface EffectType {
+        readonly name: string
+    }
+
+    interface Effects {
+        /** Declare an effect. Load only. Throws NAME_TAKEN, NAME_NOT_YOURS, CONTENT_SEALED. */
+        create(name: OwnName, def: EffectDef): EffectType
+    }
+
     interface ContentApi {
+        readonly effects: Effects
         readonly blocks: Blocks
         readonly items: Items
         readonly parts: Parts

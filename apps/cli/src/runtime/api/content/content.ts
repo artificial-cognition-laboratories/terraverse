@@ -11,6 +11,7 @@ import { Machines } from "./machines"
 import { Parts } from "./parts"
 import { Plants, type PlantRow } from "./plants"
 import { Creatures, type CreatureRow } from "./creatures"
+import { Effects, type EffectRow } from "./effects"
 import { Media, type MediaFile } from "./media"
 
 /** What the engine is sent once every mod has loaded. */
@@ -20,6 +21,7 @@ export type ContentTable = {
     readonly media: readonly MediaFile[]
     readonly plants: readonly PlantRow[]
     readonly creatures: readonly CreatureRow[]
+    readonly effects: readonly EffectRow[]
 }
 
 /**
@@ -41,6 +43,7 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
     const machines = Machines({ items: items, shapes: shapes })
     const plants = Plants({ running: opts.running })
     const creatures = Creatures({ running: opts.running })
+    const effects = Effects({ running: opts.running })
 
     const api = Object.freeze({
         blocks: Object.freeze({
@@ -57,6 +60,7 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
         machines: Object.freeze({ create: machines.create }),
         plants: Object.freeze({ create: plants.create }),
         creatures: Object.freeze({ create: creatures.create }),
+        effects: Object.freeze({ create: effects.create }),
         get substances() { return checks.unwired("content.substances") },
         get mixtures() { return checks.unwired("content.mixtures") },
         get reactions() { return checks.unwired("content.reactions") },
@@ -64,7 +68,7 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
     })
 
     function seal(): ContentTable {
-        const table = { blocks: blocks.seal(), items: items.seal(), media: media.list(), plants: plants.seal(), creatures: creatures.seal() }
+        const table = { blocks: blocks.seal(), items: items.seal(), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal() }
         store.seal()
         return table
     }

@@ -3,6 +3,7 @@
 #include "src/server/app/mods/sidecar/msgpack.h"
 #include "src/server/app/mods/sidecar/ops.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
+#include <algorithm>
 #include <cmath>
 #include <sstream>
 
@@ -17,6 +18,8 @@ workshop::Design designOf(const std::string &item, const mp::Value &v);
 arms::Gun gunOf(const mp::Value &v);
 arms::Grenade grenadeOf(const mp::Value &v);
 arms::Shot shotOf(const mp::Value &v);
+magic::Spell spellOf(const std::string &item, const mp::Value &v);
+std::optional<std::string> nameOr(const mp::Value &v);
 std::string described(const Content::Item &i);
 } // namespace
 
@@ -58,6 +61,9 @@ Content read(const mp::Value &p)
 				item.grenade = grenadeOf(i.at("grenade"));
 			if (!i.at("detonator").isNil())
 				item.detonator = arms::Detonator{ (float)i.at("detonator").at("range").asNumber() };
+			if (!i.at("spell").isNil())
+				item.spell = spellOf(item.name, i.at("spell"));
+			item.aura = nameOr(i.at("aura"));
 			content.items.push_back(std::move(item));
 		}
 		for (const mp::Value &m : p.at("media").asArray())
@@ -66,6 +72,8 @@ Content read(const mp::Value &p)
 			content.plants.push_back({ s.at("name").asString(), s.at("json").asString() });
 		for (const mp::Value &s : p.at("creatures").asArray())
 			content.creatures.push_back({ s.at("name").asString(), s.at("json").asString() });
+		for (const mp::Value &s : p.at("effects").asArray())
+			content.effects.push_back({ s.at("name").asString(), s.at("json").asString() });
 	} catch (const mp::Error &e) {
 		throw Error(std::string("its content isn't what the engine reads: ") + e.what());
 	}
@@ -88,6 +96,8 @@ std::string fingerprint(const Content &content)
 	for (const auto &s : content.plants)
 		out += s.name + '\n' + s.json + '\n';
 	for (const auto &s : content.creatures)
+		out += s.name + '\n' + s.json + '\n';
+	for (const auto &s : content.effects)
 		out += s.name + '\n' + s.json + '\n';
 	return out;
 }
@@ -206,7 +216,42 @@ arms::Shot shotOf(const mp::Value &v)
 arms::Gun gunOf(const mp::Value &v)
 {
 	return { v.at("round").asString(), shotOf(v.at("shot")), (float)v.at("rate").asNumber(), v.at("auto").asBool(),
-		(u16)v.at("pellets").asInt(), (float)v.at("spread").asNumber(), (u16)v.at("magazine").asInt(), (float)v.at("reload").asNumber() };
+		(u16)v.at("pellets").asInt(), (float)v.at("spread").asNumber(), (u16)v.at("magazine").asInt(), (float)v.at("reload").asNumber(),
+		nameOr(v.at("effects").at("muzzle")), nameOr(v.at("effects").at("impact")) };
+}
+
+std::optional<std::string> nameOr(const mp::Value &v)
+{
+	return v.isNil() ? std::nullopt : std::optional(v.asString());
+}
+
+// A spell as terra sends it (SpellRow), its kind by name
+magic::Spell spellOf(const std::string &item, const mp::Value &v)
+{
+	constexpr std::pair<magic::Kind, const char *> KINDS[] = { { magic::Kind::Nova, "nova" }, { magic::Kind::Slam, "slam" },
+		{ magic::Kind::Bolt, "bolt" }, { magic::Kind::Chain, "chain" }, { magic::Kind::Line, "line" },
+		{ magic::Kind::Fall, "fall" }, { magic::Kind::Storm, "storm" } };
+	const std::string kind = v.at("kind").asString();
+	const auto *k = std::find_if(std::begin(KINDS), std::end(KINDS), [&](const auto &row) { return kind == row.second; });
+	if (k == std::end(KINDS))
+		throw Error(item + ": a spell of no kind \"" + kind + "\"");
+	magic::Spell s;
+	s.kind = k->first;
+	s.effect = v.at("effect").asString();
+	s.impact = nameOr(v.at("impact"));
+	s.reach = (float)v.at("reach").asNumber();
+	s.range = (float)v.at("range").asNumber();
+	s.speed = (float)v.at("speed").asNumber();
+	if (!v.at("temperature").isNil())
+		s.temperature = (float)v.at("temperature").asNumber();
+	s.harm = (float)v.at("harm").asNumber();
+	s.push = (float)v.at("push").asNumber();
+	s.cooldown = (float)v.at("cooldown").asNumber();
+	s.count = (int)v.at("count").asInt();
+	s.every = (float)v.at("every").asNumber();
+	s.spread = (float)v.at("spread").asNumber();
+	s.height = (float)v.at("height").asNumber();
+	return s;
 }
 
 arms::Grenade grenadeOf(const mp::Value &v)
@@ -247,6 +292,15 @@ std::string described(const Content::Item &i)
 	}
 	if (i.detonator)
 		os << i.detonator->range << '\n';
+	if (i.gun)
+		os << i.gun->muzzle_effect.value_or("") << ' ' << i.gun->impact_effect.value_or("") << '\n';
+	if (i.spell)
+		os << int(i.spell->kind) << ' ' << i.spell->effect << ' ' << i.spell->impact.value_or("") << ' ' << i.spell->reach << ' '
+		   << i.spell->range << ' ' << i.spell->speed << ' ' << i.spell->temperature.value_or(-1) << ' ' << i.spell->harm << ' '
+		   << i.spell->push << ' ' << i.spell->cooldown << ' ' << i.spell->count << ' ' << i.spell->every << ' '
+		   << i.spell->spread << ' ' << i.spell->height << '\n';
+	if (i.aura)
+		os << "aura " << *i.aura << '\n';
 	if (i.design) {
 		for (const auto &p : i.design->parts) {
 			os << p.item << ' ';

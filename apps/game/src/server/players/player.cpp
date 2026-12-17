@@ -249,6 +249,10 @@ void terraJoinPlayer(Server *server, PlayerSAO *sao)
 	server->terra().fell->chops.tell(server, player); // what fells a tree
 	if (server->terra().arms)
 		server->terra().arms->guns.tell(player); // every gun, grenade and detonator
+	if (server->terra().effects)
+		server->terra().effects->joined(player->getPeerId()); // told no effect yet (sprint 183)
+	if (server->terra().magic)
+		server->terra().magic->tell(player); // every spell
 
 	// the wiki (key G), where the world's rules allow it (tf_wiki in world.mt, chosen on
 	// the create screen's Rules); a world from before the rule keeps it
@@ -373,6 +377,8 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 		return true;
 	}
 	if (server->terra().arms && server->terra().arms->requests.answer(*sao, name, payload)) // guns, grenades (sprint 154)
+		return true;
+	if (server->terra().magic && server->terra().magic->answer(*sao, name, payload)) // spells (sprint 184)
 		return true;
 	if (name == "cut.place") {
 		server->terra().cuts->place(server, sao, payload);

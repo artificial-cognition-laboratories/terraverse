@@ -27,6 +27,10 @@ void item(Server *server, const sidecar::Content::Item &i);
 parts::Part part(Server *server, const sidecar::Content::Item &i);
 // What the mods declared as arms (sprint 154): their guns, grenades and detonators by name, their charges by content.
 arms::Table armsOf(Server *server, const sidecar::Content &content);
+// What the mods declared as spells (sprint 184), by item.
+std::map<std::string, magic::Spell> spellsOf(const sidecar::Content &content);
+// Their items' auras, by item.
+std::map<std::string, std::string> aurasOf(const sidecar::Content &content);
 
 } // namespace
 
@@ -37,6 +41,9 @@ void registerModContent(Server *server, const sidecar::Content &content)
 	for (const sidecar::Content::Item &i : content.items)
 		item(server, i);
 	server->terra().creatures = creatures::Creatures::boot(server, content.creatures);
+	server->terra().effects = effects_played::Played::boot({ .server = server, .defs = content.effects });
+	server->terra().auras = effects_played::Auras::boot({ .server = server, .played = *server->terra().effects, .auras = aurasOf(content) });
+	server->terra().magic = magic::Magic::boot({ .server = server, .played = *server->terra().effects, .spells = spellsOf(content) });
 	server->terra().arms = arms::Arms::boot({ /*server*/ server, /*table*/ armsOf(server, content), /*world*/ server->getWorldPath() });
 }
 
@@ -124,6 +131,24 @@ arms::Table armsOf(Server *server, const sidecar::Content &content)
 	for (const sidecar::Content::Block &b : content.blocks)
 		if (b.charge)
 			out.charges[server->ndef()->getId(b.name)] = *b.charge;
+	return out;
+}
+
+std::map<std::string, magic::Spell> spellsOf(const sidecar::Content &content)
+{
+	std::map<std::string, magic::Spell> out;
+	for (const sidecar::Content::Item &i : content.items)
+		if (i.spell)
+			out[i.name] = *i.spell;
+	return out;
+}
+
+std::map<std::string, std::string> aurasOf(const sidecar::Content &content)
+{
+	std::map<std::string, std::string> out;
+	for (const sidecar::Content::Item &i : content.items)
+		if (i.aura)
+			out[i.name] = *i.aura;
 	return out;
 }
 

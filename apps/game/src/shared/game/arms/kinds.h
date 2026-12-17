@@ -4,6 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes.h"
+#include <optional>
 #include <string>
 
 /*
@@ -31,6 +32,8 @@ struct Gun
 	float spread;     // degrees each strays at most
 	u16 magazine;     // rounds it holds
 	float reload;     // s to load it
+	// The effects it plays (sprint 184: content.effects' names) in place of its plain flash and spark; none: those
+	std::optional<std::string> muzzle_effect = std::nullopt, impact_effect = std::nullopt;
 };
 
 // A grenade: thrown, it goes off after its fuse, its casing flying as fragments.

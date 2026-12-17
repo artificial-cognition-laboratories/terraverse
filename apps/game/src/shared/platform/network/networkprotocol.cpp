@@ -263,9 +263,11 @@
 	PROTOCOL VERSION 126 (Terraverse)
 		The old 2D minimap removed: TOCLIENT_MINIMAP_MODES (0x62) gone, and an object's properties lose
 		show_on_minimap. Only 126 is accepted on either side.
+	PROTOCOL VERSION 127 (Terraverse)
+		Effects made of voxels (sprint 183): TOCLIENT_EFFECT. Only 127 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 126;
+const u16 LATEST_PROTOCOL_VERSION = 127;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

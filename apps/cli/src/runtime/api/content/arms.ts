@@ -28,6 +28,8 @@ export type GunRow = {
     readonly magazine: number
     /** s to load it again. */
     readonly reload: number
+    /** The effects it plays in place of its plain flash and spark (sprint 184): each an effect's name, or null. */
+    readonly effects: { readonly muzzle: string | null; readonly impact: string | null }
 }
 
 /** A grenade: thrown, it goes off after its fuse. */
@@ -92,8 +94,22 @@ function gunOf(name: string, v: unknown): GunRow {
         spread: atLeast(name, "gun.spread", Reflect.get(gun, "spread") ?? 0, 0, 45),
         magazine: whole(name, "gun.magazine", Reflect.get(gun, "magazine")),
         reload: atLeast(name, "gun.reload", Reflect.get(gun, "reload"), 0, 60),
+        effects: gunEffects(name, Reflect.get(gun, "effects")),
     }
 }
+
+function gunEffects(name: string, v: unknown): GunRow["effects"] {
+    if (v === undefined) return { muzzle: null, impact: null }
+    const e = object(name, "gun.effects", v)
+    const one = (field: "muzzle" | "impact") => {
+        const f: unknown = Reflect.get(e, field) ?? null
+        if (f !== null && (typeof f !== "string" || !NAME.test(f))) throw err("ARGUMENT_INVALID", { detail: `${name}: gun.effects.${field} is an effect's name` })
+        return f
+    }
+    return { muzzle: one("muzzle"), impact: one("impact") }
+}
+
+const NAME = /^[a-z0-9_]+:[a-z0-9_]+$/
 
 function grenadeOf(name: string, v: unknown): GrenadeRow {
     const grenade = object(name, "grenade", v)

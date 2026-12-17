@@ -46,6 +46,7 @@ VARYING_ highp vec3 eyeVec;
 #include "lighting.glsl"
 #include "canopy.glsl"
 #include "variation.glsl"
+#include "effect_lights.glsl"
 
 #ifdef ENABLE_DYNAMIC_SHADOWS
 #if (defined(ENABLE_WATER_REFLECTIONS) && MATERIAL_WATER_REFLECTIONS && ENABLE_WAVING_WATER)
@@ -155,6 +156,7 @@ void main(void)
 		visible = sunVisible(shadow_position, cosLight);
 #endif
 	vec4 col = vec4(base.rgb * lightOn(vNormal, varColor.rgb, varColor.a, visible, canopyOver(worldPosition)), 1.0);
+	col.rgb += base.rgb * effectLight(worldPosition, vNormal); // a fireball's glow on what it passes (sprint 183)
 
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	// the optional effects (water reflections, specular, translucent foliage: settings, off by default)

@@ -41,6 +41,7 @@ VARYING_ highp vec3 eyeVec;
 #include "lighting.glsl"
 #include "canopy.glsl"
 #include "variation.glsl"
+#include "effect_lights.glsl"
 
 
 
@@ -76,6 +77,7 @@ void main(void)
 		visible = sunVisible(shadow_position, cosLight);
 #endif
 	vec4 col = vec4(base.rgb * lightOn(vNormal, varColor.rgb, varColor.a, visible, canopyOver(worldPosition)), 1.0);
+	col.rgb += base.rgb * effectLight(worldPosition, vNormal); // a fireball's glow on what it passes (sprint 183)
 
 	// Due to a bug in some (older ?) graphics stacks (possibly in the glsl compiler ?),
 	// the fog will only be rendered correctly if the last operation before the

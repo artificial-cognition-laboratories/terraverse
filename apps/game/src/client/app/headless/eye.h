@@ -9,6 +9,7 @@
 #include <string>
 
 class Camera;
+class EffectLightUniforms;
 class Client;
 class GameGlobalShaderUniformSetterFactory;
 class Hud;
@@ -49,6 +50,7 @@ public:
 		GameGlobalShaderUniformSetterFactory &uniforms;
 		// The light outdoors the world's shaders read (added beside them)
 		DaylightUniforms &daylight;
+		EffectLightUniforms &effect_lights;
 		// Where its pictures are kept: a folder of its own.
 		std::string dir;
 		Size size;

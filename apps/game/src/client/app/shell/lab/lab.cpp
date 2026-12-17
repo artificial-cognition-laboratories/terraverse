@@ -5,6 +5,7 @@
 #include "src/client/app/shell/lab/terragen.h"
 #include "src/client/app/shell/lab/faunagen/faunagen.h"
 #include "src/client/app/shell/lab/floragen/floragen.h"
+#include "src/client/app/shell/lab/effects/effects_lab.h"
 #include "src/client/app/shell/host/pages.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/input/inputhandler.h"
@@ -48,6 +49,9 @@ const Kind LABS[] = {
 	{ "faunagen", "library/universe/entities/fauna/faunagen/lab/candidates.json", [](shell::Shell &shell, const std::string &file) {
 		return std::make_unique<Faunagen>(Faunagen::Opts{ /* shell */ shell, /* file */ file,
 				/* game */ checkout("../../registry/mods/fauna/server/creatures.json") });
+	} },
+	{ "effects", "library/render/effects/lab/effects.json", [](shell::Shell &shell, const std::string &file) {
+		return std::make_unique<EffectsLab>(EffectsLab::Opts{ .shell = shell, .file = file });
 	} },
 };
 

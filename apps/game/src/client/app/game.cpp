@@ -53,6 +53,7 @@
 #include "src/client/views/game/flight/flight.h"
 #include "src/client/views/game/shots/shots.h"
 #include "src/client/render/shaders/daylight.h"
+#include "src/client/render/effects/lights.h"
 #include "src/client/app/shell/host/perf_report.h"
 #include "src/shared/platform/threading/lambda.h"
 #include "src/shared/platform/system/translation.h"
@@ -232,6 +233,7 @@ bool Game::startup(volatile std::sig_atomic_t *kill,
 	m_field = std::make_unique<field::Hands>(field::Hands::Opts{ client });
 	m_modes = std::make_unique<tools::Modes>(tools::Modes::Opts{ client, m_shell_session->ui() });
 	m_firing = std::make_unique<arms::Firing>(arms::Firing::Opts{ client, m_shell_session->ui() });
+	m_casting = std::make_unique<magic::Casting>(magic::Casting::Opts{ .client = client, .ui = m_shell_session->ui() });
 	// the Planetarium, while shown, takes the mouse where the page doesn't;
 	// the keyboard only when its key opened it (a screen over it keeps its own)
 	input->capture([this](const SEvent &event) {
@@ -790,6 +792,10 @@ bool Game::createClient(const GameStartData &start_data)
 	auto daylight_up = std::make_unique<DaylightUniforms>();
 	DaylightUniforms *daylight = daylight_up.get();
 	shader_src->addShaderUniformSetterFactory(std::move(daylight_up));
+	// Terraverse: the light effects give, set by the effects' view each frame (sprint 183)
+	auto effect_lights_up = std::make_unique<EffectLightUniforms>();
+	EffectLightUniforms *effect_lights = effect_lights_up.get();
+	shader_src->addShaderUniformSetterFactory(std::move(effect_lights_up));
 
 	ShadowRenderer::preInit(shader_src);
 
@@ -806,7 +812,7 @@ bool Game::createClient(const GameStartData &start_data)
 	 */
 	m_world_view = std::make_unique<WorldView>(WorldView::Opts{ /* client */ *client, /* camera */ *camera,
 		/* engine */ *m_rendering_engine, /* shaders */ *shader_src, /* textures */ *texture_src, /* draw */ *draw_control,
-		/* inspectors */ g_shell ? &g_shell->inspectors() : nullptr, /* daylight */ *daylight });
+		/* inspectors */ g_shell ? &g_shell->inspectors() : nullptr, /* daylight */ *daylight, /* effect_lights */ *effect_lights });
 	scsf->setSky(&m_world_view->sky());
 	if (g_settings->exists("perf_flight")) {
 		const std::string out = g_settings->get("perf_flight");
@@ -2714,9 +2720,12 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 		(void)bit;
 #endif
 	}
-	// Terraverse: arms held take the dig button (sprint 154): a shot, a throw, a detonation; nothing's dug or punched
-	if (m_firing && m_firing->update(dtime, isKeyDown(KeyType::DIG) ? arms::Firing::Button::Down : arms::Firing::Button::Up,
-			camera_direction)) {
+	// Terraverse: arms held take the dig button (sprint 154): a shot, a throw, a detonation; nothing's dug or punched;
+	// as does a spell (sprint 184)
+	const bool casting = m_casting && m_casting->update(dtime, isKeyDown(KeyType::DIG) ? magic::Casting::Button::Down
+			: magic::Casting::Button::Up, camera_direction);
+	if (casting || (m_firing && m_firing->update(dtime, isKeyDown(KeyType::DIG) ? arms::Firing::Button::Down : arms::Firing::Button::Up,
+			camera_direction))) {
 		runData.pointed_old = pointed;
 		input->clearWasKeyPressed();
 		input->clearWasKeyReleased();

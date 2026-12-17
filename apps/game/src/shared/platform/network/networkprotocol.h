@@ -810,7 +810,15 @@ enum ToClientCommand : u16
 		std::string the plot (plot::Plots::write; an empty plot: none)
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x77,
+	TOCLIENT_EFFECT = 0x77,
+	/*
+		Terraverse (sprint 183): an effect made of voxels defined, played, moved or stopped
+		(shared/game/effects/wire.h): each client plays it from its definition and seed.
+		u8 kind, then: Define: name, long string JSON; Play: name, u32 id, v3f at, v3f dir, v3f velocity, u64 seed, u16 object, f32 length;
+		Move: u32 id, v3f at, v3f dir, v3f velocity; Stop: u32 id
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x78,
 };
 
 enum ToServerCommand : u16

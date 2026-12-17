@@ -4,7 +4,7 @@
 // A frame is a u32 (little endian) length, then a MessagePack array [op, id, payload].
 // id is 0 when no answer is wanted.
 
-export const PROTOCOL = 13
+export const PROTOCOL = 14
 
 // What a frame is.
 export const Op = {
@@ -18,7 +18,9 @@ export const Op = {
     // propeller: boolean, jet: nil | { kN } };
     // its design nil, or { parts: { item, corner }[], joints: { from, to, joint, at, axis, travel, firmness,
     // control: nil | { by: "pitch" | "roll" | "yaw", degrees } }[] }
-    // (sprint 142; propellers and controls, 143; jets, 144). Points are in a shape's axes: x ahead, y up, z to its right
+    // (sprint 142; propellers and controls, 143; jets, 144). Points are in a shape's axes: x ahead, y up, z to its right.
+    // Sprint 183: effects: { name, json }[] (an effect's definition, read by the engine), an item's spell (SpellRow,
+    // nil for none), and a gun's effects: { muzzle, impact } (each an effect's name, or nil)
     content: 1,
     // engine → sidecar: open a window. { now, dt, events: Event[] }
     step: 2,

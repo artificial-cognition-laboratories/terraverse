@@ -3,6 +3,7 @@
 
 #include "src/client/app/headless/headless.h"
 #include "src/client/render/shaders/daylight.h"
+#include "src/client/render/effects/lights.h"
 #include "src/client/world/player/motion.h"
 #include "src/client/app/headless/rig.h"
 #include "src/client/views/game/view/world_view.h"
@@ -155,6 +156,7 @@ void Headless::connect(const Opts &o, volatile std::sig_atomic_t *kill)
 	// the world's shaders, as Game adds them (render/shaders/world_uniforms.h)
 	GameGlobalShaderUniformSetterFactory *uniforms = nullptr;
 	DaylightUniforms *daylight = nullptr;
+	EffectLightUniforms *effect_lights = nullptr;
 	if (o.vision) {
 		m_shaders->addShaderConstantSetter(createNodeShaderConstantSetter());
 		auto made = std::make_unique<GameGlobalShaderUniformSetterFactory>(m_client.get(), CRACK_FRAMES);
@@ -164,6 +166,9 @@ void Headless::connect(const Opts &o, volatile std::sig_atomic_t *kill)
 		auto lit = std::make_unique<DaylightUniforms>();
 		daylight = lit.get();
 		m_shaders->addShaderUniformSetterFactory(std::move(lit));
+		auto glow = std::make_unique<EffectLightUniforms>();
+		effect_lights = glow.get();
+		m_shaders->addShaderUniformSetterFactory(std::move(glow));
 		ShadowRenderer::preInit(m_shaders.get()); // as Game, before the content's shaders are made
 		// a seeing body has the world as far as it can see, not only round it
 		m_draw->wanted_range = SEEN;
@@ -173,7 +178,7 @@ void Headless::connect(const Opts &o, volatile std::sig_atomic_t *kill)
 	m_client->setCamera(m_camera.get());
 	if (o.vision)
 		m_eye = std::make_unique<Eye>(Eye::Opts{ /* client */ *m_client, /* engine */ *m_engine, /* shaders */ *m_shaders,
-			/* textures */ *m_textures, /* camera */ *m_camera, /* uniforms */ *uniforms, /* daylight */ *daylight,
+			/* textures */ *m_textures, /* camera */ *m_camera, /* uniforms */ *uniforms, /* daylight */ *daylight, /* effect_lights */ *effect_lights,
 			/* dir */ pictures(o.name), /* size */ *o.vision, /* draw */ *m_draw });
 	m_senses = std::make_unique<Senses>(Senses::Opts{ /* client */ *m_client });
 	if (o.pace)
