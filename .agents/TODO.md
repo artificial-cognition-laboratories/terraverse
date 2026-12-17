@@ -11,7 +11,7 @@
 - remember game state like 1st or 3rd person
 - be able to spawn non solar systems
 - be able to spawn tiny flat worlds for minigames.
-- be able to open baked mod assets from the vscode editor.
+- be able to open baked mod assets from the vscode editor#.
 ## Debugger
 
 - add movement view.
@@ -58,3 +58,16 @@
 ## Settings Menu
 
 - really robust text search.
+
+
+## Health
+
+- move to single testing framework.
+- establish discover/game handoff boundary.
+- establish a pure game function
+- establish proper library boundaries.
+- build optimisations and boundary enforcement.
+- clang-tidy
+- clang-formats
+- ratchets
+- reformat the agentsmd 
