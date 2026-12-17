@@ -3,6 +3,7 @@
 
 #include "library/trace/trace.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
+#include "src/shared/game/species/species.h"
 #include <cstdio>
 #include "src/client/views/game/far/land/horizon.h"
 #include "src/shared/base/exceptions.h"
@@ -65,7 +66,8 @@ TileCache::TileCache(const Opts &o) :
 	m_dir = (base / sources / hex(world)).string();
 	fs::create_directories(m_dir);
 	const fs::path plants = fs::path(o.root) / "far-plants";
-	m_plants = (plants / sources / hex(fnv(atlas.body(body).code()))).string();
+	// (its plants' shapes by their ids, which are the world's species': a species changed under its id is new shapes)
+	m_plants = (plants / sources / hex(fnv(atlas.body(body).code(), fnv(species::text(*horizon.species))))).string();
 	fs::create_directories(m_plants);
 	TF_ZONE("Far view: old builds' tiles removed");
 	// (another build's tiles are another generation's: never read again)

@@ -36,7 +36,6 @@ struct LightPair;
 */
 
 
-struct MinimapMapblock;
 
 namespace planet { class Atlas; }
 
@@ -80,7 +79,6 @@ struct MeshMakeData
 	// Terraverse (sprint 85): how coarsely cut and smoothed ground is drawn
 	// far off: sixteenths a drawn step (1 near, 2, 4, 8, 16 whole nodes: detail::Rings)
 	u8 m_detail = 1;
-	bool m_generate_minimap = false;
 	bool m_smooth_lighting = false;
 	bool m_enable_water_reflections = false;
 	bool m_enable_waving_water = false;
@@ -243,12 +241,6 @@ public:
 		return m_mesh[layer].get();
 	}
 
-	std::vector<MinimapMapblock*> moveMinimapMapblocks()
-	{
-		std::vector<MinimapMapblock*> minimap_mapblocks;
-		minimap_mapblocks.swap(m_minimap_mapblocks);
-		return minimap_mapblocks;
-	}
 
 	/// @return true if the mesh contains nothing to draw
 	// Terraverse: every vertex it has, every layer: what drawing it the first
@@ -360,7 +352,6 @@ private:
 	typedef std::pair<u8 /* layer index */, u32 /* buffer index */> MeshIndex;
 
 	irr_ptr<scene::IMesh> m_mesh[MAX_TILE_LAYERS];
-	std::vector<MinimapMapblock*> m_minimap_mapblocks;
 	ITextureSource *m_tsrc;
 	IShaderSource *m_shdrsrc;
 

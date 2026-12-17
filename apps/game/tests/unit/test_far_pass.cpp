@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/shared/game/species/species.h"
 #include "tests/unit/test.h"
 
 #include "src/client/render/map/detail/sight.h"
@@ -107,7 +108,7 @@ void TestFarPass::testFlownOverLow()
 		planet_params = terragen::Atlas::standard(terragen::WorldCode::decode(code).size / (2 * M_PI));
 		planet_params.height = 256; // (the far view's reach up: the map's height doesn't change a tile)
 	}
-	const Horizon h{ code ? code : "TF27.dGVycmE", 1, b.content };
+	const Horizon h{ code ? code : "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	// (a game's world laid as the client lays it: an empty window, tiles placed as the near world comes; the far view
 	// reads the body alone. resident() fits only small ones)
 	const planet::Atlas atlas = code ? planet::Atlas(planet_params) : planet::Atlas::resident(planet_params);
@@ -224,7 +225,7 @@ void TestFarPass::testCellsOnScreen()
 	const float pixels = std::getenv("FAR_PIXELS") ? std::stof(std::getenv("FAR_PIXELS")) : 2.f;
 	const float screen = std::getenv("FAR_SCREEN") ? std::stof(std::getenv("FAR_SCREEN")) : 900.f;
 	const Baked b = Baked::load("terraverse");
-	const Horizon h{ "TF27.dGVycmE", 1, b.content };
+	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	Tiles tiles(Tiles::Opts{ /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* horizon */ h, /* palette */ b.palette,
 			/* threads */ Tiles::threadsFor(0.5f) });

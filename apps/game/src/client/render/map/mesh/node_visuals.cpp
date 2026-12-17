@@ -380,15 +380,15 @@ void NodeVisuals::updateTextures(ContentFeatures &f, ITextureSource *tsrc,
 		return shdsrc->getShader("nodes_shader", overlay_material, drawtype, features);
 	};
 
-	// minimap pixel color = average color of top tile
-	if (tsettings.enable_minimap && drawtype != NDT_AIRLIKE && !tdef[0].name.empty())
+	// the top tile's average colour (the ground's bounced light reads it)
+	if (drawtype != NDT_AIRLIKE && !tdef[0].name.empty())
 	{
 		if (!tdef_overlay[0].name.empty()) {
 			// Merge overlay and base texture
 			std::string combined = tdef[0].name + "^(" + tdef_overlay[0].name + ")";
-			minimap_color = tsrc->getTextureAverageColor(combined);
+			average_color = tsrc->getTextureAverageColor(combined);
 		} else {
-			minimap_color = tsrc->getTextureAverageColor(tdef[0].name);
+			average_color = tsrc->getTextureAverageColor(tdef[0].name);
 		}
 	}
 

@@ -43,4 +43,5 @@ set(far_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/draw_state.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/edge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/placed.cpp
 	PARENT_SCOPE)

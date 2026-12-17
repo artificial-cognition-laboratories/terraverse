@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
+#include "src/shared/game/species/species.h"
 #include "library/world/terragen/src/out/atlas.h"
 #include <cmath>
 
@@ -16,8 +17,9 @@ inline const terragen::Atlas::Params ATLAS = terragen::Atlas::standard(8192 / (2
 inline Horizon horizon()
 {
 	Horizon h;
-	h.code = "TF27.dGVycmE";
+	h.code = "TF28.dGVycmE";
 	h.water_level = 1;
+	h.species = species::preview();
 	terra::Blocks &b = h.content.blocks;
 	content_t next = 100;
 	for (terra::BiomeBlocks &bb : b.biomes)

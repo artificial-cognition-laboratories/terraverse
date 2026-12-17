@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/shared/game/species/species.h"
 #include "tests/unit/test.h"
 #include "tests/unit/cpu_time.h"
 
@@ -60,11 +61,11 @@ void TestFarCost::testCost()
 		return;
 	}
 	const Baked b = Baked::load("terraverse");
-	const char *code = std::getenv("FAR_COST_CODE") ? std::getenv("FAR_COST_CODE") : "TF27.Z3E3cTNyZnc.BAKAqoCAAWZAgICAgICAgICCVQ";
+	const char *code = std::getenv("FAR_COST_CODE") ? std::getenv("FAR_COST_CODE") : "TF28.Z3E3cTNyZnc.BAKAqoCAAWZAgICAgICAgICCVQ";
 	terragen::Atlas::Params params = terragen::Atlas::standard(terragen::WorldCode::decode(code).size / (2 * M_PI));
 	params.height = 256;
 	const planet::Atlas atlas(params);
-	const Horizon h{ code, 1, b.content };
+	const Horizon h{ code, 1, b.content, terragen::shippedTuning(), species::preview() };
 	const std::string shapes = fs::TempPath() + DIR_DELIM "far-cost-shapes";
 	fs::RecursiveDelete(shapes);
 	const Generator gen(h, atlas, planet::Atlas::HOME, shapes);

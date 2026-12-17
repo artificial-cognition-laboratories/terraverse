@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/shared/game/species/species.h"
 #include "src/client/views/planetarium/run/standalone.h"
 #include "src/client/views/planetarium/planetarium.h"
 #include "src/client/views/planetarium/framing.h"
@@ -66,7 +67,7 @@ void runStandalone(const std::string &code, std::optional<double> bench, std::op
 
 	// as a new world of the code is laid out (shell/worlds.cpp): as many blocks round as it is
 	const planet::Atlas atlas(terragen::Atlas::standard(world.size / (2 * M_PI)));
-	const far::Horizon horizon{ code, MapgenParams().water_level, std::move(baked.content) };
+	const far::Horizon horizon{ code, MapgenParams().water_level, std::move(baked.content), terragen::shippedTuning(), species::preview() };
 	auto planet = std::make_unique<Planetarium>(Planetarium::Opts{ atlas, horizon, std::move(baked.palette),
 			std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())), planet::Atlas::HOME,
 			engine.get_video_driver() });
@@ -150,9 +151,9 @@ void runStandalone(const std::string &code, std::optional<double> bench, std::op
 			// two thirds in: another world, as a changed setting asks for one
 			// and again 100 ms on, a world still building thrown away (a setting changed twice)
 			if (swaps < 2 && t > *bench * 2 / 3 && (swaps == 0 || start - swappedAt > 100)) {
-				const std::string other = swaps++ ? "TF27.dGhpcmQ" : "TF27.b3RoZXI";
+				const std::string other = swaps++ ? "TF28.dGhpcmQ" : "TF28.b3RoZXI";
 				const terragen::WorldCode w = terragen::WorldCode::decode(other);
-				auto next = std::make_unique<Planetarium>(Planetarium::Opts{ atlas, far::Horizon{ other, MapgenParams().water_level, horizon.content },
+				auto next = std::make_unique<Planetarium>(Planetarium::Opts{ atlas, far::Horizon{ other, MapgenParams().water_level, horizon.content, terragen::shippedTuning(), species::preview() },
 						palette, std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(w.system())), planet::Atlas::HOME,
 						engine.get_video_driver() });
 				next->keep(*planet);
@@ -225,14 +226,14 @@ void runStandalone(const std::string &code, std::optional<double> bench, std::op
 		// changed setting): its code, its atlas, its system, its Planetarium
 		const auto from = std::chrono::steady_clock::now();
 		const auto lap = [&] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count(); };
-		const std::string other = "TF27.b3RoZXI"; // another seed's world
+		const std::string other = "TF28.b3RoZXI"; // another seed's world
 		const terragen::WorldCode w = terragen::WorldCode::decode(other);
 		const double decoded = lap();
 		const planet::Atlas a(terragen::Atlas::standard(w.size / (2 * M_PI)));
 		const double laid = lap();
 		auto system = std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(w.system()));
 		const double systemed = lap();
-		Planetarium next({ a, far::Horizon{ other, MapgenParams().water_level, horizon.content }, palette, system });
+		Planetarium next({ a, far::Horizon{ other, MapgenParams().water_level, horizon.content, terragen::shippedTuning(), species::preview() }, palette, system });
 		rawstream << "PLANETARIUM BENCH a new world: decode " << decoded << " ms, atlas " << laid - decoded << " ms, system "
 				<< systemed - laid << " ms, planetarium " << lap() - systemed << " ms" << std::endl;
 	}

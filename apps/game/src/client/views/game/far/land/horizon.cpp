@@ -4,6 +4,7 @@
 #include "src/client/views/game/far/land/horizon.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/network/networkpacket.h"
+#include "src/shared/game/species/species.h"
 
 namespace far {
 
@@ -37,6 +38,7 @@ void write(NetworkPacket &pkt, const Horizon &h)
 		pkt << c;
 
 	pkt << h.content.leaf;
+	pkt.putLongString(species::text(*h.species));
 }
 
 Horizon read(NetworkPacket &pkt)
@@ -62,6 +64,11 @@ Horizon read(NetworkPacket &pkt)
 		pkt >> c;
 
 	pkt >> h.content.leaf;
+	try {
+		h.species = std::make_shared<const flora::Table>(species::table(pkt.readLongString()));
+	} catch (const std::invalid_argument &e) {
+		throw SerializationError(std::string("TOCLIENT_HORIZON: the world's plant species: ") + e.what());
+	}
 	return h;
 }
 

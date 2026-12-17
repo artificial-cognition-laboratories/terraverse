@@ -67,8 +67,8 @@ std::optional<video::SColorf> topOf(Map &map, const NodeDefManager &ndef, v3s16 
 		const ContentFeatures &f = ndef.get(n);
 		if (!(f.walkable || f.isLiquid()) || !f.visuals)
 			continue;
-		// as the minimap colours it: its tint, times its texture's average
-		const video::SColor tint = f.visuals->getColor(f, n.param2), average = f.visuals->minimap_color;
+		// as a map would colour it: its tint, times its texture's average
+		const video::SColor tint = f.visuals->getColor(f, n.param2), average = f.visuals->average_color;
 		const auto linear = [](u32 a, u32 b) { return std::min(MOST, std::pow(a * b / (255.f * 255.f), 2.2f)); };
 		return video::SColorf(linear(tint.getRed(), average.getRed()), linear(tint.getGreen(), average.getGreen()),
 				linear(tint.getBlue(), average.getBlue()));

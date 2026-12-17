@@ -5,7 +5,7 @@
 // player arriving and meshed, and the far view filled to the horizon; then it ends the game
 // and writes the report. Each mod's load comes from the engine's log. As `bun perf:boot`.
 // Each run's a line in .output/perf/boot.jsonl, shown beside the last like it.
-//   [CODE=TF27.dGVycmE] [WORLD=<a world folder, copied>] [RUNS="cold warm"] [SCREEN=1280x720]
+//   [CODE=TF28.dGVycmE] [WORLD=<a world folder, copied>] [RUNS="cold warm"] [SCREEN=1280x720]
 //   [LIMIT=240] [CPUS=8] [GPU=gpu|soft] [BUILT=1] bun perf:boot
 // Runs on a display of its own, never the desktop's (lib/display.ts): a headless sway drawn by
 // the GPU, or with GPU=soft Xvfb, drawn on the CPU (frames ten times dearer: what waits on
@@ -19,7 +19,7 @@ import { Table, type Run } from "./table"
 const root = (await Bun.$`git rev-parse --show-toplevel`.text()).trim()
 const env = process.env
 const opts = {
-    code: env.CODE ?? "TF27.dGVycmE",
+    code: env.CODE ?? "TF28.dGVycmE",
     world: env.WORLD,
     runs: (env.RUNS ?? "cold warm").split(/\s+/).filter(r => r),
     screen: screen(env.SCREEN ?? "1280x720"),
@@ -27,7 +27,7 @@ const opts = {
     cpus: cores(env.CPUS),
     display: displayKind(env.GPU),
 }
-// the atlas for TF27's size (16384 round), as check:terragen lays it
+// the atlas for TF28's size (16384 round), as check:terragen lays it
 const ATLAS = "atlas-v2 radius=2607.5945876176133 segments=24 capLatitude=85 core=651.8986469044033 rounding=0.95 height=256"
 
 for (const run of opts.runs)

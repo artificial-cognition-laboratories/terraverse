@@ -50,6 +50,9 @@ struct Horizon
 	// The generator's tuning its land is made with: a lab's (sprint 172), or
 	// the build's. Never sent: a world's is always the build's own.
 	std::shared_ptr<const terragen::tuning::Tuning> tuning = terragen::shippedTuning();
+	// The world's plant species (sprint 176): its mods', sent with it; a planet viewed with no world, the game's
+	// own as near as a viewer knows them (species::preview)
+	std::shared_ptr<const flora::Table> species;
 
 	terragen::WorldCode world() const { return terragen::WorldCode::decode(code, tuning); }
 	// what's kept of its land is kept apart from the shipped tuning's by this ("" for the build's)
@@ -176,6 +179,11 @@ public:
 	// The trees a block the far view's average counts at a place (Generator::canopy's: a spot's chance of one, where a
 	// tree grows), for check:far to hold to the trees the generator stands.
 	double treesAt(const terragen::Place &place, int32_t x, int32_t z) const;
+	// A plant's site on the storage column (x, z), as the generator grows that layer's there (sprint 176: /plant);
+	// none on water, lava or a seam
+	std::optional<flora::Site> siteAt(s32 x, s32 z, flora::Forest::Layer layer) const;
+	// Its forest's seed: what a plant's sprig names its world by (sprig::Sprig::forest)
+	uint32_t seed() const;
 	// What the average makes of a place, as a cell of one block: the share crowns cover, and its canopy's top over the
 	// ground (0 none).
 	std::pair<double, double> averagedAt(const terragen::Place &place, int32_t x, int32_t z) const;

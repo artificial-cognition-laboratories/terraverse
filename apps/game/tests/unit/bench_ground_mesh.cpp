@@ -71,7 +71,6 @@ void BenchGroundMesh::benchDiagonalSlope()
 
 	const s16 N = 16, M = 6, MY = 32; // the block, and a margin round it (up and down: the field's reach)
 	MeshMakeData data{ gamedef.ndef(), N, MeshGrid{ 1 } };
-	data.m_generate_minimap = false;
 	data.m_smooth_lighting = true;
 	data.m_enable_water_reflections = false;
 	data.m_blockpos = { 0, 0, 0 };

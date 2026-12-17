@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/shared/game/species/species.h"
 #include "tests/unit/test.h"
 
 #include "src/client/views/game/far/bake/baked.h"
@@ -168,7 +169,7 @@ void TestFarSurvey::testAtlasLand()
 	// (the far tests' planet: TestFar's)
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(8192 / (2 * M_PI)));
 	const Baked b = Baked::load("terraverse");
-	Generator gen(Horizon{ "TF27.dGVycmE", 1, b.content }, atlas, planet::Atlas::HOME);
+	Generator gen(Horizon{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() }, atlas, planet::Atlas::HOME);
 	terra::AtlasLand::Reader land(gen.land());
 	const Tiling t(atlas.body(planet::Atlas::HOME));
 	const TileKey seg = t.roots()[0];

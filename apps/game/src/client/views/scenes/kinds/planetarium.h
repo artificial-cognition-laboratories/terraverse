@@ -136,7 +136,7 @@ private:
 	planetarium::Pixels m_pixels; // the home shot, drawn as pixel art
 	std::unique_ptr<planetarium::Planetarium> m_retiring; // replaced, kept till its successor's drawn once
 	// when it was parked, till it's trimmed (idle: closed a minute, it keeps
-	// only its coarse body and the player's own ground, what the minimap and opening want)
+	// only its coarse body and the player's own ground, what the map screen and opening want)
 	std::optional<std::chrono::steady_clock::time_point> m_parkedAt;
 	bool m_looked = false; // the parked one has been on screen: its camera's the player's now
 	std::optional<std::pair<double, double>> m_over; // where the parked camera's over (idle)

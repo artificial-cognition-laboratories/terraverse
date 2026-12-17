@@ -6,7 +6,7 @@
 set -euo pipefail
 source "$(dirname "$0")/lib/probe.sh"
 
-code="${CODE:-TF27.anJrZGJ5eDk.BAKAqoCAAWZAgICAgICAgICCVQ}"
+code="${CODE:-TF28.anJrZGJ5eDk.BAKAqoCAAWZAgICAgICAgICCVQ}"
 probe_build
 probe_world terra x
 # as universe::make lays a world: an atlas as many blocks round as the code's world

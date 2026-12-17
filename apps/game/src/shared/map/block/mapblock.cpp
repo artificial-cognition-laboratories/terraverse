@@ -272,6 +272,7 @@ void MapBlock::copyFrom(const VoxelManipulator &src)
 		if (getNodeNoCheck(rel).getContent() != was)
 			m_plots.erase(rel);
 	tryShrinkNodes();
+	changes++;
 }
 
 void MapBlock::reallocate(u32 count, MapNode n)
@@ -665,6 +666,7 @@ void MapBlock::deSerializeUncompressed(std::istream &is, u8 version, bool disk)
 
 	TRACESTREAM(<<"MapBlock::deSerialize "<<getPos()
 			<<": Done."<<std::endl);
+	changes++;
 }
 
 void MapBlock::takeContents(MapBlock &decoded)
@@ -690,6 +692,7 @@ void MapBlock::takeContents(MapBlock &decoded)
 	std::swap(m_rises, decoded.m_rises);
 	std::swap(m_swards, decoded.m_swards);
 	std::swap(m_plots, decoded.m_plots);
+	changes++;
 }
 
 void MapBlock::deSerializeNetworkSpecific(std::istream &is)

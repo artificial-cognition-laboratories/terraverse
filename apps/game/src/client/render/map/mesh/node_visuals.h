@@ -49,7 +49,7 @@ struct NodeVisuals
 	// Special tiles
 	TileSpec special_tiles[CF_SPECIAL_COUNT];
 	scene::SMesh *mesh_ptr = nullptr; // mesh in case of mesh node
-	video::SColor minimap_color;
+	video::SColor average_color;
 	std::vector<video::SColor> *palette = nullptr;
 
 	// alpha stays in ContentFeatures due to compatibility code that is necessary,

@@ -276,12 +276,13 @@ void WorldView::step(float dtime, const Frame &frame)
 				m_client.getHorizon() ? std::optional<s16>(m_client.getHorizon()->water_level) : std::nullopt,
 				m_client.getEnv().getDayNightRatio(), dtime, player->getSpeed().getLength() / BS > 30);
 	}
-	// Terraverse: trees' crowns, drawn on their own (sprint 130)
-	if (!m_plants)
+	// Terraverse: trees' crowns, drawn on their own (sprint 130), once the world's species are known (its horizon)
+	if (!m_plants && m_client.getHorizon())
 		m_plants = make_irr<plants::View>(plants::View::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*shaders*/ &m_shaders,
 				/*textures*/ &m_textures, /*ndef*/ m_client.ndef(), /*voxel_pixels*/ g_settings->getFloat("voxel_pixels"), /*budget*/ m_client.budget(),
-				/*shadows*/ RenderingEngine::get_shadow_renderer() });
-	{
+				/*shadows*/ RenderingEngine::get_shadow_renderer(), /*species*/ m_client.getHorizon()->species,
+				/*leaf_gaps*/ g_settings->getFloat("plants_leaf_gaps", 0, 0.9f) });
+	if (m_plants) {
 		std::vector<plants::Body> bodies;
 		for (const liquids::Mover &m : movers)
 			bodies.push_back({ m.feet, m.radius, m.height });
@@ -292,11 +293,12 @@ void WorldView::step(float dtime, const Frame &frame)
 			m_client.getBody().shove(into * std::min(1.f, dtime * plants::Thicket::RATE));
 	}
 	// Terraverse: the ground's grass (sprint 170)
-	if (!m_grass)
+	if (!m_grass && m_plants)
 		m_grass = make_irr<sward::View>(sward::View::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*shaders*/ &m_shaders,
 				/*ndef*/ m_client.ndef(), /*budget*/ m_client.budget(), /*catalogue*/ m_plants->catalogue,
 				/*shadows*/ RenderingEngine::get_shadow_renderer(), /*on*/ g_settings->getBool("grass") });
-	m_grass->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, dtime);
+	if (m_grass)
+		m_grass->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, dtime);
 	// Terraverse: what strikes knocked off, flying (sprint 155)
 	if (!m_breaking)
 		m_breaking = make_irr<breaking::View>(breaking::View::Opts{ /*smgr*/ m_engine.get_scene_manager(),

@@ -35,6 +35,7 @@ public:
 		IGameDef &gamedef;          // the blocks' definitions (read on the workers)
 		const planet::Atlas &atlas; // the planet's, as the server's
 		std::string generator;      // TOCLIENT_GENERATOR's
+		std::shared_ptr<const flora::Table> species; // TOCLIENT_SPECIES's
 		unsigned workers;
 	};
 	// Its first maker made (the generator's checked), or a thrown reason.

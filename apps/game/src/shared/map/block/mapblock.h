@@ -84,6 +84,7 @@ public:
 	////
 	void raiseModified(u32 mod, u32 reason=MOD_REASON_UNKNOWN)
 	{
+		changes++;
 		if (mod > m_modified) {
 			m_modified = mod;
 			m_modified_reason = reason;
@@ -576,6 +577,10 @@ public:
 	u64 natural = 0;
 	fill::Fills m_fills; // Terraverse: liquid in its nodes' open space (sprint 81)
 	sprig::Sprigs m_sprigs; // Terraverse: its small plants, by their foot (sprint 113)
+	// Terraverse (sprint 181): raised whenever what it holds changes (a node, its metadata, its plants, the whole of it
+	// arriving or decoded anew), never by its mesh: what's derived from its contents (the plants standing on it) knows
+	// when it's stale without waiting for a mesh, or being redone at every one
+	u32 changes = 0;
 	ground::Rises m_rises; // Terraverse: where its natural ground stands in its top blocks (sprint 128)
 	sward::Swards m_swards; // Terraverse: the grass its ground keeps, by the ground node (sprint 170)
 	plot::Plots m_plots; // Terraverse: the plants its ground keeps on the quarter grid, by the ground node (sprint 171)

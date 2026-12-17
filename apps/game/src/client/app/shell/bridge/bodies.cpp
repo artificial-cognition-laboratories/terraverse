@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/shared/game/species/species.h"
 #include "src/client/app/shell/bridge/bodies.h"
 #include "src/client/app/shell/bridge/refused.h"
 #include "library/world/terragen/src/base/progress.h"
@@ -44,7 +45,7 @@ Planetarium::Making Bodies::make(const std::string &code, Tuning tuning)
 				m_atlases.clear(); // a setting dragged through many: only the latest few kept
 			laid = m_atlases.emplace(shape, planet::Atlas(bodies)).first;
 		}
-		far::Horizon horizon{ code, MapgenParams().water_level, m_baked->content };
+		far::Horizon horizon{ code, MapgenParams().water_level, m_baked->content, terragen::shippedTuning(), species::preview() };
 		horizon.tuning = tuning;
 		return { laid->second, std::move(horizon), m_baked->palette,
 			std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())) };

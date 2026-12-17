@@ -180,7 +180,6 @@ void TestMapblockMeshGenerator::testSmoothedGroundHasNoHoles()
 		}
 
 	MeshMakeData data{gamedef.ndef(), N, MeshGrid{1}};
-	data.m_generate_minimap = false;
 	data.m_smooth_lighting = true;
 	data.m_enable_water_reflections = false;
 	data.m_blockpos = {0, 0, 0};
@@ -313,7 +312,6 @@ void TestMapblockMeshGenerator::testNoHolesWhereDetailChanges()
 		// the block at x = 16·bx, meshed at `detail`
 		const auto mesh = [&](s16 bx, u8 detail) {
 			MeshMakeData data{gamedef.ndef(), N, MeshGrid{1}};
-			data.m_generate_minimap = false;
 			data.m_smooth_lighting = true;
 			data.m_enable_water_reflections = false;
 			data.m_blockpos = {bx, 0, 0};

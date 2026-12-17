@@ -17,7 +17,7 @@ constexpr size_t KEPT = 256; // chunks made kept, for the blocks of them still t
 
 std::unique_ptr<Lands> Lands::boot(const Opts &o)
 {
-	std::unique_ptr<Maker> first = Maker::boot({ /* gamedef */ o.gamedef, /* atlas */ o.atlas, /* generator */ o.generator });
+	std::unique_ptr<Maker> first = Maker::boot({ /* gamedef */ o.gamedef, /* atlas */ o.atlas, /* generator */ o.generator, /* species */ o.species });
 	return std::unique_ptr<Lands>(new Lands(o, std::move(first)));
 }
 
@@ -105,7 +105,7 @@ std::unique_ptr<Maker> Lands::borrow()
 			return m;
 		}
 	}
-	return Maker::boot({ /* gamedef */ o.gamedef, /* atlas */ o.atlas, /* generator */ o.generator });
+	return Maker::boot({ /* gamedef */ o.gamedef, /* atlas */ o.atlas, /* generator */ o.generator, /* species */ o.species });
 }
 
 void Lands::giveBack(std::unique_ptr<Maker> m)

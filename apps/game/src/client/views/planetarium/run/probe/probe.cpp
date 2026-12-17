@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/shared/game/species/species.h"
 #include "src/client/views/planetarium/run/probe/probe.h"
 #include "src/client/views/planetarium/run/probe/record.h"
 #include "src/client/views/planetarium/run/probe/report.h"
@@ -69,7 +70,7 @@ void run(const Opts &opts)
 	std::vector<Step> steps = script(opts.script);
 	recorder.begin(steps.front().name); // (making the Planetarium is the opening's)
 	const planet::Atlas atlas(terragen::Atlas::standard(world.size / (2 * M_PI)));
-	Planetarium planet({ atlas, far::Horizon{ opts.code, MapgenParams().water_level, std::move(baked.content) },
+	Planetarium planet({ atlas, far::Horizon{ opts.code, MapgenParams().water_level, std::move(baked.content), terragen::shippedTuning(), species::preview() },
 			std::move(baked.palette), std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())) });
 	planet.orbits(false);
 	planet.day(HOME_SHOT.date * planet.system().year());

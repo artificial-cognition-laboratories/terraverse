@@ -18,7 +18,6 @@
 #include "src/client/views/game/hud/hud.h"
 #include "src/client/render/textures/texturesource.h"
 #include "src/client/views/game/camera.h"
-#include "src/client/views/game/minimap/minimap.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/client/render/renderingengine.h"

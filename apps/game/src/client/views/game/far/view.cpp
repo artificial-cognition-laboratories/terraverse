@@ -6,6 +6,7 @@
 #include "src/client/views/game/far/view.h"
 #include "src/client/views/game/far/draw_state.h"
 #include "src/client/views/game/far/edge.h"
+#include "src/client/views/game/far/placed.h"
 #include "src/shared/platform/system/log.h"
 #include <atomic>
 #include "src/client/views/game/far/tiles/mask.h"
@@ -21,7 +22,6 @@
 #include "src/client/render/textures/texturesource.h"
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/log.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/platform/system/profiler.h"
@@ -231,20 +231,6 @@ void View::render()
 		m_mask->update(m_map->coverage(), m_planted, (s16)std::floor((m_eye.Y + 0.5f) / MAP_BLOCKSIZE));
 		m_open = edge::openFrom(m_map->coverage(), m_eye, m_cut);
 	}
-	// The camera's frustum as it draws this frame (its sides; the near and far
-	// planes aren't the far view's). Not Camera::getFrustumCuller's, taken in
-	// update(): the node's frustum is made as it renders, so that was the last
-	// frame's, against this frame's camera offset. Flying, as the offset stepped,
-	// it was a step off for a frame and culled tiles in plain sight: holes, the
-	// neighbours' skirts standing round them.
-	const scene::SViewFrustum &frustum = *camera->getViewFrustum();
-	const auto culled = [&](const v3f &centre, f32 radius) {
-		for (int p : { scene::SViewFrustum::VF_LEFT_PLANE, scene::SViewFrustum::VF_RIGHT_PLANE,
-					 scene::SViewFrustum::VF_BOTTOM_PLANE, scene::SViewFrustum::VF_TOP_PLANE })
-			if (frustum.planes[p].getDistanceTo(centre) > radius)
-				return true;
-		return false;
-	};
 	m_state->cut = m_cut * BS;
 	m_state->range = m_range * BS;
 	m_state->show_mask = m_debug_mask ? 1 : 0;
@@ -282,49 +268,6 @@ void View::render()
 			set = true;
 		}
 	};
-	// Each tile's place and whether it's in sight, found once a frame for the
-	// passes below (each found them again: three times over every tile, most of
-	// the far view's time drawing). `near`: how near its nearest point may be.
-	struct Placed
-	{
-		const Tiles::Drawn *tile;
-		core::matrix4 world;
-		float near;
-	};
-	const auto placed = [&](const std::vector<Tiles::Drawn> &tiles) {
-		std::vector<Placed> out;
-		out.reserve(tiles.size());
-		for (const Tiles::Drawn &tile : tiles) {
-			const std::optional<core::matrix4> world = m_view->place(tile.middle);
-			if (!world)
-				continue;
-			// a tile out of the camera's sight isn't drawn (in the scene, as the frustum is)
-			// (its parts' boxes joined, then placed once: each part's placed was a share of the frame, every tile)
-			aabb3f local(v3f(0));
-			bool first = true;
-			if (tile.boxes) {
-				local = tile.boxes->box(); // its land's (its parts are only its plants)
-				first = false;
-			}
-			for (const auto &part : tile.parts) {
-				if (first)
-					local = part->getBoundingBox();
-				else
-					local.addInternalBox(part->getBoundingBox());
-				first = false;
-			}
-			aabb3f box(world->getTranslation());
-			if (!first) {
-				world->transformBoxEx(local);
-				box.addInternalBox(local);
-			}
-			const float reach = box.getExtent().getLength() / 2;
-			if (culled(box.getCenter(), reach))
-				continue;
-			out.push_back({ &tile, *world, box.getCenter().getDistanceFrom(camera->getAbsolutePosition()) - reach });
-		}
-		return out;
-	};
 	// `under`: the near world's ground, unmasked, for the cracks (only near it)
 	const auto draw = [&](const std::vector<Placed> &tiles, bool under) {
 		for (const Placed &p : tiles) {
@@ -346,8 +289,8 @@ void View::render()
 	std::vector<Placed> behind, drawn;
 	{
 		TF_ZONE("Far view: place");
-		behind = placed(behind_tiles);
-		drawn = placed(drawn_tiles);
+		behind = inSight(behind_tiles, *m_view, *camera);
+		drawn = inSight(drawn_tiles, *m_view, *camera);
 		// by face: the mask's texture changes once a face, not back and forth
 		// (each a material set, dear on the CPU)
 		const auto byFace = [](const Placed &a, const Placed &b) { return a.tile->key.face < b.tile->key.face; };
@@ -420,10 +363,11 @@ void View::boxes(const Drawn &tile, video::IVideoDriver *driver)
 		m_state->first = (float)r.first;
 		driver->drawBuffers(m_faces->getVertexBuffer(), m_faces->getIndexBuffer(), r.count * 2);
 	};
-	// smooth past the finest level (its neighbour's the near world's ground), whole, and not a stand-in over a hole
+	// smooth from the finest level out (sprint 178: its neighbour, the near world's ground, is smooth too, so boxes there
+	// stepped down between them), whole, and not a stand-in over a hole
 	// (a hole's cells cut out one by one: only boxes have cells of their own)
 	// (left set for its plants, drawn next: stood on its smooth ground, View::render's draw clears it)
-	if (m_smooth && tile.key.level > 0 && !tile.hole && tile.boxes->whole()) {
+	if (m_smooth && !tile.hole && tile.boxes->whole()) {
 		m_state->smooth = 1;
 		driver->drawMeshBuffer(m_smooth_grid.get());
 	} else if (!tile.hole)

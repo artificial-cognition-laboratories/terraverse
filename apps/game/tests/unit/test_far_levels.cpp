@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/shared/game/species/species.h"
 #include "tests/unit/test.h"
 
 #include "src/client/views/game/far/bake/baked.h"
@@ -61,7 +62,7 @@ std::array<Mean, PARTS * PARTS> seen(const Generator &gen, const Palette &palett
 void TestFarLevels::testLevelsSeeTheSameLand()
 {
 	const Baked b = Baked::load("terraverse");
-	const Horizon h{ "TF27.dGVycmE", 1, b.content };
+	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	const Generator gen(h, atlas, planet::Atlas::HOME);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));

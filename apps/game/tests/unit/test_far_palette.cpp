@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/shared/game/species/species.h"
 #include "tests/unit/test.h"
 
 #include "src/client/views/game/far/bake/baked.h"
@@ -178,7 +179,7 @@ void TestFarPalette::testShippedPaletteIsWhole()
 void TestFarPalette::testTilesForAnEye()
 {
 	const Baked b = shipped();
-	const Horizon h{ "TF27.dGVycmE", 1, b.content };
+	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident({ 300, 12, 80, 60, 0.95, 32 });
 	Tiles tiles(Tiles::Opts{ /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* horizon */ h, /* palette */ b.palette, /* threads */ 2 });
 	const double sea = 300 + h.water_level + 1;
@@ -241,7 +242,7 @@ void TestFarPalette::testSeaIsWater()
 void TestFarPalette::testTintPaintsTheLand()
 {
 	const Baked b = shipped();
-	const Horizon h{ "TF27.dGVycmE", 1, b.content };
+	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident({ 300, 12, 80, 60, 0.95, 32 });
 	Tiles tiles(Tiles::Opts{ /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* horizon */ h, /* palette */ b.palette, /* threads */ 2,
 		/* driver */ nullptr, /* budget */ nullptr, /* system */ "Planetarium", /* paint */ Tiles::Paint::Tinted }); // (an overlay repaints the Planetarium's)
@@ -292,7 +293,7 @@ void TestFarPalette::testTintPaintsTheLand()
 void TestFarPalette::testInsideTheCutIsFine()
 {
 	const Baked b = shipped();
-	const Horizon h{ "TF27.dGVycmE", 1, b.content };
+	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(2000));
 	const double sea = 2000 + h.water_level + 1;
 	const float CUT = 700;
@@ -347,7 +348,7 @@ void TestFarPalette::testNeverEmpty()
 	// stand-in near the eye had to be within 4× of what it wanted, and flying fast the hole stayed empty): with only
 	// the far side and the coarse planet built, the eye's side has no hole, and the coarser tiles stand in or show
 	const Baked b = shipped();
-	const Horizon h{ "TF27.dGVycmE", 1, b.content };
+	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(8192 / (2 * M_PI) * 4));
 	const double sea = atlas.body(planet::Atlas::HOME).params().radius + h.water_level + 1;
 	const float CUT = 300, SPLIT = 2;

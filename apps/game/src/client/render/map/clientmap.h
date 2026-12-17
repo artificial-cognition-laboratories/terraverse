@@ -123,7 +123,10 @@ public:
 	void touchMapBlocks();
 
 	/// @brief returns a distance-sorted list of all block mesh positions
-	void getBlocksWithMeshes(std::vector<v3s16> &out);
+	// The blocks it holds, nearest the camera first: only those with meshes, or every one with nodes (Terraverse,
+	// sprint 181: a block's plants found as it comes, not once it's meshed)
+	enum class Held { Meshed, Loaded };
+	void getBlocksWithMeshes(std::vector<v3s16> &out, Held which = Held::Meshed);
 
 	void updateDrawListShadow(v3f shadow_light_pos, v3f shadow_light_dir, float radius, float length);
 	void clearDrawListShadow();

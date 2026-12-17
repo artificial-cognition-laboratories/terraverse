@@ -29,11 +29,14 @@ void Quads::set(std::optional<Mesh> mesh)
 			m_batches.emplace_back();
 		Batch &b = m_batches.back();
 		const float l = lightOf(q.normal);
-		const video::SColor c(q.colour.getAlpha(), (u32)(q.colour.getRed() * l), (u32)(q.colour.getGreen() * l), (u32)(q.colour.getBlue() * l));
 		const u16 first = (u16)b.vertices.size();
-		for (const v3f &corner : q.corner)
-			b.vertices.emplace_back(corner, q.normal, c, v2f(0, 0));
-		for (const u16 k : { 0, 2, 1, 0, 3, 2 })
+		for (int k = 0; k < 4; k++) {
+			const video::SColor &o = q.colour[k];
+			const video::SColor c(o.getAlpha(), (u32)(o.getRed() * l), (u32)(o.getGreen() * l), (u32)(o.getBlue() * l));
+			b.vertices.emplace_back(q.corner[k], q.normal, c, v2f(0, 0));
+		}
+		// (wound as the game draws a plant's: views/game/plants/catalogue.cpp)
+		for (const u16 k : { 0, 1, 2, 2, 3, 0 })
 			b.indices.push_back(first + k);
 	}
 }

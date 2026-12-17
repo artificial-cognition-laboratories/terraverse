@@ -537,7 +537,6 @@ void MeshUpdateQueue::fillDataFromMapBlocks(QueuedMeshUpdate *q)
 	float ao_gamma = m_client->getCommittedStaticLighting().ao_gamma;
 	data->m_ao_gamma_inv = ao_gamma == 0.0f ? 0.0f : (1.0f / ao_gamma);
 
-	data->m_generate_minimap = !!m_client->getMinimap();
 	data->m_smooth_lighting = m_cache_smooth_lighting;
 	data->m_detail = m_rings.make(q->p, distanceTo(q->p));
 	data->m_enable_water_reflections = m_cache_enable_water_reflections;

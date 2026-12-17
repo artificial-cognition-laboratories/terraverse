@@ -41,6 +41,13 @@ public:
 	{
 		if (normal == v3f())
 			normal = NORMAL[face];
+		const v3f normals[4] = { normal, normal, normal, normal };
+		quad(corner, lit, colour, normals);
+	}
+
+	// each corner its own way (a far crown's, rounded: plant_faces.cpp)
+	void quad(const v3f (&corner)[4], const float (&lit)[4], video::SColorf colour, const v3f (&normals)[4])
+	{
 		int &at = m_last[quarter];
 		if (at < 0 || mesh.parts[at].vertices.size() + 4 > 65536) {
 			at = (int)mesh.parts.size();
@@ -52,7 +59,7 @@ public:
 			// (no shade by the way it faces: the shader lights it by its normal, lighting.glsl)
 			video::SColor c = video::SColorf(colour.r * lit[k], colour.g * lit[k], colour.b * lit[k], 1).toSColor();
 			c.setAlpha(skirt ? 0 : plant ? PLANT_ALPHA : 255);
-			p.vertices.emplace_back(corner[k] * BS, normal, c, v2f(0, (f32)cell_at), v2f(0, 0));
+			p.vertices.emplace_back(corner[k] * BS, normals[k], c, v2f(0, (f32)cell_at), v2f(0, 0));
 		}
 		p.indices.insert(p.indices.end(), { base, (u16)(base + 1), (u16)(base + 2), base, (u16)(base + 2), (u16)(base + 3) });
 	}

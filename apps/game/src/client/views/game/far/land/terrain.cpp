@@ -34,6 +34,14 @@ WorldCode codeOf(const Horizon &horizon, const planet::Atlas &atlas, int body)
 	return worlds.at(body).code;
 }
 
+// the horizon's plant species: none is a bug (every horizon is given them)
+static const flora::Table &speciesOf(const Horizon &horizon)
+{
+	if (!horizon.species)
+		throw BaseException("far: a horizon with no plant species");
+	return *horizon.species;
+}
+
 Generator::Generator(const Horizon &horizon, const planet::Atlas &atlas, int body, const std::string &shapes) :
 	m_horizon(horizon),
 	m_world(terragen::worldFor(codeOf(horizon, atlas, body))),
@@ -42,7 +50,7 @@ Generator::Generator(const Horizon &horizon, const planet::Atlas &atlas, int bod
 	m_tiling(std::make_unique<Tiling>(atlas.body(body))),
 	m_columns(std::make_unique<terra::Columns>(*m_world, horizon.content.blocks, horizon.water_level, m_atlas, body)),
 	m_land(std::make_unique<terra::AtlasLand>(*m_columns, m_atlas)),
-	m_forest(std::make_unique<flora::Forest>(m_world->code().seed_hash)),
+	m_forest(std::make_unique<flora::Forest>(m_world->code().seed_hash, speciesOf(horizon))),
 	m_stands(std::make_unique<Stands>(Stands::Opts{ /*world*/ *m_world, /*atlas*/ m_atlas, /*body*/ body,
 			/*tiling*/ *m_tiling, /*columns*/ *m_columns, /*forest*/ *m_forest, /*leaf*/ horizon.content.leaf, /*shapes*/ shapes })),
 	m_kinds(std::make_unique<Kinds>(Kinds::Opts{ /*forest*/ *m_forest, /*stands*/ *m_stands }))
@@ -286,6 +294,19 @@ double Generator::treesAt(const terragen::Place &place, int32_t x, int32_t z) co
 	if (!terra::treeAt(*m_forest, c, cover, x, z))
 		return 0;
 	return (double)terragen::mul(cover.density, TREE_CHANCE) / terragen::ONE / SPOT_AREA;
+}
+
+std::optional<flora::Site> Generator::siteAt(s32 x, s32 z, flora::Forest::Layer layer) const
+{
+	const terra::Column c = m_columns->at(x, z);
+	if (c.space || c.water_above || c.lava)
+		return std::nullopt;
+	return terra::siteOf(c, m_world->cover(c.at, c.ground), layer);
+}
+
+uint32_t Generator::seed() const
+{
+	return m_world->code().seed_hash;
 }
 
 std::pair<double, double> Generator::averagedAt(const terragen::Place &place, int32_t x, int32_t z) const

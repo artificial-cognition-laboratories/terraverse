@@ -14,7 +14,6 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/client/render/shaders/shader.h"
 #include "src/client/render/mesh/mesh.h"
-#include "src/client/views/game/minimap/minimap.h"
 #include "src/client/render/map/mesh/content_mapblock.h"
 #include "src/shared/util/timing/tracy_wrapper.h"
 #include "src/client/render/map/mesh/collector.h"
@@ -472,26 +471,6 @@ MapBlockMesh::MapBlockMesh(Client *client, MeshMakeData *data):
 	auto mesh_grid = data->m_mesh_grid;
 	v3s16 bp = data->m_blockpos;
 	const bool near_vertices = client->getSceneManager()->getVideoDriver()->queryFeature(video::EVDF_NEAR_VERTICES);
-	// Only generate minimap mapblocks at grid aligned coordinates.
-	// FIXME: ^ doesn't really make sense. and in practice, bp is always aligned
-	if (mesh_grid.isMeshPos(bp) && data->m_generate_minimap) {
-		// meshgen area always fits into a grid cell
-		m_minimap_mapblocks.resize(mesh_grid.getCellVolume(), nullptr);
-		v3s16 ofs;
-
-		// See also client.cpp for the code that reads the array of minimap blocks.
-		for (ofs.Z = 0; ofs.Z < mesh_grid.cell_size; ofs.Z++)
-		for (ofs.Y = 0; ofs.Y < mesh_grid.cell_size; ofs.Y++)
-		for (ofs.X = 0; ofs.X < mesh_grid.cell_size; ofs.X++) {
-			v3s16 p = (bp + ofs) * MAP_BLOCKSIZE;
-			if (data->m_vmanip.getNodeNoExNoEmerge(p).getContent() != CONTENT_IGNORE) {
-				MinimapMapblock *block = new MinimapMapblock;
-				m_minimap_mapblocks[mesh_grid.getOffsetIndex(ofs)] = block;
-				block->getMinimapNodes(&data->m_vmanip, data->m_nodedef, p);
-			}
-		}
-	}
-
 	// algin vertices to mesh grid, not meshgen area
 	v3f offset = intToFloat((data->m_blockpos - mesh_grid.getMeshPos(data->m_blockpos)) * MAP_BLOCKSIZE, BS);
 
@@ -636,8 +615,6 @@ MapBlockMesh::~MapBlockMesh()
 			sz += m->getMeshBuffer(i)->getSize();
 		m.reset();
 	}
-	for (MinimapMapblock *block : m_minimap_mapblocks)
-		delete block;
 
 	porting::TrackFreedMemory(sz);
 }

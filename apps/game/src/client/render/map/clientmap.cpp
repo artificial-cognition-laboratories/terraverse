@@ -834,7 +834,7 @@ void ClientMap::touchMapBlocks()
 	g_profiler->avg("MapBlocks loaded [#]", blocks_loaded);
 }
 
-void ClientMap::getBlocksWithMeshes(std::vector<v3s16> &out)
+void ClientMap::getBlocksWithMeshes(std::vector<v3s16> &out, Held which)
 {
 	v3s16 cam_pos_nodes = floatToInt(m_camera_position, BS);
 
@@ -847,7 +847,7 @@ void ClientMap::getBlocksWithMeshes(std::vector<v3s16> &out)
 		for (const auto &entry : sector->getBlocks()) {
 			MapBlock *block = entry.second.get();
 
-			if (block->mesh) {
+			if (which == Held::Loaded || block->mesh) {
 				u32 d = cam_pos_nodes.getDistanceFromSQ(block->getPosRelative());
 				tmp.emplace_back(block->getPos(), d);
 			}

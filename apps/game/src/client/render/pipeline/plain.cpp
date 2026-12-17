@@ -11,7 +11,6 @@
 #include "src/client/world/session/client.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/client/views/game/hud/hud.h"
-#include "src/client/views/game/minimap/minimap.h"
 #include "src/client/views/game/shadows/dynamicshadowsrender.h"
 #include <IGUIEnvironment.h>
 #include "src/shared/base/config.h"
