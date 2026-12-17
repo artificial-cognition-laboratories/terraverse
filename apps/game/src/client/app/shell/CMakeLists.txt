@@ -53,6 +53,9 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/effects/effects_lab.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/effects/stage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/terragen.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/terragen/inspect.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/terragen/readout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/terragen/stages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/floragen.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/verbs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/floragen/bench.cpp

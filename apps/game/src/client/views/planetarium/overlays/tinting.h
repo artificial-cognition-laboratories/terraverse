@@ -62,6 +62,9 @@ private:
 	std::optional<Layer> m_layer;
 	std::map<int, std::shared_future<std::shared_ptr<const terragen::World>>> m_worlds;
 	std::set<int> m_untinted;
+
+public:
+	// An atlas body's world model, made on a thread of its own the first time it's asked for; none till it's made
 	std::shared_ptr<const terragen::World> worldOf(int body);
 };
 

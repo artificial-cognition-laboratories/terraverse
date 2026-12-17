@@ -125,9 +125,16 @@ interface PlayerUi {
     // Open a panel, with its props. Typed from the panel's .vue file.
     open<P extends PanelName>(panel: P, props: PanelProps<P>): Panel<P>
 
-    // Show, update or (with null) hide a HUD piece.
-    hud<H extends HudName>(piece: H, props: PanelProps<H> | null): void
+    // Show, update or (with null) hide a HUD piece at an anchor the game lays out.
+    // `as` names this one, when you show a piece more than once (the game's "ui:counter").
+    hud<H extends HudName>(piece: H, props: PanelProps<H> | null, opts?: { at?: Anchor; as?: string }): void
+
+    // A line over the game for a few seconds.
+    toast(text: string, opts?: { seconds?: number }): void
 }
+
+type Anchor = "top-left" | "top" | "top-right" | "left" | "right"
+    | "bottom-left" | "bottom" | "bottom-right" | "crosshair"
 
 interface Panel<P extends PanelName> {
     readonly open: boolean
@@ -149,3 +156,17 @@ panel.on("close", stop)
 Props and events come from the panel's `defineProps` and `defineEmits`. Events arrive from
 someone else's machine, so they're [checked](/docs/mods/structure/config#checked-on-arrival)
 before your handler sees them. Throwing `Refused` in one shows the player why.
+
+Pieces under `ui:` come with the game, for when you'd rather not write a `.vue` file:
+
+| Piece | Props | |
+|---|---|---|
+| `ui:counter` | `{ label, value, unit? }` | HUD: a number |
+| `ui:bar` | `{ label, value }` (0–1) | HUD: how full |
+| `ui:text` | `{ text }` | HUD: a line |
+| `ui:list` | `{ title?, rows: [string, string][] }` | HUD or panel |
+| `ui:summary` | `{ title, rows: [string, string][], button? }` | Panel: an end screen; `button` emits `done` |
+
+Each mod's panels run in a sandboxed frame of their own, and the game decides where they sit:
+see [client/](/docs/mods/structure/client#each-mod-in-its-own-frame). To ask a player to hold a
+key at a place ("Hold F: open door, 750"), use a [prompt](/docs/mods/api/game/worlds#prompts).

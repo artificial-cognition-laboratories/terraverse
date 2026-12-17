@@ -298,6 +298,92 @@
 					"why": "Each finer octave of the detail noise against the last (2^−slope is real land's): higher, the land is noisier up close."
 				}
 			]
+		},
+		{
+			"name": "parts",
+			"why": "The land's parts, each on or off: the lab's, to see what each adds (solo one, or the pipeline up to it). Always all on as shipped: the lab won't save one off.",
+			"knobs": [
+				{
+					"name": "coast",
+					"kind": "int",
+					"value": "1",
+					"min": "0",
+					"max": "1",
+					"unit": "on",
+					"tier": "world",
+					"why": "The coast's bays, headlands and harder beds, read a way off near the sea (land/relief/surface.cpp)."
+				},
+				{
+					"name": "streams",
+					"kind": "int",
+					"value": "1",
+					"min": "0",
+					"max": "1",
+					"unit": "on",
+					"tier": "world",
+					"why": "The streams' valleys cut into the grid's smooth surface, level by level (land/streams): off, the land is the smooth surface."
+				},
+				{
+					"name": "gullies",
+					"kind": "int",
+					"value": "1",
+					"min": "0",
+					"max": "1",
+					"unit": "on",
+					"tier": "world",
+					"why": "The erosion filter's gullies up the hillsides (land/relief/amplify.cpp)."
+				},
+				{
+					"name": "landforms",
+					"kind": "int",
+					"value": "1",
+					"min": "0",
+					"max": "1",
+					"unit": "on",
+					"tier": "world",
+					"why": "The landform catalogue's domes, cones, towers, tables, scarps and badlands (land/relief/landform)."
+				},
+				{
+					"name": "detail",
+					"kind": "int",
+					"value": "1",
+					"min": "0",
+					"max": "1",
+					"unit": "on",
+					"tier": "world",
+					"why": "The detail noise: only the sea floor's and a dry body's land (land/relief/surface.cpp)."
+				},
+				{
+					"name": "volcanic",
+					"kind": "int",
+					"value": "1",
+					"min": "0",
+					"max": "1",
+					"unit": "on",
+					"tier": "world",
+					"why": "Volcanoes, their lava plains and craters (land/relief/volcanic.cpp)."
+				},
+				{
+					"name": "cliffs",
+					"kind": "int",
+					"value": "1",
+					"min": "0",
+					"max": "1",
+					"unit": "on",
+					"tier": "world",
+					"why": "A hard coast's first metres stood up as a cliff (land/ground/ground.cpp)."
+				},
+				{
+					"name": "dunes",
+					"kind": "int",
+					"value": "1",
+					"min": "0",
+					"max": "1",
+					"unit": "on",
+					"tier": "world",
+					"why": "Wind-blown sand (land/relief/relief.cpp)."
+				}
+			]
 		}
 	]
 }

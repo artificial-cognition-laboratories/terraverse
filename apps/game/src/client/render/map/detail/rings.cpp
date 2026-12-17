@@ -40,8 +40,11 @@ void Rings::forget(v3s16 p)
 
 u8 Rings::at(float d) const
 {
-	// a sixteenth's exponent is -4: 1 << (e + 4) sixteenths, between one and a whole node
-	return u8(1 << std::clamp(m_sight.exponent(d) + 4, 0, 4));
+	// Sixteenths to the near world's edge, and the far view's smooth land from there (17 Dec 2026): the coarser rings
+	// between (eighths .. whole nodes) stood as terraces in the middle distance, where sixteenths already read as
+	// smooth ground. (The rule's still here, d and the sight, should a coarser ring come back.)
+	(void)d;
+	return 1;
 }
 
 u8 Rings::held(float d, u8 was) const

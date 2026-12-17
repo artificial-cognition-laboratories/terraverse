@@ -8,6 +8,7 @@
 #include "src/client/app/shell/bridge/bodies.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/lab/tables.h"
+#include "src/client/app/shell/lab/terragen/inspect.h"
 #include <memory>
 #include <string>
 
@@ -38,6 +39,7 @@ private:
 	Opts m_opts;
 	std::unique_ptr<Knobs<TerragenTable>> m_knobs;
 	shell::Bodies m_bodies;
+	Inspect m_inspect; // what's under the mouse, and along a line
 	shell::Intents m_intents; // last: what it answers goes first
 };
 

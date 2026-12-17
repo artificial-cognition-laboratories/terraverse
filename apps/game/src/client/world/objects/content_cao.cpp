@@ -2433,6 +2433,8 @@ void GenericCAO::processMessage(const std::string &data)
 
 		if (damage > 0)
 		{
+			if (m_creature && m_hp > 0) // Terraverse: a creature has no texture to tint: it flashes and flinches
+				m_creature->hurt(float(damage) / std::max<u16>(m_prop.hp_max, 1));
 			if (m_hp == 0)
 			{
 				// TODO: Execute defined fast response
@@ -2501,6 +2503,8 @@ bool GenericCAO::directReportPunch(v3f dir, const ItemStack *punchitem,
 	{
 		if(result.damage < m_hp)
 		{
+			if (m_creature) // Terraverse
+				m_creature->hurt(float(result.damage) / std::max<u16>(m_prop.hp_max, 1));
 			m_hp -= result.damage;
 		} else {
 			m_hp = 0;

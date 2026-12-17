@@ -95,6 +95,14 @@ public:
 	// Where the mouse is, anywhere on the window (pixels), a frame: the
 	// menu's picture leans after it (the page takes the events themselves).
 	void pointer(v2s32 at);
+	// The place on the body shown under a page pixel (none: off it, or nothing shown)
+	std::optional<planetarium::Planetarium::Pick> pick(double pageX, double pageY) const;
+	// The camera round the body shown, as a person would say where it is (none: nothing shown); and put there,
+	// eased over `seconds` (the lab's saved views)
+	std::optional<planetarium::OrbitCamera::Placed> camera() const;
+	void camera(const planetarium::OrbitCamera::Placed &placed, double seconds);
+	// How the lab looks at the land (planetarium/bench/look.h), kept across the bodies it shows: a lab's, never the page's
+	void look(const planetarium::Look &look);
 	// A frame, while shown: the planet over the whole screen, the scene
 	// already begun; a click taken since is sent to the page.
 	void draw(video::IVideoDriver *driver);
@@ -157,6 +165,7 @@ private:
 	Insets m_insets;
 	std::optional<planetarium::Planetarium::Layer> m_layer; // the page's, kept across a swap
 	bool m_seams = false;
+	planetarium::Look m_look; // (look())
 	// the host's clock (the menu's): the playable body's year through, running or not
 	struct Clock
 	{

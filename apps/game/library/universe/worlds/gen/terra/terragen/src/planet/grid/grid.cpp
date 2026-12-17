@@ -108,8 +108,15 @@ std::shared_ptr<const Climate> climateKept(const WorldCode &c, const std::vector
 
 std::shared_ptr<Grid> finish(const WorldCode &code, std::shared_ptr<Grid> g, std::optional<Step> &step);
 
-std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(const ErosionRound &)> *watch = nullptr)
+// (`stage`: told the land after each stage, as gridStages() keeps it)
+using Stage = std::function<void(const char *name, const std::vector<fix> &height)>;
+std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(const ErosionRound &)> *watch = nullptr,
+		const Stage *stage = nullptr)
 {
+	const auto told = [&](const char *name, const std::vector<fix> &height) {
+		if (stage)
+			(*stage)(name, height);
+	};
 	const Sphere &sphere = gridSphere();
 	auto g = std::make_shared<Grid>();
 	size_t n = (size_t)sphere.size();
@@ -131,6 +138,7 @@ std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(cons
 	thinCrust(code, *g);
 	shapeLid(code, *g);
 	crust::strike(code, *g);
+	told("plates", g->base);
 	const bool flat = code.relief == Relief::Flat;
 	if (flat)
 		flatland::lay(*g);
@@ -162,8 +170,19 @@ std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(cons
 		return finish(code, g, step);
 	}
 	g->base = coast::cut(code, *g);
+	told("coasts", g->base);
 	wear::scour(code, *g);
-	wear::erode(code, *g, rain, step, watch);
+	told("scour", g->base);
+	// (each round of the erosion a stage of its own, as it's watched)
+	int round = 0;
+	const std::function<void(const ErosionRound &)> rounds = [&](const ErosionRound &r) {
+		if (watch)
+			(*watch)(r);
+		told(round == 0 ? "erosion: before" : ("erosion: round " + std::to_string(round)).c_str(), r.land);
+		round++;
+	};
+	wear::erode(code, *g, rain, step, stage || watch ? &rounds : nullptr);
+	told("eroded", g->eroded);
 
 	// The final water: lakes, closed basins' pans, the rivers' ways
 	// what runs off as water: the rain, less the snow that never melts (an
@@ -192,6 +211,7 @@ std::shared_ptr<Grid> build(const WorldCode &code, const std::function<void(cons
 	}
 
 	g->river_threshold = g->stream_threshold = water::riverThreshold(code);
+	told("water", g->filled);
 
 	return finish(code, g, step);
 }
@@ -239,6 +259,14 @@ void saveGrid(const std::string &code, const Grid &grid);
 std::shared_ptr<const Grid> watchErosion(const WorldCode &code, const std::function<void(const ErosionRound &)> &watch)
 {
 	return build(code, &watch);
+}
+
+std::vector<GridStage> gridStages(const WorldCode &code)
+{
+	std::vector<GridStage> out;
+	const Stage stage = [&](const char *name, const std::vector<fix> &height) { out.push_back({ name, height }); };
+	build(code, nullptr, &stage);
+	return out;
 }
 
 std::shared_ptr<const Grid> gridFor(const WorldCode &code)

@@ -82,7 +82,10 @@ A panel's events cross the network the same way messages do, so they're checked 
 `defineEmits` as they arrive.
 
 Panels look like the game because they're made of the game: same components, light, fonts and
-keyboard handling, and they keep matching when the game changes.
+keyboard handling, and they keep matching when the game changes. Each mod's run in a sandboxed
+frame of its own: the kit is there, the game's page isn't, so a panel can only show its props and
+ask with its events. Where they sit is the game's call: a panel opens in the game's frame, a HUD
+piece at an anchor you name ([client/](/docs/mods/structure/client#on-the-hud)).
 
 ## Talking to the server
 

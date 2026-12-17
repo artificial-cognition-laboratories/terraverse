@@ -8,9 +8,10 @@
 
 namespace planetarium {
 
-static constexpr double LOWEST = 100;  // blocks over the sea
+static constexpr double LOWEST = 40;   // blocks from the ground looked at
 static constexpr double TURN = 0.004;  // radians a pixel, from a body radius up
 static constexpr double STEP = 0.85;   // a wheel step's share of the altitude
+static constexpr double LEAN = 0.005;  // radians a pixel, leaning and turning
 
 OrbitCamera::OrbitCamera(double sea, double farthest) : m_sea(sea), m_farthest(farthest), m_altitude(2.5 * sea)
 {
@@ -34,6 +35,70 @@ void OrbitCamera::drag(double dx, double dy)
 	m_up = unit(m_up);
 	const double d = m_north.x * m_up.x + m_north.y * m_up.y + m_north.z * m_up.z;
 	m_north = unit({ m_north.x - d * m_up.x, m_north.y - d * m_up.y, m_north.z - d * m_up.z });
+}
+
+void OrbitCamera::lean(double dx, double dy)
+{
+	// across: north turned about the way up (the ground turns with the hand)
+	const double a = dx * LEAN, c = std::cos(a), s = std::sin(a);
+	const Vec u = m_up, n = m_north;
+	const Vec east{ u.y * n.z - u.z * n.y, u.z * n.x - u.x * n.z, u.x * n.y - u.y * n.x };
+	m_north = { n.x * c + east.x * s, n.y * c + east.y * s, n.z * c + east.z * s };
+	// up and down: from where it leans now (not past what it may: dragging
+	// down at the cap would store a lean that shows only further in)
+	tilted(tilt() + dy * LEAN);
+}
+
+void OrbitCamera::tilted(double radians)
+{
+	m_tilt = std::clamp(radians, 0.0, MOST_TILT);
+}
+
+void OrbitCamera::ground(double blocks)
+{
+	m_ground = blocks;
+}
+
+double OrbitCamera::tiltCap(double altitude, double sea)
+{
+	const double k = std::clamp(std::log10(std::max(sea * 0.1, 1.0) / std::max(altitude, 1.0)) / 2, 0.0, 1.0);
+	return MOST_TILT * k * k * (3 - 2 * k);
+}
+
+OrbitCamera::Vec OrbitCamera::target() const
+{
+	const double d = m_sea + m_ground;
+	return { m_up.x * d, m_up.y * d, m_up.z * d };
+}
+
+OrbitCamera::Vec OrbitCamera::back() const
+{
+	// tipped from straight up away from north: it looks north, over the land ahead
+	const double t = tilt(), c = std::cos(t), s = std::sin(t);
+	return { m_up.x * c - m_north.x * s, m_up.y * c - m_north.y * s, m_up.z * c - m_north.z * s };
+}
+
+OrbitCamera::Placed OrbitCamera::placed() const
+{
+	// its north against the true north there (and east across it)
+	const Vec u = m_up;
+	Vec n{ -u.x * u.y, 1 - u.y * u.y, -u.z * u.y };
+	const double l = std::sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
+	n = l > 1e-9 ? Vec{ n.x / l, n.y / l, n.z / l } : Vec{ 1, 0, 0 };
+	const Vec e{ u.y * n.z - u.z * n.y, u.z * n.x - u.x * n.z, u.x * n.y - u.y * n.x };
+	const double heading = std::atan2(m_north.x * e.x + m_north.y * e.y + m_north.z * e.z, m_north.x * n.x + m_north.y * n.y + m_north.z * n.z);
+	return { latitude(), longitude(), m_altitude, heading, m_tilt };
+}
+
+void OrbitCamera::put(const Placed &p)
+{
+	focus(p.latitude, p.longitude, p.altitude);
+	// (focus faces north: turned from there, as lean() turns it)
+	const Vec u = m_up, n = m_north;
+	const Vec east{ u.y * n.z - u.z * n.y, u.z * n.x - u.x * n.z, u.x * n.y - u.y * n.x };
+	const double c = std::cos(p.heading), s = std::sin(p.heading);
+	m_north = { n.x * c + east.x * s, n.y * c + east.y * s, n.z * c + east.z * s };
+	tilted(p.tilt);
 }
 
 void OrbitCamera::zoom(double steps)
@@ -134,9 +199,8 @@ core::matrix4 OrbitCamera::aimed(v2f at, float aspect, float fov)
 
 OrbitCamera::Vec OrbitCamera::position() const
 {
-	const Vec &u = m_up;
-	const double d = m_sea + m_altitude;
-	return { u.x * d, u.y * d, u.z * d };
+	const Vec t = target(), b = back();
+	return { t.x + b.x * m_altitude, t.y + b.y * m_altitude, t.z + b.z * m_altitude };
 }
 
 far::Eye OrbitCamera::eyeAt(const Vec &p, double sea, float focal)
@@ -175,10 +239,13 @@ core::matrix4 OrbitCamera::turned(const core::matrix4 &view, double spin)
 
 core::matrix4 OrbitCamera::view() const
 {
-	const Vec &u = m_up;
-	const core::vector3df north((float)m_north.x, (float)m_north.y, (float)m_north.z);
+	// looking back down at the point, the screen's up square to that: north, lifted as it leans
+	const Vec b = back();
+	const double t = tilt(), c = std::cos(t), s = std::sin(t);
+	const core::vector3df up((float)(m_north.x * c + m_up.x * s), (float)(m_north.y * c + m_up.y * s),
+			(float)(m_north.z * c + m_up.z * s));
 	core::matrix4 m;
-	m.buildCameraLookAtMatrixLH(core::vector3df(0), core::vector3df((float)-u.x, (float)-u.y, (float)-u.z), north);
+	m.buildCameraLookAtMatrixLH(core::vector3df(0), core::vector3df((float)-b.x, (float)-b.y, (float)-b.z), up);
 	return m;
 }
 
@@ -191,9 +258,10 @@ core::matrix4 OrbitCamera::perspective(float aspect, float near, float far, floa
 
 core::matrix4 OrbitCamera::projection(float aspect, float fov) const
 {
-	// near: well short of the highest ground under it; far: past the body's
-	// back, and round the far side of an orbit drawn out to five radii
-	const float near = (float)std::max(1.0, m_altitude * 0.2) * BS;
+	// near: well short of the highest ground under it (leaning, the land
+	// ahead rises toward it); far: past the body's back, and round the far
+	// side of an orbit drawn out to five radii
+	const float near = (float)std::max(1.0, m_altitude * (tilt() > 0 ? 0.03 : 0.2)) * BS;
 	const float far = (float)(m_altitude + 6.2 * m_sea) * BS;
 	return perspective(aspect, near, far, fov);
 }

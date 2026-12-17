@@ -16,26 +16,11 @@ using m4f = core::matrix4;
 
 void DirectionalLight::createSplitMatrices(const Camera *cam)
 {
-	static const float COS_15_DEG = 0.965926f;
-	v3f look = cam->getDirection().normalize();
-
-	// if current look direction is < 15 degrees away from the captured
-	// look direction then stick to the captured value, otherwise recapture.
-	if (look.dotProduct(last_look) >= COS_15_DEG) {
-		look = last_look;
-	} else {
-		last_look = look;
-		moved = true;
-	}
-
-	// camera view tangents
-	float tanFovY = tanf(cam->getFovY() * 0.5f);
-	float tanFovX = tanf(cam->getFovX() * 0.5f);
+	// (which way it looks doesn't matter: the frustum's round the eye)
 
 	// adjusted frustum boundaries
-	float sfNear = future_frustum.zNear;
-	float sfFar = adjustDist(future_frustum.zFar, cam->getFovY());
-	assert(sfFar - sfNear > 0);
+	const float sfFar = adjustDist(future_frustum.zFar, cam->getFovY());
+	assert(sfFar - future_frustum.zNear > 0);
 
 	// adjusted camera positions
 	v3f cam_pos_world = cam->getPosition();
@@ -52,21 +37,13 @@ void DirectionalLight::createSplitMatrices(const Camera *cam)
 	v3f cam_pos_scene = v3f(cam_pos_world.X - cam->getOffset().X * BS,
 			cam_pos_world.Y - cam->getOffset().Y * BS,
 			cam_pos_world.Z - cam->getOffset().Z * BS);
-	cam_pos_scene += look * sfNear;
-	cam_pos_world += look * sfNear;
-
-	// center point of light frustum
-	v3f center_scene = cam_pos_scene + look * 0.35 * (sfFar - sfNear);
-	v3f center_world = cam_pos_world + look * 0.35 * (sfFar - sfNear);
-
-	// Create a vector to the frustum far corner
-	const v3f &viewUp = cam->getCameraNode()->getUpVector();
-	v3f viewRight = look.crossProduct(viewUp);
-
-	v3f farCorner = (look + viewRight * tanFovX + viewUp * tanFovY).normalize();
-	// Compute the frustumBoundingSphere radius
-	v3f boundVec = (cam_pos_scene + farCorner * sfFar) - center_scene;
-	float radius = boundVec.getLength();
+	// Terraverse: the light's frustum round the eye, whichever way it looks (17 Dec 2026). It was centred a third of
+	// the way down the view and sized to the view's corners, and a shadow fades toward the map's edge
+	// (shadow_map.glsl's reach): turning moved the edge over shadows that stood still, and they lightened and
+	// darkened as the camera turned. A sphere of the shadow range about the eye covers what's seen whichever way.
+	const v3f center_scene = cam_pos_scene;
+	const v3f center_world = cam_pos_world;
+	const float radius = sfFar;
 	float length = radius * 3.0f;
 	v3f eye_displacement = direction * length;
 

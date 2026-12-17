@@ -7,6 +7,13 @@ import { usePlanetarium } from "../planetarium/use.ts"
 import LayerRail from "../worldgen/LayerRail.vue"
 import type { OverlayId } from "../worldgen/fields.ts"
 import Changes from "./Changes.vue"
+import Look from "./Look.vue"
+import Parts from "./Parts.vue"
+import Profile from "./Profile.vue"
+import Readout from "./Readout.vue"
+import Views from "./Views.vue"
+import Stages from "./Stages.vue"
+import { Inspect } from "./inspect.ts"
 import Pipeline from "./Pipeline.vue"
 import { Lab } from "./lab.ts"
 
@@ -17,10 +24,15 @@ import { Lab } from "./lab.ts"
  */
 const bridge = useBridge()
 const lab = Lab({ bridge: bridge })
-const DEFAULT_CODE = "TF28.dGVycmE"
+const inspect = Inspect({ bridge: bridge })
+// a 157 088-block world (size 2): a grid cell ~350 blocks, room below it for valleys and ridges (sprint 180)
+const DEFAULT_CODE = "TF28.dGVycmE.AgKAqoCAAGZAgICAgICAgICCVQ"
 const code = ref(DEFAULT_CODE)
 const draft = ref(DEFAULT_CODE)
 const layer = ref<OverlayId | string>("terrain")
+// the land's parts turned off (Parts.vue): only in what's shown
+const partsOff = ref<string[]>([])
+const parts = computed(() => partsOff.value.length ? Object.fromEntries(partsOff.value.map((n) => [n, false])) : undefined)
 const LAYERS: readonly OverlayId[] = ["terrain", "biomes", "elevation", "temperature", "moisture", "seasons", "fertility", "soil", "currents", "plates", "geology"]
 
 // the page's sides the panels cover (page pixels): the planet's framed in the rest
@@ -29,7 +41,7 @@ const planet = usePlanetarium({
     bridge: bridge,
     place: "whole",
     active: computed(() => lab.knobs.value !== null),
-    body: computed<PlanetariumBody>(() => lab.knobs.value ? { code: code.value, tuned: lab.knobs.value.revision } : null),
+    body: computed<PlanetariumBody>(() => lab.knobs.value ? { code: code.value, tuned: lab.knobs.value.revision, ...(parts.value ? { parts: parts.value } : {}) } : null),
     frame: ref({ left: LEFT, right: RIGHT }),
 })
 function painted() {
@@ -53,9 +65,36 @@ const share = computed(() => lab.making.value?.share ?? null)
                 <Pipeline :lab="lab" />
             </div>
         </Panel>
+        <div class="bottom">
+            <Panel title="stages">
+                <Stages :bridge="bridge" :code="code" />
+            </Panel>
+            <Panel v-if="inspect.profile.value" title="profile">
+                <Profile :profile="inspect.profile.value" />
+            </Panel>
+        </div>
         <div class="right">
             <Panel title="changes">
                 <Changes :lab="lab" />
+            </Panel>
+            <Panel title="places">
+                <Views :bridge="bridge" :code="code" />
+            </Panel>
+            <Panel title="here">
+                <div class="column">
+                    <Readout :reading="inspect.reading.value" />
+                    <div class="row">
+                        <Button size="sm" @click="inspect.line()">{{ inspect.lining.value ? (inspect.start.value ? "click its end" : "click its start") : "Profile a line" }}</Button>
+                        <Button v-if="inspect.profile.value" size="sm" @click="inspect.clear()">clear</Button>
+                    </div>
+                    <Notice v-if="inspect.problem.value" tone="danger">{{ inspect.problem.value }}</Notice>
+                </div>
+            </Panel>
+            <Panel title="view">
+                <Look :bridge="bridge" />
+            </Panel>
+            <Panel title="parts">
+                <Parts v-model="partsOff" :lab="lab" />
             </Panel>
             <Panel title="planet">
                 <div class="column">
@@ -75,5 +114,8 @@ const share = computed(() => lab.making.value?.share ?? null)
 .side { grid-column: 1; }
 .right { grid-column: 3; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden auto; }
 .column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.bottom { grid-column: 2; align-self: end; margin: 0 12px; min-width: 0; }
+.bottom:empty { pointer-events: none; }
+.row { display: flex; gap: 6px; }
 .status { margin: 0; color: var(--ink-faint); font-size: 0.7rem; }
 </style>

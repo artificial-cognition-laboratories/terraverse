@@ -27,6 +27,22 @@ static const std::map<std::string, std::vector<Step>> SCRIPTS = {
 	{ "open", {
 		{ "open", 2.67, 2.67, 0, false, 0, 180 },
 	} },
+	// down onto the land, as the lab looks at it (--planetarium-look): a range's worth, a valley's, a hillside's
+	{ "look", {
+		{ "open", 2.67, 2.67, 0, false, 0, 180 },
+		{ "to the place", 2.67, 2.67, 0, true, 2, 60 },
+		{ "region", 2.67, 0.03, 0, false, 4, 90 },
+		{ "valley", 0.03, 0.008, 0, false, 3, 90 },
+		{ "hillside", 0.008, 0.003, 0, false, 3, 90 },
+	} },
+	// the same onto the world's highest range (its grid's highest land)
+	{ "range", {
+		{ "open", 2.67, 2.67, 0, false, 0, 180, true },
+		{ "to the place", 2.67, 2.67, 0, true, 2, 60 },
+		{ "region", 2.67, 0.03, 0, false, 4, 90 },
+		{ "valley", 0.03, 0.008, 0, false, 3, 90 },
+		{ "hillside", 0.008, 0.003, 0, false, 3, 90 },
+	} },
 };
 
 std::vector<Step> script(const std::string &name)

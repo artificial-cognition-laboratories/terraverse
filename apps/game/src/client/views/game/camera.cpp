@@ -616,8 +616,8 @@ void Camera::updateViewingRange()
 
 	m_cameranode->setNearValue(0.1f * BS);
 
-	// Terraverse: no further than whole blocks are still voxel_pixels across: past
-	// that the far view's tiles draw the land, coarser by the same rule (detail/sight.h)
+	// Terraverse: no further than whole blocks are still voxel_pixels across (the near ground is drawn
+	// in sixteenths to there, detail/rings.cpp): past that the far view's tiles (detail/sight.h)
 	const detail::Sight sight = detail::Sight::of(RenderingEngine::getWindowSize().Y, m_fov_y, m_voxel_pixels);
 	m_draw_control.wanted_range = std::min<f32>({ f32(adjustDist(viewing_range, getFovMax())), sight.reach(0), 6000.f });
 	m_draw_control.wanted_range = m_client->getBody().nearRange(m_draw_control.wanted_range); // Terraverse: by the flight

@@ -39,6 +39,9 @@ half sent. Nothing here can change the world. It draws, plays and asks.
 player joins  →  definitions, assets and client code arrive  →  client/main.ts  →  they spawn
 ```
 
+*`client/main.ts` isn't built yet. Panels and HUD pieces are, since the server drives them;
+the rest of this page is the design.*
+
 Each mod's `client/main.ts` runs in dependency order before the player is in the world, so
 a keybind or HUD piece is ready by the first frame. Assets are cached by content, so a
 player who has joined before downloads only what changed.
@@ -107,8 +110,49 @@ as the game's, and keep matching when the game's theme changes.
 
 ## On the HUD
 
-A file under `hud/` is drawn over the game for as long as your mod runs. It takes props and
-events the same way, set from the server with `player.ui.hud("my_mod:heat", { … })`.
+A file under `hud/` is a HUD piece. The server shows, updates and hides it for each player with
+`player.ui.hud("my_mod:heat", { … }, { at: "bottom-left" })`, and `null` props take it away.
+
+You choose an **anchor**, never a position. The game owns the screen: it places, stacks, scales
+and spaces every mod's pieces at each anchor, so two mods never draw over each other or over the
+game's own HUD. A HUD piece never takes the keyboard or the mouse; anything to press belongs in a
+panel or a [prompt](/docs/mods/api/game/worlds#prompts).
+
+| Anchor | |
+|---|---|
+| `top-left`, `top`, `top-right` | Status: the round, a timer, objectives |
+| `left`, `right` | Lists: a team, a feed |
+| `bottom-left`, `bottom`, `bottom-right` | What you carry: points, ammo, perks |
+| `crosshair` | Small and brief: a hit marker, a charge |
+
+Panels open in the game's own frame, centred, with its title bar and close button. Esc
+closes one, and the server hears `close`.
+
+## Each mod in its own frame
+
+Your panels and HUD pieces run in a sandboxed frame of their own, one for each mod. The game's
+kit and theme are inside it, so they look exactly like the game, but nothing else of the game's
+page is: no bridge to the engine, no network, no other mod's frame, no account. Props come in and
+events go out, both checked against your `.vue` files' declarations as they cross. A panel can
+do nothing a player couldn't do by pressing its buttons.
+
+They're compiled when the server is prepared (`terra prepare`), with the kit as their only
+import, and sent to players as assets. They need no `main.ts`: a mod whose whole client half is
+`.vue` files is common, because the server drives them.
+
+## Without a .vue file
+
+The common pieces come with the game, under `ui:`, so you can show them with no client half at all:
+
+```ts
+player.ui.hud("ui:counter", { label: "Points", value: 1250 }, { as: "horde:points", at: "bottom-left" })
+player.ui.hud("ui:bar", { label: "Generator", value: 0.4 }, { as: "horde:fuel", at: "top-right" })
+player.ui.toast("Double Pay!", { seconds: 3 })
+player.ui.open("ui:summary", { title: "Round 14", rows: [["Kills", "212"], ["Headshots", "64"]] })
+```
+
+They're data, so a [body driven by an agent](/docs/mods/api/client/player#agents) reads them
+just as it reads your panels' props.
 
 ## The server decides
 

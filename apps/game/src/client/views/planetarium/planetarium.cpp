@@ -142,6 +142,9 @@ double Planetarium::spinOf(size_t index) const
 // past that they'd merge, but they're the coarsest there are), till they're
 // this many times that again
 static constexpr double GLOBE_LEAVE = 1.4;
+// ... and the body's no more than this share of the screen's height across: the globe's for a body in the
+// distance, the real land for the one looked at
+static constexpr double GLOBE_ACROSS = 0.25;
 // What makes the globe's picture: a few threads, beside the tiles' (a second or two)
 static constexpr unsigned GLOBE_THREADS = 2;
 
@@ -482,6 +485,8 @@ bool Planetarium::handle(const SEvent &event)
 		m_mouse.reset();
 		return false; // the page's
 	}
+	if (!m_flight && m_bench.mouse(event, m_camera))
+		return true;
 	switch (m.Event) {
 	case EMIE_LMOUSE_PRESSED_DOWN:
 		m_dragging = true;
@@ -538,6 +543,8 @@ void Planetarium::update(v2u32 screen)
 		m_camera = m_flight->end;
 		m_flight.reset();
 	}
+	// (the lab's: the camera leaning, over the ground; the world's only asked for while it's on)
+	m_bench.update(m_camera, m_bench.on() ? m_tinting.worldOf(m_body) : nullptr, dt);
 	const auto tilesFrom = std::chrono::steady_clock::now();
 	far::Eye tilesEye = OrbitCamera::eyeAt(OrbitCamera::turn(eye(), -m_spin), m_sea, OrbitCamera::focal((float)screen.Y, m_fov));
 	// a spot that was fine stays fine while one of its tiles is rebuilt: a
@@ -623,6 +630,15 @@ void Planetarium::draw(video::IVideoDriver *driver, core::recti view)
 	m_corner = view.UpperLeftCorner;
 	update(v2u32(std::max(1, view.getWidth()), std::max(1, view.getHeight())));
 	const core::dimension2du window = driver->getCurrentRenderTargetSize(); // (the window, or a picture drawn off screen)
+	{
+		// the lab's light, its shadows drawn first (into a target of their own, put back to this one)
+		TF_ZONE("Planetarium: bench");
+		const bool round = !m_flight && m_target == m_tiled;
+		const std::vector<far::Tiles::Drawn> tiles = round && m_bench.on() ? m_tiles.drawn() : std::vector<far::Tiles::Drawn>{};
+		const OrbitCamera::Vec at = OrbitCamera::turn(eye(), -m_spin);
+		m_shaders->programs.lit.bench(round ? m_bench.light({ .driver = driver, .shaders = m_shaders->source.get(),
+				.camera = m_camera, .eye = at, .tiles = tiles }) : Lit::Bench{});
+	}
 	driver->draw2DRectangle(video::SColor(255, 0, 0, 0), view); // space
 	driver->setViewPort(view);
 	const core::dimension2du screen(m_screen.X, m_screen.Y);
@@ -652,7 +668,11 @@ void Planetarium::draw(video::IVideoDriver *driver, core::recti view)
 		const double up = std::hypot(ground.x, ground.y, ground.z) - m_sea;
 		const double focal = screen.Height / (2 * std::tan(m_fov / 2));
 		const double root = (double)(1 << m_tiles.tiling().roots().front().level) * focal / std::max(up, 1.0); // its cells' pixels
-		m_globed = !m_tinting.layer() && m_globe && m_globe->ready() && root < OrbitCamera::cell * (m_globed ? GLOBE_LEAVE : 1.0);
+		// and only once it's small, a body in the distance (17 Dec 2026: at a cell's 4 px it was the globe while
+		// still half the screen, and the real land showed only zoomed right in)
+		const double across = 2 * m_sea * focal / std::max(std::hypot(ground.x, ground.y, ground.z), m_sea * 1.001) / screen.Height;
+		m_globed = !m_tinting.layer() && m_globe && m_globe->ready() &&
+				root < OrbitCamera::cell * (m_globed ? GLOBE_LEAVE : 1.0) && across < GLOBE_ACROSS * (m_globed ? GLOBE_LEAVE : 1.0);
 		if (m_globed) {
 			TF_ZONE("Planetarium: globe");
 			core::matrix4 world;
@@ -686,6 +706,7 @@ void Planetarium::draw(video::IVideoDriver *driver, core::recti view)
 		// showed as a dark line wherever the land beside it didn't quite meet)
 		if (!m_globed) {
 			TF_ZONE("Planetarium: land");
+			m_bench.holes(driver, lit, m_sea, v3f((float)-ground.x, (float)-ground.y, (float)-ground.z) * BS);
 			m_system.parts(0);
 			driver->setMaterial(lit);
 			draw(m_tiles.drawn());

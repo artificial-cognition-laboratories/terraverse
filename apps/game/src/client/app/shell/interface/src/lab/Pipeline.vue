@@ -15,7 +15,8 @@ const open = ref<string | null>(null)
 
 const q = computed(() => query.value.trim().toLowerCase())
 const found = (g: LabGroup) => q.value ? g.knobs.filter((k) => k.name.includes(q.value) || k.why.toLowerCase().includes(q.value)) : g.knobs
-const stages = computed(() => (props.lab.knobs.value?.groups ?? []).map((g, i) => ({
+// (the land's parts aren't knobs: Parts.vue turns them on and off in what's shown)
+const stages = computed(() => (props.lab.knobs.value?.groups ?? []).filter((g) => g.name !== "parts").map((g, i) => ({
     group: g,
     index: i + 1,
     knobs: found(g),

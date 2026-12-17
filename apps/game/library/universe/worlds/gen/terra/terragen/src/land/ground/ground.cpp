@@ -48,7 +48,8 @@ Ground World::ground(const Place &at, fix sun) const
 		return out;
 	}
 	// volcanoes stand on the land (or rise from the sea floor to islands)
-	const Volcanic vol = volcanic(at, m_code.processes.water ? c.wet : -ONE);
+	const tuning::Parts &parts = m_code.tuning->parts; // (each on but in the lab's views)
+	const Volcanic vol = parts.volcanic ? volcanic(at, m_code.processes.water ? c.wet : -ONE) : Volcanic{};
 	const int32_t raise = vol.raise, floor = vol.floor;
 	if (raise > 0)
 		out.terrain += raise;
@@ -79,7 +80,7 @@ Ground World::ground(const Place &at, fix sun) const
 	// a hard coast rises as a cliff: the land's first metres stood up three
 	// times as steep, to CLIFF_M over the sea (so inland it's only lifted by
 	// that, and the lift fades where the rock softens: no steps)
-	if (out.terrain >= 1) {
+	if (parts.cliffs && out.terrain >= 1) {
 		const int32_t cliff = std::max(CLIFF_MIN, floorInt(mul(toFix(CLIFF_M), m_metre)));
 		const fix hard = clamp(div(hardness(at.dir()) - ratio(40, 100), ratio(40, 100)), 0, ONE);
 		out.setFine(out.fine() + (hard * std::min(out.terrain * 3, cliff) >> (FRAC - 4)));
@@ -88,7 +89,7 @@ Ground World::ground(const Place &at, fix sun) const
 	// sea is the land's biome (rivers' and lakes' strands come below)
 	if (out.column.biome == Biome::Beach && out.terrain > strand && m_code.processes.life)
 		out.column.biome = classify(ratio(3, 100), out.column.heat, out.column.wet, out.column.season);
-	if (out.terrain >= 1 && m_code.processes.life)
+	if (parts.dunes && out.terrain >= 1 && m_code.processes.life)
 		dunes(at, surf, strand, out);
 	if (out.terrain < 0) {
 		out.kind = Water::Sea;

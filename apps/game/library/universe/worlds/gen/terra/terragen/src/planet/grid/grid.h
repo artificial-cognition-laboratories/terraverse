@@ -119,6 +119,15 @@ struct ErosionRound
 	const std::vector<int64_t> &area;
 };
 std::shared_ptr<const Grid> watchErosion(const WorldCode &code, const std::function<void(const ErosionRound &)> &watch);
+// The land as each stage of the grid's making leaves it (the terragen lab's scrubber, sprint 180): each cell's
+// height (units of elevation, the sea at 0) after the plates, the coasts, the ice's scour, each round of the
+// erosion, and the water's surface; built afresh. Watching changes nothing it makes.
+struct GridStage
+{
+	std::string name;
+	std::vector<fix> height;
+};
+std::vector<GridStage> gridStages(const WorldCode &code);
 // Keep built grids in `dir` as well, so a world opened before needn't be
 // worked out again. `build` names the world model (TERRAGEN_SOURCES): only its
 // own river levels and atlas layouts are read (a code means the same world,

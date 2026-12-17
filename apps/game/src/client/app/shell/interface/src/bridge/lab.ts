@@ -24,9 +24,49 @@ export type LabGroup = { name: string; why: string; knobs: LabKnob[] }
 /** `revision` changes with every tuning shown: the planet's body carries it, so a change is a new body. */
 export type LabKnobs = { revision: number; showing: "edited" | "saved"; groups: LabGroup[] }
 
+/**
+ * How the terragen lab looks at the land (planetarium/bench/look.h): a camera that leans in as it comes down, a sun
+ * set by hand (radians: its bearing clockwise from north, its height over the horizon), the land drawn `lift` times
+ * as tall and its slopes shaded `relief` times as steep, shadows, and holes in the land shown magenta.
+ */
+export type LabLook = {
+    on: boolean; tilt: number; azimuth: number; elevation: number; lift: number; relief: number; shadows: boolean; holes: boolean
+    /** What colours the land: 0 its own, 1 height (a ramp and contours), 2 slope, 3 roughness; `ramp`, the blocks the height colours span */
+    colour: 0 | 1 | 2 | 3; ramp: number
+}
+
+/** A place on the planet, radians. */
+export type LabPlace = { latitude: number; longitude: number }
+/** The terragen lab's land at a place (lab/terragen/readout.h): blocks over the sea, what each part adds, the grid cell under it. */
+export type LabReading = LabPlace & {
+    height: number; water: number | null; parts: Record<string, number>
+    cell: { index: number; setting: string; province: string; raised: number; worn: number; belt: number; oldness: number; rain: number }
+}
+/** Along a line: `length` blocks, each sample's height, water and what each part adds. */
+export type LabProfile = { length: number; heights: number[]; water: (number | null)[]; parts: Record<string, number[]> }
+
+/** Where the camera is (planetarium/camera.h's Placed): over a place (radians), blocks from the ground it looks at, turned from north and leaning (radians). */
+export type LabCamera = LabPlace & { altitude: number; heading: number; tilt: number }
+
 /** lab.html's intents: only answered while a lab runs (terraverse --lab). */
 export type LabIntents = {
     "lab.knobs": { request: {}; response: LabKnobs }
+    /** The terragen lab's camera where it is (null: nothing shown), and put somewhere (eased there). */
+    "lab.camera": { request: {}; response: LabCamera | null }
+    "lab.goto": { request: LabCamera; response: null }
+    /** The terragen lab's: the place under a page pixel, or under the mouse now (none given); null off the planet. */
+    "lab.pick": { request: { x?: number; y?: number }; response: LabPlace | null }
+    /** The terragen lab's land at a place. */
+    "lab.read": { request: LabPlace; response: LabReading }
+    /** Along the great circle from one place to another, its line drawn on the land. */
+    "lab.profile": { request: { from: LabPlace; to: LabPlace; samples: number }; response: LabProfile }
+    /** The grid's making: each stage's name, then one drawn as a map (equirectangular, base64 RGBA). */
+    "lab.stages": { request: {}; response: string[] }
+    "lab.stage": { request: { index: number; width: number }; response: { width: number; height: number; top: number; rgba: string } }
+    /** The profile's line off the land. */
+    "lab.unline": { request: {}; response: null }
+    /** The terragen lab's: how the planet's drawn (refused: a value out of its range). */
+    "lab.look": { request: LabLook; response: null }
     /** Refused: no such knob, text that isn't a value, or one out of its range. */
     "lab.set": { request: { name: string; value: string }; response: { tier: string; knobs: LabKnobs } }
     /** One knob back to what's saved, or every knob. */

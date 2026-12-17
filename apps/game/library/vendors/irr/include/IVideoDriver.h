@@ -376,6 +376,9 @@ public:
 	//! Remove render target.
 	virtual void removeRenderTarget(IRenderTarget *renderTarget) = 0;
 
+	//! Terraverse: the render target drawn into now (none: the window), so a pass drawn into its own can put it back
+	virtual IRenderTarget *getCurrentRenderTarget() const = 0;
+
 	//! Remove all render targets.
 	virtual void removeAllRenderTargets() = 0;
 

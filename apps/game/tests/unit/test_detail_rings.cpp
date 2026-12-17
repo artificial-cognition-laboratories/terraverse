@@ -21,8 +21,7 @@ public:
 	void runTests(IGameDef *gamedef);
 
 	void testVoxelsAreTheirPixels();
-	void testLadderDoubles();
-	void testRingsHold();
+	void testSixteenthsToTheEdge();
 };
 
 static TestDetailRings g_test_instance;
@@ -30,8 +29,7 @@ static TestDetailRings g_test_instance;
 void TestDetailRings::runTests(IGameDef *gamedef)
 {
 	TEST(testVoxelsAreTheirPixels);
-	TEST(testLadderDoubles);
-	TEST(testRingsHold);
+	TEST(testSixteenthsToTheEdge);
 }
 
 namespace {
@@ -57,36 +55,15 @@ void TestDetailRings::testVoxelsAreTheirPixels()
 	UASSERTEQ(int, SIGHT.exponent(200), 1);
 }
 
-void TestDetailRings::testLadderDoubles()
+void TestDetailRings::testSixteenthsToTheEdge()
 {
+	// the near ground's sixteenths all the way out, the far view's smooth land from its edge (17 Dec 2026)
 	detail::Rings rings(SIGHT);
-	u8 was = 1;
-	for (float d = 0; d < 400; d += 0.5f) {
-		const u8 now = rings.wanted({ 0, 0, 0 }, d);
-		UASSERT(now == 1 || now == 2 || now == 4 || now == 8 || now == 16);
-		UTEST(now == was || now == was * 2, "at %.1f blocks the ladder went from %d to %d", d, was, now);
-		was = now;
-	}
-	UASSERTEQ(int, was, 16); // whole nodes at the far end: the near meshes go no coarser
-}
-
-void TestDetailRings::testRingsHold()
-{
-	detail::Rings rings(SIGHT);
-	// the ring where sixteenths become eighths
-	float ring = 1;
-	while (rings.wanted({ 0, 0, 0 }, ring) == 1)
-		ring += 0.01f;
 	const v3s16 p(1, 2, 3);
-	UASSERTEQ(int, rings.make(p, ring * 0.98f), 1);
-	// just past it: kept; well past it: eighths
-	UASSERTEQ(int, rings.wanted(p, ring * 1.05f), 1);
-	UASSERTEQ(int, rings.wanted(p, ring * 1.3f), 2);
-	// made coarse, it's held coming back in too
-	UASSERTEQ(int, rings.make(p, ring * 1.3f), 2);
-	UASSERTEQ(int, rings.wanted(p, ring * 0.95f), 2);
-	UASSERTEQ(int, rings.wanted(p, ring * 0.7f), 1);
-	// forgotten, it's the ring's own again
+	for (float d = 0; d < 400; d += 0.5f) {
+		UASSERTEQ(int, rings.wanted(p, d), 1);
+		UASSERTEQ(int, rings.make(p, d), 1);
+	}
 	rings.forget(p);
-	UASSERTEQ(int, rings.wanted(p, ring * 0.95f), 1);
+	UASSERTEQ(int, rings.wanted(p, 300), 1);
 }

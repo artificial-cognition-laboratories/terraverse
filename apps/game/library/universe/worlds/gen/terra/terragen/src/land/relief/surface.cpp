@@ -40,8 +40,9 @@ fix World::surface(fix e, const Place &d) const
 	// rock is hard. Then the soft beds between harder ones are worn back a
 	// little further (beds: harder and softer rock come and go along a coast).
 	// (over the sea, only its shallows: the deep floor is no coast)
+	const tuning::Parts &parts = m_code.tuning->parts; // (each on but in the lab's views)
 	const fix inshore = base < 0 ? div(-base, toFix(COAST_REACH)) : div(base, toFix(COAST_REACH * 3));
-	if (m_code.processes.water && inshore < ONE) {
+	if (parts.coast && m_code.processes.water && inshore < ONE) {
 		const Sphere &sphere = gridSphere();
 		const Sphere::Spot spot = sphere.spot(d.dir());
 		// how much of the cells' neighbourhood is sea, between the cells: a low
@@ -86,10 +87,10 @@ fix World::surface(fix e, const Place &d) const
 		// (and none under a stream's water: its bed is its own, which the
 		// filter dug under on ground steep enough, sprint 120)
 		const int64_t width = t_least > 0 ? blocksFine(t_least) : 0;
-		const int64_t fine = up > 0 && read.level < 0 && width <= m_amplifier->coarsest() ? mulShift(m_amplifier->relief(d, field), up, FRAC) : 0;
+		const int64_t fine = parts.gullies && up > 0 && read.level < 0 && width <= m_amplifier->coarsest() ? mulShift(m_amplifier->relief(d, field), up, FRAC) : 0;
 		// and the landforms its setting, rock and climate make (the catalogue's), off the streams
-		const int64_t form = read.level < 0 ? m_landforms->height({ d, e, hardness(d.dir()), t_least > 0 ? blocksFine(t_least) : 0 }) : 0;
-		const int64_t land = read.land + std::clamp<int64_t>(fine, -base / 2, INT32_MAX / 2) + form;
+		const int64_t form = parts.landforms && read.level < 0 ? m_landforms->height({ d, e, hardness(d.dir()), t_least > 0 ? blocksFine(t_least) : 0 }) : 0;
+		const int64_t land = (parts.streams ? read.land : (int64_t)base) + std::clamp<int64_t>(fine, -base / 2, INT32_MAX / 2) + form;
 		return std::max(toFix(1), (fix)std::clamp<int64_t>(land, INT32_MIN / 2, INT32_MAX / 2));
 	}
 	// The sea floor and a dry body's land: noise, fading to nothing at the
@@ -120,7 +121,7 @@ fix World::surface(fix e, const Place &d) const
 	rugged = mul(rugged, ONE - mul(lava, ratio(9, 10)));
 	// a high plain's a plain
 	rugged = mul(rugged, ONE - mul(between(m_grid->tectonics.plateau, d), ratio(85, 100)));
-	fix amplitude = mul(m_detail, rugged);
+	fix amplitude = parts.detail ? mul(m_detail, rugged) : 0;
 	if (m_code.processes.water)
 		amplitude = std::min<fix>(amplitude, std::abs(base) / 2);
 	return base + mul(detail, amplitude);

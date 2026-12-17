@@ -69,6 +69,19 @@ struct Detail
 	fix persistence = 37617; // 574/1000 × an octave
 };
 
+// The land's parts, each on or off: the lab's, to see what each adds (solo one, or the pipeline up to it). Always all on as shipped: the lab won't save one off.
+struct Parts
+{
+	int32_t coast = 1; // 1 on
+	int32_t streams = 1; // 1 on
+	int32_t gullies = 1; // 1 on
+	int32_t landforms = 1; // 1 on
+	int32_t detail = 1; // 1 on
+	int32_t volcanic = 1; // 1 on
+	int32_t cliffs = 1; // 1 on
+	int32_t dunes = 1; // 1 on
+};
+
 struct Tuning
 {
 	Plates plates;
@@ -77,6 +90,7 @@ struct Tuning
 	Gullies gullies;
 	Folds folds;
 	Detail detail;
+	Parts parts;
 };
 
 struct Group { const char *name, *why; };
@@ -87,6 +101,7 @@ inline constexpr Group GROUPS[] = {
 	{ "gullies", "Below the grid's cells: valleys and spurs cut downhill by an erosion filter, octave by octave (land/relief/amplify.cpp)" },
 	{ "folds", "Fold ridges in a collision belt: the Appalachians' zigzags, the Zagros' whalebacks (land/relief/relief.cpp)" },
 	{ "detail", "The relief between the grid's cells: real land's roughness falls as a power of its wavelength (world.cpp)" },
+	{ "parts", "The land's parts, each on or off: the lab's, to see what each adds (solo one, or the pipeline up to it). Always all on as shipped: the lab won't save one off." },
 };
 
 using Knob = ::tune::Knob<Tuning, Tier>;
@@ -166,6 +181,30 @@ inline constexpr Knob KNOBS[] = {
 	{ "detail.persistence", ::tune::Kind::Fix, Tier::World, "574/1000", "3/10", "9/10", "× an octave",
 		"Each finer octave of the detail noise against the last (2^−slope is real land's): higher, the land is noisier up close.",
 		[](const Tuning &t) -> const int32_t & { return t.detail.persistence; }, [](Tuning &t) -> int32_t & { return t.detail.persistence; } },
+	{ "parts.coast", ::tune::Kind::Int, Tier::World, "1", "0", "1", "on",
+		"The coast's bays, headlands and harder beds, read a way off near the sea (land/relief/surface.cpp).",
+		[](const Tuning &t) -> const int32_t & { return t.parts.coast; }, [](Tuning &t) -> int32_t & { return t.parts.coast; } },
+	{ "parts.streams", ::tune::Kind::Int, Tier::World, "1", "0", "1", "on",
+		"The streams' valleys cut into the grid's smooth surface, level by level (land/streams): off, the land is the smooth surface.",
+		[](const Tuning &t) -> const int32_t & { return t.parts.streams; }, [](Tuning &t) -> int32_t & { return t.parts.streams; } },
+	{ "parts.gullies", ::tune::Kind::Int, Tier::World, "1", "0", "1", "on",
+		"The erosion filter's gullies up the hillsides (land/relief/amplify.cpp).",
+		[](const Tuning &t) -> const int32_t & { return t.parts.gullies; }, [](Tuning &t) -> int32_t & { return t.parts.gullies; } },
+	{ "parts.landforms", ::tune::Kind::Int, Tier::World, "1", "0", "1", "on",
+		"The landform catalogue's domes, cones, towers, tables, scarps and badlands (land/relief/landform).",
+		[](const Tuning &t) -> const int32_t & { return t.parts.landforms; }, [](Tuning &t) -> int32_t & { return t.parts.landforms; } },
+	{ "parts.detail", ::tune::Kind::Int, Tier::World, "1", "0", "1", "on",
+		"The detail noise: only the sea floor's and a dry body's land (land/relief/surface.cpp).",
+		[](const Tuning &t) -> const int32_t & { return t.parts.detail; }, [](Tuning &t) -> int32_t & { return t.parts.detail; } },
+	{ "parts.volcanic", ::tune::Kind::Int, Tier::World, "1", "0", "1", "on",
+		"Volcanoes, their lava plains and craters (land/relief/volcanic.cpp).",
+		[](const Tuning &t) -> const int32_t & { return t.parts.volcanic; }, [](Tuning &t) -> int32_t & { return t.parts.volcanic; } },
+	{ "parts.cliffs", ::tune::Kind::Int, Tier::World, "1", "0", "1", "on",
+		"A hard coast's first metres stood up as a cliff (land/ground/ground.cpp).",
+		[](const Tuning &t) -> const int32_t & { return t.parts.cliffs; }, [](Tuning &t) -> int32_t & { return t.parts.cliffs; } },
+	{ "parts.dunes", ::tune::Kind::Int, Tier::World, "1", "0", "1", "on",
+		"Wind-blown sand (land/relief/relief.cpp).",
+		[](const Tuning &t) -> const int32_t & { return t.parts.dunes; }, [](Tuning &t) -> int32_t & { return t.parts.dunes; } },
 };
 
 } // namespace terragen::tuning

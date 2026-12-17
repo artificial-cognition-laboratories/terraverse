@@ -35,4 +35,25 @@ std::pair<double, double> riverToShow(const terragen::WorldCode &code, double da
 	return best;
 }
 
+std::pair<double, double> peakToShow(const terragen::WorldCode &code, double sun)
+{
+	// the highest the grid's land stands, on the lit side (as the grid's cells hold it: a range's, not a column's)
+	const std::shared_ptr<const terragen::Grid> grid = terragen::gridFor(code);
+	const terragen::Sphere &sphere = terragen::gridSphere();
+	int32_t best = -1;
+	for (int32_t c = 0; c < sphere.size(); c++) {
+		const terragen::Dir &d = sphere.centre(c);
+		const double longitude = std::atan2((double)d.z, (double)d.x);
+		if (std::abs(std::remainder(longitude - sun, 2 * M_PI)) > 1)
+			continue;
+		if (best < 0 || grid->eroded[c] > grid->eroded[best])
+			best = c;
+	}
+	if (best < 0)
+		throw BaseException("planetarium: no land on the lit side to show");
+	const terragen::Dir &d = sphere.centre(best);
+	const double x = d.x, y = d.y, z = d.z, r = std::sqrt(x * x + y * y + z * z);
+	return { std::asin(y / r), std::atan2(z, x) };
+}
+
 } // namespace planetarium

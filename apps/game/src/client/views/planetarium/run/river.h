@@ -15,4 +15,7 @@ namespace planetarium {
 // radians. Throws if there's no river on land.
 std::pair<double, double> riverToShow(const terragen::WorldCode &code, double date, double sun);
 
+// The highest land the world's grid holds on the side `sun` (radians of longitude) lights: a range to look at
+std::pair<double, double> peakToShow(const terragen::WorldCode &code, double sun);
+
 } // namespace planetarium

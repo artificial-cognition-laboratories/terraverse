@@ -6,6 +6,7 @@
 #include "irr_ptr.h"
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include <SMaterial.h>
+#include <matrix4.h>
 
 namespace video { class ITexture; }
 
@@ -42,6 +43,22 @@ public:
 		float contour;  // blocks between contour lines on the land; 0 for none
 		bool textured = false; // its colours its texture's, not its vertices' (planetarium/globe.h)
 	};
+	// The lab's light (bench/look.h), not the star's: no night side, a sun set by hand, the land's heights drawn
+	// taller, shadows cast. Off (the default): the star's, as above. Kept till it's set again.
+	struct Bench
+	{
+		bool on = false;
+		v3f sun{ 0, 1, 0 };  // unit: the way to the lab's sun, in the frame Light::centre is in
+		float relief = 3;    // how much steeper slopes are shaded than they are
+		float lift = 0;      // scene units each block over the sea is drawn higher (0: as it is)
+		video::ITexture *shadows = nullptr; // the land's depth seen from the sun (bench/shadows.h); none: no shadows
+		core::matrix4 toShadows;            // the frame's points to that map's (−1..1, depth −1..1)
+		float bias = 0;                     // depth a point may stand behind what the map holds and be lit
+		int mode = 0;      // what colours the land (Look::Colour)
+		float ramp = 400;  // blocks the height colours span
+		float tall = 1;    // the land drawn this many times as tall
+	};
+	void bench(const Bench &bench);
 	// The material to draw land with, for this body. Set again per body.
 	const video::SMaterial &material(const Light &light);
 	// What's drawn now is stand-ins (far::Tiles::behind): their depth squeezed

@@ -264,6 +264,7 @@ void Planetarium::show(View::Opts body)
 void Planetarium::apply(View &p) const
 {
 	p.seams(m_seams);
+	p.look(m_look);
 	p.orbits(m_orbits && !m_scene.shot);
 	p.day(m_clock.date * p.system().year());
 }
@@ -481,6 +482,39 @@ Json::Value Planetarium::seams(const Json::Value &intent)
 		if (p)
 			p->seams(m_seams);
 	return Json::Value();
+}
+
+std::optional<planetarium::Planetarium::Pick> Planetarium::pick(double pageX, double pageY) const
+{
+	if (!m_current)
+		return std::nullopt;
+	const float k = m_opts.shell.scale();
+	return m_current->pick(pageX * k, pageY * k);
+}
+
+std::optional<planetarium::OrbitCamera::Placed> Planetarium::camera() const
+{
+	if (!m_current)
+		return std::nullopt;
+	return m_current->camera().placed();
+}
+
+void Planetarium::camera(const planetarium::OrbitCamera::Placed &placed, double seconds)
+{
+	for (View *p : { m_current.get(), m_next.get() })
+		if (p) {
+			planetarium::OrbitCamera there = p->camera();
+			there.put(placed);
+			p->fly({ p->target(), std::nullopt, std::nullopt, std::nullopt, std::nullopt, seconds, there });
+		}
+}
+
+void Planetarium::look(const planetarium::Look &look)
+{
+	m_look = look;
+	for (View *p : { m_current.get(), m_next.get() })
+		if (p)
+			p->look(m_look);
 }
 
 void Planetarium::dayIn(double worldDays, int32_t worldYear)

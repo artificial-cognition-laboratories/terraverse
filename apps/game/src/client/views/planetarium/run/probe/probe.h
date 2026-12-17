@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "src/client/views/planetarium/bench/look.h"
 #include <optional>
 #include <string>
 
@@ -24,6 +25,7 @@ struct Opts
 	std::string out;                  // the JSON
 	std::optional<std::string> shots; // a picture at each step's end, in this folder
 	std::optional<float> cell;        // pixels a tile's cell may span (none: the game's)
+	std::optional<Look> look;         // the lab's way of looking (bench/look.h)
 	unsigned width = 1920, height = 1080;
 };
 

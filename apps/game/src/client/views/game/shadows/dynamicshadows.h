@@ -105,7 +105,6 @@ private:
 	v3f direction{0};
 
 	v3f last_cam_pos_world{0,0,0};
-	v3f last_look{0,1,0};
 
 	shadowFrustum shadow_frustum;
 	shadowFrustum future_frustum;

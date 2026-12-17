@@ -24,11 +24,13 @@ struct Step
 	bool travel = false;   // over the move, from where the camera is to the place (Script::place)
 	double seconds = 0;    // the move (0: none, only the wait)
 	double settle = 60;    // the longest the wait may be (seconds); past it the step's marked unsettled
+	bool peak = false;     // (the first step's) the place is the world's highest land (peakToShow), not its widest river
 };
 
 // The steps a script's name gives; throws for one there isn't.
 //   zoom:  open the world, go to the place, zoom in, pan, zoom out, zoom in again
 //   open:  only open the world, till it settles (what a new world costs)
+//   look:  open, go to the place, come down onto it in three steps (pictures of the land, as the lab sees it)
 std::vector<Step> script(const std::string &name);
 // The scripts there are, for the option's help
 std::string scripts();

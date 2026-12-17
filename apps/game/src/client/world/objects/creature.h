@@ -45,6 +45,8 @@ public:
 	void step(const Step &s);
 	// A blow, `seconds` long, from now: its arms raised and brought down (the server's, as its object's animation).
 	void strike(float seconds);
+	// A hit taken: it flashes red and flinches, harder the more of its health it cost (0–1).
+	void hurt(float share);
 	void light(video::SColor colour);
 	scene::ISceneNode *node() const; // what it's drawn as: the object's scene node
 
@@ -56,6 +58,7 @@ private:
 	std::optional<v3f> m_was; // where it was last frame
 	v3f m_moving;             // nodes/s, smoothed
 	float m_blow = -1, m_blow_for = 1; // s into a blow (−1: none), and how long it lasts
+	float m_hurt = 0;                  // 0–1: what's left of a hit's flash and flinch
 	scene::ISceneNode *m_parent; // the object's frame
 	std::function<void(scene::ISceneNode *)> m_material;
 	video::ITexture *m_white;

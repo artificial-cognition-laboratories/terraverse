@@ -46,15 +46,18 @@ Specimen read(const Json::Value &json)
 	Specimen s;
 	const fauna::PlanRow &row = planNamed(json["plan"].asString());
 	s.preset = json["preset"].asString();
-	if (std::none_of(row.presets.begin(), row.presets.end(), [&](const fauna::Preset &p) { return s.preset == p.name; }))
+	const auto preset = std::find_if(row.presets.begin(), row.presets.end(), [&](const fauna::Preset &p) { return s.preset == p.name; });
+	if (preset == row.presets.end())
 		throw std::runtime_error("a " + std::string(row.id) + " has no preset \"" + s.preset + "\"");
 	s.individual = json["individual"].asUInt();
 	s.creature.plan = row.plan;
-	for (const fauna::GeneSpec &g : row.genes) {
-		const Json::Value &v = json["genes"][g.id];
-		if (!v.isNumeric())
-			throw std::runtime_error(std::string("the gene ") + g.id + " is missing");
-		s.creature.genes.push_back(v.asFloat());
+	// A gene the plan gained after the species was kept takes its preset's: a world keeps the mods it was made
+	// with, so its creatures predate genes added since (horns, sprint 182). One that's there but not a number is wrong.
+	for (size_t i = 0; i < row.genes.size(); i++) {
+		const Json::Value &v = json["genes"][row.genes[i].id];
+		if (!v.isNull() && !v.isNumeric())
+			throw std::runtime_error(std::string("the gene ") + row.genes[i].id + " isn't a number");
+		s.creature.genes.push_back(v.isNull() ? preset->creature.genes[i] : v.asFloat());
 	}
 	for (const CoatPart &part : COAT_PARTS) {
 		const Json::Value &v = json["coat"][part.id];

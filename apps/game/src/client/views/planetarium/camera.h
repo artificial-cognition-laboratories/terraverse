@@ -19,8 +19,16 @@ namespace planetarium {
 	ball under the hand, slower the lower it is (the ground under it moves at
 	about the same speed on screen), over the poles as anywhere: nothing
 	keeps north up but focus. Zooming moves it up and down, from a few body
-	radii out to 100 blocks over the sea. In doubles; what it gives the GPU
+	radii out to LOWEST blocks over the ground. In doubles; what it gives the GPU
 	is relative to itself, in floats.
+
+	It may lean (the lab's terrain camera, sprint 180): it looks at a point on
+	the ground (`up`, at `ground` blocks over the sea), from `altitude` away,
+	tipped `tilt` from straight down toward the screen's up (`north`), so a
+	range is seen across, not from above. How far it may lean grows as it comes
+	down (tiltCap): from orbit it looks straight down whatever it was asked,
+	and leans in as it nears the ground. It leans only when asked (lean, tilted):
+	the menu's and the game's look straight down.
 */
 class OrbitCamera
 {
@@ -54,6 +62,31 @@ public:
 
 	// pixels the mouse moved while held; wheel steps (up: closer)
 	void drag(double dx, double dy);
+	// pixels the mouse moved while the other button's held: across turns it
+	// about the point it looks at, up and down leans it
+	void lean(double dx, double dy);
+	// leaning this far from straight down where it can (radians, 0..MOST_TILT)
+	void tilted(double radians);
+	// the ground under the point it looks at, blocks over the sea (it looks
+	// at the land, not the sea under it, and stays over it)
+	void ground(double blocks);
+	static constexpr double MOST_TILT = 1.35; // 77°: the horizon in view
+	// the most it may lean this high (radians): none from a tenth of the
+	// body's radius up, MOST_TILT from a thousandth down, between by the log
+	static double tiltCap(double altitude, double sea);
+	// how far it leans now (radians): as asked, within the cap
+	double tilt() const { return std::min(m_tilt, tiltCap(m_altitude, m_sea)); }
+	double asked() const { return m_tilt; }
+	// Where it is as a person would say it, to keep and come back to (the lab's saved views): over a place
+	// (radians), this far from the ground looked at (blocks), turned `heading` from north (radians, clockwise),
+	// leaning `tilt` (asked)
+	struct Placed
+	{
+		double latitude, longitude, altitude, heading, tilt;
+	};
+	Placed placed() const;
+	void put(const Placed &placed);
+	double groundLevel() const { return m_ground; }
 	void zoom(double steps);
 	// over a place (radians), at an altitude (blocks over the sea; kept
 	// within the camera's range), or at its own
@@ -113,6 +146,12 @@ private:
 	double m_sea, m_farthest; // (not const: a camera is replaced when it goes to another body)
 	Vec m_up, m_north; // unit, orthogonal: from the centre to the camera; the screen's up
 	double m_altitude;
+	double m_tilt = 0;   // asked (tilted, lean): radians from straight down
+	double m_ground = 0; // blocks over the sea, the land it looks at
+	// the point it looks at, from the centre
+	Vec target() const;
+	// from the point it looks at to it (unit)
+	Vec back() const;
 };
 
 } // namespace planetarium

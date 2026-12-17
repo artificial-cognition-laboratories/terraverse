@@ -8,6 +8,19 @@ uniform float litTextured; // 1: its colours its texture's (a globe: planetarium
 uniform sampler2D baseTexture;
 
 uniform float litPenumbra; // the star's angular radius
+
+// The lab's light (planetarium/bench/look.h): a sun set by hand, no night, shadows from a map of the land's depth as the
+// sun sees it (bench/shadows.h)
+uniform float litBench;      // 1: on
+uniform vec3 litBenchSun;    // unit: the way to it
+uniform float litRelief;     // slopes shaded this much steeper than they are
+uniform float litShadowed;   // 1: the map's there
+uniform mat4 litToShadows;   // a point to the map's (−1..1)
+uniform float litBias;       // depth a point may stand behind the map's and be lit
+uniform sampler2D texture2;  // the map: its depth, nearest the sun least
+uniform float litMode;       // what colours the land: 0 its own, 1 height, 2 slope, 3 roughness (bench/look.h's Colour)
+uniform float litRamp;       // blocks over the sea the height ramp spans
+uniform float litTall;       // the land's drawn this many times as tall (slopes read back as they are)
 uniform vec4 litOcc0;   // what can eclipse it: xyz where, w radius (0: none)
 uniform vec4 litOcc1;
 uniform vec4 litOcc2;
@@ -104,6 +117,39 @@ vec3 plants(vec3 ground, vec2 at, vec2 block, float pixel, vec3 light)
 // a planet, and a map's hillshade exaggerates too
 const float RELIEF = 3.0;
 
+// How much of the lab's sun reaches a point (0..1): the map's depths round it against its own, 3×3 (a soft edge a
+// texel wide, not a stair of texels)
+float sunlit(vec3 at)
+{
+	if (litShadowed < 0.5)
+		return 1.0;
+	vec4 p = litToShadows * vec4(at, 1.0);
+	vec2 uv = p.xy * 0.5 + 0.5;
+	if (uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0 || p.z >= 1.0)
+		return 1.0; // off the map: lit
+	vec2 texel = 1.0 / vec2(textureSize(texture2, 0));
+	float lit = 0.0;
+	for (int y = -1; y <= 1; y++)
+		for (int x = -1; x <= 1; x++)
+			lit += p.z - litBias <= texture2D(texture2, uv + vec2(x, y) * texel).r ? 1.0 : 0.0;
+	return lit / 9.0;
+}
+
+// A ramp of colours over 0..1, as a hypsometric map's: low green through tan and brown to white
+vec3 heightRamp(float t)
+{
+	t = clamp(t, 0.0, 1.0);
+	vec3 c0 = vec3(0.16, 0.42, 0.24), c1 = vec3(0.55, 0.62, 0.32), c2 = vec3(0.78, 0.66, 0.42), c3 = vec3(0.55, 0.38, 0.26), c4 = vec3(0.95, 0.95, 0.97);
+	return t < 0.25 ? mix(c0, c1, t * 4.0) : t < 0.5 ? mix(c1, c2, (t - 0.25) * 4.0) : t < 0.75 ? mix(c2, c3, (t - 0.5) * 4.0) : mix(c3, c4, (t - 0.75) * 4.0);
+}
+
+// Slope bands (degrees): walkable flats green, then yellow, orange, red, and cliffs violet
+vec3 slopeBands(float degrees)
+{
+	return degrees < 5.0 ? vec3(0.25, 0.55, 0.30) : degrees < 15.0 ? vec3(0.80, 0.78, 0.35) : degrees < 30.0 ? vec3(0.90, 0.55, 0.20)
+			: degrees < 45.0 ? vec3(0.80, 0.20, 0.15) : vec3(0.55, 0.20, 0.65);
+}
+
 // How much of the star a sphere leaves, seen from a point
 float eclipse(vec4 o, vec3 at)
 {
@@ -173,6 +219,31 @@ void main(void)
 		base = plants(base, varBlocks / litCell, litBlocks + varBlocks, top ? pixel : 1e6, vec3(1.0));
 	}
 	vec3 colour = base * lit * mix(1.0, hill, mix(0.6, 1.0, 1.0 - litOn));
+	if (litBench > 0.5) {
+		// the lab's: the slope against its sun, steeper by its relief, in its shadows; a sky's light on what it
+		// doesn't reach, so a shadow's land still reads
+		if (litMode > 0.5 && litMode < 1.5) {
+			base = heightRamp(varHeight / litRamp);
+			if (varHeight < 0.0)
+				base = mix(vec3(0.10, 0.22, 0.45), vec3(0.20, 0.45, 0.70), clamp(1.0 + varHeight / litRamp, 0.0, 1.0));
+		} else if (litMode > 1.5 && litMode < 2.5) {
+			// (the land's own slope: drawn taller, its rise over run is that many times its own)
+			float across = length(n - up * facing);
+			base = slopeBands(degrees(atan(across / max(facing, 1e-4) / max(litTall, 1.0))));
+		} else if (litMode > 2.5) {
+			// how fast the ground turns, a block at a time: steps, spikes and seams light up, smooth slopes don't
+			float turn = length(fwidth(n)) / max(pixel, 1e-3);
+			base = mix(vec3(0.12, 0.14, 0.18), vec3(1.0, 0.85, 0.2), clamp(turn * 2.0, 0.0, 1.0));
+		}
+		vec3 steep = facing > 0.2 ? normalize(up + (n - up * facing) * litRelief) : n;
+		float sun = max(dot(steep, litBenchSun), 0.0) * sunlit(varWorld);
+		float sky = 0.5 + 0.5 * dot(steep, up);
+		colour = base * (0.28 * sky + 1.05 * sun);
+		if (litMode > 0.5 && litMode < 1.5) {
+			float major = contour(50.0), minor = contour(10.0);
+			colour *= 1.0 - max(major * 0.55, minor * 0.3);
+		}
+	}
 	if (litContour > 0.0 && varHeight > 0.5) {
 		float major = contour(litContour * 5.0), minor = contour(litContour);
 		colour *= 1.0 - max(major * 0.55, minor * 0.3);

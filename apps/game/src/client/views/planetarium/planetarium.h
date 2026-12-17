@@ -7,6 +7,7 @@
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/tiles/tiles.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
+#include "src/client/views/planetarium/bench/bench.h"
 #include "src/client/views/planetarium/camera.h"
 #include "src/client/views/planetarium/globe/globe.h"
 #include "src/client/views/planetarium/overlays/hover.h"
@@ -203,6 +204,9 @@ public:
 	void draw(video::IVideoDriver *driver, core::recti view);
 
 	const OrbitCamera &camera() const { return m_camera; }
+	// How the lab looks at the land (bench/look.h): off, as the menu and the game have it
+	void look(const Look &look) { m_bench.look(look); }
+	const Look &look() const { return m_bench.look(); }
 
 private:
 	// made at the first frame (there's a window by then), or taken over
@@ -227,6 +231,7 @@ private:
 	std::unique_ptr<Globe> m_globe;
 	bool m_globed = false; // it's drawn as its globe now (with some give, so it doesn't flicker on the line)
 	OrbitCamera m_camera;
+	Bench m_bench; // the lab's way of looking (look())
 	SeamLayer m_seams;
 	bool m_seamsShown = false;
 	MarkerLayer m_markers;

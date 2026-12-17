@@ -139,6 +139,38 @@ every mod are asked, and any one refusing stops the action.
 A block's own [handlers](/docs/mods/api/content#behaviour-belongs-to-the-block) decide what
 happens to that block anywhere; a guard decides what happens anywhere in its area, to any block.
 
+### Prompts
+
+```ts
+interface PromptOpts {
+    text: string          // "Open the door"
+    cost?: string         // "750", shown beside it
+    hold?: number         // s the key is held; 0 is a press
+}
+
+interface Prompt {
+    set(opts: Partial<PromptOpts>): void
+    for(player: Player, opts: Partial<PromptOpts> | null): void   // just theirs; null: theirs no longer differs
+    remove(): void
+}
+```
+
+```ts
+const doorway = { min: [10, 60, 4], max: [12, 63, 5] }
+const door = world.prompt(doorway, { text: "Open the door", cost: "750", hold: 0.5 },
+    player => {
+        if (points.of(player) < 750) throw new Refused("Not enough points.")
+        points.spend(player, 750)
+        world.fill(doorway, "core:air")
+        door.remove()
+    })
+```
+
+A prompt is something to do at a place. When a player in reach looks at its area, the game shows
+"Hold F: Open the door · 750", and holding the key for `hold` seconds calls your function once.
+The game draws it and times the hold, so it's the same for every mod and for agents, which see it
+as data. Throwing `Refused` shows the reason where the prompt was.
+
 ### Structures
 
 ```ts

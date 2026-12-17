@@ -371,6 +371,16 @@ int main(int argc, char *argv[])
 			probe.shots = cmd_args.get("planetarium-shots");
 		if (cmd_args.exists("planetarium-cell"))
 			probe.cell = cmd_args.getFloat("planetarium-cell");
+		if (cmd_args.exists("planetarium-look")) {
+			const std::string colour = cmd_args.get("planetarium-look");
+			const char *const names[] = { "land", "height", "slope", "rough" };
+			const auto found = std::find(std::begin(names), std::end(names), colour);
+			if (found == std::end(names)) {
+				errorstream << "--planetarium-look: land, height, slope or rough, not \"" << colour << "\"" << std::endl;
+				return 1;
+			}
+			probe.look = planetarium::Look{ .on = true, .colour = (planetarium::Look::Colour)(found - std::begin(names)) };
+		}
 		planetarium::probe::run(probe);
 		return 0;
 	}
@@ -577,7 +587,9 @@ static void set_allowed_options(OptionList *allowed_options)
 	allowed_options->insert(std::make_pair("planetarium-probe", ValueSpec(VALUETYPE_STRING,
 			_("Time the Planetarium (Terraverse) through a script, off screen, on --planetarium's world; write the steps as JSON to <value>, and exit (bun perf:planetarium)"))));
 	allowed_options->insert(std::make_pair("planetarium-script", ValueSpec(VALUETYPE_STRING,
-			_("With --planetarium-probe: the script (zoom, open; default zoom)"))));
+			_("With --planetarium-probe: the script (zoom, open, look; default zoom)"))));
+	allowed_options->insert(std::make_pair("planetarium-look", ValueSpec(VALUETYPE_STRING,
+			_("With --planetarium-probe: look at the land as the terragen lab does (a leaning camera, the lab's sun and shadows), coloured by <value>: land, height, slope or rough"))));
 	allowed_options->insert(std::make_pair("planetarium-shots", ValueSpec(VALUETYPE_STRING,
 			_("With --planetarium-probe: a picture at each step's end, in the folder <value>"))));
 	allowed_options->insert(std::make_pair("bake-galaxy", ValueSpec(VALUETYPE_STRING,

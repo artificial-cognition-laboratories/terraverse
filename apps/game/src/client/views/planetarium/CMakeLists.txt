@@ -1,6 +1,10 @@
 # planetarium: the planet viewer (planning/sprint-31-planetarium.md). The client's.
 set(planetarium_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/camera.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/bench/bench.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/bench/core.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/bench/shadows.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/bench/underfoot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/framing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/globe/seams.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/overlays/ribbon.cpp

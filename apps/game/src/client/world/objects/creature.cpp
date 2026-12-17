@@ -18,6 +18,11 @@ namespace {
 constexpr float GRAIN = 1.0f / 16; // the world's: a creature too small to read in it is drawn finer (grainFor)
 constexpr size_t MOST = 60000;     // vertices to a buffer: its indices are 16-bit
 constexpr float SMOOTH = 10;       // 1/s: how quickly the speed it's drawn moving at follows its motion
+constexpr float HURT_FOR = 0.35f;  // s: a hit's flash and flinch, at its fullest
+constexpr float FLINCH = 0.12f;    // of its height: how far it drops and shrinks into a hit, at its fullest
+
+// A colour turned toward a hit's red by `k` (0–1).
+video::SColor hurtColour(uint32_t c, float k);
 
 } // namespace
 
@@ -49,10 +54,19 @@ void CreatureVisual::strike(float seconds)
 	m_blow_for = std::max(seconds, 0.05f);
 }
 
+void CreatureVisual::hurt(float share)
+{
+	// even a scratch reads; a blow that takes much of it, longer and harder
+	m_hurt = std::clamp(0.5f + share * 2, m_hurt, 1.0f);
+}
+
 void CreatureVisual::step(const Step &s)
 {
 	if (s.dt <= 0)
 		return;
+	m_hurt = std::max(0.0f, m_hurt - s.dt / HURT_FOR);
+	// (eased: the jolt is sharp, and it comes back up softly)
+	const float hurt = m_hurt * m_hurt;
 	// its bones are placed in the world, in nodes; drawn in its object's frame (turned, and less the camera's offset)
 	const v3f at = s.at / BS;
 	m_parent->updateAbsolutePosition();
@@ -61,7 +75,11 @@ void CreatureVisual::step(const Step &s)
 	from_world.setScale(BS);
 	from_world.setTranslation(parent.getTranslation() - s.at);
 	parent.getInverse(inverse);
-	const core::matrix4 frame = inverse * from_world;
+	// a hit's flinch: it ducks, drawn a little lower and smaller about its feet
+	core::matrix4 flinch;
+	flinch.setScale(1 - FLINCH * 0.5f * hurt);
+	flinch.setTranslation(at * (FLINCH * 0.5f * hurt) - v3f(0, FLINCH * m_rig.height * hurt, 0));
+	const core::matrix4 frame = inverse * from_world * flinch;
 	const fauna::Ground ground = [&](float x, float z) { return s.ground(v3f(x * BS, s.at.Y, z * BS)); };
 
 	// how fast it goes: from where it's drawn, frame to frame (the server's velocity comes late and in steps)
@@ -104,7 +122,7 @@ void CreatureVisual::step(const Step &s)
 			v3f corner = quads[q].corners[k];
 			frame.transformVect(corner);
 			const uint32_t c = quads[q].colour[k];
-			vertices.emplace_back(corner, normal, video::SColor(255, (c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff), v2f(0, 0));
+			vertices.emplace_back(corner, normal, hurtColour(c, hurt), v2f(0, 0));
 		}
 		// (wound as shell::Quads draws them, and the game a plant)
 		for (const u16 k : { 0, 1, 2, 2, 3, 0 })
@@ -137,3 +155,13 @@ void CreatureVisual::dress()
 		mat.ColorParam = m_light;
 	});
 }
+
+namespace {
+
+video::SColor hurtColour(uint32_t c, float k)
+{
+	const float r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
+	return video::SColor(255, u32(r + (235 - r) * k), u32(g + (40 - g) * k * 0.85f), u32(b + (30 - b) * k * 0.85f));
+}
+
+} // namespace

@@ -71,6 +71,8 @@ void run(const Opts &opts)
 	Planetarium planet({ atlas, far::Horizon{ opts.code, MapgenParams().water_level, std::move(baked.content), terragen::shippedTuning(), species::preview() },
 			std::move(baked.palette), std::make_shared<const terragen::System>(terragen::SystemSpec::forWorld(world.system())) });
 	planet.orbits(false);
+	if (opts.look)
+		planet.look(*opts.look);
 	planet.day(HOME_SHOT.date * planet.system().year());
 	const double radius = atlas.body(planet::Atlas::HOME).params().radius;
 	Script script({ steps, 0.3, planet.litLongitude() - 0.7 });
@@ -118,7 +120,8 @@ void run(const Opts &opts)
 			picture(driver, target, *opts.shots + DIR_DELIM + std::to_string(i) + "-" + step.name + ".png");
 		if (i == 0) {
 			// the place to look, found now the world's made (finding it makes it): not timed
-			const auto [latitude, longitude] = riverToShow(world, HOME_SHOT.date, planet.litLongitude() - 0.7);
+			const auto [latitude, longitude] = step.peak ? peakToShow(world, planet.litLongitude() - 0.7)
+					: riverToShow(world, HOME_SHOT.date, planet.litLongitude() - 0.7);
 			script.place(latitude, longitude);
 			recorder.skip();
 		}
