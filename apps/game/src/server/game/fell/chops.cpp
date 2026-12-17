@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/server/game/fell/chops.h"
+#include "src/server/world/terra.h"
 
 #include "src/server/game/breaking/hits.h"
 
@@ -111,7 +112,7 @@ std::optional<Snap> Chops::chop(Server *server, const std::string &held, v3s16 n
 		throw workshop::Refused("Hold an axe, and aim at a tree's trunk.");
 	if (face.Y != 0)
 		throw workshop::Refused("Chop a trunk from its side.");
-	const std::optional<Trees::Tree> tree = o.trees.at(map, node);
+	const std::optional<Trees::Tree> tree = o.trees.at(map, node, *server->terra().forests);
 	if (!tree)
 		throw workshop::Refused("That wood isn't a standing tree's.");
 	const content_t wood = n.getContent();

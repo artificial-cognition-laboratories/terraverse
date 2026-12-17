@@ -98,6 +98,7 @@ private:
 	Cull m_eye, m_sun; // its two looks: what's drawn, and what casts a shadow
 	// the eye's last look: the sun's picks its details alike
 	float m_pixels = 1, m_whole_most = 0;
+	v3f m_eye_at; // where the eye last drew from (scene, BS): the sun's look picks its details from there too
 	// what's found, as uploaded: each block's plants a span of slots, written again only when its plants change (all
 	// of them each time a block's did was 11 ms a time, twice a second, running into new land)
 	u64 m_found = ~0ull;
@@ -114,8 +115,8 @@ private:
 	std::unordered_map<v3s16, Held> m_held;
 	std::vector<v3s16> m_blocks_at;  // each block slot's (a free one's NO_BLOCK)
 	std::vector<u32> m_free_blocks;  // the block slots free
-	using Key = std::tuple<u32, u32, Catalogue::Kind>;  // forest, id, kind
-	std::unordered_map<u64, u32> m_species_of;          // by speciesKey(): forest, id and kind in one
+	using Key = std::tuple<u32, u32, Catalogue::Kind, std::string>; // forest, id, kind, picked (sprint 178)
+	std::map<Key, u32> m_species_of;
 	std::vector<Key> m_species_key;
 	std::vector<std::array<scene::IMesh *, 5>> m_species_mesh; // each detail's, finest first
 	// the meshes drawn (each one's buffers its commands), as last laid out
@@ -134,6 +135,9 @@ private:
 	bool m_reading = false;  // an ask's read back begun, not read yet
 	u32 m_wanted_kinds = 0;  // the species it was asked of
 	std::unordered_set<v3s16> m_waiting;
+	// (sprint 181) each block slot's block and its Held::changed when last asked; the blocks read back all drawn since
+	std::vector<std::pair<v3s16, u64>> m_asked_blocks;
+	std::unordered_set<v3s16> m_drawn;
 	u64 m_asks = 0;
 };
 

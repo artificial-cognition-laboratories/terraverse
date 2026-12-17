@@ -54,6 +54,7 @@ VARYING_ lowp vec3 varDay;        // the daylight on what faces up, for the air 
 VARYING_ highp float varSeen;     // how far off it's seen, scene units
 VARYING_ highp vec2 varGrid;      // in the tile's grid, cells from its corner
 VARYING_ lowp float varPlant;     // 1: a plant's (far/land/mesh.cpp: its alpha)
+VARYING_ highp vec2 varLocal;     // where it is on its tile (blocks from its first): a crown's drift, as the near plants'
 VARYING_ lowp float varSkirt;     // 1: a skirt (alpha 0), for far_view_debug_levels
 VARYING_ highp float varLayer;    // the face's grain, a layer of far/grain.h's; −1 none
 VARYING_ highp vec2 varUV;        // where on it, blocks (a layer a block, unwrapped: the fragment's mipmap)
@@ -315,6 +316,7 @@ void main(void)
 	varDeep = -1.0;
 	varUnder = vec3(0.0);
 	vec3 normal = inVertexNormal;
+	varLocal = inVertexPosition.xz / BS;
 	// a smooth tile's plants (its mesh's, Builder::cell_at: their cell): stood on its smooth ground, not their cell's
 	// rounded top (a coarse cell's tens of blocks: its crowns sunk into the hill, or over it)
 	if (farBoxes < 0.5 && farSmooth > 0.5 && inTexCoord0.y > -0.5) {

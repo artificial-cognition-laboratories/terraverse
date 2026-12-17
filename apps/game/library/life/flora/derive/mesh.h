@@ -34,6 +34,9 @@ struct Quad
 	std::array<float, 3> normal;
 	std::array<float, 4> shade{ 1, 1, 1, 1 }; // each corner's sky past the plant itself (derive/shade.h), 0..1
 	Part part;
+	// how it's painted (derive/paint.h): its cell's fleck (0 darker, 1 as it is, 2 lighter; bark's in streaks up the
+	// stem), and how young and how thin the beam it rides is, 0..255
+	uint8_t fleck = 1, young = 0, thin = 0;
 	int32_t bone = -1; // the bone it rides (derive/bones.h), −1 none
 };
 
@@ -49,6 +52,10 @@ struct Opts
 	int32_t leaf_grain = 0; // the leaves' voxels to a block; 0: the finest the budget allows
 	Wood wood = Wood::All;
 	Leaves leaves = Leaves::Shaped;
+	// Leaf voxels left out, 0..1 (sprint 178): a crown seen through, its gaps where each cell's hash falls, the same
+	// every time; its other leaves' faces round a gap drawn, so it's open, not hollow. Leaves::Voxels only
+	float gaps = 0;
+	std::vector<bool> picked; // its fruit picked, by Graph::fruits (sprint 178): left out. Shorter: the rest aren't
 };
 
 struct Mesh

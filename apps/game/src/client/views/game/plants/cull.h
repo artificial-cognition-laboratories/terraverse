@@ -41,18 +41,26 @@ public:
 		u32 hidden_count;
 		u32 kinds;  // species
 		size_t room; // instances it may lay out (each plant's mesh's buffers' worth)
+		u32 block_slots; // (Wanted's tail: each one's crowns not drawn, sprint 181)
 	};
 	// How it looks
+	// The eye and the centre are apart for the sun's look (sprint 174): its shadow map's centre is ahead of the camera,
+	// and a crown picked by its distance from there was cast finer than it's drawn, the drawn crown falling in and out
+	// of its own shadow's shape (faces ~50 m off shaded wrongly)
 	struct Look
 	{
-		v3f eye;          // in the scene, BS: details are picked by distance from it
-		float whole_most; // how far small plants are, nodes
+		v3f eye;          // the camera, in the scene, BS: details are picked by distance from it, as they're drawn
+		v3f centre;       // in the scene, BS: crowns are taken out to `range` from it (the eye's: its own eye)
+		float whole_most; // how far small plants are, nodes from the eye
 		float pixels;     // the sight's pixels over its scale (detail::Sight)
-		float range;      // how far crowns are, nodes
+		float range;      // how far crowns are, nodes from the centre
 		std::optional<std::array<core::plane3df, 6>> planes; // the view's (none: all round, out to range)
 		bool asking;      // whether what's wanted is written (the eye's, a few times a second)
 		int least;        // the finest detail drawn (0: 16 voxels a node, 2: 4)
-		float budget;     // the crowns' indices, past which they're drawn coarser
+		float budget;     // the crowns' indices, past which they're drawn coarser (unused while following)
+		// the look whose crowns' coarsening it takes, so it picks each crown's mesh as that one does (the sun's: the
+		// eye's); none: its own, by its budget
+		const Cull *following;
 	};
 
 	// The meshes' draw commands, as GpuDraw's table lays them out (five a buffer; one winding's)

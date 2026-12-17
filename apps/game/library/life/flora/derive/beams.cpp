@@ -31,6 +31,8 @@ std::vector<Beam> beams(const Graph &graph)
 				const V next = unit(points[j + 1].at - points[i].at);
 				if (mul(next.x, way.x) + mul(next.y, way.y) + mul(next.z, way.z) <= STRAIGHT)
 					break;
+				if (graph.narrows && points[j + 1].radius < mul(points[i].radius, graph.narrows))
+					break;
 				j++;
 			}
 			out.push_back(beam(points[i].at, points[j].at, maxx(points[i].radius, thinnest), part, a, (int32_t)i, (int32_t)j));

@@ -22,19 +22,20 @@ float getPerspectiveFactor(in vec4 relativePosition)
 	return pFactor;
 }
 
-vec4 applyPerspectiveDistortion(in vec4 position)
+// A place's x and y on the map, bent by its distortion (finer near the eye). Per pixel, in sunVisible: the vertices
+// hand on their place unbent, which is linear across a triangle (the star's view is orthographic) where the bent
+// place isn't, so a big face (a coarse crown's merged quad) had its shadow bent into wedges along its diagonal
+// (sprint 178)
+vec2 onShadowMap(vec3 place)
 {
-	vec4 l = getRelativePosition(position);
-	float pFactor = getPerspectiveFactor(l);
-	l.xy /= pFactor;
-	position.xy = l.xy * l.zw + CameraPos.xy;
-	position.z *= zPerspectiveBias;
-	return position;
+	vec4 l = getRelativePosition(vec4(place, 1.0));
+	l.xy /= getPerspectiveFactor(l);
+	return l.xy * l.zw + CameraPos.xy;
 }
 
 struct ShadowPlace
 {
-	vec3 position;     // on the map (−1..1), for sunVisible (shadow_map.glsl)
+	vec3 position;     // in the star's view (−1..1), not yet bent onto the map: for sunVisible (shadow_map.glsl)
 	float cosLight;    // how squarely the surface faces the star (its normal's; a plant's, none, from the side)
 	float perspective; // the map's stretch here, for the soft shadows' radius
 	float normalLength; // its normal's length: 0, a plant's crossed quads, which face no way
@@ -63,7 +64,8 @@ ShadowPlace shadowPlace(vec4 world, vec3 normal, float offset, float bias)
 		z_bias = 3.6e3 * sinLight / s.cosLight;
 	}
 	z_bias *= s.perspective * s.perspective / f_textureresolution / f_shadowfar;
-	s.position = applyPerspectiveDistortion(m_ShadowViewProj * (world + vec4(shift * n, 0.0))).xyz;
+	s.position = (m_ShadowViewProj * (world + vec4(shift * n, 0.0))).xyz;
+	s.position.z *= zPerspectiveBias;
 #if !defined(ENABLE_TRANSLUCENT_FOLIAGE) || !defined(MATERIAL_TYPE) || MATERIAL_TYPE != TILE_MATERIAL_WAVING_LEAVES
 	s.position.z -= z_bias;
 #endif

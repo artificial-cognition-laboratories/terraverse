@@ -4,9 +4,12 @@
 #include "library/life/flora/derive/mesh.h"
 #include "library/life/flora/derive/beams.h"
 #include "library/life/flora/derive/bones.h"
+#include "library/life/flora/derive/fruits.h"
+#include "library/life/flora/derive/paint.h"
 #include "library/life/flora/derive/shell.h"
 #include "library/life/flora/derive/shade.h"
 #include <algorithm>
+#include <array>
 #include <optional>
 #include <cmath>
 #include <map>
@@ -29,8 +32,10 @@ const float LEAF_VOXELS = 6; // a leaf's length in voxels below which it's a blo
 
 // voxels to a block from which a crack a voxel wide is filled (shell::Fill::Gaps): too fine to see into
 const int32_t GAPS_FROM = 4;
+const int32_t FLECKS_FROM = 4; // cells to a block: this fine or finer, each cell flecked (derive/shell.h: Laid::flecked)
 
 const float THINNEST = 0.5f / 16; // a flower's stalk's half-width, blocks
+const float FRUIT_SHARE = 0.25f;  // of the budget, what its fruit may take before it's laid coarser
 
 struct F
 {
@@ -91,6 +96,7 @@ private:
 	void layRod(Grid &grid, F from, F to, float half, Part part, int32_t bone, bool kept = false) const;
 	std::vector<Quad> facesOf(const Grid &grid) const;
 	Grid laidOut();
+	Grid gapped(Grid grid) const;
 	void coarsened(const Grid &fine, Grid &out) const;
 	Template laid(int tilt, float size, int32_t grain) const;
 };
@@ -129,12 +135,18 @@ Mesh Builder::build()
 		m_mesh.beams++;
 	}
 	m_bone = -1;
-	if (opts.leaves == Leaves::Voxels) {
+	if (opts.leaves == Leaves::Voxels)
 		voxels();
-		return std::move(m_mesh);
+	else {
+		// its fruit first, as fine as its share of the budget allows whatever its leaves' grain (a fruit's a hand's
+		// size: at a crown's quarter blocks it's a cube), its leaves in what's left
+		const fruits::Fitted fruit = fruits::fitted(g, find, { std::begin(GRAINS), std::end(GRAINS) }, (size_t)(opts.budget * FRUIT_SHARE), FLECKS_FROM,
+				opts.picked);
+		m_mesh.quads.insert(m_mesh.quads.end(), fruit.quads.begin(), fruit.quads.end());
+		leaves();
+		flowers();
 	}
-	leaves();
-	flowers();
+	paint::apply(m_mesh.quads, g, all);
 	return std::move(m_mesh);
 }
 
@@ -309,7 +321,8 @@ void Builder::layRod(Grid &grid, F from, F to, float half, Part part, int32_t bo
 std::vector<Quad> Builder::facesOf(const Grid &grid) const
 {
 	const float size = 1.f / grid.grain;
-	return shell::faces({ /*cells*/ grid.cells, /*riding*/ grid.riding, /*size*/ size, /*origin*/ { -0.5f * size, 0, -0.5f * size } },
+	return shell::faces({ /*cells*/ grid.cells, /*riding*/ grid.riding, /*size*/ size, /*origin*/ { -0.5f * size, 0, -0.5f * size },
+							/*flecked*/ grid.grain >= FLECKS_FROM },
 			grid.grain >= GAPS_FROM ? shell::Fill::Gaps : shell::Fill::Inside);
 }
 
@@ -331,13 +344,33 @@ Cell Builder::Grid::of(F p) const
 // finer one is from further off.
 void Builder::voxels()
 {
-	Grid grid = laidOut();
+	Grid grid = gapped(laidOut());
 	m_mesh.leaf_grain = grid.grain;
 	std::vector<Quad> quads = facesOf(grid);
 	// (as facesOf lays them: a cell 1/grain blocks, cell 0's middle at the foot's x and z)
 	const float size = 1.f / grid.grain;
 	shade::apply(quads, { /*cells*/ grid.cells, /*size*/ size, /*origin*/ { -0.5f * size, 0, -0.5f * size } });
 	m_mesh.quads.insert(m_mesh.quads.end(), quads.begin(), quads.end());
+}
+
+// The grid with its gaps (Opts::gaps): a leaf cell left out where its hash falls under them, its neighbours' faces
+// round it drawn. Only leaves: wood, flowers and fruit stay whole
+Builder::Grid Builder::gapped(Grid grid) const
+{
+	if (opts.gaps <= 0)
+		return grid;
+	const uint32_t under = (uint32_t)(std::min(opts.gaps, 1.f) * 65535.f);
+	Grid out{ grid.grain, {}, {} };
+	grid.cells.each([&](const Cell &c, Part part) {
+		uint32_t h = (uint32_t)c[0] * 73856093u ^ (uint32_t)c[1] * 19349663u ^ (uint32_t)c[2] * 83492791u;
+		h ^= h >> 13;
+		h *= 0x5bd1e995u;
+		h ^= h >> 15;
+		if (part == Part::Leaf && (h & 0xffff) < under)
+			return;
+		out.lay(c, part, grid.riding.at(c));
+	});
+	return out;
 }
 
 std::vector<Voxel> Builder::cells()
@@ -384,12 +417,7 @@ Builder::Grid Builder::laidOut()
 		layRod(fine, base, top, THINNEST, Part::Flesh, bone);
 		layRod(fine, top, top + F{ 0, head, 0 }, head * 0.5f, Part::Flower, bone);
 	}
-	const FruitBox fb = fruitBox(g.fruit);
-	const float half = fb.half / 65536.f / g.grain, from = fb.from / 65536.f / g.grain, to = fb.to / 65536.f / g.grain;
-	for (const Graph::Bud &bud : g.fruits) {
-		const F base = at(bud.at);
-		layRod(fine, base + F{ 0, from, 0 }, base + F{ 0, to, 0 }, half, Part::Fruit, find.tipOf(bud.axis), true);
-	}
+	fruits::lay(g, find, { /*grain*/ fine.grain, /*flecked*/ false, /*picked*/ opts.picked }, [&](Cell c, Part part, int32_t bone) { fine.lay(c, part, bone); });
 	coarsened(fine, grid);
 	return grid;
 }
@@ -406,24 +434,41 @@ void Builder::coarsened(const Grid &fine, Grid &out) const
 		return;
 	}
 	const auto down = [r](int32_t v) { return (v >= 0 ? v : v - r + 1) / r; }; // (floored)
+	// a coarse cell's fine cells, each part's: how many, and its lowest's bone (the same whatever order they're met in)
+	struct Of
+	{
+		int count = 0;
+		int32_t bone = 0;
+		Cell from;
+	};
 	struct Tally
 	{
 		int count = 0;
-		Part part;
-		int32_t bone;
-		Cell from; // the fine cell its part and bone are from
+		std::array<Of, (size_t)Part::Count> of;
+		// The part it shows: what most of it is, each fine cell counted for what it shows for (PartInfo::shows), then
+		// the highest ranked, then the lowest fine cell's
+		Part shown() const
+		{
+			size_t best = 0;
+			for (size_t p = 1; p < of.size(); p++) {
+				const int a = of[p].count * info((Part)p).shows, b = of[best].count * info((Part)best).shows;
+				if (of[p].count && (a > b || (a == b && (info((Part)p).rank > info((Part)best).rank ||
+						(info((Part)p).rank == info((Part)best).rank && of[p].from < of[best].from)))))
+					best = p;
+			}
+			return (Part)best;
+		}
+		int32_t bone() const { return of[(size_t)shown()].bone; }
 	};
 	CellMap<Tally> tally;
 	fine.cells.each([&](const Cell &c, Part part) {
 		const Cell to{ down(c[0] + r / 2), down(c[1]), down(c[2] + r / 2) };
-		const auto [it, added] = tally.try_emplace(to, Tally{ 0, part, fine.riding.at(c), c });
-		Tally &t = *it;
+		Tally &t = *tally.try_emplace(to, Tally{}).first;
 		t.count++;
-		// (the highest ranked part's; of two as high, the lowest fine cell's: the same whatever order they're met in)
-		if (!added && (info(part).rank > info(t.part).rank || (info(part).rank == info(t.part).rank && c < t.from))) {
-			t.part = part;
-			t.bone = fine.riding.at(c);
-			t.from = c;
+		Of &of = t.of[(size_t)part];
+		if (of.count++ == 0 || c < of.from) {
+			of.bone = fine.riding.at(c);
+			of.from = c;
 		}
 	});
 	const int least = std::max(1, (int)std::lround(r * r * SHEET));
@@ -434,12 +479,12 @@ void Builder::coarsened(const Grid &fine, Grid &out) const
 				(t.count == fullest->second.count && cell < fullest->first)) // (ties: the same each time)
 			fullest = std::make_pair(cell, t);
 		if (t.count >= least) {
-			out.lay(cell, t.part, t.bone);
+			out.lay(cell, t.shown(), t.bone());
 			any = true;
 		}
 	});
 	if (!any && fullest)
-		out.lay(fullest->first, fullest->second.part, fullest->second.bone);
+		out.lay(fullest->first, fullest->second.shown(), fullest->second.bone());
 }
 
 void Builder::flowers()
@@ -451,13 +496,6 @@ void Builder::flowers()
 		if (raised > 0)
 			box(base, top, { 1, 0, 0 }, { 0, 0, 1 }, THINNEST, Part::Flesh);
 		box(top, top + F{ 0, head, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, head * 0.5f, Part::Flower);
-	}
-	const FruitBox fb = fruitBox(g.fruit);
-	const float half = fb.half / 65536.f / g.grain, from = fb.from / 65536.f / g.grain, to = fb.to / 65536.f / g.grain;
-	for (const Graph::Bud &bud : g.fruits) {
-		m_bone = find.tipOf(bud.axis);
-		const F base = at(bud.at);
-		box(base + F{ 0, from, 0 }, base + F{ 0, to, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, half, Part::Fruit);
 	}
 }
 

@@ -6,8 +6,11 @@
 #include "src/client/world/frame/budget.h"
 #include "library/world/terragen/src/base/parallel.h"
 #include "src/client/views/game/plants/catalogue.h"
+#include "src/shared/game/picked/picked.h"
+#include "library/life/flora/derive/fruits.h"
 #include "src/client/views/game/shadows/layer.h"
 #include "src/client/render/items/wieldmesh.h"
+#include "library/life/flora/derive/paint.h"
 #include "library/life/flora/flora.h"
 #include "src/client/render/shaders/shader.h"
 #include "src/client/render/map/mesh/node_visuals.h"
@@ -25,6 +28,7 @@ const float GIVE_UP = 2; // s a mesh not yet made is still made unasked for
 const float AGE_EVERY = 0.5f; // s between the meshes' idle times counted on
 const int WORKERS = 3;   // threads making meshes
 const s32 COARSE = 2; // a grain this coarse or coarser is made before finer ones
+const s32 FRUIT_GRAIN = 16; // what a fruit's box is worked out at: the finest, how it's seen near (sprint 178)
 const float COARSE_FIRST = 1e6f; // nodes: what a coarse one's put ahead by, past any distance
 const size_t VERTICES_TAKEN = 400'000; // vertices put on the card a frame at most: uploading many at once stalls the GPU
 constexpr u64 TAKE_MOST_US = 4000; // the frame's slack they may take, at most
@@ -42,7 +46,9 @@ s32 capped(Catalogue::Kind kind, s32 grain) { return kind == Catalogue::Kind::Cr
 } // namespace
 
 Catalogue::Catalogue(Opts o) :
-	m_driver(o.driver)
+	m_driver(o.driver),
+	m_gaps(o.leaf_gaps),
+	m_forests(o.species)
 {
 	for (int k = 0; k < WORKERS; k++)
 		m_workers.emplace_back([this] { work(); });
@@ -86,10 +92,10 @@ Catalogue::~Catalogue()
 		w.join();
 }
 
-scene::IMesh *Catalogue::get(u32 forest, u32 id, Kind kind, s32 grain, float away)
+scene::IMesh *Catalogue::get(u32 forest, u32 id, Kind kind, s32 grain, float away, const std::string &picked)
 {
 	grain = capped(kind, grain);
-	const Key key(forest, id, kind, grain);
+	const Key key(forest, id, kind, picked, grain);
 	const auto found = m_meshes.find(key);
 	if (found != m_meshes.end()) {
 		found->second.idle = 0;
@@ -106,20 +112,23 @@ scene::IMesh *Catalogue::get(u32 forest, u32 id, Kind kind, s32 grain, float awa
 		}
 		m_wake.notify_one();
 	}
-	return nearest(forest, id, kind, grain);
+	// (one picked, until it's made: as it was, its fruit still on it, rather than nothing)
+	scene::IMesh *mesh = nearest(forest, id, kind, picked, grain);
+	return mesh || picked.empty() ? mesh : nearest(forest, id, kind, "", grain);
 }
 
 // While a plant's mesh at one detail is made, the one made at the detail nearest it: never nothing where there was
 // something (a plant changing detail would blink out).
-scene::IMesh *Catalogue::nearest(u32 forest, u32 id, Kind kind, s32 grain)
+scene::IMesh *Catalogue::nearest(u32 forest, u32 id, Kind kind, const std::string &picked, s32 grain)
 {
 	Kept *best = nullptr;
 	s32 off = 0;
-	for (auto it = m_meshes.lower_bound(Key(forest, id, kind, INT32_MIN));
-			it != m_meshes.end() && std::get<0>(it->first) == forest && std::get<1>(it->first) == id && std::get<2>(it->first) == kind;
+	for (auto it = m_meshes.lower_bound(Key(forest, id, kind, picked, INT32_MIN));
+			it != m_meshes.end() && std::get<0>(it->first) == forest && std::get<1>(it->first) == id && std::get<2>(it->first) == kind &&
+			std::get<3>(it->first) == picked;
 			++it) {
 		// (of two as near, the coarser: it's what's cheaper to draw)
-		const s32 by = std::abs(std::get<3>(it->first) - grain) * 2 + (std::get<3>(it->first) > grain ? 1 : 0);
+		const s32 by = std::abs(std::get<4>(it->first) - grain) * 2 + (std::get<4>(it->first) > grain ? 1 : 0);
 		if (it->second.mesh && (!best || by < off)) {
 			best = &it->second;
 			off = by;
@@ -131,15 +140,16 @@ scene::IMesh *Catalogue::nearest(u32 forest, u32 id, Kind kind, s32 grain)
 	return best->mesh.get();
 }
 
-std::optional<Catalogue::Held> Catalogue::held(u32 forest, u32 id, Kind kind, s32 grain) const
+std::optional<Catalogue::Held> Catalogue::held(u32 forest, u32 id, Kind kind, s32 grain, const std::string &picked) const
 {
 	grain = capped(kind, grain);
 	const Kept *best = nullptr;
 	s32 off = 0;
-	for (auto it = m_meshes.lower_bound(Key(forest, id, kind, INT32_MIN));
-			it != m_meshes.end() && std::get<0>(it->first) == forest && std::get<1>(it->first) == id && std::get<2>(it->first) == kind;
+	for (auto it = m_meshes.lower_bound(Key(forest, id, kind, picked, INT32_MIN));
+			it != m_meshes.end() && std::get<0>(it->first) == forest && std::get<1>(it->first) == id && std::get<2>(it->first) == kind &&
+			std::get<3>(it->first) == picked;
 			++it) {
-		const s32 by = std::abs(std::get<3>(it->first) - grain);
+		const s32 by = std::abs(std::get<4>(it->first) - grain);
 		if (it->second.mesh && it->second.made && (!best || by < off)) {
 			best = &it->second;
 			off = by;
@@ -264,11 +274,11 @@ void Catalogue::work()
 			if (!m_wanted.count(key))
 				continue; // (no longer asked for)
 		}
-		const auto [forest, id, kind, grain] = key;
+		const auto [forest, id, kind, picked, grain] = key;
 		std::shared_ptr<const Made> mesh;
 		try {
 			TF_ZONE("Plant mesh");
-			mesh = std::make_shared<const Made>(build(forest, id, kind, grain));
+			mesh = std::make_shared<const Made>(build(forest, id, kind, picked, grain));
 			// (each mesh's size, by kind: how heavy a plant is to make and to draw)
 			trace::count(kind == Kind::Crown ? "Plant mesh: crown quads [#]" : kind == Kind::Tuft ? "Plant mesh: tuft quads [#]" : "Plant mesh: small plant quads [#]",
 					(double)mesh->mesh.quads.size(), trace::Fold::Max);
@@ -299,9 +309,11 @@ irr_ptr<scene::SMesh> Catalogue::meshOf(const Made &made) const
 			buf = make_irr<scene::SMeshBuffer>();
 			buf->Material = m_material;
 		}
-		const u32 rgb = flora::colourOf(f.part, made.colours);
-		// each corner its colour in the sky the plant itself leaves it (flora's shade: a crown lit on top, dark under)
+		const u32 base = flora::colourOf(f.part, made.colours);
+		// each corner painted (flora's paint: flecks, youth, twigs, moss), in the sky the plant itself leaves it
+		// (flora's shade: a crown lit on top, dark under)
 		const auto shaded = [&](int k) {
+			const u32 rgb = flora::mesh::paint::corner(f, k, base);
 			const f32 s = f.shade[k];
 			return video::SColor(255, (u32)(((rgb >> 16) & 255) * s), (u32)(((rgb >> 8) & 255) * s), (u32)((rgb & 255) * s));
 		};
@@ -335,9 +347,9 @@ irr_ptr<scene::SMesh> Catalogue::meshOf(const Made &made) const
 }
 
 // A plant's quads: a crown (its wood the map's, its leaves one grid) or the whole of a small one.
-Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, s32 grain)
+Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, const std::string &gone, s32 grain)
 {
-	const flora::Forest *f = &forestOf(forest);
+	const flora::Forest *f = &m_forests.of(forest);
 	if (kind == Kind::Tuft)
 		return boxed({ flora::tuft::build(f->traitsOf(id), id, grain), f->traitsOf(id).colours, {} });
 	// the world's voxels at the grain asked for, a crown's wood the map's but for what's thinner than a node
@@ -345,6 +357,8 @@ Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, s32 grain)
 	opts.leaves = flora::mesh::Leaves::Voxels;
 	opts.leaf_grain = grain;
 	opts.wood = kind == Kind::Crown ? flora::mesh::Wood::Thin : flora::mesh::Wood::All;
+	opts.picked = picked::read(gone);
+	opts.gaps = grain >= GAPPED ? m_gaps : 0; // (near only: further off, the gaps would shimmer)
 	std::shared_ptr<const flora::Graph> graph;
 	{
 		TF_ZONE("Plant mesh: grown");
@@ -352,11 +366,21 @@ Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, s32 grain)
 	}
 	TF_ZONE("Plant mesh: voxels");
 	Made out{ flora::mesh::build(*graph, opts), f->traitsOf(id).colours, flora::bones::of(*graph) };
+	out.firm = firmness(f->traitsOf(id));
+	for (const flora::mesh::fruits::Box &b : flora::mesh::fruits::boxes(*graph, flora::bones::Finder(*graph), FRUIT_GRAIN))
+		out.fruits.emplace_back(v3f(b.least[0], b.least[1], b.least[2]), v3f(b.most[0], b.most[1], b.most[2]));
 	while (kind == Kind::Crown && out.mesh.quads.size() * 4 > CROWN_MOST && opts.leaf_grain > 1) {
 		opts.leaf_grain /= 2;
 		out.mesh = flora::mesh::build(*graph, opts);
 	}
 	return boxed(std::move(out));
+}
+
+// How hard a plant's middle pushes: woody, it's stems a body can't pass; soft, leaves it leans through
+float Catalogue::firmness(const flora::Traits &t)
+{
+	const float woody = t.gene(flora::Gene::Woody) / 65536.f; // (a fix: 16 bits under the point)
+	return woody >= WOODY ? 1.f : SOFT;
 }
 
 // It with the box round its quads
@@ -373,15 +397,6 @@ Catalogue::Made Catalogue::boxed(Made made)
 			first = false;
 		}
 	return made;
-}
-
-const flora::Forest &Catalogue::forestOf(u32 seed)
-{
-	std::lock_guard<std::mutex> hold(m_forests_lock);
-	std::unique_ptr<flora::Forest> &f = m_forests[seed];
-	if (!f)
-		f = std::make_unique<flora::Forest>(seed);
-	return *f;
 }
 
 } // namespace plants

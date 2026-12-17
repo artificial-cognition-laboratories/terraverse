@@ -58,7 +58,7 @@ void Touch::step(const std::vector<Standing> &standing, ClientMap &map, v3s16 of
 		// (bent on the GPU: where it can't be, nothing's bent)
 		if (!o.catalogue.bent())
 			continue;
-		std::optional<Catalogue::Held> held = o.catalogue.held(p.sprig.forest, p.sprig.id, kind, 16);
+		std::optional<Catalogue::Held> held = o.catalogue.held(p.sprig.forest, p.sprig.id, kind, 16, p.picked);
 		if (!held || held->made->bones.empty())
 			continue;
 		const Catalogue::Made &made = *held->made;

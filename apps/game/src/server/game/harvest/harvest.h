@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/base/irr_v3d.h"
-#include "library/life/flora/forest/forest.h"
+#include "library/life/flora/forest/forests.h"
 #include "src/shared/game/items/inventory.h"
 #include <json/json.h>
 #include <map>
@@ -37,8 +37,12 @@ public:
 	// From plants.json; registers its items. Throws std::invalid_argument saying what's wrong.
 	static std::unique_ptr<Harvest> boot(const Json::Value &table, IWritableItemDefManager *idef);
 
-	// What breaking the small plant at p gives; none if no small plant stands there (a tree's crown isn't one).
-	std::optional<std::vector<ItemStack>> broken(Map &map, v3s16 p, IItemDefManager *idef);
+	// What breaking the small plant at p gives; none if no small plant stands there (a tree's crown isn't one). Its fruit
+	// already picked (sprint 178: picked::KEY in its metadata) isn't given again.
+	std::optional<std::vector<ItemStack>> broken(Map &map, v3s16 p, IItemDefManager *idef, const flora::Forests &forests);
+	// What `bunches` of the fruit of plant `id` in the forest of world seed `forest` are given as: berries by the
+	// handful, at least one; a fruit an item each, carrying its lineage. Empty if it bears none.
+	ItemStack fruit(const flora::Forests &forests, u32 forest, u32 id, size_t bunches, IItemDefManager *idef) const;
 
 private:
 	// What a part's given as: an item, and how much of the plant (litres) one is
@@ -56,8 +60,6 @@ private:
 	};
 	Part m_wood, m_fibre;
 	Fruit m_fruit;
-	const flora::Forest &forest(u32 seed);
-	std::map<u32, std::unique_ptr<flora::Forest>> m_forests; // by its world's seed
 	Harvest() = default;
 };
 

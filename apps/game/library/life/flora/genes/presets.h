@@ -32,5 +32,10 @@ struct Row
 	bool wet_feet = false; // it grows only where its roots stand in water: a bank (Lineage::wet_feet)
 };
 const std::vector<Row> &rows();
+// A row's foot (Gene::Flare … RootGirth, sprint 173): kept apart from its genes, as a world's lineages don't draw it
+// yet (lineages.cpp: Foot). Empty for a row that says nothing of its foot.
+const std::vector<Range> &foot(int row);
+// A row's fruit's form (Gene::FruitLong … Bear, sprint 173): kept apart as the foot is, and for the same reason
+const std::vector<Range> &fruit(int row);
 
 } // namespace flora::preset

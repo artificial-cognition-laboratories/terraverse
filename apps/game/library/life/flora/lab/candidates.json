@@ -1,0 +1,666 @@
+{
+	"candidates" : 
+	[
+		{
+			"about" : 
+			{
+				"name" : "Veabroupea",
+				"preset" : "conifer",
+				"size" : "any"
+			},
+			"id" : "c002",
+			"note" : "",
+			"saved" : "2026-12-16 13:40",
+			"specimen" : 
+			{
+				"ground" : 
+				{
+					"shape" : "flat",
+					"steep" : 0.5
+				},
+				"individual" : 1,
+				"life" : 
+				{
+					"age" : 0.5999908447265625,
+					"season" : 0.5
+				},
+				"lineage" : 
+				{
+					"cold" : 0.07806396484375,
+					"colours" : 
+					{
+						"autumn" : "#d9842d",
+						"bark" : "#4c4137",
+						"bloom" : "#f09030",
+						"fruit" : "#f09030",
+						"leaf" : "#477543",
+						"vein" : "#aec49e"
+					},
+					"cover" : 
+					{
+						"flowers" : 0.0,
+						"on" : false,
+						"tufted" : 0.0
+					},
+					"dry" : 0.1935272216796875,
+					"evergreen" : true,
+					"genes" : 
+					{
+						"angle" : 1.2324981689453125,
+						"awns" : 0.0,
+						"bare" : 0.287994384765625,
+						"berry" : 0.0999908447265625,
+						"bloom" : 0.0,
+						"compound" : 0.0,
+						"crown" : -0.8486175537109375,
+						"curl" : 0.0,
+						"cut" : 0.0,
+						"droop" : 0.139678955078125,
+						"flare" : 1.0399932861328125,
+						"flareUp" : 0.1997833251953125,
+						"fleshy" : 0.0,
+						"fruit" : 0.0,
+						"girth" : 0.0099945068359375,
+						"hang" : -1.0,
+						"head" : 0.1199951171875,
+						"heart" : 0.0,
+						"height" : 23.427001953125,
+						"holes" : 0.0,
+						"internode" : 0.07623291015625,
+						"leaflets" : 9.0,
+						"leafy" : 0.897705078125,
+						"leaves" : 9.0,
+						"levels" : 1.0,
+						"lobes" : 0.0,
+						"low" : 0.1919097900390625,
+						"perNode" : 4.0,
+						"point" : 1.0,
+						"raised" : 0.0,
+						"reach" : 0.451995849609375,
+						"rise" : -0.69000244140625,
+						"rootGirth" : 0.4499969482421875,
+						"rootReach" : 0.0999908447265625,
+						"rootRise" : 0.029998779296875,
+						"roots" : 0.0,
+						"size" : 0.67779541015625,
+						"spike" : 0.5,
+						"spiral" : 0.284942626953125,
+						"splay" : 0.1999969482421875,
+						"splits" : 0.0,
+						"spread" : 0.604248046875,
+						"stalk" : 0.0,
+						"stems" : 1.0,
+						"taper" : 0.80841064453125,
+						"teeth" : 0.0,
+						"terminal" : 0.0,
+						"thick" : 1.0,
+						"upright" : 1.0,
+						"variegate" : 0.0999908447265625,
+						"wander" : 0.099273681640625,
+						"widest" : 0.399993896484375,
+						"width" : 0.1020660400390625,
+						"woody" : 1.0
+					},
+					"name" : "Veabroupea",
+					"preset" : "conifer",
+					"seed" : 1123687270,
+					"shade" : 0.2193756103515625,
+					"sodden" : 2.0,
+					"stores" : false,
+					"wetFeet" : false
+				},
+				"site" : 
+				{
+					"bank" : false,
+					"clay" : 0.1999969482421875,
+					"depth" : 4,
+					"fertility" : 0.5,
+					"heat" : 0.0,
+					"light" : 1.0,
+					"sand" : 0.399993896484375,
+					"season" : 0.0,
+					"slope" : 0.0,
+					"stones" : 0.0,
+					"upset" : 0.0,
+					"wet" : 0.0,
+					"wind" : 0.0
+				}
+			}
+		},
+		{
+			"about" : 
+			{
+				"name" : "Broudrus",
+				"preset" : "shrub",
+				"size" : "any"
+			},
+			"id" : "c003",
+			"note" : "",
+			"saved" : "2026-12-16 13:48",
+			"specimen" : 
+			{
+				"ground" : 
+				{
+					"shape" : "flat",
+					"steep" : 0.5
+				},
+				"individual" : 1,
+				"life" : 
+				{
+					"age" : 0.5999908447265625,
+					"season" : 0.5
+				},
+				"lineage" : 
+				{
+					"cold" : 0.295867919921875,
+					"colours" : 
+					{
+						"autumn" : "#c66d36",
+						"bark" : "#9a9284",
+						"bloom" : "#6a8af0",
+						"fruit" : "#dec542",
+						"leaf" : "#526d45",
+						"vein" : "#3f3734"
+					},
+					"cover" : 
+					{
+						"flowers" : 0.0,
+						"on" : false,
+						"tufted" : 0.0
+					},
+					"dry" : 0.0622711181640625,
+					"evergreen" : false,
+					"genes" : 
+					{
+						"angle" : 0.3474884033203125,
+						"awns" : 0.0,
+						"bare" : 0.0,
+						"berry" : 0.0904388427734375,
+						"bloom" : 0.087005615234375,
+						"compound" : 0.0,
+						"crown" : 0.0,
+						"curl" : 0.0,
+						"cut" : 0.0,
+						"droop" : 0.29998779296875,
+						"flare" : 0.220001220703125,
+						"flareUp" : 0.0999908447265625,
+						"fleshy" : 0.0,
+						"fruit" : 0.4771270751953125,
+						"girth" : 0.03924560546875,
+						"hang" : -0.4482879638671875,
+						"head" : 0.1199951171875,
+						"heart" : 0.0,
+						"height" : 2.908477783203125,
+						"holes" : 0.0,
+						"internode" : 0.1199951171875,
+						"leaflets" : 9.0,
+						"leafy" : 0.8676910400390625,
+						"leaves" : 3.0,
+						"levels" : 2.0,
+						"lobes" : 0.0,
+						"low" : 0.29998779296875,
+						"perNode" : 1.0,
+						"point" : 1.0,
+						"raised" : 0.0,
+						"reach" : 0.61676025390625,
+						"rise" : 0.29998779296875,
+						"rootGirth" : 0.4499969482421875,
+						"rootReach" : 0.0999908447265625,
+						"rootRise" : 0.029998779296875,
+						"roots" : 0.0,
+						"size" : 0.2292938232421875,
+						"spike" : 0.5,
+						"spiral" : 0.3799896240234375,
+						"splay" : 1.0780029296875,
+						"splits" : 0.0,
+						"spread" : 0.899993896484375,
+						"stalk" : 0.1999969482421875,
+						"stems" : 5.0,
+						"taper" : 0.649993896484375,
+						"teeth" : 0.0,
+						"terminal" : 0.0,
+						"thick" : 1.0,
+						"upright" : 0.5200042724609375,
+						"variegate" : 0.0999908447265625,
+						"wander" : 0.4994964599609375,
+						"widest" : 0.399993896484375,
+						"width" : 0.45269775390625,
+						"woody" : 1.0
+					},
+					"name" : "Broudrus",
+					"preset" : "shrub",
+					"seed" : 2646381889,
+					"shade" : 0.5412750244140625,
+					"sodden" : 2.0,
+					"stores" : false,
+					"wetFeet" : false
+				},
+				"site" : 
+				{
+					"bank" : false,
+					"clay" : 0.1999969482421875,
+					"depth" : 4,
+					"fertility" : 0.5,
+					"heat" : 0.0,
+					"light" : 1.0,
+					"sand" : 0.399993896484375,
+					"season" : 0.0,
+					"slope" : 0.0,
+					"stones" : 0.0,
+					"upset" : 0.0,
+					"wet" : 0.0,
+					"wind" : 0.0
+				}
+			}
+		},
+		{
+			"about" : 
+			{
+				"name" : "Dreifeiseir",
+				"preset" : "treefern",
+				"size" : "any"
+			},
+			"id" : "c004",
+			"note" : "",
+			"saved" : "2026-12-16 14:54",
+			"specimen" : 
+			{
+				"ground" : 
+				{
+					"shape" : "flat",
+					"steep" : 0.5
+				},
+				"individual" : 1,
+				"life" : 
+				{
+					"age" : 0.5999908447265625,
+					"season" : 0.5
+				},
+				"lineage" : 
+				{
+					"cold" : 0.40057373046875,
+					"colours" : 
+					{
+						"autumn" : "#b83b28",
+						"bark" : "#9a8a6a",
+						"bloom" : "#d84a9a",
+						"fruit" : "#d84a9a",
+						"leaf" : "#5b4b3b",
+						"vein" : "#d1cdca"
+					},
+					"cover" : 
+					{
+						"flowers" : 0.0,
+						"on" : false,
+						"tufted" : 0.0
+					},
+					"dry" : 0.5609130859375,
+					"evergreen" : true,
+					"genes" : 
+					{
+						"angle" : 0.6999969482421875,
+						"awns" : 0.0,
+						"bare" : 0.0,
+						"bear" : 1.0,
+						"berry" : 0.0999908447265625,
+						"bloom" : 0.0,
+						"bunch" : 1.0,
+						"compound" : 1.0,
+						"crown" : 0.0,
+						"curl" : 0.0,
+						"cut" : 0.0,
+						"droop" : 0.9977569580078125,
+						"flare" : 0.0,
+						"flareUp" : 0.1881866455078125,
+						"fleshy" : 0.0,
+						"fruit" : 0.0,
+						"fruitBlush" : 0.6265106201171875,
+						"fruitCap" : 0.244781494140625,
+						"fruitCurve" : 0.154998779296875,
+						"fruitFlat" : 0.137054443359375,
+						"fruitLong" : 1.7125701904296875,
+						"fruitPear" : 0.2997283935546875,
+						"fruitRibs" : 4.0,
+						"fruitStalk" : 0.635833740234375,
+						"girth" : 0.0470428466796875,
+						"hang" : -1.0,
+						"head" : 0.1199951171875,
+						"heart" : 0.0,
+						"height" : 3.64599609375,
+						"holes" : 0.0,
+						"internode" : 0.1199951171875,
+						"leaflets" : 19.0,
+						"leafy" : 0.019989013671875,
+						"leaves" : 0.0,
+						"levels" : 0.0,
+						"lobes" : 0.0,
+						"low" : 0.29998779296875,
+						"perNode" : 1.0,
+						"point" : 1.0,
+						"raised" : 0.0,
+						"reach" : 0.5,
+						"rise" : 0.29998779296875,
+						"rootGirth" : 0.4499969482421875,
+						"rootReach" : 0.0999908447265625,
+						"rootRise" : 0.029998779296875,
+						"roots" : 0.0,
+						"size" : 1.8358917236328125,
+						"spike" : 0.5,
+						"spiral" : 0.3799896240234375,
+						"splay" : 0.1999969482421875,
+						"splits" : 0.0,
+						"spread" : 0.9388275146484375,
+						"stalk" : 0.101593017578125,
+						"stems" : 1.0,
+						"taper" : 0.2449951171875,
+						"teeth" : 0.0,
+						"terminal" : 13.0,
+						"thick" : 1.0,
+						"upright" : 0.0200042724609375,
+						"variegate" : 0.0999908447265625,
+						"wander" : 0.1349945068359375,
+						"widest" : 0.399993896484375,
+						"width" : 0.3723907470703125,
+						"woody" : 0.29998779296875
+					},
+					"name" : "Dreifeiseir",
+					"preset" : "treefern",
+					"seed" : 1576159482,
+					"shade" : 0.199676513671875,
+					"sodden" : 2.0,
+					"stores" : false,
+					"wetFeet" : false
+				},
+				"site" : 
+				{
+					"bank" : false,
+					"clay" : 0.1999969482421875,
+					"depth" : 4,
+					"fertility" : 0.5,
+					"heat" : 0.0,
+					"light" : 1.0,
+					"sand" : 0.399993896484375,
+					"season" : 0.0,
+					"slope" : 0.0,
+					"stones" : 0.0,
+					"upset" : 0.0,
+					"wet" : 0.0,
+					"wind" : 0.0
+				}
+			}
+		},
+		{
+			"about" : 
+			{
+				"name" : "Broudrus",
+				"preset" : "shrub",
+				"size" : "any"
+			},
+			"id" : "c005",
+			"note" : "",
+			"saved" : "2026-12-16 19:20",
+			"specimen" : 
+			{
+				"ground" : 
+				{
+					"shape" : "flat",
+					"steep" : 0.5
+				},
+				"individual" : 1,
+				"life" : 
+				{
+					"age" : 0.5999908447265625,
+					"season" : 0.5
+				},
+				"lineage" : 
+				{
+					"cold" : 0.295867919921875,
+					"colours" : 
+					{
+						"autumn" : "#b59034",
+						"bark" : "#978869",
+						"bloom" : "#6a8af0",
+						"fruit" : "#9a2040",
+						"leaf" : "#7a9f7a",
+						"vein" : "#4d4d46"
+					},
+					"cover" : 
+					{
+						"flowers" : 0.0,
+						"on" : false,
+						"tufted" : 0.0
+					},
+					"dry" : 0.0622711181640625,
+					"evergreen" : false,
+					"genes" : 
+					{
+						"angle" : 0.3474884033203125,
+						"awns" : 0.0,
+						"bare" : 0.0,
+						"bear" : 0.0,
+						"berry" : 0.0679931640625,
+						"bloom" : 0.087005615234375,
+						"bunch" : 1.0,
+						"compound" : 0.0,
+						"crown" : 0.0,
+						"curl" : 0.0,
+						"cut" : 0.0,
+						"droop" : 0.29998779296875,
+						"flare" : 0.220001220703125,
+						"flareUp" : 0.0999908447265625,
+						"fleshy" : 0.0,
+						"fruit" : 0.4771270751953125,
+						"fruitBlush" : 0.0,
+						"fruitCap" : 0.0,
+						"fruitCurve" : 0.0,
+						"fruitFlat" : 0.0,
+						"fruitLong" : 0.972503662109375,
+						"fruitPear" : 0.0,
+						"fruitRibs" : 0.0,
+						"fruitStalk" : 0.0149993896484375,
+						"girth" : 0.03924560546875,
+						"hang" : -1.0,
+						"head" : 0.1199951171875,
+						"heart" : 0.0,
+						"height" : 4.7607879638671875,
+						"holes" : 0.0,
+						"internode" : 0.1199951171875,
+						"leaflets" : 9.0,
+						"leafy" : 0.8676910400390625,
+						"leaves" : 3.0,
+						"levels" : 2.0,
+						"lobes" : 0.0,
+						"low" : 0.29998779296875,
+						"perNode" : 1.0,
+						"point" : 1.0,
+						"raised" : 0.0,
+						"reach" : 0.61676025390625,
+						"rise" : 0.29998779296875,
+						"rootGirth" : 0.4499969482421875,
+						"rootReach" : 0.0999908447265625,
+						"rootRise" : 0.029998779296875,
+						"roots" : 0.0,
+						"size" : 0.2292938232421875,
+						"spike" : 0.5,
+						"spiral" : 0.3799896240234375,
+						"splay" : 1.0780029296875,
+						"splits" : 0.0,
+						"spread" : 0.899993896484375,
+						"stalk" : 0.1999969482421875,
+						"stems" : 5.0,
+						"taper" : 0.649993896484375,
+						"teeth" : 0.0,
+						"terminal" : 0.0,
+						"thick" : 1.0,
+						"upright" : 0.5200042724609375,
+						"variegate" : 0.0999908447265625,
+						"wander" : 0.4994964599609375,
+						"widest" : 0.399993896484375,
+						"width" : 0.45269775390625,
+						"woody" : 1.0
+					},
+					"kind" : "shrub",
+					"name" : "Broudrus",
+					"seed" : 2646381889,
+					"shade" : 0.5412750244140625,
+					"sodden" : 2.0,
+					"stores" : false,
+					"wetFeet" : false
+				},
+				"site" : 
+				{
+					"bank" : false,
+					"clay" : 0.1999969482421875,
+					"depth" : 4,
+					"fertility" : 0.5,
+					"heat" : 0.0,
+					"light" : 1.0,
+					"sand" : 0.399993896484375,
+					"season" : 0.0,
+					"slope" : 0.0,
+					"stones" : 0.0,
+					"upset" : 0.0,
+					"wet" : 0.0,
+					"wind" : 0.0
+				}
+			}
+		},
+		{
+			"about" : 
+			{
+				"name" : "Krairokrom",
+				"preset" : "weeping",
+				"size" : "any"
+			},
+			"id" : "c006",
+			"note" : "",
+			"saved" : "2026-12-16 19:28",
+			"specimen" : 
+			{
+				"ground" : 
+				{
+					"shape" : "flat",
+					"steep" : 0.5
+				},
+				"individual" : 1,
+				"life" : 
+				{
+					"age" : 0.5999908447265625,
+					"season" : 0.5
+				},
+				"lineage" : 
+				{
+					"cold" : 0.396209716796875,
+					"colours" : 
+					{
+						"autumn" : "#bc4929",
+						"bark" : "#a2846e",
+						"bloom" : "#d84a9a",
+						"fruit" : "#d84a9a",
+						"leaf" : "#91b34a",
+						"vein" : "#97bb4e"
+					},
+					"cover" : 
+					{
+						"flowers" : 0.0,
+						"on" : false,
+						"tufted" : 0.0
+					},
+					"dry" : 0.5939483642578125,
+					"evergreen" : false,
+					"genes" : 
+					{
+						"angle" : 0.6165008544921875,
+						"awns" : 0.0,
+						"bare" : 0.2458038330078125,
+						"bear" : 1.0,
+						"berry" : 0.0999908447265625,
+						"bloom" : 0.0,
+						"bunch" : 6.0,
+						"compound" : 0.0,
+						"crown" : 0.0,
+						"curl" : 0.0,
+						"cut" : 0.0,
+						"droop" : 0.8026885986328125,
+						"flare" : 0.6330718994140625,
+						"flareUp" : 0.0630950927734375,
+						"fleshy" : 0.0,
+						"fruit" : 0.0,
+						"fruitBlush" : 0.4186553955078125,
+						"fruitCap" : 0.1726226806640625,
+						"fruitCurve" : 0.31121826171875,
+						"fruitFlat" : 0.229736328125,
+						"fruitLong" : 1.8998870849609375,
+						"fruitPear" : -0.3244781494140625,
+						"fruitRibs" : 3.0,
+						"fruitStalk" : 0.1884918212890625,
+						"girth" : 0.0480499267578125,
+						"hang" : -1.0,
+						"head" : 0.1199951171875,
+						"heart" : 0.0,
+						"height" : 13.842376708984375,
+						"holes" : 0.0,
+						"internode" : 0.1199951171875,
+						"leaflets" : 9.0,
+						"leafy" : 0.87042236328125,
+						"leaves" : 6.0,
+						"levels" : 3.0,
+						"lobes" : 0.0,
+						"low" : 0.29998779296875,
+						"perNode" : 1.0,
+						"point" : 1.0,
+						"raised" : 0.0,
+						"reach" : 0.7146759033203125,
+						"rise" : -0.7987518310546875,
+						"rootGirth" : 0.3858489990234375,
+						"rootReach" : 0.06475830078125,
+						"rootRise" : 0.0222930908203125,
+						"roots" : 4.0,
+						"size" : 0.313751220703125,
+						"spike" : 0.5,
+						"spiral" : 0.3799896240234375,
+						"splay" : 0.1999969482421875,
+						"splits" : 0.0,
+						"spread" : 0.899993896484375,
+						"stalk" : 0.1999969482421875,
+						"stems" : 1.0,
+						"taper" : 0.5999908447265625,
+						"teeth" : 0.0,
+						"terminal" : 0.0,
+						"thick" : 1.0,
+						"upright" : 0.5999908447265625,
+						"variegate" : 0.0999908447265625,
+						"wander" : 0.3335113525390625,
+						"widest" : 0.399993896484375,
+						"width" : 0.1480865478515625,
+						"woody" : 1.0
+					},
+					"kind" : "weeping",
+					"name" : "Krairokrom",
+					"seed" : 384332468,
+					"shade" : 0.573028564453125,
+					"sodden" : 2.0,
+					"stores" : false,
+					"wetFeet" : false
+				},
+				"site" : 
+				{
+					"bank" : false,
+					"clay" : 0.1999969482421875,
+					"depth" : 4,
+					"fertility" : 0.600006103515625,
+					"heat" : 0.0500030517578125,
+					"light" : 1.0,
+					"sand" : 0.399993896484375,
+					"season" : 0.0,
+					"slope" : 0.0,
+					"stones" : 0.0,
+					"upset" : 0.0,
+					"wet" : 0.25,
+					"wind" : 0.0
+				}
+			}
+		}
+	],
+	"note" : "Plants favourited in the floragen lab (bun dev:floragen; planning/sprint-173-floragen-lab.md): each a whole specimen, regrown exactly, its thumbnail in thumbs/. What species are made from."
+}

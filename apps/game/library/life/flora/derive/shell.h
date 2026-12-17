@@ -35,6 +35,9 @@ struct Laid
 	const Riding &riding; // each cell's bone (−1 none)
 	float size;                            // a cell, blocks
 	std::array<float, 3> origin;           // cell 0's low corner, blocks
+	// each cell flecked (Quad::fleck: a hash of where it is), so faces side by side are merged only where their
+	// flecks agree: a quarter more quads, so only where a cell's small enough to be seen as one (mesh.cpp: FLECKS_FROM)
+	bool flecked = false;
 };
 
 std::vector<Quad> faces(const Laid &laid, Fill fill);

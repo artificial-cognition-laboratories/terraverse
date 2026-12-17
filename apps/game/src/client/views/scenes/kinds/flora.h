@@ -30,6 +30,12 @@ public:
 	Scene::Boxes boxes() const;
 	Quads::Mesh quads() const;
 	Scene::Ground ground() const;
+	// A site's soil and its ground's top (0xRRGGBB): the lab's ground is the wiki's
+	struct Soil
+	{
+		u32 soil, top;
+	};
+	static Soil soil(const flora::Site &site);
 	// Whether it's grown again since this was last asked.
 	bool takeGrown()
 	{
@@ -41,6 +47,8 @@ public:
 	bool bend(float dt);
 	// How far back shows all of it.
 	float distance() const;
+	// A part's colour as the wiki draws it (and the floragen lab): green stems take the leaf's, woody ones the bark's.
+	static video::SColor colour(const flora::Traits &traits, flora::Part part);
 
 private:
 	void regrow();
@@ -63,7 +71,7 @@ private:
 	bool m_push = false;
 	float m_pushed = 0; // s into the sweep
 	u64 m_bent = 0;     // its quads' moves
-	video::SColor colourOf(flora::Part part) const;
+	video::SColor colourOf(flora::Part part) const { return colour(m_traits, part); }
 	u64 m_version = 0, m_drawn = 0;
 };
 

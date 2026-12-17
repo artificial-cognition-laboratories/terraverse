@@ -4,6 +4,7 @@
 #include "library/life/flora/derive/voxels.h"
 #include "library/life/flora/cover/cover.h"
 #include "library/life/flora/derive/canvas.h"
+#include "library/life/flora/fruit/fruit.h"
 #include "library/life/flora/grow/grow.h"
 
 namespace flora {
@@ -14,7 +15,7 @@ const fix WOOD_FROM = R(45); // a stem this thick (voxels) is drawn round
 
 void stem(Canvas &canvas, bool woody, V at, fix radius);
 void flower(Canvas &canvas, const Graph::Flower &form, V at);
-void fruit(Canvas &canvas, const Graph::Fruit &form, V at);
+void hung(Canvas &canvas, const std::vector<fruit::Cell> &bunch, V at);
 void findWoody(Plant &plant);
 
 } // namespace
@@ -31,12 +32,13 @@ Plant voxels(const Graph &graph)
 			canvas.set(c.at, c.part);
 	for (const Graph::Bud &bud : graph.buds)
 		flower(canvas, graph.flower, bud.at);
+	const std::vector<fruit::Cell> bunch = fruit::cells(graph.fruit, graph.fruit.size / 65536.f, graph.grain);
 	for (const Graph::Bud &bud : graph.fruits)
-		fruit(canvas, graph.fruit, bud.at);
+		hung(canvas, bunch, bud.at);
 	return canvas.finish();
 }
 
-Grown grown(const Traits &traits, uint32_t seed, Parts parts)
+Grown grown(const Traits &traits, uint32_t seed, Parts parts, const Ground &ground)
 {
 	Grown out;
 	if (!traits.lives)
@@ -45,7 +47,7 @@ Grown grown(const Traits &traits, uint32_t seed, Parts parts)
 		if (parts == Parts::All)
 			out.voxels = cover(traits, seed);
 	} else {
-		out.graph = graph(traits, seed);
+		out.graph = graph(traits, seed, ground);
 		if (parts == Parts::All)
 			out.voxels = voxels(out.graph);
 		for (const Beam &b : beams(out.graph)) {
@@ -110,16 +112,11 @@ void flower(Canvas &canvas, const Graph::Flower &form, V at)
 					canvas.set(roundInt(pos.x) + dx, roundInt(pos.y) + 1 + dy, roundInt(pos.z) + dz, Part::Flower);
 }
 
-// A fruit: its box (fruitBox) under or over its tip, at least a voxel.
-void fruit(Canvas &canvas, const Graph::Fruit &form, V at)
+// A bunch of fruit (fruit/fruit.h, in the plant's voxels) where it hangs.
+void hung(Canvas &canvas, const std::vector<fruit::Cell> &bunch, V at)
 {
-	const FruitBox b = fruitBox(form);
-	const int32_t n = std::max(0, roundInt(b.half) - 1);
-	const int32_t from = roundInt(at.y + b.from), to = std::max(from, roundInt(at.y + b.to) - 1);
-	for (int32_t y = from; y <= to; y++)
-		for (int32_t dz = -n; dz <= n; dz++)
-			for (int32_t dx = -n; dx <= n; dx++)
-				canvas.set(roundInt(at.x) + dx, y, roundInt(at.z) + dz, Part::Fruit);
+	for (const fruit::Cell &c : bunch)
+		canvas.set(roundInt(at.x) + c.at[0], roundInt(at.y) + c.at[1], roundInt(at.z) + c.at[2], c.part);
 }
 
 // Each voxel's woody neighbours (Plant::woody).

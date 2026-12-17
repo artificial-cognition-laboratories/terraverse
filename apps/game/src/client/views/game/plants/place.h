@@ -33,8 +33,8 @@ public:
 	};
 	explicit Place(Opts o) : o(o) {}
 
-	// Its plants (each its foot in the block, and its sprig) as they stand; none where one's on an atlas's seam
-	std::vector<Standing> block(v3s16 bp, const std::vector<std::pair<v3s16, sprig::Sprig>> &plants, const blocks::Around &around) const;
+	// Its plants as they stand; none where one's on an atlas's seam
+	std::vector<Standing> block(v3s16 bp, const std::vector<Rooted> &plants, const blocks::Around &around) const;
 
 	// What else stands on the ground reads as a plant does (a grass's tufts, sward::Lay, sprint 170):
 	// A node's axes and corner on the planet, as its block's mesh is bent (none: on an atlas's seam); off a planet,

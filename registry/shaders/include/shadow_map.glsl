@@ -5,6 +5,7 @@
 #ifndef SHADOW_MAP_GLSL
 #define SHADOW_MAP_GLSL
 #include "shadow_uniforms.glsl"
+#include "shadow_place.glsl"
 #ifdef ENABLE_DYNAMIC_SHADOWS
 
 float shadowCutoff(float x) {
@@ -303,13 +304,13 @@ float getShadow(sampler2D shadowsampler, vec2 smTexCoord, float realDistance)
 #endif
 #endif // POISSON_FILTER
 
-// How much of the star reaches here (0..1), its place on the map from shadowPlace. Where the map doesn't reach, past
+// How much of the star reaches here (0..1), its place in the star's view from shadowPlace (bent onto the map here, per pixel). Where the map doesn't reach, past
 // its edge or its far end, nothing's known to shade it: lit. A face turned from the star is its own shade.
 float sunVisible(vec3 place, float cosLight)
 {
 	if (cosLight <= 0.0 && f_normal_length >= 1e-3)
 		return 0.0;
-	vec3 p = place * 0.5 + 0.5;
+	vec3 p = vec3(onShadowMap(place), place.z) * 0.5 + 0.5;
 	if (max(abs(p.x - 0.5), abs(p.y - 0.5)) > 0.5)
 		return 1.0;
 	float reach = (1.0 - pow(clamp(2.0 * length(p.xy - 0.5), 0.0, 1.0), 10.0)) * (1.0 - mtsmoothstep(0.9, 1.1, p.z));

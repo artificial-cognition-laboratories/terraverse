@@ -37,22 +37,30 @@ at a fraction of the faces.
 
 ```
 flora.h          the door: callers include this and nothing behind it
-genes/           the gene space: each gene's range and word (GENES), the presets, a world's lineages
+genes/           the gene space: each gene's range and word (GENES), the presets, lineages drawn (the lab's), and species: a world's
+                 lineages from its table of species, each itself and its kin homed by the world (species.h, sprint 176)
 site/            a site → its strategy (what's short, what knocks it back) → a lineage's traits there
-grow/            traits + an individual's seed → its Graph (the only grower: stems, branches, leaves, flowers)
+grow/            traits + an individual's seed → its Graph (the only grower: stems and their flared foot, branches, leaves, flowers, roots to the ground)
 graph/           the Graph type, and Part: what a piece is made of, one table (PARTS) every decision reads
 leaf/            a leaf's Form (outline, lobes, teeth, splits, compound) → its cells
+fruit/           a fruit's form (squat or long, pear, pod, curve, ribs, cap, blush; alone or a bunch) → its cells
 cover/           moss, turf, lichen: a patch laid as voxels, no graph
 bend/            a plant bent: its bones as hinged springs, pushed by bodies brushing through (floats; the client and the wiki run it)
 derive/          a Graph → its beams (beams.h: the thick ones are the map's wood), its bones (bones.h: a hinge each, stiffness 3EI/L), its voxels, its voxel-styled mesh (mesh.h: each quad riding a bone)
-forest/          which lineage stands at a spot, plant ids, and the plants it's grown, kept by id (thread-safe)
+forest/          which lineage stands at a spot, plant ids, and the plants it's grown, kept by id (thread-safe); a world's forests by
+                 seed (forests.h)
 common/          fixed-point vectors, rolls, colours: what the folders above compute with
+lab/             not code: the floragen lab's favourites (candidates.json, thumbs/), each a whole specimen to make species from (sprint 173)
+tools/           starter.cpp: the starter species @terraverse/flora declares (apps/game/scripts/bake/flora-starter.sh)
 ```
 
 Everything except `forest/` is value functions: values in, values out. `forest/` is the one
-stateful leaf (its cache of grown plants, mutable behind a const forest). Each owner of a world's
-plants holds its own `Forest`: the generator one per body (`MapgenTerra::BodyLand`), the far view
-one, the client's plant catalogue one per world seed. Which plant stands on a column is one pure
+stateful leaf (its cache of grown plants, mutable behind a const forest). A world's plants are its
+species (sprint 176): its mods declare them (`content.plants`), the world keeps each in a slot
+(`<world>/species.json`), and every forest is made from (world seed, that table), so every side grows the
+same plants. Each owner holds its own: the generator one per body (`MapgenTerra::BodyLand`), the far view
+one, and one `Forests` a side, by world seed (the server's for harvest and felling, the client's
+catalogue's). The table reaches a client with the horizon (`far::Horizon::species`). Which plant stands on a column is one pure
 function, `terra::standing` (`server/world/generate/place/terra_standing.h`), so every reader agrees.
 
 **In the game today:** a tree's thick beams are cut into the map at sixteenths as wood

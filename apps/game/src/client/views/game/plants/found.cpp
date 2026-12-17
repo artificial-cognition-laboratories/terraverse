@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/plants/found.h"
+#include "src/shared/game/content/nodemetadata.h"
+#include "src/shared/game/picked/picked.h"
 #include "library/trace/trace.h"
 #include "src/client/world/frame/budget.h"
 #include "src/client/render/map/clientmap.h"
@@ -21,6 +23,8 @@ const size_t BATCH = 32;
 // a frame's time for the scan, at most
 constexpr u64 SCAN_EACH_FRAME_US = 1000;
 
+u64 keyOf(Map &map, v3s16 bp);
+
 } // namespace
 
 void Found::scan(ClientMap &map, v3f camera, float range, float whole)
@@ -29,7 +33,7 @@ void Found::scan(ClientMap &map, v3f camera, float range, float whole)
 	if (!m_scan.on) {
 		m_scan = Scan{};
 		m_scan.on = true;
-		map.getBlocksWithMeshes(m_scan.blocks);
+		map.getBlocksWithMeshes(m_scan.blocks, ClientMap::Held::Loaded);
 		m_scan.camera = camera;
 		m_scan.range = range;
 		m_scan.whole = whole;
@@ -63,27 +67,36 @@ void Found::visit(ClientMap &map, v3s16 bp)
 	const float most = (m_scan.range + MAP_BLOCKSIZE) * (m_scan.range + MAP_BLOCKSIZE);
 	const float near = (m_scan.whole + MAP_BLOCKSIZE) * (m_scan.whole + MAP_BLOCKSIZE);
 	const v3f middle = intToFloat(bp * MAP_BLOCKSIZE + MAP_BLOCKSIZE / 2, 1);
-	if ((middle - m_scan.camera).getLengthSQ() > most)
+	// (by how far across, not how far: the far view gives up a column's crowns whole, Draw::plant, and from high up a
+	// column's air was found and its ground, out of reach below, wasn't, so it stood bare, sprint 178)
+	const v3f across(middle.X - m_scan.camera.X, 0, middle.Z - m_scan.camera.Z);
+	if (across.getLengthSQ() > most)
 		return; // (not a stop: they may not be nearest first, and a block not seen is forgotten)
 	MapBlock *block = map.getBlockNoCreateNoEx(bp);
 	if (!block)
+		return;
+	// (most blocks have no plants, and never had: nothing to key, nothing kept)
+	if (block->m_sprigs.empty() && !m_kept.count(bp))
 		return;
 	Kept &kept = m_kept[bp];
 	kept.seen = true;
 	// its small plants only once they'd be drawn: each reads the ground under it, and far off there are thousands
 	const bool whole_here = (middle - m_scan.camera).getLengthSQ() <= near;
-	if (kept.mesh == block->mesh && kept.made == block->meshes_made && (!whole_here || kept.whole))
+	const u64 key = keyOf(map, bp);
+	if (kept.key == key && (!whole_here || kept.whole))
 		return;
-	kept.mesh = block->mesh;
-	kept.made = block->meshes_made;
+	kept.key = key;
 	kept.whole = whole_here;
 	Plants plants;
 	block->m_sprigs.each([&](v3s16 rel, const sprig::Sprig &s) {
-		if (whole_here || s.crown())
-			plants.push_back({ rel, s });
+		if (!whole_here && !s.crown())
+			return;
+		// (what's been picked of it, kept at its foot, read once here: sprint 178)
+		const NodeMetadata *meta = block->m_node_metadata.get(rel);
+		plants.push_back({ rel, s, meta ? picked::text(picked::read(meta->getString(picked::KEY))) : "" });
 	});
 	// its trees first: quick (no ground to read under them), and while they're missing the far view's are gone too
-	std::stable_partition(plants.begin(), plants.end(), [](const auto &p) { return p.second.crown(); });
+	std::stable_partition(plants.begin(), plants.end(), [](const Rooted &p) { return p.sprig.crown(); });
 	if (plants.empty()) {
 		if (!kept.standing.empty())
 			kept.changed = ++m_generation;
@@ -92,7 +105,7 @@ void Found::visit(ClientMap &map, v3s16 bp)
 		m_asked.erase(bp);
 		return;
 	}
-	m_asked[bp] = Ask{ block->mesh, block->meshes_made, std::move(plants) };
+	m_asked[bp] = Ask{ key, std::move(plants) };
 	kept.waiting = true;
 }
 
@@ -104,8 +117,8 @@ void Found::step(ClientMap &map, v3f camera)
 	TF_ZONE("Plants placed: taken");
 	for (Job &job : m_jobs) {
 		const auto it = m_kept.find(job.bp);
-		// (only as of the mesh it still has: one remeshed since is asked again)
-		if (it == m_kept.end() || it->second.mesh != job.ask.mesh || it->second.made != job.ask.made)
+		// (only as of what it still holds: one changed since is asked again)
+		if (it == m_kept.end() || it->second.key != job.ask.key)
 			continue;
 		it->second.standing = std::move(job.placed);
 		it->second.changed = ++m_generation;
@@ -226,5 +239,25 @@ std::optional<core::matrix4> Found::blockWorld(v3s16 bp, ClientMap &map, v3s16 o
 		block.setTranslation(intToFloat(bp * MAP_BLOCKSIZE - offset, BS));
 	return block;
 }
+
+namespace {
+
+// What a block's plants are placed by, as a number that changes with it: its contents and those of the blocks round it
+// it reads the ground of (blocks::Around), a missing one's as itself (sprint 181: a neighbour's arriving may move a
+// plant at its edge onto its floor)
+u64 keyOf(Map &map, v3s16 bp)
+{
+	u64 key = 0xcbf29ce484222325ull;
+	const v3s16 reach(blocks::Around::SIDE, blocks::Around::UP, blocks::Around::SIDE);
+	for (s16 y = -reach.Y; y <= reach.Y; y++)
+		for (s16 z = -reach.Z; z <= reach.Z; z++)
+			for (s16 x = -reach.X; x <= reach.X; x++) {
+				const MapBlock *b = map.getBlockNoCreateNoEx(bp + v3s16(x, y, z));
+				key = (key ^ (b ? (u64)b->changes : 0xffffffffffull)) * 0x100000001b3ull;
+			}
+	return key;
+}
+
+} // namespace
 
 } // namespace plants

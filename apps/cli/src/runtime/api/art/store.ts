@@ -5,20 +5,26 @@ import { png, type Raster } from "../../../image"
 import type { ManifestMod } from "../../../terra"
 import type { MediaT } from "../content/media"
 import type { Voxels } from "./light"
+import { vox } from "./vox"
 
 /**
  * What art draws, as its pictures and held shapes come out: bump it whenever any of them
- * would come out different (light/, paint, a material's pattern), so every bake draws again.
+ * would come out different (light/, paint, a material's pattern), or the bake's files change
+ * form (2: held shapes as .vox), so every bake draws again.
  * tests/runtime/baked.test.ts pins what this version draws, and fails while it isn't bumped.
  */
-export const ART_VERSION = 1
+export const ART_VERSION = 2
 
-/** A mod's baked art (its built folder's art/baked.json): each drawing by its key (key.ts). */
+/**
+ * A mod's baked art (its built folder's art/baked.json): each drawing by its key (key.ts). A held
+ * shape is a .vox beside it (vox.ts), its origin here, since .vox has no place for it.
+ */
 type Index = {
     readonly version: number
     readonly pictures: Record<string, { readonly file: string; readonly size: number }>
-    readonly held: Record<string, Voxels>
+    readonly held: Record<string, Held>
 }
+type Held = { readonly file: string; readonly origin: Voxels["origin"] }
 const INDEX = "art/baked.json"
 
 /**
@@ -56,9 +62,9 @@ export const baked = {
             const to = join(cache, `${key}.png`)
             if (!existsSync(to) && existsSync(join(dir, p.file))) copyFileSync(join(dir, p.file), to)
         }
-        for (const [key, v] of Object.entries(index.held)) {
+        for (const [key, h] of Object.entries(index.held)) {
             const to = join(cache, `${key}.held.json`)
-            if (!existsSync(to)) writeFileSync(to, JSON.stringify(v))
+            if (!existsSync(to) && existsSync(join(dir, h.file))) writeFileSync(to, JSON.stringify(readHeld(dir, h)))
         }
     },
 }
@@ -81,7 +87,7 @@ export type ArtStore = {
  * (a test, a mod's art seen alone).
  */
 export function Bake(opts: { media: MediaT; cache: string | null }) {
-    const indexes = new Map<ManifestMod, { pictures: Index["pictures"]; held: Index["held"] }>()
+    const indexes = new Map<ManifestMod, { pictures: Index["pictures"]; held: Record<string, Voxels> }>()
     const used = new Set<string>()
     if (opts.cache) mkdirSync(opts.cache, { recursive: true })
 
@@ -121,7 +127,9 @@ export function Bake(opts: { media: MediaT; cache: string | null }) {
     function seal(): void {
         for (const [mod, i] of indexes) {
             mkdirSync(join(mod.root, "art"), { recursive: true })
-            const index: Index = { version: ART_VERSION, pictures: i.pictures, held: i.held }
+            const held: Record<string, Held> = {}
+            for (const [key, v] of Object.entries(i.held)) held[key] = writeHeld(mod, v)
+            const index: Index = { version: ART_VERSION, pictures: i.pictures, held: held }
             writeFileSync(join(mod.root, INDEX), JSON.stringify(index))
         }
         if (opts.cache)
@@ -157,12 +165,25 @@ export function Baked(opts: { media: MediaT }) {
     }
 
     function held(mod: ManifestMod, key: string): Voxels {
-        const v = indexOf(mod).held[key]
-        if (!v) throw notBaked(mod, "a shape it holds isn't among its baked art")
-        return v
+        const h = indexOf(mod).held[key]
+        if (!h) throw notBaked(mod, "a shape it holds isn't among its baked art")
+        if (!existsSync(join(mod.root, "art", h.file))) throw notBaked(mod, `its baked art names ${h.file}, and it isn't there`)
+        return readHeld(join(mod.root, "art"), h)
     }
 
     return { picture: picture, held: held, seal: () => {} } satisfies ArtStore
+}
+
+/** A held shape written into the mod's built art/ as a .vox, named by its bytes: its index entry. */
+function writeHeld(mod: ManifestMod, v: Voxels): Held {
+    const bytes = vox.encode(v)
+    const file = `${mod.prefix}--held-${Bun.hash(bytes).toString(16).padStart(16, "0")}.vox`
+    writeFileSync(join(mod.root, "art", file), bytes)
+    return { file: file, origin: v.origin }
+}
+
+function readHeld(dir: string, h: Held): Voxels {
+    return vox.decode(new Uint8Array(readFileSync(join(dir, h.file))), h.origin)
 }
 
 function notBaked(mod: ManifestMod, why: string) {

@@ -49,6 +49,7 @@ VARYING_ highp float varSeen;  // how far off it's seen, scene units
 VARYING_ highp vec3 eyeVec;
 VARYING_ highp float varAltitude;
 VARYING_ lowp float varPlant;   // 1: a plant's
+VARYING_ highp vec2 varLocal;
 VARYING_ lowp float varSkirt;
 VARYING_ lowp vec3 varDay;
 VARYING_ highp vec2 varGrid;
@@ -257,8 +258,11 @@ void main(void)
 	// (its openness the land round it leaves: a smooth tile's, worked out with it, far/tiles/smooth.h)
 	// (and its ground's light under its crowns: crownsOver)
 	vec2 crowns = varPlant < 0.5 && varTop > 0.5 ? crownsOver((varGrid + 0.5) / farCell, varSun) : vec2(0.0);
-	vec3 light = lightOn(varNormal, vec3(varOpen), 1.0, varVisible * (1.0 - crowns.y), crowns.x);
-	vec4 col = vec4(varColor.rgb * light, 1.0);
+	vec3 light = lightOn(varNormal, vec3(varOpen), 1.0, varVisible * (1.0 - crowns.y), crowns.x, varPlant > 0.5);
+	// a crown's colour drifting across the land as the near plants' do (variation.glsl: by its block on the grid), so
+	// the near and far woods are one green where they meet (sprint 178)
+	vec3 own = varPlant > 0.5 ? varColor.rgb * driftOf(varColor.rgb, farBlocks + varLocal) : varColor.rgb;
+	vec4 col = vec4(own * light, 1.0);
 	float layer = varLayer;
 	float steep = 0.0; // a smooth tile's: 0 its top's colour .. 1 its side's
 	// water (sprint 169): how deep (−1 dry), its own colour, what's under it; a box top's from its vertices

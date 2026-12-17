@@ -1,0 +1,9 @@
+{
+    "name": "@terraverse/flora",
+    "version": "0.1.0",
+    "description": "The game's plant species: the trees, shrubs, herbs, grasses and succulents a world's generator grows where its climate suits each.",
+    "type": "module",
+    "exports": {
+        ".": "./server/main.ts"
+    }
+}

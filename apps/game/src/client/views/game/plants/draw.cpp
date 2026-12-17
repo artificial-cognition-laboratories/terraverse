@@ -189,7 +189,7 @@ bool Draw::choose(ClientMap &map, bool whole)
 		// (the ground's grain where it stands: the same LOD, voxel_pixels)
 		const s32 grain = grainOf(c.sight, away);
 		scene::IMesh *mesh = o.catalogue.get(p.sprig.forest, p.sprig.id, kind == 0 ? Catalogue::Kind::Crown : Catalogue::Kind::Whole,
-				grain, away);
+				grain, away, p.picked);
 		if (!mesh) {
 			c.waiting.insert(p.block);
 			continue;

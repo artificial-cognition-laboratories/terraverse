@@ -46,7 +46,7 @@ v3f Thicket::into(const Body &body) const
 		if (apart >= reach)
 			continue;
 		across = apart > 1e-3f ? across / apart : v3f(1, 0, 0);
-		out += across * (reach - apart);
+		out += across * ((reach - apart) * held->made->firm);
 	}
 	return out;
 }

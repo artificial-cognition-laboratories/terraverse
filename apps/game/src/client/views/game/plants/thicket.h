@@ -12,7 +12,7 @@ class Found;
 
 /*
 	The big small plants a body can't walk through (sprint 171): a bush's
-	middle, its stems, pushes a body out; its leaves only bend round it
+	middle, its stems, pushes a body out (a woody one firmly, a soft one a little: Made::firm); its leaves only bend round it
 	(Touch). Soft: pushed a share of the way a frame, so walking into one is
 	leant against, never a wall met.
 */

@@ -101,7 +101,7 @@ void interactProbe(Context &c)
 			// a small plant broken gives what it's made of (sprint 171): a fruiting shrub, its sprig on a core:growth
 			{
 				const u32 seed = 12345;
-				const flora::Forest forest(seed);
+				const flora::Forest &forest = c.server()->terra().forests->of(seed);
 				int shrub = -1;
 				for (size_t i = 0; i < forest.all().size() && shrub < 0; i++) {
 					const flora::Lineage &l = forest.all()[i];

@@ -94,19 +94,27 @@ void GpuDraw::draw(const Frame &f)
 	if (m_eye.empty() && !asking)
 		return;
 	hide(f.bent);
-	m_wanted.ensure(o.driver, std::max<size_t>(m_species_key.size(), 1) * LEVELS * sizeof(u32));
+	m_wanted.ensure(o.driver, (std::max<size_t>(m_species_key.size(), 1) * LEVELS + m_blocks_at.size()) * sizeof(u32));
 	m_pixels = f.sight.pixels / f.sight.scale;
 	m_whole_most = f.whole_most;
+	m_eye_at = f.eye;
 	std::array<core::plane3df, 6> planes;
 	for (int k = 0; k < scene::SViewFrustum::VF_PLANE_COUNT; k++)
 		planes[k] = f.frustum.planes[k];
 	TF_ZONE("Plants: chosen and drawn");
-	m_eye.run(shared(), { /*eye*/ f.eye, /*whole_most*/ f.whole_most, /*pixels*/ m_pixels, /*range*/ f.range,
-			/*planes*/ planes, /*asking*/ asking, /*least*/ 0, /*budget*/ CROWN_BUDGET });
+	m_eye.run(shared(), { /*eye*/ f.eye, /*centre*/ f.eye, /*whole_most*/ f.whole_most, /*pixels*/ m_pixels,
+			/*range*/ f.range, /*planes*/ planes, /*asking*/ asking, /*least*/ 0, /*budget*/ CROWN_BUDGET,
+			/*following*/ nullptr });
 	if (asking) {
 		o.driver->beginReadGpuBuffer(m_wanted.id);
 		m_reading = true;
 		m_wanted_kinds = (u32)m_species_key.size();
+		// (which block each slot held, and as it was, when asked: by the answer a slot may hold another)
+		m_asked_blocks.clear();
+		for (const v3s16 &bp : m_blocks_at) {
+			const auto it = m_held.find(bp);
+			m_asked_blocks.push_back({ bp, it == m_held.end() ? 0 : it->second.changed });
+		}
 	}
 	m_eye.draw(*o.catalogue.instanced());
 	trace::count("Plants: on the GPU [#]", (double)m_spans.taken(), trace::Fold::Last);
@@ -123,9 +131,11 @@ void GpuDraw::cast(const Cast &c)
 	if (!m_spans.taken() || m_sun.empty())
 		return;
 	TF_ZONE("Plants: cast");
-	m_sun.run(shared(), { /*eye*/ c.centre, /*whole_most*/ std::min(m_whole_most, SHADOW_WHOLE), /*pixels*/ m_pixels,
-			/*range*/ c.reach / BS, /*planes*/ std::nullopt, /*asking*/ false, /*least*/ SHADOW_LEAST,
-			/*budget*/ CROWN_BUDGET * 4 });
+	// each crown cast as it's drawn (its detail by the eye's distance, coarsened as the eye's are), no finer than
+	// SHADOW_LEAST; only what's cast is the shadow map's, round its centre (sprint 174)
+	m_sun.run(shared(), { /*eye*/ m_eye_at, /*centre*/ c.centre, /*whole_most*/ std::min(m_whole_most, SHADOW_WHOLE),
+			/*pixels*/ m_pixels, /*range*/ c.reach / BS, /*planes*/ std::nullopt, /*asking*/ false, /*least*/ SHADOW_LEAST,
+			/*budget*/ CROWN_BUDGET * 4, /*following*/ &m_eye });
 	video::SMaterial depth = *o.catalogue.instanced();
 	depth.MaterialType = c.depth;
 	// (never the shadow map it's drawing: bound, it's read while it's made, and the sun's map came out garbage)
@@ -227,17 +237,17 @@ void GpuDraw::hold(v3s16 bp, const std::vector<Standing> &standing, u64 changed)
 	Held &held = m_held[bp] = Held{ first, (u32)standing.size(), slot, changed, {} };
 	std::vector<u32> &kinds = held.kinds;
 	// (a block's plants are mostly a few species: each looked up only when it changes)
-	u64 last_species = ~0ull;
+	std::optional<Key> last_species;
 	u32 species = 0;
 	for (u32 k = 0; k < standing.size(); k++) {
 		const Standing &p = standing[k];
-		const bool crown = p.sprig.crown();
-		const u64 key = ((u64)p.sprig.forest << 32) ^ ((u64)p.sprig.id << 1) ^ (crown ? 1u : 0u);
+		// (a plant picked from is one of its own: drawn without what's gone, sprint 178)
+		Key key(p.sprig.forest, p.sprig.id, p.sprig.crown() ? Catalogue::Kind::Crown : Catalogue::Kind::Whole, p.picked);
 		if (key != last_species) {
 			last_species = key;
 			auto [s, new_species] = m_species_of.try_emplace(key, (u32)m_species_key.size());
 			if (new_species) {
-				m_species_key.push_back(Key(p.sprig.forest, p.sprig.id, crown ? Catalogue::Kind::Crown : Catalogue::Kind::Whole));
+				m_species_key.push_back(key);
 				m_species_mesh.push_back({});
 			}
 			species = s->second;
@@ -249,7 +259,7 @@ void GpuDraw::hold(v3s16 bp, const std::vector<Standing> &standing, u64 changed)
 		out.block = slot;
 		out.species = species;
 		out.light = p.light.color;
-		out.flags = (p.sprig.mirror() ? 1u : 0u) | (crown ? 2u : 0u);
+		out.flags = (p.sprig.mirror() ? 1u : 0u) | (p.sprig.crown() ? 2u : 0u);
 		m_feet[first + k] = p.foot;
 	}
 }
@@ -267,13 +277,14 @@ void GpuDraw::release(v3s16 bp)
 		m_slots[i].species = NONE;
 	m_blocks_at[held.slot] = NO_BLOCK;
 	m_free_blocks.push_back(held.slot);
+	m_drawn.erase(bp); // (held again, it's drawn whole only once the GPU says so again)
 }
 
 // What the shader said the plants want (asked a frame or two since), if it's here yet: each species' details, and how
 // near the nearest wanting it is (the catalogue makes the nearest first). Whether it was.
 bool GpuDraw::read()
 {
-	std::vector<u32> wanted((size_t)m_wanted_kinds * LEVELS);
+	std::vector<u32> wanted((size_t)m_wanted_kinds * LEVELS + m_asked_blocks.size());
 	if (wanted.empty() || !o.driver->readGpuBuffer(m_wanted.id, wanted.data(), wanted.size() * sizeof(u32))) {
 		if (wanted.empty())
 			m_reading = false;
@@ -291,6 +302,15 @@ bool GpuDraw::read()
 			std::memcpy(&away, &bits, sizeof(away));
 			m_needed.push_back({ s, level, away });
 		}
+	// each block whose crowns were all drawn (in view or not), as it was when asked: the far view may give it up
+	m_drawn.clear();
+	const u32 *missed = wanted.data() + (size_t)m_wanted_kinds * LEVELS;
+	for (size_t slot = 0; slot < m_asked_blocks.size(); slot++) {
+		const auto &[bp, changed] = m_asked_blocks[slot];
+		const auto it = m_held.find(bp);
+		if (bp != NO_BLOCK && missed[slot] == 0 && it != m_held.end() && it->second.changed == changed)
+			m_drawn.insert(bp);
+	}
 	return true;
 }
 
@@ -300,16 +320,19 @@ void GpuDraw::resolve()
 {
 	TF_ZONE("Plants: resolve");
 	m_species_mesh.assign(m_species_key.size(), {});
+	// (only a mesh in the near arena can be drawn, table: one made and not there yet, or let go of from it, counted as
+	// there, its columns were given up by the far view and stood bare till it came, sprint 178)
+	const auto drawable = [&](scene::IMesh *mesh) { return mesh && o.catalogue.near(mesh) ? mesh : nullptr; };
 	for (const Needed &n : m_needed) {
-		const auto [forest, id, kind] = m_species_key[n.species];
-		m_species_mesh[n.species][n.level] = o.catalogue.get(forest, id, kind, 16 >> n.level, n.away);
+		const auto &[forest, id, kind, picked] = m_species_key[n.species];
+		m_species_mesh[n.species][n.level] = drawable(o.catalogue.get(forest, id, kind, 16 >> n.level, n.away, picked));
 	}
 	// a crown drawn finer than the sun's look is cast at, that too (sprint 160): its shadow its coarse mesh's, never the
 	// near one's millions of quads drawn again
 	for (const Needed &n : m_needed) {
-		const auto [forest, id, kind] = m_species_key[n.species];
+		const auto &[forest, id, kind, picked] = m_species_key[n.species];
 		if (kind == Catalogue::Kind::Crown && n.level < SHADOW_LEAST && !m_species_mesh[n.species][SHADOW_LEAST])
-			m_species_mesh[n.species][SHADOW_LEAST] = o.catalogue.get(forest, id, kind, 16 >> SHADOW_LEAST, n.away);
+			m_species_mesh[n.species][SHADOW_LEAST] = drawable(o.catalogue.get(forest, id, kind, 16 >> SHADOW_LEAST, n.away, picked));
 	}
 	// a block with a plant of no mesh at all yet: the far view's plants stay there meanwhile
 	m_waiting.clear();
@@ -324,6 +347,10 @@ void GpuDraw::resolve()
 				m_waiting.insert(bp);
 				break;
 			}
+	// and one the GPU hasn't yet said it drew whole (sprint 181: the hand-over by what was drawn, not what was guessed)
+	for (const auto &[bp, held] : m_held)
+		if (!m_drawn.count(bp))
+			m_waiting.insert(bp);
 	for (auto &levels : m_species_mesh)
 		for (int level = 0; level < LEVELS; level++)
 			for (int by = 1; !levels[level] && by < LEVELS; by++)
@@ -388,7 +415,8 @@ Cull::Shared GpuDraw::shared() const
 {
 	return { /*plants*/ m_plants.id, /*blocks*/ m_blocks.id, /*species*/ m_species.id, /*meshes*/ m_meshes.id,
 		/*hidden*/ m_hidden.id, /*wanted*/ m_wanted.id, /*count*/ (u32)m_slots.size(), /*hidden_count*/ m_hidden_count,
-		/*kinds*/ (u32)m_species_key.size(), /*room*/ (size_t)m_spans.taken() * m_most_buffers };
+		/*kinds*/ (u32)m_species_key.size(), /*room*/ (size_t)m_spans.taken() * m_most_buffers,
+		/*block_slots*/ (u32)m_blocks_at.size() };
 }
 
 } // namespace plants

@@ -5,6 +5,7 @@
 
 #include "src/shared/base/exceptions.h"
 #include "library/life/flora/flora.h"
+#include "library/life/flora/genes/presets.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/base/serialization.h"
 #include "library/life/sprig/sprig.h"
@@ -35,6 +36,7 @@ public:
 	void runTests(IGameDef *gamedef);
 
 	void testSamePlantFromSameSeed();
+	void testSampledStayInTheirPreset();
 	void testKinderSitesGrowMore();
 	void testPlacesKeepTheirPlants();
 	void testEveryPresetGrows();
@@ -62,6 +64,7 @@ static TestFlora g_test_instance;
 void TestFlora::runTests(IGameDef *gamedef)
 {
 	TEST(testSamePlantFromSameSeed);
+	TEST(testSampledStayInTheirPreset);
 	TEST(testWoodsAreCommunities);
 	TEST(testContinentsDiffer);
 	TEST(testLinesDescend);
@@ -85,7 +88,17 @@ void TestFlora::runTests(IGameDef *gamedef)
 }
 
 static const uint32_t WORLD = 0x7e22a;
-static const uint32_t GOLDEN = 4060992520u; // testSamePlantFromSameSeed (TF26: fruit, sprint 140)
+// testSamePlantFromSameSeed (TF26: fruit, sprint 140; sprint 173: the fruit drawn as its form, a round one on a
+// stalk, not a box: only its look, where it bears and what it gives unchanged; TF28, sprint 176: founders draw
+// every gene, the foot's and fruit's forms too, and every plant narrows to its tips)
+static const uint32_t GOLDEN = 739846585u;
+
+// the tests' species: the starter set's founders, as many as a world of the game holds (sprint 176)
+static const Table &species()
+{
+	static const Table table = tableOf(lineages(STARTER_SEED, STARTER_COUNT), "test");
+	return table;
+}
 
 static Site site(int heat, int wet, int season = 0, int depth = 4)
 {
@@ -127,6 +140,27 @@ void TestFlora::testSamePlantFromSameSeed()
 	UASSERT(fingerprint(one) != fingerprint(other));
 	// (pinned: the generator will plant these, and a world code must keep its plants)
 	UASSERTEQ(uint32_t, fingerprint(one), GOLDEN);
+}
+
+// A preset sampled (the floragen lab's start) is the same for the same seed, and every gene the preset ranges stays in
+// its range: never blended, never strayed (its fruit aside, which the kinds that bear draw for themselves)
+void TestFlora::testSampledStayInTheirPreset()
+{
+	const Gene FRUITS[] = { Gene::Fruit, Gene::Berry, Gene::Hang };
+	for (int p = 0; p < (int)preset::rows().size(); p++)
+		for (uint32_t seed = 1; seed <= 40; seed++) {
+			const Lineage l = sampled(p, seed);
+			UASSERT(l.preset == p);
+			UASSERT(l.genes == sampled(p, seed).genes);
+			for (const preset::Range &r : preset::rows()[p].genes) {
+				if (std::find(std::begin(FRUITS), std::end(FRUITS), r.gene) != std::end(FRUITS))
+					continue;
+				const fix v = l.genes[(int)r.gene], slack = GENES[(int)r.gene].whole ? terragen::HALF : 0;
+				UASSERT(v >= r.lo - slack && v <= r.hi + slack);
+			}
+		}
+	UASSERT(sampled(0, 1).genes != sampled(0, 2).genes);
+	EXCEPTION_CHECK(std::out_of_range, sampled((int)preset::rows().size(), 1));
 }
 
 void TestFlora::testKinderSitesGrowMore()
@@ -257,7 +291,7 @@ void TestFlora::testNothingReachesTooFar()
 void TestFlora::testIdsKeepTheirPlants()
 {
 	// a plant's id is all of it: round its site and it's the same id, the same plant
-	Forest forest(WORLD);
+	Forest forest(WORLD, species());
 	for (const Site &s : { TEMPERATE, TAIGA, JUNGLE, DESERT }) {
 		for (int lineage = 0; lineage < (int)forest.all().size(); lineage += 7) {
 			const uint32_t id = Forest::idOf(lineage, s, 12345);
@@ -270,7 +304,7 @@ void TestFlora::testIdsKeepTheirPlants()
 	near.heat += ratio(1, 100);
 	const int oak = 0;
 	UASSERTEQ(uint32_t, Forest::idOf(oak, near, 3), Forest::idOf(oak, TEMPERATE, 3));
-	Forest other(WORLD);
+	Forest other(WORLD, species());
 	other.grown(Forest::idOf(oak, near, 3));
 	UASSERTEQ(uint32_t, fingerprint(flora::voxels(forest.grown(Forest::idOf(oak, TEMPERATE, 3))->graph)),
 			fingerprint(flora::voxels(other.grown(Forest::idOf(oak, TEMPERATE, 3))->graph)));
@@ -429,7 +463,7 @@ void TestFlora::testWoodsAreCommunities()
 {
 	// a wood is many species, some commoner, in clumps (sprint 140: the best fit always won, and a wood was one plant);
 	// the harsher the site, the fewer do well there, and the more one holds it
-	const Forest forest(WORLD);
+	const Forest forest(WORLD, species());
 	// (three places on the planet: which lineages are homed near one is the world's luck, sprint 170)
 	const std::array<std::array<fix, 3>, 3> places{ { { ONE, 0, 0 }, { 0, ONE, 0 }, { 0, 0, -ONE } } };
 	const auto mixOf = [&](const Site &site) {
@@ -477,7 +511,7 @@ void TestFlora::testWoodsAreCommunities()
 // Each lineage lives round its home: the same climate a world away grows other species (sprint 140)
 void TestFlora::testContinentsDiffer()
 {
-	const Forest forest(WORLD);
+	const Forest forest(WORLD, species());
 	const auto speciesAt = [&](std::array<fix, 3> where) {
 		std::set<int> out;
 		for (int32_t z = 0; z < 512; z += 4)
@@ -605,7 +639,7 @@ static bool grassy(const Lineage &l) { return presets()[l.preset].group == std::
 // The grasses are the sward's (sprint 170): chosen there and nowhere else, and a temperate field always has one
 void TestFlora::testGrassesAreSwards()
 {
-	const Forest forest(WORLD);
+	const Forest forest(WORLD, species());
 	int grassed = 0, spots = 0;
 	for (int32_t z = 0; z < 256; z += 4)
 		for (int32_t x = 0; x < 256; x += 4) {
@@ -630,7 +664,7 @@ void TestFlora::testGrassesAreSwards()
 // cool and moist, reeds on a bank (each preset counted by what's chosen over a field)
 void TestFlora::testClimatesChooseGrasses()
 {
-	const Forest forest(WORLD);
+	const Forest forest(WORLD, species());
 	const auto counted = [&](const Site &site) {
 		std::map<std::string, int> out;
 		for (int32_t z = 0; z < 512; z += 4)

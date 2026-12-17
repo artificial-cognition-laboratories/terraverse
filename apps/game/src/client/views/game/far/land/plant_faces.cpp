@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/land/faces.h"
+#include "library/life/flora/derive/paint.h"
 #include <cmath>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace far::faces {
@@ -38,12 +40,44 @@ struct Shade
 		const s32 i = (s32)std::floor((front.X - x0) / cell) + v.i, j = (s32)std::floor((front.Z - z0) / cell) + v.j;
 		const s32 y = v.y + (s32)std::floor((front.Y - y0) / cell) * cell;
 		const s32 up = std::max<s32>(1, (s32)std::lround(OVER / cell));
+		// (each voxel over it as deep as it is, but no deeper than OVER all told: a coarse cell over a face counted
+		// whole, four blocks of it and more, every crown's sides went their darkest, far darker than near, sprint 178)
+		const float each = std::min((float)cell, OVER) / 9;
 		float depth = 0;
 		for (s32 dj = -1; dj <= 1; dj++)
 			for (s32 di = -1; di <= 1; di++)
 				for (s32 k = 1; k <= up; k++)
-					depth += taken.count(voxelKey(i + di, j + dj, y + k * cell)) ? (float)cell / 9 : 0.f;
+					depth += taken.count(voxelKey(i + di, j + dj, y + k * cell)) ? each : 0.f;
 		return std::max(DARKEST, std::exp(-THROUGH * depth));
+	}
+};
+// A crown lit as the rounded mass it is from afar, not its cubes (sprint 178): each corner's way the plant's own
+// voxels round it lie from, within ROUND cells, a little of its face's own way kept so its edges still read
+constexpr s32 ROUND = 2;
+constexpr float FACE_KEPT = 0.3f;
+struct Round
+{
+	const std::unordered_set<int64_t> &taken;
+	s32 cell;
+	mutable std::unordered_map<int64_t, v3f> made; // by lattice point: a corner's shared by the faces round it
+
+	// at lattice point (i, j, y): i, j a corner's cell edges, y in blocks (a multiple of cell from the voxels')
+	v3f at(s32 i, s32 j, s32 y) const
+	{
+		const int64_t key = voxelKey(i, j, y);
+		const auto found = made.find(key);
+		if (found != made.end())
+			return found->second;
+		v3f away;
+		// each voxel round it: its middle at (i + di + ½, j + dj + ½, y + (dy + ½) · cell), pushing the corner off
+		for (s32 dy = -ROUND; dy < ROUND; dy++)
+			for (s32 dj = -ROUND; dj < ROUND; dj++)
+				for (s32 di = -ROUND; di < ROUND; di++)
+					if (taken.count(voxelKey(i + di, j + dj, y + dy * cell)))
+						away -= v3f(di + 0.5f, dy + 0.5f, dj + 0.5f);
+		if (away.getLengthSQ() > 1e-6f)
+			away.normalize();
+		return made[key] = away;
 	}
 };
 } // namespace
@@ -55,6 +89,7 @@ void plants(Builder &b, const Tile &tile, const Palette &palette)
 	for (const PlantVoxel &v : tile.plants)
 		taken.insert(voxelKey(v.i, v.j, v.y));
 	b.plant = true;
+	const Round round{ taken, cell, {} };
 	for (const PlantVoxel &v : tile.plants) {
 		if (v.i < 0 || v.i >= TILE || v.j < 0 || v.j >= TILE)
 			continue; // (the border's: only for its faces' neighbours)
@@ -62,7 +97,8 @@ void plants(Builder &b, const Tile &tile, const Palette &palette)
 		b.cell_at = v.j * TILE + v.i;
 		const float x0 = (float)(v.i * cell) - 0.5f, x1 = x0 + (float)cell, z0 = (float)(v.j * cell) - 0.5f, z1 = z0 + (float)cell;
 		const float y0 = (float)v.y - 0.5f, y1 = y0 + (float)cell;
-		video::SColorf colour = rgb(v.colour);
+		// (a crown's as its outside is, young at its tips, as the near view paints it: flora's paint)
+		video::SColorf colour = rgb(v.of == PlantVoxel::Of::Crown ? flora::mesh::paint::outside(v.colour) : v.colour);
 		if (v.of == PlantVoxel::Of::Crown) { // each voxel of a crown its own shade, as a near crown's leaves vary
 			const float k = 1 + SHADE * shade(tile.key, v);
 			colour = video::SColorf(colour.r * k, colour.g * k, colour.b * k, 1);
@@ -73,9 +109,18 @@ void plants(Builder &b, const Tile &tile, const Palette &palette)
 		static const Face SIDE[4] = { EAST, WEST, NORTH, SOUTH };
 		const auto face = [&](Face f, const v3f (&corner)[4]) {
 			float lit[4];
-			for (int k = 0; k < 4; k++)
+			v3f normals[4];
+			for (int k = 0; k < 4; k++) {
 				lit[k] = sky.at(v, f, corner[k], x0, y0, z0);
-			b.quad(corner, f, lit, colour);
+				// (the corner's lattice point: its cell edges, its height in blocks)
+				const s32 i = v.i + (corner[k].X > x0 + 0.5f * cell), j = v.j + (corner[k].Z > z0 + 0.5f * cell);
+				const s32 y = v.y + (corner[k].Y > y0 + 0.5f * cell ? cell : 0);
+				v3f n = NORMAL[f] * FACE_KEPT + round.at(i, j, y);
+				if (n.getLengthSQ() < 1e-6f || n.dotProduct(NORMAL[f]) < 0)
+					n = NORMAL[f]; // (rounded to face into the crown, a hollow: its face's own way)
+				normals[k] = n.normalize();
+			}
+			b.quad(corner, lit, colour, normals);
 		};
 		if (!taken.count(voxelKey(v.i, v.j, v.y + cell)))
 			face(UP, { { x0, y1, z0 }, { x0, y1, z1 }, { x1, y1, z1 }, { x1, y1, z0 } });

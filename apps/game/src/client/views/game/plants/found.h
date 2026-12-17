@@ -72,13 +72,12 @@ public:
 	static std::optional<core::matrix4> blockWorld(v3s16 block, ClientMap &map, v3s16 offset);
 
 private:
-	using Plants = std::vector<std::pair<v3s16, sprig::Sprig>>;
+	using Plants = std::vector<Rooted>;
 	Opts o;
-	// A block's plants, as of the mesh it had (its mesh and how many it's been given: either alone can recur)
+	// A block's plants, as of what it and the blocks round it held (sprint 181: MapBlock::changes, not its mesh)
 	struct Kept
 	{
-		const void *mesh = nullptr; // (a new one's is none: it's placed)
-		u16 made = 0;
+		u64 key = ~0ull; // (a new one's is none: it's placed)
 		bool whole = false; // its small plants too (it was near)
 		std::vector<Standing> standing;
 		u64 changed = 0;      // the generation its plants last changed at
@@ -88,8 +87,7 @@ private:
 	// A block to place: as of which mesh, and its plants
 	struct Ask
 	{
-		const void *mesh;
-		u16 made;
+		u64 key;
 		Plants plants;
 	};
 	// One the worker has: what it read, and what it placed
@@ -110,7 +108,7 @@ private:
 	struct Scan
 	{
 		bool on = false;
-		std::vector<v3s16> blocks; // the map's with meshes, as it began
+		std::vector<v3s16> blocks; // the map's, as it began
 		size_t next = 0;
 		v3f camera;
 		float range = 0, whole = 0;

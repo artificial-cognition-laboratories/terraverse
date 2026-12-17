@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/life/flora/genes/presets.h"
+#include <stdexcept>
 
 namespace flora {
 
@@ -145,7 +146,57 @@ const std::vector<Row> ROWS = {
 		{ true, 0, 0 } },
 };
 
+// Each tree's foot: how much its trunk flares, and its roots above the ground (by preset id; a row not here says nothing)
+struct Foot
+{
+	const char *preset;
+	std::vector<Range> genes;
+};
+const Foot FEET[] = {
+	{ "conifer", { { Gene::Flare, D(.4), D(1.2) }, { Gene::FlareUp, D(.04), D(.12) }, { Gene::Roots, 0, D(4) }, { Gene::RootReach, D(.03), D(.07) },
+		{ Gene::RootRise, 0, D(.02) }, { Gene::RootGirth, D(.3), D(.5) } } },
+	{ "broadleaf", { { Gene::Flare, D(.6), D(1.6) }, { Gene::FlareUp, D(.05), D(.15) }, { Gene::Roots, D(3), D(6) }, { Gene::RootReach, D(.06), D(.12) },
+		{ Gene::RootRise, D(.01), D(.04) }, { Gene::RootGirth, D(.35), D(.55) } } },
+	{ "flattop", { { Gene::Flare, D(.3), D(1) }, { Gene::FlareUp, D(.05), D(.12) }, { Gene::Roots, 0, D(4) }, { Gene::RootReach, D(.05), D(.1) },
+		{ Gene::RootRise, 0, D(.03) }, { Gene::RootGirth, D(.3), D(.5) } } },
+	{ "column", { { Gene::Flare, D(.2), D(.6) }, { Gene::FlareUp, D(.03), D(.08) }, { Gene::Roots, 0, D(3) }, { Gene::RootReach, D(.03), D(.06) },
+		{ Gene::RootRise, 0, D(.02) }, { Gene::RootGirth, D(.3), D(.45) } } },
+	{ "weeping", { { Gene::Flare, D(.5), D(1.2) }, { Gene::FlareUp, D(.05), D(.12) }, { Gene::Roots, D(2), D(5) }, { Gene::RootReach, D(.06), D(.12) },
+		{ Gene::RootRise, D(.01), D(.04) }, { Gene::RootGirth, D(.35), D(.5) } } },
+	// buttresses
+	{ "giant", { { Gene::Flare, D(.5), D(1.2) }, { Gene::FlareUp, D(.04), D(.1) }, { Gene::Roots, D(4), D(8) }, { Gene::RootReach, D(.06), D(.12) },
+		{ Gene::RootRise, D(.03), D(.08) }, { Gene::RootGirth, D(.4), D(.6) } } },
+	// a palm's ball of roots
+	{ "palm", { { Gene::Flare, D(.3), D(.8) }, { Gene::FlareUp, D(.02), D(.06) }, { Gene::Roots, D(6), D(12) }, { Gene::RootReach, D(.02), D(.05) },
+		{ Gene::RootRise, D(.01), D(.03) }, { Gene::RootGirth, D(.15), D(.25) } } },
+	{ "fanpalm", { { Gene::Flare, D(.3), D(.8) }, { Gene::FlareUp, D(.02), D(.06) }, { Gene::Roots, D(6), D(12) }, { Gene::RootReach, D(.02), D(.05) },
+		{ Gene::RootRise, D(.01), D(.03) }, { Gene::RootGirth, D(.15), D(.25) } } },
+};
+
+// Every kind's fruit's form, as the lab draws it (a row may come to say its own): any shape, mostly one alone or a
+// few, mostly at its tips
+const std::vector<Range> FORMS = { { Gene::FruitLong, D(.6), D(2.5) }, { Gene::FruitPear, D(-.6), D(.8) }, { Gene::FruitFlat, 0, D(.6) },
+	{ Gene::FruitCurve, 0, D(.5) }, { Gene::FruitRibs, 0, D(4) }, { Gene::Bunch, D(1), D(8) }, { Gene::FruitStalk, D(.1), D(1.5) },
+	{ Gene::FruitCap, 0, D(.8) }, { Gene::FruitBlush, 0, D(.7) }, { Gene::Bear, 0, D(1.4) } };
+
 } // namespace
+
+const std::vector<Range> &fruit(int row)
+{
+	if (row < 0 || row >= (int)rows().size())
+		throw std::out_of_range("flora::preset::fruit: no row " + std::to_string(row));
+	return FORMS;
+}
+
+const std::vector<Range> &foot(int row)
+{
+	static const std::vector<Range> none;
+	const char *id = rows().at(row).preset.id;
+	for (const Foot &f : FEET)
+		if (std::string(f.preset) == id)
+			return f.genes;
+	return none;
+}
 
 const std::vector<Row> &rows()
 {
@@ -162,6 +213,20 @@ const std::vector<Preset> &presets()
 			list.push_back(r.preset);
 		return list;
 	}();
+	return out;
+}
+
+std::vector<GeneRange> ranges(int preset)
+{
+	if (preset < 0 || preset >= (int)preset::rows().size())
+		throw std::out_of_range("flora::ranges: no preset " + std::to_string(preset));
+	std::vector<GeneRange> out;
+	for (const preset::Range &r : preset::rows()[preset].genes)
+		out.push_back({ r.gene, r.lo, r.hi });
+	for (const preset::Range &r : preset::foot(preset))
+		out.push_back({ r.gene, r.lo, r.hi });
+	for (const preset::Range &r : preset::fruit(preset))
+		out.push_back({ r.gene, r.lo, r.hi });
 	return out;
 }
 

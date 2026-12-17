@@ -8,6 +8,8 @@
 #include "src/server/app/server.h"
 #include "src/server/game/fell/fell.h"
 #include "src/server/game/forms/forms.h"
+#include "src/server/game/plant/plant.h"
+#include "library/life/flora/genes/presets.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/server/world/run/machines/workshop/motion.h"
 #include "src/server/world/run/machines/workshop/workshop.h"
@@ -16,10 +18,15 @@
 #include "src/server/world/terra.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/map/map.h"
+#include "src/server/game/pick/pick.h"
+#include "src/server/game/harvest/harvest.h"
+#include "src/shared/game/picked/picked.h"
+#include "src/shared/game/content/nodemetadata.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <memory>
+#include <functional>
 #include <set>
 
 namespace probe {
@@ -74,7 +81,7 @@ std::optional<std::pair<fell::Trees::Tree, v3s16>> findTree(Context &c, v3s16 lo
 								side = foot + v3s16(x, up, 0);
 						if (!side)
 							continue;
-						const std::optional<fell::Trees::Tree> tree = trees.at(map, *side);
+						const std::optional<fell::Trees::Tree> tree = trees.at(map, *side, *c.server()->terra().forests);
 						if (tree && tree->foot == foot && (!best || tree->wood->size() > best->first.wood->size()))
 							best = std::pair{ *tree, *side };
 					}
@@ -104,6 +111,141 @@ bool crownAt(Context &c, v3s16 foot)
 	return found;
 }
 
+// /plant (sprint 176): the world's species grown by hand near `near`, on the ground there: a tree felling knows as a
+// standing tree, a small plant its sprig; an unknown species and a grass refused
+void pickChecks(Context &c, const std::function<void(bool, const std::string &)> &check, v3s16 foot);
+
+void plantChecks(Context &c, const std::function<void(bool, const std::string &)> &check, v3s16 near)
+{
+	const flora::Table &table = *c.server()->terra().forests->species();
+	check(!table.empty(), format("the world has plant species (%zu)", table.size()));
+	const auto refused = [&](v3s16 foot, const std::string &species) {
+		try {
+			plant::grow(c.server(), foot, species);
+		} catch (const std::invalid_argument &e) {
+			return std::string(e.what());
+		}
+		return std::string();
+	};
+	Map &map = c.env().getMap();
+	// the node over the ground at (x, z): down from high over `near`
+	const auto ground = [&](s16 x, s16 z) { return plant::groundUnder(c.server(), v3s16(x, near.Y + 30, z), 60); };
+	check(refused(near, "flora:nosuchplant").find("no species") != std::string::npos, "an unknown species is refused");
+	// a kind of each: a tree, a small plant, a grass; tried in turn at a few places till one lives there
+	std::string why = "no ground"; // the last refusal: what a check that fails says
+	const auto grows = [&](const std::function<bool(const flora::Lineage &)> &kind, s16 dx) -> std::optional<std::pair<v3s16, std::string>> {
+		const flora::Forest &any = c.server()->terra().forests->of(0); // (its species' genes are the table's, whatever the world)
+		for (size_t s = 0; s < table.size(); s++)
+			for (s16 k = 0; k < 12 && table[s] && kind(any.all()[s * flora::KIN]); k++) {
+				// (round about: some of it's under water, which grows nothing)
+				const std::optional<v3s16> foot = ground(near.X + dx + 7 * (k % 4) - 10, near.Z + 9 * (k / 4) - 9);
+				if (!foot)
+					continue;
+				const std::string no = refused(*foot, table[s]->id);
+				if (!no.empty())
+					why = no;
+				if (no.empty())
+					return std::pair{ *foot, table[s]->id };
+			}
+		return std::nullopt;
+	};
+	const auto group = [](const flora::Lineage &l) { return std::string(flora::preset::rows()[(size_t)l.preset].preset.group); };
+	const auto tree = grows([](const flora::Lineage &l) { return l.genes[(int)flora::Gene::Height] >= terragen::toFix(10); }, 0);
+	check(tree.has_value(), "a tree species is grown" + (tree ? std::string() : ": " + why));
+	if (tree) {
+		c.say(format("FELL planted %s at (%d,%d,%d)", tree->second.c_str(), tree->first.X, tree->first.Y, tree->first.Z));
+		check(crownAt(c, tree->first), "its crown's at its foot");
+		bool standing = false;
+		for (s16 up = 0; up <= 2 && !standing; up++)
+			standing = c.server()->terra().fell->trees.at(map, tree->first + v3s16(0, up, 0), *c.server()->terra().forests).has_value();
+		check(standing, "and felling knows it for a standing tree");
+	}
+	const auto small = grows([&](const flora::Lineage &l) {
+		return l.genes[(int)flora::Gene::Height] < terragen::toFix(1) && group(l) != "Grasses" && group(l) != "Covers";
+	}, 20);
+	check(small.has_value(), "a small plant's species is grown" + (small ? std::string() : ": " + why));
+	if (small) {
+		MapBlock *block = map.getBlockNoCreateNoEx(getNodeBlockPos(small->first));
+		check(c.node(small->first) == "core:growth" && block && block->m_sprigs.get(small->first - block->getPosRelative()),
+				"as its sprig on a core:growth");
+	}
+	for (size_t s = 0; s < table.size(); s++)
+		if (table[s] && group(c.server()->terra().forests->of(0).all()[s * flora::KIN]) == "Grasses") {
+			check(refused(near, table[s]->id).find("grass") != std::string::npos, "a grass is refused: it grows as a sward");
+			break;
+		}
+	// its fruit picked one at a time (sprint 178): plants grown in turn, a tree or a small one, till one bears a few
+	std::optional<v3s16> bearing;
+	size_t tried = 0;
+	const flora::Forest &any = c.server()->terra().forests->of(0);
+	for (size_t sp = 0; sp < table.size() && !bearing; sp++) {
+		if (!table[sp])
+			continue;
+		const flora::Lineage &l = any.all()[sp * flora::KIN];
+		if (group(l) == "Grasses" || group(l) == "Covers")
+			continue;
+		for (s16 k = 0; k < 8 && !bearing; k++) {
+			const std::optional<v3s16> foot = ground(near.X + 32 + 3 * (s16)((sp + k) % 6), near.Z - 9 + 3 * (s16)((sp + k) / 6 % 9));
+			if (!foot)
+				continue;
+			const std::string no = refused(*foot, table[sp]->id);
+			if (!no.empty()) {
+				why = no;
+				continue;
+			}
+			tried++;
+			MapBlock *block = map.getBlockNoCreateNoEx(getNodeBlockPos(*foot));
+			const sprig::Sprig *s = block ? block->m_sprigs.get(*foot - block->getPosRelative()) : nullptr;
+			if (s && c.server()->terra().forests->of(s->forest).graph(s->id)->fruits.size() >= 2)
+				bearing = *foot;
+			break; // (grown: it bears or not here; the next species)
+		}
+	}
+	c.say(format("FELL grew %zu plants looking for fruit (the last refusal: %s)", tried, why.c_str()));
+	check(bearing.has_value(), "a plant bearing fruit is grown");
+	if (!bearing)
+		return;
+	pickChecks(c, check, *bearing);
+}
+
+// Its fruit picked: one taken is given and kept as picked, it can't be taken twice nor from afar, and a small plant
+// broken gives only the rest
+void pickChecks(Context &c, const std::function<void(bool, const std::string &)> &check, v3s16 foot)
+{
+	Map &map = c.env().getMap();
+	MapBlock *block = map.getBlockNoCreateNoEx(getNodeBlockPos(foot));
+	const sprig::Sprig s = *block->m_sprigs.get(foot - block->getPosRelative());
+	const flora::Forests &forests = *c.server()->terra().forests;
+	const size_t fruits = forests.of(s.forest).graph(s.id)->fruits.size();
+	const v3f eye = intToFloat(foot + v3s16(0, 1, 2), BS);
+	const auto refusal = [&](u16 fruit, v3f from) {
+		try {
+			pick::taken(c.server(), foot, fruit, from);
+		} catch (const std::invalid_argument &e) {
+			return std::string(e.what());
+		}
+		return std::string();
+	};
+	const ItemStack first = pick::taken(c.server(), foot, 0, eye);
+	c.say(format("FELL picked %u %s of %zu bunches", first.count, first.name.c_str(), fruits));
+	check(!first.empty() && first.metadata.getString("lineage") != "", "a fruit picked is given, its lineage on it");
+	const NodeMetadata *meta = map.getNodeMetadata(foot);
+	check(meta && meta->getString(picked::KEY) == "1", "it's kept as picked at the plant's foot");
+	check(refusal(0, eye).find("already") != std::string::npos, "it can't be picked twice");
+	check(refusal(1, eye + v3f(0, 0, 40 * BS)).find("reach") != std::string::npos, "nor from afar");
+	check(refusal((u16)fruits, eye).find("no such") != std::string::npos, "nor one it doesn't have");
+	if (s.crown()) {
+		c.say("FELL (a tree: its crown isn't broken, so nothing more)");
+		return;
+	}
+	const std::optional<std::vector<ItemStack>> broken = c.server()->terra().harvest->broken(map, foot, c.server()->idef(), forests);
+	const ItemStack rest = c.server()->terra().harvest->fruit(forests, s.forest, s.id, fruits - 1, c.server()->idef());
+	u16 given = 0;
+	for (const ItemStack &i : broken ? *broken : std::vector<ItemStack>())
+		given += i.name == first.name ? i.count : 0;
+	check(given == rest.count, format("broken, it gives only the rest (%u, the rest %u)", given, rest.count));
+}
+
 } // namespace
 
 void fellProbe(Context &c)
@@ -125,6 +267,7 @@ void fellProbe(Context &c)
 			const std::vector<std::string> axes = c.server()->terra().forms->items(*c.server()->idef(), "axe");
 			const auto has = [&](const char *item) { return std::find(axes.begin(), axes.end(), item) != axes.end(); };
 			check(has("tools:flint_axe") && has("tools:iron_axe"), format("the tools mod's axes are axes (%zu found)", axes.size()));
+			plantChecks(c, check, c.spawn() + v3s16(14, 0, -14));
 			const auto found = findTree(c, lo, hi);
 			check(found.has_value(), "a standing tree grew near spawn");
 			if (!found)

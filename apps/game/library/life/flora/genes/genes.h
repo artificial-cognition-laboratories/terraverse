@@ -87,6 +87,24 @@ enum class Gene : uint8_t
 	// a grass's head (sprint 170): a sward's, drawn on its fertile stems
 	Spike,      // 0 an open spray of hanging spikelets (an oat's) .. 1 one dense spike (a wheat's)
 	Awns,       // bristles off its grains, of the head's length (a barley's long ones)
+	// its foot (sprint 173): a trunk thicker where it stands, and roots above the ground
+	Flare,      // how much thicker its stems are at the foot, of their girth there (0 none)
+	FlareUp,    // how far up the flare reaches, of the stem
+	Roots,      // roots off its stem above the ground, out to it (buttresses, props, stilts): 0 none
+	RootReach,  // how far past the stem's side they meet the ground, of its height
+	RootRise,   // how far up the stem they leave it, of its height (low: buttresses; high: stilts)
+	RootGirth,  // a root's radius where it leaves the stem, of the stem's there
+	// the fruit's form (sprint 173: fruit/fruit.h), each fruit of a bunch the same
+	FruitLong,  // its length, of its width: under 1 squat, over 1 long
+	FruitPear,  // where it's widest: −1 by its stalk .. 1 at its far end (0 its middle)
+	FruitFlat,  // how flat it's pressed across: 0 round .. a pod's
+	FruitCurve, // how it curves along its length (a chilli's, a banana's)
+	FruitRibs,  // ribs round it (a pumpkin's, a star fruit's): 0 none
+	Bunch,      // fruits to a bunch: 1 alone, more a cluster on a stalk of its own (grapes, currants)
+	FruitStalk, // its stalk, of its width
+	FruitCap,   // the ring of sepals at its stalk end (a strawberry's, a tomato's), of its width
+	FruitBlush, // how much of it, from its far end, is blushed deeper
+	Bear,       // where it's borne: 0 at its tips, 1 along its twigs, 2 on its old wood
 	Count,
 };
 struct GeneInfo
@@ -119,6 +137,13 @@ struct Preset
 	const char *id, *label, *group;
 };
 extern const std::vector<Preset> &presets();
+// The genes a preset sets, and between what (the rest are each gene's usual). Throws std::out_of_range for no such preset.
+struct GeneRange
+{
+	Gene gene;
+	fix lo, hi;
+};
+std::vector<GeneRange> ranges(int preset);
 
 struct Lineage
 {
@@ -146,5 +171,8 @@ struct Lineage
 	its home near its parent's, so the plants change little by little across the land, and each continent's are its own.
 */
 std::vector<Lineage> lineages(uint32_t seed, int count);
+// One lineage of a preset (an index of presets()), drawn inside its ranges as `seed` rolls: never blended toward
+// another, nor strayed past them (the floragen lab's start, sprint 173). Throws std::out_of_range for no such preset.
+Lineage sampled(int preset, uint32_t seed);
 
 } // namespace flora

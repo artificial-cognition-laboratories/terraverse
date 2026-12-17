@@ -6,6 +6,7 @@
 #include "library/life/flora/graph/graph.h"
 #include "library/life/flora/site/site.h"
 #include "library/life/flora/derive/beams.h"
+#include "library/life/flora/grow/ground.h"
 
 namespace flora {
 
@@ -50,7 +51,7 @@ struct Grown
 // generator's, whose crowns are drawn from the graph, never its voxels; sprint 141)
 enum class Parts { All, Wood };
 // A plant of those traits; `seed` is the individual's (its place's roll).
-Grown grown(const Traits &traits, uint32_t seed, Parts parts = Parts::All);
+Grown grown(const Traits &traits, uint32_t seed, Parts parts = Parts::All, const Ground &ground = Ground{});
 inline Plant grow(const Traits &traits, uint32_t seed) { return grown(traits, seed).voxels; }
 
 } // namespace flora

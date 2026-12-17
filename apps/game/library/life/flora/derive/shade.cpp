@@ -71,8 +71,14 @@ namespace {
 
 Columns::Columns(const Laid &laid)
 {
-	// each cell's middle, in coarse cells
-	const auto at = [&](const Cell &c, int a) { return (int32_t)std::floor((laid.origin[a] + (c[a] + 0.5f) * laid.size) * COARSE); };
+	// the coarse cells a cell covers, each axis's first and last: a cell coarser than a coarse cell (2 or 1 voxels a
+	// block) spread over all it covers. Put all in the one its middle's in, a coarse crown's every top read as under
+	// a block of leaves at 16 times their depth and went dark, its sides lit: shaded from the wrong sides (sprint 178)
+	const auto span = [&](const Cell &c, int a) {
+		const int32_t from = (int32_t)std::floor((laid.origin[a] + c[a] * laid.size) * COARSE + 1e-4f);
+		const int32_t to = (int32_t)std::ceil((laid.origin[a] + (c[a] + 1) * laid.size) * COARSE - 1e-4f) - 1;
+		return std::pair<int32_t, int32_t>{ from, std::max(from, to) };
+	};
 	int32_t hi[3];
 	for (int a = 0; a < 3; a++) {
 		m_lo[a] = INT32_MAX;
@@ -80,8 +86,9 @@ Columns::Columns(const Laid &laid)
 	}
 	laid.cells.each([&](const Cell &c, Part) {
 		for (int a = 0; a < 3; a++) {
-			m_lo[a] = std::min(m_lo[a], at(c, a));
-			hi[a] = std::max(hi[a], at(c, a));
+			const auto [from, to] = span(c, a);
+			m_lo[a] = std::min(m_lo[a], from);
+			hi[a] = std::max(hi[a], to);
 		}
 	});
 	if (laid.cells.empty())
@@ -89,10 +96,17 @@ Columns::Columns(const Laid &laid)
 	for (int a = 0; a < 3; a++)
 		m_dims[a] = hi[a] - m_lo[a] + 1;
 	m_sum.assign((size_t)m_dims[0] * m_dims[2] * (m_dims[1] + 1), 0.f);
-	// a cell's volume over a coarse column's area: the blocks deep it makes the plant there
+	// a cell's volume over a coarse column's area: the blocks deep it makes the plant there, shared by what it covers
 	const float deep = laid.size * laid.size * laid.size * COARSE * COARSE;
 	laid.cells.each([&](const Cell &c, Part) {
-		m_sum[column(at(c, 0), at(c, 2)) + (at(c, 1) - m_lo[1]) + 1] += deep;
+		const auto [x0, x1] = span(c, 0);
+		const auto [y0, y1] = span(c, 1);
+		const auto [z0, z1] = span(c, 2);
+		const float each = deep / (float)((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1));
+		for (int32_t z = z0; z <= z1; z++)
+			for (int32_t x = x0; x <= x1; x++)
+				for (int32_t y = y0; y <= y1; y++)
+					m_sum[column(x, z) + (y - m_lo[1]) + 1] += each;
 	});
 	for (size_t col = 0; col < m_sum.size(); col += m_dims[1] + 1)
 		for (int32_t y = 1; y <= m_dims[1]; y++)

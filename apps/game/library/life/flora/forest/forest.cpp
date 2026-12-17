@@ -107,15 +107,13 @@ uint32_t bitsOf(uint32_t steps) { return steps <= 1 ? 0 : 1 + bitsOf(steps / 2);
 
 } // namespace
 
-Forest::Forest(uint32_t world_seed) : m_seed(world_seed)
+Forest::Forest(uint32_t world_seed, const Table &species) : m_seed(world_seed), m_lineages(lineagesOf(world_seed, species))
 {
-	m_lineages = lineages(world_seed, LINEAGES);
-	if (m_lineages.size() > 1u << (31 - LINEAGE_SHIFT))
-		throw std::logic_error("flora: more lineages than a plant's id holds");
+	static_assert(SPECIES_MOST * KIN <= 1 << (31 - LINEAGE_SHIFT), "a plant's id holds every lineage");
 	for (size_t i = 0; i < m_lineages.size(); i++) {
 		const Lineage &l = m_lineages[i];
-		if (l.cover.on)
-			continue; // (covers are the ground's, not a plant's)
+		if (l.preset < 0 || l.cover.on)
+			continue; // (a gone species' grows nowhere; covers are the ground's, not a plant's)
 		const Layer layer = preset::rows()[(size_t)l.preset].sward ? Layer::Sward : layerOf(l.genes[(int)Gene::Height]);
 		m_layers[(size_t)layer].push_back((int)i);
 	}
@@ -290,7 +288,13 @@ Site Forest::siteOf(uint32_t id)
 
 Traits Forest::traitsOf(uint32_t id) const
 {
-	return traits(m_lineages.at(lineageOf(id)), siteOf(id));
+	const Lineage &l = m_lineages.at(lineageOf(id));
+	if (l.preset < 0) {
+		Traits none{};
+		none.lives = false; // (a gone species': its plants in the map aren't grown or drawn)
+		return none;
+	}
+	return traits(l, siteOf(id));
 }
 
 std::shared_ptr<const Grown> Forest::grown(uint32_t id) const

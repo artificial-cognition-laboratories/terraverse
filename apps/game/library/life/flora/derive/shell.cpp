@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/life/flora/derive/shell.h"
+#include "library/life/flora/common/maths.h"
 #include <algorithm>
 #include <tuple>
 #include <climits>
@@ -31,11 +32,17 @@ Dense denseOf(const Laid &laid);
 void fill(Dense &d, int32_t probe);
 std::vector<Quad> merged(const Dense &d, const Laid &laid);
 std::vector<Quad> sparse(const Laid &laid);
+int32_t keyOf(const Laid &laid, Cell at, Part part, int32_t bone);
 Quad quadOf(const Laid &laid, int a, int s, int32_t plane, int32_t u0, int32_t v0, int32_t w, int32_t h, int32_t key);
 
 // Cells in a plant's box past which it isn't filled, only merged from its own cells: a big crown at sixteenths is a
 // box of millions, nearly all air, and walking it all was a fifth of the game's time (sprint 131's profile)
 constexpr size_t DENSE_MOST = 1 << 20;
+const uint32_t FLECKS = 3;    // a cell's flecks: darker, as it is, lighter
+const int32_t STREAK = 4;     // cells: bark's flecks run this far up the stem, so it's furrowed
+const uint32_t FLECK_SEED = 0x464c4543; // "FLEC"
+// A face's key: its part, its bone (bits 8 on) and its fleck (bits 26 on); faces merge where their keys agree
+const int32_t BONE_SHIFT = 8, BONE_MASK = 0x3FFFF, FLECK_SHIFT = 26;
 
 } // namespace
 
@@ -177,7 +184,7 @@ std::vector<Quad> merged(const Dense &d, const Laid &laid)
 						int32_t key = -1;
 						if (d.solid(c[0], c[1], c[2]) && !d.solid(n[0], n[1], n[2])) {
 							const size_t at = d.index(c[0], c[1], c[2]);
-							key = (int32_t)d.part[at] | ((int32_t)d.bone[at] + 1) << 8;
+							key = keyOf(laid, { c[0] + d.low[0], c[1] + d.low[1], c[2] + d.low[2] }, (Part)d.part[at], d.bone[at]);
 						}
 						mask[(size_t)j * d.dims[u] + i] = key;
 					}
@@ -209,12 +216,12 @@ std::vector<Quad> merged(const Dense &d, const Laid &laid)
 // that plane's own box, as merged() does.
 std::vector<Quad> sparse(const Laid &laid)
 {
-	const auto keyOf = [&](const Cell &c, Part part) {
+	const auto keyed = [&](const Cell &c, Part part) {
 		const int32_t *rides = laid.riding.find(c);
 		const int32_t bone = rides ? *rides : -1;
 		if (bone > INT16_MAX)
 			throw std::runtime_error("flora shell: a plant of more beams than a bone index holds");
-		return (int32_t)part | (bone + 1) << 8;
+		return keyOf(laid, c, part, bone);
 	};
 	struct Face
 	{
@@ -238,7 +245,7 @@ std::vector<Quad> sparse(const Laid &laid)
 				if (laid.cells.count(n))
 					continue;
 				const int u = (a + 1) % 3, v = (a + 2) % 3;
-				planes[{ a, s > 0 ? 0 : 1, c[a] }].push_back({ c[u], c[v], keyOf(c, part) });
+				planes[{ a, s > 0 ? 0 : 1, c[a] }].push_back({ c[u], c[v], keyed(c, part) });
 			}
 	});
 	std::vector<Plane> order;
@@ -304,8 +311,21 @@ Quad quadOf(const Laid &laid, int a, int s, int32_t plane, int32_t u0, int32_t v
 	q.normal = { 0, 0, 0 };
 	q.normal[a] = (float)s;
 	q.part = (Part)(key & 0xFF);
-	q.bone = (key >> 8) - 1;
+	q.bone = ((key >> BONE_SHIFT) & BONE_MASK) - 1;
+	q.fleck = (uint8_t)(key >> FLECK_SHIFT);
 	return q;
+}
+
+// A face's key, of its cell `at` (where it is in the plant's own cells): its part, bone and fleck. A fleck's a hash of
+// where the cell is; bark's taken a STREAK of cells up at a time, so a stem's furrowed up its length.
+int32_t keyOf(const Laid &laid, Cell at, Part part, int32_t bone)
+{
+	int32_t fleck = 1;
+	if (laid.flecked) {
+		const int32_t y = info(part).tone == Tone::Bark ? (at[1] >= 0 ? at[1] / STREAK : (at[1] - STREAK + 1) / STREAK) : at[1];
+		fleck = (int32_t)(hash3(at[0], y, at[2], FLECK_SEED) % FLECKS);
+	}
+	return (int32_t)part | (bone + 1) << BONE_SHIFT | fleck << FLECK_SHIFT;
 }
 
 } // namespace

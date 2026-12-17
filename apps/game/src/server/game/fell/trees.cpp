@@ -16,7 +16,7 @@ const shape::Shape *Trees::Tree::grew(v3s16 p) const
 	return it == wood->end() ? nullptr : &it->second;
 }
 
-std::optional<Trees::Tree> Trees::at(Map &map, v3s16 p)
+std::optional<Trees::Tree> Trees::at(Map &map, v3s16 p, const flora::Forests &forests)
 {
 	const v3s16 bp = getNodeBlockPos(p);
 	std::optional<Tree> best;
@@ -33,7 +33,7 @@ std::optional<Trees::Tree> Trees::at(Map &map, v3s16 p)
 					const s32 away = std::abs(foot.X - p.X) + std::abs(foot.Z - p.Z);
 					if (!s.crown() || foot.Y > p.Y || (best && away >= nearest))
 						return;
-					const flora::Forest &f = forest(s.forest);
+					const flora::Forest &f = forests.of(s.forest);
 					const std::shared_ptr<const flora::Grown> grown = f.grown(s.id);
 					const Key key{ s.forest, s.id, s.pose };
 					auto kept = m_wood.find(key);
@@ -52,14 +52,6 @@ std::optional<Trees::Tree> Trees::at(Map &map, v3s16 p)
 				});
 			}
 	return best;
-}
-
-const flora::Forest &Trees::forest(u32 seed)
-{
-	auto it = m_forests.find(seed);
-	if (it == m_forests.end())
-		it = m_forests.emplace(seed, std::make_unique<flora::Forest>(seed)).first;
-	return *it->second;
 }
 
 } // namespace fell

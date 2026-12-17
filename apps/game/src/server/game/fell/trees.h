@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/geometry/shape/shape.h"
-#include "library/life/flora/forest/forest.h"
+#include "library/life/flora/forest/forests.h"
 #include "library/life/sprig/sprig.h"
 #include "library/base/irr_v3d.h"
 #include <map>
@@ -41,11 +41,9 @@ public:
 
 	// The tree the wood at p is part of, if it's a standing tree's: from the crowns' feet near it, up to a map
 	// block below it (only reachable trunks are chopped). None where its blocks aren't loaded.
-	std::optional<Tree> at(Map &map, v3s16 p);
+	std::optional<Tree> at(Map &map, v3s16 p, const flora::Forests &forests);
 
 private:
-	const flora::Forest &forest(u32 seed);
-	std::map<u32, std::unique_ptr<flora::Forest>> m_forests; // by its world's seed
 	using Key = std::tuple<u32, u32, u8>; // forest, plant, pose
 	std::map<Key, std::shared_ptr<const std::map<v3s16, shape::Shape>>> m_wood;
 	static constexpr size_t MOST_KEPT = 256; // grown woods kept (each a few hundred nodes): past it, they're let go

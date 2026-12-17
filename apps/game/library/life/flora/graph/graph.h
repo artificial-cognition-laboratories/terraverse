@@ -28,7 +28,7 @@ struct Graph
 	{
 		int32_t parent; // the axis it grows from, or −1: a stem from the foot
 		int32_t joint;  // which of its parent's points it leaves from (−1: a stem)
-		int32_t level;  // 0 a stem, 1 its branches, …
+		int32_t level;  // 0 a stem, 1 its branches, …; −1 a root (off a stem, down to the ground)
 		V from;
 		std::vector<Point> points; // a voxel apart, from `from` out
 	};
@@ -41,42 +41,36 @@ struct Graph
 	struct Bud
 	{
 		V at;
-		int32_t axis; // whose tip it flowers at
+		int32_t axis;       // whose tip it flowers at (a fruit: the axis it hangs from)
+		int32_t point = -1; // which of its points (−1 its tip)
 	};
 	struct Flower
 	{
 		fix raised, head; // voxels: its stalk over the leaves, its head across
 	};
-	// Its fruit, every one alike (Gene::Berry, Hang)
+	// Its fruit, every one alike (Gene::Berry, Hang, and its form: FruitLong … Bear; fruit/fruit.h draws it)
 	struct Fruit
 	{
 		fix size; // voxels across
 		fix hang; // −1 hangs under its tip .. 1 held up over it
+		fix length = ONE, pear = 0, flat = 0, curve = 0; // of its width; −1..1; 0..1; 0..1
+		int32_t ribs = 0, bunch = 1;
+		fix stalk = 0, cap = 0, blush = 0; // of its width; of its width; 0..1
+		int32_t bear = 0; // 0 at its tips, 1 along its twigs, 2 on its old wood
 	};
 
 	int32_t grain = 1;
 	bool woody = false; // its stems are wood (else flesh)
+	// A beam ends where its axis's radius falls under this of the beam's start (0: only where it bends, or at its
+	// longest): a flared foot narrows fast
+	fix narrows = 0;
 	leaf::Form leaf{};  // every leaf's
 	Flower flower{};    // every flower's
 	Fruit fruit{};      // every fruit's
 	std::vector<Axis> axes;
 	std::vector<Leaf> leaves;
 	std::vector<Bud> buds;
-	std::vector<Bud> fruits; // the tips it bears at
+	std::vector<Bud> fruits; // where it bears: each a bunch (Fruit::bunch fruits)
 };
-
-// A fruit's box from its tip, voxels: its half-width, and its bottom and top over the tip. A held-up one (a grain's
-// head) is longer and narrower; every drawing of a plant reads this one shape.
-struct FruitBox
-{
-	fix half, from, to;
-};
-inline FruitBox fruitBox(const Graph::Fruit &f)
-{
-	const fix up = f.hang > 0 ? f.hang : 0;
-	const fix tall = f.size + 3 * (int64_t)f.size * up / 2 / 65536, wide = f.size - (int64_t)f.size * up / 2 / 65536;
-	const fix from = f.hang > 0 ? (fix)((int64_t)f.size * up / 4 / 65536) : -tall; // (a hanging one under its tip)
-	return { std::max<fix>(wide / 2, 1 << 15), from, from + std::max<fix>(tall, 1 << 16) };
-}
 
 } // namespace flora

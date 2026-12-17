@@ -36,18 +36,15 @@ const float CANOPY_SIDE = 0.45; // of the sky on a face looking sideways, agains
 //   sunShare: how much of `open` is the sky's rather than a lamp's (the vertex light's alpha)
 //   visible:  how much of the star reaches it (the shadow map's sunVisible; 1 without one)
 //   covered:  how much it's under crowns (canopy.glsl's canopyOver; 0 in the open)
-vec3 lightOn(vec3 normal, vec3 open, float sunShare, float visible, float covered)
+//   leaf:     lit as leaves are (FOLIAGE's, in a shader that draws both: the far view's crowns, sprint 178)
+vec3 lightOn(vec3 normal, vec3 open, float sunShare, float visible, float covered, bool leaf)
 {
 	float len = length(normal);
 	vec3 n = len > 1e-3 ? normal / len : vec3(0.0);
-#ifdef FOLIAGE
 	float toward = dot(n, sunWay);
-	float facing = len > 1e-3 ? max((toward + LEAF_WRAP) / (1.0 + LEAF_WRAP), 0.0) + LEAF_THROUGH * max(-toward, 0.0) : 0.6;
-	float up = len > 1e-3 ? mix(LEAF_SKY, 1.0, n.y * 0.5 + 0.5) : 0.85;
-#else
-	float facing = len > 1e-3 ? max(dot(n, sunWay), 0.0) : 0.5;
-	float up = len > 1e-3 ? n.y * 0.5 + 0.5 : 0.6;
-#endif
+	float facing = leaf ? (len > 1e-3 ? max((toward + LEAF_WRAP) / (1.0 + LEAF_WRAP), 0.0) + LEAF_THROUGH * max(-toward, 0.0) : 0.6)
+			: (len > 1e-3 ? max(toward, 0.0) : 0.5);
+	float up = leaf ? (len > 1e-3 ? mix(LEAF_SKY, 1.0, n.y * 0.5 + 0.5) : 0.85) : (len > 1e-3 ? n.y * 0.5 + 0.5 : 0.6);
 	vec3 sky = SKY * skyLight;
 	vec3 sun = SUN * sunLight;
 	// (the eye's adapted to the open's light, not the shade it's looking into)
@@ -57,6 +54,16 @@ vec3 lightOn(vec3 normal, vec3 open, float sunShare, float visible, float covere
 	vec3 natural = sun * facing * visible + mix(ground, shaded, up) + NIGHT;
 	natural *= min(sqrt(NOON / max(level, 1e-4)), ADAPT);
 	return open * (sunShare * natural + (1.0 - sunShare) * ARTIFICIAL);
+}
+
+// as the shader's made: leaves where it draws them (FOLIAGE)
+vec3 lightOn(vec3 normal, vec3 open, float sunShare, float visible, float covered)
+{
+#ifdef FOLIAGE
+	return lightOn(normal, open, sunShare, visible, covered, true);
+#else
+	return lightOn(normal, open, sunShare, visible, covered, false);
+#endif
 }
 
 #endif

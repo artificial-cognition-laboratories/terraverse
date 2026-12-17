@@ -19,7 +19,7 @@ const float SCAN_EVERY = 0.25f; // s between finding the plants anew (and their 
 View::View(Opts o) :
 	scene::ISceneNode(o.smgr->getRootSceneNode(), o.smgr),
 	catalogue({ /*shaders*/ o.shaders, /*textures*/ o.textures,
-		/*driver*/ o.smgr->getVideoDriver() }),
+		/*driver*/ o.smgr->getVideoDriver(), /*species*/ o.species, /*leaf_gaps*/ o.leaf_gaps }),
 	found({ /*ndef*/ o.ndef, /*budget*/ o.budget }),
 	touch({ /*catalogue*/ catalogue, /*driver*/ o.smgr->getVideoDriver() }),
 	draw({ /*catalogue*/ catalogue, /*found*/ found, /*touch*/ touch, /*voxel_pixels*/ o.voxel_pixels, /*budget*/ o.budget }),

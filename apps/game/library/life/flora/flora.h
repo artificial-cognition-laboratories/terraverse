@@ -18,6 +18,7 @@
 	same seed grows the same plant on every machine.
 */
 #include "library/life/flora/genes/genes.h"
+#include "library/life/flora/genes/species.h"
 #include "library/life/flora/site/site.h"
 #include "library/life/flora/graph/graph.h"
 #include "library/life/flora/grow/grow.h"
@@ -28,3 +29,4 @@
 #include "library/life/flora/derive/tuft.h"
 #include "library/life/flora/bend/bend.h"
 #include "library/life/flora/forest/forest.h"
+#include "library/life/flora/forest/forests.h"

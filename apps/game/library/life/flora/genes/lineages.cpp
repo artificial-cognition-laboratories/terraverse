@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/life/flora/genes/presets.h"
+#include "library/life/flora/genes/species.h"
 #include "library/life/flora/common/colour.h"
 #include <algorithm>
 #include <iterator>
+#include <stdexcept>
 
 namespace flora {
 
@@ -13,7 +15,19 @@ namespace {
 std::string nameOf(uint32_t world, uint32_t own);
 int presetFor(uint32_t own);
 Lineage founder(uint32_t seed, uint32_t own, int i);
-Lineage descendant(uint32_t seed, uint32_t own, const Lineage &parent, int index);
+// How a lineage is drawn round its preset: toward which partner (−1 none), its ranges widened, and whether it may stray
+enum class Strays { Some, None };
+struct Draw
+{
+	int which, partner;
+	bool widened;
+	Strays strays;
+};
+Lineage drawn(uint32_t seed, uint32_t own, const Draw &how);
+// How far descent goes: a few genes a step, now and then one leaping anywhere (a world's own lineages), or a step
+// alone (a species' variant: its kin, sprint 176)
+enum class Leaps { Some, None };
+Lineage descendant(uint32_t seed, uint32_t own, const Lineage &parent, int index, Leaps leaps);
 std::array<fix, 3> somewhere(uint32_t own, uint32_t from);
 std::array<fix, 3> unit(std::array<fix, 3> p);
 int partnerOf(int which, uint32_t own);
@@ -58,9 +72,12 @@ const int FOUNDERS = 8; // of each preset
 const uint32_t CHANGES[2] = { 2, 4 }, LEAPS = 8, NEW_BLOOM = 4, FRUIT_TURNS = 8;
 const fix STEP = R(12), NUDGE = R(5), DRIFT = R(20);
 const Gene NO_LEAP[] = { Gene::Woody, Gene::Fleshy, Gene::Height, Gene::Low, Gene::Levels, Gene::Stems };
+const uint32_t DESCENDS = (uint32_t)Gene::Count; // the genes descent changes: all (TF28: the foot's and the fruit's too)
 // homes: how far a lineage is found round its own (a chord of the unit sphere: 0.35 on a 100 km planet is 35 km), and
 // how far a descendant's is from its parent's, each way
 const fix RANGE[2] = { R(50), R(90) }, WANDER = R(35);
+// a world's species range further than its founders did: it holds a few hundred, not thousands (sprint 176)
+const fix SPECIES_RANGE[2] = { R(95), R(160) };
 const uint32_t FRUITS[] = { 0xe03030, 0x4a2a5a, 0x3a4a9a, 0xf08a20, 0xe8d040, 0x2a2030, 0xe070a0, 0xf0f0e0, 0x9a2040 };
 const uint32_t GRAINS[] = { 0xd8b860, 0xc8a070, 0xa86a3a, 0xe0d090 };
 // leaves tinted toward one of these a way: yellower, bluer, darker, olive, redder
@@ -98,10 +115,33 @@ std::vector<Lineage> lineages(uint32_t seed, int count)
 			out.push_back(founder(seed, own, i));
 		else {
 			const int parent = (int)(mix(own, 31) % (uint32_t)i);
-			out.push_back(descendant(seed, own, out[parent], parent));
+			out.push_back(descendant(seed, own, out[parent], parent, Leaps::Some));
 		}
 	}
 	return out;
+}
+
+Lineage sampled(int preset, uint32_t seed)
+{
+	if (preset < 0 || preset >= (int)preset::rows().size())
+		throw std::out_of_range("flora::sampled: no preset " + std::to_string(preset));
+	const uint32_t own = mix(seed, 0x53414d50u + (uint32_t)preset); // "SAMP"
+	return drawn(seed, own, { /* which */ preset, /* partner */ -1, /* widened */ false, /* strays */ Strays::None });
+}
+
+Lineage homed(Lineage species, uint32_t own)
+{
+	species.home = somewhere(own, 5000);
+	species.range = draw(own, 5100, SPECIES_RANGE[0], SPECIES_RANGE[1]);
+	return species;
+}
+
+Lineage variantOf(uint32_t world_seed, uint32_t own, const Lineage &species, int index)
+{
+	Lineage l = descendant(world_seed, own, species, index, Leaps::None);
+	l.name = species.name;
+	l.range = species.range; // (kin range as their species does: a descendant's is clamped to a founder's)
+	return l;
 }
 
 namespace {
@@ -111,9 +151,15 @@ Lineage founder(uint32_t seed, uint32_t own, int i)
 {
 	const int presets = (int)preset::rows().size();
 	const int which = i < presets ? i : presetFor(own);
-	const preset::Row &row = preset::rows()[which];
 	// (the first of each preset is it as it is; the rest blended a way toward a partner of its group)
-	const int partner = i < presets ? -1 : partnerOf(which, own);
+	return drawn(seed, own, { /* which */ which, /* partner */ i < presets ? -1 : partnerOf(which, own), /* widened */ i >= presets, /* strays */ Strays::Some });
+}
+
+// A lineage drawn as `how` says (a world's founders draw as they always have: their rolls are this order's)
+Lineage drawn(uint32_t seed, uint32_t own, const Draw &how)
+{
+	const int which = how.which, partner = how.partner;
+	const preset::Row &row = preset::rows()[which];
 	const preset::Row *other = partner < 0 ? nullptr : &preset::rows()[partner];
 	const fix blend = other ? draw(own, 9001, 0, BLEND_MOST) : 0;
 	Lineage l{};
@@ -135,7 +181,7 @@ Lineage founder(uint32_t seed, uint32_t own, int i)
 	for (int g = 0; g < (int)Gene::Count; g++)
 		l.genes[g] = GENES[g].usual;
 	for (const preset::Range &r : row.genes) {
-		const fix widen = i < presets ? 0 : mul(r.hi - r.lo, WIDEN);
+		const fix widen = how.widened ? mul(r.hi - r.lo, WIDEN) : 0;
 		const GeneInfo &info = GENES[(int)r.gene];
 		// (widened only so far as the gene goes; a preset's own range kept as it is, past it or not)
 		const fix v = in(r.lo - widen, r.hi + widen);
@@ -150,7 +196,7 @@ Lineage founder(uint32_t seed, uint32_t own, int i)
 			l.genes[g] = lerp(l.genes[g], theirs, blend);
 		}
 	// the odd one: a gene pushed past its kind's range
-	if (roll() % STRAYS == 0) {
+	if (roll() % STRAYS == 0 && how.strays == Strays::Some) {
 		const int g = (int)row.genes[roll() % row.genes.size()].gene;
 		const GeneInfo &info = GENES[g];
 		l.genes[g] = clamp(l.genes[g] + mul(mul(info.hi - info.lo, STRAY), in(-ONE, ONE)), info.lo, info.hi);
@@ -190,12 +236,18 @@ Lineage founder(uint32_t seed, uint32_t own, int i)
 		l.colours.fruit = among(GRAINS, countOf(GRAINS));
 	l.home = somewhere(own, 5000);
 	l.range = draw(own, 5100, RANGE[0], RANGE[1]);
+	// its foot and its fruit's form, by draws of their own (so the rest are drawn as they were)
+	for (const auto *late : { &preset::foot(which), &preset::fruit(which) })
+		for (const preset::Range &r : *late) {
+			const fix v = draw(own, 7000 + (uint32_t)r.gene, r.lo, r.hi);
+			l.genes[(int)r.gene] = GENES[(int)r.gene].whole ? toFix(roundInt(v)) : v;
+		}
 	return l;
 }
 
 // A lineage descended from `parent`: a few genes changed a step (now and then one leaps), its tolerances nudged (so a
 // line spreads into new climates), its colours drifted, and its home moved a way from its parent's
-Lineage descendant(uint32_t seed, uint32_t own, const Lineage &parent, int index)
+Lineage descendant(uint32_t seed, uint32_t own, const Lineage &parent, int index, Leaps leaps)
 {
 	Lineage l = parent;
 	l.seed = own;
@@ -206,10 +258,10 @@ Lineage descendant(uint32_t seed, uint32_t own, const Lineage &parent, int index
 	const auto roll = [&]() { return mix(own, 1000 + n++); };
 	const int changes = (int)(CHANGES[0] + roll() % (CHANGES[1] - CHANGES[0] + 1));
 	for (int k = 0; k < changes; k++) {
-		const int g = (int)(roll() % (uint32_t)Gene::Count);
+		const int g = (int)(roll() % DESCENDS);
 		const GeneInfo &info = GENES[g];
 		const bool fixed = std::find(std::begin(NO_LEAP), std::end(NO_LEAP), (Gene)g) != std::end(NO_LEAP);
-		fix v = !fixed && roll() % LEAPS == 0 ? in(info.lo, info.hi) : l.genes[g] + mul(info.hi - info.lo, in(-STEP, STEP));
+		fix v = !fixed && roll() % LEAPS == 0 && leaps == Leaps::Some ? in(info.lo, info.hi) : l.genes[g] + mul(info.hi - info.lo, in(-STEP, STEP));
 		v = clamp(v, info.lo, info.hi);
 		l.genes[g] = info.whole ? toFix(roundInt(v)) : v;
 	}

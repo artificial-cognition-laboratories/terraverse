@@ -43,7 +43,7 @@ void Cull::run(const Shared &shared, const Look &look)
 {
 	m_instances.ensure(o.driver, std::max<size_t>(shared.room, 1) * sizeof(video::IVideoDriver::SInstance));
 	m_chosen.ensure(o.driver, std::max<size_t>(shared.count, 1) * sizeof(u32));
-	f32 params[40] = {};
+	f32 params[44] = {};
 	params[1] = (f32)shared.count;
 	params[2] = (f32)m_command_count;
 	params[3] = (f32)shared.hidden_count;
@@ -62,14 +62,17 @@ void Cull::run(const Shared &shared, const Look &look)
 	params[37] = (f32)shared.kinds;
 	params[38] = look.budget;
 	params[39] = (f32)look.least;
+	params[40] = look.centre.X, params[41] = look.centre.Y, params[42] = look.centre.Z;
+	params[43] = (f32)shared.block_slots;
+	const u32 follow = look.following ? look.following->m_load : m_load;
 	const u32 buffers[] = { shared.plants, shared.blocks, shared.species, shared.meshes, m_commands.id, m_counts.id,
-		m_chosen.id, m_instances.id, shared.hidden, shared.wanted, m_load };
+		m_chosen.id, m_instances.id, shared.hidden, shared.wanted, m_load, follow };
 	const u32 groups = (shared.count + GROUP - 1) / GROUP;
 	// 0: the counts zeroed (and what's wanted), 1: chosen, 2: laid out, 3: placed
-	const u32 zero_groups = (std::max({ 4 * m_command_count, look.asking ? LEVELS * shared.kinds : 0u, 3u }) + GROUP - 1) / GROUP;
+	const u32 zero_groups = (std::max({ 4 * m_command_count, look.asking ? std::max(LEVELS * shared.kinds, shared.block_slots) : 0u, 3u }) + GROUP - 1) / GROUP;
 	for (int pass = 0; pass <= (m_command_count ? 3 : 1); pass++) {
 		params[0] = (f32)pass;
-		o.driver->runCompute(o.program, buffers, 11, params, 10, pass == 0 ? zero_groups : pass == 2 ? 1 : groups);
+		o.driver->runCompute(o.program, buffers, 12, params, 11,pass == 0 ? zero_groups : pass == 2 ? 1 : groups);
 	}
 }
 

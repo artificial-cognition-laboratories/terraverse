@@ -7,7 +7,7 @@
 #include "src/client/render/map/mesh/near_held.h"
 #include "library/base/irrlichttypes_bloated.h"
 #include "src/client/views/game/shadows/layer.h"
-#include "library/life/flora/forest/forest.h"
+#include "library/life/flora/forest/forests.h"
 #include "library/life/flora/derive/mesh.h"
 #include "library/life/flora/derive/bones.h"
 #include <SMesh.h>
@@ -50,6 +50,8 @@ public:
 		IShaderSource *shaders;
 		ITextureSource *textures;
 		video::IVideoDriver *driver; // instanced() is a material where it draws instances; meshes kept in its near arena too
+		std::shared_ptr<const flora::Table> species; // the world's plant species (sprint 176: the horizon's)
+		float leaf_gaps; // the share of leaf voxels left out at the near grains (GAPPED and finer): seen through
 	};
 	explicit Catalogue(Opts o);
 	~Catalogue();
@@ -64,11 +66,17 @@ public:
 		flora::Colours colours;
 		std::vector<flora::bones::Bone> bones; // what its quads ride (mesh::Quad::bone)
 		aabb3f box{ v3f(0) };                   // round its quads (blocks from its foot's floor)
+		// How hard its middle pushes a body, 0..1: wood's all of it, a soft plant's (a banana's, a fern's) a little,
+		// so it's leant through, never a wall (sprint 178)
+		float firm = 1;
+		std::vector<aabb3f> fruits;             // round each of its fruit, picked or not (flora::Graph::fruits; the same
+		                                        // space): what's aimed at to pick one (sprint 178)
 	};
 	// Its mesh if it's made (asked for, if not; meanwhile the one made nearest its detail, if any). `grain`: its voxels
 	// to a block, the world's (16, 8, 4, 2, 1: flora::mesh::Leaves::Voxels).
 	// `away`: how far off it stands (nodes): the nearest are made first.
-	scene::IMesh *get(u32 forest, u32 id, Kind kind, s32 grain, float away);
+	// `picked`: its fruit picked (picked::text), drawn without them: a plant of its own, made apart (sprint 178)
+	scene::IMesh *get(u32 forest, u32 id, Kind kind, s32 grain, float away, const std::string &picked = "");
 	// What it was made of, and its mesh, at the made detail nearest `grain` (none if none is): what a bent plant's
 	// drawn from, its shared mesh moved by its bones on the GPU
 	struct Held
@@ -76,7 +84,7 @@ public:
 		std::shared_ptr<const Made> made;
 		irr_ptr<scene::IMesh> mesh;
 	};
-	std::optional<Held> held(u32 forest, u32 id, Kind kind, s32 grain) const;
+	std::optional<Held> held(u32 forest, u32 id, Kind kind, s32 grain, const std::string &picked = "") const;
 	// The material a bent plant's mesh is drawn with (ShaderFeatures::plant_bones); none if the driver can't
 	const video::SMaterial *bent() const { return m_bent ? &*m_bent : nullptr; }
 	// The material its buffers are drawn with.
@@ -96,7 +104,7 @@ public:
 	size_t size() const { return m_meshes.size(); }
 
 private:
-	using Key = std::tuple<u32, u32, Kind, s32>;
+	using Key = std::tuple<u32, u32, Kind, std::string, s32>; // forest, id, kind, picked, grain
 	struct Kept
 	{
 		irr_ptr<scene::SMesh> mesh; // none while it's being made
@@ -106,10 +114,13 @@ private:
 	};
 	void work();
 	irr_ptr<scene::SMesh> meshOf(const Made &made) const;
-	scene::IMesh *nearest(u32 forest, u32 id, Kind kind, s32 grain);
-	Made build(u32 forest, u32 id, Kind kind, s32 grain);
+	scene::IMesh *nearest(u32 forest, u32 id, Kind kind, const std::string &picked, s32 grain);
+	Made build(u32 forest, u32 id, Kind kind, const std::string &gone, s32 grain);
 	static Made boxed(Made made);
-	const flora::Forest &forestOf(u32 seed);
+	static float firmness(const flora::Traits &t);
+	static constexpr s32 GAPPED = 8; // the coarsest grain its leaves are gapped at
+	static constexpr float WOODY = 0.5f; // the Woody gene from which a plant's stems are a wall
+	static constexpr float SOFT = 0.15f; // a soft plant's push, of a woody one's: leant through
 
 	video::SMaterial m_material;
 	std::optional<video::SMaterial> m_instanced;
@@ -143,8 +154,8 @@ private:
 	void adopt(Ready ready, std::shared_ptr<const NearHeld> near);
 	bool m_stopping = false;
 	std::set<Key> m_wanted; // asked for and not yet made: the workers make only these
-	std::mutex m_forests_lock;
-	std::map<u32, std::unique_ptr<flora::Forest>> m_forests; // the workers': by its world's seed (sprig::Sprig::forest)
+	float m_gaps; // Opts::leaf_gaps
+	flora::Forests m_forests; // the workers': by its world's seed (sprig::Sprig::forest)
 	std::vector<std::thread> m_workers; // last: they read the rest
 };
 

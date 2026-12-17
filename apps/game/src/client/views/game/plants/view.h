@@ -41,6 +41,8 @@ public:
 		float voxel_pixels; // the smallest a voxel's drawn on screen (as the ground's: detail::Sight)
 		frame::Budget &budget; // the frame's time for what can wait (sprint 133)
 		ShadowRenderer *shadows; // the crowns cast into its map while they're here (sprint 160); none: shadows off
+		std::shared_ptr<const flora::Table> species; // the world's plant species (sprint 176)
+		float leaf_gaps; // the share of a near plant's leaf voxels left out, to see through it (sprint 178)
 	};
 	explicit View(Opts o);
 	~View();

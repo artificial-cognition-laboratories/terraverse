@@ -3,6 +3,8 @@
 
 #include "src/server/game/harvest/harvest.h"
 #include "src/server/game/defs.h"
+#include "src/shared/game/picked/picked.h"
+#include "src/shared/game/content/nodemetadata.h"
 #include "src/shared/game/items/itemdef.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/map/map.h"
@@ -21,7 +23,6 @@ namespace {
 struct Made
 {
 	float wood = 0, fibre = 0;
-	size_t fruits = 0;
 };
 
 Made measure(const flora::Graph &graph);
@@ -57,7 +58,7 @@ std::unique_ptr<Harvest> Harvest::boot(const Json::Value &table, IWritableItemDe
 	return h;
 }
 
-std::optional<std::vector<ItemStack>> Harvest::broken(Map &map, v3s16 p, IItemDefManager *idef)
+std::optional<std::vector<ItemStack>> Harvest::broken(Map &map, v3s16 p, IItemDefManager *idef, const flora::Forests &forests)
 {
 	MapBlock *block = map.getBlockNoCreateNoEx(getNodeBlockPos(p));
 	if (!block)
@@ -65,7 +66,7 @@ std::optional<std::vector<ItemStack>> Harvest::broken(Map &map, v3s16 p, IItemDe
 	const sprig::Sprig *s = block->m_sprigs.get(p - block->getPosRelative());
 	if (!s || s->crown())
 		return std::nullopt;
-	const flora::Forest &f = forest(s->forest);
+	const flora::Forest &f = forests.of(s->forest);
 	const std::shared_ptr<const flora::Graph> graph = f.graph(s->id);
 	const Made made = measure(*graph);
 	std::vector<ItemStack> out;
@@ -78,39 +79,45 @@ std::optional<std::vector<ItemStack>> Harvest::broken(Map &map, v3s16 p, IItemDe
 	// (always something: the most of what it's made of, if it's too little to count)
 	if (out.empty())
 		give(made.wood > made.fibre ? m_wood.item : m_fibre.item, 1);
-	const bool berry = graph->fruit.size / (float)terragen::ONE / graph->grain <= m_fruit.berry_most;
-	// (berries by the handful, at least one if it bears)
-	const size_t fruits = berry ? (made.fruits + m_fruit.berries / 2) / m_fruit.berries : made.fruits;
-	if (made.fruits > 0) {
-		ItemStack fruit(m_fruit.item, (u16)std::clamp<size_t>(fruits, 1, 65535), 0, idef);
-		const flora::Lineage &lineage = f.all()[flora::Forest::lineageOf(s->id)];
-		const u32 colour = f.traitsOf(s->id).colours.fruit;
-		char hex[8];
-		std::snprintf(hex, sizeof hex, "#%06x", colour & 0xffffff);
-		std::string name = lineage.name;
-		if (!name.empty())
-			name[0] = (char)std::toupper((unsigned char)name[0]);
-		fruit.metadata.setString("lineage", std::to_string(flora::Forest::lineageOf(s->id)));
-		fruit.metadata.setString("forest", std::to_string(s->forest));
-		fruit.metadata.setString("color", hex);
-		fruit.metadata.setString("description", name + (berry ? " berry" : " fruit"));
-		out.push_back(fruit);
-	}
+	// (its fruit still on it: what's been picked was given then)
+	size_t bunches = graph->fruits.size();
+	if (const NodeMetadata *meta = map.getNodeMetadata(p))
+		for (const bool gone : picked::read(meta->getString(picked::KEY)))
+			bunches -= gone && bunches > 0;
+	ItemStack given = fruit(forests, s->forest, s->id, bunches, idef);
+	if (!given.empty())
+		out.push_back(given);
 	return out;
 }
 
-const flora::Forest &Harvest::forest(u32 seed)
+ItemStack Harvest::fruit(const flora::Forests &forests, u32 forest, u32 id, size_t bunches, IItemDefManager *idef) const
 {
-	auto it = m_forests.find(seed);
-	if (it == m_forests.end())
-		it = m_forests.emplace(seed, std::make_unique<flora::Forest>(seed)).first;
-	return *it->second;
+	const flora::Forest &f = forests.of(forest);
+	const std::shared_ptr<const flora::Graph> graph = f.graph(id);
+	const size_t fruits = bunches * (size_t)std::max(1, graph->fruit.bunch);
+	if (fruits == 0)
+		return ItemStack();
+	const bool berry = graph->fruit.size / (float)terragen::ONE / graph->grain <= m_fruit.berry_most;
+	// (berries by the handful, at least one)
+	const size_t count = berry ? (fruits + m_fruit.berries / 2) / m_fruit.berries : fruits;
+	ItemStack out(m_fruit.item, (u16)std::clamp<size_t>(count, 1, 65535), 0, idef);
+	const flora::Lineage &lineage = f.all()[flora::Forest::lineageOf(id)];
+	char hex[8];
+	std::snprintf(hex, sizeof hex, "#%06x", f.traitsOf(id).colours.fruit & 0xffffff);
+	std::string name = lineage.name;
+	if (!name.empty())
+		name[0] = (char)std::toupper((unsigned char)name[0]);
+	out.metadata.setString("lineage", std::to_string(flora::Forest::lineageOf(id)));
+	out.metadata.setString("forest", std::to_string(forest));
+	out.metadata.setString("color", hex);
+	out.metadata.setString("description", name + (berry ? " berry" : " fruit"));
+	return out;
 }
 
 namespace {
 
-// Its stems as cylinders between their points (woody: wood; else fibre), its leaves as thin blades (fibre), and
-// its fruit counted. Floats: what's given isn't what decides the world.
+// Its stems as cylinders between their points (woody: wood; else fibre) and its leaves as thin blades (fibre):
+// its fruit is given by the bunch. Floats: what's given isn't what decides the world.
 Made measure(const flora::Graph &graph)
 {
 	const auto f = [](terragen::fix v) { return v / (float)terragen::ONE; };
@@ -132,7 +139,6 @@ Made measure(const flora::Graph &graph)
 	}
 	(graph.woody ? made.wood : made.fibre) += stems * litres;
 	made.fibre += leaves * LEAF_THICK * 1000;
-	made.fruits = graph.fruits.size();
 	return made;
 }
 

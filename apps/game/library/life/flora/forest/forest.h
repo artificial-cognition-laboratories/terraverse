@@ -4,6 +4,7 @@
 #pragma once
 
 #include "library/life/flora/derive/voxels.h"
+#include "library/life/flora/genes/species.h"
 #include <array>
 #include <map>
 #include <memory>
@@ -33,7 +34,8 @@ namespace flora {
 class Forest
 {
 public:
-	explicit Forest(uint32_t world_seed);
+	// A world's forest: its species (sprint 176), each and its kin homed on its planet as `world_seed` rolls
+	Forest(uint32_t world_seed, const Table &species);
 
 	const std::vector<Lineage> &all() const { return m_lineages; }
 	/*
@@ -84,9 +86,7 @@ public:
 	std::shared_ptr<const Grown> grown(uint32_t id) const;
 	std::shared_ptr<const Graph> graph(uint32_t id) const;
 	Traits traitsOf(uint32_t id) const;
-	// lineages a world has (sprint 140: two of each preset were ~46, and every wood looked one plant): many species,
-	// few individuals of each, so the same plant beside itself is rare
-	static constexpr int LINEAGES = 4096; // (homed over the planet: a place sees a few hundred)
+	// few individuals of each species, so the same plant beside itself is rare
 	static constexpr uint32_t INDIVIDUALS = 2;
 	static constexpr int INDIVIDUAL_BITS = 1;
 	static constexpr int LINEAGE_SHIFT = 19; // (the site's 18 bits and the individual's 1 under it: 4 096 lineages)

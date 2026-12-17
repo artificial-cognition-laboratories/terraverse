@@ -4,6 +4,7 @@
 #pragma once
 
 #include "library/life/flora/graph/graph.h"
+#include "library/life/flora/grow/ground.h"
 #include "library/life/flora/site/site.h"
 
 namespace flora {
@@ -18,8 +19,10 @@ namespace flora {
 
 	A pine, an oak, a bamboo, a banana, a monstera, a fern, a tussock and a
 	cactus are this one routine with different numbers. `seed` is the
-	individual's (its place's roll). A cover isn't grown here (cover/).
+	individual's (its place's roll). A cover isn't grown here (cover/). It grows
+	to `ground` (grow/ground.h): flat, as everywhere until the generator hands
+	its land in.
 */
-Graph graph(const Traits &traits, uint32_t seed);
+Graph graph(const Traits &traits, uint32_t seed, const Ground &ground = Ground{});
 
 } // namespace flora

@@ -36,11 +36,14 @@ layout(std430, binding = 5) buffer Counts { uint counts[]; };          // each c
 layout(std430, binding = 6) buffer Chosen { uint chosen[]; };          // each plant's mesh + 1 (0: none)
 layout(std430, binding = 7) writeonly buffer Instances { uint instances[]; }; // SInstance: 16 floats and a colour
 layout(std430, binding = 8) readonly buffer Hidden { uint hidden[]; };  // plants drawn by the CPU (bent)
-layout(std430, binding = 9) buffer Wanted { uint wanted[]; };          // each species × detail: its nearest plant's distance
+layout(std430, binding = 9) buffer Wanted { uint wanted[]; };          // each species × detail: its nearest plant's distance;
+                                                                         // then each block slot: its crowns not drawn (sprint 181)
                                                                          // (float bits; NONE: none), when asked (sprint 138)
 layout(std430, binding = 10) buffer Load { uint load[]; };             // the crowns' indices at 0, 1, 2 coarser; how many coarser
+layout(std430, binding = 11) readonly buffer Follow { uint follow[]; }; // the Load whose coarsening is taken: its own, or
+                                                                         // the eye's for the sun's look (sprint 174)
 
-layout(location = 0) uniform vec4 params[10];
+layout(location = 0) uniform vec4 params[11];
 // 0: pass, plants, commands (each winding's), hidden
 // 1: the eye (scene, BS), how far small plants are drawn (nodes)
 // 2: the sight's pixels over its scale, how far crowns are drawn (nodes), BS, the instances' room
@@ -48,6 +51,8 @@ layout(location = 0) uniform vec4 params[10];
 // 9: whether the meshes wanted are asked this frame (Wanted written), the species, the crowns' budget (indices), the
 //    finest detail drawn (0: as near as it's wanted; the sun's look for shadows, 2: no finer than 4 voxels a node,
 //    sprint 160)
+// 10: the centre crowns are taken out to their range from (scene, BS; the eye's look: the eye), the block slots
+// Detail is picked by distance from the eye, so the sun's look casts each crown as the eye's draws it (sprint 174)
 
 const float BS = 10.0;
 const uint NONE = 0xFFFFFFFFu;
@@ -73,18 +78,32 @@ void choose(uint i)
 		if (hidden[h] == i)
 			return;
 	Plant p = plants[i];
-	if (p.species >= uint(params[9].y))
-		return; // (a free slot: NONE; or one the species table hasn't, which would be read as garbage)
+	bool asking = params[9].x > 0.5;
+	if (p.species >= uint(params[9].y)) {
+		// (a free slot: NONE; or one the species table hasn't, which would be read as garbage: a crown of it not drawn)
+		if (asking && p.species != NONE && (p.flags & 2u) != 0u)
+			atomicAdd(wanted[5u * uint(params[9].y) + p.block], 1u);
+		return;
+	}
 	mat4 world = blocks[p.block] * mat4(p.local[0], p.local[1], p.local[2], p.local[3]);
 	Species s = species[p.species];
 	vec3 foot = world[3].xyz;
 	float away = length(foot - params[1].xyz) / BS;
 	bool crown = (p.flags & 2u) != 0u;
-	if (away > (crown ? params[2].y : min(params[1].w, params[2].y)))
+	// (a crown by how far across: the far view gives up a column's whole, Draw::plant; a small plant by how far)
+	// (each crown its block has that can't be drawn, counted, in view or not: the far view keeps the column's own
+	// till none are, Draw::plant, sprint 181)
+	uint missed = 5u * uint(params[9].y) + p.block;
+	if (crown ? length((foot - params[10].xyz).xz) / BS > params[2].y : away > min(params[1].w, params[2].y)) {
+		if (asking && crown)
+			atomicAdd(wanted[missed], 1u);
 		return;
+	}
 	int exponent = int(ceil(log2(params[2].x * max(away, 1e-3))));
-	int coarser = crown ? int(load[3]) : 0;
+	int coarser = crown ? int(follow[3]) : 0;
 	int least = int(params[9].w);
+	if (asking && crown && s.mesh[clamp(max(exponent + 4 + coarser, least), 0, 4)] == NONE)
+		atomicAdd(wanted[missed], 1u);
 	// what it wants, in view or not (turned to, it's there): its detail's nearest asked for (positive floats' bits
 	// order as they do)
 	if (params[9].x > 0.5)
@@ -160,6 +179,8 @@ void main()
 			counts[i] = 0u;
 		if (params[9].x > 0.5 && i < 5u * uint(params[9].y))
 			wanted[i] = NONE;
+		if (params[9].x > 0.5 && i < uint(params[10].w))
+			wanted[5u * uint(params[9].y) + i] = 0u;
 		if (i < 3u)
 			load[i] = 0u;
 		return;

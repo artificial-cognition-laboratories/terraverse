@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/scenes/kinds/flora.h"
+#include "library/life/flora/derive/paint.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include <algorithm>
 #include <array>
@@ -237,7 +238,9 @@ Quads::Mesh Flora::quads() const
 		}
 		const flora::bones::F3 n = pose ? pose->way(q.normal) : q.normal;
 		o.normal = v3f(n[0], n[1], n[2]);
-		o.colour = colourOf(q.part);
+		const u32 base = colourOf(q.part).color & 0xffffff;
+		for (int k = 0; k < 4; k++)
+			o.colour[k] = video::SColor(0xff000000u | flora::mesh::paint::corner(q, k, base));
 		out.quads.push_back(o);
 	}
 	return out;
@@ -262,22 +265,34 @@ bool Flora::bend(float dt)
 }
 
 // A part's colour: green stems take the leaf's, woody ones the bark's; half-woody (a palm's, a tree fern's) the bark's.
-video::SColor Flora::colourOf(flora::Part part) const
+video::SColor Flora::colour(const flora::Traits &traits, flora::Part part)
 {
-	const flora::Colours &c = m_traits.colours;
-	const bool barked = m_traits.gene(flora::Gene::Woody) >= flora::ratio(25, 100);
+	const flora::Colours &c = traits.colours;
+	const bool barked = traits.gene(flora::Gene::Woody) >= flora::ratio(25, 100);
 	const u32 rgb = part == flora::Part::Flesh && barked ? c.bark : flora::colourOf(part, c);
 	return video::SColor(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+}
+
+// A site's soil (0xRRGGBB, by its sand, clay and richness), and its ground's top: the soil greener the more grows on it.
+Flora::Soil Flora::soil(const flora::Site &site)
+{
+	const flora::Strategy s = flora::strategy(site);
+	const double sand = real(site.sand), clay = real(site.clay), rich = real(site.fertility);
+	const double cover = std::clamp(real(s.vigour) * 1.6, 0.0, 1.0), water = real(s.water);
+	const double soil[3] = { 92 + 110 * sand + 40 * clay - 40 * rich, 74 + 95 * sand - 30 * rich, 56 + 60 * sand - 25 * clay - 25 * rich };
+	const double grass[3] = { 150 - 70 * water, 150 - 10 * water, 80 - 20 * water };
+	Soil out{};
+	for (int i = 0; i < 3; i++) {
+		out.soil = out.soil << 8 | (u32)std::clamp(soil[i], 0.0, 255.0);
+		out.top = out.top << 8 | (u32)std::clamp(soil[i] + (grass[i] - soil[i]) * cover, 0.0, 255.0);
+	}
+	return out;
 }
 
 // The site's ground, flat: its soil's colour, greener the more grows on it.
 Scene::Ground Flora::ground() const
 {
-	const flora::Strategy s = flora::strategy(m_site);
-	const double sand = real(m_site.sand), clay = real(m_site.clay), rich = real(m_site.fertility);
-	const double cover = std::clamp(real(s.vigour) * 1.6, 0.0, 1.0), water = real(s.water);
-	const double soil[3] = { 92 + 110 * sand + 40 * clay - 40 * rich, 74 + 95 * sand - 30 * rich, 56 + 60 * sand - 25 * clay - 25 * rich };
-	const double grass[3] = { 150 - 70 * water, 150 - 10 * water, 80 - 20 * water };
+	const Soil soil = Flora::soil(m_site);
 	Scene::Ground g;
 	g.version = m_version;
 	g.width = g.depth = 2 * GROUND + 1;
@@ -291,8 +306,8 @@ Scene::Ground Flora::ground() const
 			h = (h ^ (h >> 15)) * 0x2c1b3c6du;
 			const double shade = 0.94 + ((h >> 8) & 255) / 255.0 * 0.12;
 			u32 c = 0;
-			for (int i = 0; i < 3; i++)
-				c = (c << 8) | (u32)std::clamp((soil[i] + (grass[i] - soil[i]) * cover) * shade, 0.0, 255.0);
+			for (int i = 2; i >= 0; i--)
+				c = (c << 8) | (u32)std::clamp(((soil.top >> (8 * i)) & 255) * shade, 0.0, 255.0);
 			g.colours.push_back(c);
 		}
 	return g;

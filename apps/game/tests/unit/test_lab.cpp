@@ -80,8 +80,8 @@ void TestLab::testSetAndRefuse()
 	EXCEPTION_CHECK(shell::Refused, knobs->set("water.river_to", "100")); // past its max
 	UASSERT(knobs->shown()->water.river_to == toFix(8)); // refused: nothing changed
 	// the world made of it is kept apart from the shipped one's
-	const terragen::WorldCode tuned = terragen::WorldCode::decode("TF27.dGVycmE", knobs->shown());
-	UASSERT(tuned.key() != "TF27.dGVycmE");
+	const terragen::WorldCode tuned = terragen::WorldCode::decode("TF28.dGVycmE", knobs->shown());
+	UASSERT(tuned.key() != "TF28.dGVycmE");
 }
 
 void TestLab::testFlipAndReset()

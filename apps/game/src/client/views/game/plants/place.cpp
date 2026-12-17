@@ -22,19 +22,20 @@ const float UNDER[][2] = { { 0.5f, 0.5f }, { 0.35f, 0.35f }, { 0.65f, 0.35f }, {
 
 } // namespace
 
-std::vector<Standing> Place::block(v3s16 bp, const std::vector<std::pair<v3s16, sprig::Sprig>> &plants, const blocks::Around &around) const
+std::vector<Standing> Place::block(v3s16 bp, const std::vector<Rooted> &plants, const blocks::Around &around) const
 {
 	std::vector<Standing> out;
 	out.reserve(plants.size());
-	for (const auto &[rel, s] : plants) {
-		const v3s16 foot = bp * MAP_BLOCKSIZE + rel;
+	for (const Rooted &r : plants) {
+		const sprig::Sprig &s = r.sprig;
+		const v3s16 foot = bp * MAP_BLOCKSIZE + r.rel;
 		// its node in its block's mesh coordinates: an atlas's (on the planet), or the block's own
 		const std::optional<core::matrix4> node = frame(bp, foot);
 		if (!node)
 			continue;
 		// (a tree's crown stands on its levelled node's face; a small plant on the ground as it's drawn)
 		const float floor = s.crown() ? 0 : floorOf(around, foot, s);
-		out.push_back(Standing{ bp, foot, s, lightOf(around, foot, s.crown() ? CROWN_UP : 1), *node * standing(s, floor), floor });
+		out.push_back(Standing{ bp, foot, s, lightOf(around, foot, s.crown() ? CROWN_UP : 1), *node * standing(s, floor), floor, r.picked });
 	}
 	return out;
 }
