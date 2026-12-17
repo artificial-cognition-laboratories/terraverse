@@ -92,7 +92,7 @@ Our folders in `apps/game/src/`:
 | Folder | Owns |
 |---|---|
 | `client/app/shell/` | The web UI host: embedded Chromium (its own pages on `shell://`), bridge, screens, state stream, wiki scenes |
-| `library/universe/worlds/gen/terra/terragen` | The world model: a pure, fixed-point function of the world code, no engine deps. In layers, each seeing only those under it (checked by the build): `base/`, `spec/` (what a code says), `planet/` (made once per code and kept: the grid), `land/` (each place, on demand), `out/` (the atlas, each body as a world); `world.h` is the door |
+| `library/universe/worlds/gen/terra/terragen` | The world model: a pure, fixed-point function of the world code, no engine deps. In layers, each seeing only those under it (checked by the build): `base/`, `spec/` (what a code says), `planet/` (made once per code and kept: the grid), `land/` (each place, on demand), `out/` (the atlas, each body as a world), under `src/`; `terragen.h` is the door |
 | `library/universe/space/system` | A planetary system: the star, each body's card, orbits, the calendar, the sun. Takes a code's share as a `SystemSeed` (`WorldCode::system()`) |
 | `library/platform/fixed` | The fixed-point numbers everything that decides a world is worked in |
 | `mapgen/mapgen_terra.*`, `mapgen/terra_*` | The `terra` generator: blocks from terragen |
@@ -111,7 +111,7 @@ Our folders in `apps/game/src/`:
 | `library/platform/error` | Structured errors: `err::fail`/`make`/`wrap`, `err::Result`, an entry from an area's `errors.json` (`bun gen:errors`); every library may use it |
 | `piece/`, `workshop/` | Machines: parts and joints, compiled into physics |
 | `orbit/` | Flight under a planet's gravity and air |
-| `fluid/`, `weather/` | Atmosphere layer on a sphere, and live weather |
+| `library/universe/worlds/sim/fluid`, `weather/` | Atmosphere layer on a sphere, and live weather |
 | `shared/platform/online/` | STUN, hole punching, UPnP, the relay's client side (`online_relay_only` tests it), the gate (tickets, a run's secret), joining, `terra://` refs |
 | `client/body`, `figure`, `liquids`, `shallow.h` | Our client parts: the player's body and fine water |
 | `sidecar/` | TypeScript mods: spawns `terra runtime`, a window each step, answers its calls |
@@ -530,10 +530,33 @@ candidate (its `Ground` is already an `Opts` of dependencies).
 Only `src/` includes `render/`. Inside `universe/worlds`, `gen/` is a pure function of the world code
 (fixed point, pinned by goldens) and never includes `sim/`; `sim/` is state over time and may read `gen/`.
 
-A library's layout, adopted as each is worked on: `CMakeLists.txt`, a `README.md` (≤400 lines), the door
-header at its top, `errors.json` and `tuning.json` beside it, `src/` private, `tests/`. Only the door is
-included from outside, and what crosses it is plain data and the library's root built from `Opts`, never
-engine types.
+**A library's top level is the standard; everything under `src/` is its own.** Every library has
+the same top, so its tests, errors, tuning and tools work the same way in each:
+
+```
+terragen/
+  CMakeLists.txt     its own target (add_library) and library_boundary()
+  README.md          ≤400 lines: what it is, its door, its threads, what's owed. Blank until an agent works on it
+  terragen.h         the door: named for the library, the only header included from outside
+  errors.json        its failures (bun gen:errors → errors.gen.h beside it, and the TypeScript)
+  tuning.json        its knobs (bun gen:tuning → tuning.gen.h beside it)
+  src/               private: laid out as the library needs
+  tests/             doctest, registered with library_test(); slow cases in test_suite("slow")
+  tools/  lab/       optional: standalone tools, its lab's files (candidates.json)
+```
+
+Nothing else sits at the top. `errors.json`, `tuning.json`, `tools/` and `lab/` only when it has them.
+
+**Inside `src/`, the ladder.** The library is a module, its door the orchestrator's header; under
+it, leaves and bags as the standard says. A big library is a module of modules: each a folder in
+`src/` with its own door, in layers that see only those beneath (terragen's `base/`, `spec/`,
+`planet/`, `land/`, `out/`, held by `library_boundary()`). A folder in `src/` is never included
+from outside the library.
+
+**The door.** What crosses it is plain data (structs of values) and the library's root, built from
+`Opts`, as a boot root when building it can fail (`static err::Result<X> boot(Opts)`). Never an
+engine type: the adapter in `src/` (`apps/game/src`) turns engine things into the library's and
+back. A library whose door would be very large is two libraries.
 
 Splits owed: faunagen (genes and plan are gen; `voxel/` is render), floragen's `derive/` (mesh, shade and
 paint are render), and physics into separate rigid, vehicles and flight libraries. `library_boundary()`

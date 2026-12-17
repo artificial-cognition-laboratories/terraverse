@@ -14,7 +14,7 @@
 #include "src/server/app/server.h"
 #include "src/server/world/load/emerge.h"
 #include "src/server/world/generate/mapgen.h"
-#include "library/universe/space/orbit/flight.h"
+#include "library/universe/space/orbit/orbit.h"
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/server/players/player_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"

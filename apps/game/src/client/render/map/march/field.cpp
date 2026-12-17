@@ -6,7 +6,7 @@
 #include "src/client/render/map/mesh/coarsen.h"
 #include "src/client/render/textures/tile.h"
 #include "src/server/world/run/ground/ground.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "library/platform/trace/trace.h"
 #include <algorithm>
 

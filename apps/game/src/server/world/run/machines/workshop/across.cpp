@@ -3,7 +3,7 @@
 
 #include "src/server/world/run/machines/workshop/across.h"
 
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 
 namespace workshop {
 

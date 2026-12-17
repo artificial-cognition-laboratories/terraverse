@@ -5,11 +5,11 @@
 include(LibraryBoundary)
 
 add_library(movement STATIC
-	${CMAKE_CURRENT_SOURCE_DIR}/actor.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/limbs.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/mover.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/reach.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/walk.cpp)
+	${CMAKE_CURRENT_SOURCE_DIR}/src/actor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/limbs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/mover.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/reach.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/walk.cpp)
 target_include_directories(movement PUBLIC "${GAME_DIR}")
 target_include_directories(movement SYSTEM PUBLIC $<TARGET_PROPERTY:IrrlichtMt::IrrlichtMt,INTERFACE_INCLUDE_DIRECTORIES>)
 target_link_libraries(movement PUBLIC figure)

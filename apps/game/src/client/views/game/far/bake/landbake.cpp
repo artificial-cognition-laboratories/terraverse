@@ -3,8 +3,7 @@
 
 #include "src/client/views/game/far/bake/landbake.h"
 #include "src/shared/base/exceptions.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
-#include "library/universe/worlds/gen/terra/terragen/src/planet/grid/grid.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <cmath>
 #include <map>
 

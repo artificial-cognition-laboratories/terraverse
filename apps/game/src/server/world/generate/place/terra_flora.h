@@ -5,7 +5,7 @@
 
 #include "library/platform/base/irrlichttypes.h"
 #include "src/shared/map/block/mapnode.h"
-#include "library/universe/worlds/gen/flora/floragen/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "library/universe/worlds/sim/flora/sprig/sprig.h"
 #include "src/server/world/generate/place/terra_standing.h"
 #include "library/universe/form/shape/shape.h"

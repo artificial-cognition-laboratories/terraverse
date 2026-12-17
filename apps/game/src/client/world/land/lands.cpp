@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/land/lands.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/shared/platform/system/log.h"
 #include "src/shared/base/printing.h"
 #include <utility>

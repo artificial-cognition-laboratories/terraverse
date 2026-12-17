@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/physics/rigid/world.h"
+#include "library/universe/physics/physics.h"
 
 namespace planet {
 class Atlas;

@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
-#include "library/universe/space/system/body.h"
+#include "library/universe/space/system/system.h"
 
 namespace terragen {
 

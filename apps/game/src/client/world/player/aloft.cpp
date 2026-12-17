@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/player/aloft.h"
-#include "library/universe/entities/movement/walk.h"
+#include "library/universe/entities/movement/movement.h"
 #include "library/platform/trace/trace.h"
 #include <algorithm>
 #include <chrono>

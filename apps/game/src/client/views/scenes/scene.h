@@ -4,12 +4,12 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes_bloated.h"
-#include "library/universe/entities/figure/skeleton.h"
-#include "library/universe/physics/rigid/world.h"
+#include "library/universe/entities/figure/figure.h"
+#include "library/universe/physics/physics.h"
 #include "src/client/world/sim/fine/finepowder.h"
 #include "src/client/world/sim/fine/finewater.h"
 #include "src/client/world/sim/fine/plume.h"
-#include "library/universe/matter/sandbox/stage.h"
+#include "library/universe/matter/sandbox/sandbox.h"
 #include "src/client/views/scenes/quads.h"
 #include <IEventReceiver.h>
 #include <S3DVertex.h>

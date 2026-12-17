@@ -3,8 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/render/space/air/optics.h"
-#include "library/render/space/air/tables.h"
+#include "library/render/space/air/air.h"
 #include "library/universe/space/system/system.h"
 #include <cmath>
 #include <string>

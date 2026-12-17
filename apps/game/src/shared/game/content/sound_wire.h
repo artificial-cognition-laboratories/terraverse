@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/render/sound/catalogue.h"
+#include "library/render/sound/sound.h"
 #include <iosfwd>
 #include <optional>
 

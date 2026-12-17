@@ -11,8 +11,7 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/server/world/load/universe.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/atlas.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/shared/util/text/string.h"
 #include <algorithm>
 #include <ctime>

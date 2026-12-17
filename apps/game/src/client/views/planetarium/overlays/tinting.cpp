@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/planetarium/overlays/tinting.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <thread>
 
 namespace planetarium {

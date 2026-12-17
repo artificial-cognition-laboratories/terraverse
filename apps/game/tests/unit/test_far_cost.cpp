@@ -8,8 +8,7 @@
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/tiles/tiling.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/stages.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/shared/platform/system/filesys.h"
 #include <algorithm>
 #include <cmath>

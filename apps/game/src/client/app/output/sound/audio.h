@@ -4,8 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
-#include "library/render/sound/catalogue.h"
-#include "library/render/sound/pick.h"
+#include "library/render/sound/sound.h"
 #include "src/client/app/output/sound/bank.h"
 #include "src/client/app/output/sound/device.h"
 #include "src/client/app/output/sound/reverb.h"

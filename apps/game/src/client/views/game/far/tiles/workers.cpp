@@ -10,8 +10,7 @@
 #include "src/shared/platform/system/profiler.h"
 #include "src/shared/base/exceptions.h"
 #include "library/platform/trace/trace.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/shared/base/constants.h"
 #include <algorithm>
 #include <array>

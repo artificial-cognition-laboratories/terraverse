@@ -16,7 +16,7 @@
 #include "src/server/world/state/objects/entity_sao.h"
 #include "src/shared/map/map.h"
 #include "src/shared/game/content/nodedef.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/server/players/player_sao.h"
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/server/app/server.h"

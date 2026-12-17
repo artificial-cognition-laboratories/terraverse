@@ -3,7 +3,7 @@
 
 #include "src/client/app/shell/lab/floragen/grower.h"
 #include "src/client/views/scenes/kinds/flora.h"
-#include "library/universe/worlds/gen/flora/floragen/derive/paint.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/client/app/shell/lab/floragen/ground.h"
 #include <algorithm>
 #include <iterator>

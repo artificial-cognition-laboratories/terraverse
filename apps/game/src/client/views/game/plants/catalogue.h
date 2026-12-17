@@ -7,9 +7,7 @@
 #include "src/client/render/map/mesh/near_held.h"
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/client/views/game/shadows/layer.h"
-#include "library/universe/worlds/gen/flora/floragen/forest/forests.h"
-#include "library/universe/worlds/gen/flora/floragen/derive/mesh.h"
-#include "library/universe/worlds/gen/flora/floragen/derive/bones.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <SMesh.h>
 #include <condition_variable>
 #include <deque>

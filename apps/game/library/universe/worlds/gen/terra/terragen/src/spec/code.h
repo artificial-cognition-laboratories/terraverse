@@ -4,8 +4,8 @@
 #pragma once
 
 #include "library/platform/fixed/fixed.h"
-#include "library/universe/space/system/star.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/tuning.gen.h"
+#include "library/universe/space/system/system.h"
+#include "library/universe/worlds/gen/terra/terragen/tuning.gen.h"
 #include <array>
 #include <optional>
 #include <string>
@@ -129,7 +129,7 @@ struct WorldCode
 	// this build's tuning makes of it, so what's kept of a world is kept by key().
 	std::shared_ptr<const tuning::Tuning> tuning = shippedTuning();
 
-	// fails with one of src/spec/errors.json (or the system's, library/universe/space/system/errors.json)
+	// fails with one of its errors.json (or the system's, library/universe/space/system/errors.json)
 	static WorldCode decode(const std::string &code, std::shared_ptr<const tuning::Tuning> tuning = shippedTuning());
 	// What a world made of this is kept by: its text, and its tuning's hash
 	// when that isn't what the build ships (so a shipped world's key never changes).

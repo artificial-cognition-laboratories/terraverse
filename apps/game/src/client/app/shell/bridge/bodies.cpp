@@ -3,10 +3,8 @@
 
 #include "src/shared/game/species/species.h"
 #include "library/platform/error/error.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/errors.gen.h"
 #include "src/client/app/shell/bridge/bodies.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "library/universe/space/system/system.h"
 #include "src/server/world/generate/mapgen.h"
 #include "src/shared/platform/settings/settings.h"

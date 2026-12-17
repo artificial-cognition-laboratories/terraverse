@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/worlds/gen/flora/floragen/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <json/json.h>
 #include <cstdint>
 

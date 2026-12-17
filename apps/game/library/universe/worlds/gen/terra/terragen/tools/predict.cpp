@@ -9,8 +9,7 @@
 // Places: a grid of latitudes and longitudes, plus river channels, lake
 // centres and volcanoes. The probe reports each node's own place
 // (core.terra.place), and that's what's predicted: exactly the same place.
-#include "library/universe/space/system/calendar.h"
-#include "library/universe/space/system/sun.h"
+#include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/src/planet/shape/geology.h"
 #include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include "library/universe/worlds/gen/terra/terragen/src/base/sphere.h"

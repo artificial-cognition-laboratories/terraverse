@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/library/check.h"
-#include "library/render/sound/voice.h"
+#include "library/render/sound/src/voice.h"
 
 using namespace sound;
 

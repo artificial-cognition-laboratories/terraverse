@@ -10,7 +10,7 @@
 
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapnode.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <atomic>
 #include <functional>
 #include <memory>

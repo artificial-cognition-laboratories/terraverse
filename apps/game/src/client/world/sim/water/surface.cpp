@@ -6,8 +6,8 @@
 #include "src/client/views/game/far/land/terrain.h"
 #include "library/universe/matter/fill/fill.h"
 #include "library/platform/trace/trace.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/shared/map/block/mapblock.h"
 #include <algorithm>
 #include <cmath>

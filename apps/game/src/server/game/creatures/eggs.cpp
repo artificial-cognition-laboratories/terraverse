@@ -8,7 +8,7 @@
 #include "src/server/world/state/objects/entity_sao.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/game/items/itemdef.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <json/json.h>
 #include <algorithm>
 #include <cstdio>

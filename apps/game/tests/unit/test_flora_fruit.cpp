@@ -3,9 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/universe/worlds/gen/flora/floragen/flora.h"
-#include "library/universe/worlds/gen/flora/floragen/fruit/fruit.h"
-#include "library/universe/worlds/gen/flora/floragen/derive/fruits.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/shared/game/picked/picked.h"
 #include <stdexcept>
 

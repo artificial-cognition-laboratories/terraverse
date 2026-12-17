@@ -468,7 +468,7 @@ file(GLOB_RECURSE far_tile_SRCS
 	"${GAME_DIR}/library/universe/worlds/gen/terra/terragen/src/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/terra/terragen/src/*.h"
 	"${GAME_DIR}/library/platform/fixed/*" "${GAME_DIR}/library/universe/space/system/*"
 	"${GAME_DIR}/src/server/world/generate/place/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/place/terra_*.h" "${GAME_DIR}/src/server/world/generate/land/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/land/terra_*.h"
-	"${GAME_DIR}/src/server/world/generate/land/atlas_land.*" "${GAME_DIR}/library/universe/worlds/gen/terra/planet/atlas.*"
+	"${GAME_DIR}/src/server/world/generate/land/atlas_land.*" "${GAME_DIR}/library/universe/worlds/gen/terra/planet/src/atlas.*"
 	"${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*.h" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*/*.h"
 	"${GAME_DIR}/src/client/views/game/far/land/terrain.*" "${GAME_DIR}/src/client/views/game/far/land/stands.*"
 	"${GAME_DIR}/src/client/views/game/far/tiles/tiling.*" "${GAME_DIR}/src/client/views/game/far/tiles/tilecache.*")
@@ -515,7 +515,7 @@ add_subdirectory(${GAME_DIR}/library/universe/physics ${CMAKE_CURRENT_BINARY_DIR
 add_subdirectory(${GAME_DIR}/src/client/views/planetarium ${CMAKE_CURRENT_BINARY_DIR}/planetarium)
 add_subdirectory(${GAME_DIR}/library/universe/matter/matter ${CMAKE_CURRENT_BINARY_DIR}/matter)
 add_subdirectory(${GAME_DIR}/library/platform/trace ${CMAKE_CURRENT_BINARY_DIR}/trace)
-add_subdirectory(${GAME_DIR}/library/universe/physics/fluid ${CMAKE_CURRENT_BINARY_DIR}/fluid)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/fluid ${CMAKE_CURRENT_BINARY_DIR}/fluid)
 add_subdirectory(${GAME_DIR}/library/universe/space/orbit ${CMAKE_CURRENT_BINARY_DIR}/orbit)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/weather ${CMAKE_CURRENT_BINARY_DIR}/weather)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/rivers ${CMAKE_CURRENT_BINARY_DIR}/rivers)
@@ -663,7 +663,6 @@ set(common_SRCS
 	${workshop_SRCS}
 	${physics_SRCS}
 	${matter_SRCS}
-	${trace_SRCS}
 	${fluid_SRCS}
 	${orbit_SRCS}
 	${weather_SRCS}
@@ -788,6 +787,7 @@ add_dependencies(EngineCommon GenerateVersion)
 target_link_libraries(EngineCommon
 	sha256
 	error
+	trace
 )
 if(USE_OPENSSL)
 	target_link_libraries(EngineCommon OpenSSL::Crypto)
@@ -893,6 +893,7 @@ if(BUILD_CLIENT)
 		fauna
 		sound
 		voxels
+		trace
 		${ZSTD_LIBRARY}
 		${SOUND_LIBRARIES}
 		${SQLITE3_LIBRARY}
@@ -1016,6 +1017,7 @@ if(BUILD_SERVER)
 		fauna
 		sound
 		voxels
+		trace
 		${ZLIB_LIBRARIES}
 		${ZSTD_LIBRARY}
 		${SQLITE3_LIBRARY}

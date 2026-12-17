@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/entities/figure/skeleton.h"
+#include "library/universe/entities/figure/figure.h"
 #include <IEventReceiver.h>
 #include <rect.h>
 

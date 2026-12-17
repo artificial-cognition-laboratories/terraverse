@@ -2,9 +2,8 @@
 // Runs the same pure code the game does (physics/pose, reach, skeleton); only the driving here
 // is a script, standing in for client/body. Each move: side and three-quarter, frame by frame.
 //   bun pose-sheet <out-dir>
-#include "library/universe/entities/movement/reach.h"
-#include "library/universe/entities/movement/walk.h"
-#include "library/universe/entities/figure/skeleton.h"
+#include "library/universe/entities/movement/movement.h"
+#include "library/universe/entities/figure/src/skeleton.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

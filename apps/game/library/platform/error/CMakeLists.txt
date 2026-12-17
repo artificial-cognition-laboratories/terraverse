@@ -3,9 +3,9 @@
 # (library_boundary allows library/platform/error/ to all); it sees nothing of ours but itself.
 include(LibraryBoundary)
 add_library(error STATIC
-	${CMAKE_CURRENT_SOURCE_DIR}/error.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/frames.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/json.cpp)
+	${CMAKE_CURRENT_SOURCE_DIR}/src/error.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/frames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/json.cpp)
 target_include_directories(error PUBLIC "${GAME_DIR}")
 target_include_directories(error SYSTEM PUBLIC "${GAME_DIR}/library/vendors/expected" ${JSON_INCLUDE_DIR})
 target_link_libraries(error PUBLIC ${JSON_LIBRARY})

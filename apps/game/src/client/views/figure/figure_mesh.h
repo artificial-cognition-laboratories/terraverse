@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/entities/figure/skeleton.h"
+#include "library/universe/entities/figure/figure.h"
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include <S3DVertex.h>
 #include <matrix4.h>

@@ -6,7 +6,7 @@
 // mod's, named by its lineage. Run by apps/game/scripts/bake/flora-starter.sh:
 //   starter <candidates.json> <species.json>
 
-#include "library/universe/worlds/gen/flora/floragen/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/src/flora.h"
 #include "src/shared/game/species/species.h"
 #include <fstream>
 #include <iostream>

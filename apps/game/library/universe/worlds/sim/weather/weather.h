@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "library/universe/physics/fluid/fluid.h"
+#include "library/universe/worlds/sim/fluid/fluid.h"
 #include "library/universe/matter/matter/matter.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <functional>
 #include <memory>
 #include <string>

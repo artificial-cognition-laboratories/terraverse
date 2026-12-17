@@ -67,7 +67,10 @@ set(terragen_SRCS
 set(terragen_sampling memory.cpp stages.cpp streams.cpp streams_coarse.cpp streams_grow.cpp streams_regions.cpp streams_kept.cpp streams_tiles.cpp amplify_field.cpp lattice.cpp warp.cpp river_line.cpp soil.cpp vegetation.cpp preview.cpp atlas.cpp progress.cpp)
 # (with fixed and the system model: what a code decides goes through them too)
 file(GLOB_RECURSE terragen_headers "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h" "${GAME_DIR}/library/platform/fixed/*.h" "${GAME_DIR}/library/universe/space/system/*.h")
-file(GLOB terragen_below "${GAME_DIR}/library/platform/fixed/*.cpp" "${GAME_DIR}/library/universe/space/system/*.cpp")
+# (and its generated headers, beside their JSON at the top)
+file(GLOB terragen_generated "${CMAKE_CURRENT_SOURCE_DIR}/*.gen.h")
+list(APPEND terragen_headers ${terragen_generated})
+file(GLOB_RECURSE terragen_below "${GAME_DIR}/library/platform/fixed/*.cpp" "${GAME_DIR}/library/universe/space/system/*.cpp")
 set(terragen_grid_SRCS ${terragen_headers} ${terragen_below})
 foreach(src ${terragen_SRCS})
 	get_filename_component(name ${src} NAME)
@@ -98,6 +101,7 @@ add_custom_command(
 # And of all terragen: what a world model's kept river levels and atlas
 # layouts are named by (anything outside it may change and keep them)
 file(GLOB_RECURSE terragen_all_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h" ${terragen_below} "${GAME_DIR}/library/platform/fixed/*.h" "${GAME_DIR}/library/universe/space/system/*.h")
+list(APPEND terragen_all_SRCS ${terragen_generated})
 list(SORT terragen_all_SRCS)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/terragen_sources.txt" "${terragen_all_SRCS}")
 add_custom_command(
@@ -131,7 +135,8 @@ set(terragen_src "library/universe/worlds/gen/terra/terragen/src")
 library_boundary(terragen NAME terragen_base DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/base"
 	ALLOW "${terragen_src}/base/" "library/platform/fixed/")
 library_boundary(terragen NAME terragen_spec DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/spec"
-	ALLOW "${terragen_src}/base/" "${terragen_src}/spec/" "library/platform/fixed/" "library/universe/space/system/" "library/platform/tune/")
+	ALLOW "${terragen_src}/base/" "${terragen_src}/spec/" "library/platform/fixed/" "library/universe/space/system/" "library/platform/tune/"
+		"library/universe/worlds/gen/terra/terragen/errors.gen.h" "library/universe/worlds/gen/terra/terragen/tuning.gen.h")
 library_boundary(terragen NAME terragen_planet DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/planet"
 	ALLOW "${terragen_src}/base/" "${terragen_src}/spec/" "${terragen_src}/planet/" "library/platform/fixed/" "library/universe/space/system/")
 

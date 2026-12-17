@@ -3,11 +3,11 @@
 // Copyright (C) 2010-2024 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "src/server/world/state/servermap.h"
-#include "library/platform/trace/owned.h"
+#include "library/platform/trace/trace.h"
 #include "src/server/game/interact.h"
 #include "src/shared/base/config.h" // USE_SHELL
 #include "src/server/world/load/database/database-planet.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/shared/game/objects/staticobject.h"
 
 #include "src/shared/map/map.h"

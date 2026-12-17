@@ -7,12 +7,12 @@
 #include "src/shared/base/version.h" // Terraverse
 #include "src/server/app/server.h"
 #include "src/server/game/sound/derive.h"
-#include "library/universe/worlds/gen/terra/rivers/field.h" // Terraverse: rivers::Rise
+#include "library/universe/worlds/gen/terra/rivers/src/field.h" // Terraverse: rivers::Rise
 #include "src/server/app/world_lock.h"
-#include "library/platform/trace/marks.h"
+#include "library/platform/trace/trace.h"
 #include "src/server/world/run/machines/workshop/workshop.h"
-#include "library/universe/space/orbit/field.h"
-#include "library/universe/space/system/planet.h"
+#include "library/universe/space/orbit/orbit.h"
+#include "library/universe/space/system/system.h"
 #include "src/server/game/command_book.h"
 #include "src/server/app/access/access.h"
 #include "src/server/world/state/objects/entity_sao.h"

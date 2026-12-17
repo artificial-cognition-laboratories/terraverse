@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/universe/worlds/gen/terra/terragen/src/out/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <algorithm>
 #include <cmath>
 #include <random>

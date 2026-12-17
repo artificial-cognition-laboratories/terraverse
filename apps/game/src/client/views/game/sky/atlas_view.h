@@ -6,7 +6,7 @@
 #include "library/platform/base/irr_v2d.h"
 #include "library/platform/base/irr_v3d.h"
 #include "library/platform/base/irrlichttypes.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <matrix4.h>
 #include <array>
 #include <optional>

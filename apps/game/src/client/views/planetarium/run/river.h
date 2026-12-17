@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <utility>
 
 namespace planetarium {

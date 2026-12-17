@@ -3,7 +3,7 @@
 //   g++ -std=c++17 -O2 -Iapps/game apps/game/library/universe/worlds/gen/terra/terragen/src/*.cpp apps/game/library/universe/worlds/gen/terra/terragen/src/*/*.cpp apps/game/library/render/space/air/*.cpp apps/game/library/render/space/air/tools/sky.cpp -o sky -lpthread
 //   ./sky <code> <out.png> [real|game]
 // real: the air at its true size. game: its height a tenth of the radius, as the far view has it now.
-#include "library/render/space/air/tables.h"
+#include "library/render/space/air/src/tables.h"
 #include "library/universe/space/system/system.h"
 #include <algorithm>
 #include <chrono>

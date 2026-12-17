@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/matter/sandbox/stage.h"
+#include "library/universe/matter/sandbox/sandbox.h"
 #include <map>
 #include <vector>
 

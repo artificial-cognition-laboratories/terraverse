@@ -1,5 +1,5 @@
 {
-  "_": "The figure's moves (library/universe/entities/figure/catalogue.h): every clip is <role>/<variant>.json beside this, and each role plays its default until the debugger's Body tab makes another active (for the session). Defaults are set here, by hand.",
+  "_": "The figure's moves (library/universe/entities/figure/src/catalogue.h): every clip is <role>/<variant>.json beside this, and each role plays its default until the debugger's Body tab makes another active (for the session). Defaults are set here, by hand.",
   "joints": [
     "Hips",
     "Chest",

@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/universe/matter/matter/block.h"
-#include "library/render/sound/catalogue.h"
+#include "library/universe/matter/matter/matter.h"
+#include "library/render/sound/sound.h"
 #include "src/shared/game/items/itemgroup.h"
 #include <optional>
 

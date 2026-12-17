@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/shared/game/species/species.h"
-#include "library/universe/worlds/gen/flora/floragen/genes/genes.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <cmath>
 #include <cstdio>
 #include <algorithm>

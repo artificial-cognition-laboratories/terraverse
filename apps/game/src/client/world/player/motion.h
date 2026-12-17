@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/entities/figure/catalogue.h"
+#include "library/universe/entities/figure/figure.h"
 #include <memory>
 
 // The figure's moves, read from the game's motion store (assets/motion, staged into its share): the one library a

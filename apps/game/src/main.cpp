@@ -146,13 +146,10 @@ static int g_dedicated_exit = 0;
 static OptionList allowed_options;
 
 #if USE_SHELL
-#include "library/universe/worlds/gen/terra/terragen/src/planet/grid/grid.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <filesystem>
-#include "library/universe/worlds/gen/terra/terragen/src/base/memory.h"
-#include "library/platform/trace/owned.h"
-#include "library/universe/entities/figure/baked.h"
+#include "library/platform/trace/trace.h"
+#include "library/universe/entities/figure/figure.h"
 #include "src/shared/platform/online/local.h"
 // Terraverse: built planet grids kept between runs, named by what they're
 // built from; the river levels and atlas layouts by all terragen's sources
@@ -344,7 +341,7 @@ int main(int argc, char *argv[])
 		planetarium::picture::ship(cmd_args.get("bake-galaxy"));
 		return 0;
 	}
-	// Terraverse: the motion store's JSON, staged, baked into the one file the game reads (library/universe/entities/figure/baked.h)
+	// Terraverse: the motion store's JSON, staged, baked into the one file the game reads (library/universe/entities/figure/src/baked.h)
 	if (cmd_args.exists("bake-motion")) {
 		try {
 			figure::baked::bake(cmd_args.get("bake-motion"));

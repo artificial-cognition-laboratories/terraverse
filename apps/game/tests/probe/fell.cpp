@@ -10,7 +10,7 @@
 #include "src/server/game/fell/fell.h"
 #include "src/server/game/forms/forms.h"
 #include "src/server/game/plant/plant.h"
-#include "library/universe/worlds/gen/flora/floragen/genes/presets.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/server/world/run/machines/workshop/motion.h"
 #include "src/server/world/run/machines/workshop/workshop.h"

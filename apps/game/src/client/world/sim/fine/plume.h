@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes_bloated.h"
-#include "library/universe/matter/sandbox/stage.h"
+#include "library/universe/matter/sandbox/sandbox.h"
 #include <SColor.h>
 #include <vector>
 

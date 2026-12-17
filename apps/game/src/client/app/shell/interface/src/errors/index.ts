@@ -6,10 +6,11 @@ import { fell } from "./fell.gen"
 import { shell } from "./shell.gen"
 import { space } from "./space.gen"
 import { terragen } from "./terragen.gen"
+import { trace } from "./trace.gen"
 import { workshop } from "./workshop.gen"
 
 export type { Entry, ErrorJson, Severity, Source } from "./entry"
-export const CATALOGUES = { error: error, fell: fell, shell: shell, space: space, terragen: terragen, workshop: workshop } as const
+export const CATALOGUES = { error: error, fell: fell, shell: shell, space: space, terragen: terragen, trace: trace, workshop: workshop } as const
 
 type Entries = { [A in keyof typeof CATALOGUES]: (typeof CATALOGUES)[A][keyof (typeof CATALOGUES)[A]] }[keyof typeof CATALOGUES]
 export type Code = Entries["code"]

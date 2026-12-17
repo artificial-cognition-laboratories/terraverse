@@ -3,8 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/universe/worlds/gen/flora/floragen/derive/shade.h"
-#include "library/universe/worlds/gen/flora/floragen/derive/shell.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 
 /*
 	A plant's own shade (flora::mesh::shade, sprints 159, 160): a crown is lit

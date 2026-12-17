@@ -4,7 +4,7 @@
 
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/player/body.h" // Terraverse
-#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 #include "library/universe/matter/fill/fill.h" // Terraverse
 #include "library/universe/form/shape/shape.h" // Terraverse
 #include <cmath>

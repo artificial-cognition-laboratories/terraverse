@@ -6,7 +6,7 @@
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/tiles/tiles.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/client/views/planetarium/globe/air.h"
 #include "src/client/views/planetarium/space/system.h"
 #include "src/client/render/shaders/daylight.h"

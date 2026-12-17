@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes_bloated.h"
-#include "library/universe/entities/fauna/faunagen/fauna.h"
+#include "library/universe/entities/fauna/faunagen/faunagen.h"
 #include <SColor.h>
 #include <functional>
 #include <memory>

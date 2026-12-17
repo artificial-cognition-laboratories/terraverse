@@ -6,8 +6,8 @@
 // global: making one has no side effect.
 #pragma once
 
-#include "library/platform/error/entry.h"
-#include "library/platform/error/frames.h"
+#include "library/platform/error/src/entry.h"
+#include "library/platform/error/src/frames.h"
 
 #include <exception>
 #include <source_location>

@@ -4,7 +4,7 @@
 #include "src/client/views/scenes/kinds/flora.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
-#include "library/universe/worlds/gen/flora/floragen/derive/paint.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include <algorithm>
 #include <array>

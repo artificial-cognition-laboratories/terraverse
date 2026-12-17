@@ -2,5 +2,5 @@
 # their cut nodes' shapes, saved and sent with them; run by the world's
 # matter, drawn by the client's liquid layer.
 set(fill_SRCS
-	${CMAKE_CURRENT_SOURCE_DIR}/fill.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/fill.cpp
 	PARENT_SCOPE)

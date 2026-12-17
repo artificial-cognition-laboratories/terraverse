@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/plants/catalogue.h"
-#include "library/universe/worlds/gen/flora/floragen/bend/bend.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include <SMaterial.h>
 #include <memory>

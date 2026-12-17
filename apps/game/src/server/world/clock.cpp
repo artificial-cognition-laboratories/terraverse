@@ -2,10 +2,10 @@
 #include "src/server/world/terra.h"
 #include "src/server/app/server.h"
 #include "src/server/world/state/environment/serverenvironment.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "library/platform/fixed/fixed.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
-#include "library/universe/space/system/calendar.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
+#include "library/universe/space/system/system.h"
 #include <cmath>
 
 namespace {

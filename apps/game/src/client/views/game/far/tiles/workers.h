@@ -7,7 +7,7 @@
 
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/land/terrain.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <array>
 #include <memory>
 #include <optional>

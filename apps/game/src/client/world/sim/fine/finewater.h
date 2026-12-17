@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/water/liquidlook.h"
-#include "library/universe/matter/sandbox/stage.h"
+#include "library/universe/matter/sandbox/sandbox.h"
 #include <array>
 #include <vector>
 

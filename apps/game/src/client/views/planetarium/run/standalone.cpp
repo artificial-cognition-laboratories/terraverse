@@ -18,8 +18,7 @@
 #include "src/shared/platform/settings/settings.h"
 #include "src/server/world/generate/mapgen.h"
 #include "src/shared/platform/system/porting.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <IVideoDriver.h>
 #include <cmath>
 #include <fstream>

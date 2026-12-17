@@ -6,7 +6,7 @@
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/bridge/worlds.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/preview.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/shared/util/text/base64.h"
 #include <optional>
 

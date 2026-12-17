@@ -4,7 +4,7 @@
 #include "library/universe/worlds/gen/terra/terragen/src/planet/climate/climate.h"
 #include "library/universe/worlds/gen/terra/terragen/src/planet/grid/grid.h"
 #include "library/universe/worlds/gen/terra/terragen/src/planet/grid/plates.h"
-#include "library/universe/space/system/sun.h"
+#include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/src/spec/scale.h"
 #include "library/universe/worlds/gen/terra/terragen/src/spec/map.h"
 #include <algorithm>

@@ -21,12 +21,12 @@
 #include "src/server/world/state/servermap.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/server/world/generate/mapgen.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/shared/game/objects/remoteplayer.h"
 #include "src/server/players/player_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "library/universe/space/system/system.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <json/json.h>
 #include <algorithm>
 #include <cmath>

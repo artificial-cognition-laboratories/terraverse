@@ -4,13 +4,13 @@
 #pragma once
 
 #include "src/client/views/game/far/tiles/tiling.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <optional>
 
 #include "src/server/world/generate/land/atlas_land.h"
 #include "src/server/world/generate/land/terra_column.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
-#include "library/universe/worlds/gen/flora/floragen/forest/forest.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <map>
 #include <memory>
 #include <mutex>

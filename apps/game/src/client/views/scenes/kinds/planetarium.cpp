@@ -11,8 +11,8 @@
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/bridge/loading.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/progress.h"
-#include "library/universe/space/system/body.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
+#include "library/universe/space/system/system.h"
 #include "src/shared/util/text/base64.h"
 #include <IEventReceiver.h>
 #include <IVideoDriver.h>

@@ -3,7 +3,7 @@
 The game's structured errors. Every failure the game can name is an entry in a catalogue, and a call site
 can only fail with an entry: no string codes, no ad-hoc exception types.
 
-- **Catalogues.** One `errors.json` per owning area (`library/universe/worlds/gen/terra/terragen/src/spec/errors.json`,
+- **Catalogues.** One `errors.json` per owning area (`library/universe/worlds/gen/terra/terragen/errors.json`,
   `src/client/app/shell/errors.json`, …), each entry keyed by a SNAKE_CASE key: a stable `code`
   (`TERRA-<AREA>-<NNN>`, never reused or renumbered), a `title` (the headline a person reads), a
   `description` (a sentence or two for someone who's never read the code), a `source` (`player`, `world`,

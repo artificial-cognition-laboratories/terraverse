@@ -6,7 +6,7 @@
 #include "src/client/views/game/far/bake/palette.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/tiles/tiles.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/client/views/planetarium/camera.h"
 #include "src/client/views/planetarium/globe/globe.h"
 #include "src/client/views/planetarium/overlays/hover.h"

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/land/faces.h"
-#include "library/universe/worlds/gen/flora/floragen/derive/paint.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <cmath>
 #include <unordered_map>
 #include <unordered_set>
@@ -20,7 +20,7 @@ constexpr float SHADE = 0.12f; // how much lighter or darker a crown's voxel may
 float shade(const TileKey &key, const PlantVoxel &v);
 
 // How much sky a plant face's corner sees past the plants over it, as flora's shade lights the near view's crowns
-// (library/universe/worlds/gen/flora/floragen/derive/shade.cpp, its tuning): the plants' depth over the cell in front of it, OVER blocks up,
+// (library/universe/worlds/gen/flora/floragen/src/derive/shade.cpp, its tuning): the plants' depth over the cell in front of it, OVER blocks up,
 // in a spread of columns, light lost by e^−THROUGH a block of it, never darker than DARKEST
 constexpr float OVER = 2.0f, THROUGH = 1.2f, DARKEST = 0.35f;
 struct Shade

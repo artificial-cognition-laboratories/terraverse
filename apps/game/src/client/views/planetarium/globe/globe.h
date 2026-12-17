@@ -7,7 +7,7 @@
 #include "src/client/views/game/far/land/terrain.h"
 #include "irr_ptr.h"
 #include "library/platform/base/irrlichttypes_bloated.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <CMeshBuffer.h>
 #include <SMaterial.h>
 #include <memory>

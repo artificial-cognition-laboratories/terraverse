@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/errors.gen.h"
+#include "library/universe/worlds/gen/terra/terragen/errors.gen.h"
 #include "library/platform/error/error.h"
 #include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/src/spec/processes.h"

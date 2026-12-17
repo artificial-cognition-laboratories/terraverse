@@ -5,9 +5,8 @@
 
 #include "library/universe/worlds/gen/terra/terragen/src/out/atlas.h"
 #include "library/universe/worlds/gen/terra/terragen/src/spec/processes.h"
-#include "library/universe/space/system/body.h"
+#include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
-#include "library/universe/space/system/planet.h"
 #include <string>
 #include <vector>
 

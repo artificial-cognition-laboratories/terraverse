@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/worlds/gen/flora/floragen/forest/forest.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/server/world/generate/land/terra_column.h"
 #include <optional>
 #include <vector>

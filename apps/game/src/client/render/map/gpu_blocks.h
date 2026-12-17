@@ -5,7 +5,7 @@
 
 #include "src/shared/util/data/spans.h"
 #include "src/shared/util/math/numeric.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <SMaterial.h>
 #include <array>
 #include <functional>

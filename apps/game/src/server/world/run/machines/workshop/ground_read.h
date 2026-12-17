@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/physics/rigid/world.h"
+#include "library/universe/physics/physics.h"
 
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/shared/map/block/mapnode.h"

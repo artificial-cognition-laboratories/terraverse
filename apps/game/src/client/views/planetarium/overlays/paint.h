@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/tiles/tiling.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <SColor.h>
 #include <memory>
 #include <optional>

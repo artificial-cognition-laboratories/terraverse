@@ -14,8 +14,8 @@
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
 #include "src/client/views/game/far/bake/palette.h"
-#include "library/universe/space/system/planet.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
+#include "library/universe/space/system/system.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <ICameraSceneNode.h>
 #include <ISceneManager.h>
 #include <IVideoDriver.h>

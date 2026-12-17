@@ -8,7 +8,7 @@
 #include "src/client/app/shell/host/memory.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
-#include "library/platform/trace/marks.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/base/version.h"

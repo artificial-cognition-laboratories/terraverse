@@ -74,9 +74,9 @@ struct SkyboxParams;
 struct SoundSpec;
 struct StarParams;
 struct ServerTerra; // Terraverse
-#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
-#include "library/universe/worlds/gen/terra/planet/pager.h" // Terraverse
-#include "library/universe/space/orbit/flight.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/src/pager.h" // Terraverse
+#include "library/universe/space/orbit/src/flight.h" // Terraverse
 #include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h" // Terraverse
 namespace rivers { struct Rise; } // Terraverse
 struct SunParams;

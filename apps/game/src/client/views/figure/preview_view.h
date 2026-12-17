@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/entities/figure/preview.h"
+#include "library/universe/entities/figure/figure.h"
 #include <memory>
 #include <optional>
 #include <rect.h>

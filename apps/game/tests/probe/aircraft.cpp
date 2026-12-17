@@ -4,7 +4,7 @@
 // flying speed, climbed away wings level; then rolled each way, pitched, and stalled.
 #include "tests/probe/probe.h"
 
-#include "library/universe/physics/rigid/world.h"
+#include "library/universe/physics/physics.h"
 #include "src/server/app/server.h"
 #include "src/server/world/run/machines/piece/frame.h"
 #include "src/server/world/run/machines/workshop/workshop.h"

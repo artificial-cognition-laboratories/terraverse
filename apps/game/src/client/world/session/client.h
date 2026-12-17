@@ -20,7 +20,7 @@
 #include "src/shared/util/math/numeric.h"
 #include "src/shared/util/text/string.h" // StringMap
 #include "src/client/views/game/far/land/terrain.h" // Terraverse: far::Horizon
-#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 
 #include <map>
 #include <deque>

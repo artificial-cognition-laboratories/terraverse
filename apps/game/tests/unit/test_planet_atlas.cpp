@@ -3,8 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
-#include "library/universe/worlds/gen/terra/planet/pager.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <algorithm>
 #include <cmath>
 #include <random>

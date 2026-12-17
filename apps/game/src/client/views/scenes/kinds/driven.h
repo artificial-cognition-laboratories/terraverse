@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "library/universe/entities/movement/actor.h"
-#include "library/universe/physics/rigid/world.h"
+#include "library/universe/entities/movement/movement.h"
+#include "library/universe/physics/physics.h"
 #include <memory>
 #include <string>
 #include <vector>

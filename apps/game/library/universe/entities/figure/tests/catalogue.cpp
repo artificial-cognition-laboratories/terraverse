@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/library/check.h"
-#include "library/universe/entities/figure/baked.h"
-#include "library/universe/entities/figure/catalogue.h"
-#include "library/universe/entities/figure/motion.h"
-#include "library/universe/entities/figure/skeleton.h"
-#include "library/universe/entities/figure/preview.h"
+#include "library/universe/entities/figure/src/baked.h"
+#include "library/universe/entities/figure/src/catalogue.h"
+#include "library/universe/entities/figure/src/motion.h"
+#include "library/universe/entities/figure/src/skeleton.h"
+#include "library/universe/entities/figure/src/preview.h"
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>

@@ -6,7 +6,6 @@
 #include "src/client/app/shell/host/console.h"
 #include "src/client/app/shell/host/memory.h"
 #include "src/client/app/shell/host/process.h"
-#include "library/platform/trace/marks.h"
 #include "library/platform/trace/trace.h"
 #include "src/shared/platform/system/log.h"
 #include <chrono>

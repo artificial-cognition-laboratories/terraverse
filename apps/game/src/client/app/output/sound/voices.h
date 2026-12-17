@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
-#include "library/render/sound/voice.h"
+#include "library/render/sound/sound.h"
 #include "src/client/app/output/sound/device.h"
 #include <cstdint>
 #include <vector>

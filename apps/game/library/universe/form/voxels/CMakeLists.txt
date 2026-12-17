@@ -3,7 +3,7 @@
 # and the client draws its faces in the hand. Pure: it sees only itself and library/base.
 include(LibraryBoundary)
 
-add_library(voxels STATIC ${CMAKE_CURRENT_SOURCE_DIR}/voxels.cpp)
+add_library(voxels STATIC ${CMAKE_CURRENT_SOURCE_DIR}/src/voxels.cpp)
 target_include_directories(voxels PUBLIC "${GAME_DIR}")
 target_include_directories(voxels SYSTEM PUBLIC $<TARGET_PROPERTY:IrrlichtMt::IrrlichtMt,INTERFACE_INCLUDE_DIRECTORIES>)
 library_boundary(voxels DIR "${CMAKE_CURRENT_SOURCE_DIR}" ALLOW "library/universe/form/voxels/" "library/platform/base/")

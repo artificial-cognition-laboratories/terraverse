@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/entities/fauna/faunagen/fauna.h"
+#include "library/universe/entities/fauna/faunagen/faunagen.h"
 #include <json/json.h>
 #include <cstdint>
 #include <string>

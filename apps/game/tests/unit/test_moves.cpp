@@ -7,7 +7,7 @@
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/porting.h"
 #include "library/universe/matter/matter/matter.h"
-#include "library/universe/matter/sandbox/stage.h"
+#include "library/universe/matter/sandbox/sandbox.h"
 #include "src/client/views/scenes/kinds/course.h"
 #include "src/client/world/sim/fine/finepowder.h"
 #include "src/client/views/game/water/liquidlook.h"

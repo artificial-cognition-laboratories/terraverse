@@ -10,7 +10,7 @@ class CreatureVisual;
 class HeldItem;
 #include "src/client/world/player/step_ease.h"
 #include "src/client/world/objects/pose_buffer.h" // Terraverse
-#include "library/universe/entities/movement/walk.h" // Terraverse: stances
+#include "library/universe/entities/movement/src/walk.h" // Terraverse: stances
 
 #include "library/platform/base/irrlichttypes.h"
 

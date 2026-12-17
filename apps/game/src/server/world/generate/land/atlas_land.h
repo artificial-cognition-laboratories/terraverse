@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/server/world/generate/land/terra_column.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <array>
 #include <memory>
 #include <mutex>

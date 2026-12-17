@@ -16,7 +16,7 @@
 #include "src/shared/base/convert_json.h"
 #include "src/shared/game/objects/hud_element.h"
 #include "src/shared/game/items/inventory.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/world/player/body.h"
 #include <cmath>

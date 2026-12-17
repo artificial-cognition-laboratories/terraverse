@@ -3,12 +3,12 @@
 # code's share as a SystemSeed (terragen's WorldCode::system()); knows no land.
 include(LibraryBoundary)
 add_library(space_system STATIC
-	${CMAKE_CURRENT_SOURCE_DIR}/body.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/calendar.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/planet.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/star.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/sun.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/system.cpp)
+	${CMAKE_CURRENT_SOURCE_DIR}/src/body.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/calendar.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/planet.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/star.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/sun.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/system.cpp)
 target_include_directories(space_system PUBLIC "${GAME_DIR}")
 target_link_libraries(space_system PUBLIC fixed error)
 library_boundary(space_system DIR "${CMAKE_CURRENT_SOURCE_DIR}" ALLOW "library/universe/space/system/" "library/platform/fixed/")

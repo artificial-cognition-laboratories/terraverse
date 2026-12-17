@@ -9,7 +9,7 @@
 #include "src/client/render/map/mesh/coarsen.h"
 #include "src/client/render/map/mesh/spots.h" // Terraverse
 
-#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 #include "src/server/world/run/ground/ground.h" // Terraverse
 #include "src/shared/base/exceptions.h"
 #include "src/shared/util/data/basic_macros.h"

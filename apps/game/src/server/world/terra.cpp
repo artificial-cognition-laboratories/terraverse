@@ -6,11 +6,8 @@
 #include "src/server/app/server.h"
 #include "src/server/world/terra.h"
 #include "src/server/world/state/environment/serverenvironment.h"
-#include "library/universe/space/system/calendar.h"
-#include "library/universe/worlds/gen/terra/terragen/src/planet/shape/geology.h"
-#include "library/universe/space/system/sun.h"
 #include "library/universe/space/system/system.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/server/world/generate/mapgen_terra.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/shared/game/content/nodedef.h"
@@ -21,8 +18,6 @@
 #include "src/shared/map/block/mapblock.h"
 #include "library/universe/matter/fill/fill.h"
 #include "src/shared/platform/system/log.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/sphere.h"
-#include "library/universe/worlds/gen/terra/terragen/src/planet/grid/grid.h"
 #include <cstdio>
 #include <stdexcept>
 #include <sstream>

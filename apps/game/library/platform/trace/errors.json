@@ -1,0 +1,10 @@
+{
+	"namespace": "trace",
+	"REPORT_NOT_WRITTEN": {
+		"code": "TERRA-TRACE-001",
+		"title": "The performance report couldn't be saved",
+		"description": "The session's performance report is written to disk as it runs, so a crash still leaves one. This time the file couldn't be written; the game carries on, but the report for this session may be missing or old.",
+		"source": "file",
+		"severity": "degraded"
+	}
+}

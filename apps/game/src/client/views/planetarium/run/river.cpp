@@ -3,7 +3,7 @@
 
 #include "src/client/views/planetarium/run/river.h"
 #include "src/shared/base/exceptions.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <cmath>
 
 namespace planetarium {

@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/boot/watch.h"
-#include "library/platform/trace/marks.h"
-#include "library/platform/trace/net.h"
 #include "library/platform/trace/trace.h"
 #include "src/shared/platform/network/networkprotocol.h"
 #include "src/shared/platform/system/filesys.h"

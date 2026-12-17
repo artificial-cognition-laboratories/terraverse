@@ -2,5 +2,5 @@
 # its blocks. Kept by map blocks beside their shapes and fills, saved and
 # sent with them; grown and drawn by the client.
 set(sprig_SRCS
-	${CMAKE_CURRENT_SOURCE_DIR}/sprig.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/sprig.cpp
 	PARENT_SCOPE)

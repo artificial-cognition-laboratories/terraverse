@@ -7,7 +7,7 @@
 #include "src/shared/base/constants.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/platform/system/log.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <IVideoDriver.h>
 #include <algorithm>
 #include <cstring>

@@ -5,7 +5,7 @@
 
 #include "library/platform/fixed/fixed.h"
 #include "library/universe/worlds/gen/terra/terragen/src/base/sphere.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/tuning.gen.h"
+#include "library/universe/worlds/gen/terra/terragen/tuning.gen.h"
 #include <array>
 #include <cstdint>
 #include <vector>

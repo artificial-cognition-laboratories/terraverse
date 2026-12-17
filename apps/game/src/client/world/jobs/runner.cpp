@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/jobs/runner.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "library/platform/trace/trace.h"
 
 namespace jobs {

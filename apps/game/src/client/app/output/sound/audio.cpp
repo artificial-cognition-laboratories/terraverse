@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/output/sound/audio.h"
-#include "library/render/sound/voice.h"
+#include "library/render/sound/sound.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/log.h"
 #include <algorithm>

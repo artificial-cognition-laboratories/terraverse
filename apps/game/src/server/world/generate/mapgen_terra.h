@@ -3,14 +3,12 @@
 
 #pragma once
 
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/server/world/generate/land/atlas_land.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include <optional>
 
 #include "src/server/world/generate/mapgen.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <memory>
 #include <mutex>
 #include <vector>

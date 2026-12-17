@@ -5,7 +5,7 @@
 #include "library/platform/trace/trace.h"
 #include "src/shared/game/objects/collision.h"
 #include <algorithm>
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <cmath>
 #include "library/platform/base/irr_aabb3d.h"
 #include "src/shared/map/block/mapblock.h"

@@ -26,7 +26,7 @@
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/platform/system/profiler.h"
 #include "src/shared/platform/settings/settings.h"
-#include "library/universe/space/system/planet.h"
+#include "library/universe/space/system/system.h"
 #include <ICameraSceneNode.h>
 #include <SViewFrustum.h>
 #include <ISceneManager.h>

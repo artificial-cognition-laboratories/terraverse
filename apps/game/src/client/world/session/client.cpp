@@ -46,9 +46,7 @@
 // Network
 #include "src/client/app/network/clientopcodes.h"
 #include "src/server/app/network/serveropcodes.h"
-#include "library/platform/trace/net.h"
 #include "library/platform/trace/trace.h"
-#include "library/platform/trace/marks.h"
 #include "src/shared/platform/network/connection.h"
 #include "src/shared/platform/network/networkexceptions.h"
 #include "src/shared/platform/network/networkpacket.h"
@@ -1026,7 +1024,7 @@ void Client::ProcessData(NetworkPacket *pkt)
 	// channel, and whether reliably, it sent this kind on.
 	if (command < TOCLIENT_NUM_MSG_TYPES) {
 		const ClientCommandFactory &sent = clientCommandFactoryTable[command];
-		trace::net::message(trace::net::Dir::In, command, sent.channel, sent.reliable, pkt->getSize(), pkt->getRemainingNoCopy());
+		trace::net::message({ .dir = trace::net::Dir::In, .command = command, .channel = sent.channel, .reliable = sent.reliable, .bytes = pkt->getSize(), .head = pkt->getRemainingNoCopy() });
 	}
 
 	m_packetcounter.add(static_cast<u16>(command));
@@ -1078,7 +1076,7 @@ void Client::Send(NetworkPacket* pkt)
 {
 	auto &scf = serverCommandFactoryTable[pkt->getCommand()];
 	FATAL_ERROR_IF(!scf.name, "packet type missing in table");
-	trace::net::message(trace::net::Dir::Out, pkt->getCommand(), scf.channel, scf.reliable, pkt->getSize());
+	trace::net::message({ .dir = trace::net::Dir::Out, .command = pkt->getCommand(), .channel = scf.channel, .reliable = scf.reliable, .bytes = pkt->getSize() });
 	m_con->Send(PEER_ID_SERVER, scf.channel, pkt, scf.reliable);
 }
 

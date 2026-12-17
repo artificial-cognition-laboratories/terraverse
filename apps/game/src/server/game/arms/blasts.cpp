@@ -14,7 +14,7 @@
 #include "src/server/world/run/rules/matter.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/game/arms/blast.h"
-#include "library/universe/matter/sandbox/world.h"
+#include "library/universe/matter/sandbox/sandbox.h"
 #include "src/shared/map/raycast.h"
 #include <cmath>
 

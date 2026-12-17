@@ -7,12 +7,10 @@
 
 #include "src/client/views/game/far/land/terrain.h"
 #include "library/platform/base/irr_v3d.h"
-#include "library/universe/space/orbit/field.h"
-#include "library/universe/entities/movement/mover.h"
-#include "library/universe/entities/figure/pose.h"
-#include "library/universe/entities/movement/reach.h"
-#include "library/universe/entities/movement/walk.h"
-#include "library/universe/physics/rigid/world.h"
+#include "library/universe/space/orbit/orbit.h"
+#include "library/universe/entities/movement/movement.h"
+#include "library/universe/entities/figure/figure.h"
+#include "library/universe/physics/physics.h"
 #include <future>
 #include <map>
 #include <memory>

@@ -14,7 +14,7 @@
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/base/exceptions.h"
 #include "src/shared/game/content/nodedef.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/shared/game/crops/crops.h" // Terraverse
 #include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h" // Terraverse: background()
 #include <algorithm>

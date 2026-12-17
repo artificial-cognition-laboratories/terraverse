@@ -6,8 +6,7 @@
 #pragma once
 
 #include "tests/library/check.h"
-#include "library/universe/space/system/body.h"
-#include "library/universe/space/system/calendar.h"
+#include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/src/planet/climate/climate.h"
 #include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
 #include "library/universe/worlds/gen/terra/terragen/src/planet/shape/drainage.h"
@@ -19,8 +18,6 @@
 #include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
 #include "library/universe/worlds/gen/terra/terragen/src/out/preview.h"
 #include "library/universe/worlds/gen/terra/terragen/src/base/sphere.h"
-#include "library/universe/space/system/sun.h"
-#include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
 #include <algorithm>

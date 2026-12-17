@@ -9,7 +9,7 @@
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/world/player/body.h"
 #include "src/client/world/session/client.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/worlds.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/views/preview/preview.h"

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "library/platform/trace/trace.h"
 #include <condition_variable>
 #include <deque>

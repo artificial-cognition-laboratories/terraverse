@@ -4,11 +4,9 @@
 #include "src/client/app/shell/bridge/system.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "library/universe/space/system/body.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
 #include "library/universe/space/system/system.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <cmath>
 #include <cstring>
 #include <stdexcept>

@@ -7,7 +7,7 @@
 #include "src/client/views/game/sky/clouds.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/client/app/game.h"
-#include "library/platform/trace/marks.h"
+#include "library/platform/trace/trace.h"
 #include <optional>
 #include "src/shared/game/objects/player.h"
 #include "src/shared/platform/system/gettext.h"
@@ -16,7 +16,6 @@
 #include "src/shared/base/exceptions.h"
 #include "src/client/render/fonts/fontengine.h"
 #include "src/client/app/shell/launch/clientlauncher.h"
-#include "library/platform/trace/marks.h"
 #include <optional>
 #include "src/client/world/player/motion.h"
 #include "src/shared/platform/home/home.h"

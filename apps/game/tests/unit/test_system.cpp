@@ -5,7 +5,6 @@
 
 #include "library/universe/space/system/system.h"
 #include "src/client/app/shell/bridge/system.h"
-#include "library/universe/space/system/body.h"
 #include <cmath>
 #include <stdexcept>
 

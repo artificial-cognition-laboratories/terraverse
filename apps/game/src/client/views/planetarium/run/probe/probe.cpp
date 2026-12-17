@@ -20,9 +20,7 @@
 #include "src/shared/platform/system/log.h"
 #include "src/shared/platform/system/porting.h"
 #include "library/platform/trace/trace.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <IVideoDriver.h>
 #include <json/json.h>
 #include <chrono>

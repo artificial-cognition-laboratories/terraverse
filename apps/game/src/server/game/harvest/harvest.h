@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
-#include "library/universe/worlds/gen/flora/floragen/forest/forests.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/shared/game/items/inventory.h"
 #include <json/json.h>
 #include <map>

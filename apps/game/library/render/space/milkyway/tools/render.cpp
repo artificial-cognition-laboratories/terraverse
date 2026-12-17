@@ -1,5 +1,5 @@
 // The sky alone, all of it, to a PPM: for tuning milkyway:: by eye without the game.
-// g++ -std=c++17 -O3 -pthread -Iapps/game apps/game/library/render/space/milkyway/*.cpp apps/game/library/render/space/milkyway/tools/render.cpp -o /tmp/mw && /tmp/mw out.ppm [width] [exposure]
+// g++ -std=c++17 -O3 -pthread -Iapps/game apps/game/library/render/space/milkyway/src/*.cpp apps/game/library/render/space/milkyway/tools/render.cpp -o /tmp/mw && /tmp/mw out.ppm [width] [exposure]
 // The galaxy's middle is at the picture's centre, its plane level: as the all-sky maps have it.
 #include "library/render/space/milkyway/milkyway.h"
 #include <chrono>

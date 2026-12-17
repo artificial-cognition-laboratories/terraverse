@@ -5,7 +5,7 @@
 #include <array>
 
 #include "src/shared/map/voxel/voxelalgorithms.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse
+#include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/map/map.h"

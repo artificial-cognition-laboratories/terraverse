@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
-#include "library/universe/physics/rigid/world.h"
+#include "library/universe/physics/physics.h"
 
 /*
 	Flying by thrust (1 Dec, replacing sprint 59's push that grew the longer it was held): a speed it's set to

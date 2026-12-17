@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/land/terrain.h"
-#include "library/universe/worlds/gen/flora/floragen/graph/part.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <array>
 #include <functional>
 #include <future>

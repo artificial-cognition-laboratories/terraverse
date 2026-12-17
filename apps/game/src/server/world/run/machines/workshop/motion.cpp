@@ -3,7 +3,7 @@
 
 #include "src/server/world/run/machines/workshop/motion.h"
 #include "src/server/world/run/machines/workshop/across.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/server/app/server.h"
 #include "src/server/world/run/machines/workshop/ground_read.h"
 #include "src/server/world/run/machines/workshop/entities.h"
@@ -18,7 +18,6 @@
 #include "src/shared/platform/system/log.h"
 #include "src/shared/map/map.h"
 #include "src/server/world/run/ground/ground.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/game/content/nodedef.h"
 #include "src/shared/game/items/itemdef.h"

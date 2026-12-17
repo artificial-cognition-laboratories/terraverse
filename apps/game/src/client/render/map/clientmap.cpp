@@ -29,8 +29,7 @@
 
 #include <algorithm>
 #include <queue>
-#include "library/platform/trace/owned.h"
-#include "library/platform/trace/trace.h" // TEMP(2026-11-19): the draw list's phases, measured
+#include "library/platform/trace/trace.h"
 
 namespace {
 	// data structure that groups block meshes by material

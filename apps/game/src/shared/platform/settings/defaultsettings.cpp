@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "library/universe/entities/movement/walk.h"
-#include "library/universe/entities/movement/tuning.h"
+#include "library/universe/entities/movement/movement.h"
 #include "src/shared/platform/settings/settings.h"
 #include "src/shared/platform/system/porting.h"
 #include "src/shared/platform/system/filesys.h"

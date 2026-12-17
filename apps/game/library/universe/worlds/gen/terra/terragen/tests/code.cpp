@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/universe/worlds/gen/terra/terragen/tests/support.h"
-#include "library/universe/worlds/gen/terra/terragen/src/spec/errors.gen.h"
+#include "library/universe/worlds/gen/terra/terragen/errors.gen.h"
 #include "library/platform/error/error.h"
 #include "library/universe/worlds/gen/terra/terragen/src/planet/shape/flatland.h"
 

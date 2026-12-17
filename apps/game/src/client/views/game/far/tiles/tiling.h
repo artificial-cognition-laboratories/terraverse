@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes.h"
-#include "library/universe/worlds/gen/terra/terragen/src/out/atlas.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <map>
 #include <vector>
 

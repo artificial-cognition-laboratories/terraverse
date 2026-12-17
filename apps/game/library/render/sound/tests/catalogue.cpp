@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/library/check.h"
-#include "library/render/sound/catalogue.h"
-#include "library/render/sound/pick.h"
+#include "library/render/sound/src/catalogue.h"
+#include "library/render/sound/src/pick.h"
 #include <filesystem>
 #include <fstream>
 #include <set>

@@ -10,7 +10,7 @@
 #include "src/shared/game/content/nodedef.h"
 #include "src/client/render/map/mesh/corner_lights.h"
 #include "src/client/render/textures/tile.h"
-#include "library/universe/worlds/gen/terra/planet/atlas.h" // Terraverse: cut cells
+#include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse: cut cells
 #include "library/universe/form/shape/shape.h" // Terraverse: cut nodes
 #include <functional>
 

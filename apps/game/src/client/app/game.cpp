@@ -13,7 +13,7 @@
 #include <ISceneCollisionManager.h>
 #include <csignal>
 #include "src/client/views/game/sky/atlas_view.h" // Terraverse
-#include "library/universe/entities/movement/tuning.h"
+#include "library/universe/entities/movement/movement.h"
 #include "src/client/world/player/body.h" // Terraverse
 #include "src/client/app/gameui.h"
 #include "src/client/app/input/inputhandler.h"
@@ -64,8 +64,7 @@
 #include <AnimatedMeshSceneNode.h>
 #include <ICameraSceneNode.h>
 #include "src/shared/util/timing/tracy_wrapper.h"
-#include "library/platform/trace/report.h"
-#include "library/platform/trace/marks.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/app/boot/watch.h"
 #include "src/client/render/items/item_visuals_manager.h"
 #include "src/shared/base/config.h"
@@ -95,7 +94,7 @@ static const video::SColor GHOST_FITS(255, 90, 220, 150), GHOST_BLOCKED(255, 240
 static const video::SColor BORE_NEXT[] = { { 255, 255, 230, 140 }, { 140, 255, 230, 140 }, { 60, 255, 230, 140 }, { 18, 255, 230, 140 } };
 
 
-#include "library/render/sound/catalogue.h"
+#include "library/render/sound/sound.h"
 #include "src/client/world/player/figure.h"
 #include "src/shared/platform/system/filesys.h"
 #if USE_SOUND
@@ -318,7 +317,8 @@ void Game::run()
 		client->budget().begin();
 
 		framemarker.start();
-		trace::report::tick(porting::path_user + "/perf-reports"); // Terraverse: the session's report (trace/report.h)
+		if (auto r = trace::report::tick(porting::path_user + "/perf-reports"); !r) // Terraverse: the session's report (trace)
+			warningstream << r.error().render() << std::endl;
 
 		g_fontengine->handleReload();
 
@@ -474,7 +474,8 @@ void Game::run()
 void Game::shutdown()
 {
 	{ const u64 at = trace::now(); trace::mark("world", "left the world", at, at); } // Terraverse: the Memory tab's timeline
-	trace::report::finish(porting::path_user + "/perf-reports"); // Terraverse: read after a run
+	if (auto r = trace::report::finish(porting::path_user + "/perf-reports"); !r) // Terraverse: read after a run
+		warningstream << r.error().render() << std::endl;
 
 #if USE_SHELL
 	g_shell->serverInfo(nullptr); // it reads the server and client, about to go

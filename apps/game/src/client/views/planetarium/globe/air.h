@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "library/render/space/air/tables.h"
+#include "library/render/space/air/air.h"
 #include "irr_ptr.h"
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "library/universe/space/system/system.h"

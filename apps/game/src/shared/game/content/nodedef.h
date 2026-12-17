@@ -9,8 +9,8 @@
 #include <iostream>
 #include <memory> // shared_ptr
 #include "src/shared/map/block/mapnode.h"
-#include "library/universe/matter/matter/block.h" // Terraverse
-#include "library/render/sound/catalogue.h" // Terraverse
+#include "library/universe/matter/matter/src/block.h" // Terraverse
+#include "library/render/sound/src/catalogue.h" // Terraverse
 #include "src/shared/map/block/nameidmapping.h"
 #include "src/shared/game/items/itemgroup.h"
 #include "src/shared/game/content/sound_spec.h"

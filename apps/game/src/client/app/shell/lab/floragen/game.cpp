@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/lab/floragen/game.h"
-#include "library/universe/worlds/gen/flora/floragen/genes/species.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/shared/game/species/species.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/util/text/base64.h"

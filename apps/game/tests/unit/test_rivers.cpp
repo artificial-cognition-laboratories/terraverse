@@ -4,11 +4,8 @@
 #include "tests/unit/test.h"
 
 #include "src/shared/platform/system/porting.h"
-#include "library/universe/worlds/gen/terra/rivers/basin.h"
 #include "library/universe/worlds/gen/terra/rivers/rivers.h"
-#include "library/universe/worlds/gen/terra/terragen/src/planet/grid/grid.h"
-#include "library/universe/worlds/gen/terra/terragen/src/base/sphere.h"
-#include "library/universe/worlds/gen/terra/terragen/src/world.h"
+#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "library/universe/worlds/sim/weather/weather.h"
 #include <cmath>
 

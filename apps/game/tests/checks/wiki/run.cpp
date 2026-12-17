@@ -4,7 +4,6 @@
 // run <matter dir> <palette.json>
 #include "library/universe/matter/matter/matter.h"
 #include "library/universe/matter/sandbox/sandbox.h"
-#include "library/universe/matter/sandbox/stage.h"
 #include <json/json.h>
 #include <chrono>
 #include <cmath>

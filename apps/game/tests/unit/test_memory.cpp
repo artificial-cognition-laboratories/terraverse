@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/platform/trace/owned.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/app/shell/host/gpu.h"
 #include "src/client/app/shell/host/memory.h"
 #include "src/client/app/shell/host/perf_report.h"

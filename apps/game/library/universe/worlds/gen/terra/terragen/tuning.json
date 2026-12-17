@@ -1,7 +1,7 @@
 {
 	"why": "terragen's tuning: the constants tuned by eye in the terragen lab (bun dev:terragen). Changing a value changes the land every code makes: the goldens move and it rides a TF bump.",
 	"namespace": "terragen::tuning",
-	"header": "src/spec/tuning.gen.h",
+	"header": "tuning.gen.h",
 	"tiers": [
 		{
 			"name": "grid",

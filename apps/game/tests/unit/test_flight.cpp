@@ -3,11 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "library/universe/physics/flight/pilot.h"
-#include "library/universe/physics/flight/propeller.h"
-#include "library/universe/physics/flight/jet.h"
-#include "library/universe/physics/flight/aero.h"
-#include "library/universe/physics/rigid/world.h"
+#include "library/universe/physics/physics.h"
 #include <algorithm>
 #include <cmath>
 

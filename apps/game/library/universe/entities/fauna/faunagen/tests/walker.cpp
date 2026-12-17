@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/library/check.h"
-#include "library/universe/entities/fauna/faunagen/fauna.h"
+#include "library/universe/entities/fauna/faunagen/faunagen.h"
 #include <cmath>
 #include <functional>
 #include <random>

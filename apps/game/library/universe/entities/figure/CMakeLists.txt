@@ -5,15 +5,15 @@
 include(LibraryBoundary)
 
 add_library(figure STATIC
-	${CMAKE_CURRENT_SOURCE_DIR}/baked.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/catalogue.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/flight.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/motion.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/pose.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/preview.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/seated.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/skeleton.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/store.cpp)
+	${CMAKE_CURRENT_SOURCE_DIR}/src/baked.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalogue.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/flight.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/motion.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/pose.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/preview.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/seated.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/skeleton.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/store.cpp)
 target_include_directories(figure PUBLIC "${GAME_DIR}")
 target_include_directories(figure SYSTEM PUBLIC $<TARGET_PROPERTY:IrrlichtMt::IrrlichtMt,INTERFACE_INCLUDE_DIRECTORIES> ${JSON_INCLUDE_DIR})
 target_link_libraries(figure PUBLIC ${JSON_LIBRARY})

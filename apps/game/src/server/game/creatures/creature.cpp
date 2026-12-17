@@ -6,7 +6,7 @@
 #include "src/server/game/kinds.h"
 #include "src/server/game/kinds_state.h"
 
-#include "library/universe/entities/fauna/faunagen/fauna.h"
+#include "library/universe/entities/fauna/faunagen/faunagen.h"
 #include "src/server/app/server.h"
 #include "src/server/players/player_sao.h"
 #include "src/shared/game/objects/remoteplayer.h"

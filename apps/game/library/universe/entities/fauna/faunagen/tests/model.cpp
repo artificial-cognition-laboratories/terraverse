@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/library/check.h"
-#include "library/universe/entities/fauna/faunagen/fauna.h"
-#include "library/universe/entities/fauna/faunagen/voxel/paint.h"
+#include "library/universe/entities/fauna/faunagen/faunagen.h"
+#include "library/universe/entities/fauna/faunagen/src/voxel/paint.h"
 #include <cmath>
 #include <random>
 #include <set>

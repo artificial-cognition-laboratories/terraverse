@@ -16,10 +16,10 @@
 // <out> is a path without extension: <out>.png and <out>.json. A cell's plant is fitted to it (its height said in the
 // .json); `fit=sheet` in the environment draws them all at one scale.
 
-#include "library/universe/worlds/gen/flora/floragen/flora.h"
-#include "library/universe/worlds/gen/flora/floragen/derive/mesh.h"
-#include "library/universe/worlds/gen/flora/floragen/derive/voxels.h"
-#include "library/universe/worlds/gen/flora/floragen/graph/part.h"
+#include "library/universe/worlds/gen/flora/floragen/src/flora.h"
+#include "library/universe/worlds/gen/flora/floragen/src/derive/mesh.h"
+#include "library/universe/worlds/gen/flora/floragen/src/derive/voxels.h"
+#include "library/universe/worlds/gen/flora/floragen/src/graph/part.h"
 #include "src/shared/game/species/species.h"
 #include <json/json.h>
 #include <zlib.h>

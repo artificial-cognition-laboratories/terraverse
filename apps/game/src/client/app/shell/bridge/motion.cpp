@@ -3,8 +3,7 @@
 
 #include "src/client/app/shell/bridge/motion.h"
 #include "src/client/app/shell/host/inspectors.h"
-#include "library/universe/entities/figure/baked.h"
-#include "library/universe/entities/figure/catalogue.h"
+#include "library/universe/entities/figure/figure.h"
 #include <filesystem>
 #include <type_traits>
 

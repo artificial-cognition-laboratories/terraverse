@@ -3,8 +3,7 @@
 
 #pragma once
 
-#include "library/universe/physics/rigid/structure.h"
-#include "library/universe/physics/rigid/world.h"
+#include "library/universe/physics/physics.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include <optional>
 #include <vector>

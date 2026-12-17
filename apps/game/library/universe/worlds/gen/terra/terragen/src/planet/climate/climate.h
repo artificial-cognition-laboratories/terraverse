@@ -5,7 +5,7 @@
 
 #include "library/universe/worlds/gen/terra/terragen/src/spec/code.h"
 #include "library/platform/fixed/fixed.h"
-#include "library/universe/space/system/planet.h"
+#include "library/universe/space/system/system.h"
 #include <cstdint>
 #include <optional>
 #include <stdexcept>

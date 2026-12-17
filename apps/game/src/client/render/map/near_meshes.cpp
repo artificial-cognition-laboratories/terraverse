@@ -6,7 +6,7 @@
 #include "src/client/world/session/client.h"
 #include "src/shared/map/block/mapblock.h"
 #include "src/shared/map/block/mapsector.h"
-#include "library/platform/trace/owned.h"
+#include "library/platform/trace/trace.h"
 #include "src/shared/platform/system/log.h"
 #include <vector>
 
