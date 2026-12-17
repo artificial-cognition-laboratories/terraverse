@@ -1,0 +1,10 @@
+{
+    "name": "@terraverse/holdout",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "@terraverse/commands": "file:../../mods/commands",
+        "@terraverse/horde": "file:./mods/horde"
+    }
+}

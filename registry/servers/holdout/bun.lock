@@ -1,0 +1,18 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "@terraverse/holdout",
+      "dependencies": {
+        "@terraverse/commands": "file:../../mods/commands",
+        "@terraverse/horde": "file:./mods/horde",
+      },
+    },
+  },
+  "packages": {
+    "@terraverse/commands": ["@terraverse/commands@file:../../mods/commands", {}],
+
+    "@terraverse/horde": ["@terraverse/horde@file:mods/horde", {}],
+  }
+}
