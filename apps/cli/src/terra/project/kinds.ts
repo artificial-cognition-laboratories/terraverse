@@ -63,7 +63,8 @@ export const KINDS = {
         types: [
             // the config, and any other folder: code both halves share
             { name: "root", at: ".", include: ["**/*.ts"], exclude: ["server", "client", "node_modules", ".terra"], globals: ["shared", "config"], settings: false },
-            { name: "server", at: "server", include: ["server/**/*.ts"], exclude: [], globals: ["shared", "server"], settings: true },
+            // config too: its settings.d.ts reads mod.config.ts's type, for the store's and schedules' shapes
+            { name: "server", at: "server", include: ["server/**/*.ts"], exclude: [], globals: ["shared", "config", "server"], settings: true },
             { name: "client", at: "client", include: ["client/**/*.ts", "client/**/*.vue"], exclude: [], globals: ["shared", "client"], settings: false },
         ],
         scaffold: templates.mod,

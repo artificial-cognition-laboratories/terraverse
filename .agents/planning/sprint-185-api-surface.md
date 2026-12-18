@@ -107,3 +107,22 @@ opens, boards get repaired, and the round ends. No engine change in that mod's n
   time, blocks, UI and docs; 186 is bodies and damage.
 - **Holdout's open questions 1–3** (setting, building your own walls, map storage) don't block the API, except
   that 3 shapes step 8.
+
+## Where it ended (2026-12-18)
+
+Built and checked live by `bun check:mods` (each step a line of its own): the wire by noun, time, blocks,
+bodies, damage, the stock UI and prompts, matter, sound and weather, copy and paste. The docs say what's
+real and what's *not yet*, and `bun check` typechecks every ```ts check example against library/types.
+
+Owed, each throwing NOT_WIRED where a mod reaches it:
+- **A mod's own `.vue` panels and HUD pieces** (step 6, part 3): compiled at prepare, a sandboxed frame
+  each. With next sprint's client mods.
+- **Cubes lost and limbs that change the gait** (step 5): shots name the part they strike (head, body,
+  legs) and the head takes 2.5×; the body itself doesn't change yet.
+- Pasting a structure turned, or one a mod ships; `keep`, `regenerate`, `game.reset/snapshot`. A map is a
+  structure kept in a store, which answers Holdout's open question 3.
+- `world.matter` pressure, contents, take, release and on(reaction); climate as long-run averages.
+- Player `body`/`control`, roles and grants, ban; `used`, `arrived` and `left` events.
+- Checked only by unit tests, there being no player in the headless check: player health, inventory
+  verbs, HUD pieces and toasts. A prompt held, and a shot's part, want the developer in game.
+- `creature.cpp` is 466 lines, over the limit: split owed (driving out to its own file).

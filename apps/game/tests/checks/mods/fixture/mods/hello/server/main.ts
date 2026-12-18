@@ -1,5 +1,7 @@
 // A mod the check runs: content, timers, and a failing handler. Greeter builds on it.
 content.blocks.create("hello:brick", { matter: "granite", texture: "brick.png" })
+// a creature to drive (world.bodies): a calm bear, found nowhere wild
+content.creatures.create("hello:biter", {"coat": {"back": "#5a3e2a", "belly": "#4e3524", "face": "#6a4a32", "feet": "#2a1e16", "legs": "#3e2a1e"}, "genes": {"antlers": 0.0, "build": 1.0, "ear_set": 0.6, "ears": 0.18, "flex": 0.35, "head": 0.3, "horn_curve": 0.0, "horn_set": 0.0, "horn_spread": 0.0, "horns": 0.0, "legs": 0.5, "length": 1.2, "neck": 0.3, "neck_set": 0.4, "paws": 0.3, "shoulder": 1.1, "slope": 0.04, "snout": 0.35, "sprawl": 0.0, "stance": 0.0, "tail": 0.05, "tail_girth": 0.04}, "individual": 0, "lives": {"biomes": [], "group": [1, 1]}, "plan": "quadruped", "preset": "bear", "temper": "calm"} as CreatureDef)
 content.blocks.create("hello:lamp", { matter: "granite", texture: { top: "brick.png", sides: "brick.png" } })
 
 export const greeting = (name: string) => `${mod.settings.greeting}, ${name}.`
@@ -30,5 +32,124 @@ game.commands.create("check_skip", {
         const before = game.time.now
         await game.time.skip({ hours: 1 })
         reply(`CHECK skipped ${Math.round(game.time.now - before)}`)
+    },
+})
+
+// Kept across the sidecar's restart: the second load counts 2, and the ping set on the first comes due once
+game.time.on("ping", ({ n }) => console.log(`CHECK ping ${n}`))
+void mod.store.update("loads", n => (n ?? 0) + 1).then(n => {
+    console.log(`CHECK loads ${n}`)
+    if (n === 1) game.time.schedule("ping", { seconds: 2 }, { n: 7 })
+})
+
+// Paused, stepped three ticks, resumed: the clock moves only by the steps
+game.commands.create("check_pause", {
+    description: "The check's pause",
+    async run({ reply }) {
+        game.time.pause()
+        const before = game.time.now
+        await game.time.step(3)
+        const moved = game.time.now - before
+        game.time.resume()
+        reply(`CHECK stepped ${moved > 0 && moved < 1 ? "a little" : moved}`)
+    },
+})
+
+// Blocks on a live world: land made, filled, read, found, replaced; a guard set; placing heard
+game.worlds.on("placed", ({ block }) => console.log(`CHECK placed ${block}`))
+game.commands.create("check_bodies", {
+    description: "The check's bodies",
+    async run({ reply }) {
+        const world = game.worlds.list()[0]!
+        // a floor of its own to stand on (the check's world has no land)
+        const floor = { min: [0, 0, 0], max: [10, 0, 10] } as const
+        await world.load(floor)
+        world.fill(floor, "hello:brick")
+        const [x, y, z] = [3, 1, 3] as const
+        const body = world.bodies.spawn("hello:biter", [x, y, z], { genes: { build: 99 } })
+        let died = 0
+        body.on("died", () => { died++ })
+        body.go([x + 4, y, z + 4])
+        const found = world.bodies.near([x, y, z], 4).some(b => b.id === body.id)
+        const kept = body.genes()["build"]! < 99
+        body.hurt(body.hpMax)
+        game.time.after({ seconds: 0.5 }, () => {
+            console.log(`CHECK bodies found=${found} kept=${kept} died=${died} alive=${body.alive}`)
+        })
+        reply("bodies")
+    },
+})
+
+game.commands.create("check_prompt", {
+    description: "The check's prompt",
+    run({ reply }) {
+        const world = game.worlds.list()[0]!
+        const door = world.prompt({ min: [0, 1, 0], max: [1, 2, 0] }, { text: "Open the door", cost: 750, hold: 0.5 }, () => {})
+        let empty = ""
+        try {
+            world.prompt({ min: [0, 1, 0], max: [1, 2, 0] }, { text: "" }, () => {})
+        } catch (e) {
+            empty = (e as { code?: string }).code ?? String(e)
+        }
+        door.remove()
+        door.remove()
+        console.log(`CHECK prompt made, removed; empty=${empty}`)
+        reply("prompt")
+    },
+})
+
+game.commands.create("check_matter", {
+    description: "The check's matter",
+    async run({ reply }) {
+        const world = game.worlds.list()[0]!
+        const at = [5, 0, 5] as const // (a brick of the bodies' floor)
+        await world.load({ min: at, max: at })
+        world.matter.setTemperature(at, 700)
+        const hot = world.matter.temperature(at) > 600
+        const water = content.substances.get("water").formula
+        const refusal = (fn: () => void) => { try { fn(); return "none" } catch (e) { return (e as { code?: string }).code ?? String(e) } }
+        const sound = refusal(() => world.sound("hello:nothing", at))
+        const unknown = refusal(() => world.matter.put(at, "unobtainium", 1))
+        console.log(`CHECK matter hot=${hot} water=${water} sound=${sound} unknown=${unknown} weather=${world.weather.at(at)}`)
+        reply("matter")
+    },
+})
+
+game.commands.create("check_copy", {
+    description: "The check's copy and paste",
+    async run({ reply }) {
+        const world = game.worlds.list()[0]!
+        const from = { min: [0, 0, 0], max: [10, 0, 10] } as const // (the bodies' floor)
+        const to = { min: [20, 0, 0], max: [30, 0, 10] } as const
+        await world.load(from)
+        await world.load(to)
+        world.set([2, 0, 2], "hello:lamp")
+        const floor = world.copy(from)
+        world.paste(floor, [20, 0, 0])
+        const bricks = world.find(to, "hello:brick").length
+        console.log(`CHECK copy palette=${floor.palette.length} bricks=${bricks} lamp=${world.get([22, 0, 2])}`)
+        reply("copy")
+    },
+})
+
+game.commands.create("check_blocks", {
+    description: "The check's blocks",
+    async run({ reply }) {
+        const world = game.worlds.list()[0]!
+        const area = { min: [0, 0, 0], max: [3, 1, 3] } as const
+        await world.load(area)
+        world.fill(area, "hello:brick")
+        world.set([1, 1, 1], "hello:lamp")
+        const bricks = world.find(area, "hello:brick").length
+        world.replace(area, "hello:brick", "air")
+        const lamp = world.get([1, 1, 1])
+        let refused = ""
+        try {
+            world.fill({ min: [0, 0, 0], max: [64, 64, 64] }, "air")
+        } catch (error) {
+            refused = (error as { code?: string }).code ?? "?"
+        }
+        world.guard(area, { place: "anyone", reason: "CHECK guarded" })
+        reply(`CHECK blocks ${world.name} bricks=${bricks} lamp=${lamp} left=${world.find(area, "air").length} big=${refused}`)
     },
 })

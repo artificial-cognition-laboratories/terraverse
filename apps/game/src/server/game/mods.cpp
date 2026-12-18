@@ -1,6 +1,7 @@
 // Terraverse: what TypeScript mods declare, registered beside the engine's own (sprint 119).
 // See registry.h.
 #include "src/server/game/creatures/creatures.h"
+#include "src/server/game/modapi/modapi.h"
 #include "src/server/game/registry.h"
 
 #include "src/shared/base/config.h"
@@ -40,7 +41,9 @@ void registerModContent(Server *server, const sidecar::Content &content)
 		block(server, b);
 	for (const sidecar::Content::Item &i : content.items)
 		item(server, i);
-	server->terra().creatures = creatures::Creatures::boot(server, content.creatures);
+	// what mods hear of their creatures (server/game/modapi): nothing, where no mods run
+	server->terra().creatures = creatures::Creatures::boot(server, content.creatures,
+			server->modapi() ? server->modapi()->bodies.heard() : creatures::Heard{});
 	server->terra().effects = effects_played::Played::boot({ .server = server, .defs = content.effects });
 	server->terra().auras = effects_played::Auras::boot({ .server = server, .played = *server->terra().effects, .auras = aurasOf(content) });
 	server->terra().magic = magic::Magic::boot({ .server = server, .played = *server->terra().effects, .spells = spellsOf(content) });

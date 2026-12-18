@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { Wants } from "../../src/runtime/api/wants"
 import { Channel } from "../../src/runtime/channel"
 import { Running } from "../../src/runtime/running"
 import { Call, MemoryWire, Op } from "../../src/runtime/wire"
@@ -6,14 +7,18 @@ import { Handlers } from "../../src/runtime/api/handlers"
 import { Worlds } from "../../src/runtime/api/game/worlds"
 import { Players, type Player } from "../../src/runtime/api/game/players"
 
-function setup(here: string[] = []) {
-    const memory = MemoryWire({ answer: call => (call === Call["players.list"] ? here : null) })
+const noSound = (name: unknown): string => { throw new Error(`no sound ${String(name)}`) }
+const noSubstance = (id: unknown): never => { throw new Error(`no substance ${String(id)}`) }
+
+function setup(here: string[] = [], answer: (call: number, args: readonly unknown[]) => unknown = () => null) {
+    const memory = MemoryWire({ answer: (call, args) => (call === Call["players.list"] ? here : answer(call, args)) })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel }) })
-    const step = (happened: { kind: "join" | "leave"; player: string }[]) =>
+    const players = Players({ channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance }), wants: Wants({ channel: channel }), running: running })
+    const step = (happened: Parameters<typeof players.step>[0]["happened"]) =>
         channel.window(() => players.step({ now: 0, dt: 0, happened: happened }))
-    return { memory: memory, players: players, step: step }
+    const within = (fn: () => void) => channel.window(fn)
+    return { memory: memory, players: players, step: step, within: within }
 }
 
 describe("Players", () => {
@@ -58,5 +63,56 @@ describe("Players", () => {
     test("nothing can be asked outside a window", () => {
         const { players } = setup()
         expect(() => players.step({ now: 0, dt: 0, happened: [] })).toThrow(expect.objectContaining({ code: "NOT_RUNNING" }))
+    })
+
+    test("health and what they carry are the engine's, asked by name", async () => {
+        const { memory, players, step, within } = setup(["@cody"], call => {
+            if (call === Call["player.health"]) return [14, 20]
+            if (call === Call["player.give"]) return 2
+            if (call === Call["player.count"]) return 7
+            if (call === Call["player.held"]) return ["hello:gun", 1]
+            return null
+        })
+        let read = ""
+        await step([])
+        await within(() => {
+            const p = players.api.get("@cody")!
+            p.heal(3)
+            read = `${p.hp}/${p.hpMax} over=${p.give("hello:shell", 10)} have=${p.count("hello:shell")} held=${p.held?.item}`
+        })
+        expect(read).toBe("14/20 over=2 have=7 held=hello:gun")
+        const hurt = memory.written().find(f => Array.isArray(f.payload) && f.payload[0] === Call["player.hurt"])
+        expect(hurt?.payload).toEqual([Call["player.hurt"], "@cody", -3, ""])
+    })
+
+    test("a hurt is heard with who did it and where it struck, and a death after it", async () => {
+        const { players, step } = setup(["@cody", "@ana"])
+        const heard: string[] = []
+        players.api.on("hurt", e => { heard.push(`${e.player.name} -${e.damage} by ${e.by?.name} in the ${e.part}`) })
+        players.api.on("died", e => { heard.push(`${e.player.name} died`) })
+        await step([])
+        await step([
+            { kind: "playerHurt", player: "@cody", hp: 0, damage: 9, by: "@ana", body: 0, part: "head" },
+            { kind: "playerDied", player: "@cody", by: "@ana", body: 0 },
+        ])
+        expect(heard).toEqual(["@cody -9 by @ana in the head", "@cody died"])
+    })
+
+    test("a HUD piece goes to the engine as data, under its mod; a wrong one is refused", async () => {
+        const { memory, players, step, within } = setup(["@cody"])
+        let refused = ""
+        await step([])
+        await within(() => {
+            const ui = players.api.get("@cody")!.ui
+            ui.hud("ui:counter", { label: "Points", value: 500 }, { at: "top-left" })
+            ui.toast("Round 2")
+            ui.hud("ui:counter", null)
+            try { ui.hud("ui:bar", { value: 0.5 } as never) } catch (e) { refused = String((e as Error).message) }
+        })
+        const calls = memory.written().filter(f => Array.isArray(f.payload)).map(f => (f.payload as unknown[]).slice(0, 7))
+        expect(calls).toContainEqual([Call["ui.hud"], "@cody", "", "ui:counter", "top-left", "ui:counter", "{\"label\":\"Points\",\"value\":500}"])
+        expect(calls).toContainEqual([Call["ui.toast"], "@cody", "Round 2", 3])
+        expect(calls).toContainEqual([Call["ui.hud.remove"], "@cody", "", "ui:counter"])
+        expect(refused).toContain("ui:bar takes")
     })
 })

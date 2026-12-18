@@ -62,6 +62,8 @@ public:
 	void array(u32 n);   // then n values
 	void map(u32 n);     // then n key, value pairs
 	void value(const Value &v);
+	// One whole value already written by another Writer.
+	void raw(std::string_view encoded) { m_out.append(encoded); }
 	const std::string &bytes() const { return m_out; }
 
 private:

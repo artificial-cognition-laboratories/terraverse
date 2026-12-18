@@ -10,6 +10,19 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/app/network/natural_sends.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/commands.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/command_book.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/modapi.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/blocks.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/bodies.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/matter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/prompts.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/structures.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/ui.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/catalogue.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/game.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/players.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/store.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/time.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/worlds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/cut/cuts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/cut/placing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/dig/carried.cpp
@@ -19,6 +32,7 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/plant/plant.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/creatures/creature.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/creatures/eggs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/creatures/path.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/creatures/spawn.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/field/field.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/dig/digs.cpp

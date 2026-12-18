@@ -13,6 +13,7 @@
 #include "src/server/world/run/rules/matter.h" // Terraverse
 #include "src/shared/platform/online/gate.h"
 #include "src/server/app/mods/sidecar/sidecar.h"
+#include "src/server/game/modapi/modapi.h"
 #include <json/json.h>
 #include <sstream>
 #include "src/server/world/state/environment/serverenvironment.h"
@@ -385,7 +386,7 @@ void Server::handleCommand_ClientReady(NetworkPacket* pkt)
 		SendChatMessage(PEER_ID_INEXISTENT, ChatMessage(CHATMESSAGE_TYPE_ANNOUNCE,
 				utf8_to_wide("*** " + playersao->getPlayer()->getName() + " joined the game.")));
 	if (m_sidecar) // Terraverse: TypeScript mods (sprint 119)
-		m_sidecar->joined(playersao->getPlayer()->getName());
+		m_modapi->outbox.joined(playersao->getPlayer()->getName());
 	SendBlueprints(peer_id, playersao->getPlayer()->getName()); // Terraverse
 	SendMaterials(peer_id); // Terraverse
 
@@ -1196,9 +1197,9 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		std::optional<ItemStack> selected_item;
 		getWieldedItem(playersao, selected_item);
 
-		// nothing's done by right-clicking the air yet
-		verbosestream << player->getName() << " activates "
-				<< selected_item->name << std::endl;
+		// Terraverse: F with nothing else to do (or a right-click at nothing): a mod's prompt held (sprint 185)
+		if (m_modapi)
+			m_modapi->prompts.pressed(*playersao);
 		return;
 	}
 

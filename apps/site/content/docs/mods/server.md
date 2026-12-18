@@ -64,6 +64,10 @@ The engine already knows when clay reaches temperature, because it's simulating 
 that checked every kiln every tick would be doing that work twice, slower, and everywhere at
 once. A mod that subscribes costs nothing until it matters.
 
+That holds down to the wire: the engine sends an event, a block placed, a body hurt, a prompt
+held, only while some mod has a handler for it. A handler added starts it at once; the last one
+disposed stops it. Joins, leaves and commands always come.
+
 ## The authority
 
 Whatever the server half decides is what happened. A player's screen can ask; only this side

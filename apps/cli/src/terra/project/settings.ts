@@ -1,3 +1,4 @@
+import { relative } from "node:path"
 import { err } from "../../errors"
 import type { Mod } from "./types"
 
@@ -136,12 +137,17 @@ export const settings = {
          * `mod.settings` there. Loose for this mod (keys it doesn't have), never a false error;
          * a name two declare differently is either. Exact needs a frame per mod: references.
          */
-        mod(declared: SettingDeclarations, builtOn: readonly Mod[] = []): string {
+        mod(declared: SettingDeclarations, builtOn: readonly Mod[] = [], root: string | null = null): string {
             const types = new Map<string, Set<string>>()
             for (const decls of [declared, ...builtOn.map(m => m.settings)])
                 for (const [k, d] of Object.entries(decls)) types.set(k, (types.get(k) ?? new Set()).add(typeOf(d)))
             const fields = [...types].map(([k, t]) => `        readonly ${k}: ${[...t].join(" | ")}`)
-            return `// ${GENERATED}\nexport {}\n\ndeclare global {\n    interface ModSettings {\n${fields.join("\n")}\n    }\n}\n`
+            // what its mod.config.ts says as types alone (`{} as T`): its stores' and schedules' shapes
+            // with those it builds on, as its settings are: their source is checked here too
+            const typesDir = root === null ? "" : `${root}/.terra/types`
+            const configs = ["../../mod.config", ...(root === null ? [] : builtOn.map(m => relative(typesDir, `${m.root}/mod.config`)))]
+            const config = `    /** This mod's mod.config.ts, as its type: what its store and schedules hold. */\n    type ModDeclared = ${configs.map(c => `typeof import(${JSON.stringify(c)}).default`).join(" & ")}\n`
+            return `// ${GENERATED}\nexport {}\n\ndeclare global {\n    interface ModSettings {\n${fields.join("\n")}\n    }\n\n${config}}\n`
         },
 
         server(mods: readonly Mod[]): string {

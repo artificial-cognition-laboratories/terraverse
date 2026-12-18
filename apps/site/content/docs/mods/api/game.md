@@ -62,8 +62,9 @@ interface Time {
     // For labs and admins: stop the clock, run it one tick at a time, or faster.
     pause(): void
     resume(): void
-    step(ticks?: number): Promise<void>
-    rate: number                    // 1 is real time. ignored while paused
+    readonly paused: boolean
+    step(ticks?: number): Promise<void>   // only while paused (NOT_PAUSED)
+    rate: number                    // 0.05–4; 1 is real time. ignored while paused
 
     // Durable: saved, and kept across restarts.
     schedule<K extends keyof Schedules>(name: K, when: Duration, data: Schedules[K]): void
@@ -88,8 +89,9 @@ players don't yet live through the time skipped.
 ### Pause, step and rate
 
 For an experiment, or an admin. A paused game holds everything still: no physics, no matter, no
-timers. `step` runs exactly as many ticks as you ask, and `rate` runs faster or slower than real
-time, as far as the machine keeps up.
+timers; mods still get their windows, with no time passing, so one of them can resume it. `step`,
+while paused, runs exactly as many ticks as you ask and resolves once they've run; and `rate` runs
+faster or slower than real time (a twentieth to four times), as far as the machine keeps up.
 
 `after` and `every` hold a function, and a function can't be saved, so they last for this run.
 Anything that must happen even across a restart is **scheduled** by name, with data, and handled

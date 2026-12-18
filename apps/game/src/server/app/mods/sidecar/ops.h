@@ -5,7 +5,7 @@
 
 namespace sidecar {
 
-constexpr u32 PROTOCOL = 14;
+constexpr u32 PROTOCOL = 16;
 constexpr int EXIT_RESTART = 75;
 
 enum class Op : u8 {
@@ -18,25 +18,80 @@ enum class Op : u8 {
 	Log = 7,
 };
 
-enum class Call : u8 {
-	PlayerTell = 1,
-	GameAnnounce = 2,
-	PlayersList = 3,
-	CommandsSet = 4,
-	PlayerCan = 5,
-	PlayerKick = 6,
-	PlayerPosition = 7,
-	TimeSkip = 8,
-	WorldTime = 9,
-	PlayerPlace = 10,
-	WorldSpawn = 11,
-	WorldGround = 12,
+enum class Call : u16 {
+	EventsWant = 1,
+	GameAnnounce = 100,
+	ContentBlocks = 120,
+	ContentItems = 121,
+	CommandsSet = 110,
+	PlayersList = 200,
+	PlayerTell = 201,
+	PlayerCan = 202,
+	PlayerKick = 203,
+	PlayerPosition = 204,
+	PlayerPlace = 205,
+	PlayerHealth = 206,
+	PlayerHurt = 207,
+	PlayerRevive = 208,
+	PlayerGive = 209,
+	PlayerTake = 210,
+	PlayerCount = 211,
+	PlayerHeld = 212,
+	TimeSkip = 300,
+	TimePause = 301,
+	TimeResume = 302,
+	TimeStep = 303,
+	TimeRate = 304,
+	BodiesSpawn = 600,
+	BodiesNear = 601,
+	BodyRead = 602,
+	BodyGenes = 603,
+	BodyGoal = 604,
+	BodyHurt = 605,
+	BodyRemove = 606,
+	MatterTemperature = 800,
+	MatterHeat = 801,
+	MatterWarm = 802,
+	MatterAdd = 803,
+	ContentSubstances = 804,
+	ClimateAt = 805,
+	SoundPlay = 806,
+	UiHud = 700,
+	UiHudRemove = 701,
+	UiToast = 702,
+	PromptSet = 710,
+	PromptRemove = 711,
+	StoreGet = 500,
+	StoreSet = 501,
+	WorldTime = 400,
+	WorldSpawn = 401,
+	WorldGround = 402,
+	WorldsList = 403,
+	WorldGet = 410,
+	WorldSet = 411,
+	WorldFill = 412,
+	WorldReplace = 413,
+	WorldFind = 414,
+	WorldEmerge = 415,
+	WorldMade = 416,
+	WorldCopy = 419,
+	WorldPaste = 420,
+	WorldGuard = 417,
+	WorldUnguard = 418,
 };
 
 enum class Event : u8 {
 	Join = 1,
 	Leave = 2,
 	Command = 3,
+	Placed = 4,
+	Broken = 5,
+	BodyHurt = 6,
+	BodyDied = 7,
+	BodyBroke = 8,
+	PlayerHurt = 9,
+	PlayerDied = 10,
+	PromptUsed = 11,
 };
 
 enum class Level : u8 {

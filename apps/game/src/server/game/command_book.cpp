@@ -18,10 +18,10 @@ std::string firstWord(const std::string &path)
 	return path.substr(0, path.find(' '));
 }
 
-Json::Value argsJson(const std::vector<sidecar::Host::Command::Arg> &args)
+Json::Value argsJson(const std::vector<CommandBook::ModCommand::Arg> &args)
 {
 	Json::Value out(Json::arrayValue);
-	for (const sidecar::Host::Command::Arg &a : args) {
+	for (const CommandBook::ModCommand::Arg &a : args) {
 		Json::Value arg;
 		arg["name"] = a.name;
 		arg["type"] = a.type;
@@ -70,7 +70,7 @@ std::string CommandBook::run(const std::string &name, RemotePlayer *player, cons
 			return e.what();
 		}
 	}
-	for (const sidecar::Host::Command &c : m_mods) {
+	for (const CommandBook::ModCommand &c : m_mods) {
 		if (word != firstWord(c.path))
 			continue;
 		// the mod answers, in its next window (it checks the path, the arguments and who may);
@@ -82,7 +82,7 @@ std::string CommandBook::run(const std::string &name, RemotePlayer *player, cons
 	return "There's no /" + word + ". /help lists what there is.";
 }
 
-void CommandBook::setMods(std::vector<sidecar::Host::Command> mods)
+void CommandBook::setMods(std::vector<ModCommand> mods)
 {
 	m_mods = std::move(mods);
 	for (RemotePlayer *player : m_opts.server.getEnv().getPlayers())
@@ -103,7 +103,7 @@ void CommandBook::tell(RemotePlayer *player)
 		command["description"] = c.description;
 		list.append(command);
 	}
-	for (const sidecar::Host::Command &c : m_mods) {
+	for (const CommandBook::ModCommand &c : m_mods) {
 		if (!may(name, c.permission.empty() ? nullptr : c.permission.c_str()))
 			continue;
 		Json::Value command;
@@ -124,7 +124,7 @@ std::string CommandBook::help(const std::string &name, bool console)
 	for (const EngineCommand &c : engineCommands())
 		if (console || may(name, c.permission))
 			out += std::string("\n  /") + c.name + (*c.params ? " " : "") + c.params + " — " + c.description;
-	for (const sidecar::Host::Command &c : m_mods)
+	for (const CommandBook::ModCommand &c : m_mods)
 		if (console || may(name, c.permission.empty() ? nullptr : c.permission.c_str()))
 			out += "\n  /" + c.path + (c.usage.empty() ? "" : " ") + c.usage + " — " + c.description;
 	return out;

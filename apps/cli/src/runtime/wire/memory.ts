@@ -2,6 +2,11 @@ import { err } from "../../errors"
 import { Op } from "./ops"
 import type { Frame, OpCode, WireT } from "./wire"
 
+/** What a memory wire's answer returns to refuse a call, as the engine does: the mod catches it by its code. */
+export class Refuse {
+    constructor(readonly code: string, readonly detail: string) {}
+}
+
 type MemoryWireOpts = {
     /** The engine's answer to a call that wants one: [call, ...args] → value. */
     answer?: (call: number, args: readonly unknown[]) => unknown
@@ -28,7 +33,9 @@ export function MemoryWire(opts: MemoryWireOpts = {}) {
         if (!opts.answer) throw err("PROTOCOL", { detail: "a call wants an answer, and this memory wire has none" })
         const [call, ...args] = Array.isArray(payload) ? payload : []
         // answered at once, ahead of anything queued: as the engine does inside a window
-        incoming.unshift({ op: Op.reply, id: id, payload: [true, opts.answer(Number(call), args)] })
+        const answer = opts.answer(Number(call), args)
+        const reply = answer instanceof Refuse ? [false, [answer.code, answer.detail]] : [true, answer]
+        incoming.unshift({ op: Op.reply, id: id, payload: reply })
     }
 
     /** Queue a frame from the engine. */

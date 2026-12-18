@@ -26,6 +26,9 @@ std::vector<ItemStack> drops(Server *server, MapNode n);
 // Things broken at `p` falling where it was, as items lying there.
 void scatter(ServerEnvironment &env, v3s16 p, const std::vector<ItemStack> &items);
 
+// The way a player looks, a unit vector.
+v3f lookDir(PlayerSAO *sao);
+
 // `digger` (null: the world itself) digs the block at p. False if it can't be dug.
 bool dig(Server *server, PlayerSAO *digger, v3s16 p);
 

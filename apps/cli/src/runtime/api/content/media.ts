@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs"
 import { err } from "../../../errors"
 import type { ManifestMod } from "../../../terra"
 
@@ -58,11 +58,30 @@ export function Media(_opts: Record<string, never>) {
         return handle
     }
 
+    /** Every sound in a mod's assets/sounds/ (.ogg), sent to players: `prefix:door` plays door.ogg. */
+    function sounds(mod: ManifestMod): void {
+        const dir = `${mod.root}/assets/sounds`
+        if (!existsSync(dir)) return
+        for (const file of readdirSync(dir)) {
+            if (!file.endsWith(".ogg")) continue
+            const name = `${mod.prefix}--sounds--${file}`
+            files.set(name, { name: name, path: `${dir}/${file}` })
+        }
+    }
+
+    /** A sound's media name, by what mods call it ("hello:door"). Throws ASSET_MISSING for one that isn't there. */
+    function sound(name: unknown): string {
+        const [prefix, rest] = typeof name === "string" ? name.split(":") : []
+        const media = prefix && rest ? `${prefix}--sounds--${rest}.ogg` : ""
+        if (!files.has(media)) throw err("ASSET_MISSING", { detail: `no mod has the sound ${JSON.stringify(name)}: a sound is prefix:name, a file in that mod's assets/sounds/ (name.ogg)` })
+        return media
+    }
+
     function list(): MediaFile[] {
         return [...files.values()]
     }
 
-    return { texture: texture, bytes: bytes, baked: baked, list: list }
+    return { texture: texture, bytes: bytes, baked: baked, sounds: sounds, sound: sound, list: list }
 }
 
 export type MediaT = ReturnType<typeof Media>

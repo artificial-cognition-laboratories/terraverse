@@ -67,6 +67,7 @@
 
 // Modding
 #include "src/server/app/mods/sidecar/sidecar.h"
+#include "src/server/game/modapi/modapi.h"
 #include "src/server/app/mods/sidecar/terra.h"
 #include "src/server/app/mods/sidecar/ledger.h"
 #include "src/server/game/registry.h" // Terraverse
@@ -858,6 +859,21 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		}
 		std::lock_guard<std::mutex> hold(m_players_report_lock);
 		m_players_report = std::move(report);
+	}
+
+	// Terraverse: the mods' pace (game.time.pause, step and rate, sprint 185). Paused, the world
+	// holds still but the mods' window still opens, so one of them can resume it.
+	if (m_modapi && !initial_step && dtime > 0.0f) {
+		dtime = m_modapi->time.pace(dtime, getStepSettings().steplen);
+		{
+			EnvAutoLock envlock(this);
+			m_modapi->prompts.step(dtime);
+		}
+		if (dtime == 0.0f && m_sidecar) {
+			EnvAutoLock envlock(this);
+			TF_ZONE("Server: mods (sidecar), paused");
+			m_sidecar->step(0.0f, m_sidecar_now);
+		}
 	}
 
 	// If paused, this function is called with a 0.0f literal
@@ -1802,8 +1818,10 @@ void Server::SendMovement(session_t peer_id)
 	Send(&pkt);
 }
 
-void Server::HandlePlayerHPChange(PlayerSAO *playersao, const PlayerHPChangeReason &reason)
+void Server::HandlePlayerHPChange(PlayerSAO *playersao, s32 was, const PlayerHPChangeReason &reason)
 {
+	if (m_modapi)
+		m_modapi->players.health(*playersao, was, reason);
 	SendPlayerHP(playersao, reason.type != PlayerHPChangeReason::SET_HP_MAX);
 
 	// Send to other clients
@@ -3161,7 +3179,10 @@ void Server::queueShore(std::vector<v3s16> &&shore)
 
 bool Server::sidecarCommand(const std::string &player, const std::string &name, const std::string &text)
 {
-	return m_sidecar && m_sidecar->command(player, name, text);
+	if (!m_sidecar || !m_sidecar->running())
+		return false;
+	m_modapi->outbox.command(player, name, text);
+	return true;
 }
 
 // Terraverse: start `terra runtime` on the server folder, and make what its mods
@@ -3175,59 +3196,13 @@ void Server::startSidecar()
 		throw ServerError(std::string("TypeScript mods: ") + e.what());
 	}
 
-	sidecar::Host host;
-	host.tell = [this](const std::string &name, const std::string &text) {
-		RemotePlayer *player = m_env->getPlayer(name);
-		if (player && player->getPeerId() != PEER_ID_INEXISTENT)
-			SendChatMessage(player->getPeerId(), ChatMessage(utf8_to_wide(text)));
-	};
-	host.announce = [this](const std::string &text) {
-		SendChatMessage(PEER_ID_INEXISTENT, ChatMessage(CHATMESSAGE_TYPE_ANNOUNCE, utf8_to_wide(text)));
-	};
-	host.players = [this]() { return m_clients.getPlayerNames(); };
-	// the mods' commands: each line typed under one goes to the next window (CommandBook::run)
-	host.commands = [this](const std::vector<sidecar::Host::Command> &commands) {
-		m_commands->setMods(commands);
-	};
-	// by their roles and grants (server/access): an admin may do anything
-	host.can = [this](const std::string &name, const std::string &permission) { return checkPriv(name, permission); };
-	host.kick = [this](const std::string &name, const std::string &reason) {
-		RemotePlayer *player = m_env->getPlayer(name);
-		if (player && player->getPeerId() != PEER_ID_INEXISTENT)
-			DenyAccess(player->getPeerId(), SERVER_ACCESSDENIED_CUSTOM_STRING, reason);
-	};
-	host.position = [this](const std::string &name) -> std::optional<v3f> {
-		RemotePlayer *player = m_env->getPlayer(name);
-		PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
-		if (!sao)
-			return std::nullopt;
-		return sao->getBasePosition() / BS;
-	};
-	// the universe's clock (server/world/clock.h); a skip moves the mods' game time with it
-	auto clock = std::make_shared<WorldClock>(WorldClock::Opts{ *this });
-	host.time = [clock](const v3f &nodes) { return clock->at(nodes); };
-	host.skip = [this, clock](u32 seconds) {
-		clock->skip(seconds);
-		m_sidecar_now += seconds;
-	};
-	// where players are put, and where they'd stand (server/world/run/rules/planet.cpp)
-	host.place = [this](const std::string &name, const v3f &blocks) -> std::string {
-		RemotePlayer *player = m_env->getPlayer(name);
-		return player ? terraPlace(this, player, floatToInt(blocks, 1)) : name + " isn't here";
-	};
-	host.spawn = [this](const std::string &body) -> std::optional<v3f> {
-		const int b = terraBody(this, body);
-		const std::optional<v3s16> at = b < 0 ? std::nullopt : terraSpawnOf(this, b);
-		return at ? std::optional<v3f>(intToFloat(*at, 1)) : std::nullopt;
-	};
-	host.ground = [this](const std::string &body, f32 x, f32 z) -> std::optional<f32> {
-		const int b = terraBody(this, body);
-		const std::optional<s16> y = b < 0 ? std::nullopt : terraStand(this, b, (s16)std::floor(x + 0.5f), (s16)std::floor(z + 0.5f));
-		return y ? std::optional<f32>(*y) : std::nullopt;
-	};
+	// what mods may ask, answered by server/game/modapi; before the sidecar, which borrows it
+	m_modapi = std::make_unique<modapi::ModApi>(modapi::ModApi::Opts{ .server = *this, .now = m_sidecar_now });
 
 	try {
-		m_sidecar = std::make_unique<sidecar::Sidecar>(terra, m_server_folder, std::move(host));
+		m_sidecar = std::make_unique<sidecar::Sidecar>(sidecar::Sidecar::Opts{
+				.terra = terra, .folder = m_server_folder, .handlers = m_modapi->handlers, .outbox = m_modapi->outbox,
+				.fresh = [modapi = m_modapi.get()] { modapi->fresh(); } });
 	} catch (const sidecar::Error &e) {
 		throw ServerError(std::string("TypeScript mods: ") + e.what());
 	}
@@ -3699,7 +3674,8 @@ void Server::DeleteClient(session_t peer_id, ClientDeletionReason reason)
 			SendChatMessage(PEER_ID_INEXISTENT, ChatMessage(CHATMESSAGE_TYPE_ANNOUNCE, utf8_to_wide("*** " +
 					player_name + (reason == CDR_TIMEOUT ? " left the game (timed out)." : " left the game."))));
 			if (m_sidecar)
-				m_sidecar->left(player_name);
+				m_modapi->outbox.left(player_name);
+				m_modapi->ui.left(player_name);
 			m_access->left(player_name); // grants last while they're here
 
 			playersao->disconnected();
@@ -4237,6 +4213,11 @@ void Server::setLighting(RemotePlayer *player, const Lighting &lighting)
 	sanity_check(player);
 	player->setLighting(lighting);
 	SendSetLighting(player->getPeerId(), lighting);
+}
+
+void Server::announce(const std::string &text)
+{
+	SendChatMessage(PEER_ID_INEXISTENT, ChatMessage(CHATMESSAGE_TYPE_ANNOUNCE, utf8_to_wide(text)));
 }
 
 void Server::notifyPlayers(const std::wstring &msg)

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { Wants } from "../../src/runtime/api/wants"
 import { Channel, type Happening } from "../../src/runtime/channel"
 import { Running } from "../../src/runtime/running"
 import { Call, Level, MemoryWire, Op } from "../../src/runtime/wire"
@@ -9,6 +10,9 @@ import { Commands } from "../../src/runtime/api/game/commands"
 import { Refused } from "../../src/runtime/api/refused"
 
 /** Players @ana (who may do anything) and @bo (who may do nothing) are here. */
+const noSound = (name: unknown): string => { throw new Error(`no sound ${String(name)}`) }
+const noSubstance = (id: unknown): never => { throw new Error(`no substance ${String(id)}`) }
+
 function setup() {
     const memory = MemoryWire({
         answer: (call, args) => {
@@ -19,7 +23,7 @@ function setup() {
     })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel }) })
+    const players = Players({ channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance }), wants: Wants({ channel: channel }), running: running })
     const commands = Commands({ channel: channel, running: running, players: players.api })
     const step = (happened: Happening[] = []) => channel.window(() => {
         players.step({ now: 0, dt: 0, happened: happened })

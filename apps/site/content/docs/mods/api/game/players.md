@@ -10,18 +10,23 @@ Who's in the game.
 ```ts
 interface Players {
     on(event: "join" | "leave", fn: (player: Player) => void): Disposer
+    on<E extends keyof PlayerEvents>(event: E, fn: (e: PlayerEvents[E]) => void): Disposer
 
     // Everyone connected now.
     list(): readonly Player[]
 
     // Someone connected now, by account. undefined if they aren't.
     get(name: AccountName): Player | undefined
+}
 
-    // Keep an account out of this server, connected or not. Kicks them if they're here.
-    ban(name: AccountName, reason: string): Promise<void>
-    unban(name: AccountName): Promise<void>
+interface PlayerEvents {
+    // by: a player who did it; body: a creature a mod holds; part: where a shot struck
+    hurt: { player: Player; hp: number; damage: number; by?: Player; body?: Body; part?: "head" | "body" | "legs" }
+    died: { player: Player; by?: Player; body?: Body }
 }
 ```
+
+*Not yet:* `ban` and `unban`.
 
 There's no "the player" on the server. It might have nobody on it, or a hundred people, so a `Player`
 is always one you were handed: by `join`, by a block being used, by a command, by a message.
@@ -32,35 +37,60 @@ is always one you were handed: by `join`, by a block being used, by a command, b
 interface Player {
     readonly name: AccountName      // "@cody". unique and permanent: an ArcLabs account
     readonly connected: boolean     // false once they've left. then everything else throws PLAYER_GONE
-
-    // The body they're in. Their world and position are its.
-    readonly body: Body
     readonly world: World
     readonly position: Vec3
-
-    // Move into another body: a rover, a camera drone, a seat a lab spawned for them.
-    // Throws BODY_TAKEN if someone's in it.
-    control(body: Body): void
 
     // Put their body somewhere: for spawns, arenas and admin tools. Not a way to travel.
     place(pos: Vec3, world?: World): void
 
-    readonly roles: Roles
-    // Whether any of their roles grants it, or it was granted to them directly.
+    // Whether they hold a permission. Admins hold every one.
     can(permission: PermissionName): boolean
-    // A permission for this player alone, on top of their roles: flying, creative, for a while.
-    grant(permission: PermissionName, e?: { for?: Duration }): Disposer
 
     // A line in their chat, from the server.
     tell(message: string): void
 
-    // Disconnect them, with a reason they're shown. They can come back: see ban.
+    // Disconnect them, with a reason they're shown. They can come back.
     kick(reason: string): void
 
-    readonly ui: PlayerUi
-    readonly inventory: Inventory   // what they carry, by mass. not designed yet
-}
+    // Health. At 0 they're dead, on the death screen, till they respawn or are revived.
+    readonly hp: number
+    readonly hpMax: number
+    hurt(amount: number, e?: { by?: Player }): void   // negative heals
+    heal(amount: number): void
+    revive(): void                                    // up again at full health, where they are
 
+    // What they carry.
+    give(item: ItemName, count?: number): number      // → how many didn't fit. ITEM_UNDECLARED
+    take(item: ItemName, count?: number): number      // → how many were taken: at most what they had
+    count(item: ItemName): number
+    readonly held: { item: ItemName; count: number } | null   // what's in their hand
+
+    readonly ui: PlayerUi
+}
+```
+
+*Not yet:* `body` and `control(body)`, `roles` and `grant`, and the inventory by mass (counts for now).
+
+### Health, and going down
+
+```ts check
+game.players.on("hurt", ({ player, damage, body, part }) => {
+    if (part === "head") player.ui.toast("Headshot")
+})
+
+// Holdout: down, not dead, while a teammate can reach you
+game.players.on("died", ({ player }) => downed.add(player))
+const revived = (player: Player) => { downed.delete(player); player.revive() }
+```
+
+Shots hurt players and creatures by the energy they still carry, more in the head (2.5×) and less
+in the legs; a creature's blow hurts by its weight. `died` is when health reaches 0: the player sees
+the death screen until they respawn, so a mod that wants players *down* rather than dead keeps them
+there and calls `revive` when they're picked up.
+
+Roles, as they're designed (*not yet*):
+
+```ts
 interface Roles {
     list(): readonly RoleName[]
     has(role: RoleName): boolean
@@ -83,6 +113,8 @@ A `Player` you hold onto outlives their connection. Once they've left, `connecte
 and anything else on it throws `PLAYER_GONE`, rather than quietly doing nothing.
 
 ### Roles and grants
+
+*Not yet: as designed.*
 
 A role is who someone is on this server, kept until it's taken away: `admin`, `builder`, a ranks
 mod's `moderator`. A grant is a single permission, for this player, often for a while:
@@ -122,11 +154,12 @@ Your mod's panels and HUD pieces, on this player's screen.
 
 ```ts
 interface PlayerUi {
-    // Open a panel, with its props. Typed from the panel's .vue file.
+    // Open a panel, with its props. Typed from the panel's .vue file. Not yet.
     open<P extends PanelName>(panel: P, props: PanelProps<P>): Panel<P>
 
-    // Show, update or (with null) hide a HUD piece at an anchor the game lays out.
+    // Show, update or (with null) hide a HUD piece at an anchor the game lays out (default top-right).
     // `as` names this one, when you show a piece more than once (the game's "ui:counter").
+    // Today: the game's `ui:` pieces; your own .vue pieces are not yet.
     hud<H extends HudName>(piece: H, props: PanelProps<H> | null, opts?: { at?: Anchor; as?: string }): void
 
     // A line over the game for a few seconds.
@@ -157,6 +190,9 @@ Props and events come from the panel's `defineProps` and `defineEmits`. Events a
 someone else's machine, so they're [checked](/docs/mods/structure/config#checked-on-arrival)
 before your handler sees them. Throwing `Refused` in one shows the player why.
 
+*Not yet:* `open` and a mod's own `.vue` panels and HUD pieces, run in a sandboxed frame. Until
+then, the game's own pieces below are what a mod shows.
+
 Pieces under `ui:` come with the game, for when you'd rather not write a `.vue` file:
 
 | Piece | Props | |
@@ -165,7 +201,17 @@ Pieces under `ui:` come with the game, for when you'd rather not write a `.vue` 
 | `ui:bar` | `{ label, value }` (0–1) | HUD: how full |
 | `ui:text` | `{ text }` | HUD: a line |
 | `ui:list` | `{ title?, rows: [string, string][] }` | HUD or panel |
-| `ui:summary` | `{ title, rows: [string, string][], button? }` | Panel: an end screen; `button` emits `done` |
+| `ui:summary` | `{ title, rows: [string, string][] }` | An end screen (its `button` is not yet) |
+
+```ts check
+// Holdout's score and round, top left
+player.ui.hud("ui:counter", { label: "Points", value: 500 }, { at: "top-left" })
+player.ui.hud("ui:counter", { label: "Round", value: 3 }, { at: "top-left", as: "round" })
+player.ui.toast("Round 3")
+```
+
+A piece never takes input, and the game lays each anchor's pieces out in mod load order, so two
+mods' pieces never overlap.
 
 Each mod's panels run in a sandboxed frame of their own, and the game decides where they sit:
 see [client/](/docs/mods/structure/client#each-mod-in-its-own-frame). To ask a player to hold a

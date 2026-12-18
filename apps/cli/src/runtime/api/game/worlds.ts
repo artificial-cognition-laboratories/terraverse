@@ -2,6 +2,19 @@ import { err } from "../../../errors"
 import type { ChannelT } from "../../channel"
 import { Call } from "../../wire"
 import { checks } from "../checks"
+import type { RunningT } from "../../running"
+import { Store, type Store as StoreT } from "../store"
+import type { Disposer, HandlersT } from "../handlers"
+import type { WantsT } from "../wants"
+import type { Happening } from "../../channel"
+import { Event } from "../../wire"
+import { Blocks } from "./blocks"
+import { Guards } from "./guards"
+import { Bodies } from "./bodies"
+import { Prompts } from "./prompts"
+import { Matter } from "./matter"
+import type { Substance } from "../content/substances"
+import type { Player } from "./players"
 
 export type Vec3 = readonly [number, number, number]
 export type Season = "spring" | "summer" | "autumn" | "winter"
@@ -18,21 +31,84 @@ export type CalendarReading = {
     until(when: Moment | number): number | null
 }
 
+export type Area = { readonly min: Vec3; readonly max: Vec3 }
+
+/** A block placed or broken: after the fact, so it can't be refused (a guard can). */
+export type BlockEvent = { readonly world: World; readonly pos: Vec3; readonly block: string; readonly player: unknown }
+type BlockEventName = "placed" | "broken"
+
 export type World = {
     readonly name: string
     readonly calendar: { at(pos: Vec3): CalendarReading }
     readonly spawn: Vec3
+    readonly store: StoreT
     ground(x: number, z: number): number
+    get(pos: Vec3): string
+    set(pos: Vec3, block: string): void
+    fill(area: Area, block: string): void
+    replace(area: Area, from: string, to: string): void
+    find(area: Area, block: string): readonly Vec3[]
+    load(area: Area): Promise<void>
+    guard(area: Area, rule: unknown): Disposer
+    on(event: BlockEventName, fn: (e: BlockEvent) => unknown): Disposer
 }
 
 const SEASONS: readonly string[] = ["spring", "summer", "autumn", "winter"]
 
 /**
- * Worlds — the planets as mods hold them, by name. So far a world's calendar, its spawn and its
- * ground are wired: the rest of World (blocks, matter, bodies) says so when it's touched.
+ * Worlds — the planets as mods hold them, by name (`game.worlds`): each one's calendar, spawn,
+ * ground, store and blocks, and what's placed and broken on it. Matter and bodies say so when
+ * they're touched: they aren't wired yet.
  */
-export function Worlds(opts: { channel: ChannelT }) {
+export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: HandlersT; wants: WantsT; sound: (name: unknown) => string; substance: (id: unknown) => Substance }) {
     const held = new Map<string, World>()
+    const guards = Guards({ channel: opts.channel })
+    const blocks = Blocks({ channel: opts.channel, guards: guards })
+    const bodies = Bodies({ channel: opts.channel, handlers: opts.handlers, wants: opts.wants })
+    const prompts = Prompts({ channel: opts.channel, running: opts.running, wants: opts.wants })
+    const matter = Matter({ channel: opts.channel, sound: opts.sound, substance: opts.substance })
+    // handlers on every world (game.worlds.on), and on one (world.on), by event
+    const everywhere = { placed: opts.handlers.set<[BlockEvent]>(), broken: opts.handlers.set<[BlockEvent]>() }
+    const onWorld = new Map<string, typeof everywhere>()
+
+    function on(world: string | null, event: unknown, fn: (e: BlockEvent) => unknown): Disposer {
+        checks.function(fn, `the ${String(event)} handler`)
+        if (event !== "placed" && event !== "broken") {
+            if (event === "used" || event === "arrived" || event === "left") return checks.unwired(`the world's ${event} event`)
+            throw err("ARGUMENT_INVALID", { detail: `a world has no event ${JSON.stringify(event)}` })
+        }
+        let sets = everywhere
+        if (world !== null) {
+            sets = onWorld.get(world) ?? { placed: opts.handlers.set<[BlockEvent]>(), broken: opts.handlers.set<[BlockEvent]>() }
+            onWorld.set(world, sets)
+        }
+        const release = opts.wants.want(Event[event])
+        const remove = sets[event].add(fn)
+        return () => {
+            remove()
+            release()
+        }
+    }
+
+    /** A window: guards told, loads settled, then what was placed and broken handed out. */
+    function step(happened: readonly Happening[], playerOf: (name: string) => Player | undefined): void {
+        guards.flush()
+        blocks.step()
+        bodies.step(happened, playerOf)
+        prompts.step(happened, playerOf)
+        for (const h of happened) {
+            if (h.kind !== "placed" && h.kind !== "broken") continue
+            const e: BlockEvent = Object.freeze({ world: of(h.world), pos: h.pos, block: h.block, player: h.player === null ? undefined : playerOf(h.player) })
+            everywhere[h.kind].run(e)
+            onWorld.get(h.world)?.[h.kind].run(e)
+        }
+    }
+
+    function list(): readonly World[] {
+        const names = opts.channel.ask(Call["worlds.list"])
+        if (!Array.isArray(names)) throw err("PROTOCOL", { detail: "worlds.list didn't answer a list" })
+        return names.map(n => of(String(n)))
+    }
 
     /** The world a place is on, and its time there, in one call. */
     function where(pos: Vec3): { world: World; reading: CalendarReading } {
@@ -55,6 +131,7 @@ export function Worlds(opts: { channel: ChannelT }) {
             }),
             get planet() { return checks.unwired("world.planet") },
             get players() { return checks.unwired("world.players") },
+            store: Store({ channel: opts.channel, scope: `world:${name}`, owner: opts.running.current }),
             get spawn(): Vec3 {
                 const at = parse.at(opts.channel.ask(Call["world.spawn"], name), "world.spawn")
                 if (!at) throw err("NOT_PLACED", { detail: `${name} has no land to spawn on` })
@@ -67,29 +144,33 @@ export function Worlds(opts: { channel: ChannelT }) {
                 if (typeof y !== "number" || !Number.isFinite(y)) throw err("PROTOCOL", { detail: "world.ground didn't answer a height" })
                 return y
             },
-            get matter() { return checks.unwired("world.matter") },
-            get bodies() { return checks.unwired("world.bodies") },
-            get store() { return checks.unwired("world.store") },
-            get weather() { return checks.unwired("world.weather") },
-            get: () => checks.unwired("world.get"),
-            find: () => checks.unwired("world.find"),
-            set: () => checks.unwired("world.set"),
-            fill: () => checks.unwired("world.fill"),
-            replace: () => checks.unwired("world.replace"),
+            ...matter.of(name),
+            bodies: bodies.of(name),
+            prompt: prompts.of(name),
+            ...blocks.of(name),
+            on: (event: unknown, fn: (e: BlockEvent) => unknown) => on(name, event, fn),
             regenerate: () => checks.unwired("world.regenerate"),
-            copy: () => checks.unwired("world.copy"),
-            paste: () => checks.unwired("world.paste"),
             keep: () => checks.unwired("world.keep"),
-            guard: () => checks.unwired("world.guard"),
             drop: () => checks.unwired("world.drop"),
-            on: () => checks.unwired("world.on"),
             climate: () => checks.unwired("world.climate"),
         })
         held.set(name, world)
         return world
     }
 
-    return { where: where }
+    const api = Object.freeze({
+        get(name: unknown): World {
+            if (typeof name !== "string") throw err("ARGUMENT_INVALID", { detail: "a world is named by a string" })
+            const world = list().find(w => w.name === name)
+            if (!world) throw err("WORLD_UNKNOWN", { detail: `there's no world ${name}` })
+            return world
+        },
+        list: list,
+        on: (event: unknown, fn: (e: BlockEvent) => unknown) => on(null, event, fn),
+        instance: () => checks.unwired("game.worlds.instance"),
+    })
+
+    return { api: api, where: where, step: step, bodyOf: bodies.known }
 }
 
 export type WorldsT = ReturnType<typeof Worlds>

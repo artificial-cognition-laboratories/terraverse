@@ -1,0 +1,64 @@
+import { err } from "../../../errors"
+import type { ChannelT } from "../../channel"
+import type { RunningT } from "../../running"
+import { Call } from "../../wire"
+import { checks } from "../checks"
+
+export type Anchor = "top-left" | "top" | "top-right" | "left" | "crosshair" | "right" | "bottom-left" | "bottom" | "bottom-right"
+const ANCHORS: readonly string[] = ["top-left", "top", "top-right", "left", "crosshair", "right", "bottom-left", "bottom", "bottom-right"]
+
+/** The game's own pieces, and their props: what a mod shows without a .vue file of its own. */
+const STOCK: Record<string, (p: object) => string | null> = {
+    "ui:counter": p => (is(p, "label", "string") && is(p, "value", "number") ? null : "{ label: string, value: number, unit? }"),
+    "ui:bar": p => (is(p, "label", "string") && is(p, "value", "number") ? null : "{ label: string, value: 0–1 }"),
+    "ui:text": p => (is(p, "text", "string") ? null : "{ text: string }"),
+    "ui:list": p => (Array.isArray(Reflect.get(p, "rows")) ? null : "{ title?, rows: [string, string][] }"),
+    "ui:summary": p => (is(p, "title", "string") && Array.isArray(Reflect.get(p, "rows")) ? null : "{ title, rows: [string, string][], button? }"),
+}
+
+function is(props: object, key: string, type: "string" | "number"): boolean {
+    return typeof Reflect.get(props, key) === type
+}
+
+/**
+ * PlayerUi — what a mod shows one player (`player.ui`): pieces on their HUD, at anchors the game lays out,
+ * and toasts. Each mod's pieces are its own: two mods may both show a "ui:counter".
+ */
+export function PlayerUi(opts: { name: string; channel: ChannelT; running: RunningT; here: () => void }) {
+    function hud(piece: unknown, props: unknown, e?: { at?: unknown; as?: unknown }): void {
+        opts.here()
+        if (typeof piece !== "string") throw err("ARGUMENT_INVALID", { detail: "a HUD piece is named: \"ui:counter\", or one of your mod's" })
+        const id = e?.as === undefined ? piece : String(e.as)
+        const mod = opts.running.current()
+        if (props === null) {
+            opts.channel.tell(Call["ui.hud.remove"], opts.name, mod, id)
+            return
+        }
+        const at = e?.at ?? "top-right"
+        if (typeof at !== "string" || !ANCHORS.includes(at)) throw err("ARGUMENT_INVALID", { detail: `there's no anchor ${JSON.stringify(at)}: ${ANCHORS.join(", ")}` })
+        const json = checks.data(props, `${piece}'s props`)
+        const stock = STOCK[piece]
+        if (piece.startsWith("ui:")) {
+            if (!stock) throw err("ARGUMENT_INVALID", { detail: `the game has no piece ${piece}: ${Object.keys(STOCK).join(", ")}` })
+            if (typeof props !== "object" || props === null) throw err("ARGUMENT_INVALID", { detail: `${piece}'s props are an object` })
+            const wrong = stock(props)
+            if (wrong) throw err("ARGUMENT_INVALID", { detail: `${piece} takes ${wrong}` })
+        } else {
+            checks.unwired(`a mod's own HUD piece (${piece}): .vue pieces`)
+        }
+        opts.channel.ask(Call["ui.hud"], opts.name, mod, id, at, piece, json)
+    }
+
+    function toast(text: unknown, e?: { seconds?: unknown }): void {
+        opts.here()
+        const seconds = e?.seconds ?? 3
+        if (typeof seconds !== "number" || !(seconds > 0)) throw err("ARGUMENT_INVALID", { detail: "a toast lasts some seconds" })
+        opts.channel.tell(Call["ui.toast"], opts.name, String(text), seconds)
+    }
+
+    return Object.freeze({
+        hud: hud,
+        toast: toast,
+        open: (_panel: unknown) => checks.unwired("player.ui.open: a mod's own .vue panels"),
+    })
+}

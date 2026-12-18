@@ -250,6 +250,66 @@ const MAP = {
         description: "A player who has just joined has no body in the world until they're placed, and a position on a seam between the planet's tiles is on no world. Try again in a moment.",
         source: "runtime", severity: "fatal", expected: true,
     },
+    WORLD_UNKNOWN: {
+        title: "No such world",
+        description: "The server has no world by that name. `game.worlds.list()` says which it has: each a body of its star system.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    NOT_MADE: {
+        title: "The land there isn't made yet",
+        description: "Nobody has been there, so it hasn't been generated. `await world.load(area)` has it made first.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    AREA_TOO_LARGE: {
+        title: "That area is too large",
+        description: "A call reads or writes at most 64³ blocks at once. Split it into smaller areas.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    BLOCK_UNDECLARED: {
+        title: "No such block",
+        description: "Nothing declares a block by that name. Blocks are named prefix:name, like \"kilns:brick\", or \"air\".",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    ITEM_UNDECLARED: {
+        title: "No such item",
+        description: "Nothing declares an item by that name. Items are named prefix:name, like \"kilns:tongs\".",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    BODY_GONE: {
+        title: "That body is gone",
+        description: "It died or was removed. A Body outlives its creature: check `body.alive`, or handle its `died` event.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    SUBSTANCE_UNKNOWN: {
+        title: "No such substance",
+        description: "The matter's table has no substance by that id (content.substances lists them).",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    SPECIES_UNKNOWN: {
+        title: "No such creature",
+        description: "No mod declares a creature by that name (content.creatures.create).",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    NOT_PAUSED: {
+        title: "The game isn't paused",
+        description: "`game.time.step` runs ticks one at a time only while the game is paused: `game.time.pause()` first.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    STORE_UNWRITABLE: {
+        title: "What the mod keeps can't be saved",
+        description: "The world's mods/ folder couldn't be written: the disk may be full, or the folder not ours to write.",
+        source: "runtime", severity: "fatal",
+    },
+    STORE_UNREADABLE: {
+        title: "What the mod kept can't be read",
+        description: "Its file in the world's mods/ folder isn't JSON any more. It was changed by hand, or a write was cut short.",
+        source: "runtime", severity: "fatal",
+    },
+    NOT_DATA: {
+        title: "Only data can be kept",
+        description: "The store and schedules keep plain data: numbers, strings, booleans, null, arrays and objects of them. Not functions, classes, undefined or a value that refers to itself.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
     WRONG_WORLD: {
         title: "That's on another world",
         description: "A world's calendar, its ground and a place on it are that world's. Use the world the position is on (`player.world`), or a column of this one.",
@@ -343,6 +403,11 @@ export function err(code: ErrorCode, opts?: ErrOpts): TerraError {
 }
 
 /** Anything thrown, as a TerraError: one of ours as it is, anything else as UNEXPECTED. */
+/** Whether a code names a failure: the engine refuses a mod's call by one (a reply [false, [code, detail]]). */
+export function isErrorCode(code: unknown): code is ErrorCode {
+    return typeof code === "string" && Object.hasOwn(MAP, code)
+}
+
 export function errOf(thrown: unknown): TerraError {
     if (thrown instanceof TerraError) return thrown
     const detail = thrown instanceof Error ? thrown.message : String(thrown)

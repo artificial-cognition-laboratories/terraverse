@@ -19,7 +19,7 @@ namespace probe {
 
 // apps/game/tests/checks/mods/check.sh: the fixture's /check typed at the console, once before the
 // sidecar is crashed and once after it restarts: its commands must answer both times. Then
-// /check_skip, which moves the universe on an hour.
+// /check_skip, which moves the universe on an hour, and /check_pause, which pauses and steps it.
 void mods(Context &c)
 {
 	const auto typed = [&c](const std::string &param) {
@@ -35,6 +35,31 @@ void mods(Context &c)
 		const std::string reply = c.server()->commands().run("", nullptr, "check_skip");
 		c.say("PROBE /check_skip → " + reply);
 	});
+	c.after(6.5, [&c] {
+		const std::string reply = c.server()->commands().run("", nullptr, "check_pause");
+		c.say("PROBE /check_pause → " + reply);
+	});
+	c.after(6.8, [&c] {
+		const std::string reply = c.server()->commands().run("", nullptr, "check_blocks");
+		c.say("PROBE /check_blocks → " + reply);
+	});
+	c.after(7.8, [&c] {
+		const std::string reply = c.server()->commands().run("", nullptr, "check_copy");
+		c.say("PROBE /check_copy → " + reply);
+	});
+	c.after(7.6, [&c] {
+		const std::string reply = c.server()->commands().run("", nullptr, "check_matter");
+		c.say("PROBE /check_matter → " + reply);
+	});
+	c.after(7.4, [&c] {
+		const std::string reply = c.server()->commands().run("", nullptr, "check_prompt");
+		c.say("PROBE /check_prompt → " + reply);
+	});
+	c.after(7.2, [&c] {
+		const std::string reply = c.server()->commands().run("", nullptr, "check_bodies");
+		c.say("PROBE /check_bodies → " + reply);
+	});
+
 }
 
 // apps/game/tests/checks/matter.sh: a fire pit, built and lit on a live server, run for simulated

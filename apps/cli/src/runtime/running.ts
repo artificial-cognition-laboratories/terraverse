@@ -22,6 +22,15 @@ export function Running(opts: { channel: ChannelT }) {
         }
     }
 
+    /**
+     * From here on, this code is `mod`'s: what it starts and awaits is too. Each bundle's first line
+     * calls it (through MOD_OF): Bun carries no async context into a module as it's imported, so
+     * load's own couldn't reach a mod's load-time promises.
+     */
+    function enter(mod: string): void {
+        store.enterWith(mod)
+    }
+
     /** The mod loading now, or null once they all have. */
     function loadingMod(): ManifestMod | null {
         return loading
@@ -49,7 +58,7 @@ export function Running(opts: { channel: ChannelT }) {
         opts.channel.log(Level.error, mod, trace(error))
     }
 
-    return { load: load, loadingMod: loadingMod, current: current, run: run, report: report }
+    return { load: load, enter: enter, loadingMod: loadingMod, current: current, run: run, report: report }
 }
 
 export type RunningT = ReturnType<typeof Running>

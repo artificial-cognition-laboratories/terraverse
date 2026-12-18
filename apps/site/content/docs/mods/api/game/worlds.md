@@ -51,57 +51,48 @@ match in progress.
 
 ```ts
 interface World {
-    readonly name: WorldName
-    readonly planet: Planet        // radius, gravity, length of day
-    readonly players: readonly Player[]
-    spawn: Vec3                    // where players new to this world land
-
-    // What's at a position. Generates the land there if nobody has been yet.
-    get(pos: Vec3): BlockType | "air"
+    readonly name: WorldName       // "home", "moon"; "world" where the world isn't a planet
+    readonly calendar: Calendar
+    readonly spawn: Vec3           // where players new to this world land. Throws NOT_PLACED if there's no land
+    readonly store: Store          // what this mod keeps for this world. see mod
 
     // The y you stand at on a column, as the land was made (built or dug since isn't counted);
     // over water, its surface. Throws WRONG_WORLD for a seam, or a column of another world.
     ground(x: number, z: number): number
 
-    // Every position in an area holding a block. Throws AREA_TOO_LARGE past 64³.
-    find(area: Area, block: BlockName): readonly Vec3[]
+    // Blocks. A place on another world throws WRONG_WORLD; land nobody has been to isn't made
+    // (NOT_MADE) until `load` makes it; an area is at most 64³ (AREA_TOO_LARGE).
+    load(area: Area): Promise<void>    // have the land there made: resolves once it is
+    get(pos: Vec3): BlockName | "air"
+    find(area: Area, block: BlockName | "air"): readonly Vec3[]
 
     // Building. Each creates and destroys matter: see Conserving, and not.
     set(pos: Vec3, block: BlockName | "air"): void
     fill(area: Area, block: BlockName | "air"): void
-    replace(area: Area, from: BlockName, to: BlockName | "air"): void
-    regenerate(area: Area): void   // back to what the world code generates there
-    copy(area: Area): Structure    // a build, as data
-    paste(structure: Structure | StructureName, at: Vec3, e?: { rotate?: 0 | 90 | 180 | 270 }): void
+    replace(area: Area, from: BlockName | "air", to: BlockName | "air"): void
+    copy(area: Area): Structure    // a build, as data: keep it in a store
+    paste(structure: Structure, at: Vec3, e?: { air?: "keep" | "replace" }): void
 
-    // Keep an area running live with nobody near: a farm, a machine, an experiment.
-    keep(area: Area): Disposer
+    // Who may break and place in an area. See guard.
+    guard(area: Area, rule: GuardRule): Disposer
 
-    // Decide, before anyone places, breaks or uses anything in an area.
-    guard(area: Area, fn: (e: GuardEvent) => void): Disposer
+    // Something to do at a place: "Hold F: Open the door · 750". See Prompts.
+    prompt(area: Area, opts: PromptOpts, fn: (player: Player) => void): { remove(): void }
 
     readonly matter: WorldMatter
     readonly bodies: Bodies
-    readonly calendar: Calendar
-    readonly store: Store          // what this mod keeps for this world. see mod
+    readonly weather: { at(pos: Vec3): WeatherReading | null }   // null: a world with no weather
 
-    // Something loose on the ground: an item, or a pile of matter.
-    drop(pos: Vec3, what: ItemName | SubstanceName | MixtureName, amount: Mass): void
+    // One of a mod's sounds ("hello:door": its assets/sounds/door.ogg), heard from a place.
+    sound(name: string, pos: Vec3, e?: { gain?: number; distance?: number }): void
 
     on<E extends keyof WorldEvents>(event: E, fn: (e: WorldEvents[E]) => void): Disposer
-
-    climate(pos: Vec3): Climate    // not designed yet
-    readonly weather: Weather      // not designed yet
-    readonly creatures: Creatures  // not designed yet
-}
-
-interface Planet {
-    readonly name: string
-    readonly radius: number        // m
-    readonly gravity: number       // m/s² at the surface
-    readonly day: number           // s, one turn
 }
 ```
+
+*Not yet:* `planet`, `players`, `regenerate`, `keep`, `drop`, `climate` (long-run averages),
+turning a structure as it's pasted, pasting one a mod ships in `assets/structures/`, and
+`game.worlds.instance`. Each throws NOT_WIRED.
 
 ### Conserving, and not
 
@@ -117,24 +108,23 @@ everywhere else.
 ### guard
 
 ```ts
-interface GuardEvent {
-    action: "place" | "break" | "use"
-    world: World
-    pos: Vec3
-    block: BlockType
-    player?: Player
+interface GuardRule {
+    break?: Allow                  // who may break here
+    place?: Allow                  // who may place here
+    reason?: string                // what a player refused is told
 }
+type Allow = "anyone" | "nobody" | PermissionName
 ```
 
-```ts
-world.guard(spawnArea, ({ player }) => {
-    if (!player?.can("core:build_spawn")) throw new Refused("Spawn is protected.")
-})
+```ts check
+world.guard(spawnArea, { break: "core:build_spawn", place: "core:build_spawn", reason: "Spawn is protected." })
 ```
 
-A guard runs before any place, break or use in its area, on any block, by anyone, and refuses by
-throwing `Refused`. It's how spawn protection, land claims and arena walls are made. Guards from
-every mod are asked, and any one refusing stops the action.
+A guard is a rule, not a function: the engine holds it and checks it before any player breaks or
+places in its area, so nothing waits on your mod. What a rule leaves unsaid is nobody's: a guard
+with only `place: "anyone"` lets anyone place there and no one break. Guards from every mod are
+checked, and any one refusing stops the action. They apply to players; your own `set` and `fill`
+aren't guarded.
 
 A block's own [handlers](/docs/mods/api/content#behaviour-belongs-to-the-block) decide what
 happens to that block anywhere; a guard decides what happens anywhere in its area, to any block.
@@ -149,14 +139,13 @@ interface PromptOpts {
 }
 
 interface Prompt {
-    set(opts: Partial<PromptOpts>): void
-    for(player: Player, opts: Partial<PromptOpts> | null): void   // just theirs; null: theirs no longer differs
     remove(): void
+    // not yet: set(opts), and for(player, opts) to show one player something different
 }
 ```
 
-```ts
-const doorway = { min: [10, 60, 4], max: [12, 63, 5] }
+```ts check
+const doorway = { min: [10, 60, 4], max: [12, 63, 5] } as const
 const door = world.prompt(doorway, { text: "Open the door", cost: "750", hold: 0.5 },
     player => {
         if (points.of(player) < 750) throw new Refused("Not enough points.")
@@ -167,103 +156,130 @@ const door = world.prompt(doorway, { text: "Open the door", cost: "750", hold: 0
 ```
 
 A prompt is something to do at a place. When a player in reach looks at its area, the game shows
-"Hold F: Open the door · 750", and holding the key for `hold` seconds calls your function once.
-The game draws it and times the hold, so it's the same for every mod and for agents, which see it
-as data. Throwing `Refused` shows the reason where the prompt was.
+"Hold F: Open the door · 750", and pressing F starts the hold: still looking at it after `hold`
+seconds, your function is called once. Looking away lets go. The game draws it and times the hold,
+so it's the same for every mod and for agents, which see it as data. Throwing `Refused` shows them
+the reason. The cost is only shown: taking it is your mod's.
 
 ### Structures
 
-```ts
-const arena = world.copy({ min: [0, 60, 0], max: [80, 90, 80] })
-world.paste(arena, [400, 60, 0])
-world.paste("arenas:colosseum", [0, 60, 0], { rotate: 90 })
+```ts check
+// a Holdout map: copied once from where it was built, kept, and laid down for each match
+const map = world.copy({ min: [0, 60, 0], max: [60, 80, 60] })
+await mod.store.set("map", map)
+
+const kept = await mod.store.get("map")
+if (kept) world.paste(kept, [400, 60, 0])
 ```
 
-A structure is a build as data: blocks and the matter in them. Copy one from a world, or ship one
-as content in `assets/structures/`.
+A structure is a build as data: its size, its blocks by name, and each cell packed. It's plain
+data, so a store keeps it, and a map, an arena's reset or a prefab is a structure kept. It holds
+blocks and which way they face; not the matter in them, nor what stands there. `air: "keep"` pastes
+round what's already there. An area is at most 64³, so a bigger map is copied in pieces.
 
 ## matter
 
-What the blocks are doing: how hot, what's in them, what's reacting.
+What the blocks are doing: how hot, and what's in them.
 
 ```ts
 interface WorldMatter {
     temperature(pos: Vec3): number          // K
-    pressure(pos: Vec3): number             // Pa
-
-    // What's in a block's open space: water in a basin, ore in a crucible.
-    contents(pos: Vec3): Contents
-
-    // Add matter to a block's open space, or take it out. Neither conserves.
-    // Throws NO_ROOM if it won't fit, NOT_THERE if there isn't that much.
-    put(pos: Vec3, matter: SubstanceName | MixtureName, amount: Mass): void
-    take(pos: Vec3, matter: SubstanceName | MixtureName, amount: Mass): void
 
     // Add heat (positive) or take it away (negative), in joules.
     heat(pos: Vec3, joules: number): void
 
-    // Set a temperature outright, whatever it takes. Doesn't conserve.
+    // Set a temperature outright (0–4000 K), whatever it takes. Doesn't conserve.
     setTemperature(pos: Vec3, kelvin: number): void
 
     // Light it, if there's anything to burn and air to burn it in.
     ignite(pos: Vec3): void
 
-    // An explosion: this much energy at a point. Physics does the rest.
-    release(pos: Vec3, joules: number): void
-
-    // A reaction happened somewhere in this world: one you don't own, or for this world only.
-    on(reaction: ReactionName, fn: (e: { world: World; pos: Vec3 }) => void): Disposer
-}
-
-interface Contents {
-    has(matter: SubstanceName | MixtureName): boolean
-    mass(matter: SubstanceName | MixtureName): number    // kg
-    list(): readonly { matter: Substance | Mixture; kg: number; phase: Phase }[]
+    // Add matter to a block's open space, kg, at a temperature (default 293 K). Doesn't conserve.
+    // Throws SUBSTANCE_UNKNOWN.
+    put(pos: Vec3, substance: string, kg: number, e?: { kelvin?: number }): void
 }
 ```
+
+*Not yet:* `pressure`, `contents`, `take`, `release` (an explosion) and `on(reaction)`.
 
 You never move water or spread fire: the engine does, because it's simulating them. You add
 heat or matter and react to what the universe does with it.
 
-```ts
-// count fires on this planet: methane_burns is the engine's, not yours
-world.matter.on("methane_burns", ({ pos }) => world.store.update("fires", n => (n ?? 0) + 1))
+```ts check
+// a brazier lit when the round starts
+world.matter.put(brazier, "methane", 0.2)
+world.matter.ignite(brazier)
 ```
 
-For a reaction you declared, put what follows from it in its
-[declaration](/docs/mods/api/content#reactions) instead: it fires in every world.
+## weather
+
+```ts
+interface WeatherReading {
+    temperature: number            // K
+    humidity: number               // 0–1
+    precipitation: number          // mm/h
+    snow: boolean
+    wind: [number, number]         // m/s, east and north
+    pressure: number               // Pa
+}
+```
+
+`world.weather.at(pos)` is the weather there now, as the sky is drawing it; null on a world with
+no weather (a flat test world). Long-run climate, what a place is like over a year, isn't wired yet.
+
+## sound
+
+`world.sound("holdout:door", pos)` plays a mod's sound from a place: a file in that mod's
+`assets/sounds/` (`door.ogg`), sent to players with its content. `gain` (default 1) and `distance`
+(m it carries, default 32, at most 128) are optional. A name with no file throws ASSET_MISSING.
 
 ## bodies
 
-Physical things that move: a player's body, a boulder, a crate, a cart, a built machine. Every one
-is a rigid body under real physics.
+Creatures: one of a species a mod declared (`content.creatures.create`), standing in the world and
+walked by the engine. Left free it's itself: it wanders, and does what its temper says. Given a goal
+it chases, goes or holds, finding its way round what it can't break, and breaking what it can if told.
 
 ```ts
 interface Bodies {
-    // A body of a declared kind. Creates the matter it's made of.
-    spawn(kind: BodyKind, pos: Vec3, e?: { sensors?: readonly SensorName[] }): Body
-    near(pos: Vec3, radius: number): readonly Body[]
+    // One of a species, with genes of its own over the species' (kept to each gene's range).
+    // Throws SPECIES_UNKNOWN, NOT_MADE.
+    spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number> }): Body
+    near(pos: Vec3, radius: number): readonly Body[]   // radius at most 128 m
+    on(event: "hurt" | "died" | "broke", fn): Disposer  // any body's
 }
 
 interface Body {
-    readonly kind: BodyKind          // "core:humanoid", a machine, a crate
-    readonly world: World
+    readonly id: number             // the same body each time it's found
+    readonly species: BlockName
+    readonly alive: boolean         // false once it died or was removed: its verbs throw BODY_GONE
     readonly position: Vec3
-    readonly velocity: Vec3          // m/s
-    readonly mass: number            // kg, from what it's made of
+    readonly velocity: Vec3         // m/s
+    readonly hp: number
+    readonly hpMax: number          // by its size
+    genes(): Record<string, number>
 
-    // Who's in it, if anyone. A body can stand empty.
-    readonly player: Player | null
+    chase(player: Player, e?: { breaks?: boolean }): void
+    go(pos: Vec3, e?: { breaks?: boolean }): void
+    hold(): void
+    free(): void                    // its own again
+    hurt(amount: number, e?: { by?: Player }): void   // negative heals
+    remove(): void
 
-    // Drive it from the server: an NPC, a test, a cutscene. Only while no player is in it.
-    readonly controls?: Controls     // for kinds that can act
-
-    push(impulse: Vec3): void        // N·s
-    freeze(): void                   // held still, out of the physics, until thawed
-    thaw(): void
-    remove(): void                   // gone, with the matter it's made of
+    on(event: "hurt", fn: (e: { body, hp, damage, player? }) => void): Disposer
+    on(event: "died", fn: (e: { body, player? }) => void): Disposer
+    on(event: "broke", fn: (e: { body, pos, block }) => void): Disposer   // a block it broke in its way
 }
 ```
+
+```ts check
+// a round of Holdout: the walking dead come for the nearest player, through the boards
+const zombie = world.bodies.spawn("holdout:walker", gate, { genes: { build: 0.8 } })
+zombie.chase(nearest, { breaks: true })
+zombie.on("died", ({ player }) => player && points.add(player, 60))
+```
+
+*Not yet:* bodies that aren't creatures (a crate, a cart, a built machine), `push`, `freeze`,
+`mass`, sensors and controls, and players in bodies. The rest of this section is where that's going.
 
 ### Bodies and players
 
@@ -331,13 +347,13 @@ await game.time.skip({ seconds: now.until("dawn") ?? 0 })   // their dawn: night
 interface WorldEvents {
     placed: { world: World; pos: Vec3; block: BlockType; player?: Player }
     broken: { world: World; pos: Vec3; block: BlockType; player?: Player }
-    used:   { world: World; pos: Vec3; block: BlockType; player: Player }
-    arrived: { world: World; player: Player }    // landed on this world
-    left:    { world: World; player: Player }
 }
 ```
 
-Observers, after the fact: they can't refuse. To decide whether something happens to your own
+*Not yet:* `used`, and `arrived` and `left` (a player landing on a world, or going from it).
+
+Observers, after the fact: they can't refuse. The engine sends an event only while some mod
+listens to it, so a world nobody watches costs nothing. To decide whether something happens to your own
 block, use its [handlers](/docs/mods/api/content#behaviour-belongs-to-the-block).
 
 There's no tick event, on purpose. A mod that did something every tick would be doing the

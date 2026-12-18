@@ -10,16 +10,19 @@ import { Refused } from "./refused"
 /** Api — what a mod's server half sees: content, shape, art, game and Refused as globals, and its own `mod`. */
 export function Api(opts: { channel: ChannelT; running: RunningT; mods: readonly ManifestMod[]; art: ArtSource }) {
     const handlers = Handlers({ running: opts.running })
-    const content = Content({ running: opts.running, channel: opts.channel, art: opts.art })
-    const game = Game({ channel: opts.channel, running: opts.running, handlers: handlers })
-    const mod = ModApi({ mods: opts.mods })
+    const content = Content({ running: opts.running, channel: opts.channel, art: opts.art, mods: opts.mods })
+    const game = Game({ mods: opts.mods.map(m => m.name), channel: opts.channel, running: opts.running, handlers: handlers, sound: content.sound, substance: content.substance })
+    const mod = ModApi({ mods: opts.mods, channel: opts.channel })
 
     const globals = { content: content.api, shape: content.shape, art: content.art, game: game.api, Refused: Refused }
 
     return {
         globals: globals,
-        /** Each bundle's `mod`, by name (installed as MOD_OF). */
-        modOf: mod.of,
+        /** Each bundle's `mod`, by name (installed as MOD_OF): its first line, so the bundle's code is that mod's from there. */
+        modOf: (name: string) => {
+            opts.running.enter(name)
+            return mod.of(name)
+        },
         seal: content.seal,
         step: game.step,
     }

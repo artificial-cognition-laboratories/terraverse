@@ -29,7 +29,7 @@ std::string described(const std::string &name);
 Lives lives(const Json::Value &v);
 } // namespace
 
-std::unique_ptr<Creatures> Creatures::boot(Server *server, const std::vector<sidecar::Content::Creature> &declared)
+std::unique_ptr<Creatures> Creatures::boot(Server *server, const std::vector<sidecar::Content::Creature> &declared, Heard heard)
 {
 	std::map<std::string, Species> species;
 	for (const sidecar::Content::Creature &c : declared) {
@@ -61,7 +61,7 @@ std::unique_ptr<Creatures> Creatures::boot(Server *server, const std::vector<sid
 			throw BaseException(std::string("creatures: ") + e.what());
 		}
 	}
-	return std::unique_ptr<Creatures>(new Creatures(server, std::move(species)));
+	return std::unique_ptr<Creatures>(new Creatures(server, std::move(species), std::move(heard)));
 }
 
 std::optional<std::string> Creatures::hatches(const std::string &item) const
@@ -78,7 +78,8 @@ const Species *Creatures::species(const std::string &name) const
 	return it == m_species.end() ? nullptr : &it->second;
 }
 
-EntitySAO *Creatures::hatch(ServerEnvironment &env, const std::string &species, v3f feet, float heading, Origin origin)
+EntitySAO *Creatures::hatch(ServerEnvironment &env, const std::string &species, v3f feet, float heading, Origin origin,
+		const std::map<std::string, float> &genes)
 {
 	static std::random_device seeds;
 	Json::Value state;
@@ -87,6 +88,9 @@ EntitySAO *Creatures::hatch(ServerEnvironment &env, const std::string &species, 
 	state["heading"] = heading;
 	if (origin == Origin::Wild)
 		state["wild"] = true;
+	// a mod's, bred: its genes over the species' own (each kept within its plan's range)
+	for (const auto &[id, value] : genes)
+		state["genes"][id] = value;
 	auto obj = std::make_unique<EntitySAO>(&env, feet, KIND, kinds::write(state));
 	EntitySAO *made = obj.get();
 	return env.addActiveObject(std::move(obj)) ? made : nullptr;

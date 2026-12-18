@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { Wants } from "../../src/runtime/api/wants"
 import { Channel } from "../../src/runtime/channel"
 import { Running } from "../../src/runtime/running"
 import { Call, MemoryWire } from "../../src/runtime/wire"
@@ -9,6 +10,9 @@ import { Players, type Player } from "../../src/runtime/api/game/players"
 // The engine played in memory: one player at `at`, whose time is `reading` there (null: seam); a
 // world's spawn and its ground's height (null: none), and what placing answers ("" placed). Each
 // place asked for is kept in `placed`.
+const noSound = (name: unknown): string => { throw new Error(`no sound ${String(name)}`) }
+const noSubstance = (id: unknown): never => { throw new Error(`no substance ${String(id)}`) }
+
 function setup(opts: {
     at: readonly number[] | null
     reading: unknown[] | null
@@ -33,7 +37,7 @@ function setup(opts: {
     })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel }) })
+    const players = Players({ channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance }), wants: Wants({ channel: channel }), running: running })
     /** fn, with @ana, inside a window. */
     const within = (fn: (ana: Player) => void) =>
         channel.window(() => {

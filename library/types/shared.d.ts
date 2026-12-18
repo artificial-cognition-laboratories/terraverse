@@ -9,6 +9,8 @@ declare global {
     type Disposer = () => void
 
     type BlockName = `${string}:${string}`
+    /** An item's name: "kilns:tongs". */
+    type ItemName = `${string}:${string}`
     /**
      * `prefix:name`: what a mod may create, under its own prefix (checked when it runs).
      * Broad on purpose: a mod imported by another is checked under the importer's types,

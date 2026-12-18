@@ -1430,6 +1430,8 @@ void Game::processKeyInput()
 			client->interact(INTERACT_PLACE, at);
 		else if (m_digging && m_digging->menu()) // a shovel held: dig or flatten (sprint 124)
 			m_shell_session->screens().open("dig");
+		else // nothing else to do with it: a mod's prompt the player looks at is held (sprint 185)
+			client->interact(INTERACT_ACTIVATE, at);
 	} else if (!m_driving && wasKeyDown(KeyType::WORKSHOP)) {
 		m_hand.ask(Hand::ACTIONS[size_t(Hand::Verb::Focus)].id, "");
 	} else if (m_menu && input->cancelPressed()) {

@@ -398,6 +398,15 @@ export type SandboxFrame = {
  * Values game Lua sets for this player's page (player:set_ui). The page keeps
  * the latest per key; null clears it. Each key's owner is noted.
  */
+/** A mod's HUD piece (server/game/modapi/ui). */
+export type ModPiece = {
+    mod: string
+    id: string
+    at: "top-left" | "top" | "top-right" | "left" | "crosshair" | "right" | "bottom-left" | "bottom" | "bottom-right"
+    as: string
+    props: Record<string, unknown>
+}
+
 export type UiValues = {
     /**
      * The engine (server/game/cut): what cutting tools cut (each tool's group of blocks), the forms and
@@ -433,6 +442,15 @@ export type UiValues = {
         grenades: string[]
         detonators: string[]
     }
+    /**
+     * The engine (server/game/modapi/ui): what the mods show this player on their HUD, in mod load order:
+     * each piece at its anchor, a stock `ui:` piece (`as`) with its props (sprint 185).
+     */
+    mod_hud: ModPiece[]
+    /** The engine (server/game/modapi/prompts): the mod's prompt this player looks at, and how far into holding it (0–1); null none. */
+    prompt: { text: string; cost: string; hold: number; progress: number }
+    /** The engine (server/game/modapi/ui): a line over the game for some seconds; `n` tells one from the next. */
+    toast: { n: number; text: string; seconds: number }
     /** The engine (server/game/arms): the gun this player holds, what's loaded and what they carry for it; null holding none. */
     "arms.held": { gun: string; loaded: number; magazine: number; carried: number; reloading: boolean }
 	/** The engine (server/player.cpp): the server permits this player to use the creative catalogue. */

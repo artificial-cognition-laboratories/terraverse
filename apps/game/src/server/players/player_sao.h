@@ -261,6 +261,8 @@ struct PlayerHPChangeReason
 	// For NODE_DAMAGE and DROWNING
 	std::string node;
 	v3s16 node_pos;
+	// Terraverse (sprint 185): where a shot struck ("head", "body", "legs"); "" for what isn't a shot
+	std::string part;
 
 	inline bool hasLuaReference() const { return lua_reference >= 0; }
 

@@ -14,6 +14,13 @@ declare global {
         title?: string
         /** What a server may choose: `mod.settings` in the mod, checked before it runs. */
         settings?: Record<string, SettingDeclaration>
+        /**
+         * What it keeps (`mod.store`, `world.store`): each a shape, written `{} as { fired: number }`, so
+         * the store's keys and values are typed. Kept as plain data, saved as it's written.
+         */
+        store?: { universe?: object; world?: object }
+        /** What it can schedule for later, kept across restarts (`game.time.schedule`): each name's data, `{} as { pos: Vec3 }`. */
+        schedules?: Record<string, object>
         /** What it's for on the registry: one to three, from a fixed list, so Browse's filters mean one thing. Needed to publish. */
         categories?: readonly ModCategory[]
     }

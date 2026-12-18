@@ -10,6 +10,7 @@
 #include "src/server/game/creatures/spawn.h"
 #include "src/server/game/creatures/temper.h"
 #include "src/shared/game/creatures/specimen.h"
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -47,15 +48,41 @@ struct Species
 	Lives lives;
 };
 
-// How one came to be: from an egg (it stays), or found wild (it goes once no one's near).
-enum class Origin : uint8_t { Egg, Wild };
+// How one came to be: from an egg (it stays), found wild (it goes once no one's near), or a mod's (it stays).
+enum class Origin : uint8_t { Egg, Wild, Mod };
+
+// What a mod has one do (sprint 185), over its own temper: go after something, go somewhere, stand, or be itself.
+struct Goal
+{
+	enum class Kind : uint8_t { Free, Chase, Go, Hold };
+	Kind kind = Kind::Free;
+	u16 target = 0;   // Chase: the object it's after
+	v3f to;           // Go: where (BS, its feet)
+	bool breaks = false; // it strikes a block in its way until it gives
+};
+
+// What mods are told of one, as it happens (server/game/modapi/bodies.h).
+struct Heard
+{
+	// by: the object that did it, 0 for none; part: where a shot struck, "" for no shot
+	std::function<void(u16 id, u16 hp, s32 damage, u16 by, const std::string &part)> hurt;
+	std::function<void(u16 id, u16 by)> died;
+	std::function<void(u16 id, v3s16 p, const std::string &block)> broke;
+};
+
+// One's goal set, if it's a creature. False if it isn't.
+bool drive(EntitySAO &self, const Goal &goal);
+// Its species ("fauna:deer"), and its genes by id, if it's a creature.
+std::optional<std::string> speciesOf(EntitySAO &self);
+std::optional<std::map<std::string, float>> genesOf(EntitySAO &self);
 
 class Creatures
 {
 public:
 	// The species the mods declared, read, each with its egg registered (in the creative inventory's nature). Throws
 	// BaseException naming one that isn't whole, or an egg whose name is taken.
-	static std::unique_ptr<Creatures> boot(Server *server, const std::vector<sidecar::Content::Creature> &declared);
+	// `heard`: what mods are told of them.
+	static std::unique_ptr<Creatures> boot(Server *server, const std::vector<sidecar::Content::Creature> &declared, Heard heard);
 
 	// The species an item hatches, if it's an egg.
 	std::optional<std::string> hatches(const std::string &item) const;
@@ -63,20 +90,22 @@ public:
 	const Species *species(const std::string &name) const;
 	// A new one of `species` standing at `feet` (BS), facing `heading` (radians, 0 along +z, a quarter turn +x), a
 	// seed of its own. Null if it couldn't be added.
-	static EntitySAO *hatch(ServerEnvironment &env, const std::string &species, v3f feet, float heading, Origin origin);
+	static EntitySAO *hatch(ServerEnvironment &env, const std::string &species, v3f feet, float heading, Origin origin,
+			const std::map<std::string, float> &genes = {});
 
 	// The body one of a species with a seed has: the species' own individual, moved by its seed.
 	static Specimen body(const Specimen &species, uint32_t seed);
 
 private:
-	Creatures(Server *server, std::map<std::string, Species> species) :
-			m_species(std::move(species)), spawner({ /* server */ server, /* species */ m_species })
+	Creatures(Server *server, std::map<std::string, Species> species, Heard heard) :
+			m_species(std::move(species)), spawner({ /* server */ server, /* species */ m_species }), heard(std::move(heard))
 	{}
 
 	std::map<std::string, Species> m_species; // by name ("fauna:deer")
 
 public:
 	Spawner spawner; // the species found wild about players
+	const Heard heard; // what mods hear of them (server/game/modapi)
 };
 
 } // namespace creatures

@@ -14,7 +14,7 @@ interface ContentApi {
     readonly substances: Substances
     readonly mixtures: Mixtures
     readonly reactions: Reactions
-    readonly structures: Structures   // builds, from assets/structures
+    readonly structures: Structures   // builds, from assets/structures. not yet: use world.copy
     readonly bodies: BodyKinds        // what can be spawned as a body. not designed yet
     readonly items: Items
     readonly biomes: Biomes           // not designed yet
@@ -222,27 +222,25 @@ Left out, it comes only from its egg.
 
 ```ts
 interface Substances {
-    // Declare a pure substance. Load only. Its formula is balanced against its composition.
-    create(name: SubstanceName, def: SubstanceDef): Substance
-    get(name: SubstanceName): Substance
+    // The matter's table, once the universe runs. get throws SUBSTANCE_UNKNOWN.
+    get(id: string): Substance
     list(): readonly Substance[]
+    // Declare a pure substance. Load only. Not yet.
+    create(name: SubstanceName, def: SubstanceDef): Substance
 }
 
 interface Substance {
-    readonly name: SubstanceName
-    readonly title: string                         // "Carbon dioxide"
+    readonly id: string                            // "carbon_dioxide"
+    readonly name: string                          // "Carbon dioxide"
     readonly formula: string                       // "CO₂"
-    readonly composition: Readonly<Record<Element, number>>
-    readonly density: { solid?: number; liquid?: number }   // kg/m³. gas follows from pressure
+    readonly molarMass: number                     // g/mol
+    readonly boil: number | null                   // K at one atmosphere; null if it doesn't boil there
+    readonly density: number                       // kg/m³, as a solid
     readonly heatCapacity: number                  // J/(kg·K)
-    readonly melts: number | null                  // K at one atmosphere
-    readonly boils: number | null                  // K at one atmosphere; null if it sublimes
-    readonly conductivity: { solid?: number; liquid?: number; gas?: number }   // W/(m·K)
-
-    // Its phase at a temperature and pressure (Pa, default one atmosphere).
-    phase(temperature: number, pressure?: number): "solid" | "liquid" | "gas"
 }
 ```
+
+*Not yet:* `create`, a substance's composition, melting point and conductivities, and `phase`.
 
 `SubstanceDef` takes the measured data the engine already uses for its own: composition, triple
 and critical points, heats of fusion and vaporisation, densities, conductivities, viscosity,
@@ -250,6 +248,9 @@ heat capacity. Everything else is derived from those, so a substance you add mel
 flows and burns by the same rules as water.
 
 ## mixtures
+
+```ts
+*Mixtures and reactions are not yet: as designed.*
 
 ```ts
 interface Mixtures {
@@ -305,11 +306,16 @@ interface Structures {
 }
 ```
 
-A build as data: blocks and the matter in them, made in a world with
-[world.copy](/docs/mods/api/game/worlds#structures) and shipped with your mod. Arenas, ruins,
-starting bases. Pasting one is `world.paste("arenas:colosseum", at)`.
+A build as data, made in a world with [world.copy](/docs/mods/api/game/worlds#structures) and
+shipped with your mod. Arenas, ruins, starting bases. Pasting one is
+`world.paste("arenas:colosseum", at)`.
+
+*Not yet:* shipping one. Today a structure is what `world.copy` gives, kept in a store.
 
 ## bodies
+
+*Today a body is a creature (`content.creatures`), spawned with
+[world.bodies](/docs/mods/api/game/worlds#bodies).* As designed, not yet:
 
 Kinds of body that can be spawned: `core:humanoid`, a crate, a machine built in the workshop.
 What a kind declares, its shape, its matter, its joints, what it can sense and whether it can act,

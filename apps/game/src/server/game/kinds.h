@@ -18,6 +18,7 @@
 #include <string>
 
 class EntitySAO;
+struct PlayerHPChangeReason;
 class ServerActiveObject;
 class PlayerSAO;
 class ServerEnvironment;
@@ -38,6 +39,8 @@ public:
 	virtual bool punch(EntitySAO &self, ServerActiveObject *puncher) { return false; }
 	// Used: a player pressed F on it (a dropped item is taken). Most kinds do nothing.
 	virtual void use(EntitySAO &self, PlayerSAO &user) {}
+	// Its health changed, from `was` (to 0: it's gone), by `by` (null: nothing did it). Most kinds don't mind.
+	virtual void hurt(EntitySAO &self, s32 was, const PlayerHPChangeReason &why) {}
 };
 
 // The kind of that name; null for one that isn't (kept inert).

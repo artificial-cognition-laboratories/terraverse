@@ -34,6 +34,43 @@ export const checks = {
         return [pos[0], pos[1], pos[2]]
     },
 
+    /** Plain data, as the store and schedules keep it: its JSON. Throws NOT_DATA naming what isn't. */
+    data(value: unknown, what: string): string {
+        const seen = new Set<object>()
+        const walk = (v: unknown, path: string): void => {
+            if (v === null || typeof v === "string" || typeof v === "boolean") return
+            if (typeof v === "number") {
+                if (!Number.isFinite(v)) throw err("NOT_DATA", { detail: `${path} is ${v}` })
+                return
+            }
+            if (typeof v !== "object") throw err("NOT_DATA", { detail: `${path} is ${typeof v}` })
+            if (seen.has(v)) throw err("NOT_DATA", { detail: `${path} refers to itself` })
+            const proto: unknown = Object.getPrototypeOf(v)
+            if (!Array.isArray(v) && proto !== Object.prototype && proto !== null)
+                throw err("NOT_DATA", { detail: `${path} is a ${v.constructor?.name ?? "class instance"}` })
+            seen.add(v)
+            for (const [k, item] of Object.entries(v)) walk(item, Array.isArray(v) ? `${path}[${k}]` : `${path}.${k}`)
+            seen.delete(v)
+        }
+        walk(value, what)
+        return JSON.stringify(value)
+    },
+
+    /** An area: { min, max } in blocks, each corner included, as the six numbers the wire takes. */
+    area(area: unknown): readonly number[] {
+        if (typeof area !== "object" || area === null) throw err("ARGUMENT_INVALID", { detail: "an area is { min: [x, y, z], max: [x, y, z] }" })
+        const min = checks.vec3(Reflect.get(area, "min"))
+        const max = checks.vec3(Reflect.get(area, "max"))
+        return [...min, ...max]
+    },
+
+    /** A block's name: "kilns:brick", or "air". */
+    block(name: unknown): string {
+        if (typeof name !== "string" || !(name === "air" || /^[a-z0-9_]+:[a-z0-9_]+$/.test(name)))
+            throw err("ARGUMENT_INVALID", { detail: `a block is named prefix:name, like "kilns:brick", or "air", not ${JSON.stringify(name)}` })
+        return name
+    },
+
     unwired(what: string): never {
         throw err("NOT_WIRED", { detail: `${what} isn't wired yet` })
     },

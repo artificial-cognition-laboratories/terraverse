@@ -15,3 +15,5 @@ if [[ "${1:-}" == --changed ]]; then exec bash "$root/apps/game/tests/run/test.s
 bash "$root/apps/game/tests/run/library.sh" hot
 bash "$root/apps/game/tests/run/engine.sh"
 bun run --cwd "$root/apps/game/src/client/app/shell/interface" typecheck
+# the docs' examples (```ts check) against the types mods get: the docs can't drift from the API
+bun run --cwd "$root/apps/cli" check:docs

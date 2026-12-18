@@ -6,6 +6,8 @@
 #include "library/universe/space/orbit/orbit.h"
 #include "src/server/app/server.h"
 #include "src/server/game/arms/effects.h"
+#include "src/server/game/creatures/creatures.h"
+#include "src/server/world/state/objects/entity_sao.h"
 #include "src/server/players/player_sao.h"
 #include "src/server/world/run/machines/workshop/motion.h"
 #include "src/server/world/run/machines/workshop/workshop.h"
@@ -28,6 +30,21 @@ struct Air
 	v3f gravity;
 };
 Air airAt(Server *server, float y);
+
+// Where on a body a shot strikes, by how high up its box: what each part takes of the harm. The head is
+// the top of it, the legs the lower part. (Bone by bone is to come, with limbs lost.)
+struct Part
+{
+	const char *name;
+	float from;  // of its height, the part's bottom
+	float harm;  // × the shot's harm
+};
+constexpr Part PARTS[] = {
+	{ "head", 0.82f, 2.5f },
+	{ "body", 0.4f, 1.0f },
+	{ "legs", 0.0f, 0.6f },
+};
+const Part &partAt(const ServerActiveObject &obj, v3f at);
 } // namespace
 
 Shots::Hit Shots::fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *by, Seen seen)
@@ -70,9 +87,11 @@ std::optional<Shots::Hit> Shots::struck(v3f a, v3f b, float speed, ServerActiveO
 			ServerActiveObject *obj = env.getActiveObject(p.object_id);
 			if (!obj || obj == by || obj->isGone())
 				continue;
-			// a player, or a machine (what physics moves); a thing lying on the ground it passes over
+			// a player, a creature, or a machine (what physics moves); a thing lying on the ground it passes over
 			const bool machine = o.server->getWorkshop() && o.server->getWorkshop()->motion().mass(p.object_id);
-			if (obj->getType() != ACTIVEOBJECT_TYPE_PLAYER && !machine)
+			const bool creature = obj->getType() == ACTIVEOBJECT_TYPE_LUAENTITY &&
+					creatures::speciesOf(*static_cast<EntitySAO *>(obj));
+			if (obj->getType() != ACTIVEOBJECT_TYPE_PLAYER && !machine && !creature)
 				continue;
 			return Hit{ Ended::Object, p.intersection_point / BS, speed, p.object_id };
 		}
@@ -87,14 +106,17 @@ void Shots::land(const Hit &hit, const Shot &shot, v3f dir, ServerActiveObject *
 	ServerActiveObject *obj = o.server->getEnv().getActiveObject(hit.object);
 	if (!obj)
 		return;
-	if (auto *player = dynamic_cast<PlayerSAO *>(obj)) {
-		if (player->isImmortal())
+	const bool player = obj->getType() == ACTIVEOBJECT_TYPE_PLAYER;
+	if (player || obj->getType() == ACTIVEOBJECT_TYPE_LUAENTITY) {
+		if (player && static_cast<PlayerSAO *>(obj)->isImmortal())
 			return;
-		const s32 harm = (s32)std::lround(ballistics::harm(shot, hit.speed));
+		const Part &part = partAt(*obj, hit.at);
+		const s32 harm = (s32)std::lround(ballistics::harm(shot, hit.speed) * part.harm);
 		if (harm <= 0)
 			return;
 		PlayerHPChangeReason reason(PlayerHPChangeReason::PLAYER_PUNCH, by);
-		player->setHP((s32)player->getHP() - harm, reason);
+		reason.part = part.name;
+		obj->setHP((s32)obj->getHP() - harm, reason);
 		return;
 	}
 	// a machine: pushed by what it carried (kg·BS/s), where it struck
@@ -102,6 +124,18 @@ void Shots::land(const Hit &hit, const Shot &shot, v3f dir, ServerActiveObject *
 }
 
 namespace {
+
+const Part &partAt(const ServerActiveObject &obj, v3f at)
+{
+	aabb3f box{ v3f(), v3f() };
+	if (!obj.getCollisionBox(&box) || box.MaxEdge.Y <= box.MinEdge.Y)
+		return PARTS[1];
+	const float up = (at.Y * BS - box.MinEdge.Y) / (box.MaxEdge.Y - box.MinEdge.Y);
+	for (const Part &part : PARTS)
+		if (up >= part.from)
+			return part;
+	return PARTS[2];
+}
 
 Air airAt(Server *server, float y)
 {

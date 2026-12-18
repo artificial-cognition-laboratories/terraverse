@@ -13,6 +13,7 @@ import ActionRail from "./ActionRail.vue"
 import ShapeBar from "./ShapeBar.vue"
 import ToolRail from "./ToolRail.vue"
 import TravelScreen from "./TravelScreen.vue"
+import ModHud from "./mods/ModHud.vue"
 import { useStore } from "./store.ts"
 import { worldOf } from "./map/bodies.ts"
 import { mapKey, worldMapData } from "./map/data.ts"
@@ -80,6 +81,7 @@ const held = computed(() => hotbar.value?.stacks[hotbar.value.selected]?.item ??
         <!-- its popover is the online screen: the icon stays over it, and closes it again -->
         <Corner :account="store.account" :social="store.social" @open="store.screen === 'online' ? bridge.send('screen.close', {}) : bridge.send('screen.open', { name: 'online' })" />
     </div>
+    <ModHud v-if="hud?.visible && !covered" class="under-full-screen" />
     <ChatFeed v-if="hud?.visible" class="under-full-screen" />
     <MapWidget />
     <TravelScreen />

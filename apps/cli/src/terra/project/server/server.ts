@@ -42,7 +42,7 @@ export function Server(opts: ServerOpts) {
         // a local mod is edited here, so its editor needs its types as much as the server's
         for (const mod of found.filter(m => m.local)) {
             const builtOn = found.filter(m => mod.needs.includes(m.name))
-            await Typegen({ frame: Frame({ root: mod.root }) }).write("mod", settings.types.mod(mod.settings, builtOn))
+            await Typegen({ frame: Frame({ root: mod.root }) }).write("mod", settings.types.mod(mod.settings, builtOn, mod.root))
         }
         e.progress("build")
         bake.keep()

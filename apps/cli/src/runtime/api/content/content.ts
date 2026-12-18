@@ -12,7 +12,11 @@ import { Parts } from "./parts"
 import { Plants, type PlantRow } from "./plants"
 import { Creatures, type CreatureRow } from "./creatures"
 import { Effects, type EffectRow } from "./effects"
+import type { ManifestMod } from "../../../terra"
 import { Media, type MediaFile } from "./media"
+import { Substances } from "./substances"
+import { err } from "../../../errors"
+import { Call } from "../../wire"
 
 /** What the engine is sent once every mod has loaded. */
 export type ContentTable = {
@@ -31,8 +35,9 @@ export type ContentTable = {
 export type ArtSource = { readonly kind: "draw"; readonly cache: string | null } | { readonly kind: "baked" }
 
 /** Content — what things are, declared while mods load and sealed after: the `content`, `shape` and `art` globals. */
-export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSource }) {
+export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSource; mods: readonly ManifestMod[] }) {
     const media = Media({})
+    const substances = Substances({ channel: opts.channel })
     const materials = Materials({})
     const shapes = Shapes({ materials: materials })
     const store: ArtStore = opts.art.kind === "draw" ? Bake({ media: media, cache: opts.art.cache }) : Baked({ media: media })
@@ -45,35 +50,55 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
     const creatures = Creatures({ running: opts.running })
     const effects = Effects({ running: opts.running })
 
+    /** Every name the engine has of a kind, the engine's own and the mods': only once the universe runs. */
+    function named(call: typeof Call["content.blocks"] | typeof Call["content.items"], what: string) {
+        const all = () => {
+            const names = opts.channel.ask(call)
+            if (!Array.isArray(names)) throw err("PROTOCOL", { detail: `${what} didn't answer a list` })
+            return names.map(n => Object.freeze({ name: String(n) }))
+        }
+        return {
+            get(name: unknown) {
+                const found = all().find(t => t.name === name)
+                if (!found) throw err(what === "blocks" ? "BLOCK_UNDECLARED" : "ITEM_UNDECLARED", { detail: `there's no ${what.slice(0, -1)} ${String(name)}` })
+                return found
+            },
+            list: () => Object.freeze(all()),
+        }
+    }
+    const blockNames = named(Call["content.blocks"], "blocks")
+    const itemNames = named(Call["content.items"], "items")
+
     const api = Object.freeze({
         blocks: Object.freeze({
             create: blocks.create,
-            get: () => checks.unwired("content.blocks.get"),
-            list: () => checks.unwired("content.blocks.list"),
+            get: blockNames.get,
+            list: blockNames.list,
         }),
         items: Object.freeze({
             create: items.create,
-            get: () => checks.unwired("content.items.get"),
-            list: () => checks.unwired("content.items.list"),
+            get: itemNames.get,
+            list: itemNames.list,
         }),
         parts: Object.freeze({ create: parts.create }),
         machines: Object.freeze({ create: machines.create }),
         plants: Object.freeze({ create: plants.create }),
         creatures: Object.freeze({ create: creatures.create }),
         effects: Object.freeze({ create: effects.create }),
-        get substances() { return checks.unwired("content.substances") },
+        substances: Object.freeze({ get: substances.get, list: substances.list }),
         get mixtures() { return checks.unwired("content.mixtures") },
         get reactions() { return checks.unwired("content.reactions") },
         get structures() { return checks.unwired("content.structures") },
     })
 
     function seal(): ContentTable {
+        for (const mod of opts.mods) media.sounds(mod)
         const table = { blocks: blocks.seal(), items: items.seal(), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal() }
         store.seal()
         return table
     }
 
-    return { api: api, art: art.api, shape: shapes.api, seal: seal }
+    return { api: api, art: art.api, shape: shapes.api, seal: seal, sound: media.sound, substance: substances.get }
 }
 
 export type ContentT = ReturnType<typeof Content>

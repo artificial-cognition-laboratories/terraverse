@@ -12,6 +12,7 @@ namespace pile { class Piles; }
 namespace workshop { class Workshop; class Materials; }
 namespace orbit { class Field; }
 namespace sidecar { class Sidecar; }
+namespace modapi { class ModApi; }
 #include "src/shared/game/objects/hud_element.h" // HudElementStat
 #include "src/shared/base/gamedef.h"
 #include "src/shared/game/content/subgames.h"
@@ -327,6 +328,8 @@ public:
 
 	void notifyPlayer(const char *name, const std::wstring &msg);
 	void notifyPlayers(const std::wstring &msg);
+	// Terraverse: a line to everyone, as an announcement (the mods' game.announce)
+	void announce(const std::string &text);
 
 	void spawnParticle(const std::string &playername,
 		const ParticleParameters &p);
@@ -474,6 +477,9 @@ public:
 	// air, sized to the planet if the world is one (terragen::sphere)
 	const orbit::Flight &flight() const { return *m_flight; }
 
+	// Terraverse: what mods may ask, and what they hear (server/game/modapi); null when no mods run
+	modapi::ModApi *modapi() { return m_modapi.get(); }
+
 	// Terraverse: a value for the player's page (JSON; null clears).
 	void setUi(RemotePlayer *player, const std::string &key, const std::string &value_json);
 
@@ -516,7 +522,8 @@ public:
 
 	void printToConsoleOnly(const std::string &text);
 
-	void HandlePlayerHPChange(PlayerSAO *sao, const PlayerHPChangeReason &reason);
+	// `was`: their health before (Terraverse: mods hear it, sprint 185)
+	void HandlePlayerHPChange(PlayerSAO *sao, s32 was, const PlayerHPChangeReason &reason);
 	void SendPlayerHP(PlayerSAO *sao, bool effect);
 	void SendPlayerBreath(PlayerSAO *sao);
 	void SendInventory(RemotePlayer *player, bool incremental, bool skip_wield_anim = false);
@@ -889,6 +896,7 @@ private:
 	std::string m_server_folder;
 	std::string m_probe_name;
 	std::unique_ptr<probe::Context> m_probe;
+	std::unique_ptr<modapi::ModApi> m_modapi; // what mods may ask (sprint 185): outlives the sidecar, which borrows it
 	std::unique_ptr<sidecar::Sidecar> m_sidecar;
 	// every command typed after `/`: the engine's and its mods'
 	std::unique_ptr<CommandBook> m_commands;

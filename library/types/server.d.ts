@@ -27,6 +27,9 @@ declare global {
     interface Blocks {
         /** Declare a block. Load only. Throws NAME_TAKEN, NAME_NOT_YOURS, ASSET_MISSING, CONTENT_SEALED. */
         create(name: OwnName, def: BlockDef): BlockType
+        /** Any block, the engine's or a mod's: once the universe runs. Throws BLOCK_UNDECLARED. */
+        get(name: BlockName): BlockType
+        list(): readonly BlockType[]
     }
 
     interface ItemDef {
@@ -142,6 +145,9 @@ declare global {
     interface Items {
         /** Declare a hand-sized thing. Load only. It does nothing yet but exist, show and stack. Throws NAME_TAKEN, NAME_NOT_YOURS, ASSET_MISSING, CONTENT_SEALED. */
         create(name: OwnName, def: ItemDef): ItemType
+        /** Any item, the engine's or a mod's: once the universe runs. Throws ITEM_UNDECLARED. */
+        get(name: ItemName): ItemType
+        list(): readonly ItemType[]
     }
 
     interface PartDef {
@@ -348,6 +354,12 @@ declare global {
         readonly machines: Machines
         readonly plants: Plants
         readonly creatures: Creatures
+        /** The matter's substances, read-only: once the universe runs. */
+        readonly substances: {
+            /** Throws SUBSTANCE_UNKNOWN. */
+            get(id: string): Substance
+            list(): readonly Substance[]
+        }
     }
 
     /** What things are. Declared while mods load, sealed after. */
@@ -522,10 +534,64 @@ declare global {
         can(permission: PermissionName): boolean
         /** Disconnect them, with a reason they're shown. They can come back. */
         kick(reason: string): void
+
+        readonly hp: number
+        readonly hpMax: number
+        /** A negative amount heals. `by`: the player it's counted to. At 0 they're dead, on the death screen, till they respawn or are revived. */
+        hurt(amount: number, e?: { by?: Player }): void
+        heal(amount: number): void
+        /** Up again at full health, where they are: a downed player picked up. */
+        revive(): void
+
+        /** Into what they carry: → how many didn't fit. Throws ITEM_UNDECLARED. */
+        give(item: ItemName, count?: number): number
+        /** Out of what they carry: → how many were taken, at most what they had. */
+        take(item: ItemName, count?: number): number
+        count(item: ItemName): number
+        /** What's in their hand; null for nothing. */
+        readonly held: { readonly item: ItemName; readonly count: number } | null
+        /** What your mod shows them. */
+        readonly ui: PlayerUi
+    }
+
+    /** Where the game lets a HUD piece sit; it lays out each anchor's pieces in mod load order. */
+    type Anchor = "top-left" | "top" | "top-right" | "left" | "crosshair" | "right" | "bottom-left" | "bottom" | "bottom-right"
+
+    /** The game's own HUD pieces, and their props. */
+    interface StockPieces {
+        "ui:counter": { label: string; value: number; unit?: string }
+        /** value: 0–1, how full. */
+        "ui:bar": { label: string; value: number }
+        "ui:text": { text: string }
+        "ui:list": { title?: string; rows: [string, string][] }
+        "ui:summary": { title: string; rows: [string, string][]; button?: string }
+    }
+
+    interface PlayerUi {
+        /**
+         * Show, change or (with null) take away a HUD piece. `at`: its anchor (default top-right); `as`: its
+         * name, when you show one kind more than once. A piece never takes input. A mod's own `.vue`
+         * pieces aren't wired yet (NOT_WIRED).
+         */
+        hud<H extends keyof StockPieces>(piece: H, props: StockPieces[H] | null, opts?: { at?: Anchor; as?: string }): void
+        /** A line over the game for a few seconds (default 3). */
+        toast(text: string, opts?: { seconds?: number }): void
+        /** A mod's own `.vue` panel. Not wired yet (NOT_WIRED). */
+        open(panel: string): never
+    }
+
+    /** Where a shot struck a player or a body. */
+    type HitPart = "head" | "body" | "legs"
+
+    interface PlayerEvents {
+        /** `by`: a player who did it; `body`: a creature a mod holds; `part`: where a shot struck. */
+        hurt: { readonly player: Player; readonly hp: number; readonly damage: number; readonly by?: Player; readonly body?: Body; readonly part?: HitPart }
+        died: { readonly player: Player; readonly by?: Player; readonly body?: Body }
     }
 
     interface Players {
-        on(event: "join" | "leave", fn: (player: Player) => void | Promise<void>): Disposer
+        on(event: "join" | "leave", fn: (player: Player) => unknown): Disposer
+        on<E extends keyof PlayerEvents>(event: E, fn: (e: PlayerEvents[E]) => unknown): Disposer
         /** Everyone connected now. */
         list(): readonly Player[]
         /** Someone connected now, by account. */
@@ -536,8 +602,8 @@ declare global {
         /** Seconds of game time since the universe began. */
         readonly now: number
         /** In game time, for this run: gone if the server restarts. */
-        after(d: Duration, fn: () => void | Promise<void>): Disposer
-        every(d: Duration, fn: () => void | Promise<void>): Disposer
+        after(d: Duration, fn: () => unknown): Disposer
+        every(d: Duration, fn: () => unknown): Disposer
         wait(d: Duration): Promise<void>
         /**
          * Move the whole universe forward, every world together: the sky, the weather and the
@@ -545,6 +611,40 @@ declare global {
          * the first window past it. Blocks near players don't yet live through the time skipped.
          */
         skip(d: Duration): Promise<void>
+
+        /** For labs and admins: hold the world still (physics, matter, timers). Mods still get windows, with no time passing. */
+        pause(): void
+        resume(): void
+        readonly paused: boolean
+        /** While paused: run this many server steps (default 1). Resolves once they have. Throws NOT_PAUSED. */
+        step(ticks?: number): Promise<void>
+        /** Game time per real second, 0.05–4. 1 is real time; ignored while paused. */
+        rate: number
+
+        /**
+         * Something to happen later, kept across restarts: `name` is one of the schedules your mod.config.ts
+         * declares, `data` what it carries (plain data). Comes due to the handler `on` registered for it.
+         */
+        schedule<K extends keyof DeclaredSchedules & string>(name: K, when: Duration, data: DeclaredSchedules[K]): void
+        /** Handle a schedule when it comes due. Register it every load: a function can't be saved. One handler a name. */
+        on<K extends keyof DeclaredSchedules & string>(name: K, fn: (data: DeclaredSchedules[K]) => unknown): Disposer
+    }
+
+    /** A schedule's name → its data, from mod.config.ts. */
+    type DeclaredSchedules = ModDeclared extends { schedules: infer S } ? S : {}
+    /** A store's shape, from mod.config.ts's `store`. */
+    type DeclaredStore<K extends "universe" | "world"> = ModDeclared extends { store: { [P in K]: infer S } } ? S : {}
+
+    /**
+     * What a mod keeps, saved as it's written: plain data only (NOT_DATA otherwise). Async: it waits for
+     * the universe to be running when called while mods load.
+     */
+    interface Store<S> {
+        get<K extends keyof S & string>(key: K): Promise<S[K] | undefined>
+        set<K extends keyof S & string>(key: K, value: S[K]): Promise<void>
+        delete(key: keyof S & string): Promise<void>
+        /** Read, change and write in one step: nothing else writes in between. */
+        update<K extends keyof S & string>(key: K, fn: (old: S[K] | undefined) => S[K]): Promise<S[K]>
     }
 
     type Season = "spring" | "summer" | "autumn" | "winter"
@@ -573,7 +673,109 @@ declare global {
         at(pos: Vec3): CalendarReading
     }
 
-    /** A planet of the game. Only its name and calendar are wired so far. */
+    /** A build as data (world.copy): its size, its blocks by name, each cell packed (base64). Plain data: a store keeps it. */
+    interface Structure {
+        readonly size: Vec3
+        readonly palette: readonly (BlockName | "air")[]
+        readonly cells: string
+    }
+
+    /** What a body's told to do; `breaks`: it strikes a block in its way until it gives. */
+    type BodyGoal = { breaks?: boolean }
+
+    /** What's heard of a body. */
+    interface BodyEvents {
+        /** `part`: where a shot struck (the head takes most). */
+        hurt: { readonly body: Body; readonly hp: number; readonly damage: number; readonly player?: Player; readonly part?: HitPart }
+        died: { readonly body: Body; readonly player?: Player }
+        broke: { readonly body: Body; readonly pos: Vec3; readonly block: BlockName }
+    }
+
+    /**
+     * A creature a mod made or found: its species' body, walked by the engine. Left free it's its own
+     * (its temper); a goal has it chase, go or hold, pathing round what it can't break. It outlives
+     * its creature: `alive` turns false, and its verbs throw BODY_GONE.
+     */
+    interface Body {
+        /** Its object's id: the same body each time it's found. */
+        readonly id: number
+        readonly world: string
+        readonly species: BlockName
+        readonly alive: boolean
+        readonly position: Vec3
+        readonly velocity: Vec3
+        readonly hp: number
+        readonly hpMax: number
+        /** Its genes, by id: its species' own, with any it was spawned with over them. */
+        genes(): Readonly<Record<string, number>>
+        chase(player: Player, e?: BodyGoal): void
+        go(pos: Vec3, e?: BodyGoal): void
+        hold(): void
+        /** Its own again: it wanders, and does what its temper does. */
+        free(): void
+        /** A negative amount heals. `by`: the player it's counted to. */
+        hurt(amount: number, e?: { by?: Player }): void
+        remove(): void
+        on<E extends keyof BodyEvents>(event: E, fn: (e: BodyEvents[E]) => unknown): Disposer
+    }
+
+    interface Bodies {
+        /** One of a species (content.creatures), standing at a place. Genes out of their range are kept to it. Throws SPECIES_UNKNOWN, NOT_MADE. */
+        spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number> }): Body
+        /** The creatures within `radius` m (at most 128). */
+        near(pos: Vec3, radius: number): readonly Body[]
+        /** Any body's events: those a mod spawned or found. */
+        on<E extends keyof BodyEvents>(event: E, fn: (e: BodyEvents[E]) => unknown): Disposer
+    }
+
+    /** A substance, as the matter's table has it. */
+    interface Substance {
+        readonly id: string
+        readonly name: string
+        readonly formula: string
+        /** g/mol */
+        readonly molarMass: number
+        /** K at 1 atm; null where it doesn't boil there. */
+        readonly boil: number | null
+        /** kg/m³, as a solid */
+        readonly density: number
+        /** J/(kg·K) */
+        readonly heatCapacity: number
+    }
+
+    /**
+     * What the blocks are doing. You never spread fire or move water: the engine does, simulating them. You
+     * add heat or matter, and the universe does the rest.
+     */
+    interface WorldMatter {
+        /** K */
+        temperature(pos: Vec3): number
+        /** Heat in (positive) or out (negative), J. */
+        heat(pos: Vec3, joules: number): void
+        /** A temperature outright (0–4000 K), whatever it takes. Doesn't conserve. */
+        setTemperature(pos: Vec3, kelvin: number): void
+        /** Lit, if there's anything to burn and air to burn it in. */
+        ignite(pos: Vec3): void
+        /** Matter added to a block's open space, kg (default 293 K). Doesn't conserve. Throws SUBSTANCE_UNKNOWN. */
+        put(pos: Vec3, substance: string, kg: number, e?: { kelvin?: number }): void
+    }
+
+    /** The weather at a place, now. */
+    interface WeatherReading {
+        /** K */
+        readonly temperature: number
+        /** 0–1 */
+        readonly humidity: number
+        /** mm/h */
+        readonly precipitation: number
+        readonly snow: boolean
+        /** m/s, east and north */
+        readonly wind: readonly [number, number]
+        /** Pa */
+        readonly pressure: number
+    }
+
+    /** A planet of the game: its calendar, its land, its blocks and matter, its bodies, its weather and what it keeps. */
     interface World {
         /** The body's id in the system: "home", "moon". */
         readonly name: string
@@ -585,6 +787,87 @@ declare global {
          * isn't counted. Over water, its surface. Throws WRONG_WORLD for a seam or another world's column.
          */
         ground(x: number, z: number): number
+        /** What your mod keeps for this world (mod.config.ts's `store.world`). */
+        readonly store: Store<DeclaredStore<"world">>
+        /** Its creatures, as mods make and drive them. */
+        readonly bodies: Bodies
+        readonly matter: WorldMatter
+        readonly weather: {
+            /** Now, here; null where the world has no weather (a flat world, a seam). */
+            at(pos: Vec3): WeatherReading | null
+        }
+        /** One of a mod's sounds ("hello:door": its assets/sounds/door.ogg), heard from a place. Throws ASSET_MISSING. */
+        sound(name: string, pos: Vec3, e?: { gain?: number; distance?: number }): void
+        /**
+         * Something to do at a place: a player in reach looking at `area` is shown "Hold F: text · cost";
+         * holding F for `hold` seconds (default 0), still looking, calls `fn` once. Throwing Refused
+         * shows them why. Areas follow the blocks' rules (WRONG_WORLD).
+         */
+        prompt(area: Area, e: { text: string; cost?: string | number; hold?: number }, fn: (player: Player) => unknown): { remove(): void }
+
+        // Blocks. A place on another world throws WRONG_WORLD; land nobody has been to isn't made yet
+        // (NOT_MADE) until `load` has it made; an area is at most 64³ (AREA_TOO_LARGE). Building
+        // (set, fill, replace) makes and unmakes matter: for arenas, admin tools and set-ups.
+
+        /** The block at a place: its name, or "air". */
+        get(pos: Vec3): BlockName | "air"
+        set(pos: Vec3, block: BlockName | "air"): void
+        fill(area: Area, block: BlockName | "air"): void
+        /**
+         * An area's blocks as data (at most 64³): keep it in a store, and paste it back to reset an arena or
+         * lay a map down. Blocks and their orientation; not their matter, nor what's standing there.
+         */
+        copy(area: Area): Structure
+        /** Its least corner at `at`. `air: "keep"` leaves what's there where it has air. Turning one isn't wired yet. */
+        paste(structure: Structure, at: Vec3, e?: { air?: "keep" | "replace" }): void
+        /** What's `from` in the area becomes `to`. */
+        replace(area: Area, from: BlockName | "air", to: BlockName | "air"): void
+        /** Every place in an area holding a block. */
+        find(area: Area, block: BlockName | "air"): readonly Vec3[]
+        /** Have the land over an area made, if nobody has been there. Resolves once it is (NOT_MADE after a minute). */
+        load(area: Area): Promise<void>
+
+        /**
+         * Hold players to a rule in an area: who may break and who may place there (unsaid: nobody), and
+         * the reason they're shown when they can't. Held by the engine, so a dig never waits on a mod. It
+         * holds players only: a blast or a falling block goes where it goes.
+         */
+        guard(area: Area, rule: GuardRule): Disposer
+
+        /** A block placed or broken on this world: after the fact. To stop one, guard the area. */
+        on(event: "placed" | "broken", fn: (e: BlockEvent) => unknown): Disposer
+    }
+
+    /** An area of blocks, both corners included. */
+    interface Area {
+        readonly min: Vec3
+        readonly max: Vec3
+    }
+
+    /** Who may: anyone, nobody, or whoever holds a permission. */
+    type Allow = "anyone" | "nobody" | PermissionName
+
+    interface GuardRule {
+        break?: Allow
+        place?: Allow
+        /** Shown to a player stopped by it. */
+        reason: string
+    }
+
+    interface BlockEvent {
+        readonly world: World
+        readonly pos: Vec3
+        readonly block: BlockName
+        /** Who did it; undefined when nobody did (it fell, a blast). */
+        readonly player?: Player
+    }
+
+    interface Worlds {
+        /** A world by name: each a body of the system ("home", "moon"), or "world" where the world isn't a planet. Throws WORLD_UNKNOWN. */
+        get(name: string): World
+        list(): readonly World[]
+        /** A block placed or broken on any world. */
+        on(event: "placed" | "broken", fn: (e: BlockEvent) => unknown): Disposer
     }
 
     /** A value the palette offers while an argument's typed: a word, or a word and what it means. */
@@ -642,6 +925,7 @@ declare global {
     }
 
     interface GameApi {
+        readonly worlds: Worlds
         readonly players: Players
         /** What players type in chat. */
         readonly commands: Commands
@@ -666,6 +950,8 @@ declare global {
         readonly version: string
         /** The server's choices, checked against what this mod declares, every default filled in. */
         readonly settings: Readonly<ModSettings>
+        /** What it keeps for the whole universe (mod.config.ts's `store.universe`). */
+        readonly store: Store<DeclaredStore<"universe">>
     }
 
     /** This mod: who it is, and what the server chose for it. In each mod's code, its own. */

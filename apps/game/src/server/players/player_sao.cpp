@@ -563,8 +563,9 @@ void PlayerSAO::setHP(s32 target_hp, const PlayerHPChangeReason &reason, bool fr
 		m_properties_sent = false;
 
 	if (hp != m_hp) {
+		const s32 was = m_hp;
 		m_hp = hp;
-		m_env->getServer()->HandlePlayerHPChange(this, reason);
+		m_env->getServer()->HandlePlayerHPChange(this, was, reason);
 	} else if (from_client)
 		m_env->getServer()->SendPlayerHP(this, true);
 }

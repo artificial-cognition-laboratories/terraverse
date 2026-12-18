@@ -1,4 +1,5 @@
 // Terraverse: digging, placing and what falls (sprint 119). See interact.h.
+#include "src/server/game/modapi/modapi.h"
 #include "library/platform/error/error.h"
 #include "src/server/game/interact.h"
 
@@ -59,11 +60,6 @@ u8 facedirOf(v3f dir)
 	return dir.Z < 0 ? 2 : 0;
 }
 
-v3f lookDir(PlayerSAO *sao)
-{
-	const float pitch = sao->getRadLookPitchDep(), yaw = sao->getRadYawDep();
-	return v3f(std::cos(pitch) * std::cos(yaw), std::sin(pitch), std::cos(pitch) * std::sin(yaw));
-}
 
 bool creative(Server *server, PlayerSAO *sao)
 {
@@ -133,6 +129,12 @@ bool dig(Server *server, PlayerSAO *digger, v3s16 p)
 			infostream << who << " tried to dig " << f.name << ", which can't be dug, at " << where(p) << std::endl;
 		return false;
 	}
+	// a mod's guard on the area (server/game/modapi/blocks.h): the player's told why not
+	if (modapi::ModApi *mods = server->modapi())
+		if (const std::optional<std::string> why = mods->blocks.refuses(modapi::Blocks::Action::Break, digger, p)) {
+			server->notifyPlayer(who.c_str(), utf8_to_wide(*why));
+			return false;
+		}
 	if (digger)
 		actionstream << who << " digs " << f.name << " at " << where(p) << std::endl;
 
@@ -149,6 +151,8 @@ bool dig(Server *server, PlayerSAO *digger, v3s16 p)
 	}
 	scatter(env, p, given);
 	env.removeNode(p);
+	if (modapi::ModApi *mods = server->modapi())
+		mods->blocks.broken(p, f.name, who);
 	settle(env, p);
 	return true;
 }
@@ -234,8 +238,15 @@ bool place(Server *server, PlayerSAO *placer, ItemStack &stack, const PointedThi
 		return false;
 	}
 
+	if (modapi::ModApi *mods = server->modapi())
+		if (const std::optional<std::string> why = mods->blocks.refuses(modapi::Blocks::Action::Place, placer, at)) {
+			server->notifyPlayer(who.c_str(), utf8_to_wide(*why));
+			return false;
+		}
 	actionstream << who << " places node " << def.name << " at " << where(at) << std::endl;
 	env.setNode(at, n);
+	if (modapi::ModApi *mods = server->modapi())
+		mods->blocks.placed(at, def.name, who);
 	// a charge is kept by whoever placed it, for their detonator (sprint 154)
 	if (const arms::Arms *a = server->terra().arms.get(); a && a->table.charges.count(n.getContent()))
 		server->terra().arms->charges.placed(at, who);
@@ -329,6 +340,12 @@ void settle(ServerEnvironment &env, v3s16 p)
 		}
 		next++;
 	}
+}
+
+v3f lookDir(PlayerSAO *sao)
+{
+	const float pitch = sao->getRadLookPitchDep(), yaw = sao->getRadYawDep();
+	return v3f(std::cos(pitch) * std::cos(yaw), std::sin(pitch), std::cos(pitch) * std::sin(yaw));
 }
 
 } // namespace interact
