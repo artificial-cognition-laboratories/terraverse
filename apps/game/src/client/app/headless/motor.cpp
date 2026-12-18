@@ -38,7 +38,7 @@ const std::vector<Control> &controls()
 			switched("jump"), switched("crouch"), switched("sprint") }, {} },
 		{ "/look", "", { { "yaw", "rad/s", "velocity", -Motor::TURN, Motor::TURN },
 			{ "pitch", "rad/s", "velocity", -Motor::TURN, Motor::TURN } }, { nullptr, "head" } },
-		{ "/hands", "", { switched("dig"), switched("place") }, {} },
+		{ "/hands", "", { switched("dig"), switched("place"), switched("use") }, {} },
 	};
 	return table;
 }
@@ -144,6 +144,10 @@ Motor::Step Motor::step(float dtime, unsigned long long now)
 		/* dig */ on(hands, 0), /* place */ on(hands, 1),
 		m_pitch, m_yaw);
 	out.control.setMovementFromKeys();
+	// F: pressed as it goes down, once (a prompt it looks at is held while it stays down: sprint 186)
+	const bool use = on(hands, 2);
+	out.use = use && !m_using;
+	m_using = use;
 	return out;
 }
 

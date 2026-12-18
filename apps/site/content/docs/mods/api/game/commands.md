@@ -25,7 +25,7 @@ interface CommandDef<A extends Args> {
 }
 ```
 
-```ts
+```ts check
 game.commands.create(["kiln", "light"], {
     description: "Light the kiln you're looking at",
     permission: "kilns:light",

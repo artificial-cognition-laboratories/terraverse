@@ -5,6 +5,9 @@ description: "The game as this player sees it. Sounds, effects, extra cameras, o
 
 # game
 
+> **Not yet.** A mod's client half doesn't run yet: this page is its design. Today a mod reaches players
+> from the server, through [`player.ui`](/docs/mods/api/game/players#ui) and [prompts](/docs/mods/api/game/worlds#prompts).
+
 The game as this player sees it: what they hear, what's drawn on their screen, the views a mod
 adds, and their keybinds. Nothing here touches the world, or anyone else's machine.
 

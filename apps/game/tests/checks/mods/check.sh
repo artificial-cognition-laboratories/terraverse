@@ -76,6 +76,35 @@ expect "a block is heated and read, a substance found, a missing sound and subst
 expect "an area is copied as data and pasted elsewhere, block for block" "\[@check/hello\] CHECK copy palette=2 bricks=120 lamp=hello:lamp"
 expect "a prompt is made and removed, and one saying nothing refused" "\[@check/hello\] CHECK prompt made, removed; empty=ARGUMENT_INVALID"
 expect "a body is spawned, bred within range, found, sent, hurt to death and heard" "\[@check/hello\] CHECK bodies found=true kept=true died=1 alive=false"
+# A player (sprint 186): a headless body joined by the run's secret; the fixture tries each player verb on
+# it as it joins, and the body presses F at the prompt made round its head.
+export TERRA_LOCAL_SECRET="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d " \n")"
+rm -rf "$world" && mkdir -p "$world"
+printf 'gameid = terraverse\nbackend = sqlite3\nplayer_backend = sqlite3\ncreative_mode = false\nenable_damage = true\n' > "$world/world.mt"
+printf 'mg_name = singlenode\n[end_of_params]\n' > "$world/map_meta.txt"
+port=$((31800 + RANDOM % 500))
+timeout -s INT 30 "$root/.output/bin/terraverse" --server --config /dev/null --world "$world" \
+	--server-folder "$work" --port "$port" > "$work/players.txt" 2>&1 &
+server=$!
+mkfifo "$work/link"; exec 3<>"$work/link"
+until grep -q "listening on" "$work/players.txt" 2>/dev/null; do sleep 0.5; kill -0 "$server" 2>/dev/null || break; done
+"$root/.output/bin/terraverse" --body --address 127.0.0.1 --port "$port" --name body <&3 > "$work/body.txt" 2>&1 &
+body=$!
+for _ in $(seq 1 60); do grep -q "CHECK prompt ready" "$work/players.txt" && break; sleep 0.5; done
+echo '{"t":"cmd","ch":"/hands","seq":1,"v":[0,0,1]}' >&3
+sleep 2
+echo '{"t":"leave"}' >&3
+kill -INT "$server" 2>/dev/null || true
+wait "$server" 2>/dev/null || true
+kill "$body" 2>/dev/null || true
+cat "$work/players.txt" >> "$work/log.txt"
+expect "a player is given, has taken and holds what they carry"  "\[@check/hello\] CHECK player items over=0 taken=1 count=2 held=greeter:token"
+expect "a player's HUD piece and toast are shown"                "\[@check/hello\] CHECK player hud shown"
+expect "a player is hurt, and it's heard"                         "\[@check/hello\] CHECK player hp ([0-9]+)-3=[0-9]+ heard=hurt 3"
+expect "a player hurt past their health dies, is heard and revived" "\[@check/hello\] CHECK player died hp=[0-9]+ heard=hurt 3,hurt [0-9]+,died revived=true"
+expect "a creature sent after a player strikes them, and it's heard" "\\[@check/hello\\] CHECK player struck by a creature=true"
+expect "a player pressing F at a prompt uses it"                 "\[@check/hello\] CHECK prompt used by body"
+
 if grep -qE "ART_NOT_BAKED|art isn't baked|baked it once" "$work/log.txt"; then echo "  FAIL  a boot found art not baked"; failed=1; fi
 if grep -q "their content changed" "$work/log.txt"; then echo "  FAIL  a restart declared different content"; failed=1; fi
 if pgrep -f "terra runtime $work" > /dev/null; then echo "  FAIL  the sidecar outlived the server"; failed=1; fi

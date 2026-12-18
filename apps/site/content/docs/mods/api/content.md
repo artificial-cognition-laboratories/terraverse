@@ -65,7 +65,7 @@ interface BlockEvent {
 
 ### Say what it is
 
-```ts
+```ts check
 content.blocks.create("kilns:granite_brick", {
     matter: "granite",
     texture: "granite_brick.png",
@@ -94,6 +94,8 @@ interface BlockType {
 
 ### Behaviour belongs to the block
 
+*Not yet:* a block's own `on` handlers. Today a mod reacts to blocks through the world (`world.on("placed" | "broken")`) and offers what's done at one with a [prompt](/docs/mods/api/game/worlds#prompts).
+
 ```ts
 content.blocks.create("kilns:kiln", {
     matter: "kilns:fireclay",
@@ -116,7 +118,7 @@ it. To watch blocks you didn't make, say every `core:` block broken in a world, 
 A part is a thing made whole, and an item too. A machine is parts joined: it's in the creative
 menu under Vehicles, and placing it stands it on the ground, facing your way.
 
-```ts
+```ts check
 const wheel = content.parts.create("karts:wheel", { shape: wheelShape, mass: 16 })
 const engine = content.parts.create("karts:engine", { shape: engineShape, mass: 95, engine: { kW: 45, rpm: 7000, gears: [40, 70, 105, 140] } })
 
@@ -176,7 +178,7 @@ own come from the lab: a favourite's *Add to game* writes one. Declare it, and e
 wherever the climate, the water and the light suit it, in clumps, with a few kin of its own beside it that differ a
 little from planet to planet.
 
-```ts
+```ts check
 import species from "./species.json"
 
 for (const [name, def] of Object.entries(species.species)) {
@@ -196,7 +198,7 @@ body plan, every gene, its coat's colours), and the game's own come from the lab
 an egg (`<name>_egg`, in the creative inventory's nature): placed on the ground, it hatches one, a little different
 from the species each time, which wanders, and runs from what hurts it.
 
-```ts
+```ts check
 import table from "./creatures.json"
 
 for (const [name, def] of Object.entries(table.creatures)) {
@@ -371,7 +373,7 @@ interface GrenadeDef {
 
 Give it a [shape](/docs/mods/api/shape), and its icon follows, drawn by [art](/docs/mods/api/art#icons):
 
-```ts
+```ts check
 content.items.create("tools:bronze_pickaxe", { shape: pickaxe })
 ```
 
@@ -383,7 +385,7 @@ An item is a form in a material. Give it a `form` and it does what that form doe
 made of: an axe chops a standing tree down and cuts logs into planks and beams, a saw cuts logs,
 a shovel digs loose ground. A flint axe and an iron one fell the same tree:
 
-```ts
+```ts check
 content.items.create("tools:iron_axe", { description: "Iron axe", shape: axe, form: "axe" })
 ```
 
@@ -399,7 +401,7 @@ with a `charge` is placed like any block, and a detonator sets off its holder's.
 falls with distance as a real one's does: it cuts the ground (more when packed in by solid blocks),
 throws rubble, hurts and pushes players, breaks machines, and sets off charges close beside it.
 
-```ts
+```ts check
 content.items.create("arms:pistol", {
     shape: pistol,
     gun: { round: "arms:pistol_round", speed: 360, grams: 8, mm: 9, rate: 5, magazine: 15, reload: 1.6 },

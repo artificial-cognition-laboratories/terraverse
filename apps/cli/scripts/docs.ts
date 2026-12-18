@@ -13,7 +13,11 @@ const TYPES = join(ROOT, "library/types/index.d.ts")
 // what an example is handed: the names its prose calls it by
 const GIVEN = `
 declare global {
-    type ModDeclared = { store: { universe: { map: Structure } } }
+    type ModDeclared = {
+        store: { universe: { map: Structure; fired: number } }
+        schedules: { cooled: { world: string; pos: Vec3 } }
+    }
+    interface ModSettings { kilnHeat: number; bricksOnly: boolean }
     const world: World
     const player: Player
     const body: Body
@@ -24,6 +28,20 @@ declare global {
     const doorway: Area
     const spawnArea: Area
     const downed: Set<Player>
+    const team: Player[]
+    const x: number
+    const z: number
+    // the art and parts a page made further up
+    const oak: ArtMaterial, bark: ArtMaterial, flint: ArtMaterial, hide: ArtMaterial
+    const pickaxe: Shape, axe: Shape, anvil: Shape, pistol: Shape, detonator: Shape, wheelShape: Shape, engineShape: Shape
+    const putty: Texture
+    const frame: PartType, hub: PartType
+    // a mod's own helpers, as the prose names them
+    function kilnInView(player: Player): Vec3 | null
+    function light(world: World, pos: Vec3, heat: number): void
+    function openKiln(player: Player, world: World, pos: Vec3): void
+    function watch(world: World, pos: Vec3): void
+    function range(n: number): number[]
     const points: { of(p: Player): number; spend(p: Player, n: number): void; add(p: Player, n: number): void }
 }
 export {}
@@ -54,6 +72,8 @@ const found = pages(DOCS).flatMap(examples)
 const dir = mkdtempSync(join(tmpdir(), "terra-docs-"))
 try {
     writeFileSync(join(dir, "given.d.ts"), GIVEN)
+    // (a mod's own JSON: any shape)
+    writeFileSync(join(dir, "json.d.ts"), `declare module "*.json" { const value: any; export default value }\n`)
     const files = found.map((e, i) => {
         const name = `example-${i}.ts`
         // (each its own module, run as a mod's code is: top-level await allowed)
@@ -62,7 +82,7 @@ try {
     })
     writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({
         compilerOptions: { strict: true, noEmit: true, target: "es2022", module: "es2022", moduleResolution: "bundler", lib: ["es2022"], types: [], skipLibCheck: false },
-        files: ["given.d.ts", ...files],
+        files: ["given.d.ts", "json.d.ts", ...files],
     }))
     const tsc = Bun.spawnSync(["bunx", "tsc", "-p", dir], { cwd: import.meta.dir, stdout: "pipe", stderr: "pipe" })
     const said = tsc.stdout.toString() + tsc.stderr.toString()

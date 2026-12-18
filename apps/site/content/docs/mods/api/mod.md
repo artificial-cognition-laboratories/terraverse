@@ -23,7 +23,7 @@ interface ModApi {
 
 ## settings
 
-```ts
+```ts check
 if (mod.settings.bricksOnly) { /* … */ }
 const heat = mod.settings.kilnHeat     // number, in K, within its declared range
 ```

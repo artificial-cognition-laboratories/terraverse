@@ -31,6 +31,7 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/species/world_species.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/plant/plant.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/creatures/creature.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/creatures/hunt.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/creatures/eggs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/creatures/path.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/creatures/spawn.cpp

@@ -35,6 +35,8 @@ others.
 
 ## Instances
 
+*Not yet: as designed.*
+
 ```ts
 const match = await game.worlds.instance("arena", { from: "start" })
 for (const p of team) p.place(match.spawn, match)
@@ -336,7 +338,7 @@ Everything about the time of day is a place's, not a world's: it's noon on one s
 on the other, and summer in the north is winter in the south. So the calendar is read *at* a
 place, and the reading is what was true there when it was read.
 
-```ts
+```ts check
 const now = player.world.calendar.at(player.position)
 await game.time.skip({ seconds: now.until("dawn") ?? 0 })   // their dawn: night where they stand
 ```

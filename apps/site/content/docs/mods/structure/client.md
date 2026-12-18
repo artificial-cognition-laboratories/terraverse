@@ -6,6 +6,9 @@ icon: vscode-icons:folder-type-client
 
 # client/
 
+> **Not yet.** A mod's client half doesn't run yet: this page is its design. Today a mod reaches players
+> from the server, through [`player.ui`](/docs/mods/api/game/players#ui) and [prompts](/docs/mods/api/game/worlds#prompts).
+
 The half of your mod that runs in each player's own game. The server sends it to them when
 they join, and it runs until they leave.
 

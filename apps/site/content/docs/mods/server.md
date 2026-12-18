@@ -8,17 +8,16 @@ description: Writing the server half of a Terraverse mod. The universe's point o
 The server half is the universe's point of view. It's where you say what things are, react to
 what happens, and make every decision that matters.
 
-```ts
+```ts check
 // server/main.ts
-content.blocks.create("kilns:kiln", {
-    matter: "kilns:fireclay",
-    texture: "kiln.png",
-    on: {
-        use({ player, world, pos }) {
-            if (world.matter.temperature(pos) > 600) throw new Refused("Too hot to open.")
-            openKiln(player, world, pos)
-        },
-    },
+content.blocks.create("kilns:kiln", { matter: "kilns:fireclay", texture: "kiln.png" })
+
+game.worlds.on("placed", ({ world, pos, block }) => {
+    if (block !== "kilns:kiln") return
+    world.prompt({ min: pos, max: pos }, { text: "Open the kiln" }, player => {
+        if (world.matter.temperature(pos) > 600) throw new Refused("Too hot to open.")
+        openKiln(player, world, pos)
+    })
 })
 ```
 
@@ -51,7 +50,8 @@ a kiln that only opens cool, a player greeted, a door that answers to a key.
 
 ## React, never poll
 
-You don't loop over blocks to find what changed. You say what you care about and you're told:
+You don't loop over blocks to find what changed. You say what you care about and you're told
+(reactions are *not yet*; blocks placed and broken, players and bodies are):
 
 ```ts
 content.reactions.create("kilns:clay_fires", {
@@ -74,10 +74,12 @@ Whatever the server half decides is what happened. A player's screen can ask; on
 answers. So every rule that should hold, *you can't open a hot kiln*, *only builders place this*,
 lives here, where nobody's client can skip it.
 
-```ts
-panel.on("stoke", () => {
-    if (!world.matter.contents(pos).has("charcoal")) throw new Refused("No charcoal.")
-    stoke(world, pos)
+```ts check
+world.guard(spawnArea, { break: "core:build", place: "core:build", reason: "Only builders build at spawn." })
+
+world.prompt(doorway, { text: "Open the door", cost: "750" }, player => {
+    if (points.of(player) < 750) throw new Refused("Not enough points.")
+    points.spend(player, 750)
 })
 ```
 
@@ -85,6 +87,8 @@ A [`Refused`](/docs/mods/api/types#refused) is an answer, not an error. It stops
 shows the player why. Anything else thrown is a bug, reported with your mod's name and line.
 
 ## Talking to clients
+
+*Not yet: as designed.*
 
 Beyond panels, your server half talks to its own client half with messages declared in
 [mod.config.ts](/docs/mods/structure/config#messages):
@@ -127,7 +131,7 @@ boot; the store isn't.
 
 ## Settings
 
-```ts
+```ts check
 const heat = mod.settings.kilnHeat   // typed from mod.config.ts, chosen by the server
 ```
 

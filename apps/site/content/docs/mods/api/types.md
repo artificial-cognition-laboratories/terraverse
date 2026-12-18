@@ -30,10 +30,9 @@ class Refused extends Error {
 Kelvin, kilograms, metres, seconds, joules, pascals. A block is a metre. There are no game units
 to learn and no conversions to get wrong: granite is 2700 kg/m³ because granite is.
 
-```ts
-content.substances.get("water").boils   // 373.15 (K)
+```ts check
+content.substances.get("water").boil    // 373.15 (K)
 world.matter.temperature(pos)           // 291.4  (K)
-player.ui.open("kilns:kiln", { heat: 1180 })   // and kelvin on the panel too
 ```
 
 Convert for people at the edge, in a panel, never in the numbers you pass around.

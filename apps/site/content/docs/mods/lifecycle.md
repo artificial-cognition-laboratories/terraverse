@@ -27,13 +27,9 @@ stopped
 The server runs each mod's `server/main.ts` once, at module scope, in dependency order. There's
 no `setup()` to export: **importing the file is loading it.**
 
-```ts
+```ts check
 // server/main.ts
-content.blocks.create("kilns:kiln", {
-    matter: "kilns:fireclay",
-    texture: "kiln.png",
-    on: { use: ({ player, world, pos }) => openKiln(player, world, pos) },
-})
+content.blocks.create("kilns:kiln", { matter: "kilns:fireclay", texture: "kiln.png" })
 
 game.players.on("join", player => player.tell("Mind the kiln."))
 ```
@@ -56,14 +52,14 @@ life of the universe.
 The worlds open and the universe runs. Your mod is now a set of handlers, called when
 something it registered for happens:
 
-```ts
+```ts check
 game.players.on("join", player => player.tell("Mind the kiln."))
-client.on("bellows", ({ player }) => pump(player))
+game.worlds.on("broken", ({ block, player }) => { if (block === "kilns:kiln") player?.tell("The kiln's gone.") })
 ```
 
 Every registration returns a `Disposer`. Call it, and that handler is gone:
 
-```ts
+```ts check
 const stop = game.time.every({ seconds: 1 }, () => watch(world, pos))
 stop()
 ```

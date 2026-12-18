@@ -5,6 +5,9 @@ description: "The client half's channel to its own server half. Ask it things, a
 
 # server
 
+> **Not yet.** A mod's client half doesn't run yet: this page is its design. Today a mod reaches players
+> from the server, through [`player.ui`](/docs/mods/api/game/players#ui) and [prompts](/docs/mods/api/game/worlds#prompts).
+
 Your client half's channel to its own server half. Messages are declared once, in
 [mod.config.ts](/docs/mods/structure/config#messages), and named by who receives them.
 

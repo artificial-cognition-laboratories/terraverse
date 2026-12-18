@@ -217,6 +217,10 @@ int Headless::run(volatile std::sig_atomic_t *kill)
 		const Motor::Step step = m_motor.step(STEP, now);
 		PlayerControl control = step.control;
 		m_client->setPlayerControl(control);
+		if (step.use) {
+			PointedThing nothing;
+			m_client->interact(INTERACT_ACTIVATE, nothing); // as F does with nothing else to do (Game)
+		}
 		m_client->step(STEP);
 
 		// in the world once the server's placed it and sent its own entity: then it's somebody

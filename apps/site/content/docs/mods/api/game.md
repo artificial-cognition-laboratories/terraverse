@@ -31,7 +31,7 @@ A server runs one game: a universe of worlds, under one set of rules. `game` is 
 while it runs. What things *are* was settled before it started, in [content](/docs/mods/api/content);
 `game` is what's happening.
 
-```ts
+```ts check
 game.players.on("join", player => player.tell(`Welcome to ${player.world.name}.`))
 
 game.commands.create("kilns", {
@@ -97,7 +97,7 @@ faster or slower than real time (a twentieth to four times), as far as the machi
 Anything that must happen even across a restart is **scheduled** by name, with data, and handled
 by a handler your mod registers on every load:
 
-```ts
+```ts check
 // at load, every time
 game.time.on("cooled", ({ world, pos }) => {
     game.worlds.get(world).set(pos, "kilns:kiln")

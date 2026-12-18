@@ -42,6 +42,7 @@ public:
 	{
 		PlayerControl control;
 		std::vector<Applied> applied;
+		bool use = false; // F pressed this step
 	};
 
 	// The controls as the manifest declares them.
@@ -60,6 +61,7 @@ public:
 	void turn(float yaw) { m_yaw += yaw; }
 
 private:
+	bool m_using = false; // F held
 	struct Held
 	{
 		std::vector<float> values;

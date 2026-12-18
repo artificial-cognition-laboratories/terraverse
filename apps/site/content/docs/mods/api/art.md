@@ -40,7 +40,7 @@ A material is a substance and how it looks. The substance is what it is, so what
 how it breaks come from [matter](/docs/mods/api/content#substances); the rest is a ramp of colours.
 Oak and birch are both `wood`, and look different.
 
-```ts
+```ts check
 const oak = art.material({
     matter: "wood",
     base: ["#5a3a20", "#8a5d34", "#a8743f", "#c0905a", "#d0a46c"],   // darkest first
@@ -90,7 +90,7 @@ furnace's mouth reads even in stone that's nearly one colour.
 
 ## Icons
 
-```ts
+```ts check
 content.items.create("tools:bronze_pickaxe", { shape: pickaxe })                    // icon: art.icon(pickaxe)
 content.items.create("tools:anvil", { shape: anvil, icon: art.icon(anvil, { view: "iso" }) })
 ```
@@ -102,7 +102,7 @@ the picture, whatever its size.
 
 ## Faces
 
-```ts
+```ts check
 const granite = art.material({ matter: "granite", base: [/* … */], pattern: { crystals: { size: 1, mix: 0.3 } } })
 content.blocks.create("quarry:granite", { matter: "granite", texture: art.surface(granite) })
 
@@ -121,7 +121,7 @@ without a seam.
 procedural layers (`fill`, `noise`, `grain`, `speck`, `rows`, `border`, `bevel`, `outline`).
 Use it for what isn't a solid: a map, a banner, a sign's face.
 
-```ts
+```ts check
 const planks = art.texture({
     palette: { s: "#7a4f2a" },
     layers: [

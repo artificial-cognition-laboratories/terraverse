@@ -5,6 +5,9 @@ description: Writing the client half of a Terraverse mod. One player's point of 
 
 # Client
 
+> **Not yet.** A mod's client half doesn't run yet: this page is its design. Today a mod reaches players
+> from the server, through [`player.ui`](/docs/mods/api/game/players#ui) and [prompts](/docs/mods/api/game/worlds#prompts).
+
 The client half is one player's point of view. It runs on their machine, sent by the server
 when they join, and it **presents and asks; it never decides.**
 

@@ -101,7 +101,7 @@ interface Roles {
 
 ### After an await, check
 
-```ts
+```ts check
 game.players.on("join", async player => {
     await game.time.wait({ seconds: 5 })
     if (!player.connected) return
@@ -132,7 +132,7 @@ Grants end when the player leaves; roles are saved with the server.
 so a far place is never a fall through land that isn't there yet. To land them on the ground,
 ask the world where it is:
 
-```ts
+```ts check
 const world = player.world
 player.place([x, world.ground(x, z), z])
 player.place(world.spawn)

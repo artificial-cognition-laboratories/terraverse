@@ -6,6 +6,8 @@
 
 #include "src/server/app/server.h"
 #include "src/server/game/arms/arms.h"
+#include "src/server/game/creatures/creatures.h"
+#include "src/server/world/state/objects/entity_sao.h"
 #include "src/server/world/terra.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/map/map.h"
@@ -119,6 +121,27 @@ void armsProbe(Context &c)
 			arms->blasts.release(centre(first), joules);
 			check(c.node(second) != "arms:charge", format("the one beside it went off too: %s there", c.node(second).c_str()));
 			check(arms->charges.of("probe", centre(first), 100).empty(), "and neither's kept");
+
+			// a zombie shot in the head, and one in the legs (sprint 185): the head takes more
+			const auto shotAt = [&](v3s16 stand, float share) -> int {
+				fill(c, stand + v3s16(-2, -1, -2), stand + v3s16(2, -1, 2), "core:stone");
+				EntitySAO *z = creatures::Creatures::hatch(c.server()->getEnv(), "fauna:zombie", intToFloat(stand, BS) - v3f(0, BS / 2, 0), 0,
+						creatures::Origin::Mod);
+				if (!z)
+					return -1;
+				c.server()->getEnv().step(0.05f); // (activated: its box and health set)
+				aabb3f box{ v3f(), v3f() };
+				z->getCollisionBox(&box);
+				const float y = (box.MinEdge.Y + share * (box.MaxEdge.Y - box.MinEdge.Y)) / BS;
+				const int was = z->getHP();
+				arms->shots.fire(v3f(stand.X - 6, y, stand.Z), v3f(1, 0, 0), pistol, nullptr, arms::Shots::Seen::Unseen);
+				const int took = was - (int)z->getHP();
+				z->markForRemoval();
+				return took;
+			};
+			const int head = shotAt(at + v3s16(-24, 0, 24), 0.92f), legs = shotAt(at + v3s16(-24, 0, -24), 0.2f);
+			check(head > 0 && legs > 0 && head > legs,
+				format("a pistol shot hurts a zombie, more in the head than the legs: %d against %d", head, legs));
 
 			// a grenade
 			const v3s16 floor = at + v3s16(-24, -2, 0);

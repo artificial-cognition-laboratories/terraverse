@@ -10,7 +10,7 @@ What a thing is shaped like. A shape is a solid built from a few primitives, eve
 it to [content](/docs/mods/api/content#items) and the rest follows: the icon is drawn from it,
 and later the model in the hand, the item lying on the ground and its mass.
 
-```ts
+```ts check
 const oak = art.material({ matter: "wood", base: ["#5a3a20", "#8a5d34", "#a8743f", "#c0905a", "#d0a46c"] })
 const bronze = art.material({ matter: "bronze", base: ["#4a2a14", "#7a4c22", "#a86e34", "#cf9a52", "#ecc887"], metal: 0.9 })
 
@@ -77,7 +77,7 @@ A shape is a value: making one changes nothing, and the same shape can be used t
 thing the easy way round and place it after. An axe is easiest upright, so it's built upright
 and leant over as a whole:
 
-```ts
+```ts check
 const axe = shape.union(
     shape.capsule({ from: [8.5, 0.5], to: [8.5, 14.8], r: 0.85, material: oak }),
     shape.prism({ points: [[9, 13.4], [9, 9.6], [6.4, 8.4], [3.4, 6.6], [2.4, 7.8],

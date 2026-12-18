@@ -82,6 +82,12 @@ void Prompts::step(float dt)
 void Prompts::pressed(PlayerSAO &who)
 {
 	Looking &l = m_looking[who.getPlayer()->getName()];
+	// what they look at now, not at the last step: F pressed as they turn to it, or in the step it was made
+	const std::optional<s64> at = lookedAt(who);
+	if (at != l.at) {
+		l.at = at;
+		l.held = -1;
+	}
 	if (l.at && l.held < 0)
 		l.held = 0; // (a hold of 0 comes due at the next step)
 }

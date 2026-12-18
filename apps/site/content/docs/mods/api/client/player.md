@@ -5,6 +5,9 @@ description: "The one player this client half runs for. Where they are, what the
 
 # player
 
+> **Not yet.** A mod's client half doesn't run yet: this page is its design. Today a mod reaches players
+> from the server, through [`player.ui`](/docs/mods/api/game/players#ui) and [prompts](/docs/mods/api/game/worlds#prompts).
+
 You: the one player this client runs for. Read-only, and only what the server has sent them.
 
 ```ts

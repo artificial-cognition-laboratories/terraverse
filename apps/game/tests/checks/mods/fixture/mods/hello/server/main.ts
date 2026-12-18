@@ -153,3 +153,53 @@ game.commands.create("check_blocks", {
         reply(`CHECK blocks ${world.name} bricks=${bricks} lamp=${lamp} left=${world.find(area, "air").length} big=${refused}`)
     },
 })
+
+// A player joined (check.sh's second run: a headless body, sprint 186): every verb on a real one.
+game.players.on("join", async player => {
+    const world = game.worlds.list()[0]!
+    // a floor where they stand (a flat world has no land, and place() is for worlds terra made)
+    const floor = { min: [-4, -1, -4], max: [4, -1, 4] } as const
+    await world.load(floor)
+    world.fill(floor, "hello:brick")
+    await game.time.wait({ seconds: 1 })
+
+    const over = player.give("greeter:token", 3)
+    const taken = player.take("greeter:token", 1)
+    console.log(`CHECK player items over=${over} taken=${taken} count=${player.count("greeter:token")} held=${player.held?.item}`)
+
+    player.ui.hud("ui:counter", { label: "Points", value: 500 }, { at: "top-left" })
+    player.ui.toast("Round 1")
+    console.log("CHECK player hud shown")
+
+    const heard: string[] = []
+    game.players.on("hurt", e => { heard.push(`hurt ${e.damage}`) })
+    game.players.on("died", () => { heard.push("died") })
+    const full = player.hp
+    player.hurt(3)
+    await game.time.wait({ seconds: 0.3 })
+    console.log(`CHECK player hp ${full}-3=${player.hp} heard=${heard.join(",")}`)
+    player.hurt(1000)
+    await game.time.wait({ seconds: 0.3 })
+    const dead = player.hp // (a headless body stands again as soon as it dies)
+    player.revive()
+    await game.time.wait({ seconds: 0.3 })
+    console.log(`CHECK player died hp=${dead} heard=${heard.join(",")} revived=${player.hp === player.hpMax}`)
+
+    // a creature sent after them strikes (the calm biter, told to chase: a mod's word overrides its temper)
+    const struck = Promise.race([
+        new Promise<boolean>(done => game.players.on("hurt", e => { if (e.body) done(true) })),
+        game.time.wait({ seconds: 8 }).then(() => false),
+    ])
+    const [px, py, pz] = player.position
+    const biter = world.bodies.spawn("hello:biter", [px + 2, py, pz])
+    biter.chase(player)
+    console.log(`CHECK player struck by a creature=${await struck}`)
+    biter.remove()
+    player.revive()
+
+    // a prompt round their head: whichever way they look, they look at it
+    const [x, y, z] = player.position
+    world.prompt({ min: [Math.floor(x) - 1, Math.floor(y), Math.floor(z) - 1], max: [Math.floor(x) + 1, Math.floor(y) + 2, Math.floor(z) + 1] },
+        { text: "Check", cost: 10 }, used => console.log(`CHECK prompt used by ${used.name}`))
+    console.log("CHECK prompt ready")
+})
