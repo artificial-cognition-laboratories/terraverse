@@ -39,7 +39,7 @@ Spawner::Spawner(Opts opts) : m_opts(opts), m_random(std::random_device()()) {}
 void Spawner::step(float dt)
 {
 	m_for -= dt;
-	if (m_for > 0 || m_opts.species.empty())
+	if (m_for > 0 || m_opts.species.empty() || !m_on)
 		return;
 	m_for = EVERY;
 	Server *server = m_opts.server;

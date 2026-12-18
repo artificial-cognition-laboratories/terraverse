@@ -99,6 +99,18 @@ interface Roles {
 }
 ```
 
+### Dead until you say
+
+By default the dead see their death screen and respawn when they choose. A game that keeps them out for a
+while (a round, a match) holds them, and brings them back itself:
+
+```ts check
+game.players.respawning(false, "Out until the next round.")   // at load: on their death screen
+
+// when the round starts
+for (const p of game.players.list()) if (p.hp === 0) p.revive()
+```
+
 ### After an await, check
 
 ```ts check

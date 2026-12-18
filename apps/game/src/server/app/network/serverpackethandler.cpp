@@ -1376,6 +1376,9 @@ void Server::handleCommand_Respawn(NetworkPacket *pkt)
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 	if (!sao || !sao->isDead())
 		return;
+	// (held by a mod till it revives them: game.players.respawning(false), sprint 186)
+	if (m_modapi && !m_modapi->deaths.mayRespawn())
+		return;
 	sao->respawn();
 	actionstream << player->getName() << " respawns at " << floatToInt(sao->getBasePosition(), BS) << std::endl;
 }

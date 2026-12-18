@@ -5,7 +5,7 @@
 
 namespace sidecar {
 
-constexpr u32 PROTOCOL = 16;
+constexpr u32 PROTOCOL = 17;
 constexpr int EXIT_RESTART = 75;
 
 enum class Op : u8 {
@@ -33,6 +33,7 @@ enum class Call : u16 {
 	PlayerHealth = 206,
 	PlayerHurt = 207,
 	PlayerRevive = 208,
+	PlayersRespawning = 213,
 	PlayerGive = 209,
 	PlayerTake = 210,
 	PlayerCount = 211,
@@ -46,6 +47,7 @@ enum class Call : u16 {
 	BodiesNear = 601,
 	BodyRead = 602,
 	BodyGenes = 603,
+	BodiesWild = 609,
 	BodyGoal = 604,
 	BodyHurt = 605,
 	BodyRemove = 606,

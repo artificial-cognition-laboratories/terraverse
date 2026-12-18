@@ -7,6 +7,7 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/community.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/local_mods.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/local_servers.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/bridge/games.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/profiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/identity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bridge/people.cpp

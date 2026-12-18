@@ -152,6 +152,8 @@ Menu::Menu(const Opts &opts) :
 	m_shell(opts.shell), m_intents(opts.shell), m_engine(opts.engine), m_worlds(opts.worlds), m_local_servers(opts.local_servers),
 	m_community(opts.worlds, g_settings->get("game_id")),
 	m_world_server({ .game = porting::path_share + DIR_DELIM "server" }),
+	m_games({ .shipped = porting::path_share + DIR_DELIM "servers", .home = porting::path_user + DIR_DELIM "games",
+		.gameid = g_settings->get("game_id") }),
 	m_receiver(opts.receiver),
 	m_planetarium(opts.shell.planetarium())
 {
@@ -253,6 +255,15 @@ Menu::Menu(const Opts &opts) :
 		online::LocalJoin join = m_local_servers.join(*address);
 		m_shell.social().enter(join.title, false);
 		m_choice = Choice{ std::nullopt, std::nullopt, std::move(join) };
+		return Json::Value();
+	});
+	// a game the install ships (Holdout): its world made the first time, then played as one's own
+	m_intents.onAsync("games.list", [this](const Json::Value &) { return m_games.list(); });
+	m_intents.on("games.play", [this](const Json::Value &intent) {
+		WorldSpec world = m_games.world(stringField(intent, "name"));
+		m_worlds.select(world);
+		m_shell.social().enter(world.name, true);
+		m_choice = Choice{ world, std::nullopt };
 		return Json::Value();
 	});
 	m_intents.on("play", [this](const Json::Value &intent) {

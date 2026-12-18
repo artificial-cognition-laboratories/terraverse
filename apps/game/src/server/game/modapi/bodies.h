@@ -24,6 +24,8 @@ public:
 	explicit Bodies(Opts o);
 
 	sidecar::Entries calls();
+	// The mods started again: what they said of creatures (wild) is unsaid.
+	void reset();
 
 	// What the creatures tell (creatures::Heard): handed to them as they boot with the mods' species.
 	creatures::Heard heard();

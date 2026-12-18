@@ -79,13 +79,28 @@ export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: 
         return add(fn)
     }
 
+    let respawning: [number, string] | null = null // what a mod said of the dead, till it's told
+    function tellRespawning(): void {
+        if (!respawning) return
+        opts.channel.ask(Call["players.respawning"], ...respawning)
+        respawning = null
+    }
     const api = Object.freeze({
         on: on,
         list: (): readonly Player[] => [...present.values()].map(p => p.player),
         get: (name: string): Player | undefined => present.get(name)?.player,
+        respawning: (on: unknown, reason?: unknown) => {
+            if (typeof on !== "boolean") throw err("ARGUMENT_INVALID", { detail: "respawning takes true or false" })
+            if (!on && (typeof reason !== "string" || reason.trim() === ""))
+                throw err("ARGUMENT_INVALID", { detail: "holding the dead says why: it's on their death screen" })
+            // (said at load, as it's meant to be: told at the first window)
+            respawning = [on ? 1 : 0, on ? "" : String(reason)]
+            if (opts.channel.inWindow()) tellRespawning()
+        },
     })
 
     function step(step: Step): void {
+        tellRespawning()
         // A sidecar started, or restarted, under a running universe: whoever's here is
         // here, without a join. Handlers greet arrivals, not a reload.
         if (!seeded) {

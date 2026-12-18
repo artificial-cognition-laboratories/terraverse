@@ -23,7 +23,7 @@ namespace shell {
 static constexpr int PATH_POINTS = 2048;
 
 static const char *const VERBS[] = {
-	"screen.close", "game.leave", "game.quit",
+	"screen.close", "game.leave", "game.quit", "player.respawn",
 	"inventory.move", "inventory.craft", "inventory.drop", "creative.list", "ui.send", "screen.open", "worldgen.preview",
 	"system.preview", "system.world", "tools.pick", "tools.ask", "tools.brush", "hotbar.select",
 };
@@ -185,6 +185,11 @@ Session::Session(const Opts &opts) :
 	});
 	m_shell.on("game.leave", [](const Json::Value &) {
 		g_gamecallback->disconnect(); // back to the main menu
+		return Json::Value();
+	});
+	// from the death screen (sprint 186): the server decides whether they may (a mod may hold them)
+	m_shell.on("player.respawn", [this](const Json::Value &) {
+		m_client->sendRespawnLegacy();
 		return Json::Value();
 	});
 	m_shell.on("game.quit", [](const Json::Value &) {

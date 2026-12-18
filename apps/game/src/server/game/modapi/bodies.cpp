@@ -33,6 +33,12 @@ sidecar::Entries Bodies::calls()
 	using sidecar::Refusal;
 	namespace answers = sidecar::answers;
 	return {
+		// [on]: creatures found wild, in every world
+		{ Call::BodiesWild, [this](const Args &a) {
+			if (creatures::Creatures *all = m_server.terra().creatures.get())
+				all->spawner.allow(a.integer(0) != 0);
+			return answers::none();
+		} },
 		// [world, species, x, y, z, genes JSON or nil] → its id
 		{ Call::BodiesSpawn, [this](const Args &a) {
 			const creatures::Creatures *all = m_server.terra().creatures.get();
@@ -211,5 +217,11 @@ std::map<std::string, float> genesFrom(const std::string &json)
 }
 
 } // namespace
+
+void Bodies::reset()
+{
+	if (creatures::Creatures *all = m_server.terra().creatures.get())
+		all->spawner.allow(true);
+}
 
 } // namespace modapi

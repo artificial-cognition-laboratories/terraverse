@@ -5,14 +5,26 @@
     "": {
       "name": "@terraverse/holdout",
       "dependencies": {
+        "@terraverse/arms": "file:../../mods/arms",
         "@terraverse/commands": "file:../../mods/commands",
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/flora": "file:../../mods/flora",
         "@terraverse/horde": "file:./mods/horde",
+        "@terraverse/materials": "file:../../mods/materials",
       },
     },
   },
   "packages": {
+    "@terraverse/arms": ["@terraverse/arms@file:../../mods/arms", {}],
+
     "@terraverse/commands": ["@terraverse/commands@file:../../mods/commands", {}],
 
+    "@terraverse/fauna": ["@terraverse/fauna@file:../../mods/fauna", {}],
+
+    "@terraverse/flora": ["@terraverse/flora@file:../../mods/flora", {}],
+
     "@terraverse/horde": ["@terraverse/horde@file:mods/horde", {}],
+
+    "@terraverse/materials": ["@terraverse/materials@file:../../mods/materials", {}],
   }
 }

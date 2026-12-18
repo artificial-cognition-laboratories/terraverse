@@ -4,7 +4,7 @@
 // A frame is a u32 (little endian) length, then a MessagePack array [op, id, payload].
 // id is 0 when no answer is wanted.
 
-export const PROTOCOL = 16
+export const PROTOCOL = 17
 
 // What a frame is.
 export const Op = {
@@ -59,6 +59,7 @@ export const Call = {
     "player.health": 206,   // name → [hp, hp max]; PLAYER_GONE
     "player.hurt": 207,     // name, amount (negative heals), by player ("" for none)
     "player.revive": 208,   // name: up again at full health, where they are
+    "players.respawning": 213, // on (1/0), reason: whether the dead respawn when they choose; held, the reason's on their death screen
     "player.give": 209,     // name, item, count → how many didn't fit; ITEM_UNDECLARED
     "player.take": 210,     // name, item, count → how many were taken
     "player.count": 211,    // name, item → how many they carry
@@ -76,6 +77,7 @@ export const Call = {
     "bodies.near": 601,     // world, x, y, z, radius (m, at most 128) → ids
     "body.read": 602,       // id → [species, x, y, z, vx, vy, vz, hp, hp max], or nil once it's gone
     "body.genes": 603,      // id → JSON { id: value }, or nil
+    "bodies.wild": 609,     // on (1/0): creatures found wild about players, in every world
     "body.goal": 604,       // id, "free" | "chase" | "go" | "hold", player (chase), x, y, z (go), breaks
     "body.hurt": 605,       // id, amount (negative heals), player ("" for none)
     "body.remove": 606,     // id

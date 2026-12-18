@@ -48,6 +48,24 @@ mkdir -p "$out/server/.terra"
 cp "$root/apps/game/server/package.json" "$root/apps/game/server/server.config.ts" "$out/server/"
 cp -a "$root/apps/game/server/.terra/build" "$root/apps/game/server/.terra/manifest.json" "$out/server/.terra/"
 
+# The games the game ships (registry/servers: Holdout, sprint 186), each prepared the same way into servers/<name>,
+# its package.json saying what the Online tab shows. Played as a world of the home's own (shell/bridge/games.h).
+rm -rf "$out/servers"
+for dir in "$root"/registry/servers/*/; do
+	name="$(basename "$dir")"
+	bun "$root/apps/cli/bin/terra.ts" prepare "$dir" >/dev/null
+	mkdir -p "$out/servers/$name/.terra"
+	cp "$dir/package.json" "$dir/server.config.ts" "$out/servers/$name/"
+	cp -a "$dir/.terra/build" "$dir/.terra/manifest.json" "$out/servers/$name/.terra/"
+	# what the menu reads of it (games.h): its title and system from server.config.ts, its line from package.json
+	bun -e 'globalThis.defineServer = c => c
+		const [dir, out] = process.argv.slice(1)
+		const config = (await import(dir + "/server.config.ts")).default
+		const pkg = await Bun.file(dir + "/package.json").json()
+		await Bun.write(out, JSON.stringify({ title: config.title, description: pkg.description ?? "", system: config.system }, null, 4))' \
+		"$dir" "$out/servers/$name/game.json"
+done
+
 # CMake writes translated .mo files here when gettext is available. Keep
 # bundled translations as a fallback without deleting generated output.
 if [[ -d "$root/apps/game/assets/locale" ]]; then

@@ -16,7 +16,7 @@ import type { StarId } from "../worldgen/config"
 export type Mode = "menu" | "entering" | "game" | "leaving"
 
 /** In-game screens the engine can open (src/shell/screens.cpp: SCREENS). */
-export type ScreenName = "pause" | "inventory" | "wiki" | "map" | "library" | "online" | "palette" | "dig"
+export type ScreenName = "pause" | "inventory" | "wiki" | "map" | "library" | "online" | "palette" | "dig" | "death"
 
 /** A slot in the local player's inventory, or with `at` a node's (a station's worktop). */
 export type NodePos = { x: number; y: number; z: number }
@@ -48,6 +48,8 @@ export type CommunityTexture = {
     id: string; name: string; description: string; author: string; active: boolean
 }
 export type CommunityWorld = { name: string; path: string; code: string | null }
+/** A game this install ships (Holdout): played as a world of the home's own, made the first time. */
+export type Game = { name: string; title: string; description: string }
 export type PublicServer = {
     /** Its terra:// address: what servers.join takes. */
     id: string; ref: string; name: string; description: string; host: string
@@ -449,6 +451,8 @@ export type UiValues = {
     mod_hud: ModPiece[]
     /** The engine (server/game/modapi/prompts): the mod's prompt this player looks at, and how far into holding it (0–1); null none. */
     prompt: { text: string; cost: string; hold: number; progress: number }
+    /** The engine (server/game/modapi/deaths): this player is dead; who killed them (a name or species), and why they wait if a mod holds them. null alive. */
+    death: { by: string | null; held: string | null }
     /** The engine (server/game/modapi/ui): a line over the game for some seconds; `n` tells one from the next. */
     toast: { n: number; text: string; seconds: number }
     /** The engine (server/game/arms): the gun this player holds, what's loaded and what they carry for it; null holding none. */
@@ -833,6 +837,11 @@ export type Intents = {
     "worlds.pin": { request: { path: string; pinned: boolean }; response: null }
     "worlds.rename": { request: { path: string; name: string }; response: null }
     "servers.list": { request: {}; response: ServerDirectory }
+    /** Dead: up again where the world puts them. The server ignores it while a mod holds the dead. */
+    "player.respawn": { request: {}; response: null }
+    "games.list": { request: {}; response: Game[] }
+    /** Its world made if it's the first time, then entered as one's own is. Refused with why. */
+    "games.play": { request: { name: string }; response: null }
     /** A terra:// ref: the menu leaves for it on its next frame. Refused with why, when it can't. */
     "servers.join": { request: { ref: string }; response: null }
     "servers.favorite.set": { request: { id: string; favorite: boolean }; response: null }

@@ -65,6 +65,12 @@ export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: H
     const guards = Guards({ channel: opts.channel })
     const blocks = Blocks({ channel: opts.channel, guards: guards })
     const bodies = Bodies({ channel: opts.channel, handlers: opts.handlers, wants: opts.wants })
+    let wild: boolean | null = null // what a mod said of wild creatures, till it's told
+    function tellWild(): void {
+        if (wild === null) return
+        opts.channel.ask(Call["bodies.wild"], wild ? 1 : 0)
+        wild = null
+    }
     const prompts = Prompts({ channel: opts.channel, running: opts.running, wants: opts.wants })
     const matter = Matter({ channel: opts.channel, sound: opts.sound, substance: opts.substance })
     // handlers on every world (game.worlds.on), and on one (world.on), by event
@@ -93,6 +99,7 @@ export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: H
     /** A window: guards told, loads settled, then what was placed and broken handed out. */
     function step(happened: readonly Happening[], playerOf: (name: string) => Player | undefined): void {
         guards.flush()
+        tellWild()
         blocks.step()
         bodies.step(happened, playerOf)
         prompts.step(happened, playerOf)
@@ -168,6 +175,12 @@ export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: H
         list: list,
         on: (event: unknown, fn: (e: BlockEvent) => unknown) => on(null, event, fn),
         instance: () => checks.unwired("game.worlds.instance"),
+        wild: (on: unknown) => {
+            if (typeof on !== "boolean") throw err("ARGUMENT_INVALID", { detail: "wild takes true or false" })
+            // (said at load, as it's meant to be: told at the first window)
+            wild = on
+            if (opts.channel.inWindow()) tellWild()
+        },
     })
 
     return { api: api, where: where, step: step, bodyOf: bodies.known }

@@ -18,6 +18,7 @@ const props = defineProps<{ actions: ActionsHandle }>()
 const emit = defineEmits<{ player: [handle: string]; server: [server: PublicServer]; browse: []; friends: [] }>()
 const store = useStore()
 const directory = useCache().cached("servers.list")
+const games = useCache().cached("games.list")
 const WIDTH = 4
 const playing = computed(() => places.playing(store.social))
 const lead = computed<Friend | null>(() => playing.value.find(places.joinable) ?? null)
@@ -29,7 +30,7 @@ const popularEmpty = computed(() => directory.problem.value && !directory.data.v
     : directory.data.value.status === "unavailable" ? "Public servers aren't listed yet: the directory isn't connected." : "No public servers yet.")
 const signedIn = computed(() => store.account?.status === "signedIn")
 const joinLocal = (s: LocalServer) => props.actions.joinServer({ id: s.ref, ref: s.ref })
-onActivated(() => { void directory.run({}) })
+onActivated(() => { void directory.run({}); void games.run({}) })
 </script>
 
 <template>
@@ -49,6 +50,14 @@ onActivated(() => { void directory.run({}) })
             <h2>Play together</h2>
             <p class="line">{{ signedIn ? "When a friend opens their world, it shows up here to join." : "Sign in to see friends and join their worlds. Servers on this machine work signed out." }}</p>
         </section>
+
+        <Shelf title="Games">
+            <Card v-for="g in (games.data.value ?? []).slice(0, WIDTH)" :key="g.name" :title="g.title" :seed="g.name" :description="g.description"
+                dense @open="inMenu && !actions.busy.value && actions.playGame(g.name)">
+                <template #meta><span class="dot" />{{ actions.joining.value === g.name ? "Starting…" : inMenu ? "Press to play" : "Leave your world first" }}</template>
+            </Card>
+            <CardSlot v-for="n in Math.max(0, WIDTH - (games.data.value?.length ?? 0))" :key="'g' + n" />
+        </Shelf>
 
         <Shelf title="Friends playing" :more="signedIn ? 'All friends' : null" @more="emit('friends')">
             <FriendWorld v-for="f in playing.slice(0, WIDTH)" :key="f.id" :friend="f" :busy="actions.busy.value" :in-menu="inMenu"

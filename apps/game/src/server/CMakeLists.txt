@@ -15,6 +15,7 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/bodies.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/prompts.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/deaths.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/structures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/ui.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/catalogue.cpp

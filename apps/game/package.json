@@ -25,6 +25,7 @@
     "check:interact": "bash tests/checks/interact.sh",
     "check:far": "bash tests/checks/far.sh",
     "check:mods": "bash tests/checks/mods/check.sh",
+    "check:holdout": "bash tests/checks/holdout.sh",
     "check:dev": "bash tests/checks/dev.sh",
     "check:serve": "bash tests/checks/serve.sh",
     "check:registry": "bash tests/checks/registry.sh",

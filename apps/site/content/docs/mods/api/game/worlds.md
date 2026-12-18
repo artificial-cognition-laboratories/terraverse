@@ -283,6 +283,11 @@ zombie.on("died", ({ player }) => player && points.add(player, 60))
 *Not yet:* bodies that aren't creatures (a crate, a cart, a built machine), `push`, `freeze`,
 `mass`, sensors and controls, and players in bodies. The rest of this section is where that's going.
 
+### Wild, or your own
+
+Creatures are found wild about players, by their species' lands and the dark. A game whose creatures are its
+own turns that off at load: `game.worlds.wild(false)`. Those already about stay.
+
 ### Bodies and players
 
 A **player** is someone connected: an account, and a client. A **body** is the thing in the world.

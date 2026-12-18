@@ -490,5 +490,19 @@
 		"source": "player",
 		"severity": "fatal",
 		"expected": true
+	},
+	"GAME_UNKNOWN": {
+		"code": "TERRA-SHELL-064",
+		"title": "That game isn't in this install",
+		"description": "The menu asked to play a game this build doesn't ship (in a checkout: bun run stage).",
+		"source": "engine",
+		"severity": "fatal"
+	},
+	"GAME_UNREADABLE": {
+		"code": "TERRA-SHELL-065",
+		"title": "A game this install ships can't be read",
+		"description": "Its game.json is missing or broken (in a checkout: bun run stage).",
+		"source": "engine",
+		"severity": "fatal"
 	}
 }

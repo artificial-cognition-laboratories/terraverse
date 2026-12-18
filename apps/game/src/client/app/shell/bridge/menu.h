@@ -5,6 +5,7 @@
 
 #include "src/shared/game/content/subgames.h"
 #include "src/client/app/shell/bridge/community.h"
+#include "src/client/app/shell/bridge/games.h"
 #include "src/client/app/shell/bridge/world_server.h"
 #include "src/shared/platform/online/join.h"
 #include "src/client/app/shell/bridge/local_servers.h"
@@ -61,6 +62,7 @@ private:
 	const LocalServers &m_local_servers;
 	Community m_community;
 	WorldServer m_world_server; // a new world's own server folder, its mods
+	Games m_games;              // the games the install ships, each played as a world (sprint 186)
 	MyEventReceiver &m_receiver;
 	// The create screen's planet (the window's: Shell::planetarium) is the
 	// world being made, from a code

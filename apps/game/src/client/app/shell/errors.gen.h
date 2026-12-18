@@ -321,7 +321,17 @@ inline constexpr ::err::Entry BadAddress = { "BAD_ADDRESS", "TERRA-SHELL-063",
 	"That isn't an address",
 	"A server's address is like terra://localhost:30000.",
 	::err::Source::Player, ::err::Severity::Fatal, true };
+// That game isn't in this install: The menu asked to play a game this build doesn't ship (in a checkout: bun run stage).
+inline constexpr ::err::Entry GameUnknown = { "GAME_UNKNOWN", "TERRA-SHELL-064",
+	"That game isn't in this install",
+	"The menu asked to play a game this build doesn't ship (in a checkout: bun run stage).",
+	::err::Source::Engine, ::err::Severity::Fatal, false };
+// A game this install ships can't be read: Its game.json is missing or broken (in a checkout: bun run stage).
+inline constexpr ::err::Entry GameUnreadable = { "GAME_UNREADABLE", "TERRA-SHELL-065",
+	"A game this install ships can't be read",
+	"Its game.json is missing or broken (in a checkout: bun run stage).",
+	::err::Source::Engine, ::err::Severity::Fatal, false };
 
-inline constexpr const ::err::Entry *ALL[] = { &BadIntent, &NotWired, &SignInFirst, &ArclabsUnreachable, &ArclabsRefused, &AlreadySigningIn, &NotSigningIn, &NothingToRetry, &NothingToChange, &RegistryUnreachable, &RegistryRefused, &BadModName, &BadHandle, &WorldClosedToAgents, &AgentAlreadyHere, &AgentOnItsWay, &JoinRefused, &FriendsJoinOwnWorld, &NoUsername, &ChatOneLine, &WorldNeedsName, &WorldExists, &WorldGone, &NothingPlaying, &TooManyScenes, &SceneGone, &SandboxRefused, &UnknownSubstance, &AxonRefused, &AxonUnreachable, &TerraMissing, &ModWontLoad, &TerraFailed, &FileUnreadable, &FileUnwritable, &TexturePackGone, &NothingOnItsWay, &NothingRunningThere, &ProfileForgotten, &NoSuchProfile, &SignOutFirst, &AlreadyThatProfile, &GameWontStart, &GameModsMissing, &WorldModsUnreadable, &NameAMod, &ModHasBlocks, &ModNotInWorld, &PreparedModBroken, &WeatherRefused, &KeyUnassignable, &KeyTaken, &NotAPlanet, &NoSuchBody, &LinkNotHttps, &NoWindow, &NoMemorySamples, &InspectorRefused, &LabNotSaved, &KnobOutOfRange, &KnobNotAValue, &LabRefused, &BadAddress };
+inline constexpr const ::err::Entry *ALL[] = { &BadIntent, &NotWired, &SignInFirst, &ArclabsUnreachable, &ArclabsRefused, &AlreadySigningIn, &NotSigningIn, &NothingToRetry, &NothingToChange, &RegistryUnreachable, &RegistryRefused, &BadModName, &BadHandle, &WorldClosedToAgents, &AgentAlreadyHere, &AgentOnItsWay, &JoinRefused, &FriendsJoinOwnWorld, &NoUsername, &ChatOneLine, &WorldNeedsName, &WorldExists, &WorldGone, &NothingPlaying, &TooManyScenes, &SceneGone, &SandboxRefused, &UnknownSubstance, &AxonRefused, &AxonUnreachable, &TerraMissing, &ModWontLoad, &TerraFailed, &FileUnreadable, &FileUnwritable, &TexturePackGone, &NothingOnItsWay, &NothingRunningThere, &ProfileForgotten, &NoSuchProfile, &SignOutFirst, &AlreadyThatProfile, &GameWontStart, &GameModsMissing, &WorldModsUnreadable, &NameAMod, &ModHasBlocks, &ModNotInWorld, &PreparedModBroken, &WeatherRefused, &KeyUnassignable, &KeyTaken, &NotAPlanet, &NoSuchBody, &LinkNotHttps, &NoWindow, &NoMemorySamples, &InspectorRefused, &LabNotSaved, &KnobOutOfRange, &KnobNotAValue, &LabRefused, &BadAddress, &GameUnknown, &GameUnreadable };
 
 } // namespace shell::errors

@@ -13,6 +13,7 @@ export const CACHED = {
     "registry.owner": "disk",
     "registry.file": "disk",
     "servers.list": "disk",
+    "games.list": "disk",
     "mods.local": "disk",
     // a mod you're editing: its blocks change with every save, and they're heavy
     "mods.contents": "session",

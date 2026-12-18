@@ -12,6 +12,7 @@
 #include "src/server/game/modapi/game.h"
 #include "src/server/game/modapi/matter.h"
 #include "src/server/game/modapi/players.h"
+#include "src/server/game/modapi/deaths.h"
 #include "src/server/game/modapi/prompts.h"
 #include "src/server/game/modapi/structures.h"
 #include "src/server/game/modapi/ui.h"
@@ -46,6 +47,7 @@ public:
 	Structures structures;
 	Ui ui;
 	Prompts prompts;
+	Deaths deaths;
 	sidecar::Handlers handlers;  // every leaf's calls
 
 	// A run of the mods starting: what the last one showed is gone.

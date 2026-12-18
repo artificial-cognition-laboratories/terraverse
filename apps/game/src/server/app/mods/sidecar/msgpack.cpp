@@ -190,6 +190,14 @@ void Writer::integer(s64 i)
 		m_out.push_back((char)i);
 	} else if (i < 0 && i >= -32) {
 		m_out.push_back((char)(s8)i);
+	} else if (i > 0 && i <= 0xffffffffll) {
+		// the smallest that holds it: a reader may take 64 bits as a BigInt (msgpackr does), not a number
+		const int n = i <= 0xff ? 1 : i <= 0xffff ? 2 : 4;
+		m_out.push_back((char)(n == 1 ? 0xcc : n == 2 ? 0xcd : 0xce));
+		be((u64)i, n);
+	} else if (i >= -0x80000000ll && i < 0) {
+		m_out.push_back((char)0xd2);
+		be((u64)(u32)(s32)i, 4);
 	} else {
 		m_out.push_back((char)0xd3);
 		be((u64)i, 8);

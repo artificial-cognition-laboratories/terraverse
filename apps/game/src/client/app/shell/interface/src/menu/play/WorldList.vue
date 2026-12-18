@@ -39,6 +39,11 @@ const emit = defineEmits<{ activate: [entry: Entry] }>()
                     <small>{{ entry.server.ref }}</small>
                 </span>
             </template>
+            <template v-else-if="entry.kind === 'game'">
+                <PixelIcon class="thumb" v-bind="planetIcon(entry.game.name)" />
+                <span class="copy"><strong>{{ entry.label }}</strong><small>{{ entry.game.description }}</small></span>
+                <span class="tag">Game</span>
+            </template>
             <template v-else-if="entry.kind === 'address'">
                 <PixelIcon class="thumb" v-bind="planetIcon(entry.ref)" />
                 <span class="copy"><strong>{{ entry.label }}</strong><small>Join this address</small></span>

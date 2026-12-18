@@ -43,6 +43,8 @@ static const ScreenKind SCREENS[] = {
 	{ "palette", false, nullptr, nullptr, true },
 	// what a shovel does (sprint 124): F on ground it moves opens it, and closes it
 	{ "dig", false, "keymap_focus", "dig" },
+	// dead (sprint 186): opened by the page while the server says so, for its Respawn
+	{ "death", false, nullptr, nullptr },
 };
 
 static const ScreenKind &find(const std::string &name)

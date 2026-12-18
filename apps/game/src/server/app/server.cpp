@@ -1820,8 +1820,10 @@ void Server::SendMovement(session_t peer_id)
 
 void Server::HandlePlayerHPChange(PlayerSAO *playersao, s32 was, const PlayerHPChangeReason &reason)
 {
-	if (m_modapi)
+	if (m_modapi) {
 		m_modapi->players.health(*playersao, was, reason);
+		m_modapi->deaths.health(*playersao, was, reason); // (their death screen: shown, or taken away)
+	}
 	SendPlayerHP(playersao, reason.type != PlayerHPChangeReason::SET_HP_MAX);
 
 	// Send to other clients

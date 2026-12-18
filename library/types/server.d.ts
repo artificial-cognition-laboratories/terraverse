@@ -596,6 +596,13 @@ declare global {
         list(): readonly Player[]
         /** Someone connected now, by account. */
         get(name: AccountName): Player | undefined
+        /**
+         * Whether the dead respawn when they choose (the default), or wait for your mod's `revive()`:
+         * `respawning(false, "Out until the next round")` holds them, the reason on their death screen.
+         * Not saved: say it at load.
+         */
+        respawning(on: true): void
+        respawning(on: false, reason: string): void
     }
 
     interface Time {
@@ -868,6 +875,12 @@ declare global {
         list(): readonly World[]
         /** A block placed or broken on any world. */
         on(event: "placed" | "broken", fn: (e: BlockEvent) => unknown): Disposer
+        /**
+         * Whether creatures are found wild about players, by their species' lands and the dark, in every
+         * world: on unless a mod says otherwise (a game whose creatures are its own: `wild(false)`). Those
+         * already about stay. Not saved: say it at load.
+         */
+        wild(on: boolean): void
     }
 
     /** A value the palette offers while an argument's typed: a word, or a word and what it means. */

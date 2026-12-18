@@ -6,6 +6,7 @@ import InventoryScreen from "./game/inventory/InventoryScreen.vue"
 import PauseScreen from "./game/PauseScreen.vue"
 import MapScreen from "./game/map/MapScreen.vue"
 import PaletteScreen from "./game/palette/PaletteScreen.vue"
+import DeathScreen from "./game/DeathScreen.vue"
 import DigScreen from "./game/dig/DigScreen.vue"
 import { useStore } from "./game/store.ts"
 import { useMusic } from "./music/index.ts"
@@ -28,6 +29,11 @@ if (bridge.connected) useMusic()
 // asked for from the popover (a friend's page, your account): the library opens on it, and forgets it once left
 const libraryOpen = ref<LibraryOpen | null>(null)
 watch(() => store.screen, (screen) => { if (screen !== "library") libraryOpen.value = null })
+// dead, the death screen is up (its Respawn needs the cursor); whatever else was open, and again if it's closed
+watch(() => [store.ui.death, store.screen] as const, ([death, screen]) => {
+    if (death && screen !== "death") void bridge.send("screen.open", { name: "death" })
+    if (!death && screen === "death") void bridge.send("screen.close", {})
+})
 function openLibrary(to: LibraryOpen) {
     libraryOpen.value = to
     void bridge.send("screen.open", { name: "library" })
@@ -45,6 +51,7 @@ function openLibrary(to: LibraryOpen) {
         <InventoryScreen v-else-if="store.screen === 'inventory'" />
         <PaletteScreen v-else-if="store.screen === 'palette'" />
         <DigScreen v-else-if="store.screen === 'dig'" />
+        <DeathScreen v-else-if="store.screen === 'death'" />
         <div v-else-if="store.screen === 'wiki'" class="whole"><WikiScreen place="game" @close="bridge.send('screen.close', {})" /></div>
         <!-- over the world, frosted as the menu's scene is; the search waits to be clicked, so L closes it again -->
         <div v-else-if="store.screen === 'library'" class="whole"><Library :autofocus="false" :open="libraryOpen" @close="bridge.send('screen.close', {})" /></div>

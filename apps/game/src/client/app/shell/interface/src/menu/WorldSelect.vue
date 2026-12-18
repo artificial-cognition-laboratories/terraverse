@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { BridgeError, type Friend, type Loading, type LocalServer, type Player, type World } from "../bridge/index.ts"
+import { BridgeError, type Friend, type Game, type Loading, type LocalServer, type Player, type World } from "../bridge/index.ts"
 import { useBridge } from "../bridge/use.ts"
 import PixelIcon from "../game/PixelIcon.vue"
 import { useStore } from "../game/store.ts"
@@ -34,6 +34,7 @@ onEscape(() => { if (details.value && !props.entering) details.value = false; el
 const busy = ref(false)
 const problem = ref<string | null>(null)
 const running = ref<LocalServer[]>([]) // servers terra runs on this machine (running/), under Online
+const games = ref<Game[]>([]) // the games the install ships (Holdout), first under Online
 
 const orderedWorlds = computed(() => [...(worlds.value ?? [])].sort((a, b) =>
     Number(b.pinned) - Number(a.pinned) || (b.lastOpened ?? 0) - (a.lastOpened ?? 0) || a.name.localeCompare(b.name)))
@@ -63,6 +64,7 @@ const friendGroups = computed<EntryGroup[]>(() => {
         }))
     return [{ label: "Invitations", entries: invites }, { label: "Open worlds", entries: open }]
 })
+const gameEntry = (g: Game): Entry => ({ kind: "game", id: `game:${g.name}`, label: g.title, search: `${g.title} ${g.description}`, game: g })
 const serverEntry = (s: LocalServer): Entry => ({
     kind: "server", id: `server:${s.ref}`, label: s.title, search: `${s.title} ${s.ref} ${s.mods.join(" ")}`, server: s,
 })
@@ -74,7 +76,7 @@ const groups = computed<EntryGroup[]>(() => {
             { label: "Recent", entries: orderedWorlds.value.filter((w) => !w.pinned && w.lastOpened !== null).map(localEntry) },
             { label: "New worlds", entries: orderedWorlds.value.filter((w) => !w.pinned && w.lastOpened === null).map(localEntry) },
         ]
-        : [{ label: "On this machine", entries: running.value.map(serverEntry) }, ...friendGroups.value]
+        : [{ label: "Games", entries: games.value.map(gameEntry) }, { label: "On this machine", entries: running.value.map(serverEntry) }, ...friendGroups.value]
     // an address typed is offered as it is, above whatever it also matches
     const address: EntryGroup[] = typed.value
         ? [{ label: "Address", entries: [{ kind: "address", id: `address:${typed.value}`, label: typed.value, search: "", ref: typed.value }] }]
@@ -96,6 +98,7 @@ const shown = computed(() => {
             meta: [w.lastOpened ? `Last played ${about.date(w.lastOpened)}` : "Not played yet", size && `${size} block radius`].filter(Boolean).join(" · ") }
     }
     if (friend.value) return { kicker: friend.value.tag === "Invite" ? "Invitation" : "Friend's world", title: friend.value.label, chips: [], meta: friend.value.note }
+    if (current.value?.kind === "game") return { kicker: "Game", title: current.value.game.title, chips: [], meta: current.value.game.description }
     if (current.value?.kind === "server") {
         const s = current.value.server
         return { kicker: "On this machine", title: s.title, chips: [], meta: [s.ref, s.mods.length ? s.mods.join(", ") : "No mods"].join(" · ") }
@@ -143,7 +146,10 @@ const play = (world: World) => action(() => bridge.send("play", { path: world.pa
 // servers terra starts or stops show up within a few seconds, while Online is open: a file read
 let polling: ReturnType<typeof setInterval> | null = null
 async function refreshServers() {
-    try { running.value = (await bridge.send("servers.list", {})).local }
+    try {
+        running.value = (await bridge.send("servers.list", {})).local
+        if (!games.value.length) games.value = await bridge.send("games.list", {})
+    }
     catch (err) { report(err) }
 }
 watch(section, (now) => {
@@ -154,12 +160,14 @@ watch(section, (now) => {
     polling = setInterval(() => void refreshServers(), 3000)
 }, { immediate: true })
 onBeforeUnmount(() => { if (polling) clearInterval(polling) })
+const playGame = (name: string) => action(() => bridge.send("games.play", { name: name }))
 const joinServer = (ref: string) => action(() => bridge.send("servers.join", { ref: ref }))
 const join = (player: Player) => action(() => bridge.send("social.join", { id: player.id, name: player.username }))
 const signIn = () => action(() => bridge.send("account.signIn", {}))
 // a double click is the short way: most visits are pick a world and go
 function activate(entry: Entry) {
     if (entry.kind === "local") void play(entry.world)
+    else if (entry.kind === "game") void playGame(entry.game.name)
     else if (entry.kind === "server") void joinServer(entry.server.ref)
     else if (entry.kind === "address") void joinServer(entry.ref)
     else void join(entry.player)
@@ -229,6 +237,8 @@ onBeforeUnmount(() => { void orbits(true) })
                     <PixelIcon class="gear" v-bind="GEAR" />
                 </Button>
             </template>
+            <Button v-else-if="current?.kind === 'game'" variant="primary" size="lg" :disabled="busy" :busy="!!entering"
+                @click="playGame(current.game.name)">Play »</Button>
             <Button v-else-if="friend" variant="primary" size="lg" :disabled="busy" :busy="!!entering" @click="join(friend.player)">Join »</Button>
             <Button v-else-if="current?.kind === 'server' || current?.kind === 'address'" variant="primary" size="lg" :disabled="busy" :busy="!!entering"
                 @click="joinServer(current.kind === 'server' ? current.server.ref : current.ref)">Join »</Button>

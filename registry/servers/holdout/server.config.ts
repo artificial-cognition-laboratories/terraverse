@@ -6,7 +6,7 @@ export default defineServer({
 
     // The star system, as a world code: every planet in it is a world here. Fixed once
     // the universe is made: a different system is a different universe.
-    system: "TF27.aHZlZGs5d2Y.AwKAqoCAAWZAgICAgICAgICCVQ",
+    system: "TF28.aHZlZGs5d2Y.BAKAqoCAAWZAgICAgICAgICCVQ",
 
     access: {
         join: "friends",

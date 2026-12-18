@@ -1,4 +1,4 @@
-import type { Invite, LocalServer, Player, World } from "../../bridge/index.ts"
+import type { Invite, LocalServer, Game, Player, World } from "../../bridge/index.ts"
 import { decodeWorldCode } from "../../worldgen/config.ts"
 import { sizeLabel } from "../worldIcons.ts"
 
@@ -9,6 +9,7 @@ export type Entry =
     | { kind: "local"; id: string; label: string; search: string; world: World }
     | { kind: "friend"; id: string; label: string; note: string; tag: string; search: string; player: Player; world: string; invite?: Invite }
     | { kind: "server"; id: string; label: string; search: string; server: LocalServer }
+    | { kind: "game"; id: string; label: string; search: string; game: Game }
     /** What's typed into the search, when it reads as an address: the engine judges it on Join. */
     | { kind: "address"; id: string; label: string; search: string; ref: string }
 export type EntryGroup = { label: string; entries: Entry[] }
