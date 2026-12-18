@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "src/client/world/views/view_files.h"
 #include "src/client/world/session/clientenvironment.h"
 #include "src/server/world/run/machines/piece/machine.h"
 #include "src/server/world/run/sculpt/sculpt.h"
@@ -713,6 +714,7 @@ private:
 	std::vector<std::string> m_remote_media_servers;
 	// Media downloader, only exists during init
 	std::unique_ptr<ClientMediaDownloader> m_media_downloader;
+	views::ViewFiles m_view_files{ {} }; // Terraverse: mods' view bundles, for the page (sprint 187)
 	// Pending downloads of dynamic media
 	std::vector<PendingMediaDownload> m_pending_media_downloads;
 

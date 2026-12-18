@@ -18,14 +18,16 @@ ModApi::ModApi(Opts o) :
 	matter({ .server = o.server, .blocks = blocks }),
 	structures({ .server = o.server, .blocks = blocks }),
 	ui({ .server = o.server }),
+	panels({ .server = o.server, .outbox = outbox }),
 	prompts({ .server = o.server, .outbox = outbox, .blocks = blocks }),
 	deaths({ .server = o.server }),
-	handlers({ outbox.calls(), game.calls(), players.calls(), store.calls(), time.calls(), worlds.calls(), blocks.calls(), catalogue.calls(), bodies.calls(), matter.calls(), structures.calls(), ui.calls(), prompts.calls(), deaths.calls() })
+	handlers({ outbox.calls(), game.calls(), players.calls(), store.calls(), time.calls(), worlds.calls(), blocks.calls(), catalogue.calls(), bodies.calls(), matter.calls(), structures.calls(), ui.calls(), panels.calls(), prompts.calls(), deaths.calls() })
 {}
 
 void ModApi::fresh()
 {
 	ui.reset();
+	panels.reset();
 	prompts.reset();
 	bodies.reset();
 	deaths.reset();

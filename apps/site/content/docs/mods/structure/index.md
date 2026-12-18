@@ -14,9 +14,11 @@ my_mod/
 ├── assets/           # textures, sounds, models
 ├── server/
 │   └── main.ts       # runs the mod in the world. once, when the world loads
+├── view/
+│   ├── kiln.vue      # a panel
+│   └── hud/          # HUD pieces
 ├── client/
-│   ├── main.ts       # runs on each player's game, when they join
-│   └── kiln.vue      # panels and HUD pieces
+│   └── main.ts       # runs on each player's game, when they join (not yet)
 ├── mod.config.ts     # its title and its settings
 ├── package.json      # its name, version and the mods it builds on
 └── tsconfig.json

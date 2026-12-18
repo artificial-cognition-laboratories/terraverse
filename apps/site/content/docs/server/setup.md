@@ -37,6 +37,10 @@ you choose. Leave a planet out and it's still in the sky, but nobody can land on
 Change a code and you have a different universe. Add a world later and it generates from the
 same system, sharing its sun and orbits with the rest.
 
+A game that wants a small arena, not a planet, gives a `world` too: a disc or a cube of flat land
+with nothing past its edge, its land cut from the system's planet or made of noise.
+[server.config.ts](/docs/server/structure/config#a-disc-or-a-cube) has the details.
+
 ## Rules
 
 ```bash
@@ -45,6 +49,18 @@ terra install @terraverse/survival @you/kilns
 
 The mods are the universe's rules, and they're the server's dependencies in `package.json`,
 pinned to exact versions. **[Mods](/docs/server/mods)** covers choosing them.
+
+What the engine itself holds to, whatever the mods do, the config says:
+
+```ts
+rules: {
+    damage: true,     // players take damage and can die
+    creative: false,  // no building from the whole catalogue, no flying
+},
+```
+
+Every world the server runs is played by them, however it was started. A rule left out is the
+world's own, as chosen when it was made.
 
 ## Settings
 

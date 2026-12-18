@@ -105,6 +105,7 @@ private:
 enum MapgenType {
 	MAPGEN_SINGLENODE,
 	MAPGEN_TERRA,
+	MAPGEN_PLANE, // Terraverse: a disc or a cube (sprint 188)
 	MAPGEN_INVALID,
 };
 

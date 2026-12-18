@@ -10,7 +10,7 @@ import { Content } from "../../src/runtime/api/content"
 
 function setup() {
     const root = mkdtempSync(`${tmpdir()}/terra-art-`)
-    const mod: ManifestMod = { name: "@t/bench", prefix: "bench", version: "1.0.0", root: root, server: null, settings: {} }
+    const mod: ManifestMod = { name: "@t/bench", prefix: "bench", version: "1.0.0", root: root, server: null, settings: {}, view: null }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
     const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [] })

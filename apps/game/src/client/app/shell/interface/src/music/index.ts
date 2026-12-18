@@ -1,7 +1,7 @@
 import { onMounted, onUnmounted, watch } from "vue"
 import { useBridge } from "../bridge/use"
 import { audioLevels, publishAudioLevels } from "../settings/audio"
-import { TRACKS, type Track } from "./tracks"
+import { playable, type Track } from "./tracks"
 
 /** Seconds one track takes to hand over to the next: both play, one rising as the other falls. */
 const FADE = 8
@@ -12,7 +12,7 @@ const STEP_MS = 100
  *  Owned by the app's root, so it carries on from the menu into a world and back. */
 export function useMusic() {
     const bridge = useBridge()
-    const playlist = Playlist({ tracks: TRACKS, gain: gain })
+    const playlist = Playlist({ tracks: playable(import.meta.env.DEV), gain: gain })
     let pendingGesture = false
     let gone = false
 
@@ -49,8 +49,6 @@ export function useMusic() {
 
     const stopWatch = watch(audioLevels, playlist.volume)
     onMounted(() => {
-        // Production stays silent until the tracks' redistribution rights are recorded (assets/CREDITS.md).
-        if (!import.meta.env.DEV) return
         void refresh().then(start)
         window.addEventListener("focus", refresh)
         window.addEventListener("blur", playlist.volume)

@@ -57,13 +57,16 @@ for dir in "$root"/registry/servers/*/; do
 	mkdir -p "$out/servers/$name/.terra"
 	cp "$dir/package.json" "$dir/server.config.ts" "$out/servers/$name/"
 	cp -a "$dir/.terra/build" "$dir/.terra/manifest.json" "$out/servers/$name/.terra/"
-	# what the menu reads of it (games.h): its title and system from server.config.ts, its line from package.json
+	# what the menu reads of it (games.h): its title and world code from server.config.ts (its system, made a
+	# disc or a cube by its world: apps/cli's worldCode), its line from package.json
 	bun -e 'globalThis.defineServer = c => c
-		const [dir, out] = process.argv.slice(1)
+		const [dir, out, cli] = process.argv.slice(1)
+		const { PLANE_DEFAULTS, worldCode } = await import(cli + "/src/terra/project/server/world.ts")
 		const config = (await import(dir + "/server.config.ts")).default
 		const pkg = await Bun.file(dir + "/package.json").json()
-		await Bun.write(out, JSON.stringify({ title: config.title, description: pkg.description ?? "", system: config.system }, null, 4))' \
-		"$dir" "$out/servers/$name/game.json"
+		const world = config.world && { ...PLANE_DEFAULTS, ...config.world }
+		await Bun.write(out, JSON.stringify({ title: config.title, description: pkg.description ?? "", system: worldCode(config.system, world) }, null, 4))' \
+		"$dir" "$out/servers/$name/game.json" "$root/apps/cli"
 done
 
 # CMake writes translated .mo files here when gettext is available. Keep

@@ -12,7 +12,7 @@ function setup() {
     mkdirSync(`${root}/assets/textures/stone`, { recursive: true })
     writeFileSync(`${root}/assets/textures/brick.png`, "")
     writeFileSync(`${root}/assets/textures/stone/top.png`, "")
-    const mod: ManifestMod = { name: "@t/kilns", prefix: "kilns", version: "1.0.0", root: root, server: null, settings: {} }
+    const mod: ManifestMod = { name: "@t/kilns", prefix: "kilns", version: "1.0.0", root: root, server: null, settings: {}, view: null }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
     const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [] })

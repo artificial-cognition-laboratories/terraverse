@@ -2,14 +2,18 @@
 
 ## Music
 
-Local development builds play the tracks in `assets/music/` in turn, crossfading, through the whole session (`interface/src/music`):
+The session plays the tracks in `assets/music/` in turn, crossfading, through the whole session (`interface/src/music`).
+
+Shipped in release builds, licensed through Uppbeat with these attributions:
+
+- **“Shredder” by Evgeny Bardyuzha**: Music: 'Shredder' by Evgeny Bardyuzha on #Uppbeat https://uppbeat.io/c/evgeny-bardyuzha
+- **“Kinetic” by Revo**: Music: 'Kinetic' by Revo on #Uppbeat https://uppbeat.io/c/revo
+
+Local development builds only (`release: false` in `interface/src/music/tracks.ts`): no redistributable licence is recorded here for these, so they're never copied into a build:
 
 - **“If Gaia Was One Of Us Part Four” by Denovaire** ([artist](https://uppbeat.io/contributors/denovaire))
 - **“The Farwatch Plains” by Ian Aisling** ([artist](https://uppbeat.io/contributors/ian-aisling))
-- **“Kinetic” by Revo**: Music: 'Kinetic' by Revo on #Uppbeat https://uppbeat.io/c/revo
 - **“Perspectives” by Kevin MacLeod** ([track](https://uppbeat.io/music/tracks/kevin-macleod/perspectives))
-
-These files do not have a redistributable licence documented in this repository. They are excluded from production UI builds until permission to include the audio in open-source game downloads is recorded here. Attribution alone does not grant that permission.
 
 ## Sounds
 

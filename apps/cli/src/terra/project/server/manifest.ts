@@ -2,7 +2,8 @@ import { dirname, isAbsolute, relative, resolve } from "node:path"
 import { err } from "../../../errors"
 import type { FrameT } from "../frame"
 import type { SettingValue } from "../settings"
-import type { ManifestData, ManifestMod } from "../types"
+import type { ManifestData, ManifestMod, ManifestView } from "../types"
+import { isRules } from "./config"
 
 /**
  * Manifest — .terra/manifest.json: what prepare made, and what the sidecar loads. Its paths
@@ -41,9 +42,14 @@ function shape(path: string, data: unknown): ManifestData {
     const version: unknown = Reflect.get(data, "version")
     if (version !== 1) throw err("MANIFEST_INVALID", { detail: `${path} is version ${version}; this terra reads 1` })
     const mods: unknown = Reflect.get(data, "mods")
+    // older manifests have none: their worlds keep their own rules
+    const rules: unknown = Reflect.get(data, "rules") ?? {}
+    if (!isRules(rules))
+        throw err("MANIFEST_INVALID", { detail: `${path}: rules isn't { damage?, creative?, hour? }` })
     if (!Array.isArray(mods)) throw err("MANIFEST_INVALID", { detail: `${path}: mods isn't a list` })
     return {
         version: 1,
+        rules: rules,
         mods: mods.map((m: unknown, i): ManifestMod => {
             if (typeof m !== "object" || m === null) throw err("MANIFEST_INVALID", { detail: `${path}: mods[${i}] isn't an object` })
             const name: unknown = Reflect.get(m, "name")
@@ -58,7 +64,28 @@ function shape(path: string, data: unknown): ManifestData {
                 throw err("MANIFEST_INVALID", { detail: `${path}: mods[${i}].settings isn't { name: value }` })
             const values: Record<string, SettingValue> = {}
             for (const [k, v] of Object.entries(chosen)) if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") values[k] = v
-            return { name: name, prefix: prefix, version: version, root: root, server: server, settings: values }
+            return { name: name, prefix: prefix, version: version, root: root, server: server, settings: values, view: viewOf(path, i, Reflect.get(m, "view")) }
+        }),
+    }
+}
+
+/** A mod's view as the manifest says it: none (older manifests too), or its hash and pieces. */
+function viewOf(path: string, i: number, view: unknown): ManifestView | null {
+    if (view === undefined || view === null) return null
+    const bad = () => err("MANIFEST_INVALID", { detail: `${path}: mods[${i}].view isn't { hash, css, pieces: [{ name, kind }] }` })
+    if (typeof view !== "object") throw bad()
+    const hash: unknown = Reflect.get(view, "hash")
+    const css: unknown = Reflect.get(view, "css")
+    const pieces: unknown = Reflect.get(view, "pieces")
+    if (!isString(hash) || typeof css !== "boolean" || !Array.isArray(pieces)) throw bad()
+    return {
+        hash: hash,
+        css: css,
+        pieces: pieces.map((p: unknown) => {
+            const name: unknown = typeof p === "object" && p !== null ? Reflect.get(p, "name") : undefined
+            const kind: unknown = typeof p === "object" && p !== null ? Reflect.get(p, "kind") : undefined
+            if (!isString(name) || (kind !== "panel" && kind !== "hud")) throw bad()
+            return { name: name, kind: kind }
         }),
     }
 }

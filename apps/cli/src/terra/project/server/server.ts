@@ -42,12 +42,12 @@ export function Server(opts: ServerOpts) {
         // a local mod is edited here, so its editor needs its types as much as the server's
         for (const mod of found.filter(m => m.local)) {
             const builtOn = found.filter(m => mod.needs.includes(m.name))
-            await Typegen({ frame: Frame({ root: mod.root }) }).write("mod", settings.types.mod(mod.settings, builtOn, mod.root))
+            await Typegen({ frame: Frame({ root: mod.root }) }).write("mod", settings.types.mod(mod.settings, builtOn, mod.root) + await build.types(mod))
         }
         e.progress("build")
         bake.keep()
         const built = await build.run(found, chosen)
-        const data: ManifestData = { version: 1, mods: built }
+        const data: ManifestData = { version: 1, rules: read.rules, mods: built }
         e.progress("bake")
         await bake.run(data, found)
         // last: the sidecar reloads when the manifest's written, and everything it loads is there by then

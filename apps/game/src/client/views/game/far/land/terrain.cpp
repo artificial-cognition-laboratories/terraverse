@@ -47,7 +47,7 @@ Generator::Generator(const Horizon &horizon, const planet::Atlas &atlas, int bod
 	m_atlas(atlas),
 	m_body(body),
 	m_tiling(std::make_unique<Tiling>(atlas.body(body))),
-	m_columns(std::make_unique<terra::Columns>(*m_world, horizon.content.blocks, horizon.water_level, m_atlas, body)),
+	m_columns(std::make_unique<terra::Columns>(*m_world, horizon.content.blocks, horizon.water_level, body)),
 	m_land(std::make_unique<terra::AtlasLand>(*m_columns, m_atlas)),
 	m_forest(std::make_unique<flora::Forest>(m_world->code().seed_hash, speciesOf(horizon))),
 	m_stands(std::make_unique<Stands>(Stands::Opts{ /*world*/ *m_world, /*atlas*/ m_atlas, /*body*/ body,
@@ -104,9 +104,19 @@ s32 Generator::groundAt(const planet::Atlas::Cell &cell) const
 	return cellOf(*m_columns, m_columns->atPlace(m_atlas.place(cell))).ground;
 }
 
+terra::Column Generator::storageColumn(s32 x, s32 z) const
+{
+	const std::optional<int> b = m_atlas.bodyAt({ x, 0, z });
+	if (b && *b != m_body)
+		throw std::logic_error("far::Generator: storage column (" + std::to_string(x) + ", " + std::to_string(z) +
+				") is body " + std::to_string(*b) + "'s, these are body " + std::to_string(m_body) + "'s");
+	const std::optional<terragen::Place> place = m_atlas.place({ x, 0, z });
+	return place ? m_columns->atPlace(*place) : m_columns->nothing();
+}
+
 Cell Generator::column(s32 x, s32 z) const
 {
-	const terra::Column c = m_columns->at(x, z);
+	const terra::Column c = storageColumn(x, z);
 	if (c.space)
 		throw BaseException("far::Generator::column: storage column (" + std::to_string(x) + ", " +
 				std::to_string(z) + ") is no place on the planet");
@@ -297,7 +307,7 @@ double Generator::treesAt(const terragen::Place &place, int32_t x, int32_t z) co
 
 std::optional<flora::Site> Generator::siteAt(s32 x, s32 z, flora::Forest::Layer layer) const
 {
-	const terra::Column c = m_columns->at(x, z);
+	const terra::Column c = storageColumn(x, z);
 	if (c.space || c.water_above || c.lava)
 		return std::nullopt;
 	return terra::siteOf(c, m_world->cover(c.at, c.ground), layer);

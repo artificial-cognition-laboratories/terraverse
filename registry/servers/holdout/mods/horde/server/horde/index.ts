@@ -1,14 +1,10 @@
 // The horde (sprint 186): rounds of the undead. Each round more of them, a few at a time from the windows of the
 // rooms that are open, each going for the nearest player still standing and breaking the boards to get in. A
 // round ends when its last one dies; a breather, then the next.
-import type { Room, YardT } from "./yard"
+import { RULES } from "../rules"
+import type { Room, YardT } from "../yard"
 
-const FIRST = 6, MORE = 3      // zombies in round n: FIRST + MORE × (n − 1)
-const AT_ONCE = 12             // the most alive at once
-const EVERY = 1.5              // s between one coming and the next
-const BREATHER = 15            // s between rounds
-const RETARGET = 3             // s: how often each looks again for the nearest
-const GHOULS_FROM = 4          // the round ghouls start coming in, a few of them
+const { first: FIRST, more: MORE, atOnce: AT_ONCE, every: EVERY, breather: BREATHER, retarget: RETARGET, ghoulsFrom: GHOULS_FROM } = RULES.horde
 
 export function Horde(opts: { yard: YardT; living: () => readonly Player[]; said: (text: string) => void }) {
     const world = opts.yard.world

@@ -3,6 +3,10 @@ import type { ChannelT } from "../../channel"
 import type { RunningT } from "../../running"
 import { Call } from "../../wire"
 import { checks } from "../checks"
+import type { PanelsT } from "./panels"
+
+/** A mod's own pieces, by name ("horde:points"): a panel or a HUD piece (its view/, as prepared). */
+export type Pieces = ReadonlyMap<string, "panel" | "hud">
 
 export type Anchor = "top-left" | "top" | "top-right" | "left" | "crosshair" | "right" | "bottom-left" | "bottom" | "bottom-right"
 const ANCHORS: readonly string[] = ["top-left", "top", "top-right", "left", "crosshair", "right", "bottom-left", "bottom", "bottom-right"]
@@ -24,7 +28,7 @@ function is(props: object, key: string, type: "string" | "number"): boolean {
  * PlayerUi — what a mod shows one player (`player.ui`): pieces on their HUD, at anchors the game lays out,
  * and toasts. Each mod's pieces are its own: two mods may both show a "ui:counter".
  */
-export function PlayerUi(opts: { name: string; channel: ChannelT; running: RunningT; here: () => void }) {
+export function PlayerUi(opts: { name: string; channel: ChannelT; running: RunningT; pieces: Pieces; panels: PanelsT; here: () => void }) {
     function hud(piece: unknown, props: unknown, e?: { at?: unknown; as?: unknown }): void {
         opts.here()
         if (typeof piece !== "string") throw err("ARGUMENT_INVALID", { detail: "a HUD piece is named: \"ui:counter\", or one of your mod's" })
@@ -44,7 +48,9 @@ export function PlayerUi(opts: { name: string; channel: ChannelT; running: Runni
             const wrong = stock(props)
             if (wrong) throw err("ARGUMENT_INVALID", { detail: `${piece} takes ${wrong}` })
         } else {
-            checks.unwired(`a mod's own HUD piece (${piece}): .vue pieces`)
+            const kind = opts.pieces.get(piece)
+            if (kind === undefined) throw err("ARGUMENT_INVALID", { detail: `no mod has the piece ${piece}: a HUD piece is view/hud/<name>.vue, shown as "<prefix>:<name>"` })
+            if (kind !== "hud") throw err("ARGUMENT_INVALID", { detail: `${piece} is a panel (view/), not a HUD piece (view/hud/): player.ui.open shows it` })
         }
         opts.channel.ask(Call["ui.hud"], opts.name, mod, id, at, piece, json)
     }
@@ -59,6 +65,6 @@ export function PlayerUi(opts: { name: string; channel: ChannelT; running: Runni
     return Object.freeze({
         hud: hud,
         toast: toast,
-        open: (_panel: unknown) => checks.unwired("player.ui.open: a mod's own .vue panels"),
+        open: (panel: unknown, props: unknown, e?: { title?: unknown }) => opts.panels.open(opts.name, opts.here, panel, props, e),
     })
 }

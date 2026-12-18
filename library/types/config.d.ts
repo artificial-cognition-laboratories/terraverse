@@ -37,10 +37,37 @@ declare global {
          */
         system: string
         /**
+         * A bounded piece of flat land instead of the system's planets: one up, bedrock under
+         * it, nothing past its edge. A disc is round from above, a cube square and as deep as
+         * it's across. Its land is the system's planet's, cut out at `at` and laid flat
+         * ("terrain", the default), or rolling noise of its land settings ("noise"). Left out,
+         * the world is the system. Fixed once the universe is made, as `system` is.
+         */
+        world?: {
+            shape: "disc" | "cube"
+            /** Blocks across. */
+            size: 128 | 256 | 512 | 1024 | 2048 | 4096 | 8192 | 16384
+            land?: "terrain" | "noise"
+            /** Where on the planet the land is cut from: [latitude, longitude] in degrees. */
+            at?: [number, number]
+        }
+        /**
          * The worlds players can be on, by name: each a body of the system ("@home" for
          * the one the system is generated around). Not used yet: every body is there.
          */
         worlds?: Record<string, string>
+        /**
+         * How the game is played, for every world on this server however it's started. Left out,
+         * a world keeps its own (survival worlds made from the menu choose these).
+         */
+        rules?: {
+            /** Players take damage and can die. */
+            damage?: boolean
+            /** Everyone builds freely, flies and takes from the whole catalogue. */
+            creative?: boolean
+            /** The sky held at this hour (0–24, local: where the sun sets at 18, 17 is a long evening), its days not turning. Timers still run. */
+            hour?: number
+        }
         /** Each mod's settings, by package name: typed from what the mods declare, checked before they run. */
         settings?: ServerSettings
         access?: {

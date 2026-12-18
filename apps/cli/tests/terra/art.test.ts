@@ -54,12 +54,12 @@ describe("a dry run", () => {
     test("loading again sees the new build, not the one it cached", async () => {
         const root = mkdtempSync(`${tmpdir()}/terra-dry-`)
         const server = `${root}/server.js`
-        const mod: ManifestMod = { name: "m", prefix: "m", version: "1.0.0", root: root, server: server, settings: {} }
+        const mod: ManifestMod = { name: "m", prefix: "m", version: "1.0.0", root: root, server: server, settings: {}, view: null }
         const dry = DryRun({ art: { kind: "draw", cache: null } })
         const build = (description: string) => writeFileSync(server, `content.items.create("m:axe", { description: ${JSON.stringify(description)}, icon: art.texture({ layers: [{ fill: "#888" }] }) })`)
         build("First")
-        expect((await dry.load({ version: 1, mods: [mod] })).table.items[0]?.description).toBe("First")
+        expect((await dry.load({ version: 1, rules: {}, mods: [mod] })).table.items[0]?.description).toBe("First")
         build("Second")
-        expect((await dry.load({ version: 1, mods: [mod] })).table.items[0]?.description).toBe("Second")
+        expect((await dry.load({ version: 1, rules: {}, mods: [mod] })).table.items[0]?.description).toBe("Second")
     })
 })

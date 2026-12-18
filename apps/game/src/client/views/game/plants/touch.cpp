@@ -21,11 +21,15 @@ void Touch::step(const std::vector<Standing> &standing, ClientMap &map, v3s16 of
 	// here (it reads the map and the catalogue), then this frame's stepped there
 	m_runner.wait();
 	std::unordered_map<v3s16, Bent> kept;
+	size_t bones = 0;
 	for (const Standing &p : standing) {
 		const auto had = m_bent.find(p.foot);
+		const Catalogue::Kind kind = p.sprig.crown() ? Catalogue::Kind::Crown : Catalogue::Kind::Whole;
+		// (a crown is bent by players only: see Who)
+		const auto bends = [&](const Body &body) { return kind != Catalogue::Kind::Crown || body.who == Who::Player; };
 		bool close = false;
 		for (const Body &body : bodies)
-			close = close || (intToFloat(p.foot, 1) - body.feet).getLengthSQ() < BRUSHED * BRUSHED;
+			close = close || (bends(body) && (intToFloat(p.foot, 1) - body.feet).getLengthSQ() < BRUSHED * BRUSHED);
 		if (!close && had == m_bent.end())
 			continue;
 		const std::optional<core::matrix4> world = Found::worldOf(p, map, offset);
@@ -35,6 +39,8 @@ void Touch::step(const std::vector<Standing> &standing, ClientMap &map, v3s16 of
 		// the bodies in its own space (blocks from its foot's floor)
 		std::vector<flora::bend::Body> local;
 		for (const Body &body : bodies) {
+			if (!bends(body))
+				continue;
 			v3f a = (body.feet + v3f(0, body.radius, 0) - intToFloat(offset, 1)) * BS;
 			v3f b = (body.feet + v3f(0, std::max(body.radius, body.height - body.radius), 0) - intToFloat(offset, 1)) * BS;
 			inverse.transformVect(a);
@@ -50,11 +56,11 @@ void Touch::step(const std::vector<Standing> &standing, ClientMap &map, v3s16 of
 			if (!had->second.resting() || touched) {
 				had->second.collect();
 				had->second.feel(std::move(local));
+				bones += had->second.made().bones.size();
 				kept.emplace(p.foot, std::move(had->second));
 			}
 			continue;
 		}
-		const Catalogue::Kind kind = p.sprig.crown() ? Catalogue::Kind::Crown : Catalogue::Kind::Whole;
 		// (bent on the GPU: where it can't be, nothing's bent)
 		if (!o.catalogue.bent())
 			continue;
@@ -75,9 +81,14 @@ void Touch::step(const std::vector<Standing> &standing, ClientMap &map, v3s16 of
 			continue;
 		Bent fresh(std::move(*held), o.driver, "plants:bent:" + std::to_string(m_named++));
 		fresh.feel(std::move(local));
+		bones += fresh.made().bones.size();
 		kept.emplace(p.foot, std::move(fresh));
 	}
 	m_bent.swap(kept);
+	// what the springs will cost: each bent plant's bones, each against the bodies near it
+	trace::count("Plants: bent [#]", (double)m_bent.size(), trace::Fold::Last);
+	trace::count("Plants: bones springing [#]", (double)bones, trace::Fold::Last);
+	trace::count("Plants: bodies near [#]", (double)bodies.size(), trace::Fold::Last);
 	if (!m_bent.empty())
 		m_runner.start([this, dtime] {
 			TF_ZONE("Plants bend: springs");

@@ -99,4 +99,12 @@ export const terragen = {
         severity: "fatal",
         expected: true,
     },
+    UNKNOWN_SHAPE: {
+        code: "TERRA-TERRAGEN-013",
+        title: "This world code's shape isn't one this game knows",
+        description: "It names a shape, size or kind of land this build doesn't have: a newer build's, or a damaged code.",
+        source: "player",
+        severity: "fatal",
+        expected: true,
+    },
 } as const satisfies Record<string, Entry>

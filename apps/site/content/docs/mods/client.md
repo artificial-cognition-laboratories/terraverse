@@ -55,11 +55,11 @@ can't cheat: it only ever knew what it was sent, and it can only ever ask.
 
 ## Panels
 
-A panel is a `.vue` file in `client/`, built from the game's own components. Its **props** are
+A panel is a `.vue` file in [view/](/docs/mods/structure/view), built from the game's own components. Its **props** are
 what the server sends it; its **events** are what it asks for.
 
 ```vue
-<!-- client/kiln.vue -->
+<!-- view/kiln.vue -->
 <script setup lang="ts">
 defineProps<{ heat: number; fuel: number }>()
 defineEmits<{ stoke: [] }>()
@@ -88,7 +88,7 @@ Panels look like the game because they're made of the game: same components, lig
 keyboard handling, and they keep matching when the game changes. Each mod's run in a sandboxed
 frame of its own: the kit is there, the game's page isn't, so a panel can only show its props and
 ask with its events. Where they sit is the game's call: a panel opens in the game's frame, a HUD
-piece at an anchor you name ([client/](/docs/mods/structure/client#on-the-hud)).
+piece at an anchor you name ([view/](/docs/mods/structure/view#on-the-hud)). Panels and HUD pieces run today; the rest of this page is the design.
 
 ## Talking to the server
 

@@ -567,17 +567,46 @@ declare global {
         "ui:summary": { title: string; rows: [string, string][]; button?: string }
     }
 
+    /**
+     * Your mod's own HUD pieces (view/hud/<name>.vue) and their props, as their `defineProps` say: terra
+     * prepare writes them into your mod's types. Another mod's are its own.
+     */
+    interface ModPieces {}
+
+    /** Your mod's own panels (view/<name>.vue): their props and what they ask for, from `defineProps` and `defineEmits`. */
+    interface ModPanels {}
+
+    /** A panel a player has open: `player.ui.open` returns it. */
+    interface Panel<Events extends Record<string, unknown[]>> {
+        /** Its props, all of them anew: it draws what it's sent. */
+        update(props: object): void
+        /** Closed: its `close` listeners hear it too. */
+        close(): void
+        /** What it asks for (its `defineEmits`), each with its arguments. Throw Refused to tell them why not. */
+        on<E extends keyof Events & string>(event: E, fn: (...args: Events[E]) => unknown): Disposer
+        /** It's closed, by the player (Esc, its ×) or by you. */
+        on(event: "close", fn: () => unknown): Disposer
+    }
+
     interface PlayerUi {
         /**
-         * Show, change or (with null) take away a HUD piece. `at`: its anchor (default top-right); `as`: its
-         * name, when you show one kind more than once. A piece never takes input. A mod's own `.vue`
-         * pieces aren't wired yet (NOT_WIRED).
+         * Show, change or (with null) take away a HUD piece: the game's (`ui:counter`) or your own
+         * (`horde:points`, view/hud/points.vue). `at`: its anchor (default top-right); `as`: its name, when
+         * you show one kind more than once. A piece never takes input.
          */
         hud<H extends keyof StockPieces>(piece: H, props: StockPieces[H] | null, opts?: { at?: Anchor; as?: string }): void
+        hud<H extends keyof ModPieces>(piece: H, props: ModPieces[H] | null, opts?: { at?: Anchor; as?: string }): void
         /** A line over the game for a few seconds (default 3). */
         toast(text: string, opts?: { seconds?: number }): void
-        /** A mod's own `.vue` panel. Not wired yet (NOT_WIRED). */
-        open(panel: string): never
+        /**
+         * Open one of your panels (view/<name>.vue) for them, centred in the game's frame with `title` over it.
+         * It takes their mouse and keyboard while it's open; Esc closes it.
+         */
+        open<P extends keyof ModPanels>(
+            panel: P,
+            props: ModPanels[P] extends { props: infer Props } ? Props : never,
+            opts?: { title?: string },
+        ): Panel<ModPanels[P] extends { events: infer E extends Record<string, unknown[]> } ? E : {}>
     }
 
     /** Where a shot struck a player or a body. */

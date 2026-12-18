@@ -11,6 +11,8 @@
 
 export const SIZE = { x: 24, z: 16, wall: 4 } as const
 const APRON = 6 // blocks of flat ground round it, where the horde gathers
+const SKY = 32 // air cleared over it: the tallest trees, so none grows through a wall
+const CROWNS = 8 // and beyond the apron, so no crown overhangs it
 const WALL: BlockName = "core:stone_bricks"
 const BOARD: BlockName = "materials:timber"
 const DOOR: BlockName = "materials:steel"
@@ -29,6 +31,7 @@ export function Yard(opts: { world: World; at: Vec3 }) {
     const p = (x: number, y: number, z: number): Vec3 => [ox + x, oy + y, oz + z]
     const area = (a: Vec3, b: Vec3): Area => ({ min: a, max: b })
     const whole = area(p(-APRON, 0, -APRON), p(SIZE.x + APRON, SIZE.wall + 4, SIZE.z + APRON))
+    const sky = area(p(-APRON - CROWNS, 1, -APRON - CROWNS), p(SIZE.x + APRON + CROWNS, SKY, SIZE.z + APRON + CROWNS))
 
     // a window in a wall: two boards wide, two tall, from (x, z) along the wall; `out` the way outside
     const window = (room: Room, x: number, z: number, along: "x" | "z", out: readonly [number, number]): Window => {
@@ -47,11 +50,11 @@ export function Yard(opts: { world: World; at: Vec3 }) {
 
     /** The land made, levelled and the yard built on it, as new. */
     async function build(): Promise<void> {
-        await opts.world.load(whole)
+        await opts.world.load(sky)
         const w = opts.world
-        // solid under it, clear over it, a floor of stone
+        // clear over it, trees and all, then solid under it, a floor of stone
+        w.fill(sky, "air")
         w.fill(area(p(-APRON, -3, -APRON), p(SIZE.x + APRON, 0, SIZE.z + APRON)), "core:stone")
-        w.fill(area(p(-APRON, 1, -APRON), p(SIZE.x + APRON, SIZE.wall + 4, SIZE.z + APRON)), "air")
         // its four walls and the one between the rooms
         for (const [a, b] of [
             [p(0, 1, 0), p(SIZE.x, SIZE.wall, 0)], [p(0, 1, SIZE.z), p(SIZE.x, SIZE.wall, SIZE.z)],

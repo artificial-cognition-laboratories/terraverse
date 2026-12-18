@@ -26,7 +26,7 @@ probe_build() {
 	fi
 }
 
-# probe_world singlenode | probe_world terra <atlas> [extra map_meta line...]
+# probe_world singlenode | probe_world terra <atlas> [extra map_meta line...] | probe_world plane <code>
 probe_world() {
 	work="$(mktemp -d)"
 	trap 'rm -rf "$work"' EXIT
@@ -41,6 +41,7 @@ probe_world() {
 		local extra; for extra in "$@"; do printf '%s\n' "$extra" >> "$world/map_meta.txt"; done
 		printf 'planet_atlas = %s\n' "$atlas" >> "$world/map_meta.txt"
 		;;
+	plane) printf 'mg_name = plane\nmgplane_code = %s\nseed = 1\n' "$2" > "$world/map_meta.txt"; shift 2 ;;
 	*) echo "probe_world: unknown world '$1'" >&2; exit 2 ;;
 	esac
 	printf '[end_of_params]\n' >> "$world/map_meta.txt"

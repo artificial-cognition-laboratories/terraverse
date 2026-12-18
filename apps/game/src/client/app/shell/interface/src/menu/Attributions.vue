@@ -22,9 +22,10 @@ const CREDITS: Record<Category, { intro: string; entries: Credit[] }> = {
     music: {
         intro: "The sounds that give Terraverse its sense of place.",
         entries: [
+            { title: "Shredder", by: "Evgeny Bardyuzha", detail: "Session music · on #Uppbeat", source: "https://uppbeat.io/c/evgeny-bardyuzha", sourceLabel: "Artist" },
             { title: "If Gaia Was One Of Us Part Four", by: "Denovaire", detail: "Session music · local preview, release rights pending", source: "https://uppbeat.io/contributors/denovaire", sourceLabel: "Artist" },
             { title: "The Farwatch Plains", by: "Ian Aisling", detail: "Session music · local preview, release rights pending", source: "https://uppbeat.io/contributors/ian-aisling", sourceLabel: "Artist" },
-            { title: "Kinetic", by: "Revo", detail: "Session music · local preview, release rights pending · on #Uppbeat", source: "https://uppbeat.io/c/revo", sourceLabel: "Artist" },
+            { title: "Kinetic", by: "Revo", detail: "Session music · on #Uppbeat", source: "https://uppbeat.io/c/revo", sourceLabel: "Artist" },
             { title: "Perspectives", by: "Kevin MacLeod", detail: "Session music · local preview, release rights pending", source: "https://uppbeat.io/music/tracks/kevin-macleod/perspectives", sourceLabel: "Track" },
         ],
     },

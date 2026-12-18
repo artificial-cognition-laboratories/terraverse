@@ -4,6 +4,7 @@
 #include "src/client/app/shell/host/shell_impl.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
+#include "src/client/world/views/view_files.h"
 
 shell::Shell *g_shell = nullptr;
 
@@ -40,6 +41,7 @@ Shell::Shell(const Opts &opts) : m(std::make_unique<Impl>(opts))
 	CefRegisterSchemeHandlerFactory(SCHEME, UI_HOST, new UiScheme(opts.ui_dir));
 	CefRegisterSchemeHandlerFactory(SCHEME, ITEM_HOST, new UiScheme(m->item_dir));
 	CefRegisterSchemeHandlerFactory(SCHEME, CONTENTS_HOST, new UiScheme(m->contents_dir));
+	CefRegisterSchemeHandlerFactory(SCHEME, VIEW_HOST, new UiScheme(views::dir()));
 
 	m->bridge.on("ready", [this](const Json::Value &) {
 		m->onReady();

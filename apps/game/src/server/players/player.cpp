@@ -22,6 +22,7 @@
 #include "src/server/game/command_book.h"
 #include "src/server/world/terra.h"
 #include "src/server/app/server.h"
+#include "src/server/game/modapi/modapi.h"
 #include "src/server/world/load/emerge.h"
 #include "src/shared/game/objects/hud_element.h"
 #include "src/shared/game/items/inventory.h"
@@ -323,6 +324,9 @@ void terraStepPlayers(Server *server, float dtime)
 bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const Json::Value &payload)
 {
 	RemotePlayer *player = sao->getPlayer();
+	// a mod's panel, asking or closed (sprint 187): its mod's to answer
+	if (modapi::ModApi *mods = server->modapi(); mods && mods->panels.heard(player->getName(), name, payload))
+		return true;
 	if (name == "creative.take" || name == "creative.clear") {
 		// the catalogue is only a view: the world's mode and the item's definition decide
 		if (!creative(player) || !payload.isObject() || !payload["slot"].isInt())

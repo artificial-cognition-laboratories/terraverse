@@ -69,6 +69,16 @@ export function Media(_opts: Record<string, never>) {
         }
     }
 
+    /** A mod's view (sprint 187), sent to players as any media is: its bundle, and its styles. */
+    function view(mod: ManifestMod): void {
+        if (!mod.view) return
+        for (const file of ["view.js", "view.css"]) {
+            const path = `${mod.root}/${file}`
+            if (!existsSync(path)) throw err("ASSET_MISSING", { detail: `${mod.name}: its manifest has a view, and ${file} isn't there. Prepare the server again (terra prepare)` })
+            files.set(`${mod.prefix}--${file}`, { name: `${mod.prefix}--${file}`, path: path })
+        }
+    }
+
     /** A sound's media name, by what mods call it ("hello:door"). Throws ASSET_MISSING for one that isn't there. */
     function sound(name: unknown): string {
         const [prefix, rest] = typeof name === "string" ? name.split(":") : []
@@ -81,7 +91,7 @@ export function Media(_opts: Record<string, never>) {
         return [...files.values()]
     }
 
-    return { texture: texture, bytes: bytes, baked: baked, sounds: sounds, sound: sound, list: list }
+    return { texture: texture, bytes: bytes, baked: baked, sounds: sounds, view: view, sound: sound, list: list }
 }
 
 export type MediaT = ReturnType<typeof Media>

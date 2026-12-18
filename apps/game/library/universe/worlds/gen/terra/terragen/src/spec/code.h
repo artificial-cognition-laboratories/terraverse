@@ -91,6 +91,37 @@ struct Processes
 // params byte; a code without it is a planet's, as every code before it was.
 enum class Relief : uint8_t { Planet, Flat, Count };
 
+/*
+	A world that isn't a planet (planning/sprint-188-world-shapes.md): a bounded piece of
+	flat land, one up, bedrock at its bottom, void past its edge. A disc is round from above,
+	a cube square, as deep as it's across. Its land is the code's planet's, cut out at a
+	place and laid flat (Terrain), or noise made of the code's land settings alone (Noise).
+	In the code: seven bytes after everything else in the params, only when it's one.
+*/
+enum class PlaneShape : uint8_t { Disc = 1, Cube, End };
+enum class PlaneLand : uint8_t { Terrain, Noise, Count };
+// Blocks across a plane may be: the byte in the code is the index.
+constexpr std::array<int32_t, 8> PLANE_SIZES = { 128, 256, 512, 1024, 2048, 4096, 8192, 16384 };
+struct Plane
+{
+	PlaneShape shape = PlaneShape::Disc;
+	int32_t across = 512;            // blocks: a disc's diameter, a cube's side
+	PlaneLand land = PlaneLand::Terrain;
+	fix latitude = 0, longitude = 0; // where on the planet its land is cut from (Terrain)
+
+	// blocks of ground from its sea level down to its bedrock
+	int32_t depth() const { return shape == PlaneShape::Cube ? across : across / 4; }
+	// whether a column (blocks from its middle) is in it
+	bool holds(int32_t x, int32_t z) const
+	{
+		const int64_t h = across / 2;
+		if (shape == PlaneShape::Cube)
+			return x >= -h && x < h && z >= -h && z < h;
+		const int64_t dx = 2 * (int64_t)x + 1, dz = 2 * (int64_t)z + 1; // (column centres)
+		return dx * dx + dz * dz <= 4 * h * h;
+	}
+};
+
 // What a body has when nobody has set its land.
 LandBytes defaultLand();
 // FNV-1a: the same on every machine, unlike std::hash.
@@ -123,6 +154,7 @@ struct WorldCode
 	fix tilt;              // degrees: the code's own for a laid-out system, an edited system's home's otherwise
 	int32_t year;          // days, 8..128: a calendar's compression of the real orbit
 	Relief relief = Relief::Planet;
+	std::optional<Plane> plane; // none: a planet, as every code before sprint 188
 	Processes processes; // not in the text (see Processes)
 	// The generator's tuning it's made with (planning/sprint-172-terragen-lab.md):
 	// the build's own, or a lab's. Not in the text either: a code means the land

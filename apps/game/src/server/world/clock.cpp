@@ -19,6 +19,8 @@ WorldClock::WorldClock(Opts o) :
 
 std::optional<WorldClock::Reading> WorldClock::at(const v3f &nodes) const
 {
+	if (!m_server.atlas())
+		return flatAt();
 	const std::optional<TerraSun> sun = terraSun(&m_server, nodes);
 	if (!sun)
 		return std::nullopt;
@@ -52,4 +54,12 @@ void WorldClock::skip(u32 seconds)
 	const u64 ticks = (u64)std::llround(days * TIME_OF_DAY);
 	m_server.setDate(env.getDayCount() + (u32)(ticks / TIME_OF_DAY), (u32)(ticks % TIME_OF_DAY));
 	env.skipGameTime(seconds);
+}
+
+// No planet: the engine's own day, a sun that's up half of it, and no seasons: always summer (mods read one of four)
+WorldClock::Reading WorldClock::flatAt() const
+{
+	ServerEnvironment &env = m_server.getEnv();
+	const double speed = m_server.getTimeSpeed();
+	return Reading{ FLAT, 1, env.getDayCount() + 1, env.getTimeOfDayF() * 24.0, 0.5, "summer", speed > 0 ? SKY_DAY / speed : 0 };
 }

@@ -40,7 +40,12 @@ CefRefPtr<CefResourceHandler> UiScheme::Create(CefRefPtr<CefBrowser> browser,
 	std::string mime = dot == std::string::npos ? "" : CefGetMimeType(path.substr(dot + 1)).ToString();
 	if (mime.empty())
 		mime = "application/octet-stream";
-	return new CefStreamResourceHandler(mime, CefStreamReader::CreateForFile(file));
+	// A mod's frame is sandboxed, its origin opaque: it loads the frame's runtime and its bundle across
+	// origins (sprint 187). Nothing here is private, and nothing's kept: a bundle changes under one name.
+	CefResponse::HeaderMap headers;
+	headers.emplace("Access-Control-Allow-Origin", "*");
+	headers.emplace("Cache-Control", "no-store");
+	return new CefStreamResourceHandler(200, "OK", mime, headers, CefStreamReader::CreateForFile(file));
 }
 
 } // namespace shell

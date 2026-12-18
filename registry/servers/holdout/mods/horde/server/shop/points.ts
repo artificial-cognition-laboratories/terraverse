@@ -1,19 +1,23 @@
 // Points (sprint 186): each player's own, for this match. Earned by hurting and killing, and by putting boards
 // back; spent on the door, the shotgun and its shells. Shown on their HUD as they change.
 
-export const PAY = { hit: 10, kill: 50, headshot: 80, board: 10 } as const
-const BOARDS_A_ROUND = 8 // boards a player is paid for each round; more are free
+import { RULES } from "../rules"
 
-export function Points() {
+const PAY = RULES.pay
+const BOARDS_A_ROUND = RULES.boardsARound
+
+/** `changed`: a player's points moved (the wall, open, shows them). */
+export function Points(opts: { changed: (player: Player) => void }) {
     const held = new Map<string, number>()
     const boarded = new Map<string, number>()
-    const shown = (player: Player) => player.ui.hud("ui:counter", { label: "Points", value: of(player) }, { at: "top-left", as: "points" })
+    const shown = (player: Player) => player.ui.hud("horde:points", { points: of(player) }, { at: "top-left" })
     function of(player: Player): number {
         return held.get(player.name) ?? 0
     }
     function add(player: Player, n: number): void {
         held.set(player.name, of(player) + n)
         shown(player)
+        opts.changed(player)
     }
 
     return {

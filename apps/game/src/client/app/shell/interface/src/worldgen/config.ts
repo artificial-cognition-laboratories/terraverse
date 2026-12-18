@@ -35,7 +35,29 @@ export type WorldConfig = {
     tilt: number        // 0..45 degrees of axial tilt: how strong the seasons are
     year: number        // in-game days per year: how long each season lasts
     relief: Relief      // how the land stands: the planet's own, or one level all round
+    plane: Plane | null // a bounded piece of flat land instead of a planet; null: a planet
 }
+
+/** A world that isn't a planet (src/terragen spec/code.h Plane): flat land, one up, bedrock under it,
+ *  void past its edge. A disc is round from above, a cube square and as deep as it's across. Its land
+ *  is the planet's (the code's), cut out at a place and laid flat, or noise of the code's land settings. */
+export const SHAPES = ["sphere", "disc", "cube"] as const
+export type Shape = (typeof SHAPES)[number]
+export const PLANE_LANDS = ["terrain", "noise"] as const
+export type PlaneLand = (typeof PLANE_LANDS)[number]
+/** Blocks across a plane may be (spec/code.h PLANE_SIZES: the code stores the index). */
+export const PLANE_SIZES = [128, 256, 512, 1024, 2048, 4096, 8192, 16384] as const
+export type Plane = {
+    shape: Exclude<Shape, "sphere">
+    across: number     // blocks: a disc's diameter, a cube's side
+    land: PlaneLand
+    latitude: number   // radians: where on the planet its land is cut from (terrain)
+    longitude: number
+}
+/** A plane's blocks of ground from sea level to bedrock (spec/code.h Plane::depth). */
+export const planeDepth = (p: Plane) => (p.shape === "cube" ? p.across : p.across / 4)
+/** What a new disc or cube starts as. */
+export const NEW_PLANE: Plane = { shape: "disc", across: 512, land: "terrain", latitude: 0.6, longitude: 0.3 }
 
 /** How the land stands (src/terragen spec/code.h Relief, by index): flat is still a
  *  sphere, its land a few blocks over a sea that isn't there, its climate its own. */
@@ -82,6 +104,7 @@ export const DEFAULTS: Omit<WorldConfig, "seed"> = {
     tilt: 23,
     year: 48,
     relief: "planet",
+    plane: null,
 }
 
 /** One-click starting points for the land. Anything not listed stays as it is. */
@@ -113,6 +136,7 @@ export function surprise(): Omit<WorldConfig, "seed" | "size" | "style" | "bodie
         tilt: Math.round(between(0, 40)),
         year: Math.round(between(16, 96)),
         relief: "planet",
+        plane: null,
     }
 }
 
@@ -137,7 +161,7 @@ export function randomSeed() {
  */
 const VERSION = "TF28"
 
-type Field = { key: Exclude<keyof WorldConfig, "seed" | "size" | "star" | "starMass" | "metallicity" | "age" | "wind" | "companion" | "style" | "bodies" | "relief">; min: number; max: number }
+type Field = { key: Exclude<keyof WorldConfig, "seed" | "size" | "star" | "starMass" | "metallicity" | "age" | "wind" | "companion" | "style" | "bodies" | "relief" | "plane">; min: number; max: number }
 const FIELDS: Field[] = [
     { key: "continents", min: 1, max: 16 },
     { key: "land", min: 0, max: 1 },
@@ -198,14 +222,30 @@ export function encodeWorldCode(config: WorldConfig): string {
     const second = c.kind === "none" ? [] : [COMPANION_KINDS.indexOf(c.kind), STAR_CLASSES.findIndex((s) => s.id === c.class), spannedByte(starClass(c.class).mass, c.mass), separationByte(c.kind, c.separation)]
     // (last, and only when it isn't a planet's: a code without it means what it always did)
     const relief = config.relief === "planet" ? [] : [RELIEFS.indexOf(config.relief)]
-    const atDefaults = !second.length && !relief.length && !config.bodies && config.style === DEFAULTS.style && config.size === DEFAULTS.size && config.star === DEFAULTS.star && stars.join() === "128,170,128,128" &&
+    const plane = config.plane ? planeBytes(config.plane) : []
+    const atDefaults = !second.length && !relief.length && !plane.length && !config.bodies && config.style === DEFAULTS.style && config.size === DEFAULTS.size && config.star === DEFAULTS.star && stars.join() === "128,170,128,128" &&
         FIELDS.every((f) => quantize(f, config[f.key]) === quantize(f, DEFAULTS[f.key]))
     if (atDefaults) return `${VERSION}.${seed}`
     const size = SIZES.findIndex((s) => s === config.size)
     const starIndex = STAR_CLASSES.findIndex((s) => s.id === config.star)
     if (size < 0 || starIndex < 0) throw new Error("world config has a size or star this build doesn't know")
-    const bytes = new Uint8Array([size, starIndex, ...stars, SYSTEM_STYLES.indexOf(config.style), ...FIELDS.map((f) => quantize(f, config[f.key])), ...second, ...relief])
+    const bytes = new Uint8Array([size, starIndex, ...stars, SYSTEM_STYLES.indexOf(config.style), ...FIELDS.map((f) => quantize(f, config[f.key])), ...second, ...relief, ...plane])
     return `${VERSION}.${seed}.${b64.encode(bytes)}${config.bodies ? `.${b64.encode(bodyBytes(config.bodies))}` : ""}`
+}
+
+/** Shape, size, land, then latitude and longitude two bytes each, high first (spec/code.cpp readPlane). */
+function planeBytes(p: Plane): number[] {
+    const size = PLANE_SIZES.findIndex((s) => s === p.across)
+    if (size < 0) throw new Error("a plane's size this build doesn't know")
+    const lat = Math.round(((p.latitude + Math.PI / 2) / Math.PI) * 65535)
+    const lon = Math.round(((p.longitude + Math.PI) / (2 * Math.PI)) * 65536) & 0xffff
+    return [SHAPES.indexOf(p.shape), size, PLANE_LANDS.indexOf(p.land), lat >> 8, lat & 255, lon >> 8, lon & 255]
+}
+
+function readPlane(b: Uint8Array): Plane {
+    const shape = SHAPES[b[0]!], across = PLANE_SIZES[b[1]!], land = PLANE_LANDS[b[2]!]
+    if (!shape || shape === "sphere" || across === undefined || !land) throw new WorldCodeError("This world code's shape isn't one this game knows.")
+    return { shape, across, land, latitude: -Math.PI / 2 + ((b[3]! << 8 | b[4]!) / 65535) * Math.PI, longitude: -Math.PI + ((b[5]! << 8 | b[6]!) / 65536) * 2 * Math.PI }
 }
 
 export class WorldCodeError extends Error {}
@@ -250,6 +290,10 @@ export function decodeWorldCode(code: string): WorldConfig {
     if (params === undefined) return config
 
     let bytes = b64.decode(params)
+    if (bytes.length >= FIELDS.length + 7 + 7) {
+        config.plane = readPlane(bytes.subarray(bytes.length - 7))
+        bytes = bytes.subarray(0, bytes.length - 7)
+    }
     if (bytes.length === FIELDS.length + 8 || bytes.length === FIELDS.length + 12) {
         const relief = RELIEFS[bytes[bytes.length - 1]!]
         if (!relief || relief === "planet") throw new WorldCodeError("This world code names a kind of land this game doesn't have.")

@@ -4,7 +4,6 @@
 #pragma once
 
 #include <array>
-namespace planet { class Atlas; }
 
 #include "library/platform/base/irrlichttypes.h"
 #include "src/shared/map/block/mapnode.h"
@@ -75,22 +74,21 @@ struct Column
 class Columns
 {
 public:
-	// The columns of one body of a planet (`atlas`, src/planet/atlas.h): each
-	// the world model's column at its place on the body, poles and all. A
-	// column of another body's tile throws.
-	Columns(const terragen::World &world, const Blocks &blocks, s16 water_level,
-			const planet::Atlas &atlas, int body);
+	// The columns of one body (its index in the world's, what a store of them is
+	// kept by): each the world model's column at its place on the body, poles and
+	// all. Where a place is (an atlas's storage, a plane's) is the caller's.
+	Columns(const terragen::World &world, const Blocks &blocks, s16 water_level, int body);
 	int body() const { return m_body; }
 	const terragen::World &world() const { return m_world; }
 
 	const Blocks &blocks() const { return m_blocks; }
 	s16 waterLevel() const { return m_water_level; }
 
-	// A storage column's column: the one at its place (nothing for seam).
-	Column at(s16 x, s16 z) const;
 	// The column at a place: an atlas's nodes are built from their place
 	// (planet::Atlas::place), node by node.
 	Column atPlace(const terragen::Place &place) const;
+	// A column of no world: air, for storage that isn't a place.
+	Column nothing() const;
 
 	// The block the generator leaves at height y of column `c`: rock, ore
 	// and caves below the soil, the soil painted over it, water (frozen at
@@ -103,10 +101,7 @@ private:
 	// a block of the column's soil, `below` blocks under its first
 	MapNode soilNode(const Column &c, s32 below) const;
 
-	Column nothing() const; // a column of no world: air, for storage that isn't a place
-
 	const terragen::World &m_world;
-	const planet::Atlas &m_atlas;
 	int m_body;
 	Blocks m_blocks;
 	s16 m_water_level;

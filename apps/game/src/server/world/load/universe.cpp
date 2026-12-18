@@ -23,6 +23,15 @@ void make(const std::string &path, const std::string &name, const SubgameSpec &g
 	// (planet.paper.md) as many blocks round as the code's world (radius size / 2π), so
 	// the world is laid on it block for block.
 	Settings meta("[end_of_params]");
+	meta.set("seed", std::to_string(world_code.seed_hash));
+	if (world_code.plane) {
+		// a disc or a cube (sprint 188): flat land round the map's middle, no planet under it
+		meta.set("mg_name", "plane");
+		meta.set("mgplane_code", code);
+		if (!meta.updateConfigFile((path + DIR_DELIM "map_meta.txt").c_str()))
+			throw BaseException("universe: could not write the map settings for " + path);
+		return;
+	}
 	meta.set("mg_name", "terra");
 	meta.set("mgterra_code", code);
 	// Its sky reaches a radius up (sprint 59): the air there is ten scale heights thin
@@ -38,7 +47,6 @@ void make(const std::string &path, const std::string &name, const SubgameSpec &g
 	meta.set("chunksize", "2");
 	if (g_settings->getBool("planet_atlas_debug"))
 		meta.setBool("planet_atlas_debug", true);
-	meta.set("seed", std::to_string(world_code.seed_hash));
 	if (!meta.updateConfigFile((path + DIR_DELIM "map_meta.txt").c_str()))
 		throw BaseException("universe: could not write the map settings for " + path);
 }
@@ -48,6 +56,8 @@ std::string codeOf(const std::string &path)
 	Settings meta("[end_of_params]");
 	if (!meta.readConfigFile((path + DIR_DELIM "map_meta.txt").c_str()))
 		return "";
+	if (meta.exists("mgplane_code"))
+		return meta.get("mgplane_code");
 	return meta.exists("mgterra_code") ? meta.get("mgterra_code") : "";
 }
 

@@ -513,6 +513,20 @@
 				"tf_goodvibes_basalt.png"
 			]
 		},
+		"core:bedrock": {
+			"_matter": {
+				"matter": "basalt",
+				"share": 0.99
+			},
+			"description": "Bedrock (the bottom of a disc or cube world)",
+			"diggable": false,
+			"groups": {
+				"not_in_creative_inventory": 1
+			},
+			"tiles": [
+				"tf_goodvibes_stone.png^[multiply:#3a3a3a"
+			]
+		},
 		"core:andesite": {
 			"_family": {
 				"form": false,

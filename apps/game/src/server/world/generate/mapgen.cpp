@@ -22,6 +22,7 @@
 #include "src/shared/util/math/directiontables.h"
 #include "src/shared/platform/system/log.h"
 #include "src/server/world/generate/legacy/mapgen_singlenode.h"
+#include "src/server/world/generate/mapgen_plane.h"
 #include "src/server/world/generate/mapgen_terra.h"
 
 const FlagDesc flagdesc_mapgen[] = {
@@ -59,6 +60,7 @@ struct MapgenDesc {
 static MapgenDesc g_reg_mapgens[] = {
 	{"singlenode", true},
 	{"terra",      true},
+	{"plane",      true},
 };
 
 static_assert(
@@ -134,6 +136,8 @@ Mapgen *Mapgen::createMapgen(MapgenType mgtype, MapgenParams *params,
 		return new MapgenSinglenode((MapgenSinglenodeParams *)params, emerge);
 	case MAPGEN_TERRA:
 		return new MapgenTerra((MapgenTerraParams *)params, emerge);
+	case MAPGEN_PLANE:
+		return new MapgenPlane((MapgenPlaneParams *)params, emerge);
 	default:
 		return nullptr;
 	}
@@ -147,6 +151,8 @@ MapgenParams *Mapgen::createMapgenParams(MapgenType mgtype)
 		return new MapgenSinglenodeParams;
 	case MAPGEN_TERRA:
 		return new MapgenTerraParams;
+	case MAPGEN_PLANE:
+		return new MapgenPlaneParams;
 	default:
 		return nullptr;
 	}

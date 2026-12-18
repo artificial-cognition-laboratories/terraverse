@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { Panels } from "../../src/runtime/api/game/panels"
 import { Wants } from "../../src/runtime/api/wants"
 import { Channel } from "../../src/runtime/channel"
 import { Running } from "../../src/runtime/running"
@@ -14,7 +15,7 @@ function setup(here: string[] = [], answer: (call: number, args: readonly unknow
     const memory = MemoryWire({ answer: (call, args) => (call === Call["players.list"] ? here : answer(call, args)) })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance }), wants: Wants({ channel: channel }), running: running })
+    const players = Players({ channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance }), wants: Wants({ channel: channel }), running: running, pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]) }) })
     const step = (happened: Parameters<typeof players.step>[0]["happened"]) =>
         channel.window(() => players.step({ now: 0, dt: 0, happened: happened }))
     const within = (fn: () => void) => channel.window(fn)
@@ -114,5 +115,21 @@ describe("Players", () => {
         expect(calls).toContainEqual([Call["ui.toast"], "@cody", "Round 2", 3])
         expect(calls).toContainEqual([Call["ui.hud.remove"], "@cody", "", "ui:counter"])
         expect(refused).toContain("ui:bar takes")
+    })
+
+    test("a mod's own HUD piece goes as the stock ones do; a panel or a piece no mod has is refused", async () => {
+        const { memory, players, step, within } = setup(["@cody"])
+        const refused: string[] = []
+        await step([])
+        await within(() => {
+            const ui = players.api.get("@cody")!.ui
+            ui.hud("horde:points", { points: 50 }, { at: "top-left" })
+            for (const piece of ["horde:shop", "horde:nothing"])
+                try { ui.hud(piece, {}) } catch (e) { refused.push(String((e as Error).message)) }
+        })
+        const calls = memory.written().filter(f => Array.isArray(f.payload)).map(f => (f.payload as unknown[]).slice(0, 7))
+        expect(calls).toContainEqual([Call["ui.hud"], "@cody", "", "horde:points", "top-left", "horde:points", "{\"points\":50}"])
+        expect(refused[0]).toContain("is a panel")
+        expect(refused[1]).toContain("no mod has the piece horde:nothing")
     })
 })

@@ -86,6 +86,7 @@ std::unique_ptr<Digs> Digs::boot(Server *server, const Json::Value &table, const
 void Digs::tell(Server *server, RemotePlayer *player) const
 {
 	Json::Value v;
+	v["tools"] = Json::Value(Json::objectValue); // (there, if empty: a world with no digging tools)
 	// (by item, every tool of each form: what the client knows a held thing by)
 	for (const auto &[form, tool] : m_tools)
 		for (const std::string &name : m_tool_forms.items(*server->idef(), form)) {

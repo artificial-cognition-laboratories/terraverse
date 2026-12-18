@@ -50,6 +50,7 @@ static const Field FIELDS[FIELD_COUNT] = {
 	{ 0, 45, 130 },  // tilt 23
 	{ 8, 128, 85 },  // year 48
 };
+static constexpr size_t PLANE_BYTES = 7;
 static const uint8_t DEFAULT_SIZE = 0; // 16384: ui/src/worldgen/config.ts DEFAULTS
 static const uint8_t DEFAULT_STAR = 2; // G
 // The bytes after the star's class, each meaning its usual value exactly
@@ -184,6 +185,21 @@ void WorldCode::setLand(const LandBytes &b)
 	ores = unquantize(FIELDS[ORES], b[ORES]);
 }
 
+// shape, size, land, then latitude and longitude, two bytes each, high first
+static Plane readPlane(const std::vector<uint8_t> &b)
+{
+	if (b[0] < (uint8_t)PlaneShape::Disc || b[0] >= (uint8_t)PlaneShape::End || b[1] >= PLANE_SIZES.size() || b[2] >= (uint8_t)PlaneLand::Count)
+		err::fail(errors::UnknownShape);
+	const int64_t lat = b[3] << 8 | b[4], lon = b[5] << 8 | b[6];
+	Plane p;
+	p.shape = (PlaneShape)b[0];
+	p.across = PLANE_SIZES[b[1]];
+	p.land = (PlaneLand)b[2];
+	p.latitude = (fix)(-HALF_PI + lat * 2 * HALF_PI / 65535);
+	p.longitude = (fix)(-PI + lon * TWO_PI / 65536);
+	return p;
+}
+
 std::optional<int> versionOf(const std::string &version)
 {
 	if (version.size() < 3 || version.compare(0, 2, "TF") != 0 || version.size() > 6 ||
@@ -214,6 +230,7 @@ WorldCode WorldCode::decode(const std::string &code, std::shared_ptr<const tunin
 	uint8_t relief = (uint8_t)Relief::Planet;
 	uint8_t mass = USUAL_BYTE, metal = SOLAR_METAL, age = USUAL_BYTE, wind = USUAL_BYTE;
 	std::vector<uint8_t> bodies, pair;
+	std::optional<Plane> plane;
 	uint8_t bytes[FIELD_COUNT];
 	for (int i = 0; i < FIELD_COUNT; i++)
 		bytes[i] = FIELDS[i].default_byte;
@@ -223,6 +240,11 @@ WorldCode WorldCode::decode(const std::string &code, std::shared_ptr<const tunin
 		std::vector<uint8_t> params = base64url(code.substr(second + 1, third == std::string::npos ? std::string::npos : third - second - 1));
 		if (third != std::string::npos)
 			bodies = base64url(code.substr(third + 1));
+		// (a plane's seven bytes after everything: a planet's code is without them, so means what it did)
+		if (params.size() >= FIELD_COUNT + 7 + PLANE_BYTES) {
+			plane = readPlane(std::vector<uint8_t>(params.end() - PLANE_BYTES, params.end()));
+			params.resize(params.size() - PLANE_BYTES);
+		}
 		// (the relief's byte comes last, after the companion's if there is one, and only when it isn't a planet's)
 		if (params.size() == FIELD_COUNT + 8 || params.size() == FIELD_COUNT + 12) {
 			relief = params.back();
@@ -255,6 +277,7 @@ WorldCode WorldCode::decode(const std::string &code, std::shared_ptr<const tunin
 	w.tuning = std::move(tuning);
 	w.style = (SystemStyle)style;
 	w.relief = (Relief)relief;
+	w.plane = plane;
 	w.bodies = std::move(bodies);
 	w.seed.assign(seed.begin(), seed.end());
 	w.seed_hash = hashOf(w.seed);

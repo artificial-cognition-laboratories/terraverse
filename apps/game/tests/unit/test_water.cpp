@@ -92,7 +92,7 @@ struct Land
 	terragen::World world{ terragen::WorldCode::decode("TF28.dGVycmE") };
 	planet::Atlas atlas = planet::Atlas::resident(ATLAS);
 	terra::Blocks b = blocks();
-	terra::Columns columns{ world, b, WATER_LEVEL, atlas, planet::Atlas::HOME };
+	terra::Columns columns{ world, b, WATER_LEVEL, planet::Atlas::HOME };
 
 	// x east from longitude 0, z north from the equator, in blocks
 	terra::Column at(s32 x, s32 z) const

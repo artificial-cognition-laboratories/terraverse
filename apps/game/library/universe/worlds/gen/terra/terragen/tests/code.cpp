@@ -194,3 +194,38 @@ TEST_CASE("FlatWorld")
 	REQUIRE(biomes.size() > 2);
 	REQUIRE(yearly(w, flat(w, 0, 0)) > yearly(w, flat(w, 0, level.size / 4 - 64)));
 }
+
+// A disc or a cube (sprint 188): seven bytes after everything else, as the page's
+// encodeWorldCode writes them; the same code without them is the planet's, unchanged.
+TEST_CASE("PlaneWorld")
+{
+	const WorldCode planet = WorldCode::decode("TF28.ZmxhdA");
+	const WorldCode disc = WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQECALDkjDk");
+	const WorldCode cube = WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQIAAYAAgAA");
+	REQUIRE(!planet.plane);
+	REQUIRE(disc.plane);
+	REQUIRE(disc.plane->shape == PlaneShape::Disc);
+	REQUIRE_EQ(disc.plane->across, 512);
+	REQUIRE(disc.plane->land == PlaneLand::Terrain);
+	REQUIRE(near(disc.plane->latitude, ratio(6, 10), 8));
+	REQUIRE(near(disc.plane->longitude, ratio(3, 10), 8));
+	REQUIRE_EQ(disc.plane->depth(), 128);
+	REQUIRE(cube.plane->shape == PlaneShape::Cube);
+	REQUIRE_EQ(cube.plane->across, 128);
+	REQUIRE(cube.plane->land == PlaneLand::Noise);
+	REQUIRE_EQ(cube.plane->depth(), 128);
+	// the planet it's cut from is the code's own: its grid kept by the same key
+	REQUIRE_EQ(disc.grid_key, planet.grid_key);
+	REQUIRE(disc.key() != planet.key());
+
+	// edges: a cube's are square, a disc's round
+	REQUIRE(cube.plane->holds(-64, 63));
+	REQUIRE(!cube.plane->holds(64, 0));
+	REQUIRE(disc.plane->holds(0, 255));
+	REQUIRE(!disc.plane->holds(200, 200));
+
+	// a shape, size or land this build doesn't have
+	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQMAAYAAgAA"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQEIAYAAgAA"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQEAAoAAgAA"), err::Error);
+}

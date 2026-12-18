@@ -5,6 +5,7 @@ import type { FrameT } from "../../frame"
 import type { SettingValue } from "../../settings"
 import type { ManifestMod, Mod } from "../../types"
 import { Imports, MOD_OF, type ImportsT } from "./imports"
+import { View } from "./view"
 
 /**
  * Build — bundles each mod's server half into .terra/build/<prefix>/server.js, with a copy
@@ -16,6 +17,7 @@ import { Imports, MOD_OF, type ImportsT } from "./imports"
 export function Build(opts: { frame: FrameT }) {
     const build = opts.frame.path("build")
     const next = `${build}.next`
+    const view = View({ out: mod => `${next}/${mod.prefix}` })
 
     async function run(mods: readonly Mod[], chosen: ReadonlyMap<string, Readonly<Record<string, SettingValue>>>): Promise<ManifestMod[]> {
         const imports = Imports({ mods: mods })
@@ -27,7 +29,8 @@ export function Build(opts: { frame: FrameT }) {
             const assets = `${mod.root}/assets`
             mkdirSync(`${next}/${mod.prefix}`, { recursive: true })
             if (existsSync(assets)) cpSync(assets, `${next}/${mod.prefix}/assets`, { recursive: true })
-            built.push({ name: mod.name, prefix: mod.prefix, version: mod.version, root: join(build, mod.prefix), server: server, settings: chosen.get(mod.name) ?? {} })
+            const shown = await view.run(mod)
+            built.push({ name: mod.name, prefix: mod.prefix, version: mod.version, root: join(build, mod.prefix), server: server, settings: chosen.get(mod.name) ?? {}, view: shown })
         }
         rmSync(build, { recursive: true, force: true })
         renameSync(next, build)
@@ -59,7 +62,8 @@ export function Build(opts: { frame: FrameT }) {
         return join(build, mod.prefix, "server.js")
     }
 
-    return { run: run }
+    /** A mod's view/ pieces' types, for its own server half to open them by (view.ts). */
+    return { run: run, types: view.types }
 }
 
 export type BuildT = ReturnType<typeof Build>

@@ -3,6 +3,7 @@
 	"aliases": {
 		"tf_world:water_flowing": "core:water_puddle",
 		"mapgen_stone": "core:stone",
+		"mapgen_bedrock": "core:bedrock",
 		"mapgen_water_source": "core:water_source",
 		"mapgen_river_water_source": "core:water_source",
 		"mapgen_rock_granite": "core:granite",

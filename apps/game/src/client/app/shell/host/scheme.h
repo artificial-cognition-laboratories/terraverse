@@ -14,6 +14,8 @@ constexpr const char *UI_HOST = "ui";
 constexpr const char *ITEM_HOST = "item";
 // a local mod's pictures, as terra drew them for its Contents (bridge/local_mods.h)
 constexpr const char *CONTENTS_HOST = "contents";
+// mods' view bundles, as they arrived from the server joined (world/views/view_files.h, sprint 187)
+constexpr const char *VIEW_HOST = "view";
 
 // Serves a directory as shell://<host>/…: the built UI (ui/dist) as
 // shell://ui/, giving the page a real origin so ES modules load (Chromium

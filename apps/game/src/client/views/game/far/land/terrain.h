@@ -213,6 +213,8 @@ private:
 	std::shared_ptr<const terragen::World> m_world; // (terragen::worldFor: the game's own, in one process)
 	planet::Atlas m_atlas;
 	int m_body; // the atlas's body drawn
+	// A storage column's column: the one at its place on the body (nothing for seam; throws for another body's)
+	terra::Column storageColumn(s32 x, s32 z) const;
 	std::unique_ptr<Tiling> m_tiling;
 	std::unique_ptr<terra::Columns> m_columns;
 	std::unique_ptr<terra::AtlasLand> m_land;

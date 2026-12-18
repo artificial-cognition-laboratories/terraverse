@@ -7,6 +7,7 @@ import { computed, ref, watch } from "vue"
 import { Progress, Toast } from "../../kit"
 import type { ModPiece } from "../../bridge"
 import { useStore } from "../store.ts"
+import ModFrame from "./ModFrame.vue"
 import StockPiece from "./StockPiece.vue"
 
 const store = useStore()
@@ -30,7 +31,10 @@ watch(() => store.ui.toast, toast => {
 <template>
     <div class="mods">
         <div v-for="anchor in ANCHORS" :key="anchor" :class="['anchor', anchor]">
-            <StockPiece v-for="piece in at.get(anchor)" :key="`${piece.mod}/${piece.id}`" :piece="piece" />
+            <template v-for="piece in at.get(anchor)" :key="`${piece.mod}/${piece.id}`">
+                <StockPiece v-if="piece.as.startsWith('ui:')" :piece="piece" />
+                <ModFrame v-else :piece="piece" />
+            </template>
         </div>
         <div v-if="prompt" class="prompt">
             <span><kbd>F</kbd> {{ prompt.hold > 0 ? "Hold" : "Press" }}: {{ prompt.text }}<template v-if="prompt.cost"> · {{ prompt.cost }}</template></span>

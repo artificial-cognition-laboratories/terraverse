@@ -3,6 +3,7 @@ import type { RunningT } from "../running"
 import { Content, type ArtSource } from "./content"
 import { Game } from "./game"
 import type { ManifestMod } from "../../terra"
+import type { Pieces } from "./game/ui"
 import { Handlers } from "./handlers"
 import { ModApi } from "./mod"
 import { Refused } from "./refused"
@@ -11,7 +12,7 @@ import { Refused } from "./refused"
 export function Api(opts: { channel: ChannelT; running: RunningT; mods: readonly ManifestMod[]; art: ArtSource }) {
     const handlers = Handlers({ running: opts.running })
     const content = Content({ running: opts.running, channel: opts.channel, art: opts.art, mods: opts.mods })
-    const game = Game({ mods: opts.mods.map(m => m.name), channel: opts.channel, running: opts.running, handlers: handlers, sound: content.sound, substance: content.substance })
+    const game = Game({ mods: opts.mods.map(m => m.name), channel: opts.channel, running: opts.running, handlers: handlers, sound: content.sound, substance: content.substance, pieces: piecesOf(opts.mods) })
     const mod = ModApi({ mods: opts.mods, channel: opts.channel })
 
     const globals = { content: content.api, shape: content.shape, art: content.art, game: game.api, Refused: Refused }
@@ -29,3 +30,8 @@ export function Api(opts: { channel: ChannelT; running: RunningT; mods: readonly
 }
 
 export type ApiT = ReturnType<typeof Api>
+
+/** Every mod's own view pieces (its manifest's view), by name. */
+function piecesOf(mods: readonly ManifestMod[]): Pieces {
+    return new Map(mods.flatMap(m => (m.view?.pieces ?? []).map(p => [p.name, p.kind] as const)))
+}

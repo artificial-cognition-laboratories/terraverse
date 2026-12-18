@@ -16,7 +16,7 @@ import type { StarId } from "../worldgen/config"
 export type Mode = "menu" | "entering" | "game" | "leaving"
 
 /** In-game screens the engine can open (src/shell/screens.cpp: SCREENS). */
-export type ScreenName = "pause" | "inventory" | "wiki" | "map" | "library" | "online" | "palette" | "dig" | "death"
+export type ScreenName = "pause" | "inventory" | "wiki" | "map" | "library" | "online" | "palette" | "dig" | "death" | "panel"
 
 /** A slot in the local player's inventory, or with `at` a node's (a station's worktop). */
 export type NodePos = { x: number; y: number; z: number }
@@ -405,7 +405,17 @@ export type ModPiece = {
     mod: string
     id: string
     at: "top-left" | "top" | "top-right" | "left" | "crosshair" | "right" | "bottom-left" | "bottom" | "bottom-right"
+    /** The game's own piece (`ui:counter`), or the mod's (`horde:points`: its view/hud/points.vue, in a frame, sprint 187). */
     as: string
+    props: Record<string, unknown>
+}
+
+/** A mod's panel open for this player (sprint 187): its piece (`horde:shop`, view/shop.vue), its title, its props. */
+export type ModPanel = {
+    mod: string
+    id: string
+    as: string
+    title: string
     props: Record<string, unknown>
 }
 
@@ -449,6 +459,8 @@ export type UiValues = {
      * each piece at its anchor, a stock `ui:` piece (`as`) with its props (sprint 185).
      */
     mod_hud: ModPiece[]
+    /** The engine (server/game/modapi/panels): mods' panels open for this player, the last opened last (sprint 187). */
+    mod_panels: ModPanel[]
     /** The engine (server/game/modapi/prompts): the mod's prompt this player looks at, and how far into holding it (0–1); null none. */
     prompt: { text: string; cost: string; hold: number; progress: number }
     /** The engine (server/game/modapi/deaths): this player is dead; who killed them (a name or species), and why they wait if a mod holds them. null alive. */
@@ -525,6 +537,10 @@ export type UiMessage = {
 
 /** Events the page sends game Lua (core.register_on_ui_event), by name. */
 export type UiEvents = {
+	/** A mod's panel asked for something (its defineEmits): its mod hears it (server/game/modapi/panels). Sprint 187. */
+	"panel.event": { mod: string; id: string; name: string; args: unknown[] }
+	/** The player closed a mod's panel (Esc, its ×). */
+	"panel.close": { mod: string; id: string }
 	/** Creative: go to the ground at a place (radians); the engine (server/player.cpp) checks and moves the player. */
 	"map.teleport": { latitude: number; longitude: number }
 	/** Replace one hotbar slot from the catalogue; the engine (server/player.cpp) validates it. */

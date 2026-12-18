@@ -26,6 +26,9 @@ public:
 		double day_seconds;  // game seconds in one of its days; 0 when its sun never moves
 	};
 
+	// The one world of a map with no planet (a disc, a cube, a check's flat map), as mods name it.
+	static constexpr const char *FLAT = "world";
+
 	// A place's time (blocks). None on seam, or in a world terra didn't make.
 	std::optional<Reading> at(const v3f &nodes) const;
 
@@ -34,5 +37,6 @@ public:
 	void skip(u32 seconds);
 
 private:
+	Reading flatAt() const;
 	Server &m_server;
 };

@@ -68,6 +68,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/bent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/client.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/clientenvironment.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/views/view_files.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/shell/launch/clientlauncher.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/clientmap.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/render/map/near_meshes.cpp

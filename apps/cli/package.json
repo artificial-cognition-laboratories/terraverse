@@ -19,6 +19,7 @@
   "dependencies": {
     "@arcforge/arcline": "2.0.245",
     "@babel/parser": "8.1.0",
+    "@vue/compiler-sfc": "3.5.44",
     "msgpackr": "2.1.4"
   },
   "devDependencies": {

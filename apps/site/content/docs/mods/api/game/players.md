@@ -166,13 +166,13 @@ Your mod's panels and HUD pieces, on this player's screen.
 
 ```ts
 interface PlayerUi {
-    // Open a panel, with its props. Typed from the panel's .vue file. Not yet.
-    open<P extends PanelName>(panel: P, props: PanelProps<P>): Panel<P>
+    // Open one of your panels (view/<name>.vue) with its props, typed from its .vue file.
+    open<P extends keyof ModPanels>(panel: P, props: PanelProps<P>, opts?: { title?: string }): Panel<P>
 
-    // Show, update or (with null) hide a HUD piece at an anchor the game lays out (default top-right).
-    // `as` names this one, when you show a piece more than once (the game's "ui:counter").
-    // Today: the game's `ui:` pieces; your own .vue pieces are not yet.
-    hud<H extends HudName>(piece: H, props: PanelProps<H> | null, opts?: { at?: Anchor; as?: string }): void
+    // Show, update or (with null) hide a HUD piece at an anchor the game lays out (default top-right):
+    // the game's ("ui:counter") or yours (view/hud/<name>.vue). `as` names this one, when you show a
+    // piece more than once.
+    hud<H extends HudName>(piece: H, props: HudProps<H> | null, opts?: { at?: Anchor; as?: string }): void
 
     // A line over the game for a few seconds.
     toast(text: string, opts?: { seconds?: number }): void
@@ -181,29 +181,26 @@ interface PlayerUi {
 type Anchor = "top-left" | "top" | "top-right" | "left" | "right"
     | "bottom-left" | "bottom" | "bottom-right" | "crosshair"
 
-interface Panel<P extends PanelName> {
-    readonly open: boolean
+interface Panel<P> {
     update(props: PanelProps<P>): void
-    on<E extends PanelEventName<P>>(event: E, fn: (...args: PanelEventArgs<P, E>) => void): Disposer
-    on(event: "close", fn: () => void): Disposer
+    on<E extends PanelEventName<P>>(event: E, fn: (...args: PanelEventArgs<P, E>) => unknown): Disposer
+    on(event: "close", fn: () => unknown): Disposer
     close(): void
 }
 ```
 
 ```ts
-const panel = player.ui.open("kilns:kiln", { heat: 1180, fuel: 6, firing: true })
+const panel = player.ui.open("kilns:kiln", { heat: 1180, fuel: 6, firing: true }, { title: "Kiln" })
 
 const stop = game.time.every({ seconds: 0.5 }, () => panel.update(kiln(world, pos)))
 panel.on("stoke", () => stoke(world, pos))
 panel.on("close", stop)
 ```
 
-Props and events come from the panel's `defineProps` and `defineEmits`. Events arrive from
-someone else's machine, so they're [checked](/docs/mods/structure/config#checked-on-arrival)
-before your handler sees them. Throwing `Refused` in one shows the player why.
-
-*Not yet:* `open` and a mod's own `.vue` panels and HUD pieces, run in a sandboxed frame. Until
-then, the game's own pieces below are what a mod shows.
+Props and events come from the panel's `defineProps` and `defineEmits`, read by `terra prepare`
+into your mod's types. Events arrive from someone else's machine: only a panel the server
+opened for that player is heard, and the arguments are only what JSON carries. Throwing
+`Refused` in a handler shows the player why. Writing pieces: [view/](/docs/mods/structure/view).
 
 Pieces under `ui:` come with the game, for when you'd rather not write a `.vue` file:
 
@@ -225,6 +222,6 @@ player.ui.toast("Round 3")
 A piece never takes input, and the game lays each anchor's pieces out in mod load order, so two
 mods' pieces never overlap.
 
-Each mod's panels run in a sandboxed frame of their own, and the game decides where they sit:
-see [client/](/docs/mods/structure/client#each-mod-in-its-own-frame). To ask a player to hold a
+Your own pieces run in sandboxed frames of their own, and the game decides where they sit:
+see [view/](/docs/mods/structure/view#each-piece-in-its-own-frame). To ask a player to hold a
 key at a place ("Hold F: open door, 750"), use a [prompt](/docs/mods/api/game/worlds#prompts).

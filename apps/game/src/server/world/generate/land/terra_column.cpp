@@ -4,7 +4,6 @@
 #include "src/server/world/generate/land/terra_column.h"
 #include "src/server/world/generate/mapgen.h" // MAX_MAP_GENERATION_LIMIT
 #include "library/universe/matter/fill/fill.h"
-#include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <stdexcept>
 
 using namespace terragen;
@@ -16,21 +15,9 @@ namespace {
 constexpr int32_t TABLE_REACH = 32;
 } // namespace
 
-Columns::Columns(const World &world, const Blocks &blocks, s16 water_level, const planet::Atlas &atlas, int body) :
-	m_world(world), m_atlas(atlas), m_body(body), m_blocks(blocks), m_water_level(water_level)
+Columns::Columns(const World &world, const Blocks &blocks, s16 water_level, int body) :
+	m_world(world), m_body(body), m_blocks(blocks), m_water_level(water_level)
 {
-	atlas.body(body); // throws for no such body
-}
-
-Column Columns::at(s16 x, s16 z) const
-{
-	const std::optional<int> b = m_atlas.bodyAt({ x, 0, z });
-	if (b && *b != m_body)
-		throw std::logic_error("terra::Columns: storage column (" + std::to_string(x) + ", " + std::to_string(z) +
-				") is body " + std::to_string(*b) + "'s, these are body " + std::to_string(m_body) + "'s");
-	// the surface shell's column (its storage y is its layer)
-	const std::optional<Place> place = m_atlas.place({ x, 0, z });
-	return place ? atPlace(*place) : nothing(); // seam: the generator fills nodes by their own place
 }
 
 // No world: air all the way up (storage that is no place on an atlas).

@@ -4,6 +4,8 @@
 #include "src/server/app/server.h"
 #include "src/server/world/clock.h"
 #include "src/server/world/terra.h"
+#include "src/server/world/load/emerge.h"
+#include "src/server/world/generate/mapgen.h"
 #include <cmath>
 
 namespace modapi {
@@ -35,11 +37,20 @@ sidecar::Entries Worlds::calls()
 			};
 		} },
 		{ Call::WorldSpawn, [this](const Args &a) {
+			if (!m_server.atlas() && a.string(0) == WorldClock::FLAT) // no planet: the map's own spawn
+				return answers::vec(std::optional<v3f>(m_server.findSpawnPos() / BS));
 			const int b = terraBody(&m_server, a.string(0));
 			const std::optional<v3s16> at = b < 0 ? std::nullopt : terraSpawnOf(&m_server, b);
 			return answers::vec(at ? std::optional<v3f>(intToFloat(*at, 1)) : std::nullopt);
 		} },
 		{ Call::WorldGround, [this](const Args &a) -> sidecar::Answer {
+			if (!m_server.atlas() && a.string(0) == WorldClock::FLAT) { // no planet: its generator's ground
+				const s16 y = m_server.getEmergeManager()->getSpawnLevelAtPoint(
+						v2s16((s16)std::floor(a.number(1) + 0.5f), (s16)std::floor(a.number(2) + 0.5f)));
+				if (y >= MAX_MAP_GENERATION_LIMIT)
+					return [](sidecar::mp::Writer &w) { w.nil(); };
+				return answers::number(y);
+			}
 			const int b = terraBody(&m_server, a.string(0));
 			const std::optional<s16> y = b < 0 ? std::nullopt
 					: terraStand(&m_server, b, (s16)std::floor(a.number(1) + 0.5f), (s16)std::floor(a.number(2) + 0.5f));

@@ -25,6 +25,9 @@
 
 ## Mods
 
+- give an item with its state (`player.give(item, n, data)`), so a game can hand out a loaded gun (Holdout's pistol starts at 0/15)
+- third-person camera passes into terrain and trees, rather than being pulled in by them (Holdout playtest, 18 Dec)
+
 ## FaunaGen
 
 - realistic animals
@@ -65,6 +68,3 @@
 
 - move to single testing framework.
 - establish discover/game handoff boundary.
-- establish a pure game function
-- build optimisations and boundary enforcement.
-- ratchets

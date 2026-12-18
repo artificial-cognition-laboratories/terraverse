@@ -11,7 +11,7 @@ function mod(name: string, code: string) {
     mkdirSync(`${root}/assets/textures`, { recursive: true })
     writeFileSync(`${root}/assets/textures/brick.png`, "")
     writeFileSync(`${root}/server.js`, code)
-    return { name: name, prefix: name.split("/")[1]!, version: "1.0.0", root: root, server: `${root}/server.js`, settings: {} }
+    return { name: name, prefix: name.split("/")[1]!, version: "1.0.0", root: root, server: `${root}/server.js`, settings: {}, view: null }
 }
 
 describe("Runtime", () => {
@@ -21,7 +21,7 @@ describe("Runtime", () => {
             game.players.on("join", p => p.tell("Hello, " + p.name))
             console.log("loaded")
         `)
-        const manifest: ManifestData = { version: 1, mods: [hello] }
+        const manifest: ManifestData = { version: 1, rules: {}, mods: [hello] }
         const memory = MemoryWire({ answer: call => (call === Call["players.list"] ? [] : null) })
         memory.send(Op.step, { now: 10, dt: 0.1, events: [[Event.join, "@ana"]] })
         memory.send(Op.stop, null)
@@ -46,7 +46,7 @@ describe("Runtime", () => {
     test("a mod that throws while loading stops everything", async () => {
         const broken = mod("@t/broken", `throw new Error("no")`)
         const memory = MemoryWire()
-        await expect(Runtime({ manifest: { version: 1, mods: [broken] }, wire: memory.wire }).run())
+        await expect(Runtime({ manifest: { version: 1, rules: {}, mods: [broken] }, wire: memory.wire }).run())
             .rejects.toMatchObject({ code: "MOD_LOAD_FAILED" })
         expect(memory.written().find(f => f.op === Op.content)).toBeUndefined()
     })

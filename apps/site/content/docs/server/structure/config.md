@@ -18,6 +18,8 @@ export default defineServer({
         "@you/kilns": { kilnHeat: 1500 },
     },
 
+    rules: { damage: true, creative: false },
+
     access: {
         join: "friends",
         roles: { admin: ["@cody"] },
@@ -27,6 +29,30 @@ export default defineServer({
 
 Read **without running any mod**, which is what lets the game's server settings edit it and
 the registry show what a published server is.
+
+## A disc or a cube
+
+A game rarely wants a whole planet. `world` swaps the system's planets for a bounded piece of
+flat land: one up, bedrock at the bottom, nothing past the edge. A player who falls off it dies
+of the fall, or is put back at the spawn if they can't die.
+
+```ts
+export default defineServer({
+    system: "TF28.aHZlZGs5d2Y",
+    world: { shape: "disc", size: 256, land: "noise" },
+})
+```
+
+- **`shape`**: `"disc"` (round from above, a quarter as deep as it's across) or `"cube"`
+  (square, as deep as it's across).
+- **`size`**: blocks across, from 128 to 16384 in doublings.
+- **`land`**: `"terrain"`, the default, cuts the system's planet's land out at `at` and lays it
+  flat, with its soil, rivers and trees. `"noise"` makes rolling hills and lakes from the
+  system's land settings instead.
+- **`at`**: where on the planet the land is cut from, `[latitude, longitude]` in degrees.
+
+The create menu makes the same worlds (Planet shape, then Land), and both write the shape into
+the world code, so a disc's code makes that disc anywhere.
 
 [Setup](/docs/server/setup) walks through each part.
 

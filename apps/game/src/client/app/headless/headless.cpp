@@ -263,6 +263,14 @@ bool Headless::heard(const Json::Value &message, unsigned long long now)
 		m_client->sendChatMessage(utf8_to_wide(message["text"].asString()));
 		return true;
 	}
+	// what a page would send (sprint 187): a mod's panel asked, or closed. A body reads no page: its mind
+	// knows what it was shown from the server, and asks as a player's page asks
+	if (kind == "ui") {
+		Json::StreamWriterBuilder writer;
+		writer["indentation"] = "";
+		m_client->sendUiEvent(message["name"].asString(), Json::writeString(writer, message["payload"]));
+		return true;
+	}
 	if (kind == "cmd") {
 		std::vector<float> values;
 		for (const Json::Value &v : message["v"])
@@ -334,7 +342,13 @@ int runBody(const BodyArgs &args)
 		throw BaseException("body: no run secret (TERRA_LOCAL_SECRET): only terra starts a body");
 	volatile std::sig_atomic_t *kill = porting::signal_handler_killstatus();
 	std::unique_ptr<Headless> body = Headless::boot({ args.address, args.port, args.name, secret, size, args.pace }, kill);
-	return body->run(kill);
+	// said before the body's torn down: a teardown that fails too would leave its reason unsaid
+	try {
+		return body->run(kill);
+	} catch (const std::exception &e) {
+		errorstream << "body: stopped: " << e.what() << std::endl;
+		throw;
+	}
 }
 
 namespace {

@@ -16,6 +16,8 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/prompts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/deaths.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/panels.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/mods/rules.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/structures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/ui.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/catalogue.cpp
@@ -79,6 +81,7 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/terra.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/clock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/run/rules/gravity.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/run/edge/edge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/run/rules/planet.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/run/rules/weather.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/players/player.cpp

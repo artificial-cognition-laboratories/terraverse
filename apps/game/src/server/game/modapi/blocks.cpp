@@ -1,4 +1,5 @@
 #include "src/server/game/modapi/blocks.h"
+#include "src/server/world/clock.h"
 
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/server/app/mods/sidecar/msgpack.h"
@@ -20,7 +21,7 @@ namespace {
 // the most blocks one call reads or writes: 64³
 constexpr s64 AREA_MOST = 64 * 64 * 64;
 // what a world is called where the world isn't a planet (a flat check world)
-const std::string FLAT = "world";
+const std::string FLAT = WorldClock::FLAT;
 // "" anyone, "-" nobody, else a permission they must hold; never the world itself
 bool allowed(Server &server, const std::string &rule, PlayerSAO *who);
 }

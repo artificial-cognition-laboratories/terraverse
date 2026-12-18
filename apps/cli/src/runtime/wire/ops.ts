@@ -4,7 +4,7 @@
 // A frame is a u32 (little endian) length, then a MessagePack array [op, id, payload].
 // id is 0 when no answer is wanted.
 
-export const PROTOCOL = 17
+export const PROTOCOL = 18
 
 // What a frame is.
 export const Op = {
@@ -95,6 +95,8 @@ export const Call = {
     "ui.hud": 700,          // player, mod, id, anchor, kind ("ui:counter" …), props JSON
     "ui.hud.remove": 701,   // player, mod, id
     "ui.toast": 702,        // player, text, seconds
+    "ui.panel": 703,        // player, mod, id, piece ("horde:shop"), title, props JSON: opened, or its props changed (sprint 187)
+    "ui.panel.close": 704,  // player, mod, id
     "prompt.set": 710,      // id, world, x0, y0, z0, x1, y1, z1, text, cost, hold (s)
     "prompt.remove": 711,   // id
 
@@ -136,6 +138,8 @@ export const Event = {
     playerHurt: 9,          // name, hp, damage, by player ("" for none), by body (id, 0 for none), part
     playerDied: 10,         // name, by player, by body
     promptUsed: 11,         // id, player: held for its time
+    panelEvent: 12,         // player, mod, id, name, args JSON: what a panel asked for, its defineEmits (sprint 187)
+    panelClosed: 13,        // player, mod, id: the player closed it (Esc, or its ×)
 } as const
 
 /**

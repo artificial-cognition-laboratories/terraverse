@@ -7,7 +7,6 @@
 #include "src/server/world/load/universe.h"
 #include "src/shared/platform/system/filesys.h"
 #include "src/shared/platform/system/log.h"
-#include "src/shared/platform/settings/settings.h"
 #include <fstream>
 #include <regex>
 
@@ -47,18 +46,9 @@ WorldSpec Games::world(const std::string &name) const
 		if (!fs::CreateAllDirs(m_opts.home + DIR_DELIM + name))
 			err::fail(shell::errors::FileUnwritable, { .detail = path });
 		universe::make(path, title, spec, game["system"].asString());
-		// a game is survival: what select() makes the engine's
-		Settings conf;
-		const std::string mt = path + DIR_DELIM "world.mt";
-		if (!conf.readConfigFile(mt.c_str()))
-			err::fail(shell::errors::FileUnreadable, { .detail = mt });
-		conf.setBool("creative_mode", false);
-		conf.setBool("enable_damage", true);
-		if (!conf.updateConfigFile(mt.c_str()))
-			err::fail(shell::errors::FileUnwritable, { .detail = mt });
 		actionstream << "shell: made " << title << "'s world at " << path << std::endl;
 	}
-	// its rules this build's: the shipped server folder, over whatever it had
+	// its rules (server.config.ts) and mods this build's: the shipped server folder, over whatever it had
 	const std::string server = path + DIR_DELIM "server";
 	fs::RecursiveDelete(server);
 	if (!fs::CopyDir(m_opts.shipped + DIR_DELIM + name, server))

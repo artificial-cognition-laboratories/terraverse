@@ -92,7 +92,10 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
     })
 
     function seal(): ContentTable {
-        for (const mod of opts.mods) media.sounds(mod)
+        for (const mod of opts.mods) {
+            media.sounds(mod)
+            media.view(mod)
+        }
         const table = { blocks: blocks.seal(), items: items.seal(), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal() }
         store.seal()
         return table

@@ -806,6 +806,10 @@ bool Client::loadMedia(const std::string &data, const std::string &filename,
 
 	// Consider updating the Android documents provider if new file types are added
 
+	// Terraverse: a mod's view bundle, for the page's frames (sprint 187)
+	if (m_view_files.keep(filename, data))
+		return true;
+
 	const char *image_ext[] = {
 		".png", ".jpg", ".tga",
 		NULL

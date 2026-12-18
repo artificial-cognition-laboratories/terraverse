@@ -14,11 +14,28 @@ export type ManifestMod = {
     readonly server: string | null
     /** Its settings as this server chose them, every default filled in. */
     readonly settings: Readonly<Record<string, SettingValue>>
+    /** Its view/ bundled (root's view.js, and view.css when it has styles), or null for none. */
+    readonly view: ManifestView | null
+}
+
+/** A piece of a mod's view: `<prefix>:<name>`, a panel (view/<name>.vue) or a HUD piece (view/hud/). */
+export type ViewPiece = { readonly name: string; readonly kind: "panel" | "hud" }
+
+export type ManifestView = {
+    /** Of view.js and view.css: what a client caches it by. */
+    readonly hash: string
+    readonly css: boolean
+    readonly pieces: readonly ViewPiece[]
 }
 
 /** .terra/manifest.json. */
+/** A server's rules (server.config.ts), each only when it says so. */
+export type Rules = { readonly damage?: boolean; readonly creative?: boolean; readonly hour?: number }
+
 export type ManifestData = {
     readonly version: 1
+    /** What the engine applies to every world it runs this server in. */
+    readonly rules: Rules
     /** In load order: every mod after the mods it builds on. */
     readonly mods: readonly ManifestMod[]
 }
@@ -53,15 +70,31 @@ export type ConfigData = {
     readonly settings: SettingDeclarations
 }
 
+/** A bounded piece of flat land instead of a planet (sprint 188): server.config.ts's `world`. */
+export type PlaneWorld = {
+    readonly shape: "disc" | "cube"
+    /** Blocks across: 128, 256 … 16384. */
+    readonly size: number
+    /** The system's planet's land cut out and laid flat, or noise of its land settings. */
+    readonly land: "terrain" | "noise"
+    /** Where on the planet its land is cut from: latitude, longitude in degrees. */
+    readonly at: readonly [number, number]
+}
+
 /** server.config.ts, checked: how a universe is set up. */
 export type ServerConfigData = {
     readonly title: string
     /** The star system, as a world code. Fixed once the universe is made. */
     readonly system: string
+    /** A disc or a cube in place of the system's planets; none: the system. */
+    readonly world: PlaneWorld | null
+    /** The code the world is made from: the system's, made a disc or a cube by `world`. */
+    readonly code: string
     /** World names → bodies of the system ("@home"). Not used yet. */
     readonly worlds: Readonly<Record<string, string>>
     /** Each mod's settings, by package name. Not checked yet. */
     readonly settings: Readonly<Record<string, Readonly<Record<string, unknown>>>>
+    readonly rules: Rules
     readonly access: {
         readonly join: "anyone" | "friends" | "invited"
         readonly roles: Readonly<Record<string, readonly string[]>>

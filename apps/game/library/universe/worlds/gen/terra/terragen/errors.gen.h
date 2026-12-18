@@ -66,7 +66,12 @@ inline constexpr ::err::Entry UnknownCompanion = { "UNKNOWN_COMPANION", "TERRA-T
 	"This world code names a companion star this game doesn't have",
 	"The second star it names is a kind, or a class, this build doesn't know.",
 	::err::Source::Player, ::err::Severity::Fatal, true };
+// This world code's shape isn't one this game knows: It names a shape, size or kind of land this build doesn't have: a newer build's, or a damaged code.
+inline constexpr ::err::Entry UnknownShape = { "UNKNOWN_SHAPE", "TERRA-TERRAGEN-013",
+	"This world code's shape isn't one this game knows",
+	"It names a shape, size or kind of land this build doesn't have: a newer build's, or a damaged code.",
+	::err::Source::Player, ::err::Severity::Fatal, true };
 
-inline constexpr const ::err::Entry *ALL[] = { &BadCharacters, &SystemImpossible, &StartsOnGiant, &NotACode, &OldVersion, &OtherVersion, &NoSeed, &UnknownRelief, &Damaged, &UnknownSizeOrStar, &UnknownStyle, &UnknownCompanion };
+inline constexpr const ::err::Entry *ALL[] = { &BadCharacters, &SystemImpossible, &StartsOnGiant, &NotACode, &OldVersion, &OtherVersion, &NoSeed, &UnknownRelief, &Damaged, &UnknownSizeOrStar, &UnknownStyle, &UnknownCompanion, &UnknownShape };
 
 } // namespace terragen::errors

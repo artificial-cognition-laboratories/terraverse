@@ -12,11 +12,17 @@ namespace video { class IVideoDriver; }
 
 namespace plants {
 
+// Who a body is: a player bends a tree's crown; anything else (a creature, a dropped thing) only what's
+// small, bushes and sprigs. A herd or a horde in a wood bent every crown it passed, each against every one
+// of them, and the springs cost a frame's whole budget (Holdout, sprint 187).
+enum class Who { Player, Other };
+
 // What brushes through plants: a body standing at `feet` (nodes), as wide and tall as it is (nodes).
 struct Body
 {
 	v3f feet;
-	float radius, height;
+	float radius = 0, height = 0;
+	Who who = Who::Other;
 };
 
 /*

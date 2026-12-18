@@ -75,6 +75,7 @@ const modFolder: DocsNavItem = {
         { title: ".terra", icon: "vscode-icons:folder-type-typings", path: "/docs/mods/structure/dot-terra" },
         { title: "assets", icon: "vscode-icons:folder-type-images", path: "/docs/mods/structure/assets" },
         { title: "server", icon: "vscode-icons:folder-type-server", path: "/docs/mods/structure/server" },
+        { title: "view", icon: "vscode-icons:folder-type-view", path: "/docs/mods/structure/view" },
         { title: "client", icon: "vscode-icons:folder-type-client", path: "/docs/mods/structure/client" },
         { title: "mod.config.ts", icon: "vscode-icons:file-type-typescript", path: "/docs/mods/structure/config" },
         { title: "package.json", icon: "vscode-icons:file-type-json", path: "/docs/mods/structure/package" },

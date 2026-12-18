@@ -4,6 +4,8 @@
 // updateShadows and its sky's client events), moved here whole (sprint 126).
 
 #include "src/client/views/game/view/world_view.h"
+#include "src/client/world/objects/content_cao.h"
+#include <unordered_set>
 #include "src/client/app/clientevent.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/client/render/renderingengine.h"
@@ -19,6 +21,7 @@
 #include "src/client/views/game/sky/particles.h"
 #include "src/client/views/game/sky/sky.h"
 #include "src/client/views/planetarium/space/sky.h"
+#include "src/client/views/planetarium/space/plane_sky.h"
 #include "src/client/world/objects/crowns_carried.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/session/client.h"
@@ -61,6 +64,9 @@ WorldView::~WorldView()
 	if (m_space)
 		m_space->remove();
 	m_space.reset();
+	if (m_plane_sky)
+		m_plane_sky->remove();
+	m_plane_sky.reset();
 	if (m_far)
 		m_far->remove();
 	m_far.reset();
@@ -200,7 +206,17 @@ void WorldView::ensurePlanet()
 	// so it draws right after it. The planet comes before the horizon (Server::SendPlanet). On an
 	// atlas world it's the body the player stands on: made again when that's another (kept while
 	// they're in seam, between tiles).
-	if (!m_client.getHorizon() || !m_client.getAtlas())
+	// a plane world (a disc, a cube: sprint 188) has no atlas, so its own sky; dropped if an atlas comes after all
+	if (!m_client.getAtlas()) {
+		if (!m_plane_sky)
+			m_plane_sky = make_irr<planetarium::PlaneSky>(m_engine.get_scene_manager(), &m_shaders);
+		return;
+	}
+	if (m_plane_sky) {
+		m_plane_sky->remove();
+		m_plane_sky.reset();
+	}
+	if (!m_client.getHorizon())
 		return;
 	const v3f feet = m_client.getEnv().getLocalPlayer()->getPosition() / BS;
 	const std::optional<int> on = m_client.getAtlas()->bodyAt(planet::Atlas::moverNode(feet.X, feet.Y, feet.Z));
@@ -238,13 +254,19 @@ void WorldView::step(float dtime, const Frame &frame)
 	ensurePlanet();
 	if (m_space)
 		m_space->update(m_camera, map, m_client.getEnv().getDayCount() + m_client.getEnv().getTimeOfDayF());
-	// the light outdoors, the planet's sky's (in a seam, with no grid, the last stands)
+	if (m_plane_sky)
+		m_plane_sky->update(m_camera, m_client.getEnv().getTimeOfDayF());
+	// the light outdoors, the planet's sky's or the plane's (in a seam, with no grid, the last stands)
 	if (m_space && m_space->daylight())
 		m_daylight.set(*m_space->daylight());
+	else if (m_plane_sky && m_plane_sky->daylight())
+		m_daylight.set(*m_plane_sky->daylight());
 	m_daylight.ground(m_bounce.update(map, m_camera.getPosition() / BS, dtime));
 	// Terraverse: land fades into the air's own horizon
 	if (m_space)
 		m_sky->setFogColor(m_space->fog().value_or(video::SColor(0, 0, 0, 0))); // (no alpha: the sky's own)
+	else if (m_plane_sky)
+		m_sky->setFogColor(m_plane_sky->fog().value_or(video::SColor(0, 0, 0, 0)));
 	// Terraverse: liquid lying in the world (sprint 81), drawn on its own
 	if (!m_liquids) {
 		m_liquids = make_irr<liquids::Layer>(liquids::Layer::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*ndef*/ m_client.ndef(), /*shaders*/ &m_shaders,
@@ -255,6 +277,7 @@ void WorldView::step(float dtime, const Frame &frame)
 	}
 	// what pushes water aside (sprint 82) and brushes plants (sprint 130): the player and the objects near
 	std::vector<liquids::Mover> movers;
+	std::unordered_set<u32> players{ 0 }; // which of them are players: they bend trees, the rest only what's small
 	{
 		movers.push_back({ 0, player->getPosition() / BS, 0.35f, 1.7f });
 		std::vector<DistanceSortedActiveObject> near;
@@ -264,6 +287,8 @@ void WorldView::step(float dtime, const Frame &frame)
 			if (o.obj->isLocalPlayer() || !o.obj->getSelectionBox(&box))
 				continue;
 			const v3f at = o.obj->getPosition() / BS;
+			if (const GenericCAO *cao = dynamic_cast<GenericCAO *>(o.obj); cao && cao->isPlayer())
+				players.insert(u32(o.obj->getId()) + 1);
 			movers.push_back({ u32(o.obj->getId()) + 1, at + v3f(0, box.MinEdge.Y / BS, 0),
 					std::max(box.getExtent().X, box.getExtent().Z) / (2 * BS), box.getExtent().Y / BS });
 		}
@@ -290,7 +315,8 @@ void WorldView::step(float dtime, const Frame &frame)
 	if (m_plants) {
 		std::vector<plants::Body> bodies;
 		for (const liquids::Mover &m : movers)
-			bodies.push_back({ m.feet, m.radius, m.height });
+			bodies.push_back({ .feet = m.feet, .radius = m.radius, .height = m.height,
+					.who = players.count(m.id) ? plants::Who::Player : plants::Who::Other });
 		m_plants->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, m_draw.wanted_range, bodies,
 				objects::crownsCarried(m_client.getEnv(), player->getPosition(), m_draw.wanted_range * BS), dtime);
 		// a bush's middle pushes the player out, a share of the way a frame (the first body's the player)
@@ -431,7 +457,8 @@ void WorldView::updateShadows()
 	shadow->setShadowTint(lighting.shadow_tint);
 	const float offset_constant = 10000.0f;
 	v3f light;
-	if (const std::optional<planetarium::Sky::Light> real = m_space ? m_space->light() : std::nullopt) {
+	const std::optional<planetarium::Sky::Light> real = m_space ? m_space->light() : m_plane_sky ? m_plane_sky->light() : std::nullopt;
+	if (real) {
 		// Terraverse: the stock sun's hidden on a planet; the real star casts them
 		shadow->setShadowIntensity(real->strength);
 		light = real->way;

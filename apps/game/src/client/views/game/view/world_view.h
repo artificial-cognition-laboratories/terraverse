@@ -25,7 +25,7 @@ namespace far { class View; }
 namespace liquids { class Layer; }
 namespace plants { class View; }
 namespace sward { class View; }
-namespace planetarium { class Sky; }
+namespace planetarium { class Sky; class PlaneSky; }
 namespace shell { class Inspectors; }
 
 /*
@@ -116,6 +116,7 @@ private:
 	irr_ptr<Sky> m_sky;
 	GroundBounce m_bounce; // the ground's colour, lighting what stands on it from below (sprint 161)
 	irr_ptr<planetarium::Sky> m_space; // the system round the planet, behind the far view
+	irr_ptr<planetarium::PlaneSky> m_plane_sky; // or a plane world's sky, with no atlas (sprint 188)
 	irr_ptr<far::View> m_far;          // the horizon, on a terra world
 	irr_ptr<liquids::Layer> m_liquids; // liquid in the world's open space (sprint 81)
 	irr_ptr<plants::View> m_plants;    // trees' crowns, drawn on their own (sprint 130)

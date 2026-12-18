@@ -268,8 +268,8 @@ std::vector<std::string> terraBodyIds(Server *server)
 
 void terraStepPlanet(Server *server, float dtime)
 {
-	if (!server->atlas())
-		return;
+	// (placing someone is any world's; only a planet has seams to be taken off)
+	const bool planet = server->atlas() != nullptr;
 	ServerTerra &t = server->terra();
 	ServerMap &map = server->getEnv().getServerMap();
 	EmergeManager *emerge = server->getEmergeManager();
@@ -282,7 +282,8 @@ void terraStepPlanet(Server *server, float dtime)
 		here.insert(name);
 		auto it = t.travelling.find(name);
 		if (it == t.travelling.end()) {
-			terraOffSeam(server, sao, "was");
+			if (planet)
+				terraOffSeam(server, sao, "was");
 			continue;
 		}
 		ServerTerra::Travel &travel = it->second;

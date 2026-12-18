@@ -6,6 +6,7 @@ import InventoryScreen from "./game/inventory/InventoryScreen.vue"
 import PauseScreen from "./game/PauseScreen.vue"
 import MapScreen from "./game/map/MapScreen.vue"
 import PaletteScreen from "./game/palette/PaletteScreen.vue"
+import PanelScreen from "./game/mods/PanelScreen.vue"
 import DeathScreen from "./game/DeathScreen.vue"
 import DigScreen from "./game/dig/DigScreen.vue"
 import { useStore } from "./game/store.ts"
@@ -31,8 +32,25 @@ const libraryOpen = ref<LibraryOpen | null>(null)
 watch(() => store.screen, (screen) => { if (screen !== "library") libraryOpen.value = null })
 // dead, the death screen is up (its Respawn needs the cursor); whatever else was open, and again if it's closed
 watch(() => [store.ui.death, store.screen] as const, ([death, screen]) => {
+    // (in a world only: the screens are its; in the menu nothing answers them)
+    if (store.mode !== "game") return
     if (death && screen !== "death") void bridge.send("screen.open", { name: "death" })
     if (!death && screen === "death") void bridge.send("screen.close", {})
+})
+// a mod's panel open (sprint 187): the panel screen is up for the cursor, death first. Esc closes the screen,
+// and so the top panel with it; the next one, if any, has it again
+watch(() => [store.ui.mod_panels ?? [], store.screen, store.ui.death] as const, ([panels, screen, death], before) => {
+    if (death || store.mode !== "game") return
+    const top = panels[panels.length - 1]
+    if (top && screen === null) {
+        const [was, wasScreen] = before ?? [[], null]
+        if (wasScreen === "panel" && was.length === panels.length) {
+            void bridge.send("ui.send", { name: "panel.close", payload: { mod: top.mod, id: top.id } })
+            return
+        }
+        void bridge.send("screen.open", { name: "panel" })
+    }
+    if (!top && screen === "panel") void bridge.send("screen.close", {})
 })
 function openLibrary(to: LibraryOpen) {
     libraryOpen.value = to
@@ -52,6 +70,7 @@ function openLibrary(to: LibraryOpen) {
         <PaletteScreen v-else-if="store.screen === 'palette'" />
         <DigScreen v-else-if="store.screen === 'dig'" />
         <DeathScreen v-else-if="store.screen === 'death'" />
+        <PanelScreen v-else-if="store.screen === 'panel'" />
         <div v-else-if="store.screen === 'wiki'" class="whole"><WikiScreen place="game" @close="bridge.send('screen.close', {})" /></div>
         <!-- over the world, frosted as the menu's scene is; the search waits to be clicked, so L closes it again -->
         <div v-else-if="store.screen === 'library'" class="whole"><Library :autofocus="false" :open="libraryOpen" @close="bridge.send('screen.close', {})" /></div>

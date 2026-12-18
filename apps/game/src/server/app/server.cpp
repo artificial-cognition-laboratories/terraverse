@@ -28,6 +28,7 @@
 #include "src/shared/game/environment/environment.h"
 #include "src/server/game/species/world_species.h"
 #include "src/shared/platform/system/filesys.h"
+#include "src/server/app/mods/rules.h"
 #include "src/shared/base/gameparams.h"
 #include "src/shared/platform/system/gettext.h"
 #include "library/platform/base/irr_v2d.h"
@@ -640,8 +641,16 @@ void Server::init()
 			m_server_folder = game;
 	}
 	stages.next("Server: TypeScript mods");
-	if (!m_server_folder.empty())
+	const rules::Rules rules = m_server_folder.empty() ? rules::Rules{} : rules::read(m_server_folder);
+	if (!m_server_folder.empty()) {
+		// the server's rules over the world's own (sprint 187): read where creative and damage
+		// are, the settings, until they're a noun of their own
+		if (rules.damage)
+			g_settings->setBool("enable_damage", *rules.damage);
+		if (rules.creative)
+			g_settings->setBool("creative_mode", *rules.creative);
 		startSidecar();
+	}
 	// the world's plant species (sprint 176): what its mods declared, in the slots the world keeps
 	stages.next("Server: plant species");
 	try {
@@ -690,6 +699,11 @@ void Server::init()
 	m_env = new ServerEnvironment(std::move(startup_server_map),
 		this, m_metrics_backend.get());
 	m_env->init();
+	// the sky held where the server's rules say (a game's mood: Holdout's evening), over the world's own clock
+	if (rules.hour) {
+		setTimeSpeed(0.f);
+		setTimeOfDay((u32)std::lround(*rules.hour * 1000) % 24000);
+	}
 	// what pulls on things: the planet's, or the home card's straight down (sprint 59)
 	if (m_atlas) {
 		std::vector<terragen::Planet> planets;
@@ -736,6 +750,7 @@ void Server::init()
 				/* generator */ terra ? Maker::settingsOf(*m_emerge->mgparams) : "",
 				/* share */ NaturalSends::shareOf(world.exists("tf_client_generate") ? world.get("tf_client_generate") : "remote") });
 	}
+	m_terra->edge = edge::Edge::forWorld(*this, *m_emerge->mgparams); // a disc's or a cube's void below (sprint 188)
 	// every terra world is a planet; one made before planets were is refused,
 	// not played flat
 	if (m_emerge->mgparams->mgtype == MAPGEN_TERRA && !m_atlas)
@@ -970,6 +985,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		{ TF_ZONE("Server: weather"); terraStepWeather(this, dtime); }
 		{ TF_ZONE("Server: players"); terraStepPlayers(this, dtime); }
 		if (m_terra->creatures) { TF_ZONE("Server: creatures"); m_terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
+		if (m_terra->edge) { TF_ZONE("Server: edge"); m_terra->edge->step(); } // fallen off a disc or a cube (sprint 188)
 		if (m_terra->arms) { TF_ZONE("Server: arms"); m_terra->arms->guns.step(); } // reloads done, ammunition shown (sprint 154)
 		if (m_terra->magic) { TF_ZONE("Server: magic"); m_terra->magic->step(dtime); } // bolts flying (sprint 184)
 		if (m_terra->auras) { TF_ZONE("Server: auras"); m_terra->auras->step(); } // what's held, worn (sprint 184)
@@ -3123,6 +3139,8 @@ bool Server::addMediaFile(const std::string &filename,
 		".tr", ".po", ".mo",
 		// Fonts
 		".ttf", ".woff",
+		// Terraverse: mods' views, bundled (sprint 187)
+		".js", ".css",
 		nullptr
 	};
 	if (removeStringEnd(filename, supported_ext).empty()) {
@@ -3678,6 +3696,7 @@ void Server::DeleteClient(session_t peer_id, ClientDeletionReason reason)
 			if (m_sidecar)
 				m_modapi->outbox.left(player_name);
 				m_modapi->ui.left(player_name);
+				m_modapi->panels.left(player_name);
 			m_access->left(player_name); // grants last while they're here
 
 			playersao->disconnected();

@@ -176,6 +176,13 @@ const events = {
         kind: "playerHurt", player: field.string(v, 0, "playerHurt"), hp: field.number(v, 1, "playerHurt"), damage: field.number(v, 2, "playerHurt"),
         by: field.who(v, 3, "playerHurt"), body: field.number(v, 4, "playerHurt"), part: field.part(v, 5, "playerHurt"),
     }) as const,
+    panelEvent: (v: readonly unknown[]) => ({
+        kind: "panelEvent", player: field.string(v, 0, "panelEvent"), mod: field.string(v, 1, "panelEvent"), id: field.string(v, 2, "panelEvent"),
+        name: field.string(v, 3, "panelEvent"), args: field.string(v, 4, "panelEvent"),
+    }) as const,
+    panelClosed: (v: readonly unknown[]) => ({
+        kind: "panelClosed", player: field.string(v, 0, "panelClosed"), mod: field.string(v, 1, "panelClosed"), id: field.string(v, 2, "panelClosed"),
+    }) as const,
     promptUsed: (v: readonly unknown[]) => ({ kind: "promptUsed", id: field.number(v, 0, "promptUsed"), player: field.string(v, 1, "promptUsed") }) as const,
     playerDied: (v: readonly unknown[]) => ({
         kind: "playerDied", player: field.string(v, 0, "playerDied"), by: field.who(v, 1, "playerDied"), body: field.number(v, 2, "playerDied"),

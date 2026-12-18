@@ -118,6 +118,9 @@ std::unique_ptr<Cuts> Cuts::boot(Server *server, const Json::Value &table, const
 void Cuts::tell(Server *server, RemotePlayer *player) const
 {
 	Json::Value v;
+	// always there, if empty: a world with no cutting tools (Holdout) still sends the shape the page reads
+	v["tools"] = Json::Value(Json::objectValue);
+	v["members"] = Json::Value(Json::objectValue);
 	// (by item, every tool of each form: what the client knows a held thing by)
 	for (const auto &[form, groups] : m_tools)
 		for (const std::string &item : m_tool_forms.items(*server->idef(), form))

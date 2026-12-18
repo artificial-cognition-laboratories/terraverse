@@ -120,6 +120,13 @@ watch([overlay, image, selected, () => overlay.value === "temperature" ? date.va
 // engine rounds a place to one (src/mapgen/terra_column.cpp: equirect)
 watch(() => store.picked, (pick) => {
     if (!pick || !playable.value) return
+    // a disc or a cube of the planet's land: where it's cut from
+    const plane = props.draft.config.plane
+    if (plane) {
+        plane.latitude = pick.latitude
+        plane.longitude = pick.longitude
+        return
+    }
     const size = props.draft.config.size, half = size / 2
     let x = Math.round(pick.longitude / (2 * Math.PI) * size)
     x -= Math.floor((x + half) / size) * size
@@ -128,6 +135,8 @@ watch(() => store.picked, (pick) => {
 })
 // the menu holds still: the date is the draft's, and the clock never runs here
 onBeforeUnmount(() => planet.time({ running: false }))
+// a place's latitude or longitude, as a map writes it
+const degrees = (radians: number, plus: string, minus: string) => `${Math.abs(radians * 180 / Math.PI).toFixed(1)}°${radians >= 0 ? plus : minus}`
 const seams = ref(false)
 watch(seams, (shown) => planet.seams(shown))
 // a double click on a body flew there: it's the one selected now
@@ -164,7 +173,10 @@ const kindNote = computed(() => chosenCard.value ? `${chosenCard.value.kind} · 
         </div>
 
         <div class="foot">
-            <p v-if="playable" class="spawn">
+            <p v-if="playable && draft.config.plane" class="spawn">
+                <span>Land from</span><strong>{{ draft.config.plane.land === 'noise' ? 'noise · not the planet' : `${degrees(draft.config.plane.latitude, 'N', 'S')} ${degrees(draft.config.plane.longitude, 'E', 'W')} · click the planet` }}</strong>
+            </p>
+            <p v-else-if="playable" class="spawn">
                 <span>Spawn</span><strong>{{ draft.spawn ? `${draft.spawn.x}, ${draft.spawn.z}` : 'random land · click the planet' }}</strong>
                 <button v-if="draft.spawn" @click="draft.spawn = null">reset</button>
             </p>

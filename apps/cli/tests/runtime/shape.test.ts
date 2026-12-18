@@ -12,7 +12,7 @@ import { Shapes } from "../../src/runtime/api/shape"
 
 function setup() {
     const root = mkdtempSync(`${tmpdir()}/terra-shape-`)
-    const mod: ManifestMod = { name: "@t/tools", prefix: "tools", version: "1.0.0", root: root, server: null, settings: {} }
+    const mod: ManifestMod = { name: "@t/tools", prefix: "tools", version: "1.0.0", root: root, server: null, settings: {}, view: null }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
     const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [] })

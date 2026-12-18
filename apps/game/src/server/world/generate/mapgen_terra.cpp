@@ -137,6 +137,14 @@ MapgenTerra::BodyLand &MapgenTerra::landAt(s16 x, s16 z) const
 	return bodyLand(m_atlas.bodyAt({ x, 0, z }).value_or(planet::Atlas::HOME));
 }
 
+terra::Column MapgenTerra::columnAt(s16 x, s16 z) const
+{
+	// the surface shell's column (its storage y is its layer)
+	const terra::Columns &columns = landAt(x, z).columns;
+	const std::optional<terragen::Place> place = m_atlas.place({ x, 0, z });
+	return place ? columns.atPlace(*place) : columns.nothing(); // seam: the generator fills nodes by their own place
+}
+
 bool MapgenTerra::groundAt(s16 x, s16 z, terragen::Ground &ground) const
 {
 	const std::optional<terragen::Place> at = m_atlas.place({ x, 0, z });
@@ -254,7 +262,7 @@ std::optional<terra::Planting::Land> MapgenTerra::plantingLand(s16 x, s16 z, boo
 	if (own)
 		return terra::Planting::Land{ land.world, land.forest, m_column.at((z - node_min.Z) * csize.X + (x - node_min.X)), spot->x, spot->z };
 	const terra::Column *read = land.reader.column({ x, 0, z });
-	return terra::Planting::Land{ land.world, land.forest, read ? *read : land.columns.at(x, z), spot->x, spot->z };
+	return terra::Planting::Land{ land.world, land.forest, read ? *read : columnAt(x, z), spot->x, spot->z };
 }
 
 MapgenTerra::SurfaceCover MapgenTerra::surfaceCover(size_t index) const
@@ -280,7 +288,7 @@ s16 MapgenTerra::generateTerrain()
 			// through the reader: the nodes below ask it for this same column
 			BodyLand &land = landAt(x, z);
 			const terra::Column *read = land.reader.column({ x, 0, z });
-			const terra::Column &c = m_column[index] = read ? *read : land.columns.at(x, z);
+			const terra::Column &c = m_column[index] = read ? *read : columnAt(x, z);
 			u32 vi = vm->m_area.index(x, node_min.Y - 1, z);
 			for (s16 y = node_min.Y - 1; y <= node_max.Y + 1; y++) {
 				if (vm->m_data[vi].getContent() == CONTENT_IGNORE) {

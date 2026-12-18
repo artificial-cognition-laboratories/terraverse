@@ -16,6 +16,7 @@
 #include "src/server/game/magic/magic.h"
 #include "src/server/game/field/field.h"
 #include "src/server/game/forms/forms.h"
+#include "src/server/world/run/edge/edge.h"
 #include "library/universe/matter/matter/matter.h"
 #include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
@@ -52,6 +53,7 @@ struct ServerTerra
 	std::unique_ptr<field::Field> field; // the quarter grid's plants, broken and sown (sprint 171)
 	std::unique_ptr<breaking::Hits> hits; // what strikes take, told to who's near (sprint 155): before what strikes
 	std::unique_ptr<fell::Fell> fell; // chopping trees down (sprint 152): after cuts, whose logs it lays
+	std::unique_ptr<edge::Edge> edge; // a disc's or a cube's void, who falls into it (sprint 188): none on a planet
 	std::unique_ptr<arms::Arms> arms; // guns, grenades, charges (sprint 154): booted once the mods have declared theirs
 	std::unique_ptr<effects_played::Played> effects; // the mods' effects, played to players near (sprint 183)
 	std::unique_ptr<effects_played::Auras> auras;    // items' effects worn while held (sprint 184)

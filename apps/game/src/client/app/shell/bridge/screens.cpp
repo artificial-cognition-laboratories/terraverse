@@ -45,6 +45,8 @@ static const ScreenKind SCREENS[] = {
 	{ "dig", false, "keymap_focus", "dig" },
 	// dead (sprint 186): opened by the page while the server says so, for its Respawn
 	{ "death", false, nullptr, nullptr },
+	// a mod's panel (sprint 187): opened by the page while the server has one open for them; Esc closes the top one
+	{ "panel", false, nullptr, nullptr },
 };
 
 static const ScreenKind &find(const std::string &name)

@@ -113,7 +113,7 @@ private:
 		terra::AtlasLand::Reader reader;
 		BodyLand(const terragen::WorldCode &code, const flora::Table &species, const terra::Blocks &blocks, s16 water_level,
 				const planet::Atlas &atlas, int body) :
-			shared(terragen::worldFor(code)), world(*shared), forest(world.code().seed_hash, species), columns(world, blocks, water_level, atlas, body), land(columns, atlas), reader(land)
+			shared(terragen::worldFor(code)), world(*shared), forest(world.code().seed_hash, species), columns(world, blocks, water_level, body), land(columns, atlas), reader(land)
 		{
 		}
 	};
@@ -125,6 +125,8 @@ private:
 	BodyLand &bodyLand(int body) const;
 	// The land a storage column is of: its body's (seam's is seam in any)
 	BodyLand &landAt(s16 x, s16 z) const;
+	// A storage column's column: the one at its place on its body (nothing for seam).
+	terra::Column columnAt(s16 x, s16 z) const;
 	Biome *m_biomes[(int)terragen::Biome::Count];
 
 	// per column of the current chunk (z outer, x inner)

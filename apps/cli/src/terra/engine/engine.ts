@@ -181,7 +181,7 @@ function universe(e: EngineUniverse): string[] {
     if ("code" in e) return ["--world-code", e.code]
     if ("saved" in e) return ["--world", e.saved.path, ...(e.server ? ["--server-folder", e.server.root] : [])]
     if ("resumed" in e) return ["--world", e.resumed.path, ...(e.resumed.server ? ["--server-folder", e.resumed.server] : [])]
-    return ["--world", e.world, "--world-code", e.server.config.system, "--server-folder", e.server.root]
+    return ["--world", e.world, "--world-code", e.server.config.code, "--server-folder", e.server.root]
 }
 
 /** A server's running/ record: what the game lists it as. */
