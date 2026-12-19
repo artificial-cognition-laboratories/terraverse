@@ -176,6 +176,10 @@ interface PlayerUi {
 
     // A line over the game for a few seconds.
     toast(text: string, opts?: { seconds?: number }): void
+
+    // Your game's own music, round and round in place of the game's playlist: one of your tracks
+    // (assets/music/<name>.mp3 or .ogg, as "<prefix>:<name>"). null gives the playlist back.
+    music(track: string | null): void
 }
 
 type Anchor = "top-left" | "top" | "top-right" | "left" | "right"
@@ -225,3 +229,26 @@ mods' pieces never overlap.
 Your own pieces run in sandboxed frames of their own, and the game decides where they sit:
 see [view/](/docs/mods/structure/view#each-piece-in-its-own-frame). To ask a player to hold a
 key at a place ("Hold F: open door, 750"), use a [prompt](/docs/mods/api/game/worlds#prompts).
+
+### Keys
+
+A game can take one of the game's own keys for what it does: the wiki's (G) a shop, the library's a
+loadout. Pressed, your handler hears it instead of the screen opening. Players keep their own bindings;
+you take the key, not the letter.
+
+```ts
+interface Keys {
+    take(key: "wiki" | "library", opts: { label: string }, fn: (player: Player) => unknown): Disposer
+}
+```
+
+```ts check
+// Holdout: G opens the wall's shop wherever you are
+game.keys.take("wiki", { label: "Shop" }, player => {
+    if (player.hp === 0) throw new Refused("Not while you're down.")
+    player.ui.toast("The wall's open") // (Holdout opens its shop panel here: player.ui.open)
+})
+```
+
+One mod a key: a second mod taking it is refused. Take keys at load; throwing `Refused` in the
+handler tells the player why.

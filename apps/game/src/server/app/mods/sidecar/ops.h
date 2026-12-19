@@ -5,7 +5,7 @@
 
 namespace sidecar {
 
-constexpr u32 PROTOCOL = 18;
+constexpr u32 PROTOCOL = 22;
 constexpr int EXIT_RESTART = 75;
 
 enum class Op : u8 {
@@ -63,6 +63,8 @@ enum class Call : u16 {
 	UiToast = 702,
 	UiPanel = 703,
 	UiPanelClose = 704,
+	UiMusic = 706,
+	UiKey = 705,
 	PromptSet = 710,
 	PromptRemove = 711,
 	StoreGet = 500,
@@ -98,6 +100,7 @@ enum class Event : u8 {
 	PromptUsed = 11,
 	PanelEvent = 12,
 	PanelClosed = 13,
+	KeyPressed = 14,
 };
 
 enum class Level : u8 {

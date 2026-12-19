@@ -70,6 +70,19 @@ sidecar::Entries Ui::calls()
 			m_server.setUi(p, "toast", written(v));
 			return answers::none();
 		} },
+		// [player, file, title]: the track their game plays in place of the playlist (a mod's, as media); "" none
+		{ Call::UiMusic, [this](const Args &a) {
+			RemotePlayer *p = m_server.getEnv().getPlayer(a.string(0));
+			if (!p)
+				return answers::none();
+			Json::Value v;
+			if (!a.string(1).empty()) {
+				v["file"] = a.string(1);
+				v["title"] = a.string(2).substr(0, TOAST_MOST);
+			}
+			m_server.setUi(p, "music", written(v));
+			return answers::none();
+		} },
 	};
 }
 

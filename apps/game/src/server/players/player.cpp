@@ -327,6 +327,9 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 	// a mod's panel, asking or closed (sprint 187): its mod's to answer
 	if (modapi::ModApi *mods = server->modapi(); mods && mods->panels.heard(player->getName(), name, payload))
 		return true;
+	// a key a mod took (sprint 187)
+	if (modapi::ModApi *mods = server->modapi(); mods && mods->keys.heard(player->getName(), name, payload))
+		return true;
 	if (name == "creative.take" || name == "creative.clear") {
 		// the catalogue is only a view: the world's mode and the item's definition decide
 		if (!creative(player) || !payload.isObject() || !payload["slot"].isInt())

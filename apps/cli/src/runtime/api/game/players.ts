@@ -49,7 +49,7 @@ export type PlayerEvents = {
 }
 
 /** Players — who's in the game: the `game.players` global, kept by each window's joins and leaves. */
-export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: WorldsT; wants: WantsT; running: RunningT; pieces: Pieces; panels: PanelsT }) {
+export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: WorldsT; wants: WantsT; running: RunningT; pieces: Pieces; panels: PanelsT; track: (name: unknown) => string }) {
     const present = new Map<string, PlayerHandle>()
     const joins = opts.handlers.set<[Player]>()
     const leaves = opts.handlers.set<[Player]>()
@@ -108,11 +108,11 @@ export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: 
             seeded = true
             const names = opts.channel.ask(Call["players.list"])
             if (!Array.isArray(names)) throw err("PROTOCOL", { detail: "players.list didn't answer a list" })
-            for (const name of names) present.set(String(name), PlayerOf({ name: String(name), channel: opts.channel, worlds: opts.worlds, running: opts.running, pieces: opts.pieces, panels: opts.panels }))
+            for (const name of names) present.set(String(name), PlayerOf({ name: String(name), channel: opts.channel, worlds: opts.worlds, running: opts.running, pieces: opts.pieces, panels: opts.panels, track: opts.track }))
         }
         for (const happening of step.happened) {
             if (happening.kind === "join") {
-                const handle = present.get(happening.player) ?? PlayerOf({ name: happening.player, channel: opts.channel, worlds: opts.worlds, running: opts.running, pieces: opts.pieces, panels: opts.panels })
+                const handle = present.get(happening.player) ?? PlayerOf({ name: happening.player, channel: opts.channel, worlds: opts.worlds, running: opts.running, pieces: opts.pieces, panels: opts.panels, track: opts.track })
                 present.set(happening.player, handle)
                 joins.run(handle.player)
             } else if (happening.kind === "leave") {
@@ -149,14 +149,14 @@ export type PlayersT = ReturnType<typeof Players>
 type PlayerHandle = ReturnType<typeof PlayerOf>
 
 /** One player, as mods hold them: still there to read after they've left, and saying so. */
-function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT; running: RunningT; pieces: Pieces; panels: PanelsT }) {
+function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT; running: RunningT; pieces: Pieces; panels: PanelsT; track: (name: unknown) => string }) {
     let connected = true
 
     function here(): void {
         if (!connected) throw err("PLAYER_GONE", { detail: `${opts.name} has left` })
     }
 
-    const ui = PlayerUi({ name: opts.name, channel: opts.channel, running: opts.running, pieces: opts.pieces, panels: opts.panels, here: here })
+    const ui = PlayerUi({ name: opts.name, channel: opts.channel, running: opts.running, pieces: opts.pieces, panels: opts.panels, track: opts.track, here: here })
 
     const player: Player = Object.freeze({
         name: opts.name,

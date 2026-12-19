@@ -232,6 +232,7 @@ bool Game::startup(volatile std::sig_atomic_t *kill,
 	m_digging = std::make_unique<dig::Digging>(dig::Digging::Opts{ client, m_shell_session->ui() });
 	m_field = std::make_unique<field::Hands>(field::Hands::Opts{ client });
 	m_modes = std::make_unique<tools::Modes>(tools::Modes::Opts{ client, m_shell_session->ui() });
+	m_taken = std::make_unique<keys::Taken>(keys::Taken::Opts{ .client = client, .ui = m_shell_session->ui() });
 	m_firing = std::make_unique<arms::Firing>(arms::Firing::Opts{ client, m_shell_session->ui() });
 	m_casting = std::make_unique<magic::Casting>(magic::Casting::Opts{ .client = client, .ui = m_shell_session->ui() });
 	// the Planetarium, while shown, takes the mouse where the page doesn't;
@@ -1402,9 +1403,11 @@ void Game::processKeyInput()
 		m_shell_session->screens().open("inventory");
 #if USE_SHELL
 	} else if (wasKeyDown(KeyType::WIKI)) {
-		m_shell_session->screens().open("wiki");
+		if (!m_taken->pressed("wiki")) // (a mod's, where it took it)
+			m_shell_session->screens().open("wiki");
 	} else if (wasKeyDown(KeyType::LIBRARY)) {
-		m_shell_session->screens().open("library");
+		if (!m_taken->pressed("library"))
+			m_shell_session->screens().open("library");
 #endif
 	} else if (wasKeyDown(KeyType::PLANETARIUM)) {
 		openPlanetarium();

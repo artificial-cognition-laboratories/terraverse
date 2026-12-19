@@ -14,7 +14,7 @@ const float SUN = 0.85;   // the star's, on a face square to it
 const float SKY = 0.8;    // the sky's, on a face looking straight up
 const float BOUNCE = 1.0; // how much of what the ground sends back up reaches what faces it (its albedo's, groundAlbedo)
 const vec3 NIGHT = vec3(0.010, 0.012, 0.020); // starlight and airglow: a moonless night isn't black
-const vec3 ARTIFICIAL = vec3(1.04);           // a lamp's light (the old shaders')
+const vec3 ARTIFICIAL = vec3(1.04, 0.80, 0.56); // a flame's light, as the eye takes it at night (~2400 K, adapted); a held torch's effect light matches it (sprint 189)
 // The eye's adaptation, done on the light rather than the screen (auto exposure keys on a bright sky at dusk and
 // leaves the land black): the outdoor light's level against noon's, lifted by its square root, so a dusk at a
 // quarter of noon reads at half, never more than ADAPT. Lamps aren't adapted: a torch at dusk still stands out.

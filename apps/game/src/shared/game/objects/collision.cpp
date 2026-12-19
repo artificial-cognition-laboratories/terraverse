@@ -587,7 +587,10 @@ CollisionMoveResult collisionMoveSimple(Environment *env, IGameDef *gamedef,
 	// Collision detection
 	for (int loopcount = 0;; loopcount++) {
 		if (loopcount >= 100) {
-			warningstream << "collisionMoveSimple: Loop count exceeded, aborting to avoid infinite loop" << std::endl;
+			// Terraverse: which, and where, so one stuck can be found (sprint 189)
+			warningstream << "collisionMoveSimple: Loop count exceeded, aborting to avoid infinite loop: object " <<
+					(self ? std::to_string(self->getId()) + " of type " + std::to_string((int)self->getType()) : std::string("none")) <<
+					" at " << (*pos_f / BS) << " going " << (*speed_f / BS) << std::endl;
 			g_collision_problems_encountered = true;
 			break;
 		}

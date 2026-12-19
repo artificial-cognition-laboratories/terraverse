@@ -3,6 +3,8 @@ import type { ManifestMod } from "../../../terra"
 import type { RunningT } from "../../running"
 import { checks } from "../checks"
 import { arms, type ChargeRow } from "./arms"
+import { box, type BoxRow } from "./box"
+import { spells } from "./spells"
 import type { MediaT } from "./media"
 
 /** One block as the engine is sent it. */
@@ -15,6 +17,16 @@ export type BlockRow = {
     readonly share: number
     /** What it goes off with when it's set off (sprint 154); null for a block that doesn't. */
     readonly charge: ChargeRow | null
+    /** 0–14: how bright it shines (sprint 189); 0 for none. */
+    readonly light: number
+    /** Its shape when it isn't a whole cube: a torch's stick; null for a cube. */
+    readonly box: BoxRow | null
+    /** Whether bodies stand on it and bump into it, as against walking through it. */
+    readonly solid: boolean
+    /** A media name shown in the inventory and held, for a block that doesn't read as a cube; null to draw it from its faces. */
+    readonly icon: string | null
+    /** An effect worn while it's held (sprint 189): a torch's flame, and its light; null for none. */
+    readonly aura: string | null
 }
 
 type BlocksOpts = {
@@ -57,7 +69,17 @@ export function Blocks(opts: BlocksOpts) {
         if (Reflect.get(def, "on") !== undefined) checks.unwired("a block's handlers (on)")
         const description: unknown = Reflect.get(def, "description") ?? describe(name)
         if (typeof description !== "string" || description === "") throw err("ARGUMENT_INVALID", { detail: `${name}: description is what players see it called` })
-        return { name: name, description: description, tiles: tiles(mod, texture), matter: matter, share: share, charge: arms.charge(name, def) }
+        const solid: unknown = Reflect.get(def, "solid") ?? true
+        if (typeof solid !== "boolean") throw err("ARGUMENT_INVALID", { detail: `${name}: solid is true or false` })
+        const icon: unknown = Reflect.get(def, "icon")
+        return {
+            name: name, description: description, tiles: tiles(mod, texture), matter: matter, share: share, charge: arms.charge(name, def),
+            light: box.light(name, Reflect.get(def, "light")),
+            box: box.of(name, Reflect.get(def, "box")),
+            solid: solid,
+            icon: icon === undefined ? null : opts.media.texture(mod, icon),
+            aura: spells.aura(name, def),
+        }
     }
 
     function tiles(mod: ManifestMod, texture: unknown): string[] {

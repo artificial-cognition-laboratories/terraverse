@@ -12,7 +12,7 @@ import { Refused } from "./refused"
 export function Api(opts: { channel: ChannelT; running: RunningT; mods: readonly ManifestMod[]; art: ArtSource }) {
     const handlers = Handlers({ running: opts.running })
     const content = Content({ running: opts.running, channel: opts.channel, art: opts.art, mods: opts.mods })
-    const game = Game({ mods: opts.mods.map(m => m.name), channel: opts.channel, running: opts.running, handlers: handlers, sound: content.sound, substance: content.substance, pieces: piecesOf(opts.mods) })
+    const game = Game({ mods: opts.mods.map(m => m.name), channel: opts.channel, running: opts.running, handlers: handlers, sound: content.sound, track: content.track, substance: content.substance, pieces: piecesOf(opts.mods) })
     const mod = ModApi({ mods: opts.mods, channel: opts.channel })
 
     const globals = { content: content.api, shape: content.shape, art: content.art, game: game.api, Refused: Refused }

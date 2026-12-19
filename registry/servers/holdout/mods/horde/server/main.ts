@@ -7,6 +7,7 @@
 import { Admin } from "./features/admin"
 import { Boards } from "./features/boards"
 import { Joining } from "./features/joining"
+import { Music } from "./features/music"
 import { Scoring } from "./features/scoring"
 import { Store } from "./features/store"
 import { Match } from "./match"
@@ -26,3 +27,4 @@ Boards({ match: match, points: points })
 Store({ match: match, points: points, wall: wall })
 Joining({ match: match, scoring: scoring })
 Admin({ match: match, wall: wall })
+Music()

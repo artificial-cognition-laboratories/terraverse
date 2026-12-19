@@ -31,6 +31,7 @@ check() { if waitfor "$2" "$3"; then echo "  ok    $1"; else echo "  FAIL  $1"; 
 check "the game's mods load, with nothing wild"          "mods: [0-9]+ blocks and [0-9]+ items from .*servers/holdout" 30
 check "a match begins: the yard built"                   "\[@terraverse/horde\] a match begins" 60
 if grep -q "views: horde--view.js kept for the page" "$work/body.txt"; then echo "  ok    the body was sent horde's view, as media"; else echo "  FAIL  the body was sent horde's view, as media"; failed=1; fi
+if grep -q "views: horde--music--shredder.mp3 kept for the page" "$work/body.txt"; then echo "  ok    and its music, kept for the page"; else echo "  FAIL  and its music, kept for the page"; failed=1; fi
 check "round 1 comes"                                    "\[@terraverse/horde\] round 1: 6 coming" 20
 sleep 10 # (a few of them in)
 say "/horde cull"
@@ -41,6 +42,12 @@ check "the wall's panel opens for the body"              "\[@terraverse/horde\] 
 printf '{"t":"ui","name":"panel.event","payload":{"mod":"@terraverse/horde","id":"1","name":"buy","args":["shells"]}}\n' >&3
 check "the panel's ask reaches its mod"                  "\[@terraverse/horde\] body asks the wall for shells" 10
 printf '{"t":"ui","name":"panel.close","payload":{"mod":"@terraverse/horde","id":"1"}}\n' >&3
+# G: the wiki's key, taken by horde for the shop, pressed as a client sends it (sprint 187)
+printf '{"t":"ui","name":"key","payload":{"key":"wiki"}}\n' >&3
+again() { [ "$(grep -c "\[@terraverse/horde\] the wall opened for body" "$log")" -ge 2 ]; }
+for _ in $(seq 1 10); do again && break; sleep 1; done
+if again; then echo "  ok    G, the key horde took, opens the wall"; else echo "  FAIL  G, the key horde took, opens the wall"; failed=1; fi
+printf '{"t":"ui","name":"panel.close","payload":{"mod":"@terraverse/horde","id":"2"}}\n' >&3
 say "/horde cull"; sleep 4; say "/horde cull"; sleep 4; say "/horde cull"
 check "the round's last dead, round 2 comes"             "\[@terraverse/horde\] round 2: 9 coming" 40
 say "/horde end"

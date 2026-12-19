@@ -23,7 +23,8 @@ bool ViewFiles::keep(const std::string &name, const std::string &data) const
 	const auto ends = [&](const std::string &end) {
 		return name.size() > end.size() && name.compare(name.size() - end.size(), end.size(), end) == 0;
 	};
-	if (!ends("--view.js") && !ends("--view.css"))
+	// a mod's view, and its music (the page plays it: player.ui.music)
+	if (!ends("--view.js") && !ends("--view.css") && name.find("--music--") == std::string::npos)
 		return false;
 	if (!fs::CreateAllDirs(m_opts.dir) || !fs::safeWriteToFile(m_opts.dir + DIR_DELIM + name, data))
 		throw BaseException("views: " + name + " can't be written into " + m_opts.dir);

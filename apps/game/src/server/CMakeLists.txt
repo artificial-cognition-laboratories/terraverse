@@ -17,6 +17,7 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/prompts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/deaths.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/panels.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/keys.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/mods/rules.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/structures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/modapi/ui.cpp
@@ -54,6 +55,7 @@ set(common_server_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/guns.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/requests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/shots.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/spouts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/arms/throws.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/chops.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game/fell/fell.cpp

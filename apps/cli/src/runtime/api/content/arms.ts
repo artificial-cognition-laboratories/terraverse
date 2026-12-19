@@ -30,6 +30,8 @@ export type GunRow = {
     readonly reload: number
     /** The effects it plays in place of its plain flash and spark (sprint 184): each an effect's name, or null. */
     readonly effects: { readonly muzzle: string | null; readonly impact: string | null }
+    /** What it sounds like firing: a mod's sound as declared ("arms:pistol"), its media's name once sealed; null: silent. */
+    readonly sound: string | null
 }
 
 /** A grenade: thrown, it goes off after its fuse. */
@@ -44,6 +46,23 @@ export type GrenadeRow = {
     readonly fragment: ShotRow
 }
 
+/** A spout (sprint 189): a stream of one substance, poured while it's held, landing as the world's matter. */
+export type SpoutRow = {
+    /** The substance it pours: "water", "basalt" (lava when hot). */
+    readonly matter: string
+    readonly kelvin: number
+    /** Drops a second, and litres in each. */
+    readonly rate: number
+    readonly litres: number
+    /** m/s each leaves at, and degrees it strays at most. */
+    readonly speed: number
+    readonly spread: number
+    /** Litres it holds. */
+    readonly tank: number
+    /** The effect each drop plays from the muzzle; null for none. */
+    readonly effect: string | null
+}
+
 /** A detonator: sets off the charges its holder placed within range (m). */
 export type DetonatorRow = { readonly range: number }
 
@@ -51,7 +70,7 @@ export type DetonatorRow = { readonly range: number }
 export type ChargeRow = { readonly joules: number }
 
 /** The arms an item declares: each null when it isn't that. */
-export type ItemArms = { readonly gun: GunRow | null; readonly grenade: GrenadeRow | null; readonly detonator: DetonatorRow | null }
+export type ItemArms = { readonly gun: GunRow | null; readonly grenade: GrenadeRow | null; readonly detonator: DetonatorRow | null; readonly spout: SpoutRow | null }
 
 export const arms = {
     /** What `def` says it is as arms; refused, naming the field, when a number isn't one. */
@@ -59,14 +78,16 @@ export const arms = {
         const gun = Reflect.get(def, "gun")
         const grenade = Reflect.get(def, "grenade")
         const detonator = Reflect.get(def, "detonator")
+        const spout = Reflect.get(def, "spout")
         const out: ItemArms = {
             gun: gun === undefined ? null : gunOf(name, gun),
             grenade: grenade === undefined ? null : grenadeOf(name, grenade),
             detonator: detonator === undefined ? null : { range: positive(name, "detonator.range", Reflect.get(object(name, "detonator", detonator), "range")) },
+            spout: spout === undefined ? null : spoutOf(name, spout),
         }
-        if ([out.gun, out.grenade, out.detonator].filter(a => a !== null).length > 1)
-            throw err("ARGUMENT_INVALID", { detail: `${name}: an item is one of a gun, a grenade or a detonator` })
-        if (Reflect.get(def, "form") !== undefined && (out.gun || out.grenade || out.detonator))
+        if ([out.gun, out.grenade, out.detonator, out.spout].filter(a => a !== null).length > 1)
+            throw err("ARGUMENT_INVALID", { detail: `${name}: an item is one of a gun, a grenade, a detonator or a spout` })
+        if (Reflect.get(def, "form") !== undefined && (out.gun || out.grenade || out.detonator || out.spout))
             throw err("ARGUMENT_INVALID", { detail: `${name}: a hand tool of a form isn't arms too` })
         return out
     },
@@ -95,7 +116,36 @@ function gunOf(name: string, v: unknown): GunRow {
         magazine: whole(name, "gun.magazine", Reflect.get(gun, "magazine")),
         reload: atLeast(name, "gun.reload", Reflect.get(gun, "reload"), 0, 60),
         effects: gunEffects(name, Reflect.get(gun, "effects")),
+        sound: gunSound(name, Reflect.get(gun, "sound")),
     }
+}
+
+function spoutOf(name: string, v: unknown): SpoutRow {
+    const spout = object(name, "spout", v)
+    const matter: unknown = Reflect.get(spout, "matter")
+    if (typeof matter !== "string" || matter === "") throw err("ARGUMENT_INVALID", { detail: `${name}: spout.matter is the substance it pours` })
+    const effect: unknown = Reflect.get(spout, "effect") ?? null
+    if (effect !== null && (typeof effect !== "string" || !NAME.test(effect))) throw err("ARGUMENT_INVALID", { detail: `${name}: spout.effect is an effect's name` })
+    const litres = atLeast(name, "spout.litres", Reflect.get(spout, "litres"), 0.001, 10)
+    const tank = atLeast(name, "spout.tank", Reflect.get(spout, "tank"), 0.001, 1000)
+    if (tank < litres) throw err("ARGUMENT_INVALID", { detail: `${name}: its tank holds a drop at least` })
+    return {
+        matter: matter,
+        kelvin: atLeast(name, "spout.kelvin", Reflect.get(spout, "kelvin") ?? 293, 1, 4000),
+        rate: atLeast(name, "spout.rate", Reflect.get(spout, "rate"), 0.1, 60),
+        litres: litres,
+        speed: atLeast(name, "spout.speed", Reflect.get(spout, "speed"), 0.1, 200),
+        spread: atLeast(name, "spout.spread", Reflect.get(spout, "spread") ?? 0, 0, 45),
+        tank: tank,
+        effect: effect,
+    }
+}
+
+// (the file's checked once every mod's sounds are known: Items.seal)
+function gunSound(name: string, v: unknown): string | null {
+    if (v === undefined) return null
+    if (typeof v !== "string" || !NAME.test(v)) throw err("ARGUMENT_INVALID", { detail: `${name}: gun.sound is a sound's name, prefix:name` })
+    return v
 }
 
 function gunEffects(name: string, v: unknown): GunRow["effects"] {

@@ -44,6 +44,7 @@ float perspective_factor = 1.0;
 #include "lighting.glsl"
 #include "canopy.glsl"
 #include "variation.glsl"
+#include "effect_lights.glsl"
 uniform highp vec3 cameraOffset;
 
 const float BLOCK_BS = 10.0;   // a node, BS
@@ -319,6 +320,7 @@ void main(void)
 #endif
 	vec4 light = texelFetch(texture4, ivec2(vec2(c) * cell / STEPS), 0);
 	vec4 col = vec4(base.rgb * tint * lightOn(lit, light.rgb * 2.0, light.a, visible, canopyOver((mWorld * vec4(hit_local, 1.0)).xyz)), 1.0);
+	col.rgb += base.rgb * tint * effectLight((mWorld * vec4(hit_local, 1.0)).xyz, lit); // a torch's or a fireball's glow on the ground (sprint 189)
 
 	vec3 eyeVec = -(mWorldView * vec4(hit_local, 1.0)).xyz;
 	float clarity = clamp(fogShadingParameter - fogShadingParameter * length(eyeVec) / fogDistance, 0.0, 1.0);

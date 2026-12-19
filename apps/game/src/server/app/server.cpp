@@ -986,7 +986,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		{ TF_ZONE("Server: players"); terraStepPlayers(this, dtime); }
 		if (m_terra->creatures) { TF_ZONE("Server: creatures"); m_terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
 		if (m_terra->edge) { TF_ZONE("Server: edge"); m_terra->edge->step(); } // fallen off a disc or a cube (sprint 188)
-		if (m_terra->arms) { TF_ZONE("Server: arms"); m_terra->arms->guns.step(); } // reloads done, ammunition shown (sprint 154)
+		if (m_terra->arms) { TF_ZONE("Server: arms"); m_terra->arms->guns.step(); m_terra->arms->spouts.step(dtime); } // reloads done, ammunition shown (sprint 154); drops flying (189)
 		if (m_terra->magic) { TF_ZONE("Server: magic"); m_terra->magic->step(dtime); } // bolts flying (sprint 184)
 		if (m_terra->auras) { TF_ZONE("Server: auras"); m_terra->auras->step(); } // what's held, worn (sprint 184)
 		{ TF_ZONE("Server: matter"); terraStepMatter(this, dtime); }
@@ -3139,8 +3139,8 @@ bool Server::addMediaFile(const std::string &filename,
 		".tr", ".po", ".mo",
 		// Fonts
 		".ttf", ".woff",
-		// Terraverse: mods' views, bundled (sprint 187)
-		".js", ".css",
+		// Terraverse: mods' views, bundled, and their music (sprint 187)
+		".js", ".css", ".mp3",
 		nullptr
 	};
 	if (removeStringEnd(filename, supported_ext).empty()) {

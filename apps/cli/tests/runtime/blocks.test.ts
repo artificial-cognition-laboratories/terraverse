@@ -32,8 +32,45 @@ describe("blocks", () => {
             matter: "granite",
             share: 1,
             charge: null,
+            light: 0,
+            box: null,
+            solid: true,
+            icon: null,
+            aura: null,
         }])
         expect(table.media.map(m => m.name).sort()).toEqual(["kilns--brick.png", "kilns--stone--top.png"])
+    })
+
+    test("a torch: its light, its shape on a floor and a wall, and hung upside down from a ceiling", async () => {
+        const { content, loading } = setup()
+        await loading(() => content.api.blocks.create("kilns:torch", {
+            matter: "wood", texture: "brick.png", icon: "brick.png", light: 13, solid: false,
+            box: { floor: [7, 0, 7, 9, 10, 9], wall: [0, 3, 7, 2, 13, 9] },
+        }))
+        const [torch] = content.seal().blocks
+        expect(torch).toMatchObject({
+            light: 13, solid: false, icon: "kilns--brick.png",
+            box: { floor: [7, 0, 7, 9, 10, 9], wall: [0, 3, 7, 2, 13, 9], ceiling: [7, 6, 7, 9, 16, 9] },
+        })
+    })
+
+    test("boxes standing as placed, one or a list", async () => {
+        const { content, loading } = setup()
+        await loading(() => content.api.blocks.create("kilns:slab", { matter: "granite", texture: "brick.png", box: [0, 0, 0, 16, 8, 16] }))
+        await loading(() => content.api.blocks.create("kilns:step", { matter: "granite", texture: "brick.png", box: [[0, 0, 0, 16, 8, 16], [0, 8, 8, 16, 16, 16]] }))
+        const [slab, step] = content.seal().blocks
+        expect(slab?.box).toEqual({ fixed: [[0, 0, 0, 16, 8, 16]] })
+        expect(step?.box).toEqual({ fixed: [[0, 0, 0, 16, 8, 16], [0, 8, 8, 16, 16, 16]] })
+    })
+
+    test("light and boxes that can't be", async () => {
+        const { content, loading } = setup()
+        const bad = (def: object) => loading(() => content.api.blocks.create("kilns:x", { matter: "granite", texture: "brick.png", ...def }))
+        await expect(bad({ light: 15 })).rejects.toMatchObject({ code: "ARGUMENT_INVALID" })
+        await expect(bad({ light: 2.5 })).rejects.toMatchObject({ code: "ARGUMENT_INVALID" })
+        await expect(bad({ box: [0, 0, 0, 16, 17, 16] })).rejects.toMatchObject({ code: "ARGUMENT_INVALID" })
+        await expect(bad({ box: [8, 0, 0, 4, 16, 16] })).rejects.toMatchObject({ code: "ARGUMENT_INVALID" })
+        await expect(bad({ box: { floor: [7, 0, 7, 9, 10, 9] } })).rejects.toMatchObject({ code: "ARGUMENT_INVALID" })
     })
 
     test("only under the mod's own prefix", async () => {

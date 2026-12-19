@@ -24,6 +24,9 @@
 namespace {
 
 void block(Server *server, const sidecar::Content::Block &b);
+// A block's own shape (sprint 189): its boxes as a node box, standing or mounted.
+void shaped(Json::Value &def, const sidecar::Content::Block &b);
+Json::Value nodeBox(const sidecar::Content::Block::Box &b);
 void item(Server *server, const sidecar::Content::Item &i);
 parts::Part part(Server *server, const sidecar::Content::Item &i);
 // What the mods declared as arms (sprint 154): their guns, grenades and detonators by name, their charges by content.
@@ -47,7 +50,7 @@ void registerModContent(Server *server, const sidecar::Content &content)
 	server->terra().effects = effects_played::Played::boot({ .server = server, .defs = content.effects });
 	server->terra().auras = effects_played::Auras::boot({ .server = server, .played = *server->terra().effects, .auras = aurasOf(content) });
 	server->terra().magic = magic::Magic::boot({ .server = server, .played = *server->terra().effects, .spells = spellsOf(content) });
-	server->terra().arms = arms::Arms::boot({ /*server*/ server, /*table*/ armsOf(server, content), /*world*/ server->getWorldPath() });
+	server->terra().arms = arms::Arms::boot({ .server = server, .table = armsOf(server, content), .world = server->getWorldPath(), .played = server->terra().effects.get() });
 }
 
 namespace {
@@ -72,6 +75,17 @@ void block(Server *server, const sidecar::Content::Block &b)
 		def["paramtype"] = "light";
 		def["sunlight_propagates"] = true;
 	}
+	if (b.light > 0) {
+		def["light_source"] = b.light;
+		def["paramtype"] = "light";
+	}
+	shaped(def, b);
+	if (!b.solid)
+		def["walkable"] = false;
+	if (b.icon) {
+		def["inventory_image"] = *b.icon;
+		def["wield_image"] = *b.icon;
+	}
 	// TEMP(2026-11-18): every block digs like stone until its matter decides how
 	def["groups"]["cracky"] = 3;
 	def["_matter"]["matter"] = b.matter;
@@ -79,6 +93,37 @@ void block(Server *server, const sidecar::Content::Block &b)
 	if (server->getItemDefManager()->isKnown(b.name))
 		throw BaseException("TypeScript mods: " + b.name + " is already a block or item");
 	addBlock(server, b.name, def);
+}
+
+void shaped(Json::Value &def, const sidecar::Content::Block &b)
+{
+	if (b.fixed.empty() && !b.mounted)
+		return;
+	def["drawtype"] = "nodebox";
+	def["paramtype"] = "light"; // light passes what it doesn't fill
+	def["sunlight_propagates"] = true;
+	if (b.mounted) {
+		// put on a floor, against a wall or under a ceiling, as it was placed, and falls when that goes
+		def["paramtype2"] = "wallmounted";
+		def["node_box"]["type"] = "wallmounted";
+		def["node_box"]["wall_bottom"] = nodeBox((*b.mounted)[0]);
+		def["node_box"]["wall_side"] = nodeBox((*b.mounted)[1]);
+		def["node_box"]["wall_top"] = nodeBox((*b.mounted)[2]);
+		def["groups"]["attached_node"] = 1;
+		return;
+	}
+	def["node_box"]["type"] = "fixed";
+	for (const auto &box : b.fixed)
+		def["node_box"]["fixed"].append(nodeBox(box));
+}
+
+// Sixteenths from the block's corner → nodes from its centre, as defs reads a box.
+Json::Value nodeBox(const sidecar::Content::Block::Box &b)
+{
+	Json::Value out(Json::arrayValue);
+	for (const double n : b)
+		out.append(n / 16 - 0.5);
+	return out;
 }
 
 // A craft item: its icon in the inventory. In the hand, its voxels when a mod gave it a shape
@@ -130,6 +175,8 @@ arms::Table armsOf(Server *server, const sidecar::Content &content)
 			out.grenades[i.name] = *i.grenade;
 		if (i.detonator)
 			out.detonators[i.name] = *i.detonator;
+		if (i.spout)
+			out.spouts[i.name] = *i.spout;
 	}
 	for (const sidecar::Content::Block &b : content.blocks)
 		if (b.charge)
@@ -152,6 +199,9 @@ std::map<std::string, std::string> aurasOf(const sidecar::Content &content)
 	for (const sidecar::Content::Item &i : content.items)
 		if (i.aura)
 			out[i.name] = *i.aura;
+	for (const sidecar::Content::Block &b : content.blocks)
+		if (b.aura)
+			out[b.name] = *b.aura; // a torch held
 	return out;
 }
 

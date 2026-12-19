@@ -69,6 +69,25 @@ export function Media(_opts: Record<string, never>) {
         }
     }
 
+    /** Every track in a mod's assets/music/ (.mp3 or .ogg), sent to players for their page to play. */
+    function music(mod: ManifestMod): void {
+        const dir = `${mod.root}/assets/music`
+        if (!existsSync(dir)) return
+        for (const file of readdirSync(dir)) {
+            if (!file.endsWith(".mp3") && !file.endsWith(".ogg")) continue
+            const name = `${mod.prefix}--music--${file}`
+            files.set(name, { name: name, path: `${dir}/${file}` })
+        }
+    }
+
+    /** A track's media, by what mods call it ("horde:shredder": its assets/music/shredder.mp3). Throws ASSET_MISSING. */
+    function track(name: unknown): string {
+        const [prefix, rest] = typeof name === "string" ? name.split(":") : []
+        const found = prefix && rest ? [".mp3", ".ogg"].map(ext => `${prefix}--music--${rest}${ext}`).find(f => files.has(f)) : undefined
+        if (!found) throw err("ASSET_MISSING", { detail: `no mod has the track ${JSON.stringify(name)}: a track is prefix:name, a file in that mod's assets/music/ (name.mp3 or name.ogg)` })
+        return found
+    }
+
     /** A mod's view (sprint 187), sent to players as any media is: its bundle, and its styles. */
     function view(mod: ManifestMod): void {
         if (!mod.view) return
@@ -79,19 +98,23 @@ export function Media(_opts: Record<string, never>) {
         }
     }
 
-    /** A sound's media name, by what mods call it ("hello:door"). Throws ASSET_MISSING for one that isn't there. */
+    /**
+     * A sound as the client plays it, by what mods call it ("hello:door" → "hello--sounds--door"): the client groups
+     * sounds by their file's name without ".ogg" (its takes "door.1.ogg", "door.2.ogg" one group), so the file's
+     * whole name finds nothing. Throws ASSET_MISSING for one that isn't there.
+     */
     function sound(name: unknown): string {
         const [prefix, rest] = typeof name === "string" ? name.split(":") : []
-        const media = prefix && rest ? `${prefix}--sounds--${rest}.ogg` : ""
-        if (!files.has(media)) throw err("ASSET_MISSING", { detail: `no mod has the sound ${JSON.stringify(name)}: a sound is prefix:name, a file in that mod's assets/sounds/ (name.ogg)` })
-        return media
+        const group = prefix && rest ? `${prefix}--sounds--${rest}` : ""
+        if (!files.has(`${group}.ogg`)) throw err("ASSET_MISSING", { detail: `no mod has the sound ${JSON.stringify(name)}: a sound is prefix:name, a file in that mod's assets/sounds/ (name.ogg)` })
+        return group
     }
 
     function list(): MediaFile[] {
         return [...files.values()]
     }
 
-    return { texture: texture, bytes: bytes, baked: baked, sounds: sounds, view: view, sound: sound, list: list }
+    return { texture: texture, bytes: bytes, baked: baked, sounds: sounds, music: music, view: view, sound: sound, track: track, list: list }
 }
 
 export type MediaT = ReturnType<typeof Media>

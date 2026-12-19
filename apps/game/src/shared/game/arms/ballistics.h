@@ -5,6 +5,7 @@
 
 #include "library/platform/base/irr_v3d.h"
 #include "src/shared/game/arms/kinds.h"
+#include <random>
 
 /*
 	A shot in flight (sprint 154): a mass slowed by the air on its section, ½ρC_dAv², and pulled down. One
@@ -27,6 +28,9 @@ struct Flight
 
 // Its flight `dt` on: in air of density `rho` (kg/m³), pulled by `gravity` (m/s², the way down and how hard).
 Flight step(const Flight &f, const arms::Shot &s, float rho, v3f gravity, float dt);
+
+// `dir` strayed at random up to `degrees`: a point in a disc across the way it's aimed, out to the cone's edge.
+v3f strayed(v3f dir, float degrees, std::mt19937 &random);
 
 // Its energy at `speed` (J).
 float energy(const arms::Shot &s, float speed);

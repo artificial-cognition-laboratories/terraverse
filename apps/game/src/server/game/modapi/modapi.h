@@ -16,6 +16,7 @@
 #include "src/server/game/modapi/prompts.h"
 #include "src/server/game/modapi/structures.h"
 #include "src/server/game/modapi/ui.h"
+#include "src/server/game/modapi/keys.h"
 #include "src/server/game/modapi/panels.h"
 #include "src/server/game/modapi/store.h"
 #include "src/server/game/modapi/time.h"
@@ -48,6 +49,7 @@ public:
 	Structures structures;
 	Ui ui;
 	Panels panels;
+	Keys keys;
 	Prompts prompts;
 	Deaths deaths;
 	sidecar::Handlers handlers;  // every leaf's calls

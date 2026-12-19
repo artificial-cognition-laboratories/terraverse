@@ -4,6 +4,7 @@
 #include "src/client/app/headless/link.h"
 #include "src/shared/base/convert_json.h"
 #include "src/shared/base/exceptions.h"
+#include <cerrno>
 #include <cstdio>
 #include <iostream>
 #include <sstream>
@@ -13,6 +14,7 @@
 	#define dup2 _dup2
 	#define write _write
 #else
+	#include <poll.h>
 	#include <unistd.h>
 #endif
 
@@ -27,34 +29,62 @@ Link::Link() :
 	std::cout.flush();
 	if (dup2(2, 1) < 0)
 		throw BaseException("body: couldn't point stdout at stderr");
-	m_reader = std::thread([this] { read(); });
-	// it blocks on stdin till terra closes it; nothing joins a reader that may never return
-	m_reader.detach();
+	m_reader = std::thread(listen, m_inbox);
+#ifdef _WIN32
+	m_reader.detach(); // (it blocks in _read: see the door)
+#endif
 }
 
-Link::~Link() = default;
-
-void Link::read()
+Link::~Link()
 {
-	std::string line;
-	while (std::getline(std::cin, line)) {
-		if (line.empty())
+	m_inbox->stop = true;
+	if (m_reader.joinable())
+		m_reader.join();
+}
+
+void Link::listen(std::shared_ptr<Inbox> inbox)
+{
+	std::string pending;
+	char chunk[4096];
+	while (!inbox->stop) {
+#ifndef _WIN32
+		pollfd in{ 0, POLLIN, 0 };
+		const int ready = ::poll(&in, 1, 100);
+		if (ready == 0 || (ready < 0 && errno == EINTR))
 			continue;
-		std::lock_guard<std::mutex> lock(m_mutex);
-		m_lines.push_back(std::move(line));
+#endif
+#ifdef _WIN32
+		const int got = _read(0, chunk, sizeof chunk);
+#else
+		const ssize_t got = ::read(0, chunk, sizeof chunk);
+#endif
+		if (got < 0 && errno == EINTR)
+			continue;
+		if (got <= 0)
+			break; // terra closed its end (or it's gone)
+		pending.append(chunk, (size_t)got);
+		for (size_t end; (end = pending.find('\n')) != std::string::npos; pending.erase(0, end + 1)) {
+			std::string line = pending.substr(0, end);
+			if (!line.empty() && line.back() == '\r')
+				line.pop_back();
+			if (line.empty())
+				continue;
+			std::lock_guard<std::mutex> lock(inbox->mutex);
+			inbox->lines.push_back(std::move(line));
+		}
 	}
-	m_closed = true;
+	inbox->closed = true;
 }
 
 std::optional<Json::Value> Link::take()
 {
 	std::string line;
 	{
-		std::lock_guard<std::mutex> lock(m_mutex);
-		if (m_lines.empty())
+		std::lock_guard<std::mutex> lock(m_inbox->mutex);
+		if (m_inbox->lines.empty())
 			return std::nullopt;
-		line = std::move(m_lines.front());
-		m_lines.pop_front();
+		line = std::move(m_inbox->lines.front());
+		m_inbox->lines.pop_front();
 	}
 	Json::Value message;
 	Json::CharReaderBuilder builder;

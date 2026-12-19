@@ -33,7 +33,7 @@ declare global {
     const z: number
     // the art and parts a page made further up
     const oak: ArtMaterial, bark: ArtMaterial, flint: ArtMaterial, hide: ArtMaterial
-    const pickaxe: Shape, axe: Shape, anvil: Shape, pistol: Shape, detonator: Shape, wheelShape: Shape, engineShape: Shape
+    const pickaxe: Shape, axe: Shape, anvil: Shape, pistol: Shape, waterGun: Shape, detonator: Shape, wheelShape: Shape, engineShape: Shape
     const putty: Texture
     const frame: PartType, hub: PartType
     // a mod's own helpers, as the prose names them

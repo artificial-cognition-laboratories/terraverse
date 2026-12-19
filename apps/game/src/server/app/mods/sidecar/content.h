@@ -25,6 +25,15 @@ struct Content {
 		std::string matter;
 		double share;
 		std::optional<double> charge; // J it goes off with, if it's a charge (sprint 154)
+		int light = 0;                // 0–14 it shines (sprint 189)
+		// its shape in sixteenths, [x1, y1, z1, x2, y2, z2], when it isn't a cube: boxes standing as placed, or mounted
+		// (one each on a floor, against a wall at x = 0, hung from a ceiling)
+		using Box = std::array<double, 6>;
+		std::vector<Box> fixed;
+		std::optional<std::array<Box, 3>> mounted; // floor, wall, ceiling
+		bool solid = true;
+		std::optional<std::string> icon; // a media name
+		std::optional<std::string> aura; // an effect worn while it's held (sprint 189)
 	};
 	// A hand-sized thing: its icon (a media name) is drawn in the inventory; in the hand, its
 	// voxels if it has them (a mod's shape), or else the icon extruded.
@@ -49,6 +58,7 @@ struct Content {
 		std::optional<arms::Gun> gun;             // what it is as arms (sprint 154)
 		std::optional<arms::Grenade> grenade;
 		std::optional<arms::Detonator> detonator;
+		std::optional<arms::Spout> spout;         // what it pours (sprint 189)
 		std::optional<magic::Spell> spell;        // what casting it does (sprint 184)
 		std::optional<std::string> aura;          // an effect worn while it's held
 	};

@@ -53,8 +53,52 @@ EntitySAO *itemAt(Context &c, v3s16 p)
 	return near.empty() ? nullptr : static_cast<EntitySAO *>(near.front());
 }
 
+// A torch (sprint 189, @terraverse/materials): it shines, stands on a floor, goes against each wall and under a
+// ceiling, facing what it was put on, and comes off when that goes.
+template <class Check>
+void torches(Context &c, const Check &check, v3s16 O);
+
 // How far something rises and falls while it lies still: the highest and lowest it's been seen.
 struct Span { float low = 1e9f, high = -1e9f; float range() const { return high - low; } };
+
+template <class Check>
+void torches(Context &c, const Check &check, v3s16 O)
+{
+	const NodeDefManager *ndef = c.server()->ndef();
+	const ContentFeatures &f = ndef->get("materials:torch");
+	check(f.light_source == 13 && !f.walkable && f.drawtype == NDT_NODEBOX, "a torch shines, is walked through and has its own shape");
+	// placed against `on` from `at`, it's there, facing it
+	const auto put = [&](v3s16 on, v3s16 at, const std::string &what) {
+		ItemStack stack("materials:torch", 4, 0, c.server()->idef());
+		PointedThing pointed;
+		pointed.type = POINTEDTHING_NODE;
+		pointed.node_undersurface = on;
+		pointed.node_abovesurface = at;
+		const bool placed = interact::place(c.server(), nullptr, stack, pointed);
+		const MapNode n = c.env().getMap().getNode(at);
+		const v3s16 facing = n.getWallMountedDir(ndef);
+		check(placed && c.node(at) == "materials:torch" && at + facing == on,
+				format("a torch goes %s, facing it (param2 %d)", what.c_str(), (int)n.param2));
+	};
+	const v3s16 base = O + v3s16(-4, 0, 3);
+	put(base - v3s16(0, 1, 0), base, "on a floor");
+	// it lights what's round it, by night: brightest beside it, less further off
+	const auto night = [&](v3s16 p) { return (int)c.env().getMap().getNode(p).getLight(LIGHTBANK_NIGHT, ndef->getLightingFlags(c.env().getMap().getNode(p))); };
+	const int beside = night(base + v3s16(1, 0, 0)), off = night(base + v3s16(4, 0, 0));
+	check(beside >= 11 && off > 0 && off < beside, format("a torch lights what's round it: %d beside, %d four off", beside, off));
+	for (const v3s16 side : { v3s16(1, 0, 0), v3s16(-1, 0, 0), v3s16(0, 0, 1), v3s16(0, 0, -1) }) {
+		const v3s16 at = base + v3s16(0, 3, 0) + side * 2, wall = at + side;
+		c.set(wall, "core:stone");
+		put(wall, at, format("against a wall at (%d, %d)", side.X, side.Z));
+	}
+	const v3s16 roof = base + v3s16(0, 6, 0);
+	c.set(roof, "core:stone");
+	put(roof, roof - v3s16(0, 1, 0), "under a ceiling");
+	// its wall dug, it comes off
+	const v3s16 wall = base + v3s16(3, 3, 0);
+	interact::dig(c.server(), nullptr, wall);
+	check(c.node(wall - v3s16(1, 0, 0)) == "air", "a torch comes off when its wall's dug");
+}
 
 } // namespace
 
@@ -212,6 +256,7 @@ void interactProbe(Context &c)
 			for (const std::string &i : poppy)
 				found = found || i == "core:poppy";
 			check(found, "and lies there as a poppy");
+			torches(c, check, O);
 			// sand over a hole falls, and lands as sand on the floor
 			const v3s16 sand = O + v3s16(4, 4, -2);
 			c.set(sand, "core:sand");

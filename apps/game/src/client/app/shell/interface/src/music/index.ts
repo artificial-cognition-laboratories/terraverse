@@ -1,6 +1,7 @@
 import { onMounted, onUnmounted, watch } from "vue"
 import { useBridge } from "../bridge/use"
 import { audioLevels, publishAudioLevels } from "../settings/audio"
+import { useStore } from "../game/store"
 import { playable, type Track } from "./tracks"
 
 /** Seconds one track takes to hand over to the next: both play, one rising as the other falls. */
@@ -8,10 +9,12 @@ const FADE = 8
 /** How often a fade's volumes are stepped: volume only, so the page never repaints for it. */
 const STEP_MS = 100
 
-/** The session's music: the tracks in order, round and round, crossfading between them.
- *  Owned by the app's root, so it carries on from the menu into a world and back. */
+/** The session's music: the tracks in order, round and round, crossfading between them; or, in a world whose
+ *  game chose its own (a mod's player.ui.music: Holdout's Shredder), that one, round and round, till it says
+ *  otherwise. Owned by the app's root, so it carries on from the menu into a world and back. */
 export function useMusic() {
     const bridge = useBridge()
+    const store = useStore()
     const playlist = Playlist({ tracks: playable(import.meta.env.DEV), gain: gain })
     let pendingGesture = false
     let gone = false
@@ -48,6 +51,8 @@ export function useMusic() {
     }
 
     const stopWatch = watch(audioLevels, playlist.volume)
+    // (a mod's track is kept by the client beside its views, served there: client/world/views)
+    const stopChosen = watch(() => store.ui.music?.file ?? null, file => playlist.choose(file ? `shell://view/${file}` : null), { immediate: true })
     onMounted(() => {
         void refresh().then(start)
         window.addEventListener("focus", refresh)
@@ -56,6 +61,7 @@ export function useMusic() {
     onUnmounted(() => {
         gone = true
         stopWatch()
+        stopChosen()
         clearGesture()
         window.removeEventListener("focus", refresh)
         window.removeEventListener("blur", playlist.volume)
@@ -70,6 +76,7 @@ function Playlist(opts: { tracks: readonly Track[]; gain: () => number }) {
     let index = 0
     let decks: Deck[] = []
     let timer: number | null = null
+    let chosen: string | null = null // a game's own track, played in place of the list
 
     function track(): Track {
         const track = opts.tracks[index]
@@ -81,11 +88,14 @@ function Playlist(opts: { tracks: readonly Track[]; gain: () => number }) {
         if (!deck) throw new Error("music: no track playing")
         return deck
     }
-    function load(track: Track): Deck {
-        const audio = new Audio(`/music/${track.file}`)
+    function source(): string {
+        return chosen ?? `/music/${track().file}`
+    }
+    function load(src: string): Deck {
+        const audio = new Audio(src)
         audio.preload = "auto"
         audio.volume = 0
-        audio.addEventListener("error", () => console.error("music: couldn't play", track.file, audio.error))
+        audio.addEventListener("error", () => console.error("music: couldn't play", src, audio.error))
         return { audio: audio, fade: 0 }
     }
     function volume() {
@@ -93,7 +103,7 @@ function Playlist(opts: { tracks: readonly Track[]; gain: () => number }) {
         for (const deck of decks) deck.audio.volume = gain * deck.fade
     }
     async function start() {
-        if (decks.length === 0) decks = [load(track())]
+        if (decks.length === 0) decks = [load(source())]
         await newest().audio.play()
         if (timer === null) timer = window.setInterval(step, STEP_MS)
     }
@@ -110,8 +120,17 @@ function Playlist(opts: { tracks: readonly Track[]; gain: () => number }) {
         volume()
     }
     function next() {
-        index = (index + 1) % opts.tracks.length
-        const deck = load(track())
+        if (!chosen) index = (index + 1) % opts.tracks.length
+        begin()
+    }
+    /** A game's own track in place of the list, or the list again (null): faded over to as a track's end is. */
+    function choose(src: string | null) {
+        if (src === chosen) return
+        chosen = src
+        if (timer !== null) begin() // (not started yet, waiting on a press: start plays it)
+    }
+    function begin() {
+        const deck = load(source())
         decks.push(deck)
         deck.audio.play().catch((error: unknown) => console.error("music: next track", error))
     }
@@ -122,5 +141,5 @@ function Playlist(opts: { tracks: readonly Track[]; gain: () => number }) {
         decks = []
     }
 
-    return { start: start, volume: volume, stop: stop }
+    return { start: start, volume: volume, choose: choose, stop: stop }
 }

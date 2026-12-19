@@ -12,20 +12,32 @@
 
 namespace magic {
 
+namespace {
+constexpr float KEEP = 0.3f; // s before a cooldown's over that a press is kept for it
+} // namespace
+
 bool Casting::update(float dtime, Button dig, v3f aim)
 {
 	const bool pressed = dig == Button::Down && m_was == Button::Up;
 	m_was = dig;
-	m_wait = std::max(m_wait - dtime, 0.f);
+	for (auto &[item, wait] : m_wait)
+		wait = std::max(wait - dtime, 0.f);
 	LocalPlayer *player = m_opts.client->getEnv().getLocalPlayer();
 	ItemStack selected, hand;
 	const std::string item = player->getWieldedItem(&selected, &hand).name;
 	const Json::Value &spells = m_opts.ui.get("magic");
 	if (item.empty() || !spells.isObject() || !spells.isMember(item))
 		return false;
-	if (!pressed || m_wait > 0 || aim.getLengthSQ() == 0)
+	float &wait = m_wait[item];
+	if (pressed && wait > 0 && wait <= KEEP)
+		m_kept = item;
+	const bool kept = m_kept == item && wait <= 0;
+	if (m_kept != item)
+		m_kept.clear(); // (another taken up: what was kept is dropped)
+	if ((!pressed && !kept) || wait > 0 || aim.getLengthSQ() == 0)
 		return true;
-	m_wait = spells[item]["cooldown"].asFloat();
+	m_kept.clear();
+	wait = spells[item]["cooldown"].asFloat();
 	aim.normalize();
 	Json::Value payload;
 	payload["aim"].append(aim.X);

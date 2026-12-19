@@ -18,7 +18,22 @@ declare global {
         texture: Texture | { top?: Texture; bottom?: Texture; sides: Texture }
         /** A charge: it goes off with this energy when a detonator sets it off, or a blast reaches it. Placed like any block. */
         charge?: { joules: number }
+        /** 0–14: how bright it shines, lighting what's round it (14 is the sun's). Default 0. */
+        light?: number
+        /** Its shape when it isn't a whole cube, in sixteenths from its corner: one box, a list of them, or how it
+         * stands on a floor, against a wall (the wall at x = 0) and hung from a ceiling (default: the floor's upside
+         * down), each placed by what it was put against. Each face shows the part of its texture the box covers. */
+        box?: BlockBox | BlockBox[] | { floor: BlockBox; wall: BlockBox; ceiling?: BlockBox }
+        /** Whether bodies stand on it and bump into it. Default true; false to walk through it, as a torch. */
+        solid?: boolean
+        /** Shown in the inventory and held, for a block that doesn't read as a cube. Default: drawn from its faces. */
+        icon?: Texture
+        /** An effect worn while it's held (content.effects): a torch's flame, and the light it gives round its holder. */
+        aura?: string
     }
+
+    /** [x1, y1, z1, x2, y2, z2] in sixteenths of a block, each 0–16. */
+    type BlockBox = readonly [number, number, number, number, number, number]
 
     interface BlockType {
         readonly name: BlockName
@@ -49,6 +64,8 @@ declare global {
         grenade?: GrenadeDef
         /** A detonator: the dig button sets off every charge its holder placed within `range` m. A tool. */
         detonator?: { range: number }
+        /** A spout: the dig button pours its stream while held, landing as the world's matter; R fills it from that liquid close by (anywhere, in creative). A tool. */
+        spout?: SpoutDef
         /** A spell: the dig button casts it, at most once each `cooldown`. A tool. */
         spell?: SpellDef
         /** An effect (content.effects) worn at the hand while it's held: a staff's mist, a blade's embers. Loop it. */
@@ -96,6 +113,24 @@ declare global {
     }
 
     /** A shot: a mass at a speed, slowed by the air and pulled down. What's left of its energy when it hits is the harm it does. */
+    interface SpoutDef {
+        /** What it pours, a substance or a rock: "water"; "basalt" hot enough is lava. What it does where it lands is that matter's. */
+        matter: string
+        /** K it pours at. Default 293. */
+        kelvin?: number
+        /** Drops a second while it's held, and litres in each. */
+        rate: number
+        litres: number
+        /** m/s each leaves at: how far the stream reaches. */
+        speed: number
+        /** Degrees each drop strays at most. Default 0. */
+        spread?: number
+        /** Litres it holds. */
+        tank: number
+        /** The effect each drop plays from the muzzle along its way (content.effects): its arc, in voxels. */
+        effect?: string
+    }
+
     interface ShotDef {
         /** m/s as it leaves. */
         speed: number
@@ -119,6 +154,8 @@ declare global {
         magazine: number
         /** Seconds to load it. */
         reload: number
+        /** What it sounds like firing: one of a mod's sounds ("arms:pistol": its assets/sounds/pistol.ogg), heard from the muzzle. Silent without. */
+        sound?: string
         /** Effects (content.effects) played in place of its plain flash and spark: at the muzzle as it fires, and where each shot lands. */
         effects?: { muzzle?: string; impact?: string }
     }
@@ -598,6 +635,8 @@ declare global {
         hud<H extends keyof ModPieces>(piece: H, props: ModPieces[H] | null, opts?: { at?: Anchor; as?: string }): void
         /** A line over the game for a few seconds (default 3). */
         toast(text: string, opts?: { seconds?: number }): void
+        /** Your game's own music, round and round in place of the game's playlist: one of your tracks ("horde:shredder": assets/music/shredder.mp3, or .ogg). null gives the playlist back. */
+        music(track: string | null): void
         /**
          * Open one of your panels (view/<name>.vue) for them, centred in the game's frame with `title` over it.
          * It takes their mouse and keyboard while it's open; Esc closes it.
@@ -632,6 +671,17 @@ declare global {
          */
         respawning(on: true): void
         respawning(on: false, reason: string): void
+    }
+
+    /** A screen's key, as each player has it bound: the wiki's (G), the library's. */
+    type GameKey = "wiki" | "library"
+
+    interface Keys {
+        /**
+         * Take one of the game's keys: pressed, `fn` hears it, and the screen it opened doesn't. `label` says what
+         * it does now. One mod a key; let go by the disposer. A handler that throws Refused tells the player why.
+         */
+        take(key: GameKey, e: { label: string }, fn: (player: Player) => unknown): Disposer
     }
 
     interface Time {
@@ -971,6 +1021,8 @@ declare global {
         readonly players: Players
         /** What players type in chat. */
         readonly commands: Commands
+        /** The game's keys, taken for what your game does: its G (the wiki's key) a shop, say. */
+        readonly keys: Keys
         readonly time: Time
         /** A line to everyone connected. */
         announce(message: string): void

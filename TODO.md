@@ -13,7 +13,9 @@
 - remember game state like 1st or 3rd person
 - be able to spawn non solar systems
 - be able to spawn tiny flat worlds for minigames.
-- be able to open baked mod assets from the vscode editor#.
+- reach a decent perf baseline. 90fps, 1440p locally. currently 60fps 1080p.
+- add realistic explosions, magic and so on.
+
 ## Debugger
 
 - add movement view.
@@ -41,6 +43,10 @@
 
 ## Asset Generation
 
+## Weather
+
+- render weather.
+
 ## Terragen
 
 ## Geology
@@ -53,7 +59,19 @@
 
 - water runs naturally through carved land
 
-# Movement
+## Movement
+
+- roll dash
+- prone
+- 
+
+## Sounds
+
+- gun sounds
+- engine sounds
+- leaves rustling
+- wind
+- animal sounds
 
 ## Interaction Mechanics
 
@@ -68,3 +86,4 @@
 
 - move to single testing framework.
 - establish discover/game handoff boundary.
+- establish proper testing patterns. 

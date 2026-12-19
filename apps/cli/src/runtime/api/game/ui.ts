@@ -28,7 +28,7 @@ function is(props: object, key: string, type: "string" | "number"): boolean {
  * PlayerUi — what a mod shows one player (`player.ui`): pieces on their HUD, at anchors the game lays out,
  * and toasts. Each mod's pieces are its own: two mods may both show a "ui:counter".
  */
-export function PlayerUi(opts: { name: string; channel: ChannelT; running: RunningT; pieces: Pieces; panels: PanelsT; here: () => void }) {
+export function PlayerUi(opts: { name: string; channel: ChannelT; running: RunningT; pieces: Pieces; panels: PanelsT; track: (name: unknown) => string; here: () => void }) {
     function hud(piece: unknown, props: unknown, e?: { at?: unknown; as?: unknown }): void {
         opts.here()
         if (typeof piece !== "string") throw err("ARGUMENT_INVALID", { detail: "a HUD piece is named: \"ui:counter\", or one of your mod's" })
@@ -62,9 +62,18 @@ export function PlayerUi(opts: { name: string; channel: ChannelT; running: Runni
         opts.channel.tell(Call["ui.toast"], opts.name, String(text), seconds)
     }
 
+    /** The game's own track, round and round in place of the playlist ("horde:shredder": assets/music/shredder.mp3); null, the playlist again. */
+    function music(name: unknown): void {
+        opts.here()
+        if (name === null) return opts.channel.tell(Call["ui.music"], opts.name, "", "")
+        const file = opts.track(name)
+        opts.channel.tell(Call["ui.music"], opts.name, file, String(name))
+    }
+
     return Object.freeze({
         hud: hud,
         toast: toast,
+        music: music,
         open: (panel: unknown, props: unknown, e?: { title?: unknown }) => opts.panels.open(opts.name, opts.here, panel, props, e),
     })
 }

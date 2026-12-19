@@ -11,6 +11,7 @@
 namespace arms {
 
 namespace {
+constexpr float HEARD = 128; // m a shot carries: as far as any sound a mod plays (modapi/matter)
 ParticleParameters particle(v3f at, v3f vel, float life, float size, const char *texture, u8 glow);
 ParticleSpawnerParameters burst(u16 amount, v3f at, float spread, v3f vlo, v3f vhi, float life, float size, const char *texture, u8 glow);
 } // namespace
@@ -20,6 +21,16 @@ void Effects::muzzle(v3f at, v3f dir)
 	o.server->spawnParticle("", particle(at, dir * 2, 0.06f, 3.5f, "matter_flame.png", 14));
 	o.server->addParticleSpawner(burst(3, at, 0.05f, dir * 0.3f + v3f(-0.1f, 0.2f, -0.1f), dir * 0.8f + v3f(0.1f, 0.5f, 0.1f),
 			0.8f, 1.5f, "matter_smoke.png", 0), nullptr, "", "");
+}
+
+void Effects::report(const std::string &media, v3f at)
+{
+	ServerPlayingSound sound;
+	sound.spec = SoundSpec(media, 1.0f);
+	sound.type = SoundLocation::Position;
+	sound.pos = at * BS;
+	sound.max_hear_distance = HEARD * BS;
+	o.server->playSound(sound, true);
 }
 
 void Effects::tracer(v3f from, v3f to)

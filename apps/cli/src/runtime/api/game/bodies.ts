@@ -102,7 +102,11 @@ export function Bodies(opts: { channel: ChannelT; handlers: HandlersT; wants: Wa
             id: id,
             world: world,
             species: species,
-            get alive() { return alive },
+            // (asked, not remembered: a body the engine let go reads as gone now, not at its next verb)
+            get alive() {
+                if (alive && opts.channel.ask(Call["body.read"], id) == null) alive = false
+                return alive
+            },
             get position(): Vec3 {
                 const r = read()
                 return Object.freeze([r[1], r[2], r[3]] as const)

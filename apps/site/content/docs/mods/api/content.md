@@ -46,8 +46,18 @@ interface BlockDef {
     texture: TextureName | { top?: TextureName; bottom?: TextureName; sides: TextureName }
     sounds?: { place?: SoundName; break?: SoundName; step?: SoundName }
     charge?: { joules: number }           // an explosive: what it releases when set off (see items, arms)
+    light?: number                        // 0–14: how bright it shines (14 is the sun's). default 0
+    box?: Box | Box[] | { floor: Box; wall: Box; ceiling?: Box }   // its shape when it isn't a cube
+    solid?: boolean                       // false: walked through, as a torch. default true
+    icon?: TextureName                    // shown in the inventory and held, for a block that isn't a cube
     on?: BlockHandlers
 }
+
+// [x1, y1, z1, x2, y2, z2] in sixteenths of a block, each 0–16. Each face shows the part of its
+// texture the box covers. { floor, wall, ceiling } is mounted: it's put on a floor, against a wall
+// (drawn against the wall at x = 0) or under a ceiling (default: the floor's upside down), facing
+// what it was put on, and comes off as an item when that goes.
+type Box = readonly [number, number, number, number, number, number]
 
 interface BlockHandlers {
     // Each runs before the action. Return, and it happens; throw Refused, and it doesn't.
@@ -344,6 +354,18 @@ interface ItemDef {
     gun?: GunDef           // arms: one of these at most, and not with a form
     grenade?: GrenadeDef
     detonator?: { range: number }   // m: it sets off the charges its holder placed within this
+    spout?: SpoutDef       // pours a stream of matter while the dig button's held
+}
+
+interface SpoutDef {
+    matter: string         // a substance or a rock: "water"; "basalt", hot, is lava
+    kelvin?: number        // K it pours at. default 293
+    rate: number           // drops a second
+    litres: number         // in each drop
+    speed: number          // m/s each leaves at
+    spread?: number        // degrees each strays at most. default 0
+    tank: number           // litres it holds
+    effect?: EffectName    // each drop's, from the muzzle along its arc
 }
 
 interface ShotDef {
@@ -360,6 +382,7 @@ interface GunDef extends ShotDef {
     spread?: number        // degrees they stray. default 0
     magazine: number       // rounds it holds
     reload: number         // s to load it
+    sound?: string         // what it sounds like firing: one of a mod's sounds ("arms:pistol"). silent without
 }
 
 interface GrenadeDef {
@@ -404,10 +427,23 @@ throws rubble, hurts and pushes players, breaks machines, and sets off charges c
 ```ts check
 content.items.create("arms:pistol", {
     shape: pistol,
-    gun: { round: "arms:pistol_round", speed: 360, grams: 8, mm: 9, rate: 5, magazine: 15, reload: 1.6 },
+    gun: { sound: "arms:pistol", round: "arms:pistol_round", speed: 360, grams: 8, mm: 9, rate: 5, magazine: 15, reload: 1.6 },
 })
 content.blocks.create("arms:charge", { matter: "rubber", texture: putty, charge: { joules: 1.05e7 } })
 content.items.create("arms:detonator", { shape: detonator, detonator: { range: 120 } })
+```
+
+A spout pours its matter while the dig button's held. Each drop flies through the air like a shot and
+is poured into the world's matter where it lands, so what it does there is what that matter does:
+water spreads and puts out fires, lava sets wood alight and cools to rock. A drop that strikes a hotter
+block takes heat from it (water boils off a fire); a hotter drop is a spark on what it strikes. R
+fills the tank from that liquid within a couple of blocks, or anywhere in creative.
+
+```ts check
+content.items.create("arms:water_gun", {
+    shape: waterGun,
+    spout: { matter: "water", rate: 15, litres: 0.08, speed: 13, tank: 6, effect: "arms:water_jet" },
+})
 ```
 
 Bullets breaking what they hit comes later.

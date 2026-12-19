@@ -10,6 +10,7 @@
 #include "src/server/game/arms/guns.h"
 #include "src/server/game/arms/requests.h"
 #include "src/server/game/arms/shots.h"
+#include "src/server/game/arms/spouts.h"
 #include "src/server/game/arms/table.h"
 #include "src/server/game/arms/throws.h"
 #include <memory>
@@ -32,8 +33,9 @@ public:
 		Server *server;
 		Table table;
 		std::string world; // its folder: what's placed is kept there
+		effects_played::Played *played = nullptr; // the mods' effects, a spout's drops play
 	};
-	// Every gun's round an item there is, and the charges placed in the world read; throws saying which isn't.
+	// Every gun's round an item there is, every spout's matter a substance, and the charges placed in the world read; throws saying which isn't.
 	static std::unique_ptr<Arms> boot(Opts o);
 
 	const Table table;
@@ -44,10 +46,11 @@ public:
 	Guns guns;
 	Throws throws;
 	Detonators detonators;
+	Spouts spouts;
 	Requests requests;
 
 private:
-	Arms(Server *server, Table table, Charges::Opts charged);
+	Arms(Server *server, Table table, Charges::Opts charged, effects_played::Played *played);
 };
 
 } // namespace arms

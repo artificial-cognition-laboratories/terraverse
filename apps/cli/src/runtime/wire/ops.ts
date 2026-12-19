@@ -4,12 +4,14 @@
 // A frame is a u32 (little endian) length, then a MessagePack array [op, id, payload].
 // id is 0 when no answer is wanted.
 
-export const PROTOCOL = 18
+export const PROTOCOL = 22
 
 // What a frame is.
 export const Op = {
     // sidecar → engine, once, after every mod's server half has loaded:
-    // { protocol, blocks: BlockDef[], items: { name, description, icon, voxels, tool, part, design }[], media: { name, path }[],
+    // (sprint 189: an item's spout is nil, or { matter, kelvin, rate, litres, speed, spread, tank, effect: nil | name })
+    // { protocol, blocks: { name, description, tiles, matter, share, charge, light: 0–14, box: nil | { fixed: box[] } |
+    // { floor, wall, ceiling } (boxes in sixteenths, [x1, y1, z1, x2, y2, z2]; the wall at x = 0), solid, icon: nil | media, aura: nil | effect }[], items: { name, description, icon, voxels, tool, part, design }[], media: { name, path }[],
     // plants: { name, json }[], creatures: { name, json }[] } (sprint 176: a species' lineage as JSON, read by the engine;
     // sprint 177: a creature species, the faunagen lab's specimen as JSON)
     // An item's voxels are nil, or { size: [x, y, z], palette: 0xRRGGBB[], cells: (0 | colour + 1)[] }:
@@ -97,6 +99,8 @@ export const Call = {
     "ui.toast": 702,        // player, text, seconds
     "ui.panel": 703,        // player, mod, id, piece ("horde:shop"), title, props JSON: opened, or its props changed (sprint 187)
     "ui.panel.close": 704,  // player, mod, id
+    "ui.music": 706,        // player, file (a mod's track, as media; "" none), title
+    "ui.key": 705,          // mod, key ("wiki"), label: one of the game's keys taken for the mod; label "": let go
     "prompt.set": 710,      // id, world, x0, y0, z0, x1, y1, z1, text, cost, hold (s)
     "prompt.remove": 711,   // id
 
@@ -140,6 +144,7 @@ export const Event = {
     promptUsed: 11,         // id, player: held for its time
     panelEvent: 12,         // player, mod, id, name, args JSON: what a panel asked for, its defineEmits (sprint 187)
     panelClosed: 13,        // player, mod, id: the player closed it (Esc, or its ×)
+    keyPressed: 14,         // player, key: one a mod took (ui.key), pressed
 } as const
 
 /**

@@ -19,6 +19,7 @@ struct Table
 	std::map<std::string, Gun> guns;
 	std::map<std::string, Grenade> grenades;
 	std::map<std::string, Detonator> detonators;
+	std::map<std::string, Spout> spouts;
 	std::map<content_t, double> charges; // J each goes off with
 };
 

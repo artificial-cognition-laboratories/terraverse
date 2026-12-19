@@ -113,6 +113,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/placing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/dig/digging.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/tools/modes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/keys/taken.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/body.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/aloft.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure.cpp

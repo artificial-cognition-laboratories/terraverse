@@ -53,10 +53,11 @@ void Magic::cast(PlayerSAO &who, v3f aim)
 	if (spell == o.spells.end())
 		return; // (it left their hand on the way)
 	const Spell &s = spell->second;
-	const std::string name = who.getPlayer()->getName();
-	if (m_now < m_ready[name])
+	const auto now = std::chrono::steady_clock::now();
+	auto &ready = m_ready[who.getPlayer()->getName()][spell->first];
+	if (now < ready)
 		return;
-	m_ready[name] = m_now + s.cooldown * SLACK;
+	ready = now + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<float>(s.cooldown * SLACK));
 	fire(s, who.getBasePosition() / BS, who.getEyePosition() / BS, aim, who.getId());
 }
 

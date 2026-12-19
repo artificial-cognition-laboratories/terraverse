@@ -9,6 +9,7 @@
 #include "src/server/app/mods/sidecar/sidecar.h"
 #include "src/server/app/mods/sidecar/terra.h"
 #include "src/shared/platform/system/filesys.h"
+#include "src/shared/platform/system/log.h"
 #include <regex>
 #include <set>
 #include <sstream>
@@ -124,6 +125,56 @@ Json::Value WorldServer::remove(const std::string &world, const std::string &nam
 	writeJson(dir + PACKAGE, pkg);
 	terra(dir, { "prepare", "." }, "take the mod out"); // installs again, so it's gone from bun.lock too
 	return mods(world);
+}
+
+void WorldServer::follow(const std::string &world) const
+{
+	const std::string dir = folder(world);
+	if (dir.empty())
+		return; // it runs the game's folder: always this build's
+	const Json::Value game = readJson(m_game + MANIFEST, "the game's own mods");
+	const Json::Value shipped = pinned(game);
+	const Json::Value runs = pinned(readJson(dir + MANIFEST, "this world's mods"));
+	bool behind = false, own = false;
+	for (const std::string &name : runs.getMemberNames()) {
+		if (!shipped.isMember(name))
+			own = true;
+		else if (runs[name] != shipped[name])
+			behind = true;
+	}
+	for (const std::string &name : shipped.getMemberNames())
+		behind = behind || !runs.isMember(name); // an official mod new since it was made
+	// the game's mods changed in a dev build, at the same versions: what each runs differs
+	if (!own && !behind)
+		for (const Json::Value &mod : game["mods"]) {
+			const std::string code = DIR_DELIM ".terra" DIR_DELIM + mod["server"].asString();
+			std::string ours, theirs;
+			if (mod["server"].isString() && (!fs::ReadFile(m_game + code, ours) || !fs::ReadFile(dir + code, theirs) || ours != theirs))
+				behind = true;
+		}
+	if (!behind)
+		return;
+
+	Json::Value pkg = readJson(dir + PACKAGE, "this world's package.json");
+	const Json::Value before = pkg;
+	for (const std::string &name : shipped.getMemberNames())
+		pkg["dependencies"][name] = shipped[name];
+	if (!own) {
+		// only the game's mods: what the game prepared is exactly what it runs
+		const std::string terra = dir + DIR_DELIM ".terra";
+		if (!fs::RecursiveDelete(terra) || !fs::CopyDir(m_game + DIR_DELIM ".terra", terra))
+			err::fail(shell::errors::FileUnwritable, { .detail = terra });
+		writeJson(dir + PACKAGE, pkg);
+		infostream << "shell: " << world << " follows this build's official mods" << std::endl;
+		return;
+	}
+	writeJson(dir + PACKAGE, pkg);
+	try {
+		terra(dir, { "prepare", "." }, "bring the official mods up to this build");
+	} catch (const err::Error &e) {
+		writeJson(dir + PACKAGE, before);
+		warningstream << "shell: " << world << " keeps its earlier official mods: " << e.what() << std::endl;
+	}
 }
 
 int WorldServer::added(const std::string &world) const

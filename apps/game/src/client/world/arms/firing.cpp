@@ -29,6 +29,16 @@ bool Firing::update(float dtime, Button dig, v3f aim)
 		send("arms.throw", aim);
 	if (h == Held::Detonator && pressed)
 		send("arms.detonate", aim);
+	if (h == Held::Spout) {
+		// poured while it's held, at its rate, while the server says there's some in it (sprint 189)
+		const Json::Value &told = m_opts.ui.get("arms.spout");
+		const bool some = told.isObject() && told["spout"].asString() == name && told["litres"].asFloat() > 0;
+		if (dig == Button::Down && some && m_wait <= 0) {
+			send("arms.fire", aim);
+			m_wait = 1 / std::max(m_opts.ui.get("arms")["spouts"][name]["rate"].asFloat(), 0.1f);
+		}
+		return true;
+	}
 	if (h != Held::Gun)
 		return true;
 	// what's loaded: the server's count when it's new, else ours since
@@ -52,7 +62,7 @@ bool Firing::update(float dtime, Button dig, v3f aim)
 
 bool Firing::reload()
 {
-	if (held(nullptr) != Held::Gun)
+	if (const Held h = held(nullptr); h != Held::Gun && h != Held::Spout)
 		return false;
 	send("arms.reload", v3f(0));
 	return true;
@@ -77,6 +87,8 @@ Firing::Held Firing::held(std::string *name) const
 		return Held::Nothing; // (not told yet)
 	if (arms["guns"].isMember(item))
 		return Held::Gun;
+	if (arms["spouts"].isMember(item))
+		return Held::Spout;
 	const auto in = [&](const Json::Value &list) {
 		return std::any_of(list.begin(), list.end(), [&](const Json::Value &v) { return v.asString() == item; });
 	};

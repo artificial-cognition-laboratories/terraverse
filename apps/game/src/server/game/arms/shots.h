@@ -14,6 +14,14 @@ namespace arms {
 
 class Effects;
 
+// The air at height `y` (nodes): its density (kg/m³), and the pull down (m/s²). Shots and a spout's drops fly in it.
+struct Air
+{
+	float rho;
+	v3f gravity;
+};
+Air airAt(Server *server, float y);
+
 /*
 	Shots in the world (sprint 154): each flown through the air (shared/game/arms/ballistics), step by step,
 	till it hits a block, a player or a machine, or is spent. A player hit is harmed by the energy it still

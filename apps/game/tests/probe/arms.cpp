@@ -4,6 +4,10 @@
 // one set off beside another sets that one off too; a grenade bursts. The official arms mod's are what's used.
 #include "tests/probe/probe.h"
 
+#include "src/server/world/run/rules/matter.h"
+#include "library/universe/matter/matter/matter.h"
+#include <algorithm>
+
 #include "src/server/app/server.h"
 #include "src/server/game/arms/arms.h"
 #include "src/server/game/creatures/creatures.h"
@@ -149,8 +153,81 @@ void armsProbe(Context &c)
 			arms->throws.burst("arms:grenade", centre(floor + v3s16(0, 1, 0)));
 			check(true, "a grenade bursts");
 
-			c.say(format("ARMS pass %d fail %d", r->pass, r->fail));
-			c.finish();
+			// the spouts (sprint 189): water and lava poured onto stone pads, landing there as the world's matter
+			check(t.spouts.count("arms:water_gun") && t.spouts.count("arms:lava_thrower"), "the water gun and lava thrower are spouts");
+			const v3s16 wet = at + v3s16(24, -2, 0), hot = at + v3s16(24, -2, 24), wood = at + v3s16(24, -2, -24);
+			for (const v3s16 pad : { wet, hot, wood }) {
+				fill(c, pad - v3s16(6, -1, 6), pad + v3s16(6, 6, 6), "air"); // whatever the land had there
+				fill(c, pad - v3s16(4, 0, 4), pad + v3s16(4, 0, 4), pad == wood ? "materials:timber" : "core:stone");
+			}
+			// from 4 m back and 2 up, aimed a little down at the pad's middle
+			const v3f aim = v3f(4, -1.5f, 0).normalize();
+			for (int k = 0; k < 40; k++) {
+				arms->spouts.loose("arms:water_gun", centre(wet + v3s16(-4, 2, 0)), aim);
+				arms->spouts.loose("arms:lava_thrower", centre(hot + v3s16(-4, 2, 0)), aim);
+				arms->spouts.loose("arms:lava_thrower", centre(wood + v3s16(-4, 2, 0)), aim);
+			}
+			check(arms->spouts.flying() == 120, format("120 drops in the air (%zu)", arms->spouts.flying()));
+			// hot as it lands (a second on: each has), and a thin splash of it cooling on cold stone after
+			const auto hottest = [&c](v3s16 pad) {
+				ServerMatter &m = serverMatterStarted(c.server());
+				double out = 0;
+				for (s16 x = -4; x <= 4; x++)
+					for (s16 y = 0; y <= 2; y++)
+						for (s16 z = -4; z <= 4; z++)
+							out = std::max(out, m.world->temperature({ pad.X + x, pad.Y + y, pad.Z + z }));
+				return out;
+			};
+			c.after(1, [check, hot, hottest] {
+				const double k = hottest(hot);
+				check(k > 700, format("the lava's on its pad, hot: %.0f K at the hottest a second on", k));
+			});
+			c.after(4, [&c, check, r, arms, wet, hot, wood] {
+				check(arms->spouts.flying() == 0, format("each has landed (%zu still flying)", arms->spouts.flying()));
+				ServerMatter &m = serverMatterStarted(c.server());
+				const auto &all = m.table.substances();
+				const auto index = [&](const std::string &id) {
+					return size_t(std::find_if(all.begin(), all.end(), [&](const matter::Substance &s) { return s.id == id; }) - all.begin());
+				};
+				// what's on and just over each pad
+				double water = 0, later = 0;
+				for (s16 x = -4; x <= 4; x++)
+					for (s16 y = 0; y <= 2; y++)
+						for (s16 z = -4; z <= 4; z++) {
+							if (const auto mix = m.world->mixture({ wet.X + x, wet.Y + y, wet.Z + z }))
+								water += mix->amounts[index("water")];
+							later = std::max(later, m.world->temperature({ hot.X + x, hot.Y + y, hot.Z + z }));
+						}
+				check(water > 40 * 0.08 * 55 * 0.5, format("the water's on the pad: %.0f mol of the %.0f poured", water, 40 * 0.08 * 55.5));
+				check(later > 400, format("and still hot, cooling on the stone: %.0f K four seconds on", later));
+				// on timber, it sets it alight
+				bool alight = false;
+				for (s16 x = -4; x <= 4 && !alight; x++)
+					for (s16 y = 0; y <= 2 && !alight; y++)
+						for (s16 z = -4; z <= 4 && !alight; z++)
+							if (const auto cell = m.world->inspect({ wood.X + x, wood.Y + y, wood.Z + z }))
+								alight = cell->flame != 0;
+				check(alight, "lava poured on timber sets it alight");
+				// and water poured on what's burning puts it out: aimed at each, from above it
+				for (s16 x = -4; x <= 4; x++)
+					for (s16 y = 0; y <= 2; y++)
+						for (s16 z = -4; z <= 4; z++)
+							if (const auto cell = m.world->inspect({ wood.X + x, wood.Y + y, wood.Z + z }); cell && cell->flame)
+								for (int k = 0; k < 150; k++) // ten seconds of it
+									arms->spouts.loose("arms:water_gun", centre(wood + v3s16(x, y + 3, z)), v3f(0, -1, 0));
+				c.after(6, [&c, check, r, wood] {
+					ServerMatter &m = serverMatterStarted(c.server());
+					int burning = 0;
+					for (s16 x = -4; x <= 4; x++)
+						for (s16 y = 0; y <= 2; y++)
+							for (s16 z = -4; z <= 4; z++)
+								if (const auto cell = m.world->inspect({ wood.X + x, wood.Y + y, wood.Z + z }); cell && cell->flame)
+									burning++;
+					check(burning == 0, format("water poured on it puts it out (%d blocks still burning)", burning));
+					c.say(format("ARMS pass %d fail %d", r->pass, r->fail));
+					c.finish();
+				});
+			});
 		});
 	});
 }

@@ -183,6 +183,7 @@ const events = {
     panelClosed: (v: readonly unknown[]) => ({
         kind: "panelClosed", player: field.string(v, 0, "panelClosed"), mod: field.string(v, 1, "panelClosed"), id: field.string(v, 2, "panelClosed"),
     }) as const,
+    keyPressed: (v: readonly unknown[]) => ({ kind: "keyPressed", player: field.string(v, 0, "keyPressed"), key: field.string(v, 1, "keyPressed") }) as const,
     promptUsed: (v: readonly unknown[]) => ({ kind: "promptUsed", id: field.number(v, 0, "promptUsed"), player: field.string(v, 1, "promptUsed") }) as const,
     playerDied: (v: readonly unknown[]) => ({
         kind: "playerDied", player: field.string(v, 0, "playerDied"), by: field.who(v, 1, "playerDied"), body: field.number(v, 2, "playerDied"),

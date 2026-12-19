@@ -4,6 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
+#include <string>
 
 class Server;
 
@@ -24,6 +25,8 @@ public:
 
 	// A shot leaving a muzzle at `at`, going `dir`.
 	void muzzle(v3f at, v3f dir);
+	// What the gun sounds like firing (`media`: a mod's sound, as its gun was declared), heard from `at`.
+	void report(const std::string &media, v3f at);
 	// Its path, from where it left to where it ended.
 	void tracer(v3f from, v3f to);
 	// It hitting something at `at`.

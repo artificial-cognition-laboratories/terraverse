@@ -224,7 +224,7 @@ bool place(Server *server, PlayerSAO *placer, ItemStack &stack, const PointedThi
 			n.param2 = facedirOf(intToFloat(above, BS) - placer->getBasePosition());
 	} else if (f.param_type_2 == CPT2_WALLMOUNTED || f.param_type_2 == CPT2_COLORED_WALLMOUNTED) {
 		const v3s16 d = under - above;
-		n.param2 = d.Y < 0 ? 1 : d.Y > 0 ? 0 : d.X > 0 ? 3 : d.X < 0 ? 2 : d.Z > 0 ? 5 : 4;
+		n.param2 = d.Y < 0 ? 1 : d.Y > 0 ? 0 : d.X > 0 ? 2 : d.X < 0 ? 3 : d.Z > 0 ? 4 : 5; // toward what it hangs on, as attachedTo reads it
 	}
 	// a coloured block keeps the colour it was dug with
 	if (const std::string index = stack.metadata.getString("palette_index"); !index.empty() && !def.place_param2) {

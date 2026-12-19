@@ -15,6 +15,7 @@
 #include "src/client/world/dig/digging.h"
 #include "src/client/views/game/field/hands.h" // Terraverse
 #include "src/client/world/tools/modes.h"
+#include "src/client/world/keys/taken.h"
 #include "src/client/world/arms/firing.h"
 #include "src/client/world/magic/casting.h"
 #include "src/client/world/session/client.h"
@@ -350,6 +351,7 @@ private:
 	std::unique_ptr<magic::Casting> m_casting; // Terraverse: spells (sprint 184)
 	std::unique_ptr<cut::Cutting> m_cutting; // Terraverse: what a dig would peel off, and where a member goes (sprint 123)
 	std::unique_ptr<tools::Modes> m_modes; // Terraverse: the held tool's mode, by Alt (sprint 165)
+	std::unique_ptr<keys::Taken> m_taken;  // Terraverse: the game's keys a mod took (sprint 187)
 	std::unique_ptr<cut::Chopping> m_chopping; // Terraverse: an axe dug at a standing tree chops it (sprint 152)
 	// Terraverse: this world hosted for friends (src/online/host.h); null otherwise.
 	// Holds the server's socket handle, so it goes before the server does.

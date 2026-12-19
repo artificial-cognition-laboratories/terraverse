@@ -23,13 +23,6 @@ namespace arms {
 namespace {
 constexpr float MOST_TIME = 3;       // s a shot's followed at most
 constexpr float SEA_AIR = 1.225f;    // kg/m³: off a planet, as at sea level
-// The air where it flies: its density, and the pull down.
-struct Air
-{
-	float rho;
-	v3f gravity;
-};
-Air airAt(Server *server, float y);
 
 // Where on a body a shot strikes, by how high up its box: what each part takes of the harm. The head is
 // the top of it, the legs the lower part. (Bone by bone is to come, with limbs lost.)
@@ -137,6 +130,9 @@ const Part &partAt(const ServerActiveObject &obj, v3f at)
 	return PARTS[2];
 }
 
+
+} // namespace
+
 Air airAt(Server *server, float y)
 {
 	const MapgenParams *params = server->getEmergeManager()->mgparams;
@@ -148,7 +144,5 @@ Air airAt(Server *server, float y)
 	const double g = workshop::SURFACE_G * std::pow(radius / (radius + altitude), 2);
 	return { (float)flight.density(altitude), v3f(0, -(float)g, 0) };
 }
-
-} // namespace
 
 } // namespace arms

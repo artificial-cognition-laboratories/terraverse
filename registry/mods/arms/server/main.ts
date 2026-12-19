@@ -4,6 +4,7 @@
 // what it still carries when it lands is the harm it does. A charge's energy is J: 4.2 MJ a kilogram of TNT.
 
 import { blackSteel, brass, hull, lead, olive, polymer, red, steel, walnut } from "./looks"
+import "./spouts"
 
 // ── rounds ─────────────────────────────────────────────────────────────────────────────
 // (finer than the world's sixteenths: each is its picture, drawn from its shape, and held as that)
@@ -45,7 +46,7 @@ const pistol = shape.union(
 content.items.create("arms:pistol", {
     description: "Pistol",
     shape: pistol,
-    gun: { round: "arms:pistol_round", speed: 360, grams: 8, mm: 9, rate: 5, magazine: 15, reload: 1.6, spread: 1 },
+    gun: { sound: "arms:pistol", round: "arms:pistol_round", speed: 360, grams: 8, mm: 9, rate: 5, magazine: 15, reload: 1.6, spread: 1 },
 })
 
 // a bolt-action: a walnut stock, a long barrel, a scope over the receiver
@@ -66,7 +67,7 @@ const rifle = shape.union(
 content.items.create("arms:rifle", {
     description: "Rifle",
     shape: rifle,
-    gun: { round: "arms:rifle_round", speed: 820, grams: 10, mm: 7.8, rate: 0.8, magazine: 5, reload: 3.5, spread: 0.1 },
+    gun: { sound: "arms:rifle", round: "arms:rifle_round", speed: 820, grams: 10, mm: 7.8, rate: 0.8, magazine: 5, reload: 3.5, spread: 0.1 },
 })
 
 // a pump-action: a walnut stock and forend, a barrel over its magazine tube
@@ -85,7 +86,7 @@ const shotgun = shape.union(
 content.items.create("arms:shotgun", {
     description: "Shotgun",
     shape: shotgun,
-    gun: { round: "arms:shell", speed: 400, grams: 3.5, mm: 8.4, pellets: 9, spread: 4, rate: 1.2, magazine: 6, reload: 3 },
+    gun: { sound: "arms:shotgun", round: "arms:shell", speed: 400, grams: 3.5, mm: 8.4, pellets: 9, spread: 4, rate: 1.2, magazine: 6, reload: 3 },
 })
 
 // an automatic: a moulded stock and handguard, a curved magazine forward of the grip
@@ -102,7 +103,7 @@ const carbine = shape.union(
 content.items.create("arms:carbine", {
     description: "Carbine",
     shape: carbine,
-    gun: { round: "arms:carbine_round", speed: 900, grams: 4, mm: 5.6, rate: 11, auto: true, magazine: 30, reload: 2.4, spread: 1.2 },
+    gun: { sound: "arms:rifle", round: "arms:carbine_round", speed: 900, grams: 4, mm: 5.6, rate: 11, auto: true, magazine: 30, reload: 2.4, spread: 1.2 },
 })
 
 // ── explosives ─────────────────────────────────────────────────────────────────────────

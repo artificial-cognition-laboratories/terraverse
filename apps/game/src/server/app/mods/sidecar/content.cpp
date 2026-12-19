@@ -1,4 +1,5 @@
 #include "src/server/app/mods/sidecar/content.h"
+#include "src/server/app/mods/sidecar/content_blocks.h"
 
 #include "src/server/app/mods/sidecar/msgpack.h"
 #include "src/server/app/mods/sidecar/ops.h"
@@ -17,6 +18,7 @@ Content::Part partOf(const std::string &item, const mp::Value &v);
 workshop::Design designOf(const std::string &item, const mp::Value &v);
 arms::Gun gunOf(const mp::Value &v);
 arms::Grenade grenadeOf(const mp::Value &v);
+arms::Spout spoutOf(const mp::Value &v);
 arms::Shot shotOf(const mp::Value &v);
 magic::Spell spellOf(const std::string &item, const mp::Value &v);
 std::optional<std::string> nameOr(const mp::Value &v);
@@ -31,19 +33,7 @@ Content read(const mp::Value &p)
 			throw Error("it speaks protocol " + std::to_string(p.at("protocol").asInt()) +
 					", this engine " + std::to_string(PROTOCOL) + ": the engine and terra are from different builds");
 		for (const mp::Value &b : p.at("blocks").asArray()) {
-			Content::Block block;
-			block.name = b.at("name").asString();
-			block.description = b.at("description").asString();
-			const auto &tiles = b.at("tiles").asArray();
-			if (tiles.size() != 6)
-				throw Error(block.name + ": a block has six faces");
-			for (size_t i = 0; i < 6; i++)
-				block.tiles[i] = tiles[i].asString();
-			block.matter = b.at("matter").asString();
-			block.share = b.at("share").asNumber();
-			if (!b.at("charge").isNil())
-				block.charge = b.at("charge").at("joules").asNumber();
-			content.blocks.push_back(std::move(block));
+			content.blocks.push_back(blockOf(b));
 		}
 		for (const mp::Value &i : p.at("items").asArray()) {
 			Content::Item item{ i.at("name").asString(), i.at("description").asString(), i.at("icon").asString(), std::nullopt, i.at("tool").asBool() };
@@ -61,6 +51,8 @@ Content read(const mp::Value &p)
 				item.grenade = grenadeOf(i.at("grenade"));
 			if (!i.at("detonator").isNil())
 				item.detonator = arms::Detonator{ (float)i.at("detonator").at("range").asNumber() };
+			if (!i.at("spout").isNil())
+				item.spout = spoutOf(i.at("spout"));
 			if (!i.at("spell").isNil())
 				item.spell = spellOf(item.name, i.at("spell"));
 			item.aura = nameOr(i.at("aura"));
@@ -85,7 +77,15 @@ std::string fingerprint(const Content &content)
 	std::string out;
 	for (const auto &b : content.blocks) {
 		out += b.name + '\n' + b.description + '\n' + b.matter + '\n' + std::to_string(b.share) + '\n' +
-				(b.charge ? std::to_string(*b.charge) : "") + '\n';
+				(b.charge ? std::to_string(*b.charge) : "") + '\n' + std::to_string(b.light) + (b.solid ? " solid " : " ") + b.icon.value_or("") + ' ' + b.aura.value_or("") + '\n';
+		for (const auto &box : b.fixed)
+			for (const double n : box)
+				out += std::to_string(n) + ' ';
+		if (b.mounted)
+			for (const auto &box : *b.mounted)
+				for (const double n : box)
+					out += std::to_string(n) + ' ';
+		out += '\n';
 		for (const auto &t : b.tiles)
 			out += t + '\n';
 	}
@@ -213,11 +213,17 @@ arms::Shot shotOf(const mp::Value &v)
 	return { (float)v.at("speed").asNumber(), (float)v.at("grams").asNumber() / 1000, (float)v.at("mm").asNumber() / 1000 };
 }
 
+arms::Spout spoutOf(const mp::Value &v)
+{
+	return { v.at("matter").asString(), (float)v.at("kelvin").asNumber(), (float)v.at("rate").asNumber(), (float)v.at("litres").asNumber(),
+		(float)v.at("speed").asNumber(), (float)v.at("spread").asNumber(), (float)v.at("tank").asNumber(), nameOr(v.at("effect")) };
+}
+
 arms::Gun gunOf(const mp::Value &v)
 {
 	return { v.at("round").asString(), shotOf(v.at("shot")), (float)v.at("rate").asNumber(), v.at("auto").asBool(),
 		(u16)v.at("pellets").asInt(), (float)v.at("spread").asNumber(), (u16)v.at("magazine").asInt(), (float)v.at("reload").asNumber(),
-		nameOr(v.at("effects").at("muzzle")), nameOr(v.at("effects").at("impact")) };
+		nameOr(v.at("effects").at("muzzle")), nameOr(v.at("effects").at("impact")), nameOr(v.at("sound")) };
 }
 
 std::optional<std::string> nameOr(const mp::Value &v)
@@ -292,8 +298,11 @@ std::string described(const Content::Item &i)
 	}
 	if (i.detonator)
 		os << i.detonator->range << '\n';
+	if (i.spout)
+		os << "spout " << i.spout->matter << ' ' << i.spout->kelvin << ' ' << i.spout->rate << ' ' << i.spout->litres << ' '
+		   << i.spout->speed << ' ' << i.spout->spread << ' ' << i.spout->tank << ' ' << i.spout->effect.value_or("") << '\n';
 	if (i.gun)
-		os << i.gun->muzzle_effect.value_or("") << ' ' << i.gun->impact_effect.value_or("") << '\n';
+		os << i.gun->muzzle_effect.value_or("") << ' ' << i.gun->impact_effect.value_or("") << ' ' << i.gun->sound.value_or("") << '\n';
 	if (i.spell)
 		os << int(i.spell->kind) << ' ' << i.spell->effect << ' ' << i.spell->impact.value_or("") << ' ' << i.spell->reach << ' '
 		   << i.spell->range << ' ' << i.spell->speed << ' ' << i.spell->temperature.value_or(-1) << ' ' << i.spell->harm << ' '

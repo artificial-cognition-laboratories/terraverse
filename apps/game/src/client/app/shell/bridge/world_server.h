@@ -33,6 +33,12 @@ public:
 	Json::Value add(const std::string &world, const std::vector<std::string> &mods) const;
 	// Taken out, unless it has put blocks in this world. Fails (shell/errors.json).
 	Json::Value remove(const std::string &world, const std::string &name) const;
+	// Brought up to this build's official mods as it's opened (sprint 189): each @terraverse/* mod it runs follows the
+	// version the game ships, so a new block or tool reaches worlds already made. A world running only the game's mods
+	// takes the game's prepared folder whole, offline; one with mods of its own is prepared again by terra, and keeps
+	// what it had, saying why in the log, if that can't be done (an official version not on the registry yet).
+	// Fails (shell/errors.json) on a folder it can't read or write.
+	void follow(const std::string &world) const;
 	// How many mods it runs beyond the game's: what the Play list shows.
 	int added(const std::string &world) const;
 

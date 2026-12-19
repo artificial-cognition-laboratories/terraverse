@@ -451,6 +451,8 @@ export type UiValues = {
      */
     arms: {
         guns: Record<string, { rate: number; auto: boolean; magazine: number; reload: number; round: string; kick: number }>
+        /** Spouts (sprint 189): drops a second, poured while the dig button's held. */
+        spouts: Record<string, { rate: number }>
         grenades: string[]
         detonators: string[]
     }
@@ -461,6 +463,11 @@ export type UiValues = {
     mod_hud: ModPiece[]
     /** The engine (server/game/modapi/panels): mods' panels open for this player, the last opened last (sprint 187). */
     mod_panels: ModPanel[]
+    /** The engine (server/game/modapi/keys): the game's keys mods have taken, and what each does now ({ wiki: "Shop" }). */
+    keys: Record<string, string>
+    /** The engine (server/game/modapi/ui): the track this player's game plays in place of the playlist (a mod's
+     *  player.ui.music), its file as the client keeps it beside the views; null, the playlist. */
+    music: { file: string; title: string }
     /** The engine (server/game/modapi/prompts): the mod's prompt this player looks at, and how far into holding it (0–1); null none. */
     prompt: { text: string; cost: string; hold: number; progress: number }
     /** The engine (server/game/modapi/deaths): this player is dead; who killed them (a name or species), and why they wait if a mod holds them. null alive. */
@@ -469,6 +476,8 @@ export type UiValues = {
     toast: { n: number; text: string; seconds: number }
     /** The engine (server/game/arms): the gun this player holds, what's loaded and what they carry for it; null holding none. */
     "arms.held": { gun: string; loaded: number; magazine: number; carried: number; reloading: boolean }
+    /** The engine (server/game/arms/spouts): the spout this player holds and the litres in its tank (sprint 189); null holding none. */
+    "arms.spout": { spout: string; litres: number; tank: number }
 	/** The engine (server/player.cpp): the server permits this player to use the creative catalogue. */
 	creative: boolean
     /**

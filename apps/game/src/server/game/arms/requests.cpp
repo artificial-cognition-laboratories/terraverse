@@ -5,6 +5,7 @@
 
 #include "src/server/game/arms/detonators.h"
 #include "src/server/game/arms/guns.h"
+#include "src/server/game/arms/spouts.h"
 #include "src/server/game/arms/throws.h"
 #include "src/server/players/player_sao.h"
 #include "src/shared/game/objects/remoteplayer.h"
@@ -22,7 +23,7 @@ std::optional<v3f> aimOf(PlayerSAO &who, const Json::Value &payload);
 bool Requests::answer(PlayerSAO &who, const std::string &name, const Json::Value &payload)
 {
 	if (name == "arms.reload") {
-		o.guns.reload(who);
+		o.spouts.holds(who) ? o.spouts.fill(who) : o.guns.reload(who);
 		return true;
 	}
 	if (name == "arms.detonate") {
@@ -32,7 +33,7 @@ bool Requests::answer(PlayerSAO &who, const std::string &name, const Json::Value
 	if (name != "arms.fire" && name != "arms.throw")
 		return false;
 	if (const std::optional<v3f> aim = aimOf(who, payload))
-		name == "arms.fire" ? o.guns.fire(who, *aim) : o.throws.toss(who, *aim);
+		name == "arms.throw" ? o.throws.toss(who, *aim) : o.spouts.holds(who) ? o.spouts.pour(who, *aim) : o.guns.fire(who, *aim);
 	return true;
 }
 

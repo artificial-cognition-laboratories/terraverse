@@ -386,7 +386,10 @@ void Server::handleCommand_ClientReady(NetworkPacket* pkt)
 		SendChatMessage(PEER_ID_INEXISTENT, ChatMessage(CHATMESSAGE_TYPE_ANNOUNCE,
 				utf8_to_wide("*** " + playersao->getPlayer()->getName() + " joined the game.")));
 	if (m_sidecar) // Terraverse: TypeScript mods (sprint 119)
+	{
 		m_modapi->outbox.joined(playersao->getPlayer()->getName());
+		m_modapi->keys.joined(playersao->getPlayer()->getName());
+	}
 	SendBlueprints(peer_id, playersao->getPlayer()->getName()); // Terraverse
 	SendMaterials(peer_id); // Terraverse
 

@@ -6,6 +6,7 @@
 #include "library/platform/base/irr_v3d.h"
 #include "src/shared/game/magic/spell.h"
 #include <json/json.h>
+#include <chrono>
 #include <map>
 #include <memory>
 #include <string>
@@ -90,7 +91,9 @@ private:
 	};
 
 	Opts o;
-	std::map<std::string, double> m_ready; // by player: the time each may cast again
+	// by player, then item: when each may be cast again, by the clock (sprint 189: the step's time ran slow when the
+	// server lagged, and a cast the client allowed was refused)
+	std::map<std::string, std::map<std::string, std::chrono::steady_clock::time_point>> m_ready;
 	std::vector<Bolt> m_bolts;
 	std::vector<Later> m_later;
 	double m_now = 0;

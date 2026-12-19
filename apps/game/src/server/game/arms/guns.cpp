@@ -7,6 +7,7 @@
 #include "src/server/game/arms/effects.h"
 #include "src/server/game/arms/shots.h"
 #include "src/server/game/arms/table.h"
+#include "src/shared/game/arms/ballistics.h"
 #include "src/server/players/player_sao.h"
 #include "src/server/world/state/environment/serverenvironment.h"
 #include "src/shared/game/objects/remoteplayer.h"
@@ -24,8 +25,6 @@ constexpr float MUZZLE = 0.6f;       // m ahead of the eyes a shot leaves from
 constexpr float KICK = 0.5f;         // degrees the view's raised for each kg·m/s a round throws out
 std::string json(const Json::Value &v);
 u16 loadedIn(const ItemStack &stack);
-// `dir` strayed at random up to `degrees`.
-v3f strayed(v3f dir, float degrees, std::mt19937 &random);
 } // namespace
 
 void Guns::fire(PlayerSAO &who, v3f dir)
@@ -48,8 +47,10 @@ void Guns::fire(PlayerSAO &who, v3f dir)
 	dir.normalize();
 	const v3f muzzle = who.getEyePosition() / BS + dir * MUZZLE;
 	o.effects.muzzle(muzzle, dir);
+	if (spec->sound)
+		o.effects.report(*spec->sound, muzzle);
 	for (u16 k = 0; k < spec->pellets; k++)
-		o.shots.fire(muzzle, strayed(dir, spec->spread, m_random), spec->shot, &who, Shots::Seen::Traced);
+		o.shots.fire(muzzle, ballistics::strayed(dir, spec->spread, m_random), spec->shot, &who, Shots::Seen::Traced);
 }
 
 void Guns::reload(PlayerSAO &who)
@@ -76,6 +77,10 @@ void Guns::tell(RemotePlayer *player) const
 		v["guns"][item]["round"] = gun.round;
 		v["guns"][item]["kick"] = KICK * gun.shot.mass * gun.shot.speed * gun.pellets; // its recoil, from what it throws out
 	}
+	// a spout fires as an automatic gun does, for as long as it's held (sprint 189)
+	v["spouts"] = Json::Value(Json::objectValue);
+	for (const auto &[item, spout] : o.table.spouts)
+		v["spouts"][item]["rate"] = spout.rate;
 	v["grenades"] = Json::Value(Json::arrayValue);
 	for (const auto &[item, g] : o.table.grenades)
 		v["grenades"].append(item);
@@ -185,17 +190,6 @@ u16 loadedIn(const ItemStack &stack)
 	return v.empty() ? 0 : (u16)std::stoul(v);
 }
 
-v3f strayed(v3f dir, float degrees, std::mt19937 &random)
-{
-	if (degrees <= 0)
-		return dir;
-	// a point in a disc across the way it's aimed, as far out as the cone's edge
-	const v3f side = std::fabs(dir.Y) < 0.99f ? dir.crossProduct(v3f(0, 1, 0)).normalize() : v3f(1, 0, 0);
-	const v3f up = side.crossProduct(dir).normalize();
-	std::uniform_real_distribution<float> turn(0, 2 * (float)M_PI), out(0, 1);
-	const float r = std::tan(degrees * (float)M_PI / 180) * std::sqrt(out(random)), a = turn(random);
-	return (dir + side * (r * std::cos(a)) + up * (r * std::sin(a))).normalize();
-}
 
 } // namespace
 

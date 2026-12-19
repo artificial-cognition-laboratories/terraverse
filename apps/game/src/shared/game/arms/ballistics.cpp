@@ -27,4 +27,15 @@ float harm(const arms::Shot &s, float speed)
 	return speed < SPENT ? 0 : energy(s, speed) / J_PER_HP;
 }
 
+v3f strayed(v3f dir, float degrees, std::mt19937 &random)
+{
+	if (degrees <= 0)
+		return dir;
+	const v3f side = std::fabs(dir.Y) < 0.99f ? dir.crossProduct(v3f(0, 1, 0)).normalize() : v3f(1, 0, 0);
+	const v3f up = side.crossProduct(dir).normalize();
+	std::uniform_real_distribution<float> turn(0, 2 * (float)M_PI), out(0, 1);
+	const float r = std::tan(degrees * (float)M_PI / 180) * std::sqrt(out(random)), a = turn(random);
+	return (dir + side * (r * std::cos(a)) + up * (r * std::sin(a))).normalize();
+}
+
 } // namespace ballistics

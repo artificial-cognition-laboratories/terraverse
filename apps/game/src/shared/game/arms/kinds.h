@@ -34,6 +34,7 @@ struct Gun
 	float reload;     // s to load it
 	// The effects it plays (sprint 184: content.effects' names) in place of its plain flash and spark; none: those
 	std::optional<std::string> muzzle_effect = std::nullopt, impact_effect = std::nullopt;
+	std::optional<std::string> sound = std::nullopt; // the media it plays firing, heard from the muzzle; none: silent
 };
 
 // A grenade: thrown, it goes off after its fuse, its casing flying as fragments.
@@ -44,6 +45,21 @@ struct Grenade
 	float thrown;   // m/s
 	u16 fragments;
 	Shot fragment;
+};
+
+// A spout (sprint 189): pours a stream of one substance, `rate` drops a second while it's held, each `litres` of it at
+// `kelvin`, thrown at `speed`; whatever it lands on gets it, as the world's matter: water douses, lava burns. Filled
+// from its tank's worth of that liquid close by (anywhere, in creative).
+struct Spout
+{
+	std::string matter; // a substance ("water"), or a rock poured as its minerals ("basalt": lava)
+	float kelvin;
+	float rate;   // drops a second
+	float litres; // each drop
+	float speed;  // m/s it leaves at
+	float spread; // degrees each strays at most
+	float tank;   // litres it holds
+	std::optional<std::string> effect = std::nullopt; // each drop's, from the muzzle (content.effects)
 };
 
 // A detonator: sets off the charges its holder placed within its range.

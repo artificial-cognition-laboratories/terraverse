@@ -70,3 +70,40 @@ export const red = art.material({
     base: ["#5a1410", "#7d1d16", "#a3281e", "#c43a2c"],
     rough: 0.6,
 })
+
+/** A water gun's moulded body. TEMP(2026-12-19): rubber until there's a substance for a hard plastic. */
+export const toyBlue = art.material({
+    matter: "rubber",
+    base: ["#123a6b", "#1b5194", "#2a6cbd", "#4a8ddb", "#74adec"],
+    rough: 0.5,
+})
+
+/** Its pump and trim. */
+export const toyOrange = art.material({
+    matter: "rubber",
+    base: ["#7a2e08", "#a8430f", "#d65d18", "#f07d2e", "#ffa057"],
+    rough: 0.5,
+})
+
+/** Its clear tank, with the water in it. */
+export const tankWater = art.material({
+    matter: "glass",
+    base: ["#3d7fa8", "#5aa1c9", "#82c3e3", "#b5e2f5"],
+    rough: 0.2,
+})
+
+/** A lava thrower's tank lining, seen through its window: the melt inside. */
+export const melt = art.material({
+    matter: "basalt",
+    base: ["#7a1a04", "#c23a08", "#f06a12", "#ffa23a", "#ffd27a"],
+    glow: true,
+    pattern: { blotch: 0.6 },
+})
+
+/** Its fired-clay jacket, keeping the heat in. TEMP(2026-12-19): silica until there's a ceramic. */
+export const ceramic = art.material({
+    matter: "silica",
+    base: ["#4a3f36", "#62544a", "#7b6c60", "#958677"],
+    rough: 0.9,
+    pattern: { blotch: 0.3 },
+})

@@ -108,6 +108,33 @@ describe("an item from its shape", () => {
         ])
     })
 
+    test("arms: a spout pours a substance, a tool, its tank holding a drop at least, and it's one kind of arms", async () => {
+        const { content, loading } = setup()
+        const spout = { matter: "water", rate: 15, litres: 0.08, speed: 13, tank: 6 }
+        await loading(() => {
+            content.api.items.create("tools:water_gun", { shape: pickaxe(content.art, content.shape), spout: spout })
+            expect(() => content.api.items.create("tools:tiny", { shape: pickaxe(content.art, content.shape), spout: { ...spout, tank: 0.01 } }))
+                .toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID", message: expect.stringContaining("tank") }))
+            expect(() => content.api.items.create("tools:nothing", { shape: pickaxe(content.art, content.shape), spout: { ...spout, matter: "" } }))
+                .toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID", message: expect.stringContaining("spout.matter") }))
+            expect(() => content.api.items.create("tools:both", { shape: pickaxe(content.art, content.shape), spout: spout, detonator: { range: 50 } }))
+                .toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID" }))
+        })
+        expect(content.seal().items).toMatchObject([
+            { name: "tools:water_gun", tool: true, gun: null, spout: { matter: "water", kelvin: 293, rate: 15, litres: 0.08, speed: 13, spread: 0, tank: 6, effect: null } },
+        ])
+    })
+
+    test("arms: a gun's sound is a sound's name, and one no mod has is refused when content seals", async () => {
+        const { content, loading } = setup()
+        const gun = { round: "tools:round", speed: 360, grams: 8, mm: 9, rate: 4, magazine: 15, reload: 1.8 }
+        await loading(() => {
+            expect(() => content.api.items.create("tools:bad", { shape: pickaxe(content.art, content.shape), gun: { ...gun, sound: "bang.ogg" } })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID", message: expect.stringContaining("gun.sound") }))
+            content.api.items.create("tools:pistol", { shape: pickaxe(content.art, content.shape), gun: { ...gun, sound: "tools:bang" } })
+        })
+        expect(() => content.seal()).toThrow(expect.objectContaining({ code: "ASSET_MISSING", message: expect.stringContaining("tools:bang") }))
+    })
+
     test("its icon is drawn from the shape: framed, outlined, clear round the edge", async () => {
         const { content, loading } = setup()
         await loading(() => content.api.items.create("tools:bronze_pickaxe", { shape: pickaxe(content.art, content.shape) }))

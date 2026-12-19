@@ -37,7 +37,7 @@ public:
 	float kick(float dtime);
 
 private:
-	enum class Held { Nothing, Gun, Grenade, Detonator };
+	enum class Held { Nothing, Gun, Grenade, Detonator, Spout };
 	// What they hold, by what the server said each item is.
 	Held held(std::string *name) const;
 	void send(const std::string &event, v3f aim) const;

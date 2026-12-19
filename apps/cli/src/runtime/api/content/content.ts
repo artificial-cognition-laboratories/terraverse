@@ -94,14 +94,15 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
     function seal(): ContentTable {
         for (const mod of opts.mods) {
             media.sounds(mod)
+            media.music(mod)
             media.view(mod)
         }
-        const table = { blocks: blocks.seal(), items: items.seal(), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal() }
+        const table = { blocks: blocks.seal(), items: items.seal(media.sound), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal() }
         store.seal()
         return table
     }
 
-    return { api: api, art: art.api, shape: shapes.api, seal: seal, sound: media.sound, substance: substances.get }
+    return { api: api, art: art.api, shape: shapes.api, seal: seal, sound: media.sound, track: media.track, substance: substances.get }
 }
 
 export type ContentT = ReturnType<typeof Content>

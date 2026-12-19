@@ -5,6 +5,7 @@ import ChatFeed from "./chat/ChatFeed.vue"
 import { useBridge } from "../bridge/use.ts"
 import Crosshair from "./Crosshair.vue"
 import AmmoReadout from "./AmmoReadout.vue"
+import TankReadout from "./TankReadout.vue"
 import FlightReadout from "./FlightReadout.vue"
 import Hotbar from "./Hotbar.vue"
 import Minibar from "./Minibar.vue"
@@ -37,6 +38,7 @@ const hud = computed(() => store.state.hud)
 const player = computed(() => store.state.player)
 const flight = computed(() => store.state.flight?.flying ? store.state.flight : null)
 const gun = computed(() => store.ui["arms.held"])
+const spout = computed(() => store.ui["arms.spout"])
 // pause keeps the world's HUD up, the mouse free over it; another screen covers it
 const paused = computed(() => store.screen === "pause")
 const covered = computed(() => store.screen !== null && !paused.value)
@@ -57,9 +59,11 @@ const held = computed(() => hotbar.value?.stacks[hotbar.value.selected]?.item ??
         <Crosshair v-if="hud.crosshair && store.screen === null" />
         <ToolRail v-if="tools?.out && !covered" :tools="tools" :free="tools.cursor || paused" />
         <ActionRail v-if="tools?.out && library && !covered" :tools="tools" :library="library" :free="tools.cursor || paused" />
+        <!-- a gun's corner, a shooter's: bottom left, the chat lifted over it -->
+        <AmmoReadout v-if="gun && !covered" class="ammo-corner under-full-screen" :held="gun" />
+        <TankReadout v-else-if="spout && !covered" class="ammo-corner under-full-screen" :held="spout" />
         <div class="bottom under-full-screen">
             <FlightReadout v-if="flight && !covered" class="flight" :flight="flight" />
-            <AmmoReadout v-if="gun && !covered" class="flight" :held="gun" />
             <div v-if="player" class="stats">
                 <StatBar v-if="hud.health" kind="heart" :value="player.hp" :max="player.hpMax" />
                 <StatBar v-if="hud.breath && player.breath < player.breathMax" kind="bubble"
@@ -82,7 +86,7 @@ const held = computed(() => hotbar.value?.stacks[hotbar.value.selected]?.item ??
         <Corner :account="store.account" :social="store.social" @open="store.screen === 'online' ? bridge.send('screen.close', {}) : bridge.send('screen.open', { name: 'online' })" />
     </div>
     <ModHud v-if="hud?.visible && !covered" class="under-full-screen" />
-    <ChatFeed v-if="hud?.visible" class="under-full-screen" />
+    <ChatFeed v-if="hud?.visible" class="under-full-screen" :class="{ 'over-ammo': !!gun && !covered }" />
     <MapWidget />
     <TravelScreen />
 </template>
@@ -113,6 +117,9 @@ const held = computed(() => hotbar.value?.stacks[hotbar.value.selected]?.item ??
     gap: 0.4rem;
 }
 .under { visibility: hidden; }
+.ammo-corner { position: absolute; left: 1rem; bottom: 1rem; }
+/* (the chat's its own component: its bottom set from here, over the gun's corner) */
+:global(.chat-feed.over-ammo) { bottom: 6.5rem; }
 .flight { align-self: center; }
 
 .stats {
