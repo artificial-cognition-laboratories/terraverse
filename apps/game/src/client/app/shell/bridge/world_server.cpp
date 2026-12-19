@@ -5,11 +5,11 @@
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/server/app/mods/sidecar/ledger.h"
-#include "src/server/app/mods/sidecar/sidecar.h"
-#include "src/server/app/mods/sidecar/terra.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/log.h"
+#include "src/server/runtime/mods/sidecar/ledger.h"
+#include "src/server/runtime/mods/sidecar/sidecar.h"
+#include "src/server/runtime/mods/sidecar/terra.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/log.h"
 #include <regex>
 #include <set>
 #include <sstream>

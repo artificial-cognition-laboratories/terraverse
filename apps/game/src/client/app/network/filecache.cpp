@@ -5,8 +5,8 @@
 
 #include "src/client/app/network/filecache.h"
 
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/system/filesys.h"
 #include <string>
 #include <iostream>
 #include <fstream>

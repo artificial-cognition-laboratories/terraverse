@@ -3,7 +3,7 @@
 
 #include "src/client/app/shell/lab/floragen/specimen.h"
 #include "src/client/app/shell/lab/floragen/ground.h"
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>

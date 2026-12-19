@@ -4,12 +4,12 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/constants.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/platform/network/address.h"
-#include "src/shared/platform/network/networkexceptions.h"
-#include "src/shared/platform/network/socket.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/network/address.h"
+#include "src/engine/platform/network/networkexceptions.h"
+#include "src/engine/platform/network/socket.h"
 
 class TestSocket : public TestBase {
 public:

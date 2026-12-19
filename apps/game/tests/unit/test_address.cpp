@@ -5,10 +5,10 @@
 #include "tests/unit/test.h"
 
 #include <memory>
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/platform/network/address.h"
-#include "src/shared/platform/network/socket.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/network/address.h"
+#include "src/engine/platform/network/socket.h"
 
 class TestAddress : public TestBase
 {

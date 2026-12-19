@@ -3,15 +3,15 @@
 
 #include "src/client/views/game/far/tiles/workers.h"
 #include "src/client/views/game/far/tiles/smooth.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/filesys.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
 #include "src/client/views/game/far/tiles/tiling.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/system/profiler.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/system/profiler.h"
+#include "src/engine/platform/base/exceptions.h"
 #include "library/platform/trace/trace.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/platform/base/constants.h"
 #include <algorithm>
 #include <array>
 #include <condition_variable>

@@ -3,9 +3,9 @@
 
 #include "src/client/app/shell/lab/floragen/game.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
-#include "src/shared/game/species/species.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/util/text/base64.h"
+#include "src/engine/build/define/species/species.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/util/text/base64.h"
 #include <cstdio>
 #include <fstream>
 #include <sstream>

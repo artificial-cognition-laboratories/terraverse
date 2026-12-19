@@ -4,13 +4,13 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/noise.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/server/world/generate/mapgen_terra.h"
-#include "src/server/world/load/emerge.h"
-#include "src/shared/util/hash/hashing.h"
-#include "src/shared/base/printing.h"
-#include "src/shared/map/map_settings_manager.h"
+#include "src/engine/platform/base/noise.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/build/make/mapgen_terra.h"
+#include "src/engine/build/keep/emerge.h"
+#include "src/engine/platform/util/hash/hashing.h"
+#include "src/engine/platform/base/printing.h"
+#include "src/engine/build/keep/map_settings_manager.h"
 
 class TestMapSettingsManager : public TestBase {
 public:

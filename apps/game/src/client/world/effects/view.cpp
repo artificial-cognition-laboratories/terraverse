@@ -3,12 +3,13 @@
 
 #include "src/client/world/effects/view.h"
 
-#include "src/client/render/effects/lights.h"
-#include "src/client/render/map/clientmap.h"
+#include "src/engine/render/effects/lights.h"
+#include "src/engine/render/map/clientmap.h"
 #include "src/client/world/objects/content_cao.h"
+#include "src/client/world/player/figure.h"
 #include "src/client/world/session/clientenvironment.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/build/define/content/nodedef.h"
 #include <ISceneManager.h>
 #include <json/json.h>
 #include <sstream>
@@ -103,6 +104,11 @@ std::optional<v3f> View::held(const Moving &mv) const
 	ClientActiveObject *obj = m_env.getActiveObject(mv.object);
 	if (!obj)
 		return std::nullopt;
+	// a figure holding something: from that thing's far end, as its arm has it this frame (sprint 189: else
+	// a fixed spot by its feet, which the arm never moved)
+	if (auto *cao = dynamic_cast<GenericCAO *>(obj); cao && cao->figure())
+		if (const std::optional<v3f> tip = cao->figure()->heldTip())
+			return *tip / BS + intToFloat(m_offset, 1);
 	// (turned with it about its up: its yaw)
 	v3f off = mv.at;
 	if (auto *cao = dynamic_cast<GenericCAO *>(obj)) {

@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 #include "tests/unit/test.h"
 
 #include "src/client/views/game/far/land/terrain.h"

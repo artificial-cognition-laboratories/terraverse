@@ -5,14 +5,14 @@
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/server/world/load/universe.h"
-#include "src/shared/platform/settings/settings.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/build/keep/universe.h"
+#include "src/engine/platform/settings/settings.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
-#include "src/shared/util/text/string.h"
+#include "src/engine/platform/util/text/string.h"
 #include <algorithm>
 #include <ctime>
 

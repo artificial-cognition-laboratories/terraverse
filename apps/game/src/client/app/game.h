@@ -5,7 +5,7 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes.h"
-#include "src/shared/base/config.h"
+#include "src/engine/platform/base/config.h"
 #include <csignal>
 #include <string>
 

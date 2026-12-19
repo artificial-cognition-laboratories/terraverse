@@ -6,8 +6,8 @@
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/bridge/social.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/online/http.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/server/platform/online/http.h"
 #include <optional>
 
 namespace shell {

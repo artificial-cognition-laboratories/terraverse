@@ -5,10 +5,10 @@
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/parts.h"
 #include "src/client/world/sim/water/shallow.h"
-#include "src/client/render/map/clientmap.h"
+#include "src/engine/render/map/clientmap.h"
 #include "library/universe/matter/fill/fill.h"
 #include "library/universe/form/shape/shape.h"
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/build/define/content/nodedef.h"
 #include <CMeshBuffer.h>
 #include <IVideoDriver.h>
 #include <algorithm>

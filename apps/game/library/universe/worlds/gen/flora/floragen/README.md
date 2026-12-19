@@ -61,7 +61,7 @@ species (sprint 176): its mods declare them (`content.plants`), the world keeps 
 same plants. Each owner holds its own: the generator one per body (`MapgenTerra::BodyLand`), the far view
 one, and one `Forests` a side, by world seed (the server's for harvest and felling, the client's
 catalogue's). The table reaches a client with the horizon (`far::Horizon::species`). Which plant stands on a column is one pure
-function, `terra::standing` (`server/world/generate/place/terra_standing.h`), so every reader agrees.
+function, `terra::standing` (`engine/build/make/place/terra_standing.h`), so every reader agrees.
 
 **In the game today:** a tree's thick beams are cut into the map at sixteenths as wood
 (`terra::place`), what's mined. Its leaves (merged into one grid), twigs and flowers are a crown

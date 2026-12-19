@@ -61,6 +61,9 @@ public:
 	void lift(float nodes) { m_lift = nodes; } // drawn this far above where it is (StepEase)
 	// Something in its right hand, at its true size (an item's voxels), or nothing. It moves with the hand.
 	void hold(const voxels::Voxels *thing);
+	// The far end of what it holds, as drawn this frame: in the scene (BS, about the camera offset). None when
+	// it holds nothing. Where a held thing's effect comes from (an aura, a staff's spark: sprint 189).
+	std::optional<v3f> heldTip() const;
 
 private:
 	struct Limb
@@ -79,6 +82,7 @@ private:
 	Limb m_thighs[2], m_shins[2], m_upper_arms[2], m_forearms[2], m_hands[2];
 	std::vector<scene::IMeshSceneNode *> m_boxes;
 	video::SColor m_light{ 255, 255, 255, 255 };   // the last light: what a thing picked up is lit by
+	v3f m_held_tip;                          // its far end from the fist, in its own frame (BS)
 	scene::IMeshSceneNode *m_held = nullptr; // in the right hand's pivot; drawn and lit as a box is
 	figure::Posing m_posing;
 	float m_lift = 0;

@@ -1,12 +1,12 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/base/constants.h"
+#include "src/engine/platform/base/constants.h"
 #include "src/client/views/scenes/scene.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/settings/settings.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/settings/settings.h"
 #include "src/client/views/planetarium/camera.h"
 #include "src/client/views/figure/figure_mesh.h"
 #include <IVideoDriver.h>

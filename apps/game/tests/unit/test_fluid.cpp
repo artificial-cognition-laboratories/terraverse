@@ -4,8 +4,8 @@
 #include "tests/unit/test.h"
 
 #include "library/universe/worlds/sim/fluid/fluid.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/system/filesys.h"
 #include "library/universe/worlds/sim/weather/weather.h"
 #include <cmath>
 

@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
-#include "src/shared/platform/threading/pool.h"
+#include "src/engine/platform/threading/pool.h"
 #include <functional>
 #include <future>
 

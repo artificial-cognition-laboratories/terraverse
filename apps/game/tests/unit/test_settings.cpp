@@ -5,9 +5,9 @@
 #include "tests/unit/test.h"
 
 #include <cmath>
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/platform/settings/defaultsettings.h"
-#include "src/shared/base/noise.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/settings/defaultsettings.h"
+#include "src/engine/platform/base/noise.h"
 
 class TestSettings : public TestBase {
 public:

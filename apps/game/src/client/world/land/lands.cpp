@@ -3,8 +3,8 @@
 
 #include "src/client/world/land/lands.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/base/printing.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/base/printing.h"
 #include <utility>
 
 namespace land {

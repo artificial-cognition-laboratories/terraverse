@@ -6,11 +6,11 @@
 
 #include <memory>
 
-#include "src/shared/base/gamedef.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/map/voxel/voxel.h"
-#include "src/shared/map/dummymap.h"
-#include "src/shared/base/printing.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/runtime/state/map/voxel/voxel.h"
+#include "src/engine/runtime/state/map/dummymap.h"
+#include "src/engine/platform/base/printing.h"
 
 class TestVoxelManipulator : public TestBase {
 public:

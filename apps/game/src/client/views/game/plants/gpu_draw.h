@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "src/client/render/map/detail/sight.h"
+#include "src/engine/render/map/detail/sight.h"
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/cull.h"
 #include "src/client/views/game/plants/gpu_buffer.h"
 #include "src/client/views/game/plants/standing.h"
 #include "src/client/views/game/plants/found.h"
-#include "src/shared/util/data/spans.h"
+#include "src/engine/platform/util/data/spans.h"
 #include <chrono>
 #include <map>
 #include <unordered_map>

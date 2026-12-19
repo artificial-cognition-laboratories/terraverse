@@ -6,7 +6,7 @@
 #include <algorithm>
 
 #include "src/client/world/player/figure.h"
-#include "src/shared/game/items/itemdef.h"
+#include "src/engine/build/define/items/itemdef.h"
 
 HeldItem::HeldItem(Opts o) : m_figure(o.figure), m_items(o.items) {}
 

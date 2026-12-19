@@ -20,7 +20,7 @@
 #include "src/client/world/magic/casting.h"
 #include "src/client/world/session/client.h"
 #include "src/client/app/clientevent.h"
-#include "src/client/render/renderingengine.h"
+#include "src/engine/render/renderingengine.h"
 #include "src/client/world/session/clientdynamicinfo.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/client/views/game/far/view.h"
@@ -28,7 +28,7 @@
 #include "src/client/views/planetarium/space/sky.h"
 #include "src/client/world/player/hold.h"
 #include "src/client/world/player/hand.h"
-#include "src/server/world/run/sculpt/sculpt.h"
+#include "src/engine/runtime/sim/sculpt/sculpt.h"
 #include "irr_ptr.h"
 class WorldView;
 class Flight;
@@ -36,15 +36,15 @@ class Shots;
 namespace boot { class Watch; }
 class FigureInspect;
 #include "library/platform/base/irrlichttypes_bloated.h"
-#include "src/shared/platform/system/log_internal.h"
+#include "src/engine/platform/system/log_internal.h"
 #include "src/client/views/game/sky/sky.h"
-#include "src/shared/game/pointing/pointedthing.h"
-#include "src/shared/base/config.h"
-#include "src/client/render/gputime/gputime.h"
+#include "src/engine/runtime/game/pointing/pointedthing.h"
+#include "src/engine/platform/base/config.h"
+#include "src/engine/render/gputime/gputime.h"
 #if USE_SHELL
 #include "src/client/app/shell/host/session.h"
-#include "src/shared/platform/online/host.h"
-#include "src/shared/platform/online/listed.h"
+#include "src/server/platform/online/host.h"
+#include "src/server/platform/online/listed.h"
 #include "src/client/world/player/seat_keys.h"
 #endif
 

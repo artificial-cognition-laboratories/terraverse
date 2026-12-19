@@ -7,13 +7,13 @@
 // before the seam flows past it. And on a segment's seam, sand dropped above lands below.
 #include "tests/probe/probe.h"
 
-#include "src/shared/game/objects/collision.h"
-#include "src/shared/map/map.h"
-#include "src/server/app/server.h"
-#include "src/server/game/kinds.h"
-#include "src/server/world/run/rules/matter.h"
-#include "src/server/world/state/objects/entity_sao.h"
-#include "src/server/world/state/environment/serverenvironment.h"
+#include "src/engine/runtime/state/objects/collision.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/server/server.h"
+#include "src/engine/runtime/game/kinds/kinds.h"
+#include "src/engine/runtime/sim/rules/matter.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include <cmath>
 #include <map>
 #include <memory>

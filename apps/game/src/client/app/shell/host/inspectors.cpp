@@ -5,7 +5,7 @@
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/exceptions.h"
 #include "library/platform/trace/trace.h"
 
 namespace shell {

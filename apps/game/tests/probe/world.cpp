@@ -1,15 +1,15 @@
 // Terraverse: the checks' probes of the world model, the far view and the bodies
 // (sprint 119: were Lua mods in scripts/{terragen,far,bodies}-check). See probe.h.
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 #include "tests/probe/probe.h"
 
-#include "src/shared/game/environment/environment.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/map/map.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/server/app/server.h"
-#include "src/server/world/terra.h"
-#include "src/server/world/state/environment/serverenvironment.h"
+#include "src/engine/runtime/state/environment/environment.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/server/server.h"
+#include "src/engine/runtime/state/terra.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "library/universe/space/system/system.h"
 #include <cmath>
 #include <cstdlib>

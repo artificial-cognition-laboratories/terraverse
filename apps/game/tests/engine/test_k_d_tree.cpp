@@ -1,10 +1,10 @@
 // Copyright (C) 2024 Lars Müller
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/base/catch.h"
+#include "src/engine/platform/base/catch.h"
 #include "irrTypes.h"
-#include "src/shared/base/noise.h"
-#include "src/shared/util/math/k_d_tree.h"
+#include "src/engine/platform/base/noise.h"
+#include "src/engine/platform/util/math/k_d_tree.h"
 
 #include <algorithm>
 #include <unordered_set>

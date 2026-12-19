@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/game/objects/player.h"
+#include "src/engine/runtime/state/objects/player.h"
 #include <json/json.h>
 #include <map>
 #include <optional>

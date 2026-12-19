@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/app_protocol.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/exceptions.h"
 #import <Cocoa/Cocoa.h>
 #include <include/cef_application_mac.h>
 #include <objc/runtime.h>

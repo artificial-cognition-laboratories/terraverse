@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 #include "tests/unit/test.h"
 #include "tests/unit/cpu_time.h"
 
@@ -9,7 +9,7 @@
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/tiles/tiling.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/filesys.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>

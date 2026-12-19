@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2022 Luanti core developers & community
 
-#include "src/shared/util/hash/guid.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/server/world/state/objects/serveractiveobject.h"
+#include "src/engine/platform/util/hash/guid.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/state/world/objects/serveractiveobject.h"
 #include <string>
 
 class MockServerActiveObject : public ServerActiveObject

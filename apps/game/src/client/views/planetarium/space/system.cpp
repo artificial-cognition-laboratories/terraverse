@@ -7,8 +7,8 @@
 #include "src/client/views/planetarium/space/glare.h"
 #include "src/client/views/planetarium/overlays/ribbon.h"
 #include "src/client/views/planetarium/camera.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <IVideoDriver.h>
 #include <SMaterial.h>
 #include <algorithm>

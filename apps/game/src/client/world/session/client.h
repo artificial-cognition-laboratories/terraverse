@@ -6,20 +6,20 @@
 
 #include "src/client/world/views/view_files.h"
 #include "src/client/world/session/clientenvironment.h"
-#include "src/server/world/run/machines/piece/machine.h"
-#include "src/server/world/run/sculpt/sculpt.h"
-#include "src/server/world/run/machines/workshop/motion.h" // Terraverse: Materials, Grip
-#include "src/shared/base/gamedef.h"
-#include "src/shared/game/chat/chatmessage.h"
-#include "src/shared/base/gameparams.h"
-#include "src/shared/game/items/inventorymanager.h"
+#include "src/engine/runtime/sim/machines/piece/machine.h"
+#include "src/engine/runtime/sim/sculpt/sculpt.h"
+#include "src/engine/runtime/sim/machines/workshop/motion.h" // Terraverse: Materials, Grip
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/platform/chat/chatmessage.h"
+#include "src/engine/platform/base/gameparams.h"
+#include "src/engine/build/define/items/inventorymanager.h"
 #include "library/platform/base/irrlichttypes.h"
-#include "src/shared/map/light/lighting.h"
-#include "src/shared/platform/network/address.h"
-#include "src/shared/platform/network/networkprotocol.h" // multiple enums
-#include "src/shared/platform/network/peerhandler.h"
-#include "src/shared/util/math/numeric.h"
-#include "src/shared/util/text/string.h" // StringMap
+#include "src/engine/runtime/state/map/light/lighting.h"
+#include "src/engine/platform/network/address.h"
+#include "src/engine/platform/network/networkprotocol.h" // multiple enums
+#include "src/engine/platform/network/peerhandler.h"
+#include "src/engine/platform/util/math/numeric.h"
+#include "src/engine/platform/util/text/string.h" // StringMap
 #include "src/client/views/game/far/land/terrain.h" // Terraverse: far::Horizon
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 
@@ -32,13 +32,13 @@
 #include <unordered_set>
 #include <vector>
 #include "src/client/world/sim/water/liquids.h" // Terraverse: liquids::Stream
-#include "src/shared/game/breaking/hit.h" // Terraverse: breaking::Hit
-#include "src/shared/game/effects/wire.h" // Terraverse: effects_wire::Message
+#include "src/engine/runtime/game/breaking/hit.h" // Terraverse: breaking::Hit
+#include "src/engine/runtime/game/effects/wire.h" // Terraverse: effects_wire::Message
 #include "src/client/world/sim/water/surface.h" // Terraverse: liquids::RiverSurface
-#include "src/client/render/map/detail/remaking.h" // Terraverse: detail::Remaking
+#include "src/engine/render/map/detail/remaking.h" // Terraverse: detail::Remaking
 #include "src/client/world/frame/budget.h" // Terraverse: frame::Budget
-#include "src/client/render/map/retired_meshes.h" // Terraverse
-#include "src/client/render/map/mesh_uploads.h" // Terraverse
+#include "src/engine/render/map/retired_meshes.h" // Terraverse
+#include "src/engine/render/map/mesh_uploads.h" // Terraverse
 #include "src/client/world/blocks/decoder.h" // Terraverse
 #include "src/client/world/blocks/holding.h" // Terraverse
 #include "src/client/world/growth/growth.h" // Terraverse

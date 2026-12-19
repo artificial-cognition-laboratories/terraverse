@@ -3,8 +3,8 @@
 
 #include "src/client/views/game/plants/touch.h"
 #include "library/platform/trace/trace.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <algorithm>
 
 namespace plants {

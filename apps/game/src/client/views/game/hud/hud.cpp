@@ -8,25 +8,25 @@
 #include <string>
 #include <iostream>
 #include <cmath>
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/util/math/numeric.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/util/math/numeric.h"
+#include "src/engine/platform/system/log.h"
 #include "src/client/world/session/client.h"
-#include "src/shared/game/items/inventory.h"
-#include "src/client/render/shaders/shader.h"
+#include "src/engine/build/define/items/inventory.h"
+#include "src/engine/render/shaders/shader.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/views/game/camera.h"
-#include "src/client/render/fonts/fontengine.h"
-#include "src/client/render/textures/guiscalingfilter.h"
-#include "src/client/render/mesh/mesh.h"
-#include "src/client/render/renderingengine.h"
-#include "src/client/render/textures/texturesource.h"
-#include "src/shared/util/text/enriched_string.h"
-#include "src/client/render/fonts/CGUITTFont.h"
+#include "src/engine/render/fonts/fontengine.h"
+#include "src/engine/render/textures/guiscalingfilter.h"
+#include "src/engine/render/mesh/mesh.h"
+#include "src/engine/render/renderingengine.h"
+#include "src/engine/render/textures/texturesource.h"
+#include "src/engine/platform/util/text/enriched_string.h"
+#include "src/engine/render/fonts/CGUITTFont.h"
 #include "src/client/views/game/hud/drawItemStack.h"
 #include <ICameraSceneNode.h>
 #include <IMesh.h>
-#include "src/shared/base/config.h"
+#include "src/engine/platform/base/config.h"
 
 #define OBJECT_CROSSHAIR_LINE_SIZE 8
 #define CROSSHAIR_LINE_SIZE 10

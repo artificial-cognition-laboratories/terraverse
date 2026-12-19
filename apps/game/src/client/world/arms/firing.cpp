@@ -6,7 +6,7 @@
 #include "src/client/app/shell/host/ui.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/session/client.h"
-#include "src/shared/game/items/inventory.h"
+#include "src/engine/build/define/items/inventory.h"
 #include <algorithm>
 #include <json/json.h>
 

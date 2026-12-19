@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irr_aabb3d.h"
-#include "src/shared/game/pointing/pointedthing.h"
+#include "src/engine/runtime/game/pointing/pointedthing.h"
 #include <line3d.h>
 #include <optional>
 #include <string>

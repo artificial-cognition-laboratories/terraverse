@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/planetarium/overlays/paint.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

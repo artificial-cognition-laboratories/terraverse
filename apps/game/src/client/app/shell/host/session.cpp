@@ -5,7 +5,7 @@
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/world/player/hand.h"
-#include "src/server/world/run/machines/piece/machine.h"
+#include "src/engine/runtime/sim/machines/piece/machine.h"
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/world/player/body.h"
 #include "src/client/world/session/client.h"
@@ -15,7 +15,7 @@
 #include "src/client/views/preview/preview.h"
 #include "src/client/app/shell/bridge/system.h"
 #include "src/client/app/menus/mainmenumanager.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/engine/platform/system/porting.h"
 
 namespace shell {
 

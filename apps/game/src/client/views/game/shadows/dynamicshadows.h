@@ -8,7 +8,7 @@
 
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include <matrix4.h>
-#include "src/shared/base/constants.h"
+#include "src/engine/platform/base/constants.h"
 
 class Camera;
 class Client;

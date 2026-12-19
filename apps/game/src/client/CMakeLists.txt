@@ -29,18 +29,18 @@ file(GLOB_RECURSE client_HDRS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 set(client_SRCS
 	${client_HDRS}
 	${sound_SRCS}
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/collector.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/stereo/anaglyph.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/core.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/factory.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/plain.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/gputime/gputime.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/effects/draw.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/effects/lights.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/stereo/sidebyside.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/stereo/stereo.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/secondstage.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/pipeline/pipeline.cpp
+	${GAME_DIR}/src/engine/render/map/mesh/collector.cpp
+	${GAME_DIR}/src/engine/render/pipeline/stereo/anaglyph.cpp
+	${GAME_DIR}/src/engine/render/core.cpp
+	${GAME_DIR}/src/engine/render/pipeline/factory.cpp
+	${GAME_DIR}/src/engine/render/pipeline/plain.cpp
+	${GAME_DIR}/src/engine/render/gputime/gputime.cpp
+	${GAME_DIR}/src/engine/render/effects/draw.cpp
+	${GAME_DIR}/src/engine/render/effects/lights.cpp
+	${GAME_DIR}/src/engine/render/pipeline/stereo/sidebyside.cpp
+	${GAME_DIR}/src/engine/render/pipeline/stereo/stereo.cpp
+	${GAME_DIR}/src/engine/render/pipeline/secondstage.cpp
+	${GAME_DIR}/src/engine/render/pipeline/pipeline.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/activeobjectmgr.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/camera.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/view/world_view.cpp
@@ -70,8 +70,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/clientenvironment.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/views/view_files.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/shell/launch/clientlauncher.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/clientmap.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/near_meshes.cpp
+	${GAME_DIR}/src/engine/render/map/clientmap.cpp
+	${GAME_DIR}/src/engine/render/map/near_meshes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/mods/clientmedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/clientobject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/clouds.cpp
@@ -80,32 +80,32 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/pose_buffer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/crowns_carried.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/content_cso.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/content_mapblock.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/spots.cpp
+	${GAME_DIR}/src/engine/render/map/mesh/content_mapblock.cpp
+	${GAME_DIR}/src/engine/render/map/mesh/spots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/growth/growth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/network/filecache.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/fonts/fontengine.cpp
+	${GAME_DIR}/src/engine/render/fonts/fontengine.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/game.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/gameui.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/guiscalingfilter.cpp
+	${GAME_DIR}/src/engine/render/textures/guiscalingfilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/hud/hud.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/hud/drawItemStack.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/menus/modalMenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/hud/statusTextHelper.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/fonts/CGUITTFont.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/fonts/static_text.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/imagefilters.cpp
+	${GAME_DIR}/src/engine/render/fonts/CGUITTFont.cpp
+	${GAME_DIR}/src/engine/render/fonts/static_text.cpp
+	${GAME_DIR}/src/engine/render/textures/imagefilters.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/input/inputhandler.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/eye.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/headless.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/shaders/world_uniforms.cpp
+	${GAME_DIR}/src/engine/render/shaders/world_uniforms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/link.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/pace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/land/lands.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/motor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/rig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/items/item_visuals_manager.cpp
+	${GAME_DIR}/src/engine/render/items/item_visuals_manager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/input/keycode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/localplayer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/chopping.cpp
@@ -131,19 +131,19 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/magic/casting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/decoder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/holding.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/field.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/drawn.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/pool.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/march/pass.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/near_draws.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/gpu_blocks.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/draw_list_build.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/near_held.cpp
+	${GAME_DIR}/src/engine/render/map/march/field.cpp
+	${GAME_DIR}/src/engine/render/map/march/drawn.cpp
+	${GAME_DIR}/src/engine/render/map/march/pool.cpp
+	${GAME_DIR}/src/engine/render/map/march/pass.cpp
+	${GAME_DIR}/src/engine/render/map/near_draws.cpp
+	${GAME_DIR}/src/engine/render/map/gpu_blocks.cpp
+	${GAME_DIR}/src/engine/render/map/draw_list_build.cpp
+	${GAME_DIR}/src/engine/render/map/mesh/near_held.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/snapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/region.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/take.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/retired_meshes.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh_uploads.cpp
+	${GAME_DIR}/src/engine/render/map/retired_meshes.cpp
+	${GAME_DIR}/src/engine/render/map/mesh_uploads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/parts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/grid.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/scan.cpp
@@ -155,21 +155,21 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/flat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/surface.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/sim/water/faces.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/bend.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/mapblock_mesh.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/near_buffer.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/mesh/mesh.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh_generator_thread.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh_asks.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/shaped_boxes.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/detail/rings.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/detail/remaking.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/map/mesh/node_visuals.cpp
+	${GAME_DIR}/src/engine/render/map/mesh/bend.cpp
+	${GAME_DIR}/src/engine/render/map/mesh/mapblock_mesh.cpp
+	${GAME_DIR}/src/engine/render/map/mesh/near_buffer.cpp
+	${GAME_DIR}/src/engine/render/mesh/mesh.cpp
+	${GAME_DIR}/src/engine/render/map/mesh_generator_thread.cpp
+	${GAME_DIR}/src/engine/render/map/mesh_asks.cpp
+	${GAME_DIR}/src/engine/render/map/shaped_boxes.cpp
+	${GAME_DIR}/src/engine/render/map/detail/rings.cpp
+	${GAME_DIR}/src/engine/render/map/detail/remaking.cpp
+	${GAME_DIR}/src/engine/render/map/mesh/node_visuals.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/particles.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/renderingengine.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/shaders/shader.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/shaders/includes.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/shaders/daylight.cpp
+	${GAME_DIR}/src/engine/render/renderingengine.cpp
+	${GAME_DIR}/src/engine/render/shaders/shader.cpp
+	${GAME_DIR}/src/engine/render/shaders/includes.cpp
+	${GAME_DIR}/src/engine/render/shaders/daylight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/sky.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/atlas_view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/getting_out.cpp
@@ -178,13 +178,13 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/hold.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/thrust.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/solar.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/tile.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/texturepaths.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/texturesource.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/textures/imagesource.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/items/wieldmesh.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/items/held.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/render/items/grip.cpp
+	${GAME_DIR}/src/engine/render/textures/tile.cpp
+	${GAME_DIR}/src/engine/render/textures/texturepaths.cpp
+	${GAME_DIR}/src/engine/render/textures/texturesource.cpp
+	${GAME_DIR}/src/engine/render/textures/imagesource.cpp
+	${GAME_DIR}/src/engine/render/items/wieldmesh.cpp
+	${GAME_DIR}/src/engine/render/items/held.cpp
+	${GAME_DIR}/src/engine/render/items/grip.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shadows/dynamicshadows.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shadows/dynamicshadowsrender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shadows/objects.cpp

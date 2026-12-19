@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/planetarium/bench/core.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/platform/base/constants.h"
 #include <CMeshBuffer.h>
 #include <IVideoDriver.h>
 #include <cmath>

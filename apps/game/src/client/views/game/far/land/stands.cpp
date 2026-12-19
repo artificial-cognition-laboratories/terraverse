@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/land/stands.h"
-#include "src/server/world/generate/place/terra_standing.h"
+#include "src/engine/build/make/place/terra_standing.h"
 #include "library/platform/trace/trace.h"
 #include <algorithm>
 #include <array>

@@ -7,8 +7,8 @@
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <optional>
 
-#include "src/server/world/generate/land/atlas_land.h"
-#include "src/server/world/generate/land/terra_column.h"
+#include "src/engine/build/make/land/atlas_land.h"
+#include "src/engine/build/make/land/terra_column.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <map>

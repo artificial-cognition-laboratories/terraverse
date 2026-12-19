@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/client/render/shaders/shader.h"
+#include "src/engine/render/shaders/shader.h"
 #include <memory>
 
 namespace far {

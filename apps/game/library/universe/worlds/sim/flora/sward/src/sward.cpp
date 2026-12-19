@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/universe/worlds/sim/flora/sward/sward.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/util/data/serialize.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/util/data/serialize.h"
 #include <algorithm>
 #include <vector>
 

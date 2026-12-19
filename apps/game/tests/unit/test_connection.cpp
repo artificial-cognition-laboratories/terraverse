@@ -4,14 +4,14 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/util/data/serialize.h"
-#include "src/shared/platform/network/peerhandler.h"
-#include "src/shared/platform/network/mtp/internal.h"
-#include "src/shared/platform/network/networkexceptions.h"
-#include "src/shared/platform/network/networkpacket.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/util/data/serialize.h"
+#include "src/engine/platform/network/peerhandler.h"
+#include "src/engine/platform/network/mtp/internal.h"
+#include "src/engine/platform/network/networkexceptions.h"
+#include "src/engine/platform/network/networkpacket.h"
 
 class TestConnection : public TestBase {
 public:

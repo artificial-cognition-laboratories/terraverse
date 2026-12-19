@@ -6,9 +6,9 @@
 
 #include <sstream>
 
-#include "src/shared/base/gamedef.h"
-#include "src/shared/game/items/inventory.h"
-#include "src/shared/game/items/itemdef.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/build/define/items/inventory.h"
+#include "src/engine/build/define/items/itemdef.h"
 
 class TestInventory : public TestBase {
 public:

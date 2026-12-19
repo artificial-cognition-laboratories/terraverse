@@ -7,8 +7,8 @@
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/shared/game/items/inventory.h"
-#include "src/shared/game/items/inventorymanager.h"
+#include "src/engine/build/define/items/inventory.h"
+#include "src/engine/build/define/items/inventorymanager.h"
 
 namespace shell {
 

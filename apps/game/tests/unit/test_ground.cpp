@@ -3,15 +3,15 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/world/run/ground/ground.h"
-#include "src/server/world/run/machines/workshop/motion.h"
-#include "src/shared/game/objects/collision.h"
-#include "src/shared/base/dummygamedef.h"
-#include "src/shared/map/dummymap.h"
-#include "src/shared/game/environment/environment.h"
-#include "src/shared/game/objects/object_properties.h"
-#include "src/shared/platform/network/networkprotocol.h"
-#include "src/shared/base/noise.h"
+#include "src/engine/runtime/sim/ground/ground.h"
+#include "src/engine/runtime/sim/machines/workshop/motion.h"
+#include "src/engine/runtime/state/objects/collision.h"
+#include "src/engine/platform/base/dummygamedef.h"
+#include "src/engine/runtime/state/map/dummymap.h"
+#include "src/engine/runtime/state/environment/environment.h"
+#include "src/engine/runtime/state/objects/object_properties.h"
+#include "src/engine/platform/network/networkprotocol.h"
+#include "src/engine/platform/base/noise.h"
 #include <algorithm>
 #include <chrono>
 #include <sstream>

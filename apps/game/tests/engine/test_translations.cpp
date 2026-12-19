@@ -1,10 +1,10 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/platform/system/translation.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/game/content/subgames.h"
-#include "src/shared/base/catch.h"
+#include "src/engine/platform/system/translation.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/build/define/content/subgames.h"
+#include "src/engine/platform/base/catch.h"
 
 #define CONTEXT L"context"
 #define TEXTDOMAIN_PO L"translation_po"

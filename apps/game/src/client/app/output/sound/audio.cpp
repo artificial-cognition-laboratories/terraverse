@@ -3,8 +3,8 @@
 
 #include "src/client/app/output/sound/audio.h"
 #include "library/render/sound/sound.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/system/log.h"
 #include <algorithm>
 #include <chrono>
 

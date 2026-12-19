@@ -3,11 +3,11 @@
 
 #pragma once
 
-#include "src/shared/game/content/subgames.h"
+#include "src/engine/build/define/content/subgames.h"
 #include "src/client/app/shell/bridge/community.h"
 #include "src/client/app/shell/bridge/games.h"
 #include "src/client/app/shell/bridge/world_server.h"
-#include "src/shared/platform/online/join.h"
+#include "src/server/platform/online/join.h"
 #include "src/client/app/shell/bridge/local_servers.h"
 #include "src/client/app/shell/bridge/bodies.h"
 #include "src/client/views/scenes/kinds/planetarium.h"

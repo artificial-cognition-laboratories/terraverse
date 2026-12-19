@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/constants.h"
+#include "src/engine/platform/base/constants.h"
 #include "src/client/views/planetarium/camera.h"
 #include "src/client/views/planetarium/framing.h"
 #include "src/client/views/planetarium/overlays/paint.h"

@@ -3,13 +3,13 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/world/run/machines/piece/object.h"
-#include "src/server/world/run/machines/piece/header.h"
-#include "src/server/world/run/sculpt/sculpt.h"
-#include "src/shared/base/dummygamedef.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/game/objects/object_properties.h"
-#include "src/shared/util/data/serialize.h"
+#include "src/engine/runtime/sim/machines/piece/object.h"
+#include "src/engine/runtime/sim/machines/piece/header.h"
+#include "src/engine/runtime/sim/sculpt/sculpt.h"
+#include "src/engine/platform/base/dummygamedef.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/state/objects/object_properties.h"
+#include "src/engine/platform/util/data/serialize.h"
 #include <sstream>
 
 using namespace piece;

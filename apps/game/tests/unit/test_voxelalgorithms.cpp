@@ -4,11 +4,11 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/gamedef.h"
-#include "src/shared/map/voxel/voxelalgorithms.h"
-#include "src/shared/util/math/numeric.h"
-#include "src/shared/map/dummymap.h"
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/runtime/state/map/voxel/voxelalgorithms.h"
+#include "src/engine/platform/util/math/numeric.h"
+#include "src/engine/runtime/state/map/dummymap.h"
+#include "src/engine/build/define/content/nodedef.h"
 
 class TestVoxelAlgorithms : public TestBase {
 public:

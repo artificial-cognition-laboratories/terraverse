@@ -5,8 +5,8 @@
 
 #include "src/client/world/objects/content_cao.h"
 #include "src/client/world/session/clientenvironment.h"
-#include "src/server/world/run/machines/piece/machine.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/runtime/sim/machines/piece/machine.h"
+#include "src/engine/platform/base/constants.h"
 
 namespace objects {
 

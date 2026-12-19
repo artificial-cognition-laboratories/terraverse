@@ -14,8 +14,8 @@
 #include <memory>
 #include <vector>
 #include <unordered_map>
-#include "src/shared/game/content/particles.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/build/define/content/particles.h"
+#include "src/engine/platform/util/math/numeric.h"
 
 namespace video {
 	class ITexture;

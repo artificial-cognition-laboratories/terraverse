@@ -3,9 +3,9 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/world/run/machines/workshop/library.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/runtime/sim/machines/workshop/library.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
 
 using namespace workshop;
 

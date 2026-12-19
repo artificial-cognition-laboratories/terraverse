@@ -2,28 +2,28 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include <cstdio>
-#include "src/server/world/run/machines/workshop/ground_read.h"
+#include "src/engine/runtime/sim/machines/workshop/ground_read.h"
 #include "src/client/world/player/body.h"
-#include "src/server/world/run/machines/workshop/across.h"
+#include "src/engine/runtime/sim/machines/workshop/across.h"
 #include "src/client/world/player/getting_out.h"
 #include "library/universe/entities/movement/movement.h"
-#include "src/shared/platform/system/profiler.h"
+#include "src/engine/platform/system/profiler.h"
 #include <sstream>
 
 #include "src/client/world/session/client.h"
-#include "src/shared/game/objects/collision.h"
+#include "src/engine/runtime/state/objects/collision.h"
 #include "src/client/world/objects/content_cao.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/map/map.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/server/world/run/machines/piece/machine.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/sim/machines/piece/machine.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
-#include "src/shared/platform/settings/settings.h"
+#include "src/engine/platform/settings/settings.h"
 #include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
-#include "src/server/world/run/machines/workshop/motion.h"
+#include "src/engine/runtime/sim/machines/workshop/motion.h"
 #include <cmath>
 #include <functional>
 

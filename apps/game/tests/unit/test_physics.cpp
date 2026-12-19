@@ -5,9 +5,9 @@
 
 #include "library/universe/entities/movement/movement.h"
 #include "library/universe/physics/physics.h"
-#include "src/server/world/run/machines/workshop/motion.h"
-#include "src/server/world/run/ground/ground.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/runtime/sim/machines/workshop/motion.h"
+#include "src/engine/runtime/sim/ground/ground.h"
+#include "src/engine/platform/base/constants.h"
 #include <algorithm>
 #include <cmath>
 

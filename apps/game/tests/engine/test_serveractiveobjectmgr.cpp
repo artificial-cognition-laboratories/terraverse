@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2018 nerzhul, Loic Blot <loic.blot@unix-experience.fr>
 
-#include "src/shared/game/objects/activeobjectmgr.h"
-#include "src/shared/base/catch.h"
+#include "src/engine/runtime/state/objects/activeobjectmgr.h"
+#include "src/engine/platform/base/catch.h"
 #include "irrTypes.h"
 #include "library/platform/base/irr_aabb3d.h"
 #include "tests/unit/mock_serveractiveobject.h"
@@ -12,8 +12,8 @@
 #include <random>
 #include <utility>
 
-#include "src/server/world/state/objects/activeobjectmgr.h"
-#include "src/server/world/state/objects/serveractiveobject.h"
+#include "src/engine/runtime/state/world/objects/activeobjectmgr.h"
+#include "src/engine/runtime/state/world/objects/serveractiveobject.h"
 
 class TestServerActiveObjectMgr {
 	server::ActiveObjectMgr saomgr;

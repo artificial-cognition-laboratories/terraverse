@@ -7,7 +7,7 @@
 #include "src/client/app/shell/lab/knobs.h"
 #include "src/client/app/shell/lab/tables.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/filesys.h"
 #include <fstream>
 #include <json/json.h>
 

@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/base/catch.h"
+#include "src/engine/platform/base/catch.h"
 #include "catch_amalgamated.hpp"
 #include "irrMath.h"
 #include "matrix4.h"

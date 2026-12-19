@@ -6,7 +6,7 @@
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/axond.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/system/log.h"
 #include <map>
 #include <mutex>
 #include <thread>

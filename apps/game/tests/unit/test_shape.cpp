@@ -4,10 +4,10 @@
 #include "tests/unit/test.h"
 
 #include "library/universe/form/shape/shape.h"
-#include "src/shared/map/dummymap.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/shared/base/noise.h"
-#include "src/shared/base/serialization.h"
+#include "src/engine/runtime/state/map/dummymap.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/platform/base/noise.h"
+#include "src/engine/platform/base/serialization.h"
 #include <sstream>
 
 using namespace shape;

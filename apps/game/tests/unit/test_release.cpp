@@ -3,10 +3,10 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/release/release.h"
-#include "src/shared/platform/settings/settings.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/client/app/release/release.h"
+#include "src/engine/platform/settings/settings.h"
 #include <fstream>
 
 using namespace release;

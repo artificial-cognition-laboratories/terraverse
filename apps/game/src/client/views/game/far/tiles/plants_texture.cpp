@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/tiles/plants_texture.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <IVideoDriver.h>
 #include <atomic>
 #include <string>

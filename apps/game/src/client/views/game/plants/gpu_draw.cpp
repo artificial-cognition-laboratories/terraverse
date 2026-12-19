@@ -3,12 +3,12 @@
 
 #include "src/client/views/game/plants/gpu_draw.h"
 #include "src/client/views/game/plants/found.h"
-#include "src/client/render/map/mesh/near_held.h"
-#include "src/client/render/shaders/shader.h"
+#include "src/engine/render/map/mesh/near_held.h"
+#include "src/engine/render/shaders/shader.h"
 #include "src/client/views/game/shadows/layer.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 #include "library/platform/trace/trace.h"
 #include <optional>
 #include <IVideoDriver.h>

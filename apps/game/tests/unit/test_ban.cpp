@@ -4,7 +4,7 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/app/access/ban.h"
+#include "src/server/platform/access/ban.h"
 
 class TestBan : public TestBase
 {

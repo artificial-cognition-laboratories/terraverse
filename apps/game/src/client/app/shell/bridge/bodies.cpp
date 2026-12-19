@@ -1,13 +1,13 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/bridge/bodies.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "library/universe/space/system/system.h"
-#include "src/server/world/generate/mapgen.h"
-#include "src/shared/platform/settings/settings.h"
+#include "src/engine/build/make/mapgen.h"
+#include "src/engine/platform/settings/settings.h"
 #include <cmath>
 #include <exception>
 #include <vector>

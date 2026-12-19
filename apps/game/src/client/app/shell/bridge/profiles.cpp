@@ -6,12 +6,12 @@
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/account.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/home/home.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/system/spawn.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/client/app/home/home.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/system/spawn.h"
 
 #include <cctype>
 

@@ -3,11 +3,11 @@
 
 #include "src/client/views/game/field/hands.h"
 #include "src/client/world/session/client.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/shared/map/map.h"
-#include "src/shared/map/raycast.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/engine/runtime/state/map/raycast.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <cmath>
 
 namespace field {

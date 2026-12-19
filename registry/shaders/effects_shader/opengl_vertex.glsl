@@ -1,4 +1,4 @@
-// Effects' voxels (sprint 183, src/client/render/effects): a unit cube drawn once a voxel, its instance's world
+// Effects' voxels (sprint 183, src/engine/render/effects): a unit cube drawn once a voxel, its instance's world
 // its place and size, its light its colour (sRGB) and, in alpha, its emission (0 to 8, a 32nd a step)
 VARYING_ lowp vec3 varColour;
 VARYING_ mediump float varEmission;

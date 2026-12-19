@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
-#include "src/shared/map/block/mapnode.h"
+#include "src/engine/runtime/state/map/block/mapnode.h"
 #include <string_view>
 
 namespace audio { class Audio; }

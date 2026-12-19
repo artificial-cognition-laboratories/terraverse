@@ -3,10 +3,10 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/game/cut/peel.h"
-#include "src/shared/game/cut/snap.h"
-#include "src/shared/game/cut/stack.h"
-#include "src/shared/base/constants.h"
+#include "library/universe/form/cut/src/peel.h"
+#include "library/universe/form/cut/src/snap.h"
+#include "library/universe/form/cut/src/stack.h"
+#include "src/engine/platform/base/constants.h"
 #include <map>
 
 /*

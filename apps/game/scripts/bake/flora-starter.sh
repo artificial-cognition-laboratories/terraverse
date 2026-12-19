@@ -12,7 +12,7 @@ tool="$root/.output/tools/flora-starter"
 mkdir -p "$(dirname "$tool")"
 flora="$game/library/universe/worlds/gen/flora/floragen"
 g++ -std=c++20 -O2 -I"$game" -I"$game/library/vendors/jsoncpp" -o "$tool" \
-	"$flora/tools/starter.cpp" "$game/src/shared/game/species/species.cpp" "$game/library/vendors/jsoncpp/jsoncpp.cpp" \
+	"$flora/tools/starter.cpp" "$game/src/engine/build/define/species/species.cpp" "$game/library/vendors/jsoncpp/jsoncpp.cpp" \
 	"$flora/genes/genes.cpp" "$flora/genes/presets.cpp" "$flora/genes/lineages.cpp" "$flora/genes/species.cpp" \
 	"$flora/common/colour.cpp" \
 	"$root/.output/build/src/terragen/libterragen.a" "$root/.output/build/src/fixed/libfixed.a"

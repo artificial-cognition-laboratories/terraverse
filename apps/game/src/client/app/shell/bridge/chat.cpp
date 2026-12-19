@@ -8,10 +8,10 @@
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/shared/game/chat/chatmessage.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/util/text/string.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/chat/chatmessage.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/util/text/string.h"
+#include "src/engine/platform/base/exceptions.h"
 
 namespace shell {
 

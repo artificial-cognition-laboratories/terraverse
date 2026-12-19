@@ -4,9 +4,9 @@
 #include "src/client/app/shell/bridge/games.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
-#include "src/server/world/load/universe.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/build/keep/universe.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/log.h"
 #include <fstream>
 #include <regex>
 

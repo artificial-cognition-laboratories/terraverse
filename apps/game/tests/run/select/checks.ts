@@ -6,8 +6,8 @@ const game = "apps/game/";
 const atlas = [
 	`${game}library/universe/worlds/gen/terra/planet/`,
 	`${game}library/universe/worlds/gen/terra/terragen/`,
-	`${game}src/server/world/generate/`,
-	`${game}src/server/world/terra.`,
+	`${game}src/engine/build/make/`,
+	`${game}src/engine/runtime/state/terra.`,
 	`${game}tests/probe/atlas.cpp`,
 	`${game}tests/probe/world.cpp`,
 	`${game}assets/world/`,
@@ -15,24 +15,24 @@ const atlas = [
 const probes = [`${game}tests/probe/probe.`, `${game}tests/checks/lib/`];
 
 const table: Record<string, string[]> = {
-	"check:terragen": [`${game}library/universe/worlds/gen/terra/terragen/`, `${game}src/server/world/generate/`],
-	"check:land": [`${game}library/universe/worlds/gen/terra/terragen/`, `${game}src/server/world/generate/`, `${game}src/client/views/game/far/`],
+	"check:terragen": [`${game}library/universe/worlds/gen/terra/terragen/`, `${game}src/engine/build/make/`],
+	"check:land": [`${game}library/universe/worlds/gen/terra/terragen/`, `${game}src/engine/build/make/`, `${game}src/client/views/game/far/`],
 	"check:far": [`${game}src/client/views/game/far/`, `${game}library/universe/worlds/gen/terra/terragen/`, `${game}assets/game/palette.json`],
 	"check:atlas-world": [...atlas, ...probes],
 	"check:atlas-land": [...atlas, ...probes],
 	"check:atlas-seams": [...atlas, `${game}tests/probe/seams.cpp`, ...probes],
 	"check:atlas-debug": [...atlas, ...probes],
-	"check:atlas-dig": [...atlas, `${game}src/server/game/`, ...probes],
+	"check:atlas-dig": [...atlas, `${game}src/engine/runtime/game/`, ...probes],
 	"check:window": [...atlas, ...probes],
 	"check:bodies": [...atlas, ...probes],
-	"check:vehicle": [`${game}src/server/world/run/machines/`, `${game}library/universe/physics/`, "registry/mods/vehicles/", `${game}tests/probe/vehicle.cpp`, ...probes],
-	"check:interact": [`${game}src/server/game/`, `${game}tests/probe/interact.cpp`, ...probes],
+	"check:vehicle": [`${game}src/engine/runtime/sim/machines/`, `${game}library/universe/physics/`, "registry/mods/vehicles/", `${game}tests/probe/vehicle.cpp`, ...probes],
+	"check:interact": [`${game}src/engine/runtime/game/`, `${game}tests/probe/interact.cpp`, ...probes],
 	"check:matter": [`${game}library/universe/matter/`, `${game}assets/matter/`, `${game}tests/probe/small.cpp`, ...probes],
 	"check:wiki": [`${game}library/universe/matter/sandbox/`, `${game}tests/checks/wiki/`],
 	"check:moves": [`${game}library/universe/physics/`, `${game}assets/game/moves.json`, `${game}assets/game/vehicles.json`],
-	"check:mods": [`${game}src/server/app/mods/`, "apps/cli/src/runtime/", "registry/mods/", `${game}server/`, `${game}tests/checks/mods/`, "library/types/"],
-	"check:dev": ["apps/cli/src/terra/dev/", `${game}src/server/app/mods/`],
-	"check:serve": ["apps/cli/src/terra/running/", "apps/cli/src/terra/world/", `${game}src/shared/platform/online/`, `${game}src/server/app/access/`],
+	"check:mods": [`${game}src/server/runtime/mods/`, "apps/cli/src/runtime/", "registry/mods/", `${game}server/`, `${game}tests/checks/mods/`, "library/types/"],
+	"check:dev": ["apps/cli/src/terra/dev/", `${game}src/server/runtime/mods/`],
+	"check:serve": ["apps/cli/src/terra/running/", "apps/cli/src/terra/world/", `${game}src/server/platform/online/`, `${game}src/server/platform/access/`],
 	"check:palette": [`${game}assets/game/palette.json`, "registry/textures/", `${game}assets/world/`],
 };
 

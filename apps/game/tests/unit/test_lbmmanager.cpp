@@ -6,7 +6,7 @@
 
 #include <sstream>
 
-#include "src/server/world/state/blockmodifier.h"
+#include "src/engine/runtime/state/world/blockmodifier.h"
 
 class TestLBMManager : public TestBase
 {

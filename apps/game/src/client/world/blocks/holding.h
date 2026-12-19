@@ -4,8 +4,8 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
-#include "src/shared/platform/network/networkpacket.h"
-#include "src/shared/platform/network/networkprotocol.h"
+#include "src/engine/platform/network/networkpacket.h"
+#include "src/engine/platform/network/networkprotocol.h"
 #include <deque>
 #include <memory>
 #include <optional>

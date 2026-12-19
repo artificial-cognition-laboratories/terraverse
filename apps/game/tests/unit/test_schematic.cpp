@@ -4,9 +4,9 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/world/generate/legacy/mg_schematic.h"
-#include "src/shared/base/gamedef.h"
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/build/make/legacy/mg_schematic.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/build/define/content/nodedef.h"
 
 class TestSchematic : public TestBase {
 public:

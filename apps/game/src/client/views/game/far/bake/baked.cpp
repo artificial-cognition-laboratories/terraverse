@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/bake/baked.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
 #include <fstream>
-#include "src/shared/map/block/mapnode.h"
+#include "src/engine/runtime/state/map/block/mapnode.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <unordered_map>
 

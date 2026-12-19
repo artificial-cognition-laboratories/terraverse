@@ -5,9 +5,9 @@
 
 #include "library/platform/base/irr_v3d.h"
 #include "src/client/world/blocks/decoder.h"
-#include "src/server/world/generate/maker/maker.h"
-#include "src/shared/platform/threading/pool.h"
-#include "src/shared/map/reach.h"
+#include "src/engine/build/make/maker/maker.h"
+#include "src/engine/platform/threading/pool.h"
+#include "src/engine/runtime/state/map/reach.h"
 #include <deque>
 #include <map>
 #include <memory>

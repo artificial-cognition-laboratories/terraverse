@@ -4,9 +4,9 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/game/items/inventory.h" // ItemStack
-#include "src/shared/game/items/craftdef.h"
-#include "src/shared/game/items/itemdef.h"
+#include "src/engine/build/define/items/inventory.h" // ItemStack
+#include "src/engine/build/define/items/craftdef.h"
+#include "src/engine/build/define/items/itemdef.h"
 
 class TestCraft : public TestBase
 {

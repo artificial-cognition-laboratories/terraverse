@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/sim/water/liquids.h"
-#include "src/client/render/gputime/gputime.h"
-#include "src/client/render/shaders/shader.h"
+#include "src/engine/render/gputime/gputime.h"
+#include "src/engine/render/shaders/shader.h"
 #include "library/platform/trace/trace.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/system/profiler.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/system/profiler.h"
 #include <ISceneManager.h>
 #include <IVideoDriver.h>
 #include <algorithm>

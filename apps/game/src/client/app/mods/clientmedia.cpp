@@ -3,18 +3,18 @@
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "src/client/app/mods/clientmedia.h"
-#include "src/shared/platform/system/gettext.h"
-#include "src/shared/platform/system/httpfetch.h"
+#include "src/engine/platform/system/gettext.h"
+#include "src/engine/platform/system/httpfetch.h"
 #include "src/client/world/session/client.h"
 #include "src/client/app/network/filecache.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/util/text/hex.h"
-#include "src/shared/util/data/serialize.h"
-#include "src/shared/util/hash/hashing.h"
-#include "src/shared/util/text/string.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/util/text/hex.h"
+#include "src/engine/platform/util/data/serialize.h"
+#include "src/engine/platform/util/hash/hashing.h"
+#include "src/engine/platform/util/text/string.h"
 #include <sstream>
 
 static std::string getMediaCacheDir()

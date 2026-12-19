@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/land/mesh.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/platform/base/constants.h"
 
 namespace far::faces {
 

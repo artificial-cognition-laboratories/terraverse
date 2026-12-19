@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "src/shared/platform/online/http.h"
-#include "src/shared/platform/online/join.h"
+#include "src/server/platform/online/http.h"
+#include "src/server/platform/online/join.h"
 #include <json/json.h>
 #include <atomic>
 #include <functional>

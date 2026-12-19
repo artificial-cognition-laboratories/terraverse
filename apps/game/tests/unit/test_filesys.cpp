@@ -10,10 +10,10 @@
 #include <map>
 #include <set>
 
-#include "src/shared/platform/system/log.h"
-#include "src/shared/base/serialization.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/base/noise.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/base/serialization.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/platform/base/noise.h"
 
 class TestFileSys : public TestBase
 {

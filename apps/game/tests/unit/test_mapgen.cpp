@@ -4,10 +4,10 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/world/load/emerge.h"
-#include "src/server/world/generate/mapgen.h"
-#include "src/server/world/generate/legacy/mg_biome.h"
-#include "src/shared/base/printing.h"
+#include "src/engine/build/keep/emerge.h"
+#include "src/engine/build/make/mapgen.h"
+#include "src/engine/build/make/legacy/mg_biome.h"
+#include "src/engine/platform/base/printing.h"
 #include "tests/unit/mock_server.h"
 
 class TestMapgen : public TestBase

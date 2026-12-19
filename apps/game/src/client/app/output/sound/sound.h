@@ -5,7 +5,7 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
-#include "src/shared/base/config.h"
+#include "src/engine/platform/base/config.h"
 #include <limits>
 #include <string>
 #include <unordered_map>

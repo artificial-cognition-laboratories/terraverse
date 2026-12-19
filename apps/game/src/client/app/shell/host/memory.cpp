@@ -3,8 +3,8 @@
 
 #include "src/client/app/shell/host/memory.h"
 #include "src/client/app/shell/host/gpu.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/base/exceptions.h"
 #include "library/platform/trace/trace.h"
 #include <chrono>
 #include <condition_variable>

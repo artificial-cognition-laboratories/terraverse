@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/map/dummymap.h"
+#include "src/engine/runtime/state/map/dummymap.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <cmath>
 #include <limits>

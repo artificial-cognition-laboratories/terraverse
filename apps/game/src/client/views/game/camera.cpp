@@ -5,24 +5,24 @@
 #include "src/client/views/game/camera.h"
 #include "src/client/world/player/body.h" // Terraverse
 #include "src/client/world/session/client.h"
-#include "src/client/render/map/clientmap.h"     // MapDrawControl
+#include "src/engine/render/map/clientmap.h"     // MapDrawControl
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
-#include "src/client/render/map/detail/sight.h" // Terraverse
+#include "src/engine/render/map/detail/sight.h" // Terraverse
 #include "src/client/world/objects/localplayer.h"
-#include "src/shared/game/objects/player.h"
+#include "src/engine/runtime/state/objects/player.h"
 #include <algorithm>
 #include <cmath>
-#include "src/client/render/renderingengine.h"
+#include "src/engine/render/renderingengine.h"
 #include "src/client/world/objects/content_cao.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/client/render/items/wieldmesh.h"
-#include "src/shared/base/noise.h"         // easeCurve
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/render/items/wieldmesh.h"
+#include "src/engine/platform/base/noise.h"         // easeCurve
 #include "src/client/app/input/mtevent.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/util/math/numeric.h"
-#include "src/shared/base/constants.h"
-#include "src/client/render/fonts/fontengine.h"
-#include "src/shared/platform/system/gettext.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/platform/util/math/numeric.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/render/fonts/fontengine.h"
+#include "src/engine/platform/system/gettext.h"
 
 #include <ICameraSceneNode.h>
 #include <IGUIFont.h>

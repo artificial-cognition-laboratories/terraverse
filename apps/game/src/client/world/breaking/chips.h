@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/game/breaking/hit.h"
+#include "src/engine/runtime/game/breaking/hit.h"
 #include "library/platform/base/irr_v3d.h"
 #include <SColor.h>
 #include <functional>

@@ -6,7 +6,7 @@
 
 #include <functional>
 #include <vector>
-#include "src/shared/game/objects/activeobjectmgr.h"
+#include "src/engine/runtime/state/objects/activeobjectmgr.h"
 #include "src/client/world/objects/clientobject.h"
 
 namespace client

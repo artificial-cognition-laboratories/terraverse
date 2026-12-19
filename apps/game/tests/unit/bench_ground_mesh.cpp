@@ -4,9 +4,9 @@
 #include "tests/unit/test.h"
 
 #include "tests/unit/mesh_gamedef.h"
-#include "src/client/render/map/mesh/coarsen.h"
-#include "src/client/render/map/mesh/collector.h"
-#include "src/client/render/map/mesh/content_mapblock.h"
+#include "src/engine/render/map/mesh/coarsen.h"
+#include "src/engine/render/map/mesh/collector.h"
+#include "src/engine/render/map/mesh/content_mapblock.h"
 #include <chrono>
 #include <cmath>
 #include <iostream>

@@ -3,11 +3,11 @@
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "tests/unit/test.h"
-#include "src/shared/map/dummymap.h"
-#include "src/shared/game/environment/environment.h"
-#include "src/shared/base/printing.h"
+#include "src/engine/runtime/state/map/dummymap.h"
+#include "src/engine/runtime/state/environment/environment.h"
+#include "src/engine/platform/base/printing.h"
 
-#include "src/shared/game/objects/collision.h"
+#include "src/engine/runtime/state/objects/collision.h"
 
 class TestCollision : public TestBase {
 public:

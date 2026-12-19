@@ -4,8 +4,8 @@
 #pragma once
 
 #include "src/client/app/shell/lab/common/orbit.h"
-#include "src/client/render/effects/draw.h"
-#include "src/client/render/shaders/shader.h"
+#include "src/engine/render/effects/draw.h"
+#include "src/engine/render/shaders/shader.h"
 #include "src/client/views/scenes/quads.h"
 #include "library/render/effects/effects.h"
 #include <IEventReceiver.h>

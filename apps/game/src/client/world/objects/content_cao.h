@@ -18,11 +18,11 @@ class HeldItem;
 #include <IDummyTransformationSceneNode.h>
 #include <AnimSpec.h>
 
-#include "src/shared/game/objects/object_properties.h"
+#include "src/engine/runtime/state/objects/object_properties.h"
 #include "src/client/world/objects/clientobject.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/game/items/itemgroup.h"
-#include "src/client/render/textures/tile.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/build/define/items/itemgroup.h"
+#include "src/engine/render/textures/tile.h"
 #include <cassert>
 #include <memory>
 #include <memory>

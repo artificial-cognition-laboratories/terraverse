@@ -1,19 +1,16 @@
 // Terraverse: the checks' small probes (sprint 119: were Lua mods). See probe.h.
 #include "tests/probe/probe.h"
 
-#include "src/shared/map/map.h"
-#include "src/server/app/server.h"
-#include "src/server/game/command_book.h"
-#include "src/server/game/interact.h"
-#include "src/server/world/run/rules/matter.h"
-#include "src/server/world/terra.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/shared/platform/settings/settings.h"
-#include "library/universe/worlds/gen/terra/terragen/terragen.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/server/server.h"
+#include "src/server/runtime/console/command_book.h"
+#include "src/engine/runtime/game/interact/interact.h"
+#include "src/engine/runtime/state/terra.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/platform/settings/settings.h"
 #include <algorithm>
 #include <cmath>
 #include <memory>
-#include <set>
 
 namespace probe {
 
@@ -60,79 +57,6 @@ void mods(Context &c)
 		c.say("PROBE /check_bodies → " + reply);
 	});
 
-}
-
-// apps/game/tests/checks/matter.sh: a fire pit, built and lit on a live server, run for simulated
-// minutes: clay floor and walls, leaves (tinder) under a log, the leaves lit by an ember.
-// Then a family block: peat (soil, its most organic point), heated, burns its organic part.
-void matter(Context &c)
-{
-	const v3s16 P(0, 10, 0);
-	const auto at = [P](int dx, int dy, int dz) { return P + v3s16(dx, dy, dz); };
-	c.after(1, [&c, at] {
-		c.emerge(at(-3, -2, -3), at(3, 6, 3), [&c, at] {
-			for (int x = -1; x <= 1; x++)
-				for (int z = -1; z <= 1; z++) {
-					c.set(at(x, 0, z), "core:clay");
-					for (int y = 1; y <= 2; y++)
-						if (x != 0 || z != 0)
-							c.set(at(x, y, z), "core:clay");
-				}
-			c.set(at(0, 1, 0), "core:leaves");
-			c.set(at(0, 2, 0), "core:log");
-			ServerMatter &m = serverMatterStarted(c.server());
-			const auto pos = [](v3s16 p) { return sandbox::Pos{ p.X, p.Y, p.Z }; };
-			c.say(format("MATTER capacity tinder %.0f log %.0f", m.world->capacity(pos(at(0, 1, 0))),
-					m.world->capacity(pos(at(0, 2, 0)))));
-			m.world->heat(pos(at(0, 1, 0)), 750); // an ember
-			double hottest = 0;
-			std::set<std::string> seen;
-			for (int second = 1; second <= 1800; second++) {
-				m.world->step(1);
-				for (const auto &a : m.world->awake(pos(at(-3, -2, -3)), pos(at(3, 8, 3))))
-					hottest = std::max(hottest, a.temperature);
-				for (const auto &[p, j] : m.world->happened())
-					seen.insert(m.table.reactions().at(j).id);
-				if (second % 300 == 0)
-					c.say(format("MATTER t %d tinder %s log %s log_T %.0f awake %d hottest %.0f", second,
-							c.node(at(0, 1, 0)).c_str(), c.node(at(0, 2, 0)).c_str(),
-							m.world->temperature(pos(at(0, 2, 0))), (int)m.world->awakeCount(), hottest));
-			}
-			std::string ids;
-			for (const std::string &id : seen)
-				ids += (ids.empty() ? "" : ",") + id;
-			c.say("MATTER seen " + ids);
-			c.say(format("MATTER end tinder %s log %s hottest %.0f awake %d", c.node(at(0, 1, 0)).c_str(),
-					c.node(at(0, 2, 0)).c_str(), hottest, (int)m.world->awakeCount()));
-			// peat: soil at its most organic point
-			int peat = 0;
-			for (int i = 0; i < terragen::SOIL_POINTS; i++) {
-				const terragen::Soil s = terragen::soilPoint((uint8_t)i);
-				if ((double)s.organic / terragen::ONE >= 0.3 && (double)s.clay / terragen::ONE < 0.25) {
-					peat = i;
-					break;
-				}
-			}
-			const v3s16 Q = at(6, 0, 0);
-			c.set(Q, "core:soil", (u8)peat);
-			const auto before = m.world->inspect(pos(Q));
-			m.world->heat(pos(Q), 900);
-			bool burned = false;
-			for (int i = 0; i < 300; i++) {
-				m.world->step(1);
-				for (const auto &[p, j] : m.world->happened()) {
-					const std::string &id = m.table.reactions().at(j).id;
-					if (p.x == Q.X && p.y == Q.Y && p.z == Q.Z && (id == "wood_burns" || id == "wood_chars"))
-						burned = true;
-				}
-			}
-			const std::string substance = before && before->main >= 0 ? m.table.substances().at(before->main).id : "none";
-			c.say(format("MATTER soil %s fill %.2f burned %s", substance.c_str(), before ? before->fill : 0.0,
-					burned ? "true" : "false"));
-			serverMatterSave();
-			c.finish();
-		});
-	});
 }
 
 // apps/game/tests/checks/atlas-dig.sh (sprint 30): the ground round the equator emerged; then

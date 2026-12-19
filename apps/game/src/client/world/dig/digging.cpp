@@ -6,13 +6,13 @@
 #include "src/client/app/shell/host/ui.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/session/client.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/game/dig/earthwork.h"
-#include "src/shared/game/dig/scoop.h"
-#include "src/shared/game/dig/turf.h"
-#include "src/shared/game/items/itemdef.h"
-#include "src/shared/game/pointing/pointedthing.h"
-#include "src/shared/map/map.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "library/universe/form/dig/src/earthwork.h"
+#include "src/engine/runtime/game/dig/scoop.h"
+#include "src/engine/runtime/game/dig/turf.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/runtime/game/pointing/pointedthing.h"
+#include "src/engine/runtime/state/map/map.h"
 #include <algorithm>
 #include <array>
 #include <map>
@@ -154,7 +154,7 @@ void Digging::predict(v3s32 c, s32 cell)
 		m_opts.client->removeNode(p);
 		return;
 	}
-	// dug into, turf's the soil under it, as the server makes it (shared/game/dig/turf.h)
+	// dug into, turf's the soil under it, as the server makes it (engine/runtime/game/dig/turf.h)
 	const MapNode dug = map.getNode(p), under = map.getNode(p - v3s16(0, 1, 0));
 	const NodeDefManager *ndef = m_opts.client->ndef();
 	if (const std::optional<MapNode> bare = turf::bared({ dug, ndef->get(dug).groups }, { under, ndef->get(under).groups }))

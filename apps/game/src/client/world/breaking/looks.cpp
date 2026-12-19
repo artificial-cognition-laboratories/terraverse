@@ -3,9 +3,9 @@
 
 #include "src/client/world/breaking/looks.h"
 
-#include "src/client/render/textures/texturesource.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/render/textures/texturesource.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/platform/system/log.h"
 #include <IImage.h>
 
 namespace breaking {

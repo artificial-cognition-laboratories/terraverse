@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/host/gpu.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <string>
 #include <vector>
 

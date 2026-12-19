@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "src/shared/base/gamedef.h"
-#include "src/shared/game/items/inventory.h"
-#include "src/server/world/state/objects/serverinventorymgr.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/build/define/items/inventory.h"
+#include "src/engine/runtime/state/world/objects/serverinventorymgr.h"
 
 
 class MockInventoryManager : public ServerInventoryManager

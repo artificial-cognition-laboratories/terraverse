@@ -3,7 +3,7 @@
 
 #include "src/client/app/shell/lab/faunagen/faunagen.h"
 #include "src/client/app/shell/lab/common/intent.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/filesys.h"
 #include <stdexcept>
 
 namespace lab {

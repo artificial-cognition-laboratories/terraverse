@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/plants/found.h"
-#include "src/shared/game/content/nodemetadata.h"
-#include "src/shared/game/picked/picked.h"
+#include "src/engine/build/define/content/nodemetadata.h"
+#include "src/engine/runtime/game/picked/picked.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/world/frame/budget.h"
-#include "src/client/render/map/clientmap.h"
+#include "src/engine/render/map/clientmap.h"
 #include "src/client/views/game/sky/atlas_view.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <algorithm>
 #include <chrono>
 

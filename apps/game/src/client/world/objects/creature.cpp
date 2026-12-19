@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/objects/creature.h"
-#include "src/shared/game/creatures/specimen.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/runtime/game/creatures/specimen.h"
+#include "src/engine/platform/base/constants.h"
 
 #include <CMeshBuffer.h>
 #include <IMeshSceneNode.h>

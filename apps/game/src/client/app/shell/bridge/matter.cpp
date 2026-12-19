@@ -6,8 +6,8 @@
 #include "src/client/app/shell/errors.gen.h"
 #include "library/universe/matter/matter/matter.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
 #include <cmath>
 
 namespace shell {

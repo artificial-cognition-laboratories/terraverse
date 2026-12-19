@@ -4,9 +4,9 @@
 #include <algorithm>
 #include "library/universe/form/shape/shape.h"
 
-#include "src/shared/base/constants.h"
-#include "src/shared/util/math/numeric.h"
-#include "src/shared/util/data/serialize.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/util/math/numeric.h"
+#include "src/engine/platform/util/data/serialize.h"
 
 #include <bitset>
 #include <cmath>

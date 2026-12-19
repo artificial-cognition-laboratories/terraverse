@@ -4,7 +4,7 @@
 #include "src/client/app/shell/host/captures.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/app/network/clientopcodes.h"
-#include "src/server/app/network/serveropcodes.h"
+#include "src/server/platform/network/serveropcodes.h"
 #include <algorithm>
 #include <unordered_map>
 

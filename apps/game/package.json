@@ -11,6 +11,7 @@
     "test:slow": "bash tests/run/library.sh slow",
     "test:engine": "bash tests/run/engine.sh",
     "test:checks": "bash tests/run/checks.sh",
+    "test:game": "bash tests/run/game.sh",
     "check": "bash tests/run/check.sh",
 
     "check:terragen": "bash tests/checks/terragen.sh",
@@ -19,7 +20,7 @@
     "check:wiki": "bash tests/checks/wiki/check.sh",
     "check:budgets": "bash tests/checks/budgets.sh",
     "check:moves": "bun run stage && ../../.output/bin/terraverse --test-module TestMoves",
-    "check:matter": "bash tests/checks/matter.sh",
+    "check:matter": "bash tests/run/game.sh matter",
     "check:vehicle": "bash tests/checks/vehicle.sh",
     "check:aircraft": "bash tests/checks/aircraft.sh",
     "check:interact": "bash tests/checks/interact.sh",

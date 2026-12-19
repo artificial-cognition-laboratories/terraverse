@@ -3,24 +3,24 @@
 
 #include "src/client/views/game/far/bake/export.h"
 #include "src/client/views/game/far/bake/baked.h"
-#include "src/client/render/renderingengine.h"
-#include "src/client/render/textures/texturesource.h"
-#include "src/shared/base/gameparams.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/render/renderingengine.h"
+#include "src/engine/render/textures/texturesource.h"
+#include "src/engine/platform/base/gameparams.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
 #include "src/client/app/input/inputhandler.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/server/world/run/rules/matter.h"
-#include "src/server/app/server.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/util/text/string.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/sim/rules/matter.h"
+#include "src/server/server.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/util/text/string.h"
 #include <IFileSystem.h>
 #include <IVideoDriver.h>
 #include "src/client/views/game/far/bake/landbake.h"
-#include "src/server/world/run/pile/piles.h"
-#include "src/server/world/run/machines/workshop/motion.h"
-#include "src/server/world/run/machines/workshop/showcase.h"
+#include "src/engine/runtime/sim/pile/piles.h"
+#include "src/engine/runtime/sim/machines/workshop/motion.h"
+#include "src/engine/runtime/sim/machines/workshop/showcase.h"
 #include <fstream>
 #include <memory>
 
@@ -56,7 +56,7 @@ void exportPalette(const GameParams &params, const std::string &path)
 	Json::Value json = Baked::write(horizon->content, palette,
 			[&](content_t id) { return ndef->get(id).name; });
 
-	json["scene"] = serverMatterBaked(ndef);
+	json["scene"] = serverMatterBaked(&server);
 	// what a course needs of a block beyond its looks: how tyres grip it, how it gives
 	for (Json::Value &b : json["scene"]) {
 		content_t id;

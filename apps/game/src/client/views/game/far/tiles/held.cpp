@@ -3,9 +3,9 @@
 
 #include "src/client/views/game/far/tiles/held.h"
 #include "src/client/views/game/far/tiles/workers.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/log.h"
 #include "library/platform/trace/trace.h"
 #include <IVideoDriver.h>
 #include <algorithm>

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/bake/palette.h"
-#include "src/client/render/textures/texturesource.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/game/items/itemgroup.h"
+#include "src/engine/render/textures/texturesource.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/build/define/items/itemgroup.h"
 #include "src/client/views/game/water/liquidlook.h"
 #include <algorithm>
 

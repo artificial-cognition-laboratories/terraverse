@@ -26,12 +26,14 @@ if [[ $# -eq 0 ]]; then
 	trap 'rm -f "$log"' EXIT
 	bash "$run/library.sh" "$tier" > "$log" 2>&1 & libraries=$!
 	engine=0; BUILT=1 bash "$run/engine.sh" || engine=$?
+	game=0; BUILT=1 bash "$run/game.sh" || game=$?
 	library=0; wait "$libraries" || library=$?
 	echo "== libraries ($tier)"
 	cat "$log"
 	[[ $library -eq 0 ]] || echo "test: the libraries' tests failed (above)"
 	[[ $engine -eq 0 ]] || echo "test: the engine's modules failed (above the libraries')"
-	exit $(( library != 0 || engine != 0 ))
+	[[ $game -eq 0 ]] || echo "test: the game's tests failed (above the libraries')"
+	exit $(( library != 0 || engine != 0 || game != 0 ))
 fi
 
 modules=() names=()

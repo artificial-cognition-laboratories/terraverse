@@ -2,21 +2,21 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/headless/eye.h"
-#include "src/client/render/map/clientmap.h"
-#include "src/client/render/map/mesh/mapblock_mesh.h"
-#include "src/client/render/renderingengine.h"
-#include "src/client/render/shaders/world_uniforms.h"
+#include "src/engine/render/map/clientmap.h"
+#include "src/engine/render/map/mesh/mapblock_mesh.h"
+#include "src/engine/render/renderingengine.h"
+#include "src/engine/render/shaders/world_uniforms.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/views/game/hud/hud.h"
 #include "src/client/views/game/view/world_view.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/session/clientenvironment.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/map/light/light.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/runtime/state/map/light/light.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <filesystem>
 #include <IVideoDriver.h>
 #include <cmath>

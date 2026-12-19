@@ -6,7 +6,7 @@
 
 #include "library/platform/base/irrlichttypes.h"
 #include "src/client/app/network/filecache.h"
-#include "src/shared/util/data/basic_macros.h"
+#include "src/engine/platform/util/data/basic_macros.h"
 #include <map>
 #include <set>
 #include <vector>

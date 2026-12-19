@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/client/render/map/detail/sight.h"
+#include "src/engine/render/map/detail/sight.h"
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/found.h"
 #include "src/client/views/game/plants/gpu_draw.h"

@@ -6,8 +6,8 @@
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/platform/online/http.h"
-#include "src/shared/util/text/string.h"
+#include "src/server/platform/online/http.h"
+#include "src/engine/platform/util/text/string.h"
 #include <regex>
 
 namespace shell {

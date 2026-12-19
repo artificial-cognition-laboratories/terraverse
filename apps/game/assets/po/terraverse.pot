@@ -1899,7 +1899,7 @@ msgstr ""
 msgid "A serialization error occurred:"
 msgstr ""
 
-#: src/client/game.cpp src/client/render/pipeline.cpp src/client/shader.cpp
+#: src/client/game.cpp src/engine/render/pipeline.cpp src/client/shader.cpp
 #: src/server.cpp
 msgid ""
 "\n"
@@ -2453,7 +2453,7 @@ msgstr ""
 msgid "Minimap in texture mode"
 msgstr ""
 
-#: src/client/render/pipeline.cpp
+#: src/engine/render/pipeline.cpp
 #, c-format
 msgid "Failed to create the texture \"%s\" for the rendering pipeline."
 msgstr ""

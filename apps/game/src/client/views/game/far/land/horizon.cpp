@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/land/horizon.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/network/networkpacket.h"
-#include "src/shared/game/species/species.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/network/networkpacket.h"
+#include "src/engine/build/define/species/species.h"
 
 namespace far {
 

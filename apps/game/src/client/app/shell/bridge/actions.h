@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/game/items/inventorymanager.h"
+#include "src/engine/build/define/items/inventorymanager.h"
 #include "library/platform/base/irrlichttypes.h"
 #include <json/json.h>
 #include <string>

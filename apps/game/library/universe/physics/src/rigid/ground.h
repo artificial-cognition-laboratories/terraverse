@@ -6,7 +6,7 @@
 #include "library/universe/physics/src/rigid/jolt.h"
 #include <Jolt/Physics/Collision/ObjectLayer.h>
 #include <Jolt/Physics/Body/BodyID.h>
-#include "src/shared/platform/threading/pool.h"
+#include "src/engine/platform/threading/pool.h"
 #include <future>
 #include <map>
 #include <mutex>

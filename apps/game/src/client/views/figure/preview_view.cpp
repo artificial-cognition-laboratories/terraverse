@@ -4,7 +4,7 @@
 #include "src/client/views/figure/preview_view.h"
 #include "src/client/views/figure/figure_mesh.h"
 #include "src/client/views/planetarium/camera.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/engine/platform/system/porting.h"
 #include "library/universe/entities/figure/figure.h"
 #include <IVideoDriver.h>
 #include <SMaterial.h>

@@ -11,7 +11,7 @@
 #include "library/universe/physics/src/flight/flight.h"
 #include "library/universe/physics/src/rigid/hinges.h"
 #include "library/universe/physics/src/vehicles/vehicle.h"
-#include "src/shared/platform/system/profiler.h"
+#include "src/engine/platform/system/profiler.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 
 #include <Jolt/Jolt.h>
@@ -57,7 +57,7 @@
 #include <cmath>
 #include <limits>
 #include <map>
-#include "src/shared/platform/threading/pool.h"
+#include "src/engine/platform/threading/pool.h"
 #include <future>
 #include <mutex>
 #include <tuple>

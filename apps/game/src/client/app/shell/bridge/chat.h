@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/platform/system/log_internal.h"
+#include "src/engine/platform/system/log_internal.h"
 
 class Client;
 

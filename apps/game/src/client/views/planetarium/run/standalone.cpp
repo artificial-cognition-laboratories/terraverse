@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 #include "src/client/views/planetarium/run/standalone.h"
 #include "src/client/views/planetarium/planetarium.h"
 #include "src/client/views/planetarium/framing.h"
@@ -9,15 +9,15 @@
 #include "src/client/views/planetarium/run/river.h"
 #include <chrono>
 #include "src/client/app/input/inputhandler.h"
-#include "src/client/render/renderingengine.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/render/renderingengine.h"
+#include "src/engine/platform/base/exceptions.h"
 #include "src/client/views/game/far/bake/baked.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/map/light/light.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/server/world/generate/mapgen.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/runtime/state/map/light/light.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/build/make/mapgen.h"
+#include "src/engine/platform/system/porting.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <IVideoDriver.h>
 #include <cmath>

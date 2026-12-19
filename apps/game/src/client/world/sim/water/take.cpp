@@ -4,10 +4,10 @@
 #include "src/client/world/sim/water/take.h"
 #include "src/client/world/sim/water/parts.h"
 #include "src/client/world/sim/water/region.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/platform/base/constants.h"
 #include "library/universe/matter/fill/fill.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/game/items/itemgroup.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/build/define/items/itemgroup.h"
 #include <cmath>
 
 namespace liquids::take {

@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "src/client/render/effects/draw.h"
-#include "src/shared/game/effects/wire.h"
+#include "src/engine/render/effects/draw.h"
+#include "src/engine/runtime/game/effects/wire.h"
 #include "library/platform/base/irr_aabb3d.h"
 #include "library/render/effects/effects.h"
 #include <ISceneNode.h>

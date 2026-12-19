@@ -3,13 +3,13 @@
 
 #include "library/platform/trace/trace.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 #include <cstdio>
 #include "src/client/views/game/far/land/horizon.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/network/networkpacket.h"
-#include "src/shared/base/serialization.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/network/networkpacket.h"
+#include "src/engine/platform/base/serialization.h"
+#include "src/engine/platform/system/log.h"
 #include <cstring>
 #include <algorithm>
 #include <atomic>

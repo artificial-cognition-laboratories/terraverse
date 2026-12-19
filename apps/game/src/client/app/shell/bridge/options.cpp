@@ -5,9 +5,9 @@
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/settings/settings.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/settings/settings.h"
 #include <cmath>
 #include <vector>
 

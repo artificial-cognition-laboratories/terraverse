@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/planetarium/globe/lit.h"
-#include "src/client/render/shaders/shader.h"
+#include "src/engine/render/shaders/shader.h"
 
 namespace planetarium {
 

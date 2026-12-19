@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/player/getting_out.h"
-#include "src/server/world/run/machines/workshop/motion.h"
+#include "src/engine/runtime/sim/machines/workshop/motion.h"
 #include <algorithm>
 #include <cmath>
 

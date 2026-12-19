@@ -4,11 +4,11 @@
 
 #pragma once
 
-#include "src/shared/base/dummygamedef.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/game/items/itemdef.h"
-#include "src/client/render/map/mesh/mapblock_mesh.h"
-#include "src/client/render/map/mesh/node_visuals.h"
+#include "src/engine/platform/base/dummygamedef.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/render/map/mesh/mapblock_mesh.h"
+#include "src/engine/render/map/mesh/node_visuals.h"
 #include <memory>
 #include <string>
 

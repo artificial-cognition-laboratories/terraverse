@@ -3,7 +3,7 @@
 
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/parts.h"
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 #include <algorithm>
 #include <cmath>
 

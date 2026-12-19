@@ -4,9 +4,9 @@
 // past where the land ends; outside, nothing at all.
 #include "tests/probe/probe.h"
 
-#include "src/server/app/server.h"
-#include "src/server/world/load/emerge.h"
-#include "src/server/world/generate/mapgen_plane.h"
+#include "src/server/server.h"
+#include "src/engine/build/keep/emerge.h"
+#include "src/engine/build/make/mapgen_plane.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 
 namespace probe {

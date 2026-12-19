@@ -4,7 +4,7 @@
 #include "src/client/views/game/plants/view.h"
 #include "src/client/views/game/shadows/dynamicshadowsrender.h"
 #include "library/platform/trace/trace.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <ISceneManager.h>
 #include <IVideoDriver.h>
 

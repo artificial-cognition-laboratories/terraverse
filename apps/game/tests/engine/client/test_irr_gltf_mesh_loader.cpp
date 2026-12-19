@@ -1,8 +1,8 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/game/content/subgames.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/build/define/content/subgames.h"
+#include "src/engine/platform/system/filesys.h"
 
 #include "library/platform/base/irr_v3d.h"
 #include "library/platform/base/irr_v2d.h"
@@ -16,7 +16,7 @@
 #include "SSkinMeshBuffer.h"
 #include "irrlicht.h"
 
-#include "src/shared/base/catch.h"
+#include "src/engine/platform/base/catch.h"
 
 TEST_CASE("gltf") {
 

@@ -64,7 +64,11 @@ threading these together. Known gaps belong in `TODO.md`.
 ## Repo map
 
 ```
-apps/game/src/      the Luanti fork, plus our systems in their own folders (below)
+apps/game/src/      the Luanti fork, plus our systems in their own folders (below), in three, each grouped by phase:
+                    engine/ (the world, no network: build/ define, make, keep; runtime/ state, sim, game; render/; platform/),
+                    server/ (hosting worlds: server.h its door; build/ run, worlds, rules; runtime/ clock, console, mods,
+                    players; platform/ network, online, access), client/ (the app, its UI and views).
+                    Mid-move (2026-12-19): files are placed, includes and CMake not yet working
 apps/game/src/client/app/shell/interface/   the Vue app: menus, HUD, inventory, wiki
 apps/game/server/   the game's own server folder: the official TypeScript mods every world runs
 apps/game/game/     the game's baked data: palette.json, moves.json, vehicles.json, ground.json
@@ -81,6 +85,7 @@ library/            our pure libraries in tiers (platform/, universe/, render/; 
 scripts/            monorepo only: the bots, CI status
 apps/game/scripts/  the game's dev loop, build, staging, bakes (bake/), release packaging (release/)
 apps/game/tests/    engine unit modules (unit/), probes, the runners (run/) and whole-engine checks (checks/);
+                    the game's tests (game/): doctest against a TestGame, a real server on a world the test describes, its clock turned by the test;
                     a library's own tests and tools sit in its folder (library/universe/worlds/gen/terra/terragen/tests, tools/)
 planning/           sprint plans, arcs and design notes
 cmake/Modules/CEF.cmake   fetches the pinned CEF build
@@ -102,8 +107,8 @@ Our folders in `apps/game/src/`:
 | `matter/` | Substances, mixtures, reactions |
 | `sandbox/` | Block physics of matter: `WorldMatter` runs in the world, `Stage` in wiki scenes |
 | `fill/`, `pile/`, `ground/`, `shape/`, `sculpt/` | Liquid in a node's open space, loose ground, cut and smoothed ground, shapes |
-| `flora/`, `sprig/` | Plants grown from their site (pure, fixed point), each world's from the species its mods declare (sprint 176: `content.plants`, kept in `<world>/species.json`, read at `src/shared/game/species`); small plants as the map keeps them |
-| `library/universe/entities/fauna/faunagen` | Creatures' bodies (sprint 175): body plan (four legs, a bird, two legs with arms: the walking dead, sprint 179), horns and antlers (sprint 182) × genes → a rig, posed each frame by its gait (`Walker`: footfalls by Froude, feet that stay planted, legs by IK, a spine swinging with its girdles; what rides on them, each plan's `Carriage`; a bird in the air, `Flyer`), drawn in cubes at the world's grain, each bone's riding it (`voxel/`). Floats; behaviour isn't here. In the world (sprint 177): `server/game/creatures` (the kind `core:creature`, where it goes, its health, its temper: calm, shy, defensive, or hostile, chasing a player it sees and striking; found wild about players by its `lives`, `spawn.h`; an egg of each preset hatching one) and `client/world/objects/creature.h` (each client poses it) |
+| `flora/`, `sprig/` | Plants grown from their site (pure, fixed point), each world's from the species its mods declare (sprint 176: `content.plants`, kept in `<world>/species.json`, read at `src/engine/build/define/species`); small plants as the map keeps them |
+| `library/universe/entities/fauna/faunagen` | Creatures' bodies (sprint 175): body plan (four legs, a bird, two legs with arms: the walking dead, sprint 179), horns and antlers (sprint 182) × genes → a rig, posed each frame by its gait (`Walker`: footfalls by Froude, feet that stay planted, legs by IK, a spine swinging with its girdles; what rides on them, each plan's `Carriage`; a bird in the air, `Flyer`), drawn in cubes at the world's grain, each bone's riding it (`voxel/`). Floats; behaviour isn't here. In the world (sprint 177): `engine/runtime/game/creatures` (the kind `core:creature`, where it goes, its health, its temper: calm, shy, defensive, or hostile, chasing a player it sees and striking; found wild about players by its `lives`, `spawn.h`; an egg of each preset hatching one) and `client/world/objects/creature.h` (each client poses it) |
 | `library/universe/physics` | Jolt: the physics world, rigid bodies, machines, flight through air |
 | `library/universe/entities/movement` | How a body moves under its own power: `mover`, `walk`, `reach`, its limbs. Decides; sees only the figure, physics and `library/platform/base` |
 | `library/universe/entities/figure` | How the body looks doing what movement decided: pose, the catalogue of recorded strides and moves (the motion store, `assets/motion`: each a role with variants), bones. Sees only itself and `library/platform/base` |
@@ -112,11 +117,11 @@ Our folders in `apps/game/src/`:
 | `piece/`, `workshop/` | Machines: parts and joints, compiled into physics |
 | `orbit/` | Flight under a planet's gravity and air |
 | `library/universe/worlds/sim/fluid`, `weather/` | Atmosphere layer on a sphere, and live weather |
-| `shared/platform/online/` | STUN, hole punching, UPnP, the relay's client side (`online_relay_only` tests it), the gate (tickets, a run's secret), joining, `terra://` refs |
+| `server/platform/online/` | STUN, hole punching, UPnP, the relay's client side (`online_relay_only` tests it), the gate (tickets, a run's secret), joining, `terra://` refs |
 | `client/body`, `figure`, `liquids`, `shallow.h` | Our client parts: the player's body and fine water |
 | `sidecar/` | TypeScript mods: spawns `terra runtime`, a window each step, answers its calls |
 | `client/world/land/` | The land the client makes itself (sprint 145): natural blocks from the world's generator, on workers, checked by hash |
-| `server/world/generate/maker/` | The generator standing alone: a chunk as emerge makes it, for a client (`Maker`) |
+| `engine/build/make/maker/` | The generator standing alone: a chunk as emerge makes it, for a client (`Maker`) |
 | `client/app/shell/lab/` | Labs (sprint 172): a dev client per library, `terraverse --lab <name>`, its page (`lab.html#<name>`) over what it tunes, editing the library's `tuning.json` in the checkout (`Knobs`, the same for all); `floragen/` (sprint 173) finds plant species by eye, its favourites kept in `library/universe/worlds/gen/flora/floragen/lab/candidates.json`; `faunagen/` (sprint 175) creatures, walked on a treadmill of ground, kept in `library/universe/entities/fauna/faunagen/lab/candidates.json`, and the game's creatures (`@terraverse/fauna`'s `creatures.json`) edited there; `common/` what labs share (the shelf of favourites) |
 | `client/app/headless/` | A body for a mind (sprint 126): the client with no window, `terraverse --body`, joined by the run secret and driven by terra over a JSON-line pipe |
 | `probe/` | The checks' probes: a headless server driven by `--probe <name>` (`apps/game/tests/checks/*.sh`) |
@@ -134,7 +139,7 @@ published mod carries its bake in `baked/` (sprint 157).
 The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`, `@terraverse/vehicles`, `@terraverse/flora`: the plant species, `@terraverse/fauna`: the creatures, each with its egg)
 and run through `apps/game/server`, which staging prepares into `.output/server`. The engine
 runs that folder in every world not given another. Their blocks register beside the engine's
-(`server/game/registry`), so the world's matter, machines and the catalogue see them.
+(`engine/build/define/registry`), so the world's matter, machines and the catalogue see them.
 A block's weight, strength, grip and transparency come from its substance (`assets/matter`).
 
 There's no game yet: only the skeleton (sprint 119). What's per
@@ -142,28 +147,28 @@ player or per tick is the engine's (`server/`: the sky, gravity by height, spawn
 the weather's readout, snow and ice, `player.cpp`: what a player's given, creative, sprinting, the
 map, and `matter.cpp`: every block's matter registered and run). The generator's own blocks,
 biomes and tree species are data (`assets/world/*.json`, `core:` names), and the matter's own
-blocks come from its table: `server/game/registry` registers them all, reading each definition as
-`server/game/defs` does (an unknown field is refused). Digging, placing, drops and what falls are
-`server/game/interact` (a dug block gives itself, TEMP until breaking is tool × material); an entity
-off the grid is one of a few native kinds (`server/game/kinds`: a machine, a dropped item, a falling
+blocks come from its table: `engine/build/define/registry` registers them all, reading each definition as
+`engine/build/define/defs` does (an unknown field is refused). Digging, placing, drops and what falls are
+`engine/runtime/game/interact` (a dug block gives itself, TEMP until breaking is tool × material); an entity
+off the grid is one of a few native kinds (`engine/runtime/game/kinds`: a machine, a dropped item, a falling
 block). The weather finds the snow and ice it makes by
 alias (`weather_snow`, `weather_ice`), as the generator finds rock (`mapgen_*`).
 
 **Addresses.** Every place is a `terra://` ref: `terra://localhost:30000` (a server),
 `terra://TF9.dGVycmE` (a code), `terra://@scope/name` (published), `terra://friend/name`. One grammar,
-parsed at the seam by terra (`apps/cli/src/terra/ref`) and the engine (`online/ref.h`), both held to
+parsed at the seam by terra (`apps/cli/src/terra/ref`) and the engine (`server/platform/online/ref.h`), both held to
 `apps/game/assets/misc/refs.json`. A ref never carries a secret.
 
-**Who may do what** is native (`server/access`): no passwords, everyone is their ArcLabs account.
+**Who may do what** is native (`server/platform/access`): no passwords, everyone is their ArcLabs account.
 A world played alone lets its one player in at once (`AUTH_MECHANISM_LOCAL`, 127.0.0.1 only), a
 hosted one admits by ticket, a server terra runs (`terra serve`, `terra dev`) admits anyone on this
 machine holding its run's secret (`online/local.h`, from the home's `running/<port>.json`, 0600),
-and any other server takes no one. One engine opens a world at a time: a server holds its `world.lock` (`server/app/world_lock.h`).
+and any other server takes no one. One engine opens a world at a time: a server holds its `world.lock` (`server/build/worlds/world_lock.h`).
 Axon's daemon runs one of the player's worlds (`terra worlds`) as `terra serve --world <name> --world-contract`
 (`apps/cli/src/terra/world`): the world contract, `axon.world/0`, on terra's own pipes (sprint 126). Permissions are `prefix:name`
 (the engine's `core:fly`, a mod's `commands:kick`); roles (`player`, `builder`, `admin`) are sets
 of them, kept in `<world>/access.json`, and the world's owner is always its admin. **Chat** is
-native too (`Server::handleChat`, `server/game/commands`): a line is broadcast, and `/word` goes to the
+native too (`Server::handleChat`, `server/runtime/console/commands`): a line is broadcast, and `/word` goes to the
 engine's admin commands (`/travel`) or a TypeScript mod's.
 
 `apps/game/scripts/stage-runtime.sh` mirrors shipped resources into `.output/`, which the run-in-place
@@ -184,7 +189,7 @@ folders; where they reach into engine files, change those files as the design ne
 | Whole-node ground | Cut, smoothed and loose ground at sixteenths | `map`, `content_mapblock`, `mesh_generator_thread` |
 | Sky, clouds | Space, seen from where you stand | `game.cpp` |
 | Entities that move by script | Machines as rigid bodies | `entity_sao`, `activeobject.h`, `server.cpp` |
-| Auth, privileges, chat | ArcLabs tickets, roles and permissions (`server/access`), native chat | `server.cpp`, `serverpackethandler.cpp`, `network/mtp` |
+| Auth, privileges, chat | ArcLabs tickets, roles and permissions (`server/platform/access`), native chat | `server.cpp`, `serverpackethandler.cpp`, `network/mtp` |
 
 - Stock Luanti peers are refused. **Bump the protocol** (`network/networkprotocol.cpp`) whenever
   it changes, so mismatches fail cleanly.
@@ -336,6 +341,7 @@ bun run test <system|path|Module>...  # what covers far, physics, library/univer
 bun apps/game/tests/run/select/main.ts --changed   # just say what would run and why, which changed files no suite is built against, and which check:* the change reaches
 ./.output/bin/terraverse --test-module TestFar                                       # one engine test module; --run-unittests for all
 bash apps/game/tests/run/engine.sh [Module...]  # every engine unit test module in parallel, slowest listed first; skips (apps/game/tests/run/skip.txt) cite their job
+bun run test:game        # (apps/game) the game's tests (tests/game) side by side, a process a file; [name] for one file
 bun run test:checks      # (apps/game) the headless probe checks (tests/run/checks.txt) side by side, ~70 s; a red one skipped by name citing its job
 
 bun check:land          # after a generation change: check:terragen, its unit tests and check:far side by side (~1 min); --quick: probe and default world only (~25 s)
@@ -393,7 +399,7 @@ also say so in the UI (a Notice).
 
 **No silent failures (an invariant).** Every failure reaches a place a person sees: the UI (a
 refusal, a Notice), the log, or a crash report. A crash writes its signal, thread and backtrace to
-stderr and `crash-<time>.txt` beside `debug.txt` (`shared/platform/system/crash.h`); the launcher
+stderr and `crash-<time>.txt` beside `debug.txt` (`engine/platform/system/crash.h`); the launcher
 keeps the engine's stderr in the session's log. A process that dies says why, and what was waiting
 on it says it's gone rather than calling it a bug (terra's sidecar: `ENGINE_GONE`).
 

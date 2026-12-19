@@ -3,7 +3,7 @@
 
 #include "src/client/views/game/far/tiles/smooth.h"
 #include "src/client/views/game/far/land/terrain.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <algorithm>
 #include <cmath>
 

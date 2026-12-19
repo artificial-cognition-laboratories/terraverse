@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2022 Luanti Authors
 
-#include "src/shared/base/catch.h"
-#include "src/shared/map/voxel/voxelalgorithms.h"
-#include "src/shared/base/dummygamedef.h"
-#include "src/shared/map/dummymap.h"
+#include "src/engine/platform/base/catch.h"
+#include "src/engine/runtime/state/map/voxel/voxelalgorithms.h"
+#include "src/engine/platform/base/dummygamedef.h"
+#include "src/engine/runtime/state/map/dummymap.h"
 
 TEST_CASE("benchmark_lighting")
 {

@@ -81,7 +81,7 @@ if(BUILD_CLIENT AND ENABLE_SHELL)
 endif()
 
 
-# Terraverse: hosts ask the router to open their port (shared/platform/online/upnp.cpp)
+# Terraverse: hosts ask the router to open their port (${GAME_DIR}/src/server/platform/online/upnp.cpp)
 option(ENABLE_UPNP "Open the hosting port with UPnP (miniupnpc)" TRUE)
 set(USE_UPNP FALSE)
 if(BUILD_CLIENT AND ENABLE_UPNP)
@@ -341,7 +341,7 @@ if(WIN32)
 			NOMINMAX
 		)
 		# Terraverse: <windows.h>'s `near` and `far` macros, gone before anything sees them
-		add_compile_options("/FI${CMAKE_CURRENT_SOURCE_DIR}/shared/platform/system/windows_names.h")
+		add_compile_options("${GAME_DIR}/src/engine/platform/system/windows_names.h")
 		# Terraverse: clang-cl and compiler-rt's builtins are required in apps/game/CMakeLists.txt
 	endif()
 	list(APPEND PLATFORM_LIBS ws2_32.lib version.lib shlwapi.lib winmm.lib iphlpapi.lib)
@@ -415,7 +415,7 @@ if(NOT MSVC)
 endif()
 
 include(CheckSymbolExists)
-check_symbol_exists(strlcpy "string.h" HAVE_STRLCPY)
+check_symbol_exists(strlcpy "${GAME_DIR}/src/engine/platform/util/text/string.h" HAVE_STRLCPY)
 
 if(UNIX)
 	check_symbol_exists(malloc_trim "malloc.h" HAVE_MALLOC_TRIM)
@@ -448,10 +448,10 @@ add_custom_target(GenerateVersion
 
 
 
-add_subdirectory(${GAME_DIR}/src/shared/platform/threading ${CMAKE_CURRENT_BINARY_DIR}/threading)
-add_subdirectory(${GAME_DIR}/src/shared/game/content ${CMAKE_CURRENT_BINARY_DIR}/content)
-add_subdirectory(${GAME_DIR}/src/server/world/load/database ${CMAKE_CURRENT_BINARY_DIR}/database)
-add_subdirectory(${GAME_DIR}/src/server/world/generate ${CMAKE_CURRENT_BINARY_DIR}/mapgen)
+add_subdirectory(${GAME_DIR}/src/engine/platform/threading ${CMAKE_CURRENT_BINARY_DIR}/threading)
+add_subdirectory(${GAME_DIR}/src/engine/build/define/content ${CMAKE_CURRENT_BINARY_DIR}/content)
+add_subdirectory(${GAME_DIR}/src/engine/build/keep/database ${CMAKE_CURRENT_BINARY_DIR}/database)
+add_subdirectory(${GAME_DIR}/src/engine/build/make ${CMAKE_CURRENT_BINARY_DIR}/mapgen)
 if(BUILD_UNITTESTS) # (first: the libraries below declare their tests with its library_test)
 	add_subdirectory(${GAME_DIR}/tests/library ${CMAKE_CURRENT_BINARY_DIR}/library_tests)
 endif()
@@ -467,8 +467,8 @@ add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/flora/floragen ${CMAKE_
 file(GLOB_RECURSE far_tile_SRCS
 	"${GAME_DIR}/library/universe/worlds/gen/terra/terragen/src/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/terra/terragen/src/*.h"
 	"${GAME_DIR}/library/platform/fixed/*" "${GAME_DIR}/library/universe/space/system/*"
-	"${GAME_DIR}/src/server/world/generate/place/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/place/terra_*.h" "${GAME_DIR}/src/server/world/generate/land/terra_*.cpp" "${GAME_DIR}/src/server/world/generate/land/terra_*.h"
-	"${GAME_DIR}/src/server/world/generate/land/atlas_land.*" "${GAME_DIR}/library/universe/worlds/gen/terra/planet/src/atlas.*"
+	"${GAME_DIR}/src/engine/build/make/place/terra_*.cpp" "${GAME_DIR}/src/engine/build/make/place/terra_*.h" "${GAME_DIR}/src/engine/build/make/land/terra_*.cpp" "${GAME_DIR}/src/engine/build/make/land/terra_*.h"
+	"${GAME_DIR}/src/engine/build/make/land/atlas_land.*" "${GAME_DIR}/library/universe/worlds/gen/terra/planet/src/atlas.*"
 	"${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*.h" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*/*.h"
 	"${GAME_DIR}/src/client/views/game/far/land/terrain.*" "${GAME_DIR}/src/client/views/game/far/land/stands.*"
 	"${GAME_DIR}/src/client/views/game/far/tiles/tiling.*" "${GAME_DIR}/src/client/views/game/far/tiles/tilecache.*")
@@ -489,23 +489,23 @@ add_custom_command(
 		"${GAME_DIR}/src/client/views/game/far/far_sources.cpp.in"
 		"${CMAKE_SOURCE_DIR}/cmake/Modules/HashGridSources.cmake"
 		"${PROJECT_BINARY_DIR}/stable.txt")
-add_subdirectory(${GAME_DIR}/src/shared/platform/release ${CMAKE_CURRENT_BINARY_DIR}/release)
-add_subdirectory(${GAME_DIR}/src/shared/platform/home ${CMAKE_CURRENT_BINARY_DIR}/home)
+add_subdirectory(${GAME_DIR}/src/client/app/release ${CMAKE_CURRENT_BINARY_DIR}/release)
+add_subdirectory(${GAME_DIR}/src/client/app/home ${CMAKE_CURRENT_BINARY_DIR}/home)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/planet ${CMAKE_CURRENT_BINARY_DIR}/planet)
 add_subdirectory(${GAME_DIR}/src/client/views/game/far ${CMAKE_CURRENT_BINARY_DIR}/far)
 add_subdirectory(${GAME_DIR}/library/render/space/air ${CMAKE_CURRENT_BINARY_DIR}/air)
-add_subdirectory(${GAME_DIR}/src/server/world/run/ground ${CMAKE_CURRENT_BINARY_DIR}/ground)
+add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/ground ${CMAKE_CURRENT_BINARY_DIR}/ground)
 add_subdirectory(${GAME_DIR}/library/universe/form/shape ${CMAKE_CURRENT_BINARY_DIR}/shape)
 add_subdirectory(${GAME_DIR}/library/universe/matter/fill ${CMAKE_CURRENT_BINARY_DIR}/fill)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/flora/sprig ${CMAKE_CURRENT_BINARY_DIR}/sprig)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/flora/sward ${CMAKE_CURRENT_BINARY_DIR}/sward)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/flora/plot ${CMAKE_CURRENT_BINARY_DIR}/plot)
-add_subdirectory(${GAME_DIR}/src/server/world/run/pile ${CMAKE_CURRENT_BINARY_DIR}/pile)
-add_subdirectory(${GAME_DIR}/src/server/app/mods/sidecar ${CMAKE_CURRENT_BINARY_DIR}/sidecar)
+add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/pile ${CMAKE_CURRENT_BINARY_DIR}/pile)
+add_subdirectory(${GAME_DIR}/src/server/runtime/mods/sidecar ${CMAKE_CURRENT_BINARY_DIR}/sidecar)
 add_subdirectory(${GAME_DIR}/tests/probe ${CMAKE_CURRENT_BINARY_DIR}/probe)
-add_subdirectory(${GAME_DIR}/src/server/world/run/sculpt ${CMAKE_CURRENT_BINARY_DIR}/sculpt)
-add_subdirectory(${GAME_DIR}/src/server/world/run/machines/piece ${CMAKE_CURRENT_BINARY_DIR}/piece)
-add_subdirectory(${GAME_DIR}/src/server/world/run/machines/workshop ${CMAKE_CURRENT_BINARY_DIR}/workshop)
+add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/sculpt ${CMAKE_CURRENT_BINARY_DIR}/sculpt)
+add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/machines/piece ${CMAKE_CURRENT_BINARY_DIR}/piece)
+add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/machines/workshop ${CMAKE_CURRENT_BINARY_DIR}/workshop)
 add_subdirectory(${GAME_DIR}/library/universe/entities/figure ${CMAKE_CURRENT_BINARY_DIR}/figure)
 add_subdirectory(${GAME_DIR}/library/universe/entities/fauna/faunagen ${CMAKE_CURRENT_BINARY_DIR}/fauna)
 add_subdirectory(${GAME_DIR}/library/render/sound ${CMAKE_CURRENT_BINARY_DIR}/sound)
@@ -521,14 +521,15 @@ add_subdirectory(${GAME_DIR}/library/universe/space/orbit ${CMAKE_CURRENT_BINARY
 add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/weather ${CMAKE_CURRENT_BINARY_DIR}/weather)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/rivers ${CMAKE_CURRENT_BINARY_DIR}/rivers)
 add_subdirectory(${GAME_DIR}/library/universe/matter/sandbox ${CMAKE_CURRENT_BINARY_DIR}/sandbox)
-add_subdirectory(${GAME_DIR}/src/shared/platform/online ${CMAKE_CURRENT_BINARY_DIR}/online)
-add_subdirectory(${GAME_DIR}/src/shared/platform/network ${CMAKE_CURRENT_BINARY_DIR}/network)
-add_subdirectory(${GAME_DIR}/src/shared/util ${CMAKE_CURRENT_BINARY_DIR}/util)
+add_subdirectory(${GAME_DIR}/src/server/platform/online ${CMAKE_CURRENT_BINARY_DIR}/online)
+add_subdirectory(${GAME_DIR}/src/engine/platform/network ${CMAKE_CURRENT_BINARY_DIR}/network)
+add_subdirectory(${GAME_DIR}/src/engine/platform/util ${CMAKE_CURRENT_BINARY_DIR}/util)
 add_subdirectory(${GAME_DIR}/src/server ${CMAKE_CURRENT_BINARY_DIR}/server)
 
 if(BUILD_UNITTESTS)
 	add_subdirectory(${GAME_DIR}/tests/engine ${CMAKE_CURRENT_BINARY_DIR}/test)
 	add_subdirectory(${GAME_DIR}/tests/unit ${CMAKE_CURRENT_BINARY_DIR}/unittest)
+	add_subdirectory(${GAME_DIR}/tests/game ${CMAKE_CURRENT_BINARY_DIR}/game_tests)
 endif()
 if(BUILD_BENCHMARKS)
 	add_subdirectory(${GAME_DIR}/tests/benchmark ${CMAKE_CURRENT_BINARY_DIR}/benchmark)
@@ -539,52 +540,52 @@ endif()
 # CHECK_CLIENT_BUILD() macro. If you wrongly add something here there will be
 # a compiler error and you need to instead add it to client_SRCS or common_SRCS.
 set(independent_SRCS
-	shared/game/objects/activeobject.cpp
-	shared/game/chat/chat.cpp
-	shared/game/content/content_nodemeta.cpp
-	shared/base/convert_json.cpp
-	shared/game/items/craftdef.cpp
-	shared/platform/system/debug.cpp
-	shared/map/light/face_position_cache.cpp
-	shared/platform/system/gettext_plural_form.cpp
-	shared/platform/system/httpfetch.cpp
-	shared/game/objects/hud_element.cpp
-	shared/game/items/inventory.cpp
-	shared/game/items/itemstackmetadata.cpp
-	shared/map/light/lighting.cpp
-	shared/platform/system/log.cpp
-	shared/platform/system/thread_cpu.cpp
-	shared/game/content/metadata.cpp
-	shared/map/block/nameidmapping.cpp
-	shared/game/content/nodemetadata.cpp
-	shared/game/content/nodetimer.cpp
-	shared/base/noise.cpp
-	shared/game/content/objdef.cpp
-	shared/game/objects/object_properties.cpp
-	shared/game/content/particles.cpp
-	shared/platform/system/profiler.cpp
-	shared/base/serialization.cpp
-	shared/platform/settings/settings.cpp
-	shared/game/content/sound_spec.cpp
-	shared/game/objects/staticobject.cpp
-	server/app/console/terminal_chat_console.cpp
-	shared/game/content/texture_override.cpp
-	shared/game/content/tileanimation.cpp
-	shared/game/items/tool.cpp
-	shared/game/cut/peel.cpp
-	shared/game/cut/record.cpp
-	shared/game/cut/snap.cpp
-	shared/game/cut/stack.cpp
-	shared/game/dig/earthwork.cpp
-	shared/game/dig/turf.cpp
-	shared/game/arms/ballistics.cpp
-	shared/game/arms/blast.cpp
-	shared/game/breaking/hit.cpp
-	shared/game/effects/wire.cpp
-	shared/game/crops/crops.cpp
-	shared/game/species/species.cpp
-	shared/game/creatures/specimen.cpp
-	shared/game/picked/picked.cpp
+	engine/runtime/state/objects/activeobject.cpp
+	engine/platform/chat/chat.cpp
+	engine/build/define/content/content_nodemeta.cpp
+	engine/platform/base/convert_json.cpp
+	engine/build/define/items/craftdef.cpp
+	engine/platform/system/debug.cpp
+	engine/runtime/state/map/light/face_position_cache.cpp
+	engine/platform/system/gettext_plural_form.cpp
+	engine/platform/system/httpfetch.cpp
+	engine/runtime/state/objects/hud_element.cpp
+	engine/build/define/items/inventory.cpp
+	engine/build/define/items/itemstackmetadata.cpp
+	engine/runtime/state/map/light/lighting.cpp
+	engine/platform/system/log.cpp
+	engine/platform/system/thread_cpu.cpp
+	engine/build/define/content/metadata.cpp
+	engine/runtime/state/map/block/nameidmapping.cpp
+	engine/build/define/content/nodemetadata.cpp
+	engine/build/define/content/nodetimer.cpp
+	engine/platform/base/noise.cpp
+	engine/build/define/content/objdef.cpp
+	engine/runtime/state/objects/object_properties.cpp
+	engine/build/define/content/particles.cpp
+	engine/platform/system/profiler.cpp
+	engine/platform/base/serialization.cpp
+	engine/platform/settings/settings.cpp
+	engine/build/define/content/sound_spec.cpp
+	engine/runtime/state/objects/staticobject.cpp
+	${GAME_DIR}/src/server/runtime/console/terminal_chat_console.cpp
+	engine/build/define/content/texture_override.cpp
+	engine/build/define/content/tileanimation.cpp
+	engine/build/define/items/tool.cpp
+	${GAME_DIR}/library/universe/form/cut/src/peel.cpp
+	${GAME_DIR}/library/universe/form/cut/src/record.cpp
+	${GAME_DIR}/library/universe/form/cut/src/snap.cpp
+	${GAME_DIR}/library/universe/form/cut/src/stack.cpp
+	${GAME_DIR}/library/universe/form/dig/src/earthwork.cpp
+	engine/runtime/game/dig/turf.cpp
+	${GAME_DIR}/library/universe/arms/src/ballistics.cpp
+	${GAME_DIR}/library/universe/arms/src/blast.cpp
+	engine/runtime/game/breaking/hit.cpp
+	engine/runtime/game/effects/wire.cpp
+	engine/runtime/game/crops/crops.cpp
+	engine/build/define/species/species.cpp
+	engine/runtime/game/creatures/specimen.cpp
+	engine/runtime/game/picked/picked.cpp
 	${PROJECT_BINARY_DIR}/far_sources.cpp
 	${common_network_SRCS}
 	${content_SRCS}
@@ -599,51 +600,52 @@ file(GLOB common_HDRS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 set(common_SRCS
 	${common_HDRS}
 	${CMAKE_CURRENT_SOURCE_DIR}/client/world/session/clientdynamicinfo.cpp
-	shared/game/objects/collision.cpp
-	shared/game/content/content_mapnode.cpp
-	shared/platform/settings/defaultsettings.cpp
-	server/world/load/emerge.cpp
-	server/world/load/focus.cpp
-	shared/map/reach.cpp
-	server/app/network/ahead.cpp
-	shared/game/environment/environment.cpp
-	shared/platform/system/filesys.cpp
-	shared/platform/system/gettext.cpp
-	shared/game/items/inventorymanager.cpp
-	shared/game/items/itemdef.cpp
-	shared/game/items/part.cpp
-	shared/map/light/light.cpp
+	engine/runtime/state/objects/collision.cpp
+	engine/build/define/content/content_mapnode.cpp
+	engine/platform/settings/defaultsettings.cpp
+	engine/build/keep/emerge.cpp
+	engine/build/keep/focus.cpp
+	engine/runtime/state/map/reach.cpp
+	${GAME_DIR}/src/server/platform/network/ahead.cpp
+	engine/runtime/state/environment/environment.cpp
+	engine/platform/system/filesys.cpp
+	engine/platform/system/gettext.cpp
+	engine/build/define/items/inventorymanager.cpp
+	engine/build/define/items/itemdef.cpp
+	engine/build/define/items/part.cpp
+	engine/runtime/state/map/light/light.cpp
 	main.cpp
-	shared/map/map_settings_manager.cpp
-	shared/map/map.cpp
-	shared/map/block/mapblock.cpp
-	shared/map/natural/natural.cpp
-	shared/map/block/mapnode.cpp
-	shared/map/block/mapsector.cpp
-	shared/game/content/nodedef.cpp
-	shared/game/content/sound_wire.cpp
-	shared/game/objects/pathfinder.cpp
-	shared/game/objects/player.cpp
-	shared/platform/system/porting.cpp
-	shared/platform/system/spawn.cpp
-	shared/platform/system/crash.cpp
-	shared/platform/system/realtime.cpp
-	shared/platform/system/blackbox/blackbox.cpp
-	shared/platform/system/blackbox/measure.cpp
-	shared/platform/system/blackbox/tail.cpp
-	shared/platform/system/blackbox/writer.cpp
-	shared/map/raycast.cpp
-	shared/map/voxel/reflowscan.cpp
-	shared/game/objects/remoteplayer.cpp
-	shared/game/environment/rollback_interface.cpp
-	server/app/server.cpp
-	server/app/world_lock.cpp
-	server/world/state/environment/serverenvironment.cpp
-	server/world/state/servermap.cpp
-	shared/platform/system/translation.cpp
-	shared/base/version.cpp
-	shared/map/voxel/voxel.cpp
-	shared/map/voxel/voxelalgorithms.cpp
+	engine/build/keep/map_settings_manager.cpp
+	engine/runtime/state/map/map.cpp
+	engine/runtime/state/map/block/mapblock.cpp
+	engine/runtime/state/map/natural/natural.cpp
+	engine/runtime/state/map/block/mapnode.cpp
+	engine/runtime/state/map/block/mapsector.cpp
+	engine/build/define/content/nodedef.cpp
+	engine/build/define/content/sound_wire.cpp
+	engine/runtime/state/objects/pathfinder.cpp
+	engine/runtime/state/objects/player.cpp
+	engine/platform/system/porting.cpp
+	engine/platform/system/spawn.cpp
+	engine/platform/system/crash.cpp
+	engine/platform/system/realtime.cpp
+	engine/platform/system/blackbox/blackbox.cpp
+	engine/platform/system/blackbox/measure.cpp
+	engine/platform/system/blackbox/tail.cpp
+	engine/platform/system/blackbox/writer.cpp
+	engine/runtime/state/map/raycast.cpp
+	engine/runtime/state/map/voxel/reflowscan.cpp
+	engine/runtime/state/objects/remoteplayer.cpp
+	engine/runtime/state/environment/rollback_interface.cpp
+	${GAME_DIR}/src/server/server.cpp
+	${GAME_DIR}/src/server/build/run.cpp
+	${GAME_DIR}/src/server/build/worlds/world_lock.cpp
+	engine/runtime/state/world/environment/serverenvironment.cpp
+	engine/runtime/state/world/servermap.cpp
+	engine/platform/system/translation.cpp
+	engine/platform/base/version.cpp
+	engine/runtime/state/map/voxel/voxel.cpp
+	engine/runtime/state/map/voxel/voxelalgorithms.cpp
 	${benchmark_SRCS}
 	${common_server_SRCS}
 	${mapgen_SRCS}
@@ -676,14 +678,15 @@ set(common_SRCS
 	${server_network_SRCS}
 	${test_SRCS}
 	${unittest_SRCS}
+	${game_test_SRCS}
 )
 
 if(ANDROID)
-	list(APPEND common_SRCS shared/platform/system/porting_android.cpp)
+	list(APPEND common_SRCS engine/platform/system/porting_android.cpp)
 endif()
 
 if(BUILD_UNITTESTS OR BUILD_BENCHMARKS)
-	list(APPEND common_SRCS shared/base/catch.cpp)
+	list(APPEND common_SRCS engine/platform/base/catch.cpp)
 endif()
 
 # This gives us the icon and file version information
@@ -742,7 +745,7 @@ endif()
 
 include_directories(
 	${PROJECT_BINARY_DIR}
-	# every include names its whole path from apps/game ("src/engine/map/map.h")
+	# every include names its whole path from apps/game ("${GAME_DIR}/src/engine/runtime/state/map/map.h")
 	${GAME_DIR}
 )
 include_directories(SYSTEM
@@ -826,10 +829,10 @@ if(BUILD_CLIENT)
 			endif()
 		endif()
 		if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-			# our mallinfo() (shared/platform/system/mallinfo.cpp) is the one libcef binds to:
+			# our mallinfo() (engine/platform/system/mallinfo.cpp) is the one libcef binds to:
 			# glibc's wraps past 2 GB of heap, and Chromium crashes the game on it
 			# (in the executable itself: from a static library nothing here asks for it, so it was left out)
-			target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared/platform/system/mallinfo.cpp)
+			target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/system/mallinfo.cpp)
 			target_link_options(${PROJECT_NAME} PRIVATE "LINKER:--export-dynamic-symbol=mallinfo")
 		endif()
 	endif()
@@ -888,7 +891,7 @@ if(BUILD_CLIENT)
 		${ZLIB_LIBRARIES}
 		libzip::zip
 		IrrlichtMt::IrrlichtMt
-		PNG::PNG # (an icon's first frame read alone: shell/bridge/items.cpp)
+		PNG::PNG # (an icon's first frame read alone: ${GAME_DIR}/src/client/app/shell/bridge/items.cpp)
 		terragen
 		movement
 		figure

@@ -3,8 +3,8 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/platform/online/ref.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/server/platform/online/ref.h"
+#include "src/engine/platform/system/porting.h"
 
 #include <fstream>
 #include <json/json.h>

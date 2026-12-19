@@ -4,8 +4,8 @@
 #include "src/client/views/game/shots/shots.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <sstream>
 
 std::optional<Shots::Pose> Shots::step(const LocalPlayer &player, float dtime)

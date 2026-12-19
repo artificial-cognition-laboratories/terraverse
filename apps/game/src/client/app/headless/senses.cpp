@@ -9,10 +9,10 @@
 #include "src/client/world/player/body.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/session/clientenvironment.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/map/map.h"
-#include "src/shared/util/text/string.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/engine/platform/util/text/string.h"
 #include <cmath>
 
 namespace headless {

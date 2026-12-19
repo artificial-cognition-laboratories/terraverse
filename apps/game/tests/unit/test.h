@@ -10,9 +10,9 @@
 #include <vector>
 
 #include "library/platform/base/irrlichttypes_bloated.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/map/block/mapnode.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/runtime/state/map/block/mapnode.h"
 
 class TestFailedException { // don’t derive from std::exception to avoid accidental catch
 public:

@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/game/dig/earthwork.h"
+#include "library/universe/form/dig/src/earthwork.h"
 #include <cmath>
 
 /*

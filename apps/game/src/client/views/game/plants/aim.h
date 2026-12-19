@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/plants/standing.h"
-#include "src/shared/game/pointing/pointedthing.h"
+#include "src/engine/runtime/game/pointing/pointedthing.h"
 #include <line3d.h>
 #include <optional>
 

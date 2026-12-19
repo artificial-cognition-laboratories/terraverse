@@ -7,9 +7,9 @@
 // here. FLIGHT_SPEEDS="50 500 5000" (blocks/s), FLIGHT_SECONDS=20 each.
 #include "tests/probe/probe.h"
 
-#include "src/server/app/server.h"
-#include "src/server/world/load/emerge.h"
-#include "src/shared/base/exceptions.h"
+#include "src/server/server.h"
+#include "src/engine/build/keep/emerge.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>

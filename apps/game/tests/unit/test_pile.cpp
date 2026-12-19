@@ -3,11 +3,11 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/world/run/pile/pile.h"
-#include "src/server/world/run/pile/piles.h"
-#include "src/shared/map/dummymap.h"
-#include "src/shared/base/gamedef.h"
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/runtime/sim/pile/pile.h"
+#include "src/engine/runtime/sim/pile/piles.h"
+#include "src/engine/runtime/state/map/dummymap.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/build/define/content/nodedef.h"
 #include <cstdlib>
 
 using namespace pile;

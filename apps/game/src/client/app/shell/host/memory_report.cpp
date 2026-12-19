@@ -10,9 +10,9 @@
 #include "src/client/app/shell/errors.gen.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/base/version.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/base/version.h"
+#include "src/engine/platform/system/filesys.h"
 #include <algorithm>
 #include <cmath>
 #include <ctime>

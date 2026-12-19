@@ -3,8 +3,8 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/platform/online/listed.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/server/platform/online/listed.h"
+#include "src/engine/platform/system/filesys.h"
 #include <json/json.h>
 #include <memory>
 #ifndef _WIN32

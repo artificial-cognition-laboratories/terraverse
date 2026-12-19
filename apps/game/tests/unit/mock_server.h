@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "src/server/app/server.h"
+#include "src/server/server.h"
 
 class MockServer : public Server
 {

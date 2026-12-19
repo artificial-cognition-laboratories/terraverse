@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/land/resident.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/util/math/half.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/util/math/half.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>

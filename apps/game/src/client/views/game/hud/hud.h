@@ -13,7 +13,7 @@
 #include <CMeshBuffer.h>
 #include "irr_ptr.h"
 #include "library/platform/base/irr_aabb3d.h"
-#include "src/shared/game/objects/hud_element.h"
+#include "src/engine/runtime/state/objects/hud_element.h"
 
 class Client;
 class ITextureSource;

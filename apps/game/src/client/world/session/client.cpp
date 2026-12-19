@@ -5,56 +5,56 @@
 #include "src/client/world/land/lands.h" // Terraverse
 #include "src/client/world/session/client.h"
 #include "src/client/world/player/body.h" // Terraverse
-#include "src/server/world/run/ground/ground.h" // Terraverse
+#include "src/engine/runtime/sim/ground/ground.h" // Terraverse
 
-#include "src/shared/game/chat/chatmessage.h"
+#include "src/engine/platform/chat/chatmessage.h"
 #include "src/client/app/clientevent.h"
 #include "src/client/world/session/clientdynamicinfo.h"
-#include "src/client/render/fonts/fontengine.h"
+#include "src/engine/render/fonts/fontengine.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/client/render/map/clientmap.h"
+#include "src/engine/render/map/clientmap.h"
 #include "src/client/app/mods/clientmedia.h"
-#include "src/client/render/map/mesh_generator_thread.h"
+#include "src/engine/render/map/mesh_generator_thread.h"
 #include "src/client/views/game/sky/particles.h"
-#include "src/client/render/renderingengine.h"
+#include "src/engine/render/renderingengine.h"
 #include "src/client/app/output/sound/sound.h"
-#include "src/client/render/textures/texturesource.h"
+#include "src/engine/render/textures/texturesource.h"
 #include "src/client/views/game/camera.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/filesys.h"
 #include "src/client/app/game.h"
-#include "src/shared/platform/system/gettext.h"
-#include "src/shared/base/gettime.h"
-#include "src/client/render/textures/guiscalingfilter.h"
-#include "src/client/render/items/item_visuals_manager.h"
-#include "src/shared/game/items/itemdef.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/client/render/map/mesh/mapblock_mesh.h"
-#include "src/shared/map/block/mapnode.h"
-#include "src/shared/map/block/mapsector.h"
-#include "src/client/render/map/mesh/node_visuals.h"
-#include "src/shared/platform/system/profiler.h"
-#include "src/client/render/shaders/shader.h"
-#include "src/shared/platform/system/translation.h"
-#include "src/shared/game/pointing/pointedthing.h"
-#include "src/shared/util/image/screenshot.h"
-#include "src/shared/util/data/serialize.h"
-#include "src/shared/util/text/string.h"
-#include "src/shared/base/version.h"
+#include "src/engine/platform/system/gettext.h"
+#include "src/engine/platform/base/gettime.h"
+#include "src/engine/render/textures/guiscalingfilter.h"
+#include "src/engine/render/items/item_visuals_manager.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/render/map/mesh/mapblock_mesh.h"
+#include "src/engine/runtime/state/map/block/mapnode.h"
+#include "src/engine/runtime/state/map/block/mapsector.h"
+#include "src/engine/render/map/mesh/node_visuals.h"
+#include "src/engine/platform/system/profiler.h"
+#include "src/engine/render/shaders/shader.h"
+#include "src/engine/platform/system/translation.h"
+#include "src/engine/runtime/game/pointing/pointedthing.h"
+#include "src/engine/platform/util/image/screenshot.h"
+#include "src/engine/platform/util/data/serialize.h"
+#include "src/engine/platform/util/text/string.h"
+#include "src/engine/platform/base/version.h"
 
 // CPCSM
 
 // Network
 #include "src/client/app/network/clientopcodes.h"
-#include "src/server/app/network/serveropcodes.h"
+#include "src/server/platform/network/serveropcodes.h"
 #include "library/platform/trace/trace.h"
-#include "src/shared/platform/network/connection.h"
-#include "src/shared/platform/network/networkexceptions.h"
-#include "src/shared/platform/network/networkpacket.h"
-#include "src/shared/base/serialization.h"
+#include "src/engine/platform/network/connection.h"
+#include "src/engine/platform/network/networkexceptions.h"
+#include "src/engine/platform/network/networkpacket.h"
+#include "src/engine/platform/base/serialization.h"
 
 // Database
-#include "src/server/world/load/database/database-files.h"
-#include "src/server/world/load/database/database-sqlite3.h"
+#include "src/engine/build/keep/database/database-files.h"
+#include "src/engine/build/keep/database/database-sqlite3.h"
 
 #include <IAnimatedMesh.h>
 #include <IFileSystem.h>
@@ -64,7 +64,7 @@
 
 #include <iostream>
 #include <algorithm>
-#include "src/server/world/run/pile/piles.h"
+#include "src/engine/runtime/sim/pile/piles.h"
 #include "src/client/world/player/body.h"
 #include <sstream>
 #include <cmath>

@@ -6,8 +6,8 @@
 #include "src/client/views/game/water/liquidlook.h"
 #include "library/universe/matter/fill/fill.h"
 #include "library/universe/form/shape/shape.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 #include <algorithm>
 #include <cmath>
 

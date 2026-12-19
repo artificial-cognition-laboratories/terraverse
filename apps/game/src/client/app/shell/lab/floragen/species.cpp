@@ -3,8 +3,8 @@
 
 #include "src/client/app/shell/lab/floragen/floragen.h"
 #include "src/client/app/shell/lab/common/intent.h"
-#include "src/shared/game/species/species.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/build/define/species/species.h"
+#include "src/engine/platform/system/filesys.h"
 #include <stdexcept>
 
 namespace lab {

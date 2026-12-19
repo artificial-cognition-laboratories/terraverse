@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/growth/growth.h"
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/build/define/content/nodedef.h"
 #include <algorithm>
 
 namespace growth {

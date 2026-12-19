@@ -5,8 +5,8 @@
 
 #include "library/platform/base/irr_aabb3d.h"
 #include "library/platform/base/irr_v3d.h"
-#include "src/shared/game/cut/peel.h"
-#include "src/shared/game/cut/record.h"
+#include "library/universe/form/cut/src/peel.h"
+#include "library/universe/form/cut/src/record.h"
 #include <array>
 #include <json/json.h>
 #include <line3d.h>
@@ -22,7 +22,7 @@ namespace shell { class Ui; }
 	or one placed taken back); and, holding a member, where it would go:
 	snapped to what's built near the crosshair, turned as they've turned it.
 	Read from the UI value "cut" the server tells and the blocks round them,
-	by the rules the server cuts and places by (shared/game/cut).
+	by the rules the server cuts and places by (engine/runtime/game/cut).
 */
 namespace cut {
 

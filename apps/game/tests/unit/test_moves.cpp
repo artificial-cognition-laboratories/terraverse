@@ -4,8 +4,8 @@
 #include "tests/unit/test.h"
 #include "src/client/world/player/motion.h"
 
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
 #include "library/universe/matter/matter/matter.h"
 #include "library/universe/matter/sandbox/sandbox.h"
 #include "src/client/views/scenes/kinds/course.h"

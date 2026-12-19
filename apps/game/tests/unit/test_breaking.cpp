@@ -4,8 +4,8 @@
 #include "tests/unit/test.h"
 
 #include "src/client/world/breaking/chips.h"
-#include "src/shared/game/breaking/hit.h"
-#include "src/shared/platform/network/networkpacket.h"
+#include "src/engine/runtime/game/breaking/hit.h"
+#include "src/engine/platform/network/networkpacket.h"
 #include <algorithm>
 #include <cmath>
 

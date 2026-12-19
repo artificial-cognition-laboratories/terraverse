@@ -6,7 +6,7 @@
 #pragma once
 
 #include "src/client/world/session/client.h"
-#include "src/shared/platform/network/networkprotocol.h"
+#include "src/engine/platform/network/networkprotocol.h"
 
 class NetworkPacket;
 // Note: don't forward-declare Client here (#14324)

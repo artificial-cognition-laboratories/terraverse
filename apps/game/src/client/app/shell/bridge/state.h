@@ -6,7 +6,7 @@
 #include <json/json.h>
 #include "library/platform/base/irrlichttypes.h"
 #include "library/platform/base/irr_v2d.h"
-#include "src/shared/game/items/inventory.h"
+#include "src/engine/build/define/items/inventory.h"
 #include <optional>
 #include <utility>
 #include <string>

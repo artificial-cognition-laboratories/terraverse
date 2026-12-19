@@ -1,0 +1,23 @@
+# The game's tests (tests/game): doctest cases against a TestGame, a real server on a world a
+# test describes. Built into the engine, as its unit modules are, and run by
+# `terraverse --run-game-tests`; each test file is its own ctest (labelled `game`), and its own
+# process, as a TestGame needs while the server reads g_settings.
+
+set(game_test_FILES
+	${CMAKE_CURRENT_SOURCE_DIR}/matter.cpp
+)
+
+set(game_test_SRCS
+	${CMAKE_CURRENT_SOURCE_DIR}/game.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/run.cpp
+	${game_test_FILES}
+	PARENT_SCOPE)
+
+foreach(src ${game_test_FILES})
+	get_filename_component(file ${src} NAME)
+	get_filename_component(stem ${src} NAME_WE)
+	# (no config but the engine's defaults: a test can't depend on whoever runs it)
+	add_test(NAME game.${stem}
+		COMMAND "${REPO_DIR}/.output/bin/terraverse" --config /dev/null --run-game-tests --source-file=*${file})
+	set_tests_properties(game.${stem} PROPERTIES LABELS "game")
+endforeach()

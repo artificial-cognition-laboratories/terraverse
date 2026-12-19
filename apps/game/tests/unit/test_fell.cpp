@@ -3,8 +3,8 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/game/fell/judge.h"
-#include "src/server/game/fell/notch.h"
+#include "src/engine/runtime/game/fell/judge.h"
+#include "src/engine/runtime/game/fell/notch.h"
 #include <cmath>
 #include <set>
 #include <tuple>

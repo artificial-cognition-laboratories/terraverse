@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/sward/lay.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 #include <algorithm>
 #include <cmath>
 

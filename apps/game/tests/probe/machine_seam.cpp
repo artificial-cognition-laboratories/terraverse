@@ -4,10 +4,10 @@
 // going on as fast and the same way on the planet, as a walker does (seams.cpp).
 #include "tests/probe/probe.h"
 
-#include "src/server/app/server.h"
-#include "src/server/world/run/machines/workshop/workshop.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/server/world/state/objects/entity_sao.h"
+#include "src/server/server.h"
+#include "src/engine/runtime/sim/machines/workshop/workshop.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
 #include <cmath>
 #include <memory>
 

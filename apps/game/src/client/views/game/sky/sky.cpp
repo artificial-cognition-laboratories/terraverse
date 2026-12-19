@@ -7,13 +7,13 @@
 #include "src/client/views/game/sky/solar.h"
 
 #include "src/client/views/game/camera.h"
-#include "src/client/render/renderingengine.h"
-#include "src/client/render/textures/texturesource.h"
-#include "src/shared/base/noise.h" // easeCurve
-#include "src/shared/game/objects/player.h" // CameraMode
-#include "src/shared/platform/system/profiler.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/render/renderingengine.h"
+#include "src/engine/render/textures/texturesource.h"
+#include "src/engine/platform/base/noise.h" // easeCurve
+#include "src/engine/runtime/state/objects/player.h" // CameraMode
+#include "src/engine/platform/system/profiler.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/util/math/numeric.h"
 
 #include <ICameraSceneNode.h>
 #include <ISceneManager.h>

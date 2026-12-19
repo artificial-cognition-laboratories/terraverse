@@ -4,7 +4,7 @@
 #include "src/client/app/shell/lab/terragen/stages.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
-#include "src/shared/util/text/base64.h"
+#include "src/engine/platform/util/text/base64.h"
 #include <algorithm>
 #include <cmath>
 

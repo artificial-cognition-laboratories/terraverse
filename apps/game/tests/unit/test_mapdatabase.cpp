@@ -9,13 +9,13 @@
 #include <functional>
 #include <memory>
 #include <optional>
-#include "src/server/world/load/database/database-dummy.h"
-#include "src/server/world/load/database/database-sqlite3.h"
+#include "src/engine/build/keep/database/database-dummy.h"
+#include "src/engine/build/keep/database/database-sqlite3.h"
 #if USE_LEVELDB
-#include "src/server/world/load/database/database-leveldb.h"
+#include "src/engine/build/keep/database/database-leveldb.h"
 #endif
 #if USE_POSTGRESQL
-#include "src/server/world/load/database/database-postgresql.h"
+#include "src/engine/build/keep/database/database-postgresql.h"
 #endif
 
 namespace

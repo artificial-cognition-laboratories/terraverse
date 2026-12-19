@@ -5,9 +5,9 @@
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/util/text/string.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/util/text/string.h"
 
 #include <optional>
 #include <vector>

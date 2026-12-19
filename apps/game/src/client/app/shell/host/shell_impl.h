@@ -9,12 +9,12 @@
 	includes this.
 */
 
-#include "src/client/render/gputime/gputime.h"
-#include "src/shared/platform/system/thread_cpu.h"
+#include "src/engine/render/gputime/gputime.h"
+#include "src/engine/platform/system/thread_cpu.h"
 #include "src/client/app/shell/host/layout.h"
 #include "src/client/app/shell/host/shell.h"
-#include "src/shared/platform/home/home.h"
-#include "src/shared/platform/system/crash.h"
+#include "src/client/app/home/home.h"
+#include "src/engine/platform/system/crash.h"
 #include <IEventReceiver.h>
 #include "src/client/app/shell/bridge/account.h"
 #include "src/client/app/shell/bridge/profiles.h"
@@ -33,7 +33,7 @@
 #include "src/client/app/shell/host/keyboard.h"
 #include "src/client/app/shell/bridge/options.h"
 #include "src/client/views/scenes/kinds/planetarium.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/engine/platform/system/porting.h"
 #include "src/client/app/shell/host/input.h"
 #include "src/client/app/shell/host/scheme.h"
 #include "src/client/app/shell/host/canvas.h"
@@ -43,10 +43,10 @@
 #include "src/client/app/shell/host/ui_check.h"
 #include "src/client/app/shell/host/inbox.h"
 #include "src/client/app/shell/host/underlays.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/settings/settings.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/settings/settings.h"
 #include "src/client/app/input/keycode.h"
 #include "library/platform/trace/trace.h"
 #include <IVideoDriver.h>

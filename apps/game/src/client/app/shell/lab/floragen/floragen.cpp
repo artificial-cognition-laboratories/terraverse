@@ -4,8 +4,8 @@
 #include "src/client/app/shell/lab/floragen/floragen.h"
 #include "src/client/app/shell/lab/floragen/ground.h"
 #include "src/client/app/shell/lab/floragen/sizes.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/game/species/species.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/build/define/species/species.h"
 #include <IImage.h>
 #include <IVideoDriver.h>
 #include <algorithm>

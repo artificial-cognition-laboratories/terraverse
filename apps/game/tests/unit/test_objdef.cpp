@@ -4,8 +4,8 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/exceptions.h"
-#include "src/shared/game/content/objdef.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/build/define/content/objdef.h"
 
 class TestObjDef : public TestBase
 {

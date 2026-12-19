@@ -7,15 +7,15 @@
 // PASS_SECONDS=20 each, HIGH=2 nodes over the ground (tests/checks/pass.sh).
 #include "tests/probe/probe.h"
 
-#include "src/server/app/server.h"
-#include "src/server/app/network/natural_sends.h"
-#include "src/server/game/kinds.h"
-#include "src/server/world/state/objects/entity_sao.h"
-#include "src/server/players/player_sao.h"
-#include "src/shared/game/objects/remoteplayer.h"
-#include "src/server/world/load/emerge.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/shared/base/exceptions.h"
+#include "src/server/server.h"
+#include "src/server/platform/network/natural_sends.h"
+#include "src/engine/runtime/game/kinds/kinds.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
+#include "src/engine/runtime/state/world/objects/player_sao.h"
+#include "src/engine/runtime/state/objects/remoteplayer.h"
+#include "src/engine/build/keep/emerge.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <chrono>
 #include <cmath>
 #include <cstdlib>

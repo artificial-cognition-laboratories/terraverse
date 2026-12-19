@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/game/environment/skyparams.h"
+#include "src/engine/runtime/state/environment/skyparams.h"
 #include <optional>
 
 /*

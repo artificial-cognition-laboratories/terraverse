@@ -4,8 +4,8 @@
 #include "src/client/world/blocks/holding.h"
 
 #include "src/client/world/blocks/decoder.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/shared/platform/network/networkpacket.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/platform/network/networkpacket.h"
 #include <algorithm>
 #include <set>
 

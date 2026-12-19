@@ -7,8 +7,8 @@
 
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "library/universe/form/shape/shape.h"
-#include "src/server/world/run/ground/rises.h"
-#include "src/shared/map/block/mapnode.h"
+#include "src/engine/runtime/sim/ground/rises.h"
+#include "src/engine/runtime/state/map/block/mapnode.h"
 #include <array>
 #include <memory>
 #include "library/universe/matter/fill/fill.h"

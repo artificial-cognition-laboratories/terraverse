@@ -8,10 +8,10 @@
 #include "src/client/app/shell/bridge/scene_rect.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/host/underlays.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <cmath>
 #include <fstream>
 

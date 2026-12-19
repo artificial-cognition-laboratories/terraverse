@@ -5,11 +5,11 @@
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/host/keyboard.h"
 #include "src/client/app/shell/host/ui.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/exceptions.h"
 #include "src/client/app/menus/mainmenumanager.h"
 #include "src/client/app/input/keycode.h"
 #include "src/client/app/menus/modalMenu.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/system/log.h"
 #include <IGUIEnvironment.h>
 #include <functional>
 #include <utility>

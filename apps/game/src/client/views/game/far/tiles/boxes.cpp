@@ -3,8 +3,8 @@
 
 #include "src/client/views/game/far/tiles/boxes.h"
 #include "src/client/views/game/far/grain.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <IVideoDriver.h>
 #include <algorithm>
 #include <atomic>

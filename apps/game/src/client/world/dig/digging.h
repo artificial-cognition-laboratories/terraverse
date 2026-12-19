@@ -8,8 +8,8 @@
 #include <line3d.h>
 #include <json/json.h>
 #include "library/universe/form/shape/shape.h"
-#include "src/shared/game/dig/earthwork.h"
-#include "src/shared/map/block/mapnode.h"
+#include "library/universe/form/dig/src/earthwork.h"
+#include "src/engine/runtime/state/map/block/mapnode.h"
 #include <array>
 #include <map>
 #include <optional>

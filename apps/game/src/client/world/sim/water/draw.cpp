@@ -7,9 +7,9 @@
 #include "src/client/world/sim/water/parts.h"
 #include "src/client/world/sim/water/shallow.h"
 #include "src/client/views/game/water/liquidlook.h"
-#include "src/client/render/map/clientmap.h"
-#include "src/client/render/shaders/shader.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/render/map/clientmap.h"
+#include "src/engine/render/shaders/shader.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <CMeshBuffer.h>
 #include <ICameraSceneNode.h>
 #include <IImage.h>

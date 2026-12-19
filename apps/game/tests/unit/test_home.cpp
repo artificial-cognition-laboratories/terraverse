@@ -1,10 +1,10 @@
-// Terraverse: where Terraverse keeps things (shared/platform/home, .agents/planning/home.md)
+// Terraverse: where Terraverse keeps things (client/app/home, .agents/planning/home.md)
 
 #include "tests/unit/test.h"
 
-#include "src/shared/platform/home/home.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/client/app/home/home.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
 
 class TestHome : public TestBase
 {

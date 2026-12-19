@@ -1,14 +1,14 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 #include "tests/unit/test.h"
 
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/views/game/far/land/relief.h"
 #include "src/client/views/game/far/tiles/tiling.h"
-#include "src/client/render/map/mesh/coarsen.h"
-#include "src/shared/map/light/light.h"
+#include "src/engine/render/map/mesh/coarsen.h"
+#include "src/engine/runtime/state/map/light/light.h"
 #include <array>
 #include <cmath>
 

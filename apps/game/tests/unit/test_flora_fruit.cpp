@@ -4,7 +4,7 @@
 #include "tests/unit/test.h"
 
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
-#include "src/shared/game/picked/picked.h"
+#include "src/engine/runtime/game/picked/picked.h"
 #include <stdexcept>
 
 using namespace flora;

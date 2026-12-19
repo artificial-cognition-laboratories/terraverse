@@ -3,7 +3,7 @@
 
 #include "library/universe/physics/src/rigid/ground.h"
 #include "library/universe/physics/src/rigid/shapes.h"
-#include "src/shared/platform/system/profiler.h"
+#include "src/engine/platform/system/profiler.h"
 #include "library/platform/trace/trace.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 

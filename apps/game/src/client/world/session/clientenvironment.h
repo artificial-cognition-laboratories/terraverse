@@ -4,13 +4,13 @@
 
 #pragma once
 
-#include "src/shared/game/environment/skyparams.h"
+#include "src/engine/runtime/state/environment/skyparams.h"
 
-#include "src/shared/game/environment/environment.h"
-#include "src/shared/util/math/numeric.h" // IntervalLimiter
+#include "src/engine/runtime/state/environment/environment.h"
+#include "src/engine/platform/util/math/numeric.h" // IntervalLimiter
 #include "src/client/world/objects/activeobjectmgr.h" // client::ActiveObjectMgr
 #include "irr_ptr.h"
-#include "src/shared/base/config.h"
+#include "src/engine/platform/base/config.h"
 #include <set>
 
 #if !IS_CLIENT_BUILD

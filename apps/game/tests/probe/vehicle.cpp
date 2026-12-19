@@ -5,14 +5,14 @@
 #include "tests/probe/probe.h"
 
 #include "library/universe/form/shape/shape.h"
-#include "src/server/app/server.h"
-#include "src/shared/game/items/itemdef.h"
-#include "src/shared/game/items/part.h"
-#include "src/shared/map/map.h"
-#include "src/server/world/run/machines/piece/frame.h"
-#include "src/server/world/run/machines/workshop/workshop.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/server/world/state/objects/entity_sao.h"
+#include "src/server/server.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/build/define/items/part.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/engine/runtime/sim/machines/piece/frame.h"
+#include "src/engine/runtime/sim/machines/workshop/workshop.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>

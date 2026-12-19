@@ -7,7 +7,7 @@
 #include "src/client/views/game/far/land/stands.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
 #include "src/client/views/game/far/tiles/tiling.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/filesys.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 
 using namespace far;

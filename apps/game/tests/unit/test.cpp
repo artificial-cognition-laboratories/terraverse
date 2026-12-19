@@ -5,14 +5,14 @@
 #include "tests/unit/test.h"
 #include <cstdlib>
 
-#include "src/shared/base/catch.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/game/items/itemdef.h"
-#include "src/shared/base/dummygamedef.h"
-#include "src/shared/platform/system/log_internal.h"
-#include "src/shared/util/math/numeric.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/system/debug.h"
+#include "src/engine/platform/base/catch.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/platform/base/dummygamedef.h"
+#include "src/engine/platform/system/log_internal.h"
+#include "src/engine/platform/util/math/numeric.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/system/debug.h"
 
 #include <iostream>
 

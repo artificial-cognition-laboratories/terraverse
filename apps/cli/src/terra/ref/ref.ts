@@ -1,6 +1,6 @@
 /**
  * terra:// refs — every place you can go, one address. Parsed once, here, into a strict
- * union; past this nothing re-checks. The engine parses the same grammar (shared/platform/online/ref),
+ * union; past this nothing re-checks. The engine parses the same grammar (server/platform/online/ref),
  * and both pass one golden table (apps/game/assets/misc/refs.json).
  *
  * A ref never carries a secret: what admits you to a server on this machine is in its running/

@@ -8,8 +8,8 @@
 #include "src/client/app/shell/lab/common/shelf.h"
 #include "src/client/app/shell/lab/floragen/specimen.h"
 #include "src/client/app/shell/lab/floragen/game.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/game/species/species.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/build/define/species/species.h"
 #include <fstream>
 #include <stdexcept>
 

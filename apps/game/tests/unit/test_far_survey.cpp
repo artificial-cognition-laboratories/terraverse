@@ -1,13 +1,13 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 #include "tests/unit/test.h"
 
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/views/game/far/land/survey.h"
 #include "src/client/views/game/far/tiles/tiling.h"
-#include "src/server/world/generate/land/atlas_land.h"
+#include "src/engine/build/make/land/atlas_land.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>

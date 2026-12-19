@@ -8,7 +8,7 @@
 #include "library/platform/trace/trace.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 #include <algorithm>
 #include <cmath>
 

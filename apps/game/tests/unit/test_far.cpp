@@ -3,8 +3,8 @@
 
 #include "tests/unit/test.h"
 #include "tests/unit/far_fixtures.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/base/exceptions.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 
 #include <chrono>
@@ -17,20 +17,20 @@
 #include "src/client/views/game/far/tiles/tilecache.h"
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/bake/palette.h"
-#include "src/shared/map/light/light.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/runtime/state/map/light/light.h"
+#include "src/engine/platform/base/constants.h"
 #include <algorithm>
 #include "src/client/views/game/far/tiles/tiling.h"
 #include "src/client/views/game/far/tiles/order.h"
-#include "src/server/world/generate/land/atlas_land.h"
+#include "src/engine/build/make/land/atlas_land.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/land/canopy.h"
 #include "src/client/views/game/far/land/stands.h"
-#include "src/server/world/generate/land/terra_column.h"
+#include "src/engine/build/make/land/terra_column.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
-#include "src/shared/platform/network/networkpacket.h"
-#include "src/shared/platform/network/networkprotocol.h"
-#include "src/shared/util/data/pointer.h"
+#include "src/engine/platform/network/networkpacket.h"
+#include "src/engine/platform/network/networkprotocol.h"
+#include "src/engine/platform/util/data/pointer.h"
 
 using namespace far;
 

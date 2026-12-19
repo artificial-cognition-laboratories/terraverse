@@ -3,9 +3,9 @@
 
 #include "src/client/app/boot/watch.h"
 #include "library/platform/trace/trace.h"
-#include "src/shared/platform/network/networkprotocol.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/network/networkprotocol.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/log.h"
 #include <algorithm>
 #include <cctype>
 #include <json/json.h>

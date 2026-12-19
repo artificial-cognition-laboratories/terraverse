@@ -5,10 +5,10 @@
 #include "tests/unit/test.h"
 
 #include "tests/unit/mock_server.h"
-#include "src/server/world/state/objects/entity_sao.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/server/world/state/servermap.h"
-#include "src/server/world/load/emerge.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/state/world/servermap.h"
+#include "src/engine/build/keep/emerge.h"
 
 /*
  * Tests how SAOs behave in the server environment.

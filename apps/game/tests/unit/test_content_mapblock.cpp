@@ -4,19 +4,19 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/gamedef.h"
-#include "src/shared/game/items/inventory.h" // ItemStack
-#include "src/shared/base/dummygamedef.h"
-#include "src/client/render/map/mesh/content_mapblock.h"
-#include "src/client/render/map/mesh/mapblock_mesh.h"
-#include "src/client/render/map/mesh/collector.h"
-#include "src/client/render/map/mesh/node_visuals.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/build/define/items/inventory.h" // ItemStack
+#include "src/engine/platform/base/dummygamedef.h"
+#include "src/engine/render/map/mesh/content_mapblock.h"
+#include "src/engine/render/map/mesh/mapblock_mesh.h"
+#include "src/engine/render/map/mesh/collector.h"
+#include "src/engine/render/map/mesh/node_visuals.h"
 #include <memory>
 #include "tests/unit/mesh_compare.h"
 #include "tests/unit/mesh_gamedef.h"
-#include "src/server/world/run/ground/ground.h" // Terraverse
+#include "src/engine/runtime/sim/ground/ground.h" // Terraverse
 #include "library/universe/form/shape/shape.h" // Terraverse
-#include "src/shared/base/noise.h"
+#include "src/engine/platform/base/noise.h"
 #include <map>
 
 namespace {

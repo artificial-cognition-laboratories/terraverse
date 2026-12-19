@@ -5,7 +5,7 @@
 
 #include "library/platform/base/irr_v3d.h"
 #include "library/universe/worlds/sim/flora/plot/plot.h"
-#include "src/shared/game/crops/crops.h"
+#include "src/engine/runtime/game/crops/crops.h"
 #include <map>
 #include <memory>
 #include <vector>

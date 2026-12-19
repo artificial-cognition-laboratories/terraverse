@@ -5,21 +5,21 @@
 
 #include "src/client/app/gameui.h"
 #include "src/client/world/player/body.h" // Terraverse
-#include "src/client/render/fonts/static_text.h"
-#include "src/shared/platform/system/gettext.h"
+#include "src/engine/render/fonts/static_text.h"
+#include "src/engine/platform/system/gettext.h"
 #include "src/client/app/menus/mainmenumanager.h"
 #include "src/client/views/game/hud/statusTextHelper.h"
-#include "src/shared/util/text/enriched_string.h"
-#include "src/shared/game/pointing/pointedthing.h"
+#include "src/engine/platform/util/text/enriched_string.h"
+#include "src/engine/runtime/game/pointing/pointedthing.h"
 #include "src/client/world/session/client.h"
-#include "src/client/render/map/clientmap.h"
-#include "src/client/render/fonts/fontengine.h"
-#include "src/shared/game/objects/hud_element.h" // HUD_FLAG_*
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/render/map/clientmap.h"
+#include "src/engine/render/fonts/fontengine.h"
+#include "src/engine/runtime/state/objects/hud_element.h" // HUD_FLAG_*
+#include "src/engine/build/define/content/nodedef.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/shared/platform/system/profiler.h"
-#include "src/client/render/renderingengine.h"
-#include "src/shared/base/version.h"
+#include "src/engine/platform/system/profiler.h"
+#include "src/engine/render/renderingengine.h"
+#include "src/engine/platform/base/version.h"
 #include <IGUIFont.h>
 
 inline static const char *yawToDirectionString(int yaw)

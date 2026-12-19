@@ -3,7 +3,7 @@
 
 #include "src/client/views/game/far/land/kinds.h"
 #include "src/client/views/game/far/land/stands.h"
-#include "src/server/world/generate/place/terra_standing.h"
+#include "src/engine/build/make/place/terra_standing.h"
 #include <algorithm>
 #include <cmath>
 #include <mutex>

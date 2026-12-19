@@ -5,7 +5,7 @@
 #include "library/platform/trace/trace.h"
 #include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
-#include "src/client/render/gputime/gputime.h"
+#include "src/engine/render/gputime/gputime.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/views/game/sky/solar.h"
 #include <ICameraSceneNode.h>

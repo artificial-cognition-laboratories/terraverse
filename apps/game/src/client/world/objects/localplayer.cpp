@@ -9,14 +9,14 @@
 #include "library/universe/form/shape/shape.h" // Terraverse
 #include <cmath>
 #include "src/client/app/input/mtevent.h"
-#include "src/shared/game/objects/collision.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/game/environment/environment.h"
-#include "src/shared/map/map.h"
+#include "src/engine/runtime/state/objects/collision.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/runtime/state/environment/environment.h"
+#include "src/engine/runtime/state/map/map.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/objects/content_cao.h"
-#include "src/shared/game/objects/hud_element.h"
+#include "src/engine/runtime/state/objects/hud_element.h"
 
 /*
 	PlayerSettings

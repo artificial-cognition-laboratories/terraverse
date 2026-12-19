@@ -6,15 +6,15 @@
 #include "src/client/world/frame/budget.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/client/views/game/plants/catalogue.h"
-#include "src/shared/game/picked/picked.h"
+#include "src/engine/runtime/game/picked/picked.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/client/views/game/shadows/layer.h"
-#include "src/client/render/items/wieldmesh.h"
-#include "src/client/render/shaders/shader.h"
-#include "src/client/render/map/mesh/node_visuals.h"
-#include "src/client/render/textures/texturesource.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/render/items/wieldmesh.h"
+#include "src/engine/render/shaders/shader.h"
+#include "src/engine/render/map/mesh/node_visuals.h"
+#include "src/engine/render/textures/texturesource.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/platform/system/log.h"
 #include <CMeshBuffer.h>
 
 namespace plants {

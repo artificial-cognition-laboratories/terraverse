@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "src/shared/platform/online/local.h"
-#include "src/shared/platform/online/ref.h"
+#include "src/server/platform/online/local.h"
+#include "src/server/platform/online/ref.h"
 #include <json/json.h>
 #include <string>
 

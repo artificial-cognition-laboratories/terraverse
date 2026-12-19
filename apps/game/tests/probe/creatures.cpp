@@ -3,16 +3,16 @@
 // punched it runs, and dies.
 #include "tests/probe/probe.h"
 
-#include "src/server/app/server.h"
-#include "src/server/game/creatures/creatures.h"
-#include "src/server/game/interact.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/server/world/terra.h"
-#include "src/server/world/state/objects/entity_sao.h"
-#include "src/shared/game/items/inventory.h"
-#include "src/shared/game/items/itemdef.h"
-#include "src/shared/game/items/tool.h"
-#include "src/shared/game/pointing/pointedthing.h"
+#include "src/server/server.h"
+#include "src/engine/runtime/game/creatures/creatures.h"
+#include "src/engine/runtime/game/interact/interact.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/state/terra.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
+#include "src/engine/build/define/items/inventory.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/build/define/items/tool.h"
+#include "src/engine/runtime/game/pointing/pointedthing.h"
 #include <memory>
 
 namespace probe {

@@ -7,7 +7,7 @@
 #include "src/client/app/shell/host/gpu.h"
 #include "src/client/app/shell/host/memory.h"
 #include "src/client/app/shell/host/perf_report.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/filesys.h"
 #include <chrono>
 #include <fstream>
 #include <sstream>

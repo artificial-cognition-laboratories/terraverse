@@ -3,9 +3,9 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/world/load/database/database-planet.h"
-#include "src/server/world/load/database/database-sqlite3.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/build/keep/database/database-planet.h"
+#include "src/engine/build/keep/database/database-sqlite3.h"
+#include "src/engine/platform/system/filesys.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <cmath>
 

@@ -4,9 +4,9 @@
 #include "src/client/world/player/footfalls.h"
 #include "library/universe/entities/figure/figure.h"
 #include "src/client/app/output/sound/audio.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/map/map.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/engine/platform/system/log.h"
 #include <algorithm>
 #include <cmath>
 #include <optional>

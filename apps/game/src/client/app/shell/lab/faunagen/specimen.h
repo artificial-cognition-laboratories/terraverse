@@ -3,11 +3,11 @@
 
 #pragma once
 
-#include "src/shared/game/creatures/specimen.h"
+#include "src/engine/runtime/game/creatures/specimen.h"
 
 namespace lab::faunagen {
 
-// (the seam's, shared with the game since sprint 177: src/shared/game/creatures)
+// (the seam's, shared with the game since sprint 177: src/engine/runtime/game/creatures)
 using ::creatures::Specimen;
 namespace specimen = ::creatures::specimen;
 

@@ -3,9 +3,9 @@
 
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/land/faces.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/map/light/light.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/runtime/state/map/light/light.h"
 #include <algorithm>
 #include <limits>
 #include <cmath>

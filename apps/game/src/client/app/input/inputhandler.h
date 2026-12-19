@@ -5,7 +5,7 @@
 #pragma once
 
 #include <functional>
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/exceptions.h"
 
 #include "library/platform/base/irrlichttypes.h"
 #include "library/platform/base/irr_v2d.h"
@@ -16,8 +16,8 @@
 #include <unordered_map>
 #include <utility>
 #include "src/client/app/input/keycode.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/util/text/string.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/util/text/string.h"
 
 class InputHandler;
 

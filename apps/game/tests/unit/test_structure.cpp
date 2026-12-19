@@ -3,13 +3,13 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/dummygamedef.h"
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/platform/base/dummygamedef.h"
+#include "src/engine/build/define/content/nodedef.h"
 #include "library/universe/physics/physics.h"
-#include "src/server/world/run/machines/piece/machine.h"
-#include "src/server/world/run/machines/workshop/fracture.h"
-#include "src/server/world/run/machines/workshop/motion.h"
-#include "src/server/world/run/machines/workshop/rubble.h"
+#include "src/engine/runtime/sim/machines/piece/machine.h"
+#include "src/engine/runtime/sim/machines/workshop/fracture.h"
+#include "src/engine/runtime/sim/machines/workshop/motion.h"
+#include "src/engine/runtime/sim/machines/workshop/rubble.h"
 #include <chrono>
 #include <iostream>
 

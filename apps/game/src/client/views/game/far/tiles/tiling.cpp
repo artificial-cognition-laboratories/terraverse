@@ -4,8 +4,8 @@
 #include "src/client/views/game/far/tiles/tiling.h"
 #include "src/client/views/game/far/land/terrain.h"
 #include "src/client/views/game/far/land/mesh.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <algorithm>
 #include <cmath>
 

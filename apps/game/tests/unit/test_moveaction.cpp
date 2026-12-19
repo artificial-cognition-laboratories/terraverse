@@ -7,7 +7,7 @@
 #include "tests/unit/mock_inventorymanager.h"
 #include "tests/unit/mock_server.h"
 #include "tests/unit/mock_serveractiveobject.h"
-#include "src/server/world/state/servermap.h"
+#include "src/engine/runtime/state/world/servermap.h"
 
 // this would better be called "TestInventoryAction"
 class TestMoveAction : public TestBase

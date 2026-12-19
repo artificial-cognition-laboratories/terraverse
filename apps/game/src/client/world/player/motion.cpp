@@ -3,10 +3,10 @@
 
 #include "src/client/world/player/motion.h"
 #include "library/universe/entities/figure/figure.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/base/config.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/base/config.h"
 
 std::unique_ptr<figure::Library> loadMotion()
 {

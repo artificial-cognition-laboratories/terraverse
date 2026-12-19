@@ -8,8 +8,8 @@
 #include "src/client/views/game/far/land/kinds.h"
 #include "src/client/views/game/far/land/survey.h"
 #include "src/client/views/game/far/land/canopy.h"
-#include "src/server/world/generate/place/terra_flora.h"
-#include "src/shared/map/map.h"
+#include "src/engine/build/make/place/terra_flora.h"
+#include "src/engine/runtime/state/map/map.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>

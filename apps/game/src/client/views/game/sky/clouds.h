@@ -5,9 +5,9 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes_bloated.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/platform/base/constants.h"
 #include "irr_ptr.h"
-#include "src/shared/game/environment/skyparams.h"
+#include "src/engine/runtime/state/environment/skyparams.h"
 #include <ISceneNode.h>
 #include <SMaterial.h>
 #include <CMeshBuffer.h>

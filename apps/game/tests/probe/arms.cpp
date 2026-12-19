@@ -4,17 +4,17 @@
 // one set off beside another sets that one off too; a grenade bursts. The official arms mod's are what's used.
 #include "tests/probe/probe.h"
 
-#include "src/server/world/run/rules/matter.h"
+#include "src/engine/runtime/sim/rules/matter.h"
 #include "library/universe/matter/matter/matter.h"
 #include <algorithm>
 
-#include "src/server/app/server.h"
-#include "src/server/game/arms/arms.h"
-#include "src/server/game/creatures/creatures.h"
-#include "src/server/world/state/objects/entity_sao.h"
-#include "src/server/world/terra.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/shared/map/map.h"
+#include "src/server/server.h"
+#include "src/engine/runtime/game/arms/arms.h"
+#include "src/engine/runtime/game/creatures/creatures.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
+#include "src/engine/runtime/state/terra.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/state/map/map.h"
 #include <cmath>
 #include <memory>
 

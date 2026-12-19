@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "src/server/world/run/machines/piece/machine.h"
-#include "src/server/world/run/sculpt/sculpt.h"
+#include "src/engine/runtime/sim/machines/piece/machine.h"
+#include "src/engine/runtime/sim/sculpt/sculpt.h"
 #include <string>
 #include <vector>
 

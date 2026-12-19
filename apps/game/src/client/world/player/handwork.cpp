@@ -3,8 +3,8 @@
 
 #include "src/client/world/player/handwork.h"
 #include "src/client/app/output/sound/audio.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/platform/util/math/numeric.h"
 
 Handwork::Handwork(Opts o) :
 	m_audio(o.audio),

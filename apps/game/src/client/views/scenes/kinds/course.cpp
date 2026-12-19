@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/scenes/kinds/course.h"
-#include "src/shared/base/exceptions.h"
-#include "src/server/world/run/machines/workshop/showcase.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/runtime/sim/machines/workshop/showcase.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>

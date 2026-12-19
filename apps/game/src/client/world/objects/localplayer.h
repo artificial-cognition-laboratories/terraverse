@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "src/shared/game/objects/player.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/map/light/lighting.h"
+#include "src/engine/runtime/state/objects/player.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/runtime/state/map/light/lighting.h"
 #include <string>
 
 class Client;

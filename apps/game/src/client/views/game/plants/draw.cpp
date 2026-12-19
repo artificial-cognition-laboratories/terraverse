@@ -3,11 +3,11 @@
 
 #include "src/client/views/game/plants/draw.h"
 #include "library/platform/trace/trace.h"
-#include "src/client/render/gputime/gputime.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/util/math/numeric.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/platform/settings/settings.h"
+#include "src/engine/render/gputime/gputime.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/util/math/numeric.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/settings/settings.h"
 #include <ICameraSceneNode.h>
 #include <SViewFrustum.h>
 #include <IMeshBuffer.h>

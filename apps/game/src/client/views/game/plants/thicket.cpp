@@ -5,7 +5,7 @@
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/found.h"
 #include "src/client/views/game/plants/place.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <cmath>
 
 namespace plants {

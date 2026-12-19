@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/serverinfo.h"
-#include "src/server/app/server.h"
+#include "src/server/server.h"
 #include "src/client/world/session/client.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/shared/base/version.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/platform/base/version.h"
 
 namespace shell {
 

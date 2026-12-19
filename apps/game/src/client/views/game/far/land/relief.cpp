@@ -5,7 +5,7 @@
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/land/faces.h"
 #include "src/client/views/game/far/bake/palette.h"
-#include "src/server/world/run/ground/ground.h"
+#include "src/engine/runtime/sim/ground/ground.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>

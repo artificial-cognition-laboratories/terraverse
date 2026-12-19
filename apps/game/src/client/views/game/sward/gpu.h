@@ -6,7 +6,7 @@
 #include "src/client/views/game/plants/catalogue.h"
 #include "src/client/views/game/plants/gpu_buffer.h"
 #include "src/client/views/game/sward/fields.h"
-#include "src/shared/util/data/spans.h"
+#include "src/engine/platform/util/data/spans.h"
 #include <array>
 #include <chrono>
 #include <unordered_map>

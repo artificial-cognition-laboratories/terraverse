@@ -3,11 +3,11 @@
 
 #include "src/client/world/breaking/view.h"
 
-#include "src/client/render/map/clientmap.h"
-#include "src/client/render/textures/texturesource.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/map/light/light.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/render/map/clientmap.h"
+#include "src/engine/render/textures/texturesource.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/state/map/light/light.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <ISceneManager.h>
 #include <IVideoDriver.h>
 #include <quaternion.h>

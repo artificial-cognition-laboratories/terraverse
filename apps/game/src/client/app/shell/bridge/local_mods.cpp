@@ -6,12 +6,12 @@
 #include "src/client/app/shell/errors.gen.h"
 
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/server/app/mods/sidecar/sidecar.h"
-#include "src/server/app/mods/sidecar/terra.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/porting.h"
-#include "src/shared/util/hash/hashing.h"
-#include "src/shared/util/text/hex.h"
+#include "src/server/runtime/mods/sidecar/sidecar.h"
+#include "src/server/runtime/mods/sidecar/terra.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/util/hash/hashing.h"
+#include "src/engine/platform/util/text/hex.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>

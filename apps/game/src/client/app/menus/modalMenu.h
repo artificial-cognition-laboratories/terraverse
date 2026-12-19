@@ -9,7 +9,7 @@
 #include "irr_ptr.h"
 
 #ifdef __ANDROID__
-	#include "src/shared/platform/system/porting_android.h"
+	#include "src/engine/platform/system/porting_android.h"
 #endif
 
 struct PointerAction {

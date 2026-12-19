@@ -2,7 +2,7 @@
 
 Effects made of voxels (sprint 183): fire, frost, sparks, mana. An effect is data, its emitters each throwing
 voxels from a shape, pushed by forces, shaped over their lives by curves. It's played at a place, pointing a way,
-from a seed, and stepped each frame; the client draws what it gathered (`src/client/render/effects`). Pure: no
+from a seed, and stepped each frame; the client draws what it gathered (`src/engine/render/effects`). Pure: no
 engine, no GPU. The same definitions, seeds and steps make the same voxels, which is what lets the server send an
 effect once and every client play it alike (step 4 of the sprint).
 

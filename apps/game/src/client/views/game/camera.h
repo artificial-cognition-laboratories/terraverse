@@ -5,9 +5,9 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes.h"
-#include "src/shared/game/items/inventory.h" // ItemStack
-#include "src/shared/util/data/basic_macros.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/build/define/items/inventory.h" // ItemStack
+#include "src/engine/platform/util/data/basic_macros.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <plane3d.h>
 #include <array>
 #include <vector>

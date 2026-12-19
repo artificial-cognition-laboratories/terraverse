@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/base/convert_json.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/base/convert_json.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/log.h"
 #include "library/platform/trace/trace.h"
 #include "library/platform/error/error.h"
 #include "library/platform/error/errors.gen.h"

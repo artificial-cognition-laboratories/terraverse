@@ -7,7 +7,7 @@
 
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "library/universe/matter/matter/matter.h"
-#include "src/shared/platform/system/porting.h"
+#include "src/engine/platform/system/porting.h"
 #include <cmath>
 #include <string>
 

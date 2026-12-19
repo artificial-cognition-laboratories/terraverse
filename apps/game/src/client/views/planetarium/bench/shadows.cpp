@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/planetarium/bench/shadows.h"
-#include "src/client/render/shaders/shader.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/render/shaders/shader.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <IRenderTarget.h>
 #include <IVideoDriver.h>
 #include <cmath>

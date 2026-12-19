@@ -3,7 +3,7 @@
 
 #include "src/client/views/game/far/edge.h"
 #include "src/client/views/game/far/tiles/coverage.h"
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 #include <ICameraSceneNode.h>
 #include <algorithm>
 #include <cmath>

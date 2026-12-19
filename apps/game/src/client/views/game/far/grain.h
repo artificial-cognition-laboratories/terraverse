@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/shared/map/block/mapnode.h"
+#include "src/engine/runtime/state/map/block/mapnode.h"
 #include <memory>
 #include <vector>
 

@@ -4,10 +4,10 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/util/math/numeric.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/base/gamedef.h"
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/platform/util/math/numeric.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/build/define/content/nodedef.h"
 
 #include <algorithm>
 

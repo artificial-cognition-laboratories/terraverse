@@ -6,13 +6,13 @@
 #include "tests/probe/probe.h"
 
 #include "library/universe/matter/sandbox/sandbox.h"
-#include "src/server/app/server.h"
-#include "src/server/game/creatures/creatures.h"
-#include "src/server/game/magic/magic.h"
-#include "src/server/world/run/rules/matter.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/server/world/state/objects/entity_sao.h"
-#include "src/server/world/terra.h"
+#include "src/server/server.h"
+#include "src/engine/runtime/game/creatures/creatures.h"
+#include "src/engine/runtime/game/magic/magic.h"
+#include "src/engine/runtime/sim/rules/matter.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
+#include "src/engine/runtime/state/terra.h"
 #include <chrono>
 #include <memory>
 

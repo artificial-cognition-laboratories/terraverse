@@ -3,22 +3,22 @@
 // in place of Lua's item.lua, item_entity.lua and falling.lua.
 #include "tests/probe/probe.h"
 
-#include "src/shared/game/items/inventory.h"
-#include "src/shared/game/items/itemdef.h"
-#include "src/shared/map/map.h"
-#include "src/server/app/server.h"
-#include "src/server/game/interact.h"
-#include "src/server/game/kinds.h"
-#include "src/server/game/field/field.h"
-#include "src/server/world/terra.h"
-#include "src/shared/base/serialization.h"
+#include "src/engine/build/define/items/inventory.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/server/server.h"
+#include "src/engine/runtime/game/interact/interact.h"
+#include "src/engine/runtime/game/kinds/kinds.h"
+#include "src/engine/runtime/game/field/field.h"
+#include "src/engine/runtime/state/terra.h"
+#include "src/engine/platform/base/serialization.h"
 #include <sstream>
-#include "src/server/world/state/objects/entity_sao.h"
-#include "src/server/world/state/environment/serverenvironment.h"
-#include "src/shared/game/pointing/pointedthing.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/game/pointing/pointedthing.h"
 #include "library/universe/form/shape/shape.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 #include <algorithm>
 #include <memory>
 

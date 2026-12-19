@@ -1,15 +1,15 @@
 // Terraverse: the checks' probes (sprint 119). See probe.h.
 #include "tests/probe/probe.h"
 
-#include "src/server/world/load/emerge.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/game/items/itemgroup.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/map/map.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/server/app/server.h"
-#include "src/server/world/terra.h"
-#include "src/server/world/state/environment/serverenvironment.h"
+#include "src/engine/build/keep/emerge.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/build/define/items/itemgroup.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/server/server.h"
+#include "src/engine/runtime/state/terra.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -20,7 +20,6 @@ namespace probe {
 
 // The probes, each in its own file.
 void mods(Context &c);
-void matter(Context &c);
 void atlasDig(Context &c);
 void atlasDebug(Context &c);
 void atlasWorld(Context &c);
@@ -50,7 +49,7 @@ namespace {
 const std::map<std::string, void (*)(Context &)> &probes()
 {
 	static const std::map<std::string, void (*)(Context &)> all = {
-		{ "mods", mods }, { "matter", matter }, { "atlas-dig", atlasDig }, { "atlas-debug", atlasDebug },
+		{ "mods", mods }, { "atlas-dig", atlasDig }, { "atlas-debug", atlasDebug },
 		{ "atlas-world", atlasWorld }, { "atlas-land", atlasLand }, { "atlas-seams", atlasSeams },
 		{ "window", window }, { "bodies", bodies }, { "far", far }, { "terragen", terragen },
 		{ "interact", interactProbe }, { "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "pass", pass }, { "land-order", landOrder }, { "machine-seam", machineSeam }, { "fell", fellProbe }, { "arms", armsProbe }, { "magic", magicProbe }, { "creatures", creaturesProbe }, { "plane", planeProbe },

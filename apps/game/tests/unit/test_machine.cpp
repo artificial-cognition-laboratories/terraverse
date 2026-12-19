@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "tests/unit/test.h"
-#include "src/server/world/run/machines/workshop/starters.h"
+#include "src/engine/runtime/sim/machines/workshop/starters.h"
 
-#include "src/shared/base/dummygamedef.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/server/world/run/machines/piece/frame.h"
-#include "src/server/world/run/machines/piece/header.h"
-#include "src/server/world/run/machines/piece/machine.h"
-#include "src/server/world/run/sculpt/sculpt.h"
-#include "src/server/world/run/machines/workshop/design.h"
-#include "src/server/world/run/machines/workshop/motion.h"
-#include "src/shared/game/items/itemdef.h"
+#include "src/engine/platform/base/dummygamedef.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/sim/machines/piece/frame.h"
+#include "src/engine/runtime/sim/machines/piece/header.h"
+#include "src/engine/runtime/sim/machines/piece/machine.h"
+#include "src/engine/runtime/sim/sculpt/sculpt.h"
+#include "src/engine/runtime/sim/machines/workshop/design.h"
+#include "src/engine/runtime/sim/machines/workshop/motion.h"
+#include "src/engine/build/define/items/itemdef.h"
 #include <sstream>
 #include <cmath>
 #include <iostream>

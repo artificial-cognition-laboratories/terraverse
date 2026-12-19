@@ -4,13 +4,13 @@
 #include "tests/unit/test.h"
 
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 
 using namespace flora;
 
 /*
 	A world's plant species (sprint 176): its table of species, each grown as itself and its kin
-	(genes/species.h), kept in their slots (species::settle), and carried as text (src/shared/game/species).
+	(genes/species.h), kept in their slots (species::settle), and carried as text (src/engine/build/define/species).
 */
 class TestFloraSpecies : public TestBase {
 public:

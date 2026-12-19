@@ -1,9 +1,9 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/shared/base/catch.h"
-#include "src/server/world/state/objects/activeobjectmgr.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/platform/base/catch.h"
+#include "src/engine/runtime/state/world/objects/activeobjectmgr.h"
+#include "src/engine/platform/util/math/numeric.h"
 
 namespace {
 

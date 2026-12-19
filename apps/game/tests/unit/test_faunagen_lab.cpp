@@ -6,7 +6,7 @@
 #include "src/client/app/shell/lab/common/shelf.h"
 #include "src/client/app/shell/lab/faunagen/bench.h"
 #include "src/client/app/shell/lab/faunagen/specimen.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/filesys.h"
 #include <fstream>
 #include <stdexcept>
 

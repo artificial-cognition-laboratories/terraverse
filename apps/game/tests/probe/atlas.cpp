@@ -2,13 +2,13 @@
 // scripts/atlas-*-check). See probe.h.
 #include "tests/probe/probe.h"
 
-#include "src/shared/map/light/daynightratio.h"
-#include "src/server/world/load/emerge.h"
-#include "src/shared/map/map.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/server/app/server.h"
-#include "src/server/world/terra.h"
-#include "src/server/world/state/environment/serverenvironment.h"
+#include "src/engine/runtime/state/map/light/daynightratio.h"
+#include "src/engine/build/keep/emerge.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/server/server.h"
+#include "src/engine/runtime/state/terra.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include <chrono>
 #include <cmath>
 #include <map>

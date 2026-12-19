@@ -4,6 +4,6 @@
 
 #pragma once
 
-#include "src/shared/base/config.h"
+#include "src/engine/platform/base/config.h"
 
 int run_catch2_benchmarks(int argc, char *argv[]);

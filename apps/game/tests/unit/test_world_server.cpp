@@ -4,7 +4,7 @@
 #include "tests/unit/test.h"
 
 #include "src/client/app/shell/bridge/world_server.h"
-#include "src/shared/platform/system/filesys.h"
+#include "src/engine/platform/system/filesys.h"
 
 class TestWorldServer : public TestBase
 {

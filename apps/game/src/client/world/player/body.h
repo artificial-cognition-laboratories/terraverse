@@ -16,7 +16,7 @@
 #include <memory>
 #include <mutex>
 #include <unordered_map>
-#include "src/shared/platform/threading/pool.h"
+#include "src/engine/platform/threading/pool.h"
 #include "src/client/world/player/aloft.h"
 #include <optional>
 #include <utility>

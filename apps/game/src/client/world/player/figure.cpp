@@ -3,11 +3,11 @@
 
 #include "src/client/world/player/figure.h"
 
-#include "src/client/render/items/grip.h"
-#include "src/client/render/items/held.h"
-#include "src/client/render/mesh/mesh.h"
+#include "src/engine/render/items/grip.h"
+#include "src/engine/render/items/held.h"
+#include "src/engine/render/mesh/mesh.h"
 #include <SMesh.h>
-#include "src/shared/base/constants.h"
+#include "src/engine/platform/base/constants.h"
 #include <algorithm>
 #include <cmath>
 #include <IAnimatedMesh.h>
@@ -46,6 +46,19 @@ v3f inHand(v3f p, const grip::Grip &g)
 v3f turnedInHand(v3f n, const grip::Grip &g)
 {
 	return inHand(n + g.at, g);
+}
+// A held mesh's point farthest from the fist (its zero): a staff's or a wand's tip, a torch's flame
+v3f farthest(const scene::SMesh &mesh)
+{
+	v3f far(0, 0, 0);
+	for (u32 i = 0; i < mesh.getMeshBufferCount(); i++) {
+		const scene::IMeshBuffer *buf = mesh.getMeshBuffer(i);
+		const auto *v = static_cast<const video::S3DVertex *>(buf->getVertices());
+		for (u32 j = 0; j < buf->getVertexCount(); j++)
+			if (v[j].Pos.getLengthSQ() > far.getLengthSQ())
+				far = v[j].Pos;
+	}
+	return far;
 }
 
 } // namespace
@@ -146,6 +159,7 @@ void Figure::hold(const voxels::Voxels *thing)
 		buf->recalculateBoundingBox();
 	}
 	mesh->recalculateBoundingBox();
+	m_held_tip = farthest(*mesh);
 	m_held = m_smgr->addMeshSceneNode(mesh, m_hands[RIGHT].pivot);
 	mesh->drop();
 	m_held->setPosition(v3f(0, -figure::HAND_LONG / 2, 0) * S * BS);   // in the fist
@@ -153,6 +167,15 @@ void Figure::hold(const voxels::Voxels *thing)
 	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.setTexture(0, m_white); });
 	m_boxes.push_back(m_held);   // lit with the rest, from now and from the light it's picked up in
 	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.ColorParam = m_light; });
+}
+
+std::optional<v3f> Figure::heldTip() const
+{
+	if (!m_held)
+		return std::nullopt;
+	v3f at = m_held_tip;
+	m_held->getAbsoluteTransformation().transformVect(at);
+	return at;
 }
 
 v3f Figure::headAt() const

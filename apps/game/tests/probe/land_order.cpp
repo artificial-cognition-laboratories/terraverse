@@ -5,13 +5,13 @@
 // (MapBlock::natural, taken as it's made): tests/checks/land-order.sh runs it twice and compares.
 #include "tests/probe/probe.h"
 
-#include "src/server/app/server.h"
-#include "src/server/world/load/emerge.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/server/world/generate/maker/maker.h"
+#include "src/server/server.h"
+#include "src/engine/build/keep/emerge.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/build/make/maker/maker.h"
 #include <map>
-#include "src/server/world/state/environment/serverenvironment.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include <algorithm>
 #include <cstdlib>
 #include <random>

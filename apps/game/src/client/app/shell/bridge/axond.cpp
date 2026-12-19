@@ -5,8 +5,8 @@
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/app/shell/bridge/bridge.h"
-#include "src/shared/base/config.h"
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/config.h"
+#include "src/engine/platform/base/exceptions.h"
 #include <cstdlib>
 #include <cstring>
 #ifndef _WIN32

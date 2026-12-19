@@ -3,11 +3,11 @@
 
 #include "src/client/views/game/plants/place.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
-#include "src/client/render/map/mesh/mapblock_mesh.h"
-#include "src/server/world/run/ground/ground.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/render/map/mesh/mapblock_mesh.h"
+#include "src/engine/runtime/sim/ground/ground.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <algorithm>
 
 namespace plants {

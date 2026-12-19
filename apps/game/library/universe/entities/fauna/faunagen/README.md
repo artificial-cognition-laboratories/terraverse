@@ -78,5 +78,5 @@ lab/             not code: the faunagen lab's favourites (candidates.json, thumb
 ## In the world
 
 Sprint 177: a creature is the server's entity `core:creature`, named by a preset and a seed (`fauna::Named`,
-"deer 1234"), moved by the server (`apps/game/src/server/game/creatures`) and posed by each client with a
+"deer 1234"), moved by the server (`apps/game/src/engine/runtime/game/creatures`) and posed by each client with a
 `Walker`, as the lab poses it (`apps/game/src/client/world/objects/creature.h`). An egg of each preset hatches one.

@@ -6,7 +6,7 @@
 
 #include <string>
 #include "library/platform/base/irrlichttypes.h"
-#include "src/shared/game/objects/hud_element.h" // HudElementStat
+#include "src/engine/runtime/state/objects/hud_element.h" // HudElementStat
 
 struct ParticleParameters;
 struct ParticleSpawnerParameters;

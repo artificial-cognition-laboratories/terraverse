@@ -4,7 +4,7 @@
 #include "src/client/views/game/far/tiles/tiles.h"
 #include "src/client/views/game/far/tiles/order.h"
 #include "src/client/views/game/far/tiles/workers.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/system/log.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "library/platform/trace/trace.h"
 #include <algorithm>

@@ -5,11 +5,11 @@
 // stamps them into a tile; split at 400 lines).
 
 #include "src/client/views/game/far/land/stands.h"
-#include "src/server/world/generate/place/terra_flora.h"
+#include "src/engine/build/make/place/terra_flora.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/filesys.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/filesys.h"
+#include "src/engine/platform/system/log.h"
 #include "library/platform/trace/trace.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <algorithm>

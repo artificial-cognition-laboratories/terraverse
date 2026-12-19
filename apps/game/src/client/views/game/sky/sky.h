@@ -10,7 +10,7 @@
 #include <array>
 #include "src/client/views/game/camera.h" // CameraMode
 #include "irr_ptr.h"
-#include "src/shared/game/environment/skyparams.h"
+#include "src/engine/runtime/state/environment/skyparams.h"
 
 #define SKY_MATERIAL_COUNT 12
 

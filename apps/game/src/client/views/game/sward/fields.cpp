@@ -3,11 +3,11 @@
 
 #include "src/client/views/game/sward/fields.h"
 #include "library/platform/trace/trace.h"
-#include "src/client/render/map/clientmap.h"
+#include "src/engine/render/map/clientmap.h"
 #include "src/client/world/frame/budget.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <algorithm>
 
 namespace sward {

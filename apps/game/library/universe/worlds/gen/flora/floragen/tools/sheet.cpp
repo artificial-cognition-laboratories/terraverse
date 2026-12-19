@@ -20,7 +20,7 @@
 #include "library/universe/worlds/gen/flora/floragen/src/derive/mesh.h"
 #include "library/universe/worlds/gen/flora/floragen/src/derive/voxels.h"
 #include "library/universe/worlds/gen/flora/floragen/src/graph/part.h"
-#include "src/shared/game/species/species.h"
+#include "src/engine/build/define/species/species.h"
 #include <json/json.h>
 #include <zlib.h>
 #include <algorithm>

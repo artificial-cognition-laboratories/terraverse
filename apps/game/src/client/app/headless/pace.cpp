@@ -4,10 +4,10 @@
 #include "src/client/app/headless/pace.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/client/render/map/clientmap.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/shared/base/constants.h"
+#include "src/engine/render/map/clientmap.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/platform/base/constants.h"
 #include <algorithm>
 
 namespace headless {

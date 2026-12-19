@@ -3,7 +3,7 @@
 
 #include "src/client/world/blocks/decoder.h"
 #include "library/platform/trace/trace.h"
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 #include <sstream>
 #include <unordered_set>
 

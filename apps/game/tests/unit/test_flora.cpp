@@ -3,10 +3,10 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/exceptions.h"
+#include "src/engine/platform/base/exceptions.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/shared/base/serialization.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/platform/base/serialization.h"
 #include "library/universe/worlds/sim/flora/sprig/sprig.h"
 #include "library/universe/worlds/sim/flora/sward/sward.h"
 #include <map>

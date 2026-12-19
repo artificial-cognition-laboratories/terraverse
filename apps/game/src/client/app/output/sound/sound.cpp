@@ -4,8 +4,8 @@
 
 #include "src/client/app/output/sound/sound.h"
 
-#include "src/shared/platform/system/log.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include <algorithm>
 #include <string>
 #include <vector>

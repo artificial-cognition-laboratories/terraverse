@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/blocks/around.h"
-#include "src/shared/map/map.h"
-#include "src/shared/map/block/mapblock.h"
+#include "src/engine/runtime/state/map/map.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
 
 namespace blocks {
 

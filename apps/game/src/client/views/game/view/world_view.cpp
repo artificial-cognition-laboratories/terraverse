@@ -7,10 +7,10 @@
 #include "src/client/world/objects/content_cao.h"
 #include <unordered_set>
 #include "src/client/app/clientevent.h"
-#include "src/client/render/map/clientmap.h"
-#include "src/client/render/renderingengine.h"
-#include "src/client/render/shaders/shader.h"
-#include "src/client/render/textures/texturesource.h"
+#include "src/engine/render/map/clientmap.h"
+#include "src/engine/render/renderingengine.h"
+#include "src/engine/render/shaders/shader.h"
+#include "src/engine/render/textures/texturesource.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/views/game/far/view.h"
 #include "src/client/views/game/plants/view.h"
@@ -27,18 +27,18 @@
 #include "src/client/world/session/client.h"
 #include "src/client/world/session/clientenvironment.h"
 #include "src/client/world/sim/water/liquids.h"
-#include "src/client/render/shaders/daylight.h"
+#include "src/engine/render/shaders/daylight.h"
 #include "src/client/app/shell/host/inspectors.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/game/environment/skyparams.h"
-#include "src/shared/map/light/light.h"
-#include "src/shared/platform/settings/settings.h"
-#include "src/shared/platform/system/log.h"
-#include "src/shared/util/math/numeric.h"
-#include "src/shared/util/text/string.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/runtime/state/environment/skyparams.h"
+#include "src/engine/runtime/state/map/light/light.h"
+#include "src/engine/platform/settings/settings.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/util/math/numeric.h"
+#include "src/engine/platform/util/text/string.h"
 #include <ICameraSceneNode.h>
 #include <IVideoDriver.h>
-#include "src/shared/platform/system/profiler.h"
+#include "src/engine/platform/system/profiler.h"
 #include <cmath>
 #include "src/client/world/player/body.h" // Terraverse: pushed by a bush (sprint 171)
 

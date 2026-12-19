@@ -4,14 +4,14 @@
 #include "tests/unit/test.h"
 
 #include <sstream>
-#include "src/shared/base/gamedef.h"
-#include "src/shared/game/content/nodedef.h"
-#include "src/shared/map/block/mapblock.h"
-#include "src/shared/base/serialization.h"
-#include "src/shared/base/noise.h"
-#include "src/shared/game/items/inventory.h"
-#include "src/shared/util/data/serialize.h"
-#include "src/shared/map/voxel/voxel.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/engine/platform/base/serialization.h"
+#include "src/engine/platform/base/noise.h"
+#include "src/engine/build/define/items/inventory.h"
+#include "src/engine/platform/util/data/serialize.h"
+#include "src/engine/runtime/state/map/voxel/voxel.h"
 
 class TestMapBlock : public TestBase
 {

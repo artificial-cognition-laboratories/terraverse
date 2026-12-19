@@ -4,9 +4,9 @@
 #include "src/client/views/game/far/tiles/mask.h"
 #include "library/platform/trace/trace.h"
 #include <optional>
-#include "src/shared/base/constants.h"
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/system/log.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/engine/platform/system/log.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <IVideoDriver.h>
 #include <algorithm>

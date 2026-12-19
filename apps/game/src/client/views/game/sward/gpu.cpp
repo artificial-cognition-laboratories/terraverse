@@ -3,10 +3,10 @@
 
 #include "src/client/views/game/sward/gpu.h"
 #include "src/client/views/game/plants/found.h"
-#include "src/client/render/map/mesh/near_held.h"
-#include "src/client/render/shaders/shader.h"
-#include "src/shared/base/constants.h"
-#include "src/shared/util/math/numeric.h"
+#include "src/engine/render/map/mesh/near_held.h"
+#include "src/engine/render/shaders/shader.h"
+#include "src/engine/platform/base/constants.h"
+#include "src/engine/platform/util/math/numeric.h"
 #include "library/platform/trace/trace.h"
 #include <IVideoDriver.h>
 #include <SViewFrustum.h>

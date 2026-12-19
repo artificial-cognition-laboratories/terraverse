@@ -3,13 +3,13 @@
 
 #include "tests/unit/test.h"
 
-#include "src/server/world/run/sculpt/sculpt.h"
+#include "src/engine/runtime/sim/sculpt/sculpt.h"
 #include "src/client/world/player/hold.h"
-#include "src/server/world/run/machines/piece/frame.h"
+#include "src/engine/runtime/sim/machines/piece/frame.h"
 #include "src/client/world/player/hand.h"
-#include "src/shared/base/dummygamedef.h"
-#include "src/shared/map/dummymap.h"
-#include "src/shared/game/content/nodedef.h"
+#include "src/engine/platform/base/dummygamedef.h"
+#include "src/engine/runtime/state/map/dummymap.h"
+#include "src/engine/build/define/content/nodedef.h"
 #include <algorithm>
 #include <cmath>
 #include <set>

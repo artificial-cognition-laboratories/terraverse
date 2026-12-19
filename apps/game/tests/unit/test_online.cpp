@@ -3,13 +3,13 @@
 
 #include "tests/unit/test.h"
 
-#include "src/shared/base/exceptions.h"
-#include "src/shared/platform/online/endpoint.h"
-#include "src/shared/platform/online/gate.h"
-#include "src/shared/platform/online/knock.h"
-#include "src/shared/platform/online/relay.h"
-#include "src/shared/platform/online/stun.h"
-#include "src/shared/platform/network/socket.h"
+#include "src/engine/platform/base/exceptions.h"
+#include "src/server/platform/online/endpoint.h"
+#include "src/server/platform/online/gate.h"
+#include "src/server/platform/online/knock.h"
+#include "src/server/platform/online/relay.h"
+#include "src/server/platform/online/stun.h"
+#include "src/engine/platform/network/socket.h"
 
 using namespace online;
 
