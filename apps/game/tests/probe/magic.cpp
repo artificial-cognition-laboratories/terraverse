@@ -31,7 +31,7 @@ struct Run
 
 double kelvin(Server *server, v3s16 p)
 {
-	return serverMatterStarted(server).world->temperature(sandbox::Pos{ p.X, p.Y, p.Z });
+	return serverMatterStarted(server->world()).world->temperature(sandbox::Pos{ p.X, p.Y, p.Z });
 }
 
 void fill(Context &c, v3s16 lo, v3s16 hi, const std::string &name)
@@ -95,9 +95,9 @@ void magicProbe(Context &c)
 			for (int k = 0; k < 10; k++)
 				magic->strike("magic:staff_of_the_long_winter", v3f(at.X, at.Y, at.Z + 12), v3f(0, 1, 0));
 			const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 10;
-			const size_t awake = serverMatterStarted(c.server()).world->awakeCount();
+			const size_t awake = serverMatterStarted(c.server()->world()).world->awakeCount();
 			const auto t1 = std::chrono::steady_clock::now();
-			serverMatterStarted(c.server()).world->step(0.1);
+			serverMatterStarted(c.server()->world()).world->step(0.1);
 			const double step = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count();
 			check(ms < 2 && step < 5, format("a nova on the ground costs the server %.2f ms, and the matter's step after %.2f ms (%zu blocks awake)", ms, step, awake));
 

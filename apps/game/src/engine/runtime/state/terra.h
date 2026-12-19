@@ -197,22 +197,26 @@ struct ServerTerra
 };
 
 class Server;
+namespace engine { struct World; }
+namespace far { struct Horizon; }
 // Each player is sent the flow of the rivers in the map blocks round them
 // that changed since they were last told (sprint 115: TOCLIENT_RIVERS)
 void terraSendRivers(Server *server);
+// What the far view needs of a terra world (TOCLIENT_HORIZON); none for another map generator.
+std::optional<far::Horizon> terraHorizon(engine::World &world);
 // The rivers' surface over the map (sprint 134: rivers::Field), none where terra didn't make the world
-const rivers::Field *terraRiverField(Server *server);
+const rivers::Field *terraRiverField(engine::World &world);
 // Each cell's rise now, as the field's read with (none before the weather's opened: as generated)
-rivers::RiseOf terraRiseOf(Server *server);
+rivers::RiseOf terraRiseOf(engine::World &world);
 // m³/s of the river whose water is at `node` now, in the blocks (rivers::Flow::local;
 // 0: none, a lake, or no rivers yet)
-double terraRiverDischarge(Server *server, v3s16 node);
+double terraRiverDischarge(engine::World &world, v3s16 node);
 // The grid river whose water is at `node`: its run's cell and how far along
 // it (blocks); (−1, 0) for none
-std::pair<s32, s32> terraRiverRun(Server *server, v3s16 node);
+std::pair<s32, s32> terraRiverRun(engine::World &world, v3s16 node);
 // The first open block over a column's ground or water as generated
 // (rivers::Basin::UNKNOWN: no place on the home world)
-s32 terraGeneratedTop(Server *server, s32 x, s32 z);
+s32 terraGeneratedTop(engine::World &world, s32 x, s32 z);
 
 // The real sun over a position (script/lua_api/l_terra.cpp, as core.terra.sun): degrees,
 // its body's clock (the time of day there is at + turns × the engine's). None where
@@ -224,7 +228,7 @@ struct TerraSun
 	double turns = 1, at = 0;
 	const char *season = "";
 };
-std::optional<TerraSun> terraSun(Server *server, const v3f &pos);
+std::optional<TerraSun> terraSun(engine::World &world, const v3f &pos);
 
 // A position's place on its body (script/lua_api/l_terra.cpp, as core.terra.place):
 // the direction of its column from the body's centre. None on seam, or where terra
@@ -233,7 +237,7 @@ struct TerraPlace
 {
 	double x, y, z;
 };
-std::optional<TerraPlace> terraPlace(Server *server, const v3f &pos);
+std::optional<TerraPlace> terraPlace(engine::World &world, const v3f &pos);
 
 // The world's code and what it says (as core.terra.world), and the date (0..1 through
 // the year, as core.terra.calendar). None where terra didn't make the world.
@@ -243,7 +247,7 @@ struct TerraWorldFacts
 	int size;
 	double tilt, date;
 };
-std::optional<TerraWorldFacts> terraWorldFacts(Server *server);
+std::optional<TerraWorldFacts> terraWorldFacts(engine::World &world);
 
 // What the world model says, for the checks' probes (src/probe; sprint 119: were
 // core.terra's). Each throws BaseException on seam, or where terra didn't make the world.
@@ -253,15 +257,15 @@ struct TerraCalendar
 	double date;   // 0..1 through the year (0: the northern spring equinox)
 	int year_days;
 };
-TerraCalendar terraCalendar(Server *server);
+TerraCalendar terraCalendar(engine::World &world);
 struct TerraClimate
 {
 	double temperature; // °C, now
 	std::string biome;
 };
-TerraClimate terraClimate(Server *server, const v3f &pos);
+TerraClimate terraClimate(engine::World &world, const v3f &pos);
 // The geological province under a position.
-std::string terraProvince(Server *server, const v3f &pos);
+std::string terraProvince(engine::World &world, const v3f &pos);
 // A column as the generator makes it, without making it: its top solid block's y and
 // name, and the surface of any water or lava over it. What the far view draws.
 struct TerraSurface
@@ -271,15 +275,15 @@ struct TerraSurface
 	std::optional<int> water;
 	std::string liquid;
 };
-TerraSurface terraSurface(Server *server, v3s16 column);
+TerraSurface terraSurface(engine::World &world, v3s16 column);
 // Whether the far view's finest tile stands a trunk on a storage column (check:far holds it to the generator's).
-bool terraFarTrunk(Server *server, v3s16 column);
+bool terraFarTrunk(engine::World &world, v3s16 column);
 // How thick plants grow on a storage column (0..1).
-double terraCover(Server *server, v3s16 column);
+double terraCover(engine::World &world, v3s16 column);
 // The trees a block the far view's average expects on a storage column (check:far holds it to the generator's).
-double terraFarTrees(Server *server, v3s16 column);
+double terraFarTrees(engine::World &world, v3s16 column);
 // A body's land as the far view reads it, made on first asking (what reads a column's land on the server)
-const far::Generator &terraBodyLand(Server *server, int body);
+const far::Generator &terraBodyLand(engine::World &world, int body);
 // The far view at a storage column: its finest tile's canopy (covered or not, its top over the ground), and its
 // average's (the share covered, its top).
 struct TerraFarCanopy
@@ -287,12 +291,12 @@ struct TerraFarCanopy
 	bool stamped;
 	double stamped_top, averaged, averaged_top;
 };
-TerraFarCanopy terraFarCanopy(Server *server, v3s16 column);
+TerraFarCanopy terraFarCanopy(engine::World &world, v3s16 column);
 // The block the generator places at each node of an area (x inner, then y, then z), before
 // what's planted after; none where it stores no cell (seam). At most 2^24 nodes.
-std::vector<std::optional<content_t>> terraLand(Server *server, v3s16 minp, v3s16 maxp);
+std::vector<std::optional<content_t>> terraLand(engine::World &world, v3s16 minp, v3s16 maxp);
 // Whether a body (by its number) keeps one face to its star.
-bool terraFacingStar(Server *server, int body);
+bool terraFacingStar(engine::World &world, int body);
 
 // The weather at a position (script/lua_api/l_terra.cpp, as core.terra.weather):
 // `moving`, whether it's src/fluid's moving air (else a still body's climate). None
@@ -303,7 +307,7 @@ struct TerraWeather
 	fluid::Sample sample;
 	bool moving = false;
 };
-std::optional<TerraWeather> terraWeather(Server *server, const v3f &pos);
+std::optional<TerraWeather> terraWeather(engine::World &world, const v3f &pos);
 
 // The weather on the world (server/weather.cpp): each player told what they stand in,
 // and snow, ice and thaw on the open ground round them.
@@ -378,7 +382,7 @@ std::optional<s16> terraLakeRise(Server *server, v3s16 block);
 // the ground beside it; back under them, a flood there goes down
 void terraFlood(Server *server, v3s16 node, double surge);
 // mm/h of rain on open water at `node` and of its evaporation, from the weather there
-std::pair<double, double> terraLakeWeather(Server *server, v3s16 node);
+std::pair<double, double> terraLakeWeather(engine::World &world, v3s16 node);
 // The level a dammed lake stands at when its river in and rain on it balance
 // what evaporates off it (5e): its spill if they never do (it fills and spills)
 double terraLakeBalance(const ServerTerra::Lake &lake);

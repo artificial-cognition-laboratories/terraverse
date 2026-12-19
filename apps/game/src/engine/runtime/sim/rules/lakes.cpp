@@ -94,7 +94,7 @@ static rivers::Basin::Top mapTop(Server *server, s32 level0)
 			made.clear();
 		auto it = made.find(column(x, z));
 		if (it == made.end())
-			it = made.emplace(column(x, z), terraGeneratedTop(server, x, z)).first;
+			it = made.emplace(column(x, z), terraGeneratedTop(server->world(), x, z)).first;
 		return it->second;
 	};
 }
@@ -398,7 +398,7 @@ static void route(Server *server, ServerTerra &t, Lake &lake, std::vector<Lake> 
 			taken.insert(column(at[0], at[1]));
 			if (joinsWater(server, at[0], at[1], at[2])) {
 				// a river, the sea: its water's theirs now (a river's channel carries it on)
-				const std::pair<s32, s32> run = terraRiverRun(server, v3s16(at[0], at[2] - 1, at[1]));
+				const std::pair<s32, s32> run = terraRiverRun(server->world(), v3s16(at[0], at[2] - 1, at[1]));
 				st.joins_cell = run.first;
 				st.joins_along = run.second;
 				break;
@@ -542,7 +542,7 @@ void terraStepLakes(Server *server, float dtime)
 			const double target = std::max<double>(lake.level0, lake.target);
 			if ((s32)std::ceil(target) + 1 > lake.basin->spill())
 				refind(server, lake); // higher than it was spread for
-			lake.inflow = terraRiverDischarge(server, lake.seed);
+			lake.inflow = terraRiverDischarge(server->world(), lake.seed);
 			if (lake.level < target)
 				lake.level = std::min(target, lake.level + FLOOD_RISE * dtime);
 			else
@@ -551,11 +551,11 @@ void terraStepLakes(Server *server, float dtime)
 			continue;
 		}
 		const rivers::Basin &b = *lake.basin;
-		lake.inflow = terraRiverDischarge(server, lake.seed) + lake.fed;
+		lake.inflow = terraRiverDischarge(server->world(), lake.seed) + lake.fed;
 		// the rain on it and what the air takes off it, the weather's there (each rivers step)
 		if (lake.weather_step != t.rivers->step) {
 			lake.weather_step = t.rivers->step;
-			const std::pair<double, double> w = terraLakeWeather(server, lake.seed);
+			const std::pair<double, double> w = terraLakeWeather(server->world(), lake.seed);
 			lake.rain = w.first;
 			lake.evaporation = w.second;
 		}

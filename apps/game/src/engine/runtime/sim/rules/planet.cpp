@@ -235,7 +235,7 @@ std::optional<s16> terraStand(Server *server, int body, s16 x, s16 z)
 	const planet::Atlas *atlas = server->atlas();
 	if (!atlas || !atlas->place({ x, 0, z }) || atlas->bodyAt({ x, 0, z }) != body)
 		return std::nullopt;
-	const TerraSurface s = terraSurface(server, v3s16(x, 0, z));
+	const TerraSurface s = terraSurface(server->world(), v3s16(x, 0, z));
 	return (s16)(std::max(s.ground, s.water.value_or(s.ground)) + 1);
 }
 

@@ -57,7 +57,7 @@ std::optional<fluid::Sample> weatherAt(Server *server, v3s16 pos)
 	const s64 key = ((s64)(pos.X >> 4) << 32) | (u32)(pos.Z >> 4);
 	auto it = t.weather_cache.find(key);
 	if (it == t.weather_cache.end()) {
-		const std::optional<TerraWeather> w = terraWeather(server, intToFloat(pos, 1));
+		const std::optional<TerraWeather> w = terraWeather(server->world(), intToFloat(pos, 1));
 		// (none yet: it settles as the world opens; nor on seam) not cached, asked again
 		if (!w)
 			return std::nullopt;
@@ -210,7 +210,7 @@ void terraStepWeather(Server *server, float dtime)
 		std::optional<TerraWeather> w;
 		// above the air, in space, there's no weather; none on seam, or while it settles
 		if (pos.Y - sea < terragen::SPACE_BOUNDARY)
-			w = terraWeather(server, pos);
+			w = terraWeather(server->world(), pos);
 		Json::Value v; // null: no weather to show
 		if (w) {
 			const fluid::Sample &s = w->sample;

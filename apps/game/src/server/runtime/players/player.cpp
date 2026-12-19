@@ -155,7 +155,7 @@ void mapAt(Server *server, RemotePlayer *player, PlayerSAO *sao, ServerTerra::Ma
 {
 	const v3f pos = sao->getBasePosition() / BS;
 	// in seam there's no column to place them by: as they were till they're out of it
-	const std::optional<TerraPlace> d = terraPlace(server, pos);
+	const std::optional<TerraPlace> d = terraPlace(server->world(), pos);
 	if (!d)
 		return;
 	if (server->atlas()) {
@@ -262,7 +262,7 @@ void terraJoinPlayer(Server *server, PlayerSAO *sao)
 	if (!rules.exists("tf_wiki") || rules.getBool("tf_wiki"))
 		server->setUi(player, "wiki", "true");
 
-	std::optional<TerraWorldFacts> facts = terraWorldFacts(server);
+	std::optional<TerraWorldFacts> facts = terraWorldFacts(server->world());
 	if (!facts)
 		return;
 	ServerTerra::MapState &state = server->terra().maps[player->getName()];
@@ -281,7 +281,7 @@ void terraStepPlayers(Server *server, float dtime)
 	const bool look = t.maps_timer <= 0;
 	if (look)
 		t.maps_timer = MAP_PERIOD;
-	const std::optional<TerraWorldFacts> facts = look ? terraWorldFacts(server) : std::nullopt;
+	const std::optional<TerraWorldFacts> facts = look ? terraWorldFacts(server->world()) : std::nullopt;
 	std::unordered_set<std::string> here;
 	for (RemotePlayer *player : server->getEnv().getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();

@@ -68,7 +68,7 @@ bool Spouts::loose(const std::string &item, v3f from, v3f dir)
 
 void Spouts::launch(const Spout &spout, v3f from, v3f dir)
 {
-	const matter::Matter &table = serverMatter(o.server).table;
+	const matter::Matter &table = serverMatter(o.server->world()).table;
 	const std::optional<std::vector<Part>> parts = made(table, spout.matter);
 	FATAL_ERROR_IF(!parts, "arms: a spout pours matter Arms::boot should have refused");
 	// a drop is its litres as a ball of the liquid: each part takes its share of the mass, and its room by its density
@@ -122,7 +122,7 @@ void Spouts::step(float dtime)
 	}
 	if (m_drops.empty())
 		return;
-	ServerMatter &matter = serverMatterStarted(o.server);
+	ServerMatter &matter = serverMatterStarted(o.server->world());
 	for (size_t i = 0; i < m_drops.size();) {
 		Drop &d = m_drops[i];
 		std::optional<Landing> landed;
@@ -165,7 +165,7 @@ std::optional<std::vector<Spouts::Part>> Spouts::made(const matter::Matter &tabl
 
 void Spouts::struck(v3s16 on, const Drop &d)
 {
-	sandbox::WorldMatter &world = *serverMatterStarted(o.server).world;
+	sandbox::WorldMatter &world = *serverMatterStarted(o.server->world()).world;
 	const sandbox::Pos at{ on.X, on.Y, on.Z };
 	const double was = world.temperature(at);
 	if (d.kelvin > was) {
@@ -173,7 +173,7 @@ void Spouts::struck(v3s16 on, const Drop &d)
 		return;
 	}
 	// cooler: the heat it takes warming to what it struck, and boiling off it if that's past its boiling point
-	const auto &all = serverMatter(o.server).table.substances();
+	const auto &all = serverMatter(o.server->world()).table.substances();
 	double joules = 0;
 	for (const auto &[substance, moles] : d.moles) {
 		const matter::Substance &s = all[substance];

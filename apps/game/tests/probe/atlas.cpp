@@ -324,7 +324,7 @@ void atlasLand(Context &c)
 		for (const Box &b : boxes)
 			c.emerge(b.min, b.max, [&c, b, later, totals, pending, SEAM] {
 				const NodeDefManager *ndef = c.server()->ndef();
-				const std::vector<std::optional<content_t>> land = terraLand(c.server(), b.min, b.max);
+				const std::vector<std::optional<content_t>> land = terraLand(c.server()->world(), b.min, b.max);
 				const s64 sx = b.max.X - b.min.X + 1, sy = b.max.Y - b.min.Y + 1;
 				long n = 0;
 				for (s16 z = b.min.Z; z <= b.max.Z; z++)

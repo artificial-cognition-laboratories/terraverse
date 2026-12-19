@@ -52,7 +52,7 @@ void Blasts::one(const Pending &b, std::deque<Pending> &next)
 		w->motion().blast(b.at, (float)blast::impulse(1, kg) * packed(b.at));
 	players(b.at, kg);
 	charges(b.at, kg, next);
-	ServerMatter &matter = serverMatter(o.server);
+	ServerMatter &matter = serverMatter(o.server->world());
 	if (matter.world) {
 		const v3s16 p = floatToInt(b.at * BS, BS);
 		matter.world->warm(sandbox::Pos{ p.X, p.Y, p.Z }, b.joules * HEAT);

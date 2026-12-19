@@ -170,7 +170,7 @@ void armsProbe(Context &c)
 			check(arms->spouts.flying() == 120, format("120 drops in the air (%zu)", arms->spouts.flying()));
 			// hot as it lands (a second on: each has), and a thin splash of it cooling on cold stone after
 			const auto hottest = [&c](v3s16 pad) {
-				ServerMatter &m = serverMatterStarted(c.server());
+				ServerMatter &m = serverMatterStarted(c.server()->world());
 				double out = 0;
 				for (s16 x = -4; x <= 4; x++)
 					for (s16 y = 0; y <= 2; y++)
@@ -184,7 +184,7 @@ void armsProbe(Context &c)
 			});
 			c.after(4, [&c, check, r, arms, wet, hot, wood] {
 				check(arms->spouts.flying() == 0, format("each has landed (%zu still flying)", arms->spouts.flying()));
-				ServerMatter &m = serverMatterStarted(c.server());
+				ServerMatter &m = serverMatterStarted(c.server()->world());
 				const auto &all = m.table.substances();
 				const auto index = [&](const std::string &id) {
 					return size_t(std::find_if(all.begin(), all.end(), [&](const matter::Substance &s) { return s.id == id; }) - all.begin());
@@ -216,7 +216,7 @@ void armsProbe(Context &c)
 								for (int k = 0; k < 150; k++) // ten seconds of it
 									arms->spouts.loose("arms:water_gun", centre(wood + v3s16(x, y + 3, z)), v3f(0, -1, 0));
 				c.after(6, [&c, check, r, wood] {
-					ServerMatter &m = serverMatterStarted(c.server());
+					ServerMatter &m = serverMatterStarted(c.server()->world());
 					int burning = 0;
 					for (s16 x = -4; x <= 4; x++)
 						for (s16 y = 0; y <= 2; y++)

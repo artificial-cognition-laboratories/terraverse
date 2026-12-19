@@ -24,6 +24,7 @@
 #include <variant>
 
 class Server;
+namespace engine { struct World; }
 
 namespace game_test {
 
@@ -69,8 +70,10 @@ public:
 	std::string node(v3s16 p);
 	void set(v3s16 p, const std::string &name, u8 param2 = 0);
 
-	// The world folder, and the server itself, for what the verbs above don't reach yet.
+	// The world folder; the world itself (src/engine/engine.h), and the server, for what the verbs above
+	// don't reach yet.
 	const std::string &folder() const;
+	engine::World &world();
 	Server &server();
 
 private:

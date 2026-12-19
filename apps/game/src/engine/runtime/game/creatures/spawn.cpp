@@ -70,8 +70,8 @@ void Spawner::step(float dt)
 		std::string biome;
 		int surface = 0;
 		try {
-			biome = terraClimate(server, intToFloat(stand, 1)).biome; // (in nodes)
-			surface = terraSurface(server, v3s16(stand.X, 0, stand.Z)).ground;
+			biome = terraClimate(server->world(), intToFloat(stand, 1)).biome; // (in nodes)
+			surface = terraSurface(server->world(), v3s16(stand.X, 0, stand.Z)).ground;
 		} catch (const BaseException &) {
 			continue; // (a seam: no place on a planet, so nothing lives there)
 		}

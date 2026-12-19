@@ -216,7 +216,7 @@ void matterBlocks(Server *server)
 	// the form its matter takes in that state, after the world's own blocks (lava still
 	// cools into basalt). The catalogue shows each as it is at room temperature; the rest
 	// exist for the physics.
-	const matter::Matter &table = serverMatter(server).table;
+	const matter::Matter &table = serverMatter(server->world()).table;
 	const auto groups = [](bool shown) {
 		Json::Value g;
 		g["cracky"] = 3;

@@ -55,7 +55,7 @@ TEST_CASE("an ember lights the tinder in a fire pit, and it burns")
 	game.load(pit - v3s16(3, 2, 3), pit + v3s16(3, 6, 3));
 	buildFirePit(game, pit);
 
-	ServerMatter &matter = serverMatterStarted(&game.server());
+	ServerMatter &matter = serverMatterStarted(game.world());
 	const v3s16 tinder = pit + v3s16(0, 1, 0);
 	matter.world->heat(pos(tinder), 750); // an ember
 
@@ -81,7 +81,7 @@ TEST_CASE("peat is mostly quartz, and heated, its organic part burns")
 	game.load(at, at);
 	game.set(at, "core:soil", peat());
 
-	ServerMatter &matter = serverMatterStarted(&game.server());
+	ServerMatter &matter = serverMatterStarted(game.world());
 	const auto before = matter.world->inspect(pos(at));
 	REQUIRE(before);
 	REQUIRE(before->main >= 0);
@@ -106,10 +106,10 @@ TEST_CASE("what's awake in the matter is saved beside the world")
 	game.load(at, at);
 	game.set(at, "core:log");
 
-	ServerMatter &matter = serverMatterStarted(&game.server());
+	ServerMatter &matter = serverMatterStarted(game.world());
 	matter.world->heat(pos(at), 600);
 	matter.world->step(1);
-	serverMatterSave(&game.server());
+	serverMatterSave(game.world());
 
 	CHECK(fs::PathExists(game.folder() + DIR_DELIM "matter.bin"));
 }

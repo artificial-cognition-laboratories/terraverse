@@ -57,7 +57,7 @@ namespace {
 
 void block(Server *server, const sidecar::Content::Block &b)
 {
-	const matter::Matter &table = serverMatter(server).table;
+	const matter::Matter &table = serverMatter(server->world()).table;
 	const matter::Substance *substance = nullptr;
 	for (const matter::Substance &s : table.substances())
 		if (s.id == b.matter)
@@ -216,7 +216,7 @@ parts::Part part(Server *server, const sidecar::Content::Item &i)
 	out.seat = i.part->seat;
 	out.propeller = i.part->propeller;
 	out.jet = i.part->jet;
-	const auto &all = serverMatter(server).table.substances();
+	const auto &all = serverMatter(server->world()).table.substances();
 	for (const std::string &id : i.part->matter) {
 		const auto s = std::find_if(all.begin(), all.end(), [&](const matter::Substance &s) { return s.id == id; });
 		if (s == all.end())

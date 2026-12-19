@@ -83,7 +83,7 @@ std::optional<Body> nearest(Server *server, v3f at, float within, u16 caster, co
 
 void temper(Server *server, const Area &area, float kelvin)
 {
-	ServerMatter &matter = serverMatterStarted(server);
+	ServerMatter &matter = serverMatterStarted(server->world());
 	const auto map = [server](v3s16 p) { return server->getEnv().getMap().getNode(p); };
 	const auto solid = [](const auto &map, v3s16 p) { const MapNode n = map(p); return n.getContent() != CONTENT_AIR && n.getContent() != CONTENT_IGNORE; };
 	const auto open = [&](const auto &map, v3s16 p) {

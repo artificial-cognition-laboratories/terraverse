@@ -6,6 +6,7 @@
 #include "library/platform/error/error.h"
 #include "src/engine/runtime/sim/machines/workshop/errors.gen.h"
 #include "src/server/server.h"
+#include "src/server/runtime/matter/show.h"
 #include "src/server/platform/network/natural_sends.h" // Terraverse
 #include "src/engine/runtime/game/interact/interact.h"
 #include "src/engine/runtime/game/pick/pick.h"
@@ -378,7 +379,7 @@ void Server::handleCommand_ClientReady(NetworkPacket* pkt)
 	// planet where they are (sprint 119: was tf_planet's)
 	terraOffSeam(this, playersao, "joined");
 	terraJoinPlayer(this, playersao); // what they're given (sprint 119: was tf_player's)
-	terraMatterJoin(this, playersao); // what they've seen react (was tf_matter's)
+	m_matter_show->join(playersao); // what they've seen react (was tf_matter's)
 	// one who left dead is still dead: they're shown it, and respawn when they choose
 	if (playersao->isDead())
 		SendDeathscreen(peer_id);
@@ -1118,7 +1119,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		// Terraverse: liquids and heaps beside it run into the hole, and the loose ground
 		// round it keeps its shape (sprint 85; sprint 119: were tf_matter's and tf_world's)
 		if (is_valid_dig && m_world.env->getMap().getNode(p_under).getContent() != n.getContent()) {
-			terraMatterDisturb(this, p_under);
+			terraMatterDisturb(m_world, p_under);
 			groundChanged(p_under, n);
 		}
 
@@ -1168,7 +1169,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 			for (const auto &[p, was] : { std::pair{ pointed.node_undersurface, under }, std::pair{ pointed.node_abovesurface, above } }) {
 				if (m_world.env->getMap().getNode(p).getContent() == was.getContent())
 					continue;
-				terraMatterDisturb(this, p);
+				terraMatterDisturb(m_world, p);
 				groundChanged(p, was);
 			}
 		}

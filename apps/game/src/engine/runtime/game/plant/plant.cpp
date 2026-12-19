@@ -33,7 +33,7 @@ std::string grow(Server *server, v3s16 foot, const std::string &species)
 	const std::optional<int> body = atlas.bodyAt({ foot.X, 0, foot.Z });
 	if (!body || !atlas.place({ foot.X, 0, foot.Z }))
 		throw std::invalid_argument("nothing grows on a seam");
-	const far::Generator &land = terraBodyLand(server, *body);
+	const far::Generator &land = terraBodyLand(server->world(), *body);
 	const flora::Forest &forest = forests.of(land.seed());
 	const flora::Lineage &l = forest.all().at((size_t)lineage);
 	if (flora::preset::rows()[(size_t)l.preset].preset.group == std::string("Grasses"))

@@ -38,6 +38,7 @@ namespace modapi { class ModApi; }
 
 class BanManager;
 class CommandBook;
+class MatterShow; // Terraverse
 namespace online { class Gate; }
 class Access;
 namespace far { struct Horizon; } // Terraverse
@@ -443,6 +444,8 @@ public:
 
 	// Terraverse: what core.terra keeps for this server.
 	ServerTerra &terra() { return *m_world.terra; }
+	// Terraverse: the world it runs (src/engine/engine.h)
+	engine::World &world() { return m_world; }
 	// Terraverse: run this TypeScript server folder's mods (sprint 119). Before start().
 	void setServerFolder(const std::string &folder) { m_server_folder = folder; }
 	// Terraverse: which mods a world given no server folder runs: the game's own (the official mods), or
@@ -896,6 +899,7 @@ private:
 	std::unique_ptr<sidecar::Sidecar> m_sidecar;
 	// every command typed after `/`: the engine's and its mods'
 	std::unique_ptr<CommandBook> m_commands;
+	std::unique_ptr<MatterShow> m_matter_show; // Terraverse: the world's matter shown to its players (runtime/matter/show.h)
 	std::mutex m_shore_mutex;
 	std::vector<v3s16> m_shore; // Terraverse: queueShore's, till the next step
 	double m_sidecar_now = 0; // game time, as mods see it

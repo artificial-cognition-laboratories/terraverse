@@ -59,6 +59,15 @@ Slice 1 (2026-12-19): `engine/engine.h`, `World` owning the parts we wrote (atla
 field, terra, materials, machines, piles, matter), filled in by `Server::init`; `Server` holds one.
 Slice 2: the world's lock, its definitions (items, nodes, crafts), emerge and the environment, the order
 of its members the order they're torn down in. The environment and definitions owned (were raw pointers).
+Slice 3, matter, the pattern: `World::Opts` has its `folder` and `share`; terra's query layer (`terra.cpp`, all
+but `terraSendRivers`), `river_surface` and matter take `engine::World&`, reading no globals; matter's showing
+(what each player saw react, particles) is the server's, `server/runtime/matter/show.h`, and the engine's step
+says whether it stepped. A caller not yet converted passes `server->world()`. Crossings 139 → 137.
+
+The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
+definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as
+people (UI, particles, chat, sending) moves to the server's side, which calls the engine; its globals go to
+`World::Opts` or its own `Opts`. `bun check:boundaries` says what it took away.
 
 The keystone. `engine/engine.h`, the door: `World` built from `Opts` (its folder, its content, its
 `WorldSettings`, its threads), owning what `Server` owns of the world today (the map and environment,

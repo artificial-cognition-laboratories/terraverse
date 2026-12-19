@@ -117,7 +117,7 @@ void terraStepSkies(Server *server, float dtime)
 		if (!look && last != t.skies.end())
 			continue; // someone new is told at once; the rest every PERIOD
 		const v3f pos = sao->getBasePosition() / BS;
-		const std::optional<TerraSun> sun = terraSun(server, pos);
+		const std::optional<TerraSun> sun = terraSun(server->world(), pos);
 		if (!sun)
 			continue; // on seam, before they're placed: the next look
 		const double altitude = pos.Y - params->water_level;

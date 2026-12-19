@@ -6,7 +6,7 @@
 #include "library/platform/base/irr_v3d.h"
 #include <optional>
 
-class Server;
+namespace engine { struct World; }
 
 /*
 	A river's surface on the server (sprint 122, R2): its held water's top node
@@ -16,4 +16,4 @@ class Server;
 */
 // How full a node's held water is, sixteenths over its floor: under its
 // river's top node, 16; its top node, at the surface. Nothing: not held water.
-std::optional<int> terraHeldSurface(Server *server, v3s16 node);
+std::optional<int> terraHeldSurface(engine::World &world, v3s16 node);

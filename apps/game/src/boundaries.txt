@@ -119,9 +119,7 @@ src/engine/runtime/sim/edge/edge.cpp -> src/server/server.h
 src/engine/runtime/sim/machines/workshop/motion.cpp -> src/server/server.h
 src/engine/runtime/sim/rules/gravity.cpp -> src/server/server.h
 src/engine/runtime/sim/rules/lakes.cpp -> src/server/server.h
-src/engine/runtime/sim/rules/matter.cpp -> src/server/server.h
 src/engine/runtime/sim/rules/planet.cpp -> src/server/server.h
-src/engine/runtime/sim/rules/river_surface.cpp -> src/server/server.h
 src/engine/runtime/sim/rules/sky.cpp -> src/server/server.h
 src/engine/runtime/sim/rules/weather.cpp -> src/server/server.h
 src/engine/runtime/state/objects/collision.cpp -> src/client/world/objects/localplayer.h

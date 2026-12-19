@@ -230,7 +230,7 @@ void atlasSeams(Context &c)
 		*again = [&c, courses, WATER, self = std::weak_ptr(again)](int left) {
 			for (const Course &k : *courses) {
 				c.set(k.spring, WATER);
-				terraMatterDisturb(c.server(), k.spring); // as a player's placing does: water moves only once woken
+				terraMatterDisturb(c.server()->world(), k.spring); // as a player's placing does: water moves only once woken
 			}
 			if (const auto next = self.lock(); next && left > 0)
 				c.after(0.5f, [next, left] { (*next)(left - 1); });

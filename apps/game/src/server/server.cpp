@@ -97,6 +97,7 @@
 #include "src/engine/runtime/state/terra.h"
 #include "src/server/runtime/players/mode.h" // Terraverse
 #include "src/engine/runtime/sim/rules/matter.h" // Terraverse
+#include "src/server/runtime/matter/show.h" // Terraverse
 #include <iostream>
 #include <queue>
 #include <algorithm>
@@ -322,7 +323,9 @@ Server::Server(
 	m_clients(m_con),
 	m_admin_chat(iface),
 	m_shutdown_errmsg(shutdown_errmsg),
-	m_commands(std::make_unique<CommandBook>(CommandBook::Opts{ /* server */ *this }))
+	m_world({ .folder = path_world, .share = porting::path_share }),
+	m_commands(std::make_unique<CommandBook>(CommandBook::Opts{ /* server */ *this })),
+	m_matter_show(std::make_unique<MatterShow>(MatterShow::Opts{ .server = *this }))
 {
 	if (m_path_world.empty())
 		throw ServerError("Supplied empty world path");
@@ -448,7 +451,7 @@ Server::~Server()
 		}
 		// Terraverse: what's awake in the world's matter (sprint 119: was tf_matter's on_shutdown)
 		try {
-			serverMatterSave(this);
+			serverMatterSave(m_world);
 		} catch (const BaseException &e) {
 			errorstream << e.what() << std::endl;
 		}
@@ -654,9 +657,9 @@ void Server::init()
 	}
 	// what every block's made of, into the world's matter and machines
 	stages.next("Server: matter");
-	terraRegisterMatter(this);
+	terraRegisterMatter(m_world);
 	// and so what each sounds like, sent with the definitions (sprint 163)
-	sounds::derive(*m_world.nodes.get(), serverMatter(this).table);
+	sounds::derive(*m_world.nodes.get(), serverMatter(m_world).table);
 
 	// Read Textures and calculate sha1 sums
 	stages.next("Server: media");
@@ -981,7 +984,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		if (m_world.terra->arms) { TF_ZONE("Server: arms"); m_world.terra->arms->guns.step(); m_world.terra->arms->spouts.step(dtime); } // reloads done, ammunition shown (sprint 154); drops flying (189)
 		if (m_world.terra->magic) { TF_ZONE("Server: magic"); m_world.terra->magic->step(dtime); } // bolts flying (sprint 184)
 		if (m_world.terra->auras) { TF_ZONE("Server: auras"); m_world.terra->auras->step(); } // what's held, worn (sprint 184)
-		{ TF_ZONE("Server: matter"); terraStepMatter(this, dtime); }
+		{ TF_ZONE("Server: matter"); m_matter_show->step(dtime, terraStepMatter(m_world, dtime)); }
 		// Terraverse: the shore's smoothed ground holds water as a fill (sprint 81; sprint
 		// 119: was tf_world's on_generated)
 		{
@@ -990,7 +993,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 				MutexAutoLock lock(m_shore_mutex);
 				shore.swap(m_shore);
 			}
-			terraFillShore(this, shore);
+			terraFillShore(m_world, shore);
 		}
 
 		// Terraverse: the rivers round each player, as the weather fills them (sprint 115)
@@ -4847,17 +4850,7 @@ void Server::setUi(RemotePlayer *player, const std::string &key, const std::stri
 
 std::optional<far::Horizon> Server::horizon()
 {
-	const MapgenParams *params = m_world.emerge->mgparams;
-	if (params->mgtype != MAPGEN_TERRA)
-		return std::nullopt;
-	far::Horizon h;
-	h.code = static_cast<const MapgenTerraParams *>(params)->code;
-	h.water_level = params->water_level;
-	h.content.blocks = terraBlocks(m_world.emerge->getBiomeManager(), m_world.nodes.get());
-	if (!m_world.nodes.get()->getId("core:plant_leaf", h.content.leaf))
-		throw BaseException("the game has no core:plant_leaf (a far forest's canopy is made of it)");
-	h.species = terra().forests->species();
-	return h;
+	return terraHorizon(m_world);
 }
 
 std::unordered_map<std::string, std::string> Server::mediaPaths() const

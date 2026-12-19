@@ -16,7 +16,9 @@
 
 namespace engine {
 
-World::World() :
+World::World(Opts o) :
+	folder(std::move(o.folder)),
+	share(std::move(o.share)),
 	items(createItemDefManager()),
 	nodes(createNodeDefManager()),
 	crafts(createCraftDefManager()),

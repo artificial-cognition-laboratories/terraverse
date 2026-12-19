@@ -9,7 +9,8 @@
 #include "src/engine/build/define/content/nodedef.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/engine/platform/system/porting.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/build/keep/emerge.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "library/universe/form/shape/shape.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
@@ -26,13 +27,14 @@
 #include <cstdio>
 #include <fstream>
 #include <sstream>
+#include <unordered_set>
 
 using namespace sandbox;
 
 /*
-	The server's world matter: made at the first registration, loaded from
+	The world's matter: made at the first registration, loaded from
 	disk at its first use (once every kind is registered), and from then on
-	closed to new kinds. Kept by its server (Server::matterSlot), on the server thread.
+	closed to new kinds. Kept by its world (engine::World::matter), on the thread that steps it.
 */
 
 int64_t matterCube(Pos p)
@@ -100,18 +102,18 @@ static uint16_t faceAt(Map &map, const NodeDefManager *ndef, v3s16 p, int side)
 	return mask;
 }
 
-ServerMatter &serverMatter(Server *server)
+ServerMatter &serverMatter(engine::World &world)
 {
-	std::unique_ptr<ServerMatter> &slot = server->matterSlot();
+	std::unique_ptr<ServerMatter> &slot = world.matter;
 	if (slot)
 		return *slot;
 	auto m = std::make_unique<ServerMatter>(ServerMatter{
-		matter::Matter::load(porting::path_share + DIR_DELIM "matter"), nullptr, server,
-		server->getWorldPath() + DIR_DELIM "matter.bin", {}, {}, {}, {} });
+		matter::Matter::load(world.share + DIR_DELIM "matter"), nullptr, &world,
+		world.folder + DIR_DELIM "matter.bin", {}, {}, {}, {} });
 	ServerMatter *sm = m.get();
 	WorldMatter::Ground ground{
 		[sm](Pos p) {
-			MapNode n = sm->server->getEnv().getMap().getNode(v3s16(p.x, p.y, p.z));
+			MapNode n = (*sm->owner->env).getMap().getNode(v3s16(p.x, p.y, p.z));
 			content_t c = n.getContent();
 			if (c >= sm->kind_of.size() || sm->kind_of[c] < 0)
 				return -1; // unloaded (ignore) and unregistered: sealed
@@ -120,26 +122,26 @@ ServerMatter &serverMatter(Server *server)
 		},
 		[sm](Pos p, int32_t kind, double level) {
 			const auto &[c, param2] = sm->node_of.at(kind);
-			const ContentFeatures &f = sm->server->ndef()->get(c);
+			const ContentFeatures &f = sm->owner->nodes.get()->get(c);
 			// a levelled block keeps how full it is in param2, in sixty-fourths (sprint 80)
 			u8 p2 = param2;
 			if (f.param_type_2 == CPT2_LEVELED)
 				p2 = (u8)std::clamp<int>((int)std::lround(level * 64), 1, 64);
-			sm->server->getEnv().swapNode(v3s16(p.x, p.y, p.z), MapNode(c, 0, p2));
+			(*sm->owner->env).swapNode(v3s16(p.x, p.y, p.z), MapNode(c, 0, p2));
 		},
 		[sm](Pos p) {
 			auto it = sm->ambient.find(matterCube(p));
 			return it != sm->ambient.end() ? it->second : 288.15; // a temperate default until the weather says
 		},
 		[sm](Pos p) {
-			MapNode n = sm->server->getEnv().getMap().getNode(v3s16(p.x, p.y, p.z));
-			const ContentFeatures &f = sm->server->ndef()->get(n);
-			return f.param_type_2 == CPT2_LEVELED ? n.getLevel(sm->server->ndef()) / 64.0 : 1.0;
+			MapNode n = (*sm->owner->env).getMap().getNode(v3s16(p.x, p.y, p.z));
+			const ContentFeatures &f = sm->owner->nodes.get()->get(n);
+			return f.param_type_2 == CPT2_LEVELED ? n.getLevel(sm->owner->nodes.get()) / 64.0 : 1.0;
 		},
-		[sm](Pos p) { return matterRoomAt(sm->server->getEnv().getMap(), sm->server->ndef(), v3s16(p.x, p.y, p.z)); },
-		[sm](Pos p, int side) { return faceAt(sm->server->getEnv().getMap(), sm->server->ndef(), v3s16(p.x, p.y, p.z), side); },
+		[sm](Pos p) { return matterRoomAt((*sm->owner->env).getMap(), sm->owner->nodes.get(), v3s16(p.x, p.y, p.z)); },
+		[sm](Pos p, int side) { return faceAt((*sm->owner->env).getMap(), sm->owner->nodes.get(), v3s16(p.x, p.y, p.z), side); },
 		[sm](Pos p) {
-			const fill::Fill *f = sm->server->getEnv().getMap().getFill(v3s16(p.x, p.y, p.z));
+			const fill::Fill *f = (*sm->owner->env).getMap().getFill(v3s16(p.x, p.y, p.z));
 			sandbox::Liquid l;
 			if (f) {
 				// a fill names a substance the table may no longer have: then it's none
@@ -162,7 +164,7 @@ ServerMatter &serverMatter(Server *server)
 				f.g = (colour >> 8) & 0xFF;
 				f.b = colour & 0xFF;
 			}
-			sm->server->getEnv().getMap().setFill(v3s16(p.x, p.y, p.z), f);
+			(*sm->owner->env).getMap().setFill(v3s16(p.x, p.y, p.z), f);
 		},
 	};
 	// how wet the ground is, as the weather says (sprint 111); dry where it hasn't
@@ -174,18 +176,18 @@ ServerMatter &serverMatter(Server *server)
 	// held at its surface (sprint 122), never emptied: a held block gone empty would go from the map
 	// for good, and low water through the whole channel is R6's
 	ground.held = [sm](Pos p) -> std::optional<double> {
-		const std::optional<int> surface = terraHeldSurface(sm->server, v3s16(p.x, p.y, p.z));
+		const std::optional<int> surface = terraHeldSurface(*sm->owner, v3s16(p.x, p.y, p.z));
 		return surface ? std::optional<double>(std::max(1, *surface) / 16.0) : std::nullopt;
 	};
 	// each body's own air, from its card (sprint 96): a fire on the Moon starves
 	ground.carve = [sm](Pos p, int cells, unsigned exposed, bool melting) {
-		Map &map = sm->server->getEnv().getMap();
+		Map &map = (*sm->owner->env).getMap();
 		map.setShape(v3s16(p.x, p.y, p.z), shape::melted(map.getShape(v3s16(p.x, p.y, p.z)), cells, exposed, melting));
 	};
 	std::vector<WorldMatter::Air> airs;
-	const planet::Atlas *atlas = sm->server->atlas();
+	const planet::Atlas *atlas = (sm->owner->atlas ? &*sm->owner->atlas : nullptr);
 	if (atlas) {
-		for (const terragen::BodyWorld &b : sm->server->bodyWorlds())
+		for (const terragen::BodyWorld &b : sm->owner->bodies)
 			airs.push_back({ b.surroundings.pressure, b.surroundings.gravity, b.surroundings.gases });
 		ground.air = [atlas](Pos p) {
 			const std::optional<int> body = atlas->bodyAt({ p.x, p.y, p.z });
@@ -200,9 +202,9 @@ ServerMatter &serverMatter(Server *server)
 }
 
 // The world matter once every kind is in: loads what was awake when the server last stopped.
-ServerMatter &serverMatterStarted(Server *server)
+ServerMatter &serverMatterStarted(engine::World &world)
 {
-	ServerMatter &m = serverMatter(server);
+	ServerMatter &m = serverMatter(world);
 	if (m.started)
 		return m;
 	m.started = true;
@@ -216,23 +218,23 @@ ServerMatter &serverMatterStarted(Server *server)
 }
 
 
-ServerMatter *serverMatterIfMade(Server *server)
+ServerMatter *serverMatterIfMade(engine::World &world)
 {
-	return server->matterSlot().get();
+	return world.matter.get();
 }
 
-int32_t serverMatterBlock(Server *server, const std::string &node, const MatterBlock &b)
+int32_t serverMatterBlock(engine::World &world, const std::string &node, const MatterBlock &b)
 {
-	ServerMatter &m = serverMatter(server);
+	ServerMatter &m = serverMatter(world);
 	if (m.started)
 		throw matter::MatterError("the world's matter has started: " + node + " is too late to register");
 	if (b.matter.empty())
 		throw matter::MatterError(node + " needs a matter");
-	const content_t c = server->ndef()->getId(node);
+	const content_t c = world.nodes.get()->getId(node);
 	if (c == CONTENT_IGNORE)
 		throw matter::MatterError("no node called " + node);
 	// levelled: its definition keeps how full it is in param2
-	const bool leveled = server->ndef()->get(c).param_type_2 == CPT2_LEVELED;
+	const bool leveled = world.nodes.get()->get(c).param_type_2 == CPT2_LEVELED;
 	const WorldMatter::Spec spec{ node, b.matter, {}, b.share, b.state, b.form, b.flowing, b.vessel, leveled, b.loose };
 	const int32_t kind = m.world->kind(spec);
 	m.plain.push_back(spec);
@@ -246,12 +248,12 @@ int32_t serverMatterBlock(Server *server, const std::string &node, const MatterB
 	return kind;
 }
 
-int32_t serverMatterFamily(Server *server, const std::string &node, const MatterFamily &f)
+int32_t serverMatterFamily(engine::World &world, const std::string &node, const MatterFamily &f)
 {
-	ServerMatter &m = serverMatter(server);
+	ServerMatter &m = serverMatter(world);
 	if (m.started)
 		throw matter::MatterError("the world's matter has started: " + node + " is too late to register");
-	const content_t c = server->ndef()->getId(node);
+	const content_t c = world.nodes.get()->getId(node);
 	if (c == CONTENT_IGNORE)
 		throw matter::MatterError("no node called " + node);
 	const size_t count = f.points.size();
@@ -279,9 +281,9 @@ int32_t serverMatterFamily(Server *server, const std::string &node, const Matter
 	return first;
 }
 
-void serverMatterSave(Server *server)
+void serverMatterSave(engine::World &world)
 {
-	const ServerMatter *m = serverMatterIfMade(server);
+	const ServerMatter *m = serverMatterIfMade(world);
 	if (!m || !m->started)
 		return; // nothing has run: nothing to save
 	// safeWriteToFile, not std::rename: on Windows rename refuses to replace a file
@@ -308,35 +310,35 @@ const ByGroup BY_GROUP[] = {
 
 } // namespace
 
-void terraRegisterMatter(Server *server)
+void terraRegisterMatter(engine::World &world)
 {
-	const NodeDefManager *ndef = server->ndef();
-	ServerMatter &m = serverMatter(server);
-	serverMatterBlock(server, "air", MatterBlock{ "air", 1, matter::State::Solid, true });
+	const NodeDefManager *ndef = world.nodes.get();
+	ServerMatter &m = serverMatter(world);
+	serverMatterBlock(world, "air", MatterBlock{ "air", 1, matter::State::Solid, true });
 
 	// by name, so kinds (and which block is the form of what) come out the same every
 	// time; the world's own blocks first, so where two are the form of the same matter
 	// theirs wins (lava cools to basalt, not to a feldspar block)
-	std::vector<std::pair<std::string, content_t>> world, generated;
+	std::vector<std::pair<std::string, content_t>> own, generated;
 	for (content_t c = 0; c < ndef->size(); c++) {
 		const ContentFeatures &f = ndef->get(c);
 		if (f.name.empty() || f.name == "air" || (!f.matter && !f.family))
 			continue;
-		(f.matter_generated ? generated : world).push_back({ f.name, c });
+		(f.matter_generated ? generated : own).push_back({ f.name, c });
 	}
-	std::sort(world.begin(), world.end());
+	std::sort(own.begin(), own.end());
 	std::sort(generated.begin(), generated.end());
-	for (const auto *list : { &world, &generated }) {
+	for (const auto *list : { &own, &generated }) {
 		for (const auto &[name, c] : *list) {
 			const ContentFeatures &f = ndef->get(c);
 			try {
 				if (f.family) {
-					serverMatterFamily(server, name, *f.family);
+					serverMatterFamily(world, name, *f.family);
 				} else {
 					MatterBlock b = *f.matter;
 					// a liquid the engine runs, not the world's matter
 					b.flowing = f.liquid_type != LIQUID_NONE;
-					serverMatterBlock(server, name, b);
+					serverMatterBlock(world, name, b);
 				}
 			} catch (const std::runtime_error &e) {
 				throw BaseException("matter: " + name + ": " + e.what());
@@ -408,7 +410,7 @@ void terraRegisterMatter(Server *server)
 		if (mat.tension <= 0 && mat.role == workshop::Role::None)
 			unjudged.push_back(f.name);
 		try {
-			server->getMaterials().set(c, mat);
+			(*world.materials).set(c, mat);
 		} catch (const std::invalid_argument &e) {
 			throw BaseException("matter: " + f.name + ": " + e.what());
 		}
@@ -429,10 +431,10 @@ void terraRegisterMatter(Server *server)
 /*
 	Running it (sprint 119: was tf_matter's globalstep, in Lua). Each period:
 	the weather's temperature and wetness told to the 16-block cubes round each
-	player; the awake blocks stepped; whoever stands in heat burned; what each
-	player saw react recorded for the wiki; flames, smoke and sparks shown near
-	players, with a flame node's light where air burns; and every minute, what's
-	awake saved beside the world.
+	player; the awake blocks stepped; whoever stands in heat burned; a flame
+	node's light where air burns near someone; and every minute, what's awake
+	saved beside the world. Showing it to players (what each saw react, flames,
+	smoke and sparks) is the server's: server/runtime/matter/show.h.
 */
 
 namespace {
@@ -443,86 +445,55 @@ const float WEATHER = 5;     // s between telling it the weather
 const float SAVE = 60;       // s between saves
 const s16 REACH = 20;        // blocks round a player it's shown
 const double HOT = 330;      // K: hot enough to hurt
-const float SEEN = 16;       // blocks: close enough to have seen a reaction
 const char *const FLAME = "core:flame";
 
-// A particle spawner as Lua's legacy fields make one: positions and velocities in a box,
-// a lifetime and size range, a texture fading (alpha) and growing or shrinking (scale).
-ParticleSpawnerParameters spawner(u16 amount, v3f lo, v3f hi, v3f vlo, v3f vhi, float exp_lo, float exp_hi,
-		float size_lo, float size_hi, const std::string &texture, float alpha_from, float alpha_to,
-		float scale_from, float scale_to, u8 glow)
+// The bodies of the players in the world: matter is told the weather and shown round them, and burns them.
+std::vector<PlayerSAO *> here(engine::World &world)
 {
-	using namespace ParticleParamTypes;
-	ParticleSpawnerParameters p;
-	p.amount = amount;
-	p.time = SHOW;
-	p.pos = v3fRangeTween(v3fRange(lo * BS, hi * BS));
-	p.vel = v3fRangeTween(v3fRange(vlo * BS, vhi * BS));
-	p.exptime = f32RangeTween(f32Range(exp_lo, exp_hi));
-	p.size = f32RangeTween(f32Range(size_lo, size_hi));
-	p.texture.string = texture;
-	p.texture.alpha = f32Tween(alpha_from, alpha_to);
-	p.texture.scale = v2fTween(v2f(scale_from), v2f(scale_to));
-	p.glow = glow;
-	return p;
-}
-
-std::vector<std::string> seenBy(PlayerSAO *sao)
-{
-	std::vector<std::string> ids;
-	std::istringstream in(sao->getMeta().getString("tf_discovered"));
-	for (std::string id; std::getline(in, id, ',');)
-		if (!id.empty())
-			ids.push_back(id);
-	return ids;
-}
-
-void tellSeen(Server *server, PlayerSAO *sao, const std::vector<std::string> &ids)
-{
-	Json::Value v(Json::arrayValue);
-	for (const std::string &id : ids)
-		v.append(id);
-	Json::StreamWriterBuilder writer;
-	writer["indentation"] = "";
-	server->setUi(sao->getPlayer(), "discovered", Json::writeString(writer, v));
-}
-
-std::vector<std::pair<RemotePlayer *, PlayerSAO *>> here(Server *server)
-{
-	std::vector<std::pair<RemotePlayer *, PlayerSAO *>> out;
-	for (RemotePlayer *player : server->getEnv().getPlayers())
+	std::vector<PlayerSAO *> out;
+	for (RemotePlayer *player : world.env->getPlayers())
 		if (PlayerSAO *sao = player->getPlayerSAO(); sao && player->getPeerId() != PEER_ID_INEXISTENT)
-			out.push_back({ player, sao });
+			out.push_back(sao);
 	return out;
 }
 
 } // namespace
 
-void terraMatterDisturb(Server *server, v3s16 p)
+// Burning: air at a flame's heat, busy, and mostly open (runtime/sim/rules/matter.h).
+bool burns(const WorldMatter::Awake &a)
 {
-	serverMatterStarted(server).world->disturb({ p.X, p.Y, p.Z });
+	return a.activity > 50 && a.temperature > 700 && a.fill < 0.5;
 }
 
-void terraMatterJoin(Server *server, PlayerSAO *sao)
+namespace {
+
+
+
+
+
+} // namespace
+
+void terraMatterDisturb(engine::World &world, v3s16 p)
 {
-	tellSeen(server, sao, seenBy(sao));
+	serverMatterStarted(world).world->disturb({ p.X, p.Y, p.Z });
 }
 
-void terraStepMatter(Server *server, float dtime)
+
+bool terraStepMatter(engine::World &world, float dtime)
 {
-	ServerMatter &m = serverMatterStarted(server);
+	ServerMatter &m = serverMatterStarted(world);
 	ServerMatter::Clock &clock = m.clock;
 	clock.step += dtime;
 	clock.show += dtime;
 	clock.weather += dtime;
 	clock.save += dtime;
-	const auto players = here(server);
+	const auto bodies = here(world);
 
 	if (clock.weather >= WEATHER) {
 		clock.weather = 0;
-		for (const auto &[player, sao] : players) {
+		for (PlayerSAO *sao : bodies) {
 			const v3s16 p = floatToInt(sao->getBasePosition(), BS);
-			const std::optional<TerraWeather> w = terraWeather(server, intToFloat(p, 1));
+			const std::optional<TerraWeather> w = terraWeather(world, intToFloat(p, 1));
 			if (!w)
 				continue; // (no weather where terra didn't make the world, on seam, or yet)
 			for (s16 dx = -32; dx <= 32; dx += 16)
@@ -535,11 +506,13 @@ void terraStepMatter(Server *server, float dtime)
 		}
 	}
 
+	bool stepped = false;
 	if (clock.step >= STEP) {
 		m.world->step(clock.step);
 		clock.step = 0;
+		stepped = true;
 		// standing in heat burns: by the hotter of the blocks at the feet and the head
-		for (const auto &[player, sao] : players) {
+		for (PlayerSAO *sao : bodies) {
 			if (sao->getHP() == 0)
 				continue;
 			const v3s16 feet = floatToInt(sao->getBasePosition(), BS);
@@ -548,59 +521,22 @@ void terraStepMatter(Server *server, float dtime)
 			if (t > HOT)
 				sao->setHP((s32)sao->getHP() - (s32)std::ceil((t - HOT) / 60), PlayerHPChangeReason(PlayerHPChangeReason::SET_HP));
 		}
-		// what each player saw react, for the wiki
-		for (const auto &[p, reaction] : m.world->happened()) {
-			const std::string &id = m.table.reactions()[reaction].id;
-			for (const auto &[player, sao] : players) {
-				if (sao->getBasePosition().getDistanceFrom(v3f(p.x, p.y, p.z) * BS) > SEEN * BS)
-					continue;
-				std::vector<std::string> seen = seenBy(sao);
-				if (std::find(seen.begin(), seen.end(), id) != seen.end())
-					continue;
-				seen.push_back(id);
-				std::sort(seen.begin(), seen.end());
-				std::string joined;
-				for (const std::string &s : seen)
-					joined += (joined.empty() ? "" : ",") + s;
-				sao->getMeta().setString("tf_discovered", joined);
-				tellSeen(server, sao, seen);
-			}
-		}
 	}
 
 	if (clock.show >= SHOW) {
 		clock.show = 0;
-		// flames where air burns, smoke where gas isn't air, sparks off glowing solids
-		std::unordered_map<v3s16, bool> burning;
-		for (const auto &[player, sao] : players) {
+		// a flame's light: the flame node where air burns near someone, back to air where it stops
+		std::unordered_set<v3s16> burning;
+		for (PlayerSAO *sao : bodies) {
 			const v3s16 p = floatToInt(sao->getBasePosition(), BS);
-			const v3s16 r(REACH, REACH, REACH);
-			for (const WorldMatter::Awake &a : m.world->awake({ p.X - r.X, p.Y - r.Y, p.Z - r.Z }, { p.X + r.X, p.Y + r.Y, p.Z + r.Z })) {
-				const v3f at(a.pos.x, a.pos.y, a.pos.z);
-				if (a.activity > 50 && a.temperature > 700 && a.fill < 0.5) {
-					burning[v3s16(a.pos.x, a.pos.y, a.pos.z)] = true;
-					server->addParticleSpawner(spawner((u16)std::min(40.0, 8 + std::floor(a.activity / 1500)),
-							at + v3f(-0.4f, -0.5f, -0.4f), at + v3f(0.4f, 0.1f, 0.4f), v3f(-0.1f, 0.8f, -0.1f), v3f(0.1f, 1.8f, 0.1f),
-							0.25f, 0.6f, 0.8f, 2.2f, "matter_flame.png", 1, 0, 1, 0.3f, 14), nullptr, "", "");
-				}
-				if (a.vapour >= 0 && a.haze > 0.05 && m.table.substances()[a.vapour].id != "oxygen") {
-					const bool steam = m.table.substances()[a.vapour].id == "water";
-					server->addParticleSpawner(spawner((u16)std::ceil(a.haze * 12),
-							at + v3f(-0.5f, 0, -0.5f), at + v3f(0.5f, 0.5f, 0.5f), v3f(-0.1f, 0.4f, -0.1f), v3f(0.1f, 1.0f, 0.1f),
-							1.5f, 3, 2, 4.5f, steam ? "matter_steam.png" : "matter_smoke.png", 0.7f, 0, 0.6f, 1.6f, 0), nullptr, "", "");
-				}
-				if (a.fill >= 0.5 && a.temperature > 900)
-					server->addParticleSpawner(spawner(3, at + v3f(-0.5f, 0.5f, -0.5f), at + v3f(0.5f, 0.5f, 0.5f),
-							v3f(-0.3f, 1, -0.3f), v3f(0.3f, 2, 0.3f), 0.5f, 1.2f, 0.3f, 0.6f, "matter_spark.png", 1, 0, 1, 1, 14),
-							nullptr, "", "");
-			}
+			for (const WorldMatter::Awake &a : m.world->awake({ p.X - REACH, p.Y - REACH, p.Z - REACH }, { p.X + REACH, p.Y + REACH, p.Z + REACH }))
+				if (burns(a))
+					burning.insert(v3s16(a.pos.x, a.pos.y, a.pos.z));
 		}
-		// a flame's light: the flame node where air burns, back to air where it stops
-		const NodeDefManager *ndef = server->ndef();
-		const content_t flame = ndef->getId(FLAME);
+		const content_t flame = world.nodes->getId(FLAME);
 		if (flame != CONTENT_IGNORE) {
-			ServerEnvironment &env = server->getEnv();
-			for (const auto &[p, _] : burning)
+			ServerEnvironment &env = *world.env;
+			for (const v3s16 &p : burning)
 				if (!m.lit.count(p) && env.getMap().getNode(p).getContent() == CONTENT_AIR) {
 					env.swapNode(p, MapNode(flame));
 					m.lit.insert(p);
@@ -619,15 +555,16 @@ void terraStepMatter(Server *server, float dtime)
 
 	if (clock.save >= SAVE) {
 		clock.save = 0;
-		serverMatterSave(server);
+		serverMatterSave(world);
 	}
+	return stepped;
 }
 
-void terraFillShore(Server *server, const std::vector<v3s16> &shore)
+void terraFillShore(engine::World &world, const std::vector<v3s16> &shore)
 {
 	if (shore.empty())
 		return;
-	const matter::Matter &table = serverMatter(server).table;
+	const matter::Matter &table = serverMatter(world).table;
 	const matter::Substance &water = table.substances()[table.index("water")];
 	fill::Fill f;
 	f.liquid = fill::liquid(water.id);
@@ -635,17 +572,17 @@ void terraFillShore(Server *server, const std::vector<v3s16> &shore)
 	f.r = (water.colour >> 16) & 0xFF;
 	f.g = (water.colour >> 8) & 0xFF;
 	f.b = water.colour & 0xFF;
-	Map &map = server->getEnv().getMap();
+	Map &map = (*world.env).getMap();
 	// only where it's open (smoothed): a whole block of sand under the sea holds none
 	for (const v3s16 &p : shore)
-		if (matterRoomAt(map, server->ndef(), p).total() > 0)
+		if (matterRoomAt(map, world.nodes.get(), p).total() > 0)
 			map.setFill(p, f);
 }
 
-Json::Value serverMatterBaked(Server *server)
+Json::Value serverMatterBaked(engine::World &world)
 {
-	const NodeDefManager *ndef = server->ndef();
-	const ServerMatter *matter = serverMatterIfMade(server);
+	const NodeDefManager *ndef = world.nodes.get();
+	const ServerMatter *matter = serverMatterIfMade(world);
 	if (!matter)
 		throw BaseException("export: the game's matter never started");
 	Json::Value out(Json::arrayValue);

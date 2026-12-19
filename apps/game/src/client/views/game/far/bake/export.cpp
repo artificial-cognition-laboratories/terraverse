@@ -56,7 +56,7 @@ void exportPalette(const GameParams &params, const std::string &path)
 	Json::Value json = Baked::write(horizon->content, palette,
 			[&](content_t id) { return ndef->get(id).name; });
 
-	json["scene"] = serverMatterBaked(&server);
+	json["scene"] = serverMatterBaked(server.world());
 	// what a course needs of a block beyond its looks: how tyres grip it, how it gives
 	for (Json::Value &b : json["scene"]) {
 		content_t id;

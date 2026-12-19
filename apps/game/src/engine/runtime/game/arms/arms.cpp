@@ -19,7 +19,7 @@ std::unique_ptr<Arms> Arms::boot(Opts o)
 		if (!idef->isKnown(gun.round))
 			throw BaseException("arms: " + item + " is loaded with " + gun.round + ", which isn't an item");
 	for (const auto &[item, spout] : o.table.spouts)
-		if (!Spouts::made(serverMatter(o.server).table, spout.matter))
+		if (!Spouts::made(serverMatter(o.server->world()).table, spout.matter))
 			throw BaseException("arms: " + item + " pours " + spout.matter + ", which isn't a substance or a rock (assets/matter)");
 	for (const auto &[item, spout] : o.table.spouts)
 		if (spout.effect && (!o.played || !o.played->has(*spout.effect)))

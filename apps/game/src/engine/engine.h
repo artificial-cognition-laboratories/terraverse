@@ -17,6 +17,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <vector>
 
 class EmergeManager;
@@ -34,8 +35,16 @@ namespace engine {
 
 struct World
 {
-	World();
+	struct Opts
+	{
+		std::string folder; // the world's folder: where it's kept (world.mt, map.sqlite, matter.bin, …)
+		std::string share;  // the game's shipped data (its matter/, …): the share directory
+	};
+	explicit World(Opts o);
 	~World(); // (in engine.cpp, where its parts are whole types)
+
+	const std::string folder;
+	const std::string share;
 	World(const World &) = delete;
 	World &operator=(const World &) = delete;
 

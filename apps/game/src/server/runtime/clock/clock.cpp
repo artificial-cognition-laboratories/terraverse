@@ -21,7 +21,7 @@ std::optional<WorldClock::Reading> WorldClock::at(const v3f &nodes) const
 {
 	if (!m_server.atlas())
 		return flatAt();
-	const std::optional<TerraSun> sun = terraSun(&m_server, nodes);
+	const std::optional<TerraSun> sun = terraSun(m_server.world(), nodes);
 	if (!sun)
 		return std::nullopt;
 	ServerEnvironment &env = m_server.getEnv();
@@ -35,7 +35,7 @@ std::optional<WorldClock::Reading> WorldClock::at(const v3f &nodes) const
 	// the body's clock counts from the world's start (TerraSun): its days are its own turns
 	const double turned = sun->at + sun->turns * (env.getDayCount() + (double)time_of_day);
 	const double speed = m_server.getTimeSpeed();
-	const bool moves = speed > 0 && sun->turns > 1e-9 && !terraFacingStar(&m_server, body);
+	const bool moves = speed > 0 && sun->turns > 1e-9 && !terraFacingStar(m_server.world(), body);
 	return Reading{
 		world.id,
 		date.year + 1, date.day + 1,

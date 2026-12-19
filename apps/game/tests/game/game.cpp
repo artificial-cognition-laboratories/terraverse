@@ -183,6 +183,11 @@ const std::string &TestGame::folder() const
 	return m->world;
 }
 
+engine::World &TestGame::world()
+{
+	return m->server->world();
+}
+
 Server &TestGame::server()
 {
 	return *m->server;

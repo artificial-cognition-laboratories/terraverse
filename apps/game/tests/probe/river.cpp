@@ -41,8 +41,8 @@ void river(Context &c)
 		c.after(20, [&c, p, R] { // (the matter run a while, as it would round a player)
 			Map &map = c.env().getMap();
 			const NodeDefManager *ndef = c.server()->getNodeDefManager();
-			const rivers::Field *field = terraRiverField(c.server());
-			const rivers::RiseOf rise = terraRiseOf(c.server());
+			const rivers::Field *field = terraRiverField(c.server()->world());
+			const rivers::RiseOf rise = terraRiseOf(c.server()->world());
 			for (s16 dz = -R; dz <= R; dz++)
 				for (s16 dx = -R; dx <= R; dx++) {
 					const s16 cx = p.X + dx, cz = p.Z + dz;

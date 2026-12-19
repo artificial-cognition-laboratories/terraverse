@@ -78,7 +78,7 @@ void far(Context &c)
 		for (int lat = -40; lat <= 40; lat += 20)
 			for (int lon = 5; lon < 360; lon += 60)
 				if (const std::optional<v3s16> at = c.atlasNode(lat * DEG, lon * DEG, 0, b); at && c.place(*at))
-					woods.push_back({ terraCover(c.server(), *at), *at });
+					woods.push_back({ terraCover(c.server()->world(), *at), *at });
 		std::sort(woods.begin(), woods.end(), [](const auto &x, const auto &y) { return x.first > y.first; });
 		for (size_t k = 0; k < woods.size() && k < 4; k++) {
 			c.say(format("FAR wood at %d %d: cover %.2f", woods[k].second.X, woods[k].second.Z, woods[k].first));
@@ -94,10 +94,10 @@ void far(Context &c)
 	};
 	c.after(0, [&c, areas, body, totals, pending, miss, SIZE] {
 		// facing its star: a new player starts where it's livable, under a sun that stays
-		if (terraFacingStar(c.server(), planet::Atlas::HOME)) {
+		if (terraFacingStar(c.server()->world(), planet::Atlas::HOME)) {
 			const v3s16 at = c.spawn();
-			const TerraSun sun = *terraSun(c.server(), intToFloat(at, 1));
-			const TerraClimate climate = terraClimate(c.server(), intToFloat(at, 1));
+			const TerraSun sun = *terraSun(c.server()->world(), intToFloat(at, 1));
+			const TerraClimate climate = terraClimate(c.server()->world(), intToFloat(at, 1));
 			c.say(format("FAR held turns %g elevation %.1f daylight %g temperature %.1f", sun.turns, sun.elevation,
 					sun.daylight, climate.temperature));
 			if (!(sun.turns == 0 && sun.elevation > -30 && sun.elevation < 45))
@@ -107,7 +107,7 @@ void far(Context &c)
 		}
 		for (const v3s16 &a : areas) {
 			// (another body's land isn't near the home's sea level: round its own ground there)
-			const s16 middle = body ? terraSurface(c.server(), v3s16(a.X, 0, a.Z)).ground : 0;
+			const s16 middle = body ? terraSurface(c.server()->world(), v3s16(a.X, 0, a.Z)).ground : 0;
 			const v3s16 minp(a.X, body ? middle - 200 : -200, a.Z);
 			const v3s16 maxp(a.X + SIZE - 1, body ? middle + 200 : 255, a.Z + SIZE - 1);
 			c.emerge(minp, maxp, [&c, minp, maxp, totals, pending, miss] {
@@ -119,7 +119,7 @@ void far(Context &c)
 							totals->seam++;
 							continue;
 						}
-						const TerraSurface s = terraSurface(c.server(), v3s16(x, 0, z));
+						const TerraSurface s = terraSurface(c.server()->world(), v3s16(x, 0, z));
 						// the real column, top down
 						std::optional<std::pair<int, std::string>> ground, water;
 						for (s16 y = maxp.Y; y >= minp.Y; y--) {
@@ -143,7 +143,7 @@ void far(Context &c)
 						// (a plant's own blocks, its wood or a cactus's flesh)
 						const auto planted = [&](v3s16 p) { const std::string n = c.node(p); return kind(c, n) == "tree" || n.rfind("core:plant_", 0) == 0; };
 						const bool trunk = planted(v3s16(x, s.ground, z)) || planted(v3s16(x, base, z));
-						const bool far_trunk = terraFarTrunk(c.server(), v3s16(x, 0, z));
+						const bool far_trunk = terraFarTrunk(c.server()->world(), v3s16(x, 0, z));
 						{
 							// a crown's sprig at its foot: a tree the generator stood, wood in the map or not
 							const v3s16 foot(x, s.ground + 1, z), bp = getNodeBlockPos(foot);
@@ -151,9 +151,9 @@ void far(Context &c)
 								if (const sprig::Sprig *sp = block->m_sprigs.get(foot - bp * MAP_BLOCKSIZE))
 									(sp->crown() ? totals->crowns : totals->sprigs)++;
 						}
-						totals->expected += terraFarTrees(c.server(), v3s16(x, 0, z));
+						totals->expected += terraFarTrees(c.server()->world(), v3s16(x, 0, z));
 						{
-							const TerraFarCanopy fc = terraFarCanopy(c.server(), v3s16(x, 0, z));
+							const TerraFarCanopy fc = terraFarCanopy(c.server()->world(), v3s16(x, 0, z));
 							totals->stamped += fc.stamped;
 							totals->stamped_top += fc.stamped_top;
 							totals->averaged += fc.averaged;
@@ -262,7 +262,7 @@ void terragen(Context &c)
 		for (size_t i = 0; i < points.size(); i++) {
 			const int id = (int)i + 1;
 			const v3s16 p = onMap(points[i]);
-			const TerraPlace place = *terraPlace(c.server(), intToFloat(p, 1));
+			const TerraPlace place = *terraPlace(c.server()->world(), intToFloat(p, 1));
 			c.say(format("MAP %d %lld %lld %lld", id, (long long)place.x, (long long)place.y, (long long)place.z));
 			c.emerge(v3s16(p.X, -160, p.Z), v3s16(p.X, 260, p.Z), [&c, id, p, column, remaining] {
 				const auto [y, name, water] = column(p);
@@ -270,10 +270,10 @@ void terragen(Context &c)
 				const std::string deep = y ? c.node(v3s16(p.X, *y - 20, p.Z)) : "none";
 				c.say(format("PROBE %d %s %s %d %s", id, y ? std::to_string(*y).c_str() : "nil", name.c_str(), water, deep.c_str()));
 				const v3f pos(p.X, 0, p.Z);
-				const TerraSun sun = *terraSun(c.server(), pos);
-				const TerraClimate climate = terraClimate(c.server(), pos);
-				const TerraCalendar calendar = terraCalendar(c.server());
-				std::string province = terraProvince(c.server(), pos);
+				const TerraSun sun = *terraSun(c.server()->world(), pos);
+				const TerraClimate climate = terraClimate(c.server()->world(), pos);
+				const TerraCalendar calendar = terraCalendar(c.server()->world());
+				std::string province = terraProvince(c.server()->world(), pos);
 				for (char &ch : province)
 					if (ch == ' ')
 						ch = '_';
@@ -283,7 +283,7 @@ void terragen(Context &c)
 						sun.declination, sun.elevation, sun.daylight, sun.season, climate.biome.c_str(),
 						climate.temperature, province.c_str()));
 				// at the ground, where the climate is
-				const TerraWeather w = *terraWeather(c.server(), v3f(p.X, std::max(y.value_or(0), 1), p.Z));
+				const TerraWeather w = *terraWeather(c.server()->world(), v3f(p.X, std::max(y.value_or(0), 1), p.Z));
 				c.say(format("WEATHER %d %.4f %.4f %.4f %.4f %.4f %d %d %.4f", id, w.sample.temperature - 273.15,
 						climate.temperature, w.sample.precipitation, w.sample.pressure / 100, w.sample.cloud,
 						events(w.sample.events), (int)env.getDayCount(), (double)env.getTimeOfDayF()));
@@ -295,7 +295,7 @@ void terragen(Context &c)
 					top = v3s16(p.X, *y, p.Z);
 				if (top) {
 					const std::string before = c.node(*top);
-					const TerraWeather here = *terraWeather(c.server(), intToFloat(*top, 1));
+					const TerraWeather here = *terraWeather(c.server()->world(), intToFloat(*top, 1));
 					std::string action = terraWeatherAct(c.server(), *top);
 					if (action.empty())
 						action = "none";
@@ -313,7 +313,7 @@ void terragen(Context &c)
 	auto ready = std::make_shared<std::function<void()>>();
 	*ready = [&c, points, onMap, probe, ready] {
 		const v3s16 first = onMap(points.at(0));
-		if (terraWeather(c.server(), v3f(first.X, 1, first.Z)))
+		if (terraWeather(c.server()->world(), v3f(first.X, 1, first.Z)))
 			probe();
 		else
 			c.after(0.5, *ready);
@@ -367,7 +367,7 @@ void bodies(Context &c)
 	// a column's window: from 40 layers under the generator's ground to 120 over it, since a body
 	// without a sea has no reason to keep its land near layer 0 (the moon's lies hundreds below)
 	const auto floorOf = [&c](double lat, double lon, int body) {
-		return terraSurface(c.server(), *c.atlasNode(lat, lon, 0, body)).ground - 40;
+		return terraSurface(c.server()->world(), *c.atlasNode(lat, lon, 0, body)).ground - 40;
 	};
 	const auto emergeColumn = [&c, floorOf](double lat, double lon, int body, std::function<void()> then) {
 		const int floor = floorOf(lat, lon, body);
@@ -433,9 +433,9 @@ void bodies(Context &c)
 	const auto onTheMoon = [&c, check, say, mark, pushOut, bodyAt, home, moon](v3s16 on, v3s16 spawn) {
 		say(format("the moon's ground at %s: %s", str(on).c_str(), c.node(on - v3s16(0, 1, 0)).c_str()));
 		// its sky, its land and its air, its own
-		const std::optional<TerraSun> sun = terraSun(c.server(), intToFloat(on, 1));
-		const TerraSurface surface = terraSurface(c.server(), on);
-		const std::optional<TerraWeather> w = terraWeather(c.server(), intToFloat(on, 1));
+		const std::optional<TerraSun> sun = terraSun(c.server()->world(), intToFloat(on, 1));
+		const TerraSurface surface = terraSurface(c.server()->world(), on);
+		const std::optional<TerraWeather> w = terraWeather(c.server()->world(), intToFloat(on, 1));
 		check(sun.has_value(), "the moon's sun");
 		check(w.has_value() && !w->moving, "the moon's air isn't simulated");
 		if (sun && w)
