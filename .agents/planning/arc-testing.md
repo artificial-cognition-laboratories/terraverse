@@ -55,6 +55,9 @@ insides 20, server → client 4, server → tests 1); `g_settings` in the engine
 
 ### 2. `engine::World`
 
+Slice 1 (2026-12-19): `engine/engine.h`, `World` owning the parts we wrote (atlas, bodies, pager, flight,
+field, terra, materials, machines, piles, matter), filled in by `Server::init`; `Server` holds one.
+
 The keystone. `engine/engine.h`, the door: `World` built from `Opts` (its folder, its content, its
 `WorldSettings`, its threads), owning what `Server` owns of the world today (the map and environment,
 definitions, emerge, matter, piles, machines, the field). `Server` holds a `World` and calls into it.
@@ -99,6 +102,9 @@ helpers in `library/platform`.
   read by ~15 functions, hidden arguments; passed as a parameter instead, through `check:land`.
 - `fell` and `machine-seam` fail every run, on 2eed0b91b as on b049cf3ba, tracked by no job.
 - `TestPlanetarium` and `TestLab` fail, likewise untracked.
+- `vehicles:buggy2` lands on one of two outcomes (tipping 0.987, or 0.598 and failing) by the machine's
+  conditions: 1 in 5 on one day, 3 in 4 the next, the same with and without a change. A check that can't
+  be trusted either way: its threshold or its course needs a look.
 - The engine isn't a library a test binary links, so the game's tests are built into it
   (`terraverse --run-game-tests`), as the unit modules are. Phase 2's targets change that.
 

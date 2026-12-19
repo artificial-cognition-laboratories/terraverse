@@ -1522,7 +1522,7 @@ void Server::handleCommand_Sculpt(NetworkPacket *pkt)
 		// apart: 0 none, else the new part's joint, one on (piece::Joint)
 		if (apart > u8(piece::Joint::Count))
 			err::fail(workshop::errors::BadRequest, { .detail = "No such joint for a part" });
-		m_workshop->stroke(sao, piece_id, part, stroke,
+		m_world.machines->stroke(sao, piece_id, part, stroke,
 				apart ? std::optional<piece::Joint>(piece::Joint(apart - 1)) : std::nullopt);
 	});
 }
@@ -1530,14 +1530,14 @@ void Server::handleCommand_Sculpt(NetworkPacket *pkt)
 // Terraverse: undo the player's last stroke (sprint 46), on what it was made on
 void Server::handleCommand_Undo(NetworkPacket *pkt)
 {
-	inWorkshop(pkt->getPeerId(), "undo", [&](PlayerSAO &sao) { m_workshop->undo(sao); });
+	inWorkshop(pkt->getPeerId(), "undo", [&](PlayerSAO &sao) { m_world.machines->undo(sao); });
 }
 
 // Terraverse: a new object, held up in front of the player (sprint 49)
 void Server::handleCommand_PieceNew(NetworkPacket *pkt)
 {
 	inWorkshop(pkt->getPeerId(), "new object", [&](PlayerSAO &sao) {
-		const u16 id = m_workshop->start(sao);
+		const u16 id = m_world.machines->start(sao);
 		NetworkPacket held(TOCLIENT_HELD, 3, pkt->getPeerId());
 		held << id << u8(workshop::Handed::Focused);
 		Send(&held);
@@ -1552,7 +1552,7 @@ void Server::handleCommand_BlueprintSave(NetworkPacket *pkt)
 	std::string name;
 	*pkt >> piece_id >> part >> name;
 	inWorkshop(pkt->getPeerId(), "blueprint", [&](PlayerSAO &sao) {
-		m_workshop->save(sao, piece_id, part, name);
+		m_world.machines->save(sao, piece_id, part, name);
 		SendBlueprints(pkt->getPeerId(), sao.getPlayer()->getName());
 		SendChatMessage(pkt->getPeerId(), ChatMessage(CHATMESSAGE_TYPE_SYSTEM, utf8_to_wide("Saved \"" + name + "\"")));
 	});
@@ -1583,25 +1583,25 @@ void Server::handleCommand_Clipboard(NetworkPacket *pkt)
 		u64 part;
 		*pkt >> object >> part;
 		inWorkshop(peer, "copy", [&](PlayerSAO &sao) {
-			const size_t n = m_workshop->copy(sao, object, part);
+			const size_t n = m_world.machines->copy(sao, object, part);
 			said(n == 1 ? "Copied · Ctrl+V for another" : "Copied " + std::to_string(n) + " parts · Ctrl+V for another");
 		});
 		return;
 	}
 	case workshop::Clip::Paste:
-		inWorkshop(peer, "paste", [&](PlayerSAO &sao) { carried(m_workshop->paste(sao)); });
+		inWorkshop(peer, "paste", [&](PlayerSAO &sao) { carried(m_world.machines->paste(sao)); });
 		return;
 	case workshop::Clip::Take: {
 		std::string name;
 		*pkt >> name;
-		inWorkshop(peer, "take", [&](PlayerSAO &sao) { carried(m_workshop->take(sao, name)); });
+		inWorkshop(peer, "take", [&](PlayerSAO &sao) { carried(m_world.machines->take(sao, name)); });
 		return;
 	}
 	case workshop::Clip::Forget: {
 		std::string name;
 		*pkt >> name;
 		inWorkshop(peer, "forget", [&](PlayerSAO &sao) {
-			m_workshop->forget(sao, name);
+			m_world.machines->forget(sao, name);
 			SendBlueprints(peer, sao.getPlayer()->getName());
 		});
 		return;
@@ -1611,7 +1611,7 @@ void Server::handleCommand_Clipboard(NetworkPacket *pkt)
 		u64 part;
 		*pkt >> object >> part;
 		inWorkshop(peer, "pull", [&](PlayerSAO &sao) {
-			handed(m_workshop->pull(sao, object, part), workshop::Handed::Pulled);
+			handed(m_world.machines->pull(sao, object, part), workshop::Handed::Pulled);
 		});
 		return;
 	}
@@ -1626,7 +1626,7 @@ void Server::handleCommand_BlueprintPlace(NetworkPacket *pkt)
 	std::string name;
 	v3s16 at;
 	*pkt >> name >> at;
-	inWorkshop(pkt->getPeerId(), "blueprint", [&](PlayerSAO &sao) { m_workshop->place(sao, name, at); });
+	inWorkshop(pkt->getPeerId(), "blueprint", [&](PlayerSAO &sao) { m_world.machines->place(sao, name, at); });
 }
 
 // Terraverse: an object held or let go (sprint 49)
@@ -1639,7 +1639,7 @@ void Server::handleCommand_ObjectHold(NetworkPacket *pkt)
 		warningstream << "Server: a hold that's none of the grips: " << int(grip) << std::endl;
 		return;
 	}
-	inWorkshop(pkt->getPeerId(), "hold", [&](PlayerSAO &sao) { m_workshop->hold(sao, id, workshop::Grip(grip)); });
+	inWorkshop(pkt->getPeerId(), "hold", [&](PlayerSAO &sao) { m_world.machines->hold(sao, id, workshop::Grip(grip)); });
 }
 
 // Terraverse: where a held object is (sprint 50)
@@ -1648,7 +1648,7 @@ void Server::handleCommand_ObjectPose(NetworkPacket *pkt)
 	u16 id;
 	v3f position, rotation;
 	*pkt >> id >> position >> rotation;
-	inWorkshop(pkt->getPeerId(), "pose", [&](PlayerSAO &sao) { m_workshop->pose(sao, id, position, rotation); });
+	inWorkshop(pkt->getPeerId(), "pose", [&](PlayerSAO &sao) { m_world.machines->pose(sao, id, position, rotation); });
 }
 
 // Terraverse: a player walking into an object (sprint 61)
@@ -1664,7 +1664,7 @@ void Server::handleCommand_ObjectPush(NetworkPacket *pkt)
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
 	try {
-		m_workshop->push(*sao, id, impulse);
+		m_world.machines->push(*sao, id, impulse);
 	} catch (const err::Error &e) {
 		// (a push is a nudge, often of what just went: said in the log, not to the player)
 		verbosestream << "workshop: a push refused: " << e.what() << std::endl;
@@ -1690,7 +1690,7 @@ void Server::handleCommand_ObjectGrab(NetworkPacket *pkt)
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
 	try {
-		m_workshop->grab(*sao, id, grip);
+		m_world.machines->grab(*sao, id, grip);
 	} catch (const err::Error &e) {
 		verbosestream << "workshop: a grab refused: " << e.what() << std::endl;
 	}
@@ -1713,7 +1713,7 @@ void Server::handleCommand_Drive(NetworkPacket *pkt)
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
 	try {
-		m_workshop->drive(*sao, id, drive);
+		m_world.machines->drive(*sao, id, drive);
 	} catch (const err::Error &e) {
 		SendChatMessage(pkt->getPeerId(), ChatMessage(utf8_to_wide(e.headline())));
 	}
@@ -1773,7 +1773,7 @@ void Server::handleCommand_Upright(NetworkPacket *pkt)
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
 	try {
-		m_workshop->upright(*sao, id);
+		m_world.machines->upright(*sao, id);
 	} catch (const err::Error &e) {
 		SendChatMessage(pkt->getPeerId(), ChatMessage(utf8_to_wide(e.headline())));
 	}
@@ -1788,9 +1788,9 @@ void Server::handleCommand_Hollow(NetworkPacket *pkt)
 	*pkt >> id >> part >> thickness >> rounded;
 	inWorkshop(pkt->getPeerId(), "hollow", [&](PlayerSAO &sao) {
 		if (rounded)
-			m_workshop->round(sao, id, part, thickness);
+			m_world.machines->round(sao, id, part, thickness);
 		else
-			m_workshop->hollow(sao, id, part, thickness);
+			m_world.machines->hollow(sao, id, part, thickness);
 	});
 }
 
@@ -1835,7 +1835,7 @@ void Server::handleCommand_Link(NetworkPacket *pkt)
 				err::fail(workshop::errors::BadRequest, { .detail = "No such spring" });
 			spring = piece::Spring{ travel, firmness };
 		}
-		m_workshop->relink(sao, id, a, b, joint == 255 ? std::nullopt : std::optional<piece::Joint>(piece::Joint(joint)), face,
+		m_world.machines->relink(sao, id, a, b, joint == 255 ? std::nullopt : std::optional<piece::Joint>(piece::Joint(joint)), face,
 				spring);
 	});
 }
@@ -1857,7 +1857,7 @@ void Server::handleCommand_Join(NetworkPacket *pkt)
 			err::fail(workshop::errors::BadRequest, { .detail = "No such joint" });
 		if (spin >= 4)
 			err::fail(workshop::errors::BadRequest, { .detail = "A spin's a number of quarter turns, under 4" });
-		m_workshop->join(sao, a, on_a, b, on_b, piece::Joint(joint), spin);
+		m_world.machines->join(sao, a, on_a, b, on_b, piece::Joint(joint), spin);
 	});
 }
 
@@ -1872,9 +1872,9 @@ void Server::handleCommand_Part(NetworkPacket *pkt)
 		if (action > 1)
 			err::fail(workshop::errors::BadRequest, { .detail = "No such thing to do to a part" });
 		if (action == 0)
-			m_workshop->detach(sao, id, part);
+			m_world.machines->detach(sao, id, part);
 		else
-			m_workshop->remove(sao, id, part);
+			m_world.machines->remove(sao, id, part);
 	});
 }
 
@@ -1887,7 +1887,7 @@ void Server::handleCommand_Socket(NetworkPacket *pkt)
 	if (action == 1) {
 		u64 socket;
 		*pkt >> socket;
-		inWorkshop(pkt->getPeerId(), "socket", [&](PlayerSAO &sao) { m_workshop->unsocket(sao, id, socket); });
+		inWorkshop(pkt->getPeerId(), "socket", [&](PlayerSAO &sao) { m_world.machines->unsocket(sao, id, socket); });
 		return;
 	}
 	const piece::Machine::Face face = readFace(*pkt);
@@ -1902,7 +1902,7 @@ void Server::handleCommand_Socket(NetworkPacket *pkt)
 			err::fail(workshop::errors::BadRequest, { .detail = "No such joint" });
 		if (axis != 255 && axis > 2)
 			err::fail(workshop::errors::BadRequest, { .detail = "No such mirror axis" });
-		m_workshop->socket(sao, id, face, piece::Joint(joint),
+		m_world.machines->socket(sao, id, face, piece::Joint(joint),
 				axis == 255 ? std::nullopt : std::optional<sculpt::Stroke::Mirror>({ axis, twice }));
 	});
 }
@@ -1915,7 +1915,7 @@ void Server::handleCommand_PlugAgain(NetworkPacket *pkt)
 	u64 socket;
 	*pkt >> a >> socket;
 	inWorkshop(pkt->getPeerId(), "plug again", [&](PlayerSAO &sao) {
-		m_workshop->plugAgain(sao, a, socket);
+		m_world.machines->plugAgain(sao, a, socket);
 	});
 }
 
@@ -1931,6 +1931,6 @@ void Server::handleCommand_Plug(NetworkPacket *pkt)
 		checkFace(on_b);
 		if (spin >= 4)
 			err::fail(workshop::errors::BadRequest, { .detail = "A spin's a number of quarter turns, under 4" });
-		m_workshop->plug(sao, a, socket, b, on_b, spin);
+		m_world.machines->plug(sao, a, socket, b, on_b, spin);
 	});
 }

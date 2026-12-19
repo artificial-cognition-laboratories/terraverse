@@ -6,11 +6,9 @@
 
 #include "library/platform/base/irr_v3d.h"
 #include "src/engine/runtime/state/map/map.h"
+#include "src/engine/engine.h"
 class NaturalSends; // Terraverse
 class EntitySAO;
-namespace pile { class Piles; }
-namespace workshop { class Workshop; class Materials; }
-namespace orbit { class Field; }
 namespace sidecar { class Sidecar; }
 namespace modapi { class ModApi; }
 #include "src/engine/runtime/state/objects/hud_element.h" // HudElementStat
@@ -261,8 +259,8 @@ public:
 	void handleCommand_Plug(NetworkPacket *pkt); // Terraverse // Terraverse
 	// Terraverse (sprint 57): what blocks weigh (filled as mods load), and
 	// the workshop (none till the world's made)
-	workshop::Materials &getMaterials() { return *m_materials; }
-	workshop::Workshop *getWorkshop() { return m_workshop.get(); }
+	workshop::Materials &getMaterials() { return *m_world.materials; }
+	workshop::Workshop *getWorkshop() { return m_world.machines.get(); }
 	// Terraverse: a workshop verb for the player on `peer_id`, if they may
 	// use the tools; what it refuses is logged and told them
 	template <class F>
@@ -444,7 +442,7 @@ public:
 	void setLighting(RemotePlayer *player, const Lighting &lighting);
 
 	// Terraverse: what core.terra keeps for this server.
-	ServerTerra &terra() { return *m_terra; }
+	ServerTerra &terra() { return *m_world.terra; }
 	// Terraverse: run this TypeScript server folder's mods (sprint 119). Before start().
 	void setServerFolder(const std::string &folder) { m_server_folder = folder; }
 	// Terraverse: which mods a world given no server folder runs: the game's own (the official mods), or
@@ -462,11 +460,11 @@ public:
 	std::unordered_map<std::string, std::string> mediaPaths() const;
 
 	// Terraverse: the planet this world is, if it is one (planet/atlas.h)
-	const planet::Atlas *atlas() const { return m_atlas ? &*m_atlas : nullptr; }
+	const planet::Atlas *atlas() const { return m_world.atlas ? &*m_world.atlas : nullptr; }
 	// Terraverse: where this server's world matter is kept; made and used only by engine/runtime/sim/rules/matter.cpp
-	std::unique_ptr<ServerMatter> &matterSlot() { return m_matter; }
+	std::unique_ptr<ServerMatter> &matterSlot() { return m_world.matter; }
 	// Terraverse: an atlas world's bodies, by the atlas's body index (the home first)
-	const std::vector<terragen::BodyWorld> &bodyWorlds() const { return m_body_worlds; }
+	const std::vector<terragen::BodyWorld> &bodyWorlds() const { return m_world.bodies; }
 	// Terraverse: a line typed under a TypeScript mod's command, for the next window.
 	// Terraverse: the engine's and the mods' commands (server/game/command_book.h)
 	CommandBook &commands() { return *m_commands; }
@@ -482,7 +480,7 @@ public:
 	planet::Atlas::Node planetNode(const planet::Atlas::Cell &cell);
 	// Terraverse: flight on the world's planet (core.orbit): its gravity and
 	// air, sized to the planet if the world is one (terragen::sphere)
-	const orbit::Flight &flight() const { return *m_flight; }
+	const orbit::Flight &flight() const { return *m_world.flight; }
 
 	// Terraverse: what mods may ask, and what they hear (server/game/modapi); null when no mods run
 	modapi::ModApi *modapi() { return m_modapi.get(); }
@@ -814,13 +812,9 @@ private:
 	NodeDefManager *m_nodedef;
 	// Terraverse: what players make (sprint 48)
 	// Terraverse: what pulls on things (sprint 59); before the workshop, which pulls by it
-	std::unique_ptr<orbit::Field> m_field;
-	std::unique_ptr<workshop::Workshop> m_workshop;
 	// Terraverse: loose ground that moves under wheels and feet (sprint 84)
-	std::unique_ptr<pile::Piles> m_piles;
 	void pressGround(float dtime);
 	// Terraverse: what blocks weigh, declared as mods load (core.physics.material)
-	std::unique_ptr<workshop::Materials> m_materials;
 
 	// Craft definition manager
 	IWritableCraftDefManager *m_craftdef;
@@ -898,8 +892,7 @@ private:
 
 	// CSM restrictions byteflag
 
-	std::unique_ptr<ServerTerra> m_terra; // Terraverse: what core.terra keeps (server/terra.h)
-	std::unique_ptr<ServerMatter> m_matter; // Terraverse: its world matter (rules/matter.h), made at the first registration
+	engine::World m_world; // Terraverse: the world it runs (src/engine/engine.h), coming out of this class a slice at a time
 	// Terraverse: TypeScript mods, run beside the server (src/sidecar, sprint 119)
 	std::string m_server_folder;
 	DefaultMods m_default_mods = DefaultMods::Game;
@@ -914,13 +907,9 @@ private:
 	double m_sidecar_now = 0; // game time, as mods see it
 	bool m_restart_for_mods = false;
 	void startSidecar();
-	std::optional<planet::Atlas> m_atlas; // Terraverse: from the world's planet_atlas
-	std::vector<terragen::BodyWorld> m_body_worlds; // Terraverse: its bodies (terragen/worlds.h)
-	std::optional<planet::Pager> m_pager; // Terraverse: the atlas's window, which tiles are in the map
 	float m_window_timer = 0;             // Terraverse: to the next keepPlanetWindow
 	float m_rivers_timer = 0;             // Terraverse: to the next terraSendRivers (sprint 115)
 	float m_lakes_dtime = 0;              // Terraverse: since the lakes last stepped (sprint 115)
-	std::unique_ptr<orbit::Flight> m_flight; // Terraverse: core.orbit's
 	std::unique_ptr<online::Gate> m_gate; // Terraverse: null unless hosted for friends
 	std::unique_ptr<Access> m_access; // Terraverse: who may do what (server/access)
 	std::unique_ptr<class WorldLock> m_world_lock; // Terraverse: one engine to a world (world_lock.h)

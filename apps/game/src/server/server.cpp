@@ -325,7 +325,6 @@ Server::Server(
 	m_clients(m_con),
 	m_admin_chat(iface),
 	m_shutdown_errmsg(shutdown_errmsg),
-	m_terra(std::make_unique<ServerTerra>()),
 	m_commands(std::make_unique<CommandBook>(CommandBook::Opts{ /* server */ *this }))
 {
 	if (m_path_world.empty())
@@ -458,11 +457,11 @@ Server::~Server()
 		}
 
 		// Delete classes that depend on the environment
-		m_piles.reset();
-		m_workshop.reset();
+		m_world.piles.reset();
+		m_world.machines.reset();
 		m_inventory_mgr.reset();
 		m_sidecar.reset();
-		m_matter.reset(); // Terraverse: it points at this server's environment, gone next
+		m_world.matter.reset(); // Terraverse: it points at this server's environment, gone next
 		took("closing its systems");
 
 		// Note that this also deletes and saves the map.
@@ -577,29 +576,29 @@ void Server::init()
 		if (!startup_server_map->settings_mgr.getMapSetting("mgterra_code", &world) || world.empty())
 			throw ServerError("This world is a planet without a world code (mgterra_code)");
 		try {
-			m_body_worlds = terragen::bodyWorlds(terragen::WorldCode::decode(world), terragen::Atlas::parse(code));
+			m_world.bodies = terragen::bodyWorlds(terragen::WorldCode::decode(world), terragen::Atlas::parse(code));
 			std::vector<terragen::Atlas::Params> bodies;
 			std::vector<std::string> ids;
-			for (const terragen::BodyWorld &b : m_body_worlds) {
+			for (const terragen::BodyWorld &b : m_world.bodies) {
 				bodies.push_back(b.atlas);
 				ids.push_back(b.id);
 			}
-			m_atlas.emplace(bodies);
+			m_world.atlas.emplace(bodies);
 			// which tiles were in the map's window when the world was last saved
 			const std::string windowFile = m_path_world + DIR_DELIM + "planet_window";
 			if (std::string window; fs::PathExists(windowFile)) {
 				if (!fs::ReadFile(windowFile, window, true))
 					throw ServerError("This world's planet_window can't be read");
-				m_atlas->setWindow(window);
+				m_world.atlas->setWindow(window);
 			}
-			startup_server_map->layOn(*m_atlas, ids);
+			startup_server_map->layOn(*m_world.atlas, ids);
 		} catch (const std::invalid_argument &e) {
 			throw ServerError(std::string("This world's planet_atlas can't be used: ") + e.what());
 		} catch (const err::Error &e) {
 			throw ServerError(std::string("This world's world code can't be read: ") + e.headline());
 		}
 	}
-	if (m_atlas) {
+	if (m_world.atlas) {
 		planet::Pager::Hooks hooks;
 		ServerMap *map = startup_server_map.get(); // the environment's, once it's made
 		hooks.empty = [this, map](int slot) {
@@ -613,24 +612,24 @@ void Server::init()
 			const auto [low, high] = slotBlocks(slot);
 			m_clients.forgetArea(low, high);
 			SendWindow(PEER_ID_INEXISTENT, { slot });
-			if (!fs::safeWriteToFile(m_path_world + DIR_DELIM + "planet_window", m_atlas->windowCode()))
+			if (!fs::safeWriteToFile(m_path_world + DIR_DELIM + "planet_window", m_world.atlas->windowCode()))
 				throw ServerError("The planet's window can't be saved (planet_window)");
 		};
-		m_pager.emplace(*m_atlas, hooks);
+		m_world.pager.emplace(*m_world.atlas, hooks);
 		// a new world (no planet_window yet): a small planet is all in the map
-		if (m_atlas->tiles().empty())
-			m_pager->all();
+		if (m_world.atlas->tiles().empty())
+			m_world.pager->all();
 	}
 	// TEMP: 2026-10-28 the home body's sky and orbit; sprint 40 gives each body its own
-	const double radius = m_atlas ? m_atlas->body(planet::Atlas::HOME).params().radius : 0;
-	m_flight = std::make_unique<orbit::Flight>(radius > 0 ? terragen::sphere(radius) : terragen::home());
+	const double radius = m_world.atlas ? m_world.atlas->body(planet::Atlas::HOME).params().radius : 0;
+	m_world.flight = std::make_unique<orbit::Flight>(radius > 0 ? terragen::sphere(radius) : terragen::home());
 
 	// Must be created before content, as the world's inventories are
 	m_inventory_mgr = std::make_unique<ServerInventoryManager>();
 
 	stages.next("Server: the engine's content");
 	m_gamespec.checkAndLog();
-	m_materials = std::make_unique<workshop::Materials>();
+	m_world.materials = std::make_unique<workshop::Materials>();
 	// Terraverse (sprint 119): what the world's made of, natively (server/registry): the
 	// engine's own blocks, then the TypeScript mods'. A world given no server folder runs the
 	// game's own (apps/game/server, staged prepared into the share): the official mods.
@@ -705,22 +704,22 @@ void Server::init()
 		setTimeOfDay((u32)std::lround(*rules.hour * 1000) % 24000);
 	}
 	// what pulls on things: the planet's, or the home card's straight down (sprint 59)
-	if (m_atlas) {
+	if (m_world.atlas) {
 		std::vector<terragen::Planet> planets;
-		for (const terragen::BodyWorld &b : m_body_worlds)
+		for (const terragen::BodyWorld &b : m_world.bodies)
 			planets.push_back(terragen::planetOf(b));
-		m_field = std::make_unique<orbit::Field>(*m_atlas, planets);
+		m_world.field = std::make_unique<orbit::Field>(*m_world.atlas, planets);
 	} else {
-		m_field = std::make_unique<orbit::Field>(terragen::home());
+		m_world.field = std::make_unique<orbit::Field>(terragen::home());
 	}
 	std::map<std::string, workshop::Design> designs;
 	if (m_sidecar)
 		for (const sidecar::Content::Item &i : m_sidecar->content().items)
 			if (i.design)
 				designs[i.name] = *i.design;
-	m_workshop = std::make_unique<workshop::Workshop>(workshop::Workshop::Opts{ *m_env, this, m_path_world, *m_materials, *m_field,
+	m_world.machines = std::make_unique<workshop::Workshop>(workshop::Workshop::Opts{ *m_env, this, m_path_world, *m_world.materials, *m_world.field,
 		[this](const std::string &player) { return checkPriv(player, "core:creative"); }, std::move(designs) });
-	m_piles = std::make_unique<pile::Piles>(m_env->getMap(), *m_nodedef, nullptr, false,
+	m_world.piles = std::make_unique<pile::Piles>(m_env->getMap(), *m_nodedef, nullptr, false,
 		[this](const std::vector<v3s16> &nodes) {
 			// each loose node's shape, as the server has it (a client skips what it has)
 			Map &map = m_env->getMap();
@@ -737,7 +736,7 @@ void Server::init()
 	auto &servermap = m_env->getServerMap();
 	if (!servermap.settings_mgr.makeMapgenParams())
 		FATAL_ERROR("Couldn't create any mapgen type");
-	servermap.getMapgenParams()->planet = m_atlas ? &*m_atlas : nullptr;
+	servermap.getMapgenParams()->planet = m_world.atlas ? &*m_world.atlas : nullptr;
 	servermap.getMapgenParams()->species = terra().forests->species();
 	m_emerge->initMapgens(servermap.getMapgenParams());
 	// Terraverse: what clients may make themselves (sprint 145): the generator's settings, unless
@@ -750,21 +749,21 @@ void Server::init()
 				/* generator */ terra ? Maker::settingsOf(*m_emerge->mgparams) : "",
 				/* share */ NaturalSends::shareOf(world.exists("tf_client_generate") ? world.get("tf_client_generate") : "remote") });
 	}
-	m_terra->edge = edge::Edge::forWorld(*this, *m_emerge->mgparams); // a disc's or a cube's void below (sprint 188)
+	m_world.terra->edge = edge::Edge::forWorld(*this, *m_emerge->mgparams); // a disc's or a cube's void below (sprint 188)
 	// every terra world is a planet; one made before planets were is refused,
 	// not played flat
-	if (m_emerge->mgparams->mgtype == MAPGEN_TERRA && !m_atlas)
+	if (m_emerge->mgparams->mgtype == MAPGEN_TERRA && !m_world.atlas)
 		throw ServerError("This world was made before worlds were planets, and can't be played any more. "
 			"Make a new world: every world is a planet now.");
 	// the same planet, however the code was written
 	const std::string &mgAtlas = m_emerge->mgparams->planet_atlas;
-	if (mgAtlas.empty() != !m_atlas ||
-			(m_atlas && terragen::Atlas(terragen::Atlas::parse(mgAtlas)).code() != m_atlas->body(planet::Atlas::HOME).code()))
+	if (mgAtlas.empty() != !m_world.atlas ||
+			(m_world.atlas && terragen::Atlas(terragen::Atlas::parse(mgAtlas)).code() != m_world.atlas->body(planet::Atlas::HOME).code()))
 		throw ServerError("planet_atlas changed while mods loaded: the planet is the world's, not a mod's");
-	if (m_atlas) {
+	if (m_world.atlas) {
 		// every node the atlas stores must be one the generator can make
 		const auto [emin, emax] = get_mapgen_edges(m_emerge->mgparams->mapgen_limit, m_emerge->mgparams->chunksize);
-		for (const planet::Atlas::Tile &tile : m_atlas->tiles())
+		for (const planet::Atlas::Tile &tile : m_world.atlas->tiles())
 			if (const planet::Atlas::Rect &r = tile.rect; r.x < emin.X || r.z < emin.Z || r.x + r.width - 1 > emax.X || r.z + r.depth - 1 > emax.Z)
 				throw ServerError("the atlas's tiles reach past what the map generator makes (chunksize, mapgen_limit)");
 	}
@@ -949,13 +948,13 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		m_env->reportMaxLagEstimate(max_lag);
 
 		// Terraverse: machines move by physics, then the environment steps (sprint 57)
-		if (m_workshop)
-			{ TF_ZONE("Server: machines"); m_workshop->step(dtime); }
+		if (m_world.machines)
+			{ TF_ZONE("Server: machines"); m_world.machines->step(dtime); }
 		// Terraverse: felled trees pushed over, and laid as logs where they rest (sprint 152)
 		if (terra().fell)
 			{ TF_ZONE("Server: felled trees"); terra().fell->felled.step(this, dtime); }
 		// Terraverse: what that pressed into loose ground, and how it slides (sprint 84)
-		if (m_piles)
+		if (m_world.piles)
 			pressGround(dtime);
 
 		// Step environment
@@ -984,11 +983,11 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		{ TF_ZONE("Server: planet"); terraStepPlanet(this, dtime); }
 		{ TF_ZONE("Server: weather"); terraStepWeather(this, dtime); }
 		{ TF_ZONE("Server: players"); terraStepPlayers(this, dtime); }
-		if (m_terra->creatures) { TF_ZONE("Server: creatures"); m_terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
-		if (m_terra->edge) { TF_ZONE("Server: edge"); m_terra->edge->step(); } // fallen off a disc or a cube (sprint 188)
-		if (m_terra->arms) { TF_ZONE("Server: arms"); m_terra->arms->guns.step(); m_terra->arms->spouts.step(dtime); } // reloads done, ammunition shown (sprint 154); drops flying (189)
-		if (m_terra->magic) { TF_ZONE("Server: magic"); m_terra->magic->step(dtime); } // bolts flying (sprint 184)
-		if (m_terra->auras) { TF_ZONE("Server: auras"); m_terra->auras->step(); } // what's held, worn (sprint 184)
+		if (m_world.terra->creatures) { TF_ZONE("Server: creatures"); m_world.terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
+		if (m_world.terra->edge) { TF_ZONE("Server: edge"); m_world.terra->edge->step(); } // fallen off a disc or a cube (sprint 188)
+		if (m_world.terra->arms) { TF_ZONE("Server: arms"); m_world.terra->arms->guns.step(); m_world.terra->arms->spouts.step(dtime); } // reloads done, ammunition shown (sprint 154); drops flying (189)
+		if (m_world.terra->magic) { TF_ZONE("Server: magic"); m_world.terra->magic->step(dtime); } // bolts flying (sprint 184)
+		if (m_world.terra->auras) { TF_ZONE("Server: auras"); m_world.terra->auras->step(); } // what's held, worn (sprint 184)
 		{ TF_ZONE("Server: matter"); terraStepMatter(this, dtime); }
 		// Terraverse: the shore's smoothed ground holds water as a fill (sprint 81; sprint
 		// 119: was tf_world's on_generated)
@@ -1014,7 +1013,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		}
 
 		// Terraverse: the planet's window follows the players
-		if (m_pager && (m_window_timer -= dtime) <= 0) {
+		if (m_world.pager && (m_window_timer -= dtime) <= 0) {
 			// often: a flight's lead (Pager::LEAD) is only as good as how soon it's seen
 			m_window_timer = 0.25f;
 			keepPlanetWindow();
@@ -1697,8 +1696,8 @@ void Server::setDate(u32 days, u32 time)
 void Server::onMapEditEvent(const MapEditEvent &event)
 {
 	// Terraverse: the physics' ground follows every edit (sprint 57)
-	if (m_workshop)
-		m_workshop->mapEdited(event);
+	if (m_world.machines)
+		m_world.machines->mapEdited(event);
 	// Terraverse: a river dammed (sprint 115)
 	terraEdited(this, event);
 
@@ -2811,7 +2810,7 @@ void Server::sendAddNode(v3s16 p, MapNode n, std::unordered_set<u16> *far_player
 
 void Server::SendBlueprints(session_t peer_id, const std::string &player)
 {
-	const std::vector<std::string> names = m_workshop->blueprints(player);
+	const std::vector<std::string> names = m_world.machines->blueprints(player);
 	NetworkPacket pkt(TOCLIENT_BLUEPRINTS, 2, peer_id);
 	pkt << u16(names.size());
 	for (const std::string &name : names)
@@ -2821,7 +2820,7 @@ void Server::SendBlueprints(session_t peer_id, const std::string &player)
 
 void Server::SendMaterials(session_t peer_id)
 {
-	const auto all = m_materials->all();
+	const auto all = m_world.materials->all();
 	NetworkPacket pkt(TOCLIENT_MATERIALS, 2 + all.size() * 19, peer_id);
 	pkt << u16(all.size());
 	for (const auto &[c, m] : all)
@@ -4612,7 +4611,7 @@ v3f Server::findSpawnPos()
 	}
 
 	// Terraverse: on the planet, land nearest the equator (sprint 119: was tf_planet's)
-	if (m_atlas)
+	if (m_world.atlas)
 		return terraSpawn(this);
 
 	v3f nodeposf;
@@ -4762,7 +4761,7 @@ std::unique_ptr<PlayerSAO> Server::emergePlayer(const char *name, session_t peer
 	auto playersao = m_env->loadPlayer(player, peer_id);
 	// Terraverse: back where they were on the planet, whatever slot of the
 	// map's window holds it now (keepPlanetWindow keeps it)
-	if (m_pager)
+	if (m_world.pager)
 		if (const std::string &at = playersao->getMeta().getString("planet_cell"); !at.empty()) {
 			char id[64];
 			int region;
@@ -4771,7 +4770,7 @@ std::unique_ptr<PlayerSAO> Server::emergePlayer(const char *name, session_t peer
 			if (std::sscanf(at.c_str(), "%63s %d %lld %lld %lld %f %f %f", id, &region, &i, &j, &k, &ox, &oy, &oz) != 8)
 				throw ServerError("player " + std::string(name) + "'s planet_cell can't be read: " + at);
 			const int body = bodyIndex(id);
-			const auto [kind, index] = m_atlas->regionOfNumber(body, region);
+			const auto [kind, index] = m_world.atlas->regionOfNumber(body, region);
 			const planet::Atlas::Node n = planetNode(planet::Atlas::Cell(body, { kind, index, i, j, k }));
 			playersao->setBasePosition(v3f(n.x + ox, n.y + oy, n.z + oz) * BS);
 		}
@@ -4902,12 +4901,12 @@ void Server::SendHorizon(session_t peer_id)
 // draws it as the server does, and its window
 void Server::SendPlanet(session_t peer_id)
 {
-	if (!m_atlas)
+	if (!m_world.atlas)
 		return;
 	NetworkPacket pkt(TOCLIENT_ATLAS, 0, peer_id);
-	pkt << (u16)m_atlas->bodies();
-	for (int b = 0; b < m_atlas->bodies(); b++)
-		pkt << m_atlas->body(b).code();
+	pkt << (u16)m_world.atlas->bodies();
+	for (int b = 0; b < m_world.atlas->bodies(); b++)
+		pkt << m_world.atlas->body(b).code();
 	Send(&pkt);
 	std::vector<int> every(planet::Atlas::SLOTS * planet::Atlas::SLOTS);
 	for (int s = 0; s < (int)every.size(); s++)
@@ -4917,7 +4916,7 @@ void Server::SendPlanet(session_t peer_id)
 
 void Server::SendWindow(session_t peer_id, const std::vector<int> &slots)
 {
-	const std::vector<std::optional<planet::Atlas::TileId>> window = m_atlas->window();
+	const std::vector<std::optional<planet::Atlas::TileId>> window = m_world.atlas->window();
 	NetworkPacket pkt(TOCLIENT_WINDOW, 0, peer_id);
 	pkt << (u16)slots.size();
 	for (int s : slots) {
@@ -4935,17 +4934,17 @@ void Server::SendWindow(session_t peer_id, const std::vector<int> &slots)
 
 int Server::bodyIndex(const std::string &id) const
 {
-	for (size_t b = 0; b < m_body_worlds.size(); b++)
-		if (m_body_worlds[b].id == id)
+	for (size_t b = 0; b < m_world.bodies.size(); b++)
+		if (m_world.bodies[b].id == id)
 			return (int)b;
 	throw ServerError("this world has no body '" + id + "' to stand on");
 }
 
 planet::Atlas::Node Server::planetNode(const planet::Atlas::Cell &cell)
 {
-	if (!m_pager)
+	if (!m_world.pager)
 		throw ServerError("this world isn't a planet");
-	return m_pager->node(cell, getUptime());
+	return m_world.pager->node(cell, getUptime());
 }
 
 // Terraverse (sprint 84): wheels and feet press loose ground. A wheel's
@@ -4957,27 +4956,27 @@ void Server::pressGround(float dtime)
 	constexpr float FOOT = 0.12f;      // nodes: a sole's patch, as a circle
 	constexpr float PERSON = 800.f;    // N
 	constexpr float PI = 3.14159265f;
-	if (pile::WHEELS_PRESS && m_workshop)
-		for (const workshop::Motion::WheelOn &w : m_workshop->motion().wheelsOn()) {
+	if (pile::WHEELS_PRESS && m_world.machines)
+		for (const workshop::Motion::WheelOn &w : m_world.machines->motion().wheelsOn()) {
 			const float r = w.contact.width / 2;
 			const v3f at(w.contact.at.X, w.contact.at.Y, w.contact.at.Z);
-			m_piles->press((u64(w.object) << 8) | w.contact.wheel, at, r, w.contact.load / (PI * r * r) / 1000);
+			m_world.piles->press((u64(w.object) << 8) | w.contact.wheel, at, r, w.contact.load / (PI * r * r) / 1000);
 		}
 	for (RemotePlayer *player : pile::FEET_PRESS ? m_env->getPlayers() : std::vector<RemotePlayer *>()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao || sao->isGone() || sao->getParent() || sao->driving()) // (sat, their feet aren't on it)
 			continue;
-		m_piles->press((u64(1) << 40) | sao->getId(), sao->getBasePosition() / BS, FOOT,
+		m_world.piles->press((u64(1) << 40) | sao->getId(), sao->getBasePosition() / BS, FOOT,
 				PERSON / (PI * FOOT * FOOT) / 1000);
 	}
-	m_piles->step(dtime);
-	g_profiler->avg("Server: piles awake", m_piles->awake());
+	m_world.piles->step(dtime);
+	g_profiler->avg("Server: piles awake", m_world.piles->awake());
 }
 
 void Server::groundChanged(v3s16 p, MapNode was)
 {
-	if (m_piles)
-		m_piles->changed(p, was);
+	if (m_world.piles)
+		m_world.piles->changed(p, was);
 }
 
 void Server::keepPlanetWindow()
@@ -4991,8 +4990,8 @@ void Server::keepPlanetWindow()
 		const planet::Atlas::Node n = planet::Atlas::moverNode(p.X, p.Y, p.Z);
 		// above the sky, the column under them, as their mover charts it: flying high
 		// kept nothing, and the next tile never came
-		const std::optional<planet::Atlas::Node> under = m_atlas->charted(n);
-		const std::optional<planet::Atlas::Cell> c = under ? m_atlas->cell(*under) : std::nullopt;
+		const std::optional<planet::Atlas::Node> under = m_world.atlas->charted(n);
+		const std::optional<planet::Atlas::Cell> c = under ? m_world.atlas->cell(*under) : std::nullopt;
 		if (!c) {
 			// in the seam: a mover held past its tile's edge till the next tile comes. Kept
 			// where it last was (Pager::Point): skipped, the tile it waited for never came
@@ -5002,14 +5001,14 @@ void Server::keepPlanetWindow()
 		// where they are, not their column's top: high up, the columns lean off the
 		// ground under them, and that's what their mover steps into (Atlas::carry)
 		points.push_back({ player->getName(),
-				planet::Pager::Where{ c->body, *m_atlas->point(*under, p.X, p.Y + planet::Atlas::UP, p.Z) } });
+				planet::Pager::Where{ c->body, *m_world.atlas->point(*under, p.X, p.Y + planet::Atlas::UP, p.Z) } });
 		// where they are on which body, for when they're back (emergePlayer)
-		sao->getMeta().setString("planet_cell", m_body_worlds.at(c->body).id + " " +
-				std::to_string(m_atlas->regionNumber(c->body, c->region, c->index)) + " " +
+		sao->getMeta().setString("planet_cell", m_world.bodies.at(c->body).id + " " +
+				std::to_string(m_world.atlas->regionNumber(c->body, c->region, c->index)) + " " +
 				std::to_string(c->i) + " " + std::to_string(c->j) + " " + std::to_string(c->k) + " " +
 				std::to_string(p.X - n.x) + " " + std::to_string(p.Y - n.y) + " " + std::to_string(p.Z - n.z));
 	}
-	m_pager->keep(points, getUptime());
+	m_world.pager->keep(points, getUptime());
 }
 
 void Server::setTimeSpeed(std::optional<float> speed)

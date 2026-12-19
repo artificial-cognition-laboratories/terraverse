@@ -637,6 +637,7 @@ set(common_SRCS
 	engine/runtime/state/map/voxel/reflowscan.cpp
 	engine/runtime/state/objects/remoteplayer.cpp
 	engine/runtime/state/environment/rollback_interface.cpp
+	${GAME_DIR}/src/engine/engine.cpp
 	${GAME_DIR}/src/server/server.cpp
 	${GAME_DIR}/src/server/build/run.cpp
 	${GAME_DIR}/src/server/build/worlds/world_lock.cpp
