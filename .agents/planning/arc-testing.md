@@ -57,6 +57,8 @@ insides 20, server → client 4, server → tests 1); `g_settings` in the engine
 
 Slice 1 (2026-12-19): `engine/engine.h`, `World` owning the parts we wrote (atlas, bodies, pager, flight,
 field, terra, materials, machines, piles, matter), filled in by `Server::init`; `Server` holds one.
+Slice 2: the world's lock, its definitions (items, nodes, crafts), emerge and the environment, the order
+of its members the order they're torn down in. The environment and definitions owned (were raw pointers).
 
 The keystone. `engine/engine.h`, the door: `World` built from `Opts` (its folder, its content, its
 `WorldSettings`, its threads), owning what `Server` owns of the world today (the map and environment,
@@ -105,6 +107,9 @@ helpers in `library/platform`.
 - `vehicles:buggy2` lands on one of two outcomes (tipping 0.987, or 0.598 and failing) by the machine's
   conditions: 1 in 5 on one day, 3 in 4 the next, the same with and without a change. A check that can't
   be trusted either way: its threshold or its course needs a look.
+- `atlas-land` stalls about 1 run in 4 (2026-12-19, with and without slice 2): two of its six boxes ("a
+  segment's east edge and the seam", "a segment down by the core") never finish emerging, and the check's
+  300 s runs out. An emerge that's asked and never answered: worth finding, as it may be what players hit.
 - The engine isn't a library a test binary links, so the game's tests are built into it
   (`terraverse --run-game-tests`), as the unit modules are. Phase 2's targets change that.
 

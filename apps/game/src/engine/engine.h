@@ -4,10 +4,10 @@
 // The engine's door: a world, and everything in it, with no network (.agents/planning/arc-testing.md, phase 2).
 // build/ makes a world (define, make, keep), runtime/ is it running (state, sim, game), render/ draws one.
 //
-// TEMP(2026-12-19): World is coming out of Server a slice at a time. Slice 1, this: the parts of the world we
-// wrote, owned here and filled in by Server::init as they were (Server holds a World and its accessors read
-// it). Next: Luanti's parts (the environment, map, emerge, definitions) and the world's lock, then World
-// builds itself (static boot(Opts)) and each mechanic is handed World's parts instead of the server.
+// TEMP(2026-12-19): World is coming out of Server a slice at a time. Slices 1 and 2, this: every part of the
+// world and its lock, owned here and filled in by Server::init as they were (Server holds a World and its
+// accessors read it). Next: World builds itself (static boot(Opts)), and each mechanic, then the environment
+// and emerge, is handed World's parts instead of the server.
 //
 // Threads: the server's, which steps it; the emerge threads, which write its map under its lock.
 #pragma once
@@ -15,9 +15,15 @@
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <vector>
 
+class EmergeManager;
+class IWritableCraftDefManager;
+class IWritableItemDefManager;
+class NodeDefManager;
+class ServerEnvironment;
 struct ServerMatter;
 struct ServerTerra;
 namespace orbit { class Field; class Flight; }
@@ -32,6 +38,21 @@ struct World
 	~World(); // (in engine.cpp, where its parts are whole types)
 	World(const World &) = delete;
 	World &operator=(const World &) = delete;
+
+	// Its parts are made in the order below and go in the reverse, so each outlives what uses it: the lock
+	// everything, the definitions the map, emerge the environment, the environment the systems on it.
+
+	// Held by whoever reads or writes the environment (the server's step, packets, the emerge threads):
+	// Server::EnvAutoLock.
+	std::mutex lock;
+	// What its items, blocks and recipes are: filled in while content registers, then closed.
+	std::unique_ptr<IWritableItemDefManager> items;
+	std::unique_ptr<NodeDefManager> nodes;
+	std::unique_ptr<IWritableCraftDefManager> crafts;
+	// Making and loading its map blocks, on threads of its own (build/keep/emerge.h).
+	std::unique_ptr<EmergeManager> emerge;
+	// The map and everything on it: blocks, objects, players' bodies (runtime/state/world/environment).
+	std::unique_ptr<ServerEnvironment> env;
 
 	// The planet: its bodies, laid round their spheres, and which tiles are in the map. None for a
 	// world that isn't on the atlas.

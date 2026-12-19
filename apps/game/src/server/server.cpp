@@ -318,9 +318,6 @@ Server::Server(
 	m_simple_singleplayer_mode(simple_singleplayer_mode),
 	m_dedicated(dedicated),
 	m_con(con::createMTP(/*is_server=*/true, std::move(socket), this)),
-	m_itemdef(createItemDefManager()),
-	m_nodedef(createNodeDefManager()),
-	m_craftdef(createCraftDefManager()),
 	m_thread(new ServerThread(this)),
 	m_clients(m_con),
 	m_admin_chat(iface),
@@ -416,15 +413,15 @@ Server::~Server()
 	// callback.
 	// Note: The emerge manager is not deleted yet because further code can
 	//       still interact with map loading.
-	if (m_emerge)
-		m_emerge->stopThreads();
+	if (m_world.emerge)
+		m_world.emerge->stopThreads();
 	took("stopping map generation");
 
-	if (m_env) {
+	if (m_world.env) {
 		EnvAutoLock envlock(this);
 
 		infostream << "Server: Saving players" << std::endl;
-		m_env->saveLoadedPlayers();
+		m_world.env->saveLoadedPlayers();
 
 		infostream << "Server: Kicking players" << std::endl;
 		std::string kick_msg;
@@ -436,16 +433,16 @@ Server::~Server()
 		if (kick_msg.empty()) {
 			kick_msg = g_settings->get("kick_msg_shutdown");
 		}
-		m_env->saveLoadedPlayers(true);
+		m_world.env->saveLoadedPlayers(true);
 		kickAllPlayers(SERVER_ACCESSDENIED_SHUTDOWN,
 			kick_msg, reconnect);
 
-		m_env->deactivateBlocksAndObjects();
+		m_world.env->deactivateBlocksAndObjects();
 		took("saving players and emptying the world");
 
 		infostream << "Server: Saving environment metadata" << std::endl;
 		try {
-			m_env->saveMeta();
+			m_world.env->saveMeta();
 		} catch (const BaseException &e) { // (out of a destructor it would abort, the map unsaved)
 			errorstream << "Server: " << e.what() << std::endl;
 		}
@@ -465,8 +462,7 @@ Server::~Server()
 		took("closing its systems");
 
 		// Note that this also deletes and saves the map.
-		delete m_env;
-		m_env = nullptr;
+		m_world.env.reset();
 		took("saving the map");
 	}
 
@@ -478,7 +474,7 @@ Server::~Server()
 	}
 
 	// emerge may depend on definition managers, so destroy first
-	m_emerge.reset();
+	m_world.emerge.reset();
 	m_probe.reset(); // (after: what it asked emerged is answered to it)
 	took("closing map generation");
 
@@ -492,9 +488,6 @@ Server::~Server()
 	delete m_game_settings;
 	delete m_banmanager;
 	delete m_rollback;
-	delete m_itemdef;
-	delete m_nodedef;
-	delete m_craftdef;
 	delete m_thread;
 
 	while (!m_unsent_map_edit_queue.empty()) {
@@ -536,7 +529,7 @@ void Server::init()
 	}
 
 	// Create emerge manager
-	m_emerge = std::make_unique<EmergeManager>(this, m_metrics_backend.get());
+	m_world.emerge = std::make_unique<EmergeManager>(this, m_metrics_backend.get());
 
 	// Terraverse: who may do what (sprint 119): the one playing alone, or the host, owns it
 	m_access = std::make_unique<Access>(m_path_world,
@@ -554,7 +547,7 @@ void Server::init()
 	std::unique_ptr<ServerMap> startup_server_map;
 	try {
 		startup_server_map = std::make_unique<ServerMap>(m_path_world, this,
-				m_emerge.get(), m_metrics_backend.get());
+				m_world.emerge.get(), m_metrics_backend.get());
 	} catch (DatabaseException &e) {
 		throw ServerError(std::string(
 			"Failed to initialize the map database. The world may be "
@@ -663,7 +656,7 @@ void Server::init()
 	stages.next("Server: matter");
 	terraRegisterMatter(this);
 	// and so what each sounds like, sent with the definitions (sprint 163)
-	sounds::derive(*m_nodedef, serverMatter(this).table);
+	sounds::derive(*m_world.nodes.get(), serverMatter(this).table);
 
 	// Read Textures and calculate sha1 sums
 	stages.next("Server: media");
@@ -671,33 +664,33 @@ void Server::init()
 	stages.next("Server: definitions resolved");
 
 	// Apply item aliases in the node definition manager
-	m_nodedef->updateAliases(m_itemdef);
+	m_world.nodes.get()->updateAliases(m_world.items.get());
 
 	// Apply texture overrides from texturepack/override.txt
 	std::vector<std::string> paths = getTexturePathsReversed();
 	fs::GetRecursiveDirs(paths, m_gamespec.path + DIR_DELIM + "textures");
 	for (const std::string &path : paths) {
 		TextureOverrideSource override_source(path + DIR_DELIM + "override.txt");
-		m_nodedef->applyTextureOverrides(override_source.getNodeTileOverrides());
-		m_itemdef->applyTextureOverrides(override_source.getItemTextureOverrides());
+		m_world.nodes.get()->applyTextureOverrides(override_source.getNodeTileOverrides());
+		m_world.items.get()->applyTextureOverrides(override_source.getItemTextureOverrides());
 	}
 
-	m_nodedef->setNodeRegistrationStatus(true);
+	m_world.nodes.get()->setNodeRegistrationStatus(true);
 
 	// Perform pending node name resolutions
-	m_nodedef->runNodeResolveCallbacks();
+	m_world.nodes.get()->runNodeResolveCallbacks();
 
 	// unmap node names in cross-references
-	m_nodedef->resolveCrossrefs();
+	m_world.nodes.get()->resolveCrossrefs();
 
 	// init the recipe hashes to speed up crafting
-	m_craftdef->initHashes(this);
+	m_world.crafts.get()->initHashes(this);
 
 	// Initialize Environment
 	stages.next("Server: environment");
-	m_env = new ServerEnvironment(std::move(startup_server_map),
+	m_world.env = std::make_unique<ServerEnvironment>(std::move(startup_server_map),
 		this, m_metrics_backend.get());
-	m_env->init();
+	m_world.env->init();
 	// the sky held where the server's rules say (a game's mood: Holdout's evening), over the world's own clock
 	if (rules.hour) {
 		setTimeSpeed(0.f);
@@ -717,52 +710,52 @@ void Server::init()
 		for (const sidecar::Content::Item &i : m_sidecar->content().items)
 			if (i.design)
 				designs[i.name] = *i.design;
-	m_world.machines = std::make_unique<workshop::Workshop>(workshop::Workshop::Opts{ *m_env, this, m_path_world, *m_world.materials, *m_world.field,
+	m_world.machines = std::make_unique<workshop::Workshop>(workshop::Workshop::Opts{ *m_world.env, this, m_path_world, *m_world.materials, *m_world.field,
 		[this](const std::string &player) { return checkPriv(player, "core:creative"); }, std::move(designs) });
-	m_world.piles = std::make_unique<pile::Piles>(m_env->getMap(), *m_nodedef, nullptr, false,
+	m_world.piles = std::make_unique<pile::Piles>(m_world.env->getMap(), *m_world.nodes.get(), nullptr, false,
 		[this](const std::vector<v3s16> &nodes) {
 			// each loose node's shape, as the server has it (a client skips what it has)
-			Map &map = m_env->getMap();
+			Map &map = m_world.env->getMap();
 			for (v3s16 p : nodes)
-				if (map.getShape(p) || m_nodedef->get(map.getNode(p)).loose)
+				if (map.getShape(p) || m_world.nodes.get()->get(map.getNode(p)).loose)
 					sendShape(p, nullptr, 30);
 		});
 
-	m_inventory_mgr->setEnv(m_env);
-	m_clients.setEnv(m_env);
+	m_inventory_mgr->setEnv(m_world.env.get());
+	m_clients.setEnv(m_world.env.get());
 
 	// Initialize mapgens
 	stages.next("Server: map generator");
-	auto &servermap = m_env->getServerMap();
+	auto &servermap = m_world.env->getServerMap();
 	if (!servermap.settings_mgr.makeMapgenParams())
 		FATAL_ERROR("Couldn't create any mapgen type");
 	servermap.getMapgenParams()->planet = m_world.atlas ? &*m_world.atlas : nullptr;
 	servermap.getMapgenParams()->species = terra().forests->species();
-	m_emerge->initMapgens(servermap.getMapgenParams());
+	m_world.emerge->initMapgens(servermap.getMapgenParams());
 	// Terraverse: what clients may make themselves (sprint 145): the generator's settings, unless
 	// the world keeps them to itself
 	{
 		Settings world;
 		world.readConfigFile((m_path_world + DIR_DELIM "world.mt").c_str());
-		const bool terra = m_emerge->mgparams->mgtype == MAPGEN_TERRA;
+		const bool terra = m_world.emerge->mgparams->mgtype == MAPGEN_TERRA;
 		m_natural = std::make_unique<NaturalSends>(NaturalSends::Opts{
-				/* generator */ terra ? Maker::settingsOf(*m_emerge->mgparams) : "",
+				/* generator */ terra ? Maker::settingsOf(*m_world.emerge->mgparams) : "",
 				/* share */ NaturalSends::shareOf(world.exists("tf_client_generate") ? world.get("tf_client_generate") : "remote") });
 	}
-	m_world.terra->edge = edge::Edge::forWorld(*this, *m_emerge->mgparams); // a disc's or a cube's void below (sprint 188)
+	m_world.terra->edge = edge::Edge::forWorld(*this, *m_world.emerge->mgparams); // a disc's or a cube's void below (sprint 188)
 	// every terra world is a planet; one made before planets were is refused,
 	// not played flat
-	if (m_emerge->mgparams->mgtype == MAPGEN_TERRA && !m_world.atlas)
+	if (m_world.emerge->mgparams->mgtype == MAPGEN_TERRA && !m_world.atlas)
 		throw ServerError("This world was made before worlds were planets, and can't be played any more. "
 			"Make a new world: every world is a planet now.");
 	// the same planet, however the code was written
-	const std::string &mgAtlas = m_emerge->mgparams->planet_atlas;
+	const std::string &mgAtlas = m_world.emerge->mgparams->planet_atlas;
 	if (mgAtlas.empty() != !m_world.atlas ||
 			(m_world.atlas && terragen::Atlas(terragen::Atlas::parse(mgAtlas)).code() != m_world.atlas->body(planet::Atlas::HOME).code()))
 		throw ServerError("planet_atlas changed while mods loaded: the planet is the world's, not a mod's");
 	if (m_world.atlas) {
 		// every node the atlas stores must be one the generator can make
-		const auto [emin, emax] = get_mapgen_edges(m_emerge->mgparams->mapgen_limit, m_emerge->mgparams->chunksize);
+		const auto [emin, emax] = get_mapgen_edges(m_world.emerge->mgparams->mapgen_limit, m_world.emerge->mgparams->chunksize);
 		for (const planet::Atlas::Tile &tile : m_world.atlas->tiles())
 			if (const planet::Atlas::Rect &r = tile.rect; r.x < emin.X || r.z < emin.Z || r.x + r.width - 1 > emax.X || r.z + r.depth - 1 > emax.Z)
 				throw ServerError("the atlas's tiles reach past what the map generator makes (chunksize, mapgen_limit)");
@@ -780,8 +773,8 @@ void Server::init()
 	servermap.addEventReceiver(this);
 
 	stages.next("Server: environment's state");
-	m_env->loadMeta();
-	m_sidecar_now = m_env->getGameTime();
+	m_world.env->loadMeta();
+	m_sidecar_now = m_world.env->getGameTime();
 	if (!m_probe_name.empty())
 		m_probe = probe::start(m_probe_name, this);
 
@@ -904,7 +897,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 	/*
 		Update time of day and overall game time
 	*/
-	m_env->setTimeOfDaySpeed(getTimeSpeed());
+	m_world.env->setTimeOfDaySpeed(getTimeSpeed());
 
 	/*
 		Send to clients at constant intervals
@@ -914,7 +907,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 	m_time_of_day_send_timer -= dtime;
 	if (m_time_of_day_send_timer < 0) {
 		m_time_of_day_send_timer = time_send_interval;
-		u16 time = m_env->getTimeOfDay();
+		u16 time = m_world.env->getTimeOfDay();
 		SendTimeOfDay(PEER_ID_INEXISTENT, time, getTimeSpeed());
 
 		m_timeofday_gauge->set(time);
@@ -922,7 +915,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 
 	{
 		EnvAutoLock lock(this);
-		float max_lag = m_env->getMaxLagEstimate();
+		float max_lag = m_world.env->getMaxLagEstimate();
 		constexpr float lag_warn_threshold = 1.0f;
 
 		// Decrease value gradually, halve it every minute.
@@ -945,7 +938,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		}
 		max_lag = std::max(max_lag, dtime),
 
-		m_env->reportMaxLagEstimate(max_lag);
+		m_world.env->reportMaxLagEstimate(max_lag);
 
 		// Terraverse: machines move by physics, then the environment steps (sprint 57)
 		if (m_world.machines)
@@ -958,7 +951,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 			pressGround(dtime);
 
 		// Step environment
-		{ TF_ZONE("Server: environment"); m_env->step(dtime); }
+		{ TF_ZONE("Server: environment"); m_world.env->step(dtime); }
 
 		// Terraverse: a window for TypeScript mods (sprint 119)
 		if (m_sidecar) {
@@ -1021,7 +1014,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 
 		// Run Map's timers and unload unused data
 		constexpr float map_timer_and_unload_dtime = 2.95f;
-		auto &map = m_env->getServerMap();
+		auto &map = m_world.env->getServerMap();
 		if (m_map_timer_and_unload_interval.step(dtime, map_timer_and_unload_dtime)) {
 			ScopeProfiler sp(g_profiler, "Server: map timer and unload");
 			map.timerUpdate(map_timer_and_unload_dtime,
@@ -1046,7 +1039,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 			}
 		}
 		m_admin_chat->outgoing_queue.push_back(
-			new ChatEventTimeInfo(m_env->getGameTime(), m_env->getTimeOfDay()));
+			new ChatEventTimeInfo(m_world.env->getGameTime(), m_world.env->getTimeOfDay()));
 	}
 
 	/*
@@ -1064,14 +1057,14 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		ScopeProfiler sp(g_profiler, "Server: liquid transform");
 
 		std::map<v3s16, MapBlock*> modified_blocks;
-		m_env->getServerMap().transformLiquids(modified_blocks, m_env);
+		m_world.env->getServerMap().transformLiquids(modified_blocks, m_world.env.get());
 
 		if (!modified_blocks.empty()) {
 			MapEditEvent event;
 			event.type = MEET_OTHER;
 			event.low_priority = true;
 			event.setModifiedBlocks(modified_blocks);
-			m_env->getMap().dispatchEvent(event);
+			m_world.env->getMap().dispatchEvent(event);
 		}
 	}
 	m_clients.step(dtime);
@@ -1104,10 +1097,10 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 					m_bind_addr.getPort(),
 					m_clients.getPlayerNames(),
 					m_uptime_counter->get(),
-					m_env->getGameTime(),
+					m_world.env->getGameTime(),
 					m_lag_gauge->get(),
 					m_gamespec.id,
-					Mapgen::getMapgenName(m_emerge->mgparams->mgtype),
+					Mapgen::getMapgenName(m_world.emerge->mgparams->mgtype),
 					modNames(),
 					m_dedicated);
 			counter = 0.01;
@@ -1133,7 +1126,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		// unless get_effective_observers is called.
 		// If we were to update observer sets eagerly in set_observers instead,
 		// the total costs of calls to set_observers could theoretically be higher.
-		m_env->invalidateActiveObjectObserverCaches();
+		m_world.env->invalidateActiveObjectObserverCaches();
 
 		{
 			ClientInterface::AutoLock clientlock(m_clients);
@@ -1148,7 +1141,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 					continue;
 
 				// This can happen if the client times out somehow
-				if (!m_env->getPlayer(client->peer_id))
+				if (!m_world.env->getPlayer(client->peer_id))
 					continue;
 
 				PlayerSAO *playersao = getPlayerSAO(client->peer_id);
@@ -1175,7 +1168,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		ActiveObjectMessage aom(0);
 		u32 count_reliable = 0, count_unreliable = 0;
 		for(;;) {
-			if (!m_env->getActiveObjectMessage(&aom))
+			if (!m_world.env->getActiveObjectMessage(&aom))
 				break;
 			if (aom.reliable)
 				count_reliable++;
@@ -1210,7 +1203,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 				for (const auto &buffered_message : buffered_messages) {
 					// If object does not exist or is not known by client, skip it
 					u16 id = buffered_message.first;
-					ServerActiveObject *sao = m_env->getActiveObject(id);
+					ServerActiveObject *sao = m_world.env->getActiveObject(id);
 					if (!sao || client->m_known_objects.find(id) == client->m_known_objects.end())
 						continue;
 
@@ -1316,7 +1309,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 					node_meta_updates.emplace(event->p);
 				}
 
-				if (MapBlock *block = m_env->getMap().getBlockNoCreateNoEx(
+				if (MapBlock *block = m_world.env->getMap().getBlockNoCreateNoEx(
 						getNodeBlockPos(event->p))) {
 					block->raiseModified(MOD_STATE_WRITE_NEEDED,
 						MOD_REASON_REPORT_META_CHANGE);
@@ -1381,7 +1374,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		if (counter <= 0.0f) {
 			counter = 2.0f;
 
-			m_emerge->startThreads();
+			m_world.emerge->startThreads();
 		}
 	}
 
@@ -1403,13 +1396,13 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 			}
 
 			// Save changed parts of map
-			m_env->getMap().save(MOD_STATE_WRITE_NEEDED);
+			m_world.env->getMap().save(MOD_STATE_WRITE_NEEDED);
 
 			// Save players
-			m_env->saveLoadedPlayers();
+			m_world.env->saveLoadedPlayers();
 
 			// Save environment metadata
-			m_env->saveMeta();
+			m_world.env->saveMeta();
 		}
 	}
 
@@ -1504,7 +1497,7 @@ void Server::yieldToOtherThreads(float dtime)
 
 	// don't activate workaround too quickly
 	constexpr size_t MIN_EMERGE_QUEUE_SIZE = 32;
-	const size_t qs_initial = m_emerge->getQueueSize();
+	const size_t qs_initial = m_world.emerge->getQueueSize();
 	if (qs_initial < MIN_EMERGE_QUEUE_SIZE)
 		return;
 
@@ -1521,7 +1514,7 @@ void Server::yieldToOtherThreads(float dtime)
 	while (sleep_count-- > 0) {
 		sleep_ms(1);
 		// abort if we don't make progress
-		size_t qs2 = m_emerge->getQueueSize();
+		size_t qs2 = m_world.emerge->getQueueSize();
 		if (qs2 >= qs || qs2 == 0)
 			break;
 		qs = qs2;
@@ -1546,7 +1539,7 @@ PlayerSAO *Server::StageTwoClientInit(session_t peer_id)
 
 	// If failed, cancel
 	if (!player) {
-		RemotePlayer *joined = m_env->getPlayer(playername.c_str(), true);
+		RemotePlayer *joined = m_world.env->getPlayer(playername.c_str(), true);
 		if (joined) {
 			actionstream << "Server: Failed to emerge player \"" << playername
 					<< "\" (player allocated to another client)" << std::endl;
@@ -1560,18 +1553,18 @@ PlayerSAO *Server::StageTwoClientInit(session_t peer_id)
 	}
 
 	// Add player to environment
-	m_env->addPlayer(player);
+	m_world.env->addPlayer(player);
 
 	/* Clean up old HUD elements from previous sessions */
 	player->hud.clear();
 
 	/* Add object to environment */
 	PlayerSAO *playersao = sao.get();
-	if (m_env->addActiveObject(std::move(sao)) == 0) {
+	if (m_world.env->addActiveObject(std::move(sao)) == 0) {
 		actionstream << "Server: Can't add SAO for player \"" << playername
 			<< "\"." << std::endl;
 		DenyAccess(peer_id, SERVER_ACCESSDENIED_SERVER_FAIL);
-		m_env->removePlayer(player);
+		m_world.env->removePlayer(player);
 		return nullptr;
 	}
 
@@ -1680,16 +1673,16 @@ void Server::ProcessData(NetworkPacket *pkt)
 void Server::setTimeOfDay(u32 time)
 {
 	// (the date only goes forward: what's kept by it, the weather, replays from it)
-	if (time < m_env->getTimeOfDay())
-		m_env->setDayCount(m_env->getDayCount() + 1);
-	m_env->setTimeOfDay(time);
+	if (time < m_world.env->getTimeOfDay())
+		m_world.env->setDayCount(m_world.env->getDayCount() + 1);
+	m_world.env->setTimeOfDay(time);
 	m_time_of_day_send_timer = 0;
 }
 
 void Server::setDate(u32 days, u32 time)
 {
-	m_env->setDayCount(days);
-	m_env->setTimeOfDay(time);
+	m_world.env->setDayCount(days);
+	m_world.env->setTimeOfDay(time);
 	m_time_of_day_send_timer = 0;
 }
 
@@ -1732,7 +1725,7 @@ std::vector<Server::PlayerReport> Server::reportPlayers()
 std::vector<Server::PlayerReport> Server::collectPlayers()
 {
 	std::vector<PlayerReport> out;
-	for (RemotePlayer *player : m_env->getPlayers()) {
+	for (RemotePlayer *player : m_world.env->getPlayers()) {
 		if (player->getPeerId() == PEER_ID_INEXISTENT)
 			continue;
 		PlayerReport r{ player->getName(), player->getPeerId(), v3f(), 0, -1, 0, 0 };
@@ -2052,14 +2045,14 @@ void Server::SendSpawnParticles()
 		if (pname.empty())
 			continue; // sent to all clients
 
-		RemotePlayer *player = m_env->getPlayer(pname.c_str());
+		RemotePlayer *player = m_world.env->getPlayer(pname.c_str());
 		if (!player)
 			continue;
 
 		SendSpawnParticles(player, particles);
 	}
 
-	for (auto *player : m_env->getPlayers()) {
+	for (auto *player : m_world.env->getPlayers()) {
 		SendSpawnParticles(player, m_particles_to_send[""]);
 	}
 
@@ -2101,14 +2094,14 @@ void Server::SendAddParticleSpawner(const std::string &to_player,
 
 	// Send to one -or- all (except one)
 	if (!to_player.empty()) {
-		RemotePlayer *player = m_env->getPlayer(to_player);
+		RemotePlayer *player = m_world.env->getPlayer(to_player);
 		if (player)
 			consider_player(player);
 		return;
 	}
 	std::vector<session_t> clients = m_clients.getClientIDs();
 	for (const session_t client_id : clients) {
-		RemotePlayer *player = m_env->getPlayer(client_id);
+		RemotePlayer *player = m_world.env->getPlayer(client_id);
 		if (!player)
 			continue;
 		if (!exclude_player.empty() && exclude_player == player->getName())
@@ -2430,7 +2423,7 @@ void Server::SendCamera(session_t peer_id, Player *player)
 void Server::SendTimeOfDay(session_t peer_id, u16 time, f32 time_speed)
 {
 	NetworkPacket pkt(TOCLIENT_TIME_OF_DAY, 0, peer_id);
-	pkt << time << time_speed << m_env->getDayCount(); // Terraverse: the client never counts days itself
+	pkt << time << time_speed << m_world.env->getDayCount(); // Terraverse: the client never counts days itself
 
 	if (peer_id == PEER_ID_INEXISTENT) {
 		m_clients.sendToAll(&pkt);
@@ -2481,7 +2474,7 @@ void Server::SendMovePlayerRel(session_t peer_id, const v3f &added_pos)
 
 void Server::SendPlayerFov(session_t peer_id)
 {
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player)
 		return;
 
@@ -2521,7 +2514,7 @@ void Server::SendEyeOffset(session_t peer_id, v3f first, v3f third, v3f third_fr
 
 void Server::SendPlayerPrivileges(session_t peer_id)
 {
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player)
 		return;
 
@@ -2539,7 +2532,7 @@ void Server::SendPlayerPrivileges(session_t peer_id)
 
 void Server::SendPlayerInventoryFormspec(session_t peer_id)
 {
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player)
 		return;
 
@@ -2551,7 +2544,7 @@ void Server::SendPlayerInventoryFormspec(session_t peer_id)
 
 void Server::SendPlayerFormspecPrepend(session_t peer_id)
 {
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player)
 		return;
 
@@ -2583,9 +2576,9 @@ void Server::SendActiveObjectRemoveAdd(RemoteClient *client, PlayerSAO *playersa
 
 	std::vector<std::pair<bool, u16>> removed_objects;
 	std::vector<u16> added_objects;
-	m_env->getRemovedActiveObjects(playersao, my_radius, player_radius,
+	m_world.env->getRemovedActiveObjects(playersao, my_radius, player_radius,
 		client->m_known_objects, removed_objects);
-	m_env->getAddedActiveObjects(playersao, my_radius, player_radius,
+	m_world.env->getAddedActiveObjects(playersao, my_radius, player_radius,
 		client->m_known_objects, added_objects);
 
 	if (removed_objects.empty() && added_objects.empty())
@@ -2599,7 +2592,7 @@ void Server::SendActiveObjectRemoveAdd(RemoteClient *client, PlayerSAO *playersa
 
 	for (auto &it : removed_objects) {
 		const auto [gone, id] = it;
-		ServerActiveObject *obj = m_env->getActiveObject(id);
+		ServerActiveObject *obj = m_world.env->getActiveObject(id);
 
 		pkt << id;
 
@@ -2618,7 +2611,7 @@ void Server::SendActiveObjectRemoveAdd(RemoteClient *client, PlayerSAO *playersa
 	pkt << static_cast<u16>(added_objects.size());
 
 	for (u16 id : added_objects) {
-		ServerActiveObject *obj = m_env->getActiveObject(id);
+		ServerActiveObject *obj = m_world.env->getActiveObject(id);
 		if (!obj) {
 			warningstream << FUNCTION_NAME << ": found NULL object id="
 				<< (int)id << std::endl;
@@ -2678,7 +2671,7 @@ s32 Server::playSound(ServerPlayingSound &params, bool ephemeral)
 {
 	// Find out initial position of sound
 	bool pos_exists = false;
-	const v3f pos = params.getPos(m_env, &pos_exists);
+	const v3f pos = params.getPos(m_world.env.get(), &pos_exists);
 	// If position is not found while it should be, cancel sound
 	if(pos_exists != (params.type != SoundLocation::Local))
 		return -1;
@@ -2686,7 +2679,7 @@ s32 Server::playSound(ServerPlayingSound &params, bool ephemeral)
 	// Filter destination clients
 	std::vector<session_t> dst_clients;
 	if (!params.to_player.empty()) {
-		RemotePlayer *player = m_env->getPlayer(params.to_player.c_str());
+		RemotePlayer *player = m_world.env->getPlayer(params.to_player.c_str());
 		if(!player){
 			infostream<<"Server::playSound: Player \""<<params.to_player
 					<<"\" not found"<<std::endl;
@@ -2697,7 +2690,7 @@ s32 Server::playSound(ServerPlayingSound &params, bool ephemeral)
 		std::vector<session_t> clients = m_clients.getClientIDs();
 
 		for (const session_t client_id : clients) {
-			RemotePlayer *player = m_env->getPlayer(client_id);
+			RemotePlayer *player = m_world.env->getPlayer(client_id);
 			if (!player)
 				continue;
 			if (!params.exclude_player.empty() &&
@@ -2831,7 +2824,7 @@ void Server::SendMaterials(session_t peer_id)
 void Server::sendShape(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes)
 {
 	NetworkPacket pkt(TOCLIENT_SHAPE, 6 + 1 + shape::CELLS / 8);
-	const shape::Shape *s = m_env->getMap().getShape(p);
+	const shape::Shape *s = m_world.env->getMap().getShape(p);
 	pkt << p << u8(s ? 0 : 1);
 	if (s) {
 		std::ostringstream os(std::ios::binary);
@@ -2846,7 +2839,7 @@ void Server::sendShape(v3s16 p, std::unordered_set<u16> *far_players, float far_
 void Server::sendFill(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes)
 {
 	NetworkPacket pkt(TOCLIENT_FILL, 6 + 64 + 4);
-	const fill::Fill *f = m_env->getMap().getFill(p);
+	const fill::Fill *f = m_world.env->getMap().getFill(p);
 	pkt << p;
 	if (f)
 		pkt << fill::name(f->liquid) << f->amount << f->r << f->g << f->b;
@@ -2859,7 +2852,7 @@ void Server::sendFill(v3s16 p, std::unordered_set<u16> *far_players, float far_d
 void Server::sendPlot(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes)
 {
 	plot::Plot plot;
-	if (const MapBlock *block = m_env->getMap().getBlockNoCreateNoEx(getNodeBlockPos(p)))
+	if (const MapBlock *block = m_world.env->getMap().getBlockNoCreateNoEx(getNodeBlockPos(p)))
 		if (const plot::Plot *kept = block->m_plots.get(p - getNodeBlockPos(p) * MAP_BLOCKSIZE))
 			plot = *kept;
 	std::ostringstream os(std::ios::binary);
@@ -2910,7 +2903,7 @@ void Server::sendNodeChangePkt(NetworkPacket &pkt, v3s16 block_pos,
 		if (!client)
 			continue;
 
-		RemotePlayer *player = m_env->getPlayer(client_id);
+		RemotePlayer *player = m_world.env->getPlayer(client_id);
 		PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 
 		// If player is far away, only set modified blocks not sent
@@ -2947,7 +2940,7 @@ void Server::sendMetadataChanged(const std::unordered_set<v3s16> &positions, flo
 			player_pos = floatToInt(player->getBasePosition(), BS);
 
 		for (const v3s16 pos : positions) {
-			NodeMetadata *meta = m_env->getMap().getNodeMetadata(pos);
+			NodeMetadata *meta = m_world.env->getMap().getNodeMetadata(pos);
 
 			if (!meta)
 				continue;
@@ -3032,8 +3025,8 @@ void Server::SendBlocks(float dtime)
 
 		std::vector<session_t> clients = m_clients.getClientIDs();
 		// Terraverse: what emerge makes first (sprint 141; with no one here, the last kept)
-		if (std::vector<Focus::Eye> eyes = Focus::playersOf(*m_env); !eyes.empty())
-			m_emerge->focus.see(std::move(eyes));
+		if (std::vector<Focus::Eye> eyes = Focus::playersOf(*m_world.env); !eyes.empty())
+			m_world.emerge->focus.see(std::move(eyes));
 
 		ClientInterface::AutoLock clientlock(m_clients);
 		for (const session_t client_id : clients) {
@@ -3044,7 +3037,7 @@ void Server::SendBlocks(float dtime)
 
 			total_sending += client->getSendingCount();
 			const auto old_count = queue.size();
-			client->GetNextBlocks(m_env, m_emerge.get(), *m_natural, dtime, queue);
+			client->GetNextBlocks(m_world.env.get(), m_world.emerge.get(), *m_natural, dtime, queue);
 			unique_clients += queue.size() > old_count ? 1 : 0;
 		}
 	}
@@ -3058,11 +3051,11 @@ void Server::SendBlocks(float dtime)
 
 	// Maximal total count calculation
 	// The per-client block sends is halved with the maximal online users
-	u32 max_blocks_to_send = (m_env->getPlayerCount() + g_settings->getU32("max_users")) *
+	u32 max_blocks_to_send = (m_world.env->getPlayerCount() + g_settings->getU32("max_users")) *
 		g_settings->getU32("max_simultaneous_block_sends_per_client") / 4 + 1;
 
 	ScopeProfiler sp(g_profiler, "Server::SendBlocks(): Send to clients");
-	Map &map = m_env->getMap();
+	Map &map = m_world.env->getMap();
 
 	SerializedBlockCache cache, *cache_ptr = nullptr;
 	if (unique_clients > 1) {
@@ -3104,7 +3097,7 @@ void Server::SendBlocks(float dtime)
 
 bool Server::SendBlock(session_t peer_id, const v3s16 &blockpos)
 {
-	MapBlock *block = m_env->getMap().getBlockNoCreateNoEx(blockpos);
+	MapBlock *block = m_world.env->getMap().getBlockNoCreateNoEx(blockpos);
 	if (!block)
 		return false;
 
@@ -3563,7 +3556,7 @@ void Server::sendDetachedInventories()
 	auto send_cb = [this] (const std::string &name, Inventory *inv, const std::string &owner) {
 		session_t peer_id = PEER_ID_INEXISTENT;
 		if (!owner.empty()) {
-			auto *player = m_env->getPlayer(owner);
+			auto *player = m_world.env->getPlayer(owner);
 			peer_id = player ? player->getPeerId() : PEER_ID_INEXISTENT;
 			if (peer_id == PEER_ID_INEXISTENT)
 				return; // owner is not online; skip
@@ -3649,7 +3642,7 @@ void Server::admit(session_t peer_id, bool ok, const std::string &reason)
 void Server::acceptAuth(session_t peer_id)
 {
 	NetworkPacket resp_pkt(TOCLIENT_AUTH_ACCEPT, 12 + 8 + 4, peer_id);
-	resp_pkt << v3f() << (u64) m_env->getServerMap().getSeed()
+	resp_pkt << v3f() << (u64) m_world.env->getServerMap().getSeed()
 			<< g_settings->getFloat("dedicated_server_step");
 	Send(&resp_pkt);
 	m_clients.event(peer_id, CSE_AuthAccept);
@@ -3676,7 +3669,7 @@ void Server::DeleteClient(session_t peer_id, ClientDeletionReason reason)
 		// clear formspec info so the next client can't abuse the current state
 		m_formspec_state_data.erase(peer_id);
 
-		RemotePlayer *player = m_env->getPlayer(peer_id);
+		RemotePlayer *player = m_world.env->getPlayer(peer_id);
 
 		/* Run scripts and remove from environment */
 		if (player) {
@@ -3711,7 +3704,7 @@ void Server::DeleteClient(session_t peer_id, ClientDeletionReason reason)
 
 				for (const session_t client_id : clients) {
 					// Get player
-					RemotePlayer *player = m_env->getPlayer(client_id);
+					RemotePlayer *player = m_world.env->getPlayer(client_id);
 					if (!player)
 						continue;
 
@@ -3879,7 +3872,7 @@ RemoteClient *Server::getClientNoEx(session_t peer_id, ClientState state_min)
 
 std::string Server::getPlayerName(session_t peer_id)
 {
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player)
 		return "[id="+itos(peer_id)+"]";
 	return player->getName();
@@ -3887,7 +3880,7 @@ std::string Server::getPlayerName(session_t peer_id)
 
 PlayerSAO *Server::getPlayerSAO(session_t peer_id)
 {
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player)
 		return NULL;
 	return player->getPlayerSAO();
@@ -3905,12 +3898,12 @@ std::string Server::getStatusString()
 	os << " | uptime: " << duration_to_string((int) m_uptime_counter->get());
 	// Max lag estimate
 	os << " | max lag: " << std::setprecision(3);
-	os << (m_env ? m_env->getMaxLagEstimate() : 0) << "s";
+	os << (m_world.env ? m_world.env->getMaxLagEstimate() : 0) << "s";
 
 	// Information about clients
 	bool first = true;
 	os << " | clients: ";
-	if (m_env) {
+	if (m_world.env) {
 		std::vector<std::string> player_names = m_clients.getPlayerNames();
 
 		std::sort(player_names.begin(), player_names.end());
@@ -3924,7 +3917,7 @@ std::string Server::getStatusString()
 		}
 	}
 
-	if (m_env && !((ServerMap*)(&m_env->getMap()))->isSavingEnabled())
+	if (m_world.env && !((ServerMap*)(&m_world.env->getMap()))->isSavingEnabled())
 		os << std::endl << "# Server: " << " WARNING: Map saving is disabled.";
 
 	if (!g_settings->get("motd").empty())
@@ -3954,11 +3947,11 @@ void Server::reportPrivsModified(const std::string &name)
 	if (name.empty()) {
 		std::vector<session_t> clients = m_clients.getClientIDs();
 		for (const session_t client_id : clients) {
-			RemotePlayer *player = m_env->getPlayer(client_id);
+			RemotePlayer *player = m_world.env->getPlayer(client_id);
 			reportPrivsModified(player->getName());
 		}
 	} else {
-		RemotePlayer *player = m_env->getPlayer(name.c_str());
+		RemotePlayer *player = m_world.env->getPlayer(name.c_str());
 		if (!player)
 			return;
 		SendPlayerPrivileges(player->getPeerId());
@@ -3971,7 +3964,7 @@ void Server::reportPrivsModified(const std::string &name)
 
 void Server::reportInventoryFormspecModified(const std::string &name)
 {
-	RemotePlayer *player = m_env->getPlayer(name.c_str());
+	RemotePlayer *player = m_world.env->getPlayer(name.c_str());
 	if (!player)
 		return;
 	SendPlayerInventoryFormspec(player->getPeerId());
@@ -3979,7 +3972,7 @@ void Server::reportInventoryFormspecModified(const std::string &name)
 
 void Server::reportFormspecPrependModified(const std::string &name)
 {
-	RemotePlayer *player = m_env->getPlayer(name.c_str());
+	RemotePlayer *player = m_world.env->getPlayer(name.c_str());
 	if (!player)
 		return;
 	SendPlayerFormspecPrepend(player->getPeerId());
@@ -4032,15 +4025,15 @@ bool Server::checkUserLimit(const std::string &player_name, const std::string &a
 
 void Server::notifyPlayer(const char *name, const std::wstring &msg)
 {
-	// m_env will be NULL if the server is initializing
-	if (!m_env)
+	// m_world.env will be NULL if the server is initializing
+	if (!m_world.env)
 		return;
 
 	if (m_admin_nick == name && !m_admin_nick.empty()) {
 		m_admin_chat->outgoing_queue.push_back(new ChatEventChat("", msg));
 	}
 
-	RemotePlayer *player = m_env->getPlayer(name);
+	RemotePlayer *player = m_world.env->getPlayer(name);
 	if (!player)
 		return;
 
@@ -4050,11 +4043,11 @@ void Server::notifyPlayer(const char *name, const std::wstring &msg)
 bool Server::showFormspec(const char *playername, const std::string &formspec,
 	const std::string &formname)
 {
-	// m_env will be NULL if the server is initializing
-	if (!m_env)
+	// m_world.env will be NULL if the server is initializing
+	if (!m_world.env)
 		return false;
 
-	RemotePlayer *player = m_env->getPlayer(playername);
+	RemotePlayer *player = m_world.env->getPlayer(playername);
 	if (!player)
 		return false;
 
@@ -4248,8 +4241,8 @@ void Server::notifyPlayers(const std::wstring &msg)
 void Server::spawnParticle(const std::string &playername,
 	const ParticleParameters &p)
 {
-	// m_env will be NULL if the server is initializing
-	if (!m_env)
+	// m_world.env will be NULL if the server is initializing
+	if (!m_world.env)
 		return;
 
 	m_particles_to_send[playername].push_back(p);
@@ -4259,16 +4252,16 @@ u32 Server::addParticleSpawner(const ParticleSpawnerParameters &p,
 	ServerActiveObject *attached, const std::string &to_player,
 	const std::string &exclude_player)
 {
-	if (!m_env)
+	if (!m_world.env)
 		return -1;
 
 	u16 attached_id = attached ? attached->getId() : 0;
 
 	u32 id;
 	if (attached_id == 0)
-		id = m_env->addParticleSpawner(p.time);
+		id = m_world.env->addParticleSpawner(p.time);
 	else
-		id = m_env->addParticleSpawner(p.time, attached_id);
+		id = m_world.env->addParticleSpawner(p.time, attached_id);
 
 	SendAddParticleSpawner(to_player, exclude_player, p, attached_id, id);
 	return id;
@@ -4276,12 +4269,12 @@ u32 Server::addParticleSpawner(const ParticleSpawnerParameters &p,
 
 void Server::deleteParticleSpawner(const std::string &playername, u32 id)
 {
-	if (!m_env)
+	if (!m_world.env)
 		throw ServerError("Can't delete particle spawners during initialisation!");
 
 	session_t peer_id = PEER_ID_INEXISTENT;
 	if (!playername.empty()) {
-		RemotePlayer *player = m_env->getPlayer(playername.c_str());
+		RemotePlayer *player = m_world.env->getPlayer(playername.c_str());
 		if (!player)
 			return;
 		peer_id = player->getPeerId();
@@ -4290,7 +4283,7 @@ void Server::deleteParticleSpawner(const std::string &playername, u32 id)
 	// FIXME: we don't track which client still knows about this spawner, so
 	// just deleting it entirely is problematic!
 	// We also don't check if the ID is even in use. FAIL!
-	m_env->deleteParticleSpawner(id);
+	m_world.env->deleteParticleSpawner(id);
 
 	SendDeleteParticleSpawner(peer_id, id);
 }
@@ -4316,7 +4309,7 @@ namespace {
 
 bool Server::dynamicAddMedia(const DynamicMediaArgs &a)
 {
-	if (!m_env && (!a.to_player.empty() || a.ephemeral)) {
+	if (!m_world.env && (!a.to_player.empty() || a.ephemeral)) {
 		errorstream << "Server: "
 			"adding ephemeral or player-specific media at startup is nonsense"
 			<< std::endl;
@@ -4409,7 +4402,7 @@ bool Server::dynamicAddMedia(const DynamicMediaArgs &a)
 	std::unordered_set<session_t> delivered, waiting;
 
 	// Push file to existing clients
-	if (m_env) {
+	if (m_world.env) {
 		NetworkPacket pkt(TOCLIENT_MEDIA_PUSH, 0);
 		pkt << raw_hash << filename;
 		// NOTE: the meaning of this bit was accidentally inverted between proto 39 and 40,
@@ -4484,7 +4477,7 @@ bool Server::rollbackRevertActions(const std::list<RollbackAction> &actions,
 		std::list<std::string> *log)
 {
 	infostream<<"Server::rollbackRevertActions(len="<<actions.size()<<")"<<std::endl;
-	auto *map = &m_env->getServerMap();
+	auto *map = &m_world.env->getServerMap();
 
 	// Fail if no actions to handle
 	if (actions.empty()) {
@@ -4526,37 +4519,37 @@ bool Server::rollbackRevertActions(const std::list<RollbackAction> &actions,
 // Under envlock
 IItemDefManager *Server::getItemDefManager()
 {
-	return m_itemdef;
+	return m_world.items.get();
 }
 
 const NodeDefManager *Server::getNodeDefManager()
 {
-	return m_nodedef;
+	return m_world.nodes.get();
 }
 
 ICraftDefManager *Server::getCraftDefManager()
 {
-	return m_craftdef;
+	return m_world.crafts.get();
 }
 
 u16 Server::allocateUnknownNodeId(const std::string &name)
 {
-	return m_nodedef->allocateDummy(name);
+	return m_world.nodes.get()->allocateDummy(name);
 }
 
 IWritableItemDefManager *Server::getWritableItemDefManager()
 {
-	return m_itemdef;
+	return m_world.items.get();
 }
 
 NodeDefManager *Server::getWritableNodeDefManager()
 {
-	return m_nodedef;
+	return m_world.nodes.get();
 }
 
 IWritableCraftDefManager *Server::getWritableCraftDefManager()
 {
-	return m_craftdef;
+	return m_world.crafts.get();
 }
 
 std::vector<std::string> Server::modNames() const
@@ -4597,12 +4590,12 @@ void Server::setAsyncFatalError(const std::string &error)
 
 Map &Server::getMap()
 {
-	return m_env->getMap();
+	return m_world.env->getMap();
 }
 
 v3f Server::findSpawnPos()
 {
-	ServerMap &map = m_env->getServerMap();
+	ServerMap &map = m_world.env->getServerMap();
 
 	std::optional<v3f> staticSpawnPoint;
 	if (g_settings->getV3FNoEx("static_spawnpoint", staticSpawnPoint) && staticSpawnPoint.has_value())
@@ -4628,7 +4621,7 @@ v3f Server::findSpawnPos()
 			-range + myrand_range(0, range*2),
 			-range + myrand_range(0, range*2));
 		// Get spawn level at point
-		s16 spawn_level = m_emerge->getSpawnLevelAtPoint(nodepos2d);
+		s16 spawn_level = m_world.emerge->getSpawnLevelAtPoint(nodepos2d);
 		// Continue if MAX_MAP_GENERATION_LIMIT was returned by the mapgen to
 		// signify an unsuitable spawn position, or if outside limits.
 		if (spawn_level >= MAX_MAP_GENERATION_LIMIT ||
@@ -4651,7 +4644,7 @@ v3f Server::findSpawnPos()
 
 			// In generated mapblocks allow spawn in all 'airlike' drawtype nodes.
 			// In ungenerated mapblocks allow spawn in 'ignore' nodes.
-			if (m_nodedef->get(c).drawtype == NDT_AIRLIKE || c == CONTENT_IGNORE) {
+			if (m_world.nodes.get()->get(c).drawtype == NDT_AIRLIKE || c == CONTENT_IGNORE) {
 				air_count++;
 				if (air_count >= 2) {
 					// Spawn in lower empty node
@@ -4719,7 +4712,7 @@ std::unique_ptr<PlayerSAO> Server::emergePlayer(const char *name, session_t peer
 		Try to get an existing player
 	*/
 	// Also match a disconnected player that is still pending removal
-	RemotePlayer *player = m_env->getPlayer(name, true);
+	RemotePlayer *player = m_world.env->getPlayer(name, true);
 
 	// If player is already connected, cancel
 	if (player) {
@@ -4730,7 +4723,7 @@ std::unique_ptr<PlayerSAO> Server::emergePlayer(const char *name, session_t peer
 	/*
 		If player with the wanted peer_id already exists, cancel.
 	*/
-	if (m_env->getPlayer(peer_id)) {
+	if (m_world.env->getPlayer(peer_id)) {
 		infostream<<"emergePlayer(): Player with wrong name but same"
 				" peer_id already exists"<<std::endl;
 		return NULL;
@@ -4758,7 +4751,7 @@ std::unique_ptr<PlayerSAO> Server::emergePlayer(const char *name, session_t peer
 	}
 
 	// Load player
-	auto playersao = m_env->loadPlayer(player, peer_id);
+	auto playersao = m_world.env->loadPlayer(player, peer_id);
 	// Terraverse: back where they were on the planet, whatever slot of the
 	// map's window holds it now (keepPlanetWindow keeps it)
 	if (m_world.pager)
@@ -4854,14 +4847,14 @@ void Server::setUi(RemotePlayer *player, const std::string &key, const std::stri
 
 std::optional<far::Horizon> Server::horizon()
 {
-	const MapgenParams *params = m_emerge->mgparams;
+	const MapgenParams *params = m_world.emerge->mgparams;
 	if (params->mgtype != MAPGEN_TERRA)
 		return std::nullopt;
 	far::Horizon h;
 	h.code = static_cast<const MapgenTerraParams *>(params)->code;
 	h.water_level = params->water_level;
-	h.content.blocks = terraBlocks(m_emerge->getBiomeManager(), m_nodedef);
-	if (!m_nodedef->getId("core:plant_leaf", h.content.leaf))
+	h.content.blocks = terraBlocks(m_world.emerge->getBiomeManager(), m_world.nodes.get());
+	if (!m_world.nodes.get()->getId("core:plant_leaf", h.content.leaf))
 		throw BaseException("the game has no core:plant_leaf (a far forest's canopy is made of it)");
 	h.species = terra().forests->species();
 	return h;
@@ -4962,7 +4955,7 @@ void Server::pressGround(float dtime)
 			const v3f at(w.contact.at.X, w.contact.at.Y, w.contact.at.Z);
 			m_world.piles->press((u64(w.object) << 8) | w.contact.wheel, at, r, w.contact.load / (PI * r * r) / 1000);
 		}
-	for (RemotePlayer *player : pile::FEET_PRESS ? m_env->getPlayers() : std::vector<RemotePlayer *>()) {
+	for (RemotePlayer *player : pile::FEET_PRESS ? m_world.env->getPlayers() : std::vector<RemotePlayer *>()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao || sao->isGone() || sao->getParent() || sao->driving()) // (sat, their feet aren't on it)
 			continue;
@@ -4982,7 +4975,7 @@ void Server::groundChanged(v3s16 p, MapNode was)
 void Server::keepPlanetWindow()
 {
 	std::vector<planet::Pager::Point> points;
-	for (RemotePlayer *player : m_env->getPlayers()) {
+	for (RemotePlayer *player : m_world.env->getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao)
 			continue;

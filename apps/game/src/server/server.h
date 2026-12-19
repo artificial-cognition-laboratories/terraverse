@@ -367,7 +367,7 @@ public:
 	ICraftDefManager* getCraftDefManager() override;
 	u16 allocateUnknownNodeId(const std::string &name) override;
 	IRollbackManager *getRollbackManager() override { return m_rollback; }
-	EmergeManager *getEmergeManager() { return m_emerge.get(); }
+	EmergeManager *getEmergeManager() { return m_world.emerge.get(); }
 	const NaturalSends &natural() const { return *m_natural; } // Terraverse: what clients make themselves (sprint 145)
 
 	IWritableItemDefManager* getWritableItemDefManager();
@@ -412,7 +412,7 @@ public:
 
 	bool showFormspec(const char *name, const std::string &formspec, const std::string &formname);
 	Map &getMap();
-	ServerEnvironment & getEnv() { return *m_env; }
+	ServerEnvironment & getEnv() { return *m_world.env; }
 	v3f findSpawnPos();
 
 	u32 hudAdd(RemotePlayer *player, std::unique_ptr<HudElement> element);
@@ -567,7 +567,7 @@ public:
 	// Public helper for taking the envlock in a scope
 	class EnvAutoLock {
 	public:
-		EnvAutoLock(Server *server): m_lock(server->m_env_mutex) {}
+		EnvAutoLock(Server *server): m_lock(server->m_world.lock) {}
 
 	private:
 		std::lock_guard<std::mutex> m_lock;
@@ -758,7 +758,6 @@ private:
 	*/
 
 	// Environment mutex (envlock)
-	std::mutex m_env_mutex;
 
 	// World directory
 	std::string m_path_world;
@@ -790,7 +789,6 @@ private:
 	IntervalLimiter m_max_lag_decrease;
 
 	// Environment
-	ServerEnvironment *m_env = nullptr;
 
 	// server connection
 	std::shared_ptr<con::IConnection> m_con;
@@ -798,18 +796,15 @@ private:
 	// Ban checking
 	BanManager *m_banmanager = nullptr;
 
-	// Rollback manager (behind m_env_mutex)
+	// Rollback manager (behind the world's lock (m_world.lock))
 	IRollbackManager *m_rollback = nullptr;
 
 	// Emerge manager
-	std::unique_ptr<EmergeManager> m_emerge;
 	std::unique_ptr<NaturalSends> m_natural; // Terraverse: blocks a client makes itself (sprint 145)
 
 	// Item definition manager
-	IWritableItemDefManager *m_itemdef;
 
 	// Node definition manager
-	NodeDefManager *m_nodedef;
 	// Terraverse: what players make (sprint 48)
 	// Terraverse: what pulls on things (sprint 59); before the workshop, which pulls by it
 	// Terraverse: loose ground that moves under wheels and feet (sprint 84)
@@ -817,7 +812,6 @@ private:
 	// Terraverse: what blocks weigh, declared as mods load (core.physics.material)
 
 	// Craft definition manager
-	IWritableCraftDefManager *m_craftdef;
 
 	// NOTE: Cannot use forward declaration of 'Translations'. Whereas most
 	// modern compilers support incomplete types here, it's not in the C++ spec.
@@ -865,14 +859,14 @@ private:
 
 	/*
 		Queue of map edits from the environment for sending to the clients
-		This is behind m_env_mutex
+		This is behind the world's lock (m_world.lock)
 	*/
 	std::queue<MapEditEvent*> m_unsent_map_edit_queue;
 	/*
 		If a non-empty area, map edit events contained within are left
 		unsent. Done at map generation time to speed up editing of the
 		generated area, as it will be sent anyway.
-		This is behind m_env_mutex
+		This is behind the world's lock (m_world.lock)
 	*/
 	VoxelArea m_ignore_map_edit_events_area;
 

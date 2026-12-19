@@ -8,10 +8,20 @@
 #include "src/engine/runtime/sim/pile/piles.h"
 #include "src/engine/runtime/sim/rules/matter.h"
 #include "src/engine/runtime/state/terra.h"
+#include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/build/define/items/craftdef.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/build/keep/emerge.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
 
 namespace engine {
 
-World::World() : terra(std::make_unique<ServerTerra>()) {}
+World::World() :
+	items(createItemDefManager()),
+	nodes(createNodeDefManager()),
+	crafts(createCraftDefManager()),
+	terra(std::make_unique<ServerTerra>())
+{}
 World::~World() = default;
 
 } // namespace engine

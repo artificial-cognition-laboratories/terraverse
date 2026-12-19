@@ -691,7 +691,7 @@ MapBlock *EmergeThread::finishGen(v3s16 pos, BlockMakeData *bmdata,
 		Perform post-processing on blocks (invalidate lighting, queue liquid
 		transforms, etc.) to finish block make
 	*/
-	m_map->finishBlockMake(bmdata, modified_blocks, m_server->m_env);
+	m_map->finishBlockMake(bmdata, modified_blocks, m_server->m_world.env.get());
 	// Terraverse: each of the chunk's blocks as the generator made it, before anything else
 	// touches it (sprint 145: what a client making the land must match)
 	for (s16 z = bmdata->blockpos_min.Z; z <= bmdata->blockpos_max.Z; z++)
@@ -739,7 +739,7 @@ void *EmergeThread::run()
 	std::string databuf;
 
 	terragen::background(); // Terraverse: the frame's thread first
-	m_map    = &m_server->m_env->getServerMap();
+	m_map    = &m_server->m_world.env->getServerMap();
 	m_emerge = m_server->getEmergeManager();
 	m_mapgen = m_emerge->m_mapgens[id];
 	enable_mapgen_debug_info = m_emerge->enable_mapgen_debug_info;

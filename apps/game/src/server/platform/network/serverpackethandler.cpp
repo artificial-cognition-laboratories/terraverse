@@ -179,7 +179,7 @@ void Server::handleCommand_Init(NetworkPacket* pkt)
 	}
 
 	{
-		RemotePlayer *player = m_env->getPlayer(playername, true);
+		RemotePlayer *player = m_world.env->getPlayer(playername, true);
 		// If player is already connected, cancel
 		if (player && player->getPeerId() != PEER_ID_INEXISTENT) {
 			actionstream << "Server: Player with name \"" << playername <<
@@ -274,10 +274,10 @@ void Server::handleCommand_Init2(NetworkPacket* pkt)
 		std::endl;
 
 	// Send item definitions
-	SendItemDef(peer_id, m_itemdef, protocol_version);
+	SendItemDef(peer_id, m_world.items.get(), protocol_version);
 
 	// Send node definitions
-	SendNodeDef(peer_id, m_nodedef, protocol_version);
+	SendNodeDef(peer_id, m_world.nodes.get(), protocol_version);
 
 	m_clients.event(peer_id, CSE_SetDefinitionsSent);
 
@@ -291,7 +291,7 @@ void Server::handleCommand_Init2(NetworkPacket* pkt)
 	SendMovement(peer_id);
 
 	// Send time of day
-	u16 time = m_env->getTimeOfDay();
+	u16 time = m_world.env->getTimeOfDay();
 	SendTimeOfDay(peer_id, time, getTimeSpeed()); // (Terraverse: a stopped clock stays stopped for who joins)
 
 	SendPlanet(peer_id); // before the horizon: the far view is made with both
@@ -503,7 +503,7 @@ void Server::process_PlayerPos(RemotePlayer *player, PlayerSAO *playersao,
 void Server::handleCommand_PlayerPos(NetworkPacket* pkt)
 {
 	session_t peer_id = pkt->getPeerId();
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player) {
 		warningstream << FUNCTION_NAME << ": player is null" << std::endl;
 		return;
@@ -556,7 +556,7 @@ void Server::handleCommand_DeletedBlocks(NetworkPacket* pkt)
 void Server::handleCommand_InventoryAction(NetworkPacket* pkt)
 {
 	session_t peer_id = pkt->getPeerId();
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player) {
 		warningstream << FUNCTION_NAME << ": player is null" << std::endl;
 		return;
@@ -751,7 +751,7 @@ void Server::handleCommand_ChatMessage(NetworkPacket* pkt)
 	*pkt >> message;
 
 	session_t peer_id = pkt->getPeerId();
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player) {
 		warningstream << FUNCTION_NAME << ": player is null" << std::endl;
 		return;
@@ -774,7 +774,7 @@ void Server::handleCommand_Damage(NetworkPacket* pkt)
 	*pkt >> damage;
 
 	session_t peer_id = pkt->getPeerId();
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player) {
 		warningstream << FUNCTION_NAME << ": player is null" << std::endl;
 		return;
@@ -809,7 +809,7 @@ void Server::handleCommand_PlayerItem(NetworkPacket* pkt)
 		return;
 
 	session_t peer_id = pkt->getPeerId();
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player) {
 		warningstream << FUNCTION_NAME << ": player is null" << std::endl;
 		return;
@@ -843,7 +843,7 @@ bool Server::checkInteractDistance(RemotePlayer *player, const f32 d, const std:
 {
 	ItemStack selected_item, hand_item;
 	const ItemStack &tool_item = player->getWieldedItem(&selected_item, &hand_item);
-	f32 max_d = BS * getToolRange(tool_item, hand_item, m_itemdef);
+	f32 max_d = BS * getToolRange(tool_item, hand_item, m_world.items.get());
 
 	// Cube diagonal * 1.5 for maximal supported node extents:
 	// sqrt(3) * 1.5 ≅ 2.6
@@ -881,7 +881,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 			<< item_i << ", pointed=" << pointed.dump() << std::endl;
 
 	session_t peer_id = pkt->getPeerId();
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player) {
 		warningstream << FUNCTION_NAME << ": player is null" << std::endl;
 		return;
@@ -921,7 +921,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 	// Get pointed to object (NULL if not POINTEDTYPE_OBJECT)
 	ServerActiveObject *pointed_object = NULL;
 	if (pointed.type == POINTEDTHING_OBJECT) {
-		pointed_object = m_env->getActiveObject(pointed.object_id);
+		pointed_object = m_world.env->getActiveObject(pointed.object_id);
 		if (pointed_object == NULL) {
 			verbosestream << "TOSERVER_INTERACT: "
 				"pointed object is NULL" << std::endl;
@@ -962,7 +962,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		}
 		// Terraverse: on a planet, over the planet (a node across a face's
 		// edge is near, wherever the net keeps it)
-		float d = m_env->getMap().distance(playersao->getEyePosition(), target_pos);
+		float d = m_world.env->getMap().distance(playersao->getEyePosition(), target_pos);
 
 		if (!checkInteractDistance(player, d, pointed.dump())) {
 			getClient(peer_id)->fixupNodePrediction(action, pointed, false);
@@ -984,18 +984,18 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 			bool pos_ok;
 
 			v3s16 p_under = pointed.node_undersurface;
-			n = m_env->getMap().getNode(p_under, &pos_ok);
+			n = m_world.env->getMap().getNode(p_under, &pos_ok);
 			if (!pos_ok) {
 				infostream << "Server: Not punching: Node not found. "
 					"Adding block to emerge queue." << std::endl;
-				m_emerge->enqueueBlockEmerge(peer_id,
+				m_world.emerge->enqueueBlockEmerge(peer_id,
 					getNodeBlockPos(pointed.node_abovesurface), false);
 			}
 
 			// a punch shakes loose what's lost its support (Terraverse, sprint 119: was
 			// builtin's falling.lua)
 			if (n.getContent() != CONTENT_IGNORE)
-				interact::settle(*m_env, p_under);
+				interact::settle(*m_world.env, p_under);
 
 			// Cheat prevention
 			playersao->noCheatDigStart(p_under);
@@ -1010,7 +1010,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		ItemStack selected_item, hand_item;
 		ItemStack tool_item = playersao->getWieldedItem(&selected_item, &hand_item);
 		const ToolCapabilities &toolcap =
-				tool_item.getToolCapabilities(m_itemdef, &hand_item);
+				tool_item.getToolCapabilities(m_world.items.get(), &hand_item);
 		v3f dir = (pointed_object->getBasePosition() -
 				(playersao->getBasePosition() + playersao->getEyeOffset())
 					).normalize();
@@ -1022,7 +1022,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 
 		// Callback may have changed item, so get it again
 		playersao->getWieldedItem(&selected_item);
-		bool changed = selected_item.addWear(wear, m_itemdef);
+		bool changed = selected_item.addWear(wear, m_world.items.get());
 		if (changed)
 			playersao->setWieldedItem(selected_item);
 
@@ -1039,11 +1039,11 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 			return;
 		bool pos_ok;
 		v3s16 p_under = pointed.node_undersurface;
-		MapNode n = m_env->getMap().getNode(p_under, &pos_ok);
+		MapNode n = m_world.env->getMap().getNode(p_under, &pos_ok);
 		if (!pos_ok) {
 			infostream << "Server: Not finishing digging: Node not found. "
 				"Adding block to emerge queue." << std::endl;
-			m_emerge->enqueueBlockEmerge(peer_id,
+			m_world.emerge->enqueueBlockEmerge(peer_id,
 				getNodeBlockPos(pointed.node_abovesurface), false);
 		}
 
@@ -1069,13 +1069,13 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 			ItemStack &tool_item = player->getWieldedItem(&selected_item, &hand_item);
 
 			// Get diggability and expected digging time
-			DigParams params = getDigParams(m_nodedef->get(n).groups,
-					&tool_item.getToolCapabilities(m_itemdef, &hand_item),
+			DigParams params = getDigParams(m_world.nodes.get()->get(n).groups,
+					&tool_item.getToolCapabilities(m_world.items.get(), &hand_item),
 					tool_item.wear);
 			// If can't dig, try hand
 			if (!params.diggable) {
-				params = getDigParams(m_nodedef->get(n).groups,
-					&hand_item.getToolCapabilities(m_itemdef));
+				params = getDigParams(m_world.nodes.get()->get(n).groups,
+					&hand_item.getToolCapabilities(m_world.items.get()));
 			}
 			// If can't dig, ignore dig
 			if (!params.diggable) {
@@ -1117,7 +1117,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 			interact::dig(this, playersao, p_under);
 		// Terraverse: liquids and heaps beside it run into the hole, and the loose ground
 		// round it keeps its shape (sprint 85; sprint 119: were tf_matter's and tf_world's)
-		if (is_valid_dig && m_env->getMap().getNode(p_under).getContent() != n.getContent()) {
+		if (is_valid_dig && m_world.env->getMap().getNode(p_under).getContent() != n.getContent()) {
 			terraMatterDisturb(this, p_under);
 			groundChanged(p_under, n);
 		}
@@ -1125,7 +1125,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		// For whatever reason we assume that the client always predicts that a
 		// dug node is air irrespective of the node's node_dig_prediction
 		bool prediction_success =
-			m_env->getMap().getNode(p_under).getContent() == CONTENT_AIR;
+			m_world.env->getMap().getNode(p_under).getContent() == CONTENT_AIR;
 		getClient(peer_id)->fixupNodePrediction(action, pointed,
 			prediction_success);
 
@@ -1137,11 +1137,11 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		std::optional<ItemStack> selected_item;
 		getWieldedItem(playersao, selected_item);
 
-		const bool had_prediction = !selected_item->getDefinition(m_itemdef).
+		const bool had_prediction = !selected_item->getDefinition(m_world.items.get()).
 			node_placement_prediction.empty();
 		// Terraverse: the two nodes a block could go into, as they were (below)
-		const MapNode under = m_env->getMap().getNode(pointed.node_undersurface),
-				above = m_env->getMap().getNode(pointed.node_abovesurface);
+		const MapNode under = m_world.env->getMap().getNode(pointed.node_undersurface),
+				above = m_world.env->getMap().getNode(pointed.node_abovesurface);
 
 		if (pointed.type == POINTEDTHING_OBJECT) {
 			// Right click object
@@ -1166,7 +1166,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		// and tf_world's); whichever of the two it went into
 		if (pointed.type == POINTEDTHING_NODE) {
 			for (const auto &[p, was] : { std::pair{ pointed.node_undersurface, under }, std::pair{ pointed.node_abovesurface, above } }) {
-				if (m_env->getMap().getNode(p).getContent() == was.getContent())
+				if (m_world.env->getMap().getNode(p).getContent() == was.getContent())
 					continue;
 				terraMatterDisturb(this, p);
 				groundChanged(p, was);
@@ -1260,7 +1260,7 @@ static bool pkt_read_formspec_fields(NetworkPacket *pkt, StringMap &fields)
 void Server::handleCommand_NodeMetaFields(NetworkPacket* pkt)
 {
 	session_t peer_id = pkt->getPeerId();
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player) {
 		warningstream << FUNCTION_NAME << ": player is null" << std::endl;
 		return;
@@ -1304,7 +1304,7 @@ void Server::handleCommand_NodeMetaFields(NetworkPacket* pkt)
 void Server::handleCommand_InventoryFields(NetworkPacket* pkt)
 {
 	session_t peer_id = pkt->getPeerId();
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 
 	if (!player)
 		return;
@@ -1375,7 +1375,7 @@ void Server::handleCommand_Ticket(NetworkPacket *pkt)
 // live again (the client's own death screen, TOCLIENT_DEATHSCREEN_LEGACY)
 void Server::handleCommand_Respawn(NetworkPacket *pkt)
 {
-	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	RemotePlayer *player = m_world.env->getPlayer(pkt->getPeerId());
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 	if (!sao || !sao->isDead())
 		return;
@@ -1430,7 +1430,7 @@ void Server::handleCommand_UpdateClientInfo(NetworkPacket *pkt)
 
 void Server::handleCommand_Ui(NetworkPacket *pkt)
 {
-	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	RemotePlayer *player = m_world.env->getPlayer(pkt->getPeerId());
 	if (!player)
 		return;
 	PlayerSAO *playersao = player->getPlayerSAO();
@@ -1464,7 +1464,7 @@ void Server::handleCommand_Ui(NetworkPacket *pkt)
 template <class F>
 void Server::inWorkshop(session_t peer_id, const char *what, F &&f)
 {
-	RemotePlayer *player = m_env->getPlayer(peer_id);
+	RemotePlayer *player = m_world.env->getPlayer(peer_id);
 	if (!player)
 		return;
 	PlayerSAO *sao = player->getPlayerSAO();
@@ -1659,7 +1659,7 @@ void Server::handleCommand_ObjectPush(NetworkPacket *pkt)
 	*pkt >> id >> impulse;
 	// anyone may push (it's not a tool), ~20 a second: what can't be
 	// pushed (gone, held, out of reach) isn't worth a word
-	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	RemotePlayer *player = m_world.env->getPlayer(pkt->getPeerId());
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
@@ -1685,7 +1685,7 @@ void Server::handleCommand_ObjectGrab(NetworkPacket *pkt)
 	}
 	// anyone may grab (it's not a tool), ~20 a second: what can't be
 	// grabbed (gone, held, out of reach) isn't worth a word
-	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	RemotePlayer *player = m_world.env->getPlayer(pkt->getPeerId());
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
@@ -1708,7 +1708,7 @@ void Server::handleCommand_Drive(NetworkPacket *pkt)
 		*pkt >> forward >> right >> brake >> rudder >> throttle;
 		drive = physics::Drive{ forward, right, brake, rudder, throttle };
 	}
-	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	RemotePlayer *player = m_world.env->getPlayer(pkt->getPeerId());
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
@@ -1728,7 +1728,7 @@ void Server::handleCommand_Spot(NetworkPacket *pkt)
 	v3s16 p;
 	u8 spot, verb;
 	*pkt >> p >> spot >> verb;
-	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	RemotePlayer *player = m_world.env->getPlayer(pkt->getPeerId());
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 	if (!sao || !checkPriv(player->getName(), "core:interact") || verb > (u8)field::Field::Verb::Sow)
 		return;
@@ -1741,7 +1741,7 @@ void Server::handleCommand_Pick(NetworkPacket *pkt)
 	v3s16 foot;
 	u16 fruit;
 	*pkt >> foot >> fruit;
-	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	RemotePlayer *player = m_world.env->getPlayer(pkt->getPeerId());
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
@@ -1768,7 +1768,7 @@ void Server::handleCommand_Upright(NetworkPacket *pkt)
 {
 	u16 id;
 	*pkt >> id;
-	RemotePlayer *player = m_env->getPlayer(pkt->getPeerId());
+	RemotePlayer *player = m_world.env->getPlayer(pkt->getPeerId());
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
