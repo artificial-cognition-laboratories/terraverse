@@ -10,6 +10,7 @@ uniform highp vec3 cameraOffset;
 flat VARYING_ vec3 varOwn; // a plant's own colour, by where it stands (sprint 162)
 #endif
 VARYING_ lowp vec4 varColor;
+VARYING_ lowp vec3 varPaint; // Terraverse: its own colour, without the light: what an effect's light shows (sprint 189)
 CENTROID_ VARYING_ mediump vec2 varTexCoord;
 #ifdef USE_ARRAY_TEXTURE
 flat VARYING_ uint varTexLayer;
@@ -105,6 +106,7 @@ void main(void)
 	eyeVec = -(mWorldView * skinPos).xyz;
 
 	vec4 color = inVertexColor;
+	varPaint = inVertexColor.rgb;
 
 #ifdef USE_INSTANCING
 	color *= inInstanceLight_raw.bgra; // (its light, as materialColor is a single draw's)

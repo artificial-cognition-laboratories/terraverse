@@ -31,6 +31,7 @@ VARYING_ vec3 worldPosition;
 flat VARYING_ vec3 varOwn; // a plant's own colour (variation.glsl: ownOf)
 #endif
 VARYING_ lowp vec4 varColor;
+VARYING_ lowp vec3 varPaint;
 CENTROID_ VARYING_ mediump vec2 varTexCoord;
 #ifdef USE_ARRAY_TEXTURE
 flat VARYING_ uint varTexLayer;
@@ -77,7 +78,9 @@ void main(void)
 		visible = sunVisible(shadow_position, cosLight);
 #endif
 	vec4 col = vec4(base.rgb * lightOn(vNormal, varColor.rgb, varColor.a, visible, canopyOver(worldPosition)), 1.0);
-	col.rgb += base.rgb * effectLight(worldPosition, vNormal); // a fireball's glow on what it passes (sprint 183)
+	// a fireball's or a torch's glow on what it passes (sprint 183), on its paint as well as its texture: a
+	// creature or a body is painted by its vertices (sprint 189: else lit as the light's bare colour)
+	col.rgb += base.rgb * varPaint * effectLight(worldPosition, vNormal);
 
 	// Due to a bug in some (older ?) graphics stacks (possibly in the glsl compiler ?),
 	// the fog will only be rendered correctly if the last operation before the

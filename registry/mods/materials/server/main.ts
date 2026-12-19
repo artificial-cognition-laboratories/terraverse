@@ -72,7 +72,7 @@ const torchIcon = art.texture({
 const torchFlame = content.effects.create("materials:torch_flame", {
     life: 1,
     loop: true,
-    light: { colour: "#ffe7c4", radius: 10, intensity: [[0, 0.8], [0.3, 0.72], [0.6, 0.85], [1, 0.8]], fade: 0.2 },
+    light: { colour: "#ffe7c4", radius: 10, intensity: [[0, 1.0], [0.3, 0.9], [0.6, 1.06], [1, 1.0]], fade: 0.2 },
     emitters: [
         {
             shape: "sphere", radius: 0.04, rate: 90,
