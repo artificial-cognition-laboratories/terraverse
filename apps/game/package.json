@@ -38,6 +38,7 @@
     "gen:tuning": "bun scripts/gen/tuning.ts",
     "gen:errors": "bun scripts/gen/errors.ts",
     "check:tuning": "bun scripts/gen/tuning.ts --check",
+    "check:boundaries": "bun scripts/check/boundaries.ts",
     "check:atlas-world": "bash tests/checks/atlas-world.sh",
     "check:atlas-land": "bash tests/checks/atlas-land.sh",
     "check:atlas-seams": "bash tests/checks/atlas-seam.sh",

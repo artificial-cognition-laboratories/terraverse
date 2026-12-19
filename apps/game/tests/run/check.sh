@@ -10,7 +10,9 @@ root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 bun "$root/apps/game/scripts/gen/tuning.ts" --check
 # (and the error catalogues': a stale one names codes the engine doesn't throw)
 bun "$root/apps/game/scripts/gen/errors.ts" --check
-(cd "$root/apps/game" && bun test scripts/gen)
+(cd "$root/apps/game" && bun test scripts/gen scripts/check)
+# (and src/'s boundaries: nothing new crosses between engine, server and client, the record only shrinks)
+bun "$root/apps/game/scripts/check/boundaries.ts"
 if [[ "${1:-}" == --changed ]]; then exec bash "$root/apps/game/tests/run/test.sh" --hot "$@"; fi
 bash "$root/apps/game/tests/run/library.sh" hot
 bash "$root/apps/game/tests/run/engine.sh"

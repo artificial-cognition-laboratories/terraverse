@@ -1,0 +1,109 @@
+# Arc: testing, by way of boundaries
+
+Started 2026-12-19. The goal is a test structure that's good, and a test structure is only as good as
+the code it tests: tests written against an object made from what it's handed (its `Opts`), with no
+globals and nothing reached sideways, so any shape of world can be built and checked. Luanti wasn't
+built for that, which is why our tests are spread over four frameworks. So the arc is mostly about
+the code: boundaries first, then the world as its own noun, then tests on it.
+
+## Where it started
+
+- **Four ways to test.** Luanti's `TestBase` (119 modules, ~32k lines, self-registering globals),
+  Catch2 (~9 files, run as one "test" inside `TestBase`'s runner), doctest (the libraries), and probes
+  (~20 C++ probes printing lines that ~40 bash scripts grep, some with inline Python).
+- **No boundaries in `src/`.** `shared/` reached into `server/` and `client/`; `server/` into
+  `client/`; the client into the server's insides; all of it through `Server`, a 5,000-line class that
+  every mechanic was handed to get at the world.
+- **Globals.** `g_settings` (~600 uses), `g_profiler`, the world's matter as a file's static.
+
+## Done (b049cf3ba)
+
+- doctest is the one framework. `TestGame` (`tests/game`): a real server on a world the test
+  describes, its clock turned by the test, no mods unless asked. The matter check is its first test,
+  replacing a probe, a bash script and inline Python with one file that names what failed.
+- `src/` is three parts, each grouped by phase:
+  - `engine/`: the world, no network. `build/` (define, make, keep), `runtime/` (state, sim, game:
+    each mechanic once), `render/`, `platform/`.
+  - `server/`: hosting worlds. `server.h` its door; `build/` (run, worlds, rules), `runtime/` (clock,
+    console, mods, players), `platform/` (network, online, access).
+  - `client/`: the app, its UI and views.
+- The dedicated server's start is out of `main.cpp` (`server/build/run.cpp`).
+- The world's matter is its server's member.
+
+## The phases
+
+Each makes the next possible. Every phase has a number that only goes down.
+
+### 1. The boundaries, held
+
+The folders become boundaries: `bun check` fails on any new include across them, and on any new
+`g_settings` in the engine. What's there today is recorded (`apps/game/src/boundaries.txt`) and may
+only shrink: fixing one means taking its line out, which the check asks for.
+
+| Part | May include from `src/` and `tests/` |
+|---|---|
+| `engine/` | `src/engine/` |
+| `server/` | `src/engine/`, `src/server/` |
+| `client/` | `src/engine/`, `src/client/`, and the server's door `src/server/server.h` (it hosts a world played alone) |
+
+Libraries (`library/`) and the system's headers are open to all. Separate CMake targets per part come
+at the end of phase 2: today the parts include each other in circles, which a target can't link.
+
+**Measure:** 139 includes across a boundary (engine → server 58, engine → client 56, client → server's
+insides 20, server → client 4, server → tests 1); `g_settings` in the engine 230. Held by
+`bun check:boundaries` (in `bun check`, so CI on every push), from 2026-12-19.
+
+### 2. `engine::World`
+
+The keystone. `engine/engine.h`, the door: `World` built from `Opts` (its folder, its content, its
+`WorldSettings`, its threads), owning what `Server` owns of the world today (the map and environment,
+definitions, emerge, matter, piles, machines, the field). `Server` holds a `World` and calls into it.
+
+Then the mechanics come off `Server*`, one at a time: matter first (the pattern), then piles, machines,
+arms, dig, cut, fell, creatures and the rest. Each gets an `Opts` naming the parts of the world it
+touches, never the server.
+
+**Done, for a mechanic,** means it reads no globals: its settings come in its `Opts` (a plain struct,
+in `WorldSettings`), its caches are its own members. A setting something changes while the world runs
+becomes an explicit verb, so the change shows in code. Logging stays global (it changes nothing);
+`g_profiler` is injected last (it only counts).
+
+**Measure:** phase 1's engine → server count, and `g_settings` in the engine, both to 0. At 0 the
+parts become CMake targets (`engine`, `server`, `client`) and `TestGame`'s settings shim
+(`TEMP(2026-12-19)`, one game a process) is deleted.
+
+### 3. `TestWorld`
+
+Tests build a `World` alone: no server, no network, milliseconds, several to a process. `TestGame`
+stays for what hosting does (joining, mods, the network).
+
+### 4. The tests moved
+
+Each old test moves and its old self is deleted, so the old frameworks shrink to nothing:
+- a `TestBase` module testing a library → that library's `tests/`;
+- world logic → `TestWorld`; hosting → `TestGame`;
+- each probe and its bash → a doctest file; Catch2 ported, then removed.
+
+**Measure:** `TestBase` modules (119), Catch2 files (~9), probe scripts (~40), to 0.
+
+### 5. Library doors
+
+`arms`, `cut` and `dig` (moved as files in b049cf3ba) get their door, CMake target with
+`library_boundary()`, README and `tests/`. The libraries that include `src/engine` helpers (shape, fill,
+physics, plot, sprig, sward, the atlas: constants, serialize, profiler, the thread pool, log) get those
+helpers in `library/platform`.
+
+## Owed, fitted in where they fall
+
+- terragen's `t_least` and `t_widened` (`land/detail.h`): per-thread values set by `World::Coarse` and
+  read by ~15 functions, hidden arguments; passed as a parameter instead, through `check:land`.
+- `fell` and `machine-seam` fail every run, on 2eed0b91b as on b049cf3ba, tracked by no job.
+- `TestPlanetarium` and `TestLab` fail, likewise untracked.
+- The engine isn't a library a test binary links, so the game's tests are built into it
+  (`terraverse --run-game-tests`), as the unit modules are. Phase 2's targets change that.
+
+## Who does what
+
+Mechanical work goes to Sonnet subagents: porting `TestBase` modules, include paths, settings uses into
+a struct whose shape is decided, library doors. The design is done here and what comes back is
+reviewed: `World`'s shape, what each mechanic needs, where a boundary falls.

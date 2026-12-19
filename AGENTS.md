@@ -68,7 +68,9 @@ apps/game/src/      the Luanti fork, plus our systems in their own folders (belo
                     engine/ (the world, no network: build/ define, make, keep; runtime/ state, sim, game; render/; platform/),
                     server/ (hosting worlds: server.h its door; build/ run, worlds, rules; runtime/ clock, console, mods,
                     players; platform/ network, online, access), client/ (the app, its UI and views).
-                    Mid-move (2026-12-19): files are placed, includes and CMake not yet working
+                    engine/ includes only engine/; server/ engine/ and server/; client/ engine/, client/ and the server's door,
+                    server.h. Held by bun check:boundaries; what crosses today is src/boundaries.txt, which only shrinks
+                    (.agents/planning/arc-testing.md)
 apps/game/src/client/app/shell/interface/   the Vue app: menus, HUD, inventory, wiki
 apps/game/server/   the game's own server folder: the official TypeScript mods every world runs
 apps/game/game/     the game's baked data: palette.json, moves.json, vehicles.json, ground.json
@@ -325,6 +327,7 @@ bun dev:terragen        # the terragen lab: its knobs beside the planetarium, th
 bun dev:floragen        # the floragen lab: a plant's genes and site, its neighbours to step through, its spread over places; ★ keeps it in flora/lab/candidates.json
 bun dev:faunagen        # the faunagen lab: a creature's genes and coat, walked at a share of its top speed over flat, slopes, steps or rough; its neighbours walking beside it; ★ keeps it in fauna/lab/candidates.json
 bun gen:tuning          # each library's tuning.gen.h (and tuning.json in its one form) from its tuning.json; bun check fails if stale
+bun check:boundaries    # (in bun check) nothing new crosses between src/'s engine, server and client, nor g_settings into the engine; src/boundaries.txt, what crosses today, only shrinks (--update when one's fixed)
 bun gen:errors          # each errors.json's errors.gen.h, and the UI's catalogues (interface/src/errors); refuses a code used twice; bun check fails if stale
 bun run build           # engine + production UI
 bash apps/game/scripts/configure.sh             # configure the dev build: Ninja, precompiled headers, no LTO (ccache and mold when installed)
