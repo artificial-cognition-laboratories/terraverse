@@ -57,6 +57,10 @@ struct People
 	// none when it's gone. And every one that changed, to whoever sees it.
 	std::function<void(Inventory *, const std::string &name, session_t peer)> detached;
 	std::function<void()> detachedChanged;
+	// The map as they've been sent it: a node's shape changed (loose ground), and a slot of the planet's window
+	// holding another tile (its blocks, low to high corners), so what they had of it is gone.
+	std::function<void(v3s16 p)> shape;
+	std::function<void(int slot, v3s16 low, v3s16 high)> window;
 	// What everyone near sees and hears.
 	std::function<void(const ParticleParameters &)> particle;
 	std::function<void(const ParticleSpawnerParameters &)> particles;             // a burst of them

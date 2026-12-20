@@ -298,17 +298,6 @@ static void enrich_exception(BaseException &e, const NetworkPacket &pkt, bool in
 	Server
 */
 
-// Terraverse: the map blocks of a slot of the planet's window, low and
-// high corners (every layer)
-static std::pair<v3s16, v3s16> slotBlocks(int slot)
-{
-	const s32 x = planet::Atlas::ORIGIN + (slot % planet::Atlas::SLOTS) * planet::Atlas::SLOT;
-	const s32 z = planet::Atlas::ORIGIN + (slot / planet::Atlas::SLOTS) * planet::Atlas::SLOT;
-	const v3s16 low = getNodeBlockPos(v3s16(x, -MAX_MAP_GENERATION_LIMIT, z));
-	const v3s16 high = getNodeBlockPos(v3s16(x + planet::Atlas::TILE - 1, MAX_MAP_GENERATION_LIMIT, z + planet::Atlas::TILE - 1));
-	return { low, high };
-}
-
 namespace {
 
 // The world's fixed spawn (static_spawnpoint), in nodes, if the settings give one.
@@ -517,6 +506,12 @@ Server::~Server()
 	}
 }
 
+void Server::forgetWindow(int slot, v3s16 low, v3s16 high)
+{
+	m_clients.forgetArea(low, high);
+	SendWindow(PEER_ID_INEXISTENT, { slot });
+}
+
 void Server::init()
 {
 	trace::Marking marking("startup", "Server init"); // Terraverse: the debugger's Startup waterfall
@@ -550,9 +545,6 @@ void Server::init()
 		throw ServerError(e.what());
 	}
 
-	// Create emerge manager
-	m_world.emerge = std::make_unique<EmergeManager>(m_world, this, m_metrics_backend.get());
-
 	// Terraverse: who may do what (sprint 119): the one playing alone, or the host, owns it
 	m_access = std::make_unique<Access>(m_path_world,
 			m_simple_singleplayer_mode ? "singleplayer" : g_settings->get("name"));
@@ -564,87 +556,14 @@ void Server::init()
 	//lock environment
 	EnvAutoLock envlock(this);
 
-	// Create the Map (loads map_meta.txt, overriding configured mapgen params)
 	stages.next("Server: map and atlas");
-	std::unique_ptr<ServerMap> startup_server_map;
-	try {
-		startup_server_map = std::make_unique<ServerMap>(m_path_world, this,
-				m_world.emerge.get(), m_metrics_backend.get());
-	} catch (DatabaseException &e) {
-		throw ServerError(std::string(
-			"Failed to initialize the map database. The world may be "
-			"corrupted or in an unsupported format.\n") + e.what());
-	}
-
-	// Terraverse: whether the world is a planet is the world's (map_meta.txt,
-	// or the settings a new world starts from), known before any mod runs:
-	// core.planet answers while mods load. One made on the cube-sphere net
-	// (planet_half), before the atlas, is refused.
-	if (std::string half; startup_server_map->settings_mgr.getMapSetting("planet_half", &half) && stoi(half) != 0)
-		throw ServerError("This world was made on the old cube planet, and can't be played any more. "
-			"Make a new world: planets are laid out by the atlas now.");
-	// The world's atlas (planet/atlas.h): its home's mapping code is the
-	// world's, and every other body it holds comes from the world code's
-	// system (terragen/worlds.h).
-	if (std::string code; startup_server_map->settings_mgr.getMapSetting("planet_atlas", &code) && !code.empty()) {
-		std::string world;
-		if (!startup_server_map->settings_mgr.getMapSetting("mgterra_code", &world) || world.empty())
-			throw ServerError("This world is a planet without a world code (mgterra_code)");
-		try {
-			m_world.bodies = terragen::bodyWorlds(terragen::WorldCode::decode(world), terragen::Atlas::parse(code));
-			std::vector<terragen::Atlas::Params> bodies;
-			std::vector<std::string> ids;
-			for (const terragen::BodyWorld &b : m_world.bodies) {
-				bodies.push_back(b.atlas);
-				ids.push_back(b.id);
-			}
-			m_world.atlas.emplace(bodies);
-			// which tiles were in the map's window when the world was last saved
-			const std::string windowFile = m_path_world + DIR_DELIM + "planet_window";
-			if (std::string window; fs::PathExists(windowFile)) {
-				if (!fs::ReadFile(windowFile, window, true))
-					throw ServerError("This world's planet_window can't be read");
-				m_world.atlas->setWindow(window);
-			}
-			startup_server_map->layOn(*m_world.atlas, ids);
-		} catch (const std::invalid_argument &e) {
-			throw ServerError(std::string("This world's planet_atlas can't be used: ") + e.what());
-		} catch (const err::Error &e) {
-			throw ServerError(std::string("This world's world code can't be read: ") + e.headline());
-		}
-	}
-	if (m_world.atlas) {
-		planet::Pager::Hooks hooks;
-		ServerMap *map = startup_server_map.get(); // the environment's, once it's made
-		hooks.empty = [this, map](int slot) {
-			const auto [low, high] = slotBlocks(slot);
-			const bool emptied = map->unloadArea(low, high, true);
-			if (!emptied)
-				infostream << "planet window: slot " << slot << " has blocks in use; it stays for now" << std::endl;
-			return emptied;
-		};
-		hooks.moved = [this](int slot) {
-			const auto [low, high] = slotBlocks(slot);
-			m_clients.forgetArea(low, high);
-			SendWindow(PEER_ID_INEXISTENT, { slot });
-			if (!fs::safeWriteToFile(m_path_world + DIR_DELIM + "planet_window", m_world.atlas->windowCode()))
-				throw ServerError("The planet's window can't be saved (planet_window)");
-		};
-		m_world.pager.emplace(*m_world.atlas, hooks);
-		// a new world (no planet_window yet): a small planet is all in the map
-		if (m_world.atlas->tiles().empty())
-			m_world.pager->all();
-	}
-	// TEMP: 2026-10-28 the home body's sky and orbit; sprint 40 gives each body its own
-	const double radius = m_world.atlas ? m_world.atlas->body(planet::Atlas::HOME).params().radius : 0;
-	m_world.flight = std::make_unique<orbit::Flight>(radius > 0 ? terragen::sphere(radius) : terragen::home());
+	m_world.open({ .gamedef = *this, .metrics = m_metrics_backend.get() });
 
 	// Must be created before content, as the world's inventories are
 	m_inventory_mgr = std::make_unique<ServerInventoryManager>();
 
 	stages.next("Server: the engine's content");
 	m_gamespec.checkAndLog();
-	m_world.materials = std::make_unique<workshop::Materials>();
 	// Terraverse (sprint 119): what the world's made of, natively (server/registry): the
 	// engine's own blocks, then the TypeScript mods'. A world given no server folder runs the
 	// game's own (apps/game/server, staged prepared into the share): the official mods.
@@ -685,9 +604,6 @@ void Server::init()
 	fillMediaCache();
 	stages.next("Server: definitions resolved");
 
-	// Apply item aliases in the node definition manager
-	m_world.nodes.get()->updateAliases(m_world.items.get());
-
 	// Apply texture overrides from texturepack/override.txt
 	std::vector<std::string> paths = getTexturePathsReversed();
 	fs::GetRecursiveDirs(paths, m_gamespec.path + DIR_DELIM + "textures");
@@ -697,63 +613,23 @@ void Server::init()
 		m_world.items.get()->applyTextureOverrides(override_source.getItemTextureOverrides());
 	}
 
-	m_world.nodes.get()->setNodeRegistrationStatus(true);
-
-	// Perform pending node name resolutions
-	m_world.nodes.get()->runNodeResolveCallbacks();
-
-	// unmap node names in cross-references
-	m_world.nodes.get()->resolveCrossrefs();
-
-	// init the recipe hashes to speed up crafting
-	m_world.crafts.get()->initHashes(this);
-
-	// Initialize Environment
 	stages.next("Server: environment");
-	m_world.env = std::make_unique<ServerEnvironment>(std::move(startup_server_map),
-		this, m_world, m_metrics_backend.get());
-	m_world.env->init();
+	{
+		std::map<std::string, workshop::Design> designs;
+		if (m_sidecar)
+			for (const sidecar::Content::Item &i : m_sidecar->content().items)
+				if (i.design)
+					designs[i.name] = *i.design;
+		m_world.start({ .gamedef = *this, .metrics = m_metrics_backend.get(), .designs = std::move(designs) });
+	}
 	// the sky held where the server's rules say (a game's mood: Holdout's evening), over the world's own clock
 	if (rules.hour) {
 		setTimeSpeed(0.f);
 		setTimeOfDay((u32)std::lround(*rules.hour * 1000) % 24000);
 	}
-	// what pulls on things: the planet's, or the home card's straight down (sprint 59)
-	if (m_world.atlas) {
-		std::vector<terragen::Planet> planets;
-		for (const terragen::BodyWorld &b : m_world.bodies)
-			planets.push_back(terragen::planetOf(b));
-		m_world.field = std::make_unique<orbit::Field>(*m_world.atlas, planets);
-	} else {
-		m_world.field = std::make_unique<orbit::Field>(terragen::home());
-	}
-	std::map<std::string, workshop::Design> designs;
-	if (m_sidecar)
-		for (const sidecar::Content::Item &i : m_sidecar->content().items)
-			if (i.design)
-				designs[i.name] = *i.design;
-	m_world.machines = std::make_unique<workshop::Workshop>(workshop::Workshop::Opts{ *m_world.env, this, m_path_world, *m_world.materials, *m_world.field,
-		[this](const std::string &player) { return checkPriv(player, "core:creative"); }, std::move(designs), m_world.atlas });
-	m_world.piles = std::make_unique<pile::Piles>(m_world.env->getMap(), *m_world.nodes.get(), nullptr, false,
-		[this](const std::vector<v3s16> &nodes) {
-			// each loose node's shape, as the server has it (a client skips what it has)
-			Map &map = m_world.env->getMap();
-			for (v3s16 p : nodes)
-				if (map.getShape(p) || m_world.nodes.get()->get(map.getNode(p)).loose)
-					sendShape(p, nullptr, 30);
-		});
-
 	m_inventory_mgr->setEnv(m_world.env.get());
 	m_clients.setEnv(m_world.env.get());
 
-	// Initialize mapgens
-	stages.next("Server: map generator");
-	auto &servermap = m_world.env->getServerMap();
-	if (!servermap.settings_mgr.makeMapgenParams())
-		FATAL_ERROR("Couldn't create any mapgen type");
-	servermap.getMapgenParams()->planet = m_world.atlas ? &*m_world.atlas : nullptr;
-	servermap.getMapgenParams()->species = terra().forests->species();
-	m_world.emerge->initMapgens(servermap.getMapgenParams());
 	// Terraverse: what clients may make themselves (sprint 145): the generator's settings, unless
 	// the world keeps them to itself
 	{
@@ -764,38 +640,16 @@ void Server::init()
 				/* generator */ terra ? Maker::settingsOf(*m_world.emerge->mgparams) : "",
 				/* share */ NaturalSends::shareOf(world.exists("tf_client_generate") ? world.get("tf_client_generate") : "remote") });
 	}
-	m_world.terra->edge = edge::Edge::forWorld(m_world, *m_world.emerge->mgparams); // a disc's or a cube's void below (sprint 188)
-	// every terra world is a planet; one made before planets were is refused,
-	// not played flat
-	if (m_world.emerge->mgparams->mgtype == MAPGEN_TERRA && !m_world.atlas)
-		throw ServerError("This world was made before worlds were planets, and can't be played any more. "
-			"Make a new world: every world is a planet now.");
-	// the same planet, however the code was written
-	const std::string &mgAtlas = m_world.emerge->mgparams->planet_atlas;
-	if (mgAtlas.empty() != !m_world.atlas ||
-			(m_world.atlas && terragen::Atlas(terragen::Atlas::parse(mgAtlas)).code() != m_world.atlas->body(planet::Atlas::HOME).code()))
-		throw ServerError("planet_atlas changed while mods loaded: the planet is the world's, not a mod's");
-	if (m_world.atlas) {
-		// every node the atlas stores must be one the generator can make
-		const auto [emin, emax] = get_mapgen_edges(m_world.emerge->mgparams->mapgen_limit, m_world.emerge->mgparams->chunksize);
-		for (const planet::Atlas::Tile &tile : m_world.atlas->tiles())
-			if (const planet::Atlas::Rect &r = tile.rect; r.x < emin.X || r.z < emin.Z || r.x + r.width - 1 > emax.X || r.z + r.depth - 1 > emax.Z)
-				throw ServerError("the atlas's tiles reach past what the map generator makes (chunksize, mapgen_limit)");
-	}
 
 	if (g_settings->getBool("enable_rollback_recording")) {
 		// Create rollback manager
 		m_rollback = new RollbackManager(m_path_world, this);
 	}
 
-	// Terraverse: snow, ice and thaw (sprint 119: were tf_weather's)
-	terraAddWeatherModifiers(m_world);
-
 	// Register us to receive map edit events
-	servermap.addEventReceiver(this);
+	m_world.env->getServerMap().addEventReceiver(this);
 
 	stages.next("Server: environment's state");
-	m_world.env->loadMeta();
 	m_sidecar_now = m_world.env->getGameTime();
 	if (!m_probe_name.empty())
 		m_probe = probe::start(m_probe_name, this);

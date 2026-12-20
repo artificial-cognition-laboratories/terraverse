@@ -79,6 +79,13 @@ World (its lock, `making`: the area whose edits aren't told, `shore`: the queue 
 are stepped by the engine and sent by the server (`terraStepRivers`); the anticheat flags are the engine's.
 Crossings 98 → 87, engine → server 18 → 6: the sidecar's content types (registry, species, creatures), the
 launch options in `GameParams`, and the terminal console in `debug.cpp`.
+Slice 6 (2026-12-20): the world opens and starts itself. `World::open` (emerge, the map, the planet and its
+pager, flight, materials) and `World::start` (definitions closed, the environment, field, machines, piles, the
+generator and the planet's checks, its saved state), in `engine/open.cpp`; between them the host registers
+content (the server: the engine's blocks, the TypeScript mods, species, matter, sounds, media). A loose node's
+shape and the planet's window moving are `People`'s (`shape`, `window`). The rules' hour now holds over a saved
+world's time (it was set before the saved time loaded over it). Owed: the gamedef (`Open::gamedef`, the server
+today), so a `TestWorld` can open one with no server.
 
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as

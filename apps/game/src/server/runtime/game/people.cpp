@@ -44,6 +44,8 @@ engine::People people(Server &server)
 		.breath = [&server](PlayerSAO *sao) { server.SendPlayerBreath(sao); },
 		.detached = [&server](Inventory *inv, const std::string &name, session_t peer) { server.sendDetachedInventory(inv, name, peer); },
 		.detachedChanged = [&server]() { server.sendDetachedInventories(); },
+		.shape = [&server](v3s16 p) { server.sendShape(p); },
+		.window = [&server](int slot, v3s16 low, v3s16 high) { server.forgetWindow(slot, low, high); },
 		.particle = [&server](const ParticleParameters &p) { server.spawnParticle("", p); },
 		.particles = [&server](const ParticleSpawnerParameters &p) { server.addParticleSpawner(p, nullptr, "", ""); },
 		.sound = [&server](const engine::Sound &s) {

@@ -13,6 +13,7 @@
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/state/world/servermap.h"
 
 namespace engine {
 

@@ -4,10 +4,10 @@
 // The engine's door: a world, and everything in it, with no network (.agents/planning/arc-testing.md, phase 2).
 // build/ makes a world (define, make, keep), runtime/ is it running (state, sim, game), render/ draws one.
 //
-// TEMP(2026-12-19): World is coming out of Server a slice at a time. Slices 1 and 2, this: every part of the
-// world and its lock, owned here and filled in by Server::init as they were (Server holds a World and its
-// accessors read it). Next: World builds itself (static boot(Opts)), and each mechanic, then the environment
-// and emerge, is handed World's parts instead of the server.
+// A world is built from Opts, opened, has its content registered by whoever hosts it, and is started
+// (open, start). Its mechanics take it (World&), and what they ask of the people in it is People, answered by
+// the host. TEMP(2026-12-20): the host is still the server, which hands in itself as the gamedef; the world
+// becoming its own gamedef, and its settings coming in Opts, are what's left (arc-testing.md, phase 2).
 //
 // Threads: the server's, which steps it; the emerge threads, which write its map under its lock.
 #pragma once
@@ -16,7 +16,9 @@
 #include "src/engine/runtime/game/people.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/engine/runtime/state/map/voxel/voxel.h"
+#include "src/engine/runtime/sim/machines/workshop/design.h"
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -24,6 +26,9 @@
 #include <vector>
 
 class EmergeManager;
+class IGameDef;
+class MetricsBackend;
+class ServerMap;
 class IWritableCraftDefManager;
 class IWritableItemDefManager;
 class NodeDefManager;
@@ -48,6 +53,27 @@ struct World
 		std::function<void(const std::string &why)> failed;
 	};
 	explicit World(Opts o);
+
+	// A world is opened, then its content's registered by whoever hosts it (the engine's own, its mods': into
+	// items, nodes, crafts, terra->forests, then terraRegisterMatter), then it's started. Each throws a
+	// ServerError saying why the world can't be played.
+	// TEMP(2026-12-20): the gamedef is the server's, till the world is one itself.
+	struct Open
+	{
+		IGameDef &gamedef;
+		MetricsBackend *metrics = nullptr;
+	};
+	// Its generator's threads, its map (its saved settings over the generator's), and its planet if it's one.
+	void open(Open o);
+	struct Start
+	{
+		IGameDef &gamedef;
+		MetricsBackend *metrics = nullptr;
+		std::map<std::string, workshop::Design> designs; // the mods' machines and parts, by item
+	};
+	// Its definitions closed; the environment on its map, its field, machines and loose ground; the generator
+	// made; its saved state loaded.
+	void start(Start o);
 	~World(); // (in engine.cpp, where its parts are whole types)
 
 	const std::string folder;
@@ -106,7 +132,10 @@ struct World
 	private:
 		std::mutex m_lock;
 		std::vector<v3s16> m_blocks;
-	} shore; // (made at the first block registered with it: runtime/sim/rules/matter.h)
+	} shore;
+
+private:
+	std::unique_ptr<ServerMap> m_map; // opened: the environment's once it starts // (made at the first block registered with it: runtime/sim/rules/matter.h)
 };
 
 } // namespace engine

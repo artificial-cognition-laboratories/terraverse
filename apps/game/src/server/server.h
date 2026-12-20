@@ -432,6 +432,10 @@ public:
 	ServerTerra &terra() { return *m_world.terra; }
 	// Terraverse: the world it runs (src/engine/engine.h)
 	engine::World &world() { return m_world; }
+	// What the world tells its players of the map (engine::People): a loose node's shape, to those near; a
+	// slot of the planet's window holding another tile, so what each was sent of it is gone.
+	void sendShape(v3s16 p) { sendShape(p, nullptr, 30); }
+	void forgetWindow(int slot, v3s16 low, v3s16 high);
 	// Terraverse: run this TypeScript server folder's mods (sprint 119). Before start().
 	void setServerFolder(const std::string &folder) { m_server_folder = folder; }
 	// Terraverse: which mods a world given no server folder runs: the game's own (the official mods), or
