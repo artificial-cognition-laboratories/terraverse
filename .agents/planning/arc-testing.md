@@ -140,6 +140,13 @@ with their own settings. Still owed: the engine reaching `library/render/effects
 branches (compiled as the client), the map's generator settings layered over g_settings, and a server target for
 TestGame alike.
 
+Sprint D (2026-12-20): TestWorld whole. Its land is `worlds::Empty`, `Flat{ground, top}` (laid as it's loaded) or
+`Planet{code}` (made as the game makes a world from its code); its players are bodies with no client
+(`join(name, at)`, as Server::emergePlayer makes them); what its mechanics tell players and everyone near is written
+down (`told()`: "hurt bob", "sound …", "done break …"). Tests: tests/game/shapes.cpp, players.cpp (damage off: no
+hurt, from WorldSettings). terraverse-world: 11 cases, 12 s. The flakes owed (atlas-land's stall, the buggy's
+tipping) go with their probes into sprint E.
+
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as
 people (UI, particles, chat, sending) moves to the server's side, which calls the engine; its globals go to

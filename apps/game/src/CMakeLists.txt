@@ -835,7 +835,9 @@ if(BUILD_UNITTESTS)
 		${GAME_DIR}/tests/game/world.cpp
 		${GAME_DIR}/tests/game/land.cpp
 		${GAME_DIR}/tests/game/clock.cpp
-		${GAME_DIR}/tests/game/matter.cpp)
+		${GAME_DIR}/tests/game/matter.cpp
+		${GAME_DIR}/tests/game/shapes.cpp
+		${GAME_DIR}/tests/game/players.cpp)
 	target_compile_definitions(terraverse-world PRIVATE "MT_BUILDTARGET=1")
 	target_link_libraries(terraverse-world engine)
 endif()

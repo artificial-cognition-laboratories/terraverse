@@ -10,6 +10,8 @@
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/system/filesys.h"
+#include "src/engine/build/keep/universe.h"
+#include "src/engine/build/define/content/subgames.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -24,10 +26,14 @@ std::string writeWorld(const std::string &scratch, const World &world)
 	const std::string folder = scratch + DIR_DELIM "world";
 	if (!fs::CreateAllDirs(folder))
 		throw BaseException("tests/game: can't make " + folder);
+	if (const auto *planet = std::get_if<worlds::Planet>(&world)) {
+		// as the game makes a world from its code: the game's world.mt, the map's settings for its planet
+		universe::make({ .path = folder, .name = "world", .game = findSubgame("terraverse"), .code = planet->code });
+		return folder;
+	}
 	std::ofstream(folder + DIR_DELIM "world.mt") << "gameid = terraverse\nbackend = sqlite3\nplayer_backend = sqlite3\n";
-	std::ofstream meta(folder + DIR_DELIM "map_meta.txt");
-	std::visit([&meta](const worlds::Empty &) { meta << "mg_name = singlenode\nseed = 1\n"; }, world);
-	meta << "[end_of_params]\n";
+	// air (singlenode): a flat world's ground is laid as it's loaded (land::lay)
+	std::ofstream(folder + DIR_DELIM "map_meta.txt") << "mg_name = singlenode\nseed = 1\n[end_of_params]\n";
 	return folder;
 }
 
@@ -78,6 +84,23 @@ void set(engine::World &world, v3s16 p, const std::string &name, u8 param2)
 		throw BaseException("tests/game: no block called " + name);
 	std::lock_guard<std::mutex> lock(world.lock);
 	world.env->setNode(p, MapNode(c, 0, param2));
+}
+
+void lay(engine::World &world, const World &shape, v3s16 a, v3s16 b)
+{
+	const auto *flat = std::get_if<worlds::Flat>(&shape);
+	if (!flat)
+		return;
+	content_t c;
+	if (!world.nodes->getId(flat->ground, c))
+		throw BaseException("tests/game: no block called " + flat->ground);
+	const MapNode ground(c);
+	std::lock_guard<std::mutex> lock(world.lock);
+	Map &map = world.env->getMap();
+	for (s16 z = std::min(a.Z, b.Z); z <= std::max(a.Z, b.Z); z++)
+		for (s16 y = std::min(a.Y, b.Y); y <= std::min<s16>(std::max(a.Y, b.Y), flat->top); y++)
+			for (s16 x = std::min(a.X, b.X); x <= std::max(a.X, b.X); x++)
+				map.setNode(v3s16(x, y, z), ground);
 }
 
 namespace {

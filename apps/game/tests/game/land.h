@@ -17,10 +17,22 @@ namespace worlds {
 struct Empty
 {
 };
+// One block, at and under one height, everywhere a test loads; air over it.
+struct Flat
+{
+	std::string ground = "core:stone";
+	s16 top = 0; // the highest node of the ground
+};
+// A planet from its world code, made as the game makes one (engine/build/keep/universe.h): its land,
+// its rock, its trees. Slow to make: a test loads only what it looks at.
+struct Planet
+{
+	std::string code;
+};
 } // namespace worlds
 
-// What the land is. More shapes (a flat ground, a terra planet by its code) join as tests need them.
-using World = std::variant<worlds::Empty>;
+// What the land is.
+using World = std::variant<worlds::Empty, worlds::Flat, worlds::Planet>;
 
 // The files the engine reads a world from (which game, its databases, its land), in a folder made under
 // `scratch`; returns the world's folder.
@@ -33,6 +45,8 @@ namespace land {
 void load(engine::World &world, v3s16 a, v3s16 b);
 std::string node(engine::World &world, v3s16 p);
 void set(engine::World &world, v3s16 p, const std::string &name, u8 param2 = 0);
+// What the land is, laid where load() made a box: a flat world's ground (other shapes are made by their generator).
+void lay(engine::World &world, const World &shape, v3s16 a, v3s16 b);
 } // namespace land
 
 } // namespace game_test
