@@ -57,7 +57,6 @@ class PlayerSAO;
 class RemotePlayer;
 class ServerEnvironment;
 class ServerInventoryManager;
-namespace probe { class Context; }
 class ServerThread;
 class Settings;
 
@@ -443,8 +442,6 @@ public:
 	// none, a clean engine (tests/game). Before start().
 	enum class DefaultMods { Game, None };
 	void setDefaultMods(DefaultMods mods) { m_default_mods = mods; }
-	// Terraverse: a check's probe to run (src/probe, sprint 119). Before start().
-	void setProbe(const std::string &name) { m_probe_name = name; }
 	// Terraverse: it stopped because the mods' content changed, to be started again
 	bool restartForMods() const { return m_restart_for_mods; }
 	// Terraverse: what the far view needs of a terra world (TOCLIENT_HORIZON);
@@ -873,8 +870,6 @@ private:
 	// Terraverse: TypeScript mods, run beside the server (src/sidecar, sprint 119)
 	std::string m_server_folder;
 	DefaultMods m_default_mods = DefaultMods::Game;
-	std::string m_probe_name;
-	std::unique_ptr<probe::Context> m_probe;
 	std::unique_ptr<modapi::ModApi> m_modapi; // what mods may ask (sprint 185): outlives the sidecar, which borrows it
 	std::unique_ptr<sidecar::Sidecar> m_sidecar;
 	// every command typed after `/`: the engine's and its mods'

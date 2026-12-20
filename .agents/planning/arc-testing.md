@@ -155,8 +155,8 @@ opt-in benchmarks (BUILD_BENCHMARKS: doctest has none). The plane probe is tests
 from their codes, checked column by column on a TestWorld (5 s, no shell script); the pattern for the rest.
 
 Sprint E, owed (for agents, a file each, the pattern above; check each against its old run before deleting it):
-- The harnesses' probes, the last: flight (perf-flight), pass,
-  land-order. (mods, terragen and far are doctest cases comparing in their own process, their scripts thin wrappers; river,
+- Every probe is a doctest case and --probe is gone (sprint E, part 7): land-order a world test (7 s, was
+  6 min), pass and flight measures skipped unless their scripts ask, pass on TestGame::serve with a body joined.
   a look at a user's world nothing ran, is gone.)
   With them go `--probe`, server.cpp's hook (the last server → tests crossing), tests/probe, checks.txt and
   test:checks. Moved to tests/game: every probe checks.txt ran, and the aircraft and jet nothing ran. Red before

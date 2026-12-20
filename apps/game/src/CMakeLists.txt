@@ -502,7 +502,6 @@ add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/flora/sward ${CMAKE_CUR
 add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/flora/plot ${CMAKE_CURRENT_BINARY_DIR}/plot)
 add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/pile ${CMAKE_CURRENT_BINARY_DIR}/pile)
 add_subdirectory(${GAME_DIR}/src/server/runtime/mods/sidecar ${CMAKE_CURRENT_BINARY_DIR}/sidecar)
-add_subdirectory(${GAME_DIR}/tests/probe ${CMAKE_CURRENT_BINARY_DIR}/probe)
 add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/sculpt ${CMAKE_CURRENT_BINARY_DIR}/sculpt)
 add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/machines/piece ${CMAKE_CURRENT_BINARY_DIR}/piece)
 add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/machines/workshop ${CMAKE_CURRENT_BINARY_DIR}/workshop)
@@ -668,7 +667,6 @@ set(common_SRCS
 	${plot_SRCS}
 	${pile_SRCS}
 	${sidecar_SRCS}
-	${probe_SRCS}
 	${sculpt_SRCS}
 	${piece_SRCS}
 	${workshop_SRCS}

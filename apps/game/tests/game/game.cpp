@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include "src/engine/platform/system/porting.h"
 #include <fstream>
 #include <optional>
 #include <thread>
@@ -25,7 +26,13 @@ namespace game_test {
 
 namespace {
 
-std::unique_ptr<Server> startServer(const std::string &world, Mods mods, const std::string &folder);
+struct Started
+{
+	std::unique_ptr<Server> server;
+	u16 port;
+};
+Started startServer(const std::string &world, Mods mods, const std::string &folder);
+std::string withLines(const std::string &world, const Settings &lines);
 
 } // namespace
 
@@ -36,9 +43,10 @@ struct TestGame::Parts
 {
 	explicit Parts(const Opts &o) :
 		shape(o.world),
-		world(writeWorld(scratch.path(), o.world)),
+		world(withLines(writeWorld(scratch.path(), o.world), o.world_mt)),
 		lent(o.settings),
-		server(startServer(world, o.mods, o.folder)),
+		started(startServer(world, o.mods, o.folder)),
+		server(std::move(started.server)),
 		steplen(server->getStepSettings().steplen)
 	{}
 
@@ -47,6 +55,7 @@ struct TestGame::Parts
 	hold::Scratch scratch;
 	std::string world;
 	hold::LentSettings lent;
+	Started started; // (its server moved on to server: what's left is its port)
 	std::unique_ptr<Server> server;
 	float steplen;
 };
@@ -65,6 +74,24 @@ void TestGame::step()
 {
 	m->server->AsyncRunStep(m->steplen);
 	m->server->step(); // throws what went wrong on another of its threads
+}
+
+void TestGame::serve(const std::function<bool(float dt)> &each)
+{
+	float dtime = m->steplen;
+	for (bool more = true; more;) {
+		const u64 t0 = porting::getTimeUs();
+		m->server->AsyncRunStep(dtime);
+		m->server->step();
+		more = each(dtime);
+		m->server->Receive(m->steplen - 1e-6f * (porting::getTimeUs() - t0));
+		dtime = 1e-6f * (porting::getTimeUs() - t0);
+	}
+}
+
+u16 TestGame::port() const
+{
+	return m->started.port;
 }
 
 void TestGame::run(float seconds)
@@ -115,20 +142,32 @@ namespace {
 
 // The real server on that world, made and through its first step (as its thread takes it: that
 // starts the emerge threads). Never started: no server thread, so the test turns its clock.
-std::unique_ptr<Server> startServer(const std::string &world, Mods mods, const std::string &folder)
+Started startServer(const std::string &world, Mods mods, const std::string &folder)
 {
 	if ((mods == Mods::Folder) != !folder.empty())
 		throw BaseException("tests/game: a server folder is given with Mods::Folder, and only then");
 	const SubgameSpec game = findSubgame("terraverse");
 	if (!game.isValid())
 		throw BaseException("tests/game: the game isn't staged (bun run stage)");
-	auto server = std::make_unique<Server>(world, game, false, UDPSocket::Create(Address(127, 0, 0, 1, 0)), false);
+	auto socket = UDPSocket::Create(Address(127, 0, 0, 1, 0));
+	const u16 port = socket.GetLocalAddress().getPort();
+	auto server = std::make_unique<Server>(world, game, false, std::move(socket), false);
 	server->setDefaultMods(mods == Mods::Official ? Server::DefaultMods::Game : Server::DefaultMods::None);
 	if (mods == Mods::Folder)
 		server->setServerFolder(folder);
 	server->init();
 	server->AsyncRunStep(0.0f, true);
-	return server;
+	return { .server = std::move(server), .port = port };
+}
+
+std::string withLines(const std::string &world, const Settings &lines)
+{
+	std::ofstream out(world + DIR_DELIM "world.mt", std::ios::app);
+	for (const auto &[key, value] : lines)
+		out << key << " = " << value << "\n";
+	if (!out)
+		throw BaseException("tests/game: can't write " + world + "/world.mt");
+	return world;
 }
 
 

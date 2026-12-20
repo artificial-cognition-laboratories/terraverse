@@ -1,3 +1,0 @@
-# The headless probe checks `bun run test:checks` runs side by side (apps/game/tests/checks/<name>.sh).
-# One per line: name, then for a check red because the code is wrong: skip  <job>  (what fails).
-# Remove the skip when the job is fixed.

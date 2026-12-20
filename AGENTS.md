@@ -86,7 +86,7 @@ library/            our pure libraries in tiers (platform/, universe/, render/; 
                     (cmake/Modules/LibraryBoundary.cmake): reaching past it, into src/ or another library, fails the build
 scripts/            monorepo only: the bots, CI status
 apps/game/scripts/  the game's dev loop, build, staging, bakes (bake/), release packaging (release/)
-apps/game/tests/    engine unit modules (unit/), probes, the runners (run/) and whole-engine checks (checks/);
+apps/game/tests/    engine unit modules (unit/), the runners (run/) and whole-engine checks (checks/);
                     the game's tests (game/): doctest against a TestWorld (the engine's world alone: no server, network or mods) or a TestGame (a real server, its clock turned by the test), on a world the test describes;
                     a library's own tests and tools sit in its folder (library/universe/worlds/gen/terra/terragen/tests, tools/)
 planning/           sprint plans, arcs and design notes
@@ -126,7 +126,6 @@ Our folders in `apps/game/src/`:
 | `engine/build/make/maker/` | The generator standing alone: a chunk as emerge makes it, for a client (`Maker`) |
 | `client/app/shell/lab/` | Labs (sprint 172): a dev client per library, `terraverse --lab <name>`, its page (`lab.html#<name>`) over what it tunes, editing the library's `tuning.json` in the checkout (`Knobs`, the same for all); `floragen/` (sprint 173) finds plant species by eye, its favourites kept in `library/universe/worlds/gen/flora/floragen/lab/candidates.json`; `faunagen/` (sprint 175) creatures, walked on a treadmill of ground, kept in `library/universe/entities/fauna/faunagen/lab/candidates.json`, and the game's creatures (`@terraverse/fauna`'s `creatures.json`) edited there; `common/` what labs share (the shelf of favourites) |
 | `client/app/headless/` | A body for a mind (sprint 126): the client with no window, `terraverse --body`, joined by the run secret and driven by terra over a JSON-line pipe |
-| `probe/` | The checks' probes: a headless server driven by `--probe <name>` (`apps/game/tests/checks/*.sh`) |
 
 Mods are TypeScript, and only TypeScript: there's no Lua in the engine (sprint 119,
 `planning/sprint-119-ts-mods.md`). The API is
@@ -346,15 +345,14 @@ bun apps/game/tests/run/select/main.ts --changed   # just say what would run and
 bash apps/game/tests/run/engine.sh [Module...]  # every engine unit test module in parallel, slowest listed first; skips (apps/game/tests/run/skip.txt) cite their job
 bun run test:game        # (apps/game) the game's tests (tests/game): the world's (terraverse-world, the engine alone) and a TestGame's, side by side; [name] for one
 ./.output/bin/terraverse-world [doctest options]   # the world's own tests: a binary linking only the engine (src/CMakeLists.txt's `engine` target), worlds side by side in one process
-bun run test:checks      # (apps/game) the headless probe checks (tests/run/checks.txt) side by side, ~70 s; a red one skipped by name citing its job
 
-bun check:land          # after a generation change: check:terragen, its unit tests and check:far side by side (~1 min); --quick: probe and default world only (~25 s)
-bun check:terragen      # probed world == standalone terragen, plus unit tests
+bun check:land          # after a generation change: check:terragen, its unit tests and check:far side by side (~1 min); --quick: terragen and the default world only (~25 s)
+bun check:terragen      # each column the generator made == terragen's, in one process (tests/game/terragen.cpp), plus unit tests
 bun check:wiki          # every wiki scene in the engine sandbox
 bun check:moves         # every Movement, Vehicles and Flow scene through the real code
 bun check:matter        # a real fire on a live server
 bun check:vehicle       # the official buggy on a live server: stood, driven, turned, over rough ground, stopped
-bash apps/game/tests/checks/land-order.sh   # land made in any order is the same land, and a client's maker makes it byte for byte (~6 min)
+bash apps/game/tests/checks/land-order.sh   # land made in any order is the same land, and a client's maker makes it byte for byte (~7 s)
 bash apps/game/tests/checks/pass.sh         # a body carried over the land at speed: what's late, server and client (PASS_SPEEDS, LOW=1, PASS_VISION)
 bun check:far           # far view against generated chunks
 bun check:mods          # TypeScript mods: terra's unit tests, terra prepare, then the sidecar in a headless server

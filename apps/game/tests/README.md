@@ -6,8 +6,8 @@
 | `engine/` | Catch2 `TEST_CASE`s, run together as the suite `Catch` | `run/engine.sh` |
 | `library/` | the kit every pure library's tests share (doctest, `library_test()`) | `run/library.sh` |
 | `../library/<area>/<lib>/tests/` | a pure library's own tests, its own small binary | `run/library.sh` |
-| `checks/` | `check:*` harnesses: a headless server, the engine sandbox, a real world | `bun check:<name>` |
-| `probe/` | the probes those harnesses drive (`terraverse --probe <name>`) | `checks/*.sh` |
+| `game/` | doctest against a TestWorld (the engine alone, `terraverse-world`) or a TestGame (a real server, `terraverse --run-game-tests`) | `bun run test:game`, `run/game.sh` |
+| `checks/` | `check:*` harnesses: terra and the sidecar, the engine sandbox, a display; a few run cases of `game/` skipped unless asked (mods, pass, flight) | `bun check:<name>` |
 | `run/` | the runners, the skip list, and `select/`: which suites a change reaches | |
 
 **Tiers.** `bun check` before a commit (hot library tests, every engine module, the UI's
@@ -22,7 +22,7 @@ suite compiled against its unit (its library, or its folder). A data file (`asse
 textures) runs the suites built against the code naming it in a string (`"palette.json"`), else
 naming its folder; nothing naming it runs every engine module. Build files and the runners run wide. `bun run/select/main.ts --changed` says what would run and why, and lists changed code
 that no suite is built against. It also names the `check:*` harnesses the change reaches
-("worth running: bun check:atlas-world"), from the table in `run/select/checks.ts`; it doesn't
+("worth running: bun check:far"), from the table in `run/select/checks.ts`; it doesn't
 run them, since some need a display, the network or minutes.
 
 **Adding a test.**
@@ -30,8 +30,9 @@ run them, since some need a display, the network or minutes.
   `* doctest::test_suite("slow")` run in the slow tier only.
 - The engine: `unit/test_<thing>.cpp` with a `TestBase` subclass and a static instance (copy
   `unit/test_far.cpp`), listed in `unit/CMakeLists.txt`. Selection finds it from what it includes.
-- A probe check: a probe in `probe/` (registered in `probe.cpp`) and a script in `checks/` that
-  sources `checks/lib/probe.sh` (build, a throwaway world, the server, the verdict line); copy
-  `checks/atlas-dig.sh`. Add it to `run/select/checks.ts` with the paths it exercises. and to `run/checks.txt` so `bun run test:checks` runs it (a red one gets `skip <job>` there).
+- The game: a `.cpp` in `game/` with doctest cases on a TestWorld (`world.h`; listed in `game/CMakeLists.txt`'s
+  `world_test_STEMS`, copy `game/interact.cpp`) or a TestGame (`game.h`; in `game_test_FILES`, copy
+  `game/fell.cpp`); each file is a ctest. A measure, or one needing what a test can't make (terra's preparing),
+  is `* doctest::skip()` and run by its script in `checks/` with `--no-skip` (copy `checks/pass.sh`).
 - A test that fails because the code is wrong is skipped by name in `run/skip.txt`, citing a job
   in `.agents/jobs/`, never left red or deleted.

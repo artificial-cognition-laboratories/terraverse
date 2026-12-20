@@ -57,7 +57,7 @@ void TestFarPass::runTests(IGameDef *gamedef)
 
 namespace {
 
-// the pass check's world (tests/checks/lib/probe.sh: probe_atlas_default)
+// the pass check's world (the default world's atlas, TF28.dGVycmE's)
 const terragen::Atlas::Params PLANET{ 2607.5945876176133, 24, 85, 651.8986469044033, 0.95, 256 };
 constexpr float ALTITUDE = 30;  // m over the sea: low
 constexpr float WALKING = 96;   // blocks: the near world's range flying slower than movement's first tier

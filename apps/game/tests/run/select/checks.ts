@@ -1,29 +1,18 @@
 // Which check:* harnesses (apps/game/tests/checks) a change reaches. They boot a real server or
 // client, so unit selection can't see them: this table says what each one exercises, by path
-// prefix from the repo root. `--changed` names them ("worth running: check:atlas-world"); it
+// prefix from the repo root. `--changed` names them ("worth running: check:far"); it
 // doesn't run them, since some need a display, the network or minutes.
 const game = "apps/game/";
-const atlas = [
-	`${game}library/universe/worlds/gen/terra/planet/`,
-	`${game}library/universe/worlds/gen/terra/terragen/`,
-	`${game}src/engine/build/make/`,
-	`${game}src/engine/runtime/state/terra.`,
-	`${game}tests/probe/atlas.cpp`,
-	`${game}tests/probe/world.cpp`,
-	`${game}assets/world/`,
-];
-const probes = [`${game}tests/probe/probe.`, `${game}tests/checks/lib/`];
-
 const table: Record<string, string[]> = {
-	// (not a check:* script: the game's doctest cases, tests/game, which took over the probes as each moved)
+	// (not a check:* script: the game's doctest cases, tests/game, which took over the probes)
 	"test:game": [`${game}tests/game/`, `${game}src/engine/`, `${game}src/server/`, "registry/mods/"],
-	"check:terragen": [`${game}library/universe/worlds/gen/terra/terragen/`, `${game}src/engine/build/make/`],
+	"check:terragen": [`${game}library/universe/worlds/gen/terra/terragen/`, `${game}src/engine/build/make/`, `${game}tests/game/terragen.cpp`],
 	"check:land": [`${game}library/universe/worlds/gen/terra/terragen/`, `${game}src/engine/build/make/`, `${game}src/client/views/game/far/`],
-	"check:far": [`${game}src/client/views/game/far/`, `${game}library/universe/worlds/gen/terra/terragen/`, `${game}assets/game/palette.json`],
-	"check:matter": [`${game}library/universe/matter/`, `${game}assets/matter/`, `${game}tests/probe/small.cpp`, ...probes],
+	"check:far": [`${game}tests/game/far.cpp`, `${game}src/client/views/game/far/`, `${game}library/universe/worlds/gen/terra/terragen/`, `${game}assets/game/palette.json`],
+	"check:matter": [`${game}library/universe/matter/`, `${game}assets/matter/`],
 	"check:wiki": [`${game}library/universe/matter/sandbox/`, `${game}tests/checks/wiki/`],
 	"check:moves": [`${game}library/universe/physics/`, `${game}assets/game/moves.json`, `${game}assets/game/vehicles.json`],
-	"check:mods": [`${game}src/server/runtime/mods/`, "apps/cli/src/runtime/", "registry/mods/", `${game}server/`, `${game}tests/checks/mods/`, "library/types/"],
+	"check:mods": [`${game}src/server/runtime/mods/`, "apps/cli/src/runtime/", "registry/mods/", `${game}server/`, `${game}tests/checks/mods/`, `${game}tests/game/mods.cpp`, "library/types/"],
 	"check:dev": ["apps/cli/src/terra/dev/", `${game}src/server/runtime/mods/`],
 	"check:serve": ["apps/cli/src/terra/running/", "apps/cli/src/terra/world/", `${game}src/server/platform/online/`, `${game}src/server/platform/access/`],
 	"check:palette": [`${game}assets/game/palette.json`, "registry/textures/", `${game}assets/world/`],
@@ -43,8 +32,7 @@ export function Checks() {
 }
 export type Checks = ReturnType<typeof Checks>;
 
-// A check's own script: check:atlas-seams is atlas-seam.sh, the rest their name.
+// A check's own script, by its name.
 function ownScript(check: string) {
-	const name = check.slice("check:".length);
-	return `${game}tests/checks/${name === "atlas-seams" ? "atlas-seam" : name}.sh`;
+	return `${game}tests/checks/${check.slice("check:".length)}.sh`;
 }

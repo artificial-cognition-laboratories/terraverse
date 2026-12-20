@@ -4,12 +4,12 @@
 # /horde cull kills them and pays, round 2 comes after the breather, and /horde end ends the match and builds
 # the yard again for the next. Needs .output/bin/terraverse and a staged runtime (bun run stage).
 set -euo pipefail
-source "$(dirname "$0")/lib/probe.sh"
+root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
 game="$root/.output/servers/holdout"
 [[ -f "$game/game.json" ]] || { echo "holdout: not staged (bun run stage)"; exit 1; }
-probe_world singlenode
-rm "$world/map_meta.txt" # (made from the code below, by the engine, as the menu's Play makes it)
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+world="$work/world"; mkdir -p "$world" # (its map_meta made from the code below, by the engine, as the menu's Play makes it)
 code="$(bun -e "console.log((await Bun.file('$game/game.json').json()).system)")"
 printf 'gameid = terraverse\nbackend = sqlite3\nplayer_backend = sqlite3\ncreative_mode = false\nenable_damage = true\n' > "$world/world.mt"
 printf '{ "roles": { "body": ["admin"] } }\n' > "$world/access.json"

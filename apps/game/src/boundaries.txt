@@ -22,4 +22,3 @@ src/client/app/shell/bridge/world_server.cpp -> src/server/runtime/mods/sidecar/
 src/client/app/shell/bridge/world_server.cpp -> src/server/runtime/mods/sidecar/terra.h
 src/client/app/shell/host/captures.cpp -> src/server/platform/network/serveropcodes.h
 src/client/world/session/client.cpp -> src/server/platform/network/serveropcodes.h
-src/server/server.cpp -> tests/probe/probe.h

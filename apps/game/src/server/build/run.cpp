@@ -112,7 +112,6 @@ int runDedicated(const GameParams &game_params, const Settings &cmd_args)
 			Server server(game_params.world_path, game_params.game_spec,
 					false, UDPSocket::Create(bind_addr), true, &iface);
 			server.setServerFolder(game_params.server_folder);
-			server.setProbe(game_params.probe);
 			if (local)
 				server.setGate(local->gate(g_version_hash));
 
@@ -159,7 +158,6 @@ int runDedicated(const GameParams &game_params, const Settings &cmd_args)
 			Server server(game_params.world_path, game_params.game_spec, false,
 					UDPSocket::Create(bind_addr), true);
 			server.setServerFolder(game_params.server_folder);
-			server.setProbe(game_params.probe);
 			if (local)
 				server.setGate(local->gate(g_version_hash));
 			server.start();

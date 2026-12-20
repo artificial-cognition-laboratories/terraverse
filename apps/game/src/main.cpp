@@ -608,8 +608,6 @@ static void set_allowed_options(OptionList *allowed_options)
 			_("Set world path" LOCAL_GAME))));
 	allowed_options->insert(std::make_pair("server-folder", ValueSpec(VALUETYPE_STRING,
 			_("Run the TypeScript mods of this server folder (terra serve passes it)"))));
-	allowed_options->insert(std::make_pair("probe", ValueSpec(VALUETYPE_STRING,
-			_("Run a check's probe in the server (src/probe: scripts/*-check.sh pass it)"))));
 	allowed_options->insert(std::make_pair("world-code", ValueSpec(VALUETYPE_STRING,
 			_("Make the world from this star system if it's new, and refuse it if it was made from another"))));
 	allowed_options->insert(std::make_pair("worldname", ValueSpec(VALUETYPE_STRING,
@@ -1136,8 +1134,6 @@ static bool game_configure(GameParams *game_params, const Settings &cmd_args)
 	game_configure_port(game_params, cmd_args);
 	if (cmd_args.exists("server-folder"))
 		game_params->server_folder = fs::AbsolutePath(cmd_args.get("server-folder"));
-	if (cmd_args.exists("probe"))
-		game_params->probe = cmd_args.get("probe");
 	if (cmd_args.exists("world-code")) {
 		game_params->world_code = cmd_args.get("world-code");
 		// a code alone (terra <code>): its universe kept with the game's others, by its code

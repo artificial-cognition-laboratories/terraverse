@@ -77,7 +77,6 @@
 #include "src/server/runtime/sky/sky.h" // Terraverse
 #include "src/server/runtime/weather/tell.h" // Terraverse
 #include "src/engine/build/define/registry.h" // Terraverse
-#include "tests/probe/probe.h" // Terraverse
 #include "src/server/platform/network/natural_sends.h" // Terraverse
 #include "src/engine/build/make/maker/maker.h" // Terraverse
 #include "src/engine/runtime/game/interact/interact.h" // Terraverse
@@ -474,7 +473,6 @@ Server::~Server()
 
 	// emerge may depend on definition managers, so destroy first
 	m_world.emerge.reset();
-	m_probe.reset(); // (after: what it asked emerged is answered to it)
 	took("closing map generation");
 
 	// Catch one async error that just happened while this dtor is running
@@ -646,8 +644,6 @@ void Server::init()
 
 	stages.next("Server: environment's state");
 	m_sidecar_now = m_world.env->getGameTime();
-	if (!m_probe_name.empty())
-		m_probe = probe::start(m_probe_name, this);
 
 	// Those settings can be overwritten in world.mt, they are
 	// intended to be cached after environment loading.
@@ -825,9 +821,6 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 				requestShutdown("The mods changed what's in the universe: restarting it.", true);
 			}
 		}
-		// Terraverse: a check's probe, driving the world (src/probe, sprint 119)
-		if (m_probe)
-			m_probe->step(dtime);
 		// Terraverse: what each player's told of the world: their sky, from the real sun where they stand; their
 		// travel, the weather; their own (sprint 119)
 		{ TF_ZONE("Server: sky"); terraStepSkies(this, dtime); }

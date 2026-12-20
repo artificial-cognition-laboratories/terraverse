@@ -20,6 +20,7 @@
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "tests/game/hold.h"
 #include "tests/game/land.h"
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -43,6 +44,7 @@ public:
 		Mods mods = Mods::None;
 		Settings settings = {};
 		std::string folder = ""; // Mods::Folder's, and only its
+		Settings world_mt = {};  // more lines of the world's world.mt (its tf_* keys)
 
 	};
 
@@ -56,6 +58,10 @@ public:
 	// Time. A step is the server's own length (dedicated_server_step).
 	void step();
 	void run(float seconds);
+	// In the machine's time, as the server thread runs it: each step as long as it took, between them what's come in
+	// on the network (for a client joined over it, on port()). each(dt) after every step; serving ends when it says.
+	void serve(const std::function<bool(float dt)> &each);
+	u16 port() const;
 
 	// The world. load() returns once every map block of the box is made (or loaded) and in the map.
 	void load(v3s16 a, v3s16 b);

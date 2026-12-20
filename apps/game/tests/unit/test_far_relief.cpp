@@ -45,7 +45,7 @@ void TestFarRelief::runTests(IGameDef *gamedef)
 
 namespace {
 
-// the pass check's world (tests/checks/lib/probe.sh: probe_atlas_default)
+// the pass check's world (the default world's atlas, TF28.dGVycmE's)
 const terragen::Atlas::Params PLANET{ 2607.5945876176133, 24, 85, 651.8986469044033, 0.95, 256 };
 
 // tiles at `level` under the first root, along its first row, that are in its grid
