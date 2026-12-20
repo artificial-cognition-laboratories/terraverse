@@ -35,12 +35,14 @@ std::unique_ptr<Server> startServer(const std::string &world, Mods mods);
 struct TestGame::Parts
 {
 	explicit Parts(const Opts &o) :
+		shape(o.world),
 		world(writeWorld(scratch.path(), o.world)),
 		lent(o.settings),
 		server(startServer(world, o.mods)),
 		steplen(server->getStepSettings().steplen)
 	{}
 
+	World shape;
 	hold::OnlyOne only;
 	hold::Scratch scratch;
 	std::string world;
@@ -74,6 +76,7 @@ void TestGame::run(float seconds)
 void TestGame::load(v3s16 a, v3s16 b)
 {
 	land::load(m->server->world(), a, b);
+	land::lay(m->server->world(), m->shape, a, b);
 }
 std::string TestGame::node(v3s16 p)
 {
@@ -83,6 +86,16 @@ void TestGame::set(v3s16 p, const std::string &name, u8 param2)
 {
 	land::set(m->server->world(), p, name, param2);
 }
+void TestGame::keep(v3s16 a, v3s16 b)
+{
+	land::keep(m->server->world(), a, b);
+}
+
+v3s16 TestGame::spawn()
+{
+	return land::spawn(m->server->world());
+}
+
 const std::string &TestGame::folder() const
 {
 	return m->world;

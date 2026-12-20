@@ -55,6 +55,11 @@ public:
 	void load(v3s16 a, v3s16 b);
 	std::string node(v3s16 p);
 	void set(v3s16 p, const std::string &name, u8 param2 = 0);
+	// Every map block of the box kept active, as near a player (a world with no one in it has none active: what's
+	// dropped or falling there is put away mid-air).
+	void keep(v3s16 a, v3s16 b);
+	// A planet's: where a player lands on its home body.
+	v3s16 spawn();
 
 	// A player, as a body with no client: in the world at `at` (nodes), its feet there. A name's once.
 	PlayerSAO &join(const std::string &name, v3f at);

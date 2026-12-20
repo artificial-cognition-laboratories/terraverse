@@ -123,6 +123,16 @@ void TestWorld::set(v3s16 p, const std::string &name, u8 param2)
 	land::set(*m->world, p, name, param2);
 }
 
+void TestWorld::keep(v3s16 a, v3s16 b)
+{
+	land::keep(*m->world, a, b);
+}
+
+v3s16 TestWorld::spawn()
+{
+	return land::spawn(*m->world);
+}
+
 const std::string &TestWorld::folder() const
 {
 	return m->folder;

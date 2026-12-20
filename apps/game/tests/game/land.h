@@ -45,6 +45,11 @@ namespace land {
 void load(engine::World &world, v3s16 a, v3s16 b);
 std::string node(engine::World &world, v3s16 p);
 void set(engine::World &world, v3s16 p, const std::string &name, u8 param2 = 0);
+// Every map block of the box kept active, as near a player (a world with no one in it has none active: what's
+// dropped or falling there is put away mid-air).
+void keep(engine::World &world, v3s16 a, v3s16 b);
+// Where a player lands on a planet's home body (its node), or throws where there's no land to stand on.
+v3s16 spawn(engine::World &world);
 // What the land is, laid where load() made a box: a flat world's ground (other shapes are made by their generator).
 void lay(engine::World &world, const World &shape, v3s16 a, v3s16 b);
 } // namespace land

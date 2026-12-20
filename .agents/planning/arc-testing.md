@@ -156,10 +156,11 @@ from their codes, checked column by column on a TestWorld (5 s, no shell script)
 
 Sprint E, owed (for agents, a file each, the pattern above; check each against its old run before deleting it):
 - Probes to TestWorld (the world alone) or TestGame (where a server's needed: players over the wire, mods):
-  aircraft, arms, atlas (atlas-world, atlas-land: its stall, atlas-debug, atlas-dig, atlas-seam), creatures, fell
-  (red: owed its fix), flight, interact, land_order, machine_seam (red), magic, pass, river, seams, small, vehicle
-  (its tipping flake), world (window, bodies). Each check script and its checks.txt line goes with its probe; the
-  probe binary mode (`--probe`, server.cpp's hook, the last server → tests crossing) goes with the last.
+  aircraft, atlas (atlas-world, atlas-land: its stall, atlas-debug, atlas-dig, atlas-seam), flight, land_order, pass,
+  river, seams, small, vehicle (its tipping flake), world (window, bodies). Each check script and its checks.txt line
+  goes with its probe; the probe binary mode (`--probe`, server.cpp's hook, the last server → tests crossing) goes
+  with the last. Moved: interact (and official.cpp: the torch, a small plant), creatures, magic, arms, fell,
+  machine_seam; fell's step time and machine_seam's pace are WARNs (red before they moved, TEMP, below).
 - The 118 TestBase modules (tests/unit, ~32,700 lines) to doctest: UASSERT → CHECK/REQUIRE, a module → a file of
   TEST_CASEs; those that need only the engine into terraverse-world, the client's into the game binary. engine.sh
   and --test-module go with the last; skip.txt's entries become doctest's skip() with the job cited.

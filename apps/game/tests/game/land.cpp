@@ -11,11 +11,13 @@
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/engine/build/keep/universe.h"
+#include "src/engine/runtime/state/terra.h"
 #include "src/engine/build/define/content/subgames.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <thread>
 
@@ -86,6 +88,26 @@ void set(engine::World &world, v3s16 p, const std::string &name, u8 param2)
 	world.env->setNode(p, MapNode(c, 0, param2));
 }
 
+void keep(engine::World &world, v3s16 a, v3s16 b)
+{
+	std::lock_guard<std::mutex> lock(world.lock);
+	const v3s16 lo = getNodeBlockPos(a), hi = getNodeBlockPos(b);
+	for (s16 z = lo.Z; z <= hi.Z; z++)
+		for (s16 y = lo.Y; y <= hi.Y; y++)
+			for (s16 x = lo.X; x <= hi.X; x++)
+				world.env->getForceloadedBlocks()->insert(v3s16(x, y, z));
+}
+
+v3s16 spawn(engine::World &world)
+{
+	if (!world.atlas)
+		throw BaseException("tests/game: spawn: this world isn't a planet");
+	const std::optional<v3s16> n = terraLanding(world, planet::Atlas::HOME, std::nullopt);
+	if (!n)
+		throw BaseException("tests/game: spawn: no land within 60° of the equator to stand on");
+	return *n;
+}
+
 void lay(engine::World &world, const World &shape, v3s16 a, v3s16 b)
 {
 	const auto *flat = std::get_if<worlds::Flat>(&shape);
@@ -97,10 +119,19 @@ void lay(engine::World &world, const World &shape, v3s16 a, v3s16 b)
 	const MapNode ground(c);
 	std::lock_guard<std::mutex> lock(world.lock);
 	Map &map = world.env->getMap();
+	std::map<v3s16, MapBlock *> changed;
 	for (s16 z = std::min(a.Z, b.Z); z <= std::max(a.Z, b.Z); z++)
 		for (s16 y = std::min(a.Y, b.Y); y <= std::min<s16>(std::max(a.Y, b.Y), flat->top); y++)
-			for (s16 x = std::min(a.X, b.X); x <= std::max(a.X, b.X); x++)
-				map.setNode(v3s16(x, y, z), ground);
+			for (s16 x = std::min(a.X, b.X); x <= std::max(a.X, b.X); x++) {
+				const v3s16 p(x, y, z);
+				map.setNode(p, ground);
+				changed[getNodeBlockPos(p)] = map.getBlockNoCreateNoEx(getNodeBlockPos(p));
+			}
+	// told as generated land is, so what watches the map (the bodies' physics) sees the ground
+	MapEditEvent event;
+	event.type = MEET_OTHER;
+	event.setModifiedBlocks(changed);
+	map.dispatchEvent(event);
 }
 
 namespace {

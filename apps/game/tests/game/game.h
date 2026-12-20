@@ -58,6 +58,9 @@ public:
 	void load(v3s16 a, v3s16 b);
 	std::string node(v3s16 p);
 	void set(v3s16 p, const std::string &name, u8 param2 = 0);
+	// Every map block of the box kept active, as near a player; a planet's landing place (land.h).
+	void keep(v3s16 a, v3s16 b);
+	v3s16 spawn();
 
 	// The world folder; the world itself (src/engine/engine.h), and the server, for what the verbs above
 	// don't reach yet.

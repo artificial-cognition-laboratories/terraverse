@@ -23,7 +23,6 @@
     "check:matter": "bash tests/run/game.sh matter",
     "check:vehicle": "bash tests/checks/vehicle.sh",
     "check:aircraft": "bash tests/checks/aircraft.sh",
-    "check:interact": "bash tests/checks/interact.sh",
     "check:far": "bash tests/checks/far.sh",
     "check:mods": "bash tests/checks/mods/check.sh",
     "check:holdout": "bash tests/checks/holdout.sh",

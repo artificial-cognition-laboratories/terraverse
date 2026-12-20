@@ -263,7 +263,11 @@ void Map::setNode(v3s16 p, MapNode n)
 	v3s16 blockpos = getNodeBlockPos(p);
 	MapBlock *block = getBlockNoCreate(blockpos);
 	v3s16 relpos = p - blockpos*MAP_BLOCKSIZE;
+	const content_t was = block->getNodeNoCheck(relpos).getContent();
 	set_node_in_block(m_gamedef->ndef(), block, relpos, n);
+	// (a block taken for all air is skipped by collision: ground set in one fell through)
+	if (n.getContent() != was && (was == CONTENT_AIR || n.getContent() == CONTENT_AIR))
+		block->expireIsAirCache();
 	m_changes++;
 }
 

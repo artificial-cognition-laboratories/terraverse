@@ -6,11 +6,18 @@
 
 set(game_test_FILES
 	${CMAKE_CURRENT_SOURCE_DIR}/server.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/official.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/creatures.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/magic.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/arms.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/machine_seam.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/fell.cpp
 )
 
 set(game_test_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/game.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/atlas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/run.cpp
 	${game_test_FILES}
