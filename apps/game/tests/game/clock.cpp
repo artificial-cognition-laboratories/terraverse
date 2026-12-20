@@ -26,3 +26,20 @@ TEST_CASE("a world starts at the hour its settings say")
 	TestWorld world = TestWorld::boot({ .settings = settings });
 	CHECK(world.world().env->getTimeOfDay() == 18000);
 }
+
+TEST_CASE("two worlds side by side keep to themselves")
+{
+	engine::WorldSettings dusk;
+	dusk.active.start_time = 18000;
+	TestWorld a = TestWorld::boot({});
+	TestWorld b = TestWorld::boot({ .settings = dusk });
+	const v3s16 at(0, 10, 0);
+	a.load(at, at);
+	b.load(at, at);
+	a.set(at, "core:log");
+	a.run(1);
+	b.run(1);
+	CHECK(a.node(at) == "core:log");
+	CHECK(b.node(at) != "core:log");
+	CHECK(a.world().env->getTimeOfDay() != b.world().env->getTimeOfDay());
+}

@@ -132,6 +132,14 @@ runs the host's hook (`set_before_abort`) rather than reaching for the terminal 
 client's 21 into what it shares with the server (`server/platform/online`, the sidecar's folder helpers, opcodes),
 which is the right direction for linking, and stays recorded.
 
+Sprint C, part 2: the engine is a target of its own (`engine`, an OBJECT library: every `src/engine` source and the
+universe's and platform's built with it), which the game links. `terraverse-world` links it alone, with the
+TestWorld tests (tests/game: clock, matter) and its own main: it resolves against nothing of the server or client,
+which is the proof the includes only suggested. TestWorld lost its one-a-process guard: two worlds run side by side
+with their own settings. Still owed: the engine reaching `library/render/effects` (a tier), its `CHECK_CLIENT_BUILD`
+branches (compiled as the client), the map's generator settings layered over g_settings, and a server target for
+TestGame alike.
+
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as
 people (UI, particles, chat, sending) moves to the server's side, which calls the engine; its globals go to

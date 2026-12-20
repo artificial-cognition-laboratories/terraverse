@@ -34,7 +34,6 @@ struct TestWorld::Parts
 		world(openWorld(folder, o.settings, metrics)),
 		steplen(o.settings.active.step)
 	{}
-	hold::OnlyOne only;
 	hold::Scratch scratch;
 	std::string folder;
 	MetricsBackend metrics; // counts nothing anyone reads

@@ -13,8 +13,8 @@
 // players (World::people) is answered with nothing done, and a test may set any of it.
 //
 // Threads: the test's; the emerge threads, which make land on their own and stop with the world.
-// TEMP(2026-12-20): one TestWorld (or TestGame) a process, while the map's generator settings layer over
-// g_settings (engine/build/keep/map_settings_manager.cpp: sprint C).
+// Any number at once, each in its own folder with its own settings (tests/game/clock.cpp). Built into
+// terraverse-world, which links the engine alone.
 #pragma once
 
 #include "library/platform/base/irrlichttypes_bloated.h"

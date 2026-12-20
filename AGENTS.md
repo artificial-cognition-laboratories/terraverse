@@ -344,7 +344,8 @@ bun run test <system|path|Module>...  # what covers far, physics, library/univer
 bun apps/game/tests/run/select/main.ts --changed   # just say what would run and why, which changed files no suite is built against, and which check:* the change reaches
 ./.output/bin/terraverse --test-module TestFar                                       # one engine test module; --run-unittests for all
 bash apps/game/tests/run/engine.sh [Module...]  # every engine unit test module in parallel, slowest listed first; skips (apps/game/tests/run/skip.txt) cite their job
-bun run test:game        # (apps/game) the game's tests (tests/game) side by side, a process a file; [name] for one file
+bun run test:game        # (apps/game) the game's tests (tests/game): the world's (terraverse-world, the engine alone) and a TestGame's, side by side; [name] for one
+./.output/bin/terraverse-world [doctest options]   # the world's own tests: a binary linking only the engine (src/CMakeLists.txt's `engine` target), worlds side by side in one process
 bun run test:checks      # (apps/game) the headless probe checks (tests/run/checks.txt) side by side, ~70 s; a red one skipped by name citing its job
 
 bun check:land          # after a generation change: check:terragen, its unit tests and check:far side by side (~1 min); --quick: probe and default world only (~25 s)

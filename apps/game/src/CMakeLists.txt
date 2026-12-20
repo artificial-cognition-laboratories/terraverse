@@ -791,6 +791,55 @@ else()
 	set(EXECUTABLE_OUTPUT_PATH "${REPO_DIR}/.output/bin")
 endif()
 
+# The engine (src/engine: the world, no server, network or drawing), and the universe's and platform's sources built
+# with it, as a target of its own: the game links it, and so does a test of the world alone (tests/game, sprint C),
+# which is how what the engine needs of the rest is found (an undefined reference) when an include doesn't say.
+set(ENGINE_PATHS "^engine/|/src/engine/|/library/universe/|/library/platform/")
+set(engine_SRCS ${independent_SRCS} ${client_SRCS})
+list(FILTER engine_SRCS INCLUDE REGEX "${ENGINE_PATHS}")
+list(FILTER engine_SRCS EXCLUDE REGEX "engine/platform/base/catch.cpp") # (Catch2's runner, the old tests': sprint E)
+list(REMOVE_DUPLICATES engine_SRCS)
+list(REMOVE_ITEM independent_SRCS ${engine_SRCS})
+list(REMOVE_ITEM client_SRCS ${engine_SRCS})
+add_library(engine OBJECT ${engine_SRCS})
+add_dependencies(engine GenerateVersion)
+target_compile_definitions(engine PRIVATE "MT_BUILDTARGET=1")
+target_link_libraries(engine PUBLIC
+	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256
+	${ZSTD_LIBRARY} ${SQLITE3_LIBRARY} ${GMP_LIBRARY} ${JSON_LIBRARY} ${PLATFORM_LIBS})
+if(USE_OPENSSL)
+	target_link_libraries(engine PUBLIC OpenSSL::Crypto)
+endif()
+if(USE_CURL)
+	target_link_libraries(engine PUBLIC ${CURL_LIBRARY})
+endif()
+# (the world's effects, read from what mods declare: TODO(tiers) the engine reaching library/render)
+target_link_libraries(engine PUBLIC effects)
+if(USE_POSTGRESQL)
+	target_link_libraries(engine PUBLIC ${PostgreSQL_LIBRARIES})
+endif()
+if(USE_LEVELDB)
+	target_link_libraries(engine PUBLIC ${LEVELDB_LIBRARY})
+endif()
+if(USE_REDIS)
+	target_link_libraries(engine PUBLIC ${REDIS_LIBRARY})
+endif()
+if(PRECOMPILE_HEADERS)
+	target_precompile_headers(engine PRIVATE ${PRECOMPILED_HEADERS_LIST})
+endif()
+
+# The world's own tests: a binary linking the engine alone (tests/game/world_main.cpp).
+if(BUILD_UNITTESTS)
+	add_executable(terraverse-world
+		${GAME_DIR}/tests/game/world_main.cpp
+		${GAME_DIR}/tests/game/world.cpp
+		${GAME_DIR}/tests/game/land.cpp
+		${GAME_DIR}/tests/game/clock.cpp
+		${GAME_DIR}/tests/game/matter.cpp)
+	target_compile_definitions(terraverse-world PRIVATE "MT_BUILDTARGET=1")
+	target_link_libraries(terraverse-world engine)
+endif()
+
 # shared object target
 add_library(EngineCommon OBJECT
 	${independent_SRCS}
@@ -894,6 +943,7 @@ if(BUILD_CLIENT)
 	find_package(PNG REQUIRED)
 	target_link_libraries(
 		${PROJECT_NAME}
+		engine
 		Jolt
 		${ZLIB_LIBRARIES}
 		libzip::zip

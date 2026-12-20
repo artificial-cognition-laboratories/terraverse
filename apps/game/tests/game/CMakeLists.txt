@@ -1,11 +1,10 @@
 # The game's tests (tests/game): doctest cases against a TestWorld (the engine's world alone) or a
-# TestGame (a real server), on a world a test describes. Built into the engine, as its unit modules are, and run by
-# `terraverse --run-game-tests`; each test file is its own ctest (labelled `game`), and its own
-# process, as a TestGame needs while the server reads g_settings.
+# TestGame (a real server), on a world a test describes. A TestWorld's are their own binary, linking the engine alone
+# (terraverse-world: src/CMakeLists.txt); a TestGame's are built into the game, as its unit modules are, and run by
+# `terraverse --run-game-tests`, each test file its own ctest (labelled `game`) and its own process, as a TestGame
+# needs while the server reads g_settings.
 
 set(game_test_FILES
-	${CMAKE_CURRENT_SOURCE_DIR}/clock.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server.cpp
 )
 
@@ -25,3 +24,7 @@ foreach(src ${game_test_FILES})
 		COMMAND "${REPO_DIR}/.output/bin/terraverse" --config /dev/null --run-game-tests --source-file=*${file})
 	set_tests_properties(game.${stem} PROPERTIES LABELS "game")
 endforeach()
+
+# The world's own: one binary, the engine alone (each case a world of its own, one after another)
+add_test(NAME game.world COMMAND "${REPO_DIR}/.output/bin/terraverse-world")
+set_tests_properties(game.world PROPERTIES LABELS "game")
