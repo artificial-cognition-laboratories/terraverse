@@ -22,6 +22,7 @@ set(game_test_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/atlas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/run.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/mods.cpp # (no ctest: skipped unless asked, by tests/checks/mods/check.sh)
 	${game_test_FILES}
 	PARENT_SCOPE)
 

@@ -25,7 +25,7 @@ namespace game_test {
 
 namespace {
 
-std::unique_ptr<Server> startServer(const std::string &world, Mods mods);
+std::unique_ptr<Server> startServer(const std::string &world, Mods mods, const std::string &folder);
 
 } // namespace
 
@@ -38,7 +38,7 @@ struct TestGame::Parts
 		shape(o.world),
 		world(writeWorld(scratch.path(), o.world)),
 		lent(o.settings),
-		server(startServer(world, o.mods)),
+		server(startServer(world, o.mods, o.folder)),
 		steplen(server->getStepSettings().steplen)
 	{}
 
@@ -115,13 +115,17 @@ namespace {
 
 // The real server on that world, made and through its first step (as its thread takes it: that
 // starts the emerge threads). Never started: no server thread, so the test turns its clock.
-std::unique_ptr<Server> startServer(const std::string &world, Mods mods)
+std::unique_ptr<Server> startServer(const std::string &world, Mods mods, const std::string &folder)
 {
+	if ((mods == Mods::Folder) != !folder.empty())
+		throw BaseException("tests/game: a server folder is given with Mods::Folder, and only then");
 	const SubgameSpec game = findSubgame("terraverse");
 	if (!game.isValid())
 		throw BaseException("tests/game: the game isn't staged (bun run stage)");
 	auto server = std::make_unique<Server>(world, game, false, UDPSocket::Create(Address(127, 0, 0, 1, 0)), false);
 	server->setDefaultMods(mods == Mods::Official ? Server::DefaultMods::Game : Server::DefaultMods::None);
+	if (mods == Mods::Folder)
+		server->setServerFolder(folder);
 	server->init();
 	server->AsyncRunStep(0.0f, true);
 	return server;

@@ -30,8 +30,9 @@ namespace engine { struct World; }
 
 namespace game_test {
 
-// Which TypeScript mods run. None by default: a clean engine, its own blocks and nothing else.
-enum class Mods { None, Official };
+// Which TypeScript mods run. None by default: a clean engine, its own blocks and nothing else. Folder: those of a
+// server folder terra has prepared (Opts::folder).
+enum class Mods { None, Official, Folder };
 
 class TestGame
 {
@@ -41,6 +42,8 @@ public:
 		World world = worlds::Empty{};
 		Mods mods = Mods::None;
 		Settings settings = {};
+		std::string folder = ""; // Mods::Folder's, and only its
+
 	};
 
 	// A whole game, or it throws: the world written to a folder of its own, the server made and started.

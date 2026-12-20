@@ -19,7 +19,6 @@
 namespace probe {
 
 // The probes, each in its own file.
-void mods(Context &c);
 void pass(Context &c);
 void landOrder(Context &c);
 void flight(Context &c);
@@ -29,7 +28,7 @@ namespace {
 const std::map<std::string, void (*)(Context &)> &probes()
 {
 	static const std::map<std::string, void (*)(Context &)> all = {
-		{ "mods", mods }, 						{ "flight", flight }, { "pass", pass }, { "land-order", landOrder }, 	};
+		{ "flight", flight }, { "pass", pass }, { "land-order", landOrder }, 	};
 	return all;
 }
 
