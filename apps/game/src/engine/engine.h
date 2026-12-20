@@ -6,13 +6,13 @@
 //
 // A world is built from Opts, opened, has its content registered by whoever hosts it, and is started
 // (open, start). Its mechanics take it (World&), and what they ask of the people in it is People, answered by
-// the host. TEMP(2026-12-20): the host is still the server, which hands in itself as the gamedef; the world
-// becoming its own gamedef, and its settings coming in Opts, are what's left (arc-testing.md, phase 2).
+// the host. TEMP(2026-12-20): its settings coming in Opts are what's left (arc-testing.md, phase 2).
 //
 // Threads: the server's, which steps it; the emerge threads, which write its map under its lock.
 #pragma once
 
 #include "library/universe/worlds/gen/terra/planet/planet.h"
+#include "src/engine/definitions.h"
 #include "src/engine/runtime/game/people.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/engine/runtime/state/map/voxel/voxel.h"
@@ -26,7 +26,6 @@
 #include <vector>
 
 class EmergeManager;
-class IGameDef;
 class MetricsBackend;
 class ServerMap;
 class IWritableCraftDefManager;
@@ -57,17 +56,14 @@ struct World
 	// A world is opened, then its content's registered by whoever hosts it (the engine's own, its mods': into
 	// items, nodes, crafts, terra->forests, then terraRegisterMatter), then it's started. Each throws a
 	// ServerError saying why the world can't be played.
-	// TEMP(2026-12-20): the gamedef is the server's, till the world is one itself.
 	struct Open
 	{
-		IGameDef &gamedef;
 		MetricsBackend *metrics = nullptr;
 	};
 	// Its generator's threads, its map (its saved settings over the generator's), and its planet if it's one.
 	void open(Open o);
 	struct Start
 	{
-		IGameDef &gamedef;
 		MetricsBackend *metrics = nullptr;
 		std::map<std::string, workshop::Design> designs; // the mods' machines and parts, by item
 	};
@@ -96,6 +92,8 @@ struct World
 	std::unique_ptr<IWritableItemDefManager> items;
 	std::unique_ptr<NodeDefManager> nodes;
 	std::unique_ptr<IWritableCraftDefManager> crafts;
+	// The three, as the engine's older code asks for them (and the world's parts are built with).
+	Definitions defs;
 	// Making and loading its map blocks, on threads of its own (build/keep/emerge.h).
 	std::unique_ptr<EmergeManager> emerge;
 	// The map and everything on it: blocks, objects, players' bodies (runtime/state/world/environment).

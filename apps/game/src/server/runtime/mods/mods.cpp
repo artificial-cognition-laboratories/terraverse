@@ -98,7 +98,7 @@ void block(Server *server, const sidecar::Content::Block &b)
 	def["_matter"]["share"] = b.share;
 	if (server->getItemDefManager()->isKnown(b.name))
 		throw BaseException("TypeScript mods: " + b.name + " is already a block or item");
-	addBlock(server, b.name, def);
+	addBlock(server->world(), b.name, def);
 }
 
 void shaped(Json::Value &def, const sidecar::Content::Block &b)

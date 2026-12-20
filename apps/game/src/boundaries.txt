@@ -21,8 +21,6 @@ src/client/app/shell/bridge/world_server.cpp -> src/server/runtime/mods/sidecar/
 src/client/app/shell/bridge/world_server.cpp -> src/server/runtime/mods/sidecar/terra.h
 src/client/app/shell/host/captures.cpp -> src/server/platform/network/serveropcodes.h
 src/client/world/session/client.cpp -> src/server/platform/network/serveropcodes.h
-src/engine/build/define/registry.cpp -> src/server/runtime/mods/sidecar/sidecar.h
-src/engine/build/define/registry.cpp -> src/server/server.h
 src/engine/build/define/species/world_species.h -> src/server/runtime/mods/sidecar/content.h
 src/engine/platform/base/gameparams.h -> src/server/platform/online/launch.h
 src/engine/platform/system/debug.cpp -> src/server/runtime/console/terminal_chat_console.h

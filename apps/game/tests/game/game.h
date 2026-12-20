@@ -18,6 +18,8 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes_bloated.h"
+#include "tests/game/hold.h"
+#include "tests/game/land.h"
 #include <map>
 #include <memory>
 #include <string>
@@ -28,21 +30,8 @@ namespace engine { struct World; }
 
 namespace game_test {
 
-namespace worlds {
-// Air everywhere: the test builds what it needs.
-struct Empty
-{
-};
-} // namespace worlds
-
-// What the land is. More shapes (a flat ground, a terra planet by its code) join as tests need them.
-using World = std::variant<worlds::Empty>;
-
 // Which TypeScript mods run. None by default: a clean engine, its own blocks and nothing else.
 enum class Mods { None, Official };
-
-// Settings the server reads, by name, over the engine's defaults; nothing from the machine's own config.
-using Settings = std::map<std::string, std::string>;
 
 class TestGame
 {

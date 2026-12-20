@@ -26,9 +26,20 @@ World::World(Opts o) :
 	items(createItemDefManager()),
 	nodes(createNodeDefManager()),
 	crafts(createCraftDefManager()),
+	defs({ .world = *this }),
 	terra(std::make_unique<ServerTerra>())
 {}
-World::~World() = default;
+World::~World()
+{
+	// its map's makers stop before anything they write into goes (its parts go in the reverse of their order)
+	if (emerge)
+		emerge->stopThreads();
+}
+
+IItemDefManager *Definitions::getItemDefManager() { return o.world.items.get(); }
+const NodeDefManager *Definitions::getNodeDefManager() { return o.world.nodes.get(); }
+ICraftDefManager *Definitions::getCraftDefManager() { return o.world.crafts.get(); }
+u16 Definitions::allocateUnknownNodeId(const std::string &name) { return o.world.nodes->allocateDummy(name); }
 
 void World::Shore::add(std::vector<v3s16> &&blocks)
 {

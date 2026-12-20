@@ -86,6 +86,17 @@ content (the server: the engine's blocks, the TypeScript mods, species, matter, 
 shape and the planet's window moving are `People`'s (`shape`, `window`). The rules' hour now holds over a saved
 world's time (it was set before the saved time loaded over it). Owed: the gamedef (`Open::gamedef`, the server
 today), so a `TestWorld` can open one with no server.
+Slice 7 (2026-12-20): the world is its own gamedef (`engine::Definitions`, `World::defs`; the server plugs in
+its rollback as `defs.recorder`), content registration takes the World (`registerContent(engine::World&)`, its
+data from `world.share`), and the World stops its emerge threads before its parts go. Crossings 87 → 85.
+
+Phase 3 begun the same day: `TestWorld` (`tests/game/world.h`), the engine's world with no server, network or
+mods: written, opened, the engine's content and matter registered, started; `World::people` answered with
+nothing done (a test sets what it watches). The matter tests run on it (no server in them now); `TestGame`
+keeps a test of its own (`server.cpp`). What both share: `hold.h` (scratch folder, lent settings, one a
+process), `land.h` (the world's shapes, written; load, node, set on any `engine::World`). Owed: a world's
+step without a server (`World::step`: today the server's AsyncRunStep steps the mechanics), and land shapes
+beyond Empty (a flat ground, a terra planet by code).
 
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as

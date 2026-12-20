@@ -218,6 +218,10 @@ public:
 	// Terraverse: how many emerges have ended so (EMERGE_GENERATED: chunks made), for probes
 	double completed(EmergeAction action) const { return m_completed_emerge_counter[(int)action]->get(); }
 
+private:
+	engine::World &m_world; // the world whose map it makes (before focus, which is built after it)
+
+public:
 	// Terraverse: where the players are and are going, which orders the queue (sprint 141)
 	Focus focus;
 
@@ -228,8 +232,6 @@ private:
 	std::vector<EmergeThread *> m_threads;
 	bool m_threads_active = false;
 
-	// Server reference
-	engine::World &m_world;
 	// The map database
 	MapDatabaseAccessor *m_db = nullptr;
 

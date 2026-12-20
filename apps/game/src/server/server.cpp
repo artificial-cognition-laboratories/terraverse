@@ -557,7 +557,7 @@ void Server::init()
 	EnvAutoLock envlock(this);
 
 	stages.next("Server: map and atlas");
-	m_world.open({ .gamedef = *this, .metrics = m_metrics_backend.get() });
+	m_world.open({ .metrics = m_metrics_backend.get() });
 
 	// Must be created before content, as the world's inventories are
 	m_inventory_mgr = std::make_unique<ServerInventoryManager>();
@@ -567,7 +567,7 @@ void Server::init()
 	// Terraverse (sprint 119): what the world's made of, natively (server/registry): the
 	// engine's own blocks, then the TypeScript mods'. A world given no server folder runs the
 	// game's own (apps/game/server, staged prepared into the share): the official mods.
-	registerContent(this);
+	registerContent(m_world);
 	if (m_server_folder.empty() && m_default_mods == DefaultMods::Game) {
 		const std::string game = porting::path_share + DIR_DELIM "server";
 		if (fs::PathExists(game + DIR_DELIM ".terra" DIR_DELIM "manifest.json"))
@@ -620,7 +620,7 @@ void Server::init()
 			for (const sidecar::Content::Item &i : m_sidecar->content().items)
 				if (i.design)
 					designs[i.name] = *i.design;
-		m_world.start({ .gamedef = *this, .metrics = m_metrics_backend.get(), .designs = std::move(designs) });
+		m_world.start({ .metrics = m_metrics_backend.get(), .designs = std::move(designs) });
 	}
 	// the sky held where the server's rules say (a game's mood: Holdout's evening), over the world's own clock
 	if (rules.hour) {
@@ -644,6 +644,7 @@ void Server::init()
 	if (g_settings->getBool("enable_rollback_recording")) {
 		// Create rollback manager
 		m_rollback = new RollbackManager(m_path_world, this);
+		m_world.defs.recorder = m_rollback;
 	}
 
 	// Register us to receive map edit events

@@ -38,10 +38,10 @@ void openPlanet(World &world, ServerMap &map);
 void World::open(Open o)
 {
 	// (made before the map, which reads the generator's settings into it)
-	emerge = std::make_unique<EmergeManager>(*this, &o.gamedef, o.metrics);
+	emerge = std::make_unique<EmergeManager>(*this, &defs, o.metrics);
 	// the map: loads map_meta.txt, over the generator's settings
 	try {
-		m_map = std::make_unique<ServerMap>(folder, &o.gamedef, emerge.get(), o.metrics);
+		m_map = std::make_unique<ServerMap>(folder, &defs, emerge.get(), o.metrics);
 	} catch (DatabaseException &e) {
 		throw ServerError(std::string(
 			"Failed to initialize the map database. The world may be "
@@ -61,9 +61,9 @@ void World::start(Start o)
 	nodes->setNodeRegistrationStatus(true);
 	nodes->runNodeResolveCallbacks();
 	nodes->resolveCrossrefs();
-	crafts->initHashes(&o.gamedef);
+	crafts->initHashes(&defs);
 
-	env = std::make_unique<ServerEnvironment>(std::move(m_map), &o.gamedef, *this, o.metrics);
+	env = std::make_unique<ServerEnvironment>(std::move(m_map), &defs, *this, o.metrics);
 	env->init();
 	// what pulls on things: the planet's, or the home card's straight down (sprint 59)
 	if (atlas) {
@@ -74,7 +74,7 @@ void World::start(Start o)
 	} else {
 		field = std::make_unique<orbit::Field>(terragen::home());
 	}
-	machines = std::make_unique<workshop::Workshop>(workshop::Workshop::Opts{ *env, &o.gamedef, folder, *materials, *field,
+	machines = std::make_unique<workshop::Workshop>(workshop::Workshop::Opts{ *env, &defs, folder, *materials, *field,
 		[this](const std::string &name) {
 			RemotePlayer *player = env->getPlayer(name.c_str());
 			return player && player->getPlayerSAO() && people.creative(player->getPlayerSAO());

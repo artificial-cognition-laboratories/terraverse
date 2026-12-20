@@ -17,8 +17,6 @@
 #include "library/universe/matter/matter/matter.h"
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/engine.h"
-#include "src/server/server.h"
-#include "src/server/runtime/mods/sidecar/sidecar.h"
 #include "src/engine/runtime/state/terra.h"
 #include "library/platform/fixed/fixed.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
@@ -35,20 +33,20 @@ double toDouble(terragen::fix v)
 	return (double)v / terragen::ONE;
 }
 
-Json::Value read(const std::string &file)
+Json::Value read(const std::string &share, const std::string &file)
 {
 	Json::Value root;
 	Json::CharReaderBuilder reader;
 	std::string errors;
-	std::istringstream in(worldData(file));
+	std::istringstream in(worldData(share, file));
 	if (!Json::parseFromStream(reader, in, &root, &errors))
 		throw BaseException("world: " + file + " isn't JSON: " + errors);
 	return root;
 }
 
-void alias(Server *server, const std::string &from, const std::string &to)
+void alias(engine::World &world, const std::string &from, const std::string &to)
 {
-	server->getWritableItemDefManager()->registerAlias(from, to);
+	world.items.get()->registerAlias(from, to);
 }
 
 Json::Value list(std::initializer_list<Json::Value> items)
@@ -61,21 +59,21 @@ Json::Value list(std::initializer_list<Json::Value> items)
 
 // The world's own blocks, each as its definition (blocks.json). In order by name: the
 // order doesn't matter, and a fixed one keeps content ids stable.
-void worldBlocks(Server *server)
+void worldBlocks(engine::World &world)
 {
-	const Json::Value blocks = read("blocks.json")["blocks"];
+	const Json::Value blocks = read(world.share, "blocks.json")["blocks"];
 	if (!blocks.isObject())
 		throw BaseException("world: blocks.json is { \"blocks\": { name: definition } }");
 	for (const std::string &name : blocks.getMemberNames()) // (sorted)
-		addBlock(server, name, blocks[name]);
+		addBlock(world, name, blocks[name]);
 }
 
 // Soils (sprint 111): a block for each parent rock and stoniness terragen names, each
 // point of its fine earth (its param2) a composition: the rock's stones, the fine earth's
 // grains and clay, organic matter as wood (it burns, and peat burns best).
-void soils(Server *server)
+void soils(engine::World &world)
 {
-	const Json::Value soils = read("soils.json");
+	const Json::Value soils = read(world.share, "soils.json");
 	for (int parent = 0; parent < (int)terragen::SoilParent::Count; parent++) {
 		const std::string parentName = terragen::SOIL_PARENT_NAMES[parent];
 		for (int stony = 0; stony < terragen::SOIL_STONY; stony++) {
@@ -136,15 +134,15 @@ void soils(Server *server)
 				overlay["color"] = "white";
 				def["overlay_tiles"] = list({ overlay });
 			}
-			addBlock(server, "core:" + id, def);
-			alias(server, "mapgen_" + id, "core:" + id);
-			alias(server, "tf_world:" + id, "core:" + id); // worlds from before
+			addBlock(world, "core:" + id, def);
+			alias(world, "mapgen_" + id, "core:" + id);
+			alias(world, "tf_world:" + id, "core:" + id); // worlds from before
 		}
 	}
 	// the column's soil, as biomes name it: the generator puts the kind it is in its place
-	alias(server, "core:soil", "core:soil_granitic");
-	alias(server, "tf_world:soil", "core:soil_granitic");
-	alias(server, "mapgen_soil", "core:soil_granitic");
+	alias(world, "core:soil", "core:soil_granitic");
+	alias(world, "tf_world:soil", "core:soil_granitic");
+	alias(world, "mapgen_soil", "core:soil_granitic");
 }
 
 std::string weight(double kg)
@@ -165,7 +163,7 @@ std::string lower(std::string s)
 
 // The matter's own blocks (sprint 119: were tf_matter's). The world's matter itself is
 // native (server/matter.cpp): it registers every block that says what it's made of.
-void matterBlocks(Server *server)
+void matterBlocks(engine::World &world)
 {
 	// The flame: the light of air that's burning. Never placed: the engine sets and clears
 	// it where the world's matter burns (never the form air takes).
@@ -184,8 +182,8 @@ void matterBlocks(Server *server)
 		def["drop"] = "";
 		def["groups"]["not_in_creative_inventory"] = 1;
 		def["_matter"]["matter"] = "air";
-		addBlock(server, "core:flame", def);
-		alias(server, "tf_matter:flame", "core:flame");
+		addBlock(world, "core:flame", def);
+		alias(world, "tf_matter:flame", "core:flame");
 	}
 	// A vessel (sprint 79): a crucible holds what's put in it, and its matter does what it
 	// would. The block is air that keeps what's put into it, so the world's physics runs it
@@ -208,8 +206,8 @@ void matterBlocks(Server *server)
 		def["groups"]["cracky"] = 3;
 		def["_matter"]["matter"] = "air";
 		def["_matter"]["vessel"] = true;
-		addBlock(server, "core:crucible", def);
-		alias(server, "tf_matter:crucible", "core:crucible");
+		addBlock(world, "core:crucible", def);
+		alias(world, "tf_matter:crucible", "core:crucible");
 	}
 
 	// A block of every substance the engine knows, so anything can be held, placed, heated
@@ -217,7 +215,7 @@ void matterBlocks(Server *server)
 	// the form its matter takes in that state, after the world's own blocks (lava still
 	// cools into basalt). The catalogue shows each as it is at room temperature; the rest
 	// exist for the physics.
-	const matter::Matter &table = serverMatter(server->world()).table;
+	const matter::Matter &table = serverMatter(world).table;
 	const auto groups = [](bool shown) {
 		Json::Value g;
 		g["cracky"] = 3;
@@ -248,7 +246,7 @@ void matterBlocks(Server *server)
 		solid["_matter"]["matter"] = s.id;
 		solid["_matter"]["form"] = true;
 		solid["_matter_generated"] = true;
-		addBlock(server, base, solid);
+		addBlock(world, base, solid);
 
 		// its powder: poured, it heaps and slides (sprint 80); levelled by how much is there
 		Json::Value powder;
@@ -265,7 +263,7 @@ void matterBlocks(Server *server)
 		powder["_matter"]["form"] = true;
 		powder["_matter"]["loose"] = true;
 		powder["_matter_generated"] = true;
-		addBlock(server, base + "_powder", powder);
+		addBlock(world, base + "_powder", powder);
 
 		// the liquid, where it has one at 1 atm: a full block, and a puddle levelled by how
 		// much is there; the world's matter runs both (sprint 80)
@@ -295,7 +293,7 @@ void matterBlocks(Server *server)
 			liquid["_matter"]["form"] = true;
 			liquid["_matter_generated"] = true;
 			Json::Value puddle = liquid;
-			addBlock(server, base + "_liquid", liquid);
+			addBlock(world, base + "_liquid", liquid);
 			forms.push_back("_liquid");
 
 			puddle["description"] = "Liquid " + lower(s.name);
@@ -310,18 +308,18 @@ void matterBlocks(Server *server)
 			puddle["drowning"] = 0;
 			puddle.removeMember("post_effect_color");
 			// the world's own wins where it has one (its shallow water is drawn as water)
-			if (!server->getItemDefManager()->isKnown(base + "_puddle"))
-				addBlock(server, base + "_puddle", puddle);
+			if (!world.items.get()->isKnown(base + "_puddle"))
+				addBlock(world, base + "_puddle", puddle);
 			forms.push_back("_puddle");
 		}
 		// worlds saved while these were tf_matter's
 		for (const std::string &form : forms)
-			alias(server, "tf_matter:" + s.id + form, base + form);
+			alias(world, "tf_matter:" + s.id + form, base + form);
 	}
 }
 
 // The planet's own blocks (sprint 119: were tf_planet's).
-void planetBlocks(Server *server)
+void planetBlocks(engine::World &world)
 {
 	// The seam: every node that is no cell, between the planet's regions. A wall nothing
 	// passes, never drawn; the generator places it (mapgen_seam), cell by cell.
@@ -337,9 +335,9 @@ void planetBlocks(Server *server)
 	seam["is_ground_content"] = false;
 	seam["drop"] = "";
 	seam["groups"]["not_in_creative_inventory"] = 1;
-	addBlock(server, "core:seam", seam);
-	alias(server, "mapgen_seam", "core:seam");
-	alias(server, "tf_planet:seam", "core:seam"); // worlds saved before it was the engine's
+	addBlock(world, "core:seam", seam);
+	alias(world, "mapgen_seam", "core:seam");
+	alias(world, "tf_planet:seam", "core:seam"); // worlds saved before it was the engine's
 
 	// TEMP(2026-10-27): the debug sphere's paints (planet_atlas_debug, sprint 30): a cell
 	// coloured by what it is, its edges lined so the grid shows.
@@ -355,26 +353,21 @@ void planetBlocks(Server *server)
 		def["groups"]["cracky"] = 3;
 		def["groups"]["not_in_creative_inventory"] = 1;
 		def["is_ground_content"] = false;
-		addBlock(server, std::string("core:atlas_debug_") + name, def);
-		alias(server, std::string("tf_planet:debug_") + name, std::string("core:atlas_debug_") + name);
+		addBlock(world, std::string("core:atlas_debug_") + name, def);
+		alias(world, std::string("tf_planet:debug_") + name, std::string("core:atlas_debug_") + name);
 	}
 }
 
 // What the generator places: its biomes (generate/biomes.h, the client's land maker reads them too).
-void generated(Server *server)
+void generated(engine::World &world)
 {
-	EmergeManager *emerge = server->getEmergeManager();
+	EmergeManager *emerge = world.emerge.get();
 	if (!emerge)
 		return; // nothing's generated (the unit tests' mock server)
-	readBiomes(*emerge->getWritableBiomeManager(), *server->getNodeDefManager());
+	readBiomes(*emerge->getWritableBiomeManager(), *world.nodes.get());
 }
 
 } // namespace
-
-void addBlock(Server *server, const std::string &name, const Json::Value &def)
-{
-	addBlock(server->world(), name, def);
-}
 
 void addBlock(engine::World &world, const std::string &name, const Json::Value &def)
 {
@@ -394,71 +387,76 @@ void addBlock(engine::World &world, const std::string &name, const Json::Value &
 
 std::string worldData(const std::string &file)
 {
-	const std::string path = porting::path_share + DIR_DELIM "world" DIR_DELIM + file;
+	return worldData(porting::path_share, file);
+}
+
+std::string worldData(const std::string &share, const std::string &file)
+{
+	const std::string path = share + DIR_DELIM "world" DIR_DELIM + file;
 	std::string text;
 	if (!fs::ReadFile(path, text))
 		throw BaseException("world: " + path + " is missing");
 	return text;
 }
 
-void registerContent(Server *server)
+void registerContent(engine::World &world)
 {
 	// the hand: what digs when nothing's held
 	try {
-		server->getWritableItemDefManager()->registerItem(defs::item("", read("hand.json")["hand"]));
+		world.items.get()->registerItem(defs::item("", read(world.share, "hand.json")["hand"]));
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: hand.json: ") + e.what());
 	}
 	// what a hand tool is: an axe, a saw; a mod's items say theirs (sprint 152)
 	try {
-		server->terra().forms = forms::Forms::boot(read("forms.json"));
+		world.terra->forms = forms::Forms::boot(read(world.share, "forms.json"));
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: forms.json: ") + e.what());
 	}
-	const forms::Forms &tool_forms = *server->terra().forms;
+	const forms::Forms &tool_forms = *world.terra->forms;
 	// cutting: what each form of tool cuts, and every member, as items (sprint 123)
 	try {
-		server->terra().cuts = cut::Cuts::boot(server->world(), read("cuts.json"), tool_forms,
-				[server](const std::string &name, const Json::Value &def) { addBlock(server, name, def); });
+		world.terra->cuts = cut::Cuts::boot(world, read(world.share, "cuts.json"), tool_forms,
+				[&world](const std::string &name, const Json::Value &def) { addBlock(world, name, def); });
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: cuts.json: ") + e.what());
 	}
 	// felling: what chops a standing tree (sprint 152), its logs the cut table's
 	try {
-		server->terra().hits = std::make_unique<breaking::Hits>(breaking::Hits::Opts{ .world = server->world() });
-		server->terra().fell = fell::Fell::boot(read("fell.json"), tool_forms, *server->terra().hits);
+		world.terra->hits = std::make_unique<breaking::Hits>(breaking::Hits::Opts{ .world = world });
+		world.terra->fell = fell::Fell::boot(read(world.share, "fell.json"), tool_forms, *world.terra->hits);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: fell.json: ") + e.what());
 	}
 	// digging by hand: the shovel, and the scoops it moves (sprint 124)
 	try {
-		server->terra().digs = dig::Digs::boot(server->world(), read("digs.json"), tool_forms);
+		world.terra->digs = dig::Digs::boot(world, read(world.share, "digs.json"), tool_forms);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: digs.json: ") + e.what());
 	}
 	// what a small plant broken gives: its parts (sprint 171)
 	try {
-		server->terra().harvest = harvest::Harvest::boot(read("plants.json"), server->getWritableItemDefManager());
+		world.terra->harvest = harvest::Harvest::boot(read(world.share, "plants.json"), world.items.get());
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: plants.json: ") + e.what());
 	}
-	worldBlocks(server);
-	soils(server);
-	matterBlocks(server);
-	planetBlocks(server);
+	worldBlocks(world);
+	soils(world);
+	matterBlocks(world);
+	planetBlocks(world);
 	// the quarter grid's plants: their sprites and what they give (sprint 171)
 	try {
-		server->terra().field = field::Field::boot(server->world(), read("crops.json"));
+		world.terra->field = field::Field::boot(world, read(world.share, "crops.json"));
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: crops.json: ") + e.what());
 	}
-	const Json::Value aliases = read("aliases.json")["aliases"];
+	const Json::Value aliases = read(world.share, "aliases.json")["aliases"];
 	for (const std::string &from : aliases.getMemberNames())
-		alias(server, from, aliases[from].asString());
+		alias(world, from, aliases[from].asString());
 	try {
-		server->terra().field->resolve(server->world());
+		world.terra->field->resolve(world);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: crops.json: ") + e.what());
 	}
-	generated(server);
+	generated(world);
 }

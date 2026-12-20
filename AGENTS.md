@@ -87,7 +87,7 @@ library/            our pure libraries in tiers (platform/, universe/, render/; 
 scripts/            monorepo only: the bots, CI status
 apps/game/scripts/  the game's dev loop, build, staging, bakes (bake/), release packaging (release/)
 apps/game/tests/    engine unit modules (unit/), probes, the runners (run/) and whole-engine checks (checks/);
-                    the game's tests (game/): doctest against a TestGame, a real server on a world the test describes, its clock turned by the test;
+                    the game's tests (game/): doctest against a TestWorld (the engine's world alone: no server, network or mods) or a TestGame (a real server, its clock turned by the test), on a world the test describes;
                     a library's own tests and tools sit in its folder (library/universe/worlds/gen/terra/terragen/tests, tools/)
 planning/           sprint plans, arcs and design notes
 cmake/Modules/CEF.cmake   fetches the pinned CEF build

@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-// The world's matter in a real server (was tests/checks/matter.sh and its probe): a fire pit lit,
+// The world's matter, on the engine's world alone (was tests/checks/matter.sh and its probe): a fire pit lit,
 // a family block burning, and what's awake saved beside the world.
 #include "tests/game/check.h"
 
@@ -11,7 +11,7 @@
 #include "src/engine/platform/system/filesys.h"
 #include <set>
 
-using game_test::TestGame;
+using game_test::TestWorld;
 
 namespace {
 
@@ -21,17 +21,17 @@ sandbox::Pos pos(v3s16 p)
 }
 
 // A clay pit with leaves (tinder) in it under a log, built at p.
-void buildFirePit(TestGame &game, v3s16 p)
+void buildFirePit(TestWorld &world, v3s16 p)
 {
 	for (s16 x = -1; x <= 1; x++)
 		for (s16 z = -1; z <= 1; z++) {
-			game.set(p + v3s16(x, 0, z), "core:clay");
+			world.set(p + v3s16(x, 0, z), "core:clay");
 			for (s16 y = 1; y <= 2; y++)
 				if (x != 0 || z != 0)
-					game.set(p + v3s16(x, y, z), "core:clay");
+					world.set(p + v3s16(x, y, z), "core:clay");
 		}
-	game.set(p + v3s16(0, 1, 0), "core:leaves");
-	game.set(p + v3s16(0, 2, 0), "core:log");
+	world.set(p + v3s16(0, 1, 0), "core:leaves");
+	world.set(p + v3s16(0, 2, 0), "core:log");
 }
 
 // The soil's point that's peat: its most organic, and little clay.
@@ -50,12 +50,12 @@ u8 peat()
 
 TEST_CASE("an ember lights the tinder in a fire pit, and it burns")
 {
-	TestGame game = TestGame::boot({});
+	TestWorld world = TestWorld::boot({});
 	const v3s16 pit(0, 10, 0);
-	game.load(pit - v3s16(3, 2, 3), pit + v3s16(3, 6, 3));
-	buildFirePit(game, pit);
+	world.load(pit - v3s16(3, 2, 3), pit + v3s16(3, 6, 3));
+	buildFirePit(world, pit);
 
-	ServerMatter &matter = serverMatterStarted(game.world());
+	ServerMatter &matter = serverMatterStarted(world.world());
 	const v3s16 tinder = pit + v3s16(0, 1, 0);
 	matter.world->heat(pos(tinder), 750); // an ember
 
@@ -69,19 +69,19 @@ TEST_CASE("an ember lights the tinder in a fire pit, and it burns")
 			seen.insert(matter.table.reactions().at(reaction).id);
 	}
 
-	CHECK(game.node(tinder) != "core:leaves");
+	CHECK(world.node(tinder) != "core:leaves");
 	CHECK(hottest >= 800); // a flame, not a smoulder
 	CHECK((seen.count("wood_burns") || seen.count("methane_burns") || seen.count("carbon_monoxide_burns")));
 }
 
 TEST_CASE("peat is mostly quartz, and heated, its organic part burns")
 {
-	TestGame game = TestGame::boot({});
+	TestWorld world = TestWorld::boot({});
 	const v3s16 at(6, 10, 0);
-	game.load(at, at);
-	game.set(at, "core:soil", peat());
+	world.load(at, at);
+	world.set(at, "core:soil", peat());
 
-	ServerMatter &matter = serverMatterStarted(game.world());
+	ServerMatter &matter = serverMatterStarted(world.world());
 	const auto before = matter.world->inspect(pos(at));
 	REQUIRE(before);
 	REQUIRE(before->main >= 0);
@@ -101,15 +101,15 @@ TEST_CASE("peat is mostly quartz, and heated, its organic part burns")
 
 TEST_CASE("what's awake in the matter is saved beside the world")
 {
-	TestGame game = TestGame::boot({});
+	TestWorld world = TestWorld::boot({});
 	const v3s16 at(0, 10, 0);
-	game.load(at, at);
-	game.set(at, "core:log");
+	world.load(at, at);
+	world.set(at, "core:log");
 
-	ServerMatter &matter = serverMatterStarted(game.world());
+	ServerMatter &matter = serverMatterStarted(world.world());
 	matter.world->heat(pos(at), 600);
 	matter.world->step(1);
-	serverMatterSave(game.world());
+	serverMatterSave(world.world());
 
-	CHECK(fs::PathExists(game.folder() + DIR_DELIM "matter.bin"));
+	CHECK(fs::PathExists(world.folder() + DIR_DELIM "matter.bin"));
 }
