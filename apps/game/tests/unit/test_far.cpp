@@ -1,7 +1,9 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/system/porting.h"
 #include "tests/unit/far_fixtures.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/engine/platform/base/exceptions.h"
@@ -34,48 +36,9 @@
 
 using namespace far;
 
-class TestFar : public TestBase {
-public:
-	TestFar() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFar"; }
-
-	void runTests(IGameDef *gamedef);
-	void testKeptTileIsTheTile();
-	void testKeptTilesAreBounded();
-	void testSketchStandsInForTheTile();
-	void testBuiltNearestFirstWithStandIns();
-
-	void testPacketRoundTrip();
-	void testTilingIsTheAtlas();
-	void testTileIsTheAtlasLand();
-	void testABodysOwnLand();
-	void testNoHolesFromAbove();
-	void testNearAndFarForestsAgree();
-	void testCanopyIsTheCover();
-	void testKeptShapesAreTheShapes();
-};
-
-static TestFar g_test_instance;
-
-void TestFar::runTests(IGameDef *gamedef)
-{
-	TEST(testPacketRoundTrip);
-	TEST(testTilingIsTheAtlas);
-	TEST(testTileIsTheAtlasLand);
-	TEST(testABodysOwnLand);
-	TEST(testNoHolesFromAbove);
-	TEST(testNearAndFarForestsAgree);
-	TEST(testCanopyIsTheCover);
-	TEST(testKeptShapesAreTheShapes);
-	TEST(testKeptTileIsTheTile);
-	TEST(testKeptTilesAreBounded);
-	TEST(testSketchStandsInForTheTile);
-	TEST(testBuiltNearestFirstWithStandIns);
-}
-
 using fixtures::horizon;
 
-void TestFar::testPacketRoundTrip()
+TEST_CASE("Far: a horizon packet round-trips")
 {
 	Horizon h = horizon();
 	NetworkPacket out(TOCLIENT_HORIZON, 0);
@@ -85,11 +48,11 @@ void TestFar::testPacketRoundTrip()
 	NetworkPacket in;
 	in.putRawPacket(*wire, wire.getSize(), 0);
 	Horizon r = read(in);
-	UASSERT(r.code == h.code && r.water_level == h.water_level);
-	UASSERT(r.content.blocks.biomes[3].filler == h.content.blocks.biomes[3].filler);
-	UASSERT(r.content.blocks.rock[2] == h.content.blocks.rock[2] && r.content.blocks.soil == h.content.blocks.soil &&
-			r.content.blocks.soils[2][3] == h.content.blocks.soils[2][3]);
-	UASSERT(r.content.leaf == h.content.leaf);
+	CHECK((r.code == h.code && r.water_level == h.water_level));
+	CHECK(r.content.blocks.biomes[3].filler == h.content.blocks.biomes[3].filler);
+	CHECK((r.content.blocks.rock[2] == h.content.blocks.rock[2] && r.content.blocks.soil == h.content.blocks.soil &&
+			r.content.blocks.soils[2][3] == h.content.blocks.soils[2][3]));
+	CHECK(r.content.leaf == h.content.leaf);
 }
 
 using fixtures::ATLAS;
@@ -102,7 +65,7 @@ static double apart(const Tiling::Vec &a, const Tiling::Vec &b)
 // The tiling's roots are the regions with a surface, each covering its whole
 // grid; a tile's cell is the atlas cell it stands for, and its point there is
 // that cell's centre (the region's own chart).
-void TestFar::testTilingIsTheAtlas()
+TEST_CASE("Far: the tiling is the atlas")
 {
 	const terragen::Atlas atlas(ATLAS);
 	const Tiling t(atlas);
@@ -111,27 +74,26 @@ void TestFar::testTilingIsTheAtlas()
 	std::set<s32> regions;
 	for (const TileKey &root : t.roots()) {
 		const terragen::Atlas::Grid &g = atlas.grids().at(root.face);
-		UASSERT(g.region != terragen::Atlas::Region::Core);
-		UASSERT(t.within(root));
+		CHECK(g.region != terragen::Atlas::Region::Core);
+		CHECK(t.within(root));
 		regions.insert(root.face);
 		const Tiling::Vec m = t.middle(root);
 		const terragen::Atlas::Cell owner = atlas.owner({ m.x, m.y + 0, m.z });
-		UTEST(owner.region == g.region && owner.index == g.index, "root (%d, %d) of grid %d has its middle in region %d/%d",
-				root.x, root.z, root.face, (int)owner.region, owner.index);
+		CHECK_MESSAGE((owner.region == g.region && owner.index == g.index), "root (" << root.x << ", " << root.z << ") of grid " << root.face << " has its middle in region " << (int)owner.region << "/" << owner.index);
 	}
-	UASSERTEQ(size_t, regions.size(), (size_t)ATLAS.segments + 2); // the segments and the caps
+	CHECK((size_t)(regions.size()) == (size_t)((size_t)ATLAS.segments + 2)); // the segments and the caps
 	for (const TileKey key : { TileKey{ 0, 3, 40, t.roots()[0].face }, TileKey{ 0, 1, 2, t.roots().back().face } })
 		for (s32 j = 0; j < TILE; j += 7)
 			for (s32 i = 0; i < TILE; i += 5) {
 				const terragen::Atlas::Cell c = t.cell(key, i, j);
-				UASSERT(apart(t.point(key, i, 0, j), atlas.centre(c)) < 1e-6);
+				CHECK(apart(t.point(key, i, 0, j), atlas.centre(c)) < 1e-6);
 			}
 }
 
 // A level-0 tile is the game's surface, cell for cell (the near world's hand-over: every cell read, survey.h):
 // where the atlas has a cell, its ground is the column terra::AtlasLand builds there and its top block AtlasLand's
 // at that layer; where it has none, nothing is drawn.
-void TestFar::testTileIsTheAtlasLand()
+TEST_CASE("Far: a tile is the atlas's land")
 {
 	Horizon h = horizon();
 	const planet::Atlas atlas = planet::Atlas::resident(ATLAS);
@@ -159,7 +121,7 @@ void TestFar::testTileIsTheAtlasLand()
 			for (s32 i = 0; i < TILE; i++) {
 				const Cell &c = tile.at(i, j);
 				const terragen::Atlas::Cell cell = t.cell(key, i, j);
-				UASSERT(c.space == !atlas.body(planet::Atlas::HOME).exists(cell));
+				CHECK(c.space == !atlas.body(planet::Atlas::HOME).exists(cell));
 				if (c.space) {
 					gaps++;
 					continue;
@@ -167,19 +129,19 @@ void TestFar::testTileIsTheAtlasLand()
 				cells++;
 				const planet::Atlas::Node n = atlas.node(planet::Atlas::Cell(planet::Atlas::HOME, cell));
 				const terra::Column *column = land.column(n);
-				UASSERT(column);
-				UASSERTEQ(s32, c.ground, column->height);
+				REQUIRE(column);
+				CHECK((s32)c.ground == (s32)column->height);
 				const std::optional<MapNode> top = land.node({ n.x, c.ground, n.z });
 				if (top) // the ground's own layer can be trimmed where the surface one isn't
-					UASSERT(top->getContent() == c.top.getContent());
+					CHECK(top->getContent() == c.top.getContent());
 			}
 	}
-	UASSERT(cells > 2000 && gaps > 0);
+	CHECK((cells > 2000 && gaps > 0));
 }
 
 // Another body's far view is built from its own world (terragen/worlds.h),
 // and asked for a column of the home's tile, refuses.
-void TestFar::testABodysOwnLand()
+TEST_CASE("Far: a body has its own land")
 {
 	Horizon h = horizon();
 	const terragen::WorldCode home = terragen::WorldCode::decode(h.code);
@@ -191,18 +153,18 @@ void TestFar::testABodysOwnLand()
 	atlas.put(0, planet::Atlas::TileId(planet::Atlas::HOME, 0, 0, 0));
 	atlas.put(1, planet::Atlas::TileId(1, 0, 0, 0));
 	const Generator moon(h, atlas, 1);
-	UASSERT(moon.world().code().text == worlds[1].code.text);
-	UASSERT(moon.world().code().size == worlds[1].code.size);
+	CHECK(moon.world().code().text == worlds[1].code.text);
+	CHECK(moon.world().code().size == worlds[1].code.size);
 	const s32 x = planet::Atlas::ORIGIN + 100, z = planet::Atlas::ORIGIN + 100; // slot 0: the home's
-	EXCEPTION_CHECK(std::logic_error, moon.column(x, z));
+	CHECK_THROWS_AS(moon.column(x, z), std::logic_error);
 	moon.column(x + planet::Atlas::SLOT, z); // slot 1: the moon's
 	// a viewer of the home alone (the menu's Planetarium) lays out the home:
 	// its far view is the world code's, whatever bodies the system has
 	const planet::Atlas homeOnly(terragen::Atlas::standard(250000));
 	const Generator own(h, homeOnly, planet::Atlas::HOME);
-	UASSERT(own.world().code().text == h.code);
+	CHECK(own.world().code().text == h.code);
 	// and asked for another body it can't hold, it says so
-	EXCEPTION_CHECK(BaseException, Generator(h, homeOnly, 1));
+	CHECK_THROWS_AS(Generator(h, homeOnly, 1), BaseException);
 }
 
 // Every block one grey: the land and the sea merge into strips wherever
@@ -360,56 +322,57 @@ static int holesFromAbove(const terragen::Atlas::Params &params, s32 drop)
 	return holes;
 }
 
-void TestFar::testNoHolesFromAbove()
+TEST_CASE("Far: no holes from above")
 {
 	set_light_curve(1.0f);
 	// the coarsest tiles, where the seams' gaps were widest, and finer; a large planet's
 	for (const auto &[params, drop] : { std::pair{ ATLAS, 0 }, std::pair{ ATLAS, 1 },
 				 std::pair{ terragen::Atlas::standard(250000), 0 } })
-		UTEST(holesFromAbove(params, drop) == 0, "radius %.0f, %d levels down: rays from above find holes",
-				params.radius, drop);
+		CHECK_MESSAGE(holesFromAbove(params, drop) == 0, "radius " << params.radius << ", " << drop << " levels down: rays from above find holes");
 }
 
 static bool same(const MapNode &a, const MapNode &b) { return a.param0 == b.param0 && a.param1 == b.param1 && a.param2 == b.param2; }
 
 // Sprint 110: a far tile kept on disk reads back as the tile built, cell for
 // cell; a world with another horizon keeps its own (and reads none of these)
-void TestFar::testKeptTileIsTheTile()
+TEST_CASE("Far: a kept tile is the tile")
 {
 	Horizon h = horizon();
 	const planet::Atlas atlas = planet::Atlas::resident(ATLAS);
 	const Generator gen(h, atlas, planet::Atlas::HOME);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
-	const std::string root = getTestTempDirectory();
+	const unit::Scratch scratch;
+	const std::string root = scratch.path();
 	const TileCache cache({ /* root */ root, /* horizon */ h, /* atlas */ atlas, /* body */ planet::Atlas::HOME });
 	const TileKey key = tiling.roots()[0];
-	UASSERT(!cache.load(key));
+	CHECK(!cache.load(key));
 	const Tile built = gen.build(key);
 	cache.save(built);
 	const std::optional<Tile> kept = cache.load(key);
-	UASSERT(kept && kept->cells.size() == built.cells.size());
+	REQUIRE(kept);
+	CHECK(kept->cells.size() == built.cells.size());
 	for (size_t i = 0; i < built.cells.size(); i++) {
 		const Cell &a = built.cells[i], &b = kept->cells[i];
-		UASSERT(a.space == b.space && a.ground == b.ground && same(a.top, b.top) && a.top_end == b.top_end &&
+		CHECK((a.space == b.space && a.ground == b.ground && same(a.top, b.top) && a.top_end == b.top_end &&
 				a.filler_end == b.filler_end && same(a.filler, b.filler) && same(a.rock, b.rock) && a.water == b.water &&
 				same(a.liquid, b.liquid) && a.canopy_share == b.canopy_share && a.leaf == b.leaf &&
-				a.undergrowth == b.undergrowth && a.undergrowth_share == b.undergrowth_share);
+				a.undergrowth == b.undergrowth && a.undergrowth_share == b.undergrowth_share));
 	}
-	UASSERT(kept->plants.size() == built.plants.size());
+	CHECK(kept->plants.size() == built.plants.size());
 	for (size_t i = 0; i < built.plants.size(); i++) {
 		const PlantVoxel &a = built.plants[i], &b = kept->plants[i];
-		UASSERT(a.i == b.i && a.j == b.j && a.y == b.y && a.colour == b.colour && a.of == b.of);
+		CHECK((a.i == b.i && a.j == b.j && a.y == b.y && a.colour == b.colour && a.of == b.of));
 	}
 	Horizon other = h;
 	other.water_level++;
 	const TileCache elsewhere({ /* root */ root, /* horizon */ other, /* atlas */ atlas, /* body */ planet::Atlas::HOME });
-	UASSERT(!elsewhere.load(key));
-	UASSERT(cache.load(key)); // (and making it kept these)
+	CHECK(!elsewhere.load(key));
+	CHECK(cache.load(key)); // (and making it kept these)
 }
 
 // Sprint 110: a root's sketch has the tile's shape (the same cells are space)
 // and stands near its ground, in well under the time
-void TestFar::testSketchStandsInForTheTile()
+TEST_CASE("Far: a sketch stands in for the tile")
 {
 	Horizon h = horizon();
 	const planet::Atlas atlas = planet::Atlas::resident(ATLAS);
@@ -427,7 +390,7 @@ void TestFar::testSketchStandsInForTheTile()
 		sketched_s += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 		for (s32 j = -1; j <= TILE; j++)
 			for (s32 i = -1; i <= TILE; i++) {
-				UASSERTEQ(bool, sketch.at(i, j).space, built.at(i, j).space);
+				CHECK((bool)(sketch.at(i, j).space) == (bool)(built.at(i, j).space));
 				if (built.at(i, j).space)
 					continue;
 				off += std::abs(sketch.at(i, j).ground - built.at(i, j).ground);
@@ -436,22 +399,23 @@ void TestFar::testSketchStandsInForTheTile()
 	}
 	infostream << "far sketch: " << sketched_s << " s against " << built_s << " s, " << (double)off / cells
 			<< " blocks off on average" << std::endl;
-	UASSERT(cells > 0);
-	UASSERT(sketched_s < built_s * 0.6);
+	CHECK(cells > 0);
+	CHECK(sketched_s < built_s * 0.6);
 }
 
 // Sprint 110: kept tiles are swept under their cap, the least recently used
 // first, a read counting as a use
-void TestFar::testKeptTilesAreBounded()
+TEST_CASE("Far: kept tiles are bounded")
 {
 	namespace fs = std::filesystem;
 	Horizon h = horizon();
 	const planet::Atlas atlas = planet::Atlas::resident(ATLAS);
 	const Generator gen(h, atlas, planet::Atlas::HOME);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
-	const std::string root = getTestTempDirectory() + DIR_DELIM + "bounded";
+	const unit::Scratch scratch;
+	const std::string root = scratch.path() + DIR_DELIM + "bounded";
 	const std::vector<TileKey> &roots = tiling.roots();
-	UASSERT(roots.size() >= 3);
+	CHECK(roots.size() >= 3);
 	std::vector<Tile> tiles;
 	for (int k = 0; k < 3; k++)
 		tiles.push_back(gen.build(roots[k]));
@@ -477,18 +441,18 @@ void TestFar::testKeptTilesAreBounded()
 	const auto now = fs::file_time_type::clock::now();
 	for (int k = 0; k < 3; k++)
 		fs::last_write_time(fileOf(k), now - std::chrono::hours(3 - k));
-	UASSERT(cache.load(roots[0]));
+	CHECK(cache.load(roots[0]));
 	cache.sweep();
-	UASSERT(cache.load(roots[0]));
-	UASSERT(!cache.load(roots[1])); // the least recently used, gone
-	UASSERT(cache.load(roots[2]));
+	CHECK(cache.load(roots[0]));
+	CHECK(!cache.load(roots[1])); // the least recently used, gone
+	CHECK(cache.load(roots[2]));
 }
 
 
 // A forest from afar is the trees standing there: the finest tile its trees stamped (Stands) and the next coarser one
 // its canopy (canopy.h: a cell under crowns as often as they cover its ground) cover as much of the same ground, give
 // or take, wherever there's a forest.
-void TestFar::testNearAndFarForestsAgree()
+TEST_CASE("Far: near and far forests agree")
 {
 	const Horizon h = horizon();
 	const planet::Atlas atlas = planet::Atlas::resident(ATLAS);
@@ -533,17 +497,16 @@ void TestFar::testNearAndFarForestsAgree()
 				infostream << "far: forest at (" << fx << ", " << fz << "): stamped " << fine_cover << ", averaged "
 						   << coarse_cover << std::endl;
 				forests++;
-				UTEST(std::fabs(fine_cover - coarse_cover) < 0.3f, "tile (%d, %d): its trees cover %.2f of it, its average %.2f",
-						fx, fz, fine_cover, coarse_cover);
+				CHECK_MESSAGE(std::fabs(fine_cover - coarse_cover) < 0.3f, "tile (" << fx << ", " << fz << "): its trees cover " << fine_cover << " of it, its average " << coarse_cover);
 			}
 		}
-	UASSERT(forests > 0); // (else no forest in the tiles looked at: nothing compared)
+	CHECK(forests > 0); // (else no forest in the tiles looked at: nothing compared)
 }
 
 // Sprint 153: a forest where its trees are narrower than a cell is cells under a canopy as often as crowns cover the
 // ground (canopy.h), its voxels over the ground's and up to its top; a cell far wider than a tree is tall is a shade
 // of its ground instead; and a cell rolls as every level's cell starting at its first block does
-void TestFar::testCanopyIsTheCover()
+TEST_CASE("Far: the canopy is the cover")
 {
 	const terragen::Atlas::Cell corner{ terragen::Atlas::Region::Segment, 3, 1000, 2000, 0 };
 	for (const float covered : { 0.1f, 0.45f, 0.8f }) {
@@ -553,33 +516,33 @@ void TestFar::testCanopyIsTheCover()
 			terragen::Atlas::Cell c = corner;
 			c.i += k * 8;
 			const canopy::Seen seen = canopy::of(64, 3, 9, covered, 8, canopy::rollOf(c));
-			UASSERT(seen.shade == 0);
+			CHECK(seen.shade == 0);
 			if (!seen.voxels())
 				continue;
 			canopies++;
-			UASSERT(seen.from >= 64 && seen.to >= seen.from && seen.from % 8 == 0 && seen.to % 8 == 0);
-			UASSERT(seen.to + 8 - 0.5f >= 64 + 1 + 9 + 0.5f - 4); // (its top the layer's, to the nearest voxel)
+			CHECK((seen.from >= 64 && seen.to >= seen.from && seen.from % 8 == 0 && seen.to % 8 == 0));
+			CHECK(seen.to + 8 - 0.5f >= 64 + 1 + 9 + 0.5f - 4); // (its top the layer's, to the nearest voxel)
 		}
-		UTEST(std::fabs((float)canopies / n - covered) < 0.02f, "covered %.2f: a canopy on %.3f of cells", covered,
-				(float)canopies / n);
+		CHECK_MESSAGE(std::fabs((float)canopies / n - covered) < 0.02f, "covered " << covered << ": a canopy on " << (float)canopies / n << " of cells");
 	}
 	// a 32-block cell over a 10-block forest: a shade, not a voxel three times its height
 	const canopy::Seen wide = canopy::of(64, 3, 9, 0.6f, 32, 0.1f);
-	UASSERT(!wide.voxels() && wide.shade == 0.6f);
+	CHECK((!wide.voxels() && wide.shade == 0.6f));
 	// the same first block, the same roll, whatever the level; another block, another
 	terragen::Atlas::Cell other = corner;
 	other.j += 1;
-	UASSERT(canopy::rollOf(corner) == canopy::rollOf(terragen::Atlas::Cell(corner)));
-	UASSERT(canopy::rollOf(corner) != canopy::rollOf(other));
+	CHECK(canopy::rollOf(corner) == canopy::rollOf(terragen::Atlas::Cell(corner)));
+	CHECK(canopy::rollOf(corner) != canopy::rollOf(other));
 }
 
 // A plant's shape kept between sessions (beside the kept tiles) is the shape made: a wood's tile built by a world
 // model that keeps them, and again by one that reads them back, has the same plants, and in less time.
-void TestFar::testKeptShapesAreTheShapes()
+TEST_CASE("Far: kept shapes are the shapes")
 {
 	const Horizon h = horizon();
 	const planet::Atlas atlas = planet::Atlas::resident(ATLAS);
-	const std::string shapes = getTestTempDirectory() + DIR_DELIM "shapes";
+	const unit::Scratch scratch;
+	const std::string shapes = scratch.path() + DIR_DELIM "shapes";
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
 	// the wood testNearAndFarForestsAgree finds: the first root's stamped tile under its level-3 (0, 8)
 	const TileKey wood{ Stands::STAMPED, 0, 16, tiling.roots()[0].face };
@@ -590,19 +553,19 @@ void TestFar::testKeptShapesAreTheShapes()
 	const Tile read = Generator(h, atlas, planet::Atlas::HOME, shapes).build(wood);
 	const u64 reading = porting::getTimeMs() - from;
 	infostream << "far: a wood's tile, its plants made " << making << " ms, kept " << reading << " ms" << std::endl;
-	UASSERT(!made.plants.empty());
-	UASSERT(read.plants.size() == made.plants.size());
+	CHECK(!made.plants.empty());
+	CHECK(read.plants.size() == made.plants.size());
 	for (size_t i = 0; i < made.plants.size(); i++) {
 		const PlantVoxel &a = made.plants[i], &b = read.plants[i];
-		UASSERT(a.i == b.i && a.j == b.j && a.y == b.y && a.colour == b.colour && a.of == b.of);
+		CHECK((a.i == b.i && a.j == b.j && a.y == b.y && a.colour == b.colour && a.of == b.of));
 	}
-	UASSERT(reading < making);
+	CHECK(reading < making);
 }
 
 // The game's far view builds the land beside the eye first, and before each tile the
 // ancestors (order::STANDS) that stand in over its hole; what's built isn't asked again.
 // The Planetarium's (any stand-in) keeps its order, sorted.
-void TestFar::testBuiltNearestFirstWithStandIns()
+TEST_CASE("Far: tiles are built nearest first, with stand-ins")
 {
 	const terragen::Atlas atlas(ATLAS);
 	const Tiling t(atlas);
@@ -632,10 +595,10 @@ void TestFar::testBuiltNearestFirstWithStandIns()
 	std::vector<TileKey> expected{ root };
 	with(expected, near);
 	with(expected, far);
-	UASSERT(keys == expected);
+	CHECK(keys == expected);
 	// any stand-in: as wanted, sorted
 	Eye planetarium{};
 	planetarium.stand_in = 0;
 	const auto plain = order::of(want, t, planetarium, ready);
-	UASSERT(plain.size() == 3 && plain[0].second == root && plain[1].second == near && plain[2].second == far);
+	CHECK((plain.size() == 3 && plain[0].second == root && plain[1].second == near && plain[2].second == far));
 }

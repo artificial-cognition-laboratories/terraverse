@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/build/define/species/species.h"
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/views/game/far/land/relief.h"
 #include "src/engine/build/make/surface/tiling.h"
 #include "src/client/render/map/mesh/coarsen.h"
 #include "src/engine/runtime/state/map/light/light.h"
+#include "src/engine/platform/system/log.h"
 #include <array>
 #include <cmath>
 
@@ -19,30 +20,6 @@ using namespace far;
 	the tile's cells, its others each the mean of the four under it rounded to
 	its voxel, its levels laid out without overlapping.
 */
-class TestFarRelief : public TestBase {
-public:
-	TestFarRelief() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFarRelief"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testLayout();
-	void testLevels();
-	void testCorners();
-	void testSeam();
-};
-
-static TestFarRelief g_test_instance;
-
-void TestFarRelief::runTests(IGameDef *gamedef)
-{
-	set_light_curve(1.0f);
-	TEST(testLayout);
-	TEST(testLevels);
-	TEST(testCorners);
-	TEST(testSeam);
-}
-
 namespace {
 
 // the pass check's world (the default world's atlas, TF28.dGVycmE's)
@@ -53,23 +30,25 @@ std::vector<TileKey> tilesAt(const Tiling &tiling, s32 level, int count);
 
 } // namespace
 
-void TestFarRelief::testLayout()
+TEST_CASE("FarRelief: every level's cells are their own texels, inside the texture")
 {
+	set_light_curve(1.0f);
 	// every level's every cell its own texel, inside the texture
 	std::vector<int> used((size_t)Relief::WIDE * Relief::HIGH, 0);
 	for (int k = 0; k < Relief::LEVELS; k++)
 		for (s32 j = 0; j < (TILE >> k); j++)
 			for (s32 i = 0; i < (TILE >> k); i++) {
 				const size_t at = Relief::texel(k, i, j);
-				UASSERT(at < used.size());
+				CHECK(at < used.size());
 				used[at]++;
 			}
 	for (int n : used)
-		UASSERT(n <= 1);
+		CHECK(n <= 1);
 }
 
-void TestFarRelief::testLevels()
+TEST_CASE("FarRelief: each level is the mean of the four cells under it")
 {
+	set_light_curve(1.0f);
 	const Baked b = Baked::load("terraverse");
 	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
@@ -88,17 +67,17 @@ void TestFarRelief::testLevels()
 					const Cell &c = tile.at(i, j);
 					const float got = r.heights[Relief::texel(0, i, j)];
 					if (c.space) {
-						UASSERTEQ(float, got, Relief::NO);
+						CHECK(got == Relief::NO);
 						continue;
 					}
-					UASSERT(r.tops[Relief::texel(0, i, j)] >> 24 == 0xff);
+					CHECK((r.tops[Relief::texel(0, i, j)] >> 24) == 0xff);
 					if (c.water > c.ground) {
 						wet++;
-						UASSERTEQ(float, got, (float)c.water + 0.5f);
+						CHECK(got == (float)c.water + 0.5f);
 						continue;
 					}
 					dry++;
-					UASSERT(std::fmod(got + 0.5f, cell) == 0);
+					CHECK(std::fmod(got + 0.5f, cell) == 0);
 					float low = (float)c.ground, high = low;
 					for (s32 b = -1; b <= 1; b++)
 						for (s32 a = -1; a <= 1; a++)
@@ -106,7 +85,7 @@ void TestFarRelief::testLevels()
 								low = std::min(low, (float)tile.at(i + a, j + b).ground);
 								high = std::max(high, (float)tile.at(i + a, j + b).ground);
 							}
-					UASSERT(got >= low - cell && got <= high + 1 + cell);
+					CHECK((got >= low - cell && got <= high + 1 + cell));
 				}
 			// coarser: dry ones on their voxel's grid, and within the box
 			for (int k = 1; k < Relief::LEVELS; k++)
@@ -115,21 +94,22 @@ void TestFarRelief::testLevels()
 						const float hgt = r.heights[Relief::texel(k, i, j)];
 						if (hgt == Relief::NO)
 							continue;
-						UASSERT(hgt >= r.low && hgt <= r.high);
+						CHECK((hgt >= r.low && hgt <= r.high));
 						const float voxel = cell * (float)(1 << k);
 						const bool on_grid = std::fmod(hgt + 0.5f, voxel) == 0;
 						const bool water = std::fmod(hgt, 1.f) == 0.5f;
-						UASSERT(on_grid || water);
+						CHECK((on_grid || water));
 					}
 		}
 	infostream << "TestFarRelief: " << dry << " dry cells and " << wet << " wet checked" << std::endl;
-	UASSERT(dry > 0);
+	CHECK(dry > 0);
 }
 
 // A box stands over its corner along the atlas's up there (far_globe_shader: boxVertex): where the mesh's own
 // bending (Tiling::point) puts that height, to within a hundredth of a block.
-void TestFarRelief::testCorners()
+TEST_CASE("FarRelief: corners")
 {
+	set_light_curve(1.0f);
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
 	double worst = 0;
@@ -149,14 +129,15 @@ void TestFarRelief::testCorners()
 				}
 		}
 	infostream << "TestFarRelief: a box's corner is at most " << worst << " blocks from the mesh's" << std::endl;
-	UASSERT(worst < 0.01);
+	CHECK(worst < 0.01);
 }
 
 // Where near meets far: a tile of blocks' finest tops against the near ground's own, made as the near world makes
 // them (ground::corner at each corner, the field through them built as a Top, coarsened to a whole node as the
 // near Field's coarsest level is: detail::coarsen). Its colours aren't held here: the near world's are its tiles'.
-void TestFarRelief::testSeam()
+TEST_CASE("FarRelief: seam")
 {
+	set_light_curve(1.0f);
 	const Baked b = Baked::load("terraverse");
 	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
@@ -201,9 +182,9 @@ void TestFarRelief::testSeam()
 	}
 	infostream << "TestFarRelief: at the seam " << same << " tops as the near ground's, " << off << " off (worst " << worst
 			   << " blocks); " << other << " the near ground puts in another node" << std::endl;
-	UASSERT(same > 1000);
-	UASSERT(off * 100 <= same); // at most a percent, by rounding a field's mean
-	UASSERT(worst <= 1);
+	CHECK(same > 1000);
+	CHECK(off * 100 <= same); // at most a percent, by rounding a field's mean
+	CHECK(worst <= 1);
 }
 
 namespace {

@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/build/keep/database/database-planet.h"
 #include "src/engine/build/keep/database/database-sqlite3.h"
@@ -14,34 +14,6 @@
 	the pager putting tiles in and taking them out, and the blocks of a tile
 	kept where they are on the planet, whatever slot it's in.
 */
-class TestPlanetWindow : public TestBase {
-public:
-	TestPlanetWindow() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestPlanetWindow"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testPagerFillsThenTakesOut();
-	void testPagerSkipsWhatsInUse();
-	void testPagerFull();
-	void testPagerKeepsRoundPlayers();
-	void testPagerLeadsAFlight();
-	void testPagerKeepsWhereTheyWere();
-	void testBlocksFollowTheirTile();
-};
-
-static TestPlanetWindow g_test_instance;
-
-void TestPlanetWindow::runTests(IGameDef *gamedef)
-{
-	TEST(testPagerFillsThenTakesOut);
-	TEST(testPagerSkipsWhatsInUse);
-	TEST(testPagerFull);
-	TEST(testPagerKeepsRoundPlayers);
-	TEST(testPagerLeadsAFlight);
-	TEST(testPagerKeepsWhereTheyWere);
-	TEST(testBlocksFollowTheirTile);
-}
 
 namespace {
 
@@ -67,27 +39,27 @@ struct Watched
 
 } // namespace
 
-void TestPlanetWindow::testPagerFillsThenTakesOut()
+TEST_CASE("PlanetWindow: the pager fills every slot, then takes out the longest unneeded")
 {
 	Atlas a(EARTH);
 	Watched w;
 	planet::Pager pager(a, w.hooks());
 	// every slot filled, none emptied
 	for (int n = 0; n < SLOTS; n++)
-		UASSERTEQ(int, pager.need(nth(n), n * 0.01), n);
-	UASSERT(w.emptied.empty());
-	UASSERTEQ(size_t, w.moved.size(), (size_t)SLOTS);
+		CHECK(pager.need(nth(n), n * 0.01) == n);
+	CHECK(w.emptied.empty());
+	CHECK(w.moved.size() == (size_t)SLOTS);
 	// needing a tile again keeps it
-	UASSERTEQ(int, pager.need(nth(0), 10), 0);
+	CHECK(pager.need(nth(0), 10) == 0);
 	// the one needed longest ago goes (tile 1, slot 1: 0 was needed again)
 	const double later = 10;
-	UASSERTEQ(int, pager.need(nth(SLOTS), later + 1), 1);
-	UASSERT(w.emptied.back() == 1);
-	UASSERT(!a.slotOf(nth(1)));
-	UASSERT(*a.slotOf(nth(SLOTS)) == 1);
+	CHECK(pager.need(nth(SLOTS), later + 1) == 1);
+	CHECK(w.emptied.back() == 1);
+	CHECK(!a.slotOf(nth(1)));
+	CHECK(*a.slotOf(nth(SLOTS)) == 1);
 }
 
-void TestPlanetWindow::testPagerSkipsWhatsInUse()
+TEST_CASE("PlanetWindow: the pager skips a slot whose blocks are in use")
 {
 	Atlas a(EARTH);
 	Watched w;
@@ -96,11 +68,11 @@ void TestPlanetWindow::testPagerSkipsWhatsInUse()
 	for (int n = 0; n < SLOTS; n++)
 		pager.need(nth(n), 0);
 	// slot 0 is the oldest but its blocks are in use: slot 1 goes
-	UASSERTEQ(int, pager.need(nth(SLOTS), 100), 1);
-	UASSERT(*a.slotOf(nth(0)) == 0);
+	CHECK(pager.need(nth(SLOTS), 100) == 1);
+	CHECK(*a.slotOf(nth(0)) == 0);
 }
 
-void TestPlanetWindow::testPagerFull()
+TEST_CASE("PlanetWindow: a pager with every tile needed refuses another")
 {
 	Atlas a(EARTH);
 	Watched w;
@@ -108,12 +80,12 @@ void TestPlanetWindow::testPagerFull()
 	for (int n = 0; n < SLOTS; n++)
 		pager.need(nth(n), 1);
 	// every tile needed now
-	EXCEPTION_CHECK(std::runtime_error, pager.need(nth(SLOTS), 1));
+	CHECK_THROWS_AS(pager.need(nth(SLOTS), 1), std::runtime_error);
 	// and none taken out
-	UASSERT(w.emptied.empty());
+	CHECK(w.emptied.empty());
 }
 
-void TestPlanetWindow::testPagerKeepsRoundPlayers()
+TEST_CASE("PlanetWindow: the pager keeps the tiles round players")
 {
 	Atlas a(EARTH);
 	Watched w;
@@ -122,15 +94,15 @@ void TestPlanetWindow::testPagerKeepsRoundPlayers()
 	const terragen::Atlas::Vec here{ r * std::cos(lon), 0, r * std::sin(lon) };
 	pager.keep({ { "p", planet::Pager::Where{ Atlas::HOME, here } } }, 0);
 	const Atlas::Cell c(Atlas::HOME, a.body(planet::Atlas::HOME).locate(here));
-	UASSERT(a.slotOf(a.tileOf(c)));
+	CHECK(a.slotOf(a.tileOf(c)));
 	// the player's ground has a node, and it's the cell
-	UASSERT(*a.cell(a.node(c)) == c);
-	UASSERT(a.tiles().size() >= 1 && a.tiles().size() <= 4);
+	CHECK(*a.cell(a.node(c)) == c);
+	CHECK((a.tiles().size() >= 1 && a.tiles().size() <= 4));
 }
 
 // Flying east at 2000 blocks a second: the tiles where it'll be in 4 s are in already,
 // and a jump (faster than any flight) isn't led.
-void TestPlanetWindow::testPagerLeadsAFlight()
+TEST_CASE("PlanetWindow: the pager leads a flight")
 {
 	Atlas a(EARTH);
 	Watched w;
@@ -144,25 +116,25 @@ void TestPlanetWindow::testPagerLeadsAFlight()
 		return a.slotOf(a.tileOf(Atlas::Cell(Atlas::HOME, a.body(Atlas::HOME).locate(east(blocks))))).has_value();
 	};
 	pager.keep({ { "flier", planet::Pager::Where{ Atlas::HOME, east(0) } } }, 0);
-	UASSERT(!kept(2000 + 2000 * 4));
+	CHECK(!kept(2000 + 2000 * 4));
 	pager.keep({ { "flier", planet::Pager::Where{ Atlas::HOME, east(2000) } } }, 1);
-	UASSERT(kept(2000 + 2000 * 2));
-	UASSERT(kept(2000 + 2000 * 4));
+	CHECK(kept(2000 + 2000 * 2));
+	CHECK(kept(2000 + 2000 * 4));
 	// an orbit's 8000 a second: led all along its way, not just at its ends
 	pager.keep({ { "orbit", planet::Pager::Where{ Atlas::HOME, east(500000) } } }, 0);
 	pager.keep({ { "orbit", planet::Pager::Where{ Atlas::HOME, east(508000) } } }, 1);
 	for (double s = 0.5; s <= 4; s += 0.5)
-		UTEST(kept(508000 + 8000 * s), "%.1f s along an orbit's way: not kept", s);
+		CHECK_MESSAGE(kept(508000 + 8000 * s), s, " s along an orbit's way: not kept");
 	// a jump: kept where it lands, nothing led from it
 	pager.keep({ { "flier", planet::Pager::Where{ Atlas::HOME, east(200000) } } }, 2);
-	UASSERT(kept(200000));
-	UASSERT(!kept(200000 + 198000 * 2));
+	CHECK(kept(200000));
+	CHECK(!kept(200000 + 198000 * 2));
 }
 
 // A player in the seam (a mover held past its tile's edge till the next comes) has no
 // point: kept where they last were, led on as they were going. (Skipped, the tile they
 // waited for never came: an orbit stopped dead, 2026-12-02.)
-void TestPlanetWindow::testPagerKeepsWhereTheyWere()
+TEST_CASE("PlanetWindow: the pager keeps a player in the seam where they were")
 {
 	Atlas a(EARTH);
 	Watched w;
@@ -183,16 +155,16 @@ void TestPlanetWindow::testPagerKeepsWhereTheyWere()
 		if (window[s])
 			a.put(s, std::nullopt);
 	pager.keep({ { "flier", std::nullopt } }, 2);
-	UASSERT(kept(2000));
-	UASSERT(kept(2000 + 2000 * 4));
+	CHECK(kept(2000));
+	CHECK(kept(2000 + 2000 * 4));
 }
 
 // A block saved while its tile is in one slot loads from another; seam
 // between slots is never kept.
-void TestPlanetWindow::testBlocksFollowTheirTile()
+TEST_CASE("PlanetWindow: a tile's blocks follow it between slots")
 {
-	const std::string dir = getTestTempDirectory() + DIR_DELIM + "planet_window";
-	fs::RecursiveDelete(dir);
+	unit::Scratch scratch;
+	const std::string dir = scratch.path() + DIR_DELIM + "planet_window";
 	fs::CreateAllDirs(dir);
 	Atlas a(EARTH);
 	const Atlas::TileId t = nth(3);
@@ -202,9 +174,9 @@ void TestPlanetWindow::testBlocksFollowTheirTile()
 		db.beginSave();
 		// a block of slot 5: its corner, 3 blocks in
 		const s16 bx = (Atlas::ORIGIN + 5 * Atlas::SLOT) / 16 + 3, bz = Atlas::ORIGIN / 16 + 7;
-		UASSERT(db.saveBlock(v3s16(bx, -2, bz), "tile three"));
+		CHECK(db.saveBlock(v3s16(bx, -2, bz), "tile three"));
 		// the seam block after slot 5: not kept
-		UASSERT(db.saveBlock(v3s16((Atlas::ORIGIN + 5 * Atlas::SLOT + Atlas::TILE) / 16, -2, bz), "seam"));
+		CHECK(db.saveBlock(v3s16((Atlas::ORIGIN + 5 * Atlas::SLOT + Atlas::TILE) / 16, -2, bz), "seam"));
 		db.endSave();
 	}
 	// the tile moves to slot 220
@@ -215,12 +187,11 @@ void TestPlanetWindow::testBlocksFollowTheirTile()
 	const s16 bx = (Atlas::ORIGIN + (220 % Atlas::SLOTS) * Atlas::SLOT) / 16 + 3;
 	const s16 bz = (Atlas::ORIGIN + (220 / Atlas::SLOTS) * Atlas::SLOT) / 16 + 7;
 	db.loadBlock(v3s16(bx, -2, bz), &got);
-	UASSERTEQ(std::string, got, "tile three");
+	CHECK(got == "tile three");
 	// slot 5 is empty now: nothing there
 	db.loadBlock(v3s16((Atlas::ORIGIN + 5 * Atlas::SLOT) / 16 + 3, -2, Atlas::ORIGIN / 16 + 7), &got);
-	UASSERT(got.empty());
+	CHECK(got.empty());
 	// the seam wasn't kept anywhere: the only row is the tile's
 	db.loadBlock(v3s16((Atlas::ORIGIN + 5 * Atlas::SLOT + Atlas::TILE) / 16, -2, Atlas::ORIGIN / 16 + 7), &got);
-	UASSERT(got.empty());
-	fs::RecursiveDelete(dir);
+	CHECK(got.empty());
 }

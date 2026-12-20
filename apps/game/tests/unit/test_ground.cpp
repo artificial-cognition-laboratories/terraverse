@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/runtime/sim/ground/ground.h"
 #include "src/engine/runtime/sim/machines/workshop/motion.h"
@@ -19,53 +19,6 @@
 #include <memory>
 
 using namespace ground;
-
-class TestGround : public TestBase {
-public:
-	TestGround() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestGround"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testFlatStaysFlat();
-	void testAStepIsARamp();
-	void testTwoBlocksIsACliff();
-	void testSolidKeepsItsShape();
-	void testNeighboursAgree();
-	void testTheClientKnowsLoose();
-	void testUnknownAndCubesAreWalls();
-	void testWalksUpASteppedHill();
-	void testFirstCutKeepsTheShape();
-	void testBlockBoxesAsTheMapSays();
-	void testRisesStandTheLandFine();
-	void testNaturalGroundIsOneField();
-	void testNaturalRockFollowsTheField();
-	void testADropMeetsAtOneHeight();
-	void testAPillarIsCutThrough();
-	void testSolidsAreTheField();
-};
-
-static TestGround g_test_instance;
-
-void TestGround::runTests(IGameDef *gamedef)
-{
-	TEST(testFlatStaysFlat);
-	TEST(testAStepIsARamp);
-	TEST(testTwoBlocksIsACliff);
-	TEST(testSolidKeepsItsShape);
-	TEST(testNeighboursAgree);
-	TEST(testTheClientKnowsLoose);
-	TEST(testUnknownAndCubesAreWalls);
-	TEST(testWalksUpASteppedHill);
-	TEST(testFirstCutKeepsTheShape);
-	TEST(testBlockBoxesAsTheMapSays);
-	TEST(testRisesStandTheLandFine);
-	TEST(testNaturalGroundIsOneField);
-	TEST(testNaturalRockFollowsTheField);
-	TEST(testADropMeetsAtOneHeight);
-	TEST(testAPillarIsCutThrough);
-	TEST(testSolidsAreTheField);
-}
 
 namespace {
 
@@ -132,26 +85,26 @@ struct Land
 
 } // namespace
 
-void TestGround::testFlatStaysFlat()
+TEST_CASE("Ground: flat ground stays flat")
 {
 	Land land;
 	auto t = land.top(0, 0);
-	UASSERT(t);
+	REQUIRE(t);
 	for (int i = 0; i < 4; i++) {
-		UASSERTEQ(int, t->corners[i], STEPS);
-		UASSERTEQ(int, t->sides[i][0], STEPS);
-		UASSERTEQ(int, t->sides[i][1], STEPS);
+		CHECK((int)t->corners[i] == (int)STEPS);
+		CHECK((int)t->sides[i][0] == (int)STEPS);
+		CHECK((int)t->sides[i][1] == (int)STEPS);
 	}
 	// stood on as one box, the whole block
 	std::vector<aabb3f> boxes;
 	t->boxes(boxes);
-	UASSERTEQ(size_t, boxes.size(), 1);
-	UASSERT(boxes[0].MinEdge.equals(v3f(-0.5f * BS)) && boxes[0].MaxEdge.equals(v3f(0.5f * BS)));
+	CHECK((size_t)(boxes.size()) == (size_t)1);
+	CHECK((boxes[0].MinEdge.equals(v3f(-0.5f * BS)) && boxes[0].MaxEdge.equals(v3f(0.5f * BS))));
 	// not a top: ground over it
-	UASSERT(!Ground(*land.ndef).top(land, v3s16(0, -2, 0)));
+	CHECK(!Ground(*land.ndef).top(land, v3s16(0, -2, 0)));
 }
 
-void TestGround::testAStepIsARamp()
+TEST_CASE("Ground: a step of one block is a ramp")
 {
 	// a step up of one block at x = 1, along z
 	Land land;
@@ -159,38 +112,38 @@ void TestGround::testAStepIsARamp()
 		for (int z = -8; z <= 8; z++)
 			land.set(x, z, 1);
 	auto low = land.top(0, 0), high = land.top(1, 0);
-	UASSERT(low && high);
+	REQUIRE((low && high));
 	// the step's edge, at x = 1: halfway up, seen from both sides
-	UASSERTEQ(int, low->corners[1], STEPS + STEPS / 2);
-	UASSERTEQ(int, low->corners[3], STEPS + STEPS / 2);
-	UASSERTEQ(int, high->corners[0], STEPS / 2);
-	UASSERTEQ(int, high->corners[2], STEPS / 2);
+	CHECK((int)low->corners[1] == (int)(STEPS + STEPS / 2));
+	CHECK((int)low->corners[3] == (int)(STEPS + STEPS / 2));
+	CHECK((int)high->corners[0] == (int)(STEPS / 2));
+	CHECK((int)high->corners[2] == (int)(STEPS / 2));
 	// the far edges as they were
-	UASSERTEQ(int, low->corners[0], STEPS);
-	UASSERTEQ(int, high->corners[1], STEPS);
+	CHECK((int)low->corners[0] == (int)STEPS);
+	CHECK((int)high->corners[1] == (int)STEPS);
 	// the surface is one ramp: no wall either side
-	UASSERTEQ(int, high->sides[0][0], high->corners[0]);
-	UASSERTEQ(int, low->sides[1][1], low->corners[3]);
+	CHECK((int)high->sides[0][0] == (int)high->corners[0]);
+	CHECK((int)low->sides[1][1] == (int)low->corners[3]);
 	// halfway across the high block, three quarters up
-	UASSERT(std::fabs(high->height(0.5f, 0.5f) - 0.75f) < 1e-4f);
+	CHECK(std::fabs(high->height(0.5f, 0.5f) - 0.75f) < 1e-4f);
 }
 
-void TestGround::testTwoBlocksIsACliff()
+TEST_CASE("Ground: a drop of two blocks is a cliff")
 {
 	Land land;
 	for (int x = 1; x <= 8; x++)
 		for (int z = -8; z <= 8; z++)
 			land.set(x, z, 2);
 	auto low = land.top(0, 0), high = land.top(1, 0);
-	UASSERT(low && high);
+	REQUIRE((low && high));
 	// neither leans toward the other
-	UASSERTEQ(int, low->corners[1], STEPS);
-	UASSERTEQ(int, high->corners[0], STEPS);
+	CHECK((int)low->corners[1] == (int)STEPS);
+	CHECK((int)high->corners[0] == (int)STEPS);
 	// the high side's wall reaches down to (into) the low side's ground
-	UASSERT(high->sides[0][0] <= -STEPS);
+	CHECK(high->sides[0][0] <= -STEPS);
 }
 
-void TestGround::testSolidKeepsItsShape()
+TEST_CASE("Ground: solid ground keeps its shape")
 {
 	// stone at the same height beside dirt, lower ground the other way
 	Land land;
@@ -200,15 +153,15 @@ void TestGround::testSolidKeepsItsShape()
 	land.set(-1, -1, -1);
 	land.set(0, -1, -1);
 	land.set(1, -1, -1);
-	UASSERT(!land.top(1, 0)); // stone isn't smoothed
+	CHECK(!land.top(1, 0)); // stone isn't smoothed
 	auto t = land.top(0, 0);
-	UASSERT(t);
+	REQUIRE(t);
 	// beside the stone the dirt stays full, though the corner's ground
 	// averages lower: the stone's face against it stays hidden
-	UASSERTEQ(int, t->corners[1], STEPS);
-	UASSERTEQ(int, t->corners[3], STEPS);
+	CHECK((int)t->corners[1] == (int)STEPS);
+	CHECK((int)t->corners[3] == (int)STEPS);
 	// toward the low side it leans down
-	UASSERT(t->corners[0] < STEPS);
+	CHECK(t->corners[0] < STEPS);
 }
 
 /*
@@ -218,7 +171,7 @@ void TestGround::testSolidKeepsItsShape()
 	and it never falls under its own surface beside anything that would
 	have hidden a face against it.
 */
-void TestGround::testNeighboursAgree()
+TEST_CASE("Ground: neighbouring columns agree on their shared corners")
 {
 	Land land;
 	const int N = 24;
@@ -247,31 +200,31 @@ void TestGround::testNeighboursAgree()
 					int mine = a->corners[i] + (ta - 1) * STEPS;
 					int theirs = a->sides[s][k] + (ta - 1) * STEPS;
 					if (tb > ta || (tb == ta && solid))
-						UASSERT(mine >= ta * STEPS);
+						CHECK(mine >= ta * STEPS);
 					if (solid) {
-						UASSERTEQ(int, theirs, tb * STEPS);
+						CHECK((int)theirs == (int)(tb * STEPS));
 						continue;
 					}
 					if (std::abs(tb - ta) >= 2)
 						continue;
 					auto b = land.top(nx, nz);
-					UASSERT(b);
+					REQUIRE(b);
 					// their corner at this same world corner
 					int j = (i & 1) - SIDE_DIR[s][0] + 2 * ((i >> 1) - SIDE_DIR[s][1]);
-					UASSERTEQ(int, theirs, b->corners[j] + (tb - 1) * STEPS);
+					CHECK((int)theirs == (int)(b->corners[j] + (tb - 1) * STEPS));
 					checked++;
 				}
 			}
 		}
 	// the field was rough enough to mean something
-	UASSERT(checked > 1000);
-	UASSERT(lowered > 100);
-	UASSERT(raised > 100);
+	CHECK(checked > 1000);
+	CHECK(lowered > 100);
+	CHECK(raised > 100);
 }
 
 // The client's definitions come from the server's, sent: loose with them
 // (it's derived, not sent).
-void TestGround::testTheClientKnowsLoose()
+TEST_CASE("Ground: the client knows which ground is loose")
 {
 	Land land;
 	std::ostringstream os(std::ios::binary);
@@ -279,9 +232,9 @@ void TestGround::testTheClientKnowsLoose()
 	std::unique_ptr<NodeDefManager> client(createNodeDefManager());
 	std::istringstream is(os.str(), std::ios::binary);
 	client->deSerialize(is, LATEST_PROTOCOL_VERSION);
-	UASSERT(client->get(land.dirt).loose);
-	UASSERT(!client->get(land.stone).loose);
-	UASSERT(Ground(*client).kind(MapNode(land.dirt)) == Kind::Loose);
+	CHECK(client->get(land.dirt).loose);
+	CHECK(!client->get(land.stone).loose);
+	CHECK(Ground(*client).kind(MapNode(land.dirt)) == Kind::Loose);
 }
 
 namespace {
@@ -305,7 +258,7 @@ public:
 	whole way never inside the ground. With the ground stood on as cubes it
 	stops at the first step.
 */
-void TestGround::testWalksUpASteppedHill()
+TEST_CASE("Ground: a body walks up a stepped hill")
 {
 	DummyGameDef gamedef;
 	NodeDefManager *ndef = gamedef.getWritableNodeDefManager();
@@ -334,17 +287,17 @@ void TestGround::testWalksUpASteppedHill()
 		CollisionMoveResult r = collisionMoveSimple(&env, &gamedef, box, stepheight, 0.05f,
 				&pos, &speed, v3f(0, -9.81f * BS, 0), nullptr, false, StepUpMode::LEGACY);
 		touching = r.touching_ground;
-		UASSERT(!collision_check_intersection(&env, &gamedef, box, pos, nullptr, false));
+		CHECK(!collision_check_intersection(&env, &gamedef, box, pos, nullptr, false));
 	}
-	UTEST(pos.X >= 24 * BS, "stopped at x %.2f", pos.X / BS);
+	CHECK_MESSAGE(pos.X >= 24 * BS, "stopped at x " << pos.X / BS);
 	// and stands on it there: its feet at the voxels under its middle, or a
 	// little above (its box is wider than a voxel)
 	const int x = int(std::floor(pos.X / BS + 0.5f));
 	auto t = Ground(*ndef).top([&](v3s16 p) { return map.getNode(p); }, v3s16(x, top(x) - 1, 0));
-	UASSERT(t);
+	REQUIRE(t);
 	const float under = top(x) - 1.5f + t->height(pos.X / BS + 0.5f - x, 0.5f);
 	const float feet = pos.Y / BS;
-	UTEST(feet >= under - 1e-3f && feet < under + 0.3f, "feet %.3f, ground %.3f", feet, under);
+	CHECK_MESSAGE((feet >= under - 1e-3f && feet < under + 0.3f), "feet " << feet << ", ground " << under);
 }
 
 /*
@@ -353,7 +306,7 @@ void TestGround::testWalksUpASteppedHill()
 	may be a full block whose face against it is hidden. Ground falling away
 	on the far side, so the corners there would otherwise lean down.
 */
-void TestGround::testUnknownAndCubesAreWalls()
+TEST_CASE("Ground: unknown ground and whole cubes are walls")
 {
 	Land land;
 	for (int z = -1; z <= 1; z++) {
@@ -366,25 +319,25 @@ void TestGround::testUnknownAndCubesAreWalls()
 	const Ground ground(*land.ndef);
 	// as it is: the corner at (1, 0) leans down toward the low row at z = −1
 	auto open = ground.top(land, v3s16(0, -1, 0));
-	UASSERT(open && open->corners[1] < STEPS);
+	CHECK((open && open->corners[1] < STEPS));
 
 	// the column at (1, 0) unknown
 	auto unknown = [&](v3s16 p) {
 		return (p.X == 1 && p.Z == 0) ? MapNode(CONTENT_IGNORE) : land(p);
 	};
 	auto t = ground.top(unknown, v3s16(0, -1, 0));
-	UASSERT(t);
-	UASSERTEQ(int, t->corners[1], STEPS);
-	UASSERTEQ(int, t->corners[3], STEPS);
+	REQUIRE(t);
+	CHECK((int)t->corners[1] == (int)STEPS);
+	CHECK((int)t->corners[3] == (int)STEPS);
 
 	// the column at (1, 0) a cube (cut)
 	auto cube = [](v3s16 p) { return p.X == 1 && p.Z == 0; };
 	t = ground.top(land, cube, [](v3s16) { return std::optional<int>(); }, v3s16(0, -1, 0));
-	UASSERT(t);
-	UASSERTEQ(int, t->corners[1], STEPS);
-	UASSERTEQ(int, t->corners[3], STEPS);
+	REQUIRE(t);
+	CHECK((int)t->corners[1] == (int)STEPS);
+	CHECK((int)t->corners[3] == (int)STEPS);
 	// and a cube itself isn't smoothed
-	UASSERT(!ground.top(land, cube, [](v3s16) { return std::optional<int>(); }, v3s16(1, -1, 0)));
+	CHECK(!ground.top(land, cube, [](v3s16) { return std::optional<int>(); }, v3s16(1, -1, 0)));
 }
 
 /*
@@ -393,7 +346,7 @@ void TestGround::testUnknownAndCubesAreWalls()
 	there is the same; and the ground round it reads it as before, so its
 	shape doesn't change either.
 */
-void TestGround::testFirstCutKeepsTheShape()
+TEST_CASE("Ground: the first cut keeps the shape")
 {
 	DummyGameDef gamedef;
 	NodeDefManager *ndef = gamedef.getWritableNodeDefManager();
@@ -438,7 +391,7 @@ void TestGround::testFirstCutKeepsTheShape()
 	for (s16 x = 2; x < 12; x++) {
 		const v3s16 p(x, top(x, 0) - 1, 0);
 		const std::optional<Top> was = map.groundTop(p);
-		UASSERT(was);
+		CHECK(was);
 		risen += !was->shape(1).empty();
 		const auto before = stood(p);
 		std::map<v3s16, std::optional<Top>> around;
@@ -453,16 +406,16 @@ void TestGround::testFirstCutKeepsTheShape()
 		// nothing's left to the rule that the chisel would start from as a
 		// cube: smoothed still only where it was a cube and nothing rose
 		if (const std::optional<Top> still = map.groundTop(p))
-			UASSERT(still->shape(0).isWhole() && still->shape(1).empty());
-		UASSERT(stood(p) == before);
+			CHECK((still->shape(0).isWhole() && still->shape(1).empty()));
+		CHECK(stood(p) == before);
 		for (const auto &[q, t] : around) {
 			const std::optional<Top> now = map.groundTop(q);
-			UASSERT(now.has_value() == t.has_value());
+			CHECK(now.has_value() == t.has_value());
 			if (t)
-				UASSERT(now->cells == t->cells);
+				CHECK(now->cells == t->cells);
 		}
 	}
-	UASSERT(risen > 0); // some rose into the cell above
+	CHECK(risen > 0); // some rose into the cell above
 }
 
 /*
@@ -471,7 +424,7 @@ void TestGround::testFirstCutKeepsTheShape()
 	node by node: Map::getShapedBoxes, or a node's own boxes. A rough
 	hill of loose ground with stone in it, across blocks.
 */
-void TestGround::testBlockBoxesAsTheMapSays()
+TEST_CASE("Ground: a block's boxes are as the map says")
 {
 	DummyGameDef gamedef;
 	NodeDefManager *ndef = gamedef.getWritableNodeDefManager();
@@ -497,7 +450,7 @@ void TestGround::testBlockBoxesAsTheMapSays()
 	for (const v3s16 block : { v3s16(0, 0, 0), v3s16(0, -1, 0), v3s16(1, 0, 1) }) {
 		const auto t0 = std::chrono::steady_clock::now();
 		const std::optional<physics::GroundParts> parts = workshop::groundParts(map, ndef, block);
-		UASSERT(parts);
+		CHECK(parts);
 		const std::vector<aabb3f> &got = parts->boxes;
 		const auto t1 = std::chrono::steady_clock::now();
 		// as it was read before: through the map, a node at a time
@@ -551,13 +504,11 @@ void TestGround::testBlockBoxesAsTheMapSays()
 		auto ms = [](auto a, auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
 		rawstream << "ground boxes (" << block.X << ", " << block.Y << ", " << block.Z << "): " << got.size()
 				<< " boxes in " << ms(t0, t1) << " ms, node by node " << ms(t1, t2) << " ms" << std::endl;
-		UTEST(got.size() == want.size(), "block (%d, %d, %d): %zu boxes, the map's %zu",
-				block.X, block.Y, block.Z, got.size(), want.size());
-		UASSERT(want.size() > 0);
-		UTEST(parts->solids.size() == solids, "block (%d, %d, %d): %zu solids, the map's %zu",
-				block.X, block.Y, block.Z, parts->solids.size(), solids);
+		CHECK_MESSAGE(got.size() == want.size(), "block (" << block.X << ", " << block.Y << ", " << block.Z << "): " << got.size() << " boxes, the map's " << want.size());
+		CHECK(want.size() > 0);
+		CHECK_MESSAGE(parts->solids.size() == solids, "block (" << block.X << ", " << block.Y << ", " << block.Z << "): " << parts->solids.size() << " solids, the map's " << solids);
 		for (size_t i = 0; i < want.size(); i++)
-			UASSERT(got[i].MinEdge.equals(want[i].MinEdge) && got[i].MaxEdge.equals(want[i].MaxEdge));
+			CHECK((got[i].MinEdge.equals(want[i].MinEdge) && got[i].MaxEdge.equals(want[i].MaxEdge)));
 	}
 }
 
@@ -565,7 +516,7 @@ void TestGround::testBlockBoxesAsTheMapSays()
 // A field all risen stands that far over its faces; a slope of rises is a
 // slope, every corner agreed by the columns round it; and a rise never
 // carries ground over a cliff, nor moves a solid.
-void TestGround::testRisesStandTheLandFine()
+TEST_CASE("Ground: rises stand the land at its fine grain")
 {
 	{
 		Land land;
@@ -573,9 +524,9 @@ void TestGround::testRisesStandTheLandFine()
 			for (int z = -4; z <= 4; z++)
 				land.rises[{ x, z }] = -5;
 		auto t = land.top(0, 0);
-		UASSERT(t);
+		REQUIRE(t);
 		for (int i = 0; i < 4; i++)
-			UASSERTEQ(int, t->corners[i], STEPS - 5);
+			CHECK((int)t->corners[i] == (int)(STEPS - 5));
 	}
 	{
 		// a gentle slope up x: a sixteenth more a column, all on one level
@@ -585,12 +536,12 @@ void TestGround::testRisesStandTheLandFine()
 				land.rises[{ x, z }] = std::clamp(x, -8, 7);
 		for (int x = -3; x <= 3; x++) {
 			auto t = land.top(x, 0), next = land.top(x + 1, 0);
-			UASSERT(t && next);
+			CHECK((t && next));
 			// (the corner between columns x and x + 1: their rises' average, to the nearest)
-			UASSERTEQ(int, t->corners[1], next->corners[0]);
-			UASSERTEQ(int, t->corners[3], next->corners[2]);
-			UASSERT(t->corners[1] > t->corners[0]); // it rises
-			UASSERT(std::abs(t->corners[1] - (STEPS + x)) <= 1);
+			CHECK((int)t->corners[1] == (int)next->corners[0]);
+			CHECK((int)t->corners[3] == (int)next->corners[2]);
+			CHECK(t->corners[1] > t->corners[0]); // it rises
+			CHECK(std::abs(t->corners[1] - (STEPS + x)) <= 1);
 		}
 	}
 	{
@@ -602,17 +553,17 @@ void TestGround::testRisesStandTheLandFine()
 				land.rises[{ x, z }] = 6;
 			}
 		auto low = land.top(0, 0);
-		UASSERT(low);
-		UASSERTEQ(int, low->corners[1], STEPS);
-		UASSERTEQ(int, low->corners[3], STEPS);
+		CHECK(low);
+		CHECK((int)low->corners[1] == (int)STEPS);
+		CHECK((int)low->corners[3] == (int)STEPS);
 	}
 	{
 		// a solid with a rise is natural rock: shaped (sprint 129); without, it keeps its block
 		Land land;
 		land.set(1, 0, 1, true);
-		UASSERT(!land.top(1, 0));
+		CHECK(!land.top(1, 0));
 		land.rises[{ 1, 0 }] = 7;
-		UASSERT(land.top(1, 0));
+		CHECK(land.top(1, 0));
 	}
 }
 
@@ -621,7 +572,7 @@ void TestGround::testRisesStandTheLandFine()
 // corners are the four columns' average, under its own top block, so that
 // block is empty and the one under it a slice, the surface in it; every
 // corner agrees with its neighbours'.
-void TestGround::testNaturalGroundIsOneField()
+TEST_CASE("Ground: natural ground is one field")
 {
 	Land land;
 	for (int x = -4; x <= 4; x++)
@@ -631,39 +582,39 @@ void TestGround::testNaturalGroundIsOneField()
 	land.rises[{ 0, 0 }] = 0;
 	// (the spike's top block, y 1: its corners the average of 32 and three 0s)
 	auto top = land.top(0, 0);
-	UASSERT(top);
+	REQUIRE(top);
 	for (int i = 0; i < 4; i++)
-		UASSERTEQ(int, top->corners[i], 8 - STEPS);
+		CHECK((int)top->corners[i] == (int)(8 - STEPS));
 	for (int x = 0; x < STEPS; x++)
 		for (int z = 0; z < STEPS; z++) {
-			UASSERTEQ(int, top->cells[x][z], 0);
-			UASSERT(!top->surface[x][z]);
+			CHECK((int)top->cells[x][z] == (int)0);
+			CHECK(!top->surface[x][z]);
 		}
 	// the block under it: a slice, its surface half way up
 	auto slice = land.at(0, 0, 0);
-	UASSERT(slice);
-	UASSERTEQ(int, slice->below, 1);
+	CHECK(slice);
+	CHECK((int)slice->below == (int)1);
 	for (int x = 0; x < STEPS; x++)
 		for (int z = 0; z < STEPS; z++) {
-			UASSERTEQ(int, slice->cells[x][z], 8);
-			UASSERT(slice->surface[x][z]);
+			CHECK((int)slice->cells[x][z] == (int)8);
+			CHECK(slice->surface[x][z]);
 		}
 	// its neighbour's corner there is the same place (its top block is y −1)
 	auto beside = land.top(1, 0);
-	UASSERT(beside);
-	UASSERTEQ(int, beside->corners[0], 8 + STEPS);
+	CHECK(beside);
+	CHECK((int)beside->corners[0] == (int)(8 + STEPS));
 	// a block the field stands over is whole: no slice
-	UASSERT(!land.at(1, -2, 0));
+	CHECK(!land.at(1, -2, 0));
 	// and under ground that isn't natural, no slice either
 	Land dug;
 	dug.set(0, 0, 2);
-	UASSERT(!dug.at(0, 0, 0));
+	CHECK(!dug.at(0, 0, 0));
 }
 
 // Natural rock is the field's too: a spike of rock among natural ground comes
 // down as loose ground does, cut through its own top and the rock under it.
 // The same rock built (no rise) keeps its block.
-void TestGround::testNaturalRockFollowsTheField()
+TEST_CASE("Ground: natural rock follows the field")
 {
 	Land land;
 	for (int x = -4; x <= 4; x++)
@@ -671,22 +622,22 @@ void TestGround::testNaturalRockFollowsTheField()
 			land.rises[{ x, z }] = 0;
 	land.set(0, 0, 2, true);
 	auto top = land.top(0, 0);
-	UASSERT(top);
+	REQUIRE(top);
 	for (int i = 0; i < 4; i++)
-		UASSERTEQ(int, top->corners[i], 8 - STEPS);
+		CHECK((int)top->corners[i] == (int)(8 - STEPS));
 	auto slice = land.at(0, 0, 0);
-	UASSERT(slice);
-	UASSERTEQ(int, slice->cells[8][8], 8);
+	CHECK(slice);
+	CHECK((int)slice->cells[8][8] == (int)8);
 
 	land.rises.erase(std::make_pair(0, 0));
-	UASSERT(!land.top(0, 0));
-	UASSERT(!land.at(0, 0, 0));
+	CHECK(!land.top(0, 0));
+	CHECK(!land.at(0, 0, 0));
 }
 
 // A drop of three blocks in natural ground: the corners between are held to
 // what both sides reach (a block over the low side's top), the same seen from
 // either, so the high side cuts down to meet it and no wall stands between.
-void TestGround::testADropMeetsAtOneHeight()
+TEST_CASE("Ground: a drop meets at one height")
 {
 	Land land;
 	for (int x = -6; x <= 6; x++)
@@ -696,20 +647,20 @@ void TestGround::testADropMeetsAtOneHeight()
 				land.set(x, z, 3);
 		}
 	auto low = land.top(0, 0), high = land.top(1, 0);
-	UASSERT(low && high);
+	REQUIRE((low && high));
 	// (in the world's sixteenths: the low top block is y −1, the high one y 2)
-	UASSERTEQ(int, low->corners[1] - STEPS, STEPS);
-	UASSERTEQ(int, high->corners[0] + 2 * STEPS, STEPS);
-	UASSERTEQ(int, low->corners[3] - STEPS, high->corners[2] + 2 * STEPS);
+	CHECK((int)(low->corners[1] - STEPS) == (int)STEPS);
+	CHECK((int)(high->corners[0] + 2 * STEPS) == (int)STEPS);
+	CHECK((int)(low->corners[3] - STEPS) == (int)(high->corners[2] + 2 * STEPS));
 	// the high side's blocks under its top are cut where it comes down
 	auto slice = land.at(1, 1, 0);
-	UASSERT(slice);
-	UASSERT(slice->surface[0][8]);
+	CHECK(slice);
+	CHECK(slice->surface[0][8]);
 }
 
 // A natural column standing over its neighbours (a cliff's spur) is the
 // field all the way down: every block of it a slice, none a whole cube.
-void TestGround::testAPillarIsCutThrough()
+TEST_CASE("Ground: a pillar is cut through")
 {
 	for (int h : { 4, 8, 12 }) {
 		Land land;
@@ -718,13 +669,13 @@ void TestGround::testAPillarIsCutThrough()
 				land.rises[{ x, z }] = 0;
 		land.set(0, 0, h, true);
 		for (int y = 0; y < h; y++)
-			UASSERT(land.at(0, y, 0)); // (12 was whole cubes past REACH 8)
+			CHECK(land.at(0, y, 0)); // (12 was whole cubes past REACH 8)
 	}
 }
 
 // What's met is the field, not its voxels (sprint 144): each point of each solid at the block's
 // base, or on the plane through the corners, within the ceiling; a field under the base, nothing.
-void TestGround::testSolidsAreTheField()
+TEST_CASE("Ground: solids are the field")
 {
 	struct Case { std::array<int, 4> corners; int ceiling; size_t solids; };
 	for (const Case &k : { Case{ { 4, 20, 4, 20 }, 32, 2 }, Case{ { -8, 8, -8, 8 }, 32, 2 },
@@ -732,14 +683,14 @@ void TestGround::testSolidsAreTheField()
 		ground::Top t{};
 		t.corners = k.corners;
 		const std::vector<std::vector<v3f>> solids = t.solids(k.ceiling);
-		UASSERTEQ(size_t, solids.size(), k.solids);
+		CHECK((size_t)(solids.size()) == (size_t)k.solids);
 		for (const std::vector<v3f> &points : solids) {
-			UASSERT(points.size() >= 6);
+			CHECK(points.size() >= 6);
 			for (const v3f &p : points) {
 				const float x = p.X / BS + 0.5f, z = p.Z / BS + 0.5f, h = (p.Y / BS + 0.5f) * ground::STEPS;
-				UASSERT(x > -1e-4f && x < 1 + 1e-4f && z > -1e-4f && z < 1 + 1e-4f);
+				CHECK((x > -1e-4f && x < 1 + 1e-4f && z > -1e-4f && z < 1 + 1e-4f));
 				const float field = std::clamp(t.field(std::clamp(x, 0.f, 1.f), std::clamp(z, 0.f, 1.f)), 0.f, float(k.ceiling));
-				UTEST(std::fabs(h) < 1e-3f || std::fabs(h - field) < 1e-3f, "a point at %f, %f is %f high; the field's %f", x, z, h, field);
+				CHECK_MESSAGE((std::fabs(h) < 1e-3f || std::fabs(h - field) < 1e-3f), "a point at " << x << ", " << z << " is " << h << " high; the field's " << field);
 			}
 		}
 	}

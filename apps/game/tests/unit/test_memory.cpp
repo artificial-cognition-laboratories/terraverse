@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "library/platform/trace/trace.h"
 #include "src/client/app/shell/host/gpu.h"
@@ -13,24 +13,6 @@
 #include <sstream>
 #include <thread>
 
-class TestMemory : public TestBase {
-public:
-	TestMemory() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestMemory"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testSampledAndReported();
-	void testPerfReport();
-};
-
-static TestMemory g_test_instance;
-
-void TestMemory::runTests(IGameDef *gamedef)
-{
-	TEST(testSampledAndReported);
-	TEST(testPerfReport);
-}
 
 namespace {
 
@@ -44,59 +26,57 @@ std::string read(const std::string &path)
 
 } // namespace
 
-void TestMemory::testSampledAndReported()
+TEST_CASE("Memory: memory is sampled and reported")
 {
-	const std::string dir = fs::TempPath() + DIR_DELIM "terraverse-memory-test";
-	fs::RecursiveDelete(dir);
+	unit::Scratch scratch;
+	const std::string dir = scratch.path() + DIR_DELIM "terraverse-memory-test";
 	trace::owned("Test: things", 3'000'000, 7);
 	{
 		shell::Memory memory({ dir });
 		// the first sample at once, the next a second on
 		std::this_thread::sleep_for(std::chrono::milliseconds(1300));
 		const shell::Memory::Since got = memory.since(0);
-		UASSERT(got.samples.size() >= 2);
-		UASSERT(got.newest >= 2);
+		CHECK(got.samples.size() >= 2);
+		CHECK(got.newest >= 2);
 		const Json::Value &first = got.samples[0];
 #ifdef __linux__
-		UASSERT(first["processes"].size() >= 1);
-		UASSERTEQ(std::string, first["processes"][0]["role"].asString(), "engine");
-		UASSERT(first["processes"][0]["private"].asUInt64() > 0);
-		UASSERT(first["heap"].asUInt64() > 0);
-		UASSERT(first["total"].asUInt64() > 0);
+		CHECK(first["processes"].size() >= 1);
+		CHECK(first["processes"][0]["role"].asString() == "engine");
+		CHECK(first["processes"][0]["private"].asUInt64() > 0);
+		CHECK(first["heap"].asUInt64() > 0);
+		CHECK(first["total"].asUInt64() > 0);
 #endif
 		// the card, where NVIDIA's driver is: read on the first (dear) sample
 		if (shell::Gpu::open()) {
-			UASSERT(first["gpuTotal"].asUInt64() > 0);
-			UASSERT(first["gpuFree"].asUInt64() <= first["gpuTotal"].asUInt64());
+			CHECK(first["gpuTotal"].asUInt64() > 0);
+			CHECK(first["gpuFree"].asUInt64() <= first["gpuTotal"].asUInt64());
 		}
 		bool found = false;
 		for (const Json::Value &o : first["owners"])
 			found |= o["name"].asString() == "Test: things" && o["bytes"].asUInt64() == 3'000'000 && o["count"].asUInt64() == 7;
-		UASSERT(found);
+		CHECK(found);
 		// nothing newer than the newest
-		UASSERT(memory.since(got.newest).samples.empty());
+		CHECK(memory.since(got.newest).samples.empty());
 
 		const std::string path = memory.report();
 		const std::string summary = read(path + DIR_DELIM "summary.md");
-		UASSERT(summary.find("# Memory report") != std::string::npos);
-		UASSERT(summary.find("owner: Test: things") != std::string::npos);
-		UASSERT(summary.find("heap: unaccounted") != std::string::npos);
+		CHECK(summary.find("# Memory report") != std::string::npos);
+		CHECK(summary.find("owner: Test: things") != std::string::npos);
+		CHECK(summary.find("heap: unaccounted") != std::string::npos);
 		const std::string lines = read(path + DIR_DELIM "samples.jsonl");
-		UASSERT(lines.find("\"what\":\"owner\"") != std::string::npos);
-		UASSERT(lines.find("\"name\":\"Test: things\"") != std::string::npos);
+		CHECK(lines.find("\"what\":\"owner\"") != std::string::npos);
+		CHECK(lines.find("\"name\":\"Test: things\"") != std::string::npos);
 	}
 	trace::disowned("Test: things");
-	fs::RecursiveDelete(dir);
 }
 
-void TestMemory::testPerfReport()
+TEST_CASE("Memory: the performance report is written")
 {
-	const std::string dir = fs::TempPath() + DIR_DELIM "terraverse-perf-test";
-	fs::RecursiveDelete(dir);
+	unit::Scratch scratch;
+	const std::string dir = scratch.path() + DIR_DELIM "terraverse-perf-test";
 	const std::string path = shell::perf_report::write(dir);
-	UASSERT(read(path + DIR_DELIM "summary.md").find("# Performance report") != std::string::npos);
-	UASSERT(fs::PathExists(path + DIR_DELIM "frames.jsonl"));
-	UASSERT(fs::PathExists(path + DIR_DELIM "spans.jsonl"));
-	UASSERT(read(path + DIR_DELIM "trace.json").find("traceEvents") != std::string::npos);
-	fs::RecursiveDelete(dir);
+	CHECK(read(path + DIR_DELIM "summary.md").find("# Performance report") != std::string::npos);
+	CHECK(fs::PathExists(path + DIR_DELIM "frames.jsonl"));
+	CHECK(fs::PathExists(path + DIR_DELIM "spans.jsonl"));
+	CHECK(read(path + DIR_DELIM "trace.json").find("traceEvents") != std::string::npos);
 }

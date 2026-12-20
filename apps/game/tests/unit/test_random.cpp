@@ -2,202 +2,16 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2014 kwolekr, Ryan Kwolek <kwolekr@minetest.net>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include <cmath>
 #include "src/engine/platform/util/math/numeric.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/base/noise.h"
 
-class TestRandom : public TestBase {
-public:
-	TestRandom() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestRandom"; }
+namespace {
 
-	void runTests(IGameDef *gamedef);
-
-	void testPseudoRandom();
-	void testPseudoRandomRange();
-	void testPcgRandom();
-	void testPcgRandomRange();
-	void testPcgRandomBytes();
-	void testPcgRandomNormalDist();
-
-	static const s32 expected_pseudorandom_results[256];
-	static const u32 expected_pcgrandom_results[256];
-	static const u8 expected_pcgrandom_bytes_result[24];
-	static const u8 expected_pcgrandom_bytes_result2[24];
-};
-
-static TestRandom g_test_instance;
-
-void TestRandom::runTests(IGameDef *gamedef)
-{
-	TEST(testPseudoRandom);
-	TEST(testPseudoRandomRange);
-	TEST(testPcgRandom);
-	TEST(testPcgRandomRange);
-	TEST(testPcgRandomBytes);
-	TEST(testPcgRandomNormalDist);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void TestRandom::testPseudoRandom()
-{
-	PseudoRandom pr(814538);
-
-	for (u32 i = 0; i != 256; i++)
-		UASSERTEQ(s32, pr.next(), expected_pseudorandom_results[i]);
-
-	s32 state = pr.getState();
-	PseudoRandom pr2(state);
-
-	for (u32 i = 0; i != 256; i++) {
-		UASSERTEQ(s32, pr.next(), pr2.next());
-	}
-
-	PseudoRandom pr3(0);
-	UASSERTEQ(s32, pr3.next(), 0);
-	UASSERTEQ(s32, pr3.next(), 21469);
-	UASSERTEQ(s32, pr3.next(), 9989);
-
-	PseudoRandom pr4(-101);
-	UASSERTEQ(s32, pr4.next(), 3267);
-	UASSERTEQ(s32, pr4.next(), 2485);
-	UASSERTEQ(s32, pr4.next(), 30057);
-}
-
-
-void TestRandom::testPseudoRandomRange()
-{
-	PseudoRandom pr((s32)time(NULL));
-
-	EXCEPTION_CHECK(PrngException, pr.range(2000, 8600));
-	EXCEPTION_CHECK(PrngException, pr.range(5, 1));
-
-	for (u32 i = 0; i != 32768; i++) {
-		s32 min = (pr.next() % 3000) - 500;
-		s32 max = (pr.next() % 3000) - 500;
-		if (min > max)
-			std::swap(min, max);
-
-		s32 randval = pr.range(min, max);
-		UASSERT(randval >= min);
-		UASSERT(randval <= max);
-	}
-}
-
-
-void TestRandom::testPcgRandom()
-{
-	PcgRandom pr(814538, 998877);
-
-	for (u32 i = 0; i != 256; i++)
-		UASSERTEQ(u32, pr.next(), expected_pcgrandom_results[i]);
-
-	PcgRandom pr2(0, 0);
-	u64 state[2];
-	pr.getState(state);
-	pr2.setState(state);
-
-	for (u32 i = 0; i != 256; i++) {
-		UASSERTEQ(u32, pr.next(), pr2.next());
-	}
-}
-
-
-void TestRandom::testPcgRandomRange()
-{
-	PcgRandom pr((u64)time(NULL));
-
-	EXCEPTION_CHECK(PrngException, pr.range(5, 1));
-
-	// Regression test for bug 3027
-	pr.range(pr.RANDOM_MIN, pr.RANDOM_MAX);
-
-	for (u32 i = 0; i != 32768; i++) {
-		s32 min = (pr.next() % 3000) - 500;
-		s32 max = (pr.next() % 3000) - 500;
-		if (min > max)
-			std::swap(min, max);
-
-		s32 randval = pr.range(min, max);
-		UASSERT(randval >= min);
-		UASSERT(randval <= max);
-	}
-}
-
-
-void TestRandom::testPcgRandomBytes()
-{
-	char buf[32];
-	PcgRandom r(1538, 877);
-
-	memset(buf, 0, sizeof(buf));
-	r.bytes(buf + 5, 23);
-	UASSERT(memcmp(buf + 5, expected_pcgrandom_bytes_result,
-		sizeof(expected_pcgrandom_bytes_result)) == 0);
-
-	memset(buf, 0, sizeof(buf));
-	r.bytes(buf, 17);
-	UASSERT(memcmp(buf, expected_pcgrandom_bytes_result2,
-		sizeof(expected_pcgrandom_bytes_result2)) == 0);
-}
-
-
-void TestRandom::testPcgRandomNormalDist()
-{
-	static const s32 max = 120;
-	static const s32 min = -120;
-	static const int num_trials = 20;
-	static const u32 num_samples = 61000;
-	s32 bins[max - min + 1];
-	memset(bins, 0, sizeof(bins));
-
-	PcgRandom r(486179 + (int)time(NULL));
-
-	for (u32 i = 0; i != num_samples; i++) {
-		s32 randval = r.randNormalDist(min, max, num_trials);
-		UASSERT(randval <= max);
-		UASSERT(randval >= min);
-		bins[randval - min]++;
-	}
-
-	// Note that here we divide variance by the number of trials;
-	// this is because variance is a biased estimator.
-	int range      = (max - min + 1);
-	float mean     = (max + min) / 2;
-	float variance = ((range * range - 1) / 12) / num_trials;
-	float stddev   = std::sqrt(variance);
-
-	static const float prediction_intervals[] = {
-		0.68269f, // 1.0
-		0.86639f, // 1.5
-		0.95450f, // 2.0
-		0.98758f, // 2.5
-		0.99730f, // 3.0
-	};
-
-	//// Simple normality test using the 68-95-99.7% rule
-	for (u32 i = 0; i != ARRLEN(prediction_intervals); i++) {
-		float deviations = i / 2.f + 1.f;
-		int lbound = myround(mean - deviations * stddev);
-		int ubound = myround(mean + deviations * stddev);
-		UASSERT(lbound >= min);
-		UASSERT(ubound <= max);
-
-		int accum = 0;
-		for (int j = lbound; j != ubound; j++)
-			accum += bins[j - min];
-
-		float actual = (float)accum / num_samples;
-		UASSERT(std::fabs(actual - prediction_intervals[i]) < 0.02f);
-	}
-}
-
-
-const s32 TestRandom::expected_pseudorandom_results[256] = {
+const s32 expected_pseudorandom_results[256] = {
 	0x02fa, 0x60d5, 0x6c10, 0x606b, 0x098b, 0x5f1e, 0x4f56, 0x3fbd, 0x77af,
 	0x4fe9, 0x419a, 0x6fe1, 0x177b, 0x6858, 0x36f8, 0x6d83, 0x14fc, 0x2d62,
 	0x1077, 0x23e2, 0x041b, 0x7a7e, 0x5b52, 0x215d, 0x682b, 0x4716, 0x47e3,
@@ -229,7 +43,7 @@ const s32 TestRandom::expected_pseudorandom_results[256] = {
 	0x63b9, 0x1555, 0x1f41, 0x2d9f,
 };
 
-const u32 TestRandom::expected_pcgrandom_results[256] = {
+const u32 expected_pcgrandom_results[256] = {
 	0x48c593f8, 0x054f59f5, 0x0d062dc1, 0x23852a23, 0x7fbbc97b, 0x1f9f141e,
 	0x364e6ed8, 0x995bba58, 0xc9307dc0, 0x73fb34c4, 0xcd8de88d, 0x52e8ce08,
 	0x1c4a78e4, 0x25c0882e, 0x8a82e2e0, 0xe3bc3311, 0xb8068d42, 0x73186110,
@@ -275,12 +89,169 @@ const u32 TestRandom::expected_pcgrandom_results[256] = {
 	0x59f169e5, 0xe32acb78, 0x5dfaa9c4, 0x51bb956a,
 };
 
-const u8 TestRandom::expected_pcgrandom_bytes_result[24] = {
+const u8 expected_pcgrandom_bytes_result[24] = {
 	0xf3, 0x79, 0x8f, 0x31, 0xac, 0xd9, 0x34, 0xf8, 0x3c, 0x6e, 0x82, 0x37,
 	0x6b, 0x4b, 0x77, 0xe3, 0xbd, 0x0a, 0xee, 0x22, 0x79, 0x6e, 0x40, 0x00,
 };
 
-const u8 TestRandom::expected_pcgrandom_bytes_result2[24] = {
+const u8 expected_pcgrandom_bytes_result2[24] = {
 	0x47, 0x9e, 0x08, 0x3e, 0xd4, 0x21, 0x2d, 0xf6, 0xb4, 0xb1, 0x9d, 0x7a,
 	0x60, 0x02, 0x5a, 0xb2, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
+
+} // namespace
+
+////////////////////////////////////////////////////////////////////////////////
+
+TEST_CASE("Random: PseudoRandom follows its table")
+{
+	PseudoRandom pr(814538);
+
+	for (u32 i = 0; i != 256; i++)
+		CHECK(pr.next() == expected_pseudorandom_results[i]);
+
+	s32 state = pr.getState();
+	PseudoRandom pr2(state);
+
+	for (u32 i = 0; i != 256; i++) {
+		CHECK(pr.next() == pr2.next());
+	}
+
+	PseudoRandom pr3(0);
+	CHECK(pr3.next() == 0);
+	CHECK(pr3.next() == 21469);
+	CHECK(pr3.next() == 9989);
+
+	PseudoRandom pr4(-101);
+	CHECK(pr4.next() == 3267);
+	CHECK(pr4.next() == 2485);
+	CHECK(pr4.next() == 30057);
+}
+
+
+TEST_CASE("Random: PseudoRandom range stays within bounds")
+{
+	PseudoRandom pr((s32)time(NULL));
+
+	CHECK_THROWS_AS(pr.range(2000, 8600), PrngException);
+	CHECK_THROWS_AS(pr.range(5, 1), PrngException);
+
+	for (u32 i = 0; i != 32768; i++) {
+		s32 min = (pr.next() % 3000) - 500;
+		s32 max = (pr.next() % 3000) - 500;
+		if (min > max)
+			std::swap(min, max);
+
+		s32 randval = pr.range(min, max);
+		CHECK(randval >= min);
+		CHECK(randval <= max);
+	}
+}
+
+
+TEST_CASE("Random: PcgRandom follows its table")
+{
+	PcgRandom pr(814538, 998877);
+
+	for (u32 i = 0; i != 256; i++)
+		CHECK(pr.next() == expected_pcgrandom_results[i]);
+
+	PcgRandom pr2(0, 0);
+	u64 state[2];
+	pr.getState(state);
+	pr2.setState(state);
+
+	for (u32 i = 0; i != 256; i++) {
+		CHECK(pr.next() == pr2.next());
+	}
+}
+
+
+TEST_CASE("Random: PcgRandom range stays within bounds")
+{
+	PcgRandom pr((u64)time(NULL));
+
+	CHECK_THROWS_AS(pr.range(5, 1), PrngException);
+
+	// Regression test for bug 3027
+	pr.range(pr.RANDOM_MIN, pr.RANDOM_MAX);
+
+	for (u32 i = 0; i != 32768; i++) {
+		s32 min = (pr.next() % 3000) - 500;
+		s32 max = (pr.next() % 3000) - 500;
+		if (min > max)
+			std::swap(min, max);
+
+		s32 randval = pr.range(min, max);
+		CHECK(randval >= min);
+		CHECK(randval <= max);
+	}
+}
+
+
+TEST_CASE("Random: PcgRandom bytes follow their table")
+{
+	char buf[32];
+	PcgRandom r(1538, 877);
+
+	memset(buf, 0, sizeof(buf));
+	r.bytes(buf + 5, 23);
+	CHECK(memcmp(buf + 5, expected_pcgrandom_bytes_result,
+		sizeof(expected_pcgrandom_bytes_result)) == 0);
+
+	memset(buf, 0, sizeof(buf));
+	r.bytes(buf, 17);
+	CHECK(memcmp(buf, expected_pcgrandom_bytes_result2,
+		sizeof(expected_pcgrandom_bytes_result2)) == 0);
+}
+
+
+TEST_CASE("Random: PcgRandom normal distribution")
+{
+	static const s32 max = 120;
+	static const s32 min = -120;
+	static const int num_trials = 20;
+	static const u32 num_samples = 61000;
+	s32 bins[max - min + 1];
+	memset(bins, 0, sizeof(bins));
+
+	PcgRandom r(486179 + (int)time(NULL));
+
+	for (u32 i = 0; i != num_samples; i++) {
+		s32 randval = r.randNormalDist(min, max, num_trials);
+		CHECK(randval <= max);
+		CHECK(randval >= min);
+		bins[randval - min]++;
+	}
+
+	// Note that here we divide variance by the number of trials;
+	// this is because variance is a biased estimator.
+	int range      = (max - min + 1);
+	float mean     = (max + min) / 2;
+	float variance = ((range * range - 1) / 12) / num_trials;
+	float stddev   = std::sqrt(variance);
+
+	static const float prediction_intervals[] = {
+		0.68269f, // 1.0
+		0.86639f, // 1.5
+		0.95450f, // 2.0
+		0.98758f, // 2.5
+		0.99730f, // 3.0
+	};
+
+	//// Simple normality test using the 68-95-99.7% rule
+	for (u32 i = 0; i != ARRLEN(prediction_intervals); i++) {
+		float deviations = i / 2.f + 1.f;
+		int lbound = myround(mean - deviations * stddev);
+		int ubound = myround(mean + deviations * stddev);
+		CHECK(lbound >= min);
+		CHECK(ubound <= max);
+
+		int accum = 0;
+		for (int j = lbound; j != ubound; j++)
+			accum += bins[j - min];
+
+		float actual = (float)accum / num_samples;
+		CHECK(std::fabs(actual - prediction_intervals[i]) < 0.02f);
+	}
+}

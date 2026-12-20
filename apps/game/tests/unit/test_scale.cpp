@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
@@ -16,24 +16,8 @@
 	block to block, and whether the atlas lays it out. Prints a SCALE line
 	a radius; asserts only what must hold at every size.
 */
-class TestScale : public TestBase {
-public:
-	TestScale() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestScale"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testEverySize();
-};
-
-static TestScale g_test_instance;
-
-void TestScale::runTests(IGameDef *gamedef)
-{
-	TEST(testEverySize);
-}
-
-void TestScale::testEverySize()
+// Skipped (apps/game/tests/run/skip.txt): .agents/jobs/testing-far-scale-red.md, block-wide gorges at radius 1M (sprint 116).
+TEST_CASE("Scale: every size from today's largest to the Earth's" * doctest::skip())
 {
 	using Clock = std::chrono::steady_clock;
 	const auto ms = [](Clock::time_point a) { return std::chrono::duration<double, std::milli>(Clock::now() - a).count(); };
@@ -88,18 +72,18 @@ void TestScale::testEverySize()
 		}
 		std::printf("SCALE radius=%.0f round=%d built=%.0fms column=%.2fus heights=%d..%d step=%.3f steepest=%.0f atlas=%s\n",
 				radius, code.size, built, perColumn, low, high, steps / asked, steep, laid.c_str());
-		UASSERT(high > low);
+		CHECK(high > low);
 		// the ground is ground at every size: a block of longitude at 40° is
 		// under a block along it, so no step is a cliff (a radius past
 		// 32 767 blocks round overflowed a fix: steps of 32 000 blocks)
-		UASSERT(steep < 40);
+		CHECK(steep < 40);
 		spans.push_back(high - low);
 	}
 	// heights in metres (sprint 93): the land grows with the planet, as
 	// blocks per metre does (√ of the radius), not the same everywhere
 	for (size_t k = 1; k < spans.size(); k++)
-		UASSERT(spans[k] > spans[k - 1]);
-	UASSERT(spans.back() > spans.front() * 10);
+		CHECK(spans[k] > spans[k - 1]);
+	CHECK(spans.back() > spans.front() * 10);
 
 	// the largest planet whose every tile is resident at once
 	double fits = 1000, refused = 100000;

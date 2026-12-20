@@ -2,67 +2,41 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2022 Luanti core developers & community
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "tests/unit/mock_inventorymanager.h"
 #include "tests/unit/mock_server.h"
 #include "tests/unit/mock_serveractiveobject.h"
 #include "src/engine/runtime/state/world/servermap.h"
 
-// this would better be called "TestInventoryAction"
-class TestMoveAction : public TestBase
-{
-public:
-	TestMoveAction() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestMoveAction"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testMove(ServerActiveObject *obj, IGameDef &gamedef);
-	void testMoveFillStack(ServerActiveObject *obj, IGameDef &gamedef);
-	void testMoveSomewhere(ServerActiveObject *obj, IGameDef &gamedef);
-	void testMoveSomewherePartial(ServerActiveObject *obj, IGameDef &gamedef);
-
-	void testSwap(ServerActiveObject *obj, IGameDef &gamedef);
-};
-
-static TestMoveAction g_test_instance;
-
+// this would better be called "InventoryAction"
 // Terraverse (sprint 119): inventories answer moves by their rules alone (what Lua's
 // callbacks once allowed, limited or saw went with Lua), so only those are tested here.
-void TestMoveAction::runTests(IGameDef *gamedef)
+namespace {
+
+struct Fixture
 {
-	MockServer server(getTestTempDirectory());
+	unit::Scratch scratch;
+	unit::Defs defs;
+	MockServer server{scratch.path()};
 	MetricsBackend mb;
-	auto null_map = std::unique_ptr<ServerMap>();
-	ServerEnvironment server_env(std::move(null_map), &server, server.world(), &mb);
-	MockServerActiveObject obj(&server_env);
-	obj.setId(1);
+	ServerEnvironment server_env{std::unique_ptr<ServerMap>(), &server, server.world(), &mb};
+	MockServerActiveObject obj{&server_env};
 
-	TEST(testMove, &obj, *gamedef);
-	TEST(testMoveFillStack, &obj, *gamedef);
-	TEST(testMoveSomewhere, &obj, *gamedef);
-	TEST(testMoveSomewherePartial, &obj, *gamedef);
-	TEST(testSwap, &obj, *gamedef);
-}
+	Fixture() { obj.setId(1); }
+};
 
-static ItemStack parse_itemstack(const char *s)
+ItemStack parse_itemstack(const char *s);
+void apply_action(const char *s, InventoryManager *inv, ServerActiveObject *obj, IGameDef &gamedef);
+
+} // namespace
+
+TEST_CASE("MoveAction: moving some of a stack leaves the rest")
 {
-	ItemStack item;
-	item.deSerialize(s, nullptr);
-	return item;
-}
+	Fixture f;
+	IGameDef &gamedef = f.defs;
+	ServerActiveObject *obj = &f.obj;
 
-static void apply_action(const char *s, InventoryManager *inv, ServerActiveObject *obj, IGameDef &gamedef)
-{
-	std::istringstream str(s);
-	InventoryAction *action = InventoryAction::deSerialize(str);
-	action->apply(inv, obj, &gamedef);
-	delete action;
-}
-
-void TestMoveAction::testMove(ServerActiveObject *obj, IGameDef &gamedef)
-{
 	MockInventoryManager inv(gamedef);
 
 	inv.p1.addList("main", 10)->addItem(0, parse_itemstack("default:stone 50"));
@@ -70,12 +44,16 @@ void TestMoveAction::testMove(ServerActiveObject *obj, IGameDef &gamedef)
 
 	apply_action("Move 20 player:p1 main 0 player:p2 main 0", &inv, obj, gamedef);
 
-	UASSERT(inv.p1.getList("main")->getItem(0).getItemString() == "default:stone 30");
-	UASSERT(inv.p2.getList("main")->getItem(0).getItemString() == "default:stone 20");
+	CHECK(inv.p1.getList("main")->getItem(0).getItemString() == "default:stone 30");
+	CHECK(inv.p2.getList("main")->getItem(0).getItemString() == "default:stone 20");
 }
 
-void TestMoveAction::testMoveFillStack(ServerActiveObject *obj, IGameDef &gamedef)
+TEST_CASE("MoveAction: a move fills a stack up to its limit, then swaps")
 {
+	Fixture f;
+	IGameDef &gamedef = f.defs;
+	ServerActiveObject *obj = &f.obj;
+
 	MockInventoryManager inv(gamedef);
 
 	auto list = inv.p1.addList("main", 10);
@@ -84,18 +62,22 @@ void TestMoveAction::testMoveFillStack(ServerActiveObject *obj, IGameDef &gamede
 
 	apply_action("Move 209 player:p1 main 0 player:p1 main 1", &inv, obj, gamedef);
 
-	UASSERT(list->getItem(0).getItemString() == "default:stone 200");
-	UASSERT(list->getItem(1).getItemString() == "default:stone 99");
+	CHECK(list->getItem(0).getItemString() == "default:stone 200");
+	CHECK(list->getItem(1).getItemString() == "default:stone 99");
 
 	// Trigger stack swap
 	apply_action("Move 200 player:p1 main 0 player:p1 main 1", &inv, obj, gamedef);
 
-	UASSERT(list->getItem(0).getItemString() == "default:stone 99");
-	UASSERT(list->getItem(1).getItemString() == "default:stone 200");
+	CHECK(list->getItem(0).getItemString() == "default:stone 99");
+	CHECK(list->getItem(1).getItemString() == "default:stone 200");
 }
 
-void TestMoveAction::testMoveSomewhere(ServerActiveObject *obj, IGameDef &gamedef)
+TEST_CASE("MoveAction: move-somewhere fills partial stacks, then free slots")
 {
+	Fixture f;
+	IGameDef &gamedef = f.defs;
+	ServerActiveObject *obj = &f.obj;
+
 	MockInventoryManager inv(gamedef);
 
 	inv.p1.addList("main", 10)->addItem(0, parse_itemstack("default:stone 50"));
@@ -105,14 +87,18 @@ void TestMoveAction::testMoveSomewhere(ServerActiveObject *obj, IGameDef &gamede
 
 	apply_action("MoveSomewhere 50 player:p1 main 0 player:p2 main", &inv, obj, gamedef);
 
-	UASSERT(inv.p2.getList("main")->getItem(0).getItemString() == "default:brick 10");
-	UASSERT(inv.p2.getList("main")->getItem(1).getItemString() == "default:stone 36");
+	CHECK(inv.p2.getList("main")->getItem(0).getItemString() == "default:brick 10");
+	CHECK(inv.p2.getList("main")->getItem(1).getItemString() == "default:stone 36");
 	// Partially moved
-	UASSERT(inv.p2.getList("main")->getItem(2).getItemString() == "default:stone 99");
+	CHECK(inv.p2.getList("main")->getItem(2).getItemString() == "default:stone 99");
 }
 
-void TestMoveAction::testMoveSomewherePartial(ServerActiveObject *obj, IGameDef &gamedef)
+TEST_CASE("MoveAction: move-somewhere moves only what fits")
 {
+	Fixture f;
+	IGameDef &gamedef = f.defs;
+	ServerActiveObject *obj = &f.obj;
+
 	// "Fail" because the destination list is full.
 	MockInventoryManager inv(gamedef);
 
@@ -125,15 +111,19 @@ void TestMoveAction::testMoveSomewherePartial(ServerActiveObject *obj, IGameDef 
 
 	// No free slots to fit
 	apply_action("MoveSomewhere 10 player:p1 main 0 player:p2 main", &inv, obj, gamedef);
-	UASSERT(inv.p1.getList("main")->getItem(0).getItemString() == "default:brick 10");
+	CHECK(inv.p1.getList("main")->getItem(0).getItemString() == "default:brick 10");
 
 	// Only 1 item fits
 	apply_action("MoveSomewhere 111 player:p1 main 1 player:p2 main", &inv, obj, gamedef);
-	UASSERT(inv.p1.getList("main")->getItem(1).getItemString() == "default:stone 110");
+	CHECK(inv.p1.getList("main")->getItem(1).getItemString() == "default:stone 110");
 }
 
-void TestMoveAction::testSwap(ServerActiveObject *obj, IGameDef &gamedef)
+TEST_CASE("MoveAction: moving onto a different item swaps them")
 {
+	Fixture f;
+	IGameDef &gamedef = f.defs;
+	ServerActiveObject *obj = &f.obj;
+
 	MockInventoryManager inv(gamedef);
 
 	inv.p1.addList("main", 10)->addItem(0, parse_itemstack("default:stone 50"));
@@ -141,6 +131,25 @@ void TestMoveAction::testSwap(ServerActiveObject *obj, IGameDef &gamedef)
 
 	apply_action("Move 50 player:p1 main 0 player:p2 main 0", &inv, obj, gamedef);
 
-	UASSERT(inv.p1.getList("main")->getItem(0).getItemString() == "default:brick 60");
-	UASSERT(inv.p2.getList("main")->getItem(0).getItemString() == "default:stone 50");
+	CHECK(inv.p1.getList("main")->getItem(0).getItemString() == "default:brick 60");
+	CHECK(inv.p2.getList("main")->getItem(0).getItemString() == "default:stone 50");
 }
+
+namespace {
+
+ItemStack parse_itemstack(const char *s)
+{
+	ItemStack item;
+	item.deSerialize(s, nullptr);
+	return item;
+}
+
+void apply_action(const char *s, InventoryManager *inv, ServerActiveObject *obj, IGameDef &gamedef)
+{
+	std::istringstream str(s);
+	InventoryAction *action = InventoryAction::deSerialize(str);
+	action->apply(inv, obj, &gamedef);
+	delete action;
+}
+
+} // namespace

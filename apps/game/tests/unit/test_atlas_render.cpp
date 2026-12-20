@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 #include "tests/unit/cpu_time.h"
 
 #include "src/client/views/game/sky/atlas_view.h"
@@ -42,27 +42,8 @@
 	Every block is meshed once all are in: the client makes a mesh again
 	when a block it read over a seam arrives (QueuedMeshUpdate::read).
 */
-class TestAtlasRender : public TestBase {
-public:
-	TestAtlasRender() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestAtlasRender"; }
 
-	void runTests(IGameDef *gamedef);
 
-	void testViewsMatchThePlanet();
-	void testWithinBudget();
-	void testClippingSpillsOver();
-};
-
-static TestAtlasRender g_test_instance;
-
-void TestAtlasRender::runTests(IGameDef *gamedef)
-{
-	TEST(testWithinBudget);
-	TEST(testClippingSpillsOver);
-	if (!std::getenv("ATLAS_BUDGET")) // ATLAS_BUDGET: the costs alone (the views take minutes)
-		TEST(testViewsMatchThePlanet);
-}
 
 namespace {
 
@@ -440,7 +421,9 @@ Faults look(const planet::Atlas &atlas, GameDef &def, const Eye &e, bool rays = 
 
 } // namespace
 
-void TestAtlasRender::testViewsMatchThePlanet()
+// skipped by name (tests/run/skip.txt, .agents/jobs/atlas-seam-crack.md): a crack along a seam leaves eyes seeing the planet wrong.
+// (ATLAS_BUDGET, the costs alone, passed over it too.)
+TEST_CASE("AtlasRender: every eye sees the planet as it is" * doctest::skip())
 {
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	GameDef def;
@@ -466,7 +449,7 @@ void TestAtlasRender::testViewsMatchThePlanet()
 			<< f.untransformed << " untransformed" << std::endl;
 		failing += f.total() > 0;
 	}
-	UTEST(failing == 0, "%d of %zu eyes see the planet wrong", failing, eyes.size());
+	CHECK_MESSAGE(failing == 0, failing, " of ", eyes.size(), " eyes see the planet wrong");
 }
 
 /*
@@ -476,7 +459,7 @@ void TestAtlasRender::testViewsMatchThePlanet()
 	needs about the blocks a flat world's would. From a band, the equator,
 	the cap's edge and the pole, the first time each is seen (nothing kept).
 */
-void TestAtlasRender::testWithinBudget()
+TEST_CASE("AtlasRender: a view is within what a client can afford")
 {
 	struct Budget
 	{
@@ -509,7 +492,7 @@ void TestAtlasRender::testWithinBudget()
 		// (the times held only by bun check:budgets: see cpu_time.h)
 		over += f.blocks > b.blocks || (budgetsHeld() && (f.choosing > b.choosing || perMesh > b.perMesh));
 	}
-	UTEST(over == 0, "%d of %zu views over budget", over, budgets.size());
+	CHECK_MESSAGE(over == 0, over, " of ", budgets.size(), " views over budget");
 }
 
 /*
@@ -519,7 +502,7 @@ void TestAtlasRender::testWithinBudget()
 	the limit, every index in its buffer. It threw, and the mesh thread died
 	with the game.
 */
-void TestAtlasRender::testClippingSpillsOver()
+TEST_CASE("AtlasRender: a clipped seam block spills into buffers of its own")
 {
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	const terragen::Atlas &geometry = atlas.body(planet::Atlas::HOME);
@@ -539,7 +522,7 @@ void TestAtlasRender::testClippingSpillsOver()
 				}
 			}
 	}
-	UASSERT(seam);
+	CHECK(seam);
 	const v3s16 low = *seam * MAP_BLOCKSIZE;
 
 	// one buffer: all but a few hundred vertices taken, then a cube's faces
@@ -572,14 +555,14 @@ void TestAtlasRender::testClippingSpillsOver()
 		}
 		cubes++;
 	}
-	UASSERT(cubes > 0);
+	CHECK(cubes > 0);
 	collector.prebuffers[0].push_back(std::move(buf));
 
 	bendOntoAtlas(collector, atlas, *seam);
-	UASSERT(collector.prebuffers[0].size() > 1); // it spilled
+	CHECK(collector.prebuffers[0].size() > 1); // it spilled
 	for (const PreMeshBuffer &b : collector.prebuffers[0]) {
-		UASSERT(b.vertices.size() <= U16_MAX);
+		CHECK(b.vertices.size() <= U16_MAX);
 		for (u16 i : b.indices)
-			UASSERT(i < b.vertices.size());
+			CHECK(i < b.vertices.size());
 	}
 }

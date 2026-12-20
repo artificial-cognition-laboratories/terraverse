@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
 
@@ -11,24 +11,59 @@ using namespace flora;
 	How a plant's faces are painted (sprint 173, derive/paint.h): fine voxels flecked, bark furrowed, its foot
 	mossed, its tips young, its twigs lighter than its trunk.
 */
-class TestFloraPaint : public TestBase {
-public:
-	TestFloraPaint() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFloraPaint"; }
 
-	void runTests(IGameDef *gamedef);
-	void testFineVoxelsFlecked();
-	void testCornersPainted();
-	void testYoungAndThinFromTheGraph();
-};
+namespace {
 
-static TestFloraPaint g_test_instance;
+mesh::Mesh treeAt(int32_t grain);
+float lightOf(uint32_t c);
 
-void TestFloraPaint::runTests(IGameDef *gamedef)
+} // namespace
+
+// At eighths a tree's voxels take every fleck; at halves (a far look) none, so its faces merge as before
+TEST_CASE("FloraPaint: fine voxels are flecked, coarse ones merge")
 {
-	TEST(testFineVoxelsFlecked);
-	TEST(testCornersPainted);
-	TEST(testYoungAndThinFromTheGraph);
+	int fine[3] = {}, coarse[3] = {};
+	for (const mesh::Quad &q : treeAt(8).quads)
+		fine[q.fleck]++;
+	for (const mesh::Quad &q : treeAt(2).quads)
+		coarse[q.fleck]++;
+	CHECK((fine[0] > 0 && fine[1] > 0 && fine[2] > 0));
+	CHECK((coarse[0] == 0 && coarse[2] == 0 && coarse[1] > 0));
+}
+
+// A furrow's darker than bark as it is, a ridge lighter; bark's mossed at its foot; a young leaf's lighter
+TEST_CASE("FloraPaint: furrows are darker, ridges lighter, the foot mossed and young leaves lighter")
+{
+	const uint32_t bark = 0x6a5040, leaf = 0x3a6a30;
+	mesh::Quad q;
+	q.part = Part::Wood;
+	q.corner = { { { 0, 3, 0 }, { 1, 3, 0 }, { 1, 0, 0 }, { 0, 0, 0 } } }; // two corners up the stem, two at its foot
+	q.fleck = 1;
+	const uint32_t plain = mesh::paint::corner(q, 0, bark);
+	q.fleck = 0;
+	CHECK(lightOf(mesh::paint::corner(q, 0, bark)) < lightOf(plain));
+	q.fleck = 2;
+	CHECK(lightOf(mesh::paint::corner(q, 0, bark)) > lightOf(plain));
+	q.fleck = 1;
+	CHECK(plain == bark); // (up the stem, as it is)
+	CHECK(mesh::paint::corner(q, 3, bark) != bark); // (at its foot, mossed)
+	q.part = Part::Leaf;
+	q.young = 0;
+	const uint32_t old = mesh::paint::corner(q, 0, leaf);
+	q.young = 255;
+	CHECK(lightOf(mesh::paint::corner(q, 0, leaf)) > lightOf(old));
+}
+
+// Its trunk's the plant's thickest (not thin at all), and some of its leaves are young
+TEST_CASE("FloraPaint: the trunk is thickest and young leaves and thin twigs come from the graph")
+{
+	int young = 0, trunk = 0, twigs = 0;
+	for (const mesh::Quad &q : treeAt(8).quads) {
+		young += q.part == Part::Leaf && q.young > 128;
+		trunk += q.part == Part::Wood && q.thin == 0;
+		twigs += (q.part == Part::Wood || q.part == Part::Branch) && q.thin > 128;
+	}
+	CHECK((young > 0 && trunk > 0 && twigs > 0));
 }
 
 namespace {
@@ -54,50 +89,3 @@ float lightOf(uint32_t c)
 }
 
 } // namespace
-
-// At eighths a tree's voxels take every fleck; at halves (a far look) none, so its faces merge as before
-void TestFloraPaint::testFineVoxelsFlecked()
-{
-	int fine[3] = {}, coarse[3] = {};
-	for (const mesh::Quad &q : treeAt(8).quads)
-		fine[q.fleck]++;
-	for (const mesh::Quad &q : treeAt(2).quads)
-		coarse[q.fleck]++;
-	UASSERT(fine[0] > 0 && fine[1] > 0 && fine[2] > 0);
-	UASSERT(coarse[0] == 0 && coarse[2] == 0 && coarse[1] > 0);
-}
-
-// A furrow's darker than bark as it is, a ridge lighter; bark's mossed at its foot; a young leaf's lighter
-void TestFloraPaint::testCornersPainted()
-{
-	const uint32_t bark = 0x6a5040, leaf = 0x3a6a30;
-	mesh::Quad q;
-	q.part = Part::Wood;
-	q.corner = { { { 0, 3, 0 }, { 1, 3, 0 }, { 1, 0, 0 }, { 0, 0, 0 } } }; // two corners up the stem, two at its foot
-	q.fleck = 1;
-	const uint32_t plain = mesh::paint::corner(q, 0, bark);
-	q.fleck = 0;
-	UASSERT(lightOf(mesh::paint::corner(q, 0, bark)) < lightOf(plain));
-	q.fleck = 2;
-	UASSERT(lightOf(mesh::paint::corner(q, 0, bark)) > lightOf(plain));
-	q.fleck = 1;
-	UASSERT(plain == bark); // (up the stem, as it is)
-	UASSERT(mesh::paint::corner(q, 3, bark) != bark); // (at its foot, mossed)
-	q.part = Part::Leaf;
-	q.young = 0;
-	const uint32_t old = mesh::paint::corner(q, 0, leaf);
-	q.young = 255;
-	UASSERT(lightOf(mesh::paint::corner(q, 0, leaf)) > lightOf(old));
-}
-
-// Its trunk's the plant's thickest (not thin at all), and some of its leaves are young
-void TestFloraPaint::testYoungAndThinFromTheGraph()
-{
-	int young = 0, trunk = 0, twigs = 0;
-	for (const mesh::Quad &q : treeAt(8).quads) {
-		young += q.part == Part::Leaf && q.young > 128;
-		trunk += q.part == Part::Wood && q.thin == 0;
-		twigs += (q.part == Part::Wood || q.part == Part::Branch) && q.thin > 128;
-	}
-	UASSERT(young > 0 && trunk > 0 && twigs > 0);
-}

@@ -2,33 +2,16 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+
+#include "src/engine/platform/system/porting.h"
 
 #include <atomic>
 #include <iostream>
 #include "src/engine/platform/threading/semaphore.h"
 #include "src/engine/platform/threading/thread.h"
 
-
-class TestThreading : public TestBase {
-public:
-	TestThreading() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestThreading"; }
-	void runTests(IGameDef *gamedef);
-
-	void testStartStopWait();
-	void testAtomicSemaphoreThread();
-	void testTLS();
-};
-
-static TestThreading g_test_instance;
-
-void TestThreading::runTests(IGameDef *gamedef)
-{
-	TEST(testStartStopWait);
-	TEST(testAtomicSemaphoreThread);
-	TEST(testTLS);
-}
+namespace {
 
 class SimpleTestThread : public Thread {
 public:
@@ -55,7 +38,9 @@ private:
 	unsigned int m_interval;
 };
 
-void TestThreading::testStartStopWait()
+} // namespace
+
+TEST_CASE("Threading: a thread starts, stops and waits, again and again")
 {
 	void *thread_retval;
 	SimpleTestThread *thread = new SimpleTestThread(25);
@@ -63,40 +48,40 @@ void TestThreading::testStartStopWait()
 	// Try this a couple times, since a Thread should be reusable after waiting
 	for (size_t i = 0; i != 5; i++) {
 		// Can't wait() on a joined, stopped thread
-		UASSERT(thread->wait() == false);
+		CHECK(thread->wait() == false);
 
 		// start() should work the first time, but not the second.
-		UASSERT(thread->start() == true);
-		UASSERT(thread->start() == false);
+		CHECK(thread->start() == true);
+		CHECK(thread->start() == false);
 
-		UASSERT(thread->isRunning() == true);
-		UASSERT(thread->isCurrentThread() == false);
+		CHECK(thread->isRunning() == true);
+		CHECK(thread->isCurrentThread() == false);
 
 		// Let it loop a few times...
 		sleep_ms(70);
 
 		// It's still running, so the return value shouldn't be available to us.
-		UASSERT(thread->getReturnValue(&thread_retval) == false);
+		CHECK(thread->getReturnValue(&thread_retval) == false);
 
 		// stop() should always succeed
-		UASSERT(thread->stop() == true);
+		CHECK(thread->stop() == true);
 
 		// wait() only needs to wait the first time - the other two are no-ops.
-		UASSERT(thread->wait() == true);
-		UASSERT(thread->wait() == false);
-		UASSERT(thread->wait() == false);
+		CHECK(thread->wait() == true);
+		CHECK(thread->wait() == false);
+		CHECK(thread->wait() == false);
 
 		// Now that the thread is stopped, we should be able to get the
 		// return value, and it should be the object itself.
 		thread_retval = NULL;
-		UASSERT(thread->getReturnValue(&thread_retval) == true);
-		UASSERT(thread_retval == thread);
+		CHECK(thread->getReturnValue(&thread_retval) == true);
+		CHECK(thread_retval == thread);
 	}
 
 	delete thread;
 }
 
-
+namespace {
 
 class AtomicTestThread : public Thread {
 public:
@@ -120,8 +105,9 @@ private:
 	Semaphore &trigger;
 };
 
+} // namespace
 
-void TestThreading::testAtomicSemaphoreThread()
+TEST_CASE("Threading: threads released by a semaphore count atomically")
 {
 	std::atomic<u32> val;
 	val = 0;
@@ -131,7 +117,7 @@ void TestThreading::testAtomicSemaphoreThread()
 	AtomicTestThread *threads[num_threads];
 	for (auto &thread : threads) {
 		thread = new AtomicTestThread(val, trigger);
-		UASSERT(thread->start());
+		CHECK(thread->start());
 	}
 
 	trigger.post(num_threads);
@@ -141,12 +127,12 @@ void TestThreading::testAtomicSemaphoreThread()
 		delete thread;
 	}
 
-	UASSERT(val == num_threads * 0x10000);
+	CHECK(val == num_threads * 0x10000);
 }
 
+namespace {
 
-
-static std::atomic<bool> g_tls_broken;
+std::atomic<bool> g_tls_broken;
 
 class TLSTestThread : public Thread {
 public:
@@ -186,6 +172,8 @@ private:
 	}
 };
 
+} // namespace
+
 /*
 	What are we actually testing here?
 
@@ -209,7 +197,7 @@ private:
 	* <https://github.com/luanti-org/luanti/issues/12022> (2022)
 	* <https://github.com/luanti-org/luanti/issues/14140> (2023)
 */
-void TestThreading::testTLS()
+TEST_CASE("Threading: thread-local objects are destroyed intact")
 {
 	constexpr int num_threads = 10;
 
@@ -223,7 +211,7 @@ void TestThreading::testTLS()
 
 		if (g_tls_broken) {
 			std::cout << "While running test thread " << j << std::endl;
-			UASSERT(!g_tls_broken);
+			CHECK(!g_tls_broken);
 		}
 	}
 }

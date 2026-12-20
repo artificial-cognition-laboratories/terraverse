@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include <sstream>
 
@@ -10,35 +10,20 @@
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/build/define/items/itemdef.h"
 
-class TestInventory : public TestBase {
-public:
-	TestInventory() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestInventory"; }
+namespace {
 
-	void runTests(IGameDef *gamedef);
+extern const char *const serialized_inventory_in;
+extern const char *const serialized_inventory_out;
+extern const char *const serialized_inventory_inc;
 
-	void testItemStack(IItemDefManager *idef);
-	void testSerializeDeserialize(IItemDefManager *idef);
+} // namespace
 
-	static const char *serialized_inventory_in;
-	static const char *serialized_inventory_out;
-	static const char *serialized_inventory_inc;
-};
-
-static TestInventory g_test_instance;
-
-void TestInventory::runTests(IGameDef *gamedef)
+TEST_CASE("Inventory: an item stack reads its count and wear")
 {
-	TEST(testItemStack, gamedef->getItemDefManager());
-	TEST(testSerializeDeserialize, gamedef->getItemDefManager());
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void TestInventory::testItemStack(IItemDefManager *idef)
-{
+	unit::Defs defs;
+	IItemDefManager *idef = defs.getItemDefManager();
 	auto *widef = dynamic_cast<IWritableItemDefManager *>(idef);
-	UASSERT(widef);
+	REQUIRE(widef);
 
 	// Craftitem / Node
 	{
@@ -46,17 +31,17 @@ void TestInventory::testItemStack(IItemDefManager *idef)
 		std::istringstream is("foo:bar_baz", std::ios::binary);
 		stack.deSerialize(is, idef);
 
-		UASSERT(stack.name == "foo:bar_baz");
-		UASSERT(stack.count == 1);
-		UASSERT(stack.wear == 0);
+		CHECK(stack.name == "foo:bar_baz");
+		CHECK(stack.count == 1);
+		CHECK(stack.wear == 0);
 
 		// Surplus spaces are NOT ignored. Count defaults to 1. "10" goes nowhere.
 		is = std::istringstream("foo:bar_baz   10", std::ios::binary);
 		stack.deSerialize(is, idef);
 
-		UASSERT(stack.name == "foo:bar_baz");
-		UASSERT(stack.count == 1);
-		UASSERT(stack.wear == 0);
+		CHECK(stack.name == "foo:bar_baz");
+		CHECK(stack.count == 1);
+		CHECK(stack.wear == 0);
 
 	}
 
@@ -71,9 +56,9 @@ void TestInventory::testItemStack(IItemDefManager *idef)
 		std::istringstream is("foo:bar_tool 10 4321", std::ios::binary);
 		stack.deSerialize(is, idef);
 
-		UASSERT(stack.name == "foo:bar_tool");
-		UASSERT(stack.count == 1); // tools cannot stack
-		UASSERT(stack.wear == 4321);
+		CHECK(stack.name == "foo:bar_tool");
+		CHECK(stack.count == 1); // tools cannot stack
+		CHECK(stack.wear == 4321);
 
 		widef->unregisterItem(def.name);
 	}
@@ -85,52 +70,56 @@ void TestInventory::testItemStack(IItemDefManager *idef)
 		std::istringstream is("foo:negative -6 -4321", std::ios::binary);
 		stack.deSerialize(is, idef);
 
-		UASSERTEQ(s32, stack.count, UINT16_MAX -    6 + 1);
-		UASSERTEQ(s32, stack.wear,  UINT16_MAX - 4321 + 1);
+		CHECK((s32)(stack.count) == (s32)(UINT16_MAX -    6 + 1));
+		CHECK((s32)(stack.wear) == (s32)(UINT16_MAX - 4321 + 1));
 
 		// Unsigned overflow
 		is = std::istringstream("foo:overflow 65537 65538", std::ios::binary);
 		stack.deSerialize(is, idef);
 
-		UASSERT(stack.count == 1);
-		UASSERT(stack.wear == 2);
+		CHECK(stack.count == 1);
+		CHECK(stack.wear == 2);
 	}
 }
 
-void TestInventory::testSerializeDeserialize(IItemDefManager *idef)
+TEST_CASE("Inventory: an inventory reads and writes its lists")
 {
+	unit::Defs defs;
+	IItemDefManager *idef = defs.getItemDefManager();
 	Inventory inv(idef);
 	std::istringstream is(serialized_inventory_in, std::ios::binary);
 
 	inv.deSerialize(is);
-	UASSERT(inv.getList("0"));
-	UASSERT(!inv.getList("main"));
+	CHECK(inv.getList("0"));
+	CHECK(!inv.getList("main"));
 
 	inv.getList("0")->setName("main");
-	UASSERT(!inv.getList("0"));
-	UASSERT(inv.getList("main"));
-	UASSERTEQ(u32, inv.getList("main")->getWidth(), 3);
+	CHECK(!inv.getList("0"));
+	CHECK(inv.getList("main"));
+	CHECK((u32)(inv.getList("main")->getWidth()) == (u32)(3));
 
 	inv.getList("main")->setWidth(5);
 	std::ostringstream inv_os(std::ios::binary);
 	inv.serialize(inv_os, false);
-	UASSERTEQ(std::string, inv_os.str(), serialized_inventory_out);
+	CHECK(inv_os.str() == serialized_inventory_out);
 
 	inv.setModified(false);
 	inv_os.str("");
 	inv_os.clear();
 	inv.serialize(inv_os, true);
-	UASSERTEQ(std::string, inv_os.str(), serialized_inventory_inc);
+	CHECK(inv_os.str() == serialized_inventory_inc);
 
 	ItemStack leftover = inv.getList("main")->takeItem(7, 99 - 12);
 	ItemStack wanted = ItemStack("default:dirt", 99 - 12, 0, idef);
-	UASSERT(leftover == wanted);
+	CHECK(leftover == wanted);
 	leftover = inv.getList("main")->getItem(7);
 	wanted.count = 12;
-	UASSERT(leftover == wanted);
+	CHECK(leftover == wanted);
 }
 
-const char *TestInventory::serialized_inventory_in =
+namespace {
+
+const char *const serialized_inventory_in =
 	"List 0 10\n"
 	"Width 3\n"
 	"Empty\n"
@@ -150,7 +139,7 @@ const char *TestInventory::serialized_inventory_in =
 	"EndInventoryList\n"
 	"EndInventory\n";
 
-const char *TestInventory::serialized_inventory_out =
+const char *const serialized_inventory_out =
 	"List main 10\n"
 	"Width 5\n"
 	"Empty\n"
@@ -170,7 +159,9 @@ const char *TestInventory::serialized_inventory_out =
 	"EndInventoryList\n"
 	"EndInventory\n";
 
-const char *TestInventory::serialized_inventory_inc =
+const char *const serialized_inventory_inc =
 	"KeepList main\n"
 	"KeepList abc\n"
 	"EndInventory\n";
+
+} // namespace

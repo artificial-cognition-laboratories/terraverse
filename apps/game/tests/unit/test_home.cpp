@@ -1,133 +1,101 @@
 // Terraverse: where Terraverse keeps things (client/app/home, .agents/planning/home.md)
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/app/home/home.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/engine/platform/system/porting.h"
 
-class TestHome : public TestBase
-{
-public:
-	TestHome() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestHome"; }
+namespace {
 
-	void runTests(IGameDef *gamedef);
+// What a test boots from: a folder of its own, and the engine's legacy globals put back after (booting points them
+// at the home).
+struct Rig {
+	unit::Scratch scratch;
+	const std::string user = porting::path_user, cache = porting::path_cache;
 
-private:
-	void testAFreshHomeStartsLocal();
-	void testAnOldLayoutMovesIn();
-	void testTheFirstSignInAdoptsLocal();
-	void testALaterSignInBringsOnlyTheKey();
-	void testARenamedAccountTakesItsProfile();
-	void testSigningOutGoesBackToLocal();
-	void testTheActiveProfileIsRemembered();
-	void testNamesAreChecked();
+	~Rig()
+	{
+		porting::path_user = user;
+		porting::path_cache = cache;
+	}
 
 	std::string fresh();
-	std::unique_ptr<home::Home> boot(const std::string &root, const std::string &chosen = "");
-	void write(const std::string &path, const std::string &text);
 };
 
-static TestHome g_test_instance;
+std::unique_ptr<home::Home> boot(const std::string &root, const std::string &chosen = "");
+void write(const std::string &path, const std::string &text);
 
-void TestHome::runTests(IGameDef *gamedef)
-{
-	// booting points the engine's legacy globals at the home: put them back after
-	const std::string user = porting::path_user, cache = porting::path_cache;
-	TEST(testAFreshHomeStartsLocal);
-	TEST(testAnOldLayoutMovesIn);
-	TEST(testTheFirstSignInAdoptsLocal);
-	TEST(testALaterSignInBringsOnlyTheKey);
-	TEST(testARenamedAccountTakesItsProfile);
-	TEST(testSigningOutGoesBackToLocal);
-	TEST(testTheActiveProfileIsRemembered);
-	TEST(testNamesAreChecked);
-	porting::path_user = user;
-	porting::path_cache = cache;
-}
+} // namespace
 
-std::string TestHome::fresh()
-{
-	static int n = 0;
-	const std::string dir = getTestTempDirectory() + DIR_DELIM "home" + std::to_string(n++);
-	fs::RecursiveDelete(dir);
-	fs::CreateAllDirs(dir);
-	return dir;
-}
 
-std::unique_ptr<home::Home> TestHome::boot(const std::string &root, const std::string &chosen)
-{
-	return home::Home::boot({ /* .root = */ root, /* .chosen = */ chosen, /* .legacy = */ "" });
-}
 
-void TestHome::write(const std::string &path, const std::string &text)
+TEST_CASE("Home: a fresh home starts local")
 {
-	fs::CreateAllDirs(fs::RemoveLastPathComponent(path));
-	UASSERT(fs::safeWriteToFile(path, text));
-}
-
-void TestHome::testAFreshHomeStartsLocal()
-{
-	const std::string root = fresh();
+	Rig rig;
+	const std::string root = rig.fresh();
 	auto h = boot(root);
-	UASSERTEQ(std::string, h->profile(), "local");
-	UASSERTEQ(std::string, porting::path_user, root + DIR_DELIM "profiles" DIR_DELIM "local");
-	UASSERTEQ(std::string, porting::path_cache, root + DIR_DELIM "cache" DIR_DELIM "engine");
-	UASSERT(fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "local" DIR_DELIM "profile.json"));
+	CHECK(h->profile() == "local");
+	CHECK(porting::path_user == root + DIR_DELIM "profiles" DIR_DELIM "local");
+	CHECK(porting::path_cache == root + DIR_DELIM "cache" DIR_DELIM "engine");
+	CHECK(fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "local" DIR_DELIM "profile.json"));
 }
 
-void TestHome::testAnOldLayoutMovesIn()
+TEST_CASE("Home: an old layout moves in")
 {
-	const std::string root = fresh();
+	Rig rig;
+	const std::string root = rig.fresh();
 	write(root + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt", "x");
 	write(root + DIR_DELIM "minetest.conf", "enable_damage = true\n");
 	write(root + DIR_DELIM "account.json", "{\"key\":\"k\"}");
 	boot(root);
 	const std::string local = root + DIR_DELIM "profiles" DIR_DELIM "local";
-	UASSERT(fs::PathExists(local + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt"));
-	UASSERT(fs::PathExists(local + DIR_DELIM "account.json"));
-	UASSERT(fs::PathExists(root + DIR_DELIM "settings.conf"));
-	UASSERT(!fs::PathExists(root + DIR_DELIM "worlds"));
-	UASSERT(fs::PathExists(root + DIR_DELIM "MOVED.md"));
+	CHECK(fs::PathExists(local + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt"));
+	CHECK(fs::PathExists(local + DIR_DELIM "account.json"));
+	CHECK(fs::PathExists(root + DIR_DELIM "settings.conf"));
+	CHECK(!fs::PathExists(root + DIR_DELIM "worlds"));
+	CHECK(fs::PathExists(root + DIR_DELIM "MOVED.md"));
 }
 
-void TestHome::testTheFirstSignInAdoptsLocal()
+TEST_CASE("Home: the first sign-in adopts local")
 {
-	const std::string root = fresh();
+	Rig rig;
+	const std::string root = rig.fresh();
 	auto h = boot(root);
 	write(porting::path_user + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt", "x");
 	const std::string key = porting::path_user + DIR_DELIM "account.json";
 	write(key, "{\"key\":\"k\"}");
 	const std::string moved = h->signedIn("cody", "id-1", key);
 	const std::string mine = root + DIR_DELIM "profiles" DIR_DELIM "@cody";
-	UASSERTEQ(std::string, h->profile(), "@cody");
-	UASSERTEQ(std::string, moved, mine + DIR_DELIM "account.json");
-	UASSERT(fs::PathExists(moved));
+	CHECK(h->profile() == "@cody");
+	CHECK(moved == mine + DIR_DELIM "account.json");
+	CHECK(fs::PathExists(moved));
 	// what was played signed out is the account's now, and local starts again
-	UASSERT(fs::PathExists(mine + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt"));
-	UASSERT(!fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "local"));
-	UASSERTEQ(std::string, porting::path_user, mine);
+	CHECK(fs::PathExists(mine + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt"));
+	CHECK(!fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "local"));
+	CHECK(porting::path_user == mine);
 }
 
-void TestHome::testALaterSignInBringsOnlyTheKey()
+TEST_CASE("Home: a later sign-in brings only the key")
 {
-	const std::string root = fresh();
+	Rig rig;
+	const std::string root = rig.fresh();
 	auto h = boot(root, "@cody");
 	h->signedOut();
 	write(porting::path_user + DIR_DELIM "worlds" DIR_DELIM "other" DIR_DELIM "world.mt", "x");
 	const std::string key = porting::path_user + DIR_DELIM "account.json";
 	write(key, "{\"key\":\"k\"}");
 	const std::string moved = h->signedIn("cody", "id-1", key);
-	UASSERTEQ(std::string, moved, root + DIR_DELIM "profiles" DIR_DELIM "@cody" DIR_DELIM "account.json");
-	UASSERT(!fs::PathExists(key));
+	CHECK(moved == root + DIR_DELIM "profiles" DIR_DELIM "@cody" DIR_DELIM "account.json");
+	CHECK(!fs::PathExists(key));
 	// @cody had a profile: local keeps what it played
-	UASSERT(fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "local" DIR_DELIM "worlds" DIR_DELIM "other" DIR_DELIM "world.mt"));
+	CHECK(fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "local" DIR_DELIM "worlds" DIR_DELIM "other" DIR_DELIM "world.mt"));
 }
 
-void TestHome::testARenamedAccountTakesItsProfile()
+TEST_CASE("Home: a renamed account takes its profile")
 {
-	const std::string root = fresh();
+	Rig rig;
+	const std::string root = rig.fresh();
 	auto h = boot(root);
 	write(porting::path_user + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt", "x");
 	const std::string key = porting::path_user + DIR_DELIM "account.json";
@@ -136,46 +104,73 @@ void TestHome::testARenamedAccountTakesItsProfile()
 	// the same account, under its new handle: the profile and its worlds follow
 	const std::string moved = h->signedIn("cody2", "id-1", first);
 	const std::string now = root + DIR_DELIM "profiles" DIR_DELIM "@cody2";
-	UASSERTEQ(std::string, h->profile(), "@cody2");
-	UASSERTEQ(std::string, moved, now + DIR_DELIM "account.json");
-	UASSERT(fs::PathExists(now + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt"));
-	UASSERT(!fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "@cody"));
+	CHECK(h->profile() == "@cody2");
+	CHECK(moved == now + DIR_DELIM "account.json");
+	CHECK(fs::PathExists(now + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt"));
+	CHECK(!fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "@cody"));
 	// another account signing in from there gets its own profile, and @cody2's stays
 	write(porting::path_user + DIR_DELIM "other.json", "{}");
 	h->signedIn("sam", "id-2", porting::path_user + DIR_DELIM "other.json");
-	UASSERTEQ(std::string, h->profile(), "@sam");
-	UASSERT(fs::PathExists(now + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt"));
+	CHECK(h->profile() == "@sam");
+	CHECK(fs::PathExists(now + DIR_DELIM "worlds" DIR_DELIM "mine" DIR_DELIM "world.mt"));
 }
 
-void TestHome::testSigningOutGoesBackToLocal()
+TEST_CASE("Home: signing out goes back to local")
 {
-	const std::string root = fresh();
+	Rig rig;
+	const std::string root = rig.fresh();
 	auto h = boot(root, "@cody");
 	h->signedOut();
-	UASSERTEQ(std::string, h->profile(), "local");
-	UASSERT(fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "@cody"));
+	CHECK(h->profile() == "local");
+	CHECK(fs::PathExists(root + DIR_DELIM "profiles" DIR_DELIM "@cody"));
 }
 
-void TestHome::testTheActiveProfileIsRemembered()
+TEST_CASE("Home: the active profile is remembered")
 {
-	const std::string root = fresh();
+	Rig rig;
+	const std::string root = rig.fresh();
 	boot(root)->use("@sam");
-	UASSERTEQ(std::string, boot(root)->profile(), "@sam");
+	CHECK(boot(root)->profile() == "@sam");
 	// asked for by name, a process runs as it without changing what's active
-	UASSERTEQ(std::string, boot(root, "two")->profile(), "two");
-	UASSERTEQ(std::string, boot(root)->profile(), "@sam");
+	CHECK(boot(root, "two")->profile() == "two");
+	CHECK(boot(root)->profile() == "@sam");
 }
 
-void TestHome::testNamesAreChecked()
+TEST_CASE("Home: names are checked")
 {
-	UASSERT(home::Home::validName("local"));
-	UASSERT(home::Home::validName("@cody"));
-	UASSERT(home::Home::validName("@cody.w"));
-	UASSERT(home::Home::validName("two"));
-	UASSERT(!home::Home::validName(""));
-	UASSERT(!home::Home::validName("@"));
-	UASSERT(!home::Home::validName("../x"));
-	UASSERT(!home::Home::validName("a/b"));
-	UASSERT(!home::Home::validName("@.."));
-	EXCEPTION_CHECK(home::Error, boot(fresh(), "../x"));
+	Rig rig;
+	CHECK(home::Home::validName("local"));
+	CHECK(home::Home::validName("@cody"));
+	CHECK(home::Home::validName("@cody.w"));
+	CHECK(home::Home::validName("two"));
+	CHECK(!home::Home::validName(""));
+	CHECK(!home::Home::validName("@"));
+	CHECK(!home::Home::validName("../x"));
+	CHECK(!home::Home::validName("a/b"));
+	CHECK(!home::Home::validName("@.."));
+	CHECK_THROWS_AS(boot(rig.fresh(), "../x"), home::Error);
 }
+
+namespace {
+
+std::string Rig::fresh()
+{
+	static int n = 0;
+	const std::string dir = scratch.path() + DIR_DELIM "home" + std::to_string(n++);
+	fs::RecursiveDelete(dir);
+	fs::CreateAllDirs(dir);
+	return dir;
+}
+
+std::unique_ptr<home::Home> boot(const std::string &root, const std::string &chosen)
+{
+	return home::Home::boot({ /* .root = */ root, /* .chosen = */ chosen, /* .legacy = */ "" });
+}
+
+void write(const std::string &path, const std::string &text)
+{
+	fs::CreateAllDirs(fs::RemoveLastPathComponent(path));
+	REQUIRE(fs::safeWriteToFile(path, text));
+}
+
+} // namespace

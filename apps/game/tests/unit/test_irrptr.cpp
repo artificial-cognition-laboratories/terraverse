@@ -2,78 +2,56 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2018 numzero, Lobachevskiy Vitaliy <numzer0@yandex.ru>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/platform/base/exceptions.h"
 #include "irr_ptr.h"
 #include "IReferenceCounted.h"
 
-class TestIrrPtr : public TestBase
-{
-public:
-	TestIrrPtr() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestIrrPtr"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testRefCounting();
-	void testSelfAssignment();
-	void testNullHandling();
-};
-
-static TestIrrPtr g_test_instance;
-
-void TestIrrPtr::runTests(IGameDef *gamedef)
-{
-	TEST(testRefCounting);
-	TEST(testSelfAssignment);
-	TEST(testNullHandling);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
-#define UASSERT_REFERENCE_COUNT(object, value, info)                                     \
-	UTEST((object)->getReferenceCount() == value,                                    \
-			info "Reference count is %d instead of " #value,                 \
-			(object)->getReferenceCount())
+#define CHECK_REFERENCE_COUNT(object, value, info)                                       \
+	CHECK_MESSAGE((object)->getReferenceCount() == value,                            \
+			info "Reference count is ", (object)->getReferenceCount(),       \
+			" instead of " #value)
 
-void TestIrrPtr::testRefCounting()
+TEST_CASE("IrrPtr: grabs and drops follow copies, moves and release")
 {
 	IReferenceCounted *obj = new IReferenceCounted(); // RC=1
 	obj->grab();
-	UASSERT_REFERENCE_COUNT(obj, 2, "Pre-condition failed: ");
+	CHECK_REFERENCE_COUNT(obj, 2, "Pre-condition failed: ");
 	{
 		irr_ptr<IReferenceCounted> p1{obj}; // move semantics
-		UASSERT(p1.get() == obj);
-		UASSERT_REFERENCE_COUNT(obj, 2, );
+		CHECK(p1.get() == obj);
+		CHECK_REFERENCE_COUNT(obj, 2, );
 
 		irr_ptr<IReferenceCounted> p2{p1}; // copy ctor
-		UASSERT(p1.get() == obj);
-		UASSERT(p2.get() == obj);
-		UASSERT_REFERENCE_COUNT(obj, 3, );
+		CHECK(p1.get() == obj);
+		CHECK(p2.get() == obj);
+		CHECK_REFERENCE_COUNT(obj, 3, );
 
 		irr_ptr<IReferenceCounted> p3{std::move(p1)}; // move ctor
-		UASSERT(p1.get() == nullptr);
-		UASSERT(p3.get() == obj);
-		UASSERT_REFERENCE_COUNT(obj, 3, );
+		CHECK(p1.get() == nullptr);
+		CHECK(p3.get() == obj);
+		CHECK_REFERENCE_COUNT(obj, 3, );
 
 		p1 = std::move(p2); // move assignment
-		UASSERT(p1.get() == obj);
-		UASSERT(p2.get() == nullptr);
-		UASSERT_REFERENCE_COUNT(obj, 3, );
+		CHECK(p1.get() == obj);
+		CHECK(p2.get() == nullptr);
+		CHECK_REFERENCE_COUNT(obj, 3, );
 
 		p2 = p3; // copy assignment
-		UASSERT(p2.get() == obj);
-		UASSERT(p3.get() == obj);
-		UASSERT_REFERENCE_COUNT(obj, 4, );
+		CHECK(p2.get() == obj);
+		CHECK(p3.get() == obj);
+		CHECK_REFERENCE_COUNT(obj, 4, );
 
 		p1.release();
-		UASSERT(p1.get() == nullptr);
-		UASSERT_REFERENCE_COUNT(obj, 4, );
+		CHECK(p1.get() == nullptr);
+		CHECK_REFERENCE_COUNT(obj, 4, );
 	}
-	UASSERT_REFERENCE_COUNT(obj, 2, );
+	CHECK_REFERENCE_COUNT(obj, 2, );
 	obj->drop();
-	UTEST(obj->drop(), "Dropping failed: reference count is %d",
+	CHECK_MESSAGE(obj->drop(), "Dropping failed: reference count is ",
 			obj->getReferenceCount());
 }
 
@@ -87,43 +65,43 @@ void TestIrrPtr::testRefCounting()
 	#endif
 #endif
 
-void TestIrrPtr::testSelfAssignment()
+TEST_CASE("IrrPtr: assigning to itself changes nothing")
 {
 	irr_ptr<IReferenceCounted> p1{new IReferenceCounted()};
-	UASSERT(p1);
-	UASSERT_REFERENCE_COUNT(p1, 1, );
+	CHECK(p1);
+	CHECK_REFERENCE_COUNT(p1, 1, );
 	p1 = p1;
-	UASSERT(p1);
-	UASSERT_REFERENCE_COUNT(p1, 1, );
+	CHECK(p1);
+	CHECK_REFERENCE_COUNT(p1, 1, );
 	p1 = std::move(p1);
-	UASSERT(p1);
-	UASSERT_REFERENCE_COUNT(p1, 1, );
+	CHECK(p1);
+	CHECK_REFERENCE_COUNT(p1, 1, );
 }
 
-void TestIrrPtr::testNullHandling()
+TEST_CASE("IrrPtr: null pointers copy, move and assign")
 {
 	// In the case of an error, it will probably crash with SEGV.
-	// Nevertheless, UASSERTs are used to catch possible corner cases.
+	// Nevertheless, CHECKs are used to catch possible corner cases.
 	irr_ptr<IReferenceCounted> p1{new IReferenceCounted()};
-	UASSERT(p1);
+	CHECK(p1);
 	irr_ptr<IReferenceCounted> p2;
-	UASSERT(!p2);
+	CHECK(!p2);
 	irr_ptr<IReferenceCounted> p3{p2};
-	UASSERT(!p2);
-	UASSERT(!p3);
+	CHECK(!p2);
+	CHECK(!p3);
 	irr_ptr<IReferenceCounted> p4{std::move(p2)};
-	UASSERT(!p2);
-	UASSERT(!p4);
+	CHECK(!p2);
+	CHECK(!p4);
 	p2 = p2;
-	UASSERT(!p2);
+	CHECK(!p2);
 	p2 = std::move(p2);
-	UASSERT(!p2);
+	CHECK(!p2);
 	p3 = p2;
-	UASSERT(!p2);
-	UASSERT(!p3);
+	CHECK(!p2);
+	CHECK(!p3);
 	p3 = std::move(p2);
-	UASSERT(!p2);
-	UASSERT(!p3);
+	CHECK(!p2);
+	CHECK(!p3);
 }
 
 #if defined(__clang__) || defined(__GNUC__)

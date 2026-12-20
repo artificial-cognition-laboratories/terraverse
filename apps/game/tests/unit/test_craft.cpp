@@ -2,80 +2,25 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2023 DS
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/build/define/items/inventory.h" // ItemStack
 #include "src/engine/build/define/items/craftdef.h"
 #include "src/engine/build/define/items/itemdef.h"
 
-class TestCraft : public TestBase
+namespace {
+
+std::string getDumpedCraftResult(CraftInput input, IGameDef *gamedef);
+void registerItemWithGroups(const std::string &itemname, const std::vector<std::string> &groups,
+		IGameDef *gamedef);
+
+} // namespace
+
+TEST_CASE("Craft: shapeless recipes match by item, alias and group, with or without hashes")
 {
-public:
-	TestCraft() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestCraft"; }
+	unit::Defs defs;
+	IGameDef *gamedef = &defs;
 
-	void runTests(IGameDef *gamedef);
-
-	static std::string getDumpedCraftResult(CraftInput input, IGameDef *gamedef);
-	static void registerItemWithGroups(const std::string &itemname,
-			const std::vector<std::string> &groups, IGameDef *gamedef);
-
-	void testShapeless(IGameDef *gamedef);
-};
-
-static TestCraft g_test_instance;
-
-void TestCraft::runTests(IGameDef *gamedef)
-{
-	TEST(testShapeless, gamedef);
-}
-
-std::string TestCraft::getDumpedCraftResult(CraftInput input, IGameDef *gamedef)
-{
-	// (input is passed by value, because getCraftResult needs a non-const ref
-	// for decrementing input)
-
-	IWritableCraftDefManager *cdef = (IWritableCraftDefManager *)gamedef->getCraftDefManager();
-
-	CraftOutput output{};
-	std::vector<ItemStack> output_replacements;
-
-	cdef->getCraftResult(input, output, output_replacements, false, gamedef);
-
-	return output.dump();
-}
-
-void TestCraft::registerItemWithGroups(const std::string &itemname,
-		const std::vector<std::string> &groups, IGameDef *gamedef)
-{
-	IWritableItemDefManager *idef = (IWritableItemDefManager *)gamedef->getItemDefManager();
-
-	if (idef->isKnown(itemname)) {
-		// already registered. check that the groups match
-		const ItemDefinition &itemdef = idef->get(itemname);
-
-		SANITY_CHECK(itemdef.groups.size() == groups.size());
-		for (const auto &g : groups) {
-			auto it = itemdef.groups.find(g);
-			SANITY_CHECK(it != itemdef.groups.end());
-			SANITY_CHECK(it->second == 1);
-		}
-
-	} else {
-		// register it
-		ItemDefinition itemdef{};
-
-		itemdef.type = ITEM_CRAFT;
-		itemdef.name = itemname;
-		itemdef.description = itemname;
-		for (const auto &g : groups)
-			itemdef.groups[g] = 1;
-		idef->registerItem(itemdef);
-	}
-}
-
-void TestCraft::testShapeless(IGameDef *gamedef)
-{
 	IWritableItemDefManager *idef = (IWritableItemDefManager *)gamedef->getItemDefManager();
 	IWritableCraftDefManager *cdef = (IWritableCraftDefManager *)gamedef->getCraftDefManager();
 
@@ -158,38 +103,34 @@ void TestCraft::testShapeless(IGameDef *gamedef)
 				CraftReplacements{}
 			), gamedef);
 
-	UASSERTEQ(std::string, getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
+	CHECK(getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
 			{
 				to_item("crafttest:i1"),
 				to_item("crafttest:i1"),
-			}), gamedef),
-			"(item=\"crafttest:i1\", time=0, replacements={\"crafttest:i1\"=>\"crafttest:i2\"})");
+			}), gamedef) == std::string("(item=\"crafttest:i1\", time=0, replacements={\"crafttest:i1\"=>\"crafttest:i2\"})"));
 
 	cdef->initHashes(gamedef);
 
-	UASSERTEQ(std::string, getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
+	CHECK(getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
 			{
 				to_item("crafttest:i1"),
 				to_item("crafttest:i1"),
-			}), gamedef),
-			"(item=\"crafttest:i1\", time=0, replacements={\"crafttest:i1\"=>\"crafttest:i2\"})");
+			}), gamedef) == std::string("(item=\"crafttest:i1\", time=0, replacements={\"crafttest:i1\"=>\"crafttest:i2\"})"));
 
-	UASSERTEQ(std::string, getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
+	CHECK(getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
 			{
 				to_item("crafttest:i1"),
 				to_item(""),
 				to_item("crafttest:i1"),
-			}), gamedef),
-			"(item=\"crafttest:i1\", time=0, replacements={\"crafttest:i1\"=>\"crafttest:i2\"})");
+			}), gamedef) == std::string("(item=\"crafttest:i1\", time=0, replacements={\"crafttest:i1\"=>\"crafttest:i2\"})"));
 
-	UASSERTEQ(std::string, getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 4,
+	CHECK(getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 4,
 			{
 				to_item("crafttest:i1"),
 				to_item("crafttest:i1"),
-			}), gamedef),
-			"(item=\"crafttest:i1\", time=0, replacements={\"crafttest:i1\"=>\"crafttest:i2\"})");
+			}), gamedef) == std::string("(item=\"crafttest:i1\", time=0, replacements={\"crafttest:i1\"=>\"crafttest:i2\"})"));
 
-	UASSERTEQ(std::string, getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
+	CHECK(getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
 			{
 				to_item("crafttest:i2"),
 				to_item("crafttest:i1"),
@@ -203,10 +144,9 @@ void TestCraft::testShapeless(IGameDef *gamedef)
 				to_item("crafttest:i1"),
 				to_item("crafttest:i2"),
 				to_item("crafttest:i1"),
-			}), gamedef),
-			"(item=\"crafttest:i2\", time=0, replacements={})");
+			}), gamedef) == std::string("(item=\"crafttest:i2\", time=0, replacements={})"));
 
-	UASSERTEQ(std::string, getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 4,
+	CHECK(getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 4,
 			{
 				to_item("crafttest:i2"),
 				to_item("crafttest:i1"),
@@ -220,28 +160,25 @@ void TestCraft::testShapeless(IGameDef *gamedef)
 				to_item("crafttest:i1"),
 				to_item("crafttest:i2"),
 				to_item("crafttest:i1"),
-			}), gamedef),
-			"(item=\"crafttest:i2\", time=0, replacements={})");
+			}), gamedef) == std::string("(item=\"crafttest:i2\", time=0, replacements={})"));
 
-	UASSERTEQ(std::string, getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
+	CHECK(getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
 			{
 				to_item("crafttest:i2"),
 				to_item("crafttest:i1"),
 				to_item("crafttest:i2"),
 				to_item("crafttest:g1g2"),
-			}), gamedef),
-			"(item=\"crafttest:i3\", time=0, replacements={})");
+			}), gamedef) == std::string("(item=\"crafttest:i3\", time=0, replacements={})"));
 
-	UASSERTEQ(std::string, getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
+	CHECK(getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
 			{
 				to_item("crafttest:g1g2"),
 				to_item("crafttest:i1"),
 				to_item("crafttest:i2"),
 				to_item("crafttest:i2"),
-			}), gamedef),
-			"(item=\"crafttest:i3\", time=0, replacements={})");
+			}), gamedef) == std::string("(item=\"crafttest:i3\", time=0, replacements={})"));
 
-	UASSERTEQ(std::string, getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
+	CHECK(getDumpedCraftResult(CraftInput(CRAFT_METHOD_NORMAL, 3,
 			{
 				to_item("crafttest:g1g2"),
 				to_item("crafttest:g1g2"),
@@ -259,6 +196,53 @@ void TestCraft::testShapeless(IGameDef *gamedef)
 				to_item("crafttest:g1g2"),
 				to_item("crafttest:g1g2"),
 				to_item("crafttest:g1g2"),
-			}), gamedef),
-			"(item=\"crafttest:i4\", time=0, replacements={})");
+			}), gamedef) == std::string("(item=\"crafttest:i4\", time=0, replacements={})"));
 }
+
+namespace {
+
+std::string getDumpedCraftResult(CraftInput input, IGameDef *gamedef)
+{
+	// (input is passed by value, because getCraftResult needs a non-const ref
+	// for decrementing input)
+
+	IWritableCraftDefManager *cdef = (IWritableCraftDefManager *)gamedef->getCraftDefManager();
+
+	CraftOutput output{};
+	std::vector<ItemStack> output_replacements;
+
+	cdef->getCraftResult(input, output, output_replacements, false, gamedef);
+
+	return output.dump();
+}
+
+void registerItemWithGroups(const std::string &itemname,
+		const std::vector<std::string> &groups, IGameDef *gamedef)
+{
+	IWritableItemDefManager *idef = (IWritableItemDefManager *)gamedef->getItemDefManager();
+
+	if (idef->isKnown(itemname)) {
+		// already registered. check that the groups match
+		const ItemDefinition &itemdef = idef->get(itemname);
+
+		REQUIRE(itemdef.groups.size() == groups.size());
+		for (const auto &g : groups) {
+			auto it = itemdef.groups.find(g);
+			REQUIRE(it != itemdef.groups.end());
+			REQUIRE(it->second == 1);
+		}
+
+	} else {
+		// register it
+		ItemDefinition itemdef{};
+
+		itemdef.type = ITEM_CRAFT;
+		itemdef.name = itemname;
+		itemdef.description = itemname;
+		for (const auto &g : groups)
+			itemdef.groups[g] = 1;
+		idef->registerItem(itemdef);
+	}
+}
+
+} // namespace

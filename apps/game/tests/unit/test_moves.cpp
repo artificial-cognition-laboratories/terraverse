@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 #include "src/client/world/player/motion.h"
 
 #include "src/engine/platform/system/filesys.h"
@@ -25,54 +25,7 @@
 	moves.json says should happen does, with the keys it lists. A scene whose
 	keys stop producing its move fails here, not in front of someone reading it.
 */
-class TestMoves : public TestBase {
-public:
-	TestMoves() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestMoves"; }
-	void runTests(IGameDef *gamedef);
-	void testEveryMove();
-	void testBonesStayOut();
-	void testEveryVehicle();
-	void testEndless();
-	void testDrivenDrawnSmoothly();
-	void testIceMeltsInwards();
-	void testFineWater();
-	void testPourColour();
-	void testPlume();
-	void testFinePowder();
-	void testSteps();
-	void testWallsStayDry();
-	void testBoiling();
-	void testLook();
-	void testBurner();
-	void testRiverPatch();
-	void testNoThrustInAir();
-};
-
-static TestMoves g_test_instance;
-
-void TestMoves::runTests(IGameDef *gamedef)
-{
-	TEST(testEveryMove);
-	TEST(testBonesStayOut);
-	TEST(testEveryVehicle);
-	TEST(testEndless);
-	TEST(testDrivenDrawnSmoothly);
-	TEST(testIceMeltsInwards);
-	TEST(testFineWater);
-	TEST(testPourColour);
-	TEST(testPlume);
-	TEST(testFinePowder);
-	TEST(testSteps);
-	TEST(testWallsStayDry);
-	TEST(testBoiling);
-	TEST(testLook);
-	TEST(testBurner);
-	TEST(testRiverPatch);
-	TEST(testNoThrustInAir);
-}
-
-void TestMoves::testEveryMove()
+TEST_CASE("Moves: every move plays as the wiki says")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	const std::unique_ptr<figure::Library> motion = loadMotion();
@@ -105,11 +58,11 @@ void TestMoves::testEveryMove()
 				<< " pace " << course.actor().pace() << " | did: " << all << (missing.empty() ? "" : " | missing:" + missing) << std::endl;
 		bad += !missing.empty();
 	}
-	UASSERTEQ(int, bad, 0);
+	CHECK((int)(bad) == (int)(0));
 }
 
 // What a body's drawn doing against what's there: how deep any bone goes into anything solid, and when.
-void TestMoves::testBonesStayOut()
+TEST_CASE("Moves: bones stay out of the ground")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	const std::unique_ptr<figure::Library> motion = loadMotion();
@@ -188,31 +141,31 @@ void TestMoves::testBonesStayOut()
 		const std::string id = move["id"].asString();
 		if (id == "kong" || id == "speed" || id == "side" || id == "onto" || id == "mantle" || id == "hang" || id == "shimmy")
 			continue;
-		UASSERT(fallen_frames * 20 <= footed_frames); // on its feet, it's up: hardly ever down
+		CHECK(fallen_frames * 20 <= footed_frames); // on its feet, it's up: hardly ever down
 		// (its parts are slimmer than drawn: a little always shows). A wall run lands beside its
 		// wall, and standing there the wall-side upper arm, between the wall and its own chest,
 		// dips 0.23 in for a few frames: held to that till the pose keeps it out
 		// (.agents/jobs/moves-wallrun-arm-in-wall.md)
 		static const std::map<std::string, float> SUNK_MOST{ { "wallrun", 0.25f }, { "roll", 0.25f } }; // TEMP 2026-12-02: roll sinks 0.21 from the motion WIP (.agents/TODO.md)
 		const auto sunk_most = SUNK_MOST.find(id);
-		UASSERT(deepest < (sunk_most == SUNK_MOST.end() ? 0.2f : sunk_most->second));
-		UASSERT(apart < 2.5f);    // it's stayed in one piece
-		UASSERT(in_itself < 0.02f); // and out of itself
-		UASSERT(rush < 16 && pop < 18); // and nothing of it jumped: no step goes faster than a body can
-		UASSERT(!was_down || tallest_after_down > 1.2f); // and got up
+		CHECK(deepest < (sunk_most == SUNK_MOST.end() ? 0.2f : sunk_most->second));
+		CHECK(apart < 2.5f);    // it's stayed in one piece
+		CHECK(in_itself < 0.02f); // and out of itself
+		CHECK((rush < 16 && pop < 18)); // and nothing of it jumped: no step goes faster than a body can
+		CHECK((!was_down || tallest_after_down > 1.2f)); // and got up
 		// Going steadily, its head no shakier than a person's, give or take. At a sprint, less closely: its legs are
 		// short for its height, so the run that's recorded is played quicker and further than anyone ran it, and
 		// it comes down from each stride sooner than it would (sprint 105: about 1.8 of a person's, and it looks right)
 		if (id == "walk")
-			UASSERT(course.actor().headShake().most < 1.5f);
+			CHECK(course.actor().headShake().most < 1.5f);
 		if (id == "run")
-			UASSERT(course.actor().headShake().most < 2.2f);
+			CHECK(course.actor().headShake().most < 2.2f);
 	}
 }
 
 // Each endless move goes on: a minute in, it's still making way and has done its thing again and again,
 // and never been found stuck. Where it's drawn stays in what's drawn, however far it's gone.
-void TestMoves::testEndless()
+TEST_CASE("Moves: endless scenes")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	const std::unique_ptr<figure::Library> motion = loadMotion();
@@ -253,13 +206,13 @@ void TestMoves::testEndless()
 				<< ", drawn within " << furthest << ", jolt " << jolt << (restarted ? " RESTARTED" : "") << " | " << all << (missing.empty() ? "" : " | missing:" + missing) << std::endl;
 		bad += !ok;
 	}
-	UASSERTEQ(int, bad, 0);
+	CHECK((int)(bad) == (int)(0));
 }
 
 // Each Vehicles scene: the car got as fast, as far and as high as it says, and its bodies are all drawn.
 // Frames don't land on the 60 Hz steps. What's drawn keeps pace between them: a frame with
 // no step in it can't hold the car still while the camera goes on, then jump it two.
-void TestMoves::testDrivenDrawnSmoothly()
+TEST_CASE("Moves: a driven vehicle is drawn smoothly")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	const std::unique_ptr<figure::Library> motion = loadMotion();
@@ -289,21 +242,21 @@ void TestMoves::testDrivenDrawnSmoothly()
 			stepped = s;
 		}
 		std::cout << "pull: slowest frame drawn " << worst_drawn << " of its pace (raw steps " << worst_stepped << "), most the physics went back " << back << std::endl;
-		UASSERT(worst_drawn > 0.4f);
-		UASSERT(back > -0.001f);
+		CHECK(worst_drawn > 0.4f);
+		CHECK(back > -0.001f);
 	}
 }
 
-// A block of ice over a burner goes from the outside in: its water runs out as it's made, what's
-// left stands on the floor and is the matter's solid to within a cut, and no water's lost.
+namespace {
+
 // A heap round a hole in a ledge: what's at its edge runs in, and doesn't stand there as a wall.
-static void testGapRunsIn(const std::vector<sandbox::StageBlock> &blocks)
+void testGapRunsIn(const std::vector<sandbox::StageBlock> &blocks)
 {
 	int stone = -1;
 	for (size_t i = 0; i < blocks.size(); i++)
 		if (blocks[i].spec.node == "core:stone")
 			stone = (int)i;
-	UASSERT(stone >= 0);
+	CHECK(stone >= 0);
 	std::vector<sandbox::Stage::Cell> cells(27);
 	const auto at = [](int x, int y, int z) { return ((size_t)y * 3 + z) * 3 + x; };
 	for (int z = 0; z < 3; z++)
@@ -331,10 +284,14 @@ static void testGapRunsIn(const std::vector<sandbox::StageBlock> &blocks)
 		if (col.base == 32 && (((col.x == 15 || col.x == 32) && col.z >= 16 && col.z < 32) || ((col.z == 15 || col.z == 32) && col.x >= 16 && col.x < 32)))
 			edge = std::max(edge, (int)(col.top - col.base));
 	std::cout << "gap: tallest next to the hole " << edge << " sixteenths" << std::endl;
-	UASSERT(edge <= 4);
+	CHECK(edge <= 4);
 }
 
-void TestMoves::testIceMeltsInwards()
+} // namespace
+
+// A block of ice over a burner goes from the outside in: its water runs out as it's made, what's
+// left stands on the floor and is the matter's solid to within a cut, and no water's lost.
+TEST_CASE("Moves: ice melts inwards")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -389,17 +346,17 @@ void TestMoves::testIceMeltsInwards()
 		}
 	}
 	std::cout << "ice: gone after " << steps * 0.1 << " s in " << sizes << " cuts, biggest " << worst_jump << "/4096, water " << water << " -> " << stage.moles("water") << ", most water shown at once " << worst_water << std::endl;
-	UASSERT(steps < 6000);
-	UASSERT(sizes >= 20);
-	UASSERT(worst_jump < 500);
-	UASSERT(worst_water < 0.15f);
-	UASSERT(seated && inward);
-	UASSERT(std::fabs(stage.moles("water") - water) < water * 0.02);
+	CHECK(steps < 6000);
+	CHECK(sizes >= 20);
+	CHECK(worst_jump < 500);
+	CHECK(worst_water < 0.15f);
+	CHECK((seated && inward));
+	CHECK(std::fabs(stage.moles("water") - water) < water * 0.02);
 	// and never in pieces
 	shape::Shape left = shape::melted(nullptr, 300, 0b111111, true);
-	UASSERT(left.count() <= 300 && left.count() > 150);
+	CHECK((left.count() <= 300 && left.count() > 150));
 	shape::Shape again = shape::melted(&left, 100, 0b111111, true);
-	UASSERT(again.count() <= 100 && !again.empty());
+	CHECK((again.count() <= 100 && !again.empty()));
 	std::vector<v3s16> todo;
 	shape::Shape seen = again;
 	int reached = 0;
@@ -421,7 +378,7 @@ void TestMoves::testIceMeltsInwards()
 				todo.push_back(c + d);
 			}
 	}
-	UASSERTEQ(int, reached, (int)again.count());
+	CHECK((int)(reached) == (int)((int)again.count()));
 	// a crucible's charge is drawn in its walls: no heap of it reaches past them
 	sandbox::Stage pot({ table, blocks, 3, 2, 3, 293, 101325, 9.81, { { "nitrogen", 0.79 }, { "oxygen", 0.21 } } });
 	Json::Value charge;
@@ -437,11 +394,11 @@ void TestMoves::testIceMeltsInwards()
 		powder.sync(3, 2, 3, pot.view(), blocks);
 		powder.step(0.1, 1);
 	}
-	UASSERT(powder.columns().empty());
+	CHECK(powder.columns().empty());
 	testGapRunsIn(blocks);
 }
 
-void TestMoves::testEveryVehicle()
+TEST_CASE("Moves: every vehicle scene")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	const std::unique_ptr<figure::Library> motion = loadMotion();
@@ -500,12 +457,12 @@ void TestMoves::testEveryVehicle()
 				<< last.X << "," << last.Y << "," << last.Z << " pace " << last_pace << ", highest " << highest << ", least upright " << lowest_up << ", ground " << course.groundRange()[0] << ".." << course.groundRange()[1] << std::endl;
 		bad += !ok;
 	}
-	UASSERTEQ(int, bad, 0);
+	CHECK((int)(bad) == (int)(0));
 }
 
 // A column let go: its sixteenth-wide tops aren't whole blocks or even whole levels while it runs (real waves, on
 // the sixteenth), and when it's settled the picture holds what the world's matter has.
-void TestMoves::testFineWater()
+TEST_CASE("Moves: fine water")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -541,12 +498,12 @@ void TestMoves::testFineWater()
 		}
 	}
 	std::cout << "fine water: most different tops " << most_kinds << ", holds " << fine.volume() << " of " << fine.target() << std::endl;
-	UASSERT(most_kinds >= 8);
-	UASSERT(std::fabs(fine.volume() - fine.target()) < 1.0f);
+	CHECK(most_kinds >= 8);
+	CHECK(std::fabs(fine.volume() - fine.target()) < 1.0f);
 }
 
 // Copper running ahead of the matter is copper, and nothing of it hangs solid in the air on its way down.
-void TestMoves::testPourColour()
+TEST_CASE("Moves: a pour's colour")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -583,13 +540,13 @@ void TestMoves::testPourColour()
 			}
 	}
 	std::cout << "copper pour: " << wet << " wet columns seen, blue " << blue << ", solid in the air " << hanging << std::endl;
-	UASSERT(wet > 0);
-	UASSERTEQ(int, blue, 0);
-	UASSERTEQ(int, hanging, 0);
+	CHECK(wet > 0);
+	CHECK((int)(blue) == (int)(0));
+	CHECK((int)(hanging) == (int)(0));
 }
 
 // Gas shows where the matter has it and only there, in its own colour; a flame only where something burns.
-void TestMoves::testPlume()
+TEST_CASE("Moves: a plume")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -602,7 +559,7 @@ void TestMoves::testPlume()
 	shell::Plume plume;
 	plume.sync(3, 3, 3, cells, blocks, colours, water);
 	plume.step(0.5f);
-	UASSERT(plume.puffs().empty());
+	CHECK(plume.puffs().empty());
 	cells[13].vapour = 0; // steam in the middle: white, not water's blue
 	cells[13].haze = 1;
 	cells[13].temperature = 500;
@@ -616,13 +573,13 @@ void TestMoves::testPlume()
 	for (const shell::Plume::Puff &p : plume.puffs()) {
 		if (p.flame()) {
 			flames++;
-			UASSERT(p.colour().getBlue() > p.colour().getRed());
+			CHECK(p.colour().getBlue() > p.colour().getRed());
 		} else {
 			gas++;
-			UASSERT(p.colour().getBlue() > 200 && p.colour().getRed() > 200);
+			CHECK((p.colour().getBlue() > 200 && p.colour().getRed() > 200));
 		}
 	}
-	UASSERT(gas > 0 && flames > 0);
+	CHECK((gas > 0 && flames > 0));
 	cells[13].vapour = -1;
 	cells[13].haze = 0;
 	cells[4].flame = 0;
@@ -630,11 +587,11 @@ void TestMoves::testPlume()
 	plume.sync(3, 3, 3, cells, blocks, colours, water);
 	for (int i = 0; i < 60 * 8; i++)
 		plume.step(1 / 60.f);
-	UASSERT(plume.puffs().empty());
+	CHECK(plume.puffs().empty());
 }
 
 // A heap is a slope of many heights, on the ground, holding about what the matter has, and what's falling isn't in it.
-void TestMoves::testFinePowder()
+TEST_CASE("Moves: fine powder")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -660,8 +617,8 @@ void TestMoves::testFinePowder()
 	std::map<std::pair<int, int>, int> at;
 	float held = 0, has = 0;
 	for (const shell::FinePowder::Column &c : fine.columns()) {
-		UASSERTEQ(int, c.base, 16);
-		UASSERT(c.top > c.base);
+		CHECK((int)(c.base) == (int)(16));
+		CHECK(c.top > c.base);
 		tops.insert(c.top);
 		at[{ c.x, c.z }] = c.top;
 		held += (c.top - c.base) / 4096.f;
@@ -682,15 +639,15 @@ void TestMoves::testFinePowder()
 			across = std::max(across, std::abs(dx));
 	}
 	std::cout << "salt heap: steepest step " << cliff << ", reaches " << along << " along, " << across << " on the diagonal (" << across * 1.41f << ")" << std::endl;
-	UASSERT(tops.size() >= 8);
-	UASSERT(most_falling >= 1);
-	UASSERT(std::fabs(held - has) < has * 0.1f);
-	UASSERT(cliff <= 3);
-	UASSERT(across * 1.41f > along * 0.7f && across * 1.41f < along * 1.3f);
+	CHECK(tops.size() >= 8);
+	CHECK(most_falling >= 1);
+	CHECK(std::fabs(held - has) < has * 0.1f);
+	CHECK(cliff <= 3);
+	CHECK((across * 1.41f > along * 0.7f && across * 1.41f < along * 1.3f));
 }
 
 // Water down a flight of steps at speed stays water: no column stands far over what's beside it.
-void TestMoves::testSteps()
+TEST_CASE("Moves: steps")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -730,13 +687,13 @@ void TestMoves::testSteps()
 			}
 	}
 	std::cout << "steps: roughest neighbours " << roughest << " sixteenths, holds " << fine.volume() << " of " << fine.target() << ", spills " << spills << ", lip wet " << lip_wet << " of " << lip_seen << std::endl;
-	UASSERT(roughest <= 8);
-	UASSERT(spills > 0);
-	UASSERT(lip_wet > lip_seen / 2);
+	CHECK(roughest <= 8);
+	CHECK(spills > 0);
+	CHECK(lip_wet > lip_seen / 2);
 }
 
 // A full basin let go may surge onto its walls, as the matter says, but once that's over nothing's left on them.
-void TestMoves::testWallsStayDry()
+TEST_CASE("Moves: walls stay dry")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -771,12 +728,12 @@ void TestMoves::testWallsStayDry()
 			on_walls += fine.floorAt(c) >= 64 && fine.shown(c) != shell::FineWater::NONE;
 	}
 	std::cout << "walls: wet " << on_walls << ", spills from them " << spills << std::endl;
-	UASSERTEQ(int, on_walls, 0);
-	UASSERTEQ(int, spills, 0);
+	CHECK((int)(on_walls) == (int)(0));
+	CHECK((int)(spills) == (int)(0));
 }
 
 // Cold water has no bubbles; near boiling a few die on the way up; boiling, they break the surface and ripple it.
-void TestMoves::testBoiling()
+TEST_CASE("Moves: boiling")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -809,14 +766,14 @@ void TestMoves::testBoiling()
 	const auto cold = run(0), near = run(0.5), boiling = run(1);
 	std::cout << "boiling (bursts, bubbles, rippled): cold " << cold[0] << "," << cold[1] << "," << cold[2] << " near " << near[0] << "," << near[1] << "," << near[2]
 			<< " boiling " << boiling[0] << "," << boiling[1] << "," << boiling[2] << std::endl;
-	UASSERTEQ(int, cold[1], 0);
-	UASSERTEQ(int, cold[2], 0);
-	UASSERT(near[1] > 0 && near[0] < boiling[0] / 3);
-	UASSERT(boiling[0] > 50 && boiling[2] > 100);
+	CHECK((int)(cold[1]) == (int)(0));
+	CHECK((int)(cold[2]) == (int)(0));
+	CHECK((near[1] > 0 && near[0] < boiling[0] / 3));
+	CHECK((boiling[0] > 50 && boiling[2] > 100));
 }
 
 // A burner warms water over time, then it holds at boiling and boils away at the rate the heat allows.
-void TestMoves::testBurner()
+TEST_CASE("Moves: a burner")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -839,37 +796,37 @@ void TestMoves::testBurner()
 	const double hundred = hot(), left = stage.moles("water");
 	std::cout << "burner: 10 s " << ten << " K, 100 s " << hundred << " K, water left " << left / start << std::endl;
 	// 6 MW into 4.2 MJ/K: about 1.4 K a second, by the block's heat capacity
-	UASSERT(ten > 295 && ten < 330);
-	UASSERT(hundred > 365 && hundred < 380);
-	UASSERT(left > start * 0.85);
+	CHECK((ten > 295 && ten < 330));
+	CHECK((hundred > 365 && hundred < 380));
+	CHECK(left > start * 0.85);
 	// nothing but air: it has nothing to heat
 	sandbox::Stage empty(sandbox::Stage::Opts{ table, blocks, 1, 1, 1, 293, 101325, 9.81, { { "nitrogen", 0.79 }, { "oxygen", 0.21 } } });
 	empty.burner({ 0, 0, 0 }, 6e6);
 	empty.step(30);
-	UASSERT(empty.view()[0].temperature < 400);
+	CHECK(empty.view()[0].temperature < 400);
 }
 
 // A black body: nothing below Draper's point, then red, orange, and towards white; ripples are on steps of light.
-void TestMoves::testLook()
+TEST_CASE("Moves: how liquid looks")
 {
 	using namespace liquids::look;
-	UASSERT(glow(700).share == 0);
+	CHECK(glow(700).share == 0);
 	const Glow red = glow(900), orange = glow(1500), white = glow(5000);
 	std::cout << "glow 900 K " << red.r << "," << red.g << "," << red.b << " x" << red.share << "; 1500 K " << orange.r << "," << orange.g << "," << orange.b << " x" << orange.share << std::endl;
-	UASSERT(red.r > 0.9f && red.g < 0.5f && red.share > 0 && red.share < 0.3f);
-	UASSERT(orange.g > red.g && orange.b < orange.g && orange.share > 0.8f);
-	UASSERT(white.b > 0.9f && white.g > 0.9f);
+	CHECK((red.r > 0.9f && red.g < 0.5f && red.share > 0 && red.share < 0.3f));
+	CHECK((orange.g > red.g && orange.b < orange.g && orange.share > 0.8f));
+	CHECK((white.b > 0.9f && white.g > 0.9f));
 	const Surface flat = surface(1, { 1, 1, 1, 1 }, 1 / 16.f, {}, 1);
-	UASSERT(flat.light == 1 && flat.foam == 0);
+	CHECK((flat.light == 1 && flat.foam == 0));
 	const Surface sloped = surface(1, { 0.99f, 1.01f, 1, 1 }, 1 / 16.f, {}, 1);
-	UASSERT(sloped.light != 1);
+	CHECK(sloped.light != 1);
 	const Surface ledge = surface(1, { 0, 1, 1, 1 }, 1 / 16.f, {}, 1);
-	UASSERT(ledge.light == 1);
+	CHECK(ledge.light == 1);
 }
 
 // The Worlds time-lapse says what its pages say: rounds of a real river, sediment gathering, heavy grains
 // laid, and its bed worn below where it began.
-void TestMoves::testRiverPatch()
+TEST_CASE("Moves: a river patch")
 {
 	const std::string game = porting::path_share + DIR_DELIM "games" DIR_DELIM "terraverse" DIR_DELIM;
 	std::ifstream in(game + "palette.json");
@@ -879,14 +836,14 @@ void TestMoves::testRiverPatch()
 	const int last = relief.rounds() - 1;
 	std::cout << "river: " << relief.rounds() << " stages, sediment " << relief.totalSediment(0) << " to " << relief.totalSediment(last)
 			<< ", lowest on it " << relief.lowestOnRiver(0) << " to " << relief.lowestOnRiver(last) << ", richest gravel " << relief.richest() << "%" << std::endl;
-	UASSERTEQ(int, relief.rounds(), 13);
-	UASSERT(relief.totalSediment(0) == 0 && relief.totalSediment(last) > 0);
-	UASSERT(relief.richest() > 0);
+	CHECK((int)(relief.rounds()) == (int)(13));
+	CHECK((relief.totalSediment(0) == 0 && relief.totalSediment(last) > 0));
+	CHECK(relief.richest() > 0);
 }
 
 // Off the ground it can turn, but where it's going is the jump's: no key, Shift (a run) or not, pushes it on,
 // back or aside till it lands.
-void TestMoves::testNoThrustInAir()
+TEST_CASE("Moves: no thrust in air")
 {
 	const std::unique_ptr<figure::Library> motion = loadMotion();
 	const movement::Actor::Boxes floor = [](v3s16 p, std::vector<aabb3f> &out) {
@@ -917,6 +874,6 @@ void TestMoves::testNoThrustInAir()
 			}
 			std::cout << (const char *[]){ "stand", "jog", "run" }[from] << ", " << c.name << ": left at " << left.X << "," << left.Z
 				<< ", in the air later " << late.X << "," << late.Z << std::endl;
-			UASSERT(late.getDistanceFrom(left) < 0.3f);
+			CHECK(late.getDistanceFrom(left) < 0.3f);
 		}
 }

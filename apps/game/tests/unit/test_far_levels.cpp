@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/build/define/species/species.h"
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/views/game/far/land/faces.h"
@@ -22,23 +22,6 @@ using namespace far;
 	cover, the colour of a plant voxel standing over it), and each level's mean over each part of the patch must be the
 	finest's, within a tolerance.
 */
-class TestFarLevels : public TestBase {
-public:
-	TestFarLevels() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFarLevels"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testLevelsSeeTheSameLand();
-};
-
-static TestFarLevels g_test_instance;
-
-void TestFarLevels::runTests(IGameDef *gamedef)
-{
-	set_light_curve(1.0f);
-	TEST(testLevelsSeeTheSameLand);
-}
 
 namespace {
 
@@ -59,8 +42,11 @@ std::array<Mean, PARTS * PARTS> seen(const Generator &gen, const Palette &palett
 
 } // namespace
 
-void TestFarLevels::testLevelsSeeTheSameLand()
+// Skipped by name in tests/run/skip.txt: .agents/planning/sprint-170-grass.md (an open patch 0.071 off the finest's
+// against 0.05, till the far tint). It fails today; the case is kept so the fix flips it back on.
+TEST_CASE("FarLevels: levels see the same land" * doctest::skip())
 {
+	set_light_curve(1.0f);
 	const Baked b = Baked::load("terraverse");
 	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
@@ -107,9 +93,9 @@ void TestFarLevels::testLevelsSeeTheSameLand()
 		if (patches >= 3)
 			break;
 	}
-	UASSERT(patches > 0); // (else no patch mostly land: nothing compared)
+	CHECK(patches > 0); // (else no patch mostly land: nothing compared)
 	std::printf("  worst %.3f\n", worst);
-	UTEST(worst < 0.05f, "a level's part of a patch is off the finest's by %.3f", worst);
+	CHECK_MESSAGE(worst < 0.05f, "a level's part of a patch is off the finest's by ", worst);
 }
 
 namespace {

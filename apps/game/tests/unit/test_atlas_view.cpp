@@ -1,11 +1,12 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/views/game/sky/atlas_view.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/util/math/numeric.h"
+#include <iostream>
 #include <map>
 #include <set>
 
@@ -14,22 +15,6 @@
 	puts its nodes where the eye's grid has them: the eye's own blocks
 	where they are, a block over a seam a step from the node it borders.
 */
-class TestAtlasView : public TestBase {
-public:
-	TestAtlasView() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestAtlasView"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testOwnBlocksStay();
-	void testOverASeam();
-	void testTurnedGridIsTurned();
-	void testEveryBlockLandsWhereItIs();
-	void testAnotherBodyIsntDrawn();
-};
-
-static TestAtlasView g_test_instance;
-
 namespace {
 
 const terragen::Atlas::Params PLANET = terragen::Atlas::standard(8192 / (2 * M_PI));
@@ -54,17 +39,8 @@ v3f drawn(const planet::Atlas &atlas, AtlasView &view, v3s16 node, v3f eye)
 
 } // namespace
 
-void TestAtlasView::runTests(IGameDef *gamedef)
-{
-	TEST(testOwnBlocksStay);
-	TEST(testOverASeam);
-	TEST(testTurnedGridIsTurned);
-	TEST(testEveryBlockLandsWhereItIs);
-	TEST(testAnotherBodyIsntDrawn);
-}
-
 // The eye's own grid round it is drawn as stored.
-void TestAtlasView::testOwnBlocksStay()
+TEST_CASE("AtlasView: the eye's own blocks stay where they are")
 {
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	AtlasView view(atlas);
@@ -75,14 +51,14 @@ void TestAtlasView::testOwnBlocksStay()
 		if (!atlas.cell({ node.X, node.Y, node.Z }))
 			continue;
 		const v3f at = drawn(atlas, view, node, eye), want = intToFloat(node, 1) - eye;
-		UTEST(at.getDistanceFrom(want) < 0.05f, "own node drawn %.3f off", at.getDistanceFrom(want));
+		CHECK_MESSAGE(at.getDistanceFrom(want) < 0.05f, "own node drawn ", at.getDistanceFrom(want), " off");
 	}
 }
 
 // Over a seam (a few regions' edges, at the surface and near the core): the
 // node a step across is drawn a step from the node it borders, within its
 // half diagonal.
-void TestAtlasView::testOverASeam()
+TEST_CASE("AtlasView: a block over a seam is drawn a step from the node it borders")
 {
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	AtlasView view(atlas);
@@ -121,16 +97,16 @@ void TestAtlasView::testOverASeam()
 				// cut's edge can be a little further than the face (Atlas::through)
 				const bool cut = atlas.body(planet::Atlas::HOME).retained(*atlas.cell({ n.X, n.Y, n.Z })) < 1 ||
 						atlas.body(planet::Atlas::HOME).retained(*atlas.cell(s->node)) < 1;
-				UTEST(at.getDistanceFrom(want) < (cut ? 1.6f : 1.0f), "over a seam drawn %.3f from the face",
-						at.getDistanceFrom(want));
+				CHECK_MESSAGE(at.getDistanceFrom(want) < (cut ? 1.6f : 1.0f), "over a seam drawn ", at.getDistanceFrom(want),
+						" from the face");
 			}
-	UTEST(crossed > 20, "only %d crossings", crossed);
+	CHECK_MESSAGE(crossed > 20, "only ", crossed, " crossings");
 }
 
 // A cap's grid meets a segment's turned (by the segment's longitude): seen
 // from the segment, one step along the cap's x is drawn turned, exactly as
 // the atlas's view of it (a transposed matrix would turn it the other way).
-void TestAtlasView::testTurnedGridIsTurned()
+TEST_CASE("AtlasView: a cap's grid meets a segment's turned")
 {
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	AtlasView view(atlas);
@@ -140,20 +116,20 @@ void TestAtlasView::testTurnedGridIsTurned()
 	planet::Atlas::Node n = atlas.node(planet::Atlas::Cell(planet::Atlas::HOME, geometry.locate({ R * std::cos(lon), 0, R * std::sin(lon) })));
 	while (!atlas.step(n, 2, 1))
 		n.z++;
-	UASSERT(atlas.cell(n).has_value() && atlas.cell(n)->region == terragen::Atlas::Region::Segment);
+	CHECK((atlas.cell(n).has_value() && atlas.cell(n)->region == terragen::Atlas::Region::Segment));
 	const auto s = atlas.step(n, 2, 1);
-	UASSERT(s.has_value());
+	CHECK(s.has_value());
 	const v3s16 a(s->node.x, s->node.y, s->node.z), b(a.X + 1, a.Y, a.Z);
-	UASSERT(atlas.cell({ b.X, b.Y, b.Z }).has_value());
+	CHECK(atlas.cell({ b.X, b.Y, b.Z }).has_value());
 	const v3f eye(n.x, n.y, n.z);
 	const v3f step = drawn(atlas, view, b, eye) - drawn(atlas, view, a, eye);
 
 	const auto eyeFrame = *atlas.frame(n, { eye.X, eye.Y, eye.Z });
 	const auto m = planet::Atlas::view(eyeFrame, *atlas.frame(s->node, { (double)a.X, (double)a.Y, (double)a.Z }));
 	const v3f want((f32)m.a[0], (f32)m.a[3], (f32)m.a[6]); // the map's first column
-	UTEST(step.getDistanceFrom(want) < 0.01f, "the cap's x drawn (%.3f, %.3f, %.3f), wanted (%.3f, %.3f, %.3f)",
-			step.X, step.Y, step.Z, want.X, want.Y, want.Z);
-	UTEST(std::abs(step.X - 1) > 0.2f, "the cap's grid isn't turned (%.3f)", step.X);
+	CHECK_MESSAGE(step.getDistanceFrom(want) < 0.01f, "the cap's x drawn (", step.X, ", ", step.Y, ", ", step.Z, "), wanted (",
+			want.X, ", ", want.Y, ", ", want.Z, ")");
+	CHECK_MESSAGE(std::abs(step.X - 1) > 0.2f, "the cap's grid isn't turned (", step.X, ")");
 }
 
 /*
@@ -164,7 +140,7 @@ void TestAtlasView::testTurnedGridIsTurned()
 	the eye's axes. Checked against the planet's geometry directly, not
 	the view's own map; and no two cells drawn in one place.
 */
-void TestAtlasView::testEveryBlockLandsWhereItIs()
+TEST_CASE("AtlasView: every block lands where it truly is")
 {
 	using V = terragen::Atlas::Vec;
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
@@ -218,7 +194,7 @@ void TestAtlasView::testEveryBlockLandsWhereItIs()
 				const f32 det = a[0] * (a[5] * a[10] - a[6] * a[9]) - a[4] * (a[1] * a[10] - a[2] * a[9]) +
 						a[8] * (a[1] * a[6] - a[2] * a[5]);
 				if (det <= 0 && mirrored++ < 5)
-					rawstream << e.name << ": block (" << block.X << "," << block.Y << "," << block.Z
+					std::cerr << e.name << ": block (" << block.X << "," << block.Y << "," << block.Z
 						<< ") mirrored, det " << det << std::endl;
 			}
 			for (s16 z = 0; z < MAP_BLOCKSIZE; z++)
@@ -228,7 +204,7 @@ void TestAtlasView::testEveryBlockLandsWhereItIs()
 						const auto c = atlas.cell({ node.X, node.Y, node.Z });
 						if (!c)
 							continue;
-						UTEST(m != nullptr, "%s: block (%d,%d,%d) of cells has no transform", e.name, block.X, block.Y, block.Z);
+						CHECK_MESSAGE(m != nullptr, e.name, ": block (", block.X, ",", block.Y, ",", block.Z, ") of cells has no transform");
 						if (!m)
 							break;
 						v3f out;
@@ -242,7 +218,7 @@ void TestAtlasView::testEveryBlockLandsWhereItIs()
 						checked++;
 						if (off > 0.25) {
 							if (bad++ < 5)
-								rawstream << e.name << ": cell at node (" << node.X << "," << node.Y << "," << node.Z
+								std::cerr << e.name << ": cell at node (" << node.X << "," << node.Y << "," << node.Z
 									<< ") region " << (int)c->region << " " << c->index << " drawn " << off << " off" << std::endl;
 						}
 						worst = std::max(worst, off);
@@ -253,23 +229,23 @@ void TestAtlasView::testEveryBlockLandsWhereItIs()
 								(int)std::lround(drawn.Z * 2) };
 							const auto [it, fresh] = taken.emplace(k, planet::Atlas::Node{ node.X, node.Y, node.Z });
 							if (!fresh && overlaps++ < 5)
-								rawstream << e.name << ": nodes (" << node.X << "," << node.Y << "," << node.Z << ") and ("
+								std::cerr << e.name << ": nodes (" << node.X << "," << node.Y << "," << node.Z << ") and ("
 									<< it->second.x << "," << it->second.y << "," << it->second.z << ") drawn in one place" << std::endl;
 						}
 					}
 		}
-		rawstream << e.name << ": " << blocks.size() << " blocks, " << checked << " cells, worst " << worst
+		std::cerr << e.name << ": " << blocks.size() << " blocks, " << checked << " cells, worst " << worst
 			<< ", overlaps " << overlaps << std::endl;
-		UTEST(bad == 0, "%s: %d of %d cells drawn away from where they are (worst %.3f)", e.name, bad, checked, worst);
-		UTEST(overlaps == 0, "%s: %d cells drawn on another", e.name, overlaps);
-		UTEST(mirrored == 0, "%s: %d blocks drawn mirrored (inside out)", e.name, mirrored);
+		CHECK_MESSAGE(bad == 0, e.name, ": ", bad, " of ", checked, " cells drawn away from where they are (worst ", worst, ")");
+		CHECK_MESSAGE(overlaps == 0, e.name, ": ", overlaps, " cells drawn on another");
+		CHECK_MESSAGE(mirrored == 0, e.name, ": ", mirrored, " blocks drawn mirrored (inside out)");
 		worst_eye++;
 	}
 }
 
 // Another body's tile in the next slot: its blocks are nowhere in the
 // eye's space, not drawn; the eye's own body's are.
-void TestAtlasView::testAnotherBodyIsntDrawn()
+TEST_CASE("AtlasView: another body's blocks are not drawn")
 {
 	planet::Atlas atlas({ PLANET, PLANET });
 	// a place a little north of the equator, mid segment 0: the same tile of each body, side by side
@@ -283,10 +259,10 @@ void TestAtlasView::testAnotherBodyIsntDrawn()
 	AtlasView view(atlas);
 	const v3f eye(n.x * BS, n.y * BS, n.z * BS);
 	view.update(eye, eye, v3s16(0, 0, 0));
-	UASSERT(view.eye() && view.eye()->body == planet::Atlas::HOME);
+	CHECK((view.eye() && view.eye()->body == planet::Atlas::HOME));
 	const v3s16 home(n.x / MAP_BLOCKSIZE, n.y / MAP_BLOCKSIZE, n.z / MAP_BLOCKSIZE);
 	const v3s16 other((n.x + planet::Atlas::SLOT) / MAP_BLOCKSIZE, n.y / MAP_BLOCKSIZE, n.z / MAP_BLOCKSIZE);
-	UASSERT(*atlas.bodyAt({ n.x + planet::Atlas::SLOT, n.y, n.z }) == 1);
-	UASSERT(view.transform(home) != nullptr);
-	UASSERT(view.transform(other) == nullptr);
+	CHECK(*atlas.bodyAt({ n.x + planet::Atlas::SLOT, n.y, n.z }) == 1);
+	CHECK(view.transform(home) != nullptr);
+	CHECK(view.transform(other) == nullptr);
 }

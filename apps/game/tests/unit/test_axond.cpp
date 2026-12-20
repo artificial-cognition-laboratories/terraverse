@@ -3,7 +3,7 @@
 
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/app/shell/bridge/axond.h"
 #include "src/engine/platform/system/filesys.h"
@@ -15,26 +15,7 @@
 #include <unistd.h>
 #endif
 
-class TestAxond : public TestBase {
-public:
-	TestAxond() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestAxond"; }
 
-	void runTests(IGameDef *gamedef);
-
-	void testAnswered();
-	void testRefusedAndDown();
-};
-
-static TestAxond g_test_instance;
-
-void TestAxond::runTests(IGameDef *gamedef)
-{
-#ifndef _WIN32
-	TEST(testAnswered);
-	TEST(testRefusedAndDown);
-#endif
-}
 
 #ifndef _WIN32
 namespace {
@@ -53,7 +34,7 @@ struct FakeDaemon {
 		sockaddr_un a{};
 		a.sun_family = AF_UNIX;
 		std::memcpy(a.sun_path, path.c_str(), path.size() + 1);
-		UASSERT(bind(fd, (sockaddr *)&a, sizeof(a)) == 0 && listen(fd, 1) == 0);
+		REQUIRE((bind(fd, (sockaddr *)&a, sizeof(a)) == 0 && listen(fd, 1) == 0));
 		thread = std::thread([this, reply] {
 			int c = accept(fd, nullptr, nullptr);
 			char buf[4096];
@@ -81,9 +62,10 @@ std::string http(const std::string &body, bool chunked)
 } // namespace
 
 // A verb is posted as {path, arg}, and its value comes back, whole or chunked.
-void TestAxond::testAnswered()
+TEST_CASE("Axond: a verb is answered, whole or chunked")
 {
-	const std::string dir = getTestTempDirectory() + DIR_DELIM "axond";
+	unit::Scratch scratch;
+	const std::string dir = scratch.path() + DIR_DELIM "axond";
 	for (bool chunked : { false, true }) {
 		Json::Value value;
 		{
@@ -91,28 +73,29 @@ void TestAxond::testAnswered()
 			Json::Value arg(Json::objectValue);
 			arg["agent"] = "@cody/terry";
 			value = shell::Axond({ daemon.path, 2000 }).call({ "agents", "list" }, arg);
-			UASSERT(daemon.asked.compare(0, 7, "POST / ") == 0);
+			CHECK(daemon.asked.compare(0, 7, "POST / ") == 0);
 		}
-		UASSERT(value["session"].asString() == "s1" && value["agents"].size() == 2);
+		CHECK((value["session"].asString() == "s1" && value["agents"].size() == 2));
 	}
 }
 
 // The daemon's no is the player's to read; nothing listening is said apart from it.
-void TestAxond::testRefusedAndDown()
+TEST_CASE("Axond: a refusal and a daemon that is down")
 {
-	const std::string dir = getTestTempDirectory() + DIR_DELIM "axond";
+	unit::Scratch scratch;
+	const std::string dir = scratch.path() + DIR_DELIM "axond";
 	{
 		FakeDaemon daemon(dir, http("{\"ok\":false,\"error\":\"no such agent: @x/y\"}", false));
 		try {
 			shell::Axond({ daemon.path, 2000 }).call({ "embark" }, Json::Value());
-			UASSERT(false);
+			CHECK(false);
 		} catch (const shell::Axond::Down &) {
-			UASSERT(false);
+			CHECK(false);
 		} catch (const err::Error &e) {
-			UASSERT(e.is(shell::errors::AxonRefused));
-			UASSERT(e.detail == "no such agent: @x/y");
+			CHECK(e.is(shell::errors::AxonRefused));
+			CHECK(e.detail == "no such agent: @x/y");
 		}
 	}
-	EXCEPTION_CHECK(shell::Axond::Down, shell::Axond({ dir + DIR_DELIM "nobody.sock", 2000 }).call({ "version" }, Json::Value()));
+	CHECK_THROWS_AS(shell::Axond({ dir + DIR_DELIM "nobody.sock", 2000 }).call({ "version" }, Json::Value()), shell::Axond::Down);
 }
 #endif

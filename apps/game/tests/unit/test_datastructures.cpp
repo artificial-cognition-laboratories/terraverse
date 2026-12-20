@@ -2,44 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2024 sfan5
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/platform/util/data/container.h"
 #include "src/engine/platform/util/math/bitmap.h"
-
-class TestDataStructures : public TestBase
-{
-public:
-	TestDataStructures() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestDataStructures"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testMap1();
-	void testMap2();
-	void testMap3();
-	void testMap4();
-	void testMap5();
-	void testBitmap(u32 w, u32 h);
-};
-
-static TestDataStructures g_test_instance;
-
-void TestDataStructures::runTests(IGameDef *gamedef)
-{
-	rawstream << "-------- ModifySafeMap" << std::endl;
-	TEST(testMap1);
-	TEST(testMap2);
-	TEST(testMap3);
-	TEST(testMap4);
-	TEST(testMap5);
-
-	rawstream << "-------- Bitmap" << std::endl;
-	TEST(testBitmap, 1, 7); // 1 bit of padding
-	TEST(testBitmap, 7, 1); // ^
-	TEST(testBitmap, 3, 3); // 7
-	TEST(testBitmap, 4, 4); // 0
-}
 
 namespace {
 
@@ -77,35 +43,38 @@ public:
 	~Tracker() { trackDeletion(); }
 };
 
-}
 
-void TestDataStructures::testMap1()
+void checkBitmap(u32 w, u32 h);
+
+} // namespace
+
+TEST_CASE("ModifySafeMap: overwriting during iteration deletes the old value without copying")
 {
 	ModifySafeMap<int, Tracker> map;
 	TrackerState t0, t1;
 
 	// no-copy put
 	map.put(1, Tracker(t0));
-	UASSERT(!t0.copied);
-	UASSERT(!t0.deleted);
+	CHECK(!t0.copied);
+	CHECK(!t0.deleted);
 
 	// overwrite during iter
 	bool once = false;
 	for (auto &it : map.iter()) {
 		(void)it;
 		map.put(1, Tracker(t1));
-		UASSERT(t0.deleted);
-		UASSERT(!t1.copied);
-		UASSERT(!t1.deleted);
+		CHECK(t0.deleted);
+		CHECK(!t1.copied);
+		CHECK(!t1.deleted);
 		if ((once |= 1))
 			break;
 	}
-	UASSERT(once);
+	CHECK(once);
 
 	map.clear(); // ASan complains about stack-use-after-scope otherwise
 }
 
-void TestDataStructures::testMap2()
+TEST_CASE("ModifySafeMap: overwriting a key deletes the old value")
 {
 	ModifySafeMap<int, Tracker> map;
 	TrackerState t0, t1;
@@ -113,14 +82,14 @@ void TestDataStructures::testMap2()
 	// overwrite
 	map.put(1, Tracker(t0));
 	map.put(1, Tracker(t1));
-	UASSERT(t0.deleted);
-	UASSERT(!t1.copied);
-	UASSERT(!t1.deleted);
+	CHECK(t0.deleted);
+	CHECK(!t1.copied);
+	CHECK(!t1.deleted);
 
 	map.clear();
 }
 
-void TestDataStructures::testMap3()
+TEST_CASE("ModifySafeMap: take keeps the value, remove during iteration deletes it")
 {
 	ModifySafeMap<int, Tracker> map;
 	TrackerState t0, t1;
@@ -129,22 +98,22 @@ void TestDataStructures::testMap3()
 	map.put(1, Tracker(t0));
 	{
 		auto v = map.take(1);
-		UASSERT(!t0.copied);
-		UASSERT(!t0.deleted);
+		CHECK(!t0.copied);
+		CHECK(!t0.deleted);
 	}
-	UASSERT(t0.deleted);
+	CHECK(t0.deleted);
 
 	// remove during iter
 	map.put(1, Tracker(t1));
 	for (auto &it : map.iter()) {
 		(void)it;
 		map.remove(1);
-		UASSERT(t1.deleted);
+		CHECK(t1.deleted);
 		break;
 	}
 }
 
-void TestDataStructures::testMap4()
+TEST_CASE("ModifySafeMap: overwrite and take during iteration")
 {
 	ModifySafeMap<int, u32> map;
 
@@ -154,15 +123,15 @@ void TestDataStructures::testMap4()
 		(void)it;
 		map.put(1, 200);
 		u32 taken = map.take(1);
-		UASSERTEQ(u32, taken, 200);
+		CHECK(taken == 200);
 		break;
 	}
 
-	UASSERT(map.get(1) == u32());
-	UASSERTEQ(size_t, map.size(), 0);
+	CHECK(map.get(1) == u32());
+	CHECK(map.size() == 0);
 }
 
-void TestDataStructures::testMap5()
+TEST_CASE("ModifySafeMap: overwriting twice during iteration")
 {
 	ModifySafeMap<int, u32> map;
 
@@ -172,32 +141,44 @@ void TestDataStructures::testMap5()
 		(void)it;
 		map.put(1, 100);
 		map.put(1, 200);
-		UASSERTEQ(u32, map.get(1), 200);
+		CHECK(map.get(1) == 200);
 		break;
 	}
 }
 
-void TestDataStructures::testBitmap(u32 w, u32 h)
+TEST_CASE("Bitmap: set, unset and toggle, with and without bits of padding")
+{
+	checkBitmap(1, 7); // 1 bit of padding
+	checkBitmap(7, 1); // ^
+	checkBitmap(3, 3); // 7
+	checkBitmap(4, 4); // 0
+}
+
+namespace {
+
+void checkBitmap(u32 w, u32 h)
 {
 	Bitmap b(w, h);
 
-	UASSERT(b.none());
+	CHECK(b.none());
 	b.reset(true);
-	UASSERT(b.all());
+	CHECK(b.all());
 	// touch the last value specifically because it may be next to padding (special handling)
-	UASSERT(b.get(w-1, h-1));
+	CHECK(b.get(w-1, h-1));
 	b.toggle(w-1, h-1);
-	UASSERT(!b.all());
-	UASSERT(!b.none());
+	CHECK(!b.all());
+	CHECK(!b.none());
 	b.reset(false);
-	UASSERT(b.none());
+	CHECK(b.none());
 
 	for (u32 x = 0; x < w; x++)
 	for (u32 y = 0; y < h; y++)
 		b.set(x, y);
-	UASSERT(b.all());
+	CHECK(b.all());
 	for (u32 x = 0; x < w; x++)
 	for (u32 y = 0; y < h; y++)
 		b.unset(x, y);
-	UASSERT(b.none());
+	CHECK(b.none());
 }
+
+} // namespace

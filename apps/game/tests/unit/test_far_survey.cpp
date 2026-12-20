@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/build/define/species/species.h"
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/engine/build/make/surface/survey.h"
@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <iostream>
 #include <numeric>
 
 using namespace far;
@@ -20,37 +21,6 @@ using namespace far;
 	sparsely and filled true, a cliff and a shore read where they are, no land left out, and two tiles deciding the
 	cells they share the same way; and a surveyed tile of a real planet near its land.
 */
-class TestFarSurvey : public TestBase {
-public:
-	TestFarSurvey() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFarSurvey"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testSmooth();
-	void testCliff();
-	void testShore();
-	void testNoLand();
-	void testNeighbours();
-	void testRough();
-	void testCrossings();
-	void testAtlasLand();
-};
-
-static TestFarSurvey g_test_instance;
-
-void TestFarSurvey::runTests(IGameDef *gamedef)
-{
-	TEST(testSmooth);
-	TEST(testCliff);
-	TEST(testShore);
-	TEST(testNoLand);
-	TEST(testNeighbours);
-	TEST(testRough);
-	TEST(testCrossings);
-	TEST(testAtlasLand);
-}
-
 namespace {
 
 constexpr s32 N = TILE + 2;
@@ -65,45 +35,45 @@ const terra::Column &at(const survey::Read &r, s32 i, s32 j) { return *r.columns
 
 } // namespace
 
-void TestFarSurvey::testSmooth()
+TEST_CASE("FarSurvey: smooth ground is read sparsely and filled true")
 {
 	// a gentle slope: read sparsely, every cell within a sixteenth of it
 	const auto slope = [](s32 i, s32 j) { return 40 + 0.05 * i + 0.03 * j; };
 	const survey::Read r = surveyed(slope);
-	UASSERT(r.reads < (size_t)(N * N) / 3);
+	CHECK(r.reads < (size_t)(N * N) / 3);
 	for (s32 j = -1; j <= TILE; j++)
 		for (s32 i = -1; i <= TILE; i++)
-			UASSERT(std::abs(heightOf(at(r, i, j)) - slope(i, j)) <= 1 / 16.0 + 1e-6);
+			CHECK(std::abs(heightOf(at(r, i, j)) - slope(i, j)) <= 1 / 16.0 + 1e-6);
 }
 
-void TestFarSurvey::testCrossings()
+TEST_CASE("FarSurvey: a sketch reads only where its lines cross")
 {
 	// a sketch's: only where its lines cross, however rough the land between, every land cell filled from them
 	const auto rough = [](s32 i, s32 j) { return 40 + 6 * std::sin(i * 0.9) + 4 * std::cos(j * 1.3); };
 	const survey::Read r = surveyed(rough, nullptr, nullptr, survey::Ask::Reading::Crossings);
-	UASSERTEQ(size_t, r.reads, (size_t)49); // (7 lines each way)
+	CHECK(r.reads == (size_t)49); // (7 lines each way)
 	for (const std::optional<terra::Column> &c : r.columns)
-		UASSERT(c);
+		CHECK((bool)c);
 	// where land ends, its runs' ends read too, and nothing past them filled
 	const auto island = [](s32 i, s32 j) { return i >= 3 && i <= 20 && j >= 5 && j <= 28; };
 	const survey::Read s = surveyed(rough, island, nullptr, survey::Ask::Reading::Crossings);
 	for (s32 j = -1; j <= TILE; j++)
 		for (s32 i = -1; i <= TILE; i++)
-			UASSERT((bool)s.columns[(size_t)(j + 1) * N + (i + 1)] == island(i, j));
+			CHECK((bool)s.columns[(size_t)(j + 1) * N + (i + 1)] == island(i, j));
 }
 
-void TestFarSurvey::testCliff()
+TEST_CASE("FarSurvey: a cliff is read where it is")
 {
 	// a cliff 20 blocks high across the tile at i = 13: both its sides read, as they stand
 	const auto cliff = [](s32 i, s32 j) { return i < 13 ? 10.0 : 30.0; };
 	const survey::Read r = surveyed(cliff);
 	for (s32 j = -1; j <= TILE; j++) {
-		UASSERTEQ(s32, at(r, 12, j).height, 10);
-		UASSERTEQ(s32, at(r, 13, j).height, 30);
+		CHECK(at(r, 12, j).height == 10);
+		CHECK(at(r, 13, j).height == 30);
 	}
 }
 
-void TestFarSurvey::testShore()
+TEST_CASE("FarSurvey: a shore is read where it is")
 {
 	// a lake over flat ground for i < 9: wet exactly there, the ground under it as it is
 	const auto flat = [](s32, s32) { return 5.0; };
@@ -111,12 +81,12 @@ void TestFarSurvey::testShore()
 	for (s32 j = -1; j <= TILE; j++)
 		for (s32 i = -1; i <= TILE; i++) {
 			const terra::Column &c = at(r, i, j);
-			UASSERTEQ(bool, c.water > c.height, i < 9);
-			UASSERTEQ(s32, c.height, 5);
+			CHECK((c.water > c.height) == (i < 9));
+			CHECK(c.height == 5);
 		}
 }
 
-void TestFarSurvey::testNoLand()
+TEST_CASE("FarSurvey: no land is left out and none made")
 {
 	// past a region's edge at j = 20 there's no land: none there, and every cell before it as it is
 	const auto slope = [](s32 i, s32 j) { return 3 + 0.25 * i; };
@@ -124,25 +94,25 @@ void TestFarSurvey::testNoLand()
 	for (s32 j = -1; j <= TILE; j++)
 		for (s32 i = -1; i <= TILE; i++) {
 			const std::optional<terra::Column> &c = r.columns[(size_t)(j + 1) * N + (i + 1)];
-			UASSERTEQ(bool, (bool)c, j < 20);
+			CHECK((bool)c == (j < 20));
 			if (c)
-				UASSERT(std::abs(heightOf(*c) - slope(i, j)) <= 1 / 16.0 + 1e-6);
+				CHECK(std::abs(heightOf(*c) - slope(i, j)) <= 1 / 16.0 + 1e-6);
 		}
 }
 
-void TestFarSurvey::testNeighbours()
+TEST_CASE("FarSurvey: two tiles decide the cells they share the same way")
 {
 	// rough land read by a tile and its east neighbour: the column they share (this one's i = TILE, its i = 0) the
 	// same in both, whatever was read or filled
 	const auto rough = [](s32 i, s32 j) { return 20 + 6 * std::sin(i * 0.37) * std::cos(j * 0.21) + (i > 40 ? 9 : 0); };
 	const survey::Read west = surveyed(rough), east = surveyed([&](s32 i, s32 j) { return rough(i + TILE, j); });
 	for (s32 j = 0; j <= TILE; j++) {
-		UASSERTEQ(s32, at(west, TILE, j).height, at(east, 0, j).height);
-		UASSERTEQ(s32, at(west, TILE, j).rise, at(east, 0, j).rise);
+		CHECK(at(west, TILE, j).height == at(east, 0, j).height);
+		CHECK(at(west, TILE, j).rise == at(east, 0, j).rise);
 	}
 }
 
-void TestFarSurvey::testRough()
+TEST_CASE("FarSurvey: rough land filled stays near the land")
 {
 	// hills a few blocks high every ten or twenty, a step across them: what's filled stays near the land
 	const auto rough = [](s32 i, s32 j) {
@@ -156,15 +126,15 @@ void TestFarSurvey::testRough()
 			worst = std::max(worst, by);
 			sum += by;
 		}
-	infostream << "survey: rough land, " << r.reads << " reads, off by " << sum / (N * N) << " on average, the most " << worst << std::endl;
-	UASSERT(sum / (N * N) < 0.15 && worst < 3.5);
+	std::cerr << "survey: rough land, " << r.reads << " reads, off by " << sum / (N * N) << " on average, the most " << worst << std::endl;
+	CHECK((sum / (N * N) < 0.15 && worst < 3.5));
 }
 
 // A level-1 tile is surveyed (sprint 149, far/land/survey.h): read where its land changes, filled between. Its cells'
 // ground stays near the columns AtlasLand builds at them: on this planet, the steepest (8 192 blocks round, a block
 // up a block across), a quarter of a cell off on average and under one at p90 (a step between reads, missed, is a few
 // cells at most), their tops nearly always AtlasLand's.
-void TestFarSurvey::testAtlasLand()
+TEST_CASE("FarSurvey: a surveyed tile of a real planet is near its land")
 {
 	// (the far tests' planet: TestFar's)
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(8192 / (2 * M_PI)));
@@ -184,20 +154,20 @@ void TestFarSurvey::testAtlasLand()
 					continue;
 				const planet::Atlas::Node n = atlas.node(planet::Atlas::Cell(planet::Atlas::HOME, t.cell(key, i, j)));
 				const terra::Column *column = land.column(n);
-				UASSERT(column);
+				REQUIRE(column);
 				bys.push_back(std::abs(c.ground + c.rise / 16.0 - (column->height + column->rise / 16.0)));
 				const std::optional<MapNode> top = land.node({ n.x, column->height, n.z });
 				tops += top && top->getContent() != c.top.getContent(); // (as above: the ground's own layer trimmed)
 			}
 	}
-	UASSERT(bys.size() > 1500);
+	CHECK(bys.size() > 1500);
 	std::sort(bys.begin(), bys.end());
 	const double mean = std::accumulate(bys.begin(), bys.end(), 0.0) / (double)bys.size(), p90 = bys[bys.size() * 9 / 10];
-	infostream << "far: a surveyed tile's " << bys.size() << " cells off their columns by " << mean << " blocks on average, "
+	std::cerr << "far: a surveyed tile's " << bys.size() << " cells off their columns by " << mean << " blocks on average, "
 			   << p90 << " at p90, " << bys.back() << " at most; " << tops << " wear another top" << std::endl;
 	const double cell = 2; // blocks
-	UTEST(mean < 0.35 * cell && p90 <= cell, "a surveyed tile's cells off their columns by %.2f blocks on average, %.2f at p90", mean, p90);
-	UTEST(tops * 20 < (int)bys.size(), "%d of %zu cells wear another top", tops, bys.size());
+	CHECK_MESSAGE((mean < 0.35 * cell && p90 <= cell), "a surveyed tile's cells off their columns by ", mean, " blocks on average, ", p90, " at p90");
+	CHECK_MESSAGE(tops * 20 < (int)bys.size(), tops, " of ", bys.size(), " cells wear another top");
 }
 
 namespace {

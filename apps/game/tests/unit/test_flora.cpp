@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/platform/base/exceptions.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
@@ -27,65 +27,6 @@ using terragen::ratio;
 	of what; each kind of plant keeps its place; and what the genes say
 	shows in what grows.
 */
-class TestFlora : public TestBase {
-public:
-	TestFlora() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFlora"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testSamePlantFromSameSeed();
-	void testSampledStayInTheirPreset();
-	void testKinderSitesGrowMore();
-	void testPlacesKeepTheirPlants();
-	void testEveryPresetGrows();
-	void testGenesShow();
-	void testWorldsDiffer();
-	void testNothingReachesTooFar();
-	void testIdsKeepTheirPlants();
-	void testMeshesFromGraphs();
-	void testVoxelsAreTheWorlds();
-	void testCoarserIsNoLarger();
-	void testBodiesBendPlants();
-	void testLeavesBendWhereTouched();
-	void testWoodsAreCommunities();
-	void testContinentsDiffer();
-	void testLinesDescend();
-	void testSprigsKept(IGameDef *gamedef);
-	void testGrassesAreSwards();
-	void testClimatesChooseGrasses();
-	void testSwardsKept(IGameDef *gamedef);
-	void testTuftsFromGenes();
-};
-
-static TestFlora g_test_instance;
-
-void TestFlora::runTests(IGameDef *gamedef)
-{
-	TEST(testSamePlantFromSameSeed);
-	TEST(testSampledStayInTheirPreset);
-	TEST(testWoodsAreCommunities);
-	TEST(testContinentsDiffer);
-	TEST(testLinesDescend);
-	TEST(testKinderSitesGrowMore);
-	TEST(testPlacesKeepTheirPlants);
-	TEST(testEveryPresetGrows);
-	TEST(testGenesShow);
-	TEST(testWorldsDiffer);
-	TEST(testNothingReachesTooFar);
-	TEST(testIdsKeepTheirPlants);
-	TEST(testMeshesFromGraphs);
-	TEST(testVoxelsAreTheWorlds);
-	TEST(testCoarserIsNoLarger);
-	TEST(testBodiesBendPlants);
-	TEST(testLeavesBendWhereTouched);
-	TEST(testSprigsKept, gamedef);
-	TEST(testGrassesAreSwards);
-	TEST(testClimatesChooseGrasses);
-	TEST(testSwardsKept, gamedef);
-	TEST(testTuftsFromGenes);
-}
-
 static const uint32_t WORLD = 0x7e22a;
 // testSamePlantFromSameSeed (TF26: fruit, sprint 140; sprint 173: the fruit drawn as its form, a round one on a
 // stalk, not a box: only its look, where it bears and what it gives unchanged; TF28, sprint 176: founders draw
@@ -130,78 +71,78 @@ static uint32_t fingerprint(const Plant &p)
 
 static fix height(const Lineage &l, const Site &s) { return traits(l, s).gene(Gene::Height); }
 
-void TestFlora::testSamePlantFromSameSeed()
+TEST_CASE("Flora: same plant from same seed")
 {
 	const Traits t = traits(of("broadleaf"), TEMPERATE);
 	const Plant one = grow(t, 7), again = grow(t, 7), other = grow(t, 8);
-	UASSERT(!one.voxels.empty());
-	UASSERTEQ(uint32_t, fingerprint(one), fingerprint(again));
-	UASSERT(fingerprint(one) != fingerprint(other));
+	CHECK(!one.voxels.empty());
+	CHECK(fingerprint(one) == fingerprint(again));
+	CHECK(fingerprint(one) != fingerprint(other));
 	// (pinned: the generator will plant these, and a world code must keep its plants)
-	UASSERTEQ(uint32_t, fingerprint(one), GOLDEN);
+	CHECK(fingerprint(one) == GOLDEN);
 }
 
 // A preset sampled (the floragen lab's start) is the same for the same seed, and every gene the preset ranges stays in
 // its range: never blended, never strayed (its fruit aside, which the kinds that bear draw for themselves)
-void TestFlora::testSampledStayInTheirPreset()
+TEST_CASE("Flora: sampled stay in their preset")
 {
 	const Gene FRUITS[] = { Gene::Fruit, Gene::Berry, Gene::Hang };
 	for (int p = 0; p < (int)preset::rows().size(); p++)
 		for (uint32_t seed = 1; seed <= 40; seed++) {
 			const Lineage l = sampled(p, seed);
-			UASSERT(l.preset == p);
-			UASSERT(l.genes == sampled(p, seed).genes);
+			CHECK(l.preset == p);
+			CHECK(l.genes == sampled(p, seed).genes);
 			for (const preset::Range &r : preset::rows()[p].genes) {
 				if (std::find(std::begin(FRUITS), std::end(FRUITS), r.gene) != std::end(FRUITS))
 					continue;
 				const fix v = l.genes[(int)r.gene], slack = GENES[(int)r.gene].whole ? terragen::HALF : 0;
-				UASSERT(v >= r.lo - slack && v <= r.hi + slack);
+				CHECK((v >= r.lo - slack && v <= r.hi + slack));
 			}
 		}
-	UASSERT(sampled(0, 1).genes != sampled(0, 2).genes);
-	EXCEPTION_CHECK(std::out_of_range, sampled((int)preset::rows().size(), 1));
+	CHECK(sampled(0, 1).genes != sampled(0, 2).genes);
+	CHECK_THROWS_AS(sampled((int)preset::rows().size(), 1), std::out_of_range);
 }
 
-void TestFlora::testKinderSitesGrowMore()
+TEST_CASE("Flora: kinder sites grow more")
 {
 	const Lineage oak = of("broadleaf");
-	UASSERT(height(oak, JUNGLE) > height(oak, TEMPERATE));
-	UASSERT(strategy(TAIGA).limit == Limit::Cold);
-	UASSERT(strategy(DESERT).limit == Limit::Drought);
+	CHECK(height(oak, JUNGLE) > height(oak, TEMPERATE));
+	CHECK(strategy(TAIGA).limit == Limit::Cold);
+	CHECK(strategy(DESERT).limit == Limit::Drought);
 	Site rock = TEMPERATE, gale = TEMPERATE, oasis = DESERT;
 	rock.depth = 0;
 	gale.wind = terragen::ONE;
 	oasis.bank = true;
-	UASSERT(height(oak, rock) < height(oak, TEMPERATE));
-	UASSERT(height(oak, gale) < height(oak, TEMPERATE));
-	UASSERT(traits(oak, oasis).lives);
+	CHECK(height(oak, rock) < height(oak, TEMPERATE));
+	CHECK(height(oak, gale) < height(oak, TEMPERATE));
+	CHECK(traits(oak, oasis).lives);
 	// shade grows bigger leaves
 	Site shade = JUNGLE;
 	shade.light = ratio(15, 100);
 	const Lineage leaf = of("monstera");
-	UASSERT(traits(leaf, shade).gene(Gene::Size) > traits(leaf, JUNGLE).gene(Gene::Size));
+	CHECK(traits(leaf, shade).gene(Gene::Size) > traits(leaf, JUNGLE).gene(Gene::Size));
 }
 
-void TestFlora::testPlacesKeepTheirPlants()
+TEST_CASE("Flora: places keep their plants")
 {
 	Site floor = JUNGLE, marsh = site(5, -10);
 	floor.light = ratio(15, 100);
 	marsh.bank = true;
-	UASSERT(traits(of("giant"), TAIGA).why == Limit::Cold);
-	UASSERT(traits(of("weeping"), DESERT).why == Limit::Drought);
-	UASSERT(traits(of("fern"), floor).lives);
-	UASSERT(traits(of("monstera"), floor).lives);
-	UASSERT(traits(of("grass"), floor).why == Limit::Shade);
-	UASSERT(traits(of("cactus"), DESERT).lives);
-	UASSERT(traits(of("agave"), DESERT).lives);
-	UASSERT(traits(of("cactus"), JUNGLE).why == Limit::Wet);
-	UASSERT(!traits(of("reed"), site(5, -10)).lives);
-	UASSERT(traits(of("reed"), marsh).lives);
-	UASSERT(traits(of("palm"), TAIGA).why == Limit::Cold);
-	UASSERT(grow(traits(of("weeping"), DESERT), 1).voxels.empty());
+	CHECK(traits(of("giant"), TAIGA).why == Limit::Cold);
+	CHECK(traits(of("weeping"), DESERT).why == Limit::Drought);
+	CHECK(traits(of("fern"), floor).lives);
+	CHECK(traits(of("monstera"), floor).lives);
+	CHECK(traits(of("grass"), floor).why == Limit::Shade);
+	CHECK(traits(of("cactus"), DESERT).lives);
+	CHECK(traits(of("agave"), DESERT).lives);
+	CHECK(traits(of("cactus"), JUNGLE).why == Limit::Wet);
+	CHECK(!traits(of("reed"), site(5, -10)).lives);
+	CHECK(traits(of("reed"), marsh).lives);
+	CHECK(traits(of("palm"), TAIGA).why == Limit::Cold);
+	CHECK(grow(traits(of("weeping"), DESERT), 1).voxels.empty());
 }
 
-void TestFlora::testEveryPresetGrows()
+TEST_CASE("Flora: every preset grows")
 {
 	// each where it does best of a few places, standing on the ground
 	const Site places[] = { TEMPERATE, TAIGA, JUNGLE, DESERT, site(60, -15, 70) };
@@ -215,19 +156,19 @@ void TestFlora::testEveryPresetGrows()
 				best = height(l, s);
 				home = &s;
 			}
-		UASSERT(home);
+		CHECK(home);
 		const Plant p = grow(traits(l, *home), l.seed);
-		UASSERT(p.voxels.size() > 20);
+		CHECK(p.voxels.size() > 20);
 		bool footed = false;
 		for (const Voxel &v : p.voxels) {
-			UASSERT(v.y >= 0);
+			CHECK(v.y >= 0);
 			footed = footed || v.y <= 1;
 		}
-		UASSERT(footed);
+		CHECK(footed);
 	}
 }
 
-void TestFlora::testGenesShow()
+TEST_CASE("Flora: genes show")
 {
 	Site floor = JUNGLE;
 	floor.light = ratio(30, 100);
@@ -237,33 +178,33 @@ void TestFlora::testGenesShow()
 			oak = grow(traits(of("broadleaf"), TEMPERATE), 1), grass = grow(traits(of("grass"), TEMPERATE), 1);
 	const auto n = [](const Plant &p, Part part) { return p.count[(int)part]; };
 	// a cactus is flesh and flowers, no leaves; an oak is wood and leaves
-	UASSERT(n(cactus, Part::Flesh) > 0 && n(cactus, Part::Flower) > 0 && n(cactus, Part::Leaf) == 0);
-	UASSERT(n(oak, Part::Wood) > 0 && n(oak, Part::Leaf) > 100);
-	UASSERT(n(grass, Part::Wood) == 0 && n(grass, Part::Leaf) > 0);
+	CHECK((n(cactus, Part::Flesh) > 0 && n(cactus, Part::Flower) > 0 && n(cactus, Part::Leaf) == 0));
+	CHECK((n(oak, Part::Wood) > 0 && n(oak, Part::Leaf) > 100));
+	CHECK((n(grass, Part::Wood) == 0 && n(grass, Part::Leaf) > 0));
 	// small plants are grown fine, big ones coarser
-	UASSERTEQ(int, monstera.grain, 16);
-	UASSERT(oak.grain < monstera.grain);
+	CHECK(monstera.grain == 16);
+	CHECK(oak.grain < monstera.grain);
 	// a split leaf has fewer voxels than the same leaf whole
 	Traits whole = traits(of("monstera"), floor);
 	whole.genes[(int)Gene::Splits] = 0;
 	whole.genes[(int)Gene::Holes] = 0;
-	UASSERT(n(grow(whole, 1), Part::Leaf) > n(monstera, Part::Leaf));
+	CHECK(n(grow(whole, 1), Part::Leaf) > n(monstera, Part::Leaf));
 }
 
-void TestFlora::testWorldsDiffer()
+TEST_CASE("Flora: worlds differ")
 {
 	// the same preset in two worlds: different genes, different names
 	const std::vector<Lineage> a = lineages(1, (int)presets().size()), b = lineages(2, (int)presets().size());
 	int same = 0;
 	for (size_t i = 0; i < a.size(); i++) {
-		UASSERT(a[i].preset == b[i].preset);
+		CHECK(a[i].preset == b[i].preset);
 		same += a[i].genes == b[i].genes;
 	}
-	UASSERTEQ(int, same, 0);
-	UASSERT(a[0].name != b[0].name);
+	CHECK(same == 0);
+	CHECK(a[0].name != b[0].name);
 }
 
-void TestFlora::testNothingReachesTooFar()
+TEST_CASE("Flora: nothing reaches too far")
 {
 	// the generator grows plants this far into a chunk from its neighbours: past it, they'd be cut at the seam
 	const Site places[] = { TEMPERATE, TAIGA, JUNGLE, DESERT, site(90, 90), site(60, -15, 70) };
@@ -281,102 +222,102 @@ void TestFlora::testNothingReachesTooFar()
 				continue;
 			const Plant p = grow(t, l.seed);
 			const int32_t reach = (p.reach + p.grain - 1) / p.grain + 1;
-			UASSERT(reach <= MOST_REACH);
+			CHECK(reach <= MOST_REACH);
 			// (a small plant: under a tree's height)
-			UASSERT(l.genes[(int)Gene::Height] >= terragen::toFix(3) || reach <= MOST_GROUND_REACH);
+			CHECK((l.genes[(int)Gene::Height] >= terragen::toFix(3) || reach <= MOST_GROUND_REACH));
 		}
 }
 
-void TestFlora::testIdsKeepTheirPlants()
+TEST_CASE("Flora: ids keep their plants")
 {
 	// a plant's id is all of it: round its site and it's the same id, the same plant
 	Forest forest(WORLD, species());
 	for (const Site &s : { TEMPERATE, TAIGA, JUNGLE, DESERT }) {
 		for (int lineage = 0; lineage < (int)forest.all().size(); lineage += 7) {
 			const uint32_t id = Forest::idOf(lineage, s, 12345);
-			UASSERTEQ(int, Forest::lineageOf(id), lineage);
-			UASSERTEQ(uint32_t, Forest::idOf(lineage, Forest::siteOf(id), 12345), id);
+			CHECK(Forest::lineageOf(id) == lineage);
+			CHECK(Forest::idOf(lineage, Forest::siteOf(id), 12345) == id);
 		}
 	}
 	// grown from the rounded site, whatever site first asked
 	Site near = TEMPERATE;
 	near.heat += ratio(1, 100);
 	const int oak = 0;
-	UASSERTEQ(uint32_t, Forest::idOf(oak, near, 3), Forest::idOf(oak, TEMPERATE, 3));
+	CHECK(Forest::idOf(oak, near, 3) == Forest::idOf(oak, TEMPERATE, 3));
 	Forest other(WORLD, species());
 	other.grown(Forest::idOf(oak, near, 3));
-	UASSERTEQ(uint32_t, fingerprint(flora::voxels(forest.grown(Forest::idOf(oak, TEMPERATE, 3))->graph)),
-			fingerprint(flora::voxels(other.grown(Forest::idOf(oak, TEMPERATE, 3))->graph)));
+	CHECK(fingerprint(flora::voxels(forest.grown(Forest::idOf(oak, TEMPERATE, 3))->graph)) == fingerprint(flora::voxels(other.grown(Forest::idOf(oak, TEMPERATE, 3))->graph)));
 }
 
 // A block's small plants survive the disk and the network; one from before (31) has none.
-void TestFlora::testSprigsKept(IGameDef *gamedef)
+TEST_CASE("Flora: sprigs are kept by a block, on disk and sent")
 {
+	unit::Defs defs;
 	const sprig::Sprig s{ 0xdeadbeef, Forest::idOf(3, JUNGLE, 5), 6 };
 	for (bool disk : { true, false }) {
-		MapBlock block({}, gamedef);
+		MapBlock block({}, &defs);
 		block.setNodeNoCheck({ 2, 3, 4 }, MapNode(CONTENT_AIR));
 		block.m_sprigs.set({ 2, 3, 4 }, s);
 		std::stringstream ss(std::ios::binary | std::ios::in | std::ios::out);
 		block.serialize(ss, SER_FMT_VER_HIGHEST_WRITE, disk, -1);
-		MapBlock back({}, gamedef);
+		MapBlock back({}, &defs);
 		back.deSerialize(ss, SER_FMT_VER_HIGHEST_WRITE, disk);
 		const sprig::Sprig *got = back.m_sprigs.get({ 2, 3, 4 });
-		UASSERT(got && *got == s);
-		UASSERT(!back.m_sprigs.get({ 2, 3, 5 }));
+		CHECK((got && *got == s));
+		CHECK(!back.m_sprigs.get({ 2, 3, 5 }));
 	}
-	MapBlock block({}, gamedef);
+	MapBlock block({}, &defs);
 	block.m_sprigs.set({ 1, 1, 1 }, s);
 	std::stringstream ss(std::ios::binary | std::ios::in | std::ios::out);
 	block.serialize(ss, 31, true, -1);
-	MapBlock back({}, gamedef);
+	MapBlock back({}, &defs);
 	back.deSerialize(ss, 31, true);
-	UASSERT(back.m_sprigs.empty());
+	CHECK(back.m_sprigs.empty());
 }
 
 // Every plant with a graph has a mesh: about its budget (a template's leaf can overshoot it at
 // the coarsest), its corners finite and near its foot, and a leaf grain asked for is the one used.
-void TestFlora::testMeshesFromGraphs()
+TEST_CASE("Flora: meshes from graphs")
 {
 	for (const Lineage &l : lineages(WORLD, (int)presets().size())) {
 		const Traits t = traits(l, presets()[l.preset].group == std::string("Succulents") ? DESERT : JUNGLE);
 		if (!t.lives || t.cover.on)
 			continue;
 		const Grown g = grown(t, l.seed);
-		UASSERT(!g.graph.axes.empty());
+		CHECK(!g.graph.axes.empty());
 		const mesh::Mesh m = mesh::build(g.graph, {});
-		UASSERT(!m.quads.empty());
-		UASSERT(m.quads.size() <= mesh::Opts().budget || m.leaf_grain == 1);
+		CHECK(!m.quads.empty());
+		CHECK((m.quads.size() <= mesh::Opts().budget || m.leaf_grain == 1));
 		const float most = (float)(MOST_REACH + 64);
 		for (const mesh::Quad &q : m.quads)
 			for (const auto &c : q.corner)
 				for (const float v : c)
-					UASSERT(std::isfinite(v) && std::fabs(v) < most);
+					CHECK((std::isfinite(v) && std::fabs(v) < most));
 		// a tree's wood is the map's: within the reach the generator looks, and its crown at a game's budget
-		UASSERT(g.reach <= MOST_REACH);
+		CHECK(g.reach <= MOST_REACH);
 		if (t.gene(Gene::Height) >= terragen::toFix(3) && t.gene(Gene::Woody) >= HALF)
-			UASSERT(!g.wood.empty());
+			CHECK(!g.wood.empty());
 		mesh::Opts game;
 		game.budget = 12000;
 		game.wood = mesh::Wood::Thin;
 		game.leaves = mesh::Leaves::Merged;
 		const mesh::Mesh crown = mesh::build(g.graph, game);
-		UASSERT(crown.quads.size() <= game.budget || crown.leaf_grain == 1);
+		CHECK((crown.quads.size() <= game.budget || crown.leaf_grain == 1));
 		mesh::Opts coarse;
 		coarse.leaf_grain = 2;
 		if (!g.graph.leaves.empty())
-			UASSERTEQ(int, mesh::build(g.graph, coarse).leaf_grain, 2);
+			CHECK(mesh::build(g.graph, coarse).leaf_grain == 2);
 	}
 }
 
 // A body walked through a plant bends what's thin enough to bend (never a solid bone), and once it's
 // gone the plant sways back to rest; nothing it does is ever not a number.
-void TestFlora::testBodiesBendPlants()
+TEST_CASE("Flora: bodies bend plants")
 {
 	for (const char *preset : { "shrub", "grass", "herb", "broadleaf" }) {
 		const Grown g = grown(traits(of(preset), TEMPERATE), 1);
 		const std::vector<bones::Bone> all = bones::of(g.graph);
-		UASSERT(!all.empty());
+		CHECK(!all.empty());
 		bend::Bend b(all);
 		float most = 0;
 		for (int f = 0; f < 120; f++) {
@@ -385,25 +326,25 @@ void TestFlora::testBodiesBendPlants()
 			for (size_t i = 0; i < all.size(); i++) {
 				const bones::F3 tip = b.poses()[i].point(all[i].tip);
 				for (const float v : tip)
-					UASSERT(std::isfinite(v));
+					CHECK(std::isfinite(v));
 				const float moved = std::hypot(tip[0] - all[i].tip[0], tip[1] - all[i].tip[1], tip[2] - all[i].tip[2]);
 				if (all[i].solid)
-					UASSERT(moved < 1e-3f || all[i].parent >= 0);
+					CHECK((moved < 1e-3f || all[i].parent >= 0));
 				most = std::max(most, moved);
 			}
 		}
 		if (std::string(preset) != "broadleaf") // (a tree's low enough to brush only at its foot: its trunk)
-			UASSERT(most > 0.05f);
+			CHECK(most > 0.05f);
 		int f = 0;
 		for (; f < 1200 && !b.resting(); f++)
 			b.step(1 / 60.f, {});
-		UASSERT(b.resting());
+		CHECK(b.resting());
 	}
 }
 
 // A large leaf is a bone of its own: a body brushing only its far end, nowhere near the stem it grows on, bends it
 // (sprint 141: leaves rode their stem, and a body had to find its foot). And a plant's bending stays cheap.
-void TestFlora::testLeavesBendWhereTouched()
+TEST_CASE("Flora: leaves bend where touched")
 {
 	int tried = 0;
 	double slowest = 0;
@@ -424,7 +365,7 @@ void TestFlora::testLeavesBendWhereTouched()
 		if (bone < 0 || all[bone].reach < 0.6f)
 			continue;
 		const bones::Bone &leaf = all[bone];
-		UASSERT(leaf.parent >= 0 && leaf.parent < bone);
+		CHECK((leaf.parent >= 0 && leaf.parent < bone));
 		// a body standing on it three quarters out, coming in from beside it
 		bones::F3 at, side;
 		for (int k = 0; k < 3; k++)
@@ -444,21 +385,21 @@ void TestFlora::testLeavesBendWhereTouched()
 		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count() / 60;
 		infostream << "flora leaves bend: " << presets()[l.preset].id << " " << all.size() << " bones, " << ms << " ms" << std::endl;
 		slowest = std::max(slowest, ms);
-		UASSERT(moved > 0.1f);
+		CHECK(moved > 0.1f);
 		int f = 0;
 		for (; f < 1200 && !b.resting(); f++)
 			b.step(1 / 60.f, {});
-		UASSERT(b.resting());
+		CHECK(b.resting());
 		tried++;
 	}
 	infostream << "flora leaves bend: " << tried << " plants, the slowest " << slowest << " ms a frame, " << most_bones
 			<< " bones the most" << std::endl;
-	UASSERT(tried >= 10);
+	CHECK(tried >= 10);
 }
 
 // A wood is a community: over a stretch of one site, most of its trees are one or two lineages (the two commonest
 // in a window hold most of it), yet over a wide area several hold their own regions.
-void TestFlora::testWoodsAreCommunities()
+TEST_CASE("Flora: woods are communities")
 {
 	// a wood is many species, some commoner, in clumps (sprint 140: the best fit always won, and a wood was one plant);
 	// the harsher the site, the fewer do well there, and the more one holds it
@@ -493,22 +434,22 @@ void TestFlora::testWoodsAreCommunities()
 					most = std::max(most, c);
 				commonest += (double)most / n;
 			}
-		UASSERT(windows > 0);
+		CHECK(windows > 0);
 		infostream << "flora communities: " << distinct / windows << " species a window, the commonest " << commonest / windows
 				<< " of it" << std::endl;
 		return std::make_pair(distinct / windows, commonest / windows);
 	};
 	const auto jungle = mixOf(JUNGLE), temperate = mixOf(TEMPERATE), taiga = mixOf(TAIGA);
-	UASSERT(jungle.first >= 8);       // mixed
-	UASSERT(jungle.second < 0.5);
-	UASSERT(jungle.second > 0.15);    // yet some commoner: not noise
-	UASSERT(taiga.first < jungle.first);
-	UASSERT(taiga.second > jungle.second);
-	UASSERT(temperate.first >= 5);
+	CHECK(jungle.first >= 8);       // mixed
+	CHECK(jungle.second < 0.5);
+	CHECK(jungle.second > 0.15);    // yet some commoner: not noise
+	CHECK(taiga.first < jungle.first);
+	CHECK(taiga.second > jungle.second);
+	CHECK(temperate.first >= 5);
 }
 
 // Each lineage lives round its home: the same climate a world away grows other species (sprint 140)
-void TestFlora::testContinentsDiffer()
+TEST_CASE("Flora: continents differ")
 {
 	const Forest forest(WORLD, species());
 	const auto speciesAt = [&](std::array<fix, 3> where) {
@@ -527,12 +468,12 @@ void TestFlora::testContinentsDiffer()
 	for (const int l : here)
 		shared += there.count(l);
 	infostream << "flora continents: " << here.size() << " and " << there.size() << " species, " << shared << " shared" << std::endl;
-	UASSERT(here.size() >= 10 && there.size() >= 10);
-	UASSERT(shared * 5 < (int)std::min(here.size(), there.size()));
+	CHECK((here.size() >= 10 && there.size() >= 10));
+	CHECK(shared * 5 < (int)std::min(here.size(), there.size()));
 }
 
 // A lineage past the founders is its parent a few genes changed, homed near it
-void TestFlora::testLinesDescend()
+TEST_CASE("Flora: lines descend")
 {
 	const std::vector<Lineage> all = lineages(WORLD, 1000);
 	int descended = 0, differ = 0;
@@ -541,24 +482,24 @@ void TestFlora::testLinesDescend()
 			continue;
 		descended++;
 		const Lineage &p = all.at(l.parent);
-		UASSERT(l.parent < (int)(&l - all.data()));
+		CHECK(l.parent < (int)(&l - all.data()));
 		int changed = 0;
 		for (int g = 0; g < (int)Gene::Count; g++)
 			changed += l.genes[g] != p.genes[g];
-		UASSERT(changed <= 8); // (a few, and its fruit started or stopped)
+		CHECK(changed <= 8); // (a few, and its fruit started or stopped)
 		differ += changed > 0;
 		fix away = 0;
 		for (int k = 0; k < 3; k++)
 			away += terragen::mul(l.home[k] - p.home[k], l.home[k] - p.home[k]);
-		UASSERT(away < ONE / 2); // (a chord under ~0.7: its home near its parent's, on the scale of their ranges)
+		CHECK(away < ONE / 2); // (a chord under ~0.7: its home near its parent's, on the scale of their ranges)
 	}
-	UASSERT(descended > 600);
-	UASSERT(differ * 10 > descended * 9);
+	CHECK(descended > 600);
+	CHECK(differ * 10 > descended * 9);
 }
 
 // As voxels, a plant's the world's: every corner on the grid of the grain asked (x and z from a node's middle, y from
 // its floor), whatever the plant; a coarser grain the same plant in fewer quads.
-void TestFlora::testVoxelsAreTheWorlds()
+TEST_CASE("Flora: voxels are the worlds")
 {
 	int checked = 0;
 	for (const Lineage &l : lineages(WORLD, (int)presets().size())) {
@@ -572,28 +513,28 @@ void TestFlora::testVoxelsAreTheWorlds()
 			o.leaves = mesh::Leaves::Voxels;
 			o.leaf_grain = grain;
 			const mesh::Mesh m = mesh::build(g.graph, o);
-			UASSERTEQ(int, m.leaf_grain, grain);
+			CHECK(m.leaf_grain == grain);
 			for (const mesh::Quad &q : m.quads)
 				for (const auto &c : q.corner) {
 					const float x = c[0] * grain + 0.5f, y = c[1] * grain, z = c[2] * grain + 0.5f;
 					for (const float v : { x, y, z })
-						UASSERT(std::fabs(v - std::round(v)) < 1e-3f);
+						CHECK(std::fabs(v - std::round(v)) < 1e-3f);
 				}
 			// (sixteenths to quarters, fewer; at whole blocks a small plant's few cells can part, each its own cube)
 			if (grain == 4)
-				UASSERT(m.quads.size() <= finer);
+				CHECK(m.quads.size() <= finer);
 			finer = m.quads.size();
 		}
 		checked++;
 	}
-	UASSERT(checked > 0);
+	CHECK(checked > 0);
 }
 
 // A coarser plant is the same plant from further off: no larger than its finest. Each side may snap to its grid by up
 // to a voxel either way, but on the whole they don't stand out further: laid straight at the coarse grain, every point
 // filled a whole voxel, and every plant stood larger (half a voxel a side at 8 a block), so seemed to shrink as it came
 // near.
-void TestFlora::testCoarserIsNoLarger()
+TEST_CASE("Flora: coarser is no larger")
 {
 	const auto extent = [](const mesh::Mesh &m) {
 		std::array<float, 6> e{ 1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f };
@@ -628,15 +569,15 @@ void TestFlora::testCoarserIsNoLarger()
 				sides += 2;
 			}
 		}
-		UASSERT(sides > 0);
-		UASSERT(std::fabs(past / sides) < 0.25); // (nor smaller)
+		CHECK(sides > 0);
+		CHECK(std::fabs(past / sides) < 0.25); // (nor smaller)
 	}
 }
 
 static bool grassy(const Lineage &l) { return presets()[l.preset].group == std::string("Grasses"); }
 
 // The grasses are the sward's (sprint 170): chosen there and nowhere else, and a temperate field always has one
-void TestFlora::testGrassesAreSwards()
+TEST_CASE("Flora: grasses are swards")
 {
 	const Forest forest(WORLD, species());
 	int grassed = 0, spots = 0;
@@ -646,22 +587,22 @@ void TestFlora::testGrassesAreSwards()
 			spots++;
 			const int sward = forest.choose(Forest::Layer::Sward, TEMPERATE, spot);
 			if (sward >= 0) {
-				UASSERT(grassy(forest.all()[(size_t)sward]));
+				CHECK(grassy(forest.all()[(size_t)sward]));
 				grassed++;
 			}
 			for (const Forest::Layer layer : { Forest::Layer::Canopy, Forest::Layer::Understory, Forest::Layer::Shrub, Forest::Layer::Herb }) {
 				const int l = forest.choose(layer, TEMPERATE, spot);
-				UASSERT(l < 0 || !grassy(forest.all()[(size_t)l]));
+				CHECK((l < 0 || !grassy(forest.all()[(size_t)l])));
 			}
 		}
-	UASSERT(grassed == spots);
+	CHECK(grassed == spots);
 	// (a grass is never a plant by its height: layerOf only ever gives the four that are)
-	UASSERT(Forest::layerOf(0) == Forest::Layer::Herb);
+	CHECK(Forest::layerOf(0) == Forest::Layer::Herb);
 }
 
 // The climate chooses the grass: spike and awned grasses where summers are dry, panicle and meadow grasses where it's
 // cool and moist, reeds on a bank (each preset counted by what's chosen over a field)
-void TestFlora::testClimatesChooseGrasses()
+TEST_CASE("Flora: climates choose grasses")
 {
 	const Forest forest(WORLD, species());
 	const auto counted = [&](const Site &site) {
@@ -681,68 +622,69 @@ void TestFlora::testClimatesChooseGrasses()
 	Site steppe = site(25, -15, -60), moist = site(-5, 55), bank = site(10, 10);
 	bank.bank = true;
 	auto dry = counted(steppe), cool = counted(moist), wet = counted(bank);
-	UASSERT(dry["spike"] + dry["awned"] > dry["panicle"] + dry["reed"]);
-	UASSERT(cool["panicle"] + cool["meadow"] + cool["sedge"] > cool["spike"] + cool["awned"]);
-	UASSERT(wet["reed"] > 0);
-	UASSERT(dry["reed"] == 0 && cool["reed"] == 0); // (a reed's roots stand in water: only on a bank)
-	UASSERT(cool["spike"] + cool["awned"] == 0);     // (they rot in soaked ground)
+	CHECK(dry["spike"] + dry["awned"] > dry["panicle"] + dry["reed"]);
+	CHECK(cool["panicle"] + cool["meadow"] + cool["sedge"] > cool["spike"] + cool["awned"]);
+	CHECK(wet["reed"] > 0);
+	CHECK((dry["reed"] == 0 && cool["reed"] == 0)); // (a reed's roots stand in water: only on a bank)
+	CHECK(cool["spike"] + cool["awned"] == 0);     // (they rot in soaked ground)
 }
 
 // A block keeps its swards, on disk and sent, and lets one go when its ground node changes
-void TestFlora::testSwardsKept(IGameDef *gamedef)
+TEST_CASE("Flora: swards are kept by a block, on disk and sent")
 {
+	unit::Defs defs;
 	const sward::Sward s{ 0xdeadbeef, Forest::idOf(3, TEMPERATE, 5), 12, 200, sward::State::Standing };
 	for (bool disk : { true, false }) {
-		MapBlock block({}, gamedef);
+		MapBlock block({}, &defs);
 		block.setNodeNoCheck({ 2, 3, 4 }, MapNode(CONTENT_AIR));
 		block.m_swards.set({ 2, 3, 4 }, s);
 		std::stringstream ss(std::ios::binary | std::ios::in | std::ios::out);
 		block.serialize(ss, SER_FMT_VER_HIGHEST_WRITE, disk, -1);
-		MapBlock back({}, gamedef);
+		MapBlock back({}, &defs);
 		back.deSerialize(ss, SER_FMT_VER_HIGHEST_WRITE, disk);
 		const sward::Sward *got = back.m_swards.get({ 2, 3, 4 });
-		UASSERT(got && *got == s);
-		UASSERT(!back.m_swards.get({ 2, 3, 5 }));
+		CHECK((got && *got == s));
+		CHECK(!back.m_swards.get({ 2, 3, 5 }));
 	}
-	MapBlock block({}, gamedef);
+	MapBlock block({}, &defs);
 	block.m_swards.set({ 1, 1, 1 }, s);
 	std::stringstream ss(std::ios::binary | std::ios::in | std::ios::out);
 	block.serialize(ss, 34, true, -1);
-	MapBlock back({}, gamedef);
+	MapBlock back({}, &defs);
 	back.deSerialize(ss, 34, true);
-	UASSERT(back.m_swards.empty());
+	CHECK(back.m_swards.empty());
 }
 
 // A grass's tuft (sprint 170): as tall as its traits say, standing on the ground round its foot, its heads its grain
 // where it heads; coarser, fewer quads; the same seed the same tuft; and the heads show the kind: a spike grass's head
 // is all fruit at its top, a panicle grass's spikelets hang below where its stem ends
-void TestFlora::testTuftsFromGenes()
+TEST_CASE("Flora: tufts from genes")
 {
 	for (const char *preset : { "meadow", "spike", "awned", "panicle", "reed", "sedge" }) {
 		const Lineage l = of(preset);
 		Site s = TEMPERATE;
 		s.bank = true;
 		const Traits t = traits(l, s);
-		UASSERT(t.lives);
+		CHECK(t.lives);
 		const float tall = (float)t.gene(Gene::Height) / ONE;
 		const mesh::Mesh fine = tuft::build(t, 7, 16), coarse = tuft::build(t, 7, 4), again = tuft::build(t, 7, 16);
-		UASSERT(!fine.quads.empty());
-		UASSERT(coarse.quads.size() < fine.quads.size());
-		UASSERT(again.quads.size() == fine.quads.size() && again.quads[0].corner == fine.quads[0].corner);
+		CHECK(!fine.quads.empty());
+		CHECK(coarse.quads.size() < fine.quads.size());
+		CHECK((again.quads.size() == fine.quads.size() && again.quads[0].corner == fine.quads[0].corner));
 		float top = 0, low = 1e9f, fruit = 0;
 		for (const mesh::Quad &q : fine.quads)
 			for (const auto &c : q.corner) {
 				for (const float v : c)
-					UASSERT(std::isfinite(v));
+					CHECK(std::isfinite(v));
 				top = std::max(top, c[1]);
 				low = std::min(low, c[1]);
-				UASSERT(std::hypot(c[0], c[2]) < tall + 0.5f);
+				CHECK(std::hypot(c[0], c[2]) < tall + 0.5f);
 				if (q.part == Part::Fruit)
 					fruit++;
 			}
 		infostream << "flora tuft: " << preset << " " << fine.quads.size() << " quads, " << coarse.quads.size() << " coarse, top " << top << " of " << tall << std::endl;
-		UASSERT(top <= tall + 2 / 16.f && top >= tall * 0.5f); // (within a voxel or two: a beam is a voxel across)
-		UASSERT(low >= -0.05f);
-		UASSERT(fruit > 0); // (every grass preset heads)
+		CHECK((top <= tall + 2 / 16.f && top >= tall * 0.5f)); // (within a voxel or two: a beam is a voxel across)
+		CHECK(low >= -0.05f);
+		CHECK(fruit > 0); // (every grass preset heads)
 	}
 }

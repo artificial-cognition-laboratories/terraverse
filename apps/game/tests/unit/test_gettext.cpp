@@ -1,35 +1,15 @@
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/platform/system/gettext.h"
 
-class TestGettext : public TestBase
-{
-public:
-	TestGettext() {
-		TestManager::registerTestModule(this);
-	}
-
-	const char *getName() { return "TestGettext"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testFmtgettext();
-};
-
-static TestGettext g_test_instance;
-
-void TestGettext::runTests(IGameDef *gamedef)
-{
-	TEST(testFmtgettext);
-}
 
 // Make sure updatepo.sh does not pick up the strings
 #define dummyname fmtgettext
 
-void TestGettext::testFmtgettext()
+TEST_CASE("Gettext: fmtgettext fills in its arguments, short and long")
 {
 	std::string buf = dummyname("sample text %d", 12);
-	UASSERTEQ(std::string, buf, "sample text 12");
+	CHECK(buf == "sample text 12");
 
 	std::string src, expect;
 	src    = "You are about to join this server with the name \"%s\".\n";
@@ -39,5 +19,5 @@ void TestGettext::testFmtgettext()
 		expect.append("loooong text");
 	}
 	buf = dummyname(src.c_str(), "foo");
-	UASSERTEQ(const std::string &, buf, expect);
+	CHECK(buf == expect);
 }

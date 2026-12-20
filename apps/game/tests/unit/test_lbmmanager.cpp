@@ -2,33 +2,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2025 sfan5
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include <sstream>
 
 #include "src/engine/runtime/state/world/blockmodifier.h"
-
-class TestLBMManager : public TestBase
-{
-public:
-	TestLBMManager() { TestManager::registerTestModule(this); }
-	const char *getName() {	return "TestLBMManager"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testNew(IGameDef *gamedef);
-	void testExisting(IGameDef *gamedef);
-	void testDiscard(IGameDef *gamedef);
-};
-
-static TestLBMManager g_test_instance;
-
-void TestLBMManager::runTests(IGameDef *gamedef)
-{
-	TEST(testNew, gamedef);
-	TEST(testExisting, gamedef);
-	TEST(testDiscard, gamedef);
-}
 
 namespace {
 	struct FakeLBM : LoadingBlockModifierDef {
@@ -40,43 +18,46 @@ namespace {
 	};
 }
 
-void TestLBMManager::testNew(IGameDef *gamedef)
+TEST_CASE("LBMManager: new LBMs are written with their introduction time")
 {
+	unit::Defs defs;
 	LBMManager mgr;
 
 	mgr.addLBMDef(new FakeLBM(":foo:bar", false));
 	mgr.addLBMDef(new FakeLBM("not:this", true));
 
-	mgr.loadIntroductionTimes("", gamedef, 1234);
+	mgr.loadIntroductionTimes("", &defs, 1234);
 
 	auto str = mgr.createIntroductionTimesString();
 	// name of first lbm should have been stripped
 	// the second should not appear at all
-	UASSERTEQ(auto, str, "foo:bar~1234;");
+	CHECK(str == "foo:bar~1234;");
 }
 
-void TestLBMManager::testExisting(IGameDef *gamedef)
+TEST_CASE("LBMManager: existing introduction times are kept")
 {
+	unit::Defs defs;
 	LBMManager mgr;
 
 	mgr.addLBMDef(new FakeLBM("foo:bar", false));
 
 	// colon should also be stripped when loading (due to old versions)
-	mgr.loadIntroductionTimes(":foo:bar~22;", gamedef, 1234);
+	mgr.loadIntroductionTimes(":foo:bar~22;", &defs, 1234);
 
 	auto str = mgr.createIntroductionTimesString();
-	UASSERTEQ(auto, str, "foo:bar~22;");
+	CHECK(str == "foo:bar~22;");
 }
 
-void TestLBMManager::testDiscard(IGameDef *gamedef)
+TEST_CASE("LBMManager: LBMs that no longer exist are dropped")
 {
+	unit::Defs defs;
 	LBMManager mgr;
 
 	// LBMs that no longer exist are dropped
-	mgr.loadIntroductionTimes("some:thing~2;", gamedef, 10);
+	mgr.loadIntroductionTimes("some:thing~2;", &defs, 10);
 
 	auto str = mgr.createIntroductionTimesString();
-	UASSERTEQ(auto, str, "");
+	CHECK(str == "");
 }
 
 // We should also test LBMManager::applyLBMs in the future.

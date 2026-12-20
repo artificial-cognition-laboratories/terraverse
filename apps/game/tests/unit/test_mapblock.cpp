@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include <sstream>
 #include "src/engine/platform/base/gamedef.h"
@@ -13,90 +13,62 @@
 #include "src/engine/platform/util/data/serialize.h"
 #include "src/engine/runtime/state/map/voxel/voxel.h"
 
-class TestMapBlock : public TestBase
+// MapBlock names TestMapBlock its friend, for the block's data and the shrink to a single node.
+class TestMapBlock
 {
 public:
-	TestMapBlock() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestMapBlock"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testSaveLoad(IGameDef *gamedef, u8 ver);
-	inline void testSaveLoadLowest(IGameDef *gamedef) {
-		testSaveLoad(gamedef, SER_FMT_VER_LOWEST_WRITE);
-	}
-
-	void testSave29(IGameDef *gamedef);
-
-	void testLoad29(IGameDef *gamedef);
-
-	// Tests loading a MapBlock from Minetest-c55 0.3
-	void testLoad20(IGameDef *gamedef);
-
-	// Tests loading a non-standard MapBlock
-	void testLoadNonStd(IGameDef *gamedef);
-
-	// Tests blocks with a single recurring node
-	void testMonoblock(IGameDef *gamedef);
+	static void monoblock();
 };
 
-static TestMapBlock g_test_instance;
-
-void TestMapBlock::runTests(IGameDef *gamedef)
+TEST_CASE("MapBlock: monoblock")
 {
-	TEST(testSaveLoad, gamedef, SER_FMT_VER_HIGHEST_WRITE);
-	TEST(testSaveLoadLowest, gamedef);
-	TEST(testSave29, gamedef);
-	TEST(testLoad29, gamedef);
-	TEST(testLoad20, gamedef);
-	TEST(testLoadNonStd, gamedef);
-	TEST(testMonoblock, gamedef);
+	TestMapBlock::monoblock();
 }
 
-////////////////////////////////////////////////////////////////////////////////
-
-void TestMapBlock::testMonoblock(IGameDef *gamedef)
+void TestMapBlock::monoblock()
 {
+	unit::Defs defs;
+	IGameDef *gamedef = &defs;
 	MapBlock block({}, gamedef);
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	// make the array is expanded
 	block.expandNodesIfNeeded();
-	UASSERT(std::all_of(block.data, block.data + MapBlock::nodecount, [](MapNode &n) { return n == MapNode(CONTENT_IGNORE); }));
+	CHECK(std::all_of(block.data, block.data + MapBlock::nodecount, [](MapNode &n) { return n == MapNode(CONTENT_IGNORE); }));
 
 	// convert to monoblock
 	block.tryShrinkNodes();
-	UASSERT(block.m_is_mono_block);
-	UASSERT(block.data[0].param0 == CONTENT_IGNORE);
+	CHECK(block.m_is_mono_block);
+	CHECK(block.data[0].param0 == CONTENT_IGNORE);
 
 	block.data[0] = MapNode(CONTENT_AIR);
-	UASSERT(block.m_is_mono_block);
-	UASSERT(block.data[0].param0 == CONTENT_AIR);
+	CHECK(block.m_is_mono_block);
+	CHECK(block.data[0].param0 == CONTENT_AIR);
 
 	block.expandNodesIfNeeded();
-	UASSERT(!block.m_is_mono_block);
-	UASSERT(std::all_of(block.data, block.data + MapBlock::nodecount, [](MapNode &n) { return n == MapNode(CONTENT_AIR); }));
+	CHECK(!block.m_is_mono_block);
+	CHECK(std::all_of(block.data, block.data + MapBlock::nodecount, [](MapNode &n) { return n == MapNode(CONTENT_AIR); }));
 
 	// convert back to mono block
 	block.tryShrinkNodes();
-	UASSERT(block.m_is_mono_block);
+	CHECK(block.m_is_mono_block);
 
 	// deconvert explicitly
 	block.expandNodesIfNeeded();
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	// convert back to mono block
 	block.tryShrinkNodes();
-	UASSERT(block.m_is_mono_block);
+	CHECK(block.m_is_mono_block);
 
 	static_assert(CONTENT_AIR != 42);
 	// set a node, should deconvert the block
 	block.setNode(5,5,5, MapNode(42));
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	// cannot convert to mono block
 	block.tryShrinkNodes();
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	// set all nodes to 42
 	for (size_t i = 0; i < MapBlock::nodecount; ++i) {
@@ -105,56 +77,76 @@ void TestMapBlock::testMonoblock(IGameDef *gamedef)
 
 	// can convert to mono block
 	block.tryShrinkNodes();
-	UASSERT(block.m_is_mono_block);
-	UASSERT(block.data[0].param0 == 42);
+	CHECK(block.m_is_mono_block);
+	CHECK(block.data[0].param0 == 42);
 
 	VoxelManipulator vmm;
 	v3s16 data_size(MAP_BLOCKSIZE, MAP_BLOCKSIZE, MAP_BLOCKSIZE);
 	vmm.addArea(VoxelArea(block.getPosRelative(), block.getPosRelative() + data_size + v3s16(1,1,1)));
 	block.copyTo(vmm);
-	UASSERT(block.m_is_mono_block);
-	UASSERT(vmm.getNode({5,5,5}).param0 == 42);
+	CHECK(block.m_is_mono_block);
+	CHECK(vmm.getNode({5,5,5}).param0 == 42);
 
 	block.setNode(5,5,5,MapNode(23));
 
 	block.copyFrom(vmm);
-	UASSERT(block.m_is_mono_block);
-	UASSERT(block.data[0].param0 == 42);
+	CHECK(block.m_is_mono_block);
+	CHECK(block.data[0].param0 == 42);
 
 	vmm.setNode({5,5,5}, MapNode(23));
 	block.copyFrom(vmm);
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	vmm.setNode({5,5,5}, MapNode(42,1,0));
 	block.copyFrom(vmm);
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	vmm.setNode({5,5,5}, MapNode(42,0,1));
 	block.copyFrom(vmm);
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	vmm.setNode({5,5,5}, MapNode(42));
 	block.copyFrom(vmm);
-	UASSERT(block.m_is_mono_block);
+	CHECK(block.m_is_mono_block);
 
 	block.setNode(5,5,5,MapNode(23));
 	block.tryShrinkNodes();
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	block.setNode(5,5,5,MapNode(42, 1, 0));
 	block.tryShrinkNodes();
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	block.setNode(5,5,5,MapNode(42, 0, 1));
 	block.tryShrinkNodes();
-	UASSERT(!block.m_is_mono_block);
+	CHECK(!block.m_is_mono_block);
 
 	block.setNode(5,5,5,MapNode(42));
 	block.tryShrinkNodes();
-	UASSERT(block.m_is_mono_block);
+	CHECK(block.m_is_mono_block);
 }
 
-void TestMapBlock::testSaveLoad(IGameDef *gamedef, const u8 version)
+namespace {
+
+void saveLoad(IGameDef *gamedef, const u8 version);
+
+} // namespace
+
+TEST_CASE("MapBlock: save and load at the highest version")
+{
+	unit::Defs defs;
+	saveLoad(&defs, SER_FMT_VER_HIGHEST_WRITE);
+}
+
+TEST_CASE("MapBlock: save and load at the lowest version")
+{
+	unit::Defs defs;
+	saveLoad(&defs, SER_FMT_VER_LOWEST_WRITE);
+}
+
+namespace {
+
+void saveLoad(IGameDef *gamedef, const u8 version)
 {
 	// Use the bottom node ids for this test
 	content_t max = 0;
@@ -164,8 +156,8 @@ void TestMapBlock::testSaveLoad(IGameDef *gamedef, const u8 version)
 		while (ndef->get(max).name != unknown_name)
 			max++;
 	}
-	UASSERT(max >= 2);
-	UASSERT(max <= CONTENT_UNKNOWN);
+	CHECK(max >= 2);
+	CHECK(max <= CONTENT_UNKNOWN);
 
 	constexpr u64 seed = 0x207366616e3520ULL;
 	std::stringstream ss;
@@ -190,7 +182,7 @@ void TestMapBlock::testSaveLoad(IGameDef *gamedef, const u8 version)
 		MapBlock block({}, gamedef);
 		// Deserialize
 		block.deSerialize(ss, version, true);
-		UASSERT(block.natural == (version >= 34 ? seed : 0));
+		CHECK(block.natural == (version >= 34 ? seed : 0));
 
 		// Check data
 		PcgRandom r(seed);
@@ -200,15 +192,19 @@ void TestMapBlock::testSaveLoad(IGameDef *gamedef, const u8 version)
 			u32 rval = r.next();
 			auto expect =
 				MapNode(rval % max, (rval >> 16) & 0xff, (rval >> 24) & 0xff);
-			UASSERT(block.getNodeNoCheck(x, y, z) == expect);
+			CHECK(block.getNodeNoCheck(x, y, z) == expect);
 		}
 	}
 }
 
-#define SS2_CHECK() UASSERT(!ss2.fail())
+} // namespace
 
-void TestMapBlock::testSave29(IGameDef *gamedef)
+#define SS2_CHECK() CHECK(!ss2.fail());
+
+TEST_CASE("MapBlock: save29")
 {
+	unit::Defs defs;
+	IGameDef *gamedef = &defs;
 	auto *ndef = gamedef->getNodeDefManager();
 	std::stringstream ss;
 
@@ -220,7 +216,7 @@ void TestMapBlock::testSave29(IGameDef *gamedef)
 		for (s16 x=0; x < MAP_BLOCKSIZE; x++) {
 			block.setNodeNoCheck(x, y, z, MapNode(CONTENT_AIR));
 		}
-		block.setNode({0, 0, 0}, MapNode(t_CONTENT_STONE));
+		block.setNode({0, 0, 0}, MapNode(defs.content.stone));
 
 		block.serialize(ss, 29, true, -1);
 	}
@@ -231,8 +227,8 @@ void TestMapBlock::testSave29(IGameDef *gamedef)
 
 	u8 flags = readU8(ss2);
 	SS2_CHECK();
-	UASSERT(flags & 0x02); // !is_air == true
-	UASSERT(flags & 0x08); // !is_genereated == true
+	CHECK((flags & 0x02) != 0); // !is_air == true
+	CHECK((flags & 0x08) != 0); // !is_genereated == true
 
 	ss2.seekg(2+4, std::ios_base::cur); // lighting_complete & timestamp
 	SS2_CHECK();
@@ -241,10 +237,10 @@ void TestMapBlock::testSave29(IGameDef *gamedef)
 	u8 ver = readU8(ss2);
 	u16 count = readU16(ss2);
 	SS2_CHECK();
-	UASSERTEQ(int, ver, 0);
+	CHECK((int)(ver) == (int)(0));
 	// Invariant 1: map only contains nodes that are actually present in the data
 	//              and no duplicates.
-	UASSERTEQ(int, count, 2);
+	CHECK((int)(count) == (int)(2));
 	std::string nn[2];
 	content_t ii[2];
 	for (int i = 0; i < 2; i++) {
@@ -254,13 +250,13 @@ void TestMapBlock::testSave29(IGameDef *gamedef)
 	// no particular order is guaranteed
 	if (nn[0] > nn[1])
 		std::swap(nn[0], nn[1]);
-	UASSERTEQ(auto, nn[0], ndef->get(CONTENT_AIR).name);
-	UASSERTEQ(auto, nn[1], ndef->get(t_CONTENT_STONE).name);
+	CHECK(nn[0] == ndef->get(CONTENT_AIR).name);
+	CHECK(nn[1] == ndef->get(defs.content.stone).name);
 	// Invariant 2: IDs must start from zero
 	if (ii[0] > ii[1])
 		std::swap(ii[0], ii[1]);
-	UASSERTEQ(int, ii[0], 0x0000);
-	UASSERTEQ(int, ii[1], 0x0001);
+	CHECK((int)(ii[0]) == (int)(0x0000));
+	CHECK((int)(ii[1]) == (int)(0x0001));
 
 	/*
 	 * Quick note:
@@ -272,7 +268,7 @@ void TestMapBlock::testSave29(IGameDef *gamedef)
 	content_width = readU8(ss2);
 	params_width = readU8(ss2);
 	SS2_CHECK();
-	UASSERT(content_width == 2 && params_width == 2);
+	CHECK((content_width == 2 && params_width == 2));
 }
 
 #undef SS2_CHECK
@@ -301,25 +297,27 @@ static const u8 coded_mapblock29[] = {
 	26,106
 };
 
-void TestMapBlock::testLoad29(IGameDef *gamedef)
+TEST_CASE("MapBlock: load29")
 {
-	UASSERT(MAP_BLOCKSIZE == 16);
+	unit::Defs defs;
+	IGameDef *gamedef = &defs;
+	CHECK(MAP_BLOCKSIZE == 16);
 	const std::string_view buf(reinterpret_cast<const char*>(coded_mapblock29), sizeof(coded_mapblock29));
 
 	// this node is not part of the test gamedef, so we also test handling of
 	// unknown nodes here.
 	auto *ndef = gamedef->getNodeDefManager();
-	UASSERT(ndef->getId("default:chest") == CONTENT_IGNORE);
+	CHECK(ndef->getId("default:chest") == CONTENT_IGNORE);
 
 	std::istringstream iss;
 	iss.str(std::string(buf));
 	u8 version = readU8(iss);
-	UASSERTEQ(int, version, 29);
+	CHECK((int)(version) == (int)(29));
 	MapBlock block({}, gamedef);
 	block.deSerialize(iss, version, true);
 
 	auto content_chest = ndef->getId("default:chest");
-	UASSERT(content_chest != CONTENT_IGNORE);
+	CHECK(content_chest != CONTENT_IGNORE);
 
 	// there are bricks at each corner
 	const v3s16 pl[] = {
@@ -327,18 +325,18 @@ void TestMapBlock::testLoad29(IGameDef *gamedef)
 		{15, 15, 0}, {15, 0, 15}, {0, 15, 15}, {15, 15, 15},
 	};
 	for (auto p : pl)
-		UASSERTEQ(int, block.getNodeNoEx(p).getContent(), t_CONTENT_BRICK);
+		CHECK((int)(block.getNodeNoEx(p).getContent()) == (int)(defs.content.brick));
 
 	// and a chest with an item inside
-	UASSERTEQ(int, block.getNodeNoEx({0, 1, 0}).getContent(), content_chest);
+	CHECK((int)(block.getNodeNoEx({0, 1, 0}).getContent()) == (int)(content_chest));
 	auto *meta = block.m_node_metadata.get({0, 1, 0});
-	UASSERT(meta);
+	CHECK(meta);
 	auto *inv = meta->getInventory();
-	UASSERT(inv);
+	CHECK(inv);
 	auto *ilist = inv->getList("main");
-	UASSERT(ilist);
-	UASSERTEQ(int, ilist->getSize(), 32);
-	UASSERTEQ(auto, ilist->getItem(1).name, "default:stone");
+	CHECK(ilist);
+	CHECK((int)(ilist->getSize()) == (int)(32));
+	CHECK(ilist->getItem(1).name == "default:stone");
 }
 
 static const u8 coded_mapblock20[] = {
@@ -377,9 +375,11 @@ static const u8 coded_mapblock20[] = {
 	48,21,152,36,186,30,100,1,46,3,5,3,5,0,187,133,49,88,0,0,0,0,0,0,210,62,6
 };
 
-void TestMapBlock::testLoad20(IGameDef *gamedef)
+TEST_CASE("MapBlock: load20")
 {
-	UASSERT(MAP_BLOCKSIZE == 16);
+	unit::Defs defs;
+	IGameDef *gamedef = &defs;
+	CHECK(MAP_BLOCKSIZE == 16);
 	const std::string_view buf(reinterpret_cast<const char*>(coded_mapblock20), sizeof(coded_mapblock20));
 
 	// Conversion of minerals does not work if these nodes are not already
@@ -390,7 +390,7 @@ void TestMapBlock::testLoad20(IGameDef *gamedef)
 	std::istringstream iss;
 	iss.str(std::string(buf));
 	u8 version = readU8(iss);
-	UASSERTEQ(int, version, 20);
+	CHECK((int)(version) == (int)(20));
 	MapBlock block({}, gamedef);
 	block.deSerialize(iss, version, true);
 
@@ -401,28 +401,28 @@ void TestMapBlock::testLoad20(IGameDef *gamedef)
 	};
 
 	// These names come from content_mapnode.cpp and are hardcoded in the engine.
-	UASSERTEQ(auto, get_node(11, 0, 3), "default:stone");
-	UASSERTEQ(auto, get_node(11, 1, 3), "default:stone_with_coal");
-	UASSERTEQ(auto, get_node(11, 2, 3), "default:dirt");
-	UASSERTEQ(auto, get_node(10, 5, 4), "default:dirt_with_grass");
-	UASSERTEQ(auto, get_node(10, 6, 4), "air");
-	UASSERTEQ(auto, get_node(11, 6, 3), "default:furnace");
+	CHECK(get_node(11, 0, 3) == "default:stone");
+	CHECK(get_node(11, 1, 3) == "default:stone_with_coal");
+	CHECK(get_node(11, 2, 3) == "default:dirt");
+	CHECK(get_node(10, 5, 4) == "default:dirt_with_grass");
+	CHECK(get_node(10, 6, 4) == "air");
+	CHECK(get_node(11, 6, 3) == "default:furnace");
 
 	for (s16 z=0; z < MAP_BLOCKSIZE; z++)
 	for (s16 y=0; y < MAP_BLOCKSIZE; y++)
 	for (s16 x=0; x < MAP_BLOCKSIZE; x++) {
-		UASSERT(block.getNodeNoCheck(x, y, z).getContent() != CONTENT_IGNORE);
+		CHECK(block.getNodeNoCheck(x, y, z).getContent() != CONTENT_IGNORE);
 	}
 
 	// metadata is also translated
 	auto *meta = block.m_node_metadata.get({11, 6, 3});
-	UASSERT(meta);
-	UASSERT(meta->contains("formspec"));
+	CHECK(meta);
+	CHECK(meta->contains("formspec"));
 	auto *inv = meta->getInventory();
-	UASSERT(inv);
+	CHECK(inv);
 	auto *ilist = inv->getList("dst");
-	UASSERT(ilist);
-	UASSERTEQ(int, ilist->getSize(), 4);
+	CHECK(ilist);
+	CHECK((int)(ilist->getSize()) == (int)(4));
 }
 
 static const u8 coded_mapblock_nonstd[] = {
@@ -435,8 +435,10 @@ static const u8 coded_mapblock_nonstd[] = {
 	101,115,116,58,116,119,111,10,0,0
 };
 
-void TestMapBlock::testLoadNonStd(IGameDef *gamedef)
+TEST_CASE("MapBlock: load non std")
 {
+	unit::Defs defs;
+	IGameDef *gamedef = &defs;
 	/*
 	 * Node IDs were originally 8-bit, then some special format that allowed exactly
 	 * 2176 IDs (but only the first 128 could use the full range of param2), and
@@ -451,25 +453,25 @@ void TestMapBlock::testLoadNonStd(IGameDef *gamedef)
 	 * To future readers: I think it's worth not breaking this quirk (~sfan5)
 	 */
 
-	UASSERT(MAP_BLOCKSIZE == 16);
+	CHECK(MAP_BLOCKSIZE == 16);
 	const std::string_view buf(reinterpret_cast<const char*>(coded_mapblock_nonstd), sizeof(coded_mapblock_nonstd));
 
 	std::istringstream iss;
 	iss.str(std::string(buf));
 	u8 version = readU8(iss);
-	UASSERT(version > 24);
+	CHECK(version > 24);
 	MapBlock block({}, gamedef);
 	block.deSerialize(iss, version, true);
 
 	auto *ndef = gamedef->getNodeDefManager();
-	UASSERTEQ(int, block.getNodeNoEx({0, 0, 0}).getContent(), ndef->getId("test:one"));
-	UASSERTEQ(int, block.getNodeNoEx({0, 1, 0}).getContent(), ndef->getId("test:two"));
+	CHECK((int)(block.getNodeNoEx({0, 0, 0}).getContent()) == (int)(ndef->getId("test:one")));
+	CHECK((int)(block.getNodeNoEx({0, 1, 0}).getContent()) == (int)(ndef->getId("test:two")));
 
 	// Check that param2 was handeled correctly
 	const static u8 data_lo[] = {8, 3, 14, 7, 13, 9, 6, 2, 1, 5, 12, 11, 15, 10, 0, 4};
 	const static u8 data_hi[] = {11, 125, 85, 131, 204, 44, 92, 55, 35, 25, 41, 181, 124, 70, 245, 73};
 	for (s16 i = 0; i < 16; i++)
-		UASSERTEQ(int, block.getNodeNoEx({i, 0, 0}).param2, data_hi[i]);
+		CHECK((int)(block.getNodeNoEx({i, 0, 0}).param2) == (int)(data_hi[i]));
 	for (s16 i = 0; i < 16; i++)
-		UASSERTEQ(int, block.getNodeNoEx({i, 1, 0}).param2, data_lo[i]);
+		CHECK((int)(block.getNodeNoEx({i, 1, 0}).param2) == (int)(data_lo[i]));
 }

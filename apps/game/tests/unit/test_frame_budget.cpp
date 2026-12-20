@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/world/frame/budget.h"
 #include <chrono>
@@ -12,28 +12,43 @@
 	aimed for less what the rest of a frame takes. Frames here are slept, so the times are rough; each check is
 	far from its edge (a pool of ~12 ms against its floor of 1).
 */
-class TestFrameBudget : public TestBase {
-public:
-	TestFrameBudget() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFrameBudget"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testHitchForgotten();
-	void testHeavyCounted();
-};
-
-static TestFrameBudget g_test_instance;
-
-void TestFrameBudget::runTests(IGameDef *gamedef)
-{
-	TEST(testHitchForgotten);
-	TEST(testHeavyCounted);
-}
 
 namespace {
 
 const std::string SPENT = "a job"; // (kept: the budget names it by address)
+
+frame::Budget made();
+void frameOf(frame::Budget &budget, int ms);
+
+} // namespace
+
+// a world's start: a hitch (a shader built) among light frames doesn't hold the pool at its floor (sprint 158)
+TEST_CASE("FrameBudget: a hitch among light frames is forgotten")
+{
+	frame::Budget budget = made();
+	frameOf(budget, 1);
+	frameOf(budget, 40); // the hitch
+	for (int i = 0; i < 3; i++)
+		frameOf(budget, 1);
+	budget.begin();
+	budget.charge(SPENT, 100); // (the first of a frame always has room)
+	CHECK(budget.room(10'000));
+}
+
+// frames heavy again and again are counted at once: a heavy frame isn't overfilled
+TEST_CASE("FrameBudget: heavy frames are counted at once")
+{
+	frame::Budget budget = made();
+	frameOf(budget, 1);
+	frameOf(budget, 16);
+	frameOf(budget, 16);
+	budget.begin();
+	budget.charge(SPENT, 100); // (the first of a frame always has room)
+	CHECK(!budget.room(5'000));
+	CHECK(budget.room(500)); // (the floor: work still comes in)
+}
+
+namespace {
 
 // a frame aimed at 20 ms, 2 kept spare: the pool is 18 less what the rest takes, 1 at least, 15 at most
 frame::Budget made()
@@ -50,29 +65,3 @@ void frameOf(frame::Budget &budget, int ms)
 }
 
 } // namespace
-
-// a world's start: a hitch (a shader built) among light frames doesn't hold the pool at its floor (sprint 158)
-void TestFrameBudget::testHitchForgotten()
-{
-	frame::Budget budget = made();
-	frameOf(budget, 1);
-	frameOf(budget, 40); // the hitch
-	for (int i = 0; i < 3; i++)
-		frameOf(budget, 1);
-	budget.begin();
-	budget.charge(SPENT, 100); // (the first of a frame always has room)
-	UASSERT(budget.room(10'000));
-}
-
-// frames heavy again and again are counted at once: a heavy frame isn't overfilled
-void TestFrameBudget::testHeavyCounted()
-{
-	frame::Budget budget = made();
-	frameOf(budget, 1);
-	frameOf(budget, 16);
-	frameOf(budget, 16);
-	budget.begin();
-	budget.charge(SPENT, 100); // (the first of a frame always has room)
-	UASSERT(!budget.room(5'000));
-	UASSERT(budget.room(500)); // (the floor: work still comes in)
-}

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include <sstream>
 
@@ -11,37 +11,14 @@
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/platform/base/noise.h"
 
-class TestCompression : public TestBase {
-public:
-	TestCompression() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestCompression"; }
+namespace {
+void testZlibLimitAt(u32 size, u32 limit);
+} // namespace
 
-	void runTests(IGameDef *gamedef);
-
-	void testRLECompression();
-	void testZlibCompression();
-	void testRawDeflateCompression();
-	void testZlibLargeData();
-	void testZstdLargeData();
-	void testZlibLimit();
-	void _testZlibLimit(u32 size, u32 limit);
-};
-
-static TestCompression g_test_instance;
-
-void TestCompression::runTests(IGameDef *gamedef)
-{
-	TEST(testRLECompression);
-	TEST(testZlibCompression);
-	TEST(testRawDeflateCompression);
-	TEST(testZlibLargeData);
-	TEST(testZstdLargeData);
-	TEST(testZlibLimit);
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void TestCompression::testRLECompression()
+TEST_CASE("Compression: RLE compresses and decompresses")
 {
 	Buffer<u8> fromdata(4);
 	fromdata[0]=1;
@@ -60,18 +37,18 @@ void TestCompression::testRLECompression()
 		infostream << (u32) i << ",";
 	infostream << std::endl;
 
-	UASSERT(str_out.size() == 10);
+	CHECK(str_out.size() == 10);
 
-	UASSERT(str_out[0] == 0);
-	UASSERT(str_out[1] == 0);
-	UASSERT(str_out[2] == 0);
-	UASSERT(str_out[3] == 4);
-	UASSERT(str_out[4] == 0);
-	UASSERT(str_out[5] == 1);
-	UASSERT(str_out[6] == 1);
-	UASSERT(str_out[7] == 5);
-	UASSERT(str_out[8] == 0);
-	UASSERT(str_out[9] == 1);
+	CHECK(str_out[0] == 0);
+	CHECK(str_out[1] == 0);
+	CHECK(str_out[2] == 0);
+	CHECK(str_out[3] == 4);
+	CHECK(str_out[4] == 0);
+	CHECK(str_out[5] == 1);
+	CHECK(str_out[6] == 1);
+	CHECK(str_out[7] == 5);
+	CHECK(str_out[8] == 0);
+	CHECK(str_out[9] == 1);
 
 	std::istringstream is(str_out, std::ios_base::binary);
 	std::ostringstream os2(std::ios_base::binary);
@@ -84,13 +61,13 @@ void TestCompression::testRLECompression()
 		infostream << (u32) i << ",";
 	infostream << std::endl;
 
-	UASSERTEQ(size_t, str_out2.size(), fromdata.getSize());
+	CHECK((size_t)(str_out2.size()) == (fromdata.getSize()));
 
 	for (u32 i = 0; i < str_out2.size(); i++)
-		UASSERT(str_out2[i] == fromdata[i]);
+		CHECK(str_out2[i] == fromdata[i]);
 }
 
-void TestCompression::testZlibCompression()
+TEST_CASE("Compression: zlib compresses and decompresses")
 {
 	Buffer<u8> fromdata(4);
 	fromdata[0]=1;
@@ -120,13 +97,13 @@ void TestCompression::testZlibCompression()
 		infostream << (u32) i << ",";
 	infostream << std::endl;
 
-	UASSERTEQ(size_t, str_out2.size(), fromdata.getSize());
+	CHECK((size_t)(str_out2.size()) == (fromdata.getSize()));
 
 	for (u32 i = 0; i < str_out2.size(); i++)
-		UASSERT(str_out2[i] == fromdata[i]);
+		CHECK(str_out2[i] == fromdata[i]);
 }
 
-void TestCompression::testRawDeflateCompression()
+TEST_CASE("Compression: raw deflate is not wrapped zlib")
 {
 	const std::string data_in = "raw deflate data can be embedded in other formats";
 
@@ -138,14 +115,14 @@ void TestCompression::testRawDeflateCompression()
 	std::ostringstream os_decompressed(std::ios::binary);
 	decompressZlib(is_compressed, os_decompressed, 0, true);
 
-	UASSERTEQ(std::string, os_decompressed.str(), data_in);
+	CHECK(os_decompressed.str() == data_in);
 
 	std::istringstream is_wrapped(compressed, std::ios::binary);
 	std::ostringstream os_wrapped(std::ios::binary);
-	EXCEPTION_CHECK(SerializationError, decompressZlib(is_wrapped, os_wrapped));
+	CHECK_THROWS_AS(decompressZlib(is_wrapped, os_wrapped), SerializationError);
 }
 
-void TestCompression::testZlibLargeData()
+TEST_CASE("Compression: zlib carries a large amount of pseudorandom data")
 {
 	infostream << "Test: Testing zlib wrappers with a large amount "
 		"of pseudorandom data" << std::endl;
@@ -172,16 +149,14 @@ void TestCompression::testZlibLargeData()
 		<< os_decompressed.str().size() << std::endl;
 
 	std::string str_decompressed = os_decompressed.str();
-	UASSERTEQ(size_t, str_decompressed.size(), data_in.size());
+	CHECK((size_t)(str_decompressed.size()) == (data_in.size()));
 
 	for (u32 i = 0; i < size && i < str_decompressed.size(); i++) {
-		UTEST(str_decompressed[i] == data_in[i],
-				"index out[%i]=%i differs from in[%i]=%i",
-				i, str_decompressed[i], i, data_in[i]);
+		CHECK_MESSAGE(str_decompressed[i] == data_in[i], "index out[" << i << "]=" << (int)str_decompressed[i] << " differs from in[" << i << "]=" << (int)data_in[i]);
 	}
 }
 
-void TestCompression::testZstdLargeData()
+TEST_CASE("Compression: zstd carries a large amount of pseudorandom data")
 {
 	infostream << "Test: Testing zstd wrappers with a large amount "
 		"of pseudorandom data" << std::endl;
@@ -208,21 +183,19 @@ void TestCompression::testZstdLargeData()
 		<< os_decompressed.str().size() << std::endl;
 
 	std::string str_decompressed = os_decompressed.str();
-	UASSERTEQ(size_t, str_decompressed.size(), data_in.size());
+	CHECK((size_t)(str_decompressed.size()) == (data_in.size()));
 
 	for (u32 i = 0; i < size && i < str_decompressed.size(); i++) {
-		UTEST(str_decompressed[i] == data_in[i],
-				"index out[%i]=%i differs from in[%i]=%i",
-				i, str_decompressed[i], i, data_in[i]);
+		CHECK_MESSAGE(str_decompressed[i] == data_in[i], "index out[" << i << "]=" << (int)str_decompressed[i] << " differs from in[" << i << "]=" << (int)data_in[i]);
 	}
 }
 
-void TestCompression::testZlibLimit()
+TEST_CASE("Compression: zlib decompression stops at its limit")
 {
 	// edge cases
-	_testZlibLimit(1024, 1023);
-	_testZlibLimit(1024, 1024);
-	_testZlibLimit(1024, 1025);
+	testZlibLimitAt(1024, 1023);
+	testZlibLimitAt(1024, 1024);
+	testZlibLimitAt(1024, 1025);
 
 	// test around buffer borders
 	u32 bufsize = 16384; // as in implementation
@@ -230,15 +203,17 @@ void TestCompression::testZlibLimit()
 	{
 		for (int l = -1; l <= 1; l++)
 		{
-			_testZlibLimit(bufsize + s, bufsize + l);
+			testZlibLimitAt(bufsize + s, bufsize + l);
 		}
 	}
 	// span multiple buffers
-	_testZlibLimit(35000, 22000);
-	_testZlibLimit(22000, 35000);
+	testZlibLimitAt(35000, 22000);
+	testZlibLimitAt(22000, 35000);
 }
 
-void TestCompression::_testZlibLimit(u32 size, u32 limit)
+namespace {
+
+void testZlibLimitAt(u32 size, u32 limit)
 {
 	infostream << "Test: Testing zlib wrappers with a decompression "
 		"memory limit of " << limit << std::endl;
@@ -267,11 +242,11 @@ void TestCompression::_testZlibLimit(u32 size, u32 limit)
 		<< os_decompressed.str().size() << std::endl;
 
 	std::string str_decompressed = os_decompressed.str();
-	UASSERTEQ(size_t, str_decompressed.size(), expected);
+	CHECK((size_t)(str_decompressed.size()) == (expected));
 
 	for (u32 i = 0; i < size && i < str_decompressed.size(); i++) {
-		UTEST(str_decompressed[i] == data_in[i],
-				"index out[%i]=%i differs from in[%i]=%i",
-				i, str_decompressed[i], i, data_in[i]);
+		CHECK_MESSAGE(str_decompressed[i] == data_in[i], "index out[" << i << "]=" << (int)str_decompressed[i] << " differs from in[" << i << "]=" << (int)data_in[i]);
 	}
 }
+
+} // namespace

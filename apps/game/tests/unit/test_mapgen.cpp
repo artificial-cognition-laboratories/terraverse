@@ -2,27 +2,14 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2024 Luanti core developers & community
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/build/make/mapgen.h"
 #include "src/engine/build/make/legacy/mg_biome.h"
 #include "src/engine/platform/base/printing.h"
+#include "src/server/server.h" // (what MockServer is of: this is built into the game binary)
 #include "tests/unit/mock_server.h"
-
-class TestMapgen : public TestBase
-{
-public:
-	TestMapgen() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestMapgen"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testBiomeGen(IGameDef *gamedef);
-	void testMapgenEdges();
-};
-
-static TestMapgen g_test_instance;
 
 namespace {
 	class MockBiomeManager : public BiomeManager {
@@ -36,15 +23,12 @@ namespace {
 	};
 }
 
-void TestMapgen::runTests(IGameDef *gamedef)
+TEST_CASE("Mapgen: biomes are chosen by height, with transitions between them")
 {
-	TEST(testBiomeGen, gamedef);
-	TEST(testMapgenEdges);
-}
-
-void TestMapgen::testBiomeGen(IGameDef *gamedef)
-{
-	MockServer server(getTestTempDirectory());
+	unit::Defs defs;
+	unit::Scratch scratch;
+	IGameDef *gamedef = &defs;
+	MockServer server(scratch.path());
 	MockBiomeManager bmgr(&server);
 	bmgr.setNodeDefManager(gamedef->getNodeDefManager());
 
@@ -55,28 +39,28 @@ void TestMapgen::testBiomeGen(IGameDef *gamedef)
 
 		Biome *b = BiomeManager::create(BIOMETYPE_NORMAL);
 		b->name = "deciduous_forest";
-		b->c_top = t_CONTENT_GRASS;
+		b->c_top = defs.content.grass;
 		b->depth_top = 1;
-		b->c_filler = t_CONTENT_BRICK; // dirt
+		b->c_filler = defs.content.brick; // dirt
 		b->depth_filler = 3;
-		b->c_stone = t_CONTENT_STONE;
+		b->c_stone = defs.content.stone;
 		b->min_pos.Y = 1;
 		b->heat_point = 60.0f;
 		b->humidity_point = 68.0f;
-		UASSERT(bmgr.add(b) != OBJDEF_INVALID_HANDLE);
+		CHECK(bmgr.add(b) != OBJDEF_INVALID_HANDLE);
 
 		b = BiomeManager::create(BIOMETYPE_NORMAL);
 		b->name = "deciduous_forest_shore";
-		b->c_top = t_CONTENT_BRICK; // dirt
+		b->c_top = defs.content.brick; // dirt
 		b->depth_top = 1;
-		b->c_filler = t_CONTENT_BRICK; // dirt
+		b->c_filler = defs.content.brick; // dirt
 		b->depth_filler = 3;
-		b->c_stone = t_CONTENT_STONE;
+		b->c_stone = defs.content.stone;
 		b->max_pos.Y = 0;
 		b->heat_point = 60.0f;
 		b->humidity_point = 68.0f;
-		UASSERT(bmgr.add(b) != OBJDEF_INVALID_HANDLE);
-		UASSERT(bmgr.getNumObjects() - bmgr_count == 2);
+		CHECK(bmgr.add(b) != OBJDEF_INVALID_HANDLE);
+		CHECK(bmgr.getNumObjects() - bmgr_count == 2);
 	}
 
 
@@ -108,8 +92,8 @@ void TestMapgen::testBiomeGen(IGameDef *gamedef)
 			);
 			s16 next_y = biomegen->getNextTransitionY(expected.check_y);
 
-			//UASSERTEQ(auto, biome->name, expected.name);
-			//UASSERTEQ(auto, next_y, expected.next_y);
+			//CHECK(biome->name == expected.name);
+			//CHECK(next_y == expected.next_y);
 			if (biome->name != expected.name) {
 				errorstream << "FIXME " << FUNCTION_NAME << " " << biome->name
 					<< " != " << expected.name << "\nThe test would have failed."
@@ -126,15 +110,15 @@ void TestMapgen::testBiomeGen(IGameDef *gamedef)
 	}
 }
 
-void TestMapgen::testMapgenEdges()
+TEST_CASE("Mapgen: the edges of what a mapgen may fill")
 {
 	v3s16 emin, emax;
 
 	std::tie(emin, emax) = get_mapgen_edges(31007, v3s16(5));
-	UASSERTEQ(auto, emin, v3s16(-30912));
-	UASSERTEQ(auto, emax, v3s16(30927));
+	CHECK(emin == v3s16(-30912));
+	CHECK(emax == v3s16(30927));
 
 	std::tie(emin, emax) = get_mapgen_edges(502 * MAP_BLOCKSIZE, v3s16(1, 2, 1));
-	UASSERTEQ(auto, emin, v3s16(-8016));
-	UASSERTEQ(auto, emax, v3s16(8031, 8015, 8031));
+	CHECK(emin == v3s16(-8016));
+	CHECK(emax == v3s16(8031, 8015, 8031));
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/platform/error/error.h"
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/app/shell/lab/knobs.h"
 #include "src/client/app/shell/lab/tables.h"
@@ -15,25 +15,7 @@
 	A lab's knobs (planning/sprint-172-terragen-lab.md): what's edited,
 	refused, flipped and saved, against a tuning.json of its own.
 */
-class TestLab : public TestBase {
-public:
-	TestLab() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestLab"; }
 
-	void runTests(IGameDef *gamedef);
-	void testSetAndRefuse();
-	void testFlipAndReset();
-	void testSaved();
-};
-
-static TestLab g_test_instance;
-
-void TestLab::runTests(IGameDef *gamedef)
-{
-	TEST(testSetAndRefuse);
-	TEST(testFlipAndReset);
-	TEST(testSaved);
-}
 
 namespace {
 
@@ -43,7 +25,7 @@ using terragen::ratio;
 using terragen::toFix;
 
 // A tuning.json as the generator writes it: every knob at what's shipped
-std::string fileOfShipped()
+std::string fileOfShipped(const unit::Scratch &scratch)
 {
 	Json::Value json;
 	for (const auto &g : terragen::tuning::GROUPS) {
@@ -60,61 +42,64 @@ std::string fileOfShipped()
 		}
 		json["groups"].append(group);
 	}
-	const std::string file = fs::TempPath() + DIR_DELIM "tuning.json";
+	const std::string file = scratch.path() + DIR_DELIM "tuning.json";
 	std::ofstream(file) << json;
 	return file;
 }
 
 } // namespace
 
-void TestLab::testSetAndRefuse()
+TEST_CASE("Lab: set and refuse")
 {
-	auto knobs = Knobs::boot({ fileOfShipped() });
+	unit::Scratch scratch;
+	auto knobs = Knobs::boot({ fileOfShipped(scratch) });
 	const terragen::tuning::Tuning shipped;
-	UASSERT(knobs->shown()->water.river_to == shipped.water.river_to);
-	UASSERT(std::string(knobs->set("water.river_to", "8")) == "grid");
-	UASSERT(knobs->shown()->water.river_to == toFix(8));
-	UASSERT(std::string(knobs->set("detail.slope", "0.9")) == "world");
-	UASSERT(knobs->shown()->detail.slope == ratio(9, 10));
-	EXCEPTION_CHECK(err::Error, knobs->set("water.nothing", "1"));
-	EXCEPTION_CHECK(err::Error, knobs->set("water.river_to", "eight"));
-	EXCEPTION_CHECK(err::Error, knobs->set("water.river_to", "100")); // past its max
-	UASSERT(knobs->shown()->water.river_to == toFix(8)); // refused: nothing changed
+	CHECK(knobs->shown()->water.river_to == shipped.water.river_to);
+	CHECK(std::string(knobs->set("water.river_to", "8")) == "grid");
+	CHECK(knobs->shown()->water.river_to == toFix(8));
+	CHECK(std::string(knobs->set("detail.slope", "0.9")) == "world");
+	CHECK(knobs->shown()->detail.slope == ratio(9, 10));
+	CHECK_THROWS_AS(knobs->set("water.nothing", "1"), err::Error);
+	CHECK_THROWS_AS(knobs->set("water.river_to", "eight"), err::Error);
+	CHECK_THROWS_AS(knobs->set("water.river_to", "100"), err::Error); // past its max
+	CHECK(knobs->shown()->water.river_to == toFix(8)); // refused: nothing changed
 	// the world made of it is kept apart from the shipped one's
 	const terragen::WorldCode tuned = terragen::WorldCode::decode("TF28.dGVycmE", knobs->shown());
-	UASSERT(tuned.key() != "TF28.dGVycmE");
+	CHECK(tuned.key() != "TF28.dGVycmE");
 }
 
-void TestLab::testFlipAndReset()
+TEST_CASE("Lab: flip and reset")
 {
-	auto knobs = Knobs::boot({ fileOfShipped() });
+	unit::Scratch scratch;
+	auto knobs = Knobs::boot({ fileOfShipped(scratch) });
 	const auto before = knobs->shown();
 	knobs->set("water.lake_depth", "1/80");
-	UASSERT(knobs->shown() != before); // a new tuning: what's being made with the old keeps it
-	UASSERT(before->water.lake_depth == ratio(1, 160));
+	CHECK(knobs->shown() != before); // a new tuning: what's being made with the old keeps it
+	CHECK(before->water.lake_depth == ratio(1, 160));
 	knobs->flip(true); // the saved: as the file says
-	UASSERT(knobs->shown()->water.lake_depth == ratio(1, 160));
+	CHECK(knobs->shown()->water.lake_depth == ratio(1, 160));
 	knobs->flip(false);
-	UASSERT(knobs->shown()->water.lake_depth == ratio(1, 80));
+	CHECK(knobs->shown()->water.lake_depth == ratio(1, 80));
 	knobs->reset(std::string("water.lake_depth"));
-	UASSERT(knobs->shown()->water.lake_depth == ratio(1, 160));
+	CHECK(knobs->shown()->water.lake_depth == ratio(1, 160));
 	knobs->set("water.pan_wet", "5");
 	knobs->set("detail.metres", "1000");
 	knobs->reset(std::nullopt);
-	UASSERT(knobs->shown()->water.pan_wet == 3 && knobs->shown()->detail.metres == 1500);
+	CHECK((knobs->shown()->water.pan_wet == 3 && knobs->shown()->detail.metres == 1500));
 }
 
-void TestLab::testSaved()
+TEST_CASE("Lab: saved")
 {
-	const std::string file = fileOfShipped();
+	unit::Scratch scratch;
+	const std::string file = fileOfShipped(scratch);
 	auto knobs = Knobs::boot({ file });
 	knobs->set("water.pan_wet", "5");
 	const Json::Value changed = knobs->save();
-	UASSERT(changed.size() == 1 && changed[0].asString() == "water.pan_wet");
+	CHECK((changed.size() == 1 && changed[0].asString() == "water.pan_wet"));
 	// what's saved is what the next lab, and the generator, read
 	auto again = Knobs::boot({ file });
-	UASSERT(again->shown()->water.pan_wet == 5);
+	CHECK(again->shown()->water.pan_wet == 5);
 	again->flip(true);
-	UASSERT(again->shown()->water.pan_wet == 5);
-	UASSERT(again->describe()["groups"][0]["knobs"][1]["saved"].asString() == "5");
+	CHECK(again->shown()->water.pan_wet == 5);
+	CHECK(again->describe()["groups"][0]["knobs"][1]["saved"].asString() == "5");
 }

@@ -2,99 +2,61 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2018 nerzhul, Loic BLOT <loic.blot@unix-experience.fr>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/server/platform/access/ban.h"
 
-class TestBan : public TestBase
-{
-public:
-	TestBan() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestBan"; }
+namespace {
 
-	void runTests(IGameDef *gamedef);
-
-private:
-	void testCreate();
-	void testAdd();
-	void testRemove();
-	void testModificationFlag();
-	void testGetBanName();
-	void testGetBanDescription();
-
-	std::string m_testbm, m_testbm2;
-	void reinitTestEnv();
+// A fresh pair of ban files in the test's own folder.
+struct Files {
+	unit::Scratch scratch;
+	std::string one = scratch.path() + DIR_DELIM "testbm.txt";
+	std::string two = scratch.path() + DIR_DELIM "testbm2.txt";
 };
 
-static TestBan g_test_instance;
+} // namespace
 
-void TestBan::runTests(IGameDef *gamedef)
+TEST_CASE("Ban: a ban list saves itself when it goes and when asked")
 {
-	reinitTestEnv();
-	TEST(testCreate);
-
-	reinitTestEnv();
-	TEST(testAdd);
-
-	reinitTestEnv();
-	TEST(testRemove);
-
-	reinitTestEnv();
-	TEST(testModificationFlag);
-
-	reinitTestEnv();
-	TEST(testGetBanName);
-
-	reinitTestEnv();
-	TEST(testGetBanDescription);
-}
-
-void TestBan::reinitTestEnv()
-{
-	m_testbm = getTestTempDirectory().append(DIR_DELIM "testbm.txt");
-	m_testbm2 = getTestTempDirectory().append(DIR_DELIM "testbm2.txt");
-
-	fs::DeleteSingleFileOrEmptyDirectory(m_testbm);
-	fs::DeleteSingleFileOrEmptyDirectory(m_testbm2);
-}
-
-void TestBan::testCreate()
-{
+	Files f;
 	// test save on object removal
 	{
-		BanManager bm(m_testbm);
+		BanManager bm(f.one);
 	}
 
-	UASSERT(fs::IsFile(m_testbm));
+	CHECK(fs::IsFile(f.one));
 
 	// test manual save
 	{
-		BanManager bm(m_testbm2);
+		BanManager bm(f.two);
 		bm.save();
-		UASSERT(fs::IsFile(m_testbm2));
+		CHECK(fs::IsFile(f.two));
 	}
 }
 
-void TestBan::testAdd()
+TEST_CASE("Ban: an added ban can be looked up")
 {
+	Files f;
 	std::string bm_test1_entry = "192.168.0.246";
 	std::string bm_test1_result = "test_username";
 
-	BanManager bm(m_testbm);
+	BanManager bm(f.one);
 	bm.add(bm_test1_entry, bm_test1_result);
 
-	UASSERT(bm.getBanName(bm_test1_entry) == bm_test1_result);
+	CHECK(bm.getBanName(bm_test1_entry) == bm_test1_result);
 }
 
-void TestBan::testRemove()
+TEST_CASE("Ban: a removed ban is gone")
 {
+	Files f;
 	std::string bm_test1_entry = "192.168.0.249";
 	std::string bm_test1_result = "test_username";
 
 	std::string bm_test2_entry = "192.168.0.250";
 	std::string bm_test2_result = "test_username7";
 
-	BanManager bm(m_testbm);
+	BanManager bm(f.one);
 
 	// init data
 	bm.add(bm_test1_entry, bm_test1_result);
@@ -102,54 +64,57 @@ void TestBan::testRemove()
 
 	// the test
 	bm.remove(bm_test1_entry);
-	UASSERT(bm.getBanName(bm_test1_entry).empty());
+	CHECK(bm.getBanName(bm_test1_entry).empty());
 
 	bm.remove(bm_test2_result);
-	UASSERT(bm.getBanName(bm_test2_result).empty());
+	CHECK(bm.getBanName(bm_test2_result).empty());
 }
 
-void TestBan::testModificationFlag()
+TEST_CASE("Ban: the list is modified by adds and removes that change it")
 {
-	BanManager bm(m_testbm);
+	Files f;
+	BanManager bm(f.one);
 	bm.add("192.168.0.247", "test_username");
-	UASSERT(bm.isModified());
+	CHECK(bm.isModified());
 
 	bm.remove("192.168.0.247");
-	UASSERT(bm.isModified());
+	CHECK(bm.isModified());
 
 	// Clear the modification flag
 	bm.save();
 
 	// Test modification flag is entry was not present
 	bm.remove("test_username");
-	UASSERT(!bm.isModified());
+	CHECK(!bm.isModified());
 }
 
-void TestBan::testGetBanName()
+TEST_CASE("Ban: a ban is found by its address, and nothing by an unknown entry")
 {
+	Files f;
 	std::string bm_test1_entry = "192.168.0.247";
 	std::string bm_test1_result = "test_username";
 
-	BanManager bm(m_testbm);
+	BanManager bm(f.one);
 	bm.add(bm_test1_entry, bm_test1_result);
 
 	// Test with valid entry
-	UASSERT(bm.getBanName(bm_test1_entry) == bm_test1_result);
+	CHECK(bm.getBanName(bm_test1_entry) == bm_test1_result);
 
 	// Test with invalid entry
-	UASSERT(bm.getBanName("---invalid---").empty());
+	CHECK(bm.getBanName("---invalid---").empty());
 }
 
-void TestBan::testGetBanDescription()
+TEST_CASE("Ban: a ban is described as address and name, whichever is asked")
 {
+	Files f;
 	std::string bm_test1_entry = "192.168.0.247";
 	std::string bm_test1_entry2 = "test_username";
 
 	std::string bm_test1_result = "192.168.0.247|test_username";
 
-	BanManager bm(m_testbm);
+	BanManager bm(f.one);
 	bm.add(bm_test1_entry, bm_test1_entry2);
 
-	UASSERT(bm.getBanDescription(bm_test1_entry) == bm_test1_result);
-	UASSERT(bm.getBanDescription(bm_test1_entry2) == bm_test1_result);
+	CHECK(bm.getBanDescription(bm_test1_entry) == bm_test1_result);
+	CHECK(bm.getBanDescription(bm_test1_entry2) == bm_test1_result);
 }

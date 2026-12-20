@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "library/universe/worlds/sim/fluid/fluid.h"
 #include "src/engine/platform/system/porting.h"
@@ -10,24 +10,6 @@
 #include <cmath>
 
 using namespace fluid;
-
-class TestFluid : public TestBase {
-public:
-	TestFluid() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFluid"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testSpinShapesTheBands();
-	void testCondensable();
-	void testEarthClimateEmerges();
-	void testRainShadow();
-	void testStormsAndEvents();
-	void testSaveAndDeterminism();
-	void testTerraWeather();
-};
-
-static TestFluid g_test_instance;
 
 static const matter::Matter &table()
 {
@@ -98,69 +80,58 @@ static double band(const std::vector<double> &f, double lo, double hi)
 	return sum / n;
 }
 
-void TestFluid::runTests(IGameDef *gamedef)
-{
-	TEST(testSpinShapesTheBands);
-	TEST(testCondensable);
-	TEST(testEarthClimateEmerges);
-	TEST(testRainShadow);
-	TEST(testStormsAndEvents);
-	TEST(testSaveAndDeterminism);
-	TEST(testTerraWeather);
-}
-
-void TestFluid::testSpinShapesTheBands()
+TEST_CASE("Fluid: the spin shapes the bands")
 {
 	Air air = earthAir();
 	Circulation e = circulate(earth(), air);
 	double edge = e.hadley * 180 / M_PI;
-	UASSERT(edge > 25 && edge < 36); // Earth: Hadley cells to about 30°
-	UASSERTEQ(int, e.jets, 1);       // and one jet beyond: the westerlies
+	CHECK((edge > 25 && edge < 36)); // Earth: Hadley cells to about 30°
+	CHECK((int)(e.jets) == (int)(1));       // and one jet beyond: the westerlies
 	// spin it faster and more bands fit; slow it down and the cells reach the poles
 	Circulation fast = circulate(earth(DAY / 4), air);
-	UASSERT(fast.hadley < e.hadley && fast.jets > e.jets);
+	CHECK((fast.hadley < e.hadley && fast.jets > e.jets));
 	Circulation slow = circulate(earth(243 * DAY), air);
-	UASSERT(slow.hadley >= M_PI / 2 - 1e-9 && slow.jets == 0);
+	CHECK((slow.hadley >= M_PI / 2 - 1e-9 && slow.jets == 0));
 	// a fast giant is striped
 	Planet jupiter{ 6.99e7, 24.8, 9.9 * 3600, 0.05, YEAR, 50 };
 	const matter::Matter &m = table();
 	Air h2{ { { m.substance("hydrogen"), 1.0 } }, 1e5, m.substance("ammonia"), 165 };
-	UASSERT(circulate(jupiter, h2).jets >= 5);
+	CHECK(circulate(jupiter, h2).jets >= 5);
 	// the trades blow east to west, the westerlies west to east
-	UASSERT(flow(e, 15 * M_PI / 180, 0).u < 0);
-	UASSERT(flow(e, 45 * M_PI / 180, 0).u > 0);
-	UASSERT(flow(e, -45 * M_PI / 180, 0).u > 0);
-	UASSERT(flow(e, 0, 0).w > 0);                // rising at the ITCZ
-	UASSERT(flow(e, 30 * M_PI / 180, 0).w < 0);  // sinking at the edge: the deserts
+	CHECK(flow(e, 15 * M_PI / 180, 0).u < 0);
+	CHECK(flow(e, 45 * M_PI / 180, 0).u > 0);
+	CHECK(flow(e, -45 * M_PI / 180, 0).u > 0);
+	CHECK(flow(e, 0, 0).w > 0);                // rising at the ITCZ
+	CHECK(flow(e, 30 * M_PI / 180, 0).w < 0);  // sinking at the edge: the deserts
 }
 
-void TestFluid::testCondensable()
+TEST_CASE("Fluid: what condenses")
 {
 	const matter::Matter &m = table();
 	std::vector<const matter::Substance *> all;
 	for (const char *id : { "nitrogen", "oxygen", "carbon_dioxide", "methane", "water" })
 		all.push_back(&m.substance(id));
-	UASSERT(pickCondensable(all, 288, 101325).id == "water");   // Earth
-	UASSERT(pickCondensable(all, 94, 146700).id == "methane");  // Titan
-	EXCEPTION_CHECK(FluidError, pickCondensable({ &m.substance("nitrogen") }, 288, 101325));
+	CHECK(pickCondensable(all, 288, 101325).id == "water");   // Earth
+	CHECK(pickCondensable(all, 94, 146700).id == "methane");  // Titan
+	CHECK_THROWS_AS(pickCondensable({ &m.substance("nitrogen") }, 288, 101325), FluidError);
 }
 
-void TestFluid::testEarthClimateEmerges()
+TEST_CASE("Fluid: Earth's climate emerges")
 {
 	Layer layer(world([](int, int) { return -1000.0; }));
 	Layer::Fields f = climate(layer);
 	double equator = band(f.rain, 0, 8), subtropics = band(f.rain, 20, 32), mid = band(f.rain, 40, 60);
 	infostream << "fluid: rain mm/h equator " << equator << " subtropics " << subtropics << " mid " << mid << " all " << band(f.rain, 0, 90)
 			<< "; wind 10-20° " << band(f.u, 10, 20) << " 40-55° " << band(f.u, 40, 55) << std::endl;
-	UASSERT(equator > 2 * subtropics); // wet tropics, dry belts at ~30°
-	UASSERT(mid > subtropics);         // the storm track rains again
-	UASSERT(band(f.u, 10, 20) < 0);    // trades
-	UASSERT(band(f.u, 40, 55) > 0);    // westerlies
+	CHECK(equator > 2 * subtropics); // wet tropics, dry belts at ~30°
+	CHECK(mid > subtropics);         // the storm track rains again
+	CHECK(band(f.u, 10, 20) < 0);    // trades
+	CHECK(band(f.u, 40, 55) > 0);    // westerlies
 	for (double v : layer.fields().q)
-		UASSERT(std::isfinite(v) && v >= 0 && v < 0.05);
+		CHECK((std::isfinite(v) && v >= 0 && v < 0.05));
 }
 
-void TestFluid::testRainShadow()
+TEST_CASE("Fluid: a mountain makes a rain shadow")
 {
 	// a north–south range in the westerlies, rows 8..24 (~25..65° N), columns 30..33
 	Layer layer(world([](int c, int r) {
@@ -175,10 +146,10 @@ void TestFluid::testRainShadow()
 		leeward += f.rain[r * N + 34] + f.rain[r * N + 35];
 	}
 	infostream << "fluid: windward " << windward << " leeward " << leeward << std::endl;
-	UASSERT(windward > 1.5 * leeward);
+	CHECK(windward > 1.5 * leeward);
 }
 
-void TestFluid::testStormsAndEvents()
+TEST_CASE("Fluid: storms and events")
 {
 	Layer layer(world([](int, int) { return -1000.0; }));
 	bool front = false, tropical = false;
@@ -187,19 +158,19 @@ void TestFluid::testStormsAndEvents()
 		for (const Storm &s : layer.storms())
 			(s.kind == StormKind::Front ? front : tropical) = true;
 	}
-	UASSERT(front && tropical);
+	CHECK((front && tropical));
 	// somewhere it is raining hard enough for a thunderstorm
 	bool thunder = false;
 	for (int r = 0; r < N && !thunder; r++)
 		for (int c = 0; c < N && !thunder; c++)
 			thunder = layer.sample((c + 0.5) / N, (r + 0.5) / N, 0, 0.6).events & (1u << (int)Event::Thunderstorm);
-	UASSERT(thunder);
+	CHECK(thunder);
 	// air higher up is colder and thinner
 	Sample low = layer.sample(0.5, 0.5, 0, 0.5), high = layer.sample(0.5, 0.5, 3000, 0.5);
-	UASSERT(high.temperature < low.temperature - 15 && high.pressure < low.pressure * 0.8);
+	CHECK((high.temperature < low.temperature - 15 && high.pressure < low.pressure * 0.8));
 }
 
-void TestFluid::testSaveAndDeterminism()
+TEST_CASE("Fluid: saved and loaded, the same run")
 {
 	auto make = [] { return Layer(world([](int c, int r) { return (c / 8 + r / 8) % 3 == 0 ? 400.0 : -800.0; })); };
 	Layer a = make(), b = make();
@@ -207,50 +178,50 @@ void TestFluid::testSaveAndDeterminism()
 		a.step(3 * 3600, 0.1);
 		b.step(3 * 3600, 0.1);
 	}
-	UASSERT(a.save() == b.save());
+	CHECK(a.save() == b.save());
 	Layer c = make();
 	c.load(a.save());
 	a.step(3 * 3600, 0.1);
 	c.step(3 * 3600, 0.1);
-	UASSERT(a.save() == c.save());
-	EXCEPTION_CHECK(FluidError, c.load("nonsense"));
+	CHECK(a.save() == c.save());
+	CHECK_THROWS_AS(c.load("nonsense"), FluidError);
 }
 
-void TestFluid::testTerraWeather()
+TEST_CASE("Fluid: a terra world's weather")
 {
 	terragen::World world(terragen::WorldCode::decode("TF28.dGVycmE"));
 	std::string path = fs::TempPath() + DIR_DELIM "tf_weather_test.bin";
 	fs::DeleteSingleFileOrEmptyDirectory(path);
 	double day = 86400, now = weather::clock(3, 0.5);
 	auto w = weather::Weather::open({ world, table(), path }, now);
-	UASSERT(w->now() <= now && w->now() > now - 3 * 3600);
+	CHECK((w->now() <= now && w->now() > now - 3 * 3600));
 	// on the equator at longitude 0, near the ground and 3 km up
 	const terragen::Place at = terragen::map::place(terragen::HALF, terragen::HALF);
 	fluid::Sample s = w->sample(at, 1, now), up = w->sample(at, 120, now);
 	// the weather swings about terragen's climate, which anchors it
 	double climate = world.temperature(at, 0, terragen::ratio(3, 8)) / 65536.0 + 273.15;
-	UASSERT(std::fabs(s.temperature - climate) < 10);
-	UASSERT(s.pressure > 95000 && s.pressure < 107000);
-	UASSERT(up.temperature < s.temperature);
+	CHECK(std::fabs(s.temperature - climate) < 10);
+	CHECK((s.pressure > 95000 && s.pressure < 107000));
+	CHECK(up.temperature < s.temperature);
 	// a day on, saved; reopened from disk it carries on exactly as if never closed
 	w->advance(now + day);
 	auto again = weather::Weather::open({ world, table(), path }, now + day);
 	w->advance(now + 2.5 * day);
 	again->advance(now + 2.5 * day);
-	UASSERT(w->layer().save() == again->layer().save());
+	CHECK(w->layer().save() == again->layer().save());
 	// another world's file is refused
 	terragen::World other(terragen::WorldCode::decode("TF28.YWJj"));
-	EXCEPTION_CHECK(FluidError, weather::Weather::open({ other, table(), path }, now));
+	CHECK_THROWS_AS(weather::Weather::open({ other, table(), path }, now), FluidError);
 	fs::DeleteSingleFileOrEmptyDirectory(path);
 
 	// the create screen's year: a map per snapshot, and the seasons in it
 	auto year = weather::Weather::year(world, table(), 4);
-	UASSERTEQ(size_t, year.size(), 4u);
-	UASSERTEQ(size_t, year[0].t.size(), 64u * 64u);
+	CHECK((size_t)(year.size()) == (size_t)(4u));
+	CHECK((size_t)(year[0].t.size()) == (size_t)(64u * 64u));
 	double north_summer = 0, north_winter = 0;
 	for (int c = 0; c < 64; c++) {
 		north_summer += year[1].t[12 * 64 + c]; // ~56° N, a quarter through the year
 		north_winter += year[3].t[12 * 64 + c];
 	}
-	UASSERT(north_summer > north_winter);
+	CHECK(north_summer > north_winter);
 }

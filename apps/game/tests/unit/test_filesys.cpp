@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include <sstream>
 #include <algorithm>
@@ -15,49 +15,6 @@
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/platform/base/noise.h"
 
-class TestFileSys : public TestBase
-{
-public:
-	TestFileSys() {	TestManager::registerTestModule(this); }
-	const char *getName() {	return "TestFileSys"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testIsDirDelimiter();
-	void testPathsEqual();
-	void testPathStartsWith();
-	void testMakePathRelativeTo();
-	void testRemoveLastPathComponent();
-	void testRemoveLastPathComponentWithTrailingDelimiter();
-	void testRemoveRelativePathComponent();
-	void testAbsolutePath();
-	void testSafeWriteToFile();
-	void testCopyFileContents();
-	void testNonExist();
-	void testRecursiveDelete();
-	void testGetRecursiveSubPaths();
-	void testUnicodePathsFuzz();
-};
-
-static TestFileSys g_test_instance;
-
-void TestFileSys::runTests(IGameDef *gamedef)
-{
-	TEST(testIsDirDelimiter);
-	TEST(testPathsEqual);
-	TEST(testPathStartsWith);
-	TEST(testMakePathRelativeTo);
-	TEST(testRemoveLastPathComponent);
-	TEST(testRemoveLastPathComponentWithTrailingDelimiter);
-	TEST(testRemoveRelativePathComponent);
-	TEST(testAbsolutePath);
-	TEST(testSafeWriteToFile);
-	TEST(testCopyFileContents);
-	TEST(testNonExist);
-	TEST(testRecursiveDelete);
-	TEST(testGetRecursiveSubPaths);
-	TEST(testUnicodePathsFuzz);
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -83,26 +40,26 @@ static std::string p(std::string path)
 }
 
 
-void TestFileSys::testIsDirDelimiter()
+TEST_CASE("FileSys: directory delimiters")
 {
-	UASSERT(strlen(DIR_DELIM) == 1);
-	UASSERT((DIR_DELIM)[0] == DIR_DELIM_CHAR);
+	CHECK(strlen(DIR_DELIM) == 1);
+	CHECK((DIR_DELIM)[0] == DIR_DELIM_CHAR);
 
-	UASSERT(fs::IsDirDelimiter('/') == true);
-	UASSERT(fs::IsDirDelimiter('A') == false);
-	UASSERT(fs::IsDirDelimiter(0) == false);
-	UASSERT(fs::IsDirDelimiter('\\') == win32);
+	CHECK(fs::IsDirDelimiter('/') == true);
+	CHECK(fs::IsDirDelimiter('A') == false);
+	CHECK(fs::IsDirDelimiter(0) == false);
+	CHECK(fs::IsDirDelimiter('\\') == win32);
 
-	UASSERT(my_tolower(DIR_DELIM_CHAR) == DIR_DELIM_CHAR);
+	CHECK(my_tolower(DIR_DELIM_CHAR) == DIR_DELIM_CHAR);
 	for (int c = 0; c < 256; c++) {
 		if (c == DIR_DELIM_CHAR)
 			continue;
-		UASSERT(my_tolower((char)c) != DIR_DELIM_CHAR); // this would be very funny
+		CHECK(my_tolower((char)c) != DIR_DELIM_CHAR); // this would be very funny
 	}
 }
 
 
-void TestFileSys::testPathsEqual()
+TEST_CASE("FileSys: paths compare equal")
 {
 	const int numpaths = 6;
 	std::string paths[numpaths] = {
@@ -133,17 +90,17 @@ void TestFileSys::testPathsEqual()
 		bool equal = fs::PathsEqual(paths[i], paths[j]);
 		int expected = expected_results[i][j];
 		if(expected == 0){
-			UASSERT(equal == false);
+			CHECK(equal == false);
 		} else if(expected == 1) {
-			UASSERT(equal == true);
+			CHECK(equal == true);
 		} else  if(expected == 4) {
-			UASSERT(equal == (bool)FILESYS_CASE_INSENSITIVE);
+			CHECK(equal == (bool)FILESYS_CASE_INSENSITIVE);
 		}
 	}
 }
 
 
-void TestFileSys::testPathStartsWith()
+TEST_CASE("FileSys: a path starts with another")
 {
 	const int numpaths = 12;
 	std::string paths[numpaths] = {
@@ -189,24 +146,25 @@ void TestFileSys::testPathStartsWith()
 		bool starts = fs::PathStartsWith(paths[i], paths[j]);
 		int expected = expected_results[i][j];
 		if(expected == 0){
-			UASSERT(starts == false);
+			CHECK(starts == false);
 		} else if(expected == 1) {
-			UASSERT(starts == true);
+			CHECK(starts == true);
 		} else if(expected == 2) {
-			UASSERT(starts == !win32);
+			CHECK(starts == !win32);
 		} else if(expected == 3) {
-			UASSERT(starts == win32);
+			CHECK(starts == win32);
 		} else if(expected == 4) {
-			UASSERT(starts == (bool)FILESYS_CASE_INSENSITIVE);
+			CHECK(starts == (bool)FILESYS_CASE_INSENSITIVE);
 		}
 	}
 }
 
 
-void TestFileSys::testMakePathRelativeTo()
+TEST_CASE("FileSys: a path is made relative")
 {
-	const auto dir_path = getTestTempDirectory() + DIR_DELIM "testMakePathRelativeToTestDir";
-	UASSERT(fs::CreateAllDirs(dir_path));
+	unit::Scratch scratch;
+	const auto dir_path = scratch.path() + DIR_DELIM "testMakePathRelativeToTestDir";
+	CHECK(fs::CreateAllDirs(dir_path));
 
 	std::string dirs[] = {
 		dir_path + DIR_DELIM "d1",
@@ -233,215 +191,217 @@ void TestFileSys::testMakePathRelativeTo()
 			);
 	};
 
-	UASSERTEQ(auto, rel("", ""), p("."));
-	UASSERTEQ(auto, rel(".", ""), p("."));
-	UASSERTEQ(auto, rel("./.", ""), p("."));
-	UASSERTEQ(auto, rel("d1", ""), p("d1"));
-	UASSERTEQ(auto, rel("d1/", ""), p("d1"));
-	UASSERTEQ(auto, rel("d1/d2", ""), p("d1/d2"));
-	UASSERTEQ(auto, rel("d1///d2/", ""), p("d1/d2"));
-	UASSERTEQ(auto, rel("_d3", ""), p("_d3"));
-	UASSERTEQ(auto, rel("d12", ""), p("d12"));
-	UASSERTEQ(auto, rel("d22", ""), p("d22"));
-	UASSERTEQ(auto, rel("non_existent", ""), p("non_existent"));
-	UASSERTEQ(auto, rel("d22/non_existent", ""), p("d22/non_existent"));
-	UASSERTEQ(auto, rel("non_existent/non_existent", ""), p("non_existent/non_existent"));
-	UASSERTEQ(auto, rel("noexist/.///noexist", ""), p("noexist/noexist"));
-	UASSERTEQ(auto, rel("d1/f1", ""), p("d1/f1"));
+	CHECK(rel("", "") == p("."));
+	CHECK(rel(".", "") == p("."));
+	CHECK(rel("./.", "") == p("."));
+	CHECK(rel("d1", "") == p("d1"));
+	CHECK(rel("d1/", "") == p("d1"));
+	CHECK(rel("d1/d2", "") == p("d1/d2"));
+	CHECK(rel("d1///d2/", "") == p("d1/d2"));
+	CHECK(rel("_d3", "") == p("_d3"));
+	CHECK(rel("d12", "") == p("d12"));
+	CHECK(rel("d22", "") == p("d22"));
+	CHECK(rel("non_existent", "") == p("non_existent"));
+	CHECK(rel("d22/non_existent", "") == p("d22/non_existent"));
+	CHECK(rel("non_existent/non_existent", "") == p("non_existent/non_existent"));
+	CHECK(rel("noexist/.///noexist", "") == p("noexist/noexist"));
+	CHECK(rel("d1/f1", "") == p("d1/f1"));
 
-	UASSERTEQ(auto, rel("", "."), p("."));
-	UASSERTEQ(auto, rel(".", ""), p("."));
-	UASSERTEQ(auto, rel(".", "."), p("."));
-	UASSERTEQ(auto, rel("d1", "."), p("d1"));
-	UASSERTEQ(auto, rel("d1", "d1"), p("."));
-	UASSERTEQ(auto, rel("d1/", "d1"), p("."));
-	UASSERTEQ(auto, rel("d1", "d1/."), p("."));
-	UASSERTEQ(auto, rel("d1/./d2", "d1/."), p("d2"));
-	UASSERTEQ(auto, rel("d1/..", "d1"), "");
-	UASSERTEQ(auto, rel("d1/../d12", "d1"), "");
-	UASSERTEQ(auto, rel("d1/../d1/d2/", "d1"), p("d2"));
+	CHECK(rel("", ".") == p("."));
+	CHECK(rel(".", "") == p("."));
+	CHECK(rel(".", ".") == p("."));
+	CHECK(rel("d1", ".") == p("d1"));
+	CHECK(rel("d1", "d1") == p("."));
+	CHECK(rel("d1/", "d1") == p("."));
+	CHECK(rel("d1", "d1/.") == p("."));
+	CHECK(rel("d1/./d2", "d1/.") == p("d2"));
+	CHECK(rel("d1/..", "d1") == "");
+	CHECK(rel("d1/../d12", "d1") == "");
+	CHECK(rel("d1/../d1/d2/", "d1") == p("d2"));
 }
 
 
-void TestFileSys::testRemoveLastPathComponent()
+TEST_CASE("FileSys: the last path component is removed")
 {
 	std::string path, result, removed;
 
-	UASSERT(fs::RemoveLastPathComponent("") == "");
+	CHECK(fs::RemoveLastPathComponent("") == "");
 
 	path = p("/home/user/terraverse/bin/..//worlds/world1");
 	result = fs::RemoveLastPathComponent(path, &removed, 0);
-	UASSERT(result == path);
-	UASSERT(removed == "");
+	CHECK(result == path);
+	CHECK(removed == "");
 	result = fs::RemoveLastPathComponent(path, &removed, 1);
-	UASSERT(result == p("/home/user/terraverse/bin/..//worlds"));
-	UASSERT(removed == p("world1"));
+	CHECK(result == p("/home/user/terraverse/bin/..//worlds"));
+	CHECK(removed == p("world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 2);
-	UASSERT(result == p("/home/user/terraverse/bin/.."));
-	UASSERT(removed == p("worlds/world1"));
+	CHECK(result == p("/home/user/terraverse/bin/.."));
+	CHECK(removed == p("worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 3);
-	UASSERT(result == p("/home/user/terraverse/bin"));
-	UASSERT(removed == p("../worlds/world1"));
+	CHECK(result == p("/home/user/terraverse/bin"));
+	CHECK(removed == p("../worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 4);
-	UASSERT(result == p("/home/user/terraverse"));
-	UASSERT(removed == p("bin/../worlds/world1"));
+	CHECK(result == p("/home/user/terraverse"));
+	CHECK(removed == p("bin/../worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 5);
-	UASSERT(result == p("/home/user"));
-	UASSERT(removed == p("terraverse/bin/../worlds/world1"));
+	CHECK(result == p("/home/user"));
+	CHECK(removed == p("terraverse/bin/../worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 6);
-	UASSERT(result == p("/home"));
-	UASSERT(removed == p("user/terraverse/bin/../worlds/world1"));
+	CHECK(result == p("/home"));
+	CHECK(removed == p("user/terraverse/bin/../worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 7);
-	UASSERTEQ(auto, result, win32 ? "C:" : "/");
-	UASSERT(removed == p("home/user/terraverse/bin/../worlds/world1"));
+	CHECK(result == (win32 ? "C:" : "/"));
+	CHECK(removed == p("home/user/terraverse/bin/../worlds/world1"));
 
 	path = p("./README.txt");
 	result = fs::RemoveLastPathComponent(path, &removed);
-	UASSERT(result == ".");
-	UASSERT(removed == "README.txt");
+	CHECK(result == ".");
+	CHECK(removed == "README.txt");
 
 #ifdef __unix__
 	path = "/README.txt";
 	result = fs::RemoveLastPathComponent(path, &removed);
-	UASSERT(result == "/");
-	UASSERT(removed == "README.txt");
+	CHECK(result == "/");
+	CHECK(removed == "README.txt");
 
 	path = "README.txt";
 	result = fs::RemoveLastPathComponent(path, &removed);
-	UASSERT(result == ""); // working directory
-	UASSERT(removed == "README.txt");
+	CHECK(result == ""); // working directory
+	CHECK(removed == "README.txt");
 
 	path = "///";
 	result = fs::RemoveLastPathComponent(path, &removed);
-	UASSERT(result == "/");
-	UASSERT(removed == "");
+	CHECK(result == "/");
+	CHECK(removed == "");
 #endif
 }
 
 
-void TestFileSys::testRemoveLastPathComponentWithTrailingDelimiter()
+TEST_CASE("FileSys: the last path component is removed past a trailing delimiter")
 {
 	std::string path, result, removed;
 
 	path = p("/home/user/terraverse/bin/..//worlds/world1/");
 	result = fs::RemoveLastPathComponent(path, &removed, 0);
-	UASSERT(result == path);
-	UASSERT(removed == "");
+	CHECK(result == path);
+	CHECK(removed == "");
 	result = fs::RemoveLastPathComponent(path, &removed, 1);
-	UASSERT(result == p("/home/user/terraverse/bin/..//worlds"));
-	UASSERT(removed == p("world1"));
+	CHECK(result == p("/home/user/terraverse/bin/..//worlds"));
+	CHECK(removed == p("world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 2);
-	UASSERT(result == p("/home/user/terraverse/bin/.."));
-	UASSERT(removed == p("worlds/world1"));
+	CHECK(result == p("/home/user/terraverse/bin/.."));
+	CHECK(removed == p("worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 3);
-	UASSERT(result == p("/home/user/terraverse/bin"));
-	UASSERT(removed == p("../worlds/world1"));
+	CHECK(result == p("/home/user/terraverse/bin"));
+	CHECK(removed == p("../worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 4);
-	UASSERT(result == p("/home/user/terraverse"));
-	UASSERT(removed == p("bin/../worlds/world1"));
+	CHECK(result == p("/home/user/terraverse"));
+	CHECK(removed == p("bin/../worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 5);
-	UASSERT(result == p("/home/user"));
-	UASSERT(removed == p("terraverse/bin/../worlds/world1"));
+	CHECK(result == p("/home/user"));
+	CHECK(removed == p("terraverse/bin/../worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 6);
-	UASSERT(result == p("/home"));
-	UASSERT(removed == p("user/terraverse/bin/../worlds/world1"));
+	CHECK(result == p("/home"));
+	CHECK(removed == p("user/terraverse/bin/../worlds/world1"));
 	result = fs::RemoveLastPathComponent(path, &removed, 7);
-	UASSERTEQ(auto, result, win32 ? "C:" : "/");
-	UASSERT(removed == p("home/user/terraverse/bin/../worlds/world1"));
+	CHECK(result == (win32 ? "C:" : "/"));
+	CHECK(removed == p("home/user/terraverse/bin/../worlds/world1"));
 }
 
 
-void TestFileSys::testRemoveRelativePathComponent()
+TEST_CASE("FileSys: relative path components are removed")
 {
 	std::string path, result;
 
 	path = p("/home/user/terraverse/bin");
 	result = fs::RemoveRelativePathComponents(path);
-	UASSERTEQ(auto, result, path);
+	CHECK(result == path);
 	path = p("/home/user/terraverse/bin/../worlds/world1");
 	result = fs::RemoveRelativePathComponents(path);
-	UASSERTEQ(auto, result, p("/home/user/terraverse/worlds/world1"));
+	CHECK(result == p("/home/user/terraverse/worlds/world1"));
 	path = p("/home/user/terraverse/bin/../worlds/world1/");
 	result = fs::RemoveRelativePathComponents(path);
-	UASSERTEQ(auto, result, p("/home/user/terraverse/worlds/world1"));
+	CHECK(result == p("/home/user/terraverse/worlds/world1"));
 	path = p(".");
 	result = fs::RemoveRelativePathComponents(path);
-	UASSERTEQ(auto, result, "");
+	CHECK(result == "");
 	path = p("../a");
 	result = fs::RemoveRelativePathComponents(path);
-	UASSERTEQ(auto, result, "");
+	CHECK(result == "");
 	path = p("./subdir/../..");
 	result = fs::RemoveRelativePathComponents(path);
-	UASSERTEQ(auto, result, "");
+	CHECK(result == "");
 	path = p("/a/b/c/.././../d/../e/f/g/../h/i/j/../../../..");
 	result = fs::RemoveRelativePathComponents(path);
-	UASSERTEQ(auto, result, p("/a/e"));
+	CHECK(result == p("/a/e"));
 	path = p("somewhere//.//here");
 	result = fs::RemoveRelativePathComponents(path);
-	UASSERTEQ(auto, result, p("somewhere/here"));
+	CHECK(result == p("somewhere/here"));
 }
 
 
-void TestFileSys::testAbsolutePath()
+TEST_CASE("FileSys: absolute paths")
 {
-	const auto dir_path = getTestTempDirectory();
+	unit::Scratch scratch;
+	const auto dir_path = scratch.path();
 
 	/* AbsolutePath */
-	UASSERTEQ(auto, fs::AbsolutePath(""), ""); // empty is a not valid path
+	CHECK(fs::AbsolutePath("") == ""); // empty is a not valid path
 	const auto cwd = fs::AbsolutePath(".");
-	UASSERTCMP(auto, !=, cwd, "");
+	CHECK(cwd != "");
 	{
-		const auto dir_path2 = getTestTempFile();
-		UASSERTEQ(auto, fs::AbsolutePath(dir_path2), ""); // doesn't exist
+		const auto dir_path2 = scratch.path() + DIR_DELIM "dir";
+		CHECK(fs::AbsolutePath(dir_path2) == ""); // doesn't exist
 		fs::CreateDir(dir_path2);
 		const auto absolute_dir_path = fs::AbsolutePath(dir_path2);
-		UASSERTCMP(auto, !=, absolute_dir_path, "");// now it does
+		CHECK(absolute_dir_path != "");// now it does
 		const std::filesystem::path absolute_path(absolute_dir_path,
 				std::filesystem::path::format::native_format);
 		const std::string root_path = absolute_path.root_path().string();
-		UASSERTEQ(auto, fs::AbsolutePath(root_path), root_path);
-		UASSERTEQ(auto, fs::AbsolutePath(dir_path2 + DIR_DELIM), absolute_dir_path);
-		UASSERTEQ(auto, fs::AbsolutePath(dir_path2 + DIR_DELIM + DIR_DELIM), absolute_dir_path);
-		UASSERTEQ(auto, fs::AbsolutePath(dir_path2 + DIR_DELIM ".."), fs::AbsolutePath(dir_path));
+		CHECK(fs::AbsolutePath(root_path) == root_path);
+		CHECK(fs::AbsolutePath(dir_path2 + DIR_DELIM) == absolute_dir_path);
+		CHECK(fs::AbsolutePath(dir_path2 + DIR_DELIM + DIR_DELIM) == absolute_dir_path);
+		CHECK(fs::AbsolutePath(dir_path2 + DIR_DELIM "..") == fs::AbsolutePath(dir_path));
 		// excess . and / are removed
-		UASSERTEQ(auto, fs::AbsolutePath(dir_path2 + p("//..")), fs::AbsolutePath(dir_path));
-		UASSERTEQ(auto, fs::AbsolutePath(dir_path2 + p("/./.././//")), fs::AbsolutePath(dir_path));
+		CHECK(fs::AbsolutePath(dir_path2 + p("//..")) == fs::AbsolutePath(dir_path));
+		CHECK(fs::AbsolutePath(dir_path2 + p("/./.././//")) == fs::AbsolutePath(dir_path));
 	}
 
 	/* AbsolutePathPartial */
 	// equivalent to AbsolutePath if it exists
-	UASSERTEQ(auto, fs::AbsolutePathPartial("."), cwd);
-	UASSERTEQ(auto, fs::AbsolutePathPartial(dir_path), fs::AbsolutePath(dir_path));
+	CHECK(fs::AbsolutePathPartial(".") == cwd);
+	CHECK(fs::AbsolutePathPartial(dir_path) == fs::AbsolutePath(dir_path));
 	// usual usage of the function with a partially existing path
 	auto expect = cwd + DIR_DELIM + p("does/not/exist");
-	UASSERTEQ(auto, fs::AbsolutePathPartial("does/not/exist"), expect);
-	UASSERTEQ(auto, fs::AbsolutePathPartial(expect), expect);
+	CHECK(fs::AbsolutePathPartial("does/not/exist") == expect);
+	CHECK(fs::AbsolutePathPartial(expect) == expect);
 
 	// a nonsense combination as you couldn't actually access it, but allowed by function
-	UASSERTEQ(auto, fs::AbsolutePathPartial("bla/blub/../.."), cwd);
-	UASSERTEQ(auto, fs::AbsolutePathPartial("./bla/blub/../.."), cwd);
+	CHECK(fs::AbsolutePathPartial("bla/blub/../..") == cwd);
+	CHECK(fs::AbsolutePathPartial("./bla/blub/../..") == cwd);
 
 #ifdef __unix__
 	// one way to produce the error case is to remove more components than there are
 	// but only if the path does not actually exist ("/.." does exist).
-	UASSERTEQ(auto, fs::AbsolutePathPartial("/.."), "/");
-	UASSERTEQ(auto, fs::AbsolutePathPartial("/noexist/../.."), "");
+	CHECK(fs::AbsolutePathPartial("/..") == "/");
+	CHECK(fs::AbsolutePathPartial("/noexist/../..") == "");
 #endif
 	// or with an empty path
-	UASSERTEQ(auto, fs::AbsolutePathPartial(""), "");
+	CHECK(fs::AbsolutePathPartial("") == "");
 }
 
 
-void TestFileSys::testSafeWriteToFile()
+TEST_CASE("FileSys: a file is safely written")
 {
+	unit::Scratch scratch;
 	{
 		const std::string test_data("hello\0world", 11);
-		const std::string dest_path = getTestTempFile();
+		const std::string dest_path = scratch.path() + DIR_DELIM "dest";
 		fs::safeWriteToFile(dest_path, test_data);
-		UASSERT(fs::PathExists(dest_path));
+		CHECK(fs::PathExists(dest_path));
 		std::string contents_actual;
-		UASSERT(fs::ReadFile(dest_path, contents_actual));
-		UASSERTEQ(auto, contents_actual, test_data);
+		CHECK(fs::ReadFile(dest_path, contents_actual));
+		CHECK(contents_actual == test_data);
 	}
 
 	// Writing directly to /tmp could trigger an edge case
@@ -455,18 +415,19 @@ void TestFileSys::testSafeWriteToFile()
 		bool ok = fs::safeWriteToFile(dest_path, test_data);
 		ok &= fs::IsFile(dest_path);
 		fs::DeleteSingleFileOrEmptyDirectory(dest_path);
-		UASSERT(ok);
+		CHECK(ok);
 	}
 }
 
-void TestFileSys::testCopyFileContents()
+TEST_CASE("FileSys: file contents are copied")
 {
-	const auto dir_path = getTestTempDirectory();
+	unit::Scratch scratch;
+	const auto dir_path = scratch.path();
 	const auto file1 = dir_path + DIR_DELIM "src", file2 = dir_path + DIR_DELIM "dst";
 	const std::string test_data("hello\0world", 11);
 
 	// error case
-	UASSERT(!fs::CopyFileContents(file1, "somewhere"));
+	CHECK(!fs::CopyFileContents(file1, "somewhere"));
 
 	{
 		std::ofstream ofs(file1);
@@ -474,10 +435,10 @@ void TestFileSys::testCopyFileContents()
 	}
 
 	// normal case
-	UASSERT(fs::CopyFileContents(file1, file2));
+	CHECK(fs::CopyFileContents(file1, file2));
 	std::string contents_actual;
-	UASSERT(fs::ReadFile(file2, contents_actual));
-	UASSERTEQ(auto, contents_actual, test_data);
+	CHECK(fs::ReadFile(file2, contents_actual));
+	CHECK(contents_actual == test_data);
 
 	// should overwrite and truncate
 	{
@@ -485,40 +446,42 @@ void TestFileSys::testCopyFileContents()
 		for (int i = 0; i < 10; i++)
 			ofs << "OH MY GAH";
 	}
-	UASSERT(fs::CopyFileContents(file1, file2));
+	CHECK(fs::CopyFileContents(file1, file2));
 	contents_actual.clear();
-	UASSERT(fs::ReadFile(file2, contents_actual));
-	UASSERTEQ(auto, contents_actual, test_data);
+	CHECK(fs::ReadFile(file2, contents_actual));
+	CHECK(contents_actual == test_data);
 }
 
-void TestFileSys::testNonExist()
+TEST_CASE("FileSys: what does not exist")
 {
-	const auto path = getTestTempFile();
+	unit::Scratch scratch;
+	const auto path = scratch.path() + DIR_DELIM "nothing";
 	fs::DeleteSingleFileOrEmptyDirectory(path);
 
-	UASSERT(!fs::IsFile(path));
-	UASSERT(!fs::IsDir(path));
-	UASSERT(!fs::IsExecutable(path));
+	CHECK(!fs::IsFile(path));
+	CHECK(!fs::IsDir(path));
+	CHECK(!fs::IsExecutable(path));
 
 	std::string s;
-	UASSERT(!fs::ReadFile(path, s));
-	UASSERT(s.empty());
+	CHECK(!fs::ReadFile(path, s));
+	CHECK(s.empty());
 
-	UASSERT(!fs::Rename(path, getTestTempFile()));
+	CHECK(!fs::Rename(path, scratch.path() + DIR_DELIM "nowhere"));
 
 	std::filebuf buf;
 	// with logging enabled to test that code path
-	UASSERT(!fs::OpenStream(buf, path.c_str(), std::ios::in, false, true));
-	UASSERT(!buf.is_open());
+	CHECK(!fs::OpenStream(buf, path.c_str(), std::ios::in, false, true));
+	CHECK(!buf.is_open());
 
 	auto ifs = open_ifstream(path.c_str(), false);
-	UASSERT(!ifs.good());
+	CHECK(!ifs.good());
 }
 
-void TestFileSys::testRecursiveDelete()
+TEST_CASE("FileSys: a folder is deleted with what is in it")
 {
+	unit::Scratch scratch;
 	std::string dirs[2];
-	dirs[0] = getTestTempDirectory() + DIR_DELIM "a";
+	dirs[0] = scratch.path() + DIR_DELIM "a";
 	dirs[1] = dirs[0] + DIR_DELIM "b";
 
 	std::string files[2] = {
@@ -532,25 +495,26 @@ void TestFileSys::testRecursiveDelete()
 		open_ofstream(it.c_str(), false).close();
 
 	for (auto &it : dirs)
-		UASSERT(fs::IsDir(it));
+		CHECK(fs::IsDir(it));
 	for (auto &it : files)
-		UASSERT(fs::IsFile(it));
+		CHECK(fs::IsFile(it));
 
-	UASSERT(fs::RecursiveDelete(dirs[0]));
+	CHECK(fs::RecursiveDelete(dirs[0]));
 
 	for (auto &it : dirs)
-		UASSERT(!fs::IsDir(it));
+		CHECK(!fs::IsDir(it));
 	for (auto &it : files)
-		UASSERT(!fs::IsFile(it));
+		CHECK(!fs::IsFile(it));
 
 	// Deleting something that doesn't exist is *not* an error
-	UASSERT(fs::RecursiveDelete(dirs[0]));
+	CHECK(fs::RecursiveDelete(dirs[0]));
 }
 
-void TestFileSys::testGetRecursiveSubPaths()
+TEST_CASE("FileSys: sub paths are listed recursively")
 {
-	const auto dir_path = getTestTempDirectory() + DIR_DELIM "recursivetest";
-	UASSERT(fs::CreateAllDirs(dir_path));
+	unit::Scratch scratch;
+	const auto dir_path = scratch.path() + DIR_DELIM "recursivetest";
+	CHECK(fs::CreateAllDirs(dir_path));
 
 	std::string dirs[] = {
 		dir_path + DIR_DELIM "d1",
@@ -570,28 +534,28 @@ void TestFileSys::testGetRecursiveSubPaths()
 
 	std::vector<std::string> dst;
 	fs::GetRecursiveSubPaths(dir_path, dst, false);
-	UASSERT(CONTAINS(dst, dirs[0]));
-	UASSERT(CONTAINS(dst, dirs[1]));
-	UASSERT(CONTAINS(dst, dirs[2]));
-	UASSERTEQ(size_t, dst.size(), 3);
+	CHECK(CONTAINS(dst, dirs[0]));
+	CHECK(CONTAINS(dst, dirs[1]));
+	CHECK(CONTAINS(dst, dirs[2]));
+	CHECK((size_t)(dst.size()) == (3));
 
 	dst.clear();
 	fs::GetRecursiveSubPaths(dir_path, dst, true);
-	UASSERT(CONTAINS(dst, dirs[0]));
-	UASSERT(CONTAINS(dst, dirs[1]));
-	UASSERT(CONTAINS(dst, dirs[2]));
-	UASSERT(CONTAINS(dst, files[0]));
-	UASSERT(CONTAINS(dst, files[1]));
-	UASSERT(CONTAINS(dst, files[2]));
-	UASSERTEQ(size_t, dst.size(), 3+3);
+	CHECK(CONTAINS(dst, dirs[0]));
+	CHECK(CONTAINS(dst, dirs[1]));
+	CHECK(CONTAINS(dst, dirs[2]));
+	CHECK(CONTAINS(dst, files[0]));
+	CHECK(CONTAINS(dst, files[1]));
+	CHECK(CONTAINS(dst, files[2]));
+	CHECK((size_t)(dst.size()) == (3+3));
 
 	dst.clear();
 	fs::GetRecursiveSubPaths(dir_path, dst, true, "_zzzabczzzz.");
-	UASSERT(CONTAINS(dst, dirs[0]));
-	UASSERT(CONTAINS(dst, dirs[1]));
-	UASSERT(CONTAINS(dst, files[0]));
-	UASSERT(CONTAINS(dst, files[1]));
-	UASSERTEQ(size_t, dst.size(), 2+2);
+	CHECK(CONTAINS(dst, dirs[0]));
+	CHECK(CONTAINS(dst, dirs[1]));
+	CHECK(CONTAINS(dst, files[0]));
+	CHECK(CONTAINS(dst, files[1]));
+	CHECK((size_t)(dst.size()) == (2+2));
 }
 
 /* Unicode path fuzzing */
@@ -681,8 +645,9 @@ std::string randomUnicodeName(PcgRandom &rnd, int max_cp)
 
 }
 
-void TestFileSys::testUnicodePathsFuzz()
+TEST_CASE("FileSys: unicode paths hold up")
 {
+	unit::Scratch scratch;
 	// Number of paths (files) to generate as the base for this test.
 	// The actual number of files written is about 1.5x this.
 	constexpr int NUM_PATHS = 1000;
@@ -738,15 +703,15 @@ void TestFileSys::testUnicodePathsFuzz()
 	};
 
 	// This could be a pure ascii path.
-	const std::string base = getTestTempDirectory() + DIR_DELIM "unicodefuzz";
+	const std::string base = scratch.path() + DIR_DELIM "unicodefuzz";
 
 	rawstream << "-------- Creating base test directories" << std::endl;
 	const std::string dir_flat = base + DIR_DELIM + new_name(8);
 	const std::string dir_pairs = base + DIR_DELIM + new_name(8);
 	const std::string dir_deep = base + DIR_DELIM + new_name(8);
 	for (auto &it : {dir_flat, dir_pairs, dir_deep}) {
-		UASSERT(fs::CreateAllDirs(it));
-		UASSERT(fs::IsDir(it));
+		CHECK(fs::CreateAllDirs(it));
+		CHECK(fs::IsDir(it));
 	}
 
 	// Fill `dir_flat` using the generated names.
@@ -759,32 +724,32 @@ void TestFileSys::testUnicodePathsFuzz()
 			expect_dir[names[i]] = false;
 			// alternate between two ways of writing the file
 			if (i % 4 == 0) {
-				UASSERT(fs::safeWriteToFile(path, content_for(path)));
+				CHECK(fs::safeWriteToFile(path, content_for(path)));
 			} else {
 				auto ofs = open_ofstream(path.c_str(), true);
-				UASSERT(ofs.good());
+				CHECK(ofs.good());
 				ofs << content_for(path);
 				ofs.close();
-				UASSERT(!ofs.fail());
+				CHECK(!ofs.fail());
 			}
-			UASSERT(fs::IsFile(path));
-			UASSERT(!fs::IsDir(path));
+			CHECK(fs::IsFile(path));
+			CHECK(!fs::IsDir(path));
 		} else {
 			expect_dir[names[i]] = true;
-			UASSERT(fs::CreateDir(path));
-			UASSERT(fs::IsDir(path));
-			UASSERT(!fs::IsFile(path));
+			CHECK(fs::CreateDir(path));
+			CHECK(fs::IsDir(path));
+			CHECK(!fs::IsFile(path));
 			// reuse the name of the file created in the previous iteration
 			const std::string inner = path + DIR_DELIM + names[i - 1];
 			auto ofs = open_ofstream(inner.c_str(), true);
-			UASSERT(ofs.good());
+			CHECK(ofs.good());
 			ofs << content_for(inner);
 			ofs.close();
-			UASSERT(!ofs.fail());
+			CHECK(!ofs.fail());
 		}
-		UASSERT(fs::PathExists(path));
+		CHECK(fs::PathExists(path));
 	}
-	UASSERTEQ(size_t, expect_dir.size(), NUM_PATHS);
+	CHECK((size_t)(expect_dir.size()) == (NUM_PATHS));
 
 	rawstream << "-------- Test ReadFile" << std::endl;
 	for (int i = 0; i < NUM_PATHS; i++) {
@@ -792,20 +757,19 @@ void TestFileSys::testUnicodePathsFuzz()
 		if (i % 2 == 1)
 			path += DIR_DELIM + names[i - 1];
 		std::string actual;
-		UASSERT(fs::ReadFile(path, actual, true));
-		UASSERTEQ(auto, actual, content_for(path));
+		CHECK(fs::ReadFile(path, actual, true));
+		CHECK(actual == content_for(path));
 	}
 
 	rawstream << "-------- Testing GetDirListing" << std::endl;
 	{
 		const auto listing = fs::GetDirListing(dir_flat);
-		UASSERTEQ(size_t, listing.size(), expect_dir.size());
+		CHECK((size_t)(listing.size()) == (expect_dir.size()));
 		std::set<std::string> uniq;
 		for (const auto &node : listing) {
-			UTEST(expect_dir.count(node.name) == 1,
-				"unexpected name in listing: %s", node.name.c_str());
-			UASSERT(uniq.insert(node.name).second);
-			UASSERTEQ(bool, node.dir, expect_dir[node.name]);
+			CHECK_MESSAGE(expect_dir.count(node.name) == 1, "unexpected name in listing: " << node.name.c_str());
+			CHECK(uniq.insert(node.name).second);
+			CHECK((bool)(node.dir) == (expect_dir[node.name]));
 		}
 	}
 
@@ -814,14 +778,14 @@ void TestFileSys::testUnicodePathsFuzz()
 		std::vector<std::string> subpaths;
 		fs::GetRecursiveSubPaths(dir_flat, subpaths, true);
 		// every entry, plus the file inside each of the directories
-		UASSERTEQ(size_t, subpaths.size(), NUM_PATHS + NUM_PATHS / 2);
+		CHECK((size_t)(subpaths.size()) == (NUM_PATHS + NUM_PATHS / 2));
 		const std::set<std::string> got(subpaths.begin(), subpaths.end());
-		UASSERTEQ(size_t, got.size(), subpaths.size());
+		CHECK((size_t)(got.size()) == (subpaths.size()));
 		for (int i = 0; i < NUM_PATHS; i++) {
 			const std::string path = dir_flat + DIR_DELIM + names[i];
-			UASSERT(got.count(path) == 1);
+			CHECK(got.count(path) == 1);
 			if (i % 2 == 1)
-				UASSERT(got.count(path + DIR_DELIM + names[i - 1]) == 1);
+				CHECK(got.count(path + DIR_DELIM + names[i - 1]) == 1);
 		}
 	}
 
@@ -835,35 +799,35 @@ void TestFileSys::testUnicodePathsFuzz()
 
 		{
 			auto ofs = open_ofstream(src.c_str(), true);
-			UASSERT(ofs.good());
+			CHECK(ofs.good());
 			ofs << content;
 		}
-		UASSERT(fs::IsFile(src));
+		CHECK(fs::IsFile(src));
 
-		UASSERT(fs::Rename(src, dst));
-		UASSERT(!fs::PathExists(src));
-		UASSERT(fs::IsFile(dst));
+		CHECK(fs::Rename(src, dst));
+		CHECK(!fs::PathExists(src));
+		CHECK(fs::IsFile(dst));
 		std::string actual;
-		UASSERT(fs::ReadFile(dst, actual, true));
-		UASSERTEQ(auto, actual, content);
+		CHECK(fs::ReadFile(dst, actual, true));
+		CHECK(actual == content);
 
-		UASSERT(fs::CopyFileContents(dst, src));
+		CHECK(fs::CopyFileContents(dst, src));
 		// over a file that's there: replaced, on Windows too
-		UASSERT(fs::Rename(src, dst));
-		UASSERT(!fs::PathExists(src));
-		UASSERT(fs::CopyFileContents(dst, src));
+		CHECK(fs::Rename(src, dst));
+		CHECK(!fs::PathExists(src));
+		CHECK(fs::CopyFileContents(dst, src));
 		actual.clear();
-		UASSERT(fs::ReadFile(src, actual, true));
-		UASSERTEQ(auto, actual, content);
+		CHECK(fs::ReadFile(src, actual, true));
+		CHECK(actual == content);
 
-		UASSERT(fs::DeleteSingleFileOrEmptyDirectory(src, true));
-		UASSERT(fs::DeleteSingleFileOrEmptyDirectory(dst, true));
+		CHECK(fs::DeleteSingleFileOrEmptyDirectory(src, true));
+		CHECK(fs::DeleteSingleFileOrEmptyDirectory(dst, true));
 	}
-	UASSERT(fs::GetDirListing(dir_pairs).empty());
+	CHECK(fs::GetDirListing(dir_pairs).empty());
 
 	rawstream << "-------- Testing nested unicode paths" << std::endl;
 	const std::string abs_deep = fs::AbsolutePath(dir_deep);
-	UASSERT(!abs_deep.empty());
+	CHECK(!abs_deep.empty());
 	for (int i = 0; i < 20; i++) {
 		const std::string n1 = new_name(6);
 		const std::string n2 = new_name(6);
@@ -878,18 +842,18 @@ void TestFileSys::testUnicodePathsFuzz()
 		const std::string file_relative_to_root = n1 + DIR_DELIM + n2 + DIR_DELIM + n3;
 		const std::string &file_content = content_for(file);
 
-		UASSERT(fs::CreateAllDirs(dir));
-		UASSERT(fs::IsDir(dir));
-		UASSERT(fs::safeWriteToFile(file, file_content));
-		UASSERT(fs::IsFile(file));
-		UASSERT(fs::PathStartsWith(fs::AbsolutePath(dir), abs_deep));
-		UASSERTEQ(auto, fs::MakePathRelativeTo(file, root), file_relative_to_root);
-		UASSERTEQ(auto, fs::MakePathRelativeTo(dir, root), dir_relative_to_root);
+		CHECK(fs::CreateAllDirs(dir));
+		CHECK(fs::IsDir(dir));
+		CHECK(fs::safeWriteToFile(file, file_content));
+		CHECK(fs::IsFile(file));
+		CHECK(fs::PathStartsWith(fs::AbsolutePath(dir), abs_deep));
+		CHECK(fs::MakePathRelativeTo(file, root) == file_relative_to_root);
+		CHECK(fs::MakePathRelativeTo(dir, root) == dir_relative_to_root);
 
 		// Test RemoveLastPathComponent
 		std::string removed;
-		UASSERTEQ(auto, fs::RemoveLastPathComponent(file, &removed), dir);
-		UASSERTEQ(auto, removed, n3);
+		CHECK(fs::RemoveLastPathComponent(file, &removed) == dir);
+		CHECK(removed == n3);
 
 		// Directory Copy Test
 		// -------------------------------------------------------
@@ -897,48 +861,48 @@ void TestFileSys::testUnicodePathsFuzz()
 		// - Copy `root` to new path `copy`
 		// - Make sure dir and file were copied as well.
 		const std::string copy = dir_deep + DIR_DELIM + new_name(6);
-		UASSERT(fs::CopyDir(root, copy));
+		CHECK(fs::CopyDir(root, copy));
 
 		// Source should be untouched
-		UASSERT(fs::IsDir(dir));
-		UASSERT(fs::IsFile(file));
+		CHECK(fs::IsDir(dir));
+		CHECK(fs::IsFile(file));
 
 		// Copy should now exist
-		UASSERT(fs::IsDir(copy + DIR_DELIM + dir_relative_to_root));
-		UASSERT(fs::IsFile(copy + DIR_DELIM + file_relative_to_root));
+		CHECK(fs::IsDir(copy + DIR_DELIM + dir_relative_to_root));
+		CHECK(fs::IsFile(copy + DIR_DELIM + file_relative_to_root));
 
 		// Copied file contents should match
 		std::string copy_contents;
-		UASSERT(fs::ReadFile(copy + DIR_DELIM + file_relative_to_root, copy_contents, true));
-		UASSERTEQ(auto, copy_contents, file_content);
+		CHECK(fs::ReadFile(copy + DIR_DELIM + file_relative_to_root, copy_contents, true));
+		CHECK(copy_contents == file_content);
 
 		// Directory Move Test
 		// ------------------------------------------------------------
 		// Move the copy to a new location
 		const std::string moved = dir_deep + DIR_DELIM + new_name(6);
-		UASSERT(fs::MoveDir(copy, moved));
+		CHECK(fs::MoveDir(copy, moved));
 
 		// Source should be gone
-		UASSERT(!fs::PathExists(copy));
+		CHECK(!fs::PathExists(copy));
 
 		// Move destination should now exist
-		UASSERT(fs::IsDir(moved + DIR_DELIM + dir_relative_to_root));
-		UASSERT(fs::IsFile(moved + DIR_DELIM + file_relative_to_root));
+		CHECK(fs::IsDir(moved + DIR_DELIM + dir_relative_to_root));
+		CHECK(fs::IsFile(moved + DIR_DELIM + file_relative_to_root));
 
 		// Moved file contents should match
 		std::string moved_contents;
-		UASSERT(fs::ReadFile(moved + DIR_DELIM + file_relative_to_root, moved_contents, true));
-		UASSERTEQ(auto, moved_contents, file_content);
+		CHECK(fs::ReadFile(moved + DIR_DELIM + file_relative_to_root, moved_contents, true));
+		CHECK(moved_contents == file_content);
 
 		// Clean up everything
-		UASSERT(fs::RecursiveDelete(root));
-		UASSERT(!fs::PathExists(root));
+		CHECK(fs::RecursiveDelete(root));
+		CHECK(!fs::PathExists(root));
 
-		UASSERT(fs::RecursiveDelete(moved));
-		UASSERT(!fs::PathExists(moved));
+		CHECK(fs::RecursiveDelete(moved));
+		CHECK(!fs::PathExists(moved));
 	}
 
 	rawstream << "-------- Final cleanup with RecursiveDelete" << std::endl;
-	UASSERT(fs::RecursiveDelete(base));
-	UASSERT(!fs::PathExists(base));
+	CHECK(fs::RecursiveDelete(base));
+	CHECK(!fs::PathExists(base));
 }

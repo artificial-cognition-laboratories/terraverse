@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/platform/system/log.h"
 #include "src/engine/platform/system/porting.h"
@@ -12,34 +12,9 @@
 #include "src/engine/platform/network/mtp/internal.h"
 #include "src/engine/platform/network/networkexceptions.h"
 #include "src/engine/platform/network/networkpacket.h"
+#include "src/engine/platform/network/socket.h"
 
-class TestConnection : public TestBase {
-public:
-	TestConnection()
-	{
-		if (INTERNET_SIMULATOR == false)
-			TestManager::registerTestModule(this);
-	}
-
-	const char *getName() { return "TestConnection"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testNetworkPacketSerialize();
-	void testHelpers();
-	void testConnectSendReceive();
-};
-
-static TestConnection g_test_instance;
-
-void TestConnection::runTests(IGameDef *gamedef)
-{
-	TEST(testNetworkPacketSerialize);
-	TEST(testHelpers);
-	TEST(testConnectSendReceive);
-}
-
-////////////////////////////////////////////////////////////////////////////////
+namespace {
 
 struct Handler : public con::PeerHandler
 {
@@ -66,7 +41,9 @@ struct Handler : public con::PeerHandler
 	const char *name;
 };
 
-void TestConnection::testNetworkPacketSerialize()
+} // namespace
+
+TEST_CASE("Connection: a NetworkPacket serializes and reads back" * doctest::skip(INTERNET_SIMULATOR))
 {
 	const static u8 expected[] = {
 		0x00, 0x7b,
@@ -83,8 +60,8 @@ void TestConnection::testNetworkPacketSerialize()
 		pkt << std::wstring(L"\U00020b9a");
 
 		auto buf = pkt.oldForgePacket();
-		UASSERTEQ(int, buf.getSize(), sizeof(expected));
-		UASSERT(!memcmp(expected, &buf[0], buf.getSize()));
+		CHECK((int)(buf.getSize()) == (int)(sizeof(expected)));
+		CHECK(!memcmp(expected, &buf[0], buf.getSize()));
 	}
 
 	{
@@ -95,18 +72,18 @@ void TestConnection::testNetworkPacketSerialize()
 		std::wstring pkt_s;
 		pkt >> pkt_s;
 
-		UASSERT(pkt_s == L"\U00020b9a");
+		CHECK(pkt_s == L"\U00020b9a");
 
 		// Test for out-of-range reads
-		UASSERT(pkt.getRemainingBytes() == 0);
-		EXCEPTION_CHECK(PacketError, pkt.readLongString());
-		EXCEPTION_CHECK(PacketError, pkt.skip((u32)-1));
+		CHECK(pkt.getRemainingBytes() == 0);
+		CHECK_THROWS_AS(pkt.readLongString(), PacketError);
+		CHECK_THROWS_AS(pkt.skip((u32)-1), PacketError);
 		pkt.seek(0);
-		UASSERTEQ(u32, pkt.getRemainingBytes(), sizeof(expected) - 2 /* u16 command */);
+		CHECK((u32)(pkt.getRemainingBytes()) == (u32)(sizeof(expected) - 2 /* u16 command */));
 	}
 }
 
-void TestConnection::testHelpers()
+TEST_CASE("Connection: packets are made and split by the helpers" * doctest::skip(INTERNET_SIMULATOR))
 {
 	// Some constants for testing
 	u32 proto_id = 0x12345678;
@@ -128,10 +105,10 @@ void TestConnection::testHelpers()
 		Data:
 			[7] u8 data1[0]
 	*/
-	UASSERT(readU32(&p1->data[0]) == proto_id);
-	UASSERT(readU16(&p1->data[4]) == peer_id);
-	UASSERT(readU8(&p1->data[6]) == channel);
-	UASSERT(readU8(&p1->data[7]) == data1[0]);
+	CHECK(readU32(&p1->data[0]) == proto_id);
+	CHECK(readU16(&p1->data[4]) == peer_id);
+	CHECK(readU8(&p1->data[6]) == channel);
+	CHECK(readU8(&p1->data[7]) == data1[0]);
 
 	//infostream<<"initial data1[0]="<<((u32)data1[0]&0xff)<<std::endl;
 
@@ -143,15 +120,22 @@ void TestConnection::testHelpers()
 			<<" p2[3]="<<((u32)p2[3]&0xff)<<std::endl;
 	infostream<<"data1[0]="<<((u32)data1[0]&0xff)<<std::endl;*/
 
-	UASSERT(p2.getSize() == 3 + data1.getSize());
-	UASSERT(readU8(&p2[0]) == con::PACKET_TYPE_RELIABLE);
-	UASSERT(readU16(&p2[1]) == seqnum);
-	UASSERT(readU8(&p2[3]) == data1[0]);
+	CHECK(p2.getSize() == 3 + data1.getSize());
+	CHECK(readU8(&p2[0]) == con::PACKET_TYPE_RELIABLE);
+	CHECK(readU16(&p2[1]) == seqnum);
+	CHECK(readU8(&p2[3]) == data1[0]);
 }
 
 
-void TestConnection::testConnectSendReceive()
+TEST_CASE("Connection: a client connects, sends and receives" * doctest::skip(INTERNET_SIMULATOR))
 {
+
+	// (the test runner's own start-up opened the sockets before; here they're the test's)
+	struct Sockets
+	{
+		Sockets() { sockets_init(); }
+		~Sockets() { sockets_cleanup(); }
+	} sockets;
 
 	constexpr u32 timeout_ms = 100;
 
@@ -188,8 +172,8 @@ void TestConnection::testConnectSendReceive()
 	UDPSocket client_socket = UDPSocket::CreateEphemeral(address.isIPv6());
 	con::Connection client(512, 5.0f, std::move(client_socket), false, &hand_client);
 
-	UASSERT(hand_server.count == 0);
-	UASSERT(hand_client.count == 0);
+	CHECK(hand_server.count == 0);
+	CHECK(hand_client.count == 0);
 
 	sleep_ms(50);
 
@@ -204,7 +188,7 @@ void TestConnection::testConnectSendReceive()
 	sleep_ms(50);
 
 	// Client should not have added client yet
-	UASSERT(hand_client.count == 0);
+	CHECK(hand_client.count == 0);
 
 	NetworkPacket pkt;
 	infostream << "** running client.Receive()" << std::endl;
@@ -214,10 +198,10 @@ void TestConnection::testConnectSendReceive()
 	}
 
 	// Client should have added server now
-	UASSERT(hand_client.count == 1);
-	UASSERT(hand_client.last_id == 1);
+	CHECK(hand_client.count == 1);
+	CHECK(hand_client.last_id == 1);
 	// Server should not have added client yet
-	UASSERT(hand_server.count == 0);
+	CHECK(hand_server.count == 0);
 
 	sleep_ms(100);
 
@@ -234,11 +218,11 @@ void TestConnection::testConnectSendReceive()
 	}
 
 	// Client should be the same
-	UASSERT(hand_client.count == 1);
-	UASSERT(hand_client.last_id == 1);
+	CHECK(hand_client.count == 1);
+	CHECK(hand_client.last_id == 1);
 	// Server should have the client
-	UASSERT(hand_server.count == 1);
-	UASSERT(hand_server.last_id >= 2);
+	CHECK(hand_server.count == 1);
+	CHECK(hand_server.last_id >= 2);
 
 	//sleep_ms(50);
 
@@ -278,7 +262,7 @@ void TestConnection::testConnectSendReceive()
 
 		NetworkPacket recvpacket;
 		infostream << "** running server.Receive()" << std::endl;
-		UASSERT(server.ReceiveTimeoutMs(&recvpacket, timeout_ms));
+		CHECK(server.ReceiveTimeoutMs(&recvpacket, timeout_ms));
 		infostream << "** Server received: peer_id=" << pkt.getPeerId()
 				<< ", size=" << pkt.getSize()
 				<< ", data=" << pkt.getRemainingNoCopy()
@@ -286,7 +270,7 @@ void TestConnection::testConnectSendReceive()
 
 		auto recvdata = pkt.oldForgePacket();
 
-		UASSERT(memcmp(*sentdata, *recvdata, recvdata.getSize()) == 0);
+		CHECK(memcmp(*sentdata, *recvdata, recvdata.getSize()) == 0);
 	}
 
 	const session_t peer_id_client = hand_server.last_id;
@@ -304,7 +288,7 @@ void TestConnection::testConnectSendReceive()
 		pkt.seek(0);
 
 		std::string_view raw = pkt.getRemainingNoCopy();
-		UASSERTEQ(size_t, raw.size(), datasize);
+		CHECK((size_t)(raw.size()) == (size_t)datasize);
 
 		infostream << "Sending data (size=" << datasize << "):";
 		for (int i = 0; i < datasize && i < 20; i++) {
@@ -343,7 +327,7 @@ void TestConnection::testConnectSendReceive()
 			}
 			sleep_ms(10);
 		}
-		UASSERT(received);
+		CHECK(received);
 		infostream << "** Client received: peer_id=" << peer_id
 			<< ", size=" << size << std::endl;
 
@@ -359,13 +343,13 @@ void TestConnection::testConnectSendReceive()
 			infostream << "...";
 		infostream << std::endl;
 
-		UASSERT(memcmp(*sentdata, *recvdata, recvdata.getSize()) == 0);
-		UASSERT(peer_id == PEER_ID_SERVER);
+		CHECK(memcmp(*sentdata, *recvdata, recvdata.getSize()) == 0);
+		CHECK(peer_id == PEER_ID_SERVER);
 	}
 
 	// Check peer handlers
-	UASSERT(hand_client.count == 1);
-	UASSERT(hand_client.last_id == 1);
-	UASSERT(hand_server.count == 1);
-	UASSERT(hand_server.last_id >= 2);
+	CHECK(hand_client.count == 1);
+	CHECK(hand_client.last_id == 1);
+	CHECK(hand_server.count == 1);
+	CHECK(hand_server.last_id >= 2);
 }

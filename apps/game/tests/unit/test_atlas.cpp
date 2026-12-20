@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <algorithm>
@@ -19,29 +19,6 @@ using Region = Atlas::Region;
 	neighbours agree across seams; and a world reads back the mapping it was
 	made on.
 */
-class TestAtlas : public TestBase {
-public:
-	TestAtlas() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestAtlas"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testCodeRoundTrip();
-	void testBadParams();
-	void testGridRoundTrip();
-	void testLocateCentre();
-	void testCellsTileThePlanet();
-	void testBlocksInsideRegions();
-	void testRoundingTrades();
-	void testSeamsAreCut();
-	void testNeighboursAgree();
-	void testOneGridDown();
-	void testLayersAreSpheres();
-	void testExistsAlongColumns();
-};
-
-static TestAtlas g_test_instance;
-
 namespace {
 
 constexpr double TAU = 6.283185307179586476925;
@@ -78,44 +55,28 @@ void points(const Atlas::Params &p, int count, unsigned seed, F f, double lo = 0
 
 } // namespace
 
-void TestAtlas::runTests(IGameDef *gamedef)
-{
-	TEST(testCodeRoundTrip);
-	TEST(testBadParams);
-	TEST(testGridRoundTrip);
-	TEST(testLocateCentre);
-	TEST(testCellsTileThePlanet);
-	TEST(testBlocksInsideRegions);
-	TEST(testRoundingTrades);
-	TEST(testSeamsAreCut);
-	TEST(testNeighboursAgree);
-	TEST(testOneGridDown);
-	TEST(testLayersAreSpheres);
-	TEST(testExistsAlongColumns);
-}
-
-void TestAtlas::testCodeRoundTrip()
+TEST_CASE("Atlas: a code round-trips and bad ones are refused")
 {
 	const Atlas a(dev());
 	const Atlas::Params back = Atlas::parse(a.code());
-	UASSERT(back.radius == a.params().radius && back.segments == 24 && back.capLatitude == 85);
-	UASSERT(back.core == a.params().core && back.rounding == 0.95 && back.height == 256);
-	UASSERT(Atlas(back).code() == a.code());
+	CHECK((back.radius == a.params().radius && back.segments == 24 && back.capLatitude == 85));
+	CHECK((back.core == a.params().core && back.rounding == 0.95 && back.height == 256));
+	CHECK(Atlas(back).code() == a.code());
 	for (const char *bad : { "atlas-v1 radius=1", "atlas-v2 radius=1 segments=8 capLatitude=85 core=0 rounding=1",
 				"atlas-v2 radius=1 segments=8 capLatitude=85 core=0 rounding=1 height=4 extra=1" })
-		EXCEPTION_CHECK(std::invalid_argument, Atlas::parse(bad));
+		CHECK_THROWS_AS(Atlas::parse(bad), std::invalid_argument);
 }
 
-void TestAtlas::testBadParams()
+TEST_CASE("Atlas: bad parameters are refused")
 {
 	for (const Atlas::Params &p : { Atlas::Params{ 100, 2, 85, 0, 0.95, 8 }, Atlas::Params{ 100, 8, 90, 0, 0.95, 8 },
 				Atlas::Params{ 100, 8, 85, 100, 0.95, 8 }, Atlas::Params{ 100, 8, 85, 0, 1.5, 8 } })
-		EXCEPTION_CHECK(std::invalid_argument, Atlas{ p });
+		CHECK_THROWS_AS(Atlas{ p }, std::invalid_argument);
 }
 
 // Every region's grid maps its cells to the planet and back exactly: the
 // same cell coordinates from the point a cell's centre is at.
-void TestAtlas::testGridRoundTrip()
+TEST_CASE("Atlas: every grid maps its cells to the planet and back")
 {
 	for (const Atlas::Params &p : { dev(), moon(), kerbin() }) {
 		const Atlas a(p);
@@ -129,14 +90,14 @@ void TestAtlas::testGridRoundTrip()
 				const auto q = a.grid(g.region, g.index, a.centre(c));
 				const double off = std::max({ std::abs(q[0] - c.i - 0.5), std::abs(q[1] - c.j - 0.5), std::abs(q[2] - c.k - 0.5) });
 				// doubles: a part in 10¹¹ of the planet
-				UTEST(off < 1e-11 * p.radius + 1e-9, "%s %d cell (%lld, %lld, %lld) comes back %.2g off", g.region == Region::Segment ? "segment"
-						: g.region == Region::Cap ? "cap" : "core", g.index, (long long)c.i, (long long)c.j, (long long)c.k, off);
+				CHECK_MESSAGE(off < 1e-11 * p.radius + 1e-9, (g.region == Region::Segment ? "segment" : g.region == Region::Cap ? "cap" : "core")
+						<< " " << g.index << " cell (" << c.i << ", " << c.j << ", " << c.k << ") comes back " << off << " off");
 			}
 	}
 }
 
 // A cell's centre locates to the cell, wherever it is wholly in its territory.
-void TestAtlas::testLocateCentre()
+TEST_CASE("Atlas: a cell's centre locates to the cell")
 {
 	const Atlas a(dev());
 	int checked = 0;
@@ -144,16 +105,16 @@ void TestAtlas::testLocateCentre()
 		const Atlas::Cell c = a.locate(v);
 		if (a.retained(c) < 1)
 			return;
-		UASSERT(a.locate(a.centre(c)) == c);
+		CHECK(a.locate(a.centre(c)) == c);
 		checked++;
 	});
-	UASSERT(checked > 3000);
+	CHECK(checked > 3000);
 }
 
 // Every point of the planet belongs to a cell: one that exists, holding it
 // (the point in its grid's box), or at a sliver, merged into it (the point
 // within a cell of it). Anywhere, and right on the seams, where slivers are.
-void TestAtlas::testCellsTileThePlanet()
+TEST_CASE("Atlas: the cells tile the planet")
 {
 	for (const Atlas::Params &p : { dev(), moon() }) {
 		const Atlas a(p);
@@ -165,21 +126,21 @@ void TestAtlas::testCellsTileThePlanet()
 			const double out = std::max({ off(q[0], c.i), off(q[1], c.j), off(q[2], c.k) });
 			merged += out > 0;
 			if ((!a.exists(c) || out > 1) && bad++ < 5)
-				rawstream << "point (" << v.x << ", " << v.y << ", " << v.z << ") lands in cell (" << c.i << ", " << c.j
+				MESSAGE("point (" << v.x << ", " << v.y << ", " << v.z << ") lands in cell (" << c.i << ", " << c.j
 					<< ", " << c.k << ") of region " << (int)c.region << " " << c.index << (a.exists(c) ? "" : ", which isn't one")
-					<< ", " << out << " cells from it" << std::endl;
+					<< ", " << out << " cells from it");
 		};
 		points(p, 20000, 11, check);
 		points(p, 20000, 12, check, 0.5, -1, true);
-		UTEST(bad == 0, "%d points without their cell", bad);
-		UASSERT(merged < 2000);
+		CHECK_MESSAGE(bad == 0, bad << " points without their cell");
+		CHECK(merged < 2000);
 	}
 }
 
 // Inside a region (uncut, off the core) a block is near a cube, its sides
 // square, and its up near gravity: by (1 − rounding) of half a segment at
 // its edge, and its width less than (1 − rounding·depth/R) at depth.
-void TestAtlas::testBlocksInsideRegions()
+TEST_CASE("Atlas: blocks inside a region are near cubes under gravity")
 {
 	for (const Atlas::Params &p : { dev(), kerbin() }) {
 		const Atlas a(p);
@@ -192,19 +153,18 @@ void TestAtlas::testBlocksInsideRegions()
 			if (q.seams)
 				return;
 			checked++;
-			UTEST(q.gravity < tilt, "up %.3f° off gravity, over %.3f°", q.gravity, tilt);
-			UTEST(q.skew < 0.5, "sides %.3f° off square", q.skew);
+			CHECK_MESSAGE(q.gravity < tilt, "up " << q.gravity << "° off gravity, over " << tilt << "°");
+			CHECK_MESSAGE(q.skew < 0.5, "sides " << q.skew << "° off square");
 			const double squash = p.rounding * 80 / p.radius + 0.01;
-			UTEST(std::abs(q.east) < squash && std::abs(q.north) < squash && std::abs(q.up) < squash,
-					"stretch %.4f %.4f %.4f, over %.4f", q.east, q.north, q.up, squash);
+			CHECK_MESSAGE((std::abs(q.east) < squash && std::abs(q.north) < squash && std::abs(q.up) < squash), "stretch " << q.east << " " << q.north << " " << q.up << ", over " << squash);
 		}, p.radius - 64, p.radius + 16);
-		UASSERT(checked > 1000);
+		CHECK(checked > 1000);
 	}
 }
 
 // Rounding trades: flat (0) keeps a block's width all the way down and tilts
 // it at a segment's edge; round (1) tilts nothing and squashes it with depth.
-void TestAtlas::testRoundingTrades()
+TEST_CASE("Atlas: rounding trades tilt for width")
 {
 	const double R = dev().radius;
 	const auto measure = [&](double rounding, double depth, double lonOff) {
@@ -215,15 +175,15 @@ void TestAtlas::testRoundingTrades()
 		const Atlas::Cell c = a.owner(onPlanet(R - depth + 0.5, 10 * DEGREE, lon));
 		return a.quality(c);
 	};
-	UASSERT(std::abs(measure(0, 200, 0).east) < 1e-6);
-	UASSERT(measure(1, 200, 0).east < -0.14);              // 200 deep on a 1.3 km planet: 15% narrower
-	UASSERT(measure(1, 0, 0.45).gravity < 0.01);
-	UASSERT(measure(0, 0, 0.45).gravity > 5);               // near the edge of a 15° segment
-	UASSERT(measure(0.95, 0, 0.45).gravity < 0.4);
+	CHECK(std::abs(measure(0, 200, 0).east) < 1e-6);
+	CHECK(measure(1, 200, 0).east < -0.14);              // 200 deep on a 1.3 km planet: 15% narrower
+	CHECK(measure(1, 0, 0.45).gravity < 0.01);
+	CHECK(measure(0, 0, 0.45).gravity > 5);               // near the edge of a 15° segment
+	CHECK(measure(0.95, 0, 0.45).gravity < 0.4);
 }
 
 // Where two regions meet, cells are cut (and only there).
-void TestAtlas::testSeamsAreCut()
+TEST_CASE("Atlas: cells are cut where regions meet")
 {
 	const Atlas a(dev());
 	const double R = a.params().radius, w = TAU / a.params().segments;
@@ -235,12 +195,12 @@ void TestAtlas::testSeamsAreCut()
 		const Atlas::Cell middle = a.locate(onPlanet(R - 5.5, lat, w / 2));
 		whole += a.retained(middle) == 1;
 	}
-	UTEST(cut == 400, "%d of 400 cells on a seam know it", cut);
-	UASSERTEQ(int, whole, 400);
+	CHECK_MESSAGE(cut == 400, cut << " of 400 cells on a seam know it");
+	CHECK((int)whole == (int)400);
 }
 
 // Across any face, a neighbour lists the cell back across its own faces.
-void TestAtlas::testNeighboursAgree()
+TEST_CASE("Atlas: neighbours agree across faces and seams")
 {
 	const Atlas a(dev());
 	int seamFaces = 0, bad = 0;
@@ -255,21 +215,21 @@ void TestAtlas::testNeighboursAgree()
 					back = std::find(ns.begin(), ns.end(), c) != ns.end();
 				}
 				if (!back && bad++ < 3)
-					rawstream << "cell (" << (int)c.region << " " << c.index << ": " << c.i << "," << c.j << "," << c.k << ", kept "
+					MESSAGE("cell (" << (int)c.region << " " << c.index << ": " << c.i << "," << c.j << "," << c.k << ", kept "
 						<< a.retained(c) << ") lists (" << (int)n.region << " " << n.index << ": " << n.i << "," << n.j << "," << n.k
-						<< ", kept " << a.retained(n) << ") across face " << f << ", which doesn't list it back" << std::endl;
+						<< ", kept " << a.retained(n) << ") across face " << f << ", which doesn't list it back");
 				seamFaces += !(n.region == c.region && n.index == c.index);
 			}
 	};
 	points(a.params(), 300, 9, check, 0.5, a.params().radius + 32, true);
 	points(a.params(), 300, 10, check, 0.5, a.params().radius + 32);
-	UTEST(bad == 0, "%d neighbours one way only", bad);
-	UTEST(seamFaces > 20, "only %d faces over a seam", seamFaces);
+	CHECK_MESSAGE(bad == 0, bad << " neighbours one way only");
+	CHECK_MESSAGE(seamFaces > 20, "only " << seamFaces << " faces over a seam");
 }
 
 // Digging straight down from the surface stays in one grid until the core:
 // the cell below is the grid's own, one layer down.
-void TestAtlas::testOneGridDown()
+TEST_CASE("Atlas: digging down stays in one grid")
 {
 	const Atlas a(dev());
 	const double R = a.params().radius;
@@ -280,10 +240,10 @@ void TestAtlas::testOneGridDown()
 				continue;
 			for (int d = 0; d < 300; d++) {
 				const std::vector<Atlas::Cell> below = a.neighbours(c, 4);
-				UASSERT(below.size() == 1);
+				CHECK(below.size() == 1);
 				Atlas::Cell plain = c;
 				plain.k--;
-				UASSERT(below[0] == plain);
+				CHECK(below[0] == plain);
 				c = plain;
 			}
 		}
@@ -292,7 +252,7 @@ void TestAtlas::testOneGridDown()
 // Every grid's layer k is the sphere of radius R + k, out to its grid's
 // edges, Earth's size included: grids meet level at every seam (a cap's
 // circle is no ledge).
-void TestAtlas::testLayersAreSpheres()
+TEST_CASE("Atlas: each layer is a sphere")
 {
 	for (const Atlas::Params &p : { dev(), kerbin(), Atlas::standard(6371000) }) {
 		const Atlas a(p);
@@ -306,9 +266,8 @@ void TestAtlas::testLayersAreSpheres()
 					const int64_t j = g.region == Region::Segment ? 0 : along(1) / 2;
 					const Atlas::Cell c{ g.region, g.index, i, j, k };
 					const double off = length(a.at(c, 0, 0, 0.5)) - (p.radius + k + 1);
-					UTEST(std::abs(off) < 1e-9 * p.radius, "radius %.0f: %s %d (%lld, %lld) layer %lld %.3g off its sphere",
-							p.radius, g.region == Region::Segment ? "segment" : "cap", g.index, (long long)i, (long long)j,
-							(long long)k, off);
+					CHECK_MESSAGE(std::abs(off) < 1e-9 * p.radius, "radius " << p.radius << ": " << (g.region == Region::Segment ? "segment" : "cap")
+							<< " " << g.index << " (" << i << ", " << j << ") layer " << k << " " << off << " off its sphere");
 				}
 		}
 	}
@@ -317,7 +276,7 @@ void TestAtlas::testLayersAreSpheres()
 // exists() keeps the last column's clearance (sprint 141): asked up a column and down it
 // again, as the map generator asks, it says what the cell's own retained volume says,
 // near the edges and the caps and the core as anywhere
-void TestAtlas::testExistsAlongColumns()
+TEST_CASE("Atlas: exists() agrees up and down a column")
 {
 	for (const Atlas::Params &p : { dev(), moon(), kerbin() }) {
 		const Atlas a(p);
@@ -335,6 +294,6 @@ void TestAtlas::testExistsAlongColumns()
 						bad += a.exists(cell) != (a.retained(cell) > 0 && (g.region == Region::Core || k < p.height));
 					}
 			}
-		UTEST(bad == 0, "%d of %d cells up and down columns told wrong", bad, asked);
+		CHECK_MESSAGE(bad == 0, bad << " of " << asked << " cells up and down columns told wrong");
 	}
 }

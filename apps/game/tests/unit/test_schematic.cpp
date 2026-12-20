@@ -2,49 +2,45 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2014 kwolekr, Ryan Kwolek <kwolekr@minetest.net>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/build/make/legacy/mg_schematic.h"
 #include "src/engine/platform/base/gamedef.h"
 #include "src/engine/build/define/content/nodedef.h"
 
-class TestSchematic : public TestBase {
+// NodeResolver befriends a class of this name (for its unit test): this is it, handing the test what it may touch
+class TestSchematic
+{
 public:
-	TestSchematic() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestSchematic"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testMtsSerializeDeserialize(const NodeDefManager *ndef);
-	void testLuaTableSerialize(const NodeDefManager *ndef);
-	void testFileSerializeDeserialize(const NodeDefManager *ndef);
-
-	static const content_t test_schem1_data[7 * 6 * 4];
-	static const content_t test_schem2_data[3 * 3 * 3];
-	static const u8 test_schem2_prob[3 * 3 * 3];
-	static const char *expected_lua_output;
+	static void resolveDone(Schematic &schem) { schem.m_resolve_done = true; }
 };
 
-static TestSchematic g_test_instance;
+namespace {
 
-void TestSchematic::runTests(IGameDef *gamedef)
+extern const content_t test_schem1_data[7 * 6 * 4];
+extern const content_t test_schem2_data[3 * 3 * 3];
+extern const u8 test_schem2_prob[3 * 3 * 3];
+extern const char *expected_lua_output;
+
+// Nodes are registered while a schematic is serialized, and the resolve state is cleared when it's done.
+struct Registering
 {
-	NodeDefManager *ndef =
-		(NodeDefManager *)gamedef->getNodeDefManager();
+	NodeDefManager *ndef;
+	explicit Registering(unit::Defs &defs) : ndef((NodeDefManager *)defs.getNodeDefManager())
+	{
+		ndef->setNodeRegistrationStatus(true);
+	}
+	~Registering() { ndef->resetNodeResolveState(); }
+};
 
-	ndef->setNodeRegistrationStatus(true);
+} // namespace
 
-	TEST(testMtsSerializeDeserialize, ndef);
-	TEST(testLuaTableSerialize, ndef);
-	TEST(testFileSerializeDeserialize, ndef);
-
-	ndef->resetNodeResolveState();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void TestSchematic::testMtsSerializeDeserialize(const NodeDefManager *ndef)
+TEST_CASE("Schematic: a schematic written as .mts reads back the same")
 {
+	unit::Defs defs;
+	Registering registering(defs);
+	const NodeDefManager *ndef = registering.ndef;
+
 	static const v3s16 size(7, 6, 4);
 	static const u32 volume = size.X * size.Y * size.Z;
 
@@ -69,32 +65,36 @@ void TestSchematic::testMtsSerializeDeserialize(const NodeDefManager *ndef)
 	for (s16 y = 0; y != size.Y; y++)
 		schem.slice_probs[y] = MTSCHEM_PROB_ALWAYS;
 
-	UASSERT(schem.serializeToMts(&ss));
+	CHECK(schem.serializeToMts(&ss));
 
 	ss.seekg(0);
 
 	Schematic schem2;
-	UASSERT(schem2.deserializeFromMts(&ss));
+	CHECK(schem2.deserializeFromMts(&ss));
 
 	{
 		std::vector<std::string> &names = schem2.m_nodenames;
-		UASSERTEQ(size_t, names.size(), 4);
-		UASSERTEQ(std::string, names[0], "foo");
-		UASSERTEQ(std::string, names[1], "bar");
-		UASSERTEQ(std::string, names[2], "baz");
-		UASSERTEQ(std::string, names[3], "qux");
+		CHECK((size_t)(names.size()) == (size_t)4);
+		CHECK(names[0] == "foo");
+		CHECK(names[1] == "bar");
+		CHECK(names[2] == "baz");
+		CHECK(names[3] == "qux");
 	}
 
-	UASSERT(schem2.size == size);
+	CHECK(schem2.size == size);
 	for (size_t i = 0; i != volume; i++)
-		UASSERT(schem2.schemdata[i] == schem.schemdata[i]);
+		CHECK(schem2.schemdata[i] == schem.schemdata[i]);
 	for (s16 y = 0; y != size.Y; y++)
-		UASSERTEQ(u8, schem2.slice_probs[y], schem.slice_probs[y]);
+		CHECK((u8)schem2.slice_probs[y] == (u8)schem.slice_probs[y]);
 }
 
 
-void TestSchematic::testLuaTableSerialize(const NodeDefManager *ndef)
+TEST_CASE("Schematic: a schematic serializes to its Lua table")
 {
+	unit::Defs defs;
+	Registering registering(defs);
+	const NodeDefManager *ndef = registering.ndef;
+
 	static const v3s16 size(3, 3, 3);
 	static const u32 volume = size.X * size.Y * size.Z;
 
@@ -116,24 +116,28 @@ void TestSchematic::testLuaTableSerialize(const NodeDefManager *ndef)
 
 	std::ostringstream ss(std::ios_base::binary);
 
-	UASSERT(schem.serializeToLua(&ss, false, 0));
-	UASSERTEQ(std::string, ss.str(), expected_lua_output);
+	CHECK(schem.serializeToLua(&ss, false, 0));
+	CHECK(ss.str() == expected_lua_output);
 }
 
 
-void TestSchematic::testFileSerializeDeserialize(const NodeDefManager *ndef)
+TEST_CASE("Schematic: a schematic saved to a file loads back, nodes replaced by name")
 {
+	unit::Defs defs;
+	Registering registering(defs);
+	const NodeDefManager *ndef = registering.ndef;
+
 	static const v3s16 size(3, 3, 3);
 	static const u32 volume = size.X * size.Y * size.Z;
 	static const content_t content_map[] = {
 		CONTENT_AIR,
-		t_CONTENT_STONE,
-		t_CONTENT_LAVA,
+		defs.content.stone,
+		defs.content.lava,
 	};
 	static const content_t content_map2[] = {
 		CONTENT_AIR,
-		t_CONTENT_STONE,
-		t_CONTENT_WATER,
+		defs.content.stone,
+		defs.content.water,
 	};
 	StringMap replace_names;
 	replace_names["default:lava"] = "default:water";
@@ -149,31 +153,34 @@ void TestSchematic::testFileSerializeDeserialize(const NodeDefManager *ndef)
 	schem1.slice_probs[1] = 160;
 	schem1.slice_probs[2] = 240;
 	// Node resolving happened manually.
-	schem1.m_resolve_done = true;
+	TestSchematic::resolveDone(schem1);
 
 	for (size_t i = 0; i != volume; i++) {
 		content_t c = content_map[test_schem2_data[i]];
 		schem1.schemdata[i] = MapNode(c, test_schem2_prob[i], 0);
 	}
 
-	std::string temp_file = getTestTempFile();
-	UASSERT(schem1.saveSchematicToFile(temp_file, ndef));
-	UASSERT(schem2.loadSchematicFromFile(temp_file, ndef, &replace_names));
+	unit::Scratch scratch;
+	std::string temp_file = scratch.path() + DIR_DELIM "schematic.mts";
+	CHECK(schem1.saveSchematicToFile(temp_file, ndef));
+	CHECK(schem2.loadSchematicFromFile(temp_file, ndef, &replace_names));
 
-	UASSERT(schem2.size == size);
-	UASSERT(schem2.slice_probs[0] == 80);
-	UASSERT(schem2.slice_probs[1] == 160);
-	UASSERT(schem2.slice_probs[2] == 240);
+	CHECK(schem2.size == size);
+	CHECK(schem2.slice_probs[0] == 80);
+	CHECK(schem2.slice_probs[1] == 160);
+	CHECK(schem2.slice_probs[2] == 240);
 
 	for (size_t i = 0; i != volume; i++) {
 		content_t c = content_map2[test_schem2_data[i]];
-		UASSERT(schem2.schemdata[i] == MapNode(c, test_schem2_prob[i], 0));
+		CHECK(schem2.schemdata[i] == MapNode(c, test_schem2_prob[i], 0));
 	}
 }
 
 
+namespace {
+
 // Should form a cross-shaped-thing...?
-const content_t TestSchematic::test_schem1_data[7 * 6 * 4] = {
+const content_t test_schem1_data[7 * 6 * 4] = {
 	3, 3, 1, 1, 1, 3, 3, // Y=0, Z=0
 	3, 0, 1, 2, 1, 0, 3, // Y=1, Z=0
 	3, 0, 1, 2, 1, 0, 3, // Y=2, Z=0
@@ -203,7 +210,7 @@ const content_t TestSchematic::test_schem1_data[7 * 6 * 4] = {
 	3, 1, 1, 2, 1, 1, 3, // Y=5, Z=3
 };
 
-const content_t TestSchematic::test_schem2_data[3 * 3 * 3] = {
+const content_t test_schem2_data[3 * 3 * 3] = {
 	0, 0, 0,
 	0, 2, 0,
 	0, 0, 0,
@@ -217,7 +224,7 @@ const content_t TestSchematic::test_schem2_data[3 * 3 * 3] = {
 	0, 0, 0,
 };
 
-const u8 TestSchematic::test_schem2_prob[3 * 3 * 3] = {
+const u8 test_schem2_prob[3 * 3 * 3] = {
 	0x00, 0x00, 0x00,
 	0x00, 0xFF, 0x00,
 	0x00, 0x00, 0x00,
@@ -231,7 +238,7 @@ const u8 TestSchematic::test_schem2_prob[3 * 3 * 3] = {
 	0x00, 0x00, 0x00,
 };
 
-const char *TestSchematic::expected_lua_output =
+const char *expected_lua_output =
 	"schematic = {\n"
 	"\tsize = {x=3, y=3, z=3},\n"
 	"\tyslice_prob = {\n"
@@ -269,3 +276,5 @@ const char *TestSchematic::expected_lua_output =
 	"\t\t{name=\"air\", prob=0, param2=0},\n"
 	"\t},\n"
 	"}\n";
+
+} // namespace

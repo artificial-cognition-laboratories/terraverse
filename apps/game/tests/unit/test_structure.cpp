@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/platform/base/dummygamedef.h"
 #include "src/engine/build/define/content/nodedef.h"
@@ -15,42 +15,6 @@
 
 using namespace workshop;
 
-class TestStructure : public TestBase {
-public:
-	TestStructure() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestStructure"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testCantileverAsTheBookSays();
-	void testLoadSharesRoundALoop();
-	void testFramesByMaterial();
-	void testBeamsByThickness();
-	void testArchCarriesBetterThanABeam();
-	void testPiecesFallAndSleep();
-	void testBlowsByHeight();
-	void testToughnessAndBlasts();
-	void testRunningOverRubble();
-	void testLaidInTheOpenSpace();
-	void testBiggestStillQuick();
-};
-
-static TestStructure g_test_instance;
-
-void TestStructure::runTests(IGameDef *gamedef)
-{
-	TEST(testCantileverAsTheBookSays);
-	TEST(testLoadSharesRoundALoop);
-	TEST(testFramesByMaterial);
-	TEST(testBeamsByThickness);
-	TEST(testArchCarriesBetterThanABeam);
-	TEST(testPiecesFallAndSleep);
-	TEST(testBlowsByHeight);
-	TEST(testToughnessAndBlasts);
-	TEST(testRunningOverRubble);
-	TEST(testLaidInTheOpenSpace);
-	TEST(testBiggestStillQuick);
-}
 
 namespace {
 
@@ -145,7 +109,7 @@ physics::Structure bar(int cells, float side, float strength)
 } // namespace
 
 // The first joint of a cantilever bends as weight × lever says: it's the book's answer it's matching.
-void TestStructure::testCantileverAsTheBookSays()
+TEST_CASE("Structure: a cantilever bends as the book says")
 {
 	constexpr int CELLS = 16;
 	constexpr float SIDE = 0.25f;
@@ -156,14 +120,14 @@ void TestStructure::testCantileverAsTheBookSays()
 	const float lever = (CELLS - 1) * 0.25f / 2;
 	const float book = weight * lever * (SIDE / 2) / (SIDE * SIDE * SIDE * SIDE / 12);
 	const physics::StructureResult r = physics::solveStructure(bar(CELLS, SIDE, book), resting, v3f(0, -G, 0));
-	UASSERT(r.settled);
+	CHECK(r.settled);
 	std::cout << "cantilever: worst " << r.worst << " of strength by the book" << std::endl;
 	// (a little off: the book adds the axial and shear terms in differently)
-	UASSERT(r.worst > 0.85f && r.worst < 1.2f);
+	CHECK((r.worst > 0.85f && r.worst < 1.2f));
 }
 
 // A bar held at both ends carries a quarter of what the same bar does hung from one, at the root: the load shares.
-void TestStructure::testLoadSharesRoundALoop()
+TEST_CASE("Structure: a load shares round a loop")
 {
 	constexpr int CELLS = 17;
 	constexpr float SIDE = 0.25f, STRONG = 1e6f;
@@ -172,11 +136,11 @@ void TestStructure::testLoadSharesRoundALoop()
 	const float hung = physics::solveStructure(bar(CELLS, SIDE, STRONG), one, v3f(0, -G, 0)).worst;
 	const float both = physics::solveStructure(bar(CELLS, SIDE, STRONG), two, v3f(0, -G, 0)).worst;
 	std::cout << "hung from one end " << hung << ", held at both " << both << std::endl;
-	UASSERT(both < hung / 3);
+	CHECK(both < hung / 3);
 }
 
 // The same frame: dirt falls apart, timber and steel stand.
-void TestStructure::testFramesByMaterial()
+TEST_CASE("Structure: frames stand or fall by material")
 {
 	Game g;
 	const auto frame = [](s16 x, s16 y, s16 z) {
@@ -186,32 +150,32 @@ void TestStructure::testFramesByMaterial()
 	for (const auto &[name, material, holds] : { std::tuple{ "dirt", g.dirt, false }, std::tuple{ "timber", g.timber, true }, std::tuple{ "steel", g.steel, true } }) {
 		const piece::Machine m = build(g, material, 3, frame);
 		const std::optional<StructureOf> s = structureOf(m, g.materials, &g.gamedef);
-		UASSERT(s.has_value());
+		CHECK(s.has_value());
 		const physics::StructureResult r = onTheGround(*s);
 		std::cout << name << " frame: " << s->cells.size() << " cells, worst " << r.worst << ", " << r.groups
 				<< " pieces, " << r.broken << " joints broke, " << r.rounds << " solves" << std::endl;
-		UASSERT(r.settled);
-		UASSERT((r.groups == 1) == holds);
+		CHECK(r.settled);
+		CHECK((r.groups == 1) == holds);
 		if (!holds) {
 			// its weight's all still there, in its pieces
 			const std::vector<Cut> pieces = cut(m, *s, r, &g.gamedef);
-			UASSERTEQ(size_t, pieces.size(), r.groups);
+			CHECK((size_t)(pieces.size()) == (r.groups));
 			float mass = 0;
 			for (const Cut &p : pieces) {
-				UASSERT(p.machine.parts().front().object.built().node(v3s16(0, 0, 0)).getContent() != CONTENT_IGNORE);
+				CHECK(p.machine.parts().front().object.built().node(v3s16(0, 0, 0)).getContent() != CONTENT_IGNORE);
 				const physics::Assembly a = compile(p.machine, g.materials, &g.gamedef);
 				for (const physics::Body &b : a.bodies)
 					for (const physics::Box &box : b.boxes)
 						mass += box.box.getVolume() * box.density;
 			}
 			const float was = massOf(s->structure);
-			UASSERT(std::fabs(mass - was) < was * 0.001f);
+			CHECK(std::fabs(mass - was) < was * 0.001f);
 		}
 	}
 }
 
 // Across two legs: a thin dirt beam breaks, a thick short one holds.
-void TestStructure::testBeamsByThickness()
+TEST_CASE("Structure: beams break or hold by thickness")
 {
 	Game g;
 	const piece::Machine thin = build(g, g.dirt, 16, [](s16 x, s16 y, s16 z) {
@@ -223,12 +187,12 @@ void TestStructure::testBeamsByThickness()
 	const physics::StructureResult a = onTheGround(*structureOf(thin, g.materials, &g.gamedef));
 	const physics::StructureResult b = onTheGround(*structureOf(thick, g.materials, &g.gamedef));
 	std::cout << "thin beam: worst " << a.worst << ", " << a.groups << " pieces; thick: worst " << b.worst << ", " << b.groups << " pieces" << std::endl;
-	UASSERT(a.groups > 1);
-	UASSERT(b.groups == 1);
+	CHECK(a.groups > 1);
+	CHECK(b.groups == 1);
 }
 
 // Dirt takes crushing better than pulling: over the same gap an arch's load stays closer to its limit's good side.
-void TestStructure::testArchCarriesBetterThanABeam()
+TEST_CASE("Structure: an arch carries better than a beam")
 {
 	Game g;
 	const piece::Machine flat = build(g, g.dirt, 16, [](s16 x, s16 y, s16 z) {
@@ -241,11 +205,11 @@ void TestStructure::testArchCarriesBetterThanABeam()
 	const float beam = onTheGround(*structureOf(flat, g.materials, &g.gamedef)).worst;
 	const float curved = onTheGround(*structureOf(arch, g.materials, &g.gamedef)).worst;
 	std::cout << "over a gap of 5: flat beam worst " << beam << ", arch worst " << curved << std::endl;
-	UASSERT(curved < beam);
+	CHECK(curved < beam);
 }
 
 // Dirt on real physics: at rest it's found to be standing on the ground, is cut, every piece falls and goes back to sleep.
-void TestStructure::testPiecesFallAndSleep()
+TEST_CASE("Structure: cut pieces fall and sleep")
 {
 	Game g;
 	const piece::Machine m = build(g, g.dirt, 3, [](s16 x, s16 y, s16 z) {
@@ -265,15 +229,15 @@ void TestStructure::testPiecesFallAndSleep()
 	int steps = 0;
 	while (!world.asleep(id) && steps++ < 1200)
 		world.step(physics::STEP);
-	UASSERT(world.asleep(id));
+	CHECK(world.asleep(id));
 	const std::optional<StructureQuestion> q = asked(m, g.materials, &g.gamedef, world, id);
-	UASSERT(q.has_value());
+	CHECK(q.has_value());
 	const auto t0 = std::chrono::steady_clock::now();
 	const physics::StructureResult r = physics::solveStructure(q->of.structure, q->resting, q->load);
 	const float ms = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count();
 	const std::vector<Cut> broke = cut(m, q->of, r, &g.gamedef);
 	std::cout << "came to rest in " << steps << " steps, broke into " << broke.size() << " in " << ms << " ms" << std::endl;
-	UASSERT(broke.size() > 1);
+	CHECK(broke.size() > 1);
 	const physics::Pose was = world.pose(id);
 	world.remove(id);
 	std::vector<physics::World::Id> pieces;
@@ -294,12 +258,12 @@ void TestStructure::testPiecesFallAndSleep()
 	for (size_t i = 0; i < pieces.size(); i++)
 		fell = std::max(fell, std::fabs(world.pose(pieces[i]).position.Y - (was.position.Y + broke[i].by.Y)));
 	std::cout << pieces.size() << " pieces all asleep after " << steps << " steps; the furthest moved " << fell << " down" << std::endl;
-	UASSERT(allAsleep());
-	UASSERT(fell > 0.5); // the top's come down: they didn't just sit there
+	CHECK(allAsleep());
+	CHECK(fell > 0.5); // the top's come down: they didn't just sit there
 }
 
 // Dropped on the floor: the fall decides, by what it's made of. A hand's pull is no blow.
-void TestStructure::testBlowsByHeight()
+TEST_CASE("Structure: blows follow the height of the fall")
 {
 	Game g;
 	const auto drop = [&](content_t material, float height, bool grabbed = false) {
@@ -328,34 +292,34 @@ void TestStructure::testBlowsByHeight()
 		if (size < LEAST_BLOW)
 			return std::pair{ size, 1u };
 		const std::optional<StructureQuestion> q = asked(m, g.materials, &g.gamedef, world, id, hardest);
-		UASSERT(q.has_value());
+		CHECK(q.has_value());
 		return std::pair{ size, physics::solveStructure(q->of.structure, q->resting, q->load).groups };
 	};
 	const auto low = drop(g.dirt, 0.5f), high = drop(g.dirt, 12), steel = drop(g.steel, 12), pulled = drop(g.dirt, 0.05f, true);
 	std::cout << "dirt from 0.5: blow " << low.first << " m/s, " << low.second << " pieces; from 12: " << high.first << ", " << high.second
 			<< "; steel from 12: " << steel.first << ", " << steel.second << "; yanked up by a hand: " << pulled.first << std::endl;
-	UASSERTEQ(unsigned, low.second, 1u);
-	UASSERT(high.second > 1);
-	UASSERTEQ(unsigned, steel.second, 1u);
-	UASSERT(pulled.first < LEAST_BLOW);
+	CHECK((unsigned)(low.second) == (1u));
+	CHECK(high.second > 1);
+	CHECK((unsigned)(steel.second) == (1u));
+	CHECK(pulled.first < LEAST_BLOW);
 }
 
 // A solid object near the most we'll ask about: how long it holds the server up.
-void TestStructure::testBiggestStillQuick()
+TEST_CASE("Structure: the biggest object is still quick")
 {
 	Game g;
 	const piece::Machine big = build(g, g.dirt, 16, [](s16 x, s16 y, s16 z) {
 		return x <= 15 && y <= 3 && z <= 3 && (y >= 1 || x == 0 || x == 15);
 	});
 	const std::optional<StructureOf> s = structureOf(big, g.materials, &g.gamedef);
-	UASSERT(s.has_value());
+	CHECK(s.has_value());
 	const auto t0 = std::chrono::steady_clock::now();
 	const physics::StructureResult r = onTheGround(*s);
 	const float ms = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count();
 	std::cout << s->cells.size() << " cells: " << ms << " ms, " << r.rounds << " solves, settled " << r.settled << ", " << r.groups << " pieces" << std::endl;
 }
 
-void TestStructure::testToughnessAndBlasts()
+TEST_CASE("Structure: toughness and blasts")
 {
 	Game g;
 	const auto frame = [](s16 x, s16 y, s16 z) {
@@ -384,7 +348,7 @@ void TestStructure::testToughnessAndBlasts()
 			most = r.groups;
 			std::cout << name << " 1/16 frame dropped: " << r.groups << " pieces, energy " << q->load.energy << " J, worst " << r.worst << std::endl;
 		}
-		UASSERT(std::string(name) == "aluminium" ? most <= 2 : most > 2);
+		CHECK((std::string(name) == "aluminium" ? most <= 2 : most > 2));
 	}
 	// A blast: near dirt goes, distant dirt's only pushed, steel stays whole.
 	for (const auto &[name, material, power] : { std::tuple{ "dirt near", g.dirt, 3000.f }, std::tuple{ "steel near", g.steel, 3000.f } }) {
@@ -399,15 +363,15 @@ void TestStructure::testToughnessAndBlasts()
 		for (int i = 0; i < 60; i++)
 			world.step(physics::STEP);
 		const auto b = blasted(m, g.materials, &g.gamedef, world, id, v3f(3.5f, 1.5f, 0.5f), power);
-		UASSERT(b.has_value());
+		CHECK(b.has_value());
 		const auto r = physics::solveStructure(b->question.of.structure, b->question.resting, b->question.load);
 		std::cout << name << " blast: flung by " << b->impulse.getLength() << " N s, " << r.groups << " pieces, worst " << r.worst << std::endl;
-		UASSERT((r.groups > 1) == (material == g.dirt));
+		CHECK((r.groups > 1) == (material == g.dirt));
 	}
 }
 
 // Run over rubble: the foot doesn't get thrown.
-void TestStructure::testRunningOverRubble()
+TEST_CASE("Structure: running over rubble")
 {
 	Game g;
 	physics::World world(physics::World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed([](v3s16 block, std::vector<aabb3f> &boxes) {
@@ -429,11 +393,11 @@ void TestStructure::testRunningOverRubble()
 		highest = std::max(highest, (float)world.character(who).foot.Y);
 	}
 	std::cout << "run over rubble: foot's highest " << highest << std::endl;
-	UASSERT(highest < 1.0f);
+	CHECK(highest < 1.0f);
 }
 
 // Rubble falls down its column, stacks, and every sixteenth is there at the end.
-void TestStructure::testLaidInTheOpenSpace()
+TEST_CASE("Structure: rubble is laid in the open space")
 {
 	Game g;
 	piece::Piece ground(&g.gamedef);
@@ -450,7 +414,7 @@ void TestStructure::testLaidInTheOpenSpace()
 	for (int i = 0; i < 40; i++) // more than a node's height in one column, from high up
 		laid += laying.drop(v3s32(24, 16 * 5, 24), g.dirt);
 	laying.finish();
-	UASSERTEQ(int, laid, 40);
+	CHECK((int)(laid) == (40));
 	int found = 0;
 	for (s16 y = 1; y < 6; y++)
 		if (const shape::Shape *s = map.getShape({ 1, y, 1 }))
@@ -459,5 +423,5 @@ void TestStructure::testLaidInTheOpenSpace()
 		else if (map.getNode({ 1, y, 1 }).getContent() == g.dirt)
 			found += 16;
 	std::cout << "40 dropped, " << found << " stacked in their column" << std::endl;
-	UASSERTEQ(int, found, 40);
+	CHECK((int)(found) == (40));
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/build/define/species/species.h"
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/views/game/far/land/mesh.h"
@@ -22,35 +22,6 @@ using namespace far;
 	The baked palette (far/baked.h) and the tiles drawn with it (far/tiles.h),
 	with no game running: what the menu and the Planetarium have.
 */
-class TestFarPalette : public TestBase {
-public:
-	TestFarPalette() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFarPalette"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testBakedRoundTrip();
-	void testShippedPaletteIsWhole();
-	void testTilesForAnEye();
-	void testSeaIsWater();
-	void testTintPaintsTheLand();
-	void testInsideTheCutIsFine();
-	void testNeverEmpty();
-};
-
-static TestFarPalette g_test_instance;
-
-void TestFarPalette::runTests(IGameDef *gamedef)
-{
-	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
-	TEST(testBakedRoundTrip);
-	TEST(testShippedPaletteIsWhole);
-	TEST(testTilesForAnEye);
-	TEST(testSeaIsWater);
-	TEST(testTintPaintsTheLand);
-	TEST(testInsideTheCutIsFine);
-	TEST(testNeverEmpty);
-}
 
 namespace {
 
@@ -125,8 +96,9 @@ void settle(Tiles &tiles, const Eye &eye)
 
 // Written and read back, every role is the same block (by name) and every
 // look the same, bit for bit.
-void TestFarPalette::testBakedRoundTrip()
+TEST_CASE("FarPalette: baked round trip")
 {
+	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	const auto [content, palette] = made();
 	Json::StreamWriterBuilder writer;
 	writer["precision"] = 17;
@@ -138,13 +110,13 @@ void TestFarPalette::testBakedRoundTrip()
 		return was == CONTENT_IGNORE ? now == CONTENT_IGNORE : b.names.at(now) == nameOf(was);
 	};
 	const terra::Blocks &x = content.blocks, &y = b.content.blocks;
-	UASSERT(same(x.stone, y.stone) && same(x.water, y.water) && same(x.soil, y.soil) && same(x.placer, y.placer));
+	CHECK((same(x.stone, y.stone) && same(x.water, y.water) && same(x.soil, y.soil) && same(x.placer, y.placer)));
 	for (size_t i = 0; i < std::size(x.biomes); i++)
-		UASSERT(same(x.biomes[i].top, y.biomes[i].top) && same(x.biomes[i].filler, y.biomes[i].filler) &&
-				x.biomes[i].depth_filler == y.biomes[i].depth_filler);
+		CHECK((same(x.biomes[i].top, y.biomes[i].top) && same(x.biomes[i].filler, y.biomes[i].filler) &&
+				x.biomes[i].depth_filler == y.biomes[i].depth_filler));
 	for (size_t i = 0; i < std::size(x.ore); i++)
-		UASSERT(same(x.ore[i], y.ore[i]));
-	UASSERT(same(content.leaf, b.content.leaf));
+		CHECK(same(x.ore[i], y.ore[i]));
+	CHECK(same(content.leaf, b.content.leaf));
 	for (const auto &[id, l] : palette.looks()) {
 		content_t found = CONTENT_IGNORE;
 		for (content_t i = 0; i < b.names.size(); i++)
@@ -152,22 +124,23 @@ void TestFarPalette::testBakedRoundTrip()
 				found = i;
 		const Palette::Look &r = b.palette.look(found);
 		for (int k = 0; k < 6; k++)
-			UASSERT(r.face[k].r == l.face[k].r && r.face[k].g == l.face[k].g && r.face[k].b == l.face[k].b &&
-					r.tinted[k] == l.tinted[k]);
-		UASSERT(r.tints.size() == l.tints.size() && r.clarity == l.clarity && r.over_black.g == l.over_black.g);
+			CHECK((r.face[k].r == l.face[k].r && r.face[k].g == l.face[k].g && r.face[k].b == l.face[k].b &&
+					r.tinted[k] == l.tinted[k]));
+		CHECK((r.tints.size() == l.tints.size() && r.clarity == l.clarity && r.over_black.g == l.over_black.g));
 		for (size_t i = 0; i < l.tints.size(); i++)
-			UASSERT(r.tints[i].r == l.tints[i].r && r.tints[i].b == l.tints[i].b);
+			CHECK((r.tints[i].r == l.tints[i].r && r.tints[i].b == l.tints[i].b));
 	}
 	// a face takes its param2's tint
 	const MapNode soil(b.content.blocks.soil, 0, 200);
-	UASSERT(std::fabs(b.palette.face(soil, EAST).g - palette.face(MapNode(content.blocks.soil, 0, 200), EAST).g) == 0);
+	CHECK(std::fabs(b.palette.face(soil, EAST).g - palette.face(MapNode(content.blocks.soil, 0, 200), EAST).g) == 0);
 }
 
 // The game's palette knows every block its content places.
-void TestFarPalette::testShippedPaletteIsWhole()
+TEST_CASE("FarPalette: shipped palette is whole")
 {
+	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	const Baked b = shipped();
-	UASSERT(b.content.leaf != CONTENT_IGNORE);
+	CHECK(b.content.leaf != CONTENT_IGNORE);
 	for (content_t id : blocksIn(b.content))
 		if (id != CONTENT_IGNORE && id != CONTENT_AIR)
 			b.palette.look(id); // throws if missing
@@ -176,8 +149,9 @@ void TestFarPalette::testShippedPaletteIsWhole()
 // For an eye over a small planet, built from the game's palette with no
 // game: tiles come, nothing past the eye's reach is drawn, and tiles near
 // the eye are finer than those far off.
-void TestFarPalette::testTilesForAnEye()
+TEST_CASE("FarPalette: tiles for an eye")
 {
+	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	const Baked b = shipped();
 	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident({ 300, 12, 80, 60, 0.95, 32 });
@@ -186,28 +160,29 @@ void TestFarPalette::testTilesForAnEye()
 	const Eye eye{ { sea, 0, 0 }, 40, 0, 500, 2 };
 	std::vector<Tiles::Drawn> drawn;
 	settle(tiles, eye);
-	UTEST(tiles.pending() == 0, "%zu tiles still being built", tiles.pending());
+	CHECK_MESSAGE(tiles.pending() == 0, tiles.pending(), " tiles still being built");
 	drawn = tiles.drawn();
-	UASSERT(!drawn.empty());
+	CHECK(!drawn.empty());
 	const Tiling &g = tiles.tiling();
 	s32 nearest = 99, farthest = -1;
 	double near_d = 1e30, far_d = -1;
 	for (const Tiles::Drawn &t : drawn) {
 		const double d = std::hypot(t.middle.x * sea / g.radius() - eye.at.x, t.middle.y * sea / g.radius() - eye.at.y,
 				t.middle.z * sea / g.radius() - eye.at.z) - g.diagonal(t.key) / 2;
-		UTEST(d <= eye.range, "a tile %.0f blocks off is drawn past the eye's %.0f", d, eye.range);
+		CHECK_MESSAGE(d <= eye.range, "a tile ", d, " blocks off is drawn past the eye's ", eye.range);
 		if (d < near_d) { near_d = d; nearest = t.key.level; }
 		if (d > far_d) { far_d = d; farthest = t.key.level; }
 	}
-	UTEST(nearest < farthest, "the nearest tile (level %d) isn't finer than the farthest (%d)", nearest, farthest);
+	CHECK_MESSAGE(nearest < farthest, "the nearest tile (level ", nearest, ") isn't finer than the farthest (", farthest, ")");
 }
 
 
 // A tile of sea, from the game's palette: its water's top is the water's
 // colour seen over the floor, not black (it once was: lit by an unset light
 // curve, 0 / 0).
-void TestFarPalette::testSeaIsWater()
+TEST_CASE("FarPalette: sea is water")
 {
+	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	const Baked b = shipped();
 	Tile t;
 	t.key = { 0, 0, 0, 0 };
@@ -228,10 +203,10 @@ void TestFarPalette::testSeaIsWater()
 		for (const far::Vertex &v : p.vertices)
 			if (v.Normal.Y > 0.5f && v.Pos.Y > 0) { // a liquid's top: up, above the floor (at 1.5, the floor's at -9.5)
 				tops++;
-				UASSERT(v.Color.getRed() + v.Color.getGreen() + v.Color.getBlue() > 60);
-				UASSERT(v.Color.getGreen() + 1 >= least.getGreen() && v.Color.getBlue() + 1 >= least.getBlue());
+				CHECK(v.Color.getRed() + v.Color.getGreen() + v.Color.getBlue() > 60);
+				CHECK((v.Color.getGreen() + 1 >= least.getGreen() && v.Color.getBlue() + 1 >= least.getBlue()));
 			}
-	UASSERT(tops > 0);
+	CHECK(tops > 0);
 }
 
 
@@ -239,8 +214,9 @@ void TestFarPalette::testSeaIsWater()
 // A layer over the land (Tiles::tint): every drawn vertex takes the tint's
 // colour for where it is (north red, south blue here), opaque;
 // tiles built after it take it too; taken off, every vertex is its own again.
-void TestFarPalette::testTintPaintsTheLand()
+TEST_CASE("FarPalette: tint paints the land")
 {
+	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	const Baked b = shipped();
 	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident({ 300, 12, 80, 60, 0.95, 32 });
@@ -257,7 +233,7 @@ void TestFarPalette::testTintPaintsTheLand()
 		drawn = tiles.drawn();
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	}
-	UASSERT(!drawn.empty());
+	CHECK(!drawn.empty());
 	size_t red = 0, blue = 0, other = 0;
 	const auto count = [&](bool tinted) {
 		red = blue = other = 0;
@@ -275,13 +251,13 @@ void TestFarPalette::testTintPaintsTheLand()
 		(void)tinted;
 	};
 	count(true);
-	UTEST(other == 0 && red > 0 && blue > 0, "tinted: %zu red, %zu blue, %zu untinted", red, blue, other);
+	CHECK_MESSAGE((other == 0 && red > 0 && blue > 0), "tinted: ", red, " red, ", blue, " blue, ", other, " untinted");
 	tiles.tint(nullptr);
 	for (int i = 0; i < 600 && tiles.unpainted(); i++) // swept over a few each update
 		tiles.update(eye);
-	UTEST(tiles.unpainted() == 0, "%zu tiles still in the old tint's colours", tiles.unpainted());
+	CHECK_MESSAGE(tiles.unpainted() == 0, tiles.unpainted(), " tiles still in the old tint's colours");
 	count(false);
-	UTEST(red + blue < other / 100 + 1, "untinted, %zu vertices still red or blue (of %zu)", red + blue, red + blue + other);
+	CHECK_MESSAGE(red + blue < other / 100 + 1, "untinted, ", red + blue, " vertices still red or blue (of ", red + blue + other, ")");
 }
 
 // Within the eye's cut the near world's blocks are the land (the far view's
@@ -290,8 +266,9 @@ void TestFarPalette::testTintPaintsTheLand()
 // nearer than the cut), so it isn't split there once BACKDROP_LEVEL or finer
 // (level 0 is finest): a fine tile inside comes only from a parent that
 // reached past the cut. One reaching past it is drawn as fine as anywhere.
-void TestFarPalette::testInsideTheCutIsFine()
+TEST_CASE("FarPalette: inside the cut is fine")
 {
+	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	const Baked b = shipped();
 	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(2000));
@@ -302,7 +279,7 @@ void TestFarPalette::testInsideTheCutIsFine()
 		const Eye eye{ { sea, 0, 0 }, 10, cut, 1500, 2 };
 		std::vector<Tiles::Drawn> drawn;
 		settle(tiles, eye);
-		UTEST(tiles.pending() == 0, "%zu tiles still being built", tiles.pending());
+		CHECK_MESSAGE(tiles.pending() == 0, tiles.pending(), " tiles still being built");
 		// each drawn tile's nearest and farthest, at the sea, its level, and its parent's farthest
 		std::vector<std::tuple<double, double, s32, double>> out;
 		const Tiling &g = tiles.tiling();
@@ -334,16 +311,17 @@ void TestFarPalette::testInsideTheCutIsFine()
 	};
 	const auto [finest_whole, n_whole] = finestWithin(whole);
 	const auto [finest_cut, n_cut] = finestWithin(cut);
-	UTEST(n_cut > 0, "with a cut, nothing's drawn inside it (%zu tiles): the near world's gaps would be open", cut.size());
-	UTEST(finest_cut == finest_whole, "inside the cut the finest tile is level %d, without one %d", finest_cut, finest_whole);
-	UTEST(n_cut >= n_whole / 2, "inside the cut %zu tiles, without one %zu: it's coarser there", n_cut, n_whole);
+	CHECK_MESSAGE(n_cut > 0, "with a cut, nothing's drawn inside it (", cut.size(), " tiles): the near world's gaps would be open");
+	CHECK_MESSAGE(finest_cut == finest_whole, "inside the cut the finest tile is level ", finest_cut, ", without one ", finest_whole);
+	CHECK_MESSAGE(n_cut >= n_whole / 2, "inside the cut ", n_cut, " tiles, without one ", n_whole, ": it's coarser there");
 }
 
 
 // The eye's view never has a hole: what's built stands in, clipped to the hole (far_globe_shader: farHole), so a
 // root's coarse heights never stand across the sky past it.
-void TestFarPalette::testNeverEmpty()
+TEST_CASE("FarPalette: never empty")
 {
+	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	// Sprint 148: never empty. What's built stands in wherever the eye's own tiles aren't yet, however coarse (once a
 	// stand-in near the eye had to be within 4× of what it wanted, and flying fast the hole stayed empty): with only
 	// the far side and the coarse planet built, the eye's side has no hole, and the coarser tiles stand in or show
@@ -358,9 +336,9 @@ void TestFarPalette::testNeverEmpty()
 	size_t coarse = 0;
 	for (int i = 0; i < 3; i++) {
 		tiles.update(eye);
-		UTEST(tiles.holes().empty(), "%zu holes in the eye's view, the coarse planet built", tiles.holes().size());
+		CHECK_MESSAGE(tiles.holes().empty(), tiles.holes().size(), " holes in the eye's view, the coarse planet built");
 		coarse += tiles.behind().size() + tiles.drawn().size();
 	}
-	UTEST(coarse > 0, "nothing drawn in %d updates", 3);
-	UTEST(tiles.pending() > 0, "the eye%ss tiles were all built at once, so this tested nothing", "'");
+	CHECK_MESSAGE(coarse > 0, "nothing drawn in 3 updates");
+	CHECK_MESSAGE(tiles.pending() > 0, "the eye's tiles were all built at once, so this tested nothing");
 }

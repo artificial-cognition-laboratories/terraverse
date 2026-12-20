@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 #include "src/engine/runtime/sim/machines/workshop/starters.h"
 
 #include "src/engine/platform/base/dummygamedef.h"
@@ -20,61 +20,6 @@
 #include <set>
 
 using namespace piece;
-
-class TestMachine : public TestBase {
-public:
-	TestMachine() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestMachine"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testTurns();
-	void testWrittenAndReadBack();
-	void testGrownOffAFace();
-	void testJoinedFaceToFace();
-	void testFaceToward();
-	void testSpunAboutTheJoint();
-	void testMetAtItsMiddle();
-	void testSockets();
-	void testRoomMade();
-	void testHingeThroughTheMiddle();
-	void testRigidGroups();
-	void testCompiledForPhysics();
-	void testFittedForDriving();
-	void testEntityTurns();
-	void testExtracted();
-	void testSprung();
-	void testStarters();
-	void testPulledOff();
-	void testOnAsHeld();
-	void testCatalogueParts();
-};
-
-static TestMachine g_test_instance;
-
-void TestMachine::runTests(IGameDef *gamedef)
-{
-	TEST(testTurns);
-	TEST(testWrittenAndReadBack);
-	TEST(testGrownOffAFace);
-	TEST(testJoinedFaceToFace);
-	TEST(testFaceToward);
-	TEST(testSpunAboutTheJoint);
-	TEST(testMetAtItsMiddle);
-	TEST(testSockets);
-	TEST(testRoomMade);
-	TEST(testHingeThroughTheMiddle);
-	TEST(testRigidGroups);
-	TEST(testCompiledForPhysics);
-	TEST(testFittedForDriving);
-	TEST(testEntityTurns);
-	TEST(testExtracted);
-	TEST(testSprung);
-	TEST(testStarters);
-	TEST(testPulledOff);
-	TEST(testOnAsHeld);
-	TEST(testCatalogueParts);
-}
 
 namespace {
 
@@ -113,34 +58,34 @@ v3f byFrame(const Pose &pose, v3f sixteenths)
 
 // 24 turns, each a turn (not a mirror), none twice; composed and undone
 // as they should be; a pose's frame takes a point where its sums do.
-void TestMachine::testTurns()
+TEST_CASE("Machine: turns")
 {
 	std::set<std::tuple<int, int, int, int, int, int>> seen;
 	for (u8 t = 0; t < TURN_COUNT; t++) {
 		const Turn &q = turn(t);
 		const v3f x = v3f::from(q.axes[0]), y = v3f::from(q.axes[1]), z = v3f::from(q.axes[2]);
-		UASSERT(std::abs(x.dotProduct(y.crossProduct(z)) - 1) < 1e-6f);
+		CHECK(std::abs(x.dotProduct(y.crossProduct(z)) - 1) < 1e-6f);
 		seen.insert({ q.axes[0].X, q.axes[0].Y, q.axes[0].Z, q.axes[1].X, q.axes[1].Y, q.axes[1].Z });
 		const Pose pose{ v3s32(5, -7, 33), t };
 		const v3f p(3.5f, 17, -2.25f);
-		UASSERT(pose.unapply(pose.apply(p)).getDistanceFrom(p) < 1e-4f);
-		UASSERT(byFrame(pose, p).getDistanceFrom(pose.apply(p)) < 1e-3f);
+		CHECK(pose.unapply(pose.apply(p)).getDistanceFrom(p) < 1e-4f);
+		CHECK(byFrame(pose, p).getDistanceFrom(pose.apply(p)) < 1e-3f);
 		for (u8 u = 0; u < TURN_COUNT; u++) {
 			const v3s32 v(1, 2, 3);
-			UASSERT(turn(compose(t, u)).apply(v) == turn(u).apply(turn(t).apply(v)));
+			CHECK(turn(compose(t, u)).apply(v) == turn(u).apply(turn(t).apply(v)));
 		}
 	}
-	UASSERTEQ(size_t, seen.size(), size_t(TURN_COUNT));
-	UASSERT(turn(0).apply(v3s32(1, 2, 3)) == v3s32(1, 2, 3));
+	CHECK((size_t)(seen.size()) == (size_t)(size_t(TURN_COUNT)));
+	CHECK(turn(0).apply(v3s32(1, 2, 3)) == v3s32(1, 2, 3));
 	const u8 up = turnTaking(v3s16(0, 0, 1), v3s16(0, 1, 0), 0);
-	UASSERT(turn(up).apply(v3s32(0, 0, 1)) == v3s32(0, 1, 0));
-	EXCEPTION_CHECK(SerializationError, turn(24));
+	CHECK(turn(up).apply(v3s32(0, 0, 1)) == v3s32(0, 1, 0));
+	CHECK_THROWS_AS(turn(24), SerializationError);
 }
 
 // A machine's parts, where they sit, how they were made, and its joints
 // survive its text; its boxes are its parts' set where they sit. An
 // object's text reads as a machine of one part, of its id.
-void TestMachine::testWrittenAndReadBack()
+TEST_CASE("Machine: written and read back")
 {
 	Game g;
 	Machine m(&g.gamedef);
@@ -150,16 +95,16 @@ void TestMachine::testWrittenAndReadBack()
 
 	Machine back(&g.gamedef);
 	back.read(m.write());
-	UASSERT(back.id() == m.id() && back.write() == m.write());
-	UASSERTEQ(size_t, back.parts().size(), size_t(2));
-	UASSERT(back.parts()[1].pose.turn == 5 && back.parts()[1].pose.offset == v3s32(16, 0, 0));
-	UASSERT(back.links().size() == 1 && back.links()[0].joint == Joint::Rotary);
-	UASSERT(back.front() == v3s16(0, 0, 1));
+	CHECK((back.id() == m.id() && back.write() == m.write()));
+	CHECK((size_t)(back.parts().size()) == (size_t)(size_t(2)));
+	CHECK((back.parts()[1].pose.turn == 5 && back.parts()[1].pose.offset == v3s32(16, 0, 0)));
+	CHECK((back.links().size() == 1 && back.links()[0].joint == Joint::Rotary));
+	CHECK(back.front() == v3s16(0, 0, 1));
 	// a control joint's say kept (TFM7, sprint 143)
 	m.links()[0].joint = Joint::Control;
 	m.links()[0].control = piece::Control{ 1, -15 };
 	back.read(m.write());
-	UASSERT(back.links()[0].joint == Joint::Control && back.links()[0].control == (piece::Control{ 1, -15 }));
+	CHECK((back.links()[0].joint == Joint::Control && back.links()[0].control == (piece::Control{ 1, -15 })));
 	m.links()[0].joint = Joint::Rotary;
 	m.links()[0].control = {};
 
@@ -168,74 +113,74 @@ void TestMachine::testWrittenAndReadBack()
 	carrying.read(m.write());
 	carrying.carry({ sprig::Sprig{ 7, 1234, sprig::Sprig::poseOf(3, true, true, 0) }, v3s16(1, -4, 2) });
 	back.read(carrying.write());
-	UASSERT(back.crowns().size() == 1 && back.crowns()[0].sprig == carrying.crowns()[0].sprig &&
-			back.crowns()[0].foot == v3s16(1, -4, 2));
-	EXCEPTION_CHECK(BaseException, carrying.carry({ sprig::Sprig{ 7, 1234, 0 }, v3s16(0, 0, 0) }));
+	CHECK((back.crowns().size() == 1 && back.crowns()[0].sprig == carrying.crowns()[0].sprig &&
+			back.crowns()[0].foot == v3s16(1, -4, 2)));
+	CHECK_THROWS_AS(carrying.carry({ sprig::Sprig{ 7, 1234, 0 }, v3s16(0, 0, 0) }), BaseException);
 	// and the rods it collides as (TFM9, sprint 156): its stem's sharing its blocks' mass, its leaves their own
 	carrying.collideAs({ { v3f(0, 0, 0), v3f(0, 6.5f, 0.25f), 0.4f }, { v3f(1, 7, 0), v3f(1, 7, 0), 1.5f, 40 } });
 	back.read(carrying.write());
-	UASSERT(back.rods().size() == 2 && back.rods()[0].b == v3f(0, 6.5f, 0.25f) && back.rods()[0].density == 0 &&
-			back.rods()[1].radius == 1.5f && back.rods()[1].density == 40);
-	EXCEPTION_CHECK(BaseException, carrying.collideAs({ { v3f(0), v3f(1), 0 } }));
+	CHECK((back.rods().size() == 2 && back.rods()[0].b == v3f(0, 6.5f, 0.25f) && back.rods()[0].density == 0 &&
+			back.rods()[1].radius == 1.5f && back.rods()[1].density == 40));
+	CHECK_THROWS_AS(carrying.collideAs({ { v3f(0), v3f(1), 0 } }), BaseException);
 
 	// its front kept (sprint 70); one from before fronts faces its +z
 	m.setFront(v3s16(-1, 0, 0));
 	back.read(m.write());
-	UASSERT(back.front() == v3s16(-1, 0, 0));
+	CHECK(back.front() == v3s16(-1, 0, 0));
 	// TFM4 (sprint 74 and before): its one joint with no spring (nor
 	// control: TFM7), then no sockets (a u16) and its front; read with the
 	// spring's middle steps
-	UASSERT(m.sockets().empty() && m.links().size() == 1);
+	CHECK((m.sockets().empty() && m.links().size() == 1));
 	std::string old = m.write();
 	old.resize(old.size() - 2 - 2); // no rods (TFM9), no crowns (TFM8)
 	old.erase(old.size() - 6 - 2 - 2 - 2, 4);
 	old.erase(4 + 8, 4); // its scale (TFM6)
 	old.replace(0, 4, "TFM4");
 	back.read(old);
-	UASSERT(back.front() == v3s16(-1, 0, 0) && back.links()[0].spring == piece::Spring{} && back.links()[0].control == piece::Control{});
+	CHECK((back.front() == v3s16(-1, 0, 0) && back.links()[0].spring == piece::Spring{} && back.links()[0].control == piece::Control{}));
 	old.replace(0, 4, "TFM3");
 	old.resize(old.size() - 6); // its front gone
 	back.read(old);
-	UASSERT(back.front() == v3s16(0, 0, 1) && back.parts().size() == 2);
-	EXCEPTION_CHECK(BaseException, m.setFront(v3s16(0, 1, 0)));
+	CHECK((back.front() == v3s16(0, 0, 1) && back.parts().size() == 2));
+	CHECK_THROWS_AS(m.setFront(v3s16(0, 1, 0)), BaseException);
 	m.setFront(v3s16(0, 0, 1));
 
 	const Header h = header(m.write());
-	UASSERT(h.id == m.id());
-	UASSERT(h.designed->MinEdge.getDistanceFrom(v3f(-0.5f)) < 1e-4f);
-	UASSERT(h.designed->MaxEdge.getDistanceFrom(v3f(1.5f, 0.5f, 0.5f)) < 1e-4f);
+	CHECK(h.id == m.id());
+	CHECK(h.designed->MinEdge.getDistanceFrom(v3f(-0.5f)) < 1e-4f);
+	CHECK(h.designed->MaxEdge.getDistanceFrom(v3f(1.5f, 0.5f, 0.5f)) < 1e-4f);
 
 	Object o(&g.gamedef);
 	o.design().map().setNode({ 0, 0, 0 }, MapNode(g.planks));
 	Machine one(&g.gamedef);
 	one.read(o.write());
-	UASSERT(one.id() == o.id() && one.parts().size() == 1 && header(o.write()).id == o.id());
+	CHECK((one.id() == o.id() && one.parts().size() == 1 && header(o.write()).id == o.id()));
 
 	m.renew();
-	UASSERT(m.id() != back.id() && m.links()[0].b == m.parts()[1].object.id()
-			&& m.parts()[1].object.id() != back.parts()[1].object.id());
+	CHECK((m.id() != back.id() && m.links()[0].b == m.parts()[1].object.id()
+			&& m.parts()[1].object.id() != back.parts()[1].object.id()));
 	Machine broken(&g.gamedef);
 	std::string text = back.write();
 	m.links()[0].a = 999;
-	EXCEPTION_CHECK(SerializationError, broken.read(m.write()));
+	CHECK_THROWS_AS(broken.read(m.write()), SerializationError);
 }
 
 // A cylinder drawn out of a block's +x face as a part of its own (a
 // wheel): its cells where the stroke put them, on a grid of its own, and
 // hinged to the block at the face, about +x; mirrored across the block's
 // middle, its pair's face is the −x one, facing out. A box grown welded.
-void TestMachine::testGrownOffAFace()
+TEST_CASE("Machine: grown off a face")
 {
 	Game g;
 	Machine m(&g.gamedef);
 	const u64 root = m.add(g.block()).object.id();
 	const shape::Sixteenth at{ v3s16(0, 0, 0), v3s16(15, 7, 7) };
 	const Machine::Face east{ root, at, v3s16(1, 0, 0) };
-	UASSERT(m.point(east).getDistanceFrom(v3f(16, 7.5f, 7.5f)) < 1e-4f);
+	CHECK(m.point(east).getDistanceFrom(v3f(16, 7.5f, 7.5f)) < 1e-4f);
 
 	const sculpt::Stroke wheel{ sculpt::Tool::Cylinder, 4, at, v3s16(1, 0, 0), sculpt::Act::Add, std::nullopt,
 		shape::Sixteenth{ v3s16(0, 1, 1), v3s16(15, 10, 10) } };
-	UASSERT(wheel.valid());
+	CHECK(wheel.valid());
 	const std::vector<v3s32> cells = wheel.cells();
 	const Machine::Part &grown = m.grow(east, cells, g.planks, Joint::Rotary);
 	// every cell where the stroke put it
@@ -246,32 +191,32 @@ void TestMachine::testGrownOffAFace()
 				for (s16 z = 0; z < 16; z++)
 					if (!s || s->has({ x, y, z })) {
 						const v3f c = grown.pose.apply(v3f(p.X * 16 + x, p.Y * 16 + y, p.Z * 16 + z));
-						UASSERT(std::find(cells.begin(), cells.end(), v3s32(c.X, c.Y, c.Z)) != cells.end());
+						CHECK(std::find(cells.begin(), cells.end(), v3s32(c.X, c.Y, c.Z)) != cells.end());
 						n++;
 					}
 	});
-	UASSERTEQ(size_t, n, cells.size());
-	UASSERT(m.links().back().joint == Joint::Rotary && m.links().back().axis == v3s16(1, 0, 0)
-			&& m.links().back().a == root && m.links().back().b == grown.object.id());
+	CHECK((size_t)(n) == (size_t)(cells.size()));
+	CHECK((m.links().back().joint == Joint::Rotary && m.links().back().axis == v3s16(1, 0, 0)
+			&& m.links().back().a == root && m.links().back().b == grown.object.id()));
 	// out of the face, not into the block
 	for (const v3s32 &c : cells)
-		UASSERT(c.X >= 16 && c.X < 20);
+		CHECK((c.X >= 16 && c.X < 20));
 
 	const Machine::Face west = m.mirrored(east, 0, 16); // the block's middle: x 8
-	UASSERT(west.part == root && west.normal == v3s16(-1, 0, 0) && west.at.cell == v3s16(0, 7, 7));
-	UASSERT(m.point(west).getDistanceFrom(v3f(0, 7.5f, 7.5f)) < 1e-4f);
+	CHECK((west.part == root && west.normal == v3s16(-1, 0, 0) && west.at.cell == v3s16(0, 7, 7)));
+	CHECK(m.point(west).getDistanceFrom(v3f(0, 7.5f, 7.5f)) < 1e-4f);
 
 	const sculpt::Stroke box{ sculpt::Tool::Box, 16, { v3s16(0, 0, 0), v3s16(3, 15, 12) }, v3s16(0, 1, 0),
 		sculpt::Act::Add, std::nullopt };
 	const Machine::Part &up = m.grow({ root, box.at, box.normal }, box.cells(), g.planks, Joint::Fixed);
-	UASSERT(boxOf(up.object.design().write()));
-	UASSERT(up.pose.offset == v3s32(0, 16, 0) && m.links().back().joint == Joint::Fixed);
-	EXCEPTION_CHECK(BaseException, m.grow(east, {}, g.planks, Joint::Fixed));
+	CHECK(boxOf(up.object.design().write()));
+	CHECK((up.pose.offset == v3s32(0, 16, 0) && m.links().back().joint == Joint::Fixed));
+	CHECK_THROWS_AS(m.grow(east, {}, g.planks, Joint::Fixed), BaseException);
 }
 
 // Another machine joined by its −y face to this one's +y face: set on top,
 // its faces flat against ours, one machine, joined there.
-void TestMachine::testJoinedFaceToFace()
+TEST_CASE("Machine: joined face to face")
 {
 	Game g;
 	Machine a(&g.gamedef), b(&g.gamedef);
@@ -286,25 +231,25 @@ void TestMachine::testJoinedFaceToFace()
 	const v3s16 cell(local.X > 0 ? 15 : local.X < 0 ? 0 : 7, local.Y > 0 ? 15 : local.Y < 0 ? 0 : 7,
 			local.Z > 0 ? 15 : local.Z < 0 ? 0 : 7);
 	const Machine::Face down{ pb, { v3s16(0, 0, 0), cell }, local };
-	UASSERT(b.normal(down) == v3s16(0, -1, 0));
+	CHECK(b.normal(down) == v3s16(0, -1, 0));
 	a.join(up, std::move(b), down, Joint::Fixed, 0);
-	UASSERT(a.parts().size() == 2);
+	CHECK(a.parts().size() == 2);
 	// the faces clicked meet, middle to middle, facing each other: b's
 	// block is on top of a's, its foot on a's top
-	UASSERT(a.point(down).getDistanceFrom(a.point(up)) < 1e-3f);
-	UASSERT(a.normal(down) == v3s16(0, -1, 0));
+	CHECK(a.point(down).getDistanceFrom(a.point(up)) < 1e-3f);
+	CHECK(a.normal(down) == v3s16(0, -1, 0));
 	const Machine::Part *on = a.part(pb);
 	f32 low = 1e9f;
 	for (int c = 0; c < 8; c++)
 		low = std::min(low, on->pose.apply(v3f(c & 1 ? 16 : 0, c & 2 ? 16 : 0, c & 4 ? 16 : 0)).Y);
-	UASSERT(std::abs(low - 16) < 1e-3f);
-	UASSERT(a.links().size() == 1 && a.links()[0].a == pa && a.links()[0].b == pb);
+	CHECK(std::abs(low - 16) < 1e-3f);
+	CHECK((a.links().size() == 1 && a.links()[0].a == pa && a.links()[0].b == pb));
 }
 
 // Sprint 64: joined spun a quarter about the joint, the faces still meet,
 // and the part's turned about the joint's normal (y) from the unspun one;
 // four quarters are none.
-void TestMachine::testSpunAboutTheJoint()
+TEST_CASE("Machine: spun about the joint")
 {
 	Game g;
 	auto joined = [&](u8 spin) {
@@ -314,33 +259,33 @@ void TestMachine::testSpunAboutTheJoint()
 		const Machine::Face up{ pa, { v3s16(0, 0, 0), v3s16(7, 15, 7) }, v3s16(0, 1, 0) };
 		const Machine::Face down{ pb, { v3s16(0, 0, 0), v3s16(7, 0, 7) }, v3s16(0, -1, 0) };
 		a.join(up, std::move(b), down, Joint::Fixed, spin);
-		UASSERT(a.point(down).getDistanceFrom(a.point(up)) < 1e-3f);
-		UASSERT(a.normal(down) == v3s16(0, -1, 0));
+		CHECK(a.point(down).getDistanceFrom(a.point(up)) < 1e-3f);
+		CHECK(a.normal(down) == v3s16(0, -1, 0));
 		return a.part(pb)->pose.turn;
 	};
 	const u8 none = joined(0), quarter = joined(1);
-	UASSERT(quarter != none);
-	UASSERT(turn(quarter).axes[1] == turn(none).axes[1]); // y stays y
-	UASSERT(joined(4) == none);
-	UASSERT(compose(compose(quarterAbout(v3s16(0, 1, 0)), quarterAbout(v3s16(0, 1, 0))),
+	CHECK(quarter != none);
+	CHECK(turn(quarter).axes[1] == turn(none).axes[1]); // y stays y
+	CHECK(joined(4) == none);
+	CHECK(compose(compose(quarterAbout(v3s16(0, 1, 0)), quarterAbout(v3s16(0, 1, 0))),
 			compose(quarterAbout(v3s16(0, 1, 0)), quarterAbout(v3s16(0, 1, 0)))) == 0);
 }
 
 // The face it's joined by, carried onto another: of the node reaching
 // furthest that way, in its own part's terms however that part's turned.
-void TestMachine::testFaceToward()
+TEST_CASE("Machine: face toward")
 {
 	Game g;
 	Machine m(&g.gamedef);
 	const u64 a = m.add(g.block()).object.id();
 	const u64 b = m.add(g.block(v3s32(32, 0, 16), 9)).object.id(); // turned, out along +x
 	const std::optional<Machine::Face> east = m.faceToward(v3s16(1, 0, 0));
-	UASSERT(east && east->part == b && m.normal(*east) == v3s16(1, 0, 0));
-	UASSERT(m.point(*east).X >= 32 - 0.01f); // on the far side of b
+	CHECK((east && east->part == b && m.normal(*east) == v3s16(1, 0, 0)));
+	CHECK(m.point(*east).X >= 32 - 0.01f); // on the far side of b
 	const std::optional<Machine::Face> west = m.faceToward(v3s16(-1, 0, 0));
-	UASSERT(west && west->part == a && m.normal(*west) == v3s16(-1, 0, 0));
-	UASSERT(std::abs(m.point(*west).X) < 0.01f);
-	UASSERT(!Machine(&g.gamedef).faceToward(v3s16(0, 1, 0)));
+	CHECK((west && west->part == a && m.normal(*west) == v3s16(-1, 0, 0)));
+	CHECK(std::abs(m.point(*west).X) < 0.01f);
+	CHECK(!Machine(&g.gamedef).faceToward(v3s16(0, 1, 0)));
 
 	// a plank four sixteenths thick in its node: met on its own top, and
 	// its outline is the plank (sprint 77: it was met at its node's, and
@@ -357,45 +302,45 @@ void TestMachine::testFaceToward()
 	o.build();
 	const u64 p = plank.add({ std::move(o), Pose{ v3s32(0), 0 } }).object.id();
 	const std::optional<Machine::Face> top = plank.faceToward(v3s16(0, 1, 0));
-	UASSERT(top && top->at.cell.Y == 3 && std::fabs(plank.point(*top).Y - 4) < 0.01f);
+	CHECK((top && top->at.cell.Y == 3 && std::fabs(plank.point(*top).Y - 4) < 0.01f));
 	const std::optional<aabb3f> box = plank.filled(p);
-	UASSERT(box && std::fabs(box->MaxEdge.Y - (-0.25f)) < 1e-4f && std::fabs(box->MinEdge.Y + 0.5f) < 1e-4f);
+	CHECK((box && std::fabs(box->MaxEdge.Y - (-0.25f)) < 1e-4f && std::fabs(box->MinEdge.Y + 0.5f) < 1e-4f));
 }
 
 // A socket on a face: written and read back; something carried onto it is
 // set flat against its face, middles met, joined as it says (a hinge about
 // its axis), and it's taken up. A part taken off takes its sockets.
-void TestMachine::testSockets()
+TEST_CASE("Machine: sockets")
 {
 	Game g;
 	Machine a(&g.gamedef);
 	const u64 root = a.add(g.block()).object.id();
 	const Machine::Face east{ root, { v3s16(0, 0, 0), v3s16(15, 7, 7) }, v3s16(1, 0, 0) };
 	const u64 hinge = a.socket(east, Joint::Rotary).id;
-	UASSERT(a.sockets().size() == 1 && a.sockets()[0].axis == v3s16(1, 0, 0));
+	CHECK((a.sockets().size() == 1 && a.sockets()[0].axis == v3s16(1, 0, 0)));
 	Machine back(&g.gamedef);
 	back.read(a.write());
-	UASSERT(back.sockets().size() == 1 && back.sockets()[0].id == hinge && back.sockets()[0].joint == Joint::Rotary);
+	CHECK((back.sockets().size() == 1 && back.sockets()[0].id == hinge && back.sockets()[0].joint == Joint::Rotary));
 
 	Machine wheel(&g.gamedef);
 	const u64 w = wheel.add(g.block()).object.id();
 	const Machine::Face west{ w, { v3s16(0, 0, 0), v3s16(0, 7, 7) }, v3s16(-1, 0, 0) };
 	a.plug(hinge, std::move(wheel), west, 0);
-	UASSERT(a.sockets().empty() && a.parts().size() == 2);
-	UASSERT(a.links().back().joint == Joint::Rotary && a.links().back().axis == v3s16(1, 0, 0)
-			&& a.links().back().a == root && a.links().back().b == w);
-	UASSERT(a.part(w)->pose.offset == v3s32(16, 0, 0)); // the next node out, face to face
-	EXCEPTION_CHECK(BaseException, a.plug(hinge, Machine(&g.gamedef), west, 0));
+	CHECK((a.sockets().empty() && a.parts().size() == 2));
+	CHECK((a.links().back().joint == Joint::Rotary && a.links().back().axis == v3s16(1, 0, 0)
+			&& a.links().back().a == root && a.links().back().b == w));
+	CHECK(a.part(w)->pose.offset == v3s32(16, 0, 0)); // the next node out, face to face
+	CHECK_THROWS_AS(a.plug(hinge, Machine(&g.gamedef), west, 0), BaseException);
 
 	a.socket({ w, { v3s16(0, 0, 0), v3s16(15, 7, 7) }, v3s16(1, 0, 0) }, Joint::Fixed);
 	a.take(w);
-	UASSERT(a.sockets().empty());
+	CHECK(a.sockets().empty());
 }
 
 // Adding past a part's grid's least side, its grid's moved to make room:
 // what's on it moves along it and the part the other way, so it's where it
 // was; however the part's turned. What won't fit a grid throws.
-void TestMachine::testRoomMade()
+TEST_CASE("Machine: room made")
 {
 	Game g;
 	for (const u8 t : { u8(0), u8(9) }) {
@@ -403,13 +348,13 @@ void TestMachine::testRoomMade()
 		const u64 p = m.add(g.block(v3s32(32, 0, 0), t)).object.id();
 		const v3f was = m.part(p)->pose.apply(v3f(8, 8, 8));
 		const v3s16 by = m.makeRoom(p, v3s32(-2, 0, 0), v3s32(-1, 0, 0));
-		UASSERT(by == v3s16(2, 0, 0));
+		CHECK(by == v3s16(2, 0, 0));
 		const Machine::Part &part = *m.part(p);
-		UASSERT(part.object.design().node({ 2, 0, 0 }).getContent() == g.planks);
-		UASSERT(part.object.design().node({ 0, 0, 0 }).getContent() == CONTENT_AIR);
-		UASSERT(part.pose.apply(v3f(2 * 16 + 8, 8, 8)).getDistanceFrom(was) < 1e-3f);
-		UASSERT(m.makeRoom(p, v3s32(0, 0, 0), v3s32(3, 0, 0)) == v3s16(0, 0, 0)); // room enough
-		EXCEPTION_CHECK(BaseException, m.makeRoom(p, v3s32(-14, 0, 0), v3s32(-13, 0, 0)));
+		CHECK(part.object.design().node({ 2, 0, 0 }).getContent() == g.planks);
+		CHECK(part.object.design().node({ 0, 0, 0 }).getContent() == CONTENT_AIR);
+		CHECK(part.pose.apply(v3f(2 * 16 + 8, 8, 8)).getDistanceFrom(was) < 1e-3f);
+		CHECK(m.makeRoom(p, v3s32(0, 0, 0), v3s32(3, 0, 0)) == v3s16(0, 0, 0)); // room enough
+		CHECK_THROWS_AS(m.makeRoom(p, v3s32(-14, 0, 0), v3s32(-13, 0, 0)), BaseException);
 	}
 }
 
@@ -426,7 +371,7 @@ const sculpt::Stroke WHEEL{ sculpt::Tool::Cylinder, 4, { v3s16(0, 0, 0), v3s16(1
 // Sprint 65: a wheel's met by its face at its middle, though its nodes'
 // box isn't centred on it (it reaches 2 sixteenths into the nodes below
 // and 3 into those above).
-void TestMachine::testMetAtItsMiddle()
+TEST_CASE("Machine: met at its middle")
 {
 	Game g;
 	Machine m(&g.gamedef);
@@ -435,13 +380,13 @@ void TestMachine::testMetAtItsMiddle()
 	Machine alone(&g.gamedef);
 	alone.add(m.take(wheel));
 	const std::optional<Machine::Face> f = alone.faceToward(v3s16(1, 0, 0));
-	UASSERT(f.has_value());
+	CHECK(f.has_value());
 	const v3f p = alone.point(*f);
-	UTEST(std::fabs(p.Y - 8.5f) < 0.6f && std::fabs(p.Z - 8.5f) < 0.6f, "met at %f %f", p.Y, p.Z);
+	CHECK_MESSAGE((std::fabs(p.Y - 8.5f) < 0.6f && std::fabs(p.Z - 8.5f) < 0.6f), "met at ", p.Y, " ", p.Z);
 }
 
 // A hinged part turns about what's drawn's middle, not where the drag began.
-void TestMachine::testHingeThroughTheMiddle()
+TEST_CASE("Machine: hinge through the middle")
 {
 	Game g;
 	Machine m(&g.gamedef);
@@ -455,15 +400,15 @@ void TestMachine::testHingeThroughTheMiddle()
 			hi[a] = std::max(hi[a], (f32)c[a] + 1);
 		}
 	const v3f anchor = m.links().back().anchor;
-	UASSERT(std::fabs(anchor.X - 16) < 1e-4f); // on the face
-	UASSERT(std::fabs(anchor.Y - (lo.Y + hi.Y) / 2) < 1e-4f && std::fabs(anchor.Z - (lo.Z + hi.Z) / 2) < 1e-4f);
+	CHECK(std::fabs(anchor.X - 16) < 1e-4f); // on the face
+	CHECK((std::fabs(anchor.Y - (lo.Y + hi.Y) / 2) < 1e-4f && std::fabs(anchor.Z - (lo.Z + hi.Z) / 2) < 1e-4f));
 	// welded, where it began is kept (it's where it's stuck on)
 	const sculpt::Stroke plate{ sculpt::Tool::Box, 4, WHEEL.at, WHEEL.normal, sculpt::Act::Add, std::nullopt, WHEEL.to };
 	m.grow({ root, plate.at, plate.normal }, plate.cells(), g.planks, Joint::Fixed);
-	UASSERT(m.links().back().anchor.getDistanceFrom(m.point({ root, WHEEL.at, WHEEL.normal })) < 1e-4f);
+	CHECK(m.links().back().anchor.getDistanceFrom(m.point({ root, WHEEL.at, WHEEL.normal })) < 1e-4f);
 }
 
-void TestMachine::testRigidGroups()
+TEST_CASE("Machine: rigid groups")
 {
 	Game g;
 	Machine m(&g.gamedef);
@@ -474,45 +419,45 @@ void TestMachine::testRigidGroups()
 	const u64 wheel = m.grow({ root, WHEEL.at, WHEEL.normal }, WHEEL.cells(), g.planks, Joint::Rotary).object.id();
 	const u64 loose = m.add(g.block(v3s32(-64, 0, 0))).object.id(); // no joint: it's welded to the first
 	const std::vector<std::vector<u64>> groups = m.rigid();
-	UASSERTEQ(size_t, groups.size(), 2);
-	UASSERT(groups[0] == std::vector<u64>({ root, up, loose }));
-	UASSERT(groups[1] == std::vector<u64>({ wheel }));
+	CHECK((size_t)(groups.size()) == (size_t)(2));
+	CHECK(groups[0] == std::vector<u64>({ root, up, loose }));
+	CHECK(groups[1] == std::vector<u64>({ wheel }));
 	// a hinge made a weld: one group
 	m.relink(root, wheel, Joint::Fixed, std::nullopt);
-	UASSERTEQ(size_t, m.rigid().size(), 1);
+	CHECK((size_t)(m.rigid().size()) == (size_t)(1));
 }
 
-void TestMachine::testCompiledForPhysics()
+TEST_CASE("Machine: compiled for physics")
 {
 	Game g;
 	Machine m(&g.gamedef);
 	const u64 root = m.add(g.block()).object.id();
 	m.grow({ root, WHEEL.at, WHEEL.normal }, WHEEL.cells(), g.planks, Joint::Rotary);
 	workshop::Materials materials;
-	EXCEPTION_CHECK(std::runtime_error, workshop::compile(m, materials, &g.gamedef)); // planks weigh nothing yet
+	CHECK_THROWS_AS(workshop::compile(m, materials, &g.gamedef), std::runtime_error); // planks weigh nothing yet
 	materials.set(g.planks, { 600, 0.6f });
 	const physics::Assembly compiled = workshop::compile(m, materials, &g.gamedef);
-	UASSERTEQ(size_t, compiled.bodies.size(), 2);
+	CHECK((size_t)(compiled.bodies.size()) == (size_t)(2));
 	// round on a level axle off the root: a wheel, not a hinge (sprint 66)
-	UASSERTEQ(size_t, compiled.hinges.size(), 0);
-	UASSERTEQ(size_t, compiled.wheels.size(), 1);
+	CHECK((size_t)(compiled.hinges.size()) == (size_t)(0));
+	CHECK((size_t)(compiled.wheels.size()) == (size_t)(1));
 	// the block: a node, from its centre, 600 kg
 	float kg = 0;
 	for (const physics::Box &b : compiled.bodies[0].boxes)
 		kg += b.box.getVolume() * b.density;
-	UASSERT(std::fabs(kg - 600) < 0.01f);
-	UASSERT(compiled.bodies[0].boxes[0].box.MinEdge.getDistanceFrom(v3f(-0.5f)) < 1e-5f);
-	UASSERT(!compiled.bodies[0].round);
+	CHECK(std::fabs(kg - 600) < 0.01f);
+	CHECK(compiled.bodies[0].boxes[0].box.MinEdge.getDistanceFrom(v3f(-0.5f)) < 1e-5f);
+	CHECK(!compiled.bodies[0].round);
 	// the wheel rolls as a cylinder 10 sixteenths round, 4 thick, on its axle
 	const std::optional<physics::Round> &r = compiled.bodies[1].round;
-	UASSERT(r.has_value());
-	UASSERT(std::fabs(r->radius - 10 / 16.f) < 1.5f / 16);
-	UASSERT(std::fabs(r->half_width - 2 / 16.f) < 1e-4f);
-	UASSERT(r->axis == v3f(1, 0, 0));
-	UASSERT(std::fabs(r->centre.X - (18 / 16.f - 0.5f)) < 1e-4f);
+	CHECK(r.has_value());
+	CHECK(std::fabs(r->radius - 10 / 16.f) < 1.5f / 16);
+	CHECK(std::fabs(r->half_width - 2 / 16.f) < 1e-4f);
+	CHECK(r->axis == v3f(1, 0, 0));
+	CHECK(std::fabs(r->centre.X - (18 / 16.f - 0.5f)) < 1e-4f);
 	const physics::Wheel &w = compiled.wheels[0];
-	UASSERT(w.body == 1 && w.axis == v3f(1, 0, 0) && w.centre == r->centre && w.radius == r->radius);
-	UASSERT(w.friction > 0);
+	CHECK((w.body == 1 && w.axis == v3f(1, 0, 0) && w.centre == r->centre && w.radius == r->radius));
+	CHECK(w.friction > 0);
 	// a square plate on a hinge isn't round: it'd roll lumpy, as it is, on
 	// a hinge
 	Machine sq(&g.gamedef);
@@ -520,17 +465,17 @@ void TestMachine::testCompiledForPhysics()
 	const sculpt::Stroke plate{ sculpt::Tool::Box, 4, WHEEL.at, WHEEL.normal, sculpt::Act::Add, std::nullopt, WHEEL.to };
 	sq.grow({ sr, plate.at, plate.normal }, plate.cells(), g.planks, Joint::Rotary);
 	const physics::Assembly square = workshop::compile(sq, materials, &g.gamedef);
-	UASSERT(!square.bodies[1].round);
-	UASSERTEQ(size_t, square.hinges.size(), 1);
-	UASSERT(square.wheels.empty());
+	CHECK(!square.bodies[1].round);
+	CHECK((size_t)(square.hinges.size()) == (size_t)(1));
+	CHECK(square.wheels.empty());
 	const physics::Hinge &h = square.hinges[0];
-	UASSERT(h.a == 0 && h.b == 1 && h.axis == v3f(1, 0, 0));
-	UASSERT(h.friction > 0);
+	CHECK((h.a == 0 && h.b == 1 && h.axis == v3f(1, 0, 0)));
+	CHECK(h.friction > 0);
 }
 
 // Sprint 73: a seat's facedir is the machine's ahead, turned with its
 // part; a wheel's joint says whether it steers and is driven.
-void TestMachine::testFittedForDriving()
+TEST_CASE("Machine: fitted for driving")
 {
 	Game g;
 	ContentFeatures f;
@@ -551,27 +496,26 @@ void TestMachine::testFittedForDriving()
 				const u64 r = m.add(std::move(root)).object.id();
 				m.grow({ r, WHEEL.at, WHEEL.normal }, WHEEL.cells(), g.planks, j);
 				const physics::Assembly car = workshop::compile(m, materials, &g.gamedef);
-				UASSERT(car.seat.has_value());
+				CHECK(car.seat.has_value());
 				v3f want = v3f::from(workshop::facing2(facedir));
 				want = m.parts()[0].pose.matrix().rotateAndScaleVect(want).normalize();
-				UTEST(car.facing.getDistanceFrom(want) < 1e-4f, "facedir %d turn %d faces %f %f %f", facedir, turn,
-						car.facing.X, car.facing.Y, car.facing.Z);
-				UASSERTEQ(size_t, car.wheels.size(), 1);
-				UASSERT(car.wheels[0].steers == piece::JOINTS[size_t(j)].steers);
-				UASSERT(car.wheels[0].driven == piece::JOINTS[size_t(j)].driven);
+				CHECK_MESSAGE(car.facing.getDistanceFrom(want) < 1e-4f, "facedir ", facedir, " turn ", turn, " faces ", car.facing.X, " ", car.facing.Y, " ", car.facing.Z);
+				CHECK((size_t)(car.wheels.size()) == (size_t)(1));
+				CHECK(car.wheels[0].steers == piece::JOINTS[size_t(j)].steers);
+				CHECK(car.wheels[0].driven == piece::JOINTS[size_t(j)].driven);
 			}
 	// a fitting on a plate one sixteenth thick sits on it, not a block up;
 	// across, it's on the block grid
-	UASSERT(workshop::fittingCorner(v3s32(20, 0, 37), v3s16(0, 1, 0)) == v3s32(16, 1, 32));
-	UASSERT(workshop::fittingCorner(v3s32(20, 0, 37), v3s16(0, -1, 0)) == v3s32(16, -16, 32));
-	UASSERT(workshop::fittingCorner(v3s32(-3, 7, 0), v3s16(1, 0, 0)) == v3s32(-2, 0, 0));
+	CHECK(workshop::fittingCorner(v3s32(20, 0, 37), v3s16(0, 1, 0)) == v3s32(16, 1, 32));
+	CHECK(workshop::fittingCorner(v3s32(20, 0, 37), v3s16(0, -1, 0)) == v3s32(16, -16, 32));
+	CHECK(workshop::fittingCorner(v3s32(-3, 7, 0), v3s16(1, 0, 0)) == v3s32(-2, 0, 0));
 	// the facedir nearest a look, and back
 	for (u8 facedir = 0; facedir < 4; facedir++)
-		UASSERTEQ(int, workshop::facedirOf(v3f::from(workshop::facing2(facedir)) + v3f(0.1f, 0, 0.1f)), facedir);
+		CHECK((int)(workshop::facedirOf(v3f::from(workshop::facing2(facedir)) + v3f(0.1f, 0, 0.1f))) == (int)(facedir));
 }
 
 // An entity's turn (degrees, as piece::frame draws it) as physics' quaternion and back.
-void TestMachine::testEntityTurns()
+TEST_CASE("Machine: entity turns")
 {
 	const v3f turns[] = { v3f(0), v3f(0, 90, 0), v3f(30, 0, 0), v3f(0, 0, 45), v3f(20, 135, 310), v3f(80, 200, 10) };
 	const v3f probes[] = { v3f(1, 0, 0), v3f(0, 1, 0), v3f(0, 0, 1), v3f(0.3f, -0.7f, 0.2f) };
@@ -586,8 +530,8 @@ void TestMachine::testEntityTurns()
 			v3f drawn = v, again = v;
 			piece::frame(v3f(0), r).transformVect(drawn);
 			piece::frame(v3f(0), back).transformVect(again);
-			UASSERT(by(q, v).getDistanceFrom(drawn) < 1e-4f);
-			UASSERT(again.getDistanceFrom(drawn) < 1e-4f);
+			CHECK(by(q, v).getDistanceFrom(drawn) < 1e-4f);
+			CHECK(again.getDistanceFrom(drawn) < 1e-4f);
 		}
 	}
 }
@@ -596,7 +540,7 @@ void TestMachine::testEntityTurns()
 // first part: an arm's wheel comes with the arm, the body doesn't; the
 // joint between them and its kind come too, and the arm's corner is the
 // copy's. The first part's copy is all of it; a wheel's is the wheel.
-void TestMachine::testExtracted()
+TEST_CASE("Machine: extracted")
 {
 	Game g;
 	Machine m(&g.gamedef);
@@ -609,41 +553,41 @@ void TestMachine::testExtracted()
 	m.relink(body, side, Joint::Hinge, std::nullopt);
 
 	const Machine copy = m.extract(arm);
-	UASSERTEQ(size_t, copy.parts().size(), 2);
-	UASSERT(copy.parts()[0].object.id() == arm && copy.parts()[1].object.id() == wheel);
-	UASSERT(copy.parts()[0].pose.offset == v3s32(0) && copy.parts()[1].pose.offset == v3s32(16, 0, 0));
-	UASSERT(copy.parts()[1].pose.turn == 3);
-	UASSERTEQ(size_t, copy.links().size(), 1);
-	UASSERT(copy.links()[0].joint == Joint::SteerDriven);
-	UASSERT(copy.id() != m.id());
+	CHECK((size_t)(copy.parts().size()) == (size_t)(2));
+	CHECK((copy.parts()[0].object.id() == arm && copy.parts()[1].object.id() == wheel));
+	CHECK((copy.parts()[0].pose.offset == v3s32(0) && copy.parts()[1].pose.offset == v3s32(16, 0, 0)));
+	CHECK(copy.parts()[1].pose.turn == 3);
+	CHECK((size_t)(copy.links().size()) == (size_t)(1));
+	CHECK(copy.links()[0].joint == Joint::SteerDriven);
+	CHECK(copy.id() != m.id());
 	// it reads back as itself
 	Machine back(&g.gamedef);
 	back.read(copy.write());
-	UASSERT(back.write() == copy.write());
+	CHECK(back.write() == copy.write());
 
 	// how each hung (sprint 76), kept in its text; the whole hung from nothing
-	UASSERT(copy.plug() && copy.plug()->joint == Joint::Fixed && back.plug() && back.plug()->joint == Joint::Fixed);
+	CHECK((copy.plug() && copy.plug()->joint == Joint::Fixed && back.plug() && back.plug()->joint == Joint::Fixed));
 	const Machine wheeled = m.extract(wheel);
-	UASSERT(wheeled.plug() && wheeled.plug()->joint == Joint::SteerDriven);
-	UASSERT(!m.extract(body).plug());
+	CHECK((wheeled.plug() && wheeled.plug()->joint == Joint::SteerDriven));
+	CHECK(!m.extract(body).plug());
 	// welded on face to face, it's joined as it hung
 	Machine onto(&g.gamedef);
 	const u64 o = onto.add(g.block()).object.id();
 	onto.join({ o, { v3s16(0, 0, 0), v3s16(15, 7, 7) }, v3s16(1, 0, 0) }, m.extract(wheel),
 			{ wheel, { v3s16(0, 0, 0), v3s16(0, 7, 7) }, v3s16(-1, 0, 0) }, Joint::Fixed, 0);
-	UASSERT(onto.links().size() == 1 && onto.links()[0].joint == Joint::SteerDriven);
-	UASSERTEQ(size_t, m.extract(body).parts().size(), 4);
-	UASSERTEQ(size_t, m.extract(wheel).parts().size(), 1);
-	UASSERTEQ(size_t, m.extract(side).parts().size(), 1);
-	UASSERTEQ(size_t, m.parts().size(), 4); // the machine's as it was
-	EXCEPTION_CHECK(BaseException, m.extract(12345));
+	CHECK((onto.links().size() == 1 && onto.links()[0].joint == Joint::SteerDriven));
+	CHECK((size_t)(m.extract(body).parts().size()) == (size_t)(4));
+	CHECK((size_t)(m.extract(wheel).parts().size()) == (size_t)(1));
+	CHECK((size_t)(m.extract(side).parts().size()) == (size_t)(1));
+	CHECK((size_t)(m.parts().size()) == (size_t)(4)); // the machine's as it was
+	CHECK_THROWS_AS(m.extract(12345), BaseException);
 }
 
 // Sprint 75: a wheel turning on a hub held on a sprung joint rides its
 // spring: as far as it says it travels, sagged as firm as it says; the
 // spring's kept in the machine's text. A wheel straight on the body has
 // the little stiff travel it always had.
-void TestMachine::testSprung()
+TEST_CASE("Machine: sprung")
 {
 	Game g;
 	workshop::Materials materials;
@@ -656,41 +600,41 @@ void TestMachine::testSprung()
 	m.relink(body, hub, Joint::Sprung, std::nullopt);
 	m.tune(body, hub, piece::Spring{ 2, 0 });
 	m.grow({ hub, WHEEL.at, WHEEL.normal }, WHEEL.cells(), g.planks, Joint::Driven);
-	UASSERTEQ(size_t, m.rigid().size(), 3); // the body and deck, the hub, the wheel
+	CHECK((size_t)(m.rigid().size()) == (size_t)(3)); // the body and deck, the hub, the wheel
 
 	const physics::Assembly car = workshop::compile(m, materials, &g.gamedef);
-	UASSERTEQ(size_t, car.wheels.size(), 1);
-	UASSERT(car.wheels[0].driven);
+	CHECK((size_t)(car.wheels.size()) == (size_t)(1));
+	CHECK(car.wheels[0].driven);
 	// the hub's a body of its own (sprint 76), following its wheel
-	UASSERT(car.hubs.size() == 1 && car.hubs[0].wheel == size_t(0) && car.hubs[0].body != car.wheels[0].body
-			&& car.hubs[0].body != 0);
-	UTEST(std::fabs(car.wheels[0].travel - piece::TRAVELS[2].value) < 1e-4f, "travel %f", car.wheels[0].travel);
+	CHECK((car.hubs.size() == 1 && car.hubs[0].wheel == size_t(0) && car.hubs[0].body != car.wheels[0].body
+			&& car.hubs[0].body != 0));
+	CHECK_MESSAGE(std::fabs(car.wheels[0].travel - piece::TRAVELS[2].value) < 1e-4f, "travel ", car.wheels[0].travel);
 	const float hz = piece::FIRMNESSES[0].value;
-	UTEST(std::fabs(car.wheels[0].sag - 9.81f / (4 * core::PI * core::PI * hz * hz)) < 0.01f, "sag %f", car.wheels[0].sag);
+	CHECK_MESSAGE(std::fabs(car.wheels[0].sag - 9.81f / (4 * core::PI * core::PI * hz * hz)) < 0.01f, "sag ", car.wheels[0].sag);
 
 	Machine back(&g.gamedef);
 	back.read(m.write());
 	const auto sprung = std::find_if(back.links().begin(), back.links().end(),
 			[](const Machine::Link &l) { return l.joint == Joint::Sprung; });
-	UASSERT(sprung != back.links().end() && sprung->spring == (piece::Spring{ 2, 0 }));
-	EXCEPTION_CHECK(BaseException, m.tune(deck, hub, piece::Spring{}));
+	CHECK((sprung != back.links().end() && sprung->spring == (piece::Spring{ 2, 0 })));
+	CHECK_THROWS_AS(m.tune(deck, hub, piece::Spring{}), BaseException);
 
 	// on the body itself: stiff, as before
 	Machine plain(&g.gamedef);
 	const u64 r = plain.add(g.block()).object.id();
 	plain.grow({ r, WHEEL.at, WHEEL.normal }, WHEEL.cells(), g.planks, Joint::Rotary);
 	const physics::Assembly cart = workshop::compile(plain, materials, &g.gamedef);
-	UASSERT(cart.wheels.size() == 1 && cart.wheels[0].travel < 0.2f);
+	CHECK((cart.wheels.size() == 1 && cart.wheels[0].travel < 0.2f));
 }
 
 // Sprint 76: the starter parts. A corner is a hub and a wheel on it,
 // turning as it's named, carried on by a spring: compiled on a body, its
 // wheel rides the spring and the hub follows it. A wheel alone is one
 // part, joined on as it turns. None without the game's steel and rubber.
-void TestMachine::testStarters()
+TEST_CASE("Machine: starters")
 {
 	Game g;
-	EXCEPTION_CHECK(std::runtime_error, workshop::starter(&g.gamedef, "Wheel"));
+	CHECK_THROWS_AS(workshop::starter(&g.gamedef, "Wheel"), std::runtime_error);
 	workshop::Materials materials;
 	materials.set(g.planks, { 600, 0.6f });
 	for (const char *name : { "materials:steel", "materials:rubber" }) {
@@ -700,20 +644,20 @@ void TestMachine::testStarters()
 		f.drawtype = NDT_NORMAL;
 		materials.set(g.gamedef.getWritableNodeDefManager()->set(f.name, std::move(f)), { 1000, 1.0f });
 	}
-	EXCEPTION_CHECK(std::out_of_range, workshop::starter(&g.gamedef, "Unicycle"));
+	CHECK_THROWS_AS(workshop::starter(&g.gamedef, "Unicycle"), std::out_of_range);
 
 	const Machine wheel = workshop::starter(&g.gamedef, "Wheel");
-	UASSERT(wheel.parts().size() == 1 && wheel.plug() && wheel.plug()->joint == Joint::Rotary);
+	CHECK((wheel.parts().size() == 1 && wheel.plug() && wheel.plug()->joint == Joint::Rotary));
 	for (const workshop::Starter &st : workshop::STARTERS) {
 		if (!st.corner)
 			continue;
 		Machine corner = workshop::starter(&g.gamedef, st.name);
-		UASSERT(corner.parts().size() == 2 && corner.plug() && corner.plug()->joint == Joint::Sprung);
+		CHECK((corner.parts().size() == 2 && corner.plug() && corner.plug()->joint == Joint::Sprung));
 		// it goes on by its hub's inner face, across from its wheel (sprint 77)
 		const std::optional<Machine::Face> by = corner.plugFace();
-		UASSERT(by && by->part == corner.parts()[0].object.id() && by->normal == v3s16(-1, 0, 0)
-				&& by->at.cell == v3s16(5, 7, 7));
-		UASSERT(corner.links().size() == 1 && corner.links()[0].joint == *st.corner);
+		CHECK((by && by->part == corner.parts()[0].object.id() && by->normal == v3s16(-1, 0, 0)
+				&& by->at.cell == v3s16(5, 7, 7)));
+		CHECK((corner.links().size() == 1 && corner.links()[0].joint == *st.corner));
 		// carried onto a body's +x face, welded: on its spring
 		Machine car(&g.gamedef);
 		const u64 body = car.add(g.block()).object.id();
@@ -721,15 +665,14 @@ void TestMachine::testStarters()
 		car.join({ body, { v3s16(0, 0, 0), v3s16(15, 7, 7) }, v3s16(1, 0, 0) }, std::move(corner),
 				{ hub, { v3s16(0, 0, 0), v3s16(5, 7, 7) }, v3s16(-1, 0, 0) }, Joint::Fixed, 0);
 		const physics::Assembly a = workshop::compile(car, materials, &g.gamedef);
-		UTEST(a.wheels.size() == 1 && a.hubs.size() == 1 && a.hubs[0].wheel == size_t(0), "%s: %zu wheels, %zu hubs",
-				st.name, a.wheels.size(), a.hubs.size());
-		UASSERT(a.wheels[0].steers == piece::JOINTS[size_t(*st.corner)].steers
-				&& a.wheels[0].driven == piece::JOINTS[size_t(*st.corner)].driven);
-		UASSERT(std::fabs(a.wheels[0].travel - piece::TRAVELS[1].value) < 1e-4f);
+		CHECK_MESSAGE((a.wheels.size() == 1 && a.hubs.size() == 1 && a.hubs[0].wheel == size_t(0)), st.name, ": ", a.wheels.size(), " wheels, ", a.hubs.size(), " hubs");
+		CHECK((a.wheels[0].steers == piece::JOINTS[size_t(*st.corner)].steers
+				&& a.wheels[0].driven == piece::JOINTS[size_t(*st.corner)].driven));
+		CHECK(std::fabs(a.wheels[0].travel - piece::TRAVELS[1].value) < 1e-4f);
 	}
 }
 
-void TestMachine::testPulledOff()
+TEST_CASE("Machine: pulled off")
 {
 	// a body, an arm off its +x face, a wheel off the arm's on a rotary joint
 	Game g;
@@ -744,30 +687,30 @@ void TestMachine::testPulledOff()
 	m.join({ a, { v3s16(0, 0, 0), v3s16(15, 7, 7) }, v3s16(1, 0, 0) }, std::move(wheel),
 			{ w, { v3s16(0, 0, 0), v3s16(0, 7, 7) }, v3s16(-1, 0, 0) }, Joint::Rotary, 0);
 
-	EXCEPTION_CHECK(BaseException, m.pull(body));
+	CHECK_THROWS_AS(m.pull(body), BaseException);
 	Machine off = m.pull(a);
 	// the arm and its wheel came off; the body's alone, with no joints
-	UASSERT(m.parts().size() == 1 && m.links().empty());
-	UASSERT(off.parts().size() == 2 && off.links().size() == 1 && off.plug() && off.plug()->joint == Joint::Hinge);
+	CHECK((m.parts().size() == 1 && m.links().empty()));
+	CHECK((off.parts().size() == 2 && off.links().size() == 1 && off.plug() && off.plug()->joint == Joint::Hinge));
 	// it goes back on by the face it hung by: the arm's -x, toward the body
 	const std::optional<Machine::Face> by = off.plugFace();
-	UASSERT(by && by->part == a && by->normal == v3s16(-1, 0, 0) && by->at.cell.X == 0);
+	CHECK((by && by->part == a && by->normal == v3s16(-1, 0, 0) && by->at.cell.X == 0));
 	// and written and read, it still knows it
 	Machine back(&g.gamedef);
 	back.read(off.write());
-	UASSERT(back.plugFace() && back.plugFace()->normal == v3s16(-1, 0, 0));
+	CHECK((back.plugFace() && back.plugFace()->normal == v3s16(-1, 0, 0)));
 	// put back on there, by that face, it's where it was, hinged
 	const std::optional<Machine::Face> theirs = back.plugFace();
 	m.join({ body, { v3s16(0, 0, 0), v3s16(15, 7, 7) }, v3s16(1, 0, 0) }, std::move(back), *theirs, Joint::Fixed, 0);
-	UASSERT(m.parts().size() == 3 && m.part(a)->pose.offset == v3s32(16, 0, 0));
-	UASSERT(std::any_of(m.links().begin(), m.links().end(), [&](const Machine::Link &l) {
-		return l.joint == Joint::Hinge && (l.a == body || l.b == body); }));
+	CHECK((m.parts().size() == 3 && m.part(a)->pose.offset == v3s32(16, 0, 0)));
+	CHECK((std::any_of(m.links().begin(), m.links().end(), [&](const Machine::Link &l) {
+		return l.joint == Joint::Hinge && (l.a == body || l.b == body); })));
 }
 
 // What's carried goes on as it's held (sprint 77): a beam held across the
 // view goes on across it, whichever way the player comes at the face;
 // tipped up in the hands, it stands up; a plug's face is kept.
-void TestMachine::testOnAsHeld()
+TEST_CASE("Machine: on as held")
 {
 	Game g;
 	for (const f32 yaw : { 0.f, 90.f, 180.f, 270.f, 30.f }) {
@@ -776,7 +719,7 @@ void TestMachine::testOnAsHeld()
 		v3f length(1, 0, 0);
 		held.transformVect(length);
 		const Fit fit = nearestFit(v3s16(0, 1, 0), std::nullopt, held);
-		UASSERT(fit.side == v3s16(0, -1, 0)); // its underside meets the top
+		CHECK(fit.side == v3s16(0, -1, 0)); // its underside meets the top
 		// joined on the block's top so, the beam lies along its length held
 		Machine m(&g.gamedef);
 		const u64 base = m.add(g.block()).object.id();
@@ -787,23 +730,23 @@ void TestMachine::testOnAsHeld()
 		o.build();
 		const u64 b = beam.add({ std::move(o), Pose{ v3s32(0), 0 } }).object.id();
 		const std::optional<Machine::Face> under = beam.faceToward(fit.side);
-		UASSERT(under);
+		CHECK(under);
 		m.join({ base, { v3s16(0, 0, 0), v3s16(7, 15, 7) }, v3s16(0, 1, 0) }, std::move(beam), *under, Joint::Fixed, fit.spin);
 		const v3s16 along = piece::turn(m.part(b)->pose.turn).axes[0];
-		UTEST(v3f::from(along).dotProduct(length) > 0.85f, "yaw %f: along %d %d %d", yaw, along.X, along.Y, along.Z);
+		CHECK_MESSAGE(v3f::from(along).dotProduct(length) > 0.85f, "yaw ", yaw, ": along ", along.X, " ", along.Y, " ", along.Z);
 	}
 	// tipped up in the hands (its length up): it stands on its end
 	const Fit up = nearestFit(v3s16(0, 1, 0), std::nullopt, piece::frame(v3f(0), v3f(0, 0, 90)));
-	UASSERT(up.side.X != 0);
+	CHECK(up.side.X != 0);
 	// a plug's face meets theirs whatever's nearest
 	const Fit plugged = nearestFit(v3s16(1, 0, 0), v3s16(0, 0, 1), core::matrix4());
-	UASSERT(plugged.side == v3s16(0, 0, 1));
+	CHECK(plugged.side == v3s16(0, 0, 1));
 }
 
 // Catalogue parts (sprint 142): a lopsided part's cells turned to the machine's axes, its mass
 // shared by what it's made of; kept by name through its text; a design with a wheel on a hub
 // compiled as one that drives.
-void TestMachine::testCatalogueParts()
+TEST_CASE("Machine: catalogue parts")
 {
 	Game g;
 	ContentFeatures f;
@@ -832,13 +775,13 @@ void TestMachine::testCatalogueParts()
 	std::stringstream wire(std::ios::in | std::ios::out | std::ios::binary);
 	body.part->serialize(wire);
 	const parts::Part back = parts::Part::deSerialize(wire, *body.voxels);
-	UASSERT(back.mass == 400 && back.engine->rpm == 6000 && back.engine->gears == body.part->engine->gears && back.engine->slip == 0.2f && *back.seat == v3f(4, 4, 10) && back.stuffs.size() == 2);
+	CHECK((back.mass == 400 && back.engine->rpm == 6000 && back.engine->gears == body.part->engine->gears && back.engine->slip == 0.2f && *back.seat == v3f(4, 4, 10) && back.stuffs.size() == 2));
 	idef->registerItem(body);
 	idef->registerItem(part("t:hub", { 3, 3, 2 }, [](int, int, int) { return 1; }, 8));
 	idef->registerItem(part("t:wheel", { 12, 12, 4 }, [](int x, int y, int) { return std::hypot(x - 5.5f, y - 5.5f) <= 6 ? 2 : 0; }, 16));
 
 	const std::vector<parts::Box> boxes = parts::boxes(*body.part, *body.voxels);
-	UASSERTEQ(size_t, boxes.size(), size_t(2));
+	CHECK((size_t)(boxes.size()) == (size_t)(size_t(2)));
 	float mass = 0, front = 0;
 	for (const parts::Box &b : boxes) {
 		const float m = b.box.getVolume() / 4096 * b.density;
@@ -846,7 +789,7 @@ void TestMachine::testCatalogueParts()
 		if (b.box.getCenter().Z > 16)
 			front += m;
 	}
-	UASSERT(std::fabs(mass - 400) < 0.1f && std::fabs(front - 300) < 0.1f);
+	CHECK((std::fabs(mass - 400) < 0.1f && std::fabs(front - 300) < 0.1f));
 
 	workshop::Design d;
 	d.parts = { { "t:body", v3s32(0) }, { "t:hub", v3s32(8, 0, 24) }, { "t:wheel", v3s32(10, -4, 20) } };
@@ -855,18 +798,18 @@ void TestMachine::testCatalogueParts()
 	const Machine m = workshop::assemble(&g.gamedef, d);
 	Machine read(&g.gamedef);
 	read.read(m.write());
-	UASSERT(read.parts()[0].object.form() == "t:body" && read.parts()[2].object.form() == "t:wheel");
+	CHECK((read.parts()[0].object.form() == "t:body" && read.parts()[2].object.form() == "t:wheel"));
 	// its cells are the machine's way round: long along z
 	const std::optional<aabb3f> filled = read.filled(read.parts()[0].object.id());
-	UASSERT(filled && std::fabs(filled->getExtent().Z - 2) < 1e-3f && std::fabs(filled->getExtent().X - 0.5f) < 1e-3f);
+	CHECK((filled && std::fabs(filled->getExtent().Z - 2) < 1e-3f && std::fabs(filled->getExtent().X - 0.5f) < 1e-3f));
 
 	const workshop::Materials none;
 	const physics::Assembly a = workshop::compile(read, none, &g.gamedef);
-	UASSERT(a.bodies.size() == 3 && a.hubs.size() == 1 && a.wheels.size() == 1);
-	UASSERT(a.wheels[0].steers && a.wheels[0].driven && std::fabs(a.wheels[0].radius - 6 / 16.f) < 0.05f);
-	UASSERT(a.power == 50000 && a.rpm == 6000);
-	UASSERT(a.seat && a.seat->getDistanceFrom(v3f(4, 4, 10) / 16 - v3f(0.5f)) < 1e-4f && a.facing == v3f(0, 0, 1));
+	CHECK((a.bodies.size() == 3 && a.hubs.size() == 1 && a.wheels.size() == 1));
+	CHECK((a.wheels[0].steers && a.wheels[0].driven && std::fabs(a.wheels[0].radius - 6 / 16.f) < 0.05f));
+	CHECK((a.power == 50000 && a.rpm == 6000));
+	CHECK((a.seat && a.seat->getDistanceFrom(v3f(4, 4, 10) / 16 - v3f(0.5f)) < 1e-4f && a.facing == v3f(0, 0, 1)));
 
 	d.parts[0].item = "t:nothing";
-	EXCEPTION_CHECK(SerializationError, workshop::assemble(&g.gamedef, d));
+	CHECK_THROWS_AS(workshop::assemble(&g.gamedef, d), SerializationError);
 }

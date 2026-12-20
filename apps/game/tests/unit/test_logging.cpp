@@ -1,33 +1,12 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+#include "src/engine/platform/system/log.h"
 #include "src/engine/platform/system/log_internal.h"
 
 using std::ostream;
 
-class TestLogging : public TestBase
-{
-public:
-	TestLogging() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestLogging"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testNullChecks();
-	void testBitCheck();
-};
-
-static TestLogging g_test_instance;
-
-void TestLogging::runTests(IGameDef *gamedef)
-{
-	TEST(testNullChecks);
-	TEST(testBitCheck);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void TestLogging::testNullChecks()
+TEST_CASE("Logging: a null char pointer logs as (null)")
 {
 	CaptureLogOutput capture(g_logger);
 
@@ -41,13 +20,13 @@ void TestLogging::testNullChecks()
 
 
 	auto logs = capture.take();
-	UASSERTEQ(size_t, logs.size(), 6);
-	UASSERTEQ(std::string, logs[0].text, "Test char*: (null)");
-	UASSERTEQ(std::string, logs[1].text, "Test signed char*: (null)");
-	UASSERTEQ(std::string, logs[2].text, "Test unsigned char*: (null)");
-	UASSERTEQ(std::string, logs[3].text, "Test const char*: (null)");
-	UASSERTEQ(std::string, logs[4].text, "Test const signed char*: (null)");
-	UASSERTEQ(std::string, logs[5].text, "Test const unsigned char*: (null)");
+	CHECK((size_t)(logs.size()) == (size_t)(6));
+	CHECK(logs[0].text == "Test char*: (null)");
+	CHECK(logs[1].text == "Test signed char*: (null)");
+	CHECK(logs[2].text == "Test unsigned char*: (null)");
+	CHECK(logs[3].text == "Test const char*: (null)");
+	CHECK(logs[4].text == "Test const signed char*: (null)");
+	CHECK(logs[5].text == "Test const unsigned char*: (null)");
 }
 
 namespace {
@@ -74,7 +53,7 @@ namespace {
 	}
 }
 
-void TestLogging::testBitCheck()
+TEST_CASE("Logging: a stream's eof, fail and bad bits are reported")
 {
 	CaptureLogOutput capture(g_logger);
 
@@ -83,8 +62,8 @@ void TestLogging::testBitCheck()
 	infostream << "Bad is " << ForceBadBit{} << std::endl;
 
 	auto logs = capture.take();
-	UASSERTEQ(size_t, logs.size(), 3);
-	UASSERTEQ(std::string, logs[0].text, "EOF is (ostream:eofbit)");
-	UASSERTEQ(std::string, logs[1].text, "Fail is (ostream:failbit)");
-	UASSERTEQ(std::string, logs[2].text, "Bad is (ostream:badbit)");
+	CHECK((size_t)(logs.size()) == (size_t)(3));
+	CHECK(logs[0].text == "EOF is (ostream:eofbit)");
+	CHECK(logs[1].text == "Fail is (ostream:failbit)");
+	CHECK(logs[2].text == "Bad is (ostream:badbit)");
 }

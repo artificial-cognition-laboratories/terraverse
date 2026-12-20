@@ -1,7 +1,9 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+#include "src/engine/platform/system/log.h"
+#include "src/engine/platform/system/porting.h"
 #include "tests/unit/far_fixtures.h"
 
 #include "src/engine/build/make/surface/stands.h"
@@ -18,23 +20,6 @@ using namespace far;
 	tiles a small planet builds to FAR_FORMAT. A change that fails it shows in tiles, so FAR_FORMAT goes up and the
 	pin with it, in the same change.
 */
-class TestFarFormat : public TestBase {
-public:
-	TestFarFormat() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFarFormat"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testTilesAreTheFormats();
-};
-
-static TestFarFormat g_test_instance;
-
-void TestFarFormat::runTests(IGameDef *gamedef)
-{
-	TEST(testTilesAreTheFormats);
-}
-
 namespace {
 
 // What FAR_FORMAT builds: its number and the hash of the tiles below
@@ -62,11 +47,12 @@ void hash(Hash &h, const Tile &t);
 
 } // namespace
 
-void TestFarFormat::testTilesAreTheFormats()
+TEST_CASE("FarFormat: the tiles are what FAR_FORMAT says")
 {
 	const Horizon h = fixtures::horizon();
 	const planet::Atlas atlas = planet::Atlas::resident(fixtures::ATLAS);
-	const std::string shapes = getTestTempDirectory() + DIR_DELIM "format-shapes";
+	const unit::Scratch scratch;
+	const std::string shapes = scratch.path() + DIR_DELIM "format-shapes";
 	fs::RecursiveDelete(shapes);
 	const Generator gen(h, atlas, planet::Atlas::HOME, shapes);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
@@ -78,8 +64,8 @@ void TestFarFormat::testTilesAreTheFormats()
 		hash(all, gen.build(key));
 	hash(all, gen.sketch(TileKey{ 2, 0, 16, face }));
 	infostream << "TestFarFormat: FAR_FORMAT " << FAR_FORMAT << " builds tiles hashing 0x" << std::hex << all.h << std::dec << std::endl;
-	UASSERTEQ(int, FAR_FORMAT, PIN.format); // (FAR_FORMAT bumped: pin what it builds, below)
-	UASSERTEQ(u64, all.h, PIN.hash);        // (tiles changed: bump FAR_FORMAT and pin them)
+	CHECK((int)FAR_FORMAT == (int)PIN.format); // (FAR_FORMAT bumped: pin what it builds, below)
+	CHECK((u64)all.h == (u64)PIN.hash);        // (tiles changed: bump FAR_FORMAT and pin them)
 }
 
 namespace {

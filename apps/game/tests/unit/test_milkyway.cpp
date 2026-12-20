@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "library/render/space/milkyway/milkyway.h"
 #include <cmath>
@@ -11,29 +11,6 @@
 	shows. A band along the galaxy's plane over a dark sky, brightest and
 	warmest toward its middle, the same however many threads drew it.
 */
-class TestMilkyway : public TestBase {
-public:
-	TestMilkyway() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestMilkyway"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testTheSameEachTime();
-	void testABandOverADarkSky();
-	void testBrightestTowardTheMiddle();
-	void testTheBulgeIsWarm();
-};
-
-static TestMilkyway g_test_instance;
-
-void TestMilkyway::runTests(IGameDef *gamedef)
-{
-	TEST(testTheSameEachTime);
-	TEST(testABandOverADarkSky);
-	TEST(testBrightestTowardTheMiddle);
-	TEST(testTheBulgeIsWarm);
-}
-
 namespace {
 
 // Each pixel's way in the galaxy's axes, as bake() works it out: its middle along
@@ -60,42 +37,42 @@ float dot(const milkyway::Way &a, const milkyway::Way &b) { return a.x * b.x + a
 
 // A picture is a pure function of its options: rows are shared among
 // threads as they come free, so a race would show as two pictures differing
-void TestMilkyway::testTheSameEachTime()
+TEST_CASE("Milkyway: the picture is the same each time")
 {
 	const Sky a = baked(), b = baked();
-	UASSERT(a.picture.width == 256 && a.picture.height == 128);
-	UASSERT(a.picture.rgb.size() == 256u * 128 * 3);
-	UASSERT(a.picture.rgb == b.picture.rgb);
+	CHECK((a.picture.width == 256 && a.picture.height == 128));
+	CHECK(a.picture.rgb.size() == 256u * 128 * 3);
+	CHECK(a.picture.rgb == b.picture.rgb);
 }
 
 // Within 10° of the plane the sky's lit; past 45° from it, it's nearly black
-void TestMilkyway::testABandOverADarkSky()
+TEST_CASE("Milkyway: a band of light lies over a dark sky")
 {
 	const Sky s = baked();
 	const auto band = s.where([](const milkyway::Way &g) { return std::abs(g.z) < std::sin(10 * M_PI / 180); });
 	const auto dark = s.where([](const milkyway::Way &g) { return std::abs(g.z) > std::sin(45 * M_PI / 180); });
-	UASSERT(band.n > 0 && dark.n > 0);
-	UASSERT(dark.grey() < 30);
-	UASSERT(band.grey() > 3 * dark.grey() + 20);
+	CHECK((band.n > 0 && dark.n > 0));
+	CHECK(dark.grey() < 30);
+	CHECK(band.grey() > 3 * dark.grey() + 20);
 }
 
 // Along the band, the half facing the galaxy's middle outshines the half
 // facing away (where the bulge and most of the disc lie)
-void TestMilkyway::testBrightestTowardTheMiddle()
+TEST_CASE("Milkyway: the band is brightest toward the galaxy's middle")
 {
 	const Sky s = baked();
 	const auto in = [](const milkyway::Way &g) { return std::abs(g.z) < std::sin(10 * M_PI / 180); };
 	const auto toward = s.where([&](const milkyway::Way &g) { return in(g) && g.x < -0.5f; });
 	const auto away = s.where([&](const milkyway::Way &g) { return in(g) && g.x > 0.5f; });
-	UASSERT(toward.grey() > 1.5 * away.grey());
+	CHECK(toward.grey() > 1.5 * away.grey());
 }
 
 // The middle's old stars are warm: more red than blue toward it
-void TestMilkyway::testTheBulgeIsWarm()
+TEST_CASE("Milkyway: the bulge is warm")
 {
 	const Sky s = baked();
 	const auto bulge = s.where([](const milkyway::Way &g) { return g.x < -0.9f; });
-	UASSERT(bulge.n > 0 && bulge.r > bulge.b);
+	CHECK((bulge.n > 0 && bulge.r > bulge.b));
 }
 
 namespace {

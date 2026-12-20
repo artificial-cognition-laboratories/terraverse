@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/runtime/sim/machines/piece/object.h"
 #include "src/engine/runtime/sim/machines/piece/header.h"
@@ -14,36 +14,6 @@
 
 using namespace piece;
 
-class TestPiece : public TestBase {
-public:
-	TestPiece() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestPiece"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testWrittenAndReadBack();
-	void testAnObject();
-	void testByName();
-	void testSculptedInItsGrid();
-	void testPointedAt();
-	void testHollowed();
-	void testPainted();
-	void testSentWithItsEntity();
-};
-
-static TestPiece g_test_instance;
-
-void TestPiece::runTests(IGameDef *gamedef)
-{
-	TEST(testWrittenAndReadBack);
-	TEST(testAnObject);
-	TEST(testByName);
-	TEST(testSculptedInItsGrid);
-	TEST(testPointedAt);
-	TEST(testHollowed);
-	TEST(testPainted);
-	TEST(testSentWithItsEntity);
-}
 
 namespace {
 
@@ -77,11 +47,11 @@ shape::Shape notch()
 } // namespace
 
 // A piece's blocks, params and cuts survive its text; an empty piece is empty.
-void TestPiece::testWrittenAndReadBack()
+TEST_CASE("Piece: a piece survives its text")
 {
 	Game g;
 	Piece p(&g.gamedef);
-	UASSERT(p.empty());
+	CHECK(p.empty());
 	p.map().setNode({ 0, 0, 0 }, MapNode(g.planks));
 	p.map().setNode({ 1, 0, 0 }, MapNode(g.iron, 0, 3));
 	p.map().setNode({ 15, 15, 15 }, MapNode(g.planks));
@@ -89,27 +59,27 @@ void TestPiece::testWrittenAndReadBack()
 
 	Piece back(&g.gamedef);
 	back.read(p.write());
-	UASSERT(!back.empty());
-	UASSERT(back.map().getNode({ 0, 0, 0 }).getContent() == g.planks);
-	UASSERT(back.map().getNode({ 1, 0, 0 }).getContent() == g.iron);
-	UASSERT(back.map().getNode({ 1, 0, 0 }).getParam2() == 3);
-	UASSERT(back.map().getNode({ 15, 15, 15 }).getContent() == g.planks);
-	UASSERT(back.map().getNode({ 2, 0, 0 }).getContent() == CONTENT_AIR);
-	UASSERT(back.map().getShape({ 1, 0, 0 }) && *back.map().getShape({ 1, 0, 0 }) == notch());
-	UASSERT(back.write() == p.write());
+	CHECK(!back.empty());
+	CHECK(back.map().getNode({ 0, 0, 0 }).getContent() == g.planks);
+	CHECK(back.map().getNode({ 1, 0, 0 }).getContent() == g.iron);
+	CHECK(back.map().getNode({ 1, 0, 0 }).getParam2() == 3);
+	CHECK(back.map().getNode({ 15, 15, 15 }).getContent() == g.planks);
+	CHECK(back.map().getNode({ 2, 0, 0 }).getContent() == CONTENT_AIR);
+	CHECK((back.map().getShape({ 1, 0, 0 }) && *back.map().getShape({ 1, 0, 0 }) == notch()));
+	CHECK(back.write() == p.write());
 
-	UASSERT(boxOf(p.write()) && boxOf(p.write())->MinEdge == v3f(-0.5f) && boxOf(p.write())->MaxEdge == v3f(15.5f));
+	CHECK((boxOf(p.write()) && boxOf(p.write())->MinEdge == v3f(-0.5f) && boxOf(p.write())->MaxEdge == v3f(15.5f)));
 }
 
 // An object keeps its id, its design and what's built; a new one has an
 // id of its own, a copy renewed another. Built, nothing's left; what's
 // designed and not built is the difference, to the sixteenth. A piece's
 // text from before objects (TFP1, TFP2) is one built as designed.
-void TestPiece::testAnObject()
+TEST_CASE("Piece: an object keeps its id, design and what is built")
 {
 	Game g;
 	Object o(&g.gamedef), other(&g.gamedef);
-	UASSERT(o.id() != 0 && o.id() != other.id() && o.empty());
+	CHECK((o.id() != 0 && o.id() != other.id() && o.empty()));
 	o.design().map().setNode({ 0, 0, 0 }, MapNode(g.planks));
 	o.design().map().setNode({ 1, 0, 0 }, MapNode(g.iron));
 	o.built().map().setNode({ 0, 0, 0 }, MapNode(g.planks));
@@ -119,21 +89,21 @@ void TestPiece::testAnObject()
 	// unbuilt: all of (2, 0, 0) is designed, not built; of (1, 0, 0), the notch
 	o.design().map().setNode({ 2, 0, 0 }, MapNode(g.planks));
 	Piece left = o.unbuilt();
-	UASSERT(left.map().getNode({ 0, 0, 0 }).getContent() == CONTENT_AIR);
-	UASSERT(left.map().getNode({ 2, 0, 0 }).getContent() == g.planks && !left.map().getShape({ 2, 0, 0 }));
+	CHECK(left.map().getNode({ 0, 0, 0 }).getContent() == CONTENT_AIR);
+	CHECK((left.map().getNode({ 2, 0, 0 }).getContent() == g.planks && !left.map().getShape({ 2, 0, 0 })));
 	const shape::Shape *notched = left.map().getShape({ 1, 0, 0 });
-	UASSERT(notched && notched->has({ 0, 8, 3 }) && !notched->has({ 0, 0, 0 }) && !notched->has({ 8, 8, 3 }));
+	CHECK((notched && notched->has({ 0, 8, 3 }) && !notched->has({ 0, 0, 0 }) && !notched->has({ 8, 8, 3 })));
 
 	Object back(&g.gamedef);
 	back.read(o.write());
-	UASSERT(back.id() == o.id() && back.write() == o.write());
-	UASSERT(header(o.write()).id == o.id());
-	UASSERT(header(o.write()).built->MaxEdge == v3f(1.5f, 0.5f, 0.5f));
-	UASSERT(header(o.write()).designed->MaxEdge == v3f(2.5f, 0.5f, 0.5f));
+	CHECK((back.id() == o.id() && back.write() == o.write()));
+	CHECK(header(o.write()).id == o.id());
+	CHECK(header(o.write()).built->MaxEdge == v3f(1.5f, 0.5f, 0.5f));
+	CHECK(header(o.write()).designed->MaxEdge == v3f(2.5f, 0.5f, 0.5f));
 	back.build();
-	UASSERT(back.unbuilt().empty() && back.built().write() == back.design().write());
+	CHECK((back.unbuilt().empty() && back.built().write() == back.design().write()));
 	back.renew();
-	UASSERT(back.id() != o.id());
+	CHECK(back.id() != o.id());
 
 	// TFP1, and TFP2 (an id and a ghost flag first): built as designed
 	std::ostringstream body(std::ios::binary);
@@ -152,14 +122,14 @@ void TestPiece::testAnObject()
 	for (const std::string &text : { "TFP1" + body.str(), two.str() + body.str() }) {
 		Object old(&g.gamedef);
 		old.read(text);
-		UASSERT(old.id() != 0 && !header(text).id);
-		UASSERT(old.built().map().getNode({ 2, 0, 0 }).getContent() == g.planks && old.unbuilt().empty());
+		CHECK((old.id() != 0 && !header(text).id));
+		CHECK((old.built().map().getNode({ 2, 0, 0 }).getContent() == g.planks && old.unbuilt().empty()));
 	}
 }
 
 // Written by name: read where the ids differ, it's the same blocks; a name
 // the game hasn't got, or text that isn't a piece, throws.
-void TestPiece::testByName()
+TEST_CASE("Piece: a piece is written by name")
 {
 	Game g;
 	Piece p(&g.gamedef);
@@ -176,20 +146,20 @@ void TestPiece::testByName()
 		ndef->set(f.name, std::move(f));
 	}
 	content_t iron;
-	UASSERT(ndef->getId("test:iron", iron) && iron != g.iron);
+	CHECK((ndef->getId("test:iron", iron) && iron != g.iron));
 	Piece there(&other);
 	there.read(text);
-	UASSERT(there.map().getNode({ 2, 3, 4 }).getContent() == iron);
+	CHECK(there.map().getNode({ 2, 3, 4 }).getContent() == iron);
 
 	DummyGameDef bare;
 	Piece nowhere(&bare);
-	EXCEPTION_CHECK(SerializationError, nowhere.read(text));
-	EXCEPTION_CHECK(SerializationError, nowhere.read("not a piece"));
+	CHECK_THROWS_AS(nowhere.read(text), SerializationError);
+	CHECK_THROWS_AS(nowhere.read("not a piece"), SerializationError);
 }
 
 // The tools work on a piece as on the world: a cube dug out of its block,
 // a block placed beside it, and undone.
-void TestPiece::testSculptedInItsGrid()
+TEST_CASE("Piece: the tools sculpt a piece in its grid")
 {
 	Game g;
 	Piece p(&g.gamedef);
@@ -197,25 +167,25 @@ void TestPiece::testSculptedInItsGrid()
 	sculpt::Sculptor sculptor(p.map());
 	const shape::Sixteenth top{ v3s16(0, 0, 0), v3s16(8, 15, 8) };
 	const sculpt::Edit dug = sculptor.apply({ sculpt::Tool::Box, 4, top, v3s16(0, 1, 0), sculpt::Act::Cut, std::nullopt }, CONTENT_IGNORE);
-	UASSERT(p.map().getShape({ 0, 0, 0 }) && !p.map().getShape({ 0, 0, 0 })->has({ 8, 15, 8 }));
+	CHECK((p.map().getShape({ 0, 0, 0 }) && !p.map().getShape({ 0, 0, 0 })->has({ 8, 15, 8 })));
 	const shape::Sixteenth side{ v3s16(0, 0, 0), v3s16(15, 4, 4) };
 	sculptor.apply({ sculpt::Tool::Box, 16, side, v3s16(1, 0, 0), sculpt::Act::Add, std::nullopt }, g.iron);
-	UASSERT(p.map().getNode({ 1, 0, 0 }).getContent() == g.iron);
+	CHECK(p.map().getNode({ 1, 0, 0 }).getContent() == g.iron);
 	dug.restore(p.map());
-	UASSERT(!p.map().getShape({ 0, 0, 0 }));
+	CHECK(!p.map().getShape({ 0, 0, 0 }));
 	// past its grid nothing is placed: it's at most SIDE a side
 	const shape::Sixteenth west{ v3s16(0, 0, 0), v3s16(0, 4, 4) };
 	sculptor.apply({ sculpt::Tool::Box, 16, west, v3s16(-1, 0, 0), sculpt::Act::Add, std::nullopt }, g.iron, Piece::area());
-	UASSERT(p.map().getNode({ -1, 0, 0 }).getContent() == CONTENT_AIR);
+	CHECK(p.map().getNode({ -1, 0, 0 }).getContent() == CONTENT_AIR);
 
 	Piece back(&g.gamedef);
 	back.read(p.write());
-	UASSERT(back.map().getNode({ 1, 0, 0 }).getContent() == g.iron);
+	CHECK(back.map().getNode({ 1, 0, 0 }).getContent() == g.iron);
 }
 
 // Pointed at in its own grid, a piece is hit where it's cut: through the
 // notch to the block behind it.
-void TestPiece::testPointedAt()
+TEST_CASE("Piece: a piece is hit where it is cut")
 {
 	Game g;
 	Piece p(&g.gamedef);
@@ -223,7 +193,7 @@ void TestPiece::testPointedAt()
 	p.map().setNode({ 3, 0, 0 }, MapNode(g.planks));
 	const core::line3d<f32> along(v3f(-5, 0, 0) * BS, v3f(10, 0, 0) * BS);
 	std::optional<Piece::Hit> hit = p.raycast(along);
-	UASSERT(hit && hit->node == v3s16(0, 0, 0) && hit->normal == v3s16(-1, 0, 0));
+	CHECK((hit && hit->node == v3s16(0, 0, 0) && hit->normal == v3s16(-1, 0, 0)));
 
 	// cut away the near block's middle row along x: the ray goes through it
 	shape::Shape s = shape::Shape::whole();
@@ -233,13 +203,13 @@ void TestPiece::testPointedAt()
 				s.set({ x, y, z }, false);
 	p.map().setShape({ 0, 0, 0 }, s);
 	hit = p.raycast(along);
-	UASSERT(hit && hit->node == v3s16(3, 0, 0));
-	UASSERT(!p.raycast({ v3f(-5, 3, 0) * BS, v3f(10, 3, 0) * BS }));
+	CHECK((hit && hit->node == v3s16(3, 0, 0)));
+	CHECK(!p.raycast({ v3f(-5, 3, 0) * BS, v3f(10, 3, 0) * BS }));
 }
 
 // An entity carrying a piece is selected and stood on as far as its blocks
 // go, and its piece crosses the wire with its properties.
-void TestPiece::testSentWithItsEntity()
+TEST_CASE("Piece: a piece is sent with its entity")
 {
 	Game g;
 	Object o(&g.gamedef);
@@ -250,27 +220,27 @@ void TestPiece::testSentWithItsEntity()
 	// nothing built: selected as designed, passed through
 	props.piece = o.write();
 	props.validate();
-	UASSERT(props.selectionbox == aabb3f(-0.5f, -0.5f, -0.5f, 2.5f, 1.5f, 0.5f));
-	UASSERT(!props.physical && !props.collideWithObjects);
+	CHECK(props.selectionbox == aabb3f(-0.5f, -0.5f, -0.5f, 2.5f, 1.5f, 0.5f));
+	CHECK((!props.physical && !props.collideWithObjects));
 	// built (one block of it): stood on as far as that goes
 	o.built().map().setNode({ 0, 0, 0 }, MapNode(g.planks));
 	props.piece = o.write();
 	props.validate();
-	UASSERT(props.collisionbox == aabb3f(-0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f));
-	UASSERT(props.selectionbox == aabb3f(-0.5f, -0.5f, -0.5f, 2.5f, 1.5f, 0.5f));
-	UASSERT(props.physical && props.collideWithObjects);
+	CHECK(props.collisionbox == aabb3f(-0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f));
+	CHECK(props.selectionbox == aabb3f(-0.5f, -0.5f, -0.5f, 2.5f, 1.5f, 0.5f));
+	CHECK((props.physical && props.collideWithObjects));
 
 	std::ostringstream os(std::ios::binary);
 	props.serialize(os);
 	std::istringstream is(os.str(), std::ios::binary);
 	ObjectProperties back;
 	back.deSerialize(is);
-	UASSERT(back.visual == OBJECTVISUAL_PIECE && back.piece == props.piece);
+	CHECK((back.visual == OBJECTVISUAL_PIECE && back.piece == props.piece));
 }
 
 // Hollowed, a solid 3³ keeps a wall as thick as asked all round, and
 // nothing further in: its middle node's gone; undone, it's whole again.
-void TestPiece::testHollowed()
+TEST_CASE("Piece: a solid is hollowed to a wall and restored")
 {
 	Game g;
 	Piece p(&g.gamedef);
@@ -288,16 +258,16 @@ void TestPiece::testHollowed()
 					kept += !s || s->has({ x, y, z });
 	});
 	const size_t side = 3 * 16, inner = side - 2 * wall;
-	UASSERTEQ(size_t, kept, side * side * side - inner * inner * inner);
-	UASSERT(p.map().getNode({ 1, 1, 1 }).getContent() == CONTENT_AIR);
-	UASSERTEQ(size_t, edit.was.size(), size_t(27)); // each had sixteenths deeper in than the wall
+	CHECK((size_t)(kept) == (side * side * side - inner * inner * inner));
+	CHECK(p.map().getNode({ 1, 1, 1 }).getContent() == CONTENT_AIR);
+	CHECK((size_t)(edit.was.size()) == (size_t(27))); // each had sixteenths deeper in than the wall
 	edit.restore(p.map());
-	UASSERT(p.map().getNode({ 1, 1, 1 }).getContent() == g.planks && !p.map().getShape({ 0, 0, 0 }));
+	CHECK((p.map().getNode({ 1, 1, 1 }).getContent() == g.planks && !p.map().getShape({ 0, 0, 0 })));
 }
 
 // Painted, each node the shape touches is the new material, cut as it
 // was; a node it misses keeps its own.
-void TestPiece::testPainted()
+TEST_CASE("Piece: painting keeps the cut")
 {
 	Game g;
 	Piece p(&g.gamedef);
@@ -306,7 +276,7 @@ void TestPiece::testPainted()
 	p.map().setShape({ 0, 0, 0 }, notch());
 	sculpt::Sculptor(p.map()).apply({ sculpt::Tool::Box, 4, { v3s16(0, 0, 0), v3s16(8, 15, 8) }, v3s16(0, 1, 0),
 		sculpt::Act::Paint, std::nullopt }, g.iron);
-	UASSERT(p.map().getNode({ 0, 0, 0 }).getContent() == g.iron);
-	UASSERT(p.map().getShape({ 0, 0, 0 }) && *p.map().getShape({ 0, 0, 0 }) == notch());
-	UASSERT(p.map().getNode({ 3, 0, 0 }).getContent() == g.planks);
+	CHECK(p.map().getNode({ 0, 0, 0 }).getContent() == g.iron);
+	CHECK((p.map().getShape({ 0, 0, 0 }) && *p.map().getShape({ 0, 0, 0 }) == notch()));
+	CHECK(p.map().getNode({ 3, 0, 0 }).getContent() == g.planks);
 }

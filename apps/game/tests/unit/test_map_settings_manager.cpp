@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2014 kwolekr, Ryan Kwolek <kwolekr@minetest.net>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/platform/base/noise.h"
 #include "src/engine/platform/settings/settings.h"
@@ -12,115 +12,48 @@
 #include "src/engine/platform/base/printing.h"
 #include "src/engine/build/keep/map_settings_manager.h"
 
-class TestMapSettingsManager : public TestBase {
-public:
-	TestMapSettingsManager() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestMapSettingsManager"; }
+namespace {
 
-	void makeUserConfig();
-	std::string makeMetaFile(bool make_corrupt);
+void check_noise_params(const NoiseParams *np1, const NoiseParams *np2);
+void makeUserConfig();
+std::string makeMetaFile(const std::string &folder, bool make_corrupt);
 
-	void runTests(IGameDef *gamedef);
+} // namespace
 
-	void testMapSettingsManager();
-	void testMapMetaSaveLoad();
-	void testMapMetaFailures();
-	void testChunks();
-};
 
-static TestMapSettingsManager g_test_instance;
 
-void TestMapSettingsManager::runTests(IGameDef *gamedef)
+
+
+
+
+TEST_CASE("MapSettingsManager: script over meta over the user's config")
 {
-	TEST(testMapSettingsManager);
-	TEST(testMapMetaSaveLoad);
-	TEST(testMapMetaFailures);
-	TEST(testChunks);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-
-void check_noise_params(const NoiseParams *np1, const NoiseParams *np2)
-{
-	UASSERTEQ(float, np1->offset, np2->offset);
-	UASSERTEQ(float, np1->scale, np2->scale);
-	UASSERT(np1->spread == np2->spread);
-	UASSERTEQ(s32, np1->seed, np2->seed);
-	UASSERTEQ(u16, np1->octaves, np2->octaves);
-	UASSERTEQ(float, np1->persist, np2->persist);
-	UASSERTEQ(float, np1->lacunarity, np2->lacunarity);
-	UASSERTEQ(u32, np1->flags, np2->flags);
-}
-
-
-void TestMapSettingsManager::makeUserConfig()
-{
-	delete Settings::getLayer(SL_GLOBAL);
-	Settings *conf = Settings::createLayer(SL_GLOBAL);
-
-	conf->set("mg_name", "singlenode");
-	conf->set("seed", "5678");
-	conf->set("water_level", "20");
-	conf->set("test_np_factor", "0, 12,  (500, 250, 500), 920382, 5, 0.45, 3.0");
-	conf->set("test_np_height", "0, 15, (500, 250, 500), 841746,  5, 0.5,  3.0");
-	conf->set("test_np_filler_depth", "20, 1, (150, 150, 150), 261, 4, 0.7,  1.0");
-	conf->set("test_np_ground", "-43, 40, (80,  80,  80),  983240, 4, 0.55, 2.0");
-}
-
-
-std::string TestMapSettingsManager::makeMetaFile(bool make_corrupt)
-{
-	std::string metafile = getTestTempFile();
-
-	const char *metafile_contents =
-		"mg_name = terra\n"
-		"mgterra_code = TF9.dGVycmE\n"
-		"seed = 1234\n"
-		"mg_flags = light\n"
-		"test_np_filler_depth = 20, 1, (150, 150, 150), 261, 4, 0.7,  1.0\n"
-		"test_np_height = 20, 10, (250, 250, 250), 84174,  4, 0.5,  1.0\n";
-
-	FILE *f = fopen(metafile.c_str(), "wb");
-	UASSERT(f != NULL);
-
-	fputs(metafile_contents, f);
-	if (!make_corrupt)
-		fputs("[end_of_params]\n", f);
-
-	fclose(f);
-
-	return metafile;
-}
-
-
-void TestMapSettingsManager::testMapSettingsManager()
-{
+	const unit::Scratch scratch;
 	makeUserConfig();
 
-	std::string test_mapmeta_path = makeMetaFile(false);
+	std::string test_mapmeta_path = makeMetaFile(scratch.path(), false);
 
 	MapSettingsManager mgr(test_mapmeta_path);
 	std::string value;
 
-	UASSERT(mgr.getMapSetting("mg_name", &value));
-	UASSERT(value == "singlenode");
+	CHECK(mgr.getMapSetting("mg_name", &value));
+	CHECK(value == "singlenode");
 
 	// Pretend we're initializing the ServerMap
-	UASSERT(mgr.loadMapMeta());
+	CHECK(mgr.loadMapMeta());
 
 	// Pretend some scripts are requesting mapgen params
-	UASSERT(mgr.getMapSetting("mg_name", &value));
-	UASSERT(value == "terra");
-	UASSERT(mgr.getMapSetting("seed", &value));
-	UASSERT(value == "1234");
-	UASSERT(mgr.getMapSetting("water_level", &value));
-	UASSERT(value == "20");
+	CHECK(mgr.getMapSetting("mg_name", &value));
+	CHECK(value == "terra");
+	CHECK(mgr.getMapSetting("seed", &value));
+	CHECK(value == "1234");
+	CHECK(mgr.getMapSetting("water_level", &value));
+	CHECK(value == "20");
 
 	// Pretend we have some mapgen settings configured from the scripting
-	UASSERT(mgr.setMapSetting("water_level", "15"));
-	UASSERT(mgr.setMapSetting("seed", "02468"));
-	UASSERT(mgr.setMapSetting("mg_flags", "nolight", true));
+	CHECK(mgr.setMapSetting("water_level", "15"));
+	CHECK(mgr.setMapSetting("seed", "02468"));
+	CHECK(mgr.setMapSetting("mg_flags", "nolight", true));
 
 	NoiseParams script_np_filler_depth(0, 100, v3f(200, 100, 200), 261, 4, 0.7, 2.0);
 	NoiseParams script_np_factor(0, 100, v3f(50, 50, 50), 920381, 3, 0.45, 2.0);
@@ -141,38 +74,38 @@ void TestMapSettingsManager::testMapSettingsManager()
 	// The settings manager MUST leave user settings alone
 	mgr.setMapSetting("testname", "1");
 	mgr.setMapSetting("testname", "1", true);
-	UASSERT(!Settings::getLayer(SL_GLOBAL)->exists("testname"));
+	CHECK(!Settings::getLayer(SL_GLOBAL)->exists("testname"));
 
 	// Now make our Params and see if the values are correctly sourced
 	MapgenParams *params = mgr.makeMapgenParams();
-	UASSERT(params);
-	UASSERT(params->mgtype == MAPGEN_TERRA);
-	UASSERT(params->chunksize == v3s16(5));
-	UASSERT(params->water_level == 15);
-	UASSERT(params->seed == 1234);
-	UASSERT((params->flags & MG_LIGHT) == 0);
+	REQUIRE(params);
+	CHECK(params->mgtype == MAPGEN_TERRA);
+	CHECK(params->chunksize == v3s16(5));
+	CHECK(params->water_level == 15);
+	CHECK(params->seed == 1234);
+	CHECK((params->flags & MG_LIGHT) == 0);
 
-	UASSERTEQ(std::string, static_cast<MapgenTerraParams *>(params)->code, "TF9.dGVycmE");
+	CHECK(static_cast<MapgenTerraParams *>(params)->code == "TF9.dGVycmE");
 
 	// script over meta over the user's config, a noise at a time
 	NoiseParams np;
-	UASSERT(mgr.getNoiseParams("test_np_filler_depth", &np));
+	CHECK(mgr.getNoiseParams("test_np_filler_depth", &np));
 	check_noise_params(&np, &script_np_filler_depth);
-	UASSERT(mgr.getNoiseParams("test_np_factor", &np));
+	CHECK(mgr.getNoiseParams("test_np_factor", &np));
 	check_noise_params(&np, &script_np_factor);
-	UASSERT(mgr.getNoiseParams("test_np_height", &np)); // (set without override: the world's stays)
+	CHECK(mgr.getNoiseParams("test_np_height", &np)); // (set without override: the world's stays)
 	check_noise_params(&np, &meta_np_height);
-	UASSERT(mgr.getNoiseParams("test_np_ground", &np));
+	CHECK(mgr.getNoiseParams("test_np_ground", &np));
 	check_noise_params(&np, &user_np_ground);
 
-	UASSERT(mgr.setMapSetting("foobar", "25") == false);
+	CHECK(mgr.setMapSetting("foobar", "25") == false);
 
 	// Pretend the ServerMap is shutting down
-	UASSERT(mgr.saveMapMeta());
+	CHECK(mgr.saveMapMeta());
 
 	// Make sure our interface expectations are met
-	UASSERT(mgr.mapgen_params == params);
-	UASSERT(mgr.makeMapgenParams() == params);
+	CHECK(mgr.mapgen_params == params);
+	CHECK(mgr.makeMapgenParams() == params);
 
 #if 0
 	// TODO(paramat or hmmmm): change this to compare the result against a static file
@@ -184,18 +117,19 @@ void TestMapSettingsManager::testMapSettingsManager()
 	};
 
 	std::string metafile_contents;
-	UASSERT(fs::ReadFile(test_mapmeta_path, metafile_contents));
+	CHECK(fs::ReadFile(test_mapmeta_path, metafile_contents));
 	std::string sha1_result = hashing::sha1(metafile_contents);
 	int resultdiff = memcmp(sha1_result.data(), expected_contents_hash, 20);
 
-	UASSERT(!resultdiff);
+	CHECK(!resultdiff);
 #endif
 }
 
 
-void TestMapSettingsManager::testMapMetaSaveLoad()
+TEST_CASE("MapSettingsManager: map meta saves and loads")
 {
-	std::string path = getTestTempDirectory()
+	const unit::Scratch scratch;
+	std::string path = scratch.path()
 		+ DIR_DELIM + "foobar" + DIR_DELIM + "map_meta.txt";
 
 	makeUserConfig();
@@ -211,10 +145,10 @@ void TestMapSettingsManager::testMapMetaSaveLoad()
 		conf.set("planet_atlas", "atlas-v2 radius=100 segments=24 capLatitude=85 core=25 rounding=0.95 height=256");
 		MapSettingsManager mgr(path);
 		MapgenParams *params = mgr.makeMapgenParams();
-		UASSERT(params);
+		REQUIRE(params);
 		params1 = *params;
 		params1.bparams = nullptr; // No double-free
-		UASSERT(mgr.saveMapMeta());
+		CHECK(mgr.saveMapMeta());
 	}
 
 	// Now try loading the map meta to mapgen params
@@ -222,68 +156,124 @@ void TestMapSettingsManager::testMapMetaSaveLoad()
 		conf.set("seed", "67890");
 		conf.set("water_level", "32");
 		MapSettingsManager mgr(path);
-		UASSERT(mgr.loadMapMeta());
+		CHECK(mgr.loadMapMeta());
 		MapgenParams *params = mgr.makeMapgenParams();
-		UASSERT(params);
+		REQUIRE(params);
 		params2 = *params;
 		params2.bparams = nullptr; // No double-free
 	}
 
 	// Check that both results are correct
-	UASSERTEQ(u64, params1.seed, 12345);
-	UASSERTEQ(s16, params1.water_level, 5);
-	UASSERTEQ(std::string, params1.planet_atlas, conf.get("planet_atlas"));
-	UASSERTEQ(u64, params2.seed, 12345);
-	UASSERTEQ(s16, params2.water_level, 5);
-	UASSERTEQ(std::string, params2.planet_atlas, conf.get("planet_atlas"));
+	CHECK((u64)(params1.seed) == (u64)(12345));
+	CHECK((s16)(params1.water_level) == (s16)(5));
+	CHECK(params1.planet_atlas == conf.get("planet_atlas"));
+	CHECK((u64)(params2.seed) == (u64)(12345));
+	CHECK((s16)(params2.water_level) == (s16)(5));
+	CHECK(params2.planet_atlas == conf.get("planet_atlas"));
 }
 
 
-void TestMapSettingsManager::testMapMetaFailures()
+TEST_CASE("MapSettingsManager: a missing or corrupt map meta fails to load")
 {
+	const unit::Scratch scratch;
 	std::string test_mapmeta_path;
 
 	// Check to see if it'll fail on a non-existent map meta file
 	{
 		test_mapmeta_path = "woobawooba/fgdfg/map_meta.txt";
-		UASSERT(!fs::PathExists(test_mapmeta_path));
+		CHECK(!fs::PathExists(test_mapmeta_path));
 
 		MapSettingsManager mgr1(test_mapmeta_path);
-		UASSERT(!mgr1.loadMapMeta());
+		CHECK(!mgr1.loadMapMeta());
 	}
 
 	// Check to see if it'll fail on a corrupt map meta file
 	{
-		test_mapmeta_path = makeMetaFile(true);
-		UASSERT(fs::PathExists(test_mapmeta_path));
+		test_mapmeta_path = makeMetaFile(scratch.path(), true);
+		CHECK(fs::PathExists(test_mapmeta_path));
 
 		MapSettingsManager mgr2(test_mapmeta_path);
-		UASSERT(!mgr2.loadMapMeta());
+		CHECK(!mgr2.loadMapMeta());
 	}
 }
 
 
-void TestMapSettingsManager::testChunks()
+TEST_CASE("MapSettingsManager: a chunk contains its blocks")
 {
 	v3s16 csize(5);
 
 #define GET(x) EmergeManager::getContainingChunk(x, csize)
 	// origin chunk goes from (-2, -2, -2) -> (3, 3, 3) excl
-	UASSERTEQ(auto, GET(v3s16(-2, -2, -2)), v3s16(-2, -2, -2));
-	UASSERTEQ(auto, GET(v3s16(0, 0, 0)), v3s16(-2, -2, -2));
-	UASSERTEQ(auto, GET(v3s16(1, 1, 1)), v3s16(-2, -2, -2));
-	UASSERTEQ(auto, GET(v3s16(2, 2, 2)), v3s16(-2, -2, -2));
-	UASSERTEQ(auto, GET(v3s16(2, 3, 2)), v3s16(-2, 3, -2));
-	UASSERTEQ(auto, GET(v3s16(0, -3, 0)), v3s16(-2, -7, -2));
+	CHECK(GET(v3s16(-2, -2, -2)) == v3s16(-2, -2, -2));
+	CHECK(GET(v3s16(0, 0, 0)) == v3s16(-2, -2, -2));
+	CHECK(GET(v3s16(1, 1, 1)) == v3s16(-2, -2, -2));
+	CHECK(GET(v3s16(2, 2, 2)) == v3s16(-2, -2, -2));
+	CHECK(GET(v3s16(2, 3, 2)) == v3s16(-2, 3, -2));
+	CHECK(GET(v3s16(0, -3, 0)) == v3s16(-2, -7, -2));
 
 	csize = v3s16(5, 2, 5);
-	UASSERTEQ(auto, GET(v3s16(0, 0, 0)), v3s16(-2, -1, -2));
-	UASSERTEQ(auto, GET(v3s16(0, 1, 0)), v3s16(-2, 1, -2));
-	UASSERTEQ(auto, GET(v3s16(3, 3, 3)), v3s16(3, 3, 3));
+	CHECK(GET(v3s16(0, 0, 0)) == v3s16(-2, -1, -2));
+	CHECK(GET(v3s16(0, 1, 0)) == v3s16(-2, 1, -2));
+	CHECK(GET(v3s16(3, 3, 3)) == v3s16(3, 3, 3));
 
 	csize = v3s16(1);
-	UASSERTEQ(auto, GET(v3s16(1, 2, 3)), v3s16(1, 2, 3));
-	UASSERTEQ(auto, GET(v3s16(-3, -2, -1)), v3s16(-3, -2, -1));
+	CHECK(GET(v3s16(1, 2, 3)) == v3s16(1, 2, 3));
+	CHECK(GET(v3s16(-3, -2, -1)) == v3s16(-3, -2, -1));
 
 #undef GET
 }
+
+namespace {
+
+void check_noise_params(const NoiseParams *np1, const NoiseParams *np2)
+{
+	CHECK((float)(np1->offset) == (float)(np2->offset));
+	CHECK((float)(np1->scale) == (float)(np2->scale));
+	CHECK(np1->spread == np2->spread);
+	CHECK((s32)(np1->seed) == (s32)(np2->seed));
+	CHECK((u16)(np1->octaves) == (u16)(np2->octaves));
+	CHECK((float)(np1->persist) == (float)(np2->persist));
+	CHECK((float)(np1->lacunarity) == (float)(np2->lacunarity));
+	CHECK((u32)(np1->flags) == (u32)(np2->flags));
+}
+
+void makeUserConfig()
+{
+	delete Settings::getLayer(SL_GLOBAL);
+	Settings *conf = Settings::createLayer(SL_GLOBAL);
+
+	conf->set("mg_name", "singlenode");
+	conf->set("seed", "5678");
+	conf->set("water_level", "20");
+	conf->set("test_np_factor", "0, 12,  (500, 250, 500), 920382, 5, 0.45, 3.0");
+	conf->set("test_np_height", "0, 15, (500, 250, 500), 841746,  5, 0.5,  3.0");
+	conf->set("test_np_filler_depth", "20, 1, (150, 150, 150), 261, 4, 0.7,  1.0");
+	conf->set("test_np_ground", "-43, 40, (80,  80,  80),  983240, 4, 0.55, 2.0");
+}
+
+std::string makeMetaFile(const std::string &folder, bool make_corrupt)
+{
+	std::string metafile = folder + DIR_DELIM "map_meta_file";
+
+	const char *metafile_contents =
+		"mg_name = terra\n"
+		"mgterra_code = TF9.dGVycmE\n"
+		"seed = 1234\n"
+		"mg_flags = light\n"
+		"test_np_filler_depth = 20, 1, (150, 150, 150), 261, 4, 0.7,  1.0\n"
+		"test_np_height = 20, 10, (250, 250, 250), 84174,  4, 0.5,  1.0\n";
+
+	FILE *f = fopen(metafile.c_str(), "wb");
+	REQUIRE(f != NULL);
+
+	fputs(metafile_contents, f);
+	if (!make_corrupt)
+		fputs("[end_of_params]\n", f);
+
+	fclose(f);
+
+	return metafile;
+}
+
+
+} // namespace

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/build/define/species/species.h"
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+
+#include "src/engine/platform/system/log.h"
 
 #include "src/client/render/map/detail/sight.h"
 #include "src/client/views/game/far/bake/baked.h"
@@ -35,26 +37,6 @@ using namespace far;
 	empty tile cache, so every tile's made. FAR_PASS_REPORT=<path> writes the trace's report of the run there
 	(library/platform/trace/report.h: each `Far tile:` stage on the workers, p50/p95/max), the sprint's measure.
 */
-class TestFarPass : public TestBase {
-public:
-	TestFarPass() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFarPass"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testFlownOverLow();
-	void testCellsOnScreen();
-};
-
-static TestFarPass g_test_instance;
-
-void TestFarPass::runTests(IGameDef *gamedef)
-{
-	set_light_curve(1.0f);
-	TEST(testFlownOverLow);
-	TEST(testCellsOnScreen);
-}
-
 namespace {
 
 // the pass check's world (the default world's atlas, TF28.dGVycmE's)
@@ -93,8 +75,9 @@ void stagesSince(u64 began);
 
 } // namespace
 
-void TestFarPass::testFlownOverLow()
+TEST_CASE("FarPass: the far view flown over low at speed, measured when FAR_PASS is set")
 {
+	set_light_curve(1.0f);
 	if (!std::getenv("FAR_PASS")) {
 		infostream << "TestFarPass: a measure; set FAR_PASS=1 to fly it" << std::endl;
 		return;
@@ -207,7 +190,7 @@ void TestFarPass::testFlownOverLow()
 	}
 	stagesSince(began);
 	if (const char *report = std::getenv("FAR_PASS_REPORT")) {
-		UASSERT(trace::report::write(report));
+		CHECK(trace::report::write(report));
 		rawstream << "FARPASS report " << report << std::endl;
 	}
 	fs::RecursiveDelete(own);
@@ -215,14 +198,15 @@ void TestFarPass::testFlownOverLow()
 
 // Standing on the ground, settled: each level's drawn tiles, and how many pixels a cell covers at their near and
 // far edges, against voxel_pixels (FAR_PIXELS, 2) on a FAR_SCREEN (900) px high screen. A measure: FAR_LEVELS=1.
-void TestFarPass::testCellsOnScreen()
+TEST_CASE("FarPass: the cells on screen, measured when FAR_LEVELS is set")
 {
+	set_light_curve(1.0f);
 	if (!std::getenv("FAR_LEVELS")) {
 		infostream << "TestFarPass: a measure; set FAR_LEVELS=1 for the cells on screen" << std::endl;
 		return;
 	}
-	const float pixels = std::getenv("FAR_PIXELS") ? std::stof(std::getenv("FAR_PIXELS")) : 2.f;
-	const float screen = std::getenv("FAR_SCREEN") ? std::stof(std::getenv("FAR_SCREEN")) : 900.f;
+	const float pixels = std::getenv("FAR_PIXELS") ? (float)std::atof(std::getenv("FAR_PIXELS")) : 2.f;
+	const float screen = std::getenv("FAR_SCREEN") ? (float)std::atof(std::getenv("FAR_SCREEN")) : 900.f;
 	const Baked b = Baked::load("terraverse");
 	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
@@ -273,7 +257,7 @@ std::vector<float> speeds()
 
 float secondsEach()
 {
-	return std::getenv("FAR_PASS_SECONDS") ? std::stof(std::getenv("FAR_PASS_SECONDS")) : 6.f;
+	return std::getenv("FAR_PASS_SECONDS") ? (float)std::atof(std::getenv("FAR_PASS_SECONDS")) : 6.f;
 }
 
 Tiling::Vec along(double sea, double angle)
@@ -283,7 +267,7 @@ Tiling::Vec along(double sea, double angle)
 
 float envOr(const char *name, float otherwise)
 {
-	return std::getenv(name) ? std::stof(std::getenv(name)) : otherwise;
+	return std::getenv(name) ? (float)std::atof(std::getenv(name)) : otherwise;
 }
 
 void stagesSince(u64 began)

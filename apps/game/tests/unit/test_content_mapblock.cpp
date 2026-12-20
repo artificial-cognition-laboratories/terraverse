@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2023 Vitaliy Lobachevskiy
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/platform/base/gamedef.h"
 #include "src/engine/build/define/items/inventory.h" // ItemStack
@@ -21,44 +21,9 @@
 
 namespace {
 
+void set_light_decode_table();
 
-void set_light_decode_table()
-{
-	u8 table[LIGHT_SUN + 1] = {
-		0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
-		0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF,
-	};
-	memcpy(const_cast<u8 *>(light_decode_table), table, sizeof(table));
-}
-
-class TestMapblockMeshGenerator : public TestBase {
-public:
-	TestMapblockMeshGenerator() { TestManager::registerTestModule(this); }
-	const char *getName() override { return "TestMapblockMeshGenerator"; }
-
-	void runTests(IGameDef *gamedef) override;
-	void testSimpleNode();
-	void testSurroundedNode();
-	void testInterliquidSame();
-	void testInterliquidDifferent();
-	void testSmoothedGroundHasNoHoles(); // Terraverse
-	void testNoHolesWhereDetailChanges(); // Terraverse
-	void testCutNodeIsItsSurface(); // Terraverse
-};
-
-static TestMapblockMeshGenerator g_test_instance;
-
-void TestMapblockMeshGenerator::runTests(IGameDef *gamedef)
-{
-	set_light_decode_table();
-	TEST(testSimpleNode);
-	TEST(testSurroundedNode);
-	TEST(testInterliquidSame);
-	TEST(testInterliquidDifferent);
-	TEST(testSmoothedGroundHasNoHoles);
-	TEST(testNoHolesWhereDetailChanges);
-	TEST(testCutNodeIsItsSurface);
-}
+} // namespace
 
 namespace quad {
 	constexpr float h = BS / 2.0f;
@@ -70,8 +35,9 @@ namespace quad {
 	const Quad xn{{{{-h, -h, -h}, {-1, 0, 0}, 0, {1, 1}}, {{-h, -h, h}, {-1, 0, 0}, 0, {0, 1}}, {{-h, h, h}, {-1, 0, 0}, 0, {0, 0}}, {{-h, h, -h}, {-1, 0, 0}, 0, {1, 0}}}};
 }
 
-void TestMapblockMeshGenerator::testSimpleNode()
+TEST_CASE("MapblockMeshGenerator: a simple node draws all six faces")
 {
+	set_light_decode_table();
 	MockGameDef gamedef;
 	content_t stone = gamedef.addSimpleNode("stone", 42);
 	gamedef.finalize();
@@ -82,16 +48,17 @@ void TestMapblockMeshGenerator::testSimpleNode()
 	MeshCollector col{{}};
 	MapblockMeshGenerator mg{&data, &col};
 	mg.generate();
-	UASSERTEQ(std::size_t, col.prebuffers[0].size(), 1);
-	UASSERTEQ(std::size_t, col.prebuffers[1].size(), 0);
+	CHECK((std::size_t)(col.prebuffers[0].size()) == (std::size_t)(1));
+	CHECK((std::size_t)(col.prebuffers[1].size()) == (std::size_t)(0));
 
 	auto &&buf = col.prebuffers[0][0];
-	UASSERTEQ(u32, buf.layer.texture_id, 42);
-	UASSERT(checkMeshEqual(buf.vertices, buf.indices, {quad::xn, quad::xp, quad::yn, quad::yp, quad::zn, quad::zp}));
+	CHECK((u32)(buf.layer.texture_id) == (u32)(42));
+	CHECK(checkMeshEqual(buf.vertices, buf.indices, {quad::xn, quad::xp, quad::yn, quad::yp, quad::zn, quad::zp}));
 }
 
-void TestMapblockMeshGenerator::testSurroundedNode()
+TEST_CASE("MapblockMeshGenerator: a surrounded node hides the face toward its neighbour")
 {
+	set_light_decode_table();
 	MockGameDef gamedef;
 	content_t stone = gamedef.addSimpleNode("stone", 42);
 	content_t wood = gamedef.addSimpleNode("wood", 13);
@@ -104,16 +71,17 @@ void TestMapblockMeshGenerator::testSurroundedNode()
 	MeshCollector col{{}};
 	MapblockMeshGenerator mg{&data, &col};
 	mg.generate();
-	UASSERTEQ(std::size_t, col.prebuffers[0].size(), 1);
-	UASSERTEQ(std::size_t, col.prebuffers[1].size(), 0);
+	CHECK((std::size_t)(col.prebuffers[0].size()) == (std::size_t)(1));
+	CHECK((std::size_t)(col.prebuffers[1].size()) == (std::size_t)(0));
 
 	auto &&buf = col.prebuffers[0][0];
-	UASSERTEQ(u32, buf.layer.texture_id, 42);
-	UASSERT(checkMeshEqual(buf.vertices, buf.indices, {quad::xn, quad::yn, quad::yp, quad::zn, quad::zp}));
+	CHECK((u32)(buf.layer.texture_id) == (u32)(42));
+	CHECK(checkMeshEqual(buf.vertices, buf.indices, {quad::xn, quad::yn, quad::yp, quad::zn, quad::zp}));
 }
 
-void TestMapblockMeshGenerator::testInterliquidSame()
+TEST_CASE("MapblockMeshGenerator: the same liquid beside itself hides the face between")
 {
+	set_light_decode_table();
 	MockGameDef gamedef;
 	auto water = gamedef.addLiquidSource("water", 42);
 	gamedef.finalize();
@@ -125,16 +93,17 @@ void TestMapblockMeshGenerator::testInterliquidSame()
 	MeshCollector col{{}};
 	MapblockMeshGenerator mg{&data, &col};
 	mg.generate();
-	UASSERTEQ(std::size_t, col.prebuffers[0].size(), 1);
-	UASSERTEQ(std::size_t, col.prebuffers[1].size(), 0);
+	CHECK((std::size_t)(col.prebuffers[0].size()) == (std::size_t)(1));
+	CHECK((std::size_t)(col.prebuffers[1].size()) == (std::size_t)(0));
 
 	auto &&buf = col.prebuffers[0][0];
-	UASSERTEQ(u32, buf.layer.texture_id, 42);
-	UASSERT(checkMeshEqual(buf.vertices, buf.indices, {quad::xn, quad::yn, quad::yp, quad::zn, quad::zp}));
+	CHECK((u32)(buf.layer.texture_id) == (u32)(42));
+	CHECK(checkMeshEqual(buf.vertices, buf.indices, {quad::xn, quad::yn, quad::yp, quad::zn, quad::zp}));
 }
 
-void TestMapblockMeshGenerator::testInterliquidDifferent()
+TEST_CASE("MapblockMeshGenerator: different liquids beside each other keep the face between")
 {
+	set_light_decode_table();
 	MockGameDef gamedef;
 	auto water = gamedef.addLiquidSource("water", 42);
 	auto lava = gamedef.addLiquidSource("lava", 13);
@@ -147,12 +116,12 @@ void TestMapblockMeshGenerator::testInterliquidDifferent()
 	MeshCollector col{{}};
 	MapblockMeshGenerator mg{&data, &col};
 	mg.generate();
-	UASSERTEQ(std::size_t, col.prebuffers[0].size(), 1);
-	UASSERTEQ(std::size_t, col.prebuffers[1].size(), 0);
+	CHECK((std::size_t)(col.prebuffers[0].size()) == (std::size_t)(1));
+	CHECK((std::size_t)(col.prebuffers[1].size()) == (std::size_t)(0));
 
 	auto &&buf = col.prebuffers[0][0];
-	UASSERTEQ(u32, buf.layer.texture_id, 42);
-	UASSERT(checkMeshEqual(buf.vertices, buf.indices, {quad::xn, quad::xp, quad::yn, quad::yp, quad::zn, quad::zp}));
+	CHECK((u32)(buf.layer.texture_id) == (u32)(42));
+	CHECK(checkMeshEqual(buf.vertices, buf.indices, {quad::xn, quad::xp, quad::yn, quad::yp, quad::zn, quad::zp}));
 }
 
 
@@ -164,8 +133,9 @@ void TestMapblockMeshGenerator::testInterliquidDifferent()
 	block's sides not drawn, or the risers between columns, the slanting rays
 	fail.
 */
-void TestMapblockMeshGenerator::testSmoothedGroundHasNoHoles()
+TEST_CASE("MapblockMeshGenerator: smoothed ground has no holes")
 {
+	set_light_decode_table();
 	MockGameDef gamedef;
 	const content_t stone = gamedef.addSimpleNode("stone", 42);
 	const content_t dirt = gamedef.addSimpleNode("dirt", 13, true);
@@ -250,8 +220,8 @@ void TestMapblockMeshGenerator::testSmoothedGroundHasNoHoles()
 		if (!off(x) || !off(z))
 			continue;
 		auto p = hit(v3f(x, 40, z), v3f(0, -1, 0));
-		UASSERT(p);
-		UASSERT(std::fabs(p->Y - surface(x, z)) < 1e-3f);
+		REQUIRE(p);
+		CHECK(std::fabs(p->Y - surface(x, z)) < 1e-3f);
 		shaped += std::fabs(p->Y - std::round(p->Y + 0.5f) + 0.5f) > 1e-3f; // not a whole block
 	}
 	for (int r = 0; r < 1000; r++) {
@@ -265,7 +235,7 @@ void TestMapblockMeshGenerator::testSmoothedGroundHasNoHoles()
 		v3f aim(x, surface(x, z), z);
 		v3f o = aim - d * ((12.f - aim.Y) / 0.866f);
 		auto p = hit(o, d);
-		UASSERT(p);
+		REQUIRE(p);
 		// all its way there in the open: through no ground (a crack would let
 		// it pass through ground to a surface beyond)
 		const float length = (*p - o).getLength();
@@ -276,12 +246,10 @@ void TestMapblockMeshGenerator::testSmoothedGroundHasNoHoles()
 			fz -= std::floor(fz);
 			if (fx < 1e-2f || fx > 1 - 1e-2f || fz < 1e-2f || fz > 1 - 1e-2f)
 				continue; // on a riser: either side's
-			UASSERT(q.Y > surface(q.X, q.Z) - 1e-3f);
+			CHECK(q.Y > surface(q.X, q.Z) - 1e-3f);
 		}
 	}
-	UASSERT(shaped > 500); // enough of it was sloped to mean something
-}
-
+	CHECK(shaped > 500); // enough of it was sloped to mean something
 }
 
 /*
@@ -292,8 +260,9 @@ void TestMapblockMeshGenerator::testSmoothedGroundHasNoHoles()
 	line (Top::beside) above the coarse neighbour's flat top, an open
 	triangle at each corner along the ring, the far land showing through.
 */
-void TestMapblockMeshGenerator::testNoHolesWhereDetailChanges()
+TEST_CASE("MapblockMeshGenerator: no holes where detail changes")
 {
+	set_light_decode_table();
 	MockGameDef gamedef;
 	const content_t dirt = gamedef.addSimpleNode("dirt", 13, true);
 	gamedef.finalize();
@@ -365,16 +334,16 @@ void TestMapblockMeshGenerator::testNoHolesWhereDetailChanges()
 			// the coarse side's ground just past the seam, and the fine side's just before it
 			const auto low = hit(v3f(seam + 0.02f, 40, z), v3f(0, -1, 0));
 			const auto high = hit(v3f(seam - 0.02f, 40, z), v3f(0, -1, 0));
-			UASSERT(low && high);
+			REQUIRE((low && high));
 			// across the seam, over the coarse ground and under the fine
 			for (float y = low->Y + 0.01f; y < high->Y - 0.01f; y += 0.02f) {
 				const auto p = hit(v3f(seam + 0.4f, y, z), v3f(-1, 0, 0));
-				UTEST(p && p->X > seam - 1e-3f, "%d against %d: at z %.2f, %.2f up, a ray passes under the fine side's wall to x %.2f",
-						fine, coarse, z, y, p ? p->X : -1.f);
+				CHECK_MESSAGE((p && p->X > seam - 1e-3f), (int)fine, " against ", (int)coarse, ": at z ", z, ", ", y,
+						" up, a ray passes under the fine side's wall to x ", p ? p->X : -1.f);
 				looked++;
 			}
 		}
-	UTEST(looked > 100, "at detail %d only %d heights looked across: not enough of the seam had the coarse side lower", coarse, looked);
+	CHECK_MESSAGE(looked > 100, "at detail ", (int)coarse, " only ", looked, " heights looked across: not enough of the seam had the coarse side lower");
 	}
 }
 
@@ -384,8 +353,9 @@ void TestMapblockMeshGenerator::testNoHolesWhereDetailChanges()
 	that side's faces are hidden, and the cube draws its whole face toward
 	the cut node (it covers only some of it).
 */
-void TestMapblockMeshGenerator::testCutNodeIsItsSurface()
+TEST_CASE("MapblockMeshGenerator: a cut node draws exactly its open surface")
 {
+	set_light_decode_table();
 	using shape::STEPS;
 	MockGameDef gamedef;
 	const content_t stone = gamedef.addSimpleNode("stone", 42);
@@ -441,7 +411,7 @@ void TestMapblockMeshGenerator::testCutNodeIsItsSurface()
 		MeshCollector col{{}};
 		MapblockMeshGenerator mg{&data, &col};
 		mg.generate();
-		UASSERTEQ(int, area(col), open(cube_east));
+		CHECK((int)(area(col)) == (int)(open(cube_east)));
 	}
 
 	// a whole cube beside the cut node draws its face toward it
@@ -452,5 +422,18 @@ void TestMapblockMeshGenerator::testCutNodeIsItsSurface()
 	MeshCollector col{{}};
 	MapblockMeshGenerator mg{&data, &col};
 	mg.generate();
-	UASSERTEQ(int, area(col), 6 * STEPS * STEPS);
+	CHECK((int)(area(col)) == (int)(6 * STEPS * STEPS));
 }
+
+namespace {
+
+void set_light_decode_table()
+{
+	u8 table[LIGHT_SUN + 1] = {
+		0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
+		0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF,
+	};
+	memcpy(const_cast<u8 *>(light_decode_table), table, sizeof(table));
+}
+
+} // namespace

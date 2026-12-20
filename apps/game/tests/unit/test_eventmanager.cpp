@@ -4,22 +4,10 @@
 
 #include <unordered_map>
 #include <memory>
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 #include "src/client/app/input/event_manager.h"
 
-class TestEventManager : public TestBase
-{
-public:
-	TestEventManager() { TestManager::registerTestModule(this); }
-	const char *getName() override { return "TestEventManager"; }
 
-	void runTests(IGameDef *gamedef) override;
-
-	void testRegister();
-	void testDeregister();
-	void testRealEvent();
-	void testRealEventAfterDereg();
-};
 
 // EventManager test class
 class EventManagerTest : public EventManager
@@ -27,8 +15,8 @@ class EventManagerTest : public EventManager
 public:
 	static void eventTest(MtEvent *e, void *data)
 	{
-		UASSERT(e->getType() >= 0);
-		UASSERT(e->getType() < MtEvent::TYPE_MAX);
+		CHECK(e->getType() >= 0);
+		CHECK(e->getType() < MtEvent::TYPE_MAX);
 		EventManagerTest *emt = (EventManagerTest *)data;
 		emt->m_test_value = e->getType();
 	}
@@ -40,24 +28,14 @@ private:
 	u64 m_test_value = 0;
 };
 
-static TestEventManager g_test_instance;
-
-void TestEventManager::runTests(IGameDef *gamedef)
-{
-	TEST(testRegister);
-	TEST(testDeregister);
-	TEST(testRealEvent);
-	TEST(testRealEventAfterDereg);
-}
-
-void TestEventManager::testRegister()
+TEST_CASE("EventManager: events can be registered twice")
 {
 	EventManager ev;
 	ev.reg(MtEvent::PLAYER_DAMAGE, nullptr, nullptr);
 	ev.reg(MtEvent::PLAYER_DAMAGE, nullptr, nullptr);
 }
 
-void TestEventManager::testDeregister()
+TEST_CASE("EventManager: deregistering what is not there is harmless")
 {
 	EventManager ev;
 	ev.dereg(MtEvent::NODE_DUG, nullptr, nullptr);
@@ -65,7 +43,7 @@ void TestEventManager::testDeregister()
 	ev.dereg(MtEvent::PLAYER_DAMAGE, nullptr, nullptr);
 }
 
-void TestEventManager::testRealEvent()
+TEST_CASE("EventManager: a put event reaches its handler")
 {
 	EventManager ev;
 	auto emt = std::make_unique<EventManagerTest>();
@@ -73,10 +51,10 @@ void TestEventManager::testRealEvent()
 
 	// Put event & verify event value
 	ev.put(new SimpleTriggerEvent(MtEvent::PLAYER_REGAIN_GROUND));
-	UASSERT(emt->getTestValue() == MtEvent::PLAYER_REGAIN_GROUND);
+	CHECK(emt->getTestValue() == MtEvent::PLAYER_REGAIN_GROUND);
 }
 
-void TestEventManager::testRealEventAfterDereg()
+TEST_CASE("EventManager: a deregistered handler hears nothing")
 {
 	EventManager ev;
 	auto emt = std::make_unique<EventManagerTest>();
@@ -84,7 +62,7 @@ void TestEventManager::testRealEventAfterDereg()
 
 	// Put event & verify event value
 	ev.put(new SimpleTriggerEvent(MtEvent::PLAYER_REGAIN_GROUND));
-	UASSERT(emt->getTestValue() == MtEvent::PLAYER_REGAIN_GROUND);
+	CHECK(emt->getTestValue() == MtEvent::PLAYER_REGAIN_GROUND);
 
 	// Reset internal value
 	emt->resetValue();
@@ -94,5 +72,5 @@ void TestEventManager::testRealEventAfterDereg()
 
 	// Push the new event & ensure we target the default value
 	ev.put(new SimpleTriggerEvent(MtEvent::PLAYER_REGAIN_GROUND));
-	UASSERT(emt->getTestValue() == 0);
+	CHECK(emt->getTestValue() == 0);
 }

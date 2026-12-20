@@ -1,7 +1,7 @@
 // Terraverse: a body's skeleton turns as the figure the game draws (client/app/headless/rig.h)
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/app/headless/rig.h"
 #include <matrix4.h>
@@ -10,36 +10,14 @@
 #include <set>
 #include <string>
 
-class TestBodyRig : public TestBase
-{
-public:
-	TestBodyRig() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestBodyRig"; }
+namespace {
 
-	void runTests(IGameDef *gamedef);
+v3f turned(v3f v, v3f axis, float angle);
+v3f engine(v3f flu);
 
-	void testJointsTurnAsTheFigure();
-	void testEveryBoneHasItsJoints();
-};
+} // namespace
 
-static TestBodyRig g_test_instance;
-
-void TestBodyRig::runTests(IGameDef *gamedef)
-{
-	TEST(testJointsTurnAsTheFigure);
-	TEST(testEveryBoneHasItsJoints);
-}
-
-// A right-handed turn of `v` by `angle` about the unit `axis` (Rodrigues): how the contract turns.
-static v3f turned(v3f v, v3f axis, float angle)
-{
-	return v * std::cos(angle) + axis.crossProduct(v) * std::sin(angle) + axis * axis.dotProduct(v) * (1 - std::cos(angle));
-}
-
-// The engine's axes from the contract's: flu's inverse.
-static v3f engine(v3f flu) { return v3f(-flu.Y, flu.Z, flu.X); }
-
-void TestBodyRig::testJointsTurnAsTheFigure()
+TEST_CASE("BodyRig: joints turn as the figure")
 {
 	std::mt19937 random(126);
 	std::uniform_real_distribution<float> angle(-180, 180);
@@ -55,31 +33,44 @@ void TestBodyRig::testJointsTurnAsTheFigure()
 			game = headless::rig::flu(game);
 			// the contract's chain, outermost first: `.z` about −x, `.y` about −z, the bone's own about y
 			const v3f chain = turned(turned(turned(basis, v3f(0, 1, 0), a.Z), v3f(0, 0, -1), a.Y), v3f(-1, 0, 0), a.X);
-			UASSERT((game - chain).getLength() < 1e-4f);
+			CHECK((game - chain).getLength() < 1e-4f);
 		}
 	}
 }
 
-void TestBodyRig::testEveryBoneHasItsJoints()
+TEST_CASE("BodyRig: every bone has its joints")
 {
 	const Json::Value frames = headless::rig::frames(figure::Skeleton{}.place(0, figure::Joints{}, 0, nullptr));
 	const Json::Value sense = headless::rig::sense();
 	// every component of /joints names a frame with a joint, and the angles come in that order
-	UASSERTEQ(size_t, sense["components"].size(), headless::rig::angles(figure::Bones{}).size());
+	CHECK((size_t)(sense["components"].size()) == (size_t)(headless::rig::angles(figure::Bones{}).size()));
 	for (const Json::Value &c : sense["components"]) {
 		bool found = false;
 		for (const Json::Value &f : frames)
 			found = found || (f["name"] == c["name"] && f.isMember("joint"));
-		UASSERT(found);
+		CHECK(found);
 	}
 	// one root, and every other frame hangs from one said before it
 	std::set<std::string> said;
 	for (const Json::Value &f : frames) {
 		if (f["parent"].isNull()) {
-			UASSERT(said.empty());
+			CHECK(said.empty());
 		} else {
-			UASSERT(said.count(f["parent"].asString()) == 1);
+			CHECK(said.count(f["parent"].asString()) == 1);
 		}
 		said.insert(f["name"].asString());
 	}
 }
+
+namespace {
+
+// A right-handed turn of `v` by `angle` about the unit `axis` (Rodrigues): how the contract turns.
+v3f turned(v3f v, v3f axis, float angle)
+{
+	return v * std::cos(angle) + axis.crossProduct(v) * std::sin(angle) + axis * axis.dotProduct(v) * (1 - std::cos(angle));
+}
+
+// The engine's axes from the contract's: flu's inverse.
+v3f engine(v3f flu) { return v3f(-flu.Y, flu.Z, flu.X); }
+
+} // namespace

@@ -2,11 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2018 nerzhul, Loic Blot <loic.blot@unix-experience.fr>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/client/world/objects/activeobjectmgr.h"
-
-#include "library/vendors/doctest/doctest.h"
 
 #include <unordered_set>
 #include <utility>
@@ -37,24 +35,6 @@ public:
 	v3f position;
 	aabb3f selection_box;
 };
-
-class TestClientActiveObjectMgr : public TestBase
-{
-public:
-	TestClientActiveObjectMgr() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestClientActiveObjectMgr"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testGetActiveSelectableObjects();
-};
-
-static TestClientActiveObjectMgr g_test_instance;
-
-void TestClientActiveObjectMgr::runTests(IGameDef *gamedef)
-{
-	TEST(testGetActiveSelectableObjects)
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -125,23 +105,23 @@ TEST_CASE("test client active object manager")
 	caomgr.clear();
 }
 
-void TestClientActiveObjectMgr::testGetActiveSelectableObjects()
+TEST_CASE("ClientActiveObjectMgr: an object is found by a ray through its box, and missed past it")
 {
 	client::ActiveObjectMgr caomgr;
 	auto obj_u = std::make_unique<TestSelectableClientActiveObject>(
 			aabb3f{v3f{-1, -1, -1}, v3f{1, 1, 1}});
 	auto obj = obj_u.get();
-	UASSERT(caomgr.registerObject(std::move(obj_u)));
+	REQUIRE(caomgr.registerObject(std::move(obj_u)));
 
 	auto assert_obj_selected = [&] (v3f a, v3f b) {
 		auto actual = caomgr.getActiveSelectableObjects({a, b});
-		UASSERTEQ(auto, actual.size(), 1u);
-		UASSERTEQ(auto, actual.at(0).obj, obj);
+		REQUIRE(actual.size() == 1u);
+		CHECK(actual.at(0).obj == obj);
 	};
 
 	auto assert_obj_missed = [&] (v3f a, v3f b) {
 		auto actual = caomgr.getActiveSelectableObjects({a, b});
-		UASSERTEQ(auto, actual.size(), 0u);
+		CHECK(actual.size() == 0u);
 	};
 
 	float x = 12, y = 3, z = 6;

@@ -1,11 +1,15 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+
+#include "src/engine/platform/system/log.h"
 
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdarg>
+#include <cstdio>
 #include <random>
 
 using planet::Atlas;
@@ -18,41 +22,9 @@ using Kind = terragen::Atlas::Region;
 	regions keep apart; the planet fits or is refused; a node's column is
 	built from the place it is.
 */
-class TestPlanetAtlas : public TestBase {
-public:
-	TestPlanetAtlas() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestPlanetAtlas"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testFits();
-	void testRegionsApart();
-	void testNodesAndCellsPair();
-	void testPlainStepsNeverLie();
-	void testEveryCellIsStored();
-	void testPlaceIsTheCell();
-	void testStepsCross();
-	void testPolewardReachesCaps();
-	void testSeeingCarriesTheGrid();
-	void testCarryKeepsThePoint();
-	void testCarryAboveTheTop();
-	void testTurnsFollowTheGround();
-	void testViewIsTheGrid();
-	void testCutsPartitionThePlanet();
-	void testTileMovesWhole();
-	void testWindowCode();
-	void testStepsBetweenSlots();
-	void testTilesNear();
-	void testCellsAroundAsked();
-	void testRimWaitsForItsNeighbour();
-	void testOrbitKeepsWhatsUnderIt();
-	void testTilesNearFromHighUp();
-	void testTilesNearHaveTheTopLayer();
-};
-
-static TestPlanetAtlas g_test_instance;
-
 namespace {
+
+std::string says(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 // The game's default world (8192 round, 1:1), and a small planet with few,
 // wide segments and a thin sky.
@@ -98,33 +70,6 @@ void sweep(const Atlas &a, Visit visit)
 
 } // namespace
 
-void TestPlanetAtlas::runTests(IGameDef *gamedef)
-{
-	TEST(testFits);
-	TEST(testRegionsApart);
-	TEST(testNodesAndCellsPair);
-	TEST(testPlainStepsNeverLie);
-	TEST(testEveryCellIsStored);
-	TEST(testPlaceIsTheCell);
-	TEST(testStepsCross);
-	TEST(testPolewardReachesCaps);
-	TEST(testSeeingCarriesTheGrid);
-	TEST(testCarryKeepsThePoint);
-	TEST(testCarryAboveTheTop);
-	TEST(testTurnsFollowTheGround);
-	TEST(testViewIsTheGrid);
-	TEST(testCutsPartitionThePlanet);
-	TEST(testTileMovesWhole);
-	TEST(testWindowCode);
-	TEST(testStepsBetweenSlots);
-	TEST(testTilesNear);
-	TEST(testCellsAroundAsked);
-	TEST(testRimWaitsForItsNeighbour);
-	TEST(testOrbitKeepsWhatsUnderIt);
-	TEST(testTilesNearFromHighUp);
-	TEST(testTilesNearHaveTheTopLayer);
-}
-
 namespace {
 
 // Stored nodes at the edges of regions (where crossings are), across the
@@ -144,37 +89,37 @@ const int STEPS[6][2] = { { 0, -1 }, { 0, 1 }, { 1, -1 }, { 1, 1 }, { 2, -1 }, {
 
 } // namespace
 
-void TestPlanetAtlas::testFits()
+TEST_CASE("PlanetAtlas: the planet fits or is refused")
 {
 	using terragen::Atlas;
 	planet::Atlas::resident(Atlas::standard(8192 / (2 * M_PI)));
 	planet::Atlas::resident(Atlas::standard(16384 / (2 * M_PI))); // the largest world
-	EXCEPTION_CHECK(std::invalid_argument, planet::Atlas::resident(Atlas::standard(13000)));
+	CHECK_THROWS_AS(planet::Atlas::resident(Atlas::standard(13000)), std::invalid_argument);
 }
 
 // The tiles are a gap apart, inside the map.
-void TestPlanetAtlas::testRegionsApart()
+TEST_CASE("PlanetAtlas: the tiles are a gap apart")
 {
 	for (const auto &p : planets()) {
 		const Atlas a = Atlas::resident(p);
 		const auto &regions = a.tiles();
 		for (size_t i = 0; i < regions.size(); i++) {
 			const Atlas::Rect &r = regions[i].rect;
-			UASSERT(r.x >= Atlas::ORIGIN && r.z >= Atlas::ORIGIN &&
-					r.x + r.width - Atlas::ORIGIN <= Atlas::SPAN && r.z + r.depth - Atlas::ORIGIN <= Atlas::SPAN);
+			CHECK((r.x >= Atlas::ORIGIN && r.z >= Atlas::ORIGIN &&
+					r.x + r.width - Atlas::ORIGIN <= Atlas::SPAN && r.z + r.depth - Atlas::ORIGIN <= Atlas::SPAN));
 			std::vector<Atlas::Rect> others;
 			for (size_t j = i + 1; j < regions.size(); j++)
 				others.push_back(regions[j].rect);
 			for (const Atlas::Rect &s : others) {
 				const bool apartX = r.x + r.width + Atlas::GAP <= s.x || s.x + s.width + Atlas::GAP <= r.x;
 				const bool apartZ = r.z + r.depth + Atlas::GAP <= s.z || s.z + s.depth + Atlas::GAP <= r.z;
-				UASSERT(apartX || apartZ);
+				CHECK((apartX || apartZ));
 			}
 		}
 	}
 }
 
-void TestPlanetAtlas::testNodesAndCellsPair()
+TEST_CASE("PlanetAtlas: every cell has one node and every node at most one cell")
 {
 	for (const auto &p : planets()) {
 		const Atlas a = Atlas::resident(p);
@@ -185,9 +130,9 @@ void TestPlanetAtlas::testNodesAndCellsPair()
 				return;
 			counts[(int)c->region]++;
 			const Atlas::Node back = a.node(*c);
-			UASSERT(back.x == n.x && back.y == n.y && back.z == n.z);
+			CHECK((back.x == n.x && back.y == n.y && back.z == n.z));
 		});
-		UASSERT(counts[(int)Kind::Segment] > 0 && counts[(int)Kind::Cap] > 0 && counts[(int)Kind::Core] > 0);
+		CHECK((counts[(int)Kind::Segment] > 0 && counts[(int)Kind::Cap] > 0 && counts[(int)Kind::Core] > 0));
 	}
 }
 
@@ -197,7 +142,7 @@ void TestPlanetAtlas::testNodesAndCellsPair()
 	Engine code that steps without Map::next meets the seam, never a wrong
 	block.
 */
-void TestPlanetAtlas::testPlainStepsNeverLie()
+TEST_CASE("PlanetAtlas: a plain step is a true neighbour or seam, never another cell")
 {
 	static const int DIRS[6][3] = { { -1, 0, 0 }, { 1, 0, 0 }, { 0, 0, -1 }, { 0, 0, 1 }, { 0, -1, 0 }, { 0, 1, 0 } };
 	for (const auto &p : planets()) {
@@ -214,17 +159,16 @@ void TestPlanetAtlas::testPlainStepsNeverLie()
 					continue;
 				// storage axes are the grid's: x i, z j, y k (DIRS in face order)
 				const auto truth = a.body(planet::Atlas::HOME).neighbours(*c, d);
-				UTEST(std::find(truth.begin(), truth.end(), *there) != truth.end(),
-						"(%d,%d,%d) + dir %d is a cell that isn't its neighbour", n.x, n.y, n.z, d);
+				CHECK_MESSAGE(std::find(truth.begin(), truth.end(), *there) != truth.end(), says("(%d,%d,%d) + dir %d is a cell that isn't its neighbour", n.x, n.y, n.z, d));
 				crossings++;
 			}
 		});
-		UASSERT(crossings > 10000);
+		CHECK(crossings > 10000);
 	}
 }
 
 // Any cell the atlas can locate has a node.
-void TestPlanetAtlas::testEveryCellIsStored()
+TEST_CASE("PlanetAtlas: every cell is stored")
 {
 	std::mt19937_64 rng(5);
 	for (const auto &p : planets()) {
@@ -233,16 +177,16 @@ void TestPlanetAtlas::testEveryCellIsStored()
 		for (int n = 0; n < 20000; n++) {
 			const Atlas::Cell c(Atlas::HOME, a.body(planet::Atlas::HOME).locate(randomPoint(a.body(planet::Atlas::HOME), rng)));
 			const Atlas::Node node = a.node(c); // throws if not stored
-			UASSERT(a.cell(node) && *a.cell(node) == c);
+			CHECK((a.cell(node) && *a.cell(node) == c));
 			stored++;
 		}
-		UASSERT(stored > 1000);
+		CHECK(stored > 1000);
 	}
 }
 
 // A node's column is built from where it is: place() is the direction of
 // its column's cell at the surface.
-void TestPlanetAtlas::testPlaceIsTheCell()
+TEST_CASE("PlanetAtlas: a place is the cell it lies in")
 {
 	std::mt19937_64 rng(6);
 	for (const auto &p : planets()) {
@@ -252,21 +196,21 @@ void TestPlanetAtlas::testPlaceIsTheCell()
 			if (c.region == Kind::Core)
 				continue;
 			const std::optional<terragen::Place> at = a.place(a.node(c));
-			UASSERT(at.has_value());
+			CHECK(at.has_value());
 			const terragen::Atlas::Vec m = a.body(planet::Atlas::HOME).centre({ c.region, c.index, c.i, c.j, 0 });
 			const double R = std::sqrt(m.x * m.x + m.y * m.y + m.z * m.z);
 			// to a hundredth of a block (it's made to 1/1024 of one)
 			const double one = (double)terragen::PLACE_ONE, close = 0.01 / R;
-			UASSERT(std::abs(at->x / one - m.x / R) < close);
-			UASSERT(std::abs(at->y / one - m.y / R) < close);
-			UASSERT(std::abs(at->z / one - m.z / R) < close);
+			CHECK(std::abs(at->x / one - m.x / R) < close);
+			CHECK(std::abs(at->y / one - m.y / R) < close);
+			CHECK(std::abs(at->z / one - m.z / R) < close);
 		}
 	}
 }
 
 // A step across a seam lands on a true neighbour of the cell, and segments
 // meet segments unturned (their grids differ by a segment's width).
-void TestPlanetAtlas::testStepsCross()
+TEST_CASE("PlanetAtlas: steps cross seams to the true neighbour")
 {
 	for (const auto &p : planets()) {
 		const Atlas a = Atlas::resident(p);
@@ -281,28 +225,24 @@ void TestPlanetAtlas::testStepsCross()
 				const Atlas::Cell there = *a.cell(s->node);
 				const int face = 2 * (axis == 0 ? 0 : axis == 1 ? 2 : 1) + (sign > 0);
 				const auto truth = a.body(planet::Atlas::HOME).neighbours(c, face);
-				UTEST(std::find(truth.begin(), truth.end(), there) != truth.end(),
-						"step %d,%d from region %d (%lld,%lld,%lld) to region %d: not a neighbour", axis, sign,
-						(int)c.region, (long long)c.i, (long long)c.j, (long long)c.k, (int)there.region);
+				CHECK_MESSAGE(std::find(truth.begin(), truth.end(), there) != truth.end(), says("step %d,%d from region %d (%lld,%lld,%lld) to region %d: not a neighbour", axis, sign, (int)c.region, (long long)c.i, (long long)c.j, (long long)c.k, (int)there.region));
 				if (c.region == Kind::Segment && there.region == Kind::Segment)
-					UTEST(s->turn == 0, "segments turned %d", s->turn);
+					CHECK_MESSAGE(s->turn == 0, says("segments turned %d", s->turn));
 				// within its own grid, a step is only ever to the grid's neighbour that way
 				if (there.region == c.region && there.index == c.index) {
 					Atlas::Cell plain = c;
 					(axis == 0 ? plain.i : axis == 1 ? plain.k : plain.j) += sign;
-					UTEST(there == plain, "step %d,%d from region %d (%lld,%lld,%lld) to its own grid's (%lld,%lld,%lld)", axis,
-							sign, (int)c.region, (long long)c.i, (long long)c.j, (long long)c.k, (long long)there.i,
-							(long long)there.j, (long long)there.k);
+					CHECK_MESSAGE(there == plain, says("step %d,%d from region %d (%lld,%lld,%lld) to its own grid's (%lld,%lld,%lld)", axis, sign, (int)c.region, (long long)c.i, (long long)c.j, (long long)c.k, (long long)there.i, (long long)there.j, (long long)there.k));
 				}
 			}
 		}
-		UTEST(crossed > 500, "only %zu crossings", crossed);
+		CHECK_MESSAGE(crossed > 500, says("only %zu crossings", crossed));
 	}
 }
 
 // Walking north (south) along any column of a segment at the surface, the
 // step past its last cell lands in the cap.
-void TestPlanetAtlas::testPolewardReachesCaps()
+TEST_CASE("PlanetAtlas: a step poleward reaches the caps")
 {
 	for (const auto &p : planets()) {
 		const Atlas a = Atlas::resident(p);
@@ -323,8 +263,7 @@ void TestPlanetAtlas::testPolewardReachesCaps()
 					if (!last)
 						continue;
 					const std::optional<Atlas::Step> s = a.step(a.node(*last), 2, sign);
-					UTEST(s.has_value(), "segment %d column %lld: no step %s past j %lld", g.index, (long long)i,
-							sign > 0 ? "north" : "south", (long long)last->j);
+					CHECK_MESSAGE(s.has_value(), says("segment %d column %lld: no step %s past j %lld", g.index, (long long)i, sign > 0 ? "north" : "south", (long long)last->j));
 					if (!s)
 						continue;
 					// the columns that reach the cap circle (the wedge's half width
@@ -333,8 +272,7 @@ void TestPlanetAtlas::testPolewardReachesCaps()
 					if (std::abs((double)i) > reach)
 						continue;
 					const Atlas::Cell there = *a.cell(s->node);
-					UTEST(there.region == Kind::Cap && there.index == sign, "segment %d column %lld: stepped %s into region %d",
-							g.index, (long long)i, sign > 0 ? "north" : "south", (int)there.region);
+					CHECK_MESSAGE((there.region == Kind::Cap && there.index == sign), says("segment %d column %lld: stepped %s into region %d", g.index, (long long)i, sign > 0 ? "north" : "south", (int)there.region));
 				}
 		}
 	}
@@ -342,7 +280,7 @@ void TestPlanetAtlas::testPolewardReachesCaps()
 
 // Seen from a node, the grid carries on over every seam: what's a step
 // away in it is the cell that holds that point of the planet.
-void TestPlanetAtlas::testSeeingCarriesTheGrid()
+TEST_CASE("PlanetAtlas: seeing across a seam carries the grid")
 {
 	for (const auto &p : planets()) {
 		const Atlas a = Atlas::resident(p);
@@ -364,18 +302,17 @@ void TestPlanetAtlas::testSeeingCarriesTheGrid()
 						const terragen::Atlas::Vec named = *a.point(n, q.x, q.y, q.z), centre = a.body(planet::Atlas::HOME).centre(to);
 						const double off = std::sqrt(std::pow(named.x - centre.x, 2) + std::pow(named.y - centre.y, 2) +
 								std::pow(named.z - centre.z, 2));
-						UTEST(off < 0.9, "seen %.3f blocks off (region %d, kept %.3f)", off, (int)to.region,
-								a.body(planet::Atlas::HOME).retained(to));
+						CHECK_MESSAGE(off < 0.9, says("seen %.3f blocks off (region %d, kept %.3f)", off, (int)to.region, a.body(planet::Atlas::HOME).retained(to)));
 					}
 		}
-		UTEST(across > 100, "only %zu seen across", across);
+		CHECK_MESSAGE(across > 100, says("only %zu seen across", across));
 	}
 }
 
 // Carried into another grid, a position is the same place on the planet:
 // both grids put it at the same point (to a couple of centimetres: see
 // Atlas::UP), and it stays put there.
-void TestPlanetAtlas::testCarryKeepsThePoint()
+TEST_CASE("PlanetAtlas: carrying a point keeps the point")
 {
 	std::mt19937_64 rng(7);
 	std::uniform_real_distribution<double> wander(-2.4, 2.4);
@@ -393,7 +330,7 @@ void TestPlanetAtlas::testCarryKeepsThePoint()
 			const Atlas::Node m = *a.charted(Atlas::moverNode(to->x, to->y, to->z));
 			const terragen::Atlas::Vec before = *a.point(n, x, y, z), after = *a.point(m, to->x, to->y, to->z);
 			// and it stays: carried again from where it landed, it doesn't move
-			UASSERT(!a.carry(to->x, to->y, to->z, to->x, to->y, to->z).has_value());
+			CHECK(!a.carry(to->x, to->y, to->z, to->x, to->y, to->z).has_value());
 			const double gap = std::sqrt(std::pow(before.x - after.x, 2) + std::pow(before.y - after.y, 2) +
 					std::pow(before.z - after.z, 2));
 			// to within the mover's centimetre up (Atlas::UP), or where it landed
@@ -404,11 +341,10 @@ void TestPlanetAtlas::testCarryKeepsThePoint()
 			const bool merged = q[0] < into.i || q[0] >= into.i + 1 || q[1] < into.j || q[1] >= into.j + 1 ||
 					q[2] < into.k - 0.02 || q[2] >= into.k + 1.02;
 			worst = std::max(worst, gap);
-			UTEST(gap < (merged ? 0.25 : 2 * Atlas::UP), "carried %.3g blocks off (%s)", gap,
-					merged ? "merged" : "into the cell holding it");
+			CHECK_MESSAGE(gap < (merged ? 0.25 : 2 * Atlas::UP), says("carried %.3g blocks off (%s)", gap, merged ? "merged" : "into the cell holding it"));
 		}
 		rawstream << "carried " << carried << ", worst " << worst << " blocks" << std::endl;
-		UTEST(carried > 100, "only %zu carried", carried);
+		CHECK_MESSAGE(carried > 100, says("only %zu carried", carried));
 	}
 }
 
@@ -416,7 +352,7 @@ void TestPlanetAtlas::testCarryKeepsThePoint()
 // carries: charted from the top cell under it, it lands over a column of
 // the new grid and stays; the point is kept, but for the wedges between
 // leaning columns (at most 1.5% of the height above the top).
-void TestPlanetAtlas::testCarryAboveTheTop()
+TEST_CASE("PlanetAtlas: carrying above the top keeps the point")
 {
 	std::mt19937_64 rng(11);
 	std::uniform_real_distribution<double> wander(-2.4, 2.4);
@@ -436,8 +372,8 @@ void TestPlanetAtlas::testCarryAboveTheTop()
 				continue;
 			carried++;
 			const std::optional<Atlas::Node> m = a.charted(Atlas::moverNode(to->x, to->y, to->z));
-			UASSERT(m.has_value());
-			UTEST(!a.carry(to->x, to->y, to->z, to->x, to->y, to->z).has_value(), "carried again, %.0f up", to->y);
+			CHECK(m.has_value());
+			CHECK_MESSAGE(!a.carry(to->x, to->y, to->z, to->x, to->y, to->z).has_value(), says("carried again, %.0f up", to->y));
 			const terragen::Atlas::Vec before = *a.point(n, x, y, z), after = *a.point(*m, to->x, to->y, to->z);
 			const double gap = std::sqrt(std::pow(before.x - after.x, 2) + std::pow(before.y - after.y, 2) +
 					std::pow(before.z - after.z, 2));
@@ -445,17 +381,17 @@ void TestPlanetAtlas::testCarryAboveTheTop()
 			over += gap > 0.5;
 			// columns of neighbouring grids lean apart up there, leaving
 			// wedges in none: a point in one goes to the nearest column's edge
-			UTEST(gap < 0.015 * up, "carried %.3g blocks off, %.0f above the top", gap, up);
+			CHECK_MESSAGE(gap < 0.015 * up, says("carried %.3g blocks off, %.0f above the top", gap, up));
 		}
 		rawstream << "carried above the top " << carried << ", worst " << worst << " blocks, " << over << " over half a block" << std::endl;
-		UTEST(carried > 50, "only %zu carried above the top", carried);
+		CHECK_MESSAGE(carried > 50, says("only %zu carried above the top", carried));
 	}
 }
 
 // Into a cap from a segment, all round the cap's circle: a step north turns
 // by the longitude, and Atlas::turned with the turn given is the direction
 // in the cap's grid nearest the segment's north on the ground (within 45°).
-void TestPlanetAtlas::testTurnsFollowTheGround()
+TEST_CASE("PlanetAtlas: turns follow the ground")
 {
 	using V = terragen::Atlas::Vec;
 	const auto sub = [](V a, V b) { return V{ a.x - b.x, a.y - b.y, a.z - b.z }; };
@@ -473,7 +409,7 @@ void TestPlanetAtlas::testTurnsFollowTheGround()
 			std::optional<Atlas::Step> step;
 			for (int n = 0; n < 200 && !(step = a.step(from, 2, 1)); n++)
 				from.z++;
-			UASSERT(step.has_value());
+			CHECK(step.has_value());
 			const Atlas::Cell segment = *a.cell(from), cap = *a.cell(step->node);
 			if (cap.region != Kind::Cap)
 				continue; // a step over the segment's own seam first
@@ -485,19 +421,18 @@ void TestPlanetAtlas::testTurnsFollowTheGround()
 			const V way = unit({ d[0] * capEast.x + d[1] * capNorth.x, d[0] * capEast.y + d[1] * capNorth.y,
 				d[0] * capEast.z + d[1] * capNorth.z });
 			const double agree = north.x * way.x + north.y * way.y + north.z * way.z;
-			UTEST(agree > std::cos(50 * M_PI / 180), "at %d°, turn %d points %.1f° off north", deg,
-					step->turn, std::acos(std::min(1.0, agree)) * 180 / M_PI);
+			CHECK_MESSAGE(agree > std::cos(50 * M_PI / 180), says("at %d°, turn %d points %.1f° off north", deg, step->turn, std::acos(std::min(1.0, agree)) * 180 / M_PI));
 			turned += step->turn != 0;
 		}
-		UASSERT(entered > 20);
-		UASSERT(turned > 0); // the cap's grid isn't the segments' everywhere
+		CHECK(entered > 20);
+		CHECK(turned > 0); // the cap's grid isn't the segments' everywhere
 	}
 }
 
 // The view of a region from an eye: the eye's own grid nearby is itself
 // (to a hair: the chart's curvature), and a cell across any seam lands
 // where the eye's grid carried on puts it, against the face it's across.
-void TestPlanetAtlas::testViewIsTheGrid()
+TEST_CASE("PlanetAtlas: the view is the grid")
 {
 	for (const auto &p : planets()) {
 		const Atlas a = Atlas::resident(p);
@@ -508,8 +443,8 @@ void TestPlanetAtlas::testViewIsTheGrid()
 			const Atlas::Frame eye = *a.frame(n, at);
 			const Atlas::Affine self = Atlas::view(eye, eye);
 			const auto same = self(n.x + 3, n.y - 2, n.z + 1);
-			UTEST(std::abs(same[0] - (n.x + 3)) < 0.01 && std::abs(same[1] - (n.y - 2)) < 0.01 &&
-					std::abs(same[2] - (n.z + 1)) < 0.01, "own grid moved by the view (%.3f)", same[0] - (n.x + 3));
+			CHECK_MESSAGE((std::abs(same[0] - (n.x + 3)) < 0.01 && std::abs(same[1] - (n.y - 2)) < 0.01 &&
+					std::abs(same[2] - (n.z + 1)) < 0.01), says("own grid moved by the view (%.3f)", same[0] - (n.x + 3)));
 			// a step across a seam: the far cell, seen, is a step from here
 			for (const auto &[axis, sign] : STEPS) {
 				const std::optional<Atlas::Step> s = a.step(n, axis, sign);
@@ -537,12 +472,10 @@ void TestPlanetAtlas::testViewIsTheGrid()
 				const bool cut = a.body(planet::Atlas::HOME).retained(*a.cell(n)) < 1 || a.body(planet::Atlas::HOME).retained(*a.cell(s->node)) < 1;
 				const bool merged = !(a.body(planet::Atlas::HOME).owner(stepped) == *a.cell(s->node));
 				const double slack = cut || merged ? 0.6 : 0.1;
-				UTEST(off < half + slack, "a step across a seam is drawn %.3f away (cell half %.3f): region %d→%d, r %.1f, the step's point is %s the far cell",
-						off, half, (int)from.region, (int)to.region, std::sqrt(mid.x * mid.x + mid.y * mid.y + mid.z * mid.z),
-						a.body(planet::Atlas::HOME).locate(stepped) == to ? "in" : "NOT in");
+				CHECK_MESSAGE(off < half + slack, says("a step across a seam is drawn %.3f away (cell half %.3f): region %d→%d, r %.1f, the step's point is %s the far cell", off, half, (int)from.region, (int)to.region, std::sqrt(mid.x * mid.x + mid.y * mid.y + mid.z * mid.z), a.body(planet::Atlas::HOME).locate(stepped) == to ? "in" : "NOT in"));
 			}
 		}
-		UTEST(across > 200, "only %zu crossings", across);
+		CHECK_MESSAGE(across > 200, says("only %zu crossings", across));
 	}
 }
 
@@ -553,7 +486,7 @@ void TestPlanetAtlas::testViewIsTheGrid()
 	cell there counted; those within a hair of an edge (where the fitted
 	plane and the true edge can disagree by its flatness) are left out.
 */
-void TestPlanetAtlas::testCutsPartitionThePlanet()
+TEST_CASE("PlanetAtlas: the cuts partition the planet")
 {
 	constexpr double HAIR = 0.01;
 	for (const auto &p : planets()) {
@@ -600,9 +533,8 @@ void TestPlanetAtlas::testCutsPartitionThePlanet()
 		const double gap = (double)gaps / points, overlap = (double)overlaps / points;
 		infostream << "cuts: radius " << p.radius << ": " << points << " points, " << gap * 100 << "% in no cell, "
 				<< overlap * 100 << "% in two" << std::endl;
-		UTEST(points > 1000, "only %zu points by cuts", points);
-		UTEST(gap < 1e-3 && overlap < 1e-3, "radius %.0f: %.3f%% of points in no cell, %.3f%% in two", p.radius,
-				gap * 100, overlap * 100);
+		CHECK_MESSAGE(points > 1000, says("only %zu points by cuts", points));
+		CHECK_MESSAGE((gap < 1e-3 && overlap < 1e-3), says("radius %.0f: %.3f%% of points in no cell, %.3f%% in two", p.radius, gap * 100, overlap * 100));
 	}
 }
 
@@ -631,47 +563,47 @@ Atlas::Node inSlot(int slot, int32_t dx, int32_t y, int32_t dz)
 
 } // namespace
 
-void TestPlanetAtlas::testTileMovesWhole()
+TEST_CASE("PlanetAtlas: a tile moves whole")
 {
 	Atlas a(BIG);
-	UASSERT(a.tiles().empty());
+	CHECK(a.tiles().empty());
 	const Atlas::Cell somewhere(Atlas::HOME, a.body(planet::Atlas::HOME).locate(middle()));
 	const Atlas::TileId id = a.tileOf(somewhere);
 	a.put(3, id);
 	std::vector<std::pair<Atlas::Cell, Atlas::Spot>> seen;
 	for (int32_t d : { 0, 17, 1000, 4095 }) {
 		const std::optional<Atlas::Cell> c = a.cell(inSlot(3, d, -5, 4095 - d));
-		UASSERT(c);
+		CHECK(c);
 		seen.push_back({ *c, *a.spot(inSlot(3, d, -5, 4095 - d)) });
-		UASSERT(a.tileOf(*c) == id);
+		CHECK(a.tileOf(*c) == id);
 	}
 	const uint64_t was = a.generation();
 	a.put(3, std::nullopt);
-	UASSERT(!a.cell(inSlot(3, 17, -5, 4078)));
+	CHECK(!a.cell(inSlot(3, 17, -5, 4078)));
 	a.put(200, id);
-	UASSERT(a.generation() == was + 2);
-	UASSERT(*a.slotOf(id) == 200);
+	CHECK(a.generation() == was + 2);
+	CHECK(*a.slotOf(id) == 200);
 	size_t n = 0;
 	for (int32_t d : { 0, 17, 1000, 4095 }) {
 		const std::optional<Atlas::Cell> c = a.cell(inSlot(200, d, -5, 4095 - d));
-		UASSERT(c && *c == seen[n].first);
+		CHECK((c && *c == seen[n].first));
 		const Atlas::Spot s = *a.spot(inSlot(200, d, -5, 4095 - d));
-		UASSERT(s.x == seen[n].second.x && s.y == seen[n].second.y && s.z == seen[n].second.z);
-		UASSERT(a.node(*c).x == inSlot(200, d, -5, 4095 - d).x);
+		CHECK((s.x == seen[n].second.x && s.y == seen[n].second.y && s.z == seen[n].second.z));
+		CHECK(a.node(*c).x == inSlot(200, d, -5, 4095 - d).x);
 		n++;
 	}
 	// a cell's spot is its grid's place, whatever holds it
-	UASSERT(a.spotOf(seen[0].first).x == seen[0].second.x);
+	CHECK(a.spotOf(seen[0].first).x == seen[0].second.x);
 	// one tile, one slot
-	EXCEPTION_CHECK(std::invalid_argument, a.put(4, id));
+	CHECK_THROWS_AS(a.put(4, id), std::invalid_argument);
 	// a tile off its grid isn't one
-	EXCEPTION_CHECK(std::invalid_argument, a.put(4, Atlas::TileId{ 0, 0, 1000000, 0 }));
+	CHECK_THROWS_AS(a.put(4, Atlas::TileId{ 0, 0, 1000000, 0 }), std::invalid_argument);
 	// a cell whose tile is out of the window has no node
 	a.put(200, std::nullopt);
-	EXCEPTION_CHECK(std::invalid_argument, a.node(seen[0].first));
+	CHECK_THROWS_AS(a.node(seen[0].first), std::invalid_argument);
 }
 
-void TestPlanetAtlas::testWindowCode()
+TEST_CASE("PlanetAtlas: the window has a code")
 {
 	Atlas a(BIG);
 	a.put(0, Atlas::TileId{ 0, 0, 0, 0 });
@@ -680,15 +612,15 @@ void TestPlanetAtlas::testWindowCode()
 	Atlas b(BIG);
 	b.put(9, Atlas::TileId{ 0, 1, 0, 0 });
 	b.setWindow(a.windowCode());
-	UASSERT(b.window() == a.window());
-	UASSERT(b.windowCode() == a.windowCode());
-	EXCEPTION_CHECK(std::invalid_argument, b.setWindow("tiles-v2 3:x"));
-	EXCEPTION_CHECK(std::invalid_argument, b.setWindow("tiles-v0"));
+	CHECK(b.window() == a.window());
+	CHECK(b.windowCode() == a.windowCode());
+	CHECK_THROWS_AS(b.setWindow("tiles-v2 3:x"), std::invalid_argument);
+	CHECK_THROWS_AS(b.setWindow("tiles-v0"), std::invalid_argument);
 }
 
 // Two neighbouring tiles of a grid in slots far apart: a step off one's
 // edge lands on the other's next cell.
-void TestPlanetAtlas::testStepsBetweenSlots()
+TEST_CASE("PlanetAtlas: steps between slots")
 {
 	Atlas a(BIG);
 	const Atlas::Cell c(Atlas::HOME, a.body(planet::Atlas::HOME).locate(middle()));
@@ -700,17 +632,17 @@ void TestPlanetAtlas::testStepsBetweenSlots()
 	const Atlas::Cell last(c.body, { c.region, c.index, (int64_t)t.ti * Atlas::TILE + Atlas::TILE - 1, c.j, -2 });
 	const Atlas::Node from = a.node(last);
 	const std::optional<Atlas::Step> s = a.step(from, 0, 1);
-	UASSERT(s);
-	UASSERT(s->turn == 0);
+	CHECK(s);
+	CHECK(s->turn == 0);
 	const Atlas::Cell next = *a.cell(s->node);
-	UASSERT(next == Atlas::Cell(c.body, { c.region, c.index, last.i + 1, last.j, last.k }));
-	UASSERT(*Atlas::slotAt(s->node) == 140);
+	CHECK(next == Atlas::Cell(c.body, { c.region, c.index, last.i + 1, last.j, last.k }));
+	CHECK(*Atlas::slotAt(s->node) == 140);
 	// and back
 	const std::optional<Atlas::Step> back = a.step(s->node, 0, -1);
-	UASSERT(back && back->node.x == from.x && back->node.z == from.z);
+	CHECK((back && back->node.x == from.x && back->node.z == from.z));
 }
 
-void TestPlanetAtlas::testTilesNear()
+TEST_CASE("PlanetAtlas: tiles near a place")
 {
 	const Atlas a(BIG);
 	const Atlas::Cell c(Atlas::HOME, a.body(planet::Atlas::HOME).locate(middle()));
@@ -718,14 +650,14 @@ void TestPlanetAtlas::testTilesNear()
 	// at a corner of its tile, a ball reaches the three round it too
 	const Atlas::Cell corner(c.body, { c.region, c.index, (int64_t)t.ti * Atlas::TILE, (int64_t)t.tj * Atlas::TILE, 0 });
 	const std::vector<Atlas::TileId> near = a.tilesNear(Atlas::HOME, a.body(planet::Atlas::HOME).centre(corner), 600);
-	UASSERT(std::find(near.begin(), near.end(), t) != near.end());
+	CHECK(std::find(near.begin(), near.end(), t) != near.end());
 	for (const Atlas::TileId &o : { Atlas::TileId{ t.body, t.region, t.ti - 1, t.tj }, Atlas::TileId{ t.body, t.region, t.ti, t.tj - 1 },
 				Atlas::TileId{ t.body, t.region, t.ti - 1, t.tj - 1 } })
-		UASSERT(std::find(near.begin(), near.end(), o) != near.end());
-	UASSERT(near.size() == 4);
+		CHECK(std::find(near.begin(), near.end(), o) != near.end());
+	CHECK(near.size() == 4);
 	// a cap's edge reaches its segments
 	const Atlas::Cell pole(Atlas::HOME, a.body(planet::Atlas::HOME).locate({ 0, BIG.radius - 1, 0 }));
-	UASSERT(pole.region == terragen::Atlas::Region::Cap);
+	CHECK(pole.region == terragen::Atlas::Region::Cap);
 }
 
 /*
@@ -733,7 +665,7 @@ void TestPlanetAtlas::testTilesNear()
 	(cellsAround): exactly what asking each node finds, at seams (a tile's
 	edges, where a cap's circle cuts a band) and inside alike.
 */
-void TestPlanetAtlas::testCellsAroundAsked()
+TEST_CASE("PlanetAtlas: the cells around a block are the ones asked")
 {
 	constexpr int32_t B = Atlas::BLOCK, W = B + 2;
 	for (const terragen::Atlas::Params &p : planets()) {
@@ -755,12 +687,12 @@ void TestPlanetAtlas::testCellsAroundAsked()
 									const Atlas::Node n{ bx * B - 1 + x, by * B - 1 + y, bz * B - 1 + z };
 									wrong += found[((size_t)z * W + y) * W + x] != a.cell(n).has_value();
 								}
-						UTEST(wrong == 0, "block (%d, %d, %d): %d nodes found wrong", bx, by, bz, wrong);
+						CHECK_MESSAGE(wrong == 0, says("block (%d, %d, %d): %d nodes found wrong", bx, by, bz, wrong));
 						blocks++;
 						seams += !a.interior(b);
 					}
 		}
-		UASSERT(seams > blocks / 4); // most of them over a seam: where it's worth asking
+		CHECK(seams > blocks / 4); // most of them over a seam: where it's worth asking
 	}
 }
 
@@ -769,7 +701,7 @@ void TestPlanetAtlas::testCellsAroundAsked()
 	nothing across there for now (the mesh preparer ended the game on it,
 	2026-12-02), and once the neighbour's in, the rim reaches into it.
 */
-void TestPlanetAtlas::testRimWaitsForItsNeighbour()
+TEST_CASE("PlanetAtlas: a tile's rim waits for its neighbour")
 {
 	Atlas a(BIG);
 	const Atlas::Cell c(Atlas::HOME, a.body(planet::Atlas::HOME).locate(middle()));
@@ -788,9 +720,9 @@ void TestPlanetAtlas::testRimWaitsForItsNeighbour()
 	a.prepare(block); // threw: "cell's tile isn't in the window"
 	for (const Atlas::RimNode &r : a.rim(block))
 		for (const Atlas::Node &across : r.across)
-			UASSERT(a.cell(across));
+			CHECK(a.cell(across));
 	a.put(140, east);
-	UASSERT(inSlot(140) > 0);
+	CHECK(inSlot(140) > 0);
 }
 
 /*
@@ -799,7 +731,7 @@ void TestPlanetAtlas::testRimWaitsForItsNeighbour()
 	column's top cell (an orbit met tiles never paged in, 2026-12-02; whether
 	that was why isn't shown yet: the warning now says which tile it wanted).
 */
-void TestPlanetAtlas::testOrbitKeepsWhatsUnderIt()
+TEST_CASE("PlanetAtlas: an orbit keeps what's under it")
 {
 	constexpr double HIGH = 60000;
 	// (inside the segment: at its edge, the tile's edge column is cut)
@@ -819,7 +751,7 @@ void TestPlanetAtlas::testOrbitKeepsWhatsUnderIt()
 			if (!a.slotOf(t))
 				a.put(slot++, t);
 		const std::optional<Atlas::Carried> carried = a.carry(x, y, z, x + 1, y, z);
-		UTEST(carried.has_value(), "%.1f°: the step east off its tile, high up, went nowhere", deg);
+		CHECK_MESSAGE(carried.has_value(), says("%.1f°: the step east off its tile, high up, went nowhere", deg));
 	}
 }
 
@@ -827,7 +759,7 @@ void TestPlanetAtlas::testOrbitKeepsWhatsUnderIt()
 // the radius is along the ground. (Its square was laid at the point's height and then
 // brought down: 7000 blocks over a small body, 1024 round it was a sliver of ground, and
 // an orbit met the next tile never kept, 2026-12-02.)
-void TestPlanetAtlas::testTilesNearFromHighUp()
+TEST_CASE("PlanetAtlas: tiles near, from high up")
 {
 	const terragen::Atlas::Params small = terragen::Atlas::standard(8192 / (2 * M_PI));
 	const Atlas a(small);
@@ -840,10 +772,10 @@ void TestPlanetAtlas::testTilesNearFromHighUp()
 		return t;
 	};
 	const auto near = sorted(a.tilesNear(Atlas::HOME, ground, 1024));
-	UASSERT(near.size() > 1);
+	CHECK(near.size() > 1);
 	for (double up : { 2874.0, 7193.0 }) {
 		const double k = (r + up) / r;
-		UASSERT(sorted(a.tilesNear(Atlas::HOME, { ground.x * k, ground.y * k, ground.z * k }, 1024)) == near);
+		CHECK(sorted(a.tilesNear(Atlas::HOME, { ground.x * k, ground.y * k, ground.z * k }, 1024)) == near);
 	}
 }
 
@@ -851,7 +783,7 @@ void TestPlanetAtlas::testTilesNearFromHighUp()
 // borders there aren't the ground's (their grids are rounded): the tiles near a point
 // are the tiles under it at the top as well as on the ground. (Over a seam, an orbit
 // asked for a region's tile the ground's never named, and stopped there: 2026-12-02.)
-void TestPlanetAtlas::testTilesNearHaveTheTopLayer()
+TEST_CASE("PlanetAtlas: tiles near have the top layer")
 {
 	// a small world's planet, and one the size of the body the orbit met it over
 	for (const double radius : { 8192 / (2 * M_PI), 45000.0 }) {
@@ -874,7 +806,20 @@ void TestPlanetAtlas::testTilesNearHaveTheTopLayer()
 			const auto near = a.tilesNear(Atlas::HOME, { d.x * high, d.y * high, d.z * high }, 1024);
 			missing += std::find(near.begin(), near.end(), under) == near.end();
 		}
-		UTEST(missing == 0, "radius %.0f: %d of %d points high up: the tile under them at the top isn't near them",
-				radius, missing, tried);
+		CHECK_MESSAGE(missing == 0, says("radius %.0f: %d of %d points high up: the tile under them at the top isn't near them", radius, missing, tried));
 	}
 }
+
+namespace {
+
+std::string says(const char *fmt, ...)
+{
+	char buf[1024];
+	va_list args;
+	va_start(args, fmt);
+	vsnprintf(buf, sizeof(buf), fmt, args);
+	va_end(args);
+	return buf;
+}
+
+} // namespace

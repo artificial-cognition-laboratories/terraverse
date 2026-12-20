@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "library/universe/entities/movement/movement.h"
 #include "library/universe/physics/physics.h"
@@ -13,101 +13,6 @@
 
 using namespace physics;
 using namespace movement;
-
-class TestPhysics : public TestBase {
-public:
-	TestPhysics() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestPhysics"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testRollsOverSeams();
-	void testRollsUpSixteenths();
-	void testBlockComesToRest();
-	void testFreezesAndWakes();
-	void testCartRollsDownhill();
-	void testWheelsRollFurtherThanASledgeSlides();
-	void testHingeKeepsItsAxle();
-	void testHingeStops();
-	void testStableAndTopHeavy();
-	void testHeldGoesWhereItsTold();
-	void testPlayerPushes();
-	void testSameEveryTime();
-	void testPushedWhenFrozen();
-	void testWalkHasInertia();
-	void testAirGivesATopSpeed();
-	void testJumpIsAHeight();
-	void testStepsAndRides();
-	void testSixteenthsStayGrounded();
-	void testCarriedFollowsOrDrags();
-	void testRollsDownASlicedSlope();
-	void testCornerPushTurns();
-	void testTippedWheelsHoldUp();
-	void testPutDownInTheGround();
-	void testWalkingIntoACartDoesntThrowIt();
-	void testGrabbedLiftsTipsOrHolds();
-	void testCorrectedTowardAnother();
-	void testCartOnACart();
-	void testDriven();
-	void testWheelsStayOnTheirAxles();
-	void testAeroReadsShapes();
-	void testGlides();
-	void testTreadGrips();
-	void testQuick();
-	void testUpright();
-	void testSprings();
-	void testHubsRide();
-	void testClientsGrabbedCartStaysUp();
-	void testCartDraggedKeepsItsWheelsUp();
-	void testWheelTurnedByItsRim();
-	void testGrabbedKeepsItsGround();
-};
-
-static TestPhysics g_test_instance;
-
-void TestPhysics::runTests(IGameDef *gamedef)
-{
-	TEST(testRollsOverSeams);
-	TEST(testRollsUpSixteenths);
-	TEST(testBlockComesToRest);
-	TEST(testFreezesAndWakes);
-	TEST(testCartRollsDownhill);
-	TEST(testWheelsRollFurtherThanASledgeSlides);
-	TEST(testHingeKeepsItsAxle);
-	TEST(testHingeStops);
-	TEST(testStableAndTopHeavy);
-	TEST(testHeldGoesWhereItsTold);
-	TEST(testPlayerPushes);
-	TEST(testSameEveryTime);
-	TEST(testPushedWhenFrozen);
-	TEST(testWalkHasInertia);
-	TEST(testAirGivesATopSpeed);
-	TEST(testJumpIsAHeight);
-	TEST(testStepsAndRides);
-	TEST(testSixteenthsStayGrounded);
-	TEST(testCarriedFollowsOrDrags);
-	TEST(testRollsDownASlicedSlope);
-	TEST(testCornerPushTurns);
-	TEST(testTippedWheelsHoldUp);
-	TEST(testPutDownInTheGround);
-	TEST(testWalkingIntoACartDoesntThrowIt);
-	TEST(testGrabbedLiftsTipsOrHolds);
-	TEST(testCorrectedTowardAnother);
-	TEST(testCartOnACart);
-	TEST(testDriven);
-	TEST(testWheelsStayOnTheirAxles);
-	TEST(testAeroReadsShapes);
-	TEST(testGlides);
-	TEST(testTreadGrips);
-	TEST(testQuick);
-	TEST(testUpright);
-	TEST(testSprings);
-	TEST(testHubsRide);
-	TEST(testGrabbedKeepsItsGround);
-	TEST(testWheelTurnedByItsRim);
-	TEST(testCartDraggedKeepsItsWheelsUp);
-	TEST(testClientsGrabbedCartStaysUp);
-}
 
 namespace {
 
@@ -249,7 +154,7 @@ void run(World &w, double seconds)
 // A cart rolling free across the seams between ground's blocks, quick as a light aircraft takes
 // off (sprint 143), keeps its pace: no seam catches it. (Its wheels spinning up from a launch
 // skid a while first.)
-void TestPhysics::testRollsOverSeams()
+TEST_CASE("Physics: rolls over seams")
 {
 	World w(flat());
 	const World::Id id = w.add(cart(), Pose{ v3d(4, 0.6, 20), {} }, v3f(30, 0, 0));
@@ -260,13 +165,13 @@ void TestPhysics::testRollsOverSeams()
 		worst = std::max(worst, before - w.velocity(id).X);
 		before = w.velocity(id).X;
 	}
-	UTEST(worst < 0.1f, "lost %f m/s in a step", worst);
+	CHECK_MESSAGE(worst < 0.1f, "lost " << worst << " m/s in a step");
 }
 
 // Up ground cut at sixteenths, as smoothly as up a ramp (sprint 144: each sixteenth's step was a
 // kerb to a wheel, and a buggy or a plane taking off was thrown at speed): a gentle slope fast,
 // a hill at 30° slower. The worst jolt in a step, up or down, is no worse than a ramp's.
-void TestPhysics::testRollsUpSixteenths()
+TEST_CASE("Physics: rolls up sixteenths")
 {
 	struct Case { const char *name; float slope, speed; int ground; }; // 0 a ramp (flat, gravity tilted), 1 natural, 2 built
 	std::string failed;
@@ -292,24 +197,24 @@ void TestPhysics::testRollsUpSixteenths()
 		if (k.ground != 0 && !(w.pose(id).position.Y > 0.5))
 			failed += std::string(k.name) + ": it never climbed; ";
 	}
-	UTEST(failed.empty(), "%s", failed.c_str());
+	CHECK_MESSAGE(failed.empty(), failed.c_str());
 }
 
-void TestPhysics::testBlockComesToRest()
+TEST_CASE("Physics: block comes to rest")
 {
 	World w(flat());
 	Assembly a;
 	a.bodies.push_back(block(v3f(0), v3f(1), STONE));
 	World::Id id = w.add(a, Pose{ v3d(3, 3, 3), {} });
-	UASSERTEQ(float, w.mass(id), STONE);
+	CHECK((float)(w.mass(id)) == (float)(STONE));
 	run(w, 4);
 	const Pose p = w.pose(id);
-	UASSERT(std::fabs(p.position.Y - 0) < 0.03); // resting on the floor's top
-	UASSERT(std::fabs(p.position.X - 3) < 0.01 && std::fabs(p.position.Z - 3) < 0.01);
-	UASSERT(w.asleep(id));
+	CHECK(std::fabs(p.position.Y - 0) < 0.03); // resting on the floor's top
+	CHECK((std::fabs(p.position.X - 3) < 0.01 && std::fabs(p.position.Z - 3) < 0.01));
+	CHECK(w.asleep(id));
 }
 
-void TestPhysics::testFreezesAndWakes()
+TEST_CASE("Physics: freezes and wakes")
 {
 	World w(flat());
 	Assembly a;
@@ -317,22 +222,22 @@ void TestPhysics::testFreezesAndWakes()
 	World::Id id = w.add(a, Pose{ v3d(0, 2, 0), {} });
 	run(w, 6);
 	// at rest and no one near: frozen, and the ground round it let go
-	UASSERT(w.tier(id) == Tier::Frozen);
-	UASSERTEQ(size_t, w.groundBlocks(), 0);
+	CHECK(w.tier(id) == Tier::Frozen);
+	CHECK((size_t)(w.groundBlocks()) == (size_t)(0));
 	const Pose rest = w.pose(id);
 	// a player comes near: it's Live again, where it was
 	w.players({ Capsule{ v3d(2, -0.5, 0), 0.3f, 1.8f } });
 	run(w, 0.1);
-	UASSERT(w.tier(id) == Tier::Live);
-	UASSERT(w.pose(id).position.getDistanceFrom(rest.position) < 0.01);
-	UASSERT(w.groundBlocks() > 0);
+	CHECK(w.tier(id) == Tier::Live);
+	CHECK(w.pose(id).position.getDistanceFrom(rest.position) < 0.01);
+	CHECK(w.groundBlocks() > 0);
 	// they go: it freezes again
 	w.players({});
 	run(w, 2);
-	UASSERT(w.tier(id) == Tier::Frozen);
+	CHECK(w.tier(id) == Tier::Frozen);
 }
 
-void TestPhysics::testCartRollsDownhill()
+TEST_CASE("Physics: cart rolls downhill")
 {
 	// a 10° slope: gravity turned 10° about z, downhill is +x
 	const float a = 10 * core::DEGTORAD;
@@ -355,38 +260,38 @@ void TestPhysics::testCartRollsDownhill()
 			last[i] = angle(rel[i]);
 		}
 	}
-	UASSERT(w.velocity(id).X > 1.5f);
+	CHECK(w.velocity(id).X > 1.5f);
 	const double went = w.pose(id).position.X - from;
-	UASSERT(went > 2);
+	CHECK(went > 2);
 	// rolled, not slid: turned (clockwise from +z) as far as it went, at its radius
 	for (float a : turn)
-		UASSERT(std::fabs(-a * 0.4f - went) < went * 0.1);
+		CHECK(std::fabs(-a * 0.4f - went) < went * 0.1);
 	// each wheel's middle is on its axle, give or take its suspension's
 	// travel, turned only about the axle
 	const Assembly c = cart();
 	const std::vector<Relative> rel = w.relatives(id);
 	for (size_t i = 0; i < rel.size(); i++) {
 		const v3f centre = c.bodies[i + 1].round->centre;
-		UASSERT((rel[i].offset + turned(rel[i].rotation, centre) - centre).getLength() < 0.1f);
-		UASSERT(std::fabs(rel[i].rotation.x) < 0.01f && std::fabs(rel[i].rotation.y) < 0.01f);
+		CHECK((rel[i].offset + turned(rel[i].rotation, centre) - centre).getLength() < 0.1f);
+		CHECK((std::fabs(rel[i].rotation.x) < 0.01f && std::fabs(rel[i].rotation.y) < 0.01f));
 	}
 }
 
-void TestPhysics::testWheelsRollFurtherThanASledgeSlides()
+TEST_CASE("Physics: wheels roll further than a sledge slides")
 {
 	auto travel = [](const Assembly &a) {
 		World w(flat());
 		World::Id id = w.add(a, Pose{ v3d(0, 0.5, 0), {} }, v3f(3, 0, 0));
 		run(w, 25);
-		UASSERT(w.velocity(id).getLength() < 0.05f); // stopped
+		CHECK(w.velocity(id).getLength() < 0.05f); // stopped
 		return w.pose(id).position.X;
 	};
 	const double rolled = travel(cart()), slid = travel(sledge());
-	UASSERT(rolled > 3);
-	UASSERT(rolled > slid * 2);
+	CHECK(rolled > 3);
+	CHECK(rolled > slid * 2);
 }
 
-void TestPhysics::testHingeKeepsItsAxle()
+TEST_CASE("Physics: hinge keeps its axle")
 {
 	const float a = 10 * core::DEGTORAD;
 	World w(flat(v3f(G * std::sin(a), -G * std::cos(a), 0)));
@@ -394,20 +299,20 @@ void TestPhysics::testHingeKeepsItsAxle()
 	run(w, 3);
 	const Assembly c = cart(true);
 	const std::vector<Relative> rel = w.relatives(id);
-	UASSERTEQ(size_t, rel.size(), 4);
+	CHECK((size_t)(rel.size()) == (size_t)(4));
 	for (size_t i = 0; i < rel.size(); i++) {
 		// where it's turned to, the wheel's middle is still its axle's
 		const v3f centre = c.bodies[i + 1].round->centre;
-		UASSERT((rel[i].offset + turned(rel[i].rotation, centre) - centre).getLength() < 0.02f);
+		CHECK((rel[i].offset + turned(rel[i].rotation, centre) - centre).getLength() < 0.02f);
 		// and it's turned only about the axle
-		UASSERT(std::fabs(rel[i].rotation.x) < 0.01f && std::fabs(rel[i].rotation.y) < 0.01f);
+		CHECK((std::fabs(rel[i].rotation.x) < 0.01f && std::fabs(rel[i].rotation.y) < 0.01f));
 	}
 }
 
 // Sprint 63: a hinge turns between its stops. The cart's round parts on hinges
 // that stop at 20° either way, down the same slope: they turn to a stop
 // (and slide) where the free ones roll on.
-void TestPhysics::testHingeStops()
+TEST_CASE("Physics: hinge stops")
 {
 	const float a = 10 * core::DEGTORAD, limit = 20 * core::DEGTORAD;
 	World w(flat(v3f(G * std::sin(a), -G * std::cos(a), 0)));
@@ -419,10 +324,10 @@ void TestPhysics::testHingeStops()
 	float most = 0;
 	for (const Relative &r : w.relatives(id))
 		most = std::max(most, 2 * std::acos(std::min(1.f, std::fabs(r.rotation.w))));
-	UTEST(most > limit * 0.5f && most < limit + 2 * core::DEGTORAD, "turned %f°", most * core::RADTODEG);
+	CHECK_MESSAGE((most > limit * 0.5f && most < limit + 2 * core::DEGTORAD), "turned " << most * core::RADTODEG << "°");
 }
 
-void TestPhysics::testStableAndTopHeavy()
+TEST_CASE("Physics: stable and top heavy")
 {
 	auto upright = [](float base_density, float top_density) {
 		World w(flat());
@@ -435,11 +340,11 @@ void TestPhysics::testStableAndTopHeavy()
 		run(w, 6);
 		return turned(w.pose(id).rotation, v3f(0, 1, 0)).Y;
 	};
-	UASSERT(upright(STONE, WOOD / 10) > 0.98f); // stone at the bottom: it rights itself
-	UASSERT(upright(WOOD / 10, STONE) < 0.5f);  // stone at the top: over it goes
+	CHECK(upright(STONE, WOOD / 10) > 0.98f); // stone at the bottom: it rights itself
+	CHECK(upright(WOOD / 10, STONE) < 0.5f);  // stone at the top: over it goes
 }
 
-void TestPhysics::testHeldGoesWhereItsTold()
+TEST_CASE("Physics: held goes where its told")
 {
 	World w(flat());
 	Assembly a;
@@ -447,21 +352,21 @@ void TestPhysics::testHeldGoesWhereItsTold()
 	World::Id id = w.add(a, Pose{ v3d(0, 3, 0), {} });
 	w.hold(id, true);
 	w.carry(id, std::nullopt); // the workshop's grip: held, and not carried
-	UASSERT(w.held(id));
+	CHECK(w.held(id));
 	w.moveTo(id, Pose{ v3d(2, 4, 1), about(v3f(0, 1, 0), 0.5f) });
 	run(w, 0.5);
-	UASSERT(w.pose(id).position.getDistanceFrom(v3d(2, 4, 1)) < 0.001);
-	UASSERT(std::fabs(w.pose(id).rotation.y - about(v3f(0, 1, 0), 0.5f).y) < 0.001f);
+	CHECK(w.pose(id).position.getDistanceFrom(v3d(2, 4, 1)) < 0.001);
+	CHECK(std::fabs(w.pose(id).rotation.y - about(v3f(0, 1, 0), 0.5f).y) < 0.001f);
 	// let go, it falls from there
 	w.hold(id, false);
 	run(w, 3);
-	UASSERT(std::fabs(w.pose(id).position.Y) < 0.05);
-	UASSERT(std::fabs(w.pose(id).position.X - 2) < 0.05);
+	CHECK(std::fabs(w.pose(id).position.Y) < 0.05);
+	CHECK(std::fabs(w.pose(id).position.X - 2) < 0.05);
 }
 
 // A person (75 kg, pushing with 600 N) walks into a cart: it rolls, and
 // slows them; into a 5 t block: it doesn't budge.
-void TestPhysics::testPlayerPushes()
+TEST_CASE("Physics: player pushes")
 {
 	const CharacterSpec person{ 0.3f, 1.8f, 75, 600, 50 };
 	{
@@ -475,8 +380,8 @@ void TestPhysics::testPlayerPushes()
 			w.want(me, v3f(3, c.velocity.Y - G * (float)STEP, 0));
 			w.step(STEP);
 		}
-		UASSERT(w.pose(id).position.X > was + 1);
-		UASSERT(w.character(me).foot.X < -2 + 3 * 3 - 1); // held up by it
+		CHECK(w.pose(id).position.X > was + 1);
+		CHECK(w.character(me).foot.X < -2 + 3 * 3 - 1); // held up by it
 	}
 	{
 		World w(flat());
@@ -490,8 +395,8 @@ void TestPhysics::testPlayerPushes()
 			w.want(me, v3f(3, c.velocity.Y - G * (float)STEP, 0));
 			w.step(STEP);
 		}
-		UASSERT(std::fabs(w.pose(id).position.X) < 0.05);
-		UASSERT(w.character(me).foot.X < -1.25); // against its side
+		CHECK(std::fabs(w.pose(id).position.X) < 0.05);
+		CHECK(w.character(me).foot.X < -1.25); // against its side
 	}
 	{
 		// held (a client's mirror of the server's): it doesn't give, and
@@ -509,16 +414,16 @@ void TestPhysics::testPlayerPushes()
 			w.want(me, v3f(3, c.velocity.Y - G * (float)STEP, 0));
 			w.step(STEP);
 			for (const auto &[on, impulse] : w.pushes(me)) {
-				UASSERT(on == id);
+				CHECK(on == id);
 				pushed += impulse;
 				pressing += STEP;
 			}
 		}
-		UASSERT(std::fabs(w.pose(id).position.X) < 0.001);
-		UASSERT(pressing > 1);
-		UTEST(pushed.X > 0.8f * 600 * pressing && pushed.X < 1.01f * 600 * pressing, "pushed %f over %f s", pushed.X, pressing);
-		UASSERT(std::fabs(pushed.Z) < 0.1f * pushed.X);
-		UASSERT(w.pushes(me).empty()); // taken
+		CHECK(std::fabs(w.pose(id).position.X) < 0.001);
+		CHECK(pressing > 1);
+		CHECK_MESSAGE((pushed.X > 0.8f * 600 * pressing && pushed.X < 1.01f * 600 * pressing), "pushed " << pushed.X << " over " << pressing << " s");
+		CHECK(std::fabs(pushed.Z) < 0.1f * pushed.X);
+		CHECK(w.pushes(me).empty()); // taken
 	}
 	{
 		// stood on (sprint 67): its weight's the server's to give, not a push
@@ -536,12 +441,12 @@ void TestPhysics::testPlayerPushes()
 			for (const auto &[on, impulse] : w.pushes(me))
 				pushed += impulse;
 		}
-		UASSERT(w.character(me).foot.Y > 0.4); // on it
-		UTEST(pushed.getLength() < 1, "pushed %f down", pushed.Y);
+		CHECK(w.character(me).foot.Y > 0.4); // on it
+		CHECK_MESSAGE(pushed.getLength() < 1, "pushed " << pushed.Y << " down");
 	}
 }
 
-void TestPhysics::testSameEveryTime()
+TEST_CASE("Physics: same every time")
 {
 	auto once = [] {
 		const float a = 10 * core::DEGTORAD;
@@ -551,11 +456,11 @@ void TestPhysics::testSameEveryTime()
 		run(w, 4);
 		return std::make_pair(w.pose(id), w.pose(other));
 	};
-	UASSERT(once() == once()); // bit for bit
+	CHECK(once() == once()); // bit for bit
 }
 
 // At rest and frozen, a push wakes it and it slides.
-void TestPhysics::testPushedWhenFrozen()
+TEST_CASE("Physics: pushed when frozen")
 {
 	World w(flat());
 	// two blocks side by side, as a machine of two is
@@ -564,11 +469,11 @@ void TestPhysics::testPushedWhenFrozen()
 	a.bodies[0].boxes.push_back(Box{ aabb3f(0.5f, -0.5f, -0.5f, 1.5f, 0.5f, 0.5f), STONE, 0.6f });
 	World::Id id = w.add(a, Pose{ v3d(8, 6, 8), {} });
 	run(w, 6);
-	UASSERT(w.tier(id) == Tier::Frozen);
+	CHECK(w.tier(id) == Tier::Frozen);
 	w.impulse(id, v3f(STONE * 2 * 2, 0, 0)); // 2 nodes/s
 	run(w, 2);
 	// sliding against friction 0.6 from 2 nodes/s: 2² / (2 · 0.6 · g) ≈ 0.34
-	UASSERT(w.pose(id).position.X > 8.25);
+	CHECK(w.pose(id).position.X > 8.25);
 }
 
 namespace {
@@ -583,36 +488,36 @@ v3f walked(const Gait &g, const Intent &i, v3f v, double seconds, bool ground = 
 
 } // namespace
 
-void TestPhysics::testWalkHasInertia()
+TEST_CASE("Physics: walk has inertia")
 {
 	const Gait g;
 	const Intent ahead{ 1, 0, 0, false }; // yaw 0: forward is +z
 	// up to walking speed in about a quarter of a second, not at once
-	UASSERT(walked(g, ahead, v3f(0), STEP).Z < 1);
-	UASSERT(walked(g, ahead, v3f(0), 0.15).Z < g.walk * 0.8f);
-	UASSERT(std::fabs(walked(g, ahead, v3f(0), 0.3).Z - g.walk) < 1e-3f);
+	CHECK(walked(g, ahead, v3f(0), STEP).Z < 1);
+	CHECK(walked(g, ahead, v3f(0), 0.15).Z < g.walk * 0.8f);
+	CHECK(std::fabs(walked(g, ahead, v3f(0), 0.3).Z - g.walk) < 1e-3f);
 	// running: past walking speed slowly
 	movement::Gait run = g;
 	run.run = 1.6f;
 	const v3f walking = walked(g, ahead, v3f(0), 0.3);
-	UASSERT(walked(run, ahead, walking, 0.2).Z < g.walk + g.push_on * 0.2f + 0.05f); // (no quicker than push_on)
-	UASSERT(std::fabs(walked(run, ahead, walking, 0.6).Z - g.walk * 1.6f) < 1e-3f);
+	CHECK(walked(run, ahead, walking, 0.2).Z < g.walk + g.push_on * 0.2f + 0.05f); // (no quicker than push_on)
+	CHECK(std::fabs(walked(run, ahead, walking, 0.6).Z - g.walk * 1.6f) < 1e-3f);
 	// let go: stops sooner than it started
-	UASSERT(walked(g, movement::Intent{}, v3f(0, 0, g.walk), 0.15).getLength() < 1e-3f);
+	CHECK(walked(g, movement::Intent{}, v3f(0, 0, g.walk), 0.15).getLength() < 1e-3f);
 	// turned right at a run: a curve, still going forward a while
 	const v3f turning = walked(run, movement::Intent{ 0, 1, 0, false }, v3f(0, 0, g.walk * 1.6f), 0.1);
-	UASSERT(turning.Z > g.walk * 1.6f * 0.57f && turning.X > 0.5f);
+	CHECK((turning.Z > g.walk * 1.6f * 0.57f && turning.X > 0.5f));
 	// yaw: 90° faces −x
-	UASSERT(walked(g, movement::Intent{ 1, 0, core::PI / 2, false }, v3f(0), 0.5).X < -g.walk + 1e-3f);
+	CHECK(walked(g, movement::Intent{ 1, 0, core::PI / 2, false }, v3f(0), 0.5).X < -g.walk + 1e-3f);
 	// in the air, it barely steers; it falls
 	const v3f air = walked(g, ahead, v3f(0), 0.5, false);
-	UASSERT(air.Z < 2 && air.Y < -4);
+	CHECK((air.Z < 2 && air.Y < -4));
 	// on a moving cart, standing still is moving with it
 	const v3f under(2, 0, 0);
-	UASSERT(walked(g, movement::Intent{}, under, 0.5, true, under).getDistanceFrom(under) < 1e-3f);
+	CHECK(walked(g, movement::Intent{}, under, 0.5, true, under).getDistanceFrom(under) < 1e-3f);
 }
 
-void TestPhysics::testJumpIsAHeight()
+TEST_CASE("Physics: jump is a height")
 {
 	for (float gravity : { 9.81f, 1.62f }) { // here and on a moon: the same height
 		movement::Gait g;
@@ -624,11 +529,11 @@ void TestPhysics::testJumpIsAHeight()
 			top = std::max(top, y);
 			v = walk(g, movement::Intent{}, movement::Footing{ v, false }, (float)STEP);
 		}
-		UASSERT(std::fabs(top - g.jump) < 0.05);
+		CHECK(std::fabs(top - g.jump) < 0.05);
 	}
 }
 
-void TestPhysics::testStepsAndRides()
+TEST_CASE("Physics: steps and rides")
 {
 	const CharacterSpec person{ 0.3f, 1.8f, 75, 600, 50 };
 	const Gait g;
@@ -650,9 +555,9 @@ void TestPhysics::testStepsAndRides()
 		go(w, me, movement::Intent{ 0, 1, 0, false }, 2); // right is +x at yaw 0
 		const World::CharacterState c = w.character(me);
 		if (rise < 0.6f) {
-			UASSERT(c.foot.Y > -0.5 + rise - 0.05 && c.foot.X > 1.5);
+			CHECK((c.foot.Y > -0.5 + rise - 0.05 && c.foot.X > 1.5));
 		} else {
-			UASSERT(c.foot.Y < -0.4 && c.foot.X < 1.0);
+			CHECK((c.foot.Y < -0.4 && c.foot.X < 1.0));
 		}
 	}
 	// standing on a platform moving at 2 nodes/s, it's carried along
@@ -668,13 +573,13 @@ void TestPhysics::testStepsAndRides()
 		w.moveTo(id, Pose{ v3d(2 * (t + STEP), 0.25, 0), {} });
 		go(w, me, movement::Intent{}, STEP);
 	}
-	UASSERT(std::fabs(w.character(me).foot.X - from - 2) < 0.15);
-	UASSERT(w.character(me).on_ground);
+	CHECK(std::fabs(w.character(me).foot.X - from - 2) < 0.15);
+	CHECK(w.character(me).on_ground);
 }
 
 // Walked up a stair of sixteenths (the world's own ground), it's on the ground every step of the way: a figure
 // told it's in the air for a step starts its stride again.
-void TestPhysics::testSixteenthsStayGrounded()
+TEST_CASE("Physics: sixteenths stay grounded")
 {
 	const CharacterSpec person{ 0.3f, 1.8f, 75, 600, 50 };
 	const Gait g;
@@ -706,15 +611,15 @@ void TestPhysics::testSixteenthsStayGrounded()
 			w.step(STEP);
 		}
 		const World::CharacterState c = w.character(me);
-		errorstream << "sixteenths: off the ground " << off << " of " << steps << " steps, at x " << c.foot.X << " y " << c.foot.Y << std::endl;
-		UASSERT(c.foot.X > 8 && c.foot.Y > -0.5 + 0.45); // up them, and on
-		UASSERT(off == 0);
+		MESSAGE("sixteenths: off the ground " << off << " of " << steps << " steps, at x " << c.foot.X << " y " << c.foot.Y);
+		CHECK((c.foot.X > 8 && c.foot.Y > -0.5 + 0.45)); // up them, and on
+		CHECK(off == 0);
 	}
 }
 
 // Carried by someone with 2000 N: a wooden block follows the hands; a
 // stone one more than they can hold up sags to the ground and drags.
-void TestPhysics::testCarriedFollowsOrDrags()
+TEST_CASE("Physics: carried follows or drags")
 {
 	for (float density : { WOOD, STONE }) {
 		World w(flat());
@@ -729,13 +634,13 @@ void TestPhysics::testCarriedFollowsOrDrags()
 		}
 		const v3d p = w.pose(id).position;
 		if (density == WOOD) { // 75 kg: in the hands
-			UASSERT(p.getDistanceFrom(v3d(2, 1.5, 0)) < 0.15);
+			CHECK(p.getDistanceFrom(v3d(2, 1.5, 0)) < 0.15);
 		} else { // 340 kg: on the ground
-			UASSERT(p.Y < 0);
+			CHECK(p.Y < 0);
 		}
 		w.carry(id, std::nullopt);
 		run(w, 3);
-		UASSERT(std::fabs(w.pose(id).position.Y - (-0.25)) < 0.05); // let go, it falls
+		CHECK(std::fabs(w.pose(id).position.Y - (-0.25)) < 0.05); // let go, it falls
 	}
 	{
 		// the ground above y 0 never loaded (a client's sky, a planet's
@@ -755,13 +660,13 @@ void TestPhysics::testCarriedFollowsOrDrags()
 			w.pullTo(id, Pose{ v3d(t, 1.5, 0), {} });
 			w.step(STEP);
 		}
-		UASSERT(w.pose(id).position.getDistanceFrom(v3d(2, 1.5, 0)) < 0.15);
+		CHECK(w.pose(id).position.getDistanceFrom(v3d(2, 1.5, 0)) < 0.15);
 	}
 }
 
 // Sprint 59: gravity and air are a field. A block dropped through air
 // settles at √(2mg / ρ·Cd·A); in none it keeps speeding up.
-void TestPhysics::testAirGivesATopSpeed()
+TEST_CASE("Physics: air gives a top speed")
 {
 	const float AIR = 1.225f;
 	auto fall = [](float air) {
@@ -774,8 +679,8 @@ void TestPhysics::testAirGivesATopSpeed()
 		return -w.velocity(id).Y;
 	};
 	const float top = std::sqrt(2 * 100 * G / (AIR * 1.25f)); // ~36 m/s (a cube's Cd, face on and its wake: sprint 143)
-	UASSERT(std::fabs(fall(AIR) - top) < 0.03f * top);
-	UASSERT(std::fabs(fall(0) - G * 20) < 1);
+	CHECK(std::fabs(fall(AIR) - top) < 0.03f * top);
+	CHECK(std::fabs(fall(0) - G * 20) < 1);
 }
 
 namespace {
@@ -807,7 +712,7 @@ bool slicedSlope(v3s16 block, std::vector<aabb3f> &boxes)
 
 } // namespace
 
-void TestPhysics::testRollsDownASlicedSlope()
+TEST_CASE("Physics: rolls down a sliced slope")
 {
 	// down a staircase of sixteenths a wheel hops; down its hull it rolls
 	World w(World::Opts{ physics::uniform(v3f(0, -G, 0)), physics::boxed(slicedSlope) });
@@ -822,11 +727,11 @@ void TestPhysics::testRollsDownASlicedSlope()
 		jolt = std::max(jolt, (v.Y - was.Y) / (float)STEP);
 		was = v;
 	}
-	UASSERT(w.velocity(id).X > 1);
-	UTEST(jolt < 3, "thrown off the slope at %f m/s²", jolt);
+	CHECK(w.velocity(id).X > 1);
+	CHECK_MESSAGE(jolt < 3, "thrown off the slope at " << jolt << " m/s²");
 }
 
-void TestPhysics::testCornerPushTurns()
+TEST_CASE("Physics: corner push turns")
 {
 	World w(flat());
 	Assembly a;
@@ -837,14 +742,14 @@ void TestPhysics::testCornerPushTurns()
 	w.impulse(id, v3f(0, 0, WOOD * 4 * 2), v3d(9.9, 0, 7));
 	run(w, 0.5);
 	const Quat q = w.pose(id).rotation;
-	UTEST(std::fabs(q.y) > 0.02f, "turned %f", q.y);
-	UASSERT(w.pose(id).position.Z > 8.05);
+	CHECK_MESSAGE(std::fabs(q.y) > 0.02f, "turned " << q.y);
+	CHECK(w.pose(id).position.Z > 8.05);
 }
 
 // Sprint 67: a tyre is cast for the ground and a wheel's body never meets
 // it: on its side a cart lay on nothing and sank. Its wheels' backstops
 // hold it up.
-void TestPhysics::testTippedWheelsHoldUp()
+TEST_CASE("Physics: tipped wheels hold up")
 {
 	World w(flat());
 	// on its side: its axles (z) upright
@@ -852,24 +757,24 @@ void TestPhysics::testTippedWheelsHoldUp()
 	run(w, 3);
 	// on its wheels' outer faces (0.75 out): its middle 0.25 up; through
 	// them, on the plate's edge (0.5 out), it'd be at 0
-	UTEST(w.pose(id).position.Y > 0.2, "sank to %f", w.pose(id).position.Y);
+	CHECK_MESSAGE(w.pose(id).position.Y > 0.2, "sank to " << w.pose(id).position.Y);
 }
 
 // Built on the ground, a wheel's in it: it's lifted out, not dropped through.
-void TestPhysics::testPutDownInTheGround()
+TEST_CASE("Physics: put down in the ground")
 {
 	World w(flat());
 	// the wheels' bottoms (0.5 under the middle) 0.2 in the floor
 	World::Id id = w.add(cart(), Pose{ v3d(0, -0.2, 0), {} });
 	run(w, 2);
 	const double y = w.pose(id).position.Y;
-	UTEST(y > -0.1 && y < 0.5, "at %f", y);
+	CHECK_MESSAGE((y > -0.1 && y < 0.5), "at " << y);
 }
 
 // A player placed once a server step (0.09 s, 5 of ours) walks into a
 // light cart: it's pushed along, not thrown (all the way in one of five
 // steps, a stroll was 30 m/s).
-void TestPhysics::testWalkingIntoACartDoesntThrowIt()
+TEST_CASE("Physics: walking into a cart doesnt throw it")
 {
 	World w(flat());
 	Assembly light = cart();
@@ -885,13 +790,13 @@ void TestPhysics::testWalkingIntoACartDoesntThrowIt()
 		w.step(0.09);
 		most = std::max(most, w.velocity(id).getLength());
 	}
-	UTEST(most < 4, "thrown at %f m/s", most);
+	CHECK_MESSAGE(most < 4, "thrown at " << most << " m/s");
 }
 
 // Sprint 68: grabbed at a point, pulled toward a hand as hard as a person.
 // A light block comes up into it; a long beam grabbed at its end tips up
 // about its other end; a heavy one barely gives.
-void TestPhysics::testGrabbedLiftsTipsOrHolds()
+TEST_CASE("Physics: grabbed lifts tips or holds")
 {
 	constexpr float PERSON = 1500;
 	{
@@ -906,10 +811,10 @@ void TestPhysics::testGrabbedLiftsTipsOrHolds()
 			w.step(STEP);
 		}
 		const v3d p = w.pose(id).position;
-		UTEST(p.getDistanceFrom(v3d(0, 1.25, 0)) < 0.15, "at %f %f %f", p.X, p.Y, p.Z);
+		CHECK_MESSAGE(p.getDistanceFrom(v3d(0, 1.25, 0)) < 0.15, "at " << p.X << " " << p.Y << " " << p.Z);
 		w.release(id, 1);
 		run(w, 2);
-		UTEST(w.pose(id).position.Y < 0, "let go, it's at %f", w.pose(id).position.Y);
+		CHECK_MESSAGE(w.pose(id).position.Y < 0, "let go, it's at " << w.pose(id).position.Y);
 	}
 	{
 		// a beam 4 long, 250 kg: its end lifted (half its weight, in a
@@ -925,8 +830,8 @@ void TestPhysics::testGrabbedLiftsTipsOrHolds()
 			w.step(STEP);
 		}
 		const Quat q = w.pose(id).rotation;
-		UTEST(std::fabs(q.z) > 0.1f, "turned %f", q.z);
-		UTEST(w.pose(id).position.Y < 0.8, "lifted whole to %f", w.pose(id).position.Y);
+		CHECK_MESSAGE(std::fabs(q.z) > 0.1f, "turned " << q.z);
+		CHECK_MESSAGE(w.pose(id).position.Y < 0.8, "lifted whole to " << w.pose(id).position.Y);
 	}
 	{
 		// 4 t of stone: a person can't lift it
@@ -941,36 +846,35 @@ void TestPhysics::testGrabbedLiftsTipsOrHolds()
 			w.grabTo(id, 1, v3d(0, 2, 0));
 			w.step(STEP);
 		}
-		UTEST(w.pose(id).position.Y - was < 0.02, "lifted %f", w.pose(id).position.Y - was);
+		CHECK_MESSAGE(w.pose(id).position.Y - was < 0.02, "lifted " << w.pose(id).position.Y - was);
 	}
 }
 
 // A copy brought toward the server's word: a share of the way, or put
 // there when it's far off.
-void TestPhysics::testCorrectedTowardAnother()
+TEST_CASE("Physics: corrected toward another")
 {
 	World w(flat(v3f(0)));
 	World::Id id = w.add(cart(), Pose{ v3d(0, 2, 0), {} });
 	w.impulse(id, v3f(0)); // live
 	const std::vector<Relative> before = w.relatives(id);
 	w.correct(id, Pose{ v3d(1, 2, 0), {} }, 0.5f, 3);
-	UTEST(std::fabs(w.pose(id).position.X - 0.5) < 1e-3, "at %f", w.pose(id).position.X);
+	CHECK_MESSAGE(std::fabs(w.pose(id).position.X - 0.5) < 1e-3, "at " << w.pose(id).position.X);
 	// the wheels came along: where they were in the cart's frame (in the air, hung at their springs' foot)
 	const std::vector<Relative> after = w.relatives(id);
-	UASSERT(after.size() == before.size() && !after.empty());
+	CHECK((after.size() == before.size() && !after.empty()));
 	for (size_t i = 0; i < after.size(); i++) {
 		const float off = (after[i].offset - before[i].offset).getLength();
-		UTEST(off < 1e-3, "a wheel left %f behind", off);
-		UTEST(std::fabs(after[i].offset.X) + std::fabs(after[i].offset.Z) < 1e-3, "a wheel's off its axle by %f, %f",
-				after[i].offset.X, after[i].offset.Z);
+		CHECK_MESSAGE(off < 1e-3, "a wheel left " << off << " behind");
+		CHECK_MESSAGE(std::fabs(after[i].offset.X) + std::fabs(after[i].offset.Z) < 1e-3, "a wheel's off its axle by " << after[i].offset.X << ", " << after[i].offset.Z);
 	}
 	w.correct(id, Pose{ v3d(10, 2, 0), {} }, 0.1f, 3);
-	UTEST(std::fabs(w.pose(id).position.X - 10) < 1e-3, "at %f", w.pose(id).position.X);
+	CHECK_MESSAGE(std::fabs(w.pose(id).position.X - 10) < 1e-3, "at " << w.pose(id).position.X);
 }
 
 // One cart put on another and the lower pushed: they settle and go
 // together, without jolting about.
-void TestPhysics::testCartOnACart()
+TEST_CASE("Physics: cart on a cart")
 {
 	World w(flat());
 	World::Id low = w.add(cart(), Pose{ v3d(0, 0.1, 0), {} });
@@ -983,8 +887,8 @@ void TestPhysics::testCartOnACart()
 		most = std::max(most, std::fabs(w.velocity(high).Y));
 	}
 	run(w, 1);
-	UTEST(most < 0.5f, "the top one jolted at %f m/s", most);
-	UTEST(w.pose(high).position.Y > 0.5, "the top one's at %f", w.pose(high).position.Y);
+	CHECK_MESSAGE(most < 0.5f, "the top one jolted at " << most << " m/s");
+	CHECK_MESSAGE(w.pose(high).position.Y > 0.5, "the top one's at " << w.pose(high).position.Y);
 }
 
 // a lawnmower's engine and a strong car's (W)
@@ -1009,7 +913,7 @@ Assembly car(float power, v3f facing = v3f(1, 0, 0), bool steers = true, bool dr
 	return a;
 }
 
-void TestPhysics::testAeroReadsShapes()
+TEST_CASE("Physics: aero reads shapes")
 {
 	const v3f ahead(0, 0, 1);
 	auto area = [](const physics::Aero &a) {
@@ -1020,21 +924,21 @@ void TestPhysics::testAeroReadsShapes()
 	};
 	// a plate: one wing, flat, all its area
 	const physics::Aero plate = physics::aeroOf({ aabb3f(-3, 0, -.5f, 3, 1 / 16.f, .5f) }, ahead);
-	UASSERT(!plate.surfaces.empty());
-	UASSERT(std::fabs(area(plate) - 6) < 0.1f);
+	CHECK(!plate.surfaces.empty());
+	CHECK(std::fabs(area(plate) - 6) < 0.1f);
 	for (const physics::Surface &s : plate.surfaces) {
-		UASSERT(std::fabs(s.normal.Y) == 1);
-		UASSERT(std::fabs(s.incidence) < 0.01f);
-		UASSERT(std::fabs(s.aspect - 6) < 0.1f);
-		UASSERT(s.at.Z > 0); // a quarter of its chord from the front
+		CHECK(std::fabs(s.normal.Y) == 1);
+		CHECK(std::fabs(s.incidence) < 0.01f);
+		CHECK(std::fabs(s.aspect - 6) < 0.1f);
+		CHECK(s.at.Z > 0); // a quarter of its chord from the front
 	}
-	UASSERT(std::fabs(plate.shown.Y - 6) < 0.1f);
-	UASSERT(plate.shown.Z < 0.1f * 6 / 16.f + 0.01f); // edge on, it parts the air
+	CHECK(std::fabs(plate.shown.Y - 6) < 0.1f);
+	CHECK(plate.shown.Z < 0.1f * 6 / 16.f + 0.01f); // edge on, it parts the air
 	// what it drags like (sprint 143): flat on, its area and its wake; a cube much the same; a
 	// long cone point first a fraction, its blunt end first all of it
-	UASSERT(std::fabs(plate.drags[1][0] - 6 * 1.25f) < 0.2f && std::fabs(plate.drags[1][1] - 6 * 1.25f) < 0.2f);
+	CHECK((std::fabs(plate.drags[1][0] - 6 * 1.25f) < 0.2f && std::fabs(plate.drags[1][1] - 6 * 1.25f) < 0.2f));
 	const physics::Aero cube = physics::aeroOf({ aabb3f(0, 0, 0, 1, 1, 1) }, ahead);
-	UASSERT(std::fabs(cube.drags[2][0] - 1.25f) < 0.05f);
+	CHECK(std::fabs(cube.drags[2][0] - 1.25f) < 0.05f);
 	{
 		std::vector<aabb3f> cone; // a metre across, tapering over four ahead (+z)
 		for (int i = 0; i < 64; i++) {
@@ -1042,30 +946,30 @@ void TestPhysics::testAeroReadsShapes()
 			cone.push_back(aabb3f(-r, -r, i / 16.f, r, r, (i + 1) / 16.f));
 		}
 		const physics::Aero c = physics::aeroOf(cone, ahead);
-		UTEST(c.drags[2][0] < 0.35f * c.shown.Z && c.drags[2][1] > 0.9f * c.shown.Z, "a cone drags %f point first, %f blunt end first, of %f", c.drags[2][0], c.drags[2][1], c.shown.Z);
+		CHECK_MESSAGE((c.drags[2][0] < 0.35f * c.shown.Z && c.drags[2][1] > 0.9f * c.shown.Z), "a cone drags " << c.drags[2][0] << " point first, " << c.drags[2][1] << " blunt end first, of " << c.shown.Z);
 	}
 	// a fin: the same on its side
 	const physics::Aero fin = physics::aeroOf({ aabb3f(0, 0, -.5f, 1 / 16.f, 2, .5f) }, ahead);
-	UASSERT(!fin.surfaces.empty() && std::fabs(fin.surfaces[0].normal.X) == 1);
+	CHECK((!fin.surfaces.empty() && std::fabs(fin.surfaces[0].normal.X) == 1));
 	// a block is no wing
-	UASSERT(physics::aeroOf({ aabb3f(0, 0, 0, 1, 1, 1) }, ahead).surfaces.empty());
+	CHECK(physics::aeroOf({ aabb3f(0, 0, 0, 1, 1, 1) }, ahead).surfaces.empty());
 	// a sixteenth up each sixteenth across a block: its front up by that
 	std::vector<aabb3f> ramp;
 	for (int i = 0; i < 16; i++)
 		ramp.push_back(aabb3f(0, i / 16.f * 0.25f, i / 16.f, 4, i / 16.f * 0.25f + 1 / 16.f, (i + 1) / 16.f));
 	const physics::Aero up = physics::aeroOf(ramp, ahead);
-	UASSERT(!up.surfaces.empty());
-	UASSERT(std::fabs(up.surfaces[0].incidence - std::atan(0.25f)) < 0.05f);
+	CHECK(!up.surfaces.empty());
+	CHECK(std::fabs(up.surfaces[0].incidence - std::atan(0.25f)) < 0.05f);
 	// a stalled wing lifts less than one just short of it
 	const physics::Surface s = plate.surfaces[0];
-	UASSERT(physics::coefficients(s, 0.2f).lift > physics::coefficients(s, 0.05f).lift);
-	UASSERT(physics::coefficients(s, 0.2f).lift > physics::coefficients(s, 0.5f).lift);
-	UASSERT(physics::coefficients(s, -0.2f).lift < 0);
+	CHECK(physics::coefficients(s, 0.2f).lift > physics::coefficients(s, 0.05f).lift);
+	CHECK(physics::coefficients(s, 0.2f).lift > physics::coefficients(s, 0.5f).lift);
+	CHECK(physics::coefficients(s, -0.2f).lift < 0);
 	// lift acts behind the middle of mass of a wing and tail
 	v3f centre;
 	const physics::Aero both = physics::aeroOf({ aabb3f(-3, 0, -.5f, 3, 1 / 16.f, .5f), aabb3f(-1, 0, -5, 1, 1 / 16.f, -4) }, ahead);
-	UASSERT(physics::centreOfLift({ both }, v3f(0, 1, 0), centre));
-	UASSERT(centre.Z < 0);
+	CHECK(physics::centreOfLift({ both }, v3f(0, 1, 0), centre));
+	CHECK(centre.Z < 0);
 	// a wing through a fuselage (sprint 143): one wing tip to tip, its tail its own, and an
 	// aileron hinged on as a body of its own is still of its wing
 	{
@@ -1083,28 +987,28 @@ void TestPhysics::testAeroReadsShapes()
 			if (s.aspect < 1) // the fuselage, from above: a long, flat body's own little lift
 				continue;
 			if (s.at.Z > -2) {
-				UASSERT(std::fabs(s.aspect - 10 / 1.5f) < 0.2f); // 10 m over a metre and a half
+				CHECK(std::fabs(s.aspect - 10 / 1.5f) < 0.2f); // 10 m over a metre and a half
 				wing = true;
 			} else {
-				UASSERT(std::fabs(s.aspect - 3) < 0.2f); // 3 m over 1
+				CHECK(std::fabs(s.aspect - 3) < 0.2f); // 3 m over 1
 				tail = true;
 			}
 		}
-		UASSERT(wing && tail);
-		UASSERT(!both[1].surfaces.empty());
+		CHECK((wing && tail));
+		CHECK(!both[1].surfaces.empty());
 		for (const physics::Surface &s : both[1].surfaces)
-			UASSERT(std::fabs(s.aspect - 10 / 1.5f) < 0.2f);
+			CHECK(std::fabs(s.aspect - 10 / 1.5f) < 0.2f);
 	}
 	// the balance of a machine: a stone ahead of a wing, its mass ahead of the lift
 	Assembly a;
 	a.bodies.push_back(block(v3f(0, 0, 0), v3f(6, 1 / 16.f, 1), WOOD));
 	a.bodies[0].boxes.push_back(Box{ aabb3f(-.5f, -.5f, 3, .5f, .5f, 4), STONE, 0.6f });
 	const physics::Balance balance = physics::balanceOf(a);
-	UASSERT(balance.lifts);
-	UASSERT(balance.mass_at.Z > balance.lift_at.Z);
+	CHECK(balance.lifts);
+	CHECK(balance.mass_at.Z > balance.lift_at.Z);
 }
 
-void TestPhysics::testGlides()
+TEST_CASE("Physics: glides")
 {
 	const float AIR = 1.225f;
 	World::Opts opts{ [AIR](const v3d &, const v3f &) { return physics::Here{ v3f(0, -G, 0), AIR }; }, physics::boxed(flatGround) };
@@ -1146,7 +1050,7 @@ void TestPhysics::testGlides()
 	whole.boxes.push_back(Box{ aabb3f(-.25f, -.25f, 2, .25f, .25f, 2.5f), STONE, 0.6f }); // ballast
 	glider.bodies.push_back(whole);
 	const Flown g = fly(glider, 240, 60);
-	infostream << "glider fell " << g.fell << " went " << g.went << std::endl;
+	MESSAGE("glider fell " << g.fell << " went " << g.went);
 	// the same weight as a lump
 	float kg = 0;
 	for (const Box &x : whole.boxes)
@@ -1155,12 +1059,12 @@ void TestPhysics::testGlides()
 	const float side = std::cbrt(kg / STONE);
 	lump.bodies.push_back(block(v3f(0), v3f(side), STONE));
 	const Flown l = fly(lump, 0, 20);
-	infostream << "lump fell " << l.fell << " went " << l.went << std::endl;
-	UASSERT(g.went > 5 * g.fell);  // it flies
-	UASSERT(l.fell > l.went);      // a lump only falls
+	MESSAGE("lump fell " << l.fell << " went " << l.went);
+	CHECK(g.went > 5 * g.fell);  // it flies
+	CHECK(l.fell > l.went);      // a lump only falls
 }
 
-void TestPhysics::testDriven()
+TEST_CASE("Physics: driven")
 {
 	for (float power : { 0.f, SMALL }) {
 		World w(flat());
@@ -1170,21 +1074,21 @@ void TestPhysics::testDriven()
 		run(w, 1.5);
 		const float speed = w.velocity(id).getLength();
 		if (power == 0) {
-			UTEST(speed < 0.1f, "no engine, yet it goes %f", speed);
+			CHECK_MESSAGE(speed < 0.1f, "no engine, yet it goes " << speed);
 			continue;
 		}
-		UTEST(speed > 1.f && speed < 6, "driven to %f", speed);
-		UTEST(w.velocity(id).X > 0, "driven back, at %f", w.velocity(id).X);
+		CHECK_MESSAGE((speed > 1.f && speed < 6), "driven to " << speed);
+		CHECK_MESSAGE(w.velocity(id).X > 0, "driven back, at " << w.velocity(id).X);
 		w.drive(id, physics::Drive{ 0.3f, 1, 0 });
 		run(w, 1);
 		const Quat q = w.pose(id).rotation;
-		UTEST(std::fabs(q.y) > 0.05f, "steered only %f", q.y);
+		CHECK_MESSAGE(std::fabs(q.y) > 0.05f, "steered only " << q.y);
 		// right is the driver's right: facing +x, toward -z (sprint 73: it was left)
-		UTEST(w.velocity(id).Z < -0.1f, "steered right, it went %f along z", w.velocity(id).Z);
+		CHECK_MESSAGE(w.velocity(id).Z < -0.1f, "steered right, it went " << w.velocity(id).Z << " along z");
 		w.drive(id, physics::Drive{ 0, 0, 1 });
 		run(w, 3);
-		UTEST(w.velocity(id).getLength() < 0.2f, "braked, still at %f", w.velocity(id).getLength());
-		UTEST(w.pose(id).position.Y > -0.5, "off the floor at %f", w.pose(id).position.Y);
+		CHECK_MESSAGE(w.velocity(id).getLength() < 0.2f, "braked, still at " << w.velocity(id).getLength());
+		CHECK_MESSAGE(w.pose(id).position.Y > -0.5, "off the floor at " << w.pose(id).position.Y);
 	}
 	{
 		// the seat facing the other way, forward goes the other way
@@ -1197,7 +1101,7 @@ void TestPhysics::testDriven()
 			run(w, 1);
 			went[ahead > 0] = float(w.pose(id).position.X - 8);
 		}
-		UTEST(went[0] < -0.1f && went[1] > 0.1f, "went %f facing back, %f ahead", went[0], went[1]);
+		CHECK_MESSAGE((went[0] < -0.1f && went[1] > 0.1f), "went " << went[0] << " facing back, " << went[1] << " ahead");
 	}
 	{
 		// an engine driving no wheel goes nowhere
@@ -1206,7 +1110,7 @@ void TestPhysics::testDriven()
 		run(w, 1);
 		w.drive(id, physics::Drive{ 1, 0, 0 });
 		run(w, 1.5);
-		UTEST(w.velocity(id).getLength() < 0.1f, "no wheel driven, yet it goes %f", w.velocity(id).getLength());
+		CHECK_MESSAGE(w.velocity(id).getLength() < 0.1f, "no wheel driven, yet it goes " << w.velocity(id).getLength());
 	}
 	{
 		// no wheel steering, it goes straight
@@ -1215,14 +1119,14 @@ void TestPhysics::testDriven()
 		run(w, 1);
 		w.drive(id, physics::Drive{ 1, 1, 0 });
 		run(w, 2);
-		UTEST(std::fabs(w.pose(id).rotation.y) < 0.01f, "no wheel steers, yet it turned %f", w.pose(id).rotation.y);
-		UTEST(w.velocity(id).X > 1, "it went %f", w.velocity(id).X);
+		CHECK_MESSAGE(std::fabs(w.pose(id).rotation.y) < 0.01f, "no wheel steers, yet it turned " << w.pose(id).rotation.y);
+		CHECK_MESSAGE(w.velocity(id).X > 1, "it went " << w.velocity(id).X);
 	}
 }
 
 // Sprint 142: a wheel was drawn a step behind the car it's on (0.3 nodes at 20 m/s): rolling fast,
 // each one's middle is where its axle is, but for its spring's up and down.
-void TestPhysics::testWheelsStayOnTheirAxles()
+TEST_CASE("Physics: wheels stay on their axles")
 {
 	World w(flat());
 	const Assembly a = car(0);
@@ -1239,15 +1143,15 @@ void TestPhysics::testWheelsStayOnTheirAxles()
 			most = std::max(most, std::hypot(at.X - wheel.centre.X, at.Z - wheel.centre.Z));
 		}
 	}
-	UTEST(fastest > 5, "it only went %f", fastest);
-	UTEST(most < 0.01f, "a wheel's %f nodes off its axle, going %f", most, fastest);
+	CHECK_MESSAGE(fastest > 5, "it only went " << fastest);
+	CHECK_MESSAGE(most < 0.01f, "a wheel's " << most << " nodes off its axle, going " << fastest);
 }
 
 // Sprint 69: something in someone's hands (grabbed, carried, driven) wasn't
 // asked what ground it needs, so two seconds on the ground under it was
 // dropped and it fell through. A block dragged along for five seconds
 // stays on the floor.
-void TestPhysics::testGrabbedKeepsItsGround()
+TEST_CASE("Physics: grabbed keeps its ground")
 {
 	World w(flat());
 	Assembly a;
@@ -1259,15 +1163,15 @@ void TestPhysics::testGrabbedKeepsItsGround()
 		w.grabTo(id, 1, v3d(1 + t, 0, 0));
 		w.step(STEP);
 	}
-	UTEST(w.pose(id).position.Y > -0.1, "fell through to %f", w.pose(id).position.Y);
-	UTEST(w.pose(id).position.X > 2, "dragged only to %f", w.pose(id).position.X);
+	CHECK_MESSAGE(w.pose(id).position.Y > -0.1, "fell through to " << w.pose(id).position.Y);
+	CHECK_MESSAGE(w.pose(id).position.X > 2, "dragged only to " << w.pose(id).position.X);
 }
 
 // Sprint 71: a grip on a wheel was a grip on the car (wheels aren't bodies
 // to Jolt), so its mark slid off the turning wheel and a rim pulled dragged
 // the car. Now the grip's on the wheel and turns with it: the front of a
 // rim lifted turns the wheel, and the car isn't hauled up with it.
-void TestPhysics::testWheelTurnedByItsRim()
+TEST_CASE("Physics: wheel turned by its rim")
 {
 	World w(flat());
 	World::Id id = w.add(cart(), Pose{ v3d(2, 0.1, 8), {} });
@@ -1283,16 +1187,16 @@ void TestPhysics::testWheelTurnedByItsRim()
 	const v3d at = *w.gripAt(id, 1);
 	const v3d moved = w.pose(id).position - root;
 	const double off = (at - (hub + moved)).getLength();
-	UTEST(at.Y - from.Y > 0.1, "the rim's point rose only %f", at.Y - from.Y);
-	UTEST(std::fabs(off - 0.36) < 0.08, "the grip left the rim: %f from the hub", off);
-	UTEST(std::fabs(moved.Y) < 0.1, "the car was hauled %f", moved.Y);
+	CHECK_MESSAGE(at.Y - from.Y > 0.1, "the rim's point rose only " << at.Y - from.Y);
+	CHECK_MESSAGE(std::fabs(off - 0.36) < 0.08, "the grip left the rim: " << off << " from the hub");
+	CHECK_MESSAGE(std::fabs(moved.Y) < 0.1, "the car was hauled " << moved.Y);
 }
 
 // Sprint 71: wheels looked to fall through the ground as a car was pulled
 // about. A cart dragged by a corner, sideways and along, over many ground
 // blocks: its wheels' middles stay on the floor here (what sank was the
 // client's drawing of them: content_cao glides a group by its middle now).
-void TestPhysics::testCartDraggedKeepsItsWheelsUp()
+TEST_CASE("Physics: cart dragged keeps its wheels up")
 {
 	for (const v3d way : { v3d(0, 0, 1), v3d(1, 0, 0), v3d(0.7, 0, 0.7) }) {
 		World w(flat());
@@ -1317,8 +1221,8 @@ void TestPhysics::testCartDraggedKeepsItsWheelsUp()
 				lowest_wheel = std::min(lowest_wheel, p.position.Y + at.Y);
 			}
 		}
-		UTEST(lowest > -0.3, "the cart sank to %f", lowest);
-		UTEST(lowest_wheel > -0.3, "a wheel sank to %f", lowest_wheel);
+		CHECK_MESSAGE(lowest > -0.3, "the cart sank to " << lowest);
+		CHECK_MESSAGE(lowest_wheel > -0.3, "a wheel sank to " << lowest_wheel);
 	}
 }
 
@@ -1326,7 +1230,7 @@ void TestPhysics::testCartDraggedKeepsItsWheelsUp()
 // go: the client's copy. As a client has it: held where the server says,
 // then let go and grabbed, pulled, and brought toward the server's word
 // (a step late) a share a frame. Its body and wheels stay on the floor.
-void TestPhysics::testClientsGrabbedCartStaysUp()
+TEST_CASE("Physics: clients grabbed cart stays up")
 {
 	for (const int kind : { 0, 1, 2 }) {
 	const bool hinged = kind == 1, mixed = kind == 2;
@@ -1362,14 +1266,14 @@ void TestPhysics::testClientsGrabbedCartStaysUp()
 			lowest_wheel = std::min(lowest_wheel, p.position.Y + at.Y);
 		}
 	}
-	UTEST(lowest > -0.3, "the client's cart sank to %f", lowest);
-	UTEST(lowest_wheel > -0.3, "a client's wheel sank to %f", lowest_wheel);
+	CHECK_MESSAGE(lowest > -0.3, "the client's cart sank to " << lowest);
+	CHECK_MESSAGE(lowest_wheel > -0.3, "a client's wheel sank to " << lowest_wheel);
 	}
 }
 
 // Sprint 78: a strong car's engine on a light cart is quick: it's past
 // 25 m/s (90 km/h) in six seconds from a stop, and still upright.
-void TestPhysics::testQuick()
+TEST_CASE("Physics: quick")
 {
 	World w(flat());
 	World::Id id = w.add(car(BIG), Pose{ v3d(2, 0.1, 8), {} });
@@ -1382,34 +1286,34 @@ void TestPhysics::testQuick()
 			at3 = w.velocity(id).X;
 	}
 	const float speed = w.velocity(id).X;
-	infostream << "TestPhysics: a 370 kW cart at 3 s " << at3 << " m/s, at 6 s " << speed << " m/s" << std::endl;
-	UTEST(speed > 25, "only %f m/s after six seconds", speed);
-	UTEST(w.pose(id).position.Y > -0.5 && w.pose(id).position.Y < 1, "off the floor at %f", w.pose(id).position.Y);
+	MESSAGE("TestPhysics: a 370 kW cart at 3 s " << at3 << " m/s, at 6 s " << speed << " m/s");
+	CHECK_MESSAGE(speed > 25, "only " << speed << " m/s after six seconds");
+	CHECK_MESSAGE((w.pose(id).position.Y > -0.5 && w.pose(id).position.Y < 1), "off the floor at " << w.pose(id).position.Y);
 }
 
 // Sprint 79: a car on its roof, set upright, lands on its wheels facing
 // as it did.
-void TestPhysics::testUpright()
+TEST_CASE("Physics: upright")
 {
 	World w(flat());
 	const Quat roof = about(v3f(1, 0, 0), core::PI); // on its roof, rolled over its length (it's along x)
 	World::Id id = w.add(car(SMALL), Pose{ v3d(2, 0.6, 8), roof });
 	run(w, 2);
-	UTEST(w.pose(id).rotation.x * w.pose(id).rotation.x > 0.5f, "it didn't stay on its roof (%f)", w.pose(id).rotation.x);
+	CHECK_MESSAGE(w.pose(id).rotation.x * w.pose(id).rotation.x > 0.5f, "it didn't stay on its roof (" << w.pose(id).rotation.x << ")");
 	w.upright(id, 1.5f);
 	run(w, 3);
 	const Quat q = w.pose(id).rotation;
 	// level: no pitch or roll left, only a turn about the up
-	UTEST(q.x * q.x + q.z * q.z < 0.01f, "still tipped (%f, %f)", q.x, q.z);
+	CHECK_MESSAGE(q.x * q.x + q.z * q.z < 0.01f, "still tipped (" << q.x << ", " << q.z << ")");
 	// facing +x as it did (rolled, not spun round)
 	const float ahead = 1 - 2 * (q.y * q.y + q.z * q.z);
-	UTEST(ahead > 0.9f, "turned about (%f along x)", ahead);
-	UTEST(w.pose(id).position.Y > -0.3 && w.pose(id).position.Y < 1, "at %f", w.pose(id).position.Y);
+	CHECK_MESSAGE(ahead > 0.9f, "turned about (" << ahead << " along x)");
+	CHECK_MESSAGE((w.pose(id).position.Y > -0.3 && w.pose(id).position.Y < 1), "at " << w.pose(id).position.Y);
 }
 
 // A wheel's tread grips as its rim's material does (sprint 74): an
 // engine spins wheels on ice and gets nowhere much; on rubber it goes.
-void TestPhysics::testTreadGrips()
+TEST_CASE("Physics: tread grips")
 {
 	float speed[2];
 	for (int i = 0; i < 2; i++) {
@@ -1423,13 +1327,13 @@ void TestPhysics::testTreadGrips()
 		run(w, 1);
 		speed[i] = w.velocity(id).getLength();
 	}
-	UTEST(speed[0] < speed[1] * 0.7f, "on ice %f, on rubber %f", speed[0], speed[1]);
+	CHECK_MESSAGE(speed[0] < speed[1] * 0.7f, "on ice " << speed[0] << ", on rubber " << speed[1]);
 }
 
 // Sprint 75: dropped from a height, a car on long soft springs gives more
 // as it lands than one on the short stiff ones, and both settle on their
 // wheels where they were built.
-void TestPhysics::testSprings()
+TEST_CASE("Physics: springs")
 {
 	double lowest[2], rest[2];
 	for (int i = 0; i < 2; i++) {
@@ -1453,18 +1357,18 @@ void TestPhysics::testSprings()
 			lowest[i] = std::min(lowest[i], w.pose(id).position.Y);
 		}
 		run(w, 3);
-		UTEST(std::fabs(w.pose(id).position.Y - rest[i]) < 0.05, "settled at %f, not %f", w.pose(id).position.Y, rest[i]);
+		CHECK_MESSAGE(std::fabs(w.pose(id).position.Y - rest[i]) < 0.05, "settled at " << w.pose(id).position.Y << ", not " << rest[i]);
 	}
-	UTEST(rest[0] - lowest[0] < rest[1] - lowest[1], "gave %f stiff, %f soft", rest[0] - lowest[0], rest[1] - lowest[1]);
+	CHECK_MESSAGE(rest[0] - lowest[0] < rest[1] - lowest[1], "gave " << rest[0] - lowest[0] << " stiff, " << rest[1] - lowest[1] << " soft");
 	// both rest where they were built (sprint 76: the soft one rode high)
-	UTEST(std::fabs(rest[0] - rest[1]) < 0.03, "at rest stiff %f, soft %f", rest[0], rest[1]);
+	CHECK_MESSAGE(std::fabs(rest[0] - rest[1]) < 0.03, "at rest stiff " << rest[0] << ", soft " << rest[1]);
 }
 
 // Sprint 76: a hub on each wheel rides its wheel's spring: dropped on soft
 // springs, the hubs come up toward the root as the car lands, and are
 // back where they were built once it's settled; a hub with no wheel on
 // it stays put on the root.
-void TestPhysics::testHubsRide()
+TEST_CASE("Physics: hubs ride")
 {
 	Assembly a = car(0);
 	for (size_t i = 0; i < a.wheels.size(); i++) {
@@ -1488,7 +1392,7 @@ void TestPhysics::testHubsRide()
 	}
 	run(w, 3);
 	const std::vector<Relative> rel = w.relatives(id);
-	UTEST(highest > 0.1f, "the hub rose only %f as it landed", highest);
-	UTEST(std::fabs(rel[hub].offset.Y) < 0.05f, "settled, the hub's %f off where it was built", rel[hub].offset.Y);
-	UTEST(rel[lone].offset.getLength() < 1e-3f, "the lone hub's %f off", rel[lone].offset.getLength());
+	CHECK_MESSAGE(highest > 0.1f, "the hub rose only " << highest << " as it landed");
+	CHECK_MESSAGE(std::fabs(rel[hub].offset.Y) < 0.05f, "settled, the hub's " << rel[hub].offset.Y << " off where it was built");
+	CHECK_MESSAGE(rel[lone].offset.getLength() < 1e-3f, "the lone hub's " << rel[lone].offset.getLength() << " off");
 }

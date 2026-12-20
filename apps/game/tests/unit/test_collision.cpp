@@ -2,33 +2,18 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 #include "src/engine/runtime/state/map/dummymap.h"
 #include "src/engine/runtime/state/environment/environment.h"
 #include "src/engine/platform/base/printing.h"
 
 #include "src/engine/runtime/state/objects/collision.h"
 
-class TestCollision : public TestBase {
-public:
-	TestCollision() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestCollision"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testAxisAlignedCollision();
-	void testCollisionMoveSimple(IGameDef *gamedef);
-};
-
-static TestCollision g_test_instance;
-
-void TestCollision::runTests(IGameDef *gamedef)
-{
-	TEST(testAxisAlignedCollision);
-	TEST(testCollisionMoveSimple, gamedef);
-}
-
 namespace {
+	v3f fpos(f32 x, f32 y, f32 z);
+	void near(f32 actual, f32 expected);
+	void near(const v3f &actual, const v3f &expected);
+
 	class TestEnvironment : public Environment {
 		DummyMap map;
 	public:
@@ -48,22 +33,9 @@ namespace {
 	};
 }
 
-#define UASSERTEQ_F(actual, expected) do { \
-		f32 a = (actual); \
-		f32 e = (expected); \
-		UTEST(fabsf(a - e) <= 0.0001f, "actual: %.5f expected: %.5f", a, e) \
-	} while (0)
-
-#define UASSERTEQ_V3F(actual, expected) do { \
-		v3f va = (actual); \
-		v3f ve = (expected); \
-		UASSERTEQ_F(va.X, ve.X); UASSERTEQ_F(va.Y, ve.Y); UASSERTEQ_F(va.Z, ve.Z); \
-	} while (0)
-
-
 ////////////////////////////////////////////////////////////////////////////////
 
-void TestCollision::testAxisAlignedCollision()
+TEST_CASE("Collision: axis aligned collision finds the side and time")
 {
 	for (s16 bx = -3; bx <= 3; bx++)
 	for (s16 by = -3; by <= 3; by++)
@@ -74,38 +46,38 @@ void TestCollision::testAxisAlignedCollision()
 			aabb3f m(bx-2, by, bz, bx-1, by+1, bz+1);
 			v3f v(1, 0, 0);
 			f32 dtime = 1.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 0);
-			UASSERT(fabs(dtime - 1.000) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 0);
+			CHECK(fabs(dtime - 1.000) < 0.001);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+1, by+1, bz+1);
 			aabb3f m(bx-2, by, bz, bx-1, by+1, bz+1);
 			v3f v(-1, 0, 0);
 			f32 dtime = 1.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == -1);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == -1);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+1, by+1, bz+1);
 			aabb3f m(bx-2, by+1.5, bz, bx-1, by+2.5, bz+1);
 			v3f v(1, 0, 0);
 			f32 dtime = 1.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == -1);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == -1);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+1, by+1, bz+1);
 			aabb3f m(bx-2, by-1.5, bz, bx-1.5, by+0.5, bz+1);
 			v3f v(0.5, 0.1, 0);
 			f32 dtime = 3.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 0);
-			UASSERT(fabs(dtime - 3.000) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 0);
+			CHECK(fabs(dtime - 3.000) < 0.001);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+1, by+1, bz+1);
 			aabb3f m(bx-2, by-1.5, bz, bx-1.5, by+0.5, bz+1);
 			v3f v(0.5, 0.1, 0);
 			f32 dtime = 3.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 0);
-			UASSERT(fabs(dtime - 3.000) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 0);
+			CHECK(fabs(dtime - 3.000) < 0.001);
 		}
 
 		// X+
@@ -114,38 +86,38 @@ void TestCollision::testAxisAlignedCollision()
 			aabb3f m(bx+2, by, bz, bx+3, by+1, bz+1);
 			v3f v(-1, 0, 0);
 			f32 dtime = 1.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 0);
-			UASSERT(fabs(dtime - 1.000) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 0);
+			CHECK(fabs(dtime - 1.000) < 0.001);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+1, by+1, bz+1);
 			aabb3f m(bx+2, by, bz, bx+3, by+1, bz+1);
 			v3f v(1, 0, 0);
 			f32 dtime = 1.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == -1);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == -1);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+1, by+1, bz+1);
 			aabb3f m(bx+2, by, bz+1.5, bx+3, by+1, bz+3.5);
 			v3f v(-1, 0, 0);
 			f32 dtime = 1.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == -1);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == -1);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+1, by+1, bz+1);
 			aabb3f m(bx+2, by-1.5, bz, bx+2.5, by-0.5, bz+1);
 			v3f v(-0.5, 0.2, 0); // 0.200000003 precisely
 			f32 dtime = 2.51f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 1);  // Y, not X!
-			UASSERT(fabs(dtime - 2.500) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 1);  // Y, not X!
+			CHECK(fabs(dtime - 2.500) < 0.001);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+1, by+1, bz+1);
 			aabb3f m(bx+2, by-1.5, bz, bx+2.5, by-0.5, bz+1);
 			v3f v(-0.5, 0.3, 0); // 0.300000012 precisely
 			f32 dtime = 2.1f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 0);
-			UASSERT(fabs(dtime - 2.000) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 0);
+			CHECK(fabs(dtime - 2.000) < 0.001);
 		}
 
 		// TODO: Y-, Y+, Z-, Z+
@@ -156,62 +128,62 @@ void TestCollision::testAxisAlignedCollision()
 			aabb3f m(bx+2.3, by+2.29, bz+2.29, bx+4.2, by+4.2, bz+4.2);
 			v3f v(-1./3, -1./3, -1./3);
 			f32 dtime = 1.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 0);
-			UASSERT(fabs(dtime - 0.9) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 0);
+			CHECK(fabs(dtime - 0.9) < 0.001);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+2, by+2, bz+2);
 			aabb3f m(bx+2.29, by+2.3, bz+2.29, bx+4.2, by+4.2, bz+4.2);
 			v3f v(-1./3, -1./3, -1./3);
 			f32 dtime = 1.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 1);
-			UASSERT(fabs(dtime - 0.9) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 1);
+			CHECK(fabs(dtime - 0.9) < 0.001);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+2, by+2, bz+2);
 			aabb3f m(bx+2.29, by+2.29, bz+2.3, bx+4.2, by+4.2, bz+4.2);
 			v3f v(-1./3, -1./3, -1./3);
 			f32 dtime = 1.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 2);
-			UASSERT(fabs(dtime - 0.9) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 2);
+			CHECK(fabs(dtime - 0.9) < 0.001);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+2, by+2, bz+2);
 			aabb3f m(bx-4.2, by-4.2, bz-4.2, bx-2.3, by-2.29, bz-2.29);
 			v3f v(1./7, 1./7, 1./7);
 			f32 dtime = 17.1f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 0);
-			UASSERT(fabs(dtime - 16.1) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 0);
+			CHECK(fabs(dtime - 16.1) < 0.001);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+2, by+2, bz+2);
 			aabb3f m(bx-4.2, by-4.2, bz-4.2, bx-2.29, by-2.3, bz-2.29);
 			v3f v(1./7, 1./7, 1./7);
 			f32 dtime = 17.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 1);
-			UASSERT(fabs(dtime - 16.1) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 1);
+			CHECK(fabs(dtime - 16.1) < 0.001);
 		}
 		{
 			aabb3f s(bx, by, bz, bx+2, by+2, bz+2);
 			aabb3f m(bx-4.2, by-4.2, bz-4.2, bx-2.29, by-2.29, bz-2.3);
 			v3f v(1./7, 1./7, 1./7);
 			f32 dtime = 17.0f;
-			UASSERT(axisAlignedCollision(s, m, v, &dtime) == 2);
-			UASSERT(fabs(dtime - 16.1) < 0.001);
+			CHECK(axisAlignedCollision(s, m, v, &dtime) == 2);
+			CHECK(fabs(dtime - 16.1) < 0.001);
 		}
 	}
 }
 
-#define fpos(x,y,z) (BS * v3f(x, y, z))
-
-void TestCollision::testCollisionMoveSimple(IGameDef *gamedef)
+TEST_CASE("Collision: a body moving over ground")
 {
+	unit::Defs defs;
+	IGameDef *const gamedef = &defs;
 	auto env = std::make_unique<TestEnvironment>(gamedef);
 	g_collision_problems_encountered = false;
 
 	for (s16 x = 0; x < MAP_BLOCKSIZE; x++)
 	for (s16 z = 0; z < MAP_BLOCKSIZE; z++)
-		env->getMap().setNode({x, 0, z}, MapNode(t_CONTENT_STONE));
+		env->getMap().setNode({x, 0, z}, MapNode(defs.content.stone));
 
 	v3f pos, speed, accel;
 	const aabb3f box(fpos(-0.1f, 0, -0.1f), fpos(0.1f, 1.4f, 0.1f));
@@ -228,10 +200,10 @@ void TestCollision::testCollisionMoveSimple(IGameDef *gamedef)
 	accel = fpos(0, 1, 0);
 	res = collide(1.0f);
 
-	UASSERT(!res.touching_ground && !res.collides && !res.standing_on_object);
-	UASSERT(res.collisions.empty());
-	UASSERTEQ_V3F(pos, fpos(4, 1.5f, 4));
-	UASSERTEQ_V3F(speed, fpos(0, 1, 0));
+	CHECK((!res.touching_ground && !res.collides && !res.standing_on_object));
+	CHECK(res.collisions.empty());
+	near(pos, fpos(4, 1.5f, 4));
+	near(speed, fpos(0, 1, 0));
 
 	/* standing on ground */
 	pos   = fpos(0, 0.5f, 0);
@@ -239,17 +211,17 @@ void TestCollision::testCollisionMoveSimple(IGameDef *gamedef)
 	accel = fpos(0, -9.81f, 0);
 	res = collide(0.05f);
 
-	UASSERT(res.collides);
-	UASSERT(res.touching_ground);
-	UASSERT(!res.standing_on_object);
-	UASSERTEQ_V3F(pos, fpos(0, 0.5f, 0));
-	UASSERTEQ_V3F(speed, fpos(0, 0, 0));
-	UASSERT(res.collisions.size() == 1);
+	CHECK(res.collides);
+	CHECK(res.touching_ground);
+	CHECK(!res.standing_on_object);
+	near(pos, fpos(0, 0.5f, 0));
+	near(speed, fpos(0, 0, 0));
+	CHECK(res.collisions.size() == 1);
 	{
 		auto &ci = res.collisions.front();
-		UASSERTEQ(int, ci.type, COLLISION_NODE);
-		UASSERTEQ(int, ci.axis, COLLISION_AXIS_Y);
-		UASSERTEQ(v3s16, ci.node_p, v3s16(0, 0, 0));
+		CHECK(ci.type == COLLISION_NODE);
+		CHECK(ci.axis == COLLISION_AXIS_Y);
+		CHECK(ci.node_p == v3s16(0, 0, 0));
 	}
 
 	/* glitched into ground */
@@ -258,17 +230,17 @@ void TestCollision::testCollisionMoveSimple(IGameDef *gamedef)
 	accel = fpos(0, -9.81f, 0);
 	res = collide(0.05f);
 
-	UASSERTEQ_V3F(pos, fpos(0, 0.5f, 0)); // moved back out
-	UASSERTEQ_V3F(speed, fpos(0, 0, 0));
-	UASSERT(res.collides);
-	UASSERT(res.touching_ground);
-	UASSERT(!res.standing_on_object);
-	UASSERT(res.collisions.size() == 1);
+	near(pos, fpos(0, 0.5f, 0)); // moved back out
+	near(speed, fpos(0, 0, 0));
+	CHECK(res.collides);
+	CHECK(res.touching_ground);
+	CHECK(!res.standing_on_object);
+	CHECK(res.collisions.size() == 1);
 	{
 		auto &ci = res.collisions.front();
-		UASSERTEQ(int, ci.type, COLLISION_NODE);
-		UASSERTEQ(int, ci.axis, COLLISION_AXIS_Y);
-		UASSERTEQ(v3s16, ci.node_p, v3s16(0, 0, 0));
+		CHECK(ci.type == COLLISION_NODE);
+		CHECK(ci.axis == COLLISION_AXIS_Y);
+		CHECK(ci.node_p == v3s16(0, 0, 0));
 	}
 
 	/* falling on ground */
@@ -277,20 +249,20 @@ void TestCollision::testCollisionMoveSimple(IGameDef *gamedef)
 	accel = fpos(0, -9.81f, 0);
 	res = collide(0.5f);
 
-	UASSERT(res.collides);
-	UASSERT(res.touching_ground);
-	UASSERT(!res.standing_on_object);
+	CHECK(res.collides);
+	CHECK(res.touching_ground);
+	CHECK(!res.standing_on_object);
 	// Current collision code uses linear collision, which incorrectly yields a collision at 0.741 here
 	// but usually this resolves itself in the next dtime, fortunately.
 	// Parabolic collision should correctly find this in one step.
-	// UASSERTEQ_V3F(pos, fpos(0, 0.5f, 0));
-	UASSERTEQ_V3F(speed, fpos(0, 0, 0));
-	UASSERT(res.collisions.size() == 1);
+	// near(pos, fpos(0, 0.5f, 0));
+	near(speed, fpos(0, 0, 0));
+	CHECK(res.collisions.size() == 1);
 	{
 		auto &ci = res.collisions.front();
-		UASSERTEQ(int, ci.type, COLLISION_NODE);
-		UASSERTEQ(int, ci.axis, COLLISION_AXIS_Y);
-		UASSERTEQ(v3s16, ci.node_p, v3s16(0, 0, 0));
+		CHECK(ci.type == COLLISION_NODE);
+		CHECK(ci.axis == COLLISION_AXIS_Y);
+		CHECK(ci.node_p == v3s16(0, 0, 0));
 	}
 
 	/* jumping on ground */
@@ -298,24 +270,24 @@ void TestCollision::testCollisionMoveSimple(IGameDef *gamedef)
 	speed = fpos(0, 2.0f, 0);
 	accel = fpos(0, -9.81f, 0);
 	res = collide(0.2f);
-	UASSERT(!res.collides && !res.touching_ground && !res.standing_on_object);
+	CHECK((!res.collides && !res.touching_ground && !res.standing_on_object));
 
 	res = collide(0.5f);
 
-	UASSERT(res.collides);
-	UASSERT(res.touching_ground);
-	UASSERT(!res.standing_on_object);
+	CHECK(res.collides);
+	CHECK(res.touching_ground);
+	CHECK(!res.standing_on_object);
 	// Current collision code uses linear collision, which incorrectly yields a collision at 0.672 here
 	// but usually this resolves itself in the next dtime, fortunately.
 	// Parabolic collision should correctly find this in one step.
-	// UASSERTEQ_V3F(pos, fpos(0, 0.5f, 0));
-	UASSERTEQ_V3F(speed, fpos(0, 0, 0));
-	UASSERT(res.collisions.size() == 1);
+	// near(pos, fpos(0, 0.5f, 0));
+	near(speed, fpos(0, 0, 0));
+	CHECK(res.collisions.size() == 1);
 	{
 		auto &ci = res.collisions.front();
-		UASSERTEQ(int, ci.type, COLLISION_NODE);
-		UASSERTEQ(int, ci.axis, COLLISION_AXIS_Y);
-		UASSERTEQ(v3s16, ci.node_p, v3s16(0, 0, 0));
+		CHECK(ci.type == COLLISION_NODE);
+		CHECK(ci.axis == COLLISION_AXIS_Y);
+		CHECK(ci.node_p == v3s16(0, 0, 0));
 	}
 
 	/* moving over ground, no gravity */
@@ -324,12 +296,12 @@ void TestCollision::testCollisionMoveSimple(IGameDef *gamedef)
 	accel = fpos(0, 0.0f, 0);
 	res = collide(1.0f);
 
-	UASSERT(!res.collides);
-	// UASSERT(res.touching_ground); // no gravity, so not guaranteed
-	UASSERT(!res.standing_on_object);
-	UASSERTEQ_V3F(pos, fpos(-1.6f, 0.5f, -1.7f));
-	UASSERTEQ_V3F(speed, fpos(-1.6f, 0, -1.7f));
-	UASSERT(res.collisions.empty());
+	CHECK(!res.collides);
+	// CHECK(res.touching_ground); // no gravity, so not guaranteed
+	CHECK(!res.standing_on_object);
+	near(pos, fpos(-1.6f, 0.5f, -1.7f));
+	near(speed, fpos(-1.6f, 0, -1.7f));
+	CHECK(res.collisions.empty());
 
 	/* moving over ground, with gravity */
 	pos   = fpos(5.5f, 0.5f, 5.5f);
@@ -337,17 +309,17 @@ void TestCollision::testCollisionMoveSimple(IGameDef *gamedef)
 	accel = fpos(0, -9.81f, 0);
 	res = collide(1.0f);
 
-	UASSERT(res.collides);
-	UASSERT(res.touching_ground);
-	UASSERT(!res.standing_on_object);
-	UASSERTEQ_V3F(pos, fpos(4.5f, 0.5f, 5.4f));
-	UASSERTEQ_V3F(speed, fpos(-1.0f, 0, -0.1f));
-	UASSERT(res.collisions.size() == 1);
+	CHECK(res.collides);
+	CHECK(res.touching_ground);
+	CHECK(!res.standing_on_object);
+	near(pos, fpos(4.5f, 0.5f, 5.4f));
+	near(speed, fpos(-1.0f, 0, -0.1f));
+	CHECK(res.collisions.size() == 1);
 	{ // first collision on y axis zeros speed and acceleration.
 		auto &ci = res.collisions.front();
-		UASSERTEQ(int, ci.type, COLLISION_NODE);
-		UASSERTEQ(int, ci.axis, COLLISION_AXIS_Y);
-		UASSERTEQ(v3s16, ci.node_p, v3s16(5, 0, 5));
+		CHECK(ci.type == COLLISION_NODE);
+		CHECK(ci.axis == COLLISION_AXIS_Y);
+		CHECK(ci.node_p == v3s16(5, 0, 5));
 	}
 
 	/* not moving never collides */
@@ -355,20 +327,41 @@ void TestCollision::testCollisionMoveSimple(IGameDef *gamedef)
 	speed = fpos(0, 0, 0);
 	accel = fpos(0, 0, 0);
 	res = collide(1/60.0f);
-	UASSERT(!res.collides);
+	CHECK(!res.collides);
 
 	/* collision in ignore */
 	pos   = fpos(0, -100, 0);
 	speed = fpos(5, 0, 0);
 	accel = fpos(0, 0, 0);
 	res = collide(1/60.0f);
-	UASSERTEQ_V3F(speed, fpos(0, 0, 0));
-	UASSERT(!res.collides); // FIXME this is actually inconsistent
-	UASSERT(res.collisions.empty());
+	near(speed, fpos(0, 0, 0));
+	CHECK(!res.collides); // FIXME this is actually inconsistent
+	CHECK(res.collisions.empty());
 
 	// TODO things to test:
 	// standing_on_object, multiple collisions, bouncy, stepheight
 
 	// No warnings should have been raised during our test.
-	UASSERT(!g_collision_problems_encountered);
+	CHECK(!g_collision_problems_encountered);
 }
+
+namespace {
+
+v3f fpos(f32 x, f32 y, f32 z)
+{
+	return BS * v3f(x, y, z);
+}
+
+void near(f32 actual, f32 expected)
+{
+	CHECK_MESSAGE(fabsf(actual - expected) <= 0.0001f, "actual: ", actual, " expected: ", expected);
+}
+
+void near(const v3f &actual, const v3f &expected)
+{
+	near(actual.X, expected.X);
+	near(actual.Y, expected.Y);
+	near(actual.Z, expected.Z);
+}
+
+} // namespace

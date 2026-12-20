@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "library/render/space/air/air.h"
 #include "library/universe/space/system/system.h"
@@ -16,44 +16,10 @@ using terragen::SystemSpec;
 	no air has none, the sky over Earth is blue and its low sun red, and resizing
 	an air keeps how much of it is overhead.
 */
-class TestAir : public TestBase {
-public:
-	TestAir() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestAir"; }
 
-	void runTests(IGameDef *gamedef);
+namespace {
 
-	void testEarthsGases();
-	void testNoAir();
-	void testBlueSkyRedSun();
-	void testHazeIsOrange();
-	void testThickAirStillLights();
-	void testSkyImage();
-	void testHorizonsLineUp();
-	void testRimImage();
-	void testSunTint();
-	void testResizingKeepsTheColumn();
-	void testStarColours();
-};
-
-static TestAir g_test_instance;
-
-void TestAir::runTests(IGameDef *gamedef)
-{
-	TEST(testEarthsGases);
-	TEST(testNoAir);
-	TEST(testBlueSkyRedSun);
-	TEST(testHazeIsOrange);
-	TEST(testThickAirStillLights);
-	TEST(testSkyImage);
-	TEST(testHorizonsLineUp);
-	TEST(testRimImage);
-	TEST(testSunTint);
-	TEST(testResizingKeepsTheColumn);
-	TEST(testStarColours);
-}
-
-static air::Medium homeMedium(const std::string &id)
+air::Medium homeMedium(const std::string &id)
 {
 	const System system(SystemSpec::home());
 	for (size_t b = 0; b < system.spec().bodies.size(); b++)
@@ -62,7 +28,9 @@ static air::Medium homeMedium(const std::string &id)
 	throw std::invalid_argument("no body " + id);
 }
 
-void TestAir::testEarthsGases()
+} // namespace
+
+TEST_CASE("Air: Earth's gases come out at the measured numbers")
 {
 	const air::Medium m = homeMedium("earth");
 	// Penndorf's sea-level figure at 550 nm is 1.16e-5 per m, at 1013 mbar and 288 K. λ⁻⁴ sets the others.
@@ -72,45 +40,45 @@ void TestAir::testEarthsGases()
 			const double bar = (double)system.cards()[i].pressure / terragen::ONE;
 			const double kelvin = (double)system.cards()[i].temperature / terragen::ONE;
 			const double standard = m.rayleigh[1] * (1.013 / bar) * (kelvin / 288);
-			UASSERT(std::abs(standard - 1.16e-5) < 1e-6);
+			CHECK(std::abs(standard - 1.16e-5) < 1e-6);
 		}
-	UASSERT(m.rayleigh[2] / m.rayleigh[0] > 5 && m.rayleigh[2] / m.rayleigh[0] < 6);
-	UASSERT(m.rayleigh_height > 8000 && m.rayleigh_height < 9000);
-	UASSERT(m.ozone[1] > m.ozone[2]);
+	CHECK((m.rayleigh[2] / m.rayleigh[0] > 5 && m.rayleigh[2] / m.rayleigh[0] < 6));
+	CHECK((m.rayleigh_height > 8000 && m.rayleigh_height < 9000));
+	CHECK(m.ozone[1] > m.ozone[2]);
 }
 
-void TestAir::testNoAir()
+TEST_CASE("Air: a body with no air has none")
 {
-	UASSERT(homeMedium("moon").none());
-	EXCEPTION_CHECK(std::invalid_argument, air::Tables{ homeMedium("moon") });
+	CHECK(homeMedium("moon").none());
+	CHECK_THROWS_AS(air::Tables{ homeMedium("moon") }, std::invalid_argument);
 }
 
-void TestAir::testBlueSkyRedSun()
+TEST_CASE("Air: the sky is blue and the low sun red")
 {
 	const air::Tables t(homeMedium("earth"));
 	const air::Rgb zenith = t.sky(0, { 0, 1, 0 }, { 0.5, 0.86, 0 });
-	UASSERT(zenith[2] > zenith[1] && zenith[1] > zenith[0]);
+	CHECK((zenith[2] > zenith[1] && zenith[1] > zenith[0]));
 	const air::Rgb high = t.transmittance(0, 1), low = t.transmittance(0, 0.03);
-	UASSERT(high[0] > 0.8);
-	UASSERT(low[0] > low[1] && low[1] > low[2]);
-	UASSERT(low[2] < 0.1);
+	CHECK(high[0] > 0.8);
+	CHECK((low[0] > low[1] && low[1] > low[2]));
+	CHECK(low[2] < 0.1);
 	const air::Rgb night = t.transmittance(0, -0.2);
-	UASSERTEQ(double, night[0], 0);
+	CHECK(night[0] == 0);
 	// from above the air there's nothing left in the way, looking up
 	const air::Rgb above = t.through(t.medium().top - t.medium().radius, { 0, 1, 0 });
-	UASSERT(above[0] > 0.999);
+	CHECK(above[0] > 0.999);
 }
 
 // (methane air's haze is what colours it; a cold world's air must not go green)
-void TestAir::testHazeIsOrange()
+TEST_CASE("Air: methane haze is orange")
 {
 	const air::Tables t(homeMedium("nacre"));
 	const air::Rgb up = t.sky(0, { 0, 1, 0 }, { 0.5, 0.86, 0 });
-	UASSERT(up[0] > up[1] && up[1] > up[2]);
+	CHECK((up[0] > up[1] && up[1] > up[2]));
 }
 
 // Venus's kind of air: dim, not black, and with the blue taken out
-void TestAir::testThickAirStillLights()
+TEST_CASE("Air: thick air still lights")
 {
 	const System system(SystemSpec::home());
 	terragen::BodyCard card = system.cards()[system.playable()];
@@ -122,78 +90,78 @@ void TestAir::testThickAirStillLights()
 	card.gases[(int)terragen::Gas::CO2] = terragen::ONE;
 	const air::Tables thick(air::mediumOf(card, system.radius(system.playable()), system.spec().star.type));
 	const air::Rgb up = thick.sky(0, { 0, 1, 0 }, { 0, 1, 0 });
-	UASSERT(up[1] > 1e-3);
-	UASSERT(up[0] > up[2]);
+	CHECK(up[1] > 1e-3);
+	CHECK(up[0] > up[2]);
 	const air::Tables earth(homeMedium("earth"));
-	UASSERTEQ(double, earth.diffuse()[1], 0);
+	CHECK(earth.diffuse()[1] == 0);
 }
 
-void TestAir::testSkyImage()
+TEST_CASE("Air: the sky image by day and night")
 {
 	const air::Tables t(homeMedium("earth"));
 	const air::SkyImage noon = air::skyImage(t, 0, 1.2, 14, { 1, 1, 1 });
 	const air::SkyImage night = air::skyImage(t, 0, -0.5, 14, { 1, 1, 1 });
-	UASSERTEQ(size_t, noon.rgba.size(), (size_t)air::SkyImage::W * air::SkyImage::H * 4);
+	CHECK(noon.rgba.size() == (size_t)air::SkyImage::W * air::SkyImage::H * 4);
 	// the top row, looking away from the star: blue, with stars drowned; at night dark, stars out
 	const size_t top = (size_t)(air::SkyImage::W - 1) * 4;
-	UASSERT(noon.rgba[top + 2] > noon.rgba[top] && noon.rgba[top + 2] > 100);
-	UASSERT(noon.rgba[top + 3] < 20);
-	UASSERT(night.rgba[top + 2] < 20);
-	UASSERT(night.rgba[top + 3] > 150);
-	UASSERT(noon.horizon[1] > 0.3);
-	UASSERT(night.sun[0] < 1e-6);
+	CHECK((noon.rgba[top + 2] > noon.rgba[top] && noon.rgba[top + 2] > 100));
+	CHECK(noon.rgba[top + 3] < 20);
+	CHECK(night.rgba[top + 2] < 20);
+	CHECK(night.rgba[top + 3] > 150);
+	CHECK(noon.horizon[1] > 0.3);
+	CHECK(night.sun[0] < 1e-6);
 }
 
-void TestAir::testHorizonsLineUp()
+TEST_CASE("Air: the drawn and real horizons line up")
 {
 	const double right = M_PI / 2, drawn = 0.68, real = 0.08;
-	UASSERT(std::abs(air::realElevation(-drawn, drawn, real) + real) < 1e-12);
-	UASSERT(std::abs(air::realElevation(right, drawn, real) - right) < 1e-12);
-	UASSERT(std::abs(air::realElevation(-right, drawn, real) + right) < 1e-12);
+	CHECK(std::abs(air::realElevation(-drawn, drawn, real) + real) < 1e-12);
+	CHECK(std::abs(air::realElevation(right, drawn, real) - right) < 1e-12);
+	CHECK(std::abs(air::realElevation(-right, drawn, real) + right) < 1e-12);
 	double last = -2;
 	for (double e = -right; e <= right; e += 0.05) {
 		const double r = air::realElevation(e, drawn, real);
-		UASSERT(r > last);
+		CHECK(r > last);
 		last = r;
 	}
 }
 
-void TestAir::testRimImage()
+TEST_CASE("Air: the rim image")
 {
 	const air::Tables t(homeMedium("earth"));
 	const air::RimImage rim = air::rimImage(t, 0.5, 14);
 	const auto at = [&](int x, int y, int c) { return (int)rim.rgb[((size_t)y * air::RimImage::W + x) * 3 + c]; };
 	const int day = air::RimImage::W - 1, row = 6;
-	UASSERT(at(day, row, 2) > at(day, row, 0)); // blue by day
-	UASSERT(at(0, row, 2) < 10);                // nothing on the night side
-	UASSERT(at(day, row, 2) > at(day, air::RimImage::H - 1, 2)); // fading up and out
+	CHECK(at(day, row, 2) > at(day, row, 0)); // blue by day
+	CHECK(at(0, row, 2) < 10);                // nothing on the night side
+	CHECK(at(day, row, 2) > at(day, air::RimImage::H - 1, 2)); // fading up and out
 }
 
-void TestAir::testSunTint()
+TEST_CASE("Air: the sun's tint")
 {
 	const air::Tables t(homeMedium("earth"));
 	const air::Rgb noon = air::sunTint(t, 0, M_PI / 2), low = air::sunTint(t, 0, 0.03), dusk = air::sunTint(t, 0, -0.2);
 	for (double v : noon)
-		UASSERT(std::abs(v - 1) < 1e-6);
-	UASSERT(low[0] > low[1] && low[1] > low[2]);
-	UASSERT(dusk[2] > dusk[0]);
+		CHECK(std::abs(v - 1) < 1e-6);
+	CHECK((low[0] > low[1] && low[1] > low[2]));
+	CHECK(dusk[2] > dusk[0]);
 }
 
-void TestAir::testResizingKeepsTheColumn()
+TEST_CASE("Air: resizing an air keeps its column")
 {
 	const air::Medium real = homeMedium("earth");
 	const air::Medium small = real.resized(1000, 100);
 	const air::Tables a(real), b(small);
 	const air::Rgb x = a.through(0, { 0, 1, 0 }), y = b.through(0, { 0, 1, 0 });
 	for (int c = 0; c < 3; c++)
-		UASSERT(std::abs(x[c] - y[c]) < 0.03);
-	UASSERT(std::abs(small.top - 1800) < 1e-6);
+		CHECK(std::abs(x[c] - y[c]) < 0.03);
+	CHECK(std::abs(small.top - 1800) < 1e-6);
 }
 
-void TestAir::testStarColours()
+TEST_CASE("Air: star colours")
 {
-	UASSERT(std::abs(air::starColour(2)[0] - 1) < 1e-9); // the Sun is white
+	CHECK(std::abs(air::starColour(2)[0] - 1) < 1e-9); // the Sun is white
 	const air::Rgb cool = air::starColour(0), hot = air::starColour(6);
-	UASSERT(cool[0] > cool[2]);
-	UASSERT(hot[2] > hot[0]);
+	CHECK(cool[0] > cool[2]);
+	CHECK(hot[2] > hot[0]);
 }

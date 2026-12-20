@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/build/define/species/species.h"
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+
+#include "src/engine/platform/system/log.h"
 #include "tests/unit/cpu_time.h"
 
 #include "src/client/views/game/far/bake/baked.h"
@@ -27,23 +29,6 @@ using namespace far;
 	them warm) and read its FARCOST lines: each level's land tiles' first build, a build again, and a sketch, p50 and
 	mean, ms (again: each time's).
 */
-class TestFarCost : public TestBase {
-public:
-	TestFarCost() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFarCost"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testCost();
-};
-
-static TestFarCost g_test_instance;
-
-void TestFarCost::runTests(IGameDef *gamedef)
-{
-	TEST(testCost);
-}
-
 namespace {
 
 constexpr s32 FINEST = 0, COARSEST = 7; // levels measured
@@ -53,7 +38,7 @@ void report(const char *what, s32 level, std::vector<double> ms);
 
 } // namespace
 
-void TestFarCost::testCost()
+TEST_CASE("FarCost: what a far tile costs to make, measured when FAR_COST is set")
 {
 	if (!std::getenv("FAR_COST")) {
 		infostream << "TestFarCost: a measure; set FAR_COST=1 to run it" << std::endl;

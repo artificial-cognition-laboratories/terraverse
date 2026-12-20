@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "src/engine/runtime/game/fell/judge.h"
 #include "src/engine/runtime/game/fell/notch.h"
@@ -13,32 +13,6 @@
 	Felling (sprint 152): when a chopped trunk snaps and which way, what a swing
 	takes, and the log a felled tree's laid as. The rules the server fells by.
 */
-class TestFell : public TestBase {
-public:
-	TestFell() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestFell"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testWholeTrunkHolds();
-	void testSnapsPartWayThrough();
-	void testFallsTowardTheNotch();
-	void testLeaningGoesSooner();
-	void testNothingLeftSnaps();
-	void testBiteLinesUp();
-};
-
-static TestFell g_test_instance;
-
-void TestFell::runTests(IGameDef *gamedef)
-{
-	TEST(testWholeTrunkHolds);
-	TEST(testSnapsPartWayThrough);
-	TEST(testFallsTowardTheNotch);
-	TEST(testLeaningGoesSooner);
-	TEST(testNothingLeftSnaps);
-	TEST(testBiteLinesUp);
-}
 
 namespace {
 constexpr double WOOD = 4e7, G = 9.81; // Pa (the choppy group's), m/s²
@@ -63,69 +37,69 @@ double snapsAt(double radius, double mass, double load_x)
 }
 } // namespace
 
-void TestFell::testWholeTrunkHolds()
+TEST_CASE("Fell: a whole trunk holds")
 {
 	// a 0.5 m trunk carrying a ton over its middle: it asks a quarter of its strength (what it's built to spare)
 	const fell::judge::Layer t = trunk(4);
 	const fell::judge::Verdict v = fell::judge::judge(t, t, { 1000, 0, 0 }, WOOD, G);
-	UASSERT(!v.snaps);
-	UASSERT(std::fabs(v.used - 1 / fell::judge::SAFETY) < 0.01);
+	CHECK(!v.snaps);
+	CHECK(std::fabs(v.used - 1 / fell::judge::SAFETY) < 0.01);
 }
 
-void TestFell::testSnapsPartWayThrough()
+TEST_CASE("Fell: a chopped trunk snaps part way through")
 {
 	// chopped in from one side, it goes about halfway through: fragile, never cut through (a trunk's own weight
 	// asks little of it; the storms it's built for are what's left wanting)
 	for (const double radius : { 4.0, 8.0, 12.0 }) {
 		const double at = snapsAt(radius, 800 * radius / 4, 0);
-		UASSERT(at >= 0.4 && at <= 0.6);
+		CHECK((at >= 0.4 && at <= 0.6));
 	}
 }
 
-void TestFell::testFallsTowardTheNotch()
+TEST_CASE("Fell: it falls toward the notch")
 {
 	const fell::judge::Verdict v = fell::judge::judge(trunk(8, -2), trunk(8), { 2000, 0, 0 }, WOOD, G);
-	UASSERT(v.snaps);
-	UASSERT(v.way_x > 0.95); // (toward +x, where it was chopped)
+	CHECK(v.snaps);
+	CHECK(v.way_x > 0.95); // (toward +x, where it was chopped)
 	// leaning hard the other way, it goes that way instead
 	const fell::judge::Verdict back = fell::judge::judge(trunk(8, 4), trunk(8), { 3000, -40, 0 }, WOOD, G);
-	UASSERT(back.way_x < 0);
+	CHECK(back.way_x < 0);
 }
 
-void TestFell::testLeaningGoesSooner()
+TEST_CASE("Fell: a leaning load goes sooner")
 {
 	// a crown off to one side never makes it hold longer; on a thin trunk, a heavy one 3 m out goes much sooner
-	UASSERT(snapsAt(8, 3000, 16) <= snapsAt(8, 3000, 0));
-	UASSERT(snapsAt(4, 3000, 48) < snapsAt(4, 3000, 0));
+	CHECK(snapsAt(8, 3000, 16) <= snapsAt(8, 3000, 0));
+	CHECK(snapsAt(4, 3000, 48) < snapsAt(4, 3000, 0));
 }
 
-void TestFell::testNothingLeftSnaps()
+TEST_CASE("Fell: a trunk with nothing left snaps")
 {
 	const fell::judge::Verdict v = fell::judge::judge({}, trunk(4), { 100, 1, 0 }, WOOD, G);
-	UASSERT(v.snaps);
-	EXCEPTION_CHECK(std::invalid_argument, fell::judge::judge(trunk(4), {}, { 100, 0, 0 }, WOOD, G));
+	CHECK(v.snaps);
+	CHECK_THROWS_AS(fell::judge::judge(trunk(4), {}, { 100, 0, 0 }, WOOD, G), std::invalid_argument);
 }
 
-void TestFell::testBiteLinesUp()
+TEST_CASE("Fell: a bite lines up with its grid")
 {
 	// bands on the notch's grid, wherever in it a swing's aimed
-	UASSERT(fell::notch::band(5, 4) == std::make_pair(4, 7));
-	UASSERT(fell::notch::band(-1, 4) == std::make_pair(-4, -1));
+	CHECK(fell::notch::band(5, 4) == std::make_pair(4, 7));
+	CHECK(fell::notch::band(-1, 4) == std::make_pair(-4, -1));
 	// a block of wood at x 0..15: hit on its +x face, each row loses its outermost `deep`
 	const auto ours = [](v3s32 c) { return c.X >= 0 && c.X < 16 && c.Z >= 0 && c.Z < 16 && c.Y >= 0 && c.Y < 16; };
 	const std::vector<v3s32> bitten = fell::notch::bite(v3s32(15, 9, 8), v3s16(1, 0, 0), { 4, 6, 2 }, 48, ours);
-	UASSERTEQ(size_t, bitten.size(), size_t(4 * 6 * 2));
+	CHECK((size_t)(bitten.size()) == (size_t(4 * 6 * 2)));
 	std::set<std::tuple<s32, s32, s32>> seen;
 	for (const v3s32 &c : bitten) {
-		UASSERT(c.X == 15 || c.X == 14);
-		UASSERT(c.Y >= 8 && c.Y <= 11 && c.Z >= 5 && c.Z <= 10);
+		CHECK((c.X == 15 || c.X == 14));
+		CHECK((c.Y >= 8 && c.Y <= 11 && c.Z >= 5 && c.Z <= 10));
 		seen.insert({ c.X, c.Y, c.Z });
 	}
-	UASSERTEQ(size_t, seen.size(), bitten.size());
+	CHECK((size_t)(seen.size()) == (bitten.size()));
 	// what's chopped already isn't taken again: the next bite goes in further
 	const auto less = [&](v3s32 c) { return ours(c) && !seen.count({ c.X, c.Y, c.Z }); };
 	for (const v3s32 &c : fell::notch::bite(v3s32(13, 9, 8), v3s16(1, 0, 0), { 4, 6, 2 }, 48, less))
-		UASSERT(c.X == 13 || c.X == 12);
-	EXCEPTION_CHECK(std::invalid_argument, fell::notch::bite(v3s32(0, 0, 0), v3s16(0, 1, 0), { 4, 6, 2 }, 48, ours));
+		CHECK((c.X == 13 || c.X == 12));
+	CHECK_THROWS_AS(fell::notch::bite(v3s32(0, 0, 0), v3s16(0, 1, 0), { 4, 6, 2 }, 48, ours), std::invalid_argument);
 }
 

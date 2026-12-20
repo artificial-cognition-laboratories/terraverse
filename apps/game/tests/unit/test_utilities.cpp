@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+
+#include "src/engine/platform/system/porting.h"
+#include "src/engine/platform/system/log.h"
 
 #include <cmath>
 #include <limits>
@@ -15,157 +18,62 @@
 
 using namespace std::string_view_literals;
 
-class TestUtilities : public TestBase {
-public:
-	TestUtilities() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestUtilities"; }
+namespace {
 
-	void runTests(IGameDef *gamedef);
+float ref_WrapDegrees180(float f);
+float ref_WrapDegrees_0_360(float f);
+bool within(const f32 value1, const f32 value2, const f32 precision);
+bool within(const v3f &v1, const v3f &v2, const f32 precision);
+bool within(const core::matrix4 &m1, const core::matrix4 &m2, const f32 precision);
+bool roundTripsDeg(const v3f &v, const f32 precision);
 
-	void testAngleWrapAround();
-	void testWrapDegrees_0_360_v3f();
-	void testLowercase();
-	void testTrim();
-	void testIsYes();
-	void testRemoveStringEnd();
-	void testUrlEncode();
-	void testUrlDecode();
-	void testPadString();
-	void testStartsWith();
-	void testStrEqual();
-	void testStrSplit();
-	void testStrToIntConversion();
-	void testStringReplace();
-	void testStringAllowed();
-	void testAsciiPrintableHelper();
-	void testUTF8();
-	void testRemoveEscapes();
-	void testWrapRows();
-	void testEnrichedString();
-	void testIsNumber();
-	void testIsPowerOfTwo();
-	void testMyround();
-	void testStringJoin();
-	void testEulerConversion();
-	void testBase64();
-	void testSanitizeDirName();
-	void testIsBlockInSight();
-	void testColorizeURL();
-	void testSanitizeUntrusted();
-	void testReadSeed();
-	void testMyDoubleStringConversions();
-	void testGetMemorySize();
-	void testUTF8Truncate();
-};
+} // namespace
 
-static TestUtilities g_test_instance;
-
-void TestUtilities::runTests(IGameDef *gamedef)
+TEST_CASE("Utilities: angles wrap around")
 {
-	TEST(testAngleWrapAround);
-	TEST(testWrapDegrees_0_360_v3f);
-	TEST(testLowercase);
-	TEST(testTrim);
-	TEST(testIsYes);
-	TEST(testRemoveStringEnd);
-	TEST(testUrlEncode);
-	TEST(testUrlDecode);
-	TEST(testPadString);
-	TEST(testStartsWith);
-	TEST(testStrEqual);
-	TEST(testStrSplit);
-	TEST(testStrToIntConversion);
-	TEST(testStringReplace);
-	TEST(testStringAllowed);
-	TEST(testAsciiPrintableHelper);
-	TEST(testUTF8);
-	TEST(testRemoveEscapes);
-	TEST(testWrapRows);
-	TEST(testEnrichedString);
-	TEST(testIsNumber);
-	TEST(testIsPowerOfTwo);
-	TEST(testMyround);
-	TEST(testStringJoin);
-	TEST(testEulerConversion);
-	TEST(testBase64);
-	TEST(testSanitizeDirName);
-	TEST(testIsBlockInSight);
-	TEST(testColorizeURL);
-	TEST(testSanitizeUntrusted);
-	TEST(testReadSeed);
-	TEST(testMyDoubleStringConversions);
-	TEST(testGetMemorySize);
-	TEST(testUTF8Truncate);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-inline float ref_WrapDegrees180(float f)
-{
-	// This is a slower alternative to the wrapDegrees_180() function;
-	// used as a reference for testing
-	float value = fmodf(f + 180, 360);
-	if (value < 0)
-		value += 360;
-	return value - 180;
-}
-
-
-inline float ref_WrapDegrees_0_360(float f)
-{
-	// This is a slower alternative to the wrapDegrees_0_360() function;
-	// used as a reference for testing
-	float value = fmodf(f, 360);
-	if (value < 0)
-		value += 360;
-	return value < 0 ? value + 360 : value;
-}
-
-
-void TestUtilities::testAngleWrapAround() {
-	UASSERT(fabs(modulo360f(100.0) - 100.0) < 0.001);
-	UASSERT(fabs(modulo360f(720.5) - 0.5) < 0.001);
-	UASSERT(fabs(modulo360f(-0.5) - (-0.5)) < 0.001);
-	UASSERT(fabs(modulo360f(-365.5) - (-5.5)) < 0.001);
+	CHECK(fabs(modulo360f(100.0) - 100.0) < 0.001);
+	CHECK(fabs(modulo360f(720.5) - 0.5) < 0.001);
+	CHECK(fabs(modulo360f(-0.5) - (-0.5)) < 0.001);
+	CHECK(fabs(modulo360f(-365.5) - (-5.5)) < 0.001);
 
 	for (float f = -720; f <= -360; f += 0.25) {
-		UASSERT(std::fabs(modulo360f(f) - modulo360f(f + 360)) < 0.001);
+		CHECK(std::fabs(modulo360f(f) - modulo360f(f + 360)) < 0.001);
 	}
 
 	for (float f = -1440; f <= 1440; f += 0.25) {
-		UASSERT(std::fabs(modulo360f(f) - fmodf(f, 360)) < 0.001);
-		UASSERT(std::fabs(wrapDegrees_180(f) - ref_WrapDegrees180(f)) < 0.001);
-		UASSERT(std::fabs(wrapDegrees_0_360(f) - ref_WrapDegrees_0_360(f)) < 0.001);
-		UASSERT(wrapDegrees_0_360(
+		CHECK(std::fabs(modulo360f(f) - fmodf(f, 360)) < 0.001);
+		CHECK(std::fabs(wrapDegrees_180(f) - ref_WrapDegrees180(f)) < 0.001);
+		CHECK(std::fabs(wrapDegrees_0_360(f) - ref_WrapDegrees_0_360(f)) < 0.001);
+		CHECK(wrapDegrees_0_360(
 				std::fabs(wrapDegrees_180(f) - wrapDegrees_0_360(f))) < 0.001);
 	}
 
 }
 
-void TestUtilities::testWrapDegrees_0_360_v3f()
+TEST_CASE("Utilities: a vector of degrees wraps to 0..360")
 {
 	// only x test with little step
 	for (float x = -720.f; x <= 720; x += 0.05) {
 		v3f r = wrapDegrees_0_360_v3f(v3f(x, 0, 0));
-		UASSERT(r.X >= 0.0f && r.X < 360.0f)
-		UASSERT(r.Y == 0.0f)
-		UASSERT(r.Z == 0.0f)
+		CHECK((r.X >= 0.0f && r.X < 360.0f));
+		CHECK(r.Y == 0.0f);
+		CHECK(r.Z == 0.0f);
 	}
 
 	// only y test with little step
 	for (float y = -720.f; y <= 720; y += 0.05) {
 		v3f r = wrapDegrees_0_360_v3f(v3f(0, y, 0));
-		UASSERT(r.X == 0.0f)
-		UASSERT(r.Y >= 0.0f && r.Y < 360.0f)
-		UASSERT(r.Z == 0.0f)
+		CHECK(r.X == 0.0f);
+		CHECK((r.Y >= 0.0f && r.Y < 360.0f));
+		CHECK(r.Z == 0.0f);
 	}
 
 	// only z test with little step
 	for (float z = -720.f; z <= 720; z += 0.05) {
 		v3f r = wrapDegrees_0_360_v3f(v3f(0, 0, z));
-		UASSERT(r.X == 0.0f)
-		UASSERT(r.Y == 0.0f)
-		UASSERT(r.Z >= 0.0f && r.Z < 360.0f)
+		CHECK(r.X == 0.0f);
+		CHECK(r.Y == 0.0f);
+		CHECK((r.Z >= 0.0f && r.Z < 360.0f));
 	}
 
 	// test the whole coordinate translation
@@ -173,224 +81,210 @@ void TestUtilities::testWrapDegrees_0_360_v3f()
 		for (float y = -720.f; y <= 720; y += 2.5) {
 			for (float z = -720.f; z <= 720; z += 2.5) {
 				v3f r = wrapDegrees_0_360_v3f(v3f(x, y, z));
-				UASSERT(r.X >= 0.0f && r.X < 360.0f)
-				UASSERT(r.Y >= 0.0f && r.Y < 360.0f)
-				UASSERT(r.Z >= 0.0f && r.Z < 360.0f)
+				CHECK((r.X >= 0.0f && r.X < 360.0f));
+				CHECK((r.Y >= 0.0f && r.Y < 360.0f));
+				CHECK((r.Z >= 0.0f && r.Z < 360.0f));
 			}
 		}
 	}
 }
 
-
-void TestUtilities::testLowercase()
+TEST_CASE("Utilities: lowercasing")
 {
-	UASSERTEQ(auto, lowercase("Foo bAR"), "foo bar");
-	UASSERTEQ(auto, lowercase("eeeeeeaaaaaaaaaaaààààà"), "eeeeeeaaaaaaaaaaaààààà");
+	CHECK(lowercase("Foo bAR") == "foo bar");
+	CHECK(lowercase("eeeeeeaaaaaaaaaaaààààà") == "eeeeeeaaaaaaaaaaaààààà");
 	// intentionally won't handle Unicode, regardless of locale
-	UASSERTEQ(auto, lowercase("ÜÜ"), "ÜÜ");
-	UASSERTEQ(auto, lowercase("MINETEST-powa"), "minetest-powa");
+	CHECK(lowercase("ÜÜ") == "ÜÜ");
+	CHECK(lowercase("MINETEST-powa") == "minetest-powa");
 }
 
-
-void TestUtilities::testTrim()
+TEST_CASE("Utilities: trimming")
 {
-	UASSERT(trim("") == "");
-	UASSERT(trim("dirt_with_grass") == "dirt_with_grass");
-	UASSERT(trim("\n \t\r  Foo bAR  \r\n\t\t  ") == "Foo bAR");
-	UASSERT(trim("\n \t\r    \r\n\t\t  ") == "");
-	UASSERT(trim("  a") == "a");
-	UASSERT(trim("a   ") == "a");
+	CHECK(trim("") == "");
+	CHECK(trim("dirt_with_grass") == "dirt_with_grass");
+	CHECK(trim("\n \t\r  Foo bAR  \r\n\t\t  ") == "Foo bAR");
+	CHECK(trim("\n \t\r    \r\n\t\t  ") == "");
+	CHECK(trim("  a") == "a");
+	CHECK(trim("a   ") == "a");
 }
 
-
-void TestUtilities::testIsYes()
+TEST_CASE("Utilities: yes and no words")
 {
-	UASSERT(is_yes("YeS") == true);
-	UASSERT(is_yes("") == false);
-	UASSERT(is_yes("FAlse") == false);
-	UASSERT(is_yes("-1") == true);
-	UASSERT(is_yes("0") == false);
-	UASSERT(is_yes("1") == true);
-	UASSERT(is_yes("2") == true);
+	CHECK(is_yes("YeS") == true);
+	CHECK(is_yes("") == false);
+	CHECK(is_yes("FAlse") == false);
+	CHECK(is_yes("-1") == true);
+	CHECK(is_yes("0") == false);
+	CHECK(is_yes("1") == true);
+	CHECK(is_yes("2") == true);
 }
 
-
-void TestUtilities::testRemoveStringEnd()
+TEST_CASE("Utilities: removing a string end")
 {
 	const char *ends[] = {"abc", "c", "bc", "", NULL};
-	UASSERT(removeStringEnd("abc", ends) == "");
-	UASSERT(removeStringEnd("bc", ends) == "b");
-	UASSERT(removeStringEnd("12c", ends) == "12");
-	UASSERT(removeStringEnd("foo", ends) == "");
+	CHECK(removeStringEnd("abc", ends) == "");
+	CHECK(removeStringEnd("bc", ends) == "b");
+	CHECK(removeStringEnd("12c", ends) == "12");
+	CHECK(removeStringEnd("foo", ends) == "");
 }
 
-
-void TestUtilities::testUrlEncode()
+TEST_CASE("Utilities: URL encoding")
 {
-	UASSERT(urlencode("\"Aardvarks lurk, OK?\"")
+	CHECK(urlencode("\"Aardvarks lurk, OK?\"")
 			== "%22Aardvarks%20lurk%2C%20OK%3F%22");
 }
 
-
-void TestUtilities::testUrlDecode()
+TEST_CASE("Utilities: URL decoding")
 {
-	UASSERT(urldecode("%22Aardvarks%20lurk%2C%20OK%3F%22")
+	CHECK(urldecode("%22Aardvarks%20lurk%2C%20OK%3F%22")
 			== "\"Aardvarks lurk, OK?\"");
 }
 
-
-void TestUtilities::testPadString()
+TEST_CASE("Utilities: padding a string")
 {
-	UASSERT(padStringRight("hello", 8) == "hello   ");
+	CHECK(padStringRight("hello", 8) == "hello   ");
 }
 
-void TestUtilities::testStartsWith()
+TEST_CASE("Utilities: starts with")
 {
 	std::string the("the");
-	UASSERT(str_starts_with(std::string(), "") == true);
-	UASSERT(str_starts_with(std::string("the sharp pickaxe"),
+	CHECK(str_starts_with(std::string(), "") == true);
+	CHECK(str_starts_with(std::string("the sharp pickaxe"),
 		std::string()) == true);
-	UASSERT(str_starts_with(std::string("the sharp pickaxe"),
+	CHECK(str_starts_with(std::string("the sharp pickaxe"),
 		std::string_view(the)) == true);
-	UASSERT(str_starts_with(std::string("the sharp pickaxe"),
+	CHECK(str_starts_with(std::string("the sharp pickaxe"),
 		std::string("The")) == false);
-	UASSERT(str_starts_with(std::string("the sharp pickaxe"),
+	CHECK(str_starts_with(std::string("the sharp pickaxe"),
 		std::string("The"), true) == true);
-	UASSERT(str_starts_with(std::string("T"), "The") == false);
+	CHECK(str_starts_with(std::string("T"), "The") == false);
 }
 
-void TestUtilities::testStrEqual()
+TEST_CASE("Utilities: equal strings")
 {
 	std::string foo("foo");
-	UASSERT(str_equal(foo, std::string_view(foo)));
-	UASSERT(!str_equal(foo, std::string("bar")));
-	UASSERT(str_equal(std::string_view(foo), std::string_view(foo)));
-	UASSERT(str_equal(std::wstring(L"FOO"), std::wstring(L"foo"), true));
-	UASSERT(str_equal(utf8_to_wide("abc"), utf8_to_wide("abc")));
-	UASSERT(str_equal(utf8_to_wide("ABC"), utf8_to_wide("abc"), true));
+	CHECK(str_equal(foo, std::string_view(foo)));
+	CHECK(!str_equal(foo, std::string("bar")));
+	CHECK(str_equal(std::string_view(foo), std::string_view(foo)));
+	CHECK(str_equal(std::wstring(L"FOO"), std::wstring(L"foo"), true));
+	CHECK(str_equal(utf8_to_wide("abc"), utf8_to_wide("abc")));
+	CHECK(str_equal(utf8_to_wide("ABC"), utf8_to_wide("abc"), true));
 }
 
-void TestUtilities::testStrSplit()
+TEST_CASE("Utilities: splitting strings")
 {
 	auto ret = str_split(std::string("foo,bar,\\,,x"), ',');
 	const char *expect[] = {"foo", "bar", "\\", "", "x"};
-	UASSERTEQ(size_t, ret.size(), ARRLEN(expect));
+	CHECK(ret.size() == ARRLEN(expect));
 	for (size_t i = 0; i < ARRLEN(expect); i++)
-		UASSERTEQ(auto, ret[i], expect[i]);
+		CHECK(ret[i] == expect[i]);
 
 	// We have a second function called just 'split' that works differently...
 	ret = split("foo?bar?\\???x"sv, '?');
 	const char *expect2[] = {"foo", "bar", "\\?", "", "x"};
-	UASSERTEQ(size_t, ret.size(), ARRLEN(expect2));
+	CHECK(ret.size() == ARRLEN(expect2));
 	for (size_t i = 0; i < ARRLEN(expect2); i++)
-		UASSERTEQ(auto, ret[i], expect2[i]);
+		CHECK(ret[i] == expect2[i]);
 
 	auto retw = split(L"mine;test"sv, L';');
-	UASSERT(retw.size() == 2);
-	UASSERT(retw[0] == L"mine");
-	UASSERT(retw[1] == L"test");
+	CHECK(retw.size() == 2);
+	CHECK(retw[0] == L"mine");
+	CHECK(retw[1] == L"test");
 }
 
-void TestUtilities::testStrToIntConversion()
+TEST_CASE("Utilities: strings to ints")
 {
-	UASSERT(mystoi("123", 0, 1000) == 123);
-	UASSERT(mystoi("123", 0, 10) == 10);
-	UASSERT(mystoi("-123", -5, 5) == -5);
+	CHECK(mystoi("123", 0, 1000) == 123);
+	CHECK(mystoi("123", 0, 10) == 10);
+	CHECK(mystoi("-123", -5, 5) == -5);
 }
 
-
-void TestUtilities::testStringReplace()
+TEST_CASE("Utilities: replacing in strings")
 {
 	std::string test_str;
 	test_str = "Hello there";
 	str_replace(test_str, "there", "world");
-	UASSERTEQ(auto, test_str, "Hello world");
+	CHECK(test_str == "Hello world");
 	test_str = "ThisAisAaAtest";
 	str_replace(test_str, 'A', ' ');
-	UASSERTEQ(auto, test_str, "This is a test");
+	CHECK(test_str == "This is a test");
 }
 
-
-void TestUtilities::testStringAllowed()
+TEST_CASE("Utilities: strings made of allowed characters")
 {
-	UASSERT(string_allowed("hello", "abcdefghijklmno") == true);
-	UASSERT(string_allowed("123", "abcdefghijklmno") == false);
-	UASSERT(string_allowed_blacklist("hello", "123") == true);
-	UASSERT(string_allowed_blacklist("hello123", "123") == false);
+	CHECK(string_allowed("hello", "abcdefghijklmno") == true);
+	CHECK(string_allowed("123", "abcdefghijklmno") == false);
+	CHECK(string_allowed_blacklist("hello", "123") == true);
+	CHECK(string_allowed_blacklist("hello123", "123") == false);
 }
 
-void TestUtilities::testAsciiPrintableHelper()
+TEST_CASE("Utilities: the printable ASCII helper")
 {
-	UASSERT(IS_ASCII_PRINTABLE_CHAR('e') == true);
-	UASSERT(IS_ASCII_PRINTABLE_CHAR('\0') == false);
+	CHECK(IS_ASCII_PRINTABLE_CHAR('e') == true);
+	CHECK(IS_ASCII_PRINTABLE_CHAR('\0') == false);
 
 	// Ensures that there is no cutting off going on...
 	// If there were, 331 would be cut to 75 in this example
 	// and 73 is a valid ASCII char.
 	int ch = 331;
-	UASSERT(IS_ASCII_PRINTABLE_CHAR(ch) == false);
+	CHECK(IS_ASCII_PRINTABLE_CHAR(ch) == false);
 }
 
-void TestUtilities::testUTF8()
+TEST_CASE("Utilities: UTF-8 and wide strings")
 {
-	UASSERT(utf8_to_wide("¤") == L"¤");
+	CHECK(utf8_to_wide("¤") == L"¤");
 
-	UASSERTEQ(std::string, wide_to_utf8(L"¤"), "¤");
+	CHECK(wide_to_utf8(L"¤") == "¤");
 
-	UASSERTEQ(std::string, wide_to_utf8(utf8_to_wide("")), "");
-	UASSERTEQ(std::string, wide_to_utf8(utf8_to_wide("the shovel dug a crumbly node!")),
-		"the shovel dug a crumbly node!");
+	CHECK(wide_to_utf8(utf8_to_wide("")) == "");
+	CHECK(wide_to_utf8(utf8_to_wide("the shovel dug a crumbly node!")) == "the shovel dug a crumbly node!");
 
-	UASSERTEQ(std::string, wide_to_utf8(utf8_to_wide("-ä-")),
-		"-ä-");
-	UASSERTEQ(std::string, wide_to_utf8(utf8_to_wide("-\U0002000b-")),
-		"-\U0002000b-");
+	CHECK(wide_to_utf8(utf8_to_wide("-ä-")) == "-ä-");
+	CHECK(wide_to_utf8(utf8_to_wide("-\U0002000b-")) == "-\U0002000b-");
 	if constexpr (sizeof(wchar_t) == 4) {
 		const auto *literal = U"-\U0002000b-";
-		UASSERT(utf8_to_wide("-\U0002000b-") == reinterpret_cast<const wchar_t*>(literal));
+		CHECK(utf8_to_wide("-\U0002000b-") == reinterpret_cast<const wchar_t*>(literal));
 	}
 
 	// try to check that the conversion function does not accidentally keep
 	// its internal state across invocations.
 	// \xC4\x81 is UTF-8 for \u0101
 	static_cast<void>(utf8_to_wide("\xC4"));
-	UASSERT(utf8_to_wide("\x81") != L"\u0101");
+	CHECK(utf8_to_wide("\x81") != L"\u0101");
 }
 
-void TestUtilities::testRemoveEscapes()
+TEST_CASE("Utilities: removing escapes")
 {
-	UASSERTEQ(auto, unescape_string(""), "");
+	CHECK(unescape_string("") == "");
 	std::string big = std::string("big chungus string").append(420, '!');
-	UASSERTEQ(auto, unescape_string(big), big);
-	UASSERTEQ(auto, unescape_string("a\\b"), "ab");
-	UASSERTEQ(auto, unescape_string("c\\\\d"), "c\\d");
-	UASSERTEQ(auto, unescape_string("\\\\"), "\\");
-	UASSERTEQ(auto, unescape_string("what\\"), "what"); // unfinished
-	UASSERTEQ(auto, unescape_string("\\"), ""); // unfinished
+	CHECK(unescape_string(big) == big);
+	CHECK(unescape_string("a\\b") == "ab");
+	CHECK(unescape_string("c\\\\d") == "c\\d");
+	CHECK(unescape_string("\\\\") == "\\");
+	CHECK(unescape_string("what\\") == "what"); // unfinished
+	CHECK(unescape_string("\\") == ""); // unfinished
 
-	UASSERT(unescape_enriched<wchar_t>(
+	CHECK(unescape_enriched<wchar_t>(
 		L"abc\x1bXdef") == L"abcdef");
-	UASSERT(unescape_enriched<wchar_t>(
+	CHECK(unescape_enriched<wchar_t>(
 		L"abc\x1b(escaped)def") == L"abcdef");
-	UASSERT(unescape_enriched<wchar_t>(
+	CHECK(unescape_enriched<wchar_t>(
 		L"abc\x1b((escaped with parenthesis\\))def") == L"abcdef");
-	UASSERTEQ(auto, unescape_enriched("abc\x1b(not this\\\\)def"),
-		"abcdef");
-	UASSERT(unescape_enriched<wchar_t>(
+	CHECK(unescape_enriched("abc\x1b(not this\\\\)def") == "abcdef");
+	CHECK(unescape_enriched<wchar_t>(
 		L"abc\x1b(incomplete") == L"abc");
-	UASSERT(unescape_enriched<wchar_t>(
+	CHECK(unescape_enriched<wchar_t>(
 		L"escape at the end\x1b") == L"escape at the end");
 	// Nested escapes not supported
-	UASSERT(unescape_enriched<wchar_t>(
+	CHECK(unescape_enriched<wchar_t>(
 		L"abc\x1b(outer \x1b(inner escape)escape)def") == L"abcescape)def");
 	// Multiple
-	UASSERTEQ(auto, unescape_enriched("one\x1bX two \x1b(four)three"),
-		"one two three");
+	CHECK(unescape_enriched("one\x1bX two \x1b(four)three") == "one two three");
 }
 
-void TestUtilities::testWrapRows()
+TEST_CASE("Utilities: wrapping rows")
 {
-	UASSERT(wrap_rows("12345678",4) == "1234\n5678");
+	CHECK(wrap_rows("12345678",4) == "1234\n5678");
 	// test that wrap_rows doesn't wrap inside multibyte sequences
 	{
 		const unsigned char s[] = {
@@ -399,7 +293,7 @@ void TestUtilities::testWrapRows()
 			0x6d, 0x69, 0x6e, 0x65, 0x74, 0x65, 0x73, 0x74, 0x2f, 0x62, 0x69,
 			0x6e, 0x2f, 0x2e, 0x2e, 0};
 		std::string str((char *)s);
-		UASSERT(utf8_to_wide(wrap_rows(str, 20)) != L"<invalid UTF-8 string>");
+		CHECK(utf8_to_wide(wrap_rows(str, 20)) != L"<invalid UTF-8 string>");
 	};
 	{
 		const unsigned char s[] = {
@@ -407,110 +301,79 @@ void TestUtilities::testWrapRows()
 			0xd1, 0x82, 0x20, 0xd1, 0x82, 0xd0, 0xb5, 0xd1, 0x81, 0xd1, 0x82,
 			0x20, 0xd1, 0x82, 0xd0, 0xb5, 0xd1, 0x81, 0xd1, 0x82, 0};
 		std::string str((char *)s);
-		UASSERT(utf8_to_wide(wrap_rows(str, 8)) != L"<invalid UTF-8 string>");
+		CHECK(utf8_to_wide(wrap_rows(str, 8)) != L"<invalid UTF-8 string>");
 	}
 }
 
-void TestUtilities::testEnrichedString()
+TEST_CASE("Utilities: enriched strings")
 {
 	EnrichedString str(L"Test bar");
 	video::SColor color(0xFF, 0, 0, 0xFF);
 
-	UASSERT(str.substr(1, 3).getString() == L"est");
+	CHECK(str.substr(1, 3).getString() == L"est");
 	str += L" BUZZ";
-	UASSERT(str.substr(9, std::string::npos).getString() == L"BUZZ");
+	CHECK(str.substr(9, std::string::npos).getString() == L"BUZZ");
 	str.setDefaultColor(color); // Blue foreground
-	UASSERT(str.getColors()[5] == color);
+	CHECK(str.getColors()[5] == color);
 	// Green background, then white and yellow text
 	str = L"\x1b(b@#0F0)Regular \x1b(c@#FF0)yellow";
-	UASSERT(str.getColors()[2] == 0xFFFFFFFF);
+	CHECK(str.getColors()[2] == 0xFFFFFFFF);
 	str.setDefaultColor(color); // Blue foreground
-	UASSERT(str.getColors()[13] == 0xFFFFFF00); // Still yellow text
-	UASSERT(str.getBackground() == 0xFF00FF00); // Green background
+	CHECK(str.getColors()[13] == 0xFFFFFF00); // Still yellow text
+	CHECK(str.getBackground() == 0xFF00FF00); // Green background
 }
 
-void TestUtilities::testIsNumber()
+TEST_CASE("Utilities: what is a number")
 {
-	UASSERT(is_number("123") == true);
-	UASSERT(is_number("") == false);
-	UASSERT(is_number("123a") == false);
+	CHECK(is_number("123") == true);
+	CHECK(is_number("") == false);
+	CHECK(is_number("123a") == false);
 }
 
-
-void TestUtilities::testIsPowerOfTwo()
+TEST_CASE("Utilities: powers of two")
 {
-	UASSERT(is_power_of_two(0) == false);
-	UASSERT(is_power_of_two(1) == true);
-	UASSERT(is_power_of_two(2) == true);
-	UASSERT(is_power_of_two(3) == false);
+	CHECK(is_power_of_two(0) == false);
+	CHECK(is_power_of_two(1) == true);
+	CHECK(is_power_of_two(2) == true);
+	CHECK(is_power_of_two(3) == false);
 	for (int exponent = 2; exponent <= 31; ++exponent) {
-		UASSERT(is_power_of_two((1U << exponent) - 1) == false);
-		UASSERT(is_power_of_two((1U << exponent)) == true);
-		UASSERT(is_power_of_two((1U << exponent) + 1) == false);
+		CHECK(is_power_of_two((1U << exponent) - 1) == false);
+		CHECK(is_power_of_two((1U << exponent)) == true);
+		CHECK(is_power_of_two((1U << exponent) + 1) == false);
 	}
-	UASSERT(is_power_of_two(U32_MAX) == false);
+	CHECK(is_power_of_two(U32_MAX) == false);
 }
 
-void TestUtilities::testMyround()
+TEST_CASE("Utilities: rounding")
 {
-	UASSERT(myround(4.6f) == 5);
-	UASSERT(myround(1.2f) == 1);
-	UASSERT(myround(-3.1f) == -3);
-	UASSERT(myround(-6.5f) == -7);
+	CHECK(myround(4.6f) == 5);
+	CHECK(myround(1.2f) == 1);
+	CHECK(myround(-3.1f) == -3);
+	CHECK(myround(-6.5f) == -7);
 }
 
-void TestUtilities::testStringJoin()
+TEST_CASE("Utilities: joining strings")
 {
 	std::vector<std::string> input;
-	UASSERT(str_join(input, ",") == "");
+	CHECK(str_join(input, ",") == "");
 
 	input.emplace_back("one");
-	UASSERT(str_join(input, ",") == "one");
+	CHECK(str_join(input, ",") == "one");
 
 	input.emplace_back("two");
-	UASSERT(str_join(input, ",") == "one,two");
+	CHECK(str_join(input, ",") == "one,two");
 
 	input.emplace_back("three");
-	UASSERT(str_join(input, ",") == "one,two,three");
+	CHECK(str_join(input, ",") == "one,two,three");
 
 	input[1] = "";
-	UASSERT(str_join(input, ",") == "one,,three");
+	CHECK(str_join(input, ",") == "one,,three");
 
 	input[1] = "two";
-	UASSERT(str_join(input, " and ") == "one and two and three");
+	CHECK(str_join(input, " and ") == "one and two and three");
 }
 
-
-static bool within(const f32 value1, const f32 value2, const f32 precision)
-{
-	return std::fabs(value1 - value2) <= precision;
-}
-
-static bool within(const v3f &v1, const v3f &v2, const f32 precision)
-{
-	return within(v1.X, v2.X, precision) && within(v1.Y, v2.Y, precision)
-		&& within(v1.Z, v2.Z, precision);
-}
-
-static bool within(const core::matrix4 &m1, const core::matrix4 &m2,
-		const f32 precision)
-{
-	const f32 *M1 = m1.pointer();
-	const f32 *M2 = m2.pointer();
-	for (int i = 0; i < 16; i++)
-		if (! within(M1[i], M2[i], precision))
-			return false;
-	return true;
-}
-
-static bool roundTripsDeg(const v3f &v, const f32 precision)
-{
-	core::matrix4 m;
-	setPitchYawRoll(m, v);
-	return within(v, getPitchYawRoll(m), precision);
-}
-
-void TestUtilities::testEulerConversion()
+TEST_CASE("Utilities: Euler angles and matrices")
 {
 	// This test may fail on non-IEEE systems.
 	// Low tolerance is 4 ulp(1.0) for binary floats with 24 bit mantissa.
@@ -531,169 +394,168 @@ void TestUtilities::testEulerConversion()
 	v2 = v3f(60.0f, 36.0f, 45.0f);
 	setPitchYawRollRad(m1, v1);
 	setPitchYawRoll(m2, v2);
-	UASSERT(within(m1, m2, tolL));
-	UASSERT(within(getPitchYawRollRad(m1), v1, tolL));
-	UASSERT(within(getPitchYawRoll(m2), v2, tolH));
+	CHECK(within(m1, m2, tolL));
+	CHECK(within(getPitchYawRollRad(m1), v1, tolL));
+	CHECK(within(getPitchYawRoll(m2), v2, tolH));
 
 	// Check the rotation matrix produced.
-	UASSERT(within(M1[0], 0.932004869f, tolL));
-	UASSERT(within(M1[1], 0.353553385f, tolL));
-	UASSERT(within(M1[2], 0.0797927827f, tolL));
-	UASSERT(within(M1[4], -0.21211791f, tolL));
-	UASSERT(within(M1[5], 0.353553355f, tolL));
-	UASSERT(within(M1[6], 0.911046684f, tolL));
-	UASSERT(within(M1[8], 0.293892622f, tolL));
-	UASSERT(within(M1[9], -0.866025448f, tolL));
-	UASSERT(within(M1[10], 0.404508471f, tolL));
+	CHECK(within(M1[0], 0.932004869f, tolL));
+	CHECK(within(M1[1], 0.353553385f, tolL));
+	CHECK(within(M1[2], 0.0797927827f, tolL));
+	CHECK(within(M1[4], -0.21211791f, tolL));
+	CHECK(within(M1[5], 0.353553355f, tolL));
+	CHECK(within(M1[6], 0.911046684f, tolL));
+	CHECK(within(M1[8], 0.293892622f, tolL));
+	CHECK(within(M1[9], -0.866025448f, tolL));
+	CHECK(within(M1[10], 0.404508471f, tolL));
 
 	// Check that the matrix is still homogeneous with no translation
-	UASSERT(M1[3] == 0.0f);
-	UASSERT(M1[7] == 0.0f);
-	UASSERT(M1[11] == 0.0f);
-	UASSERT(M1[12] == 0.0f);
-	UASSERT(M1[13] == 0.0f);
-	UASSERT(M1[14] == 0.0f);
-	UASSERT(M1[15] == 1.0f);
-	UASSERT(M2[3] == 0.0f);
-	UASSERT(M2[7] == 0.0f);
-	UASSERT(M2[11] == 0.0f);
-	UASSERT(M2[12] == 0.0f);
-	UASSERT(M2[13] == 0.0f);
-	UASSERT(M2[14] == 0.0f);
-	UASSERT(M2[15] == 1.0f);
+	CHECK(M1[3] == 0.0f);
+	CHECK(M1[7] == 0.0f);
+	CHECK(M1[11] == 0.0f);
+	CHECK(M1[12] == 0.0f);
+	CHECK(M1[13] == 0.0f);
+	CHECK(M1[14] == 0.0f);
+	CHECK(M1[15] == 1.0f);
+	CHECK(M2[3] == 0.0f);
+	CHECK(M2[7] == 0.0f);
+	CHECK(M2[11] == 0.0f);
+	CHECK(M2[12] == 0.0f);
+	CHECK(M2[13] == 0.0f);
+	CHECK(M2[14] == 0.0f);
+	CHECK(M2[15] == 1.0f);
 
 	// Compare to Irrlicht's results. To be comparable, the
 	// angles must come in a different order and the matrix
 	// elements to compare are different too.
 	m2.setRotationRadians(v3f(v1.Z, v1.X, v1.Y));
-	UASSERT(within(M1[0], M2[5], tolL));
-	UASSERT(within(M1[1], M2[6], tolL));
-	UASSERT(within(M1[2], M2[4], tolL));
+	CHECK(within(M1[0], M2[5], tolL));
+	CHECK(within(M1[1], M2[6], tolL));
+	CHECK(within(M1[2], M2[4], tolL));
 
-	UASSERT(within(M1[4], M2[9], tolL));
-	UASSERT(within(M1[5], M2[10], tolL));
-	UASSERT(within(M1[6], M2[8], tolL));
+	CHECK(within(M1[4], M2[9], tolL));
+	CHECK(within(M1[5], M2[10], tolL));
+	CHECK(within(M1[6], M2[8], tolL));
 
-	UASSERT(within(M1[8], M2[1], tolL));
-	UASSERT(within(M1[9], M2[2], tolL));
-	UASSERT(within(M1[10], M2[0], tolL));
+	CHECK(within(M1[8], M2[1], tolL));
+	CHECK(within(M1[9], M2[2], tolL));
+	CHECK(within(M1[10], M2[0], tolL));
 
 	// Check that Eulers that produce near gimbal-lock still round-trip
-	UASSERT(roundTripsDeg(v3f(89.9999f, 17.f, 0.f), tolH));
-	UASSERT(roundTripsDeg(v3f(89.9999f, 0.f, 19.f), tolH));
-	UASSERT(roundTripsDeg(v3f(89.9999f, 17.f, 19.f), tolH));
+	CHECK(roundTripsDeg(v3f(89.9999f, 17.f, 0.f), tolH));
+	CHECK(roundTripsDeg(v3f(89.9999f, 0.f, 19.f), tolH));
+	CHECK(roundTripsDeg(v3f(89.9999f, 17.f, 19.f), tolH));
 
 	// Check that Eulers at an angle > 90 degrees may not round-trip...
 	v1 = v3f(90.00001f, 1.f, 1.f);
 	setPitchYawRoll(m1, v1);
 	v2 = getPitchYawRoll(m1);
-	//UASSERT(within(v1, v2, tolL)); // this is typically false
+	//CHECK(within(v1, v2, tolL)); // this is typically false
 	// ... however the rotation matrix is the same for both
 	setPitchYawRoll(m2, v2);
-	UASSERT(within(m1, m2, tolL));
+	CHECK(within(m1, m2, tolL));
 }
 
-void TestUtilities::testBase64()
+TEST_CASE("Utilities: base64")
 {
 	// Test character set
-	UASSERT(base64_is_valid("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	CHECK(base64_is_valid("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 		"abcdefghijklmnopqrstuvwxyz"
 		"0123456789+/") == true);
-	UASSERT(base64_is_valid("/+9876543210"
+	CHECK(base64_is_valid("/+9876543210"
 		"zyxwvutsrqponmlkjihgfedcba"
 		"ZYXWVUTSRQPONMLKJIHGFEDCBA") == true);
-	UASSERT(base64_is_valid("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	CHECK(base64_is_valid("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 		"abcdefghijklmnopqrstuvwxyz"
 		"0123456789+.") == false);
-	UASSERT(base64_is_valid("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	CHECK(base64_is_valid("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 		"abcdefghijklmnopqrstuvwxyz"
 		"0123456789 /") == false);
 
 	// Test empty string
-	UASSERT(base64_is_valid("") == true);
+	CHECK(base64_is_valid("") == true);
 
 	// Test different lengths, with and without padding,
 	// with correct and incorrect padding
-	UASSERT(base64_is_valid("A") == false);
-	UASSERT(base64_is_valid("AA") == true);
-	UASSERT(base64_is_valid("AAA") == true);
-	UASSERT(base64_is_valid("AAAA") == true);
-	UASSERT(base64_is_valid("AAAAA") == false);
-	UASSERT(base64_is_valid("AAAAAA") == true);
-	UASSERT(base64_is_valid("AAAAAAA") == true);
-	UASSERT(base64_is_valid("AAAAAAAA") == true);
-	UASSERT(base64_is_valid("A===") == false);
-	UASSERT(base64_is_valid("AA==") == true);
-	UASSERT(base64_is_valid("AAA=") == true);
-	UASSERT(base64_is_valid("AAAA") == true);
-	UASSERT(base64_is_valid("AAAA====") == false);
-	UASSERT(base64_is_valid("AAAAA===") == false);
-	UASSERT(base64_is_valid("AAAAAA==") == true);
-	UASSERT(base64_is_valid("AAAAAAA=") == true);
-	UASSERT(base64_is_valid("AAAAAAA==") == false);
-	UASSERT(base64_is_valid("AAAAAAA===") == false);
-	UASSERT(base64_is_valid("AAAAAAA====") == false);
-	UASSERT(base64_is_valid("AAAAAAAA") == true);
-	UASSERT(base64_is_valid("AAAAAAAA=") == false);
-	UASSERT(base64_is_valid("AAAAAAAA==") == false);
-	UASSERT(base64_is_valid("AAAAAAAA===") == false);
-	UASSERT(base64_is_valid("AAAAAAAA====") == false);
+	CHECK(base64_is_valid("A") == false);
+	CHECK(base64_is_valid("AA") == true);
+	CHECK(base64_is_valid("AAA") == true);
+	CHECK(base64_is_valid("AAAA") == true);
+	CHECK(base64_is_valid("AAAAA") == false);
+	CHECK(base64_is_valid("AAAAAA") == true);
+	CHECK(base64_is_valid("AAAAAAA") == true);
+	CHECK(base64_is_valid("AAAAAAAA") == true);
+	CHECK(base64_is_valid("A===") == false);
+	CHECK(base64_is_valid("AA==") == true);
+	CHECK(base64_is_valid("AAA=") == true);
+	CHECK(base64_is_valid("AAAA") == true);
+	CHECK(base64_is_valid("AAAA====") == false);
+	CHECK(base64_is_valid("AAAAA===") == false);
+	CHECK(base64_is_valid("AAAAAA==") == true);
+	CHECK(base64_is_valid("AAAAAAA=") == true);
+	CHECK(base64_is_valid("AAAAAAA==") == false);
+	CHECK(base64_is_valid("AAAAAAA===") == false);
+	CHECK(base64_is_valid("AAAAAAA====") == false);
+	CHECK(base64_is_valid("AAAAAAAA") == true);
+	CHECK(base64_is_valid("AAAAAAAA=") == false);
+	CHECK(base64_is_valid("AAAAAAAA==") == false);
+	CHECK(base64_is_valid("AAAAAAAA===") == false);
+	CHECK(base64_is_valid("AAAAAAAA====") == false);
 
 	// Test if canonical encoding
 	// Last character limitations, length % 4 == 3
-	UASSERT(base64_is_valid("AAB") == false);
-	UASSERT(base64_is_valid("AAE") == true);
-	UASSERT(base64_is_valid("AAQ") == true);
-	UASSERT(base64_is_valid("AAB=") == false);
-	UASSERT(base64_is_valid("AAE=") == true);
-	UASSERT(base64_is_valid("AAQ=") == true);
-	UASSERT(base64_is_valid("AAAAAAB=") == false);
-	UASSERT(base64_is_valid("AAAAAAE=") == true);
-	UASSERT(base64_is_valid("AAAAAAQ=") == true);
+	CHECK(base64_is_valid("AAB") == false);
+	CHECK(base64_is_valid("AAE") == true);
+	CHECK(base64_is_valid("AAQ") == true);
+	CHECK(base64_is_valid("AAB=") == false);
+	CHECK(base64_is_valid("AAE=") == true);
+	CHECK(base64_is_valid("AAQ=") == true);
+	CHECK(base64_is_valid("AAAAAAB=") == false);
+	CHECK(base64_is_valid("AAAAAAE=") == true);
+	CHECK(base64_is_valid("AAAAAAQ=") == true);
 	// Last character limitations, length % 4 == 2
-	UASSERT(base64_is_valid("AB") == false);
-	UASSERT(base64_is_valid("AE") == false);
-	UASSERT(base64_is_valid("AQ") == true);
-	UASSERT(base64_is_valid("AB==") == false);
-	UASSERT(base64_is_valid("AE==") == false);
-	UASSERT(base64_is_valid("AQ==") == true);
-	UASSERT(base64_is_valid("AAAAAB==") == false);
-	UASSERT(base64_is_valid("AAAAAE==") == false);
-	UASSERT(base64_is_valid("AAAAAQ==") == true);
+	CHECK(base64_is_valid("AB") == false);
+	CHECK(base64_is_valid("AE") == false);
+	CHECK(base64_is_valid("AQ") == true);
+	CHECK(base64_is_valid("AB==") == false);
+	CHECK(base64_is_valid("AE==") == false);
+	CHECK(base64_is_valid("AQ==") == true);
+	CHECK(base64_is_valid("AAAAAB==") == false);
+	CHECK(base64_is_valid("AAAAAE==") == false);
+	CHECK(base64_is_valid("AAAAAQ==") == true);
 
 	// Extraneous character present
-	UASSERT(base64_is_valid(".") == false);
-	UASSERT(base64_is_valid("A.") == false);
-	UASSERT(base64_is_valid("AA.") == false);
-	UASSERT(base64_is_valid("AAA.") == false);
-	UASSERT(base64_is_valid("AAAA.") == false);
-	UASSERT(base64_is_valid("AAAAA.") == false);
-	UASSERT(base64_is_valid("A.A") == false);
-	UASSERT(base64_is_valid("AA.A") == false);
-	UASSERT(base64_is_valid("AAA.A") == false);
-	UASSERT(base64_is_valid("AAAA.A") == false);
-	UASSERT(base64_is_valid("AAAAA.A") == false);
-	UASSERT(base64_is_valid("\xE1""AAA") == false);
+	CHECK(base64_is_valid(".") == false);
+	CHECK(base64_is_valid("A.") == false);
+	CHECK(base64_is_valid("AA.") == false);
+	CHECK(base64_is_valid("AAA.") == false);
+	CHECK(base64_is_valid("AAAA.") == false);
+	CHECK(base64_is_valid("AAAAA.") == false);
+	CHECK(base64_is_valid("A.A") == false);
+	CHECK(base64_is_valid("AA.A") == false);
+	CHECK(base64_is_valid("AAA.A") == false);
+	CHECK(base64_is_valid("AAAA.A") == false);
+	CHECK(base64_is_valid("AAAAA.A") == false);
+	CHECK(base64_is_valid("\xE1""AAA") == false);
 
 	// Padding in wrong position
-	UASSERT(base64_is_valid("A=A") == false);
-	UASSERT(base64_is_valid("AA=A") == false);
-	UASSERT(base64_is_valid("AAA=A") == false);
-	UASSERT(base64_is_valid("AAAA=A") == false);
-	UASSERT(base64_is_valid("AAAAA=A") == false);
+	CHECK(base64_is_valid("A=A") == false);
+	CHECK(base64_is_valid("AA=A") == false);
+	CHECK(base64_is_valid("AAA=A") == false);
+	CHECK(base64_is_valid("AAAA=A") == false);
+	CHECK(base64_is_valid("AAAAA=A") == false);
 }
 
-
-void TestUtilities::testSanitizeDirName()
+TEST_CASE("Utilities: sanitizing a directory name")
 {
-	UASSERTEQ(auto, sanitizeDirName("a", "~"), "a");
-	UASSERTEQ(auto, sanitizeDirName("  ", "~"), "__");
-	UASSERTEQ(auto, sanitizeDirName(" a ", "~"), "_a_");
-	UASSERTEQ(auto, sanitizeDirName("COM1", "~"), "~COM1");
-	UASSERTEQ(auto, sanitizeDirName("COM1", ":"), "_COM1");
-	UASSERTEQ(auto, sanitizeDirName("cOm\u00B2", "~"), "~cOm\u00B2");
-	UASSERTEQ(auto, sanitizeDirName("cOnIn$", "~"), "~cOnIn$");
-	UASSERTEQ(auto, sanitizeDirName(" cOnIn$ ", "~"), "_cOnIn$_");
+	CHECK(sanitizeDirName("a", "~") == "a");
+	CHECK(sanitizeDirName("  ", "~") == "__");
+	CHECK(sanitizeDirName(" a ", "~") == "_a_");
+	CHECK(sanitizeDirName("COM1", "~") == "~COM1");
+	CHECK(sanitizeDirName("COM1", ":") == "_COM1");
+	CHECK(sanitizeDirName("cOm\u00B2", "~") == "~cOm\u00B2");
+	CHECK(sanitizeDirName("cOnIn$", "~") == "~cOnIn$");
+	CHECK(sanitizeDirName(" cOnIn$ ", "~") == "_cOnIn$_");
 }
 
 template <typename F, typename C>
@@ -705,7 +567,7 @@ C apply_all(const C &co, F functor)
 	return ret;
 }
 
-void TestUtilities::testIsBlockInSight()
+TEST_CASE("Utilities: a block in sight")
 {
 	const std::vector<v3s16> testdata1 = {
 		{0, 1 * (int)BS, 0}, // camera_pos
@@ -722,16 +584,16 @@ void TestUtilities::testIsBlockInSight()
 		float range = BS * MAP_BLOCKSIZE * 4;
 		float fov = 72 * core::DEGTORAD;
 		v3f cam_pos = v3f::from(data[0]), cam_dir = v3f::from(data[1]);
-		UASSERT( isBlockInSight(data[2], cam_pos, cam_dir, fov, range));
-		UASSERT(!isBlockInSight(data[3], cam_pos, cam_dir, fov, range));
-		UASSERT(!isBlockInSight(data[4], cam_pos, cam_dir, fov, range));
-		UASSERT(!isBlockInSight(data[5], cam_pos, cam_dir, fov, range));
+		CHECK( isBlockInSight(data[2], cam_pos, cam_dir, fov, range));
+		CHECK(!isBlockInSight(data[3], cam_pos, cam_dir, fov, range));
+		CHECK(!isBlockInSight(data[4], cam_pos, cam_dir, fov, range));
+		CHECK(!isBlockInSight(data[5], cam_pos, cam_dir, fov, range));
 
 		// camera block must be visible
-		UASSERT(isBlockInSight(data[6], cam_pos, cam_dir, fov, range));
+		CHECK(isBlockInSight(data[6], cam_pos, cam_dir, fov, range));
 
 		// out of range is never visible
-		UASSERT(!isBlockInSight(data[7], cam_pos, cam_dir, fov, range));
+		CHECK(!isBlockInSight(data[7], cam_pos, cam_dir, fov, range));
 	};
 	// XZ rotations
 	for (int j = 0; j < 4; j++) {
@@ -756,11 +618,11 @@ void TestUtilities::testIsBlockInSight()
 		v3f cam_pos(-(MAP_BLOCKSIZE - 1) * BS, 0, 0), cam_dir(1, 0, 0);
 		// we're looking at X+ but are so close to block (-1,0,0) that it
 		// should still be considered visible
-		UASSERT(isBlockInSight({-1, 0, 0}, cam_pos, cam_dir, fov, range));
+		CHECK(isBlockInSight({-1, 0, 0}, cam_pos, cam_dir, fov, range));
 	}
 }
 
-void TestUtilities::testColorizeURL()
+TEST_CASE("Utilities: colouring a URL")
 {
 #ifdef HAVE_COLORIZE_URL
 	#define RED COLOR_CODE("#faa")
@@ -768,53 +630,52 @@ void TestUtilities::testColorizeURL()
 	#define WHITE COLOR_CODE("#fff")
 
 	std::string result = colorize_url("http://example.com/");
-	UASSERTEQ(auto, result, (GREY "http://" WHITE "example.com" GREY "/"));
+	CHECK(result == (GREY "http://" WHITE "example.com" GREY "/"));
 
 	result = colorize_url("https://u:p@wikipedi\u0430.org:1234/heIIoll?a=b#c");
-	UASSERTEQ(auto, result,
-		(GREY "https://u:p@" WHITE "wikipedi" RED "%d0%b0" WHITE ".org" GREY ":1234/heIIoll?a=b#c"));
+	CHECK(result == (GREY "https://u:p@" WHITE "wikipedi" RED "%d0%b0" WHITE ".org" GREY ":1234/heIIoll?a=b#c"));
 #else
 	warningstream << "Test skipped." << std::endl;
 #endif
 }
 
-void TestUtilities::testSanitizeUntrusted()
+TEST_CASE("Utilities: sanitizing untrusted text")
 {
 	std::string_view t1{"Anästhesieausrüstung"};
-	UASSERTEQ(auto, sanitize_untrusted(t1), t1);
+	CHECK(sanitize_untrusted(t1) == t1);
 
 	std::string_view t2{"stop\x00here", 9};
-	UASSERTEQ(auto, sanitize_untrusted(t2), "stop");
+	CHECK(sanitize_untrusted(t2) == "stop");
 
-	UASSERTEQ(auto, sanitize_untrusted("\x01\x08\x13\x1dhello\r\n\tworld"), "hello\n\tworld");
+	CHECK(sanitize_untrusted("\x01\x08\x13\x1dhello\r\n\tworld") == "hello\n\tworld");
 
 	std::string_view t3{"some \x1b(T@whatever)text\x1b" "E here"};
-	UASSERTEQ(auto, sanitize_untrusted(t3), t3);
+	CHECK(sanitize_untrusted(t3) == t3);
 	auto t3_sanitized = sanitize_untrusted(t3, false);
-	UASSERT(str_starts_with(t3_sanitized, "some ") && str_ends_with(t3_sanitized, " here"));
-	UASSERT(t3_sanitized.find('\x1b') == std::string::npos);
+	CHECK((str_starts_with(t3_sanitized, "some ") && str_ends_with(t3_sanitized, " here")));
+	CHECK(t3_sanitized.find('\x1b') == std::string::npos);
 
-	UASSERTEQ(auto, sanitize_untrusted("\x1b[31m"), "[31m");
+	CHECK(sanitize_untrusted("\x1b[31m") == "[31m");
 
 	// edge cases
 	for (bool keep : {true, false}) {
-		UASSERTEQ(auto, sanitize_untrusted("\x1b", keep), "");
-		UASSERTEQ(auto, sanitize_untrusted("\x1b(", keep), "(");
+		CHECK(sanitize_untrusted("\x1b", keep) == "");
+		CHECK(sanitize_untrusted("\x1b(", keep) == "(");
 	}
 }
 
-void TestUtilities::testReadSeed()
+TEST_CASE("Utilities: reading a seed")
 {
-	UASSERTEQ(int, read_seed("123"), 123);
-	UASSERTEQ(int, read_seed("0x123"), 0x123);
+	CHECK(read_seed("123") == 123);
+	CHECK(read_seed("0x123") == 0x123);
 	// hashing should produce some non-zero number
-	UASSERT(read_seed("hello") != 0);
+	CHECK(read_seed("hello") != 0);
 }
 
-void TestUtilities::testMyDoubleStringConversions()
+TEST_CASE("Utilities: doubles to and from strings")
 {
 	const auto expect_parse_failure = [](const std::string &s) {
-		UASSERT(!my_string_to_double(s).has_value());
+		CHECK(!my_string_to_double(s).has_value());
 	};
 	expect_parse_failure("");
 	expect_parse_failure("helloworld");
@@ -822,8 +683,8 @@ void TestUtilities::testMyDoubleStringConversions()
 
 	const auto expect_double = [](const std::string &s, double expected) {
 		auto got = my_string_to_double(s);
-		UASSERT(got.has_value());
-		UASSERTEQ(double, *got, expected);
+		CHECK(got.has_value());
+		CHECK(*got == expected);
 	};
 	expect_double("1", 1.0);
 	expect_double("42", 42.0);
@@ -832,12 +693,12 @@ void TestUtilities::testMyDoubleStringConversions()
 	expect_double("0xff", 255.0);
 	expect_double("0x1.0p+1", 2.0);
 
-	UASSERT(std::isnan(my_string_to_double(my_double_to_string(
+	CHECK(std::isnan(my_string_to_double(my_double_to_string(
 			std::numeric_limits<double>::quiet_NaN())).value()));
 	const auto test_round_trip = [](double number) {
 		auto got = my_string_to_double(my_double_to_string(number));
-		UASSERT(got.has_value());
-		UASSERTEQ(double, *got, number);
+		CHECK(got.has_value());
+		CHECK(*got == number);
 	};
 	test_round_trip(std::numeric_limits<double>::infinity());
 	test_round_trip(-std::numeric_limits<double>::infinity());
@@ -845,7 +706,7 @@ void TestUtilities::testMyDoubleStringConversions()
 	test_round_trip(0.1 + 0.2);
 }
 
-void TestUtilities::testGetMemorySize()
+TEST_CASE("Utilities: the memory size")
 {
 #if defined(_WIN32) || defined(__linux__) || defined(__APPLE__)
 	const bool fail_ok = false;
@@ -854,35 +715,88 @@ void TestUtilities::testGetMemorySize()
 #endif
 
 	u32 total = porting::getMemorySizeMB();
-	UASSERT(total != 0 || fail_ok);
+	CHECK((total != 0 || fail_ok));
 	if (total != 0) {
 		infostream << "memory size in MB = " << total << std::endl;
 		// should be a sane value
-		UASSERTCMP(u32, >=, total, 130);
-		UASSERTCMP(u32, <, total, 8 * 1024 * 1024);
+		CHECK(total >= 130);
+		CHECK(total < 8 * 1024 * 1024);
 	} else {
 		warningstream << "testGetMemorySize: retrieving failed" << std::endl;
 	}
 }
 
-void TestUtilities::testUTF8Truncate()
+TEST_CASE("Utilities: UTF-8 truncation")
 {
-	UASSERTEQ(size_t, utf8_truncate_count(""), 0);
-	UASSERTEQ(size_t, utf8_truncate_count("hello\n"), 0);
-	UASSERTEQ(size_t, utf8_truncate_count("ööö"), 0);
-	UASSERTEQ(size_t, utf8_truncate_count("\u20a0\u20a0"), 0);
-	UASSERTEQ(size_t, utf8_truncate_count("\U00010300"), 0);
+	CHECK(utf8_truncate_count("") == 0);
+	CHECK(utf8_truncate_count("hello\n") == 0);
+	CHECK(utf8_truncate_count("ööö") == 0);
+	CHECK(utf8_truncate_count("\u20a0\u20a0") == 0);
+	CHECK(utf8_truncate_count("\U00010300") == 0);
 
-	UASSERTEQ(size_t, utf8_truncate_count("foo\xce"), 1);         // 2-byte seq
-	UASSERTEQ(size_t, utf8_truncate_count("foo\xe2"), 1);         // 3-byte seq
-	UASSERTEQ(size_t, utf8_truncate_count("foo\xe2\x82"), 2);     // 3-byte seq
-	UASSERTEQ(size_t, utf8_truncate_count("foo\xf0"), 1);         // 4-byte seq
-	UASSERTEQ(size_t, utf8_truncate_count("foo\xf0\xa0"), 2);     // 4-byte seq
-	UASSERTEQ(size_t, utf8_truncate_count("foo\xf0\xa0\x91"), 3); // 4-byte seq
+	CHECK(utf8_truncate_count("foo\xce") == 1);         // 2-byte seq
+	CHECK(utf8_truncate_count("foo\xe2") == 1);         // 3-byte seq
+	CHECK(utf8_truncate_count("foo\xe2\x82") == 2);     // 3-byte seq
+	CHECK(utf8_truncate_count("foo\xf0") == 1);         // 4-byte seq
+	CHECK(utf8_truncate_count("foo\xf0\xa0") == 2);     // 4-byte seq
+	CHECK(utf8_truncate_count("foo\xf0\xa0\x91") == 3); // 4-byte seq
 
 	// these make no sense, but the function does not validate
-	UASSERT(utf8_truncate_count("\xe1\xe2\xe3\xe4") <= 4);
-	UASSERT(utf8_truncate_count("\x88\x88\x88\xc4") <= 4);
-	UASSERT(utf8_truncate_count("\xc2\x88\x88\x88") <= 4);
-	UASSERT(utf8_truncate_count("\xf1xx") <= 3);
+	CHECK(utf8_truncate_count("\xe1\xe2\xe3\xe4") <= 4);
+	CHECK(utf8_truncate_count("\x88\x88\x88\xc4") <= 4);
+	CHECK(utf8_truncate_count("\xc2\x88\x88\x88") <= 4);
+	CHECK(utf8_truncate_count("\xf1xx") <= 3);
 }
+
+namespace {
+
+float ref_WrapDegrees180(float f)
+{
+	// This is a slower alternative to the wrapDegrees_180() function;
+	// used as a reference for testing
+	float value = fmodf(f + 180, 360);
+	if (value < 0)
+		value += 360;
+	return value - 180;
+}
+
+float ref_WrapDegrees_0_360(float f)
+{
+	// This is a slower alternative to the wrapDegrees_0_360() function;
+	// used as a reference for testing
+	float value = fmodf(f, 360);
+	if (value < 0)
+		value += 360;
+	return value < 0 ? value + 360 : value;
+}
+
+bool within(const f32 value1, const f32 value2, const f32 precision)
+{
+	return std::fabs(value1 - value2) <= precision;
+}
+
+bool within(const v3f &v1, const v3f &v2, const f32 precision)
+{
+	return within(v1.X, v2.X, precision) && within(v1.Y, v2.Y, precision)
+		&& within(v1.Z, v2.Z, precision);
+}
+
+bool within(const core::matrix4 &m1, const core::matrix4 &m2,
+		const f32 precision)
+{
+	const f32 *M1 = m1.pointer();
+	const f32 *M2 = m2.pointer();
+	for (int i = 0; i < 16; i++)
+		if (! within(M1[i], M2[i], precision))
+			return false;
+	return true;
+}
+
+bool roundTripsDeg(const v3f &v, const f32 precision)
+{
+	core::matrix4 m;
+	setPitchYawRoll(m, v);
+	return within(v, getPitchYawRoll(m), precision);
+}
+
+} // namespace

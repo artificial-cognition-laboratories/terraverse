@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+
+#include "src/engine/platform/system/porting.h"
 
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/system/log.h"
@@ -11,38 +13,16 @@
 #include "src/engine/platform/network/networkexceptions.h"
 #include "src/engine/platform/network/socket.h"
 
-class TestSocket : public TestBase {
-public:
-	TestSocket()
-	{
-		if (INTERNET_SIMULATOR == false)
-			TestManager::registerTestModule(this);
-	}
-
-	const char *getName() { return "TestSocket"; }
-
-	void runTests(IGameDef *gamedef);
-
-	void testIPv4Socket();
-	void testIPv6Socket();
-
-	static const int port = 30003;
-};
-
-static TestSocket g_test_instance;
-
-void TestSocket::runTests(IGameDef *gamedef)
-{
-	TEST(testIPv4Socket);
-
-	if (g_settings->getBool("enable_ipv6"))
-		TEST(testIPv6Socket);
+namespace {
+constexpr int port = 30003;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void TestSocket::testIPv4Socket()
+// (the internet simulator has no sockets to try)
+TEST_CASE("Socket: an IPv4 socket sends to itself" * doctest::skip(INTERNET_SIMULATOR))
 {
+	sockets_init();
 	Address address(0, 0, 0, 0, port);
 	Address bind_addr(0, 0, 0, 0, port);
 
@@ -81,19 +61,23 @@ void TestSocket::testIPv4Socket()
 			break;
 	}
 	//FIXME: This fails on some systems
-	UASSERT(strncmp(sendbuffer, rcvbuffer, sizeof(sendbuffer)) == 0);
+	CHECK(strncmp(sendbuffer, rcvbuffer, sizeof(sendbuffer)) == 0);
 
 	if (address != Address(0, 0, 0, 0, port)) {
-		UASSERT(sender.getAddress().s_addr ==
+		CHECK(sender.getAddress().s_addr ==
 				address.getAddress().s_addr);
 	} else {
-		UASSERT(sender.getAddress().s_addr ==
+		CHECK(sender.getAddress().s_addr ==
 				Address(127, 0, 0, 1, 0).getAddress().s_addr);
 	}
 }
 
-void TestSocket::testIPv6Socket()
+TEST_CASE("Socket: an IPv6 socket sends to itself" * doctest::skip(INTERNET_SIMULATOR))
 {
+	sockets_init();
+	if (!g_settings->getBool("enable_ipv6"))
+		return;
+
 	Address address6((IPv6AddressBytes *)NULL, port);
 	UDPSocket socket6;
 
@@ -130,9 +114,9 @@ void TestSocket::testIPv6Socket()
 				break;
 		}
 		//FIXME: This fails on some systems
-		UASSERT(strncmp(sendbuffer, rcvbuffer, sizeof(sendbuffer)) == 0);
+		CHECK(strncmp(sendbuffer, rcvbuffer, sizeof(sendbuffer)) == 0);
 
-		UASSERT(memcmp(sender.getAddress6().s6_addr,
+		CHECK(memcmp(sender.getAddress6().s6_addr,
 				Address(&bytes, 0).getAddress6().s6_addr, 16) == 0);
 	}
 }

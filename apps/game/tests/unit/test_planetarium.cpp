@@ -1,7 +1,9 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
+
+#include "src/engine/platform/system/log.h"
 
 #include "src/engine/platform/base/constants.h"
 #include "src/client/views/planetarium/camera.h"
@@ -22,80 +24,43 @@ namespace framing = planetarium::framing;
 	The Planetarium's camera (planetarium/camera.h): in orbit round a body,
 	looking at its centre, its tiles' eye under it.
 */
-class TestPlanetarium : public TestBase {
-public:
-	TestPlanetarium() { TestManager::registerTestModule(this); }
-	const char *getName() { return "TestPlanetarium"; }
+namespace {
 
-	void runTests(IGameDef *gamedef);
+constexpr double SEA = 1305;
 
-	void testZoomStaysOverTheBody();
-	void testDragSlowsNearTheGround();
-	void testLooksAtTheCentre();
-	void testRayThroughTheScreen();
-	void testSpinTurnsTheBody();
-	void testDragOverThePole();
-	void testCentreIsAhead();
-	void testAimDrawsTheCentreThere();
-	void testShotLandsWhereItSays();
-	void testOverlaySharpUpClose();
-	void testOverlaysOnEveryBody();
-	void testOverlayKeepsWater();
-};
+double length(const OrbitCamera::Vec &v);
+v2f onScreen(const core::matrix4 &view, core::vector3df p, float aspect);
 
-static TestPlanetarium g_test_instance;
-
-void TestPlanetarium::runTests(IGameDef *gamedef)
-{
-	TEST(testZoomStaysOverTheBody);
-	TEST(testDragSlowsNearTheGround);
-	TEST(testLooksAtTheCentre);
-	TEST(testRayThroughTheScreen);
-	TEST(testSpinTurnsTheBody);
-	TEST(testDragOverThePole);
-	TEST(testCentreIsAhead);
-	TEST(testAimDrawsTheCentreThere);
-	TEST(testShotLandsWhereItSays);
-	TEST(testOverlaySharpUpClose);
-	TEST(testOverlaysOnEveryBody);
-	TEST(testOverlayKeepsWater);
-}
-
-static constexpr double SEA = 1305;
-
-static double length(const OrbitCamera::Vec &v)
-{
-	return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-}
+} // namespace
 
 // However far it's zoomed, it stays between 100 blocks over the sea and a
 // few radii out; the tiles' eye is at the sea under it.
-void TestPlanetarium::testZoomStaysOverTheBody()
+TEST_CASE("Planetarium: zooming stays over the body, the tiles' eye at the sea under it")
 {
 	OrbitCamera c(SEA, 6 * SEA);
 	c.zoom(1000);
-	UASSERT(std::fabs(c.altitude() - 100) < 1e-9);
+	CHECK(std::fabs(c.altitude() - 100) < 1e-9);
 	c.zoom(-1000);
-	UASSERT(c.altitude() <= 6 * SEA + 1e-9 && c.altitude() > 5 * SEA);
+	CHECK((c.altitude() <= 6 * SEA + 1e-9 && c.altitude() > 5 * SEA));
 	const far::Eye eye = OrbitCamera::eyeAt(c.position(), SEA, OrbitCamera::focal(1080, OrbitCamera::fovFor(1920, 1080)));
-	UASSERT(std::fabs(length(eye.at) - SEA) < 1e-6);
+	CHECK(std::fabs(length(eye.at) - SEA) < 1e-6);
 	const OrbitCamera::Vec p = c.position();
 	const double d = length(p);
-	UASSERT(std::fabs(d - SEA - c.altitude()) < 1e-6);
-	UASSERT(std::fabs(eye.at.x / SEA - p.x / d) < 1e-9 && std::fabs(eye.at.y / SEA - p.y / d) < 1e-9);
-	UASSERT(eye.range > 0 && eye.range <= 2 * SEA + 1e-3 && eye.cut == 0);
+	CHECK(std::fabs(d - SEA - c.altitude()) < 1e-6);
+	CHECK((std::fabs(eye.at.x / SEA - p.x / d) < 1e-9 && std::fabs(eye.at.y / SEA - p.y / d) < 1e-9));
+	CHECK((eye.range > 0 && eye.range <= 2 * SEA + 1e-3 && eye.cut == 0));
 	// it reaches its horizon: the chord to where its sight line grazes the sea
 	const double horizon = std::acos(SEA / (SEA + c.altitude()));
-	UASSERT(eye.range >= 2 * SEA * std::sin(horizon / 2));
+	CHECK(eye.range >= 2 * SEA * std::sin(horizon / 2));
 	// close up it sees less of the body, and tiles split further off (in their spans)
 	c.zoom(1000);
 	const far::Eye low = OrbitCamera::eyeAt(c.position(), SEA, OrbitCamera::focal(1080, OrbitCamera::fovFor(1920, 1080)));
-	UASSERT(low.range < eye.range / 3);
-	UASSERT(std::fabs(low.split - eye.split) < 1e-6 && OrbitCamera::eyeAt(c.position(), SEA, OrbitCamera::focal(2160, OrbitCamera::fovFor(1920, 1080))).split > 1.9 * low.split);
+	CHECK(low.range < eye.range / 3);
+	CHECK((std::fabs(low.split - eye.split) < 1e-6 && OrbitCamera::eyeAt(c.position(), SEA, OrbitCamera::focal(2160, OrbitCamera::fovFor(1920, 1080))).split > 1.9 * low.split));
 }
 
 // A pixel's drag moves the camera round less the lower it is.
-void TestPlanetarium::testDragSlowsNearTheGround()
+TEST_CASE("Planetarium: a dragged pixel moves the camera round less the lower it is")
 {
 	const auto moved = [](double steps) {
 		OrbitCamera c(SEA, 6 * SEA);
@@ -106,11 +71,11 @@ void TestPlanetarium::testDragSlowsNearTheGround()
 		const double angle = std::acos(std::clamp((a.x * b.x + a.y * b.y + a.z * b.z) / (length(a) * length(b)), -1.0, 1.0));
 		return angle;
 	};
-	UASSERT(moved(30) < moved(0) / 5);
+	CHECK(moved(30) < moved(0) / 5);
 }
 
 // The body's centre is drawn in the middle of the screen, in front of the camera.
-void TestPlanetarium::testLooksAtTheCentre()
+TEST_CASE("Planetarium: the camera looks at the centre")
 {
 	OrbitCamera c(SEA, 6 * SEA);
 	c.drag(123, -45);
@@ -120,38 +85,38 @@ void TestPlanetarium::testLooksAtTheCentre()
 	const v3f centre = v3f((float)-p.x, (float)-p.y, (float)-p.z) * BS; // the centre, from the camera
 	f32 clip[4] = { centre.X, centre.Y, centre.Z, 1 };
 	m.multiplyWith1x4Matrix(clip);
-	UASSERT(clip[3] > 0);
-	UASSERT(std::fabs(clip[0] / clip[3]) < 1e-3 && std::fabs(clip[1] / clip[3]) < 1e-3);
-	UASSERT(clip[2] / clip[3] > -1 && clip[2] / clip[3] < 1);
+	CHECK(clip[3] > 0);
+	CHECK((std::fabs(clip[0] / clip[3]) < 1e-3 && std::fabs(clip[1] / clip[3]) < 1e-3));
+	CHECK((clip[2] / clip[3] > -1 && clip[2] / clip[3] < 1));
 }
 
 // Through the screen's middle the ray is straight at the centre; right of it,
 // it leans east (the screen's right, with north up); focus puts the camera
 // over the place asked.
-void TestPlanetarium::testRayThroughTheScreen()
+TEST_CASE("Planetarium: a ray through the screen follows the camera's view")
 {
 	OrbitCamera c(SEA, 6 * SEA);
 	c.focus(0.3, 1.1, 2000.0);
-	UASSERT(std::fabs(c.altitude() - 2000) < 1e-9);
+	CHECK(std::fabs(c.altitude() - 2000) < 1e-9);
 	const OrbitCamera::Vec p = c.position();
 	const double d = length(p);
-	UASSERT(std::fabs(std::asin(p.y / d) - 0.3) < 1e-9 && std::fabs(std::atan2(p.z, p.x) - 1.1) < 1e-9);
+	CHECK((std::fabs(std::asin(p.y / d) - 0.3) < 1e-9 && std::fabs(std::atan2(p.z, p.x) - 1.1) < 1e-9));
 	const OrbitCamera::Vec mid = OrbitCamera::ray(c.view(), 960, 540, 1920, 1080, OrbitCamera::fovFor(1920, 1080));
-	UASSERT(std::fabs((mid.x * p.x + mid.y * p.y + mid.z * p.z) / d + 1) < 1e-5); // −up
+	CHECK(std::fabs((mid.x * p.x + mid.y * p.y + mid.z * p.z) / d + 1) < 1e-5); // −up
 	const OrbitCamera::Vec right = OrbitCamera::ray(c.view(), 1500, 540, 1920, 1080, OrbitCamera::fovFor(1920, 1080));
 	const OrbitCamera::Vec east{ -std::sin(1.1), 0, std::cos(1.1) };
-	UASSERT(right.x * east.x + right.y * east.y + right.z * east.z > 0.1);
+	CHECK(right.x * east.x + right.y * east.y + right.z * east.z > 0.1);
 	const OrbitCamera::Vec top = OrbitCamera::ray(c.view(), 960, 100, 1920, 1080, OrbitCamera::fovFor(1920, 1080));
 	const OrbitCamera::Vec north{ -std::sin(0.3) * std::cos(1.1), std::cos(0.3), -std::sin(0.3) * std::sin(1.1) };
-	UASSERT(top.x * north.x + top.y * north.y + top.z * north.z > 0.1);
+	CHECK(top.x * north.x + top.y * north.y + top.z * north.z > 0.1);
 }
 
 // A spun body: its ground's longitude grows by the spin, and the view that
 // draws it turned puts its points where turn() says.
-void TestPlanetarium::testSpinTurnsTheBody()
+TEST_CASE("Planetarium: spinning turns the body")
 {
 	const OrbitCamera::Vec east = OrbitCamera::turn({ 1, 0, 0 }, M_PI / 2);
-	UASSERT(std::fabs(east.z - 1) < 1e-12 && std::fabs(east.x) < 1e-12);
+	CHECK((std::fabs(east.z - 1) < 1e-12 && std::fabs(east.x) < 1e-12));
 	OrbitCamera c(SEA, 6 * SEA);
 	c.focus(0.2, -0.7, 3000.0);
 	const core::matrix4 view = c.view(), spun = OrbitCamera::turned(view, 0.9);
@@ -159,38 +124,38 @@ void TestPlanetarium::testSpinTurnsTheBody()
 	v3f a((f32)p.x, (f32)p.y, (f32)p.z), b((f32)q.x, (f32)q.y, (f32)q.z);
 	spun.transformVect(a);
 	view.transformVect(b);
-	UASSERT((a - b).getLength() < 1e-2f);
+	CHECK((a - b).getLength() < 1e-2f);
 }
 
 // Dragged north, it goes over the pole and down the other side, still
 // looking at the centre; no latitude holds it back.
-void TestPlanetarium::testDragOverThePole()
+TEST_CASE("Planetarium: dragging over the pole")
 {
 	OrbitCamera c(SEA, 6 * SEA);
 	c.focus(1.2, 0.5);
 	const double k = 0.004; // TURN at this height (a radius or more up)
 	c.drag(0, (M_PI / 2 - 1.2 + 0.4) / k); // past the pole by 0.4 rad
-	UASSERT(std::fabs(c.latitude() - (M_PI / 2 - 0.4)) < 1e-6);
-	UASSERT(std::fabs(std::remainder(c.longitude() - (0.5 + M_PI), 2 * M_PI)) < 1e-6);
+	CHECK(std::fabs(c.latitude() - (M_PI / 2 - 0.4)) < 1e-6);
+	CHECK(std::fabs(std::remainder(c.longitude() - (0.5 + M_PI), 2 * M_PI)) < 1e-6);
 	const OrbitCamera::Vec p = c.position();
-	UASSERT(std::fabs(length(p) - (SEA + c.altitude())) < 1e-6);
+	CHECK(std::fabs(length(p) - (SEA + c.altitude())) < 1e-6);
 }
 
 // The view takes a point from the camera into its own axes (as the hover
 // test projects bodies): the body's centre straight ahead, its north up.
-void TestPlanetarium::testCentreIsAhead()
+TEST_CASE("Planetarium: the centre is ahead")
 {
 	OrbitCamera c(SEA, 6 * SEA);
 	c.focus(0.3, 1.1);
 	const OrbitCamera::Vec p = c.position();
 	core::vector3df centre((f32)-p.x, (f32)-p.y, (f32)-p.z);
 	c.view().transformVect(centre);
-	UASSERT(std::fabs(centre.X) < 1e-2 && std::fabs(centre.Y) < 1e-2);
-	UASSERT(std::fabs(centre.Z - length(p)) < 1e-2 * length(p));
+	CHECK((std::fabs(centre.X) < 1e-2 && std::fabs(centre.Y) < 1e-2));
+	CHECK(std::fabs(centre.Z - length(p)) < 1e-2 * length(p));
 	// a point north of the centre is above it on the screen
 	core::vector3df north((f32)-p.x, (f32)(-p.y + SEA), (f32)-p.z);
 	c.view().transformVect(north);
-	UASSERT(north.Y > 0);
+	CHECK(north.Y > 0);
 }
 
 // Across one pixel of the page's 256² painting (what the globe was tinted
@@ -198,35 +163,29 @@ void TestPlanetarium::testCentreIsAhead()
 // And its cost per vertex, for the tile budget.
 // Where a view sees a point on screen (−1..1, +y up), through the one
 // symmetric lens; the point given from the camera
-static v2f onScreen(const core::matrix4 &view, core::vector3df p, float aspect)
-{
-	p = view.rotateAndScaleVect(p);
-	const float t = std::tan(OrbitCamera::fovFor(1080 * aspect, 1080) / 2);
-	return v2f(p.X / (p.Z * t * aspect), p.Y / (p.Z * t));
-}
 
 // Aimed, what's straight ahead is drawn where it's aimed, not the middle;
 // and the pixel there rays straight back at it.
-void TestPlanetarium::testAimDrawsTheCentreThere()
+TEST_CASE("Planetarium: aiming draws the centre where it was aimed")
 {
 	const float aspect = 16.f / 9;
 	for (const v2f at : { v2f(0, 0), v2f(-0.85f, -0.75f), v2f(0.4f, 0.2f), v2f(0.9f, -0.9f) }) {
 		const core::matrix4 aim = OrbitCamera::aimed(at, aspect, OrbitCamera::fovFor(1080 * aspect, 1080));
 		const v2f seen = onScreen(aim, core::vector3df(0, 0, 1), aspect);
-		UASSERT(std::fabs(seen.X - at.X) < 1e-4f && std::fabs(seen.Y - at.Y) < 1e-4f);
+		CHECK((std::fabs(seen.X - at.X) < 1e-4f && std::fabs(seen.Y - at.Y) < 1e-4f));
 		// a turn, nothing else: lengths kept
 		core::vector3df x(1, 0, 0);
 		x = aim.rotateAndScaleVect(x);
-		UASSERT(std::fabs(x.getLength() - 1) < 1e-5f);
+		CHECK(std::fabs(x.getLength() - 1) < 1e-5f);
 		const double px = (at.X + 1) / 2 * 1920, py = (1 - at.Y) / 2 * 1080;
 		const OrbitCamera::Vec back = OrbitCamera::ray(aim, px, py, 1920, 1080, OrbitCamera::fovFor(1080 * aspect, 1080));
-		UASSERT(std::fabs(back.z - 1) < 1e-4);
+		CHECK(std::fabs(back.z - 1) < 1e-4);
 	}
 }
 
 // A shot composed: the body's centre and the star are drawn where the shot
 // says, on any screen shape (the camera's only placed and turned).
-void TestPlanetarium::testShotLandsWhereItSays()
+TEST_CASE("Planetarium: a shot lands where it says")
 {
 	const Shot shot{ "", 0, 3.35, { -0.85f, -0.75f }, { 0.88f, 0.82f }, 1.9, 0.5f };
 	const OrbitCamera::Vec sun = [] { const double l = std::sqrt(0.36 + 0.01 + 0.64); return OrbitCamera::Vec{ 0.6 / l, 0.1 / l, -0.8 / l }; }();
@@ -239,16 +198,16 @@ void TestPlanetarium::testShotLandsWhereItSays()
 		const OrbitCamera::Vec p = c.position();
 		const v2f centre = onScreen(view, core::vector3df((f32)-p.x, (f32)-p.y, (f32)-p.z), aspect);
 		const v2f star = onScreen(view, core::vector3df((f32)sun.x, (f32)sun.y, (f32)sun.z), aspect);
-		UASSERT(std::fabs(centre.X - shot.centre.X) < 1e-3f && std::fabs(centre.Y - shot.centre.Y) < 1e-3f);
-		UASSERT(std::fabs(star.X - shot.star.X) < 1e-3f && std::fabs(star.Y - shot.star.Y) < 1e-3f);
+		CHECK((std::fabs(centre.X - shot.centre.X) < 1e-3f && std::fabs(centre.Y - shot.centre.Y) < 1e-3f));
+		CHECK((std::fabs(star.X - shot.star.X) < 1e-3f && std::fabs(star.Y - shot.star.Y) < 1e-3f));
 		// and read back, it's the framing it was placed by
 		const Framing back = framing::read(c, sun, SEA, f.centre, f.sky);
-		UASSERT(std::fabs(back.off - f.off) < 1e-6 && std::fabs(std::remainder(back.roll - f.roll, 2 * M_PI)) < 1e-6);
-		UASSERT(std::fabs(std::remainder(back.around - f.around, 2 * M_PI)) < 1e-6);
+		CHECK((std::fabs(back.off - f.off) < 1e-6 && std::fabs(std::remainder(back.roll - f.roll, 2 * M_PI)) < 1e-6));
+		CHECK(std::fabs(std::remainder(back.around - f.around, 2 * M_PI)) < 1e-6);
 	}
 }
 
-void TestPlanetarium::testOverlaySharpUpClose()
+TEST_CASE("Planetarium: an overlay is sharp up close")
 {
 	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF28.dGVycmE"));
 	planetarium::Painter painter({ world, planetarium::Overlay::Elevation, nullptr, std::nullopt, std::nullopt, 0 });
@@ -268,7 +227,7 @@ void TestPlanetarium::testOverlaySharpUpClose()
 			most = std::max(most, seen.size());
 		}
 	infostream << "TestPlanetarium: " << most << " colours across a pixel" << std::endl;
-	UASSERT(most > 4);
+	CHECK(most > 4);
 
 	const auto start = std::chrono::steady_clock::now();
 	const int n = 20000;
@@ -278,17 +237,17 @@ void TestPlanetarium::testOverlaySharpUpClose()
 	}
 	const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count() / n;
 	infostream << "TestPlanetarium: an overlay's fresh sample takes " << us << " µs" << std::endl;
-	UASSERT(us < 50); // a 2k-vertex tile in well under the frame's paint budget twice over
+	CHECK(us < 50); // a 2k-vertex tile in well under the frame's paint budget twice over
 }
 
 // A liquid's top on land (a lake, a river) stays the land's water under the
 // water overlays; the climate ones paint over it.
 // Every overlay paints every kind of body: a sea-less lid, ice, a dead world.
-void TestPlanetarium::testOverlaysOnEveryBody()
+TEST_CASE("Planetarium: overlays paint on every body")
 {
 	const terragen::WorldCode home = terragen::WorldCode::decode("TF28.dGVycmE");
 	const auto worlds = terragen::bodyWorlds(home, terragen::Atlas::standard(250000));
-	UASSERT(worlds.size() > 4);
+	CHECK(worlds.size() > 4);
 	using O = planetarium::Overlay;
 	for (const terragen::BodyWorld &b : worlds) {
 		const auto world = std::make_shared<const terragen::World>(b.code);
@@ -302,7 +261,7 @@ void TestPlanetarium::testOverlaysOnEveryBody()
 	}
 }
 
-void TestPlanetarium::testOverlayKeepsWater()
+TEST_CASE("Planetarium: an overlay keeps its water")
 {
 	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF28.dGVycmE"));
 	const video::SColor river(0, 40, 120, 215);
@@ -316,9 +275,25 @@ void TestPlanetarium::testOverlayKeepsWater()
 			continue;
 		planetarium::Painter biomes({ world, planetarium::Overlay::Biomes, nullptr, std::nullopt, std::nullopt, 0 });
 		planetarium::Painter heat({ world, planetarium::Overlay::Temperature, nullptr, std::nullopt, std::nullopt, 0 });
-		UASSERT(biomes.colour(river, at) == river);
-		UASSERT(heat.colour(river, at) != river);
+		CHECK(biomes.colour(river, at) == river);
+		CHECK(heat.colour(river, at) != river);
 		return;
 	}
-	UASSERT(!"no land found");
+	CHECK(!"no land found");
 }
+
+namespace {
+
+double length(const OrbitCamera::Vec &v)
+{
+	return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+v2f onScreen(const core::matrix4 &view, core::vector3df p, float aspect)
+{
+	p = view.rotateAndScaleVect(p);
+	const float t = std::tan(OrbitCamera::fovFor(1080 * aspect, 1080) / 2);
+	return v2f(p.X / (p.Z * t * aspect), p.Y / (p.Z * t));
+}
+
+} // namespace
