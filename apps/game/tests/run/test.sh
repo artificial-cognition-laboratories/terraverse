@@ -38,7 +38,7 @@ fi
 
 modules=() names=()
 for a in "$@"; do
-	if [[ "$a" =~ ^(Test[A-Za-z0-9_]+|Catch)$ ]]; then modules+=("$a"); else names+=("$a"); fi
+	if [[ "$a" =~ ^(Test[A-Za-z0-9_]+|unit\.test_[A-Za-z0-9_]+)$ ]]; then modules+=("$a"); else names+=("$a"); fi
 done
 if [[ ${#names[@]} -gt 0 ]]; then
 	pick() { bun "$run/select/main.ts" "${names[@]}"; }

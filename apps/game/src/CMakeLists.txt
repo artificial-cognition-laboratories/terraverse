@@ -683,6 +683,7 @@ set(common_SRCS
 	${server_network_SRCS}
 	${test_SRCS}
 	${unittest_SRCS}
+	${unit_game_SRCS}
 	${game_test_SRCS}
 )
 
@@ -831,6 +832,7 @@ endif()
 if(BUILD_UNITTESTS)
 	add_executable(terraverse-world
 		${world_test_SRCS} # (tests/game/CMakeLists.txt)
+		${unit_world_SRCS} # (tests/unit/CMakeLists.txt: those moved to doctest)
 		${engine_doctest_SRCS})
 	target_compile_definitions(terraverse-world PRIVATE "MT_BUILDTARGET=1")
 	target_link_libraries(terraverse-world engine)

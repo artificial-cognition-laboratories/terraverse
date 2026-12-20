@@ -21,8 +21,15 @@ bin="$root/.output/bin/terraverse"
 skips="$(bash "$root/apps/game/tests/run/skips.sh")"
 export TF_TEST_SKIP="$skips"
 
+# The unit files moved to doctest (unit.<stem>) run through unit.sh, after the TestBase modules (sprint E: this
+# script goes with the last module).
+units=() named=()
+for a in "$@"; do if [[ "$a" == unit.* ]]; then units+=("$a"); else named+=("$a"); fi; done
+unit=0
+run_units() { BUILT=1 bash "$root/apps/game/tests/run/unit.sh" ${units[@]+"${units[@]}"} || unit=$?; }
+if [[ $# -gt 0 && ${#named[@]} -eq 0 ]]; then run_units; exit $unit; fi
 # (no mapfile: macOS's bash 3.2 lacks it)
-if [[ $# -gt 0 ]]; then modules=("$@")
+if [[ ${#named[@]} -gt 0 ]]; then modules=("${named[@]}")
 else
 	modules=()
 	while IFS= read -r m; do modules+=("$m"); done < <("$bin" --list-test-modules 2>&1 | grep -E '^Test')
@@ -64,4 +71,5 @@ done
 skipped=$(cat "$logs"/*.log | grep -c '^\[SKIP\]' || true)
 grep -h '^\[SKIP\]' "$logs"/*.log > /dev/null 2>&1 && grep -vE '^\s*(#|$)' "$root/apps/game/tests/run/skip.txt" | sed 's/^/   skipped: /'
 printf 'test: %d modules, %d failed, %d tests skipped, %ds wall\n' "${#modules[@]}" "${#failed[@]}" "$skipped" "$wall"
-[[ ${#failed[@]} -eq 0 ]]
+[[ $# -gt 0 && ${#units[@]} -eq 0 ]] || run_units
+[[ ${#failed[@]} -eq 0 && $unit -eq 0 ]]

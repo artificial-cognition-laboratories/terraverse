@@ -71,7 +71,7 @@ set(unittest_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_voxelalgorithms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_voxelmanipulator.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_gettext.cpp
-	PARENT_SCOPE)
+)
 
 set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/mesh_compare.cpp
@@ -127,4 +127,48 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_keycode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_world_server.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_mesh_compare.cpp
-	PARENT_SCOPE)
+)
+
+# Sprint E: the modules move to doctest a file at a time. A file holding a TEST_CASE is doctest's: one needing only
+# the engine is built into terraverse-world, one needing the client or the server into the game binary
+# (--run-game-tests), each a ctest of its own (unit.<stem>); the rest are still TestBase's (test.cpp runs them). Each
+# file is read again when it changes, so a file moved needs no edit here.
+set(unit_world_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/defs.cpp)
+set(unit_game_SRCS)
+set(still_SRCS)
+set(still_client_SRCS)
+foreach(list_name unittest_SRCS unittest_client_SRCS)
+	foreach(src ${${list_name}})
+		get_filename_component(name ${src} NAME)
+		if(NOT name MATCHES "^test_.*\\.cpp$")
+			if(list_name STREQUAL "unittest_SRCS")
+				list(APPEND still_SRCS ${src})
+			else()
+				list(APPEND still_client_SRCS ${src})
+			endif()
+			continue()
+		endif()
+		set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${src})
+		file(READ ${src} text)
+		get_filename_component(stem ${src} NAME_WE)
+		if(NOT text MATCHES "TEST_CASE\\(")
+			if(list_name STREQUAL "unittest_SRCS")
+				list(APPEND still_SRCS ${src})
+			else()
+				list(APPEND still_client_SRCS ${src})
+			endif()
+		elseif(text MATCHES "\"src/(client|server)/|tests/game/game\\.h")
+			list(APPEND unit_game_SRCS ${src})
+			add_test(NAME unit.${stem} COMMAND "${REPO_DIR}/.output/bin/terraverse" --config /dev/null --run-game-tests --source-file=*tests/unit/${name})
+			set_tests_properties(unit.${stem} PROPERTIES LABELS "unit")
+		else()
+			list(APPEND unit_world_SRCS ${src})
+			add_test(NAME unit.${stem} COMMAND "${REPO_DIR}/.output/bin/terraverse-world" --source-file=*tests/unit/${name})
+			set_tests_properties(unit.${stem} PROPERTIES LABELS "unit")
+		endif()
+	endforeach()
+endforeach()
+set(unittest_SRCS ${still_SRCS} ${CMAKE_CURRENT_SOURCE_DIR}/defs.cpp PARENT_SCOPE)
+set(unittest_client_SRCS ${still_client_SRCS} PARENT_SCOPE)
+set(unit_world_SRCS ${unit_world_SRCS} PARENT_SCOPE)
+set(unit_game_SRCS ${unit_game_SRCS} PARENT_SCOPE)

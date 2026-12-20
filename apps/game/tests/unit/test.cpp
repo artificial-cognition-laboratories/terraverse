@@ -3,6 +3,7 @@
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "tests/unit/test.h"
+#include "tests/unit/defs.h"
 #include <cstdlib>
 
 #include "src/engine/build/define/content/nodedef.h"
@@ -26,181 +27,24 @@ content_t t_CONTENT_SAND;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-////
-//// TestGameDef
-////
-
-class TestGameDef : public DummyGameDef {
-public:
-	TestGameDef();
-	~TestGameDef() = default;
-
-	void defineSomeNodes();
-
-};
-
-
-TestGameDef::TestGameDef() :
-	DummyGameDef()
+// (TestBase's modules read the test nodes from these globals; doctest's from their own unit::Defs)
+static void setContent(const unit::Defs &gamedef)
 {
-	defineSomeNodes();
+	t_CONTENT_STONE = gamedef.content.stone;
+	t_CONTENT_GRASS = gamedef.content.grass;
+	t_CONTENT_TORCH = gamedef.content.torch;
+	t_CONTENT_WATER = gamedef.content.water;
+	t_CONTENT_LAVA = gamedef.content.lava;
+	t_CONTENT_BRICK = gamedef.content.brick;
+	t_CONTENT_FACEDIR = gamedef.content.facedir;
+	t_CONTENT_SAND = gamedef.content.sand;
 }
-
-
-void TestGameDef::defineSomeNodes()
-{
-	IWritableItemDefManager *idef = (IWritableItemDefManager *)m_itemdef;
-	NodeDefManager *ndef = (NodeDefManager *)m_nodedef;
-
-	ItemDefinition itemdef;
-	ContentFeatures f;
-
-	//// Stone
-	itemdef = ItemDefinition();
-	itemdef.type = ITEM_NODE;
-	itemdef.name = "default:stone";
-	itemdef.description = "Stone";
-	itemdef.groups["cracky"] = 3;
-	itemdef.inventory_image = "[inventorycube"
-		"{default_stone.png"
-		"{default_stone.png"
-		"{default_stone.png";
-	f = ContentFeatures();
-	f.name = itemdef.name;
-	for (TileDef &tiledef : f.tiledef)
-		tiledef.name = "default_stone.png";
-	f.is_ground_content = true;
-	idef->registerItem(itemdef);
-	t_CONTENT_STONE = ndef->set(f.name, std::move(f));
-
-	//// Grass
-	itemdef = ItemDefinition();
-	itemdef.type = ITEM_NODE;
-	itemdef.name = "default:dirt_with_grass";
-	itemdef.description = "Dirt with grass";
-	itemdef.groups["crumbly"] = 3;
-	itemdef.inventory_image = "[inventorycube"
-		"{default_grass.png"
-		"{default_dirt.png&default_grass_side.png"
-		"{default_dirt.png&default_grass_side.png";
-	f = ContentFeatures();
-	f.name = itemdef.name;
-	f.tiledef[0].name = "default_grass.png";
-	f.tiledef[1].name = "default_dirt.png";
-	for(int i = 2; i < 6; i++)
-		f.tiledef[i].name = "default_dirt.png^default_grass_side.png";
-	f.is_ground_content = true;
-	idef->registerItem(itemdef);
-	t_CONTENT_GRASS = ndef->set(f.name, std::move(f));
-
-	// Terraverse: sand, loose ground that moves when pressed (sprint 84)
-	itemdef = ItemDefinition();
-	itemdef.type = ITEM_NODE;
-	itemdef.name = "default:sand";
-	f = ContentFeatures();
-	f.name = itemdef.name;
-	f.groups = { { "loose", 1 }, { "pile_repose", 1 }, { "pile_yield", 0 }, { "pile_bearing", 12 }, { "pile_give", 4 } };
-	f.is_ground_content = true;
-	idef->registerItem(itemdef);
-	t_CONTENT_SAND = ndef->set(f.name, std::move(f));
-
-	//// Torch (minimal definition for lighting tests)
-	itemdef = ItemDefinition();
-	itemdef.type = ITEM_NODE;
-	itemdef.name = "default:torch";
-	f = ContentFeatures();
-	f.name = itemdef.name;
-	f.param_type = CPT_LIGHT;
-	f.light_propagates = true;
-	f.sunlight_propagates = true;
-	f.light_source = LIGHT_MAX-1;
-	idef->registerItem(itemdef);
-	t_CONTENT_TORCH = ndef->set(f.name, std::move(f));
-
-	//// Water
-	itemdef = ItemDefinition();
-	itemdef.type = ITEM_NODE;
-	itemdef.name = "default:water";
-	itemdef.description = "Water";
-	itemdef.inventory_image = "[inventorycube"
-		"{default_water.png"
-		"{default_water.png"
-		"{default_water.png";
-	f = ContentFeatures();
-	f.name = itemdef.name;
-	f.alpha = ALPHAMODE_BLEND;
-	f.light_propagates = true;
-	f.param_type = CPT_LIGHT;
-	f.liquid_type = LIQUID_SOURCE;
-	f.liquid_viscosity = 4;
-	f.is_ground_content = true;
-	f.groups["liquids"] = 3;
-	for (TileDef &tiledef : f.tiledef)
-		tiledef.name = "default_water.png";
-	idef->registerItem(itemdef);
-	t_CONTENT_WATER = ndef->set(f.name, std::move(f));
-
-	//// Lava
-	itemdef = ItemDefinition();
-	itemdef.type = ITEM_NODE;
-	itemdef.name = "default:lava";
-	itemdef.description = "Lava";
-	itemdef.inventory_image = "[inventorycube"
-		"{default_lava.png"
-		"{default_lava.png"
-		"{default_lava.png";
-	f = ContentFeatures();
-	f.name = itemdef.name;
-	f.alpha = ALPHAMODE_OPAQUE;
-	f.liquid_type = LIQUID_SOURCE;
-	f.liquid_viscosity = 7;
-	f.light_source = LIGHT_MAX-1;
-	f.is_ground_content = true;
-	f.groups["liquids"] = 3;
-	for (TileDef &tiledef : f.tiledef)
-		tiledef.name = "default_lava.png";
-	idef->registerItem(itemdef);
-	t_CONTENT_LAVA = ndef->set(f.name, std::move(f));
-
-
-	//// Brick
-	itemdef = ItemDefinition();
-	itemdef.type = ITEM_NODE;
-	itemdef.name = "default:brick";
-	itemdef.description = "Brick";
-	itemdef.groups["cracky"] = 3;
-	itemdef.inventory_image = "[inventorycube"
-		"{default_brick.png"
-		"{default_brick.png"
-		"{default_brick.png";
-	f = ContentFeatures();
-	f.name = itemdef.name;
-	for (TileDef &tiledef : f.tiledef)
-		tiledef.name = "default_brick.png";
-	f.is_ground_content = true;
-	idef->registerItem(itemdef);
-	t_CONTENT_BRICK = ndef->set(f.name, std::move(f));
-
-	//// A node that faces a way (Terraverse: turned across a planet's edges)
-	itemdef = ItemDefinition();
-	itemdef.type = ITEM_NODE;
-	itemdef.name = "test:facedir";
-	f = ContentFeatures();
-	f.name = itemdef.name;
-	f.param_type_2 = CPT2_FACEDIR;
-	f.is_ground_content = true;
-	idef->registerItem(itemdef);
-	t_CONTENT_FACEDIR = ndef->set(f.name, std::move(f));
-}
-
-////
-//// run_tests
-////
 
 bool run_tests()
 {
 	u64 t1 = porting::getTimeMs();
-	TestGameDef gamedef;
+	unit::Defs gamedef;
+	setContent(gamedef);
 
 	u32 num_modules_failed     = 0;
 	u32 num_total_tests_failed = 0;
@@ -250,7 +94,8 @@ static TestBase *findTestModule(const std::string &module_name) {
 
 bool run_tests(const std::string &module_name)
 {
-	TestGameDef gamedef;
+	unit::Defs gamedef;
+	setContent(gamedef);
 
 	auto testmod = findTestModule(module_name);
 	if (!testmod) {

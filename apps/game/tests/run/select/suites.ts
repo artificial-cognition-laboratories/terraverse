@@ -20,23 +20,27 @@ export type Suite = {
 
 export function Suites(opts: { root: string; build: string; units: Units }) {
 	const engineObjects = Depfiles({ root: opts.root, build: opts.build, target: "terraverse" });
+	// (the unit files moved to doctest that need only the engine are built into the world's binary)
+	const worldObjects = Depfiles({ root: opts.root, build: opts.build, target: "terraverse-world" });
 
 	const read = () => {
-		const objects = engineObjects.read();
+		const objects = new Map([...engineObjects.read(), ...worldObjects.read()]);
 		return { objects: objects, all: [...engine(opts.root, objects, opts.units), ...libraries(opts.root, opts.build, opts.units)] };
 	};
 	return { read: read };
 }
 export type Suites = ReturnType<typeof Suites>;
 
-// A module is named by its getName(); Catch2's TEST_CASEs all run as one suite.
+// A TestBase module is named by its getName(); a unit file moved to doctest by its ctest, unit.<stem> (engine.sh
+// runs both). The game's own doctest files (tests/game) are test:game's.
 function engine(root: string, objects: Objects, units: Units): Suite[] {
 	const byName = new Map<string, Set<string>>();
 	for (const [source, deps] of objects) {
 		if (!source.startsWith("apps/game/tests/")) continue;
 		const text = readFileSync(join(root, source), "utf8");
 		const names = [...text.matchAll(/getName\(\)[^{]*\{\s*return\s+"(\w+)"/g)].map(captured);
-		if (/\bTEST_CASE\s*\(/.test(text)) names.push("Catch");
+		const moved = source.match(/^apps\/game\/tests\/unit\/(test_\w+)\.cpp$/);
+		if (moved !== null && /\bTEST_CASE\s*\(/.test(text)) names.push(`unit.${captured(moved)}`);
 		for (const name of names) {
 			const reach = byName.get(name) ?? new Set<string>();
 			for (const file of [source, ...deps]) reach.add(units.key(file));
