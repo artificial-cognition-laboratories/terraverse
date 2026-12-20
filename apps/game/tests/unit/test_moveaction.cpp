@@ -35,7 +35,7 @@ void TestMoveAction::runTests(IGameDef *gamedef)
 	MockServer server(getTestTempDirectory());
 	MetricsBackend mb;
 	auto null_map = std::unique_ptr<ServerMap>();
-	ServerEnvironment server_env(std::move(null_map), &server, &mb);
+	ServerEnvironment server_env(std::move(null_map), &server, server.world(), &mb);
 	MockServerActiveObject obj(&server_env);
 	obj.setId(1);
 

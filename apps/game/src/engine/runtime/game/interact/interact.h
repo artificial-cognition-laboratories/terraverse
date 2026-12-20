@@ -14,14 +14,16 @@
 
 struct ItemStack;
 class PlayerSAO;
-class Server;
+class NodeDefManager;
+class IItemDefManager;
+namespace engine { struct World; }
 class ServerEnvironment;
 struct PointedThing;
 
 namespace interact {
 
 // What digging `n` gives.
-std::vector<ItemStack> drops(Server *server, MapNode n);
+std::vector<ItemStack> drops(const NodeDefManager *ndef, IItemDefManager *idef, MapNode n);
 
 // Things broken at `p` falling where it was, as items lying there.
 void scatter(ServerEnvironment &env, v3s16 p, const std::vector<ItemStack> &items);
@@ -30,14 +32,14 @@ void scatter(ServerEnvironment &env, v3s16 p, const std::vector<ItemStack> &item
 v3f lookDir(PlayerSAO *sao);
 
 // `digger` (null: the world itself) digs the block at p. False if it can't be dug.
-bool dig(Server *server, PlayerSAO *digger, v3s16 p);
+bool dig(engine::World &world, PlayerSAO *digger, v3s16 p);
 
 // `placer` places what's in `stack` against what it points at; `stack` is what's left.
 // False if nothing was placed.
-bool place(Server *server, PlayerSAO *placer, ItemStack &stack, const PointedThing &pointed);
+bool place(engine::World &world, PlayerSAO *placer, ItemStack &stack, const PointedThing &pointed);
 
 // `placer` drops `stack` in front of them; it's emptied if it was.
-void drop(Server *server, PlayerSAO *placer, ItemStack &stack);
+void drop(engine::World &world, PlayerSAO *placer, ItemStack &stack);
 
 // What round p (and above it) has lost its support falls, or comes off as items.
 void settle(ServerEnvironment &env, v3s16 p);

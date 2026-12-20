@@ -122,7 +122,7 @@ void plantChecks(Context &c, const std::function<void(bool, const std::string &)
 	check(!table.empty(), format("the world has plant species (%zu)", table.size()));
 	const auto refused = [&](v3s16 foot, const std::string &species) {
 		try {
-			plant::grow(c.server(), foot, species);
+			plant::grow(c.server()->world(), foot, species);
 		} catch (const std::invalid_argument &e) {
 			return std::string(e.what());
 		}
@@ -130,7 +130,7 @@ void plantChecks(Context &c, const std::function<void(bool, const std::string &)
 	};
 	Map &map = c.env().getMap();
 	// the node over the ground at (x, z): down from high over `near`
-	const auto ground = [&](s16 x, s16 z) { return plant::groundUnder(c.server(), v3s16(x, near.Y + 30, z), 60); };
+	const auto ground = [&](s16 x, s16 z) { return plant::groundUnder(c.server()->world(), v3s16(x, near.Y + 30, z), 60); };
 	check(refused(near, "flora:nosuchplant").find("no species") != std::string::npos, "an unknown species is refused");
 	// a kind of each: a tree, a small plant, a grass; tried in turn at a few places till one lives there
 	std::string why = "no ground"; // the last refusal: what a check that fails says
@@ -221,13 +221,13 @@ void pickChecks(Context &c, const std::function<void(bool, const std::string &)>
 	const v3f eye = intToFloat(foot + v3s16(0, 1, 2), BS);
 	const auto refusal = [&](u16 fruit, v3f from) {
 		try {
-			pick::taken(c.server(), foot, fruit, from);
+			pick::taken(c.server()->world(), foot, fruit, from);
 		} catch (const std::invalid_argument &e) {
 			return std::string(e.what());
 		}
 		return std::string();
 	};
-	const ItemStack first = pick::taken(c.server(), foot, 0, eye);
+	const ItemStack first = pick::taken(c.server()->world(), foot, 0, eye);
 	c.say(format("FELL picked %u %s of %zu bunches", first.count, first.name.c_str(), fruits));
 	check(!first.empty() && first.metadata.getString("lineage") != "", "a fruit picked is given, its lineage on it");
 	const NodeMetadata *meta = map.getNodeMetadata(foot);
@@ -296,7 +296,7 @@ void fellProbe(Context &c)
 						try {
 							for (;;) {
 								swings++;
-								if ((snap = fell.chops.chop(c.server(), "axe", at, face, aim)))
+								if ((snap = fell.chops.chop(c.server()->world(), "axe", at, face, aim)))
 									break;
 							}
 						} catch (const err::Error &) {
@@ -330,7 +330,7 @@ void fellProbe(Context &c)
 				return ids;
 			};
 			const std::set<u16> before = machinesNear(tree.foot);
-			fell.felled.fall(c.server(), *snap);
+			fell.felled.fall(c.server()->world(), *snap);
 			for (u16 id : machinesNear(tree.foot))
 				if (!before.count(id))
 					r->object = id;

@@ -7,7 +7,7 @@
 #include "src/engine/runtime/game/kinds/kinds_state.h"
 
 #include "library/universe/entities/fauna/faunagen/faunagen.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
@@ -29,7 +29,7 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 	const Json::Value v = kinds::parse(state);
 	m_species = v["species"].asString();
 	m_seed = v["seed"].asUInt();
-	const Creatures *all = self.getEnv()->getServer()->terra().creatures.get();
+	const Creatures *all = self.getEnv()->world().terra->creatures.get();
 	const Species *species = all ? all->species(m_species) : nullptr;
 	if (!species) {
 		// (a world's creature of a species no mod declares now)
@@ -177,7 +177,7 @@ std::string Creature::state(const EntitySAO &self) const
 void Creature::hurt(EntitySAO &self, s32 was, const PlayerHPChangeReason &why)
 {
 	ServerActiveObject *by = why.object;
-	const Creatures *all = self.getEnv()->getServer()->terra().creatures.get();
+	const Creatures *all = self.getEnv()->world().terra->creatures.get();
 	if (!all)
 		return;
 	const u16 who = by ? by->getId() : 0;
@@ -242,7 +242,7 @@ std::optional<std::map<std::string, float>> genesOf(EntitySAO &self)
 	const Creature *c = dynamic_cast<Creature *>(self.kind());
 	if (!c)
 		return std::nullopt;
-	const Creatures *all = self.getEnv()->getServer()->terra().creatures.get();
+	const Creatures *all = self.getEnv()->world().terra->creatures.get();
 	const Species *species = all ? all->species(c->species()) : nullptr;
 	if (!species)
 		return std::nullopt;

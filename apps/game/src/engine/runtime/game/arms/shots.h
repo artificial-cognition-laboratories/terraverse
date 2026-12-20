@@ -7,7 +7,7 @@
 #include "library/universe/arms/src/kinds.h"
 #include <optional>
 
-class Server;
+namespace engine { struct World; }
 class ServerActiveObject;
 
 namespace arms {
@@ -20,7 +20,7 @@ struct Air
 	float rho;
 	v3f gravity;
 };
-Air airAt(Server *server, float y);
+Air airAt(engine::World &world, float y);
 
 /*
 	Shots in the world (sprint 154): each flown through the air (engine/runtime/game/arms/ballistics), step by step,
@@ -33,7 +33,7 @@ class Shots
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		Effects &effects;
 	};
 	explicit Shots(Opts o) : o(o) {}

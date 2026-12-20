@@ -42,7 +42,7 @@ sidecar::Entries Blocks::calls()
 	};
 	return {
 		{ Call::WorldsList, [this](const Args &) {
-			std::vector<std::string> ids = terraBodyIds(&m_server);
+			std::vector<std::string> ids = terraBodyIds(m_server.world());
 			return answers::strings(ids.empty() ? std::vector<std::string>{ FLAT } : std::move(ids));
 		} },
 		// [world, x, y, z] → its name ("air" too), or nil where the land isn't made

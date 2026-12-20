@@ -74,7 +74,7 @@ void torches(Context &c, const Check &check, v3s16 O)
 		pointed.type = POINTEDTHING_NODE;
 		pointed.node_undersurface = on;
 		pointed.node_abovesurface = at;
-		const bool placed = interact::place(c.server(), nullptr, stack, pointed);
+		const bool placed = interact::place(c.server()->world(), nullptr, stack, pointed);
 		const MapNode n = c.env().getMap().getNode(at);
 		const v3s16 facing = n.getWallMountedDir(ndef);
 		check(placed && c.node(at) == "materials:torch" && at + facing == on,
@@ -96,7 +96,7 @@ void torches(Context &c, const Check &check, v3s16 O)
 	put(roof, roof - v3s16(0, 1, 0), "under a ceiling");
 	// its wall dug, it comes off
 	const v3s16 wall = base + v3s16(3, 3, 0);
-	interact::dig(c.server(), nullptr, wall);
+	interact::dig(c.server()->world(), nullptr, wall);
 	check(c.node(wall - v3s16(1, 0, 0)) == "air", "a torch comes off when its wall's dug");
 }
 
@@ -128,7 +128,7 @@ void interactProbe(Context &c)
 			// a block dug falls where it was as itself
 			const v3s16 dug = O + v3s16(-4, 0, 0);
 			c.set(dug, "core:granite", 7);
-			check(interact::dig(c.server(), nullptr, dug), "granite can be dug");
+			check(interact::dig(c.server()->world(), nullptr, dug), "granite can be dug");
 			check(c.node(dug) == "air", "the dug block is gone");
 			const auto lying = itemsNear(c, dug, 1.5f);
 			check(lying.size() == 1 && lying[0].rfind("core:granite", 0) == 0,
@@ -138,7 +138,7 @@ void interactProbe(Context &c)
 			// a block whose drop is another: grass gives dirt
 			const v3s16 grass = O + v3s16(-4, 0, 3);
 			c.set(grass, "core:grass");
-			interact::dig(c.server(), nullptr, grass);
+			interact::dig(c.server()->world(), nullptr, grass);
 			const auto dirt = itemsNear(c, grass, 1.5f);
 			check(dirt.size() == 1 && dirt[0] == "core:dirt", "grass gives dirt");
 			// a small plant broken gives what it's made of (sprint 171): a fruiting shrub, its sprig on a core:growth
@@ -165,7 +165,7 @@ void interactProbe(Context &c)
 				c.set(foot, "core:growth");
 				MapBlock *block = c.env().getMap().getBlockNoCreateNoEx(getNodeBlockPos(foot));
 				block->m_sprigs.set(foot - block->getPosRelative(), sprig::Sprig{ seed, id, sprig::Sprig::poseOf(0, false, false, 0) });
-				check(interact::dig(c.server(), nullptr, foot), "a small plant can be broken");
+				check(interact::dig(c.server()->world(), nullptr, foot), "a small plant can be broken");
 				check(c.node(foot) == "air", "and it's gone");
 				check(block->m_sprigs.get(foot - block->getPosRelative()) == nullptr, "and its sprig with it");
 				const auto parts = itemsNear(c, foot, 1.5f);
@@ -191,7 +191,7 @@ void interactProbe(Context &c)
 				};
 				const auto refusal = [&](v3s16 p, int spot, const std::string &seed) {
 					try {
-						field.sow(c.server(), p, spot, seed);
+						field.sow(c.server()->world(), p, spot, seed);
 					} catch (const field::Field::Refused &e) {
 						return std::string(e.what());
 					}
@@ -205,17 +205,17 @@ void interactProbe(Context &c)
 				check(!refusal(earth, 5, "core:wheat_seeds").empty(), "a spot holds one plant");
 				check(!refusal(rock, 0, "core:wheat_seeds").empty(), "stone takes no seed: " + refusal(rock, 0, "core:wheat_seeds"));
 				check(!refusal(earth, 6, "core:stick").empty(), "a stick isn't a seed");
-				const std::optional<std::vector<ItemStack>> green = field.broken(c.server(), earth, 5);
+				const std::optional<std::vector<ItemStack>> green = field.broken(c.server()->world(), earth, 5);
 				bool seed_back = false, crop = false;
 				for (const ItemStack &i : green ? *green : std::vector<ItemStack>())
 					seed_back = seed_back || i.name == "core:wheat_seeds", crop = crop || i.name == "core:wheat";
 				check(green && seed_back && !crop, "broken green, it gives its seed back, no wheat");
 				check(!plotAt(earth), "and the spot's empty (the plot with it)");
-				check(!field.broken(c.server(), earth, 5), "an empty spot breaks to nothing");
+				check(!field.broken(c.server()->world(), earth, 5), "an empty spot breaks to nothing");
 				plot::Plot ripe;
 				ripe.spots[9] = { *wheat, plot::WILD };
 				c.env().getMap().setPlot(earth, ripe);
-				const std::optional<std::vector<ItemStack>> grown = field.broken(c.server(), earth, 9);
+				const std::optional<std::vector<ItemStack>> grown = field.broken(c.server()->world(), earth, 9);
 				crop = false;
 				for (const ItemStack &i : grown ? *grown : std::vector<ItemStack>())
 					crop = crop || i.name == "core:wheat";
@@ -235,21 +235,21 @@ void interactProbe(Context &c)
 			// the seam can't be dug
 			const v3s16 seam = O + v3s16(4, 0, 4);
 			c.set(seam, "core:seam");
-			check(!interact::dig(c.server(), nullptr, seam) && c.node(seam) == "core:seam", "the seam can't be dug");
+			check(!interact::dig(c.server()->world(), nullptr, seam) && c.node(seam) == "core:seam", "the seam can't be dug");
 			// placed against the floor, it goes above what's pointed at; the stack's used
 			ItemStack stack("core:log", 5, 0, c.server()->idef());
 			PointedThing at;
 			at.type = POINTEDTHING_NODE;
 			at.node_undersurface = O + v3s16(2, -1, 0);
 			at.node_abovesurface = O + v3s16(2, 0, 0);
-			check(interact::place(c.server(), nullptr, stack, at), "a log can be placed");
+			check(interact::place(c.server()->world(), nullptr, stack, at), "a log can be placed");
 			check(c.node(O + v3s16(2, 0, 0)) == "core:log", "it's where it was put");
 			check(stack.count == 4, "and one's gone from the stack");
 			// a flower on its ground comes off when the ground goes
 			const v3s16 ground = O + v3s16(0, 0, -3), flower = ground + v3s16(0, 1, 0);
 			c.set(ground, "core:dirt");
 			c.set(flower, "core:poppy");
-			interact::dig(c.server(), nullptr, ground);
+			interact::dig(c.server()->world(), nullptr, ground);
 			check(c.node(flower) == "air", "a poppy comes off when its ground's dug");
 			const auto poppy = itemsNear(c, flower, 2);
 			bool found = false;

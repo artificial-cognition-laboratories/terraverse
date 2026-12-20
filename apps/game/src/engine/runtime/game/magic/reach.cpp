@@ -4,7 +4,8 @@
 #include "src/engine/runtime/game/magic/reach.h"
 
 #include "library/universe/matter/sandbox/sandbox.h"
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/sim/rules/matter.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
@@ -38,29 +39,29 @@ std::optional<v3f> struck(ServerEnvironment &env, const NodeDefManager *ndef, v3
 
 // Only a block with air beside it: what heat or frost washes over (a pond freezes at its top). Waking every block of
 // a sphere, buried and air alike, cost the matter's step ~20 ms after ten casts.
-v3f aimed(Server *server, v3f from, v3f dir, float range, u16 caster)
+v3f aimed(engine::World &world, v3f from, v3f dir, float range, u16 caster)
 {
-	return struck(server->getEnv(), server->ndef(), from, from + dir * range, caster).value_or(from + dir * range);
+	return struck(*world.env, world.nodes.get(), from, from + dir * range, caster).value_or(from + dir * range);
 }
 
-std::optional<v3f> ground(Server *server, v3f at, float depth)
+std::optional<v3f> ground(engine::World &world, v3f at, float depth)
 {
 	const v3f top = at + v3f(0, 1.5f, 0);
 	RaycastState state(core::line3d<f32>(top * BS, (at - v3f(0, depth, 0)) * BS), false, false, std::nullopt);
 	PointedThing p;
-	ServerEnvironment &env = server->getEnv();
+	ServerEnvironment &env = *world.env;
 	for (env.continueRaycast(&state, &p); p.type != POINTEDTHING_NOTHING; env.continueRaycast(&state, &p))
-		if (p.type == POINTEDTHING_NODE && server->ndef()->get(env.getMap().getNode(p.node_undersurface)).walkable)
+		if (p.type == POINTEDTHING_NODE && world.nodes.get()->get(env.getMap().getNode(p.node_undersurface)).walkable)
 			return p.intersection_point / BS;
 	return std::nullopt;
 }
 
-std::optional<Body> nearest(Server *server, v3f at, float within, u16 caster, const std::vector<u16> &hit,
+std::optional<Body> nearest(engine::World &world, v3f at, float within, u16 caster, const std::vector<u16> &hit,
 		std::optional<v3f> along)
 {
 	constexpr float CONE = 0.94f; // cos ~20°
 	std::vector<ServerActiveObject *> found;
-	server->getEnv().getObjectsInsideRadius(found, at * BS, within * BS, [&](ServerActiveObject *obj) {
+	world.env->getObjectsInsideRadius(found, at * BS, within * BS, [&](ServerActiveObject *obj) {
 		if (obj->getId() == caster || obj->isGone() || std::find(hit.begin(), hit.end(), obj->getId()) != hit.end())
 			return false;
 		return obj->getType() == ACTIVEOBJECT_TYPE_PLAYER || (dynamic_cast<EntitySAO *>(obj) && obj->getHP() > 0);
@@ -81,10 +82,10 @@ std::optional<Body> nearest(Server *server, v3f at, float within, u16 caster, co
 	return best;
 }
 
-void temper(Server *server, const Area &area, float kelvin)
+void temper(engine::World &world, const Area &area, float kelvin)
 {
-	ServerMatter &matter = serverMatterStarted(server->world());
-	const auto map = [server](v3s16 p) { return server->getEnv().getMap().getNode(p); };
+	ServerMatter &matter = serverMatterStarted(world);
+	const auto map = [&world](v3s16 p) { return world.env->getMap().getNode(p); };
 	const auto solid = [](const auto &map, v3s16 p) { const MapNode n = map(p); return n.getContent() != CONTENT_AIR && n.getContent() != CONTENT_IGNORE; };
 	const auto open = [&](const auto &map, v3s16 p) {
 		for (const v3s16 d : { v3s16(1, 0, 0), v3s16(-1, 0, 0), v3s16(0, 1, 0), v3s16(0, -1, 0), v3s16(0, 0, 1), v3s16(0, 0, -1) })
@@ -110,10 +111,10 @@ void temper(Server *server, const Area &area, float kelvin)
 	}
 }
 
-void bodies(Server *server, const Area &area, u16 caster, float harm, float push)
+void bodies(engine::World &world, const Area &area, u16 caster, float harm, float push)
 {
 	std::vector<ServerActiveObject *> found;
-	server->getEnv().getObjectsInsideRadius(found, area.at * BS, area.radius * BS, [&](ServerActiveObject *obj) {
+	world.env->getObjectsInsideRadius(found, area.at * BS, area.radius * BS, [&](ServerActiveObject *obj) {
 		return obj->getId() != caster && !obj->isGone() && inside(area, obj->getBasePosition() / BS);
 	});
 	for (ServerActiveObject *obj : found) {
@@ -123,7 +124,7 @@ void bodies(Server *server, const Area &area, u16 caster, float harm, float push
 		if (auto *player = dynamic_cast<PlayerSAO *>(obj)) {
 			if (harm > 0 && !player->isImmortal())
 				player->setHP((s32)player->getHP() - (s32)std::lround(harm),
-						PlayerHPChangeReason(PlayerHPChangeReason::PLAYER_PUNCH, server->getEnv().getActiveObject(caster)));
+						PlayerHPChangeReason(PlayerHPChangeReason::PLAYER_PUNCH, world.env->getActiveObject(caster)));
 			// TEMP(2026-12-17): a player isn't thrown yet: their body is the client's, and has no verb for it
 			continue;
 		}

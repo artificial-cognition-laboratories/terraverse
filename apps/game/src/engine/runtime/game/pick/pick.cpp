@@ -3,7 +3,8 @@
 
 #include "src/engine/runtime/game/pick/pick.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/runtime/game/harvest/harvest.h"
 #include "src/engine/runtime/game/interact/interact.h"
@@ -24,24 +25,24 @@ namespace {
 const float REACH = 6;      // nodes from the eye to a fruit, as the field's (and a little for where it hangs)
 const int32_t GRAIN = 16;   // what its boxes are worked out at: the finest, as the client aims at them
 
-void keep(Map &map, Server *server, v3s16 foot, const std::vector<bool> &gone);
-void give(Server *server, PlayerSAO &who, v3s16 foot, const ItemStack &stack);
+void keep(Map &map, engine::World &world, v3s16 foot, const std::vector<bool> &gone);
+void give(engine::World &world, PlayerSAO &who, v3s16 foot, const ItemStack &stack);
 
 } // namespace
 
-void pick(Server *server, PlayerSAO &who, v3s16 foot, u16 fruit)
+void pick(engine::World &world, PlayerSAO &who, v3s16 foot, u16 fruit)
 {
-	give(server, who, foot, taken(server, foot, fruit, who.getEyePosition()));
+	give(world, who, foot, taken(world, foot, fruit, who.getEyePosition()));
 }
 
-ItemStack taken(Server *server, v3s16 foot, u16 fruit, v3f eye)
+ItemStack taken(engine::World &world, v3s16 foot, u16 fruit, v3f eye)
 {
-	Map &map = server->getEnv().getMap();
+	Map &map = world.env->getMap();
 	MapBlock *block = map.getBlockNoCreateNoEx(getNodeBlockPos(foot));
 	const sprig::Sprig *s = block ? block->m_sprigs.get(foot - block->getPosRelative()) : nullptr;
 	if (!s)
 		throw std::invalid_argument("there's no plant there to pick from");
-	const flora::Forests &forests = *server->terra().forests;
+	const flora::Forests &forests = *world.terra->forests;
 	const std::shared_ptr<const flora::Graph> graph = forests.of(s->forest).graph(s->id);
 	if (fruit >= graph->fruits.size())
 		throw std::invalid_argument("that plant has no such fruit");
@@ -55,21 +56,21 @@ ItemStack taken(Server *server, v3s16 foot, u16 fruit, v3f eye)
 	const v3f hangs = intToFloat(foot, BS) + v3f(0, ((box.least[1] + box.most[1]) / 2 - 0.5f) * BS, 0);
 	if (eye.getDistanceFrom(hangs) > (REACH + out) * BS)
 		throw std::invalid_argument("that's out of reach");
-	const ItemStack given = server->terra().harvest->fruit(forests, s->forest, s->id, 1, server->idef());
+	const ItemStack given = world.terra->harvest->fruit(forests, s->forest, s->id, 1, world.items.get());
 	gone.resize(std::max(gone.size(), (size_t)fruit + 1));
 	gone[fruit] = true;
-	keep(map, server, foot, gone);
+	keep(map, world, foot, gone);
 	return given;
 }
 
 namespace {
 
 // So it's saved, and sent: every client draws the plant again without it
-void keep(Map &map, Server *server, v3s16 foot, const std::vector<bool> &gone)
+void keep(Map &map, engine::World &world, v3s16 foot, const std::vector<bool> &gone)
 {
 	NodeMetadata *meta = map.getNodeMetadata(foot);
 	if (!meta) {
-		meta = new NodeMetadata(server->idef());
+		meta = new NodeMetadata(world.items.get());
 		map.setNodeMetadata(foot, meta);
 	}
 	meta->setString(picked::KEY, picked::text(gone));
@@ -80,13 +81,12 @@ void keep(Map &map, Server *server, v3s16 foot, const std::vector<bool> &gone)
 }
 
 // Into their hands; what doesn't fit falls at the plant's foot
-void give(Server *server, PlayerSAO &who, v3s16 foot, const ItemStack &stack)
+void give(engine::World &world, PlayerSAO &who, v3s16 foot, const ItemStack &stack)
 {
 	InventoryList *main = who.getInventory()->getList("main");
 	const ItemStack over = main ? main->addItem(stack) : stack;
 	if (!over.empty())
-		interact::scatter(server->getEnv(), foot, { over });
-	server->SendInventory(who.getPlayer(), false);
+		interact::scatter(*world.env, foot, { over });
 }
 
 } // namespace

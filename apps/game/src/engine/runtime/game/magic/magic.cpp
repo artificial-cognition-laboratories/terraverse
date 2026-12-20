@@ -3,7 +3,8 @@
 
 #include "src/engine/runtime/game/magic/magic.h"
 
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/game/effects/played.h"
 #include "src/engine/runtime/game/magic/reach.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
@@ -98,7 +99,7 @@ void Magic::fire(const Spell &s, v3f feet, v3f eye, v3f aim, u16 me)
 		break;
 	case Kind::Fall:
 	case Kind::Storm: {
-		const v3f target = reach::aimed(o.server, eye, aim, s.range, me);
+		const v3f target = reach::aimed(o.world, eye, aim, s.range, me);
 		const v3f side = across(level), ahead = side.crossProduct(v3f(0, 1, 0));
 		const int n = s.kind == Kind::Fall ? 1 : s.count;
 		for (int k = 0; k < n; k++) {
@@ -121,10 +122,10 @@ void Magic::loose(const Spell &s, v3f from, v3f dir, u16 caster)
 void Magic::chain(const Spell &s, v3f from, v3f aim, u16 caster)
 {
 	std::vector<u16> hit;
-	std::optional<reach::Body> next = reach::nearest(o.server, from, s.range, caster, hit, aim);
+	std::optional<reach::Body> next = reach::nearest(o.world, from, s.range, caster, hit, aim);
 	if (!next) {
 		// nothing to strike: it arcs to where they aimed, and grounds there
-		const v3f to = reach::aimed(o.server, from, aim, s.range, caster);
+		const v3f to = reach::aimed(o.world, from, aim, s.range, caster);
 		arc(s, from, to);
 		land(s, to, aim, caster);
 		return;
@@ -134,7 +135,7 @@ void Magic::chain(const Spell &s, v3f from, v3f aim, u16 caster)
 		hit.push_back(next->id);
 		land(s, next->at, (next->at - from).normalize(), caster);
 		from = next->at;
-		next = reach::nearest(o.server, from, s.reach, caster, hit);
+		next = reach::nearest(o.world, from, s.reach, caster, hit);
 	}
 }
 
@@ -159,16 +160,16 @@ void Magic::step(float dtime)
 		m_later.erase(m_later.begin() + i);
 		if (l.what == Later::What::Fall) {
 			loose(*l.spell, l.at + v3f(0, l.spell->height, 0), l.dir, l.caster);
-		} else if (const std::optional<v3f> on = reach::ground(o.server, l.at, LINE_DEPTH)) {
+		} else if (const std::optional<v3f> on = reach::ground(o.world, l.at, LINE_DEPTH)) {
 			o.played.play({ .name = l.spell->effect, .at = *on }); // (up out of the ground)
 			land(*l.spell, *on, l.dir, l.caster);
 		}
 	}
-	ServerEnvironment &env = o.server->getEnv();
+	ServerEnvironment &env = (*o.world.env);
 	for (size_t i = 0; i < m_bolts.size();) {
 		Bolt &b = m_bolts[i];
 		const float go = b.speed * dtime;
-		const std::optional<v3f> hit = reach::struck(env, o.server->ndef(), b.at, b.at + b.dir * go, b.caster);
+		const std::optional<v3f> hit = reach::struck(env, o.world.nodes.get(), b.at, b.at + b.dir * go, b.caster);
 		b.at = hit.value_or(b.at + b.dir * go);
 		b.flown += go;
 		// (a bolt flies straight: each client carries it on from its play, so it isn't told each step where it is.
@@ -190,8 +191,8 @@ void Magic::land(const Spell &s, v3f at, v3f dir, u16 caster)
 {
 	const reach::Area area{ .at = at, .dir = dir, .radius = s.kind == Kind::Chain ? 1.f : s.reach, .half = s.kind == Kind::Slam };
 	if (s.temperature)
-		reach::temper(o.server, area, *s.temperature);
-	reach::bodies(o.server, area, caster, s.harm, s.push);
+		reach::temper(o.world, area, *s.temperature);
+	reach::bodies(o.world, area, caster, s.harm, s.push);
 }
 
 bool Magic::strike(const std::string &item, v3f at, v3f dir)
@@ -209,7 +210,7 @@ void Magic::tell(RemotePlayer *player) const
 	Json::Value v(Json::objectValue);
 	for (const auto &[item, s] : o.spells)
 		v[item]["cooldown"] = s.cooldown;
-	o.server->setUi(player, "magic", json(v));
+	o.world.people.ui(player, "magic", json(v));
 }
 
 namespace {

@@ -17,7 +17,7 @@
 */
 
 #include "src/engine/runtime/state/terra.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/world/servermap.h"
 #include "src/engine/build/define/items/itemgroup.h"
@@ -69,11 +69,11 @@ static bool plant(const ContentFeatures &cf)
 // own water and plants are open (its ground is under them). A column not
 // loaded is as terragen made it (an edit there is seen when it loads: the
 // lake's looked at again then)
-static rivers::Basin::Top mapTop(Server *server, s32 level0)
+static rivers::Basin::Top mapTop(engine::World &world, s32 level0)
 {
-	ServerMap &map = server->getEnv().getServerMap();
-	const NodeDefManager *ndef = server->ndef();
-	return [server, mapp = &map, ndef, level0](s32 x, s32 z) -> s32 {
+	ServerMap &map = world.env->getServerMap();
+	const NodeDefManager *ndef = world.nodes.get();
+	return [&world, mapp = &map, ndef, level0](s32 x, s32 z) -> s32 {
 		bool any = false; // (high over a valley the map is often not loaded: open air, as far as water goes)
 		for (s32 y = level0 + SEARCH; y >= level0 - SEARCH; y--) {
 			bool valid = false;
@@ -89,12 +89,12 @@ static rivers::Basin::Top mapTop(Server *server, s32 level0)
 		}
 		if (any)
 			return level0 - SEARCH; // a deep hole: a way out
-		std::unordered_map<s64, s32> &made = server->terra().generated_tops;
+		std::unordered_map<s64, s32> &made = world.terra->generated_tops;
 		if (made.size() > 4000000)
 			made.clear();
 		auto it = made.find(column(x, z));
 		if (it == made.end())
-			it = made.emplace(column(x, z), terraGeneratedTop(server->world(), x, z)).first;
+			it = made.emplace(column(x, z), terraGeneratedTop(world, x, z)).first;
 		return it->second;
 	};
 }
@@ -124,9 +124,9 @@ static v3s16 poolTop(ServerMap &map, const NodeDefManager *ndef, v3s16 p)
 	return p;
 }
 
-void terraEdited(Server *server, const MapEditEvent &event)
+void terraEdited(engine::World &world, const MapEditEvent &event)
 {
-	ServerTerra &t = server->terra();
+	ServerTerra &t = *world.terra;
 	if (t.lakes_writing || !t.rivers)
 		return;
 	if (event.type == MEET_ADDNODE || event.type == MEET_REMOVENODE || event.type == MEET_SWAPNODE)
@@ -134,10 +134,10 @@ void terraEdited(Server *server, const MapEditEvent &event)
 }
 
 // Look again at what an edit touched: lakes over it, and river pools beside it
-static void lookAt(Server *server, ServerTerra &t, v3s16 p)
+static void lookAt(engine::World &world, ServerTerra &t, v3s16 p)
 {
-	ServerMap &map = server->getEnv().getServerMap();
-	const NodeDefManager *ndef = server->ndef();
+	ServerMap &map = world.env->getServerMap();
+	const NodeDefManager *ndef = world.nodes.get();
 	static const v3s16 AROUND[] = { { 0, 0, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
 	for (const v3s16 &d : AROUND) {
 		const v3s16 q0 = p + d;
@@ -155,7 +155,7 @@ static void lookAt(Server *server, ServerTerra &t, v3s16 p)
 				continue;
 			const v3s16 top = poolTop(map, ndef, q);
 			const s32 level0 = top.Y + 1;
-			rivers::Basin basin = rivers::Basin::find(top.X, top.Z, level0, mapTop(server, level0), MOST);
+			rivers::Basin basin = rivers::Basin::find(top.X, top.Z, level0, mapTop(world, level0), MOST);
 			if (!basin.dammed())
 				continue;
 			Lake lake;
@@ -174,18 +174,18 @@ static void lookAt(Server *server, ServerTerra &t, v3s16 p)
 
 // Is there water a stream can run into at the top of this column: a river's
 // or a lake's held water, or the sea's?
-static bool joinsWater(Server *server, s32 x, s32 z, s32 top)
+static bool joinsWater(engine::World &world, s32 x, s32 z, s32 top)
 {
-	const MapNode n = server->getEnv().getServerMap().getNode(v3s16(x, top - 1, z));
-	const ContentFeatures &cf = server->ndef()->get(n);
-	return cf.liquid_move_physics && !isLakeWater(n, server->ndef());
+	const MapNode n = world.env->getServerMap().getNode(v3s16(x, top - 1, z));
+	const ContentFeatures &cf = world.nodes.get()->get(n);
+	return cf.liquid_move_physics && !isLakeWater(n, world.nodes.get());
 }
 
 // A lake's basin found again from its pool: from any of its first pool's
 // columns still open at its level (the dam may stand on its seed)
-static void refind(Server *server, Lake &lake)
+static void refind(engine::World &world, Lake &lake)
 {
-	const rivers::Basin::Top top = mapTop(server, lake.level0);
+	const rivers::Basin::Top top = mapTop(world, lake.level0);
 	std::vector<std::pair<s32, s32>> seeds{ { lake.seed.X, lake.seed.Z } };
 	if (lake.basin)
 		for (const rivers::Basin::Column &c : lake.basin->columns())
@@ -197,7 +197,7 @@ static void refind(Server *server, Lake &lake)
 			continue;
 		found(lake, lake.flood ? rivers::Basin::spread(x, z, lake.level0, (s32)std::ceil(lake.target) + 1, top, MOST)
 				: lake.generation > 0 ? rivers::Basin::find(x, z, lake.level0, top, MOST,
-						[server](s32 wx, s32 wz, s32 wt) { return joinsWater(server, wx, wz, wt); })
+						[&world](s32 wx, s32 wz, s32 wt) { return joinsWater(world, wx, wz, wt); })
 				: rivers::Basin::find(x, z, lake.level0, top, MOST));
 		lake.seed = v3s16(x, lake.level0 - 1, z);
 		lake.routed = false;
@@ -212,11 +212,11 @@ static void refind(Server *server, Lake &lake)
 // Each column's water kept to the lake's level: laid where it's short, taken
 // away where it's over, a column at a time and only where its blocks are
 // loaded, so one away from players catches up when it loads (or is made)
-static void write(Server *server, ServerTerra &t, Lake &lake, size_t &budget)
+static void write(engine::World &world, ServerTerra &t, Lake &lake, size_t &budget)
 {
-	ServerEnvironment &env = server->getEnv();
+	ServerEnvironment &env = *world.env;
 	ServerMap &map = env.getServerMap();
-	const NodeDefManager *ndef = server->ndef();
+	const NodeDefManager *ndef = world.nodes.get();
 	lake.written = (s32)std::floor(lake.level + 1e-6);
 	const MapNode seed = map.getNode(lake.seed);
 	const content_t water = ndef->get(seed).liquid_move_physics ? seed.getContent() : ndef->getId("core:water_source");
@@ -320,11 +320,11 @@ static void write(Server *server, ServerTerra &t, Lake &lake, size_t &budget)
 	t.lakes_writing = false;
 }
 
-static std::string lakesPath(Server *server) { return server->getWorldPath() + DIR_DELIM "lakes.txt"; }
+static std::string lakesPath(engine::World &world) { return world.folder + DIR_DELIM "lakes.txt"; }
 
-static void save(Server *server, const ServerTerra &t)
+static void save(engine::World &world, const ServerTerra &t)
 {
-	std::ofstream out(lakesPath(server));
+	std::ofstream out(lakesPath(world));
 	for (const Lake &l : t.lakes)
 	{
 		out << l.seed.X << ' ' << l.seed.Y << ' ' << l.seed.Z << ' ' << l.level0 << ' ' << l.level << ' ' << l.written
@@ -335,10 +335,10 @@ static void save(Server *server, const ServerTerra &t)
 	}
 }
 
-static void load(Server *server, ServerTerra &t)
+static void load(engine::World &world, ServerTerra &t)
 {
 	t.lakes_loaded = true;
-	std::ifstream in(lakesPath(server));
+	std::ifstream in(lakesPath(world));
 	std::string line;
 	while (std::getline(in, line)) {
 		std::istringstream row(line);
@@ -346,11 +346,11 @@ static void load(Server *server, ServerTerra &t)
 		size_t wet = 0;
 		int flood = 0;
 		if (!(row >> l.seed.X >> l.seed.Y >> l.seed.Z >> l.level0 >> l.level >> l.written >> flood >> l.target >> l.generation >> wet))
-			throw std::runtime_error("lakes: " + lakesPath(server) + ": not a lake: " + line);
+			throw std::runtime_error("lakes: " + lakesPath(world) + ": not a lake: " + line);
 		for (size_t i = 0; i < wet; i++) {
 			s32 x, z, have;
 			if (!(row >> x >> z >> have))
-				throw std::runtime_error("lakes: " + lakesPath(server) + ": a lake's columns cut short: " + line);
+				throw std::runtime_error("lakes: " + lakesPath(world) + ": a lake's columns cut short: " + line);
 			l.wet[column(x, z)] = have;
 		}
 		l.flood = flood != 0;
@@ -362,7 +362,7 @@ static void load(Server *server, ServerTerra &t)
 // Its outlets' streams found: from each of its lowest rim columns down the
 // steepest way over the land (the map's, terragen's where it isn't
 // loaded), never back into it, till water takes it or a hollow holds it
-static void route(Server *server, ServerTerra &t, Lake &lake, std::vector<Lake> &born)
+static void route(engine::World &world, ServerTerra &t, Lake &lake, std::vector<Lake> &born)
 {
 	lake.routed = true;
 	lake.streams.clear();
@@ -396,9 +396,9 @@ static void route(Server *server, ServerTerra &t, Lake &lake, std::vector<Lake> 
 		for (int step = 0; step < STREAM_MOST && !ended; step++) {
 			st.path.push_back(at);
 			taken.insert(column(at[0], at[1]));
-			if (joinsWater(server, at[0], at[1], at[2])) {
+			if (joinsWater(world, at[0], at[1], at[2])) {
 				// a river, the sea: its water's theirs now (a river's channel carries it on)
-				const std::pair<s32, s32> run = terraRiverRun(server->world(), v3s16(at[0], at[2] - 1, at[1]));
+				const std::pair<s32, s32> run = terraRiverRun(world, v3s16(at[0], at[2] - 1, at[1]));
 				st.joins_cell = run.first;
 				st.joins_along = run.second;
 				break;
@@ -415,7 +415,7 @@ static void route(Server *server, ServerTerra &t, Lake &lake, std::vector<Lake> 
 				break;
 			// the steepest way down; on a flat, across it to the nearest way
 			// down (or water), the shortest way over the flat
-			const rivers::Basin::Top top = mapTop(server, at[2]);
+			const rivers::Basin::Top top = mapTop(world, at[2]);
 			std::optional<std::array<s32, 3>> next;
 			for (const auto &s : SIDES) {
 				const s32 nx = at[0] + s[0], nz = at[1] + s[1];
@@ -446,7 +446,7 @@ static void route(Server *server, ServerTerra &t, Lake &lake, std::vector<Lake> 
 					from.emplace(column(nx, nz), flat.size());
 					flat.push_back({ nx, nz, nt });
 					parent.push_back(f);
-					if (nt < at[2] || joinsWater(server, nx, nz, nt)) {
+					if (nt < at[2] || joinsWater(world, nx, nz, nt)) {
 						found = flat.size() - 1;
 						break;
 					}
@@ -491,8 +491,8 @@ static void route(Server *server, ServerTerra &t, Lake &lake, std::vector<Lake> 
 				have = have || other.seed == seed || other.cols.count(column(seed.X, seed.Z));
 		if (have)
 			continue;
-		rivers::Basin basin = rivers::Basin::find(seed.X, seed.Z, seed.Y + 1, mapTop(server, seed.Y + 1), MOST,
-				[server](s32 x, s32 z, s32 top) { return joinsWater(server, x, z, top); });
+		rivers::Basin basin = rivers::Basin::find(seed.X, seed.Z, seed.Y + 1, mapTop(world, seed.Y + 1), MOST,
+				[&world](s32 x, s32 z, s32 top) { return joinsWater(world, x, z, top); });
 		if (!basin.dammed())
 			continue; // (it runs on from there after all: a flat it wandered off)
 		Lake hollow;
@@ -512,50 +512,50 @@ static void route(Server *server, ServerTerra &t, Lake &lake, std::vector<Lake> 
 	for (const Lake::Stream &st : lake.streams) {
 		const std::array<s32, 3> &end = st.path.back();
 		actionstream << " " << st.path.size() << " columns to (" << end[0] << ", " << end[2] << ", " << end[1] << ") "
-				<< (st.fills ? "filling a hollow" : joinsWater(server, end[0], end[1], end[2]) ? "into water" : "lost") << ";";
+				<< (st.fills ? "filling a hollow" : joinsWater(world, end[0], end[1], end[2]) ? "into water" : "lost") << ";";
 	}
 	actionstream << std::endl;
 }
 
-void terraStepLakes(Server *server, float dtime)
+void terraStepLakes(engine::World &world, float dtime)
 {
-	ServerTerra &t = server->terra();
+	ServerTerra &t = *world.terra;
 	if (!t.rivers)
 		return;
 	if (!t.lakes_loaded)
-		load(server, t);
+		load(world, t);
 	std::vector<v3s16> edits;
 	edits.swap(t.lake_edits);
 	for (const v3s16 &p : edits)
-		lookAt(server, t, p);
+		lookAt(world, t, p);
 	size_t budget = WRITE_BUDGET;
 	std::vector<Lake> born; // hollows streams found this step
 	// what streams brought rivers last step (rebuilt as each lake's streams run)
 	std::unordered_map<s32, std::vector<std::pair<s32, double>>> joins;
 	for (Lake &lake : t.lakes) {
 		if (lake.refind)
-			refind(server, lake);
+			refind(world, lake);
 		if (!lake.basin)
 			continue;
 		if (lake.flood) {
 			// as high as its river's flow puts it: up slowly over the ground, down as it drains
 			const double target = std::max<double>(lake.level0, lake.target);
 			if ((s32)std::ceil(target) + 1 > lake.basin->spill())
-				refind(server, lake); // higher than it was spread for
-			lake.inflow = terraRiverDischarge(server->world(), lake.seed);
+				refind(world, lake); // higher than it was spread for
+			lake.inflow = terraRiverDischarge(world, lake.seed);
 			if (lake.level < target)
 				lake.level = std::min(target, lake.level + FLOOD_RISE * dtime);
 			else
 				lake.level = std::max(target, lake.level - DRAIN * dtime);
-			write(server, t, lake, budget);
+			write(world, t, lake, budget);
 			continue;
 		}
 		const rivers::Basin &b = *lake.basin;
-		lake.inflow = terraRiverDischarge(server->world(), lake.seed) + lake.fed;
+		lake.inflow = terraRiverDischarge(world, lake.seed) + lake.fed;
 		// the rain on it and what the air takes off it, the weather's there (each rivers step)
 		if (lake.weather_step != t.rivers->step) {
 			lake.weather_step = t.rivers->step;
-			const std::pair<double, double> w = terraLakeWeather(server->world(), lake.seed);
+			const std::pair<double, double> w = terraLakeWeather(world, lake.seed);
 			lake.rain = w.first;
 			lake.evaporation = w.second;
 		}
@@ -586,7 +586,7 @@ void terraStepLakes(Server *server, float dtime)
 		if (b.dammed() && (s32)std::floor(lake.level) > lake.risen) {
 			const s32 to = (s32)std::floor(lake.level);
 			rivers::Basin risen = *lake.basin;
-			risen.rise(to + 1, mapTop(server, to), MOST);
+			risen.rise(to + 1, mapTop(world, to), MOST);
 			found(lake, std::move(risen));
 			lake.risen = to;
 			lake.routed = false;
@@ -594,7 +594,7 @@ void terraStepLakes(Server *server, float dtime)
 		// pouring out: its streams run (found once it does, and again when its
 		// ground changes); each takes its outlet's share by the weir; dry, they go
 		if (lake.outflow > 1e-3 && !lake.routed)
-			route(server, t, lake, born);
+			route(world, t, lake, born);
 		else if (lake.outflow <= 1e-3 && !lake.streams.empty()) {
 			lake.streams.clear();
 			lake.routed = false;
@@ -610,7 +610,7 @@ void terraStepLakes(Server *server, float dtime)
 				if (other.seed == *st.fills)
 					other.fed_next += st.q;
 		}
-		write(server, t, lake, budget);
+		write(world, t, lake, budget);
 	}
 	for (Lake &lake : born)
 		t.lakes.push_back(std::move(lake));
@@ -628,15 +628,15 @@ void terraStepLakes(Server *server, float dtime)
 		actionstream << "lakes: " << before - t.lakes.size() << " drained back to their rivers" << std::endl;
 	if ((t.lakes_saved += dtime) >= SAVE_EVERY || t.lakes.size() != before) {
 		t.lakes_saved = 0;
-		save(server, t);
+		save(world, t);
 	}
 }
 
-void terraFlood(Server *server, v3s16 node, double surge)
+void terraFlood(engine::World &world, v3s16 node, double surge)
 {
-	ServerTerra &t = server->terra();
-	ServerMap &map = server->getEnv().getServerMap();
-	const NodeDefManager *ndef = server->ndef();
+	ServerTerra &t = *world.terra;
+	ServerMap &map = world.env->getServerMap();
+	const NodeDefManager *ndef = world.nodes.get();
 	if (!isRiverWater(map.getNode(node), ndef))
 		return;
 	// TEMP (2026-11-22, sprint 122): no river goes over its banks. A flood is a
@@ -671,7 +671,7 @@ void terraFlood(Server *server, v3s16 node, double surge)
 	lake.written = level0;
 	lake.target = target;
 	lake.target_step = t.rivers->step;
-	found(lake, rivers::Basin::spread(top.X, top.Z, level0, (s32)std::ceil(target) + 1, mapTop(server, level0), MOST));
+	found(lake, rivers::Basin::spread(top.X, top.Z, level0, (s32)std::ceil(target) + 1, mapTop(world, level0), MOST));
 	actionstream << "lakes: a river over its banks at " << top << ": " << surge << " blocks over, onto "
 			<< lake.basin->columns().size() << " columns" << std::endl;
 	t.lakes.push_back(std::move(lake));
@@ -694,9 +694,9 @@ double terraLakeBalance(const Lake &lake)
 	return lo;
 }
 
-std::optional<s16> terraLakeRise(Server *server, v3s16 block)
+std::optional<s16> terraLakeRise(engine::World &world, v3s16 block)
 {
-	const ServerTerra &t = server->terra();
+	const ServerTerra &t = *world.terra;
 	for (const Lake &lake : t.lakes) {
 		if (!lake.basin || lake.written <= lake.level0 || !lake.blocks.count(column(block.X, block.Z)))
 			continue;

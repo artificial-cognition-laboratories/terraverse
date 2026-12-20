@@ -1,5 +1,4 @@
 // Terraverse: digging, placing and what falls (sprint 119). See interact.h.
-#include "src/server/runtime/mods/modapi/modapi.h"
 #include "library/platform/error/error.h"
 #include "src/engine/runtime/game/interact/interact.h"
 
@@ -13,7 +12,8 @@
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/platform/base/gamedef.h"
 #include "src/engine/runtime/state/terra.h"
 #include "src/engine/runtime/sim/machines/workshop/workshop.h"
 #include "src/engine/platform/util/text/string.h"
@@ -61,9 +61,9 @@ u8 facedirOf(v3f dir)
 }
 
 
-bool creative(Server *server, PlayerSAO *sao)
+bool creative(engine::World &world, PlayerSAO *sao)
 {
-	return sao && server->checkPriv(sao->getPlayer()->getName(), "core:creative");
+	return sao && world.people.creative(sao);
 }
 
 // A block that hangs from what's beside it (a flower on its ground): which way that is.
@@ -93,17 +93,17 @@ bool supported(ServerEnvironment &env, v3s16 p, MapNode n)
 
 } // namespace
 
-std::vector<ItemStack> drops(Server *server, MapNode n)
+std::vector<ItemStack> drops(const NodeDefManager *ndef, IItemDefManager *idef, MapNode n)
 {
-	const ContentFeatures &f = server->ndef()->get(n);
+	const ContentFeatures &f = ndef->get(n);
 	if (f.drop) {
 		if (f.drop->empty())
 			return {};
 		ItemStack s;
-		s.deSerialize(*f.drop, server->idef());
+		s.deSerialize(*f.drop, idef);
 		return { s };
 	}
-	ItemStack s(f.name, 1, 0, server->idef());
+	ItemStack s(f.name, 1, 0, idef);
 	if (const std::optional<u32> span = colourSpan(f.param_type_2))
 		s.metadata.setString("palette_index", std::to_string(n.param2 / *span * *span));
 	return { s };
@@ -118,11 +118,11 @@ void scatter(ServerEnvironment &env, v3s16 p, const std::vector<ItemStack> &item
 	}
 }
 
-bool dig(Server *server, PlayerSAO *digger, v3s16 p)
+bool dig(engine::World &world, PlayerSAO *digger, v3s16 p)
 {
-	ServerEnvironment &env = server->getEnv();
+	ServerEnvironment &env = *world.env;
 	const MapNode n = env.getMap().getNode(p);
-	const ContentFeatures &f = server->ndef()->get(n);
+	const ContentFeatures &f = world.nodes->get(n);
 	const std::string who = digger ? digger->getPlayer()->getName() : "";
 	if (n.getContent() == CONTENT_IGNORE || !f.diggable) {
 		if (digger)
@@ -130,62 +130,60 @@ bool dig(Server *server, PlayerSAO *digger, v3s16 p)
 		return false;
 	}
 	// a mod's guard on the area (server/game/modapi/blocks.h): the player's told why not
-	if (modapi::ModApi *mods = server->modapi())
-		if (const std::optional<std::string> why = mods->blocks.refuses(modapi::Blocks::Action::Break, digger, p)) {
-			server->notifyPlayer(who.c_str(), utf8_to_wide(*why));
-			return false;
-		}
+	if (const std::optional<std::string> why = world.people.refuses(engine::People::Act::Break, digger, p)) {
+		world.people.notify(who, *why);
+		return false;
+	}
 	if (digger)
 		actionstream << who << " digs " << f.name << " at " << where(p) << std::endl;
 
 	// (a small plant gives what it's made of, sprint 171)
-	const std::optional<std::vector<ItemStack>> plant = server->terra().harvest->broken(env.getMap(), p, server->idef(), *server->terra().forests);
-	const std::vector<ItemStack> given = plant ? *plant : drops(server, n);
-	if (digger && !creative(server, digger)) {
+	const std::optional<std::vector<ItemStack>> plant = world.terra->harvest->broken(env.getMap(), p, world.items.get(), *world.terra->forests);
+	const std::vector<ItemStack> given = plant ? *plant : drops(world.nodes.get(), world.items.get(), n);
+	if (digger && !creative(world, digger)) {
 		// the tool wears with use
 		ItemStack selected, hand;
 		ItemStack tool = digger->getWieldedItem(&selected, &hand);
-		const DigParams dp = getDigParams(f.groups, &tool.getToolCapabilities(server->idef(), &hand), tool.wear);
-		if (selected.addWear(dp.wear, server->idef()))
+		const DigParams dp = getDigParams(f.groups, &tool.getToolCapabilities(world.items.get(), &hand), tool.wear);
+		if (selected.addWear(dp.wear, world.items.get()))
 			digger->setWieldedItem(selected);
 	}
 	scatter(env, p, given);
 	env.removeNode(p);
-	if (modapi::ModApi *mods = server->modapi())
-		mods->blocks.broken(p, f.name, who);
+	world.people.done(engine::People::Act::Break, p, f.name, who);
 	settle(env, p);
 	return true;
 }
 
-bool place(Server *server, PlayerSAO *placer, ItemStack &stack, const PointedThing &pointed)
+bool place(engine::World &world, PlayerSAO *placer, ItemStack &stack, const PointedThing &pointed)
 {
-	const IItemDefManager *idef = server->idef();
+	const IItemDefManager *idef = world.items.get();
 	const ItemDefinition &def = stack.getDefinition(idef);
 	// a mod's machine or part is stood there whole (sprint 142)
-	if (workshop::Workshop *w = server->getWorkshop(); placer && w->designed(def.name) && pointed.type == POINTEDTHING_NODE) {
+	if (workshop::Workshop *w = world.machines.get(); placer && w->designed(def.name) && pointed.type == POINTEDTHING_NODE) {
 		try {
 			w->stand(*placer, def.name, pointed.node_abovesurface);
 		} catch (const err::Error &e) {
-			server->notifyPlayer(placer->getPlayer()->getName().c_str(), utf8_to_wide(e.headline()));
+			world.people.notify(placer->getPlayer()->getName(), e.headline());
 		}
 		return false; // (creative: it's still in hand)
 	}
 	// an egg hatches where it's put, the creature facing away from who put it (sprint 177)
-	const creatures::Creatures *eggs = server->terra().creatures.get();
+	const creatures::Creatures *eggs = world.terra->creatures.get();
 	if (const std::optional<std::string> species = eggs ? eggs->hatches(def.name) : std::nullopt; species && pointed.type == POINTEDTHING_NODE) {
 		const v3f look = placer ? lookDir(placer) : v3f(0, 0, 1);
 		const v3f feet = intToFloat(pointed.node_abovesurface, BS) - v3f(0, 0.5f * BS, 0);
-		if (!creatures::Creatures::hatch(server->getEnv(), *species, feet, std::atan2(look.X, look.Z), creatures::Origin::Egg))
+		if (!creatures::Creatures::hatch(*world.env, *species, feet, std::atan2(look.X, look.Z), creatures::Origin::Egg))
 			return false;
 		actionstream << (placer ? placer->getPlayer()->getName() : "") << " hatches a " << *species << " at " << where(pointed.node_abovesurface) << std::endl;
-		if (!creative(server, placer))
+		if (!creative(world, placer))
 			stack.takeItem(1);
 		return true;
 	}
 	if (def.type != ITEM_NODE || pointed.type != POINTEDTHING_NODE)
 		return false;
-	ServerEnvironment &env = server->getEnv();
-	const NodeDefManager *ndef = server->ndef();
+	ServerEnvironment &env = *world.env;
+	const NodeDefManager *ndef = world.nodes.get();
 	const std::string who = placer ? placer->getPlayer()->getName() : "";
 	const v3s16 under = pointed.node_undersurface, above = pointed.node_abovesurface;
 	bool ok_under, ok_above;
@@ -238,31 +236,29 @@ bool place(Server *server, PlayerSAO *placer, ItemStack &stack, const PointedThi
 		return false;
 	}
 
-	if (modapi::ModApi *mods = server->modapi())
-		if (const std::optional<std::string> why = mods->blocks.refuses(modapi::Blocks::Action::Place, placer, at)) {
-			server->notifyPlayer(who.c_str(), utf8_to_wide(*why));
-			return false;
-		}
+	if (const std::optional<std::string> why = world.people.refuses(engine::People::Act::Place, placer, at)) {
+		world.people.notify(who, *why);
+		return false;
+	}
 	actionstream << who << " places node " << def.name << " at " << where(at) << std::endl;
 	env.setNode(at, n);
-	if (modapi::ModApi *mods = server->modapi())
-		mods->blocks.placed(at, def.name, who);
+	world.people.done(engine::People::Act::Place, at, def.name, who);
 	// a charge is kept by whoever placed it, for their detonator (sprint 154)
-	if (const arms::Arms *a = server->terra().arms.get(); a && a->table.charges.count(n.getContent()))
-		server->terra().arms->charges.placed(at, who);
+	if (const arms::Arms *a = world.terra->arms.get(); a && a->table.charges.count(n.getContent()))
+		world.terra->arms->charges.placed(at, who);
 	// in creative, what's in hand never runs out
-	if (!creative(server, placer))
+	if (!creative(world, placer))
 		stack.takeItem(1);
 	settle(env, at);
 	return true;
 }
 
-void drop(Server *server, PlayerSAO *placer, ItemStack &stack)
+void drop(engine::World &world, PlayerSAO *placer, ItemStack &stack)
 {
 	if (stack.empty())
 		return;
 	const v3f from = placer->getBasePosition() / BS + v3f(0, 1.2f, 0);
-	EntitySAO *obj = spawnItem(server->getEnv(), from, stack);
+	EntitySAO *obj = spawnItem(*world.env, from, stack);
 	if (!obj)
 		return;
 	const v3f dir = lookDir(placer);
@@ -299,7 +295,7 @@ bool settleOne(ServerEnvironment &env, v3s16 p)
 	}
 	if (!supported(env, p, n)) {
 		// what hung from what's gone comes off, as items
-		const std::vector<ItemStack> given = drops(env.getServer(), n);
+		const std::vector<ItemStack> given = drops(env.getGameDef()->ndef(), env.getGameDef()->idef(), n);
 		env.removeNode(p);
 		for (const ItemStack &item : given)
 			spawnItem(env, intToFloat(p, 1) + v3f(random(-0.25f, 0.25f), random(-0.25f, 0.25f), random(-0.25f, 0.25f)), item);

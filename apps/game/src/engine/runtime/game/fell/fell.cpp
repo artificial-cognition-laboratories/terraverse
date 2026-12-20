@@ -24,10 +24,10 @@ Fell::Fell(std::map<std::string, Chops::Tool> tools, const forms::Forms &forms, 
 	felled()
 {}
 
-void Fell::chop(Server *server, PlayerSAO *who, const Json::Value &payload)
+void Fell::chop(engine::World &world, PlayerSAO *who, const Json::Value &payload)
 {
-	if (const std::optional<Snap> snap = chops.take(server, who, payload))
-		felled.fall(server, *snap);
+	if (const std::optional<Snap> snap = chops.take(world, who, payload))
+		felled.fall(world, *snap);
 }
 
 } // namespace fell

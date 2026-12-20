@@ -1,13 +1,13 @@
 // Terraverse: a creature after something (creature.h): what it does about players it sees, striking one in reach,
 // and what a mod's goal has it do, breaking what's in its way (sprint 185).
 #include "src/engine/runtime/game/creatures/creature.h"
-#include "src/engine/runtime/game/interact/interact.h"
 
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/world/objects/entity_sao.h"
 #include "src/engine/runtime/state/terra.h"
+#include "src/engine/runtime/game/interact/interact.h"
 #include "src/engine/runtime/state/objects/collision.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include <algorithm>
@@ -105,10 +105,10 @@ void Creature::driven(EntitySAO &self, float dt, const CollisionMoveResult *move
 		if (++m_hits < BREAKS_IN)
 			break;
 		m_hits = 0;
-		Server *server = env.getServer();
-		const std::string block = server->getNodeDefManager()->get(env.getMap().getNode(c.node_p)).name;
-		if (interact::dig(server, nullptr, c.node_p))
-			if (const Creatures *all = server->terra().creatures.get(); all && all->heard.broke)
+		engine::World &world = env.world();
+		const std::string block = world.nodes->get(env.getMap().getNode(c.node_p)).name;
+		if (interact::dig(world, nullptr, c.node_p))
+			if (const Creatures *all = world.terra->creatures.get(); all && all->heard.broke)
 				all->heard.broke(self.getId(), c.node_p, block);
 		break;
 	}
@@ -145,7 +145,7 @@ void Creature::strike(EntitySAO &self, ServerActiveObject &target, v3f to)
 	p.setHP((s32)p.getHP() - m_harm, why);
 	const float flat = std::max(std::hypot(to.X, to.Z), 1e-3f);
 	const v3f knock = v3f(to.X / flat * m_knock, KNOCK_UP, to.Z / flat * m_knock) * BS;
-	self.getEnv()->getServer()->SendPlayerSpeed(p.getPeerID(), knock);
+	self.getEnv()->world().people.push(p.getPeerID(), knock);
 }
 
 } // namespace creatures::detail

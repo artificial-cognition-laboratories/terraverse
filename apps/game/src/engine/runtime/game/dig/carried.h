@@ -8,7 +8,7 @@
 #include <string>
 
 class PlayerSAO;
-class Server;
+namespace engine { struct World; }
 
 /*
 	The soil a player carries, counted to the sixteenth (sprint 124: the shovel):
@@ -22,7 +22,7 @@ class Carried
 {
 public:
 	// `cells` sixteenths of the soil `soil` (a scoop, its metadata the soil) dug by them.
-	void put(Server *server, PlayerSAO *who, const ItemStack &soil, int cells);
+	void put(engine::World &world, PlayerSAO *who, const ItemStack &soil, int cells);
 
 private:
 	static std::string keyOf(const ItemStack &soil);

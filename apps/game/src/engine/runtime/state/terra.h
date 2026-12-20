@@ -311,17 +311,13 @@ std::optional<TerraWeather> terraWeather(engine::World &world, const v3f &pos);
 
 // The weather on the world (server/weather.cpp): each player told what they stand in,
 // and snow, ice and thaw on the open ground round them.
-void terraStepWeather(Server *server, float dtime);
+// (told to each player: server/runtime/weather/tell.h)
 // Whether terra generated this world, as a planet (a singlenode one, for checks, isn't).
-bool terraWorld(Server *server);
-void terraAddWeatherModifiers(Server *server);
+bool terraWorld(engine::World &world);
+void terraAddWeatherModifiers(engine::World &world);
 // What the weather does to the node at `pos` (the top of the ground or water, open to
 // the sky), done: "snow", "melt", "freeze", "thaw", or "" for nothing.
-std::string terraWeatherAct(Server *server, v3s16 pos);
-
-// Each player's sky (server/sky.cpp): the real sun where they stand, and on a world
-// that isn't a planet, the air's blue thinning to black as they climb.
-void terraStepSkies(Server *server, float dtime);
+std::string terraWeatherAct(engine::World &world, v3s16 pos);
 
 // A player's own (server/player.cpp): what they're given as they join, sprinting and
 // the map each step, the page's events about them (true when handled: the catalogue,
@@ -332,55 +328,53 @@ void terraStepPlayers(Server *server, float dtime);
 bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const Json::Value &payload);
 
 // A player's weight (server/gravity.cpp): the planet's pull at their height.
-void terraStepGravity(Server *server);
+void terraStepGravity(engine::World &world);
 
 // Standing on the planet (server/planet.cpp). All but terraBodyIds want an atlas world.
 class RemotePlayer;
 class PlayerSAO;
 // A body's index by its id; −1 for none (or not an atlas world).
-int terraBody(Server *server, const std::string &id);
+int terraBody(engine::World &world, const std::string &id);
 // The bodies that can be stood on, by id, the home first; none on a world that isn't a planet.
-std::vector<std::string> terraBodyIds(Server *server);
+std::vector<std::string> terraBodyIds(engine::World &world);
 // Where one lands on a body: near a place (degrees), else its spawn. None if there's no land.
-std::optional<v3s16> terraLanding(Server *server, int body, std::optional<std::pair<double, double>> near);
+std::optional<v3s16> terraLanding(engine::World &world, int body, std::optional<std::pair<double, double>> near);
 // The ground at a place on a body (radians), as one would stand on it; over water, its
 // surface. None above the atlas, or on a world that isn't a planet.
-std::optional<v3s16> terraGround(Server *server, int body, double lat, double lon);
+std::optional<v3s16> terraGround(engine::World &world, int body, double lat, double lon);
 // A body's name, as its system names it ("Moon").
-std::string terraBodyName(Server *server, int body);
+std::string terraBodyName(engine::World &world, int body);
 // The home's spawn (BS units). Throws if the planet has no land to stand on.
-v3f terraSpawn(Server *server);
+v3f terraSpawn(engine::World &world);
 // Whether a position (nodes) is seam: on no column of the planet.
-bool terraSeam(Server *server, const v3f &nodes);
+bool terraSeam(engine::World &world, const v3f &nodes);
 // One in seam starts again at the spawn; `how` says how they got there, for the log.
-void terraOffSeam(Server *server, PlayerSAO *sao, const char *how);
+void terraOffSeam(engine::World &world, PlayerSAO *sao, const char *how);
 // Send a player to a body: "" when they're on the way, else why not.
-std::string terraTravel(Server *server, RemotePlayer *player, const std::string &body,
+std::string terraTravel(engine::World &world, RemotePlayer *player, const std::string &body,
 		std::optional<std::pair<double, double>> near);
 // Put a player at a node (a mod's player.place, /tp): held while the land there is made, then set
 // down, as travel lands them. "" when they're on their way, else why not.
-std::string terraPlace(Server *server, RemotePlayer *player, v3s16 node);
-// Where one new to a body lands: the home's spawn (static_spawnpoint if it's set), another's
-// landing. None if it has no land.
-std::optional<v3s16> terraSpawnOf(Server *server, int body);
+std::string terraPlace(engine::World &world, RemotePlayer *player, v3s16 node);
 // The y one stands at on a column of a body, as its land was made (built or dug since isn't
 // counted); over water, its surface. None if the column is seam or another body's.
-std::optional<s16> terraStand(Server *server, int body, s16 x, s16 z);
+std::optional<s16> terraStand(engine::World &world, int body, s16 x, s16 z);
 // Each step: the travelling are landed and let go; anyone in seam is moved out.
-void terraStepPlanet(Server *server, float dtime);
+// The players whose travel is done (the server takes the screen down).
+std::vector<RemotePlayer *> terraStepPlanet(engine::World &world, float dtime);
 
 struct MapEditEvent;
 // The lakes (server/lakes.cpp): edits are noted, then looked at each step
 // (a river dammed becomes a lake, a lake's dam taken away drains it), and
 // each lake rises with its river's water, written into the map
-void terraEdited(Server *server, const MapEditEvent &event);
-void terraStepLakes(Server *server, float dtime);
+void terraEdited(engine::World &world, const MapEditEvent &event);
+void terraStepLakes(engine::World &world, float dtime);
 // a map block's lake surface over its top block's (sixteenths), if a lake's top is in it
-std::optional<s16> terraLakeRise(Server *server, v3s16 block);
+std::optional<s16> terraLakeRise(engine::World &world, v3s16 block);
 // A river's water node whose flow puts its surface `surge` blocks over its
 // generated level (rivers::Flow::surge): past its banks, its pool floods
 // the ground beside it; back under them, a flood there goes down
-void terraFlood(Server *server, v3s16 node, double surge);
+void terraFlood(engine::World &world, v3s16 node, double surge);
 // mm/h of rain on open water at `node` and of its evaporation, from the weather there
 std::pair<double, double> terraLakeWeather(engine::World &world, v3s16 node);
 // The level a dammed lake stands at when its river in and rain on it balance

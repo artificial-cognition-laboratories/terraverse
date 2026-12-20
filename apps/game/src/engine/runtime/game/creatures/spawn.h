@@ -7,7 +7,7 @@
 #include <random>
 #include <string>
 
-class Server;
+namespace engine { struct World; }
 
 namespace creatures {
 
@@ -18,7 +18,7 @@ class Spawner
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		const std::map<std::string, Species> &species; // by name
 	};
 	explicit Spawner(Opts opts);

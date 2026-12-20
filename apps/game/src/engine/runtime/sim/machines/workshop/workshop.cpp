@@ -54,7 +54,7 @@ piece::Machine::Part &carved(piece::Machine &m, u64 part)
 Workshop::Workshop(const Opts &opts) :
 	m_env(opts.env), m_gamedef(opts.gamedef), m_materials(opts.materials), m_entities(opts.env, opts.gamedef), m_library(porting::path_user + DIR_DELIM + "parts", opts.world_path),
 	m_designs({ opts.gamedef, opts.materials, opts.designs }),
-	m_motion(opts.env, opts.gamedef, opts.materials, opts.field), m_creative(opts.creative)
+	m_motion(opts.env, opts.gamedef, opts.materials, opts.field, opts.atlas), m_creative(opts.creative)
 {
 }
 

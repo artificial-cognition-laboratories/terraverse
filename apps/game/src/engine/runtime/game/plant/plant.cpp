@@ -5,7 +5,7 @@
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/client/views/game/far/land/terrain.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/state/terra.h"
 #include "src/engine/build/make/place/terra_flora.h"
 #include "src/engine/runtime/state/map/map.h"
@@ -23,17 +23,17 @@ int lineageOf(const flora::Table &table, const std::string &species);
 
 } // namespace
 
-std::string grow(Server *server, v3s16 foot, const std::string &species)
+std::string grow(engine::World &world, v3s16 foot, const std::string &species)
 {
-	const flora::Forests &forests = *server->terra().forests;
+	const flora::Forests &forests = *world.terra->forests;
 	const int lineage = lineageOf(*forests.species(), species);
-	if (!server->atlas())
+	if (!world.atlas)
 		throw std::invalid_argument("this world isn't a planet: nothing grows in it");
-	const planet::Atlas &atlas = *server->atlas();
+	const planet::Atlas &atlas = *world.atlas;
 	const std::optional<int> body = atlas.bodyAt({ foot.X, 0, foot.Z });
 	if (!body || !atlas.place({ foot.X, 0, foot.Z }))
 		throw std::invalid_argument("nothing grows on a seam");
-	const far::Generator &land = terraBodyLand(server->world(), *body);
+	const far::Generator &land = terraBodyLand(world, *body);
 	const flora::Forest &forest = forests.of(land.seed());
 	const flora::Lineage &l = forest.all().at((size_t)lineage);
 	if (flora::preset::rows()[(size_t)l.preset].preset.group == std::string("Grasses"))
@@ -49,8 +49,8 @@ std::string grow(Server *server, v3s16 foot, const std::string &species)
 	const bool tree = layer == flora::Forest::Layer::Canopy || layer == flora::Forest::Layer::Understory;
 	const int turn = (int)(roll() % 4);
 	const bool mirror = roll() % 2;
-	Map &map = server->getEnv().getMap();
-	const terra::PlantBlocks blocks = terra::plantBlocks(server->ndef());
+	Map &map = world.env->getMap();
+	const terra::PlantBlocks blocks = terra::plantBlocks(world.nodes.get());
 	std::map<v3s16, MapBlock *> modified;
 	if (!tree) {
 		map.addNodeWithEvent(foot, MapNode(blocks.growth));
@@ -89,10 +89,10 @@ std::string grow(Server *server, v3s16 foot, const std::string &species)
 	return species + " (" + l.name + ") grown" + (tree ? ", a tree" : "");
 }
 
-std::optional<v3s16> groundUnder(Server *server, v3s16 from, s16 depth)
+std::optional<v3s16> groundUnder(engine::World &world, v3s16 from, s16 depth)
 {
-	Map &map = server->getEnv().getMap();
-	const NodeDefManager *ndef = server->ndef();
+	Map &map = world.env->getMap();
+	const NodeDefManager *ndef = world.nodes.get();
 	const terra::PlantBlocks blocks = terra::plantBlocks(ndef);
 	const auto plant = [&](content_t c) {
 		return c == blocks.wood || c == blocks.leaf || c == blocks.flesh || c == blocks.flower || c == blocks.growth;

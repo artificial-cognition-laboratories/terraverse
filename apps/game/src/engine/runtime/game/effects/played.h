@@ -4,7 +4,7 @@
 #pragma once
 
 #include "library/platform/base/irr_v3d.h"
-#include "src/server/runtime/mods/sidecar/content.h"
+#include "src/engine/runtime/game/people.h"
 #include "src/engine/platform/network/networkprotocol.h"
 #include <map>
 #include <memory>
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-class Server;
+namespace engine { struct World; }
 
 namespace effects_played {
 
@@ -28,10 +28,15 @@ namespace effects_played {
 class Played
 {
 public:
+	// An effect a mod declared: its name and definition as JSON.
+	struct Def
+	{
+		std::string name, json;
+	};
 	struct Opts
 	{
-		Server *server;
-		std::vector<sidecar::Content::Effect> defs;
+		engine::World &world;
+		std::vector<Def> defs;
 	};
 	// Throws BaseException naming the effect and what's wrong in it.
 	static std::unique_ptr<Played> boot(Opts o);

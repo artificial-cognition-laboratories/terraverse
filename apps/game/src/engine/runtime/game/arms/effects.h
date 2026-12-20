@@ -3,10 +3,11 @@
 
 #pragma once
 
+#include "src/engine/engine.h"
 #include "library/platform/base/irr_v3d.h"
 #include <string>
 
-class Server;
+
 
 namespace arms {
 
@@ -19,7 +20,7 @@ class Effects
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 	};
 	explicit Effects(Opts o) : o(o) {}
 

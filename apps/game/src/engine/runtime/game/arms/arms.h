@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "src/engine/runtime/game/people.h"
 #include "src/engine/runtime/game/arms/blasts.h"
 #include "src/engine/runtime/game/arms/charges.h"
 #include "src/engine/runtime/game/arms/detonators.h"
@@ -16,7 +17,7 @@
 #include <memory>
 #include <string>
 
-class Server;
+namespace engine { struct World; }
 
 /*
 	Arms (sprint 154): guns, grenades, charges and detonators, as the mods declared them (Table), run by the
@@ -30,9 +31,8 @@ class Arms
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		Table table;
-		std::string world; // its folder: what's placed is kept there
 		effects_played::Played *played = nullptr; // the mods' effects, a spout's drops play
 	};
 	// Every gun's round an item there is, every spout's matter a substance, and the charges placed in the world read; throws saying which isn't.
@@ -50,7 +50,7 @@ public:
 	Requests requests;
 
 private:
-	Arms(Server *server, Table table, Charges::Opts charged, effects_played::Played *played);
+	Arms(engine::World &world, Table table, Charges::Opts charged, effects_played::Played *played);
 };
 
 } // namespace arms

@@ -4,7 +4,8 @@
 #include "src/engine/runtime/game/arms/shots.h"
 
 #include "library/universe/space/orbit/orbit.h"
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/game/arms/effects.h"
 #include "src/engine/runtime/game/creatures/creatures.h"
 #include "src/engine/runtime/state/world/objects/entity_sao.h"
@@ -43,7 +44,7 @@ const Part &partAt(const ServerActiveObject &obj, v3f at);
 Shots::Hit Shots::fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *by, Seen seen)
 {
 	ballistics::Flight f{ from, v3f(dir).normalize() * shot.speed };
-	const Air air = airAt(o.server, from.Y);
+	const Air air = airAt(o.world, from.Y);
 	std::optional<Hit> hit;
 	for (float t = 0; t < MOST_TIME && !hit; t += ballistics::STEP) {
 		const ballistics::Flight next = ballistics::step(f, shot, air.rho, air.gravity, ballistics::STEP);
@@ -65,8 +66,8 @@ Shots::Hit Shots::fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *
 
 std::optional<Shots::Hit> Shots::struck(v3f a, v3f b, float speed, ServerActiveObject *by)
 {
-	ServerEnvironment &env = o.server->getEnv();
-	const NodeDefManager *ndef = o.server->ndef();
+	ServerEnvironment &env = (*o.world.env);
+	const NodeDefManager *ndef = o.world.nodes.get();
 	RaycastState state(core::line3d<f32>(a * BS, b * BS), true, false, std::nullopt);
 	PointedThing p;
 	for (env.continueRaycast(&state, &p); p.type != POINTEDTHING_NOTHING; env.continueRaycast(&state, &p)) {
@@ -81,7 +82,7 @@ std::optional<Shots::Hit> Shots::struck(v3f a, v3f b, float speed, ServerActiveO
 			if (!obj || obj == by || obj->isGone())
 				continue;
 			// a player, a creature, or a machine (what physics moves); a thing lying on the ground it passes over
-			const bool machine = o.server->getWorkshop() && o.server->getWorkshop()->motion().mass(p.object_id);
+			const bool machine = o.world.machines.get() && o.world.machines.get()->motion().mass(p.object_id);
 			const bool creature = obj->getType() == ACTIVEOBJECT_TYPE_LUAENTITY &&
 					creatures::speciesOf(*static_cast<EntitySAO *>(obj));
 			if (obj->getType() != ACTIVEOBJECT_TYPE_PLAYER && !machine && !creature)
@@ -96,7 +97,7 @@ void Shots::land(const Hit &hit, const Shot &shot, v3f dir, ServerActiveObject *
 {
 	if (hit.ended != Ended::Object)
 		return;
-	ServerActiveObject *obj = o.server->getEnv().getActiveObject(hit.object);
+	ServerActiveObject *obj = o.world.env->getActiveObject(hit.object);
 	if (!obj)
 		return;
 	const bool player = obj->getType() == ACTIVEOBJECT_TYPE_PLAYER;
@@ -113,7 +114,7 @@ void Shots::land(const Hit &hit, const Shot &shot, v3f dir, ServerActiveObject *
 		return;
 	}
 	// a machine: pushed by what it carried (kg·BS/s), where it struck
-	o.server->getWorkshop()->motion().impulse(hit.object, dir * (shot.mass * hit.speed * BS), hit.at);
+	o.world.machines.get()->motion().impulse(hit.object, dir * (shot.mass * hit.speed * BS), hit.at);
 }
 
 namespace {
@@ -133,12 +134,12 @@ const Part &partAt(const ServerActiveObject &obj, v3f at)
 
 } // namespace
 
-Air airAt(Server *server, float y)
+Air airAt(engine::World &world, float y)
 {
-	const MapgenParams *params = server->getEmergeManager()->mgparams;
+	const MapgenParams *params = world.emerge->mgparams;
 	if (!params || params->mgtype != MAPGEN_TERRA)
 		return { SEA_AIR, v3f(0, -workshop::SURFACE_G, 0) };
-	const orbit::Flight &flight = server->flight();
+	const orbit::Flight &flight = *world.flight;
 	const double altitude = std::max(y - params->water_level, 0.0f);
 	const double radius = flight.planet().radius;
 	const double g = workshop::SURFACE_G * std::pow(radius / (radius + altitude), 2);

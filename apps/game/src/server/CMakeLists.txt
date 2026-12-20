@@ -79,7 +79,9 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/state/world/objects/serveractiveobject.cpp
 	${GAME_DIR}/src/engine/runtime/state/world/objects/serverinventorymgr.cpp
 	${GAME_DIR}/src/server/platform/network/serverlist.cpp
-	${GAME_DIR}/src/engine/runtime/sim/rules/sky.cpp
+	${GAME_DIR}/src/server/runtime/sky/sky.cpp
+	${GAME_DIR}/src/server/runtime/weather/tell.cpp
+	${GAME_DIR}/src/server/runtime/planet/travel.cpp
 	${GAME_DIR}/src/engine/runtime/state/terra.cpp
 	${GAME_DIR}/src/server/runtime/clock/clock.cpp
 	${GAME_DIR}/src/engine/runtime/sim/rules/gravity.cpp

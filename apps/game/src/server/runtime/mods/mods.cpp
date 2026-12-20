@@ -1,6 +1,7 @@
 // Terraverse: what TypeScript mods declare, registered beside the engine's own (sprint 119).
 // See registry.h.
 #include "src/engine/runtime/game/creatures/creatures.h"
+#include "src/engine/runtime/game/interact/interact.h"
 #include "src/server/runtime/mods/modapi/modapi.h"
 #include "src/engine/build/define/registry.h"
 
@@ -14,6 +15,7 @@
 #include "src/engine/runtime/sim/rules/matter.h"
 #include "library/universe/matter/matter/matter.h"
 #include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/server/runtime/mods/sidecar/sidecar.h"
 #include "src/engine/runtime/game/arms/arms.h"
 #include "src/engine/build/define/forms/forms.h"
@@ -45,12 +47,16 @@ void registerModContent(Server *server, const sidecar::Content &content)
 	for (const sidecar::Content::Item &i : content.items)
 		item(server, i);
 	// what mods hear of their creatures (server/game/modapi): nothing, where no mods run
-	server->terra().creatures = creatures::Creatures::boot(server, content.creatures,
+	server->terra().creatures = creatures::Creatures::boot(server->world(), content.creatures,
 			server->modapi() ? server->modapi()->bodies.heard() : creatures::Heard{});
-	server->terra().effects = effects_played::Played::boot({ .server = server, .defs = content.effects });
-	server->terra().auras = effects_played::Auras::boot({ .server = server, .played = *server->terra().effects, .auras = aurasOf(content) });
-	server->terra().magic = magic::Magic::boot({ .server = server, .played = *server->terra().effects, .spells = spellsOf(content) });
-	server->terra().arms = arms::Arms::boot({ .server = server, .table = armsOf(server, content), .world = server->getWorldPath(), .played = server->terra().effects.get() });
+	engine::World &world = server->world();
+	std::vector<effects_played::Played::Def> effects;
+	for (const sidecar::Content::Effect &e : content.effects)
+		effects.push_back({ .name = e.name, .json = e.json });
+	server->terra().effects = effects_played::Played::boot({ .world = world, .defs = std::move(effects) });
+	server->terra().auras = effects_played::Auras::boot({ .world = world, .played = *server->terra().effects, .auras = aurasOf(content) });
+	server->terra().magic = magic::Magic::boot({ .world = world, .played = *server->terra().effects, .spells = spellsOf(content) });
+	server->terra().arms = arms::Arms::boot({ .world = world, .table = armsOf(server, content), .played = server->terra().effects.get() });
 }
 
 namespace {

@@ -663,7 +663,7 @@ void IDropAction::apply(InventoryManager *mgr, ServerActiveObject *player, IGame
 	auto *dropper = dynamic_cast<PlayerSAO *>(player);
 	if (!dropper)
 		throw BaseException("IDropAction: only a player drops things");
-	interact::drop(dropper->getEnv()->getServer(), dropper, item1);
+	interact::drop(dropper->getEnv()->world(), dropper, item1);
 
 	int actually_dropped_count = std::max(0, take_count - item1.count);
 	if (actually_dropped_count == 0) {
@@ -854,7 +854,7 @@ void ICraftAction::apply(InventoryManager *mgr,
 		auto *crafter = dynamic_cast<PlayerSAO *>(player);
 		if (!crafter)
 			throw BaseException("ICraftAction: only a player crafts");
-		interact::drop(crafter->getEnv()->getServer(), crafter, output_replacement);
+		interact::drop(crafter->getEnv()->world(), crafter, output_replacement);
 	}
 
 	infostream<<"ICraftAction::apply(): crafted "

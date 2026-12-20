@@ -16,6 +16,7 @@
 #include "src/engine/runtime/sim/rules/matter.h"
 #include "library/universe/matter/matter/matter.h"
 #include "src/engine/platform/system/porting.h"
+#include "src/engine/engine.h"
 #include "src/server/server.h"
 #include "src/server/runtime/mods/sidecar/sidecar.h"
 #include "src/engine/runtime/state/terra.h"
@@ -372,16 +373,21 @@ void generated(Server *server)
 
 void addBlock(Server *server, const std::string &name, const Json::Value &def)
 {
+	addBlock(server->world(), name, def);
+}
+
+void addBlock(engine::World &world, const std::string &name, const Json::Value &def)
+{
 	defs::Block b;
 	try {
 		b = defs::block(name, def);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("blocks: ") + e.what());
 	}
-	if (server->getItemDefManager()->isKnown(name))
+	if (world.items->isKnown(name))
 		throw BaseException("blocks: " + name + " is registered twice");
-	server->getWritableItemDefManager()->registerItem(b.item);
-	const content_t id = server->getWritableNodeDefManager()->set(name, std::move(b.node));
+	world.items->registerItem(b.item);
+	const content_t id = world.nodes->set(name, std::move(b.node));
 	if (id == CONTENT_IGNORE)
 		throw BaseException("blocks: there's no room for " + name + " (about 32 000 blocks at most)");
 }
@@ -412,20 +418,21 @@ void registerContent(Server *server)
 	const forms::Forms &tool_forms = *server->terra().forms;
 	// cutting: what each form of tool cuts, and every member, as items (sprint 123)
 	try {
-		server->terra().cuts = cut::Cuts::boot(server, read("cuts.json"), tool_forms);
+		server->terra().cuts = cut::Cuts::boot(server->world(), read("cuts.json"), tool_forms,
+				[server](const std::string &name, const Json::Value &def) { addBlock(server, name, def); });
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: cuts.json: ") + e.what());
 	}
 	// felling: what chops a standing tree (sprint 152), its logs the cut table's
 	try {
-		server->terra().hits = std::make_unique<breaking::Hits>(breaking::Hits::Opts{ /*server*/ server });
+		server->terra().hits = std::make_unique<breaking::Hits>(breaking::Hits::Opts{ .world = server->world() });
 		server->terra().fell = fell::Fell::boot(read("fell.json"), tool_forms, *server->terra().hits);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: fell.json: ") + e.what());
 	}
 	// digging by hand: the shovel, and the scoops it moves (sprint 124)
 	try {
-		server->terra().digs = dig::Digs::boot(server, read("digs.json"), tool_forms);
+		server->terra().digs = dig::Digs::boot(server->world(), read("digs.json"), tool_forms);
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: digs.json: ") + e.what());
 	}
@@ -441,7 +448,7 @@ void registerContent(Server *server)
 	planetBlocks(server);
 	// the quarter grid's plants: their sprites and what they give (sprint 171)
 	try {
-		server->terra().field = field::Field::boot(server, read("crops.json"));
+		server->terra().field = field::Field::boot(server->world(), read("crops.json"));
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: crops.json: ") + e.what());
 	}
@@ -449,7 +456,7 @@ void registerContent(Server *server)
 	for (const std::string &from : aliases.getMemberNames())
 		alias(server, from, aliases[from].asString());
 	try {
-		server->terra().field->resolve(server);
+		server->terra().field->resolve(server->world());
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: crops.json: ") + e.what());
 	}

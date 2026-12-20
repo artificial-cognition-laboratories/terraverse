@@ -4,7 +4,7 @@
 #pragma once
 
 class PlayerSAO;
-class Server;
+namespace engine { struct World; }
 
 namespace arms {
 
@@ -21,7 +21,7 @@ class Detonators
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		const Table &table;
 		Charges &charges;
 		Blasts &blasts;

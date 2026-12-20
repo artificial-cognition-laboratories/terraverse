@@ -87,7 +87,7 @@ void atlasDig(Context &c)
 				continue;
 			}
 			*longest = 0;
-			interact::dig(c.server(), nullptr, *pos);
+			interact::dig(c.server()->world(), nullptr, *pos);
 			const int layer = s->layer;
 			const v3s16 p = *pos;
 			c.after(0.5, [&c, s, longest, dig, layer, p, BUDGET] {

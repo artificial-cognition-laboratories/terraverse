@@ -11,7 +11,7 @@
 
 class PlayerSAO;
 class RemotePlayer;
-class Server;
+namespace engine { struct World; }
 namespace breaking { class Hits; }
 namespace cut { class Cuts; }
 namespace forms { class Forms; }
@@ -39,7 +39,7 @@ public:
 	Felled felled;
 
 	// A swing at a trunk, sent by their client in place of a dig: the tree falls if it snaps.
-	void chop(Server *server, PlayerSAO *who, const Json::Value &payload);
+	void chop(engine::World &world, PlayerSAO *who, const Json::Value &payload);
 
 private:
 	Fell(std::map<std::string, Chops::Tool> tools, const forms::Forms &forms, breaking::Hits &hits);

@@ -10,7 +10,7 @@
 
 class EntityKind;
 class PlayerSAO;
-class Server;
+namespace engine { struct World; }
 
 namespace arms {
 
@@ -28,7 +28,7 @@ class Throws
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		const Table &table;
 		Blasts &blasts;
 		Shots &shots;

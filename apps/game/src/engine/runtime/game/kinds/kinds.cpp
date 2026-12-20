@@ -19,7 +19,8 @@
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/platform/base/gamedef.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/settings/settings.h"
 #include <json/json.h>
@@ -166,7 +167,7 @@ public:
 		if (!failed)
 			failed = !land(env, *on, bn);
 		if (failed)
-			for (const ItemStack &item : interact::drops(env.getServer(), m_node))
+			for (const ItemStack &item : interact::drops(env.getGameDef()->ndef(), env.getGameDef()->idef(), m_node))
 				spawnItem(env, pos, item);
 		self.markForRemoval();
 	}
@@ -176,7 +177,7 @@ private:
 	// may be across a seam, stored in another grid far off, so measured on the planet.
 	static v3f apart(ServerEnvironment &env, v3f pos, v3s16 to)
 	{
-		const planet::Atlas *atlas = env.getServer()->atlas();
+		const planet::Atlas *atlas = env.world().atlas ? &*env.world().atlas : nullptr;
 		const auto point = [&](v3f q) {
 			const v3s16 n = floatToInt(q, 1);
 			return atlas ? atlas->point({ n.X, n.Y, n.Z }, q.X, q.Y, q.Z) : std::nullopt;
@@ -224,7 +225,7 @@ private:
 				// 'walkable' here: what a falling block can't replace
 				if (!fa.diggable || fa.walkable)
 					return false;
-				interact::dig(env.getServer(), nullptr, into);
+				interact::dig(env.world(), nullptr, into);
 				if (env.getMap().getNode(into).getContent() == above.getContent())
 					return false;
 			} else {

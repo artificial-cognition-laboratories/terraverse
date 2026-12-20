@@ -3,7 +3,8 @@
 
 #include "src/engine/runtime/game/arms/throws.h"
 
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/game/arms/arms.h"
 #include "src/engine/runtime/game/arms/blasts.h"
 #include "src/engine/runtime/game/arms/shots.h"
@@ -55,7 +56,7 @@ void Throws::toss(PlayerSAO &who, v3f dir)
 	const std::string item = stack.name;
 	stack.takeItem(1);
 	who.setWieldedItem(stack);
-	ServerEnvironment &env = o.server->getEnv();
+	ServerEnvironment &env = (*o.world.env);
 	Json::Value state;
 	state["item"] = item;
 	state["fuse"] = grenade->second.fuse;
@@ -124,7 +125,7 @@ void Thrown::step(EntitySAO &self, float dtime, const CollisionMoveResult *moved
 	if (m_fuse <= 0) {
 		ServerEnvironment &env = *self.getEnv();
 		self.markForRemoval();
-		env.getServer()->terra().arms->throws.burst(m_item, self.getBasePosition() / BS);
+		env.world().terra->arms->throws.burst(m_item, self.getBasePosition() / BS);
 		return;
 	}
 	if (!moved || !moved->collides)

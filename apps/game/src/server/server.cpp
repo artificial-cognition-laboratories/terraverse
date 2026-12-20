@@ -6,6 +6,7 @@
 #include "src/client/app/release/release.h" // Terraverse
 #include "src/engine/platform/base/version.h" // Terraverse
 #include "src/server/server.h"
+#include "src/server/runtime/game/people.h"
 #include "src/engine/build/define/sound/derive.h"
 #include "library/universe/worlds/gen/terra/rivers/src/field.h" // Terraverse: rivers::Rise
 #include "src/server/build/worlds/world_lock.h"
@@ -71,6 +72,9 @@
 #include "src/server/runtime/mods/modapi/modapi.h"
 #include "src/server/runtime/mods/sidecar/terra.h"
 #include "src/server/runtime/mods/sidecar/ledger.h"
+#include "src/server/runtime/planet/travel.h" // Terraverse
+#include "src/server/runtime/sky/sky.h" // Terraverse
+#include "src/server/runtime/weather/tell.h" // Terraverse
 #include "src/engine/build/define/registry.h" // Terraverse
 #include "tests/probe/probe.h" // Terraverse
 #include "src/server/platform/network/natural_sends.h" // Terraverse
@@ -513,6 +517,7 @@ void Server::init()
 	infostream << "- game:   " << m_gamespec.path << std::endl;
 	// Terraverse: one engine to a world, held from here, where it's opened (world_lock.h)
 	m_world_lock = std::make_unique<WorldLock>(WorldLock::Opts{ /* world */ m_path_world });
+	m_world.people = game::people(*this); // what the world's mechanics ask of its people, answered here
 
 	m_game_settings = Settings::createLayer(SL_GAME);
 
@@ -692,7 +697,7 @@ void Server::init()
 	// Initialize Environment
 	stages.next("Server: environment");
 	m_world.env = std::make_unique<ServerEnvironment>(std::move(startup_server_map),
-		this, m_metrics_backend.get());
+		this, m_world, m_metrics_backend.get());
 	m_world.env->init();
 	// the sky held where the server's rules say (a game's mood: Holdout's evening), over the world's own clock
 	if (rules.hour) {
@@ -714,7 +719,7 @@ void Server::init()
 			if (i.design)
 				designs[i.name] = *i.design;
 	m_world.machines = std::make_unique<workshop::Workshop>(workshop::Workshop::Opts{ *m_world.env, this, m_path_world, *m_world.materials, *m_world.field,
-		[this](const std::string &player) { return checkPriv(player, "core:creative"); }, std::move(designs) });
+		[this](const std::string &player) { return checkPriv(player, "core:creative"); }, std::move(designs), m_world.atlas });
 	m_world.piles = std::make_unique<pile::Piles>(m_world.env->getMap(), *m_world.nodes.get(), nullptr, false,
 		[this](const std::vector<v3s16> &nodes) {
 			// each loose node's shape, as the server has it (a client skips what it has)
@@ -745,7 +750,7 @@ void Server::init()
 				/* generator */ terra ? Maker::settingsOf(*m_world.emerge->mgparams) : "",
 				/* share */ NaturalSends::shareOf(world.exists("tf_client_generate") ? world.get("tf_client_generate") : "remote") });
 	}
-	m_world.terra->edge = edge::Edge::forWorld(*this, *m_world.emerge->mgparams); // a disc's or a cube's void below (sprint 188)
+	m_world.terra->edge = edge::Edge::forWorld(m_world, *m_world.emerge->mgparams); // a disc's or a cube's void below (sprint 188)
 	// every terra world is a planet; one made before planets were is refused,
 	// not played flat
 	if (m_world.emerge->mgparams->mgtype == MAPGEN_TERRA && !m_world.atlas)
@@ -770,7 +775,7 @@ void Server::init()
 	}
 
 	// Terraverse: snow, ice and thaw (sprint 119: were tf_weather's)
-	terraAddWeatherModifiers(this);
+	terraAddWeatherModifiers(m_world);
 
 	// Register us to receive map edit events
 	servermap.addEventReceiver(this);
@@ -896,6 +901,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		Update uptime
 	*/
 	m_uptime_counter->increment(dtime);
+	m_world.uptime += dtime;
 
 	/*
 		Update time of day and overall game time
@@ -948,7 +954,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 			{ TF_ZONE("Server: machines"); m_world.machines->step(dtime); }
 		// Terraverse: felled trees pushed over, and laid as logs where they rest (sprint 152)
 		if (terra().fell)
-			{ TF_ZONE("Server: felled trees"); terra().fell->felled.step(this, dtime); }
+			{ TF_ZONE("Server: felled trees"); terra().fell->felled.step(m_world, dtime); }
 		// Terraverse: what that pressed into loose ground, and how it slides (sprint 84)
 		if (m_world.piles)
 			pressGround(dtime);
@@ -975,9 +981,9 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		{ TF_ZONE("Server: sky"); terraStepSkies(this, dtime); }
 		// Terraverse: each player's weight, and standing on the planet (sprint 119: were
 		// tf_flight's and tf_planet's)
-		{ TF_ZONE("Server: gravity"); terraStepGravity(this); }
-		{ TF_ZONE("Server: planet"); terraStepPlanet(this, dtime); }
-		{ TF_ZONE("Server: weather"); terraStepWeather(this, dtime); }
+		{ TF_ZONE("Server: gravity"); terraStepGravity(m_world); }
+		{ TF_ZONE("Server: planet"); travel::step(*this, dtime); }
+		{ TF_ZONE("Server: weather"); weathertell::step(*this, dtime); }
 		{ TF_ZONE("Server: players"); terraStepPlayers(this, dtime); }
 		if (m_world.terra->creatures) { TF_ZONE("Server: creatures"); m_world.terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
 		if (m_world.terra->edge) { TF_ZONE("Server: edge"); m_world.terra->edge->step(); } // fallen off a disc or a cube (sprint 188)
@@ -1004,7 +1010,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		// Terraverse: dammed rivers' lakes rise (sprint 115)
 		m_lakes_dtime += dtime;
 		if (m_lakes_dtime >= 0.5f) {
-			{ TF_ZONE("Server: lakes"); terraStepLakes(this, m_lakes_dtime); }
+			{ TF_ZONE("Server: lakes"); terraStepLakes(m_world, m_lakes_dtime); }
 			m_lakes_dtime = 0;
 		}
 
@@ -1695,7 +1701,7 @@ void Server::onMapEditEvent(const MapEditEvent &event)
 	if (m_world.machines)
 		m_world.machines->mapEdited(event);
 	// Terraverse: a river dammed (sprint 115)
-	terraEdited(this, event);
+	terraEdited(m_world, event);
 
 	if (m_ignore_map_edit_events_area.contains(event.getArea()))
 		return;
@@ -4608,7 +4614,7 @@ v3f Server::findSpawnPos()
 
 	// Terraverse: on the planet, land nearest the equator (sprint 119: was tf_planet's)
 	if (m_world.atlas)
-		return terraSpawn(this);
+		return terraSpawn(m_world);
 
 	v3f nodeposf;
 
@@ -4930,7 +4936,7 @@ planet::Atlas::Node Server::planetNode(const planet::Atlas::Cell &cell)
 {
 	if (!m_world.pager)
 		throw ServerError("this world isn't a planet");
-	return m_world.pager->node(cell, getUptime());
+	return m_world.pager->node(cell, m_world.uptime);
 }
 
 // Terraverse (sprint 84): wheels and feet press loose ground. A wheel's
@@ -4994,7 +5000,7 @@ void Server::keepPlanetWindow()
 				std::to_string(c->i) + " " + std::to_string(c->j) + " " + std::to_string(c->k) + " " +
 				std::to_string(p.X - n.x) + " " + std::to_string(p.Y - n.y) + " " + std::to_string(p.Z - n.z));
 	}
-	m_world.pager->keep(points, getUptime());
+	m_world.pager->keep(points, m_world.uptime);
 }
 
 void Server::setTimeSpeed(std::optional<float> speed)

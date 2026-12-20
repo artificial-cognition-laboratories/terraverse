@@ -296,7 +296,7 @@ void terragen(Context &c)
 				if (top) {
 					const std::string before = c.node(*top);
 					const TerraWeather here = *terraWeather(c.server()->world(), intToFloat(*top, 1));
-					std::string action = terraWeatherAct(c.server(), *top);
+					std::string action = terraWeatherAct(c.server()->world(), *top);
 					if (action.empty())
 						action = "none";
 					const std::string now = c.node(action == "snow" ? *top + v3s16(0, 1, 0) : *top);

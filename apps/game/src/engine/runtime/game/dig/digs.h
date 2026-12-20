@@ -20,7 +20,7 @@
 class Map;
 class PlayerSAO;
 class RemotePlayer;
-class Server;
+namespace engine { struct World; }
 namespace forms { class Forms; }
 
 /*
@@ -41,16 +41,16 @@ class Digs
 public:
 	// The table (digs.json, read): its tools and the scoop registered as items.
 	// Throws std::invalid_argument naming what's wrong.
-	static std::unique_ptr<Digs> boot(Server *server, const Json::Value &table, const forms::Forms &tool_forms);
+	static std::unique_ptr<Digs> boot(engine::World &world, const Json::Value &table, const forms::Forms &tool_forms);
 
 	// The operations and their chosen one, as the UI value "dig".
-	void tell(Server *server, RemotePlayer *player) const;
+	void tell(engine::World &world, RemotePlayer *player) const;
 	// An operation chosen on the page ({ operation, size }, or null: the first). Checked here:
 	// what isn't one is warned of and ignored.
-	void choose(Server *server, RemotePlayer *player, const Json::Value &payload);
+	void choose(engine::World &world, RemotePlayer *player, const Json::Value &payload);
 	// Sent by their client each swing in place of a dig, holding a digging tool ({ min, max }: the
 	// chosen form's box, world sixteenths, as outlined): a swing's worth of it dug, the highest first.
-	void take(Server *server, PlayerSAO *who, const Json::Value &payload);
+	void take(engine::World &world, PlayerSAO *who, const Json::Value &payload);
 
 private:
 	explicit Digs(const forms::Forms &tool_forms) : m_tool_forms(tool_forms) {}
@@ -76,17 +76,17 @@ private:
 	// Their chosen operation and its size (the first's first, if none's chosen).
 	std::pair<const Operation &, const Size &> chosen(const std::string &player) const;
 	// The columns cut, what's loose of them, into what they carry.
-	void excavate(Server *server, PlayerSAO *who, const std::vector<earthwork::Column> &columns);
+	void excavate(engine::World &world, PlayerSAO *who, const std::vector<earthwork::Column> &columns);
 	// Blocks' solid shapes read for one dig (none: whole; an absent entry: open or not loaded):
 	// a footprint's columns share a few blocks, and reading smoothed ground is dear.
 	using Shapes = std::unordered_map<v3s16, std::optional<std::optional<shape::Shape>>>;
 	// The ground's top over a column near `near` (world sixteenths), or `near` if there's none.
-	static s32 surface(Server *server, Shapes &shapes, s32 x, s32 z, s32 near);
+	static s32 surface(engine::World &world, Shapes &shapes, s32 x, s32 z, s32 near);
 	// Whether the world sixteenth c is filled.
-	static bool solid(Server *server, Shapes &shapes, v3s32 c);
+	static bool solid(engine::World &world, Shapes &shapes, v3s32 c);
 	// A brush's cell, a bore's or a flatten's (`cell`, as sent: the one their client lit next, on the tool's grid), dug if
 	// it's in reach and they're not boring faster than the tool does.
-	void bore(Server *server, PlayerSAO *who, const Json::Value &cell, const earthwork::Size &size);
+	void bore(engine::World &world, PlayerSAO *who, const Json::Value &cell, const earthwork::Size &size);
 	struct Pace
 	{
 		std::chrono::steady_clock::time_point at; // when they last bored
@@ -94,10 +94,10 @@ private:
 	};
 	static constexpr f32 BURST = 4; // cells: the most a pause saves up
 	// Whether the block at p is one a tool moves.
-	bool moves(Server *server, v3s16 p) const;
+	bool moves(engine::World &world, v3s16 p) const;
 	// The scoop of the soil at p.
-	ItemStack scoopOf(Server *server, v3s16 p) const;
-	static void refuse(Server *server, PlayerSAO *who, const std::string &why);
+	ItemStack scoopOf(engine::World &world, v3s16 p) const;
+	static void refuse(engine::World &world, PlayerSAO *who, const std::string &why);
 	// The node at p told again as it is (to whoever's near): what a client predicted there is put back.
 	static void retell(Map &map, v3s16 p);
 	static constexpr float REACH = 8; // nodes: how far from their eyes they dig
@@ -106,7 +106,7 @@ private:
 	const forms::Forms &m_tool_forms;
 	std::map<std::string, Tool> m_tools;                      // a digging tool's form → it
 	// what they hold, if it digs
-	const Tool *held(Server *server, PlayerSAO *who) const;
+	const Tool *held(engine::World &world, PlayerSAO *who) const;
 	std::vector<Operation> m_operations;
 	std::string m_scoop;                                      // the scoop's item
 	std::map<std::string, std::pair<size_t, size_t>> m_chosen; // player → their operation, its size

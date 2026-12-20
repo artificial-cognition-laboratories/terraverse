@@ -63,6 +63,14 @@ Slice 3, matter, the pattern: `World::Opts` has its `folder` and `share`; terra'
 but `terraSendRivers`), `river_surface` and matter take `engine::World&`, reading no globals; matter's showing
 (what each player saw react, particles) is the server's, `server/runtime/matter/show.h`, and the engine's step
 says whether it stepped. A caller not yet converted passes `server->world()`. Crossings 139 → 137.
+Slice 4 (2026-12-20), the rest of the mechanics at once (Sonnet agents, a worktree a group, merged by hand): the
+rules (gravity, lakes, planet, weather's engine half, edge, field, motion), arms, effects, magic, creatures,
+plant, pick, dig, cut, breaking, fell, interact and kinds take `engine::World&`. What they ask of players as people
+is one struct, `engine::People` (`World::people`: told, shown, heard, allowed, the mods' guard), filled by the
+server (`server/runtime/game/people.cpp`) and by a test however it likes. The sky went to the server whole
+(`server/runtime/sky`), with the weather's telling and travel's screen (`server/runtime/weather`, `planet`).
+The environment holds its `World&`, so entity kinds reach the world without the server. `World::uptime` is the
+clock the pager reads. Crossings 137 → 98. Still owed here: `creatures.h` and the sidecar's `Content::Creature`, the `addBlock(Server*)` forwarder, and g_settings (230).
 
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as

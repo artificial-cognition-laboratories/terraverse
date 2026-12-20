@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/runtime/sim/edge/edge.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/build/make/mapgen_plane.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
@@ -18,17 +18,17 @@ constexpr s32 FALLEN = 64;
 
 Edge::Edge(Opts o) : o(o) {}
 
-std::unique_ptr<Edge> Edge::forWorld(Server &server, const MapgenParams &params)
+std::unique_ptr<Edge> Edge::forWorld(engine::World &world, const MapgenParams &params)
 {
 	if (params.mgtype != MAPGEN_PLANE)
 		return nullptr;
 	const terragen::Plane plane = *terragen::WorldCode::decode(static_cast<const MapgenPlaneParams &>(params).code).plane;
-	return std::make_unique<Edge>(Opts{ .server = server, .bottom = params.water_level - plane.depth() });
+	return std::make_unique<Edge>(Opts{ .env = *world.env, .bottom = params.water_level - plane.depth() });
 }
 
 void Edge::step()
 {
-	for (RemotePlayer *player : o.server.getEnv().getPlayers()) {
+	for (RemotePlayer *player : o.env.getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao || sao->isDead() || sao->getBasePosition().Y / BS > o.bottom - FALLEN)
 			continue;

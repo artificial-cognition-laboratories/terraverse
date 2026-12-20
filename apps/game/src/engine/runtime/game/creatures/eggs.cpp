@@ -3,7 +3,8 @@
 #include "src/engine/build/define/defs.h"
 #include "src/engine/runtime/game/kinds/kinds_state.h"
 
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/world/objects/entity_sao.h"
 #include "src/engine/platform/base/exceptions.h"
@@ -29,7 +30,7 @@ std::string described(const std::string &name);
 Lives lives(const Json::Value &v);
 } // namespace
 
-std::unique_ptr<Creatures> Creatures::boot(Server *server, const std::vector<sidecar::Content::Creature> &declared, Heard heard)
+std::unique_ptr<Creatures> Creatures::boot(engine::World &world, const std::vector<sidecar::Content::Creature> &declared, Heard heard)
 {
 	std::map<std::string, Species> species;
 	for (const sidecar::Content::Creature &c : declared) {
@@ -53,15 +54,15 @@ std::unique_ptr<Creatures> Creatures::boot(Server *server, const std::vector<sid
 		def["description"] = described(c.name) + " egg";
 		def["inventory_image"] = icon(species[c.name].body.creature.coat);
 		def["groups"]["creative_nature"] = 1;
-		if (server->getItemDefManager()->isKnown(c.name + EGG))
+		if (world.items->isKnown(c.name + EGG))
 			throw BaseException("creatures: " + c.name + EGG + " is already a block or item");
 		try {
-			server->getWritableItemDefManager()->registerItem(defs::item(c.name + EGG, def));
+			world.items->registerItem(defs::item(c.name + EGG, def));
 		} catch (const std::invalid_argument &e) {
 			throw BaseException(std::string("creatures: ") + e.what());
 		}
 	}
-	return std::unique_ptr<Creatures>(new Creatures(server, std::move(species), std::move(heard)));
+	return std::unique_ptr<Creatures>(new Creatures(world, std::move(species), std::move(heard)));
 }
 
 std::optional<std::string> Creatures::hatches(const std::string &item) const

@@ -13,6 +13,7 @@
 #pragma once
 
 #include "library/universe/worlds/gen/terra/planet/planet.h"
+#include "src/engine/runtime/game/people.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <memory>
 #include <mutex>
@@ -54,6 +55,8 @@ struct World
 	// Held by whoever reads or writes the environment (the server's step, packets, the emerge threads):
 	// Server::EnvAutoLock.
 	std::mutex lock;
+	// Seconds the world has been stepped: what its caches age by (the planet's pager). The server advances it.
+	double uptime = 0;
 	// What its items, blocks and recipes are: filled in while content registers, then closed.
 	std::unique_ptr<IWritableItemDefManager> items;
 	std::unique_ptr<NodeDefManager> nodes;
@@ -77,6 +80,8 @@ struct World
 	std::unique_ptr<workshop::Materials> materials;
 	std::unique_ptr<workshop::Workshop> machines;
 	std::unique_ptr<pile::Piles> piles;
+	// What its mechanics ask of the people in it (told, allowed, wearing): the host fills it in.
+	People people;
 	std::unique_ptr<ServerMatter> matter; // (made at the first block registered with it: runtime/sim/rules/matter.h)
 };
 

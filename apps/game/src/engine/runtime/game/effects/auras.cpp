@@ -3,7 +3,8 @@
 
 #include "src/engine/runtime/game/effects/auras.h"
 
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/game/effects/played.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
@@ -29,7 +30,7 @@ std::unique_ptr<Auras> Auras::boot(Opts o)
 void Auras::step()
 {
 	std::set<std::string> here;
-	for (RemotePlayer *player : o.server->getEnv().getPlayers()) {
+	for (RemotePlayer *player : o.world.env->getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao)
 			continue;

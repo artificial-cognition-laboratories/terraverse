@@ -576,7 +576,7 @@ void terraSendRivers(Server *server)
 				const rivers::Flow f = rivers::flowAt(*t.rivers->network, terragen::gridSphere(), g, *place);
 				rb.rise = (s16)std::lround(f.rise * 16);
 				rb.speed = (u8)std::clamp<long>(std::lround(f.speed * 40), 0, 255);
-				terraFlood(server, *rb.held, f.surge);
+				terraFlood(server->world(), *rb.held, f.surge);
 			}
 		}
 		return &rb;
@@ -605,7 +605,7 @@ void terraSendRivers(Server *server)
 					if (!rb)
 						continue;
 					// a lake's top: still, at its level
-					if (const std::optional<s16> lake = terraLakeRise(server, bp)) {
+					if (const std::optional<s16> lake = terraLakeRise(server->world(), bp)) {
 						const u32 packed = ((u32)(u16)*lake << 16) | 0xFFFF; // (no river runs 255 at way 255)
 						auto was = sent.find(bp);
 						if (was == sent.end() || was->second != packed) {

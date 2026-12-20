@@ -10,6 +10,7 @@
 namespace Json { class Value; }
 
 class Server;
+namespace engine { struct World; }
 namespace sidecar { struct Content; }
 
 // The engine's own: the hand, the world's blocks and soils, the matter's, the planet's,
@@ -25,6 +26,7 @@ void registerModContent(Server *server, const sidecar::Content &content);
 // A block from its definition (as defs::block reads it), as a node and its item. Throws
 // BaseException if it can't be read, is already registered, or there's no room.
 void addBlock(Server *server, const std::string &name, const Json::Value &def);
+void addBlock(engine::World &world, const std::string &name, const Json::Value &def);
 
 // The text of one of the engine's world data files (<share>/world/<file>).
 std::string worldData(const std::string &file);

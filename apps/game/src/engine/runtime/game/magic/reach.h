@@ -8,7 +8,7 @@
 #include <vector>
 
 class NodeDefManager;
-class Server;
+namespace engine { struct World; }
 class ServerEnvironment;
 
 /*
@@ -28,9 +28,9 @@ struct Area
 // Where the line from `a` to `b` first meets a walkable block, or a body that isn't `caster`.
 std::optional<v3f> struck(ServerEnvironment &env, const NodeDefManager *ndef, v3f a, v3f b, u16 caster);
 // Where an aim from `from` along `dir` meets a block or a body within `range` (nodes), or its end.
-v3f aimed(Server *server, v3f from, v3f dir, float range, u16 caster);
+v3f aimed(engine::World &world, v3f from, v3f dir, float range, u16 caster);
 // The ground under `at`: the first walkable block's top within `depth` below (from a little over it); none if none.
-std::optional<v3f> ground(Server *server, v3f at, float depth);
+std::optional<v3f> ground(engine::World &world, v3f at, float depth);
 // The living body (player or creature, not `caster` nor any of `hit`) nearest `at` within `within` m; with `along`, only
 // one within ~20° of that way from `at`. Its id and middle.
 struct Body
@@ -38,11 +38,11 @@ struct Body
 	u16 id;
 	v3f at;
 };
-std::optional<Body> nearest(Server *server, v3f at, float within, u16 caster, const std::vector<u16> &hit,
+std::optional<Body> nearest(engine::World &world, v3f at, float within, u16 caster, const std::vector<u16> &hit,
 		std::optional<v3f> along = std::nullopt);
 // Every block in it brought to `kelvin`: heated to at least, or chilled to at most.
-void temper(Server *server, const Area &area, float kelvin);
+void temper(engine::World &world, const Area &area, float kelvin);
 // Every player and creature in it but the caster: `harm` taken, thrown away at `push` m/s.
-void bodies(Server *server, const Area &area, u16 caster, float harm, float push);
+void bodies(engine::World &world, const Area &area, u16 caster, float harm, float push);
 
 } // namespace magic::reach

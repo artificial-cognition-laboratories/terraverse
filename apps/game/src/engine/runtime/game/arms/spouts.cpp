@@ -3,7 +3,8 @@
 
 #include "src/engine/runtime/game/arms/spouts.h"
 
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/game/arms/shots.h"
 #include "src/engine/runtime/game/arms/table.h"
 #include "src/engine/runtime/game/effects/played.h"
@@ -68,7 +69,7 @@ bool Spouts::loose(const std::string &item, v3f from, v3f dir)
 
 void Spouts::launch(const Spout &spout, v3f from, v3f dir)
 {
-	const matter::Matter &table = serverMatter(o.server->world()).table;
+	const matter::Matter &table = serverMatter(o.world).table;
 	const std::optional<std::vector<Part>> parts = made(table, spout.matter);
 	FATAL_ERROR_IF(!parts, "arms: a spout pours matter Arms::boot should have refused");
 	// a drop is its litres as a ball of the liquid: each part takes its share of the mass, and its room by its density
@@ -91,10 +92,10 @@ void Spouts::fill(PlayerSAO &who)
 	const Spout *spout = held(who, &stack);
 	if (!spout || inTank(stack) >= spout->tank)
 		return;
-	bool near = o.server->checkPriv(who.getPlayer()->getName(), "core:creative");
+	bool near = o.world.people.creative(&who);
 	const v3s16 feet = floatToInt(who.getBasePosition(), BS);
-	const NodeDefManager *ndef = o.server->ndef();
-	Map &map = o.server->getEnv().getMap();
+	const NodeDefManager *ndef = o.world.nodes.get();
+	Map &map = o.world.env->getMap();
 	for (s16 x = -REACH; x <= REACH && !near; x++)
 		for (s16 y = -REACH; y <= REACH + 1 && !near; y++)
 			for (s16 z = -REACH; z <= REACH && !near; z++) {
@@ -110,24 +111,24 @@ void Spouts::fill(PlayerSAO &who)
 void Spouts::step(float dtime)
 {
 	// what each holds, to their HUD
-	for (RemotePlayer *player : o.server->getEnv().getPlayers()) {
+	for (RemotePlayer *player : o.world.env->getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao || player->getPeerId() == PEER_ID_INEXISTENT)
 			continue;
 		const std::string now = shown(*sao);
 		if (std::string &was = m_shown[player->getName()]; now != was) {
 			was = now;
-			o.server->setUi(player, "arms.spout", now);
+			o.world.people.ui(player, "arms.spout", now);
 		}
 	}
 	if (m_drops.empty())
 		return;
-	ServerMatter &matter = serverMatterStarted(o.server->world());
+	ServerMatter &matter = serverMatterStarted(o.world);
 	for (size_t i = 0; i < m_drops.size();) {
 		Drop &d = m_drops[i];
 		std::optional<Landing> landed;
 		for (float t = 0; t < dtime && !landed && d.age < MOST_TIME; t += STEP, d.age += STEP) {
-			const Air air = airAt(o.server, d.at.Y);
+			const Air air = airAt(o.world, d.at.Y);
 			const ballistics::Flight next = ballistics::step({ d.at, d.vel }, Shot{ 0, d.mass, d.diameter }, air.rho, air.gravity, STEP);
 			landed = meets(d.at, next.pos);
 			d.at = next.pos;
@@ -165,7 +166,7 @@ std::optional<std::vector<Spouts::Part>> Spouts::made(const matter::Matter &tabl
 
 void Spouts::struck(v3s16 on, const Drop &d)
 {
-	sandbox::WorldMatter &world = *serverMatterStarted(o.server->world()).world;
+	sandbox::WorldMatter &world = *serverMatterStarted(o.world).world;
 	const sandbox::Pos at{ on.X, on.Y, on.Z };
 	const double was = world.temperature(at);
 	if (d.kelvin > was) {
@@ -173,7 +174,7 @@ void Spouts::struck(v3s16 on, const Drop &d)
 		return;
 	}
 	// cooler: the heat it takes warming to what it struck, and boiling off it if that's past its boiling point
-	const auto &all = serverMatter(o.server->world()).table.substances();
+	const auto &all = serverMatter(o.world).table.substances();
 	double joules = 0;
 	for (const auto &[substance, moles] : d.moles) {
 		const matter::Substance &s = all[substance];
@@ -196,8 +197,8 @@ const Spout *Spouts::held(PlayerSAO &who, ItemStack *stack) const
 std::optional<Spouts::Landing> Spouts::meets(v3f a, v3f b) const
 {
 	// in steps of a quarter node: a drop's step is rarely more than one
-	const NodeDefManager *ndef = o.server->ndef();
-	Map &map = o.server->getEnv().getMap();
+	const NodeDefManager *ndef = o.world.nodes.get();
+	Map &map = o.world.env->getMap();
 	const int n = std::max(1, (int)std::ceil((b - a).getLength() * 4));
 	v3s16 before = floatToInt(a, 1);
 	for (int k = 1; k <= n; k++) {

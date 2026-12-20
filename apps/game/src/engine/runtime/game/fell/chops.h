@@ -15,7 +15,7 @@
 
 class PlayerSAO;
 class RemotePlayer;
-class Server;
+namespace engine { struct World; }
 namespace breaking { class Hits; }
 namespace forms { class Forms; }
 
@@ -48,20 +48,20 @@ public:
 	explicit Chops(Opts opts) : o(std::move(opts)) {}
 
 	// What their tools fell, as the UI value "fell".
-	void tell(Server *server, RemotePlayer *player) const;
+	void tell(engine::World &world, RemotePlayer *player) const;
 	// A swing at a trunk ({ node, face, aim: the sixteenth }), sent by their client in place of a dig: chop() with
 	// the form of what they hold, where they reach; told why not where it can't be.
-	std::optional<Snap> take(Server *server, PlayerSAO *who, const Json::Value &payload);
+	std::optional<Snap> take(engine::World &world, PlayerSAO *who, const Json::Value &payload);
 	// A tool of the form `tool` swung at the trunk at `node`, on its side `face` (outward), at its sixteenth `aim`: a bite taken, and
 	// the tree, if what's left no longer holds it up. Fails with one of fell's errors.json, saying why, where it can't be.
-	std::optional<Snap> chop(Server *server, const std::string &tool, v3s16 node, v3s16 face, v3s16 aim);
+	std::optional<Snap> chop(engine::World &world, const std::string &tool, v3s16 node, v3s16 face, v3s16 aim);
 
 private:
 	Opts o;
 	static constexpr float REACH = 8; // nodes: how far from their eyes they chop
 	static constexpr s32 THROUGH = 48; // sixteenths: how far in from where it's aimed a bite looks for wood
 	// The tree's layers in a band judged: the one it breaks at, if it does at any.
-	std::optional<Snap> judge(Server *server, const Trees::Tree &tree, content_t wood, std::pair<s32, s32> band) const;
+	std::optional<Snap> judge(engine::World &world, const Trees::Tree &tree, content_t wood, std::pair<s32, s32> band) const;
 };
 
 } // namespace fell

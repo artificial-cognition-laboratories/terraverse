@@ -3,7 +3,9 @@
 
 #include "src/engine/runtime/game/arms/effects.h"
 
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
+#include "src/engine/platform/base/constants.h"
 #include "src/engine/build/define/content/particles.h"
 #include <algorithm>
 #include <cmath>
@@ -18,19 +20,14 @@ ParticleSpawnerParameters burst(u16 amount, v3f at, float spread, v3f vlo, v3f v
 
 void Effects::muzzle(v3f at, v3f dir)
 {
-	o.server->spawnParticle("", particle(at, dir * 2, 0.06f, 3.5f, "matter_flame.png", 14));
-	o.server->addParticleSpawner(burst(3, at, 0.05f, dir * 0.3f + v3f(-0.1f, 0.2f, -0.1f), dir * 0.8f + v3f(0.1f, 0.5f, 0.1f),
-			0.8f, 1.5f, "matter_smoke.png", 0), nullptr, "", "");
+	o.world.people.particle(particle(at, dir * 2, 0.06f, 3.5f, "matter_flame.png", 14));
+	o.world.people.particles(burst(3, at, 0.05f, dir * 0.3f + v3f(-0.1f, 0.2f, -0.1f), dir * 0.8f + v3f(0.1f, 0.5f, 0.1f),
+			0.8f, 1.5f, "matter_smoke.png", 0));
 }
 
 void Effects::report(const std::string &media, v3f at)
 {
-	ServerPlayingSound sound;
-	sound.spec = SoundSpec(media, 1.0f);
-	sound.type = SoundLocation::Position;
-	sound.pos = at * BS;
-	sound.max_hear_distance = HEARD * BS;
-	o.server->playSound(sound, true);
+	o.world.people.sound({ .media = media, .at = at, .hear = HEARD });
 }
 
 void Effects::tracer(v3f from, v3f to)
@@ -41,27 +38,25 @@ void Effects::tracer(v3f from, v3f to)
 	if (length < 2)
 		return;
 	constexpr float LIFE = 0.08f;
-	o.server->spawnParticle("", particle(from + way * (1 / length), way * (0.9f / LIFE), LIFE, 0.6f, "matter_spark.png", 14));
+	o.world.people.particle(particle(from + way * (1 / length), way * (0.9f / LIFE), LIFE, 0.6f, "matter_spark.png", 14));
 }
 
 void Effects::impact(v3f at)
 {
-	o.server->addParticleSpawner(burst(6, at, 0.1f, v3f(-0.8f, 0.4f, -0.8f), v3f(0.8f, 1.6f, 0.8f), 0.3f, 0.7f, "matter_spark.png", 10),
-			nullptr, "", "");
-	o.server->addParticleSpawner(burst(3, at, 0.1f, v3f(-0.2f, 0.1f, -0.2f), v3f(0.2f, 0.5f, 0.2f), 0.9f, 1.6f, "smoke_puff.png", 0),
-			nullptr, "", "");
+	o.world.people.particles(burst(6, at, 0.1f, v3f(-0.8f, 0.4f, -0.8f), v3f(0.8f, 1.6f, 0.8f), 0.3f, 0.7f, "matter_spark.png", 10));
+	o.world.people.particles(burst(3, at, 0.1f, v3f(-0.2f, 0.1f, -0.2f), v3f(0.2f, 0.5f, 0.2f), 0.9f, 1.6f, "smoke_puff.png", 0));
 }
 
 void Effects::blast(v3f at, double kg)
 {
 	// its fireball and its smoke grow as its charge's cube root, as its reach does
 	const float r = (float)std::cbrt(std::max(kg, 0.01)) * 2.5f;
-	o.server->addParticleSpawner(burst((u16)std::clamp(r * 12, 8.f, 60.f), at, r * 0.3f, v3f(-r, -r * 0.5f, -r) * 3, v3f(r, r, r) * 3,
-			0.25f, r * 3, "matter_flame.png", 14), nullptr, "", "");
-	o.server->addParticleSpawner(burst((u16)std::clamp(r * 16, 10.f, 80.f), at, r * 0.5f, v3f(-r, 0.2f, -r), v3f(r, r * 1.5f, r),
-			3.f, r * 4, "matter_smoke.png", 0), nullptr, "", "");
-	o.server->addParticleSpawner(burst((u16)std::clamp(r * 10, 6.f, 50.f), at, r * 0.4f, v3f(-r, r, -r) * 2, v3f(r, r * 3, r) * 2,
-			1.5f, r * 1.2f, "smoke_puff.png", 0), nullptr, "", "");
+	o.world.people.particles(burst((u16)std::clamp(r * 12, 8.f, 60.f), at, r * 0.3f, v3f(-r, -r * 0.5f, -r) * 3, v3f(r, r, r) * 3,
+			0.25f, r * 3, "matter_flame.png", 14));
+	o.world.people.particles(burst((u16)std::clamp(r * 16, 10.f, 80.f), at, r * 0.5f, v3f(-r, 0.2f, -r), v3f(r, r * 1.5f, r),
+			3.f, r * 4, "matter_smoke.png", 0));
+	o.world.people.particles(burst((u16)std::clamp(r * 10, 6.f, 50.f), at, r * 0.4f, v3f(-r, r, -r) * 2, v3f(r, r * 3, r) * 2,
+			1.5f, r * 1.2f, "smoke_puff.png", 0));
 }
 
 namespace {

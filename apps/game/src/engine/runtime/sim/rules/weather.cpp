@@ -8,7 +8,7 @@
 	across many blocks, which is the engine's (AGENTS.md: core mechanics).
 
 	- Each player is told the weather they stand in, for the page (set_ui
-	  "weather"), every PERIOD and as they join. Nothing of it is drawn: the
+	  "weather"), every few seconds and as they join (server/runtime/weather/tell.h). Nothing of it is drawn: the
 	  air's drawing comes back with the atmosphere.
 	- Snow settles where it falls and melts when it warms; open water freezes
 	  over in the cold and thaws again. All from the weather at the spot, so the
@@ -21,7 +21,7 @@
 */
 
 #include "src/engine/runtime/state/terra.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/platform/system/log.h"
 #include "src/engine/build/make/mapgen.h"
@@ -38,7 +38,6 @@
 
 namespace {
 
-const float PERIOD = 2.0f;        // s between telling each player
 const double CACHE_S = 10;        // s a column's weather is read for: one storm is wide
 const double FREEZE = -3, THAW = 1, MELT = 1; // °C
 const double SNOWING = 0.05;      // mm/h of falling snow that settles
@@ -46,9 +45,9 @@ const double SNOWING = 0.05;      // mm/h of falling snow that settles
 const char *const SNOW = "weather_snow", *const ICE = "weather_ice", *const WATER = "mapgen_water_source";
 
 // The weather at a node, read at most once per 16-node column per CACHE_S.
-std::optional<fluid::Sample> weatherAt(Server *server, v3s16 pos)
+std::optional<fluid::Sample> weatherAt(engine::World &world, v3s16 pos)
 {
-	ServerTerra &t = server->terra();
+	ServerTerra &t = *world.terra;
 	const double now = porting::getTimeMs() / 1000.0;
 	if (now - t.weather_cached_at > CACHE_S) {
 		t.weather_cache.clear();
@@ -57,7 +56,7 @@ std::optional<fluid::Sample> weatherAt(Server *server, v3s16 pos)
 	const s64 key = ((s64)(pos.X >> 4) << 32) | (u32)(pos.Z >> 4);
 	auto it = t.weather_cache.find(key);
 	if (it == t.weather_cache.end()) {
-		const std::optional<TerraWeather> w = terraWeather(server->world(), intToFloat(pos, 1));
+		const std::optional<TerraWeather> w = terraWeather(world, intToFloat(pos, 1));
 		// (none yet: it settles as the world opens; nor on seam) not cached, asked again
 		if (!w)
 			return std::nullopt;
@@ -75,9 +74,9 @@ content_t id(const NodeDefManager *ndef, const char *name)
 }
 
 // What the weather does to a node at the top of the ground or water.
-std::string actionFor(Server *server, MapNode n, const fluid::Sample &w)
+std::string actionFor(engine::World &world, MapNode n, const fluid::Sample &w)
 {
-	const NodeDefManager *ndef = server->getNodeDefManager();
+	const NodeDefManager *ndef = world.nodes.get();
 	const double c = w.temperature - 273.15;
 	const content_t here = n.getContent();
 	if (here == id(ndef, SNOW))
@@ -94,17 +93,16 @@ std::string actionFor(Server *server, MapNode n, const fluid::Sample &w)
 }
 
 // Open to the sky: air over it, and the full sun there at noon.
-bool openSky(ServerEnvironment *env, v3s16 pos)
+bool openSky(ServerEnvironment *env, const NodeDefManager *ndef, v3s16 pos)
 {
-	const NodeDefManager *ndef = env->getGameDef()->ndef();
 	const MapNode above = env->getMap().getNode(pos + v3s16(0, 1, 0));
 	return above.getContent() == CONTENT_AIR && above.getLight(LIGHTBANK_DAY, ndef->getLightingFlags(above)) >= LIGHT_SUN;
 }
 
-void act(Server *server, v3s16 pos, const std::string &action)
+void act(engine::World &world, v3s16 pos, const std::string &action)
 {
-	ServerEnvironment &env = server->getEnv();
-	const NodeDefManager *ndef = server->getNodeDefManager();
+	ServerEnvironment &env = *world.env;
+	const NodeDefManager *ndef = world.nodes.get();
 	if (action == "snow")
 		env.setNode(pos + v3s16(0, 1, 0), MapNode(id(ndef, SNOW)));
 	else if (action == "melt")
@@ -119,9 +117,9 @@ void act(Server *server, v3s16 pos, const std::string &action)
 class Weathering : public ActiveBlockModifier
 {
 public:
-	Weathering(Server *server, std::vector<std::string> nodes, std::vector<std::string> neighbors,
+	Weathering(engine::World &world, std::vector<std::string> nodes, std::vector<std::string> neighbors,
 			u32 chance, bool sky, bool settles) :
-		m_server(server), m_nodes(std::move(nodes)), m_neighbors(std::move(neighbors)),
+		m_world(world), m_nodes(std::move(nodes)), m_neighbors(std::move(neighbors)),
 		m_chance(chance), m_sky(sky), m_settles(settles)
 	{}
 
@@ -138,17 +136,17 @@ public:
 	{
 		if (m_settles) {
 			// snow settles on the ground, never on snow or ice
-			const NodeDefManager *ndef = m_server->getNodeDefManager();
+			const NodeDefManager *ndef = m_world.nodes.get();
 			if (n.getContent() == id(ndef, SNOW) || n.getContent() == id(ndef, ICE))
 				return;
 		}
-		if (m_sky && !openSky(env, p))
+		if (m_sky && !openSky(env, m_world.nodes.get(), p))
 			return;
-		terraWeatherAct(m_server, p);
+		terraWeatherAct(m_world, p);
 	}
 
 private:
-	Server *m_server;
+	engine::World &m_world;
 	std::vector<std::string> m_nodes, m_neighbors, m_none;
 	u32 m_chance;
 	bool m_sky, m_settles;
@@ -156,82 +154,30 @@ private:
 
 } // namespace
 
-bool terraWorld(Server *server)
+bool terraWorld(engine::World &world)
 {
-	const MapgenParams *params = server->getEmergeManager()->mgparams;
-	return params && params->mgtype == MAPGEN_TERRA && server->atlas();
+	const MapgenParams *params = world.emerge->mgparams;
+	return params && params->mgtype == MAPGEN_TERRA && world.atlas;
 }
 
-std::string terraWeatherAct(Server *server, v3s16 pos)
+std::string terraWeatherAct(engine::World &world, v3s16 pos)
 {
-	const std::optional<fluid::Sample> w = weatherAt(server, pos);
+	const std::optional<fluid::Sample> w = weatherAt(world, pos);
 	if (!w)
 		return ""; // (no weather yet: it settles as the world opens)
-	const std::string action = actionFor(server, server->getEnv().getMap().getNode(pos), *w);
+	const std::string action = actionFor(world, world.env->getMap().getNode(pos), *w);
 	if (!action.empty())
-		act(server, pos, action);
+		act(world, pos, action);
 	return action;
 }
 
-void terraAddWeatherModifiers(Server *server)
+void terraAddWeatherModifiers(engine::World &world)
 {
-	if (!terraWorld(server))
+	if (!terraWorld(world))
 		return; // no atmosphere outside terra worlds
-	ServerEnvironment &env = server->getEnv();
-	env.addActiveBlockModifier(new Weathering(server, { "group:crumbly", "group:cracky", "group:leaves" },
+	ServerEnvironment &env = *world.env;
+	env.addActiveBlockModifier(new Weathering(world, { "group:crumbly", "group:cracky", "group:leaves" },
 			{ "air" }, 60, true, true));
-	env.addActiveBlockModifier(new Weathering(server, { SNOW, ICE }, {}, 20, false, false));
-	env.addActiveBlockModifier(new Weathering(server, { WATER }, { "air" }, 30, true, false));
-}
-
-void terraStepWeather(Server *server, float dtime)
-{
-	if (!terraWorld(server))
-		return;
-	ServerTerra &t = server->terra();
-	t.weather_timer -= dtime;
-	const bool look = t.weather_timer <= 0;
-	if (look)
-		t.weather_timer = PERIOD;
-	const s16 sea = server->getEmergeManager()->mgparams->water_level;
-	Json::StreamWriterBuilder writer;
-	writer["indentation"] = "";
-	std::unordered_set<std::string> here;
-	for (RemotePlayer *player : server->getEnv().getPlayers()) {
-		PlayerSAO *sao = player->getPlayerSAO();
-		if (!sao || player->getPeerId() == PEER_ID_INEXISTENT)
-			continue;
-		const std::string name = player->getName();
-		here.insert(name);
-		auto told = t.weather_told.find(name);
-		if (!look && told != t.weather_told.end())
-			continue; // someone new is told at once; the rest every PERIOD
-		const v3f pos = sao->getBasePosition() / BS;
-		std::optional<TerraWeather> w;
-		// above the air, in space, there's no weather; none on seam, or while it settles
-		if (pos.Y - sea < terragen::SPACE_BOUNDARY)
-			w = terraWeather(server->world(), pos);
-		Json::Value v; // null: no weather to show
-		if (w) {
-			const fluid::Sample &s = w->sample;
-			v["temperature"] = s.temperature - 273.15;
-			v["humidity"] = s.humidity;
-			v["precipitation"] = s.precipitation;
-			v["snow"] = s.snow;
-			v["wind"]["x"] = s.wind_u;
-			v["wind"]["z"] = s.wind_v;
-			v["pressure"] = s.pressure / 100;
-			// events go only when there are any
-			for (int e = 0; e < (int)fluid::Event::Count; e++)
-				if (s.events & (1u << e))
-					v["events"].append(fluid::EVENT_NAMES[e]);
-		}
-		const std::string json = Json::writeString(writer, v);
-		if (told != t.weather_told.end() && told->second == json)
-			continue;
-		server->setUi(player, "weather", json);
-		t.weather_told[name] = json;
-	}
-	for (auto it = t.weather_told.begin(); it != t.weather_told.end();)
-		it = here.count(it->first) ? std::next(it) : t.weather_told.erase(it);
+	env.addActiveBlockModifier(new Weathering(world, { SNOW, ICE }, {}, 20, false, false));
+	env.addActiveBlockModifier(new Weathering(world, { WATER }, { "air" }, 30, true, false));
 }

@@ -4,7 +4,6 @@
 #include "src/engine/runtime/sim/machines/workshop/motion.h"
 #include "src/engine/runtime/sim/machines/workshop/across.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
-#include "src/server/server.h"
 #include "src/engine/runtime/sim/machines/workshop/ground_read.h"
 #include "src/engine/runtime/sim/machines/workshop/entities.h"
 #include "src/engine/runtime/sim/machines/workshop/fracture.h"
@@ -146,8 +145,9 @@ physics::Field fieldOf(const orbit::Field &field)
 	};
 }
 
-Motion::Motion(ServerEnvironment &env, IGameDef *gamedef, const Materials &materials, const orbit::Field &field) :
-	m_env(env), m_gamedef(gamedef), m_materials(materials)
+Motion::Motion(ServerEnvironment &env, IGameDef *gamedef, const Materials &materials, const orbit::Field &field,
+		const std::optional<planet::Atlas> &atlas) :
+	m_env(env), m_atlas(atlas), m_gamedef(gamedef), m_materials(materials)
 {
 	m_world = std::make_unique<physics::World>(physics::World::Opts{ fieldOf(field),
 			[this](v3s16 block) { return ground(block); },
@@ -330,7 +330,7 @@ void Motion::step(float dtime)
 
 	m_world->step(dtime);
 
-	const planet::Atlas *atlas = m_env.getServer()->atlas();
+	const planet::Atlas *atlas = m_atlas ? &*m_atlas : nullptr;
 	for (auto &[id, t] : m_tracked) {
 		EntitySAO *e = seen.at(id);
 		// off its grid's edge since it was drawn: into the next, as one (across.h)

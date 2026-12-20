@@ -12,7 +12,8 @@
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/platform/system/log.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/platform/base/gamedef.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
@@ -183,7 +184,7 @@ public:
 		stack.deSerialize(m_item, idef);
 		const ItemStack left = main->addItem(stack);
 		if (left.count != stack.count) {
-			env.getServer()->SendInventory(player->getPlayer(), true);
+			env.world().people.inventory(player->getPlayer(), true);
 			actionstream << player->getPlayer()->getName() << " picks up " << stack.getItemString(false) << std::endl;
 		}
 		if (left.empty())

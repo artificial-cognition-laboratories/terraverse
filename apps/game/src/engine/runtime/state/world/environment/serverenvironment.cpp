@@ -161,10 +161,11 @@ void ActiveBlockList::update(std::vector<PlayerSAO*> &active_players,
 */
 
 ServerEnvironment::ServerEnvironment(std::unique_ptr<ServerMap> map,
-		Server *server, MetricsBackend *mb):
+		Server *server, engine::World &world, MetricsBackend *mb):
 	Environment(server),
 	m_map(std::move(map)),
-	m_server(server)
+	m_server(server),
+	m_world(world)
 {
 	m_cache_active_block_mgmt_interval = g_settings->getFloat("active_block_mgmt_interval");
 	m_cache_abm_interval = rangelim(g_settings->getFloat("abm_interval"), 0.1f, 30);

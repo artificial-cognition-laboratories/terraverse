@@ -3,7 +3,8 @@
 
 #include "src/engine/runtime/game/arms/guns.h"
 
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/game/arms/effects.h"
 #include "src/engine/runtime/game/arms/shots.h"
 #include "src/engine/runtime/game/arms/table.h"
@@ -87,13 +88,13 @@ void Guns::tell(RemotePlayer *player) const
 	v["detonators"] = Json::Value(Json::arrayValue);
 	for (const auto &[item, d] : o.table.detonators)
 		v["detonators"].append(item);
-	o.server->setUi(player, "arms", json(v));
+	o.world.people.ui(player, "arms", json(v));
 }
 
 void Guns::step()
 {
 	const Clock::time_point now = Clock::now();
-	for (RemotePlayer *player : o.server->getEnv().getPlayers()) {
+	for (RemotePlayer *player : o.world.env->getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao || player->getPeerId() == PEER_ID_INEXISTENT)
 			continue;
@@ -111,7 +112,7 @@ void Guns::step()
 		std::string &was = m_shown[name];
 		if (now_shown != was) {
 			was = now_shown;
-			o.server->setUi(player, "arms.held", now_shown);
+			o.world.people.ui(player, "arms.held", now_shown);
 		}
 	}
 }
@@ -157,7 +158,7 @@ void Guns::load(PlayerSAO &who)
 		return;
 	stack.metadata.setString(LOADED, std::to_string(loaded + taken));
 	who.setWieldedItem(stack);
-	o.server->SendInventory(who.getPlayer(), true);
+	o.world.people.inventory(who.getPlayer(), true);
 }
 
 std::string Guns::shown(PlayerSAO &who) const

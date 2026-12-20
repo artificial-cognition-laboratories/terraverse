@@ -2,7 +2,6 @@
 
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/objects/pathfinder.h"
-#include "src/server/server.h"
 #include "src/engine/platform/base/constants.h"
 #include <cmath>
 
@@ -21,7 +20,7 @@ v3f Path::toward(ServerEnvironment &env, v3f from, v3f to, float dt)
 	if (m_age >= AGAIN || there != m_for) {
 		m_age = 0;
 		m_for = there;
-		m_points = get_path(&env.getMap(), env.getServer()->getNodeDefManager(), here, there, SEARCH, JUMP, DROP, PA_PLAIN_NP);
+		m_points = get_path(&env.getMap(), env.getMap().getNodeDefManager(), here, there, SEARCH, JUMP, DROP, PA_PLAIN_NP);
 	}
 	// past the waypoints it's reached (within half a block across)
 	while (!m_points.empty()) {

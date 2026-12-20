@@ -14,7 +14,7 @@
 #include <vector>
 
 class PlayerSAO;
-class Server;
+namespace engine { struct World; }
 
 namespace field {
 
@@ -29,20 +29,23 @@ class Field
 {
 public:
 	// From crops.json: its sprites' blocks and its items registered. Throws std::invalid_argument saying what's wrong.
-	static std::unique_ptr<Field> boot(Server *server, const Json::Value &table);
+	static std::unique_ptr<Field> boot(engine::World &world, const Json::Value &table);
 	// Once every block's registered: each stage's sprite looked up
-	void resolve(Server *server);
+	void resolve(engine::World &world);
 
 	const crops::Crops &crops() const { return m_crops; }
 
 	// What a player asks of a spot of the ground node p: in reach, with what they hold; a refusal's shown them
 	enum class Verb : u8 { Break = 0, Sow = 1 };
-	void ask(Server *server, PlayerSAO &who, v3s16 p, int spot, Verb verb);
+	// Whether they work it free (creative) or by spending the seed. A refusal comes back as the reason, for the
+	// server to tell them.
+	enum class Mode : u8 { Survival, Creative };
+	std::optional<std::string> ask(engine::World &world, PlayerSAO &who, v3s16 p, int spot, Verb verb, Mode mode);
 
 	// The plant in a spot of the ground node p broken, what it gives falling there; none if the spot's empty
-	std::optional<std::vector<ItemStack>> broken(Server *server, v3s16 p, int spot);
+	std::optional<std::vector<ItemStack>> broken(engine::World &world, v3s16 p, int spot);
 	// A spot of the ground node p sown with what `seed` sows. Throws Refused, saying why it can't be
-	void sow(Server *server, v3s16 p, int spot, const std::string &seed);
+	void sow(engine::World &world, v3s16 p, int spot, const std::string &seed);
 
 	struct Refused : std::runtime_error
 	{

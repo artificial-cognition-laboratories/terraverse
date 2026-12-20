@@ -1,4 +1,5 @@
 #include "src/server/runtime/mods/modapi/worlds.h"
+#include "src/server/runtime/planet/travel.h"
 
 #include "src/server/runtime/mods/sidecar/msgpack.h"
 #include "src/server/server.h"
@@ -39,8 +40,8 @@ sidecar::Entries Worlds::calls()
 		{ Call::WorldSpawn, [this](const Args &a) {
 			if (!m_server.atlas() && a.string(0) == WorldClock::FLAT) // no planet: the map's own spawn
 				return answers::vec(std::optional<v3f>(m_server.findSpawnPos() / BS));
-			const int b = terraBody(&m_server, a.string(0));
-			const std::optional<v3s16> at = b < 0 ? std::nullopt : terraSpawnOf(&m_server, b);
+			const int b = terraBody(m_server.world(), a.string(0));
+			const std::optional<v3s16> at = b < 0 ? std::nullopt : travel::spawnOf(m_server, b);
 			return answers::vec(at ? std::optional<v3f>(intToFloat(*at, 1)) : std::nullopt);
 		} },
 		{ Call::WorldGround, [this](const Args &a) -> sidecar::Answer {
@@ -51,9 +52,9 @@ sidecar::Entries Worlds::calls()
 					return [](sidecar::mp::Writer &w) { w.nil(); };
 				return answers::number(y);
 			}
-			const int b = terraBody(&m_server, a.string(0));
+			const int b = terraBody(m_server.world(), a.string(0));
 			const std::optional<s16> y = b < 0 ? std::nullopt
-					: terraStand(&m_server, b, (s16)std::floor(a.number(1) + 0.5f), (s16)std::floor(a.number(2) + 0.5f));
+					: terraStand(m_server.world(), b, (s16)std::floor(a.number(1) + 0.5f), (s16)std::floor(a.number(2) + 0.5f));
 			if (!y)
 				return [](sidecar::mp::Writer &w) { w.nil(); };
 			return answers::number(*y);

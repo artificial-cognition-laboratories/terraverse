@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "src/engine/runtime/game/people.h"
 #include "library/platform/base/irr_v3d.h"
 #include "src/engine/runtime/game/magic/spell.h"
 #include <json/json.h>
@@ -14,7 +15,7 @@
 
 class PlayerSAO;
 class RemotePlayer;
-class Server;
+namespace engine { struct World; }
 namespace effects_played { class Played; }
 
 namespace magic {
@@ -34,7 +35,7 @@ class Magic
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		effects_played::Played &played;
 		std::map<std::string, Spell> spells; // by item
 	};

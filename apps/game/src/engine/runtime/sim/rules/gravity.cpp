@@ -11,7 +11,7 @@
 */
 
 #include "src/engine/runtime/state/terra.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/build/make/mapgen.h"
 #include "library/universe/space/orbit/orbit.h"
@@ -28,15 +28,15 @@ const double RETUNE = 0.01; // the share gravity changes by before the body is t
 
 } // namespace
 
-void terraStepGravity(Server *server)
+void terraStepGravity(engine::World &world)
 {
-	ServerTerra &t = server->terra();
-	const MapgenParams *params = server->getEmergeManager()->mgparams;
+	ServerTerra &t = *world.terra;
+	const MapgenParams *params = world.emerge->mgparams;
 	if (!params || params->mgtype != MAPGEN_TERRA)
 		return;
-	const double radius = server->flight().planet().radius;
+	const double radius = world.flight->planet().radius;
 	std::unordered_set<std::string> here;
-	for (RemotePlayer *player : server->getEnv().getPlayers()) {
+	for (RemotePlayer *player : world.env->getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao || player->getPeerId() == PEER_ID_INEXISTENT)
 			continue;

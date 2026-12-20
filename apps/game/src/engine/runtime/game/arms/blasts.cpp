@@ -3,7 +3,8 @@
 
 #include "src/engine/runtime/game/arms/blasts.h"
 
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/game/arms/charges.h"
 #include "src/engine/runtime/game/arms/effects.h"
 #include "src/engine/runtime/game/arms/table.h"
@@ -48,11 +49,11 @@ void Blasts::one(const Pending &b, std::deque<Pending> &next)
 	actionstream << "arms: a blast of " << kg << " kg TNT at " << b.at << std::endl;
 	o.effects.blast(b.at, kg);
 	// what it does to the ground and machines, its impulse a metre (a node) off, the more for being packed in
-	if (workshop::Workshop *w = o.server->getWorkshop())
+	if (workshop::Workshop *w = o.world.machines.get())
 		w->motion().blast(b.at, (float)blast::impulse(1, kg) * packed(b.at));
 	players(b.at, kg);
 	charges(b.at, kg, next);
-	ServerMatter &matter = serverMatter(o.server->world());
+	ServerMatter &matter = serverMatter(o.world);
 	if (matter.world) {
 		const v3s16 p = floatToInt(b.at * BS, BS);
 		matter.world->warm(sandbox::Pos{ p.X, p.Y, p.Z }, b.joules * HEAT);
@@ -61,8 +62,8 @@ void Blasts::one(const Pending &b, std::deque<Pending> &next)
 
 float Blasts::packed(v3f at) const
 {
-	Map &map = o.server->getEnv().getMap();
-	const NodeDefManager *ndef = o.server->ndef();
+	Map &map = o.world.env->getMap();
+	const NodeDefManager *ndef = o.world.nodes.get();
 	const v3s16 c = floatToInt(at * BS, BS);
 	int solid = 0;
 	for (s16 y = -1; y <= 1; y++)
@@ -74,8 +75,8 @@ float Blasts::packed(v3f at) const
 
 void Blasts::players(v3f at, double kg)
 {
-	ServerEnvironment &env = o.server->getEnv();
-	const NodeDefManager *ndef = o.server->ndef();
+	ServerEnvironment &env = (*o.world.env);
+	const NodeDefManager *ndef = o.world.nodes.get();
 	for (RemotePlayer *player : env.getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao)
@@ -101,13 +102,13 @@ void Blasts::players(v3f at, double kg)
 		// pushed: its impulse over the body, away and a little up
 		const float push = (float)(blast::impulse(r, kg) * share) * BODY_AREA / BODY_MASS;
 		if (push > 0.05f && r > 0.01)
-			o.server->SendPlayerSpeed(player->getPeerId(), (v3f(away).normalize() + v3f(0, 0.3f, 0)) * push * BS);
+			o.world.people.push(player->getPeerId(), (v3f(away).normalize() + v3f(0, 0.3f, 0)) * push * BS);
 	}
 }
 
 void Blasts::charges(v3f at, double kg, std::deque<Pending> &next)
 {
-	Map &map = o.server->getEnv().getMap();
+	Map &map = o.world.env->getMap();
 	// as far as its front's strong enough to set one off
 	const int reach = (int)std::ceil(std::cbrt(kg) * 1.5) + 1;
 	const v3s16 c = floatToInt(at * BS, BS);
@@ -120,7 +121,7 @@ void Blasts::charges(v3f at, double kg, std::deque<Pending> &next)
 					continue;
 				if (blast::overpressure((v3f::from(p) - at).getLength(), kg) < SETS_OFF)
 					continue;
-				o.server->getEnv().removeNode(p);
+				o.world.env->removeNode(p);
 				o.charges.forget(p);
 				next.push_back({ v3f::from(p), charge->second });
 			}

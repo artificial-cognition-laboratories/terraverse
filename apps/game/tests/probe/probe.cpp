@@ -212,7 +212,7 @@ std::optional<std::pair<double, double>> Context::place(v3s16 p)
 
 v3s16 Context::spawn(int body)
 {
-	const std::optional<v3s16> n = terraLanding(m_server, body, std::nullopt);
+	const std::optional<v3s16> n = terraLanding(m_server->world(), body, std::nullopt);
 	if (!n)
 		throw BaseException("probe: no land within 60° of the equator to stand on");
 	return *n;

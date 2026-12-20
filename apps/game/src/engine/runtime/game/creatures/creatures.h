@@ -18,10 +18,11 @@
 #include <string>
 #include <vector>
 
+typedef u16 session_t;
 class EntityKind;
 class EntitySAO;
-class Server;
 class ServerEnvironment;
+namespace engine { struct World; }
 
 namespace creatures {
 
@@ -82,7 +83,7 @@ public:
 	// The species the mods declared, read, each with its egg registered (in the creative inventory's nature). Throws
 	// BaseException naming one that isn't whole, or an egg whose name is taken.
 	// `heard`: what mods are told of them.
-	static std::unique_ptr<Creatures> boot(Server *server, const std::vector<sidecar::Content::Creature> &declared, Heard heard);
+	static std::unique_ptr<Creatures> boot(engine::World &world, const std::vector<sidecar::Content::Creature> &declared, Heard heard);
 
 	// The species an item hatches, if it's an egg.
 	std::optional<std::string> hatches(const std::string &item) const;
@@ -97,8 +98,8 @@ public:
 	static Specimen body(const Specimen &species, uint32_t seed);
 
 private:
-	Creatures(Server *server, std::map<std::string, Species> species, Heard heard) :
-			m_species(std::move(species)), spawner({ /* server */ server, /* species */ m_species }), heard(std::move(heard))
+	Creatures(engine::World &world, std::map<std::string, Species> species, Heard heard) :
+			m_species(std::move(species)), spawner({ /* world */ world, /* species */ m_species }), heard(std::move(heard))
 	{}
 
 	std::map<std::string, Species> m_species; // by name ("fauna:deer")

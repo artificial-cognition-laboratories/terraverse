@@ -90,7 +90,7 @@ void creaturesProbe(Context &c)
 			// an egg placed on the floor hatches a deer standing on it
 			ItemStack egg("fauna:deer_egg", 3, 0, server->idef());
 			const PointedThing floor(O + v3s16(0, -1, 0), O, O + v3s16(0, -1, 0), v3f(0, -0.5f, 0), v3f(0, 1, 0), 0, 1, PointabilityType::POINTABLE);
-			const bool placed = interact::place(server, nullptr, egg, floor);
+			const bool placed = interact::place(server->world(), nullptr, egg, floor);
 			check(placed, "an egg placed on the floor hatches");
 			check(egg.count == 2, format("and is used up (%u left of 3)", egg.count));
 			const auto found = creaturesNear(c, O, 2);

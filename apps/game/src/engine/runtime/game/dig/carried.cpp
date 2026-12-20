@@ -3,7 +3,7 @@
 
 #include "src/engine/runtime/game/dig/carried.h"
 
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/game/interact/interact.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
@@ -13,7 +13,7 @@
 
 namespace dig {
 
-void Carried::put(Server *server, PlayerSAO *who, const ItemStack &soil, int cells)
+void Carried::put(engine::World &world, PlayerSAO *who, const ItemStack &soil, int cells)
 {
 	auto &[stack, kept] = m_kept[who->getPlayer()->getName()][keyOf(soil)];
 	stack = soil;
@@ -26,8 +26,8 @@ void Carried::put(Server *server, PlayerSAO *who, const ItemStack &soil, int cel
 	InventoryList *main = who->getInventory()->getList("main");
 	const ItemStack over = main ? main->addItem(scoops) : scoops;
 	if (!over.empty())
-		interact::scatter(server->getEnv(), floatToInt(who->getBasePosition(), BS), { over });
-	server->SendInventory(who->getPlayer(), false);
+		interact::scatter(*world.env, floatToInt(who->getBasePosition(), BS), { over });
+	world.people.inventory(who->getPlayer(), false);
 }
 
 std::string Carried::keyOf(const ItemStack &soil)

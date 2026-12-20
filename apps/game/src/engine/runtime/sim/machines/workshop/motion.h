@@ -4,6 +4,7 @@
 #pragma once
 
 #include "library/universe/space/orbit/orbit.h"
+#include "library/universe/worlds/gen/terra/planet/planet.h"
 
 #include "library/platform/base/irr_v3d.h"
 #include "src/engine/runtime/state/map/block/mapnode.h"
@@ -116,7 +117,8 @@ physics::Field fieldOf(const orbit::Field &field);
 class Motion
 {
 public:
-	Motion(ServerEnvironment &env, IGameDef *gamedef, const Materials &materials, const orbit::Field &field);
+	Motion(ServerEnvironment &env, IGameDef *gamedef, const Materials &materials, const orbit::Field &field,
+			const std::optional<planet::Atlas> &atlas);
 	~Motion();
 
 	// Every machine in the world found, built, stepped and drawn there.
@@ -229,6 +231,7 @@ private:
 	Tracked *tracked(u16 object);
 
 	ServerEnvironment &m_env;
+	const std::optional<planet::Atlas> &m_atlas; // the planet it moves on, if it's on one (the world's)
 	IGameDef *m_gamedef;
 	std::unique_ptr<physics::World> m_world;
 	const Materials &m_materials;

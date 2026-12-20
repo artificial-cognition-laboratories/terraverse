@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "src/engine/runtime/game/people.h"
 #include "library/platform/base/irr_v3d.h"
 #include <chrono>
 #include <map>
@@ -12,7 +13,7 @@
 #include <vector>
 
 class PlayerSAO;
-class Server;
+namespace engine { struct World; }
 struct ItemStack;
 
 namespace effects_played { class Played; }
@@ -39,7 +40,7 @@ class Spouts
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		const Table &table;
 		effects_played::Played *played; // none: drops fly unseen
 	};

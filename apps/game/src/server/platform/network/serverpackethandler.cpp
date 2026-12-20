@@ -377,7 +377,7 @@ void Server::handleCommand_ClientReady(NetworkPacket* pkt)
 	s64 last_login = -1; // (builtin's on_joinplayer: nothing keeps logins now)
 	// Terraverse: one who joins in seam starts at the spawn, before anything asks the
 	// planet where they are (sprint 119: was tf_planet's)
-	terraOffSeam(this, playersao, "joined");
+	terraOffSeam(m_world, playersao, "joined");
 	terraJoinPlayer(this, playersao); // what they're given (sprint 119: was tf_player's)
 	m_matter_show->join(playersao); // what they've seen react (was tf_matter's)
 	// one who left dead is still dead: they're shown it, and respawn when they choose
@@ -1114,8 +1114,8 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		/* Actually dig node */
 
 		// Terraverse: timber dug gives back offcuts (sprint 123); else dug (sprint 119: was builtin's item.lua)
-		if (is_valid_dig && n.getContent() != CONTENT_IGNORE && !terra().cuts->dig(this, playersao, p_under))
-			interact::dig(this, playersao, p_under);
+		if (is_valid_dig && n.getContent() != CONTENT_IGNORE && !terra().cuts->dig(m_world, playersao, p_under))
+			interact::dig(m_world, playersao, p_under);
 		// Terraverse: liquids and heaps beside it run into the hole, and the loose ground
 		// round it keeps its shape (sprint 85; sprint 119: were tf_matter's and tf_world's)
 		if (is_valid_dig && m_world.env->getMap().getNode(p_under).getContent() != n.getContent()) {
@@ -1157,7 +1157,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 
 			pointed_object->rightClick(playersao);
 		} else if (selected_item.has_value() &&
-				interact::place(this, playersao, *selected_item, pointed)) {
+				interact::place(m_world, playersao, *selected_item, pointed)) {
 			// Terraverse (sprint 119: was builtin's item.lua): what's left in hand
 			if (playersao->setWieldedItem(*selected_item))
 				SendInventory(player, true);
@@ -1733,7 +1733,10 @@ void Server::handleCommand_Spot(NetworkPacket *pkt)
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
 	if (!sao || !checkPriv(player->getName(), "core:interact") || verb > (u8)field::Field::Verb::Sow)
 		return;
-	terra().field->ask(this, *sao, p, spot, (field::Field::Verb)verb);
+	const bool creative = checkPriv(player->getName(), "core:creative");
+	if (const std::optional<std::string> refused = terra().field->ask(m_world, *sao, p, spot, (field::Field::Verb)verb,
+			creative ? field::Field::Mode::Creative : field::Field::Mode::Survival))
+		notifyPlayer(player->getName().c_str(), utf8_to_wide(*refused));
 }
 
 // Terraverse: a plant's fruit picked (sprint 178)
@@ -1747,7 +1750,8 @@ void Server::handleCommand_Pick(NetworkPacket *pkt)
 	if (!sao || !checkPriv(player->getName(), "core:interact"))
 		return;
 	try {
-		pick::pick(this, *sao, foot, fruit);
+		pick::pick(m_world, *sao, foot, fruit);
+		SendInventory(sao->getPlayer(), false);
 	} catch (const std::invalid_argument &e) {
 		SendChatMessage(pkt->getPeerId(), ChatMessage(utf8_to_wide(e.what())));
 	}

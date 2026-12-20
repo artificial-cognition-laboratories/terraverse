@@ -27,7 +27,9 @@ class Server;
 class ServerActiveObject;
 class ServerEnvironment;
 class Settings;
+namespace engine { struct World; }
 struct ActiveObjectMessage;
+namespace engine { struct World; }
 struct GameParams;
 struct StaticObject;
 
@@ -100,7 +102,7 @@ enum ClearObjectsMode {
 class ServerEnvironment final : public Environment
 {
 public:
-	ServerEnvironment(std::unique_ptr<ServerMap> map, Server *server, MetricsBackend *mb);
+	ServerEnvironment(std::unique_ptr<ServerMap> map, Server *server, engine::World &world, MetricsBackend *mb);
 	~ServerEnvironment();
 
 	void init();
@@ -113,6 +115,9 @@ public:
 
 	Server *getServer()
 	{ return m_server; }
+
+	// The world this is the environment of: what the mechanics on it are handed (engine/engine.h)
+	engine::World &world() { return m_world; }
 
 	float getSendRecommendedInterval()
 	{ return m_recommended_send_interval; }
@@ -354,6 +359,7 @@ private:
 	std::unique_ptr<ServerMap> m_map;
 	// Server definition
 	Server *m_server = nullptr;
+	engine::World &m_world;
 	// Active Object Manager
 	server::ActiveObjectMgr m_ao_manager;
 	GUIDGenerator m_guid_generator;

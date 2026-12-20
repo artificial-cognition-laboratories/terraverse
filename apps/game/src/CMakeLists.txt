@@ -640,6 +640,7 @@ set(common_SRCS
 	${GAME_DIR}/src/engine/engine.cpp
 	${GAME_DIR}/src/server/server.cpp
 	${GAME_DIR}/src/server/runtime/matter/show.cpp
+	${GAME_DIR}/src/server/runtime/game/people.cpp
 	${GAME_DIR}/src/server/build/run.cpp
 	${GAME_DIR}/src/server/build/worlds/world_lock.cpp
 	engine/runtime/state/world/environment/serverenvironment.cpp

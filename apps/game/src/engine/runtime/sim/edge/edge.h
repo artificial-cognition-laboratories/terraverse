@@ -6,7 +6,8 @@
 #include "library/platform/base/irrlichttypes.h"
 #include <memory>
 
-class Server;
+namespace engine { struct World; }
+class ServerEnvironment;
 struct MapgenParams;
 
 namespace edge {
@@ -22,12 +23,12 @@ class Edge
 public:
 	struct Opts
 	{
-		Server &server;
+		ServerEnvironment &env;
 		s32 bottom; // the bedrock's y (nodes)
 	};
 	explicit Edge(Opts o);
 	// A disc's or a cube's (its generator's params); none for a planet, which has no void.
-	static std::unique_ptr<Edge> forWorld(Server &server, const MapgenParams &params);
+	static std::unique_ptr<Edge> forWorld(engine::World &world, const MapgenParams &params);
 
 	// Everyone fallen out, dealt with.
 	void step();

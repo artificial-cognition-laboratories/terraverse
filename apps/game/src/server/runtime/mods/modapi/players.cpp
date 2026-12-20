@@ -118,7 +118,7 @@ sidecar::Entries Players::calls()
 		// held while the land there's made (engine/runtime/sim/rules/planet.cpp)
 		{ Call::PlayerPlace, [this](const Args &a) {
 			RemotePlayer *p = find(a.string(0));
-			return answers::string(p ? terraPlace(&m_server, p, floatToInt(a.vec(1), 1)) : a.string(0) + " isn't here");
+			return answers::string(p ? terraPlace(m_server.world(), p, floatToInt(a.vec(1), 1)) : a.string(0) + " isn't here");
 		} },
 	};
 }

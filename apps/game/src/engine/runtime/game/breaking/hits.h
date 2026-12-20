@@ -5,12 +5,12 @@
 
 #include "src/engine/runtime/game/breaking/hit.h"
 
-class Server;
+namespace engine { struct World; }
 
 namespace breaking {
 
 /*
-	Hits told (sprint 155): what a strike took out of the map, sent to the players near enough to see its
+	Hits told (sprint 155): what a strike took out of the map, told (World::people.struck) to the players near enough to see its
 	chips fly (TOCLIENT_HIT). Whatever took it (an axe's bite, later a bullet, a blast) has already changed
 	the map; this only tells.
 */
@@ -19,7 +19,7 @@ class Hits
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 	};
 	explicit Hits(Opts o) : o(o) {}
 

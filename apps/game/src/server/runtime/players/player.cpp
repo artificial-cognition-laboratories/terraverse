@@ -109,11 +109,11 @@ void sendMap(Server *server, RemotePlayer *player, const ServerTerra::MapState &
 	v["code"] = facts.code;
 	if (server->atlas()) {
 		v["body"] = server->bodyWorlds().at(state.body).id;
-		v["name"] = terraBodyName(server, state.body);
+		v["name"] = terraBodyName(server->world(), state.body);
 		for (size_t b = 0; b < server->bodyWorlds().size(); b++) {
 			Json::Value listed;
 			listed["id"] = server->bodyWorlds()[b].id;
-			listed["name"] = terraBodyName(server, (int)b);
+			listed["name"] = terraBodyName(server->world(), (int)b);
 			v["bodies"].append(listed);
 		}
 	}
@@ -166,7 +166,7 @@ void mapAt(Server *server, RemotePlayer *player, PlayerSAO *sao, ServerTerra::Ma
 			state.cell = std::nullopt;
 			Json::Value v;
 			v["id"] = server->bodyWorlds().at(*body).id;
-			v["name"] = terraBodyName(server, *body);
+			v["name"] = terraBodyName(server->world(), *body);
 			v["home"] = *body == planet::Atlas::HOME;
 			server->setUi(player, "body", json(v));
 			if (state.ready)
@@ -245,9 +245,9 @@ void terraJoinPlayer(Server *server, PlayerSAO *sao)
 	server->hudSetHotbarItemcount(player, 9);
 	mode::apply(server, *sao); // their bars, being hurt and the catalogue, by their mode
 	server->commands().tell(player); // what they may run, for the palette
-	server->terra().cuts->tell(server, player); // what their tools cut, and their chosen cut
-	server->terra().digs->tell(server, player); // what a shovel does, and their chosen operation
-	server->terra().fell->chops.tell(server, player); // what fells a tree
+	server->terra().cuts->tell(server->world(), player); // what their tools cut, and their chosen cut
+	server->terra().digs->tell(server->world(), player); // what a shovel does, and their chosen operation
+	server->terra().fell->chops.tell(server->world(), player); // what fells a tree
 	if (server->terra().arms)
 		server->terra().arms->guns.tell(player); // every gun, grenade and detonator
 	if (server->terra().effects)
@@ -360,27 +360,27 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 		return true;
 	}
 	if (name == "cut.choose") {
-		server->terra().cuts->choose(server, player, payload);
+		server->terra().cuts->choose(server->world(), player, payload);
 		return true;
 	}
 	if (name == "cut.take") {
-		server->terra().cuts->take(server, sao, payload);
+		server->terra().cuts->take(server->world(), sao, payload);
 		return true;
 	}
 	if (name == "cut.lift") {
-		server->terra().cuts->lift(server, sao, payload);
+		server->terra().cuts->lift(server->world(), sao, payload);
 		return true;
 	}
 	if (name == "fell.chop") {
-		server->terra().fell->chop(server, sao, payload);
+		server->terra().fell->chop(server->world(), sao, payload);
 		return true;
 	}
 	if (name == "dig.choose") {
-		server->terra().digs->choose(server, player, payload);
+		server->terra().digs->choose(server->world(), player, payload);
 		return true;
 	}
 	if (name == "dig.take") {
-		server->terra().digs->take(server, sao, payload);
+		server->terra().digs->take(server->world(), sao, payload);
 		return true;
 	}
 	if (server->terra().arms && server->terra().arms->requests.answer(*sao, name, payload)) // guns, grenades (sprint 154)
@@ -388,7 +388,7 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 	if (server->terra().magic && server->terra().magic->answer(*sao, name, payload)) // spells (sprint 184)
 		return true;
 	if (name == "cut.place") {
-		server->terra().cuts->place(server, sao, payload);
+		server->terra().cuts->place(server->world(), sao, payload);
 		return true;
 	}
 	if (name == "map.teleport") {
@@ -406,13 +406,13 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 		}
 		int body = planet::Atlas::HOME;
 		if (payload["body"].isString()) {
-			body = terraBody(server, payload["body"].asString());
+			body = terraBody(server->world(), payload["body"].asString());
 			if (body < 0) {
 				warningstream << "player: " << who << " sent a map teleport to no body of this world" << std::endl;
 				return true;
 			}
 		}
-		const std::optional<v3s16> node = terraGround(server, body, lat.asDouble(), lon.asDouble());
+		const std::optional<v3s16> node = terraGround(server->world(), body, lat.asDouble(), lon.asDouble());
 		if (!node) {
 			warningstream << "player: no ground at " << lat.asDouble() << ", " << lon.asDouble() << std::endl;
 			return true;

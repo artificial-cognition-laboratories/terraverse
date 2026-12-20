@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "src/engine/runtime/game/people.h"
 #include "library/platform/base/irr_v3d.h"
 #include <chrono>
 #include <map>
@@ -12,7 +13,7 @@
 
 class PlayerSAO;
 class RemotePlayer;
-class Server;
+namespace engine { struct World; }
 struct ItemStack;
 
 namespace arms {
@@ -33,7 +34,7 @@ class Guns
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		const Table &table;
 		Shots &shots;
 		Effects &effects;

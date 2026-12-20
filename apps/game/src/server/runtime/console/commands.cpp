@@ -1,5 +1,6 @@
 // Terraverse: the engine's own chat commands (sprint 119). See commands.h.
 #include "src/server/runtime/console/commands.h"
+#include "src/server/runtime/planet/travel.h"
 
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
@@ -49,7 +50,7 @@ double number(const std::string &word, const char *what)
 std::string travelCommand(Server *server, RemotePlayer *player, const std::string &args)
 {
 	standing(player);
-	const std::vector<std::string> bodies = terraBodyIds(server);
+	const std::vector<std::string> bodies = terraBodyIds(server->world());
 	if (bodies.size() < 2)
 		throw std::invalid_argument("this world has no other bodies");
 	const std::vector<std::string> w = words(args);
@@ -66,7 +67,7 @@ std::string travelCommand(Server *server, RemotePlayer *player, const std::strin
 			throw std::invalid_argument("a latitude is from −90 to 90 degrees");
 		near = std::pair{ lat, lon };
 	}
-	const std::string why = terraTravel(server, player, w[0], near);
+	const std::string why = travel::to(*server, player, w[0], near);
 	if (!why.empty())
 		throw std::invalid_argument(why);
 	return "travelling to " + w[0];
@@ -97,10 +98,10 @@ std::string plantCommand(Server *server, RemotePlayer *player, const std::string
 		throw std::invalid_argument("plant one of the world's species: /plant flora:<name>");
 	const float yaw = player->getPlayerSAO()->getRotation().Y * M_PI / 180;
 	const v3s16 ahead(std::floor(at.X - 3 * std::sin(yaw) + 0.5f), std::floor(at.Y + 0.5f), std::floor(at.Z + 3 * std::cos(yaw) + 0.5f));
-	const std::optional<v3s16> foot = plant::groundUnder(server, ahead + v3s16(0, 6, 0), 18);
+	const std::optional<v3s16> foot = plant::groundUnder(server->world(), ahead + v3s16(0, 6, 0), 18);
 	if (!foot)
 		throw std::invalid_argument("there's no ground a few steps ahead to plant on");
-	return plant::grow(server, *foot, w[0]);
+	return plant::grow(server->world(), *foot, w[0]);
 }
 
 } // namespace

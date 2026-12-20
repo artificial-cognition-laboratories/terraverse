@@ -5,7 +5,10 @@
 #include "src/engine/runtime/game/fell/felled.h"
 
 #include "src/engine/runtime/game/fell/rods.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/runtime/sim/pile/piles.h"
+#include "src/engine/platform/base/gamedef.h"
 #include "src/engine/runtime/sim/machines/piece/machine.h"
 #include "src/engine/runtime/sim/machines/workshop/entities.h"
 #include "src/engine/runtime/sim/machines/workshop/motion.h"
@@ -32,9 +35,9 @@ v3f framed(double x, double y, double z, v3s16 origin)
 }
 } // namespace
 
-void Felled::fall(Server *server, const Snap &snap)
+void Felled::fall(engine::World &world, const Snap &snap)
 {
-	ServerEnvironment &env = server->getEnv();
+	ServerEnvironment &env = *world.env;
 	Map &map = env.getMap();
 	const Trees::Tree &tree = snap.tree;
 	// what of it is over the break: each node's part of it, and the stump's part of those it breaks through
@@ -88,13 +91,13 @@ void Felled::fall(Server *server, const Snap &snap)
 	std::map<v3s16, piece::Object> parts;
 	for (const Lifted &l : lifted) {
 		const v3s16 rel = l.at - origin, part(rel.X / piece::SIDE, rel.Y / piece::SIDE, rel.Z / piece::SIDE);
-		auto it = parts.try_emplace(part, server).first;
+		auto it = parts.try_emplace(part, env.getGameDef()).first;
 		const v3s16 local = rel - part * piece::SIDE;
 		it->second.design().map().setNode(local, l.node);
 		if (!l.over.isWhole())
 			it->second.design().map().setShape(local, l.over);
 	}
-	piece::Machine machine(server);
+	piece::Machine machine(env.getGameDef());
 	for (auto &[part, object] : parts) {
 		object.build();
 		machine.add({ std::move(object), piece::Pose{ v3s32(part.X, part.Y, part.Z) * (piece::SIDE * S), 0 } });
@@ -104,7 +107,7 @@ void Felled::fall(Server *server, const Snap &snap)
 	std::map<v3s16, const Lifted *> lifting;
 	for (const Lifted &l : lifted)
 		lifting[l.at] = &l;
-	const NodeDefManager *ndef = server->ndef();
+	const NodeDefManager *ndef = world.nodes.get();
 	const auto solid = [&](v3f p) {
 		const v3f world = p + v3f::from(origin);
 		const v3s16 at = floatToInt(world * BS, BS);
@@ -137,7 +140,7 @@ void Felled::fall(Server *server, const Snap &snap)
 	Falling falling{ 0, snap.way_x, snap.way_z, hinge, framed(butt_x / butt_cells, top, butt_z / butt_cells, origin) };
 	// made first: if it can't be, the tree stands as it is
 	try {
-		falling.object = workshop::Entities(env, server).spawn(intToFloat(origin, BS), v3f(0), machine).getId();
+		falling.object = workshop::Entities(env, env.getGameDef()).spawn(intToFloat(origin, BS), v3f(0), machine).getId();
 	} catch (const err::Error &e) {
 		warningstream << "fell: the tree at " << tree.foot << " snapped, but couldn't be made to fall: " << e.render() << std::endl;
 		return;
@@ -166,13 +169,13 @@ void Felled::fall(Server *server, const Snap &snap)
 	m_falling.push_back(std::move(falling));
 }
 
-void Felled::step(Server *server, float dtime)
+void Felled::step(engine::World &world, float dtime)
 {
-	workshop::Workshop *workshop = server->getWorkshop();
+	workshop::Workshop *workshop = world.machines.get();
 	if (!workshop || m_falling.empty())
 		return;
 	workshop::Motion &motion = workshop->motion();
-	ServerEnvironment &env = server->getEnv();
+	ServerEnvironment &env = *world.env;
 	for (auto it = m_falling.begin(); it != m_falling.end();) {
 		Falling &f = *it;
 		auto *obj = dynamic_cast<EntitySAO *>(env.getActiveObject(f.object));

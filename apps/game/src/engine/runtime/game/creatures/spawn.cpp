@@ -2,7 +2,7 @@
 #include "src/engine/runtime/game/creatures/spawn.h"
 #include "src/engine/runtime/game/creatures/creatures.h"
 
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/world/objects/entity_sao.h"
@@ -42,9 +42,9 @@ void Spawner::step(float dt)
 	if (m_for > 0 || m_opts.species.empty() || !m_on)
 		return;
 	m_for = EVERY;
-	Server *server = m_opts.server;
-	ServerEnvironment &env = server->getEnv();
-	const NodeDefManager *ndef = server->ndef();
+	engine::World &world = m_opts.world;
+	ServerEnvironment &env = *world.env;
+	const NodeDefManager *ndef = world.nodes.get();
 	for (RemotePlayer *player : env.getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao || sao->isGone())
@@ -70,8 +70,8 @@ void Spawner::step(float dt)
 		std::string biome;
 		int surface = 0;
 		try {
-			biome = terraClimate(server->world(), intToFloat(stand, 1)).biome; // (in nodes)
-			surface = terraSurface(server->world(), v3s16(stand.X, 0, stand.Z)).ground;
+			biome = terraClimate(world, intToFloat(stand, 1)).biome; // (in nodes)
+			surface = terraSurface(world, v3s16(stand.X, 0, stand.Z)).ground;
 		} catch (const BaseException &) {
 			continue; // (a seam: no place on a planet, so nothing lives there)
 		}

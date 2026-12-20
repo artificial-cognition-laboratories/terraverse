@@ -57,6 +57,7 @@ public:
 		// Whether a player builds in creative (pulls as hard as they like)
 		std::function<bool(const std::string &player)> creative;
 		std::map<std::string, Design> designs; // the mods' machines and parts, by item
+		const std::optional<planet::Atlas> &atlas; // the world's planet, if it has one
 	};
 	explicit Workshop(const Opts &opts);
 

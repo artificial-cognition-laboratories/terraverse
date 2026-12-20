@@ -3,7 +3,10 @@
 
 #include "src/engine/runtime/game/dig/digs.h"
 
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/runtime/sim/pile/piles.h"
+#include "src/engine/platform/base/gamedef.h"
 #include "src/engine/build/define/defs.h"
 #include "src/engine/build/define/forms/forms.h"
 #include "src/engine/runtime/game/dig/turf.h"
@@ -35,10 +38,10 @@ constexpr const char *SHAPES[] = { "bore", "flatten", "cell", "box", "round" };
 std::optional<earthwork::Kind> kindOf(const std::string &v);
 } // namespace
 
-std::unique_ptr<Digs> Digs::boot(Server *server, const Json::Value &table, const forms::Forms &tool_forms)
+std::unique_ptr<Digs> Digs::boot(engine::World &world, const Json::Value &table, const forms::Forms &tool_forms)
 {
 	auto d = std::unique_ptr<Digs>(new Digs(tool_forms));
-	IWritableItemDefManager *idef = server->getWritableItemDefManager();
+	IWritableItemDefManager *idef = world.items.get();
 	const Json::Value &tools = need(table, "tools", "digs.json");
 	for (const std::string &name : tools.getMemberNames()) {
 		const Json::Value &t = tools[name];
@@ -83,13 +86,13 @@ std::unique_ptr<Digs> Digs::boot(Server *server, const Json::Value &table, const
 	return d;
 }
 
-void Digs::tell(Server *server, RemotePlayer *player) const
+void Digs::tell(engine::World &world, RemotePlayer *player) const
 {
 	Json::Value v;
 	v["tools"] = Json::Value(Json::objectValue); // (there, if empty: a world with no digging tools)
 	// (by item, every tool of each form: what the client knows a held thing by)
 	for (const auto &[form, tool] : m_tools)
-		for (const std::string &name : m_tool_forms.items(*server->idef(), form)) {
+		for (const std::string &name : m_tool_forms.items(*world.items.get(), form)) {
 			for (const std::string &g : tool.moves)
 				v["tools"][name]["moves"].append(g);
 			v["tools"][name]["cell"] = tool.cell;
@@ -121,15 +124,15 @@ void Digs::tell(Server *server, RemotePlayer *player) const
 	}
 	Json::StreamWriterBuilder writer;
 	writer["indentation"] = "";
-	server->setUi(player, "dig", Json::writeString(writer, v));
+	world.people.ui(player, "dig", Json::writeString(writer, v));
 }
 
-void Digs::choose(Server *server, RemotePlayer *player, const Json::Value &payload)
+void Digs::choose(engine::World &world, RemotePlayer *player, const Json::Value &payload)
 {
 	const std::string who = player->getName();
 	if (payload.isNull()) {
 		m_chosen.erase(who);
-		return tell(server, player);
+		return tell(world, player);
 	}
 	if (!payload.isObject() || !payload["operation"].isString() || !payload["size"].isString()) {
 		warningstream << "dig: " << who << " chose an operation that isn't { operation, size }" << std::endl;
@@ -139,18 +142,18 @@ void Digs::choose(Server *server, RemotePlayer *player, const Json::Value &paylo
 		for (size_t z = 0; o < m_operations.size() && z < m_operations[o].sizes.size(); z++)
 			if (m_operations[o].id == payload["operation"].asString() && m_operations[o].sizes[z].id == payload["size"].asString()) {
 				m_chosen[who] = { o, z };
-				return tell(server, player);
+				return tell(world, player);
 			}
 	warningstream << "dig: " << who << " chose " << payload["operation"].asString() << " " << payload["size"].asString()
 			<< ", which isn't an operation" << std::endl;
 }
 
-void Digs::take(Server *server, PlayerSAO *who, const Json::Value &payload)
+void Digs::take(engine::World &world, PlayerSAO *who, const Json::Value &payload)
 {
 	const std::string name = who->getPlayer()->getName();
 	const auto [op, size] = chosen(name);
 	if (op.kind == earthwork::Kind::Bore || op.kind == earthwork::Kind::Flatten) // a brush: a cell at a time
-		return bore(server, who, payload["cell"], size.size);
+		return bore(world, who, payload["cell"], size.size);
 	const auto vec = [](const Json::Value &v) -> std::optional<v3s32> {
 		if (!v.isArray() || v.size() != 3 || !v[0].isInt() || !v[1].isInt() || !v[2].isInt())
 			return std::nullopt;
@@ -171,13 +174,13 @@ void Digs::take(Server *server, PlayerSAO *who, const Json::Value &payload)
 		warningstream << "dig: " << name << " dug out of reach, at " << *lo << std::endl;
 		return;
 	}
-	const Tool *tool = held(server, who);
+	const Tool *tool = held(world, who);
 	if (!tool)
-		return refuse(server, who, "Hold a shovel to dig.");
+		return refuse(world, who, "Hold a shovel to dig.");
 	// a swing's worth of it, the highest first
 	Shapes shapes;
-	excavate(server, who, earthwork::bite(target, tool->bite, [&](s32 x, s32 z) {
-		return surface(server, shapes, x, z, target.max.Y);
+	excavate(world, who, earthwork::bite(target, tool->bite, [&](s32 x, s32 z) {
+		return surface(world, shapes, x, z, target.max.Y);
 	}));
 }
 
@@ -188,9 +191,9 @@ std::pair<const Digs::Operation &, const Digs::Size &> Digs::chosen(const std::s
 	return { m_operations[o], m_operations[o].sizes[z] };
 }
 
-void Digs::excavate(Server *server, PlayerSAO *who, const std::vector<earthwork::Column> &columns)
+void Digs::excavate(engine::World &world, PlayerSAO *who, const std::vector<earthwork::Column> &columns)
 {
-	Map &map = server->getEnv().getMap();
+	Map &map = world.env->getMap();
 	const auto blockOf = [](s32 c) { return (s16)(c >> 4); }; // sixteenths to their block (floor)
 	// each block it reaches, smoothed ground made cut as it looks first, so it's dug as it's seen
 	std::map<v3s16, shape::Shape> cut;
@@ -198,7 +201,7 @@ void Digs::excavate(Server *server, PlayerSAO *who, const std::vector<earthwork:
 		for (s32 y = c.bed; y < c.top; y += shape::STEPS - ((y & 15)))
 			cut.emplace(v3s16(blockOf(c.x), blockOf(y), blockOf(c.z)), shape::Shape());
 	for (auto it = cut.begin(); it != cut.end();) {
-		if (!moves(server, it->first)) {
+		if (!moves(world, it->first)) {
 			it = cut.erase(it);
 			continue;
 		}
@@ -211,7 +214,7 @@ void Digs::excavate(Server *server, PlayerSAO *who, const std::vector<earthwork:
 	for (const earthwork::Column &c : columns)
 		for (s32 y = c.bed; y < c.top; y++) {
 			const v3s16 p(blockOf(c.x), blockOf(y), blockOf(c.z));
-			if (!cut.count(p) && moves(server, p))
+			if (!cut.count(p) && moves(world, p))
 				cut[p] = shapeAt(map, p);
 			const auto in = cut.find(p);
 			if (in != cut.end())
@@ -223,29 +226,30 @@ void Digs::excavate(Server *server, PlayerSAO *who, const std::vector<earthwork:
 		const int cells = (int)(before.count() - s.count());
 		if (cells == 0)
 			continue;
-		const ItemStack soil = scoopOf(server, p);
+		const ItemStack soil = scoopOf(world, p);
 		const MapNode was = map.getNode(p);
 		if (s.empty())
 			map.removeNodeWithEvent(p);
 		else {
 			// dug into, turf's the soil under it (its kind changed, its shape's set again)
 			const MapNode under = map.getNode(p - v3s16(0, 1, 0));
-			if (const std::optional<MapNode> bare = turf::bared({ was, server->ndef()->get(was).groups },
-						{ under, server->ndef()->get(under).groups }))
+			if (const std::optional<MapNode> bare = turf::bared({ was, world.nodes.get()->get(was).groups },
+						{ under, world.nodes.get()->get(under).groups }))
 				map.addNodeWithEvent(p, *bare, false);
 			map.keepShape(p, s);
 		}
-		server->groundChanged(p, was); // what's round it holds its shape, and settles as it can
-		m_carried.put(server, who, soil, cells);
+		if (world.piles)
+			world.piles->changed(p, was); // what's round it holds its shape, and settles as it can
+		m_carried.put(world, who, soil, cells);
 	}
 }
 
-void Digs::bore(Server *server, PlayerSAO *who, const Json::Value &at, const earthwork::Size &size)
+void Digs::bore(engine::World &world, PlayerSAO *who, const Json::Value &at, const earthwork::Size &size)
 {
 	const std::string name = who->getPlayer()->getName();
-	const Tool *tool = held(server, who);
+	const Tool *tool = held(world, who);
 	if (!tool)
-		return refuse(server, who, "Hold a shovel to dig.");
+		return refuse(world, who, "Hold a shovel to dig.");
 	const s32 cell = tool->cell;
 	if (!at.isArray() || at.size() != 3 || !at[0].isInt() || !at[1].isInt() || !at[2].isInt() ||
 			at[0].asInt() % cell || at[1].asInt() % cell || at[2].asInt() % cell) {
@@ -255,7 +259,7 @@ void Digs::bore(Server *server, PlayerSAO *who, const Json::Value &at, const ear
 	const v3s32 c(at[0].asInt(), at[1].asInt(), at[2].asInt());
 	const v3s16 p(c.X >> 4, c.Y >> 4, c.Z >> 4);
 	// their client cut it already (predicted): a cell refused is put back as it is here
-	const auto refused = [&]() { retell(server->getEnv().getMap(), p); };
+	const auto refused = [&]() { retell(world.env->getMap(), p); };
 	// within the bore's reach of their eyes, a cell's slack
 	const v3f eye = who->getEyePosition() / BS * shape::STEPS + v3f(8, 8, 8);
 	if ((v3f(c.X, c.Y, c.Z) + v3f(cell, cell, cell) / 2.0f - eye).getLength() > size.along + size.across / 2.0f + cell) {
@@ -270,29 +274,29 @@ void Digs::bore(Server *server, PlayerSAO *who, const Json::Value &at, const ear
 	if (pace.owed < 1)
 		return refused();
 	pace.owed -= 1;
-	if (!moves(server, p))
+	if (!moves(world, p))
 		return refused();
 	std::vector<earthwork::Column> columns;
 	for (s32 z = c.Z; z < c.Z + cell; z++)
 		for (s32 x = c.X; x < c.X + cell; x++)
 			columns.push_back({ x, z, c.Y, c.Y + cell });
-	excavate(server, who, columns);
+	excavate(world, who, columns);
 }
 
-s32 Digs::surface(Server *server, Shapes &shapes, s32 x, s32 z, s32 near)
+s32 Digs::surface(engine::World &world, Shapes &shapes, s32 x, s32 z, s32 near)
 {
-	return earthwork::surface(x, z, near, [&](v3s32 c) { return solid(server, shapes, c); }).value_or(near);
+	return earthwork::surface(x, z, near, [&](v3s32 c) { return solid(world, shapes, c); }).value_or(near);
 }
 
-bool Digs::solid(Server *server, Shapes &shapes, v3s32 c)
+bool Digs::solid(engine::World &world, Shapes &shapes, v3s32 c)
 {
-	Map &map = server->getEnv().getMap();
+	Map &map = world.env->getMap();
 	const v3s16 p(c.X >> 4, c.Y >> 4, c.Z >> 4);
 	auto known = shapes.find(p);
 	if (known == shapes.end()) {
 		bool valid;
 		const MapNode n = map.getNode(p, &valid);
-		known = shapes.emplace(p, !valid || server->ndef()->get(n).buildable_to ? std::nullopt :
+		known = shapes.emplace(p, !valid || world.nodes.get()->get(n).buildable_to ? std::nullopt :
 				std::optional<std::optional<shape::Shape>>(map.solidShape(p))).first;
 	}
 	if (!known->second)
@@ -301,17 +305,17 @@ bool Digs::solid(Server *server, Shapes &shapes, v3s32 c)
 	return !s || s->has(v3s16(c.X & 15, c.Y & 15, c.Z & 15));
 }
 
-const Digs::Tool *Digs::held(Server *server, PlayerSAO *who) const
+const Digs::Tool *Digs::held(engine::World &world, PlayerSAO *who) const
 {
 	ItemStack selected, hand;
-	const std::optional<std::string> form = m_tool_forms.of(server->idef()->get(who->getWieldedItem(&selected, &hand).name));
+	const std::optional<std::string> form = m_tool_forms.of(world.items.get()->get(who->getWieldedItem(&selected, &hand).name));
 	auto it = form ? m_tools.find(*form) : m_tools.end();
 	return it == m_tools.end() ? nullptr : &it->second;
 }
 
-bool Digs::moves(Server *server, v3s16 p) const
+bool Digs::moves(engine::World &world, v3s16 p) const
 {
-	const ContentFeatures &f = server->ndef()->get(server->getEnv().getMap().getNode(p));
+	const ContentFeatures &f = world.nodes.get()->get(world.env->getMap().getNode(p));
 	for (const auto &[name, tool] : m_tools)
 		for (const std::string &g : tool.moves)
 			if (f.groups.count(g))
@@ -319,23 +323,23 @@ bool Digs::moves(Server *server, v3s16 p) const
 	return false;
 }
 
-ItemStack Digs::scoopOf(Server *server, v3s16 p) const
+ItemStack Digs::scoopOf(engine::World &world, v3s16 p) const
 {
-	const MapNode n = server->getEnv().getMap().getNode(p);
-	const ContentFeatures &f = server->ndef()->get(n);
+	const MapNode n = world.env->getMap().getNode(p);
+	const ContentFeatures &f = world.nodes.get()->get(n);
 	ItemStack s;
 	s.name = m_scoop;
 	s.count = 1;
 	s.metadata.setString("soil", f.name);
 	s.metadata.setString("param2", std::to_string(n.param2));
-	const std::string &called = server->idef()->get(f.name).description;
+	const std::string &called = world.items.get()->get(f.name).description;
 	s.metadata.setString("description", "Scoop of " + lowercase(called.empty() ? f.name : called));
 	return s;
 }
 
-void Digs::refuse(Server *server, PlayerSAO *who, const std::string &why)
+void Digs::refuse(engine::World &world, PlayerSAO *who, const std::string &why)
 {
-	server->notifyPlayer(who->getPlayer()->getName().c_str(), utf8_to_wide(why));
+	world.people.notify(who->getPlayer()->getName(), why);
 }
 
 void Digs::retell(Map &map, v3s16 p)

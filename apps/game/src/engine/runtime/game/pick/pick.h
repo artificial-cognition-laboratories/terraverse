@@ -7,7 +7,7 @@
 
 class PlayerSAO;
 struct ItemStack;
-class Server;
+namespace engine { struct World; }
 
 /*
 	A plant's fruit picked (sprint 178): one of its bunches (flora::Graph::fruits) off a bush or a tree's crown, into the
@@ -19,9 +19,9 @@ namespace pick {
 
 // `who` picks fruit `fruit` of the plant standing at `foot`, into their hands. Throws std::invalid_argument saying why
 // not: no plant there, no such fruit, already picked, out of reach.
-void pick(Server *server, PlayerSAO &who, v3s16 foot, u16 fruit);
+void pick(engine::World &world, PlayerSAO &who, v3s16 foot, u16 fruit);
 
 // The fruit taken off the plant by an eye at `eye` (BS), kept as picked, and what it gives; refused as pick() is.
-ItemStack taken(Server *server, v3s16 foot, u16 fruit, v3f eye);
+ItemStack taken(engine::World &world, v3s16 foot, u16 fruit, v3f eye);
 
 } // namespace pick

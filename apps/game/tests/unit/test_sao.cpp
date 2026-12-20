@@ -53,7 +53,7 @@ void TestSAO::runTests(IGameDef *gamedef)
 	MetricsBackend mb;
 	EmergeManager emerge(&server, &mb);
 	auto map = std::make_unique<ServerMap>(server.getWorldPath(), gamedef, &emerge, &mb);
-	ServerEnvironment env(std::move(map), &server, &mb);
+	ServerEnvironment env(std::move(map), &server, server.world(), &mb);
 	env.loadMeta();
 
 	m_step_interval = std::max(

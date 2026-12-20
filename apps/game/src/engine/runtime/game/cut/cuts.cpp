@@ -3,7 +3,10 @@
 
 #include "src/engine/runtime/game/cut/cuts.h"
 
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/runtime/sim/pile/piles.h"
+#include "src/engine/platform/base/gamedef.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/build/define/defs.h"
 #include "src/engine/build/define/forms/forms.h"
@@ -33,10 +36,10 @@ std::string face(const std::string &colour, int length, int thick);
 std::string json(const Json::Value &v);
 } // namespace
 
-std::unique_ptr<Cuts> Cuts::boot(Server *server, const Json::Value &table, const forms::Forms &tool_forms)
+std::unique_ptr<Cuts> Cuts::boot(engine::World &world, const Json::Value &table, const forms::Forms &tool_forms, const AddBlock &addBlock)
 {
 	auto c = std::unique_ptr<Cuts>(new Cuts(tool_forms));
-	IWritableItemDefManager *idef = server->getWritableItemDefManager();
+	IWritableItemDefManager *idef = world.items.get();
 
 	const Json::Value &tools = need(table, "tools", "cuts.json");
 	for (const std::string &name : tools.getMemberNames()) {
@@ -67,7 +70,7 @@ std::unique_ptr<Cuts> Cuts::boot(Server *server, const Json::Value &table, const
 		def["paramtype2"] = "facedir";
 		def["tiles"] = need(w, "tiles", block);
 		def["_rotates"] = true;
-		addBlock(server, wood.timber, def);
+		addBlock(wood.timber, def);
 	}
 	// what's placed is cut as what it was cut from
 	for (const auto &[block, wood] : std::map<std::string, Wood>(c->m_woods))
@@ -115,7 +118,7 @@ std::unique_ptr<Cuts> Cuts::boot(Server *server, const Json::Value &table, const
 	return c;
 }
 
-void Cuts::tell(Server *server, RemotePlayer *player) const
+void Cuts::tell(engine::World &world, RemotePlayer *player) const
 {
 	Json::Value v;
 	// always there, if empty: a world with no cutting tools (Holdout) still sends the shape the page reads
@@ -123,7 +126,7 @@ void Cuts::tell(Server *server, RemotePlayer *player) const
 	v["members"] = Json::Value(Json::objectValue);
 	// (by item, every tool of each form: what the client knows a held thing by)
 	for (const auto &[form, groups] : m_tools)
-		for (const std::string &item : m_tool_forms.items(*server->idef(), form))
+		for (const std::string &item : m_tool_forms.items(*world.items.get(), form))
 			for (const std::string &g : groups)
 				v["tools"][item].append(g);
 	v["forms"] = Json::Value(Json::arrayValue);
@@ -159,15 +162,15 @@ void Cuts::tell(Server *server, RemotePlayer *player) const
 		v["chosen"]["form"] = f.id;
 		v["chosen"]["size"] = f.sizes[chosen->second.size].id;
 	}
-	server->setUi(player, "cut", json(v));
+	world.people.ui(player, "cut", json(v));
 }
 
-void Cuts::choose(Server *server, RemotePlayer *player, const Json::Value &payload)
+void Cuts::choose(engine::World &world, RemotePlayer *player, const Json::Value &payload)
 {
 	const std::string who = player->getName();
 	if (payload.isNull()) {
 		m_chosen.erase(who);
-		tell(server, player);
+		tell(world, player);
 		return;
 	}
 	if (!payload.isObject() || !payload["form"].isString() || !payload["size"].isString()) {
@@ -180,7 +183,7 @@ void Cuts::choose(Server *server, RemotePlayer *player, const Json::Value &paylo
 		for (size_t s = 0; s < m_forms[f].sizes.size(); s++) {
 			if (m_forms[f].sizes[s].id == payload["size"].asString()) {
 				m_chosen[who] = { f, s };
-				tell(server, player);
+				tell(world, player);
 				return;
 			}
 		}
@@ -189,7 +192,7 @@ void Cuts::choose(Server *server, RemotePlayer *player, const Json::Value &paylo
 			<< payload["size"].asString() << ", which isn't a cut" << std::endl;
 }
 
-void Cuts::take(Server *server, PlayerSAO *who, const Json::Value &payload)
+void Cuts::take(engine::World &world, PlayerSAO *who, const Json::Value &payload)
 {
 	RemotePlayer *player = who->getPlayer();
 	const std::string name = player->getName();
@@ -205,13 +208,13 @@ void Cuts::take(Server *server, PlayerSAO *who, const Json::Value &payload)
 	}
 	auto chosen = m_chosen.find(name);
 	ItemStack selected, hand;
-	const std::optional<std::string> held = m_tool_forms.of(server->idef()->get(who->getWieldedItem(&selected, &hand).name));
+	const std::optional<std::string> held = m_tool_forms.of(world.items.get()->get(who->getWieldedItem(&selected, &hand).name));
 	auto tool = held ? m_tools.find(*held) : m_tools.end();
-	Map &map = server->getEnv().getMap();
-	const ContentFeatures &f = server->ndef()->get(map.getNode(*node));
+	Map &map = world.env->getMap();
+	const ContentFeatures &f = world.nodes.get()->get(map.getNode(*node));
 	auto wood = m_woods.find(f.name);
 	if (chosen == m_chosen.end() || tool == m_tools.end() || wood == m_woods.end() || !cuts(tool->first, f.groups))
-		return refuse(server, who, "Hold a cutting tool, choose a cut (F), and aim at what it cuts.");
+		return refuse(world, who, "Hold a cutting tool, choose a cut (F), and aim at what it cuts.");
 
 	const Form &form = m_forms[chosen->second.form];
 	const Size &size = form.sizes[chosen->second.size];
@@ -234,7 +237,7 @@ void Cuts::take(Server *server, PlayerSAO *who, const Json::Value &payload)
 				map.setShape(p, left);
 		}
 		// a placed member it went through isn't one any more
-		forget(server, peel::Box{ record::world(log.start, v3s16(0, 0, 0)) + box->min, record::world(log.start, v3s16(0, 0, 0)) + box->max });
+		forget(world, peel::Box{ record::world(log.start, v3s16(0, 0, 0)) + box->min, record::world(log.start, v3s16(0, 0, 0)) + box->max });
 		got.name = product(form.id, size.id, wood->second.id);
 		got.count = 1;
 	} else if (!peel::any(log, *side, size.box)) {
@@ -245,10 +248,10 @@ void Cuts::take(Server *server, PlayerSAO *who, const Json::Value &payload)
 		got.name = "core:offcut_" + wood->second.id;
 		got.count = std::max<u16>(1, (u16)std::lround(double(cells) / m_offcut_cells));
 	} else {
-		return refuse(server, who, "No whole " + lowercase(form.name) + " of " + size.name + " there: aim along the grain, from a side.");
+		return refuse(world, who, "No whole " + lowercase(form.name) + " of " + size.name + " there: aim along the grain, from a side.");
 	}
 
-	give(server, who, *node, got);
+	give(world, who, *node, got);
 	actionstream << "cut: " << name << " cut " << got.count << " " << got.name << " off " << f.name << " at " << *node << std::endl;
 }
 
@@ -259,18 +262,18 @@ bool Cuts::cuts(const std::string &tool, const ItemGroupList &groups) const
 			std::any_of(t->second.begin(), t->second.end(), [&](const std::string &g) { return groups.count(g) > 0; });
 }
 
-void Cuts::refuse(Server *server, PlayerSAO *who, const std::string &why)
+void Cuts::refuse(engine::World &world, PlayerSAO *who, const std::string &why)
 {
-	server->notifyPlayer(who->getPlayer()->getName().c_str(), utf8_to_wide(why));
+	world.people.notify(who->getPlayer()->getName(), why);
 }
 
-void Cuts::give(Server *server, PlayerSAO *who, v3s16 at, const ItemStack &stack)
+void Cuts::give(engine::World &world, PlayerSAO *who, v3s16 at, const ItemStack &stack)
 {
 	InventoryList *main = who->getInventory()->getList("main");
 	const ItemStack over = main ? main->addItem(stack) : stack;
 	if (!over.empty())
-		interact::scatter(server->getEnv(), at, { over });
-	server->SendInventory(who->getPlayer(), false);
+		interact::scatter(*world.env, at, { over });
+	world.people.inventory(who->getPlayer(), false);
 }
 
 namespace {

@@ -8,7 +8,7 @@
 #include <vector>
 
 class EntitySAO;
-class Server;
+namespace engine { struct World; }
 namespace workshop { class Motion; }
 
 namespace fell {
@@ -27,10 +27,10 @@ class Felled
 {
 public:
 	// A snapped tree made a machine and let fall. Nothing changes if it can't be (said in the log).
-	void fall(Server *server, const Snap &snap);
+	void fall(engine::World &world, const Snap &snap);
 	// Each server step: the fallen hinged and pushed over once physics has them; let go as they tip;
 	// forgotten once they lie still.
-	void step(Server *server, float dtime);
+	void step(engine::World &world, float dtime);
 
 private:
 	struct Falling

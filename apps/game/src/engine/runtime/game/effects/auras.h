@@ -3,11 +3,12 @@
 
 #pragma once
 
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
 
-class Server;
+namespace engine { struct World; }
 
 namespace effects_played {
 
@@ -24,7 +25,7 @@ class Auras
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		Played &played;
 		std::map<std::string, std::string> auras; // an effect by item
 	};

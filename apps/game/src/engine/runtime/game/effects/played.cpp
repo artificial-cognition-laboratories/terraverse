@@ -4,7 +4,8 @@
 #include "src/engine/runtime/game/effects/played.h"
 
 #include "library/render/effects/effects.h"
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/base/exceptions.h"
@@ -18,16 +19,16 @@ namespace effects_played {
 
 namespace {
 // Every player near `at`, by peer.
-std::vector<session_t> near(Server *server, v3f at);
-void send(Server *server, session_t peer, const effects_wire::Message &m);
+std::vector<session_t> near(engine::World &world, v3f at);
+void send(const engine::People &people, session_t peer, const effects_wire::Message &m);
 // Where an object is (nodes), if it's there.
-std::optional<v3f> objectAt(Server *server, uint16_t object);
+std::optional<v3f> objectAt(engine::World &world, uint16_t object);
 } // namespace
 
 std::unique_ptr<Played> Played::boot(Opts o)
 {
 	auto out = std::unique_ptr<Played>(new Played(o));
-	for (const sidecar::Content::Effect &e : o.defs) {
+	for (const Def &e : o.defs) {
 		try {
 			Json::Value json;
 			std::istringstream is(e.json);
@@ -52,8 +53,8 @@ uint32_t Played::play(Play p)
 	const uint32_t id = moves ? m_next++ : 0;
 	if (!p.seed)
 		p.seed = (m_seed += 0x9e3779b97f4a7c15ull);
-	const v3f where = p.object ? objectAt(o.server, p.object).value_or(p.at) : p.at;
-	for (const session_t peer : near(o.server, where))
+	const v3f where = p.object ? objectAt(o.world, p.object).value_or(p.at) : p.at;
+	for (const session_t peer : near(o.world, where))
 		tell(peer, id, p);
 	if (moves)
 		m_where[id] = where;
@@ -65,8 +66,8 @@ uint32_t Played::play(Play p)
 void Played::tell(session_t peer, uint32_t id, const Play &p)
 {
 	if (m_told[peer].insert(p.name).second)
-		send(o.server, peer, effects_wire::Define{ p.name, m_defs.at(p.name) });
-	send(o.server, peer, effects_wire::Play{ p.name, id, p.at, p.dir, p.velocity, p.seed, p.object, p.length });
+		send(o.world.people, peer, effects_wire::Define{ p.name, m_defs.at(p.name) });
+	send(o.world.people, peer, effects_wire::Play{ p.name, id, p.at, p.dir, p.velocity, p.seed, p.object, p.length });
 }
 
 void Played::move(uint32_t id, v3f at, v3f dir, v3f velocity)
@@ -74,8 +75,8 @@ void Played::move(uint32_t id, v3f at, v3f dir, v3f velocity)
 	if (!m_where.count(id))
 		return;
 	m_where[id] = at;
-	for (const session_t peer : near(o.server, at))
-		send(o.server, peer, effects_wire::Move{ id, at, dir, velocity });
+	for (const session_t peer : near(o.world, at))
+		send(o.world.people, peer, effects_wire::Move{ id, at, dir, velocity });
 }
 
 void Played::stop(uint32_t id)
@@ -83,9 +84,9 @@ void Played::stop(uint32_t id)
 	const auto it = m_where.find(id);
 	if (it == m_where.end())
 		return;
-	const v3f where = m_held.count(id) ? objectAt(o.server, m_held[id].object).value_or(it->second) : it->second;
-	for (const session_t peer : near(o.server, where))
-		send(o.server, peer, effects_wire::Stop{ id });
+	const v3f where = m_held.count(id) ? objectAt(o.world, m_held[id].object).value_or(it->second) : it->second;
+	for (const session_t peer : near(o.world, where))
+		send(o.world.people, peer, effects_wire::Stop{ id });
 	m_where.erase(it);
 	m_held.erase(id);
 }
@@ -100,10 +101,10 @@ void Played::joined(session_t peer)
 
 namespace {
 
-std::vector<session_t> near(Server *server, v3f at)
+std::vector<session_t> near(engine::World &world, v3f at)
 {
 	std::vector<session_t> out;
-	for (RemotePlayer *player : server->getEnv().getPlayers()) {
+	for (RemotePlayer *player : world.env->getPlayers()) {
 		const PlayerSAO *sao = player->getPlayerSAO();
 		if (sao && sao->getBasePosition().getDistanceFrom(at * BS) <= Played::SEEN * BS)
 			out.push_back(player->getPeerId());
@@ -111,19 +112,19 @@ std::vector<session_t> near(Server *server, v3f at)
 	return out;
 }
 
-std::optional<v3f> objectAt(Server *server, uint16_t object)
+std::optional<v3f> objectAt(engine::World &world, uint16_t object)
 {
-	ServerActiveObject *obj = server->getEnv().getActiveObject(object);
+	ServerActiveObject *obj = world.env->getActiveObject(object);
 	if (!obj || obj->isGone())
 		return std::nullopt;
 	return obj->getBasePosition() / BS;
 }
 
-void send(Server *server, session_t peer, const effects_wire::Message &m)
+void send(const engine::People &people, session_t peer, const effects_wire::Message &m)
 {
 	NetworkPacket pkt(TOCLIENT_EFFECT, 0, peer);
 	effects_wire::write(pkt, m);
-	server->Send(&pkt);
+	people.send(pkt);
 }
 
 } // namespace

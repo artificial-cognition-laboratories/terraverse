@@ -16,6 +16,7 @@
 */
 
 #include "src/engine/runtime/state/terra.h"
+#include "src/server/runtime/sky/sky.h"
 #include "src/server/server.h"
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/build/make/mapgen.h"

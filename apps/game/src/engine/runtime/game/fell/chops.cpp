@@ -9,7 +9,10 @@
 #include "src/engine/runtime/game/breaking/hits.h"
 
 #include "src/engine/runtime/game/fell/judge.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/runtime/sim/pile/piles.h"
+#include "src/engine/platform/base/gamedef.h"
 #include "src/engine/build/define/defs.h"
 #include "src/engine/build/define/forms/forms.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
@@ -64,21 +67,21 @@ std::map<std::string, Chops::Tool> Chops::read(const Json::Value &table)
 	return out;
 }
 
-void Chops::tell(Server *server, RemotePlayer *player) const
+void Chops::tell(engine::World &world, RemotePlayer *player) const
 {
 	Json::Value v;
 	v["tools"] = Json::Value(Json::objectValue);
 	// (by item, every tool of each form: what the client knows a held thing by)
 	for (const auto &[form, tool] : o.tools)
-		for (const std::string &item : o.forms.items(*server->idef(), form))
+		for (const std::string &item : o.forms.items(*world.items.get(), form))
 			for (const std::string &g : tool.fells)
 				v["tools"][item].append(g);
 	Json::StreamWriterBuilder writer;
 	writer["indentation"] = "";
-	server->setUi(player, "fell", Json::writeString(writer, v));
+	world.people.ui(player, "fell", Json::writeString(writer, v));
 }
 
-std::optional<Snap> Chops::take(Server *server, PlayerSAO *who, const Json::Value &payload)
+std::optional<Snap> Chops::take(engine::World &world, PlayerSAO *who, const Json::Value &payload)
 {
 	const std::string name = who->getPlayer()->getName();
 	const std::optional<v3s16> node = vec(payload["node"]), face = vec(payload["face"]), aim = vec(payload["aim"]);
@@ -92,29 +95,29 @@ std::optional<Snap> Chops::take(Server *server, PlayerSAO *who, const Json::Valu
 	}
 	ItemStack selected, hand;
 	try {
-		const std::optional<std::string> form = o.forms.of(server->idef()->get(who->getWieldedItem(&selected, &hand).name));
-		const std::optional<Snap> snap = chop(server, form.value_or(""), *node, *face, *aim);
+		const std::optional<std::string> form = o.forms.of(world.items.get()->get(who->getWieldedItem(&selected, &hand).name));
+		const std::optional<Snap> snap = chop(world, form.value_or(""), *node, *face, *aim);
 		actionstream << "fell: " << name << " chopped the trunk at " << *node << (snap ? ", and it snapped" : "")
 				<< std::endl;
 		return snap;
 	} catch (const err::Error &e) {
-		server->notifyPlayer(name.c_str(), utf8_to_wide(e.headline()));
+		world.people.notify(name, e.headline());
 		return std::nullopt;
 	}
 }
 
-std::optional<Snap> Chops::chop(Server *server, const std::string &held, v3s16 node, v3s16 face, v3s16 aim)
+std::optional<Snap> Chops::chop(engine::World &world, const std::string &held, v3s16 node, v3s16 face, v3s16 aim)
 {
-	Map &map = server->getEnv().getMap();
+	Map &map = world.env->getMap();
 	const MapNode n = map.getNode(node);
-	const ContentFeatures &f = server->ndef()->get(n);
+	const ContentFeatures &f = world.nodes.get()->get(n);
 	auto tool = o.tools.find(held);
 	if (tool == o.tools.end() || std::none_of(tool->second.fells.begin(), tool->second.fells.end(),
 					[&](const std::string &g) { return f.groups.count(g) > 0; }))
 		err::fail(fell::errors::NeedAxe);
 	if (face.Y != 0)
 		err::fail(fell::errors::ChopFromSide);
-	const std::optional<Trees::Tree> tree = o.trees.at(map, node, *server->terra().forests);
+	const std::optional<Trees::Tree> tree = o.trees.at(map, node, *world.terra->forests);
 	if (!tree)
 		err::fail(fell::errors::NotStandingTree);
 	const content_t wood = n.getContent();
@@ -164,15 +167,15 @@ std::optional<Snap> Chops::chop(Server *server, const std::string &held, v3s16 n
 	for (auto &[at, cells] : taken)
 		hit.taken.push_back({ /*node*/ at, /*content*/ wood, /*param2*/ colours.at(at), /*cells*/ cells });
 	o.hits.tell(hit);
-	return judge(server, *tree, wood, notch::band(aimed.Y, tool->second.bite.high));
+	return judge(world, *tree, wood, notch::band(aimed.Y, tool->second.bite.high));
 }
 
-std::optional<Snap> Chops::judge(Server *server, const Trees::Tree &tree, content_t wood, std::pair<s32, s32> band) const
+std::optional<Snap> Chops::judge(engine::World &world, const Trees::Tree &tree, content_t wood, std::pair<s32, s32> band) const
 {
-	Map &map = server->getEnv().getMap();
-	const workshop::Material *material = server->getMaterials().get(wood);
+	Map &map = world.env->getMap();
+	const workshop::Material *material = world.materials->get(wood);
 	if (!material || !(material->tension > 0) || !(material->density > 0))
-		throw BaseException("fell: " + server->ndef()->get(wood).name + " has no strength or weight to judge a trunk by");
+		throw BaseException("fell: " + world.nodes.get()->get(wood).name + " has no strength or weight to judge a trunk by");
 	// what's there now, by world layer: its sixteenths over each layer counted, and those in the band kept
 	struct Over
 	{

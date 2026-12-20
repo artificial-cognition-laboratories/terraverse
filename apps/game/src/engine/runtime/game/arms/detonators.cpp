@@ -3,7 +3,8 @@
 
 #include "src/engine/runtime/game/arms/detonators.h"
 
-#include "src/server/server.h"
+#include "src/engine/runtime/game/people.h"
+#include "src/engine/engine.h"
 #include "src/engine/runtime/game/arms/blasts.h"
 #include "src/engine/runtime/game/arms/charges.h"
 #include "src/engine/runtime/game/arms/table.h"
@@ -21,7 +22,7 @@ void Detonators::press(PlayerSAO &who)
 	if (detonator == o.table.detonators.end())
 		return;
 	const std::string name = who.getPlayer()->getName();
-	ServerEnvironment &env = o.server->getEnv();
+	ServerEnvironment &env = (*o.world.env);
 	const std::vector<v3s16> placed = o.charges.of(name, who.getBasePosition() / BS, detonator->second.range);
 	actionstream << name << " sets off " << placed.size() << " charges" << std::endl;
 	for (const v3s16 p : placed) {

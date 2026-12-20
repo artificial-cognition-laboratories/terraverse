@@ -3,10 +3,11 @@
 
 #pragma once
 
+#include "src/engine/runtime/game/people.h"
 #include "library/platform/base/irr_v3d.h"
 #include <deque>
 
-class Server;
+namespace engine { struct World; }
 
 namespace arms {
 
@@ -26,7 +27,7 @@ class Blasts
 public:
 	struct Opts
 	{
-		Server *server;
+		engine::World &world;
 		const Table &table;
 		Charges &charges;
 		Effects &effects;
