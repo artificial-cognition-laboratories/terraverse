@@ -10,6 +10,7 @@
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/runtime/sim/rules/matter.h"
 #include "src/engine/runtime/state/terra.h"
+#include "src/engine/platform/settings/settings.h"
 #include "src/engine/platform/system/log.h"
 #include "src/engine/platform/util/timing/metricsbackend.h"
 #include <cstdlib>
@@ -30,7 +31,8 @@ struct TestWorld::Parts
 	explicit Parts(const Opts &o) :
 		folder(writeWorld(scratch.path(), o.world)),
 		lent(o.settings),
-		world(openWorld(folder, metrics))
+		world(openWorld(folder, metrics)),
+		steplen(g_settings->getFloat("dedicated_server_step"))
 	{}
 	hold::OnlyOne only;
 	hold::Scratch scratch;
@@ -38,6 +40,7 @@ struct TestWorld::Parts
 	hold::LentSettings lent;
 	MetricsBackend metrics; // counts nothing anyone reads
 	std::unique_ptr<engine::World> world;
+	float steplen;
 };
 
 TestWorld TestWorld::boot(Opts o)
@@ -49,6 +52,17 @@ TestWorld::TestWorld(std::unique_ptr<Parts> parts) : m(std::move(parts)) {}
 TestWorld::TestWorld(TestWorld &&) noexcept = default;
 TestWorld &TestWorld::operator=(TestWorld &&) noexcept = default;
 TestWorld::~TestWorld() = default;
+
+void TestWorld::step()
+{
+	(void)m->world->step(m->steplen); // (what it says happened is for players, and there are none)
+}
+
+void TestWorld::run(float seconds)
+{
+	for (float t = 0; t < seconds; t += m->steplen)
+		step();
+}
 
 void TestWorld::load(v3s16 a, v3s16 b)
 {

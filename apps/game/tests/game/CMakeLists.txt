@@ -4,6 +4,7 @@
 # process, as a TestGame needs while the server reads g_settings.
 
 set(game_test_FILES
+	${CMAKE_CURRENT_SOURCE_DIR}/clock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/server.cpp
 )

@@ -623,8 +623,6 @@ private:
 	void SendPlanet(session_t peer_id);
 	// the planet's window: every slot (on join), or one that changed
 	void SendWindow(session_t peer_id, const std::vector<int> &slots);
-	// the tiles round every player kept in the window (planet::Pager::keep)
-	void keepPlanetWindow();
 
 	void SendLocalPlayerAnimations(session_t peer_id, v2f animation_frames[4],
 		f32 animation_speed);
@@ -770,12 +768,9 @@ private:
 	// Some timers
 	float m_time_of_day_send_timer = 0.0f;
 	std::optional<float> m_time_speed; // Terraverse: set_time_speed, else the setting
-	float m_liquid_transform_timer = 0.0f;
-	float m_liquid_transform_every = 1.0f;
 	float m_masterserver_timer = 0.0f;
 	float m_emergethread_trigger_timer = 0.0f;
 	float m_savemap_timer = 0.0f;
-	IntervalLimiter m_map_timer_and_unload_interval;
 	IntervalLimiter m_max_lag_decrease;
 
 	// Environment
@@ -797,8 +792,6 @@ private:
 	// Node definition manager
 	// Terraverse: what players make (sprint 48)
 	// Terraverse: what pulls on things (sprint 59); before the workshop, which pulls by it
-	// Terraverse: loose ground that moves under wheels and feet (sprint 84)
-	void pressGround(float dtime);
 	// Terraverse: what blocks weigh, declared as mods load (core.physics.material)
 
 	// Craft definition manager
@@ -889,9 +882,6 @@ private:
 	double m_sidecar_now = 0; // game time, as mods see it
 	bool m_restart_for_mods = false;
 	void startSidecar();
-	float m_window_timer = 0;             // Terraverse: to the next keepPlanetWindow
-	float m_rivers_timer = 0;             // Terraverse: to the next terraSendRivers (sprint 115)
-	float m_lakes_dtime = 0;              // Terraverse: since the lakes last stepped (sprint 115)
 	std::unique_ptr<online::Gate> m_gate; // Terraverse: null unless hosted for friends
 	std::unique_ptr<Access> m_access; // Terraverse: who may do what (server/access)
 	std::unique_ptr<class WorldLock> m_world_lock; // Terraverse: one engine to a world (world_lock.h)

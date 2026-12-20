@@ -62,6 +62,9 @@ void World::start(Start o)
 	nodes->runNodeResolveCallbacks();
 	nodes->resolveCrossrefs();
 	crafts->initHashes(&defs);
+	spawn = o.spawn;
+	m_liquids_every = o.liquids_every;
+	m_unload_after = std::max(o.unload_after, 0.f);
 
 	env = std::make_unique<ServerEnvironment>(std::move(m_map), &defs, *this, o.metrics);
 	env->init();

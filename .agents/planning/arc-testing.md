@@ -98,6 +98,15 @@ process), `land.h` (the world's shapes, written; load, node, set on any `engine:
 step without a server (`World::step`: today the server's AsyncRunStep steps the mechanics), and land shapes
 beyond Empty (a flat ground, a terra planet by code).
 
+Slice 8 (2026-12-20): the world steps itself. `World::step(dtime)` (`engine/step.cpp`): machines, felled trees,
+loose ground pressed, the environment, gravity, creatures, the edge, arms, magic, auras, matter, the shore,
+rivers, lakes, the planet's window, the map's timers and unloading, liquids; under its own lock, its slower
+steps on its own clocks. It returns what players are to be told (`Stepped`: matter stepped, rivers' news), and
+the server tells them after: the mods' window, a probe, skies, travel, weather, players. (The mods and a probe
+now see the whole tick's world, where they ran mid-tick, after the environment.) `World::Start` carries the
+settings read once the world's own are over the host's (`spawn`, `liquids_every`, `unload_after`; slice 5 read
+`static_spawnpoint` before the game's settings layer). `TestWorld` turns its own clock (`step`, `run`).
+
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as
 people (UI, particles, chat, sending) moves to the server's side, which calls the engine; its globals go to
@@ -150,6 +159,8 @@ helpers in `library/platform`.
 - `vehicles:buggy2` lands on one of two outcomes (tipping 0.987, or 0.598 and failing) by the machine's
   conditions: 1 in 5 on one day, 3 in 4 the next, the same with and without a change. A check that can't
   be trusted either way: its threshold or its course needs a look.
+- `vehicle` (the buggy) fails "without tipping" about 1 run in 2 under `test:checks`' load and never alone
+  (2026-12-20, on 26c781152 as with slice 8): the same kind as buggy2, a course timed by the machine's load.
 - `atlas-land` stalls about 1 run in 4 (2026-12-19, with and without slice 2): two of its six boxes ("a
   segment's east edge and the seam", "a segment down by the core") never finish emerging, and the check's
   300 s runs out. An emerge that's asked and never answered: worth finding, as it may be what players hit.

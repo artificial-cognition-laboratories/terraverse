@@ -20,7 +20,6 @@ namespace engine {
 World::World(Opts o) :
 	folder(std::move(o.folder)),
 	share(std::move(o.share)),
-	spawn(o.spawn),
 	alone(o.alone),
 	failed(std::move(o.failed)),
 	items(createItemDefManager()),

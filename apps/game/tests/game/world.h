@@ -6,6 +6,7 @@
 //   TestWorld world = TestWorld::boot({});
 //   world.load({ -2, 0, -2 }, { 2, 4, 2 });
 //   world.set({ 0, 1, 0 }, "core:log");
+//   world.run(10);
 //   CHECK(world.node({ 0, 1, 0 }) == "core:log");
 //
 // Its content is the engine's own (no TypeScript mods: a TestGame runs those). What its mechanics ask of
@@ -40,6 +41,10 @@ public:
 	TestWorld(TestWorld &&) noexcept;
 	TestWorld &operator=(TestWorld &&) noexcept;
 	~TestWorld();
+
+	// Time. A step is the server's own length (dedicated_server_step); nobody's told what happened.
+	void step();
+	void run(float seconds);
 
 	// The map: load() returns once every map block of the box is made (or loaded) and in the map.
 	void load(v3s16 a, v3s16 b);

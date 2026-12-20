@@ -298,17 +298,6 @@ static void enrich_exception(BaseException &e, const NetworkPacket &pkt, bool in
 	Server
 */
 
-namespace {
-
-// The world's fixed spawn (static_spawnpoint), in nodes, if the settings give one.
-std::optional<v3f> spawnSetting()
-{
-	std::optional<v3f> spawn;
-	g_settings->getV3FNoEx("static_spawnpoint", spawn);
-	return spawn;
-}
-
-} // namespace
 
 Server::Server(
 		const std::string &path_world,
@@ -329,7 +318,7 @@ Server::Server(
 	m_clients(m_con),
 	m_admin_chat(iface),
 	m_shutdown_errmsg(shutdown_errmsg),
-	m_world({ .folder = path_world, .share = porting::path_share, .spawn = spawnSetting(), .alone = simple_singleplayer_mode,
+	m_world({ .folder = path_world, .share = porting::path_share, .alone = simple_singleplayer_mode,
 		.failed = [this](const std::string &why) { setAsyncFatalError(why); } }),
 	m_commands(std::make_unique<CommandBook>(CommandBook::Opts{ /* server */ *this })),
 	m_matter_show(std::make_unique<MatterShow>(MatterShow::Opts{ .server = *this }))
@@ -620,7 +609,11 @@ void Server::init()
 			for (const sidecar::Content::Item &i : m_sidecar->content().items)
 				if (i.design)
 					designs[i.name] = *i.design;
-		m_world.start({ .metrics = m_metrics_backend.get(), .designs = std::move(designs) });
+		std::optional<v3f> spawn;
+		g_settings->getV3FNoEx("static_spawnpoint", spawn);
+		m_world.start({ .metrics = m_metrics_backend.get(), .designs = std::move(designs), .spawn = spawn,
+				.liquids_every = g_settings->getFloat("liquid_update"),
+				.unload_after = g_settings->getFloat("server_unload_unused_data_timeout") });
 	}
 	// the sky held where the server's rules say (a game's mood: Holdout's evening), over the world's own clock
 	if (rules.hour) {
@@ -657,7 +650,6 @@ void Server::init()
 
 	// Those settings can be overwritten in world.mt, they are
 	// intended to be cached after environment loading.
-	m_liquid_transform_every = g_settings->getFloat("liquid_update");
 	m_max_chatmessage_length = g_settings->getU16("chat_message_max_size");
 }
 
@@ -770,7 +762,6 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		Update uptime
 	*/
 	m_uptime_counter->increment(dtime);
-	m_world.uptime += dtime;
 
 	/*
 		Update time of day and overall game time
@@ -817,20 +808,12 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		max_lag = std::max(max_lag, dtime),
 
 		m_world.env->reportMaxLagEstimate(max_lag);
+	}
 
-		// Terraverse: machines move by physics, then the environment steps (sprint 57)
-		if (m_world.machines)
-			{ TF_ZONE("Server: machines"); m_world.machines->step(dtime); }
-		// Terraverse: felled trees pushed over, and laid as logs where they rest (sprint 152)
-		if (terra().fell)
-			{ TF_ZONE("Server: felled trees"); terra().fell->felled.step(m_world, dtime); }
-		// Terraverse: what that pressed into loose ground, and how it slides (sprint 84)
-		if (m_world.piles)
-			pressGround(dtime);
-
-		// Step environment
-		{ TF_ZONE("Server: environment"); m_world.env->step(dtime); }
-
+	// the world's own step: everything in it moves (engine/step.cpp)
+	const engine::World::Stepped stepped = m_world.step(dtime);
+	{
+		EnvAutoLock lock(this);
 		// Terraverse: a window for TypeScript mods (sprint 119)
 		if (m_sidecar) {
 			m_sidecar_now += dtime;
@@ -841,61 +824,18 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 				requestShutdown("The mods changed what's in the universe: restarting it.", true);
 			}
 		}
-
 		// Terraverse: a check's probe, driving the world (src/probe, sprint 119)
 		if (m_probe)
 			m_probe->step(dtime);
-
-		// Terraverse: each player's sky, from the real sun where they stand (sprint 119: was tf_sky)
+		// Terraverse: what each player's told of the world: their sky, from the real sun where they stand; their
+		// travel, the weather; their own (sprint 119)
 		{ TF_ZONE("Server: sky"); terraStepSkies(this, dtime); }
-		// Terraverse: each player's weight, and standing on the planet (sprint 119: were
-		// tf_flight's and tf_planet's)
-		{ TF_ZONE("Server: gravity"); terraStepGravity(m_world); }
 		{ TF_ZONE("Server: planet"); travel::step(*this, dtime); }
 		{ TF_ZONE("Server: weather"); weathertell::step(*this, dtime); }
 		{ TF_ZONE("Server: players"); terraStepPlayers(this, dtime); }
-		if (m_world.terra->creatures) { TF_ZONE("Server: creatures"); m_world.terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
-		if (m_world.terra->edge) { TF_ZONE("Server: edge"); m_world.terra->edge->step(); } // fallen off a disc or a cube (sprint 188)
-		if (m_world.terra->arms) { TF_ZONE("Server: arms"); m_world.terra->arms->guns.step(); m_world.terra->arms->spouts.step(dtime); } // reloads done, ammunition shown (sprint 154); drops flying (189)
-		if (m_world.terra->magic) { TF_ZONE("Server: magic"); m_world.terra->magic->step(dtime); } // bolts flying (sprint 184)
-		if (m_world.terra->auras) { TF_ZONE("Server: auras"); m_world.terra->auras->step(); } // what's held, worn (sprint 184)
-		{ TF_ZONE("Server: matter"); m_matter_show->step(dtime, terraStepMatter(m_world, dtime)); }
-		// Terraverse: the shore's smoothed ground holds water as a fill (sprint 81; sprint
-		// 119: was tf_world's on_generated)
-		terraFillShore(m_world, m_world.shore.take());
-
-		// Terraverse: the rivers round each player, as the weather fills them (sprint 115)
-		if ((m_rivers_timer -= dtime) <= 0) {
-			m_rivers_timer = 2;
-			for (const RiverNews &n : terraStepRivers(m_world))
-				sendRivers(n.peer, n.blocks, n.rises);
-		}
-		// Terraverse: dammed rivers' lakes rise (sprint 115)
-		m_lakes_dtime += dtime;
-		if (m_lakes_dtime >= 0.5f) {
-			{ TF_ZONE("Server: lakes"); terraStepLakes(m_world, m_lakes_dtime); }
-			m_lakes_dtime = 0;
-		}
-
-		// Terraverse: the planet's window follows the players
-		if (m_world.pager && (m_window_timer -= dtime) <= 0) {
-			// often: a flight's lead (Pager::LEAD) is only as good as how soon it's seen
-			m_window_timer = 0.25f;
-			keepPlanetWindow();
-		}
-
-		// Run Map's timers and unload unused data
-		constexpr float map_timer_and_unload_dtime = 2.95f;
-		auto &map = m_world.env->getServerMap();
-		if (m_map_timer_and_unload_interval.step(dtime, map_timer_and_unload_dtime)) {
-			ScopeProfiler sp(g_profiler, "Server: map timer and unload");
-			map.timerUpdate(map_timer_and_unload_dtime,
-				std::max(g_settings->getFloat("server_unload_unused_data_timeout"), 0.0f),
-				-1);
-		}
-
-		// Note: Orphan MapBlock pointers become dangling after this call
-		map.step();
+		{ TF_ZONE("Server: matter shown"); m_matter_show->step(dtime, stepped.matter); }
+		for (const RiverNews &n : stepped.rivers)
+			sendRivers(n.peer, n.blocks, n.rises);
 	}
 
 	/*
@@ -918,27 +858,6 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		Do background stuff
 	*/
 
-	/* Transform liquids */
-	m_liquid_transform_timer += dtime;
-	if(m_liquid_transform_timer >= m_liquid_transform_every)
-	{
-		m_liquid_transform_timer -= m_liquid_transform_every;
-
-		EnvAutoLock lock(this);
-
-		ScopeProfiler sp(g_profiler, "Server: liquid transform");
-
-		std::map<v3s16, MapBlock*> modified_blocks;
-		m_world.env->getServerMap().transformLiquids(modified_blocks, m_world.env.get());
-
-		if (!modified_blocks.empty()) {
-			MapEditEvent event;
-			event.type = MEET_OTHER;
-			event.low_priority = true;
-			event.setModifiedBlocks(modified_blocks);
-			m_world.env->getMap().dispatchEvent(event);
-		}
-	}
 	m_clients.step(dtime);
 
 	// increase/decrease lag gauge gradually
@@ -4714,31 +4633,6 @@ planet::Atlas::Node Server::planetNode(const planet::Atlas::Cell &cell)
 	return m_world.pager->node(cell, m_world.uptime);
 }
 
-// Terraverse (sprint 84): wheels and feet press loose ground. A wheel's
-// patch is its tyre's width across, carrying its load; a foot's, a
-// person's weight on a sole. The piles keep each pressing once per
-// sixteenth it moves, and ignore what's off the ground.
-void Server::pressGround(float dtime)
-{
-	constexpr float FOOT = 0.12f;      // nodes: a sole's patch, as a circle
-	constexpr float PERSON = 800.f;    // N
-	constexpr float PI = 3.14159265f;
-	if (pile::WHEELS_PRESS && m_world.machines)
-		for (const workshop::Motion::WheelOn &w : m_world.machines->motion().wheelsOn()) {
-			const float r = w.contact.width / 2;
-			const v3f at(w.contact.at.X, w.contact.at.Y, w.contact.at.Z);
-			m_world.piles->press((u64(w.object) << 8) | w.contact.wheel, at, r, w.contact.load / (PI * r * r) / 1000);
-		}
-	for (RemotePlayer *player : pile::FEET_PRESS ? m_world.env->getPlayers() : std::vector<RemotePlayer *>()) {
-		PlayerSAO *sao = player->getPlayerSAO();
-		if (!sao || sao->isGone() || sao->getParent() || sao->driving()) // (sat, their feet aren't on it)
-			continue;
-		m_world.piles->press((u64(1) << 40) | sao->getId(), sao->getBasePosition() / BS, FOOT,
-				PERSON / (PI * FOOT * FOOT) / 1000);
-	}
-	m_world.piles->step(dtime);
-	g_profiler->avg("Server: piles awake", m_world.piles->awake());
-}
 
 void Server::groundChanged(v3s16 p, MapNode was)
 {
@@ -4746,37 +4640,6 @@ void Server::groundChanged(v3s16 p, MapNode was)
 		m_world.piles->changed(p, was);
 }
 
-void Server::keepPlanetWindow()
-{
-	std::vector<planet::Pager::Point> points;
-	for (RemotePlayer *player : m_world.env->getPlayers()) {
-		PlayerSAO *sao = player->getPlayerSAO();
-		if (!sao)
-			continue;
-		const v3f p = sao->getBasePosition() / BS;
-		const planet::Atlas::Node n = planet::Atlas::moverNode(p.X, p.Y, p.Z);
-		// above the sky, the column under them, as their mover charts it: flying high
-		// kept nothing, and the next tile never came
-		const std::optional<planet::Atlas::Node> under = m_world.atlas->charted(n);
-		const std::optional<planet::Atlas::Cell> c = under ? m_world.atlas->cell(*under) : std::nullopt;
-		if (!c) {
-			// in the seam: a mover held past its tile's edge till the next tile comes. Kept
-			// where it last was (Pager::Point): skipped, the tile it waited for never came
-			points.push_back({ player->getName(), std::nullopt });
-			continue;
-		}
-		// where they are, not their column's top: high up, the columns lean off the
-		// ground under them, and that's what their mover steps into (Atlas::carry)
-		points.push_back({ player->getName(),
-				planet::Pager::Where{ c->body, *m_world.atlas->point(*under, p.X, p.Y + planet::Atlas::UP, p.Z) } });
-		// where they are on which body, for when they're back (emergePlayer)
-		sao->getMeta().setString("planet_cell", m_world.bodies.at(c->body).id + " " +
-				std::to_string(m_world.atlas->regionNumber(c->body, c->region, c->index)) + " " +
-				std::to_string(c->i) + " " + std::to_string(c->j) + " " + std::to_string(c->k) + " " +
-				std::to_string(p.X - n.x) + " " + std::to_string(p.Y - n.y) + " " + std::to_string(p.Z - n.z));
-	}
-	m_world.pager->keep(points, m_world.uptime);
-}
 
 void Server::setTimeSpeed(std::optional<float> speed)
 {
