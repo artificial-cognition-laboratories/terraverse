@@ -112,6 +112,15 @@ of it (a block's draw data on its definition, a map block's mesh) it holds as `O
 (`engine/platform/base/owned.h`): a pointer it never sees whole, dropped by the function its maker handed in.
 Crossings 85 → 35, g_settings in the engine 229 → 106.
 
+Sprint B (2026-12-20): the world's settings are a value. `engine::WorldSettings` (`engine/settings.h`) holds every
+setting the world reads, defaulted to what the game ships; the host reads them once (`worldSettings`) and opens
+the world with them, and the server's rules write creative and damage into them too. The map, its database, the
+environment, players' bodies and the native kinds read them from the world; what the client draws by (textures,
+the light curve) it reads itself (`client/render/draw_settings`) and hands in. `TestWorld::Opts::settings` is one,
+and a test sets the hour a world starts. g_settings in the engine 106 → 49: none left in `engine/runtime`; in
+`engine/build` only the map's generator settings, layered over g_settings (`map_settings_manager`), and making a
+new world (`subgames.cpp`): sprint C, after which one TestWorld a process can go.
+
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as
 people (UI, particles, chat, sending) moves to the server's side, which calls the engine; its globals go to

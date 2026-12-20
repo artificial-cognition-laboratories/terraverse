@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/client/render/draw_settings.h"
 #include "src/engine/build/define/species/species.h"
 #include "src/client/views/planetarium/run/standalone.h"
 #include "src/client/views/planetarium/planetarium.h"
@@ -58,7 +59,7 @@ void runStandalone(const std::string &code, std::optional<double> bench, std::op
 	const far::Palette palette = baked.palette; // (a copy, for the bench's second body)
 
 	// the light curve tiles are lit by, as a client sets it when its server sends none
-	set_light_curve(g_settings->getFloat("display_gamma"));
+	draw::lightCurve();
 
 	MyEventReceiver receiver;
 	RenderingEngine engine(&receiver);

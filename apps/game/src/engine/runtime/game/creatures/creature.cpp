@@ -80,7 +80,7 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 	p.stepheight = (rig.hip > 0.4f ? 1.05f : 0.55f) * BS; // a deer steps up a block, a crow half
 	p.hp_max = healthOf(rig.mass);
 	self.setArmorGroups({ { "fleshy", 100 } });
-	self.setAcceleration(v3f(0, -kinds::gravity(), 0));
+	self.setAcceleration(v3f(0, -kinds::gravity(*self.getEnv()), 0));
 	self.setRotation(v3f(0, m_heading * core::RADTODEG, 0));
 }
 

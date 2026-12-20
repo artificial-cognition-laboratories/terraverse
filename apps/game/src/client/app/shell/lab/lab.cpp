@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/client/render/draw_settings.h"
 #include "src/client/app/shell/lab/lab.h"
 #include "src/client/app/shell/lab/terragen.h"
 #include "src/client/app/shell/lab/faunagen/faunagen.h"
@@ -112,7 +113,7 @@ void frames(Lab &lab, const Opts &opts)
 	cursor->setVisible(true);
 	cursor->setRelativeMode(false);
 	video::IVideoDriver *driver = opts.engine->get_video_driver();
-	set_light_curve(g_settings->getFloat("display_gamma")); // lit as a game's planet is
+	draw::lightCurve(); // lit as a game's planet is
 	opts.receiver.capture = [&lab](const SEvent &event) {
 		return event.EventType == EET_MOUSE_INPUT_EVENT && lab.mouse(event);
 	};

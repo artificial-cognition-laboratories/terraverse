@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/client/render/draw_settings.h"
 #include "library/platform/trace/trace.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
@@ -338,7 +339,7 @@ std::optional<Choice> Menu::run(const std::string &error)
 
 	video::IVideoDriver *driver = m_engine->get_video_driver();
 	// the create screen's planet is lit as a game's is (its curve: set_light_curve)
-	set_light_curve(g_settings->getFloat("display_gamma"));
+	draw::lightCurve();
 	m_receiver.capture = [this](const SEvent &event) {
 		return m_planetarium.shown() && event.EventType == EET_MOUSE_INPUT_EVENT && m_planetarium.handle(event);
 	};

@@ -58,7 +58,7 @@ public:
 		m_age += dtime_s;
 		self.setArmorGroups({ { "immortal", 1 } });
 		self.setVelocity(v3f(0, 2 * BS, 0));
-		self.setAcceleration(v3f(0, -gravity(), 0));
+		self.setAcceleration(v3f(0, -gravity(*self.getEnv()), 0));
 		set(self, m_item);
 	}
 
@@ -74,7 +74,7 @@ public:
 	{
 		ServerEnvironment &env = *self.getEnv();
 		m_age += dtime;
-		const float ttl = g_settings->getFloat("item_entity_ttl");
+		const float ttl = env.world().settings.rules.item_ttl;
 		if (ttl > 0 && m_age > ttl) {
 			remove(self);
 			return;
@@ -239,7 +239,7 @@ private:
 		self.accessObjectProperties()->physical = on;
 		self.notifyObjectPropertiesModified();
 		self.setVelocity(v3f(0, 0, 0));
-		self.setAcceleration(on ? v3f(0, -gravity(), 0) : v3f(0, 0, 0));
+		self.setAcceleration(on ? v3f(0, -gravity(*self.getEnv()), 0) : v3f(0, 0, 0));
 	}
 
 	// Others of its kind lying within a node join it while there's room in the stack.

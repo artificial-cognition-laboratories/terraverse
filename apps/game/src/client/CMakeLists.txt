@@ -165,6 +165,7 @@ set(client_SRCS
 	${GAME_DIR}/src/client/render/map/detail/rings.cpp
 	${GAME_DIR}/src/client/render/map/detail/remaking.cpp
 	${GAME_DIR}/src/client/render/map/mesh/node_visuals.cpp
+	${GAME_DIR}/src/client/render/draw_settings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sky/particles.cpp
 	${GAME_DIR}/src/client/render/renderingengine.cpp
 	${GAME_DIR}/src/client/render/shaders/shader.cpp

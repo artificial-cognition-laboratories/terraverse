@@ -53,9 +53,11 @@ struct TouchInteraction
 
 	TouchInteraction();
 	// Returns the right mode for the pointed thing and resolves any occurrence
-	// of TouchInteractionMode_USER into an actual mode.
+	// of TouchInteractionMode_USER into an actual mode. punch_gesture is the
+	// client's touch_punch_gesture setting as the mode it means.
 	TouchInteractionMode getMode(const ItemDefinition &selected_def,
-			PointedThingType pointed_type) const;
+			PointedThingType pointed_type,
+			TouchInteractionMode punch_gesture) const;
 	void serialize(std::ostream &os) const;
 	void deSerialize(std::istream &is);
 };

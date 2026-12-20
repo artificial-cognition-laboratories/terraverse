@@ -310,8 +310,9 @@ public:
 		return m_is_air;
 	}
 
-	bool onObjectsActivation();
-	bool saveStaticObject(u16 id, const StaticObject &obj, u32 reason);
+	// most: objects a block may keep (max_objects_per_block, WorldSettings::Keeping; never under 256)
+	bool onObjectsActivation(u16 most);
+	bool saveStaticObject(u16 id, const StaticObject &obj, u32 reason, u16 most);
 
 	/// @note This method is only for Server, don't call it on client
 	void step(float dtime, const std::function<bool(v3s16, MapNode, NodeTimer)> &on_timer_cb);

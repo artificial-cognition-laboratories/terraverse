@@ -116,13 +116,12 @@ MapBlock::~MapBlock()
 		porting::TrackFreedMemory(sizeof(MapNode) * nodecount);
 }
 
-static inline size_t get_max_objects_per_block()
+static inline size_t get_max_objects_per_block(u16 most)
 {
-	u16 ret = g_settings->getU16("max_objects_per_block");
-	return MYMAX(256, ret);
+	return MYMAX(256, most);
 }
 
-bool MapBlock::onObjectsActivation()
+bool MapBlock::onObjectsActivation(u16 most)
 {
 	// Ignore if no stored objects (to not set changed flag)
 	if (m_static_objects.getAllStored().empty())
@@ -133,7 +132,7 @@ bool MapBlock::onObjectsActivation()
 			<< "activating " << count << " objects in block " << getPos()
 			<< std::endl;
 
-	if (count > get_max_objects_per_block()) {
+	if (count > get_max_objects_per_block(most)) {
 		errorstream << "suspiciously large amount of objects detected: "
 			<< count << " in " << getPos() << "; removing all of them."
 			<< std::endl;
@@ -146,9 +145,9 @@ bool MapBlock::onObjectsActivation()
 	return true;
 }
 
-bool MapBlock::saveStaticObject(u16 id, const StaticObject &obj, u32 reason)
+bool MapBlock::saveStaticObject(u16 id, const StaticObject &obj, u32 reason, u16 most)
 {
-	if (m_static_objects.getStoredSize() >= get_max_objects_per_block()) {
+	if (m_static_objects.getStoredSize() >= get_max_objects_per_block(most)) {
 		warningstream << "MapBlock::saveStaticObject(): Trying to store id = " << id
 				<< " statically but block " << getPos() << " already contains "
 				<< m_static_objects.getStoredSize() << " objects."

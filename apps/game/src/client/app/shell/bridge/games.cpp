@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/engine/platform/settings/settings.h"
 #include "src/client/app/shell/bridge/games.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
@@ -45,7 +46,8 @@ WorldSpec Games::world(const std::string &name) const
 		fs::RecursiveDelete(path);
 		if (!fs::CreateAllDirs(m_opts.home + DIR_DELIM + name))
 			err::fail(shell::errors::FileUnwritable, { .detail = path });
-		universe::make(path, title, spec, game["system"].asString());
+		universe::make({ .path = path, .name = title, .game = spec, .code = game["system"].asString(),
+			.atlas_debug = g_settings->getBool("planet_atlas_debug") });
 		actionstream << "shell: made " << title << "'s world at " << path << std::endl;
 	}
 	// its rules (server.config.ts) and mods this build's: the shipped server folder, over whatever it had

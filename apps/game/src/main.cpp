@@ -1416,7 +1416,8 @@ static bool make_universe(const GameParams &game_params)
 			return false;
 		}
 		try {
-			universe::make(path, fs::GetFilenameFromPath(path.c_str()), game_params.game_spec, game_params.world_code);
+			universe::make({ .path = path, .name = fs::GetFilenameFromPath(path.c_str()), .game = game_params.game_spec,
+				.code = game_params.world_code, .atlas_debug = g_settings->getBool("planet_atlas_debug") });
 		} catch (const err::Error &e) {
 			errorstream << "The server's system isn't a world code: " << e.render() << std::endl;
 			return false;

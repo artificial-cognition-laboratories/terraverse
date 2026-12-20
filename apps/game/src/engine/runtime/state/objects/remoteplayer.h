@@ -10,6 +10,7 @@
 #include "src/engine/runtime/state/objects/player.h"
 #include "src/engine/runtime/state/environment/skyparams.h"
 #include "src/engine/runtime/state/map/light/lighting.h"
+#include "src/engine/settings.h"
 #include "src/engine/platform/network/networkprotocol.h" // session_t
 
 class PlayerSAO;
@@ -29,7 +30,8 @@ class RemotePlayer : public Player
 	friend class PlayerDatabaseFiles;
 
 public:
-	RemotePlayer(const std::string &name, IItemDefManager *idef);
+	RemotePlayer(const std::string &name, IItemDefManager *idef,
+			const engine::WorldSettings::Bodies &bodies = {});
 	virtual ~RemotePlayer();
 
 	PlayerSAO *getPlayerSAO() { return m_sao; }
@@ -137,9 +139,8 @@ private:
 	PlayerSAO *m_sao = nullptr;
 	bool m_dirty = false;
 
-	static bool m_setting_cache_loaded;
-	static float m_setting_chat_message_limit_per_10sec;
-	static u16 m_setting_chat_message_limit_trigger_kick;
+	const float m_chat_limit_per_10sec;
+	const u16 m_chat_limit_trigger_kick;
 
 	u32 m_last_chat_message_sent = std::time(0);
 	float m_chat_message_allowance = 5.0f;

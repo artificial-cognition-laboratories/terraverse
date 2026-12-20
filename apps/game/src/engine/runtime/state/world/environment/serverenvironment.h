@@ -278,8 +278,9 @@ public:
 	u32 getPlayerCount() const { return m_players.size(); }
 
 	static std::vector<std::string> getPlayerDatabaseBackends();
+	// sqlite_synchronous: the sqlite backend's PRAGMA (WorldSettings::Keeping)
 	static bool migratePlayersDatabase(const GameParams &game_params,
-			const Settings &cmd_args);
+			const Settings &cmd_args, u16 sqlite_synchronous);
 
 
 private:
@@ -290,7 +291,7 @@ private:
 	void loadDefaultMeta();
 
 	static PlayerDatabase *openPlayerDatabase(const std::string &name,
-			const std::string &savedir, const Settings &conf);
+			const std::string &savedir, const Settings &conf, u16 sqlite_synchronous);
 
 	void activateBlock(MapBlock *block);
 

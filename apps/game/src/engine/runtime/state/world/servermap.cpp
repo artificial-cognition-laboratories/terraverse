@@ -59,10 +59,11 @@ void MapDatabaseAccessor::loadBlock(v3s16 blockpos, std::string &ret)
 */
 
 ServerMap::ServerMap(const std::string &savedir, IGameDef *gamedef,
-		EmergeManager *emerge, MetricsBackend *mb):
+		EmergeManager *emerge, MetricsBackend *mb, const engine::WorldSettings::Keeping &keeping):
 	Map(gamedef),
 	settings_mgr(savedir + DIR_DELIM + "map_meta.txt"),
-	m_emerge(emerge)
+	m_emerge(emerge),
+	m_keeping(keeping)
 {
 	// Tell the EmergeManager about our MapSettingsManager
 	emerge->map_settings_mgr = &settings_mgr;
@@ -80,10 +81,10 @@ ServerMap::ServerMap(const std::string &savedir, IGameDef *gamedef,
 		conf.set("backend", "sqlite3");
 	}
 	std::string backend = conf.get("backend");
-	m_db.dbase = createDatabase(backend, savedir, conf);
+	m_db.dbase = createDatabase(backend, savedir, conf, m_keeping.sqlite_synchronous);
 	if (conf.exists("readonly_backend")) {
 		std::string readonly_dir = savedir + DIR_DELIM + "readonly";
-		m_db.dbase_ro = createDatabase(conf.get("readonly_backend"), readonly_dir, conf);
+		m_db.dbase_ro = createDatabase(conf.get("readonly_backend"), readonly_dir, conf, m_keeping.sqlite_synchronous);
 	}
 	if (!conf.updateConfigFile(conf_path.c_str()))
 		errorstream << "ServerMap::ServerMap(): Failed to update world.mt!" << std::endl;
@@ -101,7 +102,7 @@ ServerMap::ServerMap(const std::string &savedir, IGameDef *gamedef,
 	m_loaded_blocks_gauge = mb->addGauge(
 		"minetest_map_loaded_blocks", "Number of loaded blocks");
 
-	m_map_compression_level = rangelim(g_settings->getS16("map_compression_level_disk"), -1, 9);
+	m_map_compression_level = rangelim(m_keeping.compression, -1, 9);
 
 	try {
 		// If directory exists, check contents and load if possible
@@ -355,7 +356,7 @@ void ServerMap::finishBlockMake(BlockMakeData *data,
 		Process the chunk's liquid queue now.
 		This avoids sending many duplicate block updates.
 	 */
-	transformLiquidsLocal(*changed_blocks, data->transforming_liquid, env, g_settings->getS32("liquid_loop_max"));
+	transformLiquidsLocal(*changed_blocks, data->transforming_liquid, env, m_keeping.liquid_loop_max);
 
 	/*
 		Copy remaining (if any) transforming liquid information
@@ -703,7 +704,8 @@ std::vector<std::string> ServerMap::getDatabaseBackends()
 MapDatabase *ServerMap::createDatabase(
 	const std::string &name,
 	const std::string &savedir,
-	Settings &conf)
+	Settings &conf,
+	u16 sqlite_synchronous)
 {
 	// Hopefully this way we don't forget to keep them in sync.
 	auto valid = getDatabaseBackends();
@@ -717,7 +719,7 @@ MapDatabase *ServerMap::createDatabase(
 	infostream << "Creating map database with backend \"" << name << "\"" << std::endl;
 
 	if (name == "sqlite3")
-		db = new MapDatabaseSQLite3(savedir);
+		db = new MapDatabaseSQLite3(savedir, sqlite_synchronous);
 	else if (name == "dummy")
 		db = new Database_Dummy();
 #if USE_LEVELDB
@@ -889,7 +891,7 @@ MapBlock *ServerMap::loadBlock(std::istream &is, v3s16 p3d, u8 version)
 		// TODO: Block should be marked as invalid in memory so that it is
 		// not touched but the game can run
 
-		if(g_settings->getBool("ignore_world_load_errors")){
+		if (m_keeping.ignore_load_errors) {
 			errorstream<<"Ignoring block load error. Duck and cover! "
 					<<"(ignore_world_load_errors)"<<std::endl;
 			return nullptr;
@@ -1380,14 +1382,14 @@ void ServerMap::transformLiquids(std::map<v3s16, MapBlock*> &modified_blocks,
 		ServerEnvironment *env)
 {
 	// process the whole queue at most once, to rate-limit
-	u32 liquid_loop_max = std::min<u32>(m_transforming_liquid.size(), g_settings->getS32("liquid_loop_max"));
+	u32 liquid_loop_max = std::min<u32>(m_transforming_liquid.size(), m_keeping.liquid_loop_max);
 
 	transformLiquidsLocal(modified_blocks, m_transforming_liquid, env, liquid_loop_max);
 
 	/* ----------------------------------------------------------------------
 	 * Manage the queue so that it does not grow indefinitely
 	 */
-	u16 time_until_purge = g_settings->getU16("liquid_queue_purge_time");
+	u16 time_until_purge = m_keeping.liquid_queue_purge;
 
 	if (time_until_purge == 0)
 		return; // Feature disabled

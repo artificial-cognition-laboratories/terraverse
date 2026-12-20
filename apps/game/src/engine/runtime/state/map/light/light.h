@@ -50,8 +50,17 @@ inline u8 decode_light(u8 light)
 // 0.0 <= return value <= 1.0
 float decode_light_f(float light_f);
 
+// The curve's shape, from the client's settings (the defaults are the shipped ones).
+struct LightSettings {
+	float alpha = 0.0f;
+	float beta = 1.5f;
+	float boost = 0.2f;
+	float boost_center = 0.5f;
+	float boost_spread = 0.2f;
+};
+
 // Update light value table using the specified gamma
-void set_light_curve(float gamma);
+void set_light_curve(float gamma, const LightSettings &settings = {});
 
 // Update light value table with a custom LUT
 void set_light_table(u8 data[LIGHT_SUN+1], float gamma);

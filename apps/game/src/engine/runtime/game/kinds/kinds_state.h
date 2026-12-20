@@ -5,10 +5,12 @@
 #include <json/json.h>
 #include <string>
 
+class ServerEnvironment;
+
 namespace kinds {
 
-// The world's gravity, BS per second squared.
-float gravity();
+// The world's gravity, BS per second squared (movement_gravity, WorldSettings::Bodies).
+float gravity(ServerEnvironment &env);
 // What was saved, as JSON; null if it isn't.
 Json::Value parse(const std::string &state);
 // Saved, as one line of JSON.

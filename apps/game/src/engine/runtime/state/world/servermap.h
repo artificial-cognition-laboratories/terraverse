@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "src/engine/settings.h"
 #include <vector>
 #include <memory>
 
@@ -45,7 +46,8 @@ public:
 	/*
 		savedir: directory to which map data should be saved
 	*/
-	ServerMap(const std::string &savedir, IGameDef *gamedef, EmergeManager *emerge, MetricsBackend *mb);
+	ServerMap(const std::string &savedir, IGameDef *gamedef, EmergeManager *emerge, MetricsBackend *mb,
+		const engine::WorldSettings::Keeping &keeping);
 	~ServerMap();
 
 	/*
@@ -110,7 +112,9 @@ public:
 		Database functions
 	*/
 	static std::vector<std::string> getDatabaseBackends();
-	static MapDatabase *createDatabase(const std::string &name, const std::string &savedir, Settings &conf);
+	// sqlite_synchronous: the sqlite backend's PRAGMA (WorldSettings::Keeping)
+	static MapDatabase *createDatabase(const std::string &name, const std::string &savedir, Settings &conf,
+		u16 sqlite_synchronous);
 
 	// Call these before and after saving of blocks
 	void beginSave() override;
@@ -189,6 +193,7 @@ private:
 	std::string m_savedir;
 	bool m_map_saving_enabled;
 
+	const engine::WorldSettings::Keeping m_keeping; // its settings, as the world was opened with them
 	int m_map_compression_level;
 
 	std::set<v3s16> m_chunks_in_progress;

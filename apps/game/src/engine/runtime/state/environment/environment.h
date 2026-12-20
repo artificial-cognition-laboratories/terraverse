@@ -33,7 +33,8 @@ class Environment
 {
 public:
 	// Environment will delete the map passed to the constructor
-	Environment(IGameDef *gamedef);
+	// start_time: the time of day a new world starts at, of 24000 (world_start_time)
+	Environment(IGameDef *gamedef, u32 start_time);
 	virtual ~Environment() = default;
 	DISABLE_CLASS_COPY(Environment);
 

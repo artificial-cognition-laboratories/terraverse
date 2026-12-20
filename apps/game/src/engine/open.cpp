@@ -42,7 +42,7 @@ void World::open(Open o)
 	emerge = std::make_unique<EmergeManager>(*this, &defs, o.metrics);
 	// the map: loads map_meta.txt, over the generator's settings
 	try {
-		m_map = std::make_unique<ServerMap>(folder, &defs, emerge.get(), o.metrics);
+		m_map = std::make_unique<ServerMap>(folder, &defs, emerge.get(), o.metrics, settings.keeping);
 	} catch (DatabaseException &e) {
 		throw ServerError(std::string(
 			"Failed to initialize the map database. The world may be "

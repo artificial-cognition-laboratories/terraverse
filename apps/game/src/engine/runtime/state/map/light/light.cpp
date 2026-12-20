@@ -42,20 +42,20 @@ float LightCurve::get(float x) const
 	return powf(brightness, 1.0f / gamma);
 }
 
-void set_light_curve(float gamma)
+void set_light_curve(float gamma, const LightSettings &settings)
 {
 	LightCurve params;
 	// bounding gradients
-	const float alpha = rangelim(g_settings->getFloat("lighting_alpha"), 0.0f, 3.0f);
-	const float beta  = rangelim(g_settings->getFloat("lighting_beta"), 0.0f, 3.0f);
+	const float alpha = rangelim(settings.alpha, 0.0f, 3.0f);
+	const float beta  = rangelim(settings.beta, 0.0f, 3.0f);
 	// polynomial coefficients
 	params.a = alpha + beta - 2.0f;
 	params.b = 3.0f - 2.0f * alpha - beta;
 	params.c = alpha;
 	// parametric boost
-	params.boost = rangelim(g_settings->getFloat("lighting_boost"), 0.0f, 0.4f);
-	params.center = rangelim(g_settings->getFloat("lighting_boost_center"), 0.0f, 1.0f);
-	params.sigma = rangelim(g_settings->getFloat("lighting_boost_spread"), 0.0f, 0.4f);
+	params.boost = rangelim(settings.boost, 0.0f, 0.4f);
+	params.center = rangelim(settings.boost_center, 0.0f, 1.0f);
+	params.sigma = rangelim(settings.boost_spread, 0.0f, 0.4f);
 	// gamma correction
 	params.gamma = rangelim(gamma, 0.33f, 3.0f);
 

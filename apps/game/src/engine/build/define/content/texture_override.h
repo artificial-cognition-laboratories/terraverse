@@ -75,5 +75,5 @@ private:
 	std::vector<TextureOverride> m_overrides;
 };
 
-//! Texture pack dirs from the texture_path setting, lowest priority pack first
-std::vector<std::string> getTexturePathsReversed();
+//! Texture pack dirs from the texture_path setting's value, lowest priority pack first
+std::vector<std::string> getTexturePathsReversed(const std::string &texture_path);

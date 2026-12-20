@@ -13,12 +13,14 @@
 // players (World::people) is answered with nothing done, and a test may set any of it.
 //
 // Threads: the test's; the emerge threads, which make land on their own and stop with the world.
-// TEMP(2026-12-20): one TestWorld (or TestGame) a process, while the engine reads g_settings.
+// TEMP(2026-12-20): one TestWorld (or TestGame) a process, while the map's generator settings layer over
+// g_settings (engine/build/keep/map_settings_manager.cpp: sprint C).
 #pragma once
 
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "tests/game/hold.h"
 #include "tests/game/land.h"
+#include "src/engine/settings.h"
 #include <memory>
 #include <string>
 
@@ -32,7 +34,7 @@ public:
 	struct Opts
 	{
 		World world = worlds::Empty{};
-		Settings settings = {};
+		engine::WorldSettings settings = {}; // the world's, as the game ships them unless a test says
 	};
 
 	// A whole world, or it throws: written to a folder of its own, opened, its content registered, started.
@@ -42,7 +44,7 @@ public:
 	TestWorld &operator=(TestWorld &&) noexcept;
 	~TestWorld();
 
-	// Time. A step is the server's own length (dedicated_server_step); nobody's told what happened.
+	// Time. A step is the server's own length (its settings' active.step); nobody's told what happened.
 	void step();
 	void run(float seconds);
 

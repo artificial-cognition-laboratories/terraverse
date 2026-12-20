@@ -24,7 +24,7 @@ TouchInteraction::TouchInteraction()
 }
 
 TouchInteractionMode TouchInteraction::getMode(const ItemDefinition &selected_def,
-		PointedThingType pointed_type) const
+		PointedThingType pointed_type, TouchInteractionMode punch_gesture) const
 {
 	TouchInteractionMode result;
 	switch (pointed_type) {
@@ -45,8 +45,7 @@ TouchInteractionMode TouchInteraction::getMode(const ItemDefinition &selected_de
 		if (pointed_type == POINTEDTHING_OBJECT && !selected_def.usable)
 			// Only apply when we're actually able to punch the object, i.e. when
 			// the selected item has no on_use callback defined.
-			result = g_settings->get("touch_punch_gesture") == "long_tap" ?
-					LONG_DIG_SHORT_PLACE : SHORT_DIG_LONG_PLACE;
+			result = punch_gesture;
 		else
 			result = LONG_DIG_SHORT_PLACE;
 	}

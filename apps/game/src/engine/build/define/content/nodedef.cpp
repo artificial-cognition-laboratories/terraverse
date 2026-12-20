@@ -7,7 +7,6 @@
 
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/platform/system/log.h"
-#include "src/engine/platform/settings/settings.h"
 #include "src/engine/runtime/state/map/block/nameidmapping.h"
 #include "src/engine/platform/util/math/numeric.h"
 #include "src/engine/platform/util/data/serialize.h"
@@ -258,46 +257,6 @@ void TileDef::deSerialize(std::istream &is, NodeDrawType drawtype, u16 protocol_
 		align_style = ALIGN_STYLE_NODE;
 	}
 }
-
-/*
-	TextureSettings
-*/
-
-void TextureSettings::readSettings()
-{
-	connected_glass                = g_settings->getBool("connected_glass");
-	translucent_liquids            = g_settings->getBool("translucent_liquids");
-	node_texture_size              = rangelim(g_settings->getU16("texture_min_size"),
-		TEXTURE_FILTER_MIN_SIZE, 16384);
-	std::string leaves_style_str   = g_settings->get("leaves_style");
-	std::string world_aligned_mode_str = g_settings->get("world_aligned_mode");
-	std::string autoscale_mode_str = g_settings->get("autoscale_mode");
-
-	if (leaves_style_str == "fancy") {
-		leaves_style = LEAVES_FANCY;
-	} else if (leaves_style_str == "simple") {
-		leaves_style = LEAVES_SIMPLE;
-	} else {
-		leaves_style = LEAVES_OPAQUE;
-	}
-
-	if (world_aligned_mode_str == "enable")
-		world_aligned_mode = WORLDALIGN_ENABLE;
-	else if (world_aligned_mode_str == "force_solid")
-		world_aligned_mode = WORLDALIGN_FORCE;
-	else if (world_aligned_mode_str == "force_nodebox")
-		world_aligned_mode = WORLDALIGN_FORCE_NODEBOX;
-	else
-		world_aligned_mode = WORLDALIGN_DISABLE;
-
-	if (autoscale_mode_str == "enable")
-		autoscale_mode = AUTOSCALE_ENABLE;
-	else if (autoscale_mode_str == "force")
-		autoscale_mode = AUTOSCALE_FORCE;
-	else
-		autoscale_mode = AUTOSCALE_DISABLE;
-}
-
 
 /*
 	ContentFeatures

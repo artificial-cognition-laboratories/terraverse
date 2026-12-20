@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/client/render/draw_settings.h"
 #include "src/engine/build/define/species/species.h"
 #include "src/client/views/planetarium/run/probe/probe.h"
 #include "src/client/views/planetarium/run/probe/record.h"
@@ -42,7 +43,7 @@ void run(const Opts &opts)
 		OrbitCamera::cell = *opts.cell;
 	const terragen::WorldCode world = terragen::WorldCode::decode(opts.code);
 	far::Baked baked = far::Baked::load("terraverse");
-	set_light_curve(g_settings->getFloat("display_gamma"));
+	draw::lightCurve();
 
 	// a GL context with no window anyone sees (SDL's offscreen driver, by EGL, as a
 	// headless body's): it draws to its own target, and a window popped up over

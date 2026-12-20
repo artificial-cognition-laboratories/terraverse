@@ -289,7 +289,7 @@ namespace {
 class HillEnvironment : public Environment {
 	DummyMap map;
 public:
-	HillEnvironment(IGameDef *gamedef) : Environment(gamedef), map(gamedef, {-1, -1, -1}, {1, 1, 1}) {}
+	HillEnvironment(IGameDef *gamedef) : Environment(gamedef, 0), map(gamedef, {-1, -1, -1}, {1, 1, 1}) {}
 	void step(f32 dtime) override {}
 	Map &getMap() override { return map; }
 	void getSelectedActiveObjects(const core::line3d<f32> &, std::vector<PointedThing> &,

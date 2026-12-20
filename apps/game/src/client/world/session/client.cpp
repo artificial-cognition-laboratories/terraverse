@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "src/client/render/draw_settings.h"
 #include "src/client/world/land/lands.h" // Terraverse
 #include "src/client/world/session/client.h"
 #include "src/client/world/player/body.h" // Terraverse
@@ -786,7 +787,7 @@ bool Client::updateStaticLighting(const StaticLighting &future)
 	if (current.light_curve_set) {
 		set_light_table(current.light_curve, gamma);
 	} else {
-		set_light_curve(gamma);
+		draw::lightCurve(gamma);
 	}
 
 	// Force a re-mesh of all blocks
@@ -2034,7 +2035,7 @@ void Client::afterContentReceived()
 			guienv, m_tsrc, 0, 70);
 	m_nodedef->updateAliases(m_itemdef);
 	// Apply texture overrides from texturepack/override.txt
-	for (const std::string &path : getTexturePathsReversed()) {
+	for (const std::string &path : getTexturePathsReversed(g_settings->get("texture_path"))) {
 		TextureOverrideSource override_source(path + DIR_DELIM + "override.txt");
 		m_nodedef->applyTextureOverrides(override_source.getNodeTileOverrides());
 		m_itemdef->applyTextureOverrides(override_source.getItemTextureOverrides());
@@ -2048,11 +2049,11 @@ void Client::afterContentReceived()
 	tu_args.text_base = wstrgettext("Initializing nodes");
 	{
 		const trace::Marking marking("startup", "Client: each block's look (its tiles, special tiles, meshes)");
-		NodeVisuals::fillNodeVisuals(m_nodedef, this, &tu_args);
+		NodeVisuals::fillNodeVisuals(m_nodedef, this, &tu_args, draw::textures());
 	}
 
 	// cf. updateStaticLighting()
-	set_light_curve(g_settings->getFloat("display_gamma"));
+	draw::lightCurve();
 
 	// Terraverse: the quarter grid's plants, their sprites now known (sprint 171)
 	m_growth.boot(*m_nodedef);

@@ -163,14 +163,15 @@ void ActiveBlockList::update(std::vector<PlayerSAO*> &active_players,
 
 ServerEnvironment::ServerEnvironment(std::unique_ptr<ServerMap> map,
 		IGameDef *gamedef, engine::World &world, MetricsBackend *mb):
-	Environment(gamedef),
+	Environment(gamedef, world.settings.active.start_time),
 	m_map(std::move(map)),
 	m_world(world)
 {
-	m_cache_active_block_mgmt_interval = g_settings->getFloat("active_block_mgmt_interval");
-	m_cache_abm_interval = rangelim(g_settings->getFloat("abm_interval"), 0.1f, 30);
-	m_cache_nodetimer_interval = rangelim(g_settings->getFloat("nodetimer_interval"), 0.1f, 1);
-	m_cache_abm_time_budget = g_settings->getFloat("abm_time_budget");
+	const engine::WorldSettings::Active &active = world.settings.active;
+	m_cache_active_block_mgmt_interval = active.block_mgmt_interval;
+	m_cache_abm_interval = rangelim(active.abm_interval, 0.1f, 30);
+	m_cache_nodetimer_interval = rangelim(active.nodetimer_interval, 0.1f, 1);
+	m_cache_abm_time_budget = active.abm_budget;
 
 	m_step_time_counter = mb->addCounter(
 		"minetest_env_step_time", "Time spent in environment step (in microseconds)");
@@ -227,7 +228,7 @@ void ServerEnvironment::init()
 				<< "please read https://docs.luanti.org/for-server-hosts/database-backends." << std::endl;
 	}
 
-	m_player_database = openPlayerDatabase(player_backend_name, world_path, conf);
+	m_player_database = openPlayerDatabase(player_backend_name, world_path, conf, m_world.settings.keeping.sqlite_synchronous);
 }
 
 void ServerEnvironment::deactivateBlocksAndObjects()
@@ -714,7 +715,7 @@ void ServerEnvironment::clearObjects(ClearObjectsMode mode)
 	// Remove objects in all loadable blocks
 	u32 unload_interval = U32_MAX;
 	if (mode == CLEAR_OBJECTS_MODE_FULL) {
-		unload_interval = g_settings->getS32("max_clearobjects_extra_loaded_blocks");
+		unload_interval = m_world.settings.active.clearobjects_extra;
 		unload_interval = MYMAX(unload_interval, 1);
 	}
 	const size_t report_interval = loadable_blocks.size() / 11;
@@ -772,9 +773,7 @@ void ServerEnvironment::step(float dtime)
 	// Update this one
 	// NOTE: This is kind of funny on a singleplayer game, but doesn't
 	// really matter that much.
-	static thread_local const float server_step =
-			g_settings->getFloat("dedicated_server_step");
-	m_recommended_send_interval = server_step;
+	m_recommended_send_interval = m_world.settings.active.step;
 
 	/*
 		Increment game time
@@ -813,10 +812,8 @@ void ServerEnvironment::step(float dtime)
 		*/
 		// use active_object_send_range_blocks since that is max distance
 		// for active objects sent the client anyway
-		static thread_local const s16 active_object_range =
-				g_settings->getS16("active_object_send_range_blocks");
-		static thread_local const s16 active_block_range =
-				g_settings->getS16("active_block_range");
+		const s16 active_object_range = m_world.settings.active.object_send_range;
+		const s16 active_block_range = m_world.settings.active.block_range;
 		std::set<v3s16> blocks_removed;
 		std::set<v3s16> blocks_added;
 		std::set<v3s16> extra_blocks_added;
@@ -1479,7 +1476,7 @@ void ServerEnvironment::activateObjects(MapBlock *block, u32 dtime_s)
 	if (!block || m_shutting_down)
 		return;
 
-	if (!block->onObjectsActivation())
+	if (!block->onObjectsActivation(m_world.settings.keeping.objects_per_block))
 		return;
 
 	// Activate stored objects
@@ -1715,7 +1712,7 @@ bool ServerEnvironment::saveStaticToBlock(
 		return false;
 	}
 
-	if (!block->saveStaticObject(store_id, s_obj, mod_reason))
+	if (!block->saveStaticObject(store_id, s_obj, mod_reason, m_world.settings.keeping.objects_per_block))
 		return false;
 
 	obj->m_static_exists = true;
@@ -1751,11 +1748,11 @@ std::vector<std::string> ServerEnvironment::getPlayerDatabaseBackends()
 }
 
 PlayerDatabase *ServerEnvironment::openPlayerDatabase(const std::string &name,
-		const std::string &savedir, const Settings &conf)
+		const std::string &savedir, const Settings &conf, u16 sqlite_synchronous)
 {
 
 	if (name == "sqlite3")
-		return new PlayerDatabaseSQLite3(savedir);
+		return new PlayerDatabaseSQLite3(savedir, sqlite_synchronous);
 
 	if (name == "dummy")
 		return new Database_Dummy();
@@ -1780,7 +1777,7 @@ PlayerDatabase *ServerEnvironment::openPlayerDatabase(const std::string &name,
 }
 
 bool ServerEnvironment::migratePlayersDatabase(const GameParams &game_params,
-		const Settings &cmd_args)
+		const Settings &cmd_args, u16 sqlite_synchronous)
 {
 	std::string migrate_to = cmd_args.get("migrate-players");
 	Settings world_mt;
@@ -1815,9 +1812,9 @@ bool ServerEnvironment::migratePlayersDatabase(const GameParams &game_params,
 
 	try {
 		PlayerDatabase *srcdb = ServerEnvironment::openPlayerDatabase(backend,
-			game_params.world_path, world_mt);
+			game_params.world_path, world_mt, sqlite_synchronous);
 		PlayerDatabase *dstdb = ServerEnvironment::openPlayerDatabase(migrate_to,
-			game_params.world_path, world_mt);
+			game_params.world_path, world_mt, sqlite_synchronous);
 
 		std::vector<std::string> player_list;
 		srcdb->listPlayers(player_list);

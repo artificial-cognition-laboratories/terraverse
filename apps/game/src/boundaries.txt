@@ -1,6 +1,6 @@
 # What crosses src/'s boundaries today, kept by apps/game/scripts/check/boundaries.ts: it may only shrink.
 # A line goes when its include does (bun check:boundaries --update). .agents/planning/arc-testing.md, phase 1.
-g_settings in engine: 106
+g_settings in engine: 49
 src/client/app/game.cpp -> src/server/platform/online/gate.h
 src/client/app/game.cpp -> src/server/platform/online/players.h
 src/client/app/game.cpp -> src/server/platform/online/ref.h

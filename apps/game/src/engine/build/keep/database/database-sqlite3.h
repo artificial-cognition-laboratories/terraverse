@@ -28,7 +28,8 @@ public:
 	void verifyDatabase() override;
 
 protected:
-	Database_SQLite3(const std::string &savedir, const std::string &dbname);
+	// synchronous: the PRAGMA (sqlite_synchronous, WorldSettings::Keeping)
+	Database_SQLite3(const std::string &savedir, const std::string &dbname, u16 synchronous);
 
 	// Check if a specific table exists
 	bool checkTable(const char *table);
@@ -163,6 +164,7 @@ private:
 
 	const std::string m_savedir;
 	const std::string m_dbname;
+	const u16 m_synchronous;
 
 	sqlite3_stmt *m_stmt_begin = nullptr;
 	sqlite3_stmt *m_stmt_end = nullptr;
@@ -181,7 +183,7 @@ private:
 class MapDatabaseSQLite3 : private Database_SQLite3, public MapDatabase
 {
 public:
-	MapDatabaseSQLite3(const std::string &savedir);
+	MapDatabaseSQLite3(const std::string &savedir, u16 synchronous = 2);
 	virtual ~MapDatabaseSQLite3();
 
 	bool saveBlock(const v3s16 &pos, std::string_view data);
@@ -217,7 +219,7 @@ private:
 class PlayerDatabaseSQLite3 : private Database_SQLite3, public PlayerDatabase
 {
 public:
-	PlayerDatabaseSQLite3(const std::string &savedir);
+	PlayerDatabaseSQLite3(const std::string &savedir, u16 synchronous = 2);
 	virtual ~PlayerDatabaseSQLite3();
 
 	void savePlayer(RemotePlayer *player);

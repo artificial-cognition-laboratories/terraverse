@@ -83,7 +83,7 @@ EmergeManager::EmergeManager(engine::World &world, IGameDef *gamedef, MetricsBac
 	m_world(world),
 	// (a player's way ahead: 1.5 s on; theirs: within what's sent them, and two
 	// blocks more; let go a second after they stop asking)
-	focus({ /*lead*/ 1.5f, /*reach*/ (g_settings->getS16("max_block_send_distance") + 2) * (float)MAP_BLOCKSIZE, /*linger*/ 1.0f })
+	focus({ /*lead*/ 1.5f, /*reach*/ (world.settings.making.send_distance + 2) * (float)MAP_BLOCKSIZE, /*linger*/ 1.0f })
 {
 	this->ndef      = world.nodes.get();
 	this->oremgr    = new OreManager(gamedef);
@@ -99,7 +99,7 @@ EmergeManager::EmergeManager(engine::World &world, IGameDef *gamedef, MetricsBac
 	// This is because the *only* thread ever starting or stopping
 	// EmergeThreads should be the ServerThread.
 
-	enable_mapgen_debug_info = g_settings->getBool("enable_mapgen_debug_info");
+	enable_mapgen_debug_info = world.settings.making.debug_info;
 
 	static_assert(ARRLEN(emergeActionStrs) == ARRLEN(m_completed_emerge_counter),
 		"enum size mismatches");
@@ -112,9 +112,9 @@ EmergeManager::EmergeManager(engine::World &world, IGameDef *gamedef, MetricsBac
 		);
 	}
 
-	m_qlimit_total = g_settings->getU32("emergequeue_limit_total");
-	m_qlimit_diskonly = g_settings->getU32("emergequeue_limit_diskonly");
-	m_qlimit_generate = g_settings->getU32("emergequeue_limit_generate");
+	m_qlimit_total = world.settings.making.queue_total;
+	m_qlimit_diskonly = world.settings.making.queue_diskonly;
+	m_qlimit_generate = world.settings.making.queue_generate;
 
 	// don't trust user input for something very important like this
 	m_qlimit_diskonly = rangelim(m_qlimit_diskonly, 2, 1000000);
@@ -225,7 +225,7 @@ void EmergeManager::initMapgens(MapgenParams *params)
 
 void EmergeManager::initThreads(bool should_multithread)
 {
-	s16 nthreads = g_settings->getS16("num_emerge_threads");
+	s16 nthreads = m_world.settings.making.threads;
 	if (nthreads <= 0 && should_multithread) {
 		u32 concurrency = Thread::getNumberOfProcessors();
 		u32 memoryMB = porting::getMemorySizeMB();

@@ -14,10 +14,11 @@ namespace universe {
 // to spare (planet::Atlas: 30,912 up).
 static constexpr int SKY_MOST = 28000;
 
-void make(const std::string &path, const std::string &name, const SubgameSpec &game, const std::string &code)
+void make(const Make &m)
 {
+	const std::string &path = m.path, &code = m.code;
 	const terragen::WorldCode world_code = terragen::WorldCode::decode(code);
-	loadGameConfAndInitWorld(path, name, game, true);
+	loadGameConfAndInitWorld(path, m.name, m.game, true);
 	// The map generator's settings: terragen, this code, the engine's own seed (ores,
 	// decorations) tied to the code's seed, and the planet the world is: an atlas
 	// (planet.paper.md) as many blocks round as the code's world (radius size / 2π), so
@@ -45,7 +46,7 @@ void make(const std::string &path, const std::string &name, const SubgameSpec &g
 	// worth and reaches for its neighbours' trees over 25 times its own columns (2 made
 	// a place 12% sooner than 1)
 	meta.set("chunksize", "2");
-	if (g_settings->getBool("planet_atlas_debug"))
+	if (m.atlas_debug)
 		meta.setBool("planet_atlas_debug", true);
 	if (!meta.updateConfigFile((path + DIR_DELIM "map_meta.txt").c_str()))
 		throw BaseException("universe: could not write the map settings for " + path);

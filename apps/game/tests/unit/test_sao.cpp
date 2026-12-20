@@ -52,7 +52,7 @@ void TestSAO::runTests(IGameDef *gamedef)
 	//       EmergeManager should become mockable
 	MetricsBackend mb;
 	EmergeManager emerge(server.world(), &server, &mb);
-	auto map = std::make_unique<ServerMap>(server.getWorldPath(), gamedef, &emerge, &mb);
+	auto map = std::make_unique<ServerMap>(server.getWorldPath(), gamedef, &emerge, &mb, engine::WorldSettings::Keeping{});
 	ServerEnvironment env(std::move(map), &server, server.world(), &mb);
 	env.loadMeta();
 

@@ -7,41 +7,32 @@
 #include <json/json.h>
 #include "src/engine/platform/base/gamedef.h"
 #include "src/engine/platform/system/log.h"
-#include "src/engine/platform/settings/settings.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 
 /*
 	RemotePlayer
 */
 
-// static config cache for remoteplayer
-bool RemotePlayer::m_setting_cache_loaded = false;
-float RemotePlayer::m_setting_chat_message_limit_per_10sec = 0.0f;
-u16 RemotePlayer::m_setting_chat_message_limit_trigger_kick = 0;
-
-RemotePlayer::RemotePlayer(const std::string &name, IItemDefManager *idef):
-	Player(name, idef)
+// The bodies' settings come from the world (engine::WorldSettings), read once by the host. The temporary
+// players that only load or save a file take the defaults: they never move or chat.
+RemotePlayer::RemotePlayer(const std::string &name, IItemDefManager *idef,
+		const engine::WorldSettings::Bodies &bodies):
+	Player(name, idef),
+	m_chat_limit_per_10sec(bodies.chat_per_10s),
+	m_chat_limit_trigger_kick(bodies.chat_kick)
 {
-	if (!RemotePlayer::m_setting_cache_loaded) {
-		RemotePlayer::m_setting_chat_message_limit_per_10sec =
-			g_settings->getFloat("chat_message_limit_per_10sec");
-		RemotePlayer::m_setting_chat_message_limit_trigger_kick =
-			g_settings->getU16("chat_message_limit_trigger_kick");
-		RemotePlayer::m_setting_cache_loaded = true;
-	}
-
-	movement_acceleration_default   = g_settings->getFloat("movement_acceleration_default")   * BS;
-	movement_acceleration_air       = g_settings->getFloat("movement_acceleration_air")       * BS;
-	movement_acceleration_fast      = g_settings->getFloat("movement_acceleration_fast")      * BS;
-	movement_speed_walk             = g_settings->getFloat("movement_speed_walk")             * BS;
-	movement_speed_crouch           = g_settings->getFloat("movement_speed_crouch")           * BS;
-	movement_speed_fast             = g_settings->getFloat("movement_speed_fast")             * BS;
-	movement_speed_climb            = g_settings->getFloat("movement_speed_climb")            * BS;
-	movement_speed_jump             = g_settings->getFloat("movement_speed_jump")             * BS;
-	movement_liquid_fluidity        = g_settings->getFloat("movement_liquid_fluidity")        * BS;
-	movement_liquid_fluidity_smooth = g_settings->getFloat("movement_liquid_fluidity_smooth") * BS;
-	movement_liquid_sink            = g_settings->getFloat("movement_liquid_sink")            * BS;
-	movement_gravity                = g_settings->getFloat("movement_gravity")                * BS;
+	movement_acceleration_default   = bodies.acceleration           * BS;
+	movement_acceleration_air       = bodies.acceleration_air       * BS;
+	movement_acceleration_fast      = bodies.acceleration_fast      * BS;
+	movement_speed_walk             = bodies.walk                   * BS;
+	movement_speed_crouch           = bodies.crouch                 * BS;
+	movement_speed_fast             = bodies.fast                   * BS;
+	movement_speed_climb            = bodies.climb                  * BS;
+	movement_speed_jump             = bodies.jump                   * BS;
+	movement_liquid_fluidity        = bodies.liquid_fluidity        * BS;
+	movement_liquid_fluidity_smooth = bodies.liquid_fluidity_smooth * BS;
+	movement_liquid_sink            = bodies.liquid_sink            * BS;
+	movement_gravity                = bodies.gravity                * BS;
 
 	// Skybox defaults:
 	m_cloud_params  = SkyboxDefaults::getCloudDefaults();
@@ -65,13 +56,13 @@ RemotePlayerChatResult RemotePlayer::canSendChatMessage()
 	m_last_chat_message_sent = now;
 
 	// If this feature is disabled
-	if (m_setting_chat_message_limit_per_10sec <= 0.0) {
+	if (m_chat_limit_per_10sec <= 0.0) {
 		return RPLAYER_CHATRESULT_OK;
 	}
 
-	m_chat_message_allowance += time_passed * (m_setting_chat_message_limit_per_10sec / 8.0f);
-	if (m_chat_message_allowance > m_setting_chat_message_limit_per_10sec) {
-		m_chat_message_allowance = m_setting_chat_message_limit_per_10sec;
+	m_chat_message_allowance += time_passed * (m_chat_limit_per_10sec / 8.0f);
+	if (m_chat_message_allowance > m_chat_limit_per_10sec) {
+		m_chat_message_allowance = m_chat_limit_per_10sec;
 	}
 
 	if (m_chat_message_allowance < 1.0f) {
@@ -80,7 +71,7 @@ RemotePlayerChatResult RemotePlayer::canSendChatMessage()
 
 		// Kick player if flooding is too intensive
 		m_message_rate_overhead++;
-		if (m_message_rate_overhead > RemotePlayer::m_setting_chat_message_limit_trigger_kick) {
+		if (m_message_rate_overhead > m_chat_limit_trigger_kick) {
 			return RPLAYER_CHATRESULT_KICK;
 		}
 

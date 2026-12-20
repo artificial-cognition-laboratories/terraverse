@@ -19,25 +19,24 @@ namespace game_test {
 
 namespace {
 
-std::unique_ptr<engine::World> openWorld(const std::string &folder, MetricsBackend &metrics);
+std::unique_ptr<engine::World> openWorld(const std::string &folder, const engine::WorldSettings &settings,
+		MetricsBackend &metrics);
 engine::People nobody();
 
 } // namespace
 
 // Each part made in the order declared, and gone in the reverse: the world stops (its emerge threads first)
-// before its settings are given back, and both before its folder is deleted.
+// before its folder is deleted.
 struct TestWorld::Parts
 {
 	explicit Parts(const Opts &o) :
 		folder(writeWorld(scratch.path(), o.world)),
-		lent(o.settings),
-		world(openWorld(folder, metrics)),
-		steplen(g_settings->getFloat("dedicated_server_step"))
+		world(openWorld(folder, o.settings, metrics)),
+		steplen(o.settings.active.step)
 	{}
 	hold::OnlyOne only;
 	hold::Scratch scratch;
 	std::string folder;
-	hold::LentSettings lent;
 	MetricsBackend metrics; // counts nothing anyone reads
 	std::unique_ptr<engine::World> world;
 	float steplen;
@@ -93,7 +92,8 @@ namespace {
 
 // The world as a host opens one (engine.h): opened, the engine's own content registered (no plant species
 // declared: the world's starter ones), its matter, then started, and its emerge threads making land.
-std::unique_ptr<engine::World> openWorld(const std::string &folder, MetricsBackend &metrics)
+std::unique_ptr<engine::World> openWorld(const std::string &folder, const engine::WorldSettings &settings,
+		MetricsBackend &metrics)
 {
 	auto world = std::make_unique<engine::World>(engine::World::Opts{
 		.folder = folder,
@@ -105,7 +105,7 @@ std::unique_ptr<engine::World> openWorld(const std::string &folder, MetricsBacke
 		},
 	});
 	world->people = nobody();
-	world->open({ .metrics = &metrics, .settings = engine::worldSettings(*g_settings) });
+	world->open({ .metrics = &metrics, .settings = settings });
 	registerContent(*world);
 	static const std::vector<sidecar::Content::Plant> NONE;
 	world->terra->forests = std::make_unique<flora::Forests>(species::WorldSpecies::boot({ .world = folder, .declared = NONE }));

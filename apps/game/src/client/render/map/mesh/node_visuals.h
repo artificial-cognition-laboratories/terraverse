@@ -71,7 +71,7 @@ struct NodeVisuals
 	 * @param progress_cbk_args passed to the callback function
 	 */
 	static void fillNodeVisuals(NodeDefManager *ndef, Client *client,
-			void *progress_callback_args);
+			void *progress_callback_args, const TextureSettings &tsettings);
 
 	DISABLE_CLASS_COPY(NodeVisuals);
 

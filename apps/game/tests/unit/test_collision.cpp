@@ -33,7 +33,7 @@ namespace {
 		DummyMap map;
 	public:
 		TestEnvironment(IGameDef *gamedef)
-			: Environment(gamedef), map(gamedef, {-1, -1, -1}, {1, 1, 1})
+			: Environment(gamedef, 0), map(gamedef, {-1, -1, -1}, {1, 1, 1})
 		{
 			map.fill({-1, -1, -1}, {1, 1, 1}, MapNode(CONTENT_AIR));
 		}

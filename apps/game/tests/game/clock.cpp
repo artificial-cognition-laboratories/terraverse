@@ -4,6 +4,9 @@
 // A world's clock turned with no server: World::step, everything in it moving.
 #include "tests/game/check.h"
 
+#include "src/engine/engine.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+
 using game_test::TestWorld;
 
 TEST_CASE("a log in the world stays put as its clock turns")
@@ -14,4 +17,12 @@ TEST_CASE("a log in the world stays put as its clock turns")
 	world.set(at, "core:log");
 	world.run(2);
 	CHECK(world.node(at) == "core:log");
+}
+
+TEST_CASE("a world starts at the hour its settings say")
+{
+	engine::WorldSettings settings;
+	settings.active.start_time = 18000; // dusk, where the game starts at morning
+	TestWorld world = TestWorld::boot({ .settings = settings });
+	CHECK(world.world().env->getTimeOfDay() == 18000);
 }

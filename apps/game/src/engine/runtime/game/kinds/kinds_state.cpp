@@ -2,14 +2,15 @@
 #include "src/engine/runtime/game/kinds/kinds_state.h"
 
 #include "src/engine/platform/base/constants.h"
-#include "src/engine/platform/settings/settings.h"
+#include "src/engine/engine.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include <sstream>
 
 namespace kinds {
 
-float gravity()
+float gravity(ServerEnvironment &env)
 {
-	return g_settings->getFloat("movement_gravity") * BS;
+	return env.world().settings.bodies.gravity * BS;
 }
 
 Json::Value parse(const std::string &state)

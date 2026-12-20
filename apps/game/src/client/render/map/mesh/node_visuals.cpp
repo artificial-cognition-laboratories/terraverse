@@ -518,14 +518,13 @@ video::SColor NodeVisuals::getColor(const ContentFeatures &f, u8 param2) const
 	return f.color;
 }
 
-void NodeVisuals::fillNodeVisuals(NodeDefManager *ndef, Client *client, void *progress_callback_args)
+void NodeVisuals::fillNodeVisuals(NodeDefManager *ndef, Client *client, void *progress_callback_args,
+		const TextureSettings &tsettings)
 {
 	infostream << "fillNodeVisuals: Updating "
 			"textures in node definitions" << std::endl;
 	ITextureSource *tsrc = client->tsrc();
 	IShaderSource *shdsrc = client->getShaderSource();
-	TextureSettings tsettings;
-	tsettings.readSettings();
 
 	tsrc->setImageCaching(true);
 	const u32 size = ndef->size();

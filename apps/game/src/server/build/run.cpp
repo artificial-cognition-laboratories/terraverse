@@ -54,7 +54,7 @@ int runDedicated(const GameParams &game_params, const Settings &cmd_args)
 		return migrate_map_database(game_params, cmd_args) ? 0 : 1;
 
 	if (cmd_args.exists("migrate-players"))
-		return ServerEnvironment::migratePlayersDatabase(game_params, cmd_args) ? 0 : 1;
+		return ServerEnvironment::migratePlayersDatabase(game_params, cmd_args, g_settings->getU16("sqlite_synchronous")) ? 0 : 1;
 
 	if (cmd_args.getFlag("recompress"))
 		return recompress_map_database(game_params, cmd_args) ? 0 : 1;
@@ -275,8 +275,8 @@ bool migrate_map_database(const GameParams &game_params, const Settings &cmd_arg
 	actionstream << "Migrating from \"" << backend << "\" to \"" << migrate_to
 		<< "\"" << std::endl;
 
-	MapDatabase *old_db = ServerMap::createDatabase(backend, game_params.world_path, world_mt),
-		*new_db = ServerMap::createDatabase(migrate_to, game_params.world_path, world_mt);
+	MapDatabase *old_db = ServerMap::createDatabase(backend, game_params.world_path, world_mt, g_settings->getU16("sqlite_synchronous")),
+		*new_db = ServerMap::createDatabase(migrate_to, game_params.world_path, world_mt, g_settings->getU16("sqlite_synchronous"));
 
 	volatile auto &kill = *porting::signal_handler_killstatus();
 
@@ -339,7 +339,7 @@ bool recompress_map_database(const GameParams &game_params, const Settings &cmd_
 	const std::string &backend = world_mt.get("backend");
 	Server server(game_params.world_path, game_params.game_spec, false,
 			UDPSocket::CreateEphemeral(false), false);
-	MapDatabase *db = ServerMap::createDatabase(backend, game_params.world_path, world_mt);
+	MapDatabase *db = ServerMap::createDatabase(backend, game_params.world_path, world_mt, g_settings->getU16("sqlite_synchronous"));
 
 	volatile auto &kill = *porting::signal_handler_killstatus();
 	const u8 serialize_as_ver = SER_FMT_VER_HIGHEST_WRITE;

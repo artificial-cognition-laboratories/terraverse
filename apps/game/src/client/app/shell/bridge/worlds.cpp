@@ -83,7 +83,8 @@ WorldSpec Worlds::create(const std::string &name, const std::string &code,
 	if (fs::PathExists(path))
 		err::fail(shell::errors::WorldExists, { .detail = trimmed });
 
-	universe::make(path, trimmed, game, code); // (a code that isn't one fails with terragen's own errors)
+	universe::make({ .path = path, .name = trimmed, .game = game, .code = code,
+		.atlas_debug = g_settings->getBool("planet_atlas_debug") }); // (a code that isn't one fails with terragen's own errors)
 	if (!settings.empty()) {
 		std::string conf = path + DIR_DELIM "world.mt";
 		Settings world;

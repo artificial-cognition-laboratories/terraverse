@@ -53,7 +53,7 @@ public:
 		p.collideWithObjects = true;
 		p.collisionbox = aabb3f(-0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f);
 		self.setArmorGroups({ { "immortal", 1 } });
-		self.setAcceleration(v3f(0, -gravity(), 0));
+		self.setAcceleration(v3f(0, -gravity(*self.getEnv()), 0));
 
 		const NodeDefManager *ndef = self.getEnv()->getGameDef()->ndef();
 		std::string name;

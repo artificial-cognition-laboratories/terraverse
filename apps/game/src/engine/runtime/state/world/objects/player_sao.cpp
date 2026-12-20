@@ -49,9 +49,9 @@ PlayerSAO::PlayerSAO(ServerEnvironment *env_, RemotePlayer *player_, session_t p
 	m_hp = m_prop.hp_max;
 	m_breath = m_prop.breath_max;
 	// Disable zoom in survival mode using a value of 0
-	m_prop.zoom_fov = g_settings->getBool("creative_mode") ? 15.0f : 0.0f;
+	m_prop.zoom_fov = m_env->world().settings.rules.creative ? 15.0f : 0.0f;
 
-	if (!g_settings->getBool("enable_damage"))
+	if (!m_env->world().settings.rules.damage)
 		m_armor_groups["immortal"] = 1;
 }
 
@@ -510,7 +510,7 @@ u32 PlayerSAO::punch(v3f dir,
 	bool puncher_is_player = puncher && puncher->getType() == ACTIVEOBJECT_TYPE_PLAYER;
 
 	// No effect if PvP disabled or if immortal
-	if (isImmortal() || !g_settings->getBool("enable_pvp")) {
+	if (isImmortal() || !m_env->world().settings.rules.pvp) {
 		if (puncher_is_player) {
 			sendPunchCommand();
 			return 0;
@@ -668,8 +668,7 @@ void PlayerSAO::setMaxSpeedOverride(const v3f &vel)
 
 bool PlayerSAO::checkMovementCheat()
 {
-	static thread_local const u32 anticheat_flags =
-		g_settings->getFlagStr("anticheat_flags", flagdesc_anticheat, nullptr);
+	const u32 anticheat_flags = m_env->world().settings.bodies.anticheat;
 
 	// Terraverse: who may fly may thrust (sprint 59): any speed, the orbit's too;
 	// a driver goes where their machine takes them (sprint 69)
@@ -771,8 +770,8 @@ bool PlayerSAO::checkMovementCheat()
 		required_time = MYMAX(required_time, d_vert / s);
 	}
 
-	static thread_local float anticheat_movement_tolerance =
-		std::max(g_settings->getFloat("anticheat_movement_tolerance"), 1.0f);
+	const float anticheat_movement_tolerance =
+		std::max(m_env->world().settings.bodies.anticheat_tolerance, 1.0f);
 
 	required_time /= anticheat_movement_tolerance;
 

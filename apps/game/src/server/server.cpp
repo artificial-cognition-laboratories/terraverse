@@ -565,12 +565,17 @@ void Server::init()
 	stages.next("Server: TypeScript mods");
 	const rules::Rules rules = m_server_folder.empty() ? rules::Rules{} : rules::read(m_server_folder);
 	if (!m_server_folder.empty()) {
-		// the server's rules over the world's own (sprint 187): read where creative and damage
-		// are, the settings, until they're a noun of their own
-		if (rules.damage)
+		// the server's rules over the world's own (sprint 187): written where creative and damage
+		// are, the settings (the server's own readers) and the world's (engine::WorldSettings), until they're a
+		// noun of their own
+		if (rules.damage) {
 			g_settings->setBool("enable_damage", *rules.damage);
-		if (rules.creative)
+			m_world.settings.rules.damage = *rules.damage;
+		}
+		if (rules.creative) {
 			g_settings->setBool("creative_mode", *rules.creative);
+			m_world.settings.rules.creative = *rules.creative;
+		}
 		startSidecar();
 	}
 	// the world's plant species (sprint 176): what its mods declared, in the slots the world keeps
@@ -594,7 +599,7 @@ void Server::init()
 	stages.next("Server: definitions resolved");
 
 	// Apply texture overrides from texturepack/override.txt
-	std::vector<std::string> paths = getTexturePathsReversed();
+	std::vector<std::string> paths = getTexturePathsReversed(g_settings->get("texture_path"));
 	fs::GetRecursiveDirs(paths, m_gamespec.path + DIR_DELIM + "textures");
 	for (const std::string &path : paths) {
 		TextureOverrideSource override_source(path + DIR_DELIM + "override.txt");
@@ -4446,7 +4451,7 @@ std::unique_ptr<PlayerSAO> Server::emergePlayer(const char *name, session_t peer
 	*/
 
 	if (!player) {
-		player = new RemotePlayer(name, idef());
+		player = new RemotePlayer(name, idef(), m_world.settings.bodies);
 	}
 
 	// Load player

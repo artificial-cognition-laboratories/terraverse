@@ -115,7 +115,7 @@ void Thrown::activate(EntitySAO &self, const std::string &state, u32 dtime_s)
 	p.wield_item = m_item;
 	p.is_visible = true;
 	self.setArmorGroups({ { "immortal", 1 } });
-	self.setAcceleration(v3f(0, -g_settings->getFloat("movement_gravity") * BS, 0));
+	self.setAcceleration(v3f(0, -self.getEnv()->world().settings.bodies.gravity * BS, 0));
 	self.notifyObjectPropertiesModified();
 }
 

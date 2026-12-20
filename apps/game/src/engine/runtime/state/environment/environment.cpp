@@ -12,12 +12,12 @@
 #include "src/engine/build/keep/emerge.h"
 
 
-Environment::Environment(IGameDef *gamedef):
+Environment::Environment(IGameDef *gamedef, u32 start_time):
 	m_time_of_day_speed(0.0f),
 	m_day_count(0),
 	m_gamedef(gamedef)
 {
-	m_time_of_day = g_settings->getU32("world_start_time");
+	m_time_of_day = start_time;
 	m_time_of_day_f = (float)m_time_of_day / 24000.0f;
 }
 

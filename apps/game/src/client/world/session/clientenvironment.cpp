@@ -28,7 +28,7 @@
 
 ClientEnvironment::ClientEnvironment(irr_ptr<ClientMap> map,
 	ITextureSource *texturesource, Client *client):
-	Environment(client),
+	Environment(client, g_settings->getU32("world_start_time")), // (the server's time arrives soon after)
 	m_map(std::move(map)),
 	m_texturesource(texturesource),
 	m_client(client)

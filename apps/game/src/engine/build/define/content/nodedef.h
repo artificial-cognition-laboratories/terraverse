@@ -166,18 +166,14 @@ enum WorldAlignMode : u8 {
 	WORLDALIGN_FORCE_NODEBOX,
 };
 
-class TextureSettings {
-public:
-	LeavesStyle leaves_style;
-	WorldAlignMode world_aligned_mode;
-	AutoScale autoscale_mode;
-	int node_texture_size;
-	bool translucent_liquids;
-	bool connected_glass;
-
-	TextureSettings() = default;
-
-	void readSettings();
+// How the client draws nodes' textures; the client fills it from its settings.
+struct TextureSettings {
+	LeavesStyle leaves_style = LEAVES_OPAQUE;
+	WorldAlignMode world_aligned_mode = WORLDALIGN_DISABLE;
+	AutoScale autoscale_mode = AUTOSCALE_DISABLE;
+	int node_texture_size = 0;
+	bool translucent_liquids = true;
+	bool connected_glass = false;
 };
 
 enum NodeDrawType : u8
