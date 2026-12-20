@@ -20,13 +20,6 @@ namespace probe {
 
 // The probes, each in its own file.
 void mods(Context &c);
-void atlasDig(Context &c);
-void atlasDebug(Context &c);
-void atlasWorld(Context &c);
-void atlasLand(Context &c);
-void atlasSeams(Context &c);
-void window(Context &c);
-void bodies(Context &c);
 void far(Context &c);
 void terragen(Context &c);
 void vehicle(Context &c);
@@ -42,9 +35,7 @@ namespace {
 const std::map<std::string, void (*)(Context &)> &probes()
 {
 	static const std::map<std::string, void (*)(Context &)> all = {
-		{ "mods", mods }, { "atlas-dig", atlasDig }, { "atlas-debug", atlasDebug },
-		{ "atlas-world", atlasWorld }, { "atlas-land", atlasLand }, { "atlas-seams", atlasSeams },
-		{ "window", window }, { "bodies", bodies }, { "far", far }, { "terragen", terragen },
+		{ "mods", mods }, 				{ "far", far }, { "terragen", terragen },
 		{ "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "pass", pass }, { "land-order", landOrder }, 	};
 	return all;
 }

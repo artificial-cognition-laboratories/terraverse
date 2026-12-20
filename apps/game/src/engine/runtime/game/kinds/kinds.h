@@ -46,9 +46,6 @@ public:
 // The kind of that name; null for one that isn't (kept inert).
 std::unique_ptr<EntityKind> entityKind(const std::string &name);
 
-// A kind of the checks' own (src/probe: a walker sent across a seam), by its name.
-void registerProbeKind(const std::string &name, std::function<std::unique_ptr<EntityKind>()> make);
-
 // Something dropped at `pos` (nodes), as items lying there: null if it couldn't be added.
 EntitySAO *spawnItem(ServerEnvironment &env, v3f pos, const ItemStack &stack);
 

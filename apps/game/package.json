@@ -38,13 +38,6 @@
     "gen:errors": "bun scripts/gen/errors.ts",
     "check:tuning": "bun scripts/gen/tuning.ts --check",
     "check:boundaries": "bun scripts/check/boundaries.ts",
-    "check:atlas-world": "bash tests/checks/atlas-world.sh",
-    "check:atlas-land": "bash tests/checks/atlas-land.sh",
-    "check:atlas-seams": "bash tests/checks/atlas-seam.sh",
-    "check:atlas-debug": "bash tests/checks/atlas-debug.sh",
-    "check:atlas-dig": "bash tests/checks/atlas-dig.sh",
-    "check:bodies": "bash tests/checks/bodies.sh",
-    "check:window": "bash tests/checks/window.sh",
     "check:ui": "bash tests/checks/ui.sh",
 
     "palette": "bash scripts/bake/palette.sh",

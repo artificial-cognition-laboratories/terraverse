@@ -32,9 +32,22 @@ foreach(src ${game_test_FILES})
 	set_tests_properties(game.${stem} PROPERTIES LABELS "game")
 endforeach()
 
-# The world's own: one binary, the engine alone (each case a world of its own, one after another)
-add_test(NAME game.world COMMAND "${REPO_DIR}/.output/bin/terraverse-world")
-set_tests_properties(game.world PROPERTIES LABELS "game")
+# The world's own: one binary, the engine alone (src/CMakeLists.txt's terraverse-world), a ctest a test file, side by
+# side; and the engine's own doctest cases built into it (everything not in tests/game)
+set(world_test_STEMS clock matter shapes players plane interact atlas_world atlas_window seams)
+set(world_test_SRCS
+	${CMAKE_CURRENT_SOURCE_DIR}/world_main.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/land.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/atlas.cpp)
+foreach(stem ${world_test_STEMS})
+	list(APPEND world_test_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/${stem}.cpp)
+	add_test(NAME game.world.${stem} COMMAND "${REPO_DIR}/.output/bin/terraverse-world" --source-file=*tests/game/${stem}.cpp)
+	set_tests_properties(game.world.${stem} PROPERTIES LABELS "game")
+endforeach()
+set(world_test_SRCS ${world_test_SRCS} PARENT_SCOPE)
+add_test(NAME game.world.engine COMMAND "${REPO_DIR}/.output/bin/terraverse-world" --source-file-exclude=*tests/game/*)
+set_tests_properties(game.world.engine PROPERTIES LABELS "game")
 
 # The client's doctest cases, built into the game with its unit modules (tests/unit)
 foreach(file test_clientactiveobjectmgr.cpp)

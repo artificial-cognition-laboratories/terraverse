@@ -274,21 +274,8 @@ public:
 
 } // namespace
 
-static std::map<std::string, std::function<std::unique_ptr<EntityKind>()>> &probeKinds()
-{
-	static std::map<std::string, std::function<std::unique_ptr<EntityKind>()>> kinds;
-	return kinds;
-}
-
-void registerProbeKind(const std::string &name, std::function<std::unique_ptr<EntityKind>()> make)
-{
-	probeKinds()[name] = std::move(make);
-}
-
 std::unique_ptr<EntityKind> entityKind(const std::string &name)
 {
-	if (auto it = probeKinds().find(name); it != probeKinds().end())
-		return it->second();
 	if (name == dropped::KIND)
 		return dropped::make();
 	if (name == FALLING)

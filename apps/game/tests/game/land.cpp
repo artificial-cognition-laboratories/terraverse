@@ -11,6 +11,7 @@
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/engine/build/keep/universe.h"
+#include "src/engine/platform/settings/settings.h"
 #include "src/engine/runtime/state/terra.h"
 #include "src/engine/build/define/content/subgames.h"
 #include <algorithm>
@@ -30,7 +31,17 @@ std::string writeWorld(const std::string &scratch, const World &world)
 		throw BaseException("tests/game: can't make " + folder);
 	if (const auto *planet = std::get_if<worlds::Planet>(&world)) {
 		// as the game makes a world from its code: the game's world.mt, the map's settings for its planet
-		universe::make({ .path = folder, .name = "world", .game = findSubgame("terraverse"), .code = planet->code });
+		universe::make({ .path = folder, .name = "world", .game = findSubgame("terraverse"), .code = planet->code,
+				.atlas_debug = planet->debug });
+		if (!planet->atlas.empty()) {
+			Settings meta("[end_of_params]");
+			const std::string file = folder + DIR_DELIM "map_meta.txt";
+			if (!meta.readConfigFile(file.c_str()))
+				throw BaseException("tests/game: can't read " + file);
+			meta.set("planet_atlas", planet->atlas);
+			if (!meta.updateConfigFile(file.c_str()))
+				throw BaseException("tests/game: can't write " + file);
+		}
 		return folder;
 	}
 	std::ofstream(folder + DIR_DELIM "world.mt") << "gameid = terraverse\nbackend = sqlite3\nplayer_backend = sqlite3\n";

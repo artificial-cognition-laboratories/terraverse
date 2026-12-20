@@ -19,6 +19,8 @@ public:
 	// A new one, of the kind `name` (server/kinds.h), from its state
 	EntitySAO(ServerEnvironment *env, v3f pos, const std::string &name,
 			const std::string &state);
+	// A new one of a kind given whole, named `name`: one no world saves or loads (a test's)
+	EntitySAO(ServerEnvironment *env, v3f pos, const std::string &name, std::unique_ptr<EntityKind> kind);
 	~EntitySAO();
 
 	ActiveObjectType getType() const { return ACTIVEOBJECT_TYPE_LUAENTITY; }

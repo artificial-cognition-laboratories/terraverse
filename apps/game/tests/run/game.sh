@@ -8,4 +8,4 @@ root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 cpus="$(getconf _NPROCESSORS_ONLN)"
 [[ -n "${BUILT:-}" ]] || bash "$root/apps/game/scripts/build.sh" -j"$cpus" > /dev/null
 cd "$root/.output/build"
-exec ctest -L '^game$' ${1:+-R "^game\.$1\$"} -j"$cpus" --output-on-failure --no-tests=error
+exec ctest -L '^game$' ${1:+-R "^game\.(world\.)?$1\$"} -j"$cpus" --output-on-failure --no-tests=error

@@ -89,6 +89,14 @@ EntitySAO::EntitySAO(ServerEnvironment *env, v3f pos, const std::string &name,
 {
 }
 
+EntitySAO::EntitySAO(ServerEnvironment *env, v3f pos, const std::string &name, std::unique_ptr<EntityKind> kind) :
+		UnitSAO(env, pos),
+		m_init_name(name),
+		m_kind(std::move(kind)),
+		m_guid(env->getGUIDGenerator().next())
+{
+}
+
 EntitySAO::~EntitySAO()
 {
 	assert(m_env);
@@ -103,7 +111,8 @@ void EntitySAO::addedToEnvironment(u32 dtime_s)
 	ServerActiveObject::addedToEnvironment(dtime_s);
 
 	// Terraverse (sprint 119): its kind is native (server/kinds.h)
-	m_kind = entityKind(m_init_name);
+	if (!m_kind) // (unless it was given one whole)
+		m_kind = entityKind(m_init_name);
 	if (m_kind) {
 		m_kind->activate(*this, m_init_state, dtime_s);
 		m_hp = m_prop.hp_max;

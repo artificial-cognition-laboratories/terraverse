@@ -832,16 +832,7 @@ endif()
 # The world's own tests: a binary linking the engine alone (tests/game/world_main.cpp).
 if(BUILD_UNITTESTS)
 	add_executable(terraverse-world
-		${GAME_DIR}/tests/game/world_main.cpp
-		${GAME_DIR}/tests/game/world.cpp
-		${GAME_DIR}/tests/game/land.cpp
-		${GAME_DIR}/tests/game/atlas.cpp
-		${GAME_DIR}/tests/game/clock.cpp
-		${GAME_DIR}/tests/game/matter.cpp
-		${GAME_DIR}/tests/game/shapes.cpp
-		${GAME_DIR}/tests/game/players.cpp
-		${GAME_DIR}/tests/game/plane.cpp
-		${GAME_DIR}/tests/game/interact.cpp
+		${world_test_SRCS} # (tests/game/CMakeLists.txt)
 		${engine_doctest_SRCS})
 	target_compile_definitions(terraverse-world PRIVATE "MT_BUILDTARGET=1")
 	target_link_libraries(terraverse-world engine)

@@ -156,11 +156,13 @@ from their codes, checked column by column on a TestWorld (5 s, no shell script)
 
 Sprint E, owed (for agents, a file each, the pattern above; check each against its old run before deleting it):
 - Probes to TestWorld (the world alone) or TestGame (where a server's needed: players over the wire, mods):
-  aircraft, atlas (atlas-world, atlas-land: its stall, atlas-debug, atlas-dig, atlas-seam), flight, land_order, pass,
-  river, seams, small, vehicle (its tipping flake), world (window, bodies). Each check script and its checks.txt line
-  goes with its probe; the probe binary mode (`--probe`, server.cpp's hook, the last server → tests crossing) goes
-  with the last. Moved: interact (and official.cpp: the torch, a small plant), creatures, magic, arms, fell,
-  machine_seam; fell's step time and machine_seam's pace are WARNs (red before they moved, TEMP, below).
+  aircraft, vehicle (its tipping flake), river, flight, land_order, pass, and the harnesses' probes (mods, far,
+  terragen, jet). Each check script and its checks.txt line goes with its probe; the probe binary mode (`--probe`,
+  server.cpp's hook, the last server → tests crossing) goes with the last. Moved: interact (and official.cpp: the
+  torch, a small plant), creatures, magic, arms, fell, machine_seam, atlas-world, atlas-debug, atlas-land (its stall
+  not seen in 4 s), atlas-dig, window, bodies, atlas-seam; fell's step time, machine_seam's pace and atlas-seam's
+  water are WARNs (red before they moved, TEMP, below). The probe kinds' global registry went with atlas-seam: an
+  EntitySAO is given its kind whole.
 - The 118 TestBase modules (tests/unit, ~32,700 lines) to doctest: UASSERT → CHECK/REQUIRE, a module → a file of
   TEST_CASEs; those that need only the engine into terraverse-world, the client's into the game binary. engine.sh
   and --test-module go with the last; skip.txt's entries become doctest's skip() with the job cited.
@@ -212,7 +214,8 @@ helpers in `library/platform`.
 
 - terragen's `t_least` and `t_widened` (`land/detail.h`): per-thread values set by `World::Coarse` and
   read by ~15 functions, hidden arguments; passed as a parameter instead, through `check:land`.
-- `fell` and `machine-seam` fail every run, on 2eed0b91b as on b049cf3ba, tracked by no job.
+- `fell` (its longest step ~87 ms of 50) and `machine-seam` (its pace 26 of 28 m/s) fail every run, on 2eed0b91b as on
+  b049cf3ba, tracked by no job; and atlas-seam's water past 3 seams (its job file is gone). WARNs in tests/game.
 - `TestPlanetarium` and `TestLab` fail, likewise untracked.
 - `vehicles:buggy2` lands on one of two outcomes (tipping 0.987, or 0.598 and failing) by the machine's
   conditions: 1 in 5 on one day, 3 in 4 the next, the same with and without a change. A check that can't

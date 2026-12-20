@@ -28,6 +28,8 @@ struct Flat
 struct Planet
 {
 	std::string code;
+	std::string atlas = ""; // its atlas's code (terragen::Atlas::code), over the one its size makes: a bigger planet
+	bool debug = false;     // the atlas's debug sphere: its ground painted by where it lies (planet_atlas_debug)
 };
 } // namespace worlds
 
