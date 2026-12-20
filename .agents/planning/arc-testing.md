@@ -162,9 +162,12 @@ Sprint E, owed (for agents, a file each, the pattern above; check each against i
   test:checks. Moved to tests/game: every probe checks.txt ran, and the aircraft and jet nothing ran. Red before
   they moved, WARNs now (TEMP, below): fell's step time, machine_seam's pace, atlas-seam's water, the buggies' tip
   at full lock, the aircraft's climb, stall recovery and the jet going over in it.
-- The 118 TestBase modules (tests/unit, ~32,700 lines) to doctest: UASSERT → CHECK/REQUIRE, a module → a file of
-  TEST_CASEs; those that need only the engine into terraverse-world, the client's into the game binary. engine.sh
-  and --test-module go with the last; skip.txt's entries become doctest's skip() with the job cited.
+- Done (parts 8–10): the 117 TestBase modules and the two benches are doctest files, each a ctest (unit.<stem>) in
+  terraverse-world or the game binary as CMake sorts them; engine.sh, --test-module, --run-unittests, test.cpp's runner,
+  skip.txt and serial.txt are gone; the release runs unit ctests on every platform. Owed: test_atlas_render's
+  budgets hold under check:budgets 1 of 4 views on a quiet machine (a mesh 1.2-1.5 ms of 1; the old check's logic,
+  never run in the tier); TestLab and TestPlanetarium red as before; change selection reads .o.d depfiles Ninja
+  doesn't leave (it picks no engine suite since the build went to Ninja): read .ninja_deps instead.
 
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as
@@ -200,7 +203,8 @@ Each old test moves and its old self is deleted, so the old frameworks shrink to
 - world logic → `TestWorld`; hosting → `TestGame`;
 - each probe and its bash → a doctest file; Catch2 ported, then removed.
 
-**Measure:** `TestBase` modules (119), Catch2 files (~9), probe scripts (~40), to 0.
+**Measure:** `TestBase` modules (119), Catch2 files (~9), probe scripts (~40), to 0. (2026-12-20: 0, 0 but the
+opt-in benchmarks, and the probes' 0.)
 
 ### 5. Library doors
 

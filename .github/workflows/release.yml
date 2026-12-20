@@ -181,7 +181,7 @@ jobs:
 
       # Three modules (through cmd, one at a time), then terragen's and the hot libraries' tests.
       - name: Unit tests
-        run: apps/game/scripts/release/unit-tests.sh TestOnline TestRelease TestTerragenMatter
+        run: apps/game/scripts/release/unit-tests.sh unit.test_online unit.test_release unit.test_terragen_matter
 
       - name: Package
         run: apps/game/scripts/release/package-windows.sh "$VERSION"
@@ -275,7 +275,7 @@ jobs:
       # The same modules as Windows: terragen's are fixed point, so any difference from
       # Linux is a bug, not a platform tolerance.
       - name: Unit tests
-        run: apps/game/scripts/release/unit-tests.sh TestOnline TestRelease TestTerragenMatter
+        run: apps/game/scripts/release/unit-tests.sh unit.test_online unit.test_release unit.test_terragen_matter
 
       # No package yet: the run-in-place build, booted as the packages are.
       - name: Smoke boot

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# The unit suites: the engine's modules (engine.sh) and the pure libraries' tests
+# The unit suites: the engine's unit files (unit.sh, a ctest each) and the pure libraries' tests
 # (library.sh), every one or only what a change reaches (tests/run/select).
 #   bun run test                        every suite: the full tier, as the release gate runs it
 #   bun run test --changed [base]       what uncommitted changes reach (or everything since base)
 #   bun run test <system|path>...       what covers far, physics, library/universe/worlds/gen/terra/terragen, a file
-#   bun run test TestFar Catch          those engine modules
+#   bun run test unit.test_far          those unit files
 #   --hot                               libraries' quick cases only (bun check --changed passes it)
 # Selection reads the last build's depfiles, so it builds first when anything
 # compiled might run. It prints why each suite runs; files no suite is built
@@ -25,20 +25,20 @@ if [[ $# -eq 0 ]]; then
 	log="$(mktemp)"
 	trap 'rm -f "$log"' EXIT
 	bash "$run/library.sh" "$tier" > "$log" 2>&1 & libraries=$!
-	engine=0; BUILT=1 bash "$run/engine.sh" || engine=$?
+	engine=0; BUILT=1 bash "$run/unit.sh" || engine=$?
 	game=0; BUILT=1 bash "$run/game.sh" || game=$?
 	library=0; wait "$libraries" || library=$?
 	echo "== libraries ($tier)"
 	cat "$log"
 	[[ $library -eq 0 ]] || echo "test: the libraries' tests failed (above)"
-	[[ $engine -eq 0 ]] || echo "test: the engine's modules failed (above the libraries')"
+	[[ $engine -eq 0 ]] || echo "test: the engine's unit tests failed (above the libraries')"
 	[[ $game -eq 0 ]] || echo "test: the game's tests failed (above the libraries')"
 	exit $(( library != 0 || engine != 0 || game != 0 ))
 fi
 
 modules=() names=()
 for a in "$@"; do
-	if [[ "$a" =~ ^(Test[A-Za-z0-9_]+|unit\.test_[A-Za-z0-9_]+)$ ]]; then modules+=("$a"); else names+=("$a"); fi
+	if [[ "$a" =~ ^unit\.(test|bench)_[A-Za-z0-9_]+$ ]]; then modules+=("$a"); else names+=("$a"); fi
 done
 if [[ ${#names[@]} -gt 0 ]]; then
 	pick() { bun "$run/select/main.ts" "${names[@]}"; }
@@ -60,5 +60,5 @@ if [[ ${#names[@]} -gt 0 ]]; then
 		esac
 	done <<< "$picked"
 fi
-[[ ${#modules[@]} -eq 0 ]] && { echo "test: no engine module reached"; exit 0; }
-exec bash "$run/engine.sh" "${modules[@]}"
+[[ ${#modules[@]} -eq 0 ]] && { echo "test: no unit test reached"; exit 0; }
+exec bash "$run/unit.sh" "${modules[@]}"

@@ -1,5 +1,5 @@
-// Every unit suite there is, and what each one is built from: the engine's test
-// modules (one process each, apps/game/tests/run/engine.sh) and each pure
+// Every unit suite there is, and what each one is built from: the engine's unit
+// files (a ctest each, apps/game/tests/run/unit.sh) and each pure
 // library's tests (one ctest label, apps/game/tests/run/library.sh). What a
 // suite is built from is read from the last build's depfiles, never listed by
 // hand, so a new include is followed the next time the engine builds.
@@ -31,15 +31,15 @@ export function Suites(opts: { root: string; build: string; units: Units }) {
 }
 export type Suites = ReturnType<typeof Suites>;
 
-// A TestBase module is named by its getName(); a unit file moved to doctest by its ctest, unit.<stem> (engine.sh
-// runs both). The game's own doctest files (tests/game) are test:game's.
+// A unit file is named by its ctest, unit.<stem> (unit.sh runs it). The game's own doctest files (tests/game) are
+// test:game's.
 function engine(root: string, objects: Objects, units: Units): Suite[] {
 	const byName = new Map<string, Set<string>>();
 	for (const [source, deps] of objects) {
 		if (!source.startsWith("apps/game/tests/")) continue;
 		const text = readFileSync(join(root, source), "utf8");
-		const names = [...text.matchAll(/getName\(\)[^{]*\{\s*return\s+"(\w+)"/g)].map(captured);
-		const moved = source.match(/^apps\/game\/tests\/unit\/(test_\w+)\.cpp$/);
+		const names: string[] = [];
+		const moved = source.match(/^apps\/game\/tests\/unit\/((?:test|bench)_\w+)\.cpp$/);
 		if (moved !== null && /\bTEST_CASE\s*\(/.test(text)) names.push(`unit.${captured(moved)}`);
 		for (const name of names) {
 			const reach = byName.get(name) ?? new Set<string>();

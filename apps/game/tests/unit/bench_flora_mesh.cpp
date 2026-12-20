@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <algorithm>
@@ -15,19 +15,8 @@ using namespace flora;
 	What making the plants' voxel meshes costs (the catalogue's workers, sprint 138: three cores, a crown's finest
 	seconds): every lineage's crown and whole plant at each grain, timed, and a fingerprint of every quad made, so a
 	faster builder can be held to making exactly the same. A bench, not a test: it fails only if nothing's made. Run it
-	alone: --test-module BenchFloraMesh.
+	alone: terraverse --run-game-tests --source-file='*bench_flora_mesh.cpp' --no-skip.
 */
-class BenchFloraMesh : public TestBase {
-public:
-	BenchFloraMesh() { TestManager::registerTestModule(this); }
-	const char *getName() { return "BenchFloraMesh"; }
-
-	void runTests(IGameDef *gamedef);
-	void benchVoxels();
-	void benchParts();
-};
-
-static BenchFloraMesh g_test_instance;
 
 namespace {
 
@@ -53,15 +42,9 @@ u64 fnv(u64 h, const void *data, size_t n)
 
 } // namespace
 
-void BenchFloraMesh::runTests(IGameDef *gamedef)
-{
-	TEST(benchVoxels);
-	TEST(benchParts);
-}
-
 // What a near crown costs, by what its quads are of (sprint 140): each preset's crown as the catalogue makes it (its
 // wood the map's but what's thinner), at sixteenths, eighths and quarters, in vertices (four a quad).
-void BenchFloraMesh::benchParts()
+TEST_CASE("BenchFloraMesh: a near crown's vertices, by what its quads are of" * doctest::skip()) // (a bench: run it with --no-skip)
 {
 	size_t total = 0;
 	for (const Lineage &l : lineages(WORLD, (int)presets().size())) {
@@ -85,10 +68,10 @@ void BenchFloraMesh::benchParts()
 		}
 		std::cout << std::endl;
 	}
-	UASSERT(total > 0);
+	CHECK(total > 0);
 }
 
-void BenchFloraMesh::benchVoxels()
+TEST_CASE("BenchFloraMesh: each lineage's voxel mesh at each grain, timed and fingerprinted" * doctest::skip()) // (a bench: run it with --no-skip)
 {
 	u64 print = 1469598103934665603ull;
 	size_t quads = 0;
@@ -121,5 +104,5 @@ void BenchFloraMesh::benchVoxels()
 		std::cout << "BenchFloraMesh: grain " << grain << ", " << total << " ms in all, the worst " << worst << " ms" << std::endl;
 	}
 	std::cout << "BenchFloraMesh: " << quads << " quads, fingerprint " << std::hex << print << std::dec << std::endl;
-	UASSERT(quads > 0);
+	CHECK(quads > 0);
 }

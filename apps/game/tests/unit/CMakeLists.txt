@@ -2,7 +2,6 @@ file(GLOB unittest_HDRS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 
 set(unittest_SRCS
 	${unittest_HDRS}
-	${CMAKE_CURRENT_SOURCE_DIR}/test.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_address.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_activeobject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_areastore.cpp
@@ -129,10 +128,9 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_mesh_compare.cpp
 )
 
-# Sprint E: the modules move to doctest a file at a time. A file holding a TEST_CASE is doctest's: one needing only
-# the engine is built into terraverse-world, one needing the client or the server into the game binary
-# (--run-game-tests), each a ctest of its own (unit.<stem>); the rest are still TestBase's (test.cpp runs them). Each
-# file is read again when it changes, so a file moved needs no edit here.
+# The engine's unit tests, doctest's (sprint E): a test_ or bench_ file needing only the engine is built into
+# terraverse-world, one needing the client or the server into the game binary (--run-game-tests), each a ctest of its
+# own (unit.<stem>). Each file is read again when it changes, so a new one needs only its line in the lists above.
 set(unit_world_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/defs.cpp)
 set(unit_game_SRCS)
 set(still_SRCS)
@@ -140,7 +138,7 @@ set(still_client_SRCS)
 foreach(list_name unittest_SRCS unittest_client_SRCS)
 	foreach(src ${${list_name}})
 		get_filename_component(name ${src} NAME)
-		if(NOT name MATCHES "^test_.*\\.cpp$")
+		if(NOT name MATCHES "^(test|bench)_.*\\.cpp$")
 			if(list_name STREQUAL "unittest_SRCS")
 				list(APPEND still_SRCS ${src})
 			else()
@@ -152,11 +150,7 @@ foreach(list_name unittest_SRCS unittest_client_SRCS)
 		file(READ ${src} text)
 		get_filename_component(stem ${src} NAME_WE)
 		if(NOT text MATCHES "TEST_CASE\\(")
-			if(list_name STREQUAL "unittest_SRCS")
-				list(APPEND still_SRCS ${src})
-			else()
-				list(APPEND still_client_SRCS ${src})
-			endif()
+			message(FATAL_ERROR "${name}: a unit test file with no doctest TEST_CASE (TestBase is gone, sprint E)")
 		# (what only the client links: its folder, the render libraries, and the helpers here that reach the client or server)
 		elseif(text MATCHES "\"src/(client|server)/|\"library/render/|tests/game/game\\.h|tests/unit/(mesh_compare|mock_server)\\.h")
 			list(APPEND unit_game_SRCS ${src})

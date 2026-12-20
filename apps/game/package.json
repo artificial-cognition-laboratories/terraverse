@@ -9,7 +9,7 @@
     "test": "bash tests/run/test.sh",
     "test:hot": "bash tests/run/library.sh hot",
     "test:slow": "bash tests/run/library.sh slow",
-    "test:engine": "bash tests/run/engine.sh",
+    "test:engine": "bash tests/run/unit.sh",
     "test:game": "bash tests/run/game.sh",
     "check": "bash tests/run/check.sh",
 
@@ -18,7 +18,7 @@
     "check:oracle": "bash tests/checks/oracle.sh",
     "check:wiki": "bash tests/checks/wiki/check.sh",
     "check:budgets": "bash tests/checks/budgets.sh",
-    "check:moves": "bun run stage && ../../.output/bin/terraverse --test-module TestMoves",
+    "check:moves": "bun run stage && bash tests/run/unit.sh unit.test_moves",
     "check:matter": "bash tests/run/game.sh matter",
     "check:vehicle": "bash tests/run/game.sh vehicle",
     "check:aircraft": "bash tests/run/game.sh aircraft",

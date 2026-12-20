@@ -2,7 +2,7 @@
 
 | Folder | What | Run by |
 |---|---|---|
-| `unit/` | engine unit modules (`class TestX : public TestBase`), one process each | `run/engine.sh` |
+| `unit/` | the engine's unit tests: doctest, a ctest a file (`unit.<stem>`), in `terraverse-world` or the game binary | `run/unit.sh` |
 | `engine/` | Catch2 `TEST_CASE`s, run together as the suite `Catch` | `run/engine.sh` |
 | `library/` | the kit every pure library's tests share (doctest, `library_test()`) | `run/library.sh` |
 | `../library/<area>/<lib>/tests/` | a pure library's own tests, its own small binary | `run/library.sh` |
@@ -28,11 +28,12 @@ run them, since some need a display, the network or minutes.
 **Adding a test.**
 - A pure library: a `.cpp` in its `tests/`, listed in its `library_test(… SOURCES …)`. Cases in
   `* doctest::test_suite("slow")` run in the slow tier only.
-- The engine: `unit/test_<thing>.cpp` with a `TestBase` subclass and a static instance (copy
-  `unit/test_far.cpp`), listed in `unit/CMakeLists.txt`. Selection finds it from what it includes.
+- The engine: `unit/test_<thing>.cpp`, a file of TEST_CASEs including `unit/unit.h` (copy `unit/test_mapnode.cpp`),
+  listed in `unit/CMakeLists.txt`; CMake builds it into `terraverse-world`, or the game binary if it includes the
+  client or server, and makes it a ctest. Selection finds it from what it includes.
 - The game: a `.cpp` in `game/` with doctest cases on a TestWorld (`world.h`; listed in `game/CMakeLists.txt`'s
   `world_test_STEMS`, copy `game/interact.cpp`) or a TestGame (`game.h`; in `game_test_FILES`, copy
   `game/fell.cpp`); each file is a ctest. A measure, or one needing what a test can't make (terra's preparing),
   is `* doctest::skip()` and run by its script in `checks/` with `--no-skip` (copy `checks/pass.sh`).
-- A test that fails because the code is wrong is skipped by name in `run/skip.txt`, citing a job
-  in `.agents/jobs/`, never left red or deleted.
+- A test that fails because the code is wrong is `* doctest::skip()`, a comment beside it citing a job in
+  `.agents/jobs/`, never left red or deleted.

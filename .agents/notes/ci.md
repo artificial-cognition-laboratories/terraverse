@@ -3,9 +3,7 @@
 ## Map
 - `.github/workflows/release.yml`: the game on Linux (ubuntu-22.04, gcc-12, sccache) and Windows
   (clang-cl, vcpkg x64-windows, sccache). Each: UI build, terra (gen:check, tsc, bun test, compile),
-  engine, unit tests (Linux: every engine module through `apps/game/tests/run/engine.sh`, 2.3 min in CI,
-  since 2026-11-27; Windows: TestOnline, TestRelease, TestTerragenMatter through cmd with `TF_TEST_SKIP`
-  from `apps/game/tests/run/skips.sh`; macOS: the same three through engine.sh; `skip.txt` applies to all), package, smoke boot. Publish only on a tag (a dispatch keeps an artifact, nothing else). Push
+  engine, unit tests (since sprint E, 2026-12-20, every platform through ctest: Linux every `unit.*` ctest, Windows and macOS `unit.test_online`, `unit.test_release`, `unit.test_terragen_matter`; a red test is a doctest skip citing its job), package, smoke boot. Publish only on a tag (a dispatch keeps an artifact, nothing else). Push
   filter: apps/game, apps/cli, packages/types, assets, library, cmake, CMakeLists, vcpkg.json,
   .gitignore, apps/game/scripts/release, stage-runtime, the workflow. Smoke boot: both platforms call
   `apps/game/scripts/release/smoke-server.sh <exe> <version>` (bash 3.2-portable; stops once listening
@@ -33,7 +31,7 @@
   locally: `configure.sh [version]` (one script for linux/windows/macos by `uname -s`; each platform's
   flags exactly as its sccache objects were cached under, so changing one makes that platform cold),
   `build-engine.sh` (sccache-up, `-k`, tee to `.output/build/build.log`, on failure `build-errors.sh`
-  into the job summary, now on every platform), `unit-tests.sh [Module...]` (engine.sh, or through cmd one
+  into the job summary, now on every platform), `unit-tests.sh [unit.test_x...]` (ctest on every platform; was engine.sh, or through cmd one
   module at a time on Windows, then ctest terragen+hot), `smoke-linux.sh <version>` (ldd + smoke-server),
   `sign-manifest.sh <dir>` (UPDATE_SIGNING_KEY env), `notes.sh`. terra's checks are `bun run check` in apps/cli.
 - `.github/workflows/launcher.yml`: the launcher (Tauri/Rust). Warm: Linux 3.9 min, Windows 2.9-3.4 min.

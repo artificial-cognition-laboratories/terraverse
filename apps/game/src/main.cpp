@@ -8,7 +8,6 @@
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/engine/platform/chat/chat_interface.h"
 #include "src/engine/platform/system/debug.h"
-#include "tests/unit/test.h"
 #include "src/server/server.h"
 #include "src/server/build/run.h"
 #include "src/engine/platform/system/filesys.h"
@@ -280,26 +279,6 @@ int main(int argc, char *argv[])
 
 	if (g_settings->getBool("enable_console"))
 		porting::attachOrCreateConsole();
-
-	// Run legacy and Catch2 unit tests
-	if (cmd_args.getFlag("run-unittests") || cmd_args.exists("test-module")
-			|| cmd_args.getFlag("list-test-modules")) {
-		porting::attachOrCreateConsole();
-#if BUILD_UNITTESTS
-		// Terraverse: apps/game/tests/run/engine.sh runs each module in its own process, in parallel
-		if (cmd_args.getFlag("list-test-modules"))
-			return list_test_modules() ? 0 : 1;
-		if (cmd_args.exists("test-module"))
-			return run_tests(cmd_args.get("test-module")) ? 0 : 1;
-		else
-			return run_tests() ? 0 : 1;
-#else
-		errorstream << "Unittest support is not enabled in this binary. "
-			<< "If you want to enable it, compile project with BUILD_UNITTESTS=1 flag."
-			<< std::endl;
-		return 1;
-#endif
-	}
 
 	// Terraverse: the game's tests (tests/game), doctest's options after the flag
 	if (cmd_args.getFlag("run-game-tests")) {
@@ -592,16 +571,10 @@ static void set_allowed_options(OptionList *allowed_options)
 			_("Bake the motion store's JSON in the folder <value> into its motion.bin, which the game reads (stage-runtime.sh), and exit"))));
 	allowed_options->insert(std::make_pair("export-palette", ValueSpec(VALUETYPE_STRING,
 			_("Write the game's baked palette (Terraverse) to <value>, from --world, and exit"))));
-	allowed_options->insert(std::make_pair("run-unittests", ValueSpec(VALUETYPE_FLAG,
-			_("Run the unit test modules and exit"))));
-	allowed_options->insert(std::make_pair("list-test-modules", ValueSpec(VALUETYPE_FLAG,
-			_("Print the legacy unit test modules' names, one per line, and exit (Terraverse)"))));
 	allowed_options->insert(std::make_pair("run-game-tests", ValueSpec(VALUETYPE_FLAG,
 			_("Run the game's tests (tests/game) and exit; all following args are passed to doctest (Terraverse)"))));
 	allowed_options->insert(std::make_pair("run-benchmarks", ValueSpec(VALUETYPE_FLAG,
 			_("Run Catch2 benchmarks and exit; all following args are passed to Catch2"))));
-	allowed_options->insert(std::make_pair("test-module", ValueSpec(VALUETYPE_STRING,
-			_("Only run the specified test module or benchmark"))));
 	allowed_options->insert(std::make_pair("map-dir", ValueSpec(VALUETYPE_STRING,
 			_("Same as --world (deprecated)"))));
 	allowed_options->insert(std::make_pair("world", ValueSpec(VALUETYPE_STRING,

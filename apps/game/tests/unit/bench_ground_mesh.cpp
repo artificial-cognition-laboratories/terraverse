@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/test.h"
+#include "tests/unit/unit.h"
 
 #include "tests/unit/mesh_gamedef.h"
 #include "src/client/render/map/mesh/coarsen.h"
@@ -17,30 +17,12 @@
 	130): a block a slope runs diagonally across, the worst for its voxels
 	(stairs both ways), meshed again and again as a dig does. A bench, not a
 	test: it says how long, and only fails if the mesh is empty. Run it alone:
-	--test-module BenchGroundMesh.
+	terraverse --run-game-tests --source-file='*bench_ground_mesh.cpp' --no-skip.
 */
-class BenchGroundMesh : public TestBase {
-public:
-	BenchGroundMesh() { TestManager::registerTestModule(this); }
-	const char *getName() { return "BenchGroundMesh"; }
-
-	void runTests(IGameDef *gamedef);
-	void testLevelsAreCoarsened();
-
-	void benchDiagonalSlope();
-};
-
-static BenchGroundMesh g_test_instance;
-
-void BenchGroundMesh::runTests(IGameDef *gamedef)
-{
-	TEST(testLevelsAreCoarsened);
-	TEST(benchDiagonalSlope);
-}
 
 // The heights' levels (detail::eachLevel, made from each other) are exactly the mesher's (detail::coarsen, each from
 // the finest), on tops of every kind of roughness
-void BenchGroundMesh::testLevelsAreCoarsened()
+TEST_CASE("GroundMesh: the heights' levels are exactly the mesher's coarsening")
 {
 	std::mt19937 rng(135);
 	for (int run = 0; run < 2000; run++) {
@@ -55,15 +37,15 @@ void BenchGroundMesh::testLevelsAreCoarsened()
 		detail::eachLevel(t, 5, [&](int k, int i, int j, int h) {
 			const int g = 1 << k;
 			const ground::Top c = k > 0 ? detail::coarsen(t, g) : t;
-			UASSERT(c.surface[i * g][j * g]);
-			UASSERTEQ(int, h, c.cells[i * g][j * g]);
+			CHECK(c.surface[i * g][j * g]);
+			CHECK(h == c.cells[i * g][j * g]);
 			seen++;
 		});
-		UASSERT(seen > 0);
+		CHECK(seen > 0);
 	}
 }
 
-void BenchGroundMesh::benchDiagonalSlope()
+TEST_CASE("BenchGroundMesh: meshing a block a slope runs diagonally across, timed" * doctest::skip()) // (a bench: run it with --no-skip)
 {
 	MockGameDef gamedef;
 	const content_t dirt = gamedef.addSimpleNode("dirt", 13, true);
@@ -95,7 +77,7 @@ void BenchGroundMesh::benchDiagonalSlope()
 	}
 	const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / RUNS;
 	std::cout << "BenchGroundMesh: a diagonal slope's block, " << ms << " ms a mesh, " << vertices << " vertices" << std::endl;
-	UASSERT(vertices > 0);
+	CHECK(vertices > 0);
 
 	// and its ground's shape alone, every node's (what its heights are made of: march::Builder)
 	size_t tops = 0;
@@ -111,5 +93,5 @@ void BenchGroundMesh::benchDiagonalSlope()
 	}
 	const double shape_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - shaped).count() / RUNS;
 	std::cout << "BenchGroundMesh: its ground's shape, " << shape_ms << " ms a block, " << tops << " tops" << std::endl;
-	UASSERT(tops > 0);
+	CHECK(tops > 0);
 }

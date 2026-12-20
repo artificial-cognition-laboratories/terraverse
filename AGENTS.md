@@ -86,7 +86,7 @@ library/            our pure libraries in tiers (platform/, universe/, render/; 
                     (cmake/Modules/LibraryBoundary.cmake): reaching past it, into src/ or another library, fails the build
 scripts/            monorepo only: the bots, CI status
 apps/game/scripts/  the game's dev loop, build, staging, bakes (bake/), release packaging (release/)
-apps/game/tests/    engine unit modules (unit/), the runners (run/) and whole-engine checks (checks/);
+apps/game/tests/    the engine's unit tests (unit/: doctest, a ctest a file), the runners (run/) and whole-engine checks (checks/);
                     the game's tests (game/): doctest against a TestWorld (the engine's world alone: no server, network or mods) or a TestGame (a real server, its clock turned by the test), on a world the test describes;
                     a library's own tests and tools sit in its folder (library/universe/worlds/gen/terra/terragen/tests, tools/)
 planning/           sprint plans, arcs and design notes
@@ -336,13 +336,12 @@ cd apps/game/src/client/app/shell/interface && bun run typecheck
 ./.output/bin/terraverse --server --gameid terraverse --world <tmp dir> --port <n>   # headless boot: catches content and start-up errors
 bun test:hot [library]   # the pure libraries' quick tests (each library's tests/, as library/universe/worlds/gen/terra/terragen/tests): their own small binaries, seconds; the loop to keep running
 bun test:slow [library]  # their slow ones: goldens, Earth-sized worlds
-bun check                # before a commit: test:hot, every engine module, the UI's types
+bun check                # before a commit: test:hot, every engine unit test, the UI's types
 bun check --changed [base]   # the same, only what your uncommitted changes (or everything since base) reach
-bun run test             # (apps/game) the full tier, as the gate runs it: every library's tests hot and slow, every engine module
-bun run test <system|path|Module>...  # what covers far, physics, library/universe/worlds/gen/terra/terragen, a file; --changed [base] as above
+bun run test             # (apps/game) the full tier, as the gate runs it: every library's tests hot and slow, every engine unit test
+bun run test <system|path|unit.test_x>...  # what covers far, physics, library/universe/worlds/gen/terra/terragen, a file; --changed [base] as above
 bun apps/game/tests/run/select/main.ts --changed   # just say what would run and why, which changed files no suite is built against, and which check:* the change reaches
-./.output/bin/terraverse --test-module TestFar                                       # one engine test module; --run-unittests for all
-bash apps/game/tests/run/engine.sh [Module...]  # every engine unit test module in parallel, slowest listed first; skips (apps/game/tests/run/skip.txt) cite their job
+bash apps/game/tests/run/unit.sh [unit.test_far...]  # the engine's unit tests (tests/unit), a ctest a file, side by side; a red one is a doctest skip citing its job
 bun run test:game        # (apps/game) the game's tests (tests/game): the world's (terraverse-world, the engine alone) and a TestGame's, side by side; [name] for one
 ./.output/bin/terraverse-world [doctest options]   # the world's own tests: a binary linking only the engine (src/CMakeLists.txt's `engine` target), worlds side by side in one process
 
