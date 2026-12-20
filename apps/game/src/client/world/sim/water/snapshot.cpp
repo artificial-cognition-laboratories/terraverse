@@ -4,7 +4,7 @@
 #include "src/client/world/sim/water/snapshot.h"
 #include "src/client/world/sim/water/faces.h"
 #include "src/client/world/sim/water/grid.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 
 namespace liquids {
 

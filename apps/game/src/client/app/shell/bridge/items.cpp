@@ -5,14 +5,14 @@
 #include "src/client/app/shell/bridge/items.h"
 #include "src/engine/platform/system/porting.h"
 #include "src/client/world/session/client.h"
-#include "src/engine/render/textures/texturesource.h"
+#include "src/client/render/textures/texturesource.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/platform/system/log.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/platform/util/text/string.h"
-#include "src/engine/render/textures/texturepaths.h"
+#include "src/client/render/textures/texturepaths.h"
 #include <IImage.h>
 #include <png.h>
 #include <cstdio>

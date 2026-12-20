@@ -4,9 +4,9 @@
 
 #include "src/client/views/game/hud/statusTextHelper.h"
 
-#include "src/engine/render/fonts/static_text.h"
+#include "src/client/render/fonts/static_text.h"
 
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 
 StatusTextHelper::StatusTextHelper(gui::IGUIEnvironment *guienv, gui::IGUIElement *parent)
 {

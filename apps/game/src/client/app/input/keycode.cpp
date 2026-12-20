@@ -6,7 +6,7 @@
 #include "src/engine/platform/system/gettext.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/platform/system/log.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/engine/platform/util/data/basic_macros.h"
 #include "src/engine/platform/util/math/numeric.h"
 #include "src/engine/platform/util/text/string.h"

@@ -3,9 +3,9 @@
 
 #include "src/client/world/player/figure.h"
 
-#include "src/engine/render/items/grip.h"
-#include "src/engine/render/items/held.h"
-#include "src/engine/render/mesh/mesh.h"
+#include "src/client/render/items/grip.h"
+#include "src/client/render/items/held.h"
+#include "src/client/render/mesh/mesh.h"
 #include <SMesh.h>
 #include "src/engine/platform/base/constants.h"
 #include <algorithm>

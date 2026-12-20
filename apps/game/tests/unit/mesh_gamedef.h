@@ -7,8 +7,8 @@
 #include "src/engine/platform/base/dummygamedef.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/build/define/items/itemdef.h"
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
-#include "src/engine/render/map/mesh/node_visuals.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/mesh/node_visuals.h"
 #include <memory>
 #include <string>
 
@@ -41,7 +41,7 @@ public:
 		// Need to fill node visuals for predefined nodes
 		node_mgr()->applyFunction([] (ContentFeatures &f) {
 			if (!f.visuals)
-				f.visuals = std::make_unique<NodeVisuals>();
+				f.visuals = own(new NodeVisuals());
 		});
 	}
 
@@ -67,7 +67,7 @@ public:
 		itemdef.description = name;
 
 		ContentFeatures f;
-		f.visuals = std::make_unique<NodeVisuals>();
+		f.visuals = own(new NodeVisuals());
 		f.name = itemdef.name;
 		f.drawtype = NDT_NORMAL;
 		f.alpha = ALPHAMODE_OPAQUE;
@@ -89,7 +89,7 @@ public:
 		itemdef.description = name;
 
 		ContentFeatures f;
-		f.visuals = std::make_unique<NodeVisuals>();
+		f.visuals = own(new NodeVisuals());
 		f.name = itemdef.name;
 		f.drawtype = NDT_LIQUID;
 		f.alpha = ALPHAMODE_BLEND;
@@ -116,7 +116,7 @@ public:
 		itemdef.description = name;
 
 		ContentFeatures f;
-		f.visuals = std::make_unique<NodeVisuals>();
+		f.visuals = own(new NodeVisuals());
 		f.name = itemdef.name;
 		f.drawtype = NDT_FLOWINGLIQUID;
 		f.alpha = ALPHAMODE_BLEND;

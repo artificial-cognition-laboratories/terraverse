@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/sim/water/region.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "src/engine/runtime/state/map/shapes_down.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 

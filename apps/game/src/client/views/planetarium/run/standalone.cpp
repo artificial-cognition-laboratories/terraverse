@@ -9,7 +9,7 @@
 #include "src/client/views/planetarium/run/river.h"
 #include <chrono>
 #include "src/client/app/input/inputhandler.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/engine/platform/system/filesys.h"

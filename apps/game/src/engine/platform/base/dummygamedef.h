@@ -12,7 +12,6 @@
 #include "src/engine/build/define/items/craftdef.h"
 #include "src/engine/build/keep/database/database-dummy.h"
 #if CHECK_CLIENT_BUILD()
-#include "src/engine/render/map/mesh/node_visuals.h"
 #endif
 
 class DummyGameDef : public IGameDef {

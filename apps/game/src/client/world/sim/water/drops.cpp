@@ -5,7 +5,7 @@
 #include "src/client/world/sim/water/grid.h"
 #include "src/client/world/sim/water/parts.h"
 #include "src/client/world/sim/water/shallow.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "library/universe/matter/fill/fill.h"
 #include "library/universe/form/shape/shape.h"
 #include "src/engine/build/define/content/nodedef.h"

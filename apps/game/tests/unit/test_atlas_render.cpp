@@ -5,12 +5,12 @@
 #include "tests/unit/cpu_time.h"
 
 #include "src/client/views/game/sky/atlas_view.h"
-#include "src/engine/render/map/mesh/content_mapblock.h"
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
-#include "src/engine/render/map/mesh/bend.h"
-#include "src/engine/render/map/mesh_generator_thread.h"
-#include "src/engine/render/map/mesh/collector.h"
-#include "src/engine/render/map/mesh/node_visuals.h"
+#include "src/client/render/map/mesh/content_mapblock.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/mesh/bend.h"
+#include "src/client/render/map/mesh_generator_thread.h"
+#include "src/client/render/map/mesh/collector.h"
+#include "src/client/render/map/mesh/node_visuals.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/base/dummygamedef.h"
 #include "src/engine/build/define/items/itemdef.h"
@@ -102,7 +102,7 @@ public:
 		ndef->resolveCrossrefs();
 		ndef->applyFunction([](ContentFeatures &f) {
 			if (!f.visuals)
-				f.visuals = std::make_unique<NodeVisuals>();
+				f.visuals = own(new NodeVisuals());
 		});
 	}
 
@@ -114,7 +114,7 @@ private:
 		item.name = "test:" + name;
 		static_cast<IWritableItemDefManager *>(m_itemdef)->registerItem(item);
 		ContentFeatures f;
-		f.visuals = std::make_unique<NodeVisuals>();
+		f.visuals = own(new NodeVisuals());
 		f.name = item.name;
 		f.drawtype = drawtype;
 		f.alpha = ALPHAMODE_OPAQUE;

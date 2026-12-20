@@ -6,7 +6,7 @@
 #include "src/engine/runtime/game/picked/picked.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/world/frame/budget.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "src/client/views/game/sky/atlas_view.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"

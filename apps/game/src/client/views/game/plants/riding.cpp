@@ -4,8 +4,8 @@
 #include "src/client/views/game/plants/riding.h"
 
 #include "src/client/views/game/plants/place.h"
-#include "src/engine/render/map/clientmap.h"
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/clientmap.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/platform/util/math/numeric.h"

@@ -10,11 +10,11 @@
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/build/define/items/itemdef.h"
-#include "src/engine/render/mesh/mesh.h"
-#include "src/engine/render/items/wieldmesh.h"
-#include "src/engine/render/textures/texturesource.h"
-#include "src/engine/render/textures/guiscalingfilter.h"
-#include "src/engine/render/items/item_visuals_manager.h"
+#include "src/client/render/mesh/mesh.h"
+#include "src/client/render/items/wieldmesh.h"
+#include "src/client/render/textures/texturesource.h"
+#include "src/client/render/textures/guiscalingfilter.h"
+#include "src/client/render/items/item_visuals_manager.h"
 #include <IMesh.h>
 #include <IMeshBuffer.h>
 

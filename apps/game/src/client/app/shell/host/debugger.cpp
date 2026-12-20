@@ -18,7 +18,7 @@
 #include "src/client/app/shell/host/captures.h"
 #include "src/client/app/shell/host/memory.h"
 #include "src/client/app/shell/host/perf_report.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include <IOSOperator.h>
 #include "src/client/app/shell/host/input.h"
 #include "src/client/app/shell/host/canvas.h"

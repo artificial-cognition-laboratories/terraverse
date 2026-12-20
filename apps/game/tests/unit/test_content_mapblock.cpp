@@ -7,10 +7,10 @@
 #include "src/engine/platform/base/gamedef.h"
 #include "src/engine/build/define/items/inventory.h" // ItemStack
 #include "src/engine/platform/base/dummygamedef.h"
-#include "src/engine/render/map/mesh/content_mapblock.h"
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
-#include "src/engine/render/map/mesh/collector.h"
-#include "src/engine/render/map/mesh/node_visuals.h"
+#include "src/client/render/map/mesh/content_mapblock.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/mesh/collector.h"
+#include "src/client/render/map/mesh/node_visuals.h"
 #include <memory>
 #include "tests/unit/mesh_compare.h"
 #include "tests/unit/mesh_gamedef.h"

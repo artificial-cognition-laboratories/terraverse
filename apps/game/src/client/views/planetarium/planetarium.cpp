@@ -5,7 +5,7 @@
 #include "src/client/views/planetarium/planetarium.h"
 #include "src/client/views/planetarium/framing.h"
 #include "library/platform/trace/trace.h"
-#include "src/engine/render/shaders/shader.h"
+#include "src/client/render/shaders/shader.h"
 #include "src/client/views/planetarium/overlays/ribbon.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/system/log.h"

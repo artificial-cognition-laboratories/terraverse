@@ -3,7 +3,7 @@
 
 #include "tests/unit/test.h"
 
-#include "src/engine/render/map/detail/rings.h"
+#include "src/client/render/map/detail/rings.h"
 #include <cmath>
 
 /*

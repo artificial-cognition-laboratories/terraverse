@@ -4,7 +4,7 @@
 
 #pragma once
 #include <IMaterialRendererServices.h>
-#include "src/engine/render/shaders/shader.h"
+#include "src/client/render/shaders/shader.h"
 #include "src/engine/platform/util/text/string.h"
 
 // Used by main game rendering

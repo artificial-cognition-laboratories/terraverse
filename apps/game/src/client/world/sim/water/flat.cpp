@@ -9,7 +9,7 @@
 #include "src/client/world/sim/water/parts.h"
 #include "src/client/world/sim/water/snapshot.h"
 #include "src/client/views/game/water/liquidlook.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "library/universe/matter/fill/fill.h"
 #include "library/universe/form/shape/shape.h"
 #include "src/engine/build/define/content/nodedef.h"

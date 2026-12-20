@@ -11,9 +11,9 @@
 #include "src/client/views/game/shadows/shadowsshadercallbacks.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/platform/util/text/string.h"
-#include "src/engine/render/shaders/shader.h"
+#include "src/client/render/shaders/shader.h"
 #include "src/client/world/session/client.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "IGPUProgrammingServices.h"
 #include "IVideoDriver.h"
 

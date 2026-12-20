@@ -7,7 +7,7 @@
 #if CHECK_CLIENT_BUILD()
 
 #include "src/engine/platform/settings/settings.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 
 ClientDynamicInfo ClientDynamicInfo::getCurrent()
 {

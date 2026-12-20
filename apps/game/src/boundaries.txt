@@ -1,6 +1,6 @@
 # What crosses src/'s boundaries today, kept by apps/game/scripts/check/boundaries.ts: it may only shrink.
 # A line goes when its include does (bun check:boundaries --update). .agents/planning/arc-testing.md, phase 1.
-g_settings in engine: 229
+g_settings in engine: 106
 src/client/app/game.cpp -> src/server/platform/online/gate.h
 src/client/app/game.cpp -> src/server/platform/online/players.h
 src/client/app/game.cpp -> src/server/platform/online/ref.h
@@ -24,56 +24,6 @@ src/client/world/session/client.cpp -> src/server/platform/network/serveropcodes
 src/engine/build/define/species/world_species.h -> src/server/runtime/mods/sidecar/content.h
 src/engine/platform/base/gameparams.h -> src/server/platform/online/launch.h
 src/engine/platform/system/debug.cpp -> src/server/runtime/console/terminal_chat_console.h
-src/engine/render/core.cpp -> src/client/views/game/shadows/dynamicshadowsrender.h
-src/engine/render/items/item_visuals_manager.cpp -> src/client/world/session/client.h
-src/engine/render/items/wieldmesh.cpp -> src/client/world/session/client.h
-src/engine/render/map/clientmap.cpp -> src/client/views/game/camera.h
-src/engine/render/map/clientmap.cpp -> src/client/views/game/shadows/layer.h
-src/engine/render/map/clientmap.cpp -> src/client/views/game/sky/atlas_view.h
-src/engine/render/map/clientmap.cpp -> src/client/world/objects/localplayer.h
-src/engine/render/map/clientmap.cpp -> src/client/world/session/client.h
-src/engine/render/map/clientmap.h -> src/client/views/game/far/tiles/coverage.h
-src/engine/render/map/draw_list_build.cpp -> src/client/views/game/sky/atlas_view.h
-src/engine/render/map/draw_list_build.h -> src/client/views/game/far/tiles/coverage.h
-src/engine/render/map/gpu_blocks.cpp -> src/client/views/game/sky/atlas_view.h
-src/engine/render/map/march/pass.cpp -> src/client/views/game/shadows/layer.h
-src/engine/render/map/march/pass.h -> src/client/views/game/shadows/layer.h
-src/engine/render/map/mesh/content_mapblock.cpp -> src/client/world/session/client.h
-src/engine/render/map/mesh/mapblock_mesh.cpp -> src/client/world/session/client.h
-src/engine/render/map/mesh/node_visuals.cpp -> src/client/world/session/client.h
-src/engine/render/map/mesh_generator_thread.cpp -> src/client/world/session/client.h
-src/engine/render/map/mesh_uploads.cpp -> src/client/world/frame/budget.h
-src/engine/render/map/near_meshes.cpp -> src/client/world/session/client.h
-src/engine/render/map/retired_meshes.cpp -> src/client/world/frame/budget.h
-src/engine/render/pipeline/factory.cpp -> src/client/views/game/shadows/dynamicshadowsrender.h
-src/engine/render/pipeline/pipeline.cpp -> src/client/views/game/hud/hud.h
-src/engine/render/pipeline/pipeline.cpp -> src/client/world/session/client.h
-src/engine/render/pipeline/plain.cpp -> src/client/views/game/camera.h
-src/engine/render/pipeline/plain.cpp -> src/client/views/game/hud/hud.h
-src/engine/render/pipeline/plain.cpp -> src/client/views/game/shadows/dynamicshadowsrender.h
-src/engine/render/pipeline/plain.cpp -> src/client/world/session/client.h
-src/engine/render/pipeline/secondstage.cpp -> src/client/world/session/client.h
-src/engine/render/pipeline/stereo/anaglyph.cpp -> src/client/views/game/camera.h
-src/engine/render/pipeline/stereo/sidebyside.cpp -> src/client/views/game/camera.h
-src/engine/render/pipeline/stereo/sidebyside.cpp -> src/client/views/game/hud/hud.h
-src/engine/render/pipeline/stereo/sidebyside.cpp -> src/client/world/session/client.h
-src/engine/render/pipeline/stereo/stereo.cpp -> src/client/views/game/camera.h
-src/engine/render/pipeline/stereo/stereo.cpp -> src/client/world/session/client.h
-src/engine/render/renderingengine.cpp -> src/client/app/shell/bridge/entering.h
-src/engine/render/renderingengine.cpp -> src/client/app/shell/host/shell.h
-src/engine/render/renderingengine.cpp -> src/client/views/game/camera.h
-src/engine/render/renderingengine.cpp -> src/client/views/game/hud/hud.h
-src/engine/render/renderingengine.cpp -> src/client/views/game/sky/clouds.h
-src/engine/render/renderingengine.cpp -> src/client/world/objects/localplayer.h
-src/engine/render/renderingengine.cpp -> src/client/world/session/client.h
-src/engine/render/renderingengine.h -> src/client/app/input/inputhandler.h
-src/engine/render/renderingengine.h -> src/client/views/game/shadows/dynamicshadowsrender.h
-src/engine/render/shaders/world_uniforms.cpp -> src/client/views/game/camera.h
-src/engine/render/shaders/world_uniforms.cpp -> src/client/views/game/sky/sky.h
-src/engine/render/shaders/world_uniforms.cpp -> src/client/views/game/sky/solar.h
-src/engine/render/shaders/world_uniforms.cpp -> src/client/world/objects/localplayer.h
-src/engine/render/shaders/world_uniforms.cpp -> src/client/world/session/client.h
-src/engine/render/shaders/world_uniforms.cpp -> src/client/world/session/clientenvironment.h
 src/engine/runtime/game/creatures/creatures.h -> src/server/runtime/mods/sidecar/content.h
 src/engine/runtime/game/plant/plant.cpp -> src/client/views/game/far/land/terrain.h
 src/engine/runtime/state/objects/collision.cpp -> src/client/world/objects/localplayer.h

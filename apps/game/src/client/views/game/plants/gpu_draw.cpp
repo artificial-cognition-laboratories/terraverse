@@ -3,8 +3,8 @@
 
 #include "src/client/views/game/plants/gpu_draw.h"
 #include "src/client/views/game/plants/found.h"
-#include "src/engine/render/map/mesh/near_held.h"
-#include "src/engine/render/shaders/shader.h"
+#include "src/client/render/map/mesh/near_held.h"
+#include "src/client/render/shaders/shader.h"
 #include "src/client/views/game/shadows/layer.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/base/constants.h"

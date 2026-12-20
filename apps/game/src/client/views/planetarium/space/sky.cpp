@@ -1,14 +1,14 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/engine/render/gputime/gputime.h"
+#include "src/client/render/gputime/gputime.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/views/planetarium/space/sky.h"
 #include "src/client/views/planetarium/camera.h"
 #include "src/client/views/planetarium/planetarium.h"
 #include "src/client/views/game/sky/atlas_view.h"
 #include "src/client/views/game/camera.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "src/client/views/game/sky/solar.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/base/exceptions.h"

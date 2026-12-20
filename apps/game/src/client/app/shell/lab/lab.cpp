@@ -9,7 +9,7 @@
 #include "src/client/app/shell/host/pages.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/input/inputhandler.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/engine/runtime/state/map/light/light.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/platform/system/filesys.h"

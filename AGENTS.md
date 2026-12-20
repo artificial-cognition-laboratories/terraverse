@@ -65,9 +65,9 @@ threading these together. Known gaps belong in `TODO.md`.
 
 ```
 apps/game/src/      the Luanti fork, plus our systems in their own folders (below), in three, each grouped by phase:
-                    engine/ (the world, no network: build/ define, make, keep; runtime/ state, sim, game; render/; platform/),
+                    engine/ (the world, no network: build/ define, make, keep; runtime/ state, sim, game; platform/),
                     server/ (hosting worlds: server.h its door; build/ run, worlds, rules; runtime/ clock, console, mods,
-                    players; platform/ network, online, access), client/ (the app, its UI and views).
+                    players; platform/ network, online, access), client/ (the app, its UI and views; render/, drawing).
                     engine/ includes only engine/; server/ engine/ and server/; client/ engine/, client/ and the server's door,
                     server.h. Held by bun check:boundaries; what crosses today is src/boundaries.txt, which only shrinks
                     (.agents/planning/arc-testing.md)

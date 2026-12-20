@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/sward/view.h"
-#include "src/engine/render/shaders/shader.h"
-#include "src/engine/render/map/mesh/node_visuals.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/shaders/shader.h"
+#include "src/client/render/map/mesh/node_visuals.h"
+#include "src/client/render/map/clientmap.h"
 #include "src/client/views/game/shadows/dynamicshadowsrender.h"
 #include "src/client/views/game/shadows/layer.h"
 #include "src/engine/platform/system/log.h"
 #include "library/platform/trace/trace.h"
-#include "src/engine/render/gputime/gputime.h"
+#include "src/client/render/gputime/gputime.h"
 #include <ICameraSceneNode.h>
 #include <ISceneManager.h>
 #include <IVideoDriver.h>

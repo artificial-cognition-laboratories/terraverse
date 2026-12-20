@@ -7,7 +7,6 @@
 
 #include "src/engine/platform/base/config.h"
 #if CHECK_CLIENT_BUILD()
-#include "src/engine/render/map/mesh/node_visuals.h" // ~NodeVisuals, as ContentFeatures moves
 #endif
 
 #include "src/engine/build/define/defs.h"

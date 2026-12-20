@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "src/engine/platform/base/owned.h"
 #include <functional>
 #include <string>
 #include <iostream>
@@ -351,7 +352,7 @@ struct ContentFeatures
 #if CHECK_CLIENT_BUILD()
 	// The Client class fills this for its NodeDefManager using fillNodeVisuals,
 	// thus for ContentFeatures of a Client it is not a nullptr.
-	std::unique_ptr<NodeVisuals> visuals;
+	Owned<NodeVisuals> visuals; // (made and dropped by the client: render/map/mesh/node_visuals.h)
 #endif
 
 	// --- LIGHTING-RELATED ---

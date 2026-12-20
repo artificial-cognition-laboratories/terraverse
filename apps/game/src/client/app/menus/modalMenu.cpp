@@ -6,7 +6,7 @@
 #include <IEventReceiver.h>
 #include <IGUIComboBox.h>
 #include <IGUIEditBox.h>
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/client/app/menus/modalMenu.h"
 #include <IGUIEnvironment.h>
 #include "src/engine/platform/system/porting.h"

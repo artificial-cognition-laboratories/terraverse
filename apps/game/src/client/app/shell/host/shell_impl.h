@@ -9,7 +9,7 @@
 	includes this.
 */
 
-#include "src/engine/render/gputime/gputime.h"
+#include "src/client/render/gputime/gputime.h"
 #include "src/engine/platform/system/thread_cpu.h"
 #include "src/client/app/shell/host/layout.h"
 #include "src/client/app/shell/host/shell.h"

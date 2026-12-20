@@ -19,7 +19,6 @@
 #include <algorithm>
 #include <cmath>
 #if CHECK_CLIENT_BUILD()
-#include "src/engine/render/map/mesh/node_visuals.h" // ~NodeVisuals
 #endif
 
 /*

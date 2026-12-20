@@ -15,7 +15,6 @@
 #include "src/engine/build/define/content/content_nodemeta.h" // For legacy deserialization
 #include "src/engine/platform/base/serialization.h"
 #if CHECK_CLIENT_BUILD()
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
 #endif
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/platform/settings/settings.h"
@@ -112,13 +111,6 @@ MapBlock::MapBlock(v3s16 pos, IGameDef *gamedef):
 
 MapBlock::~MapBlock()
 {
-#if CHECK_CLIENT_BUILD()
-	{
-		delete mesh;
-		mesh = nullptr;
-	}
-#endif
-
 	delete[] data;
 	if (!m_is_mono_block)
 		porting::TrackFreedMemory(sizeof(MapNode) * nodecount);

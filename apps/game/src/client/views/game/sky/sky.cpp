@@ -7,8 +7,8 @@
 #include "src/client/views/game/sky/solar.h"
 
 #include "src/client/views/game/camera.h"
-#include "src/engine/render/renderingengine.h"
-#include "src/engine/render/textures/texturesource.h"
+#include "src/client/render/renderingengine.h"
+#include "src/client/render/textures/texturesource.h"
 #include "src/engine/platform/base/noise.h" // easeCurve
 #include "src/engine/runtime/state/objects/player.h" // CameraMode
 #include "src/engine/platform/system/profiler.h"

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/view/ground_bounce.h"
-#include "src/engine/render/map/mesh/node_visuals.h"
+#include "src/client/render/map/mesh/node_visuals.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/platform/util/math/numeric.h"

@@ -35,10 +35,10 @@
 #include "src/engine/runtime/game/breaking/hit.h" // Terraverse: breaking::Hit
 #include "src/engine/runtime/game/effects/wire.h" // Terraverse: effects_wire::Message
 #include "src/client/world/sim/water/surface.h" // Terraverse: liquids::RiverSurface
-#include "src/engine/render/map/detail/remaking.h" // Terraverse: detail::Remaking
+#include "src/client/render/map/detail/remaking.h" // Terraverse: detail::Remaking
 #include "src/client/world/frame/budget.h" // Terraverse: frame::Budget
-#include "src/engine/render/map/retired_meshes.h" // Terraverse
-#include "src/engine/render/map/mesh_uploads.h" // Terraverse
+#include "src/client/render/map/retired_meshes.h" // Terraverse
+#include "src/client/render/map/mesh_uploads.h" // Terraverse
 #include "src/client/world/blocks/decoder.h" // Terraverse
 #include "src/client/world/blocks/holding.h" // Terraverse
 #include "src/client/world/growth/growth.h" // Terraverse

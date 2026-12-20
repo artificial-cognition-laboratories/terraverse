@@ -3,7 +3,7 @@
 
 #include "src/client/views/game/sward/fields.h"
 #include "library/platform/trace/trace.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "src/client/world/frame/budget.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"
@@ -63,14 +63,14 @@ void Fields::visit(ClientMap &map, v3s16 bp)
 		return;
 	Kept &kept = m_kept[bp];
 	kept.seen = true;
-	if (kept.mesh == block->mesh && kept.made == block->meshes_made)
+	if (kept.mesh == block->mesh.get() && kept.made == block->meshes_made)
 		return;
-	kept.mesh = block->mesh;
+	kept.mesh = block->mesh.get();
 	kept.made = block->meshes_made;
 	Swards swards;
 	swards.reserve(block->m_swards.size());
 	block->m_swards.each([&](v3s16 rel, const Sward &s) { swards.emplace_back(rel, s); });
-	m_asked[bp] = Ask{ block->mesh, block->meshes_made, std::move(swards) };
+	m_asked[bp] = Ask{ block->mesh.get(), block->meshes_made, std::move(swards) };
 }
 
 void Fields::step(ClientMap &map, v3f camera)

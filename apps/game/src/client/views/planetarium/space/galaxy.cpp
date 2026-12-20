@@ -6,7 +6,7 @@
 #include "src/client/views/planetarium/space/picture.h"
 #include "src/client/views/planetarium/space/stars.h"
 #include "library/platform/trace/trace.h"
-#include "src/engine/render/shaders/shader.h"
+#include "src/client/render/shaders/shader.h"
 #include "src/engine/platform/base/exceptions.h"
 #include <IMeshBuffer.h>
 #include <IVideoDriver.h>

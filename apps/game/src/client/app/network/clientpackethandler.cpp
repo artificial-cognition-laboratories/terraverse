@@ -13,7 +13,7 @@
 #include "library/platform/base/irr_v2d.h"
 #include "src/engine/platform/util/text/base64.h"
 #include "src/client/views/game/camera.h"
-#include "src/engine/render/map/mesh_generator_thread.h"
+#include "src/client/render/map/mesh_generator_thread.h"
 #include "src/engine/platform/chat/chatmessage.h"
 #include "src/client/app/mods/clientmedia.h"
 #include "src/engine/platform/system/log.h"

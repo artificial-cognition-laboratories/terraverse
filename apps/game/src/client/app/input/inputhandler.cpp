@@ -10,7 +10,7 @@
 #include "src/client/app/menus/mainmenumanager.h"
 #include "src/engine/runtime/state/objects/hud_element.h"
 #include "src/engine/platform/system/log_internal.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/engine/platform/base/config.h"
 #if USE_SHELL
 #include "src/client/app/shell/host/shell.h"

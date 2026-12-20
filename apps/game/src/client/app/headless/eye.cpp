@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/headless/eye.h"
-#include "src/engine/render/map/clientmap.h"
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
-#include "src/engine/render/renderingengine.h"
-#include "src/engine/render/shaders/world_uniforms.h"
+#include "src/client/render/map/clientmap.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/renderingengine.h"
+#include "src/client/render/shaders/world_uniforms.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/views/game/hud/hud.h"
 #include "src/client/views/game/view/world_view.h"

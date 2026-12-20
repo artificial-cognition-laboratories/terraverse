@@ -10,7 +10,7 @@
 #include "src/client/views/planetarium/run/shot.h"
 #include "src/client/views/planetarium/planetarium.h"
 #include "src/client/app/input/inputhandler.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/engine/build/make/mapgen.h"
 #include "src/engine/platform/base/exceptions.h"

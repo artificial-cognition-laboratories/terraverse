@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "src/engine/platform/base/owned.h"
 #include <vector>
 #include "library/platform/base/irr_v3d.h"
 #include "src/engine/runtime/state/map/block/mapnode.h"
@@ -468,7 +469,7 @@ private:
 
 public:
 #if CHECK_CLIENT_BUILD() // Only on client
-	MapBlockMesh *mesh = nullptr;
+	Owned<MapBlockMesh> mesh; // (made and dropped by the client)
 
 	// marks the sides which are opaque: 00+Z-Z+Y-Y+X-X
 	u8 solid_sides = 0;

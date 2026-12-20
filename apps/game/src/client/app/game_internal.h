@@ -20,7 +20,7 @@
 #include "src/client/world/magic/casting.h"
 #include "src/client/world/session/client.h"
 #include "src/client/app/clientevent.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/client/world/session/clientdynamicinfo.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/client/views/game/far/view.h"
@@ -40,7 +40,7 @@ class FigureInspect;
 #include "src/client/views/game/sky/sky.h"
 #include "src/engine/runtime/game/pointing/pointedthing.h"
 #include "src/engine/platform/base/config.h"
-#include "src/engine/render/gputime/gputime.h"
+#include "src/client/render/gputime/gputime.h"
 #if USE_SHELL
 #include "src/client/app/shell/host/session.h"
 #include "src/server/platform/online/host.h"

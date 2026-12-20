@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/engine/render/gputime/gputime.h"
+#include "src/client/render/gputime/gputime.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/views/game/far/view.h"
 #include "src/client/views/game/far/draw_state.h"
@@ -15,11 +15,11 @@
 #include "src/client/views/game/far/tiles/boxes.h"
 #include "src/client/views/game/sky/atlas_view.h"
 #include "src/client/views/game/camera.h"
-#include "src/engine/render/map/detail/sight.h"
-#include "src/engine/render/renderingengine.h"
-#include "src/engine/render/map/clientmap.h"
-#include "src/engine/render/shaders/shader.h"
-#include "src/engine/render/textures/texturesource.h"
+#include "src/client/render/map/detail/sight.h"
+#include "src/client/render/renderingengine.h"
+#include "src/client/render/map/clientmap.h"
+#include "src/client/render/shaders/shader.h"
+#include "src/client/render/textures/texturesource.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"

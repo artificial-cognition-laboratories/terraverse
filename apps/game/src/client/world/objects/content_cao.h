@@ -22,7 +22,7 @@ class HeldItem;
 #include "src/client/world/objects/clientobject.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/build/define/items/itemgroup.h"
-#include "src/engine/render/textures/tile.h"
+#include "src/client/render/textures/tile.h"
 #include <cassert>
 #include <memory>
 #include <memory>

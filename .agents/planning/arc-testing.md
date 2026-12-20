@@ -107,6 +107,11 @@ now see the whole tick's world, where they ran mid-tick, after the environment.)
 settings read once the world's own are over the host's (`spawn`, `liquids_every`, `unload_after`; slice 5 read
 `static_spawnpoint` before the game's settings layer). `TestWorld` turns its own clock (`step`, `run`).
 
+Sprint A (2026-12-20): drawing is the client's. `engine/render` moved to `client/render`; what the engine held
+of it (a block's draw data on its definition, a map block's mesh) it holds as `Owned<T>`
+(`engine/platform/base/owned.h`): a pointer it never sees whole, dropped by the function its maker handed in.
+Crossings 85 → 35, g_settings in the engine 229 → 106.
+
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as
 people (UI, particles, chat, sending) moves to the server's side, which calls the engine; its globals go to

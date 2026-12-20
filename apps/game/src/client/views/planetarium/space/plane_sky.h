@@ -5,7 +5,7 @@
 
 #include "src/client/views/planetarium/globe/air.h"
 #include "src/client/views/planetarium/space/sky.h"
-#include "src/engine/render/shaders/daylight.h"
+#include "src/client/render/shaders/daylight.h"
 #include <ISceneNode.h>
 #include <memory>
 #include <optional>

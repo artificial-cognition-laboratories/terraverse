@@ -3,7 +3,7 @@
 
 #include "src/client/views/game/plants/place.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/engine/runtime/sim/ground/ground.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"

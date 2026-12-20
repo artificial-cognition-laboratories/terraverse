@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/grain.h"
-#include "src/engine/render/textures/texturesource.h"
+#include "src/client/render/textures/texturesource.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include <IImage.h>

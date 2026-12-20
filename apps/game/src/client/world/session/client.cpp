@@ -10,30 +10,30 @@
 #include "src/engine/platform/chat/chatmessage.h"
 #include "src/client/app/clientevent.h"
 #include "src/client/world/session/clientdynamicinfo.h"
-#include "src/engine/render/fonts/fontengine.h"
+#include "src/client/render/fonts/fontengine.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "src/client/app/mods/clientmedia.h"
-#include "src/engine/render/map/mesh_generator_thread.h"
+#include "src/client/render/map/mesh_generator_thread.h"
 #include "src/client/views/game/sky/particles.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/client/app/output/sound/sound.h"
-#include "src/engine/render/textures/texturesource.h"
+#include "src/client/render/textures/texturesource.h"
 #include "src/client/views/game/camera.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/client/app/game.h"
 #include "src/engine/platform/system/gettext.h"
 #include "src/engine/platform/base/gettime.h"
-#include "src/engine/render/textures/guiscalingfilter.h"
-#include "src/engine/render/items/item_visuals_manager.h"
+#include "src/client/render/textures/guiscalingfilter.h"
+#include "src/client/render/items/item_visuals_manager.h"
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/engine/runtime/state/map/block/mapnode.h"
 #include "src/engine/runtime/state/map/block/mapsector.h"
-#include "src/engine/render/map/mesh/node_visuals.h"
+#include "src/client/render/map/mesh/node_visuals.h"
 #include "src/engine/platform/system/profiler.h"
-#include "src/engine/render/shaders/shader.h"
+#include "src/client/render/shaders/shader.h"
 #include "src/engine/platform/system/translation.h"
 #include "src/engine/runtime/game/pointing/pointedthing.h"
 #include "src/engine/platform/util/image/screenshot.h"
@@ -617,9 +617,8 @@ void Client::step(float dtime)
 			if (block) {
 				// Delete the old mesh
 				if (block->mesh)
-					map.invalidateMapBlockMesh(block->mesh);
-				m_retired_meshes.add(block->mesh); // Terraverse: freed within a later frame's budget (sprint 133)
-				block->mesh = nullptr;
+					map.invalidateMapBlockMesh(block->mesh.get());
+				m_retired_meshes.add(block->mesh.release()); // Terraverse: freed within a later frame's budget (sprint 133)
 				block->meshes_made++;
 				block->solid_sides = r.solid_sides;
 				map.meshesChanged(); // Terraverse: the draw list (and the far view's edge) follow
@@ -628,7 +627,7 @@ void Client::step(float dtime)
 				if (r.mesh) {
 					if (!r.mesh->isEmpty()) {
 						// Replace with the new mesh (Terraverse: on the card already, MeshUploads)
-						block->mesh = r.mesh.release();
+						block->mesh = own(r.mesh.release());
 						if (r.urgent)
 							force_update_shadows = true;
 					}

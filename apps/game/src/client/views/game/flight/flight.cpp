@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/flight/flight.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/system/log.h"

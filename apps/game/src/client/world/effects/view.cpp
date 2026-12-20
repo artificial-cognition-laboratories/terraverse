@@ -3,8 +3,8 @@
 
 #include "src/client/world/effects/view.h"
 
-#include "src/engine/render/effects/lights.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/effects/lights.h"
+#include "src/client/render/map/clientmap.h"
 #include "src/client/world/objects/content_cao.h"
 #include "src/client/world/player/figure.h"
 #include "src/client/world/session/clientenvironment.h"

@@ -3,8 +3,8 @@
 
 #include "src/client/views/game/far/bake/export.h"
 #include "src/client/views/game/far/bake/baked.h"
-#include "src/engine/render/renderingengine.h"
-#include "src/engine/render/textures/texturesource.h"
+#include "src/client/render/renderingengine.h"
+#include "src/client/render/textures/texturesource.h"
 #include "src/engine/platform/base/gameparams.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/system/filesys.h"

@@ -27,7 +27,7 @@
 #include <exception>
 #include <string>
 #include "src/engine/platform/base/exceptions.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/client/app/shell/bridge/social.h"

@@ -3,8 +3,8 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "library/platform/trace/trace.h"
-#include "src/engine/render/renderingengine.h"
-#include "src/engine/render/shaders/shader.h"
+#include "src/client/render/renderingengine.h"
+#include "src/client/render/shaders/shader.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/util/math/numeric.h"

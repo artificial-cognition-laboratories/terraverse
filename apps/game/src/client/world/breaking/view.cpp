@@ -3,8 +3,8 @@
 
 #include "src/client/world/breaking/view.h"
 
-#include "src/engine/render/map/clientmap.h"
-#include "src/engine/render/textures/texturesource.h"
+#include "src/client/render/map/clientmap.h"
+#include "src/client/render/textures/texturesource.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/state/map/light/light.h"
 #include "src/engine/platform/util/math/numeric.h"

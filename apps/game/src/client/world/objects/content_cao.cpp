@@ -6,7 +6,7 @@
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/platform/system/profiler.h"
 #include <array>
-#include "src/engine/render/items/held.h" // Terraverse
+#include "src/client/render/items/held.h" // Terraverse
 #include "src/engine/runtime/sim/machines/piece/frame.h" // Terraverse
 #include "src/engine/runtime/sim/machines/piece/machine.h" // Terraverse
 #include "src/client/world/player/figure.h" // Terraverse
@@ -19,12 +19,12 @@
 #include <ISceneNode.h>
 #include <AnimatedMeshSceneNode.h>
 #include "src/client/world/session/client.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 #include "src/client/app/output/sound/sound.h"
-#include "src/engine/render/textures/texturesource.h"
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
-#include "src/engine/render/map/mesh/content_mapblock.h"
-#include "src/engine/render/map/mesh/collector.h"
+#include "src/client/render/textures/texturesource.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/mesh/content_mapblock.h"
+#include "src/client/render/map/mesh/collector.h"
 #include "src/engine/platform/system/log.h"
 #include "src/engine/platform/util/data/basic_macros.h"
 #include "src/engine/platform/util/math/numeric.h"
@@ -37,14 +37,14 @@
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/engine/runtime/state/map/map.h"
-#include "src/engine/render/mesh/mesh.h"
+#include "src/client/render/mesh/mesh.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/build/define/items/tool.h"
-#include "src/engine/render/items/wieldmesh.h"
+#include "src/client/render/items/wieldmesh.h"
 #include "src/client/world/player/held_item.h"
 
-#include "src/engine/render/shaders/shader.h"
+#include "src/client/render/shaders/shader.h"
 #include <quaternion.h>
 #include <SMesh.h>
 #include <IMeshBuffer.h>

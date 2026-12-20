@@ -3,7 +3,7 @@
 
 #include "src/client/views/game/plants/draw.h"
 #include "library/platform/trace/trace.h"
-#include "src/engine/render/gputime/gputime.h"
+#include "src/client/render/gputime/gputime.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/util/math/numeric.h"
 #include "src/engine/platform/system/log.h"

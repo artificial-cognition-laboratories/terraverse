@@ -8,9 +8,9 @@
 #include "src/client/world/session/clientenvironment.h"
 #include "src/client/views/game/sky/solar.h"
 #include "src/client/world/objects/clientsimpleobject.h"
-#include "src/engine/render/map/clientmap.h"
+#include "src/client/render/map/clientmap.h"
 #include "src/client/world/objects/localplayer.h"
-#include "src/engine/render/map/mesh/mapblock_mesh.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/client/app/input/mtevent.h"
 #include "src/engine/runtime/state/objects/collision.h"
 #include "src/engine/build/define/content/nodedef.h"
@@ -20,7 +20,7 @@
 #include "src/engine/platform/settings/settings.h"
 #include "src/client/world/objects/content_cao.h"
 #include "src/engine/platform/system/porting.h"
-#include "src/engine/render/renderingengine.h"
+#include "src/client/render/renderingengine.h"
 
 /*
 	ClientEnvironment
