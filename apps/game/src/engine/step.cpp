@@ -84,7 +84,7 @@ World::Stepped World::step(float dtime)
 		ServerMap &map = env->getServerMap();
 		if (m_clocks.unload.step(dtime, UNLOAD_EVERY)) {
 			ScopeProfiler sp(g_profiler, "World: map timer and unload");
-			map.timerUpdate(UNLOAD_EVERY, m_unload_after, -1);
+			map.timerUpdate(UNLOAD_EVERY, std::max(settings.keeping.unload_after, 0.f), -1);
 		}
 		// (orphan MapBlock pointers dangle after this)
 		map.step();
@@ -92,8 +92,8 @@ World::Stepped World::step(float dtime)
 
 	// liquids flow
 	m_clocks.liquids += dtime;
-	if (m_clocks.liquids >= m_liquids_every) {
-		m_clocks.liquids -= m_liquids_every;
+	if (m_clocks.liquids >= settings.keeping.liquids_every) {
+		m_clocks.liquids -= settings.keeping.liquids_every;
 		std::lock_guard<std::mutex> held(lock);
 		ScopeProfiler sp(g_profiler, "World: liquid transform");
 		std::map<v3s16, MapBlock *> modified;

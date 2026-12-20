@@ -18,8 +18,8 @@ v3f findSpawn(engine::World &world)
 {
 	ServerMap &map = world.env->getServerMap();
 
-	if (world.spawn)
-		return *world.spawn * BS;
+	if (world.settings.rules.spawn)
+		return *world.settings.rules.spawn * BS;
 
 	// Terraverse: on the planet, land nearest the equator (sprint 119: was tf_planet's)
 	if (world.atlas)

@@ -546,7 +546,7 @@ void Server::init()
 	EnvAutoLock envlock(this);
 
 	stages.next("Server: map and atlas");
-	m_world.open({ .metrics = m_metrics_backend.get() });
+	m_world.open({ .metrics = m_metrics_backend.get(), .settings = engine::worldSettings(*g_settings) });
 
 	// Must be created before content, as the world's inventories are
 	m_inventory_mgr = std::make_unique<ServerInventoryManager>();
@@ -609,11 +609,7 @@ void Server::init()
 			for (const sidecar::Content::Item &i : m_sidecar->content().items)
 				if (i.design)
 					designs[i.name] = *i.design;
-		std::optional<v3f> spawn;
-		g_settings->getV3FNoEx("static_spawnpoint", spawn);
-		m_world.start({ .metrics = m_metrics_backend.get(), .designs = std::move(designs), .spawn = spawn,
-				.liquids_every = g_settings->getFloat("liquid_update"),
-				.unload_after = g_settings->getFloat("server_unload_unused_data_timeout") });
+		m_world.start({ .metrics = m_metrics_backend.get(), .designs = std::move(designs) });
 	}
 	// the sky held where the server's rules say (a game's mood: Holdout's evening), over the world's own clock
 	if (rules.hour) {

@@ -13,6 +13,7 @@
 
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/engine/definitions.h"
+#include "src/engine/settings.h"
 #include "src/engine/runtime/game/people.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/engine/runtime/state/map/voxel/voxel.h"
@@ -60,6 +61,7 @@ struct World
 	struct Open
 	{
 		MetricsBackend *metrics = nullptr;
+		WorldSettings settings; // as the host has them, once the world's and the game's are read over its own
 	};
 	// Its generator's threads, its map (its saved settings over the generator's), and its planet if it's one.
 	void open(Open o);
@@ -67,10 +69,6 @@ struct World
 	{
 		MetricsBackend *metrics = nullptr;
 		std::map<std::string, workshop::Design> designs; // the mods' machines and parts, by item
-		// Its settings, as the host's are once the world's own are read over them (world.mt, the game's):
-		std::optional<v3f> spawn;  // where every player starts, in nodes, if fixed (static_spawnpoint): else found
-		float liquids_every = 1;   // s between liquids' flowing (liquid_update)
-		float unload_after = 29;   // s a map block goes unused before it's unloaded (server_unload_unused_data_timeout)
 	};
 	// Its definitions closed; the environment on its map, its field, machines and loose ground; the generator
 	// made; its saved state loaded.
@@ -85,8 +83,8 @@ struct World
 	};
 	[[nodiscard]] Stepped step(float dtime);
 
-	// Where every player starts, if it's fixed (set at start): else findSpawn finds it.
-	std::optional<v3f> spawn;
+	// Its settings (engine/settings.h), set as it's opened: what everything in it reads.
+	WorldSettings settings;
 	~World(); // (in engine.cpp, where its parts are whole types)
 
 	const std::string folder;
@@ -150,8 +148,6 @@ struct World
 
 private:
 	std::unique_ptr<ServerMap> m_map; // opened: the environment's once it starts
-	float m_liquids_every = 1;
-	float m_unload_after = 29;
 	// how long to each of its slower steps
 	struct Clocks
 	{

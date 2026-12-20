@@ -105,7 +105,7 @@ std::unique_ptr<engine::World> openWorld(const std::string &folder, MetricsBacke
 		},
 	});
 	world->people = nobody();
-	world->open({ .metrics = &metrics });
+	world->open({ .metrics = &metrics, .settings = engine::worldSettings(*g_settings) });
 	registerContent(*world);
 	static const std::vector<sidecar::Content::Plant> NONE;
 	world->terra->forests = std::make_unique<flora::Forests>(species::WorldSpecies::boot({ .world = folder, .declared = NONE }));
