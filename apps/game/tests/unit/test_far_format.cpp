@@ -4,9 +4,9 @@
 #include "tests/unit/test.h"
 #include "tests/unit/far_fixtures.h"
 
-#include "src/client/views/game/far/land/stands.h"
+#include "src/engine/build/make/surface/stands.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
-#include "src/client/views/game/far/tiles/tiling.h"
+#include "src/engine/build/make/surface/tiling.h"
 #include "src/engine/platform/system/filesys.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 

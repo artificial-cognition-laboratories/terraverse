@@ -44,6 +44,10 @@
 
 /* Abort program execution immediately
  */
+// Terraverse: run before a failed assertion or a fatal error aborts (the server's terminal console, which holds
+// the terminal, gives it back: server/build/run.cpp). One at a time; nullptr for none.
+void set_before_abort(void (*before)());
+
 [[noreturn]] extern COLD_FUNC void fatal_error_fn(
 		const char *msg, const char *file,
 		unsigned int line, const char *function);

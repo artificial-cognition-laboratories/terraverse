@@ -7,7 +7,7 @@
 #include "src/client/views/game/far/tiles/eye.h"
 #include "src/client/views/game/far/tiles/held.h"
 #include "src/client/views/game/far/tiles/places.h"
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <memory>
 #include <string>

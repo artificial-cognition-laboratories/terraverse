@@ -121,6 +121,17 @@ and a test sets the hour a world starts. g_settings in the engine 106 → 49: no
 `engine/build` only the map's generator settings, layered over g_settings (`map_settings_manager`), and making a
 new world (`subgames.cpp`): sprint C, after which one TestWorld a process can go.
 
+Sprint C, part 1 (2026-12-20): the engine and server reach nothing they shouldn't (but the server's probe hook,
+which sprint E removes). What mods declare is the engine's (`engine::Content`, `engine/build/define/content/declared.h`;
+the sidecar only reads it); `GameParams` is the server's (`server/build/gameparams.h`) and `GameStartData` the
+client's (`client/app/gamestart.h`); the land's surface as the far view samples it is the engine's
+(`engine/build/make/surface`: terrain, stands, horizon, tiling), its meshes the client's; collision asks the
+environment for what else it may hit (`Environment::collidersNear`), which the client answers; the client's screen
+info is a wire type (`engine/platform/network/clientdynamicinfo.h`); releases are the platform's; a failed assertion
+runs the host's hook (`set_before_abort`) rather than reaching for the terminal console. Crossings 35 → 22: the
+client's 21 into what it shares with the server (`server/platform/online`, the sidecar's folder helpers, opcodes),
+which is the right direction for linking, and stays recorded.
+
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as
 people (UI, particles, chat, sending) moves to the server's side, which calls the engine; its globals go to

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "src/engine/build/define/species/species.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <cmath>

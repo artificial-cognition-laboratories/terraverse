@@ -5,7 +5,7 @@
 #include "src/client/views/game/far/tiles/smooth.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
-#include "src/client/views/game/far/tiles/tiling.h"
+#include "src/engine/build/make/surface/tiling.h"
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/platform/system/profiler.h"
 #include "src/engine/platform/base/exceptions.h"
@@ -251,7 +251,7 @@ private:
 				v.TCoords = v2f(v.Pos.Y / BS + 0.5f - (m_horizon.water_level + 1), v.TCoords.Y); // (y: Builder::cell_at)
 				v.TCoords2 = v2f(v.Pos.X / BS, v.Pos.Z / BS); // (far/mesh.h: which column it's in)
 			}
-		m_tiling.place(m, tile.key);
+		place(m_tiling, m, tile.key);
 		return m;
 	}
 

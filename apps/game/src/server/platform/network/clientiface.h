@@ -9,7 +9,7 @@
 #include "src/engine/platform/network/address.h"
 #include "src/engine/platform/network/networkprotocol.h" // session_t
 #include "src/engine/platform/threading/mutex_auto_lock.h"
-#include "src/client/world/session/clientdynamicinfo.h"
+#include "src/engine/platform/network/clientdynamicinfo.h"
 #include "src/engine/platform/base/constants.h" // PEER_ID_INEXISTENT
 #include "src/server/platform/network/ahead.h"
 

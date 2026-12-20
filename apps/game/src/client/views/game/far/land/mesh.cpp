@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/far/land/mesh.h"
+#include "src/engine/build/make/surface/tiling.h"
 #include "src/client/views/game/far/land/faces.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/base/exceptions.h"
@@ -240,5 +241,31 @@ Mesh plantMesh(const Tile &tile, const Palette &palette)
 	plants(b, tile, palette);
 	return std::move(b.mesh);
 }
+
+void place(const Tiling &tiling, Mesh &mesh, const TileKey &key)
+{
+	const Tiling::Vec mid = tiling.middle(key);
+	const float half = key.span() / 2.0f - 0.5f;
+	// the tile's own axes at its middle, for the normals
+	const auto axis = [&](double dx, double dy, double dz) {
+		const Tiling::Vec a = tiling.point(key, half + dx, -0.5 + dy, half + dz), b = tiling.point(key, half - dx, -0.5 - dy, half - dz);
+		return v3f(a.x - b.x, a.y - b.y, a.z - b.z).normalize();
+	};
+	const v3f ex = axis(0.5, 0, 0), ez = axis(0, 0, 0.5);
+	for (Mesh::Part &part : mesh.parts)
+		for (Vertex &v : part.vertices) {
+			const v3f t = v.Pos / BS;
+			const Tiling::Vec p = tiling.point(key, t.X, t.Y, t.Z);
+			v.Pos = v3f(p.x - mid.x, p.y - mid.y, p.z - mid.z) * BS;
+			// up is the planet's at the vertex, not the tile's middle: else a
+			// flat top leans more toward the tile's edge, and shading by the
+			// normal draws every tile's outline (east and north kept square to it)
+			const v3f up = v3f(p.x, p.y, p.z).normalize();
+			const v3f east = (ex - up * ex.dotProduct(up)).normalize();
+			const v3f north = up.crossProduct(east) * (up.crossProduct(east).dotProduct(ez) < 0 ? -1.f : 1.f);
+			v.Normal = (east * v.Normal.X + up * v.Normal.Y + north * v.Normal.Z).normalize();
+		}
+}
+
 
 } // namespace far

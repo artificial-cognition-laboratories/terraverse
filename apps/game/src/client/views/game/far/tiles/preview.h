@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "src/client/views/game/far/land/terrain.h"
-#include "src/client/views/game/far/tiles/tiling.h"
+#include "src/engine/build/make/surface/terrain.h"
+#include "src/engine/build/make/surface/tiling.h"
 #include <functional>
 #include <utility>
 #include <vector>

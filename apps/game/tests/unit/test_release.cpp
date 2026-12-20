@@ -5,7 +5,7 @@
 
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/system/filesys.h"
-#include "src/client/app/release/release.h"
+#include "src/engine/platform/release/release.h"
 #include "src/engine/platform/settings/settings.h"
 #include <fstream>
 

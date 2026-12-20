@@ -30,7 +30,6 @@ class Settings;
 namespace engine { struct World; }
 struct ActiveObjectMessage;
 namespace engine { struct World; }
-struct GameParams;
 struct StaticObject;
 
 class ServerMap;
@@ -279,7 +278,7 @@ public:
 
 	static std::vector<std::string> getPlayerDatabaseBackends();
 	// sqlite_synchronous: the sqlite backend's PRAGMA (WorldSettings::Keeping)
-	static bool migratePlayersDatabase(const GameParams &game_params,
+	static bool migratePlayersDatabase(const std::string &world_path,
 			const Settings &cmd_args, u16 sqlite_synchronous);
 
 

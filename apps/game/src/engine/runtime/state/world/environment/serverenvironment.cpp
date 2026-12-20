@@ -26,7 +26,6 @@
 #include "src/engine/platform/util/data/basic_macros.h"
 #include "src/engine/runtime/game/pointing/pointedthing.h"
 #include "src/engine/platform/system/filesys.h"
-#include "src/engine/platform/base/gameparams.h"
 #include "src/engine/build/keep/database/database-dummy.h"
 #include "src/engine/build/keep/database/database-files.h"
 #include "src/engine/build/keep/database/database-sqlite3.h"
@@ -1776,12 +1775,12 @@ PlayerDatabase *ServerEnvironment::openPlayerDatabase(const std::string &name,
 	throw BaseException(std::string("Database backend ") + name + " not supported.");
 }
 
-bool ServerEnvironment::migratePlayersDatabase(const GameParams &game_params,
+bool ServerEnvironment::migratePlayersDatabase(const std::string &world_path,
 		const Settings &cmd_args, u16 sqlite_synchronous)
 {
 	std::string migrate_to = cmd_args.get("migrate-players");
 	Settings world_mt;
-	std::string world_mt_path = game_params.world_path + DIR_DELIM + "world.mt";
+	std::string world_mt_path = world_path + DIR_DELIM + "world.mt";
 	if (!world_mt.readConfigFile(world_mt_path.c_str())) {
 		errorstream << "Cannot read world.mt!" << std::endl;
 		return false;
@@ -1802,7 +1801,7 @@ bool ServerEnvironment::migratePlayersDatabase(const GameParams &game_params,
 		return false;
 	}
 
-	const std::string players_backup_path = game_params.world_path + DIR_DELIM
+	const std::string players_backup_path = world_path + DIR_DELIM
 		+ "players.bak";
 
 	if (backend == "files") {
@@ -1812,9 +1811,9 @@ bool ServerEnvironment::migratePlayersDatabase(const GameParams &game_params,
 
 	try {
 		PlayerDatabase *srcdb = ServerEnvironment::openPlayerDatabase(backend,
-			game_params.world_path, world_mt, sqlite_synchronous);
+			world_path, world_mt, sqlite_synchronous);
 		PlayerDatabase *dstdb = ServerEnvironment::openPlayerDatabase(migrate_to,
-			game_params.world_path, world_mt, sqlite_synchronous);
+			world_path, world_mt, sqlite_synchronous);
 
 		std::vector<std::string> player_list;
 		srcdb->listPlayers(player_list);
@@ -1834,7 +1833,7 @@ bool ServerEnvironment::migratePlayersDatabase(const GameParams &game_params,
 			// For files source, move player files to backup dir
 			if (backend == "files") {
 				fs::Rename(
-					game_params.world_path + DIR_DELIM + "players" + DIR_DELIM + (*it),
+					world_path + DIR_DELIM + "players" + DIR_DELIM + (*it),
 					players_backup_path + DIR_DELIM + (*it));
 			}
 		}
@@ -1849,7 +1848,7 @@ bool ServerEnvironment::migratePlayersDatabase(const GameParams &game_params,
 
 		// When migration is finished from file backend, remove players directory if empty
 		if (backend == "files") {
-			fs::DeleteSingleFileOrEmptyDirectory(game_params.world_path + DIR_DELIM
+			fs::DeleteSingleFileOrEmptyDirectory(world_path + DIR_DELIM
 				+ "players");
 		}
 

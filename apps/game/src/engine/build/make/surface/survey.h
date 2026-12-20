@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "src/engine/build/make/land/terra_column.h"
 #include <functional>
 #include <optional>

@@ -7,9 +7,11 @@
 #include <set>
 #include <string>
 
+namespace engine { struct Content; }
+
 namespace sidecar {
 
-struct Content;
+using Content = engine::Content;
 
 class Ledger {
 public:

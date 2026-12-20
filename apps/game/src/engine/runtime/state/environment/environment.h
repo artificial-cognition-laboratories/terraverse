@@ -21,6 +21,9 @@
 #include "library/platform/base/irr_v3d.h"
 #include "src/engine/platform/util/data/basic_macros.h"
 #include "line3d.h"
+#include "library/platform/base/irr_aabb3d.h"
+
+class ActiveObject;
 
 class IGameDef;
 class Map;
@@ -91,6 +94,12 @@ public:
 	 *
 	 * @param[out] objects          found objects
 	 */
+	// What a moving thing near pos (within distance) may hit besides the map, but for itself and its children:
+	// each with its box in the world, or none for one to be asked its own. A client's (its objects and its
+	// player); the server finds its own (collision.cpp).
+	struct Collider { ActiveObject *object; std::optional<aabb3f> box; };
+	virtual std::vector<Collider> collidersNear(v3f pos, f32 distance, ActiveObject *self) { return {}; }
+
 	virtual void getSelectedActiveObjects(const core::line3d<f32> &shootline_on_map,
 			std::vector<PointedThing> &objects,
 			const std::optional<Pointabilities> &pointabilities) = 0;

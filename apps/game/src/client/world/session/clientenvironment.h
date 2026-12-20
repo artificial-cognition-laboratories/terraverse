@@ -109,6 +109,8 @@ public:
 	*/
 
 	// Get all nearby objects
+	std::vector<Collider> collidersNear(v3f pos, f32 distance, ActiveObject *self) override;
+
 	void getActiveObjects(const v3f &origin, f32 max_d,
 		std::vector<DistanceSortedActiveObject> &dest)
 	{

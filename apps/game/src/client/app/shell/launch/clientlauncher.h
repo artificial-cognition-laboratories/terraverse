@@ -14,6 +14,7 @@ class MyEventReceiver;
 class InputHandler;
 struct GameParams;
 struct GameStartData;
+struct GameErrorData;
 namespace home { class Home; }
 
 #if USE_SHELL

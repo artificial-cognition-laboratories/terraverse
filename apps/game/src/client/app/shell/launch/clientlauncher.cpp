@@ -3,7 +3,7 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "src/client/app/menus/mainmenumanager.h"
-#include "src/engine/platform/base/gameparams.h"
+#include "src/client/app/gamestart.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/client/app/game.h"

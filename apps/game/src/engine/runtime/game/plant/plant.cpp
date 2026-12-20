@@ -4,7 +4,7 @@
 #include "src/engine/runtime/game/plant/plant.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "src/engine/engine.h"
 #include "src/engine/runtime/state/terra.h"
 #include "src/engine/build/make/place/terra_flora.h"

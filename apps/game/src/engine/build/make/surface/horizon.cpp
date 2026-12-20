@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/client/views/game/far/land/horizon.h"
+#include "src/engine/build/make/surface/horizon.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/network/networkpacket.h"
 #include "src/engine/build/define/species/species.h"

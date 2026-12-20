@@ -1,5 +1,7 @@
 // Terraverse: what TypeScript mods declare, registered beside the engine's own (sprint 119).
 // See registry.h.
+#include "src/server/runtime/mods/mods.h"
+
 #include "src/engine/runtime/game/creatures/creatures.h"
 #include "src/engine/runtime/game/interact/interact.h"
 #include "src/server/runtime/mods/modapi/modapi.h"

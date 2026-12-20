@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "src/engine/runtime/game/arms/arms.h"
 #include "src/engine/runtime/game/cut/cuts.h"
 #include "src/engine/runtime/game/dig/digs.h"

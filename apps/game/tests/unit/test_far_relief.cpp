@@ -6,7 +6,7 @@
 
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/views/game/far/land/relief.h"
-#include "src/client/views/game/far/tiles/tiling.h"
+#include "src/engine/build/make/surface/tiling.h"
 #include "src/client/render/map/mesh/coarsen.h"
 #include "src/engine/runtime/state/map/light/light.h"
 #include <array>

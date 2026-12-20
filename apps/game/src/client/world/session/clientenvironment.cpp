@@ -504,3 +504,24 @@ float ClientEnvironment::lightTimeOfDay(float time_of_day)
 {
 	return m_solar.on ? solar::apparentTime(m_solar, getDayCount(), time_of_day) : time_of_day;
 }
+
+std::vector<Environment::Collider> ClientEnvironment::collidersNear(v3f pos, f32 distance, ActiveObject *self)
+{
+	std::vector<Collider> near;
+	std::vector<DistanceSortedActiveObject> objects;
+	getActiveObjects(pos, distance, objects);
+	for (auto &o : objects)
+		// everything but itself and its children
+		if (!self || (self != o.obj && self != o.obj->getParent()))
+			near.push_back({ .object = o.obj, .box = std::nullopt });
+	// and the player here
+	LocalPlayer *lplayer = getLocalPlayer();
+	auto *obj = (ClientActiveObject *)lplayer->getCAO();
+	if (!self || (self != obj && self != obj->getParent())) {
+		aabb3f box = lplayer->getCollisionbox();
+		box.MinEdge += lplayer->getPosition();
+		box.MaxEdge += lplayer->getPosition();
+		near.push_back({ .object = obj, .box = box });
+	}
+	return near;
+}

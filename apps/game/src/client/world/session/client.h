@@ -11,7 +11,6 @@
 #include "src/engine/runtime/sim/machines/workshop/motion.h" // Terraverse: Materials, Grip
 #include "src/engine/platform/base/gamedef.h"
 #include "src/engine/platform/chat/chatmessage.h"
-#include "src/engine/platform/base/gameparams.h"
 #include "src/engine/build/define/items/inventorymanager.h"
 #include "library/platform/base/irrlichttypes.h"
 #include "src/engine/runtime/state/map/light/lighting.h"
@@ -20,7 +19,7 @@
 #include "src/engine/platform/network/peerhandler.h"
 #include "src/engine/platform/util/math/numeric.h"
 #include "src/engine/platform/util/text/string.h" // StringMap
-#include "src/client/views/game/far/land/terrain.h" // Terraverse: far::Horizon
+#include "src/engine/build/make/surface/terrain.h" // Terraverse: far::Horizon
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 
 #include <map>
@@ -51,6 +50,7 @@
 
 namespace figure { class Library; }
 namespace land { class Lands; } // Terraverse
+class UDPSocket;
 class Body;
 namespace pile { class Piles; }
 class Camera;

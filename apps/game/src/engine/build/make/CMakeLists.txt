@@ -10,6 +10,14 @@ set(mapgen_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/maker/maker.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/terra_column.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/atlas_land.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/surface/terrain.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/surface/kinds.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/surface/canopy.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/surface/survey.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/surface/stands.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/surface/stands_shapes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/surface/tiling.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/surface/horizon.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/place/terra_flora.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/place/terra_standing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/place/terra_sward.cpp

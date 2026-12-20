@@ -30,10 +30,10 @@ std::string described(const std::string &name);
 Lives lives(const Json::Value &v);
 } // namespace
 
-std::unique_ptr<Creatures> Creatures::boot(engine::World &world, const std::vector<sidecar::Content::Creature> &declared, Heard heard)
+std::unique_ptr<Creatures> Creatures::boot(engine::World &world, const std::vector<engine::Content::Creature> &declared, Heard heard)
 {
 	std::map<std::string, Species> species;
-	for (const sidecar::Content::Creature &c : declared) {
+	for (const engine::Content::Creature &c : declared) {
 		try {
 			Json::Value v;
 			Json::CharReaderBuilder r;

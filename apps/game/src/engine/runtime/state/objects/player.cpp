@@ -8,7 +8,6 @@
 #include "src/engine/runtime/state/objects/hud_element.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/base/gamedef.h"
-#include "src/client/app/input/inputhandler.h"
 #include <tuple>
 
 const struct EnumString es_CameraMode[] = {

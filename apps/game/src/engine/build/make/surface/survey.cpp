@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/client/views/game/far/land/survey.h"
+#include "src/engine/build/make/surface/survey.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

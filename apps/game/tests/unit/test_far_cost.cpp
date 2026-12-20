@@ -6,8 +6,8 @@
 #include "tests/unit/cpu_time.h"
 
 #include "src/client/views/game/far/bake/baked.h"
-#include "src/client/views/game/far/land/terrain.h"
-#include "src/client/views/game/far/tiles/tiling.h"
+#include "src/engine/build/make/surface/terrain.h"
+#include "src/engine/build/make/surface/tiling.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/engine/platform/system/filesys.h"
 #include <algorithm>

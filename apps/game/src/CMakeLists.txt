@@ -470,8 +470,8 @@ file(GLOB_RECURSE far_tile_SRCS
 	"${GAME_DIR}/src/engine/build/make/place/terra_*.cpp" "${GAME_DIR}/src/engine/build/make/place/terra_*.h" "${GAME_DIR}/src/engine/build/make/land/terra_*.cpp" "${GAME_DIR}/src/engine/build/make/land/terra_*.h"
 	"${GAME_DIR}/src/engine/build/make/land/atlas_land.*" "${GAME_DIR}/library/universe/worlds/gen/terra/planet/src/atlas.*"
 	"${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*.h" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*/*.cpp" "${GAME_DIR}/library/universe/worlds/gen/flora/floragen/*/*.h"
-	"${GAME_DIR}/src/client/views/game/far/land/terrain.*" "${GAME_DIR}/src/client/views/game/far/land/stands.*"
-	"${GAME_DIR}/src/client/views/game/far/tiles/tiling.*" "${GAME_DIR}/src/client/views/game/far/tiles/tilecache.*")
+	"${GAME_DIR}/src/engine/build/make/surface/terrain.*" "${GAME_DIR}/src/engine/build/make/surface/stands.*"
+	"${GAME_DIR}/src/engine/build/make/surface/tiling.*" "${GAME_DIR}/src/client/views/game/far/tiles/tilecache.*")
 list(SORT far_tile_SRCS)
 file(WRITE "${PROJECT_BINARY_DIR}/far_sources.txt" "${far_tile_SRCS}")
 # (whether this is a release, for the hashes below: rewritten only when it changes, so they run again then)
@@ -489,7 +489,7 @@ add_custom_command(
 		"${GAME_DIR}/src/client/views/game/far/far_sources.cpp.in"
 		"${CMAKE_SOURCE_DIR}/cmake/Modules/HashGridSources.cmake"
 		"${PROJECT_BINARY_DIR}/stable.txt")
-add_subdirectory(${GAME_DIR}/src/client/app/release ${CMAKE_CURRENT_BINARY_DIR}/release)
+add_subdirectory(${GAME_DIR}/src/engine/platform/release ${CMAKE_CURRENT_BINARY_DIR}/release)
 add_subdirectory(${GAME_DIR}/src/client/app/home ${CMAKE_CURRENT_BINARY_DIR}/home)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/planet ${CMAKE_CURRENT_BINARY_DIR}/planet)
 add_subdirectory(${GAME_DIR}/src/client/views/game/far ${CMAKE_CURRENT_BINARY_DIR}/far)
@@ -599,7 +599,7 @@ file(GLOB common_HDRS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 # /!\ Consider carefully before adding files here /!\
 set(common_SRCS
 	${common_HDRS}
-	${CMAKE_CURRENT_SOURCE_DIR}/client/world/session/clientdynamicinfo.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/client/world/session/dynamic_info.cpp
 	engine/runtime/state/objects/collision.cpp
 	engine/build/define/content/content_mapnode.cpp
 	engine/platform/settings/defaultsettings.cpp

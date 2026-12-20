@@ -3,7 +3,7 @@
 
 #include "src/client/world/sim/water/surface.h"
 #include "src/client/world/sim/water/parts.h"
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "library/universe/matter/fill/fill.h"
 #include "library/platform/trace/trace.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"

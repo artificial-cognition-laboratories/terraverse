@@ -21,6 +21,7 @@ namespace modapi { class ModApi; }
 #include "src/engine/platform/util/data/basic_macros.h"
 #include "src/engine/platform/util/timing/metricsbackend.h"
 #include "src/server/platform/network/clientiface.h"
+#include "src/server/build/gameparams.h"
 #include "src/engine/platform/threading/ordered_mutex.h"
 #include "src/engine/platform/system/translation.h"
 #include "src/engine/build/define/content/sound_spec.h"

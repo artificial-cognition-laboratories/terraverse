@@ -5,6 +5,7 @@
 #pragma once
 
 #include "src/client/app/game.h"
+#include "src/client/app/gamestart.h"
 
 #include <AnimatedMeshSceneNode.h>
 #include <optional>
@@ -21,7 +22,7 @@
 #include "src/client/world/session/client.h"
 #include "src/client/app/clientevent.h"
 #include "src/client/render/renderingengine.h"
-#include "src/client/world/session/clientdynamicinfo.h"
+#include "src/client/world/session/dynamic_info.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/client/views/game/far/view.h"
 #include "src/client/world/sim/water/liquids.h"

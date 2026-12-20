@@ -4,7 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/bake/palette.h"
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "irr_ptr.h"
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"

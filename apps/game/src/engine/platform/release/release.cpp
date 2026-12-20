@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/client/app/release/release.h"
+#include "src/engine/platform/release/release.h"
 #include "src/engine/platform/base/config.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/system/filesys.h"

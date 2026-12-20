@@ -29,7 +29,7 @@
 #include "src/client/app/input/event_manager.h"
 #include "src/client/render/fonts/fontengine.h"
 #include "src/engine/build/define/items/itemdef.h"
-#include "src/engine/platform/base/gameparams.h"
+#include "src/client/app/gamestart.h"
 #include "src/engine/platform/system/gettext.h"
 #include "src/client/render/textures/texturesource.h"
 #include "src/client/app/menus/mainmenumanager.h"
@@ -325,7 +325,7 @@ void Game::run()
 
 		g_fontengine->handleReload();
 
-		const auto current_dynamic_info = ClientDynamicInfo::getCurrent();
+		const auto current_dynamic_info = currentDynamicInfo();
 		if (!current_dynamic_info.equal(client_display_info)) {
 			client_display_info = current_dynamic_info;
 			dynamic_info_send_timer = 0.2f;

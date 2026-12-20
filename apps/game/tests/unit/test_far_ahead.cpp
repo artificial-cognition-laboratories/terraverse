@@ -4,11 +4,11 @@
 #include "src/engine/build/define/species/species.h"
 #include "tests/unit/test.h"
 
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "src/client/views/game/far/tiles/key.h"
 #include "src/client/views/game/far/tiles/order.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
-#include "src/client/views/game/far/tiles/tiling.h"
+#include "src/engine/build/make/surface/tiling.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <chrono>
 #include <cstdlib>

@@ -23,9 +23,14 @@
 	#include "src/engine/platform/system/filesys.h"
 #endif
 
-#if USE_CURSES
-	#include "src/server/runtime/console/terminal_chat_console.h"
-#endif
+namespace {
+void (*s_before_abort)() = nullptr; // (a crash hook, set once by the host: see debug.h)
+}
+
+void set_before_abort(void (*before)())
+{
+	s_before_abort = before;
+}
 
 /*
 	Assert
@@ -34,9 +39,8 @@
 void sanity_check_fn(const char *assertion, const char *file,
 		unsigned int line, const char *function)
 {
-#if USE_CURSES
-	g_term_console.stopAndWaitforThread();
-#endif
+	if (s_before_abort)
+		s_before_abort();
 
 	errorstream << std::endl << "In thread " << std::hex
 		<< std::this_thread::get_id() << ":\n" << std::dec;
@@ -49,9 +53,8 @@ void sanity_check_fn(const char *assertion, const char *file,
 void fatal_error_fn(const char *msg, const char *file,
 		unsigned int line, const char *function)
 {
-#if USE_CURSES
-	g_term_console.stopAndWaitforThread();
-#endif
+	if (s_before_abort)
+		s_before_abort();
 
 	errorstream << std::endl << "In thread " << std::hex
 		<< std::this_thread::get_id() << ":\n" << std::dec;

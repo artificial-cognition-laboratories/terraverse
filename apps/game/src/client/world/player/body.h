@@ -5,7 +5,7 @@
 
 #include "src/client/world/player/thrust.h"
 
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "library/platform/base/irr_v3d.h"
 #include "library/universe/space/orbit/orbit.h"
 #include "library/universe/entities/movement/movement.h"

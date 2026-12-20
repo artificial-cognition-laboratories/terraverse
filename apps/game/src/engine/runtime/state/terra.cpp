@@ -9,7 +9,7 @@
 #include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/engine/build/make/mapgen_terra.h"
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "library/universe/worlds/sim/weather/weather.h"
 #include "src/engine/runtime/state/world/servermap.h"

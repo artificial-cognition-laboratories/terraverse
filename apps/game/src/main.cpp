@@ -21,7 +21,7 @@
 #include "src/engine/platform/util/data/serialize.h"
 #include "src/engine/platform/util/timing/quicktune.h"
 #include "src/engine/platform/system/httpfetch.h"
-#include "src/engine/platform/base/gameparams.h"
+#include "src/server/build/gameparams.h"
 #if CHECK_CLIENT_BUILD()
 #include "src/client/views/game/far/bake/export.h" // Terraverse
 #include "src/engine/build/keep/universe.h" // Terraverse

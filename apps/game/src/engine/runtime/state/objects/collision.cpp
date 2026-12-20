@@ -13,10 +13,6 @@
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/platform/base/gamedef.h"
 #include "src/engine/platform/util/math/numeric.h"
-#if CHECK_CLIENT_BUILD()
-#include "src/client/world/session/clientenvironment.h"
-#include "src/client/world/objects/localplayer.h"
-#endif
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/world/objects/serveractiveobject.h"
 #include "src/engine/platform/util/timing/timetaker.h"
@@ -400,36 +396,14 @@ static void add_object_boxes(Environment *env,
 
 	constexpr f32 tolerance = 1.5f * BS;
 
-#if CHECK_CLIENT_BUILD()
-	ClientEnvironment *c_env = dynamic_cast<ClientEnvironment*>(env);
-	if (c_env) {
-		// Calculate distance by speed, add own extent and tolerance
-		const f32 distance = speed_f.getLength() * dtime +
-				box_0.getExtent().getLength() + tolerance;
-		std::vector<DistanceSortedActiveObject> clientobjects;
-		c_env->getActiveObjects(pos_f, distance, clientobjects);
-
-		for (auto &clientobject : clientobjects) {
-			// Do collide with everything but itself and children
-			if (!self || (self != clientobject.obj &&
-					self != clientobject.obj->getParent())) {
-				process_object(clientobject.obj);
-			}
-		}
-
-		// add collision with local player
-		LocalPlayer *lplayer = c_env->getLocalPlayer();
-		auto *obj = (ClientActiveObject*) lplayer->getCAO();
-		if (!self || (self != obj && self != obj->getParent())) {
-			aabb3f lplayer_collisionbox = lplayer->getCollisionbox();
-			v3f lplayer_pos = lplayer->getPosition();
-			lplayer_collisionbox.MinEdge += lplayer_pos;
-			lplayer_collisionbox.MaxEdge += lplayer_pos;
-			cinfo.emplace_back(obj, 0, lplayer_collisionbox);
-		}
+	// a client's objects (none on the server, which finds its own below)
+	const f32 distance = speed_f.getLength() * dtime + box_0.getExtent().getLength() + tolerance;
+	for (const Environment::Collider &c : env->collidersNear(pos_f, distance, self)) {
+		if (c.box)
+			cinfo.emplace_back(c.object, 0, *c.box);
+		else
+			process_object(c.object);
 	}
-	else
-#endif
 	{
 		ServerEnvironment *s_env = dynamic_cast<ServerEnvironment*>(env);
 		if (s_env) {

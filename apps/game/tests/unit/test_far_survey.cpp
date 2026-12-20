@@ -5,8 +5,8 @@
 #include "tests/unit/test.h"
 
 #include "src/client/views/game/far/bake/baked.h"
-#include "src/client/views/game/far/land/survey.h"
-#include "src/client/views/game/far/tiles/tiling.h"
+#include "src/engine/build/make/surface/survey.h"
+#include "src/engine/build/make/surface/tiling.h"
 #include "src/engine/build/make/land/atlas_land.h"
 #include <algorithm>
 #include <cmath>

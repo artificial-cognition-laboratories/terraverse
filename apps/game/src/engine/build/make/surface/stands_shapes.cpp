@@ -4,7 +4,7 @@
 // Stands' plants' shapes: grown, kept between sessions, merged for coarse cells, and a crown's footprint (stands.cpp
 // stamps them into a tile; split at 400 lines).
 
-#include "src/client/views/game/far/land/stands.h"
+#include "src/engine/build/make/surface/stands.h"
 #include "src/engine/build/make/place/terra_flora.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/engine/platform/base/exceptions.h"

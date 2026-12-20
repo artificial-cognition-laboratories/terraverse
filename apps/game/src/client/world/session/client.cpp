@@ -10,7 +10,7 @@
 
 #include "src/engine/platform/chat/chatmessage.h"
 #include "src/client/app/clientevent.h"
-#include "src/client/world/session/clientdynamicinfo.h"
+#include "src/engine/platform/network/clientdynamicinfo.h"
 #include "src/client/render/fonts/fontengine.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/render/map/clientmap.h"

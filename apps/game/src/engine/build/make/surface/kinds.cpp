@@ -1,8 +1,8 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/client/views/game/far/land/kinds.h"
-#include "src/client/views/game/far/land/stands.h"
+#include "src/engine/build/make/surface/kinds.h"
+#include "src/engine/build/make/surface/stands.h"
 #include "src/engine/build/make/place/terra_standing.h"
 #include <algorithm>
 #include <cmath>

@@ -5,7 +5,7 @@
 #include "library/platform/trace/trace.h"
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
-#include "src/client/app/release/release.h"
+#include "src/engine/platform/release/release.h"
 #include "src/server/platform/online/http.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/platform/base/version.h"

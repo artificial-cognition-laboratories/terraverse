@@ -5,7 +5,7 @@
 #include "src/client/views/game/far/bake/baked.h"
 #include "src/client/render/renderingengine.h"
 #include "src/client/render/textures/texturesource.h"
-#include "src/engine/platform/base/gameparams.h"
+#include "src/server/server.h" // GameParams
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/client/app/input/inputhandler.h"

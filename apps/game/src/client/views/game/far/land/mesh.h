@@ -6,7 +6,7 @@
 #include <optional>
 
 #include "src/client/views/game/far/bake/palette.h"
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "src/client/views/game/far/land/resident.h"
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include <CMeshBuffer.h>
@@ -49,5 +49,9 @@ video::SColorf surface(const Cell &cell, const Palette &palette);
 video::SColorf topsoil(const Palette &palette, MapNode top, Face face, float rise);
 // A liquid's top over ground of colour `floor`, `depth` blocks under it.
 video::SColorf under(const Palette &palette, MapNode liquid, video::SColorf floor, s32 depth);
+
+// A tile's mesh (flat in its cells) bent onto the planet by its tiling: each vertex at its place in the tile's
+// region, round its middle (BS units), its normal turned with it.
+void place(const Tiling &tiling, Mesh &mesh, const TileKey &key);
 
 } // namespace far

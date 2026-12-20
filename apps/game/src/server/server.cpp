@@ -3,8 +3,9 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "library/platform/error/error.h"
-#include "src/client/app/release/release.h" // Terraverse
+#include "src/engine/platform/release/release.h" // Terraverse
 #include "src/engine/platform/base/version.h" // Terraverse
+#include "src/server/runtime/mods/mods.h"
 #include "src/server/server.h"
 #include "src/server/runtime/players/player.h"
 #include "src/server/runtime/game/people.h"
@@ -31,7 +32,6 @@
 #include "src/engine/build/define/species/world_species.h"
 #include "src/engine/platform/system/filesys.h"
 #include "src/server/build/rules/rules.h"
-#include "src/engine/platform/base/gameparams.h"
 #include "src/engine/platform/system/gettext.h"
 #include "library/platform/base/irr_v2d.h"
 #include "src/engine/build/define/items/itemdef.h"
@@ -66,7 +66,7 @@
 #include "src/engine/build/make/mapgen.h"
 #include "src/engine/build/make/legacy/mg_biome.h"
 #include "src/engine/build/make/mapgen_terra.h"
-#include "src/client/views/game/far/land/horizon.h"
+#include "src/engine/build/make/surface/horizon.h"
 
 // Modding
 #include "src/server/runtime/mods/sidecar/sidecar.h"

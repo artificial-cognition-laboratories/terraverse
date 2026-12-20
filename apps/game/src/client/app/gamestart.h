@@ -2,30 +2,12 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+// What the client starts a game with (from its launcher): the server's start, who's playing, and how it joins.
 #pragma once
 
-#include "library/platform/base/irrlichttypes.h"
-#include "src/engine/build/define/content/subgames.h"
 #include "src/engine/platform/system/log.h" // errorstream
+#include "src/server/server.h" // GameParams
 #include "src/server/platform/online/launch.h" // Terraverse
-
-// Information provided from "main"
-// Start information for server or client
-struct GameParams
-{
-	GameParams() = default;
-
-	std::string world_path;
-	SubgameSpec game_spec;
-	bool is_dedicated_server;
-	u16 socket_port;
-	// Terraverse: a TypeScript server folder, its mods run by the sidecar (sprint 119)
-	std::string server_folder;
-	std::string probe; // Terraverse: a check's (src/probe)
-	// Terraverse: the star system to make the world from if it's new, and to check it
-	// against if it isn't (terra serve passes server.config.ts's `system`)
-	std::string world_code;
-};
 
 struct GameClientData
 {

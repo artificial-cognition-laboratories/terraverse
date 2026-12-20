@@ -3,11 +3,11 @@
 
 #include "library/platform/trace/trace.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
-#include "src/client/views/game/far/land/terrain.h"
-#include "src/client/views/game/far/land/stands.h"
-#include "src/client/views/game/far/land/kinds.h"
-#include "src/client/views/game/far/land/survey.h"
-#include "src/client/views/game/far/land/canopy.h"
+#include "src/engine/build/make/surface/terrain.h"
+#include "src/engine/build/make/surface/stands.h"
+#include "src/engine/build/make/surface/kinds.h"
+#include "src/engine/build/make/surface/survey.h"
+#include "src/engine/build/make/surface/canopy.h"
 #include "src/engine/build/make/place/terra_flora.h"
 #include "src/engine/runtime/state/map/map.h"
 #include <algorithm>

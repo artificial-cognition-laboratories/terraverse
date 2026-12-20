@@ -6,6 +6,7 @@ src/client/app/game.cpp -> src/server/platform/online/players.h
 src/client/app/game.cpp -> src/server/platform/online/ref.h
 src/client/app/game_internal.h -> src/server/platform/online/host.h
 src/client/app/game_internal.h -> src/server/platform/online/listed.h
+src/client/app/gamestart.h -> src/server/platform/online/launch.h
 src/client/app/shell/bridge/identity.cpp -> src/server/platform/online/http.h
 src/client/app/shell/bridge/local_mods.cpp -> src/server/runtime/mods/sidecar/sidecar.h
 src/client/app/shell/bridge/local_mods.cpp -> src/server/runtime/mods/sidecar/terra.h
@@ -21,18 +22,4 @@ src/client/app/shell/bridge/world_server.cpp -> src/server/runtime/mods/sidecar/
 src/client/app/shell/bridge/world_server.cpp -> src/server/runtime/mods/sidecar/terra.h
 src/client/app/shell/host/captures.cpp -> src/server/platform/network/serveropcodes.h
 src/client/world/session/client.cpp -> src/server/platform/network/serveropcodes.h
-src/engine/build/define/species/world_species.h -> src/server/runtime/mods/sidecar/content.h
-src/engine/platform/base/gameparams.h -> src/server/platform/online/launch.h
-src/engine/platform/system/debug.cpp -> src/server/runtime/console/terminal_chat_console.h
-src/engine/runtime/game/creatures/creatures.h -> src/server/runtime/mods/sidecar/content.h
-src/engine/runtime/game/plant/plant.cpp -> src/client/views/game/far/land/terrain.h
-src/engine/runtime/state/objects/collision.cpp -> src/client/world/objects/localplayer.h
-src/engine/runtime/state/objects/collision.cpp -> src/client/world/session/clientenvironment.h
-src/engine/runtime/state/objects/player.cpp -> src/client/app/input/inputhandler.h
-src/engine/runtime/state/terra.cpp -> src/client/views/game/far/land/terrain.h
-src/engine/runtime/state/terra.h -> src/client/views/game/far/land/terrain.h
-src/server/platform/network/clientiface.h -> src/client/world/session/clientdynamicinfo.h
-src/server/platform/network/serverpackethandler.cpp -> src/client/world/session/clientdynamicinfo.h
-src/server/server.cpp -> src/client/app/release/release.h
-src/server/server.cpp -> src/client/views/game/far/land/horizon.h
 src/server/server.cpp -> tests/probe/probe.h

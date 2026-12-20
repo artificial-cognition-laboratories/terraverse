@@ -6,7 +6,7 @@
 #include "src/client/views/game/far/land/relief.h"
 
 #include "src/client/views/game/far/land/mesh.h"
-#include "src/client/views/game/far/land/terrain.h"
+#include "src/engine/build/make/surface/terrain.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <array>
 #include <memory>

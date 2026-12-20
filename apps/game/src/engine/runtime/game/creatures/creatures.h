@@ -6,7 +6,7 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes_bloated.h"
-#include "src/server/runtime/mods/sidecar/content.h"
+#include "src/engine/build/define/content/declared.h"
 #include "src/engine/runtime/game/creatures/spawn.h"
 #include "src/engine/runtime/game/creatures/temper.h"
 #include "src/engine/runtime/game/creatures/specimen.h"
@@ -83,7 +83,7 @@ public:
 	// The species the mods declared, read, each with its egg registered (in the creative inventory's nature). Throws
 	// BaseException naming one that isn't whole, or an egg whose name is taken.
 	// `heard`: what mods are told of them.
-	static std::unique_ptr<Creatures> boot(engine::World &world, const std::vector<sidecar::Content::Creature> &declared, Heard heard);
+	static std::unique_ptr<Creatures> boot(engine::World &world, const std::vector<engine::Content::Creature> &declared, Heard heard);
 
 	// The species an item hatches, if it's an egg.
 	std::optional<std::string> hatches(const std::string &item) const;

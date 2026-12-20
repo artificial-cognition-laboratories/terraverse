@@ -9,19 +9,13 @@
 
 namespace Json { class Value; }
 
-class Server;
 namespace engine { struct World; }
-namespace sidecar { struct Content; }
+namespace engine { struct Content; }
 
 // The engine's own: the hand, the world's blocks and soils, the matter's, the planet's,
 // their aliases; and where the world's generated, its biomes. Throws
 // BaseException naming what's wrong in the data.
 void registerContent(engine::World &world);
-
-// A TypeScript mod's blocks and items (sidecar::Content), in mods.cpp: each block of its
-// substance, drawn as glass where that's see-through; each item a thing that stacks.
-// Throws BaseException for one already registered.
-void registerModContent(Server *server, const sidecar::Content &content);
 
 // A block from its definition (as defs::block reads it), as a node and its item. Throws
 // BaseException if it can't be read, is already registered, or there's no room.

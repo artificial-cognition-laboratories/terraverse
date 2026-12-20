@@ -6,7 +6,7 @@
 #include <thread>
 #include "library/platform/trace/trace.h"
 #include "src/client/world/session/client.h"
-#include "src/client/views/game/far/land/horizon.h"
+#include "src/engine/build/make/surface/horizon.h"
 #include "src/engine/platform/system/porting.h"
 
 #include "src/engine/platform/base/exceptions.h"

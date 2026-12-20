@@ -1,17 +1,8 @@
-# far: the far view. `terrain` (the land as blocks) and `horizon` (its
-# packet) are built everywhere: the server sends, the unit tests build
-# tiles, `palette` and `baked` are read anywhere. `mesh`, `palette_live` (textures),
+# far: the far view. The land it's drawn from (terrain, horizon, tiling) is the engine's
+# (engine/build/make/surface); `palette` and `baked` are read anywhere. `mesh`, `palette_live` (textures),
 # `tiles` and `view` are the client's.
 set(far_SRCS
-	${CMAKE_CURRENT_SOURCE_DIR}/land/terrain.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/land/kinds.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/land/canopy.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/land/survey.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/land/stands.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/land/stands_shapes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land/plant_faces.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/tiles/tiling.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/land/horizon.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bake/palette.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bake/baked.cpp
 	PARENT_SCOPE)

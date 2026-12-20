@@ -13,19 +13,19 @@
 #include <map>
 #include <set>
 
-#include "src/client/views/game/far/land/horizon.h"
+#include "src/engine/build/make/surface/horizon.h"
 #include "src/client/views/game/far/tiles/tilecache.h"
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/bake/palette.h"
 #include "src/engine/runtime/state/map/light/light.h"
 #include "src/engine/platform/base/constants.h"
 #include <algorithm>
-#include "src/client/views/game/far/tiles/tiling.h"
+#include "src/engine/build/make/surface/tiling.h"
 #include "src/client/views/game/far/tiles/order.h"
 #include "src/engine/build/make/land/atlas_land.h"
-#include "src/client/views/game/far/land/terrain.h"
-#include "src/client/views/game/far/land/canopy.h"
-#include "src/client/views/game/far/land/stands.h"
+#include "src/engine/build/make/surface/terrain.h"
+#include "src/engine/build/make/surface/canopy.h"
+#include "src/engine/build/make/surface/stands.h"
 #include "src/engine/build/make/land/terra_column.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/engine/platform/network/networkpacket.h"
@@ -259,7 +259,7 @@ static int holesFromAbove(const terragen::Atlas::Params &params, s32 drop)
 				if (!t.within(key))
 					continue;
 				Mesh m = mesh(gen.build(key), palette);
-				t.place(m, key);
+				place(t, m, key);
 				const Tiling::Vec mid = t.middle(key);
 				for (const Mesh::Part &part : m.parts) {
 					auto at = [&](u16 k) {

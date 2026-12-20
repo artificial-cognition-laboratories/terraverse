@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "src/server/runtime/mods/sidecar/content.h"
+#include "src/engine/build/define/content/declared.h"
 #include "src/engine/build/define/species/species.h"
 #include <memory>
 #include <string>
@@ -21,7 +21,7 @@ public:
 	struct Opts
 	{
 		std::string world;                                    // the world's folder
-		const std::vector<sidecar::Content::Plant> &declared; // what its mods declared (none: no mods run)
+		const std::vector<engine::Content::Plant> &declared; // what its mods declared (none: no mods run)
 	};
 	// The world's table, its slots kept. Throws std::runtime_error naming the species or the file that's wrong.
 	static std::shared_ptr<const flora::Table> boot(const Opts &o);

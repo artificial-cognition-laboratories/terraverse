@@ -42,7 +42,7 @@
 #include "src/engine/runtime/state/world/objects/serverinventorymgr.h"
 #include "src/engine/platform/util/text/base64.h"
 #include "src/engine/runtime/game/pointing/pointedthing.h"
-#include "src/client/world/session/clientdynamicinfo.h"
+#include "src/engine/platform/network/clientdynamicinfo.h"
 
 #include <algorithm>
 

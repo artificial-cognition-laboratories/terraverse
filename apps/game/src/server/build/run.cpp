@@ -5,6 +5,7 @@
 // dedicated_server_loop), and the world database's tools it runs instead when asked (--migrate,
 // --recompress). TEMP(2026-12-19): moved as they were; they become Server::boot and Server::run as
 // the server's concerns leave the god class.
+#include "src/engine/platform/system/debug.h"
 #include "src/server/build/run.h"
 
 #include "src/server/server.h"
@@ -12,7 +13,7 @@
 #include "src/server/runtime/console/terminal_chat_console.h"
 #include "src/server/platform/online/local.h"
 #include "src/server/runtime/mods/sidecar/ops.h"
-#include "src/engine/platform/base/gameparams.h"
+#include "src/server/build/gameparams.h"
 #include "src/engine/platform/base/serialization.h"
 #include "src/engine/platform/base/version.h"
 #include "src/engine/platform/chat/chat_interface.h"
@@ -54,7 +55,7 @@ int runDedicated(const GameParams &game_params, const Settings &cmd_args)
 		return migrate_map_database(game_params, cmd_args) ? 0 : 1;
 
 	if (cmd_args.exists("migrate-players"))
-		return ServerEnvironment::migratePlayersDatabase(game_params, cmd_args, g_settings->getU16("sqlite_synchronous")) ? 0 : 1;
+		return ServerEnvironment::migratePlayersDatabase(game_params.world_path, cmd_args, g_settings->getU16("sqlite_synchronous")) ? 0 : 1;
 
 	if (cmd_args.getFlag("recompress"))
 		return recompress_map_database(game_params, cmd_args) ? 0 : 1;
@@ -118,6 +119,8 @@ int runDedicated(const GameParams &game_params, const Settings &cmd_args)
 			g_term_console.setup(&iface, &kill, admin_nick);
 
 			g_term_console.start();
+			// (a failed assertion gives the terminal back before it aborts)
+			set_before_abort([] { g_term_console.stopAndWaitforThread(); });
 
 			server.start();
 			// Run server

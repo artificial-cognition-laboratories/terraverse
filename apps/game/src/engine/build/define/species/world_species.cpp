@@ -15,7 +15,7 @@ std::shared_ptr<const flora::Table> WorldSpecies::boot(const Opts &o)
 	const std::string path = o.world + DIR_DELIM "species.json";
 	std::vector<flora::Species> declared;
 	try {
-		for (const sidecar::Content::Plant &p : o.declared) {
+		for (const engine::Content::Plant &p : o.declared) {
 			Json::Value json;
 			Json::CharReaderBuilder reader;
 			std::string errors;

@@ -2,14 +2,18 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2022-3 rubenwardy <rw@rubenwardy.com>
 
-#include "src/client/world/session/clientdynamicinfo.h"
+#include "src/client/world/session/dynamic_info.h"
 
 #if CHECK_CLIENT_BUILD()
 
 #include "src/engine/platform/settings/settings.h"
 #include "src/client/render/renderingengine.h"
 
-ClientDynamicInfo ClientDynamicInfo::getCurrent()
+namespace {
+v2f32 maxFormspecSize(v2u32 render_target_size, f32 density, f32 gui_scaling);
+}
+
+ClientDynamicInfo currentDynamicInfo()
 {
 	v2u32 screen_size = RenderingEngine::getWindowSize();
 	f32 density = RenderingEngine::getDisplayDensity();
@@ -21,12 +25,14 @@ ClientDynamicInfo ClientDynamicInfo::getCurrent()
 
 	return {
 			screen_size, real_gui_scaling, real_hud_scaling,
-			ClientDynamicInfo::calculateMaxFSSize(screen_size, density, gui_scaling),
+			maxFormspecSize(screen_size, density, gui_scaling),
 			touch_controls
 	};
 }
 
-v2f32 ClientDynamicInfo::calculateMaxFSSize(v2u32 render_target_size, f32 density, f32 gui_scaling)
+namespace {
+
+v2f32 maxFormspecSize(v2u32 render_target_size, f32 density, f32 gui_scaling)
 {
 	// The protocol still carries the largest formspec that fits (the engine's formula,
 	// from the formspec menu that's gone): 0.53 inch a cell, or a fifteenth of the
@@ -38,5 +44,7 @@ v2f32 ClientDynamicInfo::calculateMaxFSSize(v2u32 render_target_size, f32 densit
 	return v2f32(render_target_size.X / prefer_imgsize,
 			render_target_size.Y / prefer_imgsize);
 }
+
+} // namespace
 
 #endif

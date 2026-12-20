@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/client/views/game/far/land/canopy.h"
+#include "src/engine/build/make/surface/canopy.h"
 #include <algorithm>
 #include <cmath>
 
