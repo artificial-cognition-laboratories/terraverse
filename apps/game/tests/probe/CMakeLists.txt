@@ -1,8 +1,6 @@
 set(probe_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/probe.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/small.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/world.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/river.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/pass.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land_order.cpp
