@@ -27,7 +27,7 @@ static TestMapgen g_test_instance;
 namespace {
 	class MockBiomeManager : public BiomeManager {
 	public:
-		MockBiomeManager(Server *server) : BiomeManager(server) {}
+		MockBiomeManager(Server *server) : BiomeManager(server, nullptr) {}
 
 		void setNodeDefManager(const NodeDefManager *ndef)
 		{

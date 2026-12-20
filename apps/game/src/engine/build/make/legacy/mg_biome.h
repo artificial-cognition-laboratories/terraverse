@@ -11,7 +11,7 @@
 #include "src/engine/platform/base/noise.h"
 #include "src/engine/platform/system/debug.h" // FATAL_ERROR_IF
 
-class Server;
+class DecorationManager;
 class Settings;
 class BiomeManager;
 
@@ -211,7 +211,8 @@ private:
 
 class BiomeManager : public ObjDefManager {
 public:
-	BiomeManager(Server *server);
+	// `decos` is cleared of its biomes when these are: emerge's, which outlives it
+	BiomeManager(IGameDef *gamedef, DecorationManager *decos);
 	// Terraverse: with no server, its definitions `gamedef`'s: a client's land maker (generate/maker)
 	explicit BiomeManager(IGameDef *gamedef);
 	virtual ~BiomeManager() = default;
@@ -254,6 +255,6 @@ public:
 private:
 	BiomeManager() {};
 
-	Server *m_server;
+	DecorationManager *m_decos = nullptr;
 
 };

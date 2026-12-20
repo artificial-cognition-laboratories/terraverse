@@ -28,7 +28,7 @@ std::optional<int> terraHeldSurface(engine::World &world, v3s16 node)
 					return in;
 		return 16;
 	}
-	// a lake's: its block's rise (the clients are sent it, terraSendRivers)
+	// a lake's: its block's rise (the clients are sent it, terraStepRivers)
 	const float rise = fill::surface::riseAt([&](v3s16 block) -> std::optional<float> {
 		auto rb = t.river_blocks.find(block);
 		return rb == t.river_blocks.end() || !rb->second.held || !rb->second.read_at ? std::nullopt

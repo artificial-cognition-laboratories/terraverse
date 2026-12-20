@@ -71,6 +71,14 @@ server (`server/runtime/game/people.cpp`) and by a test however it likes. The sk
 (`server/runtime/sky`), with the weather's telling and travel's screen (`server/runtime/weather`, `planet`).
 The environment holds its `World&`, so entity kinds reach the world without the server. `World::uptime` is the
 clock the pager reads. Crossings 137 → 98. Still owed here: `creatures.h` and the sidecar's `Content::Creature`, the `addBlock(Server*)` forwarder, and g_settings (230).
+Slice 5 (2026-12-20): the environment and emerge off the server. The environment holds its `IGameDef` and
+`World&`; a body's and an inventory's sends are `People`'s (moved, block, hurt, breath, detached); finding a
+spawn is the engine's (`runtime/state/world/spawn.h`), its fixed point `World::Opts::spawn`; emerge takes the
+World (its lock, `making`: the area whose edits aren't told, `shore`: the queue the step fills, and
+`Opts::failed`: a thread that can't go on); the biome and schematic managers are handed the decorations; rivers
+are stepped by the engine and sent by the server (`terraStepRivers`); the anticheat flags are the engine's.
+Crossings 98 → 87, engine → server 18 → 6: the sidecar's content types (registry, species, creatures), the
+launch options in `GameParams`, and the terminal console in `debug.cpp`.
 
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as

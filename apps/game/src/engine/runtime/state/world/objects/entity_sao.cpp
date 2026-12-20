@@ -3,9 +3,9 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 // Copyright (C) 2013-2020 Luanti core developers & community
 
+#include "src/engine/engine.h"
 #include "src/engine/runtime/state/world/objects/entity_sao.h"
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
-#include "src/server/server.h"
 #include "AnimSpec.h"
 #include "src/engine/runtime/state/objects/collision.h"
 #include "src/engine/platform/base/constants.h"
@@ -589,7 +589,7 @@ void EntitySAO::carry(const v3f &was)
 {
 	// across a seam of an atlas: where it is in the grid it's in now, its
 	// motion turned with the grid (Atlas::carry)
-	const planet::Atlas *atlas = m_env->getServer()->atlas();
+	const planet::Atlas *atlas = m_env->world().atlas ? &*m_env->world().atlas : nullptr;
 	if (!atlas)
 		return;
 	const v3f now = getBasePosition() / BS;

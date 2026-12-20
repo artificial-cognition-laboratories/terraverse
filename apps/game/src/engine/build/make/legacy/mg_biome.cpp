@@ -6,7 +6,6 @@
 #include "src/engine/build/make/legacy/mg_biome.h"
 #include "src/engine/build/make/legacy/mg_decoration.h"
 #include "src/engine/build/keep/emerge.h"
-#include "src/server/server.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/platform/settings/settings.h"
 
@@ -15,16 +14,15 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 
-BiomeManager::BiomeManager(Server *server) :
-	BiomeManager(static_cast<IGameDef *>(server))
+BiomeManager::BiomeManager(IGameDef *gamedef, DecorationManager *decos) :
+	BiomeManager(gamedef)
 {
-	m_server = server;
+	m_decos = decos;
 }
 
 BiomeManager::BiomeManager(IGameDef *gamedef) :
 	ObjDefManager(gamedef, OBJDEF_BIOME)
 {
-	m_server = nullptr;
 
 	// Create default biome to be used in case none exist
 	Biome *b = new Biome;
@@ -51,11 +49,8 @@ BiomeManager::BiomeManager(IGameDef *gamedef) :
 
 void BiomeManager::clear()
 {
-	EmergeManager *emerge = m_server ? m_server->getEmergeManager() : nullptr;
-
-	if (emerge) {
+	if (DecorationManager *decomgr = m_decos) {
 		// Remove all dangling references in Decorations
-		DecorationManager *decomgr = emerge->getWritableDecorationManager();
 		for (size_t i = 0; i != decomgr->getNumObjects(); i++) {
 			Decoration *deco = (Decoration *)decomgr->getRaw(i);
 			deco->biomes.clear();
@@ -75,7 +70,7 @@ BiomeManager *BiomeManager::clone() const
 	auto mgr = new BiomeManager();
 	assert(mgr);
 	ObjDefManager::cloneTo(mgr);
-	mgr->m_server = m_server;
+	mgr->m_decos = m_decos;
 	return mgr;
 }
 

@@ -196,12 +196,18 @@ struct ServerTerra
 	std::future<OpenedWeather> weather_opening;
 };
 
-class Server;
 namespace engine { struct World; }
 namespace far { struct Horizon; }
-// Each player is sent the flow of the rivers in the map blocks round them
-// that changed since they were last told (sprint 115: TOCLIENT_RIVERS)
-void terraSendRivers(Server *server);
+// What one player's told of the rivers in the map blocks round them that changed since they were last told
+// (sprint 115: TOCLIENT_RIVERS, sent by the server): each block's (rise, speed, way), and the cells' rises.
+struct RiverNews
+{
+	u16 peer = 0;
+	std::vector<std::tuple<v3s16, s16, u8, u8>> blocks;
+	std::vector<std::pair<s32, rivers::Rise>> rises;
+};
+// The rivers run and flood in the live blocks, and what each player hasn't been told of them yet.
+[[nodiscard]] std::vector<RiverNews> terraStepRivers(engine::World &world);
 // What the far view needs of a terra world (TOCLIENT_HORIZON); none for another map generator.
 std::optional<far::Horizon> terraHorizon(engine::World &world);
 // The rivers' surface over the map (sprint 134: rivers::Field), none where terra didn't make the world
@@ -319,13 +325,6 @@ void terraAddWeatherModifiers(engine::World &world);
 // the sky), done: "snow", "melt", "freeze", "thaw", or "" for nothing.
 std::string terraWeatherAct(engine::World &world, v3s16 pos);
 
-// A player's own (server/player.cpp): what they're given as they join, sprinting and
-// the map each step, the page's events about them (true when handled: the catalogue,
-// the map's Go there); what creative grants is mode.h's.
-class PlayerSAO;
-void terraJoinPlayer(Server *server, PlayerSAO *sao);
-void terraStepPlayers(Server *server, float dtime);
-bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const Json::Value &payload);
 
 // A player's weight (server/gravity.cpp): the planet's pull at their height.
 void terraStepGravity(engine::World &world);

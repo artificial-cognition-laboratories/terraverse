@@ -25,7 +25,7 @@
 #include "src/engine/build/make/legacy/mg_schematic.h"
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/platform/system/profiler.h"
-#include "src/server/server.h"
+#include "src/engine/engine.h"
 #include "src/engine/platform/base/serialization.h"
 #include "src/engine/platform/util/data/serialize.h"
 #include "src/engine/platform/settings/settings.h"
@@ -79,18 +79,17 @@ EmergeParams::EmergeParams(const NodeDefManager *ndef, const BiomeGen *biomegen,
 //// EmergeManager
 ////
 
-EmergeManager::EmergeManager(Server *server, MetricsBackend *mb) :
+EmergeManager::EmergeManager(engine::World &world, IGameDef *gamedef, MetricsBackend *mb) :
+	m_world(world),
 	// (a player's way ahead: 1.5 s on; theirs: within what's sent them, and two
 	// blocks more; let go a second after they stop asking)
 	focus({ /*lead*/ 1.5f, /*reach*/ (g_settings->getS16("max_block_send_distance") + 2) * (float)MAP_BLOCKSIZE, /*linger*/ 1.0f })
 {
-	assert(server);
-	this->m_server  = server;
-	this->ndef      = server->ndef();
-	this->biomemgr  = new BiomeManager(server);
-	this->oremgr    = new OreManager(server);
-	this->decomgr   = new DecorationManager(server);
-	this->schemmgr  = new SchematicManager(server);
+	this->ndef      = world.nodes.get();
+	this->oremgr    = new OreManager(gamedef);
+	this->decomgr   = new DecorationManager(gamedef);
+	this->biomemgr  = new BiomeManager(gamedef, decomgr);
+	this->schemmgr  = new SchematicManager(gamedef, decomgr);
 
 	// initialized later
 	this->mgparams = nullptr;
@@ -254,7 +253,7 @@ void EmergeManager::initThreads(bool should_multithread)
 
 	FATAL_ERROR_IF(!m_threads.empty(), "Threads already initialized.");
 	for (s16 i = 0; i < nthreads; i++)
-		m_threads.push_back(new EmergeThread(m_server, i));
+		m_threads.push_back(new EmergeThread(m_world, i));
 
 	infostream << "EmergeManager: using " << nthreads << " thread(s)" << std::endl;
 }
@@ -514,10 +513,10 @@ void EmergeManager::reportCompletedEmerge(EmergeAction action)
 //// EmergeThread
 ////
 
-EmergeThread::EmergeThread(Server *server, int ethreadid) :
+EmergeThread::EmergeThread(engine::World &world, int ethreadid) :
 	enable_mapgen_debug_info(false),
 	id(ethreadid),
-	m_server(server),
+	m_world(world),
 	m_map(nullptr),
 	m_emerge(nullptr),
 	m_mapgen(nullptr),
@@ -634,7 +633,7 @@ EmergeAction EmergeThread::getBlockOrStartGen(const v3s16 pos, bool allow_gen,
 	// create block stream without holding the lock
 	auto [is_ptr, version] = m_map->createBlockIStream(from_db);
 
-	Server::EnvAutoLock envlock(m_server);
+	std::lock_guard<std::mutex> envlock(m_world.lock);
 	//g_profiler->avg("EmergeThread: lock wait time [us]", tt.stop());
 
 	auto block_ok = [] (MapBlock *b) {
@@ -683,7 +682,7 @@ EmergeAction EmergeThread::getBlockOrStartGen(const v3s16 pos, bool allow_gen,
 MapBlock *EmergeThread::finishGen(v3s16 pos, BlockMakeData *bmdata,
 	std::map<v3s16, MapBlock *> *modified_blocks)
 {
-	Server::EnvAutoLock envlock(m_server);
+	std::lock_guard<std::mutex> envlock(m_world.lock);
 	ScopeProfiler sp(g_profiler,
 		"EmergeThread: after Mapgen::makeChunk", SPT_AVG);
 
@@ -691,7 +690,7 @@ MapBlock *EmergeThread::finishGen(v3s16 pos, BlockMakeData *bmdata,
 		Perform post-processing on blocks (invalidate lighting, queue liquid
 		transforms, etc.) to finish block make
 	*/
-	m_map->finishBlockMake(bmdata, modified_blocks, m_server->m_world.env.get());
+	m_map->finishBlockMake(bmdata, modified_blocks, m_world.env.get());
 	// Terraverse: each of the chunk's blocks as the generator made it, before anything else
 	// touches it (sprint 145: what a client making the land must match)
 	for (s16 z = bmdata->blockpos_min.Z; z <= bmdata->blockpos_max.Z; z++)
@@ -714,7 +713,7 @@ MapBlock *EmergeThread::finishGen(v3s16 pos, BlockMakeData *bmdata,
 	// Ignore map edit events, they will not need to be sent
 	// to anyone because the block hasn't been sent yet.
 	MapEditEventAreaIgnorer ign(
-		&m_server->m_ignore_map_edit_events_area,
+		&m_world.making,
 		VoxelArea(minp, maxp));
 
 	EMERGE_DBG_OUT("ended up with: " << analyze_block(block));
@@ -739,8 +738,8 @@ void *EmergeThread::run()
 	std::string databuf;
 
 	terragen::background(); // Terraverse: the frame's thread first
-	m_map    = &m_server->m_world.env->getServerMap();
-	m_emerge = m_server->getEmergeManager();
+	m_map    = &m_world.env->getServerMap();
+	m_emerge = m_world.emerge.get();
 	m_mapgen = m_emerge->m_mapgens[id];
 	enable_mapgen_debug_info = m_emerge->enable_mapgen_debug_info;
 
@@ -795,7 +794,7 @@ void *EmergeThread::run()
 				m_mapgen->makeChunk(&bmdata);
 			}
 			// Terraverse: the wet shore it made, for the server to fill (sprint 119)
-			m_server->queueShore(mapgenShore(*m_mapgen));
+			m_world.shore.add(mapgenShore(*m_mapgen));
 
 			if (!error)
 				block = finishGen(pos, &bmdata, &modified_blocks);
@@ -816,7 +815,7 @@ void *EmergeThread::run()
 			MapEditEvent event;
 			event.type = MEET_OTHER;
 			event.setModifiedBlocks(modified_blocks);
-			Server::EnvAutoLock envlock(m_server);
+			std::lock_guard<std::mutex> envlock(m_world.lock);
 			m_map->dispatchEvent(event);
 		}
 		modified_blocks.clear();
@@ -829,7 +828,7 @@ void *EmergeThread::run()
 			<< "See debug.txt." << std::endl
 			<< "World probably saved by a newer version of " PROJECT_NAME_C "."
 			<< std::endl;
-		m_server->setAsyncFatalError(err.str());
+		m_world.failed(err.str());
 	} catch (SerializationError &e) {
 		std::ostringstream err;
 		err << "Invalid data in MapBlock " << pos << std::endl
@@ -839,7 +838,7 @@ void *EmergeThread::run()
 			<< "This can be ignored using the `ignore_world_load_errors` setting. "
 			<< "But it will also destroy stuff in the affected MapBlocks, do not use."
 			<< std::endl;
-		m_server->setAsyncFatalError(err.str());
+		m_world.failed(err.str());
 	}
 
 	cancelPendingItems();

@@ -1,3 +1,4 @@
+#include "src/engine/runtime/state/world/spawn.h"
 #include "src/server/runtime/mods/modapi/worlds.h"
 #include "src/server/runtime/planet/travel.h"
 
@@ -39,7 +40,7 @@ sidecar::Entries Worlds::calls()
 		} },
 		{ Call::WorldSpawn, [this](const Args &a) {
 			if (!m_server.atlas() && a.string(0) == WorldClock::FLAT) // no planet: the map's own spawn
-				return answers::vec(std::optional<v3f>(m_server.findSpawnPos() / BS));
+				return answers::vec(std::optional<v3f>(findSpawn(m_server.world()) / BS));
 			const int b = terraBody(m_server.world(), a.string(0));
 			const std::optional<v3s16> at = b < 0 ? std::nullopt : travel::spawnOf(m_server, b);
 			return answers::vec(at ? std::optional<v3f>(intToFloat(*at, 1)) : std::nullopt);

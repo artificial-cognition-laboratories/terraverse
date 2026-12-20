@@ -33,7 +33,8 @@ class BiomeManager;
 class OreManager;
 class DecorationManager;
 class SchematicManager;
-class Server;
+class IGameDef;
+namespace engine { struct World; }
 struct MapDatabaseAccessor;
 
 // Structure containing inputs/outputs for chunk generation
@@ -161,7 +162,7 @@ public:
 	MapSettingsManager *map_settings_mgr;
 
 	// Methods
-	EmergeManager(Server *server, MetricsBackend *mb);
+	EmergeManager(engine::World &world, IGameDef *gamedef, MetricsBackend *mb);
 	~EmergeManager();
 	DISABLE_CLASS_COPY(EmergeManager);
 
@@ -228,7 +229,7 @@ private:
 	bool m_threads_active = false;
 
 	// Server reference
-	Server *m_server = nullptr;
+	engine::World &m_world;
 	// The map database
 	MapDatabaseAccessor *m_db = nullptr;
 

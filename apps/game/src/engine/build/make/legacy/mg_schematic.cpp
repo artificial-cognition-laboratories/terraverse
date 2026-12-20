@@ -5,7 +5,6 @@
 
 #include <fstream>
 #include "src/engine/build/make/legacy/mg_schematic.h"
-#include "src/server/server.h"
 #include "src/engine/build/make/mapgen.h"
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/runtime/state/map/map.h"
@@ -22,9 +21,9 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 
-SchematicManager::SchematicManager(Server *server) :
-	ObjDefManager(server, OBJDEF_SCHEMATIC),
-	m_server(server)
+SchematicManager::SchematicManager(IGameDef *gamedef, DecorationManager *decos) :
+	ObjDefManager(gamedef, OBJDEF_SCHEMATIC),
+	m_decos(decos)
 {
 }
 
@@ -40,10 +39,8 @@ SchematicManager *SchematicManager::clone() const
 
 void SchematicManager::clear()
 {
-	EmergeManager *emerge = m_server->getEmergeManager();
-
 	// Remove all dangling references in Decorations
-	DecorationManager *decomgr = emerge->getWritableDecorationManager();
+	DecorationManager *decomgr = m_decos;
 	for (size_t i = 0; i != decomgr->getNumObjects(); i++) {
 		Decoration *deco = (Decoration *)decomgr->getRaw(i);
 

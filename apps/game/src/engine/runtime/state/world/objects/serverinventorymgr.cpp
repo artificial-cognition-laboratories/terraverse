@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2020 Luanti core development team
 
+#include "src/engine/engine.h"
 #include "src/engine/runtime/state/world/objects/serverinventorymgr.h"
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/build/define/content/nodemetadata.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
-#include "src/server/server.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 
 ServerInventoryManager::ServerInventoryManager() : InventoryManager()
@@ -110,7 +110,7 @@ Inventory *ServerInventoryManager::createDetachedInventory(
 
 		// if player is connected, send him the inventory
 		if (p) {
-			m_env->getServer()->sendDetachedInventory(
+			m_env->world().people.detached(
 					inv, name, p->getPeerId());
 		}
 	} else {
@@ -118,7 +118,7 @@ Inventory *ServerInventoryManager::createDetachedInventory(
 			return inv; // Mods are not loaded yet, don't send
 
 		// Inventory is for everybody, broadcast
-		m_env->getServer()->sendDetachedInventory(inv, name, PEER_ID_INEXISTENT);
+		m_env->world().people.detached(inv, name, PEER_ID_INEXISTENT);
 	}
 
 	return inv;
@@ -138,12 +138,12 @@ bool ServerInventoryManager::removeDetachedInventory(const std::string &name)
 			RemotePlayer *player = m_env->getPlayer(owner.c_str());
 
 			if (player)
-				m_env->getServer()->sendDetachedInventory(
+				m_env->world().people.detached(
 						nullptr, name, player->getPeerId());
 		}
 	} else if (m_env) {
 		// Notify all players about the change as soon ServerEnv exists
-		m_env->getServer()->sendDetachedInventory(
+		m_env->world().people.detached(
 				nullptr, name, PEER_ID_INEXISTENT);
 	}
 

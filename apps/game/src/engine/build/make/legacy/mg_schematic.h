@@ -12,7 +12,7 @@ class Map;
 class ServerMap;
 class MMVManip;
 class NodeResolver;
-class Server;
+class DecorationManager;
 
 /*
 	Minetest Schematic File Format
@@ -113,7 +113,8 @@ private:
 
 class SchematicManager : public ObjDefManager {
 public:
-	SchematicManager(Server *server);
+	// `decos` lets go of these schematics when they're cleared: emerge's, which outlives it
+	SchematicManager(IGameDef *gamedef, DecorationManager *decos);
 	virtual ~SchematicManager() = default;
 
 	SchematicManager *clone() const;
@@ -133,6 +134,6 @@ public:
 private:
 	SchematicManager() {};
 
-	Server *m_server;
+	DecorationManager *m_decos = nullptr;
 };
 

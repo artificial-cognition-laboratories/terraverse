@@ -1,6 +1,6 @@
 # What crosses src/'s boundaries today, kept by apps/game/scripts/check/boundaries.ts: it may only shrink.
 # A line goes when its include does (bun check:boundaries --update). .agents/planning/arc-testing.md, phase 1.
-g_settings in engine: 230
+g_settings in engine: 229
 src/client/app/game.cpp -> src/server/platform/online/gate.h
 src/client/app/game.cpp -> src/server/platform/online/players.h
 src/client/app/game.cpp -> src/server/platform/online/ref.h
@@ -24,12 +24,7 @@ src/client/world/session/client.cpp -> src/server/platform/network/serveropcodes
 src/engine/build/define/registry.cpp -> src/server/runtime/mods/sidecar/sidecar.h
 src/engine/build/define/registry.cpp -> src/server/server.h
 src/engine/build/define/species/world_species.h -> src/server/runtime/mods/sidecar/content.h
-src/engine/build/keep/emerge.cpp -> src/server/server.h
-src/engine/build/make/legacy/mg_biome.cpp -> src/server/server.h
-src/engine/build/make/legacy/mg_schematic.cpp -> src/server/server.h
 src/engine/platform/base/gameparams.h -> src/server/platform/online/launch.h
-src/engine/platform/settings/defaultsettings.cpp -> src/server/server.h
-src/engine/platform/settings/migratesettings.h -> src/server/server.h
 src/engine/platform/system/debug.cpp -> src/server/runtime/console/terminal_chat_console.h
 src/engine/render/core.cpp -> src/client/views/game/shadows/dynamicshadowsrender.h
 src/engine/render/items/item_visuals_manager.cpp -> src/client/world/session/client.h
@@ -87,13 +82,7 @@ src/engine/runtime/state/objects/collision.cpp -> src/client/world/objects/local
 src/engine/runtime/state/objects/collision.cpp -> src/client/world/session/clientenvironment.h
 src/engine/runtime/state/objects/player.cpp -> src/client/app/input/inputhandler.h
 src/engine/runtime/state/terra.cpp -> src/client/views/game/far/land/terrain.h
-src/engine/runtime/state/terra.cpp -> src/server/server.h
 src/engine/runtime/state/terra.h -> src/client/views/game/far/land/terrain.h
-src/engine/runtime/state/world/environment/serverenvironment.cpp -> src/server/server.h
-src/engine/runtime/state/world/objects/entity_sao.cpp -> src/server/server.h
-src/engine/runtime/state/world/objects/player_sao.cpp -> src/server/server.h
-src/engine/runtime/state/world/objects/serverinventorymgr.cpp -> src/server/server.h
-src/engine/runtime/state/world/servermap.cpp -> src/server/server.h
 src/server/platform/network/clientiface.h -> src/client/world/session/clientdynamicinfo.h
 src/server/platform/network/serverpackethandler.cpp -> src/client/world/session/clientdynamicinfo.h
 src/server/server.cpp -> src/client/app/release/release.h

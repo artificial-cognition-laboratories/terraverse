@@ -28,7 +28,6 @@
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/build/make/legacy/mg_biome.h"
 #include "src/engine/platform/base/config.h"
-#include "src/server/server.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/build/keep/database/database.h"
 #include "src/engine/build/keep/database/database-dummy.h"

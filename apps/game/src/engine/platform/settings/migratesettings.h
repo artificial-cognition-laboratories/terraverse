@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/platform/settings/settings.h"
-#include "src/server/server.h" // g_settings, flagdesc_anticheat
+#include "src/engine/runtime/state/world/objects/anticheat.h"
 
 void migrate_settings()
 {

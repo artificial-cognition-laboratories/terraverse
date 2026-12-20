@@ -267,7 +267,7 @@ void RemoteClient::GetNextBlocks (
 	// Terraverse: an atlas planet (planet/atlas.h): the shells round the
 	// player are of its own grid carried on over every seam (Atlas::seeAt);
 	// each slot is the block that holds that place
-	const planet::Atlas *atlas = env->getServer()->atlas();
+	const planet::Atlas *atlas = env->world().atlas ? &*env->world().atlas : nullptr;
 	std::optional<planet::Atlas::Node> eye;
 	if (atlas) {
 		// the eye's node, or (the eye in a gap between shells) the feet's:

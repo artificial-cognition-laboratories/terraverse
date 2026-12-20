@@ -638,6 +638,7 @@ set(common_SRCS
 	engine/runtime/state/objects/remoteplayer.cpp
 	engine/runtime/state/environment/rollback_interface.cpp
 	${GAME_DIR}/src/engine/engine.cpp
+	${GAME_DIR}/src/engine/runtime/state/world/spawn.cpp
 	${GAME_DIR}/src/server/server.cpp
 	${GAME_DIR}/src/server/runtime/matter/show.cpp
 	${GAME_DIR}/src/server/runtime/game/people.cpp

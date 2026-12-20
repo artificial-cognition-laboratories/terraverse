@@ -9,7 +9,9 @@
 #include <optional>
 #include <string>
 
+class Inventory;
 class NetworkPacket;
+struct PlayerHPChangeReason;
 class PlayerSAO;
 class RemotePlayer;
 struct ParticleParameters;
@@ -43,6 +45,18 @@ struct People
 	std::function<void(RemotePlayer *, const breaking::Hit &)> struck;            // a hit's chips shown to them
 	std::function<void(session_t peer, v3f added)> push;                          // their velocity, added (BS)
 	std::function<void(NetworkPacket &)> send;                                    // a packet to its peer
+	// Their body, as the world changed it: where it is (moved, or moved by), a block they must have again now,
+	// its health (hurt: as it changed, from `was`; health: told again as it is) and its breath.
+	std::function<void(PlayerSAO *)> moved;
+	std::function<void(session_t peer, v3f added)> movedBy;
+	std::function<void(session_t peer, v3s16 block)> block;
+	std::function<void(PlayerSAO *, s32 was, const PlayerHPChangeReason &)> hurt;
+	std::function<void(PlayerSAO *)> health;
+	std::function<void(PlayerSAO *)> breath;
+	// An inventory not on anyone (a chest's, a mod's): sent to `peer`, or everyone (PEER_ID_INEXISTENT);
+	// none when it's gone. And every one that changed, to whoever sees it.
+	std::function<void(Inventory *, const std::string &name, session_t peer)> detached;
+	std::function<void()> detachedChanged;
 	// What everyone near sees and hears.
 	std::function<void(const ParticleParameters &)> particle;
 	std::function<void(const ParticleSpawnerParameters &)> particles;             // a burst of them

@@ -3,7 +3,6 @@
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/build/keep/map_settings_manager.h"
-#include "src/server/server.h" // TEMP(2026-12-19): terraSendRivers only, till rivers are sent by the server
 #include "src/engine/engine.h"
 #include "src/engine/runtime/state/terra.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
@@ -525,20 +524,20 @@ s32 terraGeneratedTop(engine::World &world, s32 x, s32 z)
 	return std::max(c.ground, c.water) + 1;
 }
 
-void terraSendRivers(Server *server)
+std::vector<RiverNews> terraStepRivers(engine::World &world)
 {
 	static const int AROUND = 3; // map blocks each way, across; 2 down, 1 up
-	if (mapgenName(server->world()) != "terra")
-		return;
-	ServerTerra &t = server->terra();
-	const World &w = bodyModel(server->world());
+	if (mapgenName(world) != "terra")
+		return {};
+	ServerTerra &t = *world.terra;
+	const World &w = bodyModel(world);
 	// (the weather's opened from here as the server starts, before anyone
 	// asks: where it moves, as core.terra.weather has it)
 	if (w.code().processes.water && !w.code().processes.facing_star)
-		weatherNow(server->world());
+		weatherNow(world);
 	if (!t.rivers)
-		return; // no weather yet: rivers stand as generated
-	ServerMap &map = server->getEnv().getServerMap();
+		return {}; // no weather yet: rivers stand as generated
+	ServerMap &map = world.env->getServerMap();
 	// A map block's river: its held water found once, its flow read again
 	// each rivers step (and its flood over its banks set by it); nullptr for
 	// a block never loaded
@@ -559,9 +558,9 @@ void terraSendRivers(Server *server)
 					rb.held = bp * MAP_BLOCKSIZE + rel; // (a river's own, not a lake's over it)
 			}
 			if (rb.held) {
-				rb.way = riverWay(server->world(), w, *rb.held);
+				rb.way = riverWay(world, w, *rb.held);
 				// the cells its surface's rise is blended from (rivers::Field)
-				if (const std::optional<Place> place = placeOf(server->world(), intToFloat(*rb.held, 1)))
+				if (const std::optional<Place> place = placeOf(world, intToFloat(*rb.held, 1)))
 					if (const std::optional<rivers::Base> base = rivers::baseOf(w, w.ground(*place, w.sunlight(*place, std::nullopt)), *place))
 						for (s32 c : base->cells)
 							if (c >= 0)
@@ -570,23 +569,24 @@ void terraSendRivers(Server *server)
 		}
 		if (rb.held && rb.read_at != t.rivers->step) {
 			rb.read_at = t.rivers->step;
-			const std::optional<Place> place = placeOf(server->world(), intToFloat(*rb.held, 1));
+			const std::optional<Place> place = placeOf(world, intToFloat(*rb.held, 1));
 			const terragen::Ground g = place ? w.ground(*place, w.sunlight(*place, std::nullopt)) : terragen::Ground{};
 			if (place && (g.kind == terragen::Water::River || g.kind == terragen::Water::Lake)) {
 				const rivers::Flow f = rivers::flowAt(*t.rivers->network, terragen::gridSphere(), g, *place);
 				rb.rise = (s16)std::lround(f.rise * 16);
 				rb.speed = (u8)std::clamp<long>(std::lround(f.speed * 40), 0, 255);
-				terraFlood(server->world(), *rb.held, f.surge);
+				terraFlood(world, *rb.held, f.surge);
 			}
 		}
 		return &rb;
 	};
 	// the Live blocks (round players, and kept loaded): their rivers run, and flood
-	for (const v3s16 &bp : server->getEnv().getActiveBlocks())
+	for (const v3s16 &bp : world.env->getActiveBlocks())
 		read(bp);
-	const rivers::RiseOf rise = terraRiseOf(server->world());
+	const rivers::RiseOf rise = terraRiseOf(world);
+	std::vector<RiverNews> news;
 	std::unordered_map<u16, bool> connected;
-	for (RemotePlayer *player : server->getEnv().getPlayers()) {
+	for (RemotePlayer *player : world.env->getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
 		if (!sao || player->getPeerId() == PEER_ID_INEXISTENT)
 			continue;
@@ -605,7 +605,7 @@ void terraSendRivers(Server *server)
 					if (!rb)
 						continue;
 					// a lake's top: still, at its level
-					if (const std::optional<s16> lake = terraLakeRise(server->world(), bp)) {
+					if (const std::optional<s16> lake = terraLakeRise(world, bp)) {
 						const u32 packed = ((u32)(u16)*lake << 16) | 0xFFFF; // (no river runs 255 at way 255)
 						auto was = sent.find(bp);
 						if (was == sent.end() || was->second != packed) {
@@ -635,12 +635,12 @@ void terraSendRivers(Server *server)
 					}
 				}
 		if (!out.empty() || !rises.empty())
-			server->sendRivers(peer, out, rises);
+			news.push_back({ .peer = peer, .blocks = std::move(out), .rises = std::move(rises) });
 	}
 	for (auto it = t.river_sent.begin(); it != t.river_sent.end();)
 		it = connected.count(it->first) ? std::next(it) : t.river_sent.erase(it);
 	for (auto it = t.rise_sent.begin(); it != t.rise_sent.end();)
-		it = connected.count(it->first) ? std::next(it) : t.rise_sent.erase(it);
+		it = connected.count(it->first) ? std::next(it) : t.rise_sent.erase(it);	return news;
 }
 
 TerraCalendar terraCalendar(engine::World &world)

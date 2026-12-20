@@ -65,7 +65,7 @@ Maker::Maker(const Opts &o) :
 	m_biomes(std::make_unique<BiomeManager>(&o.gamedef)),
 	m_ores(std::make_unique<OreManager>(&o.gamedef)),
 	m_decorations(std::make_unique<DecorationManager>(&o.gamedef)),
-	m_schematics(std::make_unique<SchematicManager>(nullptr))
+	m_schematics(std::make_unique<SchematicManager>(&o.gamedef, m_decorations.get()))
 {
 	readBiomes(*m_biomes, *o.gamedef.ndef());
 	std::unique_ptr<BiomeGen> biomegen(m_biomes->createBiomeGen(BIOMEGEN_ORIGINAL, m_params->bparams,

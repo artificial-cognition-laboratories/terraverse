@@ -6,6 +6,7 @@
 #include "library/platform/error/error.h"
 #include "src/engine/runtime/sim/machines/workshop/errors.gen.h"
 #include "src/server/server.h"
+#include "src/server/runtime/players/player.h"
 #include "src/server/runtime/matter/show.h"
 #include "src/server/platform/network/natural_sends.h" // Terraverse
 #include "src/engine/runtime/game/interact/interact.h"

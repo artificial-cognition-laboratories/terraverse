@@ -16,7 +16,7 @@
 #include "src/engine/platform/util/data/thread.h"
 #include "src/engine/platform/threading/event.h"
 
-class Server;
+namespace engine { struct World; }
 class ServerMap;
 class Mapgen;
 
@@ -27,7 +27,7 @@ public:
 	bool enable_mapgen_debug_info;
 	const int id; // Index of this thread
 
-	EmergeThread(Server *server, int ethreadid);
+	EmergeThread(engine::World &world, int ethreadid);
 	~EmergeThread() = default;
 
 	void *run();
@@ -48,7 +48,7 @@ protected:
 		const EmergeCallbackList &callbacks);
 
 private:
-	Server *m_server;
+	engine::World &m_world;
 	ServerMap *m_map;
 	EmergeManager *m_emerge;
 	Mapgen *m_mapgen;
@@ -80,7 +80,7 @@ private:
 	friend class EmergeManager;
 };
 
-// Scoped helper to set Server::m_ignore_map_edit_events_area
+// Scoped helper to set engine::World::making
 class MapEditEventAreaIgnorer
 {
 public:

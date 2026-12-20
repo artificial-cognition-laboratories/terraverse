@@ -6,6 +6,7 @@
 #include "src/client/app/release/release.h" // Terraverse
 #include "src/engine/platform/base/version.h" // Terraverse
 #include "src/server/server.h"
+#include "src/server/runtime/players/player.h"
 #include "src/server/runtime/game/people.h"
 #include "src/engine/build/define/sound/derive.h"
 #include "library/universe/worlds/gen/terra/rivers/src/field.h" // Terraverse: rivers::Rise
@@ -308,6 +309,18 @@ static std::pair<v3s16, v3s16> slotBlocks(int slot)
 	return { low, high };
 }
 
+namespace {
+
+// The world's fixed spawn (static_spawnpoint), in nodes, if the settings give one.
+std::optional<v3f> spawnSetting()
+{
+	std::optional<v3f> spawn;
+	g_settings->getV3FNoEx("static_spawnpoint", spawn);
+	return spawn;
+}
+
+} // namespace
+
 Server::Server(
 		const std::string &path_world,
 		const SubgameSpec &gamespec,
@@ -327,7 +340,8 @@ Server::Server(
 	m_clients(m_con),
 	m_admin_chat(iface),
 	m_shutdown_errmsg(shutdown_errmsg),
-	m_world({ .folder = path_world, .share = porting::path_share }),
+	m_world({ .folder = path_world, .share = porting::path_share, .spawn = spawnSetting(), .alone = simple_singleplayer_mode,
+		.failed = [this](const std::string &why) { setAsyncFatalError(why); } }),
 	m_commands(std::make_unique<CommandBook>(CommandBook::Opts{ /* server */ *this })),
 	m_matter_show(std::make_unique<MatterShow>(MatterShow::Opts{ .server = *this }))
 {
@@ -537,7 +551,7 @@ void Server::init()
 	}
 
 	// Create emerge manager
-	m_world.emerge = std::make_unique<EmergeManager>(this, m_metrics_backend.get());
+	m_world.emerge = std::make_unique<EmergeManager>(m_world, this, m_metrics_backend.get());
 
 	// Terraverse: who may do what (sprint 119): the one playing alone, or the host, owns it
 	m_access = std::make_unique<Access>(m_path_world,
@@ -993,19 +1007,13 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 		{ TF_ZONE("Server: matter"); m_matter_show->step(dtime, terraStepMatter(m_world, dtime)); }
 		// Terraverse: the shore's smoothed ground holds water as a fill (sprint 81; sprint
 		// 119: was tf_world's on_generated)
-		{
-			std::vector<v3s16> shore;
-			{
-				MutexAutoLock lock(m_shore_mutex);
-				shore.swap(m_shore);
-			}
-			terraFillShore(m_world, shore);
-		}
+		terraFillShore(m_world, m_world.shore.take());
 
 		// Terraverse: the rivers round each player, as the weather fills them (sprint 115)
 		if ((m_rivers_timer -= dtime) <= 0) {
 			m_rivers_timer = 2;
-			terraSendRivers(this);
+			for (const RiverNews &n : terraStepRivers(m_world))
+				sendRivers(n.peer, n.blocks, n.rises);
 		}
 		// Terraverse: dammed rivers' lakes rise (sprint 115)
 		m_lakes_dtime += dtime;
@@ -1703,7 +1711,7 @@ void Server::onMapEditEvent(const MapEditEvent &event)
 	// Terraverse: a river dammed (sprint 115)
 	terraEdited(m_world, event);
 
-	if (m_ignore_map_edit_events_area.contains(event.getArea()))
+	if (m_world.making.contains(event.getArea()))
 		return;
 
 	m_unsent_map_edit_queue.push(new MapEditEvent(event));
@@ -3190,14 +3198,6 @@ bool Server::addMediaFile(const std::string &filename,
 	return true;
 }
 
-void Server::queueShore(std::vector<v3s16> &&shore)
-{
-	if (shore.empty())
-		return;
-	MutexAutoLock lock(m_shore_mutex);
-	m_shore.insert(m_shore.end(), shore.begin(), shore.end());
-}
-
 bool Server::sidecarCommand(const std::string &player, const std::string &name, const std::string &text)
 {
 	if (!m_sidecar || !m_sidecar->running())
@@ -4600,86 +4600,6 @@ void Server::setAsyncFatalError(const std::string &error)
 Map &Server::getMap()
 {
 	return m_world.env->getMap();
-}
-
-v3f Server::findSpawnPos()
-{
-	ServerMap &map = m_world.env->getServerMap();
-
-	std::optional<v3f> staticSpawnPoint;
-	if (g_settings->getV3FNoEx("static_spawnpoint", staticSpawnPoint) && staticSpawnPoint.has_value())
-	{
-		return *staticSpawnPoint * BS;
-	}
-
-	// Terraverse: on the planet, land nearest the equator (sprint 119: was tf_planet's)
-	if (m_world.atlas)
-		return terraSpawn(m_world);
-
-	v3f nodeposf;
-
-	bool is_good = false;
-	// Limit spawn range to mapgen edges (determined by 'mapgen_limit')
-	s32 range_max = map.getMapgenParams()->getSpawnRangeMax();
-
-	// Try to find a good place a few times
-	for (s32 i = 0; i < 4000 && !is_good; i++) {
-		s32 range = MYMIN(1 + i, range_max);
-		// We're going to try to throw the player to this position
-		v2s16 nodepos2d = v2s16(
-			-range + myrand_range(0, range*2),
-			-range + myrand_range(0, range*2));
-		// Get spawn level at point
-		s16 spawn_level = m_world.emerge->getSpawnLevelAtPoint(nodepos2d);
-		// Continue if MAX_MAP_GENERATION_LIMIT was returned by the mapgen to
-		// signify an unsuitable spawn position, or if outside limits.
-		if (spawn_level >= MAX_MAP_GENERATION_LIMIT ||
-				spawn_level <= -MAX_MAP_GENERATION_LIMIT)
-			continue;
-
-		v3s16 nodepos(nodepos2d.X, spawn_level, nodepos2d.Y);
-		// Consecutive empty nodes
-		s32 air_count = 0;
-
-		// Search upwards from 'spawn level' for 2 consecutive empty nodes, to
-		// avoid obstructions in already-generated mapblocks.
-		// In ungenerated mapblocks consisting of 'ignore' nodes, there will be
-		// no obstructions, but mapgen decorations are generated after spawn so
-		// the player may end up inside one.
-		for (s32 i = 0; i < 8; i++) {
-			v3s16 blockpos = getNodeBlockPos(nodepos);
-			map.emergeBlock(blockpos, true);
-			content_t c = map.getNode(nodepos).getContent();
-
-			// In generated mapblocks allow spawn in all 'airlike' drawtype nodes.
-			// In ungenerated mapblocks allow spawn in 'ignore' nodes.
-			if (m_world.nodes.get()->get(c).drawtype == NDT_AIRLIKE || c == CONTENT_IGNORE) {
-				air_count++;
-				if (air_count >= 2) {
-					// Spawn in lower empty node
-					nodepos.Y--;
-					nodeposf = intToFloat(nodepos, BS);
-					// Don't spawn the player outside map boundaries
-					if (objectpos_over_limit(nodeposf))
-						// Exit this loop, positions above are probably over limit
-						break;
-
-					// Good position found, cause an exit from main loop
-					is_good = true;
-					break;
-				}
-			} else {
-				air_count = 0;
-			}
-			nodepos.Y++;
-		}
-	}
-
-	if (is_good)
-		return nodeposf;
-
-	// No suitable spawn point found, return fallback 0,0,0
-	return v3f(0.0f, 0.0f, 0.0f);
 }
 
 void Server::requestShutdown(const std::string &msg, bool reconnect, float delay)

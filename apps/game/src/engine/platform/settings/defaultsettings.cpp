@@ -11,7 +11,7 @@
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/build/make/mapgen.h" // Mapgen::setDefaultSettings
 #include "src/engine/platform/util/text/string.h"
-#include "src/server/server.h" // flagdesc_anticheat
+#include "src/engine/runtime/state/world/objects/anticheat.h"
 
 
 /*

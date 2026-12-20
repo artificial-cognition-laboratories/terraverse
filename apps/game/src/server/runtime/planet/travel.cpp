@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/engine/runtime/state/world/spawn.h"
 #include "src/server/runtime/planet/travel.h"
 #include "src/server/server.h"
 #include "src/engine/engine.h"
@@ -33,7 +34,7 @@ void step(Server &server, float dtime)
 std::optional<v3s16> spawnOf(Server &server, int body)
 {
 	if (body == planet::Atlas::HOME)
-		return floatToInt(server.findSpawnPos(), BS);
+		return floatToInt(findSpawn(server.world()), BS);
 	return terraLanding(server.world(), body, std::nullopt);
 }
 

@@ -6,6 +6,8 @@
 #include <stack>
 #include <utility>
 #include <iterator>
+#include "src/engine/engine.h"
+#include "src/engine/runtime/state/world/spawn.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "library/platform/base/irr_aabb3d.h"
 #include "src/engine/platform/settings/settings.h"
@@ -19,7 +21,6 @@
 #include "src/engine/runtime/state/map/raycast.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/game/interact/interact.h"
-#include "src/server/server.h"
 #include "src/engine/runtime/state/world/servermap.h"
 #include "src/engine/platform/util/math/numeric.h"
 #include "src/engine/platform/util/data/basic_macros.h"
@@ -161,10 +162,9 @@ void ActiveBlockList::update(std::vector<PlayerSAO*> &active_players,
 */
 
 ServerEnvironment::ServerEnvironment(std::unique_ptr<ServerMap> map,
-		Server *server, engine::World &world, MetricsBackend *mb):
-	Environment(server),
+		IGameDef *gamedef, engine::World &world, MetricsBackend *mb):
+	Environment(gamedef),
 	m_map(std::move(map)),
-	m_server(server),
 	m_world(world)
 {
 	m_cache_active_block_mgmt_interval = g_settings->getFloat("active_block_mgmt_interval");
@@ -185,7 +185,7 @@ ServerEnvironment::ServerEnvironment(std::unique_ptr<ServerMap> map,
 void ServerEnvironment::init()
 {
 	// Determine which database backend to use
-	const std::string world_path = m_server->getWorldPath();
+	const std::string world_path = m_world.folder;
 	const std::string conf_path = world_path + DIR_DELIM "world.mt";
 	Settings conf;
 
@@ -358,7 +358,7 @@ void ServerEnvironment::savePlayer(RemotePlayer *player)
 
 std::unique_ptr<PlayerSAO> ServerEnvironment::loadPlayer(RemotePlayer *player, session_t peer_id)
 {
-	auto playersao = std::make_unique<PlayerSAO>(this, player, peer_id, m_server->isSingleplayer());
+	auto playersao = std::make_unique<PlayerSAO>(this, player, peer_id, m_world.alone);
 	// Create player if it doesn't exist
 	if (!m_player_database->loadPlayer(player, playersao.get())) {
 		playersao->setNewPlayer();
@@ -366,7 +366,7 @@ std::unique_ptr<PlayerSAO> ServerEnvironment::loadPlayer(RemotePlayer *player, s
 		// Set player position
 		infostream << "Server: Finding spawn place for player \""
 			<< player->getName() << "\"" << std::endl;
-		playersao->setBasePosition(m_server->findSpawnPos());
+		playersao->setBasePosition(findSpawn(m_world));
 
 		// Make sure the player is saved
 		player->setModified(true);
@@ -377,7 +377,7 @@ std::unique_ptr<PlayerSAO> ServerEnvironment::loadPlayer(RemotePlayer *player, s
 		if (objectpos_over_limit(playersao->getBasePosition())) {
 			actionstream << "Respawn position for player \""
 				<< player->getName() << "\" outside limits, resetting" << std::endl;
-			playersao->setBasePosition(m_server->findSpawnPos());
+			playersao->setBasePosition(findSpawn(m_world));
 		}
 	}
 
@@ -392,7 +392,7 @@ void ServerEnvironment::saveMeta()
 	if (!m_meta_loaded)
 		return;
 
-	std::string path = m_server->getWorldPath() + DIR_DELIM "env_meta.txt";
+	std::string path = m_world.folder + DIR_DELIM "env_meta.txt";
 
 	// Open file and serialize
 	std::ostringstream ss(std::ios_base::binary);
@@ -423,7 +423,7 @@ void ServerEnvironment::loadMeta()
 	// This has nothing to do with this method but it's nice to know
 	infostream << "ServerEnvironment: " << m_abms.size() << " ABMs are registered" << std::endl;
 
-	std::string path = m_server->getWorldPath() + DIR_DELIM "env_meta.txt";
+	std::string path = m_world.folder + DIR_DELIM "env_meta.txt";
 
 	// If file doesn't exist, load default environment metadata
 	if (!fs::PathExists(path)) {
@@ -473,7 +473,7 @@ void ServerEnvironment::loadMeta()
 	} catch (SettingNotFoundException &e) {
 		// No problem, this is expected. Just continue with an empty string
 	}
-	m_lbm_mgr.loadIntroductionTimes(lbm_introduction_times, m_server, m_game_time);
+	m_lbm_mgr.loadIntroductionTimes(lbm_introduction_times, m_gamedef, m_game_time);
 }
 
 /**
@@ -483,7 +483,7 @@ void ServerEnvironment::loadDefaultMeta()
 {
 	infostream << "ServerEnvironment: Using default environment metadata"
 		<< std::endl;
-	m_lbm_mgr.loadIntroductionTimes("", m_server, m_game_time);
+	m_lbm_mgr.loadIntroductionTimes("", m_gamedef, m_game_time);
 }
 
 void ServerEnvironment::forceActivateBlock(MapBlock *block)
@@ -582,7 +582,7 @@ u8 ServerEnvironment::findSunlight(v3s16 pos) const
 		v3s16(0, -1, 0), v3s16(0, 1, 0)
 	};
 
-	const NodeDefManager *ndef = m_server->ndef();
+	const NodeDefManager *ndef = m_world.nodes.get();
 
 	// found_light remembers the highest known sunlight value at pos
 	u8 found_light = 0;
@@ -1028,12 +1028,12 @@ void ServerEnvironment::step(float dtime)
 			continue;
 
 		if (player->inventory.checkModified())
-			m_server->SendInventory(player, true);
+			m_world.people.inventory(player, true);
 	}
 
 	// Send outdated detached inventories
 	if (!m_players.empty())
-		m_server->sendDetachedInventories();
+		m_world.people.detachedChanged();
 
 	const auto end_time = porting::getTimeUs();
 	m_step_time_counter->increment(end_time - start_time);

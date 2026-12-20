@@ -3,12 +3,15 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 // Copyright (C) 2013-2020 Luanti core developers & community
 
+#include "src/engine/engine.h"
+#include "src/engine/runtime/state/world/objects/anticheat.h"
+#include "src/engine/platform/base/gamedef.h"
+#include "src/engine/runtime/state/world/spawn.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "library/universe/entities/movement/src/walk.h" // Terraverse: stances
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
-#include "src/server/server.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/platform/util/data/serialize.h"
@@ -405,14 +408,14 @@ void PlayerSAO::setPos(const v3f &pos)
 
 	// Send mapblock of target location
 	v3s16 blockpos = getNodeBlockPos(floatToInt(pos, BS));
-	m_env->getServer()->SendBlock(getPeerID(), blockpos);
+	m_env->world().people.block(getPeerID(), blockpos);
 
 	setBasePosition(pos);
 	// Movement caused by this command is always valid
 	m_last_good_position = getBasePosition();
 	m_move_pool.empty();
 	m_time_from_last_teleport = 0.0;
-	m_env->getServer()->SendMovePlayer(this);
+	m_env->world().people.moved(this);
 }
 
 void PlayerSAO::addPos(const v3f &added_pos)
@@ -429,14 +432,14 @@ void PlayerSAO::addPos(const v3f &added_pos)
 	// Send mapblock of target location
 	v3f pos = getBasePosition() + added_pos;
 	v3s16 blockpos = v3s16(pos.X / MAP_BLOCKSIZE, pos.Y / MAP_BLOCKSIZE, pos.Z / MAP_BLOCKSIZE);
-	m_env->getServer()->SendBlock(getPeerID(), blockpos);
+	m_env->world().people.block(getPeerID(), blockpos);
 
 	setBasePosition(pos);
 	// Movement caused by this command is always valid
 	m_last_good_position = getBasePosition();
 	m_move_pool.empty();
 	m_time_from_last_teleport = 0.0;
-	m_env->getServer()->SendMovePlayerRel(getPeerID(), added_pos);
+	m_env->world().people.movedBy(getPeerID(), added_pos);
 }
 
 void PlayerSAO::moveTo(v3f pos, bool continuous)
@@ -449,7 +452,7 @@ void PlayerSAO::moveTo(v3f pos, bool continuous)
 	m_last_good_position = getBasePosition();
 	m_move_pool.empty();
 	m_time_from_last_teleport = 0.0;
-	m_env->getServer()->SendMovePlayer(this);
+	m_env->world().people.moved(this);
 }
 
 void PlayerSAO::setPlayerYaw(const float yaw)
@@ -481,7 +484,7 @@ void PlayerSAO::setWantedRange(const s16 range)
 void PlayerSAO::setPlayerYawAndSend(const float yaw)
 {
 	setPlayerYaw(yaw);
-	m_env->getServer()->SendMovePlayer(this);
+	m_env->world().people.moved(this);
 }
 
 void PlayerSAO::setLookPitch(const float pitch)
@@ -495,7 +498,7 @@ void PlayerSAO::setLookPitch(const float pitch)
 void PlayerSAO::setLookPitchAndSend(const float pitch)
 {
 	setLookPitch(pitch);
-	m_env->getServer()->SendMovePlayer(this);
+	m_env->world().people.moved(this);
 }
 
 u32 PlayerSAO::punch(v3f dir,
@@ -565,9 +568,9 @@ void PlayerSAO::setHP(s32 target_hp, const PlayerHPChangeReason &reason, bool fr
 	if (hp != m_hp) {
 		const s32 was = m_hp;
 		m_hp = hp;
-		m_env->getServer()->HandlePlayerHPChange(this, was, reason);
+		m_env->world().people.hurt(this, was, reason);
 	} else if (from_client)
-		m_env->getServer()->SendPlayerHP(this, true);
+		m_env->world().people.health(this);
 }
 
 void PlayerSAO::setBreath(const u16 breath, bool send)
@@ -578,7 +581,7 @@ void PlayerSAO::setBreath(const u16 breath, bool send)
 	m_breath = rangelim(breath, 0, m_prop.breath_max);
 
 	if (send)
-		m_env->getServer()->SendPlayerBreath(this);
+		m_env->world().people.breath(this);
 }
 
 void PlayerSAO::respawn()
@@ -590,7 +593,7 @@ void PlayerSAO::respawn()
 	setBreath(m_prop.breath_max);
 
 	// setPos will send the new position to client
-	setPos(m_env->getServer()->findSpawnPos());
+	setPos(findSpawn(m_env->world()));
 }
 
 Inventory *PlayerSAO::getInventory() const
@@ -745,7 +748,7 @@ bool PlayerSAO::checkMovementCheat()
 	float d_horiz = diff.getLength();
 	// Terraverse: on an atlas, on the planet: up is the change in radius, along the rest
 	// (a step over a seam is a step, wherever the regions are stored)
-	if (const planet::Atlas *atlas = m_env->getServer()->atlas()) {
+	if (const planet::Atlas *atlas = m_env->world().atlas ? &*m_env->world().atlas : nullptr) {
 		const v3f a = m_last_good_position / BS, b = getBasePosition() / BS;
 		const auto pa = atlas->point(planet::Atlas::moverNode(a.X, a.Y, a.Z), a.X, a.Y, a.Z);
 		const auto pb = atlas->point(planet::Atlas::moverNode(b.X, b.Y, b.Z), b.X, b.Y, b.Z);

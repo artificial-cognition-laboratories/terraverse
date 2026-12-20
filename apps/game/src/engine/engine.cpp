@@ -19,11 +19,28 @@ namespace engine {
 World::World(Opts o) :
 	folder(std::move(o.folder)),
 	share(std::move(o.share)),
+	spawn(o.spawn),
+	alone(o.alone),
+	failed(std::move(o.failed)),
 	items(createItemDefManager()),
 	nodes(createNodeDefManager()),
 	crafts(createCraftDefManager()),
 	terra(std::make_unique<ServerTerra>())
 {}
 World::~World() = default;
+
+void World::Shore::add(std::vector<v3s16> &&blocks)
+{
+	if (blocks.empty())
+		return;
+	std::lock_guard<std::mutex> lock(m_lock);
+	m_blocks.insert(m_blocks.end(), blocks.begin(), blocks.end());
+}
+
+std::vector<v3s16> World::Shore::take()
+{
+	std::lock_guard<std::mutex> lock(m_lock);
+	return std::exchange(m_blocks, {});
+}
 
 } // namespace engine

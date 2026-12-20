@@ -7,6 +7,7 @@
 #include "library/platform/base/irr_v3d.h"
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/engine.h"
+#include "src/engine/runtime/state/world/objects/anticheat.h"
 class NaturalSends; // Terraverse
 class EntitySAO;
 namespace sidecar { class Sidecar; }
@@ -88,20 +89,6 @@ namespace con {
 
 	enum rtt_stat_type : int;
 }
-
-// Anticheat flags
-enum {
-	AC_DIGGING     = 0x01,
-	AC_INTERACTION = 0x02,
-	AC_MOVEMENT    = 0x04
-};
-
-constexpr const static FlagDesc flagdesc_anticheat[] = {
-	{"digging",     AC_DIGGING},
-	{"interaction", AC_INTERACTION},
-	{"movement",    AC_MOVEMENT},
-	{NULL,          0}
-};
 
 enum ClientDeletionReason {
 	CDR_LEAVE,
@@ -414,7 +401,6 @@ public:
 	bool showFormspec(const char *name, const std::string &formspec, const std::string &formname);
 	Map &getMap();
 	ServerEnvironment & getEnv() { return *m_world.env; }
-	v3f findSpawnPos();
 
 	u32 hudAdd(RemotePlayer *player, std::unique_ptr<HudElement> element);
 	bool hudRemove(RemotePlayer *player, u32 id);
@@ -473,9 +459,6 @@ public:
 	CommandBook &commands() { return *m_commands; }
 	// False when there's no sidecar to answer (mods are off, or none run).
 	bool sidecarCommand(const std::string &player, const std::string &name, const std::string &text);
-	// Terraverse: a chunk's wet shore, from the emerge thread (mapgenShore), filled with
-	// water on the server's next step where its smoothed ground is open (sprint 119)
-	void queueShore(std::vector<v3s16> &&shore);
 	// Terraverse: the atlas's index of a body by its id (the system's); throws for none
 	int bodyIndex(const std::string &id) const;
 	// Terraverse: a cell's node, its tile put in the map's window if it isn't
@@ -871,7 +854,6 @@ private:
 		generated area, as it will be sent anyway.
 		This is behind the world's lock (m_world.lock)
 	*/
-	VoxelArea m_ignore_map_edit_events_area;
 
 	// media files known to server
 	std::unordered_map<std::string, MediaInfo> m_media;
@@ -900,8 +882,6 @@ private:
 	// every command typed after `/`: the engine's and its mods'
 	std::unique_ptr<CommandBook> m_commands;
 	std::unique_ptr<MatterShow> m_matter_show; // Terraverse: the world's matter shown to its players (runtime/matter/show.h)
-	std::mutex m_shore_mutex;
-	std::vector<v3s16> m_shore; // Terraverse: queueShore's, till the next step
 	double m_sidecar_now = 0; // game time, as mods see it
 	bool m_restart_for_mods = false;
 	void startSidecar();

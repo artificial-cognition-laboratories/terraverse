@@ -22,6 +22,7 @@
 #include "src/server/runtime/console/command_book.h"
 #include "src/engine/runtime/state/terra.h"
 #include "src/server/server.h"
+#include "src/server/runtime/players/player.h"
 #include "src/server/runtime/mods/modapi/modapi.h"
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/runtime/state/objects/hud_element.h"

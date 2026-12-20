@@ -102,7 +102,7 @@ enum ClearObjectsMode {
 class ServerEnvironment final : public Environment
 {
 public:
-	ServerEnvironment(std::unique_ptr<ServerMap> map, Server *server, engine::World &world, MetricsBackend *mb);
+	ServerEnvironment(std::unique_ptr<ServerMap> map, IGameDef *gamedef, engine::World &world, MetricsBackend *mb);
 	~ServerEnvironment();
 
 	void init();
@@ -113,8 +113,6 @@ public:
 
 	//TODO find way to remove this fct!
 
-	Server *getServer()
-	{ return m_server; }
 
 	// The world this is the environment of: what the mechanics on it are handed (engine/engine.h)
 	engine::World &world() { return m_world; }
@@ -358,7 +356,6 @@ private:
 	// The map
 	std::unique_ptr<ServerMap> m_map;
 	// Server definition
-	Server *m_server = nullptr;
 	engine::World &m_world;
 	// Active Object Manager
 	server::ActiveObjectMgr m_ao_manager;

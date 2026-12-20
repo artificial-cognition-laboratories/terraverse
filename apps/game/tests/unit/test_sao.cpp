@@ -51,7 +51,7 @@ void TestSAO::runTests(IGameDef *gamedef)
 	// TODO: best to factor entity mgmt out of ServerEnvironment, also
 	//       EmergeManager should become mockable
 	MetricsBackend mb;
-	EmergeManager emerge(&server, &mb);
+	EmergeManager emerge(server.world(), &server, &mb);
 	auto map = std::make_unique<ServerMap>(server.getWorldPath(), gamedef, &emerge, &mb);
 	ServerEnvironment env(std::move(map), &server, server.world(), &mb);
 	env.loadMeta();
