@@ -42,7 +42,6 @@ void fellProbe(Context &c);
 void armsProbe(Context &c);
 void magicProbe(Context &c);
 void creaturesProbe(Context &c);
-void planeProbe(Context &c);
 
 namespace {
 
@@ -52,7 +51,7 @@ const std::map<std::string, void (*)(Context &)> &probes()
 		{ "mods", mods }, { "atlas-dig", atlasDig }, { "atlas-debug", atlasDebug },
 		{ "atlas-world", atlasWorld }, { "atlas-land", atlasLand }, { "atlas-seams", atlasSeams },
 		{ "window", window }, { "bodies", bodies }, { "far", far }, { "terragen", terragen },
-		{ "interact", interactProbe }, { "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "pass", pass }, { "land-order", landOrder }, { "machine-seam", machineSeam }, { "fell", fellProbe }, { "arms", armsProbe }, { "magic", magicProbe }, { "creatures", creaturesProbe }, { "plane", planeProbe },
+		{ "interact", interactProbe }, { "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "pass", pass }, { "land-order", landOrder }, { "machine-seam", machineSeam }, { "fell", fellProbe }, { "arms", armsProbe }, { "magic", magicProbe }, { "creatures", creaturesProbe },
 	};
 	return all;
 }

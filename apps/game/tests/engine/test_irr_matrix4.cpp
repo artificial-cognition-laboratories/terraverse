@@ -1,8 +1,8 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/engine/platform/base/catch.h"
-#include "catch_amalgamated.hpp"
+#include "library/vendors/doctest/doctest.h"
+#include "tests/engine/random.h"
 #include "irrMath.h"
 #include "matrix4.h"
 #include "library/platform/base/irr_v3d.h"
@@ -22,8 +22,8 @@ constexpr v3f z{0, 0, 1};
 constexpr f32 QUARTER_TURN = core::PI / 2;
 
 static void LEFT_HANDED(const std::function<void(core::matrix4 &m, const v3f &rot_rad)> &f) {
-	SECTION("rotation is left-handed") {
-		SECTION("around the X-axis") {
+	SUBCASE("rotation is left-handed") {
+		SUBCASE("around the X-axis") {
 			matrix4 X;
 			f(X, {QUARTER_TURN, 0 , 0});
 			CHECK(X.transformVect(x).equals(x));
@@ -31,7 +31,7 @@ static void LEFT_HANDED(const std::function<void(core::matrix4 &m, const v3f &ro
 			CHECK(X.transformVect(z).equals(-y));
 		}
 
-		SECTION("around the Y-axis") {
+		SUBCASE("around the Y-axis") {
 			matrix4 Y;
 			f(Y, {0, QUARTER_TURN, 0});
 			CHECK(Y.transformVect(y).equals(y));
@@ -39,7 +39,7 @@ static void LEFT_HANDED(const std::function<void(core::matrix4 &m, const v3f &ro
 			CHECK(Y.transformVect(z).equals(x));
 		}
 
-		SECTION("around the Z-axis") {
+		SUBCASE("around the Z-axis") {
 			matrix4 Z;
 			f(Z, {0, 0, QUARTER_TURN});
 			CHECK(Z.transformVect(z).equals(z));
@@ -52,8 +52,8 @@ static void LEFT_HANDED(const std::function<void(core::matrix4 &m, const v3f &ro
 TEST_CASE("matrix4") {
 
 // This is in numeric.h rather than matrix4.h, but is conceptually a matrix4 method as well
-SECTION("setPitchYawRollRad") {
-	SECTION("rotation order is Y*X*Z (matrix notation)") {
+SUBCASE("setPitchYawRollRad") {
+	SUBCASE("rotation order is Y*X*Z (matrix notation)") {
 		v3f rot{1, 2, 3};
 		matrix4 X, Y, Z, YXZ;
 		setPitchYawRollRad(X, {rot.X, 0, 0});
@@ -71,8 +71,8 @@ SECTION("setPitchYawRollRad") {
 	LEFT_HANDED(setPitchYawRollRad);
 }
 
-SECTION("setRotationRadians") {
-	SECTION("rotation order is Z*Y*X (matrix notation)") {
+SUBCASE("setRotationRadians") {
+	SUBCASE("rotation order is Z*Y*X (matrix notation)") {
 		v3f rot{1, 2, 3};
 		matrix4 X, Y, Z, ZYX;
 		X.setRotationRadians({rot.X, 0, 0});
@@ -95,8 +95,8 @@ SECTION("setRotationRadians") {
 	});
 }
 
-SECTION("getScale") {
-	SECTION("correctly gets the length of each row of the 3x3 submatrix") {
+SUBCASE("getScale") {
+	SUBCASE("correctly gets the length of each row of the 3x3 submatrix") {
 		matrix4 A(
 			1, 2, 3, 0,
 			4, 5, 6, 0,
@@ -112,7 +112,7 @@ SECTION("getScale") {
 	}
 }
 
-SECTION("getRotationRadians") {
+SUBCASE("getRotationRadians") {
 	// Test that we can correctly extract a previously set rotation,
 	// even after applying a scale, with reasonable precision.
 	auto test_rotation_radians = [](v3f rad, v3f scale) {
@@ -133,15 +133,15 @@ SECTION("getRotationRadians") {
 			CHECK(matrix_equals(R, B));
 		}
 	};
-	SECTION("returns a rotation equivalent to the original rotation") {
+	SUBCASE("returns a rotation equivalent to the original rotation") {
 		test_rotation_radians({1.0f, 2.0f, 3.0f}, v3f(1));
 		// Test cases at or near gimbal lock. These cases fail when using a
 		// smaller tolerance.
 		test_rotation_radians({1.0f, QUARTER_TURN, 3.0f}, v3f(10.f));
 		test_rotation_radians({1.0f, QUARTER_TURN + 0.01001f, 3.0f}, v3f(10.f));
 		test_rotation_radians({1.0f, QUARTER_TURN + 0.00999f, 3.0f}, v3f(10.f));
-		Catch::Generators::RandomFloatingGenerator<f32> gen_angle(0.0f, 2 * core::PI, Catch::getSeed());
-		Catch::Generators::RandomFloatingGenerator<f32> gen_scale(0.1f, 10, Catch::getSeed());
+		RandomFloats<f32> gen_angle(0.0f, 2 * core::PI);
+		RandomFloats<f32> gen_scale(0.1f, 10);
 		auto draw = [](auto &gen) {
 			f32 f = gen.get();
 			gen.next();

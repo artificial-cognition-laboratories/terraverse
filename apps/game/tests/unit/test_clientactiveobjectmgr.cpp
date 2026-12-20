@@ -6,7 +6,7 @@
 
 #include "src/client/world/objects/activeobjectmgr.h"
 
-#include "src/engine/platform/base/catch.h"
+#include "library/vendors/doctest/doctest.h"
 
 #include <unordered_set>
 #include <utility>
@@ -71,7 +71,7 @@ TEST_CASE("test client active object manager")
 	client::ActiveObjectMgr caomgr;
 	auto tcao1 = register_default_test_object(caomgr);
 
-	SECTION("When we register many client objects, "
+	SUBCASE("When we register many client objects, "
 			"then all the assigned IDs should be unique.")
 	{
 		// This should be enough rounds to be pretty confident
@@ -87,7 +87,7 @@ TEST_CASE("test client active object manager")
 		CHECK(n + 1 == static_cast<u16>(ids.size()));
 	}
 
-	SECTION("two registered objects")
+	SUBCASE("two registered objects")
 	{
 		auto tcao2 = register_default_test_object(caomgr);
 		auto tcao2_id = tcao2->getId();
@@ -98,14 +98,14 @@ TEST_CASE("test client active object manager")
 		auto obj2 = caomgr.getActiveObject(tcao2_id);
 		REQUIRE(obj2 != nullptr);
 
-		SECTION("When we query an object by its ID, "
+		SUBCASE("When we query an object by its ID, "
 				"then we should get back an object with that ID.")
 		{
 			CHECK(obj1->getId() == tcao1->getId());
 			CHECK(obj2->getId() == tcao2->getId());
 		}
 
-		SECTION("When we register and query for an object, "
+		SUBCASE("When we register and query for an object, "
 				"its memory location should not have changed.")
 		{
 			CHECK(obj1 == tcao1);
@@ -113,7 +113,7 @@ TEST_CASE("test client active object manager")
 		}
 	}
 
-	SECTION("Given an object has been removed, "
+	SUBCASE("Given an object has been removed, "
 			"when we query for it, "
 			"then we should get nullptr.")
 	{

@@ -3,7 +3,7 @@
 // Copyright (C) 2018 nerzhul, Loic Blot <loic.blot@unix-experience.fr>
 
 #include "src/engine/runtime/state/objects/activeobjectmgr.h"
-#include "src/engine/platform/base/catch.h"
+#include "library/vendors/doctest/doctest.h"
 #include "irrTypes.h"
 #include "library/platform/base/irr_aabb3d.h"
 #include "tests/unit/mock_serveractiveobject.h"
@@ -151,7 +151,7 @@ public:
 
 TEST_CASE("server active object manager") {
 
-SECTION("free ID") {
+SUBCASE("free ID") {
 	TestServerActiveObjectMgr saomgr;
 	std::vector<u16> aoids;
 
@@ -177,7 +177,7 @@ SECTION("free ID") {
 	saomgr.clear();
 }
 
-SECTION("register object") {
+SUBCASE("register object") {
 	TestServerActiveObjectMgr saomgr;
 	auto sao_u = std::make_unique<MockServerActiveObject>();
 	auto sao = sao_u.get();
@@ -198,7 +198,7 @@ SECTION("register object") {
 	saomgr.clear();
 }
 
-SECTION("remove object") {
+SUBCASE("remove object") {
 	TestServerActiveObjectMgr saomgr;
 	auto sao_u = std::make_unique<MockServerActiveObject>();
 	auto sao = sao_u.get();
@@ -213,7 +213,7 @@ SECTION("remove object") {
 	saomgr.clear();
 }
 
-SECTION("get objects inside radius") {
+SUBCASE("get objects inside radius") {
 	server::ActiveObjectMgr saomgr;
 	static const v3f sao_pos[] = {
 			v3f(10, 40, 10),
@@ -250,7 +250,7 @@ SECTION("get objects inside radius") {
 	saomgr.clear();
 }
 
-SECTION("get added active objects around pos") {
+SUBCASE("get added active objects around pos") {
 	server::ActiveObjectMgr saomgr;
 	static const v3f sao_pos[] = {
 			v3f(10, 40, 10),
@@ -277,7 +277,7 @@ SECTION("get added active objects around pos") {
 	saomgr.clear();
 }
 
-SECTION("spatial index") {
+SUBCASE("spatial index") {
 	TestServerActiveObjectMgr saomgr;
 	std::mt19937 gen(0xABCDEF);
 	std::uniform_int_distribution<s32> coordinate(-1000, 1000);

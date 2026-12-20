@@ -692,7 +692,8 @@ if(ANDROID)
 	list(APPEND common_SRCS engine/platform/system/porting_android.cpp)
 endif()
 
-if(BUILD_UNITTESTS OR BUILD_BENCHMARKS)
+# (Catch2 only for the benchmarks now: doctest has none; every test is doctest's)
+if(BUILD_BENCHMARKS)
 	list(APPEND common_SRCS engine/platform/base/catch.cpp)
 endif()
 
@@ -837,7 +838,9 @@ if(BUILD_UNITTESTS)
 		${GAME_DIR}/tests/game/clock.cpp
 		${GAME_DIR}/tests/game/matter.cpp
 		${GAME_DIR}/tests/game/shapes.cpp
-		${GAME_DIR}/tests/game/players.cpp)
+		${GAME_DIR}/tests/game/players.cpp
+		${GAME_DIR}/tests/game/plane.cpp
+		${engine_doctest_SRCS})
 	target_compile_definitions(terraverse-world PRIVATE "MT_BUILDTARGET=1")
 	target_link_libraries(terraverse-world engine)
 endif()
@@ -1046,7 +1049,7 @@ if(BUILD_CLIENT)
 	if (USE_OPENSSL)
 		target_link_libraries(${PROJECT_NAME} OpenSSL::Crypto)
 	endif()
-	if(BUILD_UNITTESTS OR BUILD_BENCHMARKS)
+	if(BUILD_BENCHMARKS)
 		target_link_libraries(${PROJECT_NAME} Catch2::Catch2)
 	endif()
 	if(BUILD_WITH_TRACY)

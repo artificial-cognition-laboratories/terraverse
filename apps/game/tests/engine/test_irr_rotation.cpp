@@ -1,8 +1,8 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/engine/platform/base/catch.h"
-#include "catch_amalgamated.hpp"
+#include "library/vendors/doctest/doctest.h"
+#include "tests/engine/random.h"
 #include "irrMath.h"
 #include "matrix4.h"
 #include "library/platform/base/irr_v3d.h"
@@ -37,7 +37,7 @@ static bool euler_angles_equiv(v3f rad, v3f rad2)
 
 static void test_euler_angles_rad(const std::function<void(v3f)> &test_euler_radians)
 {
-	Catch::Generators::RandomFloatingGenerator<f32> gen(0.0f, 2 * core::PI, Catch::getSeed());
+	RandomFloats<f32> gen(0.0f, 2 * core::PI);
 	auto random_angle = [&gen]() {
 		f32 f = gen.get();
 		gen.next();
@@ -61,7 +61,7 @@ static void test_euler_angles_rad(const std::function<void(v3f)> &test_euler_rad
 
 TEST_CASE("rotations") {
 
-SECTION("euler-to-quaternion conversion") {
+SUBCASE("euler-to-quaternion conversion") {
 	test_euler_angles_rad([](v3f rad) {
 		core::matrix4 rot, rot_quat;
 		rot.setRotationRadians(rad);
@@ -74,7 +74,7 @@ SECTION("euler-to-quaternion conversion") {
 
 // Now that we've already tested the conversion to quaternions,
 // this essentially primarily tests the quaternion to euler conversion
-SECTION("quaternion-euler roundtrip") {
+SUBCASE("quaternion-euler roundtrip") {
 	test_euler_angles_rad([](v3f rad) {
 		quaternion q(rad);
 		v3f rad2;
@@ -83,7 +83,7 @@ SECTION("quaternion-euler roundtrip") {
 	});
 }
 
-SECTION("matrix-quaternion roundtrip") {
+SUBCASE("matrix-quaternion roundtrip") {
 	test_euler_angles_rad([](v3f rad) {
 		matrix4 mat;
 		mat.setRotationRadians(rad);
@@ -94,7 +94,7 @@ SECTION("matrix-quaternion roundtrip") {
 	});
 }
 
-SECTION("matrix-euler roundtrip") {
+SUBCASE("matrix-euler roundtrip") {
 	test_euler_angles_rad([](v3f rad) {
 		matrix4 mat, mat2;
 		mat.setRotationRadians(rad);

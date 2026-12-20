@@ -28,3 +28,11 @@ endforeach()
 # The world's own: one binary, the engine alone (each case a world of its own, one after another)
 add_test(NAME game.world COMMAND "${REPO_DIR}/.output/bin/terraverse-world")
 set_tests_properties(game.world PROPERTIES LABELS "game")
+
+# The client's doctest cases, built into the game with its unit modules (tests/unit)
+foreach(file test_clientactiveobjectmgr.cpp)
+	get_filename_component(stem ${file} NAME_WE)
+	add_test(NAME game.${stem}
+		COMMAND "${REPO_DIR}/.output/bin/terraverse" --config /dev/null --run-game-tests --source-file=*${file})
+	set_tests_properties(game.${stem} PROPERTIES LABELS "game")
+endforeach()

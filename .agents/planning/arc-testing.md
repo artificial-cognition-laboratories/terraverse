@@ -147,6 +147,23 @@ down (`told()`: "hurt bob", "sound …", "done break …"). Tests: tests/game/sh
 hurt, from WorldSettings). terraverse-world: 11 cases, 12 s. The flakes owed (atlas-land's stall, the buggy's
 tipping) go with their probes into sprint E.
 
+Sprint E, part 1 (2026-12-20): one framework. Catch2's tests are doctest's: the engine's (matrices, rotations, the
+k-d tree, node definitions, the server's object manager, image loaders) in terraverse-world, the client's object
+manager in the game binary (`--run-game-tests`, a ctest of its own); the glTF, .x and translation tests, which
+skipped themselves without Luanti's devtest game (never shipped here), are gone. Catch2 stays only for the
+opt-in benchmarks (BUILD_BENCHMARKS: doctest has none). The plane probe is tests/game/plane.cpp: a disc and a cube
+from their codes, checked column by column on a TestWorld (5 s, no shell script); the pattern for the rest.
+
+Sprint E, owed (for agents, a file each, the pattern above; check each against its old run before deleting it):
+- Probes to TestWorld (the world alone) or TestGame (where a server's needed: players over the wire, mods):
+  aircraft, arms, atlas (atlas-world, atlas-land: its stall, atlas-debug, atlas-dig, atlas-seam), creatures, fell
+  (red: owed its fix), flight, interact, land_order, machine_seam (red), magic, pass, river, seams, small, vehicle
+  (its tipping flake), world (window, bodies). Each check script and its checks.txt line goes with its probe; the
+  probe binary mode (`--probe`, server.cpp's hook, the last server → tests crossing) goes with the last.
+- The 118 TestBase modules (tests/unit, ~32,700 lines) to doctest: UASSERT → CHECK/REQUIRE, a module → a file of
+  TEST_CASEs; those that need only the engine into terraverse-world, the client's into the game binary. engine.sh
+  and --test-module go with the last; skip.txt's entries become doctest's skip() with the job cited.
+
 The pattern, for each mechanic after: find what it asks of the server; what's the world (environment, map,
 definitions, terra, atlas, bodies, folder, share) it takes from `engine::World&`; what's about players as
 people (UI, particles, chat, sending) moves to the server's side, which calls the engine; its globals go to

@@ -6,7 +6,7 @@
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/platform/network/networkprotocol.h"
 
-#include "src/engine/platform/base/catch.h"
+#include "library/vendors/doctest/doctest.h"
 
 #include <ios>
 #include <sstream>
@@ -14,8 +14,7 @@
 
 TEST_CASE("Given a node definition, "
 		"when we serialize and then deserialize it, "
-		"then the deserialized one should be equal to the original.",
-		"[nodedef]")
+		"then the deserialized one should be equal to the original.")
 {
 	ContentFeatures f;
 	f.name = "default:stone";

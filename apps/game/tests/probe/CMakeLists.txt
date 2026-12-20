@@ -16,5 +16,4 @@ set(probe_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/creatures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/arms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/magic.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/plane.cpp
 	PARENT_SCOPE)

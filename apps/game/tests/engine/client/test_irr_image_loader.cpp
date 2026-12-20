@@ -8,7 +8,7 @@
 #include "irrlicht.h"
 #include "irr_ptr.h"
 
-#include "src/engine/platform/base/catch.h"
+#include "library/vendors/doctest/doctest.h"
 
 const static uint8_t test_jpg[] = {
 	0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
@@ -52,18 +52,18 @@ const auto open_memory_file = [&] (const void *data, size_t len) {
 	return ret;
 };
 
-SECTION("empty file") {
+SUBCASE("empty file") {
 	auto f = open_memory_file("", 0);
 	CHECK(!video->createImageFromFile(f.get()));
 }
 
-SECTION("bogus file") {
+SUBCASE("bogus file") {
 	auto f = open_memory_file("what", 4);
 	CHECK(!video->createImageFromFile(f.get()));
 }
 
-SECTION("jpg") {
-	SECTION("normal file") {
+SUBCASE("jpg") {
+	SUBCASE("normal file") {
 		auto f = open_memory_file(test_jpg, sizeof(test_jpg));
 		irr_ptr<video::IImage> img(video->createImageFromFile(f.get()));
 		CHECK(img);
@@ -71,7 +71,7 @@ SECTION("jpg") {
 		CHECK(img->getPixel(0, 0) == video::SColor(255, 255, 165, 0)); // orange
 	}
 
-	SECTION("truncated") {
+	SUBCASE("truncated") {
 		auto f = open_memory_file(test_jpg, sizeof(test_jpg) - 42);
 		irr_ptr<video::IImage> img(video->createImageFromFile(f.get()));
 		CHECK(!img);

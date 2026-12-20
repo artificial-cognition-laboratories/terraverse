@@ -5,7 +5,6 @@
 #include "tests/unit/test.h"
 #include <cstdlib>
 
-#include "src/engine/platform/base/catch.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/platform/base/dummygamedef.h"
@@ -215,21 +214,6 @@ bool run_tests()
 		num_total_tests_run += testmod->num_tests_run;
 	}
 
-	rawstream << "Catch test results: " << std::endl;
-	Catch::Session session{};
-	auto config = session.configData();
-	config.skipBenchmarks = true;
-	config.allowZeroTests = true;
-	session.useConfigData(config);
-	auto exit_code = session.run();
-	// We count all the Catch tests as one test for the engine's own logging
-	// because we don't have a way to tell how many individual tests Catch ran.
-	++num_total_tests_run;
-	if (exit_code != 0) {
-		++num_modules_failed;
-		++num_total_tests_failed;
-	}
-
 	u64 tdiff = porting::getTimeMs() - t1;
 
 	const char *overall_status = (num_modules_failed == 0) ? "PASSED" : "FAILED";
@@ -270,11 +254,8 @@ bool run_tests(const std::string &module_name)
 
 	auto testmod = findTestModule(module_name);
 	if (!testmod) {
-		rawstream << "Did not find module, searching Catch tests: " << module_name << std::endl;
-		Catch::Session session;
-		session.configData().testsOrTags.push_back(module_name);
-		auto catch_test_failures = session.run();
-		return catch_test_failures == 0;
+		rawstream << "No test module " << module_name << " (doctest's are terraverse-world's and --run-game-tests')" << std::endl;
+		return false;
 	}
 
 	u64 t1 = porting::getTimeMs();

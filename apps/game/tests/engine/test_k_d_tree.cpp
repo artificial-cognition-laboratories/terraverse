@@ -1,7 +1,7 @@
 // Copyright (C) 2024 Lars Müller
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "src/engine/platform/base/catch.h"
+#include "library/vendors/doctest/doctest.h"
 #include "irrTypes.h"
 #include "src/engine/platform/base/noise.h"
 #include "src/engine/platform/util/math/k_d_tree.h"
@@ -57,7 +57,7 @@ private:
 
 TEST_CASE("k-d-tree") {
 
-SECTION("single update") {
+SUBCASE("single update") {
 	k_d_tree::DynamicKdTrees<3, u16, u16> kds;
 	for (u16 i = 1; i <= 5; ++i)
 		kds.insert({i, i, i}, i);
@@ -67,8 +67,8 @@ SECTION("single update") {
 	}
 }
 
-SECTION("random operations") {
-	PseudoRandom pr(Catch::getSeed());
+SUBCASE("random operations") {
+	PseudoRandom pr((u32)doctest::getContextOptions()->rand_seed);
 
 	ObjectVector<3, f32, u16> objvec;
 	k_d_tree::DynamicKdTrees<3, f32, u16> kds;
