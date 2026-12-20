@@ -12,6 +12,8 @@ set(game_test_FILES
 	${CMAKE_CURRENT_SOURCE_DIR}/arms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/machine_seam.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/fell.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/vehicle.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/aircraft.cpp
 )
 
 set(game_test_SRCS

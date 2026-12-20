@@ -22,9 +22,6 @@ namespace probe {
 void mods(Context &c);
 void far(Context &c);
 void terragen(Context &c);
-void vehicle(Context &c);
-void aircraft(Context &c);
-void jet(Context &c);
 void pass(Context &c);
 void landOrder(Context &c);
 void river(Context &c);
@@ -36,7 +33,7 @@ const std::map<std::string, void (*)(Context &)> &probes()
 {
 	static const std::map<std::string, void (*)(Context &)> all = {
 		{ "mods", mods }, 				{ "far", far }, { "terragen", terragen },
-		{ "river", river }, { "flight", flight }, { "vehicle", vehicle }, { "aircraft", aircraft }, { "jet", jet }, { "pass", pass }, { "land-order", landOrder }, 	};
+		{ "river", river }, { "flight", flight }, { "pass", pass }, { "land-order", landOrder }, 	};
 	return all;
 }
 

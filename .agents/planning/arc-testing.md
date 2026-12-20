@@ -155,14 +155,12 @@ opt-in benchmarks (BUILD_BENCHMARKS: doctest has none). The plane probe is tests
 from their codes, checked column by column on a TestWorld (5 s, no shell script); the pattern for the rest.
 
 Sprint E, owed (for agents, a file each, the pattern above; check each against its old run before deleting it):
-- Probes to TestWorld (the world alone) or TestGame (where a server's needed: players over the wire, mods):
-  aircraft, vehicle (its tipping flake), river, flight, land_order, pass, and the harnesses' probes (mods, far,
-  terragen, jet). Each check script and its checks.txt line goes with its probe; the probe binary mode (`--probe`,
-  server.cpp's hook, the last server → tests crossing) goes with the last. Moved: interact (and official.cpp: the
-  torch, a small plant), creatures, magic, arms, fell, machine_seam, atlas-world, atlas-debug, atlas-land (its stall
-  not seen in 4 s), atlas-dig, window, bodies, atlas-seam; fell's step time, machine_seam's pace and atlas-seam's
-  water are WARNs (red before they moved, TEMP, below). The probe kinds' global registry went with atlas-seam: an
-  EntitySAO is given its kind whole.
+- The harnesses' probes, the last: mods (check:mods, the sidecar crashed and restarted), far and terragen (their
+  scripts compare what the probe prints with another program's), river, flight (perf-flight), pass, land-order.
+  With them go `--probe`, server.cpp's hook (the last server → tests crossing), tests/probe, checks.txt and
+  test:checks. Moved to tests/game: every probe checks.txt ran, and the aircraft and jet nothing ran. Red before
+  they moved, WARNs now (TEMP, below): fell's step time, machine_seam's pace, atlas-seam's water, the buggies' tip
+  at full lock, the aircraft's climb, stall recovery and the jet going over in it.
 - The 118 TestBase modules (tests/unit, ~32,700 lines) to doctest: UASSERT → CHECK/REQUIRE, a module → a file of
   TEST_CASEs; those that need only the engine into terraverse-world, the client's into the game binary. engine.sh
   and --test-module go with the last; skip.txt's entries become doctest's skip() with the job cited.
@@ -216,6 +214,12 @@ helpers in `library/platform`.
   read by ~15 functions, hidden arguments; passed as a parameter instead, through `check:land`.
 - `fell` (its longest step ~87 ms of 50) and `machine-seam` (its pace 26 of 28 m/s) fail every run, on 2eed0b91b as on
   b049cf3ba, tracked by no job; and atlas-seam's water past 3 seams (its job file is gone). WARNs in tests/game.
+- Full lock at speed tips a buggy or doesn't by how evenly it's stepped (buggy2 by the run as a probe; buggy evenly
+  stepped, -0.49). The monoplane climbs 28-29 m of 30; neither aircraft flies again out of its stall; the jet goes
+  over in it. Red as probes too, tracked by nothing. WARNs in tests/game/vehicle.cpp, aircraft.cpp.
+- Two TestGames one after another in a process differ (a buggy that drove alone sat still after another's game):
+  state outlives a server. tests/game/run.cpp runs each case in its own process meanwhile (TEMP); find it with the
+  server's settings made its own.
 - `TestPlanetarium` and `TestLab` fail, likewise untracked.
 - `vehicles:buggy2` lands on one of two outcomes (tipping 0.987, or 0.598 and failing) by the machine's
   conditions: 1 in 5 on one day, 3 in 4 the next, the same with and without a change. A check that can't

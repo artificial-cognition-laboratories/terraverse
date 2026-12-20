@@ -20,7 +20,6 @@ const table: Record<string, string[]> = {
 	"check:terragen": [`${game}library/universe/worlds/gen/terra/terragen/`, `${game}src/engine/build/make/`],
 	"check:land": [`${game}library/universe/worlds/gen/terra/terragen/`, `${game}src/engine/build/make/`, `${game}src/client/views/game/far/`],
 	"check:far": [`${game}src/client/views/game/far/`, `${game}library/universe/worlds/gen/terra/terragen/`, `${game}assets/game/palette.json`],
-	"check:vehicle": [`${game}src/engine/runtime/sim/machines/`, `${game}library/universe/physics/`, "registry/mods/vehicles/", `${game}tests/probe/vehicle.cpp`, ...probes],
 	"check:matter": [`${game}library/universe/matter/`, `${game}assets/matter/`, `${game}tests/probe/small.cpp`, ...probes],
 	"check:wiki": [`${game}library/universe/matter/sandbox/`, `${game}tests/checks/wiki/`],
 	"check:moves": [`${game}library/universe/physics/`, `${game}assets/game/moves.json`, `${game}assets/game/vehicles.json`],

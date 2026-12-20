@@ -6,6 +6,4 @@ set(probe_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/pass.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land_order.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/vehicle.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/aircraft.cpp
 	PARENT_SCOPE)
