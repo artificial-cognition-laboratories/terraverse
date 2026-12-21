@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "library/vendors/doctest/doctest.h"
 
 #include "library/render/space/milkyway/milkyway.h"
 #include <cmath>

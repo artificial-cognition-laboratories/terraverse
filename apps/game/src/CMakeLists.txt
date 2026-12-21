@@ -494,6 +494,7 @@ add_subdirectory(${GAME_DIR}/src/client/app/home ${CMAKE_CURRENT_BINARY_DIR}/hom
 add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/planet ${CMAKE_CURRENT_BINARY_DIR}/planet)
 add_subdirectory(${GAME_DIR}/src/client/views/game/far ${CMAKE_CURRENT_BINARY_DIR}/far)
 add_subdirectory(${GAME_DIR}/library/render/space/air ${CMAKE_CURRENT_BINARY_DIR}/air)
+add_subdirectory(${GAME_DIR}/library/render/space/milkyway ${CMAKE_CURRENT_BINARY_DIR}/milkyway)
 add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/ground ${CMAKE_CURRENT_BINARY_DIR}/ground)
 add_subdirectory(${GAME_DIR}/library/universe/form/shape ${CMAKE_CURRENT_BINARY_DIR}/shape)
 add_subdirectory(${GAME_DIR}/library/universe/matter/fill ${CMAKE_CURRENT_BINARY_DIR}/fill)
@@ -801,7 +802,7 @@ add_library(engine OBJECT ${engine_SRCS})
 add_dependencies(engine GenerateVersion)
 target_compile_definitions(engine PRIVATE "MT_BUILDTARGET=1")
 target_link_libraries(engine PUBLIC
-	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter fluid weather air
+	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter fluid weather air milkyway
 	${ZSTD_LIBRARY} ${SQLITE3_LIBRARY} ${GMP_LIBRARY} ${JSON_LIBRARY} ${PLATFORM_LIBS})
 if(USE_OPENSSL)
 	target_link_libraries(engine PUBLIC OpenSSL::Crypto)

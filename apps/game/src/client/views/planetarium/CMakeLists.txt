@@ -25,7 +25,6 @@ set(planetarium_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/space/eye.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/pixels.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/zooming.cpp
-	${GAME_DIR}/library/render/space/milkyway/src/milkyway.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/space/sky.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/space/plane_sky.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/planetarium.cpp
