@@ -6,7 +6,9 @@ How fast each system runs on a fixed input, held to a budget that only tightens.
 ## The target
 
 **90 fps at 2560×1440 with good settings, on the reference machine** (a mid-range PC: i7-9700K, 8 cores;
-RTX 2080 Ti; set 2026-12-21, when it ran ~60 fps at 1080p). That is **11.1 ms a frame**, on the main thread
+RTX 2080 Ti; set 2026-12-21, when it ran ~60 fps at 1080p), **at the reference settings**: the
+developer's own, `voxel_pixels = 2`, `far_voxel_pixels = 1`, `far_smooth = true`, `viewing_range = 100` (finer than
+the defaults, 4 and 2: about four times the geometry). `bun perf:frames` measures a fixed route at them. That is **11.1 ms a frame**, on the main thread
 and the GPU each, at p99 and not just on average. Every system's budget is a share of it:
 
 | Where | Budget a frame | Notes |

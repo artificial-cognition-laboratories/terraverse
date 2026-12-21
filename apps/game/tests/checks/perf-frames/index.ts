@@ -1,3 +1,6 @@
+// The settings the 90 fps target is held at (tests/benchmarks/README.md): the developer's, set 2026-12-21
+const REFERENCE = "voxel_pixels = 2\nfar_voxel_pixels = 1\nfar_smooth = true\nviewing_range = 100\n"
+
 // What a frame of the far view costs, over a fixed route, as `bun perf:frames`. A local game of
 // a fixed world on a headless display (lib/display.ts), the engine's `perf_frames`
 // (client/app/boot/frames.h): once the world and far view have settled, the camera stands still
@@ -57,8 +60,10 @@ try {
     writeFileSync(join(world, "map_meta.txt"), `mg_name = terra\nmgterra_code = ${opts.code}\nseed = 1\nplanet_atlas = ${ATLAS}\n[end_of_params]\n`)
     const report = join(home, "frames.json")
     const conf = join(home, "frames.conf")
-    // no vsync or cap: what a frame costs, not what it waits for
+    // no vsync or cap: what a frame costs, not what it waits for; and the reference settings the target is set at
+    // (tests/benchmarks/README.md: the developer's own, finer than the defaults: near voxels at 2 px, far at 1)
     writeFileSync(conf, `screen_w = ${opts.screen.w}\nscreen_h = ${opts.screen.h}\nfullscreen = false\nvsync = false\nfps_max = 1000\nfps_max_unfocused = 1000\n`
+        + REFERENCE
         + `perf_frames = ${report}\nperf_frames_still = ${opts.still}\nperf_frames_move = ${opts.move}\nperf_frames_speed = ${opts.speed}\nperf_boot_limit = 240\n`)
     const args = [engine, "--config", conf, "--go", "--info", "--world", world, "--gameid", "terraverse"]
     const pinned = opts.cpus ? ["taskset", "-c", `0-${opts.cpus - 1}`, ...args] : args
