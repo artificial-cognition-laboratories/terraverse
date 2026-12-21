@@ -658,7 +658,6 @@ set(common_SRCS
 	${flora_SRCS}
 	${planet_SRCS}
 	${far_SRCS}
-	${air_SRCS}
 	${ground_SRCS}
 	${shape_SRCS}
 	${fill_SRCS}
@@ -802,7 +801,7 @@ add_library(engine OBJECT ${engine_SRCS})
 add_dependencies(engine GenerateVersion)
 target_compile_definitions(engine PRIVATE "MT_BUILDTARGET=1")
 target_link_libraries(engine PUBLIC
-	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter fluid weather
+	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter fluid weather air
 	${ZSTD_LIBRARY} ${SQLITE3_LIBRARY} ${GMP_LIBRARY} ${JSON_LIBRARY} ${PLATFORM_LIBS})
 if(USE_OPENSSL)
 	target_link_libraries(engine PUBLIC OpenSSL::Crypto)

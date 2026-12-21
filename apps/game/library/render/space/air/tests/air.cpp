@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "library/vendors/doctest/doctest.h"
 
 #include "library/render/space/air/air.h"
 #include "library/universe/space/system/system.h"
