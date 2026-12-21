@@ -67,6 +67,7 @@
 #include "src/engine/platform/util/timing/tracy_wrapper.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/app/boot/watch.h"
+#include "src/client/app/boot/frames.h"
 #include "src/client/render/items/item_visuals_manager.h"
 #include "src/engine/platform/base/config.h"
 #if USE_SHELL
@@ -398,6 +399,16 @@ void Game::run()
 				cam_view_target.camera_pitch = pose->view.pitch;
 				camera->setCameraMode(pose->camera == Shots::Camera::Third ? CAMERA_MODE_SHOULDER : CAMERA_MODE_FIRST);
 			} else if (m_shots->done())
+				g_gamecallback->exitToOS();
+		}
+		if (m_frames) { // Terraverse: the far view's frames over a fixed route (bun perf:frames)
+			LocalPlayer &lp = *client->getEnv().getLocalPlayer();
+			if (const std::optional<boot::Frames::Pose> pose = m_frames->step(lp.getPosition(), dtime)) {
+				lp.setPosition(pose->position);
+				lp.setSpeed(v3f(0, 0, 0));
+				cam_view_target.camera_yaw = pose->yaw;
+				cam_view_target.camera_pitch = pose->pitch;
+			} else if (m_frames->done())
 				g_gamecallback->exitToOS();
 		}
 		if (m_boot && m_boot->step()) // Terraverse: the world's there, measured
@@ -841,6 +852,14 @@ bool Game::createClient(const GameStartData &start_data)
 					/* turn */ g_settings->exists("look_turn") ? g_settings->getFloat("look_turn") : 0.f,
 					/* frames */ (size_t)g_settings->getU32("look_frames"),
 					/* every */ g_settings->exists("look_every") ? std::max(g_settings->getU32("look_every"), 1u) : 2u }) : std::nullopt });
+	}
+	if (g_settings->exists("perf_frames")) { // (bun perf:frames: the JSON's file; held and flown noclip)
+		g_settings->setBool("free_move", true);
+		g_settings->setBool("noclip", true);
+		auto num = [](const char *key, float otherwise) { return g_settings->exists(key) ? g_settings->getFloat(key) : otherwise; };
+		m_frames = std::make_unique<boot::Frames>(boot::Frames::Opts{ /* out */ g_settings->get("perf_frames"),
+			/* still */ num("perf_frames_still", 20), /* move */ num("perf_frames_move", 25), /* speed */ num("perf_frames_speed", 30),
+			/* over */ num("perf_frames_over", 24), /* limit */ num("perf_boot_limit", 300) });
 	}
 	if (g_settings->exists("perf_boot")) // (bun perf:boot: the report's file; the game ends once it's written)
 		m_boot = std::make_unique<boot::Watch>(boot::Watch::Opts{ /* out */ g_settings->get("perf_boot"),
