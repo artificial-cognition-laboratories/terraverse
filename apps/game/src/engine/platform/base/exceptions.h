@@ -4,29 +4,12 @@
 
 #pragma once
 
+#include "library/platform/base/exceptions.h"
 #include <exception>
 #include <string>
 
 
-class BaseException : public std::exception
-{
-public:
-	BaseException(const std::string &s) noexcept: m_s(s) {}
-	~BaseException() throw() = default;
-
-	virtual const char * what() const noexcept
-	{
-		return m_s.c_str();
-	}
-
-	BaseException &append(const std::string &what)
-	{
-		m_s.append(what);
-		return *this;
-	}
-protected:
-	std::string m_s;
-};
+// (BaseException and SerializationError: library/platform/base)
 
 class AlreadyExistsException : public BaseException {
 public:
@@ -48,10 +31,6 @@ public:
 	DatabaseException(const std::string &s): BaseException(s) {}
 };
 
-class SerializationError : public BaseException {
-public:
-	SerializationError(const std::string &s): BaseException(s) {}
-};
 
 class PacketError : public BaseException {
 public:

@@ -53,15 +53,8 @@
 // This is the maximum value the setting map_generation_limit can be
 #define MAX_MAP_GENERATION_LIMIT (31007)
 
-// Size of node in floating-point units
-// The original idea behind this is to disallow plain casts between
-// floating-point and integer positions, which potentially give wrong
-// results. (negative coordinates, values between nodes, ...)
-// Use floatToInt(p, BS) and intToFloat(p, BS).
-#define BS 10.0f
-
-// Dimension of a MapBlock in nodes
-#define MAP_BLOCKSIZE 16
+// BS (size of a node in floating-point units) and MAP_BLOCKSIZE (a MapBlock in nodes)
+#include "library/platform/base/constants.h"
 
 // Player step height in nodes
 #define PLAYER_DEFAULT_STEPHEIGHT 0.6f

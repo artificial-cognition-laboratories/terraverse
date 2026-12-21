@@ -4,9 +4,9 @@
 #include <algorithm>
 #include "library/universe/form/shape/shape.h"
 
-#include "src/engine/platform/base/constants.h"
-#include "src/engine/platform/util/math/numeric.h"
-#include "src/engine/platform/util/data/serialize.h"
+#include "library/platform/base/constants.h"
+#include "library/platform/base/exceptions.h"
+#include "library/platform/base/stream_u16.h"
 
 #include <bitset>
 #include <cmath>
@@ -160,7 +160,7 @@ Sixteenth hit(v3s16 node, v3f point, v3s16 normal)
 {
 	// a sixteenth's width in from the face, so the face's own plane (where
 	// the point lies) falls to the cell behind it
-	const v3f in = (point - intToFloat(node, BS)) / BS + v3f(0.5f)
+	const v3f in = (point - v3f::from(node) * BS) / BS + v3f(0.5f)
 			- v3f(normal.X, normal.Y, normal.Z) * (0.5f / STEPS);
 	const v3s16 c(s16(std::floor(in.X * STEPS)), s16(std::floor(in.Y * STEPS)), s16(std::floor(in.Z * STEPS)));
 	return beside(Sixteenth{ node, c }, v3s16(0));
