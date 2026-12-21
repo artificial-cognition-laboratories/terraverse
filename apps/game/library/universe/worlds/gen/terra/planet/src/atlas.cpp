@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h"
-#include "src/engine/platform/system/log.h"
+#include <sstream>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -39,8 +39,9 @@ int64_t tileFloor(int64_t v)
 
 } // namespace
 
-Atlas::Atlas(const std::vector<terragen::Atlas::Params> &bodies)
+Atlas::Atlas(const std::vector<terragen::Atlas::Params> &bodies, Notice notice)
 {
+	m_shared->notice = std::move(notice);
 	if (bodies.empty() || bodies.size() > 256)
 		throw std::invalid_argument("planet::Atlas: " + std::to_string(bodies.size()) + " bodies (1 to 256)");
 	for (const terragen::Atlas::Params &params : bodies) {
@@ -1066,10 +1067,13 @@ std::optional<Atlas::Carried> Atlas::carry(double wasX, double wasY, double wasZ
 	if (!slotOf(tileOf(target))) {
 		// which, from where, how high and how full the window is: what to look for when it's a wall
 		const TileId want = tileOf(target), was = tileOf(c);
-		warningstream << "planet::Atlas: a mover reached a tile that isn't in the window yet: tile " << want.body << "/"
+		std::ostringstream said;
+		said << "planet::Atlas: a mover reached a tile that isn't in the window yet: tile " << want.body << "/"
 			<< want.region << " (" << want.ti << ", " << want.tj << ") from (" << was.ti << ", " << was.tj << ") of "
 			<< was.region << ", " << (long)(r - params.radius) << " blocks up, " << tiles().size() << " of "
-			<< SLOTS * SLOTS << " slots full" << std::endl;
+			<< SLOTS * SLOTS << " slots full";
+		if (m_shared->notice)
+			m_shared->notice(said.str());
 		return std::nullopt;
 	}
 	const Node n = node(target);

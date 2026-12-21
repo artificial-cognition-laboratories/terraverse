@@ -7,6 +7,7 @@
 #include <array>
 #include <atomic>
 #include <deque>
+#include <functional>
 #include <string>
 #include <cmath>
 #include <cstdint>
@@ -120,7 +121,11 @@ public:
 
 	// An empty window: no tile in the map until placed. Throws for no
 	// bodies, or a body whose layers don't fit the map.
-	explicit Atlas(const std::vector<terragen::Atlas::Params> &bodies);
+	// What the atlas has to tell whoever runs it (a mover reached a tile that isn't
+	// paged in): called from any thread that asks, shared by every copy. The
+	// engine's is its log; an atlas made with none (a test's) tells no one.
+	using Notice = std::function<void(const std::string &)>;
+	explicit Atlas(const std::vector<terragen::Atlas::Params> &bodies, Notice notice = {});
 	// One body.
 	explicit Atlas(const terragen::Atlas::Params &body) : Atlas(std::vector{ body }) {}
 	// One body, every tile in the window at once, slot by slot; throws if
@@ -501,6 +506,7 @@ private:
 		std::mutex changing;
 		std::atomic<const Layout *> current{ nullptr };
 		std::deque<std::unique_ptr<Layout>> layouts; // the newest last
+		Notice notice;                               // set at construction, then only read
 	};
 	std::shared_ptr<Shared> m_shared = std::make_shared<Shared>();
 	// While one lives, this thread sees one layout: an answer found over many

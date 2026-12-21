@@ -1,9 +1,8 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "tests/library/check.h"
 
-#include "src/engine/platform/system/log.h"
 
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include <algorithm>
@@ -119,7 +118,7 @@ TEST_CASE("PlanetAtlas: the tiles are a gap apart")
 	}
 }
 
-TEST_CASE("PlanetAtlas: every cell has one node and every node at most one cell")
+TEST_CASE("PlanetAtlas: every cell has one node and every node at most one cell" * doctest::test_suite("slow"))
 {
 	for (const auto &p : planets()) {
 		const Atlas a = Atlas::resident(p);
@@ -142,7 +141,7 @@ TEST_CASE("PlanetAtlas: every cell has one node and every node at most one cell"
 	Engine code that steps without Map::next meets the seam, never a wrong
 	block.
 */
-TEST_CASE("PlanetAtlas: a plain step is a true neighbour or seam, never another cell")
+TEST_CASE("PlanetAtlas: a plain step is a true neighbour or seam, never another cell" * doctest::test_suite("slow"))
 {
 	static const int DIRS[6][3] = { { -1, 0, 0 }, { 1, 0, 0 }, { 0, 0, -1 }, { 0, 0, 1 }, { 0, -1, 0 }, { 0, 1, 0 } };
 	for (const auto &p : planets()) {
@@ -210,7 +209,7 @@ TEST_CASE("PlanetAtlas: a place is the cell it lies in")
 
 // A step across a seam lands on a true neighbour of the cell, and segments
 // meet segments unturned (their grids differ by a segment's width).
-TEST_CASE("PlanetAtlas: steps cross seams to the true neighbour")
+TEST_CASE("PlanetAtlas: steps cross seams to the true neighbour" * doctest::test_suite("slow"))
 {
 	for (const auto &p : planets()) {
 		const Atlas a = Atlas::resident(p);
@@ -343,7 +342,7 @@ TEST_CASE("PlanetAtlas: carrying a point keeps the point")
 			worst = std::max(worst, gap);
 			CHECK_MESSAGE(gap < (merged ? 0.25 : 2 * Atlas::UP), says("carried %.3g blocks off (%s)", gap, merged ? "merged" : "into the cell holding it"));
 		}
-		rawstream << "carried " << carried << ", worst " << worst << " blocks" << std::endl;
+		note() << "carried " << carried << ", worst " << worst << " blocks" << std::endl;
 		CHECK_MESSAGE(carried > 100, says("only %zu carried", carried));
 	}
 }
@@ -352,7 +351,7 @@ TEST_CASE("PlanetAtlas: carrying a point keeps the point")
 // carries: charted from the top cell under it, it lands over a column of
 // the new grid and stays; the point is kept, but for the wedges between
 // leaning columns (at most 1.5% of the height above the top).
-TEST_CASE("PlanetAtlas: carrying above the top keeps the point")
+TEST_CASE("PlanetAtlas: carrying above the top keeps the point" * doctest::test_suite("slow"))
 {
 	std::mt19937_64 rng(11);
 	std::uniform_real_distribution<double> wander(-2.4, 2.4);
@@ -383,7 +382,7 @@ TEST_CASE("PlanetAtlas: carrying above the top keeps the point")
 			// wedges in none: a point in one goes to the nearest column's edge
 			CHECK_MESSAGE(gap < 0.015 * up, says("carried %.3g blocks off, %.0f above the top", gap, up));
 		}
-		rawstream << "carried above the top " << carried << ", worst " << worst << " blocks, " << over << " over half a block" << std::endl;
+		note() << "carried above the top " << carried << ", worst " << worst << " blocks, " << over << " over half a block" << std::endl;
 		CHECK_MESSAGE(carried > 50, says("only %zu carried above the top", carried));
 	}
 }
@@ -432,7 +431,7 @@ TEST_CASE("PlanetAtlas: turns follow the ground")
 // The view of a region from an eye: the eye's own grid nearby is itself
 // (to a hair: the chart's curvature), and a cell across any seam lands
 // where the eye's grid carried on puts it, against the face it's across.
-TEST_CASE("PlanetAtlas: the view is the grid")
+TEST_CASE("PlanetAtlas: the view is the grid" * doctest::test_suite("slow"))
 {
 	for (const auto &p : planets()) {
 		const Atlas a = Atlas::resident(p);
@@ -531,7 +530,7 @@ TEST_CASE("PlanetAtlas: the cuts partition the planet")
 			}
 		}
 		const double gap = (double)gaps / points, overlap = (double)overlaps / points;
-		infostream << "cuts: radius " << p.radius << ": " << points << " points, " << gap * 100 << "% in no cell, "
+		note() << "cuts: radius " << p.radius << ": " << points << " points, " << gap * 100 << "% in no cell, "
 				<< overlap * 100 << "% in two" << std::endl;
 		CHECK_MESSAGE(points > 1000, says("only %zu points by cuts", points));
 		CHECK_MESSAGE((gap < 1e-3 && overlap < 1e-3), says("radius %.0f: %.3f%% of points in no cell, %.3f%% in two", p.radius, gap * 100, overlap * 100));
@@ -665,7 +664,7 @@ TEST_CASE("PlanetAtlas: tiles near a place")
 	(cellsAround): exactly what asking each node finds, at seams (a tile's
 	edges, where a cap's circle cuts a band) and inside alike.
 */
-TEST_CASE("PlanetAtlas: the cells around a block are the ones asked")
+TEST_CASE("PlanetAtlas: the cells around a block are the ones asked" * doctest::test_suite("slow"))
 {
 	constexpr int32_t B = Atlas::BLOCK, W = B + 2;
 	for (const terragen::Atlas::Params &p : planets()) {

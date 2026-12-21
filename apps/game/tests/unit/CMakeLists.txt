@@ -48,7 +48,6 @@ set(unittest_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas_view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas_render.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_planet_atlas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_planet_map.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_far.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_objdef.cpp
@@ -95,7 +94,6 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_listed.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_memory.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_machine.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_scale.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_planet_window.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_bodies.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_lab.cpp

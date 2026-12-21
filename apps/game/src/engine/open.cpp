@@ -151,7 +151,7 @@ void openPlanet(World &world, ServerMap &map)
 				bodies.push_back(b.atlas);
 				ids.push_back(b.id);
 			}
-			world.atlas.emplace(bodies);
+			world.atlas.emplace(bodies, [](const std::string &said) { warningstream << said << std::endl; });
 			// which tiles were in the map's window when the world was last saved
 			const std::string windowFile = world.folder + DIR_DELIM + "planet_window";
 			if (std::string window; fs::PathExists(windowFile)) {

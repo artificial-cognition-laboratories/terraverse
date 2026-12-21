@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "tests/library/check.h"
 
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"

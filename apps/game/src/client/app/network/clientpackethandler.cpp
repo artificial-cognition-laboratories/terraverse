@@ -1784,7 +1784,7 @@ void Client::handleCommand_Atlas(NetworkPacket *pkt)
 			*pkt >> code;
 			bodies.push_back(terragen::Atlas::parse(code));
 		}
-		m_atlas.emplace(bodies);
+		m_atlas.emplace(bodies, [](const std::string &said) { warningstream << said << std::endl; });
 	} catch (const std::invalid_argument &e) {
 		throw SerializationError(std::string("TOCLIENT_ATLAS: ") + e.what());
 	}
