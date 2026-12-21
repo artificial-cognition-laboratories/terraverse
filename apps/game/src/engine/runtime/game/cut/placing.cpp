@@ -13,7 +13,7 @@
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/build/define/content/nodedef.h"
-#include "library/universe/form/cut/src/stack.h"
+#include "library/universe/form/cut/cut.h"
 #include "src/engine/build/define/content/nodemetadata.h"
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"

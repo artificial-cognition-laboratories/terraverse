@@ -1,9 +1,9 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "tests/library/check.h"
 
-#include "library/universe/form/dig/src/earthwork.h"
+#include "library/universe/form/dig/dig.h"
 #include <cmath>
 
 /*

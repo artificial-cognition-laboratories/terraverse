@@ -521,6 +521,8 @@ add_subdirectory(${GAME_DIR}/library/universe/space/orbit ${CMAKE_CURRENT_BINARY
 add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/weather ${CMAKE_CURRENT_BINARY_DIR}/weather)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/rivers ${CMAKE_CURRENT_BINARY_DIR}/rivers)
 add_subdirectory(${GAME_DIR}/library/universe/matter/sandbox ${CMAKE_CURRENT_BINARY_DIR}/sandbox)
+add_subdirectory(${GAME_DIR}/library/universe/form/cut ${CMAKE_CURRENT_BINARY_DIR}/cut)
+add_subdirectory(${GAME_DIR}/library/universe/form/dig ${CMAKE_CURRENT_BINARY_DIR}/dig)
 add_subdirectory(${GAME_DIR}/src/server/platform/online ${CMAKE_CURRENT_BINARY_DIR}/online)
 add_subdirectory(${GAME_DIR}/src/engine/platform/network ${CMAKE_CURRENT_BINARY_DIR}/network)
 add_subdirectory(${GAME_DIR}/src/engine/platform/util ${CMAKE_CURRENT_BINARY_DIR}/util)
@@ -572,11 +574,6 @@ set(independent_SRCS
 	engine/build/define/content/texture_override.cpp
 	engine/build/define/content/tileanimation.cpp
 	engine/build/define/items/tool.cpp
-	${GAME_DIR}/library/universe/form/cut/src/peel.cpp
-	${GAME_DIR}/library/universe/form/cut/src/record.cpp
-	${GAME_DIR}/library/universe/form/cut/src/snap.cpp
-	${GAME_DIR}/library/universe/form/cut/src/stack.cpp
-	${GAME_DIR}/library/universe/form/dig/src/earthwork.cpp
 	engine/runtime/game/dig/turf.cpp
 	${GAME_DIR}/library/universe/arms/src/ballistics.cpp
 	${GAME_DIR}/library/universe/arms/src/blast.cpp
@@ -656,7 +653,6 @@ set(common_SRCS
 	${benchmark_SRCS}
 	${common_server_SRCS}
 	${mapgen_SRCS}
-	${flora_SRCS}
 	${far_SRCS}
 	${ground_SRCS}
 	${pile_SRCS}
@@ -792,7 +788,7 @@ add_library(engine OBJECT ${engine_SRCS})
 add_dependencies(engine GenerateVersion)
 target_compile_definitions(engine PRIVATE "MT_BUILDTARGET=1")
 target_link_libraries(engine PUBLIC
-	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter fluid weather air milkyway planet rivers orbit shape fill sprig sward plot sandbox physics
+	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter fluid weather air milkyway planet rivers orbit shape fill sprig sward plot sandbox physics floragen cut dig
 	${ZSTD_LIBRARY} ${SQLITE3_LIBRARY} ${GMP_LIBRARY} ${JSON_LIBRARY} ${PLATFORM_LIBS})
 if(USE_OPENSSL)
 	target_link_libraries(engine PUBLIC OpenSSL::Crypto)

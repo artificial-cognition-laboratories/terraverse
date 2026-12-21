@@ -5,8 +5,7 @@
 
 #include "library/platform/base/irr_aabb3d.h"
 #include "library/platform/base/irr_v3d.h"
-#include "library/universe/form/cut/src/peel.h"
-#include "library/universe/form/cut/src/record.h"
+#include "library/universe/form/cut/cut.h"
 #include <array>
 #include <json/json.h>
 #include <line3d.h>

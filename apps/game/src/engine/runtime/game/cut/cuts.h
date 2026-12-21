@@ -3,8 +3,7 @@
 
 #pragma once
 
-#include "library/universe/form/cut/src/peel.h"
-#include "library/universe/form/cut/src/record.h"
+#include "library/universe/form/cut/cut.h"
 #include "src/engine/build/define/items/itemgroup.h"
 #include <json/json.h>
 #include <functional>

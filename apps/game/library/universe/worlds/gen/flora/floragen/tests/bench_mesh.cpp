@@ -1,12 +1,13 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "tests/library/check.h"
 
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <cstdint>
 #include <iostream>
 
 using namespace flora;
@@ -15,7 +16,7 @@ using namespace flora;
 	What making the plants' voxel meshes costs (the catalogue's workers, sprint 138: three cores, a crown's finest
 	seconds): every lineage's crown and whole plant at each grain, timed, and a fingerprint of every quad made, so a
 	faster builder can be held to making exactly the same. A bench, not a test: it fails only if nothing's made. Run it
-	alone: terraverse --run-game-tests --source-file='*bench_flora_mesh.cpp' --no-skip.
+	alone: .output/tests/floragen_tests --source-file='*bench_mesh.cpp' --no-skip.
 */
 
 namespace {
@@ -32,7 +33,7 @@ Site jungle()
 	return s;
 }
 
-u64 fnv(u64 h, const void *data, size_t n)
+uint64_t fnv(uint64_t h, const void *data, size_t n)
 {
 	const unsigned char *p = (const unsigned char *)data;
 	for (size_t i = 0; i < n; i++)
@@ -73,7 +74,7 @@ TEST_CASE("BenchFloraMesh: a near crown's vertices, by what its quads are of" * 
 
 TEST_CASE("BenchFloraMesh: each lineage's voxel mesh at each grain, timed and fingerprinted" * doctest::skip()) // (a bench: run it with --no-skip)
 {
-	u64 print = 1469598103934665603ull;
+	uint64_t print = 1469598103934665603ull;
 	size_t quads = 0;
 	for (const int32_t grain : { 16, 8, 4, 2, 1 }) {
 		double total = 0, worst = 0;

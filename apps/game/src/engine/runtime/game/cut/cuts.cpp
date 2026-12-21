@@ -12,7 +12,7 @@
 #include "src/engine/build/define/forms/forms.h"
 #include "src/engine/runtime/game/interact/interact.h"
 #include "src/engine/build/define/registry.h"
-#include "library/universe/form/cut/src/record.h"
+#include "library/universe/form/cut/cut.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/build/define/content/nodedef.h"

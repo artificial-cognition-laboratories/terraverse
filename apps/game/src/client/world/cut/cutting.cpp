@@ -9,8 +9,7 @@
 #include "src/client/world/session/client.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/build/define/content/nodemetadata.h"
-#include "library/universe/form/cut/src/record.h"
-#include "library/universe/form/cut/src/stack.h"
+#include "library/universe/form/cut/cut.h"
 #include "src/engine/runtime/game/pointing/pointedthing.h"
 #include "src/engine/runtime/state/map/map.h"
 #include <algorithm>

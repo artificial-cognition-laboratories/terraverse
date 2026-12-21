@@ -1,12 +1,10 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "tests/library/check.h"
 
-#include "library/universe/form/cut/src/peel.h"
-#include "library/universe/form/cut/src/snap.h"
-#include "library/universe/form/cut/src/stack.h"
-#include "src/engine/platform/base/constants.h"
+#include "library/universe/form/cut/cut.h"
+#include "library/platform/base/constants.h"
 #include <map>
 
 /*

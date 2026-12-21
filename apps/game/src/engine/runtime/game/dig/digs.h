@@ -5,7 +5,7 @@
 
 #include "library/platform/base/irr_v3d.h"
 #include "src/engine/runtime/game/dig/carried.h"
-#include "library/universe/form/dig/src/earthwork.h"
+#include "library/universe/form/dig/dig.h"
 #include "library/universe/form/shape/shape.h"
 #include "src/engine/build/define/items/inventory.h"
 #include <chrono>

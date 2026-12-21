@@ -40,7 +40,6 @@ set(unittest_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_pile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_terragen_matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_flora.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_shade.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas_view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas_render.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_planet_map.cpp
@@ -78,8 +77,6 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_breaking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_pose_buffer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_holding.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_peel.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_scoop.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_shape.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_sculpt.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_piece.cpp
@@ -92,8 +89,6 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_planet_window.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_bodies.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_lab.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_foot.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_paint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_fruit.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_species.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_floragen_lab.cpp
@@ -105,7 +100,6 @@ set(unittest_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_getting_out.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_solar.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bench_ground_mesh.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/bench_flora_mesh.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_content_mapblock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_detail_rings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_eventmanager.cpp

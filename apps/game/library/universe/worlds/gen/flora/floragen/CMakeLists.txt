@@ -1,7 +1,8 @@
 # flora: plants grown from where they stand (README.md). No engine
 # dependencies, as terragen (whose fixed point it's written in): the wiki,
 # the unit tests and the generator call it through flora.h.
-set(flora_SRCS
+include(LibraryBoundary)
+add_library(floragen STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/src/common/colour.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/genes/genes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/genes/species.cpp
@@ -23,5 +24,15 @@ set(flora_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/derive/tuft.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bend/bend.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/forest/forest.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/forest/forests.cpp
-	PARENT_SCOPE)
+	${CMAKE_CURRENT_SOURCE_DIR}/src/forest/forests.cpp)
+target_include_directories(floragen PUBLIC "${GAME_DIR}")
+target_link_libraries(floragen PUBLIC fixed error)
+library_boundary(floragen DIR "${CMAKE_CURRENT_SOURCE_DIR}" ALLOW "library/universe/worlds/gen/flora/floragen/" "library/platform/fixed/")
+
+if(BUILD_UNITTESTS)
+	library_test(floragen LINK floragen SOURCES
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/foot.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/paint.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/shade.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/bench_mesh.cpp)
+endif()
