@@ -59,9 +59,6 @@
 #if BUILD_UNITTESTS
 #include "tests/game/run.h"
 #endif
-#if BUILD_BENCHMARKS
-#include "tests/benchmark/benchmark.h"
-#endif
 
 #if !defined(__cpp_rtti) || !defined(__cpp_exceptions)
 #error Terraverse cannot be built without exceptions or RTTI
@@ -291,18 +288,6 @@ int main(int argc, char *argv[])
 #endif
 	}
 
-	// Run Catch2 benchmarks
-	if (cmd_args.getFlag("run-benchmarks")) {
-		porting::attachOrCreateConsole();
-#if BUILD_BENCHMARKS
-		return run_catch2_benchmarks(argc - non_test_argc + 1, &argv[non_test_argc - 1]);
-#else
-		errorstream << "Benchmark support is not enabled in this binary. "
-			<< "If you want to enable it, compile project with BUILD_BENCHMARKS=1 flag."
-			<< std::endl;
-		return 1;
-#endif
-	}
 
 #if CHECK_CLIENT_BUILD()
 	// Terraverse: the Planetarium alone, on a world code (planetarium/standalone.h)
@@ -471,8 +456,6 @@ int main(int argc, char *argv[])
 static int get_non_test_argc(int argc, char *argv[])
 {
 	for (int i = 1; i < argc; i++) {
-		if (!strcmp(argv[i], "--run-benchmarks"))
-			return i + 1;
 		if (!strcmp(argv[i], "--run-game-tests")) // Terraverse: what follows is doctest's
 			return i + 1;
 	}
@@ -573,8 +556,6 @@ static void set_allowed_options(OptionList *allowed_options)
 			_("Write the game's baked palette (Terraverse) to <value>, from --world, and exit"))));
 	allowed_options->insert(std::make_pair("run-game-tests", ValueSpec(VALUETYPE_FLAG,
 			_("Run the game's tests (tests/game) and exit; all following args are passed to doctest (Terraverse)"))));
-	allowed_options->insert(std::make_pair("run-benchmarks", ValueSpec(VALUETYPE_FLAG,
-			_("Run Catch2 benchmarks and exit; all following args are passed to Catch2"))));
 	allowed_options->insert(std::make_pair("map-dir", ValueSpec(VALUETYPE_STRING,
 			_("Same as --world (deprecated)"))));
 	allowed_options->insert(std::make_pair("world", ValueSpec(VALUETYPE_STRING,

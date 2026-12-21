@@ -532,9 +532,6 @@ if(BUILD_UNITTESTS)
 	add_subdirectory(${GAME_DIR}/tests/unit ${CMAKE_CURRENT_BINARY_DIR}/unittest)
 	add_subdirectory(${GAME_DIR}/tests/game ${CMAKE_CURRENT_BINARY_DIR}/game_tests)
 endif()
-if(BUILD_BENCHMARKS)
-	add_subdirectory(${GAME_DIR}/tests/benchmark ${CMAKE_CURRENT_BINARY_DIR}/benchmark)
-endif()
 
 # Source files that are identical between server & client builds.
 # This means they don't use or include anything that depends on the
@@ -649,7 +646,6 @@ set(common_SRCS
 	engine/platform/base/version.cpp
 	engine/runtime/state/map/voxel/voxel.cpp
 	engine/runtime/state/map/voxel/voxelalgorithms.cpp
-	${benchmark_SRCS}
 	${common_server_SRCS}
 	${mapgen_SRCS}
 	${far_SRCS}
@@ -670,11 +666,6 @@ set(common_SRCS
 
 if(ANDROID)
 	list(APPEND common_SRCS engine/platform/system/porting_android.cpp)
-endif()
-
-# (Catch2 only for the benchmarks now: doctest has none; every test is doctest's)
-if(BUILD_BENCHMARKS)
-	list(APPEND common_SRCS engine/platform/base/catch.cpp)
 endif()
 
 # This gives us the icon and file version information
@@ -777,7 +768,6 @@ endif()
 set(ENGINE_PATHS "^engine/|/src/engine/|/library/universe/|/library/platform/")
 set(engine_SRCS ${independent_SRCS} ${client_SRCS})
 list(FILTER engine_SRCS INCLUDE REGEX "${ENGINE_PATHS}")
-list(FILTER engine_SRCS EXCLUDE REGEX "engine/platform/base/catch.cpp") # (Catch2's runner, the old tests': sprint E)
 list(REMOVE_DUPLICATES engine_SRCS)
 list(REMOVE_ITEM independent_SRCS ${engine_SRCS})
 list(REMOVE_ITEM client_SRCS ${engine_SRCS})
@@ -1021,9 +1011,6 @@ if(BUILD_CLIENT)
 	if (USE_OPENSSL)
 		target_link_libraries(${PROJECT_NAME} OpenSSL::Crypto)
 	endif()
-	if(BUILD_BENCHMARKS)
-		target_link_libraries(${PROJECT_NAME} Catch2::Catch2)
-	endif()
 	if(BUILD_WITH_TRACY)
 		target_link_libraries(${PROJECT_NAME} Tracy::TracyClient)
 	endif()
@@ -1097,9 +1084,6 @@ if(BUILD_SERVER)
 			${PROJECT_NAME}server
 			${CURL_LINK}
 		)
-	endif()
-	if(BUILD_UNITTESTS OR BUILD_BENCHMARKS)
-		target_link_libraries(${PROJECT_NAME}server Catch2::Catch2)
 	endif()
 	if(BUILD_WITH_TRACY)
 		target_link_libraries(${PROJECT_NAME}server Tracy::TracyClient)
