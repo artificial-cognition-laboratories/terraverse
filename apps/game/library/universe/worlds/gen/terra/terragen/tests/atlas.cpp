@@ -1,7 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "tests/library/check.h"
 
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <algorithm>
@@ -200,7 +200,7 @@ TEST_CASE("Atlas: cells are cut where regions meet")
 }
 
 // Across any face, a neighbour lists the cell back across its own faces.
-TEST_CASE("Atlas: neighbours agree across faces and seams")
+TEST_CASE("Atlas: neighbours agree across faces and seams" * doctest::test_suite("slow"))
 {
 	const Atlas a(dev());
 	int seamFaces = 0, bad = 0;
@@ -276,7 +276,7 @@ TEST_CASE("Atlas: each layer is a sphere")
 // exists() keeps the last column's clearance (sprint 141): asked up a column and down it
 // again, as the map generator asks, it says what the cell's own retained volume says,
 // near the edges and the caps and the core as anywhere
-TEST_CASE("Atlas: exists() agrees up and down a column")
+TEST_CASE("Atlas: exists() agrees up and down a column" * doctest::test_suite("slow"))
 {
 	for (const Atlas::Params &p : { dev(), moon(), kerbin() }) {
 		const Atlas a(p);

@@ -145,6 +145,7 @@ if(BUILD_UNITTESTS)
 		MAIN ${CMAKE_CURRENT_SOURCE_DIR}/tests/main.cpp
 		LINK terragen
 		SOURCES
+			${CMAKE_CURRENT_SOURCE_DIR}/tests/atlas.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/bodies.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/climate.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/code.cpp
@@ -153,6 +154,7 @@ if(BUILD_UNITTESTS)
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/ranges.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/regions.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/soil.cpp
+			${CMAKE_CURRENT_SOURCE_DIR}/tests/sphere.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/system.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/tuning.cpp
 			${CMAKE_CURRENT_SOURCE_DIR}/tests/water.cpp)

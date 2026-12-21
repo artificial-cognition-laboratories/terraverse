@@ -44,8 +44,6 @@ set(unittest_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_terragen_matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_flora.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_shade.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_sphere.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas_view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_atlas_render.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_planet_map.cpp
