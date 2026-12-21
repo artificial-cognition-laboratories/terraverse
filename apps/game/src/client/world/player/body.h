@@ -239,5 +239,7 @@ private:
 	// Last, so they're gone before what their work reads: stand-ins (standIn),
 	// and the land under a flight (landBelow) on its own, never queued behind them.
 	threading::Pool m_standin_workers{ { "Body: stand-ins", 2 } };
+	// where the physics world makes its ground's shapes: gone before the world, which waits for what it started
+	threading::Pool m_ground_workers{ { "Physics ground", 2 } };
 	Aloft m_aloft{ { /* land_below */ [this](v3f at, v3f velocity) { return landBelow(at, velocity); } } };
 };

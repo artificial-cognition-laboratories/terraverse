@@ -11,10 +11,9 @@
 - add ":mod x" commands for in game mod management.
 - add ":time pause" + ":time play" commands to time mod.
 - remember game state like 1st or 3rd person
-- be able to spawn non solar systems
-- be able to spawn tiny flat worlds for minigames.
 - reach a decent perf baseline. 90fps, 1440p locally. currently 60fps 1080p.
 - add realistic explosions, magic and so on.
+- generate full sound library
 
 ## Debugger
 

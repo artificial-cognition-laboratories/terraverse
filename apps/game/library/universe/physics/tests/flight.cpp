@@ -1,10 +1,9 @@
 // Terraverse: flying (sprint 143): the pilot's hands and feet, propellers, control surfaces, an aircraft
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "tests/library/check.h"
 
 #include "library/universe/physics/physics.h"
-#include "src/engine/platform/system/log.h"
 #include <algorithm>
 #include <cmath>
 
@@ -162,7 +161,7 @@ TEST_CASE("Flight: power climbs")
 		Drive keys;
 		keys.throttle = throttle;
 		const Flown f = flown(w, id, keys, 20);
-		infostream << "monoplane at " << kW << " kW, throttle " << throttle << ": height " << f.height << ", pitch " << f.pitch
+		note() << "monoplane at " << kW << " kW, throttle " << throttle << ": height " << f.height << ", pitch " << f.pitch
 				   << ", " << w.velocity(id).getLength() << " m/s" << std::endl;
 		return f.height;
 	};

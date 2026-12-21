@@ -6,7 +6,6 @@
 #include "library/universe/physics/src/rigid/jolt.h"
 #include <Jolt/Physics/Collision/ObjectLayer.h>
 #include <Jolt/Physics/Body/BodyID.h>
-#include "src/engine/platform/threading/pool.h"
 #include <future>
 #include <map>
 #include <mutex>
@@ -98,9 +97,6 @@ private:
 	Ref<ShapeSettings> solidOf(const std::vector<v3f> &points);
 	BodyID add(v3s16 block, RefConst<Shape> shape);
 	void drop(Block &g);
-
-	// where ground's shapes are made (make): last, so it's gone before what its work reads
-	threading::Pool m_pool{ { "Physics ground", 2 } };
 };
 
 } // namespace physics::detail

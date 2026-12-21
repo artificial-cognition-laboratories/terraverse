@@ -331,6 +331,10 @@ public:
 		// it isn't loaded. Given, `ground` isn't asked (and may be none), and far more is read ahead.
 		using GroundRead = std::function<GroundParts()>;
 		std::function<std::optional<GroundRead>(v3s16 block)> read;
+		// Runs a job off the calling thread, in the order given (where ground's shapes are made
+		// ahead of need). It must outlive this world's jobs, or drop them unrun: the world waits for
+		// what it started. None: each is made on the calling thread, there and then.
+		std::function<void(std::function<void()> job)> spawn;
 	};
 	explicit World(const Opts &opts);
 	~World();

@@ -3,7 +3,6 @@
 
 #include "library/universe/physics/src/rigid/ground.h"
 #include "library/universe/physics/src/rigid/shapes.h"
-#include "src/engine/platform/system/profiler.h"
 #include "library/platform/trace/trace.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 
@@ -128,7 +127,7 @@ std::optional<World::Opts::GroundRead> Ground::readOf(v3s16 block, Want want)
 		return std::nullopt;
 	if (want == Want::AHEAD)
 		reads_ahead++;
-	ScopeProfiler read(g_profiler, "Physics: ground read [us]", SPT_GRAPH_ADD, PRECISION_MICRO);
+	TF_ZONE("Physics: ground read");
 	if (split)
 		return m_opts.world.read(block);
 	std::optional<GroundParts> parts = m_opts.world.ground(block);
@@ -141,11 +140,17 @@ std::optional<World::Opts::GroundRead> Ground::readOf(v3s16 block, Want want)
 void Ground::make(Block &g, World::Opts::GroundRead read)
 {
 	making++;
-	g.making = m_pool.run([this, read = std::move(read)]() {
+	auto job = std::make_shared<std::packaged_task<RefConst<Shape>()>>([this, read = std::move(read)]() {
 		TF_ZONE("Physics: ground shape");
 		GroundParts parts = read();
 		return parts.empty() ? RefConst<Shape>() : shapeOf(parts);
 	});
+	g.making = job->get_future();
+	// (a job its spawner drops unrun breaks its promise: the future's ready, and empty)
+	if (m_opts.world.spawn)
+		m_opts.world.spawn([job] { (*job)(); });
+	else
+		(*job)();
 }
 
 // A block's ground leaves: its body, or the shape it was waiting for.
@@ -246,7 +251,7 @@ void Ground::slopes(std::vector<aabb3f> &boxes, std::vector<std::pair<Vec3, Ref<
 // worker: touches nothing but `hulls`, under its lock
 RefConst<Shape> Ground::shapeOf(GroundParts &ground)
 {
-	ScopeProfiler sp(g_profiler, "Physics: ground built [us]", SPT_GRAPH_ADD, PRECISION_MICRO);
+	TF_ZONE("Physics: ground built");
 	std::vector<std::pair<Vec3, Ref<ShapeSettings>>> parts;
 	slopes(ground.boxes, parts);
 	merge(ground.boxes);

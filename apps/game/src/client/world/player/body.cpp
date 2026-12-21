@@ -234,6 +234,7 @@ bool Body::ensureWorld()
 			return std::nullopt;
 		return [boxes = std::move(boxes)]() { return physics::GroundParts{ boxes, {} }; };
 	};
+	opts.spawn = [this](std::function<void()> job) { m_ground_workers.run(std::move(job)); };
 	m_world = std::make_unique<physics::World>(opts);
 	if (m_carrying)
 		m_carrying.reset(); // its mirror's gone with the world; Game lets it go
