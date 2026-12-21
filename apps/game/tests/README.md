@@ -2,8 +2,7 @@
 
 | Folder | What | Run by |
 |---|---|---|
-| `unit/` | the engine's unit tests: doctest, a ctest a file (`unit.<stem>`), in `terraverse-world` or the game binary | `run/unit.sh` |
-| `engine/` | doctest cases from upstream (matrices, the k-d tree, node definitions …), in `terraverse-world` | `./.output/bin/terraverse-world` |
+| `unit/` | the engine's unit tests, laid out as `src/` is (`engine/`, `server/`, `client/`, by phase): doctest, a ctest a file (`unit.<stem>`); `engine/`'s in `terraverse-world`, the rest in the game binary | `run/unit.sh` |
 | `library/` | the kit every pure library's tests share (doctest, `library_test()`) | `run/library.sh` |
 | `../library/<area>/<lib>/tests/` | a pure library's own tests, its own small binary | `run/library.sh` |
 | `game/` | doctest against a TestWorld (the engine alone, `terraverse-world`) or a TestGame (a real server, `terraverse --run-game-tests`) | `bun run test:game`, `run/game.sh` |
@@ -28,9 +27,10 @@ run them, since some need a display, the network or minutes.
 **Adding a test.**
 - A pure library: a `.cpp` in its `tests/`, listed in its `library_test(… SOURCES …)`. Cases in
   `* doctest::test_suite("slow")` run in the slow tier only.
-- The engine: `unit/test_<thing>.cpp`, a file of TEST_CASEs including `unit/unit.h` (copy `unit/test_mapnode.cpp`),
-  listed in `unit/CMakeLists.txt`; CMake builds it into `terraverse-world`, or the game binary if it includes the
-  client or server, and makes it a ctest. Selection finds it from what it includes.
+- The engine: `unit/<tier>/<phase>/test_<thing>.cpp` where its code is in `src/` (copy
+  `unit/engine/build/test_mapnode.cpp`), a file of TEST_CASEs including `unit/unit.h`. CMake finds it by name: `engine/`'s
+  go into `terraverse-world` (and may include nothing of the server or client: the configure fails), the rest into the
+  game binary. A pure library's own tests go in its `tests/`, never here.
 - The game: a `.cpp` in `game/` with doctest cases on a TestWorld (`world.h`; listed in `game/CMakeLists.txt`'s
   `world_test_STEMS`, copy `game/interact.cpp`) or a TestGame (`game.h`; in `game_test_FILES`, copy
   `game/fell.cpp`); each file is a ctest. A measure, or one needing what a test can't make (terra's preparing),

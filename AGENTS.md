@@ -86,7 +86,7 @@ library/            our pure libraries in tiers (platform/, universe/, render/; 
                     (cmake/Modules/LibraryBoundary.cmake): reaching past it, into src/ or another library, fails the build
 scripts/            monorepo only: the bots, CI status
 apps/game/scripts/  the game's dev loop, build, staging, bakes (bake/), release packaging (release/)
-apps/game/tests/    the engine's unit tests (unit/: doctest, a ctest a file), the runners (run/) and whole-engine checks (checks/);
+apps/game/tests/    the engine's unit tests (unit/, laid out as src/ is: engine/, server/, client/ by phase; doctest, a ctest a file), the runners (run/) and whole-engine checks (checks/);
                     the game's tests (game/): doctest against a TestWorld (the engine's world alone: no server, network or mods) or a TestGame (a real server, its clock turned by the test), on a world the test describes;
                     a library's own tests and tools sit in its folder (library/universe/worlds/gen/terra/terragen/tests, tools/)
 planning/           sprint plans, arcs and design notes

@@ -39,7 +39,7 @@ function engine(root: string, objects: Objects, units: Units): Suite[] {
 		if (!source.startsWith("apps/game/tests/")) continue;
 		const text = readFileSync(join(root, source), "utf8");
 		const names: string[] = [];
-		const moved = source.match(/^apps\/game\/tests\/unit\/((?:test|bench)_\w+)\.cpp$/);
+		const moved = source.match(/^apps\/game\/tests\/unit\/(?:engine|server|client)\/\w+\/((?:test|bench)_\w+)\.cpp$/);
 		if (moved !== null && /\bTEST_CASE\s*\(/.test(text)) names.push(`unit.${captured(moved)}`);
 		for (const name of names) {
 			const reach = byName.get(name) ?? new Set<string>();
