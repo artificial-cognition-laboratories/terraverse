@@ -24,6 +24,7 @@ set(game_test_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/run.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/mods.cpp # (no ctest: skipped unless asked, by tests/checks/mods/check.sh)
 	${CMAKE_CURRENT_SOURCE_DIR}/pass.cpp # (no ctest: a measure, by tests/checks/pass.sh)
+	${CMAKE_CURRENT_SOURCE_DIR}/holdout.cpp # (no ctest: skipped unless asked, by tests/checks/holdout.sh)
 	${game_test_FILES}
 	PARENT_SCOPE)
 
