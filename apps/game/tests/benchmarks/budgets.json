@@ -1,21 +1,81 @@
 {
+	"far.build.L0": {
+		"ms": 13.5,
+		"instructions": 87267696,
+		"unit": "tile"
+	},
+	"far.build.L2": {
+		"ms": 13.5,
+		"instructions": 85001583,
+		"unit": "tile"
+	},
+	"far.build.L4": {
+		"ms": 11.2,
+		"instructions": 75337799,
+		"unit": "tile"
+	},
+	"far.build.L6": {
+		"ms": 11.5,
+		"instructions": 75339337,
+		"unit": "tile"
+	},
+	"far.mesh.L0": {
+		"ms": 2.25,
+		"instructions": 6597736,
+		"unit": "tile"
+	},
+	"far.mesh.L4": {
+		"ms": 0.367,
+		"instructions": 2405418,
+		"unit": "tile"
+	},
+	"far.place.L0": {
+		"ms": 1.93,
+		"instructions": 11141998,
+		"unit": "tile"
+	},
+	"far.place.L4": {
+		"ms": 1.56,
+		"instructions": 9067354,
+		"unit": "tile"
+	},
+	"far.sketch.L0": {
+		"ms": 1.78,
+		"instructions": 12302026,
+		"unit": "tile"
+	},
+	"far.sketch.L2": {
+		"ms": 1.18,
+		"instructions": 7834726,
+		"unit": "tile"
+	},
+	"far.sketch.L4": {
+		"ms": 1.3,
+		"instructions": 7552342,
+		"unit": "tile"
+	},
+	"far.sketch.L6": {
+		"ms": 1.29,
+		"instructions": 7552278,
+		"unit": "tile"
+	},
 	"flora.mesh.thin.grain1": {
-		"ms": 2.13,
+		"ms": 1.89,
 		"instructions": 8945231,
 		"unit": "plant"
 	},
 	"flora.mesh.thin.grain16": {
-		"ms": 347,
+		"ms": 319,
 		"instructions": 3059657591,
 		"unit": "plant"
 	},
 	"flora.mesh.thin.grain2": {
-		"ms": 6.11,
+		"ms": 6.07,
 		"instructions": 28141390,
 		"unit": "plant"
 	},
 	"flora.mesh.thin.grain4": {
-		"ms": 27.4,
+		"ms": 26,
 		"instructions": 124103380,
 		"unit": "plant"
 	},
@@ -35,28 +95,138 @@
 		"unit": "plant"
 	},
 	"flora.mesh.whole.grain2": {
-		"ms": 7.83,
+		"ms": 7.64,
 		"instructions": 34892280,
 		"unit": "plant"
 	},
 	"flora.mesh.whole.grain4": {
-		"ms": 20.9,
+		"ms": 19.9,
 		"instructions": 91432395,
 		"unit": "plant"
 	},
 	"flora.mesh.whole.grain8": {
-		"ms": 49.8,
+		"ms": 48.7,
 		"instructions": 258022300,
 		"unit": "plant"
 	},
 	"ground.mesh.slope": {
-		"ms": 14.3,
+		"ms": 14.1,
 		"instructions": 94014636,
 		"unit": "block"
 	},
 	"ground.shape.slope": {
-		"ms": 2.37,
-		"instructions": 19602369,
+		"ms": 2.34,
+		"instructions": 19602037,
 		"unit": "block"
+	},
+	"lighting.blit.torch": {
+		"ms": 0.435,
+		"instructions": 4214606,
+		"unit": "change"
+	},
+	"lighting.update.torch": {
+		"ms": 0.175,
+		"instructions": 1233027,
+		"unit": "change"
+	},
+	"mapblock.deserialize.ground": {
+		"ms": 0.0223,
+		"instructions": 212827,
+		"unit": "block"
+	},
+	"mapblock.deserialize.noise": {
+		"ms": 0.0252,
+		"instructions": 249331,
+		"unit": "block"
+	},
+	"mapblock.map.get": {
+		"ms": 0.0000108,
+		"instructions": 132,
+		"unit": "node"
+	},
+	"mapblock.node.get": {
+		"ms": 2.81e-7,
+		"instructions": 4,
+		"unit": "node"
+	},
+	"mapblock.node.set": {
+		"ms": 0.00000279,
+		"instructions": 34,
+		"unit": "node"
+	},
+	"mapblock.serialize.ground": {
+		"ms": 0.0425,
+		"instructions": 369024,
+		"unit": "block"
+	},
+	"mapblock.serialize.noise": {
+		"ms": 0.061,
+		"instructions": 609234,
+		"unit": "block"
+	},
+	"physics.step.car": {
+		"ms": 0.0267,
+		"instructions": 151298,
+		"unit": "step"
+	},
+	"physics.step.cars6": {
+		"ms": 0.102,
+		"instructions": 529968,
+		"unit": "step"
+	},
+	"physics.step.pile": {
+		"ms": 0.286,
+		"instructions": 1812022,
+		"unit": "step"
+	},
+	"planet.carry.edge": {
+		"ms": 0.00071,
+		"instructions": 4908,
+		"unit": "move"
+	},
+	"planet.carry.inside": {
+		"ms": 0.000414,
+		"instructions": 2837,
+		"unit": "move"
+	},
+	"planet.cell.inside": {
+		"ms": 0.000259,
+		"instructions": 1713,
+		"unit": "node"
+	},
+	"planet.step.edge": {
+		"ms": 0.000515,
+		"instructions": 3395,
+		"unit": "step"
+	},
+	"sandbox.step.crucible": {
+		"ms": 23.1,
+		"instructions": 215531734,
+		"unit": "second"
+	},
+	"sandbox.step.fire": {
+		"ms": 0.594,
+		"instructions": 5760011,
+		"unit": "step"
+	},
+	"sandbox.step.puddle": {
+		"ms": 0.187,
+		"instructions": 1764534,
+		"unit": "step"
+	},
+	"terragen.column.patch": {
+		"ms": 0.00314,
+		"instructions": 17474,
+		"unit": "column"
+	},
+	"terragen.column.spread": {
+		"ms": 0.00845,
+		"instructions": 57304,
+		"unit": "column"
+	},
+	"terragen.planet.default": {
+		"ms": 84.8,
+		"instructions": 682825391,
+		"unit": "planet"
 	}
 }
