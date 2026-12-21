@@ -122,6 +122,7 @@ function summarise(phase: string, p: Phase) {
         const s = stats(column)
         results.push({ key: `frames.${phase}.${key}.mean`, unit: unit, ms: s.mean })
         if (p99) results.push({ key: `frames.${phase}.${key}.p99`, unit: unit, ms: s.p99 })
+        if (!/^(Far view|Draw world|Draws: (Far|frame|Map: solid)|Triangles: (Far|frame)|GPU: (Far view|frame|Draw3D|Map: solid))/.test(label)) return // (all are in the JSON)
         lines.push(`${label.padEnd(34)} mean ${s.mean.toFixed(3).padStart(9)}  p50 ${s.p50.toFixed(3).padStart(9)}  p90 ${s.p90.toFixed(3).padStart(9)}  p99 ${s.p99.toFixed(3).padStart(9)}  max ${s.max.toFixed(2).padStart(8)} ${unit}`)
     }
     const f = stats(p.frame_ms)

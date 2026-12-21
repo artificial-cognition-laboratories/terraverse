@@ -5,6 +5,7 @@ include(LibraryBoundary)
 
 add_library(sound STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalogue.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/fields.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/pick.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/voice.cpp)
 target_include_directories(sound PUBLIC "${GAME_DIR}")

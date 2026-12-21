@@ -65,6 +65,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/flight/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shots/shots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/boot/watch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/boot/frames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/bent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/client.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/clientenvironment.cpp
