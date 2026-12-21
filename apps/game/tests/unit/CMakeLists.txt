@@ -44,7 +44,6 @@ set(unittest_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/test_figure.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_sandbox.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_pile.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/test_matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_terragen_matter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_flora.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/test_flora_shade.cpp

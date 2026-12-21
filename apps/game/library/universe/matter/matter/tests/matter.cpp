@@ -1,10 +1,10 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
-
 #include "library/universe/matter/matter/matter.h"
-#include "src/engine/platform/system/porting.h"
+#include "library/vendors/doctest/doctest.h"
+
+#include <cmath>
 
 using namespace matter;
 
@@ -360,7 +360,7 @@ namespace {
 
 Matter table()
 {
-	return Matter::load(porting::path_share + DIR_DELIM "matter");
+	return Matter::load(MATTER_DATA);
 }
 
 } // namespace
