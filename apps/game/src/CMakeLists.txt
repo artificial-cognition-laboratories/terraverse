@@ -531,6 +531,7 @@ add_subdirectory(${GAME_DIR}/src/server ${CMAKE_CURRENT_BINARY_DIR}/server)
 if(BUILD_UNITTESTS)
 	add_subdirectory(${GAME_DIR}/tests/unit ${CMAKE_CURRENT_BINARY_DIR}/unittest)
 	add_subdirectory(${GAME_DIR}/tests/game ${CMAKE_CURRENT_BINARY_DIR}/game_tests)
+	add_subdirectory(${GAME_DIR}/tests/benchmarks ${CMAKE_CURRENT_BINARY_DIR}/benchmarks)
 endif()
 
 # Source files that are identical between server & client builds.
@@ -661,6 +662,7 @@ set(common_SRCS
 	${server_network_SRCS}
 	${test_SRCS}
 	${unit_game_SRCS}
+	${bench_game_SRCS}
 	${game_test_SRCS}
 )
 
@@ -805,6 +807,10 @@ if(BUILD_UNITTESTS)
 		${unit_world_SRCS}) # (tests/unit/CMakeLists.txt: the engine's own unit tests)
 	target_compile_definitions(terraverse-world PRIVATE "MT_BUILDTARGET=1")
 	target_link_libraries(terraverse-world engine)
+	# The benchmarks needing only the engine and the libraries (tests/benchmarks: bun perf), optimised as the game is
+	add_executable(terraverse-bench ${bench_world_SRCS})
+	target_compile_definitions(terraverse-bench PRIVATE "MT_BUILDTARGET=1")
+	target_link_libraries(terraverse-bench engine)
 endif()
 
 # shared object target

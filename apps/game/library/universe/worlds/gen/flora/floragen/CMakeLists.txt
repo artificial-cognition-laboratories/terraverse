@@ -33,6 +33,5 @@ if(BUILD_UNITTESTS)
 	library_test(floragen LINK floragen SOURCES
 		${CMAKE_CURRENT_SOURCE_DIR}/tests/foot.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/tests/paint.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/tests/shade.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/tests/bench_mesh.cpp)
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/shade.cpp)
 endif()

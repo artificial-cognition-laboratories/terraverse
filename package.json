@@ -18,6 +18,7 @@
     "check": "bun run --cwd apps/game check",
     "test:hot": "bun run --cwd apps/game test:hot",
     "test:game": "bun run --cwd apps/game test",
+    "perf": "bun run --cwd apps/game perf",
     "test:cli": "todo",
     "test:launcher": "todo",
     "lint:cpp": "bun apps/game/scripts/lint/cpp.ts",

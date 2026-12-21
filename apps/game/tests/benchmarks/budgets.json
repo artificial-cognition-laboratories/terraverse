@@ -1,0 +1,62 @@
+{
+	"flora.mesh.thin.grain1": {
+		"ms": 2.13,
+		"instructions": 8945231,
+		"unit": "plant"
+	},
+	"flora.mesh.thin.grain16": {
+		"ms": 347,
+		"instructions": 3059657591,
+		"unit": "plant"
+	},
+	"flora.mesh.thin.grain2": {
+		"ms": 6.11,
+		"instructions": 28141390,
+		"unit": "plant"
+	},
+	"flora.mesh.thin.grain4": {
+		"ms": 27.4,
+		"instructions": 124103380,
+		"unit": "plant"
+	},
+	"flora.mesh.thin.grain8": {
+		"ms": 61.9,
+		"instructions": 406682288,
+		"unit": "plant"
+	},
+	"flora.mesh.whole.grain1": {
+		"ms": 2.24,
+		"instructions": 10538541,
+		"unit": "plant"
+	},
+	"flora.mesh.whole.grain16": {
+		"ms": 159,
+		"instructions": 948887120,
+		"unit": "plant"
+	},
+	"flora.mesh.whole.grain2": {
+		"ms": 7.83,
+		"instructions": 34892280,
+		"unit": "plant"
+	},
+	"flora.mesh.whole.grain4": {
+		"ms": 20.9,
+		"instructions": 91432395,
+		"unit": "plant"
+	},
+	"flora.mesh.whole.grain8": {
+		"ms": 49.8,
+		"instructions": 258022300,
+		"unit": "plant"
+	},
+	"ground.mesh.slope": {
+		"ms": 14.3,
+		"instructions": 94014636,
+		"unit": "block"
+	},
+	"ground.shape.slope": {
+		"ms": 2.37,
+		"instructions": 19602369,
+		"unit": "block"
+	}
+}
