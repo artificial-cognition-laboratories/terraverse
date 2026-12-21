@@ -6,7 +6,7 @@
 
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/engine/platform/base/exceptions.h" // for SerializationError
-#include "library/platform/base/stream_u16.h" // the stream readU16 and writeU16
+#include "library/platform/base/stream.h" // the streams' numbers and 16-bit strings
 #include "src/engine/platform/util/math/ieee_float.h"
 
 #include "src/engine/platform/base/config.h"
@@ -409,8 +409,6 @@ static void serialize_throw_eof()
 		os.write(buf, sizeof(buf));                 \
 	}
 
-MAKE_STREAM_READ_FXN(u8,    U8,       1);
-MAKE_STREAM_READ_FXN(u32,   U32,      4);
 MAKE_STREAM_READ_FXN(u64,   U64,      8);
 MAKE_STREAM_READ_FXN(s8,    S8,       1);
 MAKE_STREAM_READ_FXN(s16,   S16,      2);
@@ -427,8 +425,6 @@ MAKE_STREAM_READ_FXN(v2f,   V2F32,    8);
 MAKE_STREAM_READ_FXN(v3f,   V3F32,   12);
 MAKE_STREAM_READ_FXN(video::SColor, ARGB8, 4);
 
-MAKE_STREAM_WRITE_FXN(u8,    U8,       1);
-MAKE_STREAM_WRITE_FXN(u32,   U32,      4);
 MAKE_STREAM_WRITE_FXN(u64,   U64,      8);
 MAKE_STREAM_WRITE_FXN(s8,    S8,       1);
 MAKE_STREAM_WRITE_FXN(s16,   S16,      2);
@@ -458,12 +454,6 @@ MAKE_STREAM_WRITE_FXN(video::SColor, ARGB8, 4);
 {
 	return {clampToF1000(v.X), clampToF1000(v.Y), clampToF1000(v.Z)};
 }
-
-// Creates a string with the length as the first two bytes
-std::string serializeString16(std::string_view plain);
-
-// Reads a string with the length as the first two bytes
-std::string deSerializeString16(std::istream &is);
 
 // Creates a string with the length as the first four bytes
 std::string serializeString32(std::string_view plain);

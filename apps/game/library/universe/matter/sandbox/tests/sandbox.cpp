@@ -2,11 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include <set>
-#include "tests/unit/unit.h"
-#include "tests/unit/cpu_time.h"
+#include "tests/library/check.h"
+#include "tests/library/cpu_time.h"
 
-#include "src/engine/platform/system/log.h"
-#include "src/engine/platform/system/porting.h"
 #include "library/universe/matter/sandbox/sandbox.h"
 #include <map>
 #include <tuple>
@@ -19,7 +17,7 @@ namespace {
 
 const matter::Matter &table()
 {
-	static matter::Matter m = matter::Matter::load(porting::path_share + DIR_DELIM "matter");
+	static matter::Matter m = matter::Matter::load(MATTER_DATA);
 	return m;
 }
 
@@ -68,7 +66,7 @@ TEST_CASE("Sandbox: conduction")
 	s.heater({ 1, 0, 0 }, 20);
 	s.step(60);
 	double copper = s.block({ 0, 0, 5 }).temperature, wood = s.block({ 1, 0, 5 }).temperature;
-	infostream << "sandbox: far end after 60 s, copper " << copper << " K, wood " << wood << " K" << std::endl;
+	note() << "sandbox: far end after 60 s, copper " << copper << " K, wood " << wood << " K" << std::endl;
 	CHECK(copper - 293.15 > 20 * (wood - 293.15)); // copper carries it; wood barely does
 	CHECK(s.block({ 1, 0, 0 }).temperature > s.block({ 0, 0, 0 }).temperature); // the wood keeps its heat where it's put
 }
@@ -83,7 +81,7 @@ TEST_CASE("Sandbox: melting and pouring")
 	s.heater({ 0, 2, 0 }, 30);
 	for (int k = 0; k < 120 && s.block({ 0, 0, 0 }).amounts[water] < 1e-3; k++)
 		s.step(5);
-	infostream << "sandbox: water at the bottom " << s.block({ 0, 0, 0 }).amounts[water] << " mol after " << s.time() << " s" << std::endl;
+	note() << "sandbox: water at the bottom " << s.block({ 0, 0, 0 }).amounts[water] << " mol after " << s.time() << " s" << std::endl;
 	CHECK(s.block({ 0, 0, 0 }).amounts[water] > 1e-3);
 	std::vector<BlockView> v = s.view();
 	CHECK((v[0].main == (int32_t)water && v[0].state == matter::State::Liquid));
@@ -103,7 +101,7 @@ TEST_CASE("Sandbox: fire needs air")
 		return Fire{ total(s, "carbon_dioxide"), total(s, "carbon"), s.block({ 1, 0, 1 }).temperature };
 	};
 	Fire air = light(AIR), nitrogen = light({ { "nitrogen", 1 } });
-	infostream << "sandbox: in air CO₂ " << air.co2 << " mol at " << air.temperature << " K; in nitrogen CO₂ "
+	note() << "sandbox: in air CO₂ " << air.co2 << " mol at " << air.temperature << " K; in nitrogen CO₂ "
 			<< nitrogen.co2 << " mol, charcoal " << nitrogen.charcoal << " mol at " << nitrogen.temperature << " K" << std::endl;
 	CHECK(air.co2 > 1e-4);                             // burning (most of it has already left by the top)
 	CHECK(air.temperature > nitrogen.temperature + 50); // and the fire's own heat
@@ -119,7 +117,7 @@ TEST_CASE("Sandbox: gas vents")
 	double start = total(s, "carbon_dioxide");
 	s.step(600);
 	double now = total(s, "carbon_dioxide");
-	infostream << "sandbox: CO₂ " << start << " → " << now << " mol" << std::endl;
+	note() << "sandbox: CO₂ " << start << " → " << now << " mol" << std::endl;
 	CHECK(now < start * 0.8);
 	CHECK(s.block({ 0, 3, 0 }).amounts[table().index("carbon_dioxide")] > 0); // it passed through the top
 }
@@ -291,7 +289,7 @@ double peak(Plot &m, double seconds)
 
 // A log lit in a hole burns: hot, then charcoal, then gone to air; the
 // ground around warms and wakes.
-TEST_CASE("Sandbox: world fire")
+TEST_CASE("Sandbox: world fire" * doctest::test_suite("slow"))
 {
 	Plot m;
 	m.floor(8); // ground round it: what it gives off and rains back lands (off a bare hole it falls for ever)
@@ -299,7 +297,7 @@ TEST_CASE("Sandbox: world fire")
 	m.nodes[{ 0, 0, 0 }] = "log";
 	m.matter->heat({ 0, 0, 0 }, 900);
 	double hottest = peak(m, 900);
-	infostream << "world: the fire peaked at " << hottest << " K; the log is now " << m.at(0, 0, 0)
+	note() << "world: the fire peaked at " << hottest << " K; the log is now " << m.at(0, 0, 0)
 			<< "; " << m.matter->awakeCount() << " blocks awake" << std::endl;
 	CHECK(hottest > 1000);                   // a flame over it
 	CHECK(m.matter->awakeCount() > 1);       // and warmed the ground around it
@@ -322,7 +320,7 @@ TEST_CASE("Sandbox: world fire")
 	airless.matter->heat({ 0, 0, 0 }, 900);
 	peak(airless, 900);
 	const double open = m.held("carbon", 1), smothered = buried.held("carbon", 1), starved = airless.held("carbon", 1);
-	infostream << "world: charcoal left: " << open << " mol in the open, " << smothered << " buried, " << starved << " with no air" << std::endl;
+	note() << "world: charcoal left: " << open << " mol in the open, " << smothered << " buried, " << starved << " with no air" << std::endl;
 	CHECK_MESSAGE(open < smothered * 0.95, "in the open " << open << " mol of charcoal is left, buried " << smothered);
 	CHECK_MESSAGE(open < starved * 0.95, "in the open " << open << " mol of charcoal is left, with no air " << starved);
 }
@@ -342,7 +340,7 @@ TEST_CASE("Sandbox: world walls")
 			m->matter->step(1);
 	}
 	double in_clay = clay.matter->temperature({ 0, 0, 0 }), in_stone = stone.matter->temperature({ 0, 0, 0 });
-	infostream << "world: a 1000 K core after 30 min, walled in clay " << in_clay << " K, in granite " << in_stone << " K" << std::endl;
+	note() << "world: a 1000 K core after 30 min, walled in clay " << in_clay << " K, in granite " << in_stone << " K" << std::endl;
 	CHECK(in_clay > in_stone + 2); // a cubic metre of hot granite cools slowly either way: the walls change how slowly
 }
 
@@ -357,7 +355,7 @@ TEST_CASE("Sandbox: world melts and sleeps")
 	for (int k = 0; k < 4000 && m.at(0, 0, 0) == "ice"; k++) {
 		m.matter->step(1);
 	}
-	infostream << "world: the ice is now " << m.at(0, 0, 0) << ", below it " << m.at(0, -1, 0) << std::endl;
+	note() << "world: the ice is now " << m.at(0, 0, 0) << ", below it " << m.at(0, -1, 0) << std::endl;
 	// sprint 81: melted, it's water lying where the ice was (ice is 8% bigger)
 	const auto melted = m.fills.find({ 0, 0, 0 });
 	CHECK((m.at(0, 0, 0) == "air" && melted != m.fills.end() && melted->second.share > 0.8));
@@ -403,7 +401,7 @@ TEST_CASE("Sandbox: world pours")
 	m.matter->heat({ 0, 0, 0 }, 650); // tin melts at 505 K
 	for (int k = 0; k < 120 && m.at(0, -1, 0) == "air"; k++)
 		m.matter->step(1);
-	infostream << "world: after pouring, above " << m.at(0, 0, 0) << ", below " << m.at(0, -1, 0)
+	note() << "world: after pouring, above " << m.at(0, 0, 0) << ", below " << m.at(0, -1, 0)
 			<< (m.fills.find({ 0, -1, 0 }) != m.fills.end() ? " holding liquid" : "") << std::endl;
 	// what melted ran down (sprint 81: lying in the pit's open space, or filling it as a block)
 	const auto below = m.fills.find({ 0, -1, 0 });
@@ -434,7 +432,7 @@ TEST_CASE("Sandbox: world budget")
 	for (int i = 0; i < STEPS; i++)
 		m.matter->step(1);
 	const double ms = (threadCpuMs() - start) / STEPS;
-	infostream << "world: " << awake << " blocks awake (" << m.matter->awakeCount() << " now), " << ms
+	note() << "world: " << awake << " blocks awake (" << m.matter->awakeCount() << " now), " << ms
 			<< " ms a 1 s step" << std::endl;
 	CHECK(awake >= 10000);
 	// 22 ms on the machine it was tuned on (sprint 79: 142 before still
@@ -467,7 +465,7 @@ TEST_CASE("Sandbox: puddle spreads")
 				deepest = std::max(deepest, f->second.share);
 			}
 	const double now = m.held("water", 8, 0, 0);
-	infostream << "world: a quarter cubic metre of water covers " << wet << " blocks, the deepest "
+	note() << "world: a quarter cubic metre of water covers " << wet << " blocks, the deepest "
 			<< deepest * 64 << "/64; " << now / poured * 100 << "% of it still there; "
 			<< m.matter->awakeCount() << " awake" << std::endl;
 	CHECK((wet >= 3 && wet <= 4.5 / 0.0625));   // spread, but no thinner than a sixteenth
@@ -497,7 +495,7 @@ TEST_CASE("Sandbox: ditch levels")
 		lo = std::min(lo, h);
 		hi = std::max(hi, h);
 	}
-	infostream << "world: a ditch of 10 filled with 2 m³: from " << lo << " to " << hi << " deep" << std::endl;
+	note() << "world: a ditch of 10 filled with 2 m³: from " << lo << " to " << hi << " deep" << std::endl;
 	CHECK((lo > 0.15 && hi - lo < 0.05)); // level along its length
 }
 
@@ -522,7 +520,7 @@ TEST_CASE("Sandbox: river keeps full")
 		auto mix = m.matter->mixture({ x, 0, 0 });
 		return mix ? mix->in(water, matter::State::Liquid) / WATER_PER_M3 : 0.0;
 	};
-	infostream << "world: a ditch of 9 from a river: the river " << m.at(0, 0, 0) << ", the ditch from " << deep(1)
+	note() << "world: a ditch of 9 from a river: the river " << m.at(0, 0, 0) << ", the ditch from " << deep(1)
 			<< " to " << deep(9) << " deep" << std::endl;
 	CHECK(m.at(0, 0, 0) == "sea"); // the river's still a full block
 	CHECK(deep(9) > 0.5);           // and the ditch filled from it
@@ -551,7 +549,7 @@ TEST_CASE("Sandbox: river held at its surface")
 		auto mix = m.matter->mixture({ x, 0, 0 });
 		return mix ? mix->in(water, matter::State::Liquid) / WATER_PER_M3 : 0.0;
 	};
-	infostream << "world: a river 6/16 full beside a ditch: the river " << m.at(0, 0, 0) << " " << deep(0) << ", the ditch " << m.at(1, 0, 0) << " " << deep(1) << " to "
+	note() << "world: a river 6/16 full beside a ditch: the river " << m.at(0, 0, 0) << " " << deep(0) << ", the ditch " << m.at(1, 0, 0) << " " << deep(1) << " to "
 			<< deep(3) << std::endl;
 	CHECK(std::fabs(deep(0) - 6 / 16.0) < 0.02); // at its surface
 	for (int x = 1; x <= 3; x++)
@@ -579,7 +577,7 @@ TEST_CASE("Sandbox: powder heaps")
 			h += m.matter->mixture({ x, y, z })->in(salt, matter::State::Solid) / per_m3;
 		return h;
 	};
-	infostream << "world: 3 m³ of salt heaped: middle " << height(0, 0) << ", beside " << height(1, 0)
+	note() << "world: 3 m³ of salt heaped: middle " << height(0, 0) << ", beside " << height(1, 0)
 			<< ", two away " << height(2, 0) << ", three away " << height(3, 0) << std::endl;
 	CHECK(height(0, 0) > height(2, 0) + 0.3); // a heap, not a flat spread
 	CHECK(height(1, 0) > 0);                  // and it slid
@@ -603,7 +601,7 @@ TEST_CASE("Sandbox: vapour leaves")
 	for (int k = 0; k < 600; k++)
 		m.matter->step(1);
 	const double cooled = m.held("ethanol", 1, 0, 0);
-	infostream << "world: ethanol boiled for 2 min: " << hot / before * 100 << "% left; cooled 10 min: "
+	note() << "world: ethanol boiled for 2 min: " << hot / before * 100 << "% left; cooled 10 min: "
 			<< cooled / before * 100 << "%; the block is " << m.at(0, 0, 0) << std::endl;
 	CHECK(hot < before * 0.5);
 	// what boiled off is carried off, not condensed back (a little that cooled in the
@@ -625,7 +623,7 @@ TEST_CASE("Sandbox: spirit burns")
 		for (const auto &[at, reaction] : m.matter->happened())
 			burnt = burnt || table().reactions()[reaction].id.find("ethanol") != std::string::npos;
 	}
-	infostream << "world: ethanol under a flame " << (burnt ? "caught" : "didn't catch") << "; the spirit's at "
+	note() << "world: ethanol under a flame " << (burnt ? "caught" : "didn't catch") << "; the spirit's at "
 			<< m.matter->temperature({ 0, 0, 0 }) << " K" << std::endl;
 	CHECK(burnt);
 }
@@ -650,7 +648,7 @@ TEST_CASE("Sandbox: pool sleeps")
 	for (; k < 600 && m.matter->awakeCount() > 0; k++)
 		m.matter->step(1);
 	const double now = m.held("water", 3, 0, 0);
-	infostream << "world: a pool slept after " << k << " s, " << m.matter->heldCount() << " blocks holding their own; "
+	note() << "world: a pool slept after " << k << " s, " << m.matter->heldCount() << " blocks holding their own; "
 			<< now / poured * 100 << "% of the water" << std::endl;
 	CHECK(m.matter->awakeCount() == 0);
 	CHECK(std::fabs(now / poured - 1) < 0.01);
@@ -696,7 +694,7 @@ TEST_CASE("Sandbox: budget picks busiest")
 	for (int i = 0; i < 5; i++)
 		few.matter->step(1);
 	const double alone = (threadCpuMs() - start) / 5;
-	infostream << "world: " << m.matter->awakeCount() << " awake, a budget of 4096: " << ms << " ms a step; "
+	note() << "world: " << m.matter->awakeCount() << " awake, a budget of 4096: " << ms << " ms a step; "
 			<< few.matter->awakeCount() << " awake alone: " << alone << " ms" << std::endl;
 	CHECK(m.matter->awakeCount() > 20000);
 	// (about 2.4 times, choosing the busiest among 27 000 included, idle or busy;
@@ -721,7 +719,7 @@ TEST_CASE("Sandbox: pit fills")
 	for (int k = 0; k < 60; k++)
 		m.matter->step(1);
 	const auto in = m.fills.find({ 1, -1, 0 });
-	infostream << "world: a pit a quarter deep beside a pour holds "
+	note() << "world: a pit a quarter deep beside a pour holds "
 			<< (in == m.fills.end() ? 0 : in->second.share) * 100 << "% of its room; the block is " << m.at(1, -1, 0) << std::endl;
 	CHECK(m.at(1, -1, 0) == "granite");
 	CHECK((in != m.fills.end() && in->second.share > 0.78)); // all of it (0.2 of its 0.25 m³): the lowest place around
@@ -747,7 +745,7 @@ TEST_CASE("Sandbox: pit overflows")
 	for (const auto &[at, f] : m.fills)
 		if (at != std::make_tuple(0, -1, 0))
 			beyond += f.share;
-	infostream << "world: a pit filled twice full holds " << (in == m.fills.end() ? 0 : in->second.share) * 100
+	note() << "world: a pit filled twice full holds " << (in == m.fills.end() ? 0 : in->second.share) * 100
 			<< "%; " << beyond << " blocks' worth of fills beyond it" << std::endl;
 	CHECK((in != m.fills.end() && in->second.share > 0.95));
 	CHECK(beyond > 0.1); // the rest ran out over the floor
@@ -757,7 +755,7 @@ TEST_CASE("Sandbox: pit overflows")
 // Soil holds water in its pores (sprint 111): none where the ground's dry,
 // what its texture keeps where it's wet, all it can beside standing water.
 // It's still soil, not water; heat drives the water off.
-TEST_CASE("Sandbox: soil holds water")
+TEST_CASE("Sandbox: soil holds water" * doctest::test_suite("slow"))
 {
 	Plot m;
 	m.floor(8); // wide enough that what its steam rains back lands (sprint 118: off a narrow one it falls for ever)
@@ -789,7 +787,7 @@ TEST_CASE("Sandbox: soil holds water")
 		m.matter->step(1);
 	}
 	const double dried = in(0);
-	infostream << "sandbox: a wet loam heated: " << wet * 0.018015 << " → " << dried * 0.018015 << " kg of water, at "
+	note() << "sandbox: a wet loam heated: " << wet * 0.018015 << " → " << dried * 0.018015 << " kg of water, at "
 			<< m.matter->temperature({ 0, 0, 0 }) << " K" << std::endl;
 	CHECK(dried < wet * 0.5);
 	CHECK(m.at(0, 0, 0) == "loam");
@@ -838,7 +836,7 @@ TEST_CASE("Sandbox: thick pour")
 		return out;
 	};
 	const double water = reach("water", 293.15), thick = reach("glass", 1400);
-	infostream << "world: ten seconds after a cubic metre is let go, " << water * 100 << "% of water has run three blocks or more, "
+	note() << "world: ten seconds after a cubic metre is let go, " << water * 100 << "% of water has run three blocks or more, "
 			<< thick * 100 << "% of molten glass" << std::endl;
 	CHECK_MESSAGE(thick < water / 2, "glass: " << thick * 100 << "%" << " ran three blocks, water: " << water * 100 << "%");
 }
@@ -855,7 +853,7 @@ TEST_CASE("Sandbox: plume rises")
 		m.matter->step(1);
 	}
 	auto hot = [&](int x, int y, int z) { return m.matter->temperature({ x, y, z }); };
-	infostream << "world: a plume: " << hot(0, 0, 0) << " K at its foot, " << hot(0, 2, 0) << " K two blocks up, "
+	note() << "world: a plume: " << hot(0, 0, 0) << " K at its foot, " << hot(0, 2, 0) << " K two blocks up, "
 			<< hot(2, 0, 0) << " K two beside; " << m.matter->awakeCount() << " awake" << std::endl;
 	CHECK_MESSAGE(hot(0, 2, 0) > hot(2, 0, 0) + 10, "two up: " << hot(0, 2, 0) << " K, two beside: " << hot(2, 0, 0) << " K");
 	CHECK_MESSAGE(m.matter->awakeCount() < 200, m.matter->awakeCount() << " blocks awake for one plume");
@@ -889,7 +887,7 @@ TEST_CASE("Sandbox: pressure evens")
 		m.matter->step(1);
 	sandbox::Physics physics({ table(), 101325, 1 });
 	const double near = physics.excess(*m.matter->mixture({ 0, 0, 0 })), far = physics.excess(*m.matter->mixture({ 4, 0, 0 }));
-	infostream << "world: a sealed box, pressure over at its ends " << near << " and " << far << "; nitrogen "
+	note() << "world: a sealed box, pressure over at its ends " << near << " and " << far << "; nitrogen "
 			<< before << " → " << gas() << " mol" << std::endl;
 	CHECK_MESSAGE(far > 0.01, "the far end is " << far << " over");
 	CHECK_MESSAGE(std::fabs(near - far) < 0.02, "its ends " << near << " and " << far << " over");
@@ -938,12 +936,12 @@ TEST_CASE("Sandbox: flame front")
 	std::string line;
 	for (double w : when)
 		line += std::to_string((int)std::round(w * 10) / 10.0).substr(0, 4) + " ";
-	infostream << "world: methane in a tube, the flame reached each block at (s): " << line << std::endl;
+	note() << "world: methane in a tube, the flame reached each block at (s): " << line << std::endl;
 	CHECK(when[n - 1] > 0); // the far end burned
 	CHECK_MESSAGE((when[1] > 0 && when[n - 1] - when[1] > 1), "it burned all at once: " << when[1] << " s, " << when[n - 1] << " s");
 	// metres a second, from the second block to the last (past the spark)
 	const double speed = (n - 2) / (when[n - 1] - when[1]);
-	infostream << "world: the front ran at " << speed << " m/s" << std::endl;
+	note() << "world: the front ran at " << speed << " m/s" << std::endl;
 	CHECK_MESSAGE((speed > 0.1 && speed < 5), "the front ran at " << speed << " m/s");
 	for (int x = 1; x < n; x++)
 		CHECK_MESSAGE(when[x] >= when[x - 1], "the flame reached block " << x << " before block " << x - 1);
@@ -954,7 +952,7 @@ TEST_CASE("Sandbox: flame front")
 TEST_CASE("Sandbox: too lean to burn")
 {
 	const std::vector<double> when = burnAlong(10, 1.2, 120);
-	infostream << "world: too lean, the far end " << (when[9] < 0 ? "never burned" : "burned") << std::endl;
+	note() << "world: too lean, the far end " << (when[9] < 0 ? "never burned" : "burned") << std::endl;
 	CHECK_MESSAGE(when[9] < 0, "a lean mixture's far end burned at " << when[9] << " s");
 }
 

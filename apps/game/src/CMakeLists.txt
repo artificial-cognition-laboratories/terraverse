@@ -659,17 +659,12 @@ set(common_SRCS
 	${flora_SRCS}
 	${far_SRCS}
 	${ground_SRCS}
-	${fill_SRCS}
-	${sprig_SRCS}
-	${sward_SRCS}
-	${plot_SRCS}
 	${pile_SRCS}
 	${sidecar_SRCS}
 	${sculpt_SRCS}
 	${piece_SRCS}
 	${workshop_SRCS}
 	${physics_SRCS}
-	${sandbox_SRCS}
 	${online_SRCS}
 	${release_SRCS}
 	${home_SRCS}
@@ -798,7 +793,7 @@ add_library(engine OBJECT ${engine_SRCS})
 add_dependencies(engine GenerateVersion)
 target_compile_definitions(engine PRIVATE "MT_BUILDTARGET=1")
 target_link_libraries(engine PUBLIC
-	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter fluid weather air milkyway planet rivers orbit shape
+	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter fluid weather air milkyway planet rivers orbit shape fill sprig sward plot sandbox
 	${ZSTD_LIBRARY} ${SQLITE3_LIBRARY} ${GMP_LIBRARY} ${JSON_LIBRARY} ${PLATFORM_LIBS})
 if(USE_OPENSSL)
 	target_link_libraries(engine PUBLIC OpenSSL::Crypto)

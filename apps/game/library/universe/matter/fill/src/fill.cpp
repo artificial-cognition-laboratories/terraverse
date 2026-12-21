@@ -3,10 +3,10 @@
 
 #include <algorithm>
 #include "library/universe/matter/fill/fill.h"
-#include "src/engine/platform/base/constants.h"
-#include "src/engine/platform/base/exceptions.h"
+#include "library/platform/base/constants.h"
+#include "library/platform/base/exceptions.h"
 #include "library/universe/form/shape/shape.h"
-#include "src/engine/platform/util/data/serialize.h"
+#include "library/platform/base/stream.h"
 #include <map>
 #include <mutex>
 #include <vector>

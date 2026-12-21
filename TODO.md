@@ -83,7 +83,3 @@
 - really robust text search.
 
 ## Health
-
-- move to single testing framework.
-- establish discover/game handoff boundary.
-- establish proper testing patterns. 

@@ -6,7 +6,7 @@
 
 #include "library/platform/base/constants.h"
 #include "library/platform/base/exceptions.h"
-#include "library/platform/base/stream_u16.h"
+#include "library/platform/base/stream.h"
 
 #include <bitset>
 #include <cmath>

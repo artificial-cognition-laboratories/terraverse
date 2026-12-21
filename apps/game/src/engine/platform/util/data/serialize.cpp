@@ -19,45 +19,6 @@ FloatType g_serialize_f32_type = FLOATTYPE_UNKNOWN;
 //// String
 ////
 
-std::string serializeString16(std::string_view plain)
-{
-	std::string s;
-	char buf[2];
-
-	static_assert(STRING_MAX_LEN <= U16_MAX);
-	if (plain.size() > STRING_MAX_LEN)
-		throw SerializationError("String too long for serializeString16");
-	s.reserve(2 + plain.size());
-
-	writeU16((u8 *)&buf[0], plain.size());
-	s.append(buf, 2);
-
-	s.append(plain);
-	return s;
-}
-
-std::string deSerializeString16(std::istream &is)
-{
-	std::string s;
-	char buf[2];
-
-	is.read(buf, 2);
-	if (is.gcount() != 2)
-		throw SerializationError("deSerializeString16: size not read");
-
-	u16 s_size = readU16((u8 *)buf);
-	if (s_size == 0)
-		return s;
-
-	s.resize(s_size);
-	is.read(&s[0], s_size);
-	if (is.gcount() != s_size)
-		throw SerializationError("deSerializeString16: truncated");
-
-	return s;
-}
-
-
 ////
 //// Long String
 ////

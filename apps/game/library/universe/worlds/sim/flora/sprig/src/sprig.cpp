@@ -3,9 +3,9 @@
 
 #include <algorithm>
 #include "library/universe/worlds/sim/flora/sprig/sprig.h"
-#include "src/engine/platform/base/constants.h"
-#include "src/engine/platform/base/exceptions.h"
-#include "src/engine/platform/util/data/serialize.h"
+#include "library/platform/base/constants.h"
+#include "library/platform/base/exceptions.h"
+#include "library/platform/base/stream.h"
 
 namespace sprig {
 
