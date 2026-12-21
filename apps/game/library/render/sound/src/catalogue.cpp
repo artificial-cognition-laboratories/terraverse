@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/render/sound/src/catalogue.h"
+#include "library/render/sound/src/fields.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -19,11 +20,11 @@ namespace {
 
 // Reading the store: each field checked once, here, and named by where it was when it's wrong.
 namespace read {
-void only(const Json::Value &v, std::initializer_list<const char *> keys, const std::string &at);
-const Json::Value &field(const Json::Value &v, const char *key, const std::string &at);
-std::string text(const Json::Value &v, const char *key, const std::string &at);
-float number(const Json::Value &v, const char *key, const std::string &at);
-std::optional<float> fact(const Json::Value &v, const char *key, const std::string &at);
+using sound::fields::only;
+using sound::fields::field;
+using sound::fields::text;
+using sound::fields::number;
+using sound::fields::fact;
 Matter matter(const Json::Value &v, const std::string &at);
 Grain grain(const Json::Value &v, const std::string &at);
 Set set(const Json::Value &v, const std::string &at);
@@ -132,52 +133,6 @@ float distance(const Matter &set, const Matter &place)
 	return d;
 }
 
-void read::only(const Json::Value &v, std::initializer_list<const char *> keys, const std::string &at)
-{
-	if (!v.isObject())
-		throw SoundError(at + ": isn't an object");
-	for (const std::string &k : v.getMemberNames()) {
-		bool known = false;
-		for (const char *key : keys)
-			known = known || k == key;
-		if (!known)
-			throw SoundError(at + ": " + k + " isn't a field it has");
-	}
-}
-
-const Json::Value &read::field(const Json::Value &v, const char *key, const std::string &at)
-{
-	if (!v.isMember(key))
-		throw SoundError(at + ": no " + key);
-	return v[key];
-}
-
-std::string read::text(const Json::Value &v, const char *key, const std::string &at)
-{
-	const Json::Value &f = field(v, key, at);
-	if (!f.isString() || f.asString().empty())
-		throw SoundError(at + ": " + key + " isn't a name");
-	return f.asString();
-}
-
-float read::number(const Json::Value &v, const char *key, const std::string &at)
-{
-	const Json::Value &f = field(v, key, at);
-	if (!f.isNumeric())
-		throw SoundError(at + ": " + key + " isn't a number");
-	return f.asFloat();
-}
-
-std::optional<float> read::fact(const Json::Value &v, const char *key, const std::string &at)
-{
-	if (!v.isMember(key))
-		return std::nullopt;
-	const float f = number(v, key, at);
-	if (!(f > 0))
-		throw SoundError(at + ": " + key + " must be above 0");
-	return f;
-}
-
 Matter read::matter(const Json::Value &v, const std::string &at)
 {
 	only(v, {"hold", "grain", "density", "hardness"}, at);
@@ -202,11 +157,15 @@ Grain read::grain(const Json::Value &v, const std::string &at)
 
 Set read::set(const Json::Value &v, const std::string &at)
 {
-	only(v, {"event", "name", "matter", "force", "grains", "note"}, at);
+	only(v, {"event", "name", "matter", "force", "grains", "note", "gain", "pitch"}, at);
 	Set s{text(v, "event", at), text(v, "name", at), matter(field(v, "matter", at), at + ": matter"),
 			v.isMember("force") ? number(v, "force", at) : 1.0f, {}};
 	if (!(s.force > 0))
 		throw SoundError(at + ": force must be above 0");
+	if (v.isMember("gain"))
+		s.gain = fields::within(v, "gain", -40, 20, at);
+	if (v.isMember("pitch"))
+		s.pitch = fields::within(v, "pitch", 0.25f, 4, at);
 	const Json::Value &grains = field(v, "grains", at);
 	if (!grains.isArray() || grains.empty())
 		throw SoundError(at + ": " + s.event + "/" + s.name + " has no grains");

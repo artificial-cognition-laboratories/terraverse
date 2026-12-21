@@ -52,6 +52,5 @@ foreach(stem ${world_test_STEMS})
 	set_tests_properties(game.world.${stem} PROPERTIES LABELS "game")
 endforeach()
 set(world_test_SRCS ${world_test_SRCS} PARENT_SCOPE)
-add_test(NAME game.world.engine COMMAND "${REPO_DIR}/.output/bin/terraverse-world" --source-file-exclude=*tests/game/*,*tests/unit/*) # (those are ctests of their own)
-set_tests_properties(game.world.engine PROPERTIES LABELS "game")
+# (the engine's own tests are tests/unit/engine's ctests, unit.<stem>)
 

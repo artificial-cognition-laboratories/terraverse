@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/vendors/doctest/doctest.h"
-#include "tests/engine/random.h"
+#include "tests/unit/random.h"
 #include "irrMath.h"
 #include "matrix4.h"
 #include "library/platform/base/irr_v3d.h"

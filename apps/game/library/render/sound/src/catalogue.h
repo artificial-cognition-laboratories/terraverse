@@ -45,6 +45,8 @@ struct Set
 	Matter matter;
 	float force;       // how hard its grains were struck: 1 an ordinary walk, 0.3 a careful step, 3 a run
 	std::vector<Grain> grains;
+	float gain = 0;    // dB, as tuned by ear in the sound lab: how much louder or softer than the pipeline levelled it
+	float pitch = 1;   // playback rate, as tuned by ear: 1 as recorded
 };
 
 // The store isn't there, or isn't what it should be: which file, and what's wrong with it.

@@ -529,7 +529,6 @@ add_subdirectory(${GAME_DIR}/src/engine/platform/util ${CMAKE_CURRENT_BINARY_DIR
 add_subdirectory(${GAME_DIR}/src/server ${CMAKE_CURRENT_BINARY_DIR}/server)
 
 if(BUILD_UNITTESTS)
-	add_subdirectory(${GAME_DIR}/tests/engine ${CMAKE_CURRENT_BINARY_DIR}/test)
 	add_subdirectory(${GAME_DIR}/tests/unit ${CMAKE_CURRENT_BINARY_DIR}/unittest)
 	add_subdirectory(${GAME_DIR}/tests/game ${CMAKE_CURRENT_BINARY_DIR}/game_tests)
 endif()
@@ -665,7 +664,6 @@ set(common_SRCS
 	${home_SRCS}
 	${server_network_SRCS}
 	${test_SRCS}
-	${unittest_SRCS}
 	${unit_game_SRCS}
 	${game_test_SRCS}
 )
@@ -717,7 +715,6 @@ list(APPEND client_SRCS
 	${far_client_SRCS}
 	${planetarium_client_SRCS}
 	${test_client_SRCS}
-	${unittest_client_SRCS}
 )
 
 # Server sources
@@ -815,8 +812,7 @@ endif()
 if(BUILD_UNITTESTS)
 	add_executable(terraverse-world
 		${world_test_SRCS} # (tests/game/CMakeLists.txt)
-		${unit_world_SRCS} # (tests/unit/CMakeLists.txt: those moved to doctest)
-		${engine_doctest_SRCS})
+		${unit_world_SRCS}) # (tests/unit/CMakeLists.txt: the engine's own unit tests)
 	target_compile_definitions(terraverse-world PRIVATE "MT_BUILDTARGET=1")
 	target_link_libraries(terraverse-world engine)
 endif()

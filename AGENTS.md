@@ -583,7 +583,7 @@ nouns (`interface/src/kit` for patterns). The file limit is ~300 lines.
 - The engine is LGPL, so engine changes stay public. The game's own code and art are our choice.
 - **Never build on Mineclonia or VoxeLibre** (GPL). GPL code is never copied.
 - Vendored code keeps its licence beside it.
-- Assets need a redistributable licence and an entry in `assets/CREDITS.md` before they're committed.
+- Assets need a licence that lets the game use them and an entry in `assets/CREDITS.md` before they're committed.
   Default art is Good Vibes (Acaitart, CC BY 4.0). Nothing resembling Minecraft characters or branding.
 # Standards
 
