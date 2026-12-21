@@ -1,19 +1,20 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "tests/library/check.h"
 
 #include "library/universe/worlds/sim/fluid/fluid.h"
-#include "src/engine/platform/system/porting.h"
-#include "src/engine/platform/system/filesys.h"
 #include "library/universe/worlds/sim/weather/weather.h"
 #include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <string>
 
 using namespace fluid;
 
 static const matter::Matter &table()
 {
-	static matter::Matter m = matter::Matter::load(porting::path_share + DIR_DELIM "matter");
+	static matter::Matter m = matter::Matter::load(MATTER_DATA);
 	return m;
 }
 
@@ -121,7 +122,7 @@ TEST_CASE("Fluid: Earth's climate emerges")
 	Layer layer(world([](int, int) { return -1000.0; }));
 	Layer::Fields f = climate(layer);
 	double equator = band(f.rain, 0, 8), subtropics = band(f.rain, 20, 32), mid = band(f.rain, 40, 60);
-	infostream << "fluid: rain mm/h equator " << equator << " subtropics " << subtropics << " mid " << mid << " all " << band(f.rain, 0, 90)
+	note() << "fluid: rain mm/h equator " << equator << " subtropics " << subtropics << " mid " << mid << " all " << band(f.rain, 0, 90)
 			<< "; wind 10-20° " << band(f.u, 10, 20) << " 40-55° " << band(f.u, 40, 55) << std::endl;
 	CHECK(equator > 2 * subtropics); // wet tropics, dry belts at ~30°
 	CHECK(mid > subtropics);         // the storm track rains again
@@ -145,7 +146,7 @@ TEST_CASE("Fluid: a mountain makes a rain shadow")
 		windward += f.rain[r * N + 29] + f.rain[r * N + 30];
 		leeward += f.rain[r * N + 34] + f.rain[r * N + 35];
 	}
-	infostream << "fluid: windward " << windward << " leeward " << leeward << std::endl;
+	note() << "fluid: windward " << windward << " leeward " << leeward << std::endl;
 	CHECK(windward > 1.5 * leeward);
 }
 
@@ -190,8 +191,8 @@ TEST_CASE("Fluid: saved and loaded, the same run")
 TEST_CASE("Fluid: a terra world's weather")
 {
 	terragen::World world(terragen::WorldCode::decode("TF28.dGVycmE"));
-	std::string path = fs::TempPath() + DIR_DELIM "tf_weather_test.bin";
-	fs::DeleteSingleFileOrEmptyDirectory(path);
+	std::string path = (std::filesystem::temp_directory_path() / "tf_weather_test.bin").string();
+	std::remove(path.c_str());
 	double day = 86400, now = weather::clock(3, 0.5);
 	auto w = weather::Weather::open({ world, table(), path }, now);
 	CHECK((w->now() <= now && w->now() > now - 3 * 3600));
@@ -212,7 +213,7 @@ TEST_CASE("Fluid: a terra world's weather")
 	// another world's file is refused
 	terragen::World other(terragen::WorldCode::decode("TF28.YWJj"));
 	CHECK_THROWS_AS(weather::Weather::open({ other, table(), path }, now), FluidError);
-	fs::DeleteSingleFileOrEmptyDirectory(path);
+	std::remove(path.c_str());
 
 	// the create screen's year: a map per snapshot, and the seasons in it
 	auto year = weather::Weather::year(world, table(), 4);
