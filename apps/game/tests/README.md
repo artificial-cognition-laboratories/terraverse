@@ -3,7 +3,7 @@
 | Folder | What | Run by |
 |---|---|---|
 | `unit/` | the engine's unit tests: doctest, a ctest a file (`unit.<stem>`), in `terraverse-world` or the game binary | `run/unit.sh` |
-| `engine/` | Catch2 `TEST_CASE`s, run together as the suite `Catch` | `run/engine.sh` |
+| `engine/` | doctest cases from upstream (matrices, the k-d tree, node definitions …), in `terraverse-world` | `./.output/bin/terraverse-world` |
 | `library/` | the kit every pure library's tests share (doctest, `library_test()`) | `run/library.sh` |
 | `../library/<area>/<lib>/tests/` | a pure library's own tests, its own small binary | `run/library.sh` |
 | `game/` | doctest against a TestWorld (the engine alone, `terraverse-world`) or a TestGame (a real server, `terraverse --run-game-tests`) | `bun run test:game`, `run/game.sh` |
