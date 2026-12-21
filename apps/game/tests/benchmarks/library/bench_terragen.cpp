@@ -81,7 +81,7 @@ BENCH("terragen: columns of the default world")
 	CHECK(solid == far.size());
 }
 
-BENCH("terragen: the default planet made, nothing kept")
+BENCH("terragen: the default world made, nothing kept")
 {
 	keepGridsIn(".output/perf/grids-none", "none", "none");
 	std::filesystem::remove_all(".output/perf/grids-none");
