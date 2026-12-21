@@ -3,6 +3,23 @@
 How fast each system runs on a fixed input, held to a budget that only tightens. Perf work ends with
 `bun perf --update`, so what it won is kept: a later change that costs it back fails `bun perf`.
 
+## The target
+
+**90 fps at 2560×1440 with good settings, on the reference machine** (a mid-range PC: i7-9700K, 8 cores;
+RTX 2080 Ti; set 2026-12-21, when it ran ~60 fps at 1080p). That is **11.1 ms a frame**, on the main thread
+and the GPU each, at p99 and not just on average. Every system's budget is a share of it:
+
+| Where | Budget a frame | Notes |
+|---|---|---|
+| Main thread, all of it | 11.1 ms | p99; the frame cap and vsync aside |
+| Far view, main thread (update + render) | 2 ms | was ~19 ms in world (2026-12-17's report) |
+| Near world draw | 3 ms | |
+| Everything else on the main thread | 6 ms | client step, UI, physics, the page |
+| GPU | 11.1 ms | at 1440p |
+
+Work off the main thread (tile building, meshing, generation) has no frame budget, but it shares 8 cores:
+what it costs shows up as late land and as a preempted main thread, so it's held to its own benchmarks.
+
 ```bash
 bun perf                      # build, run every benchmark, compare with budgets.json (exit 1 when one's over)
 bun perf flora ground         # those whose BENCH name holds one of the words
