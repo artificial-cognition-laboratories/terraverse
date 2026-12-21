@@ -1,12 +1,8 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-#include "tests/unit/unit.h"
+#include "tests/library/check.h"
 
-#include "src/engine/platform/system/porting.h"
-#include "src/engine/platform/system/log.h"
-
-#include "src/engine/platform/system/porting.h"
 #include "library/universe/worlds/gen/terra/rivers/rivers.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "library/universe/worlds/sim/weather/weather.h"
@@ -58,7 +54,7 @@ TEST_CASE("Rivers: a storm travels down, lower and spread out")
 		if (n.discharge(3) > mouth_peak)
 			mouth_peak = n.discharge(3), mouth_at = t;
 	}
-	infostream << "rivers: a storm's peak at the head " << head_peak << " m³/s at " << head_at / HOUR << " h, at the mouth "
+	note() << "rivers: a storm's peak at the head " << head_peak << " m³/s at " << head_at / HOUR << " h, at the mouth "
 			<< mouth_peak << " m³/s at " << mouth_at / HOUR << " h" << std::endl;
 	CHECK(mouth_at > head_at + DAY);
 	CHECK(mouth_peak < head_peak);
@@ -90,9 +86,9 @@ TEST_CASE("Rivers: a saved network carries on as one never saved")
 // A real world's rivers, run on its weather's own steps from its settling
 // year: water's conserved, the grid's rivers carry far more than a dry
 // cell, and their flow changes with the weather.
-TEST_CASE("Rivers: weather fills a real world's rivers")
+TEST_CASE("Rivers: weather fills a real world's rivers" * doctest::test_suite("slow"))
 {
-	static const matter::Matter table = matter::Matter::load(porting::path_share + DIR_DELIM "matter");
+	static const matter::Matter table = matter::Matter::load(MATTER_DATA);
 	terragen::World world(terragen::WorldCode::decode("TF28.dGVycmE"));
 	const terragen::Grid &grid = world.grid();
 	const terragen::Sphere &sphere = terragen::gridSphere();
@@ -125,7 +121,7 @@ TEST_CASE("Rivers: weather fills a real world's rivers")
 		(grid.river(i) ? river : other) += net->mean(i);
 		(grid.river(i) ? rivers_n : others_n)++;
 	}
-	infostream << "rivers: " << rivers_n << " river cells average " << river / std::max(1, rivers_n) << " m³/s, "
+	note() << "rivers: " << rivers_n << " river cells average " << river / std::max(1, rivers_n) << " m³/s, "
 			<< others_n << " others " << other / std::max(1, others_n) << " m³/s" << std::endl;
 	CHECK((rivers_n > 0 && river / rivers_n > 5 * other / std::max(1, others_n)));
 	// its lakes: how many the air takes everything that comes in from (closed basins)
@@ -135,7 +131,7 @@ TEST_CASE("Rivers: weather fills a real world's rivers")
 			lakes++;
 			closed += net->mean(i) < 1e-3;
 		}
-	infostream << "rivers: " << lakes << " lake cells, " << closed << " closed (nothing goes on from them)" << std::endl;
+	note() << "rivers: " << lakes << " lake cells, " << closed << " closed (nothing goes on from them)" << std::endl;
 	// a week on: rivers move with the weather, and every m³ is accounted for
 	const double held = net->stored(), sea = net->toSea(), rained = net->rained(), gone = net->evaporated();
 	std::vector<double> before(grid.size());
@@ -183,7 +179,7 @@ TEST_CASE("Rivers: flow makes a river's water rise and fall")
 	for (int k = 0; k < 300; k++)
 		n.step(DAY, std::vector<rivers::Shed>(4));
 	const rivers::Flow dry = rivers::flowAt(n, sphere, g, at);
-	infostream << "rivers: mean " << mean.speed << " nodes/s; flood x" << flood.ratio << " +" << flood.rise
+	note() << "rivers: mean " << mean.speed << " nodes/s; flood x" << flood.ratio << " +" << flood.rise
 			<< " blocks (" << flood.surge << " unbounded) at " << flood.speed << "; a dry month x" << dry_season.ratio << " " << dry_season.rise << "; a dry year x" << dry.ratio << " " << dry.rise << " at " << dry.speed << std::endl;
 	CHECK((dry.ratio < 0.5 && dry.rise < -0.5 && dry.rise >= -3 && dry.speed < mean.speed)); // (never under its bed)
 	g.kind = terragen::Water::Lake;
@@ -318,7 +314,7 @@ TEST_CASE("Rivers: open water evaporates by the weather")
 	fluid::Sample fog = cool;
 	fog.humidity = 1;
 	const double h = weather::openWaterEvaporation(hot) * 24, c = weather::openWaterEvaporation(cool) * 24;
-	infostream << "rivers: evaporation " << h << " mm/day hot and dry, " << c << " cool and damp" << std::endl;
+	note() << "rivers: evaporation " << h << " mm/day hot and dry, " << c << " cool and damp" << std::endl;
 	CHECK((h > 5 && h < 30 && c > 0 && c < 1.5 && h > 10 * c));
 	CHECK(weather::openWaterEvaporation(fog) == 0);
 }
