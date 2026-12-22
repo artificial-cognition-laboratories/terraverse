@@ -31,14 +31,14 @@ std::unique_ptr<Frames> Frames::boot(const Files &files)
 	std::string why;
 	if (!Json::parseFromStream(Json::CharReaderBuilder(), in, &list, &why) || !list.isArray() || list.empty())
 		throw std::runtime_error("perf_frames: " + files.legs + " isn't a list of legs: " + why);
-	Opts o{ .out = files.out, .legs = {}, .limit = files.limit };
+	Opts o{ .out = files.out, .legs = {}, .limit = files.limit, .near_only = files.near_only };
 	for (const Json::Value &j : list)
 		o.legs.push_back(legOf(j, files.legs));
 	return std::make_unique<Frames>(std::move(o));
 }
 
 Frames::Frames(Opts o) :
-	o(o), m_watch(Watch::Opts{ o.out + ".boot", o.limit })
+	o(o), m_watch(Watch::Opts{ .out = o.out + ".boot", .limit = o.limit, .near_only = o.near_only })
 {
 }
 

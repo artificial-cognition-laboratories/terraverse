@@ -3,7 +3,7 @@
 // cost what they cost a player; `soft` is Xvfb, drawn on the CPU (llvmpipe): ten frames a
 // second, and everything paced by the frame (the far view's installs, the meshes taken)
 // waits on that. GPU=soft picks Xvfb; gpu is the default where sway is installed.
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -29,6 +29,8 @@ export async function Display(opts: { kind: DisplayKind, screen: { w: number, h:
     }
 
     function stop(): void {
+        // (sway's log kept beside the runs': a display that died mid-run says why there)
+        if (sway && existsSync(join(dir, "sway.log"))) cpSync(join(dir, "sway.log"), join(import.meta.dir, "../../../../../.output/perf/sway.log"))
         sway?.process.kill()
         rmSync(dir, { recursive: true, force: true })
     }

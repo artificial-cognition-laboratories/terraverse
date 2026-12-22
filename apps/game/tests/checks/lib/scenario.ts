@@ -1,10 +1,10 @@
 // A fixed frame scenario, run as the game's `perf_frames` does it (client/app/boot/frames.h): a local game of a
 // world made from its code, on a headless display (display.ts), at the reference settings, its camera taken
-// through a list of legs. Run twice on one home: a warm-up that makes the land and far tiles, then the measured
-// pass, as warm as perf:boot's. What comes back is each leg's phase, every frame of it.
+// through a list of legs. Its home is kept (.output/perf/homes/<name>-<code>): the first run ever makes the land,
+// every later one opens it made, as bun dev --continue does, in seconds. What comes back is each leg's phase.
 //   bun perf:frames and bun perf:march are its two scenarios.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { createHash } from "node:crypto"
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { Display, type DisplayKind } from "./display"
 
@@ -31,28 +31,35 @@ export type ScenarioOpts = {
     cpus?: number                // pinned to the first n
     settle: number               // s the world's given to settle before the first leg
     warmUp?: boolean             // a first pass that only makes the land (default): off where each leg waits for its own
+    nearOnly?: boolean           // the start waits for the near world alone (the far view's queue never empties)
 }
 
 export async function Scenario(o: ScenarioOpts) {
     const out = join(o.root, ".output/perf")
     mkdirSync(out, { recursive: true })
-    const home = mkdtempSync(join(tmpdir(), `${o.name}-perf-`))
+    // (kept, keyed by what makes its land: FRESH=1 starts it again)
+    const key = createHash("sha256").update(`${o.code} ${o.atlas}`).digest("hex").slice(0, 12)
+    const home = join(out, "homes", `${o.name}-${key}`)
+    if (process.env.FRESH) rmSync(home, { recursive: true, force: true })
+    mkdirSync(home, { recursive: true })
     const engine = join(o.root, `.output/bin/.${o.name}-${process.pid}`)
     cpSync(join(o.root, ".output/bin/terraverse"), engine)
     const display = await Display({ kind: o.display, screen: o.screen })
     const legsSeconds = o.legs.reduce((s, l) => s + (l.warm ?? 0) + (l.hold ?? 10) + (l.census ?? 0) * 0.5, 0)
     try {
         const world = join(home, "world")
-        mkdirSync(world, { recursive: true })
-        writeFileSync(join(world, "world.mt"), "gameid = terraverse\nbackend = sqlite3\nplayer_backend = sqlite3\n")
-        writeFileSync(join(world, "map_meta.txt"), `mg_name = terra\nmgterra_code = ${o.code}\nseed = 1\nplanet_atlas = ${o.atlas}\n[end_of_params]\n`)
+        if (!existsSync(join(world, "map_meta.txt"))) {
+            mkdirSync(world, { recursive: true })
+            writeFileSync(join(world, "world.mt"), "gameid = terraverse\nbackend = sqlite3\nplayer_backend = sqlite3\n")
+            writeFileSync(join(world, "map_meta.txt"), `mg_name = terra\nmgterra_code = ${o.code}\nseed = 1\nplanet_atlas = ${o.atlas}\n[end_of_params]\n`)
+        }
         const report = join(home, "frames.json")
         const legs = join(home, "legs.json")
         writeFileSync(legs, JSON.stringify(o.legs))
         const conf = join(home, "frames.conf")
         // no vsync or cap: what a frame costs, not what it waits for
         writeFileSync(conf, `screen_w = ${o.screen.w}\nscreen_h = ${o.screen.h}\nfullscreen = false\nvsync = false\nfps_max = 1000\nfps_max_unfocused = 1000\n`
-            + REFERENCE + `perf_frames = ${report}\nperf_frames_legs = ${legs}\nperf_boot_limit = ${o.settle}\n`)
+            + REFERENCE + `perf_frames = ${report}\nperf_frames_legs = ${legs}\nperf_boot_limit = ${o.settle}\nperf_boot_near_only = ${o.nearOnly === true}\n`)
         const args = [engine, "--config", conf, "--go", "--info", "--world", world, "--gameid", "terraverse"]
         const pinned = o.cpus ? ["taskset", "-c", `0-${o.cpus - 1}`, ...args] : args
         const homeDir = join(home, "home")
@@ -80,7 +87,6 @@ export async function Scenario(o: ScenarioOpts) {
         return { phases: data.phases, wall: wall, out: out }
     } finally {
         display.stop()
-        rmSync(home, { recursive: true, force: true })
         rmSync(engine, { force: true })
     }
 }

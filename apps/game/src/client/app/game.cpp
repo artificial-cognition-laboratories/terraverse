@@ -857,7 +857,8 @@ bool Game::createClient(const GameStartData &start_data)
 		g_settings->setBool("free_move", true);
 		g_settings->setBool("noclip", true);
 		m_frames = boot::Frames::boot({ .out = g_settings->get("perf_frames"), .legs = g_settings->get("perf_frames_legs"),
-			.limit = g_settings->exists("perf_boot_limit") ? g_settings->getFloat("perf_boot_limit") : 300.f });
+			.limit = g_settings->exists("perf_boot_limit") ? g_settings->getFloat("perf_boot_limit") : 300.f,
+			.near_only = g_settings->exists("perf_boot_near_only") && g_settings->getBool("perf_boot_near_only") });
 	}
 	if (g_settings->exists("perf_boot")) // (bun perf:boot: the report's file; the game ends once it's written)
 		m_boot = std::make_unique<boot::Watch>(boot::Watch::Opts{ /* out */ g_settings->get("perf_boot"),

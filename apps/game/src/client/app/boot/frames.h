@@ -46,6 +46,7 @@ public:
 		std::string out;      // the JSON's file
 		std::vector<Leg> legs;
 		float limit = 300;    // s since the process started: the settling is given up on then
+		bool near_only = false; // the first leg waits for the near world alone, not the far view's last tile
 	};
 	explicit Frames(Opts o);
 	// From the legs' file (JSON: a list of legs, their fields as Leg's), checked here
@@ -54,6 +55,7 @@ public:
 		std::string out;  // the report's
 		std::string legs; // the legs'
 		float limit = 300;
+		bool near_only = false;
 	};
 	static std::unique_ptr<Frames> boot(const Files &files);
 

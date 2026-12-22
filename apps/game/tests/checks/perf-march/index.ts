@@ -24,12 +24,12 @@ const ATLAS = "atlas-v2 radius=50000.116921749839 segments=24 capLatitude=85 cor
 const STOOD: [number, number, number] = [-23879.83, 21.54, -30504.99]
 const YAW = 208.2, PITCH = 27.45
 const HEADROOM_MS = 0.25
-const COUNT_SLACK = 0.05 // run to run, the land's own difference: a real change to the march is tens of percent
+const COUNT_SLACK = 0.02 // run to run on the kept world, under 1% (2026-12-22): a real change to the march is tens of percent
 const budgetsFile = join(root, "apps/game/tests/benchmarks/march.json")
 
 // Each a case the march is slow in, all from one place (the land there made once, in the first's warm-up)
 const VIEWS: { name: string, why: string, leg: Omit<Leg, "name"> }[] = [
-    { name: "stood", why: "as it was measured: 27° down the hill", leg: { at: STOOD, yaw: YAW, pitch: PITCH, warm: 300 } },
+    { name: "stood", why: "as it was measured: 27° down the hill", leg: { at: STOOD, yaw: YAW, pitch: PITCH } },
     { name: "level", why: "at the horizon over the hills: rays that graze them, and misses", leg: { at: STOOD, yaw: YAW, pitch: 0 } },
     { name: "down", why: "the ground at the feet: the finest level, close", leg: { at: STOOD, yaw: YAW, pitch: 60 } },
     { name: "across", why: "turned along the slope", leg: { at: STOOD, yaw: YAW - 90, pitch: 10 } },
@@ -48,8 +48,10 @@ await build(root)
 const { commit, dirty } = await revision(root)
 const run = await Scenario({
     // (one pass: each view waits for its own near land, all the census sees; the far view needn't be done)
-    name: "march", root: root, code: CODE, atlas: ATLAS, screen: SCREEN, display: displayKind(env.GPU), settle: 120, warmUp: false,
-    legs: VIEWS.map(v => ({ name: v.name, relative: false, hold: 8, census: 3, warm: 150, near_only: true, ...v.leg })),
+    // (a kept world: its first run makes the land, later ones open it made; each view waits for the near land, a
+    // few seconds, then holds 3)
+    name: "march", root: root, code: CODE, atlas: ATLAS, screen: SCREEN, display: displayKind(env.GPU), settle: 60, warmUp: false,
+    nearOnly: true, legs: VIEWS.map(v => ({ name: v.name, relative: false, hold: 3, census: 3, warm: 20, near_only: true, ...v.leg })),
 })
 
 const results: Result[] = []
