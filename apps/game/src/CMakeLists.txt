@@ -342,7 +342,7 @@ if(WIN32)
 			NOMINMAX
 		)
 		# Terraverse: <windows.h>'s `near` and `far` macros, gone before anything sees them
-		add_compile_options("${GAME_DIR}/src/engine/platform/system/windows_names.h")
+		add_compile_options("/FI${GAME_DIR}/src/engine/platform/system/windows_names.h")
 		# Terraverse: clang-cl and compiler-rt's builtins are required in apps/game/CMakeLists.txt
 	endif()
 	list(APPEND PLATFORM_LIBS ws2_32.lib version.lib shlwapi.lib winmm.lib iphlpapi.lib)
