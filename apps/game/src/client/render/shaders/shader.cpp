@@ -738,8 +738,12 @@ void ShaderSource::generateShader(ShaderInfo &shaderinfo)
 				// Terraverse: a shader that writes its own depth may say which way it goes from its face's (sprint 164:
 				// ground_march), so the depth test still comes first. Enabled where the driver has it; a shader asks
 				// by #ifdef GL_ARB_conservative_depth
-				<< "#extension GL_ARB_conservative_depth : enable\n"
-				<< "#define CENTROID_ centroid\n";
+				<< "#extension GL_ARB_conservative_depth : enable\n";
+			// Terraverse: the ground march's census counts into a storage buffer (march::Census, bun perf:march only)
+			if (shaderinfo.input_constants.count("MARCH_CENSUS") > 0)
+				shaders_header << "#extension GL_ARB_shader_storage_buffer_object : require\n"
+					<< "#extension GL_ARB_shading_language_420pack : require\n";
+			shaders_header << "#define CENTROID_ centroid\n";
 		} else if (driver->getDriverType() == video::EDT_OGLES2) {
 			if (use_glsl3) {
 				shaders_header << "#version 300 es\n"

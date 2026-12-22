@@ -136,6 +136,7 @@ set(client_SRCS
 	${GAME_DIR}/src/client/render/map/march/drawn.cpp
 	${GAME_DIR}/src/client/render/map/march/pool.cpp
 	${GAME_DIR}/src/client/render/map/march/pass.cpp
+	${GAME_DIR}/src/client/render/map/march/census.cpp
 	${GAME_DIR}/src/client/render/map/near_draws.cpp
 	${GAME_DIR}/src/client/render/map/gpu_blocks.cpp
 	${GAME_DIR}/src/client/render/map/draw_list_build.cpp

@@ -16,6 +16,8 @@ export function PerfStore(opts: { capture: (from: number, to: number) => Promise
     const frames = shallowRef<PerfFrame[]>([])
     /** Each counter's unit as the engine named it ("#", "us", "%"), or "". */
     const units = shallowRef<Record<string, string>>({})
+    /** The frame cap the engine plays at, fps: null until it says */
+    const target = shallowRef<number | null>(null)
     /** Counters pinned from Stats: drawn together in Live. */
     const pinned = ref<string[]>([])
     const captures = shallowRef<Capture[]>([])
@@ -24,7 +26,8 @@ export function PerfStore(opts: { capture: (from: number, to: number) => Promise
     const problem = ref<string | null>(null)
     let next = 1
 
-    function append(incoming: readonly PerfFrame[], named: Record<string, string> = {}) {
+    function append(incoming: readonly PerfFrame[], named: Record<string, string> = {}, cap: number | null = null) {
+        if (cap !== null && cap !== target.value) target.value = cap
         if (Object.keys(named).some((name) => !(name in units.value))) units.value = { ...units.value, ...named }
         const joined = frames.value.concat(incoming)
         frames.value = joined.length > KEEP ? joined.slice(joined.length - KEEP) : joined
@@ -57,7 +60,7 @@ export function PerfStore(opts: { capture: (from: number, to: number) => Promise
         current.value = null
     }
 
-    return { frames, units, pinned, captures, current, capturing, problem, append, pin, capture, clear }
+    return { frames, units, target: target, pinned, captures, current, capturing, problem, append, pin, capture, clear }
 }
 
 export type PerfStoreHandle = ReturnType<typeof PerfStore>

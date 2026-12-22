@@ -853,13 +853,11 @@ bool Game::createClient(const GameStartData &start_data)
 					/* frames */ (size_t)g_settings->getU32("look_frames"),
 					/* every */ g_settings->exists("look_every") ? std::max(g_settings->getU32("look_every"), 1u) : 2u }) : std::nullopt });
 	}
-	if (g_settings->exists("perf_frames")) { // (bun perf:frames: the JSON's file; held and flown noclip)
+	if (g_settings->exists("perf_frames")) { // (bun perf:frames, perf:march: the JSON's file, its legs' file; noclip)
 		g_settings->setBool("free_move", true);
 		g_settings->setBool("noclip", true);
-		auto num = [](const char *key, float otherwise) { return g_settings->exists(key) ? g_settings->getFloat(key) : otherwise; };
-		m_frames = std::make_unique<boot::Frames>(boot::Frames::Opts{ /* out */ g_settings->get("perf_frames"),
-			/* still */ num("perf_frames_still", 20), /* move */ num("perf_frames_move", 25), /* speed */ num("perf_frames_speed", 30),
-			/* over */ num("perf_frames_over", 24), /* limit */ num("perf_boot_limit", 300) });
+		m_frames = boot::Frames::boot({ .out = g_settings->get("perf_frames"), .legs = g_settings->get("perf_frames_legs"),
+			.limit = g_settings->exists("perf_boot_limit") ? g_settings->getFloat("perf_boot_limit") : 300.f });
 	}
 	if (g_settings->exists("perf_boot")) // (bun perf:boot: the report's file; the game ends once it's written)
 		m_boot = std::make_unique<boot::Watch>(boot::Watch::Opts{ /* out */ g_settings->get("perf_boot"),

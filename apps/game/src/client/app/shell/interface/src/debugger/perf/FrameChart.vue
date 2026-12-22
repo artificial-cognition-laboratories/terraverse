@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PALETTE } from "../palette.ts"
 /**
- * The frame chart, as the engine's: one line, the target (60 fps) across the
+ * The frame chart, as the engine's: one line, the target (the player's cap, fps_max) across the
  * middle, read two ways. A frame that made its target is above it, green, by
  * the time it had to spare (what it slept), filled to the middle. One that
  * didn't is below it, red, by its fps. Both halves scale to the window: the
@@ -13,10 +13,8 @@ import type { PerfFrame } from "../../bridge/index.ts"
 import { forget, markStale } from "./drawLoop.ts"
 import type { Window } from "./view.ts"
 
-const props = defineProps<{ frames: readonly PerfFrame[]; window: Window; cursor: number | null; height: number }>()
+const props = defineProps<{ frames: readonly PerfFrame[]; window: Window; cursor: number | null; height: number; /** the frame cap, fps */ target: number }>()
 
-const TARGET_FPS = 60
-const TARGET_MS = 1000 / TARGET_FPS
 const MAIN = "Main"
 const WAIT = "Wait"
 const GOOD = PALETTE.good
@@ -100,20 +98,20 @@ function draw() {
     // most spare time in it, the bottom its least fps (the worst frames', so
     // a hitch never runs off the chart)
     let mostSpare = 0
-    let leastFps = TARGET_FPS
+    let leastFps = props.target
     for (const c of columns) {
-        mostSpare = Math.max(mostSpare, TARGET_MS - c.work)
+        mostSpare = Math.max(mostSpare, (1000 / props.target) - c.work)
         leastFps = Math.min(leastFps, 1000 / Math.max(c.mostWork, 1e-3))
     }
-    mostSpare = Math.max(mostSpare, TARGET_MS * 0.05) // (a window with none still has a top half)
-    leastFps = Math.min(leastFps, TARGET_FPS * 0.95)
+    mostSpare = Math.max(mostSpare, (1000 / props.target) * 0.05) // (a window with none still has a top half)
+    leastFps = Math.min(leastFps, props.target * 0.95)
     // One line, read two ways: a frame that made its target sits above the
     // middle by the time it had to spare (target − work, what it slept); one
     // that didn't sits below it by its fps, the target at the middle
     const yOf = (work: number) => {
-        if (work <= TARGET_MS) return mid - Math.min(1, (TARGET_MS - work) / mostSpare) * half
+        if (work <= (1000 / props.target)) return mid - Math.min(1, ((1000 / props.target) - work) / mostSpare) * half
         const fps = 1000 / work
-        return mid + Math.min(1, (TARGET_FPS - fps) / (TARGET_FPS - leastFps)) * half
+        return mid + Math.min(1, (props.target - fps) / (props.target - leastFps)) * half
     }
     // the spare time: solid green from the middle up to the line
     g.fillStyle = "rgb(111 174 134 / 0.45)"
@@ -163,7 +161,7 @@ function draw() {
     g.textBaseline = "top"
     g.fillText(`${us(mostSpare)} sleep`, width.value - 4, top + 1)
     g.textBaseline = "bottom"
-    g.fillText(`${TARGET_FPS} fps`, width.value - 4, across - 1)
+    g.fillText(`${props.target} fps`, width.value - 4, across - 1)
     g.fillText(`${leastFps.toFixed(leastFps < 10 ? 1 : 0)} fps`, width.value - 4, props.height - 2)
     g.textAlign = "left"
     if (props.cursor !== null && props.cursor >= startMs && props.cursor <= endMs) {
@@ -172,7 +170,7 @@ function draw() {
     }
 }
 const redraw = () => markStale(draw)
-watch(() => [props.frames, props.window.startMs, props.window.endMs, props.cursor, props.height], redraw)
+watch(() => [props.frames, props.window.startMs, props.window.endMs, props.cursor, props.height, props.target], redraw)
 
 let resize: ResizeObserver | null = null
 let seen: IntersectionObserver | null = null
@@ -203,7 +201,7 @@ onUnmounted(() => {
         <div class="read">
             <b>Frame</b>
             <template v-if="reading">
-                <span><i :style="{ background: reading.frame > TARGET_MS ? OVER : GOOD }" />work <em>{{ us(reading.work) }}</em></span>
+                <span><i :style="{ background: reading.frame > 1000 / target ? OVER : GOOD }" />work <em>{{ us(reading.work) }}</em></span>
                 <span><i :style="{ background: SPARE }" />spare <em>{{ us(reading.spare) }}</em></span>
                 <span>frame <em>{{ us(reading.frame) }}</em></span>
                 <span>fps <em>{{ (1000 / Math.max(reading.frame, 0.001)).toFixed(0) }}</em></span>

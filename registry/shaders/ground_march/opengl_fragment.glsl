@@ -33,6 +33,26 @@ uniform float stepShade;  // how much of a gentle step's side shade is kept wher
 uniform float voxelTint;  // each column's brightness, ± this: the voxels read on flat ground (0–0.1)
 uniform float marchDebug; // ground_march_debug: tinted by its level (0 red .. 4 blue)
 
+// The census (march::Census, `ground_march_census`): each ray's work counted, added once a pixel. Only in its variant
+#ifdef MARCH_CENSUS
+layout(std430, binding = 0) buffer MarchCensus { uint census[6]; }; // fragments, outside, hit, missed, steps, skips
+uint censusSteps = 0u, censusSkips = 0u;
+void counted(int outcome) // 1 outside the box, 2 hit, 3 missed
+{
+	atomicAdd(census[0], 1u);
+	atomicAdd(census[outcome], 1u);
+	atomicAdd(census[4], censusSteps);
+	atomicAdd(census[5], censusSkips);
+}
+#define CENSUS(outcome) counted(outcome)
+#define CENSUS_STEP censusSteps++
+#define CENSUS_SKIP censusSkips++
+#else
+#define CENSUS(outcome)
+#define CENSUS_STEP
+#define CENSUS_SKIP
+#endif
+
 VARYING_ highp vec3 vLocal;
 VARYING_ highp vec3 vEye;
 
@@ -72,6 +92,13 @@ float mostIn(ivec2 node)
 	return floor(texelFetch(texture1, NODE_MOST + node, 0).r * 65535.0 + 0.5) - 1.0;
 }
 
+// the highest top + 1 over a square of 2^l nodes a side (l 1-3: march::MOST_AT), at its cell; < 0: none held
+const ivec2 MOST_AT[3] = ivec2[3](ivec2(256, 212), ivec2(264, 212), ivec2(268, 212));
+float mostOver(int l, ivec2 cell)
+{
+	return floor(texelFetch(texture1, MOST_AT[l - 1] + cell, 0).r * 65535.0 + 0.5) - 1.0;
+}
+
 // a column's top and its sides' foot at level k (top < 0: none)
 vec2 columnAt(int k, ivec2 c)
 {
@@ -98,12 +125,7 @@ const float SLIDE_BAND = 0.3;
 vec2 morphed(int k, ivec2 c, float f)
 {
 	vec2 own = columnAt(k, c);
-	float foot = own.y;
-	for (int j = k + 1; j <= 4; j++) {
-		vec2 up = columnAt(j, c >> (j - k));
-		if (up.x >= 0.0)
-			foot = min(foot, up.y);
-	}
+	float foot = own.y; // (already the lowest of its own and every coarser level's over it: march::Field)
 	f = smoothstep(1.0 - SLIDE_BAND, 1.0, f);
 	if (k >= 4 || f <= 0.0)
 		return vec2(own.x, foot);
@@ -172,10 +194,13 @@ vec3 litNormal(int face, vec3 faceNormal, vec3 g, float rise, float footprint)
 
 // The column at p (sixteenths across the block) at its node's level: its top and foot; its level, how far it's slid
 // toward the next, its place and its size (sixteenths)
-vec2 columnHere(vec2 p, vec3 eye16, out int level, out float slide, out ivec2 c, out float cell)
+// (the node's level asked for once a node, not once a column: `cached` holds the node it's for and its level)
+vec2 columnHere(vec2 p, vec3 eye16, out int level, out float slide, out ivec2 c, out float cell, inout vec3 cached)
 {
 	ivec2 node = clamp(ivec2(floor(p / STEPS)), ivec2(0), ivec2(15));
-	float lv = levelOf(node, eye16);
+	if (ivec2(cached.xy) != node)
+		cached = vec3(vec2(node), levelOf(node, eye16));
+	float lv = cached.z;
 	level = min(int(floor(lv)), 4);
 	slide = lv - float(level);
 	cell = float(1 << level);
@@ -193,8 +218,10 @@ void main(void)
 	vec3 tmin = min(ta, tb), tmax = max(ta, tb);
 	float t0 = max(max(tmin.x, tmin.y), max(tmin.z, 0.0));
 	float t1 = min(min(tmax.x, tmax.y), tmax.z);
-	if (t0 >= t1)
+	if (t0 >= t1) {
+		CENSUS(1);
 		discard;
+	}
 	// came in through a side of the box: from beside its first column
 	int across = -1; // 0: along x, 1: along z
 	if (t0 > 0.0) {
@@ -214,26 +241,52 @@ void main(void)
 	ivec2 c = ivec2(0);
 	float cell = 16.0;
 	vec2 h = vec2(-1.0);
+	vec3 cached = vec3(-1.0); // the last node's level (columnHere)
 	for (int i = 0; i < MOST_STEPS; i++) {
+		CENSUS_STEP;
 		// the column the ray's in: nudged along it, so one met on its edge is the one it's going into
 		vec2 p = o.xz + d.xz * t + dir * 1e-3;
 		// a node it passes over (every column in it lower all the way across) is crossed in one step: on a slope
 		// the box's top is the crest's, and a ray came down it a sixteenth at a time, a hundred steps and more
 		ivec2 node = clamp(ivec2(floor(p / STEPS)), ivec2(0), ivec2(15));
+		// first over bigger squares of nodes, the biggest the ray stays over all the way across: a ray high over the
+		// ground crosses a quarter of the block in a step, not sixteen nodes' worth
+		bool over = false;
+		for (int l = 3; l >= 1 && !over; l--) {
+			ivec2 square = node >> l;
+			vec2 sq_edge = (vec2(square) + max(dir, vec2(0.0))) * STEPS * float(1 << l);
+			vec2 sq_out2 = vec2(d.x != 0.0 ? (sq_edge.x - o.x) * inv.x : 1e30, d.z != 0.0 ? (sq_edge.y - o.z) * inv.z : 1e30);
+			float sq_out = min(min(sq_out2.x, sq_out2.y), t1);
+			if (min(o.y + d.y * t, o.y + d.y * sq_out) > mostOver(l, square)) {
+				CENSUS_SKIP;
+				over = true;
+				t = sq_out;
+				across = sq_out2.x < sq_out2.y ? 0 : 1;
+			}
+		}
+		if (over) {
+			if (t >= t1)
+				break;
+			// (what's beside the next column: the last column the square's crossing passed over)
+			int k_; float s_; ivec2 c_; float cell_;
+			beside = columnHere(o.xz + d.xz * t - dir * 1e-3, o, k_, s_, c_, cell_, cached).x;
+			continue;
+		}
 		vec2 node_edge = (vec2(node) + max(dir, vec2(0.0))) * STEPS;
 		vec2 node_out2 = vec2(d.x != 0.0 ? (node_edge.x - o.x) * inv.x : 1e30, d.z != 0.0 ? (node_edge.y - o.z) * inv.z : 1e30);
 		float node_out = min(min(node_out2.x, node_out2.y), t1);
 		if (min(o.y + d.y * t, o.y + d.y * node_out) > mostIn(node)) {
+			CENSUS_SKIP;
 			if (node_out >= t1)
 				break;
 			// what the next column's beside: the last this node's crossed (a riser met next is shaded by it)
 			int k_; float s_; ivec2 c_; float cell_;
-			beside = columnHere(o.xz + d.xz * node_out - dir * 1e-3, o, k_, s_, c_, cell_).x;
+			beside = columnHere(o.xz + d.xz * node_out - dir * 1e-3, o, k_, s_, c_, cell_, cached).x;
 			across = node_out2.x < node_out2.y ? 0 : 1;
 			t = node_out;
 			continue;
 		}
-		h = columnHere(p, o, level, slide, c, cell);
+		h = columnHere(p, o, level, slide, c, cell, cached);
 		// where it leaves this column
 		vec2 edge = (vec2(c) + max(dir, vec2(0.0))) * cell;
 		vec2 out2 = vec2(d.x != 0.0 ? (edge.x - o.x) * inv.x : 1e30, d.z != 0.0 ? (edge.y - o.z) * inv.z : 1e30);
@@ -261,8 +314,11 @@ void main(void)
 		across = out2.x < out2.y ? 0 : 1;
 		t = out_t;
 	}
-	if (hit < 0.0)
+	if (hit < 0.0) {
+		CENSUS(3);
 		discard;
+	}
+	CENSUS(2);
 
 	vec3 g = o + d * hit;
 	vec2 top = h;

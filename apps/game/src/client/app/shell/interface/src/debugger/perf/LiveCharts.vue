@@ -26,7 +26,7 @@ import type { Window } from "./view.ts"
 import SpikeList from "./SpikeList.vue"
 import { RANKED, SORTS, statsOf, tabOf, tabsShown, type SortId, type Stats, type TabId } from "./tabs.ts"
 
-const props = defineProps<{ frames: readonly PerfFrame[]; units: Record<string, string>; pinned: readonly string[] }>()
+const props = defineProps<{ frames: readonly PerfFrame[]; units: Record<string, string>; target: number | null; pinned: readonly string[] }>()
 const emit = defineEmits<{ capture: [at: number]; span: [ms: number] }>()
 
 const ZONE_LINES = 5
@@ -206,7 +206,7 @@ function onWheel(event: WheelEvent) {
 <template>
     <div v-if="frames.length" ref="box" class="live" @mousemove="(e: MouseEvent) => (cursor = msAt(e))" @mouseleave="cursor = null"
         @wheel="onWheel">
-        <FrameChart :frames="frames" :window="win" :cursor="cursor" :height="140" @click="onClick" />
+        <FrameChart v-if="target !== null" :frames="frames" :target="target" :window="win" :cursor="cursor" :height="140" @click="onClick" />
         <div class="groups" @click.stop>
             <button v-for="t in tabs" :key="t.id" :class="{ on: tab === t.id }" @click="tab = t.id">{{ t.label }}</button>
             <span class="gap" />

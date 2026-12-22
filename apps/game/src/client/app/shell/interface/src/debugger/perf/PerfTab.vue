@@ -58,7 +58,7 @@ async function captureAt(at: number | null) {
         </div>
         <p v-if="perf.problem.value" class="note bad" @click="perf.problem.value = null">{{ perf.problem.value }}</p>
 
-        <LiveCharts v-if="view === 'live'" class="view" :frames="perf.frames.value" :units="perf.units.value" :pinned="perf.pinned.value"
+        <LiveCharts v-if="view === 'live'" class="view" :frames="perf.frames.value" :units="perf.units.value" :target="perf.target.value" :pinned="perf.pinned.value"
             @capture="captureAt" @span="(ms: number) => (liveSpan = ms)" />
         <StatsTab v-else-if="view === 'stats'" class="view" :perf="perf" :text="statsText" />
         <template v-else>

@@ -31,6 +31,12 @@ constexpr int LEVEL_AT[LEVELS][2] = { { 0, 0 }, { SIDE, 0 }, { SIDE, SIDE / 2 },
 // beside them, a texel a node (MAP_BLOCKSIZE²): the highest top + 1 of every level's columns in it (0: none held), so a
 // ray passing over a node crosses it in one step, not a step a column (ground_march's NODE_MOST)
 constexpr int NODE_MOST_AT[2] = { SIDE, SIDE / 2 + SIDE / 4 };
+// and under it, the same over bigger squares of nodes: 2, 4 and 8 a side (MOST_LEVELS), so a ray high over the ground
+// crosses a quarter of the block in one step (ground_march's mostAt)
+constexpr int MOST_LEVELS = 3;
+constexpr int MOST_AT[MOST_LEVELS][2] = { { SIDE, SIDE / 2 + SIDE / 4 + MAP_BLOCKSIZE + 4 },
+	{ SIDE + MAP_BLOCKSIZE / 2, SIDE / 2 + SIDE / 4 + MAP_BLOCKSIZE + 4 },
+	{ SIDE + MAP_BLOCKSIZE / 2 + MAP_BLOCKSIZE / 4, SIDE / 2 + SIDE / 4 + MAP_BLOCKSIZE + 4 } };
 // and beside that, a texel a node column, MEAN_RING more round the block (its neighbours' edges): its ground's mean
 // top, sixteenths over the block's floor, as (top + MEAN_UNDER) · MEAN_STEPS + 1 (0: none). The slope its light
 // follows (ground_march's nodeHeight), never its levels' rounded heights (a gentle slope's terraces a block high, a
@@ -53,7 +59,9 @@ constexpr int MEAN_STEPS = 16, MEAN_UNDER = 2 * SIDE;
 struct Field
 {
 	// ATLAS_W × ATLAS_H, x fastest, each level at LEVEL_AT: two each, the top + 1 (0: none held) and the sides'
-	// foot, sixteenths over the block's floor (its lowest node's base); and each node's highest at NODE_MOST_AT
+	// foot, sixteenths over the block's floor (its lowest node's base): its own, or lower where a coarser level's
+	// column over it has a lower one (a neighbour drawn at that level, or slid to it, may stand that low: worked out
+	// here once, not by every ray at every step); and each node's highest at NODE_MOST_AT, bigger squares' at MOST_AT
 	std::vector<u16> heights;
 	// the same: four each, the top's layer and the sides' (16 bits each, low byte first)
 	std::vector<u8> looks;

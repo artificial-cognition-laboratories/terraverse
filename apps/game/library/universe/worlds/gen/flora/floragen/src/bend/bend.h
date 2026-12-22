@@ -66,6 +66,7 @@ private:
 		float rate = 0;       // its spring's own pace, rad/s (sqrt(k / I)); 0: it doesn't bend
 	};
 	void pose();
+	void poseFrom(size_t first); // only the bones pushed since m_moving[first], and those growing from them
 	bool push(const Body &body);
 	void crowd();
 	enum class With { Leaves, Stem }; // what of a bone a shove meets: its stem and the ball of its small leaves, or its stem
@@ -74,6 +75,14 @@ private:
 	void spring(float dt);
 
 	const std::vector<bones::Bone> &m_bones;
+	struct Ball
+	{
+		F3 middle;
+		float half_length = 0; // half its length: its ball's radius, less its own half-width
+	};
+	std::vector<float> m_reach; // each bone's: how far a body can touch it from its middle (stem or leaves), at rest
+	std::vector<Ball> m_balls; // crowd()'s: each bone's ball as posed (kept, so a frame doesn't allocate it)
+	std::vector<bool> m_dirty; // poseFrom()'s: the bones moved this push (kept: no allocation a push)
 	std::vector<Hinge> m_hinges;
 	std::vector<Pose> m_poses;
 	F3 m_low, m_high; // its bones' box at rest

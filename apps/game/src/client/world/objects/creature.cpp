@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "library/platform/trace/trace.h"
 #include "src/client/world/objects/creature.h"
 #include "src/engine/runtime/game/creatures/specimen.h"
 #include "src/engine/platform/base/constants.h"
@@ -21,8 +22,16 @@ constexpr float SMOOTH = 10;       // 1/s: how quickly the speed it's drawn movi
 constexpr float HURT_FOR = 0.35f;  // s: a hit's flash and flinch, at its fullest
 constexpr float FLINCH = 0.12f;    // of its height: how far it drops and shrinks into a hit, at its fullest
 
+constexpr float NEAR = 24;          // nodes: within it a creature's posed every frame
+constexpr float SLOWEST = 0.2f;     // s: the longest between poses, far off (5 a second)
+constexpr float MOST_OWED = 0.25f;  // s: the most it catches up in one pose (one long out of sight steps no further)
+
 // A colour turned toward a hit's red by `k` (0–1).
 video::SColor hurtColour(uint32_t c, float k);
+// How often one `away` nodes off is posed: every frame near, then less often, to SLOWEST at 100 nodes and on.
+float poseEvery(float away);
+// Whether a creature `to` the camera's sight (BS), as big as `radius`, could be on screen: within its widest view.
+bool inView(v3f to, v3f look, float fov, float radius);
 
 } // namespace
 
@@ -60,10 +69,19 @@ void CreatureVisual::hurt(float share)
 	m_hurt = std::clamp(0.5f + share * 2, m_hurt, 1.0f);
 }
 
-void CreatureVisual::step(const Step &s)
+void CreatureVisual::step(const Step &step)
 {
-	if (s.dt <= 0)
+	if (step.dt <= 0)
 		return;
+	// posing costs (its gait, every cube again): one far off is posed less often, one out of sight not at all,
+	// and when it is, it's posed for all the time since (a stale pose rides its object meanwhile)
+	m_owed += step.dt;
+	const float away = (step.at - step.eye).getLength();
+	if (!inView(step.at - step.eye, step.look, step.fov, (m_rig.height + 1) * BS) || m_owed < poseEvery(away / BS))
+		return;
+	Step s = step;
+	s.dt = std::min(m_owed, MOST_OWED);
+	m_owed = 0;
 	m_hurt = std::max(0.0f, m_hurt - s.dt / HURT_FOR);
 	// (eased: the jolt is sharp, and it comes back up softly)
 	const float hurt = m_hurt * m_hurt;
@@ -93,9 +111,18 @@ void CreatureVisual::step(const Step &s)
 		if (m_blow >= m_blow_for)
 			m_blow = -1;
 	}
-	const fauna::Pose &pose = m_walker.step({ s.dt, at, s.heading, v3f(m_moving.X, 0, m_moving.Z), ground, strike });
-
-	const std::vector<fauna::Quad> quads = m_model.quads(pose);
+	const fauna::Pose *posed;
+	{
+		TF_ZONE("Creature: gait");
+		posed = &m_walker.step({ s.dt, at, s.heading, v3f(m_moving.X, 0, m_moving.Z), ground, strike });
+	}
+	const fauna::Pose &pose = *posed;
+	const std::vector<fauna::Quad> quads = [&] {
+		TF_ZONE("Creature: quads");
+		return m_model.quads(pose);
+	}();
+	trace::count("Creature: quads a frame", double(quads.size()), trace::Fold::Sum);
+	TF_ZONE("Creature: mesh fill");
 	const size_t buffers = (quads.size() * 4 + MOST - 1) / MOST;
 	if (m_mesh->getMeshBufferCount() < std::max<size_t>(buffers, 1)) {
 		while (m_mesh->getMeshBufferCount() < std::max<size_t>(buffers, 1)) {
@@ -162,6 +189,21 @@ video::SColor hurtColour(uint32_t c, float k)
 {
 	const float r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
 	return video::SColor(255, u32(r + (235 - r) * k), u32(g + (40 - g) * k * 0.85f), u32(b + (30 - b) * k * 0.85f));
+}
+
+float poseEvery(float away)
+{
+	return std::clamp((away - NEAR) / (100 - NEAR), 0.0f, 1.0f) * SLOWEST;
+}
+
+bool inView(v3f to, v3f look, float fov, float radius)
+{
+	const float away = to.getLength();
+	if (away <= radius)
+		return true;
+	// the angle off its sight, against half its view widened by how much of it the creature covers
+	const float off = std::acos(std::clamp(to.dotProduct(look) / away, -1.0f, 1.0f));
+	return off <= fov / 2 + std::asin(std::min(radius / away, 1.0f));
 }
 
 } // namespace

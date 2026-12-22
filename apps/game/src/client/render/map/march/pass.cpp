@@ -12,6 +12,7 @@
 #include <CMeshBuffer.h>
 #include <IVideoDriver.h>
 #include <algorithm>
+#include <optional>
 
 namespace march {
 
@@ -64,14 +65,18 @@ private:
 	CachedPixelShaderSetting<float> m_tint{ "voxelTint" };
 };
 
-Pass::Pass(Opts o) : o(o), m_inside(way(o.shaders, From::Inside)), m_outside(way(o.shaders, From::Outside)), m_box(boxOf()) {}
+Pass::Pass(Opts o) :
+	o(o), m_inside(way(o.shaders, From::Inside, Count::No)), m_outside(way(o.shaders, From::Outside, Count::No)), m_box(boxOf())
+{}
 
-Pass::Way Pass::way(IShaderSource &shaders, From from)
+Pass::Way Pass::way(IShaderSource &shaders, From from, Count count)
 {
 	Way w{ irr_ptr<Sight>(new Sight()), {} };
 	ShaderConstants constants;
 	if (from == From::Outside)
 		constants["MARCH_FROM_OUTSIDE"] = 1;
+	if (count == Count::Census)
+		constants["MARCH_CENSUS"] = 1;
 	const u32 shader = shaders.getShader("ground_march", constants, video::EMT_SOLID, w.sight.get());
 	video::SMaterial &m = w.material;
 	m.MaterialType = shaders.getShaderInfo(shader).material;
@@ -100,7 +105,11 @@ void Pass::add(const core::matrix4 &world, const Drawn &drawn)
 void Pass::draw(video::IVideoDriver *driver, const Frame &frame)
 {
 	const detail::Sight sight = detail::Sight::of(frame.screen_h, frame.fov_y, o.voxel_pixels);
-	for (Way *w : { &m_inside, &m_outside }) {
+	const bool census = g_settings->getBool("ground_march_census");
+	if (census && !m_counted)
+		m_counted.reset(new Counted{ Census(), way(o.shaders, From::Inside, Count::Census), way(o.shaders, From::Outside, Count::Census) });
+	Way &inside_way = census ? m_counted->inside : m_inside, &outside_way = census ? m_counted->outside : m_outside;
+	for (Way *w : { &inside_way, &outside_way }) {
 		Sight &s = *w->sight;
 		s.ratio = sight.pixels / sight.scale;
 		s.pixel = 1 / sight.scale;
@@ -114,7 +123,10 @@ void Pass::draw(video::IVideoDriver *driver, const Frame &frame)
 	trace::count("Ground march: blocks drawn [#]", (double)m_ones.size(), trace::Fold::Last);
 	if (m_ones.empty())
 		return;
-	gpu::Zone gpu("Map: ground marched");
+	if (census)
+		m_counted->census.begin();
+	std::optional<gpu::Zone> gpu;
+	gpu.emplace("Map: ground marched");
 	// nearest first: what's nearer is in the depth before the boxes behind it, which then aren't marched
 	const auto far = [&](const One &one) { return one.world.getTranslation().getDistanceFromSQ(frame.eye); };
 	std::sort(m_ones.begin(), m_ones.end(), [&](const One &a, const One &b) { return far(a) < far(b); });
@@ -122,10 +134,24 @@ void Pass::draw(video::IVideoDriver *driver, const Frame &frame)
 	for (const One &one : m_ones) {
 		const bool in = Pass::inside(one, frame.eye);
 		inside += in;
-		drawOne(driver, in ? m_inside : m_outside, one);
+		drawOne(driver, in ? inside_way : outside_way, one);
 	}
+	gpu.reset();
+	if (census)
+		report(m_counted->census.read());
 	trace::count("Ground march: blocks drawn from inside [#]", (double)inside, trace::Fold::Last);
 	m_ones.clear();
+}
+
+// The census's counts, as counters (bun perf:march reads them from the frame's)
+void Pass::report(const Census::Counts &c) const
+{
+	trace::count("Ground march census: fragments [#]", double(c.fragments), trace::Fold::Last);
+	trace::count("Ground march census: outside the box [#]", double(c.outside), trace::Fold::Last);
+	trace::count("Ground march census: hit [#]", double(c.hit), trace::Fold::Last);
+	trace::count("Ground march census: missed [#]", double(c.missed), trace::Fold::Last);
+	trace::count("Ground march census: steps [#]", double(c.steps), trace::Fold::Last);
+	trace::count("Ground march census: nodes passed over [#]", double(c.skips), trace::Fold::Last);
 }
 
 bool Pass::inside(const One &one, v3f eye)

@@ -59,6 +59,11 @@
 		"instructions": 7552278,
 		"unit": "tile"
 	},
+	"flora.bend.thicket": {
+		"ms": 1.75,
+		"instructions": 16417526,
+		"unit": "plant frame"
+	},
 	"flora.mesh.thin.grain1": {
 		"ms": 1.89,
 		"instructions": 8945231,

@@ -800,7 +800,7 @@ export type EngineMessage =
     /** The debugger's page only: what the engine has logged since it last sent (all it kept, to a fresh page). */
     | { kind: "debugger.log"; lines: LogLine[] }
     /** The debugger's page only: frames ended since the last, ~10 times a second (all kept, to a fresh page). */
-    | { kind: "perf.frames"; frames: PerfFrame[]; units: Record<string, string> }
+    | { kind: "perf.frames"; frames: PerfFrame[]; units: Record<string, string>; /** the frame cap, fps (fps_max) */ target: number }
     /** The debugger's page only: message types' names by number, each way, once per page. */
     | { kind: "net.names"; names: { in: string[]; out: string[] } }
     /** The debugger's page only: connection events as they happen (all kept, to a fresh page). */

@@ -135,6 +135,7 @@ void set_default_settings()
 	settings->setDefault("plants_gpu", "true"); // Terraverse: plants chosen and culled on the GPU (sprint 136)
 	settings->setDefault("grass", "true"); // Terraverse: the ground's grass drawn (sprint 170)
 	settings->setDefault("ground_march_debug", "false"); // Terraverse: the marched ground tinted by its level
+	settings->setDefault("ground_march_census", "false"); // Terraverse: the march counting its work (march::Census, bun perf:march)
 	settings->setDefault("ground_march", "true"); // Terraverse: natural ground drawn from its heights (sprint 135)
 	settings->setDefault("free_move", "false");
 	settings->setDefault("pitch_move", "false");

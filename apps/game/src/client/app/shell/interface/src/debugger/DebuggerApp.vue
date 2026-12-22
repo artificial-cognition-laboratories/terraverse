@@ -28,7 +28,7 @@ const memory = MemoryStore({ report: async () => (await bridge.send("memory.repo
 const off = bridge.on((message) => {
     if (message.kind === "debugger.dock") side.value = message.side
     else if (message.kind === "debugger.log") log.append(message.lines)
-    else if (message.kind === "perf.frames") perf.append(message.frames, message.units)
+    else if (message.kind === "perf.frames") perf.append(message.frames, message.units, message.target)
     else if (message.kind === "net.names") net.names.value = message.names
     else if (message.kind === "net.events") net.addEvents(message.events)
     else if (message.kind === "server.summary") server.described(message.server, message.process)

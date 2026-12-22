@@ -46,7 +46,8 @@ F3 Pose::way(const F3 &v) const
 		m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2] };
 }
 
-Bend::Bend(const std::vector<bones::Bone> &bones) : m_bones(bones), m_hinges(bones.size()), m_poses(bones.size())
+Bend::Bend(const std::vector<bones::Bone> &bones) :
+	m_bones(bones), m_reach(bones.size()), m_hinges(bones.size()), m_poses(bones.size())
 {
 	m_low = { 1e9f, 1e9f, 1e9f };
 	m_high = { -1e9f, -1e9f, -1e9f };
@@ -66,6 +67,13 @@ Bend::Bend(const std::vector<bones::Bone> &bones) : m_bones(bones), m_hinges(bon
 				m_low[k] = std::min(m_low[k], p[k] - r);
 				m_high[k] = std::max(m_high[k], p[k] + r);
 			}
+		// what of it a body can touch, round its middle: its stem, and the ball of its leaves as a shove meets them
+		// (turning moves it rigidly: this never changes)
+		const F3 middle = mul(add(b.pivot, b.tip), 0.5f);
+		float reach = 0.5f * length(sub(b.tip, b.pivot)) + b.half;
+		if (b.leaf_radius > 0)
+			reach = std::max(reach, length(sub(b.leaves, middle)) + b.leaf_radius * 0.6f);
+		m_reach[i] = reach;
 		if (b.leaf_radius > 0)
 			for (int k = 0; k < 3; k++) {
 				m_low[k] = std::min(m_low[k], b.leaves[k] - b.leaf_radius);
@@ -95,11 +103,14 @@ void Bend::step(float dt, const std::vector<Body> &bodies)
 	for (int s = 0; s < steps; s++) {
 		spring(dt / steps);
 		pose();
-		for (const Body &body : bodies)
+		for (const Body &body : bodies) {
+			const size_t before = m_moving.size();
 			if (near(body) && push(body)) {
 				m_touched = true;
-				pose();
+				// (only what it pushed, and what grows from that, has moved: the rest's poses stand)
+				poseFrom(before);
 			}
+		}
 	}
 	// what the bodies pushed shoves what it overlaps, once a frame (a reed's blades all meet at its foot: each
 	// substep, a bed of them was half a millisecond a plant)
@@ -135,15 +146,45 @@ void Bend::pose()
 	}
 }
 
+// The poses of the bones pushed since m_moving[first], and every bone that grows from one: the same as pose() gives,
+// for a few hundred of a plant's thousands. (A bone's parent comes before it, so one pass down the list does.)
+void Bend::poseFrom(size_t first)
+{
+	m_dirty.assign(m_bones.size(), false);
+	for (size_t k = first; k < m_moving.size(); k++)
+		m_dirty[m_moving[k]] = true;
+	for (size_t i = 0; i < m_bones.size(); i++) {
+		const bones::Bone &b = m_bones[i];
+		if (!m_dirty[i] && !(b.parent >= 0 && m_dirty[b.parent]))
+			continue;
+		m_dirty[i] = true;
+		const Hinge &h = m_hinges[i];
+		const F3 turn = add(mul(h.side, h.angle[0]), mul(h.up, h.angle[1]));
+		const float angle = length(turn);
+		const Pose own = rotation(unit(turn), angle, b.pivot);
+		m_poses[i] = b.parent >= 0 ? compose(m_poses[b.parent], own) : own;
+	}
+}
+
 // Turns each bone the body overlaps out of it: whether any was.
 bool Bend::push(const Body &body)
 {
 	bool any = false;
-	for (size_t i = 0; i < m_bones.size(); i++)
-		if (m_hinges[i].rate != 0 && shove(i, body, With::Leaves, 0)) {
+	for (size_t i = 0; i < m_bones.size(); i++) {
+		if (m_hinges[i].rate == 0)
+			continue;
+		// (a bone whose reach the body's clear of is never shoved: told so here, not by working out where it's met)
+		const bones::Bone &b = m_bones[i];
+		const F3 middle = m_poses[i].point(mul(add(b.pivot, b.tip), 0.5f));
+		const float clear = m_reach[i] + body.radius;
+		const F3 off = sub(middle, closestOnSegment(body.a, body.b, middle));
+		if (dot(off, off) > clear * clear * 1.0001f)
+			continue;
+		if (shove(i, body, With::Leaves, 0)) {
 			m_moving.push_back((int32_t)i);
 			any = true;
 		}
+	}
 	return any;
 }
 
@@ -153,6 +194,16 @@ void Bend::crowd()
 {
 	if (m_moved.empty())
 		return;
+	// each bending bone's ball, where it's posed now (the poses don't change in here: shoving turns hinges), worked
+	// out once, not once a pair: a pushed bone against every other was 4 ms a plant a frame, a thicket's 3 s
+	m_balls.resize(m_bones.size());
+	for (size_t j = 0; j < m_bones.size(); j++) {
+		if (m_hinges[j].rate == 0)
+			continue;
+		const bones::Bone &c = m_bones[j];
+		const F3 ca = m_poses[j].point(c.pivot), cb = m_poses[j].point(c.tip);
+		m_balls[j] = { mul(add(ca, cb), 0.5f), 0.5f * length(sub(cb, ca)) };
+	}
 	for (int32_t i : m_moved) {
 		const bones::Bone &b = m_bones[i];
 		const Body as{ m_poses[i].point(b.pivot), m_poses[i].point(b.tip), b.half };
@@ -162,12 +213,11 @@ void Bend::crowd()
 			if (m_hinges[j].rate == 0 || (int32_t)j == i)
 				continue;
 			// (first the balls round both: most of a plant's nowhere near)
-			const bones::Bone &c = m_bones[j];
-			const F3 ca = m_poses[j].point(c.pivot), cb = m_poses[j].point(c.tip);
-			const float reach = round + 0.5f * length(sub(cb, ca)) + c.half;
-			const F3 apart = sub(mul(add(ca, cb), 0.5f), middle);
+			const float reach = round + m_balls[j].half_length + m_bones[j].half; // (summed as it always was: the same floats)
+			const F3 apart = sub(m_balls[j].middle, middle);
 			if (dot(apart, apart) > reach * reach || kin((int32_t)j, i))
 				continue;
+			const bones::Bone &c = m_bones[j];
 			// (only past how far they overlap at rest: a rosette's leaves lie on each other)
 			const auto [on, off] = closestBetween(c.pivot, c.tip, b.pivot, b.tip);
 			const float rest = std::max(0.f, b.half + c.half - length(sub(on, off)));

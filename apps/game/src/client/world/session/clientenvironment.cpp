@@ -18,6 +18,7 @@
 #include "src/engine/runtime/state/map/raycast.h"
 #include "src/engine/runtime/state/map/voxel/voxelalgorithms.h"
 #include "src/engine/platform/settings/settings.h"
+#include "library/platform/trace/trace.h"
 #include "src/client/world/objects/content_cao.h"
 #include "src/engine/platform/system/porting.h"
 #include "src/client/render/renderingengine.h"
@@ -177,6 +178,7 @@ void ClientEnvironment::step(float dtime)
 			This also does collision detection.
 		*/
 
+		TF_ZONE("Client: player move");
 		lplayer->move(dtime_part, this, &player_collisions);
 	}
 
@@ -250,12 +252,16 @@ void ClientEnvironment::step(float dtime)
 	auto cb_state = [this, dtime, update_lighting, day_night_ratio] (ClientActiveObject *cao) {
 		// Step object
 		cao->step(dtime, this);
+		trace::count("Client: objects stepped", 1, trace::Fold::Sum);
 
 		if (update_lighting)
 			cao->updateLight(day_night_ratio);
 	};
 
-	m_ao_manager.step(dtime, cb_state);
+	{
+		TF_ZONE("Client: objects");
+		m_ao_manager.step(dtime, cb_state);
+	}
 
 	/*
 		Step and handle simple objects

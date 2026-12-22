@@ -82,6 +82,7 @@ std::optional<Field> Builder::build()
 	// each side goes down to the lowest of the columns beside it, no lower than its own node's floor (under it is the
 	// node below, meshed); at the block's edge, to its node's floor (the block beside draws its own)
 	int lowest = HIGHEST, highest = 0;
+	std::vector<u16> own_foot((size_t)ATLAS_W * ATLAS_H, 0); // each column's own foot, before the coarser ones'
 	for (int k = 0; k < LEVELS; k++) {
 		const int W = SIDE >> k;
 		const auto heightAt = [&](int cx, int cz) -> int {
@@ -101,10 +102,26 @@ std::optional<Field> Builder::build()
 					foot = std::min(foot, beside < 0 ? floor : beside);
 				}
 				field.heights[2 * texel(k, cx, cz) + 1] = (u16)std::max(foot, floor);
+				own_foot[texel(k, cx, cz)] = (u16)std::max(foot, floor);
 				lowest = std::min(lowest, std::max(foot, floor));
 				highest = std::max(highest, h);
 			}
 	}
+	// each column's foot as low as any coarser level's column over it that holds ground (their own feet, as kept)
+	for (int k = 0; k < LEVELS - 1; k++)
+		for (int cz = 0; cz < (SIDE >> k); cz++)
+			for (int cx = 0; cx < (SIDE >> k); cx++) {
+				const size_t own = 2 * texel(k, cx, cz);
+				if (field.heights[own] == 0)
+					continue;
+				u16 foot = field.heights[own + 1];
+				for (int j = k + 1; j < LEVELS; j++) {
+					const size_t up = 2 * texel(j, cx >> (j - k), cz >> (j - k));
+					if (field.heights[up] != 0)
+						foot = std::min(foot, own_foot[up / 2]);
+				}
+				field.heights[own + 1] = foot;
+			}
 	// each node's highest top, every level's: a ray over it has nothing in it to meet (a level's columns slide only
 	// toward the next coarser's, in the same node)
 	for (int nz = 0; nz < MAP_BLOCKSIZE; nz++)
@@ -118,6 +135,18 @@ std::optional<Field> Builder::build()
 			}
 			field.heights[2 * ((size_t)(NODE_MOST_AT[1] + nz) * ATLAS_W + NODE_MOST_AT[0] + nx)] = most;
 		}
+	// over bigger squares: each the highest of the four under it
+	for (int l = 0; l < MOST_LEVELS; l++) {
+		const int n = MAP_BLOCKSIZE >> (l + 1);
+		const auto below = [&](int x, int z) {
+			return l == 0 ? field.heights[2 * ((size_t)(NODE_MOST_AT[1] + z) * ATLAS_W + NODE_MOST_AT[0] + x)]
+			              : field.heights[2 * ((size_t)(MOST_AT[l - 1][1] + z) * ATLAS_W + MOST_AT[l - 1][0] + x)];
+		};
+		for (int z = 0; z < n; z++)
+			for (int x = 0; x < n; x++)
+				field.heights[2 * ((size_t)(MOST_AT[l][1] + z) * ATLAS_W + MOST_AT[l][0] + x)] = std::max(
+						std::max(below(2 * x, 2 * z), below(2 * x + 1, 2 * z)), std::max(below(2 * x, 2 * z + 1), below(2 * x + 1, 2 * z + 1)));
+	}
 	for (int z = 0; z < MEAN_W; z++)
 		for (int x = 0; x < MEAN_W; x++)
 			if (const std::optional<float> mean = meanTop(x - MEAN_RING, z - MEAN_RING))

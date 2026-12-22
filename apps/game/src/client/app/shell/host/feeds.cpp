@@ -8,6 +8,7 @@
 #include "src/client/app/shell/host/process.h"
 #include "library/platform/trace/trace.h"
 #include "src/engine/platform/system/log.h"
+#include "src/engine/platform/settings/settings.h"
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -223,6 +224,8 @@ Json::Value framesMessage(const std::vector<trace::Frame> &frames, std::unordere
 	}
 	Json::Value message;
 	message["kind"] = "perf.frames";
+	// the frame target the charts measure against: the player's cap (the debugger keeps the focused pace)
+	message["target"] = g_settings->getFloat("fps_max");
 	message["frames"] = std::move(list);
 	message["units"] = std::move(units);
 	return message;

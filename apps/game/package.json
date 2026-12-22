@@ -49,6 +49,7 @@
     "perf:flight": "bash tests/checks/perf-flight.sh",
     "perf:boot": "bun tests/checks/perf-boot/index.ts",
     "perf:frames": "bun tests/checks/perf-frames/index.ts",
+    "perf:march": "bun tests/checks/perf-march/index.ts",
     "perf:flora": "bun tests/checks/perf-flora/index.ts",
     "perf:planetarium": "bun tests/checks/perf-planetarium/index.ts",
     "shots:map": "bash scripts/map-shots.sh",

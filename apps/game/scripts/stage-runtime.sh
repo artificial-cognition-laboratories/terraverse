@@ -53,6 +53,8 @@ cp -a "$root/apps/game/server/.terra/build" "$root/apps/game/server/.terra/manif
 rm -rf "$out/servers"
 for dir in "$root"/registry/servers/*/; do
 	name="$(basename "$dir")"
+	# a game still being designed (only its game.md) isn't a server yet: said, and left out
+	if [ ! -f "$dir/server.config.ts" ]; then echo "stage: registry/servers/$name has no server.config.ts yet, not staged" >&2; continue; fi
 	bun "$root/apps/cli/bin/terra.ts" prepare "$dir" >/dev/null
 	mkdir -p "$out/servers/$name/.terra"
 	cp "$dir/package.json" "$dir/server.config.ts" "$out/servers/$name/"

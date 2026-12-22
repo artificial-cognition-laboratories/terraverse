@@ -18,8 +18,17 @@ void Touch::step(const std::vector<Standing> &standing, ClientMap &map, v3s16 of
 {
 	TF_ZONE("Plants bend");
 	// the last frame's springs, stepped on the job's thread while it was drawn: taken in, then who's bent decided
-	// here (it reads the map and the catalogue), then this frame's stepped there
-	m_runner.wait();
+	// here (it reads the map and the catalogue), then this frame's stepped there. Not done yet (a thicket a herd's
+	// walking through): never waited for, which held the frame for them (3 s a frame, 2026-12-21); the plants stand
+	// as they are this frame, and its time's owed to the next, no more than OWED_MOST (a stall never flings them)
+	m_owed = std::min(m_owed + dtime, OWED_MOST);
+	if (!m_runner.idle()) {
+		trace::count("Plants: bend frames skipped [#]", 1, trace::Fold::Sum);
+		return;
+	}
+	m_runner.wait(); // (done: only rethrows what it threw)
+	dtime = m_owed;
+	m_owed = 0;
 	std::unordered_map<v3s16, Bent> kept;
 	size_t bones = 0;
 	for (const Standing &p : standing) {

@@ -1,0 +1,137 @@
+{
+	"march.above.blocks": {
+		"count": 72
+	},
+	"march.above.fragments": {
+		"count": 3577175
+	},
+	"march.above.gpu": {
+		"ms": 17.5
+	},
+	"march.above.gpu-frame": {
+		"ms": 86.1
+	},
+	"march.above.hit": {
+		"count": 1571797
+	},
+	"march.above.missed": {
+		"count": 2005378
+	},
+	"march.above.outside": {
+		"count": 0
+	},
+	"march.above.skips": {
+		"count": 6675186
+	},
+	"march.above.steps": {
+		"count": 41300958
+	},
+	"march.across.blocks": {
+		"count": 106
+	},
+	"march.across.fragments": {
+		"count": 13598822
+	},
+	"march.across.gpu": {
+		"ms": 88.6
+	},
+	"march.across.gpu-frame": {
+		"ms": 167.0
+	},
+	"march.across.hit": {
+		"count": 5833534
+	},
+	"march.across.missed": {
+		"count": 7765286
+	},
+	"march.across.outside": {
+		"count": 2
+	},
+	"march.across.skips": {
+		"count": 32259647
+	},
+	"march.across.steps": {
+		"count": 389365589
+	},
+	"march.down.blocks": {
+		"count": 21
+	},
+	"march.down.fragments": {
+		"count": 4639428
+	},
+	"march.down.gpu": {
+		"ms": 22.3
+	},
+	"march.down.gpu-frame": {
+		"ms": 46.4
+	},
+	"march.down.hit": {
+		"count": 3431352
+	},
+	"march.down.missed": {
+		"count": 1208076
+	},
+	"march.down.outside": {
+		"count": 0
+	},
+	"march.down.skips": {
+		"count": 6010853
+	},
+	"march.down.steps": {
+		"count": 125272010
+	},
+	"march.level.blocks": {
+		"count": 88
+	},
+	"march.level.fragments": {
+		"count": 8504976
+	},
+	"march.level.gpu": {
+		"ms": 64.3
+	},
+	"march.level.gpu-frame": {
+		"ms": 119.0
+	},
+	"march.level.hit": {
+		"count": 3798902
+	},
+	"march.level.missed": {
+		"count": 4706072
+	},
+	"march.level.outside": {
+		"count": 2
+	},
+	"march.level.skips": {
+		"count": 15430108
+	},
+	"march.level.steps": {
+		"count": 292125780
+	},
+	"march.stood.blocks": {
+		"count": 83
+	},
+	"march.stood.fragments": {
+		"count": 10414326
+	},
+	"march.stood.gpu": {
+		"ms": 77.5
+	},
+	"march.stood.gpu-frame": {
+		"ms": 136.0
+	},
+	"march.stood.hit": {
+		"count": 5430818
+	},
+	"march.stood.missed": {
+		"count": 4983507
+	},
+	"march.stood.outside": {
+		"count": 1
+	},
+	"march.stood.skips": {
+		"count": 18371930
+	},
+	"march.stood.steps": {
+		"count": 344438294
+	}
+}

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "library/platform/trace/trace.h"
 #include "src/client/world/objects/content_cao.h"
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/platform/system/profiler.h"
@@ -1382,6 +1383,7 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 	}
 
 	if (m_visuals_expired && m_smgr) {
+		TF_ZONE("Object: visuals rebuilt");
 		m_visuals_expired = false;
 
 		// Attachments, part 1: All attached objects must be unparented first,
@@ -1499,11 +1501,17 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 
 		// Terraverse: a creature posed by how it moves (sprint 177), on the ground round it
 		// (where its box is drawn: m_position is where it's going)
-		if (m_creature && dtime > 0)
-			m_creature->step({ dtime, pos_translator.val_current, rot_translator.val_current.Y * core::DEGTORAD,
-					[&](v3f at) { return groundUnder(at); } });
+		if (m_creature && dtime > 0) {
+			TF_ZONE("Object: creature");
+			const Camera *camera = m_client->getCamera();
+			m_creature->step({ .dt = dtime, .at = pos_translator.val_current,
+					.heading = rot_translator.val_current.Y * core::DEGTORAD,
+					.ground = [&](v3f at) { return groundUnder(at); },
+					.eye = camera->getPosition(), .look = camera->getDirection(), .fov = camera->getFovMax() });
+		}
 		// Terraverse: the figure posed by how it moves, in its own frame
 		if (m_figure && dtime > 0) {
+			TF_ZONE("Object: figure");
 			v3f moving;
 			float pitch = 0;
 			bool airborne;

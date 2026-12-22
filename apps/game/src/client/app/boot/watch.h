@@ -25,13 +25,19 @@ class Watch
 public:
 	struct Opts
 	{
-		std::string out;    // the report's file
+		std::string out;    // the report's file; none: only watched (boot::Frames, a leg's land at a new place)
 		float limit = 300;  // s since the process started: written then, settled or not
+		u64 since = 0;      // the trace frame it starts after: what came before isn't watched
+		bool near_only = false; // settled once the near world is, whatever the far view's doing
 	};
 	explicit Watch(Opts o);
 
-	// Once a frame, in the world. True once the report's written: the game can end.
+	// Once a frame, in the world. True once the report's written (or, with no file, once it's over): the game can end.
 	bool step();
+	// Whether it ended settled, not at its limit (once step() has said it's over)
+	bool settled() const { return m_settled; }
+	// What was still busy, for a warning: each side's work left as it last read it
+	std::string busy() const;
 
 private:
 	// What a frame's counters said, kept from the last frame that reported each.
@@ -83,6 +89,7 @@ private:
 	};
 	std::vector<Load> m_load;
 	bool m_done = false;
+	bool m_settled = false;
 
 	static constexpr double HOLD_MS = 3000; // nothing to do for this long: settled
 	static constexpr double SAMPLE_MS = 250;

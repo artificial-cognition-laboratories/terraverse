@@ -10,6 +10,7 @@
 #include <matrix4.h>
 #include <memory>
 #include "irr_ptr.h"
+#include "src/client/render/map/march/census.h"
 #include <vector>
 
 class IShaderSource;
@@ -67,12 +68,21 @@ private:
 		video::SMaterial material;
 	};
 	enum class From { Outside, Inside };
-	static Way way(IShaderSource &shaders, From from);
+	enum class Count { No, Census }; // the census's variant counts its work (MARCH_CENSUS)
+	static Way way(IShaderSource &shaders, From from, Count count);
+	// Its census's: built the first time ground_march_census is on (bun perf:march), so a game never compiles them
+	struct Counted
+	{
+		Census census;
+		Way inside, outside;
+	};
+	void report(const Census::Counts &counts) const;
 	// Whether the eye's inside a block's box (its own frame), or near enough its faces that the near plane cuts them
 	static bool inside(const One &one, v3f eye);
 	void drawOne(video::IVideoDriver *driver, Way &w, const One &one);
 	Opts o;
 	Way m_inside, m_outside;
+	std::unique_ptr<Counted> m_counted;
 	scene::SMeshBuffer *m_box;
 	std::vector<One> m_ones;
 };

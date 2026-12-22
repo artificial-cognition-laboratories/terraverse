@@ -41,6 +41,9 @@ public:
 		v3f at;        // its feet, BS: where its object is drawn
 		float heading; // radians: 0 along +z, a quarter turn +x
 		std::function<float(v3f at)> ground; // the ground's height (nodes) under a place (BS)
+		v3f eye;   // the camera, BS
+		v3f look;  // where it looks, a unit vector
+		float fov; // its widest field of view, radians
 	};
 	void step(const Step &s);
 	// A blow, `seconds` long, from now: its arms raised and brought down (the server's, as its object's animation).
@@ -59,6 +62,7 @@ private:
 	v3f m_moving;             // nodes/s, smoothed
 	float m_blow = -1, m_blow_for = 1; // s into a blow (−1: none), and how long it lasts
 	float m_hurt = 0;                  // 0–1: what's left of a hit's flash and flinch
+	float m_owed = 0;                  // s since it was last posed: one far away or out of sight is posed less often
 	scene::ISceneNode *m_parent; // the object's frame
 	std::function<void(scene::ISceneNode *)> m_material;
 	video::ITexture *m_white;

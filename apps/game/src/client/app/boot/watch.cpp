@@ -27,7 +27,7 @@ const Ids &ids();
 } // namespace
 
 Watch::Watch(Opts o) :
-	o(std::move(o))
+	o(std::move(o)), m_frame(this->o.since)
 {
 }
 
@@ -68,11 +68,25 @@ bool Watch::step()
 	}
 	const double now = ms(trace::now());
 	const bool over = now > o.limit * 1000;
-	if ((m_near.settled && m_far.settled) || over) {
-		write(!over);
+	if ((m_near.settled && (m_far.settled || o.near_only)) || over) {
+		m_settled = !over;
+		if (!o.out.empty())
+			write(!over);
 		m_done = true;
 	}
 	return m_done;
+}
+
+std::string Watch::busy() const
+{
+	std::ostringstream said;
+	if (!m_near.settled)
+		said << "near (blocks " << m_now.blocks << ", decoding " << m_now.decode << ", meshing " << m_now.mesh
+		     << ", uploading " << m_now.upload << ") ";
+	if (!m_far.settled)
+		said << "far (tiles " << m_now.far_chosen << ", pending " << m_now.far_pending << ", holes " << m_now.far_holes
+		     << ", unready " << m_now.far_unready << ", stand-ins " << m_now.far_standins << ")";
+	return said.str();
 }
 
 void Watch::read(double at, const Now &now)
