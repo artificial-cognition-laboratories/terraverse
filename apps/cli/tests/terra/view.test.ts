@@ -46,7 +46,7 @@ describe("a mod's view/", () => {
 
     test("a broken piece names its file", async () => {
         const { mod: m, out } = mod({ "view/shop.vue": `<template><div></template>` })
-        await expect(View({ out: () => out }).run(m)).rejects.toThrow(/view\/shop\.vue/)
+        await expect(View({ out: () => out }).run(m)).rejects.toThrow(/view[\\/]shop\.vue/)
     })
 
     test("a piece can't reach the server half", async () => {
