@@ -101,5 +101,12 @@ TEST_CASE("Lab: saved")
 	CHECK(again->shown()->water.pan_wet == 5);
 	again->flip(true);
 	CHECK(again->shown()->water.pan_wet == 5);
-	CHECK(again->describe()["groups"][0]["knobs"][1]["saved"].asString() == "5");
+	// found by name: the knobs' order in a group is tuning.json's, which moves as knobs are added
+	std::string saved;
+	const Json::Value described = again->describe();
+	for (const auto &g : described["groups"])
+		for (const auto &k : g["knobs"])
+			if (k["name"].asString() == "water.pan_wet")
+				saved = k["saved"].asString();
+	CHECK(saved == "5");
 }

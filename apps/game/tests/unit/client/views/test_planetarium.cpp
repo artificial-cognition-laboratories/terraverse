@@ -33,13 +33,13 @@ v2f onScreen(const core::matrix4 &view, core::vector3df p, float aspect);
 
 } // namespace
 
-// However far it's zoomed, it stays between 100 blocks over the sea and a
+// However far it's zoomed, it stays between 40 blocks over the sea and a
 // few radii out; the tiles' eye is at the sea under it.
 TEST_CASE("Planetarium: zooming stays over the body, the tiles' eye at the sea under it")
 {
 	OrbitCamera c(SEA, 6 * SEA);
 	c.zoom(1000);
-	CHECK(std::fabs(c.altitude() - 100) < 1e-9);
+	CHECK(std::fabs(c.altitude() - 40) < 1e-9);
 	c.zoom(-1000);
 	CHECK((c.altitude() <= 6 * SEA + 1e-9 && c.altitude() > 5 * SEA));
 	const far::Eye eye = OrbitCamera::eyeAt(c.position(), SEA, OrbitCamera::focal(1080, OrbitCamera::fovFor(1920, 1080)));
