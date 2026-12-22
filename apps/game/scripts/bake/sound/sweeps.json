@@ -681,6 +681,2154 @@
     "quack": "TrackType: SFX. A mallard duck quacking, single loud quacks with pauses between. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls.",
     "chatter": "TrackType: SFX. A duck giving short soft quacks, separate calls with gaps. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls."
    }
+  },
+  {
+   "event": "call",
+   "name": "bear",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. Low grunts and huffs, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A deep growl, then silence. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "bear",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A bear's pained roar, short, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "bear",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying bear, a long fading groan, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "bear",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. A bear roaring and charging, a loud aggressive roar, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "boar",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. Grunts and snorts, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. Short squeals, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "boar",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A boar squealing in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "boar",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying boar, a squeal fading to a last grunt, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "boar",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. An angry boar charging, aggressive snorting squeal, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "camel",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A camel groaning grumble, separate calls. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A camel's gurgling bellow. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "camel",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A camel bawling in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "camel",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying camel, a long low moan fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "camel",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. A camel spitting and roaring, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "chicken",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A hen squawking in alarm, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "chicken",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying chicken, a last strangled squawk, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "cow",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A cow mooing, single moos with pauses. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A soft low cow moo. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "cow",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A cow bellowing in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "cow",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying cow, a long moan fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "cow",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. An angry bull bellowing, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "crocodile",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A crocodile's low rumbling bellow. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A crocodile hissing. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "crocodile",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A crocodile hissing in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "crocodile",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying crocodile, a gurgling hiss fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "crocodile",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. A crocodile lunging, a loud hiss and jaws snapping shut, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "crow",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A crow's alarmed shriek, short, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "crow",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying crow, a weak last caw, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "deer",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A deer's short alarm bark, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A soft deer bleat. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "deer",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A deer bleating in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "deer",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying deer, a weak bleat fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "duck",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A duck's alarmed squawk, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "duck",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying duck, a weak last quack, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "eagle",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. An eagle's high piercing cry, separate calls. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. An eagle's chattering whistle. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "eagle",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. An eagle screeching in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "eagle",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying eagle, a weak fading screech, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "eagle",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. An eagle diving, a fierce screech, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "elk",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. An elk bugling, a high whistling bugle. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. An elk's low grunt. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "elk",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. An elk bellowing in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "elk",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying elk, a long groan fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "finch",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A finch singing a short cheerful chirp, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. Single sharp finch chips. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "finch",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A finch's alarmed tsee, short, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "finch",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying finch, a faint last peep, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "fox",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A fox barking, short sharp barks, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A fox's eerie scream call. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "fox",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A fox yelping in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "fox",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying fox, a whimper fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "fox",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. A fox snarling and snapping, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "frog",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A frog croaking, single ribbit croaks. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A deep bullfrog croak. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "frog",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A frog's squeak of alarm, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "frog",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying frog, a faint last croak, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "ghoul",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A ghoul's raspy hissing breath, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A ghoul's eerie wailing shriek. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "ghoul",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A ghoul screeching in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "ghoul",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A ghoul dying, a gurgling shriek fading into silence, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "ghoul",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. A ghoul lunging, a vicious snarling shriek, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "goat",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A goat bleating, single bleats with pauses. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A goat's short nasal maa. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "event": "hurt",
+   "name": "goat",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A goat bleating in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "goat",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying goat, a weak bleat fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "gull",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A gull calling, a laughing cry, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. Short gull kek calls. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "gull",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A gull squawking in alarm, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "gull",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying gull, a weak last cry, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "heron",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A heron's harsh croaking frank call, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A heron's low guttural croak. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "heron",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A heron squawking in alarm, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "heron",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying heron, a weak croak fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "horse",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A horse neighing, a whinny. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A horse snorting and nickering softly. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "horse",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -18,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A horse squealing in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "death",
+   "name": "horse",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying horse, a weak whinny fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "ibex",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. An ibex's short sharp whistle snort, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. An ibex bleat. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "ibex",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. An ibex bleating in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "ibex",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying ibex, a weak bleat fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "ibex",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. Two ibex horns clashing, a hard crack of horn on horn, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "lizard",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A lizard's quiet hiss, short. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A gecko's chirping clicks. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "lizard",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A lizard's sharp hiss of alarm, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "event": "death",
+   "name": "lizard",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying lizard, a faint fading hiss, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "newt",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A newt's tiny squeak, short. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. Faint wet clicks of a small amphibian. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "newt",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A newt's tiny squeak of alarm, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "newt",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A faint last tiny squeak, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "owl",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. An owl screeching in alarm, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "event": "death",
+   "name": "owl",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying owl, a faint fading hoot, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "pig",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A pig oinking and grunting, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A pig's soft snuffling grunts. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "pig",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A pig squealing loudly in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "pig",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying pig, a squeal fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "rabbit",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A rabbit thumping its foot on the ground, single thumps. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A rabbit's soft sniffing and quiet grunts. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "rabbit",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A rabbit's scream of pain, short, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "rabbit",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying rabbit, a faint squeal fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "sheep",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A sheep bleating, single baa with pauses. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A lamb's soft high bleat. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "sheep",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A sheep bleating in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "sheep",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying sheep, a weak baa fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "skeleton",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -18,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. Dry bones rattling and clacking, separate rattles. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A skeleton's jaw chattering, teeth clacking. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "hurt",
+   "name": "skeleton",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. Bones cracking and rattling when struck, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "event": "death",
+   "name": "skeleton",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A skeleton collapsing, a clatter of bones falling to the ground, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "skeleton",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. A skeleton swinging, a dry bone clack and a whoosh, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "squirrel",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A squirrel chattering, short scolding chirps. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A squirrel's quick barking chuk. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "squirrel",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A squirrel squeaking in alarm, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "squirrel",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying squirrel, a faint squeak, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "tortoise",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A tortoise's slow hissing exhale. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A tortoise's soft grunting breath. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "tortoise",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A tortoise's sharp hiss, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "tortoise",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying tortoise, a long slow fading hiss, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "wolf",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -18,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A wolf howling, a long howl. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A wolf's short low growl. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "hurt",
+   "name": "wolf",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A wolf yelping in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "wolf",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A dying wolf, a whimper fading, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "wolf",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. A wolf snarling and snapping its jaws, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "zombie",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A zombie groaning, a low moan, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A zombie's gurgling growl. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "zombie",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A zombie grunting in pain when struck, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "event": "death",
+   "name": "zombie",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A zombie dying, a long gurgling groan fading into silence, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "zombie",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. A zombie attacking, an angry snarling groan, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "call",
+   "name": "brute",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "a": "TrackType: SFX. A brute's deep rumbling grunts, separate. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds.",
+    "b": "TrackType: SFX. A brute's low menacing growl. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "hurt",
+   "name": "brute",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "hurt": "TrackType: SFX. A brute roaring in pain, separate cries. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "death",
+   "name": "brute",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "death": "TrackType: SFX. A brute dying, a huge roar fading to a last groan, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "attack",
+   "name": "brute",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -16,
+   "length": [
+    0.25,
+    4.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "keep": 4,
+   "prompts": {
+    "attack": "TrackType: SFX. A brute smashing, a furious roar, one sound only. One animal alone, close-mic, outdoors, dry, no reverb, silence between sounds."
+   }
+  },
+  {
+   "event": "flap",
+   "name": "small",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -22,
+   "length": [
+    0.08,
+    2.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "takeoff": "TrackType: SFX. A small songbird taking off, a quick flurry of tiny fast wingbeats, separate bursts with silence between. Close-mic, outdoors, dry, no reverb, no bird calls, no voices.",
+    "flying": "TrackType: SFX. Wingbeats of a small songbird flying past, separate bursts. Close-mic, outdoors, dry, no reverb, no bird calls, no voices."
+   }
+  },
+  {
+   "event": "flap",
+   "name": "medium",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -22,
+   "length": [
+    0.08,
+    2.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "takeoff": "TrackType: SFX. A pigeon-sized bird taking off, a clatter of wingbeats, separate bursts with silence between. Close-mic, outdoors, dry, no reverb, no bird calls, no voices.",
+    "flying": "TrackType: SFX. Wingbeats of a pigeon-sized bird flying past, separate bursts. Close-mic, outdoors, dry, no reverb, no bird calls, no voices."
+   }
+  },
+  {
+   "event": "flap",
+   "name": "large",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -22,
+   "length": [
+    0.08,
+    2.0
+   ],
+   "keep": 8,
+   "prompts": {
+    "takeoff": "TrackType: SFX. A large bird of prey taking off, slow heavy whooshing wingbeats, separate bursts with silence between. Close-mic, outdoors, dry, no reverb, no bird calls, no voices.",
+    "flying": "TrackType: SFX. Wingbeats of a large bird of prey flying past, separate bursts. Close-mic, outdoors, dry, no reverb, no bird calls, no voices."
+   }
   }
  ]
 }

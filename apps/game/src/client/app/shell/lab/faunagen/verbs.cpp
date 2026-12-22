@@ -28,10 +28,10 @@ void Faunagen::verbs()
 		});
 	};
 	m_intents.on("faunagen.state", [this](const Json::Value &) { return state(); });
-	// one of its calls heard (the sounds row): nothing on the bench changes
-	m_intents.on("faunagen.call", [this](const Json::Value &i) {
+	// one of its sounds heard (the sounds row): nothing on the bench changes
+	m_intents.on("faunagen.sound", [this](const Json::Value &i) {
 		return refusing([&] {
-			m_calls.play(caller(), text(i, "file"));
+			m_sounds.play(text(i, "event"), text(i, "set"), text(i, "file"));
 			return state();
 		});
 	});

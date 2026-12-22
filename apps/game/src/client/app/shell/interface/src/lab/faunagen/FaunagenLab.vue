@@ -145,11 +145,16 @@ watch(() => nearCells.value.length, () => nextTick(place))
             </div>
             <div class="strip near"><Thumbs ref="near" :cells="nearCells" :columns="4" @pick="take" /></div>
             <div v-if="s" class="strip-head sounds">
-                <span class="title">Sounds · {{ s.calls.name }}</span>
-                <span v-if="s.calls.silent" class="hint">{{ s.calls.silent }}</span>
-                <span v-else-if="!s.calls.grains.length" class="hint">no calls yet: a sweep in sweeps.json, then bun sweep:sound call</span>
-                <Button v-for="(g, i) in s.calls.grains" v-else :key="g.file" size="sm" :disabled="!!s.calls.silent"
-                    @click="lab.move('faunagen.call', { file: g.file })">» {{ i + 1 }} · {{ g.seconds.toFixed(2) }} s</Button>
+                <span class="title">Sounds · {{ s.sounds.name }}</span>
+                <span v-if="s.sounds.silent" class="hint">{{ s.sounds.silent }}</span>
+                <template v-else>
+                    <span v-for="set in s.sounds.sets" :key="set.event" class="set">
+                        <span class="title">{{ set.event }}{{ set.set !== s.sounds.name ? ` · ${set.set}` : "" }}</span>
+                        <span v-if="!set.grains.length" class="hint">none</span>
+                        <Button v-for="(g, i) in set.grains" :key="g.file" size="sm" :title="`${g.seconds.toFixed(2)} s`"
+                            @click="lab.move('faunagen.sound', { event: set.event, set: set.set, file: g.file })">{{ i + 1 }}</Button>
+                    </span>
+                </template>
             </div>
         </div>
         <Panel class="side">
@@ -181,6 +186,7 @@ watch(() => nearCells.value.length, () => nextTick(place))
 .strip-head { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--glass-edge); border-radius: var(--radius); background: var(--glass-strong); }
 .strip { min-height: 0; }
 .near { height: 260px; }
-.sounds { flex-wrap: wrap; min-width: 0; }
+.sounds { flex-wrap: wrap; min-width: 0; row-gap: 4px; }
+.set { display: flex; align-items: center; gap: 3px; margin-right: 10px; }
 .stride { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--ink-dim); font-size: 0.7rem; white-space: nowrap; }
 </style>

@@ -704,47 +704,48 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 16 Dec 21:00. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 22 Dec 09:45. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
-- **ci** needs-person: v0.1.34 shipped green on Linux, Windows, mods; master 67% only because macOS Shell (GL 2.1) still waits on your call since 12-12; signal 3.8 min, 57 runner min/day (16 Dec 21:00)
+- **ci** needs-person: push/hot red 2 days (libzip missing server-only after sprint C) fixed, green in 2.3 min; master 75%, signal 3.1 min, 15 runner min/day; macOS Shell still awaits your call since 12-12 (22 Dec 09:45)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 22 Dec 09:40 | ci | ✗ needs-person | 5m | push/hot red 2 days (libzip missing server-only after sprint C) fixed, green in 2.3 min; master 75%, signal 3.1 min, 15 runner min/day; macOS Shell still awaits your call since 12-12 |
+| 22 Dec 09:40 | release | … running | 5m |  |
 | 16 Dec 21:00 | ci | ✗ needs-person | 51s | v0.1.34 shipped green on Linux, Windows, mods; master 67% only because macOS Shell (GL 2.1) still waits on your call since 12-12; signal 3.8 min, 57 runner min/day |
 | 16 Dec 03:00 | release | ✓ holds | 28m | terraverse v0.1.34 shipped (plants you can work: sprints 171-172) on Linux and Windows; macOS Shell still red on GL 2.1, as before |
 | 15 Dec 21:00 | ci | ✗ needs-person | 1h12 | v0.1.33 shipped; fixed publish-mods calling every baked mod unbumped (next release would have failed) and a macOS watch flake; master 67% green, the only red left macOS Shell, awaiting your call |
 | 15 Dec 11:17 | release | ✗ failed | 1h04 | lost: the daemon that started it stopped before it ended |
-| 14 Dec 21:00 | ci | ✗ needs-person | 50m | Sprint 170 checked on all platforms: windows green; linux red on 2 far tests its plan settles at the FAR_FORMAT bump; mods red only on tools/vehicles bumps (registry 500s gone, 0/80); macOS got no GitHub runner twice; release control stuck 5 days |
-| 13 Dec 21:00 | ci | ✗ needs-person | 16m | Master's release proven: linux 13.9 min and windows 12.5 green, the 4 fixes hold; still red on macOS Shell (GL 2.1, asked) and mods: tools/vehicles unbumped with the release control stuck since 9 Dec, and the ArcLabs registry giving 500 on ~1 in 4 reads |
-| 12 Dec 21:00 | ci | ✗ needs-person | 39m | Master's release had 4 platform breaks from sprints 163-169 (3 Windows compile, 1 macOS link): fixed, branch-proven green; bun ci:linux now matches the runner (23 min cold, 6 warm). Needs the developer: macOS Shell step vs GL 2.1, and zstd; mods need a bump at release |
-| 11 Dec 21:00 | ci | ✗ failed | 20m | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/6f7c912e-f83c-4f49-9afe-b4d15b5ed109.log |
-| 10 Dec 21:00 | ci | ✗ needs-person | 39m | Master green (no runs since 12-09); Windows release stuck at ~10.5-13 min: zstd -19 is 2 min of it, but lowering it adds 6-17 MB to every player download, so it's the developer's call (asked in ci.md); parallel ctest tried, slower on Windows (207 vs 152 s), reverted |
 
-ci 0/7 held · release 1/2 held
+ci 0/3 held · release 1/2 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **needs-person**, 16 Dec 21:00: v0.1.34 shipped green on Linux, Windows, mods; master 67% only because macOS Shell (GL 2.1) still waits on your call since 12-12; signal 3.8 min, 57 runner min/day
+✗ **needs-person**, 22 Dec 09:45: push/hot red 2 days (libzip missing server-only after sprint C) fixed, green in 2.3 min; master 75%, signal 3.1 min, 15 runner min/day; macOS Shell still awaits your call since 12-12
 
-greenRate: 67 · signalMinutes: 3.8 · runnerMinutes: 57 · red: release: macos Shell (GL 2.1 can't compile the planet shader; the developer's call)
+greenRate: 75 · signalMinutes: 3.1 · runnerMinutes: 15 · red: release: macos Shell (GL 2.1 can't compile the planet shader; the developer's call)
 
-Last session (16 Dec 21:00):
+Last session (22 Dec 09:45):
 
-> I'm reporting this run as **needs-person**. Master is green except one step, and only you can unblock that step.
+> I fixed tonight's new red but reported the run as **needs-person**, because the old macOS question is still waiting on you.
 >
-> The release control shipped v0.1.34 overnight. Its Linux, Windows, mods and publish jobs all passed. The only failure is the macOS "Shell" step, which has been red since sprint 153. The macOS runner can only use the old OpenGL 2.1 driver, and that driver can't compile the planet shader (`uint` needs GLSL 1.30). macOS doesn't hold back a release, but it keeps master at 67% green. Since 12-12 I've been asking you to pick one of two options: port the client to OpenGL's core profile on Apple, or decide the macOS Shell check no longer applies because macOS may never ship. You've said rendering won't wait for macOS. Removing a check is beyond what I'm allowed to do on my own, so I need your answer.
+> **What was red:** master's `push/hot` job had failed at Configure on 12-21 and 12-22. The testing arc's sprint C made `engine` its own CMake target, and that target links `libzip::zip`, since `filesys.cpp` unpacks zip files. But `find_package(Libzip)` only ran in client builds, so the server-only configure that `hot` uses couldn't find the library.
 >
-> | Measure (since 12-15 22:11) | Value |
+> **The fix:** two lines. I moved `find_package(Libzip)` out of the `BUILD_CLIENT` block in `apps/game/src/CMakeLists.txt` and added `libzip-dev` to the packages `hot` installs in `.github/workflows/push.yml`. The bug was in the build wiring the testing arc changed; the commit says so. Before pushing I ran the same server-only configure locally and it went through. On master, push run 51024929661 is green: both `fast` and `hot` passed.
+>
+> **Numbers since 12-16:**
+>
+> | Measure | Value |
 > |---|---|
-> | Master green rate | 2/3 = 67% |
-> | Median time to signal | 3.8 min, from 1 push |
-> | Runner minutes per day | 57 |
+> | Master green rate | 9/12 = 75% |
+> | Median time to signal | 3.1 min, over 7 pushes |
+> | Runner minutes per day | 15 |
 >
 > …
 
@@ -752,7 +753,7 @@ Last session (16 Dec 21:00):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 16 Dec 03:28: terraverse v0.1.34 shipped (plants you can work: sprints 171-172) on Linux and Windows; macOS Shell still red on GL 2.1, as before
+… **running**, 22 Dec 09:40: terraverse v0.1.34 shipped (plants you can work: sprints 171-172) on Linux and Windows; macOS Shell still red on GL 2.1, as before
 
 shipped: terraverse@0.1.34 · held: none · fixes: 0 · decisions: Committed the developer's uncommitted sprints 171 (plants worked) and 172 (terragen lab) as one commit, built, gate green (e4002422d), No TF world-code bump: terragen goldens unmoved; new ground plants only in unvisited land of old worlds, as noted in the release notes (a283155e9)
 

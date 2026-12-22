@@ -54,9 +54,9 @@ const Kind LABS[] = {
 		return std::make_unique<Faunagen>(Faunagen::Opts{ .shell = shell, .file = file,
 				.game = checkout("../../registry/mods/fauna/server/creatures.json"),
 #if USE_SOUND
-				.calls = { .store = checkout("assets/sound"), .hrtf = audio::hrtfOf(*g_settings) } });
+				.sounds = { .store = checkout("assets/sound"), .hrtf = audio::hrtfOf(*g_settings) } });
 #else
-				.calls = { .store = checkout("assets/sound") } });
+				.sounds = { .store = checkout("assets/sound") } });
 #endif
 	} },
 	{ "effects", "library/render/effects/lab/effects.json", [](shell::Shell &shell, const std::string &file) {

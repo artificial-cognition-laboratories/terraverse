@@ -72,7 +72,7 @@ set(shell_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/common/figure.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/faunagen.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/verbs.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/calls.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/sounds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/bench.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/game.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lab/faunagen/species.cpp
