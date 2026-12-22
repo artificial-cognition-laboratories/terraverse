@@ -7,6 +7,7 @@
 #include <new>
 #if defined(__has_include) && __has_include(<execinfo.h>)
 #include <execinfo.h>
+#define TERRA_HAS_EXECINFO 1
 #endif
 
 namespace err {
@@ -19,19 +20,22 @@ constexpr int SKIP = 2; // capture() and the Error being made
 Frames Frames::capture()
 {
 	Frames f;
-	if constexpr (SUPPORTED) {
+#ifdef TERRA_HAS_EXECINFO // (if constexpr outside a template still needs backtrace declared)
+	{
 		void *at[MOST + SKIP];
 		const int n = backtrace(at, MOST + SKIP);
 		if (n > SKIP)
 			f.m_at.assign(at + SKIP, at + n);
 	}
+#endif
 	return f;
 }
 
 std::vector<std::string> Frames::names() const
 {
 	std::vector<std::string> out;
-	if constexpr (SUPPORTED) {
+#ifdef TERRA_HAS_EXECINFO
+	{
 		if (m_at.empty())
 			return out;
 		char **names = backtrace_symbols(m_at.data(), static_cast<int>(m_at.size()));
@@ -41,6 +45,7 @@ std::vector<std::string> Frames::names() const
 			out.emplace_back(names[i]);
 		std::free(names);
 	}
+#endif
 	return out;
 }
 
