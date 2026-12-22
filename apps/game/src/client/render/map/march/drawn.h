@@ -34,6 +34,8 @@ public:
 	// the box's floor and top, sixteenths over the block's floor (Field::low, high)
 	u16 low() const { return m_low; }
 	u16 high() const { return m_high; }
+	// each part's floor and top (Field::parts), as the shader's spans
+	const std::array<float, 2 * PARTS * PARTS> &spans() const { return m_spans; }
 	size_t bytes() const;
 
 private:
@@ -43,6 +45,7 @@ private:
 	video::ITexture *m_heights = nullptr, *m_looks = nullptr, *m_light = nullptr;
 	core::matrix4 m_place;
 	u16 m_low = 0, m_high = 0;
+	std::array<float, 2 * PARTS * PARTS> m_spans{};
 };
 
 } // namespace march

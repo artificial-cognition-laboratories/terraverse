@@ -17,19 +17,26 @@
 namespace march {
 
 namespace {
-// The box its columns stand in: the block, and a node over it (a top rising into the next block's lowest node)
+// The boxes its columns stand in: the block cut in PARTS² squares, each a node over it (a top rising into the next
+// block's lowest node), its part's index in its colour; the vertex shader brings each one's floor
+// and top to its ground's (Drawn::spans)
 scene::SMeshBuffer *boxOf()
 {
 	auto *box = new scene::SMeshBuffer();
-	const f32 lo = -0.5f * BS, hi = (MAP_BLOCKSIZE - 0.5f) * BS, top = (MAP_BLOCKSIZE + 0.5f) * BS;
-	for (int k = 0; k < 8; k++)
-		box->Vertices->Data.emplace_back(v3f(k & 1 ? hi : lo, k & 2 ? top : lo, k & 4 ? hi : lo), v3f(0, 1, 0),
-				video::SColor(0xFFFFFFFF), v2f(0, 0));
+	const f32 part = BS * PART / STEPS, top = (MAP_BLOCKSIZE + 0.5f) * BS;
 	// each face's two triangles (wound to face out: drawn from inside, front faces culled)
 	static const u16 FACES[6][4] = { { 0, 2, 3, 1 }, { 4, 5, 7, 6 }, { 0, 1, 5, 4 }, { 2, 6, 7, 3 }, { 0, 4, 6, 2 }, { 1, 3, 7, 5 } };
-	for (const auto &f : FACES)
-		for (u16 i : { f[0], f[1], f[2], f[2], f[3], f[0] })
-			box->Indices->Data.push_back(i);
+	for (int p = 0; p < PARTS * PARTS; p++) {
+		const f32 x = -0.5f * BS + (p % PARTS) * part, z = -0.5f * BS + (p / PARTS) * part;
+		const u16 first = (u16)box->Vertices->Data.size();
+		for (int k = 0; k < 8; k++)
+			box->Vertices->Data.emplace_back(v3f(k & 1 ? x + part : x, k & 2 ? top : -0.5f * BS, k & 4 ? z + part : z),
+					v3f(0, 1, 0), video::SColor(255, p, p, p), v2f(0, 0)); // (the part in the colour: texture
+					// coordinates aren't passed to every GL path, and every box read part 0)
+		for (const auto &f : FACES)
+			for (u16 i : { f[0], f[1], f[2], f[2], f[3], f[0] })
+				box->Indices->Data.push_back(first + i);
+	}
 	box->recalculateBoundingBox();
 	box->setHardwareMappingHint(scene::EHM_STATIC);
 	return box;
@@ -42,7 +49,7 @@ class Pass::Sight : public IShaderUniformSetterRC
 public:
 	float ratio = 0;
 	float pixel = 0;          // a pixel's size, nodes, a node away: how sharp a texture is wherever the ray met it
-	float span[2] = { 0, 0 }; // the block's box: its floor and top, sixteenths (set before each block's drawn)
+	const float *spans = nullptr; // each part's box: its floor and top, sixteenths (the block's, set before it's drawn)
 	float steps = 0;          // ground_steps: how much of a gentle step's side shade is kept (0–1)
 	float tint = 0;           // ground_voxel_tint: each column's brightness, ± this (0–0.1)
 	float debug = 0;          // ground_march_debug: each pixel tinted by its level, to tell the marched ground apart
@@ -50,7 +57,7 @@ public:
 	{
 		m_ratio.set(&ratio, services);
 		m_pixel.set(&pixel, services);
-		m_span.set(span, services);
+		m_spans.set(spans, services);
 		m_debug.set(&debug, services);
 		m_steps.set(&steps, services);
 		m_tint.set(&tint, services);
@@ -59,7 +66,7 @@ public:
 private:
 	CachedPixelShaderSetting<float> m_ratio{ "sightRatio" };
 	CachedPixelShaderSetting<float> m_pixel{ "pixelSize" };
-	CachedPixelShaderSetting<float, 2> m_span{ "span" };
+	CachedVertexShaderSetting<float, 2 * PARTS * PARTS> m_spans{ "spans" }; // (as the driver names an array: not "spans[0]")
 	CachedPixelShaderSetting<float> m_debug{ "marchDebug" };
 	CachedPixelShaderSetting<float> m_steps{ "stepShade" };
 	CachedPixelShaderSetting<float> m_tint{ "voxelTint" };
@@ -178,8 +185,7 @@ void Pass::drawOne(video::IVideoDriver *driver, Way &w, const One &one)
 	m.setTexture(4, one.drawn->light()); // (3 is the shadow map's: ShadowRenderer::TEXTURE_LAYER_SHADOW)
 	driver->setMaterial(m);
 	driver->setTransform(video::ETS_WORLD, one.world);
-	w.sight->span[0] = one.drawn->low();
-	w.sight->span[1] = one.drawn->high();
+	w.sight->spans = one.drawn->spans().data();
 	driver->drawMeshBuffer(m_box);
 }
 

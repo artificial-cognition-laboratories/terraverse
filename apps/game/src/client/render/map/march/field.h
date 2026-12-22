@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #pragma once
+#include <array>
 
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/engine/platform/base/constants.h"
@@ -24,6 +25,10 @@ constexpr int SIDE = MAP_BLOCKSIZE * STEPS;
 constexpr int HIGHEST = (MAP_BLOCKSIZE + 1) * STEPS;
 // its levels of detail: level k's voxel 2^k sixteenths (the mesher's coarsen), a sixteenth to a node
 constexpr int LEVELS = 5;
+// a block's box, cut in squares of PART sixteenths a side (4 nodes), each drawn only as tall as its own ground: one
+// box for the block marched the air over its low corners, and missed (half its pixels, 2026-12-21)
+constexpr int PART = 4 * STEPS;
+constexpr int PARTS = SIDE / PART;
 // the levels side by side in one texture: the finest at (0, 0), the rest down a column beside it (ground_march's too)
 constexpr int ATLAS_W = SIDE + SIDE / 2, ATLAS_H = SIDE;
 constexpr int LEVEL_AT[LEVELS][2] = { { 0, 0 }, { SIDE, 0 }, { SIDE, SIDE / 2 }, { SIDE + SIDE / 4, SIDE / 2 },
@@ -76,6 +81,8 @@ struct Field
 	// how low its sides go and how high its tops stand, every level's (sixteenths over the block's floor): the box it's
 	// drawn in, only so tall (a ray through the air over it is never stepped)
 	u16 low = 0, high = HIGHEST;
+	// each part's, x fastest (both 0: no ground in it)
+	std::array<std::array<u16, 2>, PARTS * PARTS> parts{};
 };
 
 /*

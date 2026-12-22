@@ -16,6 +16,9 @@ std::unique_ptr<Drawn> Drawn::upload(const std::shared_ptr<Pool> &pool, const Fi
 	d->m_place = field.place;
 	d->m_low = field.low;
 	d->m_high = field.high;
+	for (size_t p = 0; p < field.parts.size(); p++)
+		for (int k = 0; k < 2; k++)
+			d->m_spans[2 * p + k] = field.parts[p][k];
 	return d;
 }
 

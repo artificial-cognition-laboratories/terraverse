@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/render/map/march/field.h"
+#include <array>
 #include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/client/render/map/mesh/coarsen.h"
 #include "src/client/render/textures/tile.h"
@@ -82,6 +83,9 @@ std::optional<Field> Builder::build()
 	// each side goes down to the lowest of the columns beside it, no lower than its own node's floor (under it is the
 	// node below, meshed); at the block's edge, to its node's floor (the block beside draws its own)
 	int lowest = HIGHEST, highest = 0;
+	std::array<int, PARTS * PARTS> part_low, part_high; // the same, each part's
+	part_low.fill(HIGHEST);
+	part_high.fill(-1);
 	std::vector<u16> own_foot((size_t)ATLAS_W * ATLAS_H, 0); // each column's own foot, before the coarser ones'
 	for (int k = 0; k < LEVELS; k++) {
 		const int W = SIDE >> k;
@@ -105,6 +109,9 @@ std::optional<Field> Builder::build()
 				own_foot[texel(k, cx, cz)] = (u16)std::max(foot, floor);
 				lowest = std::min(lowest, std::max(foot, floor));
 				highest = std::max(highest, h);
+				const int part = ((cz << k) / PART) * PARTS + (cx << k) / PART;
+				part_low[part] = std::min(part_low[part], std::max(foot, floor));
+				part_high[part] = std::max(part_high[part], h);
 			}
 	}
 	// each column's foot as low as any coarser level's column over it that holds ground (their own feet, as kept)
@@ -154,6 +161,9 @@ std::optional<Field> Builder::build()
 						(u16)std::clamp(std::lround((*mean + MEAN_UNDER) * MEAN_STEPS) + 1, 1L, 65535L);
 	field.low = (u16)lowest;
 	field.high = (u16)std::min(highest + 1, HIGHEST); // (a top's met at its height: just over it)
+	for (int p = 0; p < PARTS * PARTS; p++)
+		field.parts[p] = part_high[p] < 0 ? std::array<u16, 2>{ 0, 0 } // (no ground: a box of no height, never drawn on)
+		                                  : std::array<u16, 2>{ (u16)part_low[p], (u16)std::min(part_high[p] + 1, HIGHEST) };
 	return field;
 }
 

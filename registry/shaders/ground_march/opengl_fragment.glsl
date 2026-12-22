@@ -28,7 +28,8 @@ uniform float fogDistance;
 uniform float fogShadingParameter;
 uniform float sightRatio; // a voxel's edge (blocks) = this × its distance (blocks)
 uniform float pixelSize;  // a pixel's size (nodes) = this × its distance (nodes)
-uniform vec2 span; // its ground's floor and top, sixteenths: the box (a ray through the air over it never stepped)
+flat VARYING_ vec4 vPart; // this part's box (x, z, floor, top, sixteenths): marched only in it, the parts beside
+                          // marched by their own faces (a ray through the air over low ground never stepped)
 uniform float stepShade;  // how much of a gentle step's side shade is kept where it's big enough to see (0–1)
 uniform float voxelTint;  // each column's brightness, ± this: the voxels read on flat ground (0–0.1)
 uniform float marchDebug; // ground_march_debug: tinted by its level (0 red .. 4 blue)
@@ -212,7 +213,7 @@ void main(void)
 {
 	// in sixteenths over the block's floor throughout; each column stepped at its node's level
 	vec3 o = toGrid(vEye), d = toGrid(vLocal) - o;
-	vec3 lo = vec3(0.0, span.x, 0.0), hi = vec3(256.0, span.y, 256.0);
+	vec3 lo = vec3(vPart.x, vPart.z, vPart.y), hi = vec3(vPart.x + 64.0, vPart.w, vPart.y + 64.0);
 	vec3 inv = 1.0 / d;
 	vec3 ta = (lo - o) * inv, tb = (hi - o) * inv;
 	vec3 tmin = min(ta, tb), tmax = max(ta, tb);
