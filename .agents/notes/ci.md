@@ -113,6 +113,7 @@ kind's median (the API doesn't say whether caches hit).
 | 2026-11-17 | 3/7 = 43% | not measured | release ~18 min wall | unknown | not measured | not measured |
 | 2026-11-19 | 3/5 = 60% (since 11-18 22:00; 7f82097d cancelled unsuperseded, 7321a457 red Windows terra, abd83088 red Linux Package + Windows terra) | not measured (GitHub API down) | not measured | not measured | 1/2 (v0.1.5 failed, v0.1.6 ok; launcher-v0.1.3 ok) | not measured |
 | 2026-11-18 | 9/13 = 69% (since 11-17 21:00; the last 4 release runs green in a row) | 9.6 min (11 pushes) | release linux 10.0, windows 14.6; launcher 3.9 / 3.3; macos 3.6 min | release windows 36.4 min; macos 30 min | 2/2 (v0.1.4, launcher-v0.1.2) | 305 (324 min over 1.1 days, includes tonight's bring-up) |
+| 2026-12-22b | 7/12 = 58% (release-day churn: 3 Windows build reds fixed by the release control; the rest macOS) | 4.8 min (9 pushes) | push/fast 1.1, push/hot 4.7 min | none in window | 0/1 (v0.1.35 needed 4 Windows fixes) | 298 (release day) |
 
 ## Plan
 0. **Official mods publish with each release.** Done 2026-11-21 (the developer's direction):
@@ -379,3 +380,4 @@ Over the next few sessions we want to get everything setup properly to allow mac
   `gh secret set TERRA_TOKEN -R artificial-cognition-laboratories/terraverse` with the `key` from the
   `account.json` it wrote. A dedicated bot account (not yours) is better: the key can publish anything the
   org owns. Which account?
+- 2026-12-22 evening: measured only; master red is macOS alone (v0.1.35's macos job cancelled at 15 min, GL 2.1 as before). Windows reds of the day were fixed upstream. Still awaiting the developer on macOS.
