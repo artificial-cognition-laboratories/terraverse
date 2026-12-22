@@ -2,7 +2,7 @@
 
 const STEEL = "#c9d4dc", SHADE = "#6f7f8a", SKY = "#40b8ec", SUN = "#ffb040", EMBER = "#e0603d", GRASS = "#3c6e46", LEAF = "#4a9b64", EARTH = "#7a5232"
 
-export type Page = "discover" | "public" | "packs" | "mods" | "worlds" | "shaders" | "account"
+export type Page = "discover" | "games" | "public" | "packs" | "mods" | "worlds" | "shaders" | "account"
 /** Where the library opens when asked from outside it: a player's page, or one of its own. */
 export type LibraryOpen = { player: string } | { page: Page }
 type Icon = { rows: readonly string[]; palette: Record<string, string> }
@@ -13,6 +13,9 @@ export const RAIL: readonly ({ id: Page; label: string; end?: boolean } & Icon)[
         rows: ["...GGG...", ".GG...GG.", ".G...OO..", "G...OOS.G", "G..LLS..G", "G.LLL...G", ".GLL...G.", ".GG...GG.", "...GGG..."] },
     // Drawn as the wiki's rail is (wiki/WikiScreen.vue): the thing itself in its own colours, lit
     // from the top left (light, mid, dark), with no steel outline.
+    // a pad to play with: its cross and buttons lit
+    { id: "games", label: "Games", palette: { D: "#2b3346", M: "#4a5674", W: "#c9d4dc", R: "#e0603d", O: "#ffb040" },
+        rows: [".........", ".........", ".MMMMMMM.", "MMWMMMOMM", "MWWWMRMOM", "MMWMMMRMM", "MMMDDDMMM", "MMD...DMM", "DD.....DD"] },
     // places to go: a rack of servers, its lights on
     { id: "public", label: "Public", palette: { D: "#2b3346", M: "#4a5674", G: "#5eba81", B: "#40b8ec", O: "#ffb040" },
         rows: ["DDDDDDDDD", "DMMMMMGMD", "DDDDDDDDD", "DMMMMMBMD", "DDDDDDDDD", "DMMMMMOMD", "DDDDDDDDD", ".D.....D.", "DD.....DD"] },
@@ -36,6 +39,7 @@ export const RAIL: readonly ({ id: Page; label: string; end?: boolean } & Icon)[
 /** What the bar's search looks through, page by page. */
 export const SEARCHES: Record<Page, string> = {
     discover: "Search everything…",
+    games: "Search everything…",
     public: "Search servers, hosts…",
     packs: "Search packs…",
     mods: "Search mods, authors…",

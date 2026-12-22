@@ -25,13 +25,15 @@ public:
 	};
 	explicit Games(Opts o) : m_opts(std::move(o)) {}
 
-	// What the page shows (bridge Game[]): each one's name, title and description.
+	// What the page shows (bridge Game[]): each one's name, title, description, package, mods and readme.
 	Json::Value list() const;
 	// Its world, made the first time, its server folder this build's. Fails (shell/errors.json).
 	WorldSpec world(const std::string &name) const;
 
 private:
 	Json::Value read(const std::string &name) const;
+	static Json::Value readJson(const std::string &path);
+	static std::string readText(const std::string &path);
 	Opts m_opts;
 };
 

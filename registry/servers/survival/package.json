@@ -1,0 +1,16 @@
+{
+    "name": "@terraverse/survival",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "A whole planet to live on, from the stone age up. Alone or with friends.",
+    "dependencies": {
+        "@terraverse/arms": "file:../../mods/arms",
+        "@terraverse/commands": "file:../../mods/commands",
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/flora": "file:../../mods/flora",
+        "@terraverse/materials": "file:../../mods/materials",
+        "@terraverse/time": "file:../../mods/time",
+        "@terraverse/tools": "file:../../mods/tools"
+    }
+}

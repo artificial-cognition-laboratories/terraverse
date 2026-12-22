@@ -24,8 +24,8 @@ export function GameStore(opts: { bridge: BridgeHandle }) {
         log: [] as { level: LogLevel; text: string; at: number }[],
         /** Your worlds, as the menu last listed them: the palette's # in game, where the menu's not there to ask. */
         worlds: null as World[] | null,
-        /** A world to go to once this one's left (the palette's #): the menu enters it as it opens. */
-        hop: null as string | null,
+        /** Where to go once this world's left (the palette's #, a game's Play): the menu goes there as it opens. */
+        hop: null as Hop | null,
         /** The ArcLabs account; lives across menu and game. */
         account: null as Account | null,
         /** Friends, presence, invites; null while signed out (and before the engine says). */
@@ -143,6 +143,9 @@ export function GameStore(opts: { bridge: BridgeHandle }) {
 
 const CHAT_KEPT = 200
 const LOG_KEPT = 500
+
+/** A place the menu enters as it opens: one of your worlds (its path), or a game the install ships (its name). */
+export type Hop = { world: string } | { game: string }
 
 export type GameStoreHandle = ReturnType<typeof GameStore>
 

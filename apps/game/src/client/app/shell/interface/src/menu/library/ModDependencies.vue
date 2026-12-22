@@ -2,8 +2,9 @@
 /**
  * What this mod needs, and what needs it, as the website's (registry/detail/dependencies.vue):
  * each one opens its own page. The registry doesn't say what needs a mod yet, and that side says so.
+ * `own`: a game's instead, which nothing needs: what it carries itself in place of what needs it.
  */
-defineProps<{ needs: readonly (readonly [string, string])[] }>()
+withDefaults(defineProps<{ needs: readonly (readonly [string, string])[]; own?: readonly string[] | null }>(), { own: null })
 defineEmits<{ open: [name: string] }>()
 </script>
 
@@ -19,7 +20,14 @@ defineEmits<{ open: [name: string] }>()
             </ul>
             <p v-else>Nothing: it runs on the game alone.</p>
         </section>
-        <section>
+        <section v-if="own">
+            <h3>Its own <span>{{ own.length }}</span></h3>
+            <ul v-if="own.length">
+                <li v-for="name in own" :key="name"><span>{{ name }}</span><code>in this game</code></li>
+            </ul>
+            <p v-else>None: everything it runs is published.</p>
+        </section>
+        <section v-else>
             <h3>Needed by</h3>
             <p>The registry doesn't list what needs a mod yet.</p>
         </section>

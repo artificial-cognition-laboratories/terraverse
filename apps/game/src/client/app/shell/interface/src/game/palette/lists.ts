@@ -143,7 +143,7 @@ function places(ctx: Context, text: string): View {
         item: { id: `world:${r.t.path}`, label: `#${r.t.name}`, marks: r.m.marks.map((i) => i + 1), detail: "Leave this world for it", group: "your worlds" },
         take: (how) => {
             if (how === "tab") return
-            store.hop = r.t.path // the menu enters it as it opens (menu/MainMenu.vue)
+            store.hop = { world: r.t.path } // the menu enters it as it opens (menu/MainMenu.vue)
             void ctx.bridge.send("game.leave", {})
         },
     }))

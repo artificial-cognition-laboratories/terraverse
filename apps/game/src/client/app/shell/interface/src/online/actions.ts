@@ -41,7 +41,6 @@ export function Actions(opts: { bridge: BridgeHandle }) {
         joinFromWorld: async (player: Player) => {
             if (await send("join.later", { id: player.id, name: player.username })) await send("game.leave", {})
         },
-        playGame: (name: string) => joiningAs(name, () => send("games.play", { name: name })),
         joinServer: (server: { id: string; ref: string }) => joiningAs(server.id, () => send("servers.join", { ref: server.ref })),
         request: (username: string) => send("social.request", { username: username }),
         accept: (id: string) => send("social.accept", { id: id }),

@@ -49,8 +49,13 @@ export type CommunityTexture = {
     id: string; name: string; description: string; author: string; active: boolean
 }
 export type CommunityWorld = { name: string; path: string; code: string | null }
-/** A game this install ships (Holdout): played as a world of the home's own, made the first time. */
-export type Game = { name: string; title: string; description: string }
+/**
+ * A game this install ships (Holdout): played as a world of the home's own, made the first time.
+ * `package`: its server's package name; `mods`: what it runs, `own` when it's a folder of the game's (never published
+ * for it: a game that publishes one refers to it as any other package); `readme`: its README.md, if it has one.
+ */
+export type Game = { name: string; title: string; description: string; package: string; mods: GameMod[]; readme: string | null }
+export type GameMod = { name: string; own: boolean }
 export type PublicServer = {
     /** Its terra:// address: what servers.join takes. */
     id: string; ref: string; name: string; description: string; host: string

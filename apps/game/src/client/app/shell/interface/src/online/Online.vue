@@ -5,6 +5,7 @@ import { useBridge } from "../bridge/use.ts"
 import { useCache } from "../cache/index.ts"
 import { useStore } from "../game/store.ts"
 import { onEscape, Screen, SearchBox } from "../kit/index.ts"
+import GamePage from "../menu/library/GamePage.vue"
 import ModPage from "../menu/library/ModPage.vue"
 import { Actions } from "./actions.ts"
 import Browse from "./Browse.vue"
@@ -29,13 +30,14 @@ const page = ref<Page>(props.start)
 const server = ref<string | null>(null)
 const player = ref<string | null>(null)
 const mod = ref<string | null>(null)
+const game = ref<string | null>(null)
 const query = ref("")
 const cache = useCache()
 cache.prefetch("servers.list", {})
 const directory = cache.cached("servers.list")
 const me = computed(() => store.account?.status === "signedIn" ? store.account.username : null)
 const pageLabel = computed(() => RAIL.find((item) => item.id === page.value)?.label ?? "")
-const section = computed(() => mod.value ?? (player.value !== null ? `@${player.value}` : null)
+const section = computed(() => mod.value ?? game.value ?? (player.value !== null ? `@${player.value}` : null)
     ?? (server.value && directory.data.value?.servers.find((s) => s.id === server.value)?.name) ?? pageLabel.value)
 const searchable = computed(() => page.value === "friends" ? "friends" : "servers")
 
@@ -43,6 +45,7 @@ function clear() {
     server.value = null
     player.value = null
     mod.value = null
+    game.value = null
 }
 function go(next: Page) {
     clear()
@@ -52,6 +55,10 @@ function go(next: Page) {
 function openServer(s: PublicServer) {
     clear()
     server.value = s.id
+}
+function openGame(name: string) {
+    clear()
+    game.value = name
 }
 function openPlayer(handle: string) {
     clear()
@@ -76,11 +83,12 @@ onEscape(() => emit("close"))
         <!-- everything here is about you and your friends: signed out, only the way in -->
         <SignInPage v-if="!me" :actions="actions" />
         <ModPage v-else-if="mod" :name="mod" :back="player !== null ? `@${player}` : server ? 'Server' : pageLabel" @back="mod = null" @open="openMod" />
+        <GamePage v-else-if="game" :name="game" :back="pageLabel" @back="game = null" @mod="openMod" />
         <ServerPage v-else-if="server" :id="server" :back="pageLabel" :actions="actions" @back="server = null" @mod="openMod" />
         <PlayerPage v-else-if="player !== null" :handle="player" :back="pageLabel" :actions="actions" @back="player = null" @mod="openMod" />
         <!-- kept alive: a page flicked back to is shown as it was left, and refreshes behind it -->
         <KeepAlive v-else>
-            <Discover v-if="page === 'discover'" :actions="actions" @player="openPlayer" @server="openServer" @browse="go('browse')" @friends="go('friends')" />
+            <Discover v-if="page === 'discover'" :actions="actions" @player="openPlayer" @server="openServer" @browse="go('browse')" @friends="go('friends')" @game="openGame" />
             <Browse v-else-if="page === 'browse'" :actions="actions" :query="query" @server="openServer" @player="openPlayer" />
             <FriendsPage v-else-if="page === 'friends'" :actions="actions" :query="query" @player="openPlayer" />
             <PlayerPage v-else-if="me" :handle="me" :back="null" :actions="actions" @mod="openMod" />

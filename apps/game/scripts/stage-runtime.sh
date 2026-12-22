@@ -58,6 +58,8 @@ for dir in "$root"/registry/servers/*/; do
 	bun "$root/apps/cli/bin/terra.ts" prepare "$dir" >/dev/null
 	mkdir -p "$out/servers/$name/.terra"
 	cp "$dir/package.json" "$dir/server.config.ts" "$out/servers/$name/"
+	# its page's readme (the library's game page), when it has one
+	if [ -f "$dir/README.md" ]; then cp "$dir/README.md" "$out/servers/$name/"; fi
 	cp -a "$dir/.terra/build" "$dir/.terra/manifest.json" "$out/servers/$name/.terra/"
 	# what the menu reads of it (games.h): its title and world code from server.config.ts (its system, made a
 	# disc or a cube by its world: apps/cli's worldCode), its line from package.json

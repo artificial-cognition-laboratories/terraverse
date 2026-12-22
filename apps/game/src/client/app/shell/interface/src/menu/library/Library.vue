@@ -13,6 +13,8 @@ import Corner from "../../account/Corner.vue"
 import Friends from "../../friends/Friends.vue"
 import ServerPage from "../../online/ServerPage.vue"
 import Discover from "./Discover.vue"
+import GamePage from "./GamePage.vue"
+import Games from "./Games.vue"
 import { RAIL, SEARCHES, type LibraryOpen, type Page } from "./icons.ts"
 import ModPage from "./ModPage.vue"
 import Mods from "./Mods.vue"
@@ -21,7 +23,7 @@ import Upcoming from "./Upcoming.vue"
 
 /**
  * The library, a full screen: everything to get or go to, a kind to each page of its rail
- * (Discover mixes them; Public is servers to join; Packs, Mods, Worlds and Shaders are things to
+ * (Discover mixes them; Games are played from it; Public is servers to join; Packs, Mods, Worlds and Shaders are things to
  * install), and your account at its foot. One search along the top, of the page you're on; a
  * mod's, a server's or a player's own page opened over the page it came from.
  */
@@ -37,6 +39,8 @@ const actions = Actions({ bridge: useBridge() })
 const page = ref<Page>("discover")
 const mod = ref<string | null>(null)
 const server = ref<string | null>(null)
+/** A game the install ships, opened: its page. */
+const game = ref<string | null>(null)
 const player = ref<string | null>(null)
 /** One of your own mods, opened: its page instead of a registry mod's. */
 const local = ref<LocalMod | null>(null)
@@ -52,12 +56,13 @@ cache.prefetch("servers.list", {})
 const directory = cache.cached("servers.list")
 const me = computed(() => store.account?.status === "signedIn" ? store.account.username : null)
 const pageLabel = computed(() => RAIL.find((item) => item.id === page.value)?.label ?? "")
-const section = computed(() => local.value?.name ?? mod.value ?? (player.value !== null ? `@${player.value}` : null)
+const section = computed(() => local.value?.name ?? mod.value ?? game.value ?? (player.value !== null ? `@${player.value}` : null)
     ?? (server.value && directory.data.value?.servers.find((s) => s.id === server.value)?.name) ?? pageLabel.value)
 const over = computed(() => player.value !== null ? `@${player.value}` : server.value ? "Server" : pageLabel.value)
 
 function clear() {
     mod.value = null
+    game.value = null
     local.value = null
     server.value = null
     player.value = null
@@ -72,6 +77,10 @@ function go(next: Page) {
     clear()
     query.value = ""
     page.value = next
+}
+function openGame(name: string) {
+    clear()
+    game.value = name
 }
 function openServer(s: PublicServer) {
     clear()
@@ -94,11 +103,11 @@ watch(() => props.open, (to) => {
     else go(to.page)
 }, { immediate: true })
 onEscape(() => emit("close"))
-// typing on Discover or your page is a search of the mods, as nothing mixes kinds yet
+// typing on Discover, Games or your page is a search of the mods, as nothing mixes kinds yet
 function typed(q: string) {
     query.value = q
     clear()
-    if (page.value === "discover" || page.value === "account") page.value = "mods"
+    if (page.value === "discover" || page.value === "games" || page.value === "account") page.value = "mods"
 }
 </script>
 
@@ -114,11 +123,13 @@ function typed(q: string) {
         <ModPage v-if="local" :name="local.name" :local="local" :back="pageLabel" @back="local = null" />
         <!-- a mod opened from a server or a player keeps them to come back to -->
         <ModPage v-else-if="mod" :name="mod" :back="over" @back="mod = null" @open="(name) => (mod = name)" />
+        <GamePage v-else-if="game" :name="game" :back="pageLabel" @back="game = null" @mod="(name) => (mod = name)" />
         <ServerPage v-else-if="server" :id="server" :back="pageLabel" :actions="actions" @back="server = null" @mod="(name) => (mod = name)" />
         <PlayerPage v-else-if="player !== null" :handle="player" :back="pageLabel" :actions="actions" @back="player = null" @mod="(name) => (mod = name)" />
         <!-- kept alive: a tab flicked back to is shown as it was left, and refreshes behind it -->
         <KeepAlive v-else>
-            <Discover v-if="page === 'discover'" @open="(name) => (mod = name)" @browse="browse" />
+            <Discover v-if="page === 'discover'" @open="(name) => (mod = name)" @browse="browse" @games="go('games')" @game="openGame" />
+            <Games v-else-if="page === 'games'" key="games" @open="openGame" />
             <Browse v-else-if="page === 'public'" :actions="actions" :query="query" @server="openServer" @player="openPlayer" />
             <Upcoming v-else-if="page === 'packs'" key="packs" title="Packs" empty="No packs yet"
                 :scopes="[{ id: 'all', label: 'All packs', icon: ICONS.blocks }, { id: 'installed', label: 'Installed', icon: ICONS.download }, { id: 'yours', label: 'Yours', icon: ICONS.profile }]"

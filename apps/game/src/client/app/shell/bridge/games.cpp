@@ -9,6 +9,7 @@
 #include "src/engine/platform/system/filesys.h"
 #include "src/engine/platform/system/log.h"
 #include <fstream>
+#include <iterator>
 #include <regex>
 
 namespace shell {
@@ -24,6 +25,24 @@ Json::Value Games::list() const
 		row["name"] = d.name;
 		row["title"] = game["title"];
 		row["description"] = game["description"];
+		// its page (the library's GamePage): the package it is, the mods it runs, its readme
+		const Json::Value pkg = readJson(m_opts.shipped + DIR_DELIM + d.name + DIR_DELIM "package.json");
+		if (!pkg["name"].isString())
+			err::fail(shell::errors::GameUnreadable, { .detail = d.name + "/package.json has no name" });
+		row["package"] = pkg["name"];
+		row["mods"] = Json::Value(Json::arrayValue);
+		// its own (a folder of the game's: file:./…) aren't published; the rest are packages it refers to
+		for (const std::string &name : pkg["dependencies"].getMemberNames()) {
+			const Json::Value &spec = pkg["dependencies"][name];
+			if (!spec.isString())
+				err::fail(shell::errors::GameUnreadable, { .detail = d.name + "/package.json: " + name + " has no version" });
+			Json::Value mod(Json::objectValue);
+			mod["name"] = name;
+			mod["own"] = spec.asString().rfind("file:./", 0) == 0;
+			row["mods"].append(mod);
+		}
+		const std::string readme = m_opts.shipped + DIR_DELIM + d.name + DIR_DELIM "README.md";
+		row["readme"] = fs::PathExists(readme) ? Json::Value(readText(readme)) : Json::Value();
 		out.append(row);
 	}
 	return out;
@@ -61,13 +80,29 @@ WorldSpec Games::world(const std::string &name) const
 Json::Value Games::read(const std::string &name) const
 {
 	const std::string path = m_opts.shipped + DIR_DELIM + name + DIR_DELIM "game.json";
+	const Json::Value game = readJson(path);
+	if (!game["title"].isString() || !game["system"].isString())
+		err::fail(shell::errors::GameUnreadable, { .detail = path + ": no title or system" });
+	return game;
+}
+
+Json::Value Games::readJson(const std::string &path)
+{
 	std::ifstream in(path);
-	Json::Value game;
+	Json::Value value;
 	Json::CharReaderBuilder b;
 	std::string why;
-	if (!in || !Json::parseFromStream(b, in, &game, &why) || !game["title"].isString() || !game["system"].isString())
+	if (!in || !Json::parseFromStream(b, in, &value, &why))
 		err::fail(shell::errors::GameUnreadable, { .detail = path + (why.empty() ? "" : ": " + why) });
-	return game;
+	return value;
+}
+
+std::string Games::readText(const std::string &path)
+{
+	std::ifstream in(path, std::ios::binary);
+	if (!in)
+		err::fail(shell::errors::GameUnreadable, { .detail = path });
+	return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
 } // namespace shell

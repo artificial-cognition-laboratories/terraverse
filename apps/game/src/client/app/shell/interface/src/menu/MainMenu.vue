@@ -36,10 +36,12 @@ const pendingJoin = PendingJoin({ bridge: bridge, store: store })
 const scene = (shot: PlanetariumShot | null) => bridge.send("planetarium.scene", { shot, seconds: 2.5 })
     .catch((error) => console.error("planetarium.scene", error))
 watch(() => SHOT[screen.value], scene, { immediate: true })
-// a world the game's palette left for (its #): Play shown, entering it at once
+// where a world was left for (the palette's #, a game's Play): Play shown, entering it at once
 if (store.hop) {
-    void bridge.send("play", { path: store.hop }).catch((error) => console.error("play", error))
+    const hop = store.hop
     store.hop = null
+    const going = "game" in hop ? bridge.send("games.play", { name: hop.game }) : bridge.send("play", { path: hop.world })
+    going.catch((error: unknown) => { store.error = `Couldn't enter it: ${error instanceof Error ? error.message : String(error)}` })
 }
 // a world that wasn't entered: the menu's host is new, and has none of what it was told
 watch(() => store.mode, (mode, was) => { if (mode === "menu" && was === "entering") void scene(SHOT[screen.value]) })

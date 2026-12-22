@@ -1,0 +1,33 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "@terraverse/survival",
+      "dependencies": {
+        "@terraverse/arms": "file:../../mods/arms",
+        "@terraverse/commands": "file:../../mods/commands",
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/flora": "file:../../mods/flora",
+        "@terraverse/materials": "file:../../mods/materials",
+        "@terraverse/time": "file:../../mods/time",
+        "@terraverse/tools": "file:../../mods/tools",
+      },
+    },
+  },
+  "packages": {
+    "@terraverse/arms": ["@terraverse/arms@file:../../mods/arms", {}],
+
+    "@terraverse/commands": ["@terraverse/commands@file:../../mods/commands", {}],
+
+    "@terraverse/fauna": ["@terraverse/fauna@file:../../mods/fauna", {}],
+
+    "@terraverse/flora": ["@terraverse/flora@file:../../mods/flora", {}],
+
+    "@terraverse/materials": ["@terraverse/materials@file:../../mods/materials", {}],
+
+    "@terraverse/time": ["@terraverse/time@file:../../mods/time", {}],
+
+    "@terraverse/tools": ["@terraverse/tools@file:../../mods/tools", {}],
+  }
+}

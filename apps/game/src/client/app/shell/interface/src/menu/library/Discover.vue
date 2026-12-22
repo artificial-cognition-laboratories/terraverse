@@ -4,11 +4,15 @@ import type { RegistrySearch } from "../../bridge/index.ts"
 import { useCache } from "../../cache/index.ts"
 import { CardSlot, CategoryTile, Copier, KeptNote, Notice, Shelf, Spinner } from "../../kit/index.ts"
 import Featured from "./Featured.vue"
+import GameShelf from "./GameShelf.vue"
 import { CATEGORIES, CATEGORY_ICONS } from "./icons.ts"
 import ModCard from "./ModCard.vue"
 
-/** The front page, as the website's registry (pages/registry/index.vue), less its claim: featured, categories, shelves of mods. */
-const emit = defineEmits<{ open: [name: string]; browse: [search: Partial<RegistrySearch>] }>()
+/**
+ * The front page, as the website's registry (pages/registry/index.vue), less its claim: featured,
+ * categories, the games to play (this install's, not the registry's), shelves of mods.
+ */
+const emit = defineEmits<{ open: [name: string]; browse: [search: Partial<RegistrySearch>]; games: []; game: [name: string] }>()
 const cache = useCache()
 const front = cache.cached("registry.front")
 const icon = (id: string) => CATEGORY_ICONS[id] ?? CATEGORY_ICONS.other
@@ -17,8 +21,13 @@ const labelOf = (id: string | undefined) => front.data.value?.categories.find((c
 const categories = computed(() => {
     const own = front.data.value?.categories ?? []
     return own.length ? own.map((c) => ({ ...c, open: true }))
-        : CATEGORIES.map((c) => ({ ...c, count: null, open: false }))
+        : CATEGORIES.map((c) => ({ ...c, count: null, open: c.id === "games" }))
 })
+// Games is a page of the library's own (the games are this install's); the rest search the registry
+function openCategory(id: string) {
+    if (id === "games") emit("games")
+    else emit("browse", { categories: [id] })
+}
 // The shelves the registry keeps (bridge/registry.cpp: front), drawn before it answers, or when it
 // can't, or has little: each one four wide, filled out with empty slots
 const SHELF_WIDTH = 4
@@ -47,9 +56,10 @@ onActivated(() => { void front.run({}) })
         </div>
         <Shelf title="Categories" class="categories">
             <CategoryTile v-for="c in categories" :key="c.id" :label="c.label" :count="c.count" :disabled="!c.open"
-                :rows="icon(c.id).rows" :palette="icon(c.id).palette" @open="emit('browse', { categories: [c.id] })" />
+                :rows="icon(c.id).rows" :palette="icon(c.id).palette" @open="openCategory(c.id)" />
         </Shelf>
         <p v-if="front.data.value && !front.data.value.categories.length" class="unwired">The registry doesn't sort by category yet.</p>
+        <GameShelf title="Games" :limit="4" more @open="(name) => emit('game', name)" @more="emit('games')" />
         <Shelf v-for="shelf in shelves" :key="shelf.id" :title="shelf.title" :more="shelf.search ? 'See all' : undefined"
             @more="shelf.search && emit('browse', shelf.search)">
             <ModCard v-for="l in shelf.listings" :key="l.name" :listing="l" :tag="labelOf(l.categories[0])" @open="emit('open', l.name)" />
