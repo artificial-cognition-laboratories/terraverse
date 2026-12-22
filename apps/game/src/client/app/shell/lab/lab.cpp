@@ -7,6 +7,9 @@
 #include "src/client/app/shell/lab/faunagen/faunagen.h"
 #include "src/client/app/shell/lab/floragen/floragen.h"
 #include "src/client/app/shell/lab/effects/effects_lab.h"
+#if USE_SOUND
+#include "src/client/app/shell/lab/sound/sound_lab.h"
+#endif
 #include "src/client/app/shell/host/pages.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/input/inputhandler.h"
@@ -54,6 +57,15 @@ const Kind LABS[] = {
 	{ "effects", "library/render/effects/lab/effects.json", [](shell::Shell &shell, const std::string &file) {
 		return std::make_unique<EffectsLab>(EffectsLab::Opts{ .shell = shell, .file = file });
 	} },
+#if USE_SOUND
+	{ "sound", "assets/sound/sound.json", [](shell::Shell &shell, const std::string &file) {
+		return std::make_unique<SoundLab>(SoundLab::Opts{ .shell = shell,
+				.store = fs::RemoveLastPathComponent(file),
+				.candidates = porting::path_share + DIR_DELIM "sound" DIR_DELIM "candidates",
+				.library = porting::path_share + DIR_DELIM "sound" DIR_DELIM "library",
+				.hrtf = audio::hrtfOf(*g_settings) });
+	} },
+#endif
 };
 
 const Kind &kindOf(const std::string &name);

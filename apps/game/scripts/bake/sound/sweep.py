@@ -32,11 +32,11 @@ def main(events):
     takes = [(s, name, seed) for s in sweeps for name in s['prompts'] for seed in s['seeds']]
     generate([{'prompt': s['prompts'][name], 'seconds': s['seconds'], 'seed': seed, 'path': model.key(s, s['prompts'][name], seed)}
               for s, name, seed in takes if not model.key(s, s['prompts'][name], seed).exists()])
-    head = read_store()
+    head, tuned = read_store()
     for s in sweeps:
         found = [g for _, name, seed in [t for t in takes if t[0] is s] for g in cut(s, name, seed)]
         store(s, found, head)
-    write_store(head, [s for s in book['sweeps']])
+    write_store(head, tuned, [s for s in book["sweeps"]])
 
 
 def generate(requests):
@@ -102,24 +102,32 @@ def store(s, found, head):
     log(f'{at}: {added} grains stored, {len(have)} in the set')
 
 
+TUNED = ('gain', 'pitch')  # a set's tuning by ear (the sound lab, sprint 189): kept as it's swept again
+
+
 def read_store():
-    """Each set's grains as the store has them now (by event/name), every one still on disk."""
+    """Each set's grains as the store has them now (by event/name), every one still on disk, and its tuning."""
     path = model.STORE / 'sound.json'
     if not path.exists():
-        return {}
-    head = {}
+        return {}, {}
+    head, tuned = {}, {}
     for s in json.load(open(path))['sets']:
-        head[f'{s["event"]}/{s["name"]}'] = [g for g in s['grains'] if (model.STORE / g['file']).exists()]
-    return head
+        at = f'{s["event"]}/{s["name"]}'
+        head[at] = [g for g in s['grains'] if (model.STORE / g['file']).exists()]
+        tuned[at] = {k: s[k] for k in TUNED if k in s}
+    return head, tuned
 
 
-def write_store(head, sweeps):
-    """sound.json: each swept set with grains, in sweeps.json's order, its matter as sweeps.json says now."""
+def write_store(head, tuned, sweeps):
+    """sound.json: each swept set with grains, in sweeps.json's order, its matter as sweeps.json says now, its tuning
+    as the store had it."""
     sets = []
     for s in sweeps:
-        grains = head.get(f'{s["event"]}/{s["name"]}', [])
+        at = f'{s["event"]}/{s["name"]}'
+        grains = head.get(at, [])
         if grains:
-            sets.append({'event': s['event'], 'name': s['name'], 'matter': s['matter'], 'force': s.get('force', 1), 'grains': grains})
+            sets.append({'event': s['event'], 'name': s['name'], 'matter': s['matter'], 'force': s.get('force', 1),
+                         **tuned.get(at, {}), 'grains': grains})
     model.STORE.mkdir(parents=True, exist_ok=True)
     (model.STORE / 'sound.json').write_text(json.dumps({'version': 1, 'note': NOTE, 'sets': sets}, indent=1) + '\n')
 

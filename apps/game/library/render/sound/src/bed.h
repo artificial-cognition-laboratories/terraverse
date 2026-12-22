@@ -88,7 +88,8 @@ public:
 	explicit Bed(Opts o);
 
 	void def(const Def &d) { m_def = d; }
-	void scene(const Scene &s) { m_scene = s; }
+	// What shapes it now: eased in from what it was, the first straight away.
+	void scene(const Scene &s);
 	// The next frames, interleaved left and right: out.size() / 2 of them.
 	void render(std::span<float> out);
 	// How loud the last render was.
@@ -124,6 +125,7 @@ private:
 	Svf m_left, m_right;
 	std::vector<Rustle> m_rustles;
 	Heard m_heard{-120, -120, -120};
+	bool m_placed = false; // a scene's been given
 };
 
 } // namespace sound::bed

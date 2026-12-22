@@ -44,6 +44,19 @@ Bed::Bed(Opts o) :
 	m_rustles.reserve(MOST);
 }
 
+void Bed::scene(const Scene &s)
+{
+	m_scene = s;
+	if (m_placed)
+		return;
+	m_placed = true;
+	m_speed = std::max(0.0f, s.wind);
+	m_from = s.from;
+	m_leaves = std::clamp(s.leaves, 0.0f, 1.0f);
+	m_open = std::clamp(s.open, 0.0f, 1.0f);
+	m_density = std::max(0.0f, s.density);
+}
+
 void Bed::render(std::span<float> out)
 {
 	const std::size_t frames = out.size() / 2;

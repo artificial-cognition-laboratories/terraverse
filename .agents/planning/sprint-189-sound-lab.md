@@ -73,3 +73,26 @@ more like a grain (a sweep from the lab), Freesound search in the lab, the cover
 8. Listen: Cody, in the lab and in game: a plain in a breeze, a wood in a wind, a cave's mouth.
 
 ## Log
+**21 Dec.**
+- **1–2.** `sound::bed` (`src/bed.{h,cpp}`): wind as two decorrelated noises through a state-variable low-pass whose
+  corner brightens with speed (and a touch of its band-pass: the howl), gusting by a slow random swell, panned to
+  where it comes from, dulled and quieted by shelter; leaves as up to 96 band-passed noise rustles, begun by
+  chance at a rate by leaves × (wind − still)^1.5, swelling with the same gusts. `beds.json` in the store, read and
+  written by `bed::read`/`write`. The store's field readers became a bag (`src/fields.h`). Made-up places and what
+  the bed hears of the rays (`space::around`: leaves first met, nearer counting more; the share that escaped) in
+  `src/around.h`. `test:hot sound`: 10 new cases pass (still air silent, a gale 12 dB over a breeze and brighter,
+  leaves need both, shelter quieter and duller, no air nothing, heard from its side, seeded, reads back, the
+  store's reads, each place what it says).
+- **3–6.** `output/sound/stream`: one source-relative stereo source, four 2048-frame buffers refilled each frame.
+  `Audio`: the bed (`bed(scene)`, `bed(def)`), a set's tuning (`tune`), any file heard (`audition`), and `play`
+  says what it played. A set's `gain` (dB) and `pitch` in `sound.json`, applied in `play`, kept by `sweep.py`.
+  The game: `Client` keeps the weather's wind from the "weather" readout it already passes to the page
+  (`world/player/wind.h`); `Surroundings` returns the echo and `around`; `Hearing` turns them and the wind into
+  the bed's scene (wind's side about the facing). The engine builds.
+- **7.** The lab (`shell/lab/sound`, `bridge/sound.ts`, `lab/sound/SoundLab.vue`, `bun dev:sound`). Typecheck and
+  UI build pass; it starts off-screen (Xvfb, OpenAL's null device) and runs without error. Not yet heard.
+- **Library.** `bun sound:library` (`scripts/bake/sound/library.ts`): recorded sounds gathered to listen to, made
+  mono Ogg at 48 kHz (rumble out, peak at -1 dBFS, nothing else changed) under `.output/sound/library/<source>/<pack>/`
+  with a `library.json` of where each came from and its licence. `import` takes zips or folders (Kenney's packs,
+  downloaded by hand: kenney.nl refuses scripted downloads, 403, and that's respected); `freesound "<query>"` takes
+  CC0 only, its HQ previews, with `FREESOUND_KEY` in the root .env. The lab's Library shelf lists them by pack.

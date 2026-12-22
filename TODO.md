@@ -14,6 +14,7 @@
 - reach a decent perf baseline. 90fps, 1440p locally. currently 60fps 1080p.
 - add realistic explosions, magic and so on.
 - generate full sound library
+- add luantis terrain gen as the default option in create world. and set terragen to be the "realistic" option. 
 
 ## Debugger
 
@@ -28,6 +29,10 @@
 
 - give an item with its state (`player.give(item, n, data)`), so a game can hand out a loaded gun (Holdout's pistol starts at 0/15)
 - third-person camera passes into terrain and trees, rather than being pulled in by them (Holdout playtest, 18 Dec)
+
+## UI
+
+- fix buggy input when typing commands in the palette. 
 
 ## FaunaGen
 
@@ -60,9 +65,17 @@
 
 ## Movement
 
+- walking and running : already decent
+- look into using a standard body format 
 - roll dash
+- standing variations.
+- behind cover in various positions
 - prone
-- 
+- holding guns
+- aiming with guns
+- hitting with various swords and axes
+- sitting in vehicle.
+- sitting on bike
 
 ## Sounds
 

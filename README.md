@@ -1,6 +1,7 @@
 # Terraverse
 
-<img src="./apps/game/assets/readme/planet-detail-create-world.png" />
+<img src="./apps/game/assets/images/planet-detail-create-world.png" />
+<img src="./apps/game/assets/images/system-view-create-world.png" />
 
 Voxel based game and agent labratory. With [axon](https://axon.arclabs.it) hooked up natively. 
 

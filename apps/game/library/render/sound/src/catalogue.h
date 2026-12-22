@@ -67,6 +67,8 @@ public:
 	// recorded nearest `force` (a store's soft, ordinary and hard takes of one surface); none if it has none.
 	const Set *find(std::string_view event, const Matter &matter, float force = 1) const;
 	const std::vector<Set> &sets() const { return m_sets; }
+	// A set's gain (dB) and pitch, as tuned by ear (the sound lab). Throws SoundError for no set `event`/`name`.
+	void tune(std::string_view event, std::string_view name, float gain, float pitch);
 
 private:
 	explicit Catalogue(std::vector<Set> sets) : m_sets(std::move(sets)) {}

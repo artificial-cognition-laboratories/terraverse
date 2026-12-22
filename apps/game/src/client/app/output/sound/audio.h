@@ -8,6 +8,7 @@
 #include "src/client/app/output/sound/bank.h"
 #include "src/client/app/output/sound/device.h"
 #include "src/client/app/output/sound/reverb.h"
+#include "src/client/app/output/sound/stream.h"
 #include "src/client/app/output/sound/voices.h"
 #include <memory>
 #include <set>
@@ -41,7 +42,7 @@ public:
 		std::string store; // the sound store's folder (games/<game>/sound)
 		Hrtf hrtf;         // sound_hrtf
 	};
-	// Throws sound::SoundError for a store that isn't whole (the install is broken: the game won't start), and
+	// Throws sound::SoundError for a store that isn't whole (its sound.json, beds.json or a grain) (the install is broken: the game won't start), and
 	// AudioError when there's no sound device to play on (the game goes on, silent, and says so).
 	static std::unique_ptr<Audio> boot(Opts o);
 
@@ -68,15 +69,42 @@ public:
 		float force;
 		bool own;
 	};
-	void play(const Play &p);
+	// What was played: the set the store found and its grain; none for nothing.
+	struct Played
+	{
+		const sound::Set *set;
+		const sound::Grain *grain;
+	};
+	Played play(const Play &p);
+
+	// The bed under everything (wind and leaves): what shapes it now, eased in.
+	void bed(const sound::bed::Scene &scene);
+	// What it sounds like (the store's beds.json, as the sound lab edits it).
+	void bed(const sound::bed::Def &def);
+	sound::bed::Heard bedHeard() const;
+
+	// A set's gain and pitch, as tuned by ear. Throws sound::SoundError for no such set.
+	void tune(std::string_view event, std::string_view name, float gain, float pitch);
+
+	// One file heard as a grain is (the sound lab): a store's grain by its store path, or any Ogg Vorbis mono
+	// file by its own. Throws sound::SoundError for one that can't be read.
+	struct Audition
+	{
+		std::string file;
+		bool stored;     // file is a store path (step/grass/3.ogg), else a path on disk
+		v3f at;
+		sound::Voice voice;
+	};
+	void audition(const Audition &a);
 
 private:
-	Audio(Device device, Bank bank);
+	Audio(Device device, Bank bank, const sound::bed::Def &bed);
 	Device m_device;
 	Bank m_bank;
 	std::unique_ptr<Reverb> m_reverb; // none without EFX
 	Voices m_voices;
 	sound::Picker m_picker;
+	Stream m_bed;
 	v3f m_ear;
 	float m_effects = 1;
 	std::set<std::string> m_unheard; // event/hold pairs the store has nothing for: said once each

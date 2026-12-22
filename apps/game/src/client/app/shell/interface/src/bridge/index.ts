@@ -7,6 +7,7 @@ export type { Account, Game, AgentRow, AgentsView, AccountProfile, ProfileEdit, 
     PlanetariumHover, BodyLandWire, SystemBodyWire, SystemWire, UpdateCheck, PlanetariumLayer, PlanetariumMessage, PlanetariumPlace, PlanetariumViewport, PublicServer, MoveScene, MoveState, ReliefState, FloraGene, FloraLineage, FloraLook, FloraSite, FloraState, SceneKind, SandboxBlock, SandboxFrame, SandboxSpec, SceneRect, ScreenName, ServerDirectory, NodePos, SlotRef, Stack, StateSections, ToolId, BrushId, JointId, ActionId, Ask, UiEvent, UiEvents, UiValues, ModPanel, ModPiece, World } from "./types"
 export type { LabCamera, LabGroup, LabIntents, LabKnob, LabKnobs, LabLook, LabPlace, LabProfile, LabReading } from "./lab"
 export type { EffectsIntents, EffectsMotion, EffectsScene, EffectsState, EffectsStats } from "./effects"
+export type { SoundBedScene, SoundCandidate, SoundGrain, SoundHeard, SoundIntents, SoundLibraryEntry, SoundPace, SoundSet, SoundState } from "./sound"
 export type { FaunagenFavourite, FaunagenFlying, FaunagenGene, FaunagenIntents, FaunagenSpecimen, FaunagenState, FaunagenWalking } from "./faunagen"
 export type { FloragenFavourite, FloragenGene, FloragenIntents, FloragenLook, FloragenSize, FloragenSpecimen, FloragenState } from "./floragen"
 export { ACTION_IDS, BRUSH_IDS, FailureCode, RAIL_BRUSHES, TOOL_IDS } from "./types"

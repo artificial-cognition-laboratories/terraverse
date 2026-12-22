@@ -1,0 +1,23 @@
+{
+	"version": 1,
+	"note": "The bed (sprint 189): what wind and leaves sound like, synthesized as they play, shaped by the weather and what's around the listener (library/render/sound/src/bed.h says each field). Tuned by ear in the sound lab (bun dev:sound).",
+	"wind": {
+		"level": -26,
+		"calm": 1.5,
+		"dull": 220,
+		"bright": 1600,
+		"howl": 0.35,
+		"gust": 0.45,
+		"gusting": 0.18,
+		"sheltered": 160,
+		"shelter": -14
+	},
+	"leaves": {
+		"level": -30,
+		"rate": 90,
+		"length": 0.04,
+		"low": 2200,
+		"high": 7500,
+		"still": 0.6
+	}
+}

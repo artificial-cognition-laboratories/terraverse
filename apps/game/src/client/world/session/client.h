@@ -354,6 +354,8 @@ public:
 	// Terraverse: the page's UI channel. Values the server set for this
 	// player's page (key, JSON), oldest first, taken once; and events back.
 	std::vector<std::pair<std::string, std::string>> takeUiValues();
+	// The wind where the player stands, m/s east and north, as the weather they're told says; none for none.
+	std::optional<v2f> wind() const { return m_wind; }
 	void sendUiEvent(const std::string &name, const std::string &payload_json);
 	// Terraverse: set once the server says this is a terra world (the far view's input).
 	const std::optional<far::Horizon> &getHorizon() const { return m_horizon; }
@@ -565,6 +567,7 @@ public:
 private:
 	const figure::Library &m_motion; // Terraverse: what its figures play (first: built first)
 	std::vector<std::pair<std::string, std::string>> m_ui_values;
+	std::optional<v2f> m_wind; // (the weather's, for the bed: client/world/player/wind.h)
 	std::optional<far::Horizon> m_horizon;
 	std::vector<std::string> m_blueprints; // Terraverse
 	std::unordered_set<v3s16> m_liquids_changed; // Terraverse: blocks whose liquid changed (sprint 81)

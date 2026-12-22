@@ -50,15 +50,38 @@ Bank::Bank(sound::Catalogue catalogue, std::unordered_map<std::string, ALuint> b
 Bank::Bank(Bank &&o) noexcept :
 	m_catalogue(std::move(o.m_catalogue)),
 	m_buffers(std::move(o.m_buffers)),
+	m_loose(std::move(o.m_loose)),
 	m_bytes(o.m_bytes)
 {
 	o.m_buffers.clear();
+	o.m_loose.clear();
 }
 
 Bank::~Bank()
 {
 	for (const auto &[file, buffer] : m_buffers)
 		alDeleteBuffers(1, &buffer);
+	for (const auto &[path, buffer] : m_loose)
+		alDeleteBuffers(1, &buffer);
+}
+
+ALuint Bank::stored(const std::string &file) const
+{
+	const auto it = m_buffers.find(file);
+	if (it == m_buffers.end())
+		throw sound::SoundError("the sound store has no grain " + file);
+	return it->second;
+}
+
+ALuint Bank::loose(const std::string &path)
+{
+	if (const auto it = m_loose.find(path); it != m_loose.end())
+		return it->second;
+	const Pcm pcm = decode(path);
+	const ALuint buffer = upload(pcm, path);
+	m_bytes += pcm.data.size();
+	m_loose[path] = buffer;
+	return buffer;
 }
 
 namespace {

@@ -6,6 +6,7 @@
 #include "library/render/sound/sound.h"
 #include "src/client/app/output/sound/al.h"
 #include <string>
+#include <string_view>
 #include <unordered_map>
 
 namespace audio {
@@ -27,8 +28,15 @@ public:
 	~Bank();
 
 	const sound::Catalogue &catalogue() const { return m_catalogue; }
+	// A set's gain and pitch, as tuned by ear (sound::Catalogue::tune).
+	void tune(std::string_view event, std::string_view name, float gain, float pitch) { m_catalogue.tune(event, name, gain, pitch); }
 	// The buffer a grain plays from (it's always there: load checked every one).
 	ALuint buffer(const sound::Grain &grain) const { return m_buffers.at(grain.file); }
+	// A grain's buffer by its store path, which may not be the store's (asked for by a person). Throws sound::SoundError.
+	ALuint stored(const std::string &file) const;
+	// A grain the store doesn't hold (a candidate not kept: the sound lab), by its path: decoded the first time it's
+	// asked for, and held. Throws sound::SoundError as load does.
+	ALuint loose(const std::string &path);
 	// How much is held, for the log and the debugger's Memory tab.
 	std::size_t bytes() const { return m_bytes; }
 
@@ -36,6 +44,7 @@ private:
 	Bank(sound::Catalogue catalogue, std::unordered_map<std::string, ALuint> buffers, std::size_t bytes);
 	sound::Catalogue m_catalogue;
 	std::unordered_map<std::string, ALuint> m_buffers; // by grain file
+	std::unordered_map<std::string, ALuint> m_loose;   // by path
 	std::size_t m_bytes;
 };
 

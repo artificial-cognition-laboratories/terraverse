@@ -26,7 +26,7 @@ Surroundings::Surroundings(Opts o) :
 	m_since(EVERY)
 {}
 
-std::optional<sound::space::Echo> Surroundings::listen(Map &map, v3f ear, float dtime)
+std::optional<Surroundings::Heard> Surroundings::listen(Map &map, v3f ear, float dtime)
 {
 	m_since += dtime;
 	if (m_since < EVERY)
@@ -37,7 +37,7 @@ std::optional<sound::space::Echo> Surroundings::listen(Map &map, v3f ear, float 
 	paths.reserve(m_ways.size());
 	for (unsigned i = 0; i < m_ways.size(); i++)
 		paths.push_back(cast(map, ear, m_ways[i], i));
-	return sound::space::echo(paths);
+	return Heard{sound::space::echo(paths), sound::space::around(paths)};
 }
 
 sound::space::Path Surroundings::cast(Map &map, v3f from, v3f way, unsigned ray) const

@@ -9,6 +9,7 @@
 #include "src/client/world/player/handwork.h"
 #include "src/client/world/player/surroundings.h"
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace figure { class Posing; }
@@ -39,6 +40,7 @@ public:
 		v3f feet;                       // where they stand (nodes)
 		v3s16 under;                    // the node they stand on
 		v3f moving;                     // how they're going (nodes/s)
+		std::optional<v2f> wind;        // m/s east and north where they stand, as the weather says; none: no weather
 		audio::Volume volume;
 		float dtime;
 	};
@@ -51,4 +53,5 @@ public:
 
 private:
 	Hearing(std::unique_ptr<audio::Audio> a, const NodeDefManager &nodes);
+	sound::space::Around m_around{0, 1}; // as the rays last found it
 };

@@ -102,6 +102,17 @@ const Set *Catalogue::find(std::string_view event, const Matter &matter, float f
 	return best;
 }
 
+void Catalogue::tune(std::string_view event, std::string_view name, float gain, float pitch)
+{
+	for (Set &s : m_sets)
+		if (s.event == event && s.name == name) {
+			s.gain = std::clamp(gain, -40.0f, 20.0f);
+			s.pitch = std::clamp(pitch, 0.25f, 4.0f);
+			return;
+		}
+	throw SoundError("the store has no " + std::string(event) + "/" + std::string(name));
+}
+
 std::string_view name(Hold hold)
 {
 	for (const auto &[h, n] : HOLDS)

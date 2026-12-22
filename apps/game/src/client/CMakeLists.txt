@@ -1,4 +1,5 @@
-set(sound_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/sound.cpp)
+set(sound_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/sound.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/player/wind.cpp)
 
 if(USE_SOUND)
 	# what the player hears (sprint 163): audio::Audio, the door; library/render/sound decides, this plays
@@ -7,11 +8,14 @@ if(USE_SOUND)
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/bank.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/device.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/reverb.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/stream.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/voices.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/world/player/footfalls.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/world/player/handwork.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/world/player/hearing.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/world/player/surroundings.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/app/shell/lab/sound/sound_lab.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/app/shell/lab/sound/store.cpp
 	)
 	set(SOUND_INCLUDE_DIRS
 		${OPENAL_INCLUDE_DIR}

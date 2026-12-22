@@ -26,9 +26,15 @@ public:
 	};
 	explicit Surroundings(Opts o);
 
-	// Each frame: the echo as the rays find it, when they've been cast again (a few times a second); otherwise none.
+	// What the rays found: how it echoes, and what the bed hears of it (leaves, open sky).
+	struct Heard
+	{
+		sound::space::Echo echo;
+		sound::space::Around around;
+	};
+	// Each frame: what the rays find, when they've been cast again (a few times a second); otherwise none.
 	// `ear`: where the listener is (nodes).
-	std::optional<sound::space::Echo> listen(Map &map, v3f ear, float dtime);
+	std::optional<Heard> listen(Map &map, v3f ear, float dtime);
 
 private:
 	struct Hit

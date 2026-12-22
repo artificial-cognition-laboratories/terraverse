@@ -2,6 +2,7 @@ import type { CompanionWire } from "../system/stars"
 import type { LabIntents } from "./lab"
 import type { FaunagenIntents, FaunagenMessage } from "./faunagen"
 import type { EffectsIntents, EffectsMessage } from "./effects"
+import type { SoundIntents, SoundMessage } from "./sound"
 import type { FloragenIntents, FloragenMessage } from "./floragen"
 import type { OverlayId, PreviewWire } from "../worldgen/fields"
 import type { WeatherWire } from "../worldgen/weather"
@@ -829,6 +830,7 @@ export type EngineMessage =
     | FloragenMessage
     | FaunagenMessage
     | EffectsMessage
+    | SoundMessage
     | StateMessage
     | UiMessage
 
@@ -1053,7 +1055,7 @@ export type Intents = {
     /** Craft from the grid into craftresult; `collect` moves the result straight into main. */
     "inventory.craft": { request: { count: number; collect: boolean }; response: null }
     "inventory.drop": { request: { from: SlotRef; count: number }; response: null }
-} & LabIntents & FloragenIntents & FaunagenIntents & EffectsIntents
+} & LabIntents & FloragenIntents & FaunagenIntents & EffectsIntents & SoundIntents
 
 export type IntentKind = keyof Intents
 

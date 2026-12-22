@@ -4,6 +4,8 @@
 include(LibraryBoundary)
 
 add_library(sound STATIC
+	${CMAKE_CURRENT_SOURCE_DIR}/src/around.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/bed.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalogue.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/fields.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/pick.cpp
@@ -15,6 +17,7 @@ library_boundary(sound DIR "${CMAKE_CURRENT_SOURCE_DIR}" ALLOW "library/render/s
 
 if(BUILD_UNITTESTS)
 	library_test(sound LINK sound SOURCES
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/bed.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/tests/catalogue.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/tests/voice.cpp)
 	target_compile_definitions(sound_tests PRIVATE SOUND_STORE="${GAME_DIR}/assets/sound")

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2015 nerzhul, Loic Blot <loic.blot@unix-experience.fr>
 
+#include "src/client/world/player/wind.h"
 #include "src/client/world/land/lands.h" // Terraverse
 #include <thread>
 #include "library/platform/trace/trace.h"
@@ -1763,7 +1764,15 @@ void Client::handleCommand_Ui(NetworkPacket *pkt)
 {
 	std::string key;
 	*pkt >> key;
-	m_ui_values.emplace_back(key, pkt->readLongString());
+	std::string value = pkt->readLongString();
+	if (key == "weather") {
+		try {
+			m_wind = weatherheard::wind(value);
+		} catch (const std::invalid_argument &e) {
+			throw SerializationError(std::string("TOCLIENT_UI weather: ") + e.what());
+		}
+	}
+	m_ui_values.emplace_back(key, std::move(value));
 }
 
 void Client::handleCommand_Horizon(NetworkPacket *pkt)

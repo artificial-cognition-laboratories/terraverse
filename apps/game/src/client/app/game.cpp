@@ -2659,7 +2659,7 @@ void Game::updateSound(f32 dtime)
 			/* facing */ camera->getDirection(), /* up */ camera->getCameraNode()->getUpVector(),
 			/* posing */ figured ? &player->getCAO()->figure()->posing() : nullptr,
 			/* feet */ player->getPosition() / BS, /* under */ player->getFootstepNodePos(),
-			/* moving */ player->getSpeed() / BS,
+			/* moving */ player->getSpeed() / BS, /* wind */ client->wind(),
 			/* volume */ audio::Volume::of(*g_settings, device->isWindowActive()), /* dtime */ dtime});
 #endif
 }
