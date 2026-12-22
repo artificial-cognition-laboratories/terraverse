@@ -56,7 +56,7 @@ bool Faunagen::mouse(const SEvent &event)
 
 std::string Faunagen::caller() const
 {
-	return m_editing.value_or(m_bench.preset().name);
+	return m_editing.value_or(m_bench.current().preset);
 }
 
 // What the page shows: the bench's creature and moves, what its body comes to, and how it's walked
