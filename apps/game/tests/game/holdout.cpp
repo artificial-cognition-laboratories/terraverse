@@ -15,6 +15,10 @@
 #include "src/server/platform/online/local.h"
 #include "src/server/server.h"
 #include <cstdio>
+#ifdef _WIN32 // (the CRT names them with an underscore)
+#define popen _popen
+#define pclose _pclose
+#endif
 #include <cstdlib>
 #include <fstream>
 #include <functional>
