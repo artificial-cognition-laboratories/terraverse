@@ -7,7 +7,7 @@ export type SoundPace = "still" | "sneak" | "walk" | "run"
 export type SoundGrain = { file: string; seconds: number; peak: number; prompt: string | null }
 export type SoundMatter = { hold: string; grain?: number; density?: number; hardness?: number }
 /** A set in the store: an event's takes on one surface, its tuning (gain dB, pitch as a rate). */
-export type SoundSet = { event: string; name: string; matter: SoundMatter; force: number; gain: number; pitch: number; grains: SoundGrain[] }
+export type SoundSet = { event: string; name: string; matter: SoundMatter | null; force: number; gain: number; pitch: number; grains: SoundGrain[] }
 /** A candidate: a sweep's cut grain not kept, by the set it was swept for (event/name). */
 export type SoundCandidate = { path: string; set: string; name: string }
 /** A recorded sound gathered to listen to (bun sound:library): where it came from, and its licence. */

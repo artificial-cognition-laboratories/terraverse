@@ -98,6 +98,7 @@ const heard = computed(() => {
 const way = (deg: number) => (deg === 0 ? "ahead" : `${Math.abs(deg)}° ${deg > 0 ? "left" : "right"}`)
 const matter = (set: SoundSet) => {
     const m = set.matter
+    if (!m) return "struck on nothing: a call"
     return [m.hold, m.grain && `${m.grain} mm`, m.density && `${m.density} kg/m³`, m.hardness && `Mohs ${m.hardness}`].filter(Boolean).join(" · ")
 }
 </script>

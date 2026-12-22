@@ -35,7 +35,7 @@ Json::Value Store::sets() const
 		Json::Value set;
 		set["event"] = s.event;
 		set["name"] = s.name;
-		set["matter"] = raw[i]["matter"];
+		set["matter"] = raw[i].isMember("matter") ? raw[i]["matter"] : Json::Value(Json::nullValue);
 		set["force"] = s.force;
 		set["gain"] = s.gain;
 		set["pitch"] = s.pitch;

@@ -51,8 +51,13 @@ const Kind LABS[] = {
 				/* game */ checkout("../../registry/mods/flora/server/species.json") });
 	} },
 	{ "faunagen", "library/universe/entities/fauna/faunagen/lab/candidates.json", [](shell::Shell &shell, const std::string &file) {
-		return std::make_unique<Faunagen>(Faunagen::Opts{ /* shell */ shell, /* file */ file,
-				/* game */ checkout("../../registry/mods/fauna/server/creatures.json") });
+		return std::make_unique<Faunagen>(Faunagen::Opts{ .shell = shell, .file = file,
+				.game = checkout("../../registry/mods/fauna/server/creatures.json"),
+#if USE_SOUND
+				.calls = { .store = checkout("assets/sound"), .hrtf = audio::hrtfOf(*g_settings) } });
+#else
+				.calls = { .store = checkout("assets/sound") } });
+#endif
 	} },
 	{ "effects", "library/render/effects/lab/effects.json", [](shell::Shell &shell, const std::string &file) {
 		return std::make_unique<EffectsLab>(EffectsLab::Opts{ .shell = shell, .file = file });

@@ -69,8 +69,8 @@ TEST_CASE("ReadsAStore")
 	const Catalogue c = store();
 	REQUIRE(c.sets().size() == 8);
 	CHECK(c.sets()[0].grains.size() == 3);
-	CHECK(c.sets()[0].matter.grain == 20);
-	CHECK(!c.sets()[3].matter.grain);
+	CHECK(c.sets()[0].matter->grain == 20);
+	CHECK(!c.sets()[3].matter->grain);
 }
 
 TEST_CASE("RefusesWhatIsntAStore")
@@ -186,7 +186,8 @@ TEST_CASE("TheStoreOpensAndEverySetIsFound")
 	const Catalogue c = Catalogue::open(SOUND_STORE);
 	REQUIRE(!c.sets().empty());
 	for (const Set &s : c.sets()) {
-		CHECK_MESSAGE(c.find(s.event, s.matter, s.force) == &s, s.event << "/" << s.name << " is shadowed");
+		if (s.matter) // (a call isn't struck on a surface: it's found by name)
+			CHECK_MESSAGE(c.find(s.event, *s.matter, s.force) == &s, s.event << "/" << s.name << " is shadowed");
 		CHECK(s.grains.size() >= 4);
 	}
 	// footsteps on every ground the world's made of

@@ -144,6 +144,13 @@ watch(() => nearCells.value.length, () => nextTick(place))
                 <Button size="sm" @click="lab.move('faunagen.shuffle', {})">Shuffle</Button>
             </div>
             <div class="strip near"><Thumbs ref="near" :cells="nearCells" :columns="4" @pick="take" /></div>
+            <div v-if="s" class="strip-head sounds">
+                <span class="title">Sounds · {{ s.calls.name }}</span>
+                <span v-if="s.calls.silent" class="hint">{{ s.calls.silent }}</span>
+                <span v-else-if="!s.calls.grains.length" class="hint">no calls yet: a sweep in sweeps.json, then bun sweep:sound call</span>
+                <Button v-for="(g, i) in s.calls.grains" v-else :key="g.file" size="sm" :disabled="!!s.calls.silent"
+                    @click="lab.move('faunagen.call', { file: g.file })">» {{ i + 1 }} · {{ g.seconds.toFixed(2) }} s</Button>
+            </div>
         </div>
         <Panel class="side">
             <Tabs v-model="shelf" :tabs="shelves" class="shelves" />
@@ -174,5 +181,6 @@ watch(() => nearCells.value.length, () => nextTick(place))
 .strip-head { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--glass-edge); border-radius: var(--radius); background: var(--glass-strong); }
 .strip { min-height: 0; }
 .near { height: 260px; }
+.sounds { flex-wrap: wrap; min-width: 0; }
 .stride { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--ink-dim); font-size: 0.7rem; white-space: nowrap; }
 </style>

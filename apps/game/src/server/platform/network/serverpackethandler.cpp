@@ -1016,8 +1016,11 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		v3f dir = (pointed_object->getBasePosition() -
 				(playersao->getBasePosition() + playersao->getEyeOffset())
 					).normalize();
+		// Terraverse: a client lands a punch only once its interval's passed (client/world/player/punches.h);
+		// the slack is the network's jitter, so one sent on time isn't measured a little early and dealt nothing
+		constexpr float PUNCH_JITTER = 0.15f; // s
 		float time_from_last_punch =
-			playersao->resetTimeFromLastPunch();
+			playersao->resetTimeFromLastPunch() + PUNCH_JITTER;
 
 		u32 wear = pointed_object->punch(dir, toolcap, playersao,
 				time_from_last_punch, tool_item.wear);

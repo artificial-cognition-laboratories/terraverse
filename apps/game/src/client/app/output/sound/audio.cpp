@@ -113,7 +113,7 @@ Audio::Played Audio::play(const Play &p)
 	const float distance = (p.at - m_ear).getLength();
 	const sound::medium::Path path = p.own ? sound::medium::Path::BODY : sound::medium::Path::AIR;
 	// shaped against the take it is: a hard step played from the hard takes is as recorded
-	sound::Voice voice = sound::shape::grain(set->matter, p.matter, p.force / set->force) *
+	sound::Voice voice = sound::shape::grain(*set->matter, p.matter, p.force / set->force) *
 			sound::medium::through(AIR, distance, path) * m_picker.vary();
 	voice.gain *= m_effects * decibels(set->gain);
 	voice.pitch *= set->pitch;

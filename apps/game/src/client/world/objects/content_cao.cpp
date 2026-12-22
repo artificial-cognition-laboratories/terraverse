@@ -1596,18 +1596,19 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 					back.transformVect(contacts.seat.ahead);
 					back.transformVect(contacts.seat.up);
 				}
-				// a click's a punch, the other a kick, each press one (till building's a mode of its own, it digs
+				// a click's a punch, at the held item's pace, the other a kick, each press one (till building's a mode of its own, it digs
 				// and places too); a tool that's swung swings as long as it's held, one after another (sprint 155)
 				const PlayerControl &held = env->getLocalPlayer()->control;
 				ItemStack in_hand;
 				env->getLocalPlayer()->getWieldedItem(&in_hand, nullptr);
+				// a punch thrown is one the game landed (punches.h), so each strike seen is a blow dealt
+				const bool thrown = m_client->getBody().punches.takeThrown();
 				if (held.dig && m_held->swings(in_hand.name))
 					contacts.strike = m_figure->posing().moves().striking() ? 0 : 3;
-				else if (held.dig && !m_was_dig && m_held->punches(in_hand.name))
+				else if (thrown && m_held->punches(in_hand.name))
 					contacts.strike = 1;
 				else if (held.place && !m_was_place)
 					contacts.strike = 2;
-				m_was_dig = held.dig;
 				m_was_place = held.place;
 			}
 			const float lift = m_figure_steps.step(m_position.Y / BS, dtime, !airborne);

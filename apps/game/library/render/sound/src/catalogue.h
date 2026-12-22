@@ -40,9 +40,9 @@ struct Grain
 // An event's sound on one kind of surface: its grains, each a take of the same thing.
 struct Set
 {
-	std::string event; // step, land, dig, chop, fall
-	std::string name;  // gravel: for people, never matched on
-	Matter matter;
+	std::string event; // step, land, dig, chop, fall, call
+	std::string name;  // gravel: for people, never matched on; a call's, the creature's (crow)
+	std::optional<Matter> matter; // what it's struck on; none for what isn't (a creature's call), found by name
 	float force;       // how hard its grains were struck: 1 an ordinary walk, 0.3 a careful step, 3 a run
 	std::vector<Grain> grains;
 	float gain = 0;    // dB, as tuned by ear in the sound lab: how much louder or softer than the pipeline levelled it
@@ -66,6 +66,8 @@ public:
 	// The set for `event` nearest to `matter`, held the same way, and of those sets of one matter, the one
 	// recorded nearest `force` (a store's soft, ordinary and hard takes of one surface); none if it has none.
 	const Set *find(std::string_view event, const Matter &matter, float force = 1) const;
+	// The set `event`/`name` (a creature's calls: call/crow); none if the store has none.
+	const Set *named(std::string_view event, std::string_view name) const;
 	const std::vector<Set> &sets() const { return m_sets; }
 	// A set's gain (dB) and pitch, as tuned by ear (the sound lab). Throws SoundError for no set `event`/`name`.
 	void tune(std::string_view event, std::string_view name, float gain, float pitch);

@@ -27,6 +27,10 @@ constexpr float LOOK_EVERY = 0.3f; // s: how often it looks about for a player
 constexpr float BLOW = 0.75f;      // s: a blow, arms raised to back down
 constexpr float LANDS = 0.5f;      // of a blow, when it lands
 constexpr float KNOCK = 5, KNOCK_UP = 3; // m/s: how hard a blow from one a person's size knocks a player
+constexpr float PUNCHED = 80;      // kg·m/s: what a punch gives it, a person's size knocked back about a metre a second
+constexpr float PUNCHED_LO = 0.4f, PUNCHED_HI = 6; // m/s: the least a punch shows, and the most a small one's sent
+constexpr float PUNCHED_UP = 0.35f; // of how hard it's knocked, up: a hop off its feet
+constexpr float REELS = 0.35f;     // s: knocked, it doesn't steer till it's found its feet
 constexpr float HARM = 3;          // hp a blow from one a person's size takes
 constexpr float AIM = 0.6f;
 constexpr float LEAVES = 96;       // m: one found wild goes with no player nearer than this
@@ -76,6 +80,9 @@ private:
 	// What a mod's goal has it do this step, before hunting: where it heads, and striking what's in its way.
 	void driven(EntitySAO &self, float dt, const CollisionMoveResult *moved);
 
+	// Knocked back along `away` (and up a little), as hard as a punch moves its weight.
+	void knocked(EntitySAO &self, v3f away);
+
 	// One found wild goes once no player's near it: the world keeps what's about its players, not all it's made.
 	bool gone(EntitySAO &self, float dt);
 
@@ -93,6 +100,8 @@ private:
 	float m_walk = 0, m_run = 0, m_chase = 0; // m/s
 	float m_closing = 0;  // m/s: how fast it's coming on, chasing (none in reach)
 	float m_height = 1, m_reach = 1, m_knock = 0; // m; m; m/s
+	float m_mass = 1;     // kg
+	float m_reeling = 0;  // s left knocked back, not steering
 	s32 m_harm = 1;       // hp a blow takes
 	Temper m_temper = Temper::Shy;
 	u16 m_target = 0;     // the object it's after (0: none)

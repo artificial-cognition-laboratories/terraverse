@@ -126,7 +126,8 @@ def write_store(head, tuned, sweeps):
         at = f'{s["event"]}/{s["name"]}'
         grains = head.get(at, [])
         if grains:
-            sets.append({'event': s['event'], 'name': s['name'], 'matter': s['matter'], 'force': s.get('force', 1),
+            struck = {'matter': s['matter']} if 'matter' in s else {}  # (a call isn't struck on anything)
+            sets.append({'event': s['event'], 'name': s['name'], **struck, 'force': s.get('force', 1),
                          **tuned.get(at, {}), 'grains': grains})
     model.STORE.mkdir(parents=True, exist_ok=True)
     (model.STORE / 'sound.json').write_text(json.dumps({'version': 1, 'note': NOTE, 'sets': sets}, indent=1) + '\n')

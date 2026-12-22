@@ -60,7 +60,6 @@ class EventManager;
 class QuicktuneShortcutter;
 struct GameErrorData;
 
-const static float object_hit_delay = 0.2;
 
 const static u16 bbox_debug_flag = scene::EDS_BBOX_ALL;
 
@@ -84,8 +83,6 @@ struct GameRunData {
 	float dig_time;
 	float dig_time_complete;
 	float repeat_place_timer;
-	float object_hit_delay_timer;
-	float time_from_last_punch;
 	ClientActiveObject *selected_object;
 
 	float jump_timer_up;          // from key up until key down

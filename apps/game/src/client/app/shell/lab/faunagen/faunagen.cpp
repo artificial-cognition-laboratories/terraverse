@@ -22,6 +22,7 @@ Faunagen::Faunagen(Opts opts) :
 	m_game(faunagen::Game::boot({ /* file */ m_opts.game,
 			/* thumbs */ fs::RemoveLastPathComponent(m_opts.file) + DIR_DELIM "species" })),
 	m_main({ /* camera */ faunagen::View::Camera::Turned }),
+	m_calls(m_opts.calls),
 	m_intents(m_opts.shell)
 {
 	for (size_t i = 0; i < faunagen::Bench::NEIGHBOURS; i++)
@@ -34,6 +35,7 @@ Faunagen::Faunagen(Opts opts) :
 void Faunagen::draw(const Frame &frame)
 {
 	const float dt = std::clamp(frame.dtime, 0.0f, 0.1f);
+	m_calls.step(dt);
 	m_main.look(m_look);
 	m_main.step(dt, m_walk);
 	m_main.draw(frame.driver);
@@ -50,6 +52,11 @@ void Faunagen::draw(const Frame &frame)
 bool Faunagen::mouse(const SEvent &event)
 {
 	return m_main.handle(event);
+}
+
+std::string Faunagen::caller() const
+{
+	return m_editing.value_or(m_bench.preset().name);
 }
 
 // What the page shows: the bench's creature and moves, what its body comes to, and how it's walked
@@ -75,6 +82,7 @@ Json::Value Faunagen::state() const
 		row["label"] = g.label;
 		grounds.append(row);
 	}
+	out["calls"] = m_calls.of(caller());
 	out["look"] = faunagen::LOOKS[(size_t)m_look].id;
 	Json::Value &looks = out["looks"] = Json::Value(Json::arrayValue);
 	for (const faunagen::LookRow &l : faunagen::LOOKS) {

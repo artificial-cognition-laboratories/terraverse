@@ -6,6 +6,7 @@
 #include "src/client/app/shell/lab/lab.h"
 #include "src/client/app/shell/lab/common/shelf.h"
 #include "src/client/app/shell/lab/faunagen/bench.h"
+#include "src/client/app/shell/lab/faunagen/calls.h"
 #include "src/client/app/shell/lab/faunagen/game.h"
 #include "src/client/app/shell/lab/faunagen/view.h"
 #include "src/client/app/shell/host/shell.h"
@@ -32,9 +33,10 @@ public:
 		shell::Shell &shell;
 		std::string file; // candidates.json, in the checkout
 		std::string game; // the game's creatures (@terraverse/fauna's creatures.json), in the checkout
+		faunagen::Calls::Opts calls; // where its calls are heard from (the sound store)
 	};
 
-	// Throws std::runtime_error for a candidates.json or creatures.json it can't read.
+	// Throws std::runtime_error for a candidates.json or creatures.json it can't read, sound::SoundError for a sound store.
 	explicit Faunagen(Opts opts);
 	void draw(const Frame &frame) override;
 	bool mouse(const SEvent &event) override;
@@ -50,6 +52,8 @@ private:
 	void moved();
 	void thumbnail(video::IVideoDriver *driver);
 	void report(float dt);
+	// Whose calls the page hears: the creature open on the bench, else its preset's
+	std::string caller() const;
 
 	Opts m_opts;
 	faunagen::Bench m_bench;
@@ -67,6 +71,7 @@ private:
 		std::string id; // a favourite's id, or a creature's name
 	};
 	std::optional<Thumb> m_thumb;
+	faunagen::Calls m_calls; // its calls, heard (the sounds row)
 	float m_since = 0; // s since the page was last told how it's moving
 	std::string m_told; // the gait, or how it's flying, the page last heard
 	shell::Intents m_intents; // last: what it answers goes first

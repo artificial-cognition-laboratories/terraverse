@@ -18,6 +18,7 @@
 #include <unordered_map>
 #include "src/engine/platform/threading/pool.h"
 #include "src/client/world/player/aloft.h"
+#include "src/client/world/player/punches.h"
 #include <optional>
 #include <utility>
 #include <vector>
@@ -164,6 +165,9 @@ public:
 	// How far what they drive reaches from its seat, at most (nodes); nothing if they don't
 	// (sprint 143: the camera stands back by it, a plane's wings past a buggy's).
 	std::optional<float> reach() const;
+
+	// When your punches land (punches.h): the game asks, the figure throws one for each.
+	Punches punches;
 	// The wheels of what's driven here on the ground (sprint 84: they press
 	// loose ground, predicted here); none if nothing's driven.
 	std::vector<physics::World::Contact> drivenWheels() const;

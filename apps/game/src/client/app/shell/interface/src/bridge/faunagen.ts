@@ -45,7 +45,10 @@ export type FaunagenState = {
     body: { mass: number; height: number; flies: boolean; strikes: boolean; hip: number; top: number; gaits: { id: string; from: number }[] }
     /** The game's creature open on the bench (what Save keeps it as), and whether the bench has moved from it. */
     editing: { name: string; changed: boolean } | null
+    // the creature's calls (the sound store's call/<name>), and why none are heard if they aren't
+    calls: FaunagenCalls
 }
+export type FaunagenCalls = { name: string; grains: { file: string; seconds: number }[]; silent: string | null }
 export type FaunagenFavourite = { id: string; note: string; saved: string; about: { preset: string; plan: string; game: string | null }; thumb: string | null }
 /** One of the game's creatures (@terraverse/fauna's creatures.json, sprint 177): its plan and preset, two colours,
  * its thumbnail once drawn, and the favourite it was added from, if it was. */
@@ -64,6 +67,7 @@ export type FaunagenSpeciesAnswer = { species: FaunagenSpecies[]; state: Faunage
 export type FaunagenIntents = {
     "faunagen.state": { request: {}; response: FaunagenState }
     "faunagen.start": { request: { preset: string }; response: FaunagenState }
+    "faunagen.call": { request: { file: string }; response: FaunagenState }
     "faunagen.gene": { request: { id: string; value: number }; response: FaunagenState }
     "faunagen.coat": { request: { part: FaunagenCoatPart; colour: string }; response: FaunagenState }
     "faunagen.individual": { request: { individual: number }; response: FaunagenState }

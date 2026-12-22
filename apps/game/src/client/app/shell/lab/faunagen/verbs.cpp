@@ -28,6 +28,13 @@ void Faunagen::verbs()
 		});
 	};
 	m_intents.on("faunagen.state", [this](const Json::Value &) { return state(); });
+	// one of its calls heard (the sounds row): nothing on the bench changes
+	m_intents.on("faunagen.call", [this](const Json::Value &i) {
+		return refusing([&] {
+			m_calls.play(caller(), text(i, "file"));
+			return state();
+		});
+	});
 	// (a new creature, or a favourite, on the bench: no game creature is open on it, so Save can't overwrite one with it)
 	bench("faunagen.start", [this](const Json::Value &i) {
 		m_bench.start(text(i, "preset"));

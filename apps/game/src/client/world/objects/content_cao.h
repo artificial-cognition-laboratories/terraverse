@@ -138,7 +138,7 @@ private:
 	figure::Stance m_figure_stance = figure::Stance::STAND; // others'; yours is your body's
 	float m_figure_yaw = 0;  // degrees: the view's, last frame
 	StepEase m_figure_steps; // the sixteenths it goes up and down, drawn smoothly
-	bool m_was_dig = false, m_was_place = false; // yours: clicks held last frame (each press throws a strike)
+	bool m_was_place = false; // yours: the place click held last frame (each press throws a kick)
 	// Terraverse (sprint 57): its rigid groups but the first, each drawn on
 	// its own (a wheel turns), and where each is in the first's (BS; x y z w)
 	std::vector<scene::IMeshSceneNode *> m_group_nodes;

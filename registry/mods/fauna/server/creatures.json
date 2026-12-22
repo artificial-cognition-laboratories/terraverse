@@ -459,7 +459,8 @@
 				]
 			},
 			"plan" : "quadruped",
-			"preset" : "deer"
+			"preset" : "deer",
+			"temper" : "shy"
 		},
 		"duck" : 
 		{

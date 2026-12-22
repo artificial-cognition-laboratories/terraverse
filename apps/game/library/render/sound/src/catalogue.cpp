@@ -89,9 +89,9 @@ const Set *Catalogue::find(std::string_view event, const Matter &matter, float f
 	const Set *best = nullptr;
 	float nearest = std::numeric_limits<float>::infinity(), closest = nearest;
 	for (const Set &s : m_sets) {
-		if (s.event != event || s.matter.hold != matter.hold)
+		if (s.event != event || !s.matter || s.matter->hold != matter.hold)
 			continue;
-		const float d = distance(s.matter, matter);
+		const float d = distance(*s.matter, matter);
 		const float f = std::abs(std::log(std::max(force, 0.01f) / s.force));
 		if (d < nearest - SAME || (d < nearest + SAME && f < closest)) {
 			nearest = std::min(d, nearest);
@@ -100,6 +100,14 @@ const Set *Catalogue::find(std::string_view event, const Matter &matter, float f
 		}
 	}
 	return best;
+}
+
+const Set *Catalogue::named(std::string_view event, std::string_view name) const
+{
+	for (const Set &s : m_sets)
+		if (s.event == event && s.name == name)
+			return &s;
+	return nullptr;
 }
 
 void Catalogue::tune(std::string_view event, std::string_view name, float gain, float pitch)
@@ -169,7 +177,8 @@ Grain read::grain(const Json::Value &v, const std::string &at)
 Set read::set(const Json::Value &v, const std::string &at)
 {
 	only(v, {"event", "name", "matter", "force", "grains", "note", "gain", "pitch"}, at);
-	Set s{text(v, "event", at), text(v, "name", at), matter(field(v, "matter", at), at + ": matter"),
+	Set s{text(v, "event", at), text(v, "name", at),
+			v.isMember("matter") ? std::optional<Matter>(matter(field(v, "matter", at), at + ": matter")) : std::nullopt,
 			v.isMember("force") ? number(v, "force", at) : 1.0f, {}};
 	if (!(s.force > 0))
 		throw SoundError(at + ": force must be above 0");

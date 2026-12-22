@@ -191,7 +191,6 @@ bool Game::startup(volatile std::sig_atomic_t *kill,
 
 	// Reinit runData
 	runData = GameRunData();
-	runData.time_from_last_punch = 10.0;
 
 	m_game_ui->initFlags();
 	if (g_settings->getBool("show_debug")) {
@@ -1171,10 +1170,8 @@ inline void Game::updateInteractTimers(f32 dtime)
 	if (runData.nodig_delay_timer >= 0)
 		runData.nodig_delay_timer -= dtime;
 
-	if (runData.object_hit_delay_timer >= 0)
-		runData.object_hit_delay_timer -= dtime;
 
-	runData.time_from_last_punch += dtime;
+	client->getBody().punches.step(dtime);
 }
 
 
@@ -2583,7 +2580,7 @@ void Game::updateCamera(f32 dtime)
 		playeritem.getToolCapabilities(itemdef_manager, &hand);
 
 	float full_punch_interval = playeritem_toolcap.full_punch_interval;
-	float tool_reload_ratio = runData.time_from_last_punch / full_punch_interval;
+	float tool_reload_ratio = client->getBody().punches.since() / full_punch_interval;
 
 	tool_reload_ratio = std::min(tool_reload_ratio, 1.0f);
 	camera->ride(client->getBody().reach());
@@ -2681,6 +2678,7 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 
 	const ItemDefinition &selected_def = tool_item.getDefinition(itemdef_manager);
 	f32 d = getToolRange(tool_item, hand_item, itemdef_manager);
+	const float punch_interval = tool_item.getToolCapabilities(itemdef_manager, &hand_item).full_punch_interval;
 
 	core::line3d<f32> shootline;
 
@@ -2964,6 +2962,8 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 	} else if (m_field && m_field->press(wasKeyPressed(KeyType::DIG), wasKeyPressed(KeyType::PLACE))) {
 		// Terraverse: a spot of the quarter grid worked (sprint 171)
 	} else if (pointed.type == POINTEDTHING_NODE) {
+		// a press at a block throws a punch, at the pace of one that lands (punches.h)
+		(void)client->getBody().punches.ask(wasKeyPressed(KeyType::DIG), /* held */ false, punch_interval);
 		handlePointingAtNode(pointed, selected_item, hand_item, dtime);
 	} else if (pointed.type == POINTEDTHING_OBJECT) {
 		v3f player_position  = player->getPosition();
@@ -2973,6 +2973,8 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 	} else if (isKeyDown(KeyType::DIG)) {
 		// When button is held down in air, show continuous animation
 		runData.punching = true;
+		// a press at the air throws a punch too, at the same pace as one that lands (punches.h)
+		(void)client->getBody().punches.ask(wasKeyPressed(KeyType::DIG), /* held */ false, punch_interval);
 	} else if (wasKeyPressed(KeyType::PLACE)) {
 		handlePointingAtNothing(selected_item);
 	}
@@ -5676,32 +5678,19 @@ void Game::handlePointingAtObject(const PointedThing &pointed, const ItemStack &
 	// Terraverse: a machine isn't punched: it's grabbed (above)
 	const auto *punched = dynamic_cast<GenericCAO *>(runData.selected_object);
 	if (isKeyDown(KeyType::DIG) && !(punched && punched->getMachine())) {
-		bool do_punch = false;
-		bool do_punch_damage = false;
-
-		if (runData.object_hit_delay_timer <= 0.0) {
-			do_punch = true;
-			do_punch_damage = true;
-			runData.object_hit_delay_timer = object_hit_delay;
-		}
-
-		if (wasKeyPressed(KeyType::DIG))
-			do_punch = true;
-
-		if (do_punch) {
+		// one punch each of the tool's interval (punches.h): each the figure throws is a blow at full strength
+		const float interval = tool_item.getToolCapabilities(itemdef_manager, &hand_item).full_punch_interval;
+		const float since = client->getBody().punches.since();
+		if (client->getBody().punches.ask(wasKeyPressed(KeyType::DIG), /* held */ true, interval)) {
 			infostream << "Punched object" << std::endl;
 			runData.punching = true;
 			runData.nodig_delay_timer = std::max(0.15f, m_repeat_dig_time);
-		}
 
-		if (do_punch_damage) {
-			// Report direct punch
 			v3f objpos = runData.selected_object->getPosition();
 			v3f dir = (objpos - player_position).normalize();
 
 			bool disable_send = runData.selected_object->directReportPunch(
-					dir, &tool_item, &hand_item, runData.time_from_last_punch);
-			runData.time_from_last_punch = 0;
+					dir, &tool_item, &hand_item, since);
 
 			if (!disable_send)
 				client->interact(INTERACT_START_DIGGING, pointed);

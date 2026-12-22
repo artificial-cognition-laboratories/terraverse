@@ -87,10 +87,12 @@ void SoundLab::verbs()
 	m_intents.on("sound.walk", [this](const Json::Value &intent) {
 		return refusing([&] {
 			const sound::Set &set = setNamed(m_store.catalogue(), text(intent, "set"));
+			if (!set.matter)
+				throw std::invalid_argument(set.event + "/" + set.name + " isn't struck on a surface: play its grains");
 			m_walking = set.event + "/" + set.name;
 			m_pace = gaitNamed(text(intent, "pace")).pace;
 			m_clock = 0;
-			played(m_audio->play({set.event, set.matter, source(), gait(m_pace).force, false}));
+			played(m_audio->play({set.event, *set.matter, source(), gait(m_pace).force, false}));
 			return state();
 		});
 	});
@@ -200,7 +202,7 @@ void SoundLab::walk(float dt)
 		return;
 	m_clock -= g.every;
 	const sound::Set &set = setNamed(m_store.catalogue(), m_walking);
-	played(m_audio->play({set.event, set.matter, source(), g.force, false}));
+	played(m_audio->play({set.event, *set.matter, source(), g.force, false}));
 }
 
 void SoundLab::played(const audio::Audio::Played &p)

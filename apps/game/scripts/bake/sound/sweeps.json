@@ -1,5 +1,5 @@
 {
- "note": "What bun sweep:sound makes (sprint 163): each sweep an event's sound on one kind of surface, the matter it's the sound of (what a block's matter is matched against: library/render/sound/src/catalogue.h), its prompts and seeds, how long a take is and how it's cut (cut.py). Prompts ask for dry, close sound: the engine adds the space. `keep`: how many grains the set holds, the best first.",
+ "note": "What bun sweep:sound makes (sprint 163): each sweep an event's sound on one kind of surface (or a creature's call, struck on nothing: no matter), the matter it's the sound of (what a block's matter is matched against: library/render/sound/src/catalogue.h), its prompts and seeds, how long a take is and how it's cut (cut.py). Prompts ask for dry, close sound: the engine adds the space. `keep`: how many grains the set holds, the best first.",
  "defaults": {
   "seeds": [
    1,
@@ -612,6 +612,74 @@
    "prompts": {
     "axe": "TrackType: SFX. A steel axe chopping into the trunk of a standing tree, single heavy chops with a long pause between each, deep woody thunk with a sharp bite, close-mic, dry, outdoors, no voice.",
     "hatchet": "TrackType: SFX. Chopping firewood log with an axe, one solid strike at a time, crisp wood crack and thud, clear gaps between strikes, close-mic, dry, no reverb."
+   }
+  },
+  {
+   "event": "call",
+   "name": "crow",
+   "kind": "grains",
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    2.5
+   ],
+   "attack": 0.25,
+   "keep": 8,
+   "prompts": {
+    "caw": "TrackType: SFX. A single carrion crow cawing, harsh loud caws one at a time with pauses between. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls.",
+    "rasp": "TrackType: SFX. A crow giving short rasping croaks, separate calls with gaps. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls."
+   }
+  },
+  {
+   "event": "call",
+   "name": "chicken",
+   "kind": "grains",
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    2.5
+   ],
+   "attack": 0.25,
+   "keep": 8,
+   "prompts": {
+    "cluck": "TrackType: SFX. A hen clucking, single short clucks with pauses between. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls.",
+    "bawk": "TrackType: SFX. A chicken calling bawk, bagawk, separate calls. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls."
+   }
+  },
+  {
+   "event": "call",
+   "name": "owl",
+   "kind": "grains",
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    2.5
+   ],
+   "attack": 0.25,
+   "keep": 8,
+   "prompts": {
+    "hoot": "TrackType: SFX. A tawny owl hooting at night, a long soft hoo-hoo, then silence. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls.",
+    "screech": "TrackType: SFX. A barn owl giving a single rasping screech call, then silence. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls."
+   }
+  },
+  {
+   "event": "call",
+   "name": "duck",
+   "kind": "grains",
+   "seconds": 6,
+   "level": -18,
+   "length": [
+    0.12,
+    2.5
+   ],
+   "attack": 0.25,
+   "keep": 8,
+   "prompts": {
+    "quack": "TrackType: SFX. A mallard duck quacking, single loud quacks with pauses between. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls.",
+    "chatter": "TrackType: SFX. A duck giving short soft quacks, separate calls with gaps. One bird alone, close-mic, outdoors, dry, no reverb, silence between calls."
    }
   }
  ]
