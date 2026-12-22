@@ -16,6 +16,7 @@ import { InfoCommand } from "./info"
 import { InstallCommand } from "./install"
 import { PublishCommand } from "./publish"
 import { ArtCommand } from "./art"
+import { ViewCommand } from "./view"
 import { CheckCommand } from "./check"
 import { WorldsCommand } from "./worlds"
 
@@ -37,6 +38,7 @@ export function Commands(opts: { terra: TerraT; presentation: PresentationT; ver
     const install = InstallCommand({ terra: opts.terra, presentation: opts.presentation, as: opts.as })
     const info = InfoCommand({ terra: opts.terra, presentation: opts.presentation })
     const art = ArtCommand({ terra: opts.terra, presentation: opts.presentation })
+    const view = ViewCommand({ terra: opts.terra, presentation: opts.presentation })
     const check = CheckCommand({ terra: opts.terra, presentation: opts.presentation })
     const worlds = WorldsCommand({ terra: opts.terra, presentation: opts.presentation })
 
@@ -56,6 +58,7 @@ export function Commands(opts: { terra: TerraT; presentation: PresentationT; ver
         install: install.run,
         i: install.run,
         art: art.run,
+        view: view.run,
         check: check.run,
         info: info.info,
         deprecate: info.deprecate,
@@ -74,7 +77,7 @@ export function Commands(opts: { terra: TerraT; presentation: PresentationT; ver
         if (args.command === undefined) return help.help
         const command = table[args.command]
         if (command) return command
-        // not a command: a reference to open (terra ., terra TF28.…, terra @you/game)
+        // not a command: a reference to open (terra ., terra TF30.…, terra @you/game)
         if (play.isRef(args.command)) return play.run
         throw err("COMMAND_UNKNOWN", { detail: `terra ${args.command}` })
     }

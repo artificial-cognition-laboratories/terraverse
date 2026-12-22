@@ -38,7 +38,7 @@ of the fall, or is put back at the spawn if they can't die.
 
 ```ts
 export default defineServer({
-    system: "TF28.aHZlZGs5d2Y",
+    system: "TF29.aHZlZGs5d2Y",
     world: { shape: "disc", size: 256, land: "noise" },
 })
 ```
@@ -49,6 +49,9 @@ export default defineServer({
 - **`land`**: `"terrain"`, the default, cuts the system's planet's land out at `at` and lays it
   flat, with its soil, rivers and trees. `"noise"` makes rolling hills and lakes from the
   system's land settings instead.
+- **`relief`**: `"planet"`, the default, keeps the land's hills and valleys. `"flat"` levels it,
+  one height all round with the planet's soil and plants on it: ground to build a map on. It
+  needs `land: "terrain"`.
 - **`at`**: where on the planet the land is cut from, `[latitude, longitude]` in degrees.
 
 The create menu makes the same worlds (Planet shape, then Land), and both write the shape into

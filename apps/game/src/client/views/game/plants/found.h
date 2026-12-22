@@ -6,6 +6,7 @@
 #include "src/client/views/game/plants/place.h"
 #include "src/client/views/game/plants/standing.h"
 #include "src/client/world/jobs/runner.h"
+#include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include <optional>
 #include <unordered_map>
 #include <vector>
@@ -36,6 +37,7 @@ public:
 	{
 		const NodeDefManager *ndef;
 		frame::Budget &budget; // the frame's time for what can wait: the scan a share of it
+		const flora::Forests &forests; // a small plant's size, for its cell (Place)
 	};
 	explicit Found(Opts o) : o(o) {}
 

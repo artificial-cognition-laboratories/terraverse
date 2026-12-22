@@ -40,7 +40,7 @@ TEST_CASE("TuningParse")
 // its grid only when a grid knob changed
 TEST_CASE("TuningKeys")
 {
-	const std::string text = "TF28.dGVycmE";
+	const std::string text = "TF30.dGVycmE";
 	const WorldCode shipped = WorldCode::decode(text);
 	REQUIRE_EQ(shipped.key(), text);
 

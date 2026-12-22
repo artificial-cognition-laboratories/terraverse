@@ -11,12 +11,14 @@
 #include "src/server/runtime/mods/sidecar/handlers.h"
 #include "src/server/runtime/mods/sidecar/outbox.h"
 #include "library/platform/base/irr_aabb3d.h"
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
 
 class Server;
 class PlayerSAO;
+struct MapNode;
 
 namespace modapi {
 
@@ -49,6 +51,9 @@ public:
 	u16 contentOf(const std::string &name) const;
 	// Whether every map block over an area is made (loaded, or loaded from disk now).
 	bool made(const core::aabbox3d<s16> &area) const;
+	// Sets a made area at once (Map::setNodes: lit once, one map event for it all): `at` is a place's new
+	// node, or nothing to leave it. Refuses NOT_MADE when some of it isn't made.
+	void write(const core::aabbox3d<s16> &area, const std::function<std::optional<MapNode>(v3s16)> &at) const;
 
 private:
 	struct Guard {

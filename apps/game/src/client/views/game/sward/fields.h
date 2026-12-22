@@ -28,6 +28,7 @@ public:
 	{
 		const NodeDefManager *ndef;
 		frame::Budget &budget; // the frame's time for what can wait: the scan a share of it
+		const flora::Forests &forests; // a small plant's cell (Lay)
 	};
 	explicit Fields(Opts o) : o(o) {}
 
@@ -49,7 +50,7 @@ public:
 	const std::vector<Tuft> *block(v3s16 bp) const;
 
 private:
-	using Swards = std::vector<std::pair<v3s16, Sward>>;
+	using Swards = std::vector<Lay::Ground>;
 	Opts o;
 	struct Kept
 	{

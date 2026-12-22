@@ -26,6 +26,8 @@ export function HelpCommand(opts: { presentation: PresentationT; version: string
             `      --with <stone,dirt,…>        ${r.c.dim("the game's own blocks first on the sheet, to hold the art against")}`,
             `      --beside <mod folder,…>      ${r.c.dim("another mod's blocks and items first on the sheet, as a reference")}`,
             `  terra art list [folder]          ${r.c.dim("the same, as a list (--match, --json)")}`,
+            `  terra view [folder]              ${r.c.dim("lay every scene its mods declare without the game, check it, draw it")}`,
+            `      --match <text> --out <dir>   ${r.c.dim("only what matches, and where (default .terra/view)")}`,
             "",
             `  terra install <@scope/name>…     ${r.c.dim("add published mods, pinned (@version for one; --yes for a major upgrade)")}`,
             `  terra publish [--dry-run]        ${r.c.dim("put the mod you stand in on the registry")}`,

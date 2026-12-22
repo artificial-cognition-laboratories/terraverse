@@ -19,7 +19,7 @@ Kind Ground::kind(const MapNode &n) const
 	return f.loose ? Kind::Loose : Kind::Solid;
 }
 
-int corner(const std::array<Column, 4> &around, size_t own)
+int corner(const std::array<Column, 4> &around, size_t own, Joins joins)
 {
 	const int mine = around[own].top;
 
@@ -46,8 +46,9 @@ int corner(const std::array<Column, 4> &around, size_t own)
 	size_t n = 0;
 	// loose ground never climbs what's solid (a block placed on it, a trunk, rock): only
 	// a solid at or below its level joins the average; one above just keeps its face hidden
+	// (only natural ground, if only that joins: a hole dug beside it is a hole, not a slope down into it)
 	for (const Column &c : around)
-		if (c.kind == Kind::Loose || (c.kind == Kind::Solid && c.top <= mine)) {
+		if (joins == Joins::Natural ? c.natural() : (c.kind == Kind::Loose || (c.kind == Kind::Solid && c.top <= mine))) {
 			tops[n] = c.top;
 			fines[n++] = c.kind == Kind::Loose ? c.fine() : c.top * STEPS;
 		}
@@ -89,10 +90,13 @@ bool Top::build(int ceiling)
 	bool crossed = false;
 	for (int x = 0; x < STEPS; x++)
 		for (int z = 0; z < STEPS; z++) {
-			const int fx = 2 * x + 1, fz = 2 * z + 1; // the middle, in 32nds of the block
-			const int twice32 = x >= z ? 2 * STEPS * h0 + fx * (h1 - h0) + fz * (h3 - h1)
+			// the middle of its GRAIN × GRAIN, in 32nds of the block, and its height to the nearest GRAIN sixteenths
+			const int gx = x / GRAIN * GRAIN, gz = z / GRAIN * GRAIN;
+			const int fx = 2 * gx + GRAIN, fz = 2 * gz + GRAIN;
+			const int twice32 = gx >= gz ? 2 * STEPS * h0 + fx * (h1 - h0) + fz * (h3 - h1)
 					: 2 * STEPS * h0 + fz * (h2 - h0) + fx * (h3 - h2);
-			const int raw = rounded(twice32);
+			const int fine = rounded(twice32);
+			const int raw = fine >= 0 ? (fine + GRAIN / 2) / GRAIN * GRAIN : -((-fine + GRAIN / 2) / GRAIN * GRAIN);
 			cells[x][z] = u8(std::clamp(raw, 0, ceiling));
 			// (at its base, the block under takes it, if the field may run there)
 			surface[x][z] = raw <= ceiling && (open > 0 ? raw > 0 : raw >= 0);

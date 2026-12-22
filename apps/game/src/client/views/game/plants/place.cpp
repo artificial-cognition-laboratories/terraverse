@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/plants/place.h"
+#include "src/client/views/game/plants/cells.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/engine/runtime/sim/ground/ground.h"
@@ -33,9 +34,10 @@ std::vector<Standing> Place::block(v3s16 bp, const std::vector<Rooted> &plants, 
 		const std::optional<core::matrix4> node = frame(bp, foot);
 		if (!node)
 			continue;
-		// (a tree's crown stands on its levelled node's face; a small plant on the ground as it's drawn)
-		const float floor = s.crown() ? 0 : floorOf(around, foot, s);
-		out.push_back(Standing{ bp, foot, s, lightOf(around, foot, s.crown() ? CROWN_UP : 1), *node * standing(s, floor), floor, r.picked });
+		// (a tree's crown stands on its levelled node's face; a small plant on the ground as it's drawn, in its cell)
+		float floor = 0;
+		const core::matrix4 stood = this->stood(around, foot, s, floor);
+		out.push_back(Standing{ bp, foot, s, lightOf(around, foot, s.crown() ? CROWN_UP : 1), *node * stood, floor, r.picked, stood });
 	}
 	return out;
 }
@@ -90,7 +92,7 @@ video::SColor Place::lightOf(const blocks::Around &around, v3s16 foot, int up) c
 // floor, sunk a sixteenth; its sprig's rise where the ground there isn't smoothed (a cut, a whole block).
 float Place::floorOf(const blocks::Around &around, v3s16 foot, const sprig::Sprig &s) const
 {
-	float floor = s.rise() / 16.f;
+	float floor = ground::SMOOTH ? s.rise() / 16.f : 0.f;
 	const std::optional<ground::Top> top = this->top(around, foot - v3s16(0, 1, 0));
 	if (top && top->below == 0) {
 		floor = 1e9f;
@@ -98,6 +100,32 @@ float Place::floorOf(const blocks::Around &around, v3s16 foot, const sprig::Spri
 			floor = std::min(floor, top->height(at[0], at[1]) - 1);
 	}
 	return floor - SUNK;
+}
+
+core::matrix4 Place::stood(const blocks::Around &around, v3s16 foot, const sprig::Sprig &s, float &floor) const
+{
+	if (s.crown() || !o.forests) {
+		floor = s.crown() ? 0 : floorOf(around, foot, s);
+		return standing(s, floor);
+	}
+	const float natural = cells::natural(*o.forests, s);
+	const cells::Cell c = cells::of(foot, cells::nearest(natural));
+	const float x = c.u + c.size / 2, z = c.v + c.size / 2;
+	// its floor the ground's at its cell's middle (its sprig's rise where it isn't smoothed)
+	floor = ground::SMOOTH ? s.rise() / 16.f : 0.f;
+	const std::optional<ground::Top> top = this->top(around, foot - v3s16(0, 1, 0));
+	if (top && top->below == 0)
+		floor = top->height(x, z) - 1;
+	floor -= SUNK;
+	// turned as it stands, made its cell's size (its mesh is fitted to a block: Catalogue::fitted), its foot at its
+	// cell's middle
+	core::matrix4 turned = standing(s, 0);
+	turned.setTranslation(v3f(0));
+	core::matrix4 fit;
+	fit.setScale(v3f(c.size, cells::height(*o.forests, s), c.size)); // (its height whole quarters: cells::tall)
+	core::matrix4 at;
+	at.setTranslation(v3f(x - 0.5f, floor - 0.5f, z - 0.5f));
+	return at * fit * turned;
 }
 
 // as Map::groundTop, from what's held

@@ -20,7 +20,8 @@ namespace scene { class IMesh; }
 class NearHeld
 {
 public:
-	enum class Coords { Kept, Dropped };
+	// (Marked: its y kept, its x dropped: a plant's leaf mark kept, its bone, which can pass what's packed, not)
+	enum class Coords { Kept, Dropped, Marked };
 	// None if the driver keeps no arena, or a buffer can't be packed as it is (a normal not of length one or none,
 	// 32-bit indices, not triangles).
 	static std::shared_ptr<const NearHeld> of(video::IVideoDriver *driver, const scene::IMesh &mesh, Coords coords);

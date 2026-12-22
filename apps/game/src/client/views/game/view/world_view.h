@@ -21,6 +21,7 @@ struct ClientEvent;
 struct MapDrawControl;
 namespace breaking { class View; }
 namespace effects_view { class View; }
+namespace arms { class Numbers; }
 namespace far { class View; }
 namespace liquids { class Layer; }
 namespace plants { class View; }
@@ -123,6 +124,7 @@ private:
 	irr_ptr<sward::View> m_grass;      // the ground's grass, as tufts (sprint 170): after m_plants, whose catalogue it draws from
 	irr_ptr<breaking::View> m_breaking; // what strikes knock off, thrown as chips (sprint 155)
 	irr_ptr<effects_view::View> m_effects; // effects made of voxels the server plays (sprint 183)
+	irr_ptr<arms::Numbers> m_numbers;      // what this player's blows took, popping off what they hit (sprint 191)
 	int m_far_body = 0;                // the atlas body the far view draws
 
 	float m_fog_range = 0;

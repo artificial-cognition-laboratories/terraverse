@@ -1,0 +1,1381 @@
+{
+ "note": "Blends: named mixtures of substances by mass, what blocks are made of (sprint 192). kind: rock, sediment, soil, clay, organic, ceramic, binder, glass, metal. Rocks and sediments carry how they weather: grain (mm, what they break into) and crumbles (how fast, against granite). fabric: how their grains lie, for the painter (library/universe/matter/look).",
+ "blends": [
+  {
+   "id": "granite",
+   "name": "Granite",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "silica": 0.3,
+    "feldspar": 0.55,
+    "mica": 0.15
+   },
+   "grain": 1.5,
+   "crumbles": 1,
+   "fabric": "massive",
+   "note": "Magma that cooled slowly deep down: coarse grains of quartz, feldspar and mica. The roots of continents and mountains."
+  },
+  {
+   "id": "gneiss",
+   "name": "Gneiss",
+   "kind": "rock",
+   "origin": "metamorphic",
+   "parts": {
+    "feldspar": 0.5,
+    "silica": 0.3,
+    "mica": 0.2
+   },
+   "grain": 1,
+   "crumbles": 0.8,
+   "fabric": "banded",
+   "note": "Granite and sediment squeezed and heated deep in a mountain belt until its minerals lined up in bands."
+  },
+  {
+   "id": "slate",
+   "name": "Slate",
+   "kind": "rock",
+   "origin": "metamorphic",
+   "parts": {
+    "mica": 0.5,
+    "silica": 0.3,
+    "kaolinite": 0.2
+   },
+   "grain": 0.005,
+   "crumbles": 0.7,
+   "fabric": "foliated",
+   "note": "Mudstone baked and pressed in a mountain belt: splits into flat sheets."
+  },
+  {
+   "id": "basalt",
+   "name": "Basalt",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "pyroxene": 0.45,
+    "plagioclase": 0.45,
+    "olivine": 0.1
+   },
+   "grain": 0.1,
+   "crumbles": 0.7,
+   "fabric": "massive",
+   "note": "Lava cooled fast at the surface. The ocean floors, lava fields and volcanic islands."
+  },
+  {
+   "id": "andesite",
+   "name": "Andesite",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "plagioclase": 0.6,
+    "pyroxene": 0.3,
+    "silica": 0.1
+   },
+   "grain": 0.1,
+   "crumbles": 0.8,
+   "fabric": "massive",
+   "note": "The lava of volcanic arcs above sinking plates."
+  },
+  {
+   "id": "tuff",
+   "name": "Tuff",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "silica": 0.6,
+    "feldspar": 0.3,
+    "plagioclase": 0.1
+   },
+   "grain": 0.03,
+   "crumbles": 3,
+   "fabric": "clastic",
+   "note": "Volcanic ash, settled and welded into rock."
+  },
+  {
+   "id": "obsidian",
+   "name": "Obsidian",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "silica": 0.73,
+    "feldspar": 0.24,
+    "magnetite": 0.03
+   },
+   "grain": 1,
+   "crumbles": 0.5,
+   "fabric": "glassy",
+   "note": "Lava cooled so fast it became glass. Flakes to an edge sharper than steel."
+  },
+  {
+   "id": "sandstone",
+   "name": "Sandstone",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "silica": 0.9,
+    "feldspar": 0.1
+   },
+   "grain": 0.25,
+   "crumbles": 3,
+   "fabric": "clastic",
+   "note": "Sand of old beaches, rivers and deserts, buried and cemented."
+  },
+  {
+   "id": "shale",
+   "name": "Shale",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "kaolinite": 0.6,
+    "silica": 0.3,
+    "calcite": 0.1
+   },
+   "grain": 0.004,
+   "crumbles": 4,
+   "fabric": "foliated",
+   "note": "Mud settled in quiet water, pressed into thin layers. Where coal seams lie."
+  },
+  {
+   "id": "limestone",
+   "name": "Limestone",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "calcite": 0.9,
+    "kaolinite": 0.06,
+    "silica": 0.04
+   },
+   "grain": 0.02,
+   "crumbles": 1,
+   "fabric": "massive",
+   "note": "The shells of sea life, piled up on old sea floors. Water dissolves it into caves."
+  },
+  {
+   "id": "coal",
+   "name": "Coal",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "carbon": 0.9,
+    "pyrite": 0.1
+   },
+   "grain": 1,
+   "crumbles": 2,
+   "fabric": "banded",
+   "note": "Swamp forests buried and pressed for millions of years. Burns hot, with a little sulfur."
+  },
+  {
+   "id": "gravel",
+   "name": "Gravel",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "silica": 0.7,
+    "feldspar": 0.2,
+    "magnetite": 0.1
+   },
+   "grain": 20,
+   "crumbles": 5,
+   "fabric": "clastic",
+   "note": "Broken rock, rounded by rivers."
+  },
+  {
+   "id": "anorthosite",
+   "name": "Anorthosite",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "plagioclase": 0.9,
+    "pyroxene": 0.1
+   },
+   "grain": 1.5,
+   "crumbles": 1,
+   "fabric": "massive",
+   "note": "Light feldspar that floated to the top of a young moon's molten surface and froze: the bright highlands."
+  },
+  {
+   "id": "breccia",
+   "name": "Breccia",
+   "kind": "rock",
+   "origin": "impact",
+   "parts": {
+    "plagioclase": 0.6,
+    "pyroxene": 0.25,
+    "olivine": 0.1,
+    "silica": 0.05
+   },
+   "grain": 2,
+   "crumbles": 2,
+   "fabric": "clastic",
+   "note": "Rock shattered by impacts and welded back together from the pieces. A cratered crust's top few kilometres."
+  },
+  {
+   "id": "regolith",
+   "name": "Regolith",
+   "kind": "sediment",
+   "origin": "impact",
+   "parts": {
+    "plagioclase": 0.6,
+    "pyroxene": 0.25,
+    "olivine": 0.05,
+    "silica": 0.1
+   },
+   "grain": 0.07,
+   "crumbles": 5,
+   "fabric": "clastic",
+   "note": "Rock ground to sharp dust by billions of years of small impacts, where no air stops them."
+  },
+  {
+   "id": "mare_regolith",
+   "name": "Mare regolith",
+   "kind": "sediment",
+   "origin": "impact",
+   "parts": {
+    "pyroxene": 0.4,
+    "plagioclase": 0.3,
+    "olivine": 0.1,
+    "ilmenite": 0.1,
+    "silica": 0.1
+   },
+   "grain": 0.07,
+   "crumbles": 5,
+   "fabric": "clastic",
+   "note": "The dark dust of the lava plains: ground basalt, with ilmenite in it."
+  },
+  {
+   "id": "kimberlite",
+   "name": "Kimberlite",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "olivine": 0.5,
+    "pyroxene": 0.2,
+    "mica": 0.15,
+    "calcite": 0.15
+   },
+   "grain": 2,
+   "crumbles": 1.5,
+   "fabric": "clastic",
+   "note": "Mantle rock blasted up a narrow pipe: broken green-black olivine in a crumbly paste, and now and then a diamond."
+  },
+  {
+   "id": "marble",
+   "name": "Marble",
+   "kind": "rock",
+   "origin": "metamorphic",
+   "parts": {
+    "calcite": 0.97,
+    "silica": 0.03
+   },
+   "grain": 2,
+   "crumbles": 0.9,
+   "fabric": "massive",
+   "note": "Limestone baked until its calcite grew into sparkling grains."
+  },
+  {
+   "id": "quartzite",
+   "name": "Quartzite",
+   "kind": "rock",
+   "origin": "metamorphic",
+   "parts": {
+    "silica": 0.95,
+    "feldspar": 0.05
+   },
+   "grain": 1,
+   "crumbles": 0.5,
+   "fabric": "massive",
+   "note": "Sandstone baked until its grains fused: breaks through them, not round them."
+  },
+  {
+   "id": "dolostone",
+   "name": "Dolostone",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "dolomite": 0.9,
+    "calcite": 0.07,
+    "kaolinite": 0.03
+   },
+   "grain": 0.1,
+   "crumbles": 0.9,
+   "fabric": "massive",
+   "note": "Limestone that seawater rich in magnesium turned to dolomite."
+  },
+  {
+   "id": "rock_salt",
+   "name": "Rock salt",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "salt": 0.92,
+    "gypsum": 0.05,
+    "kaolinite": 0.03
+   },
+   "grain": 5,
+   "crumbles": 1.2,
+   "fabric": "massive",
+   "note": "What a dried-up sea leaves: halite in coarse cubes."
+  },
+  {
+   "id": "diorite",
+   "name": "Diorite",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "plagioclase": 0.6,
+    "hornblende": 0.3,
+    "biotite": 0.1
+   },
+   "grain": 2,
+   "crumbles": 0.9,
+   "fabric": "massive",
+   "note": "Salt and pepper: white plagioclase and black hornblende, from magma between granite's and gabbro's."
+  },
+  {
+   "id": "gabbro",
+   "name": "Gabbro",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "plagioclase": 0.5,
+    "pyroxene": 0.4,
+    "olivine": 0.1
+   },
+   "grain": 3,
+   "crumbles": 0.8,
+   "fabric": "massive",
+   "note": "Basalt's magma cooled slowly underground: the lower ocean crust, dark and coarse."
+  },
+  {
+   "id": "peridotite",
+   "name": "Peridotite",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "olivine": 0.7,
+    "pyroxene": 0.25,
+    "chromite": 0.05
+   },
+   "grain": 3,
+   "crumbles": 1,
+   "fabric": "massive",
+   "note": "The mantle itself: green olivine. Where it reaches the surface, chromite, nickel and platinum come with it."
+  },
+  {
+   "id": "rhyolite",
+   "name": "Rhyolite",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "silica": 0.4,
+    "feldspar": 0.5,
+    "biotite": 0.1
+   },
+   "grain": 0.05,
+   "crumbles": 0.8,
+   "fabric": "massive",
+   "note": "Granite's lava: pale and fine, from violent, sticky eruptions."
+  },
+  {
+   "id": "pumice",
+   "name": "Pumice",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "silica": 0.7,
+    "feldspar": 0.27,
+    "magnetite": 0.03
+   },
+   "grain": 0.5,
+   "crumbles": 2.5,
+   "fabric": "vesicular",
+   "note": "Lava froth frozen as glass: so full of bubbles it floats."
+  },
+  {
+   "id": "scoria",
+   "name": "Scoria",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "pyroxene": 0.4,
+    "plagioclase": 0.4,
+    "olivine": 0.12,
+    "magnetite": 0.08
+   },
+   "grain": 1,
+   "crumbles": 2,
+   "fabric": "vesicular",
+   "note": "Basalt cinders full of holes, piled into cones around vents."
+  },
+  {
+   "id": "pegmatite",
+   "name": "Pegmatite",
+   "kind": "rock",
+   "origin": "igneous",
+   "parts": {
+    "feldspar": 0.6,
+    "silica": 0.3,
+    "mica": 0.1
+   },
+   "grain": 30,
+   "crumbles": 0.9,
+   "fabric": "massive",
+   "note": "The last, wettest dregs of a granite magma: giant crystals, and where gems, lithium and tin gather."
+  },
+  {
+   "id": "schist",
+   "name": "Schist",
+   "kind": "rock",
+   "origin": "metamorphic",
+   "parts": {
+    "mica": 0.45,
+    "silica": 0.35,
+    "biotite": 0.1,
+    "chlorite": 0.1
+   },
+   "grain": 0.5,
+   "crumbles": 1.2,
+   "fabric": "foliated",
+   "note": "Mudstone baked hotter than slate: glittering with mica, where garnets and emeralds grow."
+  },
+  {
+   "id": "phyllite",
+   "name": "Phyllite",
+   "kind": "rock",
+   "origin": "metamorphic",
+   "parts": {
+    "mica": 0.5,
+    "chlorite": 0.2,
+    "silica": 0.3
+   },
+   "grain": 0.05,
+   "crumbles": 1.3,
+   "fabric": "foliated",
+   "note": "Between slate and schist: a satin sheen on its splitting faces."
+  },
+  {
+   "id": "serpentinite",
+   "name": "Serpentinite",
+   "kind": "rock",
+   "origin": "metamorphic",
+   "parts": {
+    "serpentine": 0.9,
+    "magnetite": 0.05,
+    "chromite": 0.05
+   },
+   "grain": 0.5,
+   "crumbles": 1.1,
+   "fabric": "banded",
+   "note": "Mantle rock soaked by the sea and pushed up into mountains: green, slippery, with chromite."
+  },
+  {
+   "id": "soapstone",
+   "name": "Soapstone",
+   "kind": "rock",
+   "origin": "metamorphic",
+   "parts": {
+    "talc": 0.7,
+    "chlorite": 0.2,
+    "serpentine": 0.1
+   },
+   "grain": 0.1,
+   "crumbles": 2,
+   "fabric": "massive",
+   "note": "Soft enough to carve with a knife and takes heat without cracking: the first moulds and cooking pots."
+  },
+  {
+   "id": "hornfels",
+   "name": "Hornfels",
+   "kind": "rock",
+   "origin": "metamorphic",
+   "parts": {
+    "silica": 0.4,
+    "biotite": 0.3,
+    "plagioclase": 0.3
+   },
+   "grain": 0.05,
+   "crumbles": 0.6,
+   "fabric": "massive",
+   "note": "Mudstone cooked by a magma beside it: hard and rings when struck."
+  },
+  {
+   "id": "conglomerate",
+   "name": "Conglomerate",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "silica": 0.6,
+    "feldspar": 0.2,
+    "calcite": 0.2
+   },
+   "grain": 30,
+   "crumbles": 1.2,
+   "fabric": "clastic",
+   "note": "A river's pebbles cemented into rock."
+  },
+  {
+   "id": "siltstone",
+   "name": "Siltstone",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "silica": 0.6,
+    "illite": 0.3,
+    "feldspar": 0.1
+   },
+   "grain": 0.03,
+   "crumbles": 1.3,
+   "fabric": "foliated",
+   "note": "Silt turned to stone: finer than sandstone, gritty against a tooth."
+  },
+  {
+   "id": "mudstone",
+   "name": "Mudstone",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "illite": 0.5,
+    "kaolinite": 0.2,
+    "silica": 0.3
+   },
+   "grain": 0.003,
+   "crumbles": 2.5,
+   "fabric": "massive",
+   "note": "Mud turned to stone without splitting into sheets as shale does."
+  },
+  {
+   "id": "chalk",
+   "name": "Chalk",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "calcite": 0.97,
+    "silica": 0.03
+   },
+   "grain": 0.005,
+   "crumbles": 2,
+   "fabric": "massive",
+   "note": "The shells of tiny sea plankton: soft, white, and full of flint nodules."
+  },
+  {
+   "id": "chert",
+   "name": "Chert",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "chalcedony": 0.97,
+    "calcite": 0.03
+   },
+   "grain": 0.001,
+   "crumbles": 0.4,
+   "fabric": "massive",
+   "note": "Silica laid down on the sea floor: breaks in sharp curved shells, the stone of the first tools."
+  },
+  {
+   "id": "ironstone",
+   "name": "Ironstone",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "siderite": 0.4,
+    "goethite": 0.3,
+    "kaolinite": 0.2,
+    "silica": 0.1
+   },
+   "grain": 0.05,
+   "crumbles": 1.2,
+   "fabric": "banded",
+   "note": "Iron-rich layers among shale and coal: an early ore, roasted then smelted."
+  },
+  {
+   "id": "travertine",
+   "name": "Travertine",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "calcite": 0.98,
+    "aragonite": 0.02
+   },
+   "grain": 0.5,
+   "crumbles": 1,
+   "fabric": "banded",
+   "note": "Limestone laid down by hot springs, banded and full of holes."
+  },
+  {
+   "id": "laterite",
+   "name": "Laterite",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "goethite": 0.4,
+    "kaolinite": 0.4,
+    "gibbsite": 0.1,
+    "silica": 0.1
+   },
+   "grain": 0.01,
+   "crumbles": 1.5,
+   "fabric": "clastic",
+   "note": "Tropical soil baked hard and red: cut wet it hardens in air, so it's built with."
+  },
+  {
+   "id": "bauxite",
+   "name": "Bauxite",
+   "kind": "rock",
+   "origin": "sedimentary",
+   "parts": {
+    "gibbsite": 0.6,
+    "goethite": 0.2,
+    "kaolinite": 0.15,
+    "silica": 0.05
+   },
+   "grain": 0.01,
+   "crumbles": 1.5,
+   "fabric": "clastic",
+   "note": "Rock rotted for ages in the tropics until only aluminium's oxide is left: aluminium's ore."
+  },
+  {
+   "id": "quartz_sand",
+   "name": "Sand",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "silica": 0.95,
+    "feldspar": 0.05
+   },
+   "grain": 0.4,
+   "crumbles": 5,
+   "fabric": "loose",
+   "note": "Quartz grains: what's left when everything weaker has weathered away."
+  },
+  {
+   "id": "black_sand",
+   "name": "Black sand",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "pyroxene": 0.4,
+    "plagioclase": 0.3,
+    "magnetite": 0.3
+   },
+   "grain": 0.3,
+   "crumbles": 5,
+   "fabric": "loose",
+   "note": "Basalt beaten to sand on volcanic shores; a magnet lifts its iron."
+  },
+  {
+   "id": "shell_sand",
+   "name": "Shell sand",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "aragonite": 0.6,
+    "calcite": 0.4
+   },
+   "grain": 0.5,
+   "crumbles": 5,
+   "fabric": "loose",
+   "note": "Broken shells and coral on tropical beaches."
+  },
+  {
+   "id": "garnet_sand",
+   "name": "Garnet sand",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "silica": 0.5,
+    "garnet": 0.4,
+    "magnetite": 0.1
+   },
+   "grain": 0.4,
+   "crumbles": 5,
+   "fabric": "loose",
+   "note": "Garnets weathered out of schist and sorted by waves: a red-purple beach."
+  },
+  {
+   "id": "volcanic_ash",
+   "name": "Volcanic ash",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "silica": 0.6,
+    "feldspar": 0.3,
+    "magnetite": 0.1
+   },
+   "grain": 0.05,
+   "crumbles": 5,
+   "fabric": "loose",
+   "note": "Shattered lava glass rained down from an eruption; mixed with lime it sets under water."
+  },
+  {
+   "id": "silt",
+   "name": "Silt",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "silica": 0.6,
+    "feldspar": 0.2,
+    "illite": 0.2
+   },
+   "grain": 0.02,
+   "crumbles": 5,
+   "fabric": "loose",
+   "note": "Finer than sand, coarser than clay: what floods leave on fields."
+  },
+  {
+   "id": "loess",
+   "name": "Loess",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "silica": 0.6,
+    "calcite": 0.15,
+    "feldspar": 0.15,
+    "illite": 0.1
+   },
+   "grain": 0.03,
+   "crumbles": 5,
+   "fabric": "loose",
+   "note": "Dust blown off ice-age plains and piled metres deep: stands in cliffs, and the best farmland."
+  },
+  {
+   "id": "till",
+   "name": "Till",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "silica": 0.4,
+    "feldspar": 0.25,
+    "illite": 0.15,
+    "biotite": 0.1,
+    "calcite": 0.1
+   },
+   "grain": 2,
+   "crumbles": 5,
+   "fabric": "clastic",
+   "note": "What a glacier dropped: clay to boulders all mixed, never sorted."
+  },
+  {
+   "id": "alluvium",
+   "name": "Alluvium",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "silica": 0.55,
+    "feldspar": 0.15,
+    "illite": 0.15,
+    "kaolinite": 0.1,
+    "goethite": 0.05
+   },
+   "grain": 0.1,
+   "crumbles": 5,
+   "fabric": "loose",
+   "note": "A river's sand, silt and clay in layers: valley floors."
+  },
+  {
+   "id": "marl",
+   "name": "Marl",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "calcite": 0.5,
+    "illite": 0.3,
+    "smectite": 0.2
+   },
+   "grain": 0.005,
+   "crumbles": 5,
+   "fabric": "loose",
+   "note": "Limy clay from lake beds: spread on fields; burned, it makes natural cement."
+  },
+  {
+   "id": "caliche",
+   "name": "Caliche",
+   "kind": "sediment",
+   "origin": "sediment",
+   "parts": {
+    "calcite": 0.8,
+    "silica": 0.15,
+    "smectite": 0.05
+   },
+   "grain": 0.01,
+   "crumbles": 1.5,
+   "fabric": "massive",
+   "note": "A desert soil's lime crust, cemented hard below the surface."
+  },
+  {
+   "id": "kaolin",
+   "name": "Kaolin",
+   "kind": "clay",
+   "parts": {
+    "kaolinite": 0.9,
+    "silica": 0.07,
+    "mica": 0.03
+   },
+   "grain": 0.001,
+   "fabric": "loose",
+   "note": "Pure white clay from rotted granite: fires white, the clay of porcelain."
+  },
+  {
+   "id": "ball_clay",
+   "name": "Ball clay",
+   "kind": "clay",
+   "parts": {
+    "kaolinite": 0.65,
+    "illite": 0.2,
+    "silica": 0.12,
+    "humus": 0.03
+   },
+   "grain": 0.0005,
+   "fabric": "loose",
+   "note": "Very fine, very plastic clay carried by rivers: dark with plant matter that burns out in the kiln."
+  },
+  {
+   "id": "fire_clay",
+   "name": "Fire clay",
+   "kind": "clay",
+   "parts": {
+    "kaolinite": 0.7,
+    "silica": 0.25,
+    "gibbsite": 0.05
+   },
+   "grain": 0.002,
+   "fabric": "loose",
+   "note": "The clay under coal seams: takes the heat of a furnace without melting."
+  },
+  {
+   "id": "bentonite",
+   "name": "Bentonite",
+   "kind": "clay",
+   "parts": {
+    "smectite": 0.9,
+    "silica": 0.07,
+    "feldspar": 0.03
+   },
+   "grain": 0.0003,
+   "fabric": "loose",
+   "note": "Weathered volcanic ash: swells with water into a seal."
+  },
+  {
+   "id": "red_clay",
+   "name": "Red clay",
+   "kind": "clay",
+   "parts": {
+    "illite": 0.45,
+    "kaolinite": 0.25,
+    "silica": 0.2,
+    "goethite": 0.1
+   },
+   "grain": 0.001,
+   "fabric": "loose",
+   "note": "Common clay, red with iron: earthenware, terracotta and brick."
+  },
+  {
+   "id": "topsoil",
+   "name": "Topsoil",
+   "kind": "soil",
+   "parts": {
+    "silica": 0.45,
+    "feldspar": 0.1,
+    "illite": 0.2,
+    "kaolinite": 0.1,
+    "humus": 0.1,
+    "goethite": 0.05
+   },
+   "grain": 0.05,
+   "fabric": "loose",
+   "note": "The living top of the ground: mineral grains darkened with humus."
+  },
+  {
+   "id": "subsoil",
+   "name": "Subsoil",
+   "kind": "soil",
+   "parts": {
+    "silica": 0.45,
+    "feldspar": 0.15,
+    "illite": 0.2,
+    "kaolinite": 0.12,
+    "goethite": 0.08
+   },
+   "grain": 0.05,
+   "fabric": "loose",
+   "note": "Below the topsoil: little humus, clay washed down into it, reddened with iron."
+  },
+  {
+   "id": "chernozem",
+   "name": "Black earth",
+   "kind": "soil",
+   "parts": {
+    "silica": 0.35,
+    "illite": 0.2,
+    "smectite": 0.15,
+    "calcite": 0.05,
+    "humus": 0.25
+   },
+   "grain": 0.03,
+   "fabric": "loose",
+   "note": "Grassland soil black with humus a metre deep: the richest there is."
+  },
+  {
+   "id": "podzol",
+   "name": "Podzol",
+   "kind": "soil",
+   "parts": {
+    "silica": 0.75,
+    "feldspar": 0.05,
+    "kaolinite": 0.08,
+    "humus": 0.08,
+    "goethite": 0.04
+   },
+   "grain": 0.2,
+   "fabric": "loose",
+   "note": "Pine forest soil, its top bleached grey as acid water carries iron down."
+  },
+  {
+   "id": "desert_soil",
+   "name": "Desert soil",
+   "kind": "soil",
+   "parts": {
+    "silica": 0.7,
+    "feldspar": 0.12,
+    "calcite": 0.12,
+    "goethite": 0.06
+   },
+   "grain": 0.3,
+   "fabric": "loose",
+   "note": "Little rain to wash it or plants to darken it: sand, lime and rust."
+  },
+  {
+   "id": "tundra_soil",
+   "name": "Tundra soil",
+   "kind": "soil",
+   "parts": {
+    "silica": 0.4,
+    "illite": 0.25,
+    "humus": 0.25,
+    "feldspar": 0.1
+   },
+   "grain": 0.05,
+   "fabric": "loose",
+   "note": "Cold, waterlogged and slow to rot: humus piles up over permafrost."
+  },
+  {
+   "id": "muck",
+   "name": "Muck",
+   "kind": "soil",
+   "parts": {
+    "humus": 0.4,
+    "silica": 0.3,
+    "illite": 0.2,
+    "kaolinite": 0.1
+   },
+   "grain": 0.02,
+   "fabric": "loose",
+   "note": "Drained bog: black, light, and very fertile."
+  },
+  {
+   "id": "wood",
+   "name": "Wood",
+   "kind": "organic",
+   "parts": {
+    "cellulose": 0.45,
+    "hemicellulose": 0.25,
+    "lignin": 0.28,
+    "resin": 0.02
+   },
+   "fabric": "fibrous",
+   "note": "Cellulose fibres held in lignin: grows in rings, splits along its grain."
+  },
+  {
+   "id": "bark",
+   "name": "Bark",
+   "kind": "organic",
+   "parts": {
+    "lignin": 0.4,
+    "cellulose": 0.25,
+    "hemicellulose": 0.15,
+    "wax": 0.05,
+    "resin": 0.1,
+    "humus": 0.05
+   },
+   "fabric": "fibrous",
+   "note": "A tree's skin: tannins for leather, cork, and fibre for rope."
+  },
+  {
+   "id": "leaf",
+   "name": "Leaf",
+   "kind": "organic",
+   "parts": {
+    "cellulose": 0.4,
+    "hemicellulose": 0.25,
+    "lignin": 0.1,
+    "protein": 0.15,
+    "wax": 0.1
+   },
+   "fabric": "fibrous",
+   "note": "Thin, waxy, and mostly water when alive."
+  },
+  {
+   "id": "peat",
+   "name": "Peat",
+   "kind": "organic",
+   "parts": {
+    "humus": 0.55,
+    "cellulose": 0.2,
+    "lignin": 0.2,
+    "kaolinite": 0.05
+   },
+   "fabric": "fibrous",
+   "note": "Bog plants too waterlogged to rot: cut and dried, it burns."
+  },
+  {
+   "id": "lignite",
+   "name": "Lignite",
+   "kind": "organic",
+   "parts": {
+    "carbon": 0.5,
+    "humus": 0.3,
+    "lignin": 0.1,
+    "kaolinite": 0.1
+   },
+   "fabric": "banded",
+   "note": "Brown coal: peat buried and squeezed, on its way to coal."
+  },
+  {
+   "id": "charcoal",
+   "name": "Charcoal",
+   "kind": "organic",
+   "parts": {
+    "carbon": 0.95,
+    "potassium_carbonate": 0.03,
+    "lime": 0.02
+   },
+   "fabric": "fibrous",
+   "note": "Wood charred without air: burns hot enough to smelt copper and iron."
+  },
+  {
+   "id": "bone",
+   "name": "Bone",
+   "kind": "organic",
+   "parts": {
+    "hydroxyapatite": 0.65,
+    "protein": 0.3,
+    "fat": 0.05
+   },
+   "fabric": "massive",
+   "note": "Mineral and protein: hard and tough together. Burned, it whitens to ash."
+  },
+  {
+   "id": "shell",
+   "name": "Shell",
+   "kind": "organic",
+   "parts": {
+    "aragonite": 0.95,
+    "protein": 0.05
+   },
+   "fabric": "banded",
+   "note": "What a mollusc builds: burned, it gives lime."
+  },
+  {
+   "id": "fibre",
+   "name": "Plant fibre",
+   "kind": "organic",
+   "parts": {
+    "cellulose": 0.75,
+    "hemicellulose": 0.15,
+    "lignin": 0.05,
+    "wax": 0.05
+   },
+   "fabric": "fibrous",
+   "note": "Flax and hemp stems, retted and combed: spun into thread and rope."
+  },
+  {
+   "id": "wood_ash",
+   "name": "Wood ash",
+   "kind": "organic",
+   "parts": {
+    "lime": 0.45,
+    "potassium_carbonate": 0.3,
+    "magnesia": 0.1,
+    "silica": 0.15
+   },
+   "grain": 0.02,
+   "fabric": "loose",
+   "note": "What a fire leaves: soaked in water it gives lye, the first alkali for soap and glass."
+  },
+  {
+   "id": "earthenware",
+   "name": "Earthenware",
+   "kind": "ceramic",
+   "parts": {
+    "silica": 0.45,
+    "metakaolin": 0.35,
+    "hematite": 0.08,
+    "feldspar": 0.12
+   },
+   "fabric": "fired",
+   "note": "Clay fired low: porous, red or buff. The first pots."
+  },
+  {
+   "id": "terracotta",
+   "name": "Terracotta",
+   "kind": "ceramic",
+   "parts": {
+    "metakaolin": 0.4,
+    "silica": 0.4,
+    "hematite": 0.1,
+    "feldspar": 0.1
+   },
+   "fabric": "fired",
+   "note": "Red clay fired unglazed: tiles, pots, figures."
+  },
+  {
+   "id": "brick",
+   "name": "Brick",
+   "kind": "ceramic",
+   "parts": {
+    "silica": 0.5,
+    "metakaolin": 0.3,
+    "hematite": 0.1,
+    "feldspar": 0.1
+   },
+   "fabric": "fired",
+   "note": "Clay and sand pressed in a mould and fired: the block people build cities with."
+  },
+  {
+   "id": "stoneware",
+   "name": "Stoneware",
+   "kind": "ceramic",
+   "parts": {
+    "mullite": 0.3,
+    "silica": 0.45,
+    "glass": 0.25
+   },
+   "fabric": "fired",
+   "note": "Clay fired hot enough to half melt: holds water without a glaze."
+  },
+  {
+   "id": "porcelain",
+   "name": "Porcelain",
+   "kind": "ceramic",
+   "parts": {
+    "mullite": 0.35,
+    "glass": 0.4,
+    "silica": 0.25
+   },
+   "fabric": "fired",
+   "note": "Kaolin and feldspar fired hottest of all: white, hard, and thin enough to glow."
+  },
+  {
+   "id": "firebrick",
+   "name": "Firebrick",
+   "kind": "ceramic",
+   "parts": {
+    "mullite": 0.5,
+    "silica": 0.35,
+    "alumina": 0.15
+   },
+   "fabric": "fired",
+   "note": "Fire clay fired: lines furnaces and kilns."
+  },
+  {
+   "id": "lime_mortar",
+   "name": "Lime mortar",
+   "kind": "binder",
+   "parts": {
+    "silica": 0.6,
+    "calcite": 0.35,
+    "slaked_lime": 0.05
+   },
+   "grain": 0.3,
+   "fabric": "massive",
+   "note": "Slaked lime and sand: hardens slowly as it takes carbon dioxide back from the air."
+  },
+  {
+   "id": "gypsum_plaster",
+   "name": "Gypsum plaster",
+   "kind": "binder",
+   "parts": {
+    "gypsum": 0.95,
+    "calcite": 0.05
+   },
+   "grain": 0.01,
+   "fabric": "massive",
+   "note": "Plaster of Paris set again: smooth walls, moulds and casts."
+  },
+  {
+   "id": "pozzolan_concrete",
+   "name": "Roman concrete",
+   "kind": "binder",
+   "parts": {
+    "silica": 0.4,
+    "plagioclase": 0.3,
+    "calcite": 0.2,
+    "slaked_lime": 0.1
+   },
+   "grain": 2,
+   "fabric": "clastic",
+   "note": "Lime and volcanic ash: sets even under the sea, and lasts thousands of years."
+  },
+  {
+   "id": "portland_cement",
+   "name": "Cement",
+   "kind": "binder",
+   "parts": {
+    "alite": 0.6,
+    "belite": 0.2,
+    "gypsum": 0.05,
+    "calcite": 0.05,
+    "alumina": 0.05,
+    "hematite": 0.05
+   },
+   "grain": 0.02,
+   "fabric": "loose",
+   "note": "Lime and clay fired together and ground: sets hard with water."
+  },
+  {
+   "id": "concrete",
+   "name": "Concrete",
+   "kind": "binder",
+   "parts": {
+    "silica": 0.7,
+    "calcite": 0.12,
+    "alite": 0.1,
+    "belite": 0.05,
+    "gypsum": 0.03
+   },
+   "grain": 5,
+   "fabric": "clastic",
+   "note": "Cement, sand and gravel: stone poured into any shape."
+  },
+  {
+   "id": "soda_lime_glass",
+   "name": "Glass",
+   "kind": "glass",
+   "parts": {
+    "silica": 0.6,
+    "glass": 0.3,
+    "lime": 0.1
+   },
+   "fabric": "clear",
+   "note": "Sand, soda and lime melted together: window and bottle glass."
+  },
+  {
+   "id": "forest_glass",
+   "name": "Forest glass",
+   "kind": "glass",
+   "parts": {
+    "silica": 0.55,
+    "glass": 0.2,
+    "lime": 0.15,
+    "potassium_carbonate": 0.05,
+    "hematite": 0.05
+   },
+   "fabric": "clear",
+   "note": "Made with wood ash for its alkali: green from the iron in the sand."
+  },
+  {
+   "id": "lead_glass",
+   "name": "Lead glass",
+   "kind": "glass",
+   "parts": {
+    "silica": 0.55,
+    "lead_oxide": 0.3,
+    "glass": 0.15
+   },
+   "fabric": "clear",
+   "note": "Heavy, brilliant glass that sparkles when cut."
+  },
+  {
+   "id": "cobalt_glass",
+   "name": "Blue glass",
+   "kind": "glass",
+   "parts": {
+    "silica": 0.6,
+    "glass": 0.3,
+    "lime": 0.09,
+    "cobalt_oxide": 0.01
+   },
+   "fabric": "clear",
+   "note": "A pinch of cobalt turns glass deep blue."
+  },
+  {
+   "id": "slag",
+   "name": "Slag",
+   "kind": "glass",
+   "parts": {
+    "fayalite": 0.6,
+    "glass": 0.25,
+    "wustite": 0.1,
+    "lime": 0.05
+   },
+   "fabric": "vesicular",
+   "note": "What runs out of a bloomery or furnace: the ore's rock, melted with some of its iron."
+  },
+  {
+   "id": "brass",
+   "name": "Brass",
+   "kind": "metal",
+   "parts": {
+    "copper": 0.67,
+    "zinc": 0.33
+   },
+   "fabric": "metal",
+   "note": "Copper and zinc: golden, easy to cast, doesn't spark."
+  },
+  {
+   "id": "wrought_iron",
+   "name": "Wrought iron",
+   "kind": "metal",
+   "parts": {
+    "iron": 0.98,
+    "fayalite": 0.02
+   },
+   "fabric": "metal",
+   "note": "Bloom hammered until most of its slag is squeezed out: tough, fibrous, forgeable."
+  },
+  {
+   "id": "bloom",
+   "name": "Bloom",
+   "kind": "metal",
+   "parts": {
+    "iron": 0.7,
+    "fayalite": 0.25,
+    "wustite": 0.05
+   },
+   "fabric": "vesicular",
+   "note": "What a bloomery makes: a spongy lump of iron and slag, never melted."
+  },
+  {
+   "id": "solder",
+   "name": "Solder",
+   "kind": "metal",
+   "parts": {
+    "lead": 0.6,
+    "tin": 0.4
+   },
+   "fabric": "metal",
+   "note": "Melts low: joins metals without melting them."
+  },
+  {
+   "id": "electrum",
+   "name": "Electrum",
+   "kind": "metal",
+   "parts": {
+    "gold": 0.7,
+    "silver": 0.3
+   },
+   "fabric": "metal",
+   "note": "Gold and silver as rivers find them together: the first coins."
+  },
+  {
+   "id": "sterling_silver",
+   "name": "Sterling silver",
+   "kind": "metal",
+   "parts": {
+    "silver": 0.925,
+    "copper": 0.075
+   },
+   "fabric": "metal",
+   "note": "A little copper makes silver hard enough to use."
+  }
+ ]
+}

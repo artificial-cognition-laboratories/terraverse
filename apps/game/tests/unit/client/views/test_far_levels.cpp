@@ -25,7 +25,7 @@ using namespace far;
 
 namespace {
 
-// the pass check's world (the default world's atlas, TF28.dGVycmE's)
+// the pass check's world (the default world's atlas, TF30.dGVycmE's)
 const terragen::Atlas::Params PLANET{ 2607.5945876176133, 24, 85, 651.8986469044033, 0.95, 256 };
 // a patch: one tile at this level, seen at every level from FINEST up; its parts PARTS a side
 constexpr s32 PATCH = 4, FINEST = 0, PARTS = 4;
@@ -48,7 +48,7 @@ TEST_CASE("FarLevels: levels see the same land" * doctest::skip())
 {
 	set_light_curve(1.0f);
 	const Baked b = Baked::load("terraverse");
-	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	const Generator gen(h, atlas, planet::Atlas::HOME);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));

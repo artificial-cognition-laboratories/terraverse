@@ -8,6 +8,12 @@ import { Running } from "../../runtime/running"
 import { MemoryWire, Op } from "../../runtime/wire"
 import type { ManifestData } from "../project/types"
 
+// Each load imports its bundles afresh, as `server.js?load=N`: a process that loads twice must run its mods' code
+// again, not reuse the module it cached the first time. Counted for the process, not for each DryRun: prepare's
+// bake loads once, and terra view or terra art then loads again with a DryRun of its own, which counting from 1
+// would hand the bake's modules, their declarations already made in the bake's runtime.
+let loads = 0
+
 /** A mod's line of log while it loaded. */
 export type DryLog = { readonly mod: string; readonly text: string }
 
@@ -18,11 +24,7 @@ export type DryLog = { readonly mod: string; readonly text: string }
  * after preparing), into their built folders, as the sidecar then finds it.
  */
 export function DryRun(opts: { art: ArtSource }) {
-    // each load imports its bundles afresh: a process that loads twice (terra art view) must
-    // see the second build, not the module it cached the first time
-    let loads = 0
-
-    async function load(manifest: ManifestData): Promise<{ table: ContentTable; logs: DryLog[] }> {
+    async function load(manifest: ManifestData) {
         loads++
         const mods = manifest.mods.map(m => (m.server ? { ...m, server: `${m.server}?load=${loads}` } : m))
         const memory = MemoryWire({ answer: () => { throw err("NOT_RUNNING", { detail: "a mod asked the universe something while it loaded, and a dry run has none" }) } })
@@ -47,7 +49,9 @@ export function DryRun(opts: { art: ArtSource }) {
         } finally {
             restore()
         }
-        return { table: api.seal(), logs: logs() }
+        const table = api.seal()
+        // what they declared that only the runtime knows: the scenes (terra view draws them) and the things they place
+        return { table: table, logs: logs(), scenes: api.content.scenes(), thing: api.content.thing }
     }
 
     return { load: load }

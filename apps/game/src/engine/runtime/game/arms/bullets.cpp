@@ -1,0 +1,63 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "src/engine/runtime/game/arms/bullets.h"
+#include "src/engine/runtime/game/effects/played.h"
+#include "src/engine/engine.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include <algorithm>
+
+namespace arms {
+
+namespace {
+constexpr float CLEAR = 0.3f; // m out of the muzzle it's first seen: clear of the flash
+}
+
+void Bullets::fly(v3f from, const Shots::Hit &hit, const Shot &shot, u16 by, const std::optional<std::string> &tracer,
+		const std::optional<std::string> &impact)
+{
+	const float length = hit.at.getDistanceFrom(from);
+	Flying f{ .id = 0, .left = length / SEEN, .hit = hit, .shot = shot, .by = by, .impact = impact };
+	if (tracer && o.played && length > CLEAR * 2)
+		f.id = o.played->play({ .name = *tracer, .at = from + hit.dir * CLEAR, .dir = hit.dir, .velocity = hit.dir * SEEN });
+	m_flying.push_back(std::move(f));
+}
+
+void Bullets::flash(const std::string &effect, uint16_t object)
+{
+	if (!o.played)
+		return;
+	const uint32_t id = o.played->play({ .name = effect, .at = v3f(0, 0, 0), .dir = v3f(0, 0, 1), .object = object });
+	m_flashing.push_back({ .id = id, .left = FLASHES });
+}
+
+void Bullets::step(float dtime)
+{
+	for (Flashing &f : m_flashing)
+		if ((f.left -= dtime) <= 0)
+			o.played->stop(f.id);
+	std::erase_if(m_flashing, [](const Flashing &f) { return f.left <= 0; });
+	for (Flying &f : m_flying)
+		f.left -= dtime;
+	const auto there = std::stable_partition(m_flying.begin(), m_flying.end(), [](const Flying &f) { return f.left > 0; });
+	// (moved out first: landing may harm, and so call back into the world, before this list's put right)
+	std::vector<Flying> arrived(std::make_move_iterator(there), std::make_move_iterator(m_flying.end()));
+	m_flying.erase(there, m_flying.end());
+	for (const Flying &f : arrived) {
+		if (f.id)
+			o.played->stop(f.id);
+		land(f);
+	}
+}
+
+void Bullets::land(const Flying &f)
+{
+	// whoever fired it, if they're still here (it's theirs: they're credited, and it never hits them)
+	ServerActiveObject *by = f.by ? o.world.env->getActiveObject(f.by) : nullptr;
+	o.shots.land(f.hit, f.shot, by);
+	// thrown back out of what it hit, the way it came
+	if (f.impact && o.played && f.hit.ended != Shots::Ended::Spent)
+		o.played->play({ .name = *f.impact, .at = f.hit.at, .dir = -f.hit.dir });
+}
+
+} // namespace arms

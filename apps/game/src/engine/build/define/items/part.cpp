@@ -123,6 +123,9 @@ namespace {
 void check(const Part &p, const voxels::Voxels &v)
 {
 	const auto above = [](float f) { return std::isfinite(f) && f > 0; };
+	// a machine is built at the world's grain: its boxes and joints are sixteenths (finer is a held thing's)
+	if (v.grain() != voxels::Grain::SIXTEENTH)
+		throw SerializationError("a part is drawn in sixteenths: finer voxels are for things held");
 	if (!above(p.mass) || p.stuffs.size() != v.palette().size())
 		throw SerializationError("a part weighs something, and is made of something for each colour");
 	for (const Part::Stuff &s : p.stuffs)

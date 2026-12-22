@@ -19,6 +19,7 @@ set(mapgen_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/surface/tiling.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/surface/horizon.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/place/terra_flora.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/place/terra_tree.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/place/terra_standing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/place/terra_sward.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/place/terra_planting.cpp

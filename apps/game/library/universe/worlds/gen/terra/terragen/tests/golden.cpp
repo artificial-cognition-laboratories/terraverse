@@ -46,9 +46,9 @@ static void describe(const char *code)
 // for an existing code needs a new code version, not a silent update.
 TEST_CASE("DeterminismGolden" * doctest::test_suite("slow"))
 {
-	describe("TF28.YWJj");
-	describe("TF28.dGVycmE");
-	World w(WorldCode::decode("TF28.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ"));
+	describe("TF30.YWJj");
+	describe("TF30.dGVycmE");
+	World w(WorldCode::decode("TF30.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ"));
 	Preview p = preview(w, std::nullopt, 48);
 	uint32_t h = 2166136261u;
 	auto mix = [&](uint32_t v) { h = (h ^ v) * 16777619u; };
@@ -79,7 +79,7 @@ TEST_CASE("DeterminismGolden" * doctest::test_suite("slow"))
 	// big enough for channels below its cells has that land, so a new world's
 	// size): patches round a few land cells, a block apart and 9 apart
 	{
-		WorldCode big = WorldCode::decode("TF28.dGVycmE");
+		WorldCode big = WorldCode::decode("TF30.dGVycmE");
 		big.size = 628320;
 		const World land(big);
 		const Grid &g = land.grid();
@@ -181,6 +181,9 @@ TEST_CASE("DeterminismGolden" * doctest::test_suite("slow"))
 	// wider than a lattice reads exactly, and none of the gullies finer than
 	// it (was 1111357679; 2092099773 under the old shared memo, whose first
 	// asker's read leaked in: the passes in tiles give 1111357679 again, at any
-	// tile size, thread and order)
-	REQUIRE_EQ(uint32_t(h), 1111357679u);
+	// tile size, thread and order); TF30, sprint 192: fourteen more rocks,
+	// the beds grading (conglomerate, siltstone, mudstone, chalk, dolostone),
+	// a range's mud baked by depth, ophiolites, gabbro under the sea floor
+	// (was 1111357679)
+	REQUIRE_EQ(uint32_t(h), 298772861u);
 }

@@ -7,6 +7,7 @@ if(USE_SOUND)
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/audio.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/bank.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/device.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/media_sounds.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/reverb.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/stream.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/app/output/sound/voices.cpp
@@ -94,6 +95,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/app/gameui.cpp
 	${GAME_DIR}/src/client/render/textures/guiscalingfilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/hud/hud.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/hud/cracks.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/hud/drawItemStack.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/menus/modalMenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/hud/statusTextHelper.cpp
@@ -130,6 +132,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/jobs/runner.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/frame/budget.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/arms/firing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/arms/sight.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/arms/numbers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/breaking/chips.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/breaking/looks.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/breaking/view.cpp
@@ -168,7 +172,6 @@ set(client_SRCS
 	${GAME_DIR}/src/client/render/mesh/mesh.cpp
 	${GAME_DIR}/src/client/render/map/mesh_generator_thread.cpp
 	${GAME_DIR}/src/client/render/map/mesh_asks.cpp
-	${GAME_DIR}/src/client/render/map/shaped_boxes.cpp
 	${GAME_DIR}/src/client/render/map/detail/rings.cpp
 	${GAME_DIR}/src/client/render/map/detail/remaking.cpp
 	${GAME_DIR}/src/client/render/map/mesh/node_visuals.cpp

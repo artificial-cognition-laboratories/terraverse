@@ -39,6 +39,7 @@ public:
 		PRONE, // Terraverse: lie down (sprint 116)
 		BRAKE, // Terraverse: flight's brake (sprint 59)
 		TOOL_NEXT, // Terraverse
+		HALF, // Terraverse: a block held placed by 1 m, ½ m or ¼ m (Tab, 2026-12-22)
 		FOCUS, // Terraverse: use what's pointed at: get in and out, a tool's menu
 		WORKSHOP, // Terraverse: the focus view, an object on the workbench
 		MIRROR, // Terraverse

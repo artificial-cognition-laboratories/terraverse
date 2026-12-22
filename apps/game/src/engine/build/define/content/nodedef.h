@@ -529,6 +529,12 @@ private:
  */
 class NodeDefManager {
 public:
+	// Terraverse: whether natural ground is smoothed (engine/runtime/sim/ground): ground::SMOOTH, as the game
+	// ships; a test of the field turns it on for its own definitions.
+	bool smooth_ground;
+	// ... and whether only natural ground is (ground::JOINS: what's dug or built stays whole)
+	bool ground_natural;
+
 	/*!
 	 * Creates a NodeDefManager, and registers three ContentFeatures:
 	 * \ref CONTENT_AIR, \ref CONTENT_UNKNOWN and \ref CONTENT_IGNORE.

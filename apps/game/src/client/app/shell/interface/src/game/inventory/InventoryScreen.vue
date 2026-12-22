@@ -52,6 +52,7 @@ const over = ref<{ slot: SlotRef; stack: Stack | null } | { item: CreativeItem }
 const TABS = [
     { id: "building", label: "Building blocks", icon: "core:stone_bricks" },
     { id: "nature", label: "Nature", icon: "core:grass" },
+    { id: "materials", label: "Materials: rocks, soils, ores, brick, glass", icon: "core:diamond_ore" },
     { id: "matter", label: "Matter: every substance", icon: "core:copper" },
     { id: "tools", label: "Tools", icon: "tools:iron_axe" },
     { id: "vehicles", label: "Vehicles", icon: "" },

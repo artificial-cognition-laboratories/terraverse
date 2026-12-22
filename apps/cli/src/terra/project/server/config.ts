@@ -68,16 +68,18 @@ function shape(config: object, name: string): ServerConfigData {
 // `world`: a disc or a cube, or left out for the system's planets
 function plane(world: unknown): PlaneWorld | null {
     if (world === undefined) return null
-    const said = `world is { shape: "disc" | "cube", size: ${PLANE_SIZES.join(" | ")}, land?: "terrain" | "noise", at?: [latitude, longitude] }`
+    const said = `world is { shape: "disc" | "cube", size: ${PLANE_SIZES.join(" | ")}, land?: "terrain" | "noise", relief?: "planet" | "flat", at?: [latitude, longitude] }`
     if (!isRecord(world)) throw invalid(said)
-    const { shape, size, land = PLANE_DEFAULTS.land, at = PLANE_DEFAULTS.at } = world
+    const { shape, size, land = PLANE_DEFAULTS.land, relief = PLANE_DEFAULTS.relief, at = PLANE_DEFAULTS.at } = world
     const [lat, lon]: unknown[] = Array.isArray(at) && at.length === 2 ? at : []
     const place = typeof lat === "number" && typeof lon === "number" ? [lat, lon] as const : null
-    if ((shape !== "disc" && shape !== "cube") || !PLANE_SIZES.some(s => s === size) || (land !== "terrain" && land !== "noise") || !place
-        || Object.keys(world).some(k => !["shape", "size", "land", "at"].includes(k)))
+    if ((shape !== "disc" && shape !== "cube") || !PLANE_SIZES.some(s => s === size) || (land !== "terrain" && land !== "noise") || (relief !== "planet" && relief !== "flat") || !place
+        || Object.keys(world).some(k => !["shape", "size", "land", "relief", "at"].includes(k)))
         throw invalid(said)
+    // (noise makes its own hills, whatever the planet's relief: a flat one there would be ignored)
+    if (relief === "flat" && land === "noise") throw invalid("world.relief \"flat\" levels the planet's land: give land \"terrain\" (the default) with it")
     if (Math.abs(place[0]) > 90 || Math.abs(place[1]) > 180) throw invalid("world.at is [latitude −90..90, longitude −180..180]")
-    return { shape: shape, size: Number(size), land: land, at: [place[0], place[1]] }
+    return { shape: shape, size: Number(size), land: land, relief: relief, at: [place[0], place[1]] }
 }
 
 function codeOf(system: string, world: PlaneWorld | null): string {

@@ -9,6 +9,7 @@
 #include "src/engine/platform/util/math/numeric.h"
 #include "src/engine/runtime/state/map/dummymap.h"
 #include "src/engine/build/define/content/nodedef.h"
+#include "library/universe/form/shape/shape.h"
 
 TEST_CASE("VoxelAlgorithms: a voxel line walks neighbours from start to end")
 {
@@ -133,4 +134,73 @@ TEST_CASE("VoxelAlgorithms: light spreads from a torch and daylight through a ho
 		MapNode n = map.getNode(v3s16(-10, 1, 0));
 		CHECK((int)(n.getParam1()) == (int)(153));
 	}
+}
+
+// Map::setNodes (sprint 190: a structure pasted, an area filled) leaves the map as setting each of its nodes one
+// at a time does: the same nodes, the same light in both banks, what lay on a changed node cleared; a place it's
+// given nothing for is left as it is.
+TEST_CASE("VoxelAlgorithms: many nodes set at once are lit as one by one")
+{
+	unit::Defs defs;
+	IGameDef *gamedef = &defs;
+	const v3s16 pmin(-32, -32, -32), pmax(31, 31, 31);
+	const v3s16 bpmin = getNodeBlockPos(pmin), bpmax = getNodeBlockPos(pmax);
+	const auto box = [&](DummyMap &map) {
+		std::map<v3s16, MapBlock *> modified;
+		MMVManip vm(&map);
+		vm.initialEmerge(bpmin, bpmax, false);
+		for (u32 i = 0; i < vm.m_area.getVolume(); i++)
+			vm.m_data[i] = MapNode(CONTENT_AIR);
+		for (s16 z = -10; z <= 10; z++)
+			for (s16 y = -10; y <= 10; y++)
+				for (s16 x = -10; x <= 10; x++)
+					vm.setNodeNoEmerge(v3s16(x, y, z), MapNode((std::abs(x) == 10 || std::abs(y) == 10 || std::abs(z) == 10) ? defs.content.stone : CONTENT_AIR));
+		voxalgo::blit_back_with_light(&map, &vm, &modified);
+	};
+	DummyMap one(gamedef, bpmin, bpmax), many(gamedef, bpmin, bpmax);
+	box(one);
+	box(many);
+	// a sculpted stone in the wall, on both (a corner cut off it): the window cut through it takes it away
+	shape::Shape cut = shape::Shape::whole();
+	cut.set({ 0, 0, 0 }, false);
+	CHECK(one.setShape(v3s16(-10, 2, 1), cut));
+	CHECK(many.setShape(v3s16(-10, 2, 1), cut));
+	// a window through the west wall, a torch on a pillar inside, a stone column, and the rest left alone
+	const auto at = [&](v3s16 p) -> std::optional<MapNode> {
+		if (p.X == -10 && p.Y >= 1 && p.Y <= 3 && p.Z >= -1 && p.Z <= 1)
+			return MapNode(CONTENT_AIR);
+		if (p == v3s16(0, 0, 0))
+			return MapNode(defs.content.torch);
+		if (p.X == 4 && p.Z == 4 && p.Y >= -9 && p.Y <= 9)
+			return MapNode(defs.content.stone);
+		return std::nullopt;
+	};
+	const v3s16 lo(-10, -10, -10), hi(10, 10, 10);
+	{
+		std::map<v3s16, MapBlock *> modified;
+		for (s16 z = lo.Z; z <= hi.Z; z++)
+			for (s16 y = lo.Y; y <= hi.Y; y++)
+				for (s16 x = lo.X; x <= hi.X; x++)
+					if (const std::optional<MapNode> n = at(v3s16(x, y, z)))
+						one.addNodeAndUpdate(v3s16(x, y, z), *n, modified);
+	}
+	std::map<v3s16, MapBlock *> modified;
+	many.setNodes(lo, hi, at, modified);
+	CHECK(!modified.empty());
+	int differ = 0;
+	for (s16 z = pmin.Z; z <= pmax.Z; z++)
+		for (s16 y = pmin.Y; y <= pmax.Y; y++)
+			for (s16 x = pmin.X; x <= pmax.X; x++) {
+				const MapNode a = one.getNode(v3s16(x, y, z)), b = many.getNode(v3s16(x, y, z));
+				if (a.getContent() != b.getContent() || a.getParam1() != b.getParam1() || a.getParam2() != b.getParam2())
+					differ++;
+			}
+	CHECK(differ == 0);
+	CHECK(!many.getShape(v3s16(-10, 2, 1)));
+	CHECK(many.getNode(v3s16(-10, 2, 0)).getContent() == CONTENT_AIR);
+	CHECK(many.getNode(v3s16(4, 0, 4)).getContent() == defs.content.stone);
+	// the torch lights the room in both
+	const NodeDefManager *ndef = gamedef->ndef();
+	const MapNode lit = many.getNode(v3s16(0, 1, 0));
+	CHECK(lit.getLight(LIGHTBANK_NIGHT, ndef->getLightingFlags(lit)) > 0);
 }

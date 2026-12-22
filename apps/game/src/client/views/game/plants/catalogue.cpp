@@ -6,6 +6,7 @@
 #include "src/client/world/frame/budget.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/client/views/game/plants/catalogue.h"
+#include "src/client/views/game/plants/cells.h"
 #include "src/engine/runtime/game/picked/picked.h"
 #include "library/universe/worlds/gen/flora/floragen/floragen.h"
 #include "src/client/views/game/shadows/layer.h"
@@ -51,13 +52,25 @@ Catalogue::Catalogue(Opts o) :
 	for (int k = 0; k < WORKERS; k++)
 		m_workers.emplace_back([this] { work(); });
 	m_material.setTexture(0, o.textures->getTextureForMesh("[fill:1x1:#ffffff"));
+	// a leaf's pattern, its holes seen through (ShaderFeatures::leaf_texture): what's between them nearest, repeating
+	m_material.setTexture(2, o.textures->getTextureForMesh(LEAF_TEXTURE));
+	m_material.TextureLayers[2].MinFilter = video::ETMINF_NEAREST_MIPMAP_NEAREST; // (the shader reads its finest level only)
+	m_material.TextureLayers[2].MagFilter = video::ETMAGF_NEAREST;
+	m_material.TextureLayers[2].TextureWrapU = video::ETC_REPEAT;
+	m_material.TextureLayers[2].TextureWrapV = video::ETC_REPEAT;
 	m_material.BackfaceCulling = true;
 	m_material.FogEnable = true;
-	getAdHocNodeShader(m_material, o.shaders, "object_shader", ALPHAMODE_OPAQUE, 0);
+	{
+		ShaderFeatures plain;
+		plain.leaf_texture = true;
+		const u32 shader = o.shaders->getShader("object_shader", alpha_mode_to_material_type(ALPHAMODE_OPAQUE), NDT_NORMAL, plain);
+		m_material.MaterialType = o.shaders->getShaderInfo(shader).material;
+	}
 	if (o.driver->queryFeature(video::EVDF_INSTANCING)) {
 		ShaderFeatures features;
 		features.instancing = true;
 		features.foliage = true;
+		features.leaf_texture = true;
 		m_instanced = m_material;
 		const u32 shader = o.shaders->getShader("object_shader", alpha_mode_to_material_type(ALPHAMODE_OPAQUE), NDT_NORMAL, features);
 		m_instanced->MaterialType = o.shaders->getShaderInfo(shader).material;
@@ -65,6 +78,7 @@ Catalogue::Catalogue(Opts o) :
 		ShaderFeatures bones;
 		bones.plant_bones = true;
 		bones.foliage = true;
+		bones.leaf_texture = true;
 		m_bent = m_material;
 		const u32 bent = o.shaders->getShader("object_shader", alpha_mode_to_material_type(ALPHAMODE_OPAQUE), NDT_NORMAL, bones);
 		m_bent->MaterialType = o.shaders->getShaderInfo(bent).material;
@@ -288,7 +302,9 @@ void Catalogue::work()
 		// its buffers and packed vertices too, here: on the main thread a crown's million vertices were 100–200 ms
 		Ready ready{ key, mesh, meshOf(*mesh), std::nullopt };
 		if (m_instanced)
-			ready.packed = NearHeld::pack(*ready.mesh, NearHeld::Coords::Dropped);
+			// (its leaf mark kept, its y: ShaderFeatures::leaf_texture; its bone, its x, dropped: past 16 it can't be
+			// packed, and a crown that isn't wasn't drawn)
+			ready.packed = NearHeld::pack(*ready.mesh, NearHeld::Coords::Marked);
 		std::lock_guard<std::mutex> hold(m_lock);
 		m_wanted.erase(key);
 		m_made.push_back(std::move(ready));
@@ -318,7 +334,8 @@ irr_ptr<scene::SMesh> Catalogue::meshOf(const Made &made) const
 		const v3f normal(f.normal[0], f.normal[1], f.normal[2]);
 		// (its bone in the texture coordinate's x: what a bent plant's moved by, ShaderFeatures::plant_bones; its
 		// texture's a single colour, so it reads the same wherever it's sampled)
-		const v2f bone((float)f.bone, 0);
+		// (and its y 1 for a leaf: drawn through a leaf's pattern, ShaderFeatures::leaf_texture)
+		const v2f bone((float)f.bone, f.part == flora::Part::Leaf ? 1.f : 0.f);
 		// (wound as the map's quads are: front where the normal points)
 		v3f q[4];
 		video::SColor c[4];
@@ -348,8 +365,11 @@ irr_ptr<scene::SMesh> Catalogue::meshOf(const Made &made) const
 Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, const std::string &gone, s32 grain)
 {
 	const flora::Forest *f = &m_forests.of(forest);
-	if (kind == Kind::Tuft)
-		return boxed({ flora::tuft::build(f->traitsOf(id), id, grain), f->traitsOf(id).colours, {} });
+	if (kind == Kind::Tuft) { // (made for its box: cells::tuftOf)
+		const cells::TuftKey k = cells::tuftOf(id);
+		return boxed({ flora::tuft::build(f->traitsOf(k.id), k.id, grain, { .across = k.across, .height = k.height }),
+			f->traitsOf(k.id).colours, {} });
+	}
 	// the world's voxels at the grain asked for, a crown's wood the map's but for what's thinner than a node
 	flora::mesh::Opts opts;
 	opts.leaves = flora::mesh::Leaves::Voxels;
@@ -371,7 +391,8 @@ Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, const std::strin
 		opts.leaf_grain /= 2;
 		out.mesh = flora::mesh::build(*graph, opts);
 	}
-	return boxed(std::move(out));
+	// (a small plant fitted to a block, as a tuft is: stood in its cell, cells.h, it's that size and never past it)
+	return boxed(kind == Kind::Whole ? fitted(std::move(out)) : std::move(out));
 }
 
 // How hard a plant's middle pushes: woody, it's stems a body can't pass; soft, leaves it leans through
@@ -382,6 +403,48 @@ float Catalogue::firmness(const flora::Traits &t)
 }
 
 // It with the box round its quads
+Catalogue::Made Catalogue::fitted(Made made)
+{
+	// a block across exactly, centred on its foot, its widest way (the other kept in proportion), and a block tall: placed
+	// (plants::cells), it's its cell across and its height (whole quarters) tall, so it fills that box and never leaves it
+	float lo[3] = { 1e9f, 1e9f, 1e9f }, hi[3] = { -1e9f, -1e9f, -1e9f };
+	for (const flora::mesh::Quad &q : made.mesh.quads)
+		for (const auto &c : q.corner)
+			for (int a = 0; a < 3; a++) {
+				lo[a] = std::min(lo[a], c[a]);
+				hi[a] = std::max(hi[a], c[a]);
+			}
+	const float across = std::max(hi[0] - lo[0], hi[2] - lo[2]);
+	if (across <= 0 || hi[1] <= 0)
+		return made;
+	const float mid[3] = { (lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2 };
+	const float k[3] = { 1 / across, 1 / hi[1], 1 / across };
+	const auto fit = [&](auto &p) {
+		for (int a = 0; a < 3; a++)
+			p[a] = (p[a] - mid[a]) * k[a];
+	};
+	for (flora::mesh::Quad &q : made.mesh.quads)
+		for (auto &c : q.corner)
+			fit(c);
+	// what's measured on it with it: its fruit, and its bones' shape (what they weigh and how stiff they are kept)
+	for (aabb3f &f : made.fruits) {
+		float a[3] = { f.MinEdge.X, f.MinEdge.Y, f.MinEdge.Z }, b[3] = { f.MaxEdge.X, f.MaxEdge.Y, f.MaxEdge.Z };
+		fit(a);
+		fit(b);
+		f = aabb3f(v3f(a[0], a[1], a[2]), v3f(b[0], b[1], b[2]));
+	}
+	const float most = std::max(k[0], k[1]);
+	for (flora::bones::Bone &b : made.bones) {
+		fit(b.pivot);
+		fit(b.tip);
+		fit(b.leaves);
+		b.half *= k[0];
+		b.reach *= most;
+		b.leaf_radius *= most;
+	}
+	return made;
+}
+
 Catalogue::Made Catalogue::boxed(Made made)
 {
 	bool first = true;

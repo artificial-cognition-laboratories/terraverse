@@ -83,7 +83,12 @@ export function Blocks(opts: { channel: ChannelT; guards: GuardsT }) {
         for (const l of loading) {
             if (opts.channel.ask(Call["world.made"], l.world, ...l.box) === true) l.resolve()
             else if (--l.left <= 0) l.reject(err("NOT_MADE", { detail: `the land over ${JSON.stringify(l.box)} on ${l.world} wasn't made in a minute` }))
-            else still.push(l)
+            else {
+                // asked again while it isn't: the engine's emerge queue is bounded and turns away what doesn't fit,
+                // so a large area asked for once is only partly made, and the rest never would be
+                opts.channel.tell(Call["world.emerge"], l.world, ...l.box)
+                still.push(l)
+            }
         }
         loading = still
     }

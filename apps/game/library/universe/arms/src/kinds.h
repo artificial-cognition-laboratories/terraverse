@@ -34,7 +34,9 @@ struct Gun
 	float reload;     // s to load it
 	// The effects it plays (sprint 184: content.effects' names) in place of its plain flash and spark; none: those
 	std::optional<std::string> muzzle_effect = std::nullopt, impact_effect = std::nullopt;
+	std::optional<std::string> tracer_effect = std::nullopt; // its shot in flight (sprint 191), flown to where it lands
 	std::optional<std::string> sound = std::nullopt; // the media it plays firing, heard from the muzzle; none: silent
+	std::optional<std::string> reload_sound = std::nullopt; // the media it plays as it's loaded, from the player; none: silent
 };
 
 // A grenade: thrown, it goes off after its fuse, its casing flying as fragments.
@@ -45,6 +47,7 @@ struct Grenade
 	float thrown;   // m/s
 	u16 fragments;
 	Shot fragment;
+	std::optional<std::string> sound = std::nullopt; // the media its blast plays; none: silent
 };
 
 // A spout (sprint 189): pours a stream of one substance, `rate` drops a second while it's held, each `litres` of it at

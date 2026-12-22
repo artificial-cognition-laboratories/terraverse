@@ -162,6 +162,8 @@ public:
 	// This has to happen *after* the main scene is drawn.
 	// Warning: This clears the Z buffer.
 	void drawWieldedTool(core::matrix4* translation=NULL);
+	// Terraverse (sprint 191): how far down a gun's sights the body is (0..1): the view narrows
+	void sights(float at) { m_sights = at; }
 
 	// Toggle the current camera mode
 	void toggleCameraMode();
@@ -257,6 +259,7 @@ private:
 
 	// Animation when changing wielded item
 	f32 m_wield_change_timer = 0.125f;
+	f32 m_sights = 0;
 	ItemStack m_wield_item_next;
 
 	CameraMode m_camera_mode;

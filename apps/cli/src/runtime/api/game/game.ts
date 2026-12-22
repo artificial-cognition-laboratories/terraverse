@@ -1,4 +1,5 @@
 import type { ChannelT, Step } from "../../channel"
+import type { SceneDecl, ThingT } from "./scene"
 import type { RunningT } from "../../running"
 import { Call } from "../../wire"
 import { checks } from "../checks"
@@ -22,6 +23,8 @@ type GameOpts = {
     /** A mod's sound's media name ("hello:door"); throws for one there isn't. */
     sound: (name: unknown) => string
     substance: (id: unknown) => Substance
+    thing: (name: string) => ThingT
+    scene: (name: string) => SceneDecl
     /** Every mod's own view pieces, by name ("horde:points"): what kind each is. */
     pieces: Pieces
     /** A mod's track's media, by its name ("horde:shredder"); throws ASSET_MISSING. */
@@ -31,7 +34,7 @@ type GameOpts = {
 /** Game — what's being played: the `game` global, its players and its clock. */
 export function Game(opts: GameOpts) {
     const wants = Wants({ channel: opts.channel })
-    const worlds = Worlds({ channel: opts.channel, running: opts.running, handlers: opts.handlers, wants: wants, sound: opts.sound, substance: opts.substance })
+    const worlds = Worlds({ channel: opts.channel, running: opts.running, handlers: opts.handlers, wants: wants, sound: opts.sound, substance: opts.substance, thing: opts.thing, scene: opts.scene })
     const keys = Keys({ channel: opts.channel, running: opts.running, wants: wants })
     const panels = Panels({ channel: opts.channel, running: opts.running, wants: wants, pieces: opts.pieces })
     const players = Players({ channel: opts.channel, handlers: opts.handlers, worlds: worlds, wants: wants, running: opts.running, pieces: opts.pieces, panels: panels, track: opts.track })

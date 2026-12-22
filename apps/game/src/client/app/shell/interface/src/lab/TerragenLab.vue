@@ -26,7 +26,7 @@ const bridge = useBridge()
 const lab = Lab({ bridge: bridge })
 const inspect = Inspect({ bridge: bridge })
 // a 157 088-block world (size 2): a grid cell ~350 blocks, room below it for valleys and ridges (sprint 180)
-const DEFAULT_CODE = "TF28.dGVycmE.AgKAqoCAAGZAgICAgICAgICCVQ"
+const DEFAULT_CODE = "TF30.dGVycmE.AgKAqoCAAGZAgICAgICAgICCVQ"
 const code = ref(DEFAULT_CODE)
 const draft = ref(DEFAULT_CODE)
 const layer = ref<OverlayId | string>("terrain")

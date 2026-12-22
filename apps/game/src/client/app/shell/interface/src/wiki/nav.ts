@@ -3,7 +3,7 @@
 // through go().
 
 import { inject, provide, reactive, ref, shallowRef, type InjectionKey, type ShallowRef } from "vue"
-import type { MatterElement, MatterReaction, MatterRock, MatterSubstance } from "../bridge"
+import type { MatterBlend, MatterElement, MatterReaction, MatterSubstance } from "../bridge"
 
 export type Section = "matter" | "reactions" | "heat" | "movement" | "vehicles" | "fluids" | "air" | "worlds" | "flora" | "library"
 
@@ -11,7 +11,7 @@ export type Table = {
     elements: MatterElement[]
     substances: MatterSubstance[]
     reactions: MatterReaction[]
-    rocks: MatterRock[]
+    blends: MatterBlend[]
     bySymbol: Map<string, MatterElement>
     byId: Map<string, MatterSubstance>
 }

@@ -11,6 +11,11 @@ bun "$root/apps/game/scripts/gen/tuning.ts" --check
 # (and the error catalogues': a stale one names codes the engine doesn't throw)
 bun "$root/apps/game/scripts/gen/errors.ts" --check
 (cd "$root/apps/game" && bun test scripts/gen scripts/check)
+# (and scenes, the runtime's world.scenes: their tests; props typed; and Holdout's scenes, each passing its check)
+(cd "$root/apps/cli" && bun test tests/runtime/scene)
+(cd "$root/registry/mods/props" && bunx tsc --noEmit -p server)
+(cd "$root/registry/servers/holdout" && bun "$root/apps/cli/bin/terra.ts" view > /dev/null) \
+	|| { echo "holdout's scenes fail their check (terra view in registry/servers/holdout to see why)"; exit 1; }
 # (and src/'s boundaries: nothing new crosses between engine, server and client, the record only shrinks)
 bun "$root/apps/game/scripts/check/boundaries.ts"
 if [[ "${1:-}" == --changed ]]; then exec bash "$root/apps/game/tests/run/test.sh" --hot "$@"; fi

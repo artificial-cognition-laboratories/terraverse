@@ -1436,10 +1436,10 @@ void Client::sendPull(u16 piece, u64 part)
 }
 
 // Terraverse: a spot of the quarter grid worked (sprint 171); the server answers with its plot
-void Client::sendSpot(v3s16 ground, int spot, u8 verb)
+void Client::sendSpot(v3s16 ground, int spot, u8 verb, u8 cells)
 {
-	NetworkPacket pkt(TOSERVER_SPOT, 6 + 1 + 1);
-	pkt << ground << (u8)spot << verb;
+	NetworkPacket pkt(TOSERVER_SPOT, 6 + 1 + 1 + 1);
+	pkt << ground << (u8)spot << verb << cells;
 	Send(&pkt);
 }
 

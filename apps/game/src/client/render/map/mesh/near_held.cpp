@@ -30,6 +30,8 @@ std::optional<NearHeld::Packed> NearHeld::pack(const scene::IMesh &mesh, Coords 
 			video::S3DVertex x = v[i];
 			if (coords == Coords::Dropped)
 				x.TCoords = v2f(0, 0);
+			else if (coords == Coords::Marked)
+				x.TCoords.X = 0;
 			if (!nearpack::exact(x))
 				return std::nullopt;
 			vertices.push_back(nearpack::packed(x));

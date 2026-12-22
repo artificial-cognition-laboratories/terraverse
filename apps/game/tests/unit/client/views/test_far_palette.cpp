@@ -31,7 +31,7 @@ std::pair<Content, Palette> made()
 {
 	Content c;
 	terra::Blocks &b = c.blocks;
-	content_t next = 10;
+	content_t next = 128; // past the engine's own (unknown, air, ignore: 125..127)
 	for (terra::BiomeBlocks &bb : b.biomes)
 		bb = { next++, next++, next++, 11, 1, 3, 1, 0 };
 	b.stone = next++;
@@ -153,7 +153,7 @@ TEST_CASE("FarPalette: tiles for an eye")
 {
 	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	const Baked b = shipped();
-	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident({ 300, 12, 80, 60, 0.95, 32 });
 	Tiles tiles(Tiles::Opts{ /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* horizon */ h, /* palette */ b.palette, /* threads */ 2 });
 	const double sea = 300 + h.water_level + 1;
@@ -218,7 +218,7 @@ TEST_CASE("FarPalette: tint paints the land")
 {
 	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	const Baked b = shipped();
-	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident({ 300, 12, 80, 60, 0.95, 32 });
 	Tiles tiles(Tiles::Opts{ /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* horizon */ h, /* palette */ b.palette, /* threads */ 2,
 		/* driver */ nullptr, /* budget */ nullptr, /* system */ "Planetarium", /* paint */ Tiles::Paint::Tinted }); // (an overlay repaints the Planetarium's)
@@ -270,7 +270,7 @@ TEST_CASE("FarPalette: inside the cut is fine")
 {
 	set_light_curve(1.0f); // tiles are lit by it, as the client sets it
 	const Baked b = shipped();
-	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(2000));
 	const double sea = 2000 + h.water_level + 1;
 	const float CUT = 700;
@@ -326,7 +326,7 @@ TEST_CASE("FarPalette: never empty")
 	// stand-in near the eye had to be within 4× of what it wanted, and flying fast the hole stayed empty): with only
 	// the far side and the coarse planet built, the eye's side has no hole, and the coarser tiles stand in or show
 	const Baked b = shipped();
-	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(8192 / (2 * M_PI) * 4));
 	const double sea = atlas.body(planet::Atlas::HOME).params().radius + h.water_level + 1;
 	const float CUT = 300, SPLIT = 2;

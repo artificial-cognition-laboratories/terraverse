@@ -35,8 +35,8 @@ def main(events):
     head, tuned = read_store()
     for s in sweeps:
         found = [g for _, name, seed in [t for t in takes if t[0] is s] for g in cut(s, name, seed)]
-        store(s, found, head)
-    write_store(head, tuned, [s for s in book["sweeps"]])
+        (into if 'into' in s else store)(s, found, head)
+    write_store(head, tuned, [s for s in book["sweeps"] if 'into' not in s])
 
 
 def generate(requests):
@@ -100,6 +100,24 @@ def store(s, found, head):
         record_path.write_text(json.dumps(record, indent=1))
         added += 1
     log(f'{at}: {added} grains stored, {len(have)} in the set')
+
+
+def into(s, found, _head):
+    """A mod's sound (a sweep with `into`: the mod's assets/sounds): its best grains as <name>.<n>.ogg, one group the
+    client picks among each time it's played ("arms:pistol" → pistol.1.ogg, pistol.2.ogg...), and what made each in
+    made.json beside them. Written afresh each run: the mod's sound is the sweep's best, never hand-kept."""
+    dir = model.ROOT / s['into']
+    dir.mkdir(parents=True, exist_ok=True)
+    for old in dir.glob(f'{s["name"]}.*ogg'):
+        old.unlink()
+    made_path = dir / 'made.json'
+    made_all = json.load(open(made_path)) if made_path.exists() else {}
+    made_all[s['name']] = []
+    for n, (score, take, g, made) in enumerate(sorted(found, key=lambda f: -f[0])[:s['keep']], 1):
+        shutil.copyfile(CANDIDATES / s['event'] / s['name'] / take / g['file'], dir / f'{s["name"]}.{n}.ogg')
+        made_all[s['name']].append({'file': f'{s["name"]}.{n}.ogg', 'seconds': g['seconds'], **made})
+    made_path.write_text(json.dumps(dict(sorted(made_all.items())), indent=1) + '\n')
+    log(f'{s["into"]}/{s["name"]}: {len(made_all[s["name"]])} takes')
 
 
 TUNED = ('gain', 'pitch')  # a set's tuning by ear (the sound lab, sprint 189): kept as it's swept again

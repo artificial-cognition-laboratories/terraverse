@@ -58,6 +58,7 @@ void MyEventReceiver::reloadKeybindings()
 	keybindings[KeyType::TOOLS] = getKeySetting("keymap_tools");
 	keybindings[KeyType::BRAKE] = getKeySetting("keymap_brake");
 	keybindings[KeyType::TOOL_NEXT] = getKeySetting("keymap_tool_next");
+	keybindings[KeyType::HALF] = getKeySetting("keymap_half");
 	keybindings[KeyType::FOCUS] = getKeySetting("keymap_focus");
 	keybindings[KeyType::WORKSHOP] = getKeySetting("keymap_workshop");
 	keybindings[KeyType::MIRROR] = getKeySetting("keymap_mirror");

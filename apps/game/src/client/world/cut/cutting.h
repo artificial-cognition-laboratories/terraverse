@@ -6,6 +6,7 @@
 #include "library/platform/base/irr_aabb3d.h"
 #include "library/platform/base/irr_v3d.h"
 #include "library/universe/form/cut/cut.h"
+#include "src/engine/runtime/game/cut/blocks.h"
 #include <array>
 #include <json/json.h>
 #include <line3d.h>
@@ -66,6 +67,9 @@ public:
 	// lie. False if they don't hold one.
 	bool turn();
 	bool tip();
+	// Blocks held placed by the next size: whole, as Luanti does, then a half-metre cube of themselves on a
+	// half-metre grid, then a quarter's on a quarter's, then whole again (Tab); and dug by it (carving). Always true.
+	bool resize();
 
 private:
 	struct Aim
@@ -81,6 +85,11 @@ private:
 		peel::Box box; // world sixteenths
 		bool fits;
 	};
+	// What a dig carves where they aim (world sixteenths): by parts (Tab), the cube of that size the crosshair's in;
+	// whole, at smoothed ground, the metre cell it's in (its top, or what rises over it). None: dug as Luanti digs.
+	std::optional<peel::Box> carving(const PointedThing &pointed) const;
+	// A carve shown at once, as the server will make it (its answer corrects it).
+	void predict(const peel::Box &box) const;
 	// Where they aim, if a cut's chosen and the tool held cuts what's pointed at.
 	std::optional<Aim> aim(const PointedThing &pointed) const;
 	// The member held being placed: where, which way, whether it fits.
@@ -116,7 +125,16 @@ private:
 	// The member item held's entry in the UI value (null if none).
 	const Json::Value &held() const;
 
+	// The block held, as a member a cube of itself the size they place by, if it isn't whole and they hold one.
+	const Json::Value *partOf(const std::string &item) const;
+
 	Opts m_opts;
+	s16 m_part = blocks::SIDE;
+public:
+	// The size chosen (Tab), sixteenths: 16, 8 or 4
+	s16 part() const { return m_part; }
+private: // the size blocks are placed by, sixteenths: whole, half, quarter
+	mutable Json::Value m_part_member; // (what partOf answers)
 	core::line3d<f32> m_ray;
 	Mode m_mode = Mode::Snap;
 	// which of the member's along, across and in lies on each of the view's side, up, forward

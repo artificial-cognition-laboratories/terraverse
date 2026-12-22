@@ -309,7 +309,8 @@ Draw::Drawn Draw::oneByOne(video::IVideoDriver *driver, const std::vector<One> &
 // sixteenths to whole blocks.
 s32 Draw::grainOf(const detail::Sight &sight, float away)
 {
-	const int exponent = std::clamp(sight.exponent(away), -4, 0);
+	// (no finer than quarters, 2026-12-22: as a tree's wood is laid, make/place/terra_flora.cpp's WOOD_GRAIN)
+	const int exponent = std::clamp(sight.exponent(away), -2, 0);
 	return 1 << -exponent;
 }
 

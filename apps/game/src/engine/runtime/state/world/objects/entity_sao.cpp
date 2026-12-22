@@ -4,6 +4,7 @@
 // Copyright (C) 2013-2020 Luanti core developers & community
 
 #include "src/engine/engine.h"
+#include "src/engine/runtime/game/damage/dealt.h"
 #include "src/engine/runtime/state/world/objects/entity_sao.h"
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 #include "AnimSpec.h"
@@ -418,6 +419,8 @@ void EntitySAO::setHP(s32 hp, const PlayerHPChangeReason &reason)
 	// Terraverse: its kind hears of it (a creature tells the mods, sprint 185)
 	if (m_kind && (s32)m_hp != was && !isGone())
 		m_kind->hurt(*this, was, reason);
+	if (!isGone())
+		damage::tell(*this, was, m_hp, reason); // Terraverse: its striker told (sprint 191)
 
 	sendPunchCommand();
 

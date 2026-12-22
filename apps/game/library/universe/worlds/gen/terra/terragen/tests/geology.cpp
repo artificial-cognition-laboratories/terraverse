@@ -170,12 +170,14 @@ TEST_CASE("Strata")
 		seen[(int)s.province]++;
 		Rock deep = w.rock(s, 400, g.terrain - 400);
 		switch (s.province) {
-		case Province::OceanFloor: REQUIRE(deep == Rock::Basalt); break;
+		case Province::OceanFloor: REQUIRE(deep == Rock::Gabbro); break; // under its lava, the crust's own magma, slow-cooled
 		case Province::Shield: REQUIRE((deep == Rock::Granite || deep == Rock::Gneiss)); break;
 		case Province::Basin: {
 			REQUIRE(s.sediment >= 20);
 			Rock top = w.rock(s, 0, g.terrain);
-			REQUIRE((top == Rock::Sandstone || top == Rock::Shale || top == Rock::Limestone || top == Rock::Obsidian));
+			REQUIRE((top == Rock::Sandstone || top == Rock::Shale || top == Rock::Limestone || top == Rock::Obsidian ||
+					top == Rock::Siltstone || top == Rock::Mudstone || top == Rock::Chalk || top == Rock::Conglomerate ||
+					top == Rock::Dolostone));
 			break;
 		}
 		default: break;

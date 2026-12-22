@@ -32,11 +32,21 @@
 				"damage_groups": { "fleshy": 3 }
 			}
 		},
+		"hoe": {
+			"tool_capabilities": {
+				"full_punch_interval": 0.5,
+				"groupcaps": {
+					"snappy": { "times": { "3": 0.2 }, "uses": 0 }
+				},
+				"max_drop_level": 1,
+				"damage_groups": { "fleshy": 2 }
+			}
+		},
 		"shovel": {
 			"tool_capabilities": {
 				"full_punch_interval": 0.5,
 				"groupcaps": {
-					"crumbly": { "times": { "1": 0.05, "2": 0.04, "3": 0.03 }, "uses": 0 }
+					"crumbly": { "times": { "1": 1.2, "2": 0.6, "3": 0.4 }, "uses": 0 }
 				},
 				"max_drop_level": 1,
 				"damage_groups": { "fleshy": 2 }

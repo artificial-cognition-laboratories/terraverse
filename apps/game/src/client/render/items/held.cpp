@@ -12,7 +12,6 @@
 namespace held {
 
 namespace {
-constexpr f32 CELLS_PER_UNIT = 16.f;   // as an extruded 16-pixel icon spans one unit
 scene::SMeshBuffer *add(scene::SMesh *mesh, video::ITexture *white);
 // each corner where `at` puts it, each normal as `way` turns it
 template <class At, class Way>
@@ -23,7 +22,8 @@ scene::SMesh *mesh(const voxels::Voxels &v, video::ITexture *white)
 {
 	const auto &s = v.size();
 	const v3f middle(s[0] / 2.f, s[1] / 2.f, s[2] / 2.f);
-	return built(v, white, [&](v3f c) { return (c - middle) / CELLS_PER_UNIT; }, [](v3f n) { return n; }, { 0, 1, 2, 0, 2, 3 });
+	// a metre a unit (as an extruded 16-pixel icon spans one), at however fine its cells are
+	return built(v, white, [&](v3f c) { return (c - middle) / v.perMetre(); }, [](v3f n) { return n; }, { 0, 1, 2, 0, 2, 3 });
 }
 
 scene::SMesh *part(const voxels::Voxels &v, video::ITexture *white)

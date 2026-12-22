@@ -22,5 +22,7 @@ std::optional<peel::Block> blockOf(Map &map, v3s16 q);
 v3s16 blockAt(v3s32 cell);
 // the world sixteenth a point (BS) is in
 v3s32 cellAt(v3f at);
+// whether the block at q holds something placed (its records): a placed log is dug back whole, never chopped or cut
+bool built(Map &map, v3s16 q);
 
 } // namespace cut::detail

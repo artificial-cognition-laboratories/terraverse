@@ -8,6 +8,11 @@ import { Handlers } from "../../src/runtime/api/handlers"
 import { Worlds } from "../../src/runtime/api/game/worlds"
 import { Players, type Player } from "../../src/runtime/api/game/players"
 
+/** Scenes and things aren't this test's: one asked for is its mistake. */
+const unplaced = (name: string): never => {
+    throw new Error(`no scene or thing in this test: ${name}`)
+}
+
 const noSound = (name: unknown): string => { throw new Error(`no sound ${String(name)}`) }
 const noSubstance = (id: unknown): never => { throw new Error(`no substance ${String(id)}`) }
 
@@ -15,7 +20,7 @@ function setup(here: string[] = [], answer: (call: number, args: readonly unknow
     const memory = MemoryWire({ answer: (call, args) => (call === Call["players.list"] ? here : answer(call, args)) })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance }), wants: Wants({ channel: channel }), running: running, pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]) }) })
+    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, thing: unplaced, scene: unplaced }), wants: Wants({ channel: channel }), running: running, pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]) }) })
     const step = (happened: Parameters<typeof players.step>[0]["happened"]) =>
         channel.window(() => players.step({ now: 0, dt: 0, happened: happened }))
     const within = (fn: () => void) => channel.window(fn)

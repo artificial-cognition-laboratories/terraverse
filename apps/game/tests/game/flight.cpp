@@ -75,7 +75,7 @@ std::string env(const char *name, const char *otherwise);
 
 TEST_CASE("flight: what a flight waits on, the server's half" * doctest::skip())
 {
-	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = env("FLIGHT_CODE", "TF28.anJrZGJ5eDk.BAKAqoCAAWZAgICAgICAgICCVQ") } });
+	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = env("FLIGHT_CODE", "TF30.anJrZGJ5eDk.BAKAqoCAAWZAgICAgICAgICCVQ") } });
 	engine::World &w = world.world();
 	const v3s16 spawn = world.spawn();
 	const auto place = atlas::place(w, spawn);

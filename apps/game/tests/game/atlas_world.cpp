@@ -29,7 +29,7 @@ namespace worlds = game_test::worlds;
 namespace {
 
 constexpr double DEG = M_PI / 180;
-const char *const CODE = "TF28.dGVycmE";
+const char *const CODE = "TF30.dGVycmE";
 
 // A box of nodes, inclusive.
 struct Box

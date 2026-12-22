@@ -5,6 +5,7 @@ import type { RunningT } from "../../running"
 import { describe } from "./blocks"
 import type { ArtT } from "../art"
 import type { Voxels } from "../art/light"
+import { holdOf, type HeldVoxels } from "./hold"
 import type { Node } from "../shape"
 import type { ShapesT } from "../shape"
 import type { DesignRow } from "./machines"
@@ -17,8 +18,8 @@ export type ItemRow = {
     readonly description: string
     /** A media name: shown in the inventory, and extruded into a thick sprite when held if it has no voxels. */
     readonly icon: string
-    /** Its shape at the world's finest grain, drawn in the hand; null for an item with only an icon. */
-    readonly voxels: Voxels | null
+    /** Its shape at the world's finest grain or finer, drawn in the hand, and where it's held; null for an item with only an icon. */
+    readonly voxels: HeldVoxels | null
     /** Held one at a time, and listed with the tools: an axe, a pick. */
     readonly tool: boolean
     /** The hand tool it is, whatever it's made of: what it does is the form's (the engine's forms.json); null for none. */
@@ -45,7 +46,7 @@ type Placed = { readonly part: PartRow | null; readonly design: DesignRow | null
 
 const NAME = /^[a-z0-9_]+:[a-z0-9_]+$/
 /** The hand tools there are (the engine's assets/world/forms.json, which refuses any other): ItemDef's form. */
-const FORMS: readonly string[] = ["axe", "saw", "pickaxe", "shovel", "longsword", "shortsword"]
+const FORMS: readonly string[] = ["axe", "saw", "pickaxe", "hoe", "shovel", "longsword", "shortsword"]
 
 /** Items — the hand-sized things mods declare while they load. Sealed once they all have. */
 export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shapes: ShapesT }) {
@@ -83,9 +84,14 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
         if (form !== null && !tool) throw err("ARGUMENT_INVALID", { detail: `${name}: a ${form} is a tool` })
         // what the hand holds: the thing, or a model of what's too big to hold (a machine's own)
         const held = Reflect.get(def, "held") ?? shape
-        const voxels = held === undefined ? null : opts.art.held(held, name)
+        const grain: unknown = Reflect.get(def, "grain") ?? 16
+        if (grain !== 16 && grain !== 32) throw err("ARGUMENT_INVALID", { detail: `${name}: grain is 16 or 32 cells a metre` })
+        const voxels = held === undefined ? null : opts.art.held(held, name, grain)
         const as = placed(voxels)
-        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels, tool: tool, form: form, part: as.part, design: as.design, gun: armed.gun, grenade: armed.grenade, detonator: armed.detonator, spout: armed.spout, spell: spell, aura: spells.aura(name, def) })
+        const hold = holdOf(name, def, voxels)
+        // (a machine's part is built at the world's grain: its boxes and joints are sixteenths)
+        if (as.part && grain !== 16) throw err("ARGUMENT_INVALID", { detail: `${name}: a part is drawn in sixteenths (grain 16)` })
+        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels && { ...voxels, hold: hold }, tool: tool, form: form, part: as.part, design: as.design, gun: armed.gun, grenade: armed.grenade, detonator: armed.detonator, spout: armed.spout, spell: spell, aura: spells.aura(name, def) })
         const type = Object.freeze({ name: name })
         if (as.part && voxels) parts.set(type, { name: name, shape: opts.shapes.of(shape, `${name}'s shape`), origin: voxels.origin })
         return type
@@ -94,7 +100,13 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
     /** Every item declared, and no more from now on. `sound`: a sound's media by its name (throws for one that isn't). */
     function seal(sound: (name: string) => string): ItemRow[] {
         sealed = true
-        return [...rows.values()].map(row => row.gun?.sound ? { ...row, gun: { ...row.gun, sound: sound(row.gun.sound) } } : row)
+        const media = (v: string | null) => (v === null ? null : sound(v))
+        return [...rows.values()].map(row => ({
+            ...row,
+            gun: row.gun && { ...row.gun, sound: media(row.gun.sound), reloadSound: media(row.gun.reloadSound) },
+            grenade: row.grenade && { ...row.grenade, sound: media(row.grenade.sound) },
+            spell: row.spell && { ...row.spell, sound: media(row.spell.sound), hitSound: media(row.spell.hitSound) },
+        }))
     }
 
     /** The part behind what content.parts.create returned; null for anything else. */

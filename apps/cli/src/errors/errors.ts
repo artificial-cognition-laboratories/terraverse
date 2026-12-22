@@ -205,6 +205,21 @@ const MAP = {
         description: "A texture is a file in the mod's assets/textures/.",
         source: "runtime", severity: "fatal", expected: true,
     },
+    THING_UNKNOWN: {
+        title: "There's no such thing",
+        description: "A scene places things by the name a mod declared them under (content.things.create), and that mod must be one the server runs.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    SCENE_UNKNOWN: {
+        title: "There's no such scene",
+        description: "A world places a scene by the name a mod declared it under (content.scenes.create), and that mod must be one the server runs.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    SCENE_INVALID: {
+        title: "That scene can't be laid",
+        description: "A scene is checked before it's built: nothing floats, everything can be walked to, nothing is put into a wall. The detail names each problem and its place.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
     ART_INVALID: {
         title: "That art can't be drawn",
         description: "A texture is a square grid (16 or 32), each row as long as it's tall, every letter in its palette, and colours written #rgb, #rrggbb or #rrggbbaa. A material is a substance and a ramp of colours, darkest first. The detail says where.",

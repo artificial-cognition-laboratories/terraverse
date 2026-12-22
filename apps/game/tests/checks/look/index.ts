@@ -4,7 +4,7 @@
 // `bun shots:look [label]`: the pictures go to .output/look/<label>/ (default "now"), and a sheet
 // of every view by time beside the same of BASE (default "before") when it's there, for judging a
 // change to the light by eye.
-//   [CODE=TF28.dGVycmE] [ATLAS="atlas-v2 ..." (another size's: as its world's map_meta.txt has it)] [META="chunksize = 2; ..." (more of map_meta.txt)] [WORLD=<a world's copy> (its player as it stood)] [TIMES="4500 9000 13000"] [SETTLE=20] [SCREEN=1280x720] [BASE=before]
+//   [CODE=TF30.dGVycmE] [ATLAS="atlas-v2 ..." (another size's: as its world's map_meta.txt has it)] [META="chunksize = 2; ..." (more of map_meta.txt)] [WORLD=<a world's copy> (its player as it stood)] [TIMES="4500 9000 13000"] [SETTLE=20] [SCREEN=1280x720] [BASE=before]
 //   [HOLD=4 (s a view, measured)] [VIEWS="yaw pitch, ..."] [FRAMES=n WALK=nodes/s TURN=deg/s EVERY=frames a picture (2)] [CAMERA=third] [OVER=6] [CONF="key = value; ..."] [GPU=gpu|soft] [BUILT=1] bun shots:look [label]   (CONF: settings of its own, e.g. a feature off)
 // Runs on a display of its own, never the desktop's (lib/display.ts).
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -18,7 +18,7 @@ const opts = {
     label: process.argv[2] ?? "now",
     base: env.BASE ?? "before",
     // the default size; its spawn stands at a wood's edge
-    code: env.CODE ?? "TF28.dGVycmE",
+    code: env.CODE ?? "TF30.dGVycmE",
     // the engine's time of day (0..24000) at the start, held: dawn, morning, noon, evening at spawn
     times: (env.TIMES ?? "4500 9000 13000").split(/\s+/).filter(t => t).map(time),
     settle: Number(env.SETTLE ?? 20),
@@ -26,7 +26,7 @@ const opts = {
     screen: screen(env.SCREEN ?? "1280x720"),
     display: displayKind(env.GPU),
 }
-// the atlas for TF28's size (16384 round), as check:terragen lays it
+// the atlas for TF30's size (16384 round), as check:terragen lays it
 const ATLAS = env.ATLAS ?? "atlas-v2 radius=2607.5945876176133 segments=24 capLatitude=85 core=651.8986469044033 rounding=0.95 height=256"
 // views/game/shots: Shots::Opts::views, five unless VIEWS="yaw pitch, ..." says (degrees); CAMERA=third from behind
 // the player, OVER=n nodes it's held over where it stood (6; 0 for the figure on the ground)

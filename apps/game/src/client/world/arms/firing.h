@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include "src/client/world/arms/sight.h"
+#include <optional>
+
 #include "library/platform/base/irr_v3d.h"
 #include <string>
 
@@ -30,7 +33,7 @@ public:
 
 	enum class Button { Up, Down };
 	// Each frame, the dig button and where they aim: true while they hold arms (the button's been theirs).
-	bool update(float dtime, Button dig, v3f aim);
+	bool update(float dtime, Button dig, const Sight::Aim &aim);
 	// R: their gun loaded. False if they don't hold one.
 	bool reload();
 	// Degrees to raise the view by this frame: what's left of the shots' recoil, taken quickly.
@@ -40,7 +43,7 @@ private:
 	enum class Held { Nothing, Gun, Grenade, Detonator, Spout };
 	// What they hold, by what the server said each item is.
 	Held held(std::string *name) const;
-	void send(const std::string &event, v3f aim) const;
+	void send(const std::string &event, const std::optional<Sight::Aim> &aim) const;
 
 	Opts m_opts;
 	Button m_was = Button::Up;

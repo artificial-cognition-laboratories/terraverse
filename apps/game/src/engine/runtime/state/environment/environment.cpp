@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "src/engine/runtime/state/map/plant_cell.h"
 #include "src/engine/runtime/state/environment/environment.h"
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 #include "src/engine/platform/base/exceptions.h"
@@ -139,7 +140,10 @@ void Environment::seamCells(RaycastState *state, Map &map, const planet::Atlas &
 				planes.emplace_back(v3f(t[0], p.normal[1], t[1]), (f32)(p.offset * BS));
 			}
 		boxes.clear();
-		n.getSelectionBoxes(nodedef, &boxes, n.getNeighbors(c.pos, &map));
+		if (const std::optional<plant_cell::Cell> cell = plant_cell::ofBlock(nodedef->get(n), c.pos))
+			boxes.push_back(plant_cell::box(*cell)); // Terraverse: a plant block where it's drawn (plant_cell)
+		else
+			n.getSelectionBoxes(nodedef, &boxes, n.getNeighbors(c.pos, &map));
 		for (const aabb3f &box : boxes) {
 			// the ray through the box, and the cut's half-space: where it enters and leaves
 			f32 enter = 0, leave = 1;

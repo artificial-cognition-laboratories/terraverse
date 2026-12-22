@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "src/client/world/arms/sight.h"
+
 #include "library/platform/base/irr_v3d.h"
 #include <map>
 #include <string>
@@ -31,7 +33,7 @@ public:
 
 	enum class Button { Up, Down };
 	// Each frame, the dig button and where they aim: true while they hold a spell (the button's been theirs).
-	bool update(float dtime, Button dig, v3f aim);
+	bool update(float dtime, Button dig, const arms::Sight::Aim &aim);
 
 private:
 	Opts m_opts;

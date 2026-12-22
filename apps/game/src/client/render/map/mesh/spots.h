@@ -8,6 +8,7 @@
 #include "library/universe/worlds/sim/flora/plot/plot.h"
 #include "src/engine/runtime/state/map/block/mapnode.h"
 #include <array>
+#include <optional>
 #include <vector>
 
 namespace crops { class Crops; }
@@ -25,11 +26,16 @@ struct Sprite
 	v3s16 ground;      // the node of ground that keeps it (absolute)
 	float x, z;        // its middle on that node's top, from its corner (0..1)
 	content_t content; // its stage's sprite node
-	// its two quads, BS, from its foot (on the ground, x and z at its middle), each corner as plantlike's are
-	std::array<std::array<v3f, 4>, 2> quads;
+	// its quads, BS, from its foot (on the ground, x and z at its middle), each corner as plantlike's are: a plant's two
+	// crossed, a tilled spot's one flat on the ground
+	std::vector<std::array<v3f, 4>> quads;
 };
 
 // Every spot's sprite of these plots, now (game minutes)
-std::vector<Sprite> of(const std::vector<std::pair<v3s16, plot::Plot>> &plots, const crops::Crops &crops, u32 now);
+// (and each tilled spot's soil, drawn with `tilled`'s tile; none: not drawn)
+std::vector<Sprite> of(const std::vector<std::pair<v3s16, plot::Plot>> &plots, const crops::Crops &crops, u32 now,
+		std::optional<content_t> tilled);
+// A stage's height (sixteenths) as it's drawn, blocks: whole quarters, one at least (2026-12-22)
+float tallOf(int sixteenths);
 
 } // namespace spots

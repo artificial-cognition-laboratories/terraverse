@@ -60,7 +60,7 @@ std::string env(const char *name, const char *otherwise);
 TEST_CASE("pass: a body carried over the land, the server's half of keeping up" * doctest::skip())
 {
 	REQUIRE_MESSAGE(std::getenv("TERRA_LOCAL_SECRET"), "TERRA_LOCAL_SECRET: the run's secret, the body joins by");
-	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE" },
+	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE" },
 			.world_mt = { { "tf_client_generate", env("PASS_CLIENT_GENERATE", "always") } } }); // (it joins from this machine)
 	engine::World &w = game.world();
 	// let in whoever holds the run's secret, from this machine, as a server terra runs does

@@ -32,6 +32,9 @@ extern const char *const PROVINCE_NAMES[(int)Province::Count];
 
 enum class Rock : uint8_t {
 	Granite, Gneiss, Slate, Basalt, Andesite, Tuff, Obsidian, Sandstone, Shale, Limestone, Anorthosite, Breccia, Ice,
+	// (sprint 192) each named as its blend in assets/matter/blends.json, whose block the generator places
+	Diorite, Gabbro, Peridotite, Rhyolite, Schist, Phyllite, Serpentinite, Marble, Quartzite, Siltstone, Mudstone, Chalk,
+	Conglomerate, Dolostone,
 	Count
 };
 extern const char *const ROCK_NAMES[(int)Rock::Count];
@@ -191,6 +194,7 @@ struct Strata
 	int32_t phase;      // where the bed cycle starts
 	bool pluton;        // a granite body under it
 	bool crumpled;      // beds folded on themselves (an orogen's, not fold ridges': those are laid out by the ridge)
+	bool ophiolite;     // a slab of ocean floor and mantle shoved up into a range: serpentinite, then peridotite
 	bool humid, arid;
 	// the bed cycle's (of 36): sandstone below `sands`, shale below `limes`,
 	// lime above; moving smoothly with the climate (deserts lay sand, warm
@@ -212,7 +216,7 @@ struct Strata
 enum GeoStream : uint32_t {
 	VOLCANO = 107, HOTSPOT = 109, SEDIMENT = 113, FOLD = 127,
 	PLUTON = 131, VEIN = 137, METAL = 139, MAGNETITE = 149, BANDED = 151, CAVE_A = 157, CAVE_B = 163,
-	TUBE = 167, CAVERN = 173, SULFUR = 179, PHASE = 181, ILMENITE = 193, KREEP = 197, FLINT = 433,
+	TUBE = 167, CAVERN = 173, SULFUR = 179, PHASE = 181, ILMENITE = 193, KREEP = 197, FLINT = 433, OPHIOLITE = 439,
 };
 
 

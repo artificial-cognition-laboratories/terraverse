@@ -63,7 +63,7 @@ TEST_CASE("a dug block lies where it was as itself, or as what it drops")
 	CHECK(world.node(seam) == "core:seam");
 }
 
-TEST_CASE("a seed sown in earth gives itself back green and its crop ripe, and its plot is saved")
+TEST_CASE("a seed sown in tilled earth gives itself back green and its crop ripe, and its plot is saved")
 {
 	TestWorld world = yard();
 	engine::World &w = world.world();
@@ -76,12 +76,18 @@ TEST_CASE("a seed sown in earth gives itself back green and its crop ripe, and i
 	};
 	const auto refusal = [&](v3s16 p, int spot, const std::string &seed) {
 		try {
-			field.sow(w, p, spot, seed);
+			field.sow(w, p, spot, 1, seed, plot::SPOTS);
 		} catch (const field::Field::Refused &e) {
 			return std::string(e.what());
 		}
 		return std::string();
 	};
+	CHECK_FALSE(refusal(earth, 5, "core:wheat_seeds").empty()); // a seed takes only in tilled ground
+	field.till(w, earth, 5, 2); // (a half block's: spots 0, 1, 4 and 5)
+	REQUIRE(plotAt(earth));
+	CHECK(plotAt(earth)->isTilled(0));
+	CHECK(plotAt(earth)->isTilled(5));
+	CHECK_FALSE(plotAt(earth)->isTilled(2));
 	CHECK(refusal(earth, 5, "core:wheat_seeds").empty());
 	const plot::Plot *sown = plotAt(earth);
 	const std::optional<u8> wheat = field.crops().sownBy("core:wheat_seeds");
@@ -96,8 +102,15 @@ TEST_CASE("a seed sown in earth gives itself back green and its crop ripe, and i
 	const auto green = names(field.broken(w, earth, 5));
 	CHECK(has(green, "core:wheat_seeds"));
 	CHECK_FALSE(has(green, "core:wheat"));
-	CHECK_FALSE(plotAt(earth)); // the spot's empty, and the plot with it
+	REQUIRE(plotAt(earth)); // the spot's empty, its ground still tilled
+	CHECK(plotAt(earth)->spots[5].empty());
+	CHECK(plotAt(earth)->isTilled(5));
 	CHECK_FALSE(field.broken(w, earth, 5));
+	// the whole block tilled and sown: a plant to each spot (a quarter's crop), as many as there are seeds
+	field.till(w, earth, 0, 4);
+	CHECK(field.sow(w, earth, 0, 4, "core:wheat_seeds", plot::SPOTS) == plot::SPOTS);
+	field.till(w, earth, 0, 4); // (tilled again: what grew there broken)
+	CHECK(field.sow(w, earth, 7, 4, "core:wheat_seeds", 3) == 3);
 
 	plot::Plot ripe;
 	ripe.spots[9] = { *wheat, plot::WILD };
@@ -105,6 +118,7 @@ TEST_CASE("a seed sown in earth gives itself back green and its crop ripe, and i
 	CHECK(has(names(field.broken(w, earth, 9)), "core:wheat"));
 
 	ripe.spots[3] = { *wheat, 1234 };
+	ripe.tilled = 0x0f0f; // (kept with it)
 	w.env->getMap().setPlot(earth, ripe);
 	MapBlock *block = w.env->getMap().getBlockNoCreateNoEx(getNodeBlockPos(earth));
 	std::ostringstream os(std::ios::binary);

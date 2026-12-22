@@ -92,6 +92,9 @@ interface World {
 }
 ```
 
+`fill`, `replace` and `paste` write their area at once: lit once and sent once, however many blocks it
+holds, so a whole map put down costs about what one wall does. An area is at most 64 on a side.
+
 *Not yet:* `planet`, `players`, `regenerate`, `keep`, `drop`, `climate` (long-run averages),
 turning a structure as it's pasted, pasting one a mod ships in `assets/structures/`, and
 `game.worlds.instance`. Each throws NOT_WIRED.

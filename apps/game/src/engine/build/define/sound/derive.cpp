@@ -47,7 +47,7 @@ std::optional<sound::Matter> sounds::of(const std::optional<MatterBlock> &block,
 	}
 	sound::Matter m = averaged(hold, parts, hold == sound::Hold::LIQUID);
 	if (block && !block->matter.empty()) {
-		for (const matter::RockKind &r : table.rocks())
+		for (const matter::Blend &r : table.blends())
 			if (r.id == block->matter)
 				m.grain = r.grain; // a rock's grain is its own, not its minerals'
 	}
@@ -75,10 +75,10 @@ sound::Hold holdOf(const std::optional<MatterBlock> &block, const ItemGroupList 
 
 Parts partsOf(const std::string &id, const matter::Matter &table)
 {
-	for (const matter::RockKind &r : table.rocks())
+	for (const matter::Blend &r : table.blends())
 		if (r.id == id) {
 			Parts parts;
-			for (const matter::RockKind::Part &p : r.minerals)
+			for (const matter::Blend::Part &p : r.parts)
 				parts.push_back({&table.substances()[p.substance], p.share});
 			return parts;
 		}

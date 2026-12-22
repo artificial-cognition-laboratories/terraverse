@@ -5,6 +5,7 @@
 
 #include "src/engine/runtime/game/people.h"
 #include "src/engine/engine.h"
+#include "src/engine/runtime/game/arms/muzzle.h"
 #include "src/engine/runtime/game/effects/played.h"
 #include "src/engine/runtime/game/magic/reach.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
@@ -21,6 +22,7 @@ constexpr float HAND = 0.6f;  // nodes before the eye a bolt leaves from
 constexpr float SLACK = 0.9f; // of a cooldown the server holds to: a client's clock runs a little apart
 constexpr float FALLING = 40; // m/s a fall comes down at, at least
 constexpr float LINE_DEPTH = 4; // m below its place a line's nova finds the ground
+constexpr float HEARD = 128; // m a spell carries: as far as a shot (arms/effects.cpp)
 std::optional<v3f> aimOf(const Json::Value &payload);
 std::string json(const Json::Value &v);
 // A unit square to `v`: which way a storm's falls are spread
@@ -41,13 +43,13 @@ bool Magic::answer(PlayerSAO &who, const std::string &name, const Json::Value &p
 	if (name != "magic.cast")
 		return false;
 	if (const std::optional<v3f> aim = aimOf(payload))
-		cast(who, *aim);
+		cast(who, *aim, muzzle::of(who.getEyePosition() / BS, payload));
 	else
 		warningstream << "magic: " << who.getPlayer()->getName() << " cast along something that isn't a direction" << std::endl;
 	return true;
 }
 
-void Magic::cast(PlayerSAO &who, v3f aim)
+void Magic::cast(PlayerSAO &who, v3f aim, std::optional<v3f> from)
 {
 	ItemStack selected;
 	const auto spell = o.spells.find(who.getWieldedItem(&selected).name);
@@ -59,7 +61,7 @@ void Magic::cast(PlayerSAO &who, v3f aim)
 	if (now < ready)
 		return;
 	ready = now + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<float>(s.cooldown * SLACK));
-	fire(s, who.getBasePosition() / BS, who.getEyePosition() / BS, aim, who.getId());
+	fire(s, who.getBasePosition() / BS, who.getEyePosition() / BS, aim, who.getId(), from);
 }
 
 bool Magic::cast(const std::string &item, v3f feet, v3f eye, v3f aim)
@@ -71,10 +73,12 @@ bool Magic::cast(const std::string &item, v3f feet, v3f eye, v3f aim)
 	return true;
 }
 
-void Magic::fire(const Spell &s, v3f feet, v3f eye, v3f aim, u16 me)
+void Magic::fire(const Spell &s, v3f feet, v3f eye, v3f aim, u16 me, std::optional<v3f> from)
 {
 	v3f level(aim.X, 0, aim.Z);
 	level = level.getLengthSQ() > 0 ? level.normalize() : v3f(1, 0, 0);
+	if (s.sound)
+		o.world.people.sound({ .media = *s.sound, .at = eye, .hear = HEARD });
 	switch (s.kind) {
 	case Kind::Nova:
 		o.played.play({ .name = s.effect, .at = feet });
@@ -87,10 +91,10 @@ void Magic::fire(const Spell &s, v3f feet, v3f eye, v3f aim, u16 me)
 		break;
 	}
 	case Kind::Bolt:
-		loose(s, eye + aim * HAND, aim, me);
+		loose(s, from.value_or(eye + aim * HAND), aim, me);
 		break;
 	case Kind::Chain:
-		chain(s, eye + aim * HAND, aim, me);
+		chain(s, from.value_or(eye + aim * HAND), aim, me);
 		break;
 	case Kind::Line:
 		// each nova a reach further on, on the ground there, one each `every`
@@ -190,6 +194,8 @@ void Magic::step(float dtime)
 void Magic::land(const Spell &s, v3f at, v3f dir, u16 caster)
 {
 	const reach::Area area{ .at = at, .dir = dir, .radius = s.kind == Kind::Chain ? 1.f : s.reach, .half = s.kind == Kind::Slam };
+	if (s.hit)
+		o.world.people.sound({ .media = *s.hit, .at = at, .hear = HEARD });
 	if (s.temperature)
 		reach::temper(o.world, area, *s.temperature);
 	reach::bodies(o.world, area, caster, s.harm, s.push);

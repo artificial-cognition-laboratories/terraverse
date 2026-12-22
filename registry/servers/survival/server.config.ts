@@ -6,7 +6,7 @@ export default defineServer({
 
     // The star system, as a world code: every planet in it is a world here. Fixed once
     // the universe is made: a different system is a different universe.
-    system: "TF28.cTNyM2ZwZDg.BAKAqoCAAWZAgICAgICAgICCVQ",
+    system: "TF30.cTNyM2ZwZDg.BAKAqoCAAWZAgICAgICAgICCVQ",
 
     rules: {
         damage: true,

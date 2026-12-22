@@ -9,6 +9,8 @@
 #include <optional>
 #include <string>
 
+class Map;
+
 class Client;
 
 namespace field {
@@ -34,20 +36,27 @@ public:
 		PointedThing pointed; // the spot's stand (a node), as the outline's drawn round
 		aabb3f box;           // its outline, BS, from the stand node's middle
 	};
-	std::optional<Aimed> aim(const core::line3d<f32> &shootline, const PointedThing &found, const std::string &held);
-	// The buttons pressed this frame: whether the spot aimed at took them
+	// `cells`: the size chosen (Tab: 4, 2 or 1 spots across), what a hoe tills and a seed's sown over
+	std::optional<Aimed> aim(const core::line3d<f32> &shootline, const PointedThing &found, const std::string &held, int cells);
+	// The buttons this frame (dig: held; place: pressed): whether the spot aimed at took them. Dig held breaks each
+	// spot swept over once (2026-12-22: as Minecraft's instant breaks), the one just broken not again till it's let go
 	bool press(bool dig, bool place);
+	// Dig let go, wherever it's aimed: a sweep's over
+	void released() { m_broke.reset(); }
 
 private:
-	enum class Verb : u8 { Break = 0, Sow = 1 }; // (field::Field::Verb, the server's)
+	enum class Verb : u8 { Break = 0, Sow = 1, Till = 2 }; // (field::Field::Verb, the server's)
 	struct Spot
 	{
 		v3s16 ground;
 		int spot;
 		Verb verb;
+		int cells = 1;
 	};
 	Opts o;
+	std::optional<Aimed> area(Map &map, const PointedThing &found, Verb verb, int cells);
 	std::optional<Spot> m_aimed;
+	std::optional<std::pair<v3s16, int>> m_broke; // the spot last broken while dig's held
 };
 
 } // namespace field

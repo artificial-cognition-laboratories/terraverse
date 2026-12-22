@@ -461,6 +461,7 @@ add_subdirectory(${GAME_DIR}/library/platform/fixed ${CMAKE_CURRENT_BINARY_DIR}/
 add_subdirectory(${GAME_DIR}/library/universe/space/system ${CMAKE_CURRENT_BINARY_DIR}/space_system)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/terragen ${CMAKE_CURRENT_BINARY_DIR}/terragen)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/flora/floragen ${CMAKE_CURRENT_BINARY_DIR}/flora)
+add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/flora/herbgen ${CMAKE_CURRENT_BINARY_DIR}/herbgen)
 
 # And of what a far tile's built from (all of terragen, the terra generator's
 # columns and plants, the atlas, all of flora, the far view's land and its
@@ -516,6 +517,7 @@ add_subdirectory(${GAME_DIR}/library/universe/entities/movement ${CMAKE_CURRENT_
 add_subdirectory(${GAME_DIR}/library/universe/physics ${CMAKE_CURRENT_BINARY_DIR}/physics)
 add_subdirectory(${GAME_DIR}/src/client/views/planetarium ${CMAKE_CURRENT_BINARY_DIR}/planetarium)
 add_subdirectory(${GAME_DIR}/library/universe/matter/matter ${CMAKE_CURRENT_BINARY_DIR}/matter)
+add_subdirectory(${GAME_DIR}/library/universe/matter/look ${CMAKE_CURRENT_BINARY_DIR}/look)
 add_subdirectory(${GAME_DIR}/library/platform/trace ${CMAKE_CURRENT_BINARY_DIR}/trace)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/sim/fluid ${CMAKE_CURRENT_BINARY_DIR}/fluid)
 add_subdirectory(${GAME_DIR}/library/universe/space/orbit ${CMAKE_CURRENT_BINARY_DIR}/orbit)
@@ -576,8 +578,11 @@ set(independent_SRCS
 	${GAME_DIR}/library/universe/arms/src/ballistics.cpp
 	${GAME_DIR}/library/universe/arms/src/blast.cpp
 	engine/runtime/game/breaking/hit.cpp
+	engine/runtime/game/damage/dealt.cpp
+	engine/runtime/game/timber/timber.cpp
 	engine/runtime/game/effects/wire.cpp
 	engine/runtime/game/crops/crops.cpp
+	engine/runtime/game/crops/wild.cpp
 	engine/build/define/species/species.cpp
 	engine/runtime/game/creatures/specimen.cpp
 	engine/runtime/game/picked/picked.cpp
@@ -612,6 +617,7 @@ set(common_SRCS
 	main.cpp
 	engine/build/keep/map_settings_manager.cpp
 	engine/runtime/state/map/map.cpp
+	engine/runtime/state/map/shaped_boxes.cpp
 	engine/runtime/state/map/block/mapblock.cpp
 	engine/runtime/state/map/natural/natural.cpp
 	engine/runtime/state/map/block/mapnode.cpp
@@ -778,7 +784,7 @@ add_library(engine OBJECT ${engine_SRCS})
 add_dependencies(engine GenerateVersion)
 target_compile_definitions(engine PRIVATE "MT_BUILDTARGET=1")
 target_link_libraries(engine PUBLIC
-	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter fluid weather air milkyway planet rivers orbit shape fill sprig sward plot sandbox physics floragen cut dig
+	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter look fluid weather air milkyway planet rivers orbit shape fill sprig sward plot sandbox physics floragen herbgen cut dig
 	${ZSTD_LIBRARY} ${SQLITE3_LIBRARY} ${GMP_LIBRARY} ${JSON_LIBRARY} ${PLATFORM_LIBS})
 if(USE_OPENSSL)
 	target_link_libraries(engine PUBLIC OpenSSL::Crypto)
@@ -933,6 +939,7 @@ if(BUILD_CLIENT)
 		fauna
 		sound
 		effects
+		look
 		voxels
 		trace
 		${ZSTD_LIBRARY}

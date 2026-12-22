@@ -209,7 +209,7 @@ TEST_CASE("Planetarium: a shot lands where it says")
 
 TEST_CASE("Planetarium: an overlay is sharp up close")
 {
-	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF28.dGVycmE"));
+	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF30.dGVycmE"));
 	planetarium::Painter painter({ world, planetarium::Overlay::Elevation, nullptr, std::nullopt, std::nullopt, 0 });
 	const video::SColor land(255, 200, 200, 200);
 	// a few places, the best of them: one may lie on an even slope or a
@@ -245,7 +245,7 @@ TEST_CASE("Planetarium: an overlay is sharp up close")
 // Every overlay paints every kind of body: a sea-less lid, ice, a dead world.
 TEST_CASE("Planetarium: overlays paint on every body")
 {
-	const terragen::WorldCode home = terragen::WorldCode::decode("TF28.dGVycmE");
+	const terragen::WorldCode home = terragen::WorldCode::decode("TF30.dGVycmE");
 	const auto worlds = terragen::bodyWorlds(home, terragen::Atlas::standard(250000));
 	CHECK(worlds.size() > 4);
 	using O = planetarium::Overlay;
@@ -263,7 +263,7 @@ TEST_CASE("Planetarium: overlays paint on every body")
 
 TEST_CASE("Planetarium: an overlay keeps its water")
 {
-	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF28.dGVycmE"));
+	const auto world = std::make_shared<const terragen::World>(terragen::WorldCode::decode("TF30.dGVycmE"));
 	const video::SColor river(0, 40, 120, 215);
 	// a place on land
 	for (int i = 0; i < 4096; i++) {

@@ -2829,6 +2829,403 @@
     "takeoff": "TrackType: SFX. A large bird of prey taking off, slow heavy whooshing wingbeats, separate bursts with silence between. Close-mic, outdoors, dry, no reverb, no bird calls, no voices.",
     "flying": "TrackType: SFX. Wingbeats of a large bird of prey flying past, separate bursts. Close-mic, outdoors, dry, no reverb, no bird calls, no voices."
    }
+  },
+  {
+   "event": "arms",
+   "name": "pistol",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -6,
+   "length": [
+    0.08,
+    1.5
+   ],
+   "attack": 0.03,
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. Single 9mm pistol gunshots, sharp loud crack with a short punchy report, one shot at a time with long pauses. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A handgun firing single shots, snappy loud bang, separate shots. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "rifle",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -6,
+   "length": [
+    0.08,
+    1.5
+   ],
+   "attack": 0.03,
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. Single bolt-action hunting rifle gunshots, loud deep boom with a sharp crack, separate shots with long pauses. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A high-powered rifle firing single shots, thunderous crack, separate. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "shotgun",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -6,
+   "length": [
+    0.15,
+    4.0
+   ],
+   "keep": 5,
+   "prompts": {
+    "one": "TrackType: SFX. A single 12-gauge pump shotgun blast, a heavy loud boom, one shot only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "carbine",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -6,
+   "length": [
+    0.08,
+    1.5
+   ],
+   "attack": 0.03,
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. Single shots from an assault carbine, sharp tight rifle crack, separate shots with pauses. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A 5.56 carbine rifle firing single rounds, cracking bang, separate. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "reload",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.1,
+    2.5
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A gun magazine being pulled out and slapped back in, metallic clicks, a slide racked, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A rifle being reloaded, metal clacks of a bolt and magazine, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "blast",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 5,
+   "level": -6,
+   "length": [
+    0.3,
+    5.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "keep": 4,
+   "prompts": {
+    "a": "TrackType: SFX. A single large explosion, a grenade detonating, a huge deep boom with debris, one explosion only. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "magic",
+   "name": "frost_nova",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -10,
+   "length": [
+    0.15,
+    4.0
+   ],
+   "keep": 5,
+   "prompts": {
+    "one": "TrackType: SFX. A magical frost spell bursting outward, one crystalline icy whoosh with a ringing shimmer, one sound only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "magic",
+   "name": "fireball",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -10,
+   "length": [
+    0.15,
+    4.0
+   ],
+   "keep": 5,
+   "prompts": {
+    "one": "TrackType: SFX. A magic fireball launched, one roaring fiery whoosh, one sound only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "magic",
+   "name": "fire_burst",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 5,
+   "level": -6,
+   "length": [
+    0.3,
+    5.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "keep": 4,
+   "prompts": {
+    "a": "TrackType: SFX. A fireball exploding on impact, a fiery whump with crackling flames, one explosion only. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "magic",
+   "name": "flame_slam",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 5,
+   "level": -6,
+   "length": [
+    0.3,
+    5.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "keep": 4,
+   "prompts": {
+    "a": "TrackType: SFX. A magic flame slam, a heavy thud on the ground and a roaring wave of fire, one sound only. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "magic",
+   "name": "ice_shard",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.1,
+    2.5
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A magic ice shard fired, a sharp icy whistle and whoosh, separate shots. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A crystal spike shooting through the air, quick glassy zip, separate. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "magic",
+   "name": "shatter",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -10,
+   "length": [
+    0.15,
+    4.0
+   ],
+   "keep": 5,
+   "prompts": {
+    "one": "TrackType: SFX. A chunk of ice shattering on impact, one crisp glassy crash of breaking ice, one sound only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "magic",
+   "name": "arc",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.1,
+    2.5
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A magic lightning bolt cast, a sharp electric crackle and zap, separate zaps. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. An electric arc snapping between points, buzzing crack, separate. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "magic",
+   "name": "jolt",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.1,
+    2.5
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. An electric shock hitting, a loud short zap with a sizzle, separate hits. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. Lightning striking close, a sharp crack of thunder, separate strikes. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "magic",
+   "name": "meteor",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 5,
+   "level": -6,
+   "length": [
+    0.3,
+    5.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "keep": 4,
+   "prompts": {
+    "a": "TrackType: SFX. A meteor falling from the sky, a rising roaring rushing whoosh getting louder, one sound only. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "magic",
+   "name": "meteor_impact",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 5,
+   "level": -6,
+   "length": [
+    0.3,
+    5.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "keep": 4,
+   "prompts": {
+    "a": "TrackType: SFX. A meteor crashing into the ground, an enormous deep explosion and rumble, one impact only. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "magic",
+   "name": "cinder",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.1,
+    2.5
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. Small burning embers falling and hitting the ground, short fiery fwoosh and sizzle, separate. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. Little flaming projectiles whooshing down, separate. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "magic",
+   "name": "ice_spikes",
+   "into": "registry/mods/magic/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -10,
+   "length": [
+    0.15,
+    4.0
+   ],
+   "keep": 5,
+   "prompts": {
+    "one": "TrackType: SFX. Ice spikes bursting up from the ground, one sharp crunching crack of ice, one sound only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
   }
  ]
 }

@@ -33,7 +33,7 @@ v3f Thicket::into(const Body &body) const
 		if (!held)
 			continue; // (not made yet: not drawn either)
 		// its box in nodes, from its foot node's middle
-		const aabb3f box = turnedBox(held->made->box, standing(p.sprig, p.floor));
+		const aabb3f box = turnedBox(held->made->box, p.stood);
 		const v3f half = box.getExtent() / 2;
 		if (box.MaxEdge.Y - box.MinEdge.Y < TALL || std::min(half.X, half.Z) < WIDE)
 			continue;

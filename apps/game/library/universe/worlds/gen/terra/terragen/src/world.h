@@ -99,7 +99,7 @@ Soil soilLayer(const Soil &column, int32_t below);
 // `water` what runs off over its area (blocks², World::riverWidth's), `glacial` 0..1.
 bool braids(int64_t water, fix slope, int64_t radius, fix metre, fix glacial);
 // The minerals each rock weathers by (soil.cpp): its own copy of
-// assets/matter (rocks.json minerals and grain, substances.json weathers),
+// assets/matter (blends.json parts and grain, substances.json weathers),
 // since terragen reads no files; TestTerragen holds it to the data.
 constexpr int GRAIN_BANDS = 5; // stone, gravel, sand, silt, clay (matter::Band)
 struct ParentMineral

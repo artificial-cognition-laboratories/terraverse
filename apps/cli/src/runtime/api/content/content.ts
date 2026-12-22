@@ -15,6 +15,8 @@ import { Effects, type EffectRow } from "./effects"
 import type { ManifestMod } from "../../../terra"
 import { Media, type MediaFile } from "./media"
 import { Substances } from "./substances"
+import { Scenes } from "./scenes"
+import { Things } from "./things"
 import { err } from "../../../errors"
 import { Call } from "../../wire"
 
@@ -49,6 +51,8 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
     const plants = Plants({ running: opts.running })
     const creatures = Creatures({ running: opts.running })
     const effects = Effects({ running: opts.running })
+    const things = Things({ running: opts.running })
+    const scenes = Scenes({ running: opts.running })
 
     /** Every name the engine has of a kind, the engine's own and the mods': only once the universe runs. */
     function named(call: typeof Call["content.blocks"] | typeof Call["content.items"], what: string) {
@@ -85,6 +89,8 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
         plants: Object.freeze({ create: plants.create }),
         creatures: Object.freeze({ create: creatures.create }),
         effects: Object.freeze({ create: effects.create }),
+        things: Object.freeze({ create: things.create }),
+        scenes: Object.freeze({ create: scenes.create }),
         substances: Object.freeze({ get: substances.get, list: substances.list }),
         get mixtures() { return checks.unwired("content.mixtures") },
         get reactions() { return checks.unwired("content.reactions") },
@@ -97,12 +103,22 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
             media.music(mod)
             media.view(mod)
         }
+        things.seal()
+        scenes.seal()
         const table = { blocks: blocks.seal(), items: items.seal(media.sound), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal() }
         store.seal()
         return table
     }
 
-    return { api: api, art: art.api, shape: shapes.api, seal: seal, sound: media.sound, track: media.track, substance: substances.get }
+    return {
+        api: api, art: art.api, shape: shapes.api, seal: seal, sound: media.sound, track: media.track, substance: substances.get,
+        /** A declared thing, by name: what a scene places. */
+        thing: things.get,
+        /** A declared scene, by name: what a world places. */
+        scene: scenes.get,
+        /** Every declared scene: what terra view draws. */
+        scenes: scenes.list,
+    }
 }
 
 export type ContentT = ReturnType<typeof Content>

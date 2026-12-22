@@ -265,9 +265,17 @@
 		show_on_minimap. Only 126 is accepted on either side.
 	PROTOCOL VERSION 127 (Terraverse)
 		Effects made of voxels (sprint 183): TOCLIENT_EFFECT. Only 127 is accepted on either side.
+	PROTOCOL VERSION 128 (Terraverse)
+		Held things drawn finer (sprint 191): an item's voxels (version 2) carry their grain, 16 or 32 cells a
+		metre, and where the hands go on them; TOCLIENT_DAMAGE, a blow's damage shown to who struck it.
+	PROTOCOL VERSION 129:
+		Rocks are the matter's blends (sprint 192): the horizon's table of rock blocks has 27 now, not 13.
+	PROTOCOL VERSION 130:
+		Ground tilled (2026-12-22): TOSERVER_SPOT has a verb 2, till, and the cell worked's size after the verb; a
+		block's plots carry their tilled spots. Only 130 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 127;
+const u16 LATEST_PROTOCOL_VERSION = 130;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

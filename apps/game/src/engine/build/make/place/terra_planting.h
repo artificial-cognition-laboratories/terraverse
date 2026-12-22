@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/engine/build/make/place/terra_flora.h"
+#include "src/engine/build/make/place/terra_tree.h"
 #include "src/engine/build/make/place/terra_standing.h"
 #include "src/engine/build/make/place/terra_sward.h"
 #include "src/engine/runtime/game/crops/crops.h"
@@ -62,6 +63,7 @@ public:
 private:
 	Opts o;
 	PlantBlocks m_blocks;
+	tree::Blocks m_tree; // a tree's logs and leaves, while trees are blocks (terra_tree.h)
 	// What a column grows, worked out once: a chunk plants its neighbours' plants too, and the chunks over a
 	// column all ask. A cache, not a store.
 	struct Foot
@@ -74,11 +76,14 @@ private:
 		std::optional<Standing> standing;
 		bool grassed; // its grass worked out: only for a column read as a chunk's own (a neighbour's tree spot isn't)
 		std::optional<Grass> grass;
+		bool soil; // turf a herb takes in: soil over the rock, open to the sky (only a chunk's own)
+		crops::Crops::Place place; // its climate and light, for what grows wild (only a chunk's own)
 	};
 	// The chunk's own ground nodes' wild plants, into `data`'s plots (sprint 171; sprint 170's swards no more).
 	void grass(BlockMakeData &data, v3s16 lo, v3s16 hi);
 	const Foot &footAt(s16 x, s16 z, bool own);
 	// The quarter turn that faces a plant's +x down its slope (mirrored or not): toward the lowest column beside it.
+	bool flat(s16 x, s16 z, s16 height, v3s16 lo, v3s16 hi);
 	int downhill(s16 x, s16 z, bool mirror, v3s16 lo, v3s16 hi);
 	std::unordered_map<u32, Foot> m_feet;
 };

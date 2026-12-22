@@ -251,6 +251,10 @@ struct ShaderFeatures {
 	/// Terraverse: bent by the wind from its foot up, its tips most (USE_SWAY, with instancing: a grass's tufts,
 	/// sprint 170): each vertex by how high it stands over its instance's foot, in the mesh's own units (blocks).
 	bool sway = false;
+	/// Terraverse: a crown's leaves drawn through a leaf's pattern (USE_LEAF_TEXTURE, 2026-12-22): laid over each face by
+	/// where it is in the world, its holes seen through. A leaf's face has its texture coordinate's y 1; the pattern's
+	/// in slot 2.
+	bool leaf_texture = false;
 
 	void setConstants(ShaderConstants &consts) const;
 };

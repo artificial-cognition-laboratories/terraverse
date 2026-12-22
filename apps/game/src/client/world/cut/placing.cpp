@@ -5,6 +5,7 @@
 // lined up with what's built, and asking the server for it. Cutting itself is cutting.cpp.
 
 #include "src/client/world/cut/cutting.h"
+#include "src/engine/runtime/game/cut/blocks.h"
 #include "src/client/world/cut/cutting_detail.h"
 
 #include "src/client/world/objects/localplayer.h"
@@ -38,6 +39,9 @@ void Cutting::look(const core::line3d<f32> &ray, Mode mode)
 
 std::optional<Cutting::Ghost> Cutting::ghost(const PointedThing &pointed) const
 {
+	// (by parts, what's outlined is what a dig carves, as Luanti outlines what's dug: carving)
+	if (m_part != blocks::SIDE)
+		return std::nullopt;
 	const std::optional<Laying> l = laying(pointed);
 	if (!l)
 		return std::nullopt;
@@ -54,6 +58,8 @@ bool Cutting::place(const PointedThing &pointed) const
 	Json::Value payload;
 	payload["at"] = list(l->box.min);
 	payload["axes"] = list(v3s32(l->axes[0], l->axes[1], l->axes[2]));
+	if (held().isMember("part"))
+		payload["part"] = held()["part"];
 	send(m_opts.client, "cut.place", payload);
 	return true;
 }
@@ -108,7 +114,32 @@ std::optional<Cutting::Laying> Cutting::laying(const PointedThing &pointed) cons
 		(normal == 0 ? box.min.X : normal == 1 ? box.min.Y : box.min.Z) += shift;
 		(normal == 0 ? box.max.X : normal == 1 ? box.max.Y : box.max.Z) += shift;
 	}
-	if (m_mode != Mode::Free)
+	if (m.isMember("part")) {
+		// by parts: on their own grid, across the face it's put on (off it, it stands on the face)
+		const s32 part = m["part"].asInt();
+		for (int axis = 0; axis < 3; axis++) {
+			if (axis == normal)
+				continue;
+			s32 &lo = axis == 0 ? box.min.X : axis == 1 ? box.min.Y : box.min.Z;
+			s32 &hi = axis == 0 ? box.max.X : axis == 1 ? box.max.Y : box.max.Z;
+			const s32 to = (s32)std::floor((lo + part / 2.f) / part) * part;
+			hi += to - lo;
+			lo = to;
+		}
+		// on ground it can't go into (smoothed ground, its surface under its block's top: a block holds one
+		// material), it stands on that block's top, as a block placed whole does
+		if (a->face.Y == 1) {
+			Map &map = m_opts.client->getEnv().getMap();
+			const v3s16 under = blockAt(box.min);
+			bool valid;
+			const MapNode n = map.getNode(under, &valid);
+			if (valid && !m_opts.client->ndef()->get(n).buildable_to && !map.getShape(under)) {
+				const s32 lift = (under.Y + 1) * shape::STEPS - box.min.Y;
+				box.min.Y += lift;
+				box.max.Y += lift;
+			}
+		}
+	} else if (m_mode != Mode::Free)
 		box = snap::align(box, near(box), normal);
 	if (a->between) // longer than the gap: on their faces, not through them
 		box = snap::clear(box, near(box), a->face);
@@ -167,19 +198,26 @@ std::optional<Cutting::Laying> Cutting::stacking(const PointedThing &pointed, co
 
 bool Cutting::fits(const peel::Box &box) const
 {
-	// open blocks, or timber with room
+	// open blocks, its own kind with room, or cut ground it'll take (blocks.h)
 	Map &map = m_opts.client->getEnv().getMap();
 	const NodeDefManager *ndef = m_opts.client->ndef();
+	const content_t placing = ndef->getId(held()["timber"].asString());
+	const bool timber = ndef->get(placing).groups.count("timber");
 	bool fits = true;
 	for (const v3s16 &p : record::blocks(box)) {
 		if (!fits)
 			break;
 		bool valid;
 		const MapNode n = map.getNode(p, &valid);
-		if (!valid || ndef->get(n).buildable_to)
+		if (!valid)
 			continue;
 		const shape::Shape *s = map.getShape(p);
-		fits = ndef->get(n).groups.count("timber") && s;
+		const NodeMetadata *meta = map.getNodeMetadata(p);
+		const blocks::Room room = blocks::room({ .features = ndef->get(n), .content = n.getContent(), .shape = s,
+			.built = meta && !record::read(meta->getString(record::KEY)).empty() }, placing, timber);
+		if (room == blocks::Room::OPEN)
+			continue;
+		fits = room != blocks::Room::BLOCKED;
 		const v3s32 base = record::world(p, v3s16(0, 0, 0));
 		for (s32 y = std::max(box.min.Y, base.Y); fits && y <= std::min(box.max.Y, base.Y + 15); y++)
 			for (s32 z = std::max(box.min.Z, base.Z); fits && z <= std::min(box.max.Z, base.Z + 15); z++)

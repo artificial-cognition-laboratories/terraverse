@@ -37,6 +37,9 @@ constexpr float LEAVES = 96;       // m: one found wild goes with no player near
 constexpr float DRIVEN = 0.9f;     // of its top speed, how fast a mod's goal has it go, whatever its temper
 constexpr int BREAKS_IN = 3;       // blows a block in its way takes, driven to break it
 constexpr float ARRIVED = 0.6f;    // m: near enough a place it was sent to
+constexpr float CALL_LO = 8, CALL_HI = 25;    // s between its calls, about its business
+constexpr float CALL_CHASING = 0.3f;         // of that, after a player
+constexpr float HEARD_PER_M = 40;            // m it's heard within, for each metre of its height (at least 16)
 constexpr float CHECK_EVERY = 5;   // s        // radians: it strikes only at what's about ahead of it
 
 enum class Doing { Stand, Wander, Flee, Chase };
@@ -83,6 +86,9 @@ private:
 	// Knocked back along `away` (and up a little), as hard as a punch moves its weight.
 	void knocked(EntitySAO &self, v3f away);
 
+	// A sound of its own (the sound store's `event`/<its species>: call, hurt, death, attack), from its head.
+	void voice(EntitySAO &self, const char *event);
+
 	// One found wild goes once no player's near it: the world keeps what's about its players, not all it's made.
 	bool gone(EntitySAO &self, float dt);
 
@@ -102,6 +108,7 @@ private:
 	float m_height = 1, m_reach = 1, m_knock = 0; // m; m; m/s
 	float m_mass = 1;     // kg
 	float m_reeling = 0;  // s left knocked back, not steering
+	float m_call = 0;     // s till it calls
 	s32 m_harm = 1;       // hp a blow takes
 	Temper m_temper = Temper::Shy;
 	u16 m_target = 0;     // the object it's after (0: none)

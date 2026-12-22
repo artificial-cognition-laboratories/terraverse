@@ -10,6 +10,7 @@
 #include "src/client/app/output/sound/reverb.h"
 #include "src/client/app/output/sound/stream.h"
 #include "src/client/app/output/sound/voices.h"
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -97,6 +98,23 @@ public:
 	};
 	void audition(const Audition &a);
 
+	// A mod's sound, as the server sent it: `file` ("arms--sounds--pistol.2.ogg", Ogg Vorbis, mono) one take of the
+	// group `group` ("arms--sounds--pistol"), each played in turn as the store's sets are. Throws sound::SoundError
+	// for one that can't be played.
+	void media(const std::string &file, const std::string &group, const std::string &bytes);
+	// A mod's sound played (a gun's report, a spell's cast): one of its group's takes, any but the last, varied a
+	// little, at `at` (nodes) through the air; `own`: the listener's own, heard where they are. A group with a slash
+	// is the store's own set by event/name instead (hurt/zombie: what the server's creatures say). None for a group
+	// no take of which was sent, nor a set the store hasn't (said once in the log).
+	struct Cue
+	{
+		std::string_view group;
+		v3f at;
+		float gain = 1, pitch = 1; // as the mod asked
+		bool own = false;
+	};
+	void cue(const Cue &c);
+
 private:
 	Audio(Device device, Bank bank, const sound::bed::Def &bed);
 	Device m_device;
@@ -107,7 +125,8 @@ private:
 	Stream m_bed;
 	v3f m_ear;
 	float m_effects = 1;
-	std::set<std::string> m_unheard; // event/hold pairs the store has nothing for: said once each
+	std::set<std::string> m_unheard; // event/hold pairs the store has nothing for, and mods' unsent groups: said once each
+	std::map<std::string, sound::Set, std::less<>> m_mods; // mods' sounds by group, each take a grain named by its media
 };
 
 } // namespace audio

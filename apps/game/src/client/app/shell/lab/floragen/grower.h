@@ -16,8 +16,11 @@
 
 namespace lab::floragen {
 
-// How a plant's drawn: as the game draws it (the world's voxels, a crown's at eighths), or its finest mesh.
-enum class Look { Game, Fine };
+// How a plant's drawn: as the game draws it (the world's voxels, a crown's at eighths), its finest mesh, or the whole
+// plant laid in voxels a block, half a block or a quarter across (2026-12-22: how a tree would read on whole blocks).
+enum class Look { Game, Fine, Block1, Block2, Block4 };
+// (each look's name on the bridge, by Look)
+constexpr const char *LOOKS[] = { "game", "fine", "block1", "block2", "block4" };
 
 // A specimen grown and meshed: what the views draw.
 struct Plant

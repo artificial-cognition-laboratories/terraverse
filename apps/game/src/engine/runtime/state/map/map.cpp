@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "src/engine/runtime/state/map/plant_cell.h"
 #include "src/engine/runtime/state/map/map.h"
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 #include "src/engine/runtime/sim/ground/ground.h" // Terraverse
@@ -326,6 +327,47 @@ void Map::addNodeAndUpdate(v3s16 p, MapNode n,
 		action.setSetNode(p, rollback_oldnode, rollback_newnode);
 		m_gamedef->rollback()->reportAction(action);
 	}
+}
+
+void Map::setNodes(v3s16 lo, v3s16 hi, const std::function<std::optional<MapNode>(v3s16)> &at,
+		std::map<v3s16, MapBlock*> &modified_blocks)
+{
+	// what was at each place whose light changes, for one lighting pass after them all
+	std::vector<std::pair<v3s16, MapNode>> relit;
+	MapBlock *block = nullptr;
+	for (s16 z = lo.Z; z <= hi.Z; z++)
+		for (s16 y = lo.Y; y <= hi.Y; y++)
+			for (s16 x = lo.X; x <= hi.X; x++) {
+				const v3s16 p(x, y, z);
+				const std::optional<MapNode> next = at(p);
+				if (!next)
+					continue;
+				const v3s16 blockpos = getNodeBlockPos(p);
+				if (!block || block->getPos() != blockpos)
+					block = getBlockNoCreate(blockpos);
+				const v3s16 relpos = p - blockpos * MAP_BLOCKSIZE;
+				const MapNode old = block->getNodeNoCheck(relpos);
+				MapNode n = *next;
+				removeNodeMetadata(p);
+				const ContentLightingFlags f = m_nodedef->getLightingFlags(n);
+				const ContentLightingFlags oldf = m_nodedef->getLightingFlags(old);
+				if (f == oldf) {
+					n.setLight(LIGHTBANK_DAY, old.getLightRaw(LIGHTBANK_DAY, oldf), f);
+					n.setLight(LIGHTBANK_NIGHT, old.getLightRaw(LIGHTBANK_NIGHT, oldf), f);
+				} else {
+					n.setLight(LIGHTBANK_DAY, 0, f);
+					n.setLight(LIGHTBANK_NIGHT, 0, f);
+					relit.emplace_back(p, old);
+				}
+				set_node_in_block(m_gamedef->ndef(), block, relpos, n);
+				if (n.getContent() != old.getContent() &&
+						(old.getContent() == CONTENT_AIR || n.getContent() == CONTENT_AIR))
+					block->expireIsAirCache();
+				m_changes++;
+				modified_blocks[blockpos] = block;
+			}
+	if (!relit.empty())
+		voxalgo::update_lighting_nodes(this, relit, modified_blocks);
 }
 
 void Map::removeNodeAndUpdate(v3s16 p,
@@ -699,6 +741,7 @@ bool Map::setShape(v3s16 p, const shape::Shape &s)
 	if (s.empty())
 		throw BaseException("Map::setShape: an empty shape is the node removed");
 	block->m_shapes.set(p - bp * MAP_BLOCKSIZE, s);
+	block->m_plots.erase(p - bp * MAP_BLOCKSIZE); // Terraverse: (its top's cut: the plants on it go, 2026-12-22)
 	m_changes++;
 	block->raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_SET_NODE);
 	MapEditEvent event;
@@ -814,6 +857,17 @@ void Map::settleGround(v3s16 p)
 	const v3s16 up(0, 1, 0);
 	const MapNode n = getNode(p);
 	const shape::Shape low = top->shape(0), high = top->shape(1);
+	// no longer natural: its rise forgotten, or a top cut whole (its shape all there, kept as none) is smoothed
+	// again, and what rose from it grows back (2026-12-22: a dig there gave a block each time, and nothing went)
+	{
+		const v3s16 bp = getNodeBlockPos(p);
+		if (MapBlock *block = getBlockNoCreateNoEx(bp)) {
+			block->m_rises.erase(p - bp * MAP_BLOCKSIZE);
+			block->m_plots.erase(p - bp * MAP_BLOCKSIZE); // (its top settled: the plants on it go, 2026-12-22)
+			block->raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_SET_NODE); // (kept on disk too)
+		}
+		m_changes++;
+	}
 	if (!high.empty() && m_nodedef->get(getNode(p + up)).buildable_to) {
 		addNodeWithEvent(p + up, n);
 		setShape(p + up, high);
@@ -826,21 +880,38 @@ void Map::settleGround(v3s16 p)
 
 bool Map::getShapedBoxes(v3s16 p, std::vector<aabb3f> &out)
 {
-	if (const shape::Shape *s = getShape(p)) {
-		s->boxes(out);
+	// kept while the map's unchanged (ShapedBoxes): a server's items and creatures, and a client's bodies, read
+	// the same nodes' each step
+	if (const std::optional<std::vector<aabb3f>> *kept = m_shaped_boxes.find(p, changes())) {
+		if (!*kept)
+			return false;
+		out.insert(out.end(), (*kept)->begin(), (*kept)->end());
 		return true;
 	}
-	if (const std::optional<ground::Top> top = groundTop(p)) {
-		top->boxes(out);
-		return true;
+	std::vector<aabb3f> boxes;
+	if (const shape::Shape *s = getShape(p))
+		s->boxes(boxes);
+	else if (const std::optional<ground::Top> top = groundTop(p))
+		top->boxes(boxes);
+	else {
+		m_shaped_boxes.keep(p, std::nullopt);
+		return false;
 	}
-	return false;
+	out.insert(out.end(), boxes.begin(), boxes.end());
+	m_shaped_boxes.keep(p, std::move(boxes));
+	return true;
 }
 
 void Map::getPointedBoxes(v3s16 p, MapNode n, std::vector<aabb3f> &out)
 {
-	if (!getShapedBoxes(p, out))
-		n.getSelectionBoxes(m_nodedef, &out, n.getNeighbors(p, this));
+	if (getShapedBoxes(p, out))
+		return;
+	// Terraverse: a plant block where it's drawn, its cell (plant_cell)
+	if (const std::optional<plant_cell::Cell> c = plant_cell::ofBlock(m_nodedef->get(n), p)) {
+		out.push_back(plant_cell::box(*c));
+		return;
+	}
+	n.getSelectionBoxes(m_nodedef, &out, n.getNeighbors(p, this));
 }
 
 void Map::removeNodeMetadata(v3s16 p)

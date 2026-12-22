@@ -3,6 +3,8 @@ import type { LabIntents } from "./lab"
 import type { FaunagenIntents, FaunagenMessage } from "./faunagen"
 import type { EffectsIntents, EffectsMessage } from "./effects"
 import type { SoundIntents, SoundMessage } from "./sound"
+import type { MaterialsIntents } from "./materials"
+import type { HerbgenIntents } from "./herbgen"
 import type { FloragenIntents, FloragenMessage } from "./floragen"
 import type { OverlayId, PreviewWire } from "../worldgen/fields"
 import type { WeatherWire } from "../worldgen/weather"
@@ -142,7 +144,7 @@ export type CommunityCatalog = {
 /** `faces`: a block drawn as a cube, its faces flat (the library turns them); null for anything else. */
 export type ItemFaces = { top: string; bottom: string; side: string }
 export type ItemInfo = { description: string; icon: string | null; mass: number | null; faces: ItemFaces | null }
-export type CreativeItem = ItemInfo & { item: string; stackMax: number; category: "building" | "nature" | "matter" | "functional" | "vehicles" | "tools" | "items" }
+export type CreativeItem = ItemInfo & { item: string; stackMax: number; category: "building" | "nature" | "materials" | "matter" | "functional" | "vehicles" | "tools" | "items" }
 
 /**
  * A mod the player is developing: a folder in the active profile's mods/ (bridge/local_mods.h),
@@ -320,11 +322,15 @@ export type MatterReaction = {
     requires?: { substance: string; state: MatterState }[]
 }
 
-/** A rock: a named mixture of minerals by mass (matter/rocks.json). */
-export type MatterRock = {
-    id: string; name: string; note: string
-    origin: "igneous" | "metamorphic" | "sedimentary" | "sediment" | "impact"
-    minerals: Record<string, number>
+export type MatterBlendKind = "rock" | "sediment" | "soil" | "clay" | "organic" | "ceramic" | "binder" | "glass" | "metal"
+
+/** A blend: a named mixture of substances by mass, what a block is made of (matter/blends.json). A rock's or
+ * sediment's `origin` says how it formed. */
+export type MatterBlend = {
+    id: string; name: string; note?: string
+    kind: MatterBlendKind
+    origin?: "igneous" | "metamorphic" | "sedimentary" | "sediment" | "impact"
+    parts: Record<string, number>
 }
 
 /** A mixture as the Reactor holds it between steps; the engine steps it (`matter.react`). */
@@ -906,7 +912,7 @@ export type Intents = {
     "weather.preview": { request: { code: string; snapshots: number }; response: WeatherWire }
     "worlds.delete": { request: { path: string }; response: null }
     /** The building blocks: every element, and every substance with its phase curves (src/shell/matter.cpp) */
-    "matter.list": { request: {}; response: { elements: MatterElement[]; substances: MatterSubstance[]; reactions: MatterReaction[]; rocks: MatterRock[] } }
+    "matter.list": { request: {}; response: { elements: MatterElement[]; substances: MatterSubstance[]; reactions: MatterReaction[]; blends: MatterBlend[] } }
     /** The wiki's sandboxes: tiny pieces of the universe run with the game's physics (src/sandbox) */
     "sandbox.create": { request: SandboxSpec; response: { id: number } }
     "sandbox.step": { request: { id: number; seconds: number }; response: SandboxFrame }
@@ -1060,7 +1066,7 @@ export type Intents = {
     /** Craft from the grid into craftresult; `collect` moves the result straight into main. */
     "inventory.craft": { request: { count: number; collect: boolean }; response: null }
     "inventory.drop": { request: { from: SlotRef; count: number }; response: null }
-} & LabIntents & FloragenIntents & FaunagenIntents & EffectsIntents & SoundIntents
+} & LabIntents & FloragenIntents & FaunagenIntents & EffectsIntents & SoundIntents & MaterialsIntents & HerbgenIntents
 
 export type IntentKind = keyof Intents
 

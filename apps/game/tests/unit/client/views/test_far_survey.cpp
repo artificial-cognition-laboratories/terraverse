@@ -139,7 +139,7 @@ TEST_CASE("FarSurvey: a surveyed tile of a real planet is near its land")
 	// (the far tests' planet: TestFar's)
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(8192 / (2 * M_PI)));
 	const Baked b = Baked::load("terraverse");
-	Generator gen(Horizon{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() }, atlas, planet::Atlas::HOME);
+	Generator gen(Horizon{ "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() }, atlas, planet::Atlas::HOME);
 	terra::AtlasLand::Reader land(gen.land());
 	const Tiling t(atlas.body(planet::Atlas::HOME));
 	const TileKey seg = t.roots()[0];

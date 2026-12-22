@@ -46,17 +46,21 @@ public:
 		v3f at;        // nodes
 		float speed;   // m/s it arrived at
 		u16 object = 0; // the object hit
+		v3f dir;        // the way it was going there
 	};
 	// How it's seen: a gun's shot leaves a trace and marks where it lands; a blast's fragments are its smoke.
 	enum class Seen { Traced, Unseen };
+	// Whether what it hit is harmed now, or when the caller lands it (land): a tracer seen flying (Bullets) lands it
+	// as it arrives, so nothing's hurt before the shot's seen to reach it.
+	enum class Landing { NOW, LATER };
 	// One shot from `from` (nodes) along `dir`, fired by `by` (null: a blast), which it never hits.
-	Hit fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *by, Seen seen);
+	Hit fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *by, Seen seen, Landing landing = Landing::NOW);
+	// What it does to what it hit.
+	void land(const Hit &hit, const Shot &shot, ServerActiveObject *by);
 
 private:
 	// What it struck along the line from `a` to `b` (nodes), if anything.
 	std::optional<Hit> struck(v3f a, v3f b, float speed, ServerActiveObject *by);
-	// What it does to what it hit.
-	void land(const Hit &hit, const Shot &shot, v3f dir, ServerActiveObject *by);
 
 	Opts o;
 };

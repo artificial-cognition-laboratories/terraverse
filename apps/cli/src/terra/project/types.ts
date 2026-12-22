@@ -77,6 +77,8 @@ export type PlaneWorld = {
     readonly size: number
     /** The system's planet's land cut out and laid flat, or noise of its land settings. */
     readonly land: "terrain" | "noise"
+    /** How its land stands: the planet's own, or one level all round (its soil and plants still the planet's). */
+    readonly relief: "planet" | "flat"
     /** Where on the planet its land is cut from: latitude, longitude in degrees. */
     readonly at: readonly [number, number]
 }

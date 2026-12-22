@@ -7,6 +7,7 @@
 #include "src/engine/engine.h"
 #include "src/engine/runtime/game/arms/arms.h"
 #include "src/engine/runtime/game/arms/blasts.h"
+#include "src/engine/runtime/game/arms/effects.h"
 #include "src/engine/runtime/game/arms/shots.h"
 #include "src/engine/runtime/game/arms/table.h"
 #include "src/engine/runtime/game/kinds/kinds.h"
@@ -86,6 +87,8 @@ void Throws::burst(const std::string &item, v3f at)
 		o.shots.fire(at, d.normalize(), g.fragment, nullptr, Shots::Seen::Unseen);
 	}
 	o.blasts.release(at, g.joules);
+	if (g.sound)
+		o.effects.report(*g.sound, at);
 }
 
 std::unique_ptr<EntityKind> Throws::thrown()

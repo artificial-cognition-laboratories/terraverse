@@ -141,6 +141,48 @@ void Audio::tune(std::string_view event, std::string_view name, float gain, floa
 	m_bank.tune(event, name, gain, pitch);
 }
 
+void Audio::media(const std::string &file, const std::string &group, const std::string &bytes)
+{
+	m_bank.media(file, bytes);
+	sound::Set &set = m_mods[group];
+	set.event = "mod";
+	set.name = group;
+	set.force = 1;
+	for (const sound::Grain &g : set.grains)
+		if (g.file == file)
+			return; // (sent again: a reconnect)
+	set.grains.push_back({/* file */ file, /* seconds */ 0, /* peak */ 0});
+}
+
+void Audio::cue(const Cue &c)
+{
+	const auto it = m_mods.find(c.group);
+	// a name with a slash is the store's own set (hurt/zombie: a creature's), played with its tuning
+	const size_t slash = c.group.find('/');
+	const sound::Set *stored = it == m_mods.end() && slash != std::string_view::npos
+			? m_bank.catalogue().named(c.group.substr(0, slash), c.group.substr(slash + 1)) : nullptr;
+	if (stored) {
+		const sound::Grain &grain = m_picker.next(*stored);
+		sound::Voice voice = sound::medium::through(AIR, (c.at - m_ear).getLength(), sound::medium::Path::AIR) * m_picker.vary();
+		voice.gain *= m_effects * c.gain * decibels(stored->gain);
+		voice.pitch *= c.pitch * stored->pitch;
+		m_voices.start({/* buffer */ m_bank.buffer(grain), /* at */ c.at, /* voice */ voice});
+		return;
+	}
+	if (it == m_mods.end()) {
+		if (m_unheard.insert(std::string(c.group)).second)
+			warningstream << "Audio: no take of the sound " << c.group << " was sent (a mod's assets/sounds)" << std::endl;
+		return;
+	}
+	const sound::Grain &grain = m_picker.next(it->second);
+	const v3f at = c.own ? m_ear : c.at;
+	sound::Voice voice = sound::medium::through(AIR, (at - m_ear).getLength(),
+			c.own ? sound::medium::Path::BODY : sound::medium::Path::AIR) * m_picker.vary();
+	voice.gain *= m_effects * c.gain;
+	voice.pitch *= c.pitch;
+	m_voices.start({/* buffer */ m_bank.media(grain.file), /* at */ at, /* voice */ voice});
+}
+
 void Audio::audition(const Audition &a)
 {
 	const ALuint buffer = a.stored ? m_bank.stored(a.file) : m_bank.loose(a.file);

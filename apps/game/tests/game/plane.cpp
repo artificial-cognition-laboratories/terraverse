@@ -16,8 +16,8 @@ namespace worlds = game_test::worlds;
 
 TEST_CASE("a disc's or a cube's world is its land inside its edge, and nothing past it")
 {
-	for (const char *code : { "TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQEAALDkjDk",
-				 "TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQIAAYAAgAA" }) {
+	for (const char *code : { "TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQEAALDkjDk",
+				 "TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQIAAYAAgAA" }) {
 		CAPTURE(code);
 		TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = code } });
 		const MapgenParams *params = world.world().emerge->mgparams;

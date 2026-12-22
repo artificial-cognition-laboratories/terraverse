@@ -114,9 +114,13 @@ private:
 	irr_ptr<scene::SMesh> meshOf(const Made &made) const;
 	scene::IMesh *nearest(u32 forest, u32 id, Kind kind, const std::string &picked, s32 grain);
 	Made build(u32 forest, u32 id, Kind kind, const std::string &gone, s32 grain);
+	// A tuft made to fit a block (2026-12-22): its widest or tallest a block, its foot where it was, so the grass is laid
+	// in cells of a block, a half or a quarter (sward::Lay) at their size, none overlapping the next
+	static Made fitted(Made made);
 	static Made boxed(Made made);
 	static float firmness(const flora::Traits &t);
 	static constexpr s32 GAPPED = 8; // the coarsest grain its leaves are gapped at
+	static constexpr const char *LEAF_TEXTURE = "tf_goodvibes_oak_leaves.png"; // a crown's leaves' pattern (Good Vibes, CC BY 4.0)
 	static constexpr float WOODY = 0.5f; // the Woody gene from which a plant's stems are a wall
 	static constexpr float SOFT = 0.15f; // a soft plant's push, of a woody one's: leant through
 
@@ -154,6 +158,10 @@ private:
 	std::set<Key> m_wanted; // asked for and not yet made: the workers make only these
 	float m_gaps; // Opts::leaf_gaps
 	flora::Forests m_forests; // the workers': by its world's seed (sprig::Sprig::forest)
+public:
+	// Its forests, which any thread may read (a small plant's size, its cell: cells.h)
+	const flora::Forests &forests() const { return m_forests; }
+private:
 	std::vector<std::thread> m_workers; // last: they read the rest
 };
 

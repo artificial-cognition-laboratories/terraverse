@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "src/client/views/game/hud/cracks.h"
+#include <memory>
 #include <array>
 
 #include <vector>
@@ -116,6 +118,8 @@ public:
 		video::SColor colour;
 	};
 	std::vector<Solid> *getSolids() { return &m_solids; }
+	// Terraverse: Luanti's crack on what's dug where it isn't a whole block (cracks.h), this frame's
+	std::vector<hud::Cracks::Crack> *getCracks() { return &m_cracks; }
 
 	void setSelectionPos(const v3f &pos, const v3s16 &camera_offset);
 
@@ -186,6 +190,8 @@ private:
 	std::vector<Label> m_labels; // Terraverse
 	std::vector<Tile> m_tiles; // Terraverse
 	std::vector<Solid> m_solids; // Terraverse
+	std::vector<hud::Cracks::Crack> m_cracks; // Terraverse
+	std::unique_ptr<hud::Cracks> m_cracks_view; // Terraverse (made with the selection's material)
 	void drawSolids(video::IVideoDriver *driver); // Terraverse
 	void drawTiles(video::IVideoDriver *driver); // Terraverse
 	void drawLabels(const v3s16 &camera_offset); // Terraverse

@@ -123,6 +123,13 @@ What a block does when it's used, placed or broken is part of what it is, so it'
 it. To watch blocks you didn't make, say every `core:` block broken in a world, use
 [universe](/docs/mods/api/game/worlds#events).
 
+## things and scenes
+
+`content.things.create(name, { cells })` declares something made of blocks, placed whole in a scene;
+`content.scenes.create(name, { ground, clear, walk, layout })` declares a map, built in any world by
+`world.scenes.place(name, at)`. Both are known only to the runtime: the engine sees the blocks they lay. See
+[scenes](/docs/mods/api/game/scenes).
+
 ## parts and machines
 
 A part is a thing made whole, and an item too. A machine is parts joined: it's in the creative
@@ -348,9 +355,11 @@ interface Items {
 interface ItemDef {
     description?: string   // what players see it called. default: from its name
     shape?: Shape          // what it is, solid: its icon is drawn from it
+    grain?: 16 | 32        // how finely it's drawn in the hand, cells a metre. default 16; 32 for small detailed things
+    hold?: { carry: "pistol" | "long"; grip: ShapeVec; support?: ShapeVec }   // a gun brought up to the eye: where each hand goes, in its shape's sixteenths
     icon?: Texture         // a picture of your own instead. default: art.icon(shape)
     tool?: boolean         // held one at a time, listed with the tools. default false, true with a form
-    form?: ToolForm        // the hand tool it is: "axe" | "saw" | "pickaxe" | "shovel" | "longsword" | "shortsword"
+    form?: ToolForm        // the hand tool it is: "axe" | "saw" | "pickaxe" | "hoe" | "shovel" | "longsword" | "shortsword"
     gun?: GunDef           // arms: one of these at most, and not with a form
     grenade?: GrenadeDef
     detonator?: { range: number }   // m: it sets off the charges its holder placed within this
@@ -383,6 +392,8 @@ interface GunDef extends ShotDef {
     magazine: number       // rounds it holds
     reload: number         // s to load it
     sound?: string         // what it sounds like firing: one of a mod's sounds ("arms:pistol"). silent without
+    reloadSound?: string   // what it sounds like loading. silent without
+    effects?: { muzzle?: EffectName; tracer?: EffectName; impact?: EffectName }   // its flash at the muzzle in the hand, each shot's tracer flown to where it lands, and the hit there
 }
 
 interface GrenadeDef {
@@ -391,6 +402,7 @@ interface GrenadeDef {
     throw: number          // m/s it leaves the hand at
     fragments?: number     // its casing, flown out as shots. default 0
     fragment?: ShotDef
+    sound?: string         // what its blast sounds like. silent without
 }
 ```
 

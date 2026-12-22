@@ -12,7 +12,7 @@ namespace shell {
 /*
 	The games this install ships (sprint 186: Holdout), each a server folder staged into the share's
 	servers/<name> with a game.json (title, description, system: scripts/stage-runtime.sh). A game is
-	played as a world of the home's own, games/<name>/world, made from its system the first time and
+	played as a world of the home's own, games/<name>/world, made from its system the first time (and again, the old one set aside, when the game's system changes) and
 	given the shipped server folder again each time, so the rules are always this build's.
 */
 class Games
@@ -34,6 +34,8 @@ private:
 	Json::Value read(const std::string &name) const;
 	static Json::Value readJson(const std::string &path);
 	static std::string readText(const std::string &path);
+	// A file's text, or empty when there's none.
+	static std::string readFile(const std::string &path);
 	Opts m_opts;
 };
 

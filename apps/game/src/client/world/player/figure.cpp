@@ -112,7 +112,20 @@ void Figure::pose(float dtime, v3f velocity, float pitch, bool airborne, figure:
 	using namespace figure;
 	if (dtime <= 0)
 		return;
-	const Bones b = m_posing.pose(dtime, velocity, pitch, airborne, stance, turned, face, tilt, contacts, ground, clear);
+	const Bones posed = m_posing.pose(dtime, velocity, pitch, airborne, stance, turned, face, tilt, contacts, ground, clear);
+	Bones b = posed;
+	if (m_carried) {
+		// a gun brought up: its arms on it, it along the view
+		constexpr float RAISES = 7; // a second: down the sights in about a sixth of one
+		m_sights += ((m_sights_wanted == Sights::DOWN ? 1.f : 0.f) - m_sights) * std::min(1.f, RAISES * dtime);
+		figure::AimIn in = *m_carried;
+		in.pitch = pitch;
+		in.sights = m_sights;
+		const figure::Aimed a = figure::aim(posed, in);
+		b = a.bones;
+		m_held->setPosition((a.gun.getTranslation() + v3f(0, m_lift, 0)) * BS);
+		m_held->setRotation(a.gun.getRotationDegrees());
+	}
 	const auto put = [](const Limb &limb, const BonePlace &at) {
 		limb.pivot->setPosition(at.at * BS);
 		limb.pivot->setRotation(at.turn);
@@ -145,8 +158,14 @@ void Figure::hold(const voxels::Voxels *thing)
 		m_held->remove();
 		m_held = nullptr;
 	}
+	m_carried.reset();
+	m_sights = 0;
 	if (!thing)
 		return;
+	if (thing->handles() && thing->handles()->carry != voxels::Carry::HAND) {
+		carry(*thing);
+		return;
+	}
 	scene::SMesh *mesh = held::mesh(*thing, m_white);
 	const grip::Grip g = grip::of(*thing);
 	for (u32 i = 0; i < mesh->getMeshBufferCount(); i++) {
@@ -167,6 +186,47 @@ void Figure::hold(const voxels::Voxels *thing)
 	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.setTexture(0, m_white); });
 	m_boxes.push_back(m_held);   // lit with the rest, from now and from the light it's picked up in
 	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.ColorParam = m_light; });
+}
+
+void Figure::carry(const voxels::Voxels &gun)
+{
+	// in its own frame, metres (held::mesh): about the grid's middle, its muzzle +x and top +y
+	const voxels::Handles &h = *gun.handles();
+	const auto &s = gun.size();
+	const v3f middle(s[0] / 2.f, s[1] / 2.f, s[2] / 2.f);
+	const auto metres = [&](v3f cell) { return (cell - middle) / gun.perMetre(); };
+	float top = 0;
+	for (int y = s[1] - 1; y >= 0 && top == 0; y--)
+		for (int z = 0; z < s[2] && top == 0; z++)
+			for (int x = 0; x < s[0]; x++)
+				if (gun.at(x, y, z)) {
+					top = (y + 1 - middle.Y) / gun.perMetre();
+					break;
+				}
+	const v3f grip = metres(h.grip);
+	m_carried = figure::AimIn{
+		.carry = h.carry == voxels::Carry::LONG ? figure::Carry::LONG : figure::Carry::PISTOL,
+		.pitch = 0,
+		.sights = 0,
+		.grip = grip,
+		.support = h.support ? std::optional<v3f>(metres(*h.support)) : std::nullopt,
+		.top = top - grip.Y,
+	};
+	scene::SMesh *mesh = held::mesh(gun, m_white);
+	for (u32 i = 0; i < mesh->getMeshBufferCount(); i++) {
+		scene::IMeshBuffer *buf = mesh->getMeshBuffer(i);
+		auto *v = static_cast<video::S3DVertex *>(buf->getVertices());
+		for (u32 j = 0; j < buf->getVertexCount(); j++)
+			v[j].Pos *= BS;   // at its true size: a metre is BS
+		buf->recalculateBoundingBox();
+	}
+	mesh->recalculateBoundingBox();
+	m_held_tip = v3f(mesh->getBoundingBox().MaxEdge.X, 0, 0);   // the muzzle
+	m_held = m_smgr->addMeshSceneNode(mesh, m_root);
+	mesh->drop();
+	m_material(m_held);
+	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.setTexture(0, m_white); mat.ColorParam = m_light; });
+	m_boxes.push_back(m_held);
 }
 
 std::optional<v3f> Figure::heldTip() const

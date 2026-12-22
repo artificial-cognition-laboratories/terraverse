@@ -89,7 +89,7 @@ TEST_CASE("Rivers: a saved network carries on as one never saved")
 TEST_CASE("Rivers: weather fills a real world's rivers" * doctest::test_suite("slow"))
 {
 	static const matter::Matter table = matter::Matter::load(MATTER_DATA);
-	terragen::World world(terragen::WorldCode::decode("TF28.dGVycmE"));
+	terragen::World world(terragen::WorldCode::decode("TF30.dGVycmE"));
 	const terragen::Grid &grid = world.grid();
 	const terragen::Sphere &sphere = terragen::gridSphere();
 	std::optional<Network> net;

@@ -17,7 +17,7 @@ inline const terragen::Atlas::Params ATLAS = terragen::Atlas::standard(8192 / (2
 inline Horizon horizon()
 {
 	Horizon h;
-	h.code = "TF28.dGVycmE";
+	h.code = "TF30.dGVycmE";
 	h.water_level = 1;
 	h.species = species::preview();
 	terra::Blocks &b = h.content.blocks;

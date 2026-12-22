@@ -25,7 +25,13 @@ const spread = ref<InstanceType<typeof Thumbs> | null>(null)
 const root = ref<HTMLElement | null>(null)
 const fail = (error: unknown) => { lab.problem.value = error instanceof Error ? error.message : String(error) }
 
-const looks = [{ value: "game" as const, label: "As in game" }, { value: "fine" as const, label: "Finest" }]
+const looks = [
+  { value: "game" as const, label: "As in game" },
+  { value: "fine" as const, label: "Finest" },
+  { value: "block1" as const, label: "1 m" },
+  { value: "block2" as const, label: "½ m" },
+  { value: "block4" as const, label: "¼ m" },
+]
 const look = computed({ get: () => s.value?.look ?? null, set: (v) => { if (v) lab.move("floragen.look", { look: v }) } })
 const sizes = computed(() => (s.value?.sizes ?? []).map((z) => ({ value: z.id, label: z.id })))
 const size = computed({ get: () => s.value?.size ?? null, set: (v) => { if (v) lab.move("floragen.size", { size: v }) } })

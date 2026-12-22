@@ -21,7 +21,7 @@ TEST_CASE("a flat world is its ground at and under its top, and air over it")
 
 TEST_CASE("a planet's world is its land: ground a few nodes under where players start, air over it")
 {
-	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE" } });
+	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE" } });
 	const v3s16 spawn = floatToInt(findSpawn(world.world()), BS);
 	world.load(spawn - v3s16(0, 8, 0), spawn + v3s16(0, 4, 0));
 	int ground = 0; // how far under the spawn the land is

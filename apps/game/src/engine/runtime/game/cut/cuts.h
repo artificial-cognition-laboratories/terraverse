@@ -60,6 +60,11 @@ public:
 	// A dig of the block at p: true if it was timber, given back as offcuts
 	// (a member's cut off it with a cutting tool instead: take).
 	bool dig(engine::World &world, PlayerSAO *who, v3s16 p);
+	// A cube carved out of what's there ({ at: its lowest corner, world sixteenths; size: 4, 8 or 16, its corner on
+	// that grid }), sent by their client in place of a dig where it digs by parts, or at smoothed ground
+	// (carving.cpp, 2026-12-22): smoothed ground there cut as it lies first; a block wholly carved away is given as
+	// its drops. TEMP(2026-12-22): any block, whatever's held, until digging by parts weighs tool × material.
+	void carve(engine::World &world, PlayerSAO *who, const Json::Value &payload);
 
 private:
 	struct Size
@@ -88,6 +93,8 @@ private:
 	};
 
 	explicit Cuts(const forms::Forms &tool_forms) : m_tool_forms(tool_forms) {}
+	// What the item held places as: a member, or a whole block as a member of itself (blocks.h). None if neither.
+	std::optional<Member> placesAs(engine::World &world, const std::string &item) const;
 	// Tells them why not, in their chat.
 	static void refuse(engine::World &world, PlayerSAO *who, const std::string &why);
 	// Into their inventory, or at their feet if it's full.
@@ -101,6 +108,8 @@ private:
 	static void forget(engine::World &world, const peel::Box &box);
 	static std::vector<record::Member> members(engine::World &world, v3s16 p);
 	static void keep(engine::World &world, v3s16 p, const std::vector<record::Member> &members);
+	// A placed member taken out of every block it's in, and given back whole to whoever took it.
+	void back(engine::World &world, PlayerSAO *who, v3s16 node, const record::Member &member);
 	// The timber at p given as offcuts, by how much of it there is.
 	void offcuts(engine::World &world, PlayerSAO *who, v3s16 p, const std::string &wood);
 

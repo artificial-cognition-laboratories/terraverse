@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "src/engine/runtime/sim/ground/ground.h" // Terraverse: SMOOTH
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/build/define/content/sound_wire.h"
 
@@ -602,7 +603,9 @@ void ContentFeatures::deSerialize(std::istream &is, u16 protocol_version)
 */
 
 
-NodeDefManager::NodeDefManager()
+NodeDefManager::NodeDefManager() :
+	smooth_ground(ground::SMOOTH),
+	ground_natural(ground::JOINS == ground::Joins::Natural)
 {
 	clear();
 }

@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include "src/client/render/map/shaped_boxes.h"
 #include "src/client/render/map/march/pass.h"
 #include "src/client/render/map/march/pool.h"
 #include "src/client/render/map/near_draws.h"
@@ -69,8 +68,6 @@ class AtlasView; // Terraverse
 class ClientMap : public Map, public scene::ISceneNode
 {
 public:
-	// Terraverse: as the map's, kept while it's unchanged (ShapedBoxes)
-	bool getShapedBoxes(v3s16 p, std::vector<aabb3f> &out) override;
 
 	ClientMap(
 			Client *client,
@@ -219,7 +216,6 @@ private:
 	// with each block's, which can outlive the map
 	std::shared_ptr<march::Pool> m_ground_textures;
 	std::unique_ptr<march::Pass> m_ground; // Terraverse: natural ground drawn from its heights (sprint 135), made when first drawn
-	ShapedBoxes m_shaped_boxes; // Terraverse: what's stood on, kept while the map's unchanged
 	video::SColor m_camera_light_color = video::SColor(0xFFFFFFFF);
 	bool m_needs_update_transparent_meshes = true;
 

@@ -17,6 +17,7 @@ class RemotePlayer;
 struct ParticleParameters;
 struct ParticleSpawnerParameters;
 namespace breaking { struct Hit; }
+namespace damage { struct Dealt; }
 
 namespace engine {
 
@@ -43,6 +44,7 @@ struct People
 	std::function<void(RemotePlayer *, const std::string &key, const std::string &json)> ui; // a panel's state
 	std::function<void(RemotePlayer *, bool keep)> inventory;                     // their inventory sent again
 	std::function<void(RemotePlayer *, const breaking::Hit &)> struck;            // a hit's chips shown to them
+	std::function<void(RemotePlayer *, const damage::Dealt &)> dealt;             // what their blow took, shown to them
 	std::function<void(session_t peer, v3f added)> push;                          // their velocity, added (BS)
 	std::function<void(NetworkPacket &)> send;                                    // a packet to its peer
 	// Their body, as the world changed it: where it is (moved, or moved by), a block they must have again now,

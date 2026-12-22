@@ -56,7 +56,7 @@ const held = computed(() => hotbar.value?.stacks[hotbar.value.selected]?.item ??
 <template>
     <div v-if="hud?.visible" class="hud">
         <!-- aiming only: any screen (pause too) has the mouse -->
-        <Crosshair v-if="hud.crosshair && store.screen === null" />
+        <Crosshair v-if="hud.crosshair && store.screen === null" :gun="!!gun" />
         <ToolRail v-if="tools?.out && !covered" :tools="tools" :free="tools.cursor || paused" />
         <ActionRail v-if="tools?.out && library && !covered" :tools="tools" :library="library" :free="tools.cursor || paused" />
         <!-- a gun's corner, a shooter's: bottom left, the chat lifted over it -->

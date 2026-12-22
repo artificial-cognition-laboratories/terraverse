@@ -8,6 +8,11 @@ import { Handlers } from "../../src/runtime/api/handlers"
 import { Worlds } from "../../src/runtime/api/game/worlds"
 import { Players, type Player } from "../../src/runtime/api/game/players"
 
+/** Scenes and things aren't this test's: one asked for is its mistake. */
+const unplaced = (name: string): never => {
+    throw new Error(`no scene or thing in this test: ${name}`)
+}
+
 // The engine played in memory: one player at `at`, whose time is `reading` there (null: seam); a
 // world's spawn and its ground's height (null: none), and what placing answers ("" placed). Each
 // place asked for is kept in `placed`.
@@ -38,7 +43,7 @@ function setup(opts: {
     })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
+    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, thing: unplaced, scene: unplaced }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
     /** fn, with @ana, inside a window. */
     const within = (fn: (ana: Player) => void) =>
         channel.window(() => {

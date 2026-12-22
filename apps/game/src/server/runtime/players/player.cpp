@@ -388,6 +388,10 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 		return true;
 	if (server->terra().magic && server->terra().magic->answer(*sao, name, payload)) // spells (sprint 184)
 		return true;
+	if (name == "cut.carve") {
+		server->terra().cuts->carve(server->world(), sao, payload);
+		return true;
+	}
 	if (name == "cut.place") {
 		server->terra().cuts->place(server->world(), sao, payload);
 		return true;

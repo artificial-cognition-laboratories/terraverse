@@ -11,6 +11,7 @@
         "@terraverse/flora": "file:../../mods/flora",
         "@terraverse/horde": "file:./mods/horde",
         "@terraverse/materials": "file:../../mods/materials",
+        "@terraverse/props": "file:../../mods/props",
       },
     },
   },
@@ -26,5 +27,7 @@
     "@terraverse/horde": ["@terraverse/horde@file:mods/horde", {}],
 
     "@terraverse/materials": ["@terraverse/materials@file:../../mods/materials", {}],
+
+    "@terraverse/props": ["@terraverse/props@file:../../mods/props", {}],
   }
 }

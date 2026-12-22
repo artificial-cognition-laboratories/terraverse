@@ -1546,10 +1546,10 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 				const Camera *camera = m_client->getCamera();
 				m_figure->hideHead(camera->getCameraMode() == CAMERA_MODE_FIRST ||
 						m_figure->headAt().getDistanceFrom(camera->getCameraNode()->getAbsolutePosition()) < 0.9f * BS);
-				// yours: what you wield, but not in first person, where the view draws it
+				// yours: what you wield, in first person too, where you see it in your own hands (sprint 191)
 				ItemStack wielded;
 				m_env->getLocalPlayer()->getWieldedItem(&wielded, nullptr);
-				m_held->set(camera->getCameraMode() == CAMERA_MODE_FIRST ? "" : wielded.name);
+				m_held->set(wielded.name);
 			} else {
 				// others: from where they're drawn, smoothed (positions come in steps)
 				const v3f now = pos_translator.val_current;
@@ -1607,9 +1607,12 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 					contacts.strike = m_figure->posing().moves().striking() ? 0 : 3;
 				else if (thrown && m_held->punches(in_hand.name))
 					contacts.strike = 1;
-				else if (held.place && !m_was_place)
+				else if (held.place && !m_was_place && !m_figure->carries()) // (a gun's other button raises its sights)
 					contacts.strike = 2;
 				m_was_place = held.place;
+				// a gun's brought down its sights while the other button's held (sprint 191)
+				m_figure->sights(held.place && m_figure->carries() ? Figure::Sights::DOWN : Figure::Sights::HIP);
+				m_client->getCamera()->sights(m_figure->sightsAt());
 			}
 			const float lift = m_figure_steps.step(m_position.Y / BS, dtime, !airborne);
 			m_figure->lift(lift);

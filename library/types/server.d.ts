@@ -52,6 +52,13 @@ declare global {
         description?: string
         /** What it is, solid: its icon is drawn from it unless you give one. Give a shape, an icon or both. */
         shape?: Shape
+        /** How finely it's drawn in the hand: 16 cells a metre (default, the world's grain) or 32, for a small thing whose detail
+         * matters (a pistol's slide and trigger guard). Its size is its shape's either way. Not for a machine's part. */
+        grain?: 16 | 32
+        /** How it's carried and where the hands go on it, in the sixteenths its shape is drawn in ([x, y] is through the middle
+         * of its depth): "pistol" is brought up to the eye in the right hand, the left cupping it at `support` if given; "long" is
+         * shouldered, the right hand at `grip`, the left forward at `support`. Left out, it's held as a tool is, from its shape. */
+        hold?: { carry: "pistol" | "long"; grip: ShapeVec; support?: ShapeVec }
         /** Shown in the inventory. In the hand, the shape if it has one, else this extruded into a thick sprite: clear pixels are its outline. Default: art.icon(shape). */
         icon?: Texture
         /** A tool: held one at a time, and listed with the tools. Default false, or true with a form. */
@@ -89,6 +96,11 @@ declare global {
         effect: string
         /** A bolt's: played where it lands. */
         impact?: string
+        /** What it sounds like cast, heard from the caster: one of a mod's sounds ("magic:fireball": its
+         * assets/sounds/fireball.ogg, or fireball.1.ogg, fireball.2.ogg... one picked each time). Silent without. */
+        sound?: string
+        /** What it sounds like where it lands (a nova, a bolt's landing, each jump or fall): a mod's sound. Silent without. */
+        hitSound?: string
         /** m: how far a nova or slam reaches, a bolt's landing reaches, a chain's each jump. */
         reach: number
         /** m it flies or is aimed at most (default 60); a bolt's m/s (default 30). */
@@ -154,10 +166,14 @@ declare global {
         magazine: number
         /** Seconds to load it. */
         reload: number
-        /** What it sounds like firing: one of a mod's sounds ("arms:pistol": its assets/sounds/pistol.ogg), heard from the muzzle. Silent without. */
+        /** What it sounds like firing: one of a mod's sounds ("arms:pistol": its assets/sounds/pistol.ogg, or pistol.1.ogg, pistol.2.ogg... one picked each shot), heard from the muzzle. Silent without. */
         sound?: string
-        /** Effects (content.effects) played in place of its plain flash and spark: at the muzzle as it fires, and where each shot lands. */
-        effects?: { muzzle?: string; impact?: string }
+        /** What it sounds like being loaded, heard from the player: a mod's sound. Silent without. */
+        reloadSound?: string
+        /** Effects (content.effects) played in place of its plain flash and spark: at the muzzle of the gun in the hand as it fires
+         * (held: it goes where the gun goes), each shot's tracer flown from it to where the shot lands (slower than a real
+         * bullet, so the eye can follow it: give it `inherit` to leave a trail), and where each shot lands, thrown back the way it came. */
+        effects?: { muzzle?: string; tracer?: string; impact?: string }
     }
 
     interface GrenadeDef {
@@ -170,10 +186,12 @@ declare global {
         /** Its casing flying apart: how many pieces (default 0), and each one. */
         fragments?: number
         fragment: ShotDef
+        /** What its blast sounds like: one of a mod's sounds. Silent without. */
+        sound?: string
     }
 
     /** The hand tools there are. A pickaxe and the swords swing, and do no more yet. */
-    type ToolForm = "axe" | "saw" | "pickaxe" | "shovel" | "longsword" | "shortsword"
+    type ToolForm = "axe" | "saw" | "pickaxe" | "hoe" | "shovel" | "longsword" | "shortsword"
 
     interface ItemType {
         readonly name: BlockName
@@ -383,7 +401,50 @@ declare global {
         create(name: OwnName, def: EffectDef): EffectType
     }
 
+    // ── things and scenes ───────────────────────────────────────────────────
+
+    /** A thing's name: "props:lamp_post". */
+    type ThingName = `${string}:${string}`
+    /** A scene's name: "horde:town". */
+    type SceneName = `${string}:${string}`
+
+    /** Something made of blocks, placed whole in a scene: a lamp post, a wall buy, a machine. */
+    interface ThingDef {
+        /** Its blocks, as offsets from where it's put, as it faces: x to its right, y up, z ahead. Whole blocks. */
+        cells: readonly { at: Vec3; block: BlockName }[]
+    }
+
+    interface Things {
+        /** Declare a thing. Load only. Throws NAME_TAKEN, NAME_NOT_YOURS, CONTENT_SEALED. */
+        create(name: OwnName, def: ThingDef): { readonly name: ThingName }
+    }
+
+    /** A map, declared once: the ground it lays, the sky it clears, how it's checked, and what's in it. */
+    interface SceneDecl {
+        /**
+         * Laid under everything, `depth` deep: over `extent` (corner to corner, in the scene's places), or
+         * `margin` blocks round all that's in it. Its edge is the scene's.
+         */
+        ground: { block: BlockName; depth: number } & ({ margin: number } | { extent: { from: Flat; to: Flat } })
+        /** Air cleared over it, `up` high and `margin` round the ground, so nothing grows through a wall. */
+        clear: { up: number; margin: number }
+        /**
+         * What the check walks: from a point mark, every storey and region must be reached with the doors open;
+         * `sealed`, the ground's edge must be out of reach with every opening shut.
+         */
+        walk?: { from: string; sealed?: boolean }
+        /** Describes what's in it, against the scene at the place it's put: run each time it's placed. */
+        layout(scene: SceneLayout): void
+    }
+
+    interface Scenes {
+        /** Declare a scene. Load only. Throws NAME_TAKEN, NAME_NOT_YOURS, CONTENT_SEALED. */
+        create(name: OwnName, def: SceneDecl): { readonly name: SceneName }
+    }
+
     interface ContentApi {
+        readonly things: Things
+        readonly scenes: Scenes
         readonly effects: Effects
         readonly blocks: Blocks
         readonly items: Items
@@ -401,6 +462,145 @@ declare global {
 
     /** What things are. Declared while mods load, sealed after. */
     const content: ContentApi
+
+    // ── scene layout ────────────────────────────────────────────────────────
+    // Places in a scene are blocks from its origin: x east, z north, y up from the ground, whose top is y 0.
+    // Everything is laid in one order whatever order it's described in: sky, ground, paint, walls, floors,
+    // stairs, openings, things, loose blocks. Every name is the scene's once; what doesn't fit is refused by name.
+
+    /** A place or a size on the ground: [x, z]. */
+    type Flat = readonly [x: number, z: number]
+    type Side = "north" | "south" | "east" | "west"
+    /** Where along a wall: "middle", or blocks from its west or south end. */
+    type Along = "middle" | number
+    /** Where on a storey: "middle", or [x, z] from its building's south-west corner. */
+    type Inside = "middle" | Flat
+
+    /** What a scene is described with: the `layout` of a SceneDecl. */
+    interface SceneLayout {
+        /** A building: wall to wall `size`, at [x, z] or beside another (sharing the wall between). Overlap is refused. */
+        building(name: string, def: BuildingDef & ({ at: Flat } | { beside: readonly [SceneBuilding, Side] })): SceneBuilding
+        /** A wall standing alone, straight east-west or north-south: a fence, a map's edge. Cut gates in it. */
+        wall(name: string, def: { from: Flat; to: Flat; height: number; block: BlockName; facing?: Side }): SceneWall
+        /** The ground's top `depth` blocks (default 1) made `block`, corner to corner: a street, a square. */
+        paint(def: { from: Flat; to: Flat; block: BlockName | "air"; depth?: number }): void
+        /** Blocks put after all else, corner to corner (y from the ground): rubble, a breach ("air"). */
+        blocks(def: { from: Vec3; to: Vec3; block: BlockName | "air" }): void
+        /** A named place on the ground: `height` over it, default 1. */
+        mark(name: string, def: { at: Flat; height?: number }): Vec3
+        /** A named patch of ground the check must walk into: a street, a zone. */
+        region(name: string, def: { from: Flat; to: Flat }): Area
+        /** A thing on the ground: at [x, z], `up` over it (default 0), facing a side (default south). */
+        thing(name: string, kind: ThingName, def: { at: Flat; facing?: Side; up?: number; tags?: readonly string[] }): PlacedThing
+        /** The buildings described so far. */
+        readonly buildings: readonly SceneBuilding[]
+    }
+
+    interface BuildingDef {
+        /** Wall to wall: [x, z]. */
+        size: Flat
+        /** Each storey's height, floor to ceiling, lowest first. Default one storey `height` (default 4) high. */
+        storeys?: readonly number[]
+        height?: number
+        walls: BlockName
+        /** Upper storeys' floors (and the ground storey's, over the ground, when given). Default the walls. */
+        floor?: BlockName
+        /** flat; gable (ridge along its long side); hip. Solid. */
+        roof?: { kind: "flat" | "gable" | "hip"; block: BlockName; overhang?: number }
+    }
+
+    /** A building: its sides and `mark`/`thing`/`partition`/`stairs` are its ground storey's. */
+    interface SceneBuilding extends SceneStorey {
+        readonly name: string
+        readonly corner: Flat
+        readonly size: Flat
+        /** The top of its walls, and of its roof, over the ground. */
+        readonly height: number
+        readonly top: number
+        readonly storeys: readonly SceneStorey[]
+        storey(index: number): SceneStorey
+    }
+
+    interface SceneStorey {
+        readonly index: number
+        /** Its floor over the ground, and its height to the ceiling. */
+        readonly base: number
+        readonly height: number
+        readonly north: SceneWall
+        readonly south: SceneWall
+        readonly east: SceneWall
+        readonly west: SceneWall
+        /** A named place on its floor: `height` over it, default 1. */
+        mark(name: string, def: { at: Inside; height?: number }): Vec3
+        /** A thing inside: on the floor, or `up` over it (`up: height` hangs it from the ceiling). */
+        thing(name: string, kind: ThingName, def: { at: Inside; facing?: Side; up?: number; tags?: readonly string[] }): PlacedThing
+        /** An inner wall, side to side, floor to ceiling: "x" runs east-west at z `at`, "z" south-north at x `at`. */
+        partition(name: string, def: { along: "x" | "z"; at: number; block?: BlockName }): SceneWall
+        /** A straight flight to the next floor, a step a block, toward a side, from its foot at [x, z]. */
+        stairs(name: string, def: { at: Flat; toward: Side; width?: number }): Area
+    }
+
+    /** A wall: what's cut in it and put on it. Rows count up from its floor; nothing is cut at its ends. */
+    interface SceneWall {
+        readonly side: Side
+        readonly length: number
+        /** A doorway from the floor up (height default 3): open, or filled with `fill`. */
+        door(name: string, def: { width: number; height?: number; at?: Along; fill?: BlockName | "air"; tags?: readonly string[] }): SceneOpening
+        /** A window `sill` rows over the floor (height default 2); its outside is `reach` (default 4) out, on the ground. */
+        window(name: string, def: { width: number; height?: number; sill?: number; at?: Along; fill?: BlockName | "air"; reach?: number; tags?: readonly string[] }): SceneOpening
+        /** A thing on its face, `up` rows over the floor (default 2): outside, or `inside`; facing away from the wall. */
+        thing(name: string, kind: ThingName, def: { at: Along; up?: number; inside?: boolean; tags?: readonly string[] }): PlacedThing
+        /** A named patch of its face: nothing's cut. */
+        mark(name: string, def: { width: number; height: number; at: Along; sill?: number }): Area
+    }
+
+    /** A gap cut in a wall, and what fills it shut. */
+    interface SceneOpening {
+        readonly name: string
+        readonly kind: "door" | "window"
+        readonly side: Side
+        /** Its blocks, lowest row first. */
+        readonly cells: readonly Vec3[]
+        readonly area: Area
+        /** A place on the ground outside it. */
+        readonly outside: Vec3
+        readonly fill: BlockName | "air"
+        readonly tags: readonly string[]
+        /** Cleared. */
+        open(): void
+        /** Filled with its `fill` again. */
+        shut(): void
+    }
+
+    /** A thing where it stands. */
+    interface PlacedThing {
+        readonly name: string
+        /** The declared thing: "props:lamp_post". */
+        readonly kind: ThingName
+        readonly tags: readonly string[]
+        readonly facing: Side
+        readonly at: Vec3
+        readonly cells: readonly { at: Vec3; block: BlockName }[]
+        readonly area: Area
+    }
+
+    /** A scene placed in a world: described, ready to check and build, everything in it found by name. */
+    interface PlacedScene {
+        readonly name: SceneName
+        /** Its ground and what's on it, to the tallest roof and four over. */
+        readonly whole: Area
+        /** Throws if it has none of that name. */
+        point(name: string): Vec3
+        area(name: string): Area
+        opening(name: string): SceneOpening
+        placed(name: string): PlacedThing
+        readonly openings: readonly SceneOpening[]
+        readonly things: readonly PlacedThing[]
+        /** What's wrong with it, each naming its place; none when it's sound. */
+        check(): string[]
+        /** Checked, then laid in the world, new: throws SCENE_INVALID, and builds nothing, if it fails. */
+        build(): Promise<void>
+    }
 
     // ── art ─────────────────────────────────────────────────────────────────
 
@@ -912,6 +1112,8 @@ declare global {
         find(area: Area, block: BlockName | "air"): readonly Vec3[]
         /** Have the land over an area made, if nobody has been there. Resolves once it is (NOT_MADE after a minute). */
         load(area: Area): Promise<void>
+        /** Its scenes: `world.scenes.place("horde:town", at)`, at its ground's south-west corner. Throws SCENE_UNKNOWN. */
+        readonly scenes: { place(name: SceneName, at: Vec3): PlacedScene }
 
         /**
          * Hold players to a rule in an area: who may break and who may place there (unsaid: nobody), and

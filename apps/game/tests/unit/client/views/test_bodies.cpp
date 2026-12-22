@@ -27,7 +27,7 @@ namespace {
 
 using planet::Atlas;
 
-const terragen::WorldCode HOME_CODE = terragen::WorldCode::decode("TF28.dGVycmE");
+const terragen::WorldCode HOME_CODE = terragen::WorldCode::decode("TF30.dGVycmE");
 
 std::vector<terragen::BodyWorld> worldsAt(double radius)
 {
@@ -257,7 +257,7 @@ TEST_CASE("Bodies: a bodys land is its kind")
 		}
 		CHECK((seen[0] > 0 && seen[1] > 0));
 	}
-	terragen::WorldCode hundred = terragen::WorldCode::decode("TF28.dGVycmE");
+	terragen::WorldCode hundred = terragen::WorldCode::decode("TF30.dGVycmE");
 	hundred.size = 628320;
 	// a body never warm enough for volcanism floods none
 	for (const terragen::BodyWorld &b : w)

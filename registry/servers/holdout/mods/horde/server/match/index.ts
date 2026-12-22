@@ -2,21 +2,21 @@
 // horde, readies players, and tells the game's features when a match begins (to put their prompts in the new
 // yard) and when the round changes. Features ask it things; they never reach each other.
 import { Horde, type HordeT } from "../horde"
-import { RULES } from "../rules"
 import type { PointsT } from "../shop/points"
 import type { WallT } from "../shop/wall"
-import { Yard, type YardT } from "../yard"
+import { Arena, type ArenaT } from "../arena"
+import { RULES } from "../rules"
 
 type Offer = { text: string; cost?: string | number; hold?: number }
 
 export function Match(opts: { points: PointsT; wall: WallT }) {
-    let yard: YardT | null = null
+    let yard: ArenaT | null = null
     let horde: HordeT | null = null
     let offers: { remove(): void }[] = []
     let guard: Disposer | null = null
     let kills = 0
     let ending = false
-    const begun = new Set<(yard: YardT) => void>()
+    const begun = new Set<(yard: ArenaT) => void>()
     const everyone = () => game.players.list()
     const living = () => everyone().filter(p => p.hp > 0)
     const say = (text: string) => { for (const p of everyone()) p.ui.toast(text) }
@@ -60,7 +60,7 @@ export function Match(opts: { points: PointsT; wall: WallT }) {
         })
         for (const p of everyone()) ready(p)
         horde.start()
-        console.log(`a match begins: the yard built at ${y.start.join(", ")}`)
+        console.log(`a match begins: the ${RULES.map} built, its start at ${y.start.join(", ")}`)
     }
 
     function end(): void {
@@ -83,9 +83,9 @@ export function Match(opts: { points: PointsT; wall: WallT }) {
         get running() { return yard !== null },
         living: living,
         say: say,
-        /** The first match: the yard stands at `at` from now on. */
+        /** The first match: the arena stands with its start at `at` from now on. */
         found: async (world: World, at: Vec3): Promise<void> => {
-            yard = Yard({ world: world, at: at })
+            yard = Arena({ world: world, map: RULES.map, at: at })
             await begin()
         },
         /** A player come to a match already running. */
@@ -96,7 +96,7 @@ export function Match(opts: { points: PointsT; wall: WallT }) {
         end: end,
         killed: () => { kills++ },
         /** Told as each match begins, its yard just built: put what the yard offers here. */
-        onBegin: (fn: (yard: YardT) => void): void => { begun.add(fn) },
+        onBegin: (fn: (yard: ArenaT) => void): void => { begun.add(fn) },
         /** A prompt in this match's yard (gone with it), its refusal shown to whoever held it. */
         offer: (area: Area, e: Offer, fn: (player: Player) => void): void => {
             offers.push(yard!.world.prompt(area, e, player => {

@@ -33,6 +33,8 @@ struct Land
 
 	Land()
 	{
+		ndef->smooth_ground = true;
+		ndef->ground_natural = false; // the field's what's tested, whether the game ships it on or not
 		ContentFeatures d;
 		d.name = "test:dirt";
 		d.walkable = true;
@@ -262,6 +264,8 @@ TEST_CASE("Ground: a body walks up a stepped hill")
 {
 	DummyGameDef gamedef;
 	NodeDefManager *ndef = gamedef.getWritableNodeDefManager();
+	ndef->smooth_ground = true;
+	ndef->ground_natural = false; // the field's what's tested
 	ContentFeatures d;
 	d.name = "test:dirt";
 	d.walkable = true;
@@ -350,6 +354,8 @@ TEST_CASE("Ground: the first cut keeps the shape")
 {
 	DummyGameDef gamedef;
 	NodeDefManager *ndef = gamedef.getWritableNodeDefManager();
+	ndef->smooth_ground = true;
+	ndef->ground_natural = false; // the field's what's tested
 	ContentFeatures d;
 	d.name = "test:dirt";
 	d.walkable = true;
@@ -428,6 +434,8 @@ TEST_CASE("Ground: a block's boxes are as the map says")
 {
 	DummyGameDef gamedef;
 	NodeDefManager *ndef = gamedef.getWritableNodeDefManager();
+	ndef->smooth_ground = true;
+	ndef->ground_natural = false; // the field's what's tested
 	ContentFeatures d;
 	d.name = "test:dirt";
 	d.walkable = true;

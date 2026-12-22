@@ -303,7 +303,7 @@ std::vector<Stage::Cell> Stage::view() const
 			}
 	// a solid fuel's fire is lit by its soot, whatever gas is burning over it
 	uint32_t sooty = 0;
-	for (const auto &[fuel, burns] : { std::pair<const char *, const char *>{ "wood", "wood_burns" }, { "carbon", "charcoal_burns" } }) {
+	for (const auto &[fuel, burns] : { std::pair<const char *, const char *>{ "cellulose", "wood_burns" }, { "carbon", "charcoal_burns" } }) {
 		const int32_t id = (int32_t)m_matter.index(fuel);
 		for (const Cell &c : out)
 			if (!sooty && c.main == id && c.state == matter::State::Solid && c.filled > 0.005)

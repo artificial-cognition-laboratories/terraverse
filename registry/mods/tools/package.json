@@ -1,7 +1,7 @@
 {
     "name": "@terraverse/tools",
     "version": "0.2.1",
-    "description": "The tools: a flint axe and the iron set (axe, pickaxe, shovel, longsword, shortsword, saw), each a shape of real materials and a form of tool.",
+    "description": "The tools: a flint axe and the iron set (axe, pickaxe, hoe, shovel, longsword, shortsword, saw), each a shape of real materials and a form of tool.",
     "type": "module",
     "exports": {
         ".": "./server/main.ts"

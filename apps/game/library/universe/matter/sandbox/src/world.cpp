@@ -153,14 +153,14 @@ int32_t WorldMatter::kind(const Spec &spec)
 			shares += part;
 		if (shares <= 0 || std::fabs(shares - 1) > 1e-3)
 			throw SandboxError(node + ": a mix's shares must sum to 1");
-		const auto &rocks = m_matter.rocks();
+		const auto &rocks = m_matter.blends();
 		for (const auto &[pid, part] : parts) {
-			auto rock = std::find_if(rocks.begin(), rocks.end(), [&](const matter::RockKind &r) { return r.id == pid; });
+			auto rock = std::find_if(rocks.begin(), rocks.end(), [&](const matter::Blend &r) { return r.id == pid; });
 			if (rock != rocks.end()) {
 				double total = 0;
-				for (const auto &p : rock->minerals)
+				for (const auto &p : rock->parts)
 					total += p.share / m_matter.substances()[p.substance].density_solid;
-				for (const auto &p : rock->minerals)
+				for (const auto &p : rock->parts)
 					k.by_volume.push_back({ p.substance, share * part * p.share / m_matter.substances()[p.substance].density_solid / total });
 			} else {
 				k.by_volume.push_back({ m_matter.index(pid), share * part }); // throws on an unknown id

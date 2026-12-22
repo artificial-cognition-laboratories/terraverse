@@ -183,6 +183,7 @@ void set_default_settings()
 	settings->setDefault("keymap_tools", "");
 	settings->setDefault("keymap_brake", "SYSTEM_SCANCODE_5"); // KEY_KEY_B (Terraverse: flight's brake)
 	settings->setDefault("keymap_tool_next", "SYSTEM_SCANCODE_21"); // KEY_KEY_R (Terraverse: the next tool)
+	settings->setDefault("keymap_half", "SYSTEM_SCANCODE_43"); // KEY_TAB (Terraverse: a block held placed by 1 m, ½ m or ¼ m)
 	settings->setDefault("keymap_focus", "SYSTEM_SCANCODE_9"); // KEY_KEY_F (Terraverse: pick up, get in and out, a tool's menu)
 	settings->setDefault("keymap_workshop", ""); // (the machine editor's focus view: unbound, above)
 	settings->setDefault("keymap_mirror", "SYSTEM_SCANCODE_28"); // KEY_KEY_Y (Terraverse: mirrored strokes)

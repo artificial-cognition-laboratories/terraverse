@@ -11,9 +11,13 @@
 
 namespace plot {
 
+namespace {
+const u16 TILLED_FLAG = 0x8000; // on a block's plot count: each plot's tilled spots follow it
+}
+
 bool Plot::empty() const
 {
-	return std::all_of(spots.begin(), spots.end(), [](const Spot &s) { return s.empty(); });
+	return tilled == 0 && std::all_of(spots.begin(), spots.end(), [](const Spot &s) { return s.empty(); });
 }
 
 int spotAt(float x, float z)
@@ -38,7 +42,10 @@ void Plots::set(v3s16 rel, const Plot &p)
 
 void Plots::serialize(std::ostream &os) const
 {
-	writeU16(os, u16(m_plots.size()));
+	// (the count's top bit: each plot's tilled spots follow it. Only where any is, so untilled land's bytes are as they
+	// were: a block's hash, sprint 145)
+	const bool tilled = std::any_of(m_plots.begin(), m_plots.end(), [](const auto &kp) { return kp.second.tilled != 0; });
+	writeU16(os, u16(m_plots.size()) | (tilled ? TILLED_FLAG : 0));
 	// in order of where they are: the same plots, the same bytes (a block's hash, sprint 145)
 	std::vector<u16> keys;
 	keys.reserve(m_plots.size());
@@ -48,18 +55,23 @@ void Plots::serialize(std::ostream &os) const
 	for (const u16 k : keys) {
 		writeU16(os, k);
 		write(os, m_plots.at(k));
+		if (tilled)
+			writeU16(os, m_plots.at(k).tilled);
 	}
 }
 
 void Plots::deSerialize(std::istream &is)
 {
 	m_plots.clear();
-	const u16 count = readU16(is);
+	const u16 head = readU16(is), count = head & ~TILLED_FLAG;
+	const bool tilled = head & TILLED_FLAG;
 	for (u16 i = 0; i < count; i++) {
 		const u16 k = readU16(is);
 		if (k >= MAP_BLOCKSIZE * MAP_BLOCKSIZE * MAP_BLOCKSIZE)
 			throw SerializationError("Plots::deSerialize: node out of the block");
 		m_plots[k] = read(is);
+		if (tilled)
+			m_plots[k].tilled = readU16(is);
 	}
 }
 

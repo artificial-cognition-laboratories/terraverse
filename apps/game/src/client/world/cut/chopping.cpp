@@ -50,7 +50,11 @@ bool Chopping::fells(const PointedThing &pointed) const
 		return false;
 	ItemStack selected, hand;
 	const std::string &held = player->getWieldedItem(&selected, &hand).name;
-	const MapNode n = m_opts.client->getEnv().getMap().getNode(pointed.node_undersurface);
+	Map &map = m_opts.client->getEnv().getMap();
+	// only a standing tree's: a log someone placed is dug, as any block is
+	if (detail::built(map, pointed.node_undersurface))
+		return false;
+	const MapNode n = map.getNode(pointed.node_undersurface);
 	const ItemGroupList &groups = m_opts.client->ndef()->get(n).groups;
 	for (const Json::Value &g : m_opts.ui.get("fell")["tools"][held])
 		if (g.isString() && groups.count(g.asString()))

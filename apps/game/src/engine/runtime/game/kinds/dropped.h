@@ -4,8 +4,10 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 class EntityKind;
+class EntitySAO;
 
 namespace dropped {
 
@@ -14,5 +16,8 @@ constexpr char KIND[] = "__builtin:item";
 
 // One, for an entity of that name to be.
 std::unique_ptr<EntityKind> make();
+
+// What `obj` is, if it's something dropped: its item string. None for anything else.
+const std::string *itemOf(EntitySAO &obj);
 
 } // namespace dropped

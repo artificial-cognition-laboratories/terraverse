@@ -1,0 +1,705 @@
+{
+	"note": "How each substance looks, for painting what's made of it (library/universe/matter/look). Its colour is the substance's own. lustre: dull, earthy, vitreous, resinous, pearly, waxy, metallic, adamantine. clarity: 0 opaque to 1 clear. vary: how much its colour wanders grain to grain. habit: how it grows when it's a few grains in something else: grain, crystal, cube, hexagon, flake, vein, band, nodule, speck. relief: how far a grain of it stands proud.",
+	"looks": {
+		"silica": {
+			"lustre": "vitreous",
+			"clarity": 0.55,
+			"vary": 0.12,
+			"habit": "grain",
+			"relief": 0.4
+		},
+		"feldspar": {
+			"lustre": "vitreous",
+			"clarity": 0.15,
+			"vary": 0.18,
+			"habit": "crystal",
+			"relief": 0.35
+		},
+		"plagioclase": {
+			"lustre": "vitreous",
+			"clarity": 0.2,
+			"vary": 0.1,
+			"habit": "crystal",
+			"relief": 0.35
+		},
+		"mica": {
+			"lustre": "pearly",
+			"clarity": 0.2,
+			"vary": 0.25,
+			"habit": "flake",
+			"relief": 0.15
+		},
+		"kaolinite": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"pyroxene": {
+			"lustre": "vitreous",
+			"clarity": 0,
+			"vary": 0.15,
+			"habit": "crystal",
+			"relief": 0.4
+		},
+		"olivine": {
+			"lustre": "vitreous",
+			"clarity": 0.35,
+			"vary": 0.2,
+			"habit": "grain",
+			"relief": 0.35
+		},
+		"calcite": {
+			"lustre": "vitreous",
+			"clarity": 0.25,
+			"vary": 0.06,
+			"habit": "crystal",
+			"relief": 0.2
+		},
+		"carbon": {
+			"lustre": "dull",
+			"clarity": 0,
+			"vary": 0.1,
+			"habit": "band",
+			"relief": 0.1
+		},
+		"pyrite": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.08,
+			"habit": "cube",
+			"relief": 0.6
+		},
+		"magnetite": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.08,
+			"habit": "crystal",
+			"relief": 0.5
+		},
+		"ilmenite": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.08,
+			"habit": "crystal",
+			"relief": 0.5
+		},
+		"hematite": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.2,
+			"habit": "band",
+			"relief": 0.2
+		},
+		"chalcopyrite": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.15,
+			"habit": "vein",
+			"relief": 0.4
+		},
+		"malachite": {
+			"lustre": "resinous",
+			"clarity": 0,
+			"vary": 0.25,
+			"habit": "speck",
+			"relief": 0.3
+		},
+		"cassiterite": {
+			"lustre": "adamantine",
+			"clarity": 0.1,
+			"vary": 0.15,
+			"habit": "crystal",
+			"relief": 0.6
+		},
+		"galena": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "cube",
+			"relief": 0.6
+		},
+		"gold": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.08,
+			"habit": "vein",
+			"relief": 0.4
+		},
+		"silver": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.08,
+			"habit": "vein",
+			"relief": 0.4
+		},
+		"salt": {
+			"lustre": "vitreous",
+			"clarity": 0.6,
+			"vary": 0.05,
+			"habit": "cube",
+			"relief": 0.2
+		},
+		"sulfur": {
+			"lustre": "resinous",
+			"clarity": 0.2,
+			"vary": 0.15,
+			"habit": "nodule",
+			"relief": 0.4
+		},
+		"apatite": {
+			"lustre": "vitreous",
+			"clarity": 0.2,
+			"vary": 0.2,
+			"habit": "speck",
+			"relief": 0.3
+		},
+		"diamond": {
+			"lustre": "adamantine",
+			"clarity": 0.9,
+			"vary": 0.05,
+			"habit": "crystal",
+			"relief": 0.8
+		},
+		"ruby": {
+			"lustre": "adamantine",
+			"clarity": 0.6,
+			"vary": 0.1,
+			"habit": "hexagon",
+			"relief": 0.7
+		},
+		"sapphire": {
+			"lustre": "adamantine",
+			"clarity": 0.6,
+			"vary": 0.1,
+			"habit": "hexagon",
+			"relief": 0.7
+		},
+		"emerald": {
+			"lustre": "vitreous",
+			"clarity": 0.6,
+			"vary": 0.1,
+			"habit": "hexagon",
+			"relief": 0.7
+		},
+		"garnet": {
+			"lustre": "vitreous",
+			"clarity": 0.4,
+			"vary": 0.1,
+			"habit": "crystal",
+			"relief": 0.7
+		},
+		"fluorite": {
+			"lustre": "vitreous",
+			"clarity": 0.6,
+			"vary": 0.2,
+			"habit": "cube",
+			"relief": 0.5
+		},
+		"gypsum": {
+			"lustre": "pearly",
+			"clarity": 0.4,
+			"vary": 0.06,
+			"habit": "flake",
+			"relief": 0.2
+		},
+		"dolomite": {
+			"lustre": "pearly",
+			"clarity": 0.15,
+			"vary": 0.08,
+			"habit": "crystal",
+			"relief": 0.2
+		},
+		"sphalerite": {
+			"lustre": "resinous",
+			"clarity": 0.2,
+			"vary": 0.15,
+			"habit": "crystal",
+			"relief": 0.5
+		},
+		"cinnabar": {
+			"lustre": "adamantine",
+			"clarity": 0.1,
+			"vary": 0.15,
+			"habit": "vein",
+			"relief": 0.4
+		},
+		"glass": {
+			"lustre": "vitreous",
+			"clarity": 0.9,
+			"vary": 0.02,
+			"habit": "grain",
+			"relief": 0
+		},
+		"copper": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.1,
+			"habit": "vein",
+			"relief": 0.4
+		},
+		"water": {
+			"lustre": "vitreous",
+			"clarity": 0.8,
+			"vary": 0.03,
+			"habit": "grain",
+			"relief": 0
+		},
+		"cellulose": {
+			"lustre": "dull",
+			"clarity": 0,
+			"vary": 0.12,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"biotite": {
+			"lustre": "pearly",
+			"clarity": 0,
+			"vary": 0.15,
+			"habit": "flake",
+			"relief": 0.2
+		},
+		"hornblende": {
+			"lustre": "vitreous",
+			"clarity": 0,
+			"vary": 0.12,
+			"habit": "crystal",
+			"relief": 0.4
+		},
+		"serpentine": {
+			"lustre": "waxy",
+			"clarity": 0.1,
+			"vary": 0.25,
+			"habit": "grain",
+			"relief": 0.2
+		},
+		"talc": {
+			"lustre": "pearly",
+			"clarity": 0.05,
+			"vary": 0.08,
+			"habit": "flake",
+			"relief": 0.1
+		},
+		"chlorite": {
+			"lustre": "pearly",
+			"clarity": 0,
+			"vary": 0.15,
+			"habit": "flake",
+			"relief": 0.15
+		},
+		"aragonite": {
+			"lustre": "vitreous",
+			"clarity": 0.2,
+			"vary": 0.06,
+			"habit": "crystal",
+			"relief": 0.3
+		},
+		"illite": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"smectite": {
+			"lustre": "waxy",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"goethite": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.2,
+			"habit": "nodule",
+			"relief": 0.2
+		},
+		"siderite": {
+			"lustre": "vitreous",
+			"clarity": 0,
+			"vary": 0.15,
+			"habit": "crystal",
+			"relief": 0.3
+		},
+		"gibbsite": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.1,
+			"habit": "nodule",
+			"relief": 0.15
+		},
+		"chromite": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "crystal",
+			"relief": 0.5
+		},
+		"pentlandite": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.08,
+			"habit": "crystal",
+			"relief": 0.5
+		},
+		"stibnite": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "vein",
+			"relief": 0.4
+		},
+		"wolframite": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "crystal",
+			"relief": 0.5
+		},
+		"uraninite": {
+			"lustre": "resinous",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "nodule",
+			"relief": 0.4
+		},
+		"spodumene": {
+			"lustre": "vitreous",
+			"clarity": 0.3,
+			"vary": 0.1,
+			"habit": "crystal",
+			"relief": 0.5
+		},
+		"borax": {
+			"lustre": "vitreous",
+			"clarity": 0.4,
+			"vary": 0.05,
+			"habit": "crystal",
+			"relief": 0.3
+		},
+		"sylvite": {
+			"lustre": "vitreous",
+			"clarity": 0.5,
+			"vary": 0.06,
+			"habit": "cube",
+			"relief": 0.2
+		},
+		"anhydrite": {
+			"lustre": "pearly",
+			"clarity": 0.2,
+			"vary": 0.06,
+			"habit": "crystal",
+			"relief": 0.2
+		},
+		"trona": {
+			"lustre": "vitreous",
+			"clarity": 0.3,
+			"vary": 0.05,
+			"habit": "crystal",
+			"relief": 0.2
+		},
+		"barite": {
+			"lustre": "vitreous",
+			"clarity": 0.3,
+			"vary": 0.08,
+			"habit": "crystal",
+			"relief": 0.4
+		},
+		"zircon": {
+			"lustre": "adamantine",
+			"clarity": 0.4,
+			"vary": 0.15,
+			"habit": "crystal",
+			"relief": 0.6
+		},
+		"topaz": {
+			"lustre": "vitreous",
+			"clarity": 0.7,
+			"vary": 0.1,
+			"habit": "crystal",
+			"relief": 0.7
+		},
+		"tourmaline": {
+			"lustre": "vitreous",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "hexagon",
+			"relief": 0.6
+		},
+		"chalcedony": {
+			"lustre": "waxy",
+			"clarity": 0.3,
+			"vary": 0.12,
+			"habit": "nodule",
+			"relief": 0.3
+		},
+		"opal": {
+			"lustre": "waxy",
+			"clarity": 0.5,
+			"vary": 0.25,
+			"habit": "nodule",
+			"relief": 0.4
+		},
+		"mullite": {
+			"lustre": "vitreous",
+			"clarity": 0.1,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"bassanite": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"wustite": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.08,
+			"habit": "grain",
+			"relief": 0.2
+		},
+		"fayalite": {
+			"lustre": "vitreous",
+			"clarity": 0.05,
+			"vary": 0.12,
+			"habit": "grain",
+			"relief": 0.3
+		},
+		"wollastonite": {
+			"lustre": "vitreous",
+			"clarity": 0.1,
+			"vary": 0.06,
+			"habit": "crystal",
+			"relief": 0.2
+		},
+		"alite": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"belite": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"hydroxyapatite": {
+			"lustre": "dull",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"lignin": {
+			"lustre": "dull",
+			"clarity": 0,
+			"vary": 0.12,
+			"habit": "grain",
+			"relief": 0.15
+		},
+		"hemicellulose": {
+			"lustre": "dull",
+			"clarity": 0,
+			"vary": 0.1,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"humus": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.15,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"starch": {
+			"lustre": "dull",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"protein": {
+			"lustre": "waxy",
+			"clarity": 0.1,
+			"vary": 0.08,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"resin": {
+			"lustre": "resinous",
+			"clarity": 0.6,
+			"vary": 0.15,
+			"habit": "nodule",
+			"relief": 0.3
+		},
+		"fat": {
+			"lustre": "waxy",
+			"clarity": 0.3,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"wax": {
+			"lustre": "waxy",
+			"clarity": 0.2,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"metakaolin": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"lime": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"slaked_lime": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"soda_ash": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"potassium_carbonate": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"magnesia": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"alumina": {
+			"lustre": "vitreous",
+			"clarity": 0.2,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"lead_oxide": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.1,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"cobalt_oxide": {
+			"lustre": "earthy",
+			"clarity": 0,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.05
+		},
+		"iron": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"tin": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"zinc": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"lead": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"platinum": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.3
+		},
+		"bronze": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"steel": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"cast_iron": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"pewter": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"aluminium": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"nickel": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"chromium": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.04,
+			"habit": "grain",
+			"relief": 0.1
+		}
+	}
+}

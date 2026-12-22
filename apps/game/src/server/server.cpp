@@ -38,6 +38,7 @@
 #include "src/engine/platform/system/log.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"
 #include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/sim/ground/ground.h"
 #include "src/engine/build/define/content/particles.h"
 #include "src/engine/platform/system/profiler.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
@@ -4630,7 +4631,8 @@ planet::Atlas::Node Server::planetNode(const planet::Atlas::Cell &cell)
 
 void Server::groundChanged(v3s16 p, MapNode was)
 {
-	if (m_world.piles)
+	// (loose ground keeps its blocks where it isn't smoothed: it doesn't slump, 2026-12-22)
+	if (m_world.piles && ground::SLUMPS)
 		m_world.piles->changed(p, was);
 }
 

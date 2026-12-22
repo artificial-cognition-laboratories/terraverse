@@ -1,0 +1,531 @@
+{
+	"note": "Materials beyond plain rock: a rock (rocks.json) and what's grown through it. share: of its mass. size: mm across a crystal, a vein's width or a nodule's. habit overrides the mineral's own (looks.json). cluster: 0 scattered evenly, 1 all in a few clumps. An ore's grade is its share.",
+	"materials": [
+		{
+			"id": "copper_ore",
+			"name": "Copper ore",
+			"rock": "granite",
+			"inclusions": [
+				{
+					"mineral": "chalcopyrite",
+					"share": 0.04,
+					"size": 15,
+					"cluster": 0.3
+				},
+				{
+					"mineral": "malachite",
+					"share": 0.01,
+					"size": 40,
+					"cluster": 0.6
+				}
+			]
+		},
+		{
+			"id": "tin_ore",
+			"name": "Tin ore",
+			"rock": "granite",
+			"inclusions": [
+				{
+					"mineral": "cassiterite",
+					"share": 0.05,
+					"size": 60,
+					"cluster": 0.5
+				}
+			]
+		},
+		{
+			"id": "lead_ore",
+			"name": "Lead ore",
+			"rock": "limestone",
+			"inclusions": [
+				{
+					"mineral": "galena",
+					"share": 0.06,
+					"size": 80,
+					"cluster": 0.5
+				}
+			]
+		},
+		{
+			"id": "silver_ore",
+			"name": "Silver ore",
+			"rock": "granite",
+			"inclusions": [
+				{
+					"mineral": "galena",
+					"share": 0.03,
+					"size": 60,
+					"cluster": 0.3
+				},
+				{
+					"mineral": "silver",
+					"share": 0.005,
+					"size": 8,
+					"cluster": 0.7
+				}
+			]
+		},
+		{
+			"id": "gold_ore",
+			"name": "Gold ore",
+			"rock": "quartzite",
+			"inclusions": [
+				{
+					"mineral": "gold",
+					"share": 0.01,
+					"size": 6,
+					"cluster": 0.7
+				}
+			]
+		},
+		{
+			"id": "iron_ore",
+			"name": "Banded iron",
+			"rock": "shale",
+			"inclusions": [
+				{
+					"mineral": "hematite",
+					"share": 0.35,
+					"size": 120,
+					"cluster": 0.1
+				}
+			]
+		},
+		{
+			"id": "magnetite_ore",
+			"name": "Magnetite ore",
+			"rock": "basalt",
+			"inclusions": [
+				{
+					"mineral": "magnetite",
+					"share": 0.15,
+					"size": 50,
+					"cluster": 0.4
+				}
+			]
+		},
+		{
+			"id": "sulfur_ore",
+			"name": "Sulfur ore",
+			"rock": "tuff",
+			"inclusions": [
+				{
+					"mineral": "sulfur",
+					"share": 0.12,
+					"size": 90,
+					"cluster": 0.5
+				}
+			]
+		},
+		{
+			"id": "ilmenite_ore",
+			"name": "Ilmenite ore",
+			"rock": "anorthosite",
+			"inclusions": [
+				{
+					"mineral": "ilmenite",
+					"share": 0.1,
+					"size": 50,
+					"cluster": 0.3
+				}
+			]
+		},
+		{
+			"id": "kreep",
+			"name": "KREEP basalt",
+			"rock": "mare_regolith",
+			"inclusions": [
+				{
+					"mineral": "apatite",
+					"share": 0.05,
+					"size": 25,
+					"cluster": 0.3
+				}
+			]
+		},
+		{
+			"id": "pyrite_slate",
+			"name": "Slate with pyrite",
+			"rock": "slate",
+			"inclusions": [
+				{
+					"mineral": "pyrite",
+					"share": 0.03,
+					"size": 40,
+					"cluster": 0.3
+				}
+			]
+		},
+		{
+			"id": "diamond_ore",
+			"name": "Diamond ore",
+			"rock": "kimberlite",
+			"inclusions": [
+				{
+					"mineral": "diamond",
+					"share": 0.002,
+					"size": 30,
+					"cluster": 0.2
+				}
+			]
+		},
+		{
+			"id": "ruby_marble",
+			"name": "Ruby in marble",
+			"rock": "marble",
+			"inclusions": [
+				{
+					"mineral": "ruby",
+					"share": 0.01,
+					"size": 40,
+					"cluster": 0.3
+				}
+			]
+		},
+		{
+			"id": "sapphire_gneiss",
+			"name": "Sapphire in gneiss",
+			"rock": "gneiss",
+			"inclusions": [
+				{
+					"mineral": "sapphire",
+					"share": 0.01,
+					"size": 40,
+					"cluster": 0.3
+				}
+			]
+		},
+		{
+			"id": "emerald_schist",
+			"name": "Emerald in schist",
+			"rock": "schist",
+			"inclusions": [
+				{
+					"mineral": "emerald",
+					"share": 0.01,
+					"size": 50,
+					"cluster": 0.3
+				}
+			]
+		},
+		{
+			"id": "garnet_gneiss",
+			"name": "Garnet gneiss",
+			"rock": "gneiss",
+			"inclusions": [
+				{
+					"mineral": "garnet",
+					"share": 0.06,
+					"size": 35,
+					"cluster": 0.1
+				}
+			]
+		},
+		{
+			"id": "fluorite_vein",
+			"name": "Fluorite vein",
+			"rock": "limestone",
+			"inclusions": [
+				{
+					"mineral": "fluorite",
+					"share": 0.1,
+					"size": 80,
+					"cluster": 0.3,
+					"habit": "vein"
+				}
+			]
+		},
+		{
+			"id": "zinc_ore",
+			"name": "Zinc ore",
+			"rock": "dolostone",
+			"inclusions": [
+				{
+					"mineral": "sphalerite",
+					"share": 0.06,
+					"size": 40,
+					"cluster": 0.5
+				}
+			]
+		},
+		{
+			"id": "mercury_ore",
+			"name": "Mercury ore",
+			"rock": "tuff",
+			"inclusions": [
+				{
+					"mineral": "cinnabar",
+					"share": 0.03,
+					"size": 30,
+					"cluster": 0.3
+				}
+			]
+		},
+		{
+			"id": "coal_seam",
+			"name": "Coal with pyrite",
+			"rock": "coal",
+			"inclusions": [
+				{
+					"mineral": "pyrite",
+					"share": 0.02,
+					"size": 20,
+					"cluster": 0.5
+				}
+			]
+		},
+		{
+			"id": "garnet_schist",
+			"name": "Garnet schist",
+			"rock": "schist",
+			"inclusions": [
+				{
+					"mineral": "garnet",
+					"share": 0.08,
+					"size": 8,
+					"cluster": 0.1
+				}
+			]
+		},
+		{
+			"id": "chromite_ore",
+			"name": "Chromite ore",
+			"rock": "serpentinite",
+			"inclusions": [
+				{
+					"mineral": "chromite",
+					"share": 0.15,
+					"size": 20,
+					"cluster": 0.6,
+					"habit": "nodule"
+				}
+			]
+		},
+		{
+			"id": "nickel_ore",
+			"name": "Nickel ore",
+			"rock": "gabbro",
+			"inclusions": [
+				{
+					"mineral": "pentlandite",
+					"share": 0.06,
+					"size": 15,
+					"cluster": 0.5
+				}
+			]
+		},
+		{
+			"id": "antimony_ore",
+			"name": "Antimony ore",
+			"rock": "quartzite",
+			"inclusions": [
+				{
+					"mineral": "stibnite",
+					"share": 0.08,
+					"size": 40,
+					"cluster": 0.3,
+					"habit": "vein"
+				}
+			]
+		},
+		{
+			"id": "tungsten_ore",
+			"name": "Tungsten ore",
+			"rock": "granite",
+			"inclusions": [
+				{
+					"mineral": "wolframite",
+					"share": 0.04,
+					"size": 30,
+					"cluster": 0.5
+				}
+			]
+		},
+		{
+			"id": "uranium_ore",
+			"name": "Uranium ore",
+			"rock": "granite",
+			"inclusions": [
+				{
+					"mineral": "uraninite",
+					"share": 0.02,
+					"size": 15,
+					"cluster": 0.4,
+					"habit": "vein"
+				}
+			]
+		},
+		{
+			"id": "lithium_pegmatite",
+			"name": "Lithium pegmatite",
+			"rock": "pegmatite",
+			"inclusions": [
+				{
+					"mineral": "spodumene",
+					"share": 0.15,
+					"size": 200,
+					"cluster": 0.3
+				}
+			]
+		},
+		{
+			"id": "tourmaline_pegmatite",
+			"name": "Tourmaline pegmatite",
+			"rock": "pegmatite",
+			"inclusions": [
+				{
+					"mineral": "tourmaline",
+					"share": 0.05,
+					"size": 80,
+					"cluster": 0.4
+				},
+				{
+					"mineral": "topaz",
+					"share": 0.005,
+					"size": 30,
+					"cluster": 0.5
+				}
+			]
+		},
+		{
+			"id": "bog_iron",
+			"name": "Bog iron",
+			"rock": "peat",
+			"inclusions": [
+				{
+					"mineral": "goethite",
+					"share": 0.2,
+					"size": 40,
+					"cluster": 0.5,
+					"habit": "nodule"
+				}
+			]
+		},
+		{
+			"id": "chalk_flint",
+			"name": "Chalk with flint",
+			"rock": "chalk",
+			"inclusions": [
+				{
+					"mineral": "chalcedony",
+					"share": 0.15,
+					"size": 150,
+					"cluster": 0.4,
+					"habit": "nodule"
+				}
+			]
+		},
+		{
+			"id": "barite_vein",
+			"name": "Barite vein",
+			"rock": "limestone",
+			"inclusions": [
+				{
+					"mineral": "barite",
+					"share": 0.1,
+					"size": 60,
+					"cluster": 0.3,
+					"habit": "vein"
+				}
+			]
+		},
+		{
+			"id": "native_copper",
+			"name": "Native copper",
+			"rock": "basalt",
+			"inclusions": [
+				{
+					"mineral": "copper",
+					"share": 0.03,
+					"size": 20,
+					"cluster": 0.5,
+					"habit": "vein"
+				}
+			]
+		},
+		{
+			"id": "platinum_placer",
+			"name": "Platinum placer",
+			"rock": "black_sand",
+			"inclusions": [
+				{
+					"mineral": "platinum",
+					"share": 0.001,
+					"size": 3,
+					"cluster": 0.3,
+					"habit": "speck"
+				}
+			]
+		},
+		{
+			"id": "gold_placer",
+			"name": "Gold placer",
+			"rock": "gravel",
+			"inclusions": [
+				{
+					"mineral": "gold",
+					"share": 0.001,
+					"size": 3,
+					"cluster": 0.3,
+					"habit": "speck"
+				}
+			]
+		},
+		{
+			"id": "opal_vein",
+			"name": "Opal in sandstone",
+			"rock": "sandstone",
+			"inclusions": [
+				{
+					"mineral": "opal",
+					"share": 0.03,
+					"size": 30,
+					"cluster": 0.3,
+					"habit": "vein"
+				}
+			]
+		},
+		{
+			"id": "zircon_sand",
+			"name": "Zircon sand",
+			"rock": "quartz_sand",
+			"inclusions": [
+				{
+					"mineral": "zircon",
+					"share": 0.03,
+					"size": 1,
+					"cluster": 0.2,
+					"habit": "speck"
+				}
+			]
+		},
+		{
+			"id": "potash_bed",
+			"name": "Potash bed",
+			"rock": "rock_salt",
+			"inclusions": [
+				{
+					"mineral": "sylvite",
+					"share": 0.25,
+					"size": 100,
+					"cluster": 0.1,
+					"habit": "band"
+				}
+			]
+		},
+		{
+			"id": "gypsum_bed",
+			"name": "Gypsum bed",
+			"rock": "mudstone",
+			"inclusions": [
+				{
+					"mineral": "gypsum",
+					"share": 0.3,
+					"size": 150,
+					"cluster": 0.1,
+					"habit": "band"
+				}
+			]
+		}
+	]
+}

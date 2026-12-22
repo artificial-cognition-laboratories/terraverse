@@ -4,6 +4,8 @@ import type { Entry } from "./entry"
 import { effects } from "./effects.gen"
 import { error } from "./error.gen"
 import { fell } from "./fell.gen"
+import { herb } from "./herb.gen"
+import { look } from "./look.gen"
 import { shell } from "./shell.gen"
 import { space } from "./space.gen"
 import { terragen } from "./terragen.gen"
@@ -11,7 +13,7 @@ import { trace } from "./trace.gen"
 import { workshop } from "./workshop.gen"
 
 export type { Entry, ErrorJson, Severity, Source } from "./entry"
-export const CATALOGUES = { effects: effects, error: error, fell: fell, shell: shell, space: space, terragen: terragen, trace: trace, workshop: workshop } as const
+export const CATALOGUES = { effects: effects, error: error, fell: fell, herb: herb, look: look, shell: shell, space: space, terragen: terragen, trace: trace, workshop: workshop } as const
 
 type Entries = { [A in keyof typeof CATALOGUES]: (typeof CATALOGUES)[A][keyof (typeof CATALOGUES)[A]] }[keyof typeof CATALOGUES]
 export type Code = Entries["code"]

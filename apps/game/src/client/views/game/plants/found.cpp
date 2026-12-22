@@ -146,7 +146,7 @@ void Found::step(ClientMap &map, v3f camera)
 		m_jobs.push_back(Job{ order[i], std::move(it->second), blocks::Around::of(map, order[i]), {} });
 		m_asked.erase(it);
 	}
-	const Place place({ /*ndef*/ o.ndef, /*atlas*/ map.getAtlas() });
+	const Place place({ .ndef = o.ndef, .atlas = map.getAtlas(), .forests = &o.forests });
 	m_runner.start([this, place] {
 		TF_ZONE("Plants placed");
 		for (Job &job : m_jobs) {

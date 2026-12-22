@@ -7,7 +7,7 @@
 # erodes a dry body a round or two at most).
 set -euo pipefail
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-codes=(TF28.dGVycmE TF28.YmZ2bmVmZzQ TF28.Y3gyMzlqNHY TF28.dGVycmE.AgKAqoCAAP9A2U2ApoCAgICCVQ)
+codes=(TF30.dGVycmE TF30.YmZ2bmVmZzQ TF30.Y3gyMzlqNHY TF30.dGVycmE.AgKAqoCAAP9A2U2ApoCAgICCVQ)
 # build once (the first run builds; the rest only run)
 bash "$root/apps/game/library/universe/worlds/gen/terra/terragen/tools/oracle.sh" --build-only
 work="$(mktemp -d)"

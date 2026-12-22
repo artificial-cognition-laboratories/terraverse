@@ -4,7 +4,7 @@
 import type { MatterElement, MatterSubstance } from "../bridge"
 
 const LOOKS: Record<string, string> = {
-    water: "#3d7fd6", wood: "#8a5a32", carbon: "#2a2a2c", iron: "#8c8f94", copper: "#c8743c", tin: "#c4c8cc",
+    water: "#3d7fd6", cellulose: "#8a5a32", carbon: "#2a2a2c", iron: "#8c8f94", copper: "#c8743c", tin: "#c4c8cc",
     gold: "#e6c048", lead: "#6d7178", aluminium: "#c9ccd2", zinc: "#a9b0b8", bronze: "#b4823c", cast_iron: "#5f6266",
     steel: "#9aa0a8", pewter: "#a6a9ad", glass: "#bfe3ea", silica: "#e6dcc4", salt: "#f2f2f2", sulfur: "#e8d03a",
     lime: "#f0eee6", slaked_lime: "#ecebe2", calcite: "#e8e2d0", soda_ash: "#f4f4f0", hematite: "#8a3a2a",

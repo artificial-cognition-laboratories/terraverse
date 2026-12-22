@@ -142,6 +142,7 @@ static OptionList allowed_options;
 #include <filesystem>
 #include "library/platform/trace/trace.h"
 #include "library/universe/entities/figure/figure.h"
+#include "library/universe/matter/look/look.h"
 #include "src/server/platform/online/local.h"
 // Terraverse: built planet grids kept between runs, named by what they're
 // built from; the river levels and atlas layouts by all terragen's sources
@@ -309,6 +310,17 @@ int main(int argc, char *argv[])
 		}
 		return 0;
 	}
+	// Terraverse: every material's texture painted from its matter (library/universe/matter/look) into a folder
+	// the game's textures are read from; its tables from the staged share's matter/
+	if (cmd_args.exists("bake-materials")) {
+		try {
+			look::bake(look::Catalogue::load(porting::path_share + DIR_DELIM "matter"), cmd_args.get("bake-materials"));
+		} catch (const err::Error &e) {
+			errorstream << "bake-materials: " << e.render() << std::endl;
+			return 1;
+		}
+		return 0;
+	}
 	if (cmd_args.exists("planetarium-ladder")) {
 		if (cmd_args.exists("planetarium-cell"))
 			planetarium::OrbitCamera::cell = cmd_args.getFloat("planetarium-cell");
@@ -321,7 +333,7 @@ int main(int argc, char *argv[])
 	if (cmd_args.exists("planetarium-probe")) {
 		planetarium::probe::Opts probe;
 		probe.code = cmd_args.exists("planetarium") && !cmd_args.get("planetarium").empty()
-				? cmd_args.get("planetarium") : "TF28.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ"; // a full-size world (perf-planetarium)
+				? cmd_args.get("planetarium") : "TF30.eHRqNGM3aHc.BAKAqoCAAWZAgICAgICAgICCVQ"; // a full-size world (perf-planetarium)
 		probe.out = cmd_args.get("planetarium-probe");
 		if (cmd_args.exists("planetarium-script"))
 			probe.script = cmd_args.get("planetarium-script");
@@ -346,7 +358,7 @@ int main(int argc, char *argv[])
 		const std::string code = cmd_args.get("planetarium");
 		const std::optional<double> bench = cmd_args.exists("planetarium-bench")
 				? std::optional<double>(cmd_args.getFloat("planetarium-bench")) : std::nullopt;
-		planetarium::runStandalone(code.empty() ? "TF28.dGVycmE" : code, bench);
+		planetarium::runStandalone(code.empty() ? "TF30.dGVycmE" : code, bench);
 		return 0;
 	}
 #endif
@@ -552,6 +564,8 @@ static void set_allowed_options(OptionList *allowed_options)
 			_("Bake the sky's galaxy picture into the folder <value> to ship with the game, unless it's there (stage-runtime.sh), and exit"))));
 	allowed_options->insert(std::make_pair("bake-motion", ValueSpec(VALUETYPE_STRING,
 			_("Bake the motion store's JSON in the folder <value> into its motion.bin, which the game reads (stage-runtime.sh), and exit"))));
+	allowed_options->insert(std::make_pair("bake-materials", ValueSpec(VALUETYPE_STRING,
+			_("Paint every material's texture from its matter into the folder <value> (stage-runtime.sh), and exit"))));
 	allowed_options->insert(std::make_pair("export-palette", ValueSpec(VALUETYPE_STRING,
 			_("Write the game's baked palette (Terraverse) to <value>, from --world, and exit"))));
 	allowed_options->insert(std::make_pair("run-game-tests", ValueSpec(VALUETYPE_FLAG,

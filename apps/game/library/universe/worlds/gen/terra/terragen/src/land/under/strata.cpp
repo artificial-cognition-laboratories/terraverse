@@ -36,6 +36,38 @@ int32_t bed(int32_t depth, int32_t phase)
 	return ((depth + phase) % 36 + 36) % 36;
 }
 
+// The rock of a bed. Each part of the cycle grades as the water that laid it deepened: a river's pebbles
+// (conglomerate) under its sand, silt between the sand and the mud, mudstone in the mud's middle; the lime
+// as chalk where the sea was open and deep (humid), dolostone where it dried in lagoons (arid). In a range
+// the beds were baked too: sandstone to quartzite, lime to marble.
+bool sedimentaryRock(Rock r)
+{
+	switch (r) {
+	case Rock::Sandstone: case Rock::Shale: case Rock::Limestone: case Rock::Siltstone: case Rock::Mudstone:
+	case Rock::Chalk: case Rock::Conglomerate: case Rock::Dolostone: return true;
+	default: return false;
+	}
+}
+
+// what water dissolves into caves: the carbonates
+bool soluble(Rock r)
+{
+	return r == Rock::Limestone || r == Rock::Chalk || r == Rock::Dolostone || r == Rock::Marble;
+}
+
+Rock bedRock(const Strata &s, int32_t b)
+{
+	if (b < s.sands)
+		return b < 2 && s.sands > 5 ? Rock::Conglomerate : s.crumpled ? Rock::Quartzite : Rock::Sandstone;
+	if (b < s.limes) {
+		const int32_t mud = b - s.sands, muds = s.limes - s.sands;
+		return mud < 3 ? Rock::Siltstone : mud >= muds / 3 && mud < muds / 2 ? Rock::Mudstone : Rock::Shale;
+	}
+	if (s.crumpled)
+		return Rock::Marble;
+	return s.arid && b % 6 < 2 ? Rock::Dolostone : s.humid && b >= s.limes + 4 ? Rock::Chalk : Rock::Limestone;
+}
+
 } // namespace
 
 Strata World::strata(const Place &at, const Ground &ground) const
@@ -90,6 +122,9 @@ Strata World::strata(const Place &at, const Ground &ground) const
 	// out on the crests and weak shale along the valleys (each column's top bed
 	// is set by where it lies on the ridge)
 	s.crumpled = s.province == Province::Orogen;
+	// a range's sutures: now and then a slab of the ocean that closed between its continents
+	s.ophiolite = s.province == Province::Orogen && !s.pluton &&
+			noise(at, m_code.seed_hash + OPHIOLITE, std::max(8, size / 900)) > ratio(55, 100);
 	if (const Folds f = folds(at); f.height > 0 && m_code.processes.eruptions <= 0) {
 		s.sediment = std::max(s.sediment, 60);
 		s.tilt = 0;
@@ -154,8 +189,7 @@ Rock World::rock(const Strata &s, int32_t depth, int32_t y) const
 		// mud is most of what settles (on Earth about 60% of sedimentary
 		// rock is shale and mudstone, a quarter sandstone, the rest lime;
 		// sprint 111, when soils began to weather from it)
-		int32_t b = bed(d, s.phase);
-		return b < s.sands ? Rock::Sandstone : b < s.limes ? Rock::Shale : Rock::Limestone;
+		return bedRock(s, bed(d, s.phase));
 	}
 	int32_t under = d - s.sediment;
 	if (s.province == Province::Highland || s.province == Province::Mare) {
@@ -168,12 +202,19 @@ Rock World::rock(const Strata &s, int32_t depth, int32_t y) const
 	}
 	switch (s.province) {
 	case Province::Shield: return s.pluton ? Rock::Granite : Rock::Gneiss;
-	case Province::Orogen: return under < 28 ? Rock::Slate : s.pluton ? Rock::Granite : Rock::Gneiss;
-	case Province::Arc: return under < 30 ? (under % 11 < 2 ? Rock::Tuff : Rock::Andesite) : Rock::Granite;
+	case Province::Orogen:
+		if (s.ophiolite) // the sea floor's mantle, soaked and shoved up: serpentinite over peridotite
+			return under < 40 ? Rock::Serpentinite : Rock::Peridotite;
+		// mud baked harder the deeper it was taken: slate, phyllite, schist, then gneiss
+		return under < 12 ? Rock::Slate : under < 20 ? Rock::Phyllite : under < 34 ? Rock::Schist
+				: s.pluton ? Rock::Granite : Rock::Gneiss;
+	case Province::Arc: // an arc's magma is between basalt's and granite's: andesite, its ash, and diorite under
+		return under < 30 ? (under % 11 < 2 ? Rock::Tuff : under % 11 < 3 ? Rock::Rhyolite : Rock::Andesite)
+				: s.pluton ? Rock::Granite : Rock::Diorite;
 	case Province::Volcanic:
-	case Province::Rift: return under < 70 ? (under % 13 < 2 ? Rock::Tuff : Rock::Basalt) : Rock::Granite;
+	case Province::Rift: return under < 70 ? (under % 13 < 2 ? Rock::Tuff : Rock::Basalt) : Rock::Gabbro;
 	case Province::Basin: return Rock::Granite;
-	case Province::OceanFloor: return Rock::Basalt;
+	case Province::OceanFloor: return under < 30 ? Rock::Basalt : Rock::Gabbro; // the crust: lava over its own magma, slow-cooled
 	default: return Rock::Granite;
 	}
 }
@@ -224,18 +265,18 @@ Ore World::ore(const Strata &s, Rock rock, int32_t depth, int32_t y) const
 	if (s.province == Province::Shield && depth >= 8 && depth < 22 && (depth + s.phase) % 4 < 2 &&
 			value3(p[0], p[1], p[2], m_code.seed_hash + BANDED, 48) > ratio(5, 100))
 		return Ore::Iron;
-	bool sedimentary = rock == Rock::Sandstone || rock == Rock::Shale || rock == Rock::Limestone;
+	const bool sedimentary = sedimentaryRock(rock);
 	if (sedimentary) {
 		int32_t b = bed(depth + s.tilt, s.phase);
 		// coal: swamp forests buried in the mud of humid basins
-		if (rock == Rock::Shale && s.humid && s.sediment > 20 && b >= 14 && b < 16)
+		if ((rock == Rock::Shale || rock == Rock::Mudstone) && s.humid && s.sediment > 20 && b >= 14 && b < 16)
 			return Ore::Coal;
 		// salt: seas that dried in arid basins
 		if (s.arid && s.province == Province::Basin && b >= 4 && b < 7)
 			return Ore::Salt;
 		// flint: silica gathered into nodules in the chalk, along its beds
 		// (a stone age's tools where the limestone comes up)
-		if (rock == Rock::Limestone && b >= 9 && b < 11 &&
+		if ((rock == Rock::Limestone || rock == Rock::Chalk) && b >= 9 && b < 11 &&
 				value3(p[0], p[1], p[2], m_code.seed_hash + FLINT, 3) > ONE - mul(ratio(30, 100), scale))
 			return Ore::Flint;
 	}
@@ -251,7 +292,7 @@ Cave World::cave(const Strata &s, Rock rock, int32_t depth, int32_t y, bool wate
 	fix scale = HALF + amount;
 
 	// tunnels where two noise sheets cross; water dissolves limestone into networks
-	fix width = mul(rock == Rock::Limestone ? ratio(7, 100) : ratio(28, 1000), scale);
+	fix width = mul(soluble(rock) ? ratio(7, 100) : ratio(28, 1000), scale);
 	fix a = value3(p[0], p[1], p[2], m_code.seed_hash + CAVE_A, 20);
 	if (fabsx(a) < width && fabsx(value3(p[0], p[1], p[2], m_code.seed_hash + CAVE_B, 20)) < width)
 		return Cave::Air;

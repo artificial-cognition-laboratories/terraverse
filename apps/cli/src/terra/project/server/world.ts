@@ -9,9 +9,11 @@ import type { PlaneWorld } from "../types"
 /** Blocks across a plane may be (terragen spec/code.h PLANE_SIZES: the code keeps the index). */
 export const PLANE_SIZES = [128, 256, 512, 1024, 2048, 4096, 8192, 16384] as const
 /** What a world leaves out: the planet's land, cut from mid-latitudes (where most planets have some). */
-export const PLANE_DEFAULTS = { land: "terrain", at: [34, 17] } as const
+export const PLANE_DEFAULTS = { land: "terrain", relief: "planet", at: [34, 17] } as const
 const SHAPES = ["disc", "cube"] as const
 const LANDS = ["terrain", "noise"] as const
+/** How the land stands (terragen spec/code.h Relief, by index): a flat one is a byte before the plane's, a planet's none. */
+const RELIEFS = ["planet", "flat"] as const
 /** What a code's params are at their defaults (encodeWorldCode of DEFAULTS): a code at defaults leaves them out. */
 const DEFAULT_PARAMS = "AAKAqoCAAGZAgICAgICAgICCVQ"
 const FIELDS = 12 // the land, tilt and year: what a code's params hold after its 7 bytes of size, star and system
@@ -22,11 +24,12 @@ export class WorldInvalid extends Error {}
 export function worldCode(system: string, world: PlaneWorld | undefined): string {
     if (!world) return system
     const [version, seed, params, ...bodies] = system.split(".")
-    if (!version || !seed) throw new WorldInvalid(`system is a world code ("TF28.…"), not ${JSON.stringify(system)}`)
+    if (!version || !seed) throw new WorldInvalid(`system is a world code ("TF30.…"), not ${JSON.stringify(system)}`)
     const bytes = decode(params ?? DEFAULT_PARAMS)
     if (bytes.length >= FIELDS + 7 + 7) throw new WorldInvalid("system is already a disc's or a cube's code: give a planet's, and the shape in world")
+    const relief = world.relief === "planet" ? [] : [RELIEFS.indexOf(world.relief)]
     const plane = [SHAPES.indexOf(world.shape) + 1, PLANE_SIZES.findIndex(s => s === world.size), LANDS.indexOf(world.land), ...place(world.at)]
-    return [version, seed, encode(new Uint8Array([...bytes, ...plane])), ...bodies].join(".")
+    return [version, seed, encode(new Uint8Array([...bytes, ...relief, ...plane])), ...bodies].join(".")
 }
 
 /** The latitude and longitude (degrees) as the code keeps them: two bytes each, high first. */

@@ -20,8 +20,6 @@ const s32 GRAIN = 16;
 // BS an outline stands off the plant
 const float OUTLINE = 0.002f * BS;
 
-std::optional<float> crossing(const v3f &from, const v3f &to, const v3f &a, const v3f &b, const v3f &c);
-std::optional<float> nearestQuad(const flora::mesh::Mesh &mesh, const v3f &from, const v3f &to);
 aabb3f turnedBox(const aabb3f &box, const core::matrix4 &m);
 std::optional<float> entering(const aabb3f &box, const v3f &from, const v3f &to);
 
@@ -51,7 +49,7 @@ std::optional<Aim::Hit> Aim::along(const core::line3d<f32> &shootline, const Poi
 		core::matrix4 node;
 		node.setScale(BS);
 		node.setTranslation(intToFloat(p.foot, BS));
-		const core::matrix4 stood = standing(p.sprig, p.floor), placed = node * stood;
+		const core::matrix4 placed = node * p.stood;
 		core::matrix4 back;
 		if (!placed.getInverse(back))
 			continue;
@@ -62,7 +60,7 @@ std::optional<Aim::Hit> Aim::along(const core::line3d<f32> &shootline, const Poi
 		shape.setScale(BS);
 		const auto hit = [&](float t, const aabb3f &round, std::optional<u16> fruit) {
 			before = t * length;
-			aabb3f box = turnedBox(round, shape * stood);
+			aabb3f box = turnedBox(round, shape * p.stood);
 			box.MinEdge -= v3f(OUTLINE);
 			box.MaxEdge += v3f(OUTLINE);
 			const v3f point = shootline.start + shootline.getVector() * t;
@@ -83,7 +81,8 @@ std::optional<Aim::Hit> Aim::along(const core::line3d<f32> &shootline, const Poi
 		// a small plant itself, where its quads are
 		if (crown || !held->made->box.intersectsWithLine(core::line3d<f32>(from, to)))
 			continue;
-		const std::optional<float> t = nearestQuad(held->made->mesh, from, to);
+		// (anywhere in its box, as a block's: never seen past through its gaps, 2026-12-22)
+		const std::optional<float> t = entering(held->made->box, from, to);
 		if (t && *t * length < before)
 			hit(*t, held->made->box, std::nullopt);
 	}
@@ -91,43 +90,6 @@ std::optional<Aim::Hit> Aim::along(const core::line3d<f32> &shootline, const Poi
 }
 
 namespace {
-
-// Where the segment from → to crosses the triangle a b c, as its share of the way (0..1); none if it doesn't
-// (Möller–Trumbore, either face)
-std::optional<float> crossing(const v3f &from, const v3f &to, const v3f &a, const v3f &b, const v3f &c)
-{
-	const v3f dir = to - from, ab = b - a, ac = c - a;
-	const v3f p = dir.crossProduct(ac);
-	const float det = ab.dotProduct(p);
-	if (std::fabs(det) < 1e-9f)
-		return std::nullopt;
-	const float inv = 1 / det;
-	const v3f s = from - a;
-	const float u = s.dotProduct(p) * inv;
-	if (u < 0 || u > 1)
-		return std::nullopt;
-	const v3f q = s.crossProduct(ab);
-	const float v = dir.dotProduct(q) * inv;
-	if (v < 0 || u + v > 1)
-		return std::nullopt;
-	const float t = ac.dotProduct(q) * inv;
-	if (t < 0 || t > 1)
-		return std::nullopt;
-	return t;
-}
-
-// The nearest of a mesh's quads the segment crosses, as its share of the way
-std::optional<float> nearestQuad(const flora::mesh::Mesh &mesh, const v3f &from, const v3f &to)
-{
-	std::optional<float> best;
-	for (const flora::mesh::Quad &quad : mesh.quads) {
-		const auto at = [&](int i) { return v3f(quad.corner[i][0], quad.corner[i][1], quad.corner[i][2]); };
-		for (const std::optional<float> t : { crossing(from, to, at(0), at(1), at(2)), crossing(from, to, at(0), at(2), at(3)) })
-			if (t && (!best || *t < *best))
-				best = t;
-	}
-	return best;
-}
 
 // A box through a transform, as the box round its corners (it's turned a quarter at a time, so it stays a box)
 aabb3f turnedBox(const aabb3f &box, const core::matrix4 &m)

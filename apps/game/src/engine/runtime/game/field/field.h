@@ -35,17 +35,30 @@ public:
 
 	const crops::Crops &crops() const { return m_crops; }
 
-	// What a player asks of a spot of the ground node p: in reach, with what they hold; a refusal's shown them
-	enum class Verb : u8 { Break = 0, Sow = 1 };
+	// What a player asks of a spot of the ground node p: in reach, with what they hold; a refusal's shown them.
+	// Tilling (a hoe held) and sowing work the cell `cells` spots across round it (1, 2 or 4: the size they've chosen,
+	// Tab: a quarter, half or whole block, 2026-12-22)
+	enum class Verb : u8 { Break = 0, Sow = 1, Till = 2 };
 	// Whether they work it free (creative) or by spending the seed. A refusal comes back as the reason, for the
 	// server to tell them.
 	enum class Mode : u8 { Survival, Creative };
-	std::optional<std::string> ask(engine::World &world, PlayerSAO &who, v3s16 p, int spot, Verb verb, Mode mode);
+	struct Ask
+	{
+		v3s16 p;
+		int spot = 0;
+		Verb verb = Verb::Break;
+		int cells = 1;
+		Mode mode = Mode::Survival;
+	};
+	std::optional<std::string> ask(engine::World &world, PlayerSAO &who, const Ask &a);
 
 	// The plant in a spot of the ground node p broken, what it gives falling there; none if the spot's empty
 	std::optional<std::vector<ItemStack>> broken(engine::World &world, v3s16 p, int spot);
-	// A spot of the ground node p sown with what `seed` sows. Throws Refused, saying why it can't be
-	void sow(engine::World &world, v3s16 p, int spot, const std::string &seed);
+	// The cell `cells` across round a spot of the ground node p sown with what `seed` sows, each plant in its own cell
+	// of it, tilled and free, `most` at most: how many were. Throws Refused, saying why none could be
+	int sow(engine::World &world, v3s16 p, int spot, int cells, const std::string &seed, int most);
+	// The cell `cells` across round a spot of the ground node p tilled, what grew there broken. Throws Refused
+	void till(engine::World &world, v3s16 p, int spot, int cells);
 
 	struct Refused : std::runtime_error
 	{
@@ -53,6 +66,8 @@ public:
 	};
 
 private:
+	// Whether seed takes in the ground node p, with room over it; throws Refused saying why not
+	void takes(engine::World &world, v3s16 p) const;
 	explicit Field(crops::Crops crops, std::vector<std::string> sown_on) :
 		m_crops(std::move(crops)), m_sown_on(std::move(sown_on)) {}
 

@@ -41,9 +41,9 @@ inline Place flat(const World &w, int32_t x, int32_t z)
 
 // Codes for the water tests: default, a supercontinent, an archipelago (as the page encodes them).
 inline const char *const WATER_CODES[] = {
-	"TF28.dGVycmE",
-	"TF28.dGVycmE.AgKAqoCAAACmWZmAgICAgICCVQ",
-	"TF28.dGVycmE.AgKAqoCAAP9A2U2ApoCAgICCVQ",
+	"TF30.dGVycmE",
+	"TF30.dGVycmE.AgKAqoCAAACmWZmAgICAgICCVQ",
+	"TF30.dGVycmE.AgKAqoCAAP9A2U2ApoCAgICCVQ",
 };
 
 inline bool near(fix a, fix b, fix tolerance)
@@ -95,7 +95,7 @@ inline std::string codeWith(const SystemSpec &s)
 	}
 	if (bits > 0)
 		out.push_back(ABC[(acc << (6 - bits)) & 63]);
-	return "TF28.dGVycmE.AAKAqoCAAG1mgICAgICAgICCVQ." + out;
+	return "TF30.dGVycmE.AAKAqoCAAG1mgICAgICAgICCVQ." + out;
 }
 
 // the mean of a world's year at a place, °C

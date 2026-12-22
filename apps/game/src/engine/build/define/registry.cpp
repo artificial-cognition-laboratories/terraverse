@@ -7,6 +7,7 @@
 #endif
 
 #include "src/engine/build/define/defs.h"
+#include "src/engine/build/define/materials/materials.h"
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/system/filesys.h"
@@ -103,7 +104,7 @@ void soils(engine::World &world)
 					add(id, fine * (sand + silt) * p["grains"][id].asDouble());
 				for (const std::string &id : p["clay"].getMemberNames())
 					add(id, fine * clay * p["clay"][id].asDouble());
-				add("wood", organic);
+				add("humus", organic);
 				points.append(parts);
 			}
 			Json::Value groups = soils["groups"];
@@ -442,6 +443,7 @@ void registerContent(engine::World &world)
 	worldBlocks(world);
 	soils(world);
 	matterBlocks(world);
+	materials::registerBlocks(world); // after the substances': a blend's block never takes a substance's name
 	planetBlocks(world);
 	// the quarter grid's plants: their sprites and what they give (sprint 171)
 	try {

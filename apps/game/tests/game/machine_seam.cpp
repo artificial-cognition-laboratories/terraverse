@@ -30,7 +30,7 @@ constexpr s16 WIDE = 112;     // nodes loaded round where it starts and where it
 
 TEST_CASE("a machine thrown east over the ring's wrap is carried to the far grid, on its way, as fast")
 {
-	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE" }, .mods = Mods::Official });
+	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE" }, .mods = Mods::Official });
 	engine::World &w = game.world();
 	const double R = atlas::of(w).body(planet::Atlas::HOME).params().radius;
 	const double seam = 0; // the ring's wrap: where storage jumps (the segments either side lie at its two ends)

@@ -69,7 +69,13 @@ void Fields::visit(ClientMap &map, v3s16 bp)
 	kept.made = block->meshes_made;
 	Swards swards;
 	swards.reserve(block->m_swards.size());
-	block->m_swards.each([&](v3s16 rel, const Sward &s) { swards.emplace_back(rel, s); });
+	// (each with the small plant on it, whose cell the grass keeps clear of; one in the block over at its top)
+	block->m_swards.each([&](v3s16 rel, const Sward &s) {
+		const v3s16 foot = bp * MAP_BLOCKSIZE + rel + v3s16(0, 1, 0);
+		const MapBlock *in = getNodeBlockPos(foot) == bp ? block : map.getBlockNoCreateNoEx(getNodeBlockPos(foot));
+		const sprig::Sprig *p = in ? in->m_sprigs.get(foot - getNodeBlockPos(foot) * MAP_BLOCKSIZE) : nullptr;
+		swards.push_back(Lay::Ground{ rel, s, p ? std::optional<sprig::Sprig>(*p) : std::nullopt });
+	});
 	m_asked[bp] = Ask{ block->mesh.get(), block->meshes_made, std::move(swards) };
 }
 
@@ -104,7 +110,7 @@ void Fields::step(ClientMap &map, v3f camera)
 		m_jobs.push_back(Job{ order[i], std::move(it->second), blocks::Around::of(map, order[i]), {} });
 		m_asked.erase(it);
 	}
-	const Lay lay({ /*ndef*/ o.ndef, /*atlas*/ map.getAtlas() });
+	const Lay lay({ .ndef = o.ndef, .atlas = map.getAtlas(), .forests = o.forests });
 	m_runner.start([this, lay] {
 		TF_ZONE("Grass laid");
 		for (Job &job : m_jobs) {

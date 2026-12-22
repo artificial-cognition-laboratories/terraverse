@@ -118,6 +118,8 @@ struct World
 	World()
 	{
 		NodeDefManager *ndef = gamedef.getWritableNodeDefManager();
+		ndef->smooth_ground = true;
+		ndef->ground_natural = false; // (what's dug is cut from the field's shape)
 		ContentFeatures s;
 		s.name = "test:stone";
 		s.walkable = true;

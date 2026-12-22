@@ -20,7 +20,7 @@ namespace {
 constexpr double LATITUDE = 40 * M_PI / 180; // north: noon's sun stands south, 50° up
 constexpr float SUN_COS = 0.99999f;           // its disc, about a quarter degree across, as ours
 // whose star and air a plane has: the default world's (its seed "terra"), a sun and sky like ours
-constexpr const char *NOMINAL = "TF28.dGVycmE";
+constexpr const char *NOMINAL = "TF30.dGVycmE";
 
 v3f sunWay(float time);
 }

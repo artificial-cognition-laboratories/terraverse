@@ -41,7 +41,7 @@ constexpr Part PARTS[] = {
 const Part &partAt(const ServerActiveObject &obj, v3f at);
 } // namespace
 
-Shots::Hit Shots::fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *by, Seen seen)
+Shots::Hit Shots::fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *by, Seen seen, Landing landing)
 {
 	ballistics::Flight f{ from, v3f(dir).normalize() * shot.speed };
 	const Air air = airAt(o.world, from.Y);
@@ -60,7 +60,9 @@ Shots::Hit Shots::fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *
 		if (hit->ended != Ended::Spent)
 			o.effects.impact(hit->at);
 	}
-	land(*hit, shot, f.vel.getLength() > 0 ? v3f(f.vel).normalize() : dir, by);
+	hit->dir = f.vel.getLength() > 0 ? v3f(f.vel).normalize() : v3f(dir).normalize();
+	if (landing == Landing::NOW)
+		land(*hit, shot, by);
 	return *hit;
 }
 
@@ -93,12 +95,13 @@ std::optional<Shots::Hit> Shots::struck(v3f a, v3f b, float speed, ServerActiveO
 	return std::nullopt;
 }
 
-void Shots::land(const Hit &hit, const Shot &shot, v3f dir, ServerActiveObject *by)
+void Shots::land(const Hit &hit, const Shot &shot, ServerActiveObject *by)
 {
+	const v3f dir = hit.dir;
 	if (hit.ended != Ended::Object)
 		return;
 	ServerActiveObject *obj = o.world.env->getActiveObject(hit.object);
-	if (!obj)
+	if (!obj || obj->isGone()) // (landed later: it may have gone meanwhile)
 		return;
 	const bool player = obj->getType() == ACTIVEOBJECT_TYPE_PLAYER;
 	if (player || obj->getType() == ACTIVEOBJECT_TYPE_LUAENTITY) {
@@ -110,6 +113,7 @@ void Shots::land(const Hit &hit, const Shot &shot, v3f dir, ServerActiveObject *
 			return;
 		PlayerHPChangeReason reason(PlayerHPChangeReason::PLAYER_PUNCH, by);
 		reason.part = part.name;
+		reason.at = hit.at;
 		obj->setHP((s32)obj->getHP() - harm, reason);
 		return;
 	}

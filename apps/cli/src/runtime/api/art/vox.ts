@@ -28,7 +28,7 @@ export const vox = {
         return concat(ascii("VOX "), ints(150), chunk("MAIN", new Uint8Array(0), concat(...children)))
     },
 
-    decode(bytes: Uint8Array, origin: Voxels["origin"]): Voxels {
+    decode(bytes: Uint8Array, origin: Voxels["origin"], grain: Voxels["grain"] = 16): Voxels {
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
         if (text(bytes, 0, 4) !== "VOX " || text(bytes, 8, 4) !== "MAIN") throw bad("not a .vox file")
         let size: [number, number, number] | null = null
@@ -52,7 +52,7 @@ export const vox = {
         const cells = new Array<number>(sx * sy * sz).fill(0)
         for (let i = 0; i < points.length; i += 4) cells[points[i]! + sx * (points[i + 2]! + sy * points[i + 1]!)] = points[i + 3]!
         const palette = matter.map((_, i) => (rgba[i * 4]! << 16) | (rgba[i * 4 + 1]! << 8) | rgba[i * 4 + 2]!)
-        return { size: size, palette: palette, matter: matter, origin: origin, cells: cells }
+        return { grain: grain, size: size, palette: palette, matter: matter, origin: origin, cells: cells }
     },
 }
 

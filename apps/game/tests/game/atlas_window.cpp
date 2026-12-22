@@ -30,7 +30,7 @@ constexpr float HOLD = 32; // s: past the pager's hold on a tile no one's asked 
 
 TEST_CASE("a mark made at the spawn survives its tile leaving the map and coming back")
 {
-	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE", .atlas = BIG } });
+	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE", .atlas = BIG } });
 	engine::World &w = world.world();
 	const planet::Atlas &a = atlas::of(w);
 	const v3s16 spawn = world.spawn();
@@ -66,7 +66,7 @@ TEST_CASE("a mark made at the spawn survives its tile leaving the map and coming
 
 TEST_CASE("the home and its moon share the window, each its own; a mark on each is found again by its place")
 {
-	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE", .atlas = BIG } });
+	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE", .atlas = BIG } });
 	engine::World &w = world.world();
 	const planet::Atlas &a = atlas::of(w);
 	const int home = planet::Atlas::HOME, moon = atlas::body(w, "moon");
@@ -151,7 +151,7 @@ TEST_CASE("the home and its moon share the window, each its own; a mark on each 
 TEST_CASE("a shaft dug down from the equator: no step after a dig is late enough to be felt")
 {
 	constexpr double BUDGET = 50; // ms late: a dig the player doesn't feel
-	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE" } });
+	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE" } });
 	engine::World &w = world.world();
 	const double lon = 3 * M_PI / 180;
 	const v3s16 top = *atlas::node(w, 0, lon, 4);

@@ -4,5 +4,6 @@
     "type": "module",
     "exports": {
         ".": "./server/main.ts"
-    }
+    },
+    "dependencies": {}
 }

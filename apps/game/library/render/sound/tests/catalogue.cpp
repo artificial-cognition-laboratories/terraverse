@@ -106,7 +106,7 @@ TEST_CASE("OpenRefusesAMissingGrain")
 TEST_CASE("AGroundFindsItsNearestSet")
 {
 	const Catalogue c = store();
-	// gravel (rocks.json: 20 mm), a sand pile, a silt soil (nearest sand of what's there), snow (loose water ice)
+	// gravel (blends.json: 20 mm), a sand pile, a silt soil (nearest sand of what's there), snow (loose water ice)
 	CHECK(found(c, "step", {Hold::LOOSE, 20.0f, 2650.0f, {}}) == "gravel");
 	CHECK(found(c, "step", {Hold::LOOSE, 0.25f, 2650.0f, {}}) == "sand");
 	CHECK(found(c, "step", {Hold::LOOSE, 0.01f, 2650.0f, {}}) == "sand");

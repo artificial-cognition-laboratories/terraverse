@@ -28,6 +28,8 @@ struct Spell
 	Kind kind = Kind::Nova;
 	std::string effect;
 	std::optional<std::string> impact; // a bolt's, where it lands
+	std::optional<std::string> sound;  // the media it plays cast, from the caster; none: silent
+	std::optional<std::string> hit;    // the media it plays where it lands (a nova, each of a line's); none: silent
 	float reach = 1;                   // m
 	float range = 60;                  // a bolt's m
 	float speed = 30;                  // a bolt's m/s

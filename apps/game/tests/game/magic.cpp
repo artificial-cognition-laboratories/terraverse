@@ -34,7 +34,7 @@ v3f f(v3s16 p) { return v3f(p.X, p.Y, p.Z); }
 
 TEST_CASE("the magic mod's spells chill, burn and strike what they reach, and stay cheap")
 {
-	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE" }, .mods = Mods::Official });
+	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE" }, .mods = Mods::Official });
 	engine::World &w = game.world();
 	const v3s16 at = game.spawn() + v3s16(0, UP, 0);
 	game.load(at - v3s16(40, 12, 40), at + v3s16(40, 12, 40));

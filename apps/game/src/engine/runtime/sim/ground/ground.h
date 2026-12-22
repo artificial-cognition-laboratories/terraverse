@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "library/platform/base/constants.h"
 #include "library/platform/base/irr_aabb3d.h"
 #include "library/platform/base/irr_v3d.h"
 #include "src/engine/runtime/state/map/block/mapnode.h"
@@ -49,6 +50,21 @@
 namespace ground {
 
 constexpr int STEPS = 16; // a block's sixteenths
+// Whether natural ground is smoothed at all (2026-12-22): off, every block is whole, as Luanti's, and the land is
+// metre blocks to dig and build on. The field, the rises the generator keeps and everything that reads a Top stay,
+// for when it's on again (or for vehicles alone); one switch, the same on server and client, which each world's
+// definitions carry (NodeDefManager::smooth_ground) so a test of the field can turn it on for its own.
+// On again (2026-12-22), at quarters: each GRAIN × GRAIN of a top's columns stands as one, the field at its middle
+// to the nearest GRAIN sixteenths, so the land steps by quarter-metre voxels.
+constexpr bool SMOOTH = true;
+constexpr int GRAIN = 4;
+// Whether loose ground slumps and is pressed (piles, sprint 84): off (2026-12-22), it keeps its blocks.
+constexpr bool SLUMPS = false;
+// Which ground is smoothed: any loose ground (and natural rock), or only natural ground, what nobody's dug or built
+// (2026-12-22, as Luanti: a block dug leaves whole blocks, and the field doesn't run into the hole). A world's
+// definitions carry it (NodeDefManager::ground_natural), so a test of the field laid out by hand can smooth it all.
+enum class Joins : uint8_t { Loose, Natural };
+constexpr Joins JOINS = Joins::Natural;
 
 enum class Kind : uint8_t {
 	None,  // nothing walkable near: open air, water
@@ -72,7 +88,7 @@ struct Column
 
 // A corner's height, in sixteenths of the world (a level × STEPS), for the
 // column `own` of the four there.
-int corner(const std::array<Column, 4> &around, size_t own);
+int corner(const std::array<Column, 4> &around, size_t own, Joins joins = Joins::Loose);
 
 // How far a column's surface is looked for, up and down, and how many blocks
 // under its top natural ground's field may run down through: a drop between
@@ -138,7 +154,7 @@ struct Top
 	shape::Shape shape(int layer) const;
 };
 
-constexpr int EDGE = 2;
+constexpr int EDGE = 2 + GRAIN; // (and a quarter's rounding: a column may stand that far under the field)
 
 // How the rule reads a cut node: as its material where at least half of it
 // is there, else as open. A block's first cut keeps the shape it had
@@ -216,14 +232,19 @@ private:
 template <class Get, class Cube, class Rise>
 Column Ground::column(const Get &get, const Cube &cube, const Rise &rise, s16 x, s16 z, int near) const
 {
+	// any of its reach not loaded: a wall. What isn't loaded is a whole map block, so one node of each it passes is
+	// read (2026-12-22: every node of the reach was, every column, hundreds of reads a block, most of a dig's cost)
 	const Column wall{ Kind::Solid, near + REACH + 1 };
-	for (int y = near - REACH - 1; y <= near + REACH; y++)
+	for (int y = near - REACH - 1; y <= near + REACH; y = (y - (y & (MAP_BLOCKSIZE - 1))) + MAP_BLOCKSIZE)
 		if (get(v3s16(x, y, z)).getContent() == CONTENT_IGNORE)
 			return wall;
+	if (get(v3s16(x, near + REACH, z)).getContent() == CONTENT_IGNORE)
+		return wall;
 	for (int d = 0; d <= REACH; d++) {
 		for (int top : { near + d, near - d }) {
 			const v3s16 under(x, top - 1, z);
-			if (walkable(get(under)) && !walkable(get(v3s16(x, top, z)))) {
+			const MapNode below = get(under), at = get(v3s16(x, top, z));
+			if (walkable(below) && !walkable(at)) {
 				const Kind k = cube(under) ? Kind::Solid : kind(get(under));
 				return { k, top, k != Kind::None ? rise(under) : std::nullopt };
 			}
@@ -240,13 +261,15 @@ template <class Get, class Cube, class Rise, class Memo, class Columns>
 std::optional<Top> Ground::top(const Get &get, const Cube &cube, const Rise &rise, v3s16 p, const Memo &memo,
 		const Columns &columns) const
 {
+	if (!m_ndef.smooth_ground)
+		return std::nullopt;
 	const auto surfaceOf = [&](v3s16 q) { return memo(q, [&]() { return surface(get, cube, rise, q, columns); }); };
 	const Kind own = kind(get(p));
 	if (own == Kind::None || cube(p))
 		return std::nullopt;
 	if (!walkable(get(p + v3s16(0, 1, 0)))) {
-		// (a solid's top only where it's natural: rock, not what's built)
-		if (own == Kind::Solid && !rise(p))
+		// (a solid's top only where it's natural: rock, not what's built; loose ground's too, if only that joins)
+		if ((own == Kind::Solid || m_ndef.ground_natural) && !rise(p))
 			return std::nullopt;
 		return surfaceOf(p);
 	}
@@ -287,7 +310,7 @@ std::optional<Top> Ground::surface(const Get &get, const Cube &cube, const Rise 
 		int x0 = a + cx - 1, z0 = b + cz - 1; // the corner's columns
 		std::array<Column, 4> around = {
 			cols[x0][z0], cols[x0 + 1][z0], cols[x0][z0 + 1], cols[x0 + 1][z0 + 1] };
-		return corner(around, (1 - cx) + 2 * (1 - cz));
+		return corner(around, (1 - cx) + 2 * (1 - cz), m_ndef.ground_natural ? Joins::Natural : Joins::Loose);
 	};
 
 	Top t;

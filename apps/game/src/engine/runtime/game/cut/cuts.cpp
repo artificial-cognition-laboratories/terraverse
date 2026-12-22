@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/runtime/game/cut/cuts.h"
+#include "src/engine/runtime/game/cut/blocks.h"
 
 #include "src/engine/engine.h"
 #include "src/engine/build/define/items/itemdef.h"
@@ -116,6 +117,17 @@ std::unique_ptr<Cuts> Cuts::boot(engine::World &world, const Json::Value &table,
 		idef->registerItem(defs::item("core:offcut_" + wood.id, def));
 	}
 	return c;
+}
+
+std::optional<Cuts::Member> Cuts::placesAs(engine::World &world, const std::string &item) const
+{
+	if (const auto member = m_members.find(item); member != m_members.end())
+		return member->second;
+	const NodeDefManager *ndef = world.nodes.get();
+	content_t id;
+	if (!ndef->getId(item, id) || !blocks::placed(ndef->get(id)))
+		return std::nullopt;
+	return Member{ .timber = item, .box = { blocks::SIDE, blocks::SIDE, blocks::SIDE } };
 }
 
 void Cuts::tell(engine::World &world, RemotePlayer *player) const

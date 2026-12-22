@@ -6,7 +6,9 @@
 #include "src/client/app/shell/lab/terragen.h"
 #include "src/client/app/shell/lab/faunagen/faunagen.h"
 #include "src/client/app/shell/lab/floragen/floragen.h"
+#include "src/client/app/shell/lab/herbgen/herbgen_lab.h"
 #include "src/client/app/shell/lab/effects/effects_lab.h"
+#include "src/client/app/shell/lab/materials/materials_lab.h"
 #if USE_SOUND
 #include "src/client/app/shell/lab/sound/sound_lab.h"
 #endif
@@ -59,8 +61,16 @@ const Kind LABS[] = {
 				.sounds = { .store = checkout("assets/sound") } });
 #endif
 	} },
+	{ "herbgen", "assets/world/herbs.json", [](shell::Shell &shell, const std::string &file) {
+		return std::make_unique<HerbgenLab>(HerbgenLab::Opts{ .shell = shell, .file = file, .crops = checkout("assets/world/crops.json"),
+				.textures = checkout("../../registry/textures/base/pack") });
+	} },
 	{ "effects", "library/render/effects/lab/effects.json", [](shell::Shell &shell, const std::string &file) {
 		return std::make_unique<EffectsLab>(EffectsLab::Opts{ .shell = shell, .file = file });
+	} },
+	{ "materials", "library/universe/matter/look/lab/candidates.json", [](shell::Shell &shell, const std::string &file) {
+		return std::make_unique<MaterialsLab>(MaterialsLab::Opts{ .shell = shell, .file = file,
+				.matter = checkout("assets/matter") });
 	} },
 #if USE_SOUND
 	{ "sound", "assets/sound/sound.json", [](shell::Shell &shell, const std::string &file) {

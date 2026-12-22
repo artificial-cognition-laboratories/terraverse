@@ -60,7 +60,15 @@ public:
 	const figure::Posing &posing() const { return m_posing; }
 	void lift(float nodes) { m_lift = nodes; } // drawn this far above where it is (StepEase)
 	// Something in its right hand, at its true size (an item's voxels), or nothing. It moves with the hand.
+	// A gun (its voxels say how it's carried: voxels::Handles) is brought up to the eye, both arms on it (figure::aim).
 	void hold(const voxels::Voxels *thing);
+	// Down the sights or at the hip: a gun held is raised to the eye, or lowered, over a moment.
+	enum class Sights : u8 { HIP, DOWN };
+	void sights(Sights s) { m_sights_wanted = s; }
+	// How far down the sights it is (0 at the hip, 1 down them): what the view zooms by.
+	float sightsAt() const { return m_carried ? m_sights : 0.f; }
+	// It holds a gun it brings up to the eye.
+	bool carries() const { return m_carried.has_value(); }
 	// The far end of what it holds, as drawn this frame: in the scene (BS, about the camera offset). None when
 	// it holds nothing. Where a held thing's effect comes from (an aura, a staff's spark: sprint 189).
 	std::optional<v3f> heldTip() const;
@@ -72,6 +80,7 @@ private:
 		scene::IMeshSceneNode *box;
 	};
 	Limb limb(scene::ISceneNode *parent, v3f joint, v3f size, v3f centre, video::SColor colour);
+	void carry(const voxels::Voxels &gun);   // a gun held, its mesh in the root, placed each pose by figure::aim
 
 	scene::ISceneManager *m_smgr;
 	video::ITexture *m_white;
@@ -83,7 +92,10 @@ private:
 	std::vector<scene::IMeshSceneNode *> m_boxes;
 	video::SColor m_light{ 255, 255, 255, 255 };   // the last light: what a thing picked up is lit by
 	v3f m_held_tip;                          // its far end from the fist, in its own frame (BS)
-	scene::IMeshSceneNode *m_held = nullptr; // in the right hand's pivot; drawn and lit as a box is
+	scene::IMeshSceneNode *m_held = nullptr; // in the right hand's pivot (a gun: the root's); drawn and lit as a box is
+	std::optional<figure::AimIn> m_carried;  // a gun held: where it's held, in its own frame (nodes)
+	Sights m_sights_wanted = Sights::HIP;
+	float m_sights = 0;                      // 0..1, easing toward what's wanted
 	figure::Posing m_posing;
 	float m_lift = 0;
 };

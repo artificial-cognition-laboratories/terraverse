@@ -65,7 +65,7 @@ Json::Value MatterVerbs::list()
 	}
 	out["substances"] = subs;
 	out["reactions"] = m.raw()["reactions"];
-	out["rocks"] = m.raw()["rocks"];
+	out["blends"] = m.raw()["blends"];
 	return out;
 }
 

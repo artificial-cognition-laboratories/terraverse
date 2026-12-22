@@ -34,12 +34,58 @@ struct Spot
 struct Plot
 {
 	std::array<Spot, SPOTS> spots{};
+	u16 tilled = 0; // which spots are tilled (a hoe's: 2026-12-22), a bit each: what a seed takes in
 	bool empty() const;
-	bool operator==(const Plot &o) const { return spots == o.spots; }
+	bool isTilled(int spot) const { return tilled & (1u << spot); }
+	bool operator==(const Plot &o) const { return spots == o.spots && tilled == o.tilled; }
 };
 
 // Which spot of a node a place on its top is in: x and z from its corner (0..1 each way)
 int spotAt(float x, float z);
+// The cell a plant `cells` spots across (1, 2 or 4: a quarter, half or whole block) stands in, from its spot: its
+// first spot (its lowest x and z) and its corner from its node's (0..1 each way); it's drawn once, by that spot
+// (2026-12-22: on the quarter grid, never past its cell)
+struct Cell
+{
+	int first;
+	float u, v, size;
+};
+inline Cell cellOf(int spot, int cells)
+{
+	const int x = spot % SIDE / cells * cells, z = spot / SIDE / cells * cells;
+	return Cell{ z * SIDE + x, (float)x / SIDE, (float)z / SIDE, (float)cells / SIDE };
+}
+// How many spots across a plant `width` blocks wide takes: a quarter's, a half's or a whole block's
+inline int cellsOf(float width)
+{
+	return width > 0.75f ? 4 : width > 0.375f ? 2 : 1;
+}
+// Each spot of the cell `cells` across that spot `i` is in (a plant over several takes them all: sown, broken whole)
+template <class F>
+void eachIn(int i, int cells, const F &f)
+{
+	const Cell c = cellOf(i, cells);
+	for (int z = 0; z < cells; z++)
+		for (int x = 0; x < cells; x++)
+			f(c.first + z * SIDE + x);
+}
+
+// Whether spot `i` draws its plant: it's the first in its cell holding that plant
+template <class Same>
+bool draws(int i, int cells, const Same &same)
+{
+	const Cell c = cellOf(i, cells);
+	for (int z = 0; z < cells; z++)
+		for (int x = 0; x < cells; x++) {
+			const int k = c.first + z * SIDE + x;
+			if (k == i)
+				return true;
+			if (same(k))
+				return false;
+		}
+	return true;
+}
+
 // A spot's middle, from its node's corner (0..1 each way)
 inline float spotX(int spot) { return (spot % SIDE + 0.5f) / SIDE; }
 inline float spotZ(int spot) { return (spot / SIDE + 0.5f) / SIDE; }

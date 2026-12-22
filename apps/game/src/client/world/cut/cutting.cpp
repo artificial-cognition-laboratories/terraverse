@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/cut/cutting.h"
+#include "src/engine/runtime/game/cut/blocks.h"
 #include "src/client/world/cut/cutting_detail.h"
 
 #include "src/client/app/shell/host/ui.h"
@@ -40,6 +41,8 @@ std::optional<aabb3f> Cutting::preview(const PointedThing &pointed) const
 		world = placed(pointed);
 	}
 	if (!world)
+		world = carving(pointed);
+	if (!world)
 		return std::nullopt;
 	// world sixteenths to BS about the pointed node's centre
 	const v3s32 from = record::world(pointed.node_undersurface, v3s16(0, 0, 0));
@@ -50,6 +53,15 @@ std::optional<aabb3f> Cutting::preview(const PointedThing &pointed) const
 bool Cutting::take(const PointedThing &pointed) const
 {
 	std::optional<Aim> a = aim(pointed);
+	if (!a && !placed(pointed))
+		if (const std::optional<peel::Box> box = carving(pointed)) {
+			Json::Value payload;
+			payload["at"] = list(box->min);
+			payload["size"] = box->max.X - box->min.X + 1;
+			send(m_opts.client, "cut.carve", payload);
+			predict(*box);
+			return true;
+		}
 	const char *event = "cut.take";
 	if (!a) {
 		// timber, no cut: whatever was placed there taken back (the server gives offcuts if it's not one)
@@ -66,9 +78,53 @@ bool Cutting::take(const PointedThing &pointed) const
 	return true;
 }
 
+void Cutting::predict(const peel::Box &box) const
+{
+	// as the server carves it (carving.cpp), here at once: the hole there the frame it's dug, not a step later
+	Client *client = m_opts.client;
+	Map &map = client->getEnv().getMap();
+	const v3s16 p(box.min.X >> 4, box.min.Y >> 4, box.min.Z >> 4), up(0, 1, 0);
+	map.settleGround(p - up);
+	map.settleGround(p);
+	const MapNode n = map.getNode(p);
+	const ContentFeatures &f = client->ndef()->get(n);
+	if (n.getContent() == CONTENT_IGNORE || f.buildable_to || !f.diggable || f.liquid_type != LIQUID_NONE)
+		return;
+	const shape::Shape left = blocks::carved(map.getShape(p), p, box);
+	if (left.empty()) {
+		client->removeNode(p);
+		return;
+	}
+	map.setShape(p, left);
+	// (once: a node's remesh reaches as far as the ground's shape reads, so the nodes over and under it too; three,
+	// each with its edges, were most of a dig's frame)
+	client->addUpdateMeshTaskForNode(p, false, true);
+}
+
+std::optional<peel::Box> Cutting::carving(const PointedThing &pointed) const
+{
+	if (pointed.type != POINTEDTHING_NODE)
+		return std::nullopt;
+	Map &map = m_opts.client->getEnv().getMap();
+	const bool smoothed = map.groundTop(pointed.node_undersurface).has_value();
+	if (m_part == blocks::SIDE && !smoothed)
+		return std::nullopt;
+	// the sixteenth the crosshair's on, just inside what it hit
+	const v3f in = pointed.intersection_point - pointed.intersection_normal * (0.01f * BS);
+	const v3s32 cell((s32)std::floor((in.X / BS + 0.5f) * shape::STEPS), (s32)std::floor((in.Y / BS + 0.5f) * shape::STEPS),
+			(s32)std::floor((in.Z / BS + 0.5f) * shape::STEPS));
+	const auto grid = [&](s32 c) { return (s32)std::floor((f32)c / m_part) * m_part; };
+	const v3s32 min(grid(cell.X), grid(cell.Y), grid(cell.Z));
+	return peel::Box{ min, min + v3s32(m_part - 1, m_part - 1, m_part - 1) };
+}
+
 std::optional<Cutting::Aim> Cutting::aim(const PointedThing &pointed) const
 {
 	if (!m_opts.ui.get("cut")["chosen"].isObject() || !cuts(pointed))
+		return std::nullopt;
+	// a placed whole block is dug back as it is (blocks.h), not cut
+	const ContentFeatures &f = m_opts.client->ndef()->get(m_opts.client->getEnv().getMap().getNode(pointed.node_undersurface));
+	if (!f.groups.count("timber") && detail::built(m_opts.client->getEnv().getMap(), pointed.node_undersurface))
 		return std::nullopt;
 	return aimed(pointed);
 }
@@ -141,7 +197,35 @@ const Json::Value &Cutting::held() const
 	if (!player)
 		return none;
 	ItemStack selected, hand;
-	return m_opts.ui.get("cut")["members"][player->getWieldedItem(&selected, &hand).name];
+	const std::string item = player->getWieldedItem(&selected, &hand).name;
+	const Json::Value &member = m_opts.ui.get("cut")["members"][item];
+	if (member.isObject())
+		return member;
+	// (a whole block is placed on the grid, as Luanti places it, unless by halves)
+	const Json::Value *part = partOf(item);
+	return part ? *part : none;
+}
+
+const Json::Value *Cutting::partOf(const std::string &item) const
+{
+	if (m_part == blocks::SIDE)
+		return nullptr;
+	const NodeDefManager *ndef = m_opts.client->ndef();
+	content_t id;
+	if (!ndef->getId(item, id) || !blocks::placed(ndef->get(id)))
+		return nullptr;
+	m_part_member = Json::Value(Json::objectValue);
+	m_part_member["along"] = m_part_member["across"] = m_part_member["in"] = m_part;
+	m_part_member["timber"] = item;
+	m_part_member["part"] = m_part;
+	return &m_part_member;
+}
+
+bool Cutting::resize()
+{
+	// (whatever's held: it's what's dug by too; a block placed by it only where it's placed at parts, partOf)
+	m_part = m_part == blocks::SIDE ? blocks::HALF : m_part == blocks::HALF ? blocks::QUARTER : blocks::SIDE;
+	return true;
 }
 
 namespace {
@@ -202,6 +286,12 @@ v3s32 cellAt(v3f at)
 {
 	const v3f c = at / BS * shape::STEPS + v3f(shape::STEPS / 2.0f);
 	return v3s32(std::floor(c.X), std::floor(c.Y), std::floor(c.Z));
+}
+
+bool built(Map &map, v3s16 q)
+{
+	const NodeMetadata *meta = map.getNodeMetadata(q);
+	return meta && !record::read(meta->getString(record::KEY)).empty();
 }
 } // namespace detail
 

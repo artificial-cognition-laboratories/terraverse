@@ -45,7 +45,7 @@ TEST_CASE("FarCost: what a far tile costs to make, measured when FAR_COST is set
 		return;
 	}
 	const Baked b = Baked::load("terraverse");
-	const char *code = std::getenv("FAR_COST_CODE") ? std::getenv("FAR_COST_CODE") : "TF28.Z3E3cTNyZnc.BAKAqoCAAWZAgICAgICAgICCVQ";
+	const char *code = std::getenv("FAR_COST_CODE") ? std::getenv("FAR_COST_CODE") : "TF30.Z3E3cTNyZnc.BAKAqoCAAWZAgICAgICAgICCVQ";
 	terragen::Atlas::Params params = terragen::Atlas::standard(terragen::WorldCode::decode(code).size / (2 * M_PI));
 	params.height = 256;
 	const planet::Atlas atlas(params);

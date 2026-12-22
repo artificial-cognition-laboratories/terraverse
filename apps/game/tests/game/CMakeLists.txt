@@ -39,7 +39,7 @@ endforeach()
 
 # The world's own: one binary, the engine alone (src/CMakeLists.txt's terraverse-world), a ctest a test file, side by
 # side; and the engine's own doctest cases built into it (everything not in tests/game)
-set(world_test_STEMS clock matter shapes players plane interact atlas_world atlas_window seams terragen far land_order)
+set(world_test_STEMS clock matter shapes players placing timber plane interact atlas_world atlas_window seams terragen far land_order herbs)
 set(world_test_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world_main.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world.cpp

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import type { MatterState } from "../bridge/index.ts"
+import type { MatterBlendKind, MatterState } from "../bridge/index.ts"
 import { useBridge } from "../bridge/use.ts"
 import { ListEmpty, ListGroup, ListItem, WorkbenchColumns } from "../kit/index.ts"
 import { ENVIRONMENTS } from "../matter/environments.ts"
@@ -15,7 +15,7 @@ import TableSection from "./TableSection.vue"
 /**
  * Matter: every substance the engine knows, its structure in 3D, its phase
  * diagram (choose a temperature and pressure, or a world, and the engine
- * says what state it's in), the rocks made of them, the periodic table,
+ * says what state it's in), the blends made of them (rocks, soils, glass...), the periodic table,
  * and the reactions each one takes part in.
  */
 const bridge = useBridge()
@@ -25,13 +25,21 @@ const table = useTable()
 const chosen = computed<string>({ get: () => wiki.state.chosen.matter ?? "table", set: (id) => { wiki.state.chosen.matter = id } })
 const rock = ref<string | null>(null)
 const substance = computed(() => table.byId.get(chosen.value) ?? null)
-const pickedRock = computed(() => table.rocks.find((r) => r.id === rock.value) ?? null)
+const pickedRock = computed(() => table.blends.find((r) => r.id === rock.value) ?? null)
 const matches = (text: string) => text.toLowerCase().includes(wiki.search.value.trim().toLowerCase())
 const groups = computed(() => [
     { label: "Elements", items: table.substances.filter((s) => s.kind === "element" && matches(`${s.name} ${s.formula} ${s.id}`)) },
     { label: "Compounds", items: table.substances.filter((s) => s.kind === "compound" && matches(`${s.name} ${s.formula} ${s.id}`)) },
 ])
-const rocks = computed(() => table.rocks.filter((r) => matches(`${r.name} ${r.origin} ${r.id}`)))
+const KINDS: { kind: MatterBlendKind; label: string }[] = [
+    { kind: "rock", label: "Rocks" }, { kind: "sediment", label: "Sediments" }, { kind: "soil", label: "Soils" },
+    { kind: "clay", label: "Clays" }, { kind: "organic", label: "Organic" }, { kind: "ceramic", label: "Ceramics" },
+    { kind: "binder", label: "Binders" }, { kind: "glass", label: "Glass" }, { kind: "metal", label: "Metals" },
+]
+const blendGroups = computed(() => KINDS.map((k) => ({
+    label: k.label,
+    items: table.blends.filter((b) => b.kind === k.kind && matches(`${b.name} ${b.origin ?? ""} ${b.kind} ${b.id}`)),
+})).filter((g) => g.items.length > 0))
 // the reactions it's made by, and the ones that use it
 const madeBy = computed(() => table.reactions.filter((r) => chosen.value in r.products))
 const usedIn = computed(() => table.reactions.filter((r) => chosen.value in r.reactants))
@@ -83,12 +91,12 @@ const pressure = (p: number) => p >= 1e9 ? `${(p / 1e9).toPrecision(3)} GPa` : p
                     <template #lead>{{ s.formula }}</template>{{ s.name }}
                 </ListItem>
             </ListGroup>
-            <ListGroup v-if="rocks.length" title="Rocks">
-                <ListItem v-for="r in rocks" :key="r.id" :on="rock === r.id" @click="rock = r.id">
-                    <template #lead>{{ r.origin.slice(0, 4) }}</template>{{ r.name }}
+            <ListGroup v-for="g in blendGroups" :key="g.label" :title="g.label">
+                <ListItem v-for="r in g.items" :key="r.id" :on="rock === r.id" @click="rock = r.id">
+                    <template v-if="r.origin" #lead>{{ r.origin.slice(0, 4) }}</template>{{ r.name }}
                 </ListItem>
             </ListGroup>
-            <ListEmpty v-if="wiki.search.value && !groups.some((g) => g.items.length) && !rocks.length">No matches.</ListEmpty>
+            <ListEmpty v-if="wiki.search.value && !groups.some((g) => g.items.length) && !blendGroups.length">No matches.</ListEmpty>
         </template>
 
         <template #content>
@@ -97,20 +105,20 @@ const pressure = (p: number) => p >= 1e9 ? `${(p / 1e9).toPrecision(3)} GPa` : p
                 <template #corner><Structure v-if="substance" :structure="substance.structure" :elements="table.bySymbol" class="model" /></template>
                 <template #facts>
             <template v-if="pickedRock">
-                <h4>{{ pickedRock.name }} <span class="dim">{{ pickedRock.origin }}</span></h4>
+                <h4>{{ pickedRock.name }} <span class="dim">{{ pickedRock.origin ?? pickedRock.kind }}</span></h4>
                 <p class="copy">{{ pickedRock.note }}</p>
                 <div class="bar">
-                    <span v-for="(share, id) in pickedRock.minerals" :key="id" :style="{ flexGrow: share, background: mineralColour(String(id)) }"
+                    <span v-for="(share, id) in pickedRock.parts" :key="id" :style="{ flexGrow: share, background: mineralColour(String(id)) }"
                         :title="`${substanceName(String(id))} ${Math.round(share * 100)}%`" />
                 </div>
                 <ul class="minerals">
-                    <li v-for="(share, id) in pickedRock.minerals" :key="id">
+                    <li v-for="(share, id) in pickedRock.parts" :key="id">
                         <span class="dot" :style="{ background: mineralColour(String(id)) }" />
                         <button class="link" @click="pick(String(id))">{{ substanceName(String(id)) }}</button>
                         <span class="dim">{{ Math.round(share * 100) }}%</span>
                     </li>
                 </ul>
-                <p class="dim">A mixture of minerals by mass: what it melts into and what it gives when smelted come from these.</p>
+                <p class="dim">A blend of substances by mass: what it melts into and what it gives when smelted come from these.</p>
             </template>
             <template v-else-if="substance">
                 <h4>{{ substance.name }} <span class="dim">{{ substance.formula }}</span></h4>

@@ -85,6 +85,12 @@ public:
 			remove(self);
 			return;
 		}
+		// asleep at rest: no collision, a step (its server's and every client's), till what it lies on changes
+		if (m_asleep) {
+			if (under(self) != *m_asleep)
+				wake(self);
+			return;
+		}
 		if (m_force_out) {
 			// pushed out of a solid block: until it's clear of it
 			const aabb3f &c = m_box;
@@ -161,6 +167,8 @@ public:
 		if (m_moving)
 			return;
 		merge(self);
+		if (!self.isGone())
+			sleep(self);
 	}
 
 	// Punched, it's not hurt, and stays: it's taken with F (use)
@@ -231,6 +239,40 @@ private:
 		self.markForRemoval();
 	}
 
+	// What it lies on, as far as its rest depends: the node under its foot, and how much of it is there (cut, carved).
+	struct Under
+	{
+		content_t content;
+		size_t cells;
+		bool operator!=(const Under &o) const { return content != o.content || cells != o.cells; }
+	};
+	Under under(EntitySAO &self) const
+	{
+		Map &map = self.getEnv()->getMap();
+		const v3f pos = self.getBasePosition() / BS;
+		const v3s16 p = floatToInt(v3f(pos.X, pos.Y + m_box.MinEdge.Y - 0.05f, pos.Z), 1);
+		const shape::Shape *s = map.getShape(p);
+		return { map.getNode(p).getContent(), s ? s->count() : shape::CELLS };
+	}
+	// At rest it stops colliding (2026-12-22: a dug field's items were most of a server's step, each gathering the
+	// smoothed ground's boxes round it every step); woken, it falls again.
+	void sleep(EntitySAO &self)
+	{
+		m_asleep = under(self);
+		self.accessObjectProperties()->physical = false;
+		self.notifyObjectPropertiesModified();
+		self.setVelocity(v3f(0, 0, 0));
+		self.setAcceleration(v3f(0, 0, 0));
+	}
+	void wake(EntitySAO &self)
+	{
+		m_asleep.reset();
+		m_moving = true;
+		self.accessObjectProperties()->physical = m_physical;
+		self.notifyObjectPropertiesModified();
+		self.setAcceleration(m_physical ? v3f(0, -gravity(*self.getEnv()), 0) : v3f(0, 0, 0));
+	}
+
 	void physics(EntitySAO &self, bool on)
 	{
 		if (m_physical == on)
@@ -279,6 +321,7 @@ private:
 	std::string m_item;
 	float m_age = 0;
 	bool m_moving = true, m_physical = true;
+	std::optional<Under> m_asleep;
 	aabb3f m_box = aabb3f(-0.3f, -0.3f, -0.3f, 0.3f, 0.3f, 0.3f);
 	std::optional<v3f> m_force_out;
 	v3s16 m_force_out_start;
@@ -316,6 +359,12 @@ std::unique_ptr<EntityKind> make()
 }
 
 } // namespace dropped
+
+const std::string *dropped::itemOf(EntitySAO &obj)
+{
+	const auto *item = dynamic_cast<const Dropped *>(obj.kind());
+	return item ? &item->item() : nullptr;
+}
 
 EntitySAO *spawnItem(ServerEnvironment &env, v3f pos, const ItemStack &stack)
 {

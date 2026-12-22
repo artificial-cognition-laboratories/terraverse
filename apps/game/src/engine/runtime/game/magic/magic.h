@@ -60,9 +60,9 @@ public:
 
 private:
 	explicit Magic(Opts o) : o(std::move(o)) {}
-	void cast(PlayerSAO &who, v3f aim);
+	void cast(PlayerSAO &who, v3f aim, std::optional<v3f> from); // from: the staff's tip as their client draws it (arms/muzzle.h)
 	// What casting `s` does, from someone at `feet` looking from `eye` along `aim`.
-	void fire(const Spell &s, v3f feet, v3f eye, v3f aim, u16 caster);
+	void fire(const Spell &s, v3f feet, v3f eye, v3f aim, u16 caster, std::optional<v3f> from = std::nullopt);
 	// A bolt (or a fall) let fly from `from` along `dir`.
 	void loose(const Spell &s, v3f from, v3f dir, u16 caster);
 	// Lightning from `from`: the body nearest the aim, then each next within reach.

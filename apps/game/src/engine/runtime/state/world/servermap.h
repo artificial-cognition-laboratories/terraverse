@@ -107,6 +107,9 @@ public:
 	void addNodeAndUpdate(v3s16 p, MapNode n,
 			std::map<v3s16, MapBlock*> &modified_blocks,
 			bool remove_metadata) override;
+	// (and the liquids by what changed: to flow into it, or from it)
+	void setNodes(v3s16 lo, v3s16 hi, const std::function<std::optional<MapNode>(v3s16)> &at,
+			std::map<v3s16, MapBlock*> &modified_blocks) override;
 
 	/*
 		Database functions

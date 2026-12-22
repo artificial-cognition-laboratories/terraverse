@@ -4,6 +4,7 @@
 // fauna library's Walker, from where it goes and how fast).
 #include "src/engine/runtime/game/creatures/creature.h"
 #include "src/engine/runtime/game/kinds/kinds.h"
+#include "src/engine/runtime/game/people.h"
 #include "src/engine/runtime/game/kinds/kinds_state.h"
 
 #include "library/universe/entities/fauna/faunagen/faunagen.h"
@@ -65,6 +66,7 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 		m_saved_hp = (u16)v["hp"].asUInt();
 	m_random.seed(m_seed ^ (u32)std::random_device()());
 	m_for = between(0, STAND_HI);
+	m_call = between(0, CALL_HI);
 
 	ObjectProperties &p = *self.accessObjectProperties();
 	p.visual = OBJECTVISUAL_CREATURE;
@@ -96,6 +98,11 @@ void Creature::step(EntitySAO &self, float dt, const CollisionMoveResult *moved)
 	if (m_goal.kind != Goal::Kind::Free)
 		driven(self, dt, moved);
 	hunt(self, dt);
+	m_call -= dt * (m_doing == Doing::Chase ? 1 / CALL_CHASING : 1);
+	if (m_call <= 0) {
+		voice(self, "call");
+		m_call = between(CALL_LO, CALL_HI);
+	}
 	m_for -= dt;
 	if (m_for <= 0 && m_doing != Doing::Chase && m_goal.kind == Goal::Kind::Free) {
 		// stood long enough, it walks somewhere about ahead; walked, or done running, it stands
@@ -183,6 +190,15 @@ void Creature::knocked(EntitySAO &self, v3f away)
 	m_reeling = REELS;
 }
 
+void Creature::voice(EntitySAO &self, const char *event)
+{
+	// its species without its mod's prefix ("fauna:zombie" → hurt/zombie): the store's sets are named for it, and a
+	// name with a slash is the client's sound store's, not a mod's media (client/app/output/sound/audio.h, Audio::cue)
+	const std::string name = m_species.substr(m_species.find(':') + 1);
+	self.getEnv()->world().people.sound({ .media = std::string(event) + "/" + name,
+			.at = self.getBasePosition() / BS + v3f(0, m_height * 0.85f, 0), .hear = std::max(16.0f, HEARD_PER_M * m_height) });
+}
+
 std::string Creature::state(const EntitySAO &self) const
 {
 	Json::Value v;
@@ -204,6 +220,8 @@ void Creature::hurt(EntitySAO &self, s32 was, const PlayerHPChangeReason &why)
 	if (!all)
 		return;
 	const u16 who = by ? by->getId() : 0;
+	if (self.getHP() < was)
+		voice(self, self.getHP() == 0 ? "death" : "hurt");
 	if (self.getHP() < was && all->heard.hurt)
 		all->heard.hurt(self.getId(), self.getHP(), was - (s32)self.getHP(), who, why.part);
 	if (self.getHP() == 0 && all->heard.died)

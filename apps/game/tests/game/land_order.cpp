@@ -67,7 +67,7 @@ namespace {
 
 Made make(const std::string &order, Maker_ maker)
 {
-	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE" } });
+	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE" } });
 	engine::World &w = world.world();
 	Made out{ .middle = getNodeBlockPos(world.spawn()), .inner = {}, .maker = {} };
 	const v3s16 lo = (out.middle - v3s16(SIDE, BELOW, SIDE)) * MAP_BLOCKSIZE, hi = (out.middle + v3s16(SIDE, ABOVE, SIDE)) * MAP_BLOCKSIZE;

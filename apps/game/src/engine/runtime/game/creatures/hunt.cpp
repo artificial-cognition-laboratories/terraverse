@@ -27,6 +27,8 @@ void Creature::hunt(EntitySAO &self, float dt)
 	if (temper.sees > 0 && m_look <= 0) {
 		m_look = LOOK_EVERY;
 		if (PlayerSAO *p = seen(self, temper.sees)) {
+			if (m_doing != Doing::Chase)
+				voice(self, "call"); // it's seen them, and says so
 			m_target = p->getId();
 			m_since_seen = 0;
 			m_doing = Doing::Chase;
@@ -57,6 +59,7 @@ void Creature::hunt(EntitySAO &self, float dt)
 	if (reached && m_blow < 0 && m_cool <= 0 && std::fabs(wrapped(m_want - m_heading)) < AIM) {
 		m_blow = 0;
 		m_cool = temper.every;
+		voice(self, "attack");
 		// (the blow rides the object's animation: a creature has no mesh to animate, and its client poses it)
 		scene::TrackAnimSpec blow;
 		blow.setFrameRange(0, 1);

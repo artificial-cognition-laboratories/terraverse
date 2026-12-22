@@ -20,7 +20,7 @@ content.items.create("magic:staff_of_the_long_winter", {
     description: "Staff of the Long Winter",
     shape: winterStaff,
     aura: frostMist.name,
-    spell: { kind: "nova", effect: frostNova.name, reach: 5, temperature: 240, harm: 4, push: 6, cooldown: 2 },
+    spell: { kind: "nova", effect: frostNova.name, sound: "magic:frost_nova", reach: 5, temperature: 240, harm: 4, push: 6, cooldown: 2 },
 })
 
 // ── Emberwake (rare staff): a fireball ───────────────────────────────────────────────────
@@ -36,7 +36,7 @@ content.items.create("magic:emberwake", {
     description: "Emberwake",
     shape: emberStaff,
     aura: embers.name,
-    spell: { kind: "bolt", effect: fireball.name, impact: fireBurst.name, reach: 2.5, speed: 24, range: 60, temperature: 1300, harm: 6, push: 4, cooldown: 0.8 },
+    spell: { kind: "bolt", effect: fireball.name, sound: "magic:fireball", hitSound: "magic:fire_burst", impact: fireBurst.name, reach: 2.5, speed: 24, range: 60, temperature: 1300, harm: 6, push: 4, cooldown: 0.8 },
 })
 
 // ── Ashbringer (unique greatsword): a flame slam ─────────────────────────────────────────
@@ -52,7 +52,7 @@ content.items.create("magic:ashbringer", {
     description: "Ashbringer",
     shape: ashbringer,
     aura: embers.name,
-    spell: { kind: "slam", effect: flameSlam.name, reach: 5, temperature: 1100, harm: 8, push: 8, cooldown: 2.5 },
+    spell: { kind: "slam", effect: flameSlam.name, sound: "magic:flame_slam", reach: 5, temperature: 1100, harm: 8, push: 8, cooldown: 2.5 },
 })
 
 // ── Rimecleaver (rare axe): an ice shard ─────────────────────────────────────────────────
@@ -66,7 +66,7 @@ content.items.create("magic:rimecleaver", {
     description: "Rimecleaver",
     shape: rimecleaver,
     aura: frostMist.name,
-    spell: { kind: "bolt", effect: iceShard.name, impact: shatter.name, reach: 1.5, speed: 40, range: 50, temperature: 250, harm: 5, push: 2, cooldown: 0.6 },
+    spell: { kind: "bolt", effect: iceShard.name, sound: "magic:ice_shard", hitSound: "magic:shatter", impact: shatter.name, reach: 1.5, speed: 40, range: 50, temperature: 250, harm: 5, push: 2, cooldown: 0.6 },
 })
 
 // ── Stormcaller (unique staff): chain lightning ──────────────────────────────────────────
@@ -83,7 +83,7 @@ content.items.create("magic:stormcaller", {
     description: "Stormcaller",
     shape: stormcaller,
     aura: crackle.name,
-    spell: { kind: "chain", effect: arc.name, impact: jolt.name, reach: 9, range: 30, count: 4, harm: 6, push: 2, cooldown: 1.2 },
+    spell: { kind: "chain", effect: arc.name, sound: "magic:arc", hitSound: "magic:jolt", impact: jolt.name, reach: 9, range: 30, count: 4, harm: 6, push: 2, cooldown: 1.2 },
 })
 
 // ── Heart of the Falling Star (unique): a meteor ─────────────────────────────────────────
@@ -97,7 +97,7 @@ content.items.create("magic:heart_of_the_falling_star", {
     description: "Heart of the Falling Star",
     shape: fallingStar,
     aura: embers.name,
-    spell: { kind: "fall", effect: meteor.name, impact: meteorImpact.name, reach: 5, range: 60, height: 45, speed: 45, temperature: 1500, harm: 14, push: 12, cooldown: 6 },
+    spell: { kind: "fall", effect: meteor.name, sound: "magic:meteor", hitSound: "magic:meteor_impact", impact: meteorImpact.name, reach: 5, range: 60, height: 45, speed: 45, temperature: 1500, harm: 14, push: 12, cooldown: 6 },
 })
 
 // ── Tome of Cinders (rare): a firestorm ──────────────────────────────────────────────────
@@ -111,7 +111,7 @@ content.items.create("magic:tome_of_cinders", {
     description: "Tome of Cinders",
     shape: tome,
     aura: embers.name,
-    spell: { kind: "storm", effect: cinder.name, impact: fireBurst.name, reach: 2, range: 50, count: 14, every: 0.18, spread: 7, height: 30, temperature: 1300, harm: 4, push: 3, cooldown: 8 },
+    spell: { kind: "storm", effect: cinder.name, hitSound: "magic:cinder", hitSound: "magic:cinder", impact: fireBurst.name, reach: 2, range: 50, count: 14, every: 0.18, spread: 7, height: 30, temperature: 1300, harm: 4, push: 3, cooldown: 8 },
 })
 
 // ── Shard of the Glacier (rare): a glacial cascade ───────────────────────────────────────
@@ -125,5 +125,5 @@ content.items.create("magic:shard_of_the_glacier", {
     description: "Shard of the Glacier",
     shape: glacierShard,
     aura: frostMist.name,
-    spell: { kind: "line", effect: iceSpikes.name, reach: 1.6, count: 7, every: 0.1, temperature: 240, harm: 5, push: 5, cooldown: 3 },
+    spell: { kind: "line", effect: iceSpikes.name, hitSound: "magic:ice_spikes", hitSound: "magic:ice_spikes", reach: 1.6, count: 7, every: 0.1, temperature: 240, harm: 5, push: 5, cooldown: 3 },
 })

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/runtime/game/arms/requests.h"
+#include "src/engine/runtime/game/arms/muzzle.h"
 
 #include "src/engine/runtime/game/arms/detonators.h"
 #include "src/engine/runtime/game/arms/guns.h"
@@ -33,7 +34,7 @@ bool Requests::answer(PlayerSAO &who, const std::string &name, const Json::Value
 	if (name != "arms.fire" && name != "arms.throw")
 		return false;
 	if (const std::optional<v3f> aim = aimOf(who, payload))
-		name == "arms.throw" ? o.throws.toss(who, *aim) : o.spouts.holds(who) ? o.spouts.pour(who, *aim) : o.guns.fire(who, *aim);
+		name == "arms.throw" ? o.throws.toss(who, *aim) : o.spouts.holds(who) ? o.spouts.pour(who, *aim) : o.guns.fire(who, *aim, muzzle::of(who.getEyePosition() / BS, payload));
 	return true;
 }
 

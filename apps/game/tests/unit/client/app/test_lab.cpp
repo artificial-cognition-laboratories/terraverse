@@ -64,8 +64,8 @@ TEST_CASE("Lab: set and refuse")
 	CHECK_THROWS_AS(knobs->set("water.river_to", "100"), err::Error); // past its max
 	CHECK(knobs->shown()->water.river_to == toFix(8)); // refused: nothing changed
 	// the world made of it is kept apart from the shipped one's
-	const terragen::WorldCode tuned = terragen::WorldCode::decode("TF28.dGVycmE", knobs->shown());
-	CHECK(tuned.key() != "TF28.dGVycmE");
+	const terragen::WorldCode tuned = terragen::WorldCode::decode("TF30.dGVycmE", knobs->shown());
+	CHECK(tuned.key() != "TF30.dGVycmE");
 }
 
 TEST_CASE("Lab: flip and reset")

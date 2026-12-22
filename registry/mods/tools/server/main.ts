@@ -61,6 +61,18 @@ const ironShovel = shape.union(
     shape.box({ at: [8.5, 9.4], size: [2.0, 2.0, 2.0], bevel: 0.5, material: darkIron }),
 ).turn(LEAN)
 
+// a hoe: a flat blade set square across the haft's top, its edge down, through a collar
+const ironHoe = shape.union(
+    haft(14.6),
+    shape.prism({
+        points: [[8.5, 15.4], [8.5, 13.4], [4.2, 12.2], [2.6, 11.0], [2.4, 12.6], [4.0, 14.2]],
+        depth: 1.4,
+        bevel: 0.35,
+        material: iron,
+    }),
+    shape.box({ at: [8.5, 14.2], size: [2.2, 2.4, 2.2], bevel: 0.5, material: darkIron }),
+).turn(LEAN)
+
 /** A sword: a wrapped grip, a guard `guard` wide, and a blade from it up to its point at `tip`. */
 function sword(guard: number, tip: number) {
     const from = 4.2
@@ -94,6 +106,7 @@ const ironSaw = shape.union(
 content.items.create("tools:flint_axe", { description: "Flint axe", shape: flintAxe, form: "axe" })
 content.items.create("tools:iron_axe", { description: "Iron axe", shape: ironAxe, form: "axe" })
 content.items.create("tools:iron_pickaxe", { description: "Iron pickaxe", shape: ironPickaxe, form: "pickaxe" })
+content.items.create("tools:iron_hoe", { description: "Iron hoe", shape: ironHoe, form: "hoe" })
 content.items.create("tools:iron_shovel", { description: "Iron shovel", shape: ironShovel, form: "shovel" })
 content.items.create("tools:iron_longsword", { description: "Iron longsword", shape: ironLongsword, form: "longsword" })
 content.items.create("tools:iron_shortsword", { description: "Iron shortsword", shape: ironShortsword, form: "shortsword" })

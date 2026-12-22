@@ -35,32 +35,32 @@ void farView(const std::string &code, const std::string &body);
 
 TEST_CASE("the far view is the world: the default planet")
 {
-	farView("TF28.dGVycmE", "");
+	farView("TF30.dGVycmE", "");
 }
 
 TEST_CASE("the far view is the world: the Moon, on a world large enough to stand on it")
 {
-	farView("TF28.dGVycmE.AgKAqoCAAG1mgICAgICAgICCVQ", "moon");
+	farView("TF30.dGVycmE.AgKAqoCAAG1mgICAgICAgICCVQ", "moon");
 }
 
 TEST_CASE("the far view is the world: one facing its star, its Moon held to it")
 {
-	farView("TF28.dGVycmE.AQKAqoCAAG1mgICAgICAgICCVQ.AgVlYXJ0aAVFYXJ0aICAgP8TAAAAACIrBFmZgAAABG1vb24ETW9vboCAgAAIkTdQxAJYBFkNgAAA", "");
+	farView("TF30.dGVycmE.AQKAqoCAAG1mgICAgICAgICCVQ.AgVlYXJ0aAVFYXJ0aICAgP8TAAAAACIrBFmZgAAABG1vb24ETW9vboCAgAAIkTdQxAJYBFkNgAAA", "");
 }
 
 TEST_CASE("the far view is the world: a double planet, on its other half")
 {
-	farView("TF28.dGVycmE.AQKAqoCABG1mgICAgICAgICCVQ", "b7");
+	farView("TF30.dGVycmE.AQKAqoCABG1mgICAgICAgICCVQ", "b7");
 }
 
 TEST_CASE("the far view is the world: two suns, the seed's")
 {
-	farView("TF28.dGVycmE.AQKAqoCAA21mgICAgICAgICCVQ", "");
+	farView("TF30.dGVycmE.AQKAqoCAA21mgICAgICAgICCVQ", "");
 }
 
 TEST_CASE("the far view is the world: a close pair the code chooses, Earth under both")
 {
-	farView("TF28.dGVycmE.AQKAqoCAAG1mgICAgICAgICCVQEBgGk", "");
+	farView("TF30.dGVycmE.AQKAqoCAAG1mgICAgICAgICCVQEBgGk", "");
 }
 
 namespace {

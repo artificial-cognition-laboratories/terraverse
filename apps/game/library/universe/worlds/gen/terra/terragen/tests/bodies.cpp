@@ -5,7 +5,7 @@
 #include "library/platform/error/error.h"
 
 // As the page's encodeWorldCode writes them: an Earth at 2 AU, a moon called Mún.
-static const char *const PAGE_BODIES = "TF28.YWJj.AAKAqoCAAG1mgICAgICAgICCVQ.AgVlYXJ0aAVFYXJ0aFCkxf8DaAkAACIrA1mZgAMuAW0ETcO6bqq7zAAAkTeAwdFWDU0aGvsO";
+static const char *const PAGE_BODIES = "TF30.YWJj.AAKAqoCAAG1mgICAgICAgICCVQ.AgVlYXJ0aAVFYXJ0aFCkxf8DaAkAACIrA1mZgAMuAW0ETcO6bqq7zAAAkTeAwdFWDU0aGvsO";
 
 TEST_CASE("Spin")
 {
@@ -67,7 +67,7 @@ TEST_CASE("Spin")
 TEST_CASE("HomeFollowsCard")
 {
 	// the default world is Earth's, with nothing pushing its climate
-	const WorldCode earth = WorldCode::decode("TF28.dGVycmE");
+	const WorldCode earth = WorldCode::decode("TF30.dGVycmE");
 	REQUIRE(earth.processes.warming == 0);
 	REQUIRE((earth.processes.water && earth.processes.life && earth.processes.regime == Regime::Plates));
 
@@ -118,7 +118,7 @@ TEST_CASE("HomeFollowsCard")
 	for (int kind : { 1, 2, 3 }) {
 		int living = 0;
 		for (int seed = 0; seed < 50; seed++) {
-			WorldCode c = WorldCode::decode("TF28.dGVycmE");
+			WorldCode c = WorldCode::decode("TF30.dGVycmE");
 			c.seed_hash = seed * 2654435761u;
 			c.style = SystemStyle::SunLike;
 			c.star = &STARS[kind];
@@ -144,7 +144,7 @@ TEST_CASE("EveryBodysLand")
 		throw std::logic_error("no moon to stand on");
 	};
 	const WorldCode usual = moonOf(SystemSpec::home());
-	REQUIRE(usual.mountains == WorldCode::decode("TF28.dGVycmE").mountains);
+	REQUIRE(usual.mountains == WorldCode::decode("TF30.dGVycmE").mountains);
 
 	// a slider reaches the moon's own land, and nothing else's
 	LandBytes high = defaultLand();
@@ -202,7 +202,7 @@ TEST_CASE("Stars" * doctest::test_suite("slow"))
 	REQUIRE(poor.metal < ours.metal);
 
 	// as the page encodes them (ui/src/worldgen/config.ts): the star's whole description
-	const WorldCode oh = WorldCode::decode("TF28.YWJj.AQa1VQVAAG1mgICAgICAgICCVQ");
+	const WorldCode oh = WorldCode::decode("TF30.YWJj.AQa1VQVAAG1mgICAgICAgICCVQ");
 	REQUIRE_EQ(std::string(oh.star->id), "O");
 	REQUIRE(near(oh.star_mass, toFix(40), ONE / 8));
 	REQUIRE(oh.metallicity == -HALF);
@@ -211,7 +211,7 @@ TEST_CASE("Stars" * doctest::test_suite("slow"))
 	System{ SystemSpec::forWorld(oh.system()) };
 
 	// a system from the seed: its own, the same every time, in the model's range
-	WorldCode a = WorldCode::decode("TF28.YWJj.AAKAqoCAAW1mgICAgICAgICCVQ");
+	WorldCode a = WorldCode::decode("TF30.YWJj.AAKAqoCAAW1mgICAgICAgICCVQ");
 	WorldCode b = a;
 	b.seed_hash ^= 77;
 	const SystemSpec one = SystemSpec::generate(a.system()), again = SystemSpec::generate(a.system()), other = SystemSpec::generate(b.system());

@@ -137,6 +137,8 @@ TEST_CASE("Pile: a wheel cuts a rut in the world")
 TEST_CASE("Pile: a hole in a sand floor slumps")
 {
 	unit::Defs defs;
+	defs.getWritableNodeDefManager()->smooth_ground = true;
+	defs.getWritableNodeDefManager()->ground_natural = false; // (it slumps to the field's shape)
 	IGameDef *gamedef = &defs;
 	DummyMap map(gamedef, { 0, 0, 0 }, { 1, 0, 1 });
 	map.fill({ 0, 0, 0 }, { 1, 0, 1 }, MapNode(CONTENT_AIR));

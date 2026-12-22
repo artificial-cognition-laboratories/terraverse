@@ -27,10 +27,10 @@ Grains::Grains(const Matter &table) :
 	}
 }
 
-Grains Grains::broken(const Matter &table, const RockKind &rock, double kg, Band band)
+Grains Grains::broken(const Matter &table, const Blend &rock, double kg, Band band)
 {
 	Grains g(table);
-	for (const RockKind::Part &p : rock.minerals)
+	for (const Blend::Part &p : rock.parts)
 		g.add(p.substance, band, kg * p.share);
 	return g;
 }

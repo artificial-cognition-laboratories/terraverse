@@ -80,21 +80,20 @@ sidecar::Entries Structures::calls()
 			std::vector<content_t> contents;
 			for (const Json::Value &name : s["palette"])
 				contents.push_back(m_blocks.contentOf(name.asString()));
-			if (!m_blocks.made(area))
-				throw Refusal("NOT_MADE", "some of where it goes isn't made yet (world.load it first)");
+			// every cell checked before any is written: a structure is put down whole or not at all
+			const auto entry = [&](size_t i) { return u16(u8(cells[i]) | u16(u8(cells[i + 1])) << 8); };
+			for (size_t i = 0; i < cells.size(); i += CELL)
+				if (entry(i) >= contents.size())
+					throw Refusal("ARGUMENT_INVALID", "a structure's cell names no block in its palette");
 			const bool keepAir = a.boolean(5);
-			ServerEnvironment &env = m_server.getEnv();
-			size_t i = 0;
-			for (s16 z = 0; z < size.Z; z++)
-				for (s16 y = 0; y < size.Y; y++)
-					for (s16 x = 0; x < size.X; x++, i += CELL) {
-						const u16 at = u8(cells[i]) | u16(u8(cells[i + 1])) << 8;
-						if (at >= contents.size())
-							throw Refusal("ARGUMENT_INVALID", "a structure's cell names no block in its palette");
-						if (keepAir && contents[at] == CONTENT_AIR)
-							continue;
-						env.setNode(lo + v3s16(x, y, z), MapNode(contents[at], 0, u8(cells[i + 2])));
-					}
+			m_blocks.write(area, [&](v3s16 p) -> std::optional<MapNode> {
+				const v3s16 r = p - lo;
+				const size_t i = CELL * ((size_t(r.Z) * size.Y + r.Y) * size.X + r.X);
+				const content_t c = contents[entry(i)];
+				if (keepAir && c == CONTENT_AIR)
+					return std::nullopt;
+				return MapNode(c, 0, u8(cells[i + 2]));
+			});
 			return answers::none();
 		} },
 	};

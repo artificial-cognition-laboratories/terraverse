@@ -17,6 +17,7 @@
 #include "src/client/views/game/sward/view.h"
 #include "src/client/world/breaking/view.h"
 #include "src/client/world/effects/view.h"
+#include "src/client/world/arms/numbers.h"
 #include "src/client/views/game/sky/clouds.h"
 #include "src/client/views/game/sky/particles.h"
 #include "src/client/views/game/sky/sky.h"
@@ -340,6 +341,10 @@ void WorldView::step(float dtime, const Frame &frame)
 		m_effects = make_irr<effects_view::View>(effects_view::View::Opts{ .smgr = m_engine.get_scene_manager(),
 				.shaders = &m_shaders, .ndef = m_client.ndef(), .env = m_client.getEnv(), .lights = m_effect_lights });
 	m_effects->update(m_client.takeEffects(), map, m_camera.getOffset(), m_camera.getPosition() / BS, dtime);
+	// Terraverse: damage numbers (sprint 191)
+	if (!m_numbers)
+		m_numbers = make_irr<arms::Numbers>(arms::Numbers::Opts{ .smgr = m_engine.get_scene_manager() });
+	m_numbers->update(m_client.takeDamage(), m_camera.getOffset(), dtime);
 	if (m_far) {
 		std::optional<float> fog_limit;
 		if (m_sky->getFogDistance() >= 0)

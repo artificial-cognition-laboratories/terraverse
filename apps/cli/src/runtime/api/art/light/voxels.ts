@@ -5,8 +5,12 @@ import type { Hit, Node } from "../../shape"
 import { relief } from "./relief"
 import { tone } from "./tone"
 
-/** A shape at the world's finest grain, as the engine is sent it (library/universe/form/voxels). */
+/** Cells a metre: the world's sixteenths, or a thirty-second for a thing drawn finer (sprint 191). */
+export type Grain = 16 | 32
+
+/** A shape at the world's finest grain, or finer, as the engine is sent it (library/universe/form/voxels). */
 export type Voxels = {
+    readonly grain: Grain
     readonly size: readonly [number, number, number]
     readonly palette: readonly number[]      // 0xRRGGBB
     readonly matter: readonly string[]       // each colour's substance
@@ -24,18 +28,19 @@ const REACH = 0.2            // a cell is filled if the surface is within this o
  * shape is at its middle; its colour is its material's, varied by the pattern and by its form
  * (relief), unlit: the world lights it.
  */
-export function voxels(n: Node, name: string): Voxels {
-    const lo = n.bounds.lo.map(Math.floor), hi = n.bounds.hi.map(Math.ceil)
+export function voxels(n: Node, name: string, grain: Grain = 16): Voxels {
+    const k = grain / 16   // cells a sixteenth
+    const lo = n.bounds.lo.map(v => Math.floor(v * k)), hi = n.bounds.hi.map(v => Math.ceil(v * k))
     const size: [number, number, number] = [hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!]
     if (size.some(s => s > MAX_SIDE))
-        throw err("SHAPE_INVALID", { detail: `${name} is ${size.join(" × ")} sixteenths: a held thing is at most ${MAX_SIDE} on a side` })
+        throw err("SHAPE_INVALID", { detail: `${name} is ${size.join(" × ")} cells at ${grain} a metre: a held thing is at most ${MAX_SIDE} on a side` })
     const palette: number[] = [], matter: string[] = []
     const index = new Map<string, number>()
     const cells: number[] = []
     const hits: (Hit | null)[] = []
     for (let z = 0; z < size[2]; z++) for (let y = 0; y < size[1]; y++) for (let x = 0; x < size[0]; x++) {
-        const h = n.sdf([lo[0]! + x + 0.5, lo[1]! + y + 0.5, lo[2]! + z + 0.5])
-        hits.push(h.d > REACH ? null : h)
+        const h = n.sdf([(lo[0]! + x + 0.5) / k, (lo[1]! + y + 0.5) / k, (lo[2]! + z + 0.5) / k])
+        hits.push(h.d > REACH / k ? null : h)
     }
     const at = (x: number, y: number, z: number) =>
         x < 0 || y < 0 || z < 0 || x >= size[0] || y >= size[1] || z >= size[2] ? null : hits[(z * size[1] + y) * size[0] + x]!
@@ -64,7 +69,7 @@ export function voxels(n: Node, name: string): Voxels {
         cells.push(i)
     }
     if (palette.length === 0) throw err("SHAPE_INVALID", { detail: `${name}'s shape fills no sixteenth: it's too thin to hold` })
-    return { size: size, palette: palette, matter: matter, origin: [lo[0]!, lo[1]!, lo[2]!], cells: cells }
+    return { grain: grain, size: size, palette: palette, matter: matter, origin: [lo[0]! / k, lo[1]! / k, lo[2]! / k], cells: cells }
 }
 
 function colour(h: Hit, open: (x: number, y: number, z: number) => number | null, cell: [number, number, number]): Rgba {

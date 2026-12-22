@@ -39,7 +39,7 @@ using namespace far;
 */
 namespace {
 
-// the pass check's world (the default world's atlas, TF28.dGVycmE's)
+// the pass check's world (the default world's atlas, TF30.dGVycmE's)
 const terragen::Atlas::Params PLANET{ 2607.5945876176133, 24, 85, 651.8986469044033, 0.95, 256 };
 constexpr float ALTITUDE = 30;  // m over the sea: low
 constexpr float WALKING = 96;   // blocks: the near world's range flying slower than movement's first tier
@@ -90,7 +90,7 @@ TEST_CASE("FarPass: the far view flown over low at speed, measured when FAR_PASS
 		planet_params = terragen::Atlas::standard(terragen::WorldCode::decode(code).size / (2 * M_PI));
 		planet_params.height = 256; // (the far view's reach up: the map's height doesn't change a tile)
 	}
-	const Horizon h{ code ? code : "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ code ? code : "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	// (a game's world laid as the client lays it: an empty window, tiles placed as the near world comes; the far view
 	// reads the body alone. resident() fits only small ones)
 	const planet::Atlas atlas = code ? planet::Atlas(planet_params) : planet::Atlas::resident(planet_params);
@@ -208,7 +208,7 @@ TEST_CASE("FarPass: the cells on screen, measured when FAR_LEVELS is set")
 	const float pixels = std::getenv("FAR_PIXELS") ? (float)std::atof(std::getenv("FAR_PIXELS")) : 2.f;
 	const float screen = std::getenv("FAR_SCREEN") ? (float)std::atof(std::getenv("FAR_SCREEN")) : 900.f;
 	const Baked b = Baked::load("terraverse");
-	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	Tiles tiles(Tiles::Opts{ /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* horizon */ h, /* palette */ b.palette,
 			/* threads */ Tiles::threadsFor(0.5f) });

@@ -33,6 +33,7 @@
 #include "src/client/world/sim/water/liquids.h" // Terraverse: liquids::Stream
 #include "src/engine/runtime/game/breaking/hit.h" // Terraverse: breaking::Hit
 #include "src/engine/runtime/game/effects/wire.h" // Terraverse: effects_wire::Message
+#include "src/engine/runtime/game/damage/dealt.h" // Terraverse: damage::Dealt
 #include "src/client/world/sim/water/surface.h" // Terraverse: liquids::RiverSurface
 #include "src/client/render/map/detail/remaking.h" // Terraverse: detail::Remaking
 #include "src/client/world/frame/budget.h" // Terraverse: frame::Budget
@@ -228,15 +229,17 @@ public:
 	std::vector<liquids::Stream> takeStreams() { std::vector<liquids::Stream> out; out.swap(m_streams); return out; }
 	void handleCommand_Hit(NetworkPacket *pkt); // Terraverse (sprint 155)
 	void handleCommand_Effect(NetworkPacket *pkt); // Terraverse (sprint 183)
+	void handleCommand_Damage(NetworkPacket *pkt); // Terraverse (sprint 191)
 	void handleCommand_Plot(NetworkPacket *pkt); // Terraverse (sprint 171)
 	growth::Growth &growth() { return m_growth; } // Terraverse (sprint 171)
 	// Terraverse: a spot of the quarter grid worked (sprint 171: field::Field::Verb)
-	void sendSpot(v3s16 ground, int spot, u8 verb);
+	void sendSpot(v3s16 ground, int spot, u8 verb, u8 cells);
 	void sendPick(v3s16 foot, u16 fruit); // Terraverse (sprint 178)
 	// Terraverse: what strikes took since the last frame, for the chips (sprint 155)
 	std::vector<breaking::Hit> takeHits() { std::vector<breaking::Hit> out; out.swap(m_hits); return out; }
 	// Terraverse: effects told since the last frame (sprint 183), in the order told
 	std::vector<effects_wire::Message> takeEffects() { std::vector<effects_wire::Message> out; out.swap(m_effects); return out; }
+	std::vector<damage::Dealt> takeDamage() { std::vector<damage::Dealt> out; out.swap(m_damage); return out; }
 	const liquids::Rivers &rivers() const { return m_rivers; } // Terraverse (sprint 115)
 	// Terraverse: held water as the server last said, rivers at their surface's field (sprint 134)
 	liquids::RiverSurface *riverSurface() { return m_river_surface.get(); }
@@ -575,6 +578,7 @@ private:
 	std::vector<liquids::Stream> m_streams; // Terraverse: liquid poured since the last frame (sprint 82)
 	std::vector<breaking::Hit> m_hits;      // Terraverse: struck since the last frame (sprint 155)
 	std::vector<effects_wire::Message> m_effects; // Terraverse: effects told since the last frame (sprint 183)
+	std::vector<damage::Dealt> m_damage;          // Terraverse: what this player's blows took since the last frame (sprint 191)
 	liquids::Rivers m_rivers; // Terraverse: the rivers near, as the server last said (sprint 115)
 	growth::Growth m_growth; // Terraverse: the quarter grid's plants growing (sprint 171)
 	std::unique_ptr<liquids::RiverSurface> m_river_surface; // Terraverse: once the horizon and atlas are known (sprint 134)

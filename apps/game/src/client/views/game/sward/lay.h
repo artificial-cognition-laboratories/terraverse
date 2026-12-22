@@ -5,6 +5,8 @@
 
 #include "src/client/views/game/plants/place.h"
 #include "library/universe/worlds/sim/flora/sward/sward.h"
+#include "src/client/views/game/plants/cells.h"
+#include <optional>
 #include <vector>
 
 namespace sward {
@@ -22,9 +24,12 @@ struct Tuft
 
 /*
 	A block's grass laid out as tufts (sprint 170): each sward a few tufts
-	(as thick as it stands), each somewhere in its node by a roll of where it
-	is, turned, as tall as its sward give or take, on the ground as it's
-	drawn there, lit as a plant there is. From the blocks round it, held
+	(as thick as it stands), each in its own cell of its node, squared to it:
+	the node one plant a block across, or four quarters, each one plant half a
+	block across or four a quarter (2026-12-22: the game's sizes; which, by
+	how tall its grass grows here, rolled for each). A tuft's mesh is made to
+	fit a block (plants::Catalogue::fitted), so it's drawn its cell's size and
+	never overlaps the next. On the ground as it's drawn there, lit as a plant there is. From the blocks round it, held
 	(blocks::Around), never the map: a worker's, as plants::Place.
 */
 class Lay
@@ -34,14 +39,22 @@ public:
 	{
 		const NodeDefManager *ndef;
 		const planet::Atlas *atlas; // the planet's (none off one)
+		const flora::Forests &forests; // a small plant's size: the cell it takes, the grass round it (plants::cells)
+	};
+	// A sward to lay: its ground node in the block, and the small plant standing on it, if one does
+	struct Ground
+	{
+		v3s16 rel;
+		Sward sward;
+		std::optional<sprig::Sprig> plant;
 	};
 	explicit Lay(Opts o);
 
-	// The most tufts a node of the thickest sward has
-	static constexpr int MOST = 12;
+	// The most tufts a node has: sixteen, each in a quarter-block cell
+	static constexpr int MOST = 16;
 
 	// Its swards (each its ground node in the block) as tufts; none where something stands on the ground over one
-	std::vector<Tuft> block(v3s16 bp, const std::vector<std::pair<v3s16, Sward>> &swards, const blocks::Around &around) const;
+	std::vector<Tuft> block(v3s16 bp, const std::vector<Ground> &swards, const blocks::Around &around) const;
 
 private:
 	Opts o;

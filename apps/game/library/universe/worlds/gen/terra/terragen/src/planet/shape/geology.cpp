@@ -19,6 +19,8 @@ const char *const PROVINCE_NAMES[(int)Province::Count] = {
 };
 const char *const ROCK_NAMES[(int)Rock::Count] = {
 	"granite", "gneiss", "slate", "basalt", "andesite", "tuff", "obsidian", "sandstone", "shale", "limestone", "anorthosite", "breccia", "ice",
+	"diorite", "gabbro", "peridotite", "rhyolite", "schist", "phyllite", "serpentinite", "marble", "quartzite", "siltstone",
+	"mudstone", "chalk", "conglomerate", "dolostone",
 };
 const char *const ORE_NAMES[(int)Ore::Count] = {
 	"none", "copper", "tin", "lead", "gold", "iron", "magnetite", "coal", "salt", "sulfur", "ilmenite", "kreep", "ice", "flint",

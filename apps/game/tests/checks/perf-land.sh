@@ -3,10 +3,10 @@
 # the game reads it at (terragen/tools/perf_land.cpp), as `bun perf:land`: on all
 # cores (as the map generator reads) and on one (each stage's own cost, no
 # contention). Each run's a line in .output/perf/land.jsonl, with the machine.
-#   [CODE=TF28.Y3gyMzlqNHY] [SQUARES=8] [WIDTHS="1 8 64 512 4096"] bun perf:land
+#   [CODE=TF30.Y3gyMzlqNHY] [SQUARES=8] [WIDTHS="1 8 64 512 4096"] bun perf:land
 set -euo pipefail
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-code="${CODE:-TF28.Y3gyMzlqNHY}"
+code="${CODE:-TF30.Y3gyMzlqNHY}"
 out="$root/.output/perf"
 tool="$out/perf_land"
 mkdir -p "$out"

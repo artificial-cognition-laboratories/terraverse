@@ -2,11 +2,11 @@
 // rooms that are open, each going for the nearest player still standing and breaking the boards to get in. A
 // round ends when its last one dies; a breather, then the next.
 import { RULES } from "../rules"
-import type { Room, YardT } from "../yard"
+import type { ArenaT, Room } from "../arena"
 
 const { first: FIRST, more: MORE, atOnce: AT_ONCE, every: EVERY, breather: BREATHER, retarget: RETARGET, ghoulsFrom: GHOULS_FROM } = RULES.horde
 
-export function Horde(opts: { yard: YardT; living: () => readonly Player[]; said: (text: string) => void }) {
+export function Horde(opts: { yard: ArenaT; living: () => readonly Player[]; said: (text: string) => void }) {
     const world = opts.yard.world
     const alive = new Map<number, Body>() // by id: an event hands back its own Body
     const open = new Set<Room>(["yard"])

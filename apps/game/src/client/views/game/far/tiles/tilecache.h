@@ -31,7 +31,7 @@ namespace far {
 extern const char FAR_SOURCES[];
 // What a built tile holds, and how it looks: bumped whenever a change shows in a tile, never otherwise, so kept
 // tiles (and their plants' shapes) outlive releases. TestFarFormat pins it to the tiles a small planet builds.
-constexpr int FAR_FORMAT = 11; // 11: a cone's branches shorten all the way up its stem (sprint 178); 10: a world's plants its mods' species, rooted, flared and fruiting (sprint 176, TF28); 9: a coarse plant voxel shows what fills most of it, not its highest ranked part (sprint 174); 8: grass, its swards in the tiles' plants (sprint 170)
+constexpr int FAR_FORMAT = 12; // 12: rocks are the matter's blends, fourteen more, ores in their rock (sprint 192, TF30); 11: a cone's branches shorten all the way up its stem (sprint 178); 10: a world's plants its mods' species, rooted, flared and fruiting (sprint 176, TF28); 9: a coarse plant voxel shows what fills most of it, not its highest ranked part (sprint 174); 8: grass, its swards in the tiles' plants (sprint 170)
 
 class TileCache
 {

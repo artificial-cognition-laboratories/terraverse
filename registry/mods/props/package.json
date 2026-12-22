@@ -1,0 +1,9 @@
+{
+    "name": "@terraverse/props",
+    "version": "0.1.0",
+    "description": "Things to put in a map, each its blocks and an asset that places them whole: lamp posts, lanterns, ceiling lamps, fire barrels.",
+    "type": "module",
+    "exports": {
+        ".": "./server/main.ts"
+    }
+}

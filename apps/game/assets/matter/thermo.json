@@ -1148,10 +1148,6 @@
    "formation": 0.0,
    "source": "an element in its standard state"
   },
-  "wood": {
-   "formation": -963.0,
-   "source": "cellulose per C6H10O5 unit (Kroll et al.)"
-  },
   "soda_ash": {
    "formation": -1130.79,
    "source": "NASA polynomials (Na2CO3(I))"
@@ -1703,6 +1699,294 @@
   "apatite": {
    "formation": -6872.0,
    "source": "Robie & Hemingway 1995, fluorapatite"
+  },
+  "diamond": {
+   "formation": 1.9,
+   "source": "NIST WebBook, C (diamond)"
+  },
+  "ruby": {
+   "formation": -1675.7,
+   "source": "NIST WebBook, Al2O3 (corundum)"
+  },
+  "sapphire": {
+   "formation": -1675.7,
+   "source": "NIST WebBook, Al2O3 (corundum)"
+  },
+  "emerald": {
+   "formation": -9006.6,
+   "source": "Robie & Hemingway 1995, beryl"
+  },
+  "garnet": {
+   "formation": -5265.5,
+   "source": "Robie & Hemingway 1995, almandine"
+  },
+  "fluorite": {
+   "formation": -1228.0,
+   "source": "NIST WebBook, CaF2 (cr)"
+  },
+  "gypsum": {
+   "formation": -2022.6,
+   "source": "NIST WebBook, CaSO4·2H2O (cr)"
+  },
+  "dolomite": {
+   "formation": -2326.3,
+   "source": "Robie & Hemingway 1995, dolomite"
+  },
+  "sphalerite": {
+   "formation": -206.0,
+   "source": "NIST WebBook, ZnS (sphalerite)"
+  },
+  "cinnabar": {
+   "formation": -58.2,
+   "source": "NIST WebBook, HgS (red)"
+  },
+  "silver": {
+   "formation": 0.0,
+   "source": "an element in its standard state"
+  },
+  "calcium": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "titanium": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "chromium": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "manganese": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "nickel": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "phosphorus": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "platinum": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "tungsten": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "bismuth": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "antimony": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "arsenic": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "lithium": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "boron": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "uranium": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "argon": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "helium": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "fluorine": {
+   "formation": 0,
+   "source": "an element in its standard state"
+  },
+  "biotite": {
+   "formation": -5950,
+   "source": "Robie & Hemingway 1995, annite-phlogopite"
+  },
+  "hornblende": {
+   "formation": -12400,
+   "source": "Robie & Hemingway 1995, approx."
+  },
+  "serpentine": {
+   "formation": -4361,
+   "source": "Robie & Hemingway 1995"
+  },
+  "talc": {
+   "formation": -5900,
+   "source": "Robie & Hemingway 1995"
+  },
+  "chlorite": {
+   "formation": -8900,
+   "source": "Robie & Hemingway 1995, clinochlore"
+  },
+  "aragonite": {
+   "formation": -1207.8,
+   "source": "NIST WebBook, CaCO3 (aragonite)"
+  },
+  "illite": {
+   "formation": -5900,
+   "source": "approx., as muscovite"
+  },
+  "smectite": {
+   "formation": -5700,
+   "source": "approx."
+  },
+  "goethite": {
+   "formation": -559.3,
+   "source": "Robie & Hemingway 1995"
+  },
+  "siderite": {
+   "formation": -755.9,
+   "source": "Robie & Hemingway 1995"
+  },
+  "gibbsite": {
+   "formation": -1293.1,
+   "source": "Robie & Hemingway 1995"
+  },
+  "chromite": {
+   "formation": -1445.5,
+   "source": "Robie & Hemingway 1995"
+  },
+  "pentlandite": {
+   "formation": -800,
+   "source": "approx."
+  },
+  "stibnite": {
+   "formation": -157.8,
+   "source": "NIST WebBook, Sb2S3"
+  },
+  "wolframite": {
+   "formation": -1155,
+   "source": "approx., ferberite"
+  },
+  "uraninite": {
+   "formation": -1085,
+   "source": "NIST WebBook, UO2"
+  },
+  "spodumene": {
+   "formation": -3054,
+   "source": "Robie & Hemingway 1995"
+  },
+  "borax": {
+   "formation": -6288.6,
+   "source": "NIST WebBook, borax"
+  },
+  "sylvite": {
+   "formation": -436.5,
+   "source": "NIST WebBook, KCl"
+  },
+  "anhydrite": {
+   "formation": -1434.5,
+   "source": "NIST WebBook, CaSO4"
+  },
+  "trona": {
+   "formation": -2682,
+   "source": "approx."
+  },
+  "barite": {
+   "formation": -1473.2,
+   "source": "NIST WebBook, BaSO4"
+  },
+  "zircon": {
+   "formation": -2034.2,
+   "source": "Robie & Hemingway 1995"
+  },
+  "topaz": {
+   "formation": -3084,
+   "source": "approx."
+  },
+  "tourmaline": {
+   "formation": -13000,
+   "source": "approx."
+  },
+  "chalcedony": {
+   "formation": -910.7,
+   "source": "as quartz"
+  },
+  "opal": {
+   "formation": -1196,
+   "source": "approx., silica and water"
+  },
+  "mullite": {
+   "formation": -6820,
+   "source": "approx."
+  },
+  "bassanite": {
+   "formation": -3152,
+   "source": "NIST WebBook, CaSO4·½H2O, ×2"
+  },
+  "wustite": {
+   "formation": -272,
+   "source": "NIST WebBook, FeO"
+  },
+  "fayalite": {
+   "formation": -1479.4,
+   "source": "Robie & Hemingway 1995"
+  },
+  "wollastonite": {
+   "formation": -1634.9,
+   "source": "Robie & Hemingway 1995"
+  },
+  "alite": {
+   "formation": -2929.2,
+   "source": "NIST, Ca3SiO5"
+  },
+  "belite": {
+   "formation": -2307.5,
+   "source": "NIST, Ca2SiO4"
+  },
+  "hydroxyapatite": {
+   "formation": -6738.5,
+   "source": "Robie & Hemingway 1995"
+  },
+  "lignin": {
+   "formation": -970,
+   "source": "from its heat of burning, 26 MJ/kg"
+  },
+  "hemicellulose": {
+   "formation": -867,
+   "source": "from its heat of burning, 17 MJ/kg"
+  },
+  "humus": {
+   "formation": -1084,
+   "source": "approx., humic acid, from its heat of burning"
+  },
+  "starch": {
+   "formation": -955,
+   "source": "approx., as amylose"
+  },
+  "protein": {
+   "formation": -500,
+   "source": "approx., per amino acid"
+  },
+  "resin": {
+   "formation": -700,
+   "source": "approx., abietic acid"
+  },
+  "fat": {
+   "formation": -2194,
+   "source": "approx., triolein"
+  },
+  "wax": {
+   "formation": -1000,
+   "source": "approx., palmityl palmitate"
+  },
+  "cellulose": {
+   "formation": -963.0,
+   "source": "cellulose per C6H10O5 unit (Kroll et al.)"
   }
  }
 }

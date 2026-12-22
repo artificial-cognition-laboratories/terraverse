@@ -22,6 +22,10 @@ std::unique_ptr<Arms> Arms::boot(Opts o)
 	for (const auto &[item, spout] : o.table.spouts)
 		if (!Spouts::made(serverMatter(o.world).table, spout.matter))
 			throw BaseException("arms: " + item + " pours " + spout.matter + ", which isn't a substance or a rock (assets/matter)");
+	for (const auto &[item, gun] : o.table.guns)
+		for (const auto *e : { &gun.muzzle_effect, &gun.tracer_effect, &gun.impact_effect })
+			if (*e && (!o.played || !o.played->has(**e)))
+				throw BaseException("arms: " + item + " plays " + **e + ", which no mod declared (content.effects)");
 	for (const auto &[item, spout] : o.table.spouts)
 		if (spout.effect && (!o.played || !o.played->has(*spout.effect)))
 			throw BaseException("arms: " + item + "'s drops play " + *spout.effect + ", which no mod declared (content.effects)");
@@ -34,10 +38,11 @@ Arms::Arms(engine::World &world, Table t, Charges::Opts charged, effects_played:
 	table(std::move(t)),
 	effects({ .world = world }),
 	shots({ .world = world, .effects = effects }),
+	bullets({ .world = world, .shots = shots, .played = played }),
 	charges(std::move(charged)),
 	blasts({ .world = world, .table = table, .charges = charges, .effects = effects }),
-	guns({ .world = world, .table = table, .shots = shots, .effects = effects }),
-	throws({ .world = world, .table = table, .blasts = blasts, .shots = shots }),
+	guns({ .world = world, .table = table, .shots = shots, .bullets = bullets, .effects = effects }),
+	throws({ .world = world, .table = table, .blasts = blasts, .shots = shots, .effects = effects }),
 	detonators({ .world = world, .table = table, .charges = charges, .blasts = blasts }),
 	spouts({ .world = world, .table = table, .played = played }),
 	requests({ .guns = guns, .throws = throws, .detonators = detonators, .spouts = spouts })

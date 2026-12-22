@@ -5,6 +5,7 @@
 
 #include "src/engine/runtime/game/people.h"
 #include "src/engine/engine.h"
+#include "src/engine/runtime/game/arms/bullets.h"
 #include "src/engine/runtime/game/arms/effects.h"
 #include "src/engine/runtime/game/arms/shots.h"
 #include "src/engine/runtime/game/arms/table.h"
@@ -28,7 +29,7 @@ std::string json(const Json::Value &v);
 u16 loadedIn(const ItemStack &stack);
 } // namespace
 
-void Guns::fire(PlayerSAO &who, v3f dir)
+void Guns::fire(PlayerSAO &who, v3f dir, std::optional<v3f> from)
 {
 	const std::string name = who.getPlayer()->getName();
 	auto gun = held(who);
@@ -46,12 +47,23 @@ void Guns::fire(PlayerSAO &who, v3f dir)
 	stack.metadata.setString(LOADED, std::to_string(loaded - 1));
 	who.setWieldedItem(stack);
 	dir.normalize();
-	const v3f muzzle = who.getEyePosition() / BS + dir * MUZZLE;
-	o.effects.muzzle(muzzle, dir);
+	const v3f muzzle = from.value_or(who.getEyePosition() / BS + dir * MUZZLE);
+	// a gun with effects of its own: its flash at the muzzle of the gun in their hands (the clients put an effect
+	// held by a figure at the far end of what it holds), each shot's tracer flown to where it landed (Bullets)
+	const bool own = spec->muzzle_effect || spec->tracer_effect || spec->impact_effect;
+	if (spec->muzzle_effect)
+		o.bullets.flash(*spec->muzzle_effect, who.getId());
+	else
+		o.effects.muzzle(muzzle, dir);
 	if (spec->sound)
 		o.effects.report(*spec->sound, muzzle);
-	for (u16 k = 0; k < spec->pellets; k++)
-		o.shots.fire(muzzle, ballistics::strayed(dir, spec->spread, m_random), spec->shot, &who, Shots::Seen::Traced);
+	for (u16 k = 0; k < spec->pellets; k++) {
+		// (seen flying, it lands when it's seen to arrive: Bullets)
+		const Shots::Hit hit = o.shots.fire(muzzle, ballistics::strayed(dir, spec->spread, m_random), spec->shot, &who,
+				own ? Shots::Seen::Unseen : Shots::Seen::Traced, own ? Shots::Landing::LATER : Shots::Landing::NOW);
+		if (own)
+			o.bullets.fly(muzzle, hit, spec->shot, who.getId(), spec->tracer_effect, spec->impact_effect);
+	}
 }
 
 void Guns::reload(PlayerSAO &who)
@@ -63,6 +75,8 @@ void Guns::reload(PlayerSAO &who)
 	auto &[spec, stack] = *gun;
 	if (loadedIn(stack) >= spec->magazine || !carried(who, spec->round))
 		return;
+	if (spec->reload_sound)
+		o.effects.report(*spec->reload_sound, who.getBasePosition() / BS + v3f(0, 1.2f, 0));
 	m_reloading[name] = { Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(spec->reload)), who.getWieldIndex() };
 }
 

@@ -159,7 +159,7 @@ export function randomSeed() {
  *            per field (fixed order, quantized); omitted when all default
  * The version prefix means a code never silently changes meaning.
  */
-const VERSION = "TF28"
+const VERSION = "TF30"
 
 type Field = { key: Exclude<keyof WorldConfig, "seed" | "size" | "star" | "starMass" | "metallicity" | "age" | "wind" | "companion" | "style" | "bodies" | "relief" | "plane">; min: number; max: number }
 const FIELDS: Field[] = [

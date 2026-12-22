@@ -263,6 +263,8 @@ struct PlayerHPChangeReason
 	v3s16 node_pos;
 	// Terraverse (sprint 185): where a shot struck ("head", "body", "legs"); "" for what isn't a shot
 	std::string part;
+	// Terraverse (sprint 191): where it landed (nodes), when that's known (a shot's); else on the body, by `part`
+	std::optional<v3f> at;
 
 	inline bool hasLuaReference() const { return lua_reference >= 0; }
 

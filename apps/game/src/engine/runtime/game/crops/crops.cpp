@@ -5,6 +5,7 @@
 #include "src/engine/platform/system/filesys.h"
 #include "src/engine/runtime/state/environment/environment.h"
 #include "src/engine/platform/system/porting.h"
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <sstream>
@@ -34,9 +35,7 @@ Crops Crops::boot(const Json::Value &table)
 		plant.name = need(p, "name", plant.id).asString();
 		plant.seed = p.get("seed", "").asString();
 		plant.width = p.get("width", 0.5).asFloat();
-		plant.wild = p.get("wild", 0).asFloat();
-		if (plant.wild < 0)
-			throw std::invalid_argument(plant.id + ": wild is a weight, 0 or more");
+		plant.wild = nicheOf(p.get("wild", Json::Value()), plant.id);
 		if (!(plant.width > 0 && plant.width <= 1.5f))
 			throw std::invalid_argument(plant.id + ": width is blocks across, over 0 and 1.5 at most");
 		for (const Json::Value &s : need(p, "stages", plant.id)) {
@@ -46,6 +45,8 @@ Crops Crops::boot(const Json::Value &table)
 				throw std::invalid_argument(plant.id + ": a stage's height is 1..48 sixteenths");
 			if (stage.days < 0)
 				throw std::invalid_argument(plant.id + ": a stage's days are 0 or more");
+			for (const Json::Value &v : s.get("variants", Json::arrayValue))
+				stage.variants.push_back(v.asString());
 			plant.stages.push_back(stage);
 		}
 		if (plant.stages.empty())
@@ -56,10 +57,21 @@ Crops Crops::boot(const Json::Value &table)
 		for (const Plant &other : c.m_plants)
 			if (other.id == plant.id || (!plant.seed.empty() && other.seed == plant.seed))
 				throw std::invalid_argument(plant.id + ": its id, or its seed, is another plant's too");
-		const u32 weight = (u32)std::lround(plant.wild * 100);
+		if (p.isMember("sward")) {
+			const Json::Value &sw = p["sward"];
+			const std::string family = need(sw, "family", plant.id).asString();
+			plant.stature = need(sw, "stature", plant.id).asInt();
+			if (plant.stature < 0 || plant.stature > 2)
+				throw std::invalid_argument(plant.id + ": a sward's stature is 0 (short), 1 or 2 (tall)");
+			const auto at = std::find(c.m_families.begin(), c.m_families.end(), family);
+			plant.family = (int)(at - c.m_families.begin());
+			if (at == c.m_families.end()) {
+				c.m_families.push_back(family);
+				c.m_statures.push_back({ 0, 0, 0 });
+			}
+			c.m_statures[plant.family][plant.stature] = (u8)(c.m_plants.size() + 1);
+		}
 		c.m_plants.push_back(std::move(plant));
-		if (weight > 0)
-			c.m_wild.emplace_back((c.m_wild.empty() ? 0 : c.m_wild.back().first) + weight, (u8)c.m_plants.size());
 	}
 	return c;
 }
@@ -97,17 +109,6 @@ std::optional<u8> Crops::sownBy(const std::string &item) const
 		if (!m_plants[i].seed.empty() && m_plants[i].seed == item)
 			return (u8)(i + 1);
 	return std::nullopt;
-}
-
-std::optional<u8> Crops::wild(u32 roll) const
-{
-	if (m_wild.empty())
-		return std::nullopt;
-	const u32 at = roll % m_wild.back().first;
-	for (const auto &[upto, plant] : m_wild)
-		if (at < upto)
-			return plant;
-	return m_wild.back().second;
 }
 
 u32 Crops::now(Environment &env)

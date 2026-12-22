@@ -86,7 +86,7 @@ void main(void)
 		float t = animationTimer * 100.0; // seconds
 		float gust = 0.55 + 0.45 * sin(t * 0.4 - at.x * 0.006 - at.z * 0.003);
 		float shiver = sin(t * 2.1 + at.x * 0.05 + at.z * 0.03) + 0.4 * sin(t * 4.3 + at.x * 0.11 - at.z * 0.07);
-		float bend = pow(above, 1.5) * gust * 2.0; // BS
+		float bend = pow(above, 1.5) * gust * 0.5; // BS (a sway, not a lean: a tuft stays over its cell, 2026-12-22)
 		skinPos.x += bend * (1.0 + 0.5 * shiver);
 		skinPos.z += bend * 0.35 * sin(t * 1.7 + at.z * 0.05 - at.x * 0.02);
 		skinPos.y -= bend * bend * 0.02; // (a bent blade is no longer)
@@ -120,7 +120,8 @@ void main(void)
 
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	if (f_shadow_strength > 0.0) {
-		ShadowPlace place = shadowPlace(mWorld * skinPos, vNormal, 0.1, 1e3 * (0.5 + f_textureresolution / 1024.0));
+		// (nudged along its normal as a block is, near: at 0.1 a body shadowed itself in stripes, 2026-12-22)
+		ShadowPlace place = shadowPlace(mWorld * skinPos, vNormal, 1.0, 1e3 * (0.5 + f_textureresolution / 1024.0));
 		shadow_position = place.position;
 		cosLight = place.cosLight;
 		perspective_factor = place.perspective;

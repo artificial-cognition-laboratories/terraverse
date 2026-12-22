@@ -139,6 +139,11 @@ struct CutNode
 	std::array<s32, (int)flora::Part::Count> parts{};
 };
 constexpr u16 FULL = 0xFFFF;
+// A tree's wood's cells to a block, as it's laid in the map (2026-12-22: quarters, a tree drawn at 1/4 m; STEPS, its
+// sixteenths). Its crown's drawn at the same (client/views/game/plants).
+constexpr s32 WOOD_GRAIN = 4;
+// Its rows laid on WOOD_GRAIN's grid.
+void coarsen(CutNode &n);
 
 // A beam's three tests as bounds along a row, worked out once a beam (reach)
 struct Reach
@@ -239,7 +244,31 @@ std::unordered_map<u64, CutNode> cut(const flora::Grown &plant, v3s16 foot, int 
 			}
 		}
 	}
+	// laid on the coarser grid: each cell of it whole where any of its wood is (2026-12-22: trees drawn at quarters)
+	if (WOOD_GRAIN < STEPS)
+		for (auto &[key, n] : nodes)
+			coarsen(n);
 	return nodes;
+}
+
+void coarsen(CutNode &n)
+{
+	constexpr s32 CELL = STEPS / WOOD_GRAIN;
+	constexpr u16 ROW = (1u << CELL) - 1;
+	for (s32 y0 = 0; y0 < STEPS; y0 += CELL)
+		for (s32 z0 = 0; z0 < STEPS; z0 += CELL) {
+			u16 any = 0; // the cells along x with wood in them, a bit each (their first sixteenth's)
+			for (s32 y = y0; y < y0 + CELL; y++)
+				for (s32 z = z0; z < z0 + CELL; z++)
+					any |= n.rows[y * STEPS + z];
+			u16 row = 0;
+			for (s32 x0 = 0; x0 < STEPS; x0 += CELL)
+				if (any & (ROW << x0))
+					row |= (u16)(ROW << x0);
+			for (s32 y = y0; y < y0 + CELL; y++)
+				for (s32 z = z0; z < z0 + CELL; z++)
+					n.rows[y * STEPS + z] = row;
+		}
 }
 
 Reach reachOf(const Cut &c)

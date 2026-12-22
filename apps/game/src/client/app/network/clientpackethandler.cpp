@@ -281,6 +281,12 @@ void Client::handleCommand_Hit(NetworkPacket *pkt)
 	m_hits.push_back(breaking::wire::read(*pkt));
 }
 
+// Terraverse: what a blow this player struck took (sprint 191)
+void Client::handleCommand_Damage(NetworkPacket *pkt)
+{
+	m_damage.push_back(damage::wire::read(*pkt));
+}
+
 // Terraverse: an effect defined, played, moved or stopped (sprint 183)
 void Client::handleCommand_Effect(NetworkPacket *pkt)
 {

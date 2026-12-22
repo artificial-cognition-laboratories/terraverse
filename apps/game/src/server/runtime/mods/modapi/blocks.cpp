@@ -64,28 +64,17 @@ sidecar::Entries Blocks::calls()
 		// [world, box, block]: every place in it
 		{ Call::WorldFill, [this](const Args &a) {
 			const auto box = area(a.string(0), a, 1);
-			const u16 content = contentOf(a.string(7));
-			if (!made(box))
-				throw Refusal("NOT_MADE", "some of that area isn't made yet (world.load it first)");
-			ServerEnvironment &env = m_server.getEnv();
-			for (s16 z = box.MinEdge.Z; z <= box.MaxEdge.Z; z++)
-				for (s16 y = box.MinEdge.Y; y <= box.MaxEdge.Y; y++)
-					for (s16 x = box.MinEdge.X; x <= box.MaxEdge.X; x++)
-						env.setNode({ x, y, z }, MapNode(content));
+			const MapNode node(contentOf(a.string(7)));
+			write(box, [&](v3s16) { return node; });
 			return answers::none();
 		} },
 		// [world, box, from, to]: what's `from` in it becomes `to`
 		{ Call::WorldReplace, [this](const Args &a) {
 			const auto box = area(a.string(0), a, 1);
-			const u16 from = contentOf(a.string(7)), to = contentOf(a.string(8));
-			if (!made(box))
-				throw Refusal("NOT_MADE", "some of that area isn't made yet (world.load it first)");
-			ServerEnvironment &env = m_server.getEnv();
-			for (s16 z = box.MinEdge.Z; z <= box.MaxEdge.Z; z++)
-				for (s16 y = box.MinEdge.Y; y <= box.MaxEdge.Y; y++)
-					for (s16 x = box.MinEdge.X; x <= box.MaxEdge.X; x++)
-						if (env.getMap().getNode({ x, y, z }).getContent() == from)
-							env.setNode({ x, y, z }, MapNode(to));
+			const u16 from = contentOf(a.string(7));
+			const MapNode to(contentOf(a.string(8)));
+			Map &map = m_server.getEnv().getMap();
+			write(box, [&](v3s16 p) { return map.getNode(p).getContent() == from ? std::optional(to) : std::nullopt; });
 			return answers::none();
 		} },
 		// [world, box, block] → [x, y, z, x, y, z, …]: every place holding it
@@ -228,6 +217,19 @@ bool Blocks::made(const core::aabbox3d<s16> &area) const
 					return false;
 			}
 	return true;
+}
+
+void Blocks::write(const core::aabbox3d<s16> &area, const std::function<std::optional<MapNode>(v3s16)> &at) const
+{
+	if (!made(area))
+		throw sidecar::Refusal("NOT_MADE", "some of that area isn't made yet (world.load it first)");
+	Map &map = m_server.getEnv().getMap();
+	std::map<v3s16, MapBlock *> modified;
+	map.setNodes(area.MinEdge, area.MaxEdge, at, modified);
+	MapEditEvent event;
+	event.type = MEET_OTHER;
+	event.setModifiedBlocks(modified);
+	map.dispatchEvent(event);
 }
 
 namespace {

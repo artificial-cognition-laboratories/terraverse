@@ -19,7 +19,7 @@ using namespace terragen;
 
 namespace {
 
-const char *const CODE = "TF28.dGVycmE"; // the default world
+const char *const CODE = "TF30.dGVycmE"; // the default world
 
 // A place a latitude and longitude (radians) stand at
 Place at(double la, double lo)

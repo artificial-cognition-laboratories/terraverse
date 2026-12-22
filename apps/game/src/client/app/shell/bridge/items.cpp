@@ -142,6 +142,8 @@ Json::Value Items::catalog()
 		item["stackMax"] = def.stack_max;
 		if (def.groups.count("creative_vehicles"))
 			item["category"] = "vehicles"; // a mod's machine, placed whole (sprint 142)
+		else if (def.groups.count("creative_materials"))
+			item["category"] = "materials"; // a block of a material: a rock, soil, ore, brick, glass (sprint 192)
 		else if (def.groups.count("creative_matter"))
 			item["category"] = "matter"; // a block of a substance (builtin/game/matter.lua)
 		else if (def.groups.count("creative_nature") || def.groups.count("tree") ||

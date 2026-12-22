@@ -104,7 +104,7 @@ std::string fingerprint(const Content &content)
 
 namespace {
 
-// An item's voxels as the sidecar sends them: { size, palette, cells }, checked into a grid
+// An item's voxels as the sidecar sends them: { size, palette, cells, grain, hold }, checked into a grid
 voxels::Voxels voxelsOf(const std::string &item, const mp::Value &v)
 {
 	const auto &size = v.at("size").asArray();
@@ -127,8 +127,21 @@ voxels::Voxels voxelsOf(const std::string &item, const mp::Value &v)
 			throw Error(item + ": a voxel of colour " + std::to_string(n));
 		cells.push_back((u8)n);
 	}
+	const s64 grain = v.at("grain").asInt();
+	// where the hands go (sprint 191): { carry, grip, support }, in cells from the grid's corner
+	std::optional<voxels::Handles> handles;
+	if (const mp::Value &h = v.at("hold"); !h.isNil()) {
+		static constexpr const char *CARRIES[] = { "hand", "pistol", "long" };
+		const std::string carry = h.at("carry").asString();
+		const auto found = std::find(std::begin(CARRIES), std::end(CARRIES), carry);
+		if (found == std::end(CARRIES))
+			throw Error(item + ": it's carried in the hand, as a pistol or long, not " + carry);
+		const auto point = [&](const mp::Value &p) { const auto a = three(item, p); return v3f(a[0], a[1], a[2]); };
+		handles = voxels::Handles{ .carry = (voxels::Carry)(found - std::begin(CARRIES)), .grip = point(h.at("grip")),
+				.support = h.at("support").isNil() ? std::nullopt : std::optional<v3f>(point(h.at("support"))) };
+	}
 	try {
-		return voxels::Voxels::make(s, std::move(palette), std::move(cells));
+		return voxels::Voxels::make(s, std::move(palette), std::move(cells), (voxels::Grain)(u8)std::clamp<s64>(grain, 0, 255), handles);
 	} catch (const voxels::Error &e) {
 		throw Error(item + ": its voxels: " + e.what());
 	}
@@ -223,7 +236,8 @@ arms::Gun gunOf(const mp::Value &v)
 {
 	return { v.at("round").asString(), shotOf(v.at("shot")), (float)v.at("rate").asNumber(), v.at("auto").asBool(),
 		(u16)v.at("pellets").asInt(), (float)v.at("spread").asNumber(), (u16)v.at("magazine").asInt(), (float)v.at("reload").asNumber(),
-		nameOr(v.at("effects").at("muzzle")), nameOr(v.at("effects").at("impact")), nameOr(v.at("sound")) };
+		nameOr(v.at("effects").at("muzzle")), nameOr(v.at("effects").at("impact")), nameOr(v.at("effects").at("tracer")),
+		nameOr(v.at("sound")), nameOr(v.at("reloadSound")) };
 }
 
 std::optional<std::string> nameOr(const mp::Value &v)
@@ -245,6 +259,8 @@ magic::Spell spellOf(const std::string &item, const mp::Value &v)
 	s.kind = k->first;
 	s.effect = v.at("effect").asString();
 	s.impact = nameOr(v.at("impact"));
+	s.sound = nameOr(v.at("sound"));
+	s.hit = nameOr(v.at("hitSound"));
 	s.reach = (float)v.at("reach").asNumber();
 	s.range = (float)v.at("range").asNumber();
 	s.speed = (float)v.at("speed").asNumber();
@@ -263,7 +279,7 @@ magic::Spell spellOf(const std::string &item, const mp::Value &v)
 arms::Grenade grenadeOf(const mp::Value &v)
 {
 	return { (float)v.at("fuse").asNumber(), v.at("joules").asNumber(), (float)v.at("throw").asNumber(),
-		(u16)v.at("fragments").asInt(), shotOf(v.at("fragment")) };
+		(u16)v.at("fragments").asInt(), shotOf(v.at("fragment")), nameOr(v.at("sound")) };
 }
 
 // Its part and design, for the fingerprint.
@@ -302,7 +318,7 @@ std::string described(const Content::Item &i)
 		os << "spout " << i.spout->matter << ' ' << i.spout->kelvin << ' ' << i.spout->rate << ' ' << i.spout->litres << ' '
 		   << i.spout->speed << ' ' << i.spout->spread << ' ' << i.spout->tank << ' ' << i.spout->effect.value_or("") << '\n';
 	if (i.gun)
-		os << i.gun->muzzle_effect.value_or("") << ' ' << i.gun->impact_effect.value_or("") << ' ' << i.gun->sound.value_or("") << '\n';
+		os << i.gun->muzzle_effect.value_or("") << ' ' << i.gun->impact_effect.value_or("") << ' ' << i.gun->tracer_effect.value_or("") << ' ' << i.gun->sound.value_or("") << '\n';
 	if (i.spell)
 		os << int(i.spell->kind) << ' ' << i.spell->effect << ' ' << i.spell->impact.value_or("") << ' ' << i.spell->reach << ' '
 		   << i.spell->range << ' ' << i.spell->speed << ' ' << i.spell->temperature.value_or(-1) << ' ' << i.spell->harm << ' '

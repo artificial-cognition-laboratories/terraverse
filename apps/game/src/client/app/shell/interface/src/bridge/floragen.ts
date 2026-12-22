@@ -31,7 +31,8 @@ export type FloragenGene = {
     id: string; label: string; group: string; lo: number; hi: number; whole: boolean
     value: number; grown: number; held: boolean; kindLo?: number; kindHi?: number
 }
-export type FloragenLook = "game" | "fine"
+// (block1, block2, block4: the whole plant laid in voxels a block, half a block, a quarter across)
+export type FloragenLook = "game" | "fine" | "block1" | "block2" | "block4"
 export type FloragenSize = { id: string; label: string; half: number; tall: number }
 export type FloragenState = {
     specimen: FloragenSpecimen

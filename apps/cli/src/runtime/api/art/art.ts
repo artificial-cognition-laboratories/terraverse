@@ -4,7 +4,7 @@ import type { RunningT } from "../../running"
 import { key } from "../key"
 import { reader } from "../read"
 import type { ShapesT } from "../shape"
-import { face, icon, voxels, type Voxels } from "./light"
+import { face, icon, voxels, type Grain, type Voxels } from "./light"
 import type { MaterialsT } from "./material"
 import { paint } from "./paint"
 import { spec } from "./spec"
@@ -64,10 +64,11 @@ export function Art(opts: { running: RunningT; store: ArtStore; materials: Mater
         return drawn("rings", { wood: wood.key, bark: bark.key, count: count, size: size }, () => face.rings(wood, bark, count, size))
     }
 
-    /** A shape as sixteenth-metre cells, coloured: what the hand holds. */
-    function held(shape: unknown, name: string): Voxels {
+    /** A shape as cells, coloured, at `grain` cells a metre: what the hand holds. */
+    function held(shape: unknown, name: string, grain: Grain = 16): Voxels {
         const n = opts.shapes.of(shape, `${name}'s shape`)
-        return opts.store.held(loading(), key("held", { shape: n.key, version: ART_VERSION }), () => voxels(n, name))
+        // (a sixteenth's key is as it was before there were grains: what's baked already is found)
+        return opts.store.held(loading(), key("held", { shape: n.key, version: ART_VERSION, ...(grain === 16 ? {} : { grain: grain }) }), () => voxels(n, name, grain))
     }
 
     const api = Object.freeze({ texture: texture, material: opts.materials.create, icon: shapeIcon, surface: surface, rings: rings })

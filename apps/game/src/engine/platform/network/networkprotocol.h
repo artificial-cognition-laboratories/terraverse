@@ -818,7 +818,14 @@ enum ToClientCommand : u16
 		Move: u32 id, v3f at, v3f dir, v3f velocity; Stop: u32 id
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x78,
+	TOCLIENT_DAMAGE = 0x78,
+	/*
+		Terraverse (sprint 191): what a blow this player struck took, to show as a number off what they hit
+		(engine/runtime/game/damage/dealt.h)
+		v3f at (nodes), u16 amount, u8 flags (1 head, 2 killed)
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x79,
 };
 
 enum ToServerCommand : u16
@@ -1161,10 +1168,11 @@ enum ToServerCommand : u16
 
 	TOSERVER_SPOT = 0x6A,
 	/*
-		Terraverse (sprint 171): a spot of the quarter grid worked: its plant broken, or the held seed sown
+		Terraverse (sprint 171): a spot of the quarter grid worked: its plant broken, the held seed sown, or tilled
 		v3s16 ground node
 		u8 spot (0..15: plot::spotAt)
-		u8 verb (field::Field::Verb: 0 break, 1 sow)
+		u8 verb (field::Field::Verb: 0 break, 1 sow, 2 till)
+		u8 cells (1, 2 or 4: the cell round it sown or tilled, spots across)
 	*/
 
 	TOSERVER_PICK = 0x6B,

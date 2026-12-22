@@ -29,9 +29,11 @@ export type GunRow = {
     /** s to load it again. */
     readonly reload: number
     /** The effects it plays in place of its plain flash and spark (sprint 184): each an effect's name, or null. */
-    readonly effects: { readonly muzzle: string | null; readonly impact: string | null }
+    readonly effects: { readonly muzzle: string | null; readonly tracer: string | null; readonly impact: string | null }
     /** What it sounds like firing: a mod's sound as declared ("arms:pistol"), its media's name once sealed; null: silent. */
     readonly sound: string | null
+    /** What it sounds like being loaded, heard from the player: a mod's sound, as `sound`; null: silent. */
+    readonly reloadSound: string | null
 }
 
 /** A grenade: thrown, it goes off after its fuse. */
@@ -44,6 +46,8 @@ export type GrenadeRow = {
     /** Its casing, flying apart: how many, and each one. */
     readonly fragments: number
     readonly fragment: ShotRow
+    /** What its blast sounds like: a mod's sound, as a gun's; null: silent. */
+    readonly sound: string | null
 }
 
 /** A spout (sprint 189): a stream of one substance, poured while it's held, landing as the world's matter. */
@@ -116,7 +120,8 @@ function gunOf(name: string, v: unknown): GunRow {
         magazine: whole(name, "gun.magazine", Reflect.get(gun, "magazine")),
         reload: atLeast(name, "gun.reload", Reflect.get(gun, "reload"), 0, 60),
         effects: gunEffects(name, Reflect.get(gun, "effects")),
-        sound: gunSound(name, Reflect.get(gun, "sound")),
+        sound: soundOf(name, "gun.sound", Reflect.get(gun, "sound")),
+        reloadSound: soundOf(name, "gun.reloadSound", Reflect.get(gun, "reloadSound")),
     }
 }
 
@@ -141,22 +146,22 @@ function spoutOf(name: string, v: unknown): SpoutRow {
     }
 }
 
-// (the file's checked once every mod's sounds are known: Items.seal)
-function gunSound(name: string, v: unknown): string | null {
+/** A sound a mod names (prefix:name); null when it's left out. Its file's checked once every mod's sounds are known (Items.seal). */
+export function soundOf(name: string, field: string, v: unknown): string | null {
     if (v === undefined) return null
-    if (typeof v !== "string" || !NAME.test(v)) throw err("ARGUMENT_INVALID", { detail: `${name}: gun.sound is a sound's name, prefix:name` })
+    if (typeof v !== "string" || !NAME.test(v)) throw err("ARGUMENT_INVALID", { detail: `${name}: ${field} is a sound's name, prefix:name` })
     return v
 }
 
 function gunEffects(name: string, v: unknown): GunRow["effects"] {
-    if (v === undefined) return { muzzle: null, impact: null }
+    if (v === undefined) return { muzzle: null, tracer: null, impact: null }
     const e = object(name, "gun.effects", v)
-    const one = (field: "muzzle" | "impact") => {
+    const one = (field: "muzzle" | "tracer" | "impact") => {
         const f: unknown = Reflect.get(e, field) ?? null
         if (f !== null && (typeof f !== "string" || !NAME.test(f))) throw err("ARGUMENT_INVALID", { detail: `${name}: gun.effects.${field} is an effect's name` })
         return f
     }
-    return { muzzle: one("muzzle"), impact: one("impact") }
+    return { muzzle: one("muzzle"), tracer: one("tracer"), impact: one("impact") }
 }
 
 const NAME = /^[a-z0-9_]+:[a-z0-9_]+$/
@@ -170,6 +175,7 @@ function grenadeOf(name: string, v: unknown): GrenadeRow {
         throw: positive(name, "grenade.throw", Reflect.get(grenade, "throw")),
         fragments: atLeast(name, "grenade.fragments", Reflect.get(grenade, "fragments") ?? 0, 0, 2000),
         fragment: shotOf(name, "grenade.fragment", fragment),
+        sound: soundOf(name, "grenade.sound", Reflect.get(grenade, "sound")),
     }
 }
 

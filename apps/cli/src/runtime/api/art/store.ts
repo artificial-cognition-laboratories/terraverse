@@ -17,14 +17,14 @@ export const ART_VERSION = 2
 
 /**
  * A mod's baked art (its built folder's art/baked.json): each drawing by its key (key.ts). A held
- * shape is a .vox beside it (vox.ts), its origin here, since .vox has no place for it.
+ * shape is a .vox beside it (vox.ts), its origin and grain here, since .vox has no place for them.
  */
 type Index = {
     readonly version: number
     readonly pictures: Record<string, { readonly file: string; readonly size: number }>
     readonly held: Record<string, Held>
 }
-type Held = { readonly file: string; readonly origin: Voxels["origin"] }
+type Held = { readonly file: string; readonly origin: Voxels["origin"]; readonly grain?: Voxels["grain"] }   // (grain left out: 16, as before there were grains)
 const INDEX = "art/baked.json"
 
 /**
@@ -114,7 +114,8 @@ export function Bake(opts: { media: MediaT; cache: string | null }) {
     function held(mod: ManifestMod, key: string, draw: () => Voxels): Voxels {
         const file = opts.cache && join(opts.cache, `${key}.held.json`)
         let v: Voxels
-        if (file && existsSync(file)) v = JSON.parse(readFileSync(file, "utf8")) as Voxels
+        // (one cached before there were grains is a sixteenth's)
+        if (file && existsSync(file)) v = { grain: 16, ...(JSON.parse(readFileSync(file, "utf8")) as Omit<Voxels, "grain">) }
         else {
             v = draw()
             if (file) writeFileSync(file, JSON.stringify(v))
@@ -179,11 +180,11 @@ function writeHeld(mod: ManifestMod, v: Voxels): Held {
     const bytes = vox.encode(v)
     const file = `${mod.prefix}--held-${Bun.hash(bytes).toString(16).padStart(16, "0")}.vox`
     writeFileSync(join(mod.root, "art", file), bytes)
-    return { file: file, origin: v.origin }
+    return { file: file, origin: v.origin, ...(v.grain === 16 ? {} : { grain: v.grain }) }
 }
 
 function readHeld(dir: string, h: Held): Voxels {
-    return vox.decode(new Uint8Array(readFileSync(join(dir, h.file))), h.origin)
+    return vox.decode(new Uint8Array(readFileSync(join(dir, h.file))), h.origin, h.grain ?? 16)
 }
 
 function notBaked(mod: ManifestMod, why: string) {

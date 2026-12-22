@@ -39,7 +39,7 @@ TEST_CASE("FarAhead: the coarsest tiles come first, each level whole")
 	CHECK(!ahead.empty());
 	if (const char *n = std::getenv("FAR_AHEAD_MEASURE")) {
 		// what making them costs, on one thread: the first and last n of them (coarsest, finest) built
-		const Horizon h{ "TF28.dGVycmE", 1, {}, terragen::shippedTuning(), species::preview() };
+		const Horizon h{ "TF30.dGVycmE", 1, {}, terragen::shippedTuning(), species::preview() };
 		const Generator gen(h, atlas, planet::Atlas::HOME);
 		const size_t most = std::min<size_t>(std::stoul(n), ahead.size());
 		for (const bool finest : { false, true }) {
@@ -74,7 +74,7 @@ TEST_CASE("FarAhead: the coarsest tiles come first, each level whole")
 TEST_CASE("FarAhead: held tiles are never swept")
 {
 	const planet::Atlas atlas = planet::Atlas::resident(terragen::Atlas::standard(8192 / (2 * M_PI)));
-	const Horizon h{ "TF28.dGVycmE", 1, {}, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ "TF30.dGVycmE", 1, {}, terragen::shippedTuning(), species::preview() };
 	const unit::Scratch scratch;
 	const std::string &root = scratch.path();
 	const TileCache cache({ /* root */ root, /* horizon */ h, /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* cap */ 1,

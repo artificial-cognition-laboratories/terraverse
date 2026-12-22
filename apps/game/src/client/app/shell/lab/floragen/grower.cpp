@@ -25,6 +25,8 @@ const int FINER_BY = 4, FINEST = 16; // (as derive/mesh.cpp lays leaves)
 Plant grow(const Specimen &specimen, Look look, uint64_t key);
 Plant plantOf(const Specimen &specimen, Look look, uint64_t key, const flora::Ground &ground);
 double cellsAt(const flora::Graph &graph, const flora::Traits &traits, int grain);
+// A block look's voxels to a block; 0 for the others.
+int blockGrain(Look look) { return look == Look::Block1 ? 1 : look == Look::Block2 ? 2 : look == Look::Block4 ? 4 : 0; }
 
 } // namespace
 
@@ -135,10 +137,13 @@ Plant plantOf(const Specimen &specimen, Look look, uint64_t key, const flora::Gr
 		out.huge = true;
 		return out;
 	}
+	// the whole plant in voxels of a fixed size: as it would stand on whole blocks
+	if (const int blocks = blockGrain(look))
+		grain = blocks;
 	out.grain = grain;
 	flora::mesh::Opts opts;
 	opts.leaf_grain = grain; // (the finest look too: past its budget it merges its leaves into voxels at the grain it's given)
-	if (look == Look::Game)
+	if (look != Look::Fine)
 		opts.leaves = flora::mesh::Leaves::Voxels;
 	flora::mesh::Mesh mesh = flora::mesh::build(grown.graph, opts);
 	while (look == Look::Game && mesh.quads.size() * 4 > CROWN_MOST && opts.leaf_grain > 1) {

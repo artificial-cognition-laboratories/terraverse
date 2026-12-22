@@ -8,9 +8,8 @@
 namespace grip {
 
 namespace {
-constexpr f32 CELLS_PER_UNIT = 16.f;   // as held::mesh
-constexpr f32 END = 3.f / CELLS_PER_UNIT;     // how much of the haft's end is the fist's
-constexpr f32 INSET = 1.5f / CELLS_PER_UNIT;  // the fist's middle, in from the end
+constexpr f32 END = 3.f / 16;     // m: how much of the haft's end is the fist's
+constexpr f32 INSET = 1.5f / 16;  // m: the fist's middle, in from the end
 std::vector<v3f> filled(const voxels::Voxels &v);
 v3f mean(const std::vector<v3f> &ps);
 }
@@ -68,7 +67,7 @@ std::vector<v3f> filled(const voxels::Voxels &v)
 	for (int y = 0; y < s[1]; y++)
 	for (int x = 0; x < s[0]; x++)
 		if (v.at(x, y, z))
-			out.push_back((v3f(x + 0.5f, y + 0.5f, z + 0.5f) - middle) / CELLS_PER_UNIT);
+			out.push_back((v3f(x + 0.5f, y + 0.5f, z + 0.5f) - middle) / v.perMetre());
 	return out;
 }
 

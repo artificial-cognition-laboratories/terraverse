@@ -4,7 +4,7 @@
 // Read here: frame time p50/p90/p99, the main thread's far-view zones per frame (mean, p99), the
 // far draws and triangles, and each GPU zone's time. Per phase a table, .output/perf/frames-<phase>.json,
 // and keys (frames.still.frame.p99, frames.move.far.render.mean) appended to .output/perf/history.jsonl.
-//   [CODE=TF28.dGVycmE] [SCREEN=2560x1440] [STILL=20] [MOVE=25] [SPEED=30] [CPUS=8] [GPU=gpu|soft] [BUILT=1] bun perf:frames
+//   [CODE=TF30.dGVycmE] [SCREEN=2560x1440] [STILL=20] [MOVE=25] [SPEED=30] [CPUS=8] [GPU=gpu|soft] [BUILT=1] bun perf:frames
 import { appendFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { displayKind } from "../lib/display"
@@ -13,7 +13,7 @@ import { build, revision, Scenario, screen, stats, type Column, type Phase } fro
 const root = (await Bun.$`git rev-parse --show-toplevel`.text()).trim()
 const env = process.env
 const opts = {
-    code: env.CODE ?? "TF28.dGVycmE",
+    code: env.CODE ?? "TF30.dGVycmE",
     screen: screen(env.SCREEN ?? "2560x1440"),
     still: Number(env.STILL ?? 20),
     move: Number(env.MOVE ?? 25),
@@ -21,7 +21,7 @@ const opts = {
     cpus: env.CPUS ? Number(env.CPUS) : undefined,
     display: displayKind(env.GPU),
 }
-// the atlas for TF28's size (16384 round), as check:terragen lays it
+// the atlas for TF30's size (16384 round), as check:terragen lays it
 const ATLAS = "atlas-v2 radius=2607.5945876176133 segments=24 capLatitude=85 core=651.8986469044033 rounding=0.95 height=256"
 const OVER = 24 // nodes over where the player stood
 // zone name -> key part

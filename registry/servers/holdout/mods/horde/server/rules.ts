@@ -1,5 +1,9 @@
 // Every number Holdout is balanced by, in one table: change the game's feel here, nowhere else.
+import type { MapName } from "./arena"
+
 export const RULES = {
+    /** The map played (arena/index.ts's MAPS). */
+    map: "town" as MapName,
     /** What each player holds at the start of a match, and again when they stand back up. */
     loadout: [["arms:pistol", 1], ["arms:pistol_round", 60]] as readonly [ItemName, number][],
     /** s the summary shows before a new match */

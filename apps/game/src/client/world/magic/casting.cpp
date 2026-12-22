@@ -16,7 +16,7 @@ namespace {
 constexpr float KEEP = 0.3f; // s before a cooldown's over that a press is kept for it
 } // namespace
 
-bool Casting::update(float dtime, Button dig, v3f aim)
+bool Casting::update(float dtime, Button dig, const arms::Sight::Aim &aim)
 {
 	const bool pressed = dig == Button::Down && m_was == Button::Up;
 	m_was = dig;
@@ -34,15 +34,16 @@ bool Casting::update(float dtime, Button dig, v3f aim)
 	const bool kept = m_kept == item && wait <= 0;
 	if (m_kept != item)
 		m_kept.clear(); // (another taken up: what was kept is dropped)
-	if ((!pressed && !kept) || wait > 0 || aim.getLengthSQ() == 0)
+	if ((!pressed && !kept) || wait > 0)
 		return true;
 	m_kept.clear();
 	wait = spells[item]["cooldown"].asFloat();
-	aim.normalize();
+	// along the aim, from the staff's tip as it's drawn (arms/sight.h)
 	Json::Value payload;
-	payload["aim"].append(aim.X);
-	payload["aim"].append(aim.Y);
-	payload["aim"].append(aim.Z);
+	for (const float f : { aim.dir.X, aim.dir.Y, aim.dir.Z })
+		payload["aim"].append(f);
+	for (const float f : { aim.from.X, aim.from.Y, aim.from.Z })
+		payload["from"].append(f);
 	Json::StreamWriterBuilder writer;
 	writer["indentation"] = "";
 	m_opts.client->sendUiEvent("magic.cast", Json::writeString(writer, payload));

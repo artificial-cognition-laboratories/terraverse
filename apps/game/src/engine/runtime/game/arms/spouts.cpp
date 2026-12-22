@@ -154,12 +154,12 @@ std::optional<std::vector<Spouts::Part>> Spouts::made(const matter::Matter &tabl
 	const auto &all = table.substances();
 	if (const auto s = std::find_if(all.begin(), all.end(), [&](const matter::Substance &s) { return s.id == matter; }); s != all.end())
 		return std::vector<Part>{ { size_t(s - all.begin()), 1.0 } };
-	const auto &rocks = table.rocks();
-	const auto r = std::find_if(rocks.begin(), rocks.end(), [&](const matter::RockKind &r) { return r.id == matter; });
+	const auto &rocks = table.blends();
+	const auto r = std::find_if(rocks.begin(), rocks.end(), [&](const matter::Blend &r) { return r.id == matter; });
 	if (r == rocks.end())
 		return std::nullopt;
 	std::vector<Part> out;
-	for (const auto &m : r->minerals)
+	for (const auto &m : r->parts)
 		out.push_back({ m.substance, m.share });
 	return out;
 }

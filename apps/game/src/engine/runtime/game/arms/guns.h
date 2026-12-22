@@ -19,6 +19,7 @@ struct ItemStack;
 namespace arms {
 
 class Shots;
+class Bullets;
 class Effects;
 struct Gun;
 struct Table;
@@ -37,12 +38,14 @@ public:
 		engine::World &world;
 		const Table &table;
 		Shots &shots;
+		Bullets &bullets;
 		Effects &effects;
 	};
 	explicit Guns(Opts o) : o(o) {}
 
-	// A shot along `dir`, if the gun they hold may fire.
-	void fire(PlayerSAO &who, v3f dir);
+	// A shot along `dir`, if the gun they hold may fire: from `from` (nodes: the muzzle as their client draws it,
+	// arms/muzzle.h), else from ahead of their eyes.
+	void fire(PlayerSAO &who, v3f dir, std::optional<v3f> from);
 	// The gun they hold loaded, its reload time from now.
 	void reload(PlayerSAO &who);
 	// Every gun there is, to a player as they join ("arms").

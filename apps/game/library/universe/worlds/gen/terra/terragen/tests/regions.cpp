@@ -13,7 +13,7 @@
 // interleaved, is the same, on a world big enough for streams at every level.
 TEST_CASE("RegionsAnyThreadAnyOrder" * doctest::test_suite("slow"))
 {
-	WorldCode code = WorldCode::decode("TF28.dGVycmE");
+	WorldCode code = WorldCode::decode("TF30.dGVycmE");
 	code.size = 628320;
 	// patches round a few land cells, columns a block apart and 37 apart
 	// (so reads cross many regions of every level, and some are dropped)
@@ -72,7 +72,7 @@ TEST_CASE("RegionsKept" * doctest::test_suite("slow"))
 	namespace fs = std::filesystem;
 	const fs::path dir = fs::temp_directory_path() / ("terragen-kept-" + std::to_string(std::random_device{}()));
 	keepGridsIn(dir.string(), "kept-test", "kept-test", Keep::Land);
-	WorldCode code = WorldCode::decode("TF28.dGVycmE");
+	WorldCode code = WorldCode::decode("TF30.dGVycmE");
 	code.size = 628320;
 	std::vector<Place> at;
 	using Seen = std::tuple<int64_t, int64_t, int, int, int64_t>;

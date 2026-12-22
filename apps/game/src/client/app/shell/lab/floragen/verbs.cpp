@@ -80,9 +80,12 @@ void Floragen::verbs()
 	});
 	bench("floragen.look", [this](const Json::Value &i) {
 		const std::string look = text(i, "look");
-		if (look != "game" && look != "fine")
-			throw std::invalid_argument("a look is \"game\" or \"fine\"");
-		m_look = look == "game" ? floragen::Look::Game : floragen::Look::Fine;
+		for (size_t k = 0; k < std::size(floragen::LOOKS); k++)
+			if (look == floragen::LOOKS[k]) {
+				m_look = (floragen::Look)k;
+				return;
+			}
+		throw std::invalid_argument("a look is game, fine, block1, block2 or block4");
 	});
 	bench("floragen.size", [this](const Json::Value &i) {
 		const std::string size = text(i, "size");

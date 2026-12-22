@@ -50,9 +50,9 @@
 				"pile_yield": 16
 			},
 			"tiles": [
-				"tf_goodvibes_grass_block_top.png",
+				"tf_turf_top.png",
 				"tf_goodvibes_dirt.png",
-				"tf_goodvibes_grass_block_side.png"
+				"tf_turf_side.png"
 			]
 		},
 		"core:sand": {
@@ -267,7 +267,11 @@
 			"palette": "tf_world_granite_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_granite.png"
+				{
+					"name": "tf_material_granite.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:gneiss": {
@@ -348,7 +352,11 @@
 			"palette": "tf_world_gneiss_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_gneiss.png"
+				{
+					"name": "tf_material_gneiss.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:slate": {
@@ -429,7 +437,11 @@
 			"palette": "tf_world_slate_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_slate.png"
+				{
+					"name": "tf_material_slate.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:basalt": {
@@ -510,7 +522,11 @@
 			"palette": "tf_world_basalt_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_basalt.png"
+				{
+					"name": "tf_material_basalt.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:bedrock": {
@@ -605,7 +621,11 @@
 			"palette": "tf_world_andesite_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_andesite.png"
+				{
+					"name": "tf_material_andesite.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:tuff": {
@@ -686,7 +706,11 @@
 			"palette": "tf_world_tuff_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_tuff.png"
+				{
+					"name": "tf_material_tuff.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:obsidian": {
@@ -767,7 +791,11 @@
 			"palette": "tf_world_obsidian_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_obsidian.png"
+				{
+					"name": "tf_material_obsidian.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:shale": {
@@ -848,7 +876,11 @@
 			"palette": "tf_world_shale_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_shale.png"
+				{
+					"name": "tf_material_shale.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:limestone": {
@@ -929,7 +961,11 @@
 			"palette": "tf_world_limestone_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_limestone.png"
+				{
+					"name": "tf_material_limestone.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:anorthosite": {
@@ -1010,7 +1046,11 @@
 			"palette": "tf_world_anorthosite_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_anorthosite.png"
+				{
+					"name": "tf_material_anorthosite.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:breccia": {
@@ -1091,7 +1131,11 @@
 			"palette": "tf_world_breccia_palette.png",
 			"paramtype2": "color",
 			"tiles": [
-				"tf_goodvibes_breccia.png"
+				{
+					"name": "tf_material_breccia.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_copper": {
@@ -1466,7 +1510,11 @@
 				"pile_yield": 0
 			},
 			"tiles": [
-				"tf_goodvibes_gravel.png"
+				{
+					"name": "tf_material_gravel.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:dry_grass": {
@@ -1528,7 +1576,11 @@
 				"pile_yield": 8
 			},
 			"tiles": [
-				"tf_goodvibes_regolith.png"
+				{
+					"name": "tf_material_regolith.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:mare_regolith": {
@@ -1547,7 +1599,11 @@
 				"pile_yield": 8
 			},
 			"tiles": [
-				"tf_goodvibes_mare_regolith.png"
+				{
+					"name": "tf_material_mare_regolith.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:rust_dust": {
@@ -1971,6 +2027,7 @@
 			"buildable_to": true,
 			"description": "Grass",
 			"drawtype": "plantlike",
+			"visual_scale": 0.5,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2001,6 +2058,7 @@
 			"buildable_to": true,
 			"description": "Fern",
 			"drawtype": "plantlike",
+			"visual_scale": 0.5,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2031,6 +2089,7 @@
 			"buildable_to": true,
 			"description": "Dead bush",
 			"drawtype": "plantlike",
+			"visual_scale": 0.5,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2061,6 +2120,7 @@
 			"buildable_to": true,
 			"description": "Dandelion",
 			"drawtype": "plantlike",
+			"visual_scale": 0.25,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2091,6 +2151,7 @@
 			"buildable_to": true,
 			"description": "Poppy",
 			"drawtype": "plantlike",
+			"visual_scale": 0.25,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2121,6 +2182,7 @@
 			"buildable_to": true,
 			"description": "Orange tulip",
 			"drawtype": "plantlike",
+			"visual_scale": 0.25,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2151,6 +2213,7 @@
 			"buildable_to": true,
 			"description": "White tulip",
 			"drawtype": "plantlike",
+			"visual_scale": 0.25,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2181,6 +2244,7 @@
 			"buildable_to": true,
 			"description": "Lavender",
 			"drawtype": "plantlike",
+			"visual_scale": 0.5,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2211,6 +2275,7 @@
 			"buildable_to": true,
 			"description": "Brown mushroom",
 			"drawtype": "plantlike",
+			"visual_scale": 0.25,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2242,6 +2307,7 @@
 			"buildable_to": true,
 			"description": "Red mushroom",
 			"drawtype": "plantlike",
+			"visual_scale": 0.25,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2272,6 +2338,7 @@
 			"buildable_to": true,
 			"description": "Reeds",
 			"drawtype": "plantlike",
+			"visual_scale": 1,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2302,6 +2369,7 @@
 			"buildable_to": true,
 			"description": "Cattail",
 			"drawtype": "plantlike",
+			"visual_scale": 1,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2332,6 +2400,7 @@
 			"buildable_to": true,
 			"description": "Desert grass",
 			"drawtype": "plantlike",
+			"visual_scale": 0.5,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2362,6 +2431,7 @@
 			"buildable_to": true,
 			"description": "Dune grass",
 			"drawtype": "plantlike",
+			"visual_scale": 0.5,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2392,6 +2462,7 @@
 			"buildable_to": true,
 			"description": "Berry bush",
 			"drawtype": "plantlike",
+			"visual_scale": 1,
 			"groups": {
 				"attached_node": 1,
 				"plant": 1,
@@ -2428,7 +2499,11 @@
 				"cracky": 3
 			},
 			"tiles": [
-				"tf_goodvibes_limestone.png^[multiply:#f4d6a4"
+				{
+					"name": "tf_material_sandstone.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:stone_bricks": {
@@ -2558,6 +2633,7 @@
 				"share": 0.4
 			},
 			"description": "Wood",
+			"drop": "core:log",
 			"groups": {
 				"choppy": 2,
 				"tree": 1,

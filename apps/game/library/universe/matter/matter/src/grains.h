@@ -45,7 +45,7 @@ public:
 	explicit Grains(const Matter &table);
 	// A rock broken to one band: its minerals by share (a gravel of
 	// granite pebbles is granite's minerals at gravel size).
-	static Grains broken(const Matter &table, const RockKind &rock, double kg, Band band);
+	static Grains broken(const Matter &table, const Blend &rock, double kg, Band band);
 
 	const Matter &table() const { return *m_table; }
 	double kg(size_t substance, Band band) const { return m_kg[at(substance, band)]; }

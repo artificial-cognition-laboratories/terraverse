@@ -29,7 +29,7 @@ using namespace terragen;
 
 namespace {
 
-const char *const CODE = "TF28.dGVycmE";
+const char *const CODE = "TF30.dGVycmE";
 constexpr int WATER_LEVEL = 1; // the engine's default
 constexpr int NONE = -9999;    // no water
 
@@ -139,8 +139,11 @@ TEST_CASE("terragen end to end: each column the generator made is terragen's, an
 				CHECK(got.water == want.water);
 			// a storage column runs straight down its region's grid: beside a seam between regions, 20 down can be no
 			// cell at all (seam), nothing to compare
-			if (got.ground == want.terrain && got.deep != "core:seam")
-				CHECK(got.deep == want.deep);
+			if (got.ground == want.terrain && got.deep != "core:seam") {
+				const NodeDefManager *ndef = world.world().defs.ndef();
+				const std::string deep = want.deep.rfind("mapgen_", 0) == 0 ? ndef->get(ndef->getId(want.deep)).name : want.deep;
+				CHECK(got.deep == deep);
+			}
 		}
 
 		// what the world model says, against terragen's own for the clock it reads
@@ -309,8 +312,8 @@ Predicted predict(const World &w, const Place &at)
 	out.deep = cave == Cave::Air ? "air"
 			: cave == Cave::Water ? "core:water_source"
 			: cave == Cave::Lava ? "core:lava_source"
-			: ore != Ore::None ? std::string("core:ore_") + ORE_NAMES[(int)ore]
-					   : std::string("core:") + ROCK_NAMES[(int)rock];
+			: ore != Ore::None ? std::string("mapgen_ore_") + ORE_NAMES[(int)ore] // (by the generator's alias: which block it is is data)
+					   : std::string("mapgen_rock_") + ROCK_NAMES[(int)rock];
 	return out;
 }
 

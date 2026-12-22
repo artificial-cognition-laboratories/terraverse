@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/game/field/hands.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/client/render/map/mesh/spots.h"
 #include "src/client/world/session/client.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"
@@ -14,10 +16,6 @@ namespace field {
 
 namespace {
 
-// A plant's outline, of its sprite's width (the sprite's mostly air at its edges)
-const float SNUG = 0.7f;
-// The least an outline stands (sixteenths): a seedling's still found
-const int LEAST = 3;
 // BS an outline stands off
 const float OUTLINE = 0.002f * BS;
 
@@ -26,7 +24,7 @@ float topOf(Map &map, v3s16 p);
 
 } // namespace
 
-std::optional<Hands::Aimed> Hands::aim(const core::line3d<f32> &shootline, const PointedThing &found, const std::string &held)
+std::optional<Hands::Aimed> Hands::aim(const core::line3d<f32> &shootline, const PointedThing &found, const std::string &held, int cells)
 {
 	m_aimed.reset();
 	const std::shared_ptr<const crops::Crops> table = o.client->growth().crops();
@@ -34,6 +32,11 @@ std::optional<Hands::Aimed> Hands::aim(const core::line3d<f32> &shootline, const
 	if (!table || length <= 0)
 		return std::nullopt;
 	Map &map = o.client->getEnv().getMap();
+	// a hoe or a seed held: the cell of the size chosen on the ground top looked at, tilled or sown (2026-12-22)
+	const bool hoe = itemgroup_get(o.client->idef()->get(held).groups, "hoe") > 0;
+	if (const std::optional<u8> seed = table->sownBy(held); hoe || seed)
+		return area(map, found, hoe ? Verb::Till : Verb::Sow,
+				seed ? std::max(cells, plot::cellsOf(table->of(plot::Spot{ *seed, 0 })->width)) : cells);
 	float before = found.type == POINTEDTHING_NOTHING ? length : std::sqrt(found.distanceSq);
 	std::optional<Aimed> best;
 	// every plot in the blocks the shootline crosses
@@ -57,10 +60,16 @@ std::optional<Hands::Aimed> Hands::aim(const core::line3d<f32> &shootline, const
 				if (!plant)
 					continue;
 				const crops::Stage &stage = plant->stages[table->stage(plot.spots[i], now)];
-				const float half = plant->width * SNUG / 2;
-				const v3f mid(ground.X - 0.5f + plot::spotX(i), top, ground.Z - 0.5f + plot::spotZ(i));
-				const aabb3f box(v3f(mid.X - half, top, mid.Z - half) * BS,
-						v3f(mid.X + half, top + std::max<int>(stage.height, LEAST) / 16.f, mid.Z + half) * BS);
+				// its cell, as it's drawn (spots::of): a plant over several spots aimed at by the one that draws it
+				const int cells = plot::cellsOf(plant->width);
+				if (!plot::draws(i, cells, [&](int k) { return table->of(plot.spots[k]) == plant; }))
+					continue;
+				const plot::Cell c = plot::cellOf(i, cells);
+				const float x0 = ground.X - 0.5f + c.u, z0 = ground.Z - 0.5f + c.v;
+				// standing where it's drawn: on the ground as it's drawn at its cell's middle (MapblockMeshGenerator::drawSpots)
+				const std::optional<ground::Top> drawn = map.groundTop(ground);
+				const float foot = drawn ? ground.Y - 0.5f + drawn->height(c.u + c.size / 2, c.v + c.size / 2) : top;
+				const aabb3f box(v3f(x0, foot, z0) * BS, v3f(x0 + c.size, foot + spots::tallOf(stage.height), z0 + c.size) * BS);
 				v3f at;
 				v3f normal;
 				if (!boxLineCollision(box, shootline.start, shootline.getVector(), &at, &normal))
@@ -79,31 +88,41 @@ std::optional<Hands::Aimed> Hands::aim(const core::line3d<f32> &shootline, const
 	}
 	if (best)
 		return best;
-	// a seed held: the empty spot on the ground top looked at
-	if (!table->sownBy(held) || found.type != POINTEDTHING_NODE || found.intersection_normal != v3f(0, 1, 0))
+	return std::nullopt;
+}
+
+// The cell `cells` spots across on the ground top looked at (a node's top face), to till or sow: outlined on the
+// ground as it's drawn
+std::optional<Hands::Aimed> Hands::area(Map &map, const PointedThing &found, Verb verb, int cells)
+{
+	if (found.type != POINTEDTHING_NODE || found.intersection_normal != v3f(0, 1, 0))
 		return std::nullopt;
 	const v3s16 ground = found.node_undersurface;
 	const v3f at = found.intersection_point / BS;
 	const int spot = plot::spotAt(at.X - (ground.X - 0.5f), at.Z - (ground.Z - 0.5f));
-	if (const MapBlock *block = map.getBlockNoCreateNoEx(getNodeBlockPos(ground)))
-		if (const plot::Plot *plot = block->m_plots.get(ground - getNodeBlockPos(ground) * MAP_BLOCKSIZE); plot && !plot->spots[spot].empty())
-			return std::nullopt;
-	const float top = topOf(map, ground), side = 1.f / plot::SIDE;
-	const v3f corner(ground.X - 0.5f + (spot % plot::SIDE) * side, top, ground.Z - 0.5f + (spot / plot::SIDE) * side);
+	const plot::Cell c = plot::cellOf(spot, cells);
+	const std::optional<ground::Top> drawn = map.groundTop(ground);
+	const float top = drawn ? ground.Y - 0.5f + drawn->height(c.u + c.size / 2, c.v + c.size / 2) : topOf(map, ground);
+	const v3f corner(ground.X - 0.5f + c.u, top, ground.Z - 0.5f + c.v);
 	const v3f origin = intToFloat(ground, BS);
-	m_aimed = Spot{ ground, spot, Verb::Sow };
-	return Aimed{ found, aabb3f(corner * BS - origin - v3f(OUTLINE),
-			(corner + v3f(side, 1 / 16.f, side)) * BS - origin + v3f(OUTLINE)) };
+	m_aimed = Spot{ ground, spot, verb, cells };
+	return Aimed{ found, aabb3f(corner * BS - origin - v3f(OUTLINE), (corner + v3f(c.size, 1 / 16.f, c.size)) * BS - origin + v3f(OUTLINE)) };
 }
 
 bool Hands::press(bool dig, bool place)
 {
+	if (!dig)
+		m_broke.reset();
 	if (!m_aimed)
 		return false;
-	if (m_aimed->verb == Verb::Break && dig)
-		o.client->sendSpot(m_aimed->ground, m_aimed->spot, (u8)Verb::Break);
-	else if (m_aimed->verb == Verb::Sow && place)
-		o.client->sendSpot(m_aimed->ground, m_aimed->spot, (u8)Verb::Sow);
+	const std::pair<v3s16, int> here{ m_aimed->ground, m_aimed->spot };
+	if (m_aimed->verb == Verb::Break && dig) {
+		if (m_broke != here)
+			o.client->sendSpot(m_aimed->ground, m_aimed->spot, (u8)Verb::Break, 1);
+		m_broke = here;
+	}
+	else if ((m_aimed->verb == Verb::Sow || m_aimed->verb == Verb::Till) && place)
+		o.client->sendSpot(m_aimed->ground, m_aimed->spot, (u8)m_aimed->verb, (u8)m_aimed->cells);
 	else
 		return m_aimed->verb == Verb::Break; // (a plant aimed at isn't dug through, or placed on)
 	return true;

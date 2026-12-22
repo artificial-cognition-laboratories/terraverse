@@ -140,6 +140,8 @@ TEST_CASE("MapblockMeshGenerator: smoothed ground has no holes")
 	const content_t stone = gamedef.addSimpleNode("stone", 42);
 	const content_t dirt = gamedef.addSimpleNode("dirt", 13, true);
 	gamedef.finalize();
+	gamedef.node_mgr()->smooth_ground = true;
+	gamedef.node_mgr()->ground_natural = false; // the field's surface is what's drawn
 
 	const s16 N = 16, M = 6, MY = 32; // the block, and a margin round it (up and down: the field's reach)
 	std::map<std::pair<int, int>, std::pair<int, bool>> columns; // top, solid
@@ -266,6 +268,8 @@ TEST_CASE("MapblockMeshGenerator: no holes where detail changes")
 	MockGameDef gamedef;
 	const content_t dirt = gamedef.addSimpleNode("dirt", 13, true);
 	gamedef.finalize();
+	gamedef.node_mgr()->smooth_ground = true;
+	gamedef.node_mgr()->ground_natural = false;
 
 	const s16 N = 16, M = 6, MY = 32; // (up and down: the field's reach)
 	std::map<std::pair<int, int>, int> tops;

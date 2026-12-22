@@ -10,6 +10,7 @@
 
 class NodeDefManager;
 namespace planet { class Atlas; }
+namespace flora { class Forests; }
 
 namespace plants {
 
@@ -30,6 +31,7 @@ public:
 	{
 		const NodeDefManager *ndef;
 		const planet::Atlas *atlas; // the planet's (none off one: a block's own place)
+		const flora::Forests *forests = nullptr; // a small plant's natural size, for its cell (none: as it grew, centred)
 	};
 	explicit Place(Opts o) : o(o) {}
 
@@ -48,6 +50,8 @@ public:
 private:
 	Opts o;
 	float floorOf(const blocks::Around &around, v3s16 foot, const sprig::Sprig &s) const;
+	// A small plant in its cell (cells.h), fitted to it, turned, on the ground at the cell's middle; a crown as it stands
+	core::matrix4 stood(const blocks::Around &around, v3s16 foot, const sprig::Sprig &s, float &floor) const;
 };
 
 } // namespace plants

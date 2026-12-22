@@ -1830,7 +1830,8 @@
    "note": "Green mineral of the mantle and of basalt. The first to crystallise from cooling magma.",
    "approximate": true,
    "kind": "compound",
-   "colour": "#7b9a3c"
+   "colour": "#7b9a3c",
+   "tint": 2
   },
   {
    "id": "pyroxene",
@@ -1931,7 +1932,8 @@
    "note": "Dark chains of silica: much of basalt and the mantle.",
    "approximate": true,
    "kind": "compound",
-   "colour": "#3d4a3a"
+   "colour": "#3d4a3a",
+   "tint": 4
   },
   {
    "id": "feldspar",
@@ -2045,7 +2047,7 @@
   },
   {
    "id": "mica",
-   "name": "Mica",
+   "name": "Muscovite (white mica)",
    "formula": "KAl₃Si₃O₁₀(OH)₂",
    "composition": {
     "K": 1,
@@ -2297,7 +2299,8 @@
    "note": "Black iron-titanium oxide, plentiful in the Moon's dark maria: iron, titanium, and oxygen to breathe from one rock.",
    "approximate": true,
    "kind": "compound",
-   "colour": "#24232a"
+   "colour": "#24232a",
+   "tint": 10
   },
   {
    "id": "apatite",
@@ -2890,8 +2893,8 @@
    "colour": "#b9c0c6"
   },
   {
-   "id": "wood",
-   "name": "Wood",
+   "id": "cellulose",
+   "name": "Cellulose",
    "formula": "C₆H₁₀O₅",
    "composition": {
     "C": 6,
@@ -2982,7 +2985,7 @@
      ]
     ]
    },
-   "note": "Cellulose, as far as chemistry cares: burns in air; heated without enough air it chars to charcoal. (It chars long before it could melt.) It never melts: it chars or burns long before (its melting and boiling points are placeholders far above any fire).",
+   "note": "Wood's fibres and paper's: chains of sugar. Burns in air; heated without enough air it chars to charcoal. It never melts: it chars or burns long before (its melting and boiling points are placeholders far above any fire).",
    "approximate": true,
    "kind": "compound",
    "hardness": 2,
@@ -4335,6 +4338,3559 @@
    "approximate": false,
    "kind": "compound",
    "colour": "#e8e0c8"
+  },
+  {
+   "id": "diamond",
+   "name": "Diamond",
+   "formula": "C",
+   "composition": {
+    "C": 1
+   },
+   "triple": [
+    4600,
+    10800000.0
+   ],
+   "critical": [
+    6810,
+    220000000.0
+   ],
+   "boil": null,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3510,
+    "liquid": 3159
+   },
+   "conductivity": {
+    "solid": 2000,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 4600,
+    "activation": 60
+   },
+   "heat_capacity": 510,
+   "structure": {
+    "type": "crystal",
+    "lattice": "diamond",
+    "atoms": [
+     "C"
+    ]
+   },
+   "note": "Carbon squeezed deep in the mantle and carried up fast in kimberlite pipes: the hardest thing there is.",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 10,
+   "colour": "#eaf6fa",
+   "sublime": 3915,
+   "transparent": true
+  },
+  {
+   "id": "ruby",
+   "name": "Ruby (corundum)",
+   "formula": "Al₂O₃",
+   "composition": {
+    "Al": 2,
+    "O": 3
+   },
+   "triple": [
+    2345,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2845,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4000,
+    "liquid": 3600
+   },
+   "conductivity": {
+    "solid": 35,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2345,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Al",
+     "O"
+    ]
+   },
+   "note": "Corundum reddened by a trace of chromium (not modelled): grows in marble and gneiss, washes into gravels.",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 9,
+   "colour": "#a51c3a"
+  },
+  {
+   "id": "sapphire",
+   "name": "Sapphire (corundum)",
+   "formula": "Al₂O₃",
+   "composition": {
+    "Al": 2,
+    "O": 3
+   },
+   "triple": [
+    2345,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2845,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4000,
+    "liquid": 3600
+   },
+   "conductivity": {
+    "solid": 35,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2345,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Al",
+     "O"
+    ]
+   },
+   "note": "Corundum blued by traces of iron and titanium (not modelled).",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 9,
+   "colour": "#2550b0"
+  },
+  {
+   "id": "emerald",
+   "name": "Emerald (beryl)",
+   "formula": "Be₃Al₂Si₆O₁₈",
+   "composition": {
+    "Be": 3,
+    "Al": 2,
+    "Si": 6,
+    "O": 18
+   },
+   "triple": [
+    1700,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2760,
+    "liquid": 2484
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1700,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Be",
+     "Si"
+    ]
+   },
+   "note": "Beryl greened by chromium (not modelled): six-sided crystals in mica schist and pegmatite.",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 7.8,
+   "colour": "#2f9e6a"
+  },
+  {
+   "id": "garnet",
+   "name": "Garnet (almandine)",
+   "formula": "Fe₃Al₂Si₃O₁₂",
+   "composition": {
+    "Fe": 3,
+    "Al": 2,
+    "Si": 3,
+    "O": 12
+   },
+   "triple": [
+    1590,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4300,
+    "liquid": 3870
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1590,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Fe",
+     "Si"
+    ]
+   },
+   "note": "Round dark-red crystals that grow in schist and gneiss as a mountain belt bakes them.",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 7.5,
+   "colour": "#7a1f2b"
+  },
+  {
+   "id": "fluorite",
+   "name": "Fluorite",
+   "formula": "CaF₂",
+   "composition": {
+    "Ca": 1,
+    "F": 2
+   },
+   "triple": [
+    1691,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3180,
+    "liquid": 2862
+   },
+   "conductivity": {
+    "solid": 10,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1691,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "fcc",
+    "atoms": [
+     "Ca",
+     "F"
+    ]
+   },
+   "note": "Cubes in veins through limestone, purple, green or clear: a flux that helps iron slag run.",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 4,
+   "colour": "#8f6fc4",
+   "transparent": true
+  },
+  {
+   "id": "gypsum",
+   "name": "Gypsum",
+   "formula": "CaSO₄·2H₂O",
+   "composition": {
+    "Ca": 1,
+    "S": 1,
+    "O": 6,
+    "H": 4
+   },
+   "triple": [
+    1733,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2233,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2320,
+    "liquid": 2088
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1733,
+    "activation": 60
+   },
+   "heat_capacity": 1090,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Ca",
+     "S"
+    ]
+   },
+   "note": "Left as seas dry: soft enough to scratch with a nail. Heated it loses its water and becomes plaster.",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 2,
+   "colour": "#f1ede4"
+  },
+  {
+   "id": "dolomite",
+   "name": "Dolomite",
+   "formula": "CaMg(CO₃)₂",
+   "composition": {
+    "Ca": 1,
+    "Mg": 1,
+    "C": 2,
+    "O": 6
+   },
+   "triple": [
+    1100,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2840,
+    "liquid": 2556
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1100,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ca",
+     "Mg"
+    ]
+   },
+   "note": "Limestone that magnesium-rich water has changed: harder, and it barely fizzes in acid.",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 3.5,
+   "colour": "#e8dccb",
+   "weathers": {
+    "rate": 0.8
+   }
+  },
+  {
+   "id": "sphalerite",
+   "name": "Sphalerite",
+   "formula": "ZnS",
+   "composition": {
+    "Zn": 1,
+    "S": 1
+   },
+   "triple": [
+    2100,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2600,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4050,
+    "liquid": 3645
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2100,
+    "activation": 60
+   },
+   "heat_capacity": 470,
+   "structure": {
+    "type": "crystal",
+    "lattice": "diamond",
+    "atoms": [
+     "Zn",
+     "S"
+    ]
+   },
+   "note": "Zinc's ore: resinous brown crystals in dolomite and veins, often beside galena.",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 3.75,
+   "colour": "#5a3a1e"
+  },
+  {
+   "id": "cinnabar",
+   "name": "Cinnabar",
+   "formula": "HgS",
+   "composition": {
+    "Hg": 1,
+    "S": 1
+   },
+   "triple": [
+    853,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 8100,
+    "liquid": 7290
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 853,
+    "activation": 60
+   },
+   "heat_capacity": 210,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Hg",
+     "S"
+    ]
+   },
+   "note": "Mercury's ore, red as blood, in veins near hot springs and young volcanoes. Roasted it gives up mercury.",
+   "approximate": true,
+   "kind": "compound",
+   "hardness": 2.25,
+   "colour": "#b0302a"
+  },
+  {
+   "id": "silver",
+   "name": "Silver",
+   "formula": "Ag",
+   "composition": {
+    "Ag": 1
+   },
+   "triple": [
+    1234.93,
+    0.0001
+   ],
+   "critical": [
+    6410,
+    400000000.0
+   ],
+   "boil": 2435,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 10490,
+    "liquid": 9441
+   },
+   "conductivity": {
+    "solid": 429,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1234.93,
+    "activation": 60
+   },
+   "heat_capacity": 235,
+   "structure": {
+    "type": "crystal",
+    "lattice": "fcc",
+    "atoms": [
+     "Ag"
+    ]
+   },
+   "note": "Native wires in veins with lead ore; tarnishes black but never rusts.",
+   "approximate": true,
+   "kind": "element",
+   "hardness": 2.5,
+   "colour": "#c9c9ce"
+  },
+  {
+   "id": "calcium",
+   "name": "Calcium",
+   "formula": "Ca",
+   "composition": {
+    "Ca": 1
+   },
+   "triple": [
+    1115,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 1757,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1550,
+    "liquid": 1395
+   },
+   "conductivity": {
+    "solid": 200,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1115,
+    "activation": 60
+   },
+   "heat_capacity": 647,
+   "structure": {
+    "type": "crystal",
+    "lattice": "fcc",
+    "atoms": [
+     "Ca"
+    ]
+   },
+   "note": "Too eager to stay a metal: in rock it's always calcite, gypsum or feldspar.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#d8d8d0",
+   "hardness": 1.75
+  },
+  {
+   "id": "titanium",
+   "name": "Titanium",
+   "formula": "Ti",
+   "composition": {
+    "Ti": 1
+   },
+   "triple": [
+    1941,
+    1
+   ],
+   "critical": [
+    5060,
+    80000000.0
+   ],
+   "boil": 3560,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4506,
+    "liquid": 4055
+   },
+   "conductivity": {
+    "solid": 22,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1941,
+    "activation": 60
+   },
+   "heat_capacity": 523,
+   "structure": {
+    "type": "crystal",
+    "lattice": "bcc",
+    "atoms": [
+     "Ti"
+    ]
+   },
+   "note": "Light and strong as steel, held tight in ilmenite: freeing it needs chlorine and magnesium.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#8a8d90",
+   "hardness": 6
+  },
+  {
+   "id": "chromium",
+   "name": "Chromium",
+   "formula": "Cr",
+   "composition": {
+    "Cr": 1
+   },
+   "triple": [
+    2180,
+    1
+   ],
+   "critical": [
+    4444,
+    80000000.0
+   ],
+   "boil": 2944,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 7190,
+    "liquid": 6471
+   },
+   "conductivity": {
+    "solid": 94,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2180,
+    "activation": 60
+   },
+   "heat_capacity": 449,
+   "structure": {
+    "type": "crystal",
+    "lattice": "bcc",
+    "atoms": [
+     "Cr"
+    ]
+   },
+   "note": "The bright plate on steel, and what keeps stainless steel from rusting. Its ore is chromite.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#a8acb3",
+   "hardness": 8.5
+  },
+  {
+   "id": "manganese",
+   "name": "Manganese",
+   "formula": "Mn",
+   "composition": {
+    "Mn": 1
+   },
+   "triple": [
+    1519,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2334,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 7210,
+    "liquid": 6489
+   },
+   "conductivity": {
+    "solid": 7.8,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1519,
+    "activation": 60
+   },
+   "heat_capacity": 479,
+   "structure": {
+    "type": "crystal",
+    "lattice": "bcc",
+    "atoms": [
+     "Mn"
+    ]
+   },
+   "note": "Brittle on its own; a little makes steel tough.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#9a9488",
+   "hardness": 6
+  },
+  {
+   "id": "nickel",
+   "name": "Nickel",
+   "formula": "Ni",
+   "composition": {
+    "Ni": 1
+   },
+   "triple": [
+    1728,
+    1
+   ],
+   "critical": [
+    4503,
+    80000000.0
+   ],
+   "boil": 3003,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 8908,
+    "liquid": 8017
+   },
+   "conductivity": {
+    "solid": 91,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1728,
+    "activation": 60
+   },
+   "heat_capacity": 444,
+   "structure": {
+    "type": "crystal",
+    "lattice": "fcc",
+    "atoms": [
+     "Ni"
+    ]
+   },
+   "note": "Iron's partner in meteorites and the core; with chromium, stainless steel.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#b8b2a0",
+   "hardness": 4
+  },
+  {
+   "id": "phosphorus",
+   "name": "Phosphorus",
+   "formula": "P",
+   "composition": {
+    "P": 4
+   },
+   "triple": [
+    317.3,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 553.7,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1823,
+    "liquid": 1641
+   },
+   "conductivity": {
+    "solid": 0.24,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 317.3,
+    "activation": 60
+   },
+   "heat_capacity": 769,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "P"
+    ]
+   },
+   "note": "White phosphorus glows and catches fire in air. Life's bones and seeds are made with it (apatite).",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#e8e0c0",
+   "hardness": 0.5
+  },
+  {
+   "id": "platinum",
+   "name": "Platinum",
+   "formula": "Pt",
+   "composition": {
+    "Pt": 1
+   },
+   "triple": [
+    2041.4,
+    1
+   ],
+   "critical": [
+    5598,
+    80000000.0
+   ],
+   "boil": 4098,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 21450,
+    "liquid": 19305
+   },
+   "conductivity": {
+    "solid": 72,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2041.4,
+    "activation": 60
+   },
+   "heat_capacity": 133,
+   "structure": {
+    "type": "crystal",
+    "lattice": "fcc",
+    "atoms": [
+     "Pt"
+    ]
+   },
+   "note": "Heavier than gold and rarer; found as nuggets in river gravels below ultramafic rock.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#d8d8d4",
+   "hardness": 3.5
+  },
+  {
+   "id": "tungsten",
+   "name": "Tungsten",
+   "formula": "W",
+   "composition": {
+    "W": 1
+   },
+   "triple": [
+    3695,
+    1
+   ],
+   "critical": [
+    7328,
+    80000000.0
+   ],
+   "boil": 5828,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 19250,
+    "liquid": 17325
+   },
+   "conductivity": {
+    "solid": 173,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 3695,
+    "activation": 60
+   },
+   "heat_capacity": 132,
+   "structure": {
+    "type": "crystal",
+    "lattice": "bcc",
+    "atoms": [
+     "W"
+    ]
+   },
+   "note": "Melts hotter than any other metal. Its ore is wolframite.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#8c8c88",
+   "hardness": 7.5
+  },
+  {
+   "id": "bismuth",
+   "name": "Bismuth",
+   "formula": "Bi",
+   "composition": {
+    "Bi": 1
+   },
+   "triple": [
+    544.6,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 1837,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 9780,
+    "liquid": 8802
+   },
+   "conductivity": {
+    "solid": 8,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 544.6,
+    "activation": 60
+   },
+   "heat_capacity": 122,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Bi"
+    ]
+   },
+   "note": "A heavy metal that melts in a candle flame and expands as it freezes, like water.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#b8a8b8",
+   "hardness": 2.25
+  },
+  {
+   "id": "antimony",
+   "name": "Antimony",
+   "formula": "Sb",
+   "composition": {
+    "Sb": 1
+   },
+   "triple": [
+    903.8,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 1860,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 6697,
+    "liquid": 6027
+   },
+   "conductivity": {
+    "solid": 24,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 903.8,
+    "activation": 60
+   },
+   "heat_capacity": 207,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Sb"
+    ]
+   },
+   "note": "Hardens lead for type and bullets. Its ore is stibnite.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#a0a4a8",
+   "hardness": 3
+  },
+  {
+   "id": "arsenic",
+   "name": "Arsenic",
+   "formula": "As",
+   "composition": {
+    "As": 1
+   },
+   "triple": [
+    1090,
+    3628000
+   ],
+   "critical": [
+    1673,
+    22300000
+   ],
+   "boil": null,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 5727,
+    "liquid": 5154
+   },
+   "conductivity": {
+    "solid": 50,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1090,
+    "activation": 60
+   },
+   "heat_capacity": 329,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "As"
+    ]
+   },
+   "note": "Turns to vapour before it melts at ordinary pressure: the poison in the smoke of roasting copper ores.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#707478",
+   "hardness": 3.5,
+   "sublime": 887
+  },
+  {
+   "id": "lithium",
+   "name": "Lithium",
+   "formula": "Li",
+   "composition": {
+    "Li": 1
+   },
+   "triple": [
+    453.7,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 1603,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 534,
+    "liquid": 481
+   },
+   "conductivity": {
+    "solid": 85,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 453.7,
+    "activation": 60
+   },
+   "heat_capacity": 3582,
+   "structure": {
+    "type": "crystal",
+    "lattice": "bcc",
+    "atoms": [
+     "Li"
+    ]
+   },
+   "note": "The lightest metal: floats on oil. Comes from spodumene in pegmatites, and from brines.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#c8c8c0",
+   "hardness": 0.6
+  },
+  {
+   "id": "boron",
+   "name": "Boron",
+   "formula": "B",
+   "composition": {
+    "B": 1
+   },
+   "triple": [
+    2349,
+    1
+   ],
+   "critical": [
+    5700,
+    80000000.0
+   ],
+   "boil": 4200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2080,
+    "liquid": 1872
+   },
+   "conductivity": {
+    "solid": 27,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2349,
+    "activation": 60
+   },
+   "heat_capacity": 1026,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "B"
+    ]
+   },
+   "note": "Hard and black; borax is how it's found.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#3a3530",
+   "hardness": 9.5
+  },
+  {
+   "id": "uranium",
+   "name": "Uranium",
+   "formula": "U",
+   "composition": {
+    "U": 1
+   },
+   "triple": [
+    1405,
+    1
+   ],
+   "critical": [
+    5904,
+    80000000.0
+   ],
+   "boil": 4404,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 19100,
+    "liquid": 17190
+   },
+   "conductivity": {
+    "solid": 27,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1405,
+    "activation": 60
+   },
+   "heat_capacity": 116,
+   "structure": {
+    "type": "crystal",
+    "lattice": "bcc",
+    "atoms": [
+     "U"
+    ]
+   },
+   "note": "Heavy and faintly warm with its own decay. Its ore is uraninite.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#6c6e66",
+   "hardness": 6
+  },
+  {
+   "id": "argon",
+   "name": "Argon",
+   "formula": "Ar",
+   "composition": {
+    "Ar": 1
+   },
+   "triple": [
+    83.81,
+    68890
+   ],
+   "critical": [
+    150.69,
+    4863000
+   ],
+   "boil": 87.3,
+   "fusion": 1,
+   "vaporization": 6,
+   "melt_slope": 0.3,
+   "density": {
+    "solid": 1616,
+    "liquid": 1395
+   },
+   "conductivity": {
+    "solid": 0.3,
+    "liquid": 0.12,
+    "gas": 0.018
+   },
+   "viscosity": {
+    "liquid": 0.00025,
+    "at": 87.3,
+    "activation": 3
+   },
+   "heat_capacity": 520,
+   "structure": {
+    "type": "molecule",
+    "atoms": [
+     [
+      "Ar",
+      0,
+      0,
+      0
+     ]
+    ],
+    "bonds": []
+   },
+   "note": "A hundredth of Earth's air, and does nothing: what a welder shields hot metal with.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#eef0f4"
+  },
+  {
+   "id": "helium",
+   "name": "Helium",
+   "formula": "He",
+   "composition": {
+    "He": 1
+   },
+   "triple": [
+    2.18,
+    5043
+   ],
+   "critical": [
+    5.2,
+    227000
+   ],
+   "boil": 4.22,
+   "fusion": 1,
+   "vaporization": 6,
+   "melt_slope": 0.3,
+   "density": {
+    "solid": 214,
+    "liquid": 125
+   },
+   "conductivity": {
+    "solid": 0.3,
+    "liquid": 0.12,
+    "gas": 0.018
+   },
+   "viscosity": {
+    "liquid": 0.00025,
+    "at": 4.22,
+    "activation": 3
+   },
+   "heat_capacity": 5193,
+   "structure": {
+    "type": "molecule",
+    "atoms": [
+     [
+      "He",
+      0,
+      0,
+      0
+     ]
+    ],
+    "bonds": []
+   },
+   "note": "So light it leaves a small world's air; caught under rock with natural gas.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#f2f0f4"
+  },
+  {
+   "id": "fluorine",
+   "name": "Fluorine",
+   "formula": "F₂",
+   "composition": {
+    "F": 2
+   },
+   "triple": [
+    53.48,
+    252
+   ],
+   "critical": [
+    144.4,
+    5172000
+   ],
+   "boil": 85.03,
+   "fusion": 1,
+   "vaporization": 6,
+   "melt_slope": 0.3,
+   "density": {
+    "solid": 1700,
+    "liquid": 1516
+   },
+   "conductivity": {
+    "solid": 0.3,
+    "liquid": 0.12,
+    "gas": 0.018
+   },
+   "viscosity": {
+    "liquid": 0.00025,
+    "at": 85.03,
+    "activation": 3
+   },
+   "heat_capacity": 824,
+   "structure": {
+    "type": "molecule",
+    "atoms": [
+     [
+      "F",
+      0.7,
+      0,
+      0
+     ],
+     [
+      "F",
+      -0.7,
+      0,
+      0
+     ]
+    ],
+    "bonds": [
+     [
+      0,
+      1,
+      1
+     ]
+    ]
+   },
+   "note": "The most reactive element: never free in nature, but in fluorite and apatite.",
+   "approximate": true,
+   "kind": "element",
+   "colour": "#e8eeb0"
+  },
+  {
+   "id": "biotite",
+   "name": "Biotite (black mica)",
+   "formula": "K(Mg,Fe)₃AlSi₃O₁₀(OH)₂",
+   "composition": {
+    "K": 1,
+    "Mg": 2,
+    "Fe": 1,
+    "Al": 1,
+    "Si": 3,
+    "O": 12,
+    "H": 2
+   },
+   "triple": [
+    1500,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3000,
+    "liquid": 2700
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1500,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "K",
+     "Mg"
+    ]
+   },
+   "note": "Black mica: the dark flakes in granite, peeling in sheets.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#2b2620",
+   "weathers": {"rate": 0.3, "into": "kaolinite", "per": 0.5},
+   "hardness": 2.75
+  },
+  {
+   "id": "hornblende",
+   "name": "Hornblende",
+   "formula": "Ca₂(Mg,Fe)₄Al(Si₇Al)O₂₂(OH)₂",
+   "composition": {
+    "Ca": 2,
+    "Mg": 4,
+    "Al": 2,
+    "Si": 7,
+    "O": 24,
+    "H": 2
+   },
+   "triple": [
+    1400,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3200,
+    "liquid": 2880
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1400,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ca",
+     "Mg"
+    ]
+   },
+   "note": "Dark needles in diorite and andesite: an amphibole.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#1f2a22",
+   "weathers": {"rate": 0.5},
+   "hardness": 5.5
+  },
+  {
+   "id": "serpentine",
+   "name": "Serpentine",
+   "formula": "Mg₃Si₂O₅(OH)₄",
+   "composition": {
+    "Mg": 3,
+    "Si": 2,
+    "O": 9,
+    "H": 4
+   },
+   "triple": [
+    1800,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2300,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2550,
+    "liquid": 2295
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1800,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Mg",
+     "Si"
+    ]
+   },
+   "note": "Mantle rock that seawater has soaked: green, soapy, scaly like a snake.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#5f7a4a",
+   "weathers": {"rate": 0.6},
+   "hardness": 3.5
+  },
+  {
+   "id": "talc",
+   "name": "Talc",
+   "formula": "Mg₃Si₄O₁₀(OH)₂",
+   "composition": {
+    "Mg": 3,
+    "Si": 4,
+    "O": 12,
+    "H": 2
+   },
+   "triple": [
+    1800,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2300,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2750,
+    "liquid": 2475
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1800,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Mg",
+     "Si"
+    ]
+   },
+   "note": "The softest mineral: greasy, cut with a knife. Soapstone is mostly talc.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#d8dcc8",
+   "hardness": 1
+  },
+  {
+   "id": "chlorite",
+   "name": "Chlorite",
+   "formula": "(Mg,Fe)₅Al(AlSi₃O₁₀)(OH)₈",
+   "composition": {
+    "Mg": 5,
+    "Al": 2,
+    "Si": 3,
+    "O": 18,
+    "H": 8
+   },
+   "triple": [
+    1500,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2650,
+    "liquid": 2385
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1500,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Mg",
+     "Al"
+    ]
+   },
+   "note": "What greens schist and phyllite: a mica-like mineral grown as mud is gently baked.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#4e6b45",
+   "weathers": {"rate": 0.2, "into": "kaolinite", "per": 1},
+   "hardness": 2.25
+  },
+  {
+   "id": "aragonite",
+   "name": "Aragonite",
+   "formula": "CaCO₃",
+   "composition": {
+    "Ca": 1,
+    "C": 1,
+    "O": 3
+   },
+   "triple": [
+    1612,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2930,
+    "liquid": 2637
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1612,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ca",
+     "C"
+    ]
+   },
+   "note": "Calcite's other form: what shells, pearls and coral are built of.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f0ece0",
+   "hardness": 3.75
+  },
+  {
+   "id": "illite",
+   "name": "Illite",
+   "formula": "KAl₂(AlSi₃O₁₀)(OH)₂",
+   "composition": {
+    "K": 1,
+    "Al": 3,
+    "Si": 3,
+    "O": 12,
+    "H": 2
+   },
+   "triple": [
+    1500,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2750,
+    "liquid": 2475
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1500,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "K",
+     "Al"
+    ]
+   },
+   "note": "The commonest clay in mud and shale: weathered mica.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#c9c0a8",
+   "grain": 0.001,
+   "hardness": 1.5
+  },
+  {
+   "id": "smectite",
+   "name": "Smectite (montmorillonite)",
+   "formula": "NaAl₂Si₄O₁₀(OH)₂",
+   "composition": {
+    "Na": 1,
+    "Al": 2,
+    "Si": 4,
+    "O": 12,
+    "H": 2
+   },
+   "triple": [
+    1500,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2350,
+    "liquid": 2115
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1500,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Na",
+     "Al"
+    ]
+   },
+   "note": "A clay that drinks water and swells: bentonite. Seals ponds, and cracks fields as it dries.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#d6cfb8",
+   "grain": 0.0005,
+   "hardness": 1.5
+  },
+  {
+   "id": "goethite",
+   "name": "Goethite (limonite)",
+   "formula": "FeO(OH)",
+   "composition": {
+    "Fe": 1,
+    "O": 2,
+    "H": 1
+   },
+   "triple": [
+    1500,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4270,
+    "liquid": 3843
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1500,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Fe",
+     "O"
+    ]
+   },
+   "note": "Rust as a mineral: bog iron, yellow ochre, the brown of soils. The first iron ore people smelted.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#8a5a2b",
+   "tint": 4,
+   "hardness": 5.25
+  },
+  {
+   "id": "siderite",
+   "name": "Siderite",
+   "formula": "FeCO₃",
+   "composition": {
+    "Fe": 1,
+    "C": 1,
+    "O": 3
+   },
+   "triple": [
+    1100,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3960,
+    "liquid": 3564
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1100,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Fe",
+     "C"
+    ]
+   },
+   "note": "Iron carbonate in ironstone and coal seams: roasted it gives iron oxide.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#9c8256",
+   "hardness": 4
+  },
+  {
+   "id": "gibbsite",
+   "name": "Gibbsite (bauxite)",
+   "formula": "Al(OH)₃",
+   "composition": {
+    "Al": 1,
+    "O": 3,
+    "H": 3
+   },
+   "triple": [
+    1500,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2400,
+    "liquid": 2160
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1500,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Al",
+     "O"
+    ]
+   },
+   "note": "What's left of rock rotted for ages in the tropics: aluminium's ore.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#e8e0d0",
+   "hardness": 2.75
+  },
+  {
+   "id": "chromite",
+   "name": "Chromite",
+   "formula": "FeCr₂O₄",
+   "composition": {
+    "Fe": 1,
+    "Cr": 2,
+    "O": 4
+   },
+   "triple": [
+    2400,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2900,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4790,
+    "liquid": 4311
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2400,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Fe",
+     "Cr"
+    ]
+   },
+   "note": "Black grains settled out of mantle melts, in serpentinite and peridotite.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#2a2828",
+   "hardness": 5.5
+  },
+  {
+   "id": "pentlandite",
+   "name": "Pentlandite",
+   "formula": "(Fe,Ni)₉S₈",
+   "composition": {
+    "Fe": 4,
+    "Ni": 5,
+    "S": 8
+   },
+   "triple": [
+    1140,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4900,
+    "liquid": 4410
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1140,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Fe",
+     "Ni"
+    ]
+   },
+   "note": "Nickel's ore: bronze-yellow, beside pyrrhotite in gabbro.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#c8b878",
+   "hardness": 3.75
+  },
+  {
+   "id": "stibnite",
+   "name": "Stibnite",
+   "formula": "Sb₂S₃",
+   "composition": {
+    "Sb": 2,
+    "S": 3
+   },
+   "triple": [
+    823,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4630,
+    "liquid": 4167
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 823,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Sb",
+     "S"
+    ]
+   },
+   "note": "Steel-grey blades in quartz veins: antimony's ore, and kohl for eyes.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#6a6e74",
+   "hardness": 2
+  },
+  {
+   "id": "wolframite",
+   "name": "Wolframite",
+   "formula": "(Fe,Mn)WO₄",
+   "composition": {
+    "Fe": 1,
+    "W": 1,
+    "O": 4
+   },
+   "triple": [
+    1850,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2350,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 7300,
+    "liquid": 6570
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1850,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Fe",
+     "W"
+    ]
+   },
+   "note": "Heavy black plates in tin veins: tungsten's ore.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#3a3632",
+   "hardness": 4.25
+  },
+  {
+   "id": "uraninite",
+   "name": "Uraninite (pitchblende)",
+   "formula": "UO₂",
+   "composition": {
+    "U": 1,
+    "O": 2
+   },
+   "triple": [
+    3138,
+    1
+   ],
+   "critical": [
+    4638,
+    80000000.0
+   ],
+   "boil": 3638,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 10000,
+    "liquid": 9000
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 3138,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "fcc",
+    "atoms": [
+     "U",
+     "O"
+    ]
+   },
+   "note": "Black, heavy, pitchy: uranium's ore, warm with its own decay.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#2e2c28",
+   "hardness": 5.5
+  },
+  {
+   "id": "spodumene",
+   "name": "Spodumene",
+   "formula": "LiAlSi₂O₆",
+   "composition": {
+    "Li": 1,
+    "Al": 1,
+    "Si": 2,
+    "O": 6
+   },
+   "triple": [
+    1700,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3150,
+    "liquid": 2835
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1700,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Li",
+     "Al"
+    ]
+   },
+   "note": "Giant pale crystals in pegmatite: lithium's ore.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#d8cdd6",
+   "hardness": 6.75
+  },
+  {
+   "id": "borax",
+   "name": "Borax",
+   "formula": "Na₂B₄O₇·10H₂O",
+   "composition": {
+    "Na": 2,
+    "B": 4,
+    "O": 17,
+    "H": 20
+   },
+   "triple": [
+    348,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1730,
+    "liquid": 1557
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 348,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Na",
+     "B"
+    ]
+   },
+   "note": "Left by drying desert lakes: a flux that lets metals join, and glass hold heat.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f4f2ec",
+   "hardness": 2.25
+  },
+  {
+   "id": "sylvite",
+   "name": "Sylvite (potash)",
+   "formula": "KCl",
+   "composition": {
+    "K": 1,
+    "Cl": 1
+   },
+   "triple": [
+    1043,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1990,
+    "liquid": 1791
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1043,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "K",
+     "Cl"
+    ]
+   },
+   "note": "Salt's bitter cousin, laid down last as a sea dries: potash for fields.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f2ece8",
+   "hardness": 2
+  },
+  {
+   "id": "anhydrite",
+   "name": "Anhydrite",
+   "formula": "CaSO₄",
+   "composition": {
+    "Ca": 1,
+    "S": 1,
+    "O": 4
+   },
+   "triple": [
+    1733,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2233,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2970,
+    "liquid": 2673
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1733,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ca",
+     "S"
+    ]
+   },
+   "note": "Gypsum with its water baked out, deep in evaporite beds.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#e4e0dc",
+   "hardness": 3.5
+  },
+  {
+   "id": "trona",
+   "name": "Trona",
+   "formula": "Na₃(CO₃)(HCO₃)·2H₂O",
+   "composition": {
+    "Na": 3,
+    "C": 2,
+    "O": 8,
+    "H": 5
+   },
+   "triple": [
+    400,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2110,
+    "liquid": 1899
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 400,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "Na",
+     "C"
+    ]
+   },
+   "note": "Natural soda from soda lakes: the alkali glass was first made with.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f0ece2",
+   "hardness": 2.75
+  },
+  {
+   "id": "barite",
+   "name": "Barite",
+   "formula": "BaSO₄",
+   "composition": {
+    "Ba": 1,
+    "S": 1,
+    "O": 4
+   },
+   "triple": [
+    1853,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2353,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4480,
+    "liquid": 4032
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1853,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ba",
+     "S"
+    ]
+   },
+   "note": "Strangely heavy for a white mineral: in veins with lead and zinc ores.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#e8e4e0",
+   "hardness": 3.25
+  },
+  {
+   "id": "zircon",
+   "name": "Zircon",
+   "formula": "ZrSiO₄",
+   "composition": {
+    "Zr": 1,
+    "Si": 1,
+    "O": 4
+   },
+   "triple": [
+    2823,
+    1
+   ],
+   "critical": [
+    4323,
+    80000000.0
+   ],
+   "boil": 3323,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4650,
+    "liquid": 4185
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2823,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Zr",
+     "Si"
+    ]
+   },
+   "note": "Tiny, tough, and nearly as old as the world: lasts through everything, so sands keep it.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#a8562e",
+   "hardness": 7.5
+  },
+  {
+   "id": "topaz",
+   "name": "Topaz",
+   "formula": "Al₂SiO₄F₂",
+   "composition": {
+    "Al": 2,
+    "Si": 1,
+    "O": 4,
+    "F": 2
+   },
+   "triple": [
+    1800,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2300,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3550,
+    "liquid": 3195
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1800,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Al",
+     "Si"
+    ]
+   },
+   "note": "Golden or clear crystals in pegmatites and tin granites.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#e8c070",
+   "hardness": 8
+  },
+  {
+   "id": "tourmaline",
+   "name": "Tourmaline (schorl)",
+   "formula": "NaFe₃Al₆(BO₃)₃Si₆O₁₈(OH)₄",
+   "composition": {
+    "Na": 1,
+    "Fe": 3,
+    "Al": 6,
+    "B": 3,
+    "Si": 6,
+    "O": 31,
+    "H": 4
+   },
+   "triple": [
+    1300,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3150,
+    "liquid": 2835
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1300,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Na",
+     "Fe"
+    ]
+   },
+   "note": "Black striped prisms in granite and pegmatite.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#1a1a1c",
+   "hardness": 7.25
+  },
+  {
+   "id": "chalcedony",
+   "name": "Chalcedony (flint, chert)",
+   "formula": "SiO₂",
+   "composition": {
+    "Si": 1,
+    "O": 2
+   },
+   "triple": [
+    1983,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2483,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2620,
+    "liquid": 2358
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1983,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Si",
+     "O"
+    ]
+   },
+   "note": "Quartz in crystals too fine to see: flint and chert. Breaks in sharp shells: the first tools.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#7c746a",
+   "hardness": 7
+  },
+  {
+   "id": "opal",
+   "name": "Opal",
+   "formula": "SiO₂·nH₂O",
+   "composition": {
+    "Si": 1,
+    "O": 3,
+    "H": 2
+   },
+   "triple": [
+    1983,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2483,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2100,
+    "liquid": 1890
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1983,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Si",
+     "O"
+    ]
+   },
+   "note": "Silica jelly hardened in cracks: plays with colour.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#e8eef0",
+   "hardness": 5.75
+  },
+  {
+   "id": "mullite",
+   "name": "Mullite",
+   "formula": "3Al₂O₃·2SiO₂",
+   "composition": {
+    "Al": 6,
+    "Si": 2,
+    "O": 13
+   },
+   "triple": [
+    2113,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2613,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3160,
+    "liquid": 2844
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2113,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Al",
+     "Si"
+    ]
+   },
+   "note": "The needles that grow in clay fired hot: what makes stoneware and firebrick strong.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f0ece4",
+   "hardness": 7
+  },
+  {
+   "id": "bassanite",
+   "name": "Bassanite (plaster)",
+   "formula": "CaSO₄·½H₂O",
+   "composition": {
+    "Ca": 2,
+    "S": 2,
+    "O": 9,
+    "H": 2
+   },
+   "triple": [
+    1733,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2233,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2700,
+    "liquid": 2430
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1733,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ca",
+     "S"
+    ]
+   },
+   "note": "Gypsum heated just past boiling water: plaster of Paris, which sets with water back into gypsum.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f4f2ec",
+   "hardness": 2
+  },
+  {
+   "id": "wustite",
+   "name": "Wüstite",
+   "formula": "FeO",
+   "composition": {
+    "Fe": 1,
+    "O": 1
+   },
+   "triple": [
+    1650,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 5700,
+    "liquid": 5130
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1650,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Fe",
+     "O"
+    ]
+   },
+   "note": "Iron half-freed from its oxide: in a bloomery the step between ore and iron.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#3a3430",
+   "hardness": 5.5
+  },
+  {
+   "id": "fayalite",
+   "name": "Fayalite (slag)",
+   "formula": "Fe₂SiO₄",
+   "composition": {
+    "Fe": 2,
+    "Si": 1,
+    "O": 4
+   },
+   "triple": [
+    1478,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2200,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 4390,
+    "liquid": 3951
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1478,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Fe",
+     "Si"
+    ]
+   },
+   "note": "Iron olivine: the black glassy slag that runs out of a bloomery.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#3c3a2a",
+   "hardness": 6.5
+  },
+  {
+   "id": "wollastonite",
+   "name": "Wollastonite",
+   "formula": "CaSiO₃",
+   "composition": {
+    "Ca": 1,
+    "Si": 1,
+    "O": 3
+   },
+   "triple": [
+    1813,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2313,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 2900,
+    "liquid": 2610
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1813,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ca",
+     "Si"
+    ]
+   },
+   "note": "Lime and silica joined: where limestone meets hot granite.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f0eee8",
+   "hardness": 4.75
+  },
+  {
+   "id": "alite",
+   "name": "Alite",
+   "formula": "Ca₃SiO₅",
+   "composition": {
+    "Ca": 3,
+    "Si": 1,
+    "O": 5
+   },
+   "triple": [
+    2343,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2843,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3150,
+    "liquid": 2835
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2343,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ca",
+     "Si"
+    ]
+   },
+   "note": "The heart of Portland cement: sets with water within hours.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#b8b4ac",
+   "hardness": 5
+  },
+  {
+   "id": "belite",
+   "name": "Belite",
+   "formula": "Ca₂SiO₄",
+   "composition": {
+    "Ca": 2,
+    "Si": 1,
+    "O": 4
+   },
+   "triple": [
+    2403,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2903,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3300,
+    "liquid": 2970
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 2403,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ca",
+     "Si"
+    ]
+   },
+   "note": "Cement's slow setter: keeps hardening for years.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#c0bcb4",
+   "hardness": 5
+  },
+  {
+   "id": "hydroxyapatite",
+   "name": "Hydroxyapatite (bone)",
+   "formula": "Ca₅(PO₄)₃(OH)",
+   "composition": {
+    "Ca": 5,
+    "P": 3,
+    "O": 13,
+    "H": 1
+   },
+   "triple": [
+    1900,
+    1
+   ],
+   "critical": [
+    4000,
+    80000000.0
+   ],
+   "boil": 2400,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 3160,
+    "liquid": 2844
+   },
+   "conductivity": {
+    "solid": 3,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 1900,
+    "activation": 60
+   },
+   "heat_capacity": 800,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "Ca",
+     "P"
+    ]
+   },
+   "note": "The mineral of bone and teeth.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f2eee2",
+   "hardness": 5
+  },
+  {
+   "id": "lignin",
+   "name": "Lignin",
+   "formula": "C₁₀H₁₂O₃",
+   "composition": {
+    "C": 10,
+    "H": 12,
+    "O": 3
+   },
+   "triple": [
+    3000,
+    1
+   ],
+   "critical": [
+    4000,
+    5000000.0
+   ],
+   "boil": 3500,
+   "fusion": 30,
+   "vaporization": 100,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1400,
+    "liquid": 1260
+   },
+   "conductivity": {
+    "solid": 0.2,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 1000000.0,
+    "at": 3000,
+    "activation": 60
+   },
+   "heat_capacity": 1500,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "C",
+     "H"
+    ]
+   },
+   "note": "What makes wood woody: the glue between its fibres. Rich in carbon, it chars to more charcoal than cellulose. (It breaks down long before it could melt: its melting and boiling points are placeholders above any fire.)",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#6a4a2a",
+   "tint": 2,
+   "hardness": 2
+  },
+  {
+   "id": "hemicellulose",
+   "name": "Hemicellulose",
+   "formula": "C₅H₈O₄",
+   "composition": {
+    "C": 5,
+    "H": 8,
+    "O": 4
+   },
+   "triple": [
+    3000,
+    1
+   ],
+   "critical": [
+    4000,
+    5000000.0
+   ],
+   "boil": 3500,
+   "fusion": 30,
+   "vaporization": 100,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1400,
+    "liquid": 1260
+   },
+   "conductivity": {
+    "solid": 0.2,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 1000000.0,
+    "at": 3000,
+    "activation": 60
+   },
+   "heat_capacity": 1500,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "C",
+     "H"
+    ]
+   },
+   "note": "Short branched sugars between wood's fibres: the first part to break down in a fire. (It breaks down long before it could melt: its melting and boiling points are placeholders above any fire.)",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#d8c8a0",
+   "hardness": 2
+  },
+  {
+   "id": "humus",
+   "name": "Humus",
+   "formula": "C₉H₈O₄",
+   "composition": {
+    "C": 9,
+    "H": 8,
+    "O": 4
+   },
+   "triple": [
+    3000,
+    1
+   ],
+   "critical": [
+    4000,
+    5000000.0
+   ],
+   "boil": 3500,
+   "fusion": 30,
+   "vaporization": 100,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1300,
+    "liquid": 1170
+   },
+   "conductivity": {
+    "solid": 0.2,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 1000000.0,
+    "at": 3000,
+    "activation": 60
+   },
+   "heat_capacity": 1500,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "C",
+     "H"
+    ]
+   },
+   "note": "What's left of plants that rotted: the dark of good soil, and most of peat. (It breaks down long before it could melt: its melting and boiling points are placeholders above any fire.)",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#2a2218",
+   "tint": 14,
+   "hardness": 1
+  },
+  {
+   "id": "starch",
+   "name": "Starch",
+   "formula": "C₆H₁₀O₅",
+   "composition": {
+    "C": 6,
+    "H": 10,
+    "O": 5
+   },
+   "triple": [
+    3000,
+    1
+   ],
+   "critical": [
+    4000,
+    5000000.0
+   ],
+   "boil": 3500,
+   "fusion": 30,
+   "vaporization": 100,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1400,
+    "liquid": 1260
+   },
+   "conductivity": {
+    "solid": 0.2,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 1000000.0,
+    "at": 3000,
+    "activation": 60
+   },
+   "heat_capacity": 1500,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "C",
+     "H"
+    ]
+   },
+   "note": "Sugar stored by plants in seeds and roots: food. (It breaks down long before it could melt: its melting and boiling points are placeholders above any fire.)",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f6f4ec",
+   "hardness": 2
+  },
+  {
+   "id": "protein",
+   "name": "Protein",
+   "formula": "C₅H₉NO₂",
+   "composition": {
+    "C": 5,
+    "H": 9,
+    "N": 1,
+    "O": 2
+   },
+   "triple": [
+    3000,
+    1
+   ],
+   "critical": [
+    4000,
+    5000000.0
+   ],
+   "boil": 3500,
+   "fusion": 30,
+   "vaporization": 100,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1350,
+    "liquid": 1215
+   },
+   "conductivity": {
+    "solid": 0.2,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 1000000.0,
+    "at": 3000,
+    "activation": 60
+   },
+   "heat_capacity": 1500,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "C",
+     "H"
+    ]
+   },
+   "note": "Life's working parts: meat, sinew, hair, the glue in bone. (It breaks down long before it could melt: its melting and boiling points are placeholders above any fire.)",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#e8d8c0",
+   "hardness": 2
+  },
+  {
+   "id": "resin",
+   "name": "Resin",
+   "formula": "C₂₀H₃₀O₂",
+   "composition": {
+    "C": 20,
+    "H": 30,
+    "O": 2
+   },
+   "triple": [
+    3000,
+    1
+   ],
+   "critical": [
+    4000,
+    5000000.0
+   ],
+   "boil": 3500,
+   "fusion": 30,
+   "vaporization": 100,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1080,
+    "liquid": 972
+   },
+   "conductivity": {
+    "solid": 0.2,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 1000000.0,
+    "at": 3000,
+    "activation": 60
+   },
+   "heat_capacity": 1500,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "C",
+     "H"
+    ]
+   },
+   "note": "Sticky sap that seals a tree's wounds; hardens to amber. Burns bright. (It breaks down long before it could melt: its melting and boiling points are placeholders above any fire.)",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#c8902a",
+   "hardness": 2
+  },
+  {
+   "id": "fat",
+   "name": "Fat (oil)",
+   "formula": "C₅₇H₁₀₄O₆",
+   "composition": {
+    "C": 57,
+    "H": 104,
+    "O": 6
+   },
+   "triple": [
+    278,
+    1
+   ],
+   "critical": [
+    900,
+    1000000.0
+   ],
+   "boil": 600,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 910,
+    "liquid": 819
+   },
+   "conductivity": {
+    "solid": 0.17,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.06,
+    "at": 278,
+    "activation": 60
+   },
+   "heat_capacity": 2000,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "C",
+     "O"
+    ]
+   },
+   "note": "Oil and fat: food, fuel for a lamp, and with ash, soap.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#e8d890",
+   "hardness": 1
+  },
+  {
+   "id": "wax",
+   "name": "Wax",
+   "formula": "C₃₂H₆₄O₂",
+   "composition": {
+    "C": 32,
+    "H": 64,
+    "O": 2
+   },
+   "triple": [
+    337,
+    1
+   ],
+   "critical": [
+    950,
+    1000000.0
+   ],
+   "boil": 650,
+   "fusion": 50,
+   "vaporization": 300,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 950,
+    "liquid": 855
+   },
+   "conductivity": {
+    "solid": 0.25,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 0.01,
+    "at": 337,
+    "activation": 60
+   },
+   "heat_capacity": 2100,
+   "structure": {
+    "type": "crystal",
+    "lattice": "layered",
+    "atoms": [
+     "C",
+     "O"
+    ]
+   },
+   "note": "What bees build with and leaves wear against the rain. Candles.",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#f2e8c0",
+   "hardness": 1
   }
  ]
 }

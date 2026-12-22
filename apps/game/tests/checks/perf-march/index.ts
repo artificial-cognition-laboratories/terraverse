@@ -19,7 +19,7 @@ const env = process.env
 const args = parseArgs(process.argv.slice(2))
 const SCREEN = screen(env.SCREEN ?? "2560x1440")
 // Quiet Peaks: its code and atlas (its map_meta.txt), and where its developer stood (feet, nodes) and looked
-const CODE = "TF28.c2V1enF3c2o.AwKAqoCAAWZAgICAgICAgICCVQ"
+const CODE = "TF30.c2V1enF3c2o.AwKAqoCAAWZAgICAgICAgICCVQ"
 const ATLAS = "atlas-v2 radius=50000.116921749839 segments=24 capLatitude=85 core=12500.02923043746 rounding=0.94999999999999996 height=28000"
 const STOOD: [number, number, number] = [-23879.83, 21.54, -30504.99]
 const YAW = 208.2, PITCH = 27.45

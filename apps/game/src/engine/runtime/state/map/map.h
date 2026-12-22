@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "src/engine/runtime/state/map/shaped_boxes.h"
 #include <vector>
 
 #include <list>
@@ -12,6 +13,8 @@
 #include <set>
 #include <unordered_map>
 #include <memory>
+#include <functional>
+#include <optional>
 
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/engine/runtime/state/map/block/mapblock.h" // for forEachNodeInArea
@@ -165,6 +168,15 @@ public:
 			std::map<v3s16, MapBlock*> &modified_blocks,
 			bool remove_metadata = true);
 	void removeNodeAndUpdate(v3s16 p,
+			std::map<v3s16, MapBlock*> &modified_blocks);
+	/*
+		Terraverse (sprint 190): many nodes at once, a structure pasted or an area filled. Each place
+		in [lo, hi] is set as addNodeAndUpdate sets it (its metadata gone, what lay on it cleared when
+		its block changes), the light worked out once for all of them. `at` is a place's new node, or
+		nothing to leave it. Throws InvalidPositionException for a place whose block isn't loaded.
+		Not reported to rollback, as a voxel manipulator's write isn't.
+	*/
+	virtual void setNodes(v3s16 lo, v3s16 hi, const std::function<std::optional<MapNode>(v3s16)> &at,
 			std::map<v3s16, MapBlock*> &modified_blocks);
 
 	/*
@@ -395,6 +407,7 @@ protected:
 	IGameDef *m_gamedef;
 	const planet::Atlas *m_atlas = nullptr;   // Terraverse
 	u32 m_changes = 0;                        // Terraverse: changes()
+	ShapedBoxes m_shaped_boxes;               // Terraverse: getShapedBoxes, kept while the map's unchanged
 
 	std::set<MapEventReceiver*> m_event_receivers;
 

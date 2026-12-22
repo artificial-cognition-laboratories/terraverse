@@ -419,35 +419,11 @@ Matter Matter::load(const std::string &dir)
 		m.m_reactions.push_back(x);
 	}
 
-	Json::Value rocks = readJson(dir + "/rocks.json");
-	if (!rocks["rocks"].isArray())
-		throw MatterError(dir + ": rocks.json needs \"rocks\"");
-	for (const Json::Value &r : rocks["rocks"]) {
-		std::string where = "rock " + r["id"].asString();
-		RockKind x;
-		x.id = field(r, "id", where).asString();
-		x.name = field(r, "name", where).asString();
-		x.origin = field(r, "origin", where).asString();
-		const Json::Value &minerals = field(r, "minerals", where);
-		double total = 0;
-		for (const std::string &id : minerals.getMemberNames()) {
-			double share = minerals[id].asDouble();
-			if (share <= 0)
-				throw MatterError(where + ": " + id + " share must be positive");
-			x.minerals.push_back({ m.index(id), share });
-			total += share;
-		}
-		if (std::fabs(total - 1) > 1e-6)
-			throw MatterError(where + ": its minerals' shares add up to " + std::to_string(total) + ", not 1");
-		x.grain = number(r, "grain", where);
-		x.crumbles = number(r, "crumbles", where);
-		if (x.grain <= 0 || x.crumbles <= 0)
-			throw MatterError(where + ": grain (mm) and crumbles must be positive");
-		m.m_rocks.push_back(x);
-	}
+	const Json::Value blends = readJson(dir + "/blends.json");
+	m.m_blends = blends::read(blends, m.m_substances);
 
 	m.m_raw["elements"] = elements["elements"];
-	m.m_raw["rocks"] = rocks["rocks"];
+	m.m_raw["blends"] = blends["blends"];
 	m.m_raw["substances"] = substances["substances"];
 	m.m_raw["reactions"] = reactions["reactions"];
 	// whoever shows them sees the heat that's used
@@ -472,12 +448,12 @@ size_t Matter::index(const std::string &id) const
 	throw MatterError("no substance \"" + id + "\"");
 }
 
-const RockKind &Matter::rock(const std::string &id) const
+const Blend &Matter::blend(const std::string &id) const
 {
-	for (const RockKind &r : m_rocks)
-		if (r.id == id)
-			return r;
-	throw MatterError("no rock " + id);
+	for (const Blend &b : m_blends)
+		if (b.id == id)
+			return b;
+	throw MatterError("no blend " + id);
 }
 
 const Element &Matter::element(const std::string &symbol) const

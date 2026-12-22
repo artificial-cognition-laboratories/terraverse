@@ -10,6 +10,11 @@ import { Players } from "../../src/runtime/api/game/players"
 import { Commands } from "../../src/runtime/api/game/commands"
 import { Refused } from "../../src/runtime/api/refused"
 
+/** Scenes and things aren't this test's: one asked for is its mistake. */
+const unplaced = (name: string): never => {
+    throw new Error(`no scene or thing in this test: ${name}`)
+}
+
 /** Players @ana (who may do anything) and @bo (who may do nothing) are here. */
 const noSound = (name: unknown): string => { throw new Error(`no sound ${String(name)}`) }
 const noSubstance = (id: unknown): never => { throw new Error(`no substance ${String(id)}`) }
@@ -24,7 +29,7 @@ function setup() {
     })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
+    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, thing: unplaced, scene: unplaced }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
     const commands = Commands({ channel: channel, running: running, players: players.api })
     const step = (happened: Happening[] = []) => channel.window(() => {
         players.step({ now: 0, dt: 0, happened: happened })

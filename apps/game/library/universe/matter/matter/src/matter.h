@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "library/universe/matter/matter/src/blend.h"
+
 /*
 	Matter: the building blocks. Elements (identity only: the periodic
 	table) and substances (water, iron, methane, …) with the properties that
@@ -192,25 +194,8 @@ struct Reaction
 };
 
 /*
-	A rock: a named mixture of minerals, by mass. Its properties come from
-	what's in it — the first of the mixtures the world is made of.
-*/
-struct RockKind
-{
-	struct Part
-	{
-		size_t substance;
-		double share; // of its mass
-	};
-	std::string id, name, origin; // origin: igneous, metamorphic, sedimentary, sediment, impact
-	std::vector<Part> minerals;
-	double grain;    // mm: its crystals' (or clasts') size, what weathering frees it into
-	double crumbles; // how fast it falls apart, against granite (shale 4: barely holds; obsidian 0.5)
-};
-
-/*
 	The tables, loaded from a directory (elements.json, substances.json,
-	reactions.json, rocks.json, thermo.json). Every substance's composition must name known elements,
+	reactions.json, blends.json, thermo.json). Every substance's composition must name known elements,
 	its anchors must be in order (triple below critical, the boiling point
 	between), and every reaction must balance.
 */
@@ -222,11 +207,11 @@ public:
 	const std::vector<Element> &elements() const { return m_elements; }
 	const std::vector<Substance> &substances() const { return m_substances; }
 	const std::vector<Reaction> &reactions() const { return m_reactions; }
-	const std::vector<RockKind> &rocks() const { return m_rocks; }
+	const std::vector<Blend> &blends() const { return m_blends; }
 	size_t index(const std::string &substance_id) const; // throws MatterError
 	const Substance &substance(const std::string &id) const; // throws MatterError
 	const Element &element(const std::string &symbol) const; // throws MatterError
-	const RockKind &rock(const std::string &id) const; // throws MatterError
+	const Blend &blend(const std::string &id) const; // throws MatterError
 
 	// The raw JSON of each, for whoever shows them (colours, structures, notes).
 	const Json::Value &raw() const { return m_raw; }
@@ -235,7 +220,7 @@ private:
 	std::vector<Element> m_elements;
 	std::vector<Substance> m_substances;
 	std::vector<Reaction> m_reactions;
-	std::vector<RockKind> m_rocks;
+	std::vector<Blend> m_blends;
 	Json::Value m_raw;
 };
 

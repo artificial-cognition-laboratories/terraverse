@@ -5,6 +5,7 @@
 include(LibraryBoundary)
 
 add_library(figure STATIC
+	${CMAKE_CURRENT_SOURCE_DIR}/src/aim.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/baked.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalogue.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/flight.cpp
@@ -20,6 +21,6 @@ target_link_libraries(figure PUBLIC ${JSON_LIBRARY})
 library_boundary(figure DIR "${CMAKE_CURRENT_SOURCE_DIR}" ALLOW "library/universe/entities/figure/" "library/platform/base/")
 
 if(BUILD_UNITTESTS)
-	library_test(figure LINK figure SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/catalogue.cpp)
+	library_test(figure LINK figure SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/catalogue.cpp ${CMAKE_CURRENT_SOURCE_DIR}/tests/aim.cpp)
 	target_compile_definitions(figure_tests PRIVATE FIGURE_MOTION="${GAME_DIR}/assets/motion")
 endif()

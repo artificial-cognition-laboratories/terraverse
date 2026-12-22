@@ -12,6 +12,7 @@ import { Blocks } from "./blocks"
 import { Guards } from "./guards"
 import { Bodies } from "./bodies"
 import { Prompts } from "./prompts"
+import { WorldScenes, type SceneDecl, type ThingT } from "./scene"
 import { Matter } from "./matter"
 import type { Substance } from "../content/substances"
 import type { Player } from "./players"
@@ -51,6 +52,7 @@ export type World = {
     load(area: Area): Promise<void>
     guard(area: Area, rule: unknown): Disposer
     on(event: BlockEventName, fn: (e: BlockEvent) => unknown): Disposer
+    readonly scenes: ReturnType<typeof WorldScenes>
 }
 
 const SEASONS: readonly string[] = ["spring", "summer", "autumn", "winter"]
@@ -60,7 +62,7 @@ const SEASONS: readonly string[] = ["spring", "summer", "autumn", "winter"]
  * ground, store and blocks, and what's placed and broken on it. Matter and bodies say so when
  * they're touched: they aren't wired yet.
  */
-export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: HandlersT; wants: WantsT; sound: (name: unknown) => string; substance: (id: unknown) => Substance }) {
+export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: HandlersT; wants: WantsT; sound: (name: unknown) => string; substance: (id: unknown) => Substance; thing: (name: string) => ThingT; scene: (name: string) => SceneDecl }) {
     const held = new Map<string, World>()
     const guards = Guards({ channel: opts.channel })
     const blocks = Blocks({ channel: opts.channel, guards: guards })
@@ -127,6 +129,7 @@ export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: H
     function of(name: string): World {
         const known = held.get(name)
         if (known) return known
+        const placing = blocks.of(name)
         const world: World = Object.freeze({
             name: name,
             calendar: Object.freeze({
@@ -154,7 +157,8 @@ export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: H
             ...matter.of(name),
             bodies: bodies.of(name),
             prompt: prompts.of(name),
-            ...blocks.of(name),
+            ...placing,
+            scenes: WorldScenes({ world: placing, scenes: opts.scene, things: opts.thing }),
             on: (event: unknown, fn: (e: BlockEvent) => unknown) => on(name, event, fn),
             regenerate: () => checks.unwired("world.regenerate"),
             keep: () => checks.unwired("world.keep"),

@@ -292,6 +292,7 @@ void ServerMap::cancelBlockMake(BlockMakeData *data)
 void ServerMap::finishBlockMake(BlockMakeData *data,
 	std::map<v3s16, MapBlock*> *changed_blocks, ServerEnvironment *env)
 {
+	changed(); // Terraverse: what's kept of the map's shapes may be stale: blocks made (ShapedBoxes)
 	assert(data);
 	assert(changed_blocks);
 	u32 now = env->getGameTime();
@@ -442,6 +443,7 @@ MapSector *ServerMap::createSector(v2s16 p2d)
 
 MapBlock * ServerMap::createBlock(v3s16 p)
 {
+	changed(); // Terraverse: (ShapedBoxes)
 	v2s16 p2d(p.X, p.Z);
 	s16 block_y = p.Y;
 
@@ -533,6 +535,35 @@ void ServerMap::addNodeAndUpdate(v3s16 p, MapNode n,
 				(m_nodedef->get(n2).isLiquid() ||
 				n2.getContent() == CONTENT_AIR))
 			m_transforming_liquid.push_back(p2);
+	}
+}
+
+void ServerMap::setNodes(v3s16 lo, v3s16 hi, const std::function<std::optional<MapNode>(v3s16)> &at,
+		std::map<v3s16, MapBlock*> &modified_blocks)
+{
+	std::vector<v3s16> set;
+	Map::setNodes(lo, hi, [&](v3s16 p) {
+		const std::optional<MapNode> n = at(p);
+		if (n)
+			set.push_back(p);
+		return n;
+	}, modified_blocks);
+	// as addNodeAndUpdate queues them, but only liquids: a place set, and the liquid about it, when any of
+	// them is liquid (queueing the air of a whole structure would hold up every river's flow behind it)
+	const auto liquid = [&](v3s16 p) {
+		bool valid;
+		const MapNode n = getNode(p, &valid);
+		return valid && m_nodedef->get(n).isLiquid();
+	};
+	for (const v3s16 &p : set) {
+		bool near = false;
+		for (const v3s16 &dir : g_7dirs)
+			if (dir != v3s16(0, 0, 0) && liquid(p + dir)) {
+				m_transforming_liquid.push_back(p + dir);
+				near = true;
+			}
+		if (near || liquid(p))
+			m_transforming_liquid.push_back(p);
 	}
 }
 
@@ -883,6 +914,7 @@ MapBlock *ServerMap::loadBlock(std::istream &is, v3s16 p3d, u8 version)
 			sector->insertBlock(std::move(block_created_new));
 			created_new = true;
 		}
+		changed(); // Terraverse: what's kept of the map's shapes may be stale (ShapedBoxes)
 	} catch (SerializationError &e) {
 		errorstream<<"Invalid block data in database"
 				<<" ("<<p3d.X<<","<<p3d.Y<<","<<p3d.Z<<")"

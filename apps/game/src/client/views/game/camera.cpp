@@ -524,6 +524,9 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 		// Set to client's selected FOV
 		m_curr_fov_degrees = m_cache_fov;
 	}
+	// Terraverse: down a gun's sights the view narrows (sprint 191)
+	constexpr f32 SIGHTED = 0.75f;
+	m_curr_fov_degrees *= 1.0f + (SIGHTED - 1.0f) * m_sights;
 	m_curr_fov_degrees = rangelim(m_curr_fov_degrees, 1.0f, 160.0f);
 
 	// FOV and aspect ratio

@@ -27,7 +27,7 @@
 	"NOT_A_CODE": {
 		"code": "TERRA-TERRAGEN-004",
 		"title": "This isn't a world code",
-		"description": "A world code starts with TF and its version, then a dot and the seed, like TF28.dGVycmE.",
+		"description": "A world code starts with TF and its version, then a dot and the seed, like TF30.dGVycmE.",
 		"source": "player",
 		"severity": "fatal",
 		"expected": true

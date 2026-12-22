@@ -37,6 +37,11 @@ public:
 	// A grain the store doesn't hold (a candidate not kept: the sound lab), by its path: decoded the first time it's
 	// asked for, and held. Throws sound::SoundError as load does.
 	ALuint loose(const std::string &path);
+	// A mod's sound as the server sent it (Ogg Vorbis, mono), by its media name ("arms--sounds--pistol.1.ogg"):
+	// decoded now, and held. Throws sound::SoundError as load does.
+	void media(const std::string &name, const std::string &bytes);
+	// That sound's buffer (it's always there: media() held it before its group was told of it).
+	ALuint media(const std::string &name) const { return m_media.at(name); }
 	// How much is held, for the log and the debugger's Memory tab.
 	std::size_t bytes() const { return m_bytes; }
 
@@ -45,6 +50,7 @@ private:
 	sound::Catalogue m_catalogue;
 	std::unordered_map<std::string, ALuint> m_buffers; // by grain file
 	std::unordered_map<std::string, ALuint> m_loose;   // by path
+	std::unordered_map<std::string, ALuint> m_media;   // a mod's sounds, by media name
 	std::size_t m_bytes;
 };
 

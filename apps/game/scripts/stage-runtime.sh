@@ -37,6 +37,12 @@ engine="$out/bin/terraverse"; [[ -x "$engine.exe" ]] && engine="$engine.exe"
 # The motion store, baked (library/universe/entities/figure/src/baked.h): its JSON read once, here, into the one file the game reads
 # at launch. Staged before a build, the game refuses to start and says to stage again.
 [[ -x "$engine" ]] && "$engine" --bake-motion "$out/games/terraverse/motion"
+# Every material's texture, painted from its matter (library/universe/matter/look): the blocks registry.cpp makes
+# from the tables name them. Staged before a build, the materials are drawn as the missing texture until staged again.
+if [[ -x "$engine" ]]; then
+	mkdir -p "$out/games/terraverse/textures/materials"
+	"$engine" --bake-materials "$out/games/terraverse/textures/materials"
+fi
 
 # The game's own server folder (apps/game/server): its official TypeScript mods, prepared
 # from source here, then only what runs (.terra's build and manifest, which point nowhere

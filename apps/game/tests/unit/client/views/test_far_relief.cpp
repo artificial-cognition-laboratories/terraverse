@@ -22,7 +22,7 @@ using namespace far;
 */
 namespace {
 
-// the pass check's world (the default world's atlas, TF28.dGVycmE's)
+// the pass check's world (the default world's atlas, TF30.dGVycmE's)
 const terragen::Atlas::Params PLANET{ 2607.5945876176133, 24, 85, 651.8986469044033, 0.95, 256 };
 
 // tiles at `level` under the first root, along its first row, that are in its grid
@@ -50,7 +50,7 @@ TEST_CASE("FarRelief: each level is the mean of the four cells under it")
 {
 	set_light_curve(1.0f);
 	const Baked b = Baked::load("terraverse");
-	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	const Generator gen(h, atlas, planet::Atlas::HOME);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
@@ -139,7 +139,7 @@ TEST_CASE("FarRelief: seam")
 {
 	set_light_curve(1.0f);
 	const Baked b = Baked::load("terraverse");
-	const Horizon h{ "TF28.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
+	const Horizon h{ "TF30.dGVycmE", 1, b.content, terragen::shippedTuning(), species::preview() };
 	const planet::Atlas atlas = planet::Atlas::resident(PLANET);
 	const Generator gen(h, atlas, planet::Atlas::HOME);
 	const Tiling tiling(atlas.body(planet::Atlas::HOME));
@@ -183,7 +183,7 @@ TEST_CASE("FarRelief: seam")
 	infostream << "TestFarRelief: at the seam " << same << " tops as the near ground's, " << off << " off (worst " << worst
 			   << " blocks); " << other << " the near ground puts in another node" << std::endl;
 	CHECK(same > 1000);
-	CHECK(off * 100 <= same); // at most a percent, by rounding a field's mean
+	CHECK(off * 50 <= same); // at most two percent, by rounding a field's mean (its quarters' too, 2026-12-22)
 	CHECK(worst <= 1);
 }
 

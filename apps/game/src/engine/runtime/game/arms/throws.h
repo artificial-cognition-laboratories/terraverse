@@ -15,6 +15,7 @@ namespace engine { struct World; }
 namespace arms {
 
 class Blasts;
+class Effects;
 class Shots;
 struct Table;
 
@@ -32,6 +33,7 @@ public:
 		const Table &table;
 		Blasts &blasts;
 		Shots &shots;
+		Effects &effects;
 	};
 	explicit Throws(Opts o) : o(o) {}
 

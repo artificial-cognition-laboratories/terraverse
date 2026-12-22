@@ -74,13 +74,29 @@ const ParentRock PARENTS[(int)Rock::Count] = {
 	{ { PYROXENES(45), NA_FELDSPAR(45), OLIVINES(10) }, SAND, ratio(7, 10) },    // basalt
 	{ { NA_FELDSPAR(60), PYROXENES(30), QUARTZ(10) }, SAND, ratio(8, 10) },      // andesite
 	{ { QUARTZ(60), K_FELDSPAR(30), NA_FELDSPAR(10) }, SILT, toFix(3) },         // tuff
-	{ { QUARTZ(75), K_FELDSPAR(25) }, SAND, HALF },                              // obsidian
+	{ { QUARTZ(73), K_FELDSPAR(24), MINERAL("magnetite", 3, ratio(20, 1000), ratio(1035, 1000)) }, SAND, HALF }, // obsidian (its iron what makes it black)
 	{ { QUARTZ(90), K_FELDSPAR(10) }, SAND, toFix(3) },                          // sandstone
 	{ { KAOLINITE(60), QUARTZ(30), CALCITES(10) }, SILT, toFix(4) },             // shale
 	{ { CALCITES(90), KAOLINITE(6), QUARTZ(4) }, SILT, ONE },                    // limestone
 	{ { NA_FELDSPAR(90), PYROXENES(10) }, SAND, ONE },                           // anorthosite
 	{ { NA_FELDSPAR(60), PYROXENES(25), OLIVINES(10), QUARTZ(5) }, GRAVEL, toFix(2) }, // breccia
 	{ {}, STONE, ONE },                                                          // ice: nothing to weather
+	// (sprint 192) generated from blends.json and each mineral's weathering in substances.json (held to them by
+	// test_terragen_matter)
+	{ { ParentMineral{ "plagioclase", ratio(60, 100), ratio(400, 1000), ratio(492, 1000), -1 }, ParentMineral{ "hornblende", ratio(30, 100), ratio(500, 1000), 0, -1 }, ParentMineral{ "biotite", ratio(10, 100), ratio(300, 1000), ratio(288, 1000), -1 } }, GRAVEL, ratio(900, 1000) }, // diorite
+	{ { ParentMineral{ "plagioclase", ratio(50, 100), ratio(400, 1000), ratio(492, 1000), -1 }, ParentMineral{ "pyroxene", ratio(40, 100), ratio(600, 1000), 0, -1 }, ParentMineral{ "olivine", ratio(10, 100), ONE, 0, -1 } }, GRAVEL, ratio(800, 1000) }, // gabbro
+	{ { ParentMineral{ "olivine", ratio(70, 100), ONE, 0, -1 }, ParentMineral{ "pyroxene", ratio(25, 100), ratio(600, 1000), 0, -1 }, ParentMineral{ "chromite", ratio(5, 100), 0, 0, -1 } }, GRAVEL, ONE }, // peridotite
+	{ { ParentMineral{ "silica", ratio(40, 100), 0, 0, -1 }, ParentMineral{ "feldspar", ratio(50, 100), ratio(150, 1000), ratio(464, 1000), -1 }, ParentMineral{ "biotite", ratio(10, 100), ratio(300, 1000), ratio(288, 1000), -1 } }, SAND, ratio(800, 1000) }, // rhyolite
+	{ { ParentMineral{ "mica", ratio(45, 100), ratio(80, 1000), ratio(972, 1000), -1 }, ParentMineral{ "silica", ratio(35, 100), 0, 0, -1 }, ParentMineral{ "biotite", ratio(10, 100), ratio(300, 1000), ratio(288, 1000), -1 }, ParentMineral{ "chlorite", ratio(10, 100), ratio(200, 1000), ratio(464, 1000), -1 } }, SAND, ratio(1200, 1000) }, // schist
+	{ { ParentMineral{ "mica", ratio(50, 100), ratio(80, 1000), ratio(972, 1000), -1 }, ParentMineral{ "chlorite", ratio(20, 100), ratio(200, 1000), ratio(464, 1000), -1 }, ParentMineral{ "silica", ratio(30, 100), 0, 0, -1 } }, SAND, ratio(1300, 1000) }, // phyllite
+	{ { ParentMineral{ "serpentine", ratio(90, 100), ratio(600, 1000), 0, -1 }, ParentMineral{ "magnetite", ratio(5, 100), ratio(20, 1000), ratio(1035, 1000), -1 }, ParentMineral{ "chromite", ratio(5, 100), 0, 0, -1 } }, SAND, ratio(1100, 1000) }, // serpentinite
+	{ { ParentMineral{ "calcite", ratio(97, 100), ONE, 0, -1 }, ParentMineral{ "silica", ratio(3, 100), 0, 0, -1 } }, GRAVEL, ratio(900, 1000) }, // marble
+	{ { ParentMineral{ "silica", ratio(95, 100), 0, 0, -1 }, ParentMineral{ "feldspar", ratio(5, 100), ratio(150, 1000), ratio(464, 1000), -1 } }, SAND, ratio(500, 1000) }, // quartzite
+	{ { ParentMineral{ "silica", ratio(60, 100), 0, 0, -1 }, ParentMineral{ "illite", ratio(30, 100), 0, 0, CLAY }, ParentMineral{ "feldspar", ratio(10, 100), ratio(150, 1000), ratio(464, 1000), -1 } }, SILT, ratio(1300, 1000) }, // siltstone
+	{ { ParentMineral{ "illite", ratio(50, 100), 0, 0, CLAY }, ParentMineral{ "kaolinite", ratio(20, 100), 0, 0, CLAY }, ParentMineral{ "silica", ratio(30, 100), 0, 0, -1 } }, SILT, ratio(2500, 1000) }, // mudstone
+	{ { ParentMineral{ "calcite", ratio(97, 100), ONE, 0, -1 }, ParentMineral{ "silica", ratio(3, 100), 0, 0, -1 } }, SILT, ratio(2000, 1000) }, // chalk
+	{ { ParentMineral{ "silica", ratio(60, 100), 0, 0, -1 }, ParentMineral{ "feldspar", ratio(20, 100), ratio(150, 1000), ratio(464, 1000), -1 }, ParentMineral{ "calcite", ratio(20, 100), ONE, 0, -1 } }, GRAVEL, ratio(1200, 1000) }, // conglomerate
+	{ { ParentMineral{ "dolomite", ratio(90, 100), ratio(800, 1000), 0, -1 }, ParentMineral{ "calcite", ratio(7, 100), ONE, 0, -1 }, ParentMineral{ "kaolinite", ratio(3, 100), 0, 0, CLAY } }, SAND, ratio(900, 1000) }, // dolostone
 };
 
 // A rock weathered by `extent`: each band's mass, as shares of the rock's
@@ -192,11 +208,22 @@ SoilParent soilParent(Rock rock)
 	switch (rock) {
 	case Rock::Basalt:
 	case Rock::Andesite:
-	case Rock::Breccia: return SoilParent::Basaltic;
-	case Rock::Limestone: return SoilParent::Limy;
+	case Rock::Breccia:
+	case Rock::Diorite:
+	case Rock::Gabbro:
+	case Rock::Peridotite:
+	case Rock::Serpentinite: return SoilParent::Basaltic;
+	case Rock::Limestone:
+	case Rock::Marble:
+	case Rock::Chalk:
+	case Rock::Dolostone: return SoilParent::Limy;
 	case Rock::Shale:
-	case Rock::Slate: return SoilParent::Shaly;
-	default: return SoilParent::Granitic; // granite, gneiss, sandstone, tuff, obsidian, anorthosite: quartz and feldspar
+	case Rock::Slate:
+	case Rock::Phyllite:
+	case Rock::Schist:
+	case Rock::Siltstone:
+	case Rock::Mudstone: return SoilParent::Shaly;
+	default: return SoilParent::Granitic; // granite, gneiss, sandstone, quartzite, conglomerate, rhyolite, tuff, obsidian, anorthosite
 	}
 }
 

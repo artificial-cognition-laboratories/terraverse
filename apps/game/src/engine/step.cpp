@@ -6,6 +6,7 @@
 #include "src/engine/engine.h"
 
 #include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/sim/ground/ground.h"
 #include "src/engine/platform/system/profiler.h"
 #include "src/engine/runtime/game/arms/arms.h"
 #include "src/engine/runtime/game/creatures/creatures.h"
@@ -42,11 +43,8 @@ World::Stepped World::step(float dtime)
 		// machines move by physics, then the environment steps (sprint 57)
 		if (machines)
 			{ TF_ZONE("World: machines"); machines->step(dtime); }
-		// felled trees pushed over, and laid as logs where they rest (sprint 152)
-		if (terra->fell)
-			{ TF_ZONE("World: felled trees"); terra->fell->felled.step(*this, dtime); }
-		// what that pressed into loose ground, and how it slides (sprint 84)
-		if (piles)
+		// what that pressed into loose ground, and how it slides (sprint 84); none where the ground's whole blocks
+		if (piles && ground::SLUMPS)
 			pressGround(*this, dtime);
 		{ TF_ZONE("World: environment"); env->step(dtime); }
 
@@ -54,7 +52,7 @@ World::Stepped World::step(float dtime)
 		{ TF_ZONE("World: gravity"); terraStepGravity(*this); }
 		if (terra->creatures) { TF_ZONE("World: creatures"); terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
 		if (terra->edge) { TF_ZONE("World: edge"); terra->edge->step(); } // fallen off a disc or a cube (sprint 188)
-		if (terra->arms) { TF_ZONE("World: arms"); terra->arms->guns.step(); terra->arms->spouts.step(dtime); } // reloads done, ammunition shown (sprint 154); drops flying (189)
+		if (terra->arms) { TF_ZONE("World: arms"); terra->arms->guns.step(); terra->arms->bullets.step(dtime); terra->arms->spouts.step(dtime); } // reloads done, ammunition shown (sprint 154); drops flying (189)
 		if (terra->magic) { TF_ZONE("World: magic"); terra->magic->step(dtime); } // bolts flying (sprint 184)
 		if (terra->auras) { TF_ZONE("World: auras"); terra->auras->step(); } // what's held, worn (sprint 184)
 		{ TF_ZONE("World: matter"); stepped.matter = terraStepMatter(*this, dtime); }

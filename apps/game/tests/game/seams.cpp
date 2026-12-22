@@ -99,7 +99,7 @@ private:
 
 TEST_CASE("an atlas's seams crossed: a walker goes over each, water flows past, sand dropped on one lands below")
 {
-	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE" } });
+	TestWorld world = TestWorld::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE" } });
 	engine::World &w = world.world();
 	const planet::Atlas &a = atlas::of(w);
 	const double R = a.body(planet::Atlas::HOME).params().radius;

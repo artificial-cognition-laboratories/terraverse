@@ -78,9 +78,9 @@ TEST_CASE("wrap keeps a coded Error, and names anything else UNKNOWN")
 
 TEST_CASE("an expected error has no internals: no frames, a headline-only render and JSON")
 {
-	const err::Error e = err::make(NO_SEED, { .detail = "TF28." });
+	const err::Error e = err::make(NO_SEED, { .detail = "TF30." });
 	CHECK(e.frames.empty());
-	CHECK(e.render() == "This world code has no seed: TF28.");
+	CHECK(e.render() == "This world code has no seed: TF30.");
 	const Json::Value j = e.json();
 	CHECK(j["code"].asString() == "TERRA-TEST-001");
 	CHECK(j["expected"].asBool());

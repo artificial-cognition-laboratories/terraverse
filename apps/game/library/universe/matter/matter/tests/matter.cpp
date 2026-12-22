@@ -170,7 +170,7 @@ TEST_CASE("Matter: heat gates a reaction")
 TEST_CASE("Matter: rocks and ores")
 {
 	Matter m = table();
-	CHECK(m.rocks().size() >= 10);
+	CHECK(m.blends().size() >= 10);
 
 	auto run = [&](std::vector<std::pair<const char *, double>> start, double kelvin, double seconds) {
 		Mixture mix(m);
@@ -210,7 +210,7 @@ TEST_CASE("Matter: alloys and craft")
 	CHECK(run({ { "cast_iron", 25 }, { "oxygen", 39 } }, 1600, 600).amounts[m.index("steel")] > 5);
 	CHECK(run({ { "tin", 9 }, { "lead", 1 } }, 700, 120).amounts[m.index("pewter")] > 0.5);
 
-	Mixture kiln = run({ { "wood", 2 }, { "oxygen", 0.5 } }, 700, 1800); // short of air
+	Mixture kiln = run({ { "cellulose", 2 }, { "oxygen", 0.5 } }, 700, 1800); // short of air
 	CHECK(kiln.amounts[m.index("carbon")] > 3); // most of the wood charred: 3 charcoal from each (the rest leaves as gas)
 	CHECK(run({ { "silica", 1 }, { "soda_ash", 1 } }, 1400, 1800).amounts[m.index("glass")] > 0.5);
 	CHECK(run({ { "silica", 1 }, { "soda_ash", 1 } }, 293, 1800).amounts[m.index("glass")] < 1e-9); // Arrhenius: negligible, never quite 0
@@ -310,7 +310,7 @@ TEST_CASE("Matter: grains")
 	CHECK(!m.substance("silica").weathers); // quartz lasts
 
 	auto weathered = [&](const char *rock, double extent, double *dissolved) {
-		const RockKind &r = m.rock(rock);
+		const Blend &r = m.blend(rock);
 		Grains g = Grains::broken(m, r, 1000, Band::Stone);
 		*dissolved = g.weather(extent, bandOf(r.grain), r.crumbles);
 		CHECK(std::fabs(g.mass() + *dissolved - 1000) < 1e-6);
@@ -351,7 +351,7 @@ TEST_CASE("Matter: grains")
 	CHECK(young.stones() == 0);
 	// organic matter counts in the mass, never the texture
 	Grains peat(m);
-	peat.add(m.index("wood"), Band::Silt, 10);
+	peat.add(m.index("cellulose"), Band::Silt, 10);
 	peat.add(m.index("kaolinite"), Band::Clay, 10);
 	CHECK((peat.organic() == 0.5 && peat.texture().clay == 1));
 }

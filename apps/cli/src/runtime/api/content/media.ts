@@ -106,7 +106,10 @@ export function Media(_opts: Record<string, never>) {
     function sound(name: unknown): string {
         const [prefix, rest] = typeof name === "string" ? name.split(":") : []
         const group = prefix && rest ? `${prefix}--sounds--${rest}` : ""
-        if (!files.has(`${group}.ogg`)) throw err("ASSET_MISSING", { detail: `no mod has the sound ${JSON.stringify(name)}: a sound is prefix:name, a file in that mod's assets/sounds/ (name.ogg)` })
+        // its one file, or its takes (the client's groups: .0 to .9)
+        const takes = [`${group}.ogg`, ...Array.from({ length: 10 }, (_, n) => `${group}.${n}.ogg`)]
+        if (!group || !takes.some(t => files.has(t)))
+            throw err("ASSET_MISSING", { detail: `no mod has the sound ${JSON.stringify(name)}: a sound is prefix:name, a file in that mod's assets/sounds/ (name.ogg, or its takes name.1.ogg, name.2.ogg...)` })
         return group
     }
 

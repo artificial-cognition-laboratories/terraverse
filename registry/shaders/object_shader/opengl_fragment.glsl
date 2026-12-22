@@ -44,6 +44,12 @@ VARYING_ highp vec3 eyeVec;
 #include "variation.glsl"
 #include "effect_lights.glsl"
 
+#ifdef USE_LEAF_TEXTURE
+// Terraverse: a leaf's pattern (2026-12-22), laid over a crown's leaf faces by where they are; its holes seen through
+uniform sampler2D texture2;
+const float LEAF_REPEAT = 2.0; // times across a block
+#endif
+
 
 
 void main(void)
@@ -64,6 +70,19 @@ void main(void)
 #ifdef USE_DISCARD_REF
 	if (base.a < 0.5)
 		discard;
+#endif
+
+#ifdef USE_LEAF_TEXTURE
+	if (varTexCoord.y > 0.5) {
+		vec3 p = (worldPosition + cameraOffset) / 10.0 * LEAF_REPEAT; // (BS: 10 a block)
+		vec3 n = abs(vNormal);
+		vec2 at = n.x > n.y && n.x > n.z ? p.zy : (n.y > n.z ? p.xz : p.xy);
+		// (its finest level only: a smaller one averages its holes into its leaves, and far off a crown was all hole)
+		vec4 leaf = textureLod(texture2, vec2(fract(at.x), 1.0 - fract(at.y)), 0.0);
+		if (leaf.a < 0.5)
+			discard;
+		base.rgb *= mix(vec3(1.0), leaf.rgb / max(max(leaf.r, leaf.g), max(leaf.b, 0.001)), 0.6);
+	}
 #endif
 
 #ifdef USE_INSTANCING

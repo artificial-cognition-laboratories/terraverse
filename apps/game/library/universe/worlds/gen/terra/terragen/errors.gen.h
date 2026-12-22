@@ -21,10 +21,10 @@ inline constexpr ::err::Entry StartsOnGiant = { "STARTS_ON_GIANT", "TERRA-TERRAG
 	"This world code starts on a giant",
 	"A gas giant has no surface to stand on. Choose a rocky body in the system to start on.",
 	::err::Source::Player, ::err::Severity::Fatal, true };
-// This isn't a world code: A world code starts with TF and its version, then a dot and the seed, like TF28.dGVycmE.
+// This isn't a world code: A world code starts with TF and its version, then a dot and the seed, like TF30.dGVycmE.
 inline constexpr ::err::Entry NotACode = { "NOT_A_CODE", "TERRA-TERRAGEN-004",
 	"This isn't a world code",
-	"A world code starts with TF and its version, then a dot and the seed, like TF28.dGVycmE.",
+	"A world code starts with TF and its version, then a dot and the seed, like TF30.dGVycmE.",
 	::err::Source::Player, ::err::Severity::Fatal, true };
 // This world code is from an older build: Its worlds were made by a generator this build no longer has, so they can't be made again. Make a new world instead.
 inline constexpr ::err::Entry OldVersion = { "OLD_VERSION", "TERRA-TERRAGEN-005",

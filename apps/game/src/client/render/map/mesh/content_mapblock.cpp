@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include "src/client/render/map/mesh/content_mapblock.h"
+#include "src/engine/runtime/state/map/plant_cell.h"
 #include "src/client/render/map/mesh/coarsen.h"
 #include "src/client/render/map/mesh/spots.h" // Terraverse
 
@@ -1558,6 +1559,19 @@ void MapblockMeshGenerator::drawPlantlike(const TileSpec &tile, bool is_rooted)
 		}
 	}
 
+	// Terraverse: a plant block in its cell of the quarter grid, as wide as it and as tall, crossed square to the grid so
+	// it never leaves it (plant_cell, 2026-12-22)
+	if (const std::optional<plant_cell::Cell> c = plant_cell::ofBlock(*cur_node.f, cur_node.p)) {
+		cur_plant.scale = BS / 2 * c->size * 1.41421356f; // (corner to corner, filling its cell)
+		cur_plant.plant_height = 0.70710678f; // (and as tall as its cell's across, not its diagonal)
+		cur_plant.offset = v3f((c->u + c->size / 2 - 0.5f) * BS, cur_plant.offset.Y, (c->v + c->size / 2 - 0.5f) * BS);
+		cur_plant.rotate_degree = 0;
+		cur_plant.random_offset_Y = false;
+		drawPlantlikeQuad(tile, 45);
+		drawPlantlikeQuad(tile, -45);
+		return;
+	}
+
 	switch (cur_plant.draw_style) {
 	case PLANT_STYLE_CROSS:
 		drawPlantlikeQuad(tile, 46);
@@ -2089,7 +2103,9 @@ void MapblockMeshGenerator::drawSpots()
 	if (!data->m_crops || data->m_plots.empty())
 		return;
 	const s32 side = data->m_side_length;
-	for (const spots::Sprite &s : spots::of(data->m_plots, *data->m_crops, data->m_now)) {
+	content_t tilled_id;
+	const std::optional<content_t> tilled = nodedef->getId("core:tilled", tilled_id) ? std::optional(tilled_id) : std::nullopt;
+	for (const spots::Sprite &s : spots::of(data->m_plots, *data->m_crops, data->m_now, tilled)) {
 		// drawn by the mesh its stand (the node over its ground) is in, unless something solid stands there
 		const v3s16 stand = s.ground + v3s16(0, 1, 0), rel = stand - blockpos_nodes;
 		if (rel.X < 0 || rel.Y < 0 || rel.Z < 0 || rel.X >= side || rel.Y >= side || rel.Z >= side)

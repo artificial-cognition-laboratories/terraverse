@@ -18,7 +18,7 @@ export const BINDING_GROUPS = [
     { title: "Building", bindings: [
         ["keymap_cursor", "Free the cursor"],
         ["keymap_focus", "Pick up / get in or out / tool menu"], ["keymap_turn_left", "Turn what's carried left"],
-        ["keymap_turn_right", "Turn what's carried right"], ["keymap_tool_next", "Next tool (Add, Cut, Paint) / tilt what's carried"],
+        ["keymap_turn_right", "Turn what's carried right"], ["keymap_tool_next", "Next tool (Add, Cut, Paint) / tilt what's carried"], ["keymap_half", "Place blocks by 1 m, ½ m or ¼ m"],
         ["keymap_undo", "Undo"], ["keymap_mirror", "Mirror"],
         ["keymap_copy", "Ctrl+: copy a part"], ["keymap_paste", "Ctrl+: paste"],
         ["keymap_save_part", "Ctrl+: save a part to the library"],

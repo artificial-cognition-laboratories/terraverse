@@ -86,7 +86,7 @@ Json::Value Floragen::state() const
 	} else {
 		out["editing"] = Json::Value();
 	}
-	out["look"] = m_look == floragen::Look::Game ? "game" : "fine";
+	out["look"] = floragen::LOOKS[(size_t)m_look];
 	out["size"] = floragen::SIZES[m_size].id;
 	Json::Value &sizes = out["sizes"] = Json::Value(Json::arrayValue);
 	for (const floragen::Size &s : floragen::SIZES) {

@@ -188,7 +188,8 @@ void main(void)
 #else
 		vec4 shadow_pos = pos;
 #endif
-		ShadowPlace place = shadowPlace(mWorld * shadow_pos, vNormal, 2.0, 1.0);
+		// (biased twice what the smoothed ground was: whole blocks' sharp edges shadowed themselves, 2026-12-22)
+		ShadowPlace place = shadowPlace(mWorld * shadow_pos, vNormal, 2.0, 2.0);
 		shadow_position = place.position;
 		cosLight = place.cosLight;
 		perspective_factor = place.perspective;

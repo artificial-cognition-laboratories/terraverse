@@ -40,6 +40,10 @@ public:
 
 	// A swing at a trunk, sent by their client in place of a dig: the tree falls if it snaps.
 	void chop(engine::World &world, PlayerSAO *who, const Json::Value &payload);
+	// The block at p about to be dug, as any block is (2026-12-22: axes dig as Luanti's do): if it's a standing
+	// tree's root, its middle block at the ground, all of it comes down, as logs and sticks. True if it did (it's
+	// been taken: nothing's left to dig).
+	bool dug(engine::World &world, v3s16 p);
 
 private:
 	Fell(std::map<std::string, Chops::Tool> tools, const forms::Forms &forms, breaking::Hits &hits);

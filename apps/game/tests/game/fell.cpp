@@ -21,15 +21,12 @@
 #include "src/engine/runtime/game/pick/pick.h"
 #include "src/engine/runtime/game/picked/picked.h"
 #include "src/engine/runtime/game/plant/plant.h"
-#include "src/engine/runtime/sim/machines/piece/machine.h"
-#include "src/engine/runtime/sim/machines/workshop/motion.h"
-#include "src/engine/runtime/sim/machines/workshop/workshop.h"
+#include "src/engine/runtime/game/kinds/dropped.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/runtime/state/terra.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/world/objects/entity_sao.h"
-#include "tests/unit/cpu_time.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -43,10 +40,6 @@ namespace {
 
 constexpr s16 AROUND = 48;      // nodes round spawn a tree's looked for
 constexpr int MOST_SWINGS = 400;
-constexpr float LONGEST = 40;   // s it may take to fall and lie still
-constexpr float SOON = 20;      // s: a tree that takes longer than this to lie still skates (sprint 156)
-constexpr float RESTING = 0.2f; // nodes/s: under this, it's still
-constexpr double SMOOTH = 50;   // ms: no step of its fall takes longer
 
 // The planet, its land round spawn loaded; spawn.
 struct Land
@@ -180,7 +173,26 @@ TEST_CASE("a plant's fruit picked one at a time: given, kept as picked, not twic
 	CHECK(given == rest.count);
 }
 
-TEST_CASE("a tree chopped snaps partway, falls as a machine with its crown, its stump standing, and lies still soon")
+TEST_CASE("a tree's root dug brings all of it down; a block of it that isn't its root doesn't")
+{
+	auto [game, spawn] = land();
+	engine::World &w = game.world();
+	const auto found = findTree(game, spawn - v3s16(AROUND, 24, AROUND), spawn + v3s16(AROUND, 40, AROUND));
+	REQUIRE(found);
+	const fell::Trees::Tree tree = found->first;
+	CAPTURE(tree.foot);
+	game.keep(tree.foot - v3s16(40, 40, 40), tree.foot + v3s16(40, 40, 40));
+	fell::Fell &fell = *w.terra->fell;
+	CHECK_FALSE(fell.dug(w, tree.foot + v3s16(0, 1, 0))); // over its root: dug as any block
+	CHECK(crownAt(w, tree.foot));
+	const int standing = countGroup(game, tree.foot - v3s16(3, 0, 3), tree.foot + v3s16(3, 40, 3), "trunk");
+	REQUIRE(fell.dug(w, tree.foot));
+	CHECK_FALSE(crownAt(w, tree.foot));
+	CHECK(game.node(tree.foot) == "air");
+	CHECK(countGroup(game, tree.foot - v3s16(3, 0, 3), tree.foot + v3s16(3, 40, 3), "trunk") < standing);
+}
+
+TEST_CASE("a tree chopped snaps partway and pops: logs and sticks at its stump, its crown gone, its stump standing")
 {
 	auto [game, spawn] = land();
 	engine::World &w = game.world();
@@ -222,71 +234,44 @@ TEST_CASE("a tree chopped snaps partway, falls as a machine with its crown, its 
 	const v3s16 top_lo = tree.foot - v3s16(24, 16, 24), top_hi = tree.foot + v3s16(24, 32, 24);
 	const v3s16 own_lo = tree.foot - v3s16(3, 0, 3), own_hi = tree.foot + v3s16(3, 40, 3); // (its own column: others stand near)
 	const int standing = countGroup(game, own_lo, own_hi, "trunk");
-	const auto machinesNear = [&](v3s16 at) {
+	// what's dropped near it: each item's name, and how many
+	const auto droppedNear = [&](v3s16 at) {
 		std::vector<ServerActiveObject *> near;
 		w.env->getObjectsInsideRadius(near, intToFloat(at, BS), 40 * BS, [](ServerActiveObject *o) {
 			auto *e = dynamic_cast<EntitySAO *>(o);
-			return e && !e->accessObjectProperties()->piece.empty();
+			return e && dropped::itemOf(*e);
 		});
-		std::set<u16> ids;
-		for (ServerActiveObject *o : near)
-			ids.insert(o->getId());
-		return ids;
+		std::map<std::string, int> got;
+		for (ServerActiveObject *o : near) {
+			ItemStack item;
+			item.deSerialize(*dropped::itemOf(*static_cast<EntitySAO *>(o)), w.defs.idef());
+			got[item.name] += item.count;
+		}
+		return got;
 	};
-	const std::set<u16> before = machinesNear(tree.foot);
+	const std::map<std::string, int> before = droppedNear(tree.foot);
 	fell.felled.fall(w, *snap);
-	u16 object = 0;
-	for (u16 id : machinesNear(tree.foot))
-		if (!before.count(id))
-			object = id;
-	REQUIRE(object != 0); // it's a machine
-	CHECK_FALSE(crownAt(w, tree.foot));
+	std::map<std::string, int> given = droppedNear(tree.foot);
+	for (const auto &[name, n] : before)
+		given[name] -= n;
+	CAPTURE(given.size());
+	int logs = 0;
+	for (const auto &[name, n] : given)
+		if (name != fell::Felled::STICK && n > 0)
+			logs += n;
+	CHECK(logs > 0);                                // it pops into logs...
+	CHECK(given[fell::Felled::STICK] > 0);          // ...and sticks
+	CHECK_FALSE(crownAt(w, tree.foot));             // its crown gone with it
 	const int stump = countGroup(game, own_lo, own_hi, "trunk");
-	CHECK(stump > 0);
+	CHECK(stump > 0);                               // its stump standing
 	CHECK(stump < standing);
-
-	// stepped till it's lay still two seconds running, each step's work timed (what a player feels as lag)
-	workshop::Motion &motion = w.machines->motion();
-	const float dt = w.settings.active.step;
-	float clock = 0, still = 0;
-	double longest = 0;
-	EntitySAO *obj = nullptr;
-	std::optional<v3f> v;
-	for (float next = 1; clock <= LONGEST; ) {
-		const double t0 = threadCpuMs();
-		game.step();
-		longest = std::max(longest, threadCpuMs() - t0);
-		clock += dt;
-		if (clock < next)
-			continue;
-		next += 1;
-		obj = dynamic_cast<EntitySAO *>(w.env->getActiveObject(object));
-		v = obj ? motion.velocity(object) : std::nullopt;
-		still = v && clock > 3 && v->getLength() / BS < RESTING ? still + 1 : 0;
-		if (!obj || still >= 2)
-			break;
-	}
-	REQUIRE(obj); // it's still there
-	CAPTURE(v ? v->getLength() / BS : -1.f);
-	CHECK(still >= 2);
-	CHECK(clock - 2 < SOON);
-	const v3f up = workshop::turned(workshop::quatOf(obj->getRotation()), v3f(0, 1, 0));
-	CHECK(std::acos(std::clamp(up.Y, -1.f, 1.f)) * 180 / (float)M_PI > 20); // over (in a close stand it may hang on others)
-	piece::Machine m(&w.defs);
-	m.read(obj->accessObjectProperties()->piece);
-	CHECK_FALSE(m.rods().empty()); // it keeps its wood
-	CHECK_FALSE(m.crowns().empty()); // and its crown
-	CHECK(countGroup(game, top_lo, top_hi, "log") == 0); // nothing's laid in its place
-	// TEMP(2026-12-20): red before it moved, as its probe was (its longest step ~87 ms): owed, .agents/planning/
-	// arc-testing.md, "Owed, fitted in where they fall". Said, not counted, till it's fixed: then a CHECK.
-	WARN(longest < SMOOTH);
 }
 
 namespace {
 
 Land land()
 {
-	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE" }, .mods = Mods::Official });
+	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE" }, .mods = Mods::Official });
 	const v3s16 spawn = game.spawn();
 	game.load(spawn - v3s16(AROUND, 24, AROUND), spawn + v3s16(AROUND, 40, AROUND));
 	return { std::move(game), spawn };

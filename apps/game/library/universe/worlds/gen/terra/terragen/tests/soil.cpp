@@ -16,7 +16,7 @@ TEST_CASE("Soil")
 	}
 	REQUIRE_THROWS_AS(soilPoint((uint8_t)SOIL_POINTS), std::invalid_argument);
 
-	World w(WorldCode::decode("TF28.dGVycmE"));
+	World w(WorldCode::decode("TF30.dGVycmE"));
 	int32_t size = w.code().size;
 	struct Mean
 	{
@@ -101,7 +101,7 @@ TEST_CASE("Soil")
 // its floor, not all of it; and a minority of rivers braid.
 TEST_CASE("ColdAndDryWater")
 {
-	const auto g = gridFor(WorldCode::decode("TF28.YmZ2bmVmZzQ"));
+	const auto g = gridFor(WorldCode::decode("TF30.YmZ2bmVmZzQ"));
 	// (what it adds of its own: its runoff less what drains into it; a river
 	// from warmer ground upstream may still cross it, as the Lena's lower
 	// reaches cross the frozen north)
@@ -121,7 +121,7 @@ TEST_CASE("ColdAndDryWater")
 	REQUIRE(pan > 0);
 	REQUIRE(pan * 100 < land); // under 1% of the land
 	// and some rivers braid, steep for what they carry, a minority (sprint 112)
-	const World w(WorldCode::decode("TF28.dGVycmE"));
+	const World w(WorldCode::decode("TF30.dGVycmE"));
 	int drawn = 0, braided = 0;
 	for (int32_t c = 0; c < w.grid().size(); c++)
 		if (w.drawn(c)) {
@@ -136,7 +136,7 @@ TEST_CASE("ColdAndDryWater")
 // on dry land, no higher than sand stands
 TEST_CASE("Coasts")
 {
-	const World w(WorldCode::decode("TF28.YmZ2bmVmZzQ"));
+	const World w(WorldCode::decode("TF30.YmZ2bmVmZzQ"));
 	const Grid &g = w.grid();
 	int calm = 0, rough = 0;
 	for (int32_t c = 0; c < g.size(); c++) {
@@ -179,7 +179,7 @@ TEST_CASE("Coasts")
 // limestone platforms are karst, their ground limestone
 TEST_CASE("CraterLakesAndKarst")
 {
-	const World w(WorldCode::decode("TF28.YmZ2bmVmZzQ"));
+	const World w(WorldCode::decode("TF30.YmZ2bmVmZzQ"));
 	const Grid &g = w.grid();
 	int lakes = 0;
 	for (const Volcano &v : g.volcanoes) {
@@ -199,7 +199,8 @@ TEST_CASE("CraterLakesAndKarst")
 			if (w.karst(p, gr.column.wet) <= HALF)
 				continue;
 			karst++;
-			lime += w.rock(w.strata(p, gr), 1, gr.terrain) == Rock::Limestone;
+			const Rock r = w.rock(w.strata(p, gr), 1, gr.terrain);
+			lime += r == Rock::Limestone || r == Rock::Chalk || r == Rock::Dolostone || r == Rock::Marble; // a carbonate
 		}
 	REQUIRE((karst > 0 && lime * 10 > karst * 7));
 }
@@ -210,7 +211,7 @@ TEST_CASE("CraterLakesAndKarst")
 // run's own line, read only where a bed or its plain can be
 TEST_CASE("SoilByWater" * doctest::test_suite("slow"))
 {
-	WorldCode code = WorldCode::decode("TF28.dGVycmE");
+	WorldCode code = WorldCode::decode("TF30.dGVycmE");
 	code.size = (int32_t)std::llround(6371000.0 * 2 * M_PI);
 	World w(code);
 	const Grid &g = w.grid();

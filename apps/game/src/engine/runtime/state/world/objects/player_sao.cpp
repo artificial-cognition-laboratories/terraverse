@@ -4,6 +4,7 @@
 // Copyright (C) 2013-2020 Luanti core developers & community
 
 #include "src/engine/engine.h"
+#include "src/engine/runtime/game/damage/dealt.h"
 #include "src/engine/runtime/state/world/objects/anticheat.h"
 #include "src/engine/platform/base/gamedef.h"
 #include "src/engine/runtime/state/world/spawn.h"
@@ -569,6 +570,7 @@ void PlayerSAO::setHP(s32 target_hp, const PlayerHPChangeReason &reason, bool fr
 		const s32 was = m_hp;
 		m_hp = hp;
 		m_env->world().people.hurt(this, was, reason);
+		damage::tell(*this, was, hp, reason); // Terraverse: its striker told (sprint 191)
 	} else if (from_client)
 		m_env->world().people.health(this);
 }

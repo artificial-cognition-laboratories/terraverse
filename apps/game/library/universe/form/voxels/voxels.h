@@ -7,13 +7,15 @@
 #include "library/platform/base/irrlichttypes.h"
 #include <array>
 #include <iosfwd>
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
 /*
 	Voxels: a hand-sized thing as the world's finest grain sees it (sprint 132). A grid of
-	sixteenth-metre cells (x right, y up, z toward you), each empty or one colour of a small
-	palette. terra makes it from a mod's shape; it's sent with the item's definition, and the
+	cells (x right, y up, z toward you), each empty or one colour of a small palette: a sixteenth of
+	a metre on a side, or a thirty-second for a thing drawn finer (sprint 191: a gun's slide and
+	trigger guard). terra makes it from a mod's shape; it's sent with the item's definition, and the
 	client draws it in the hand. Pure: no engine, no Irrlicht scene.
 */
 namespace voxels {
@@ -21,6 +23,19 @@ namespace voxels {
 // What's wrong with a grid that came over the wire or the sidecar.
 struct Error : std::runtime_error {
 	using std::runtime_error::runtime_error;
+};
+
+// How fine a grid's cells are: cells a metre. The world's blocks are sixteenths; a hand-sized thing may be finer.
+enum class Grain : u8 { SIXTEENTH = 16, THIRTY_SECOND = 32 };
+
+// How a thing's held (sprint 191): in one hand as a tool is, or a gun brought up to the eye, short or long.
+enum class Carry : u8 { HAND, PISTOL, LONG };
+// Where the hands go on it, in cells from the grid's corner: the right hand's grip, and the left's, if it takes one.
+struct Handles
+{
+	Carry carry = Carry::HAND;
+	v3f grip;
+	std::optional<v3f> support;
 };
 
 class Voxels
@@ -31,10 +46,15 @@ public:
 
 	// Checked: every side 1..MAX_SIDE, one cell per place, each 0 (empty) or a palette index + 1.
 	// Throws Error saying what isn't.
-	static Voxels make(std::array<u16, 3> size, std::vector<u32> palette, std::vector<u8> cells);
+	static Voxels make(std::array<u16, 3> size, std::vector<u32> palette, std::vector<u8> cells, Grain grain = Grain::SIXTEENTH,
+			std::optional<Handles> handles = std::nullopt);
 
 	const std::array<u16, 3> &size() const { return m_size; }
 	const std::vector<u32> &palette() const { return m_palette; } // 0xRRGGBB
+	Grain grain() const { return m_grain; }
+	// Where it's held, when its maker said; else the hand finds a grip from its shape (as a tool's is).
+	const std::optional<Handles> &handles() const { return m_handles; }
+	float perMetre() const { return (float)m_grain; } // cells a metre
 	// The cell's colour index + 1, or 0: empty, and everything outside the grid.
 	u8 at(int x, int y, int z) const;
 
@@ -44,14 +64,16 @@ public:
 	bool operator==(const Voxels &o) const;
 
 private:
-	Voxels(std::array<u16, 3> size, std::vector<u32> palette, std::vector<u8> cells);
+	Voxels(std::array<u16, 3> size, std::vector<u32> palette, std::vector<u8> cells, Grain grain, std::optional<Handles> handles);
 	std::array<u16, 3> m_size;
 	std::vector<u32> m_palette;
 	std::vector<u8> m_cells;   // x fastest, then y, then z
+	Grain m_grain;
+	std::optional<Handles> m_handles;
 };
 
 // One face of a cell that nothing covers: its four corners (counter-clockwise seen from
-// outside), which way it faces, and its colour (0xRRGGBB). In cells, from the grid's corner.
+// outside), which way it faces, and its colour (0xRRGGBB). In cells, from the grid's corner (perMetre() a metre).
 struct Face {
 	std::array<v3f, 4> corners;
 	v3f normal;

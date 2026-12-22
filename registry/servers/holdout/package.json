@@ -9,7 +9,8 @@
         "@terraverse/commands": "file:../../mods/commands",
         "@terraverse/fauna": "file:../../mods/fauna",
         "@terraverse/flora": "file:../../mods/flora",
+        "@terraverse/horde": "file:./mods/horde",
         "@terraverse/materials": "file:../../mods/materials",
-        "@terraverse/horde": "file:./mods/horde"
+        "@terraverse/props": "file:../../mods/props"
     }
 }

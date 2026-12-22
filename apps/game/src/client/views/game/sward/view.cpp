@@ -24,7 +24,7 @@ const float SCAN_EVERY = 0.25f; // s between finding the grass anew
 
 View::View(Opts o) :
 	scene::ISceneNode(o.smgr->getRootSceneNode(), o.smgr),
-	fields({ /*ndef*/ o.ndef, /*budget*/ o.budget }),
+	fields({ .ndef = o.ndef, .budget = o.budget, .forests = o.catalogue.forests() }),
 	m_shadows(o.shadows),
 	m_gpu(gpuOf(o))
 {

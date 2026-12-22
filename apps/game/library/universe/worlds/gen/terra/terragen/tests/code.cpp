@@ -9,7 +9,7 @@
 // Codes produced by the page's encodeWorldCode (ui/src/worldgen/config.ts).
 TEST_CASE("DecodeDefaults")
 {
-	WorldCode w = WorldCode::decode("TF28.YWJj");
+	WorldCode w = WorldCode::decode("TF30.YWJj");
 	REQUIRE_EQ(std::string(w.seed), "abc");
 	REQUIRE_EQ(int(w.size), 16384); // as ui/src/worldgen/config.ts DEFAULTS
 	REQUIRE_EQ(std::string(w.star->id), "G");
@@ -24,7 +24,7 @@ TEST_CASE("DecodeParams")
 {
 	// size 1 (62832 round: radius 10k), red dwarf, continents 6, tilt 40,
 	// everything else default
-	WorldCode w = WorldCode::decode("TF28.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ");
+	WorldCode w = WorldCode::decode("TF30.YWJj.AQCAqoCAAFVmgICAgICAgIDjVQ");
 	REQUIRE_EQ(int(w.size), 62832);
 	REQUIRE_EQ(std::string(w.star->id), "M");
 	REQUIRE_EQ(int(w.continents), 6);
@@ -46,10 +46,10 @@ TEST_CASE("DecodeRejects")
 		REQUIRE(e.is(errors::OldVersion));
 		REQUIRE(e.detail == "TF27");
 	}
-	REQUIRE(versionOf("TF28") == 28);
+	REQUIRE(versionOf("TF30") == 30);
 	REQUIRE(!versionOf("TFx").has_value());
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.YWJj.AACAqoCAAA"), err::Error);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.YW*j"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF30.YWJj.AACAqoCAAA"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF30.YW*j"), err::Error);
 }
 
 TEST_CASE("Trig")
@@ -172,13 +172,13 @@ TEST_CASE("LogExp")
 // encodeWorldCode writes it for relief "flat"; without it, the same code is a planet's.
 TEST_CASE("FlatWorld")
 {
-	const WorldCode planet = WorldCode::decode("TF28.ZmxhdA");
-	const WorldCode level = WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQE");
+	const WorldCode planet = WorldCode::decode("TF30.ZmxhdA");
+	const WorldCode level = WorldCode::decode("TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQE");
 	REQUIRE(planet.relief == Relief::Planet);
 	REQUIRE(level.relief == Relief::Flat);
 	REQUIRE(planet.grid_key != level.grid_key);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQA"), err::Error); // (a planet's is never written)
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQI"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQA"), err::Error); // (a planet's is never written)
+	REQUIRE_THROWS_AS(WorldCode::decode("TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQI"), err::Error);
 
 	// one level all the way round, dry, and still a climate: the poles colder than the equator
 	const World w(level);
@@ -199,9 +199,9 @@ TEST_CASE("FlatWorld")
 // encodeWorldCode writes them; the same code without them is the planet's, unchanged.
 TEST_CASE("PlaneWorld")
 {
-	const WorldCode planet = WorldCode::decode("TF28.ZmxhdA");
-	const WorldCode disc = WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQECALDkjDk");
-	const WorldCode cube = WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQIAAYAAgAA");
+	const WorldCode planet = WorldCode::decode("TF30.ZmxhdA");
+	const WorldCode disc = WorldCode::decode("TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQECALDkjDk");
+	const WorldCode cube = WorldCode::decode("TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQIAAYAAgAA");
 	REQUIRE(!planet.plane);
 	REQUIRE(disc.plane);
 	REQUIRE(disc.plane->shape == PlaneShape::Disc);
@@ -224,8 +224,16 @@ TEST_CASE("PlaneWorld")
 	REQUIRE(disc.plane->holds(0, 255));
 	REQUIRE(!disc.plane->holds(200, 200));
 
+	// a flat disc (server.config.ts's world.relief, apps/cli world.ts): the relief's byte before the plane's
+	const WorldCode levelled = WorldCode::decode("TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQEBAgCw5Iw5");
+	REQUIRE(levelled.relief == Relief::Flat);
+	REQUIRE(levelled.plane);
+	REQUIRE(levelled.plane->across == 512);
+	REQUIRE(levelled.plane->land == PlaneLand::Terrain);
+	REQUIRE(disc.relief == Relief::Planet);
+
 	// a shape, size or land this build doesn't have
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQMAAYAAgAA"), err::Error);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQEIAYAAgAA"), err::Error);
-	REQUIRE_THROWS_AS(WorldCode::decode("TF28.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQEAAoAAgAA"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQMAAYAAgAA"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQEIAYAAgAA"), err::Error);
+	REQUIRE_THROWS_AS(WorldCode::decode("TF30.ZmxhdA.AAKAqoCAAGZAgICAgICAgICCVQEAAoAAgAA"), err::Error);
 }

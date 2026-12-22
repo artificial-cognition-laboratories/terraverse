@@ -190,10 +190,12 @@ float topOf(const Tile &tile, s32 i, s32 j)
 float surface(const Tile &tile, s32 i, s32 j)
 {
 	const Cell &own = tile.at(i, j);
+	if (!ground::SMOOTH) // whole blocks: the cell's top, as the near world draws it
+		return (float)own.ground + 0.5f;
 	const auto column = [&](s32 a, s32 b) {
 		const bool in = a >= -1 && a <= TILE && b >= -1 && b <= TILE && !tile.at(a, b).space;
 		const Cell &c = in ? tile.at(a, b) : own;
-		return ground::Column{ ground::Kind::Loose, c.ground + 1, (int)c.rise };
+		return ground::Column{ ground::Kind::Loose, c.ground + 1, ground::SMOOTH ? (int)c.rise : 0 };
 	};
 	float k[4]; // sixteenths of the world, corners 0 (−x −z), 1 (+x −z), 2 (−x +z), 3 (+x +z)
 	for (int q = 0; q < 4; q++) {
@@ -228,7 +230,7 @@ float corner(const Tile &tile, s32 i, s32 j)
 				water = std::max(water, (float)c.water + 0.5f); // (as topOf)
 				continue;
 			}
-			ground += (float)ground::Column{ ground::Kind::Loose, c.ground + 1, (int)c.rise }.fine();
+			ground += (float)ground::Column{ ground::Kind::Loose, c.ground + 1, ground::SMOOTH ? (int)c.rise : 0 }.fine();
 			dry++;
 		}
 	if (water != Relief::NO)

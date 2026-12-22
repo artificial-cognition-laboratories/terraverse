@@ -452,6 +452,24 @@ private:
 	void handleAsk(const Hand::Ask &ask, const PointedThing &pointed);
 	// Terraverse: a box seen through, where something would go (sprint 123: a member held)
 	void showSolid(v3s16 node, const aabb3f &box, video::SColor colour, v3s16 camera_offset);
+	// Terraverse: a box about a node's centre (BS) as its corners in the scene, as the node's drawn (none: not placed)
+	std::optional<std::array<v3f, 8>> sceneCorners(v3s16 node, const aabb3f &box, v3s16 camera_offset);
+	// Terraverse: what's being dug where it isn't a whole block's faces, cracked over (hud/cracks.h): its node, its
+	// boxes about its centre (BS), the crack's frame. None: the map's crack, or none
+	struct Crack
+	{
+		v3s16 node;
+		aabb3f dug;                // what's dug, about its node's centre (BS)
+		std::vector<aabb3f> solid; // what's solid in it, the same
+		int frame;
+	};
+	// What's solid within `dug` (about `node`'s centre, BS): the boxes of the blocks it's in and of the ground rising
+	// into it from under, cut to it
+	std::vector<aabb3f> solidIn(v3s16 node, const aabb3f &dug);
+	std::optional<Crack> m_crack;
+	// Terraverse: the node last broken at once (2026-12-22): holding dig, the next such breaks as soon as it's
+	// looked at, as Minecraft's do; only that node again waits out the delay
+	std::optional<v3s16> m_instant_dug;
 	void showGhost(const Aim &aim, const sculpt::Stroke &stroke, v3s16 camera_offset);
 	core::line3d<f32> m_pointed_from; // this frame's shootline
 	// a button held off a held object: dragged, it turns it (on the

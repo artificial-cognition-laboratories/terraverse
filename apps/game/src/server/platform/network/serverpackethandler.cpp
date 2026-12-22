@@ -10,6 +10,7 @@
 #include "src/server/runtime/matter/show.h"
 #include "src/server/platform/network/natural_sends.h" // Terraverse
 #include "src/engine/runtime/game/interact/interact.h"
+#include "src/engine/runtime/game/timber/timber.h"
 #include "src/engine/runtime/game/pick/pick.h"
 #include "src/engine/runtime/state/terra.h" // Terraverse
 #include "src/engine/runtime/sim/rules/matter.h" // Terraverse
@@ -1118,8 +1119,11 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		/* Actually dig node */
 
 		// Terraverse: timber dug gives back offcuts (sprint 123); else dug (sprint 119: was builtin's item.lua)
-		if (is_valid_dig && n.getContent() != CONTENT_IGNORE && !terra().cuts->dig(m_world, playersao, p_under))
-			interact::dig(m_world, playersao, p_under);
+		// a grown tree's root dug: all of it comes down (2026-12-22)
+		if (is_valid_dig && terra().fell && terra().fell->dug(m_world, p_under)) {
+		} else if (is_valid_dig && n.getContent() != CONTENT_IGNORE && !terra().cuts->dig(m_world, playersao, p_under))
+			if (interact::dig(m_world, playersao, p_under))
+				timber::fell(m_world, p_under, n); // a tree's log: the rest of it comes down too
 		// Terraverse: liquids and heaps beside it run into the hole, and the loose ground
 		// round it keeps its shape (sprint 85; sprint 119: were tf_matter's and tf_world's)
 		if (is_valid_dig && m_world.env->getMap().getNode(p_under).getContent() != n.getContent()) {
@@ -1731,15 +1735,16 @@ void Server::handleCommand_Drive(NetworkPacket *pkt)
 void Server::handleCommand_Spot(NetworkPacket *pkt)
 {
 	v3s16 p;
-	u8 spot, verb;
-	*pkt >> p >> spot >> verb;
+	u8 spot, verb, cells;
+	*pkt >> p >> spot >> verb >> cells;
 	RemotePlayer *player = m_world.env->getPlayer(pkt->getPeerId());
 	PlayerSAO *sao = player ? player->getPlayerSAO() : nullptr;
-	if (!sao || !checkPriv(player->getName(), "core:interact") || verb > (u8)field::Field::Verb::Sow)
+	if (!sao || !checkPriv(player->getName(), "core:interact") || verb > (u8)field::Field::Verb::Till)
 		return;
 	const bool creative = checkPriv(player->getName(), "core:creative");
-	if (const std::optional<std::string> refused = terra().field->ask(m_world, *sao, p, spot, (field::Field::Verb)verb,
-			creative ? field::Field::Mode::Creative : field::Field::Mode::Survival))
+	if (const std::optional<std::string> refused = terra().field->ask(m_world, *sao, { .p = p, .spot = spot,
+			.verb = (field::Field::Verb)verb, .cells = cells,
+			.mode = creative ? field::Field::Mode::Creative : field::Field::Mode::Survival }))
 		notifyPlayer(player->getName().c_str(), utf8_to_wide(*refused));
 }
 

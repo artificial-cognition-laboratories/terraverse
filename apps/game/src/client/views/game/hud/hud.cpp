@@ -951,6 +951,11 @@ void Hud::drawSelectionMesh()
 		drawTiles(driver);
 	if (!m_solids.empty()) // Terraverse
 		drawSolids(driver);
+	if (!m_cracks.empty()) { // Terraverse
+		if (!m_cracks_view)
+			m_cracks_view = std::make_unique<hud::Cracks>(hud::Cracks::Opts{ .driver = driver, .textures = tsrc });
+		m_cracks_view->draw(m_cracks);
+	}
 	if (!m_grid.empty()) { // Terraverse
 		video::SMaterial faded = m_selection_material;
 		faded.MaterialType = video::EMT_TRANSPARENT_VERTEX_ALPHA;

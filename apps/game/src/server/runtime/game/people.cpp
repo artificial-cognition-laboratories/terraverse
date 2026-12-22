@@ -6,6 +6,7 @@
 #include "src/engine/platform/network/networkpacket.h"
 #include "src/engine/platform/util/text/string.h"
 #include "src/engine/runtime/game/breaking/hit.h"
+#include "src/engine/runtime/game/damage/dealt.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/server/runtime/mods/modapi/modapi.h"
@@ -32,6 +33,11 @@ engine::People people(Server &server)
 		.struck = [&server](RemotePlayer *player, const breaking::Hit &hit) {
 			NetworkPacket pkt(TOCLIENT_HIT, 0, player->getPeerId());
 			breaking::wire::write(pkt, hit);
+			server.Send(&pkt);
+		},
+		.dealt = [&server](RemotePlayer *player, const damage::Dealt &d) {
+			NetworkPacket pkt(TOCLIENT_DAMAGE, 0, player->getPeerId());
+			damage::wire::write(pkt, d);
 			server.Send(&pkt);
 		},
 		.push = [&server](session_t peer, v3f added) { server.SendPlayerSpeed(peer, added); },

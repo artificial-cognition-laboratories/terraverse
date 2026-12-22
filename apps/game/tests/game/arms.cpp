@@ -190,7 +190,7 @@ namespace {
 
 Range range()
 {
-	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF28.dGVycmE" }, .mods = Mods::Official });
+	TestGame game = TestGame::boot({ .world = worlds::Planet{ .code = "TF30.dGVycmE" }, .mods = Mods::Official });
 	const v3s16 at = game.spawn() + v3s16(0, UP, 0);
 	game.load(at - v3s16(48, 16, 48), at + v3s16(48, 16, 48));
 	game.keep(at - v3s16(48, 16, 48), at + v3s16(48, 16, 48));

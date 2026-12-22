@@ -19,10 +19,17 @@
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/platform/system/log.h"
+#include "src/engine/runtime/game/cut/blocks.h"
+#include "src/engine/runtime/game/interact/interact.h"
 #include <algorithm>
 #include <cmath>
 
 namespace cut {
+
+namespace {
+// How far along the line from `from` along `dir` it enters `box`: a slab test; past every box it misses (1e9).
+f32 entered(const aabb3f &box, v3f from, v3f dir);
+} // namespace
 
 void Cuts::place(engine::World &world, PlayerSAO *who, const Json::Value &payload)
 {
@@ -46,29 +53,46 @@ void Cuts::place(engine::World &world, PlayerSAO *who, const Json::Value &payloa
 	}
 	ItemStack selected, hand;
 	ItemStack held = who->getWieldedItem(&selected, &hand);
-	auto member = m_members.find(held.name);
-	if (member == m_members.end())
+	std::optional<Member> member = placesAs(world, held.name);
+	if (!member)
 		return refuse(world, who, "Hold a member to place it.");
+	// a block placed by parts: a half- or quarter-metre cube of itself. TEMP(2026-12-22): it costs a whole block,
+	// and digging it gives one back, until an amount can be less than a block
+	if (payload.isMember("part") && !m_members.count(held.name)) {
+		const int part = payload["part"].asInt();
+		if (part != blocks::HALF && part != blocks::QUARTER) {
+			warningstream << "cut: " << name << " placed a block by a part it isn't placed by: " << part << std::endl;
+			return;
+		}
+		member->box = { (s16)part, (s16)part, (s16)part };
+	}
 
 	const int axis = a[0].asInt(); // its grain
-	const v3s32 dims = peel::dims(member->second.box, { a[0].asInt(), a[1].asInt(), a[2].asInt() });
+	const v3s32 dims = peel::dims(member->box, { a[0].asInt(), a[1].asInt(), a[2].asInt() });
 	const peel::Box box{ corner, corner + dims - v3s32(1, 1, 1) };
 	Map &map = world.env->getMap();
-	const content_t timber = world.nodes.get()->getId(member->second.timber);
-	const u8 param2 = peel::facedir(axis);
+	const NodeDefManager *ndef = world.nodes.get();
+	const content_t timber = ndef->getId(member->timber);
+	const bool is_timber = ndef->get(timber).groups.count("timber");
+	// its grain, if it has one (a log, timber); else as it comes
+	const u8 param2 = ndef->get(timber).rotates ? peel::facedir(axis) : 0;
 	// each block it goes into: what's there now and what it'll be, all checked before any is written
 	std::vector<std::pair<v3s16, shape::Shape>> writes;
+	std::vector<v3s16> taken; // cut ground it goes into
 	for (const v3s16 &p : record::blocks(box)) {
 		bool valid;
 		const MapNode n = map.getNode(p, &valid);
 		if (!valid)
 			return refuse(world, who, "That's not loaded yet.");
-		// timber already there (a post the beam meets) is shared: it keeps its own wood and way
-		const bool open = world.nodes.get()->get(n).buildable_to;
-		if (!open && !world.nodes.get()->get(n).groups.count("timber"))
-			return refuse(world, who, "Something's in the way there.");
+		// its own kind already there (a post the beam meets) is shared: it keeps its own way; cut ground is taken
 		const shape::Shape *was = map.getShape(p);
-		shape::Shape s = open ? shape::Shape() : was ? *was : shape::Shape::whole();
+		const blocks::Room room = blocks::room({ .features = ndef->get(n), .content = n.getContent(), .shape = was,
+			.built = !members(world, p).empty() }, timber, is_timber);
+		if (room == blocks::Room::BLOCKED)
+			return refuse(world, who, "Something's in the way there.");
+		if (room == blocks::Room::TAKEN)
+			taken.push_back(p);
+		shape::Shape s = room == blocks::Room::OPEN ? shape::Shape() : *was;
 		const v3s32 base = record::world(p, v3s16(0, 0, 0));
 		for (s32 cy = std::max(box.min.Y, base.Y); cy <= std::min(box.max.Y, base.Y + shape::STEPS - 1); cy++)
 			for (s32 cz = std::max(box.min.Z, base.Z); cz <= std::min(box.max.Z, base.Z + shape::STEPS - 1); cz++)
@@ -85,23 +109,30 @@ void Cuts::place(engine::World &world, PlayerSAO *who, const Json::Value &payloa
 		const v3s16 p(c.X >> 4, c.Y >> 4, c.Z >> 4); // sixteenths to their block (floor)
 		bool valid;
 		const MapNode n = map.getNode(p, &valid);
-		if (!valid || world.nodes.get()->get(n).buildable_to)
+		if (!valid || ndef->get(n).buildable_to)
 			return false;
 		const shape::Shape *s = map.getShape(p);
 		return !s || s->has(v3s16(c.X & 15, c.Y & 15, c.Z & 15));
 	};
 	if (!record::touches(box, solid))
 		return refuse(world, who, "It needs something to rest against.");
+	// the cut ground it goes into becomes what's placed, its shape kept, so it stands flush on it: the ground given
+	// back (a block of it for half a block or more). TEMP(2026-12-22): a block holds one material, so what's placed
+	// takes the ground it shares a block with; until a block can hold two, its footing is of it.
+	for (const v3s16 &p : taken)
+		if (map.getShape(p)->count() * 2 >= shape::CELLS)
+			for (const ItemStack &dug : interact::drops(ndef, world.items.get(), map.getNode(p)))
+				give(world, who, p, dug);
 	for (const auto &[p, s] : writes) {
-		if (world.nodes.get()->get(map.getNode(p)).buildable_to)
+		if (map.getNode(p).getContent() != timber)
 			map.addNodeWithEvent(p, MapNode(timber, 0, param2));
 		map.setShape(p, s);
 	}
-	remember(world, { member->first, box });
+	remember(world, { held.name, box });
 	held.remove(1);
 	if (who->setWieldedItem(held))
 		world.people.inventory(who->getPlayer(), true);
-	actionstream << "cut: " << name << " placed " << member->first << " at " << corner << std::endl;
+	actionstream << "cut: " << name << " placed " << held.name << " at " << corner << std::endl;
 }
 
 void Cuts::lift(engine::World &world, PlayerSAO *who, const Json::Value &payload)
@@ -151,6 +182,14 @@ void Cuts::lift(engine::World &world, PlayerSAO *who, const Json::Value &payload
 			forget(world, m->box);
 		return offcuts(world, who, *node, wood->second.id);
 	}
+	back(world, who, *node, *m);
+}
+
+
+void Cuts::back(engine::World &world, PlayerSAO *who, v3s16 node, const record::Member &member)
+{
+	Map &map = world.env->getMap();
+	const record::Member *m = &member;
 	forget(world, m->box);
 	for (const v3s16 &p : record::blocks(m->box)) {
 		const shape::Shape *s = map.getShape(p);
@@ -167,14 +206,42 @@ void Cuts::lift(engine::World &world, PlayerSAO *who, const Json::Value &payload
 	ItemStack got;
 	got.name = m->item;
 	got.count = 1;
-	give(world, who, *node, got);
-	actionstream << "cut: " << name << " took back " << m->item << " at " << *node << std::endl;
+	give(world, who, node, got);
+	actionstream << "cut: " << who->getPlayer()->getName() << " took back " << m->item << " at " << node << std::endl;
 }
 
 bool Cuts::dig(engine::World &world, PlayerSAO *who, v3s16 p)
 {
 	Map &map = world.env->getMap();
 	const ContentFeatures &f = world.nodes.get()->get(map.getNode(p));
+	// a block placed at sixteenths (blocks.h) comes back whole, from whichever of its blocks it's dug at
+	// (of several in it, halves, the one they look at: the first along their eye's line)
+	if (!f.groups.count("timber")) {
+		v3f dir(0, 0, 1);
+		dir.rotateYZBy(who->getLookPitch());
+		dir.rotateXZBy(who->getRotation().Y);
+		const v3f eye = who->getEyePosition();
+		const record::Member *seen = nullptr;
+		f32 nearest = 1e9f;
+		const std::vector<record::Member> here = members(world, p);
+		for (const record::Member &m : here) {
+			if (m.item != f.name)
+				continue;
+			const auto edge = [](s32 c) { return (c / (f32)shape::STEPS - 0.5f) * BS; };
+			const aabb3f box(edge(m.box.min.X), edge(m.box.min.Y), edge(m.box.min.Z),
+					edge(m.box.max.X + 1), edge(m.box.max.Y + 1), edge(m.box.max.Z + 1));
+			const f32 at = entered(box, eye, dir);
+			if (!seen || at < nearest) {
+				seen = &m;
+				nearest = at;
+			}
+		}
+		if (seen) {
+			const record::Member m = *seen;
+			back(world, who, p, m);
+			return true;
+		}
+	}
 	auto wood = m_woods.find(f.name);
 	if (wood == m_woods.end() || f.name != wood->second.timber)
 		return false;
@@ -247,4 +314,28 @@ void Cuts::keep(engine::World &world, v3s16 p, const std::vector<record::Member>
 	map.dispatchEvent(event);
 }
 
+} // namespace cut
+
+namespace cut {
+namespace {
+f32 entered(const aabb3f &box, v3f from, v3f dir)
+{
+	f32 in = 0, out = 1e9f;
+	const f32 o[3] = { from.X, from.Y, from.Z }, d[3] = { dir.X, dir.Y, dir.Z };
+	const f32 lo[3] = { box.MinEdge.X, box.MinEdge.Y, box.MinEdge.Z }, hi[3] = { box.MaxEdge.X, box.MaxEdge.Y, box.MaxEdge.Z };
+	for (int a = 0; a < 3; a++) {
+		if (std::abs(d[a]) < 1e-6f) {
+			if (o[a] < lo[a] || o[a] > hi[a])
+				return 1e9f;
+			continue;
+		}
+		f32 t0 = (lo[a] - o[a]) / d[a], t1 = (hi[a] - o[a]) / d[a];
+		if (t0 > t1)
+			std::swap(t0, t1);
+		in = std::max(in, t0);
+		out = std::min(out, t1);
+	}
+	return in <= out ? in : 1e9f;
+}
+} // namespace
 } // namespace cut

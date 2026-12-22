@@ -67,3 +67,30 @@ TEST_CASE("ABadGridSaysWhatsWrong")
 	refuses([] { Voxels::make({ 1, 1, 1 }, { 1 }, { 2 }); }, "past the palette");
 	refuses([] { Voxels::make({ 1, 1, 1 }, {}, { 0 }); }, "0 colours");
 }
+
+TEST_CASE("AFinerGridKeepsItsGrainOverTheWire")
+{
+	const Voxels fine = Voxels::make({ 2, 1, 1 }, { 0x8a5d34, 0xcf9a52 }, { 1, 2 }, Grain::THIRTY_SECOND);
+	CHECK(fine.perMetre() == 32);
+	CHECK(bar().perMetre() == 16);
+	CHECK(!(fine == bar()));   // the same cells, half the size: not the same thing
+	std::ostringstream os;
+	fine.serialize(os);
+	std::istringstream is(os.str());
+	CHECK(Voxels::deSerialize(is).grain() == Grain::THIRTY_SECOND);
+	refuses([] { Voxels::make({ 1, 1, 1 }, { 1 }, { 1 }, (Grain)24); }, "16 or 32");
+}
+
+TEST_CASE("WhereItsHeldCrossesTheWire")
+{
+	const Handles h{ .carry = Carry::LONG, .grip = v3f(3.5f, 1, 0.5f), .support = v3f(10, 1.5f, 0.5f) };
+	const Voxels gun = Voxels::make({ 2, 1, 1 }, { 0x2b2d31 }, { 1, 1 }, Grain::THIRTY_SECOND, h);
+	std::ostringstream os;
+	gun.serialize(os);
+	std::istringstream is(os.str());
+	const Voxels back = Voxels::deSerialize(is);
+	CHECK(back == gun);
+	REQUIRE(back.handles());
+	CHECK(back.handles()->support == v3f(10, 1.5f, 0.5f));
+	CHECK(!(back == Voxels::make({ 2, 1, 1 }, { 0x2b2d31 }, { 1, 1 }, Grain::THIRTY_SECOND)));
+}

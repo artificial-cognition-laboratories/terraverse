@@ -1,0 +1,4665 @@
+{
+	"note": "The herbs: every small plant of the quarter grid (crops.json's plants are baked from here: bun bake:herbs, which draws each stage's sprite with herbgen, library/universe/worlds/gen/flora/herbgen). Each is its genes (herbgen::genes(): only what differs from a herb's defaults is written) and `game`: the crop table's own fields, kept as written: `wild` (how often the generator lays it where grass grows), `seed` (the item that sows it), `produce` (what it yields ripe), `drops` (what breaking it gives, if not made from those), `days` (each stage's), `seedName`, `produceName`. The first twenty keep their places: a saved spot names its plant by its place in the table. Edited in the herbgen lab (bun dev:herbgen).",
+	"herbs": [
+		{
+			"id": "grass",
+			"habit": "sward",
+			"name": "Grass",
+			"height": 2,
+			"leaves": 0.7,
+			"spread": 0.4,
+			"droop": 0.3,
+			"green": "#5f9440",
+			"game": {
+				"wild": {
+					"weight": 40,
+					"heat": [
+						-0.6,
+						1
+					],
+					"wet": [
+						-0.45,
+						1
+					]
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					},
+					{
+						"item": "core:wheat_seeds",
+						"chance": 0.08
+					}
+				],
+				"sward": {
+					"family": "meadow",
+					"stature": 1
+				}
+			},
+			"width": 1
+		},
+		{
+			"id": "tall_grass",
+			"habit": "sward",
+			"name": "Tall grass",
+			"width": 1,
+			"height": 3,
+			"leaves": 0.6,
+			"leafSize": 0.6,
+			"spread": 0.3,
+			"droop": 0.35,
+			"green": "#5a8c3c",
+			"ear": "plume",
+			"grain": "#c8c090",
+			"bloomSize": 0.4,
+			"blooms": 0.4,
+			"game": {
+				"wild": {
+					"weight": 40,
+					"heat": [
+						-0.6,
+						1
+					],
+					"wet": [
+						-0.45,
+						1
+					]
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					},
+					{
+						"item": "core:wheat_seeds",
+						"chance": 0.15
+					},
+					{
+						"item": "core:maize",
+						"chance": 0.04
+					}
+				],
+				"sward": {
+					"family": "meadow",
+					"stature": 2
+				}
+			}
+		},
+		{
+			"id": "fern",
+			"habit": "fern",
+			"name": "Fern",
+			"height": 2,
+			"leaf": "frond",
+			"leaves": 0.5,
+			"leafSize": 0.6,
+			"spread": 0.7,
+			"droop": 0.5,
+			"green": "#4f8a3a",
+			"game": {
+				"wild": {
+					"weight": 7.0,
+					"heat": [
+						-0.4,
+						1
+					],
+					"wet": [
+						-0.1,
+						1
+					],
+					"light": "shade",
+					"patch": 0.25
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "large_fern",
+			"habit": "fern",
+			"name": "Large fern",
+			"width": 1,
+			"height": 4,
+			"leaf": "frond",
+			"leaves": 0.7,
+			"leafSize": 0.7,
+			"spread": 0.8,
+			"droop": 0.6,
+			"green": "#477f35",
+			"game": {
+				"wild": {
+					"weight": 8,
+					"heat": [
+						-0.2,
+						1
+					],
+					"wet": [
+						0.1,
+						1
+					],
+					"light": "shade",
+					"patch": 0.35
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "dandelion",
+			"habit": "rosette",
+			"name": "Dandelion",
+			"height": 2,
+			"leaf": "lobed",
+			"leaves": 0.5,
+			"leafSize": 0.45,
+			"spread": 0.8,
+			"green": "#5a9a3c",
+			"bloom": "disc",
+			"petal": "#f4d020",
+			"eye": "#e8a810",
+			"bloomSize": 0.45,
+			"blooms": 0.3,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "poppy",
+			"habit": "upright",
+			"name": "Poppy",
+			"height": 2,
+			"leaf": "lobed",
+			"leaves": 0.3,
+			"leafSize": 0.3,
+			"spread": 0.3,
+			"green": "#5a9040",
+			"bloom": "cup",
+			"petal": "#d82a1e",
+			"eye": "#201010",
+			"bloomSize": 0.55,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.2,
+						0.6
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "azure_bluet",
+			"habit": "upright",
+			"name": "Azure bluet",
+			"height": 1,
+			"leaf": "oval",
+			"leaves": 0.4,
+			"leafSize": 0.25,
+			"spread": 0.7,
+			"green": "#5e9a48",
+			"bloom": "star",
+			"petal": "#c8d8f0",
+			"eye": "#f0d040",
+			"bloomSize": 0.35,
+			"blooms": 0.8,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "oxeye_daisy",
+			"habit": "upright",
+			"name": "Oxeye daisy",
+			"height": 2,
+			"leaf": "lobed",
+			"leaves": 0.4,
+			"leafSize": 0.3,
+			"spread": 0.4,
+			"green": "#5a9440",
+			"bloom": "disc",
+			"petal": "#f6f4ea",
+			"eye": "#f0c020",
+			"bloomSize": 0.6,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "allium",
+			"habit": "upright",
+			"name": "Allium",
+			"height": 2,
+			"leaf": "blade",
+			"leaves": 0.2,
+			"leafSize": 0.4,
+			"spread": 0.1,
+			"green": "#6a9a50",
+			"bloom": "ball",
+			"petal": "#b060d0",
+			"bloomSize": 0.6,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "blue_orchid",
+			"habit": "upright",
+			"name": "Blue orchid",
+			"height": 2,
+			"leaf": "oval",
+			"leaves": 0.3,
+			"leafSize": 0.5,
+			"spread": 0.3,
+			"droop": 0.5,
+			"green": "#4e8a48",
+			"bloom": "star",
+			"petal": "#3aa0e0",
+			"eye": "#e0f0ff",
+			"bloomSize": 0.5,
+			"blooms": 0.7,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						0.2,
+						1
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "red_tulip",
+			"habit": "upright",
+			"name": "Red tulip",
+			"height": 2,
+			"leaf": "blade",
+			"leaves": 0.2,
+			"leafSize": 0.8,
+			"spread": 0.1,
+			"green": "#5f9450",
+			"bloom": "cup",
+			"petal": "#d02a24",
+			"bloomSize": 0.6,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "pink_tulip",
+			"habit": "upright",
+			"name": "Pink tulip",
+			"height": 2,
+			"leaf": "blade",
+			"leaves": 0.2,
+			"leafSize": 0.8,
+			"spread": 0.1,
+			"green": "#5f9450",
+			"bloom": "cup",
+			"petal": "#f090b0",
+			"bloomSize": 0.6,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "orange_tulip",
+			"habit": "upright",
+			"name": "Orange tulip",
+			"height": 2,
+			"leaf": "blade",
+			"leaves": 0.2,
+			"leafSize": 0.8,
+			"spread": 0.1,
+			"green": "#5f9450",
+			"bloom": "cup",
+			"petal": "#f07a20",
+			"bloomSize": 0.6,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "white_tulip",
+			"habit": "upright",
+			"name": "White tulip",
+			"height": 2,
+			"leaf": "blade",
+			"leaves": 0.2,
+			"leafSize": 0.8,
+			"spread": 0.1,
+			"green": "#5f9450",
+			"bloom": "cup",
+			"petal": "#f2f0e6",
+			"bloomSize": 0.6,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "lavender",
+			"habit": "upright",
+			"name": "Lavender",
+			"height": 2,
+			"leaf": "needle",
+			"leaves": 0.7,
+			"leafSize": 0.3,
+			"spread": 0.8,
+			"green": "#7a9a80",
+			"stem": "#6a8a70",
+			"bloom": "spike",
+			"petal": "#9070d0",
+			"bloomSize": 0.3,
+			"game": {
+				"wild": {
+					"weight": 2,
+					"heat": [
+						0.1,
+						0.8
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					}
+				]
+			}
+		},
+		{
+			"id": "wheat",
+			"habit": "cereal",
+			"name": "Wheat",
+			"height": 3,
+			"leaves": 0.6,
+			"leafSize": 0.35,
+			"green": "#6a9a40",
+			"dry": "#d8b860",
+			"grain": "#e0c060",
+			"ear": "ear",
+			"bloomSize": 0.5,
+			"game": {
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.2,
+						0.5
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"seed": "core:wheat_seeds",
+				"produce": "core:wheat",
+				"drops": [
+					{
+						"item": "core:wheat_seeds"
+					},
+					{
+						"item": "core:wheat",
+						"ripe": true
+					},
+					{
+						"item": "core:wheat_seeds",
+						"chance": 0.6,
+						"ripe": true
+					}
+				]
+			}
+		},
+		{
+			"id": "maize",
+			"habit": "cereal",
+			"name": "Maize",
+			"width": 2,
+			"height": 8,
+			"leaves": 0.3,
+			"leafSize": 0.9,
+			"spread": 0.5,
+			"droop": 0.5,
+			"green": "#5a9a38",
+			"dry": "#c8b060",
+			"ear": "panicle",
+			"grain": "#d8c070",
+			"bloomSize": 0.6,
+			"fruit": "cob",
+			"fruitColour": "#c87a40",
+			"fruitSize": 0.7,
+			"game": {
+				"seed": "core:maize",
+				"produce": "core:maize",
+				"drops": [
+					{
+						"item": "core:maize",
+						"ripe": true
+					},
+					{
+						"item": "core:fibre"
+					}
+				],
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "carrots",
+			"habit": "rosette",
+			"name": "Carrots",
+			"height": 2,
+			"leaf": "compound",
+			"leaves": 0.5,
+			"leafSize": 0.4,
+			"spread": 0.6,
+			"green": "#4e9a38",
+			"root": "taper",
+			"rootColour": "#f07818",
+			"fruitSize": 0.5,
+			"game": {
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"seed": "core:carrot",
+				"produce": "core:carrot",
+				"drops": [
+					{
+						"item": "core:carrot",
+						"ripe": true
+					}
+				]
+			}
+		},
+		{
+			"id": "potatoes",
+			"habit": "upright",
+			"name": "Potatoes",
+			"height": 2,
+			"leaf": "compound",
+			"leaves": 0.7,
+			"leafSize": 0.5,
+			"spread": 0.7,
+			"green": "#4f8a3a",
+			"bloom": "star",
+			"petal": "#e8e0f0",
+			"eye": "#f0d040",
+			"bloomSize": 0.3,
+			"blooms": 0.4,
+			"root": "tuber",
+			"rootColour": "#c8a060",
+			"game": {
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.4,
+						0.3
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"seed": "core:potato",
+				"produce": "core:potato",
+				"drops": [
+					{
+						"item": "core:potato",
+						"ripe": true
+					}
+				]
+			}
+		},
+		{
+			"id": "beetroots",
+			"habit": "rosette",
+			"name": "Beetroots",
+			"height": 2,
+			"leaf": "oval",
+			"leaves": 0.4,
+			"leafSize": 0.6,
+			"spread": 0.6,
+			"green": "#4a8a3a",
+			"stem": "#a02040",
+			"root": "globe",
+			"rootColour": "#8a1838",
+			"fruitSize": 0.6,
+			"game": {
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				},
+				"seed": "core:beetroot_seeds",
+				"produce": "core:beetroot",
+				"drops": [
+					{
+						"item": "core:beetroot_seeds"
+					},
+					{
+						"item": "core:beetroot",
+						"ripe": true
+					}
+				]
+			}
+		},
+		{
+			"id": "short_grass",
+			"habit": "sward",
+			"height": 1,
+			"leaves": 0.75,
+			"leafSize": 0.3,
+			"spread": 0.35,
+			"droop": 0.25,
+			"green": "#6a9c44",
+			"game": {
+				"seed": "core:short_grass_seeds",
+				"wild": {
+					"weight": 40,
+					"heat": [
+						-0.6,
+						1
+					],
+					"wet": [
+						-0.45,
+						1
+					]
+				},
+				"sward": {
+					"family": "meadow",
+					"stature": 0
+				}
+			},
+			"width": 1
+		},
+		{
+			"id": "tussock",
+			"habit": "grass",
+			"width": 1,
+			"height": 3,
+			"leaves": 1,
+			"leafSize": 0.3,
+			"spread": 0.9,
+			"droop": 0.7,
+			"green": "#8a9a58",
+			"dry": "#c8b070",
+			"game": {
+				"seed": "core:tussock_seeds",
+				"wild": {
+					"weight": 8,
+					"heat": [
+						-0.8,
+						0.2
+					],
+					"wet": [
+						-0.4,
+						0.6
+					],
+					"light": "open",
+					"patch": 0.4
+				}
+			}
+		},
+		{
+			"id": "blue_fescue",
+			"habit": "sward",
+			"height": 1,
+			"leaves": 0.8,
+			"leafSize": 0.2,
+			"spread": 0.5,
+			"droop": 0.4,
+			"green": "#7a9aa8",
+			"game": {
+				"seed": "core:blue_fescue_seeds",
+				"wild": {
+					"weight": 6,
+					"heat": [
+						-0.6,
+						0.3
+					],
+					"wet": [
+						-0.6,
+						0
+					],
+					"light": "open",
+					"patch": 0.4
+				},
+				"sward": {
+					"family": "blue_fescue",
+					"stature": 1
+				}
+			},
+			"width": 1
+		},
+		{
+			"id": "feather_grass",
+			"habit": "sward",
+			"height": 2,
+			"leaves": 0.55,
+			"leafSize": 0.2,
+			"spread": 0.35,
+			"droop": 0.5,
+			"green": "#9aa868",
+			"ear": "plume",
+			"grain": "#eee8d0",
+			"bloomSize": 0.8,
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:feather_grass_seeds",
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.4,
+						0.6
+					],
+					"wet": [
+						-0.75,
+						-0.15
+					],
+					"light": "open",
+					"patch": 0.3
+				},
+				"sward": {
+					"family": "feather_grass",
+					"stature": 1
+				}
+			},
+			"width": 1
+		},
+		{
+			"id": "dune_grass",
+			"habit": "sward",
+			"width": 1,
+			"height": 2,
+			"leaves": 0.45,
+			"leafSize": 0.4,
+			"spread": 0.55,
+			"droop": 0.3,
+			"green": "#9ab070",
+			"dry": "#d8c890",
+			"ear": "ear",
+			"grain": "#d8c890",
+			"bloomSize": 0.4,
+			"blooms": 0.3,
+			"game": {
+				"seed": "core:dune_grass_seeds",
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.4,
+						1
+					],
+					"wet": [
+						-1,
+						-0.4
+					],
+					"light": "open",
+					"patch": 0.3
+				},
+				"sward": {
+					"family": "dune_grass",
+					"stature": 1
+				}
+			}
+		},
+		{
+			"id": "cottongrass",
+			"habit": "sward",
+			"height": 2,
+			"leaves": 0.5,
+			"leafSize": 0.3,
+			"spread": 0.2,
+			"green": "#7a9a50",
+			"ear": "plume",
+			"grain": "#ffffff",
+			"bloomSize": 0.25,
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:cottongrass_seeds",
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-1,
+						-0.35
+					],
+					"wet": [
+						-0.1,
+						1
+					],
+					"light": "open",
+					"patch": 0.45
+				},
+				"sward": {
+					"family": "cottongrass",
+					"stature": 1
+				}
+			},
+			"width": 1,
+			"droop": 0.2
+		},
+		{
+			"id": "sedge",
+			"habit": "sward",
+			"height": 2,
+			"leaves": 0.65,
+			"leafSize": 0.5,
+			"spread": 0.25,
+			"droop": 0.2,
+			"green": "#4f8048",
+			"ear": "cattail",
+			"grain": "#5a4a30",
+			"bloomSize": 0.2,
+			"blooms": 0.3,
+			"game": {
+				"seed": "core:sedge_seeds",
+				"wild": {
+					"weight": 12,
+					"heat": [
+						-0.7,
+						0.6
+					],
+					"wet": [
+						0.1,
+						1
+					],
+					"patch": 0.3
+				},
+				"sward": {
+					"family": "sedge",
+					"stature": 1
+				}
+			},
+			"width": 1
+		},
+		{
+			"id": "rush",
+			"habit": "sward",
+			"height": 3,
+			"leaves": 0.5,
+			"leafSize": 0.1,
+			"spread": 0.1,
+			"green": "#4a7a40",
+			"ear": "panicle",
+			"grain": "#8a6a40",
+			"bloomSize": 0.2,
+			"game": {
+				"seed": "core:rush_seeds",
+				"wild": {
+					"weight": 30,
+					"heat": [
+						-0.6,
+						1
+					],
+					"bank": true
+				},
+				"sward": {
+					"family": "rush",
+					"stature": 1
+				}
+			},
+			"width": 1,
+			"droop": 0.05
+		},
+		{
+			"id": "reed",
+			"habit": "reed",
+			"width": 1,
+			"height": 8,
+			"leaves": 0.7,
+			"leafSize": 0.5,
+			"spread": 0.4,
+			"droop": 0.5,
+			"green": "#6a9a48",
+			"ear": "plume",
+			"grain": "#a88a70",
+			"bloomSize": 0.8,
+			"game": {
+				"seed": "core:reed_seeds",
+				"wild": {
+					"weight": 25,
+					"heat": [
+						-0.4,
+						1
+					],
+					"light": "open",
+					"patch": 0.2,
+					"bank": true
+				}
+			}
+		},
+		{
+			"id": "cattail",
+			"habit": "reed",
+			"height": 6,
+			"leaves": 0.4,
+			"leafSize": 0.6,
+			"spread": 0.3,
+			"droop": 0.3,
+			"green": "#5a8a40",
+			"ear": "cattail",
+			"bloomSize": 0.6,
+			"game": {
+				"seed": "core:cattail_seeds",
+				"wild": {
+					"weight": 20,
+					"heat": [
+						-0.3,
+						0.8
+					],
+					"light": "open",
+					"patch": 0.35,
+					"bank": true
+				}
+			}
+		},
+		{
+			"id": "papyrus",
+			"habit": "reed",
+			"width": 2,
+			"height": 7,
+			"leaves": 0.5,
+			"leafSize": 0.1,
+			"spread": 0.4,
+			"green": "#5a9a38",
+			"ear": "plume",
+			"grain": "#7aa848",
+			"bloomSize": 0.9,
+			"game": {
+				"seed": "core:papyrus_seeds",
+				"wild": {
+					"weight": 3.0,
+					"heat": [
+						0.3,
+						1
+					],
+					"light": "open",
+					"patch": 0.8,
+					"bank": true
+				}
+			}
+		},
+		{
+			"id": "bamboo_shoot",
+			"habit": "reed",
+			"width": 2,
+			"height": 8,
+			"leaves": 0.5,
+			"leafSize": 0.7,
+			"spread": 0.3,
+			"droop": 0.4,
+			"green": "#7aa850",
+			"stem": "#8ab048",
+			"game": {
+				"seed": "core:bamboo_shoot_seeds",
+				"seedName": "Bamboo cane",
+				"wild": {
+					"weight": 1.6,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						0.3,
+						1
+					],
+					"patch": 0.8
+				}
+			}
+		},
+		{
+			"id": "barley",
+			"habit": "cereal",
+			"height": 3,
+			"leaves": 0.6,
+			"leafSize": 0.35,
+			"green": "#70a048",
+			"dry": "#e0c878",
+			"ear": "awned",
+			"grain": "#e8d080",
+			"bloomSize": 0.45,
+			"game": {
+				"seed": "core:barley_seeds",
+				"produce": "core:barley",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.4,
+						0.4
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "oats",
+			"habit": "cereal",
+			"height": 3,
+			"leaves": 0.5,
+			"leafSize": 0.35,
+			"green": "#6a9c48",
+			"dry": "#d8c080",
+			"ear": "panicle",
+			"grain": "#e0d090",
+			"bloomSize": 0.55,
+			"game": {
+				"seed": "core:oats_seeds",
+				"produce": "core:oats",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.4,
+						0.3
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "rye",
+			"habit": "cereal",
+			"height": 5,
+			"leaves": 0.5,
+			"leafSize": 0.3,
+			"green": "#6a9858",
+			"dry": "#c8b070",
+			"ear": "awned",
+			"grain": "#c8b880",
+			"bloomSize": 0.6,
+			"game": {
+				"seed": "core:rye_seeds",
+				"produce": "core:rye",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.6,
+						0.2
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "rice",
+			"habit": "cereal",
+			"height": 3,
+			"leaves": 0.7,
+			"leafSize": 0.4,
+			"droop": 0.5,
+			"green": "#6aa848",
+			"dry": "#d8c070",
+			"ear": "panicle",
+			"grain": "#e8d890",
+			"bloomSize": 0.6,
+			"game": {
+				"seed": "core:rice_seeds",
+				"produce": "core:rice",
+				"wild": {
+					"weight": 6,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						0.2,
+						1
+					],
+					"light": "open",
+					"patch": 0.6,
+					"bank": true
+				}
+			}
+		},
+		{
+			"id": "millet",
+			"habit": "cereal",
+			"height": 4,
+			"leaves": 0.5,
+			"leafSize": 0.45,
+			"green": "#6a9a40",
+			"dry": "#c8a860",
+			"ear": "plume",
+			"grain": "#d8b870",
+			"bloomSize": 0.6,
+			"game": {
+				"seed": "core:millet_seeds",
+				"produce": "core:millet",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-1,
+						-0.3
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "sorghum",
+			"habit": "cereal",
+			"width": 2,
+			"height": 7,
+			"leaves": 0.3,
+			"leafSize": 0.8,
+			"spread": 0.4,
+			"droop": 0.5,
+			"green": "#5a9a40",
+			"dry": "#b88a50",
+			"ear": "panicle",
+			"grain": "#a04a28",
+			"bloomSize": 0.5,
+			"game": {
+				"seed": "core:sorghum_seeds",
+				"produce": "core:sorghum",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "flax",
+			"habit": "upright",
+			"height": 3,
+			"leaf": "needle",
+			"leaves": 0.7,
+			"leafSize": 0.3,
+			"spread": 0.3,
+			"green": "#6a9a58",
+			"bloom": "disc",
+			"petal": "#7a9ae8",
+			"eye": "#f0f0f0",
+			"bloomSize": 0.35,
+			"blooms": 0.6,
+			"fruit": "berry",
+			"fruitColour": "#c8a860",
+			"fruitSize": 0.2,
+			"game": {
+				"seed": "core:flax_seeds",
+				"produce": "core:flax_fibre",
+				"produceName": "Flax fibre",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "cotton",
+			"habit": "upright",
+			"width": 2,
+			"height": 4,
+			"leaf": "lobed",
+			"leaves": 0.6,
+			"leafSize": 0.5,
+			"spread": 0.7,
+			"green": "#4a8a3a",
+			"stem": "#7a5040",
+			"bloom": "cup",
+			"petal": "#f0e8c8",
+			"bloomSize": 0.4,
+			"fruit": "round",
+			"fruitColour": "#fafaf4",
+			"fruitSize": 0.5,
+			"fruits": 0.6,
+			"game": {
+				"seed": "core:cotton_seeds",
+				"produce": "core:cotton",
+				"produceName": "Cotton boll",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "parsnips",
+			"habit": "rosette",
+			"height": 2,
+			"leaf": "compound",
+			"leaves": 0.4,
+			"leafSize": 0.5,
+			"green": "#5a9a40",
+			"root": "taper",
+			"rootColour": "#e8dcb0",
+			"fruitSize": 0.6,
+			"game": {
+				"seed": "core:parsnips_seeds",
+				"produce": "core:parsnip",
+				"produceName": "Parsnip",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "radishes",
+			"habit": "rosette",
+			"height": 1,
+			"leaf": "oval",
+			"leaves": 0.4,
+			"leafSize": 0.6,
+			"spread": 0.6,
+			"green": "#5a9a3a",
+			"root": "globe",
+			"rootColour": "#d83050",
+			"fruitSize": 0.4,
+			"game": {
+				"seed": "core:radishes_seeds",
+				"produce": "core:radish",
+				"produceName": "Radish",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "turnips",
+			"habit": "rosette",
+			"height": 2,
+			"leaf": "lobed",
+			"leaves": 0.5,
+			"leafSize": 0.6,
+			"spread": 0.6,
+			"green": "#5a9440",
+			"root": "globe",
+			"rootColour": "#e8e0e8",
+			"fruitSize": 0.6,
+			"game": {
+				"seed": "core:turnips_seeds",
+				"produce": "core:turnip",
+				"produceName": "Turnip",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "onions",
+			"habit": "rosette",
+			"height": 2,
+			"leaf": "blade",
+			"leaves": 0.3,
+			"leafSize": 0.5,
+			"spread": 0.3,
+			"green": "#5a9a58",
+			"root": "bulb",
+			"rootColour": "#c88a40",
+			"fruitSize": 0.6,
+			"game": {
+				"seed": "core:onion",
+				"produce": "core:onion",
+				"produceName": "Onion",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "garlic",
+			"habit": "rosette",
+			"height": 2,
+			"leaf": "blade",
+			"leaves": 0.3,
+			"leafSize": 0.4,
+			"spread": 0.3,
+			"green": "#6aa060",
+			"root": "bulb",
+			"rootColour": "#f0eadc",
+			"fruitSize": 0.5,
+			"game": {
+				"seed": "core:garlic",
+				"produce": "core:garlic",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "leeks",
+			"habit": "rosette",
+			"height": 3,
+			"leaf": "blade",
+			"leaves": 0.25,
+			"leafSize": 0.9,
+			"spread": 0.2,
+			"green": "#4a8a60",
+			"root": "bulb",
+			"rootColour": "#e8f0d8",
+			"fruitSize": 0.4,
+			"game": {
+				"seed": "core:leeks_seeds",
+				"produce": "core:leek",
+				"produceName": "Leek",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "sweet_potatoes",
+			"habit": "trailer",
+			"width": 2,
+			"height": 1,
+			"leaf": "heart",
+			"leaves": 0.6,
+			"leafSize": 0.6,
+			"green": "#4a8a3a",
+			"root": "tuber",
+			"rootColour": "#c8603a",
+			"game": {
+				"seed": "core:sweet_potato",
+				"produce": "core:sweet_potato",
+				"produceName": "Sweet potato",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "cassava",
+			"habit": "upright",
+			"width": 2,
+			"height": 6,
+			"leaf": "compound",
+			"leaves": 0.5,
+			"leafSize": 0.6,
+			"spread": 0.5,
+			"green": "#4a8a3a",
+			"stem": "#a07050",
+			"root": "tuber",
+			"rootColour": "#a87048",
+			"game": {
+				"seed": "core:cassava_cutting",
+				"produce": "core:cassava",
+				"seedName": "Cassava cutting",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						0.2,
+						1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "lettuce",
+			"habit": "rosette",
+			"height": 1,
+			"leaf": "round",
+			"leaves": 0.8,
+			"leafSize": 0.7,
+			"spread": 0.7,
+			"green": "#8ac858",
+			"fruit": "round",
+			"fruitColour": "#a8d870",
+			"game": {
+				"seed": "core:lettuce_seeds",
+				"produce": "core:lettuce",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "cabbage",
+			"habit": "rosette",
+			"width": 2,
+			"height": 2,
+			"leaf": "broad",
+			"leaves": 0.6,
+			"leafSize": 0.8,
+			"spread": 0.8,
+			"green": "#6a9a7a",
+			"fruit": "round",
+			"fruitColour": "#a8c8a0",
+			"game": {
+				"seed": "core:cabbage_seeds",
+				"produce": "core:cabbage",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "kale",
+			"habit": "rosette",
+			"height": 2,
+			"leaf": "lobed",
+			"leaves": 0.7,
+			"leafSize": 0.7,
+			"spread": 0.6,
+			"green": "#3a6a4a",
+			"game": {
+				"seed": "core:kale_seeds",
+				"produce": "core:kale",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "spinach",
+			"habit": "rosette",
+			"height": 1,
+			"leaf": "oval",
+			"leaves": 0.7,
+			"leafSize": 0.7,
+			"spread": 0.7,
+			"green": "#3a7a38",
+			"game": {
+				"seed": "core:spinach_seeds",
+				"produce": "core:spinach",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "chard",
+			"habit": "rosette",
+			"height": 2,
+			"leaf": "broad",
+			"leaves": 0.5,
+			"leafSize": 0.6,
+			"spread": 0.5,
+			"green": "#3a7a40",
+			"stem": "#d84040",
+			"game": {
+				"seed": "core:chard_seeds",
+				"produce": "core:chard",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "tomatoes",
+			"habit": "upright",
+			"width": 2,
+			"height": 4,
+			"leaf": "compound",
+			"leaves": 0.7,
+			"leafSize": 0.5,
+			"spread": 0.8,
+			"droop": 0.3,
+			"green": "#4a8a3a",
+			"bloom": "star",
+			"petal": "#f0d030",
+			"bloomSize": 0.25,
+			"blooms": 0.5,
+			"fruit": "round",
+			"fruitColour": "#d83020",
+			"fruitSize": 0.5,
+			"fruits": 0.7,
+			"game": {
+				"seed": "core:tomatoes_seeds",
+				"produce": "core:tomato",
+				"produceName": "Tomato",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "peppers",
+			"habit": "upright",
+			"height": 3,
+			"leaf": "oval",
+			"leaves": 0.7,
+			"leafSize": 0.5,
+			"spread": 0.6,
+			"green": "#3a7a38",
+			"bloom": "star",
+			"petal": "#f4f4f0",
+			"bloomSize": 0.2,
+			"fruit": "long",
+			"fruitColour": "#e03a20",
+			"fruitSize": 0.45,
+			"fruits": 0.5,
+			"game": {
+				"seed": "core:peppers_seeds",
+				"produce": "core:pepper",
+				"produceName": "Pepper",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "chillies",
+			"habit": "upright",
+			"height": 2,
+			"leaf": "oval",
+			"leaves": 0.6,
+			"leafSize": 0.4,
+			"spread": 0.6,
+			"green": "#4a8a3a",
+			"bloom": "star",
+			"petal": "#f4f4f0",
+			"bloomSize": 0.2,
+			"fruit": "long",
+			"fruitColour": "#e01818",
+			"fruitSize": 0.25,
+			"fruits": 0.9,
+			"game": {
+				"seed": "core:chillies_seeds",
+				"produce": "core:chilli",
+				"produceName": "Chilli",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "aubergines",
+			"habit": "upright",
+			"width": 2,
+			"height": 3,
+			"leaf": "broad",
+			"leaves": 0.5,
+			"leafSize": 0.6,
+			"spread": 0.6,
+			"green": "#4a7a48",
+			"stem": "#5a3a5a",
+			"bloom": "star",
+			"petal": "#a070c8",
+			"bloomSize": 0.3,
+			"fruit": "long",
+			"fruitColour": "#4a2050",
+			"fruitSize": 0.7,
+			"fruits": 0.4,
+			"game": {
+				"seed": "core:aubergines_seeds",
+				"produce": "core:aubergine",
+				"produceName": "Aubergine",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "beans",
+			"habit": "vine",
+			"height": 6,
+			"leaf": "heart",
+			"leaves": 0.7,
+			"leafSize": 0.5,
+			"green": "#4a8a3a",
+			"bloom": "star",
+			"petal": "#e05030",
+			"bloomSize": 0.25,
+			"blooms": 0.5,
+			"fruit": "pod",
+			"fruitColour": "#5a9a40",
+			"fruitSize": 0.7,
+			"fruits": 0.7,
+			"game": {
+				"seed": "core:bean",
+				"produce": "core:bean",
+				"produceName": "Beans",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "peas",
+			"habit": "vine",
+			"height": 4,
+			"leaf": "compound",
+			"leaves": 0.7,
+			"leafSize": 0.4,
+			"green": "#6aa858",
+			"bloom": "star",
+			"petal": "#f4f0f8",
+			"bloomSize": 0.3,
+			"fruit": "pod",
+			"fruitColour": "#7ab850",
+			"fruitSize": 0.5,
+			"fruits": 0.6,
+			"game": {
+				"seed": "core:pea",
+				"produce": "core:pea",
+				"produceName": "Peas",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "broad_beans",
+			"habit": "upright",
+			"height": 3,
+			"leaf": "oval",
+			"leaves": 0.6,
+			"leafSize": 0.4,
+			"spread": 0.2,
+			"green": "#5a8a68",
+			"bloom": "star",
+			"petal": "#f0f0f0",
+			"eye": "#202020",
+			"bloomSize": 0.25,
+			"fruit": "pod",
+			"fruitColour": "#5a9a48",
+			"fruitSize": 0.8,
+			"fruits": 0.5,
+			"game": {
+				"seed": "core:broad_bean",
+				"produce": "core:broad_bean",
+				"produceName": "Broad beans",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "cucumbers",
+			"habit": "trailer",
+			"width": 2,
+			"height": 1,
+			"leaf": "lobed",
+			"leaves": 0.6,
+			"leafSize": 0.6,
+			"green": "#4a8a38",
+			"bloom": "star",
+			"petal": "#f0d020",
+			"bloomSize": 0.3,
+			"fruit": "long",
+			"fruitColour": "#3a7a30",
+			"fruitSize": 0.6,
+			"game": {
+				"seed": "core:cucumbers_seeds",
+				"produce": "core:cucumber",
+				"produceName": "Cucumber",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "pumpkins",
+			"habit": "trailer",
+			"width": 4,
+			"height": 2,
+			"leaf": "lobed",
+			"leaves": 0.7,
+			"leafSize": 0.8,
+			"green": "#4a8a38",
+			"bloom": "cup",
+			"petal": "#f0b020",
+			"bloomSize": 0.5,
+			"fruit": "gourd",
+			"fruitColour": "#e07a18",
+			"fruitSize": 0.8,
+			"fruits": 0.3,
+			"game": {
+				"seed": "core:pumpkins_seeds",
+				"produce": "core:pumpkin",
+				"produceName": "Pumpkin",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "squash",
+			"habit": "trailer",
+			"width": 2,
+			"height": 2,
+			"leaf": "lobed",
+			"leaves": 0.6,
+			"leafSize": 0.7,
+			"green": "#4a8040",
+			"bloom": "cup",
+			"petal": "#f0c020",
+			"bloomSize": 0.4,
+			"fruit": "gourd",
+			"fruitColour": "#e8c040",
+			"fruitSize": 0.5,
+			"fruits": 0.4,
+			"game": {
+				"seed": "core:squash_seeds",
+				"produce": "core:squash",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "melons",
+			"habit": "trailer",
+			"width": 4,
+			"height": 1,
+			"leaf": "lobed",
+			"leaves": 0.6,
+			"leafSize": 0.6,
+			"green": "#4a8a38",
+			"bloom": "star",
+			"petal": "#f0d020",
+			"bloomSize": 0.3,
+			"fruit": "gourd",
+			"fruitColour": "#4a7a30",
+			"fruitSize": 0.6,
+			"fruits": 0.3,
+			"game": {
+				"seed": "core:melons_seeds",
+				"produce": "core:melon",
+				"produceName": "Melon",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "strawberries",
+			"habit": "trailer",
+			"height": 1,
+			"leaf": "compound",
+			"leaves": 0.6,
+			"leafSize": 0.4,
+			"green": "#3a8a38",
+			"bloom": "disc",
+			"petal": "#f8f8f0",
+			"eye": "#f0d030",
+			"bloomSize": 0.25,
+			"fruit": "berry",
+			"fruitColour": "#e02030",
+			"fruitSize": 0.4,
+			"fruits": 0.7,
+			"game": {
+				"seed": "core:strawberries_seeds",
+				"produce": "core:strawberry",
+				"produceName": "Strawberry",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "sunflowers",
+			"habit": "upright",
+			"width": 2,
+			"height": 8,
+			"leaf": "heart",
+			"leaves": 0.5,
+			"leafSize": 0.8,
+			"spread": 0.1,
+			"droop": 0.4,
+			"green": "#4a8a38",
+			"bloom": "head",
+			"petal": "#f8c818",
+			"eye": "#5a3818",
+			"bloomSize": 0.9,
+			"blooms": 0.1,
+			"game": {
+				"seed": "core:sunflower_seeds",
+				"produce": "core:sunflower_seeds",
+				"produceName": "Sunflower seeds",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "hops",
+			"habit": "vine",
+			"height": 8,
+			"leaf": "lobed",
+			"leaves": 0.7,
+			"leafSize": 0.5,
+			"green": "#4a8a3a",
+			"fruit": "berry",
+			"fruitColour": "#a8d070",
+			"fruitSize": 0.5,
+			"fruits": 0.8,
+			"game": {
+				"seed": "core:hops_seeds",
+				"produce": "core:hop",
+				"produceName": "Hops",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.55,
+						0.05
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "grapes",
+			"habit": "vine",
+			"height": 6,
+			"leaf": "lobed",
+			"leaves": 0.6,
+			"leafSize": 0.7,
+			"green": "#5a8a3a",
+			"stem": "#6a4a30",
+			"fruit": "berry",
+			"fruitColour": "#5a2858",
+			"fruitSize": 0.6,
+			"fruits": 0.8,
+			"game": {
+				"seed": "core:grape_cutting",
+				"produce": "core:grape",
+				"seedName": "Grape cutting",
+				"produceName": "Grapes",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "mint",
+			"habit": "upright",
+			"height": 2,
+			"leaf": "oval",
+			"leaves": 0.8,
+			"leafSize": 0.4,
+			"spread": 0.7,
+			"green": "#4aa048",
+			"bloom": "spike",
+			"petal": "#c8a0d8",
+			"bloomSize": 0.2,
+			"game": {
+				"seed": "core:mint_seeds",
+				"produce": "core:mint",
+				"produceName": "Mint",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						0.2,
+						1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "basil",
+			"habit": "upright",
+			"height": 2,
+			"leaf": "oval",
+			"leaves": 0.8,
+			"leafSize": 0.5,
+			"spread": 0.6,
+			"green": "#4a9a38",
+			"bloom": "spike",
+			"petal": "#f0f0f0",
+			"bloomSize": 0.2,
+			"game": {
+				"seed": "core:basil_seeds",
+				"produce": "core:basil",
+				"produceName": "Basil",
+				"wild": {
+					"weight": 0.6,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.55
+				}
+			}
+		},
+		{
+			"id": "sage",
+			"habit": "upright",
+			"height": 2,
+			"leaf": "oval",
+			"leaves": 0.6,
+			"leafSize": 0.5,
+			"spread": 0.7,
+			"green": "#8aa088",
+			"bloom": "spike",
+			"petal": "#8a6ad0",
+			"bloomSize": 0.25,
+			"game": {
+				"seed": "core:sage_seeds",
+				"produce": "core:sage",
+				"produceName": "Sage",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "rosemary",
+			"habit": "upright",
+			"height": 3,
+			"leaf": "needle",
+			"leaves": 0.9,
+			"leafSize": 0.4,
+			"spread": 0.7,
+			"green": "#4a7a58",
+			"stem": "#6a5a40",
+			"bloom": "star",
+			"petal": "#a8b8f0",
+			"bloomSize": 0.15,
+			"game": {
+				"seed": "core:rosemary_seeds",
+				"produce": "core:rosemary",
+				"produceName": "Rosemary",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-1,
+						-0.3
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "thyme",
+			"habit": "upright",
+			"height": 1,
+			"leaf": "oval",
+			"leaves": 0.9,
+			"leafSize": 0.15,
+			"spread": 0.7,
+			"green": "#6a8a58",
+			"bloom": "disc",
+			"petal": "#d8a8d8",
+			"bloomSize": 0.15,
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:thyme_seeds",
+				"produce": "core:thyme",
+				"produceName": "Thyme",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-1,
+						-0.3
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "chamomile",
+			"habit": "upright",
+			"height": 2,
+			"leaf": "needle",
+			"leaves": 0.6,
+			"leafSize": 0.3,
+			"spread": 0.8,
+			"green": "#7aa858",
+			"bloom": "disc",
+			"petal": "#ffffff",
+			"eye": "#f0c020",
+			"bloomSize": 0.3,
+			"blooms": 0.9,
+			"game": {
+				"seed": "core:chamomile_seeds",
+				"produce": "core:chamomile",
+				"produceName": "Chamomile",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "cornflower",
+			"habit": "upright",
+			"height": 2,
+			"leaf": "needle",
+			"leaves": 0.5,
+			"leafSize": 0.3,
+			"spread": 0.5,
+			"green": "#7a9a78",
+			"bloom": "star",
+			"petal": "#3a6ae0",
+			"eye": "#2a3aa0",
+			"bloomSize": 0.4,
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:cornflower_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "bluebell",
+			"habit": "upright",
+			"height": 1,
+			"leaf": "blade",
+			"leaves": 0.4,
+			"leafSize": 0.6,
+			"spread": 0.3,
+			"droop": 0.6,
+			"green": "#4a8a48",
+			"bloom": "bell",
+			"petal": "#5a6ad8",
+			"bloomSize": 0.3,
+			"blooms": 0.8,
+			"game": {
+				"seed": "core:bluebell_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.3,
+						0.3
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "foxglove",
+			"habit": "upright",
+			"height": 4,
+			"leaf": "oval",
+			"leaves": 0.4,
+			"leafSize": 0.6,
+			"spread": 0.1,
+			"green": "#5a8a58",
+			"bloom": "spike",
+			"petal": "#c85aa8",
+			"bloomSize": 0.5,
+			"game": {
+				"seed": "core:foxglove_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.3,
+						0.4
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "lupin",
+			"habit": "upright",
+			"height": 3,
+			"leaf": "compound",
+			"leaves": 0.5,
+			"leafSize": 0.4,
+			"spread": 0.4,
+			"green": "#5a8a58",
+			"bloom": "spike",
+			"petal": "#7a58d0",
+			"bloomSize": 0.5,
+			"game": {
+				"seed": "core:lupin_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.4,
+						0.4
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "buttercup",
+			"habit": "upright",
+			"height": 1,
+			"leaf": "lobed",
+			"leaves": 0.4,
+			"leafSize": 0.3,
+			"spread": 0.6,
+			"green": "#4a9a3a",
+			"bloom": "cup",
+			"petal": "#f8d818",
+			"bloomSize": 0.35,
+			"blooms": 0.7,
+			"game": {
+				"seed": "core:buttercup_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "clover",
+			"habit": "rosette",
+			"height": 1,
+			"leaf": "round",
+			"leaves": 0.7,
+			"leafSize": 0.3,
+			"spread": 0.8,
+			"green": "#4a9a48",
+			"bloom": "ball",
+			"petal": "#e0e0d8",
+			"bloomSize": 0.3,
+			"blooms": 0.5,
+			"game": {
+				"seed": "core:clover_seeds",
+				"wild": {
+					"weight": 6,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.55
+				}
+			}
+		},
+		{
+			"id": "red_clover",
+			"habit": "rosette",
+			"height": 1,
+			"leaf": "round",
+			"leaves": 0.6,
+			"leafSize": 0.35,
+			"spread": 0.8,
+			"green": "#4a8a48",
+			"bloom": "ball",
+			"petal": "#d05898",
+			"bloomSize": 0.35,
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:red_clover_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "violet",
+			"habit": "rosette",
+			"height": 1,
+			"leaf": "heart",
+			"leaves": 0.5,
+			"leafSize": 0.5,
+			"spread": 0.6,
+			"green": "#3a7a40",
+			"bloom": "star",
+			"petal": "#7a40c0",
+			"eye": "#f0e060",
+			"bloomSize": 0.3,
+			"blooms": 0.5,
+			"game": {
+				"seed": "core:violet_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "primrose",
+			"habit": "rosette",
+			"height": 1,
+			"leaf": "oval",
+			"leaves": 0.6,
+			"leafSize": 0.6,
+			"spread": 0.7,
+			"green": "#5a9a48",
+			"bloom": "disc",
+			"petal": "#f8f0a0",
+			"eye": "#e8b020",
+			"bloomSize": 0.35,
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:primrose_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.3,
+						0.3
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "iris",
+			"habit": "upright",
+			"height": 3,
+			"leaf": "blade",
+			"leaves": 0.3,
+			"leafSize": 0.8,
+			"spread": 0.2,
+			"green": "#5a8a70",
+			"bloom": "cup",
+			"petal": "#6a48c8",
+			"bloomSize": 0.6,
+			"game": {
+				"seed": "core:iris_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						0.2,
+						1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "marigold",
+			"habit": "upright",
+			"height": 1,
+			"leaf": "compound",
+			"leaves": 0.7,
+			"leafSize": 0.3,
+			"spread": 0.7,
+			"green": "#3a7a38",
+			"bloom": "disc",
+			"petal": "#f08818",
+			"eye": "#c05010",
+			"bloomSize": 0.4,
+			"blooms": 0.7,
+			"game": {
+				"seed": "core:marigold_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "cosmos",
+			"habit": "upright",
+			"height": 4,
+			"leaf": "needle",
+			"leaves": 0.6,
+			"leafSize": 0.4,
+			"spread": 0.8,
+			"green": "#5a9a48",
+			"bloom": "disc",
+			"petal": "#e870b0",
+			"eye": "#f0c020",
+			"bloomSize": 0.5,
+			"blooms": 0.7,
+			"game": {
+				"seed": "core:cosmos_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "thistle",
+			"habit": "upright",
+			"height": 4,
+			"leaf": "lobed",
+			"leaves": 0.5,
+			"leafSize": 0.5,
+			"spread": 0.5,
+			"green": "#6a8a70",
+			"bloom": "ball",
+			"petal": "#a050b0",
+			"bloomSize": 0.5,
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:thistle_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.3,
+						0.6
+					],
+					"wet": [
+						-0.6,
+						0.3
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "lily",
+			"habit": "upright",
+			"height": 4,
+			"leaf": "blade",
+			"leaves": 0.6,
+			"leafSize": 0.4,
+			"spread": 0.2,
+			"green": "#4a8a48",
+			"bloom": "star",
+			"petal": "#f08a40",
+			"eye": "#8a2a20",
+			"bloomSize": 0.7,
+			"blooms": 0.5,
+			"game": {
+				"seed": "core:lily_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						0,
+						0.8
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "snowdrop",
+			"habit": "upright",
+			"height": 1,
+			"leaf": "blade",
+			"leaves": 0.3,
+			"leafSize": 0.6,
+			"spread": 0.2,
+			"green": "#5a8a70",
+			"bloom": "bell",
+			"petal": "#f8f8f8",
+			"bloomSize": 0.3,
+			"blooms": 0.3,
+			"game": {
+				"seed": "core:snowdrop_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.6,
+						0.1
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "edelweiss",
+			"habit": "rosette",
+			"height": 1,
+			"leaf": "oval",
+			"leaves": 0.4,
+			"leafSize": 0.4,
+			"spread": 0.6,
+			"green": "#a0b098",
+			"bloom": "star",
+			"petal": "#f0f0e8",
+			"eye": "#e8d890",
+			"bloomSize": 0.45,
+			"blooms": 0.4,
+			"game": {
+				"seed": "core:edelweiss_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.7,
+						-0.1
+					],
+					"wet": [
+						-0.5,
+						0.5
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "yarrow",
+			"habit": "upright",
+			"height": 3,
+			"leaf": "frond",
+			"leaves": 0.6,
+			"leafSize": 0.3,
+			"spread": 0.5,
+			"green": "#5a8a48",
+			"bloom": "ball",
+			"petal": "#f4f0e4",
+			"bloomSize": 0.5,
+			"blooms": 0.5,
+			"game": {
+				"seed": "core:yarrow_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.6,
+						0.1
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "goldenrod",
+			"habit": "upright",
+			"height": 4,
+			"leaf": "blade",
+			"leaves": 0.7,
+			"leafSize": 0.5,
+			"spread": 0.4,
+			"green": "#5a8a40",
+			"bloom": "spike",
+			"petal": "#f0c820",
+			"bloomSize": 0.4,
+			"game": {
+				"seed": "core:goldenrod_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "orchid",
+			"habit": "upright",
+			"height": 2,
+			"leaf": "broad",
+			"leaves": 0.2,
+			"leafSize": 0.6,
+			"spread": 0.3,
+			"droop": 0.6,
+			"green": "#3a7a40",
+			"bloom": "star",
+			"petal": "#f0a0d8",
+			"eye": "#a03080",
+			"bloomSize": 0.6,
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:orchid_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						0.4,
+						1
+					],
+					"wet": [
+						0.4,
+						1
+					],
+					"light": "shade",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "bracken",
+			"habit": "fern",
+			"width": 1,
+			"height": 4,
+			"leaf": "frond",
+			"leaves": 0.6,
+			"leafSize": 0.8,
+			"spread": 0.9,
+			"droop": 0.3,
+			"green": "#5a8a38",
+			"dry": "#a87838",
+			"game": {
+				"seed": "core:bracken_seeds",
+				"seedName": "Bracken spores",
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.4,
+						0.5
+					],
+					"wet": [
+						-0.3,
+						0.8
+					],
+					"patch": 0.5
+				}
+			}
+		},
+		{
+			"id": "maidenhair",
+			"habit": "fern",
+			"height": 2,
+			"leaf": "compound",
+			"leaves": 0.6,
+			"leafSize": 0.3,
+			"spread": 0.8,
+			"droop": 0.7,
+			"green": "#6aaa50",
+			"game": {
+				"seed": "core:maidenhair_seeds",
+				"seedName": "Maidenhair spores",
+				"wild": {
+					"weight": 4,
+					"heat": [
+						0,
+						1
+					],
+					"wet": [
+						0.2,
+						1
+					],
+					"light": "shade",
+					"patch": 0.5
+				}
+			}
+		},
+		{
+			"id": "horsetail",
+			"habit": "upright",
+			"height": 2,
+			"leaf": "needle",
+			"leaves": 1,
+			"leafSize": 0.4,
+			"spread": 0.3,
+			"green": "#5a8a48",
+			"game": {
+				"seed": "core:horsetail_seeds",
+				"seedName": "Horsetail spores",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.5,
+						0.6
+					],
+					"wet": [
+						0.2,
+						1
+					],
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "ginger",
+			"habit": "upright",
+			"height": 4,
+			"leaf": "blade",
+			"leaves": 0.6,
+			"leafSize": 0.6,
+			"spread": 0.4,
+			"droop": 0.4,
+			"green": "#4a8a38",
+			"root": "tuber",
+			"rootColour": "#d0a868",
+			"game": {
+				"seed": "core:ginger",
+				"produce": "core:ginger",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.4,
+						1
+					],
+					"wet": [
+						0.3,
+						1
+					],
+					"light": "shade",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "nettle",
+			"habit": "upright",
+			"height": 3,
+			"leaf": "heart",
+			"leaves": 0.6,
+			"leafSize": 0.4,
+			"spread": 0.3,
+			"green": "#3a7a38",
+			"game": {
+				"seed": "core:nettle_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.4,
+						0.5
+					],
+					"wet": [
+						-0.1,
+						1
+					],
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "ivy",
+			"habit": "vine",
+			"height": 4,
+			"leaf": "lobed",
+			"leaves": 0.9,
+			"leafSize": 0.4,
+			"green": "#2a5a30",
+			"stem": "#5a4a30",
+			"game": {
+				"seed": "core:ivy_seeds",
+				"seedName": "Ivy cutting",
+				"wild": {
+					"weight": 5,
+					"heat": [
+						-0.3,
+						0.6
+					],
+					"wet": [
+						-0.2,
+						1
+					],
+					"light": "shade",
+					"patch": 0.5
+				}
+			}
+		},
+		{
+			"id": "morning_glory",
+			"habit": "vine",
+			"height": 5,
+			"leaf": "heart",
+			"leaves": 0.6,
+			"leafSize": 0.4,
+			"green": "#4a8a3a",
+			"bloom": "cup",
+			"petal": "#5a6ae0",
+			"bloomSize": 0.35,
+			"blooms": 0.8,
+			"game": {
+				"seed": "core:morning_glory_seeds",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.2,
+						1
+					],
+					"wet": [
+						-0.2,
+						1
+					],
+					"light": "open",
+					"patch": 0.65
+				}
+			}
+		},
+		{
+			"id": "blueberries",
+			"habit": "upright",
+			"width": 1,
+			"height": 2,
+			"leaf": "oval",
+			"leaves": 0.7,
+			"leafSize": 0.4,
+			"spread": 0.8,
+			"green": "#4a7a50",
+			"stem": "#7a4a3a",
+			"bloom": "bell",
+			"petal": "#f4e8e8",
+			"bloomSize": 0.2,
+			"fruit": "berry",
+			"fruitColour": "#3a4aa0",
+			"fruitSize": 0.3,
+			"fruits": 0.8,
+			"game": {
+				"seed": "core:blueberries_seeds",
+				"produce": "core:blueberry",
+				"produceName": "Blueberries",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.7,
+						0.1
+					],
+					"wet": [
+						-0.2,
+						1
+					],
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "cranberries",
+			"habit": "upright",
+			"height": 1,
+			"leaf": "oval",
+			"leaves": 0.9,
+			"leafSize": 0.3,
+			"spread": 0.8,
+			"green": "#3a6a40",
+			"fruit": "berry",
+			"fruitColour": "#c01828",
+			"fruitSize": 0.3,
+			"fruits": 0.8,
+			"game": {
+				"seed": "core:cranberries_seeds",
+				"produce": "core:cranberry",
+				"produceName": "Cranberries",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.8,
+						0
+					],
+					"wet": [
+						0.3,
+						1
+					],
+					"patch": 0.6
+				}
+			},
+			"width": 1
+		},
+		{
+			"id": "fly_agaric",
+			"habit": "mushroom",
+			"height": 1,
+			"cap": "dome",
+			"capColour": "#d82018",
+			"spots": "#f8f4e8",
+			"stem": "#f0ece0",
+			"leafSize": 0.6,
+			"fruits": 0.2,
+			"game": {
+				"seed": "core:fly_agaric_spores",
+				"produce": "core:fly_agaric",
+				"seedName": "Fly agaric spores",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.6,
+						0.3
+					],
+					"wet": [
+						-0.2,
+						1
+					],
+					"light": "shade",
+					"patch": 0.7
+				}
+			}
+		},
+		{
+			"id": "porcini",
+			"habit": "mushroom",
+			"height": 1,
+			"cap": "dome",
+			"capColour": "#8a5a30",
+			"stem": "#e8dcc0",
+			"leafSize": 0.7,
+			"fruits": 0.3,
+			"game": {
+				"seed": "core:porcini_spores",
+				"produce": "core:porcini",
+				"seedName": "Porcini spores",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.5,
+						0.4
+					],
+					"wet": [
+						-0.2,
+						1
+					],
+					"light": "shade",
+					"patch": 0.7
+				}
+			}
+		},
+		{
+			"id": "chanterelle",
+			"habit": "mushroom",
+			"height": 1,
+			"cap": "funnel",
+			"capColour": "#f0a830",
+			"stem": "#f0b040",
+			"leafSize": 0.4,
+			"fruits": 0.6,
+			"game": {
+				"seed": "core:chanterelle_spores",
+				"produce": "core:chanterelle",
+				"seedName": "Chanterelle spores",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.4,
+						0.5
+					],
+					"wet": [
+						0,
+						1
+					],
+					"light": "shade",
+					"patch": 0.7
+				}
+			}
+		},
+		{
+			"id": "puffball",
+			"habit": "mushroom",
+			"height": 1,
+			"cap": "ball",
+			"capColour": "#f0ece0",
+			"leafSize": 0.5,
+			"fruits": 0.4,
+			"game": {
+				"seed": "core:puffball_spores",
+				"produce": "core:puffball",
+				"seedName": "Puffball spores",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.4,
+						0.6
+					],
+					"wet": [
+						-0.3,
+						0.8
+					],
+					"light": "open",
+					"patch": 0.75
+				}
+			}
+		},
+		{
+			"id": "ink_cap",
+			"habit": "mushroom",
+			"height": 1,
+			"cap": "cone",
+			"capColour": "#e8e4dc",
+			"stem": "#f0ece4",
+			"leafSize": 0.3,
+			"fruits": 0.6,
+			"game": {
+				"seed": "core:ink_cap_spores",
+				"produce": "core:ink_cap",
+				"seedName": "Ink cap spores",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.4,
+						0.6
+					],
+					"wet": [
+						-0.1,
+						1
+					],
+					"patch": 0.75
+				}
+			}
+		},
+		{
+			"id": "field_mushroom",
+			"habit": "mushroom",
+			"height": 1,
+			"cap": "dome",
+			"capColour": "#f0ead8",
+			"stem": "#f4f0e4",
+			"leafSize": 0.5,
+			"fruits": 0.5,
+			"game": {
+				"seed": "core:field_mushroom_spores",
+				"produce": "core:field_mushroom",
+				"seedName": "Field mushroom spores",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.4,
+						0.5
+					],
+					"wet": [
+						-0.2,
+						1
+					],
+					"light": "open",
+					"patch": 0.75
+				}
+			}
+		},
+		{
+			"id": "parasol",
+			"habit": "mushroom",
+			"height": 2,
+			"cap": "flat",
+			"capColour": "#c8b090",
+			"spots": "#8a6a48",
+			"stem": "#e0d4c0",
+			"leafSize": 0.7,
+			"fruits": 0.1,
+			"game": {
+				"seed": "core:parasol_spores",
+				"produce": "core:parasol",
+				"seedName": "Parasol spores",
+				"wild": {
+					"weight": 1.5,
+					"heat": [
+						-0.3,
+						0.6
+					],
+					"wet": [
+						-0.3,
+						0.8
+					],
+					"patch": 0.75
+				}
+			}
+		},
+		{
+			"id": "oyster_mushroom",
+			"habit": "mushroom",
+			"height": 1,
+			"cap": "flat",
+			"capColour": "#a8a8b0",
+			"stem": "#e0e0e0",
+			"leafSize": 0.5,
+			"fruits": 0.8,
+			"game": {
+				"seed": "core:oyster_mushroom_spores",
+				"produce": "core:oyster_mushroom",
+				"seedName": "Oyster mushroom spores",
+				"wild": {
+					"weight": 1.5,
+					"heat": [
+						-0.3,
+						0.7
+					],
+					"wet": [
+						0,
+						1
+					],
+					"light": "shade",
+					"patch": 0.75
+				}
+			}
+		},
+		{
+			"id": "glow_cap",
+			"habit": "mushroom",
+			"height": 1,
+			"cap": "dome",
+			"capColour": "#70e0c8",
+			"spots": "#d0fff4",
+			"stem": "#c8f0e8",
+			"leafSize": 0.4,
+			"fruits": 0.7,
+			"game": {
+				"seed": "core:glow_cap_spores",
+				"produce": "core:glow_cap",
+				"seedName": "Glow cap spores",
+				"wild": {
+					"weight": 1,
+					"heat": [
+						0,
+						1
+					],
+					"wet": [
+						0.3,
+						1
+					],
+					"light": "shade",
+					"patch": 0.8
+				}
+			}
+		},
+		{
+			"id": "moss",
+			"habit": "moss",
+			"height": 1,
+			"leaves": 0.5,
+			"spread": 0.9,
+			"green": "#4a7a30",
+			"dry": "#7a8a40",
+			"stem": "#8a6a40",
+			"eye": "#a86a30",
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:moss_seeds",
+				"seedName": "Moss spores",
+				"wild": {
+					"weight": 8.0,
+					"heat": [
+						-0.8,
+						0.8
+					],
+					"wet": [
+						-0.1,
+						1
+					],
+					"light": "shade",
+					"patch": 0.3
+				}
+			}
+		},
+		{
+			"id": "sphagnum",
+			"habit": "moss",
+			"height": 1,
+			"leaves": 0.8,
+			"spread": 1,
+			"green": "#8aa848",
+			"dry": "#c86a50",
+			"stem": "#a07050",
+			"eye": "#8a3a2a",
+			"blooms": 0.4,
+			"game": {
+				"seed": "core:sphagnum_seeds",
+				"seedName": "Sphagnum spores",
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.8,
+						0.2
+					],
+					"wet": [
+						0.3,
+						1
+					],
+					"patch": 0.5
+				}
+			}
+		},
+		{
+			"id": "star_moss",
+			"habit": "moss",
+			"height": 1,
+			"leaves": 0.3,
+			"spread": 0.7,
+			"green": "#3a6a28",
+			"dry": "#5a7a30",
+			"stem": "#c89050",
+			"eye": "#e0a040",
+			"blooms": 0.9,
+			"game": {
+				"seed": "core:star_moss_seeds",
+				"seedName": "Star moss spores",
+				"wild": {
+					"weight": 4.0,
+					"heat": [
+						-0.7,
+						0.6
+					],
+					"wet": [
+						0,
+						1
+					],
+					"light": "shade",
+					"patch": 0.4
+				}
+			}
+		},
+		{
+			"id": "reindeer_lichen",
+			"habit": "lichen",
+			"height": 1,
+			"leaves": 0.8,
+			"leafSize": 0.4,
+			"spread": 0.9,
+			"green": "#c8d0b8",
+			"dry": "#a8b098",
+			"eye": "#d8a090",
+			"blooms": 0.2,
+			"game": {
+				"seed": "core:reindeer_lichen_seeds",
+				"seedName": "Lichen fragments",
+				"wild": {
+					"weight": 14,
+					"heat": [
+						-1,
+						-0.2
+					],
+					"wet": [
+						-0.7,
+						0.6
+					],
+					"patch": 0.3
+				}
+			}
+		},
+		{
+			"id": "crust_lichen",
+			"habit": "lichen",
+			"height": 1,
+			"leaves": 0.5,
+			"leafSize": 0.2,
+			"spread": 0.8,
+			"green": "#d8a038",
+			"dry": "#c87030",
+			"eye": "#a05020",
+			"blooms": 0.6,
+			"game": {
+				"seed": "core:crust_lichen_seeds",
+				"seedName": "Lichen fragments",
+				"wild": {
+					"weight": 6,
+					"heat": [
+						-1,
+						0.2
+					],
+					"wet": [
+						-1,
+						0.4
+					],
+					"patch": 0.4
+				}
+			}
+		},
+		{
+			"id": "leaf_lichen",
+			"habit": "lichen",
+			"height": 1,
+			"leaves": 0.6,
+			"leafSize": 0.6,
+			"spread": 0.8,
+			"green": "#90a888",
+			"dry": "#708868",
+			"eye": "#5a4a30",
+			"blooms": 0.4,
+			"game": {
+				"seed": "core:leaf_lichen_seeds",
+				"seedName": "Lichen fragments",
+				"wild": {
+					"weight": 4,
+					"heat": [
+						-0.8,
+						0.3
+					],
+					"wet": [
+						-0.2,
+						1
+					],
+					"light": "shade",
+					"patch": 0.5
+				}
+			}
+		},
+		{
+			"id": "lotus",
+			"habit": "upright",
+			"width": 2,
+			"height": 4,
+			"leaf": "round",
+			"leaves": 0.2,
+			"leafSize": 1,
+			"spread": 0.3,
+			"green": "#4a8a58",
+			"bloom": "cup",
+			"petal": "#f0a0c0",
+			"bloomSize": 0.7,
+			"blooms": 0.3,
+			"game": {
+				"seed": "core:lotus_seeds",
+				"produce": "core:lotus_root",
+				"produceName": "Lotus root",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"light": "open",
+					"patch": 0.6,
+					"bank": true
+				}
+			}
+		},
+		{
+			"id": "pondweed",
+			"habit": "fern",
+			"height": 2,
+			"leaf": "compound",
+			"leaves": 0.4,
+			"leafSize": 0.4,
+			"spread": 0.3,
+			"droop": 0.1,
+			"green": "#4a7a30",
+			"game": {
+				"seed": "core:pondweed_seeds",
+				"wild": {
+					"weight": 8,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"patch": 0.5,
+					"bank": true
+				}
+			}
+		},
+		{
+			"id": "watercress",
+			"habit": "bush",
+			"height": 1,
+			"leaf": "round",
+			"leaves": 0.8,
+			"leafSize": 0.3,
+			"spread": 0.9,
+			"green": "#3a8a38",
+			"bloom": "disc",
+			"petal": "#f8f8f8",
+			"bloomSize": 0.15,
+			"game": {
+				"seed": "core:watercress_seeds",
+				"produce": "core:watercress",
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"patch": 0.5,
+					"bank": true
+				}
+			}
+		},
+		{
+			"id": "arrowhead",
+			"habit": "rosette",
+			"height": 2,
+			"leaf": "heart",
+			"leaves": 0.4,
+			"leafSize": 0.7,
+			"spread": 0.4,
+			"green": "#4a8a40",
+			"bloom": "star",
+			"petal": "#f8f8f4",
+			"bloomSize": 0.3,
+			"blooms": 0.3,
+			"game": {
+				"seed": "core:arrowhead_seeds",
+				"wild": {
+					"weight": 2.0,
+					"heat": [
+						-0.35,
+						0.45
+					],
+					"patch": 0.6,
+					"bank": true
+				}
+			}
+		},
+		{
+			"id": "oak_sapling",
+			"habit": "sapling",
+			"height": 2,
+			"leaf": "lobed",
+			"leaves": 0.5,
+			"leafSize": 0.5,
+			"spread": 0.6,
+			"green": "#4a7a30",
+			"stem": "#6a4a30",
+			"game": {
+				"seed": "core:oak_sapling_seeds",
+				"seedName": "Oak seed",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.3,
+						0.5
+					],
+					"wet": [
+						-0.3,
+						0.8
+					],
+					"light": "shade",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "birch_sapling",
+			"habit": "sapling",
+			"height": 3,
+			"leaf": "heart",
+			"leaves": 0.4,
+			"leafSize": 0.4,
+			"spread": 0.5,
+			"green": "#6aa040",
+			"stem": "#e8e4dc",
+			"game": {
+				"seed": "core:birch_sapling_seeds",
+				"seedName": "Birch seed",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.6,
+						0.2
+					],
+					"wet": [
+						-0.3,
+						0.8
+					],
+					"light": "shade",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "pine_sapling",
+			"habit": "sapling",
+			"height": 3,
+			"leaf": "needle",
+			"leaves": 0.7,
+			"leafSize": 0.5,
+			"spread": 0.6,
+			"green": "#2f5a38",
+			"stem": "#6a4a30",
+			"game": {
+				"seed": "core:pine_sapling_seeds",
+				"seedName": "Pine seed",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						-0.8,
+						0.1
+					],
+					"wet": [
+						-0.4,
+						0.8
+					],
+					"light": "shade",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "palm_sapling",
+			"habit": "sapling",
+			"height": 3,
+			"leaf": "frond",
+			"leaves": 0.5,
+			"leafSize": 0.8,
+			"spread": 0.8,
+			"green": "#4a8a38",
+			"stem": "#8a6a48",
+			"game": {
+				"seed": "core:palm_sapling_seeds",
+				"seedName": "Palm seed",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.3,
+						1
+					],
+					"wet": [
+						-0.3,
+						1
+					],
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "maple_sapling",
+			"habit": "sapling",
+			"height": 2,
+			"leaf": "lobed",
+			"leaves": 0.5,
+			"leafSize": 0.5,
+			"spread": 0.6,
+			"green": "#c84a28",
+			"stem": "#6a4a30",
+			"game": {
+				"seed": "core:maple_sapling_seeds",
+				"seedName": "Maple seed",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						-0.4,
+						0.3
+					],
+					"wet": [
+						-0.2,
+						0.8
+					],
+					"light": "shade",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "barrel_cactus",
+			"habit": "cactus",
+			"height": 2,
+			"leafSize": 0.8,
+			"spread": 0.2,
+			"green": "#5a8a58",
+			"bloom": "disc",
+			"petal": "#f0d020",
+			"eye": "#e07020",
+			"bloomSize": 0.4,
+			"game": {
+				"seed": "core:barrel_cactus_seeds",
+				"wild": {
+					"weight": 4,
+					"heat": [
+						0.2,
+						1
+					],
+					"wet": [
+						-1,
+						-0.45
+					],
+					"light": "open",
+					"patch": 0.4
+				}
+			}
+		},
+		{
+			"id": "aloe",
+			"habit": "rosette",
+			"height": 2,
+			"leaf": "blade",
+			"leaves": 0.6,
+			"leafSize": 0.9,
+			"spread": 0.7,
+			"droop": 0.1,
+			"green": "#7aa080",
+			"bloom": "spike",
+			"petal": "#f08030",
+			"bloomSize": 0.3,
+			"blooms": 0.3,
+			"game": {
+				"seed": "core:aloe_seeds",
+				"produce": "core:aloe",
+				"produceName": "Aloe leaf",
+				"wild": {
+					"weight": 3,
+					"heat": [
+						0.4,
+						1
+					],
+					"wet": [
+						-1,
+						-0.3
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "agave",
+			"habit": "rosette",
+			"width": 2,
+			"height": 3,
+			"leaf": "blade",
+			"leaves": 0.7,
+			"leafSize": 1,
+			"spread": 0.8,
+			"droop": 0,
+			"green": "#7a9aa0",
+			"game": {
+				"seed": "core:agave_seeds",
+				"wild": {
+					"weight": 2,
+					"heat": [
+						0.2,
+						1
+					],
+					"wet": [
+						-1,
+						-0.35
+					],
+					"light": "open",
+					"patch": 0.6
+				}
+			}
+		},
+		{
+			"id": "blue_fescue_short",
+			"habit": "sward",
+			"height": 1,
+			"leaves": 0.9500000000000001,
+			"leafSize": 0.2,
+			"spread": 0.5,
+			"droop": 0.4,
+			"green": "#7a9aa8",
+			"game": {
+				"wild": {
+					"weight": 6,
+					"heat": [
+						-0.6,
+						0.3
+					],
+					"wet": [
+						-0.6,
+						0
+					],
+					"light": "open",
+					"patch": 0.4
+				},
+				"sward": {
+					"family": "blue_fescue",
+					"stature": 0
+				}
+			},
+			"width": 1,
+			"name": "Blue fescue"
+		},
+		{
+			"id": "blue_fescue_tall",
+			"habit": "sward",
+			"height": 2,
+			"leaves": 0.8,
+			"leafSize": 0.35,
+			"spread": 0.5,
+			"droop": 0.4,
+			"green": "#7a9aa8",
+			"game": {
+				"wild": {
+					"weight": 6,
+					"heat": [
+						-0.6,
+						0.3
+					],
+					"wet": [
+						-0.6,
+						0
+					],
+					"light": "open",
+					"patch": 0.4
+				},
+				"sward": {
+					"family": "blue_fescue",
+					"stature": 2
+				}
+			},
+			"width": 1,
+			"name": "Blue fescue",
+			"blooms": 0.7
+		},
+		{
+			"id": "dune_grass_short",
+			"habit": "sward",
+			"width": 1,
+			"height": 1,
+			"leaves": 0.6,
+			"leafSize": 0.4,
+			"spread": 0.55,
+			"droop": 0.3,
+			"green": "#9ab070",
+			"dry": "#d8c890",
+			"grain": "#d8c890",
+			"bloomSize": 0.4,
+			"blooms": 0.3,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.4,
+						1
+					],
+					"wet": [
+						-1,
+						-0.4
+					],
+					"light": "open",
+					"patch": 0.3
+				},
+				"sward": {
+					"family": "dune_grass",
+					"stature": 0
+				}
+			},
+			"name": "Dune grass"
+		},
+		{
+			"id": "dune_grass_tall",
+			"habit": "sward",
+			"width": 1,
+			"height": 3,
+			"leaves": 0.45,
+			"leafSize": 0.55,
+			"spread": 0.55,
+			"droop": 0.3,
+			"green": "#9ab070",
+			"dry": "#d8c890",
+			"ear": "ear",
+			"grain": "#d8c890",
+			"bloomSize": 0.4,
+			"blooms": 0.5,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.4,
+						1
+					],
+					"wet": [
+						-1,
+						-0.4
+					],
+					"light": "open",
+					"patch": 0.3
+				},
+				"sward": {
+					"family": "dune_grass",
+					"stature": 2
+				}
+			},
+			"name": "Dune grass"
+		},
+		{
+			"id": "sedge_short",
+			"habit": "sward",
+			"height": 1,
+			"leaves": 0.8,
+			"leafSize": 0.5,
+			"spread": 0.25,
+			"droop": 0.2,
+			"green": "#4f8048",
+			"grain": "#5a4a30",
+			"bloomSize": 0.2,
+			"blooms": 0.3,
+			"game": {
+				"wild": {
+					"weight": 12,
+					"heat": [
+						-0.7,
+						0.6
+					],
+					"wet": [
+						0.1,
+						1
+					],
+					"patch": 0.3
+				},
+				"sward": {
+					"family": "sedge",
+					"stature": 0
+				}
+			},
+			"width": 1,
+			"name": "Sedge"
+		},
+		{
+			"id": "sedge_tall",
+			"habit": "sward",
+			"height": 3,
+			"leaves": 0.65,
+			"leafSize": 0.65,
+			"spread": 0.25,
+			"droop": 0.2,
+			"green": "#4f8048",
+			"ear": "cattail",
+			"grain": "#5a4a30",
+			"bloomSize": 0.2,
+			"blooms": 0.5,
+			"game": {
+				"wild": {
+					"weight": 12,
+					"heat": [
+						-0.7,
+						0.6
+					],
+					"wet": [
+						0.1,
+						1
+					],
+					"patch": 0.3
+				},
+				"sward": {
+					"family": "sedge",
+					"stature": 2
+				}
+			},
+			"width": 1,
+			"name": "Sedge"
+		},
+		{
+			"id": "cottongrass_short",
+			"habit": "sward",
+			"height": 1,
+			"leaves": 0.65,
+			"leafSize": 0.3,
+			"spread": 0.2,
+			"green": "#7a9a50",
+			"grain": "#ffffff",
+			"bloomSize": 0.25,
+			"blooms": 0.6,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-1,
+						-0.35
+					],
+					"wet": [
+						-0.1,
+						1
+					],
+					"light": "open",
+					"patch": 0.45
+				},
+				"sward": {
+					"family": "cottongrass",
+					"stature": 0
+				}
+			},
+			"width": 1,
+			"droop": 0.2,
+			"name": "Cottongrass"
+		},
+		{
+			"id": "cottongrass_tall",
+			"habit": "sward",
+			"height": 3,
+			"leaves": 0.5,
+			"leafSize": 0.44999999999999996,
+			"spread": 0.2,
+			"green": "#7a9a50",
+			"ear": "plume",
+			"grain": "#ffffff",
+			"bloomSize": 0.25,
+			"blooms": 0.8,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-1,
+						-0.35
+					],
+					"wet": [
+						-0.1,
+						1
+					],
+					"light": "open",
+					"patch": 0.45
+				},
+				"sward": {
+					"family": "cottongrass",
+					"stature": 2
+				}
+			},
+			"width": 1,
+			"droop": 0.2,
+			"name": "Cottongrass"
+		},
+		{
+			"id": "rush_short",
+			"habit": "sward",
+			"height": 2,
+			"leaves": 0.65,
+			"leafSize": 0.1,
+			"spread": 0.1,
+			"green": "#4a7a40",
+			"grain": "#8a6a40",
+			"bloomSize": 0.2,
+			"game": {
+				"wild": {
+					"weight": 30,
+					"heat": [
+						-0.6,
+						1
+					],
+					"bank": true
+				},
+				"sward": {
+					"family": "rush",
+					"stature": 0
+				}
+			},
+			"width": 1,
+			"droop": 0.05,
+			"name": "Rush"
+		},
+		{
+			"id": "rush_tall",
+			"habit": "sward",
+			"height": 4,
+			"leaves": 0.5,
+			"leafSize": 0.25,
+			"spread": 0.1,
+			"green": "#4a7a40",
+			"ear": "panicle",
+			"grain": "#8a6a40",
+			"bloomSize": 0.2,
+			"game": {
+				"wild": {
+					"weight": 30,
+					"heat": [
+						-0.6,
+						1
+					],
+					"bank": true
+				},
+				"sward": {
+					"family": "rush",
+					"stature": 2
+				}
+			},
+			"width": 1,
+			"droop": 0.05,
+			"name": "Rush",
+			"blooms": 0.7
+		},
+		{
+			"id": "feather_grass_short",
+			"habit": "sward",
+			"height": 1,
+			"leaves": 0.7000000000000001,
+			"leafSize": 0.2,
+			"spread": 0.35,
+			"droop": 0.5,
+			"green": "#9aa868",
+			"grain": "#eee8d0",
+			"bloomSize": 0.8,
+			"blooms": 0.6,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.4,
+						0.6
+					],
+					"wet": [
+						-0.75,
+						-0.15
+					],
+					"light": "open",
+					"patch": 0.3
+				},
+				"sward": {
+					"family": "feather_grass",
+					"stature": 0
+				}
+			},
+			"width": 1,
+			"name": "Feather grass"
+		},
+		{
+			"id": "feather_grass_tall",
+			"habit": "sward",
+			"height": 3,
+			"leaves": 0.55,
+			"leafSize": 0.35,
+			"spread": 0.35,
+			"droop": 0.5,
+			"green": "#9aa868",
+			"ear": "plume",
+			"grain": "#eee8d0",
+			"bloomSize": 0.8,
+			"blooms": 0.8,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.4,
+						0.6
+					],
+					"wet": [
+						-0.75,
+						-0.15
+					],
+					"light": "open",
+					"patch": 0.3
+				},
+				"sward": {
+					"family": "feather_grass",
+					"stature": 2
+				}
+			},
+			"width": 1,
+			"name": "Feather grass"
+		},
+		{
+			"id": "wild_oat",
+			"habit": "sward",
+			"name": "Wild oat",
+			"width": 1,
+			"height": 4,
+			"leaves": 0.5,
+			"leafSize": 0.8,
+			"spread": 0.25,
+			"droop": 0.3,
+			"green": "#6a9a48",
+			"ear": "panicle",
+			"grain": "#d8d0a0",
+			"bloomSize": 0.6,
+			"blooms": 0.6,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.3,
+						0.6
+					],
+					"wet": [
+						-0.4,
+						0.6
+					],
+					"light": "open",
+					"patch": 0.5
+				},
+				"sward": {
+					"family": "wild_oat",
+					"stature": 2
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					},
+					{
+						"item": "core:wheat_seeds",
+						"chance": 0.1
+					}
+				]
+			}
+		},
+		{
+			"id": "wild_rye",
+			"habit": "sward",
+			"name": "Wild rye",
+			"width": 1,
+			"height": 4,
+			"leaves": 0.5,
+			"leafSize": 0.8,
+			"spread": 0.25,
+			"droop": 0.3,
+			"green": "#5f8f48",
+			"ear": "awned",
+			"grain": "#c8b880",
+			"bloomSize": 0.6,
+			"blooms": 0.6,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.5,
+						0.4
+					],
+					"wet": [
+						-0.4,
+						0.5
+					],
+					"light": "open",
+					"patch": 0.5
+				},
+				"sward": {
+					"family": "wild_rye",
+					"stature": 2
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					},
+					{
+						"item": "core:wheat_seeds",
+						"chance": 0.1
+					}
+				]
+			}
+		},
+		{
+			"id": "foxtail",
+			"habit": "sward",
+			"name": "Foxtail",
+			"width": 1,
+			"height": 3,
+			"leaves": 0.5,
+			"leafSize": 0.8,
+			"spread": 0.25,
+			"droop": 0.3,
+			"green": "#5f9a44",
+			"ear": "plume",
+			"grain": "#b8c070",
+			"bloomSize": 0.6,
+			"blooms": 0.6,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.1,
+						1
+					],
+					"wet": [
+						-0.3,
+						0.7
+					],
+					"light": "open",
+					"patch": 0.5
+				},
+				"sward": {
+					"family": "foxtail",
+					"stature": 2
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					},
+					{
+						"item": "core:wheat_seeds",
+						"chance": 0.1
+					}
+				]
+			}
+		},
+		{
+			"id": "cocksfoot",
+			"habit": "sward",
+			"name": "Cocksfoot",
+			"width": 1,
+			"height": 3,
+			"leaves": 0.5,
+			"leafSize": 0.8,
+			"spread": 0.25,
+			"droop": 0.3,
+			"green": "#4f8a50",
+			"ear": "panicle",
+			"grain": "#a8b080",
+			"bloomSize": 0.6,
+			"blooms": 0.6,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.4,
+						0.5
+					],
+					"wet": [
+						-0.2,
+						0.8
+					],
+					"light": "open",
+					"patch": 0.5
+				},
+				"sward": {
+					"family": "cocksfoot",
+					"stature": 2
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					},
+					{
+						"item": "core:wheat_seeds",
+						"chance": 0.1
+					}
+				]
+			}
+		},
+		{
+			"id": "timothy",
+			"habit": "sward",
+			"name": "Timothy",
+			"width": 1,
+			"height": 4,
+			"leaves": 0.5,
+			"leafSize": 0.8,
+			"spread": 0.25,
+			"droop": 0.3,
+			"green": "#5a9446",
+			"ear": "cattail",
+			"grain": "#a8a870",
+			"bloomSize": 0.6,
+			"blooms": 0.6,
+			"game": {
+				"wild": {
+					"weight": 10,
+					"heat": [
+						-0.5,
+						0.4
+					],
+					"wet": [
+						-0.1,
+						0.9
+					],
+					"light": "open",
+					"patch": 0.5
+				},
+				"sward": {
+					"family": "timothy",
+					"stature": 2
+				},
+				"drops": [
+					{
+						"item": "core:fibre"
+					},
+					{
+						"item": "core:wheat_seeds",
+						"chance": 0.1
+					}
+				]
+			}
+		}
+	]
+}

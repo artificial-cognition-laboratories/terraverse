@@ -190,7 +190,7 @@ TEST_CASE("Fluid: saved and loaded, the same run")
 
 TEST_CASE("Fluid: a terra world's weather")
 {
-	terragen::World world(terragen::WorldCode::decode("TF28.dGVycmE"));
+	terragen::World world(terragen::WorldCode::decode("TF30.dGVycmE"));
 	std::string path = (std::filesystem::temp_directory_path() / "tf_weather_test.bin").string();
 	std::remove(path.c_str());
 	double day = 86400, now = weather::clock(3, 0.5);
@@ -211,7 +211,7 @@ TEST_CASE("Fluid: a terra world's weather")
 	again->advance(now + 2.5 * day);
 	CHECK(w->layer().save() == again->layer().save());
 	// another world's file is refused
-	terragen::World other(terragen::WorldCode::decode("TF28.YWJj"));
+	terragen::World other(terragen::WorldCode::decode("TF30.YWJj"));
 	CHECK_THROWS_AS(weather::Weather::open({ other, table(), path }, now), FluidError);
 	std::remove(path.c_str());
 

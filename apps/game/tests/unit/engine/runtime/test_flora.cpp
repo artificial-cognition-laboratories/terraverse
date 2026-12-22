@@ -655,9 +655,8 @@ TEST_CASE("Flora: swards are kept by a block, on disk and sent")
 	CHECK(back.m_swards.empty());
 }
 
-// A grass's tuft (sprint 170): as tall as its traits say, standing on the ground round its foot, its heads its grain
-// where it heads; coarser, fewer quads; the same seed the same tuft; and the heads show the kind: a spike grass's head
-// is all fruit at its top, a panicle grass's spikelets hang below where its stem ends
+// A grass's tuft (sprint 170, boxed 2026-12-22): inside the box it's made for, every corner, and up to its top; its
+// heads its grain where it heads; coarser, fewer quads; the same seed the same tuft
 TEST_CASE("Flora: tufts from genes")
 {
 	for (const char *preset : { "meadow", "spike", "awned", "panicle", "reed", "sedge" }) {
@@ -666,8 +665,9 @@ TEST_CASE("Flora: tufts from genes")
 		s.bank = true;
 		const Traits t = traits(l, s);
 		CHECK(t.lives);
-		const float tall = (float)t.gene(Gene::Height) / ONE;
-		const mesh::Mesh fine = tuft::build(t, 7, 16), coarse = tuft::build(t, 7, 4), again = tuft::build(t, 7, 16);
+		const tuft::Box box{ .across = 0.5f, .height = 0.75f };
+		const float tall = box.height;
+		const mesh::Mesh fine = tuft::build(t, 7, 16, box), coarse = tuft::build(t, 7, 4, box), again = tuft::build(t, 7, 16, box);
 		CHECK(!fine.quads.empty());
 		CHECK(coarse.quads.size() < fine.quads.size());
 		CHECK((again.quads.size() == fine.quads.size() && again.quads[0].corner == fine.quads[0].corner));
@@ -678,12 +678,12 @@ TEST_CASE("Flora: tufts from genes")
 					CHECK(std::isfinite(v));
 				top = std::max(top, c[1]);
 				low = std::min(low, c[1]);
-				CHECK(std::hypot(c[0], c[2]) < tall + 0.5f);
+				CHECK((std::fabs(c[0]) <= box.across / 2 + 1e-4f && std::fabs(c[2]) <= box.across / 2 + 1e-4f));
 				if (q.part == Part::Fruit)
 					fruit++;
 			}
 		infostream << "flora tuft: " << preset << " " << fine.quads.size() << " quads, " << coarse.quads.size() << " coarse, top " << top << " of " << tall << std::endl;
-		CHECK((top <= tall + 2 / 16.f && top >= tall * 0.5f)); // (within a voxel or two: a beam is a voxel across)
+		CHECK((top <= tall + 1e-4f && top >= tall * 0.5f));
 		CHECK(low >= -0.05f);
 		CHECK(fruit > 0); // (every grass preset heads)
 	}

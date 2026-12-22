@@ -23,7 +23,7 @@ TEST_CASE("TerragenMatter: terragen's copy of the rock data is the matter data")
 		if ((Rock)r == Rock::Ice)
 			continue;
 		const ParentRock &p = parentRock((Rock)r);
-		const matter::RockKind &kind = m.rock(ROCK_NAMES[r]);
+		const matter::Blend &kind = m.blend(ROCK_NAMES[r]);
 		size_t named = 0;
 		for (const ParentMineral &pm : p.minerals) {
 			if (!pm.id)
@@ -31,7 +31,7 @@ TEST_CASE("TerragenMatter: terragen's copy of the rock data is the matter data")
 			named++;
 			const size_t index = m.index(pm.id);
 			double share = -1;
-			for (const matter::RockKind::Part &part : kind.minerals)
+			for (const matter::Blend::Part &part : kind.parts)
 				if (part.substance == index)
 					share = part.share;
 			CHECK_MESSAGE(std::fabs(share - pm.share / 65536.0) < 0.002, ROCK_NAMES[r] << ": " << pm.id << " is " << share << " of it in the data");
@@ -42,7 +42,7 @@ TEST_CASE("TerragenMatter: terragen's copy of the rock data is the matter data")
 			const int finest = sub.grain ? (int)matter::bandOf(*sub.grain) : -1;
 			CHECK_MESSAGE(finest == pm.finest, pm.id << " comes apart at band " << finest << " in the data");
 		}
-		CHECK_MESSAGE(named == kind.minerals.size(), ROCK_NAMES[r] << ": " << kind.minerals.size() << " minerals in the data");
+		CHECK_MESSAGE(named == kind.parts.size(), ROCK_NAMES[r] << ": " << kind.parts.size() << " minerals in the data");
 		CHECK_MESSAGE((int)matter::bandOf(kind.grain) == p.crystals, ROCK_NAMES[r] << ": its crystals' band");
 		CHECK_MESSAGE(std::fabs(kind.crumbles - p.crumbles / 65536.0) < 0.002, ROCK_NAMES[r] << " crumbles at " << kind.crumbles << " in the data");
 	}

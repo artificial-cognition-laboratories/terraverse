@@ -60,7 +60,7 @@ TEST_CASE("Sandbox: conduction")
 	Sandbox s(box(2, 1, 6, 0.02));
 	for (int32_t z = 0; z < 6; z++) {
 		s.fill({ 0, 0, z }, { { "copper", 1 } }, 293.15);
-		s.fill({ 1, 0, z }, { { "wood", 1 } }, 293.15);
+		s.fill({ 1, 0, z }, { { "cellulose", 1 } }, 293.15);
 	}
 	s.heater({ 0, 0, 0 }, 20);
 	s.heater({ 1, 0, 0 }, 20);
@@ -94,7 +94,7 @@ TEST_CASE("Sandbox: fire needs air")
 	struct Fire { double co2, charcoal, temperature; };
 	auto light = [](Parts air) {
 		Sandbox s(box(3, 3, 3, 0.05, air));
-		s.fill({ 1, 0, 1 }, { { "wood", 0.6 } }, 293.15);
+		s.fill({ 1, 0, 1 }, { { "cellulose", 0.6 } }, 293.15);
 		s.touch({ 1, 0, 1 }, 900);
 		s.heater({ 1, 0, 1 }, 200);
 		s.step(30);
@@ -126,7 +126,7 @@ TEST_CASE("Sandbox: deterministic")
 {
 	auto run = [] {
 		Sandbox s(box(3, 2, 3, 0.05));
-		s.fill({ 1, 0, 1 }, { { "wood", 0.5 } }, 293.15);
+		s.fill({ 1, 0, 1 }, { { "cellulose", 0.5 } }, 293.15);
 		s.touch({ 1, 0, 1 }, 900);
 		s.step(10);
 		std::vector<double> out;
@@ -211,7 +211,7 @@ struct Plot
 		matter = std::make_unique<WorldMatter>(WorldMatter::Opts{ table(), airs, g });
 		using matter::State;
 		for (auto [node, id, share, state, form] : std::vector<std::tuple<const char *, const char *, double, State, bool>>{
-				{ "air", "air", 1, State::Gas, true }, { "log", "wood", 0.4, State::Solid, true },
+				{ "air", "air", 1, State::Gas, true }, { "log", "cellulose", 0.4, State::Solid, true },
 				{ "charcoal", "carbon", 0.15, State::Solid, true }, { "clay", "kaolinite", 0.6, State::Solid, true },
 				{ "granite", "granite", 0.99, State::Solid, true }, { "water", "water", 1, State::Liquid, true },
 				{ "ice", "water", 1, State::Solid, true }, { "tin", "tin", 1, State::Solid, true },

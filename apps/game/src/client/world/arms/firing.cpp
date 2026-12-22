@@ -16,7 +16,7 @@ namespace {
 constexpr float TAKE = 30; // of the recoil owed taken a second: it's over in a few frames
 } // namespace
 
-bool Firing::update(float dtime, Button dig, v3f aim)
+bool Firing::update(float dtime, Button dig, const Sight::Aim &aim)
 {
 	std::string name;
 	const Held h = held(&name);
@@ -64,7 +64,7 @@ bool Firing::reload()
 {
 	if (const Held h = held(nullptr); h != Held::Gun && h != Held::Spout)
 		return false;
-	send("arms.reload", v3f(0));
+	send("arms.reload", std::nullopt);
 	return true;
 }
 
@@ -99,14 +99,15 @@ Firing::Held Firing::held(std::string *name) const
 	return Held::Nothing;
 }
 
-void Firing::send(const std::string &event, v3f aim) const
+void Firing::send(const std::string &event, const std::optional<Sight::Aim> &aim) const
 {
 	Json::Value payload;
-	if (aim.getLengthSQ() > 0) {
-		aim.normalize();
-		payload["aim"].append(aim.X);
-		payload["aim"].append(aim.Y);
-		payload["aim"].append(aim.Z);
+	if (aim) {
+		// along the aim, from the muzzle as it's drawn (sight.h); the server takes it from near enough the eyes
+		for (const float f : { aim->dir.X, aim->dir.Y, aim->dir.Z })
+			payload["aim"].append(f);
+		for (const float f : { aim->from.X, aim->from.Y, aim->from.Z })
+			payload["from"].append(f);
 	}
 	Json::StreamWriterBuilder writer;
 	writer["indentation"] = "";

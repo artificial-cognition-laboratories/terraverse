@@ -48,6 +48,11 @@ declare global {
             /** Blocks across. */
             size: 128 | 256 | 512 | 1024 | 2048 | 4096 | 8192 | 16384
             land?: "terrain" | "noise"
+            /**
+             * How its land stands: the planet's own ("planet", the default), or one level all round
+             * ("flat"), its soil and plants still the planet's. Flat needs the planet's land ("terrain").
+             */
+            relief?: "planet" | "flat"
             /** Where on the planet the land is cut from: [latitude, longitude] in degrees. */
             at?: [number, number]
         }
