@@ -177,8 +177,9 @@ if(BUILD_CLIENT)
 	else()
 		set(FREETYPE_LINK ${FREETYPE_LIBRARY})
 	endif()
-	find_package(Libzip 1.7.2 REQUIRED)
 endif()
+# The engine target (src/engine) unpacks zips (filesys.cpp), so every build needs it, server-only too.
+find_package(Libzip 1.7.2 REQUIRED)
 
 option(ENABLE_CURSES "Enable ncurses console" ${BUILD_SERVER})
 set(USE_CURSES FALSE)

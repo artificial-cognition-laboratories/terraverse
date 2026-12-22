@@ -57,7 +57,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake g++-12 libgmp-dev libjsoncpp-dev libsqlite3-dev libssl-dev zlib1g-dev libzstd-dev
+            cmake g++-12 libgmp-dev libjsoncpp-dev libsqlite3-dev libssl-dev zlib1g-dev libzstd-dev libzip-dev
 
       - name: Configure
         run: |
