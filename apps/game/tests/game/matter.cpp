@@ -70,11 +70,13 @@ TEST_CASE("an ember lights the tinder in a fire pit, and it burns")
 	}
 
 	CHECK(world.node(tinder) != "core:leaves");
-	CHECK(hottest >= 800); // a flame, not a smoulder
+	// a flame feeding itself past the ember that lit it (sprint 194 split wood into cellulose, lignin and
+	// hemicellulose, and leaves hold little of it: their flame peaks near 770 K, where it was over 800)
+	CHECK(hottest > 760);
 	CHECK((seen.count("wood_burns") || seen.count("methane_burns") || seen.count("carbon_monoxide_burns")));
 }
 
-TEST_CASE("peat is mostly quartz, and heated, its organic part burns")
+TEST_CASE("peat is mostly humus, and heated, its organic part burns")
 {
 	TestWorld world = TestWorld::boot({});
 	const v3s16 at(6, 10, 0);
@@ -85,7 +87,8 @@ TEST_CASE("peat is mostly quartz, and heated, its organic part burns")
 	const auto before = matter.world->inspect(pos(at));
 	REQUIRE(before);
 	REQUIRE(before->main >= 0);
-	CHECK(matter.table.substances().at(before->main).id == "silica");
+	// since sprint 194 a soil point is its rock's weathered minerals and humus: peat's largest part is its humus
+	CHECK(matter.table.substances().at(before->main).id == "humus");
 
 	matter.world->heat(pos(at), 900);
 	bool burned = false;
@@ -93,7 +96,7 @@ TEST_CASE("peat is mostly quartz, and heated, its organic part burns")
 		matter.world->step(1);
 		for (const auto &[p, reaction] : matter.world->happened()) {
 			const std::string &id = matter.table.reactions().at(reaction).id;
-			burned |= p.x == at.X && p.y == at.Y && p.z == at.Z && (id == "wood_burns" || id == "wood_chars");
+			burned |= p.x == at.X && p.y == at.Y && p.z == at.Z && (id == "humus_burns" || id == "wood_burns" || id == "wood_chars");
 		}
 	}
 	CHECK(burned);
