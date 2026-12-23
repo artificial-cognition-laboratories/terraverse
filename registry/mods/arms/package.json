@@ -1,6 +1,6 @@
 {
     "name": "@terraverse/arms",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "description": "The arms: a pistol, a rifle, a shotgun and a carbine with their rounds, a frag grenade, and demolition charges with their detonator, a water gun and a lava thrower. Each a shape of real materials; the engine fires, throws and blasts.",
     "type": "module",
     "exports": {
