@@ -73,7 +73,15 @@ lab/             not code: the faunagen lab's favourites (candidates.json, thumb
 |---|---|
 | Quadruped | Built (sprint 175): deer, boar, wolf, bear, horse; and by its sprawl gene (legs out to the sides, elbows up, the spine's wave five times a mammal's, a tail trailing on the ground) lizard, crocodile, newt |
 | Bird | Built (sprint 175), walking and flying (`Flyer`; where it flies is its caller's): finch (hops), crow, duck, heron, chicken. Legs fold as a bird's (`Fold::Bird`: knee hidden, foot bone plumb), wings folded slabs, a fan for a tail, the beak the bare parts' colour. A small bird's cubes are finer (`grainFor`): a dozen along it, down to an eighth of the world's |
+| Biped | Built (sprints 179, 195): the walking dead (zombie, skeleton, ghoul, brute), and the cold's: frozen thrall, rimeling, avalanche troll, glacier golem, frost giant (22 m) |
 | Fish, snake, insect | Next: each a row, its own rig and carriage |
+
+**Giants and covers (sprint 195).** A biped stands to 24 m, a quadruped to 8 m at the shoulder, a bird 6 m long. A
+creature longer than 64 cubes is cut coarser (`grainFor`: an eighth, a quarter, half a block, a block), so a giant
+is about as many cubes as a person. Every walking plan has two covers (`voxel/cover`): **shag**, fur standing out
+past its rounds in tufts (never on hands, feet, the face or horns), and **frost**, snow and ice in patches on what's
+open to the sky. Both are nothing under 0.05, so an individual's drift gives none. A quadruped also has **tusks**
+from its jaw and a **trunk** from its snout: head bones as horns are, rigid for now (the tuskbreaker, a mammoth).
 
 ## In the world
 

@@ -35,6 +35,11 @@ enum class Q : uint8_t
 	HornSpread,// radians: up together .. out to its sides (an ox's)
 	HornSet,   // radians: rising straight up .. swept back
 	Antlers,   // a smooth horn .. a branching antler, its tines
+	Tusks,     // their length, of its head's, from its jaw (0: none; sprint 195)
+	TuskCurve, // radians: how far each curls up along its length (a mammoth's, round)
+	Trunk,     // its length, of its head's, hanging from its snout (0: none)
+	Shag,      // 0..1: smooth .. fur standing out past its body, in tufts
+	Frost,     // 0..1: bare .. snow and ice caked on its upper surfaces
 	Count,
 };
 

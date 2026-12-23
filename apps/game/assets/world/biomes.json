@@ -1,5 +1,5 @@
 {
-	"note": "A biome for every class terragen assigns (src/terragen/world.cpp BIOME_NAMES): terragen decides where each is, these say what it's made of. The generator refuses to run if one is missing. A filler or riverbed of core:soil is the column's own soil, as terragen says.",
+	"note": "A biome for every class terragen assigns (src/terragen/world.cpp BIOME_NAMES): terragen decides where each is, these say what it's made of. The generator refuses to run if one is missing. A filler or riverbed of core:soil is the column's own soil, as terragen says. Since sprint 194 a biome's ground is the column's soil (core:soil, terragen's), with what grows on it (cover: one of assets/matter/covers.json) and how it lies (laid: weathered, the default, or sand or gravel sorted by wind and water from the same rock).",
 	"biomes": [
 		{
 			"depth_filler": 2,
@@ -8,11 +8,12 @@
 			"heat_point": 50,
 			"humidity_point": 50,
 			"name": "deep",
-			"node_filler": "core:gravel",
+			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:gravel",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"laid": "gravel"
 		},
 		{
 			"depth_filler": 3,
@@ -21,11 +22,12 @@
 			"heat_point": 50,
 			"humidity_point": 50,
 			"name": "ocean",
-			"node_filler": "core:sand",
+			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:sand",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"laid": "sand"
 		},
 		{
 			"depth_filler": 2,
@@ -35,12 +37,13 @@
 			"heat_point": 0,
 			"humidity_point": 50,
 			"name": "seaice",
-			"node_filler": "core:gravel",
+			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:gravel",
+			"node_top": "core:soil",
 			"node_water_top": "core:ice",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"laid": "gravel"
 		},
 		{
 			"depth_filler": 2,
@@ -49,11 +52,12 @@
 			"heat_point": 50,
 			"humidity_point": 50,
 			"name": "beach",
-			"node_filler": "core:sand",
+			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:sand",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"laid": "sand"
 		},
 		{
 			"depth_filler": 6,
@@ -64,9 +68,10 @@
 			"name": "desert",
 			"node_filler": "core:sandstone",
 			"node_riverbed": "core:soil",
-			"node_top": "core:sand",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"laid": "sand"
 		},
 		{
 			"depth_filler": 3,
@@ -77,9 +82,10 @@
 			"name": "savanna",
 			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:dry_grass",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "dry_grass"
 		},
 		{
 			"depth_filler": 3,
@@ -90,9 +96,10 @@
 			"name": "grassland",
 			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:grass",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "grass"
 		},
 		{
 			"depth_filler": 3,
@@ -103,9 +110,10 @@
 			"name": "forest",
 			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:grass",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "grass"
 		},
 		{
 			"depth_filler": 4,
@@ -116,9 +124,10 @@
 			"name": "jungle",
 			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:grass",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "grass"
 		},
 		{
 			"depth_filler": 4,
@@ -129,9 +138,10 @@
 			"name": "monsoon",
 			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:grass",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "grass"
 		},
 		{
 			"depth_filler": 2,
@@ -142,9 +152,10 @@
 			"name": "mediterranean",
 			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:dry_grass",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "dry_grass"
 		},
 		{
 			"depth_filler": 3,
@@ -155,9 +166,10 @@
 			"name": "taiga",
 			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:grass",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "grass"
 		},
 		{
 			"depth_filler": 2,
@@ -168,9 +180,10 @@
 			"name": "tundra",
 			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:tundra",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "tundra"
 		},
 		{
 			"depth_filler": 0,
@@ -244,11 +257,13 @@
 			"heat_point": 80,
 			"humidity_point": 5,
 			"name": "saltflat",
-			"node_filler": "core:sand",
-			"node_riverbed": "core:salt_crust",
-			"node_top": "core:salt_crust",
+			"node_filler": "core:soil",
+			"node_riverbed": "core:soil",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "salt_crust",
+			"laid": "sand"
 		},
 		{
 			"depth_filler": 3,
@@ -257,9 +272,9 @@
 			"heat_point": 55,
 			"humidity_point": 95,
 			"name": "marsh",
-			"node_filler": "core:clay",
-			"node_riverbed": "core:mud",
-			"node_top": "core:mud",
+			"node_filler": "core:soil",
+			"node_riverbed": "core:soil",
+			"node_top": "core:soil",
 			"y_max": 31000,
 			"y_min": -31000
 		},
@@ -272,9 +287,10 @@
 			"name": "floodplain",
 			"node_filler": "core:soil",
 			"node_riverbed": "core:soil",
-			"node_top": "core:grass",
+			"node_top": "core:soil",
 			"y_max": 31000,
-			"y_min": -31000
+			"y_min": -31000,
+			"cover": "grass"
 		},
 		{
 			"depth_filler": 0,

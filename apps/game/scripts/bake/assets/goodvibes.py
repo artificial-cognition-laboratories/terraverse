@@ -240,6 +240,21 @@ DERIVED = {
 }
 
 
+# No longer the game's (sprint 194): the ground is painted from its matter (library/universe/matter/look), the small
+# plants by herbgen. Still fetched, since some derive from them; not written.
+DROPPED = {
+    "allium", "andesite", "anorthosite", "azure_bluet", "basalt", "beetroots_0", "beetroots_1", "beetroots_2",
+    "beetroots_3", "blue_orchid", "breccia", "carrots_0", "carrots_1", "carrots_2", "carrots_3", "clay",
+    "copper_ore", "gneiss", "gold_ore", "granite", "grass_block_side", "grass_block_top", "gravel", "ilmenite_ore",
+    "iron_ore", "kreep_ore", "large_fern", "lead_ore", "limestone", "magnetite_ore", "maize_0", "maize_1",
+    "maize_2", "maize_3", "mare_regolith", "mud", "obsidian", "oxeye_daisy", "packed_ice", "pink_tulip",
+    "placer_gravel", "potatoes_0", "potatoes_1", "potatoes_2", "potatoes_3", "red_sand", "red_tulip", "regolith",
+    "sand", "sandstone_bottom", "sandstone", "sandstone_top", "shale", "slate", "snow", "sulfur_ore",
+    "tall_grass", "terracotta", "tin_ore", "tuff", "wheat_0", "wheat_1", "wheat_2", "wheat_3",
+    "wheat_4", "wheat_5", "wheat_6", "wheat_7",
+}
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, path in COPIES.items():
@@ -247,9 +262,11 @@ def main():
         if img.width > 128:  # the pack's animated lava is 512 px a frame: kept to 64 (flowing: 128)
             w = 128 if name == "lava_flow" else 64
             img = img.resize((w, img.height * w // img.width), Image.NEAREST)
-        img.save(OUT / f"tf_goodvibes_{name}.png")
+        if name not in DROPPED:
+            img.save(OUT / f"tf_goodvibes_{name}.png")
     for name, img in derived().items():
-        img.save(OUT / f"tf_goodvibes_{name}.png")
+        if name not in DROPPED:
+            img.save(OUT / f"tf_goodvibes_{name}.png")
     print(f"{len(COPIES)} copied, {len(DERIVED)} derived → {OUT}")
 
 

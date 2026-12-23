@@ -75,7 +75,7 @@ export const Call = {
     "time.rate": 304,       // rate: game time per real second, 0.05–4 (refused ARGUMENT_INVALID past them)
 
     // bodies (600s): creatures mods make and drive, each by its object's id; one gone is refused BODY_GONE
-    "bodies.spawn": 600,    // world, species, x, y, z, genes (JSON { id: value }, or nil) → id; SPECIES_UNKNOWN, WRONG_WORLD, NOT_MADE
+    "bodies.spawn": 600,    // world, species, x, y, z, genes (JSON { id: value }, or nil), hp (or nil: its size's) → id; SPECIES_UNKNOWN, WRONG_WORLD, NOT_MADE
     "bodies.near": 601,     // world, x, y, z, radius (m, at most 128) → ids
     "body.read": 602,       // id → [species, x, y, z, vx, vy, vz, hp, hp max], or nil once it's gone
     "body.genes": 603,      // id → JSON { id: value }, or nil
@@ -97,12 +97,14 @@ export const Call = {
     "ui.hud": 700,          // player, mod, id, anchor, kind ("ui:counter" …), props JSON
     "ui.hud.remove": 701,   // player, mod, id
     "ui.toast": 702,        // player, text, seconds
-    "ui.panel": 703,        // player, mod, id, piece ("horde:shop"), title, props JSON: opened, or its props changed (sprint 187)
+    "ui.panel": 703,        // player, mod, id, piece ("horde:shop"), title, props JSON, frame ("game" | "bare": the view draws its own, sprint 195): opened, or its props changed (sprint 187)
     "ui.panel.close": 704,  // player, mod, id
     "ui.music": 706,        // player, file (a mod's track, as media; "" none), title
+    "ui.stock": 707,        // player, JSON { health?, breath?, hotbar?, crosshair?: false }: the game's own HUD pieces a mod draws its own of, hidden (sprint 194)
     "ui.key": 705,          // mod, key ("wiki"), label: one of the game's keys taken for the mod; label "": let go
     "prompt.set": 710,      // id, world, x0, y0, z0, x1, y1, z1, text, cost, hold (s)
     "prompt.remove": 711,   // id
+    "magic.lock": 712,      // player, item, reason: that spell refused them, the reason shown; "" lets them cast it (sprint 195)
 
     // store (500s): what each mod keeps, as JSON, saved as it's written; scope "universe", "world:<body>" or "schedules"
     "store.get": 500,       // mod, scope, key → JSON, or nil
@@ -145,6 +147,7 @@ export const Event = {
     panelEvent: 12,         // player, mod, id, name, args JSON: what a panel asked for, its defineEmits (sprint 187)
     panelClosed: 13,        // player, mod, id: the player closed it (Esc, or its ×)
     keyPressed: 14,         // player, key: one a mod took (ui.key), pressed
+    spellCast: 15,          // player, item: a spell they cast, as it went off (sprint 195)
 } as const
 
 /**

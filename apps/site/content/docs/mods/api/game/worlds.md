@@ -246,9 +246,10 @@ it chases, goes or holds, finding its way round what it can't break, and breakin
 
 ```ts
 interface Bodies {
-    // One of a species, with genes of its own over the species' (kept to each gene's range).
+    // One of a species, with genes of its own over the species' (kept to each gene's range), and
+    // `hp`, its health when full, over what its size gives: a boss (1–65535; a player has 20).
     // Throws SPECIES_UNKNOWN, NOT_MADE.
-    spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number> }): Body
+    spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number>; hp?: number }): Body
     near(pos: Vec3, radius: number): readonly Body[]   // radius at most 128 m
     on(event: "hurt" | "died" | "broke", fn): Disposer  // any body's
 }
@@ -260,7 +261,7 @@ interface Body {
     readonly position: Vec3
     readonly velocity: Vec3         // m/s
     readonly hp: number
-    readonly hpMax: number          // by its size
+    readonly hpMax: number          // by its size, or the `hp` it was spawned with
     genes(): Record<string, number>
 
     chase(player: Player, e?: { breaks?: boolean }): void

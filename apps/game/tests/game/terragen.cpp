@@ -48,6 +48,7 @@ struct Predicted
 	Water kind;
 	Biome biome;
 	std::string deep, bed_top;
+	std::string top; // the column's soil at its top, under what grows there
 };
 Predicted predict(const World &w, const Place &at);
 
@@ -61,14 +62,18 @@ struct Found
 };
 Found column(TestWorld &world, v3s16 p);
 
-// Each biome's top block (assets/world/biomes.json); a bed under rivers and lakes, the column's soil kind unless
-// the biome names its own.
-const std::map<std::string, std::string> TOP = { { "deep", "gravel" }, { "ocean", "sand" }, { "seaice", "gravel" }, { "beach", "sand" },
-	{ "desert", "sand" }, { "savanna", "dry_grass" }, { "grassland", "grass" }, { "forest", "grass" }, { "jungle", "grass" },
-	{ "taiga", "grass" }, { "tundra", "tundra" }, { "rock", "stone" }, { "snow", "snow" }, { "monsoon", "grass" },
-	{ "mediterranean", "dry_grass" }, { "saltflat", "salt_crust" }, { "marsh", "mud" }, { "floodplain", "grass" } };
+// Each biome's top block (assets/world/biomes.json) where it names its own; elsewhere the column's soil (predict()),
+// under what grows on it and laid as the biome says (sprint 194). A bed under rivers and lakes, the column's soil
+// kind unless the biome names its own.
+const std::map<std::string, std::string> TOP = { { "rock", "stone" }, { "snow", "snow" }, { "regolith", "regolith" },
+	{ "mare", "mare_regolith" }, { "dust", "rust_dust" }, { "sulfur", "sulfur_crust" } };
 const std::map<std::string, std::string> BED = { { "regolith", "regolith" }, { "mare", "mare_regolith" }, { "dust", "rust_dust" },
-	{ "sulfur", "sulfur_crust" }, { "saltflat", "salt_crust" }, { "marsh", "mud" } };
+	{ "sulfur", "sulfur_crust" } };
+const std::map<std::string, std::string> COVER = { { "savanna", "dry_grass" }, { "mediterranean", "dry_grass" },
+	{ "grassland", "grass" }, { "forest", "grass" }, { "jungle", "grass" }, { "taiga", "grass" }, { "monsoon", "grass" },
+	{ "floodplain", "grass" }, { "tundra", "tundra" }, { "saltflat", "salt_crust" } };
+const std::map<std::string, int> LAID = { { "deep", SOIL_STONY - 1 }, { "seaice", SOIL_STONY - 1 }, { "ocean", 0 },
+	{ "beach", 0 }, { "desert", 0 }, { "saltflat", 0 } }; // laid as gravel or sand: its stoniness
 
 bool tree(const std::string &node)
 {
@@ -127,7 +132,7 @@ TEST_CASE("terragen end to end: each column the generator made is terragen's, an
 		else if ((kind == "river" || kind == "lake") && want.water > want.terrain)
 			expect = { BED.count(biome) ? "core:" + BED.at(biome) : want.bed_top, "core:placer_gravel" };
 		else if (biome != "rock") // (bare peaks: the bedrock shows)
-			expect = { "core:" + TOP.at(biome) };
+			expect = { TOP.count(biome) ? "core:" + TOP.at(biome) : want.top };
 		const bool planted = tree(got.top);
 		if (!planted) {
 			CHECK(got.ground == std::optional<int>(want.terrain));
@@ -272,15 +277,15 @@ struct Laid
 Laid laid(Biome b)
 {
 	switch (b) {
-	case Biome::Deep: case Biome::SeaIce: return { 1, 2, SOIL };
-	case Biome::Ocean: return { 1, 3, SOIL };
-	case Biome::Beach: return { 2, 2, SOIL };
+	// (sprint 194: the sea's floor and the shore are the column's soil, laid as sand or gravel)
+	case Biome::Deep: case Biome::SeaIce: case Biome::Ocean: return { 1, SOIL, SOIL };
+	case Biome::Beach: return { 2, SOIL, SOIL };
 	case Biome::Desert: return { 2, 6, SOIL };
 	case Biome::Rock: return { 0, 0, SOIL };
 	case Biome::Snow: return { 1, 0, SOIL };
 	case Biome::Regolith: case Biome::Mare: case Biome::Dust: case Biome::Sulfur: return { 2, 0, 2 };
-	case Biome::SaltFlat: return { 1, 4, 2 };
-	case Biome::Marsh: return { 2, 3, 2 };
+	case Biome::SaltFlat: return { 1, SOIL, SOIL };
+	case Biome::Marsh: return { 2, SOIL, SOIL };
 	default: return { 1, SOIL, SOIL }; // the living land: grass over the column's soil
 	}
 }
@@ -301,9 +306,15 @@ Predicted predict(const World &w, const Place &at)
 	} else if (bed) {
 		const Soil top = soilLayer(s, 0);
 		const int stony = soilStony(top.stones);
-		out.bed_top = std::string("core:soil_") + SOIL_PARENT_NAMES[(int)soilParent(top.parent)] + (stony ? std::string("_") + SOIL_STONY_NAMES[stony] : "");
+		out.bed_top = std::string("core:soil_") + ROCK_NAMES[(int)soilRock(top.parent)] + (stony ? std::string("_") + SOIL_STONY_NAMES[stony] : "");
 		soil = deep;
 	}
+	// its top, where the biome's is the column's soil: as weathered, or as wind and water laid it; grown over, dry
+	const std::string biome = BIOME_NAMES[(int)gr.column.biome];
+	const Soil top = soilLayer(s, 0);
+	const int stony = LAID.count(biome) ? LAID.at(biome) : soilStony(top.stones);
+	out.top = std::string("core:soil_") + ROCK_NAMES[(int)soilRock(top.parent)] + (stony ? std::string("_") + SOIL_STONY_NAMES[stony] : "") +
+			(COVER.count(biome) && gr.kind == Water::None ? "_" + COVER.at(biome) : "");
 	const int depth = 20, below = depth - soil;
 	const Strata st = w.strata(at, gr);
 	const Rock rock = w.rock(st, below, out.terrain - depth);

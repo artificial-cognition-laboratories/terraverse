@@ -428,6 +428,8 @@ export type ModPanel = {
     id: string
     as: string
     title: string
+    /** The view draws its own frame: shown alone, floating (sprint 195). */
+    bare: boolean
     props: Record<string, unknown>
 }
 
@@ -480,6 +482,9 @@ export type UiValues = {
     /** The engine (server/game/modapi/ui): the track this player's game plays in place of the playlist (a mod's
      *  player.ui.music), its file as the client keeps it beside the views; null, the playlist. */
     music: { file: string; title: string }
+    /** The engine (server/game/modapi/ui): the game's own HUD pieces a mod hides for this player, its own drawn instead
+     *  (player.ui.stock); a piece left out is shown. null, all shown. */
+    stock: { health?: boolean; breath?: boolean; hotbar?: boolean; crosshair?: boolean }
     /** The engine (server/game/modapi/prompts): the mod's prompt this player looks at, and how far into holding it (0–1); null none. */
     prompt: { text: string; cost: string; hold: number; progress: number }
     /** The engine (server/game/modapi/deaths): this player is dead; who killed them (a name or species), and why they wait if a mod holds them. null alive. */

@@ -5,6 +5,9 @@ import { Call } from "../../wire"
 import { checks } from "../checks"
 import type { PanelsT } from "./panels"
 
+/** The game's own HUD pieces a mod may hide (ui.stock). */
+const HIDEABLE = ["health", "breath", "hotbar", "crosshair"]
+
 /** A mod's own pieces, by name ("horde:points"): a panel or a HUD piece (its view/, as prepared). */
 export type Pieces = ReadonlyMap<string, "panel" | "hud">
 
@@ -70,10 +73,24 @@ export function PlayerUi(opts: { name: string; channel: ChannelT; running: Runni
         opts.channel.tell(Call["ui.music"], opts.name, file, String(name))
     }
 
+    /** The game's own HUD pieces your game draws its own of, hidden ({ health: false }); left out, shown. */
+    function stock(e: unknown): void {
+        opts.here()
+        if (typeof e !== "object" || e === null) throw err("ARGUMENT_INVALID", { detail: "stock takes { health?, breath?, hotbar?, crosshair? }" })
+        const shown: Record<string, boolean> = {}
+        for (const [k, v] of Object.entries(e)) {
+            if (!HIDEABLE.includes(k)) throw err("ARGUMENT_INVALID", { detail: `the game has no HUD piece ${k}: ${HIDEABLE.join(", ")}` })
+            if (typeof v !== "boolean") throw err("ARGUMENT_INVALID", { detail: `${k} is shown (true) or not (false)` })
+            shown[k] = v
+        }
+        opts.channel.tell(Call["ui.stock"], opts.name, JSON.stringify(shown))
+    }
+
     return Object.freeze({
         hud: hud,
         toast: toast,
         music: music,
-        open: (panel: unknown, props: unknown, e?: { title?: unknown }) => opts.panels.open(opts.name, opts.here, panel, props, e),
+        stock: stock,
+        open: (panel: unknown, props: unknown, e?: { title?: unknown; frame?: unknown }) => opts.panels.open(opts.name, opts.here, panel, props, e),
     })
 }

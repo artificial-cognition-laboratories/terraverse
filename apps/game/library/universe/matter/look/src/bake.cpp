@@ -24,6 +24,11 @@ Tile block(const Material &material, const Style &style, uint32_t seed)
 	return out;
 }
 
+std::string substanceTexture(const std::string &id, Form form)
+{
+	return "tf_substance_" + id + (form == Form::Powder ? "_powder.png" : ".png");
+}
+
 std::string texture(const std::string &id)
 {
 	return "tf_material_" + id + ".png";
@@ -39,6 +44,29 @@ void bake(const Catalogue &catalogue, const std::string &dir)
 		f << png(block(e.material, catalogue.style(), SEED));
 		if (!f)
 			err::fail(errors::CantWrite, { .detail = path });
+	}
+	// every substance with a look, alone: pure sulfur, salt, quartz as themselves
+	for (const std::string &id : catalogue.minerals()) {
+		const Mineral m = *catalogue.mineral(id);
+		const Material solid{ .matrix = { { m, 1 } }, .grain = 2, .fabric = Fabric::Massive };
+		const Material powder{ .matrix = { { m, 1 } }, .grain = 0.2f, .fabric = Fabric::Loose };
+		for (const auto &[form, material] : { std::pair{ Form::Solid, &solid }, std::pair{ Form::Powder, &powder } }) {
+			const std::string path = dir + "/" + substanceTexture(id, form);
+			std::ofstream f(path, std::ios::binary);
+			f << png(block(*material, catalogue.style(), SEED));
+			if (!f)
+				err::fail(errors::CantWrite, { .detail = path });
+		}
+	}
+	for (const Cover &k : catalogue.covers()) {
+		const CoverTiles t = cover(k, catalogue.style(), SEED);
+		for (const auto &[face, tile] : { std::pair{ Face::Top, &t.top }, std::pair{ Face::North, &t.side } }) {
+			const std::string path = dir + "/" + coverTexture(k.id, face);
+			std::ofstream f(path, std::ios::binary);
+			f << png(*tile);
+			if (!f)
+				err::fail(errors::CantWrite, { .detail = path });
+		}
 	}
 }
 

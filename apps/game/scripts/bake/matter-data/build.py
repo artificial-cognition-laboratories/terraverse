@@ -113,6 +113,7 @@ LITERATURE = {
     "lignin": (-970, "from its heat of burning, 26 MJ/kg"),
     "hemicellulose": (-867, "from its heat of burning, 17 MJ/kg"),
     "humus": (-1084, "approx., humic acid, from its heat of burning"),
+    "chlorophyll": (-1280, "approx., from a heat of burning of about 35 MJ/kg"),
     "starch": (-955, "approx., as amylose"),
     "protein": (-500, "approx., per amino acid"),
     "resin": (-700, "approx., abietic acid"),

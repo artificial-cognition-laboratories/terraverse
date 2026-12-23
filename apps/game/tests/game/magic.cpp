@@ -99,7 +99,7 @@ TEST_CASE("the magic mod's spells chill, burn and strike what they reach, and st
 	std::vector<EntitySAO *> deer;
 	std::vector<u16> healthy;
 	for (int k = 0; k < 3; k++)
-		if (EntitySAO *d = creatures::Creatures::hatch(*w.env, "fauna:deer", f(herd + v3s16(k * 5, 0, 0)) * BS, 0, creatures::Origin::Egg)) {
+		if (EntitySAO *d = creatures::Creatures::hatch(*w.env, {.species = "fauna:deer", .feet = f(herd + v3s16(k * 5, 0, 0)) * BS, .origin = creatures::Origin::Egg})) {
 			deer.push_back(d);
 			healthy.push_back(d->getHP());
 		}

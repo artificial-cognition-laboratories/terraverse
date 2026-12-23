@@ -1,0 +1,18 @@
+{
+    "name": "@terraverse/delve-server",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "Hunt out from the town into wilds that get meaner the further you go. Earn coin and levels, arm yourself at the forge, and bring down the Warden.",
+    "dependencies": {
+        "@terraverse/arms": "file:../../mods/arms",
+        "@terraverse/commands": "file:../../mods/commands",
+        "@terraverse/delve": "file:./mods/delve",
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/flora": "file:../../mods/flora",
+        "@terraverse/magic": "file:../../mods/magic",
+        "@terraverse/materials": "file:../../mods/materials",
+        "@terraverse/props": "file:../../mods/props",
+        "@terraverse/tools": "file:../../mods/tools"
+    }
+}

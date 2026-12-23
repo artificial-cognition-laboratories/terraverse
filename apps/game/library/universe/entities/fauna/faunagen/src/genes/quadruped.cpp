@@ -10,7 +10,7 @@ const std::vector<GeneSpec> &quadrupedGenes()
 {
 	// clang-format off
 	static const std::vector<GeneSpec> genes = {
-		{ "shoulder",   "Shoulder height", "size", 0.015f, 2.0f,  "m",   "its height at the shoulder" },
+		{ "shoulder",   "Shoulder height", "size", 0.015f, 8.0f,  "m",   "its height at the shoulder (a giant's, sprint 195)" },
 		{ "build",      "Build",           "body", 0.0f,   1.0f,  "",    "slender .. stocky" },
 		{ "legs",       "Legs",            "legs", 0.3f,   0.75f, "",    "its legs' length, of its height" },
 		{ "length",     "Torso length",    "body", 0.7f,   3.2f,  "",    "its torso's length, of its height" },
@@ -32,6 +32,11 @@ const std::vector<GeneSpec> &quadrupedGenes()
 		{ "horn_spread","Horn spread",     "horns", 0.0f,  1.5f,  "rad", "rising together .. out to its sides" },
 		{ "horn_set",   "Horn set",        "horns", 0.0f,  1.6f,  "rad", "rising straight up .. swept back" },
 		{ "antlers",    "Antlers",         "horns", 0.0f,  1.0f,  "",    "a smooth horn .. a branching antler" },
+		{ "tusks",      "Tusk length",     "horns", 0.0f,  2.5f,  "",    "none .. its tusks' length, of its head's" },
+		{ "tusk_curve", "Tusk curve",      "horns", -0.5f, 3.0f,  "rad", "straight .. curling up and round" },
+		{ "trunk",      "Trunk",           "head",  0.0f,  2.0f,  "",    "none .. its trunk's length, of its head's" },
+		{ "shag",       "Shag",            "coat",  0.0f,  1.0f,  "",    "smooth .. fur standing out, in tufts" },
+		{ "frost",      "Frost",           "coat",  0.0f,  1.0f,  "",    "bare .. caked in snow and ice on top" },
 	};
 	// clang-format on
 	return genes;
@@ -44,9 +49,16 @@ struct Horned
 	float length = 0, curve = 0, spread = 0, set = 0, antlers = 0;
 };
 
-Creature q(std::vector<float> genes, Coat coat, Horned h = {})
+// Tusks, a trunk and what covers it (sprint 195): none for most.
+struct Extra
+{
+	float tusks = 0, tusk_curve = 0, trunk = 0, shag = 0, frost = 0;
+};
+
+Creature q(std::vector<float> genes, Coat coat, Horned h = {}, Extra x = {})
 {
 	genes.insert(genes.end(), { h.length, h.curve, h.spread, h.set, h.antlers });
+	genes.insert(genes.end(), { x.tusks, x.tusk_curve, x.trunk, x.shag, x.frost });
 	return Creature{ Plan::Quadruped, std::move(genes), coat };
 }
 } // namespace
@@ -96,6 +108,12 @@ const std::vector<Preset> &quadrupedPresets()
 		               { 0x4a5638, 0xb8b088, 0x3e4a30, 0x4a5638, 0x2e3624 }) },
 		{ "newt",      q({ 0.02f, 0.35f, 0.55f, 3.0f,  0.0f,  0.0f,   0.4f, 0.3f,  0.0f,  0.55f, 0.4f,  0.0f,  0.0f,  1.6f,  0.25f, 0.3f,  1.0f },
 		               { 0x5a4630, 0xe0802a, 0x5a4630, 0x5a4630, 0x5a4630 }) },
+		// the cold's (sprint 195): an armoured mammoth-beast that charges; its feet the colour of its tusks
+		{ "tuskbreaker", q({ 4.5f, 1.0f, 0.5f, 1.15f, 0.0f, 0.12f, 0.1f, 0.15f, 0.2f, 0.42f, 0.45f, 0.25f, 0.2f, 0.12f, 0.04f, 0.12f, 0.0f },
+		               { 0x5a4434, 0x6e5644, 0x4a382c, 0x5e4838, 0xe8dcc0 }, {}, { 1.8f, 1.1f, 1.4f, 0.75f, 0.4f }) },
+		// a white bear of the ice
+		{ "ice_bear", q({ 1.4f, 1.0f, 0.5f, 1.3f, 0.0f, 0.02f, 0.35f, 0.4f, 0.4f, 0.32f, 0.4f, 0.15f, 0.6f, 0.05f, 0.04f, 0.3f, 0.0f },
+		               { 0xe4e2da, 0xd8d4c8, 0xd0ccc0, 0xe8e6de, 0x2a2826 }, {}, { 0.0f, 0.0f, 0.0f, 0.45f, 0.3f }) },
 	};
 	// clang-format on
 	return presets;

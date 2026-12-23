@@ -25,6 +25,7 @@ add_library(fauna STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/src/body/body.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/voxel/shape.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/voxel/paint.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/voxel/cover.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/voxel/field.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/voxel/model.cpp)
 target_include_directories(fauna PUBLIC "${GAME_DIR}")

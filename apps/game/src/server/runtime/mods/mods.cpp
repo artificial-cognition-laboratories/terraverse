@@ -56,7 +56,8 @@ void registerModContent(Server *server, const sidecar::Content &content)
 		effects.push_back({ .name = e.name, .json = e.json });
 	server->terra().effects = effects_played::Played::boot({ .world = world, .defs = std::move(effects) });
 	server->terra().auras = effects_played::Auras::boot({ .world = world, .played = *server->terra().effects, .auras = aurasOf(content) });
-	server->terra().magic = magic::Magic::boot({ .world = world, .played = *server->terra().effects, .spells = spellsOf(content) });
+	server->terra().magic = magic::Magic::boot({ .world = world, .played = *server->terra().effects, .spells = spellsOf(content),
+			.heard = server->modapi() ? server->modapi()->spells.heard() : magic::Heard{} });
 	server->terra().arms = arms::Arms::boot({ .world = world, .table = armsOf(server, content), .played = server->terra().effects.get() });
 }
 

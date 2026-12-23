@@ -57,6 +57,11 @@ uint32_t colour(const Rig &rig, const Coat &coat, const shape::Frame &bone, cons
 	return shaded(c, FLECKS[hash(cube.x, cube.y, cube.z) % 3]);
 }
 
+float fleck(int x, int y, int z)
+{
+	return FLECKS[hash(x, y, z) % 3];
+}
+
 uint32_t shaded(uint32_t rgb, float by)
 {
 	uint32_t out = 0;

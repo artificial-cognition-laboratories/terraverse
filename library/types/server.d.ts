@@ -789,6 +789,11 @@ declare global {
         readonly held: { readonly item: ItemName; readonly count: number } | null
         /** What your mod shows them. */
         readonly ui: PlayerUi
+        /** The spells they may cast: one locked is refused them, its reason shown (mana spent, a silence). */
+        readonly spells: {
+            lock(item: ItemName, reason: string): void
+            unlock(item: ItemName): void
+        }
     }
 
     /** Where the game lets a HUD piece sit; it lays out each anchor's pieces in mod load order. */
@@ -837,6 +842,8 @@ declare global {
         toast(text: string, opts?: { seconds?: number }): void
         /** Your game's own music, round and round in place of the game's playlist: one of your tracks ("horde:shredder": assets/music/shredder.mp3, or .ogg). null gives the playlist back. */
         music(track: string | null): void
+        /** The game's own HUD pieces your game draws its own of, hidden for them: `{ health: false }` (its hearts). Left out, shown. */
+        stock(shown: { health?: boolean; breath?: boolean; hotbar?: boolean; crosshair?: boolean }): void
         /**
          * Open one of your panels (view/<name>.vue) for them, centred in the game's frame with `title` over it.
          * It takes their mouse and keyboard while it's open; Esc closes it.
@@ -844,7 +851,8 @@ declare global {
         open<P extends keyof ModPanels>(
             panel: P,
             props: ModPanels[P] extends { props: infer Props } ? Props : never,
-            opts?: { title?: string },
+            /** frame: "game" (default) puts it in the game's panel, its title and Close; "bare" shows the view alone, floating (Esc closes it). */
+            opts?: { title?: string; frame?: "game" | "bare" },
         ): Panel<ModPanels[P] extends { events: infer E extends Record<string, unknown[]> } ? E : {}>
     }
 
@@ -855,6 +863,8 @@ declare global {
         /** `by`: a player who did it; `body`: a creature a mod holds; `part`: where a shot struck. */
         hurt: { readonly player: Player; readonly hp: number; readonly damage: number; readonly by?: Player; readonly body?: Body; readonly part?: HitPart }
         died: { readonly player: Player; readonly by?: Player; readonly body?: Body }
+        /** A spell they cast (an item's spell, ItemDef.spell), as it went off: what a mod charges for it. */
+        cast: { readonly player: Player; readonly item: ItemName }
     }
 
     interface Players {
@@ -1006,8 +1016,11 @@ declare global {
     }
 
     interface Bodies {
-        /** One of a species (content.creatures), standing at a place. Genes out of their range are kept to it. Throws SPECIES_UNKNOWN, NOT_MADE. */
-        spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number> }): Body
+        /**
+         * One of a species (content.creatures), standing at a place. Genes out of their range are kept to it.
+         * `hp`: its health when full, over what its size gives (a boss; 1–65535, a player has 20). Throws SPECIES_UNKNOWN, NOT_MADE.
+         */
+        spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number>; hp?: number }): Body
         /** The creatures within `radius` m (at most 128). */
         near(pos: Vec3, radius: number): readonly Body[]
         /** Any body's events: those a mod spawned or found. */

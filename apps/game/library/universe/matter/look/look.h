@@ -84,6 +84,26 @@ struct Style
 	float noise = 0.04f;    // the fine speckle every surface has
 };
 
+// How a cover grows on what it covers
+enum class Growth : uint8_t { Blades, Tufts, Patches, Powder, Crystals };
+/*
+	What grows or settles on a material without being it (sprint 194): grass, moss, lichen, snow, frost, a crust.
+	It's made of substances like a material, and painted over one with alpha: a top wholly or in part, a side
+	as a fringe from the top down as far as it reaches, never a bottom. From covers.json.
+*/
+struct Cover
+{
+	std::string id, name;
+	std::vector<Material::Part> parts; // what it's made of, by mass
+	Growth growth = Growth::Powder;
+	float density = 0.9f; // how much of a top it covers
+	float reach = 0.25f;  // how far down a side, of a block (1: all of it)
+	float size = 1;       // a blade's length, a tuft's, a patch's or a crystal's size: pixels at 16 a side
+};
+// A cover's faces as the world draws them, SPAN blocks a side like block()'s: its top, and its sides (each
+// block's fringe from the top of its own row)
+struct CoverTiles;
+
 // A painted tile: size × size, RGBA bytes, rows from the top
 struct Tile
 {
@@ -110,6 +130,18 @@ Tile paint(const Material &material, const Style &style, uint32_t seed, const Pl
 // on the world's grid (a world-aligned tile) so no block beside another repeats it and a vein runs across them.
 constexpr int SPAN = 4;
 Tile block(const Material &material, const Style &style, uint32_t seed);
+struct CoverTiles
+{
+	Tile top, side;
+};
+CoverTiles cover(const Cover &cover, const Style &style, uint32_t seed);
+// What a material looks like from far enough off that its grains blur: its minerals' colours by volume, ruled by
+// what tints by tint^power (1 as paint() blends a fine-grained whole; less where grains sit side by side and a
+// little dark stuff doesn't stain the rest, as humus in a soil) (0xRRGGBB)
+uint32_t colour(const Material &material, float power = 1);
+// A rock's pebbles lying in loose ground, as block() lays them (SPAN blocks a side): the rock where a pebble is,
+// clear between, covering about `share` of the face
+Tile pebbles(const Material &rock, float share, const Style &style, uint32_t seed);
 // A tile as a PNG file's bytes
 std::string png(const Tile &tile);
 
@@ -139,6 +171,9 @@ public:
 	Material read(const Json::Value &def, const std::string &where) const;
 	// An entry written whole (its matrix spelled out), as read() reads it
 	Json::Value write(const Entry &entry) const;
+	// Every cover covers.json declares, and one by id
+	const std::vector<Cover> &covers() const { return covers_; }
+	const Cover *findCover(const std::string &id) const;
 	// The painter's style the tables keep (looks.json "style"), tuned in the lab
 	const Style &style() const { return style_; }
 
@@ -148,10 +183,13 @@ public:
 	const std::vector<std::string> &minerals() const { return mineral_ids_; }
 
 private:
+	std::vector<Cover> coversOf(const Json::Value &table) const;
+
 	std::vector<Entry> entries_;
 	std::vector<std::string> mineral_ids_;
 	std::vector<Mineral> minerals_;
 	std::vector<Entry> rocks_;
+	std::vector<Cover> covers_;
 	Style style_;
 };
 
@@ -165,13 +203,20 @@ Json::Value write(const Style &style);
 */
 void bake(const Catalogue &catalogue, const std::string &dir);
 std::string texture(const std::string &id);
+// A substance's own block as bake() paints it, of it alone: solid (massive), or its powder (loose grains)
+enum class Form : uint8_t { Solid, Powder };
+std::string substanceTexture(const std::string &id, Form form);
+// A cover's textures as bake() writes them: its top, and its sides
+std::string coverTexture(const std::string &id, Face face);
 
 // Names as the tables write them, for whoever reads or writes them (the lab)
 const char *name(Lustre lustre);
 const char *name(Habit habit);
 const char *name(Fabric fabric);
+const char *name(Growth growth);
 std::optional<Lustre> lustreOf(const std::string &name);
 std::optional<Habit> habitOf(const std::string &name);
 std::optional<Fabric> fabricOf(const std::string &name);
+std::optional<Growth> growthOf(const std::string &name);
 
 } // namespace look

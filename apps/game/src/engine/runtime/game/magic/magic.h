@@ -8,6 +8,7 @@
 #include "src/engine/runtime/game/magic/spell.h"
 #include <json/json.h>
 #include <chrono>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -19,6 +20,14 @@ namespace engine { struct World; }
 namespace effects_played { class Played; }
 
 namespace magic {
+
+// What mods are told of a player's casting (server/runtime/mods/modapi/spells.h, sprint 195).
+struct Heard
+{
+	std::function<void(const std::string &player, const std::string &item)> cast;
+	// a cast stopped by a lock: why, to show them
+	std::function<void(const std::string &player, const std::string &reason)> refused;
+};
 
 /*
 	Spells in the world (sprint 184; the client's half is client/world/magic): an item's spell cast by its holder
@@ -38,12 +47,16 @@ public:
 		engine::World &world;
 		effects_played::Played &played;
 		std::map<std::string, Spell> spells; // by item
+		Heard heard = {};
 	};
 	// Throws BaseException for a spell naming an effect no mod declared.
 	static std::unique_ptr<Magic> boot(Opts o);
 
 	// A UI event: true if it was magic's.
 	bool answer(PlayerSAO &who, const std::string &name, const Json::Value &payload);
+	// `player` may not cast `item`, for `reason` (shown them when they try); "" lets them again. A mod's policy:
+	// mana, a silence. False if `item` isn't a spell.
+	bool lock(const std::string &player, const std::string &item, const std::string &reason);
 	// Bolts on by `dtime`.
 	void step(float dtime);
 	// Every spell, for the client: UI value "magic".
@@ -95,6 +108,7 @@ private:
 	// by player, then item: when each may be cast again, by the clock (sprint 189: the step's time ran slow when the
 	// server lagged, and a cast the client allowed was refused)
 	std::map<std::string, std::map<std::string, std::chrono::steady_clock::time_point>> m_ready;
+	std::map<std::string, std::map<std::string, std::string>> m_locked; // by player, then item: why
 	std::vector<Bolt> m_bolts;
 	std::vector<Later> m_later;
 	double m_now = 0;

@@ -4,7 +4,9 @@
 #include "library/platform/error/error.h"
 #include "src/engine/build/make/mapgen_terra.h"
 #include "src/engine/build/make/land/terra_column.h"
+#include "src/engine/build/make/biomes.h"
 #include "library/platform/trace/trace.h"
+#include <algorithm>
 #include <optional>
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/platform/base/exceptions.h"
@@ -54,6 +56,18 @@ terra::Blocks terraBlocks(const BiomeManager *bmgr, const NodeDefManager *ndef)
 		blocks.biomes[i] = { b->c_top, b->c_filler, b->c_riverbed, b->c_water_top,
 			b->depth_top, b->depth_filler, b->depth_riverbed, b->depth_water_top };
 	}
+	// what grows on each biome's soil, and how it lies (sprint 194)
+	const std::vector<std::string> covers = biomeCovers();
+	const std::map<std::string, BiomeGround> grounds = readBiomeGround();
+	for (int i = 0; i < (int)terragen::Biome::Count; i++) {
+		const auto g = grounds.find(BIOME_NAMES[i]);
+		if (g == grounds.end())
+			continue;
+		const auto cover = std::find(covers.begin(), covers.end(), g->second.cover);
+		blocks.biomes[i].cover = cover == covers.end() ? 0 : (u8)(cover - covers.begin() + 1);
+		blocks.biomes[i].laid = g->second.laid == "sand" ? terra::Laid::Sand
+				: g->second.laid == "gravel" ? terra::Laid::Gravel : terra::Laid::Weathered;
+	}
 	auto need = [&](const std::string &alias) {
 		content_t c = ndef->getId(alias);
 		if (c == CONTENT_IGNORE)
@@ -65,9 +79,17 @@ terra::Blocks terraBlocks(const BiomeManager *bmgr, const NodeDefManager *ndef)
 	blocks.lava = need("mapgen_lava_source");
 	blocks.placer = need("mapgen_placer");
 	blocks.soil = need("mapgen_soil");
-	for (int p = 0; p < (int)SoilParent::Count; p++)
-		for (int k = 0; k < SOIL_STONY; k++)
-			blocks.soils[p][k] = need(std::string("mapgen_soil_") + SOIL_PARENT_NAMES[p] + (k ? std::string("_") + SOIL_STONY_NAMES[k] : ""));
+	const auto soils = [&](const std::string &under) {
+		terra::Soils out;
+		for (int r = 0; r < (int)terragen::Rock::Count; r++)
+			for (int k = 0; k < SOIL_STONY; k++)
+				out[r][k] = need(std::string("mapgen_soil_") + ROCK_NAMES[r] + (k ? std::string("_") + SOIL_STONY_NAMES[k] : "") +
+						(under.empty() ? "" : "_" + under));
+		return out;
+	};
+	blocks.soils = soils("");
+	for (const std::string &cover : covers)
+		blocks.covers.push_back(soils(cover));
 	for (int i = 0; i < (int)terragen::Rock::Count; i++)
 		blocks.rock[i] = need(std::string("mapgen_rock_") + ROCK_NAMES[i]);
 	blocks.ore[0] = CONTENT_IGNORE;

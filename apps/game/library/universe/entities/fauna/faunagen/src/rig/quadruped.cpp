@@ -28,6 +28,12 @@ constexpr float JOINT_IN = 0.45f; // how far up into the torso's depth a leg's j
 Leg leg(Built &b, const Creature &c, int parent, v3f joint, bool front, float side);
 // Its horns or antlers, from the crown of a skull `length` long and `back` round at its back, if it has any.
 void horns(Built &b, const Creature &c, int skull, float length, Girth back, float H);
+// Tusks from its jaw, curling up (sprint 195), and a trunk hanging from its snout's end.
+void tusks(Built &b, const Creature &c, int snout, float at, float snoutLength, Girth front, float H);
+void trunk(Built &b, const Creature &c, int snout, float at, Girth front, float H);
+// A chain of head bones from `at` along `d`, each segment curling `curve`/n about the head's crosswise line
+// (toward its crown); `root` thick at the root, tapering by `taper`; each a HeadBone. → its end.
+v3f chain(Built &b, int parent, v3f at, v3f d, float length, float curve, float root, float taper, int n, Region region);
 } // namespace
 
 Rig quadruped(const Creature &c)
@@ -94,6 +100,10 @@ Rig quadruped(const Creature &c)
 		r.ears.push_back(b.add(Part::Ear, r.skull, E, { E * 0.28f, E * 0.07f }, { E * 0.1f, E * 0.04f }, Region::Ears));
 
 	horns(b, c, r.skull, H * (1 - snout), skullBack, H);
+	tusks(b, c, r.snout, H * (1 - snout), H * snout, skullFront, H);
+	trunk(b, c, r.snout, H, skullFront, H);
+	r.shag = surface(get(c, Q::Shag));
+	r.frost = surface(get(c, Q::Frost));
 
 	// the tail, from the top of the rump, in segments no longer than a tenth of its height
 	const float T = get(c, Q::Tail) * Lt, root = get(c, Q::TailGirth) * S;
@@ -153,6 +163,47 @@ void horns(Built &b, const Creature &c, int skull, float length, Girth back, flo
 			at = to;
 		}
 	}
+}
+
+void tusks(Built &b, const Creature &c, int snout, float at, float snoutLength, Girth front, float H)
+{
+	const float L = get(c, Q::Tusks) * H;
+	if (L < 0.05f * H)
+		return;
+	const float root = H * 0.07f * (0.7f + 0.3f * std::min(get(c, Q::Tusks), 2.0f));
+	for (float side : { -1.0f, 1.0f }) {
+		// from the jaw's corners, forward, out and down, then up as they curl
+		v3f d(side * 0.3f, -0.55f, 0.78f);
+		d.normalize();
+		chain(b, snout, v3f(side * front.half_wide * 0.55f, -front.half_tall * 0.45f, at + snoutLength * 0.45f), d, L,
+				get(c, Q::TuskCurve), root, 0.6f, 5, Region::Nose);
+	}
+}
+
+void trunk(Built &b, const Creature &c, int snout, float at, Girth front, float H)
+{
+	const float L = get(c, Q::Trunk) * H;
+	if (L < 0.1f * H)
+		return;
+	// down from the snout's end, its tip curling a little forward
+	v3f d(0, -0.92f, 0.38f);
+	d.normalize();
+	chain(b, snout, v3f(0, -front.half_tall * 0.1f, at), d, L, 0.7f, front.half_wide * 0.42f, 0.55f, 6, Region::Face);
+}
+
+v3f chain(Built &b, int parent, v3f at, v3f d, float length, float curve, float root, float taper, int n, Region region)
+{
+	const float seg = length / n;
+	for (int i = 0; i < n; i++) {
+		const float a = 1 - taper * float(i) / n, z = 1 - taper * float(i + 1) / n;
+		const float t = curve / n, y = d.Y * std::cos(t) + d.Z * std::sin(t), zz = d.Z * std::cos(t) - d.Y * std::sin(t);
+		d = v3f(d.X, y, zz);
+		const v3f to = at + d * seg;
+		parent = b.add(Part::Horn, parent, seg, { root * a, root * a }, { root * z, root * z }, region);
+		b.rig.horns.push_back({ parent, at, to });
+		at = to;
+	}
+	return at;
 }
 
 Leg leg(Built &b, const Creature &c, int parent, v3f joint, bool front, float side)

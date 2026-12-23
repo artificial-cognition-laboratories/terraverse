@@ -36,7 +36,7 @@ sidecar::Entries Panels::calls()
 			if (a.string(5).size() > PROPS_MOST)
 				throw Refusal("ARGUMENT_INVALID", "a panel's props are at most 64 KB");
 			parsed(a.string(5)); // (refused here, not when it's sent)
-			Panel panel{ a.string(1), a.string(2), a.string(3), a.string(4).substr(0, NAME_MOST), a.string(5) };
+			Panel panel{ a.string(1), a.string(2), a.string(3), a.string(4).substr(0, NAME_MOST), a.string(5), a.string(6) == "bare" };
 			auto it = find(player, panel.mod, panel.id);
 			if (it != m_open[player].end()) {
 				*it = std::move(panel);
@@ -120,6 +120,7 @@ void Panels::sent(const std::string &player)
 		v["id"] = panel.id;
 		v["as"] = panel.as;
 		v["title"] = panel.title;
+		v["bare"] = panel.bare;
 		v["props"] = parsed(panel.props);
 		list.append(v);
 	}

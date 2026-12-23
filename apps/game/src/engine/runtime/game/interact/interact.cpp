@@ -96,15 +96,17 @@ bool supported(ServerEnvironment &env, v3s16 p, MapNode n)
 std::vector<ItemStack> drops(const NodeDefManager *ndef, IItemDefManager *idef, MapNode n)
 {
 	const ContentFeatures &f = ndef->get(n);
+	const std::optional<u32> span = colourSpan(f.param_type_2);
+	ItemStack s(f.name, 1, 0, idef);
 	if (f.drop) {
 		if (f.drop->empty())
 			return {};
-		ItemStack s;
+		s = ItemStack();
 		s.deSerialize(*f.drop, idef);
-		return { s };
 	}
-	ItemStack s(f.name, 1, 0, idef);
-	if (const std::optional<u32> span = colourSpan(f.param_type_2))
+	// its colour, which for a soil is what it's made of: one that drops another (turf: the soil under its grass)
+	// gives it the same
+	if (span)
 		s.metadata.setString("palette_index", std::to_string(n.param2 / *span * *span));
 	return { s };
 }
@@ -173,7 +175,7 @@ bool place(engine::World &world, PlayerSAO *placer, ItemStack &stack, const Poin
 	if (const std::optional<std::string> species = eggs ? eggs->hatches(def.name) : std::nullopt; species && pointed.type == POINTEDTHING_NODE) {
 		const v3f look = placer ? lookDir(placer) : v3f(0, 0, 1);
 		const v3f feet = intToFloat(pointed.node_abovesurface, BS) - v3f(0, 0.5f * BS, 0);
-		if (!creatures::Creatures::hatch(*world.env, *species, feet, std::atan2(look.X, look.Z), creatures::Origin::Egg))
+		if (!creatures::Creatures::hatch(*world.env, {.species = *species, .feet = feet, .heading = std::atan2(look.X, look.Z), .origin = creatures::Origin::Egg}))
 			return false;
 		actionstream << (placer ? placer->getPlayer()->getName() : "") << " hatches a " << *species << " at " << where(pointed.node_abovesurface) << std::endl;
 		if (!creative(world, placer))

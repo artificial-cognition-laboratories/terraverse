@@ -26,6 +26,18 @@ Ui::Ui(Opts o) :
 	m_server(o.server)
 {}
 
+void Ui::toast(const std::string &player, const std::string &text, double seconds)
+{
+	RemotePlayer *p = m_server.getEnv().getPlayer(player);
+	if (!p)
+		return;
+	Json::Value v;
+	v["n"] = ++m_toasts;
+	v["text"] = text.substr(0, TOAST_MOST);
+	v["seconds"] = std::clamp(seconds, 0.5, 30.0);
+	m_server.setUi(p, "toast", written(v));
+}
+
 sidecar::Entries Ui::calls()
 {
 	using sidecar::Args;
@@ -60,14 +72,7 @@ sidecar::Entries Ui::calls()
 		} },
 		// [player, text, seconds]
 		{ Call::UiToast, [this](const Args &a) {
-			RemotePlayer *p = m_server.getEnv().getPlayer(a.string(0));
-			if (!p)
-				return answers::none();
-			Json::Value v;
-			v["n"] = ++m_toasts;
-			v["text"] = a.string(1).substr(0, TOAST_MOST);
-			v["seconds"] = std::clamp(a.number(2), 0.5, 30.0);
-			m_server.setUi(p, "toast", written(v));
+			toast(a.string(0), a.string(1), a.number(2));
 			return answers::none();
 		} },
 		// [player, file, title]: the track their game plays in place of the playlist (a mod's, as media); "" none
@@ -81,6 +86,22 @@ sidecar::Entries Ui::calls()
 				v["title"] = a.string(2).substr(0, TOAST_MOST);
 			}
 			m_server.setUi(p, "music", written(v));
+			return answers::none();
+		} },
+		// [player, JSON { health?, breath?, hotbar?, crosshair? }]: the game's own HUD pieces shown (absent, shown)
+		{ Call::UiStock, [this](const Args &a) {
+			RemotePlayer *p = m_server.getEnv().getPlayer(a.string(0));
+			if (!p)
+				return answers::none();
+			Json::Value in;
+			std::istringstream text(a.string(1));
+			if (!Json::parseFromStream(Json::CharReaderBuilder(), text, &in, nullptr) || !in.isObject())
+				throw Refusal("ARGUMENT_INVALID", "the stock pieces shown are { health?, breath?, hotbar?, crosshair? }");
+			Json::Value v(Json::objectValue);
+			for (const char *piece : { "health", "breath", "hotbar", "crosshair" })
+				if (in[piece].isBool())
+					v[piece] = in[piece].asBool();
+			m_server.setUi(p, "stock", written(v));
 			return answers::none();
 		} },
 	};

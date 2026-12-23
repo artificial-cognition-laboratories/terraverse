@@ -36,6 +36,7 @@ public:
 private:
 	struct Panel {
 		std::string mod, id, as, title, props; // props: JSON
+		bool bare = false;                     // the view draws its own frame
 	};
 	// Their panels, sent to them whole.
 	void sent(const std::string &player);

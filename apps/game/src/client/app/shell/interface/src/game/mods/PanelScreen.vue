@@ -28,15 +28,19 @@ function close(p: ModPanel) {
 
 <template>
     <div class="panels">
+        <template v-for="(p, i) in panels" :key="`${p.mod}/${p.id}`">
+        <div v-if="p.bare" :class="['bare', { under: i < panels.length - 1 }]">
+            <ModFrame :piece="asPiece(p)" @event="(name, args) => asked(p, name, args)" />
+        </div>
         <Panel
-            v-for="(p, i) in panels"
-            :key="`${p.mod}/${p.id}`"
+            v-else
             :title="p.title || p.as.split(':').pop()"
             :class="['panel', { under: i < panels.length - 1 }]"
         >
             <template #actions><Button variant="ghost" size="sm" @click="close(p)">Close</Button></template>
             <ModFrame :piece="asPiece(p)" @event="(name, args) => asked(p, name, args)" />
         </Panel>
+        </template>
     </div>
 </template>
 
@@ -44,5 +48,6 @@ function close(p: ModPanel) {
 .panels { position: fixed; inset: 0; display: grid; place-items: center; }
 .panel { grid-area: 1 / 1; max-width: min(90vw, 60rem); max-height: 85vh; overflow: auto; }
 /* one under another waits its turn: seen, never pressed */
+.bare { grid-area: 1 / 1; max-width: 96vw; max-height: 92vh; overflow: hidden; }
 .under { pointer-events: none; opacity: 0.5; }
 </style>

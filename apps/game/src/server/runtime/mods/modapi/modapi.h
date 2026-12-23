@@ -13,6 +13,7 @@
 #include "src/server/runtime/mods/modapi/matter.h"
 #include "src/server/runtime/mods/modapi/players.h"
 #include "src/server/runtime/mods/modapi/deaths.h"
+#include "src/server/runtime/mods/modapi/spells.h"
 #include "src/server/runtime/mods/modapi/prompts.h"
 #include "src/server/runtime/mods/modapi/structures.h"
 #include "src/server/runtime/mods/modapi/ui.h"
@@ -52,6 +53,7 @@ public:
 	Keys keys;
 	Prompts prompts;
 	Deaths deaths;
+	Spells spells;
 	sidecar::Handlers handlers;  // every leaf's calls
 
 	// A run of the mods starting: what the last one showed is gone.

@@ -7,6 +7,7 @@
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include <json/json.h>
+#include <algorithm>
 #include <memory>
 #include <sstream>
 
@@ -46,6 +47,30 @@ void readBiomes(BiomeManager &biomes, const NodeDefManager &ndef)
 			throw BaseException("world: biomes.json: " + b->name + " couldn't be added");
 		b.release(); // the manager's now
 	}
+}
+
+std::map<std::string, BiomeGround> readBiomeGround()
+{
+	std::map<std::string, BiomeGround> out;
+	const Json::Value biomes = read("biomes.json")["biomes"]; // (kept: a range over a temporary's member dangles)
+	for (const Json::Value &d : biomes) {
+		BiomeGround g{ .cover = d.get("cover", "").asString(), .laid = d.get("laid", "weathered").asString() };
+		if (g.laid != "weathered" && g.laid != "sand" && g.laid != "gravel")
+			throw BaseException("world: biomes.json: " + d["name"].asString() + "'s soil can't lie as \"" + g.laid +
+					"\" (weathered, sand or gravel)");
+		out[d["name"].asString()] = g;
+	}
+	return out;
+}
+
+std::vector<std::string> biomeCovers()
+{
+	std::vector<std::string> out;
+	for (const auto &[name, g] : readBiomeGround())
+		if (!g.cover.empty() && std::find(out.begin(), out.end(), g.cover) == out.end())
+			out.push_back(g.cover);
+	std::sort(out.begin(), out.end());
+	return out;
 }
 
 namespace {

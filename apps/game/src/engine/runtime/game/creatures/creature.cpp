@@ -64,6 +64,8 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 	m_wild = v["wild"].asBool();
 	if (v.isMember("hp"))
 		m_saved_hp = (u16)v["hp"].asUInt();
+	if (v.isMember("hp_max"))
+		m_health = (u16)std::clamp(v["hp_max"].asUInt(), 1u, (unsigned)U16_MAX);
 	m_random.seed(m_seed ^ (u32)std::random_device()());
 	m_for = between(0, STAND_HI);
 	m_call = between(0, CALL_HI);
@@ -76,12 +78,14 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 	p.static_save = true;
 	p.pointable = PointabilityType::POINTABLE;
 	// a box round it standing, its feet at the bottom: about as wide as it's deep at the middle
-	const float half = std::clamp(rig.height * 0.3f, 0.08f, 0.6f);
+	// (a giant's as wide as its body, sprint 195: a box is all the world has of it)
+	const float half = std::clamp(rig.height * 0.3f, 0.08f, 4.0f);
 	const float tall = std::max(rig.height * 1.15f, 0.15f);
 	p.collisionbox = aabb3f(-half, 0, -half, half, tall, half);
 	p.selectionbox = p.collisionbox;
-	p.stepheight = (rig.hip > 0.4f ? 1.05f : 0.55f) * BS; // a deer steps up a block, a crow half
-	p.hp_max = healthOf(rig.mass);
+	// a deer steps up a block, a crow half; a giant what its knee clears, a few blocks at most
+	p.stepheight = std::clamp(rig.hip * 0.3f, rig.hip > 0.4f ? 1.05f : 0.55f, 4.0f) * BS;
+	p.hp_max = m_health.value_or(healthOf(rig.mass));
 	self.setArmorGroups({ { "fleshy", 100 } });
 	self.setAcceleration(v3f(0, -kinds::gravity(*self.getEnv()), 0));
 	self.setRotation(v3f(0, m_heading * core::RADTODEG, 0));
@@ -210,6 +214,8 @@ std::string Creature::state(const EntitySAO &self) const
 		v["wild"] = true;
 	if (!m_genes.isNull())
 		v["genes"] = m_genes;
+	if (m_health)
+		v["hp_max"] = *m_health;
 	return kinds::write(v);
 }
 
@@ -246,7 +252,8 @@ bool Creature::gone(EntitySAO &self, float dt)
 
 u16 healthOf(float kg)
 {
-	return (u16)std::clamp(std::lround(2 * std::cbrt(std::max(kg, 0.0f))), 2L, 40L);
+	// (to a giant's few hundred: a person 9, a mammoth 44, a storeys-tall giant ~200)
+	return (u16)std::clamp(std::lround(2 * std::cbrt(std::max(kg, 0.0f))), 2L, 1000L);
 }
 
 float wrapped(float radians)

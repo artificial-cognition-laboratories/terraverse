@@ -97,7 +97,7 @@
 			"green": "#4f8a3a",
 			"game": {
 				"wild": {
-					"weight": 7.0,
+					"weight": 2.33,
 					"heat": [
 						-0.4,
 						1
@@ -130,7 +130,7 @@
 			"green": "#477f35",
 			"game": {
 				"wild": {
-					"weight": 8,
+					"weight": 2.67,
 					"heat": [
 						-0.2,
 						1
@@ -166,7 +166,7 @@
 			"blooms": 0.3,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -189,7 +189,7 @@
 			"id": "poppy",
 			"habit": "upright",
 			"name": "Poppy",
-			"height": 2,
+			"height": 3,
 			"leaf": "lobed",
 			"leaves": 0.3,
 			"leafSize": 0.3,
@@ -201,7 +201,7 @@
 			"bloomSize": 0.55,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.2,
 						0.6
@@ -224,7 +224,7 @@
 			"id": "azure_bluet",
 			"habit": "upright",
 			"name": "Azure bluet",
-			"height": 1,
+			"height": 2,
 			"leaf": "oval",
 			"leaves": 0.4,
 			"leafSize": 0.25,
@@ -237,7 +237,7 @@
 			"blooms": 0.8,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -260,7 +260,7 @@
 			"id": "oxeye_daisy",
 			"habit": "upright",
 			"name": "Oxeye daisy",
-			"height": 2,
+			"height": 3,
 			"leaf": "lobed",
 			"leaves": 0.4,
 			"leafSize": 0.3,
@@ -272,7 +272,7 @@
 			"bloomSize": 0.6,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -295,7 +295,7 @@
 			"id": "allium",
 			"habit": "upright",
 			"name": "Allium",
-			"height": 2,
+			"height": 3,
 			"leaf": "blade",
 			"leaves": 0.2,
 			"leafSize": 0.4,
@@ -306,7 +306,7 @@
 			"bloomSize": 0.6,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -329,7 +329,7 @@
 			"id": "blue_orchid",
 			"habit": "upright",
 			"name": "Blue orchid",
-			"height": 2,
+			"height": 3,
 			"leaf": "oval",
 			"leaves": 0.3,
 			"leafSize": 0.5,
@@ -343,7 +343,7 @@
 			"blooms": 0.7,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -366,7 +366,7 @@
 			"id": "red_tulip",
 			"habit": "upright",
 			"name": "Red tulip",
-			"height": 2,
+			"height": 3,
 			"leaf": "blade",
 			"leaves": 0.2,
 			"leafSize": 0.8,
@@ -377,7 +377,7 @@
 			"bloomSize": 0.6,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -400,7 +400,7 @@
 			"id": "pink_tulip",
 			"habit": "upright",
 			"name": "Pink tulip",
-			"height": 2,
+			"height": 3,
 			"leaf": "blade",
 			"leaves": 0.2,
 			"leafSize": 0.8,
@@ -411,7 +411,7 @@
 			"bloomSize": 0.6,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -434,7 +434,7 @@
 			"id": "orange_tulip",
 			"habit": "upright",
 			"name": "Orange tulip",
-			"height": 2,
+			"height": 3,
 			"leaf": "blade",
 			"leaves": 0.2,
 			"leafSize": 0.8,
@@ -445,7 +445,7 @@
 			"bloomSize": 0.6,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -468,7 +468,7 @@
 			"id": "white_tulip",
 			"habit": "upright",
 			"name": "White tulip",
-			"height": 2,
+			"height": 3,
 			"leaf": "blade",
 			"leaves": 0.2,
 			"leafSize": 0.8,
@@ -479,7 +479,7 @@
 			"bloomSize": 0.6,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -502,7 +502,7 @@
 			"id": "lavender",
 			"habit": "upright",
 			"name": "Lavender",
-			"height": 2,
+			"height": 3,
 			"leaf": "needle",
 			"leaves": 0.7,
 			"leafSize": 0.3,
@@ -514,7 +514,7 @@
 			"bloomSize": 0.3,
 			"game": {
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						0.1,
 						0.8
@@ -547,7 +547,7 @@
 			"bloomSize": 0.5,
 			"game": {
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.2,
 						0.5
@@ -557,7 +557,8 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				},
 				"seed": "core:wheat_seeds",
 				"produce": "core:wheat",
@@ -608,7 +609,7 @@
 					}
 				],
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -618,7 +619,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -637,7 +638,7 @@
 			"fruitSize": 0.5,
 			"game": {
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -647,7 +648,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				},
 				"seed": "core:carrot",
 				"produce": "core:carrot",
@@ -678,7 +680,7 @@
 			"rootColour": "#c8a060",
 			"game": {
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.4,
 						0.3
@@ -688,7 +690,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				},
 				"seed": "core:potato",
 				"produce": "core:potato",
@@ -716,7 +719,7 @@
 			"fruitSize": 0.6,
 			"game": {
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -726,7 +729,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				},
 				"seed": "core:beetroot_seeds",
 				"produce": "core:beetroot",
@@ -1014,7 +1018,7 @@
 			"game": {
 				"seed": "core:reed_seeds",
 				"wild": {
-					"weight": 25,
+					"weight": 8.33,
 					"heat": [
 						-0.4,
 						1
@@ -1039,7 +1043,7 @@
 			"game": {
 				"seed": "core:cattail_seeds",
 				"wild": {
-					"weight": 20,
+					"weight": 6.67,
 					"heat": [
 						-0.3,
 						0.8
@@ -1065,7 +1069,7 @@
 			"game": {
 				"seed": "core:papyrus_seeds",
 				"wild": {
-					"weight": 3.0,
+					"weight": 1.0,
 					"heat": [
 						0.3,
 						1
@@ -1119,7 +1123,7 @@
 				"seed": "core:barley_seeds",
 				"produce": "core:barley",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.4,
 						0.4
@@ -1129,7 +1133,8 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1148,7 +1153,7 @@
 				"seed": "core:oats_seeds",
 				"produce": "core:oats",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.4,
 						0.3
@@ -1158,7 +1163,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1177,7 +1183,7 @@
 				"seed": "core:rye_seeds",
 				"produce": "core:rye",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.6,
 						0.2
@@ -1187,7 +1193,8 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1217,8 +1224,9 @@
 						1
 					],
 					"light": "open",
-					"patch": 0.6,
-					"bank": true
+					"patch": 0.55,
+					"bank": true,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1237,7 +1245,7 @@
 				"seed": "core:millet_seeds",
 				"produce": "core:millet",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -1247,7 +1255,8 @@
 						-0.3
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1269,7 +1278,7 @@
 				"seed": "core:sorghum_seeds",
 				"produce": "core:sorghum",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
@@ -1279,7 +1288,7 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -1305,7 +1314,7 @@
 				"produce": "core:flax_fibre",
 				"produceName": "Flax fibre",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -1315,7 +1324,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1342,7 +1352,7 @@
 				"produce": "core:cotton",
 				"produceName": "Cotton boll",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
@@ -1352,7 +1362,7 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -1372,7 +1382,7 @@
 				"produce": "core:parsnip",
 				"produceName": "Parsnip",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -1382,7 +1392,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1403,7 +1414,7 @@
 				"produce": "core:radish",
 				"produceName": "Radish",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -1413,7 +1424,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1434,7 +1446,7 @@
 				"produce": "core:turnip",
 				"produceName": "Turnip",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -1444,7 +1456,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1465,7 +1478,7 @@
 				"produce": "core:onion",
 				"produceName": "Onion",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -1475,7 +1488,8 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1495,7 +1509,7 @@
 				"seed": "core:garlic",
 				"produce": "core:garlic",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -1505,7 +1519,8 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1526,7 +1541,7 @@
 				"produce": "core:leek",
 				"produceName": "Leek",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -1536,7 +1551,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1556,7 +1572,7 @@
 				"produce": "core:sweet_potato",
 				"produceName": "Sweet potato",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
@@ -1566,7 +1582,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -1588,7 +1604,7 @@
 				"produce": "core:cassava",
 				"seedName": "Cassava cutting",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
@@ -1598,7 +1614,7 @@
 						1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -1617,7 +1633,7 @@
 				"seed": "core:lettuce_seeds",
 				"produce": "core:lettuce",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -1627,7 +1643,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1647,7 +1664,7 @@
 				"seed": "core:cabbage_seeds",
 				"produce": "core:cabbage",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -1657,7 +1674,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -1674,7 +1691,7 @@
 				"seed": "core:kale_seeds",
 				"produce": "core:kale",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -1684,7 +1701,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1701,7 +1719,7 @@
 				"seed": "core:spinach_seeds",
 				"produce": "core:spinach",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -1711,7 +1729,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1729,7 +1748,7 @@
 				"seed": "core:chard_seeds",
 				"produce": "core:chard",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -1739,7 +1758,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1767,7 +1787,7 @@
 				"produce": "core:tomato",
 				"produceName": "Tomato",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -1777,7 +1797,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -1802,7 +1822,7 @@
 				"produce": "core:pepper",
 				"produceName": "Pepper",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
@@ -1812,7 +1832,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1837,7 +1858,7 @@
 				"produce": "core:chilli",
 				"produceName": "Chilli",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
@@ -1847,7 +1868,8 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -1874,7 +1896,7 @@
 				"produce": "core:aubergine",
 				"produceName": "Aubergine",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
@@ -1884,7 +1906,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -1909,7 +1931,7 @@
 				"produce": "core:bean",
 				"produceName": "Beans",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -1919,7 +1941,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -1943,7 +1965,7 @@
 				"produce": "core:pea",
 				"produceName": "Peas",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -1953,7 +1975,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -1979,7 +2001,7 @@
 				"produce": "core:broad_bean",
 				"produceName": "Broad beans",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -1989,7 +2011,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -2013,7 +2036,7 @@
 				"produce": "core:cucumber",
 				"produceName": "Cucumber",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2023,7 +2046,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -2048,7 +2071,7 @@
 				"produce": "core:pumpkin",
 				"produceName": "Pumpkin",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2058,7 +2081,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -2082,7 +2105,7 @@
 				"seed": "core:squash_seeds",
 				"produce": "core:squash",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2092,7 +2115,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -2117,7 +2140,7 @@
 				"produce": "core:melon",
 				"produceName": "Melon",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
@@ -2127,7 +2150,7 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -2152,7 +2175,7 @@
 				"produce": "core:strawberry",
 				"produceName": "Strawberry",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2162,7 +2185,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -2187,7 +2211,7 @@
 				"produce": "core:sunflower_seeds",
 				"produceName": "Sunflower seeds",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2197,7 +2221,7 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -2218,7 +2242,7 @@
 				"produce": "core:hop",
 				"produceName": "Hops",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.55,
 						0.05
@@ -2228,7 +2252,7 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -2251,7 +2275,7 @@
 				"seedName": "Grape cutting",
 				"produceName": "Grapes",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2261,7 +2285,7 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55
 				}
 			}
 		},
@@ -2282,7 +2306,7 @@
 				"produce": "core:mint",
 				"produceName": "Mint",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2292,7 +2316,8 @@
 						1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -2313,7 +2338,7 @@
 				"produce": "core:basil",
 				"produceName": "Basil",
 				"wild": {
-					"weight": 0.6,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
@@ -2323,7 +2348,8 @@
 						0.7
 					],
 					"light": "open",
-					"patch": 0.55
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -2344,7 +2370,7 @@
 				"produce": "core:sage",
 				"produceName": "Sage",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2354,7 +2380,8 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -2376,7 +2403,7 @@
 				"produce": "core:rosemary",
 				"produceName": "Rosemary",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2386,7 +2413,8 @@
 						-0.3
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -2408,7 +2436,7 @@
 				"produce": "core:thyme",
 				"produceName": "Thyme",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2418,7 +2446,8 @@
 						-0.3
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -2441,7 +2470,7 @@
 				"produce": "core:chamomile",
 				"produceName": "Chamomile",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2451,14 +2480,15 @@
 						0.1
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
 		{
 			"id": "cornflower",
 			"habit": "upright",
-			"height": 2,
+			"height": 3,
 			"leaf": "needle",
 			"leaves": 0.5,
 			"leafSize": 0.3,
@@ -2472,7 +2502,7 @@
 			"game": {
 				"seed": "core:cornflower_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2489,7 +2519,7 @@
 		{
 			"id": "bluebell",
 			"habit": "upright",
-			"height": 1,
+			"height": 2,
 			"leaf": "blade",
 			"leaves": 0.4,
 			"leafSize": 0.6,
@@ -2503,7 +2533,7 @@
 			"game": {
 				"seed": "core:bluebell_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.3,
 						0.3
@@ -2531,7 +2561,7 @@
 			"game": {
 				"seed": "core:foxglove_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.3,
 						0.4
@@ -2559,7 +2589,7 @@
 			"game": {
 				"seed": "core:lupin_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.4,
 						0.4
@@ -2576,7 +2606,7 @@
 		{
 			"id": "buttercup",
 			"habit": "upright",
-			"height": 1,
+			"height": 2,
 			"leaf": "lobed",
 			"leaves": 0.4,
 			"leafSize": 0.3,
@@ -2589,7 +2619,7 @@
 			"game": {
 				"seed": "core:buttercup_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2619,7 +2649,7 @@
 			"game": {
 				"seed": "core:clover_seeds",
 				"wild": {
-					"weight": 6,
+					"weight": 18,
 					"heat": [
 						-0.35,
 						0.45
@@ -2649,7 +2679,7 @@
 			"game": {
 				"seed": "core:red_clover_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2680,7 +2710,7 @@
 			"game": {
 				"seed": "core:violet_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2710,7 +2740,7 @@
 			"game": {
 				"seed": "core:primrose_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.3,
 						0.3
@@ -2738,7 +2768,7 @@
 			"game": {
 				"seed": "core:iris_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2755,7 +2785,7 @@
 		{
 			"id": "marigold",
 			"habit": "upright",
-			"height": 1,
+			"height": 2,
 			"leaf": "compound",
 			"leaves": 0.7,
 			"leafSize": 0.3,
@@ -2769,7 +2799,7 @@
 			"game": {
 				"seed": "core:marigold_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2800,7 +2830,7 @@
 			"game": {
 				"seed": "core:cosmos_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2830,7 +2860,7 @@
 			"game": {
 				"seed": "core:thistle_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.3,
 						0.6
@@ -2861,7 +2891,7 @@
 			"game": {
 				"seed": "core:lily_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						0,
 						0.8
@@ -2878,7 +2908,7 @@
 		{
 			"id": "snowdrop",
 			"habit": "upright",
-			"height": 1,
+			"height": 2,
 			"leaf": "blade",
 			"leaves": 0.3,
 			"leafSize": 0.6,
@@ -2891,7 +2921,7 @@
 			"game": {
 				"seed": "core:snowdrop_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.6,
 						0.1
@@ -2921,7 +2951,7 @@
 			"game": {
 				"seed": "core:edelweiss_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.7,
 						-0.1
@@ -2951,7 +2981,7 @@
 			"game": {
 				"seed": "core:yarrow_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2980,7 +3010,7 @@
 			"game": {
 				"seed": "core:goldenrod_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
@@ -2997,7 +3027,7 @@
 		{
 			"id": "orchid",
 			"habit": "upright",
-			"height": 2,
+			"height": 3,
 			"leaf": "broad",
 			"leaves": 0.2,
 			"leafSize": 0.6,
@@ -3012,7 +3042,7 @@
 			"game": {
 				"seed": "core:orchid_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						0.4,
 						1
@@ -3042,7 +3072,7 @@
 				"seed": "core:bracken_seeds",
 				"seedName": "Bracken spores",
 				"wild": {
-					"weight": 10,
+					"weight": 3.33,
 					"heat": [
 						-0.4,
 						0.5
@@ -3069,7 +3099,7 @@
 				"seed": "core:maidenhair_seeds",
 				"seedName": "Maidenhair spores",
 				"wild": {
-					"weight": 4,
+					"weight": 1.33,
 					"heat": [
 						0,
 						1
@@ -3086,7 +3116,7 @@
 		{
 			"id": "horsetail",
 			"habit": "upright",
-			"height": 2,
+			"height": 3,
 			"leaf": "needle",
 			"leaves": 1,
 			"leafSize": 0.4,
@@ -3096,7 +3126,7 @@
 				"seed": "core:horsetail_seeds",
 				"seedName": "Horsetail spores",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.5,
 						0.6
@@ -3125,7 +3155,7 @@
 				"seed": "core:ginger",
 				"produce": "core:ginger",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.4,
 						1
@@ -3135,7 +3165,8 @@
 						1
 					],
 					"light": "shade",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3151,7 +3182,7 @@
 			"game": {
 				"seed": "core:nettle_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.4,
 						0.5
@@ -3243,7 +3274,7 @@
 				"produce": "core:blueberry",
 				"produceName": "Blueberries",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.7,
 						0.1
@@ -3252,7 +3283,8 @@
 						-0.2,
 						1
 					],
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3274,7 +3306,7 @@
 				"produce": "core:cranberry",
 				"produceName": "Cranberries",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						-0.8,
 						0
@@ -3283,7 +3315,8 @@
 						0.3,
 						1
 					],
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			},
 			"width": 1
@@ -3303,7 +3336,7 @@
 				"produce": "core:fly_agaric",
 				"seedName": "Fly agaric spores",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.6,
 						0.3
@@ -3313,7 +3346,8 @@
 						1
 					],
 					"light": "shade",
-					"patch": 0.7
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3331,7 +3365,7 @@
 				"produce": "core:porcini",
 				"seedName": "Porcini spores",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.5,
 						0.4
@@ -3341,7 +3375,8 @@
 						1
 					],
 					"light": "shade",
-					"patch": 0.7
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3359,7 +3394,7 @@
 				"produce": "core:chanterelle",
 				"seedName": "Chanterelle spores",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.4,
 						0.5
@@ -3369,7 +3404,8 @@
 						1
 					],
 					"light": "shade",
-					"patch": 0.7
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3386,7 +3422,7 @@
 				"produce": "core:puffball",
 				"seedName": "Puffball spores",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.4,
 						0.6
@@ -3396,7 +3432,8 @@
 						0.8
 					],
 					"light": "open",
-					"patch": 0.75
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3414,7 +3451,7 @@
 				"produce": "core:ink_cap",
 				"seedName": "Ink cap spores",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.4,
 						0.6
@@ -3423,7 +3460,8 @@
 						-0.1,
 						1
 					],
-					"patch": 0.75
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3441,7 +3479,7 @@
 				"produce": "core:field_mushroom",
 				"seedName": "Field mushroom spores",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						-0.4,
 						0.5
@@ -3451,7 +3489,8 @@
 						1
 					],
 					"light": "open",
-					"patch": 0.75
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3470,7 +3509,7 @@
 				"produce": "core:parasol",
 				"seedName": "Parasol spores",
 				"wild": {
-					"weight": 1.5,
+					"weight": 6,
 					"heat": [
 						-0.3,
 						0.6
@@ -3479,7 +3518,8 @@
 						-0.3,
 						0.8
 					],
-					"patch": 0.75
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3497,7 +3537,7 @@
 				"produce": "core:oyster_mushroom",
 				"seedName": "Oyster mushroom spores",
 				"wild": {
-					"weight": 1.5,
+					"weight": 6,
 					"heat": [
 						-0.3,
 						0.7
@@ -3507,7 +3547,8 @@
 						1
 					],
 					"light": "shade",
-					"patch": 0.75
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3526,7 +3567,7 @@
 				"produce": "core:glow_cap",
 				"seedName": "Glow cap spores",
 				"wild": {
-					"weight": 1,
+					"weight": 6,
 					"heat": [
 						0,
 						1
@@ -3536,7 +3577,8 @@
 						1
 					],
 					"light": "shade",
-					"patch": 0.8
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3555,7 +3597,7 @@
 				"seed": "core:moss_seeds",
 				"seedName": "Moss spores",
 				"wild": {
-					"weight": 8.0,
+					"weight": 1.33,
 					"heat": [
 						-0.8,
 						0.8
@@ -3584,7 +3626,7 @@
 				"seed": "core:sphagnum_seeds",
 				"seedName": "Sphagnum spores",
 				"wild": {
-					"weight": 10,
+					"weight": 1.67,
 					"heat": [
 						-0.8,
 						0.2
@@ -3612,7 +3654,7 @@
 				"seed": "core:star_moss_seeds",
 				"seedName": "Star moss spores",
 				"wild": {
-					"weight": 4.0,
+					"weight": 0.67,
 					"heat": [
 						-0.7,
 						0.6
@@ -3641,7 +3683,7 @@
 				"seed": "core:reindeer_lichen_seeds",
 				"seedName": "Lichen fragments",
 				"wild": {
-					"weight": 14,
+					"weight": 2.33,
 					"heat": [
 						-1,
 						-0.2
@@ -3669,7 +3711,7 @@
 				"seed": "core:crust_lichen_seeds",
 				"seedName": "Lichen fragments",
 				"wild": {
-					"weight": 6,
+					"weight": 1.0,
 					"heat": [
 						-1,
 						0.2
@@ -3697,7 +3739,7 @@
 				"seed": "core:leaf_lichen_seeds",
 				"seedName": "Lichen fragments",
 				"wild": {
-					"weight": 4,
+					"weight": 0.67,
 					"heat": [
 						-0.8,
 						0.3
@@ -3730,13 +3772,13 @@
 				"produce": "core:lotus_root",
 				"produceName": "Lotus root",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.3,
 						1
 					],
 					"light": "open",
-					"patch": 0.6,
+					"patch": 0.55,
 					"bank": true
 				}
 			}
@@ -3754,7 +3796,7 @@
 			"game": {
 				"seed": "core:pondweed_seeds",
 				"wild": {
-					"weight": 8,
+					"weight": 2.67,
 					"heat": [
 						-0.35,
 						0.45
@@ -3780,13 +3822,14 @@
 				"seed": "core:watercress_seeds",
 				"produce": "core:watercress",
 				"wild": {
-					"weight": 10,
+					"weight": 6,
 					"heat": [
 						-0.35,
 						0.45
 					],
 					"patch": 0.5,
-					"bank": true
+					"bank": true,
+					"stand": 0.06
 				}
 			}
 		},
@@ -3806,7 +3849,7 @@
 			"game": {
 				"seed": "core:arrowhead_seeds",
 				"wild": {
-					"weight": 2.0,
+					"weight": 0.67,
 					"heat": [
 						-0.35,
 						0.45
@@ -3830,7 +3873,7 @@
 				"seed": "core:oak_sapling_seeds",
 				"seedName": "Oak seed",
 				"wild": {
-					"weight": 3,
+					"weight": 0.75,
 					"heat": [
 						-0.3,
 						0.5
@@ -3858,7 +3901,7 @@
 				"seed": "core:birch_sapling_seeds",
 				"seedName": "Birch seed",
 				"wild": {
-					"weight": 3,
+					"weight": 0.75,
 					"heat": [
 						-0.6,
 						0.2
@@ -3886,7 +3929,7 @@
 				"seed": "core:pine_sapling_seeds",
 				"seedName": "Pine seed",
 				"wild": {
-					"weight": 3,
+					"weight": 0.75,
 					"heat": [
 						-0.8,
 						0.1
@@ -3914,7 +3957,7 @@
 				"seed": "core:palm_sapling_seeds",
 				"seedName": "Palm seed",
 				"wild": {
-					"weight": 3,
+					"weight": 0.75,
 					"heat": [
 						0.3,
 						1
@@ -3941,7 +3984,7 @@
 				"seed": "core:maple_sapling_seeds",
 				"seedName": "Maple seed",
 				"wild": {
-					"weight": 2,
+					"weight": 0.5,
 					"heat": [
 						-0.4,
 						0.3
@@ -4002,7 +4045,7 @@
 				"produce": "core:aloe",
 				"produceName": "Aloe leaf",
 				"wild": {
-					"weight": 3,
+					"weight": 6,
 					"heat": [
 						0.4,
 						1
@@ -4012,7 +4055,8 @@
 						-0.3
 					],
 					"light": "open",
-					"patch": 0.6
+					"patch": 0.55,
+					"stand": 0.06
 				}
 			}
 		},
@@ -4030,7 +4074,7 @@
 			"game": {
 				"seed": "core:agave_seeds",
 				"wild": {
-					"weight": 2,
+					"weight": 6,
 					"heat": [
 						0.2,
 						1

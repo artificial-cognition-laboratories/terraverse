@@ -5,11 +5,13 @@ include(LibraryBoundary)
 add_library(look STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bake.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalogue.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/covers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/fabrics.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/inclusions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/matrix.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/names.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/paint.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/pebbles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/png.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/veins.cpp)
 target_include_directories(look PUBLIC "${GAME_DIR}")
@@ -25,4 +27,8 @@ if(BUILD_UNITTESTS)
 	add_executable(look_sheet ${CMAKE_CURRENT_SOURCE_DIR}/tools/sheet.cpp)
 	target_link_libraries(look_sheet PRIVATE look)
 	target_compile_definitions(look_sheet PRIVATE MATTER_DATA="${GAME_DIR}/assets/matter")
+	# the covers: each over a material, top and side (look_covers <out.png> [material])
+	add_executable(look_covers ${CMAKE_CURRENT_SOURCE_DIR}/tools/covers.cpp)
+	target_link_libraries(look_covers PRIVATE look)
+	target_compile_definitions(look_covers PRIVATE MATTER_DATA="${GAME_DIR}/assets/matter")
 endif()

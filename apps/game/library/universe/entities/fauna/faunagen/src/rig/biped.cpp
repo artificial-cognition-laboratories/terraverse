@@ -85,6 +85,8 @@ Rig biped(const Creature &c)
 	r.tail_droop = 0;
 	r.bob = 0;
 
+	r.shag = surface(get(c, Biped::Shag));
+	r.frost = surface(get(c, Biped::Frost));
 	r.mass = massOf(r.bones) * lerp(1.0f, 0.35f, gaunt); // bones weigh less than the flesh their shape would hold
 	r.height = H;
 	r.hip = hipY - foot;

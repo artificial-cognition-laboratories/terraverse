@@ -75,11 +75,9 @@ struct Soil
 	Rock parent = Rock::Granite; // what its grains weathered from
 	bool laid = false;    // water or ice laid it (a bed, a bank, a floodplain, till): one deposit all the way down
 };
-// Soil kinds (sprint 111): a soil block's name says what its grains came
-// from and how stony it is; its param2 is its fine earth (soilIndex).
-enum class SoilParent : uint8_t { Granitic, Basaltic, Limy, Shaly, Count };
-extern const char *const SOIL_PARENT_NAMES[(int)SoilParent::Count];
-SoilParent soilParent(Rock rock);
+// Soil kinds (sprint 194: by their rock, were four classes): a soil block's name says the rock its grains
+// weathered from and how stony it is; its param2 is its fine earth (soilIndex).
+Rock soilRock(Rock rock); // the rock a soil is named by: its own, or granite's where it has nothing to weather (ice)
 // how stony: stones under 15% of it, to 35%, to 60%, more (gravel)
 constexpr int SOIL_STONY = 4;
 extern const char *const SOIL_STONY_NAMES[SOIL_STONY]; // "" (none), "stony", "gravelly", "gravel"
@@ -117,6 +115,20 @@ struct ParentRock
 	fix crumbles; // how fast, against granite
 };
 const ParentRock &parentRock(Rock rock);
+// How far weathering goes at 15 °C, the median rain, crust of middling age: a granite there is a sandy loam
+extern const fix SOIL_EXTENT;
+// A rock's fine earth as a middling soil holds it: the grains (sand and silt) of what's left of each mineral,
+// and the clay (what weathered into kaolinite, and the rock's own clay minerals), shares within each summing to 1
+struct SoilMinerals
+{
+	struct Part
+	{
+		const char *id; // the substance
+		fix share;
+	};
+	std::vector<Part> grains, clay;
+};
+SoilMinerals soilMinerals(Rock rock);
 // The compositions a soil block can hold (its param2): sand and clay in
 // tenths, silt the rest, at three levels of organic matter.
 constexpr int32_t SOIL_ORGANIC = 3;

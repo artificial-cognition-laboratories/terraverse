@@ -59,6 +59,9 @@ struct Niche
 	bool bank = false;
 	u32 weight = 0;
 	terragen::fix patch = 0;
+	// grows in stands (a wild crop's): where its own noise over STAND blocks passes 1 − stand, it takes most of a
+	// node's spots, so a patch of carrots is many carrots; 0: never
+	terragen::fix stand = 0;
 };
 
 struct Plant
@@ -132,6 +135,8 @@ public:
 	Here wildHere(const Place &p, Layer layer) const;
 	// One of them, for a roll
 	static std::optional<u8> pick(const Here &here, u32 roll);
+	// The plant whose stand this is, if any (the first in the table whose stand reaches here)
+	std::optional<u8> standHere(const Place &p) const;
 	// The same grass at another stature, if it has one
 	std::optional<u8> sibling(u8 plant, int stature) const;
 

@@ -152,7 +152,9 @@ TEST_CASE("AnyCreatureWalksOverAnyGround")
 		const Rig r = rig(c);
 		const float froude = std::uniform_real_distribution<float>(0.1f, r.top_froude)(rng);
 		for (const auto &[name, ground] : { std::pair{ "flat", flat }, std::pair{ "down 20°", down }, std::pair{ "steps", steps } }) {
-			const Walked w = walk(c, gait::speed(froude, r.hip), 3, ground);
+			// a stride takes time as the root of its legs' length: a giant's two strides are slower than a wolf's
+			const float seconds = 3 * std::max(1.0f, std::sqrt(r.hip));
+			const Walked w = walk(c, gait::speed(froude, r.hip), seconds, ground);
 			INFO(std::string(row.id) << " " << n << " at Fr " << froude << ", " << std::string(name));
 			CHECK(w.finite);
 			CHECK(w.slid < 0.01f);

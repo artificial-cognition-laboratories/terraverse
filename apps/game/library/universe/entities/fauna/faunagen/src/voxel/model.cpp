@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "library/universe/entities/fauna/faunagen/src/voxel/model.h"
+#include "library/universe/entities/fauna/faunagen/src/voxel/cover.h"
 #include "library/universe/entities/fauna/faunagen/src/gait/walker.h"
 #include "library/universe/entities/fauna/faunagen/src/voxel/field.h"
 #include "library/universe/entities/fauna/faunagen/src/voxel/paint.h"
@@ -19,6 +20,8 @@ constexpr float SKIN_LEAST = 1.5f; // cubes: the least a joint's corners go with
 constexpr float SKIN_MOST = 0.9f;  // the most of a corner its other bones may have (its own keeps the rest)
 constexpr float LEAST_CUBES = 12;  // along a creature, at least, or its cubes are halved
 constexpr int FINER = 3;           // halvings at most: a finch at an eighth of the world's grain
+constexpr float MOST_CUBES = 64;   // along a creature, at most, or its cubes are doubled (sprint 195: a giant's)
+constexpr int COARSER = 4;         // doublings at most: a giant at the world's whole blocks
 // A corner's light by how much of the body crowds it: none, one side, two (or a side and the corner), all three.
 constexpr float CORNER_LIGHT[4] = { 1.0f, 0.82f, 0.68f, 0.56f };
 
@@ -114,7 +117,7 @@ Model::Model(Opts opts) : m_grain(grainFor(opts.rig, opts.grain))
 		frames.push_back(shape::frame(pose[b]));
 		rounds.push_back(shape::round(rig.bones[b], grain));
 	}
-	const Field field({ /* rig */ rig, /* frames */ frames, /* rounds */ rounds });
+	const Field field({ .rig = rig, .frames = frames, .rounds = rounds, .reach = cover::reach(rig, grain) });
 	const std::vector<Joint> joints = jointsOf(rig, frames, rounds, grain);
 
 	for (int b = 0; b < int(rig.bones.size()); b++) {
@@ -195,6 +198,8 @@ float grainFor(const Rig &rig, float grain)
 	const float size = std::max((rig.chest - rig.rump).getLength(), rig.height);
 	for (int i = 0; i < FINER && size < LEAST_CUBES * grain; i++)
 		grain /= 2;
+	for (int i = 0; i < COARSER && size > MOST_CUBES * grain; i++)
+		grain *= 2;
 	return grain;
 }
 
@@ -245,10 +250,21 @@ Cubes cut(const Rig &rig, const Coat &coat, const Field &field, int bone, const 
 				// enough inside to be hidden standing, there to fill a joint as it bends
 				const bool own = here.owner == bone && here.inside;
 				const bool shared = here.own <= 0 && here.depth >= HIDDEN * grain;
-				if (!own && !shared)
+				// its fur: just outside the body, where this bone's the nearest
+				const bool fur = !here.inside && here.owner == bone && cover::tuft(rig, rig.bones[size_t(bone)].part, -here.depth, i, j, k, grain);
+				if (!own && !shared && !fur)
 					continue;
 				const paint::Cube cube{ i, j, k, at, bone };
-				cubes.colour[key({ i, j, k })] = paint::colour(rig, coat, f, rounds[size_t(bone)], cube, grain);
+				uint32_t colour = paint::colour(rig, coat, f, rounds[size_t(bone)], cube, grain);
+				// snow and ice on what's open to the sky
+				if (rig.frost > 0) {
+					int open = 0;
+					while (open < 3 && field.at(at + v3f(0, grain * float(open + 1), 0), -1).inside)
+						open++;
+					if (const auto snow = cover::frost(rig, open < 3 ? open : 99, at, grain))
+						colour = paint::shaded(*snow, paint::fleck(i, j, k));
+				}
+				cubes.colour[key({ i, j, k })] = colour;
 				cubes.cells.push_back({ i, j, k });
 			}
 	return cubes;

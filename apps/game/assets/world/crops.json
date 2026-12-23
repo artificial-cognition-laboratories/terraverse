@@ -43,12 +43,6 @@
 			"groups" : {},
 			"inventory_image" : "herb_bamboo_shoot_seed.png"
 		},
-		"core:banana_shoot_seeds" : 
-		{
-			"description" : "Banana sucker",
-			"groups" : {},
-			"inventory_image" : "herb_banana_shoot_seed.png"
-		},
 		"core:barley" : 
 		{
 			"description" : "Barley",
@@ -102,24 +96,6 @@
 			"description" : "Birch seed",
 			"groups" : {},
 			"inventory_image" : "herb_birch_sapling_seed.png"
-		},
-		"core:bird_of_paradise_seeds" : 
-		{
-			"description" : "Bird of paradise seeds",
-			"groups" : {},
-			"inventory_image" : "herb_bird_of_paradise_seed.png"
-		},
-		"core:blackberries_seeds" : 
-		{
-			"description" : "Blackberries seeds",
-			"groups" : {},
-			"inventory_image" : "herb_blackberries_seed.png"
-		},
-		"core:blackberry" : 
-		{
-			"description" : "Blackberries",
-			"groups" : {},
-			"inventory_image" : "herb_blackberries_produce.png"
 		},
 		"core:blue_fescue_seeds" : 
 		{
@@ -253,18 +229,6 @@
 			"groups" : {},
 			"inventory_image" : "herb_clover_seed.png"
 		},
-		"core:coffee_cherry" : 
-		{
-			"description" : "Coffee cherries",
-			"groups" : {},
-			"inventory_image" : "herb_coffee_produce.png"
-		},
-		"core:coffee_seeds" : 
-		{
-			"description" : "Coffee seeds",
-			"groups" : {},
-			"inventory_image" : "herb_coffee_seed.png"
-		},
 		"core:cornflower_seeds" : 
 		{
 			"description" : "Cornflower seeds",
@@ -325,18 +289,6 @@
 			"groups" : {},
 			"inventory_image" : "herb_cucumbers_seed.png"
 		},
-		"core:desert_marigold_seeds" : 
-		{
-			"description" : "Desert marigold seeds",
-			"groups" : {},
-			"inventory_image" : "herb_desert_marigold_seed.png"
-		},
-		"core:duckweed_seeds" : 
-		{
-			"description" : "Duckweed seeds",
-			"groups" : {},
-			"inventory_image" : "herb_duckweed_seed.png"
-		},
 		"core:dune_grass_seeds" : 
 		{
 			"description" : "Dune grass seeds",
@@ -348,12 +300,6 @@
 			"description" : "Edelweiss seeds",
 			"groups" : {},
 			"inventory_image" : "herb_edelweiss_seed.png"
-		},
-		"core:elephant_ear_seeds" : 
-		{
-			"description" : "Elephant ear seeds",
-			"groups" : {},
-			"inventory_image" : "herb_elephant_ear_seed.png"
 		},
 		"core:feather_grass_seeds" : 
 		{
@@ -433,18 +379,6 @@
 			"groups" : {},
 			"inventory_image" : "herb_goldenrod_seed.png"
 		},
-		"core:gooseberries_seeds" : 
-		{
-			"description" : "Gooseberries seeds",
-			"groups" : {},
-			"inventory_image" : "herb_gooseberries_seed.png"
-		},
-		"core:gooseberry" : 
-		{
-			"description" : "Gooseberries",
-			"groups" : {},
-			"inventory_image" : "herb_gooseberries_produce.png"
-		},
 		"core:grape" : 
 		{
 			"description" : "Grapes",
@@ -456,12 +390,6 @@
 			"description" : "Grape cutting",
 			"groups" : {},
 			"inventory_image" : "herb_grapes_seed.png"
-		},
-		"core:heather_seeds" : 
-		{
-			"description" : "Heather seeds",
-			"groups" : {},
-			"inventory_image" : "herb_heather_seed.png"
 		},
 		"core:hop" : 
 		{
@@ -480,12 +408,6 @@
 			"description" : "Horsetail spores",
 			"groups" : {},
 			"inventory_image" : "herb_horsetail_seed.png"
-		},
-		"core:hosta_seeds" : 
-		{
-			"description" : "Hosta seeds",
-			"groups" : {},
-			"inventory_image" : "herb_hosta_seed.png"
 		},
 		"core:ink_cap" : 
 		{
@@ -510,12 +432,6 @@
 			"description" : "Ivy cutting",
 			"groups" : {},
 			"inventory_image" : "herb_ivy_seed.png"
-		},
-		"core:jungle_bush_seeds" : 
-		{
-			"description" : "Jungle bush seeds",
-			"groups" : {},
-			"inventory_image" : "herb_jungle_bush_seed.png"
 		},
 		"core:kale" : 
 		{
@@ -642,12 +558,6 @@
 			"description" : "Mint seeds",
 			"groups" : {},
 			"inventory_image" : "herb_mint_seed.png"
-		},
-		"core:monstera_seeds" : 
-		{
-			"description" : "Monstera cutting",
-			"groups" : {},
-			"inventory_image" : "herb_monstera_seed.png"
 		},
 		"core:morning_glory_seeds" : 
 		{
@@ -793,18 +703,6 @@
 			"groups" : {},
 			"inventory_image" : "tf_goodvibes_potato.png"
 		},
-		"core:prickly_pear" : 
-		{
-			"description" : "Prickly pear",
-			"groups" : {},
-			"inventory_image" : "herb_prickly_pear_produce.png"
-		},
-		"core:prickly_pear_seeds" : 
-		{
-			"description" : "Prickly pear seeds",
-			"groups" : {},
-			"inventory_image" : "herb_prickly_pear_seed.png"
-		},
 		"core:primrose_seeds" : 
 		{
 			"description" : "Primrose seeds",
@@ -846,18 +744,6 @@
 			"description" : "Radishes seeds",
 			"groups" : {},
 			"inventory_image" : "herb_radishes_seed.png"
-		},
-		"core:raspberries_seeds" : 
-		{
-			"description" : "Raspberries seeds",
-			"groups" : {},
-			"inventory_image" : "herb_raspberries_seed.png"
-		},
-		"core:raspberry" : 
-		{
-			"description" : "Raspberries",
-			"groups" : {},
-			"inventory_image" : "herb_raspberries_produce.png"
 		},
 		"core:red_clover_seeds" : 
 		{
@@ -930,12 +816,6 @@
 			"description" : "Sage seeds",
 			"groups" : {},
 			"inventory_image" : "herb_sage_seed.png"
-		},
-		"core:saguaro_shoot_seeds" : 
-		{
-			"description" : "Saguaro shoot seeds",
-			"groups" : {},
-			"inventory_image" : "herb_saguaro_shoot_seed.png"
 		},
 		"core:sedge_seeds" : 
 		{
@@ -1027,18 +907,6 @@
 			"groups" : {},
 			"inventory_image" : "herb_sweet_potatoes_produce.png"
 		},
-		"core:tea_leaves" : 
-		{
-			"description" : "Tea leaves",
-			"groups" : {},
-			"inventory_image" : "herb_tea_produce.png"
-		},
-		"core:tea_seeds" : 
-		{
-			"description" : "Tea seeds",
-			"groups" : {},
-			"inventory_image" : "herb_tea_seed.png"
-		},
 		"core:thistle_seeds" : 
 		{
 			"description" : "Thistle seeds",
@@ -1069,18 +937,6 @@
 			"groups" : {},
 			"inventory_image" : "herb_tomatoes_seed.png"
 		},
-		"core:tree_fern_shoot_seeds" : 
-		{
-			"description" : "Tree fern spores",
-			"groups" : {},
-			"inventory_image" : "herb_tree_fern_shoot_seed.png"
-		},
-		"core:tumbleweed_seeds" : 
-		{
-			"description" : "Tumbleweed seeds",
-			"groups" : {},
-			"inventory_image" : "herb_tumbleweed_seed.png"
-		},
 		"core:turnip" : 
 		{
 			"description" : "Turnip",
@@ -1099,23 +955,11 @@
 			"groups" : {},
 			"inventory_image" : "herb_tussock_seed.png"
 		},
-		"core:undergrowth_seeds" : 
-		{
-			"description" : "Undergrowth seeds",
-			"groups" : {},
-			"inventory_image" : "herb_undergrowth_seed.png"
-		},
 		"core:violet_seeds" : 
 		{
 			"description" : "Violet seeds",
 			"groups" : {},
 			"inventory_image" : "herb_violet_seed.png"
-		},
-		"core:water_lily_seeds" : 
-		{
-			"description" : "Water lily seeds",
-			"groups" : {},
-			"inventory_image" : "herb_water_lily_seed.png"
 		},
 		"core:watercress" : 
 		{
@@ -16208,7 +16052,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.25,
-				"weight" : 7.0,
+				"weight" : 2.3300000000000001,
 				"wet" : 
 				[
 					-0.10000000000000001,
@@ -16248,7 +16092,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.34999999999999998,
-				"weight" : 8,
+				"weight" : 2.6699999999999999,
 				"wet" : 
 				[
 					0.10000000000000001,
@@ -16298,7 +16142,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -16329,12 +16173,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_poppy_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_poppy_3"
 				}
 			],
@@ -16348,7 +16192,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -16374,17 +16218,17 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_azure_bluet_1"
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_azure_bluet_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_azure_bluet_3"
 				}
 			],
@@ -16398,7 +16242,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -16429,12 +16273,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_oxeye_daisy_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_oxeye_daisy_3"
 				}
 			],
@@ -16448,7 +16292,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -16479,12 +16323,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_allium_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_allium_3"
 				}
 			],
@@ -16498,7 +16342,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -16529,12 +16373,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_blue_orchid_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_blue_orchid_3"
 				}
 			],
@@ -16548,7 +16392,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					0.20000000000000001,
@@ -16579,12 +16423,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_red_tulip_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_red_tulip_3"
 				}
 			],
@@ -16598,7 +16442,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -16629,12 +16473,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_pink_tulip_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_pink_tulip_3"
 				}
 			],
@@ -16648,7 +16492,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -16679,12 +16523,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_orange_tulip_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_orange_tulip_3"
 				}
 			],
@@ -16698,7 +16542,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -16729,12 +16573,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_white_tulip_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_white_tulip_3"
 				}
 			],
@@ -16748,7 +16592,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -16779,12 +16623,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_lavender_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_lavender_3"
 				}
 			],
@@ -16798,7 +16642,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -16857,8 +16701,9 @@
 					0.5
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -16917,8 +16762,8 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -16964,8 +16809,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -17021,8 +16867,9 @@
 					0.29999999999999999
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -17071,8 +16918,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -17657,7 +17505,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.20000000000000001,
-				"weight" : 25
+				"weight" : 8.3300000000000001
 			}
 		},
 		{
@@ -17704,7 +17552,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.34999999999999998,
-				"weight" : 20
+				"weight" : 6.6699999999999999
 			}
 		},
 		{
@@ -17751,7 +17599,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.80000000000000004,
-				"weight" : 3.0
+				"weight" : 1.0
 			}
 		},
 		{
@@ -17850,8 +17698,9 @@
 					0.40000000000000002
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -17910,8 +17759,9 @@
 					0.29999999999999999
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -17970,8 +17820,9 @@
 					0.20000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -18031,7 +17882,8 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
 				"weight" : 6,
 				"wet" : 
 				[
@@ -18091,8 +17943,9 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-1,
@@ -18151,8 +18004,8 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -18221,8 +18074,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18291,8 +18145,8 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -18346,8 +18200,9 @@
 					0.050000000000000003
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18401,8 +18256,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18456,8 +18312,9 @@
 					0.050000000000000003
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18503,8 +18360,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -18550,8 +18408,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -18605,8 +18464,9 @@
 					0.050000000000000003
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18652,8 +18512,8 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18707,8 +18567,8 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					0.20000000000000001,
@@ -18767,8 +18627,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18827,8 +18688,8 @@
 					0.050000000000000003
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18882,8 +18743,9 @@
 					0.050000000000000003
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18937,8 +18799,9 @@
 					0.050000000000000003
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -18992,8 +18855,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19062,8 +18926,8 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19132,8 +18996,9 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19202,8 +19067,9 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -19272,8 +19138,8 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19334,8 +19200,8 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19396,8 +19262,8 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19458,8 +19324,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19528,8 +19395,8 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19598,8 +19465,8 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19668,8 +19535,8 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19738,8 +19605,8 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -19808,8 +19675,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19860,8 +19728,8 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -19920,8 +19788,8 @@
 					0.050000000000000003
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -19980,8 +19848,8 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -20040,8 +19908,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					0.20000000000000001,
@@ -20101,7 +19970,8 @@
 				],
 				"light" : "open",
 				"patch" : 0.55000000000000004,
-				"weight" : 0.59999999999999998,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -20160,8 +20030,9 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -20220,8 +20091,9 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-1,
@@ -20280,8 +20152,9 @@
 					0.80000000000000004
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-1,
@@ -20340,8 +20213,9 @@
 					0.45000000000000001
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -20378,12 +20252,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_cornflower_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_cornflower_3"
 				}
 			],
@@ -20397,7 +20271,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -20429,17 +20303,17 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_bluebell_1"
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_bluebell_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_bluebell_3"
 				}
 			],
@@ -20452,7 +20326,7 @@
 					0.29999999999999999
 				],
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -20507,7 +20381,7 @@
 					0.40000000000000002
 				],
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -20563,7 +20437,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -20595,17 +20469,17 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_buttercup_1"
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_buttercup_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_buttercup_3"
 				}
 			],
@@ -20619,7 +20493,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -20675,7 +20549,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.55000000000000004,
-				"weight" : 6,
+				"weight" : 18,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -20731,7 +20605,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -20786,7 +20660,7 @@
 					0.45000000000000001
 				],
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -20841,7 +20715,7 @@
 					0.29999999999999999
 				],
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -20897,7 +20771,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					0.20000000000000001,
@@ -20929,17 +20803,17 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_marigold_1"
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_marigold_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_marigold_3"
 				}
 			],
@@ -20953,7 +20827,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -21009,7 +20883,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -21065,7 +20939,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -21121,7 +20995,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -21153,17 +21027,17 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_snowdrop_1"
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_snowdrop_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 4,
+					"height" : 8,
 					"node" : "core:herb_snowdrop_3"
 				}
 			],
@@ -21176,7 +21050,7 @@
 					0.10000000000000001
 				],
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -21232,7 +21106,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.5,
@@ -21288,7 +21162,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.59999999999999998,
@@ -21344,7 +21218,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -21381,12 +21255,12 @@
 				},
 				{
 					"days" : 0.10000000000000001,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_orchid_2"
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_orchid_3"
 				}
 			],
@@ -21400,7 +21274,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					0.40000000000000002,
@@ -21445,7 +21319,7 @@
 					0.5
 				],
 				"patch" : 0.5,
-				"weight" : 10,
+				"weight" : 3.3300000000000001,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -21491,7 +21365,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.5,
-				"weight" : 4,
+				"weight" : 1.3300000000000001,
 				"wet" : 
 				[
 					0.20000000000000001,
@@ -21528,7 +21402,7 @@
 				},
 				{
 					"days" : 0.0,
-					"height" : 8,
+					"height" : 12,
 					"node" : "core:herb_horsetail_2"
 				}
 			],
@@ -21541,7 +21415,7 @@
 					0.59999999999999998
 				],
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					0.20000000000000001,
@@ -21587,8 +21461,9 @@
 					1
 				],
 				"light" : "shade",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					0.29999999999999999,
@@ -21638,7 +21513,7 @@
 					0.5
 				],
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.10000000000000001,
@@ -21813,8 +21688,9 @@
 					-0.69999999999999996,
 					0.10000000000000001
 				],
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.20000000000000001,
@@ -21872,8 +21748,9 @@
 					-0.80000000000000004,
 					0
 				],
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					0.29999999999999999,
@@ -21922,8 +21799,9 @@
 					0.29999999999999999
 				],
 				"light" : "shade",
-				"patch" : 0.69999999999999996,
-				"weight" : 2,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.20000000000000001,
@@ -21972,8 +21850,9 @@
 					0.40000000000000002
 				],
 				"light" : "shade",
-				"patch" : 0.69999999999999996,
-				"weight" : 2,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.20000000000000001,
@@ -22022,8 +21901,9 @@
 					0.5
 				],
 				"light" : "shade",
-				"patch" : 0.69999999999999996,
-				"weight" : 2,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					0,
@@ -22072,8 +21952,9 @@
 					0.59999999999999998
 				],
 				"light" : "open",
-				"patch" : 0.75,
-				"weight" : 2,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -22121,8 +22002,9 @@
 					-0.40000000000000002,
 					0.59999999999999998
 				],
-				"patch" : 0.75,
-				"weight" : 2,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.10000000000000001,
@@ -22171,8 +22053,9 @@
 					0.5
 				],
 				"light" : "open",
-				"patch" : 0.75,
-				"weight" : 2,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.20000000000000001,
@@ -22220,8 +22103,9 @@
 					-0.29999999999999999,
 					0.59999999999999998
 				],
-				"patch" : 0.75,
-				"weight" : 1.5,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -22270,8 +22154,9 @@
 					0.69999999999999996
 				],
 				"light" : "shade",
-				"patch" : 0.75,
-				"weight" : 1.5,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					0,
@@ -22320,8 +22205,9 @@
 					1
 				],
 				"light" : "shade",
-				"patch" : 0.80000000000000004,
-				"weight" : 1,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					0.29999999999999999,
@@ -22367,7 +22253,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.29999999999999999,
-				"weight" : 8.0,
+				"weight" : 1.3300000000000001,
 				"wet" : 
 				[
 					-0.10000000000000001,
@@ -22412,7 +22298,7 @@
 					0.20000000000000001
 				],
 				"patch" : 0.5,
-				"weight" : 10,
+				"weight" : 1.6699999999999999,
 				"wet" : 
 				[
 					0.29999999999999999,
@@ -22458,7 +22344,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.40000000000000002,
-				"weight" : 4.0,
+				"weight" : 0.67000000000000004,
 				"wet" : 
 				[
 					0,
@@ -22503,7 +22389,7 @@
 					-0.20000000000000001
 				],
 				"patch" : 0.29999999999999999,
-				"weight" : 14,
+				"weight" : 2.3300000000000001,
 				"wet" : 
 				[
 					-0.69999999999999996,
@@ -22548,7 +22434,7 @@
 					0.20000000000000001
 				],
 				"patch" : 0.40000000000000002,
-				"weight" : 6,
+				"weight" : 1.0,
 				"wet" : 
 				[
 					-1,
@@ -22594,7 +22480,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.5,
-				"weight" : 4,
+				"weight" : 0.67000000000000004,
 				"wet" : 
 				[
 					-0.20000000000000001,
@@ -22654,8 +22540,8 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3
+				"patch" : 0.55000000000000004,
+				"weight" : 6
 			}
 		},
 		{
@@ -22696,7 +22582,7 @@
 					0.45000000000000001
 				],
 				"patch" : 0.5,
-				"weight" : 8
+				"weight" : 2.6699999999999999
 			}
 		},
 		{
@@ -22751,7 +22637,8 @@
 					0.45000000000000001
 				],
 				"patch" : 0.5,
-				"weight" : 10
+				"stand" : 0.059999999999999998,
+				"weight" : 6
 			}
 		},
 		{
@@ -22802,7 +22689,7 @@
 					0.45000000000000001
 				],
 				"patch" : 0.59999999999999998,
-				"weight" : 2.0
+				"weight" : 0.67000000000000004
 			}
 		},
 		{
@@ -22843,7 +22730,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"weight" : 0.75,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -22889,7 +22776,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"weight" : 0.75,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -22935,7 +22822,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"weight" : 0.75,
 				"wet" : 
 				[
 					-0.40000000000000002,
@@ -22980,7 +22867,7 @@
 					1
 				],
 				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"weight" : 0.75,
 				"wet" : 
 				[
 					-0.29999999999999999,
@@ -23026,7 +22913,7 @@
 				],
 				"light" : "shade",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 0.5,
 				"wet" : 
 				[
 					-0.20000000000000001,
@@ -23136,8 +23023,9 @@
 					1
 				],
 				"light" : "open",
-				"patch" : 0.59999999999999998,
-				"weight" : 3,
+				"patch" : 0.55000000000000004,
+				"stand" : 0.059999999999999998,
+				"weight" : 6,
 				"wet" : 
 				[
 					-1,
@@ -23188,7 +23076,7 @@
 				],
 				"light" : "open",
 				"patch" : 0.59999999999999998,
-				"weight" : 2,
+				"weight" : 6,
 				"wet" : 
 				[
 					-1,

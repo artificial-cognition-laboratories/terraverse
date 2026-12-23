@@ -35,6 +35,13 @@ watch(() => store.ui.map ? mapKey(store.ui.map) : null, () => {
     void mapData.ensure(bridge, map)
 }, { immediate: true })
 const hud = computed(() => store.state.hud)
+// the game's own pieces a mod draws its own of, hidden (player.ui.stock)
+const shown = computed(() => ({
+    health: store.ui.stock?.health !== false,
+    breath: store.ui.stock?.breath !== false,
+    hotbar: store.ui.stock?.hotbar !== false,
+    crosshair: store.ui.stock?.crosshair !== false,
+}))
 const player = computed(() => store.state.player)
 const flight = computed(() => store.state.flight?.flying ? store.state.flight : null)
 const gun = computed(() => store.ui["arms.held"])
@@ -56,7 +63,7 @@ const held = computed(() => hotbar.value?.stacks[hotbar.value.selected]?.item ??
 <template>
     <div v-if="hud?.visible" class="hud">
         <!-- aiming only: any screen (pause too) has the mouse -->
-        <Crosshair v-if="hud.crosshair && store.screen === null" :gun="!!gun" />
+        <Crosshair v-if="hud.crosshair && shown.crosshair && store.screen === null" :gun="!!gun" />
         <ToolRail v-if="tools?.out && !covered" :tools="tools" :free="tools.cursor || paused" />
         <ActionRail v-if="tools?.out && library && !covered" :tools="tools" :library="library" :free="tools.cursor || paused" />
         <!-- a gun's corner, a shooter's: bottom left, the chat lifted over it -->
@@ -65,27 +72,28 @@ const held = computed(() => hotbar.value?.stacks[hotbar.value.selected]?.item ??
         <div class="bottom under-full-screen">
             <FlightReadout v-if="flight && !covered" class="flight" :flight="flight" />
             <div v-if="player" class="stats">
-                <StatBar v-if="hud.health" kind="heart" :value="player.hp" :max="player.hpMax" />
-                <StatBar v-if="hud.breath && player.breath < player.breathMax" kind="bubble"
+                <StatBar v-if="hud.health && shown.health" kind="heart" :value="player.hp" :max="player.hpMax" />
+                <StatBar v-if="hud.breath && shown.breath && player.breath < player.breathMax" kind="bubble"
                     :value="player.breath" :max="player.breathMax" reverse />
             </div>
             <ShapeBar v-if="tools?.out && !covered" :tools="tools" :free="tools.cursor || paused" />
-            <Minibar v-if="hud.hotbar && hotbar && !covered" :held="held" :slot="hotbar.selected" />
+            <Minibar v-if="hud.hotbar && shown.hotbar && hotbar && !covered" :held="held" :slot="hotbar.selected" />
             <!-- under the inventory, which draws its own exactly here: hidden, not gone, so nothing
                  above it moves, and not two strips of glass stacked darker than the rest -->
-            <Hotbar v-if="hud.hotbar && hotbar" :stacks="hotbar.stacks" :selected="hotbar.selected"
+            <Hotbar v-if="hud.hotbar && shown.hotbar && hotbar" :stacks="hotbar.stacks" :selected="hotbar.selected"
                 :class="{ under: store.screen === 'inventory' }"
                 :free="!!tools?.out && tools.cursor || paused" />
         </div>
     </div>
     <!-- above any screen that leaves them (pause, the inventory, the palette): their own layer, not
          the HUD's, which a screen's backdrop covers -->
-    <div v-if="hud?.visible && (!covered || store.screen === 'inventory' || store.screen === 'palette' || store.screen === 'online')" class="corner-icons under-full-screen">
+    <div v-if="hud?.visible && (!covered || store.screen === 'inventory' || store.screen === 'palette' || store.screen === 'online' || store.screen === 'panel')" class="corner-icons under-full-screen">
         <WikiButton />
         <!-- its popover is the online screen: the icon stays over it, and closes it again -->
         <Corner :account="store.account" :social="store.social" @open="store.screen === 'online' ? bridge.send('screen.close', {}) : bridge.send('screen.open', { name: 'online' })" />
     </div>
-    <ModHud v-if="hud?.visible && !covered" class="under-full-screen" />
+    <!-- a game's own HUD stays up over the inventory: its life and mana are what you check while you sort -->
+    <ModHud v-if="hud?.visible && (!covered || store.screen === 'inventory' || store.screen === 'panel')" class="under-full-screen" />
     <ChatFeed v-if="hud?.visible" class="under-full-screen" :class="{ 'over-ammo': !!gun && !covered }" />
     <MapWidget />
     <TravelScreen />

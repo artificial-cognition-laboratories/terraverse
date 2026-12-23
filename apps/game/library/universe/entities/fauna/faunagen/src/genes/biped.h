@@ -23,6 +23,8 @@ enum class Biped : uint8_t
 	Head,   // its head's height
 	Neck,   // its neck's length
 	Lurch,  // 0..1: it walks steadily .. lurches, its head lolling, slow
+	Shag,   // 0..1: smooth .. fur standing out past its body, in tufts (sprint 195)
+	Frost,  // 0..1: bare .. snow and ice caked on its upper surfaces
 	Count,
 };
 

@@ -29,7 +29,7 @@ Good Vibes by Acaitart, licensed under [Creative Commons Attribution 4.0](https:
 
 Source: [Phyronnaz/VoxelAssets, GoodVibes](https://github.com/Phyronnaz/VoxelAssets/tree/f1bb6fb20e36a47b8dacbdf23c4a10b994b6f224/GoodVibes), revision `f1bb6fb20e36a47b8dacbdf23c4a10b994b6f224`.
 
-Terraverse copies selected original PNG files with `tf_goodvibes_` prefixes and uses them for its block faces. The PNG artwork is unchanged. Dry grass and tundra apply colour tints at runtime. Animated water uses the source pack's water texture. A copy of the source licence is in `registry/textures/base/pack/GOODVIBES-LICENSE.txt`, beside the textures (the engine's since sprint 119).
+Terraverse copies selected original PNG files with `tf_goodvibes_` prefixes and uses them for its block faces. Since sprint 194 the ground (rock, soil, sand, clay, ores, snow, ice) is painted from its matter instead, and the small plants by herbgen, so only the trees, leaves, cactus, water, lava, a few plants and the bricks still use the pack's art. The PNG artwork is unchanged. Dry grass and tundra apply colour tints at runtime. Animated water uses the source pack's water texture. A copy of the source licence is in `registry/textures/base/pack/GOODVIBES-LICENSE.txt`, beside the textures (the engine's since sprint 119).
 
 Since sprint 9 the textures are fetched by `apps/game/scripts/bake/assets/goodvibes.py` from the same pinned revision. Most are copied unchanged (rocks, ores, lava, clay, trees, leaves, plants, from the pack's `minecraft` and `biomesoplenty` folders); the animated lava is scaled down. Some are **derived** from the pack's own art (changes made, as CC BY 4.0 requires noting):
 

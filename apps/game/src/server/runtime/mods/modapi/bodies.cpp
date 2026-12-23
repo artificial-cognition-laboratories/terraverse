@@ -39,7 +39,7 @@ sidecar::Entries Bodies::calls()
 				all->spawner.allow(a.integer(0) != 0);
 			return answers::none();
 		} },
-		// [world, species, x, y, z, genes JSON or nil] → its id
+		// [world, species, x, y, z, genes JSON or nil, health or nil] → its id
 		{ Call::BodiesSpawn, [this](const Args &a) {
 			const creatures::Creatures *all = m_server.terra().creatures.get();
 			const std::string species = a.string(1);
@@ -48,7 +48,16 @@ sidecar::Entries Bodies::calls()
 			const v3f feet = a.vec(2);
 			m_blocks.on(a.string(0), floatToInt(feet, 1));
 			const std::map<std::string, float> genes = a.nil(5) ? std::map<std::string, float>{} : genesFrom(a.string(5));
-			EntitySAO *made = creatures::Creatures::hatch(m_server.getEnv(), species, feet * BS, 0, creatures::Origin::Mod, genes);
+			// a mod's health for it (a boss), over what its size gives
+			std::optional<u16> health;
+			if (a.size() > 6 && !a.nil(6)) {
+				const s64 hp = a.integer(6);
+				if (hp < 1 || hp > U16_MAX)
+					throw Refusal("ARGUMENT_INVALID", "a body's health is 1 to 65535");
+				health = (u16)hp;
+			}
+			EntitySAO *made = creatures::Creatures::hatch(m_server.getEnv(),
+					{.species = species, .feet = feet * BS, .origin = creatures::Origin::Mod, .genes = genes, .health = health});
 			if (!made)
 				throw Refusal("NOT_MADE", "it can't stand there: the land isn't made, or is full");
 			return answers::number(made->getId());

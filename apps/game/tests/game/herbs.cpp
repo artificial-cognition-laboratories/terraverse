@@ -11,6 +11,7 @@
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/game/crops/crops.h"
+#include <algorithm>
 #include <map>
 #include <set>
 
@@ -27,6 +28,7 @@ struct Count
 	std::set<u8> kinds;
 	int stature[3] = { 0, 0, 0 }, among = 0, spots = 0;
 	std::set<std::string> amongKinds;
+	std::map<std::string, int> amongCount;
 };
 Count count(const std::string &code);
 
@@ -39,6 +41,16 @@ TEST_CASE("most turf is grassed, by more than a few kinds of plant")
 		MESSAGE(std::string(code), ": ", c.planted, " of ", c.turf, " turf nodes planted, ", c.kinds.size(), " kinds; of ", c.spots,
 				" plants, short/medium/tall ", c.stature[0], "/", c.stature[1], "/", c.stature[2], ", among them ", c.among, " (",
 				c.amongKinds.size(), " kinds)");
+		{
+			std::vector<std::pair<int, std::string>> top;
+			for (const auto &[id, n] : c.amongCount)
+				top.push_back({ n, id });
+			std::sort(top.rbegin(), top.rend());
+			std::string line;
+			for (size_t i = 0; i < top.size() && i < 14; i++)
+				line += top[i].second + " " + std::to_string(top[i].first) + ", ";
+			MESSAGE("among: ", line);
+		}
 		if (c.turf < 200)
 			continue; // (spawn on rock, sand or snow: nothing to say)
 		CHECK(c.planted * 10 >= c.turf * 6);
@@ -88,6 +100,7 @@ Count count(const std::string &code)
 							else if (pl) {
 								out.among++;
 								out.amongKinds.insert(pl->id);
+								out.amongCount[pl->id]++;
 							}
 						}
 				}

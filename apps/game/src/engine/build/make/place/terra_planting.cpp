@@ -119,13 +119,20 @@ void Planting::grass(BlockMakeData &data, v3s16 lo, v3s16 hi)
 			if (bare < BARE_UNDER)
 				thick = thick * bare / BARE_UNDER / 3;
 			const int count = SPOTS_LEAST * (bare < BARE_UNDER / 2 ? 0 : 1) + thick * (SPOTS_MOST - SPOTS_LEAST) / 255;
+			// a wild crop's stand: most of the node its, the rest the carpet's
+			const std::optional<u8> stand = o.crops.standHere(foot.place);
 			u32 roll = mixed(foot.seed ^ ((u32)(u16)x << 16 | (u16)z), (u32)foot.height);
 			plot::Plot plot;
-			for (int i = 0, tries = 0; i < count && tries < plot::SPOTS * 4; tries++) {
+			for (int i = 0, tries = 0, most = stand ? std::max(count, 14) : count; i < most && tries < plot::SPOTS * 4; tries++) {
 				roll = mixed(roll, (u32)tries);
 				plot::Spot &spot = plot.spots[roll % plot::SPOTS];
 				if (!spot.empty())
 					continue;
+				if (stand && mixed(roll, 0x5354414Eu) % 16 < 12) { // "STAN"
+					spot = { *stand, plot::WILD };
+					i++;
+					continue;
+				}
 				const bool accent = swards.empty() || (!among.empty() && mixed(roll, 0x41434354u) % 1000 < amongShare); // "ACCT"
 				std::optional<u8> plant = crops::Crops::pick(accent ? among : swards, mixed(roll, 0x57494c44u)); // "WILD"
 				// a grass at the stature the place gives it; one with none there doesn't grow on this spot

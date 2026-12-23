@@ -36,16 +36,23 @@ export type Player = {
     readonly held: { readonly item: string; readonly count: number } | null
     /** What your mod shows them. */
     readonly ui: ReturnType<typeof PlayerUi>
+    /** The spells they may cast (sprint 195). */
+    readonly spells: {
+        /** `item`'s spell refused them, `reason` shown when they try: mana spent, a silence. */
+        lock(item: string, reason: string): void
+        unlock(item: string): void
+    }
 }
 
 /** What players.on hears: who came and went, and their health. */
-type PlayersHeard = { join: Player; leave: Player; hurt: PlayerEvents["hurt"]; died: PlayerEvents["died"] }
+type PlayersHeard = { join: Player; leave: Player; hurt: PlayerEvents["hurt"]; died: PlayerEvents["died"]; cast: PlayerEvents["cast"] }
 type Adders = { [K in keyof PlayersHeard]: (fn: (e: PlayersHeard[K]) => unknown) => Disposer }
 
 /** What's heard of players' health. */
 export type PlayerEvents = {
     hurt: { readonly player: Player; readonly hp: number; readonly damage: number; readonly by?: Player; readonly body?: Body; readonly part?: "head" | "body" | "legs" }
     died: { readonly player: Player; readonly by?: Player; readonly body?: Body }
+    cast: { readonly player: Player; readonly item: string }
 }
 
 /** Players — who's in the game: the `game.players` global, kept by each window's joins and leaves. */
@@ -55,9 +62,10 @@ export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: 
     const leaves = opts.handlers.set<[Player]>()
     const hurts = opts.handlers.set<[PlayerEvents["hurt"]]>()
     const deaths = opts.handlers.set<[PlayerEvents["died"]]>()
+    const casts = opts.handlers.set<[PlayerEvents["cast"]]>()
 
     /** A handler kept while the engine's asked to send its event. */
-    function wanted(event: (typeof Event)["playerHurt" | "playerDied"], remove: Disposer): Disposer {
+    function wanted(event: (typeof Event)["playerHurt" | "playerDied" | "spellCast"], remove: Disposer): Disposer {
         const release = opts.wants.want(event)
         return () => {
             remove()
@@ -72,6 +80,7 @@ export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: 
         leave: fn => leaves.add(fn),
         hurt: fn => wanted(Event.playerHurt, hurts.add(fn)),
         died: fn => wanted(Event.playerDied, deaths.add(fn)),
+        cast: fn => wanted(Event.spellCast, casts.add(fn)),
     }
     function on<E extends keyof PlayersHeard>(event: E, fn: (e: PlayersHeard[E]) => unknown): Disposer {
         checks.function(fn, "players.on's handler")
@@ -130,6 +139,9 @@ export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: 
                     body: happening.body === 0 ? undefined : opts.worlds.bodyOf(happening.body),
                     part: happening.part ?? undefined,
                 }))
+            } else if (happening.kind === "spellCast") {
+                const who = present.get(happening.player)
+                if (who) casts.run(Object.freeze({ player: who.player, item: happening.item }))
             } else if (happening.kind === "playerDied") {
                 const who = present.get(happening.player)
                 if (!who) continue
@@ -158,9 +170,22 @@ function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT; runn
 
     const ui = PlayerUi({ name: opts.name, channel: opts.channel, running: opts.running, pieces: opts.pieces, panels: opts.panels, track: opts.track, here: here })
 
+    function locked(item: string, reason: string): void {
+        here()
+        opts.channel.ask(Call["magic.lock"], opts.name, checks.block(item), reason)
+    }
+    const spells = Object.freeze({
+        lock(item: string, reason: unknown) {
+            if (typeof reason !== "string" || reason.trim() === "") throw err("ARGUMENT_INVALID", { detail: "a lock says why: it's shown to them" })
+            locked(item, reason)
+        },
+        unlock: (item: string) => locked(item, ""),
+    })
+
     const player: Player = Object.freeze({
         name: opts.name,
         ui: ui,
+        spells: spells,
         get connected() { return connected },
         get position(): Vec3 {
             here()

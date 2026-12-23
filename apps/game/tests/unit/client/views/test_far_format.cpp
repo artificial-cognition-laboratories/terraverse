@@ -28,7 +28,7 @@ struct Pin
 	int format;
 	u64 hash;
 };
-constexpr Pin PIN{ 12, 0xc6fb76dc5735d5c0ull };
+constexpr Pin PIN{ 13, 0x67cf740e21b27eadull };
 
 struct Hash
 {

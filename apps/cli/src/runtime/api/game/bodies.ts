@@ -156,11 +156,13 @@ export function Bodies(opts: { channel: ChannelT; handlers: HandlersT; wants: Wa
 
     function of(world: string) {
         return Object.freeze({
-            spawn(species: unknown, pos: unknown, e?: { genes?: Record<string, number> }): Body {
+            spawn(species: unknown, pos: unknown, e?: { genes?: Record<string, number>; hp?: number }): Body {
                 const name = checks.block(species)
                 const p = checks.vec3(pos)
                 const genes = e?.genes === undefined ? null : checks.data(e.genes, "genes")
-                const id = opts.channel.ask(Call["bodies.spawn"], world, name, ...p, genes)
+                const hp = e?.hp ?? null
+                if (hp !== null && (!Number.isInteger(hp) || hp < 1 || hp > 65535)) throw err("ARGUMENT_INVALID", { detail: "a body's hp is a whole number, 1 to 65535" })
+                const id = opts.channel.ask(Call["bodies.spawn"], world, name, ...p, genes, hp)
                 if (typeof id !== "number") throw err("PROTOCOL", { detail: "bodies.spawn didn't answer an id" })
                 return handle(id, world, name)
             },

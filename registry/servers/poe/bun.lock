@@ -1,0 +1,39 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "@terraverse/delve-server",
+      "dependencies": {
+        "@terraverse/arms": "file:../../mods/arms",
+        "@terraverse/commands": "file:../../mods/commands",
+        "@terraverse/delve": "file:./mods/delve",
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/flora": "file:../../mods/flora",
+        "@terraverse/magic": "file:../../mods/magic",
+        "@terraverse/materials": "file:../../mods/materials",
+        "@terraverse/props": "file:../../mods/props",
+        "@terraverse/tools": "file:../../mods/tools",
+      },
+    },
+  },
+  "packages": {
+    "@terraverse/arms": ["@terraverse/arms@file:../../mods/arms", {}],
+
+    "@terraverse/commands": ["@terraverse/commands@file:../../mods/commands", {}],
+
+    "@terraverse/delve": ["@terraverse/delve@file:mods/delve", {}],
+
+    "@terraverse/fauna": ["@terraverse/fauna@file:../../mods/fauna", {}],
+
+    "@terraverse/flora": ["@terraverse/flora@file:../../mods/flora", {}],
+
+    "@terraverse/magic": ["@terraverse/magic@file:../../mods/magic", {}],
+
+    "@terraverse/materials": ["@terraverse/materials@file:../../mods/materials", {}],
+
+    "@terraverse/props": ["@terraverse/props@file:../../mods/props", {}],
+
+    "@terraverse/tools": ["@terraverse/tools@file:../../mods/tools", {}],
+  }
+}

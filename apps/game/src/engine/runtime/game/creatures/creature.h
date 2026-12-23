@@ -121,6 +121,7 @@ private:
 	float m_for = 0;          // s left of what it's doing
 	float m_turning_away = 0; // s: turned from what it walked into, it doesn't turn again at once
 	std::optional<u16> m_saved_hp;
+	std::optional<u16> m_health; // a mod's fullest for it, over its size's (a boss); none for its size's
 	std::mt19937 m_random;
 	Goal m_goal;           // a mod's (sprint 185): Free, it's itself
 	Path m_path;           // its way to the goal

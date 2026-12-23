@@ -11,12 +11,16 @@
 				"cracky": 3
 			},
 			"tiles": [
-				"tf_goodvibes_stone.png"
+				{
+					"name": "tf_material_granite.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:dirt": {
 			"_matter": {
-				"matter": "silica",
+				"matter": "topsoil",
 				"share": 0.55
 			},
 			"description": "Dirt",
@@ -30,12 +34,16 @@
 				"pile_yield": 16
 			},
 			"tiles": [
-				"tf_goodvibes_dirt.png"
+				{
+					"name": "tf_material_topsoil.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:grass": {
 			"_matter": {
-				"matter": "silica",
+				"matter": "topsoil",
 				"share": 0.55
 			},
 			"description": "Grass",
@@ -50,15 +58,32 @@
 				"pile_yield": 16
 			},
 			"tiles": [
-				"tf_turf_top.png",
-				"tf_goodvibes_dirt.png",
-				"tf_turf_side.png"
+				{
+					"name": "tf_material_topsoil.png",
+					"align_style": "world",
+					"scale": 4
+				}
+			],
+			"overlay_tiles": [
+				{
+					"name": "tf_cover_grass_top.png",
+					"align_style": "world",
+					"scale": 4,
+					"color": "white"
+				},
+				"",
+				{
+					"name": "tf_cover_grass_side.png",
+					"align_style": "world",
+					"scale": 4,
+					"color": "white"
+				}
 			]
 		},
 		"core:sand": {
 			"_matter": {
 				"form": true,
-				"matter": "silica",
+				"matter": "quartz_sand",
 				"share": 0.6
 			},
 			"description": "Sand",
@@ -72,7 +97,11 @@
 				"pile_yield": 0
 			},
 			"tiles": [
-				"tf_goodvibes_sand.png"
+				{
+					"name": "tf_material_quartz_sand.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:water_source": {
@@ -540,7 +569,11 @@
 				"not_in_creative_inventory": 1
 			},
 			"tiles": [
-				"tf_goodvibes_stone.png^[multiply:#3a3a3a"
+				{
+					"name": "tf_material_basalt.png^[multiply:#5a5a5a",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:andesite": {
@@ -1149,7 +1182,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_copper_ore.png"
+				{
+					"name": "tf_material_copper_ore.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_tin": {
@@ -1163,7 +1200,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_tin_ore.png"
+				{
+					"name": "tf_material_tin_ore.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_lead": {
@@ -1177,7 +1218,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_lead_ore.png"
+				{
+					"name": "tf_material_lead_ore.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_gold": {
@@ -1191,7 +1236,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_gold_ore.png"
+				{
+					"name": "tf_material_gold_ore.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_iron": {
@@ -1205,7 +1254,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_iron_ore.png"
+				{
+					"name": "tf_material_iron_ore.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_magnetite": {
@@ -1219,7 +1272,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_magnetite_ore.png"
+				{
+					"name": "tf_material_magnetite_ore.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_coal": {
@@ -1261,7 +1318,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_sulfur_ore.png"
+				{
+					"name": "tf_material_sulfur_ore.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_ilmenite": {
@@ -1275,7 +1336,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_ilmenite_ore.png"
+				{
+					"name": "tf_material_ilmenite_ore.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_kreep": {
@@ -1289,7 +1354,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_kreep_ore.png"
+				{
+					"name": "tf_material_kreep.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ore_flint": {
@@ -1303,7 +1372,11 @@
 				"ore": 1
 			},
 			"tiles": [
-				"tf_goodvibes_coal_ore.png^[colorize:#e4e0d4:110"
+				{
+					"name": "tf_material_chalk_flint.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:placer_gravel": {
@@ -1322,13 +1395,17 @@
 				"pile_yield": 0
 			},
 			"tiles": [
-				"tf_goodvibes_placer_gravel.png"
+				{
+					"name": "tf_material_gravel.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:clay": {
 			"_matter": {
 				"form": true,
-				"matter": "kaolinite",
+				"matter": "ball_clay",
 				"share": 0.6
 			},
 			"description": "Clay",
@@ -1341,7 +1418,11 @@
 				"pile_yield": 24
 			},
 			"tiles": [
-				"tf_goodvibes_clay.png"
+				{
+					"name": "tf_material_ball_clay.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:lava_source": {
@@ -1477,7 +1558,11 @@
 				"pile_yield": 1
 			},
 			"tiles": [
-				"tf_goodvibes_snow.png"
+				{
+					"name": "[fill:64x64:#e9edf3^tf_cover_snow_top.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:ice": {
@@ -1491,7 +1576,11 @@
 				"slippery": 3
 			},
 			"tiles": [
-				"tf_goodvibes_packed_ice.png"
+				{
+					"name": "[fill:64x64:#9cc0df^tf_cover_frost_top.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:gravel": {
@@ -1519,7 +1608,7 @@
 		},
 		"core:dry_grass": {
 			"_matter": {
-				"matter": "silica",
+				"matter": "desert_soil",
 				"share": 0.55
 			},
 			"description": "Dry Grass",
@@ -1534,14 +1623,31 @@
 				"pile_yield": 16
 			},
 			"tiles": [
-				"tf_goodvibes_grass_block_top.png^[colorize:#b49b5a:140",
-				"tf_goodvibes_dirt.png",
-				"tf_goodvibes_grass_block_side.png^[colorize:#b49b5a:100"
+				{
+					"name": "tf_material_desert_soil.png",
+					"align_style": "world",
+					"scale": 4
+				}
+			],
+			"overlay_tiles": [
+				{
+					"name": "tf_cover_dry_grass_top.png",
+					"align_style": "world",
+					"scale": 4,
+					"color": "white"
+				},
+				"",
+				{
+					"name": "tf_cover_dry_grass_side.png",
+					"align_style": "world",
+					"scale": 4,
+					"color": "white"
+				}
 			]
 		},
 		"core:tundra": {
 			"_matter": {
-				"matter": "silica",
+				"matter": "tundra_soil",
 				"share": 0.55
 			},
 			"description": "Tundra Moss",
@@ -1555,9 +1661,26 @@
 				"pile_yield": 16
 			},
 			"tiles": [
-				"tf_goodvibes_grass_block_top.png^[colorize:#879a83:140",
-				"tf_goodvibes_dirt.png",
-				"tf_goodvibes_grass_block_side.png^[colorize:#879a83:100"
+				{
+					"name": "tf_material_tundra_soil.png",
+					"align_style": "world",
+					"scale": 4
+				}
+			],
+			"overlay_tiles": [
+				{
+					"name": "tf_cover_tundra_top.png",
+					"align_style": "world",
+					"scale": 4,
+					"color": "white"
+				},
+				"",
+				{
+					"name": "tf_cover_tundra_side.png",
+					"align_style": "world",
+					"scale": 4,
+					"color": "white"
+				}
 			]
 		},
 		"core:regolith": {
@@ -1621,7 +1744,11 @@
 				"pile_yield": 8
 			},
 			"tiles": [
-				"tf_goodvibes_sand.png^[colorize:#a4532c:170"
+				{
+					"name": "tf_material_regolith.png^tf_cover_rust_dust_top.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:sulfur_crust": {
@@ -1639,7 +1766,11 @@
 				"pile_yield": 8
 			},
 			"tiles": [
-				"tf_goodvibes_sand.png^[colorize:#d8c23c:170"
+				{
+					"name": "tf_material_regolith.png^tf_cover_sulfur_crust_top.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:salt_crust": {
@@ -1657,12 +1788,16 @@
 				"pile_yield": 8
 			},
 			"tiles": [
-				"tf_goodvibes_sand.png^[colorize:#f2ede2:200"
+				{
+					"name": "tf_material_quartz_sand.png^tf_cover_salt_crust_top.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:mud": {
 			"_matter": {
-				"matter": "silica",
+				"matter": "muck",
 				"share": 0.5
 			},
 			"description": "Mud",
@@ -1675,7 +1810,11 @@
 				"pile_yield": 16
 			},
 			"tiles": [
-				"tf_goodvibes_dirt.png^[colorize:#3b3326:120"
+				{
+					"name": "tf_material_muck.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:log": {
@@ -2546,7 +2685,11 @@
 			},
 			"paramtype": "light",
 			"tiles": [
-				"tf_goodvibes_snow.png"
+				{
+					"name": "[fill:64x64:#e9edf3^tf_cover_snow_top.png",
+					"align_style": "world",
+					"scale": 4
+				}
 			]
 		},
 		"core:lake_ice": {
@@ -2561,10 +2704,14 @@
 				"cracky": 3,
 				"slippery": 3
 			},
+			"use_texture_alpha": "blend",
 			"tiles": [
-				"tf_goodvibes_packed_ice.png^[opacity:220"
-			],
-			"use_texture_alpha": "blend"
+				{
+					"name": "[fill:64x64:#9cc0df^tf_cover_frost_top.png^[opacity:220",
+					"align_style": "world",
+					"scale": 4
+				}
+			]
 		},
 		"core:part": {
 			"_machine": {

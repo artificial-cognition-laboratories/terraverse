@@ -91,7 +91,7 @@ void Spawner::step(float dt)
 		for (int i = 0; i < count; i++) {
 			const v3f off(std::uniform_real_distribution<float>(-2, 2)(m_random), 0.2f, std::uniform_real_distribution<float>(-2, 2)(m_random));
 			const float heading = std::uniform_real_distribution<float>(-PI_F, PI_F)(m_random);
-			Creatures::hatch(env, name, intToFloat(stand, BS) + off * BS - v3f(0, 0.5f * BS, 0), heading, Origin::Wild);
+			Creatures::hatch(env, {.species = name, .feet = intToFloat(stand, BS) + off * BS - v3f(0, 0.5f * BS, 0), .heading = heading, .origin = Origin::Wild});
 		}
 	}
 }

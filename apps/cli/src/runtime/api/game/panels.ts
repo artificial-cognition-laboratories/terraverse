@@ -23,7 +23,7 @@ export function Panels(opts: { channel: ChannelT; running: RunningT; wants: Want
     let release: Disposer[] = []
     const key = (player: string, mod: string, id: string) => `${player}\u0000${mod}\u0000${id}`
 
-    function open(player: string, here: () => void, piece: unknown, props: unknown, e?: { title?: unknown }) {
+    function open(player: string, here: () => void, piece: unknown, props: unknown, e?: { title?: unknown; frame?: unknown }) {
         here()
         if (typeof piece !== "string") throw err("ARGUMENT_INVALID", { detail: "a panel is named: \"<prefix>:<name>\", its view/<name>.vue" })
         const kind = opts.pieces.get(piece)
@@ -31,12 +31,14 @@ export function Panels(opts: { channel: ChannelT; running: RunningT; wants: Want
         if (kind !== "panel") throw err("ARGUMENT_INVALID", { detail: `${piece} is a HUD piece (view/hud/), not a panel: player.ui.hud shows it` })
         const title = e?.title ?? ""
         if (typeof title !== "string") throw err("ARGUMENT_INVALID", { detail: "a panel's title is a string" })
+        const frame = e?.frame ?? "game"
+        if (frame !== "game" && frame !== "bare") throw err("ARGUMENT_INVALID", { detail: "a panel's frame is \"game\" (its title and close) or \"bare\" (the view draws its own)" })
         const mod = opts.running.current()
         const id = String(next++)
         const state: Open = { mod: mod, player: player, listeners: new Map(), open: true }
         live.set(key(player, mod, id), state)
         if (release.length === 0) release = [opts.wants.want(Event.panelEvent), opts.wants.want(Event.panelClosed)]
-        const send = (value: unknown) => opts.channel.ask(Call["ui.panel"], player, mod, id, piece, title, checks.data(value, `${piece}'s props`))
+        const send = (value: unknown) => opts.channel.ask(Call["ui.panel"], player, mod, id, piece, title, checks.data(value, `${piece}'s props`), frame)
         send(props)
 
         return Object.freeze({

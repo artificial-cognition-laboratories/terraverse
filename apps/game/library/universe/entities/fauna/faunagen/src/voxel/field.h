@@ -22,6 +22,7 @@ public:
 		const Rig &rig;
 		const std::vector<shape::Frame> &frames; // each bone standing
 		const std::vector<shape::Round> &rounds;
+		float reach = 0; // m past every round still looked at: its fur's (cover::reach)
 	};
 	explicit Field(Opts opts);
 

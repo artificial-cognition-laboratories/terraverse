@@ -700,6 +700,20 @@
 			"vary": 0.04,
 			"habit": "grain",
 			"relief": 0.1
+		},
+		"chlorophyll": {
+			"lustre": "waxy",
+			"clarity": 0,
+			"vary": 0.15,
+			"habit": "grain",
+			"relief": 0.1
+		},
+		"manganese_oxide": {
+			"lustre": "dull",
+			"clarity": 0,
+			"vary": 0.1,
+			"habit": "speck",
+			"relief": 0
 		}
 	}
 }

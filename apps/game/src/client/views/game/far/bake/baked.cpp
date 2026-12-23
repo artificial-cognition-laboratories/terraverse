@@ -107,6 +107,15 @@ Json::Value Baked::write(const Content &content, const Palette &palette,
 		for (content_t c : kinds)
 			soils.append(name(c));
 	blocks["soils"] = soils;
+	Json::Value covers(Json::arrayValue);
+	for (const terra::Soils &under : b.covers) {
+		Json::Value cover(Json::arrayValue);
+		for (const auto &kinds : under)
+			for (content_t c : kinds)
+				cover.append(name(c));
+		covers.append(cover);
+	}
+	blocks["covers"] = covers;
 	Json::Value biomes(Json::objectValue);
 	for (int i = 0; i < (int)terragen::Biome::Count; i++) {
 		const terra::BiomeBlocks &bb = b.biomes[i];
@@ -119,6 +128,8 @@ Json::Value Baked::write(const Content &content, const Palette &palette,
 		v["depth_filler"] = bb.depth_filler;
 		v["depth_riverbed"] = bb.depth_riverbed;
 		v["depth_water_top"] = bb.depth_water_top;
+		v["cover"] = bb.cover;
+		v["laid"] = (int)bb.laid;
 		biomes[terragen::BIOME_NAMES[i]] = v;
 	}
 	blocks["biomes"] = biomes;
@@ -193,11 +204,19 @@ Baked Baked::read(const Json::Value &json)
 	b.placer = ids.of(text(blocks, "placer"));
 	b.soil = ids.of(text(blocks, "soil"));
 	const Json::Value &soils = field(blocks, "soils");
-	if (!soils.isArray() || soils.size() != (Json::ArrayIndex)terragen::SoilParent::Count * terragen::SOIL_STONY)
+	if (!soils.isArray() || soils.size() != (Json::ArrayIndex)terragen::Rock::Count * terragen::SOIL_STONY)
 		fail("blocks.soils: one per soil kind");
-	for (int p = 0; p < (int)terragen::SoilParent::Count; p++)
+	for (int p = 0; p < (int)terragen::Rock::Count; p++)
 		for (int k = 0; k < terragen::SOIL_STONY; k++)
 			b.soils[p][k] = ids.of(soils[p * terragen::SOIL_STONY + k].asString());
+	for (const Json::Value &cover : field(blocks, "covers")) {
+		if (!cover.isArray() || cover.size() != soils.size())
+			fail("blocks.covers: one per soil kind under each");
+		terra::Soils &under = b.covers.emplace_back();
+		for (int p = 0; p < (int)terragen::Rock::Count; p++)
+			for (int k = 0; k < terragen::SOIL_STONY; k++)
+				under[p][k] = ids.of(cover[p * terragen::SOIL_STONY + k].asString());
+	}
 	const Json::Value &biomes = field(blocks, "biomes");
 	for (int i = 0; i < (int)terragen::Biome::Count; i++) {
 		const Json::Value &v = field(biomes, terragen::BIOME_NAMES[i]);
@@ -210,6 +229,13 @@ Baked Baked::read(const Json::Value &json)
 		bb.depth_filler = (s16)number(v, "depth_filler");
 		bb.depth_riverbed = (s16)number(v, "depth_riverbed");
 		bb.depth_water_top = (s16)number(v, "depth_water_top");
+		bb.cover = (u8)number(v, "cover");
+		if (bb.cover > b.covers.size())
+			fail(std::string("blocks.biomes.") + terragen::BIOME_NAMES[i] + ".cover: no such cover");
+		const int laid = (int)number(v, "laid");
+		if (laid < 0 || laid >= (int)terra::Laid::Count)
+			fail(std::string("blocks.biomes.") + terragen::BIOME_NAMES[i] + ".laid: no such way to lie");
+		bb.laid = (terra::Laid)laid;
 	}
 	const Json::Value &rock = field(blocks, "rock"), &ore = field(blocks, "ore");
 	for (int i = 0; i < (int)terragen::Rock::Count; i++)

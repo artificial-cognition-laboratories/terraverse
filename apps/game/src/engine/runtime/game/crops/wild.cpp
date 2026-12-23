@@ -21,6 +21,8 @@ const fix OPEN_FROM = ONE * 6 / 10;
 const s32 DRIFT = 24;
 // a sward's community (which grasses lead here) and its clumps (each spreading by its roots), in blocks
 const s32 COMMUNITY = 64, CLUMP = 6;
+// a stand's noise, in blocks: its patches a few blocks across
+const s32 STAND = 9;
 // a niche's edges fade over this much of heat or wet, so no line's drawn across the land
 const fix EDGE = ONE / 10;
 
@@ -45,8 +47,8 @@ Niche nicheOf(const Json::Value &v, const std::string &plant)
 	if (!v.isObject())
 		throw std::invalid_argument(plant + ": wild is a weight or a niche ({weight, heat, wet, light, bank, patch})");
 	for (const std::string &key : v.getMemberNames())
-		if (key != "weight" && key != "heat" && key != "wet" && key != "light" && key != "bank" && key != "patch")
-			throw std::invalid_argument(plant + ": wild has no " + key + " (weight, heat, wet, light, bank, patch)");
+		if (key != "weight" && key != "heat" && key != "wet" && key != "light" && key != "bank" && key != "patch" && key != "stand")
+			throw std::invalid_argument(plant + ": wild has no " + key + " (weight, heat, wet, light, bank, patch, stand)");
 	const auto range = [&](const char *key, fix out[2]) {
 		if (!v.isMember(key))
 			return;
@@ -63,6 +65,10 @@ Niche nicheOf(const Json::Value &v, const std::string &plant)
 		throw std::invalid_argument(plant + ": wild's weight is 0 or more, its patch 0..1 (short of 1)");
 	n.weight = (u32)std::lround(weight * 100);
 	n.patch = toFix(patch);
+	const double stand = v.get("stand", 0).asDouble();
+	if (stand < 0 || stand >= 1)
+		throw std::invalid_argument(plant + ": wild's stand is 0..1 (short of 1): the share of its place it stands in");
+	n.stand = toFix(stand);
 	const std::string light = v.get("light", "any").asString();
 	if (light == "open")
 		n.light = Niche::Light::Open;
@@ -103,6 +109,23 @@ Crops::Here Crops::wildHere(const Place &p, Layer layer) const
 		here.emplace_back(sum, (u8)(i + 1));
 	}
 	return here;
+}
+
+std::optional<u8> Crops::standHere(const Place &p) const
+{
+	for (size_t i = 0; i < m_plants.size(); i++) {
+		const Niche &n = m_plants[i].wild;
+		if (n.stand == 0 || (n.bank && !p.bank))
+			continue;
+		if ((n.light == Niche::Light::Open && p.light < OPEN_FROM) || (n.light == Niche::Light::Shade && p.light >= OPEN_FROM))
+			continue;
+		// (well inside its climate: a stand's where it thrives)
+		if (within(p.heat, n.heat) < ONE || within(p.wet, n.wet) < ONE)
+			continue;
+		if (drift(p.x, p.z, p.seed ^ (u32)(i + 1) * 0x27D4EB2Fu, STAND) > ONE - n.stand)
+			return (u8)(i + 1);
+	}
+	return std::nullopt;
 }
 
 std::optional<u8> Crops::sibling(u8 plant, int stature) const

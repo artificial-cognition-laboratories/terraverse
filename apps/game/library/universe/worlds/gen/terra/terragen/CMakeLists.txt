@@ -31,6 +31,7 @@ set(terragen_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_kept.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/streams/streams_tiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/under/soil.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/land/under/kinds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/land/under/strata.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/out/atlas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/out/preview.cpp
@@ -64,7 +65,7 @@ set(terragen_SRCS
 # (the drainage land, soil, cover, the preview, the atlas). A kept grid is
 # named by their hash, so a change to how columns are read keeps the planets
 # already worked out (grid_file.cpp); anything else here works them out again.
-set(terragen_sampling memory.cpp stages.cpp streams.cpp streams_coarse.cpp streams_grow.cpp streams_regions.cpp streams_kept.cpp streams_tiles.cpp amplify_field.cpp lattice.cpp warp.cpp river_line.cpp soil.cpp vegetation.cpp preview.cpp atlas.cpp progress.cpp)
+set(terragen_sampling memory.cpp stages.cpp streams.cpp streams_coarse.cpp streams_grow.cpp streams_regions.cpp streams_kept.cpp streams_tiles.cpp amplify_field.cpp lattice.cpp warp.cpp river_line.cpp soil.cpp kinds.cpp vegetation.cpp preview.cpp atlas.cpp progress.cpp)
 # (with fixed and the system model: what a code decides goes through them too)
 file(GLOB_RECURSE terragen_headers "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h" "${GAME_DIR}/library/platform/fixed/*.h" "${GAME_DIR}/library/universe/space/system/*.h")
 # (and its generated headers, beside their JSON at the top)

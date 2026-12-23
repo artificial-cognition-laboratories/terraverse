@@ -21,6 +21,8 @@ public:
 
 	sidecar::Entries calls();
 
+	// `text` shown to `player` for `seconds`, as a mod's ui.toast is.
+	void toast(const std::string &player, const std::string &text, double seconds);
 	// A player gone: what they were shown is forgotten.
 	void left(const std::string &player);
 	// Every piece taken away (a new run of the mods).

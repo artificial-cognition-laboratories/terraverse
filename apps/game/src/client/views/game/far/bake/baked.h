@@ -25,7 +25,7 @@ namespace far {
 */
 struct Baked
 {
-	static constexpr int VERSION = 4; // 2: no ice block (the polar wall went, sprint 86); 3: soil kinds (sprint 111); 4: no tree species (sprint 131)
+	static constexpr int VERSION = 5; // 5: soils by their rock, and their covers (sprint 194); 2: no ice block (the polar wall went, sprint 86); 3: soil kinds (sprint 111); 4: no tree species (sprint 131)
 
 	std::vector<std::string> names; // by id; "" for ids no block has
 	Content content;

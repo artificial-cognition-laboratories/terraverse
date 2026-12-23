@@ -8,6 +8,8 @@
 
 #include "src/engine/build/define/defs.h"
 #include "src/engine/build/define/materials/materials.h"
+#include "src/engine/build/define/materials/soils.h"
+#include "library/universe/matter/look/look.h"
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/system/filesys.h"
@@ -18,8 +20,6 @@
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/engine.h"
 #include "src/engine/runtime/state/terra.h"
-#include "library/platform/fixed/fixed.h"
-#include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -27,11 +27,6 @@
 #include <stdexcept>
 
 namespace {
-
-double toDouble(terragen::fix v)
-{
-	return (double)v / terragen::ONE;
-}
 
 Json::Value read(const std::string &share, const std::string &file)
 {
@@ -68,83 +63,6 @@ void worldBlocks(engine::World &world)
 		addBlock(world, name, blocks[name]);
 }
 
-// Soils (sprint 111): a block for each parent rock and stoniness terragen names, each
-// point of its fine earth (its param2) a composition: the rock's stones, the fine earth's
-// grains and clay, organic matter as wood (it burns, and peat burns best).
-void soils(engine::World &world)
-{
-	const Json::Value soils = read(world.share, "soils.json");
-	for (int parent = 0; parent < (int)terragen::SoilParent::Count; parent++) {
-		const std::string parentName = terragen::SOIL_PARENT_NAMES[parent];
-		for (int stony = 0; stony < terragen::SOIL_STONY; stony++) {
-			const std::string stonyName = terragen::SOIL_STONY_NAMES[stony];
-			const Json::Value &p = soils["parents"][parentName], &s = soils["stony"][stonyName];
-			if (!p.isObject() || !s.isObject())
-				throw BaseException("world: soils.json has no soil for " + parentName + " " + stonyName);
-			const double stones = toDouble(terragen::soilStonesOf(stony));
-			Json::Value points(Json::arrayValue), holds(Json::arrayValue);
-			for (int32_t i = 0; i < terragen::SOIL_POINTS; i++) {
-				const terragen::Soil pt = terragen::soilPoint((uint8_t)i);
-				const double sand = toDouble(pt.sand), silt = toDouble(pt.silt),
-						clay = toDouble(pt.clay), organic = toDouble(pt.organic);
-				// what its pores hold where the ground's wet: its fine earth's water at field
-				// capacity (Saxton and Rawls, simplified), clay and organic matter holding most,
-				// sand least, stones none, of the 45% of it that's pores
-				const double fc = std::min(0.45, 0.08 + 0.40 * clay + 0.20 * silt + 0.5 * organic);
-				holds.append(std::min(1.0, fc * (1 - stones) / 0.45));
-				const double mineral = 1 - organic;
-				const double rock = mineral * stones, fine = mineral * (1 - stones);
-				Json::Value parts(Json::objectValue);
-				const auto add = [&](const std::string &id, double share) {
-					if (share > 0)
-						parts[id] = parts.get(id, 0.0).asDouble() + share;
-				};
-				add(p["rock"].asString(), rock);
-				for (const std::string &id : p["grains"].getMemberNames())
-					add(id, fine * (sand + silt) * p["grains"][id].asDouble());
-				for (const std::string &id : p["clay"].getMemberNames())
-					add(id, fine * clay * p["clay"][id].asDouble());
-				add("humus", organic);
-				points.append(parts);
-			}
-			Json::Value groups = soils["groups"];
-			for (const std::string &g : s["groups"].getMemberNames())
-				groups[g] = s["groups"][g];
-			std::string description = s.get("description", "").asString();
-			if (description.empty()) {
-				description = s["prefix"].asString() + "soil";
-				description[0] = (char)std::toupper((unsigned char)description[0]);
-			}
-			const std::string id = "soil_" + parentName + (stonyName.empty() ? "" : "_" + stonyName);
-			Json::Value def;
-			def["description"] = description;
-			def["tiles"] = list({ "tf_world_soil.png^[multiply:" + p["tint"].asString() });
-			def["paramtype2"] = "color";
-			def["palette"] = "tf_world_soil_palette.png";
-			def["groups"] = groups;
-			// grains with air (and water) between them
-			def["_family"]["share"] = soils["share"];
-			def["_family"]["points"] = points;
-			def["_family"]["holds"] = holds;
-			// its stones: the rock itself, in pebbles (as they are, not the palette's colour)
-			if (s.isMember("pebbles")) {
-				Json::Value overlay;
-				overlay["name"] = "tf_goodvibes_" + p["rock"].asString() + ".png^[mask:tf_world_pebbles_" +
-						std::to_string(s["pebbles"].asInt()) + ".png";
-				overlay["color"] = "white";
-				def["overlay_tiles"] = list({ overlay });
-			}
-			addBlock(world, "core:" + id, def);
-			alias(world, "mapgen_" + id, "core:" + id);
-			alias(world, "tf_world:" + id, "core:" + id); // worlds from before
-		}
-	}
-	// the column's soil, as biomes name it: the generator puts the kind it is in its place
-	alias(world, "core:soil", "core:soil_granitic");
-	alias(world, "tf_world:soil", "core:soil_granitic");
-	alias(world, "mapgen_soil", "core:soil_granitic");
-}
-
 std::string weight(double kg)
 {
 	char s[32];
@@ -165,6 +83,8 @@ std::string lower(std::string s)
 // native (server/matter.cpp): it registers every block that says what it's made of.
 void matterBlocks(engine::World &world)
 {
+	// what each substance looks like alone, where looks.json says (painted at staging), else its colour
+	const look::Catalogue looks = look::Catalogue::load(world.share + DIR_DELIM "matter");
 	// The flame: the light of air that's burning. Never placed: the engine sets and clears
 	// it where the world's matter burns (never the form air takes).
 	{
@@ -236,12 +156,21 @@ void matterBlocks(engine::World &world)
 		const double melts = s.meltingPoint(std::max(matter::ATMOSPHERE, s.triple.p));
 		const std::optional<double> boils = s.boilingPoint(matter::ATMOSPHERE);
 		const std::string base = "core:" + s.id;
-		const std::string look = std::string("matter_substance.png^[multiply:") + tint;
+		const bool painted = looks.mineral(s.id).has_value();
+		const auto face = [&](look::Form form) -> Json::Value {
+			if (!painted)
+				return std::string("matter_substance.png^[multiply:") + tint;
+			Json::Value tile;
+			tile["name"] = look::substanceTexture(s.id, form);
+			tile["align_style"] = "world";
+			tile["scale"] = look::SPAN;
+			return tile;
+		};
 
 		// the solid: every substance has one (frozen nitrogen included)
 		Json::Value solid;
 		solid["description"] = s.name + " (" + s.formula + ")\n1 m³ · " + weight(density);
-		solid["tiles"] = list({ look });
+		solid["tiles"] = list({ face(look::Form::Solid) });
 		solid["groups"] = groups(room == matter::State::Solid);
 		solid["_matter"]["matter"] = s.id;
 		solid["_matter"]["form"] = true;
@@ -256,7 +185,7 @@ void matterBlocks(engine::World &world)
 		powder["paramtype"] = "light";
 		powder["paramtype2"] = "leveled";
 		powder["leveled"] = 64;
-		powder["tiles"] = list({ look });
+		powder["tiles"] = list({ face(look::Form::Powder) });
 		powder["groups"] = groups(false);
 		powder["drop"] = "";
 		powder["_matter"]["matter"] = s.id;
@@ -441,7 +370,7 @@ void registerContent(engine::World &world)
 		throw BaseException(std::string("world: plants.json: ") + e.what());
 	}
 	worldBlocks(world);
-	soils(world);
+	soils::registerBlocks(world);
 	matterBlocks(world);
 	materials::registerBlocks(world); // after the substances': a blend's block never takes a substance's name
 	planetBlocks(world);

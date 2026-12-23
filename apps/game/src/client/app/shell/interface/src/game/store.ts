@@ -11,7 +11,7 @@ type Ui = { [K in keyof UiValues]: UiValues[K] | null }
  */
 export function GameStore(opts: { bridge: BridgeHandle }) {
     const empty = (): Sections => ({ hud: null, player: null, mapPose: null, hotbar: null, flight: null, tools: null, library: null, inventory: null })
-    const noUi = (): Ui => ({ arms: null, "arms.held": null, "arms.spout": null, cut: null, dig: null, commands: null, wiki: null, discovered: null, weather: null, travel: null, body: null, creative: null, map: null, map_position: null, mod_hud: null, mod_panels: null, keys: null, music: null, prompt: null, toast: null, death: null })
+    const noUi = (): Ui => ({ arms: null, "arms.held": null, "arms.spout": null, cut: null, dig: null, commands: null, wiki: null, discovered: null, weather: null, travel: null, body: null, creative: null, map: null, map_position: null, mod_hud: null, mod_panels: null, keys: null, music: null, stock: null, prompt: null, toast: null, death: null })
     const store = reactive({
         mode: null as Mode | null,
         error: null as string | null,
@@ -133,6 +133,9 @@ export function GameStore(opts: { bridge: BridgeHandle }) {
                     case "prompt": store.ui.prompt = message.value; break
                     case "death": store.ui.death = message.value; break
                     case "toast": store.ui.toast = message.value; break
+                    case "stock": store.ui.stock = message.value; break
+                    case "music": store.ui.music = message.value; break
+                    case "keys": store.ui.keys = message.value; break
                 }
                 break
         }

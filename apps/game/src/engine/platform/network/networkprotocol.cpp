@@ -273,9 +273,13 @@
 	PROTOCOL VERSION 130:
 		Ground tilled (2026-12-22): TOSERVER_SPOT has a verb 2, till, and the cell worked's size after the verb; a
 		block's plots carry their tilled spots. Only 130 is accepted on either side.
+	PROTOCOL VERSION 131:
+		Soils by their rock, and covers (sprint 194): the horizon's soils are a block for each of the 27 rocks,
+		each biome says what grows on its soil and how its soil lies, and the soils under each cover follow.
+		Only 131 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 130;
+const u16 LATEST_PROTOCOL_VERSION = 131;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

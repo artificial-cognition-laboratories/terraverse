@@ -18,6 +18,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/server/runtime/mods/modapi/deaths.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/panels.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/keys.cpp
+	${GAME_DIR}/src/server/runtime/mods/modapi/spells.cpp
 	${GAME_DIR}/src/server/build/rules/rules.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/structures.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/ui.cpp
@@ -72,6 +73,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/game/kinds/dropped.cpp
 	${GAME_DIR}/src/engine/build/define/registry.cpp
 	${GAME_DIR}/src/engine/build/define/materials/materials.cpp
+	${GAME_DIR}/src/engine/build/define/materials/soils.cpp
 	${GAME_DIR}/src/engine/build/define/sound/derive.cpp
 	${GAME_DIR}/src/server/runtime/mods/mods.cpp
 	${GAME_DIR}/src/engine/runtime/sim/rules/lakes.cpp

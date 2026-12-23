@@ -143,6 +143,7 @@ static OptionList allowed_options;
 #include "library/platform/trace/trace.h"
 #include "library/universe/entities/figure/figure.h"
 #include "library/universe/matter/look/look.h"
+#include "src/engine/build/define/materials/soils.h"
 #include "src/server/platform/online/local.h"
 // Terraverse: built planet grids kept between runs, named by what they're
 // built from; the river levels and atlas layouts by all terragen's sources
@@ -314,7 +315,9 @@ int main(int argc, char *argv[])
 	// the game's textures are read from; its tables from the staged share's matter/
 	if (cmd_args.exists("bake-materials")) {
 		try {
-			look::bake(look::Catalogue::load(porting::path_share + DIR_DELIM "matter"), cmd_args.get("bake-materials"));
+			const look::Catalogue catalogue = look::Catalogue::load(porting::path_share + DIR_DELIM "matter");
+			look::bake(catalogue, cmd_args.get("bake-materials"));
+			soils::bake(catalogue, cmd_args.get("bake-materials"));
 		} catch (const err::Error &e) {
 			errorstream << "bake-materials: " << e.render() << std::endl;
 			return 1;

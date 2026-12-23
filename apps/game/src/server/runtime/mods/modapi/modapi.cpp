@@ -22,7 +22,8 @@ ModApi::ModApi(Opts o) :
 	keys({ .server = o.server, .outbox = outbox }),
 	prompts({ .server = o.server, .outbox = outbox, .blocks = blocks }),
 	deaths({ .server = o.server }),
-	handlers({ outbox.calls(), game.calls(), players.calls(), store.calls(), time.calls(), worlds.calls(), blocks.calls(), catalogue.calls(), bodies.calls(), matter.calls(), structures.calls(), ui.calls(), panels.calls(), keys.calls(), prompts.calls(), deaths.calls() })
+	spells({ .server = o.server, .outbox = outbox, .ui = ui }),
+	handlers({ outbox.calls(), game.calls(), players.calls(), store.calls(), time.calls(), worlds.calls(), blocks.calls(), catalogue.calls(), bodies.calls(), matter.calls(), structures.calls(), ui.calls(), panels.calls(), keys.calls(), prompts.calls(), deaths.calls(), spells.calls() })
 {}
 
 void ModApi::fresh()

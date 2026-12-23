@@ -10,7 +10,7 @@ const std::vector<GeneSpec> &birdGenes()
 {
 	// clang-format off
 	static const std::vector<GeneSpec> genes = {
-		{ "size",       "Body length",  "size", 0.06f,  0.9f,  "m",   "its body's length, rump to breast" },
+		{ "size",       "Body length",  "size", 0.06f,  6.0f,  "m",   "its body's length, rump to breast (a roc's, sprint 195)" },
 		{ "build",      "Build",        "body", 0.0f,   1.0f,  "",    "slender .. plump" },
 		{ "legs",       "Legs",         "legs", 0.4f,   2.2f,  "",    "its legs' length, hip to ankle, of its body's" },
 		{ "posture",    "Posture",      "body", 0.0f,   1.2f,  "rad", "its body held level .. upright" },
@@ -59,6 +59,9 @@ const std::vector<Preset> &birdPresets()
 		               { 0xb8c0c8, 0xf0f2f4, 0xd8b060, 0xf0f2f4, 0xe0a040 }) },
 		{ "eagle",   b({ 0.6f, 0.6f, 0.7f, 0.5f, 0.35f, 0.9f, 0.1f, 0.38f, 0.6f, 1.0f, 0.8f, 1.35f, 0.45f, 0.8f, -0.1f, 0.3f, 0.0f, 0.2f },
 		               { 0x4a3424, 0x5a4030, 0x4a3424, 0xf0ece4, 0xe0b040 }) },
+		// the cold's (sprint 195): a roc, big enough to carry a man off
+		{ "roc",     b({ 4.5f, 0.6f, 0.6f, 0.45f, 0.35f, 0.9f, 0.1f, 0.4f, 0.65f, 1.0f, 0.75f, 1.4f, 0.5f, 0.8f, -0.1f, 0.3f, 0.0f, 0.2f },
+		               { 0xc8d4e0, 0xf0f4f8, 0xc8d4e0, 0xe8eef4, 0x8a9aa8 }) },
 		{ "chicken", b({ 0.3f, 0.75f, 1.0f, 0.45f, 0.45f, 1.25f, 0.2f, 0.38f, 0.4f, 0.8f, 0.2f, 0.7f, 0.55f, 0.8f, 0.75f, 0.24f, 0.0f, 1.0f },
 		               { 0x9a5a2a, 0xb06a32, 0x9a5a2a, 0xa65a30, 0xd8b048 }) },
 	};

@@ -4,6 +4,7 @@
 #include "library/universe/matter/look/look.h"
 #include "tests/library/check.h"
 #include <algorithm>
+#include <array>
 
 namespace {
 
@@ -83,4 +84,49 @@ TEST_CASE("names read both ways")
 	for (int i = 0; i <= (int)look::Habit::Speck; i++)
 		CHECK(look::habitOf(look::name((look::Habit)i)) == (look::Habit)i);
 	CHECK(!look::fabricOf("lumpy"));
+}
+
+TEST_CASE("every cover loads and paints: its top covers about its density, its side no further than it reaches")
+{
+	const look::Catalogue &c = catalogue();
+	REQUIRE(c.findCover("grass"));
+	for (const look::Cover &k : c.covers()) {
+		CAPTURE(k.id);
+		const look::CoverTiles t = look::cover(k, {}, 1);
+		const int side = 16 * look::SPAN;
+		REQUIRE(t.top.size == side);
+		int on = 0, past = 0;
+		for (int p = 0; p < side * side; p++) {
+			on += t.top.rgba[p * 4 + 3] > 0;
+			// a side's pixel under its block's reach is bare
+			const int down = (p / side) % 16;
+			past += t.side.rgba[p * 4 + 3] > 0 && down > k.reach * 16 * 1.4f + 1;
+		}
+		const float share = (float)on / (side * side);
+		CHECK(share > k.density * 0.4f);
+		CHECK(share <= std::min(1.f, k.density * 1.6f + 0.05f));
+		CHECK(past == 0);
+	}
+}
+
+TEST_CASE("a cover's colour is its matter's: grass is green, snow is white")
+{
+	const look::Catalogue &c = catalogue();
+	const auto mean = [](const look::Tile &t) {
+		double r = 0, g = 0, b = 0, n = 0;
+		for (size_t i = 0; i < t.rgba.size(); i += 4)
+			if (t.rgba[i + 3]) {
+				r += t.rgba[i];
+				g += t.rgba[i + 1];
+				b += t.rgba[i + 2];
+				n++;
+			}
+		return std::array<double, 3>{ r / n, g / n, b / n };
+	};
+	const auto grass = mean(look::cover(*c.findCover("grass"), {}, 1).top);
+	CHECK(grass[1] > grass[0] + 15);
+	CHECK(grass[1] > grass[2] + 15);
+	const auto snow = mean(look::cover(*c.findCover("snow"), {}, 1).top);
+	CHECK(snow[0] > 200);
+	CHECK(snow[2] > 200);
 }

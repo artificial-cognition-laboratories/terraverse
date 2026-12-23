@@ -69,7 +69,43 @@ Catalogue Catalogue::load(const std::string &dir)
 	} catch (const err::Error &e) {
 		bad(errors::BadTable, e.detail);
 	}
+	c.covers_ = c.coversOf(readFile(dir + "/covers.json"));
 	return c;
+}
+
+const Cover *Catalogue::findCover(const std::string &id) const
+{
+	const auto it = std::find_if(covers_.begin(), covers_.end(), [&](const Cover &k) { return k.id == id; });
+	return it == covers_.end() ? nullptr : &*it;
+}
+
+std::vector<Cover> Catalogue::coversOf(const Json::Value &table) const
+{
+	std::vector<Cover> out;
+	for (const std::string &id : table["covers"].getMemberNames()) {
+		const Json::Value &v = table["covers"][id];
+		const std::string where = "covers.json " + id;
+		Cover k{ .id = id, .name = v["name"].asString() };
+		for (const std::string &part : v["parts"].getMemberNames()) {
+			const std::optional<Mineral> min = mineral(part);
+			if (!min)
+				bad(errors::BadTable, where + ": " + part + " has no look in looks.json");
+			k.parts.push_back({ *min, v["parts"][part].asFloat() });
+		}
+		const std::optional<Growth> growth = growthOf(v["growth"].asString());
+		if (k.parts.empty() || !growth || k.name.empty())
+			bad(errors::BadTable, where + ": needs a name, parts and a growth (blades, tufts, patches, powder, crystals)");
+		k.growth = *growth;
+		try {
+			k.density = number(v, "density", where, 0.05f, 1);
+			k.reach = number(v, "reach", where, 0, 1);
+			k.size = number(v, "size", where, 0.5f, 16);
+		} catch (const err::Error &e) {
+			bad(errors::BadTable, e.detail);
+		}
+		out.push_back(std::move(k));
+	}
+	return out;
 }
 
 Material Catalogue::read(const Json::Value &def, const std::string &where) const

@@ -160,6 +160,23 @@ Distance is real in Terraverse, and getting between places is part of the game. 
 because games need it, to start a match or return someone to spawn. A mod that offers `/home`
 changes what the universe is, and the server choosing to run it should know that.
 
+### Spells and what they cost
+
+The engine casts an item's spell (`ItemDef.spell`) when its holder digs with it. What a cast costs is
+your game's: hear each cast as it goes off, and lock a spell someone can't pay for.
+
+```ts
+game.players.on("cast", ({ player, item }) => {
+    mana.set(player.name, mana.get(player.name)! - COST[item])
+    if (mana.get(player.name)! < COST[item]) player.spells.lock(item, "Not enough mana")
+})
+// later, once it's come back
+player.spells.unlock("magic:emberwake")
+```
+
+A locked spell is refused them with its reason shown as a toast. Locks last until you let them go,
+or until the mods run again.
+
 ## ui
 
 Your mod's panels and HUD pieces, on this player's screen.
@@ -176,6 +193,8 @@ interface PlayerUi {
 
     // A line over the game for a few seconds.
     toast(text: string, opts?: { seconds?: number }): void
+    // the game's own HUD pieces your game draws its own of, hidden: { health: false } (its hearts)
+    stock(shown: { health?: boolean; breath?: boolean; hotbar?: boolean; crosshair?: boolean }): void
 
     // Your game's own music, round and round in place of the game's playlist: one of your tracks
     // (assets/music/<name>.mp3 or .ogg, as "<prefix>:<name>"). null gives the playlist back.

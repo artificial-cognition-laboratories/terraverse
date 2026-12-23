@@ -962,7 +962,11 @@
    "kind": "element",
    "hardness": 2.75,
    "colour": "#c8ccd2",
-   "strength": { "tension": 2e8, "compression": 2e8, "toughness": 1e5 },
+   "strength": {
+    "tension": 200000000.0,
+    "compression": 200000000.0,
+    "toughness": 100000.0
+   },
    "friction": 0.5
   },
   {
@@ -1303,7 +1307,11 @@
    "kind": "compound",
    "hardness": 7,
    "colour": "#e9e2d0",
-   "strength": { "tension": 5e7, "compression": 5e8, "toughness": 50 }
+   "strength": {
+    "tension": 50000000.0,
+    "compression": 500000000.0,
+    "toughness": 50
+   }
   },
   {
    "id": "carbon_monoxide",
@@ -2793,7 +2801,11 @@
    "kind": "compound",
    "hardness": 5.5,
    "colour": "#9aa0a6",
-   "strength": { "tension": 4e8, "compression": 4e8, "toughness": 2e5 },
+   "strength": {
+    "tension": 400000000.0,
+    "compression": 400000000.0,
+    "toughness": 200000.0
+   },
    "friction": 0.5
   },
   {
@@ -2989,8 +3001,12 @@
    "approximate": true,
    "kind": "compound",
    "hardness": 2,
-   "colour": "#9c6b3c",
-   "strength": { "tension": 1e8, "compression": 7.5e7, "toughness": 1e4 }
+   "colour": "#e6dcc4",
+   "strength": {
+    "tension": 100000000.0,
+    "compression": 75000000.0,
+    "toughness": 10000.0
+   }
   },
   {
    "id": "soda_ash",
@@ -3140,7 +3156,11 @@
    "kind": "compound",
    "hardness": 5.5,
    "colour": "#dfeeea",
-   "strength": { "tension": 3e7, "compression": 5e8, "toughness": 10 },
+   "strength": {
+    "tension": 30000000.0,
+    "compression": 500000000.0,
+    "toughness": 10
+   },
    "transparent": true
   },
   {
@@ -3288,7 +3308,11 @@
    "kind": "compound",
    "hardness": 1,
    "colour": "#222224",
-   "strength": { "tension": 1.5e7, "compression": 1.5e7, "toughness": 1e4 },
+   "strength": {
+    "tension": 15000000.0,
+    "compression": 15000000.0,
+    "toughness": 10000.0
+   },
    "friction": 1.0
   },
   {
@@ -4042,7 +4066,7 @@
    "note": "Pyrolusite: glassmakers' soap (it clears iron's green) and, more of it, purple.",
    "approximate": true,
    "kind": "compound",
-   "colour": "#4b2a58",
+   "colour": "#2e2722",
    "tint": 20
   },
   {
@@ -5764,7 +5788,11 @@
    "approximate": true,
    "kind": "compound",
    "colour": "#2b2620",
-   "weathers": {"rate": 0.3, "into": "kaolinite", "per": 0.5},
+   "weathers": {
+    "rate": 0.3,
+    "into": "kaolinite",
+    "per": 0.5
+   },
    "hardness": 2.75
   },
   {
@@ -5818,7 +5846,9 @@
    "approximate": true,
    "kind": "compound",
    "colour": "#1f2a22",
-   "weathers": {"rate": 0.5},
+   "weathers": {
+    "rate": 0.5
+   },
    "hardness": 5.5
   },
   {
@@ -5870,7 +5900,9 @@
    "approximate": true,
    "kind": "compound",
    "colour": "#5f7a4a",
-   "weathers": {"rate": 0.6},
+   "weathers": {
+    "rate": 0.6
+   },
    "hardness": 3.5
   },
   {
@@ -5974,7 +6006,11 @@
    "approximate": true,
    "kind": "compound",
    "colour": "#4e6b45",
-   "weathers": {"rate": 0.2, "into": "kaolinite", "per": 1},
+   "weathers": {
+    "rate": 0.2,
+    "into": "kaolinite",
+    "per": 1
+   },
    "hardness": 2.25
   },
   {
@@ -7539,6 +7575,59 @@
    "colour": "#6a4a2a",
    "tint": 2,
    "hardness": 2
+  },
+  {
+   "id": "chlorophyll",
+   "name": "Chlorophyll",
+   "formula": "C₅₅H₇₂MgN₄O₅",
+   "composition": {
+    "C": 55,
+    "H": 72,
+    "Mg": 1,
+    "N": 4,
+    "O": 5
+   },
+   "triple": [
+    3000,
+    1
+   ],
+   "critical": [
+    4000,
+    5000000.0
+   ],
+   "boil": 3500,
+   "fusion": 30,
+   "vaporization": 100,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1400,
+    "liquid": 1260
+   },
+   "conductivity": {
+    "solid": 0.2,
+    "liquid": 1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 1000000.0,
+    "at": 3000,
+    "activation": 60
+   },
+   "heat_capacity": 1500,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "C",
+     "H"
+    ]
+   },
+   "note": "What makes leaves green: it takes the red and blue of sunlight and leaves the green, and a few parts in a hundred colour a whole leaf. (It breaks down long before it could melt: its melting and boiling points are placeholders above any fire.)",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#3f8a2a",
+   "tint": 30,
+   "hardness": 1
   },
   {
    "id": "hemicellulose",

@@ -9,6 +9,7 @@
 #include "src/engine/runtime/state/map/block/mapnode.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include <optional>
+#include <vector>
 
 /*
 	What the terra generator puts in a column, decided once: its ground,
@@ -18,12 +19,21 @@
 */
 namespace terra {
 
-// The blocks the game gives one terragen biome (its Lua biome's nodes).
+// How a biome's soil lies (sprint 194): as it weathered (terragen's), or laid by wind and water as sand or gravel
+// (a beach, a dune, a desert, the deep sea's floor) from the same rock
+enum class Laid : u8 { Weathered, Sand, Gravel, Count };
+
+// The blocks the game gives one terragen biome (biomes.json).
 struct BiomeBlocks
 {
 	content_t top, filler, riverbed, water_top;
 	s16 depth_top, depth_filler, depth_riverbed, depth_water_top;
+	u8 cover = 0; // what grows on its soil's top (1 + its index in Blocks::covers), 0 nothing
+	Laid laid = Laid::Weathered;
 };
+
+// A soil block for every rock and stoniness: by the rock its grains weathered from (soilRock), and how stony
+using Soils = std::array<std::array<content_t, terragen::SOIL_STONY>, (int)terragen::Rock::Count>;
 
 // Every block the generator places, by role.
 struct Blocks
@@ -35,7 +45,9 @@ struct Blocks
 	content_t soil;
 	// the kinds (sprint 111): by what the grains came from and how stony;
 	// each one's param2 is its fine earth (terragen::soilIndex)
-	content_t soils[(int)terragen::SoilParent::Count][terragen::SOIL_STONY];
+	Soils soils;
+	// the same under each cover a biome grows on them (grass, dry grass, tundra...), by BiomeBlocks::cover − 1
+	std::vector<Soils> covers;
 	content_t rock[(int)terragen::Rock::Count];
 	content_t ore[(int)terragen::Ore::Count]; // [None] is CONTENT_IGNORE
 };

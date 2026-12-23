@@ -25,6 +25,8 @@ struct Cube
 
 uint32_t colour(const Rig &rig, const Coat &coat, const shape::Frame &bone, const shape::Round &round, const Cube &cube, float grain);
 
+// A cube's fleck: its shade a little either way, by its place (as every cube's colour is flecked).
+float fleck(int x, int y, int z);
 // A colour shaded: each channel by `by`.
 uint32_t shaded(uint32_t rgb, float by);
 

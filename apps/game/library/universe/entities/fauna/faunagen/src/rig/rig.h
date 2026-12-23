@@ -138,11 +138,20 @@ struct Rig
 
 	float bob;       // 0..1: how far its head holds still as it walks and then thrusts (a pigeon's: 1)
 
+	// what covers it (sprint 195), 0 for none: fur standing out past its rounds, snow and ice caked on top
+	float shag = 0, frost = 0;
+
 	float mass;      // kg: its shapes' volume as flesh
 	float height;    // m: the top of it standing (its back, or a bird's head)
 	float hip;       // m: its legs' mean standing height, the length gaits are scaled by (Froude)
 	float top_froude; // the fastest it gallops, as v²/(g·hip): slender bodies reach higher
 };
+
+// A surface gene as the rig keeps it: nothing below a threshold, so an individual's drift from none gives none.
+inline float surface(float gene)
+{
+	return gene < 0.05f ? 0.0f : gene;
+}
 
 // The mass of bones drawn as this rig's beams, as flesh (kg).
 float massOf(const std::vector<Bone> &bones);

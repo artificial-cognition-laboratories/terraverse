@@ -34,7 +34,12 @@ Baked bake(const std::vector<Herb> &herbs, const Json::Value &crops)
 	for (const std::string &key : crops["nodes"].getMemberNames()) // (what isn't a herb's sprite stays: the tilled soil's)
 		if (key.rfind("core:herb_", 0) != 0 && key.rfind("core:spot_", 0) != 0)
 			nodes[key] = crops["nodes"][key];
-	Json::Value items = crops["items"].isObject() ? crops["items"] : Json::Value(Json::objectValue);
+	// the table's own items, without the herbs' (made again below, so a herb gone or renamed takes its items with it)
+	Json::Value items(Json::objectValue);
+	if (crops["items"].isObject())
+		for (const std::string &name : crops["items"].getMemberNames())
+			if (crops["items"][name].get("inventory_image", "").asString().rfind("herb_", 0) != 0)
+				items[name] = crops["items"][name];
 	std::set<std::string> ids;
 	for (const Herb &h : herbs) {
 		if (!ids.insert(h.id).second)
@@ -75,9 +80,11 @@ Baked bake(const std::vector<Herb> &herbs, const Json::Value &crops)
 		plants.append(plant);
 		const auto item = [&](const char *field, Icon icon, const std::string &description) {
 			const std::string name = h.game.get(field, "").asString();
-			if (name.empty() || items.isMember(name))
+			if (name.empty())
 				return;
 			const std::string file = "herb_" + h.id + (icon == Icon::Seed ? "_seed.png" : "_produce.png");
+			if (items.isMember(name))
+				return;
 			out.images.push_back({ file, herbgen::icon(h, icon) });
 			items[name]["description"] = description;
 			items[name]["groups"] = Json::objectValue;

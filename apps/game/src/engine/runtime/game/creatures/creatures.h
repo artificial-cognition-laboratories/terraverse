@@ -52,6 +52,18 @@ struct Species
 // How one came to be: from an egg (it stays), found wild (it goes once no one's near), or a mod's (it stays).
 enum class Origin : uint8_t { Egg, Wild, Mod };
 
+// One to hatch: its species, where its feet stand (BS), which way it faces (radians, 0 along +z, a quarter turn
+// +x), how it came to be, a mod's genes over the species' own, and a mod's health for it over its size's (a boss).
+struct Hatching
+{
+	std::string species;
+	v3f feet;
+	float heading = 0;
+	Origin origin = Origin::Mod;
+	std::map<std::string, float> genes = {};
+	std::optional<u16> health = std::nullopt;
+};
+
 // What a mod has one do (sprint 185), over its own temper: go after something, go somewhere, stand, or be itself.
 struct Goal
 {
@@ -89,10 +101,8 @@ public:
 	std::optional<std::string> hatches(const std::string &item) const;
 	// A species by name; null for one there's none of (its mod gone).
 	const Species *species(const std::string &name) const;
-	// A new one of `species` standing at `feet` (BS), facing `heading` (radians, 0 along +z, a quarter turn +x), a
-	// seed of its own. Null if it couldn't be added.
-	static EntitySAO *hatch(ServerEnvironment &env, const std::string &species, v3f feet, float heading, Origin origin,
-			const std::map<std::string, float> &genes = {});
+	// A new one, a seed of its own. Null if it couldn't be added.
+	static EntitySAO *hatch(ServerEnvironment &env, const Hatching &h);
 
 	// The body one of a species with a seed has: the species' own individual, moved by its seed.
 	static Specimen body(const Specimen &species, uint32_t seed);

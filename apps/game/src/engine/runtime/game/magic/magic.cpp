@@ -56,12 +56,32 @@ void Magic::cast(PlayerSAO &who, v3f aim, std::optional<v3f> from)
 	if (spell == o.spells.end())
 		return; // (it left their hand on the way)
 	const Spell &s = spell->second;
+	const std::string name = who.getPlayer()->getName();
 	const auto now = std::chrono::steady_clock::now();
-	auto &ready = m_ready[who.getPlayer()->getName()][spell->first];
+	auto &ready = m_ready[name][spell->first];
 	if (now < ready)
 		return;
+	if (const auto locks = m_locked.find(name); locks != m_locked.end())
+		if (const auto why = locks->second.find(spell->first); why != locks->second.end()) {
+			if (o.heard.refused)
+				o.heard.refused(name, why->second);
+			return;
+		}
 	ready = now + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<float>(s.cooldown * SLACK));
 	fire(s, who.getBasePosition() / BS, who.getEyePosition() / BS, aim, who.getId(), from);
+	if (o.heard.cast)
+		o.heard.cast(name, spell->first);
+}
+
+bool Magic::lock(const std::string &player, const std::string &item, const std::string &reason)
+{
+	if (!o.spells.count(item))
+		return false;
+	if (reason.empty())
+		m_locked[player].erase(item);
+	else
+		m_locked[player][item] = reason;
+	return true;
 }
 
 bool Magic::cast(const std::string &item, v3f feet, v3f eye, v3f aim)

@@ -94,8 +94,19 @@ Column Columns::atPlace(const Place &at) const
 MapNode Columns::soilNode(const Column &c, s32 below) const
 {
 	// its layer's kind, and what its fine earth is as param2
-	const Soil layer = soilLayer(c.made_of, below);
-	return MapNode(m_blocks.soils[(int)soilParent(layer.parent)][soilStony(layer.stones)], 0, soilIndex(layer));
+	const BiomeBlocks &b = m_blocks.biomes[(int)c.biome];
+	Soil layer = soilLayer(c.made_of, below);
+	// laid by wind or water: its rock's grains sorted to one size, nothing grown in it
+	if (b.laid != Laid::Weathered) {
+		const int stony = b.laid == Laid::Gravel ? SOIL_STONY - 1 : 0;
+		layer = { .sand = terragen::ONE, .silt = 0, .clay = 0, .organic = 0, .stones = soilStonesOf(stony),
+			.depth = layer.depth, .parent = layer.parent, .laid = true };
+	}
+	const int rock = (int)soilRock(layer.parent), stony = soilStony(layer.stones);
+	// what grows on it, on the ground's open top
+	const bool open = below == 0 && c.soil_top == c.height && !c.water_above && c.water <= c.height;
+	const content_t id = open && b.cover > 0 ? m_blocks.covers[b.cover - 1][rock][stony] : m_blocks.soils[rock][stony];
+	return MapNode(id, 0, soilIndex(layer));
 }
 
 MapNode Columns::node(const Column &c, s32 y) const

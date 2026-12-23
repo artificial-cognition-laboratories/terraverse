@@ -42,7 +42,7 @@ Field::Field(Opts opts) : m_opts(opts)
 	for (size_t b = 0; b < opts.rig.bones.size(); b++) {
 		const shape::Round &r = opts.rounds[b];
 		const shape::Frame &f = opts.frames[b];
-		const float most = std::max({ r.from.half_wide, r.from.half_tall, r.to.half_wide, r.to.half_tall }) + r.blend;
+		const float most = std::max({ r.from.half_wide, r.from.half_tall, r.to.half_wide, r.to.half_tall }) + r.blend + opts.reach;
 		aabb3f box(f.from);
 		box.addInternalPoint(f.from + f.dir * f.length);
 		box.MinEdge -= v3f(most);

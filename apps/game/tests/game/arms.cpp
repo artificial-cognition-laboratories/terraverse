@@ -106,7 +106,7 @@ TEST_CASE("the arms mod's guns shoot through the air, its charges blast, and a h
 	// a zombie shot in the head, and one in the legs (sprint 185)
 	const auto shotAt = [&](v3s16 stand, float share) -> int {
 		cover(game, stand + v3s16(-2, -1, -2), stand + v3s16(2, -1, 2), "core:stone");
-		EntitySAO *z = creatures::Creatures::hatch(*w.env, "fauna:zombie", intToFloat(stand, BS) - v3f(0, BS / 2, 0), 0, creatures::Origin::Mod);
+		EntitySAO *z = creatures::Creatures::hatch(*w.env, {.species = "fauna:zombie", .feet = intToFloat(stand, BS) - v3f(0, BS / 2, 0)});
 		REQUIRE(z);
 		w.env->step(0.05f); // (activated: its box and health set)
 		aabb3f box{ v3f(), v3f() };

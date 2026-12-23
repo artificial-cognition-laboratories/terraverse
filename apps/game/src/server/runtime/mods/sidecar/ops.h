@@ -64,9 +64,11 @@ enum class Call : u16 {
 	UiPanel = 703,
 	UiPanelClose = 704,
 	UiMusic = 706,
+	UiStock = 707,
 	UiKey = 705,
 	PromptSet = 710,
 	PromptRemove = 711,
+	MagicLock = 712,
 	StoreGet = 500,
 	StoreSet = 501,
 	WorldTime = 400,
@@ -101,6 +103,7 @@ enum class Event : u8 {
 	PanelEvent = 12,
 	PanelClosed = 13,
 	KeyPressed = 14,
+	SpellCast = 15,
 };
 
 enum class Level : u8 {

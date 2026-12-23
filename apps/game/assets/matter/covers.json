@@ -1,0 +1,16 @@
+{
+	"note": "What grows or settles on the ground without being it (sprint 194), painted over the block under it by library/universe/matter/look. parts: substances by mass (each needs a look in looks.json). growth: blades, tufts, patches, powder, crystals. density: how much of a top it covers. reach: how far down a side, of a block. size: a blade's length or a patch's size, in pixels at 16 a block. binds: roots hold the loose ground under it on its slope.",
+	"covers": {
+		"grass": { "name": "Grass", "parts": { "cellulose": 0.25, "water": 0.7, "chlorophyll": 0.05 }, "growth": "blades", "density": 0.92, "reach": 0.3, "size": 1.5, "binds": true },
+		"dry_grass": { "name": "Dry grass", "parts": { "cellulose": 0.72, "lignin": 0.2, "water": 0.07, "chlorophyll": 0.01 }, "growth": "blades", "density": 0.75, "reach": 0.25, "size": 1.5, "binds": true },
+		"tundra": { "name": "Tundra", "parts": { "cellulose": 0.4, "water": 0.5, "chlorophyll": 0.02, "humus": 0.08 }, "growth": "tufts", "density": 0.8, "reach": 0.18, "size": 2, "binds": true },
+		"moss": { "name": "Moss", "parts": { "cellulose": 0.2, "water": 0.74, "chlorophyll": 0.06 }, "growth": "tufts", "density": 0.9, "reach": 0.2, "size": 1.2, "binds": true },
+		"lichen": { "name": "Lichen", "parts": { "cellulose": 0.7, "water": 0.27, "chlorophyll": 0.01, "goethite": 0.02 }, "growth": "patches", "density": 0.45, "reach": 1, "size": 1.5 },
+		"snow": { "name": "Snow", "parts": { "water": 1 }, "growth": "powder", "density": 0.97, "reach": 0.2, "size": 2 },
+		"frost": { "name": "Frost", "parts": { "water": 1 }, "growth": "crystals", "density": 0.5, "reach": 1, "size": 1 },
+		"salt_crust": { "name": "Salt crust", "parts": { "salt": 1 }, "growth": "crystals", "density": 0.9, "reach": 0.15, "size": 1.5 },
+		"sulfur_crust": { "name": "Sulfur crust", "parts": { "sulfur": 1 }, "growth": "crystals", "density": 0.8, "reach": 0.15, "size": 1.5 },
+		"rust_dust": { "name": "Rust dust", "parts": { "hematite": 0.7, "goethite": 0.3 }, "growth": "powder", "density": 0.95, "reach": 0.35, "size": 3 },
+		"varnish": { "name": "Desert varnish", "parts": { "manganese_oxide": 0.6, "hematite": 0.4 }, "growth": "patches", "density": 0.6, "reach": 1, "size": 3 }
+	}
+}

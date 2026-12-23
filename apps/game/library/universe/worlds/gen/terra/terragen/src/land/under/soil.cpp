@@ -5,6 +5,7 @@
 #include "library/universe/worlds/gen/terra/terragen/src/base/stages.h"
 #include "library/universe/worlds/gen/terra/terragen/src/base/noise.h"
 #include "library/universe/worlds/gen/terra/terragen/src/base/parallel.h"
+#include "library/universe/worlds/gen/terra/terragen/src/land/under/bands.h"
 #include "library/universe/worlds/gen/terra/terragen/src/world.h"
 #include <algorithm>
 
@@ -36,68 +37,11 @@ namespace terragen {
 
 namespace {
 
-const fix ORGANIC_LEVELS[SOIL_ORGANIC] = { 0, ratio(8, 100), ratio(40, 100) }; // mineral, ordinary topsoil, peat
-
-const int32_t TRIANGLE = 66; // sand and clay in tenths with sand + clay ≤ 10
-
-int32_t triangle(int32_t sand, int32_t clay)
-{
-	return sand * 11 - sand * (sand - 1) / 2 + clay;
-}
+using namespace soilbands;
 
 
-enum : int { STONE, GRAVEL, SAND, SILT, CLAY };
 
-// how far weathering goes at 15 °C, the median rain, crust of middling age:
-// a granite there is a sandy loam (TestMatter's mild weathering)
-const fix EXTENT = ratio(35, 10);
 
-// Goldich's order (substances.json `weathers`): rate, and kg kept a kg
-// (half a mole of kaolinite a mole of feldspar, by their molar masses)
-const fix OLIVINE = ONE, PYROXENE = ratio(60, 100), PLAGIOCLASE = ratio(40, 100), FELDSPAR = ratio(15, 100),
-		MICA = ratio(8, 100), CALCITE = ONE, LASTS = 0;
-const fix KEEP_PLAGIOCLASE = ratio(492, 1000), KEEP_FELDSPAR = ratio(464, 1000), KEEP_MICA = ratio(972, 1000);
-
-#define MINERAL(id, share, rate, keep) ParentMineral{ id, ratio(share, 100), rate, keep, -1 }
-#define QUARTZ(share) MINERAL("silica", share, LASTS, 0)
-#define K_FELDSPAR(share) MINERAL("feldspar", share, FELDSPAR, KEEP_FELDSPAR)
-#define NA_FELDSPAR(share) MINERAL("plagioclase", share, PLAGIOCLASE, KEEP_PLAGIOCLASE)
-#define MICAS(share) MINERAL("mica", share, MICA, KEEP_MICA)
-#define PYROXENES(share) MINERAL("pyroxene", share, PYROXENE, 0)
-#define OLIVINES(share) MINERAL("olivine", share, OLIVINE, 0)
-#define CALCITES(share) MINERAL("calcite", share, CALCITE, 0)
-#define KAOLINITE(share) ParentMineral{ "kaolinite", ratio(share, 100), LASTS, 0, CLAY }
-const ParentRock PARENTS[(int)Rock::Count] = {
-	{ { QUARTZ(30), K_FELDSPAR(55), MICAS(15) }, SAND, ONE },                    // granite
-	{ { K_FELDSPAR(50), QUARTZ(30), MICAS(20) }, SAND, ratio(8, 10) },           // gneiss
-	{ { MICAS(50), QUARTZ(30), KAOLINITE(20) }, SILT, ratio(7, 10) },            // slate
-	{ { PYROXENES(45), NA_FELDSPAR(45), OLIVINES(10) }, SAND, ratio(7, 10) },    // basalt
-	{ { NA_FELDSPAR(60), PYROXENES(30), QUARTZ(10) }, SAND, ratio(8, 10) },      // andesite
-	{ { QUARTZ(60), K_FELDSPAR(30), NA_FELDSPAR(10) }, SILT, toFix(3) },         // tuff
-	{ { QUARTZ(73), K_FELDSPAR(24), MINERAL("magnetite", 3, ratio(20, 1000), ratio(1035, 1000)) }, SAND, HALF }, // obsidian (its iron what makes it black)
-	{ { QUARTZ(90), K_FELDSPAR(10) }, SAND, toFix(3) },                          // sandstone
-	{ { KAOLINITE(60), QUARTZ(30), CALCITES(10) }, SILT, toFix(4) },             // shale
-	{ { CALCITES(90), KAOLINITE(6), QUARTZ(4) }, SILT, ONE },                    // limestone
-	{ { NA_FELDSPAR(90), PYROXENES(10) }, SAND, ONE },                           // anorthosite
-	{ { NA_FELDSPAR(60), PYROXENES(25), OLIVINES(10), QUARTZ(5) }, GRAVEL, toFix(2) }, // breccia
-	{ {}, STONE, ONE },                                                          // ice: nothing to weather
-	// (sprint 192) generated from blends.json and each mineral's weathering in substances.json (held to them by
-	// test_terragen_matter)
-	{ { ParentMineral{ "plagioclase", ratio(60, 100), ratio(400, 1000), ratio(492, 1000), -1 }, ParentMineral{ "hornblende", ratio(30, 100), ratio(500, 1000), 0, -1 }, ParentMineral{ "biotite", ratio(10, 100), ratio(300, 1000), ratio(288, 1000), -1 } }, GRAVEL, ratio(900, 1000) }, // diorite
-	{ { ParentMineral{ "plagioclase", ratio(50, 100), ratio(400, 1000), ratio(492, 1000), -1 }, ParentMineral{ "pyroxene", ratio(40, 100), ratio(600, 1000), 0, -1 }, ParentMineral{ "olivine", ratio(10, 100), ONE, 0, -1 } }, GRAVEL, ratio(800, 1000) }, // gabbro
-	{ { ParentMineral{ "olivine", ratio(70, 100), ONE, 0, -1 }, ParentMineral{ "pyroxene", ratio(25, 100), ratio(600, 1000), 0, -1 }, ParentMineral{ "chromite", ratio(5, 100), 0, 0, -1 } }, GRAVEL, ONE }, // peridotite
-	{ { ParentMineral{ "silica", ratio(40, 100), 0, 0, -1 }, ParentMineral{ "feldspar", ratio(50, 100), ratio(150, 1000), ratio(464, 1000), -1 }, ParentMineral{ "biotite", ratio(10, 100), ratio(300, 1000), ratio(288, 1000), -1 } }, SAND, ratio(800, 1000) }, // rhyolite
-	{ { ParentMineral{ "mica", ratio(45, 100), ratio(80, 1000), ratio(972, 1000), -1 }, ParentMineral{ "silica", ratio(35, 100), 0, 0, -1 }, ParentMineral{ "biotite", ratio(10, 100), ratio(300, 1000), ratio(288, 1000), -1 }, ParentMineral{ "chlorite", ratio(10, 100), ratio(200, 1000), ratio(464, 1000), -1 } }, SAND, ratio(1200, 1000) }, // schist
-	{ { ParentMineral{ "mica", ratio(50, 100), ratio(80, 1000), ratio(972, 1000), -1 }, ParentMineral{ "chlorite", ratio(20, 100), ratio(200, 1000), ratio(464, 1000), -1 }, ParentMineral{ "silica", ratio(30, 100), 0, 0, -1 } }, SAND, ratio(1300, 1000) }, // phyllite
-	{ { ParentMineral{ "serpentine", ratio(90, 100), ratio(600, 1000), 0, -1 }, ParentMineral{ "magnetite", ratio(5, 100), ratio(20, 1000), ratio(1035, 1000), -1 }, ParentMineral{ "chromite", ratio(5, 100), 0, 0, -1 } }, SAND, ratio(1100, 1000) }, // serpentinite
-	{ { ParentMineral{ "calcite", ratio(97, 100), ONE, 0, -1 }, ParentMineral{ "silica", ratio(3, 100), 0, 0, -1 } }, GRAVEL, ratio(900, 1000) }, // marble
-	{ { ParentMineral{ "silica", ratio(95, 100), 0, 0, -1 }, ParentMineral{ "feldspar", ratio(5, 100), ratio(150, 1000), ratio(464, 1000), -1 } }, SAND, ratio(500, 1000) }, // quartzite
-	{ { ParentMineral{ "silica", ratio(60, 100), 0, 0, -1 }, ParentMineral{ "illite", ratio(30, 100), 0, 0, CLAY }, ParentMineral{ "feldspar", ratio(10, 100), ratio(150, 1000), ratio(464, 1000), -1 } }, SILT, ratio(1300, 1000) }, // siltstone
-	{ { ParentMineral{ "illite", ratio(50, 100), 0, 0, CLAY }, ParentMineral{ "kaolinite", ratio(20, 100), 0, 0, CLAY }, ParentMineral{ "silica", ratio(30, 100), 0, 0, -1 } }, SILT, ratio(2500, 1000) }, // mudstone
-	{ { ParentMineral{ "calcite", ratio(97, 100), ONE, 0, -1 }, ParentMineral{ "silica", ratio(3, 100), 0, 0, -1 } }, SILT, ratio(2000, 1000) }, // chalk
-	{ { ParentMineral{ "silica", ratio(60, 100), 0, 0, -1 }, ParentMineral{ "feldspar", ratio(20, 100), ratio(150, 1000), ratio(464, 1000), -1 }, ParentMineral{ "calcite", ratio(20, 100), ONE, 0, -1 } }, GRAVEL, ratio(1200, 1000) }, // conglomerate
-	{ { ParentMineral{ "dolomite", ratio(90, 100), ratio(800, 1000), 0, -1 }, ParentMineral{ "calcite", ratio(7, 100), ONE, 0, -1 }, ParentMineral{ "kaolinite", ratio(3, 100), 0, 0, CLAY } }, SAND, ratio(900, 1000) }, // dolostone
-};
 
 // A rock weathered by `extent`: each band's mass, as shares of the rock's
 // (what dissolved is gone). Its minerals change by e^(−extent·rate); what's
@@ -200,45 +144,6 @@ bool braids(int64_t water, fix slope, int64_t radius, fix metre, fix glacial)
 	return real > line;
 }
 
-const char *const SOIL_PARENT_NAMES[(int)SoilParent::Count] = { "granitic", "basaltic", "limy", "shaly" };
-const char *const SOIL_STONY_NAMES[SOIL_STONY] = { "", "stony", "gravelly", "gravel" };
-
-SoilParent soilParent(Rock rock)
-{
-	switch (rock) {
-	case Rock::Basalt:
-	case Rock::Andesite:
-	case Rock::Breccia:
-	case Rock::Diorite:
-	case Rock::Gabbro:
-	case Rock::Peridotite:
-	case Rock::Serpentinite: return SoilParent::Basaltic;
-	case Rock::Limestone:
-	case Rock::Marble:
-	case Rock::Chalk:
-	case Rock::Dolostone: return SoilParent::Limy;
-	case Rock::Shale:
-	case Rock::Slate:
-	case Rock::Phyllite:
-	case Rock::Schist:
-	case Rock::Siltstone:
-	case Rock::Mudstone: return SoilParent::Shaly;
-	default: return SoilParent::Granitic; // granite, gneiss, sandstone, quartzite, conglomerate, rhyolite, tuff, obsidian, anorthosite
-	}
-}
-
-int soilStony(fix stones)
-{
-	return stones < ratio(15, 100) ? 0 : stones < ratio(35, 100) ? 1 : stones < ratio(60, 100) ? 2 : 3;
-}
-
-fix soilStonesOf(int stony)
-{
-	static const fix SHARE[SOIL_STONY] = { ratio(5, 100), ratio(25, 100), ratio(47, 100), ratio(75, 100) };
-	if (stony < 0 || stony >= SOIL_STONY)
-		throw std::invalid_argument("no stony class " + std::to_string(stony));
-	return SHARE[stony];
-}
 
 Soil soilLayer(const Soil &column, int32_t below)
 {
@@ -265,35 +170,6 @@ Soil soilLayer(const Soil &column, int32_t below)
 	return out;
 }
 
-const ParentRock &parentRock(Rock rock)
-{
-	return PARENTS[(int)rock];
-}
-
-uint8_t soilIndex(const Soil &s)
-{
-	fix mineral = s.sand + s.silt + s.clay;
-	if (mineral <= 0)
-		mineral = ONE;
-	int32_t sand = std::clamp(roundInt(div(s.sand, mineral) * 10), 0, 10);
-	int32_t clay = std::clamp(roundInt(div(s.clay, mineral) * 10), 0, 10 - sand);
-	int32_t level = 0;
-	for (int32_t k = 1; k < SOIL_ORGANIC; k++)
-		if (fabsx(s.organic - ORGANIC_LEVELS[k]) < fabsx(s.organic - ORGANIC_LEVELS[level]))
-			level = k;
-	return (uint8_t)(level * TRIANGLE + triangle(sand, clay));
-}
-
-Soil soilPoint(uint8_t index)
-{
-	if (index >= SOIL_POINTS)
-		throw std::invalid_argument("no soil point " + std::to_string(index));
-	int32_t level = index / TRIANGLE, rest = index % TRIANGLE, sand = 0;
-	while (triangle(sand + 1, 0) <= rest)
-		sand++;
-	int32_t clay = rest - triangle(sand, 0);
-	return { ratio(sand, 10), ratio(10 - sand - clay, 10), ratio(clay, 10), ORGANIC_LEVELS[level] };
-}
 
 Soil World::soil(const Place &at, const Ground &ground, const Strata &strata) const
 {
@@ -355,7 +231,7 @@ Soil World::soilWith(const Place &at, const Ground &ground, const Strata &strata
 	fix time = HALF + 2 * between(m_grid->tectonics.stable, at);
 	time = mul(time, ONE - mul(ratio(8, 10), glacial(cell, (int64_t)ground.terrain << FRAC)));
 	time = div(time, ONE + 2 * std::min(slope, toFix(4)));
-	const fix extent = mul(mul(EXTENT, rate), mul(time, ONE + wobble / 4));
+	const fix extent = mul(mul(SOIL_EXTENT, rate), mul(time, ONE + wobble / 4));
 	fix bands[GRAIN_BANDS];
 	weathered(parentRock(out.parent), extent, bands);
 

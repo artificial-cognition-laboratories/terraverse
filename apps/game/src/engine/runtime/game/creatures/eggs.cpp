@@ -79,20 +79,24 @@ const Species *Creatures::species(const std::string &name) const
 	return it == m_species.end() ? nullptr : &it->second;
 }
 
-EntitySAO *Creatures::hatch(ServerEnvironment &env, const std::string &species, v3f feet, float heading, Origin origin,
-		const std::map<std::string, float> &genes)
+EntitySAO *Creatures::hatch(ServerEnvironment &env, const Hatching &h)
 {
 	static std::random_device seeds;
 	Json::Value state;
-	state["species"] = species;
+	state["species"] = h.species;
 	state["seed"] = seeds();
-	state["heading"] = heading;
-	if (origin == Origin::Wild)
+	state["heading"] = h.heading;
+	if (h.origin == Origin::Wild)
 		state["wild"] = true;
 	// a mod's, bred: its genes over the species' own (each kept within its plan's range)
-	for (const auto &[id, value] : genes)
+	for (const auto &[id, value] : h.genes)
 		state["genes"][id] = value;
-	auto obj = std::make_unique<EntitySAO>(&env, feet, KIND, kinds::write(state));
+	// a mod's health for it: its fullest, kept with it (and so it starts full)
+	if (h.health) {
+		state["hp_max"] = *h.health;
+		state["hp"] = *h.health;
+	}
+	auto obj = std::make_unique<EntitySAO>(&env, h.feet, KIND, kinds::write(state));
 	EntitySAO *made = obj.get();
 	return env.addActiveObject(std::move(obj)) ? made : nullptr;
 }
