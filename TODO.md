@@ -8,6 +8,10 @@
 
 ## Game
 
+- atlas_world stalls: `tests/game/atlas_world.cpp`'s "what the generator places is terra's land…" loads 0 blocks in 120 s on TF30, every run since 8c07b341b (skipped for v0.1.36). Under gdb one emerge thread waits inside `MapgenTerra::bodyLand` (its `m_building` lock held, so every other emerge thread queues on it) while terragen's `Crew` helpers (`base/parallel.cpp`) all sit idle in `m_wake.wait`: a lost wake-up or a wait inside building a body's land. A world loading the same way would hang; fix it and drop the skip.
+
+- Matter step got slower with sprint 194's substances: ~140 awake cells step in ~9 ms (was under 5). `tests/game/magic.cpp` bound raised to 12 ms for v0.1.36 (TEMP); bring it back down.
+
 - add ":mod x" commands for in game mod management.
 - add ":time pause" + ":time play" commands to time mod.
 - remember game state like 1st or 3rd person
