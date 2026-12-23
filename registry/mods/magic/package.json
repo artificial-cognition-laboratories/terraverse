@@ -1,6 +1,6 @@
 {
     "name": "@terraverse/magic",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Magic: staves, a greatsword and an axe that cast, each with effects made of voxels. Frost that freezes what it reaches, fire that sets it alight: the world's matter does the rest.",
     "type": "module",
     "exports": {
