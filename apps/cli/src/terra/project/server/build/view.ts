@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, rmSync } from "node:fs"
+import { existsSync, readdirSync, realpathSync, rmSync } from "node:fs"
 import { join, relative } from "node:path"
 import { parse as babel } from "@babel/parser"
 import type { BunPlugin } from "bun"
@@ -160,11 +160,13 @@ function sfc(mod: Mod, styles: string[]): BunPlugin {
                 contents: `module.exports = globalThis.${VIEW_GLOBALS[args.path]}`,
                 loader: "js",
             }))
-            // a piece shows what it's sent: it never reaches the server half
+            // a piece shows what it's sent: it never reaches the server half. The bundler gives each
+            // importer by its real path, so the root is resolved too (macOS's /var is /private/var)
+            const server = existsSync(`${mod.root}/server`) ? realpathSync(`${mod.root}/server`) : `${mod.root}/server`
             build.onResolve({ filter: /.*/ }, args => {
                 if (!args.importer || !args.path.startsWith(".")) return undefined
                 const target = join(args.importer, "..", args.path)
-                if (!relative(`${mod.root}/server`, target).startsWith(".."))
+                if (!relative(server, target).startsWith(".."))
                     throw err("BUILD_FAILED", { detail: `${mod.name}: ${relative(mod.root, args.importer)} imports from server/: a piece only shows what it's sent`, context: { mod: mod.name } })
                 return undefined
             })
