@@ -833,6 +833,25 @@ public:
 	//! DrawElementsIndirectCommand each, 20 bytes) and its instances from another (SInstance each).
 	virtual void drawNearIndirect(u32 commands, u32 first, u32 count, u32 instances) = 0;
 
+	//! Terraverse (2026-12-23): the far view's arena, as the near one (putNear) of the far view's vertices
+	//! (S3DVertexPacked): its tiles' plants and the faces their land's stood from, so its pass is a few calls, not one
+	//! a tile. Only where queryFeature(EVDF_NEAR_ARENA).
+	virtual SNearRange putFar(const S3DVertexPacked *vertices, u32 vertexCount, const u16 *indices, u32 indexCount) = 0;
+	virtual void freeFar(const SNearRange &range) = 0;
+	//! As drawNearIndirect, from the far arena: its commands (`count` from `first`) and instances in GPU buffers
+	virtual void drawFarIndirect(u32 commands, u32 first, u32 count, u32 instances) = 0;
+	virtual SNearHeld farHeld() const = 0;
+
+	//! Terraverse (2026-12-23): what's drawn marked in the stencil buffer, so a pass after draws only where nothing was
+	//! (the near world's solids marked, the far view drawn round them). Only with the bound target's stencil bits.
+	virtual u32 stencilBits() const = 0;
+	//! On: the stencil cleared, what's drawn after marked. Off: no more
+	virtual void stencilMark(bool on) = 0;
+	//! On: what's drawn after only where nothing's marked. Off: everywhere again
+	virtual void stencilOnlyUnmarked(bool on) = 0;
+	//! The depth put back to its far end where nothing's marked, the colour untouched
+	virtual void depthResetUnmarked() = 0;
+
 	//! Draws normals of a mesh buffer
 	/** \param mb Buffer to draw the normals of
 	\param length length scale factor of the normals

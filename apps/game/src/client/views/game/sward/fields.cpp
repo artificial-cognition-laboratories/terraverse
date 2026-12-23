@@ -7,6 +7,7 @@
 #include "src/client/world/frame/budget.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"
+#include "src/client/render/map/mesh/mapblock_mesh.h"
 #include "src/engine/platform/util/math/numeric.h"
 #include <algorithm>
 
@@ -25,7 +26,8 @@ void Fields::scan(ClientMap &map, v3f camera, float reach)
 	if (!m_scan.on) {
 		m_scan = Scan{};
 		m_scan.on = true;
-		map.getBlocksWithMeshes(m_scan.blocks);
+		// (every block loaded: a mesh draws a cell of the mesh grid, held by its first block alone)
+		map.getBlocksWithMeshes(m_scan.blocks, ClientMap::Held::Loaded);
 		m_scan.camera = camera;
 		m_scan.reach = reach;
 		for (auto &[bp, kept] : m_kept)
@@ -44,7 +46,7 @@ void Fields::scan(ClientMap &map, v3f camera, float reach)
 			continue;
 		}
 		m_asked.erase(it->first);
-		if (!it->second.tufts.empty())
+		if (!it->second.laid[0].empty() || !it->second.laid[1].empty())
 			m_generation++;
 		it = m_kept.erase(it);
 	}
@@ -59,14 +61,22 @@ void Fields::visit(ClientMap &map, v3s16 bp)
 	if ((middle - m_scan.camera).getLengthSQ() > most)
 		return;
 	MapBlock *block = map.getBlockNoCreateNoEx(bp);
-	if (!block || block->m_swards.empty())
+	if (!block)
+		return;
+	// (its mesh is the first block's of its cell of the mesh grid, drawing them all: its small plants are in it)
+	const MapBlock *owner = o.grid.isMeshPos(bp) ? block : map.getBlockNoCreateNoEx(o.grid.getMeshPos(bp));
+	const MapBlockMesh *mesh = owner ? owner->mesh.get() : nullptr;
+	const u16 made = owner ? owner->meshes_made : 0;
+	static const std::vector<Herb> NONE;
+	const std::vector<Herb> &herbs = mesh ? mesh->herbs() : NONE;
+	if (block->m_swards.empty() && herbs.empty())
 		return;
 	Kept &kept = m_kept[bp];
 	kept.seen = true;
-	if (kept.mesh == block->mesh.get() && kept.made == block->meshes_made)
+	if (kept.mesh == mesh && kept.made == made)
 		return;
-	kept.mesh = block->mesh.get();
-	kept.made = block->meshes_made;
+	kept.mesh = mesh;
+	kept.made = made;
 	Swards swards;
 	swards.reserve(block->m_swards.size());
 	// (each with the small plant on it, whose cell the grass keeps clear of; one in the block over at its top)
@@ -76,7 +86,12 @@ void Fields::visit(ClientMap &map, v3s16 bp)
 		const sprig::Sprig *p = in ? in->m_sprigs.get(foot - getNodeBlockPos(foot) * MAP_BLOCKSIZE) : nullptr;
 		swards.push_back(Lay::Ground{ rel, s, p ? std::optional<sprig::Sprig>(*p) : std::nullopt });
 	});
-	m_asked[bp] = Ask{ block->mesh.get(), block->meshes_made, std::move(swards) };
+	// (a mesh drawing several blocks hands each its own)
+	std::vector<Herb> mine;
+	for (const Herb &h : herbs)
+		if (getNodeBlockPos(h.stand) == bp)
+			mine.push_back(h);
+	m_asked[bp] = Ask{ mesh, made, std::move(swards), std::move(mine) };
 }
 
 void Fields::step(ClientMap &map, v3f camera)
@@ -90,7 +105,7 @@ void Fields::step(ClientMap &map, v3f camera)
 		// (only as of the mesh it still has: one remeshed since is asked again)
 		if (it == m_kept.end() || it->second.mesh != job.ask.mesh || it->second.made != job.ask.made)
 			continue;
-		it->second.tufts = std::move(job.laid);
+		it->second.laid = std::move(job.laid);
 		it->second.changed = ++m_generation;
 	}
 	m_jobs.clear(); // (the blocks they held let go here, on the main thread)
@@ -114,16 +129,17 @@ void Fields::step(ClientMap &map, v3f camera)
 	m_runner.start([this, lay] {
 		TF_ZONE("Grass laid");
 		for (Job &job : m_jobs) {
-			job.laid = lay.block(job.bp, job.ask.swards, job.around);
+			job.laid[(int)Kind::Grass] = lay.block(job.bp, job.ask.swards, job.around);
+			job.laid[(int)Kind::Herbs] = lay.herbs(job.bp, job.ask.herbs, job.around);
 			job.around.shed();
 		}
 	});
 }
 
-const std::vector<Tuft> *Fields::block(v3s16 bp) const
+const std::vector<Tuft> *Fields::block(Kind kind, v3s16 bp) const
 {
 	const auto it = m_kept.find(bp);
-	return it == m_kept.end() ? nullptr : &it->second.tufts;
+	return it == m_kept.end() ? nullptr : &it->second.laid[(int)kind];
 }
 
 } // namespace sward

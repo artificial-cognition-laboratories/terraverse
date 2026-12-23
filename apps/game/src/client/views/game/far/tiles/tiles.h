@@ -63,6 +63,8 @@ public:
 		bool boxes = false;
 		// the grain its boxes wear (far/grain.h; none: their colours alone)
 		const Grain *grain = nullptr;
+		// with boxes: where their shapes go (batch/shapes.h), their plants in the driver's far arena (batch/crowns.h)
+		Shapes *shapes = nullptr;
 		// Whether the near world has all of a tile's land (far/tiles/mask.h): a level-0 tile there isn't built, what's
 		// held stands in where the near world hasn't drawn yet (sprint 147: half the tiles built flying low were
 		// these, hidden under the near world). None: every tile's built.
@@ -72,6 +74,8 @@ public:
 		// the first tile (Generator::bake: sprint 151): the game's own far view. (Not the Planetarium's: a drafted
 		// code changes as its settings are dragged.)
 		bool forehand = false;
+		// What its held tiles may take, all of them (bytes): past it the least recently wanted go (Held::evict)
+		size_t keep = (size_t)512 << 20;
 	};
 	explicit Tiles(const Opts &opts);
 

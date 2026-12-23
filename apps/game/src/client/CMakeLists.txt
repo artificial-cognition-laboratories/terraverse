@@ -66,6 +66,9 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/lay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/fields.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/gpu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/atlas.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/catalogued.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/sprites.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/flight/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shots/shots.cpp

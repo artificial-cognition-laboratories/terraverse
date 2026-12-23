@@ -3,6 +3,7 @@
 # `tiles` and `view` are the client's.
 set(far_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/land/plant_faces.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/land/plant_merge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bake/palette.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bake/baked.cpp
 	PARENT_SCOPE)
@@ -32,6 +33,12 @@ set(far_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/workers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tiles/budget.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/view.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/view_draw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/batch/batch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/batch/crowns.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/batch/cull.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/batch/pixels.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/batch/shapes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/draw_state.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/edge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/placed.cpp

@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <array>
+#include "src/engine/platform/util/math/numeric.h"
+
 #include "src/client/views/game/sward/lay.h"
 #include "src/client/world/jobs/runner.h"
 #include <unordered_map>
@@ -29,6 +32,7 @@ public:
 		const NodeDefManager *ndef;
 		frame::Budget &budget; // the frame's time for what can wait: the scan a share of it
 		const flora::Forests &forests; // a small plant's cell (Lay)
+		MeshGrid grid;                 // the blocks a mesh draws (its small plants are its first block's: Herb)
 	};
 	explicit Fields(Opts o) : o(o) {}
 
@@ -40,14 +44,16 @@ public:
 	void step(ClientMap &map, v3f camera);
 	// Changes each time a block's tufts do (or it's let go)
 	u64 generation() const { return m_generation; }
-	// Each kept block's tufts, and the generation they last changed at: f(block, tufts, changed)
-	template <class F> void eachBlock(F &&f) const
+	// What's laid: the grass's tufts, or the small plants' sprites (sward::Herb)
+	enum class Kind { Grass, Herbs };
+	// Each kept block's tufts of a kind, and the generation they last changed at: f(block, tufts, changed)
+	template <class F> void eachBlock(Kind kind, F &&f) const
 	{
 		for (const auto &[bp, kept] : m_kept)
-			f(bp, kept.tufts, kept.changed);
+			f(bp, kept.laid[(int)kind], kept.changed);
 	}
-	// A kept block's tufts, none if it isn't kept
-	const std::vector<Tuft> *block(v3s16 bp) const;
+	// A kept block's tufts of a kind, none if it isn't kept
+	const std::vector<Tuft> *block(Kind kind, v3s16 bp) const;
 
 private:
 	using Swards = std::vector<Lay::Ground>;
@@ -56,7 +62,7 @@ private:
 	{
 		const void *mesh = nullptr;
 		u16 made = 0;
-		std::vector<Tuft> tufts;
+		std::array<std::vector<Tuft>, 2> laid; // by Kind
 		u64 changed = 0;
 		bool seen = false;
 	};
@@ -65,13 +71,14 @@ private:
 		const void *mesh;
 		u16 made;
 		Swards swards;
+		std::vector<Herb> herbs; // (those of its mesh standing in it)
 	};
 	struct Job
 	{
 		v3s16 bp;
 		Ask ask;
 		blocks::Around around;
-		std::vector<Tuft> laid;
+		std::array<std::vector<Tuft>, 2> laid;
 	};
 	void visit(ClientMap &map, v3s16 bp);
 	u64 m_generation = 0;

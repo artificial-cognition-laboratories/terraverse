@@ -5,6 +5,10 @@
 #include "library/platform/trace/trace.h"
 #include "src/client/views/game/far/view.h"
 #include "src/client/views/game/far/draw_state.h"
+#include "src/client/views/game/far/batch/batch.h"
+#include "src/client/views/game/far/batch/cull.h"
+#include "src/client/views/game/far/batch/pixels.h"
+#include "src/client/views/game/far/batch/shapes.h"
 #include "src/client/views/game/far/edge.h"
 #include "src/client/views/game/far/placed.h"
 #include "src/engine/platform/system/log.h"
@@ -32,6 +36,7 @@
 #include <ISceneManager.h>
 #include <IVideoDriver.h>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace far {
@@ -44,7 +49,7 @@ static void settingChanged(const std::string &, void *data)
 	static_cast<View *>(data)->readSettings();
 }
 
-static const char *const SETTINGS[] = { "far_view", "voxel_pixels", "far_view_max", "far_voxel_pixels", "far_detail_hold", "far_smooth", "far_view_debug_levels", "far_view_debug_mask", "ground_voxel_tint" };
+static const char *const SETTINGS[] = { "far_view", "voxel_pixels", "far_view_max", "far_voxel_pixels", "far_detail_hold", "far_smooth", "far_view_debug_levels", "far_view_debug_mask", "ground_voxel_tint", "plants_leaf_gaps" };
 
 // Far views alive: there should be one (far/view.cpp's constructor says when there's more).
 static std::atomic<int> s_alive{ 0 };
@@ -58,19 +63,38 @@ View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc
 	m_palette(std::make_unique<Palette>(Palette::live(ndef, tsrc, blocksIn(horizon.content)))),
 	m_grain(Grain::boot({ /* driver */ smgr->getVideoDriver(), /* tsrc */ tsrc, /* ndef */ ndef, /* blocks */ blocksIn(horizon.content) })),
 	m_mask(std::make_unique<Mask>(smgr->getVideoDriver(), atlas, body)),
+	m_shapes(std::make_unique<Shapes>()),
 	m_tiles(std::make_unique<Tiles>(Tiles::Opts{ /* atlas */ atlas, /* body */ body, /* horizon */ horizon, /* palette */ *m_palette,
 		/* threads */ Tiles::threadsFor(0.5f), /* driver */ smgr->getVideoDriver(), /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never, /* shared */ &shared,
-		/* boxes */ true, /* grain */ m_grain.get(), /* near */ [this](const TileKey &k) { return near(k); }, /* forehand */ true })), // half the machine: the horizon is what a world is first seen by
+		/* boxes */ true, /* grain */ m_grain.get(), /* shapes */ m_shapes.get(), /* near */ [this](const TileKey &k) { return near(k); }, /* forehand */ true,
+		/* keep */ (size_t)std::clamp(g_settings->getU32("far_view_memory"), 64u, 4096u) << 20 })), // half the machine: the horizon is what a world is first seen by
 	m_state(std::make_shared<DrawState>()),
-	m_faces(Boxes::faces()),
-	m_smooth_grid(Boxes::smooth())
+	m_batch(std::make_unique<Batch>(Batch::Opts{ .driver = smgr->getVideoDriver(), .shapes = *m_shapes })),
+	m_cull(std::make_unique<Cull>(Cull::Opts{ .driver = smgr->getVideoDriver() })),
+	m_pixels_shaded(g_settings->getBool("far_view_count_pixels")
+			? std::make_unique<Pixels>(Pixels::Opts{ .driver = smgr->getVideoDriver() }) : nullptr)
 {
 	// one horizon a world: a second alive is a view kept past its WorldView (each holds a Tiles, up to a GB)
 	if (++s_alive > 1)
 		errorstream << "far: " << s_alive << " far views alive at once (body " << body << "): one wasn't let go" << std::endl;
 	m_uniforms = make_irr<Uniforms>(m_state);
-	u32 shader = ssrc->getShader("far_globe_shader", ShaderConstants{}, video::EMT_SOLID, m_uniforms.get());
+	smgr->setPassHook(this, [this](scene::E_SCENE_NODE_RENDER_PASS pass, bool begins) { onPass(pass, begins); });
+	// every tile drawn in a few calls (far/batch): each its instance's place, its record and shape in storage buffers
+	ShaderConstants constants;
+	constants["USE_INSTANCING"] = 1;
+	constants["USE_STORAGE_BUFFERS"] = 1;
+	u32 shader = ssrc->getShader("far_globe_shader", constants, video::EMT_SOLID, m_uniforms.get());
 	m_material.MaterialType = ssrc->getShaderInfo(shader).material;
+	// the same, its depth tested before it's shaded, for what's clear of every discard (view_draw.cpp: early)
+	constants["FAR_EARLY"] = 1;
+	// (its own setter: a setter keeps the uniforms' places in the first program it served)
+	m_early_uniforms = make_irr<Uniforms>(m_state);
+	m_early_type = ssrc->getShaderInfo(ssrc->getShader("far_globe_shader", constants, video::EMT_SOLID, m_early_uniforms.get())).material;
+	// and its depth alone, every discard kept: drawn first, so the shading after runs once a pixel (view_draw.cpp)
+	constants.erase("FAR_EARLY");
+	constants["FAR_DEPTH"] = 1;
+	m_depth_uniforms = make_irr<Uniforms>(m_state);
+	m_depth_type = ssrc->getShaderInfo(ssrc->getShader("far_globe_shader", constants, video::EMT_SOLID, m_depth_uniforms.get())).material;
 	m_material.BackfaceCulling = false;
 	m_material.FogEnable = false; // the shader fogs to the horizon itself
 	// (no mipmaps: the grain's array has none, and sampled as though it had, it was incomplete and read black; the
@@ -96,6 +120,7 @@ View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc
 
 View::~View()
 {
+	SceneManager->setPassHook(this, {});
 	--s_alive;
 	g_settings->deregisterAllChangedCallbacks(this);
 	m_tiles.reset(); // before the palette its workers read
@@ -111,8 +136,13 @@ void View::readSettings()
 	m_hold = 1 + std::clamp(g_settings->getFloat("far_detail_hold"), 0.f, 100.f) / 100; // (Eye::hold)
 	m_smooth = g_settings->getBool("far_smooth");
 	m_debug_levels = g_settings->getBool("far_view_debug_levels");
+	m_round = g_settings->getBool("far_view_round");
+	m_depth_first = g_settings->getBool("far_view_depth_first");
+	m_state->skip = (float)g_settings->getU32("far_view_skip");
+	m_culling = g_settings->getBool("far_view_cull");
 	m_debug_mask = g_settings->getBool("far_view_debug_mask");
 	m_state->tint = std::clamp(g_settings->getFloat("ground_voxel_tint"), 0.f, 10.f) / 100; // (as the near ground's: march/pass.cpp)
+	m_state->leaf_gaps = std::clamp(g_settings->getFloat("plants_leaf_gaps"), 0.f, 1.f); // (as the near crowns are drawn)
 }
 
 void View::update(const Camera &camera, ClientMap &map, float near_range, bool range_all,
@@ -203,7 +233,12 @@ bool View::near(const TileKey &key) const
 void View::OnRegisterSceneNode()
 {
 	if (IsVisible && m_showing)
+	{
 		SceneManager->registerNodeForRendering(this, scene::ESNRP_SKY_BOX);
+		// again once the near world's solids are drawn: their depth kept, for the cull (batch/cull.h)
+		if (m_culling)
+			SceneManager->registerNodeForRendering(this, scene::ESNRP_TRANSPARENT_EFFECT);
+	}
 	ISceneNode::OnRegisterSceneNode();
 }
 
@@ -213,9 +248,40 @@ void View::render()
 	gpu::Zone gpu("Far view");
 	video::IVideoDriver *driver = SceneManager->getVideoDriver();
 	scene::ICameraSceneNode *camera = SceneManager->getActiveCamera();
+	if (camera && SceneManager->getSceneNodeRenderPass() == scene::ESNRP_TRANSPARENT_EFFECT) {
+		TF_ZONE("Far view: cull, near kept");
+		gpu::Zone near_gpu("Far view: cull, near kept");
+		m_cull->keep(Cull::Depth::Near,
+				driver->getTransform(video::ETS_PROJECTION) * driver->getTransform(video::ETS_VIEW),
+				camera->getAbsolutePosition());
+		return;
+	}
 	if (!camera || SceneManager->getSceneNodeRenderPass() != scene::ESNRP_SKY_BOX)
 		return;
+	// with stencil bits, drawn once the near world's solids are, round them (onPass); else here, under them all
+	m_deferred = m_round && driver->stencilBits() > 0;
+	if (!m_deferred)
+		draw(driver, *camera);
+}
 
+void View::onPass(scene::E_SCENE_NODE_RENDER_PASS pass, bool begins)
+{
+	if (!m_deferred || pass != scene::ESNRP_SOLID)
+		return;
+	video::IVideoDriver *driver = SceneManager->getVideoDriver();
+	driver->stencilMark(begins);
+	scene::ICameraSceneNode *camera = SceneManager->getActiveCamera();
+	if (begins || !camera)
+		return;
+	TF_ZONE("Far view render");
+	gpu::Zone gpu("Far view");
+	draw(driver, *camera);
+	m_deferred = false;
+}
+
+void View::draw(video::IVideoDriver *driver, scene::ICameraSceneNode &cam)
+{
+	scene::ICameraSceneNode *camera = &cam;
 	const v3f origin = camera->getAbsolutePosition() - m_eye * BS; // the scene position of map node (0, 0, 0)
 	// The near world's columns as they are now, not at update(): the draw list
 	// is made again after it (Game), and a frame behind, a block just drawn by
@@ -223,9 +289,6 @@ void View::render()
 	// and one just let go was drawn by neither, a hole.
 	m_material.setTexture(0, nullptr); // (the material lets go of the mask's old textures before they go)
 	m_material.setTexture(1, nullptr);
-	// and of the last tile's shape (boxes()): a tile let go since (a new coarse planet lets go of many) took its
-	// texture with it, and the frame's first setMaterial bound what was left, a crash (sprint 158)
-	m_material.setTexture(2, nullptr);
 	{
 		TF_ZONE("Far view: mask");
 		m_mask->update(m_map->coverage(), m_planted, (s16)std::floor((m_eye.Y + 0.5f) / MAP_BLOCKSIZE));
@@ -245,139 +308,7 @@ void View::render()
 	// The near world's columns aren't drawn (far/mask.h): it draws them after,
 	// and the far land shows wherever it doesn't, a column at a time.
 	m_state->layer = m_water_level + 1.49f; // (+½: the land's faces are at its blocks' middles, land/mesh.cpp)
-	const video::ITexture *bound = nullptr;
-	bool set = false;
-	const auto masked = [&](const TileKey &key) {
-		const Mask::Face *f = m_mask->face(key.face);
-		m_state->mask = f ? 1 : 0;
-		video::ITexture *texture = f ? f->texture : nullptr;
-		if (f) {
-			const terragen::Atlas::Grid &g = m_grids.at(key.face);
-			// in double: grid positions are large, their differences small
-			m_state->mask_shift[0] = (float)((double)g.low[0] + (double)key.x * key.span() + 0.5 - (double)f->i0);
-			m_state->mask_shift[1] = (float)((double)g.low[1] + (double)key.z * key.span() + 0.5 - (double)f->j0);
-			m_state->mask_size[0] = (float)f->width;
-			m_state->mask_size[1] = (float)f->height;
-			m_state->mask_base = f->base;
-		}
-		if (!set || texture != bound) {
-			m_material.setTexture(0, texture);
-			m_material.setTexture(1, f ? f->plants : nullptr);
-			driver->setMaterial(m_material);
-			bound = texture;
-			set = true;
-		}
-	};
-	// `under`: the near world's ground, unmasked, for the cracks (only near it)
-	const auto draw = [&](const std::vector<Placed> &tiles, bool under) {
-		for (const Placed &p : tiles) {
-			if (under && p.near > m_state->cut)
-				continue;
-			driver->setTransform(video::ETS_WORLD, p.world);
-			masked(p.tile->key);
-			if (under)
-				m_state->mask = 0;
-			m_state->level = m_debug_levels ? (float)p.tile->key.level : -1; // (the shader's told at each draw)
-			if (p.tile->boxes)
-				boxes(*p.tile, driver); // its land; its mesh is its plants
-			for (const auto &part : p.tile->parts)
-				driver->drawMeshBuffer(part.get());
-			m_state->smooth = 0;
-		}
-	};
-	const std::vector<Tiles::Drawn> behind_tiles = m_tiles->behind(), drawn_tiles = m_tiles->drawn();
-	std::vector<Placed> behind, drawn;
-	{
-		TF_ZONE("Far view: place");
-		behind = inSight(behind_tiles, *m_view, *camera);
-		drawn = inSight(drawn_tiles, *m_view, *camera);
-		// by face: the mask's texture changes once a face, not back and forth
-		// (each a material set, dear on the CPU)
-		const auto byFace = [](const Placed &a, const Placed &b) { return a.tile->key.face < b.tile->key.face; };
-		std::stable_sort(behind.begin(), behind.end(), byFace);
-		std::stable_sort(drawn.begin(), drawn.end(), byFace);
-		trace::count("Far view: tiles [#]", (double)drawn_tiles.size(), trace::Fold::Sum);
-		trace::count("Far view: tiles in sight [#]", (double)drawn.size(), trace::Fold::Sum);
-		trace::count("Far view: stand-ins in sight [#]", (double)behind.size(), trace::Fold::Sum);
-	}
-	// First, in the camera's depth, the land under the near world, which
-	// shows only through the cracks between its blocks' meshes; its depth
-	// dropped after. Then the land, in its own depth (against the camera's
-	// near plane, a tenth of a block, kilometres off a tile's walls behind its
-	// ground came through), and in the same pass what fills its gaps: each
-	// tile's skirts and the stand-ins, kept behind all land by the shader (the
-	// depth's back slice: far_globe_shader). Once a backdrop pass of their
-	// own, every tile drawn twice. The near world draws over it all, and only
-	// where it has land.
-	const core::matrix4 projection = driver->getTransform(video::ETS_PROJECTION);
-	core::matrix4 own;
-	own.buildProjectionMatrixPerspectiveFovLH(camera->getFOV(), camera->getAspectRatio(),
-			std::max(m_open * edge::nearShare(camera) * BS, 0.1f * BS), std::max(camera->getFarValue(), m_reach));
-	driver->setMaterial(m_material);
-	{
-		TF_ZONE("Far view: under");
-		gpu::Zone gpu("Far view: under");
-		m_state->under = 1;
-		draw(drawn, true);
-		m_state->under = 0;
-	}
-	driver->clearBuffers(video::ECBF_DEPTH);
-	driver->setTransform(video::ETS_PROJECTION, own);
-	{
-		TF_ZONE("Far view: land");
-		gpu::Zone gpu("Far view: land");
-		draw(drawn, false); // first: the stand-ins behind are mostly hidden by it, early
-		m_state->behind = 1;
-		draw(behind, false);
-		m_state->behind = 0;
-	}
-	m_state->mask = 0;
-	driver->setTransform(video::ETS_PROJECTION, projection);
-	driver->clearBuffers(video::ECBF_DEPTH);
-}
-
-void View::boxes(const Drawn &tile, video::IVideoDriver *driver)
-{
-	m_material.setTexture(2, tile.boxes->shape());
-	m_material.setTexture(3, m_grain->texture());
-	driver->setMaterial(m_material);
-	m_state->boxes = 1;
-	m_state->cell = (float)tile.key.cell();
-	if (tile.hole) {
-		// the hole in the stand-in's cells: its corner from the stand-in's, its span (doubles: a fine hole's
-		// coordinates are large)
-		const double cells = std::ldexp(1.0, tile.hole->level - tile.key.level) * TILE;
-		const double x0 = tile.hole->x * cells - (double)tile.key.x * TILE, z0 = tile.hole->z * cells - (double)tile.key.z * TILE;
-		m_state->hole[0] = (float)x0;
-		m_state->hole[1] = (float)z0;
-		m_state->hole[2] = (float)(x0 + cells);
-		m_state->hole[3] = (float)(z0 + cells);
-	}
-	m_state->origin[0] = (float)(((s64)tile.key.x * TILE % 4096 + 4096) % 4096);
-	m_state->origin[1] = (float)(((s64)tile.key.z * TILE % 4096 + 4096) % 4096);
-	m_state->origin[2] = (float)tile.key.level;
-	m_state->origin[3] = (float)tile.key.face;
-	m_state->blocks[0] = tile.key.painted(0);
-	m_state->blocks[1] = tile.key.painted(1);
-	const auto run = [&](Boxes::Run r) {
-		m_state->first = (float)r.first;
-		driver->drawBuffers(m_faces->getVertexBuffer(), m_faces->getIndexBuffer(), r.count * 2);
-	};
-	// smooth from the finest level out (sprint 178: its neighbour, the near world's ground, is smooth too, so boxes there
-	// stepped down between them), whole, and not a stand-in over a hole
-	// (a hole's cells cut out one by one: only boxes have cells of their own)
-	// (left set for its plants, drawn next: stood on its smooth ground, View::render's draw clears it)
-	if (m_smooth && !tile.hole && tile.boxes->whole()) {
-		m_state->smooth = 1;
-		driver->drawMeshBuffer(m_smooth_grid.get());
-	} else if (!tile.hole)
-		run(tile.boxes->all());
-	else
-		for (const Boxes::Run r : tile.boxes->under(m_state->hole))
-			run(r);
-	m_state->first = 0;
-	m_state->boxes = 0;
-	m_state->hole[0] = -1;
+	drawTiles(driver, *camera);
 }
 
 } // namespace far

@@ -178,9 +178,11 @@ video::ECOLOR_FORMAT selectColorFormat(video::IVideoDriver *driver)
 
 video::ECOLOR_FORMAT selectDepthFormat(video::IVideoDriver *driver)
 {
-	if (driver->queryTextureFormat(video::ECF_D24))
-		return video::ECF_D24;
+	// Terraverse (2026-12-23): with stencil first, the same 32 bits a pixel: the far view's drawn round the near
+	// world's solids by it (far/view.cpp: onPass)
 	if (driver->queryTextureFormat(video::ECF_D24S8))
 		return video::ECF_D24S8;
+	if (driver->queryTextureFormat(video::ECF_D24))
+		return video::ECF_D24;
 	return video::ECF_D16; // fallback depth format
 }

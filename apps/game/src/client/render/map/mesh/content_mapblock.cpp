@@ -1562,6 +1562,14 @@ void MapblockMeshGenerator::drawPlantlike(const TileSpec &tile, bool is_rooted)
 	// Terraverse: a plant block in its cell of the quarter grid, as wide as it and as tall, crossed square to the grid so
 	// it never leaves it (plant_cell, 2026-12-22)
 	if (const std::optional<plant_cell::Cell> c = plant_cell::ofBlock(*cur_node.f, cur_node.p)) {
+		if (m_herbs) {
+			const v3s16 stand = blockpos_nodes + cur_node.p;
+			// (its cell rolled where it stands, as it's pointed at: plant_cell::ofBlock of its absolute place)
+			const plant_cell::Cell at = plant_cell::of(stand, c->size);
+			m_herbs->push_back(sward::Herb{ .stand = stand, .x = at.u + at.size / 2, .z = at.v + at.size / 2,
+				.lift = 0, .half = at.size * 0.70710678f, .tall = at.size, .turn = 0, .content = cur_node.n.getContent() });
+			return;
+		}
 		cur_plant.scale = BS / 2 * c->size * 1.41421356f; // (corner to corner, filling its cell)
 		cur_plant.plant_height = 0.70710678f; // (and as tall as its cell's across, not its diagonal)
 		cur_plant.offset = v3f((c->u + c->size / 2 - 0.5f) * BS, cur_plant.offset.Y, (c->v + c->size / 2 - 0.5f) * BS);
@@ -2119,6 +2127,14 @@ void MapblockMeshGenerator::drawSpots()
 		cur_node.f = &nodedef->get(s.content);
 		const ground::Top *top = groundTop(s.ground);
 		const float lift = top ? top->height(s.x, s.z) - 1 : 0;
+		// (a crop handed over as a herb: two crossed quads standing, as spots::of makes them; its soil, flat, drawn here)
+		if (m_herbs && s.quads.size() == 2 && s.quads[0][0].Y > s.quads[0][3].Y) {
+			const v3f across = s.quads[0][1] - s.quads[0][0];
+			m_herbs->push_back(sward::Herb{ .stand = stand, .x = s.x, .z = s.z, .lift = lift,
+				.half = across.getLength() / 2 / BS, .tall = (s.quads[0][0].Y - s.quads[0][3].Y) / BS,
+				.turn = (float)(std::atan2(across.Z, across.X) * core::RADTODEG) - 45 /* (rotateXZBy's sense) */, .content = s.content });
+			continue;
+		}
 		cur_node.origin = intToFloat(rel, BS) + v3f((s.x - 0.5f) * BS, (lift - 0.5f) * BS, (s.z - 0.5f) * BS);
 		if (data->m_smooth_lighting)
 			getSmoothLightFrame();

@@ -7,14 +7,12 @@
 #include "src/engine/platform/base/exceptions.h"
 #include <IVideoDriver.h>
 #include <algorithm>
-#include <atomic>
 #include <cmath>
 #include <string>
 
 namespace far {
 
 namespace {
-video::ITexture *made(video::IVideoDriver *driver, const char *what, video::ECOLOR_FORMAT format, u32 w, u32 h, const void *data);
 // A tile's faces as Boxes::faces has them, and where each block's start (Boxes::m_starts)
 struct Listed
 {
@@ -22,15 +20,23 @@ struct Listed
 	std::array<u32, Boxes::BLOCKS * Boxes::BLOCKS + 1> starts;
 };
 Listed listed(const Relief &relief);
+// Each cell's canopy: which of the nine cells round it (itself among them) have a crown over them, a bit each
+template <typename Texel>
+void canopy(Texel &texel, const std::vector<float> &plants, int row);
 } // namespace
 
-std::unique_ptr<Boxes> Boxes::upload(video::IVideoDriver *driver, const Relief &relief, const std::vector<float> &corners,
-		const std::vector<float> &smooth, const Grain *grain)
+std::unique_ptr<Boxes> Boxes::upload(const Opts &o)
 {
+	const Relief &relief = o.relief;
+	const std::vector<float> &corners = o.corners, &smooth = o.smooth;
+	const Grain *grain = o.grain;
 	if (corners.size() != (size_t)(TILE + 1) * (TILE + 1) * 6 || relief.rim.size() != (size_t)4 * TILE)
 		throw BaseException("far: a tile's boxes need its corners and its rim (Tiling::corners, Relief::rim)");
 	const Listed faces = listed(relief);
-	const u32 rows = FACES + (u32)((faces.codes.size() + SHAPE_W * 4 - 1) / (SHAPE_W * 4));
+	const u32 faced = FACES + (u32)((faces.codes.size() + SHAPE_W * 4 - 1) / (SHAPE_W * 4));
+	const bool planted = std::any_of(relief.plants.begin(), relief.plants.end(), [](float v) { return v != 0.f; });
+	const s32 plants_row = planted ? (s32)faced : -1;
+	const u32 rows = faced + (planted ? (u32)TILE : 0u);
 	std::vector<float> shape((size_t)SHAPE_W * rows * 4, 0.f);
 	std::copy(faces.codes.begin(), faces.codes.end(), shape.begin() + (size_t)FACES * SHAPE_W * 4);
 	if (relief.smooth.size() != (size_t)(TILE + 1) * (TILE + 1))
@@ -67,18 +73,23 @@ std::unique_ptr<Boxes> Boxes::upload(video::IVideoDriver *driver, const Relief &
 	for (int j = 0; j <= TILE; j++)
 		for (int i = 0; i <= TILE; i++)
 			for (int a = 0; a < 3; a++) {
-				texel(i, CORNERS + j)[a] = corners[((size_t)j * (TILE + 1) + i) * 6 + a];
-				texel(i, UPS + j)[a] = corners[((size_t)j * (TILE + 1) + i) * 6 + 3 + a];
+				const int at = 2 * (j * (TILE + 1) + i);
+				texel(at % SHAPE_W, CORNERS + at / SHAPE_W)[a] = corners[((size_t)j * (TILE + 1) + i) * 6 + a];
+				texel((at + 1) % SHAPE_W, CORNERS + (at + 1) / SHAPE_W)[a] = corners[((size_t)j * (TILE + 1) + i) * 6 + 3 + a];
 			}
 	for (int t = 0; t < TILE; t++)
 		for (int side = 0; side < 4; side++)
 			texel(t, RIM)[side] = relief.rim[(size_t)side * TILE + t];
-	for (int j = 0; j < TILE; j++)
-		for (int i = 0; i < TILE; i++)
-			for (int a = 0; a < 4; a++)
-				texel(i, PLANTS + j)[a] = relief.plants[((size_t)j * TILE + i) * 4 + a];
-	std::unique_ptr<Boxes> b(new Boxes(driver));
+	if (planted) {
+		for (int j = 0; j < TILE; j++)
+			for (int i = 0; i < TILE; i++)
+				for (int a = 0; a < 4; a++)
+					texel(i, plants_row + j)[a] = relief.plants[((size_t)j * TILE + i) * 4 + a];
+		canopy(texel, relief.plants, plants_row);
+	}
+	std::unique_ptr<Boxes> b(new Boxes(o.shapes));
 	b->m_high = rows;
+	b->m_plants = plants_row;
 	b->m_whole = whole;
 	b->m_starts = faces.starts;
 	// (a skirt hangs two cells under the lowest: far_globe_shader's SKIRT)
@@ -91,11 +102,7 @@ std::unique_ptr<Boxes> Boxes::upload(video::IVideoDriver *driver, const Relief &
 			else
 				b->m_box.addInternalPoint(p);
 		}
-	// (read texel by texel: no mipmaps)
-	const bool mipmaps = driver->getTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS);
-	driver->setTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS, false);
-	b->m_shape = made(driver, "shape", video::ECF_A32B32G32R32F, SHAPE_W, rows, shape.data());
-	driver->setTextureCreationFlag(video::ETCF_CREATE_MIP_MAPS, mipmaps);
+	b->m_shape = o.shapes.put(shape.data(), (u32)SHAPE_W * rows);
 	return b;
 }
 
@@ -171,8 +178,7 @@ std::vector<Boxes::Run> Boxes::under(const float (&hole)[4]) const
 
 Boxes::~Boxes()
 {
-	if (m_shape)
-		m_driver->removeTexture(m_shape);
+	m_shapes.give(m_shape);
 }
 
 namespace {
@@ -209,17 +215,33 @@ Listed listed(const Relief &relief)
 	return out;
 }
 
-video::ITexture *made(video::IVideoDriver *driver, const char *what, video::ECOLOR_FORMAT format, u32 w, u32 h, const void *data)
+} // namespace
+
+namespace {
+
+template <typename Texel>
+void canopy(Texel &texel, const std::vector<float> &plants, int row)
 {
-	// each its own name: the driver keeps them by it
-	static std::atomic<u64> next{ 0 };
-	const std::string name = std::string("far boxes:") + what + ":" + std::to_string(next++);
-	video::IImage *image = driver->createImageFromData(format, { w, h }, const_cast<void *>(data), false, false);
-	video::ITexture *t = driver->addTexture(name, image);
-	image->drop();
-	if (!t)
-		throw BaseException(std::string("far: could not make a tile's boxes' ") + what + " texture");
-	return t;
+	// whether a cell has a crown over it, as the shader's crownAt reads its plants' third (far::paintedPlants)
+	const auto has = [&](int i, int j) {
+		if (i < 0 || j < 0 || i >= TILE || j >= TILE)
+			return false;
+		float v = plants[((size_t)j * TILE + i) * 4 + 2];
+		if (v < 0.5f)
+			return false;
+		v -= 1.f;
+		return std::floor(v / CROWN_SPAN) >= std::fmod(v, CROWN_SPAN);
+	};
+	for (int j = 0; j < TILE; j++)
+		for (int i = 0; i < TILE; i++) {
+			int bits = 0;
+			for (int dy = -1; dy <= 1; dy++)
+				for (int dx = -1; dx <= 1; dx++)
+					if (has(i + dx, j + dy))
+						bits |= 1 << ((dy + 1) * 3 + dx + 1);
+			const int n = j * TILE + i, t = n / 4;
+			texel(Boxes::CANOPY_X + t % Boxes::CANOPY_WIDE, row + t / Boxes::CANOPY_WIDE)[n % 4] = (float)bits;
+		}
 }
 
 } // namespace

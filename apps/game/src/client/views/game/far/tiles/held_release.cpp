@@ -12,12 +12,10 @@
 
 namespace far {
 
-// What the held tiles' meshes may take, all of them: past it the least
-// recently wanted go. (Dropped after ten seconds unwanted, a spot panned away
-// from and back to was built again, coarse meanwhile; sprint 114). At 256 MB the
-// Planetarium's whole planet from orbit was over it alone: zoomed in, every
-// one went, and zooming out built the planet again (bun perf:planetarium)
-static constexpr size_t KEEP_BYTES = (size_t)512 << 20;
+// (What the held tiles may take is Opts::keep: past it the least recently wanted go. Dropped after ten seconds
+// unwanted, a spot panned away from and back to was built again, coarse meanwhile; sprint 114. At 256 MB the
+// Planetarium's whole planet from orbit was over it alone: zoomed in, every one went, and zooming out built the planet
+// again, bun perf:planetarium: its 512 MB. The game's far view's is far_view_memory)
 static constexpr u32 KEEP_UPDATES = 120; // a tile wanted this lately isn't evicted (about two seconds)
 static constexpr size_t LET_GO_EACH_FRAME = 8;
 
@@ -147,7 +145,7 @@ bool Held::touch()
 
 bool Held::evict()
 {
-	if (m_bytes <= KEEP_BYTES)
+	if (m_bytes <= m_keep)
 		return false;
 	// the least recently wanted first, down to the budget; nothing wanted
 	// lately (the roots are wanted every update: kept). Not just this update's:
@@ -161,7 +159,7 @@ bool Held::evict()
 			old.emplace_back(e.used, key);
 	std::sort(old.begin(), old.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 	for (const auto &[used, key] : old) {
-		if (m_bytes <= KEEP_BYTES)
+		if (m_bytes <= m_keep)
 			break;
 		auto it = m_tiles.find(key);
 		drop(it);

@@ -739,10 +739,14 @@ void ShaderSource::generateShader(ShaderInfo &shaderinfo)
 				// ground_march), so the depth test still comes first. Enabled where the driver has it; a shader asks
 				// by #ifdef GL_ARB_conservative_depth
 				<< "#extension GL_ARB_conservative_depth : enable\n";
-			// Terraverse: the ground march's census counts into a storage buffer (march::Census, bun perf:march only)
-			if (shaderinfo.input_constants.count("MARCH_CENSUS") > 0)
+			// Terraverse: the ground march's census counts into a storage buffer (march::Census, bun perf:march only);
+			// the far view reads its tiles from them (far/batch: USE_STORAGE_BUFFERS)
+			if (shaderinfo.input_constants.count("MARCH_CENSUS") > 0 || shaderinfo.input_constants.count("USE_STORAGE_BUFFERS") > 0)
 				shaders_header << "#extension GL_ARB_shader_storage_buffer_object : require\n"
 					<< "#extension GL_ARB_shading_language_420pack : require\n";
+			// Terraverse (2026-12-23): a fragment shader's early depth test forced (far_globe_shader's FAR_EARLY)
+			if (shaderinfo.input_constants.count("FAR_EARLY") > 0)
+				shaders_header << "#extension GL_ARB_shader_image_load_store : require\n";
 			shaders_header << "#define CENTROID_ centroid\n";
 		} else if (driver->getDriverType() == video::EDT_OGLES2) {
 			if (use_glsl3) {

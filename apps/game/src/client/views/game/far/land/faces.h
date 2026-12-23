@@ -27,6 +27,10 @@ public:
 	// the cell what's built now stands on (j · TILE + i), −1 none: a plant's, so a smooth tile stands it on its own
 	// ground, not its cell's rounded top (far_globe_shader; its vertices' first texture coords' y)
 	s32 cell_at = -1;
+	// a plant's: its cell's ground's top, as its corners' y (blocks). Its vertices carry their height over it (first
+	// texture coords' x) and where they are on the tile's grid (second, blocks from its corner), so the shader marches
+	// its sun through the tile's crowns (far_globe_shader: crownShadow)
+	float plant_floor = 0;
 
 	// a quad from four corners (in blocks), wound to face `face`. A skirt's
 	// carry alpha 0 (skirt, below): the far view draws them only behind the
@@ -59,7 +63,11 @@ public:
 			// (no shade by the way it faces: the shader lights it by its normal, lighting.glsl)
 			video::SColor c = video::SColorf(colour.r * lit[k], colour.g * lit[k], colour.b * lit[k], 1).toSColor();
 			c.setAlpha(skirt ? 0 : plant ? PLANT_ALPHA : 255);
-			p.vertices.emplace_back(corner[k] * BS, normals[k], c, v2f(0, (f32)cell_at), v2f(0, 0));
+			if (plant)
+				p.vertices.emplace_back(corner[k] * BS, normals[k], c, v2f(corner[k].Y - plant_floor, (f32)cell_at),
+						v2f(corner[k].X + 0.5f, corner[k].Z + 0.5f));
+			else
+				p.vertices.emplace_back(corner[k] * BS, normals[k], c, v2f(0, (f32)cell_at), v2f(0, 0));
 		}
 		p.indices.insert(p.indices.end(), { base, (u16)(base + 1), (u16)(base + 2), base, (u16)(base + 2), (u16)(base + 3) });
 	}
@@ -130,7 +138,11 @@ inline video::SColorf rgb(u32 c)
 	return video::SColorf(((c >> 16) & 255) / 255.f, ((c >> 8) & 255) / 255.f, (c & 255) / 255.f, 1);
 }
 
+// How a crown voxel's own shade is drawn: baked into its vertices (the Planetarium's shader knows nothing of it), or by
+// far_globe_shader from where it is, so neighbouring faces alike in all else merge into one quad (plant_merge.h)
+enum class Shading { Baked, Shader };
+
 // A tile's plant voxels (Tile::plants): cubes a cell across, each face drawn where no voxel's beside it.
-void plants(Builder &b, const Tile &tile, const Palette &palette);
+void plants(Builder &b, const Tile &tile, const Palette &palette, Shading shading);
 
 } // namespace far::faces

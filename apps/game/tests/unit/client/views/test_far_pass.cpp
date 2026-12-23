@@ -107,7 +107,7 @@ TEST_CASE("FarPass: the far view flown over low at speed, measured when FAR_PASS
 	std::function<bool(const TileKey &)> near;
 	Tiles tiles(Tiles::Opts{ /* atlas */ atlas, /* body */ planet::Atlas::HOME, /* horizon */ h, /* palette */ b.palette,
 			/* threads (FAR_PASS_THREADS, else the game's) */ (unsigned)envOr("FAR_PASS_THREADS", (float)Tiles::threadsFor(0.5f)),
-			/* driver */ nullptr, /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never, /* shared */ nullptr, /* boxes */ true, /* grain */ nullptr,
+			/* driver */ nullptr, /* budget */ nullptr, /* system */ "Far view", /* paint */ Tiles::Paint::Never, /* shared */ nullptr, /* boxes */ true, /* grain */ nullptr, /* shapes */ nullptr,
 			/* near */ [&](const TileKey &k) { return near && near(k); }, /* forehand (FAR_PASS_NO_AHEAD: none, to profile the flight alone) */ !std::getenv("FAR_PASS_NO_AHEAD") });
 	if (with_near)
 		near = [&](const TileKey &k) { return underNear(tiles.tiling(), k, seen_from, sea); };

@@ -103,6 +103,12 @@ void set_default_settings()
 	settings->setDefault("far_detail_hold", "15"); // %: each coarser far level held this much further out, again a level
 	settings->setDefault("far_voxel_pixels", "2"); // the far land's own: finer than the near world's costs only far tiles (sprint 153)
 	settings->setDefault("far_view_debug_levels", "false");
+	settings->setDefault("far_view_cull", "true"); // tiles the land hid last frame left undrawn (far/batch/cull.h)
+	settings->setDefault("far_view_round", "false"); // drawn after the near world's solids, only round them (far/view.cpp)
+	settings->setDefault("far_view_depth_first", "false"); // the far land's depth drawn first, then each pixel shaded once (far/view_draw.cpp)
+	settings->setDefault("far_view_skip", "0"); // parts of the far land's shading left out, a bit each, to time them (far_globe_shader's SKIP_*)
+	settings->setDefault("far_view_count_pixels", "false"); // the far land's pixels shaded counted, a frame in 16 (far/batch/pixels.h): dear
+	settings->setDefault("far_view_memory", "384"); // MB the far view's tiles may hold on the card (far/tiles/held.h: keep)
 	settings->setDefault("far_view_debug_mask", "false"); // Terraverse: each far tile tinted by its level
 	settings->setDefault("remote_port", "30000");
 #if defined(__unix__) && !defined(__APPLE__) && !defined (__ANDROID__)
@@ -134,6 +140,7 @@ void set_default_settings()
 	settings->setDefault("plants_leaf_gaps", "0.3"); // Terraverse: near plants' leaf voxels left out, to see through a crown (sprint 178)
 	settings->setDefault("plants_gpu", "true"); // Terraverse: plants chosen and culled on the GPU (sprint 136)
 	settings->setDefault("grass", "true"); // Terraverse: the ground's grass drawn (sprint 170)
+	settings->setDefault("herbs_instanced", "true"); // Terraverse: small plants drawn by the grass, instanced, by distance (sward::Herb)
 	settings->setDefault("ground_march_debug", "false"); // Terraverse: the marched ground tinted by its level
 	settings->setDefault("ground_march_census", "false"); // Terraverse: the march counting its work (march::Census, bun perf:march)
 	settings->setDefault("ground_march", "true"); // Terraverse: natural ground drawn from its heights (sprint 135)

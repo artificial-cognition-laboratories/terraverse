@@ -9,6 +9,7 @@
 #include "irr_ptr.h"
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include <CMeshBuffer.h>
+#include <ISceneManager.h>
 #include <ISceneNode.h>
 #include <SMaterial.h>
 #include <functional>
@@ -24,12 +25,17 @@ class IShaderSource;
 class ITextureSource;
 class NodeDefManager;
 namespace video { class ITexture; }
+namespace scene { class ICameraSceneNode; }
 namespace planet { class Atlas; }
 
 namespace far {
 
+class Batch;
+class Cull;
+class Pixels;
 class Mask;
 class Palette;
+class Shapes;
 class Tiles;
 struct DrawState;
 struct Drawn;
@@ -79,8 +85,13 @@ public:
 	void readSettings();
 
 private:
-	// A tile's land as boxes, by its textures (tiles/boxes.h).
-	void boxes(const Drawn &tile, video::IVideoDriver *driver);
+	// The tiles drawn: each pass's in a few calls (far/batch: view_draw.cpp)
+	void drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camera);
+	// a frame's drawing: readied, then its tiles (in the sky box's pass, or after the near world's solids)
+	void draw(video::IVideoDriver *driver, scene::ICameraSceneNode &camera);
+	// the scene manager's passes as they begin and end (ISceneManager::setPassHook): the solids marked, then the
+	// far view drawn round them
+	void onPass(scene::E_SCENE_NODE_RENDER_PASS pass, bool begins);
 	// Whether the near world has all of a tile's land (its mask's columns, as of the last frame drawn)
 	bool near(const TileKey &key) const;
 
@@ -90,14 +101,18 @@ private:
 	std::unique_ptr<Palette> m_palette;
 	std::unique_ptr<Grain> m_grain; // the grain its boxes wear
 	std::unique_ptr<Mask> m_mask;
+	std::unique_ptr<Shapes> m_shapes; // every tile's shape on the card (batch/shapes.h): before the tiles that put them
 	std::unique_ptr<Tiles> m_tiles; // after the palette it reads, and the mask it asks what the near world has
 	std::shared_ptr<DrawState> m_state;
 	Mask::Planted m_planted; // (the plants view's: where its plants are drawn)
-	irr_ptr<Uniforms> m_uniforms;
-	// the land stood as boxes on the GPU (tiles/boxes.h): one buffer of slots every tile's faces are drawn into
-	irr_ptr<scene::SMeshBufferLightMap> m_faces;
-	irr_ptr<scene::SMeshBufferLightMap> m_smooth_grid; // and one grid of corners, for a smooth tile
+	std::unique_ptr<Batch> m_batch; // what's drawn each frame, in a few calls (batch/batch.h)
+	std::unique_ptr<Cull> m_cull;   // what of it the land hid last frame, undrawn (batch/cull.h)
+	std::unique_ptr<Pixels> m_pixels_shaded; // far_view_count_pixels: what it shades counted (none: not asked)
+	irr_ptr<Uniforms> m_uniforms, m_early_uniforms, m_depth_uniforms; // (one each shader: a setter keeps its first program's places)
 	video::SMaterial m_material;
+	video::E_MATERIAL_TYPE m_early_type = video::EMT_SOLID; // its shader with FAR_EARLY (view_draw.cpp)
+	video::E_MATERIAL_TYPE m_depth_type = video::EMT_SOLID; // ... with FAR_DEPTH: its depth alone, the pass before
+	bool m_depth_first = false; // far_view_depth_first: its depth drawn first, then each pixel shaded once
 	aabb3f m_box{ -1e7f, -1e7f, -1e7f, 1e7f, 1e7f, 1e7f };
 
 	// settings
@@ -105,6 +120,9 @@ private:
 	bool m_smooth = false; // far_smooth: tiles past the finest level drawn smooth (Boxes::smooth)
 	float m_hold = 1; // far_detail_hold: each coarser level held this much further out, again a level (Eye::hold)
 	float m_pixels = 2; // far_voxel_pixels (no more than voxel_pixels): a tile splits while its cells are narrower than this on screen (detail/sight.h)
+	bool m_culling = true;   // far_view_cull: tiles the land hid last frame left undrawn (m_cull)
+	bool m_round = false;    // far_view_round: drawn after the near world's solids, round them (onPass)
+	bool m_deferred = false; // this frame's drawing waits for the near world's solids (render, onPass)
 	bool m_debug_levels = false; // far_view_debug_levels: each tile tinted by its level
 	bool m_debug_mask = false;   // far_view_debug_mask: the mask's drops shown, not made
 	float m_max = 0; // past the eye's own horizon, it draws no farther than this

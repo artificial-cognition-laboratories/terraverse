@@ -452,6 +452,20 @@ void CSceneManager::clearAllRegisteredNodesForRendering()
 
 //! This method is called just before the rendering process of the whole scene.
 //! draws all scene nodes
+void CSceneManager::setPassHook(const void *holder, PassHook hook)
+{
+	PassHooks.erase(std::remove_if(PassHooks.begin(), PassHooks.end(), [&](const auto &h) { return h.first == holder; }),
+			PassHooks.end());
+	if (hook)
+		PassHooks.emplace_back(holder, std::move(hook));
+}
+
+void CSceneManager::passHooks(E_SCENE_NODE_RENDER_PASS pass, bool begins)
+{
+	for (const auto &[holder, hook] : PassHooks)
+		hook(pass, begins);
+}
+
 void CSceneManager::drawAll()
 {
 	if (!Driver)
@@ -510,18 +524,21 @@ void CSceneManager::drawAll()
 	{
 		const auto t = timed("Scene: sky box");
 		CurrentRenderPass = ESNRP_SKY_BOX;
+		passHooks(ESNRP_SKY_BOX, true);
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 
 		for (auto *node : SkyBoxList)
 			render_node(node);
 
 		SkyBoxList.clear();
+		passHooks(ESNRP_SKY_BOX, false);
 	}
 
 	// render default objects
 	{
 		const auto t = timed("Scene: solid");
 		CurrentRenderPass = ESNRP_SOLID;
+		passHooks(ESNRP_SOLID, true);
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 
 		std::sort(SolidNodeList.begin(), SolidNodeList.end());
@@ -530,12 +547,14 @@ void CSceneManager::drawAll()
 			render_node(it.Node);
 
 		SolidNodeList.clear();
+		passHooks(ESNRP_SOLID, false);
 	}
 
 	// render transparent objects.
 	{
 		const auto t = timed("Scene: transparent");
 		CurrentRenderPass = ESNRP_TRANSPARENT;
+		passHooks(ESNRP_TRANSPARENT, true);
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 
 		std::sort(TransparentNodeList.begin(), TransparentNodeList.end());
@@ -544,12 +563,14 @@ void CSceneManager::drawAll()
 			render_node(it.Node);
 
 		TransparentNodeList.clear();
+		passHooks(ESNRP_TRANSPARENT, false);
 	}
 
 	// render transparent effect objects.
 	{
 		const auto t = timed("Scene: transparent effects");
 		CurrentRenderPass = ESNRP_TRANSPARENT_EFFECT;
+		passHooks(ESNRP_TRANSPARENT_EFFECT, true);
 		Driver->getOverrideMaterial().Enabled = ((Driver->getOverrideMaterial().EnablePasses & CurrentRenderPass) != 0);
 
 		std::sort(TransparentEffectNodeList.begin(), TransparentEffectNodeList.end());
@@ -558,6 +579,7 @@ void CSceneManager::drawAll()
 			render_node(it.Node);
 
 		TransparentEffectNodeList.clear();
+		passHooks(ESNRP_TRANSPARENT_EFFECT, false);
 	}
 
 	// render custom gui nodes

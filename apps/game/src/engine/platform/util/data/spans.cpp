@@ -23,6 +23,15 @@ u32 Spans::take(u32 n)
 	return at;
 }
 
+u32 Spans::trim()
+{
+	if (!m_free.empty() && m_free.back().first + m_free.back().second == m_end) {
+		m_end = m_free.back().first;
+		m_free.pop_back();
+	}
+	return m_end;
+}
+
 void Spans::give(u32 first, u32 n)
 {
 	m_taken -= n;

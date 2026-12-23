@@ -24,7 +24,8 @@ struct Species
 	float top;     // its mesh's height (blocks)
 	float radius;  // round its foot, blocks
 	uint mesh[3];  // at each detail, finest first; none: ~0u
-	uint pad[3];
+	uint facing;   // the details (bit 0: finest) whose mesh is a quad turned to face the eye, about its up
+	uint pad[2];
 };
 
 layout(std430, binding = 0) readonly buffer Tufts { Tuft tufts[]; };
@@ -56,6 +57,25 @@ float kept(float away)
 	if (away <= middle)
 		return mix(1.0, 0.45, (away - near) / (middle - near));
 	return mix(0.45, THINNEST, clamp((away - middle) / (reach - middle), 0.0, 1.0));
+}
+
+int levelOf(float away)
+{
+	return away <= params[2].x ? 0 : away <= params[2].y ? 1 : 2;
+}
+
+// Turned about its up so its quad (its mesh's x and y) faces the eye
+mat4 facingEye(mat4 world)
+{
+	vec3 up = normalize(world[1].xyz);
+	vec3 to = params[1].xyz - world[3].xyz;
+	to -= up * dot(to, up);
+	if (dot(to, to) < 1e-6)
+		return world;
+	to = normalize(to);
+	world[0] = vec4(normalize(cross(up, to)) * length(world[0].xyz), 0.0);
+	world[2] = vec4(to * length(world[2].xyz), 0.0);
+	return world;
 }
 
 mat4 worldOf(Tuft t, Species s, float shrink, float widen)
@@ -95,7 +115,7 @@ void choose(uint i)
 		if (dot(plane.xyz, middle) + plane.w > radius)
 			return;
 	}
-	int level = away <= params[2].x ? 0 : away <= params[2].y ? 1 : 2;
+	int level = levelOf(away);
 	uint mesh = NONE;
 	for (int l = level; l >= 0 && mesh == NONE; l--) // (a finer one meanwhile, while it's made)
 		mesh = s.mesh[l];
@@ -131,6 +151,8 @@ void place(uint i)
 	float bs = params[1].w;
 	float away = length((blocks[t.block] * t.local[3]).xyz - params[1].xyz) / bs;
 	mat4 world = worldOf(t, s, uintBitsToFloat(picked.y), min(inversesqrt(kept(away)), WIDEST));
+	if ((s.facing & (1u << uint(levelOf(away)))) != 0u && mesh == s.mesh[levelOf(away)])
+		world = facingEye(world);
 	uint n = uint(params[0].z);
 	for (uint b = 0u; b < meshes[mesh].y; b++) {
 		uint c = meshes[mesh].x + b;

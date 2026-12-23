@@ -148,8 +148,10 @@ std::vector<Drawn> Choice::behind() const
 		// its mesh (its plants, with boxes) only over a whole quarter: over a smaller hole its quarter's plants stood
 		// round it, against the sky
 		const bool quarter = hole.level == key.level - 1;
-		out.push_back({ key.tile(), m_places.of(key).middle, quarter ? e->quarters[quarterOf(key, hole)] : none, hole.tile(),
-				e->boxes.get(), e->plants.get() });
+		const int q = quarterOf(key, hole);
+		out.push_back({ key.tile(), m_places.of(key).middle, quarter ? e->quarters[q] : none, hole.tile(), e->boxes.get(),
+				e->plants.get(), quarter && e->crowns ? &e->crowns->quarter(q) : nullptr,
+				quarter && e->crowns ? e->crowns->quarterBox(q) : aabb3f(v3f(0)) });
 	}
 	return out;
 }
@@ -162,7 +164,8 @@ std::vector<Drawn> Choice::drawn() const
 		const Held::Entry *e = m_held.find(key);
 		if (!e)
 			continue; // dropped since it was chosen (tint()): the next update chooses again
-		out.push_back({ key.tile(), m_places.of(key).middle, e->parts, std::nullopt, e->boxes.get(), e->plants.get() });
+		out.push_back({ key.tile(), m_places.of(key).middle, e->parts, std::nullopt, e->boxes.get(), e->plants.get(),
+				e->crowns ? &e->crowns->whole() : nullptr, e->crowns ? e->crowns->box() : aabb3f(v3f(0)) });
 	}
 	return out;
 }

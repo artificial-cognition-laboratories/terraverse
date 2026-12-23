@@ -35,7 +35,7 @@ Tiles::Tiles(const Opts &o) :
 	m_places({ /* tiling */ m_tiling }),
 	m_held({ /* tiling */ m_tiling, /* places */ m_places, /* budget */ m_budget, /* stats */ m_stats,
 			/* driver */ o.driver, /* owner */ ownerName(o.system, o.body), /* paint */ o.paint, /* boxes */ o.boxes,
-			/* grain */ o.grain }),
+			/* grain */ o.grain, /* shapes */ o.shapes, /* keep */ o.keep }),
 	m_choice({ /* tiling */ m_tiling, /* places */ m_places, /* held */ m_held, /* water_level */ (double)o.horizon.water_level, /* near */ o.near,
 			/* boxes */ o.boxes, /* kept_from */ m_ahead.empty() ? INT32_MAX : m_ahead.back().level })
 {

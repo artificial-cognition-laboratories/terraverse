@@ -488,6 +488,9 @@ MapBlockMesh::MapBlockMesh(Client *client, MeshMakeData *data):
 			if (m_field)
 				generator.leave(&m_field->taken);
 		}
+		// Terraverse (2026-12-23): small plants drawn instanced by the grass, not in the mesh (sward::Herb)
+		if (g_settings->getBool("herbs_instanced") && client->getSceneManager()->getVideoDriver()->queryFeature(video::EVDF_NEAR_ARENA))
+			generator.handHerbs(&m_herbs);
 		generator.generate();
 		m_detail_free = !generator.usedDetail();
 	}

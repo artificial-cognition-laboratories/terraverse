@@ -370,6 +370,12 @@ public:
 	pass currently is active they can render the correct part of their geometry. */
 	virtual E_SCENE_NODE_RENDER_PASS getSceneNodeRenderPass() const = 0;
 
+	//! Terraverse (2026-12-23): told as each pass of drawAll begins (true) and ends (false), its nodes drawn between:
+	//! so what's drawn in a pass can be marked (the near world's solids, in the stencil) and something drawn after its
+	//! last node (the far view, round them). One a holder; an empty one takes the holder's away
+	using PassHook = std::function<void(E_SCENE_NODE_RENDER_PASS pass, bool begins)>;
+	virtual void setPassHook(const void *holder, PassHook hook) = 0;
+
 	/**
 	 * Sets debug data flags that will be set on every rendered scene node.
 	 * Refer to `E_DEBUG_SCENE_TYPE`.

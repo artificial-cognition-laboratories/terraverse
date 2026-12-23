@@ -5,6 +5,7 @@
 
 #include "src/client/views/game/far/land/mesh.h"
 #include "src/client/views/game/far/tiles/boxes.h"
+#include "src/client/views/game/far/batch/crowns.h"
 #include "src/client/views/game/far/tiles/plants_texture.h"
 #include "src/client/views/game/far/tiles/budget.h"
 #include "src/client/views/game/far/tiles/key.h"
@@ -40,6 +41,9 @@ struct Drawn
 	std::optional<TileKey> hole = std::nullopt;
 	const Boxes *boxes = nullptr; // its land as the GPU draws it, if it's held so (Held::Opts::boxes)
 	const PlantsTexture *plants = nullptr; // else its plants, to paint (the Planetarium's)
+	// with boxes: its plants' runs in the far arena (the whole tile's, or its quarter's), and their bounds; none: none
+	const std::vector<ArenaRun> *crowns = nullptr;
+	aabb3f crowns_box{ v3f(0) };
 };
 
 /*
@@ -73,6 +77,8 @@ public:
 		Paint paint;
 		bool boxes = false; // each tile's land on the card as boxes too (tiles/boxes.h), with a driver
 		const Grain *grain = nullptr; // the grain the boxes wear (none: their colours alone)
+		Shapes *shapes = nullptr;     // with boxes: where their shapes go; their plants in the far arena (Entry::crowns)
+		size_t keep = (size_t)512 << 20; // what the tiles may take, all of them: past it the least recently wanted go
 	};
 	explicit Held(Opts o);
 	~Held();
@@ -99,6 +105,7 @@ public:
 		size_t bytes = 0; // its mesh's (what evict() keeps the tiles under)
 		size_t ram = 0;   // of those, still in RAM (Paint::Never lets go of what's on the card: release())
 		std::unique_ptr<Boxes> boxes; // with Opts::boxes
+		std::unique_ptr<Crowns> crowns; // with Opts::boxes: its plants, in the far arena (`parts` none)
 		std::unique_ptr<PlantsTexture> plants; // without, its plants as the shaders paint them (with, the boxes')
 		bool built = false; // made whole (not a sketch) by the workers
 		bool shown = false; // drawn, whole or standing in, since (Choice marks it)
@@ -168,8 +175,10 @@ private:
 	video::IVideoDriver *m_driver;
 	const std::string m_owner;
 	const Paint m_paint;
+	const size_t m_keep; // Opts::keep
 	const bool m_boxes;
 	const Grain *m_grain;
+	Shapes *m_shapes;
 	std::unordered_map<Key, Entry, Key::Hash> m_tiles; // (hashed: Choice finds each it visits, 2 400 a frame flying; sprint 147)
 	Waste m_gone; // of the tiles let go of
 	std::unordered_map<Key, u32, Key::Hash> m_below; // readyBelow's, of every tile with any

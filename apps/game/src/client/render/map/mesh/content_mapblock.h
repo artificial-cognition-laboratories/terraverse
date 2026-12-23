@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "src/client/views/game/sward/herb.h"
+
 #include <optional>
 #include <unordered_map>
 
@@ -66,6 +68,9 @@ public:
 	// Whether what it drew depends on the block's detail (ground or a cut node drawn here): if not, the block needn't
 	// be made again when its detail changes (its ground's heights hold every level)
 	bool usedDetail() const { return m_used_detail; }
+	// Terraverse (2026-12-23): its small plants (plant blocks in their cells, plots' crops) handed to `to`, not drawn:
+	// the grass draws them, instanced (sward::Herb)
+	void handHerbs(std::vector<sward::Herb> *to) { m_herbs = to; }
 
 private:
 	MeshMakeData *const data;
@@ -186,6 +191,7 @@ private:
 	const ground::Top *groundTop(v3s16 p) const;
 	const std::vector<bool> *m_taken = nullptr; // Terraverse: nodes whose ground's drawn from heights (leave)
 	bool m_used_detail = false; // Terraverse: (usedDetail)
+	std::vector<sward::Herb> *m_herbs = nullptr; // Terraverse: (handHerbs)
 	std::optional<ground::Top> findGroundTop(v3s16 p) const; // groundTop, worked out
 	// Each node's top, once a mesh: a node's asked of by itself and its six neighbours, and each
 	// asking walks its column (a buried block: 28 000 walks, 100–200 ms)

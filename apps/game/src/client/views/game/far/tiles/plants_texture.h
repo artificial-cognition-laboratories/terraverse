@@ -13,7 +13,7 @@ namespace far {
 
 /*
 	A far tile's plants on the card, for a shader to paint them by (planet_lit_shader: the Planetarium's tiles, drawn
-	without boxes; with boxes they're the shape's rows, Boxes::PLANTS): TILE × TILE texels, RGBA32F, as paintedPlants
+	without boxes; with boxes they're its shape's rows, Boxes::plants()): TILE × TILE texels, RGBA32F, as paintedPlants
 	lays them. Let go of with the tile.
 */
 class PlantsTexture

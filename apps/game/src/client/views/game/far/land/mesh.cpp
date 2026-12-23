@@ -231,14 +231,14 @@ Mesh mesh(const Tile &tile, const Palette &palette)
 		}
 	}
 	flush(); // (the last row's)
-	plants(b, tile, palette);
+	plants(b, tile, palette, faces::Shading::Baked);
 	return std::move(b.mesh);
 }
 
 Mesh plantMesh(const Tile &tile, const Palette &palette)
 {
 	Builder b;
-	plants(b, tile, palette);
+	plants(b, tile, palette, faces::Shading::Shader);
 	return std::move(b.mesh);
 }
 

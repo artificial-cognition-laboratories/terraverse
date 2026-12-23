@@ -154,6 +154,7 @@ public:
 
 	//! Returns current render pass.
 	E_SCENE_NODE_RENDER_PASS getSceneNodeRenderPass() const override;
+	void setPassHook(const void *holder, PassHook hook) override;
 
 	//! Creates a new scene manager.
 	ISceneManager *createNewSceneManager(bool cloneContent) override;
@@ -263,6 +264,8 @@ private:
 	//! Global debug render state
 	u16 DebugDataMask = 0, DebugDataBits = 0;
 
+	std::vector<std::pair<const void *, PassHook>> PassHooks; // Terraverse: setPassHook
+	void passHooks(E_SCENE_NODE_RENDER_PASS pass, bool begins);
 	E_SCENE_NODE_RENDER_PASS CurrentRenderPass;
 	// Terraverse: drawAll's steps timed (setStepTimer)
 	std::function<std::shared_ptr<void>(const char *)> StepTimer;

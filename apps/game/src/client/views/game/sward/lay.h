@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/plants/place.h"
+#include "src/client/views/game/sward/herb.h"
 #include "library/universe/worlds/sim/flora/sward/sward.h"
 #include "src/client/views/game/plants/cells.h"
 #include <optional>
@@ -55,6 +56,9 @@ public:
 
 	// Its swards (each its ground node in the block) as tufts; none where something stands on the ground over one
 	std::vector<Tuft> block(v3s16 bp, const std::vector<Ground> &swards, const blocks::Around &around) const;
+	// Its small plants (sward::Herb, each standing in the block) as tufts of their sprites: forest HERBS, id the node
+	std::vector<Tuft> herbs(v3s16 bp, const std::vector<Herb> &herbs, const blocks::Around &around) const;
+	static constexpr u32 HERBS = 0xFFFFFFFFu;
 
 private:
 	Opts o;

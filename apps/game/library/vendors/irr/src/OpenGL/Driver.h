@@ -16,6 +16,7 @@
 #include "ExtensionHandler.h"
 #include "IContextManager.h"
 #include "NearArena.h"
+#include "Stencil.h"
 #include <memory>
 #include <unordered_map>
 
@@ -88,6 +89,14 @@ public:
 	void runCompute(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params, u32 paramVec4s, u32 groups) override;
 	void drawNearIndirect(u32 commands, u32 first, u32 count, u32 instances) override;
 	SNearHeld nearHeld() const override;
+	SNearRange putFar(const S3DVertexPacked *vertices, u32 vertexCount, const u16 *indices, u32 indexCount) override;
+	void freeFar(const SNearRange &range) override;
+	void drawFarIndirect(u32 commands, u32 first, u32 count, u32 instances) override;
+	SNearHeld farHeld() const override;
+	u32 stencilBits() const override;
+	void stencilMark(bool on) override;
+	void stencilOnlyUnmarked(bool on) override;
+	void depthResetUnmarked() override;
 
 	IRenderTarget *addRenderTarget() override;
 
@@ -387,6 +396,11 @@ private:
 	void unbindInstances();
 	// Terraverse: the blocks' meshes (putNear), and what drawNear draws them by, written each draw
 	std::unique_ptr<NearArena> Near;
+	std::unique_ptr<NearArena> Far; // Terraverse (2026-12-23): the far view's (putFar)
+	std::unique_ptr<Stencil> StencilPass; // Terraverse (2026-12-23): made when first asked for (stencilMark)
+	Stencil &stencil();
+	// an arena's commands from `commands` drawn (drawNearIndirect, drawFarIndirect)
+	void drawArenaIndirect(const NearArena &arena, E_VERTEX_TYPE type, u32 commands, u32 first, u32 count, u32 instances);
 	OGLBufferObject NearInstanceVBO = OGLBufferObject(OGLBufferObject::TARGET_VBO);
 	GLuint NearCommands = 0;
 	std::unordered_map<u32, size_t> GpuBufferSizes; // Terraverse: addGpuBuffer's, as made

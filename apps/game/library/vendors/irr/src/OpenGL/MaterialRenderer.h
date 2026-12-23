@@ -6,6 +6,8 @@
 
 #include <string>
 #include <vector>
+#include <string_view>
+#include <unordered_map>
 #include "EMaterialTypes.h"
 #include "IMaterialRenderer.h"
 #include "IMaterialRendererServices.h"
@@ -88,6 +90,10 @@ protected:
 
 	GLuint Program;
 	std::vector<SUniformInfo> UniformInfo;
+	// Terraverse: each uniform's index by name, as UniformInfo has them: getPixelShaderConstantID scanned them all by
+	// name, each value a setter changed at every draw (2026-12-23: a share of each far tile's draw). Keys view
+	// UniformInfo's names, made after it's filled and cleared with it.
+	std::unordered_map<std::string_view, s32> UniformIndex;
 	s32 UserData;
 };
 

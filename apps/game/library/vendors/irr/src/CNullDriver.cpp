@@ -975,6 +975,9 @@ namespace
 } // namespace
 
 u32 CNullDriver::addGpuBuffer(size_t, E_GPU_BUFFER_START) { noCompute("addGpuBuffer"); }
+CNullDriver::SNearRange CNullDriver::putFar(const S3DVertexPacked *, u32, const u16 *, u32) { noCompute("putFar"); }
+void CNullDriver::freeFar(const SNearRange &) { noCompute("freeFar"); }
+void CNullDriver::drawFarIndirect(u32, u32, u32, u32) { noCompute("drawFarIndirect"); }
 void CNullDriver::writeGpuBuffer(u32, size_t, const void *, size_t) { noCompute("writeGpuBuffer"); }
 void CNullDriver::removeGpuBuffer(u32) { noCompute("removeGpuBuffer"); }
 u32 CNullDriver::addCompute(const char *) { noCompute("addCompute"); }

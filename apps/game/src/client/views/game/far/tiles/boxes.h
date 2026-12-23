@@ -4,6 +4,7 @@
 #pragma once
 
 #include "src/client/views/game/far/land/relief.h"
+#include "src/client/views/game/far/batch/shapes.h"
 #include "irr_ptr.h"
 #include <CMeshBuffer.h>
 #include <array>
@@ -25,19 +26,29 @@ class Grain;
 	        Relief lays them: r its heights, g its tops' colour, b its sides'
 	        (0xRRGGBB, a float's exact), a the finest's blocks' grain (Grain:
 	        top + side · Grain::SIDE; −1 none, and on coarser levels); rows CORNERS..
-	        CORNERS + TILE its corners (rgb: Tiling::corners' first three), rows UPS..UPS + TILE their
-	        ups (rgb: its last three); row RIM its rim
-	        (texel t: r east, g west, b north, a south: Relief::rim); rows PLANTS..PLANTS + TILE − 1 its
-	        finest cells' plants as the shader paints them (Relief::plants: paintedPlants); rows SMOOTH..
+	        RIM − 1 its corners, two texels each, corner (i, j) at 2 · (j · (TILE + 1) + i) along them: its
+	        place (rgb: Tiling::corners' first three), then its up (rgb: its last three); row RIM its rim
+	        (texel t: r east, g west, b north, a south: Relief::rim); rows SMOOTH..
 	        FACES − 1 its corners smooth, two texels each (tiles/smooth.h); rows FACES.. its faces, four
-	        to a texel (Boxes::faces)
+	        to a texel (Boxes::faces); then, if it has any, TILE rows of its finest cells' plants as the shader
+	        paints them (Relief::plants: paintedPlants), and their canopy beside them (plants())
 	(The colours were a texture of their own: one texture a tile is one bind, and a material's fourth slot free.)
+	(2026-12-23: no longer a texture of its own, but a range of the shared shapes (batch/shapes.h), so every tile's drawn
+	in a few calls)
 */
 class Boxes
 {
 public:
-	static constexpr int SHAPE_W = Relief::WIDE, CORNERS = Relief::HIGH, UPS = CORNERS + TILE + 1, RIM = UPS + TILE + 1,
-		PLANTS = RIM + 1, SMOOTH = PLANTS + TILE, FACES = SMOOTH + (2 * (TILE + 1) * (TILE + 1) + SHAPE_W - 1) / SHAPE_W;
+	// (corners and ups two texels a corner, packed: a row a corner's row each, 33 of their 48 texels used, till
+	// 2026-12-23. Plants last, and only where there are any: a sea's tiles had 32 rows of nothing)
+	static constexpr int SHAPE_W = Relief::WIDE, CORNERS = Relief::HIGH,
+		RIM = CORNERS + (2 * (TILE + 1) * (TILE + 1) + SHAPE_W - 1) / SHAPE_W, SMOOTH = RIM + 1,
+		FACES = SMOOTH + (2 * (TILE + 1) * (TILE + 1) + SHAPE_W - 1) / SHAPE_W;
+	// Beside the plants' rows (from column CANOPY_X, CANOPY_WIDE texels a row) each cell's canopy, a float each, four a
+	// texel (cell j · TILE + i): bit (dy + 1) · 3 + dx + 1 a crown over the cell (i + dx, j + dy), so the shader's
+	// light under the crowns is one read a pixel, not four (far_globe_shader: crownsOver, 2026-12-23)
+	static constexpr int CANOPY_X = TILE, CANOPY_WIDE = SHAPE_W - TILE;
+	static_assert(TILE * TILE / 4 <= CANOPY_WIDE * TILE, "a tile's canopy fits beside its plants' rows");
 
 	// A cell's faces, each a quad: its top, a wall each side down to its neighbour, and a skirt each side hung below
 	// that (toward the tile's edge, or a cell not there). A face is a code, cell · KINDS + kind (the cell j · TILE + i)
@@ -70,23 +81,34 @@ public:
 
 	// (grain: the blocks' textures' grain, none to wear none)
 	// (smooth: its corners as a smooth tile reads them, smooth::texels)
-	static std::unique_ptr<Boxes> upload(video::IVideoDriver *driver, const Relief &relief, const std::vector<float> &corners,
-			const std::vector<float> &smooth, const Grain *grain);
+	struct Opts
+	{
+		Shapes &shapes; // where its shape's put
+		const Relief &relief;
+		const std::vector<float> &corners;
+		const std::vector<float> &smooth;
+		const Grain *grain;
+	};
+	static std::unique_ptr<Boxes> upload(const Opts &o);
 	~Boxes();
 	Boxes(const Boxes &) = delete;
 	Boxes &operator=(const Boxes &) = delete;
 
-	video::ITexture *shape() const { return m_shape; }
+	// its shape's texels in the shared shapes (far_tiles.glsl: its record's shape)
+	const Shapes::Range &shape() const { return m_shape; }
 	// what its boxes can reach, round the tile's middle (BS): from its lowest top's skirt to its highest top
 	const aabb3f &box() const { return m_box; }
 	size_t bytes() const { return (size_t)SHAPE_W * m_high * 16; }
+	// its plants' first row in its shape, −1 none (far_tiles.glsl: its record's)
+	s32 plants() const { return m_plants; }
 
 private:
-	explicit Boxes(video::IVideoDriver *driver) : m_driver(driver) {}
-	video::IVideoDriver *m_driver;
-	video::ITexture *m_shape = nullptr;
+	explicit Boxes(Shapes &shapes) : m_shapes(shapes) {}
+	Shapes &m_shapes;
+	Shapes::Range m_shape;
 	bool m_whole = false;
-	u32 m_high = 0;                                    // its shape's rows: FACES and its faces'
+	s32 m_plants = -1;
+	u32 m_high = 0;                                    // its shape's rows: FACES, its faces', its plants'
 	std::array<u32, BLOCKS * BLOCKS + 1> m_starts{};   // where each block's faces start, row by row, then their end
 	aabb3f m_box{ v3f(0) };
 };

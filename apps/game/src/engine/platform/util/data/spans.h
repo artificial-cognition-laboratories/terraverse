@@ -19,6 +19,9 @@ public:
 	u32 take(u32 n);
 	void give(u32 first, u32 n);
 	u32 end() const { return m_end; }
+	// The end drawn back to the last slot taken, the free run before it no longer free (opt-in: some keep tables as
+	// long as end() once was): the new end
+	u32 trim();
 	u32 taken() const { return m_taken; }
 
 private:

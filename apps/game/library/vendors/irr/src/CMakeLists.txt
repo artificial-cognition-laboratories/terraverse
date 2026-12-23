@@ -330,6 +330,7 @@ if(ENABLE_OPENGL3 OR ENABLE_GLES2)
 		OpenGL/Renderer2D.cpp
 		OpenGL/BufferObject.cpp
 		OpenGL/NearArena.cpp
+		OpenGL/Stencil.cpp
 	)
 endif()
 

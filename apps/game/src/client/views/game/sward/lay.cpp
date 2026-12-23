@@ -19,6 +19,7 @@ const float TALLER = 0.6f;     // how far either way of its grass's height a cel
 u32 roll(v3s16 at, int k);
 float nearest(float size); // of the sizes a plant's cell is (SIZES), the nearest
 core::matrix4 tuftAt(float x, float y, float z, float turn);
+core::matrix4 herbAt(const Herb &h);
 
 } // namespace
 
@@ -94,6 +95,23 @@ std::vector<Tuft> Lay::block(v3s16 bp, const std::vector<Ground> &swards, const 
 	return out;
 }
 
+std::vector<Tuft> Lay::herbs(v3s16 bp, const std::vector<Herb> &herbs, const blocks::Around &around) const
+{
+	std::vector<Tuft> out;
+	out.reserve(herbs.size());
+	for (size_t k = 0; k < herbs.size(); k++) {
+		const Herb &h = herbs[k];
+		const std::optional<core::matrix4> node = m_place.frame(bp, h.stand);
+		if (!node)
+			continue;
+		// (its rank by where it stands and which it is: the same each time its block's laid)
+		const u32 r = roll(h.stand, 200 + (int)(h.x * 4) + 4 * (int)(h.z * 4));
+		out.push_back(Tuft{ *node * herbAt(h), HERBS, h.content, m_place.lightOf(around, h.stand, 1),
+			(r & 0xffff) / 65536.f });
+	}
+	return out;
+}
+
 namespace {
 
 u32 roll(v3s16 at, int k)
@@ -123,6 +141,21 @@ core::matrix4 tuftAt(float x, float y, float z, float turn)
 	m[4] = 0; m[5] = 1; m[6] = 0;
 	m[8] = s; m[10] = c;
 	m.setTranslation(v3f(x, y, z));
+	return m;
+}
+
+// A herb's sprite mesh (Sprites: two quads crossed at ±45°, each 1/√2 either side and a block tall, from its foot) to
+// node units round its node's centre: turned as rotateXZBy turns, as wide and tall as it's drawn
+core::matrix4 herbAt(const Herb &h)
+{
+	const float wide = h.half / 0.70710678f;
+	const float a = h.turn * core::DEGTORAD, c = std::cos(a), s = std::sin(a);
+	core::matrix4 m;
+	// (columns: x to (c, s), z to (−s, c), as rotateXZBy; then scaled)
+	m[0] = c * wide; m[1] = 0; m[2] = s * wide;
+	m[4] = 0; m[5] = h.tall; m[6] = 0;
+	m[8] = -s * wide; m[9] = 0; m[10] = c * wide;
+	m.setTranslation(v3f(h.x - 0.5f, h.lift - 0.5f, h.z - 0.5f));
 	return m;
 }
 

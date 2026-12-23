@@ -8,6 +8,7 @@
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/util/math/numeric.h"
 #include "library/platform/trace/trace.h"
+#include <IMesh.h>
 #include <IVideoDriver.h>
 #include <SViewFrustum.h>
 #include <algorithm>
@@ -18,7 +19,6 @@ namespace {
 
 constexpr u32 GROUP = 64;         // the shader's local_size_x
 constexpr u32 NONE = 0xFFFFFFFFu;
-const s32 GRAINS[3] = { 16, 8, 4 }; // each detail's voxels to a node, finest first
 constexpr auto ASK_EVERY = std::chrono::milliseconds(250);
 constexpr size_t ROOM = 400'000;   // instances laid out a frame at most
 
@@ -35,7 +35,8 @@ struct Gpu::Species
 {
 	f32 top, radius;
 	u32 mesh[3];
-	u32 pad[3];
+	u32 facing; // the details whose mesh is turned to face the eye (Source::facing)
+	u32 pad[2];
 };
 
 Gpu::Gpu(Opts o) :
@@ -62,11 +63,11 @@ void Gpu::draw(const Frame &f)
 	// (the meshes looked up again whenever the catalogue's changed, before they're read: one it's let go of is gone,
 	// and a pointer to it kept would be read freed)
 	const auto now = std::chrono::steady_clock::now();
-	const bool changed = o.catalogue.generation() != m_catalogue || m_species_key.size() != m_tabled;
+	const bool changed = o.source.generation() != m_source || m_species_key.size() != m_tabled;
 	if (changed || now - m_asked >= ASK_EVERY) {
 		m_asked = now;
 		if (ask(f) || changed) {
-			m_catalogue = o.catalogue.generation();
+			m_source = o.source.generation();
 			m_tabled = m_species_key.size();
 			table();
 		}
@@ -82,7 +83,7 @@ void Gpu::draw(const Frame &f)
 	params[2] = (f32)m_command_count;
 	params[3] = (f32)ROOM;
 	params[4] = f.eye.X, params[5] = f.eye.Y, params[6] = f.eye.Z, params[7] = BS;
-	params[8] = NEAR, params[9] = MIDDLE, params[10] = REACH, params[11] = (f32)m_species_key.size();
+	params[8] = o.rings.near, params[9] = o.rings.middle, params[10] = o.rings.reach, params[11] = (f32)m_species_key.size();
 	for (int k = 0; k < 6; k++) {
 		const core::plane3df &p = f.frustum.planes[k];
 		params[12 + 4 * k] = p.Normal.X, params[13 + 4 * k] = p.Normal.Y, params[14 + 4 * k] = p.Normal.Z;
@@ -98,9 +99,9 @@ void Gpu::draw(const Frame &f)
 	o.driver->setTransform(video::ETS_WORLD, core::matrix4());
 	o.driver->setMaterial(o.material);
 	o.driver->drawNearIndirect(m_commands.id, 0, m_command_count, m_instances.id);
-	trace::count("Grass: tufts on the GPU [#]", (double)m_spans.taken(), trace::Fold::Last);
-	trace::count("Grass: blocks [#]", (double)m_held.size(), trace::Fold::Last);
-	trace::count("Grass: kinds [#]", (double)m_species_key.size(), trace::Fold::Last);
+	trace::count(std::string(o.name) + ": tufts on the GPU [#]", (double)m_spans.taken(), trace::Fold::Last);
+	trace::count(std::string(o.name) + ": blocks [#]", (double)m_held.size(), trace::Fold::Last);
+	trace::count(std::string(o.name) + ": kinds [#]", (double)m_species_key.size(), trace::Fold::Last);
 }
 
 // The blocks whose tufts changed written again (only their slots, unless the buffer had to grow)
@@ -110,11 +111,11 @@ void Gpu::upload(const Fields &fields)
 	m_fields = fields.generation();
 	std::vector<v3s16> gone;
 	for (const auto &[bp, held] : m_held)
-		if (!fields.block(bp))
+		if (!fields.block(o.kind, bp))
 			gone.push_back(bp);
 	for (const v3s16 &bp : gone)
 		release(bp);
-	fields.eachBlock([&](v3s16 bp, const std::vector<Tuft> &tufts, u64 changed) {
+	fields.eachBlock(o.kind, [&](v3s16 bp, const std::vector<Tuft> &tufts, u64 changed) {
 		const auto it = m_held.find(bp);
 		if (it == m_held.end() ? !tufts.empty() : it->second.changed != changed)
 			hold(bp, tufts, changed);
@@ -158,7 +159,7 @@ void Gpu::hold(v3s16 bp, const std::vector<Tuft> &tufts, u64 changed)
 		auto [s, fresh] = m_species_of.try_emplace(key, (u32)m_species_key.size());
 		if (fresh) {
 			m_species_key.emplace_back(t.forest, t.id);
-			m_species_away.push_back(REACH);
+			m_species_away.push_back(o.rings.reach);
 			m_species_mesh.push_back({});
 		}
 		Slot &out = m_slots[first + k];
@@ -210,7 +211,7 @@ void Gpu::place(const Frame &f)
 bool Gpu::ask(const Frame &f)
 {
 	TF_ZONE("Grass: meshes asked");
-	std::fill(m_species_away.begin(), m_species_away.end(), REACH * 2);
+	std::fill(m_species_away.begin(), m_species_away.end(), o.rings.reach * 2);
 	const v3f eye = f.eye / BS + intToFloat(f.offset, 1);
 	for (const auto &[bp, held] : m_held) {
 		const float away = (intToFloat(bp * MAP_BLOCKSIZE + MAP_BLOCKSIZE / 2, 1) - eye).getLength();
@@ -221,19 +222,15 @@ bool Gpu::ask(const Frame &f)
 	}
 	bool changed = false;
 	for (size_t s = 0; s < m_species_key.size(); s++) {
-		const float away = m_species_away[s];
-		const bool wanted = away <= REACH + MAP_BLOCKSIZE;
-		for (int level = 0; level < 3; level++) {
-			scene::IMesh *mesh = !wanted ? nullptr : o.catalogue.get(m_species_key[s].first, m_species_key[s].second,
-					plants::Catalogue::Kind::Tuft, GRAINS[level], away);
-			changed = changed || mesh != m_species_mesh[s][level];
-			m_species_mesh[s][level] = mesh;
-		}
+		const std::array<scene::IMesh *, 3> meshes = o.source.meshes(m_species_key[s].first, m_species_key[s].second,
+				m_species_away[s]);
+		changed = changed || meshes != m_species_mesh[s];
+		m_species_mesh[s] = meshes;
 	}
 	size_t made = 0;
 	for (const auto &m : m_species_mesh)
 		made += (m[0] != nullptr) + (m[1] != nullptr) + (m[2] != nullptr);
-	trace::count("Grass: meshes had [#]", (double)made, trace::Fold::Last);
+	trace::count(std::string(o.name) + ": meshes had [#]", (double)made, trace::Fold::Last);
 	return changed;
 }
 
@@ -248,7 +245,7 @@ void Gpu::table()
 			return NONE;
 		if (const auto it = index.find(mesh); it != index.end())
 			return it->second;
-		const NearHeld *held = o.catalogue.near(mesh);
+		const NearHeld *held = o.source.near(mesh);
 		if (!held)
 			return NONE;
 		const u32 i = (u32)(meshes.size() / 2);
@@ -264,6 +261,7 @@ void Gpu::table()
 		Species &out = species[s];
 		out = Species{};
 		out.top = 1;
+		out.facing = o.source.facing();
 		for (int level = 0; level < 3; level++)
 			out.mesh[level] = indexOf(m_species_mesh[s][level]);
 		for (scene::IMesh *mesh : m_species_mesh[s])
@@ -278,9 +276,9 @@ void Gpu::table()
 	float tallest = 0;
 	for (const Species &s : species)
 		tallest = std::max(tallest, s.top);
-	trace::count("Grass: tallest [blocks]", tallest, trace::Fold::Last);
-	trace::count("Grass: meshes tabled [#]", (double)index.size(), trace::Fold::Last);
-	trace::count("Grass: commands [#]", (double)m_command_count, trace::Fold::Last);
+	trace::count(std::string(o.name) + ": tallest [blocks]", tallest, trace::Fold::Last);
+	trace::count(std::string(o.name) + ": meshes tabled [#]", (double)index.size(), trace::Fold::Last);
+	trace::count(std::string(o.name) + ": commands [#]", (double)m_command_count, trace::Fold::Last);
 	m_species.ensure(o.driver, species.size() * sizeof(Species));
 	o.driver->writeGpuBuffer(m_species.id, 0, species.data(), species.size() * sizeof(Species));
 	if (meshes.empty())

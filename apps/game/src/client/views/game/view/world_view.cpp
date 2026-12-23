@@ -326,9 +326,11 @@ void WorldView::step(float dtime, const Frame &frame)
 	}
 	// Terraverse: the ground's grass (sprint 170)
 	if (!m_grass && m_plants)
-		m_grass = make_irr<sward::View>(sward::View::Opts{ /*smgr*/ m_engine.get_scene_manager(), /*shaders*/ &m_shaders,
-				/*ndef*/ m_client.ndef(), /*budget*/ m_client.budget(), /*catalogue*/ m_plants->catalogue,
-				/*shadows*/ RenderingEngine::get_shadow_renderer(), /*on*/ g_settings->getBool("grass") });
+		m_grass = make_irr<sward::View>(sward::View::Opts{ .smgr = m_engine.get_scene_manager(), .shaders = &m_shaders,
+				.textures = &m_textures, .ndef = m_client.ndef(), .grid = m_client.getMeshGrid(),
+				.budget = m_client.budget(), .catalogue = m_plants->catalogue,
+				.shadows = RenderingEngine::get_shadow_renderer(), .on = g_settings->getBool("grass"),
+				.herbs = g_settings->getBool("herbs_instanced") });
 	if (m_grass)
 		m_grass->update(map, m_camera.getOffset(), m_camera.getPosition() / BS, dtime);
 	// Terraverse: what strikes knocked off, flying (sprint 155)

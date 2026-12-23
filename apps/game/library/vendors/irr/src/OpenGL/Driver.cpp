@@ -210,6 +210,8 @@ COpenGL3DriverBase::~COpenGL3DriverBase()
 	InstanceVBO.destroy();
 	NearInstanceVBO.destroy();
 	Near.reset();
+	Far.reset();
+	StencilPass.reset();
 	if (NearCommands)
 		GL.DeleteBuffers(1, &NearCommands);
 	JointTransformsUBO.destroy();
@@ -756,7 +758,8 @@ COpenGL3DriverBase::SNearRange COpenGL3DriverBase::putNear(const S3DVertexNear *
 		return CNullDriver::putNear(vertices, vertexCount, indices, indexCount);
 	if (!Near)
 		{
-		Near = std::make_unique<NearArena>(NearArenaSparse ? NearArena::Storage::Sparse : NearArena::Storage::Doubling);
+		Near = std::make_unique<NearArena>(NearArenaSparse ? NearArena::Storage::Sparse : NearArena::Storage::Doubling,
+				(u32)sizeof(S3DVertexNear));
 		os::Printer::log(NearArenaSparse ? "Near arena: sparse, backed as it fills" : "Near arena: doubling (no ARB_sparse_buffer)", ELL_INFORMATION);
 	}
 	return Near->put(vertices, vertexCount, indices, indexCount);
@@ -865,6 +868,34 @@ void COpenGL3DriverBase::removeGpuBuffer(u32 buffer)
 	GpuBufferSizes.erase(buffer);
 }
 
+Stencil &COpenGL3DriverBase::stencil()
+{
+	if (!StencilPass)
+		StencilPass = std::make_unique<Stencil>(*CacheHandler);
+	return *StencilPass;
+}
+
+u32 COpenGL3DriverBase::stencilBits() const
+{
+	return Stencil::bits();
+}
+
+void COpenGL3DriverBase::stencilMark(bool on)
+{
+	stencil().mark(on);
+}
+
+void COpenGL3DriverBase::stencilOnlyUnmarked(bool on)
+{
+	stencil().onlyUnmarked(on);
+}
+
+void COpenGL3DriverBase::depthResetUnmarked()
+{
+	stencil().depthResetUnmarked();
+	ResetRenderStates = true;
+}
+
 u32 COpenGL3DriverBase::addCompute(const char *source)
 {
 	if (!NearArenaSupported)
@@ -927,13 +958,51 @@ void COpenGL3DriverBase::drawNearIndirect(u32 commands, u32 first, u32 count, u3
 		return;
 	if (!Near)
 		return CNullDriver::drawNearIndirect(commands, first, count, instances);
+	drawArenaIndirect(*Near, EVT_NEAR, commands, first, count, instances);
+}
+
+COpenGL3DriverBase::SNearRange COpenGL3DriverBase::putFar(const S3DVertexPacked *vertices, u32 vertexCount,
+		const u16 *indices, u32 indexCount)
+{
+	if (!NearArenaSupported)
+		return CNullDriver::putFar(vertices, vertexCount, indices, indexCount);
+	if (!Far)
+		Far = std::make_unique<NearArena>(NearArenaSparse ? NearArena::Storage::Sparse : NearArena::Storage::Doubling,
+				(u32)sizeof(S3DVertexPacked));
+	return Far->put(vertices, vertexCount, indices, indexCount);
+}
+
+void COpenGL3DriverBase::freeFar(const SNearRange &range)
+{
+	if (!Far)
+		return CNullDriver::freeFar(range);
+	Far->free(range);
+}
+
+void COpenGL3DriverBase::drawFarIndirect(u32 commands, u32 first, u32 count, u32 instances)
+{
+	if (!count)
+		return;
+	if (!Far)
+		return CNullDriver::drawFarIndirect(commands, first, count, instances);
+	drawArenaIndirect(*Far, EVT_PACKED, commands, first, count, instances);
+}
+
+COpenGL3DriverBase::SNearHeld COpenGL3DriverBase::farHeld() const
+{
+	return Far ? Far->held() : SNearHeld{};
+}
+
+void COpenGL3DriverBase::drawArenaIndirect(const NearArena &arena, E_VERTEX_TYPE type, u32 commands, u32 first,
+		u32 count, u32 instances)
+{
 	GL.BindBuffer(GL_DRAW_INDIRECT_BUFFER, commands);
 	GL.BindBuffer(GL_ARRAY_BUFFER, instances);
 	bindInstances(0);
-	GL.BindBuffer(GL_ARRAY_BUFFER, Near->vertices());
-	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, Near->indices());
+	GL.BindBuffer(GL_ARRAY_BUFFER, arena.vertices());
+	GL.BindBuffer(GL_ELEMENT_ARRAY_BUFFER, arena.indices());
 	setRenderStates3DMode();
-	auto &vTypeDesc = getVertexTypeDescription(EVT_NEAR);
+	auto &vTypeDesc = getVertexTypeDescription(type);
 	beginDraw(vTypeDesc, 0);
 	GL.MultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_SHORT, reinterpret_cast<const void *>((size_t)first * 20), count, 0);
 	endDraw(vTypeDesc);

@@ -3,8 +3,11 @@
 
 #pragma once
 
+#include "src/client/views/game/sward/atlas.h"
+#include "src/client/views/game/sward/catalogued.h"
 #include "src/client/views/game/sward/fields.h"
 #include "src/client/views/game/sward/gpu.h"
+#include "src/client/views/game/sward/sprites.h"
 #include <ISceneNode.h>
 #include <memory>
 
@@ -18,8 +21,10 @@ namespace sward {
 	The grass (sprint 170): the module's door. Every sward the map's blocks
 	keep near the camera, laid out as tufts (Fields) and drawn on the GPU at
 	a detail and thickness its distance picks (Gpu), from meshes the plant
-	catalogue makes. Never part of a map block's mesh. Only where the driver
-	does compute (OpenGL 4.3): elsewhere there's no grass, and the log says so.
+	catalogue makes (Catalogued); and the small plants the block mesher hands
+	over (Herb, 2026-12-23), the same way, from their sprites (Atlas, Sprites).
+	Never part of a map block's mesh. Only where the driver does compute
+	(OpenGL 4.3): elsewhere there's no grass, and the log says so.
 */
 class View : public scene::ISceneNode
 {
@@ -28,11 +33,14 @@ public:
 	{
 		scene::ISceneManager *smgr;
 		IShaderSource *shaders;
+		ITextureSource *textures; // the small plants' pictures (Atlas)
 		const NodeDefManager *ndef;
+		MeshGrid grid;
 		frame::Budget &budget;
 		plants::Catalogue &catalogue; // its meshes' maker (the plants')
 		ShadowRenderer *shadows;      // the shadows read where it's drawn (none: shadows off)
 		bool on;                      // drawn at all (the `grass` setting: off to measure without it)
+		bool herbs;                   // the small plants drawn here (`herbs_instanced`: else in the blocks' meshes)
 	};
 	explicit View(Opts o);
 
@@ -46,9 +54,16 @@ public:
 	Fields fields;
 
 private:
-	static std::unique_ptr<Gpu> gpuOf(const Opts &o);
+	// whether the driver draws what a Gpu does (OpenGL 4.3); the log says so if not
+	static bool drawable(const Opts &o);
+	static std::unique_ptr<Gpu> grassOf(const Opts &o, Catalogued &source);
+	static std::unique_ptr<Gpu> herbsOf(const Opts &o, const Atlas *atlas, Sprites *sprites);
 	ShadowRenderer *m_shadows;
-	std::unique_ptr<Gpu> m_gpu; // (none: the driver can't)
+	Catalogued m_catalogued;
+	std::unique_ptr<Atlas> m_atlas;     // (none: the small plants aren't drawn here)
+	std::unique_ptr<Sprites> m_sprites;
+	std::unique_ptr<Gpu> m_gpu;         // the grass (none: off, or the driver can't)
+	std::unique_ptr<Gpu> m_herbs;       // the small plants (none: as m_atlas)
 	struct Frame
 	{
 		ClientMap *map = nullptr;

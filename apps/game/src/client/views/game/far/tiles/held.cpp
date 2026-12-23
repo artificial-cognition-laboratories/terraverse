@@ -20,9 +20,13 @@ Held::Held(Opts o) :
 	m_driver(o.driver),
 	m_owner(std::move(o.owner)),
 	m_paint(o.paint),
+	m_keep(o.keep),
 	m_boxes(o.boxes && o.driver),
-	m_grain(o.grain)
+	m_grain(o.grain),
+	m_shapes(o.shapes)
 {
+	if (m_boxes && !m_shapes)
+		throw BaseException("far: " + m_owner + " holds its tiles as boxes, but has nowhere to put their shapes (Opts::shapes)");
 }
 
 Held::~Held()
@@ -101,11 +105,17 @@ bool Held::take(Workers::Result &built)
 	std::optional<trace::Zone> made;
 	static const u32 MADE_ZONE = trace::intern("Far view: install, buffers made");
 	made.emplace(MADE_ZONE);
+	e.crowns.reset();
+	if (m_boxes) {
+		// its plants in the far arena, drawn with every tile's (batch/batch.h): no buffers of its own, nothing in RAM
+		e.crowns = std::make_unique<Crowns>(Crowns::Opts{ .driver = m_driver, .packed = packed });
+		e.bytes += e.crowns->bytes();
+	}
 	e.merged = packed.merged;
 	e.own = std::move(packed.own);
 	for (u8 q = 0; q < 4; q++)
 		e.ranges[q] = { packed.ranges[q].v0, packed.ranges[q].v1, packed.ranges[q].i0, packed.ranges[q].i1 };
-	for (size_t p = 0; p < packed.parts.size(); p++) {
+	for (size_t p = 0; p < (m_boxes ? 0 : packed.parts.size()); p++) {
 		Packed::Part &part = packed.parts[p];
 		auto buffer = make_irr<TileBuffer>();
 		e.bytes += part.vertices.size() * sizeof(PackedVertex) + part.indices.size() * sizeof(u16);
@@ -118,15 +128,16 @@ bool Held::take(Workers::Result &built)
 		e.parts.push_back(std::move(buffer));
 	}
 	made.reset();
-	if (e.merged) {
+	if (e.merged && !m_boxes) {
 		TF_ZONE("Far view: install, quartered");
 		quarter(e, packed.quarterBoxes);
 	}
-	e.ram = e.bytes;
+	e.ram = m_boxes ? 0 : e.bytes; // (with boxes, its plants are on the card alone: the far arena)
 	m_ram += e.ram;
 	if (m_boxes) {
 		TF_ZONE("Far view: install, boxes");
-		e.boxes = Boxes::upload(m_driver, built.relief, built.corners, built.smooth, m_grain);
+		e.boxes = Boxes::upload({ .shapes = *m_shapes, .relief = built.relief, .corners = built.corners, .smooth = built.smooth,
+				.grain = m_grain });
 		e.bytes += e.boxes->bytes(); // (on the card alone)
 	} else if (m_driver) {
 		e.plants = PlantsTexture::upload(m_driver, built.plants);

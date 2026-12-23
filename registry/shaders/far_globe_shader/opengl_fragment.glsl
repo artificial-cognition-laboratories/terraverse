@@ -1,6 +1,14 @@
+#ifdef FAR_EARLY
+// A tile clear of the near world's columns and of the range's end (far/view_draw.cpp): nothing of it's discarded, so
+// its depth is tested before it's shaded, and what's behind the land already drawn costs nothing (2026-12-23)
+layout(early_fragment_tests) in;
+#endif
 uniform lowp vec4 fogColor;
 uniform float fogDistance;
 uniform float farBehind;     // 1: the backdrop pass, whose depth is cleared after it
+uniform float farCounting;   // 1: each pixel shaded counted, by pass (far/batch/pixels.h: far_view_count_pixels)
+layout(std430, binding = 4) buffer FarPixels { uint farPixels[2]; };
+uniform float farSkip;       // far_view_skip: parts of the shading left out, to time each (a bit each: SKIP_*)
 uniform float farUnder;      // 1: the pass under the near world (its cracks): land only, its plants are its own
 uniform float farCut;        // the near world's range from the eye (scene units), for the haze
 // The near world's map block columns in the tile's region (far/mask.h): where
@@ -9,7 +17,6 @@ uniform sampler2D baseTexture;  // a texel a column: 32 bits, the blocks from fa
 uniform sampler2D texture1;     // the columns whose near plants are drawn (far/mask.h: Face::plants)
 #define farPlanted texture1
 uniform float farMask;          // 1: the tile's region has some
-uniform vec2 farMaskShift;      // the tile's grid position to the mask's, cells
 uniform vec2 farMaskSize;       // texels of it used (from its corner)
 const float MASK_TEXELS = 256.0; // its textures' side (far/mask.cpp: MOST)
 uniform float farMaskBase;      // the block of a texel's lowest bit
@@ -20,17 +27,12 @@ uniform float farLayer;         // a height over the sea to the map's y, just un
 uniform float farShare;      // 0 in the air's haze .. 1 above the air, seeing the planet
 uniform highp vec4 farPlace; // the eye: map x, z (blocks), altitude (m), unused
 uniform float farAir;        // m: the air's scale height
-uniform float farLevel;      // far_view_debug_levels: the tile's level, to tint it by; −1 none
 uniform mediump sampler2DArray texture3; // the blocks' grain (far/grain.h): brightness over the mean, halved
-uniform highp sampler2D texture2; // the tile's shape (far/tiles/boxes.h): its plants in rows PLANTS..
-uniform float farCell;            // its cells' size (blocks)
-uniform highp vec2 farBlocks;     // its first block, on its grid (wrapped far past any planet's: TileKey::painted)
 #include "lighting.glsl"
+#define FAR_TILE_VARYINGS
+#include "far_tiles.glsl"
 #include "water.glsl"
-const int TILE = 32, PLANTS = 99; // Boxes::PLANTS
 // a smooth tile (sprint 166, Boxes::smooth): coloured here, by the cell under each pixel and how steep it is there
-uniform float farSmooth;
-uniform highp vec4 farOrigin;     // (the vertex shader's: each cell's tint's noise)
 uniform float farTint;
 uniform float farScale;
 const float SIDE = 4096.0;        // a block's grain layers: top + side · SIDE (far/grain.h)
@@ -46,24 +48,33 @@ vec3 levelTint(float level)
 
 VARYING_ lowp vec4 varColor;
 VARYING_ highp float varSeen;  // how far off it's seen, scene units
-VARYING_ highp vec3 eyeVec;
-VARYING_ highp float varAltitude;
-VARYING_ lowp float varPlant;   // 1: a plant's
-VARYING_ highp vec2 varLocal;
-VARYING_ lowp float varSkirt;
-VARYING_ lowp vec3 varDay;
-VARYING_ highp vec2 varGrid;
-VARYING_ highp float varLayer;
-VARYING_ highp vec2 varUV;
-VARYING_ lowp float varTop;
-VARYING_ mediump float varSteep;
+float varAltitude;
+float varPlant;   // 1: a plant's
+vec2 varLocal;
+float varSkirt;
+vec2 varGrid;
+float varLayer;
+vec2 varUV;
+float varTop;
+float varSteep;
 VARYING_ highp vec3 varNormal;
 VARYING_ mediump float varOpen;
 VARYING_ mediump float varVisible;
+vec3 varFace;
+vec4 varCrown;
 VARYING_ mediump vec3 varSun;
-VARYING_ mediump float varDeep;
-VARYING_ lowp vec3 varUnder;
+float varDeep;
+vec3 varUnder;
 VARYING_ highp vec3 varToEye;
+// Handed to the pixels packed, as few values as it can (2026-12-23: what's handed across costs, not what the pixels do
+// with it: the far land's shading was 2.2 ms with them all, 0.6 with its colour alone). A plant's and the land's never
+// meet in one triangle, so they share: land (grid, altitude, layer), (uv, steep, deep), under; a plant crown, (face,
+// local x), (local y). Its kind's flags one value (plant 1, skirt 2, top 4), the same over a triangle. The names below
+// are as they were, plain values here: packed at the end of main (vertex), unpacked at its start (fragment)
+VARYING_ highp vec4 varPackA;
+VARYING_ highp vec4 varPackB;
+VARYING_ highp vec3 varPackC;
+flat VARYING_ lowp float varFlags;
 
 // 0xRRGGBB as a float holds it (Boxes)
 vec3 unpacked(float v)
@@ -71,10 +82,10 @@ vec3 unpacked(float v)
 	return vec3(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0)) / 255.0;
 }
 
-// the tile's plants at a cell (its shape's rows PLANTS..: far::paintedPlants)
+// the tile's plants at a cell (its shape's plants' rows: far::paintedPlants); none, none there
 vec4 plantsAt(ivec2 c)
 {
-	return texelFetch(texture2, ivec2(c.x, PLANTS + c.y), 0);
+	return farPlantsRow < 0 ? vec4(0.0) : shapeAt(ivec2(c.x, farPlantsRow + c.y));
 }
 
 // The plants smaller than a tile's voxels, painted (sprint 152): its undergrowth, and crowns too low for a voxel of its
@@ -144,16 +155,28 @@ vec2 crownAt(ivec2 c)
 // (varSun), as the near world's canopy and shadow map do (sprint 167): x how much of the sky (its crowns over it,
 // blended between the four cells round it, so their edges are soft), y the star (its ray through a crown, tried at
 // a few heights over the ground, where the crowns are)
-const float CROWN_HEIGHTS[5] = float[5](2.5, 5.0, 8.5, 13.0, 19.0); // blocks over the ground
+// (three heights, 2026-12-23: five read a cell each, for every pixel of ground)
+const float CROWN_HEIGHTS[3] = float[3](3.0, 8.5, 16.0); // blocks over the ground
+// A cell's canopy: which of the nine round it have a crown (Boxes::CANOPY_X), bit (dy + 1) · 3 + dx + 1
+int canopyAt(ivec2 c)
+{
+	if (farPlantsRow < 0)
+		return 0;
+	int n = c.y * TILE + c.x, t = n / 4;
+	return int(shapeAt(ivec2(TILE + t % (SHAPE_W - TILE), farPlantsRow + t / (SHAPE_W - TILE)))[n % 4] + 0.5);
+}
 vec2 crownsOver(vec2 at, vec3 sun)
 {
 	vec2 p = at - 0.5;
 	ivec2 i0 = ivec2(floor(p));
 	vec2 f = p - vec2(i0);
+	// the four cells round it from the canopy of the one it's on: one read, not four (2026-12-23)
+	ivec2 home = clamp(ivec2(floor(at)), ivec2(0), ivec2(TILE - 1));
+	int bits = canopyAt(home);
 	vec4 has;
 	for (int k = 0; k < 4; k++) {
-		vec2 span = crownAt(i0 + ivec2(k & 1, k >> 1));
-		has[k] = span.y >= span.x ? 1.0 : 0.0;
+		ivec2 r = i0 + ivec2(k & 1, k >> 1) - home;
+		has[k] = all(lessThanEqual(abs(r), ivec2(1))) ? float((bits >> ((r.y + 1) * 3 + r.x + 1)) & 1) : 0.0;
 	}
 	float cover = mix(mix(has.x, has.y, f.x), mix(has.z, has.w, f.x), f.y);
 	float shadow = 0.0;
@@ -161,7 +184,7 @@ vec2 crownsOver(vec2 at, vec3 sun)
 	if (sun.z > 0.02 && across > 1e-3) {
 		vec2 way = sun.xy / across;
 		float run = across / sun.z; // blocks along a block up
-		for (int s = 0; s < 5; s++) {
+		for (int s = 0; s < 3; s++) {
 			float h = CROWN_HEIGHTS[s];
 			vec2 span = crownAt(ivec2(floor(at + way * h * run / farCell)));
 			shadow = max(shadow, step(span.x, h) * step(h, span.y + 1.0));
@@ -170,12 +193,76 @@ vec2 crownsOver(vec2 at, vec3 sun)
 	return vec2(cover, shadow);
 }
 
+// Whether a crown's pixel stands in another crown's shadow, as the near world's shadow map has it (2026-12-23): its
+// ray to the star (sun, the tile's frame) marched through the tile's crown spans, a voxel a step and up to
+// CROWN_REACH blocks over it. `at`: where it is on the grid (blocks), how high over its cell's ground, its own cell
+// (left out: its own column's shade is the sky's, plant_faces.cpp). The ground's taken as level round it, as
+// crownsOver takes it; past the tile's edge there are no crowns
+const float CROWN_REACH = 24.0;
+const int SHADOW_STEPS = 4;      // a crown pixel's march toward the star, two voxels a step (eight one, till 2026-12-23)
+const float SHADOWS_UPTO = 4.0;  // cells (blocks) past which crowns are rounded masses, unmarched (plant_faces.cpp: ROUNDED_FROM's side)
+uniform float farLeafGaps; // plants_leaf_gaps: the near crowns' leaves left out, the sun through a crown in flecks
+float crownShadow(vec4 at, vec3 sun)
+{
+	// (a rounded crown's a mass, lit by its sky alone: past cells of SHADOWS_UPTO blocks no march, its pixels too
+	// many, each a few voxels' worth, 2026-12-23: the march was most of the far view's time over a forest)
+	if (sun.z <= 0.02 || farCell > SHADOWS_UPTO)
+		return 0.0; // (the land's own horizon has it: varVisible)
+	float across = length(sun.xy);
+	vec2 way = across > 1e-3 ? sun.xy / across : vec2(0.0);
+	float run = across / sun.z; // blocks along a block up
+	// a voxel a step, along the ray's longer way (across or up), no more than SHADOW_STEPS
+	float rise = 2.0 * farCell / max(run, 1.0);
+	int own = int(at.w + 0.5);
+	ivec2 home = ivec2(own % TILE, own / TILE);
+	for (int s = 1; s <= SHADOW_STEPS; s++) {
+		float up = rise * float(s);
+		if (up > CROWN_REACH)
+			break;
+		ivec2 c = ivec2(floor((at.xy + way * up * run) / farCell));
+		if (c == home)
+			continue;
+		if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, ivec2(TILE))))
+			break; // (past the tile: no crowns known)
+		vec2 span = crownAt(c);
+		float h = at.z + up;
+		// (no darker than the near world's shadow under a crown: its leaves' gaps let that much sun by, 2026-12-23)
+		if (h >= span.x && h <= span.y)
+			return 1.0 - farLeafGaps;
+	}
+	return 0.0;
+}
+
+// A crown voxel's own shade, −1..1 times how much (2026-12-23: once baked into its vertices, far/land/plant_faces.cpp,
+// so no two faces matched to merge): by which voxel the pixel's on, its place a little into it off its face, on its
+// level's grid. As much as plant_faces.cpp's SHADE, less where crowns are lit flat (FLAT_UPTO .. ROUNDED_FROM)
+const float VOXEL_SHADE = 0.12, FLAT_SHADE = 0.35, FLAT_UPTO = 2.0, ROUNDED_FROM = 8.0;
+float crownShade(vec4 at, vec3 face)
+{
+	vec3 p = vec3(farBlocks.x + at.x, at.z, farBlocks.y + at.y) - face * (0.25 * farCell);
+	ivec3 v = ivec3(floor(p / farCell));
+	uint h = uint(v.x) * 0x8da6b343u ^ uint(v.z) * 0xd8163841u ^ uint(v.y) * 0xcb1ab31fu ^ uint(farCell) * 0x9e3779b9u;
+	h ^= h >> 15u;
+	h *= 0x2c1b3c6du;
+	h ^= h >> 12u;
+	float rounded = clamp((log2(farCell) - log2(FLAT_UPTO)) / (log2(ROUNDED_FROM) - log2(FLAT_UPTO)), 0.0, 1.0);
+	return (float(h & 0xffffu) / 32767.5 - 1.0) * VOXEL_SHADE * (FLAT_SHADE + (1.0 - FLAT_SHADE) * rounded);
+}
+
 // `ground` with a tile's plants painted over it at `at` (cells from the tile's corner), `block` there (blocks, on the
 // tile's grid's lattice); `pixel` blocks a pixel covers there
 vec3 plants(vec3 ground, vec2 at, vec2 block, float pixel, vec3 light)
 {
 	vec3 plant;
-	float share = plantsBetween(at, plant);
+	// (a pixel over more than a cell: the blend between cells is under it, its own cell's enough: one read, not four)
+	float share;
+	if (pixel > 2.0 * farCell) {
+		vec4 t = plantsAt(clamp(ivec2(floor(at)), ivec2(0), ivec2(TILE - 1)));
+		share = t.a > 0.0 ? t.r : 0.0;
+		plant = plantColour(t.g);
+	} else {
+		share = plantsBetween(at, plant);
+	}
 	if (share <= 0.0)
 		return ground;
 	plant *= light;
@@ -204,13 +291,45 @@ float airmass(float eye, float altitude)
 	return low * (1.0 - exp(-abs(rise) / farAir)) * farAir / abs(rise);
 }
 
+const int SKIP_CROWNS_OVER = 1, SKIP_CROWN_SHADOW = 2, SKIP_LIGHT = 4, SKIP_DRIFT = 8, SKIP_SMOOTH = 16, SKIP_GRAIN = 32,
+	SKIP_PLANTS = 64, SKIP_WATER = 128, SKIP_FOG = 256, SKIP_ALL = 512;
+bool skipped(int part)
+{
+	return (int(farSkip + 0.5) & part) != 0;
+}
+
 void main(void)
 {
+	farTileIn();
+	{
+		int flags = int(varFlags + 0.5);
+		varPlant = float(flags & 1);
+		varSkirt = float((flags >> 1) & 1);
+		varTop = float((flags >> 2) & 1);
+		bool plant = varPlant > 0.5;
+		varCrown = plant ? varPackA : vec4(0.0, 0.0, 0.0, -1.0);
+		varGrid = plant ? vec2(0.0) : varPackA.xy;
+		varAltitude = plant ? 0.0 : varPackA.z;
+		varLayer = plant ? -1.0 : varPackA.w;
+		varFace = plant ? varPackB.xyz : vec3(0.0, 1.0, 0.0);
+		varUV = plant ? vec2(0.0) : varPackB.xy;
+		varSteep = plant ? 0.0 : varPackB.z;
+		varDeep = plant ? -1.0 : varPackB.w;
+		varLocal = plant ? vec2(varPackB.w, varPackC.x) : vec2(0.0);
+		varUnder = plant ? vec3(0.0) : varPackC;
+	}
+#ifndef FAR_DEPTH
+	if (farCounting > 0.5) {
+		int pass = int(farUnder + 0.5);
+		atomicAdd(farPixels[pass], 1u);
+	}
+#endif
 	// (the grain's footprint taken first, before any branch or discard: in one only some pixels take, derivatives are
 	// undefined)
 	vec2 across = dFdx(varUV), down = dFdy(varUV);
 	// the near world's blocks are the land in its columns: in a block it
 	// has, the far land isn't drawn
+#ifndef FAR_EARLY
 	if (varSeen > farRange)
 		discard;
 	if (farUnder > 0.5 && varPlant > 0.5)
@@ -220,7 +339,10 @@ void main(void)
 	// (the land in the main pass, skirts only behind it: each pass is given
 	// only its own triangles, far/tiles/sides.h)
 	if (farMask > 0.5) {
-		vec2 column = floor((varGrid + farMaskShift) / 16.0);
+		// (a plant's own place: its varGrid is 0, every crown of a tile was tried at the tile's corner's column till
+		// 2026-12-23. Its grid's as the land's is, a block's middle half a block off its corner: varCrown's not)
+		vec2 grid = varPlant > 0.5 && varCrown.w > -0.5 ? varCrown.xy - 0.5 : varGrid;
+		vec2 column = floor((grid + farMaskShift) / 16.0);
 		float bit = floor((varAltitude + farLayer) / 16.0) - farMaskBase;
 		// a plant in a column whose near plants are drawn, at any height: its own plants stand there (and the air over
 		// its ground isn't in its blocks: a far crown stood up in it, seen only against the sky). Only once they're
@@ -240,7 +362,8 @@ void main(void)
 			gl_FragColor = vec4(0.0, 1.0, 1.0, 1.0);
 			return;
 		}
-		if (inside && bit >= 0.0 && bit < 32.0) {
+		// (not a plant's: its altitude's not kept, and its column's planted test above is its own)
+		if (inside && varPlant < 0.5 && bit >= 0.0 && bit < 32.0) {
 			vec4 near = texture2D(baseTexture, (column + 0.5) / MASK_TEXELS);
 			float channel = bit < 8.0 ? near.r : bit < 16.0 ? near.g : bit < 24.0 ? near.b : near.a;
 			float byte = floor(channel * 255.0 + 0.5);
@@ -253,25 +376,37 @@ void main(void)
 		}
 	}
 
+#endif
+#ifdef FAR_DEPTH
+	// (the depth pass: what's drawn here is decided, its colour isn't wanted. The shading pass after (FAR_EARLY) runs
+	// once a pixel, for what this left nearest: view_draw.cpp)
+	gl_FragColor = vec4(0.0);
+	return;
+#endif
 	// lit as the near world is (lighting.glsl), a pixel at a time: no shadow map out here, the land's own horizon
 	// for one (sunOver)
 	// (its openness the land round it leaves: a smooth tile's, worked out with it, far/tiles/smooth.h)
 	// (and its ground's light under its crowns: crownsOver)
-	vec2 crowns = varPlant < 0.5 && varTop > 0.5 ? crownsOver((varGrid + 0.5) / farCell, varSun) : vec2(0.0);
-	vec3 light = lightOn(varNormal, vec3(varOpen), 1.0, varVisible * (1.0 - crowns.y), crowns.x, varPlant > 0.5);
+	vec2 crowns = varPlant < 0.5 && varTop > 0.5 && !skipped(SKIP_CROWNS_OVER) ? crownsOver((varGrid + 0.5) / farCell, varSun) : vec2(0.0);
+	// (a crown's own: the crowns between it and the star)
+	float shaded = varPlant > 0.5 && varCrown.w > -0.5 && !skipped(SKIP_CROWN_SHADOW) ? crownShadow(varCrown, varSun) : crowns.y;
+	vec3 light = skipped(SKIP_LIGHT) ? vec3(1.0)
+		: lightOn(varNormal, vec3(varOpen), 1.0, varVisible * (1.0 - shaded), crowns.x, varPlant > 0.5);
 	// a crown's colour drifting across the land as the near plants' do (variation.glsl: by its block on the grid), so
 	// the near and far woods are one green where they meet (sprint 178)
-	vec3 own = varPlant > 0.5 ? varColor.rgb * driftOf(varColor.rgb, farBlocks + varLocal) : varColor.rgb;
+	vec3 own = varPlant > 0.5 && !skipped(SKIP_DRIFT) ? varColor.rgb * driftOf(varColor.rgb, farBlocks + varLocal) : varColor.rgb;
+	if (varPlant > 0.5 && varCrown.w > -0.5 && !skipped(SKIP_DRIFT))
+		own *= 1.0 + crownShade(varCrown, varFace);
 	vec4 col = vec4(own * light, 1.0);
 	float layer = varLayer;
 	float steep = 0.0; // a smooth tile's: 0 its top's colour .. 1 its side's
 	// water (sprint 169): how deep (−1 dry), its own colour, what's under it; a box top's from its vertices
 	float deep = varDeep;
 	vec3 water = varColor.rgb, under = varUnder;
-	if (farSmooth > 0.5 && varPlant < 0.5) {
+	if (farSmooth > 0.5 && varPlant < 0.5 && !skipped(SKIP_SMOOTH)) {
 		// (its land's vertices carry no colour of their own; its plants, drawn with it, theirs as ever)
 		ivec2 c = clamp(ivec2(floor((varGrid + 0.5) / farCell)), ivec2(0), ivec2(TILE - 1));
-		vec4 own = texelFetch(texture2, c, 0);
+		vec4 own = shapeAt(c);
 		if (own.a < -1.5) { // (a wet cell's: Boxes::upload, −2 − blocks)
 			deep = -2.0 - own.a;
 			water = unpacked(own.b);
@@ -288,13 +423,14 @@ void main(void)
 	}
 	// the block's texture's grain over the cell's colour: its own near, fading to none (the mean) as its texels
 	// shrink under a pixel (its array has no mipmaps: where they'd average it, it's faded)
-	if (layer >= 0.0) {
-		float texels = max(length(across), length(down)) * 16.0; // a pixel's footprint, texels (Grain::SIZE)
+	// (not read at all where it's faded: most of the far land's pixels)
+	float texels = max(length(across), length(down)) * 16.0; // a pixel's footprint, texels (Grain::SIZE)
+	if (layer >= 0.0 && texels < 1.0 && !skipped(SKIP_GRAIN)) {
 		float grain = textureLod(texture3, vec3(fract(varUV), floor(layer + 0.5)), 0.0).r * 2.0;
 		col.rgb = clamp(col.rgb * mix(grain, 1.0, smoothstep(0.5, 1.0, texels)), 0.0, 1.0);
 	}
 	// its plants, painted on its tops (a smooth tile's where it's not steep)
-	if (varTop > 0.5) {
+	if (varTop > 0.5 && !skipped(SKIP_PLANTS)) {
 		vec3 painted = plants(col.rgb, varUV / farCell, farBlocks + varUV, max(length(across), length(down)), light);
 		// drifting across the land as the near's (variation.glsl)
 		painted *= driftOf(painted, farBlocks + varUV);
@@ -302,7 +438,7 @@ void main(void)
 	}
 	// water lit as the near's (water.glsl): the sky mirrored, the star's glint, what's under showing as deep as it is.
 	// Too far for its ripples; its surface the planet's own way up, so the horizon's sea mirrors the sky low down
-	if (deep >= 0.0 && steep < 0.5) {
+	if (deep >= 0.0 && steep < 0.5 && !skipped(SKIP_WATER)) {
 		vec4 look = waterLook(normalize(varNormal), normalize(varToEye), water, deep, varOpen, varVisible);
 		col.rgb = look.rgb + (1.0 - look.a) * under * light;
 	}
@@ -313,7 +449,11 @@ void main(void)
 		gl_FragColor = vec4(col.rgb, 1.0);
 		return;
 	}
-	float dist = length(eyeVec);
+	if (skipped(SKIP_FOG)) {
+		gl_FragColor = vec4(col.rgb, 1.0);
+		return;
+	}
+	float dist = varSeen;
 
 	// the fog only over the last of the view's reach, so it ends in the sky's
 	// colour, not a line (high up there's no edge: the planet's all there).
@@ -334,7 +474,8 @@ void main(void)
 	float fogColorMax = max(max(fogColor.r, fogColor.g), fogColor.b);
 	if (fogColorMax < 0.0000001) fogColorMax = 1.0;
 	vec4 fog = fogColor * pow(fogColor / fogColorMax, vec4(2.0 * clarity * haze));
-	vec3 air = mix(fog.rgb, AIR * varDay, farShare);
+	vec3 air = farShare > 0.0 ? mix(fog.rgb, AIR * lightOn(vec3(0.0, 1.0, 0.0), vec3(1.0), 1.0, 1.0, 0.0), farShare)
+		: fog.rgb;
 	col.rgb = mix(fog.rgb, col.rgb, clarity);
 	col.rgb = mix(air, col.rgb, haze);
 	gl_FragColor = vec4(col.rgb, 1.0);

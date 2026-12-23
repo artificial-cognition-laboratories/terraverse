@@ -292,6 +292,14 @@ public:
 	void runCompute(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params, u32 paramVec4s, u32 groups) override;
 	void drawNearIndirect(u32 commands, u32 first, u32 count, u32 instances) override;
 	SNearHeld nearHeld() const override { return {}; }
+	SNearRange putFar(const S3DVertexPacked *vertices, u32 vertexCount, const u16 *indices, u32 indexCount) override;
+	void freeFar(const SNearRange &range) override;
+	void drawFarIndirect(u32 commands, u32 first, u32 count, u32 instances) override;
+	SNearHeld farHeld() const override { return {}; }
+	u32 stencilBits() const override { return 0; }
+	void stencilMark(bool on) override {}
+	void stencilOnlyUnmarked(bool on) override {}
+	void depthResetUnmarked() override {}
 
 	//! Draws the normals of a mesh buffer
 	virtual void drawMeshBufferNormals(const scene::IMeshBuffer *mb, f32 length = 10.f,

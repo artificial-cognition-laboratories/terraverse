@@ -12,6 +12,7 @@
 #include "IMesh.h"
 #include "CMeshBuffer.h"
 #include "src/client/render/map/mesh/near_buffer.h"
+#include "src/client/views/game/sward/herb.h"
 
 #include "src/engine/platform/util/math/numeric.h"
 #include "src/client/render/textures/tile.h"
@@ -280,7 +281,7 @@ public:
 
 	bool isEmpty() const
 	{
-		if (!m_transparent_triangles.empty() || m_field || m_ground)
+		if (!m_transparent_triangles.empty() || m_field || m_ground || !m_herbs.empty())
 			return false;
 		for (auto &mesh : m_mesh) {
 			for (u32 i = 0; i < mesh->getMeshBufferCount(); i++) {
@@ -380,6 +381,8 @@ private:
 	std::optional<march::Field> m_field;
 	std::unique_ptr<march::Drawn> m_ground;
 	bool m_detail_free = false;
+	// Terraverse (2026-12-23): its small plants, handed over by the mesher to be drawn instanced (sward::Herb)
+	std::vector<sward::Herb> m_herbs;
 public:
 	// Its ground drawn from its heights (march::Pass), once it's on the card; none if it has none
 	// Its ground's textures (sprint 135), made now if it was handed on unsent (MeshUploads: past the range, sprint 164)
@@ -389,6 +392,8 @@ public:
 	// Whether it looks the same at every detail (all its ground's in its heights, which hold every level, and no cut
 	// node): never made again for its detail (detail::Remaking)
 	bool detailFree() const { return m_detail_free; }
+	// Terraverse (2026-12-23): its small plants, not in its mesh: the grass draws them (sward::Herb)
+	const std::vector<sward::Herb> &herbs() const { return m_herbs; }
 private:
 
 	// list of all semitransparent triangles in the mapblock

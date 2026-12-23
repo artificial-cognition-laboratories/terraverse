@@ -86,6 +86,7 @@ COpenGL3MaterialRenderer::~COpenGL3MaterialRenderer()
 		Program = 0;
 	}
 
+	UniformIndex.clear();
 	UniformInfo.clear();
 }
 
@@ -269,6 +270,7 @@ bool COpenGL3MaterialRenderer::linkProgram()
 		++maxlen;
 		std::vector<c8> buf(maxlen);
 
+		UniformIndex.clear();
 		UniformInfo.clear();
 		UniformInfo.reserve(num);
 
@@ -291,6 +293,8 @@ bool COpenGL3MaterialRenderer::linkProgram()
 
 			UniformInfo.push_back(std::move(ui));
 		}
+		for (u32 i = 0; i < UniformInfo.size(); ++i)
+			UniformIndex.emplace(UniformInfo[i].name, (s32)i); // (the first of a name, as the scan found)
 	}
 
 	return true;
@@ -310,12 +314,8 @@ s32 COpenGL3MaterialRenderer::getVertexShaderConstantID(const c8 *name)
 
 s32 COpenGL3MaterialRenderer::getPixelShaderConstantID(const c8 *name)
 {
-	for (u32 i = 0; i < UniformInfo.size(); ++i) {
-		if (UniformInfo[i].name == name)
-			return i;
-	}
-
-	return -1;
+	const auto found = UniformIndex.find(std::string_view(name));
+	return found == UniformIndex.end() ? -1 : found->second;
 }
 
 bool COpenGL3MaterialRenderer::setVertexShaderConstant(s32 index, const f32 *floats, int count)
@@ -404,6 +404,7 @@ bool COpenGL3MaterialRenderer::setPixelShaderConstant(s32 index, const s32 *ints
 		break;
 	case GL_SAMPLER_2D:
 	case GL_SAMPLER_CUBE:
+	case 0x8DC2: // Terraverse (2026-12-23): GL_SAMPLER_BUFFER, the far view's shapes (far/batch/shapes.h)
 		GL.Uniform1iv(UniformInfo[index].location, 1, ints);
 		break;
 	default:
