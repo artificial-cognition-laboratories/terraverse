@@ -3,6 +3,7 @@
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "library/platform/base/irrlichttypes_bloated.h"
+#include "src/engine/build/define/content/sunk.h"
 #include "src/engine/runtime/state/map/block/mapnode.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/state/map/map.h"
@@ -422,28 +423,44 @@ u8 MapNode::getNeighbors(v3s16 p, Map *map) const
 	return neighbors;
 }
 
+// Terraverse: the boxes from `from` on lowered as far as the block's sunk onto cut ground (sprint 202, sunk.h)
+static void lowered(const ContentFeatures &f, u8 param2, std::vector<aabb3f> &boxes, size_t from)
+{
+	if (const s16 depth = sunk::depth(f, param2))
+		for (size_t i = from; i < boxes.size(); i++) {
+			boxes[i].MinEdge.Y -= depth * BS / 16;
+			boxes[i].MaxEdge.Y -= depth * BS / 16;
+		}
+}
+
 void MapNode::getNodeBoxes(const NodeDefManager *nodemgr,
 	std::vector<aabb3f> *boxes, u8 neighbors) const
 {
 	const ContentFeatures &f = nodemgr->get(*this);
+	const size_t from = boxes->size();
 	transformNodeBox(*this, f.node_box, nodemgr, boxes, neighbors);
+	lowered(f, param2, *boxes, from);
 }
 
 void MapNode::getCollisionBoxes(const NodeDefManager *nodemgr,
 	std::vector<aabb3f> *boxes, u8 neighbors) const
 {
 	const ContentFeatures &f = nodemgr->get(*this);
+	const size_t from = boxes->size();
 	if (f.collision_box.fixed.empty())
 		transformNodeBox(*this, f.node_box, nodemgr, boxes, neighbors);
 	else
 		transformNodeBox(*this, f.collision_box, nodemgr, boxes, neighbors);
+	lowered(f, param2, *boxes, from);
 }
 
 void MapNode::getSelectionBoxes(const NodeDefManager *nodemgr,
 	std::vector<aabb3f> *boxes, u8 neighbors) const
 {
 	const ContentFeatures &f = nodemgr->get(*this);
+	const size_t from = boxes->size();
 	transformNodeBox(*this, f.selection_box, nodemgr, boxes, neighbors);
+	lowered(f, param2, *boxes, from);
 }
 
 u8 MapNode::getMaxLevel(const NodeDefManager *nodemgr) const

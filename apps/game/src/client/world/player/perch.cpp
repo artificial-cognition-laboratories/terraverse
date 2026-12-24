@@ -4,6 +4,7 @@
 #include "src/client/world/player/perch.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/build/define/content/sunk.h"
 #include "src/engine/runtime/state/map/map.h"
 #include <cmath>
 
@@ -22,7 +23,8 @@ bool Perch::sit(const NodeDefManager &ndef, Map &map, v3s16 p, LocalPlayer &play
 	if (!seat && !bed)
 		return false;
 	const v3f node = intToFloat(p, 1.f);
-	const float height = seat ? seat / 16.f : 0.5f;
+	// (its seat's height over its floor, lowered as far as it's sunk onto cut ground: sprint 202)
+	const float height = (seat ? seat / 16.f : 0.5f) - sunk::depth(f, n.param2) / 16.f;
 	m_at = At{ .seat = node + v3f(0, height - 0.5f, 0), .front = frontOf(n.param2 & 0x03), .node = node };
 	face(player, m_at->front);
 	return true;

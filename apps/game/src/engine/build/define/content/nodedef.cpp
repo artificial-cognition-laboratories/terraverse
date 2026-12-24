@@ -3,6 +3,7 @@
 // Copyright (C) 2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "src/engine/runtime/sim/ground/ground.h" // Terraverse: SMOOTH
+#include "src/engine/build/define/content/sunk.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/build/define/content/sound_wire.h"
 
@@ -948,6 +949,8 @@ content_t NodeDefManager::set(const std::string &name, ContentFeatures &&def)
 		<< ": name=\"" << f.name << "\"" << std::endl;
 
 	getNodeBoxUnion(f.selection_box, f, &m_selection_box_union);
+	if (sunk::sinks(f)) // Terraverse: it may be sunk onto cut ground, its box that far into the block under (sunk.h)
+		m_selection_box_union.addInternalPoint(0, -BS / 2 - sunk::MOST * BS / 16, 0);
 	fixSelectionBoxIntUnion();
 
 	// Add this content to the list of all groups it belongs to
@@ -1136,6 +1139,8 @@ void NodeDefManager::deSerialize(std::istream &is, u16 protocol_version)
 		TRACESTREAM(<< "NodeDef: deserialized " << f->name << std::endl);
 
 		getNodeBoxUnion(f->selection_box, *f, &m_selection_box_union);
+		if (sunk::sinks(*f))
+			m_selection_box_union.addInternalPoint(0, -BS / 2 - sunk::MOST * BS / 16, 0);
 		fixSelectionBoxIntUnion();
 	}
 

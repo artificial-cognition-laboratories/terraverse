@@ -1,4 +1,29 @@
 {
+	"build.copy.quarters": {
+		"ms": 0.0358,
+		"instructions": 206430,
+		"unit": "block"
+	},
+	"build.copy.sixteenths": {
+		"ms": 0.0332,
+		"instructions": 214389,
+		"unit": "block"
+	},
+	"build.mesh.quarters": {
+		"ms": 1.49,
+		"instructions": 12221025,
+		"unit": "block"
+	},
+	"build.mesh.sixteenths": {
+		"ms": 2.3,
+		"instructions": 21093321,
+		"unit": "block"
+	},
+	"build.mesh.whole": {
+		"ms": 1.13,
+		"instructions": 7925999,
+		"unit": "block"
+	},
 	"far.build.L0": {
 		"ms": 13.5,
 		"instructions": 87267696,

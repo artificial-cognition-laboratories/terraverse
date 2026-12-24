@@ -18,6 +18,7 @@
 #include "library/universe/worlds/sim/flora/sprig/sprig.h"
 #include "library/universe/worlds/sim/flora/sward/sward.h"
 #include "library/universe/worlds/sim/flora/plot/plot.h"
+#include "library/universe/form/cut/src/placed.h"
 #include "src/engine/runtime/sim/ground/rises.h"
 #include "src/engine/runtime/state/map/block/modifiedstate.h"
 #include "src/engine/platform/util/math/numeric.h" // getContainerPos
@@ -586,9 +587,11 @@ public:
 	ground::Rises m_rises; // Terraverse: where its natural ground stands in its top blocks (sprint 128)
 	sward::Swards m_swards; // Terraverse: the grass its ground keeps, by the ground node (sprint 170)
 	plot::Plots m_plots; // Terraverse: the plants its ground keeps on the quarter grid, by the ground node (sprint 171)
+	record::Placed m_placed; // Terraverse: the things placed by parts in it, by node (sprint 202; was its metadata's)
 	StaticObjectList m_static_objects;
 
 private:
+	void placedFromMetadata(); // Terraverse: an old block's placed things, out of its metadata (sprint 202)
 	NodeTimerList m_node_timers;
 };
 

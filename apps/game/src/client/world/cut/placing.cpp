@@ -15,7 +15,9 @@
 #include "library/universe/form/cut/cut.h"
 #include "src/engine/runtime/game/pointing/pointedthing.h"
 #include "src/engine/runtime/state/map/map.h"
+#include "library/platform/trace/trace.h"
 #include <algorithm>
+#include <map>
 #include <cmath>
 
 namespace cut {
@@ -35,6 +37,21 @@ void Cutting::look(const core::line3d<f32> &ray, Mode mode)
 	if (ray.getLength() > RANGE)
 		m_ray.end = ray.start + ray.getVector().normalize() * RANGE;
 	m_mode = mode;
+	// the level they stand at, to the quarter: where the grid's rows start
+	const LocalPlayer *player = m_opts.client->getEnv().getLocalPlayer();
+	if (player && player->touching_ground) {
+		const s32 feet = (s32)std::lround((player->getPosition().Y / BS + 0.5f) * shape::STEPS / blocks::QUARTER) * blocks::QUARTER;
+		m_level = (s16)(((feet % shape::STEPS) + shape::STEPS) % shape::STEPS);
+	}
+}
+
+s32 Cutting::riseAt(const Aim &aim, s32 part) const
+{
+	// what's built where they aim lines up with itself; else their feet's level
+	const v3s32 c = record::world(aim.node, aim.cell);
+	if (const std::optional<record::Member> m = record::at(near(peel::Box{ c, c }), c))
+		return ((m->box.min.Y % part) + part) % part;
+	return m_level % part;
 }
 
 bool Cutting::place(const PointedThing &pointed) const
@@ -47,7 +64,46 @@ bool Cutting::place(const PointedThing &pointed) const
 	payload["axes"] = list(v3s32(l->axes[0], l->axes[1], l->axes[2]));
 	payload["part"] = held()["part"];
 	send(m_opts.client, "cut.place", payload);
+	if (l->fits)
+		predict(*l);
 	return true;
+}
+
+void Cutting::predict(const Laying &l) const
+{
+	TF_ZONE("Cutting: place predicted");
+	Client *client = m_opts.client;
+	Map &map = client->getEnv().getMap();
+	const NodeDefManager *ndef = client->ndef();
+	content_t block;
+	if (!ndef->getId(held()["block"].asString(), block))
+		return;
+	const u8 param2 = ndef->get(block).rotates ? peel::facedir(l.axes[0]) : 0;
+	// every block it goes into worked out first, as the server does (cut/placing.cpp), then written
+	std::vector<std::pair<v3s16, shape::Shape>> writes;
+	for (const v3s16 &p : record::blocks(l.box)) {
+		bool valid;
+		const MapNode n = map.getNode(p, &valid);
+		if (!valid)
+			return;
+		const shape::Shape *was = map.getShape(p);
+		const blocks::Room room = blocks::room({ .features = ndef->get(n), .content = n.getContent(), .shape = was,
+			.built = !map.getPlaced(p).empty() }, block);
+		const std::optional<shape::Shape> s = blocks::laid(was, room, p, l.box);
+		if (!s)
+			return;
+		writes.push_back({ p, *s });
+	}
+	// node and shape both written before any mesh is asked for (a mesh made between them would show it whole)
+	std::map<v3s16, MapBlock *> relit;
+	for (const auto &[p, s] : writes) {
+		if (map.getNode(p).getContent() != block)
+			map.addNodeAndUpdate(p, MapNode(block, 0, param2), relit, true);
+		map.setShape(p, s); // (whole: none kept)
+		client->groundChanged(p);
+	}
+	for (const auto &[b, _] : relit)
+		client->addUpdateMeshTask(b, false, true);
 }
 
 std::optional<Cutting::Laying> Cutting::laying(const PointedThing &pointed) const
@@ -78,14 +134,16 @@ std::optional<Cutting::Laying> Cutting::laying(const PointedThing &pointed) cons
 		(normal == 0 ? box.min.X : normal == 1 ? box.min.Y : box.min.Z) += shift;
 		(normal == 0 ? box.max.X : normal == 1 ? box.max.Y : box.max.Z) += shift;
 	}
-	// by parts: on their own grid, across the face it's put on (off it, it stands on the face)
+	// by parts: on their own grid, across the face it's put on (off it, it stands on the face); its rows, up, from
+	// what's built there or their feet (sprint 202)
 	const s32 part = m["part"].asInt();
+	const s32 rise = riseAt(*a, part);
 	for (int axis = 0; axis < 3; axis++) {
 		if (axis == normal)
 			continue;
 		s32 &lo = axis == 0 ? box.min.X : axis == 1 ? box.min.Y : box.min.Z;
 		s32 &hi = axis == 0 ? box.max.X : axis == 1 ? box.max.Y : box.max.Z;
-		const s32 to = (s32)std::floor((lo + part / 2.f) / part) * part;
+		const s32 to = blocks::onGrid(lo + part / 2, part, axis == 1 ? rise : 0);
 		hi += to - lo;
 		lo = to;
 	}
@@ -123,9 +181,8 @@ bool Cutting::fits(const peel::Box &box) const
 		if (!valid)
 			continue;
 		const shape::Shape *s = map.getShape(p);
-		const NodeMetadata *meta = map.getNodeMetadata(p);
 		const blocks::Room room = blocks::room({ .features = ndef->get(n), .content = n.getContent(), .shape = s,
-			.built = meta && !record::read(meta->getString(record::KEY)).empty() }, placing);
+			.built = !map.getPlaced(p).empty() }, placing);
 		if (room == blocks::Room::OPEN)
 			continue;
 		fits = room != blocks::Room::BLOCKED;
@@ -245,11 +302,10 @@ std::vector<record::Member> Cutting::near(const peel::Box &box) const
 	std::vector<record::Member> out;
 	const v3s32 grow(GAP, GAP, GAP);
 	for (const v3s16 &p : record::blocks(peel::Box{ box.min - grow, box.max + grow }))
-		if (const NodeMetadata *meta = map.getNodeMetadata(p))
-			for (const record::Member &m : record::read(meta->getString(record::KEY)))
-				if (std::none_of(out.begin(), out.end(), [&](const record::Member &o) {
-						return o.box.min == m.box.min && o.box.max == m.box.max; }))
-					out.push_back(m);
+		for (const record::Member &m : map.getPlaced(p))
+			if (std::none_of(out.begin(), out.end(), [&](const record::Member &o) {
+					return o.box.min == m.box.min && o.box.max == m.box.max; }))
+				out.push_back(m);
 	return out;
 }
 

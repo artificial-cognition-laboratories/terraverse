@@ -69,16 +69,7 @@ Quarters quarters(Kind kind, Facing facing, bool upside)
 
 shape::Shape widen(Quarters q)
 {
-	shape::Shape s;
-	for (int y = 0; y < shape::STEPS; y++)
-		for (int z = 0; z < shape::STEPS; z++) {
-			uint16_t row = 0;
-			for (int x = 0; x < STEPS; x++)
-				if (has(q, x, y / 4, z / 4))
-					row |= uint16_t(0xF << (4 * x));
-			s.setRow(y, z, row);
-		}
-	return s;
+	return shape::Shape::ofQuarters(q); // (the same bits: quarter (x, y, z) is bit x + 4z + 16y)
 }
 
 namespace {

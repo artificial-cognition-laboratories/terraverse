@@ -8,3 +8,7 @@ add_library(shape STATIC
 target_include_directories(shape PUBLIC "${GAME_DIR}")
 target_include_directories(shape SYSTEM PUBLIC $<TARGET_PROPERTY:IrrlichtMt::IrrlichtMt,INTERFACE_INCLUDE_DIRECTORIES>)
 library_boundary(shape DIR "${CMAKE_CURRENT_SOURCE_DIR}" ALLOW "library/universe/form/shape/" "library/platform/base/")
+
+if(BUILD_UNITTESTS)
+	library_test(shape LINK shape SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/shape.cpp)
+endif()

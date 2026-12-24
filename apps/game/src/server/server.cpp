@@ -1064,106 +1064,7 @@ void Server::AsyncRunStep(float dtime, bool initial_step)
 	{
 		// We will be accessing the environment
 		EnvAutoLock lock(this);
-
-		// Single change sending is disabled if queue size is big
-		bool disable_single_change_sending = false;
-		if(m_unsent_map_edit_queue.size() >= 4)
-			disable_single_change_sending = true;
-		// Terraverse: busy, a change is still sent to whoever's as near as they reach (sprint 152): a bore
-		// digs 5 nodes from their eyes, and a step of it is a dozen changes; past Luanti's 5 from their feet
-		// the block was sent again whole, as the block queue got to it, seconds later
-		constexpr float BUSY_NEAR = 16, NEAR = 30; // nodes
-
-		const auto event_count = m_unsent_map_edit_queue.size();
-		m_map_edit_event_counter->increment(event_count);
-
-		// We'll log the amount of each
-		Profiler prof;
-
-		size_t block_count = 0;
-		std::unordered_set<v3s16> node_meta_updates;
-
-		while (!m_unsent_map_edit_queue.empty()) {
-			MapEditEvent* event = m_unsent_map_edit_queue.front();
-			m_unsent_map_edit_queue.pop();
-
-			// Players far away from the change are stored here.
-			// Instead of sending the changes, MapBlocks are set not sent
-			// for them.
-			std::unordered_set<u16> far_players;
-
-			switch (event->type) {
-			case MEET_ADDNODE:
-			case MEET_SWAPNODE:
-				prof.add("MEET_ADDNODE", 1);
-				sendAddNode(event->p, event->n, &far_players,
-						disable_single_change_sending ? BUSY_NEAR : NEAR,
-						event->type == MEET_ADDNODE);
-				break;
-			case MEET_REMOVENODE:
-				prof.add("MEET_REMOVENODE", 1);
-				sendRemoveNode(event->p, &far_players,
-						disable_single_change_sending ? BUSY_NEAR : NEAR);
-				break;
-			case MEET_BLOCK_NODE_METADATA_CHANGED: {
-				prof.add("MEET_BLOCK_NODE_METADATA_CHANGED", 1);
-				if (!event->is_private_change) {
-					node_meta_updates.emplace(event->p);
-				}
-
-				if (MapBlock *block = m_world.env->getMap().getBlockNoCreateNoEx(
-						getNodeBlockPos(event->p))) {
-					block->raiseModified(MOD_STATE_WRITE_NEEDED,
-						MOD_REASON_REPORT_META_CHANGE);
-				}
-				break;
-			}
-			case MEET_SHAPE:
-				prof.add("MEET_SHAPE", 1);
-				sendShape(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
-				break;
-			case MEET_FILL:
-				prof.add("MEET_FILL", 1);
-				sendFill(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
-				break;
-			case MEET_PLOT:
-				prof.add("MEET_PLOT", 1);
-				sendPlot(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
-				break;
-			case MEET_OTHER:
-				prof.add("MEET_OTHER", 1);
-				m_natural->made(event->modified_blocks); // Terraverse: now the server's made them
-				m_clients.markBlocksNotSent(event->modified_blocks, event->low_priority);
-				break;
-			default:
-				prof.add("unknown", 1);
-				warningstream << "Server: Unknown MapEditEvent "
-						<< ((u32)event->type) << std::endl;
-				break;
-			}
-
-			block_count += event->modified_blocks.size();
-
-			/*
-				Set blocks not sent to far players
-			*/
-			for (const u16 far_player : far_players) {
-				if (RemoteClient *client = getClient(far_player))
-					client->SetBlocksNotSent(event->modified_blocks, event->low_priority);
-			}
-
-			delete event;
-		}
-
-		if (event_count != 0) {
-			verbosestream << "Server: MapEditEvents modified total "
-				<< block_count << " blocks:" << std::endl;
-			prof.print(verbosestream);
-		}
-
-		// Send all metadata updates
-		if (!node_meta_updates.empty())
-			sendMetadataChanged(node_meta_updates);
+		sendMapEdits();
 	}
 
 	/*
@@ -1465,11 +1366,127 @@ void Server::ProcessData(NetworkPacket *pkt)
 		}
 
 		handleCommand(pkt);
+		// Terraverse: what a player did is sent as it's done, not at the next step, up to 90 ms on (sprint 202:
+		// placing by parts waited that before anyone, them included, saw it)
+		sendMapEdits();
 	} catch (SendFailedException &e) {
 		errorstream << "Server::ProcessData(): SendFailedException: "
 				<< "what=" << e.what()
 				<< std::endl;
 	}
+}
+
+// The map's queued changes sent to whoever has them (the environment locked by the caller)
+void Server::sendMapEdits()
+{
+	TF_ZONE("Server: map edits sent");
+
+	// Single change sending is disabled if queue size is big
+	bool disable_single_change_sending = false;
+	if(m_unsent_map_edit_queue.size() >= 4)
+		disable_single_change_sending = true;
+	// Terraverse: busy, a change is still sent to whoever's as near as they reach (sprint 152): a bore
+	// digs 5 nodes from their eyes, and a step of it is a dozen changes; past Luanti's 5 from their feet
+	// the block was sent again whole, as the block queue got to it, seconds later
+	constexpr float BUSY_NEAR = 16, NEAR = 30; // nodes
+
+	const auto event_count = m_unsent_map_edit_queue.size();
+	m_map_edit_event_counter->increment(event_count);
+
+	// We'll log the amount of each
+	Profiler prof;
+
+	size_t block_count = 0;
+	std::unordered_set<v3s16> node_meta_updates;
+	std::unordered_set<v3s16> shaped; // Terraverse: nodes sent with their shape as it is now (its own edit: no more)
+
+	while (!m_unsent_map_edit_queue.empty()) {
+		MapEditEvent* event = m_unsent_map_edit_queue.front();
+		m_unsent_map_edit_queue.pop();
+
+		// Players far away from the change are stored here.
+		// Instead of sending the changes, MapBlocks are set not sent
+		// for them.
+		std::unordered_set<u16> far_players;
+
+		switch (event->type) {
+		case MEET_ADDNODE:
+		case MEET_SWAPNODE:
+			prof.add("MEET_ADDNODE", 1);
+			if (sendAddNode(event->p, event->n, &far_players,
+					disable_single_change_sending ? BUSY_NEAR : NEAR,
+					event->type == MEET_ADDNODE))
+				shaped.insert(event->p);
+			break;
+		case MEET_REMOVENODE:
+			prof.add("MEET_REMOVENODE", 1);
+			sendRemoveNode(event->p, &far_players,
+					disable_single_change_sending ? BUSY_NEAR : NEAR);
+			break;
+		case MEET_BLOCK_NODE_METADATA_CHANGED: {
+			prof.add("MEET_BLOCK_NODE_METADATA_CHANGED", 1);
+			if (!event->is_private_change) {
+				node_meta_updates.emplace(event->p);
+			}
+
+			if (MapBlock *block = m_world.env->getMap().getBlockNoCreateNoEx(
+					getNodeBlockPos(event->p))) {
+				block->raiseModified(MOD_STATE_WRITE_NEEDED,
+					MOD_REASON_REPORT_META_CHANGE);
+			}
+			break;
+		}
+		case MEET_SHAPE:
+			prof.add("MEET_SHAPE", 1);
+			if (!shaped.count(event->p))
+				sendShape(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
+			break;
+		case MEET_FILL:
+			prof.add("MEET_FILL", 1);
+			sendFill(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
+			break;
+		case MEET_PLOT:
+			prof.add("MEET_PLOT", 1);
+			sendPlot(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
+			break;
+		case MEET_PLACED:
+			prof.add("MEET_PLACED", 1);
+			sendPlaced(event->p, &far_players, disable_single_change_sending ? BUSY_NEAR : NEAR);
+			break;
+		case MEET_OTHER:
+			prof.add("MEET_OTHER", 1);
+			m_natural->made(event->modified_blocks); // Terraverse: now the server's made them
+			m_clients.markBlocksNotSent(event->modified_blocks, event->low_priority);
+			break;
+		default:
+			prof.add("unknown", 1);
+			warningstream << "Server: Unknown MapEditEvent "
+					<< ((u32)event->type) << std::endl;
+			break;
+		}
+
+		block_count += event->modified_blocks.size();
+
+		/*
+			Set blocks not sent to far players
+		*/
+		for (const u16 far_player : far_players) {
+			if (RemoteClient *client = getClient(far_player))
+				client->SetBlocksNotSent(event->modified_blocks, event->low_priority);
+		}
+
+		delete event;
+	}
+
+	if (event_count != 0) {
+		verbosestream << "Server: MapEditEvents modified total "
+			<< block_count << " blocks:" << std::endl;
+		prof.print(verbosestream);
+	}
+
+	// Send all metadata updates
+	if (!node_meta_updates.empty())
+		sendMetadataChanged(node_meta_updates);
 }
 
 void Server::setTimeOfDay(u32 time)
@@ -2591,16 +2608,27 @@ void Server::sendRemoveNode(v3s16 p, std::unordered_set<u16> *far_players,
 	sendNodeChangePkt(pkt, block_pos, p_f, far_d_nodes, far_players);
 }
 
-void Server::sendAddNode(v3s16 p, MapNode n, std::unordered_set<u16> *far_players,
+bool Server::sendAddNode(v3s16 p, MapNode n, std::unordered_set<u16> *far_players,
 		float far_d_nodes, bool remove_metadata)
 {
 	v3f p_f = intToFloat(p, BS);
 	v3s16 block_pos = getNodeBlockPos(p);
 
-	NetworkPacket pkt(TOCLIENT_ADDNODE, 6 + 2 + 1 + 1 + 1);
+	NetworkPacket pkt(TOCLIENT_ADDNODE, 6 + 2 + 1 + 1 + 1 + 1);
 	pkt << p << n.param0 << n.param1 << n.param2
 			<< (u8) (remove_metadata ? 0 : 1);
+	// Terraverse: its shape with it, if it's still this node (sprint 202: one packet, so no client draws it whole for
+	// a frame before its shape comes): 0 nothing said (it's changed since), 1 its shape follows, 2 it's whole
+	const bool still = m_world.env->getMap().getNode(p).getContent() == n.getContent();
+	const shape::Shape *s = still ? m_world.env->getMap().getShape(p) : nullptr;
+	pkt << u8(!still ? 0 : s ? 1 : 2);
+	if (s) {
+		std::ostringstream os(std::ios::binary);
+		s->serialize(os);
+		pkt.putRawString(os.str());
+	}
 	sendNodeChangePkt(pkt, block_pos, p_f, far_d_nodes, far_players);
+	return still;
 }
 
 void Server::SendBlueprints(session_t peer_id, const std::string &player)
@@ -2625,7 +2653,7 @@ void Server::SendMaterials(session_t peer_id)
 
 void Server::sendShape(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes)
 {
-	NetworkPacket pkt(TOCLIENT_SHAPE, 6 + 1 + shape::CELLS / 8);
+	NetworkPacket pkt(TOCLIENT_SHAPE, 6 + 1 + 1 + shape::CELLS / 8);
 	const shape::Shape *s = m_world.env->getMap().getShape(p);
 	pkt << p << u8(s ? 0 : 1);
 	if (s) {
@@ -2660,6 +2688,16 @@ void Server::sendPlot(v3s16 p, std::unordered_set<u16> *far_players, float far_d
 	std::ostringstream os(std::ios::binary);
 	plot::Plots::write(os, plot);
 	NetworkPacket pkt(TOCLIENT_PLOT, 6 + 2 + os.str().size());
+	pkt << p << os.str();
+	sendNodeChangePkt(pkt, getNodeBlockPos(p), intToFloat(p, BS), far_d_nodes, far_players);
+}
+
+// Terraverse: the things placed by parts a node holds (sprint 202)
+void Server::sendPlaced(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes)
+{
+	std::ostringstream os(std::ios::binary);
+	record::Placed::serializeNode(os, p, m_world.env->getMap().getPlaced(p));
+	NetworkPacket pkt(TOCLIENT_PLACED, 6 + 2 + os.str().size());
 	pkt << p << os.str();
 	sendNodeChangePkt(pkt, getNodeBlockPos(p), intToFloat(p, BS), far_d_nodes, far_players);
 }

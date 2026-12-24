@@ -3,6 +3,7 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "library/platform/trace/trace.h"
+#include "src/engine/build/define/content/sunk.h"
 #include <chrono>
 #include <cmath>
 #include "src/client/render/map/mesh/content_mapblock.h"
@@ -375,14 +376,64 @@ static shape::Shape coarsen(const shape::Shape &s, int g)
 	return out;
 }
 
+// What's drawn of a cut node at a mesh's detail (far off, coarser: coarsen), the shape itself where coarsening leaves
+// it as it is (held at quarters, at a detail no coarser than a quarter).
+static shape::Shape coarse(const shape::Shape &s, int detail)
+{
+	return detail > 1 && (s.finer() || detail > shape::QUARTER) ? coarsen(s, detail) : s;
+}
+
+// Whether a shape fills its whole side toward tile_dirs[face] (0 +y, 1 -y, 2 +x, 3 -x, 4 +z, 5 -z), so what's across
+// that side shows nothing of it there (sprint 202: the face of a whole block under a cut floor).
+static bool fills(const shape::Shape &s, int face)
+{
+	using shape::STEPS;
+	if (const std::optional<uint64_t> q = s.finer() ? std::nullopt : s.quarters()) {
+		// the quarters on that side: a 4 × 4 of bits, each (y * 4 + z) * 4 + x
+		uint64_t side = 0;
+		for (int a = 0; a < shape::QUARTERS; a++)
+			for (int b = 0; b < shape::QUARTERS; b++) {
+				// the side's own two axes: (x, z) on y's, (y, z) on x's, (x, y) on z's
+				const int i = shape::QUARTERS - 1, axis = face / 2;
+				const int x = axis == 0 ? a : face == 2 ? i : face == 3 ? 0 : a;
+				const int y = axis == 0 ? (face == 0 ? i : 0) : axis == 1 ? a : b;
+				const int z = axis == 2 ? (face == 4 ? i : 0) : b;
+				side |= uint64_t(1) << ((y * shape::QUARTERS + z) * shape::QUARTERS + x);
+			}
+		return (*q & side) == side;
+	}
+	// rows of sixteenths: on y's side or z's, each row of it whole; on x's, each row's end bit
+	if (face == 2 || face == 3) {
+		const int bit = face == 2 ? STEPS - 1 : 0;
+		for (int y = 0; y < STEPS; y++)
+			for (int z = 0; z < STEPS; z++)
+				if (!(s.row(y, z) >> bit & 1))
+					return false;
+		return true;
+	}
+	for (int a = 0; a < STEPS; a++) {
+		const uint16_t r = face == 0 ? s.row(STEPS - 1, a) : face == 1 ? s.row(0, a) : face == 4 ? s.row(a, STEPS - 1) : s.row(a, 0);
+		if (r != 0xFFFF)
+			return false;
+	}
+	return true;
+}
+
 /*
 	Calculate smooth lighting at the XYZ- corner of p.
 	Both light banks
 */
+// (shape_at: the generator's cut nodes by the area's index, MapblockMeshGenerator::m_shape_at)
 static LightPair getSmoothLightCorner(const v3s16 &p,
-		const v3s16 &corner, MeshMakeData *data)
+		const v3s16 &corner, MeshMakeData *data, const std::vector<const shape::Shape *> &shape_at)
 {
 	const NodeDefManager *ndef = data->m_nodedef;
+	const VoxelArea &area = data->m_vmanip.m_area;
+	const auto cutShape = [&](v3s16 q) {
+		if (shape_at.empty())
+			return false;
+		return area.contains(q) ? shape_at[(size_t)area.index(q)] != nullptr : data->m_shapes.count(q) > 0;
+	};
 
 	assert(data->m_smooth_lighting);
 
@@ -419,10 +470,10 @@ static LightPair getSmoothLightCorner(const v3s16 &p,
 		// Terraverse: a cut node (shape::Shape) is mostly open, but the
 		// lighting keeps no light in it (it's its material's, solid): what
 		// it lets through is the light above it, as if it weren't there
-		if (data->m_shapes.count(q)) {
+		if (cutShape(q)) { // (by the area's index: a hash lookup each of a corner's eight was a cut floor's light)
 			do
 				n = data->m_vmanip.getNodeNoExNoEmerge(q += v3s16(0, 1, 0));
-			while (data->m_shapes.count(q));
+			while (cutShape(q));
 			if (n.getContent() == CONTENT_IGNORE)
 				return true;
 		}
@@ -520,7 +571,7 @@ void MapblockMeshGenerator::getSmoothLightFrame(s16 lift)
 	for (int k = 0; k < 8; ++k)
 		cur_node.lframe.sunlight[k] = false;
 	for (int k = 0; k < 8; ++k) {
-		LightPair light = getSmoothLightCorner(blockpos_nodes + cur_node.p + v3s16(0, lift, 0), light_dirs[k], data);
+		LightPair light = getSmoothLightCorner(blockpos_nodes + cur_node.p + v3s16(0, lift, 0), light_dirs[k], data, m_shape_at);
 		cur_node.lframe.lightsDay[k] = light.lightDay;
 		cur_node.lframe.lightsNight[k] = light.lightNight;
 		// If there is direct sunlight and no ambient occlusion at some corner,
@@ -680,7 +731,7 @@ void MapblockMeshGenerator::drawSolidNode()
 			// Terraverse: across a cut node, the light above it (see getSmoothLightCorner)
 			v3s16 q = p1 + tile_dirs[face];
 			MapNode lit = neighbor;
-			while (data->m_shapes.count(q))
+			while (cutShape(q))
 				lit = data->m_vmanip.getNodeNoExNoEmerge(q += v3s16(0, 1, 0));
 			lights[face] = getFaceLight(cur_node.n, lit, nodedef);
 		}
@@ -732,7 +783,13 @@ void MapblockMeshGenerator::drawSolidNode()
 		// Terraverse: a cut node, or smoothed ground (a top, a slice of the
 		// field), covers only some of the face: a whole block beside a
 		// slice shows its side over the field, or the sky shows through
-		if (cutShape(p2) || (!LIQUID && !shape && groundTop(p2))) {
+		if (const shape::Shape *cut = cutShape(p2)) {
+			// (unless it's solid and fills its side against this face: under a cut floor, the face is hidden)
+			if (!(NDT_solidness[nodedef->get(n2).drawtype] == 2 && fills(*cut, face ^ 1)))
+				add_face(face, neighbor, !LIQUID);
+			continue;
+		}
+		if (!LIQUID && !shape && groundTop(p2)) {
 			add_face(face, neighbor, !LIQUID);
 			continue;
 		}
@@ -780,7 +837,7 @@ void MapblockMeshGenerator::drawSolidNode()
 			if constexpr (LIQUID) {
 				for (int k = 0; k < 4; k++) {
 					const v3s16 corner = light_dirs[light_indices[face][k]];
-					lights[face][k] = getSmoothLightCorner(p1, corner, data);
+					lights[face][k] = getSmoothLightCorner(p1, corner, data, m_shape_at);
 				}
 			} else {
 				// Solid nodes (usually) obstruct light, so take the light from
@@ -789,7 +846,7 @@ void MapblockMeshGenerator::drawSolidNode()
 				v3s16 p2 = p1 + face_dir;
 				for (int k = 0; k < 4; k++) {
 					const v3s16 corner = light_dirs[light_indices[face][k]] - 2 * face_dir;
-					lights[face][k] = getSmoothLightCorner(p2, corner, data);
+					lights[face][k] = getSmoothLightCorner(p2, corner, data, m_shape_at);
 				}
 			}
 		}
@@ -2064,6 +2121,8 @@ void MapblockMeshGenerator::drawMeshNode()
 		return;
 	}
 
+	// Terraverse: sunk onto cut ground under it (sprint 202, sunk.h)
+	const v3f origin = cur_node.origin - v3f(0, sunk::depth(*cur_node.f, cur_node.n.param2) * BS / 16, 0);
 	for (u32 j = 0; j < mesh->getMeshBufferCount(); j++) {
 		// Only up to 6 tiles are supported
 		const u32 tile_idx = mesh->getTextureSlot(j);
@@ -2080,13 +2139,13 @@ void MapblockMeshGenerator::drawMeshNode()
 			for (u32 k = 0; k < vertex_count; k++) {
 				video::S3DVertex &vertex = vertices[k];
 				vertex.Color = blendLightColor(vertex.Pos, vertex.Normal);
-				vertex.Pos += cur_node.origin;
+				vertex.Pos += origin;
 			}
 		} else {
 			for (u32 k = 0; k < vertex_count; k++) {
 				video::S3DVertex &vertex = vertices[k];
 				vertex.Color = cur_node.lcolor;
-				vertex.Pos += cur_node.origin;
+				vertex.Pos += origin;
 			}
 		}
 		collector->append(tile, vertices, vertex_count,
@@ -2155,7 +2214,7 @@ void MapblockMeshGenerator::drawNode()
 	if (cur_node.f->drawtype == NDT_NORMAL) {
 		if (const shape::Shape *cut = cutShape(blockpos_nodes + cur_node.p)) {
 			m_used_detail = true;
-			drawShape(data->m_detail > 1 ? coarsen(*cut, data->m_detail) : *cut);
+			drawShape(coarse(*cut, data->m_detail));
 		} else
 			drawSolidNode<false>();
 		drawCutFace();
@@ -2166,7 +2225,7 @@ void MapblockMeshGenerator::drawNode()
 	if (cur_node.f->drawtype == NDT_GLASSLIKE) {
 		if (const shape::Shape *cut = cutShape(blockpos_nodes + cur_node.p)) {
 			m_used_detail = true;
-			drawShape(data->m_detail > 1 ? coarsen(*cut, data->m_detail) : *cut);
+			drawShape(coarse(*cut, data->m_detail));
 			return;
 		}
 	}
@@ -2522,8 +2581,7 @@ const shape::Shape *MapblockMeshGenerator::cutShape(v3s16 p) const
 void MapblockMeshGenerator::drawShape(const shape::Shape &s)
 {
 	using shape::STEPS;
-	if (data->m_smooth_lighting)
-		getSmoothLightFrame();
+	bool lit_frame = false; // (its smooth light, worked out once it shows a face: most of a cut floor's nodes show one)
 	const v3s16 p = blockpos_nodes + cur_node.p;
 	auto at = [](int v) { return (v / float(STEPS) - 0.5f) * BS; };
 	// the cube's face mapping, per face (tile_dirs): u, v from node coordinates
@@ -2535,6 +2593,18 @@ void MapblockMeshGenerator::drawShape(const shape::Shape &s)
 		[](const v3f &q) { return v2f(0.5f - q.X / BS, 0.5f - q.Y / BS); },
 		[](const v3f &q) { return v2f(q.X / BS + 0.5f, 0.5f - q.Y / BS); },
 	};
+
+	// its rows, read once (sprint 202): at quarters when it's held so (a block built by parts), a sixteenth's
+	// otherwise. A side whose neighbour is at quarters too (or not cut) is found and drawn on the 4³ grid: 64
+	// cells, not 4096
+	const std::optional<uint64_t> quarters = s.finer() ? std::nullopt : s.quarters();
+	uint16_t rows[STEPS][STEPS];
+	bool rows_read = false; // (at sixteenths only once a side needs them: one beside something cut finer)
+	uint16_t coarse_rows[shape::QUARTERS][shape::QUARTERS];
+	if (quarters)
+		for (int y = 0; y < shape::QUARTERS; y++)
+			for (int z = 0; z < shape::QUARTERS; z++)
+				coarse_rows[y][z] = uint16_t(*quarters >> ((y * shape::QUARTERS + z) * shape::QUARTERS) & 0xF);
 
 	for (int face = 0; face < 6; face++) {
 		const v3s16 d = tile_dirs[face];
@@ -2553,23 +2623,40 @@ void MapblockMeshGenerator::drawShape(const shape::Shape &s)
 		// every open face toward d at once, a row of sixteenths at a time: bit x of faces[y][z] is the face of
 		// sixteenth (x, y, z), filled with the next one toward d empty. (Asked a sixteenth at a time, six faces of
 		// every cut node, it was an eighth of the game's time: sprint 131's profile.)
-		const uint16_t edge = covered ? 0xFFFF : 0; // what's across, where it's not cut: all or nothing
-		const auto acrossRow = [&](int y, int z) { return across_cut ? across_cut->row(y, z) : edge; };
+		// at quarters (n 4, each cell 4 sixteenths) where both sides are, else at sixteenths
+		const std::optional<uint64_t> across_quarters = !quarters ? std::nullopt :
+				!across_cut ? std::optional<uint64_t>(covered ? ~uint64_t(0) : 0) :
+				across_cut->finer() ? std::nullopt : across_cut->quarters();
+		const int n = across_quarters ? shape::QUARTERS : STEPS, scale = STEPS / n;
+		if (!across_quarters && !rows_read) {
+			for (int y = 0; y < STEPS; y++)
+				for (int z = 0; z < STEPS; z++)
+					rows[y][z] = s.row(y, z);
+			rows_read = true;
+		}
+		const uint16_t full = uint16_t((1u << n) - 1);
+		const auto row = [&](int y, int z) { return across_quarters ? coarse_rows[y][z] : rows[y][z]; };
+		const uint16_t edge = covered ? full : 0; // what's across, where it's not cut: all or nothing
+		const auto acrossRow = [&](int y, int z) -> uint16_t {
+			if (across_quarters)
+				return uint16_t(*across_quarters >> ((y * shape::QUARTERS + z) * shape::QUARTERS) & 0xF);
+			return across_cut ? across_cut->row(y, z) : edge;
+		};
 		uint16_t faces[STEPS][STEPS];
 		uint16_t planes = 0;
-		for (int y = 0; y < STEPS; y++)
-			for (int z = 0; z < STEPS; z++) {
-				const uint16_t r = s.row(y, z);
+		for (int y = 0; y < n; y++)
+			for (int z = 0; z < n; z++) {
+				const uint16_t r = row(y, z);
 				uint16_t next;
 				if (axis == 0)
-					next = sign > 0 ? uint16_t(r >> 1 | (acrossRow(y, z) & 1) << 15)
-							: uint16_t(r << 1 | (acrossRow(y, z) >> 15 & 1));
+					next = sign > 0 ? uint16_t((r >> 1 | (acrossRow(y, z) & 1) << (n - 1)) & full)
+							: uint16_t((r << 1 | (acrossRow(y, z) >> (n - 1) & 1)) & full);
 				else if (axis == 1)
-					next = sign > 0 ? (y + 1 < STEPS ? s.row(y + 1, z) : acrossRow(0, z))
-							: (y > 0 ? s.row(y - 1, z) : acrossRow(STEPS - 1, z));
+					next = sign > 0 ? (y + 1 < n ? row(y + 1, z) : acrossRow(0, z))
+							: (y > 0 ? row(y - 1, z) : acrossRow(n - 1, z));
 				else
-					next = sign > 0 ? (z + 1 < STEPS ? s.row(y, z + 1) : acrossRow(y, 0))
-							: (z > 0 ? s.row(y, z - 1) : acrossRow(y, STEPS - 1));
+					next = sign > 0 ? (z + 1 < n ? row(y, z + 1) : acrossRow(y, 0))
+							: (z > 0 ? row(y, z - 1) : acrossRow(y, n - 1));
 				faces[y][z] = r & uint16_t(~next);
 				// which planes along the axis have a face: bit a, plane a (on x, the faces' own bits)
 				if (faces[y][z])
@@ -2586,6 +2673,10 @@ void MapblockMeshGenerator::drawShape(const shape::Shape &s)
 			return (faces[c[1]][c[2]] >> c[0] & 1) != 0;
 		};
 
+		if (data->m_smooth_lighting && !lit_frame) {
+			getSmoothLightFrame();
+			lit_frame = true;
+		}
 		TileSpec tile;
 		getTile(d, &tile);
 		for (auto &layer : tile.layers)
@@ -2598,34 +2689,34 @@ void MapblockMeshGenerator::drawShape(const shape::Shape &s)
 		const video::SColor flat = encode_light(getFaceLight(cur_node.n, lit, nodedef),
 				cur_node.f->light_source);
 
-		for (int a = 0; a < STEPS; a++) {
+		for (int a = 0; a < n; a++) {
 			if (!(planes >> a & 1))
 				continue; // (most of a cut node's planes have nothing: skipped before the mask's made)
 			bool mask[STEPS][STEPS];
-			for (int u = 0; u < STEPS; u++)
-				for (int v = 0; v < STEPS; v++)
+			for (int u = 0; u < n; u++)
+				for (int v = 0; v < n; v++)
 					mask[u][v] = face_at(a, u, v);
 			// the plane's rectangles: a run along v, grown along u
 			const int plane = a + (sign > 0 ? 1 : 0);
-			for (int u = 0; u < STEPS; u++)
-				for (int v = 0; v < STEPS;) {
+			for (int u = 0; u < n; u++)
+				for (int v = 0; v < n;) {
 					if (!mask[u][v]) {
 						v++;
 						continue;
 					}
 					int v1 = v + 1;
-					while (v1 < STEPS && mask[u][v1])
+					while (v1 < n && mask[u][v1])
 						v1++;
 					int u1 = u + 1;
-					while (u1 < STEPS && std::all_of(&mask[u1][v], &mask[u1][v1], [](bool b) { return b; }))
+					while (u1 < n && std::all_of(&mask[u1][v], &mask[u1][v1], [](bool b) { return b; }))
 						u1++;
 					for (int i = u; i < u1; i++)
 						std::fill(&mask[i][v], &mask[i][v1], false);
 					auto corner = [&](int cu, int cv) {
 						v3f c;
-						c[axis] = at(plane);
-						c[ua] = at(cu);
-						c[va] = at(cv);
+						c[axis] = at(plane * scale);
+						c[ua] = at(cu * scale);
+						c[va] = at(cv * scale);
 						return c;
 					};
 					voxelQuad(tile, face, { corner(u, v), corner(u1, v), corner(u1, v1), corner(u, v1) },

@@ -12,10 +12,10 @@
 namespace blocks {
 
 namespace {
-// What reads the map; the first four are a node's change, its position first.
+// What reads the map; the first NODE_CHANGES are a node's change, its position first.
 constexpr ToClientCommand READS[] = { TOCLIENT_ADDNODE, TOCLIENT_REMOVENODE, TOCLIENT_FILL, TOCLIENT_SHAPE,
-	TOCLIENT_PLOT, TOCLIENT_NODEMETA_CHANGED, TOCLIENT_WINDOW, TOCLIENT_ATLAS };
-constexpr size_t NODE_CHANGES = 5;
+	TOCLIENT_PLOT, TOCLIENT_PLACED, TOCLIENT_NODEMETA_CHANGED, TOCLIENT_WINDOW, TOCLIENT_ATLAS };
+constexpr size_t NODE_CHANGES = 6;
 } // namespace
 
 bool Holding::reads(ToClientCommand command)

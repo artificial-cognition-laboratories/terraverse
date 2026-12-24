@@ -17,6 +17,7 @@
 #include "src/engine/runtime/sim/ground/ground.h" // Terraverse
 #include "library/universe/form/shape/shape.h" // Terraverse
 #include "src/engine/platform/base/noise.h"
+#include <array>
 #include <map>
 
 namespace {
@@ -427,6 +428,89 @@ TEST_CASE("MapblockMeshGenerator: a cut node draws exactly its open surface")
 	MapblockMeshGenerator mg{&data, &col};
 	mg.generate();
 	CHECK((int)(area(col)) == (int)(6 * STEPS * STEPS));
+}
+
+// Building at quarters (sprint 202): a cut node held as quarters is drawn on the 4³ grid where what's across is at
+// quarters too; what it draws is what the same shape held at sixteenths draws, beside whatever's there.
+TEST_CASE("MapblockMeshGenerator: a cut node held as quarters draws what it does at sixteenths")
+{
+	set_light_decode_table();
+	using shape::STEPS;
+	MockGameDef gamedef;
+	const content_t stone = gamedef.addSimpleNode("stone", 42);
+	gamedef.finalize();
+	const auto sixteenths = [](shape::Shape s) {
+		const bool was = s.has({ 0, 0, 0 });
+		s.set({ 0, 0, 0 }, !was);
+		s.set({ 0, 0, 0 }, was);
+		return s;
+	};
+	// the mesh's area facing each way (+x −x +y −y +z −z), in sixteenths squared
+	const auto areas = [](MeshCollector &col) {
+		std::array<long, 6> a{};
+		for (auto &layer : col.prebuffers)
+			for (auto &buf : layer)
+				for (size_t i = 0; i + 2 < buf.indices.size(); i += 3) {
+					const v3f p0 = buf.vertices[buf.indices[i]].Pos / BS * STEPS;
+					const v3f p1 = buf.vertices[buf.indices[i + 1]].Pos / BS * STEPS;
+					const v3f p2 = buf.vertices[buf.indices[i + 2]].Pos / BS * STEPS;
+					const v3f n = (p1 - p0).crossProduct(p2 - p0);
+					const int axis = std::abs(n.X) > std::abs(n.Y) && std::abs(n.X) > std::abs(n.Z) ? 0 : std::abs(n.Y) > std::abs(n.Z) ? 1 : 2;
+					const float along = axis == 0 ? n.X : axis == 1 ? n.Y : n.Z;
+					a[axis * 2 + (along > 0 ? 0 : 1)] += std::lround(n.getLength() / 2);
+				}
+		return a;
+	};
+	const auto drawn = [&](const shape::Shape &self, const shape::Shape &east, const shape::Shape &west) {
+		MeshMakeData data = gamedef.makeSingleNodeMMD();
+		for (const v3s16 p : { v3s16(0, 0, 0), v3s16(1, 0, 0), v3s16(-1, 0, 0), v3s16(0, 0, 1) })
+			data.m_vmanip.setNode(p, { stone, 0, 0 }); // (and a whole cube north)
+		data.m_shapes.emplace(v3s16(0, 0, 0), self);
+		data.m_shapes.emplace(v3s16(1, 0, 0), east);
+		data.m_shapes.emplace(v3s16(-1, 0, 0), west);
+		MeshCollector col{{}};
+		MapblockMeshGenerator mg{&data, &col};
+		mg.generate();
+		return areas(col);
+	};
+	for (int seed = 0; seed < 8; seed++) {
+		CAPTURE(seed);
+		// a random half of the quarters, each side
+		uint64_t q[3] = {};
+		for (int i = 0; i < 64; i++)
+			for (int k = 0; k < 3; k++)
+				if (noise3d_value(i, k, seed, 7) > 0)
+					q[k] |= uint64_t(1) << i;
+		const shape::Shape self = shape::Shape::ofQuarters(q[0] | 1), east = shape::Shape::ofQuarters(q[1] | 1);
+		// west held at sixteenths always: its side of ours is drawn at sixteenths
+		const shape::Shape west = sixteenths(shape::Shape::ofQuarters(q[2] | 1));
+		CHECK(drawn(self, east, west) == drawn(sixteenths(self), sixteenths(east), west));
+	}
+}
+
+TEST_CASE("MapblockMeshGenerator: a whole cube under a cut node that fills its side draws no face toward it")
+{
+	set_light_decode_table();
+	MockGameDef gamedef;
+	const content_t stone = gamedef.addSimpleNode("stone", 42);
+	gamedef.finalize();
+	for (const bool fills : { true, false }) {
+		MeshMakeData data = gamedef.makeSingleNodeMMD();
+		data.m_vmanip.setNode({ 0, 0, 0 }, { stone, 0, 0 });
+		data.m_vmanip.setNode({ 0, 1, 0 }, { stone, 0, 0 });
+		// over it, its lower half (fills its bottom), or its upper half (doesn't)
+		data.m_shapes.emplace(v3s16(0, 1, 0), shape::Shape::ofQuarters(fills ? 0x00000000FFFFFFFFull : 0xFFFFFFFF00000000ull));
+		MeshCollector col{{}};
+		MapblockMeshGenerator mg{&data, &col};
+		mg.generate();
+		// the cube's top face, at y ½ (BS / 2), facing up
+		bool top = false;
+		for (auto &layer : col.prebuffers)
+			for (auto &buf : layer)
+				for (const auto &v : buf.vertices)
+					top |= v.Normal.Y > 0.5f && std::abs(v.Pos.Y - BS / 2) < 0.01f;
+		CHECK(top == !fills);
+	}
 }
 
 namespace {

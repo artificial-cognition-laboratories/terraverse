@@ -33,7 +33,8 @@ public:
 
 	// How a block's placed by parts: lined up with what's near, or freely (Ctrl).
 	enum class Mode { Snap, Free };
-	// Each frame, before anything's asked: the line they look along (BS, the world's), and how they place.
+	// Each frame, before anything's asked: the line they look along (BS, the world's), and how they place; and the
+	// level they stand at, which the grid's rows start from (sprint 202).
 	void look(const core::line3d<f32> &ray, Mode mode);
 
 	// What a dig would carve where they aim (BS, about the pointed node's centre). None where it digs whole.
@@ -44,8 +45,9 @@ public:
 	// A place done holding a block by parts: asked of the server where it'd go, in place of placing. False if
 	// they're placing whole.
 	bool place(const PointedThing &pointed) const;
-	// Blocks held placed by the next size: whole, as Luanti does, then a half-metre cube of themselves on a
-	// half-metre grid, then a quarter's on a quarter's, then whole again (Tab); and dug by it (carving). Always true.
+	// Blocks held placed by the next size: whole, then a half-metre cube of themselves, then a quarter's, then whole
+	// again (Tab); and dug by it (carving). Each on a grid whose rows start at their feet: standing on the metre
+	// grid, whole is as Luanti places and digs; off it, a metre cube by parts at their level. Always true.
 	bool resize();
 
 private:
@@ -69,6 +71,9 @@ private:
 	void predict(const peel::Box &box) const;
 	// The block held being placed by parts: where, whether it fits.
 	std::optional<Laying> laying(const PointedThing &pointed) const;
+	// A place shown at once, as the server will make it (sprint 202: its answer, the same, changes nothing; a
+	// refusal sends the blocks back as they are).
+	void predict(const Laying &laying) const;
 	// Whether `box` (world sixteenths) fits as the server will judge it: into open blocks or
 	// its own kind with room, resting against something.
 	bool fits(const peel::Box &box) const;
@@ -96,8 +101,16 @@ private:
 	// The block `item`, as a cube of itself the size they place by, if it isn't whole and it's a block.
 	const Json::Value *partOf(const std::string &item) const;
 
+	// How high the grid's rows start, for this size: the level they stand at, in its rows (0: the world's grid).
+	s16 rise() const { return m_level % m_part; }
+	// Where a place by parts lines up, up: with what's built where they aim, else from their feet.
+	s32 riseAt(const Aim &aim, s32 part) const;
+
 	Opts m_opts;
 	s16 m_part = blocks::SIDE;
+	// The level they last stood at (sixteenths in its metre, a quarter's multiple), kept while they're off the
+	// ground: a jump doesn't move the grid.
+	s16 m_level = 0;
 public:
 	// The size chosen (Tab), sixteenths: 16, 8 or 4
 	s16 part() const { return m_part; }

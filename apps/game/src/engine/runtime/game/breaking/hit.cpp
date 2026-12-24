@@ -20,7 +20,7 @@ void write(NetworkPacket &pkt, const Hit &hit)
 	for (const Taken &t : hit.taken) {
 		pkt << t.node << t.content << t.param2;
 		std::ostringstream os(std::ios::binary);
-		t.cells.serialize(os);
+		t.cells.serializeFine(os); // (every sixteenth, 512 bytes: what a strike takes is cut finer than quarters)
 		pkt.putRawString(os.str());
 	}
 }
@@ -37,7 +37,7 @@ Hit read(NetworkPacket &pkt)
 		Taken t;
 		pkt >> t.node >> t.content >> t.param2;
 		std::istringstream is(pkt.readRawString(shape::CELLS / 8), std::ios::binary);
-		t.cells = shape::Shape::deSerialize(is);
+		t.cells = shape::Shape::deSerializeFine(is).settled();
 		hit.taken.push_back(std::move(t));
 	}
 	return hit;

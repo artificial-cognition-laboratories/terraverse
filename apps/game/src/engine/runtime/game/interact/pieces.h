@@ -41,6 +41,12 @@ struct Put {
 };
 [[nodiscard]] Put put(const NodeDefManager &ndef, Map &map, MapNode n, const Where &where);
 
+// `n`, a block drawn from a shape, sunk onto the ground under `at` and its piece's others on the same level, as far
+// as the highest of it clears, by quarters (sprint 202, sunk.h): so it sits on ground cut lower than its block's
+// floor. One that mounts on a wall or a ceiling isn't. The same on the server that puts it (put) and the client
+// that shows it at once.
+MapNode seated(const NodeDefManager &ndef, Map &map, MapNode n, v3s16 at);
+
 // The first block of the piece p is in: p itself, unless it's one of a piece's others.
 v3s16 first(const NodeDefManager &ndef, Map &map, v3s16 p);
 

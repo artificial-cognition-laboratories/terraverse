@@ -257,4 +257,5 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_PLOT",                     2, true }, // 0x76 Terraverse: after TOCLIENT_ADDNODE's, and its block
 	{ "TOCLIENT_EFFECT",                   0, true }, // 0x77 Terraverse: a definition before its plays, each play before its moves
 	{ "TOCLIENT_DAMAGE",                   0, true }, // 0x78 Terraverse: each blow a number, in no order that matters
+	{ "TOCLIENT_PLACED",                   2, true }, // 0x79 Terraverse: after TOCLIENT_ADDNODE's, and its block
 };

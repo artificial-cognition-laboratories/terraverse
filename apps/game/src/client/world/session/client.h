@@ -232,6 +232,7 @@ public:
 	void handleCommand_Effect(NetworkPacket *pkt); // Terraverse (sprint 183)
 	void handleCommand_Damage(NetworkPacket *pkt); // Terraverse (sprint 191)
 	void handleCommand_Plot(NetworkPacket *pkt); // Terraverse (sprint 171)
+	void handleCommand_Placed(NetworkPacket *pkt); // Terraverse (sprint 202)
 	growth::Growth &growth() { return m_growth; } // Terraverse (sprint 171)
 	// Terraverse: a spot of the quarter grid worked (sprint 171: field::Field::Verb)
 	void sendSpot(v3s16 ground, int spot, u8 verb, u8 cells);

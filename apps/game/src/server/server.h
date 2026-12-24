@@ -186,6 +186,8 @@ public:
 
 	// This is run by ServerThread and does the actual processing
 	void AsyncRunStep(float dtime, bool initial_step = false);
+	// The map's queued changes sent (the environment locked): each step, and as soon as a player's packet makes one
+	void sendMapEdits();
 	/// Receive and process all incoming packets. Sleep if the time goal isn't met.
 	/// @param min_time minimum time to take [s]
 	void Receive(float min_time);
@@ -657,13 +659,15 @@ private:
 	// Envlock and conlock should be locked when calling these
 	void sendRemoveNode(v3s16 p, std::unordered_set<u16> *far_players = nullptr,
 			float far_d_nodes = 100);
-	void sendAddNode(v3s16 p, MapNode n,
+	// Terraverse: true if its shape, as the map has it now, went with it (TOCLIENT_ADDNODE, protocol 132)
+	bool sendAddNode(v3s16 p, MapNode n,
 			std::unordered_set<u16> *far_players = nullptr,
 			float far_d_nodes = 100, bool remove_metadata = true);
 	// Terraverse: a node's cut shape, as the map has it now
 	void sendFill(v3s16 p, std::unordered_set<u16> *far_players = nullptr, float far_d_nodes = 100); // Terraverse (sprint 81)
 	void sendShape(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes);
 	void sendPlot(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes); // Terraverse (sprint 171)
+	void sendPlaced(v3s16 p, std::unordered_set<u16> *far_players, float far_d_nodes); // Terraverse (sprint 202)
 	void sendNodeChangePkt(NetworkPacket &pkt, v3s16 block_pos,
 			v3f p, float far_d_nodes, std::unordered_set<u16> *far_players);
 

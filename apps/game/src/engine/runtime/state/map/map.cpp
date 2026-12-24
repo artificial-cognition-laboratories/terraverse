@@ -254,6 +254,7 @@ static void set_node_in_block(const NodeDefManager *nodedef, MapBlock *block,
 		block->m_rises.erase(relpos); // (and ground its rise)
 		block->m_swards.erase(relpos); // (and its grass)
 		block->m_plots.erase(relpos); // (and the plants on it)
+		block->m_placed.erase(relpos); // (and what was placed in it: sprint 202, as its metadata was)
 	}
 	block->setNodeNoCheck(relpos, n);
 }
@@ -788,6 +789,29 @@ bool Map::setPlot(v3s16 p, const plot::Plot &plot)
 	block->raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_SET_NODE);
 	MapEditEvent event;
 	event.type = MEET_PLOT;
+	event.p = p;
+	event.modified_blocks.push_back(bp);
+	dispatchEvent(event);
+	return true;
+}
+
+std::vector<record::Member> Map::getPlaced(v3s16 p)
+{
+	const v3s16 bp = getNodeBlockPos(p);
+	const MapBlock *block = getBlockNoCreateNoEx(bp);
+	return block ? block->m_placed.at(p - bp * MAP_BLOCKSIZE) : std::vector<record::Member>();
+}
+
+bool Map::setPlaced(v3s16 p, std::vector<record::Member> members)
+{
+	const v3s16 bp = getNodeBlockPos(p);
+	MapBlock *block = getBlockNoCreateNoEx(bp);
+	if (!block)
+		return false;
+	block->m_placed.set(p - bp * MAP_BLOCKSIZE, std::move(members));
+	block->raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_SET_NODE);
+	MapEditEvent event;
+	event.type = MEET_PLACED;
 	event.p = p;
 	event.modified_blocks.push_back(bp);
 	dispatchEvent(event);

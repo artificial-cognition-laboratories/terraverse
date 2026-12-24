@@ -277,9 +277,14 @@
 		Soils by their rock, and covers (sprint 194): the horizon's soils are a block for each of the 27 rocks,
 		each biome says what grows on its soil and how its soil lies, and the soils under each cover follow.
 		Only 131 is accepted on either side.
+	PROTOCOL VERSION 132:
+		Building by quarters (sprint 202): a shape (TOCLIENT_SHAPE, and a block's) is a form byte, then its
+		quarters (8 bytes) when it's whole quarters, else every sixteenth (512); map format 37. TOCLIENT_ADDNODE
+		carries the node's shape; TOCLIENT_PLACED, what a node holds placed by parts (was its metadata). Only 132
+		is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 131;
+const u16 LATEST_PROTOCOL_VERSION = 132;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

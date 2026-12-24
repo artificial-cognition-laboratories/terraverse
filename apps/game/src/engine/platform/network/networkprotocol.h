@@ -67,6 +67,7 @@ enum ToClientCommand : u16
 		v3s16 position
 		serialized mapnode
 		u8 keep_metadata
+		u8 shaped (Terraverse, protocol 132): 0 nothing said of its shape, 1 its shape follows (Shape::serialize), 2 whole
 	*/
 
 	TOCLIENT_REMOVENODE = 0x22,
@@ -712,7 +713,7 @@ enum ToClientCommand : u16
 		first, on the same channel).
 		v3s16 node
 		u8 whole: 1 if it's no longer cut
-		if not: u8[512] the shape (Shape::serialize)
+		if not: the shape (Shape::serialize: u8 form, then 8 bytes of quarters or 512 of sixteenths)
 	*/
 
 	TOCLIENT_BLUEPRINTS = 0x6C,
@@ -825,7 +826,14 @@ enum ToClientCommand : u16
 		v3f at (nodes), u16 amount, u8 flags (1 head, 2 killed)
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x79,
+	TOCLIENT_PLACED = 0x79,
+	/*
+		Terraverse (sprint 202): the things placed by parts a node holds changed (record::Placed)
+		v3s16 node
+		std::string them (record::Placed::serializeNode; none: forgotten)
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x7A,
 };
 
 enum ToServerCommand : u16

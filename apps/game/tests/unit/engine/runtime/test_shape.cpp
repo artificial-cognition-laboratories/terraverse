@@ -8,6 +8,9 @@
 #include "src/engine/runtime/state/map/block/mapblock.h"
 #include "src/engine/platform/base/noise.h"
 #include "src/engine/platform/base/serialization.h"
+#include "src/engine/build/define/content/nodemetadata.h"
+#include "library/universe/form/cut/cut.h"
+#include <memory>
 #include <sstream>
 
 using namespace shape;
@@ -135,4 +138,67 @@ TEST_CASE("Shape: aim")
 	// a point past the node's top (smoothed ground rising): the cell above's
 	const Sixteenth risen = hit(node, centre + v3f(0, 0.8f * BS, 0), v3s16(0, 1, 0));
 	CHECK((risen.node == node + v3s16(0, 1, 0) && risen.cell.Y == 4));
+}
+
+// Building at quarters (sprint 202): a block's shapes that are whole quarters are kept in 9 bytes, not 512, and
+// what was placed by parts goes with the block; a block saved before (format 36) reads the same, its shapes
+// as quarters and its placed things out of its metadata, which is left without them.
+TEST_CASE("Shape: quarters and placed things kept with the block, and read from format 36")
+{
+	unit::Defs defs;
+	IGameDef *gamedef = &defs;
+	const Shape lower = Shape::ofQuarters(0x00000000FFFFFFFFull);
+	const v3s16 pos(2, -1, 3), rel(3, 4, 5);
+	const v3s16 node = pos * MAP_BLOCKSIZE + rel;
+	const v3s32 at = v3s32(node.X, node.Y, node.Z) * STEPS;
+	const record::Member stone{ "core:stone", { at, at + v3s32(15, 7, 15) } };
+	const auto block = [&]() {
+		auto b = std::make_unique<MapBlock>(pos, gamedef);
+		for (s16 x = 0; x < MAP_BLOCKSIZE; x++)
+			for (s16 y = 0; y < MAP_BLOCKSIZE; y++)
+				for (s16 z = 0; z < MAP_BLOCKSIZE; z++)
+					b->setNodeNoCheck({ x, y, z }, MapNode(CONTENT_AIR));
+		b->setNodeNoCheck(rel, MapNode(defs.content.stone));
+		b->m_shapes.set(rel, lower);
+		return b;
+	};
+	const auto sized = [&](MapBlock &b, u8 version) {
+		std::ostringstream os(std::ios::binary);
+		b.m_shapes.serialize(os, version); // (the block's shapes as kept, before the block's compressed)
+		return os.str().size();
+	};
+
+	// now: kept with the block, the shape as quarters
+	{
+		const auto b = block();
+		b->m_placed.set(rel, { stone });
+		CHECK(sized(*b, 37) == 2 + 2 + 9);   // (a count, the node, its 9 bytes)
+		CHECK(sized(*b, 36) == 2 + 2 + 512); // (before: every sixteenth)
+		std::stringstream ss(std::ios::binary | std::ios::in | std::ios::out);
+		b->serialize(ss, 37, true, -1);
+		MapBlock back(pos, gamedef);
+		back.deSerialize(ss, 37, true);
+		REQUIRE(back.m_shapes.get(rel));
+		CHECK_FALSE(back.m_shapes.get(rel)->finer());
+		CHECK(*back.m_shapes.get(rel) == lower);
+		REQUIRE(back.m_placed.at(rel).size() == 1);
+		CHECK(back.m_placed.at(rel)[0].item == "core:stone");
+		CHECK(back.m_placed.at(rel)[0].box.max == stone.box.max);
+	}
+	// format 36: the record in the node's metadata, as text; read into the block's, the metadata gone with it
+	{
+		const auto b = block();
+		NodeMetadata *meta = new NodeMetadata(gamedef->idef());
+		meta->setString(record::KEY, record::write({ stone }));
+		b->m_node_metadata.set(rel, meta);
+		std::stringstream ss(std::ios::binary | std::ios::in | std::ios::out);
+		b->serialize(ss, 36, true, -1);
+		MapBlock back(pos, gamedef);
+		back.deSerialize(ss, 36, true);
+		REQUIRE(back.m_shapes.get(rel));
+		CHECK_FALSE(back.m_shapes.get(rel)->finer());
+		REQUIRE(back.m_placed.at(rel).size() == 1);
+		CHECK(back.m_placed.at(rel)[0].box.min == stone.box.min);
+		CHECK_FALSE(back.m_node_metadata.get(rel));
+	}
 }

@@ -132,6 +132,7 @@ const ToClientCommandHandler toClientCommandTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_PLOT",                     TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Plot }, // 0x76 Terraverse
 	{ "TOCLIENT_EFFECT",                   TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Effect }, // 0x77 Terraverse
 	{ "TOCLIENT_DAMAGE",                   TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Damage }, // 0x78 Terraverse
+	{ "TOCLIENT_PLACED",                   TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Placed }, // 0x79 Terraverse
 };
 
 const static ServerCommandFactory null_command_factory = { nullptr, 0, false };

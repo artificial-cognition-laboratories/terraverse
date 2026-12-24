@@ -11,7 +11,7 @@
 
 /*
 	What's placed (sprint 123): each member placed into the world, remembered
-	in the metadata of every block it's in (KEY), so breaking it gives it back
+	in every block it's in (Placed; until sprint 202 their metadata's KEY, still read from an old world), so breaking it gives it back
 	whole. A box in world sixteenths (a node's ·16 plus the cell). Written by
 	the server; read by it and by the client, to outline the member aimed at.
 */

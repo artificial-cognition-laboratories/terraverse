@@ -244,6 +244,11 @@ void MapBlock::copyFrom(const VoxelManipulator &src)
 	m_plots.each([&](v3s16 rel, const plot::Plot &) {
 		planted.emplace_back(rel, getNodeNoCheck(rel).getContent());
 	});
+	// and what was placed in it its node's
+	std::vector<std::pair<v3s16, content_t>> built;
+	m_placed.each([&](v3s16 rel, const std::vector<record::Member> &) {
+		built.emplace_back(rel, getNodeNoCheck(rel).getContent());
+	});
 	// Copy from VoxelManipulator to data
 	src.copyTo(data, data_area, v3s16(0,0,0),
 			getPosRelative(), data_size);
@@ -262,6 +267,9 @@ void MapBlock::copyFrom(const VoxelManipulator &src)
 	for (const auto &[rel, was] : planted)
 		if (getNodeNoCheck(rel).getContent() != was)
 			m_plots.erase(rel);
+	for (const auto &[rel, was] : built)
+		if (getNodeNoCheck(rel).getContent() != was)
+			m_placed.erase(rel);
 	tryShrinkNodes();
 	changes++;
 }
@@ -495,7 +503,7 @@ void MapBlock::serialize(std::ostream &os_compressed, u8 version, bool disk, int
 		compress(os_raw.str(), os, version, compression_level);
 	}
 	if (version >= 30)
-		m_shapes.serialize(os);
+		m_shapes.serialize(os, version);
 	if (version >= 31)
 		m_fills.serialize(os);
 	if (version >= 32)
@@ -506,6 +514,8 @@ void MapBlock::serialize(std::ostream &os_compressed, u8 version, bool disk, int
 		m_swards.serialize(os);
 	if (version >= 36)
 		m_plots.serialize(os);
+	if (version >= 37)
+		m_placed.serialize(os, getPosRelative());
 
 	/*
 		Data that goes to disk, but not the network
@@ -616,7 +626,7 @@ void MapBlock::deSerializeUncompressed(std::istream &is, u8 version, bool disk)
 			<<": Node metadata"<<std::endl);
 	m_node_metadata.deSerialize(is, m_gamedef->idef());
 	if (version >= 30)
-		m_shapes.deSerialize(is);
+		m_shapes.deSerialize(is, version);
 	if (version >= 31)
 		m_fills.deSerialize(is);
 	if (version >= 32)
@@ -627,6 +637,10 @@ void MapBlock::deSerializeUncompressed(std::istream &is, u8 version, bool disk)
 		m_swards.deSerialize(is);
 	if (version >= 36)
 		m_plots.deSerialize(is);
+	if (version >= 37)
+		m_placed.deSerialize(is, getPosRelative());
+	else
+		placedFromMetadata();
 
 	/*
 		Data that is only on disk
@@ -683,7 +697,27 @@ void MapBlock::takeContents(MapBlock &decoded)
 	std::swap(m_rises, decoded.m_rises);
 	std::swap(m_swards, decoded.m_swards);
 	std::swap(m_plots, decoded.m_plots);
+	std::swap(m_placed, decoded.m_placed);
 	changes++;
+}
+
+// Terraverse: before map format 37, what was placed by parts was text in each node's metadata (record::KEY): read
+// into the block's record, and the metadata left without it (sprint 202)
+void MapBlock::placedFromMetadata()
+{
+	for (const v3s16 &rel : m_node_metadata.getAllKeys()) {
+		NodeMetadata *meta = m_node_metadata.get(rel);
+		if (!meta->contains(record::KEY))
+			continue;
+		try {
+			m_placed.set(rel, record::read(meta->getString(record::KEY)));
+		} catch (const std::invalid_argument &e) {
+			throw SerializationError(std::string("MapBlock: placed things in metadata it can't read: ") + e.what());
+		}
+		meta->removeString(record::KEY);
+		if (meta->empty())
+			m_node_metadata.remove(rel);
+	}
 }
 
 void MapBlock::deSerializeNetworkSpecific(std::istream &is)

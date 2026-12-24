@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
+#include "src/engine/runtime/game/interact/pieces.h"
 #include "src/engine/runtime/state/map/plant_cell.h"
 #include "src/client/app/game_internal.h"
 #include "src/client/views/game/sky/solar.h"
@@ -5634,6 +5635,8 @@ bool Game::nodePlacement(const ItemDefinition &selected_def,
 			predicted_node.setParam2(dir.Z < 0 ? 2 : 0);
 		}
 	}
+	// Terraverse: sunk onto cut ground under it, as the server puts it (sprint 202)
+	predicted_node = interact::pieces::seated(*nodedef, map, predicted_node, p);
 
 	// Check attachment if node is in group attached_node
 	int an = itemgroup_get(predicted_f.groups, "attached_node");

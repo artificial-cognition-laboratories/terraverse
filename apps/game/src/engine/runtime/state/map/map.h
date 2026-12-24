@@ -51,6 +51,7 @@ enum MapEditEventType {
 	MEET_SHAPE,
 	MEET_FILL, // Terraverse: a node's liquid (sprint 81)
 	MEET_PLOT, // Terraverse: the plants a node of ground keeps (sprint 171)
+	MEET_PLACED, // Terraverse: the things placed by parts a node holds (sprint 202)
 };
 
 struct MapEditEvent
@@ -92,6 +93,7 @@ struct MapEditEvent
 		case MEET_SHAPE:
 		case MEET_FILL:
 		case MEET_PLOT:
+		case MEET_PLACED:
 			return VoxelArea(p);
 		case MEET_OTHER:
 		{
@@ -275,6 +277,11 @@ public:
 	// Terraverse: the plants a node of ground keeps (sprint 171: plot::Plot; empty: none). Setting it tells the
 	// clients (MEET_PLOT); false where its block isn't loaded.
 	bool setPlot(v3s16 p, const plot::Plot &plot);
+	// Terraverse: the things placed by parts meeting the node at p (record::Placed, sprint 202; none where its block
+	// isn't loaded). Setting them tells the clients (MEET_PLACED); false where its block isn't loaded. A node's
+	// content changing forgets them, as it did its metadata.
+	std::vector<record::Member> getPlaced(v3s16 p);
+	bool setPlaced(v3s16 p, std::vector<record::Member> members);
 	/*
 		The boxes the node at p is stood on and pointed at, if it isn't
 		its definition's: a cut node's sixteenths, smoothed ground's

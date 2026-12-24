@@ -9,6 +9,7 @@
 #include "src/engine/engine.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/build/define/content/nodemetadata.h"
+#include "src/engine/build/define/content/sunk.h"
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/runtime/game/interact/doors.h"
@@ -163,6 +164,45 @@ TEST_CASE("a big piece: placed whole where there's room, turned with its facing,
 	CHECK(game.node(AT) == "air");
 	CHECK(game.node(AT + v3s16(0, 1, 0)) == "air");
 	CHECK(ndef.get("furniture:oak_wardrobe__0_1_0").drop == "furniture:oak_wardrobe");
+}
+
+TEST_CASE("furniture sits on ground cut lower than its block's floor, sunk to it by quarters, its boxes with it")
+{
+	TestGame game = TestGame::boot({ .world = worlds::Flat{}, .mods = Mods::Official });
+	engine::World &w = game.world();
+	game.load({ -3, 0, -3 }, { 3, 5, 3 });
+	const NodeDefManager &ndef = *w.nodes;
+	Map &map = w.env->getMap();
+	const auto cut = [&](int rows) {
+		game.set(AT - v3s16(0, 1, 0), "core:stone");
+		shape::Shape s;
+		for (s32 y = 0; y < rows; y++)
+			for (s32 z = 0; z < shape::STEPS; z++)
+				s.setRow(y, z, 0xffff);
+		map.setShape(AT - v3s16(0, 1, 0), s);
+	};
+	const MapNode stool(ndef.getId("furniture:oak_stool"), 0, 1);
+	const auto put = [&]() { return pieces::put(ndef, map, stool, { .under = AT - v3s16(0, 1, 0), .above = AT, .at = AT }).n; };
+
+	// the ground under it cut half down: it sinks half a block, its facing kept, its boxes lowered with it
+	cut(8);
+	const MapNode half = put();
+	CHECK(sunk::depth(ndef.get(half), half.param2) == 8);
+	CHECK((half.param2 & 0x03) == 1);
+	std::vector<aabb3f> boxes;
+	half.getCollisionBoxes(&ndef, &boxes);
+	REQUIRE_FALSE(boxes.empty());
+	f32 low = 1e9f;
+	for (const aabb3f &b : boxes)
+		low = std::min(low, b.MinEdge.Y);
+	CHECK(low == doctest::Approx(-BS)); // its feet on the cut, half a block under its own floor
+	// cut a quarter down, a quarter; whole, not at all
+	cut(12);
+	CHECK(sunk::depth(ndef.get(put()), put().param2) == 4);
+	map.setShape(AT - v3s16(0, 1, 0), shape::Shape::whole()); // (whole: no shape)
+	CHECK(sunk::depth(ndef.get(put()), put().param2) == 0);
+	// a door's open bit and the sink are each their own
+	CHECK((sunk::with(doors::DOOR_OPEN | 3, 12) & (doors::DOOR_OPEN | 3)) == (doors::DOOR_OPEN | 3));
 }
 
 TEST_CASE("a wall shelf goes only against a wall, its back to it; a lantern only under a ceiling")

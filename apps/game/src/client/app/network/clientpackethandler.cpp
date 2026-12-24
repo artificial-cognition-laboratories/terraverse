@@ -207,9 +207,48 @@ void Client::handleCommand_AddNode(NetworkPacket* pkt)
 	n.deSerialize((const u8 *)str.data(), m_server_ser_ver);
 
 	bool keep_metadata;
-	*pkt >> keep_metadata;
+	u8 shaped;
+	*pkt >> keep_metadata >> shaped;
+	if (shaped > 2)
+		throw PacketError("TOCLIENT_ADDNODE: a shape that's neither said, sent nor whole");
+	std::optional<shape::Shape> s;
+	if (shaped == 1) {
+		std::istringstream is(pkt->readRawString(pkt->getRemainingBytes()), std::ios::binary);
+		s = shape::Shape::deSerialize(is);
+		if (s->empty())
+			throw SerializationError("TOCLIENT_ADDNODE: an empty shape (the node's removed instead)");
+	}
 
-	addNode(p, n, !keep_metadata);
+	// Terraverse: already so (this client predicted it: placing by parts, sprint 202): nothing to make again
+	Map &map = m_env.getMap();
+	bool valid;
+	const MapNode had = map.getNode(p, &valid);
+	const bool same = valid && had.getContent() == n.getContent() && had.param2 == n.param2 &&
+			(keep_metadata || !map.getNodeMetadata(p));
+	const shape::Shape *was = map.getShape(p);
+	if (same && (shaped == 0 || (shaped == 2 ? !was : was && *was == *s)))
+		return;
+	// (no shape before or after: an ordinary node, remeshed at once as Luanti does)
+	if (shaped == 0 || (shaped == 2 && !was)) {
+		addNode(p, n, !keep_metadata);
+		return;
+	}
+	// the node and its shape both, then made again once with the frame's other ground (Client::flushGround), as a
+	// shape alone is: a mesh made between them would draw it whole
+	std::map<v3s16, MapBlock *> relit;
+	try {
+		if (!same)
+			map.addNodeAndUpdate(p, n, relit, !keep_metadata);
+	} catch (InvalidPositionException &e) {
+		return; // its block isn't here: it comes with the node when it is
+	}
+	if (s)
+		map.keepShape(p, *s);
+	else
+		map.setShape(p, shape::Shape::whole());
+	m_ground_nodes.insert(p);
+	for (const auto &[b, _] : relit)
+		m_ground_blocks.insert(b);
 }
 
 void Client::handleCommand_NodemetaChanged(NetworkPacket *pkt)
@@ -1856,7 +1895,7 @@ void Client::handleCommand_Shape(NetworkPacket *pkt)
 	*pkt >> p >> whole;
 	shape::Shape s = shape::Shape::whole();
 	if (!whole) {
-		std::istringstream is(pkt->readRawString(shape::CELLS / 8), std::ios::binary);
+		std::istringstream is(pkt->readRawString(pkt->getRemainingBytes()), std::ios::binary);
 		s = shape::Shape::deSerialize(is);
 		if (s.empty())
 			throw SerializationError("TOCLIENT_SHAPE: an empty shape (the node's removed instead)");
@@ -1883,6 +1922,16 @@ void Client::handleCommand_Plot(NetworkPacket *pkt)
 	if (!m_env.getMap().setPlot(p, plot))
 		return; // its block isn't here: it comes with the plot when it is
 	addUpdateMeshTaskForNode(p + v3s16(0, 1, 0), false, true);
+}
+
+// Terraverse: the things placed by parts a node holds (sprint 202): kept in its block, read as they aim (not drawn)
+void Client::handleCommand_Placed(NetworkPacket *pkt)
+{
+	v3s16 p;
+	std::string bytes;
+	*pkt >> p >> bytes;
+	std::istringstream is(bytes, std::ios::binary);
+	m_env.getMap().setPlaced(p, record::Placed::deSerializeNode(is, p)); // (its block not here: it comes with it)
 }
 
 // Terraverse: a node's liquid (sprint 81): kept in its block, drawn by the

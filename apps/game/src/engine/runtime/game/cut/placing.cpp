@@ -45,27 +45,32 @@ void Cuts::place(engine::World &world, PlayerSAO *who, const Json::Value &payloa
 		return;
 	}
 	const v3s32 corner(at[0].asInt(), at[1].asInt(), at[2].asInt());
+	const int part = payload["part"].isInt() ? payload["part"].asInt() : 0;
+	// (a whole metre too, placed by parts where its rows start off the grid: sprint 202)
+	if (part != blocks::SIDE && part != blocks::HALF && part != blocks::QUARTER) {
+		warningstream << "cut: " << name << " placed a block by a part it isn't placed by: " << part << std::endl;
+		return;
+	}
+	const peel::Size size{ (s16)part, (s16)part, (s16)part };
+	const int axis = a[0].asInt(); // its grain
+	const v3s32 dims = peel::dims(size, { a[0].asInt(), a[1].asInt(), a[2].asInt() });
+	const peel::Box box{ corner, corner + dims - v3s32(1, 1, 1) };
+	// their client showed it placed (Cutting::predict): refused, what's there is sent again, so they see it isn't
+	const auto no = [&](const std::string &why) {
+		resend(world, box);
+		refuse(world, who, why);
+	};
 	const v3f where = v3f(corner.X, corner.Y, corner.Z) / shape::STEPS * BS;
 	if (who->getEyePosition().getDistanceFrom(where) > REACH * BS) {
 		warningstream << "cut: " << name << " placed a block out of reach, at " << corner << std::endl;
-		return;
+		return resend(world, box);
 	}
 	ItemStack selected, hand;
 	ItemStack held = who->getWieldedItem(&selected, &hand);
 	const NodeDefManager *ndef = world.nodes.get();
 	content_t block;
 	if (!ndef->getId(held.name, block) || !blocks::placed(ndef->get(block)))
-		return refuse(world, who, "Hold a block to place it by parts.");
-	const int part = payload["part"].isInt() ? payload["part"].asInt() : 0;
-	if (part != blocks::HALF && part != blocks::QUARTER) {
-		warningstream << "cut: " << name << " placed a block by a part it isn't placed by: " << part << std::endl;
-		return;
-	}
-	const peel::Size size{ (s16)part, (s16)part, (s16)part };
-
-	const int axis = a[0].asInt(); // its grain
-	const v3s32 dims = peel::dims(size, { a[0].asInt(), a[1].asInt(), a[2].asInt() });
-	const peel::Box box{ corner, corner + dims - v3s32(1, 1, 1) };
+		return no("Hold a block to place it by parts.");
 	Map &map = world.env->getMap();
 	// its grain, if it has one (a log); else as it comes
 	const u8 param2 = ndef->get(block).rotates ? peel::facedir(axis) : 0;
@@ -76,26 +81,19 @@ void Cuts::place(engine::World &world, PlayerSAO *who, const Json::Value &payloa
 		bool valid;
 		const MapNode n = map.getNode(p, &valid);
 		if (!valid)
-			return refuse(world, who, "That's not loaded yet.");
+			return no("That's not loaded yet.");
 		// its own kind already there is shared: it keeps its own way; cut ground is taken
 		const shape::Shape *was = map.getShape(p);
 		const blocks::Room room = blocks::room({ .features = ndef->get(n), .content = n.getContent(), .shape = was,
 			.built = !members(world, p).empty() }, block);
 		if (room == blocks::Room::BLOCKED)
-			return refuse(world, who, "Something's in the way there.");
+			return no("Something's in the way there.");
 		if (room == blocks::Room::TAKEN)
 			taken.push_back(p);
-		shape::Shape s = room == blocks::Room::OPEN ? shape::Shape() : *was;
-		const v3s32 base = record::world(p, v3s16(0, 0, 0));
-		for (s32 cy = std::max(box.min.Y, base.Y); cy <= std::min(box.max.Y, base.Y + shape::STEPS - 1); cy++)
-			for (s32 cz = std::max(box.min.Z, base.Z); cz <= std::min(box.max.Z, base.Z + shape::STEPS - 1); cz++)
-				for (s32 cx = std::max(box.min.X, base.X); cx <= std::min(box.max.X, base.X + shape::STEPS - 1); cx++) {
-					const v3s16 cell(cx - base.X, cy - base.Y, cz - base.Z);
-					if (s.has(cell))
-						return refuse(world, who, "Something's in the way there.");
-					s.set(cell, true);
-				}
-		writes.push_back({ p, s });
+		const std::optional<shape::Shape> s = blocks::laid(was, room, p, box);
+		if (!s)
+			return no("Something's in the way there.");
+		writes.push_back({ p, *s });
 	}
 	// it must rest against something: the ground, a block, another placed
 	const auto solid = [&](v3s32 c) {
@@ -108,7 +106,7 @@ void Cuts::place(engine::World &world, PlayerSAO *who, const Json::Value &payloa
 		return !s || s->has(v3s16(c.X & 15, c.Y & 15, c.Z & 15));
 	};
 	if (!record::touches(box, solid))
-		return refuse(world, who, "It needs something to rest against.");
+		return no("It needs something to rest against.");
 	// the cut ground it goes into becomes what's placed, its shape kept, so it stands flush on it: the ground given
 	// back (a block of it for half a block or more). TEMP(2026-12-22): a block holds one material, so what's placed
 	// takes the ground it shares a block with; until a block can hold two, its footing is of it.
@@ -213,26 +211,13 @@ void Cuts::forget(engine::World &world, const peel::Box &box)
 
 std::vector<record::Member> Cuts::members(engine::World &world, v3s16 p)
 {
-	const NodeMetadata *meta = world.env->getMap().getNodeMetadata(p);
-	return meta ? record::read(meta->getString(record::KEY)) : std::vector<record::Member>();
+	return world.env->getMap().getPlaced(p);
 }
 
 void Cuts::keep(engine::World &world, v3s16 p, const std::vector<record::Member> &members)
 {
-	Map &map = world.env->getMap();
-	NodeMetadata *meta = map.getNodeMetadata(p);
-	if (!meta) {
-		if (members.empty())
-			return;
-		meta = new NodeMetadata(world.items.get());
-		map.setNodeMetadata(p, meta);
-	}
-	meta->setString(record::KEY, record::write(members));
-	// so it's saved, and sent
-	MapEditEvent event;
-	event.type = MEET_BLOCK_NODE_METADATA_CHANGED;
-	event.setPositionModified(p);
-	map.dispatchEvent(event);
+	// (kept in its block, saved and sent with it: Map::setPlaced tells the clients)
+	world.env->getMap().setPlaced(p, members);
 }
 
 } // namespace cut

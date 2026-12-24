@@ -48,22 +48,27 @@ void Cutting::predict(const peel::Box &box) const
 	// as the server carves it (carving.cpp), here at once: the hole there the frame it's dug, not a step later
 	Client *client = m_opts.client;
 	Map &map = client->getEnv().getMap();
-	const v3s16 p(box.min.X >> 4, box.min.Y >> 4, box.min.Z >> 4), up(0, 1, 0);
-	map.settleGround(p - up);
-	map.settleGround(p);
-	const MapNode n = map.getNode(p);
-	const ContentFeatures &f = client->ndef()->get(n);
-	if (n.getContent() == CONTENT_IGNORE || f.buildable_to || !f.diggable || f.liquid_type != LIQUID_NONE)
-		return;
-	const shape::Shape left = blocks::carved(map.getShape(p), p, box);
-	if (left.empty()) {
-		client->removeNode(p);
-		return;
+	const v3s16 up(0, 1, 0);
+	// (a metre off the grid is in two blocks, one over the other: each carved as it is)
+	for (const v3s16 &p : record::blocks(box)) {
+		map.settleGround(p - up);
+		map.settleGround(p);
+		const MapNode n = map.getNode(p);
+		const ContentFeatures &f = client->ndef()->get(n);
+		if (n.getContent() == CONTENT_IGNORE || f.buildable_to || !f.diggable || f.liquid_type != LIQUID_NONE)
+			continue;
+		if (!map.getShape(p) && !blocks::carvable(f))
+			continue;
+		const shape::Shape left = blocks::carved(map.getShape(p), p, box);
+		if (left.empty()) {
+			client->removeNode(p);
+			continue;
+		}
+		map.setShape(p, left);
+		// (once: a node's remesh reaches as far as the ground's shape reads, so the nodes over and under it too;
+		// three, each with its edges, were most of a dig's frame)
+		client->addUpdateMeshTaskForNode(p, false, true);
 	}
-	map.setShape(p, left);
-	// (once: a node's remesh reaches as far as the ground's shape reads, so the nodes over and under it too; three,
-	// each with its edges, were most of a dig's frame)
-	client->addUpdateMeshTaskForNode(p, false, true);
 }
 
 std::optional<peel::Box> Cutting::carving(const PointedThing &pointed) const
@@ -71,15 +76,26 @@ std::optional<peel::Box> Cutting::carving(const PointedThing &pointed) const
 	if (pointed.type != POINTEDTHING_NODE)
 		return std::nullopt;
 	Map &map = m_opts.client->getEnv().getMap();
-	const bool smoothed = map.groundTop(pointed.node_undersurface).has_value();
-	if (m_part == blocks::SIDE && !smoothed)
-		return std::nullopt;
+	const v3s16 node = pointed.node_undersurface;
+	const bool smoothed = map.groundTop(node).has_value();
+	const s16 rise = this->rise();
+	if (m_part == blocks::SIDE && !smoothed && rise == 0)
+		return std::nullopt; // whole, as Luanti digs
+	if (m_part == blocks::SIDE && rise) {
+		// a metre at their level: of a cube of something, never what's built (a dig gives it back whole) nor
+		// what's drawn as itself (furniture), which are dug whole
+		if (built(map, node))
+			return std::nullopt;
+		bool valid;
+		const MapNode n = map.getNode(node, &valid);
+		if (!valid || (!smoothed && !map.getShape(node) && !blocks::carvable(m_opts.client->ndef()->get(n))))
+			return std::nullopt;
+	}
 	// the sixteenth the crosshair's on, just inside what it hit
 	const v3f in = pointed.intersection_point - pointed.intersection_normal * (0.01f * BS);
 	const v3s32 cell((s32)std::floor((in.X / BS + 0.5f) * shape::STEPS), (s32)std::floor((in.Y / BS + 0.5f) * shape::STEPS),
 			(s32)std::floor((in.Z / BS + 0.5f) * shape::STEPS));
-	const auto grid = [&](s32 c) { return (s32)std::floor((f32)c / m_part) * m_part; };
-	const v3s32 min(grid(cell.X), grid(cell.Y), grid(cell.Z));
+	const v3s32 min(blocks::onGrid(cell.X, m_part, 0), blocks::onGrid(cell.Y, m_part, rise), blocks::onGrid(cell.Z, m_part, 0));
 	return peel::Box{ min, min + v3s32(m_part - 1, m_part - 1, m_part - 1) };
 }
 
@@ -111,8 +127,8 @@ const Json::Value &Cutting::held() const
 
 const Json::Value *Cutting::partOf(const std::string &item) const
 {
-	if (m_part == blocks::SIDE)
-		return nullptr;
+	if (m_part == blocks::SIDE && rise() == 0)
+		return nullptr; // whole, on the grid, as Luanti places
 	const NodeDefManager *ndef = m_opts.client->ndef();
 	content_t id;
 	if (!ndef->getId(item, id) || !blocks::placed(ndef->get(id)))
@@ -180,8 +196,7 @@ v3s32 cellAt(v3f at)
 
 bool built(Map &map, v3s16 q)
 {
-	const NodeMetadata *meta = map.getNodeMetadata(q);
-	return meta && !record::read(meta->getString(record::KEY)).empty();
+	return !map.getPlaced(q).empty();
 }
 } // namespace detail
 

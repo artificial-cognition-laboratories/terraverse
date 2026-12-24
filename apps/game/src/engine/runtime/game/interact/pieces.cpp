@@ -4,6 +4,8 @@
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/game/interact/doors.h"
 #include "src/engine/runtime/state/map/map.h"
+#include "src/engine/build/define/content/sunk.h"
+#include <algorithm>
 
 namespace interact::pieces {
 
@@ -14,6 +16,8 @@ struct Mounted {
 	std::optional<u8> facing;
 };
 Mounted mounted(const NodeDefManager &ndef, MapNode n, v3s16 under, v3s16 above);
+// How far a block at p could sink onto what's under it (sixteenths, by quarters): the highest of that block's top.
+s16 clearing(const NodeDefManager &ndef, Map &map, v3s16 p);
 // The other blocks of the piece whose first block is at `at`, those still there as it put them.
 std::vector<v3s16> rest(const NodeDefManager &ndef, Map &map, v3s16 at);
 } // namespace
@@ -33,6 +37,7 @@ Put put(const NodeDefManager &ndef, Map &map, MapNode n, const Where &where)
 		return { .n = n, .refused = mount.refused };
 	if (mount.facing)
 		n.param2 = (u8)((n.param2 & ~0x03) | *mount.facing);
+	n = seated(ndef, map, n, where.at);
 	Put out{ .n = n };
 	const ContentFeatures &f = ndef.get(n);
 	for (const ContentFeatures::Piece &piece : f.pieces) {
@@ -44,6 +49,20 @@ Put put(const NodeDefManager &ndef, Map &map, MapNode n, const Where &where)
 		out.rest.emplace_back(p, MapNode(ndef.getId(piece.name), n.param1, n.param2));
 	}
 	return out;
+}
+
+MapNode seated(const NodeDefManager &ndef, Map &map, MapNode n, v3s16 at)
+{
+	const ContentFeatures &f = ndef.get(n);
+	if (!sunk::sinks(f) || f.mount != ContentFeatures::Mount::ANY)
+		return n;
+	// it sinks no further than its shallowest footing allows: its own block's, and its piece's others level with it
+	s16 depth = clearing(ndef, map, at);
+	for (const ContentFeatures::Piece &piece : f.pieces)
+		if (piece.offset.Y == 0)
+			depth = std::min(depth, clearing(ndef, map, at + turned(piece.offset, n.param2 & 0x03)));
+	n.param2 = sunk::with(n.param2, depth);
+	return n;
 }
 
 v3s16 first(const NodeDefManager &ndef, Map &map, v3s16 p)
@@ -102,6 +121,32 @@ Mounted mounted(const NodeDefManager &ndef, MapNode n, v3s16 under, v3s16 above)
 	return { .refused = std::string("It goes against a wall") };
 }
 
+} // namespace
+
+namespace {
+s16 clearing(const NodeDefManager &ndef, Map &map, v3s16 p)
+{
+	const v3s16 below = p - v3s16(0, 1, 0);
+	bool loaded;
+	const MapNode under = map.getNode(below, &loaded);
+	if (!loaded || ndef.get(under).buildable_to)
+		return 0; // nothing under it to sink onto
+	// the top of what's under it: a cut block's highest sixteenth filled, smoothed ground's highest column, or whole
+	int top = shape::STEPS;
+	if (const shape::Shape *s = map.getShape(below)) {
+		top = 0;
+		for (int y = shape::STEPS - 1; y >= 0 && !top; y--)
+			for (int z = 0; z < shape::STEPS && !top; z++)
+				if (s->row(y, z))
+					top = y + 1;
+	} else if (const std::optional<ground::Top> t = map.groundTop(below)) {
+		top = 0;
+		for (const auto &column : t->cells)
+			for (const u8 h : column)
+				top = std::max<int>(top, h);
+	}
+	return std::min<s16>((s16)((shape::STEPS - top) / sunk::STEP * sunk::STEP), sunk::MOST);
+}
 } // namespace
 
 } // namespace interact::pieces
