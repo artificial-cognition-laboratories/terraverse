@@ -809,6 +809,9 @@ bool Client::loadMedia(const std::string &data, const std::string &filename,
 	// Terraverse: a mod's view bundle, for the page's frames (sprint 187)
 	if (m_view_files.keep(filename, data))
 		return true;
+	// Terraverse: what the page shows items as, baked (sprint 198)
+	if (m_item_pictures.keep(filename, data))
+		return true;
 
 	const char *image_ext[] = {
 		".png", ".jpg", ".tga",

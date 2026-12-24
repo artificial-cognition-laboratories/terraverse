@@ -17,6 +17,7 @@
 #include "IContextManager.h"
 #include "NearArena.h"
 #include "Stencil.h"
+#include "Probe.h"
 #include <memory>
 #include <unordered_map>
 
@@ -96,7 +97,11 @@ public:
 	u32 stencilBits() const override;
 	void stencilMark(bool on) override;
 	void stencilOnlyUnmarked(bool on) override;
+	void stencilOnlyUnmarkedMarking(bool on) override;
 	void depthResetUnmarked() override;
+	u32 addProbe(const char *vertex, const char *fragment) override;
+	void runProbe(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params, u32 paramVec4s, u32 vertices,
+			u32 instances) override;
 
 	IRenderTarget *addRenderTarget() override;
 
@@ -398,6 +403,7 @@ private:
 	std::unique_ptr<NearArena> Near;
 	std::unique_ptr<NearArena> Far; // Terraverse (2026-12-23): the far view's (putFar)
 	std::unique_ptr<Stencil> StencilPass; // Terraverse (2026-12-23): made when first asked for (stencilMark)
+	std::unique_ptr<Probe> Probes; // Terraverse (2026-12-23): made when first run (runProbe)
 	Stencil &stencil();
 	// an arena's commands from `commands` drawn (drawNearIndirect, drawFarIndirect)
 	void drawArenaIndirect(const NearArena &arena, E_VERTEX_TYPE type, u32 commands, u32 first, u32 count, u32 instances);

@@ -343,14 +343,9 @@ void registerContent(engine::World &world)
 		throw BaseException(std::string("world: forms.json: ") + e.what());
 	}
 	const forms::Forms &tool_forms = *world.terra->forms;
-	// cutting: what each form of tool cuts, and every member, as items (sprint 123)
-	try {
-		world.terra->cuts = cut::Cuts::boot(world, read(world.share, "cuts.json"), tool_forms,
-				[&world](const std::string &name, const Json::Value &def) { addBlock(world, name, def); });
-	} catch (const std::invalid_argument &e) {
-		throw BaseException(std::string("world: cuts.json: ") + e.what());
-	}
-	// felling: what chops a standing tree (sprint 152), its logs the cut table's
+	// blocks placed and carved by parts (sprint 192)
+	world.terra->cuts = std::make_unique<cut::Cuts>();
+	// felling: what chops a standing tree (sprint 152)
 	try {
 		world.terra->hits = std::make_unique<breaking::Hits>(breaking::Hits::Opts{ .world = world });
 		world.terra->fell = fell::Fell::boot(read(world.share, "fell.json"), tool_forms, *world.terra->hits);

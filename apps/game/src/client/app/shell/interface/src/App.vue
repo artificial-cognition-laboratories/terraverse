@@ -52,6 +52,20 @@ watch(() => [store.ui.mod_panels ?? [], store.screen, store.ui.death] as const, 
     }
     if (!top && screen === "panel") void bridge.send("screen.close", {})
 })
+// a station open (sprint 200): the inventory screen is up, as the bench's, while the server says one's open. Shut
+// (Esc, E), the server's told, and puts the grid back; walked away from, the server closes it and the screen goes
+watch(() => [store.ui.station ?? null, store.screen] as const, ([station, screen], before) => {
+    if (store.mode !== "game") return
+    const [wasStation, wasScreen] = before ?? [null, null]
+    if (station && screen === null) {
+        if (wasScreen === "inventory" && wasStation) {
+            void bridge.send("ui.send", { name: "station.close", payload: {} })
+            return
+        }
+        void bridge.send("screen.open", { name: "inventory" })
+    }
+    if (!station && wasStation && screen === "inventory") void bridge.send("screen.close", {})
+})
 function openLibrary(to: LibraryOpen) {
     libraryOpen.value = to
     void bridge.send("screen.open", { name: "library" })

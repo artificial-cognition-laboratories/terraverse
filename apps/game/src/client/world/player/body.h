@@ -19,6 +19,7 @@
 #include "src/engine/platform/threading/pool.h"
 #include "src/client/world/player/aloft.h"
 #include "src/client/world/player/punches.h"
+#include "src/client/world/player/perch.h"
 #include <optional>
 #include <utility>
 #include <vector>
@@ -72,7 +73,7 @@ public:
 	// The near world this flight asks for, of `wanted` nodes.
 	float nearRange(float wanted) const { return m_aloft.nearRange(wanted); }
 	// How it holds itself now: what was asked, unless a ceiling won't let it up.
-	figure::Stance stance() const { return m_driving ? figure::Stance::SIT : m_mover ? m_mover->stance() : figure::Stance::STAND; }
+	figure::Stance stance() const { return m_driving || perch.on() ? figure::Stance::SIT : m_mover ? m_mover->stance() : figure::Stance::STAND; }
 	// A slide or roll has finished since last asked: a tapped crouch is used up by it.
 	// New presses, not holds: Space takes hold of what's in reach, Ctrl lets go.
 	void pressJump() { if (m_mover) m_mover->pressJump(); }
@@ -168,6 +169,8 @@ public:
 
 	// When your punches land (punches.h): the game asks, the figure throws one for each.
 	Punches punches;
+	// Sat on a chair, lain in a bed (sprint 201): held there, its body out of the physics till it gets up.
+	Perch perch;
 	// The wheels of what's driven here on the ground (sprint 84: they press
 	// loose ground, predicted here); none if nothing's driven.
 	std::vector<physics::World::Contact> drivenWheels() const;
@@ -217,7 +220,6 @@ private:
 	std::unique_ptr<movement::Mover> m_mover; // the player as a character, once walked
 	LocalPlayer *m_player = nullptr; // this move()'s: a seam turns its view
 	double m_behind = 0;   // s not yet stepped
-	bool m_was_place = false; // right click held last step: each press is a kick
 	v3f m_set{ 0 };        // where it last put the player (BS): moved since, they were put elsewhere
 	v3f m_shove{ 0 };      // pushed aside since its last step (nodes: shove)
 	std::map<u16, Mirror> m_mirrors;

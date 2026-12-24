@@ -7,6 +7,8 @@ import { DryRun, type DryLog } from "../art/dry"
 import type { ScratchT } from "../dev/scratch"
 import type { ProjectsT } from "../project"
 import { iso, plan } from "./draw"
+import type { EngineT } from "../engine"
+import { Render } from "./render"
 
 /** One scene seen: what the check says of it, and its pictures, by view. */
 export type Seen = {
@@ -23,11 +25,13 @@ export type Seen = {
  * View — the scenes a project's mods declare, laid without the game and checked: each one described at the origin,
  * laid into memory, put to its check, and drawn as a plan from the sky, a plan cut over each floor any building has,
  * and isometric views from the south-west and the north-east. Its mods are loaded as `terra prepare` loads them.
+ * With `render`, each scene that passes its check and names views (scene.view) is drawn from them by the game itself.
  */
-export function View(opts: { projects: ProjectsT; scratch: ScratchT }) {
+export function View(opts: { projects: ProjectsT; scratch: ScratchT; engine: EngineT }) {
     const dry = DryRun({ art: { kind: "baked" } })
+    const renderer = Render({ engine: opts.engine })
 
-    async function look(from: string, e: { match: string | null; out: string | null }): Promise<{ root: string; scenes: Seen[]; logs: DryLog[] }> {
+    async function look(from: string, e: { match: string | null; out: string | null; render?: boolean }): Promise<{ root: string; scenes: Seen[]; logs: DryLog[] }> {
         const project = opts.projects.find(from)
         const server = await opts.scratch.serverOf(project, { in: null })
         const prepared = await server.prepare()
@@ -35,13 +39,23 @@ export function View(opts: { projects: ProjectsT; scratch: ScratchT }) {
         const decls = loaded.scenes.filter(d => e.match === null || d.name.includes(e.match))
         if (!decls.length) throw err("SCENE_UNKNOWN", { detail: e.match ? `no scene declared matches ${e.match}` : "the project's mods declare no scenes" })
         const out = e.out ?? join(project.root, ".terra", "view")
-        return { root: project.root, logs: loaded.logs, scenes: decls.map(d => see(d.name, Placed({ world: Grid(), decl: d, at: [0, 0, 0], things: loaded.thing }), out)) }
+        const scenes: Seen[] = []
+        for (const d of decls) {
+            const scene = Placed({ world: Grid(), decl: d, at: [0, 0, 0], lib: loaded.lib })
+            const seen = see(d.name, scene, out)
+            // drawn by the game only once it's sound: a scene that fails its check would refuse to build there
+            const rendered = e.render && !seen.problems.length
+                ? await renderer.render({ scene: d.name, views: scene.views, server: prepared, out: dirOf(out, d.name) })
+                : {}
+            scenes.push({ ...seen, pictures: { ...seen.pictures, ...rendered } })
+        }
+        return { root: project.root, logs: loaded.logs, scenes: scenes }
     }
 
     function see(name: string, scene: ReturnType<typeof Placed>, out: string): Seen {
         const grid = scene.model()
         const problems = scene.check()
-        const dir = join(out, name.replace(":", "."))
+        const dir = dirOf(out, name)
         mkdirSync(dir, { recursive: true })
         // a plan from the sky, and one cut over each floor any building has (its walls' first rows standing, its rooms open)
         const ground = scene.whole.min[1]
@@ -61,3 +75,5 @@ export function View(opts: { projects: ProjectsT; scratch: ScratchT }) {
 }
 
 export type ViewT = ReturnType<typeof View>
+
+const dirOf = (out: string, scene: string) => join(out, scene.replace(":", "."))

@@ -32,6 +32,7 @@ struct Mesh
 		std::vector<Vertex> vertices;
 		std::vector<u16> indices;
 		u8 quarter = 0; // which of the tile's children it lies in (TileKey's: bit 0 x, bit 1 z)
+		u8 block = 0;   // which of its blocks (land/faces.h: blockOf), the quarter's one of
 	};
 	std::vector<Part> parts;
 };

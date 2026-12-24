@@ -38,6 +38,9 @@ public:
 	bool reload();
 	// Degrees to raise the view by this frame: what's left of the shots' recoil, taken quickly.
 	float kick(float dtime);
+	// The held gun's bloom, where its shots can go now (arms/bloom.h, as the server strays them): the cone's edge
+	// as a share of half the view's height, `fov_y` radians tall. None: no gun held.
+	std::optional<float> reticle(float fov_y) const;
 
 private:
 	enum class Held { Nothing, Gun, Grenade, Detonator, Spout };
@@ -49,6 +52,7 @@ private:
 	Button m_was = Button::Up;
 	float m_wait = 0;      // s till the gun may fire again
 	float m_owed_kick = 0; // degrees of recoil not yet taken
+	float m_heat = 0;      // degrees the shots just fired have bloomed the gun
 	int m_loaded = -1;     // what's loaded as far as this client's counted: the server's, less what's been fired since
 	std::string m_told;    // the last "arms.held" it counted from
 };

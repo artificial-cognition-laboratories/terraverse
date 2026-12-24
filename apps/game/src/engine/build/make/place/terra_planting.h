@@ -54,6 +54,7 @@ public:
 		LandAt land;
 		TreeSpot spot;
 		const crops::Crops &crops; // what grows wild on the quarter grid
+		content_t soil; // the generator's soil (mapgen_soil): only a column topped with it is turf; sand, gravel and bare rock aren't
 	};
 	explicit Planting(Opts opts);
 

@@ -21,17 +21,19 @@ namespace {
 bool inside(const Area &area, v3f p);
 } // namespace
 
-std::optional<v3f> struck(ServerEnvironment &env, const NodeDefManager *ndef, v3f a, v3f b, u16 caster)
+std::optional<Struck> struck(ServerEnvironment &env, const NodeDefManager *ndef, v3f a, v3f b, u16 caster,
+		const std::vector<u16> &past)
 {
 	RaycastState state(core::line3d<f32>(a * BS, b * BS), true, false, std::nullopt);
 	PointedThing p;
 	for (env.continueRaycast(&state, &p); p.type != POINTEDTHING_NOTHING; env.continueRaycast(&state, &p)) {
 		if (p.type == POINTEDTHING_NODE && ndef->get(env.getMap().getNode(p.node_undersurface)).walkable)
-			return p.intersection_point / BS;
-		if (p.type == POINTEDTHING_OBJECT && p.object_id != caster) {
+			return Struck{ .at = p.intersection_point / BS };
+		if (p.type == POINTEDTHING_OBJECT && p.object_id != caster &&
+				std::find(past.begin(), past.end(), p.object_id) == past.end()) {
 			ServerActiveObject *obj = env.getActiveObject(p.object_id);
 			if (obj && !obj->isGone() && (obj->getType() == ACTIVEOBJECT_TYPE_PLAYER || obj->getHP() > 0))
-				return p.intersection_point / BS;
+				return Struck{ .at = p.intersection_point / BS, .body = p.object_id };
 		}
 	}
 	return std::nullopt;
@@ -41,7 +43,8 @@ std::optional<v3f> struck(ServerEnvironment &env, const NodeDefManager *ndef, v3
 // a sphere, buried and air alike, cost the matter's step ~20 ms after ten casts.
 v3f aimed(engine::World &world, v3f from, v3f dir, float range, u16 caster)
 {
-	return struck(*world.env, world.nodes.get(), from, from + dir * range, caster).value_or(from + dir * range);
+	const std::optional<Struck> s = struck(*world.env, world.nodes.get(), from, from + dir * range, caster);
+	return s ? s->at : from + dir * range;
 }
 
 std::optional<v3f> ground(engine::World &world, v3f at, float depth)
@@ -111,8 +114,12 @@ void temper(engine::World &world, const Area &area, float kelvin)
 	}
 }
 
-void bodies(engine::World &world, const Area &area, u16 caster, float harm, float push)
+void bodies(engine::World &world, const Area &area, u16 caster, const Blow &blow)
 {
+	const float harm = blow.harm, push = blow.push;
+	// struck by the caster (a kill paid to them, their stats on it), of the spell's element
+	PlayerHPChangeReason why(PlayerHPChangeReason::PLAYER_PUNCH, world.env->getActiveObject(caster));
+	why.element = blow.element;
 	std::vector<ServerActiveObject *> found;
 	world.env->getObjectsInsideRadius(found, area.at * BS, area.radius * BS, [&](ServerActiveObject *obj) {
 		return obj->getId() != caster && !obj->isGone() && inside(area, obj->getBasePosition() / BS);
@@ -123,8 +130,7 @@ void bodies(engine::World &world, const Area &area, u16 caster, float harm, floa
 		away.normalize();
 		if (auto *player = dynamic_cast<PlayerSAO *>(obj)) {
 			if (harm > 0 && !player->isImmortal())
-				player->setHP((s32)player->getHP() - (s32)std::lround(harm),
-						PlayerHPChangeReason(PlayerHPChangeReason::PLAYER_PUNCH, world.env->getActiveObject(caster)));
+				player->setHP((s32)player->getHP() - (s32)std::lround(harm), why);
 			// TEMP(2026-12-17): a player isn't thrown yet: their body is the client's, and has no verb for it
 			continue;
 		}
@@ -132,7 +138,7 @@ void bodies(engine::World &world, const Area &area, u16 caster, float harm, floa
 		if (!entity || entity->getHP() == 0)
 			continue; // a dropped thing, a machine: a spell's for the living
 		if (harm > 0)
-			entity->setHP((s32)entity->getHP() - (s32)std::lround(harm), PlayerHPChangeReason(PlayerHPChangeReason::SET_HP));
+			entity->setHP((s32)entity->getHP() - (s32)std::lround(harm), why);
 		entity->addVelocity(away * push * BS);
 	}
 }

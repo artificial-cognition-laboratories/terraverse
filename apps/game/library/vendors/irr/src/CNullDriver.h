@@ -299,7 +299,11 @@ public:
 	u32 stencilBits() const override { return 0; }
 	void stencilMark(bool on) override {}
 	void stencilOnlyUnmarked(bool on) override {}
+	void stencilOnlyUnmarkedMarking(bool) override {}
 	void depthResetUnmarked() override {}
+	u32 addProbe(const char *vertex, const char *fragment) override;
+	void runProbe(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params, u32 paramVec4s, u32 vertices,
+			u32 instances) override;
 
 	//! Draws the normals of a mesh buffer
 	virtual void drawMeshBufferNormals(const scene::IMeshBuffer *mb, f32 length = 10.f,

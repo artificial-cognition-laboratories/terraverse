@@ -985,6 +985,8 @@ void CNullDriver::removeCompute(u32) { noCompute("removeCompute"); }
 void CNullDriver::beginReadGpuBuffer(u32) { noCompute("beginReadGpuBuffer"); }
 bool CNullDriver::readGpuBuffer(u32, void *, size_t) { noCompute("readGpuBuffer"); return false; }
 void CNullDriver::runCompute(u32, const u32 *, u32, const f32 *, u32, u32) { noCompute("runCompute"); }
+u32 CNullDriver::addProbe(const char *, const char *) { noCompute("addProbe"); }
+void CNullDriver::runProbe(u32, const u32 *, u32, const f32 *, u32, u32, u32) { noCompute("runProbe"); }
 void CNullDriver::drawNearIndirect(u32, u32, u32, u32) { noCompute("drawNearIndirect"); }
 
 void CNullDriver::drawMeshBufferNormals(const scene::IMeshBuffer *mb, f32 length, SColor color)

@@ -5,16 +5,17 @@ import { flags, type Args } from "../args"
 import type { PresentationT } from "../presentation"
 
 /**
- * terra view [folder] [--match text] [--out dir] [--json] — every scene the nearest project's mods declare
+ * terra view [folder] [--match text] [--out dir] [--render] [--json] — every scene the nearest project's mods declare
  * (content.scenes), laid without the game, checked, and drawn: a plan from the sky, one over each floor, and two
- * isometric views, into .terra/view/<scene>/. Fails (exit 1) when any scene fails its check, after drawing it.
+ * isometric views, into .terra/view/<scene>/. `--render`: each scene's named views (scene.view) drawn by the game
+ * itself too, on a display of its own. Fails (exit 1) when any scene fails its check, after drawing it.
  */
 export function ViewCommand(opts: { terra: TerraT; presentation: PresentationT }) {
     const p = opts.presentation
 
     async function run(args: Args): Promise<number> {
-        flags.only(args, ["match", "out", "json"])
-        const seen = await opts.terra.view.look(args.positional[0] ?? ".", { match: flags.value(args, "match") ?? null, out: flags.value(args, "out") ?? null })
+        flags.only(args, ["match", "out", "json", "render"])
+        const seen = await opts.terra.view.look(args.positional[0] ?? ".", { match: flags.value(args, "match") ?? null, out: flags.value(args, "out") ?? null, render: flags.on(args, "render") })
         const failed = seen.scenes.some(s => s.problems.length > 0)
         if (p.mode.machine) {
             p.emit(JSON.stringify({ scenes: seen.scenes, logs: seen.logs }))

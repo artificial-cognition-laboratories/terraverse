@@ -1,0 +1,12 @@
+{
+    "name": "@terraverse/furniture",
+    "version": "0.1.0",
+    "description": "Furniture: chests, trapdoors, gates and what a home is furnished with, each a block drawn from a shape within its metre.",
+    "type": "module",
+    "exports": {
+        ".": "./server/main.ts"
+    },
+    "dependencies": {
+        "@terraverse/materials": "file:../materials"
+    }
+}

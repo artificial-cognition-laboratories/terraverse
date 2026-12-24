@@ -14,6 +14,8 @@ type ProjectOpts = {
     kind: ProjectKind
     /** The program to run as bun, for installs: terra itself. */
     bun: string
+    /** A prepared server folder's blocks and items baked by the engine: a server's last step. */
+    bake: (folder: string) => Promise<"baked" | "unchanged">
 }
 
 /**
@@ -27,7 +29,7 @@ export function Project(opts: ProjectOpts) {
     const configs = Configs({})
     const install = Install({ root: opts.root, bun: opts.bun })
     const typegen = Typegen({ frame: frame })
-    const server = KINDS[opts.kind].runs ? Server({ root: opts.root, frame: frame, packages: packages, configs: configs, typegen: typegen }) : null
+    const server = KINDS[opts.kind].runs ? Server({ root: opts.root, frame: frame, packages: packages, configs: configs, typegen: typegen, bake: opts.bake }) : null
     const prepare = Prepare({
         root: opts.root,
         kind: opts.kind,

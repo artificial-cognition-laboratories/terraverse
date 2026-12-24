@@ -103,7 +103,7 @@ export type ServerConfigData = {
     }
 }
 
-export type PrepareStep = "install" | "config" | "types" | "mods" | "build" | "bake"
+export type PrepareStep = "install" | "config" | "types" | "mods" | "build" | "bake" | "assets"
 
 export type PrepareInput = {
     /** Each step as it starts: a prepare can take seconds, and a caller may show them. */

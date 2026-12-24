@@ -16,14 +16,14 @@ using namespace far;
 
 namespace {
 
-// A tile at the finest level, flat ground, a slab of one crown `side` × `side` voxels one high
-Tile slab(s32 side)
+// A tile at the finest level, flat ground, a slab of one crown `side` × `side` voxels one high, from cell (at, at)
+Tile slab(s32 side, s16 at = 1)
 {
 	Tile t;
 	t.key = { 0, 0, 0, 0 };
 	t.cells.resize((size_t)(TILE + 2) * (TILE + 2));
-	for (s16 j = 4; j < 4 + side; j++)
-		for (s16 i = 4; i < 4 + side; i++)
+	for (s16 j = at; j < at + side; j++)
+		for (s16 i = at; i < at + side; i++)
 			t.plants.push_back({ i, j, 10, 0x3a7d2c, PlantVoxel::Of::Crown });
 	return t;
 }
@@ -58,6 +58,14 @@ TEST_CASE("far crowns: a slab's top is one quad, its whole area")
 	CHECK(merged.up_area == doctest::Approx(36));
 	// unmerged, a face a voxel: 36 tops, 36 bottoms, 24 sides
 	CHECK(merged.quads < 96 / 2);
+}
+
+TEST_CASE("far crowns: faces merge only within their block (each block's drawn and tested alone)")
+{
+	// cells 4..9 cross the blocks' edge at 8 each way: a top in each of the four, the same area
+	const Counted merged = count(plantMesh(slab(6, 4), Palette{}));
+	CHECK(merged.up == 4);
+	CHECK(merged.up_area == doctest::Approx(36));
 }
 
 TEST_CASE("far crowns: every quad wound outward, as its face's normal (they're drawn backface-culled)")

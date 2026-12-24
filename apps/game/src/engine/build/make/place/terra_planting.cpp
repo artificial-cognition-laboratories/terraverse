@@ -222,7 +222,7 @@ const Planting::Foot &Planting::footAt(s16 x, s16 z, bool own)
 	if (own) {
 		out.grass = sward(land->forest, c, cover, land->x, land->z);
 		const flora::Site site = siteOf(c, cover, flora::Forest::Layer::Sward);
-		out.soil = c.made_of.depth > 0 && c.made_of.stones < terragen::ONE * 8 / 10;
+		out.soil = c.top == o.soil && c.made_of.depth > 0 && c.made_of.stones < terragen::ONE * 8 / 10;
 		out.place = { site.heat, site.wet, site.light, statureAt(site, cover, land->x, land->z, out.seed), site.bank, land->x, land->z, out.seed };
 	}
 	return out;

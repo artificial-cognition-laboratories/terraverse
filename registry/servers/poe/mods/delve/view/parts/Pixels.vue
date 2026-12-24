@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A small pixel picture (sprint 195): rows of letters, each a colour of `palette` ("." none), drawn crisp at
-// `size`. The flasks, coins and spell glyphs are these.
+// `size`. The coins are these.
 import { computed } from "vue"
 
 const props = defineProps<{ rows: readonly string[]; palette: Record<string, string>; size: string }>()

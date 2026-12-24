@@ -1,8 +1,8 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-// Cutting's placing half (cutting.h): where a member held would go, which way,
-// lined up with what's built, and asking the server for it. Cutting itself is cutting.cpp.
+// Cutting's placing half (cutting.h): where a block placed by parts would go, lined up with what's built, and
+// asking the server for it. Carving is cutting.cpp.
 
 #include "src/client/world/cut/cutting.h"
 #include "src/engine/runtime/game/cut/blocks.h"
@@ -23,31 +23,18 @@ namespace cut {
 using namespace detail;
 
 namespace {
-constexpr s32 GAP = 24; // sixteenths: how near a member must be, each side, to place between them
-constexpr f32 RANGE = 4.0f * BS;  // how far out a member's placed
+constexpr s32 GAP = 24; // sixteenths: how near something placed must be, each side, to place between them
+constexpr f32 RANGE = 4.0f * BS;  // how far out a block's placed by parts
 constexpr int DROP = 8;           // blocks: how far down from there the ground's looked for
 } // namespace
 
 void Cutting::look(const core::line3d<f32> &ray, Mode mode)
 {
-	// no further than a member's placed
+	// no further than a block's placed by parts
 	m_ray = ray;
 	if (ray.getLength() > RANGE)
 		m_ray.end = ray.start + ray.getVector().normalize() * RANGE;
 	m_mode = mode;
-}
-
-std::optional<Cutting::Ghost> Cutting::ghost(const PointedThing &pointed) const
-{
-	// (by parts, what's outlined is what a dig carves, as Luanti outlines what's dug: carving)
-	if (m_part != blocks::SIDE)
-		return std::nullopt;
-	const std::optional<Laying> l = laying(pointed);
-	if (!l)
-		return std::nullopt;
-	const v3s32 from = record::world(l->aim.node, v3s16(0, 0, 0));
-	const auto edge = [&](v3s32 c) { return (v3f(c.X - from.X, c.Y - from.Y, c.Z - from.Z) / shape::STEPS - v3f(0.5f)) * BS; };
-	return Ghost{ l->aim.node, aabb3f(edge(l->box.min), edge(l->box.max + v3s32(1, 1, 1))), l->fits };
 }
 
 bool Cutting::place(const PointedThing &pointed) const
@@ -58,29 +45,8 @@ bool Cutting::place(const PointedThing &pointed) const
 	Json::Value payload;
 	payload["at"] = list(l->box.min);
 	payload["axes"] = list(v3s32(l->axes[0], l->axes[1], l->axes[2]));
-	if (held().isMember("part"))
-		payload["part"] = held()["part"];
+	payload["part"] = held()["part"];
 	send(m_opts.client, "cut.place", payload);
-	return true;
-}
-
-bool Cutting::turn()
-{
-	if (!held().isObject())
-		return false;
-	std::swap(m_view[SIDE], m_view[FORWARD]);
-	return true;
-}
-
-bool Cutting::tip()
-{
-	if (!held().isObject())
-		return false;
-	// end over end: its length stood up from whichever way it lies, or laid back down that way
-	const int along = m_view[SIDE] == 0 ? SIDE : m_view[FORWARD] == 0 ? FORWARD : UP;
-	if (along != UP)
-		m_laid = along;
-	std::swap(m_view[UP], m_view[m_laid]);
 	return true;
 }
 
@@ -94,8 +60,6 @@ std::optional<Cutting::Laying> Cutting::laying(const PointedThing &pointed) cons
 	const float yaw = player->getYaw() * core::DEGTORAD;
 	const int forward = std::abs(std::sin(yaw)) > std::abs(std::cos(yaw)) ? 0 : 2;
 	const peel::Size size{ (s16)m["along"].asInt(), (s16)m["across"].asInt(), (s16)m["in"].asInt() };
-	if (m_mode == Mode::Stack) // flat, along the way it lies unless that's up, then the way they look
-		return stacking(pointed, size, m_view[SIDE] == 0 ? 2 - forward : forward);
 	const std::optional<Aim> a = placingAim(pointed);
 	if (!a)
 		return std::nullopt;
@@ -103,7 +67,7 @@ std::optional<Cutting::Laying> Cutting::laying(const PointedThing &pointed) cons
 	std::array<int, 3> axes; // along, across, in
 	for (int part = 0; part < 3; part++)
 		for (int v = 0; v < 3; v++)
-			if (m_view[v] == part)
+			if (VIEW[v] == part)
 				axes[part] = world[v];
 	peel::Box box = peel::lay(a->node, a->face, a->cell, peel::dims(size, axes), m_mode == Mode::Free);
 	const int normal = a->face.X ? 0 : a->face.Y ? 1 : 2;
@@ -114,86 +78,34 @@ std::optional<Cutting::Laying> Cutting::laying(const PointedThing &pointed) cons
 		(normal == 0 ? box.min.X : normal == 1 ? box.min.Y : box.min.Z) += shift;
 		(normal == 0 ? box.max.X : normal == 1 ? box.max.Y : box.max.Z) += shift;
 	}
-	if (m.isMember("part")) {
-		// by parts: on their own grid, across the face it's put on (off it, it stands on the face)
-		const s32 part = m["part"].asInt();
-		for (int axis = 0; axis < 3; axis++) {
-			if (axis == normal)
-				continue;
-			s32 &lo = axis == 0 ? box.min.X : axis == 1 ? box.min.Y : box.min.Z;
-			s32 &hi = axis == 0 ? box.max.X : axis == 1 ? box.max.Y : box.max.Z;
-			const s32 to = (s32)std::floor((lo + part / 2.f) / part) * part;
-			hi += to - lo;
-			lo = to;
+	// by parts: on their own grid, across the face it's put on (off it, it stands on the face)
+	const s32 part = m["part"].asInt();
+	for (int axis = 0; axis < 3; axis++) {
+		if (axis == normal)
+			continue;
+		s32 &lo = axis == 0 ? box.min.X : axis == 1 ? box.min.Y : box.min.Z;
+		s32 &hi = axis == 0 ? box.max.X : axis == 1 ? box.max.Y : box.max.Z;
+		const s32 to = (s32)std::floor((lo + part / 2.f) / part) * part;
+		hi += to - lo;
+		lo = to;
+	}
+	// on ground it can't go into (smoothed ground, its surface under its block's top: a block holds one
+	// material), it stands on that block's top, as a block placed whole does
+	if (a->face.Y == 1) {
+		Map &map = m_opts.client->getEnv().getMap();
+		const v3s16 under = blockAt(box.min);
+		bool valid;
+		const MapNode n = map.getNode(under, &valid);
+		if (valid && !m_opts.client->ndef()->get(n).buildable_to && !map.getShape(under)) {
+			const s32 lift = (under.Y + 1) * shape::STEPS - box.min.Y;
+			box.min.Y += lift;
+			box.max.Y += lift;
 		}
-		// on ground it can't go into (smoothed ground, its surface under its block's top: a block holds one
-		// material), it stands on that block's top, as a block placed whole does
-		if (a->face.Y == 1) {
-			Map &map = m_opts.client->getEnv().getMap();
-			const v3s16 under = blockAt(box.min);
-			bool valid;
-			const MapNode n = map.getNode(under, &valid);
-			if (valid && !m_opts.client->ndef()->get(n).buildable_to && !map.getShape(under)) {
-				const s32 lift = (under.Y + 1) * shape::STEPS - box.min.Y;
-				box.min.Y += lift;
-				box.max.Y += lift;
-			}
-		}
-	} else if (m_mode != Mode::Free)
-		box = snap::align(box, near(box), normal);
+	}
 	if (a->between) // longer than the gap: on their faces, not through them
 		box = snap::clear(box, near(box), a->face);
 
 	return Laying{ *a, axes, box, fits(box) };
-}
-
-std::optional<Cutting::Laying> Cutting::stacking(const PointedThing &pointed, const peel::Size &size, int along) const
-{
-	const std::optional<Aim> a = aimed(pointed);
-	LocalPlayer *player = m_opts.client->getEnv().getLocalPlayer();
-	if (!a || !player || pointed.intersection_point.getDistanceFrom(m_ray.start) > RANGE)
-		return std::nullopt;
-	ItemStack selected, hand;
-	const std::string item = player->getWieldedItem(&selected, &hand).name;
-	const v3s32 aim = record::world(a->node, a->cell);
-	const auto axesOf = [](int along) { return std::array<int, 3>{ along, 2 - along, 1 }; };
-	std::array<int, 3> axes = axesOf(along);
-	std::optional<record::Member> on = record::at(near(peel::Box{ aim, aim }), aim);
-	if (on && on->item != item)
-		on.reset();
-	v3s32 base;
-	if (on) {
-		// onto that stack, lying as it does
-		if (peel::dims(size, axesOf(0)) == on->box.max - on->box.min + v3s32(1, 1, 1))
-			axes = axesOf(0);
-		else if (peel::dims(size, axesOf(2)) == on->box.max - on->box.min + v3s32(1, 1, 1))
-			axes = axesOf(2);
-		else
-			on.reset(); // stood up, or a size we don't know: not a stack
-	}
-	const v3s32 dims = peel::dims(size, axes);
-	const auto same = [&](const peel::Box &round) {
-		std::vector<peel::Box> out;
-		for (const record::Member &n : near(round))
-			if (n.item == item)
-				out.push_back(n.box);
-		return out;
-	};
-	if (on) {
-		base = stack::base(on->box, same(on->box));
-	} else {
-		// a new one in the block off the face they aim at (on top of what's aimed, on the ground),
-		// its footprint centred on that block along its length
-		const v3s32 off = aim + v3s32(a->face.X, a->face.Y, a->face.Z);
-		base = record::world(blockAt(off), v3s16(0, 0, 0));
-		if (a->face.Y == 1)
-			base.Y = off.Y;
-		const s32 blocks = ((along == 0 ? dims.X : dims.Z) + 15) / 16;
-		(along == 0 ? base.X : base.Z) -= (blocks - 1) / 2 * 16;
-	}
-	const peel::Box column{ base, base + v3s32((dims.X + 15) / 16 * 16, 4 * 16, (dims.Z + 15) / 16 * 16) };
-	const peel::Box box = stack::next(base, dims, same(column));
-	return Laying{ Aim{ blockAt(box.min), v3s16(0, 1, 0), v3s16(0, 0, 0) }, axes, box, fits(box) };
 }
 
 bool Cutting::fits(const peel::Box &box) const
@@ -201,8 +113,7 @@ bool Cutting::fits(const peel::Box &box) const
 	// open blocks, its own kind with room, or cut ground it'll take (blocks.h)
 	Map &map = m_opts.client->getEnv().getMap();
 	const NodeDefManager *ndef = m_opts.client->ndef();
-	const content_t placing = ndef->getId(held()["timber"].asString());
-	const bool timber = ndef->get(placing).groups.count("timber");
+	const content_t placing = ndef->getId(held()["block"].asString());
 	bool fits = true;
 	for (const v3s16 &p : record::blocks(box)) {
 		if (!fits)
@@ -214,7 +125,7 @@ bool Cutting::fits(const peel::Box &box) const
 		const shape::Shape *s = map.getShape(p);
 		const NodeMetadata *meta = map.getNodeMetadata(p);
 		const blocks::Room room = blocks::room({ .features = ndef->get(n), .content = n.getContent(), .shape = s,
-			.built = meta && !record::read(meta->getString(record::KEY)).empty() }, placing, timber);
+			.built = meta && !record::read(meta->getString(record::KEY)).empty() }, placing);
 		if (room == blocks::Room::OPEN)
 			continue;
 		fits = room != blocks::Room::BLOCKED;
@@ -224,7 +135,7 @@ bool Cutting::fits(const peel::Box &box) const
 				for (s32 x = std::max(box.min.X, base.X); fits && x <= std::min(box.max.X, base.X + 15); x++)
 					fits = !s->has(v3s16(x - base.X, y - base.Y, z - base.Z));
 	}
-	// it must rest against something: the ground, a block, another member
+	// it must rest against something: the ground, a block, another placed
 	const auto solid = [&](v3s32 c) {
 		const v3s16 p(c.X >> 4, c.Y >> 4, c.Z >> 4); // sixteenths to their block (floor)
 		bool valid;
@@ -241,7 +152,7 @@ std::optional<Cutting::Aim> Cutting::placingAim(const PointedThing &pointed) con
 {
 	const v3f dir = m_ray.getVector().normalize();
 	const f32 hit = pointed.type == POINTEDTHING_NODE ? pointed.intersection_point.getDistanceFrom(m_ray.start) : 1e9f;
-	// between members (two posts, say), nearer than what the line hits: there, in the air
+	// between two things placed, nearer than what the line hits: there, in the air
 	if (m_mode != Mode::Free)
 		if (const std::optional<Between> b = between(std::min(hit, m_ray.getLength()))) {
 			Aim air = airAt(m_ray.start + dir * b->t, dir);
@@ -281,7 +192,7 @@ std::optional<Cutting::Aim> Cutting::placingAim(const PointedThing &pointed) con
 
 std::optional<Cutting::Between> Cutting::between(f32 before) const
 {
-	// the members round the line: every block it passes and those beside it
+	// what's placed round the line: every block it passes and those beside it
 	const v3f dir = m_ray.getVector().normalize();
 	std::vector<record::Member> members;
 	for (f32 t = 0; t <= before; t += 0.5f * BS)
@@ -289,7 +200,7 @@ std::optional<Cutting::Between> Cutting::between(f32 before) const
 			if (std::none_of(members.begin(), members.end(), [&](const record::Member &o) {
 					return o.box.min == m.box.min && o.box.max == m.box.max; }))
 				members.push_back(m);
-	// the point along it with a member to each side of it, each within GAP: the nearest such
+	// the point along it with something placed to each side of it, each within GAP: the nearest such
 	for (f32 t = 0; t <= before; t += BS / 8) {
 		const v3s32 c = cellAt(m_ray.start + dir * t);
 		int sides = 0;

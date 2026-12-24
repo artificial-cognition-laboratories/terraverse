@@ -431,6 +431,13 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 		ride(p, dtime);
 		return;
 	}
+	if (perch.on()) { // its body made again where it gets up, as getting out of a seat
+		if (m_mover)
+			m_world->removeCharacter(m_mover->id());
+		m_mover.reset();
+		perch.hold(p, [this](v3s16 n) { return solidAt(n); });
+		return;
+	}
 	const aabb3f &box = p.getCollisionbox();
 	const v3f at = p.getPosition();
 	if (!m_mover) {
@@ -464,7 +471,11 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 				m_player->turnWithGround(c->angle);
 				return there;
 			},
-			[](const std::string &what) { actionstream << "body: " << what << std::endl; } };
+			[](const std::string &what) { actionstream << "body: " << what << std::endl; },
+			[this](const v3d &at) { // a ladder (sprint 201)
+				const MapNode node = m_client->getEnv().getMap().getNode(floatToInt(v3f::from(at) * BS, BS));
+				return m_client->ndef()->get(node).climbable;
+			} };
 		m_mover = std::make_unique<movement::Mover>(std::move(opts), radius, box.getExtent().Y / BS, v3d::from(at / BS));
 		m_set = at;
 	}
@@ -512,10 +523,6 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 	in.run = o.speed;
 	in.jump_height = JUMP * o.jump;
 	in.thrust = [this, &p](v3f velocity, const physics::Here &h, float dt) { return thrust(p, velocity, h, dt); };
-	// the other click's a kick (Figure throws it): planted it stops for it, at a run it hops (sprint 105)
-	if (c.place && !m_was_place)
-		m_mover->pressKick();
-	m_was_place = c.place;
 
 	m_behind += dtime;
 	while (m_behind >= physics::STEP) {
@@ -729,6 +736,8 @@ bool Body::sit(u16 object)
 
 figure::Seat Body::seat() const
 {
+	if (perch.on())
+		return perch.seat();
 	const auto it = m_driving ? m_mirrors.find(*m_driving) : m_mirrors.end();
 	if (it == m_mirrors.end())
 		return {};

@@ -10,6 +10,9 @@
 #include "src/server/runtime/matter/show.h"
 #include "src/server/platform/network/natural_sends.h" // Terraverse
 #include "src/engine/runtime/game/interact/interact.h"
+#include "src/engine/runtime/game/interact/doors.h"
+#include "src/engine/runtime/game/interact/pieces.h"
+#include "src/server/runtime/players/furnishing.h"
 #include "src/engine/runtime/game/timber/timber.h"
 #include "src/engine/runtime/game/pick/pick.h"
 #include "src/engine/runtime/state/terra.h" // Terraverse
@@ -392,6 +395,7 @@ void Server::handleCommand_ClientReady(NetworkPacket* pkt)
 	{
 		m_modapi->outbox.joined(playersao->getPlayer()->getName());
 		m_modapi->keys.joined(playersao->getPlayer()->getName());
+		m_modapi->deaths.joined(*playersao);
 	}
 	SendBlueprints(peer_id, playersao->getPlayer()->getName()); // Terraverse
 	SendMaterials(peer_id); // Terraverse
@@ -634,7 +638,8 @@ void Server::handleCommand_InventoryAction(NetworkPacket* pkt)
 				v3f node_pos   = intToFloat(loc.p, BS);
 				v3f player_pos = player->getPlayerSAO()->getEyePosition();
 				f32 d = player_pos.getDistanceFrom(node_pos);
-				return checkInteractDistance(player, d, "inventory");
+				// Terraverse (sprint 201): a store's slots are only theirs who have it open
+				return terra().stations.reaches(player->getName(), loc.p) && checkInteractDistance(player, d, "inventory");
 			}
 		case InventoryLocation::DETACHED:
 			return getInventoryMgr()->checkDetachedInventoryAccess(loc, player->getName());
@@ -684,6 +689,21 @@ void Server::handleCommand_InventoryAction(NetworkPacket* pkt)
 					<< " to " << (ma->to_inv.dump()) << ":" << ma->to_list
 					<< " because dst is " << ma->to_list << std::endl;
 			return;
+		}
+
+		// Terraverse (sprint 200): the crafting grid past the inventory's 2 × 2 is a bench's: only while one's open
+		if (ma->to_list == "craft" && ma->to_inv.type == InventoryLocation::PLAYER &&
+				!terra().stations.takes(player->getName(), ma->to_i))
+			return;
+
+		// Terraverse (sprint 196): what's worn goes only in its slot, told why if not
+		if (m_modapi && (ma->from_list == modapi::Worn::LIST || ma->to_list == modapi::Worn::LIST)) {
+			Inventory *from = m_inventory_mgr->getInventory(ma->from_inv), *to = m_inventory_mgr->getInventory(ma->to_inv);
+			if (from && to)
+				if (const auto no = m_modapi->worn.refuses(*ma, *from, *to)) {
+					m_modapi->ui.toast(player->getName(), *no, 3);
+					return;
+				}
 		}
 	}
 	/*
@@ -746,6 +766,12 @@ void Server::handleCommand_InventoryAction(NetworkPacket* pkt)
 
 	// Do the action
 	a->apply(m_inventory_mgr.get(), playersao, this);
+	// Terraverse (sprint 196): mods hear what's worn now, if it might have changed
+	if (m_modapi && a->getType() == IAction::Move) {
+		const IMoveAction *ma = static_cast<const IMoveAction *>(a.get());
+		if (ma->from_list == modapi::Worn::LIST || ma->to_list == modapi::Worn::LIST)
+			m_modapi->worn.changed(*playersao);
+	}
 }
 
 void Server::handleCommand_ChatMessage(NetworkPacket* pkt)
@@ -1118,7 +1144,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 
 		/* Actually dig node */
 
-		// Terraverse: timber dug gives back offcuts (sprint 123); else dug (sprint 119: was builtin's item.lua)
+		// Terraverse: a block placed by parts dug comes back whole (sprint 192); else dug (sprint 119: was builtin's item.lua)
 		// a grown tree's root dug: all of it comes down (2026-12-22)
 		if (is_valid_dig && terra().fell && terra().fell->dug(m_world, p_under)) {
 		} else if (is_valid_dig && n.getContent() != CONTENT_IGNORE && !terra().cuts->dig(m_world, playersao, p_under))
@@ -1164,6 +1190,9 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 					<< pointed_object->getDescription() << std::endl;
 
 			pointed_object->rightClick(playersao);
+		} else if (m_modapi && m_modapi->drinks.drunk(*playersao)) {
+			// Terraverse (sprint 196): a drink in hand is drunk, not placed
+			return;
 		} else if (selected_item.has_value() &&
 				interact::place(m_world, playersao, *selected_item, pointed)) {
 			// Terraverse (sprint 119: was builtin's item.lua): what's left in hand
@@ -1209,9 +1238,16 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		std::optional<ItemStack> selected_item;
 		getWieldedItem(playersao, selected_item);
 
-		// Terraverse: F with nothing else to do (or a right-click at nothing): a mod's prompt held (sprint 185)
-		if (m_modapi)
-			m_modapi->prompts.pressed(*playersao);
+		// Terraverse (sprint 201): F at a block that's used: a door swings, a station opens
+		// (a big piece is used as its first block, sprint 201)
+		const v3s16 used = pointed.type == POINTEDTHING_NODE ? interact::pieces::first(*m_world.nodes, m_world.env->getMap(), pointed.node_undersurface) : v3s16();
+		if (pointed.type == POINTEDTHING_NODE && (interact::doors::use(*m_world.env, *m_world.nodes, used, playersao->getEyePosition()) ||
+				players::furnishing::use(*this, playersao, used)))
+			return;
+		// Terraverse: F with nothing else to do (or a right-click at nothing): a mod's prompt held (sprint 185), else
+		// a drink in hand drunk (sprint 196)
+		if (m_modapi && !m_modapi->prompts.pressed(*playersao))
+			m_modapi->drinks.drunk(*playersao);
 		return;
 	}
 

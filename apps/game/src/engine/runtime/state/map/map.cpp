@@ -1062,10 +1062,9 @@ bool Map::occludes(v3s16 p, MapNode n)
 {
 	if (m_nodedef->getLightingFlags(n).light_propagates)
 		return false;
-	const ContentFeatures &f = m_nodedef->get(n);
 	if (getShape(p))
 		return false;
-	if (f.loose) {
+	{ // (any ground with open air over it may stand at its field: loose, or natural solid ground, sprint 194's bound turf)
 		bool loaded;
 		const MapNode above = getNode(p + v3s16(0, 1, 0), &loaded);
 		if (!loaded || m_nodedef->getLightingFlags(above).light_propagates)

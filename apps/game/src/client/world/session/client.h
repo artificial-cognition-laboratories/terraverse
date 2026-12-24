@@ -5,6 +5,7 @@
 #pragma once
 
 #include "src/client/world/views/view_files.h"
+#include "src/client/world/views/item_pictures.h"
 #include "src/client/world/session/clientenvironment.h"
 #include "src/engine/runtime/sim/machines/piece/machine.h"
 #include "src/engine/runtime/sim/sculpt/sculpt.h"
@@ -456,6 +457,8 @@ public:
 	{ return m_itemdef_received; }
 	bool nodedefReceived() const
 	{ return m_nodedef_received; }
+	// Terraverse (sprint 198): what the page shows each item as, baked by its server's prepare
+	const views::ItemPictures &itemPictures() const { return m_item_pictures; }
 	bool mediaReceived() const
 	{ return !m_media_downloader; }
 	bool activeObjectsReceived() const
@@ -722,6 +725,7 @@ private:
 	// Media downloader, only exists during init
 	std::unique_ptr<ClientMediaDownloader> m_media_downloader;
 	views::ViewFiles m_view_files{ {} }; // Terraverse: mods' view bundles, for the page (sprint 187)
+	views::ItemPictures m_item_pictures{ {} }; // Terraverse: items' pictures for the page, as prepare drew them (sprint 198)
 	// Pending downloads of dynamic media
 	std::vector<PendingMediaDownload> m_pending_media_downloads;
 

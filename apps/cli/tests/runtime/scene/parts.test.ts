@@ -1,13 +1,15 @@
 // The parts a scene is made of (sprint 190 step 5): storeys and stairs, roofs, partitions, walls alone, the ground
 // painted, regions, loose blocks; each laid where it says, and the check walking through all of it.
+import { forms } from "../../../src/runtime/api/shape/forms"
 import { describe, expect, test } from "bun:test"
+import { lib } from "./lib"
 import { Grid } from "../../../src/runtime/api/game/scene/grid"
 import { none } from "./none"
 import { Scene, type SceneDef } from "../../../src/runtime/api/game/scene/scene"
 
 const B = (n: string) => `test:${n}`
 const scene = (walk?: SceneDef["walk"], extent?: { from: [number, number]; to: [number, number] }) => Scene({
-    things: none,
+    ...lib({ things: none }),
     world: Grid(),
     origin: [0, 0, 0],
     ground: extent ? { block: B("ground"), depth: 1, extent: extent } : { block: B("ground"), depth: 1, margin: 6 },
@@ -36,16 +38,38 @@ describe("parts", () => {
         expect(() => house.stairs("long", { at: [2, 6], toward: "north" })).toThrow("leaves house storey 0")
     })
 
-    test("roofs by kind: flat one layer, gable stepping in from its long eaves, hip from all four", () => {
-        for (const [kind, layers, top] of [["flat", 1, [0, 0]], ["gable", 5, [8, 3]], ["hip", 5, [4, 3]]] as const) {
+    test("roofs by kind: flat one layer; gable and hip a shell, a stair thick, hollow under, eaves hanging at the walls' top", () => {
+        // 8 by 6, walls 4 high, overhanging 1: eaves from -1 to 9 and -1 to 7; a gable's ridge along x at z 3
+        for (const [kind, rise, top] of [["flat", 1, [0, 0]], ["gable", 4, [8, 3]], ["hip", 4, [4, 3]]] as const) {
             const s = scene()
-            const b = s.building("b", { at: [0, 0], size: [8, 6], walls: B("wall"), roof: { kind: kind, block: B("roof"), overhang: 1 } })
-            expect(b.top).toBe(4 + layers)
+            const b = s.building("b", { at: [0, 0], size: [8, 6], walls: B("wall"), roof: { kind: kind, block: B("roof"), under: B("under"), overhang: 1 } })
+            expect(b.top).toBe(4 + rise)
             const g = s.model()
-            expect(g.get([top[0], 4 + layers, top[1]])).toBe(B("roof"))
-            expect(g.get([-1, 5, -1])).toBe(B("roof")) // the eave, past the corner
+            expect(g.get([top[0], 4 + rise, top[1]])).toBe(B("roof"))
             expect(s.check()).toEqual([])
+            if (kind === "flat") {
+                expect(g.get([-1, 5, -1])).toBe(B("roof"))
+                continue
+            }
+            // the eave past the corner, at the walls' top, open air under it
+            expect(g.get([-1, 4, -1])).toBe(B("roof"))
+            expect(g.get([-1, 3, -1])).toBe("air")
+            // hollow: the attic under the ridge is air, and the underside is the same stair upside down
+            expect(g.get([4, 6, 3])).toBe("air")
+            expect(g.get([4, 5, 1])).toBe(B("under"))
+            expect(g.quarters(4, 5, 1)).toBe(forms.quarters({ shape: "stairs", facing: "north", upside: true }))
         }
+    })
+
+    test("a gable's end walls are closed up to its underside in its gable block; its verge is its trim", () => {
+        const s = scene()
+        s.building("b", { at: [0, 0], size: [8, 6], walls: B("wall"), gable: B("gable"), roof: { kind: "gable", block: B("roof"), verge: B("verge"), overhang: 1 } })
+        const g = s.model()
+        // the west end wall at z 3, under the ridge (dy 4): closed from the walls' top up to dy 3
+        for (const y of [5, 6, 7]) expect(g.get([0, y, 3])).toBe(B("gable"))
+        expect(g.get([-1, 8, 3])).toBe(B("verge")) // the ridge's end, past the wall
+        expect(g.get([1, 8, 3])).toBe(B("roof"))
+        expect(s.check()).toEqual([])
     })
 
     test("a partition makes two rooms; a door in it joins them", () => {

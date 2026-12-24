@@ -1,6 +1,11 @@
 // Terraverse: digging, placing and what falls (sprint 119). See interact.h.
 #include "library/platform/error/error.h"
 #include "src/engine/runtime/game/interact/interact.h"
+#include "src/engine/runtime/game/interact/formed.h"
+#include "src/engine/runtime/game/interact/doors.h"
+#include "src/engine/runtime/game/interact/pieces.h"
+#include "src/engine/runtime/game/interact/connects.h"
+#include "src/engine/runtime/game/stations/stations.h"
 
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/build/define/items/itemdef.h"
@@ -50,14 +55,6 @@ std::optional<u32> colourSpan(ContentParamType2 type)
 	case CPT2_COLORED_DEGROTATE: return 32;
 	default: return std::nullopt;
 	}
-}
-
-// The way a player's facing, as the engine's facedir: along whichever of x and z is the larger.
-u8 facedirOf(v3f dir)
-{
-	if (std::fabs(dir.X) > std::fabs(dir.Z))
-		return dir.X < 0 ? 3 : 1;
-	return dir.Z < 0 ? 2 : 0;
 }
 
 
@@ -150,10 +147,17 @@ bool dig(engine::World &world, PlayerSAO *digger, v3s16 p)
 		if (selected.addWear(dp.wear, world.items.get()))
 			digger->setWieldedItem(selected);
 	}
+	// a door, a big piece goes whole, the rest giving nothing; a store's things fall out (sprints 199, 201)
+	const pieces::Whole whole = pieces::whole(*world.nodes, env.getMap(), p);
 	scatter(env, p, given);
+	scatter(env, p, stations::Stations::emptied(env.getMap(), whole.first));
 	env.removeNode(p);
+	for (const v3s16 o : whole.others)
+		env.removeNode(o);
 	world.people.done(engine::People::Act::Break, p, f.name, who);
 	settle(env, p);
+	for (const v3s16 o : whole.others)
+		settle(env, o);
 	return true;
 }
 
@@ -233,6 +237,35 @@ bool place(engine::World &world, PlayerSAO *placer, ItemStack &stack, const Poin
 			n.param2 = (u8)(colour * *span + n.param2 % *span);
 		}
 	}
+	// a door's mirror where they aim right of its middle, its upper half above it (sprint 199); high: on a ceiling or a side's top
+	const bool high = above.Y < under.Y || (above.Y == under.Y && pointed.intersection_point.Y / BS > above.Y);
+	const doors::Placing door = placer ? doors::placing(*ndef, n, at, { .eye = placer->getEyePosition(), .look = lookDir(placer), .high = high })
+			: doors::Placing{ .lower = n };
+	n = door.lower;
+	// mounted against a wall or under a ceiling, and a big piece's other blocks where there's room (sprint 201)
+	const pieces::Put put = pieces::put(*ndef, env.getMap(), n, { .under = under, .above = above, .at = at });
+	if (put.refused) {
+		world.people.notify(who, *put.refused);
+		return false;
+	}
+	n = put.n;
+	for (const auto &[p, _] : put.rest)
+		if (const std::optional<std::string> why = world.people.refuses(engine::People::Act::Place, placer, p)) {
+			world.people.notify(who, *why);
+			return false;
+		}
+	if (door.upper_at) {
+		bool loaded;
+		const MapNode over = env.getMap().getNode(*door.upper_at, &loaded);
+		if (!loaded || !ndef->get(over).buildable_to) {
+			infostream << who << " tried to place " << def.name << " where there's no room above, at " << where(at) << std::endl;
+			return false;
+		}
+		if (const std::optional<std::string> why = world.people.refuses(engine::People::Act::Place, placer, *door.upper_at)) {
+			world.people.notify(who, *why);
+			return false;
+		}
+	}
 	if (!supported(env, at, n)) {
 		actionstream << def.name << " can't be placed at " << where(at) << ": nothing holds it there" << std::endl;
 		return false;
@@ -242,8 +275,20 @@ bool place(engine::World &world, PlayerSAO *placer, ItemStack &stack, const Poin
 		world.people.notify(who, *why);
 		return false;
 	}
-	actionstream << who << " places node " << def.name << " at " << where(at) << std::endl;
+	// held in a form (a stair, a slab), it's laid as that shape
+	const Formed form = formed(stack, f, placer, under, above);
+	if (form.refused) {
+		world.people.notify(who, *form.refused);
+		return false;
+	}
+	actionstream << who << " places node " << def.name << (form.shape ? " (" + stack.metadata.getString("form") + ")" : "") << " at " << where(at) << std::endl;
 	env.setNode(at, n);
+	if (door.upper_at)
+		env.setNode(*door.upper_at, door.upper);
+	for (const auto &[p, piece] : put.rest)
+		env.setNode(p, piece);
+	if (form.shape) // (after: setting a node drops its shape)
+		env.getMap().setShape(at, *form.shape);
 	world.people.done(engine::People::Act::Place, at, def.name, who);
 	// a charge is kept by whoever placed it, for their detonator (sprint 154)
 	if (const arms::Arms *a = world.terra->arms.get(); a && a->table.charges.count(n.getContent()))
@@ -308,6 +353,7 @@ bool settleOne(ServerEnvironment &env, v3s16 p)
 
 void settle(ServerEnvironment &env, v3s16 p)
 {
+	connects::around(env, p); // a fence beside it joins it, or lets go (sprint 201)
 	// Each neighbour that falls has its own neighbours looked at, as a walk: below first
 	// (likely, and before what's above it), then the sides, the place itself, and above
 	// last, so a column over it falls all at once.
@@ -338,6 +384,11 @@ void settle(ServerEnvironment &env, v3s16 p)
 		}
 		next++;
 	}
+}
+
+u8 facedirOf(v3f dir)
+{
+	return std::fabs(dir.X) > std::fabs(dir.Z) ? (dir.X < 0 ? 3 : 1) : (dir.Z < 0 ? 2 : 0);
 }
 
 v3f lookDir(PlayerSAO *sao)

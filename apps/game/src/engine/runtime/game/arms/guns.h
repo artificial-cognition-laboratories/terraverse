@@ -69,7 +69,15 @@ private:
 	// What they hold, for their HUD.
 	std::string shown(PlayerSAO &who) const;
 
+	// how far a player's shots have bloomed their gun (bloom.h), as of their last shot
+	struct Heat
+	{
+		float degrees = 0;
+		Clock::time_point at;
+	};
+
 	Opts o;
+	std::map<std::string, Heat> m_heat;
 	std::map<std::string, Clock::time_point> m_fired;     // each player's last shot
 	std::map<std::string, Reloading> m_reloading;
 	std::map<std::string, std::string> m_shown;           // what each was last told

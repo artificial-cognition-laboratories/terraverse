@@ -1,0 +1,41 @@
+// Terraverse
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "library/universe/arms/src/bloom.h"
+#include <algorithm>
+#include <cmath>
+
+namespace arms::bloom {
+
+namespace {
+constexpr float MOVE = 0.45f;        // degrees each m/s across the ground adds: a walk ~2°, a run ~3°
+constexpr float MOVE_MOST = 3.5f;    // degrees moving adds at most
+constexpr float STILL = 0.4f;        // m/s: slower than this is standing still (a sway, a step on the spot)
+constexpr float AIR = 3;             // degrees off the ground adds
+constexpr float AIRBORNE = 1.5f;     // m/s up or down: past this, off the ground
+constexpr float HEAT = 0.25f;        // degrees bloomed each kg·m/s a round throws out: a pistol's ~0.7°, a rifle's ~2°
+constexpr float HEAT_MOST = 8;       // degrees shots bloom it at most
+constexpr float SETTLE = 0.22f;      // s: the heat's time to fall to a third
+constexpr float POSTURES[] = { 1, 0.65f, 0.45f }; // × the whole, by Posture
+} // namespace
+
+float cone(const Gun &gun, const Motion &motion, float heat)
+{
+	const float moving = std::clamp((motion.along - STILL) * MOVE, 0.f, MOVE_MOST);
+	const float air = std::fabs(motion.up) > AIRBORNE ? AIR : 0;
+	return (gun.spread + moving + air + std::min(heat, HEAT_MOST)) * POSTURES[(int)motion.posture];
+}
+
+float fired(const Gun &gun, float heat)
+{
+	// (a shotgun's pellets kick less than their sum would say: its round's charge is spread across them)
+	const float kick = gun.shot.mass * gun.shot.speed * std::sqrt((float)std::max<u16>(gun.pellets, 1));
+	return std::min(heat + HEAT * kick, HEAT_MOST);
+}
+
+float cooled(float heat, float dt)
+{
+	return heat * std::exp(-dt / SETTLE);
+}
+
+} // namespace arms::bloom

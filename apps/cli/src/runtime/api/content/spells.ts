@@ -22,11 +22,13 @@ export type SpellRow = {
     /** K what's reached is brought to; null: it's neither heated nor chilled. */
     readonly temperature: number | null
     readonly harm: number
+    /** What its harm is made of: armour and wards are by it (sprint 196). */
+    readonly element: (typeof ELEMENTS)[number]
     /** m/s */
     readonly push: number
     /** s */
     readonly cooldown: number
-    /** How many: a chain's jumps, a line's novas, a storm's falls. */
+    /** How many: a chain's jumps, a line's novas, a storm's falls, a bolt's loosed at once. */
     readonly count: number
     /** s between each of a line's or storm's. */
     readonly every: number
@@ -34,8 +36,14 @@ export type SpellRow = {
     readonly spread: number
     /** m over where it's aimed a fall starts. */
     readonly height: number
+    /** A bolt's (sprint 196): degrees its `count` are fanned over; degrees a second it turns toward a body ahead;
+     * bodies it passes through before it lands. */
+    readonly fan: number
+    readonly homing: number
+    readonly pierce: number
 }
 
+const ELEMENTS = ["physical", "cold", "fire", "storm"] as const
 const KINDS = ["nova", "slam", "bolt", "chain", "line", "fall", "storm"] as const
 const NAME = /^[a-z0-9_]+:[a-z0-9_]+$/
 
@@ -64,14 +72,23 @@ export const spells = {
             speed: between(name, "spell.speed", Reflect.get(v, "speed") ?? 30, 1, 300),
             temperature: temperature === null ? null : between(name, "spell.temperature", temperature, 1, 5000),
             harm: between(name, "spell.harm", Reflect.get(v, "harm") ?? 0, 0, 1000),
+            element: elementOf(name, Reflect.get(v, "element") ?? "physical"),
             push: between(name, "spell.push", Reflect.get(v, "push") ?? 0, 0, 100),
             cooldown: between(name, "spell.cooldown", Reflect.get(v, "cooldown"), 0.05, 600),
             count: Math.round(between(name, "spell.count", Reflect.get(v, "count") ?? 1, 1, 64)),
             every: between(name, "spell.every", Reflect.get(v, "every") ?? 0.1, 0, 10),
             spread: between(name, "spell.spread", Reflect.get(v, "spread") ?? 0, 0, 64),
             height: between(name, "spell.height", Reflect.get(v, "height") ?? 30, 1, 200),
+            fan: between(name, "spell.fan", Reflect.get(v, "fan") ?? 0, 0, 180),
+            homing: between(name, "spell.homing", Reflect.get(v, "homing") ?? 0, 0, 1080),
+            pierce: Math.round(between(name, "spell.pierce", Reflect.get(v, "pierce") ?? 0, 0, 32)),
         }
     },
+}
+
+function elementOf(name: string, v: unknown): SpellRow["element"] {
+    if (typeof v !== "string" || !ELEMENTS.includes(v as never)) throw err("ARGUMENT_INVALID", { detail: `${name}: spell.element is one of ${ELEMENTS.join(", ")}` })
+    return v as SpellRow["element"]
 }
 
 function effect(name: string, field: string, v: unknown): string {

@@ -31,6 +31,7 @@
 #include "src/engine/runtime/state/environment/environment.h"
 #include "src/engine/build/define/species/world_species.h"
 #include "src/engine/platform/system/filesys.h"
+#include "src/server/build/rules/assets.h"
 #include "src/server/build/rules/rules.h"
 #include "src/engine/platform/system/gettext.h"
 #include "library/platform/base/irr_v2d.h"
@@ -604,6 +605,21 @@ void Server::init()
 		TextureOverrideSource override_source(path + DIR_DELIM + "override.txt");
 		m_world.nodes.get()->applyTextureOverrides(override_source.getNodeTileOverrides());
 		m_world.items.get()->applyTextureOverrides(override_source.getItemTextureOverrides());
+	}
+
+	// Terraverse (sprint 198): every recipe a definition writes put in by the file prepare composed it into;
+	// a world running no server folder reads the game's (whose bake holds the engine's own content)
+	if (m_read_bake) {
+		stages.next("Server: baked assets");
+		try {
+			const assets::Applied baked = assets::apply(assetsDir(), *m_world.nodes.get(), *m_world.items.get());
+			for (const auto &[name, path] : baked.media)
+				if (!addMediaFile(name, path))
+					throw ServerError("baked assets: " + path + " can't be sent to players");
+			infostream << "Server: " << baked.textures << " textures and " << baked.media.size() << " baked files from " << assetsDir() << std::endl;
+		} catch (const BaseException &e) {
+			throw ServerError(std::string("This server's art: ") + e.what());
+		}
 	}
 
 	stages.next("Server: environment");
@@ -2919,6 +2935,8 @@ bool Server::addMediaFile(const std::string &filename,
 		".ttf", ".woff",
 		// Terraverse: mods' views, bundled, and their music (sprint 187)
 		".js", ".css", ".mp3",
+		// Terraverse: a bake's index of what the page shows each item as (sprint 198: bake--ui.json)
+		".json",
 		nullptr
 	};
 	if (removeStringEnd(filename, supported_ext).empty()) {
@@ -3011,6 +3029,11 @@ void Server::startSidecar()
 		throw ServerError(std::string("TypeScript mods: ") + e.what());
 	}
 	actionstream << "mods: " << content.blocks.size() << " blocks and " << content.items.size() << " items from " << m_server_folder << std::endl;
+}
+
+std::string Server::assetsDir() const
+{
+	return assets::dirOf(!m_server_folder.empty() ? m_server_folder : porting::path_share + DIR_DELIM "server");
 }
 
 void Server::fillMediaCache()

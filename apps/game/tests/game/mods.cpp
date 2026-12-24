@@ -11,6 +11,8 @@
 
 #include "src/engine/platform/system/log_internal.h"
 #include "src/server/server.h"
+#include "src/engine/runtime/state/world/environment/serverenvironment.h"
+#include "src/engine/runtime/state/map/map.h"
 #include "src/server/runtime/console/command_book.h"
 #include <chrono>
 #include <cstdlib>
@@ -53,10 +55,25 @@ TEST_CASE("mods: the fixture's TypeScript mods load, answer, crash and come back
 	t.at(7.4, [&] { typed("check_prompt"); });
 	t.at(7.6, [&] { typed("check_matter"); });
 	t.at(7.8, [&] { typed("check_copy"); });
+	t.at(8.0, [&] { typed("check_lay"); });
 	t.run(game, 10, 0.05f);
 
 	const std::string said = heard(log);
 	CAPTURE(replies);
+	{
+		INFO("a shape laid (world.lay): each node it reaches its block, cut to what it fills");
+		Map &map = game.world().env->getMap();
+		const shape::Shape *slab = map.getShape({ 40, 0, 40 });
+		REQUIRE(slab);
+		CHECK(slab->count() == shape::CELLS / 2);
+		CHECK(slab->has({ 3, 7, 3 }));
+		CHECK(!slab->has({ 3, 8, 3 }));
+		// the arch's middle node under its crown is cut by the curve; a pier's foot, and the crown over it, are whole
+		CHECK(map.getShape({ 41, 1, 42 }));
+		CHECK(!map.getShape({ 40, 1, 42 }));
+		CHECK(!map.getShape({ 41, 2, 42 }));
+		CHECK(map.getNode({ 40, 1, 42 }).getContent() == map.getNode({ 40, 0, 40 }).getContent());
+	}
 	const auto expect = [&](const char *what, const char *pattern) {
 		INFO(what);
 		CHECK(count(said, pattern) > 0);
@@ -73,6 +90,7 @@ TEST_CASE("mods: the fixture's TypeScript mods load, answer, crash and come back
 	expect("and restarted, with the same content", "mods: restarted");
 	CHECK_MESSAGE(count(said, R"(CHECK after [0-9.]+ ticks=2)") == 2, "load-time timers count from the restart");
 	expect("it carries on after", "CHECK alive after restart");
+	expect("a shape's laid", R"(\[@check/hello\] CHECK lay slab=hello:brick pier=hello:brick crown=hello:brick)");
 	expect("a command typed reaches its mod, its args parsed", R"(\[@check/hello\] CHECK command from console: 42 words after it)");
 	expect("a command typed wrong is answered with its usage", R"(\[@check/hello\] n is a whole number, not x\. Usage: /check <n> <text>)");
 	expect("commands answer after a restart", R"(\[@check/hello\] CHECK command from console: 2 again)");

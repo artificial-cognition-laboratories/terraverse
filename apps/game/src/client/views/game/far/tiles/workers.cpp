@@ -350,13 +350,25 @@ Packed pack(Mesh mesh)
 			Packed::Range &range = out.ranges[q];
 			range.v0 = (u32)one.vertices.size();
 			range.i0 = (u32)one.indices.size();
-			for (const Mesh::Part &part : mesh.parts) {
-				if (part.quarter != q)
+			// (its blocks one after another, each a run of its own)
+			for (u8 k = 0; k < 16; k++) {
+				Packed::Range &block = out.blockRanges[k];
+				const u32 v0 = (u32)one.vertices.size(), i0 = (u32)one.indices.size();
+				for (const Mesh::Part &part : mesh.parts) {
+					if (part.quarter != q || part.block != k)
+						continue;
+					const u16 base = (u16)one.vertices.size();
+					one.vertices.insert(one.vertices.end(), part.vertices.begin(), part.vertices.end());
+					for (u16 i : part.indices)
+						one.indices.push_back((u16)(base + i));
+				}
+				if (one.vertices.size() == v0)
 					continue;
-				const u16 base = (u16)one.vertices.size();
-				one.vertices.insert(one.vertices.end(), part.vertices.begin(), part.vertices.end());
-				for (u16 i : part.indices)
-					one.indices.push_back((u16)(base + i));
+				block = { v0, (u32)one.vertices.size(), i0, (u32)one.indices.size() };
+				aabb3f &box = out.blockBoxes[k];
+				box.reset(one.vertices[v0].Pos);
+				for (u32 v = v0; v < block.v1; v++)
+					box.addInternalPoint(one.vertices[v].Pos);
 			}
 			range.v1 = (u32)one.vertices.size();
 			range.i1 = (u32)one.indices.size();
@@ -384,6 +396,7 @@ Packed pack(Mesh mesh)
 		}
 		kept.indices = std::move(part.indices);
 		kept.quarter = part.quarter;
+		kept.block = part.block;
 		out.own.push_back(std::move(own));
 		out.boxes.push_back(box);
 		out.parts.push_back(std::move(kept));

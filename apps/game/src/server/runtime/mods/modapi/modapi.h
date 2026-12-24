@@ -14,6 +14,10 @@
 #include "src/server/runtime/mods/modapi/players.h"
 #include "src/server/runtime/mods/modapi/deaths.h"
 #include "src/server/runtime/mods/modapi/spells.h"
+#include "src/server/runtime/mods/modapi/effects.h"
+#include "src/server/runtime/mods/modapi/stats.h"
+#include "src/server/runtime/mods/modapi/worn.h"
+#include "src/server/runtime/mods/modapi/drinks.h"
 #include "src/server/runtime/mods/modapi/prompts.h"
 #include "src/server/runtime/mods/modapi/structures.h"
 #include "src/server/runtime/mods/modapi/ui.h"
@@ -54,6 +58,10 @@ public:
 	Prompts prompts;
 	Deaths deaths;
 	Spells spells;
+	Effects effects;
+	Stats stats;
+	Worn worn;
+	Drinks drinks;
 	sidecar::Handlers handlers;  // every leaf's calls
 
 	// A run of the mods starting: what the last one showed is gone.

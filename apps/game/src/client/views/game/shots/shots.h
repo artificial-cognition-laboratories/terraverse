@@ -24,6 +24,9 @@ public:
 	struct View
 	{
 		float yaw, pitch; // degrees
+		// Where the eye is, nodes from where the player stood as it settled (terra view --render: a scene's named
+		// views, the player put at its origin); none: lifted `over` where it stood
+		std::optional<v3f> eye = std::nullopt;
 	};
 	// Seen from the eye, or over the shoulder (CAMERA_MODE_SHOULDER) (sprint 161: the figure's light)
 	enum class Camera { First, Third };
@@ -48,7 +51,8 @@ public:
 		};
 		std::optional<Moving> moving;
 	};
-	// Views as a setting spells them: "yaw pitch, yaw pitch, ..." (degrees). Throws on anything else.
+	// Views as a setting spells them: "yaw pitch, yaw pitch, ..." (degrees), each with its eye after if it has one
+	// ("yaw pitch x y z"). Throws on anything else.
 	static std::vector<View> parseViews(const std::string &spelled);
 	explicit Shots(Opts o) : o(std::move(o)) {}
 
@@ -68,6 +72,7 @@ private:
 	Opts o;
 	float m_time = 0;
 	std::optional<v3f> m_at; // ×BS: where it's held
+	v3f m_stood;             // ×BS: where it stood as it settled
 	u64 m_since = 0; // trace::now() as the first view began
 	float m_turned = 0; // degrees turned, moving
 	u64 m_frame = 0;    // frames moved

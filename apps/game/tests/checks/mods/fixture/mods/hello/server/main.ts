@@ -132,6 +132,22 @@ game.commands.create("check_copy", {
     },
 })
 
+game.commands.create("check_lay", {
+    description: "The check's shapes laid: a slab, and an arch's two piers and its curve",
+    async run({ reply }) {
+        const world = game.worlds.list()[0]!
+        await world.load({ min: [40, 0, 40], max: [44, 3, 44] })
+        const brick = art.block("hello:brick")
+        // a slab: the lower half of [40, 0, 40]
+        world.lay(shape.box({ at: [8, 4, 8], size: [16, 8, 16], material: brick }), [40, 0, 40])
+        // an arch: a block three wide and two high, a half-round taken out of its middle
+        const arch = shape.box({ at: [24, 16, 8], size: [48, 32, 16], material: brick })
+            .cut(shape.cylinder({ at: [24, 8, 8], r: 8, h: 18, axis: "z", material: brick }))
+        world.lay(arch, [40, 1, 42])
+        reply(`CHECK lay slab=${world.get([40, 0, 40])} pier=${world.get([40, 1, 42])} crown=${world.get([41, 2, 42])}`)
+    },
+})
+
 game.commands.create("check_blocks", {
     description: "The check's blocks",
     async run({ reply }) {

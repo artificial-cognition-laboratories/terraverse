@@ -165,7 +165,7 @@ std::vector<Drawn> Choice::drawn() const
 		if (!e)
 			continue; // dropped since it was chosen (tint()): the next update chooses again
 		out.push_back({ key.tile(), m_places.of(key).middle, e->parts, std::nullopt, e->boxes.get(), e->plants.get(),
-				e->crowns ? &e->crowns->whole() : nullptr, e->crowns ? e->crowns->box() : aabb3f(v3f(0)) });
+				e->crowns ? &e->crowns->whole() : nullptr, e->crowns ? e->crowns->box() : aabb3f(v3f(0)), e->crowns.get() });
 	}
 	return out;
 }

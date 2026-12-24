@@ -493,6 +493,12 @@ public:
 		}
 	}
 
+	void applyFunction(const std::function<void(ItemDefinition &)> &function)
+	{
+		for (auto &i : m_item_definitions)
+			function(*i.second);
+	}
+
 	void clear()
 	{
 		for (auto &i : m_item_definitions)

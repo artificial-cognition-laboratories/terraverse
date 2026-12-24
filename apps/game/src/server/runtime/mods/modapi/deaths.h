@@ -6,6 +6,7 @@
 #include <string>
 
 class PlayerSAO;
+class RemotePlayer;
 class Server;
 struct PlayerHPChangeReason;
 
@@ -22,12 +23,17 @@ public:
 
 	// Their health changed (Server::HandlePlayerHPChange): dead, their screen shown; up again, taken away.
 	void health(PlayerSAO &who, s32 was, const PlayerHPChangeReason &why);
+	// One come back who left dead: their death screen again (it had only been shown as they fell, and a
+	// player saved dead joined to nothing they could respawn from).
+	void joined(PlayerSAO &who);
 	// Whether a dead player may respawn when they choose: not while a mod holds them.
 	bool mayRespawn() const { return m_held.empty(); }
 	// The mods started again: none holds the dead.
 	void reset() { m_held.clear(); }
 
 private:
+	// Their death screen up, killed `by` ("" for no one).
+	void shown(RemotePlayer &player, const std::string &by);
 	Server &m_server;
 	std::string m_held; // why the dead wait, said on their screen; empty: they respawn when they choose
 };

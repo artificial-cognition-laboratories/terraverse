@@ -45,7 +45,7 @@ export type Player = {
 }
 
 /** What players.on hears: who came and went, and their health. */
-type PlayersHeard = { join: Player; leave: Player; hurt: PlayerEvents["hurt"]; died: PlayerEvents["died"]; cast: PlayerEvents["cast"] }
+type PlayersHeard = { join: Player; leave: Player; hurt: PlayerEvents["hurt"]; died: PlayerEvents["died"]; cast: PlayerEvents["cast"]; wear: PlayerEvents["wear"]; drink: PlayerEvents["drink"] }
 type Adders = { [K in keyof PlayersHeard]: (fn: (e: PlayersHeard[K]) => unknown) => Disposer }
 
 /** What's heard of players' health. */
@@ -53,7 +53,13 @@ export type PlayerEvents = {
     hurt: { readonly player: Player; readonly hp: number; readonly damage: number; readonly by?: Player; readonly body?: Body; readonly part?: "head" | "body" | "legs" }
     died: { readonly player: Player; readonly by?: Player; readonly body?: Body }
     cast: { readonly player: Player; readonly item: string }
+    /** One drunk from their hand, gone. */
+    drink: { readonly player: Player; readonly item: string }
+    /** What they wear changed: all of it, by slot. */
+    wear: { readonly player: Player; readonly worn: Readonly<Record<"head" | "chest" | "legs" | "feet", string | null>> }
 }
+const SLOTS = ["head", "chest", "legs", "feet"] as const
+const wornOf = (names: readonly string[]) => Object.freeze(Object.fromEntries(SLOTS.map((s, i) => [s, names[i] || null]))) as PlayerEvents["wear"]["worn"]
 
 /** Players — who's in the game: the `game.players` global, kept by each window's joins and leaves. */
 export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: WorldsT; wants: WantsT; running: RunningT; pieces: Pieces; panels: PanelsT; track: (name: unknown) => string }) {
@@ -63,9 +69,11 @@ export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: 
     const hurts = opts.handlers.set<[PlayerEvents["hurt"]]>()
     const deaths = opts.handlers.set<[PlayerEvents["died"]]>()
     const casts = opts.handlers.set<[PlayerEvents["cast"]]>()
+    const wears = opts.handlers.set<[PlayerEvents["wear"]]>()
+    const drinks = opts.handlers.set<[PlayerEvents["drink"]]>()
 
     /** A handler kept while the engine's asked to send its event. */
-    function wanted(event: (typeof Event)["playerHurt" | "playerDied" | "spellCast"], remove: Disposer): Disposer {
+    function wanted(event: (typeof Event)["playerHurt" | "playerDied" | "spellCast" | "playerWore" | "playerDrank"], remove: Disposer): Disposer {
         const release = opts.wants.want(event)
         return () => {
             remove()
@@ -81,6 +89,8 @@ export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: 
         hurt: fn => wanted(Event.playerHurt, hurts.add(fn)),
         died: fn => wanted(Event.playerDied, deaths.add(fn)),
         cast: fn => wanted(Event.spellCast, casts.add(fn)),
+        wear: fn => wanted(Event.playerWore, wears.add(fn)),
+        drink: fn => wanted(Event.playerDrank, drinks.add(fn)),
     }
     function on<E extends keyof PlayersHeard>(event: E, fn: (e: PlayersHeard[E]) => unknown): Disposer {
         checks.function(fn, "players.on's handler")
@@ -142,6 +152,12 @@ export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: 
             } else if (happening.kind === "spellCast") {
                 const who = present.get(happening.player)
                 if (who) casts.run(Object.freeze({ player: who.player, item: happening.item }))
+            } else if (happening.kind === "playerDrank") {
+                const who = present.get(happening.player)
+                if (who) drinks.run(Object.freeze({ player: who.player, item: happening.item }))
+            } else if (happening.kind === "playerWore") {
+                const who = present.get(happening.player)
+                if (who) wears.run(Object.freeze({ player: who.player, worn: wornOf(happening.worn) }))
             } else if (happening.kind === "playerDied") {
                 const who = present.get(happening.player)
                 if (!who) continue
@@ -182,10 +198,37 @@ function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT; runn
         unlock: (item: string) => locked(item, ""),
     })
 
+    const ELEMENTS = ["physical", "cold", "fire", "storm"] as const
+    const stats = Object.freeze({
+        set(s: unknown) {
+            here()
+            if (typeof s !== "object" || s === null) throw err("ARGUMENT_INVALID", { detail: "stats are an object: { life, speed, dealt, taken }" })
+            const num = (v: unknown, field: string, otherwise: number) => {
+                if (v === undefined) return otherwise
+                if (typeof v !== "number" || !Number.isFinite(v)) throw err("ARGUMENT_INVALID", { detail: `stats.${field} is a number` })
+                return v
+            }
+            const by = (v: unknown, field: string) => {
+                if (v !== undefined && (typeof v !== "object" || v === null)) throw err("ARGUMENT_INVALID", { detail: `stats.${field} is { physical?, cold?, fire?, storm? }` })
+                return ELEMENTS.map(e => num(v === undefined ? undefined : Reflect.get(v, e), `${field}.${e}`, 1))
+            }
+            const life = num(Reflect.get(s, "life"), "life", 20)
+            const speed = num(Reflect.get(s, "speed"), "speed", 1)
+            opts.channel.ask(Call["player.stats"], opts.name, life, speed, ...by(Reflect.get(s, "dealt"), "dealt"), ...by(Reflect.get(s, "taken"), "taken"))
+        },
+    })
+
     const player: Player = Object.freeze({
         name: opts.name,
         ui: ui,
         spells: spells,
+        stats: stats,
+        worn() {
+            here()
+            const names = opts.channel.ask(Call["player.worn"], opts.name)
+            if (!Array.isArray(names) || names.length !== 4) throw err("PROTOCOL", { detail: "player.worn didn't answer four slots" })
+            return wornOf(names.map(String))
+        },
         get connected() { return connected },
         get position(): Vec3 {
             here()

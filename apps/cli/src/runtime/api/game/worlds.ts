@@ -1,3 +1,4 @@
+import type { Body as BodyHandle } from "./bodies"
 import { err } from "../../../errors"
 import type { ChannelT } from "../../channel"
 import { Call } from "../../wire"
@@ -8,11 +9,12 @@ import type { Disposer, HandlersT } from "../handlers"
 import type { WantsT } from "../wants"
 import type { Happening } from "../../channel"
 import { Event } from "../../wire"
-import { Blocks } from "./blocks"
+import { Blocks, type Setting } from "./blocks"
+import type { Node } from "../shape"
 import { Guards } from "./guards"
 import { Bodies } from "./bodies"
 import { Prompts } from "./prompts"
-import { WorldScenes, type SceneDecl, type ThingT } from "./scene"
+import { WorldScenes, type SceneDecl, type SceneLib } from "./scene"
 import { Matter } from "./matter"
 import type { Substance } from "../content/substances"
 import type { Player } from "./players"
@@ -45,8 +47,9 @@ export type World = {
     readonly store: StoreT
     ground(x: number, z: number): number
     get(pos: Vec3): string
-    set(pos: Vec3, block: string): void
-    fill(area: Area, block: string): void
+    set(pos: Vec3, block: string, e?: Setting): void
+    fill(area: Area, block: string, e?: Setting): void
+    lay(shape: unknown, at: Vec3, e?: { block?: string }): void
     replace(area: Area, from: string, to: string): void
     find(area: Area, block: string): readonly Vec3[]
     load(area: Area): Promise<void>
@@ -62,10 +65,10 @@ const SEASONS: readonly string[] = ["spring", "summer", "autumn", "winter"]
  * ground, store and blocks, and what's placed and broken on it. Matter and bodies say so when
  * they're touched: they aren't wired yet.
  */
-export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: HandlersT; wants: WantsT; sound: (name: unknown) => string; substance: (id: unknown) => Substance; thing: (name: string) => ThingT; scene: (name: string) => SceneDecl }) {
+export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: HandlersT; wants: WantsT; sound: (name: unknown) => string; substance: (id: unknown) => Substance; scene: (name: string) => SceneDecl; lib: SceneLib; shape: (v: unknown, at: string) => Node }) {
     const held = new Map<string, World>()
     const guards = Guards({ channel: opts.channel })
-    const blocks = Blocks({ channel: opts.channel, guards: guards })
+    const blocks = Blocks({ channel: opts.channel, guards: guards, shape: opts.shape })
     const bodies = Bodies({ channel: opts.channel, handlers: opts.handlers, wants: opts.wants })
     let wild: boolean | null = null // what a mod said of wild creatures, till it's told
     function tellWild(): void {
@@ -155,10 +158,28 @@ export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: H
                 return y
             },
             ...matter.of(name),
+            effects: Object.freeze({
+                play(effect: unknown, at: unknown, e?: { dir?: unknown; on?: BodyHandle }) {
+                    if (typeof effect !== "string") throw err("ARGUMENT_INVALID", { detail: "an effect is named: \"<prefix>:<name>\" (content.effects)" })
+                    const pos = checks.vec3(at)
+                    const dir = e?.dir === undefined ? [0, 1, 0] : checks.vec3(e.dir)
+                    const body = e?.on?.id ?? 0
+                    const id = opts.channel.ask(Call["effect.play"], name, effect, pos[0], pos[1], pos[2], dir[0], dir[1], dir[2], body)
+                    if (typeof id !== "number") throw err("PROTOCOL", { detail: "effect.play didn't answer an id" })
+                    let playing = true
+                    return Object.freeze({
+                        stop(): void {
+                            if (!playing) return
+                            playing = false
+                            opts.channel.ask(Call["effect.stop"], id)
+                        },
+                    })
+                },
+            }),
             bodies: bodies.of(name),
             prompt: prompts.of(name),
             ...placing,
-            scenes: WorldScenes({ world: placing, scenes: opts.scene, things: opts.thing }),
+            scenes: WorldScenes({ world: placing, scenes: opts.scene, lib: opts.lib }),
             on: (event: unknown, fn: (e: BlockEvent) => unknown) => on(name, event, fn),
             regenerate: () => checks.unwired("world.regenerate"),
             keep: () => checks.unwired("world.keep"),

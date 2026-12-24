@@ -5,7 +5,7 @@
 
 namespace sidecar {
 
-constexpr u32 PROTOCOL = 22;
+constexpr u32 PROTOCOL = 23;
 constexpr int EXIT_RESTART = 75;
 
 enum class Op : u8 {
@@ -68,6 +68,10 @@ enum class Call : u16 {
 	UiKey = 705,
 	PromptSet = 710,
 	PromptRemove = 711,
+	PlayerStats = 715,
+	PlayerWorn = 716,
+	EffectPlay = 713,
+	EffectStop = 714,
 	MagicLock = 712,
 	StoreGet = 500,
 	StoreSet = 501,
@@ -103,6 +107,8 @@ enum class Event : u8 {
 	PanelEvent = 12,
 	PanelClosed = 13,
 	KeyPressed = 14,
+	PlayerWore = 16,
+	PlayerDrank = 17,
 	SpellCast = 15,
 };
 

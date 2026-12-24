@@ -4,6 +4,7 @@
 // Copyright (C) 2013-2020 Luanti core developers & community
 
 #include "src/engine/engine.h"
+#include "src/engine/runtime/game/beds/beds.h"
 #include "src/engine/runtime/game/damage/dealt.h"
 #include "src/engine/runtime/state/world/objects/anticheat.h"
 #include "src/engine/platform/base/gamedef.h"
@@ -547,6 +548,8 @@ void PlayerSAO::setHP(s32 target_hp, const PlayerHPChangeReason &reason, bool fr
 {
 	if (target_hp == m_hp || (m_hp == 0 && target_hp < 0))
 		return; // Nothing to do
+	// Terraverse (sprint 196): scaled by who struck it and their stats, and theirs (armour, wards)
+	target_hp = m_env->world().stats.scaled(*this, m_hp, target_hp, reason);
 
 	// Protect against overflow.
 	s32 hp_change = std::max<s64>((s64)target_hp - (s64)m_hp, S32_MIN);
@@ -595,7 +598,7 @@ void PlayerSAO::respawn()
 	setBreath(m_prop.breath_max);
 
 	// setPos will send the new position to client
-	setPos(findSpawn(m_env->world()));
+	setPos(beds::Beds::respawn(m_env->world(), this).value_or(findSpawn(m_env->world()))); // their bed's, if they have one (sprint 201)
 }
 
 Inventory *PlayerSAO::getInventory() const

@@ -69,6 +69,16 @@ public:
 		u32 first, count;
 	};
 	Run all() const { return { 0, m_starts[BLOCKS * BLOCKS] }; }
+	// Block (i, j)'s faces, and what they can reach (round the tile's middle, BS): what's drawn and tested a block at a
+	// time (batch/seen.h: a box a block, so a gap in a near forest shows only what's behind it)
+	Run block(s32 i, s32 j) const
+	{
+		const size_t k = (size_t)j * BLOCKS + i;
+		return { m_starts[k], m_starts[k + 1] - m_starts[k] };
+	}
+	const aabb3f &blockBox(s32 i, s32 j) const { return m_block_boxes[(size_t)j * BLOCKS + i]; }
+	// its faces by kind: tops, walls, skirts (what the far view's triangles go to, counted)
+	const std::array<u32, 3> &kinds() const { return m_kinds; }
 	// The runs under a hole (cells from the tile's corner: x0, z0, x1, z1), a row of blocks each
 	std::vector<Run> under(const float (&hole)[4]) const;
 
@@ -111,6 +121,8 @@ private:
 	u32 m_high = 0;                                    // its shape's rows: FACES, its faces', its plants'
 	std::array<u32, BLOCKS * BLOCKS + 1> m_starts{};   // where each block's faces start, row by row, then their end
 	aabb3f m_box{ v3f(0) };
+	std::array<u32, 3> m_kinds{};
+	std::vector<aabb3f> m_block_boxes = std::vector<aabb3f>(BLOCKS * BLOCKS, aabb3f(v3f(0))); // each block's, as m_box is the tile's
 };
 
 } // namespace far

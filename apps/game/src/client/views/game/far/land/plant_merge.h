@@ -25,7 +25,7 @@ public:
 	{
 		far::Face f;
 		s32 i = 0, j = 0, y = 0; // its voxel: its cell and its height (blocks)
-		u8 quarter = 0;
+		u8 block = 0; // (Builder's: a face merged only with its own block's)
 		s32 cell_at = -1;
 		float floor = 0;     // its cell's ground (Builder::plant_floor)
 		video::SColorf colour;

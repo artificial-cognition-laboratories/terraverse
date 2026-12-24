@@ -3,6 +3,8 @@ import { computed } from "vue"
 import type { Stack } from "../bridge"
 import { formatMass } from "./mass"
 import { useStore } from "./store"
+import FormedBlock from "./FormedBlock.vue"
+import { forms } from "./forms"
 
 /** One stack: icon, its count, what it all weighs (if the game weighs it), and a durability bar once worn. */
 const props = defineProps<{ stack: Stack | null }>()
@@ -13,7 +15,8 @@ const info = computed(() => (props.stack ? store.items[props.stack.item] ?? null
 // a stack is an amount of something, by mass (AGENTS.md: Building is easy, distance is what costs)
 const weight = computed(() => {
     const mass = info.value?.mass
-    return props.stack && mass != null ? formatMass(mass * props.stack.count) : null
+    // TEMP(2026-12-23): the engine still counts a formed stack as whole blocks, as it does a part placed by halves
+    return props.stack && mass != null ? formatMass(mass * forms.share(props.stack.form) * props.stack.count) : null
 })
 const durability = computed(() => (props.stack && props.stack.wear > 0 ? 1 - props.stack.wear / 65536 : null))
 </script>
@@ -21,7 +24,8 @@ const durability = computed(() => (props.stack && props.stack.wear > 0 ? 1 - pro
 <template>
     <div class="slot">
         <template v-if="stack">
-            <img v-if="info?.icon" :src="info.icon" :alt="info.description" draggable="false">
+            <FormedBlock v-if="stack.form && info?.faces" :faces="info.faces" :form="stack.form" :label="forms.describe(info.description, stack.form)" />
+            <img v-else-if="info?.icon" :src="info.icon" :alt="info.description" draggable="false">
             <span v-else class="missing">{{ (info?.description ?? stack.item).slice(0, 2) }}</span>
             <span v-if="stack.count > 1" class="count">{{ stack.count }}</span>
             <span v-if="weight" class="weight">{{ weight }}</span>

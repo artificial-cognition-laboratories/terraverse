@@ -67,6 +67,7 @@ MapgenPlane::MapgenPlane(MapgenPlaneParams *params, EmergeParams *emerge) :
 				.land = [this](s16 x, s16 z, bool) { return plantingLand(x, z); },
 				.spot = [this](s16 x, s16 z) { return m_plane.holds(x, z) && m_world->treeSpot(placeAt(x, z)); },
 				.crops = *m_crops,
+				.soil = m_blocks.soil,
 		});
 	}
 	m_ground.resize((size_t)csize.X * csize.Z);
@@ -156,6 +157,21 @@ void MapgenPlane::makeChunk(BlockMakeData *data)
 				if (!m_ground[index])
 					for (s16 y = node_min.Y; y <= node_max.Y; y++)
 						vm->m_data[vm->m_area.index(x, y, z)] = MapNode(CONTENT_AIR);
+	}
+	{
+		// where each column's ground stands in its top block, to a sixteenth (as a planet's: MapgenTerra::keepRises),
+		// so the land's drawn smooth as the world model has it, not a block at a time (it had been left out: steps)
+		TF_ZONE("Plane: rises");
+		size_t index = 0;
+		for (s16 z = node_min.Z; z <= node_max.Z; z++)
+			for (s16 x = node_min.X; x <= node_max.X; x++, index++) {
+				const std::optional<Ground> &g = m_ground[index];
+				if (!g || !g->column || g->column->space || g->height <= m_bottom || g->height < node_min.Y || g->height > node_max.Y)
+					continue;
+				const v3s16 p(x, (s16)g->height, z);
+				if (ndef->get(vm->getNodeNoExNoEmerge(p)).walkable)
+					data->rises.emplace_back(p, g->column->rise);
+			}
 	}
 	{
 		TF_ZONE("Plane: dust, liquid and light");

@@ -4,7 +4,7 @@
 # runtime (bun run stage). The server's log, to .output/holdout-check.txt.
 set -euo pipefail
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-bash "$root/apps/game/scripts/build.sh" -j > /dev/null
+bash "$root/apps/game/scripts/build.sh" -j4 > /dev/null
 game="$root/.output/servers/holdout"
 [[ -f "$game/game.json" ]] || { echo "holdout: not staged (bun run stage)"; exit 1; }
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT

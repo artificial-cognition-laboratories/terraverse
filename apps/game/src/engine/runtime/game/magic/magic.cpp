@@ -19,6 +19,7 @@ namespace magic {
 
 namespace {
 constexpr float HAND = 0.6f;  // nodes before the eye a bolt leaves from
+constexpr float TOLD = 0.1f;  // s between telling clients where a homing bolt is
 constexpr float SLACK = 0.9f; // of a cooldown the server holds to: a client's clock runs a little apart
 constexpr float FALLING = 40; // m/s a fall comes down at, at least
 constexpr float LINE_DEPTH = 4; // m below its place a line's nova finds the ground
@@ -111,7 +112,13 @@ void Magic::fire(const Spell &s, v3f feet, v3f eye, v3f aim, u16 me, std::option
 		break;
 	}
 	case Kind::Bolt:
-		loose(s, from.value_or(eye + aim * HAND), aim, me);
+		// `count` of them fanned evenly over `fan` degrees about the aim, turned round the up axis
+		for (int k = 0; k < s.count; k++) {
+			const float turn = s.count > 1 ? (k / float(s.count - 1) - 0.5f) * s.fan * core::DEGTORAD : 0;
+			const float c = std::cos(turn), sn = std::sin(turn);
+			const v3f dir(aim.X * c - aim.Z * sn, aim.Y, aim.X * sn + aim.Z * c);
+			loose(s, from.value_or(eye + aim * HAND), dir, me);
+		}
 		break;
 	case Kind::Chain:
 		chain(s, from.value_or(eye + aim * HAND), aim, me);
@@ -193,8 +200,17 @@ void Magic::step(float dtime)
 	for (size_t i = 0; i < m_bolts.size();) {
 		Bolt &b = m_bolts[i];
 		const float go = b.speed * dtime;
-		const std::optional<v3f> hit = reach::struck(env, o.world.nodes.get(), b.at, b.at + b.dir * go, b.caster);
-		b.at = hit.value_or(b.at + b.dir * go);
+		steer(b, dtime);
+		std::optional<reach::Struck> hit = reach::struck(env, o.world.nodes.get(), b.at, b.at + b.dir * go, b.caster, b.past);
+		// a piercing bolt strikes each body it passes and flies on, till it's passed as many as it pierces
+		while (hit && hit->body && (int)b.past.size() < b.spell->pierce) {
+			b.past.push_back(hit->body);
+			if (b.spell->impact)
+				o.played.play({ .name = *b.spell->impact, .at = hit->at, .dir = b.dir });
+			land(*b.spell, hit->at, b.dir, b.caster);
+			hit = reach::struck(env, o.world.nodes.get(), hit->at, b.at + b.dir * go, b.caster, b.past);
+		}
+		b.at = hit ? hit->at : b.at + b.dir * go;
 		b.flown += go;
 		// (a bolt flies straight: each client carries it on from its play, so it isn't told each step where it is.
 		// Told every step, a few in flight made a reliable packet each tick each player, and casts backed up)
@@ -211,6 +227,27 @@ void Magic::step(float dtime)
 	}
 }
 
+void Magic::steer(Bolt &b, float dtime)
+{
+	if (b.spell->homing <= 0)
+		return;
+	// the nearest body ahead of it (within ~20° of its way), turned toward at its rate
+	const std::optional<reach::Body> to = reach::nearest(o.world, b.at, b.spell->range * 0.5f, b.caster, b.past, b.dir);
+	if (to) {
+		const v3f want = (to->at - b.at).normalize();
+		const float most = b.spell->homing * core::DEGTORAD * dtime;
+		const float angle = std::acos(std::clamp(b.dir.dotProduct(want), -1.f, 1.f));
+		const float t = angle <= most ? 1.f : most / angle;
+		b.dir = (b.dir * (1 - t) + want * t).normalize();
+	}
+	// its clients carry it on in a straight line: told where it is and where it's going now and then
+	b.told += dtime;
+	if (b.told >= TOLD) {
+		b.told = 0;
+		o.played.move(b.effect, b.at, b.dir, b.dir * b.speed);
+	}
+}
+
 void Magic::land(const Spell &s, v3f at, v3f dir, u16 caster)
 {
 	const reach::Area area{ .at = at, .dir = dir, .radius = s.kind == Kind::Chain ? 1.f : s.reach, .half = s.kind == Kind::Slam };
@@ -218,7 +255,7 @@ void Magic::land(const Spell &s, v3f at, v3f dir, u16 caster)
 		o.world.people.sound({ .media = *s.hit, .at = at, .hear = HEARD });
 	if (s.temperature)
 		reach::temper(o.world, area, *s.temperature);
-	reach::bodies(o.world, area, caster, s.harm, s.push);
+	reach::bodies(o.world, area, caster, { .harm = s.harm, .push = s.push, .element = s.element });
 }
 
 bool Magic::strike(const std::string &item, v3f at, v3f dir)

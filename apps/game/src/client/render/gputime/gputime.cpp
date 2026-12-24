@@ -22,16 +22,35 @@ constexpr size_t RING = 4;
 Clock::Impl *g_clock = nullptr; // the installed clock (install)
 } // namespace
 
+// What a counted part's pipeline reports, each a query of its own (Count::Pipeline)
+struct Stat
+{
+	unsigned target;
+	const char *name;
+};
+constexpr std::array<Stat, 7> STATS{ {
+	{ OpenGLProcedures::VERTICES_SUBMITTED, "Vertices" },
+	{ OpenGLProcedures::VERTEX_SHADER_INVOCATIONS, "Vertices shaded" },
+	{ OpenGLProcedures::PRIMITIVES_SUBMITTED, "Triangles submitted" },
+	{ OpenGLProcedures::CLIPPING_INPUT_PRIMITIVES, "Triangles to the clipper" },
+	{ OpenGLProcedures::CLIPPING_OUTPUT_PRIMITIVES, "Triangles in view" },
+	{ OpenGLProcedures::FRAGMENT_SHADER_INVOCATIONS, "Fragments shaded" },
+	{ OpenGLProcedures::SAMPLES_PASSED, "Samples passed depth" },
+} };
+
 // A part's names as counters, interned once
 struct Names
 {
 	std::string gpu, draws, triangles;
+	std::array<std::string, STATS.size()> stats;
 };
 
 struct Clock::Impl
 {
 	video::IVideoDriver &driver;
 	const bool timed; // timestamp queries there
+	const bool counted; // pipeline statistics there (Count::Pipeline)
+	bool counting = false; // a counted part's queries running now
 
 	// A part as timed in one frame: its two timestamps' queries
 	struct Part
@@ -39,11 +58,13 @@ struct Clock::Impl
 		const Names *names;
 		GLuint begin, end;
 		u32 draws0, triangles0;
+		std::array<GLuint, STATS.size()> stats{}; // a counted part's, else none
 	};
 	struct Frame
 	{
 		std::vector<Part> parts;
-		std::vector<GLuint> spare;  // queries made, free for reuse
+		std::vector<GLuint> spare;  // timestamp queries made, free for reuse
+		std::array<std::vector<GLuint>, STATS.size()> spare_stats; // each statistic's (a query keeps the kind it's first used as)
 		GLuint start = 0, edge = 0; // the frame's begin() and end
 		bool issued = false;
 		bool started = false; // begin() this frame
@@ -52,11 +73,12 @@ struct Clock::Impl
 	size_t now = 0;
 	std::unordered_map<std::string, Names> names;
 
-	GLuint query(Frame &f)
+	// a query from `spare`, or a new one
+	static GLuint query(std::vector<GLuint> &spare)
 	{
-		if (!f.spare.empty()) {
-			GLuint q = f.spare.back();
-			f.spare.pop_back();
+		if (!spare.empty()) {
+			GLuint q = spare.back();
+			spare.pop_back();
 			return q;
 		}
 		GLuint q = 0;
@@ -66,7 +88,7 @@ struct Clock::Impl
 
 	GLuint stamp(Frame &f)
 	{
-		GLuint q = query(f);
+		GLuint q = query(f.spare);
 		GL.QueryCounter(q, GL.TIMESTAMP);
 		return q;
 	}
@@ -76,7 +98,10 @@ struct Clock::Impl
 		auto it = names.find(std::string(name));
 		if (it == names.end()) {
 			const std::string n(name);
-			it = names.emplace(n, Names{ "GPU: " + n + " [us]", "Draws: " + n + " [#]", "Triangles: " + n + " [#]" }).first;
+			Names named{ "GPU: " + n + " [us]", "Draws: " + n + " [#]", "Triangles: " + n + " [#]", {} };
+			for (size_t i = 0; i < STATS.size(); i++)
+				named.stats[i] = std::string(STATS[i].name) + ": " + n + " [#]";
+			it = names.emplace(n, std::move(named)).first;
 		}
 		return it->second;
 	}
@@ -97,6 +122,12 @@ struct Clock::Impl
 				f.spare.push_back(p.begin);
 				f.spare.push_back(p.end);
 			}
+			if (p.stats[0]) {
+				for (size_t i = 0; i < STATS.size(); i++)
+					trace::count(p.names->stats[i], (double)at(p.stats[i]), trace::Fold::Sum);
+				for (size_t i = 0; i < STATS.size(); i++)
+					f.spare_stats[i].push_back(p.stats[i]);
+			}
 		}
 		if (f.started)
 			trace::count("GPU: frame [us]", (double)(at(f.edge) - at(f.start)) / 1000.0, trace::Fold::Last);
@@ -107,7 +138,8 @@ struct Clock::Impl
 };
 
 Clock::Clock(Opts o) :
-	m(std::make_unique<Impl>(Impl{ o.driver, GL.QueryCounter != nullptr && GL.GetQueryObjectui64v != nullptr }))
+	m(std::make_unique<Impl>(Impl{ o.driver, GL.QueryCounter != nullptr && GL.GetQueryObjectui64v != nullptr,
+		GL.BeginQuery != nullptr && GL.GetQueryObjectui64v != nullptr && GL.IsExtensionPresent("GL_ARB_pipeline_statistics_query") }))
 {}
 
 Clock::~Clock()
@@ -117,12 +149,19 @@ Clock::~Clock()
 	if (!m->timed)
 		return;
 	for (Impl::Frame &f : m->ring) {
-		for (const Impl::Part &p : f.parts)
+		for (const Impl::Part &p : f.parts) {
 			for (GLuint q : { p.begin, p.end })
 				if (q)
 					GL.DeleteQueries(1, &q);
+			for (GLuint q : p.stats)
+				if (q)
+					GL.DeleteQueries(1, &q);
+		}
 		for (GLuint q : f.spare)
 			GL.DeleteQueries(1, &q);
+		for (const std::vector<GLuint> &spare : f.spare_stats)
+			for (GLuint q : spare)
+				GL.DeleteQueries(1, &q);
 		for (GLuint q : { f.start, f.edge })
 			if (q)
 				GL.DeleteQueries(1, &q);
@@ -145,6 +184,9 @@ void Clock::frame()
 	const video::SFrameStats &stats = m->driver.getFrameStats();
 	trace::count("Draws: frame [#]", stats.Drawcalls, trace::Fold::Last);
 	trace::count("Triangles: frame [#]", stats.PrimitivesDrawn, trace::Fold::Last);
+	// what the counted parts' fragments and samples are set against (each sample of a multisampled target counted)
+	const core::dimension2du screen = m->driver.getScreenSize();
+	trace::count("Screen: pixels [#]", (double)screen.Width * screen.Height, trace::Fold::Last);
 	if (!m->timed)
 		return;
 	Impl::Frame &f = m->ring[m->now];
@@ -163,7 +205,7 @@ void install(Clock *clock)
 	g_clock = clock ? clock->m.get() : nullptr;
 }
 
-Zone::Zone(std::string_view name) noexcept :
+Zone::Zone(std::string_view name, Count count) noexcept :
 	m_clock(g_clock), m_slot(-1)
 {
 	if (!m_clock)
@@ -171,7 +213,19 @@ Zone::Zone(std::string_view name) noexcept :
 	Clock::Impl &c = *m_clock;
 	Clock::Impl::Frame &f = c.ring[c.now];
 	const video::SFrameStats &stats = c.driver.getFrameStats();
-	f.parts.push_back({ &c.named(name), c.timed ? c.stamp(f) : 0, 0, stats.Drawcalls, stats.PrimitivesDrawn });
+	Clock::Impl::Part part{ &c.named(name), c.timed ? c.stamp(f) : 0, 0, stats.Drawcalls, stats.PrimitivesDrawn };
+	if (count == Count::Pipeline && c.counted) {
+		if (c.counting) {
+			trace::count("GPU: counted parts nested [#]", 1, trace::Fold::Sum);
+		} else {
+			for (size_t i = 0; i < STATS.size(); i++) {
+				part.stats[i] = Clock::Impl::query(f.spare_stats[i]);
+				GL.BeginQuery(STATS[i].target, part.stats[i]);
+			}
+			c.counting = true;
+		}
+	}
+	f.parts.push_back(part);
 	m_slot = (int)f.parts.size() - 1;
 }
 
@@ -182,6 +236,11 @@ Zone::~Zone() noexcept
 	Clock::Impl &c = *m_clock;
 	Clock::Impl::Frame &f = c.ring[c.now];
 	Clock::Impl::Part &p = f.parts[m_slot];
+	if (p.stats[0]) {
+		for (const Stat &s : STATS)
+			GL.EndQuery(s.target);
+		c.counting = false;
+	}
 	if (c.timed)
 		p.end = c.stamp(f);
 	const video::SFrameStats &stats = c.driver.getFrameStats();

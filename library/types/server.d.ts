@@ -14,8 +14,20 @@ declare global {
         share?: number
         /** What players see it called. Default: from its name, "kilns:granite_brick" → "Granite brick". */
         description?: string
-        /** One texture on every face, or the top and bottom apart from the sides. */
-        texture: Texture | { top?: Texture; bottom?: Texture; sides: Texture }
+        /** One texture on every face, or the top and bottom apart from the sides. A block two tall (`height: 2`) has
+         * one for each half: { lower, upper }, each either of those. Needed unless it's made from a `shape`. */
+        texture?: BlockTexture | { lower: BlockTexture; upper: BlockTexture }
+        /** What it is, solid, within its metre cube (each part 0–16 every way, in sixteenths): a workbench, a chair, a
+         * lantern. It's drawn as its shape at the world's grain, facing whoever placed it (its front is +z, toward you),
+         * selected and bumped into by the box round what's filled, and its icon is drawn from it. Instead of `texture`
+         * and `box`; not with `grain`, `swings` or `height`. */
+        shape?: Shape
+        /** A station: used (right-clicked), it opens for whoever used it. "crafting": a bench, the whole 3 × 3
+         * crafting grid (the inventory has a 2 × 2). "kiln" or "furnace": an oven, a slot for what's fired, one for
+         * its fuel and one for what it makes (content.recipes.fire). Default none. */
+        station?: "crafting" | "kiln" | "furnace"
+        /** What it is among others: "planks", "log". A recipe takes any thing with a tag as "tag:planks". */
+        tags?: readonly string[]
         /** A charge: it goes off with this energy when a detonator sets it off, or a blast reaches it. Placed like any block. */
         charge?: { joules: number }
         /** 0–14: how bright it shines, lighting what's round it (14 is the sun's). Default 0. */
@@ -30,6 +42,84 @@ declare global {
         icon?: Texture
         /** An effect worn while it's held (content.effects): a torch's flame, and the light it gives round its holder. */
         aura?: string
+        /** It has a grain, as a log does: it lies along x, y or z, turned as it's put down (on its side against a wall),
+         * and a scene's or world.set's `axis` says which. Its texture's `top` is its ends. Default false. */
+        grain?: boolean
+        /** A door: right-clicked, it swings a quarter turn about the left end of its box (its box lies along one edge,
+         * drawn as it faces +z: [0, 0, 0, 16, 16, 3]), and back. Placed, it faces whoever places it, hinged at the
+         * side of its middle they aim at. Needs a box standing as placed. Default false.
+         * "flat", for a block made from a shape (a trapdoor): drawn lying flat, it flips up against the back of its
+         * block when it's used (F), and back down; put against the upper half of a face or under a ceiling, it lies at
+         * the top of its block. */
+        swings?: boolean | "flat"
+        /** For a block made from a shape: what it looks like open. Used (F), it opens (shutters folding back), and
+         * closes again. */
+        opens?: Shape
+        /** With `opens`: it's turned end for end as it opens, to open away from whoever opened it (a gate). Default
+         * false. */
+        away?: boolean
+        /** A store (a chest, a wardrobe): its own slots, opened with F beside the player's inventory, falling out
+         * when it's broken. 1–108; a chest's is 27. */
+        storage?: { slots: number }
+        /** For a block made from a shape: a piece bigger than a block, [across, high, deep] in blocks (each 1–4, at
+         * most 8 in all), its shape that many metres. Put where they aim is its front-left-bottom block; the rest go
+         * right, up and away from whoever places it, and it's placed, dug and used whole. */
+        size?: [number, number, number]
+        /** Where it may be put: "wall", only against one, its back (the shape's z = 0) to it; "ceiling", only under
+         * one, hanging. Default anywhere. */
+        mount?: "wall" | "ceiling"
+        /** For a block made from a shape: it joins its neighbours, a fence or a pane. Its shape is the post; `side`, the
+         * arm drawn reaching to the shape's back (z 0), is turned toward each neighbour it joins: one of the group `to`,
+         * or a whole solid block. Without `side`, it's a block that group joins and that doesn't change (a gate). */
+        connects?: { to: string; side?: Shape }
+        /** A body goes up it, walked into or with Space held; crouched, it holds on; otherwise it lets itself down
+         * slowly: a ladder, a vine. Default false. */
+        climbable?: boolean
+        /** Sat on with F, facing its front; F or Space gets up. `height` is its seat's, in sixteenths (a chair's 7). */
+        seat?: { height: number }
+        /** Lain in with F: its sleeper wakes there after dying, and at night they sleep; when everyone's asleep, it's
+         * morning. With `seat`, the height they lie at. */
+        bed?: boolean
+        /** 1 or 2: a block two tall (a door) takes the block above it too, and goes whole when either half is broken.
+         * Its texture is then { lower, upper }. Default 1. */
+        height?: 1 | 2
+    }
+
+    /** One texture on every face, or the top and bottom apart from the sides. */
+    type BlockTexture = Texture | { top?: Texture; bottom?: Texture; sides: Texture }
+
+    /** A thing a recipe names: its name, or what content.blocks or content.items gave; or, for what it takes, any thing
+     * with a tag ("tag:planks"). */
+    type RecipeThing = BlockName | ItemName | `tag:${string}` | { readonly name: string }
+
+    /** What's made in the crafting grid, and how many. */
+    interface RecipeMakes {
+        makes: RecipeThing
+        /** How many it makes, 1–99. Default 1. */
+        count?: number
+    }
+
+    /** Put in this pattern, anywhere in the grid: up to 3 rows of up to 3 letters, each row as long, a space an
+     * empty slot; the key says what each letter is. A pattern that fits in 2 × 2 is made in the inventory too; a
+     * bigger one only at a crafting bench (a block with `station: "crafting"`). */
+    interface ShapedRecipe extends RecipeMakes {
+        pattern: readonly string[]
+        key: Readonly<Record<string, RecipeThing>>
+    }
+
+    /** These things, in any slots: 1–9 of them (4 or fewer is made in the inventory too). */
+    interface ShapelessRecipe extends RecipeMakes {
+        from: readonly RecipeThing[]
+    }
+
+    interface Recipes {
+        /** Declare a recipe, for your own things or another mod's. Load only. Every name must be a thing there is
+         * when the world starts, and every tag one some thing has. Throws ARGUMENT_INVALID, CONTENT_SEALED. */
+        create(def: ShapedRecipe | ShapelessRecipe): void
+        /** What a kiln or a furnace makes of a thing put in it, fired for `seconds` while its fuel burns. */
+        fire(def: { from: RecipeThing; makes: RecipeThing; count?: number; seconds: number; at: "kiln" | "furnace" }): void
+        /** What burns in a kiln or a furnace, and for how many seconds a piece. */
+        fuel(def: { from: RecipeThing; seconds: number }): void
     }
 
     /** [x1, y1, z1, x2, y2, z2] in sixteenths of a block, each 0–16. */
@@ -48,6 +138,8 @@ declare global {
     }
 
     interface ItemDef {
+        /** What it is among others: "linen", "dye". A recipe takes any thing with a tag as "tag:linen". */
+        tags?: readonly string[]
         /** What players see it called. Default: from its name. */
         description?: string
         /** What it is, solid: its icon is drawn from it unless you give one. Give a shape, an icon or both. */
@@ -77,7 +169,17 @@ declare global {
         spell?: SpellDef
         /** An effect (content.effects) worn at the hand while it's held: a staff's mist, a blade's embers. Loop it. */
         aura?: string
+        /** Worn (sprint 196): it goes in that slot of what they wear, one to a slot. What it does is your game's:
+         * players.on("wear") says what they wear as it changes. */
+        wear?: WearSlot
+        /** Drunk (sprint 196): right-clicked in hand, one's gone and players.on("drink") hears it; what it does is yours. */
+        drink?: boolean
+        /** A blade imbued (sprint 196): each melee blow with it also does `harm` of `element` (a player's stats on it).
+         * Give it an aura to show it. */
+        imbue?: { element: "cold" | "fire" | "storm"; harm: number }
     }
+
+    type WearSlot = "head" | "chest" | "legs" | "feet"
 
     /**
      * A spell (sprint 184): what casting it does, run by the engine. It plays an effect (content.effects), and
@@ -110,11 +212,13 @@ declare global {
         temperature?: number
         /** Health taken from each creature or player reached (not the caster). Default 0. */
         harm?: number
+        /** What its harm is made of (default "physical"): a player's stats and armour are by it. */
+        element?: "physical" | "cold" | "fire" | "storm"
         /** m/s what's reached is thrown away from where it landed. Default 0. */
         push?: number
         /** s before it can be cast again. */
         cooldown: number
-        /** A chain's jumps, a line's novas, a storm's falls. Default 1. */
+        /** A chain's jumps, a line's novas, a storm's falls, a bolt's loosed at once (fanned over `fan`). Default 1. */
         count?: number
         /** s between each of a line's or storm's. Default 0.1. */
         every?: number
@@ -122,6 +226,12 @@ declare global {
         spread?: number
         /** m over where it's aimed a fall starts. Default 30. */
         height?: number
+        /** A bolt's (sprint 196): degrees its `count` bolts are fanned over (a multishot). Default 0. */
+        fan?: number
+        /** A bolt's: degrees a second it turns toward the nearest body ahead (seeking). Default 0. */
+        homing?: number
+        /** A bolt's: bodies it passes through, striking each, before it lands. Default 0. */
+        pierce?: number
     }
 
     /** A shot: a mass at a speed, slowed by the air and pulled down. What's left of its energy when it hits is the harm it does. */
@@ -433,6 +543,8 @@ declare global {
          * `sealed`, the ground's edge must be out of reach with every opening shut.
          */
         walk?: { from: string; sealed?: boolean }
+        /** What its random choices (mixes, scatter, passes) start from: the same seed, the same scene. Default its name's. */
+        seed?: number | string
         /** Describes what's in it, against the scene at the place it's put: run each time it's placed. */
         layout(scene: SceneLayout): void
     }
@@ -442,9 +554,111 @@ declare global {
         create(name: OwnName, def: SceneDecl): { readonly name: SceneName }
     }
 
+    /** A style's name: "towns:brick_terrace". A prefab's: "towns:porch". */
+    type StyleName = `${string}:${string}`
+    type PrefabName = `${string}:${string}`
+
+    /** How a window is dressed: panes of glass, glass with shutters beside it, boards over it, bars, or nothing. */
+    type WindowDress = "glass" | "shutters" | "boarded" | "bars" | "empty"
+
+    /** A roof, a shell a stair thick: its surface stairs climbing from each eave, the same upside down under them. */
+    interface RoofDef {
+        /** gable (its ridge along its long side), hip (from all four eaves), shed (one slope), flat. Default gable. */
+        kind?: "flat" | "gable" | "hip" | "shed"
+        /** Its surface. */
+        block: BlockMix
+        /** Its underside, seen from inside and under the eaves. Default its surface. */
+        under?: BlockMix
+        /** A gable's outermost columns, past its end walls when it overhangs: the trim along its edge. */
+        verge?: BlockMix
+        /** Along its top. Default its surface. */
+        ridge?: BlockMix
+        /** Past the walls all round (default 0): eaves hanging at and below the walls' top. */
+        overhang?: number
+        /** A shed's: the side it climbs toward, its high wall (default north). */
+        toward?: Side
+        /** A gable's: the way its ridge runs. Default along its longer side; a wing's, away from what it joins. */
+        runs?: "x" | "z"
+    }
+
+    /** How a building's built: every part a block or a mix. A building's own parts are laid over its style's. */
+    interface StyleDef {
+        walls: BlockMix
+        /** The walls above the ground storey, when they differ: plaster over a stone ground floor. */
+        upper?: BlockMix
+        /** A timber frame: a post on each bay line and beams at each floor and the top, a quarter proud of the walls
+         * (or in their line), from storey `from` up (default 0). `every`: the bay width, when the style gives none. */
+        frame?: { block: BlockMix; every?: number; from?: number; proud?: boolean }
+        /** How far each storey over the ground one stands out past it (0–3, default 0): an overhanging upper floor. */
+        jetty?: number
+        /** About how wide its walls' bays are (default the frame's `every`, else 4): each wall split into equal bays,
+         * mirrored about its middle, the same lines on every storey. */
+        bay?: number
+        /** Its walls are logs (a block with a grain): laid along each wall, crossing at the corners, their ends standing
+         * `ends` (0–2, default 1) out of them by turns. */
+        logs?: { ends?: number }
+        /** What closes the walls up to the roof's underside: a gable's end triangles. Default the top walls. */
+        gable?: BlockMix
+        /** The lowest `height` rows of the outside walls (default 1). */
+        base?: { block: BlockMix; height?: number }
+        /** The four corners' columns, ground to roof. */
+        corners?: BlockMix
+        /** A course round the outside at each upper floor. */
+        band?: BlockMix
+        /** Round the top of the walls, one out: stairs upside down facing out. */
+        cornice?: BlockMix
+        /** Upper floors, and the ground floor's when given. */
+        floor?: BlockMix
+        roof?: RoofDef
+        window?: {
+            /** Default "glass". */
+            dress?: WindowDress
+            glass?: BlockName
+            /** What boards, shutters or bars it. Default the frame, else the walls. */
+            boards?: BlockMix
+            /** Up its sides; a sill under it projecting out; a lintel over it (default the frame). */
+            frame?: BlockMix
+            sill?: BlockMix
+            lintel?: BlockMix
+        }
+        door?: {
+            /** A door asset (content.things) stood in each column of the doorway, facing out. None: an open doorway. */
+            thing?: ThingName
+            frame?: BlockMix
+            lintel?: BlockMix
+        }
+    }
+
+    interface Styles {
+        /** Declare a style. Load only. Throws NAME_TAKEN, NAME_NOT_YOURS, CONTENT_SEALED. */
+        create(name: OwnName, def: StyleDef): { readonly name: StyleName }
+    }
+
+    /** What a prefab's built with, in its own frame: x to its right, y up, z ahead; a side as if it faced north. */
+    interface PrefabBuilder {
+        block(at: Vec3, block: BlockMix | "air", form?: Form): void
+        fill(from: Vec3, to: Vec3, block: BlockMix | "air", form?: Form): void
+        /** A shape (the `shape` global's) laid with its origin at `at`, at quarters. */
+        lay(shape: Shape, at: Vec3, e?: { block?: BlockName }): void
+        thing(name: string, kind: ThingName, e: { at: Vec3; facing?: Side; tags?: readonly string[] }): void
+        prefab(name: string, kind: PrefabName, e: { at: Vec3; facing?: Side; mirror?: boolean; params?: Record<string, unknown> }): void
+    }
+
+    /** A piece built once and placed many times, turned and mirrored as a whole: a porch, a stall, a chimney. */
+    interface PrefabDef {
+        build(p: PrefabBuilder, params: Readonly<Record<string, unknown>>): void
+    }
+
+    interface Prefabs {
+        /** Declare a prefab. Load only. Throws NAME_TAKEN, NAME_NOT_YOURS, CONTENT_SEALED. */
+        create(name: OwnName, def: PrefabDef): { readonly name: PrefabName }
+    }
+
     interface ContentApi {
         readonly things: Things
         readonly scenes: Scenes
+        readonly styles: Styles
+        readonly prefabs: Prefabs
         readonly effects: Effects
         readonly blocks: Blocks
         readonly items: Items
@@ -452,6 +666,7 @@ declare global {
         readonly machines: Machines
         readonly plants: Plants
         readonly creatures: Creatures
+        readonly recipes: Recipes
         /** The matter's substances, read-only: once the universe runs. */
         readonly substances: {
             /** Throws SUBSTANCE_UNKNOWN. */
@@ -466,7 +681,9 @@ declare global {
     // ── scene layout ────────────────────────────────────────────────────────
     // Places in a scene are blocks from its origin: x east, z north, y up from the ground, whose top is y 0.
     // Everything is laid in one order whatever order it's described in: sky, ground, paint, walls, floors,
-    // stairs, openings, things, loose blocks. Every name is the scene's once; what doesn't fit is refused by name.
+    // stairs, openings (and their dressing), prefabs, things, loose blocks, then passes over the whole. Every name is
+    // the scene's once; what doesn't fit is refused by name. The finest grain is a quarter (0.25 m): a block's shape
+    // is a Form, a stock shape (slab, stairs, pane…) faced and flipped, or quarters of its own.
 
     /** A place or a size on the ground: [x, z]. */
     type Flat = readonly [x: number, z: number]
@@ -476,16 +693,81 @@ declare global {
     /** Where on a storey: "middle", or [x, z] from its building's south-west corner. */
     type Inside = "middle" | Flat
 
+    /** Several blocks by weight, picked per block from the scene's seed: "random" scatters them, "noise" clumps them `scale` across. */
+    interface Mix {
+        mix: readonly (readonly [block: BlockName, weight: number])[]
+        by?: "random" | "noise"
+        scale?: number
+    }
+    /** A block, or a mix of them: anywhere a scene takes a block. */
+    type BlockMix = BlockName | Mix
+
+    /** A block's shape: a stock form made facing north (stairs climb north; a pane runs east-west), turned to face its side. */
+    interface Form {
+        shape?: "slab" | "plate" | "half" | "panel" | "stairs" | "pane" | "post" | "beam"
+        /** Quarters of its own, 64 bits (bit x + 4z + 16y), instead of a stock shape. */
+        quarters?: bigint
+        facing?: Side
+        upside?: boolean
+        mirror?: boolean
+        /** Stairs only: a corner as it meets another turned a quarter. */
+        corner?: "inner-left" | "inner-right" | "outer-left" | "outer-right"
+        /** Panes and posts: the world's sides it reaches out to. */
+        joins?: readonly Side[]
+        /** A block with a grain (a log): the way it runs, its ends toward x, y (standing, the default) or z. */
+        axis?: "x" | "y" | "z"
+    }
+
+    /** Which blocks a pass works on: of these blocks, open to the air (on top, a side, either), in an area, rows over the ground. */
+    interface PassQuery {
+        blocks?: readonly BlockName[]
+        open?: "any" | "up" | "side"
+        in?: Area
+        rows?: readonly [number, number]
+    }
+    /** What a pass sees: the scene as laid before the passes (in the world's places), and how to change it. */
+    interface PassView {
+        select(q: PassQuery): Vec3[]
+        get(at: Vec3): BlockName | "air"
+        shape(at: Vec3): bigint
+        set(at: Vec3, block: BlockMix | "air", form?: Form): void
+        random(): number
+    }
+
     /** What a scene is described with: the `layout` of a SceneDecl. */
     interface SceneLayout {
-        /** A building: wall to wall `size`, at [x, z] or beside another (sharing the wall between). Overlap is refused. */
-        building(name: string, def: BuildingDef & ({ at: Flat } | { beside: readonly [SceneBuilding, Side] })): SceneBuilding
+        /**
+         * A building: wall to wall `size`, at [x, z] or beside another (sharing the wall between, `along` it from its
+         * low corner), in a style. Overlap is refused. Beside one and `joined`, it's a wing: no wall of its own
+         * against the other, and its roof runs on into the other's, meeting it in valleys (an L, a T, a porch).
+         */
+        building(name: string, def: BuildingDef & ({ at: Flat } | { beside: readonly [SceneBuilding, Side]; along?: number; joined?: boolean })): SceneBuilding
         /** A wall standing alone, straight east-west or north-south: a fence, a map's edge. Cut gates in it. */
-        wall(name: string, def: { from: Flat; to: Flat; height: number; block: BlockName; facing?: Side }): SceneWall
+        wall(name: string, def: { from: Flat; to: Flat; height: number; block: BlockMix; facing?: Side }): SceneWall
         /** The ground's top `depth` blocks (default 1) made `block`, corner to corner: a street, a square. */
-        paint(def: { from: Flat; to: Flat; block: BlockName | "air"; depth?: number }): void
-        /** Blocks put after all else, corner to corner (y from the ground): rubble, a breach ("air"). */
-        blocks(def: { from: Vec3; to: Vec3; block: BlockName | "air" }): void
+        paint(def: { from: Flat; to: Flat; block: BlockMix | "air"; depth?: number }): void
+        /** Blocks put after all else, corner to corner (y from the ground), shaped: rubble, a breach ("air"). */
+        blocks(def: { from: Vec3; to: Vec3; block: BlockMix | "air"; form?: Form }): void
+        /** One block put after all else, shaped: a step, a sill. */
+        block(at: Vec3, block: BlockMix | "air", form?: Form): void
+        /** A shape (the `shape` global's) laid with its origin at `at`, at quarters: an arch, a column. */
+        lay(shape: Shape, at: Vec3, e?: { block?: BlockName }): void
+        /** A prefab at [x, z] on the ground (or [x, y, z]), facing a side (default south), mirrored or not. */
+        prefab(name: string, kind: PrefabName, def: { at: Flat | Vec3; facing?: Side; mirror?: boolean; params?: Record<string, unknown> }): void
+        /** Each place from `from` to `to`, `every` apart: lamp posts down a street. */
+        repeat(def: { from: Flat; to: Flat; every: number }, fn: (at: Flat, i: number) => void): void
+        /** Up to `count` places at random in an area, `apart` from each other, off every building (or out of `avoid`); seeded. */
+        scatter(def: { from: Flat; to: Flat; count: number; apart?: number; avoid?: readonly { x0: number; z0: number; x1: number; z1: number }[]; seed?: string }, fn: (at: Flat, i: number, random: () => number) => void): void
+        /** Numbers 0 to 1, a stream of its own for each name, the same every time the scene's laid. */
+        random(name: string): () => number
+        /** Exposed tops crumbled (more the higher) and rubble dropped at their feet. `amount` 0 to 1. */
+        decay(name: string, def: { amount: number; where?: PassQuery; rubble?: BlockMix; seed?: string }): void
+        /** A block (moss) creeping up walls open to the air, thickest at the foot. */
+        overgrow(name: string, def: { amount: number; with: BlockMix; where?: PassQuery; height?: number; seed?: string }): void
+        /** Any work over the scene once it's laid. */
+        pass(name: string, fn: (v: PassView) => void): void
+        /** Where to look at it from, named (y from the ground): what `terra view --render` draws. */
+        view(name: string, def: { from: Vec3; toward: Vec3; hour?: number }): void
         /** A named place on the ground: `height` over it, default 1. */
         mark(name: string, def: { at: Flat; height?: number }): Vec3
         /** A named patch of ground the check must walk into: a street, a zone. */
@@ -496,17 +778,21 @@ declare global {
         readonly buildings: readonly SceneBuilding[]
     }
 
-    interface BuildingDef {
+    /** A building: its size, storeys and facing, its style, and any of the style's parts said over it. */
+    interface BuildingDef extends Partial<Omit<StyleDef, "roof">> {
         /** Wall to wall: [x, z]. */
         size: Flat
         /** Each storey's height, floor to ceiling, lowest first. Default one storey `height` (default 4) high. */
         storeys?: readonly number[]
         height?: number
-        walls: BlockName
-        /** Upper storeys' floors (and the ground storey's, over the ground, when given). Default the walls. */
-        floor?: BlockName
-        /** flat; gable (ridge along its long side); hip. Solid. */
-        roof?: { kind: "flat" | "gable" | "hip"; block: BlockName; overhang?: number }
+        /** The side it fronts (default south): what its front, back, left and right are. */
+        facing?: Side
+        /** A declared style's name, or one given whole. Its walls are the style's unless given here. */
+        style?: StyleName | StyleDef
+        /** Its roof, each part over its style's. */
+        roof?: Partial<RoofDef>
+        /** How many bays each side has; a front's are its back's and a left's its right's unless said. */
+        bays?: { front?: number; back?: number; left?: number; right?: number }
     }
 
     /** A building: its sides and `mark`/`thing`/`partition`/`stairs` are its ground storey's. */
@@ -517,6 +803,7 @@ declare global {
         /** The top of its walls, and of its roof, over the ground. */
         readonly height: number
         readonly top: number
+        readonly facing: Side
         readonly storeys: readonly SceneStorey[]
         storey(index: number): SceneStorey
     }
@@ -530,13 +817,20 @@ declare global {
         readonly south: SceneWall
         readonly east: SceneWall
         readonly west: SceneWall
+        /** Its sides by the way its building faces; left and right its own, looking out of its front. */
+        readonly front: SceneWall
+        readonly back: SceneWall
+        readonly left: SceneWall
+        readonly right: SceneWall
+        /** Furniture (things) against its outer walls facing in, chosen by weight, kept off doorways, stairs and what's placed. */
+        dress(name: string, def: { things: readonly (readonly [kind: ThingName, weight: number])[]; count: number; seed?: string; tags?: readonly string[] }): PlacedThing[]
         /** A named place on its floor: `height` over it, default 1. */
         mark(name: string, def: { at: Inside; height?: number }): Vec3
         /** A thing inside: on the floor, or `up` over it (`up: height` hangs it from the ceiling). */
         thing(name: string, kind: ThingName, def: { at: Inside; facing?: Side; up?: number; tags?: readonly string[] }): PlacedThing
         /** An inner wall, side to side, floor to ceiling: "x" runs east-west at z `at`, "z" south-north at x `at`. */
-        partition(name: string, def: { along: "x" | "z"; at: number; block?: BlockName }): SceneWall
-        /** A straight flight to the next floor, a step a block, toward a side, from its foot at [x, z]. */
+        partition(name: string, def: { along: "x" | "z"; at: number; block?: BlockMix }): SceneWall
+        /** A straight flight to the next floor, a stair a block climbing toward a side, from its foot at [x, z]. */
         stairs(name: string, def: { at: Flat; toward: Side; width?: number }): Area
     }
 
@@ -544,14 +838,19 @@ declare global {
     interface SceneWall {
         readonly side: Side
         readonly length: number
-        /** A doorway from the floor up (height default 3): open, or filled with `fill`. */
-        door(name: string, def: { width: number; height?: number; at?: Along; fill?: BlockName | "air"; tags?: readonly string[] }): SceneOpening
-        /** A window `sill` rows over the floor (height default 2); its outside is `reach` (default 4) out, on the ground. */
-        window(name: string, def: { width: number; height?: number; sill?: number; at?: Along; fill?: BlockName | "air"; reach?: number; tags?: readonly string[] }): SceneOpening
+        /** Its bay lines, 0 to its length (a frame's posts stand on them), and how many bays they make. */
+        readonly lines: readonly number[]
+        readonly bays: number
+        /** A doorway from the floor up (height default 3), framed, its door asset stood in it (the style's): or filled with `fill`. */
+        door(name: string, def: { width: number; height?: number; at?: Along; bay?: number; fill?: BlockMix | "air"; tags?: readonly string[]; style?: StyleDef["door"] }): SceneOpening
+        /** A window `sill` rows over the floor (height default 2), dressed by the style; `fill` given is boards over its outside. Its outside is `reach` (default 4) out. */
+        window(name: string, def: { width: number; height?: number; sill?: number; at?: Along; bay?: number; fill?: BlockMix | "air"; reach?: number; tags?: readonly string[]; style?: StyleDef["window"] }): SceneOpening
+        /** A prefab stood against its outside facing out: at along it, `up` rows over the floor (default 0). */
+        prefab(name: string, kind: PrefabName, def: { at: Along; up?: number; mirror?: boolean; params?: Record<string, unknown> }): void
         /** A thing on its face, `up` rows over the floor (default 2): outside, or `inside`; facing away from the wall. */
         thing(name: string, kind: ThingName, def: { at: Along; up?: number; inside?: boolean; tags?: readonly string[] }): PlacedThing
         /** A named patch of its face: nothing's cut. */
-        mark(name: string, def: { width: number; height: number; at: Along; sill?: number }): Area
+        mark(name: string, def: { width: number; height: number; at?: Along; bay?: number; sill?: number }): Area
     }
 
     /** A gap cut in a wall, and what fills it shut. */
@@ -564,7 +863,8 @@ declare global {
         readonly area: Area
         /** A place on the ground outside it. */
         readonly outside: Vec3
-        readonly fill: BlockName | "air"
+        readonly fill: BlockMix | "air"
+        readonly form?: Form
         readonly tags: readonly string[]
         /** Cleared. */
         open(): void
@@ -696,6 +996,8 @@ declare global {
         texture(def: ArtTextureDef): ArtTexture
         /** How a substance looks, for shapes and faces. Throws ART_INVALID, saying where. */
         material(def: ArtMaterialDef): ArtMaterial
+        /** A block of the world as a material: a shape of it laid into the world (world.lay) fills its sixteenths with that block. */
+        block(name: BlockName): ArtMaterial
         /** A shape as the inventory shows it: framed to fill the picture, lit from the top-left, outlined. Load only. */
         icon(shape: Shape, opts?: ArtIconOptions): ArtTexture
         /** A material on a block's face, tiling: 16 pixels (default) or 32. Load only. */
@@ -794,7 +1096,21 @@ declare global {
             lock(item: ItemName, reason: string): void
             unlock(item: ItemName): void
         }
+        /** What they wear now, by slot (null: nothing). */
+        worn(): Readonly<Record<WearSlot, ItemName | null>>
+        /** What your game makes of them (sprint 196), the engine applying each where it lives. */
+        readonly stats: {
+            /**
+             * Set whole, each time any of it changes (your sum of their tree, gear, potions): `life` their most health
+             * (default 20), `speed` × their walking (default 1), `dealt` × each element's harm they strike with,
+             * `taken` × each element's harm struck at them (armour below 1, a weakness over; default 1 each).
+             */
+            set(s: PlayerStats): void
+        }
     }
+
+    type Element = "physical" | "cold" | "fire" | "storm"
+    type PlayerStats = { life?: number; speed?: number; dealt?: Partial<Record<Element, number>>; taken?: Partial<Record<Element, number>> }
 
     /** Where the game lets a HUD piece sit; it lays out each anchor's pieces in mod load order. */
     type Anchor = "top-left" | "top" | "top-right" | "left" | "crosshair" | "right" | "bottom-left" | "bottom" | "bottom-right"
@@ -865,6 +1181,10 @@ declare global {
         died: { readonly player: Player; readonly by?: Player; readonly body?: Body }
         /** A spell they cast (an item's spell, ItemDef.spell), as it went off: what a mod charges for it. */
         cast: { readonly player: Player; readonly item: ItemName }
+        /** What they wear changed (sprint 196): all of it, by slot. */
+        wear: { readonly player: Player; readonly worn: Readonly<Record<WearSlot, ItemName | null>> }
+        /** One drunk from their hand (ItemDef.drink), gone (sprint 196). */
+        drink: { readonly player: Player; readonly item: ItemName }
     }
 
     interface Players {
@@ -1086,6 +1406,14 @@ declare global {
          * isn't counted. Over water, its surface. Throws WRONG_WORLD for a seam or another world's column.
          */
         ground(x: number, z: number): number
+        /** Effects (content.effects) played here: smoke over a camp, a burst of coin. */
+        readonly effects: {
+            /**
+             * Played at `at` (blocks), going `dir` (default up); `on`: held by a body, `at` its offset, going where it
+             * goes. A looping effect plays till it's stopped (and every one stops when the mods start again).
+             */
+            play(effect: string, at: Vec3, e?: { dir?: Vec3; on?: Body }): { stop(): void }
+        }
         /** What your mod keeps for this world (mod.config.ts's `store.world`). */
         readonly store: Store<DeclaredStore<"world">>
         /** Its creatures, as mods make and drive them. */
@@ -1110,8 +1438,15 @@ declare global {
 
         /** The block at a place: its name, or "air". */
         get(pos: Vec3): BlockName | "air"
-        set(pos: Vec3, block: BlockName | "air"): void
-        fill(area: Area, block: BlockName | "air"): void
+        /** Shaped as `form` (a slab, stairs facing east), or whole. */
+        set(pos: Vec3, block: BlockName | "air", form?: Form): void
+        fill(area: Area, block: BlockName | "air", form?: Form): void
+        /**
+         * A shape laid into the world, its origin at `at`'s least corner: every node it fills some of becomes the
+         * block it's made of (art.block; `block` for parts of no block), cut to the sixteenths it fills. A node is
+         * one block: where blocks meet inside one, the one filling more of it wins. Arches, cornices, stairs, panes.
+         */
+        lay(shape: Shape, at: Vec3, e?: { block?: BlockName }): void
         /**
          * An area's blocks as data (at most 64³): keep it in a store, and paste it back to reset an arena or
          * lay a map down. Blocks and their orientation; not their matter, nor what's standing there.

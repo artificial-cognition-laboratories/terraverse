@@ -4,6 +4,7 @@
 #pragma once
 
 #include "library/universe/entities/figure/figure.h"
+#include "library/universe/entities/movement/src/ladder.h"
 #include "library/universe/entities/movement/src/reach.h"
 #include "library/universe/entities/movement/src/walk.h"
 #include "library/universe/physics/physics.h"
@@ -34,6 +35,7 @@ public:
 		// over a seam since the last step: where it is now (the caller's placed it). May be empty.
 		std::function<std::optional<v3d>(const v3d &was, const v3d &now, const v3d &measured)> crossed;
 		std::function<void(const std::string &)> say; // what it's just done, a line. May be empty.
+		std::function<bool(const v3d &)> climbable;   // a ladder at a place (sprint 201). May be empty.
 	};
 	struct Input
 	{
@@ -162,6 +164,7 @@ private:
 	float m_stagger = 0;      // off balance, 0..1
 	float m_lift = 0;         // nodes: gone up a step in one physics step, drawn below that, catching up
 	std::optional<Down> m_down;
+	Ladder m_ladder{ { .climbable = m_opts.climbable } }; // (built from m_opts: declared after it)
 	std::optional<v3d> m_body_at;
 	std::optional<Felt> m_felt;
 	int m_gave_up = 0;

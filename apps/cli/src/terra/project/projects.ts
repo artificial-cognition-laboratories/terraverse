@@ -27,7 +27,11 @@ function real(path: string): string {
 }
 
 /** Projects — finds and opens projects of every kind: which folder, and what kind it is. */
-export function Projects(opts: { bun: string }) {
+export function Projects(opts: {
+    bun: string
+    /** A prepared server folder's blocks and items baked by the engine (Engine's bake). */
+    bake: (folder: string) => Promise<"baked" | "unchanged">
+}) {
     const opened = new Map<string, ProjectT>()
 
     /** The project at `root`. */
@@ -37,7 +41,7 @@ export function Projects(opts: { bun: string }) {
         if (!kind) throw err("PROJECT_NOT_FOUND", { detail: `${absolute} has no package.json and project config` })
         const existing = opened.get(absolute)
         if (existing) return existing
-        const project = Project({ root: absolute, kind: kind, bun: opts.bun })
+        const project = Project({ root: absolute, kind: kind, bun: opts.bun, bake: opts.bake })
         opened.set(absolute, project)
         return project
     }

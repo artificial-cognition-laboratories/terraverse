@@ -44,6 +44,10 @@ public:
 	// round the tile's middle, as its mesh was (none: an empty box at its middle)
 	const aabb3f &box() const { return m_box; }
 	const aabb3f &quarterBox(int q) const { return m_quarter_boxes[q]; }
+	// each block's (land/faces.h: blockOf), and bounds: what's drawn and tested a block at a time (batch/seen.h)
+	static constexpr int BLOCKS = 16;
+	const std::vector<ArenaRun> &block(int k) const { return m_blocks[k]; }
+	const aabb3f &blockBox(int k) const { return m_block_boxes[k]; }
 	size_t bytes() const { return m_bytes; }
 
 private:
@@ -53,6 +57,8 @@ private:
 	std::array<std::vector<ArenaRun>, 4> m_quarters;
 	aabb3f m_box{ v3f(0) };
 	std::array<aabb3f, 4> m_quarter_boxes{ aabb3f(v3f(0)), aabb3f(v3f(0)), aabb3f(v3f(0)), aabb3f(v3f(0)) };
+	std::array<std::vector<ArenaRun>, BLOCKS> m_blocks;
+	std::vector<aabb3f> m_block_boxes = std::vector<aabb3f>(BLOCKS, aabb3f(v3f(0)));
 	size_t m_bytes = 0;
 };
 

@@ -1,11 +1,14 @@
 // The passives (sprint 195): the tree on G, each hero's points spent on it. A node is taken only beside one already
-// taken, while points are left; a reset gives them all back. What each node gives isn't wired into the game yet:
-// the panel says so.
+// taken, while points are left; a reset gives them all back. What each gives is the hero's build (../build); a line
+// it doesn't read yet the panel shows as coming.
 import type { HeroesT } from "../hero"
+import { read } from "../build/grants"
 import { TREE, BRANCH_NAMES } from "./nodes"
 
-/** Whether nodes may be taken yet: not till what they give is real. */
-const OPEN = false
+/** Whether nodes may be taken. */
+const OPEN = true
+/** Each node's lines no grant reads yet. */
+const SOON = Object.fromEntries(TREE.nodes.map(n => [n.id, n.says.filter(l => read(l) === null)]))
 const BY_ID = new Map(TREE.nodes.map(n => [n.id, n]))
 const NEXT = new Map<string, string[]>()
 for (const [a, b] of TREE.links) {
@@ -22,8 +25,8 @@ export function Passives(opts: { heroes: HeroesT }) {
         taken: opts.heroes.tree(player),
         points: opts.heroes.points(player),
         level: opts.heroes.level(player),
-        /** Taking nodes waits on what they give being real: the tree's laid out, every node shown shut. */
         open: OPEN,
+        soon: SOON,
     })
 
     async function take(player: Player, id: string): Promise<void> {

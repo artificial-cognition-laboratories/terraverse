@@ -1,5 +1,5 @@
 import type { RendererHandle } from "@arcforge/arcline"
-import { Terra } from "../terra"
+import { Terra, type TerraOpts } from "../terra"
 import { oldPlaces } from "../terra/home"
 import { parseArgs } from "./args"
 import { Boundary } from "./boundary"
@@ -16,6 +16,8 @@ type CliOpts = {
     as: string
     /** Where output goes. A test passes arcline's Renderer.capture(). */
     renderer?: RendererHandle
+    /** How a prepared server's assets are baked, when not by the engine: tests, which have none. */
+    bake?: TerraOpts["bake"]
 }
 
 /**
@@ -23,7 +25,7 @@ type CliOpts = {
  * The work is Terra's, and the sidecar is Runtime's.
  */
 export function Cli(opts: CliOpts) {
-    const terra = Terra({ exec: opts.exec, ...(opts.engine ? { engine: opts.engine } : {}) })
+    const terra = Terra({ exec: opts.exec, ...(opts.engine ? { engine: opts.engine } : {}), ...(opts.bake ? { bake: opts.bake } : {}) })
     const presentation = Presentation({ ...(opts.renderer ? { capture: opts.renderer } : {}), registry: terra.registry.where })
     const boundary = Boundary({ presentation: presentation })
     const commands = Commands({ terra: terra, presentation: presentation, version: pkg.version, as: opts.as })

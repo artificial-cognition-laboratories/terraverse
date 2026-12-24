@@ -12,6 +12,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/server/runtime/console/command_book.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/modapi.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/blocks.cpp
+	${GAME_DIR}/src/server/runtime/mods/modapi/shape_wire.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/bodies.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/matter.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/prompts.cpp
@@ -19,6 +20,11 @@ set(common_server_SRCS
 	${GAME_DIR}/src/server/runtime/mods/modapi/panels.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/keys.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/spells.cpp
+	${GAME_DIR}/src/server/runtime/mods/modapi/effects.cpp
+	${GAME_DIR}/src/server/runtime/mods/modapi/stats.cpp
+	${GAME_DIR}/src/server/runtime/mods/modapi/worn.cpp
+	${GAME_DIR}/src/server/runtime/mods/modapi/drinks.cpp
+	${GAME_DIR}/src/server/build/rules/assets.cpp
 	${GAME_DIR}/src/server/build/rules/rules.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/structures.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/ui.cpp
@@ -56,6 +62,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/game/arms/effects.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/bullets.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/guns.cpp
+	${GAME_DIR}/src/engine/runtime/game/arms/motion.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/requests.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/shots.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/spouts.cpp
@@ -68,6 +75,13 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/game/fell/notch.cpp
 	${GAME_DIR}/src/engine/runtime/game/fell/trees.cpp
 	${GAME_DIR}/src/engine/runtime/game/interact/interact.cpp
+	${GAME_DIR}/src/engine/runtime/game/interact/formed.cpp
+	${GAME_DIR}/src/engine/runtime/game/interact/doors.cpp
+	${GAME_DIR}/src/engine/runtime/game/interact/pieces.cpp
+	${GAME_DIR}/src/engine/runtime/game/interact/connects.cpp
+	${GAME_DIR}/src/engine/runtime/game/beds/beds.cpp
+	${GAME_DIR}/src/engine/runtime/game/stations/stations.cpp
+	${GAME_DIR}/src/engine/runtime/game/firing/firing.cpp
 	${GAME_DIR}/src/engine/runtime/game/kinds/kinds.cpp
 	${GAME_DIR}/src/engine/runtime/game/kinds/kinds_state.cpp
 	${GAME_DIR}/src/engine/runtime/game/kinds/dropped.cpp
@@ -76,6 +90,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/build/define/materials/soils.cpp
 	${GAME_DIR}/src/engine/build/define/sound/derive.cpp
 	${GAME_DIR}/src/server/runtime/mods/mods.cpp
+	${GAME_DIR}/src/server/runtime/mods/recipes.cpp
 	${GAME_DIR}/src/engine/runtime/sim/rules/lakes.cpp
 	${GAME_DIR}/src/engine/runtime/state/world/objects/entity_sao.cpp
 	${GAME_DIR}/src/engine/runtime/state/world/objects/player_sao.cpp
@@ -93,6 +108,9 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/sim/rules/planet.cpp
 	${GAME_DIR}/src/engine/runtime/sim/rules/weather.cpp
 	${GAME_DIR}/src/server/runtime/players/player.cpp
+	${GAME_DIR}/src/server/runtime/players/stations.cpp
+	${GAME_DIR}/src/server/runtime/players/beds.cpp
+	${GAME_DIR}/src/server/runtime/players/furnishing.cpp
 	${GAME_DIR}/src/server/runtime/players/mode.cpp
 	${GAME_DIR}/src/engine/runtime/sim/rules/matter.cpp
 	${GAME_DIR}/src/engine/runtime/sim/rules/river_surface.cpp

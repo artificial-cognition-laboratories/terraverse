@@ -8,8 +8,10 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join } from "node:path"
 import { Display, type DisplayKind } from "./display"
 
-// The settings the 90 fps target is held at (tests/benchmarks/README.md): the developer's, set 2026-12-21
-export const REFERENCE = "voxel_pixels = 2\nfar_voxel_pixels = 1\nfar_smooth = true\nviewing_range = 100\n"
+// The settings the 90 fps target is held at (tests/benchmarks/README.md): the developer's, set 2026-12-21, as they
+// play now since 2026-12-23 (coarser voxels, boxes not smooth far off, a 2 km horizon, multisampled)
+export const REFERENCE = "voxel_pixels = 3\nfar_voxel_pixels = 3\nfar_smooth = false\nviewing_range = 100\nfar_view_max = 2000\n"
+    + "far_detail_hold = 40\nantialiasing = fsaa\nfov = 90\n"
 
 /** A leg as boot::Frames::Leg reads it: `at` nodes (from where the player stood unless `relative` is false), degrees, seconds. */
 export type Leg = {
@@ -25,6 +27,7 @@ export type ScenarioOpts = {
     root: string                 // the checkout
     code: string                 // the world code
     atlas: string                // its planet_atlas
+    window?: string              // its planet_window, when its legs are where a played world's grid was laid (engine/open.cpp)
     legs: Leg[]
     screen: Screen
     display: DisplayKind
@@ -32,13 +35,14 @@ export type ScenarioOpts = {
     settle: number               // s the world's given to settle before the first leg
     warmUp?: boolean             // a first pass that only makes the land (default): off where each leg waits for its own
     nearOnly?: boolean           // the start waits for the near world alone (the far view's queue never empties)
+    settings?: string            // more settings, after the reference ("key = value" lines): what a change is tried with
 }
 
 export async function Scenario(o: ScenarioOpts) {
     const out = join(o.root, ".output/perf")
     mkdirSync(out, { recursive: true })
     // (kept, keyed by what makes its land: FRESH=1 starts it again)
-    const key = createHash("sha256").update(`${o.code} ${o.atlas}`).digest("hex").slice(0, 12)
+    const key = createHash("sha256").update(`${o.code} ${o.atlas} ${o.window ?? ""}`).digest("hex").slice(0, 12)
     const home = join(out, "homes", `${o.name}-${key}`)
     if (process.env.FRESH) rmSync(home, { recursive: true, force: true })
     mkdirSync(home, { recursive: true })
@@ -52,6 +56,7 @@ export async function Scenario(o: ScenarioOpts) {
             mkdirSync(world, { recursive: true })
             writeFileSync(join(world, "world.mt"), "gameid = terraverse\nbackend = sqlite3\nplayer_backend = sqlite3\n")
             writeFileSync(join(world, "map_meta.txt"), `mg_name = terra\nmgterra_code = ${o.code}\nseed = 1\nplanet_atlas = ${o.atlas}\n[end_of_params]\n`)
+            if (o.window) writeFileSync(join(world, "planet_window"), o.window)
         }
         const report = join(home, "frames.json")
         const legs = join(home, "legs.json")
@@ -59,7 +64,7 @@ export async function Scenario(o: ScenarioOpts) {
         const conf = join(home, "frames.conf")
         // no vsync or cap: what a frame costs, not what it waits for
         writeFileSync(conf, `screen_w = ${o.screen.w}\nscreen_h = ${o.screen.h}\nfullscreen = false\nvsync = false\nfps_max = 1000\nfps_max_unfocused = 1000\n`
-            + REFERENCE + `perf_frames = ${report}\nperf_frames_legs = ${legs}\nperf_boot_limit = ${o.settle}\nperf_boot_near_only = ${o.nearOnly === true}\n`)
+            + REFERENCE + (o.settings ?? "") + `perf_frames = ${report}\nperf_frames_legs = ${legs}\nperf_boot_limit = ${o.settle}\nperf_boot_near_only = ${o.nearOnly === true}\n`)
         const args = [engine, "--config", conf, "--go", "--info", "--world", world, "--gameid", "terraverse"]
         const pinned = o.cpus ? ["taskset", "-c", `0-${o.cpus - 1}`, ...args] : args
         const homeDir = join(home, "home")

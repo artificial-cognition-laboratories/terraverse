@@ -4,6 +4,10 @@ import { Call } from "../../wire"
 import { checks } from "../checks"
 import type { Disposer } from "../handlers"
 import type { GuardsT } from "./guards"
+import { lay } from "../shape/lay"
+import { quarters } from "../shape/quarters"
+import { forms, type Axis, type Form, type Laying } from "../shape/forms"
+import type { Node } from "../shape"
 
 type Vec3 = readonly [number, number, number]
 type Area = { readonly min: Vec3; readonly max: Vec3 }
@@ -19,7 +23,13 @@ const LOAD_WINDOWS = 600
  * `find`, `load` and `guard`. Each call names its world, and the engine refuses a place on
  * another (WRONG_WORLD), land nobody has made (NOT_MADE) and more than 64³ at once.
  */
-export function Blocks(opts: { channel: ChannelT; guards: GuardsT }) {
+/** How a block's set: a stock form (stairs, a slab, a pane) turned to face a side, or quarters of its own; else whole. A block with a grain (a log) runs along `axis`. */
+export type Setting = Form | Laying
+
+/**
+ * `shape`: the node behind a shape handle (the `shape` global's), for `lay`.
+ */
+export function Blocks(opts: { channel: ChannelT; guards: GuardsT; shape: (v: unknown, at: string) => Node }) {
     // loads waiting for their land: asked after each window until it's made
     let loading: { world: string; box: readonly number[]; left: number; resolve: () => void; reject: (e: unknown) => void }[] = []
 
@@ -45,11 +55,22 @@ export function Blocks(opts: { channel: ChannelT; guards: GuardsT }) {
                 const data = checks.data(structure, "a structure")
                 opts.channel.ask(Call["world.paste"], world, ...checks.vec3(at), data, e?.air === "keep")
             },
-            set(pos: unknown, block: unknown): void {
-                opts.channel.ask(Call["world.set"], world, ...checks.vec3(pos), checks.block(block))
+            set(pos: unknown, block: unknown, e?: Setting): void {
+                opts.channel.ask(Call["world.set"], world, ...checks.vec3(pos), checks.block(block), wired(e), grain(e))
             },
-            fill(area: Area, block: unknown): void {
-                opts.channel.ask(Call["world.fill"], world, ...checks.area(area), checks.block(block))
+            fill(area: Area, block: unknown, e?: Setting): void {
+                opts.channel.ask(Call["world.fill"], world, ...checks.area(area), checks.block(block), wired(e), grain(e))
+            },
+            /**
+             * A shape (the `shape` global's, in sixteenths) laid with its origin at a node's least corner: each node it
+             * fills some of set to its block, cut to what it fills. `block`: what parts not made of art.block are.
+             */
+            lay(shape: unknown, at: unknown, e?: { block?: unknown }): void {
+                const n = opts.shape(shape, "world.lay's shape")
+                const [ox, oy, oz] = checks.vec3(at)
+                const block = e?.block === undefined ? null : checks.block(e.block)
+                for (const l of lay.nodes(n, block))
+                    opts.channel.ask(Call["world.set"], world, ox + l.at[0], oy + l.at[1], oz + l.at[2], l.block, wired({ quarters: l.quarters }))
             },
             replace(area: Area, from: unknown, to: unknown): void {
                 opts.channel.ask(Call["world.replace"], world, ...checks.area(area), checks.block(from), checks.block(to))
@@ -97,3 +118,19 @@ export function Blocks(opts: { channel: ChannelT; guards: GuardsT }) {
 }
 
 export type BlocksT = ReturnType<typeof Blocks>
+
+/** A setting as the wire carries it: its shape, or nil for a whole block. */
+// the way its grain runs, for the engine: nil when it's not said (standing, as a block comes)
+function grain(e: Setting | undefined): Axis | null {
+    const a = e?.axis
+    if (a === undefined) return null
+    if (a !== "x" && a !== "y" && a !== "z") throw err("ARGUMENT_INVALID", { detail: `a block's axis is x, y or z, not ${JSON.stringify(a)}` })
+    return a
+}
+
+function wired(e: Setting | undefined): string | null {
+    if (e?.quarters !== undefined && (typeof e.quarters !== "bigint" || e.quarters < 0n || e.quarters > quarters.WHOLE))
+        throw err("ARGUMENT_INVALID", { detail: "a block's quarters are 64 bits, x + 4z + 16y" })
+    const q = forms.quarters(e)
+    return q === quarters.WHOLE ? null : quarters.wire(q)
+}

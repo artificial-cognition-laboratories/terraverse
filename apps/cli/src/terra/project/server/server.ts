@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import type { ConfigsT } from "../configs"
 import { Frame, type FrameT } from "../frame"
 import { settings } from "../settings"
@@ -17,6 +18,8 @@ type ServerOpts = {
     packages: PackagesT
     configs: ConfigsT
     typegen: TypegenT
+    /** Its blocks and items baked by the engine (.terra/assets), from the folder prepared. */
+    bake: (folder: string) => Promise<"baked" | "unchanged">
 }
 
 /**
@@ -50,8 +53,11 @@ export function Server(opts: ServerOpts) {
         const data: ManifestData = { version: 1, rules: read.rules, mods: built }
         e.progress("bake")
         await bake.run(data, found)
-        // last: the sidecar reloads when the manifest's written, and everything it loads is there by then
+        // the sidecar reloads when the manifest's written, and everything it loads is there by then
         await manifest.write(data)
+        // last: the engine boots what's prepared and draws every block and item into what the game reads (sprint 198)
+        e.progress("assets")
+        await opts.bake(opts.root)
         return { config: read, mods: found, manifest: data }
     }
 
@@ -59,9 +65,13 @@ export function Server(opts: ServerOpts) {
      * Its art baked, if it isn't: a folder prepared by a terra older than its art (or than
      * baking) is baked here, once, rather than refused at the boot that finds it so.
      */
-    async function baked(data: ManifestData): Promise<boolean> {
-        if (bake.current(data)) return false
-        await bake.run(data, [])
+    async function baked(data: ManifestData, b: { inBake: boolean }): Promise<boolean> {
+        const art = bake.current(data)
+        // inside a bake, the assets are what's being made: baking them here would start another, forever
+        const assets = b.inBake || existsSync(`${opts.frame.path("assets")}/assets.json`)
+        if (art && assets) return false
+        if (!art) await bake.run(data, [])
+        if (!assets) await opts.bake(opts.root)
         return true
     }
 

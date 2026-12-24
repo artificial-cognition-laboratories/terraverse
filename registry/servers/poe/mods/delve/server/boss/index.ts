@@ -2,7 +2,7 @@
 // out east. A hero who comes near sees its bar and wakes it; it goes for the nearest of them. Brought down, it pays
 // all who fought it, and stands in its lair again some minutes later.
 import { RULES } from "../rules"
-import type { HeroesT } from "../hero"
+import type { PayT } from "../build"
 
 const B = RULES.boss
 const LAIR = 24 // m across
@@ -19,7 +19,7 @@ content.scenes.create("delve:lair", {
     },
 })
 
-export function Boss(opts: { world: World; middle: Vec3; heroes: HeroesT }) {
+export function Boss(opts: { world: World; middle: Vec3; pay: PayT }) {
     const at: Vec3 = [opts.middle[0] + B.out, opts.middle[1], opts.middle[2]]
     const lair = opts.world.scenes.place("delve:lair", [at[0] - LAIR / 2, opts.world.ground(at[0], at[2]), at[2] - LAIR / 2])
     let body: Body | null = null
@@ -79,7 +79,7 @@ export function Boss(opts: { world: World; middle: Vec3; heroes: HeroesT }) {
             const p = game.players.get(name as AccountName)
             if (!p) continue
             const [lo, hi] = B.coins
-            void opts.heroes.earn(p, { xp: B.xp, coins: lo + Math.floor(Math.random() * (hi - lo + 1)) })
+            void opts.pay.pay(p, { xp: B.xp, coins: lo + Math.floor(Math.random() * (hi - lo + 1)) })
         }
         for (const name of [...watching]) {
             const p = game.players.get(name as AccountName)

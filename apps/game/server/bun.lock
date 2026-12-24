@@ -9,13 +9,18 @@
         "@terraverse/commands": "file:../../../registry/mods/commands",
         "@terraverse/fauna": "file:../../../registry/mods/fauna",
         "@terraverse/flora": "file:../../../registry/mods/flora",
+        "@terraverse/furniture": "file:../../../registry/mods/furniture",
         "@terraverse/magic": "file:../../../registry/mods/magic",
         "@terraverse/materials": "file:../../../registry/mods/materials",
+        "@terraverse/stations": "file:../../../registry/mods/stations",
         "@terraverse/time": "file:../../../registry/mods/time",
         "@terraverse/tools": "file:../../../registry/mods/tools",
         "@terraverse/vehicles": "file:../../../registry/mods/vehicles",
       },
     },
+  },
+  "overrides": {
+    "@terraverse/materials": "file:../../../registry/mods/materials",
   },
   "packages": {
     "@terraverse/arms": ["@terraverse/arms@file:../../../registry/mods/arms", {}],
@@ -26,14 +31,20 @@
 
     "@terraverse/flora": ["@terraverse/flora@file:../../../registry/mods/flora", {}],
 
+    "@terraverse/furniture": ["@terraverse/furniture@file:../../../registry/mods/furniture", { "dependencies": { "@terraverse/materials": "file:../materials" } }],
+
     "@terraverse/magic": ["@terraverse/magic@file:../../../registry/mods/magic", {}],
 
     "@terraverse/materials": ["@terraverse/materials@file:../../../registry/mods/materials", {}],
+
+    "@terraverse/stations": ["@terraverse/stations@file:../../../registry/mods/stations", {}],
 
     "@terraverse/time": ["@terraverse/time@file:../../../registry/mods/time", {}],
 
     "@terraverse/tools": ["@terraverse/tools@file:../../../registry/mods/tools", {}],
 
     "@terraverse/vehicles": ["@terraverse/vehicles@file:../../../registry/mods/vehicles", {}],
+
+    "@terraverse/furniture/@terraverse/materials": ["@terraverse/materials@file:../../../registry/mods/materials", {}],
   }
 }

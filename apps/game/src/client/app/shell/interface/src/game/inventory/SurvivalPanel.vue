@@ -4,49 +4,55 @@ import type { SlotRef, Stack } from "../../bridge/index.ts"
 import { useStore } from "../store.ts"
 import type { CarryHandle } from "./carry.ts"
 import FigureWell from "../figure/FigureWell.vue"
-import Offers from "../making/Offers.vue"
+import CraftGrid from "./CraftGrid.vue"
+import Slot from "./Slot.vue"
 import SlotGrid from "./SlotGrid.vue"
 
 /**
- * The player's own inventory: what they wear beside their figure (drawn by the engine: FigureWell), the 2×2 crafting grid and
- * what its things could become worked by what's on the cursor (making/Offers.vue), and storage (the hotbar is the HUD's: InventoryScreen).
+ * The player's own inventory: what they wear beside their figure (drawn by the engine: FigureWell), the 2×2 crafting grid
+ * (CraftGrid), and storage (the hotbar is the HUD's: InventoryScreen).
  */
 const props = defineProps<{ carry: CarryHandle }>()
 const emit = defineEmits<{ hover: [over: { slot: SlotRef; stack: Stack | null } | { note: string } | null] }>()
 const store = useStore()
 const lists = computed(() => props.carry.lists.value)
 const row = computed(() => store.state.hotbar?.size ?? 9)
-// TEMP: 2026-11-22: what's worn has no list in the engine yet (server/players/player.cpp gives
-// main and craft only): the four slots are drawn, empty, and say so rather than take anything
+// what's worn (sprint 196): the engine's "worn" list, a slot each (modapi/worn), each empty one drawn with its outline.
+// A world whose server is older has none: the slots are drawn, empty, saying so.
 const BODY = [
     { id: "head", label: "Head", path: "M3 1h3v1h1v3h-1v1h-3v-1h-1v-3h1zM2 7h5v1h-5z" },
     { id: "body", label: "Body", path: "M2 1h5v1h2v3h-2v4h-5v-4h-2v-3h2z" },
     { id: "legs", label: "Legs", path: "M2 0h5v9h-2v-6h-1v6h-2z" },
     { id: "feet", label: "Feet", path: "M1 4h2v3h1v2h-3zM5 4h2v5h-2v-2h1z" },
 ]
-const unworn = (label: string) => `${label} · wearing things isn't built yet`
+const unworn = (label: string) => `${label} · nothing worn`
+const worn = computed(() => lists.value?.worn?.stacks ?? null)
+function lifted(index: number) {
+    const h = props.carry.held.value, stack = worn.value?.[index]
+    if (!h || h.from.list !== "worn" || h.from.index !== index || !stack) return 0
+    return h.count ?? stack.count
+}
 </script>
 
 <template>
     <div v-if="lists?.main && lists.craft" class="survival">
         <section class="top">
             <div class="body">
-                <div v-for="b in BODY" :key="b.id" class="item-cell worn" :aria-label="unworn(b.label)"
-                    @mouseenter="emit('hover', { note: unworn(b.label) })" @mouseleave="emit('hover', null)">
-                    <svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" :d="b.path" /></svg>
-                </div>
+                <template v-for="(b, i) in BODY" :key="b.id">
+                    <Slot v-if="worn && worn[i]" :stack="worn[i] ?? null" :lifted="lifted(i)" data-list="worn" :data-index="i"
+                        @press="(button, shift, event) => carry.slot({ list: 'worn', index: i }, worn![i] ?? null, button, shift, event)"
+                        @hover="(inside) => emit('hover', inside ? { slot: { list: 'worn', index: i }, stack: worn![i] ?? null } : null)" />
+                    <div v-else class="item-cell worn" :aria-label="unworn(b.label)" data-list="worn" :data-index="i"
+                        @mousedown.prevent="worn && carry.slot({ list: 'worn', index: i }, null, $event.button === 2 ? 'right' : 'left', $event.shiftKey, $event)"
+                        @contextmenu.prevent
+                        @mouseenter="emit('hover', { note: unworn(b.label) })" @mouseleave="emit('hover', null)">
+                        <svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" :d="b.path" /></svg>
+                    </div>
+                </template>
             </div>
             <FigureWell class="figure" />
             <div class="crafting">
-                <div class="craft-row">
-                    <SlotGrid list="craft" :stacks="lists.craft.stacks" :columns="lists.craft.width" :held="carry.held.value"
-                        @press="carry.slot" @hover="emit('hover', $event)" />
-                    <svg class="arrow" viewBox="0 0 11 7" shape-rendering="crispEdges" aria-hidden="true">
-                        <path fill="currentColor" d="M0 3h7v-3h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-7z" />
-                    </svg>
-                    <Offers :grid="lists.craft.stacks" :carried="carry.carried.value" @hover="emit('hover', $event)"
-                        @pick="carry.problem.value = 'Making isn\'t wired to the engine yet: nothing was made.'" />
-                </div>
+                <CraftGrid :carry="carry" :side="2" @hover="emit('hover', $event)" />
             </div>
         </section>
         <SlotGrid list="main" :stacks="lists.main.stacks" :columns="row" :start="row" :held="carry.held.value"
@@ -63,6 +69,4 @@ const unworn = (label: string) => `${label} · wearing things isn't built yet`
 .worn svg { width: calc(var(--u) * 11); height: calc(var(--u) * 11); color: rgb(231 237 244 / 0.12); }
 .figure { flex: none; width: calc(2.75rem * 3 + 0.25rem * 2); }
 .crafting { display: flex; flex: 1; align-items: center; justify-content: center; border: 1px solid rgb(231 237 244 / 0.06); border-radius: var(--radius); }
-.craft-row { display: flex; align-items: center; gap: 1rem; }
-.arrow { width: 1.4rem; height: 0.9rem; color: var(--ink-faint); }
 </style>

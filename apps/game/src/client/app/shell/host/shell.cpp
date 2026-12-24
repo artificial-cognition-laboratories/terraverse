@@ -5,6 +5,7 @@
 #include "library/platform/error/error.h"
 #include "src/client/app/shell/errors.gen.h"
 #include "src/client/world/views/view_files.h"
+#include "src/client/world/views/item_pictures.h"
 
 shell::Shell *g_shell = nullptr;
 
@@ -39,7 +40,7 @@ Shell::Shell(const Opts &opts) : m(std::make_unique<Impl>(opts))
 	});
 
 	CefRegisterSchemeHandlerFactory(SCHEME, UI_HOST, new UiScheme(opts.ui_dir));
-	CefRegisterSchemeHandlerFactory(SCHEME, ITEM_HOST, new UiScheme(m->item_dir));
+	CefRegisterSchemeHandlerFactory(SCHEME, ITEM_HOST, new UiScheme(views::itemDir()));
 	CefRegisterSchemeHandlerFactory(SCHEME, CONTENTS_HOST, new UiScheme(m->contents_dir));
 	CefRegisterSchemeHandlerFactory(SCHEME, VIEW_HOST, new UiScheme(views::dir()));
 
@@ -238,11 +239,6 @@ void Shell::chooseUiScale(float chosen)
 float Shell::scale() const
 {
 	return m->layout.scale();
-}
-
-const std::string &Shell::itemDir() const
-{
-	return m->item_dir;
 }
 
 const std::string &Shell::contentsDir() const

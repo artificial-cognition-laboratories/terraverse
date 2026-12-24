@@ -7,6 +7,7 @@
 #include "src/client/views/game/far/view.h"
 #include "src/client/views/game/far/batch/batch.h"
 #include "src/client/views/game/far/batch/cull.h"
+#include "src/client/views/game/far/batch/seen.h"
 #include "src/client/views/game/far/batch/pixels.h"
 #include "src/client/views/game/far/batch/shapes.h"
 #include "src/client/views/game/far/draw_state.h"
@@ -39,6 +40,12 @@ struct Group
 	std::array<Calls, 2> calls;
 };
 enum class Pass { Under, Land, Behind };
+// each call's counted name: by its pass, what it draws (its boxes, its crowns) and whether it's tested early
+constexpr const char *COUNTED[3][2][2] = {
+	{ { "Far: under, boxes", "Far: under, boxes, early" }, { "Far: under, crowns", "Far: under, crowns, early" } },
+	{ { "Far: land, boxes", "Far: land, boxes, early" }, { "Far: land, crowns", "Far: land, crowns, early" } },
+	{ { "Far: behind, boxes", "Far: behind, boxes, early" }, { "Far: behind, crowns", "Far: behind, crowns, early" } },
+};
 
 } // namespace
 
@@ -95,6 +102,7 @@ void View::drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camer
 		r.shape[1] = tile.boxes ? tile.boxes->plants() : -1;
 		return r;
 	};
+	std::array<double, 3> kinds{}; // (the whole tiles' faces batched, by kind: tops, walls, skirts)
 	// a tile's land: the smooth grid, its boxes' faces, or a stand-in's under its hole
 	const auto land = [&](const Placed &p, u32 slot, const FarRecord &r) {
 		const Drawn &tile = *p.tile;
@@ -102,11 +110,16 @@ void View::drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camer
 			return;
 		if (r.cell[2] > 0.5f)
 			m_batch->smooth(slot);
-		else if (!tile.hole)
-			m_batch->faces(slot, tile.boxes->all());
-		else
+		else if (!tile.hole) {
+			for (int k = 0; k < 3; k++)
+				kinds[k] += tile.boxes->kinds()[k];
+			// (a block at a time: each its own box, what this frame's depth is asked of)
+			for (s32 j = 0; j < Boxes::BLOCKS; j++)
+				for (s32 i = 0; i < Boxes::BLOCKS; i++)
+					m_batch->faces(slot, tile.boxes->block(i, j), tile.boxes->blockBox(i, j));
+		} else
 			for (const Boxes::Run run : tile.boxes->under(r.hole))
-				m_batch->faces(slot, run);
+				m_batch->faces(slot, run, tile.boxes->box());
 	};
 	// a pass's groups: each region's boxes, then its plants by the side culled (none under the near world: there the
 	// shader draws land only)
@@ -120,12 +133,14 @@ void View::drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camer
 			Group g{ .face = tiles[a].tile->key.face };
 			const auto under = [&](size_t i) { return pass != Pass::Under || tiles[i].near <= m_state->cut; };
 			const Mask::Face *f = m_mask->face(g.face);
-			// clear of every discard: the land's pass, wholly within the range, and no column of the near world's
-			// mask under it (a column 16 blocks: the shader's; a column's margin each way)
+			// clear of every discard: wholly within the range, and the land's pass with no column of the near world's
+			// mask under it (a column 16 blocks: the shader's; a column's margin each way), or the pass under the near
+			// world, which has no mask, nor plants (2026-12-23: discarding, its stencil was tested late, 2.6 M pixels
+			// shaded a frame for 3 000 kept)
 			const auto clear = [&](size_t i) {
-				if (pass != Pass::Land || m_debug_mask || tiles[i].far >= m_state->range)
+				if (pass == Pass::Behind || m_debug_mask || tiles[i].far >= m_state->range)
 					return false;
-				if (!f)
+				if (!f || pass == Pass::Under)
 					return true;
 				const float span = (float)(TILE * tiles[i].tile->key.cell());
 				const FarRecord &r = records[i];
@@ -146,8 +161,14 @@ void View::drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camer
 					for (int side = 0; side < 2; side++) {
 						mark = m_batch->mark();
 						for (size_t i = a; i < b; i++)
-							if (here(i) && tiles[i].tile->crowns && tiles[i].mirrored == (side == 1))
-								m_batch->crowns(slots[i], *tiles[i].tile->crowns);
+							if (here(i) && tiles[i].tile->crowns && tiles[i].mirrored == (side == 1)) {
+								const Drawn &t = *tiles[i].tile;
+								if (t.quarters)
+									for (int k = 0; k < Crowns::BLOCKS; k++)
+										m_batch->crowns(slots[i], t.quarters->block(k), t.quarters->blockBox(k));
+								else
+									m_batch->crowns(slots[i], *t.crowns, t.crowns_box);
+							}
 						c.crowns[side] = m_batch->since(mark);
 					}
 			}
@@ -177,6 +198,9 @@ void View::drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camer
 		land_first = m_batch->mark(); // (from here, in the land's depth: what the cull tests)
 		land_groups = groups(drawn, drawn_slots, drawn_records, Pass::Land);
 		behind_groups = groups(behind, behind_slots, behind_records, Pass::Behind);
+		trace::count("Far view: faces, tops [#]", kinds[0], trace::Fold::Sum);
+		trace::count("Far view: faces, walls [#]", kinds[1], trace::Fold::Sum);
+		trace::count("Far view: faces, skirts [#]", kinds[2], trace::Fold::Sum);
 		m_batch->upload();
 		trace::count("Far view: batched commands [#]", (double)m_batch->commands(), trace::Fold::Sum);
 		trace::count("Far view: shapes MB backed", (double)m_shapes->bytes() / (1 << 20), trace::Fold::Max);
@@ -193,6 +217,19 @@ void View::drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camer
 			.count = (u32)m_batch->commands() - land_first, .eye = eye });
 		trace::count("Far view: cull tested [#]", (double)m_cull->tested(), trace::Fold::Sum);
 		trace::count("Far view: cull hidden [#]", (double)m_cull->hidden(), trace::Fold::Sum);
+	}
+	// drawn after the near world (round): what its depth hides of each tile, this frame, to the pixel (after the
+	// cull: what that hid isn't asked)
+	if (m_deferred) {
+		TF_ZONE("Far view: seen");
+		gpu::Zone gpu("Far view: seen", gpu::Count::Pipeline);
+		const Batch::Frame f = m_batch->frame();
+		// (only where its passes draw: round the near world's solids)
+		driver->stencilOnlyUnmarked(true);
+		m_seen->hide({ .instances = f.instances, .commands = f.commands, .boxes = f.command_boxes,
+			.count = (u32)m_batch->commands(),
+			.view_projection = driver->getTransform(video::ETS_PROJECTION) * driver->getTransform(video::ETS_VIEW) });
+		trace::count("Far view: seen asked [#]", (double)m_batch->commands(), trace::Fold::Sum);
 	}
 
 	// a pass's groups drawn: each region under its mask (none under the near world: it's drawn whole there)
@@ -222,9 +259,12 @@ void View::drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camer
 				m_material.ZBuffer = how == How::Shade ? video::ECFN_EQUAL : video::ECFN_LESSEQUAL;
 				// its land drawn both sides (its walls facing away are dropped by the shader: boxVertex)
 				m_material.BackfaceCulling = m_material.FrontfaceCulling = false;
+				// (each call counted by what it is: where the work that shows nothing is, gputime's Count::Pipeline)
+				const auto counted = [&](int kind) { return std::string_view(COUNTED[(int)pass][kind][early]); };
 				if (c.boxes.count) {
 					m_state->boxes = 1;
 					driver->setMaterial(m_material);
+					gpu::Zone zone(counted(0), gpu::Count::Pipeline);
 					m_batch->draw(c.boxes);
 					m_state->boxes = 0;
 				}
@@ -235,6 +275,7 @@ void View::drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camer
 					m_material.BackfaceCulling = side == 0;
 					m_material.FrontfaceCulling = side == 1;
 					driver->setMaterial(m_material);
+					gpu::Zone zone(counted(1), gpu::Count::Pipeline);
 					m_batch->draw(c.crowns[side]);
 				}
 				m_material.MaterialType = type;
@@ -290,34 +331,48 @@ void View::drawTiles(video::IVideoDriver *driver, scene::ICameraSceneNode &camer
 	// (a frame in some, what it shades counted: far_view_count_pixels)
 	const core::dimension2du screen = driver->getCurrentRenderTargetSize();
 	m_state->counting = m_pixels_shaded && m_pixels_shaded->begin(screen.Width * screen.Height) ? 1.f : 0.f;
-	driver->stencilOnlyUnmarked(round);
-	{
+	const auto drawUnder = [&] {
 		TF_ZONE("Far view: under");
 		gpu::Zone gpu("Far view: under");
 		m_state->under = 1;
 		drawAll({ { &under_groups, Pass::Under } });
 		m_state->under = 0;
-	}
-	clearDepth();
-	driver->stencilOnlyUnmarked(round);
-	driver->setTransform(video::ETS_PROJECTION, own);
-	{
-		TF_ZONE("Far view: land");
-		gpu::Zone gpu("Far view: land");
-		// (the land first: the stand-ins behind are mostly hidden by it, early)
-		drawAll({ { &land_groups, Pass::Land }, { &behind_groups, Pass::Behind } });
-	}
-	if (m_culling) {
-		TF_ZONE("Far view: cull, land kept");
-		gpu::Zone gpu("Far view: cull, land kept");
-		m_cull->keep(Cull::Depth::Land, own * driver->getTransform(video::ETS_VIEW), eye);
+	};
+	const auto drawLand = [&] {
+		driver->setTransform(video::ETS_PROJECTION, own);
+		{
+			TF_ZONE("Far view: land");
+			gpu::Zone gpu("Far view: land");
+			// (the land first: the stand-ins behind are mostly hidden by it, early)
+			drawAll({ { &land_groups, Pass::Land }, { &behind_groups, Pass::Behind } });
+		}
+		if (m_culling) {
+			TF_ZONE("Far view: cull, land kept");
+			gpu::Zone gpu("Far view: cull, land kept");
+			m_cull->keep(Cull::Depth::Land, own * driver->getTransform(video::ETS_VIEW), eye);
+		}
+		driver->setTransform(video::ETS_PROJECTION, projection);
+	};
+	if (round) {
+		// round the near world: the land first, marked as it's drawn, then what's under the near world only where
+		// neither drew, its cracks (drawn first, the land drew over all but them: 2 M pixels a frame in the open, 2026-12-23)
+		driver->stencilOnlyUnmarkedMarking(true);
+		drawLand();
+		driver->stencilOnlyUnmarkedMarking(false);
+		// (no depth put back first: where neither drew, it's still the frame's clear, a screen's pass saved)
+		driver->stencilOnlyUnmarked(true);
+		drawUnder();
+		driver->stencilOnlyUnmarked(false);
+	} else {
+		drawUnder();
+		clearDepth();
+		drawLand();
 	}
 	m_state->mask = 0;
 	if (m_state->counting > 0) {
 		m_pixels_shaded->end();
 		m_state->counting = 0;
 	}
-	driver->setTransform(video::ETS_PROJECTION, projection);
 	clearDepth();
 }
 

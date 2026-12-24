@@ -120,12 +120,12 @@ void View::render()
 	const Gpu::Frame frame{ .fields = fields, .map = *m_frame.map, .offset = m_frame.offset,
 		.eye = camera->getAbsolutePosition(), .frustum = *camera->getViewFrustum() };
 	if (m_gpu) {
-		gpu::Zone timed("Grass");
+		gpu::Zone timed("Grass", gpu::Count::Pipeline);
 		shadows::layer(m_gpu->material(), m_shadows ? m_shadows->maps() : shadows::Maps{});
 		m_gpu->draw(frame);
 	}
 	if (m_herbs) {
-		gpu::Zone timed("Herbs");
+		gpu::Zone timed("Herbs", gpu::Count::Pipeline);
 		shadows::layer(m_herbs->material(), m_shadows ? m_shadows->maps() : shadows::Maps{});
 		m_herbs->draw(frame);
 	}

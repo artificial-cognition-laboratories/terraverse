@@ -88,27 +88,57 @@ export function plan(grid: GridT, scene: SceneT, opts: { below?: number; above?:
 
 /**
  * In isometric from a corner ("sw": looking north-east, its south and west faces seen; "ne" the other way),
- * `scale` pixels a block's half width. Drawn far to near, low to high, only faces open to the air.
+ * `scale` pixels a block's half width. Drawn in quarters (a stair's steps, a pane's thinness), far to near, low to
+ * high, only faces open to the air; a block buried whole on every side isn't drawn at all.
  */
-export function iso(grid: GridT, from: "sw" | "ne", scale = 6): PictureT {
+export function iso(grid: GridT, from: "sw" | "ne", scale = 8): PictureT {
     // turned so the corner looked from is always the low one: its near faces are the -x and -z ones
     const turn = from === "sw" ? 1 : -1
-    const cells: [number, number, number, string][] = [...grid.each()].map(([[x, y, z], block]) => [x * turn, y, z * turn, block])
-    const solid = new Set(cells.map(([x, y, z]) => `${x},${y},${z}`))
-    const open = (x: number, y: number, z: number) => !solid.has(`${x},${y},${z}`)
-    const sx = (x: number, z: number) => (x - z) * scale
-    const sy = (x: number, y: number, z: number) => -(x + z) * scale / 2 - y * scale
-    const xs = cells.flatMap(([x, , z]) => [sx(x, z + 1), sx(x + 1, z)])
-    const ys = cells.flatMap(([x, y, z]) => [sy(x + 1, y + 1, z + 1), sy(x, y, z)])
-    const left = Math.min(...xs) - scale, top = Math.min(...ys) - scale
-    const pic = Picture(Math.max(...xs) - left + scale, Math.max(...ys) - top + scale, NIGHT)
+    const Q = 4
+    // each block's quarters as two 32-bit halves (bit x + 4z + 16y), for testing a quarter fast
+    const halves = new Map<string, [number, number, string]>()
+    for (const [[x, y, z], block, q] of grid.each()) halves.set(`${x * turn},${y},${z * turn}`, [Number(q & 0xFFFFFFFFn), Number(q >> 32n), block])
+    const at4 = (v: number) => Math.floor(v / Q)
+    // a quarter's index inside its block, turned back to the block's own frame when looked at from the north-east
+    const bit = (qx: number, qy: number, qz: number) => {
+        const lx = ((qx % Q) + Q) % Q, ly = ((qy % Q) + Q) % Q, lz = ((qz % Q) + Q) % Q
+        return (turn === 1 ? lx : Q - 1 - lx) + Q * (turn === 1 ? lz : Q - 1 - lz) + Q * Q * ly
+    }
+    const solid = (qx: number, qy: number, qz: number) => {
+        const h = halves.get(`${at4(qx)},${at4(qy)},${at4(qz)}`)
+        if (!h) return false
+        const b = bit(qx, qy, qz)
+        return b < 32 ? ((h[0] >>> b) & 1) === 1 : ((h[1] >>> (b - 32)) & 1) === 1
+    }
+    const whole = (k: string) => { const h = halves.get(k); return !!h && h[0] === -1 >>> 0 && h[1] === -1 >>> 0 }
+    const cubes: [number, number, number, string][] = []
+    for (const [k, [lo, hi, block]] of halves) {
+        const [x, y, z] = k.split(",").map(Number) as [number, number, number]
+        if (whole(k) && whole(`${x + 1},${y},${z}`) && whole(`${x - 1},${y},${z}`) && whole(`${x},${y + 1},${z}`) && whole(`${x},${y - 1},${z}`) && whole(`${x},${y},${z + 1}`) && whole(`${x},${y},${z - 1}`)) continue
+        for (let ly = 0; ly < Q; ly++) for (let lz = 0; lz < Q; lz++) for (let lx = 0; lx < Q; lx++) {
+            const [qx, qy, qz] = [x * Q + lx, y * Q + ly, z * Q + lz]
+            const b = bit(qx, qy, qz)
+            if (((b < 32 ? lo >>> b : hi >>> (b - 32)) & 1) === 1) cubes.push([qx, qy, qz, block])
+        }
+    }
+    if (!cubes.length) throw new Error("the scene laid nothing to draw")
+    const s = scale / Q
+    const sx = (x: number, z: number) => (x - z) * s
+    const sy = (x: number, y: number, z: number) => -(x + z) * s / 2 - y * s
+    let [l, r, t, b] = [Infinity, -Infinity, Infinity, -Infinity]
+    for (const [x, y, z] of cubes) {
+        l = Math.min(l, sx(x, z + 1)); r = Math.max(r, sx(x + 1, z))
+        t = Math.min(t, sy(x + 1, y + 1, z + 1)); b = Math.max(b, sy(x, y, z))
+    }
+    const left = l - scale, top = t - scale
+    const pic = Picture(Math.ceil(r - left + scale), Math.ceil(b - top + scale), NIGHT)
     const at = (x: number, y: number, z: number): [number, number] => [sx(x, z) - left, sy(x, y, z) - top]
-    cells.sort((a, b) => (b[0] + b[2]) - (a[0] + a[2]) || a[1] - b[1])
-    for (const [x, y, z, block] of cells) {
+    cubes.sort((a, c) => (c[0] + c[2]) - (a[0] + a[2]) || a[1] - c[1])
+    for (const [x, y, z, block] of cubes) {
         const c = colourOf(block)
-        if (open(x, y + 1, z)) pic.polygon([at(x, y + 1, z), at(x + 1, y + 1, z), at(x + 1, y + 1, z + 1), at(x, y + 1, z + 1)], c)
-        if (open(x - 1, y, z)) pic.polygon([at(x, y, z), at(x, y, z + 1), at(x, y + 1, z + 1), at(x, y + 1, z)], shade(c, 0.62))
-        if (open(x, y, z - 1)) pic.polygon([at(x, y, z), at(x + 1, y, z), at(x + 1, y + 1, z), at(x, y + 1, z)], shade(c, 0.8))
+        if (!solid(x, y + 1, z)) pic.polygon([at(x, y + 1, z), at(x + 1, y + 1, z), at(x + 1, y + 1, z + 1), at(x, y + 1, z + 1)], c)
+        if (!solid(x - 1, y, z)) pic.polygon([at(x, y, z), at(x, y, z + 1), at(x, y + 1, z + 1), at(x, y + 1, z)], shade(c, 0.62))
+        if (!solid(x, y, z - 1)) pic.polygon([at(x, y, z), at(x + 1, y, z), at(x + 1, y + 1, z), at(x, y + 1, z)], shade(c, 0.8))
     }
     return pic
 }

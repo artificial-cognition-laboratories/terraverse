@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { lib } from "./scene/lib"
 import { Panels } from "../../src/runtime/api/game/panels"
 import { Wants } from "../../src/runtime/api/wants"
 import { Channel } from "../../src/runtime/channel"
@@ -7,6 +8,10 @@ import { Call, MemoryWire } from "../../src/runtime/wire"
 import { Handlers } from "../../src/runtime/api/handlers"
 import { Worlds } from "../../src/runtime/api/game/worlds"
 import { Players, type Player } from "../../src/runtime/api/game/players"
+import { Materials } from "../../src/runtime/api/art/material"
+import { Shapes } from "../../src/runtime/api/shape"
+
+const shapes = Shapes({ materials: Materials({}) })
 
 /** Scenes and things aren't this test's: one asked for is its mistake. */
 const unplaced = (name: string): never => {
@@ -43,7 +48,7 @@ function setup(opts: {
     })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, thing: unplaced, scene: unplaced }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
+    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, lib: lib(), scene: unplaced, shape: shapes.of }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
     /** fn, with @ana, inside a window. */
     const within = (fn: (ana: Player) => void) =>
         channel.window(() => {

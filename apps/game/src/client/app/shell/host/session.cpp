@@ -45,9 +45,9 @@ size_t lookup(const std::string &id, const Row *table, size_t count, Id idOf, co
 Session::Session(const Opts &opts) :
 	m_shell(opts.shell),
 	m_page(opts.shell.pageLoads()),
-	m_items({ opts.client, opts.driver, opts.shell.itemDir(), std::to_string(porting::getTimeMs()) }),
-	m_state({ opts.shell, opts.client, m_items, opts.hand }),
+	m_items({ .client = opts.client }),
 	m_ui({ opts.shell, opts.client }),
+	m_state({ .shell = opts.shell, .client = opts.client, .items = m_items, .hand = opts.hand, .ui = m_ui }),
 	m_screens({ opts.shell, opts.guienv, m_ui }),
 	m_chat({ .shell = opts.shell, .client = opts.client }),
 	m_actions(opts.client),
@@ -74,10 +74,9 @@ Session::Session(const Opts &opts) :
 		m_actions.drop(intent);
 		return Json::Value();
 	});
-	// its icons drawn a few milliseconds a frame till they all are (drawn at once, opened just after joining:
-	// 240 ms of one frame)
+	// answered once the items and their baked pictures have arrived
 	m_shell.onPaced("creative.list", [this](const Json::Value &) -> std::optional<Json::Value> {
-		if (!m_items.warm(CATALOG_MS_A_FRAME))
+		if (!m_items.ready())
 			return std::nullopt;
 		return m_items.catalog();
 	});
@@ -252,18 +251,6 @@ void Session::update(const HudView &view)
 	m_state.update(shown);
 	m_ui.update();
 	m_chat.update();
-	{
-		// the creative inventory's icons drawn before it's opened, one at a time, only in a frame with room to spare
-		// (each is 1.5–3 ms: at a few a frame they were a tenth of every frame till they were done; at one a frame,
-		// every frame for the whole session: sprint 132)
-		const u64 now = porting::getTimeUs();
-		const bool spare = m_last_update > 0 && now - m_last_update < ICONS_WHEN_UNDER_US;
-		m_last_update = now;
-		if (spare) {
-			TF_ZONE("UI: item icons warmed");
-			m_items.warm(0.f); // (one, whatever it takes)
-		}
-	}
 	// the planet made ready as soon as the world's known, so V shows it at once
 	if (!m_prepared && !m_planetarium.shown() && m_client->getAtlas() && m_client->getHorizon()) {
 		TF_ZONE("Planetarium: prepared");

@@ -10,10 +10,10 @@ import { vox } from "./vox"
 /**
  * What art draws, as its pictures and held shapes come out: bump it whenever any of them
  * would come out different (light/, paint, a material's pattern), or the bake's files change
- * form (2: held shapes as .vox), so every bake draws again.
+ * form (2: held shapes as .vox; 3: a cylinder voxelled within its own box, not its sphere), so every bake draws again.
  * tests/runtime/baked.test.ts pins what this version draws, and fails while it isn't bumped.
  */
-export const ART_VERSION = 2
+export const ART_VERSION = 3
 
 /**
  * A mod's baked art (its built folder's art/baked.json): each drawing by its key (key.ts). A held

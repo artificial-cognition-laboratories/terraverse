@@ -10,7 +10,7 @@ import { Running } from "./running"
 import { Worlds } from "./worlds"
 import { Account, DEFAULT_ARCLABS, Registry, accountFile } from "./registry"
 
-type TerraOpts = {
+export type TerraOpts = {
     /**
      * Where this terra is: the engine is installed beside it, and it runs itself as bun.
      * process.execPath, from whoever builds this.
@@ -20,6 +20,8 @@ type TerraOpts = {
     engine?: string
     /** The ArcLabs API: ARCLABS_URL, or production. Tests point it at local staging. */
     arclabs?: string
+    /** How a prepared server's assets are baked, when not by the engine: tests, which have none. */
+    bake?: (folder: string) => Promise<"baked" | "unchanged">
 }
 
 /**
@@ -27,15 +29,15 @@ type TerraOpts = {
  * running the engine on a server, what mods draw, and your account and the registry. Prints nothing: the CLI presents, this does.
  */
 export function Terra(opts: TerraOpts) {
-    const projects = Projects({ bun: opts.exec })
     const home = Home({ env: process.env, platform: process.platform, release: process.env.TERRAVERSE_RELEASE === "1" })
     const running = Running({ dir: home.running(), owner: home.handle })
     const engine = Engine({ bin: opts.engine ?? dirname(opts.exec), running: running })
+    const projects = Projects({ bun: opts.exec, bake: opts.bake ?? engine.bake })
     const worlds = Worlds({ dir: home.worlds })
     const scratch = Scratch({ projects: projects, cache: home.cache })
     const dev = Dev({ projects: projects, engine: engine, scratch: scratch })
     const art = Art({ projects: projects, scratch: scratch, share: engine.share })
-    const view = View({ projects: projects, scratch: scratch })
+    const view = View({ projects: projects, scratch: scratch, engine: engine })
     const check = Check({ projects: projects, art: art, bun: opts.exec })
     const arclabs = (opts.arclabs ?? process.env.ARCLABS_URL ?? DEFAULT_ARCLABS).replace(/\/+$/, "")
     const account = Account({

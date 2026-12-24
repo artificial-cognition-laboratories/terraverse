@@ -22,7 +22,8 @@ std::optional<Shots::Pose> Shots::step(const LocalPlayer &player, float dtime)
 		return std::nullopt;
 	}
 	if (!m_at) {
-		m_at = player.getPosition() + v3f(0, o.over * BS, 0);
+		m_stood = player.getPosition();
+		m_at = m_stood + v3f(0, o.over * BS, 0);
 		m_since = trace::now();
 	}
 	if (o.moving) { // a picture every `every` frames (one each, every frame, came out black by turns), moved a 60th of a
@@ -42,7 +43,9 @@ std::optional<Shots::Pose> Shots::step(const LocalPlayer &player, float dtime)
 		o.shot();
 		m_next++;
 	}
-	return Pose{ *m_at, view, o.camera };
+	// an eye given: the body put under it, so the camera's where it was asked
+	const v3f at = view.eye ? m_stood + *view.eye * BS - player.getEyeOffset() : *m_at;
+	return Pose{ at, view, o.camera };
 }
 
 std::vector<Shots::View> Shots::parseViews(const std::string &spelled)
@@ -54,7 +57,12 @@ std::vector<Shots::View> Shots::parseViews(const std::string &spelled)
 		std::istringstream in(one);
 		View v;
 		if (!(in >> v.yaw >> v.pitch))
-			throw BaseException("look_views: \"" + one + "\" isn't \"yaw pitch\" (degrees)");
+			throw BaseException("look_views: \"" + one + "\" isn't \"yaw pitch\" (degrees) or \"yaw pitch x y z\"");
+		if (v3f eye; in >> eye.X) {
+			if (!(in >> eye.Y >> eye.Z))
+				throw BaseException("look_views: \"" + one + "\" has an eye with fewer than three numbers");
+			v.eye = eye;
+		}
 		views.push_back(v);
 	}
 	if (views.empty())

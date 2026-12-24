@@ -1,8 +1,9 @@
 /** Where a project's generated output lives: one owner for the .terra/ layout. */
-export type FrameArea = "art" | "build" | "fresh" | "logs" | "manifest" | "types"
+export type FrameArea = "art" | "assets" | "build" | "fresh" | "logs" | "manifest" | "types"
 
 const AREAS: Record<FrameArea, string> = {
     art: "art",                   // art the bake drew, by key: drawn again only when what makes it changes
+    assets: "assets",             // its blocks and items as the engine drew them, what the game reads (sprint 198)
     build: "build",               // mods' halves, bundled
     fresh: "fresh",               // a save made new every run, under terra dev --fresh
     logs: "logs",                 // what ran, kept for reading after

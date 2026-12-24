@@ -1596,8 +1596,8 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 					back.transformVect(contacts.seat.ahead);
 					back.transformVect(contacts.seat.up);
 				}
-				// a click's a punch, at the held item's pace, the other a kick, each press one (till building's a mode of its own, it digs
-				// and places too); a tool that's swung swings as long as it's held, one after another (sprint 155)
+				// a click's a punch, at the held item's pace (the other click places; it no longer kicks); a tool that's swung
+				// swings as long as it's held, one after another (sprint 155)
 				const PlayerControl &held = env->getLocalPlayer()->control;
 				ItemStack in_hand;
 				env->getLocalPlayer()->getWieldedItem(&in_hand, nullptr);
@@ -1607,9 +1607,6 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 					contacts.strike = m_figure->posing().moves().striking() ? 0 : 3;
 				else if (thrown && m_held->punches(in_hand.name))
 					contacts.strike = 1;
-				else if (held.place && !m_was_place && !m_figure->carries()) // (a gun's other button raises its sights)
-					contacts.strike = 2;
-				m_was_place = held.place;
 				// a gun's brought down its sights while the other button's held (sprint 191)
 				m_figure->sights(held.place && m_figure->carries() ? Figure::Sights::DOWN : Figure::Sights::HIP);
 				m_client->getCamera()->sights(m_figure->sightsAt());

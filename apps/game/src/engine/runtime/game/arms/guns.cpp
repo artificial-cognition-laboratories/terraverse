@@ -7,6 +7,7 @@
 #include "src/engine/engine.h"
 #include "src/engine/runtime/game/arms/bullets.h"
 #include "src/engine/runtime/game/arms/effects.h"
+#include "src/engine/runtime/game/arms/motion.h"
 #include "src/engine/runtime/game/arms/shots.h"
 #include "src/engine/runtime/game/arms/table.h"
 #include "library/universe/arms/src/ballistics.h"
@@ -43,6 +44,12 @@ void Guns::fire(PlayerSAO &who, v3f dir, std::optional<v3f> from)
 	const auto last = m_fired.find(name);
 	if (last != m_fired.end() && std::chrono::duration<float>(now - last->second).count() < SLACK / spec->rate)
 		return;
+	// the gun's bloom: its cone as they're moving, and the shots just fired (the crosshair shows the same)
+	Heat &heat = m_heat[name];
+	heat.degrees = bloom::cooled(heat.degrees, std::chrono::duration<float>(now - heat.at).count());
+	heat.at = now;
+	const float cone = bloom::cone(*spec, motionOf(*who.getPlayer()), heat.degrees);
+	heat.degrees = bloom::fired(*spec, heat.degrees);
 	m_fired[name] = now;
 	stack.metadata.setString(LOADED, std::to_string(loaded - 1));
 	who.setWieldedItem(stack);
@@ -59,7 +66,7 @@ void Guns::fire(PlayerSAO &who, v3f dir, std::optional<v3f> from)
 		o.effects.report(*spec->sound, muzzle);
 	for (u16 k = 0; k < spec->pellets; k++) {
 		// (seen flying, it lands when it's seen to arrive: Bullets)
-		const Shots::Hit hit = o.shots.fire(muzzle, ballistics::strayed(dir, spec->spread, m_random), spec->shot, &who,
+		const Shots::Hit hit = o.shots.fire(muzzle, ballistics::strayed(dir, cone, m_random), spec->shot, &who,
 				own ? Shots::Seen::Unseen : Shots::Seen::Traced, own ? Shots::Landing::LATER : Shots::Landing::NOW);
 		if (own)
 			o.bullets.fly(muzzle, hit, spec->shot, who.getId(), spec->tracer_effect, spec->impact_effect);
@@ -90,6 +97,10 @@ void Guns::tell(RemotePlayer *player) const
 		v["guns"][item]["magazine"] = gun.magazine;
 		v["guns"][item]["reload"] = gun.reload;
 		v["guns"][item]["round"] = gun.round;
+		v["guns"][item]["spread"] = gun.spread;
+		v["guns"][item]["mass"] = gun.shot.mass;
+		v["guns"][item]["speed"] = gun.shot.speed;
+		v["guns"][item]["pellets"] = gun.pellets;
 		v["guns"][item]["kick"] = KICK * gun.shot.mass * gun.shot.speed * gun.pellets; // its recoil, from what it throws out
 	}
 	// a spout fires as an automatic gun does, for as long as it's held (sprint 189)

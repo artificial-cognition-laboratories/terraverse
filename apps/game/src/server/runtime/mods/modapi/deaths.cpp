@@ -39,14 +39,24 @@ void Deaths::health(PlayerSAO &who, s32 was, const PlayerHPChangeReason &why)
 	if (!player)
 		return;
 	if (who.isDead() && was > 0) {
-		Json::Value death(Json::objectValue);
-		const std::string by = killer(why);
-		death["by"] = by.empty() ? Json::Value() : Json::Value(by);
-		death["held"] = m_held.empty() ? Json::Value() : Json::Value(m_held);
-		m_server.setUi(player, "death", Json::writeString(Json::StreamWriterBuilder(), death));
+		shown(*player, killer(why));
 	} else if (!who.isDead() && was == 0) {
 		m_server.setUi(player, "death", "null");
 	}
+}
+
+void Deaths::joined(PlayerSAO &who)
+{
+	if (who.isDead() && who.getPlayer())
+		shown(*who.getPlayer(), ""); // (who killed them went with the last run)
+}
+
+void Deaths::shown(RemotePlayer &player, const std::string &by)
+{
+	Json::Value death(Json::objectValue);
+	death["by"] = by.empty() ? Json::Value() : Json::Value(by);
+	death["held"] = m_held.empty() ? Json::Value() : Json::Value(m_held);
+	m_server.setUi(&player, "death", Json::writeString(Json::StreamWriterBuilder(), death));
 }
 
 namespace {

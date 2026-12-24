@@ -85,8 +85,15 @@ export function Match(opts: { points: PointsT; wall: WallT }) {
         say: say,
         /** The first match: the arena stands with its start at `at` from now on. */
         found: async (world: World, at: Vec3): Promise<void> => {
-            yard = Arena({ world: world, map: RULES.map, at: at })
-            await begin()
+            // a map that can't be built is said to whoever's here, not only the log: what stands is the last one built
+            try {
+                yard = Arena({ world: world, map: RULES.map, at: at })
+                await begin()
+            } catch (e) {
+                const why = e instanceof Error ? e.message : String(e)
+                for (const p of everyone()) p.tell(`The map can't be built, so the last one built still stands: ${why}`)
+                throw e
+            }
         },
         /** A player come to a match already running. */
         joined: (player: Player): void => {

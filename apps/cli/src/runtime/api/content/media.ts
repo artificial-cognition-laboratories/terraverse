@@ -44,6 +44,18 @@ export function Media(_opts: Record<string, never>) {
         return { handle: handleOf(name, size), name: name, size: size }
     }
 
+    /** A block's mesh art made (an .obj, art/model.ts), written into the mod's built folder: its media name. */
+    function mesh(mod: ManifestMod, obj: string): string {
+        const name = `${mod.prefix}--model-${Bun.hash(obj).toString(16).padStart(16, "0")}.obj`
+        const path = `${mod.root}/art/${name}`
+        if (!files.has(name)) {
+            mkdirSync(`${mod.root}/art`, { recursive: true })
+            writeFileSync(path, obj)
+            files.set(name, { name: name, path: path })
+        }
+        return name
+    }
+
     /** A picture a bake drew, already in the mod's built folder: its handle. */
     function baked(mod: ManifestMod, name: string, size: number): object {
         const path = `${mod.root}/art/${name}`
@@ -117,7 +129,7 @@ export function Media(_opts: Record<string, never>) {
         return [...files.values()]
     }
 
-    return { texture: texture, bytes: bytes, baked: baked, sounds: sounds, music: music, view: view, sound: sound, track: track, list: list }
+    return { texture: texture, bytes: bytes, mesh: mesh, baked: baked, sounds: sounds, music: music, view: view, sound: sound, track: track, list: list }
 }
 
 export type MediaT = ReturnType<typeof Media>

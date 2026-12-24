@@ -31,7 +31,8 @@ public:
 	// Each server step: what each player looks at, and their holds.
 	void step(float dt);
 	// F pressed, with nothing else to do: a hold starts on the prompt they look at.
-	void pressed(PlayerSAO &who);
+	// → whether they were looking at one.
+	bool pressed(PlayerSAO &who);
 	// The sidecar started again: its prompts went with it.
 	void reset();
 

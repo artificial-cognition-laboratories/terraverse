@@ -50,7 +50,13 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
             return { raster: png.decode(new Uint8Array(readFileSync(path)), path), path: path }
         }
         const entries: ArtEntry[] = [
-            ...table.blocks.map(b => {
+            // (a block's twins, a trapdoor's open form, aren't things of their own: shown as the block is)
+            ...table.blocks.filter(b => b.twinOf === null).map(b => {
+                // made from a shape: its faces are only the colours it's drawn in, so it's shown as its icon is
+                if (b.mesh && b.icon) {
+                    const icon = picture(b.icon)
+                    return { type: "item" as const, source: "mod" as const, name: b.name, description: b.description, matter: b.matter, files: [icon.path, paths.get(b.mesh)!], icon: icon.raster, held: null, large: null }
+                }
                 const [top, bottom, side] = [b.tiles[0]!, b.tiles[1]!, b.tiles[5]!].map(picture)
                 return { type: "block" as const, source: "mod" as const, name: b.name, description: b.description, matter: b.matter, files: b.tiles.map(t => picture(t).path), top: top!.raster, bottom: bottom!.raster, side: side!.raster }
             }),

@@ -9,6 +9,9 @@
 #include "src/engine/runtime/game/dig/digs.h"
 #include "src/engine/runtime/game/breaking/hits.h"
 #include "src/engine/runtime/game/fell/fell.h"
+#include "src/engine/runtime/game/stations/stations.h"
+#include "src/engine/runtime/game/firing/firing.h"
+#include "src/engine/runtime/game/beds/beds.h"
 #include "src/engine/runtime/game/harvest/harvest.h"
 #include "src/engine/runtime/game/creatures/creatures.h"
 #include "src/engine/runtime/game/effects/auras.h"
@@ -46,6 +49,9 @@ struct ServerTerra
 	std::unique_ptr<forms::Forms> forms; // what a hand tool is (sprint 152): before what asks a tool's form
 	std::unique_ptr<cut::Cuts> cuts;
 	std::unique_ptr<dig::Digs> digs; // the shovel (sprint 124)
+	stations::Stations stations; // the bench each player has open (sprint 200)
+	std::unique_ptr<firing::Firing> firing; // what kilns and furnaces make (sprint 201): booted once the mods have declared it
+	beds::Beds beds;             // who's asleep (sprint 201)
 	// the world's plants: its species (sprint 176: its own table, from the mods' declarations), each world seed's
 	// forest drawn from them once. After the mods have declared theirs: everything that grows plants asks it
 	std::unique_ptr<flora::Forests> forests;

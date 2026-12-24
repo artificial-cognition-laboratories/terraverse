@@ -7,6 +7,7 @@
 #include "src/client/views/game/far/draw_state.h"
 #include "src/client/views/game/far/batch/batch.h"
 #include "src/client/views/game/far/batch/cull.h"
+#include "src/client/views/game/far/batch/seen.h"
 #include "src/client/views/game/far/batch/pixels.h"
 #include "src/client/views/game/far/batch/shapes.h"
 #include "src/client/views/game/far/edge.h"
@@ -71,6 +72,7 @@ View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc
 	m_state(std::make_shared<DrawState>()),
 	m_batch(std::make_unique<Batch>(Batch::Opts{ .driver = smgr->getVideoDriver(), .shapes = *m_shapes })),
 	m_cull(std::make_unique<Cull>(Cull::Opts{ .driver = smgr->getVideoDriver() })),
+	m_seen(std::make_unique<Seen>(Seen::Opts{ .driver = smgr->getVideoDriver() })),
 	m_pixels_shaded(g_settings->getBool("far_view_count_pixels")
 			? std::make_unique<Pixels>(Pixels::Opts{ .driver = smgr->getVideoDriver() }) : nullptr)
 {
@@ -83,6 +85,8 @@ View::View(scene::ISceneManager *smgr, IShaderSource *ssrc, ITextureSource *tsrc
 	ShaderConstants constants;
 	constants["USE_INSTANCING"] = 1;
 	constants["USE_STORAGE_BUFFERS"] = 1;
+	if (m_pixels_shaded)
+		constants["FAR_COUNT"] = 1; // (its counter only when asked: a buffer written keeps the depth tested late)
 	u32 shader = ssrc->getShader("far_globe_shader", constants, video::EMT_SOLID, m_uniforms.get());
 	m_material.MaterialType = ssrc->getShaderInfo(shader).material;
 	// the same, its depth tested before it's shaded, for what's clear of every discard (view_draw.cpp: early)
@@ -249,6 +253,9 @@ void View::render()
 	video::IVideoDriver *driver = SceneManager->getVideoDriver();
 	scene::ICameraSceneNode *camera = SceneManager->getActiveCamera();
 	if (camera && SceneManager->getSceneNodeRenderPass() == scene::ESNRP_TRANSPARENT_EFFECT) {
+		// (drawn round the near world, this frame's depth is asked exactly, batch/seen.h: last frame's not needed)
+		if (m_round && driver->stencilBits() > 0)
+			return;
 		TF_ZONE("Far view: cull, near kept");
 		gpu::Zone near_gpu("Far view: cull, near kept");
 		m_cull->keep(Cull::Depth::Near,

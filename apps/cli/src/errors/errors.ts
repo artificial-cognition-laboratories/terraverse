@@ -141,6 +141,11 @@ const MAP = {
         description: "terra runs the engine installed beside it. Run it from the built or installed game.",
         source: "cli", severity: "fatal", expected: true,
     },
+    ASSETS_NOT_BAKED: {
+        title: "The server's blocks and items couldn't be baked",
+        description: "terra prepare has the engine draw every block's and item's pictures once, so the game only reads them. A texture it couldn't make, or a mod that failed to load, is named in the engine's log.",
+        source: "cli", severity: "fatal", expected: true,
+    },
 
     // ── the sidecar ────────────────────────────────────────────────────────
     PROTOCOL: {
@@ -214,6 +219,26 @@ const MAP = {
         title: "There's no such scene",
         description: "A world places a scene by the name a mod declared it under (content.scenes.create), and that mod must be one the server runs.",
         source: "runtime", severity: "fatal", expected: true,
+    },
+    STYLE_UNKNOWN: {
+        title: "There's no such style",
+        description: "A building takes a style by the name a mod declared it under (content.styles.create), and that mod must be one the server runs.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    PREFAB_UNKNOWN: {
+        title: "There's no such prefab",
+        description: "A scene places a prefab by the name a mod declared it under (content.prefabs.create), and that mod must be one the server runs.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    DISPLAY_FAILED: {
+        title: "Couldn't start a display to draw on",
+        description: "terra view --render draws on a display of its own, never your desktop's: a headless sway (drawn by your GPU) where sway is installed, else Xvfb (xvfb-run). Install one of them.",
+        source: "cli", severity: "fatal", expected: true,
+    },
+    RENDER_FAILED: {
+        title: "The game didn't draw the scene's views",
+        description: "terra view --render runs the game on a display of its own to take each view. Its log is kept beside the pictures.",
+        source: "cli", severity: "fatal",
     },
     SCENE_INVALID: {
         title: "That scene can't be laid",

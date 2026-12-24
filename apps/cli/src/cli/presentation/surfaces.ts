@@ -19,10 +19,11 @@ const PREPARING: Record<PrepareStep, string> = {
     mods: "Reading mods",
     build: "Building",
     bake: "Baking art",
+    assets: "Baking blocks and items",
 }
 /** The steps each kind's prepare can take: a mod has no mods of its own to build. */
 const PREPARED: Record<ProjectKind, readonly PrepareStep[]> = {
-    server: ["install", "config", "types", "mods", "build", "bake"],
+    server: ["install", "config", "types", "mods", "build", "bake", "assets"],
     mod: ["install", "config", "types"],
 }
 /** Init's rows: prepare's install is Installing, the rest of it Generating. */
@@ -33,6 +34,7 @@ const INITING: Record<PrepareStep, (typeof INIT_STEPS)[number]> = {
     mods: "Generating",
     build: "Generating",
     bake: "Generating",
+    assets: "Generating",
 }
 const PUBLISHING = ["Preparing", "Verifying", "Packing", "Uploading"] as const
 const PUBLISHED: Record<PublishStep, (typeof PUBLISHING)[number]> = { verifying: "Verifying", packing: "Packing", uploading: "Uploading" }

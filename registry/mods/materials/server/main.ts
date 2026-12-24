@@ -98,3 +98,7 @@ content.blocks.create("materials:torch", {
         ceiling: [7, 6, 7, 9, 16, 9],
     },
 })
+import "./building"
+import "./doors"
+import "./recipes"
+import "./making"

@@ -265,6 +265,8 @@ struct PlayerHPChangeReason
 	std::string part;
 	// Terraverse (sprint 191): where it landed (nodes), when that's known (a shot's); else on the body, by `part`
 	std::optional<v3f> at;
+	// Terraverse (sprint 196): what it's made of (stats::ELEMENTS: "" physical, "cold", "fire", "storm"), for stats
+	std::string element;
 
 	inline bool hasLuaReference() const { return lua_reference >= 0; }
 

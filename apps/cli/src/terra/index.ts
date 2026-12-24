@@ -1,5 +1,5 @@
 // terra — the work: projects of every kind, preparing them, running the engine on a server.
-export { Terra, type TerraT } from "./terra"
+export { Terra, type TerraOpts, type TerraT } from "./terra"
 export { DEFAULT_PORT, refs, SCHEME, type Ref } from "./ref"
 export { Running, type RunningRecord, type RunningT } from "./running"
 export { WorldContract, sources, type WorldContractT, type WorldSource } from "./world"

@@ -16,8 +16,9 @@ export default defineServer({
     rules: {
         damage: true,
         creative: false,
-        // always the evening: the light going, never gone (the sun sets at 18 on a disc)
-        hour: 21,
+        // always the evening: the sun low, half an hour before it sets (at 18 on a disc), long shadows, the
+        // lamps and fires lit
+        hour: 17.5,
     },
 
     access: {

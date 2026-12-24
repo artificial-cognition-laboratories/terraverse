@@ -172,6 +172,31 @@ void MapblockMeshGenerator::drawQuad(const TileSpec &tile, v3f *coords, const v3
 	collector->append(tile, vertices, 4, quad_indices, 6);
 }
 
+// A face's texture coordinates within its node (0 to 1), placed in a texture spanning `scale` nodes from the
+// node's place (Terraverse: shared by cubes and the smoothed and cut ground, so a material's pixels are the
+// same size on both)
+static v2f worldAlignedUV(int face, v2f tcoords, v3s16 alignment, int scale)
+{
+	if (scale <= 1)
+		return tcoords;
+	// Maps uv dimension of every face to world dimension xyz
+	constexpr int coord_dim[12] = {
+		0, 2, // up
+		0, 2, // down
+		2, 1, // right
+		2, 1, // left
+		0, 1, // back
+		0, 1, // front
+	};
+	const auto wrap = [scale](s16 v) { return (float)(((v % scale) + scale) % scale); };
+	float x = wrap(alignment[coord_dim[face * 2]]);
+	float y = wrap(alignment[coord_dim[face * 2 + 1]]);
+	// Faces grow in different directions
+	y = face != 1 ? tcoords.Y + ((scale - 1) - y) : tcoords.Y + y;
+	x = face == 3 || face == 4 ? tcoords.X + ((scale - 1) - x) : tcoords.X + x;
+	return v2f(x / scale, y / scale);
+}
+
 static std::array<video::S3DVertex, 24> setupCuboidVertices(const aabb3f &box,
 		const f32 *txc, const TileSpec *tiles, int tilecount, v3s16 alignment)
 {
@@ -240,37 +265,8 @@ static std::array<video::S3DVertex, 24> setupCuboidVertices(const aabb3f &box,
 				break;
 			}
 
-			if (tile.world_aligned) {
-				// Maps uv dimension of every face to world dimension xyz
-				constexpr int coord_dim[12] = {
-					0, 2, // up
-					0, 2, // down
-					2, 1, // right
-					2, 1, // left
-					0, 1, // back
-					0, 1, // front
-				};
-
-				auto scale = tile.layers[0].scale;
-				f32 scale_factor = 1.0f / scale;
-
-				float x = alignment[coord_dim[face*2]] % scale;
-				float y = alignment[coord_dim[face*2 + 1]] % scale;
-
-				// Faces grow in different directions
-				if (face != 1) {
-					y = tcoords.Y + ((scale-1)-y);
-				} else {
-					y = tcoords.Y + y;
-				}
-				if (face == 3 || face == 4) {
-					x = tcoords.X + ((scale-1)-x);
-				} else {
-					x = tcoords.X + x;
-				}
-
-				tcoords.set(x * scale_factor, y * scale_factor);
-			}
+			if (tile.world_aligned)
+				tcoords = worldAlignedUV(face, tcoords, alignment, tile.layers[0].scale);
 		}
 	}
 
@@ -2165,6 +2161,15 @@ void MapblockMeshGenerator::drawNode()
 		drawCutFace();
 		return;
 	}
+	// Terraverse: glass cut to a shape (a pane, a lens laid by a scene: sprint 197) is drawn as a cut solid node is,
+	// its faces glass's own (a pane's two broad faces, its edges); whole, it's drawn as glass
+	if (cur_node.f->drawtype == NDT_GLASSLIKE) {
+		if (const shape::Shape *cut = cutShape(blockpos_nodes + cur_node.p)) {
+			m_used_detail = true;
+			drawShape(data->m_detail > 1 ? coarsen(*cut, data->m_detail) : *cut);
+			return;
+		}
+	}
 	if (cur_node.f->drawtype == NDT_LIQUID) {
 		// Terraverse: the liquid layer draws it (sprint 82: the sea meets the shore's fills)
 		if (itemgroup_get(cur_node.f->groups, "liquid_layer"))
@@ -2489,7 +2494,7 @@ void MapblockMeshGenerator::voxelQuad(const TileSpec &tile, int face, std::array
 		} else {
 			v.Color = flat;
 		}
-		v.TCoords = uv(q[k]);
+		v.TCoords = tile.world_aligned ? worldAlignedUV(face, uv(q[k]), cur_node.p, tile.layers[0].scale) : uv(q[k]);
 	}
 	collector->append(tile, vertices, 4, quad_indices, 6);
 }
@@ -2667,6 +2672,7 @@ void MapblockMeshGenerator::drawCutFace()
 		(a == 0 ? dir.X : a == 1 ? dir.Y : dir.Z) = plane.normal[a] > 0 ? -1 : 1;
 		TileSpec tile;
 		getTile(dir, &tile);
+		const int face = a == 1 ? (dir.Y > 0 ? 0 : 1) : a == 0 ? (dir.X > 0 ? 2 : 3) : (dir.Z > 0 ? 4 : 5); // tile_dirs
 		const v3f out = -v3f(plane.normal[0], plane.normal[1], plane.normal[2]);
 		if (data->m_smooth_lighting && !lit) {
 			getSmoothLightFrame();
@@ -2681,7 +2687,8 @@ void MapblockMeshGenerator::drawCutFace()
 			v.Pos = p * BS + cur_node.origin;
 			v.Normal = out;
 			v.Color = data->m_smooth_lighting ? blendLightColor(p * BS) : flat;
-			v.TCoords = v2f(d[b] + 0.5f, 0.5f - d[c]);
+			const v2f uv(d[b] + 0.5f, 0.5f - d[c]);
+			v.TCoords = tile.world_aligned ? worldAlignedUV(face, uv, cur_node.p, tile.layers[0].scale) : uv;
 		}
 		std::vector<u16> indices;
 		for (u16 i = 1; i + 1 < points.size(); i++)

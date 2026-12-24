@@ -11,6 +11,8 @@ type LifecycleOpts = {
     api: ApiT
     loader: LoaderT
     globals: GlobalsT
+    /** Run once what the mods declared is sealed, before the first window. */
+    sealed?: () => void
 }
 
 /**
@@ -35,6 +37,7 @@ export function Lifecycle(opts: LifecycleOpts) {
             const content = opts.api.seal()
             opts.channel.log(Level.info, "", `content sealed in ${(performance.now() - sealing).toFixed(0)} ms`)
             opts.channel.content(content)
+            opts.sealed?.()
             for (;;) {
                 const step = opts.channel.next()
                 if (step === "stop") return

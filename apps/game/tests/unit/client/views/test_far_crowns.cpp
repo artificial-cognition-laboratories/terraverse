@@ -147,7 +147,7 @@ size_t boundOf(const Tile &tile, bool coloured)
 			continue;
 		for (int f = 0; f < 6; f++)
 			if (!taken.count(key(v.i + DI[f], v.j + DJ[f], v.y + DY[f] * cell)))
-				merge.add({ .f = (Face)f, .i = v.i, .j = v.j, .y = v.y, .quarter = 0, .cell_at = 0, .floor = 0,
+				merge.add({ .f = (Face)f, .i = v.i, .j = v.j, .y = v.y, .block = 0, .cell_at = 0, .floor = 0,
 					.colour = coloured ? faces::rgb(v.colour) : video::SColorf(1, 1, 1, 1), .lit = 1 });
 	}
 	faces::Builder b;

@@ -104,7 +104,7 @@ void set_default_settings()
 	settings->setDefault("far_voxel_pixels", "2"); // the far land's own: finer than the near world's costs only far tiles (sprint 153)
 	settings->setDefault("far_view_debug_levels", "false");
 	settings->setDefault("far_view_cull", "true"); // tiles the land hid last frame left undrawn (far/batch/cull.h)
-	settings->setDefault("far_view_round", "false"); // drawn after the near world's solids, only round them (far/view.cpp)
+	settings->setDefault("far_view_round", "true");  // drawn after the near world's solids, only round them (far/view.cpp)
 	settings->setDefault("far_view_depth_first", "false"); // the far land's depth drawn first, then each pixel shaded once (far/view_draw.cpp)
 	settings->setDefault("far_view_skip", "0"); // parts of the far land's shading left out, a bit each, to time them (far_globe_shader's SKIP_*)
 	settings->setDefault("far_view_count_pixels", "false"); // the far land's pixels shaded counted, a frame in 16 (far/batch/pixels.h): dear

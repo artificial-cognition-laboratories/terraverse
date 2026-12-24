@@ -23,6 +23,7 @@
 #include "src/server/build/gameparams.h"
 #if CHECK_CLIENT_BUILD()
 #include "src/client/views/game/far/bake/export.h" // Terraverse
+#include "src/client/render/bake/assets.h" // Terraverse
 #include "src/engine/build/keep/universe.h" // Terraverse
 #include "src/server/runtime/mods/sidecar/ops.h" // Terraverse
 #include "library/universe/worlds/gen/terra/terragen/src/spec/code.h" // Terraverse
@@ -413,6 +414,17 @@ int main(int argc, char *argv[])
 		far::exportPalette(game_params, cmd_args.get("export-palette"));
 		return 0;
 	}
+
+	// Terraverse (sprint 198): the server's blocks and items drawn into what the game reads, then out
+	if (cmd_args.getFlag("bake")) {
+		try {
+			bake::run(game_params);
+		} catch (const BaseException &e) {
+			errorstream << "bake: " << e.what() << std::endl;
+			return 1;
+		}
+		return 0;
+	}
 #endif
 
 	if (game_params.is_dedicated_server)
@@ -623,6 +635,8 @@ static void set_allowed_options(OptionList *allowed_options)
 			_("A body's eye, WxH pixels: it sees (--body)"))));
 	allowed_options->insert(std::make_pair("pace", ValueSpec(VALUETYPE_FLAG,
 			_("A body says how it keeps up, a line a second (--body; sprint 145's pass check)"))));
+	allowed_options->insert(std::make_pair("bake", ValueSpec(VALUETYPE_FLAG,
+			_("Bake a server folder's blocks and items into what the game reads (terra prepare runs it), then exit"))));
 	allowed_options->insert(std::make_pair("body", ValueSpec(VALUETYPE_FLAG,
 			_("A body for a mind: the client with no window, joining --address --port as --name; terra starts it"))));
 	allowed_options->insert(std::make_pair("name", ValueSpec(VALUETYPE_STRING,

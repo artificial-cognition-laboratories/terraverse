@@ -440,6 +440,11 @@ public:
 	void setServerFolder(const std::string &folder) { m_server_folder = folder; }
 	// Terraverse: which mods a world given no server folder runs: the game's own (the official mods), or
 	// none, a clean engine (tests/game). Before start().
+	// Terraverse (sprint 198): whether the definitions' textures are read from the server folder's bake
+	// (server/build/rules/assets.h), as every server does but the one making it (client/render/bake). Before init().
+	void readBake(bool on) { m_read_bake = on; }
+	// where its server folder's bake is (the game's, if it runs none): after init()
+	std::string assetsDir() const;
 	enum class DefaultMods { Game, None };
 	void setDefaultMods(DefaultMods mods) { m_default_mods = mods; }
 	// Terraverse: it stopped because the mods' content changed, to be started again
@@ -869,6 +874,7 @@ private:
 	engine::World m_world; // Terraverse: the world it runs (src/engine/engine.h), coming out of this class a slice at a time
 	// Terraverse: TypeScript mods, run beside the server (src/sidecar, sprint 119)
 	std::string m_server_folder;
+	bool m_read_bake = true; // Terraverse: (readBake)
 	DefaultMods m_default_mods = DefaultMods::Game;
 	std::unique_ptr<modapi::ModApi> m_modapi; // what mods may ask (sprint 185): outlives the sidecar, which borrows it
 	std::unique_ptr<sidecar::Sidecar> m_sidecar;

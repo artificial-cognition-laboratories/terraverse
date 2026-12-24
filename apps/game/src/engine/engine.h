@@ -15,6 +15,7 @@
 #include "src/engine/definitions.h"
 #include "src/engine/settings.h"
 #include "src/engine/runtime/game/people.h"
+#include "src/engine/runtime/game/stats/stats.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/engine/runtime/state/map/voxel/voxel.h"
 #include "src/engine/runtime/sim/machines/workshop/design.h"
@@ -129,6 +130,8 @@ struct World
 	std::unique_ptr<pile::Piles> piles;
 	// What its mechanics ask of the people in it (told, allowed, wearing): the host fills it in.
 	People people;
+	// Each player's stats, as a mod set them: every blow scaled by them as health is set (sprint 196).
+	stats::Table stats;
 	std::unique_ptr<ServerMatter> matter;
 
 	// The area of the map being made (by an emerge thread, under the lock): edits in it aren't told to anyone,

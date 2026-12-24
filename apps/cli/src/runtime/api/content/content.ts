@@ -17,6 +17,10 @@ import { Media, type MediaFile } from "./media"
 import { Substances } from "./substances"
 import { Scenes } from "./scenes"
 import { Things } from "./things"
+import { Declared } from "./declared"
+import { Recipes, type FiringRow, type FuelRow, type RecipeRow, type RecipesT } from "./recipes"
+import { styles as styleDefs } from "../game/scene/style"
+import type { PrefabDecl, SceneLib, StyleDef } from "../game/scene"
 import { err } from "../../../errors"
 import { Call } from "../../wire"
 
@@ -28,6 +32,9 @@ export type ContentTable = {
     readonly plants: readonly PlantRow[]
     readonly creatures: readonly CreatureRow[]
     readonly effects: readonly EffectRow[]
+    readonly recipes: readonly RecipeRow[]
+    readonly firings: readonly FiringRow[]
+    readonly fuels: readonly FuelRow[]
 }
 
 /**
@@ -44,15 +51,19 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
     const shapes = Shapes({ materials: materials })
     const store: ArtStore = opts.art.kind === "draw" ? Bake({ media: media, cache: opts.art.cache }) : Baked({ media: media })
     const art = Art({ running: opts.running, store: store, materials: materials, shapes: shapes })
-    const blocks = Blocks({ running: opts.running, media: media })
+    const blocks = Blocks({ running: opts.running, media: media, art: art, shapes: shapes })
     const items = Items({ running: opts.running, media: media, art: art, shapes: shapes })
     const parts = Parts({ items: items })
     const machines = Machines({ items: items, shapes: shapes })
     const plants = Plants({ running: opts.running })
     const creatures = Creatures({ running: opts.running })
     const effects = Effects({ running: opts.running })
+    const recipes = Recipes({ running: opts.running })
     const things = Things({ running: opts.running })
     const scenes = Scenes({ running: opts.running })
+    const styles = Declared<StyleDef>({ running: opts.running, what: "styles", unknown: "STYLE_UNKNOWN", read: (d, name) => styleDefs.read(d, name) })
+    const prefabs = Declared<PrefabDecl>({ running: opts.running, what: "prefabs", unknown: "PREFAB_UNKNOWN", read: readPrefab })
+    const lib: SceneLib = { things: things.get, styles: styles.get, prefabs: prefabs.get, shape: shapes.of }
 
     /** Every name the engine has of a kind, the engine's own and the mods': only once the universe runs. */
     function named(call: typeof Call["content.blocks"] | typeof Call["content.items"], what: string) {
@@ -91,6 +102,9 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
         effects: Object.freeze({ create: effects.create }),
         things: Object.freeze({ create: things.create }),
         scenes: Object.freeze({ create: scenes.create }),
+        styles: Object.freeze({ create: styles.create }),
+        prefabs: Object.freeze({ create: prefabs.create }),
+        recipes: Object.freeze({ create: recipes.create, fire: recipes.fire, fuel: recipes.fuel }),
         substances: Object.freeze({ get: substances.get, list: substances.list }),
         get mixtures() { return checks.unwired("content.mixtures") },
         get reactions() { return checks.unwired("content.reactions") },
@@ -105,15 +119,19 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
         }
         things.seal()
         scenes.seal()
-        const table = { blocks: blocks.seal(), items: items.seal(media.sound), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal() }
+        styles.seal()
+        prefabs.seal()
+        const table = { blocks: blocks.seal(), items: items.seal(media.sound), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal(), ...sealedRecipes(recipes.seal()) }
         store.seal()
         return table
     }
 
     return {
-        api: api, art: art.api, shape: shapes.api, seal: seal, sound: media.sound, track: media.track, substance: substances.get,
+        api: api, art: art.api, shape: shapes.api, shapeOf: shapes.of, seal: seal, sound: media.sound, track: media.track, substance: substances.get,
         /** A declared thing, by name: what a scene places. */
         thing: things.get,
+        /** What scenes are built from, by name. */
+        lib: lib,
         /** A declared scene, by name: what a world places. */
         scene: scenes.get,
         /** Every declared scene: what terra view draws. */
@@ -122,3 +140,14 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
 }
 
 export type ContentT = ReturnType<typeof Content>
+
+function readPrefab(def: unknown, name: string): PrefabDecl {
+    const build = (def as { build?: unknown } | null)?.build
+    if (typeof build !== "function") throw err("ARGUMENT_INVALID", { detail: `${name}: a prefab is { build(p, params) { … } }` })
+    return Object.freeze({ name: name, build: build as PrefabDecl["build"] })
+}
+
+/** The recipes as the table carries them: the grid's, the firings and the fuels side by side. */
+function sealedRecipes(r: ReturnType<RecipesT["seal"]>): { recipes: RecipeRow[]; firings: FiringRow[]; fuels: FuelRow[] } {
+    return { recipes: r.grid, firings: r.firings, fuels: r.fuels }
+}

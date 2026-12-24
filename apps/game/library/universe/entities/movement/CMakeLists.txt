@@ -6,6 +6,7 @@ include(LibraryBoundary)
 
 add_library(movement STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/src/actor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ladder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/limbs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/mover.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/reach.cpp

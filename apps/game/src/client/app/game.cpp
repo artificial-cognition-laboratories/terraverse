@@ -228,13 +228,12 @@ bool Game::startup(volatile std::sig_atomic_t *kill,
 	m_shell_session = std::make_unique<shell::Session>(shell::Session::Opts{
 		*g_shell, client, driver, guienv, m_hand, address });
 	{ const u64 at = trace::now(); trace::mark("world", "entered the world", at, at); } // the Memory tab's timeline
-	m_cutting = std::make_unique<cut::Cutting>(cut::Cutting::Opts{ client, m_shell_session->ui() });
+	m_cutting = std::make_unique<cut::Cutting>(cut::Cutting::Opts{ client });
 	// TEMP(2026-12-22): axes dig as Luanti's do (a tree's root dug brings it down: fell::Fell::dug); chopping
 	// notches is off, its code kept: m_chopping is null.
 	// TEMP(2026-12-22): the shovel's scoops are off; picks and shovels dig whole blocks, as Luanti's did, while the
 	// ground's design is settled (smooth ground drawn over metre blocks, AGENTS.md). Its code stays: m_digging is null.
 	m_field = std::make_unique<field::Hands>(field::Hands::Opts{ client });
-	m_modes = std::make_unique<tools::Modes>(tools::Modes::Opts{ client, m_shell_session->ui() });
 	m_taken = std::make_unique<keys::Taken>(keys::Taken::Opts{ .client = client, .ui = m_shell_session->ui() });
 	m_firing = std::make_unique<arms::Firing>(arms::Firing::Opts{ client, m_shell_session->ui() });
 	m_casting = std::make_unique<magic::Casting>(magic::Casting::Opts{ .client = client, .ui = m_shell_session->ui() });
@@ -843,6 +842,9 @@ bool Game::createClient(const GameStartData &start_data)
 		// held where it stands, never fallen (a fall's stance turns the camera)
 		g_settings->setBool("free_move", true);
 		g_settings->setBool("noclip", true);
+		// the pictures bare, no HUD or chat over them (terra view --render)
+		if (g_settings->exists("look_bare") && g_settings->getBool("look_bare"))
+			m_game_ui->m_flags.show_hud = false;
 		const std::string report = g_settings->exists("look_report") ? g_settings->get("look_report") : "";
 		m_shots = std::make_unique<Shots>(Shots::Opts{ /* shot */ [this] { client->requestScreenshot(); },
 			/* report */ report.empty() ? std::function<void(u64)>() : [report](u64 since) { shell::perf_report::write(report, since); },
@@ -1433,9 +1435,6 @@ void Game::processKeyInput()
 		openPlanetarium();
 	} else if (!m_hand.out() && wasKeyDown(KeyType::TOOL_NEXT) && m_firing && m_firing->reload()) {
 		// Terraverse: a gun held loaded (R) (sprint 154)
-	} else if (!m_hand.out() && wasKeyDown(KeyType::TOOL_NEXT) && m_cutting &&
-			(isKeyDown(KeyType::AUX1) ? m_cutting->tip() : m_cutting->turn())) {
-		// Terraverse: a member held turned round the up (R), or tipped end over end (Shift+R) (sprint 123)
 	} else if (!m_hand.out() && wasKeyDown(KeyType::HALF) && m_cutting && m_cutting->resize()) {
 		// Terraverse: a block held placed whole, by halves or by quarters, each on its own grid (Tab, 2026-12-22)
 	} else if (m_hand.out() && wasKeyDown(KeyType::TOOL_NEXT)) {
@@ -1453,6 +1452,12 @@ void Game::processKeyInput()
 			m_get_in = at.object_id; // (as the frame's clicks are read: handleDrive reads F too)
 		else if (!m_carry && !m_hold && at.type == POINTEDTHING_OBJECT)
 			client->interact(INTERACT_PLACE, at);
+		else if (client->getBody().perch.on()) // sat: F gets up (sprint 201)
+			client->getBody().perch.rise(*client->getEnv().getLocalPlayer(), [this](v3s16 n) { return nodedef_manager->get(client->getEnv().getClientMap().getNode(n)).walkable; });
+		else if (at.type == POINTEDTHING_NODE && client->getBody().perch.sit(*nodedef_manager, client->getEnv().getClientMap(), at.node_undersurface, *client->getEnv().getLocalPlayer()))
+			client->interact(INTERACT_ACTIVATE, at); // a seat sat on, a bed lain in: the server hears of a bed
+		else if (at.type == POINTEDTHING_NODE && nodedef_manager->get(client->getEnv().getClientMap().getNode(at.node_undersurface)).rightclickable)
+			client->interact(INTERACT_ACTIVATE, at); // a block that's used: a door swung, a chest opened (sprint 201)
 		else if (m_digging && m_digging->menu()) // a shovel held: dig or flatten (sprint 124)
 			m_shell_session->screens().open("dig");
 		else // nothing else to do with it: a mod's prompt the player looks at is held (sprint 185)
@@ -1585,13 +1590,6 @@ void Game::processItemSelection(u16 *new_playeritem)
 		constexpr f32 STEP = 0.25f * BS, NEAREST = 0.75f * BS, FURTHEST = 4.f * BS;
 		m_grab->distance = std::clamp(m_grab->distance + (wheel > 0 ? STEP : -STEP), NEAREST, FURTHEST);
 		wheel = 0;
-	}
-	// Terraverse: with Alt, the wheel and the slot keys pick the held tool's mode (sprint 165: its minibar)
-	if (!m_hand.out() && isKeyDown(KeyType::ALT) && m_modes->step(wheel)) {
-		for (size_t i = 0; i < 9; i++)
-			if (wasKeyDown((GameKeyType) (KeyType::SLOT_1 + i)))
-				m_modes->pick(i);
-		return;
 	}
 	// Terraverse: with the tools out the wheel sizes them
 	if (m_hand.out() && wheel != 0) {
@@ -2717,9 +2715,8 @@ void Game::processPlayerInteraction(f32 dtime, bool show_hud)
 	}
 
 	m_pointed_from = shootline; // Terraverse: pieces are pointed at again in their own grid
-	if (m_cutting) // Terraverse: where a member held would snap to (sprint 123); Ctrl: freely; Shift: onto a stack
-		m_cutting->look(shootline, isKeyDown(KeyType::SNEAK) ? cut::Cutting::Mode::Free :
-				isKeyDown(KeyType::AUX1) ? cut::Cutting::Mode::Stack : cut::Cutting::Mode::Snap);
+	if (m_cutting) // Terraverse: where a block by parts would line up (sprint 192); Ctrl: freely
+		m_cutting->look(shootline, isKeyDown(KeyType::SNEAK) ? cut::Cutting::Mode::Free : cut::Cutting::Mode::Snap);
 	if (m_digging) // Terraverse: where a shovel's form goes (sprint 124); Ctrl: freely; Shift: a level where aimed
 		m_digging->look(isKeyDown(KeyType::SNEAK) ? earthwork::Mode::Free :
 				isKeyDown(KeyType::AUX1) ? earthwork::Mode::Aimed : earthwork::Mode::Snap,
@@ -3110,22 +3107,13 @@ PointedThing Game::updatePointedThing(
 		if (spot)
 			boxes = { spot->box };
 
-		// Terraverse: a cut chosen, the member a dig would peel off instead (sprint 123)
-		v3s16 outlined = result.node_undersurface;
-		// (a plant looked at is what's outlined: never the cell a dig or a cut would take round it)
+		// Terraverse: by parts, or at smoothed ground, the cube a dig would carve instead (sprint 192)
+		const v3s16 outlined = result.node_undersurface;
+		// (a plant looked at is what's outlined: never the cell a dig would take round it)
 		const bool aimed_plant = plant || spot;
-		if (m_cutting && !aimed_plant) {
-			if (const std::optional<cut::Cutting::Ghost> g = m_cutting->ghost(result)) {
-				// a member or a block by parts held: where it would go, outlined as a block is (none where it won't fit)
-				boxes.clear();
-				if (g->fits) {
-					boxes = { g->box };
-					outlined = g->node;
-				}
-			} else if (const std::optional<aabb3f> member = m_cutting->preview(result)) {
-				boxes = { *member }; // what a dig would take
-			}
-		}
+		if (m_cutting && !aimed_plant)
+			if (const std::optional<aabb3f> carved = m_cutting->preview(result))
+				boxes = { *carved };
 		// Terraverse: what a shovel would take (sprint 124): a bore's ring on the face and its next cells lit
 		std::optional<dig::Digging::Bore> bore = m_digging && !aimed_plant ? m_digging->bore(result) : std::nullopt;
 		if (bore) {
@@ -3164,17 +3152,6 @@ PointedThing Game::updatePointedThing(
 				for (const auto &[p, q] : rel)
 					lines->emplace_back(at + p * BS, at + q * BS);
 			}
-		}
-	} else if (m_cutting) {
-		// Terraverse: a member held, aimed at the air: where it would go, out there (sprint 123)
-		if (const std::optional<cut::Cutting::Ghost> g = m_cutting->ghost(result); g && g->fits) {
-			const f32 d = 0.002f * BS;
-			selectionboxes->push_back(aabb3f(g->box.MinEdge - v3f(d), g->box.MaxEdge + v3f(d)));
-			hud->setSelectionPos(intToFloat(g->node, BS), camera_offset);
-			hud->setSelectionRotationRadians(v3f());
-			if (AtlasView *view = map.atlasView())
-				if (auto lines = view->outline(g->node, *selectionboxes))
-					*hud->getSelectionLines() = std::move(*lines);
 		}
 	}
 
@@ -3243,7 +3220,7 @@ void Game::handlePointingAtNothing(const ItemStack &playerItem)
 	infostream << "Attempted to place item while pointing at nothing" << std::endl;
 	PointedThing fauxPointed;
 	fauxPointed.type = POINTEDTHING_NOTHING;
-	// Terraverse: a member held is placed out in the air (sprint 123)
+	// Terraverse: a block held by parts is placed out past reach, on the ground under it (sprint 192)
 	if (m_cutting && m_cutting->place(fauxPointed))
 		return;
 	client->interact(INTERACT_ACTIVATE, fauxPointed);
@@ -3283,8 +3260,7 @@ void Game::handlePointingAtNode(const PointedThing &pointed,
 		}
 	}
 
-	if ((wasKeyPressed(KeyType::PLACE) ||
-			runData.repeat_place_timer >= m_repeat_place_time) &&
+	if ((wasKeyPressed(KeyType::PLACE) || runData.repeat_place_timer >= m_repeat_place_time) &&
 			client->checkPrivilege("core:interact")) {
 		runData.repeat_place_timer = 0;
 		infostream << "Place button pressed while looking at ground" << std::endl;
@@ -3297,7 +3273,7 @@ void Game::handlePointingAtNode(const PointedThing &pointed,
 		// And also set the sound and send the interact
 		// But first check for meta formspec and rightclickable
 		auto &def = selected_item.getDefinition(itemdef_manager);
-		// Terraverse: a member held is placed where they aim, as timber (sprint 123)
+		// Terraverse: a block held by parts is placed where they aim, at sixteenths (sprint 192)
 		if (!(m_cutting && m_cutting->place(pointed)))
 			nodePlacement(def, selected_item, nodepos, neighborpos,
 				pointed, meta);
@@ -5553,17 +5529,13 @@ bool Game::nodePlacement(const ItemDefinition &selected_def,
 	// formspec in meta
 	if (meta && !meta->getString("formspec").empty() && !input->isRandom()
 			&& !isKeyDown(KeyType::AUX1)) {
-		// on_rightclick callbacks are called anyway
-		if (nodedef_manager->get(map.getNode(nodepos)).rightclickable)
-			client->interact(INTERACT_PLACE, pointed);
-
 		errorstream << "Game: node at " << nodepos << " has a formspec, which nothing shows" << std::endl;
 		return false;
 	}
 
-	// on_rightclick callback
-	if (prediction.empty() || (nodedef->get(node).rightclickable &&
-			!isKeyDown(KeyType::AUX1))) {
+	// a block held in a form (sprint 197) isn't predicted whole: the server's shape comes. What's used (a door, a
+	// chest) is used with F, never right-click (sprint 201): placed against like any block
+	if (prediction.empty() || !selected_item.metadata.getString("form").empty()) {
 		// Report to server
 		client->interact(INTERACT_PLACE, pointed);
 		return false;
@@ -5825,8 +5797,12 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 				&hand_item.getToolCapabilities(itemdef_manager));
 	}
 
+	// Terraverse: what breaks at once whatever the mode (grass, a flower): swept, one after another as the
+	// crosshair passes over them, without the delay between digs (m_instant_dug)
+	const bool sweeps = params.diggable && params.time == 0;
 	// Terraverse: in creative, whatever can be dug at all goes at once (sprint 119:
-	// was tf_player's creative hand); the server lets it (handleCommand_Interact)
+	// was tf_player's creative hand); the server lets it (handleCommand_Interact). Only what breaks at once in
+	// survival too is swept: the rest waits the delay between digs, a block a press or a beat
 	if (client->checkPrivilege("core:creative")) {
 		for (const char *group : { "crumbly", "choppy", "cracky", "snappy", "oddly_breakable_by_hand", "dig_immediate" })
 			if (itemgroup_get(features.groups, group) > 0) {
@@ -5904,8 +5880,8 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 			runData.nodig_delay_timer = 0.3f;
 		else if (runData.dig_instantly)
 			runData.nodig_delay_timer = 0.15f;
-		// (broken at once: another looked at goes at once too, this one again only after the delay)
-		if (runData.dig_instantly)
+		// (broken at once in survival too: another looked at goes at once too, this one again only after the delay)
+		if (sweeps)
 			m_instant_dug = nodepos;
 		else
 			m_instant_dug.reset();
@@ -6053,7 +6029,7 @@ void Game::drawScene(RunStats *stats)
 	{
 		TF_ZONE("Session update");
 		m_shell_session->update({ this->m_game_ui->m_flags.show_hud, draw_crosshair && !m_cursor,
-			m_hold.has_value(), m_cursor, m_naming.has_value() });
+			m_hold.has_value(), m_cursor, m_naming.has_value(), m_firing && camera ? m_firing->reticle(camera->getFovY()) : std::nullopt });
 	}
 	if (m_online_host) {
 		TF_ZONE("Online host");

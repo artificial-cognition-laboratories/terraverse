@@ -29,8 +29,8 @@ void PlantMerge::emit(Builder &b, s32 cell)
 	std::sort(m_faces.begin(), m_faces.end(), [](const Face &a, const Face &c) {
 		const u32 la = a.colour.toSColor().color, lc = c.colour.toSColor().color;
 		const Placed pa = placedOf(a), pc = placedOf(c);
-		return std::tie(a.f, a.quarter, la, a.lit, a.floor, pa.plane, pa.v, pa.u) <
-				std::tie(c.f, c.quarter, lc, c.lit, c.floor, pc.plane, pc.v, pc.u);
+		return std::tie(a.f, a.block, la, a.lit, a.floor, pa.plane, pa.v, pa.u) <
+				std::tie(c.f, c.block, lc, c.lit, c.floor, pc.plane, pc.v, pc.u);
 	});
 	// each face by its place, for its neighbours to be found
 	const auto key = [](far::Face f, s32 plane, s32 u, s32 v) {
@@ -82,7 +82,7 @@ void PlantMerge::emit(Builder &b, s32 cell)
 		v3f corner[4];
 		cornersOf(first.f, (float)(i0 * cell) - 0.5f, (float)((i1 + 1) * cell) - 0.5f, (float)first.y - 0.5f,
 				(float)(ytop + cell) - 0.5f, (float)(j0 * cell) - 0.5f, (float)((j1 + 1) * cell) - 0.5f, corner);
-		b.quarter = first.quarter;
+		b.block = first.block;
 		b.cell_at = first.cell_at;
 		b.plant_floor = first.floor;
 		const float lit[4] = { first.lit, first.lit, first.lit, first.lit };
@@ -118,7 +118,7 @@ Placed placedOf(const PlantMerge::Face &f)
 
 bool alike(const PlantMerge::Face &a, const PlantMerge::Face &b)
 {
-	return a.f == b.f && a.quarter == b.quarter && a.lit == b.lit && a.floor == b.floor &&
+	return a.f == b.f && a.block == b.block && a.lit == b.lit && a.floor == b.floor &&
 			a.colour.toSColor().color == b.colour.toSColor().color;
 }
 

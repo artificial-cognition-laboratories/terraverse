@@ -56,7 +56,13 @@ function town(scene: SceneLayout) {
     forge.north.mark("anvil", { at: "middle", width: 3, height: 2, sill: 0 })
     forge.thing("hearth", "props:fire_barrel", { at: [2, 4] })
 
-    // the armourer's: shut for now
+    // the apothecary's: a stall in the square's west side, its counter of brick, its still on a fire (sprint 196)
+    scene.blocks({ from: [7, 0, MID - 7], to: [11, 0, MID - 7], block: M.bricks })
+    scene.thing("apothecary still", "props:fire_barrel", { at: [9, MID - 9] })
+    scene.thing("apothecary lamp", "props:lantern", { at: [11, MID - 7], up: 1 })
+    scene.region("apothecary", { from: [7, MID - 6], to: [11, MID - 4] })
+
+    // the armourer's
     const armourer = scene.building("armourer", {
         at: [22, 12], size: [12, 8], height: 4, walls: M.timber, roof: { kind: "gable", block: M.slate, overhang: 1 },
     })
@@ -85,6 +91,7 @@ export function Town(opts: { world: World; at: Vec3 }) {
         whole: scene.whole,
         anvil: scene.area("anvil"),
         armourer: scene.area("armourer sign"),
+        apothecary: scene.area("apothecary"),
         build: () => scene.build(),
     }
 }

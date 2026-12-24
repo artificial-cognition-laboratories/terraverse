@@ -18,7 +18,7 @@ export default defineServer({
         damage: true,
         creative: false,
         // the afternoon: light to hunt by
-        hour: 22, // held there: always night over the wilds
+        hour: 8, // held there: always morning over the wilds
     },
 
     access: {

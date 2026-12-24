@@ -4,6 +4,7 @@
 #include "src/client/views/game/far/batch/batch.h"
 #include "src/client/views/game/far/batch/shapes.h"
 #include "src/client/views/game/far/land/resident.h"
+#include "library/platform/trace/trace.h"
 #include <mt_opengl.h>
 #include <algorithm>
 #include <cstring>
@@ -28,7 +29,7 @@ Batch::Batch(Opts o) :
 Batch::~Batch()
 {
 	for (Buffers &b : m_sets)
-		for (const u32 buffer : { b.instances, b.records, b.commands, b.boxes })
+		for (const u32 buffer : { b.instances, b.records, b.commands, b.boxes, b.command_boxes })
 			if (buffer)
 				m_driver->removeGpuBuffer(buffer);
 	m_driver->freeFar(m_faces);
@@ -41,6 +42,8 @@ void Batch::begin()
 	m_records.clear();
 	m_boxes.clear();
 	m_commands.clear();
+	m_command_boxes.clear();
+	m_triangles = {};
 }
 
 u32 Batch::add(const core::matrix4 &world, const FarRecord &record, const aabb3f &local)
@@ -57,22 +60,37 @@ u32 Batch::add(const core::matrix4 &world, const FarRecord &record, const aabb3f
 	return slot;
 }
 
-void Batch::faces(u32 slot, Boxes::Run run)
+void Batch::faces(u32 slot, Boxes::Run run, const aabb3f &box)
 {
 	// (a face a quad, six indices: the run's first face is the command's first index, the shader reads its slot)
-	if (run.count)
-		m_commands.push_back({ run.count * 6, 1, m_faces.index + run.first * 6, (s32)m_faces.vertex, slot });
+	if (!run.count)
+		return;
+	m_commands.push_back({ run.count * 6, 1, m_faces.index + run.first * 6, (s32)m_faces.vertex, slot });
+	boxed(box);
+	m_triangles[0] += run.count * 2;
 }
 
 void Batch::smooth(u32 slot)
 {
 	m_commands.push_back({ m_smooth.indices, 1, m_smooth.index, (s32)m_smooth.vertex, slot });
+	// (its slot's box)
+	m_command_boxes.insert(m_command_boxes.end(), m_boxes.begin() + (size_t)slot * 8, m_boxes.begin() + (size_t)slot * 8 + 8);
+	m_triangles[1] += m_smooth.indices / 3;
 }
 
-void Batch::crowns(u32 slot, const std::vector<ArenaRun> &runs)
+void Batch::crowns(u32 slot, const std::vector<ArenaRun> &runs, const aabb3f &box)
 {
-	for (const ArenaRun &r : runs)
+	for (const ArenaRun &r : runs) {
 		m_commands.push_back({ r.count, 1, r.first_index, r.base_vertex, slot });
+		boxed(box);
+		m_triangles[2] += r.count / 3;
+	}
+}
+
+void Batch::boxed(const aabb3f &box)
+{
+	m_command_boxes.insert(m_command_boxes.end(), { box.MinEdge.X, box.MinEdge.Y, box.MinEdge.Z, 0.f, box.MaxEdge.X,
+		box.MaxEdge.Y, box.MaxEdge.Z, 0.f });
 }
 
 void Batch::upload()
@@ -89,12 +107,17 @@ void Batch::upload()
 	write(b.records, b.records_n, m_records.data(), m_records.size() * sizeof(m_records[0]));
 	write(b.commands, b.commands_n, m_commands.data(), m_commands.size() * sizeof(m_commands[0]));
 	write(b.boxes, b.boxes_n, m_boxes.data(), m_boxes.size() * sizeof(float));
+	write(b.command_boxes, b.command_boxes_n, m_command_boxes.data(), m_command_boxes.size() * sizeof(float));
+	// what's asked of the GPU, every pass together, before its cull (the GPU's own count: gputime's "Triangles submitted")
+	trace::count("Far view: triangles asked, boxes [#]", (double)m_triangles[0], trace::Fold::Sum);
+	trace::count("Far view: triangles asked, smooth [#]", (double)m_triangles[1], trace::Fold::Sum);
+	trace::count("Far view: triangles asked, crowns [#]", (double)m_triangles[2], trace::Fold::Sum);
 }
 
 Batch::Frame Batch::frame() const
 {
 	const Buffers &b = m_sets[m_set];
-	return { .instances = b.instances, .boxes = b.boxes, .commands = b.commands };
+	return { .instances = b.instances, .boxes = b.boxes, .commands = b.commands, .command_boxes = b.command_boxes };
 }
 
 void Batch::draw(const Call &call)

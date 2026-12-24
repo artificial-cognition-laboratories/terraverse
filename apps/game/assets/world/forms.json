@@ -1,5 +1,5 @@
 {
-	"note": "What a hand tool is, whatever it's made of (AGENTS.md: an item is form × material): its form gives what it can do, its material (later) how well. A TypeScript mod's item says its form (`form: \"axe\"`), and what works the world (cuts.json, digs.json, fell.json) names forms, never items. Each form's `tool_capabilities` (as hand.json's) is how fast it swings and digs. TEMP(2026-12-09): one speed for every material until breaking is tool × material.",
+	"note": "What a hand tool is, whatever it's made of (AGENTS.md: an item is form × material): its form gives what it can do, its material (later) how well. A TypeScript mod's item says its form (`form: \"axe\"`), and what works the world (digs.json, fell.json) names forms, never items. Each form's `tool_capabilities` (as hand.json's) is how fast it swings and digs. TEMP(2026-12-09): one speed for every material until breaking is tool × material.",
 	"forms": {
 		"axe": {
 			"tool_capabilities": {

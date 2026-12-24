@@ -497,7 +497,8 @@ Block block(const std::string &name, const Json::Value &def)
 	n.climbable = f.boolean("climbable", false);
 	n.buildable_to = f.boolean("buildable_to", false);
 	n.floodable = f.boolean("floodable", false);
-	n.rightclickable = false; // nothing's done by right-clicking a block yet
+	// it's used, with F (sprint 201): a door swings (sprint 199), a station opens (sprint 200)
+	n.rightclickable = f.has("_swings") || f.has("_station") || f.has("_toggles") || f.has("_storage") || f.has("_piece");
 	n.liquid_alternative_flowing = f.string("liquid_alternative_flowing");
 	n.liquid_alternative_source = f.string("liquid_alternative_source");
 	n.liquid_viscosity = f.integer("liquid_viscosity", 0);
@@ -527,6 +528,68 @@ Block block(const std::string &name, const Json::Value &def)
 	n.rotates = f.boolean("_rotates", false);
 	if (n.rotates && n.param_type_2 != CPT2_FACEDIR && n.param_type_2 != CPT2_COLORED_FACEDIR)
 		f.fail("_rotates", "needs paramtype2 facedir");
+	if (f.has("_swings")) {
+		const std::string swings = f.string("_swings");
+		if (swings != "left" && swings != "right")
+			f.fail("_swings", "is left or right: the end of its box it hinges at");
+		if (n.param_type_2 != CPT2_4DIR)
+			f.fail("_swings", "needs paramtype2 4dir");
+		n.swings = swings == "left" ? ContentFeatures::Swings::LEFT : ContentFeatures::Swings::RIGHT;
+	}
+	if (f.has("_station")) {
+		static const std::pair<const char *, ContentFeatures::Station> STATIONS[] = {
+			{ "crafting", ContentFeatures::Station::CRAFTING }, { "kiln", ContentFeatures::Station::KILN },
+			{ "furnace", ContentFeatures::Station::FURNACE } };
+		const std::string station = f.string("_station");
+		const auto it = std::find_if(std::begin(STATIONS), std::end(STATIONS), [&](const auto &s) { return station == s.first; });
+		if (it == std::end(STATIONS))
+			f.fail("_station", "is crafting, kiln or furnace");
+		n.station = it->second;
+	}
+	if (f.has("_storage")) {
+		const int slots = f.integer("_storage", 0);
+		if (slots < 1 || slots > 108)
+			f.fail("_storage", "is how many slots it keeps, 1–108");
+		n.storage = (u16)slots;
+	}
+	const auto pieceOf = [&](const Json::Value &v) {
+		const Json::Value &o = v["offset"];
+		if (!v["name"].isString() || !o.isArray() || o.size() != 3)
+			f.fail("_pieces", "are each { name, offset: [x, y, z] }");
+		return ContentFeatures::Piece{ .name = v["name"].asString(), .offset = v3s16(o[0].asInt(), o[1].asInt(), o[2].asInt()) };
+	};
+	for (const Json::Value &p : f["_pieces"])
+		n.pieces.push_back(pieceOf(p));
+	if (const Json::Value &p = f["_piece"]; !p.isNull()) {
+		const ContentFeatures::Piece of = pieceOf(p);
+		n.piece_of = of.name;
+		n.piece_at = of.offset;
+	}
+	if (const std::string mount = f.string("_mount"); !mount.empty()) {
+		if (mount != "wall" && mount != "ceiling")
+			f.fail("_mount", "is wall or ceiling");
+		n.mount = mount == "wall" ? ContentFeatures::Mount::WALL : ContentFeatures::Mount::CEILING;
+	}
+	if (const Json::Value &c = f["_connects"]; !c.isNull()) {
+		if (!c["to"].isString() || !c["ways"].isArray() || (c["ways"].size() != 0 && c["ways"].size() != 16))
+			f.fail("_connects", "is { to, ways: none or sixteen }");
+		n.connects = c["to"].asString();
+		for (const Json::Value &w : c["ways"])
+			n.ways.push_back(w.asString());
+	}
+	if (f.has("_toggles"))
+		n.toggles = f.string("_toggles");
+	if (f.has("_high"))
+		n.high = f.string("_high");
+	n.away = f.boolean("_away", false);
+	if ((n.away || !n.high.empty()) && n.toggles.empty())
+		f.fail(n.away ? "_away" : "_high", "is for a block that turns into another used (_toggles)");
+	if (f.has("_mirror"))
+		n.mirror = f.string("_mirror");
+	if (f.has("_upper"))
+		n.upper = f.string("_upper");
+	if (f.has("_lower"))
+		n.lower = f.string("_lower");
 	f.done();
 	return b;
 }

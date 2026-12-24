@@ -21,6 +21,7 @@ namespace shell {
 
 class Shell;
 class Items;
+class Ui;
 
 // What the engine decided about the HUD this frame (F1, camera mode, touch).
 struct HudView
@@ -30,6 +31,7 @@ struct HudView
 	bool focused; // Terraverse: an object's on the workbench
 	bool cursor;  // Terraverse: the cursor's free (the page is clicked)
 	bool naming;  // Terraverse: a part's to be saved, the page asks its name (sprint 74)
+	std::optional<float> reticle; // Terraverse: a held gun's bloom, its cone's edge as a share of half the view's height
 };
 
 /*
@@ -46,6 +48,7 @@ public:
 		Client *client;
 		Items &items;
 		const Hand &hand; // Terraverse: the tools in hand
+		const Ui &ui;     // the server's UI values: the station open (sprint 201), whose inventory is sent beside the player's
 	};
 
 	explicit State(const Opts &opts) : m_opts(opts) {}
@@ -62,9 +65,10 @@ private:
 	Json::Value hud(LocalPlayer &player, const HudView &view) const;
 	Json::Value hotbar(LocalPlayer &player) const;
 	Json::Value flight() const; // flying's readout: the speed set, and the orbit it's on
-	Json::Value inventory(LocalPlayer &player);
+	Json::Value inventory(const Inventory &inventory);
+	// The open station's own slots (a chest's), as `storage`: { at, lists } or null (sprint 201).
+	void storage();
 	bool itemsReady(LocalPlayer &player);
-	static constexpr float ICONS_MS = 3; // a frame's drawing of the inventory's new icons
 	void sendNewItems();
 	void send(const char *section, const Json::Value &value);
 
@@ -74,6 +78,9 @@ private:
 	// The inventory as last sent: compared as stacks each frame, made into
 	// JSON only when it differs (every slot as JSON, each frame, cost ms)
 	std::optional<Inventory> m_inventory;
+	// The open station's slots as last sent, and where it is (none sent: nothing open)
+	std::optional<std::pair<v3s16, Inventory>> m_storage;
+	bool m_storage_sent = false;
 	Json::Value m_new_items = Json::objectValue;
 };
 

@@ -15,6 +15,10 @@ const float SKY = 0.8;    // the sky's, on a face looking straight up
 const float BOUNCE = 1.0; // how much of what the ground sends back up reaches what faces it (its albedo's, groundAlbedo)
 const vec3 NIGHT = vec3(0.010, 0.012, 0.020); // starlight and airglow: a moonless night isn't black
 const vec3 ARTIFICIAL = vec3(1.04, 0.80, 0.56); // a flame's light, as the eye takes it at night (~2400 K, adapted); a held torch's effect light matches it (sprint 189)
+// A lamp's tail (sprint 197): its level falls a step a block, and through the light curve its far half is a few
+// percent, black on screen: a lamp lit three blocks and no further. Its light raised to this, so what reaches 13
+// blocks still shows faintly in the dark (level 4: 22% → 40%, level 1: 3% → 12%); at the lamp it's unchanged.
+const float LAMP_TAIL = 0.55;
 // The eye's adaptation, done on the light rather than the screen (auto exposure keys on a bright sky at dusk and
 // leaves the land black): the outdoor light's level against noon's, lifted by its square root, so a dusk at a
 // quarter of noon reads at half, never more than ADAPT. Lamps aren't adapted: a torch at dusk still stands out.
@@ -53,7 +57,8 @@ vec3 lightOn(vec3 normal, vec3 open, float sunShare, float visible, float covere
 	vec3 ground = BOUNCE * groundAlbedo * (sun * max(sunWay.y, 0.0) * (1.0 - CANOPY * covered) + sky * (1.0 - CANOPY * covered));
 	vec3 natural = sun * facing * visible + mix(ground, shaded, up) + NIGHT;
 	natural *= min(sqrt(NOON / max(level, 1e-4)), ADAPT);
-	return open * (sunShare * natural + (1.0 - sunShare) * ARTIFICIAL);
+	vec3 lamp = pow(max(open * (1.0 - sunShare), vec3(0.0)), vec3(LAMP_TAIL));
+	return open * sunShare * natural + lamp * ARTIFICIAL;
 }
 
 // as the shader's made: leaves where it draws them (FOLIAGE)

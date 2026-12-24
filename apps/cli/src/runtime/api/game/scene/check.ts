@@ -4,8 +4,10 @@
 //   - reached: with every door open, every place (each storey, each region) can be walked to from the start;
 //   - sealed (when the scene says so): with every door and window shut, the ground's edge can't be walked to;
 //   - windows: each window's outside, where the horde comes from, is open ground outside every building.
-// Walking is on foot: a place two blocks of air over something solid, a step to a neighbour at most one up or down.
+// Walking is on foot, at quarters (sprint 197): a place two blocks of air over something solid, a step to a
+// neighbour at most a block up or down, so a stair or a slab is climbed as a player climbs it.
 import type { Area, BlockName, Vec3 } from "./types"
+import { quarters as Q } from "../../shape/quarters"
 import type { GridT } from "./grid"
 import type { Opening } from "./wall"
 
@@ -51,28 +53,47 @@ export function Check(opts: {
                 }
             }
         }
-        const loose: [Vec3, BlockName][] = [...g.each()].filter(([p]) => !held.has(key(...p)))
+        const loose: [Vec3, BlockName][] = [...g.each()].filter(([p]) => !held.has(key(...p))).map(([p, b]) => [p, b])
         if (!loose.length) return []
         const [p, block] = loose[0]!
         return [`standing: ${loose.length} block${loose.length === 1 ? " holds" : "s hold"} to nothing, the first ${block} at ${where(p)}`]
     }
 
-    // every place reachable on foot from `from`, with the cells in `open` taken as air
+    // every place reachable on foot from `from`, with the cells in `open` taken as air: each [x, h, z], h the feet's
+    // height in quarters (a block's four)
     function walk(from: Vec3, open: ReadonlySet<string>): Set<string> {
-        const air = (x: number, y: number, z: number) => !g.solid(x, y, z) || open.has(key(x, y, z))
-        const stand = (x: number, y: number, z: number) => onGround(x, z) && air(x, y, z) && air(x, y + 1, z) && !air(x, y - 1, z)
+        // whether quarter-height h of column (x, z) has anything in it (any of that layer's quarters: a body's wider)
+        const filled = new Map<string, readonly boolean[]>()
+        const occupied = (x: number, h: number, z: number): boolean => {
+            const y = Math.floor(h / 4)
+            if (open.has(key(x, y, z))) return false
+            const k = key(x, y, z)
+            let layers = filled.get(k)
+            if (!layers) filled.set(k, layers = Q.layers(g.quarters(x, y, z)))
+            return layers[h - y * 4]!
+        }
+        const stand = (x: number, h: number, z: number): boolean => {
+            if (!onGround(x, z) || !occupied(x, h - 1, z)) return false
+            for (let up = 0; up < HEADROOM; up++) if (occupied(x, h + up, z)) return false
+            return true
+        }
         const seen = new Set<string>()
         const [fx, fy, fz] = from.map(Math.floor) as [number, number, number]
-        if (!stand(fx, fy, fz)) return seen
-        const queue: Vec3[] = [[fx, fy, fz]]
-        seen.add(key(fx, fy, fz))
+        // where they'd stand near the mark: on what's under it, a block up or down
+        const start = [0, -1, 1, -2, 2, -3, 3, -4, 4].map(d => fy * 4 + d).find(h => stand(fx, h, fz))
+        if (start === undefined) return seen
+        const queue: Vec3[] = [[fx, start, fz]]
+        seen.add(key(fx, start, fz))
         while (queue.length) {
-            const [x, y, z] = queue.pop()!
+            const [x, h, z] = queue.pop()!
             for (const [dx, dz] of FOUR)
-                for (const dy of [0, 1, -1]) {
-                    const n: Vec3 = [x + dx, y + dy, z + dz]
+                for (let dh = -STEP; dh <= STEP; dh++) {
+                    const n: Vec3 = [x + dx, h + dh, z + dz]
                     if (seen.has(key(...n)) || !stand(...n)) continue
-                    if (dy === 1 && !air(x, y + 2, z)) continue // no room overhead to step up
+                    // room overhead to rise into the step, in the column they're leaving
+                    let room = true
+                    for (let up = HEADROOM; up < HEADROOM + dh; up++) if (occupied(x, h + up, z)) room = false
+                    if (!room) continue
                     seen.add(key(...n))
                     queue.push(n)
                 }
@@ -80,7 +101,11 @@ export function Check(opts: {
         return seen
     }
     const cellsOf = (os: readonly Opening[]) => new Set(os.flatMap(o => o.cells.map(c => key(...c))))
-    const columns = (walked: Set<string>) => [...walked].map(k => k.split(",").map(Number) as [number, number, number])
+    // each place walked, as the block their feet are in
+    const columns = (walked: Set<string>) => [...walked].map(k => {
+        const [x, h, z] = k.split(",").map(Number) as [number, number, number]
+        return [x, Math.floor(h / 4), z] as [number, number, number]
+    })
 
     function reached(): string[] {
         if (!opts.from) return []
@@ -114,4 +139,6 @@ export function Check(opts: {
 }
 
 const SIX: readonly Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+const HEADROOM = 8 // quarters: two blocks clear over the feet
+const STEP = 4     // quarters: a block up or down, at most, to the next place
 const FOUR: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]]

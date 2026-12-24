@@ -5,6 +5,7 @@ import { Globals } from "./globals"
 import { Lifecycle } from "./lifecycle"
 import { Loader } from "./loader"
 import { Running } from "./running"
+import { Viewing, type ViewAsk } from "./viewing"
 import { Level, type WireT } from "./wire"
 
 type RuntimeOpts = {
@@ -12,6 +13,8 @@ type RuntimeOpts = {
     manifest: ManifestData
     /** The socket to the engine. A test passes its own. */
     wire: WireT
+    /** A scene to build and look at, the mods' rules off (terra view --render); none: the game as it is. */
+    view?: ViewAsk | null
 }
 
 /**
@@ -23,11 +26,13 @@ export function Runtime(opts: RuntimeOpts) {
     const channel = Channel({ wire: opts.wire })
     const running = Running({ channel: channel })
     // a boot never draws: the art was baked when the server was prepared (art/store.ts)
-    const api = Api({ channel: channel, running: running, mods: opts.manifest.mods, art: { kind: "baked" } })
+    const api = Api({ channel: channel, running: running, mods: opts.manifest.mods, art: { kind: "baked" }, rules: opts.view ? "off" : "on" })
     // what each mod costs a world's start, into the engine's log (perf:boot reads it there)
     const loader = Loader({ running: running, loaded: (mod, ms) => channel.log(Level.info, mod, `loaded in ${ms.toFixed(0)} ms`) })
     const globals = Globals({ api: api, channel: channel, running: running })
-    const lifecycle = Lifecycle({ mods: opts.manifest.mods, channel: channel, api: api, loader: loader, globals: globals })
+    const viewing = opts.view ? Viewing({ api: api, channel: channel, ask: opts.view }) : null
+    const lifecycle = Lifecycle({ mods: opts.manifest.mods, channel: channel, api: api, loader: loader, globals: globals, // as the runtime's own, never a mod's: a mod's join handlers are off
+        sealed: viewing ? () => running.run("", viewing.start) : undefined })
 
     return {
         run: lifecycle.run,

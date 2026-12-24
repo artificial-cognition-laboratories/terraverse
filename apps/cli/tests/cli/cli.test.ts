@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import { Renderer } from "@arcforge/arcline"
 import { Cli } from "../../src/cli"
-import { serverFixture } from "../fixtures"
+import { noEngine, serverFixture } from "../fixtures"
 
 /** argv through a Cli writing to a capture. `exec` is this bun, so installs can run; no engine is beside it. */
 const run = async (argv: string[]) => {
     const renderer = Renderer.capture({ columns: 100 })
-    const code = await Cli({ exec: process.execPath, as: "terra", renderer: renderer }).dispatch(argv)
+    const code = await Cli({ exec: process.execPath, as: "terra", renderer: renderer, bake: noEngine }).dispatch(argv)
     return { code: code, out: renderer.output() }
 }
 

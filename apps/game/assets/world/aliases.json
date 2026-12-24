@@ -1,5 +1,5 @@
 {
-	"note": "Names the generator looks blocks up by (mapgen_*), and the names worlds saved them under before they were the engine's.",
+	"note": "Names the generator looks blocks up by (mapgen_*), and the names worlds saved them under before they were the engine's. A placed member's timber (sprint 123, taken out 2026-12-24) is its log.",
 	"aliases": {
 		"tf_world:water_flowing": "core:water_puddle",
 		"mapgen_stone": "core:stone",
@@ -146,6 +146,13 @@
 		"tf_world:plant_leaf": "core:plant_leaf",
 		"tf_world:plant_flesh": "core:plant_flesh",
 		"tf_world:plant_flower": "core:plant_flower",
-		"tf_world:growth": "core:growth"
+		"tf_world:growth": "core:growth",
+		"core:timber_oak": "core:log",
+		"core:timber_birch": "core:birch_log",
+		"core:timber_spruce": "core:spruce_log",
+		"core:timber_jungle": "core:jungle_log",
+		"core:timber_acacia": "core:acacia_log",
+		"core:timber_palm": "core:palm_log",
+		"core:timber_willow": "core:willow_log"
 	}
 }

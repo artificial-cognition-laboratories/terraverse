@@ -212,6 +212,7 @@ COpenGL3DriverBase::~COpenGL3DriverBase()
 	Near.reset();
 	Far.reset();
 	StencilPass.reset();
+	Probes.reset();
 	if (NearCommands)
 		GL.DeleteBuffers(1, &NearCommands);
 	JointTransformsUBO.destroy();
@@ -890,9 +891,32 @@ void COpenGL3DriverBase::stencilOnlyUnmarked(bool on)
 	stencil().onlyUnmarked(on);
 }
 
+void COpenGL3DriverBase::stencilOnlyUnmarkedMarking(bool on)
+{
+	stencil().onlyUnmarkedMarking(on);
+}
+
 void COpenGL3DriverBase::depthResetUnmarked()
 {
 	stencil().depthResetUnmarked();
+	ResetRenderStates = true;
+}
+
+u32 COpenGL3DriverBase::addProbe(const char *vertex, const char *fragment)
+{
+	if (!NearArenaSupported)
+		return CNullDriver::addProbe(vertex, fragment);
+	return Probe::program(vertex, fragment);
+}
+
+void COpenGL3DriverBase::runProbe(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params,
+		u32 paramVec4s, u32 vertices, u32 instances)
+{
+	if (!NearArenaSupported)
+		return CNullDriver::runProbe(program, buffers, bufferCount, params, paramVec4s, vertices, instances);
+	if (!Probes)
+		Probes = std::make_unique<Probe>(*CacheHandler);
+	Probes->run(program, buffers, bufferCount, params, paramVec4s, vertices, instances);
 	ResetRenderStates = true;
 }
 

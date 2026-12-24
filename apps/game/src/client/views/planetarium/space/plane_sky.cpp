@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/planetarium/space/plane_sky.h"
+#include "src/client/views/planetarium/space/sphere.h"
 #include "library/platform/trace/trace.h"
 #include "library/universe/space/system/system.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
@@ -22,12 +23,17 @@ constexpr float SUN_COS = 0.99999f;           // its disc, about a quarter degre
 // whose star and air a plane has: the default world's (its seed "terra"), a sun and sky like ours
 constexpr const char *NOMINAL = "TF30.dGVycmE";
 
+constexpr double SUN_FAR = 1e9;               // blocks: how far the eye takes the sun to be (only its angle counts)
+
 v3f sunWay(float time);
+core::matrix4 heavens(float time);
 }
 
 PlaneSky::PlaneSky(scene::ISceneManager *smgr, IShaderSource *ssrc) :
 	scene::ISceneNode(smgr->getRootSceneNode(), smgr, -1),
 	m_system(std::make_unique<const terragen::System>(terragen::SystemSpec::forWorld(terragen::WorldCode::decode(NOMINAL).system()))),
+	m_galaxy(ssrc),
+	m_sphere(unitSphere()),
 	m_air(ssrc, *m_system, m_system->playable())
 {
 	setAutomaticCulling(scene::EAC_OFF); // all round the camera
@@ -47,6 +53,9 @@ void PlaneSky::update(const Camera &camera, float time)
 	scene::ICameraSceneNode *node = camera.getCameraNode();
 	const v3f ahead = (node->getTarget() - node->getAbsolutePosition()).normalize();
 	const v3f right = node->getUpVector().crossProduct(ahead).normalize();
+	m_heavens = heavens(time);
+	m_fov = camera.getFovY();
+	m_aspect = node->getAspectRatio();
 	if (right.getLengthSQ() > 0.5f)
 		m_sight = Air::View{ ahead, right, ahead.crossProduct(right).normalize(), (f32)std::tan(camera.getFovY() / 2),
 				node->getAspectRatio() };
@@ -80,6 +89,22 @@ void PlaneSky::render()
 	video::IVideoDriver *driver = SceneManager->getVideoDriver();
 	const core::matrix4 projection = driver->getTransform(video::ETS_PROJECTION);
 	const core::matrix4 view = driver->getTransform(video::ETS_VIEW);
+	{
+		// the stars first, the air over them: by day it hides them, at night they show through
+		TF_ZONE("Plane sky: galaxy");
+		const v3f sun = m_light ? m_light->way : v3f(0, 1, 0);
+		const Eye::Vec at{ sun.X * SUN_FAR, sun.Y * SUN_FAR, sun.Z * SUN_FAR };
+		// the sun dazzles only while it's up: below the horizon the ground's between
+		std::vector<Eye::Thing> things;
+		if (sun.Y > 0)
+			things.push_back({ at, SUN_FAR * std::sqrt(1 - SUN_COS * SUN_COS), true });
+		core::matrix4 turned = view; // at infinity: turned, not moved
+		turned.setTranslation(v3f(0, 0, 0));
+		const float open = m_eye.look({ turned, m_fov, m_aspect, things, at });
+		driver->setTransform(video::ETS_VIEW, turned * m_heavens);
+		const u32 height = driver->getCurrentRenderTargetSize().Height;
+		m_galaxy.draw(driver, { m_aspect, m_fov, height, 1, open, 0, m_sphere.get() });
+	}
 	m_air.draw(driver, *m_sight);
 	// what follows draws in the camera's own depth
 	driver->clearBuffers(video::ECBF_DEPTH);
@@ -95,6 +120,22 @@ v3f sunWay(float time)
 {
 	const double h = 2 * M_PI * (time - 0.5);
 	return v3f((f32)-std::sin(h), (f32)(std::cos(LATITUDE) * std::cos(h)), (f32)(-std::sin(LATITUDE) * std::cos(h))).normalize();
+}
+
+// The stars' frame at `time`, in the scene's axes: the galaxy's y on the pole (north, LATITUDE up), its x and z
+// turning about it with the sun, one turn a day (no year: the same stars every night)
+core::matrix4 heavens(float time)
+{
+	const double h = 2 * M_PI * (time - 0.5);
+	const v3f east(1, 0, 0), pole(0, (f32)std::sin(LATITUDE), (f32)std::cos(LATITUDE));
+	const v3f noon(0, (f32)std::cos(LATITUDE), (f32)-std::sin(LATITUDE)); // the equator's highest point
+	const v3f x = east * (f32)-std::sin(h) + noon * (f32)std::cos(h); // where the sun's way is (sunWay)
+	const v3f z = east * (f32)std::cos(h) + noon * (f32)std::sin(h);  // a quarter turn on, so it's a turn, not a mirror
+	core::matrix4 m;
+	m[0] = x.X, m[1] = x.Y, m[2] = x.Z;
+	m[4] = pole.X, m[5] = pole.Y, m[6] = pole.Z;
+	m[8] = z.X, m[9] = z.Y, m[10] = z.Z;
+	return m;
 }
 
 } // namespace

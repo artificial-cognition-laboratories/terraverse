@@ -53,9 +53,10 @@ public:
 
 	// Commands, each for a tile's slot. A call draws the commands from a mark to where they end then.
 	u32 mark() const { return (u32)m_commands.size(); }
-	void faces(u32 slot, Boxes::Run run);
+	// (each command with what it can reach, in its tile's own space: what this frame's depth is asked of, batch/seen.h)
+	void faces(u32 slot, Boxes::Run run, const aabb3f &box);
 	void smooth(u32 slot);
-	void crowns(u32 slot, const std::vector<ArenaRun> &runs);
+	void crowns(u32 slot, const std::vector<ArenaRun> &runs, const aabb3f &box);
 	struct Call
 	{
 		u32 first = 0, count = 0;
@@ -72,6 +73,7 @@ public:
 	struct Frame
 	{
 		u32 instances = 0, boxes = 0, commands = 0;
+		u32 command_boxes = 0; // each command's box, as each slot's (two vec4s, min and max)
 	};
 	Frame frame() const;
 
@@ -86,11 +88,12 @@ private:
 	// a frame's buffers on the card, grown as a frame needs
 	struct Buffers
 	{
-		u32 instances = 0, records = 0, commands = 0, boxes = 0;
-		size_t instances_n = 0, records_n = 0, commands_n = 0, boxes_n = 0;
+		u32 instances = 0, records = 0, commands = 0, boxes = 0, command_boxes = 0;
+		size_t instances_n = 0, records_n = 0, commands_n = 0, boxes_n = 0, command_boxes_n = 0;
 	};
 	static constexpr size_t SETS = 3; // frames in flight
 	void ensure(u32 &buffer, size_t &have, size_t bytes);
+	void boxed(const aabb3f &box); // the command just added's box
 
 	video::IVideoDriver *m_driver;
 	const Shapes &m_shapes;
@@ -99,6 +102,9 @@ private:
 	std::vector<FarRecord> m_records;
 	std::vector<float> m_boxes; // each slot's: min (x, y, z, 0), max (x, y, z, 0)
 	std::vector<Command> m_commands;
+	std::vector<float> m_command_boxes; // each command's: min (x, y, z, 0), max (x, y, z, 0)
+	// the frame's triangles asked for, before the GPU's cull: the boxes' faces, the smooth grid, the plants' crowns
+	std::array<u64, 3> m_triangles{};
 	std::array<Buffers, SETS> m_sets;
 	size_t m_set = 0;
 };

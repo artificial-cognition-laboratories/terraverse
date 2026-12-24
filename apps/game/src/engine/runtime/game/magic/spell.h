@@ -35,12 +35,18 @@ struct Spell
 	float speed = 30;                  // a bolt's m/s
 	std::optional<float> temperature;  // K what it brings what it reaches to
 	float harm = 0;
+	std::string element = ""; // stats::ELEMENTS ("" or "physical": a blow; "cold", "fire", "storm")
 	float push = 0;                    // m/s
 	float cooldown = 1;                // s
 	int count = 1;
 	float every = 0.1f;  // s
 	float spread = 0;    // m
 	float height = 30;   // m
+	// a bolt's (sprint 196): `count` loosed at once fanned over `fan` degrees; turning toward the nearest body ahead
+	// at up to `homing` degrees a second; passing through `pierce` bodies (each struck as it passes) before it lands
+	float fan = 0;
+	float homing = 0;
+	int pierce = 0;
 };
 
 } // namespace magic

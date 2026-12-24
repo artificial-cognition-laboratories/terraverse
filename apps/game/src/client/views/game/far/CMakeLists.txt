@@ -37,6 +37,7 @@ set(far_client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/batch/batch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/batch/crowns.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/batch/cull.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/batch/seen.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/batch/pixels.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/batch/shapes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/draw_state.cpp

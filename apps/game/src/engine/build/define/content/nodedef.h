@@ -376,7 +376,7 @@ struct ContentFeatures
 	bool climbable;
 	// Player can build on these
 	bool buildable_to;
-	// Player cannot build to these (placement prediction disabled)
+	// Terraverse (sprint 201): used with F (a door, a station, a chest): the client sends F at it as a use
 	bool rightclickable;
 	u32 damage_per_second;
 	// client dig prediction
@@ -444,6 +444,40 @@ struct ContentFeatures
 	std::optional<std::string> drop;
 	// Placed facing the way it's put down (a log on its side).
 	bool rotates = false;
+	// A door's parts (sprint 199, interact/doors.h). Used, it turns a quarter about the hinge at its box's left or
+	// right end (4dir: param2's low bits its facing, DOOR_OPEN whether it's turned); `mirror`, its twin hinged the
+	// other side, placed in its stead when the placer aims right of its middle. `upper` and `lower`: its other
+	// half, for a block two tall: one goes with the other.
+	enum class Swings : u8 { NO, LEFT, RIGHT };
+	Swings swings = Swings::NO;
+	std::string mirror, upper, lower;
+	// What it turns into used (sprint 201, interact/doors.h): a trapdoor's open twin and back, a gate's. `away`: used
+	// to open, it turns to open away from whoever opened it (a gate). `high`: its twin placed instead when it's put
+	// against the upper half of a face or under a ceiling (a trapdoor lying at the top of its block).
+	std::string toggles, high;
+	bool away = false;
+	// A station (sprint 200, engine/runtime/game/stations): used, what it opens for the one who used it. A
+	// crafting bench opens the whole 3×3 crafting grid (the inventory's own is its top-left 2×2).
+	enum class Station : u8 { NONE, CRAFTING, KILN, FURNACE };
+	Station station = Station::NONE;
+	// A store (sprint 201): its own slots (a chest's 27), kept with the node, opened with F, spilled when it's broken.
+	u16 storage = 0;
+	// A big piece (sprint 201, interact/pieces.h): its other blocks, each by its offset from this one as placed facing
+	// 0 (x right, y up, z away from whoever placed it); or, for one of those, the piece's block and where it's from it.
+	struct Piece {
+		std::string name;
+		v3s16 offset;
+	};
+	std::vector<Piece> pieces;
+	std::string piece_of;
+	v3s16 piece_at;
+	// Where it may be put (sprint 201): anywhere; against a wall, its back to it; or under a ceiling, hanging.
+	enum class Mount : u8 { ANY, WALL, CEILING };
+	Mount mount = Mount::ANY;
+	// Joining its neighbours (sprint 201, interact/connects.h): its group, and the sixteen ways it's drawn by which
+	// it joins (a bit each toward +z, +x, −z, −x), the first it alone; no ways for a block others only join (a gate).
+	std::string connects;
+	std::vector<std::string> ways;
 
 	/*
 		Methods

@@ -8,10 +8,14 @@ import "../cell.css"
 import { HOLE } from "../figure/hole.ts"
 import { formatMass } from "../mass.ts"
 import { useStore } from "../store.ts"
-import { Carry } from "./carry.ts"
+import { Carry, type NodeLists } from "./carry.ts"
 import CreativePanel from "./CreativePanel.vue"
+import { forms } from "../forms"
 import SlotGrid from "./SlotGrid.vue"
 import SurvivalPanel from "./SurvivalPanel.vue"
+import BenchPanel from "./BenchPanel.vue"
+import StoragePanel from "./StoragePanel.vue"
+import OvenPanel from "./OvenPanel.vue"
 
 /**
  * The inventory, laid out as Minecraft's: in survival, the player's own
@@ -25,9 +29,21 @@ import SurvivalPanel from "./SurvivalPanel.vue"
  */
 const bridge = useBridge()
 const store = useStore()
-const carry = Carry({ bridge: bridge, store: store })
+// a store open (sprint 201): its slots beside the player's, each naming where it is for the engine
+const carry = Carry({ bridge: bridge, store: store, nodes: () => {
+    const s = store.state.storage
+    if (!s) return null
+    const out: NodeLists = {}
+    for (const [name, list] of Object.entries(s.lists)) out[name] = { ...list, at: s.at }
+    return out
+} })
 
-const creative = computed(() => store.ui.creative === true)
+// a bench open (sprint 200): its crafting grid in place of the catalogue or the survival panel, whatever the mode;
+// a store's slots likewise (sprint 201)
+const bench = computed(() => store.ui.station?.kind === "crafting")
+const storing = computed(() => store.ui.station?.kind === "storage")
+const oven = computed(() => { const s = store.ui.station; return s?.kind === "kiln" || s?.kind === "furnace" ? s : null })
+const creative = computed(() => store.ui.creative === true && !bench.value && !storing.value && !oven.value)
 const catalog = shallowRef<CreativeItem[] | null>(null)
 const tab = ref("building")
 const query = ref("")
@@ -46,11 +62,12 @@ const holeStyle = computed(() => {
         "--hole-w": `${hole.value.width}px`, "--hole-h": `${hole.value.height}px`,
     }
 })
-const over = ref<{ slot: SlotRef; stack: Stack | null } | { item: CreativeItem } | { part: string } | { note: string } | null>(null)
+const over = ref<{ slot: SlotRef; stack: Stack | null } | { item: CreativeItem; form?: string | null } | { note: string } | null>(null)
 
 // the catalogue's tabs, each drawn as an item from it (as Minecraft's)
 const TABS = [
     { id: "building", label: "Building blocks", icon: "core:stone_bricks" },
+    { id: "furniture", label: "Furniture and stations", icon: "furniture:oak_chair" },
     { id: "nature", label: "Nature", icon: "core:grass" },
     { id: "materials", label: "Materials: rocks, soils, ores, brick, glass", icon: "core:diamond_ore" },
     { id: "matter", label: "Matter: every substance", icon: "core:copper" },
@@ -88,7 +105,7 @@ function close() {
 function keydown(e: KeyboardEvent) {
     if (e.key === "Escape") { e.preventDefault(); close(); return }
     // a digit over a slot puts that item on the hotbar; anywhere else in a search it's typed
-    if (/^[1-9]$/.test(e.key) && (!searching.value || over.value)) { e.preventDefault(); carry.key(Number(e.key), over.value && ("part" in over.value || "note" in over.value) ? null : over.value); return }
+    if (/^[1-9]$/.test(e.key) && (!searching.value || over.value)) { e.preventDefault(); carry.key(Number(e.key), over.value && "note" in over.value ? null : over.value); return }
     if (searching.value) return
     if (e.key === "e" || e.key === "E") { e.preventDefault(); close() }
 }
@@ -124,15 +141,14 @@ onBeforeUnmount(() => {
 
 const tooltip = computed(() => {
     if (!over.value) return null
-    // carrying, only notes: what the cursor would do (making/Offers.vue), never the slot under it
+    // carrying, only notes (a tab's, a worn slot's), never the slot under it
     if (carry.busy.value) return "note" in over.value ? over.value.note : null
-    if ("item" in over.value) return over.value.item.description
-    if ("part" in over.value) return `${over.value.part} · click to carry it`
+    if ("item" in over.value) return forms.describe(over.value.item.description, over.value.form ?? null)
     if ("note" in over.value) return over.value.note
     const s = over.value.stack
     if (!s) return null
     const info = store.items[s.item]
-    const name = info?.description ?? s.item
+    const name = forms.describe(info?.description ?? s.item, s.form)
     return info?.mass != null ? `${name} · ${s.count} × ${formatMass(info.mass, true)}` : name
 })
 </script>
@@ -148,12 +164,6 @@ const tooltip = computed(() => {
                     <button v-for="t in tabs" :key="t.id" class="item-cell pickable" :class="{ selected: tab === t.id && !query }"
                         :aria-label="t.label" @click="choose(t.id)" @mouseenter="over = { note: t.label }" @mouseleave="over = null">
                         <img v-if="t.face.icon" :src="t.face.icon" alt="" draggable="false">
-                    </button>
-                    <button class="item-cell pickable" :class="{ selected: tab === 'parts' && !query }" aria-label="Parts"
-                        @click="choose('parts')" @mouseenter="over = { note: 'Parts: wheels, sprung corners, yours' }" @mouseleave="over = null">
-                        <svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">
-                            <path fill="currentColor" d="M3 0h3v1h-3zM1 1h2v1h-2zM6 1h2v1h-2zM1 2h1v1h-1zM7 2h1v1h-1zM0 3h1v3h-1zM8 3h1v3h-1zM3 3h3v3h-3zM1 6h1v1h-1zM7 6h1v1h-1zM1 7h2v1h-2zM6 7h2v1h-2zM3 8h3v1h-3z" />
-                        </svg>
                     </button>
                     <button class="item-cell pickable" :class="{ selected: tab === 'inventory' }" aria-label="Your inventory"
                         @click="choose('inventory')" @mouseenter="over = { note: 'Your inventory' }" @mouseleave="over = null">
@@ -173,7 +183,10 @@ const tooltip = computed(() => {
                             </button>
                         </div>
                         <CreativePanel v-if="searching" :carry="carry" :items="catalog ?? []" :category="tab" :query="query"
-                            @hover="over = $event" @taken="close" />
+                            @hover="over = $event" />
+                        <BenchPanel v-else-if="bench" :carry="carry" @hover="over = $event" />
+                        <StoragePanel v-else-if="storing" :carry="carry" @hover="over = $event" />
+                        <OvenPanel v-else-if="oven" :carry="carry" :oven="oven" @hover="over = $event" />
                         <SurvivalPanel v-else :carry="carry" @hover="over = $event" />
                         <p v-if="carry.problem.value" class="problem">{{ carry.problem.value }}</p>
                 </div>

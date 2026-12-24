@@ -1,20 +1,31 @@
-// The vitals (sprint 195): what each hero's HUD shows of them, life and mana in their orbs, the flasks beside life
-// and the spells they carry beside mana, sent as it changes. Life is the game's own. Mana is ours: each spell cast
+// The vitals (sprint 195): what each hero's HUD shows of them, life and mana in their orbs, sent as it changes. Life is the game's own. Mana is ours: each spell cast
 // (players.on("cast")) spends its cost, it comes back by the second, and a spell they can't pay for is locked, the
-// engine refusing it with the reason. The flasks aren't drunk yet: the HUD ahead of the game.
+// engine refusing it with the reason.
 import { RULES } from "../rules"
+import type { BuildT } from "../build"
 import type { HeroesT } from "../hero"
 
 const SPELLS = RULES.spells
 const TICK = 0.25 // s
 
-export function Vitals(opts: { heroes: HeroesT }) {
+export function Vitals(opts: { heroes: HeroesT; build: BuildT }) {
     const sent = new Map<string, string>()
     const mana = new Map<string, number>()
     const locked = new Map<string, Set<string>>() // by player: the spells locked for them now
 
     function most(player: Player): number {
-        return RULES.mana.base + RULES.mana.perLevel * (opts.heroes.level(player) - 1)
+        const g = opts.build.of(player)
+        return Math.round((RULES.mana.base + RULES.mana.perLevel * (opts.heroes.level(player) - 1) + g.mana) * (1 + g.manaPct / 100))
+    }
+    // life back by the second from their build, a little each tick (whole points: health is whole)
+    const mending = new Map<string, number>()
+    function mend(player: Player): void {
+        const per = opts.build.of(player).lifeRegen
+        if (per <= 0 || player.hp <= 0 || player.hp >= player.hpMax) return
+        const owed = (mending.get(player.name) ?? 0) + per * TICK
+        const whole = Math.floor(owed)
+        mending.set(player.name, owed - whole)
+        if (whole > 0) player.heal(whole)
     }
 
     /** Each spell locked if they can't pay for it, let go once they can: told only as it changes. */
@@ -36,15 +47,13 @@ export function Vitals(opts: { heroes: HeroesT }) {
 
     function show(player: Player): void {
         const top = most(player)
-        const now = Math.min(top, (mana.get(player.name) ?? top) + RULES.mana.regen * TICK)
+        const regen = RULES.mana.regen * (1 + opts.build.of(player).manaRegenPct / 100)
+        const now = Math.min(top, (mana.get(player.name) ?? top) + regen * TICK)
+        mend(player)
         mana.set(player.name, now)
         gate(player, now)
-        const life = { hp: player.hp, hpMax: player.hpMax, flasks: RULES.flasks.map(f => ({ ...f, charges: f.most })) }
-        const magic = {
-            mana: Math.floor(now),
-            manaMax: top,
-            spells: SPELLS.map(s => ({ ...s, key: "", held: player.count(s.id) > 0, dry: now < s.cost })),
-        }
+        const life = { hp: player.hp, hpMax: player.hpMax }
+        const magic = { mana: Math.floor(now), manaMax: top }
         const said = JSON.stringify([life, magic])
         if (sent.get(player.name) === said) return
         sent.set(player.name, said)
@@ -64,9 +73,21 @@ export function Vitals(opts: { heroes: HeroesT }) {
         sent.delete(p.name)
         mana.delete(p.name)
         locked.delete(p.name)
+        mending.delete(p.name)
     })
 
     return {
+        /** Life and mana back (a potion's share of a tick): life in whole points as they add up, mana as it is. */
+        restore(player: Player, life: number, manaBack: number): void {
+            if (player.hp <= 0) return
+            if (life > 0) {
+                const owed = (mending.get(player.name) ?? 0) + life
+                const whole = Math.floor(owed)
+                mending.set(player.name, owed - whole)
+                if (whole > 0) player.heal(whole)
+            }
+            if (manaBack > 0) mana.set(player.name, Math.min(most(player), (mana.get(player.name) ?? most(player)) + manaBack))
+        },
         /** A hero come: their own vitals drawn, the game's hearts put away, every spell theirs to cast till mana says. */
         joined(player: Player): void {
             player.ui.stock({ health: false, breath: false })

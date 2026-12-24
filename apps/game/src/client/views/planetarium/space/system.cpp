@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/planetarium/space/system.h"
+#include "src/client/views/planetarium/space/sphere.h"
 #include "library/platform/trace/trace.h"
 #include "src/client/views/planetarium/space/galaxy.h"
 #include "src/client/views/planetarium/space/glare.h"
@@ -20,7 +21,6 @@ using V = terragen::System::Vec;
 
 namespace {
 
-constexpr int LONGITUDES = 48, LATITUDES = 24; // a sphere's pieces
 constexpr int ORBIT = 512;                     // an orbit line's pieces
 constexpr float ORBIT_WIDTH = 2.5f;            // an orbit line, pixels across
 constexpr double FADED = 0.45;                 // how much of an orbit shows where its body is going: enough to read over the galaxy
@@ -91,22 +91,7 @@ SystemLayer::SystemLayer(Opts opts) : m_opts(std::move(opts)), m_tilt(m_opts.sys
 				s.position(i, 0).z - home.z }) * m_opts.blocksPerKm);
 	m_extent = std::max(m_extent, length(home) * m_opts.blocksPerKm);
 
-	// the unit sphere, its normals its points; coloured as it's lit, each draw
-	m_sphere = make_irr<scene::SMeshBuffer>();
-	auto &v = m_sphere->Vertices->Data;
-	auto &ix = m_sphere->Indices->Data;
-	for (int la = 0; la <= LATITUDES; la++)
-		for (int lo = 0; lo <= LONGITUDES; lo++) {
-			const double phi = M_PI * la / LATITUDES - M_PI / 2, theta = 2 * M_PI * lo / LONGITUDES;
-			const v3f p((f32)(std::cos(phi) * std::cos(theta)), (f32)std::sin(phi), (f32)(std::cos(phi) * std::sin(theta)));
-			v.emplace_back(p, p, video::SColor(255, 255, 255, 255), v2f(0, 0));
-		}
-	for (int la = 0; la < LATITUDES; la++)
-		for (int lo = 0; lo < LONGITUDES; lo++) {
-			const u16 a = (u16)(la * (LONGITUDES + 1) + lo), b = (u16)(a + LONGITUDES + 1);
-			ix.insert(ix.end(), { a, b, (u16)(a + 1), (u16)(a + 1), b, (u16)(b + 1) });
-		}
-	m_sphere->recalculateBoundingBox();
+	m_sphere = unitSphere(); // coloured as it's lit, each draw
 }
 
 V SystemLayer::scene(const V &km) const

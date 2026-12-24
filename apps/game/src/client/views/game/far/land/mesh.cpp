@@ -111,15 +111,15 @@ Mesh mesh(const Tile &tile, const Palette &palette)
 		float z0 = 0, z1 = 0, y = 0;
 		video::SColorf colour;
 		v3f normal;
-		u8 quarter = 0;
+		u8 block = 0;
 	} run;
 	const auto flush = [&] {
 		if (!run.open)
 			return;
-		const u8 was = b.quarter;
-		b.quarter = run.quarter;
+		const u8 was = b.block;
+		b.block = run.block;
 		b.row(run.xs, run.z0, run.z1, run.y, run.colour, run.normal);
-		b.quarter = was;
+		b.block = was;
 		run.open = false;
 	};
 	for (s32 j = 0; j < TILE; j++) {
@@ -128,7 +128,7 @@ Mesh mesh(const Tile &tile, const Palette &palette)
 		// this cell's top: onto the run if it carries it on, else a run of its own
 		const auto topFace = [&](float x0, float x1, float z0, float z1, float y, video::SColorf colour, v3f normal) {
 			const video::SColorf &r = run.colour;
-			if (run.open && run.quarter == b.quarter && run.xs.back() == x0 && run.z0 == z0 && run.z1 == z1 && run.y == y &&
+			if (run.open && run.block == b.block && run.xs.back() == x0 && run.z0 == z0 && run.z1 == z1 && run.y == y &&
 					r.r == colour.r && r.g == colour.g && r.b == colour.b && run.normal == normal) {
 				run.xs.push_back(x1);
 				return;
@@ -141,13 +141,13 @@ Mesh mesh(const Tile &tile, const Palette &palette)
 			run.y = y;
 			run.colour = colour;
 			run.normal = normal;
-			run.quarter = b.quarter;
+			run.block = b.block;
 		};
 		for (s32 i = 0; i < TILE; i++) {
 			const Cell &c = tile.at(i, j);
 			if (c.space)
 				continue;
-			b.quarter = (u8)((i >= TILE / 2) | (j >= TILE / 2) << 1);
+			b.block = blockOf(i, j);
 			const float cx0 = (float)(i * cell) - 0.5f, cx1 = cx0 + (float)cell;
 			const bool wet = c.water > c.ground;
 			// A cell beside one the atlas has none of reaches half a cell into

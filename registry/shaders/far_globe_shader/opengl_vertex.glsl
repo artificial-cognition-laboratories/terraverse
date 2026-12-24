@@ -29,6 +29,7 @@ uniform float farScale;          // pixels a block covers a block off: how big a
 const float SIDE = 4096.0;       // a block's grain layers: top + side · SIDE (far/grain.h)
 const int RIM = 78, SMOOTH = 79, FACES = 125; // Boxes::RIM, SMOOTH, FACES (CORNERS: far_tiles.glsl)
 const int KINDS = 9;             // Boxes::KINDS: a top, then walls and skirts east, west, north, south
+const int SPAN = 8;              // Boxes::BLOCK: the most cells a merged top spans each way
 const float SKIRT = 2.0;         // cells a skirt hangs (land/mesh.cpp)
 const float NO = -1e8;           // under this: no cell (Relief::NO)
 const float CLOSE = 2.0;         // a coarse tile's cells off the eye kept no higher than it (boxVertex)
@@ -87,6 +88,7 @@ ivec2 boxCell;   // its cell
 vec3 boxCorner;  // its corner (x, z: 0..TILE) and its edge (y: 1 the upper, 0 the lower; a top's 1)
 vec3 boxNormal;  // the face's way (a top's up)
 float boxAlpha;  // 1 a top or a wall, 0 a skirt
+ivec2 boxSpan;   // a top's cells across and down (level tops merged: Boxes), else 1 × 1
 
 // each kind's corners, from its cell's (0, ·, 0): a top, then a side each way (as land/faces.h's Builder::side:
 // bottom, top, top, bottom)
@@ -104,10 +106,14 @@ void faceVertex()
 	int corner = int(inTexCoord0.y + 0.5);
 	int texel = slot / 4;
 	int code = int(shapeAt(ivec2(texel % SHAPE_W, FACES + texel / SHAPE_W))[slot % 4] + 0.5);
+	// (a merged top's size over its code: Boxes, a block's cells at most each way)
+	int span = code / (KINDS * TILE * TILE);
+	code -= span * KINDS * TILE * TILE;
+	boxSpan = ivec2(span / SPAN + 1, span % SPAN + 1);
 	int cell = code / KINDS, kind = code % KINDS;
 	int shape = kind == 0 ? 0 : (kind - 1) % 4 + 1;
 	boxCell = ivec2(cell % TILE, cell / TILE);
-	boxCorner = FACE_CORNERS[shape * 4 + corner] + vec3(boxCell.x, 0.0, boxCell.y);
+	boxCorner = FACE_CORNERS[shape * 4 + corner] * vec3(boxSpan.x, 1.0, boxSpan.y) + vec3(boxCell.x, 0.0, boxCell.y);
 	boxNormal = FACE_NORMALS[shape];
 	boxAlpha = kind >= 5 ? 0.0 : 1.0;
 }
@@ -239,7 +245,7 @@ vec4 boxVertex(out vec4 color, out float altitude, out vec2 grid, out float laye
 	// fraction of a coarse cell: the cell drawn whole, its coarse heights stood round the hole, against the sky)
 	vec2 spot = vec2(corner);
 	if (farHole.x > -0.5) {
-		there = there && float(c.x + 1) > farHole.x && float(c.x) < farHole.z && float(c.y + 1) > farHole.y && float(c.y) < farHole.w;
+		there = there && float(c.x + boxSpan.x) > farHole.x && float(c.x) < farHole.z && float(c.y + boxSpan.y) > farHole.y && float(c.y) < farHole.w;
 		spot = clamp(spot, farHole.xy, farHole.zw);
 	}
 	float y = h;
@@ -264,7 +270,8 @@ vec4 boxVertex(out vec4 color, out float altitude, out vec2 grid, out float laye
 	// fills in as ground, pressed flat; it rises from CLOSE cells off, at a grade (chosen as it should be, a coarse
 	// tile's thousands of blocks off, and never reaches it)
 	if (farCell > 1.5) {
-		vec2 middle = vec2(c) + 0.5;
+		// (a merged top's each corner its own: else all its cells pressed as its first)
+		vec2 middle = boxSpan == ivec2(1) ? vec2(c) + 0.5 : spot;
 		y = min(y, pressed(cornerAt(middle, 0), cornerAt(middle, 1), h));
 	}
 	vec4 own = shapeAt(c);
@@ -310,6 +317,31 @@ vec4 boxVertex(out vec4 color, out float altitude, out vec2 grid, out float laye
 
 // (the same depth in the depth pass and the shading pass after it, tested equal: view_draw.cpp)
 invariant gl_Position;
+// (the near world's columns whose plants are drawn, as the fragment shader's: a crown standing in one dropped here)
+uniform sampler2D texture1; // far/mask.h: Face::plants
+uniform float farMask;      // 1: the tile's region has some
+uniform vec2 farMaskSize;   // texels of it used (from its corner)
+uniform float farUnder;     // 1: the pass under the near world: land only
+
+// Whether a plant's vertex is of a crown that isn't drawn at all: under the near world (its plants are its own), or
+// a voxel standing in a column whose near plants are drawn. Every corner of the voxel agrees (its cell's, Builder's
+// cell_at: a merged face's all one cell), so it's dropped whole before a pixel of it's shaded; the fragment's own test
+// (by pixel) stays for what's coarser than a column, a voxel over several (2026-12-23: 13 M fragments a frame under the
+// forest, shaded to be thrown away)
+bool dropped(bool plant)
+{
+	if (!plant)
+		return false;
+	if (farUnder > 0.5)
+		return true;
+	if (farMask < 0.5 || farCell > 16.5 || inTexCoord0.y < -0.5)
+		return false;
+	int at = int(inTexCoord0.y + 0.5);
+	vec2 middle = (vec2(at % TILE, at / TILE) + 0.5) * farCell - 0.5; // (its cell's middle, on the grid as varGrid is)
+	vec2 column = floor((middle + farMaskShift) / 16.0);
+	return all(greaterThanEqual(column, vec2(0.0))) && all(lessThan(column, farMaskSize))
+		&& textureLod(texture1, (column + 0.5) / 256.0, 0.0).r > 0.5;
+}
 
 void main(void)
 {
@@ -408,4 +440,6 @@ void main(void)
 	varPackB = planted ? vec4(varFace, varLocal.x) : vec4(varUV, varSteep, varDeep);
 	varPackC = planted ? vec3(varLocal.y, 0.0, 0.0) : varUnder;
 	varFlags = varPlant + 2.0 * varSkirt + 4.0 * varTop;
+	if (dropped(plant))
+		gl_Position = vec4(0.0, 0.0, 2.0, 1.0); // (every corner of it one point, outside the clip volume: no triangle)
 }

@@ -8,7 +8,6 @@ import AmmoReadout from "./AmmoReadout.vue"
 import TankReadout from "./TankReadout.vue"
 import FlightReadout from "./FlightReadout.vue"
 import Hotbar from "./Hotbar.vue"
-import Minibar from "./Minibar.vue"
 import StatBar from "./StatBar.vue"
 import ActionRail from "./ActionRail.vue"
 import ShapeBar from "./ShapeBar.vue"
@@ -57,13 +56,12 @@ const hotbar = computed(() => {
     if (!bar || !main) return null
     return { stacks: main.stacks.slice(0, bar.size), selected: bar.selected }
 })
-const held = computed(() => hotbar.value?.stacks[hotbar.value.selected]?.item ?? null)
 </script>
 
 <template>
     <div v-if="hud?.visible" class="hud">
         <!-- aiming only: any screen (pause too) has the mouse -->
-        <Crosshair v-if="hud.crosshair && shown.crosshair && store.screen === null" :gun="!!gun" />
+        <Crosshair v-if="hud.crosshair && shown.crosshair && store.screen === null" :reticle="gun ? hud.reticle : null" :reloading="!!gun?.reloading" />
         <ToolRail v-if="tools?.out && !covered" :tools="tools" :free="tools.cursor || paused" />
         <ActionRail v-if="tools?.out && library && !covered" :tools="tools" :library="library" :free="tools.cursor || paused" />
         <!-- a gun's corner, a shooter's: bottom left, the chat lifted over it -->
@@ -77,7 +75,6 @@ const held = computed(() => hotbar.value?.stacks[hotbar.value.selected]?.item ??
                     :value="player.breath" :max="player.breathMax" reverse />
             </div>
             <ShapeBar v-if="tools?.out && !covered" :tools="tools" :free="tools.cursor || paused" />
-            <Minibar v-if="hud.hotbar && shown.hotbar && hotbar && !covered" :held="held" :slot="hotbar.selected" />
             <!-- under the inventory, which draws its own exactly here: hidden, not gone, so nothing
                  above it moves, and not two strips of glass stacked darker than the rest -->
             <Hotbar v-if="hud.hotbar && shown.hotbar && hotbar" :stacks="hotbar.stacks" :selected="hotbar.selected"

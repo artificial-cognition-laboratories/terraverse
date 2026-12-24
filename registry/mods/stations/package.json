@@ -1,0 +1,12 @@
+{
+    "name": "@terraverse/stations",
+    "version": "0.1.0",
+    "description": "Stations: the places things are made. Each is a block drawn from a shape, solid within its metre: a workbench first.",
+    "type": "module",
+    "exports": {
+        ".": "./server/main.ts"
+    },
+    "dependencies": {
+        "@terraverse/materials": "file:../materials"
+    }
+}

@@ -40,6 +40,7 @@ struct Packed
 		std::vector<PackedVertex> vertices;
 		std::vector<u16> indices;
 		u8 quarter = 0;
+		u8 block = 0; // (Mesh::Part's)
 	};
 	bool merged = false;
 	std::vector<Part> parts; // merged: one, its quarter unused
@@ -47,6 +48,9 @@ struct Packed
 	std::vector<std::vector<video::SColor>> own; // each part's
 	std::vector<aabb3f> boxes; // each part's bounds
 	std::array<aabb3f, 4> quarterBoxes{ aabb3f(v3f()), aabb3f(v3f()), aabb3f(v3f()), aabb3f(v3f()) }; // merged: each quarter's bounds (empty quarters' unused)
+	// merged: each block's in it (land/faces.h: blockOf; a quarter's four within its range), and bounds
+	std::array<Range, 16> blockRanges;
+	std::vector<aabb3f> blockBoxes = std::vector<aabb3f>(16, aabb3f(v3f()));
 };
 
 /*

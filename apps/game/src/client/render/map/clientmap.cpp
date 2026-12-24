@@ -1078,7 +1078,7 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 	ZoneScoped;
 
 	const bool is_transparent_pass = pass == scene::ESNRP_TRANSPARENT;
-	gpu::Zone gpu(is_transparent_pass ? "Map: transparent" : "Map: solid"); // Terraverse (the debugger)
+	gpu::Zone gpu(is_transparent_pass ? "Map: transparent" : "Map: solid", gpu::Count::Pipeline); // Terraverse (the debugger)
 
 	std::string prefix;
 	if (pass == scene::ESNRP_SOLID)

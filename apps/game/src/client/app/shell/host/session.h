@@ -75,8 +75,8 @@ private:
 	Shell &m_shell;
 	unsigned m_page; // the page load this session last spoke to
 	Items m_items;
-	State m_state;
 	Ui m_ui;
+	State m_state; // (after the UI values: it reads the station open, sprint 201)
 	Screens m_screens;
 	Chat m_chat;
 	Actions m_actions;
@@ -84,11 +84,6 @@ private:
 	Client *m_client;
 	Planetarium &m_planetarium; // the window's (Shell::planetarium), showing this world
 	mutable int32_t m_year = 0;
-	// when update() last ran (µs): an item icon's drawn only after a frame quicker than ICONS_WHEN_UNDER_US
-	u64 m_last_update = 0;
-	static constexpr u64 ICONS_WHEN_UNDER_US = 15'000;
-	// how long the creative inventory's icons may draw a frame while it waits on them (creative.list)
-	static constexpr float CATALOG_MS_A_FRAME = 4.f;
 	bool m_prepared = false; // the planet's been made ready (Planetarium::prepare)  // this world's, once world() has read its code
 };
 

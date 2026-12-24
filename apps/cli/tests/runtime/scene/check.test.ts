@@ -1,5 +1,6 @@
 // The scene check (sprint 190 step 4): each question failing for what it's there to catch, and a sound scene passing.
 import { describe, expect, test } from "bun:test"
+import { lib } from "./lib"
 import { Check } from "../../../src/runtime/api/game/scene/check"
 import { Grid } from "../../../src/runtime/api/game/scene/grid"
 import { none } from "./none"
@@ -7,7 +8,7 @@ import { Scene, type SceneDef } from "../../../src/runtime/api/game/scene/scene"
 
 const WALL = "test:wall"
 const scene = (walk?: SceneDef["walk"]) => Scene({
-    things: none,
+    ...lib({ things: none }),
     world: Grid(),
     origin: [0, 10, 0],
     ground: { block: "test:ground", depth: 2, margin: 6 },
@@ -61,7 +62,7 @@ describe("check", () => {
 
     test("build refuses a scene that fails, and writes nothing", async () => {
         const world = Grid()
-        const s = Scene({ things: none, world: world, origin: [0, 10, 0],
+        const s = Scene({ ...lib({ things: none }), world: world, origin: [0, 10, 0],
             ground: { block: "test:ground", depth: 2, margin: 6 }, clear: { up: 8, margin: 1 }, walk: { from: "start" } })
         const a = s.building("a", { at: [0, 0], size: [8, 8], walls: WALL })
         s.building("vault", { beside: [a, "east"], size: [8, 8], walls: WALL })

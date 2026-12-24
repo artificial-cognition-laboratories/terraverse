@@ -28,7 +28,7 @@ export function Carry(opts: { bridge: BridgeHandle; store: GameStoreHandle; node
     const { bridge, store } = opts
     const nodes = () => opts.nodes?.() ?? null
     const held = ref<Held | null>(null)                                   // a stack from a slot
-    const given = ref<{ item: CreativeItem; count: number } | null>(null) // a stack from the catalogue
+    const given = ref<{ item: CreativeItem; count: number; form: string | null } | null>(null) // a stack from the catalogue, maybe in a form
     const cursor = ref({ x: 0, y: 0 })
     const problem = ref<string | null>(null)
     let pressed: { x: number; y: number } | null = null
@@ -65,7 +65,7 @@ export function Carry(opts: { bridge: BridgeHandle; store: GameStoreHandle; node
             const a = next[from.list]?.stacks[from.index], b = next[to.list]?.stacks[to.index]
             if (!a || !next[to.list]) return
             if (!b) { next[to.list]!.stacks[to.index] = { ...a, count: count }; take(from, count) }
-            else if (b.item === a.item) { next[to.list]!.stacks[to.index] = { ...b, count: b.count + count }; take(from, count) }
+            else if (b.item === a.item && b.form === a.form) { next[to.list]!.stacks[to.index] = { ...b, count: b.count + count }; take(from, count) }
             else if (count === a.count) { next[to.list]!.stacks[to.index] = a; next[from.list]!.stacks[from.index] = b }
             else return // a part onto something else: the server refuses; show nothing
         }
@@ -86,7 +86,7 @@ export function Carry(opts: { bridge: BridgeHandle; store: GameStoreHandle; node
 
     /** What the cursor draws. */
     const carried = computed<Stack | null>(() => given.value
-        ? { item: given.value.item.item, count: given.value.count, wear: 0 }
+        ? { item: given.value.item.item, count: given.value.count, wear: 0, form: given.value.form }
         : heldStack.value)
 
     function fail(err: unknown) {
@@ -120,14 +120,15 @@ export function Carry(opts: { bridge: BridgeHandle; store: GameStoreHandle; node
         }
     }
 
-    function give(item: string, slot: number, count: number) {
+    function give(item: string, slot: number, count: number, form: string | null) {
         const now = lists.value
         if (now?.main) { // shown at once, as the server will set it
             const stacks = [...now.main.stacks]
-            stacks[slot] = { item: item, count: count, wear: 0 }
+            stacks[slot] = { item: item, count: count, wear: 0, form: form }
             predicted.value = { ...now, main: { width: now.main.width, stacks: stacks } }
         }
-        bridge.send("ui.send", { name: "creative.take", payload: { item: item, slot: slot, count: count } }).catch(fail)
+        const payload = form ? { item: item, slot: slot, count: count, form: form } : { item: item, slot: slot, count: count }
+        bridge.send("ui.send", { name: "creative.take", payload: payload }).catch(fail)
     }
     function destroy(slot: number) {
         const now = lists.value
@@ -143,11 +144,16 @@ export function Carry(opts: { bridge: BridgeHandle; store: GameStoreHandle; node
     /** A press on an inventory slot. */
     function slot(at: SlotRef, stack: Stack | null, button: "left" | "right", shift: boolean, event: MouseEvent) {
         if (given.value) { // a catalogue stack goes into the slot
-            if (at.list === "main") give(given.value.item.item, at.index, given.value.count)
+            if (at.list === "main") give(given.value.item.item, at.index, given.value.count, given.value.form)
             given.value = null
             return
         }
         const main = lists.value?.main?.stacks
+        const opened = nodes()
+        if (shift && !held.value && at.list === "main" && stack && opened?.store) { // into the store open (sprint 201)
+            apply({ kind: "send", intent: { kind: "inventory.move", request: { from: at, to: { list: "store" }, count: stack.count } }, held: null })
+            return
+        }
         if (shift && !held.value && at.list === "main" && stack && main) { // between the hotbar and the rest
             const inHotbar = at.index < hotbar.value
             const to = main.findIndex((s, i) => !s && (inHotbar ? i >= hotbar.value : i < hotbar.value))
@@ -158,8 +164,8 @@ export function Carry(opts: { bridge: BridgeHandle; store: GameStoreHandle; node
         apply(click(held.value, { slot: at, stack: stack, button: button, shift: shift }, live))
     }
 
-    /** A press on a catalogue item (creative). */
-    function catalogue(item: CreativeItem, button: "left" | "right", shift: boolean, event: MouseEvent) {
+    /** A press on a catalogue item (creative), shown in `form` or whole. */
+    function catalogue(item: CreativeItem, form: string | null, button: "left" | "right", shift: boolean, event: MouseEvent) {
         if (held.value) { // a stack dropped back on the catalogue is gone
             if (held.value.from.list === "main") destroy(held.value.from.index)
             held.value = null
@@ -168,10 +174,10 @@ export function Carry(opts: { bridge: BridgeHandle; store: GameStoreHandle; node
         const count = button === "right" ? 1 : item.stackMax
         if (shift) {
             const to = firstEmpty()
-            if (to >= 0) give(item.item, to, count)
+            if (to >= 0) give(item.item, to, count, form)
             return
         }
-        given.value = { item: item, count: count }
+        given.value = { item: item, count: count, form: form }
         pressed = { x: event.clientX, y: event.clientY }
     }
 
@@ -189,10 +195,10 @@ export function Carry(opts: { bridge: BridgeHandle; store: GameStoreHandle; node
     }
 
     /** 1–9 over a slot or catalogue item: to that hotbar slot. */
-    function key(n: number, over: { slot: SlotRef; stack: Stack | null } | { item: CreativeItem } | null) {
+    function key(n: number, over: { slot: SlotRef; stack: Stack | null } | { item: CreativeItem; form?: string | null } | null) {
         if (!over || n < 1 || n > hotbar.value) return
         const to = n - 1
-        if ("item" in over) give(over.item.item, to, over.item.stackMax)
+        if ("item" in over) give(over.item.item, to, over.item.stackMax, over.form ?? null)
         else if (over.stack && !(over.slot.list === "main" && over.slot.index === to))
             apply({ kind: "send", intent: { kind: "inventory.move", request: { from: over.slot, to: { list: "main", index: to }, count: over.stack.count } }, held: null })
     }

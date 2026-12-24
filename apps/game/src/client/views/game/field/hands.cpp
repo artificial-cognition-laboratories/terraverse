@@ -18,6 +18,9 @@ namespace {
 
 // BS an outline stands off
 const float OUTLINE = 0.002f * BS;
+// Blocks over a plot's node its tallest plant may reach (a stage's height is a u8 of sixteenths, its ground up to a block
+// over): a ray missing that column misses all of it
+const float COLUMN_TALL = spots::tallOf(255) + 1;
 
 // Where the ground of node p stands (blocks, its top), its natural ground's rise if it has one
 float topOf(Map &map, v3s16 p);
@@ -54,7 +57,15 @@ std::optional<Hands::Aimed> Hands::aim(const core::line3d<f32> &shootline, const
 			continue;
 		block->m_plots.each([&](v3s16 rel, const plot::Plot &plot) {
 			const v3s16 ground = v3s16(bx, by, bz) * MAP_BLOCKSIZE + rel;
+			// (the ray must pass its column first: every block it crosses holds thousands of plots in a meadow, and
+			// reading each one's ground was most of a frame, 2026-12-23)
+			const aabb3f column(v3f(ground.X - 0.5f, ground.Y - 0.5f, ground.Z - 0.5f) * BS,
+					v3f(ground.X + 0.5f, ground.Y + 0.5f + COLUMN_TALL, ground.Z + 0.5f) * BS);
+			if (!column.intersectsWithLine(shootline))
+				return;
 			const float top = topOf(map, ground);
+			// standing where it's drawn: on the ground as it's drawn at its cell's middle (MapblockMeshGenerator::drawSpots)
+			const std::optional<ground::Top> drawn = map.groundTop(ground);
 			for (int i = 0; i < plot::SPOTS; i++) {
 				const crops::Plant *plant = table->of(plot.spots[i]);
 				if (!plant)
@@ -66,8 +77,6 @@ std::optional<Hands::Aimed> Hands::aim(const core::line3d<f32> &shootline, const
 					continue;
 				const plot::Cell c = plot::cellOf(i, cells);
 				const float x0 = ground.X - 0.5f + c.u, z0 = ground.Z - 0.5f + c.v;
-				// standing where it's drawn: on the ground as it's drawn at its cell's middle (MapblockMeshGenerator::drawSpots)
-				const std::optional<ground::Top> drawn = map.groundTop(ground);
 				const float foot = drawn ? ground.Y - 0.5f + drawn->height(c.u + c.size / 2, c.v + c.size / 2) : top;
 				const aabb3f box(v3f(x0, foot, z0) * BS, v3f(x0 + c.size, foot + spots::tallOf(stage.height), z0 + c.size) * BS);
 				v3f at;

@@ -849,8 +849,23 @@ public:
 	virtual void stencilMark(bool on) = 0;
 	//! On: what's drawn after only where nothing's marked. Off: everywhere again
 	virtual void stencilOnlyUnmarked(bool on) = 0;
+	//! On: as stencilOnlyUnmarked by what was marked, and what's drawn after marked as a second pass's, so
+	//! stencilOnlyUnmarked after skips it too (depthResetUnmarked doesn't). Off: everywhere again
+	virtual void stencilOnlyUnmarkedMarking(bool on) = 0;
 	//! The depth put back to its far end where nothing's marked, the colour untouched
 	virtual void depthResetUnmarked() = 0;
+
+	//! Terraverse (2026-12-23): a probe, a shader drawn to ask what the depth drawn so far hides: no vertex
+	//! attributes (each vertex from gl_VertexID and gl_InstanceID), depth-tested (LEQUAL, clamped to its range, so what
+	//! lies past the far plane is tested as on it), writing no depth or colour, back faces culled
+	//! (front clockwise, as every mesh's). What it writes to its
+	//! buffers is the answer. Only where queryFeature(EVDF_NEAR_ARENA). Throws with the compiler's log if it won't build;
+	//! removeCompute lets go of one.
+	virtual u32 addProbe(const char *vertex, const char *fragment) = 0;
+	//! `vertices` × `instances` drawn, a triangle strip each instance: buffer i at its binding i (std430), its `params` (vec4s) at uniform
+	//! location 0 on. What it wrote is seen by what's drawn and run after.
+	virtual void runProbe(u32 program, const u32 *buffers, u32 bufferCount, const f32 *params, u32 paramVec4s,
+			u32 vertices, u32 instances) = 0;
 
 	//! Draws normals of a mesh buffer
 	/** \param mb Buffer to draw the normals of

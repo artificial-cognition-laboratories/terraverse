@@ -4,6 +4,8 @@
 #pragma once
 
 #include "src/client/views/planetarium/globe/air.h"
+#include "src/client/views/planetarium/space/eye.h"
+#include "src/client/views/planetarium/space/galaxy.h"
 #include "src/client/views/planetarium/space/sky.h"
 #include "src/client/render/shaders/daylight.h"
 #include <ISceneNode.h>
@@ -21,7 +23,8 @@ namespace planetarium {
 	sky by the world's clock, risen at 6 in the east, set at 18 in the west (as the server's clock reads it there,
 	world/clock.cpp), at a middling latitude so noon's sun stands south and high, not overhead. The air is the
 	home world's, drawn and lighting the world as a planet's does (Sky): the light outdoors, the fog's colour,
-	the sun's way for shadows. Stars, the Moon and other bodies are a sphere's: none here.
+	the sun's way for shadows. Behind the air, the galaxy's stars, turning about the pole with the day (only for
+	show: no system to visit). The Moon and other bodies are a sphere's: none here.
 
 	Main thread only: made, updated and drawn there.
 */
@@ -44,8 +47,13 @@ public:
 
 private:
 	std::unique_ptr<const terragen::System> m_system; // a home system's, nominal: its star and its air
+	Galaxy m_galaxy;
+	Eye m_eye; // how far the eye's opened to the dark
+	irr_ptr<scene::SMeshBuffer> m_sphere; // unit: the galaxy's drawn on it
 	Air m_air;
 	std::optional<Air::View> m_sight;
+	core::matrix4 m_heavens; // the stars' frame in the scene's axes, turned by the time of day
+	float m_fov = 1, m_aspect = 1;
 	std::optional<Sky::Light> m_light;
 	std::optional<Daylight> m_daylight;
 	aabb3f m_box{ -1e7f, -1e7f, -1e7f, 1e7f, 1e7f, 1e7f };

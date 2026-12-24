@@ -9,10 +9,10 @@ import { ModApi } from "./mod"
 import { Refused } from "./refused"
 
 /** Api — what a mod's server half sees: content, shape, art, game and Refused as globals, and its own `mod`. */
-export function Api(opts: { channel: ChannelT; running: RunningT; mods: readonly ManifestMod[]; art: ArtSource }) {
-    const handlers = Handlers({ running: opts.running })
+export function Api(opts: { channel: ChannelT; running: RunningT; mods: readonly ManifestMod[]; art: ArtSource; rules?: "on" | "off" }) {
+    const handlers = Handlers({ running: opts.running, rules: opts.rules })
     const content = Content({ running: opts.running, channel: opts.channel, art: opts.art, mods: opts.mods })
-    const game = Game({ mods: opts.mods.map(m => m.name), channel: opts.channel, running: opts.running, handlers: handlers, sound: content.sound, track: content.track, substance: content.substance, thing: content.thing, scene: content.scene, pieces: piecesOf(opts.mods) })
+    const game = Game({ mods: opts.mods.map(m => m.name), channel: opts.channel, running: opts.running, handlers: handlers, sound: content.sound, track: content.track, substance: content.substance, lib: content.lib, scene: content.scene, shape: content.shapeOf, pieces: piecesOf(opts.mods) })
     const mod = ModApi({ mods: opts.mods, channel: opts.channel })
 
     const globals = { content: content.api, shape: content.shape, art: content.art, game: game.api, Refused: Refused }

@@ -8,8 +8,8 @@
 #include "library/universe/form/cut/cut.h"
 
 /*
-	Blocks placed at sixteenths (sprint 192): any whole, solid block goes where a member would, a 16³ member of
-	itself, so nothing built is held to the metre grid. The rules a place is judged by, the same on the server
+	Blocks placed at sixteenths (sprint 192): any whole, solid block placed by parts (Tab), a half- or quarter-metre
+	cube of itself, so nothing built is held to the metre grid. The rules a place is judged by, the same on the server
 	(cut/placing.cpp) and on the client that shows where it'll go (client/world/cut/placing.cpp).
 */
 namespace cut::blocks {
@@ -18,11 +18,12 @@ constexpr s16 SIDE = shape::STEPS; // a block: 16 sixteenths every way
 constexpr s16 HALF = SIDE / 2;     // half a block and a quarter: the sizes a block's placed by (Tab: 2026-12-22)
 constexpr s16 QUARTER = SIDE / 4;
 
-// Whether a block of these features is placed at sixteenths, as a member: a plain solid cube that doesn't fall.
+// Whether a block of these features is placed at sixteenths, as a member: a plain solid cube that doesn't fall, or
+// glass (sprint 197: a cut glass block is drawn in its shape, a pane a quarter thick)
 inline bool placed(const ContentFeatures &f)
 {
-	return f.drawtype == NDT_NORMAL && f.walkable && f.pointable == PointabilityType::POINTABLE && f.liquid_type == LIQUID_NONE &&
-			!f.groups.count("falling_node") && !f.groups.count("timber") && !f.groups.count("not_in_creative_inventory");
+	return (f.drawtype == NDT_NORMAL || f.drawtype == NDT_GLASSLIKE) && f.walkable && f.pointable == PointabilityType::POINTABLE && f.liquid_type == LIQUID_NONE &&
+			!f.groups.count("falling_node") && !f.groups.count("not_in_creative_inventory");
 }
 
 // What a block a placed thing goes into is to it.
@@ -41,13 +42,13 @@ struct There
 	bool built;                // holds placed things (their records)
 };
 
-inline Room room(const There &there, content_t placing, bool timber)
+inline Room room(const There &there, content_t placing)
 {
 	if (there.features.buildable_to)
 		return Room::OPEN;
 	if (!there.shape)
 		return Room::BLOCKED;
-	if (there.content == placing || (timber && there.features.groups.count("timber")))
+	if (there.content == placing)
 		return Room::SHARED;
 	return there.built ? Room::BLOCKED : Room::TAKEN;
 }

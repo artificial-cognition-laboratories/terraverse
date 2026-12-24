@@ -59,7 +59,8 @@ export const node = {
                 const dr = Math.hypot(l[(o.axis + 1) % 3]!, l[(o.axis + 2) % 3]!) - o.r, dh = Math.abs(l[o.axis]) - o.h / 2
                 return { d: Math.min(Math.max(dr, dh), 0) + Math.hypot(Math.max(dr, 0), Math.max(dh, 0)), mat: o.mat, local: l }
             },
-            bounds: bounds.of([o.at], Math.hypot(o.r, o.h / 2)),
+            // its own box (half its length along its axis, its radius across), turned and placed as a box's is
+            bounds: placed(bounds.of([halfOf(o), vec.scale(halfOf(o), -1)], 0), o.at, o.turn),
             least: 1,
             key: key("cylinder", { ...o, mat: o.mat.key }),
         }
@@ -219,4 +220,10 @@ function shift(b: Bounds, by: V3): Bounds {
 
 function grow(b: Bounds, k: number): Bounds {
     return { lo: vec.sub(b.lo, [k, k, k]), hi: vec.add(b.hi, [k, k, k]) }
+}
+
+/** A cylinder's half extents: half its length along its axis, its radius across it. */
+function halfOf(o: { r: number; h: number; axis: 0 | 1 | 2 }): V3 {
+    const half = (a: number) => (a === o.axis ? o.h / 2 : o.r)
+    return [half(0), half(1), half(2)]
 }

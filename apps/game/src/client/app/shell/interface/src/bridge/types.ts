@@ -144,7 +144,7 @@ export type CommunityCatalog = {
 /** `faces`: a block drawn as a cube, its faces flat (the library turns them); null for anything else. */
 export type ItemFaces = { top: string; bottom: string; side: string }
 export type ItemInfo = { description: string; icon: string | null; mass: number | null; faces: ItemFaces | null }
-export type CreativeItem = ItemInfo & { item: string; stackMax: number; category: "building" | "nature" | "materials" | "matter" | "functional" | "vehicles" | "tools" | "items" }
+export type CreativeItem = ItemInfo & { item: string; stackMax: number; /** Taken in a form too, a stair of it (sprint 197): a block placed at sixteenths. */ formable: boolean; category: "building" | "furniture" | "nature" | "materials" | "matter" | "functional" | "vehicles" | "tools" | "items" }
 
 /**
  * A mod the player is developing: a folder in the active profile's mods/ (bridge/local_mods.h),
@@ -153,7 +153,8 @@ export type CreativeItem = ItemInfo & { item: string; stackMax: number; category
  */
 export type LocalMod = RegistryMod & { path: string; dependencies: Record<string, string> }
 
-export type Stack = { item: string; count: number; wear: number }
+/** `form`: held in a form, a stair of it, a slab (sprint 197); null for whole. */
+export type Stack = { item: string; count: number; wear: number; form: string | null }
 
 /** A tool in hand, as sculpt::KINDS names it, in its order. */
 export const TOOL_IDS = ["box", "cylinder", "cone", "sphere", "cut", "bore", "frame", "truss", "beam"] as const
@@ -181,7 +182,8 @@ export type Ask = { action: Exclude<ActionId, NamedActionId> } | { action: Named
 
 /** The game as the HUD sees it (src/shell/state.cpp). Each section arrives whole when it changes. */
 export type StateSections = {
-    hud: { visible: boolean; crosshair: boolean; hotbar: boolean; health: boolean; breath: boolean }
+    // reticle: a held gun's bloom, its cone's edge as a share of half the view's height; null: no gun held
+    hud: { visible: boolean; crosshair: boolean; hotbar: boolean; health: boolean; breath: boolean; reticle: number | null }
     player: { hp: number; hpMax: number; breath: number; breathMax: number }
     mapPose: { u: number; v: number; heading: number; height: number }
     hotbar: { size: number; selected: number }
@@ -206,6 +208,8 @@ export type StateSections = {
     /** The player's parts library by name (src/workshop/library.h: every world's), sorted. */
     library: string[]
     inventory: Record<string, { width: number; stacks: (Stack | null)[] }>
+    /** The store open (sprint 201: a chest's), its own slots as the engine has them (bridge/state.cpp), or null. */
+    storage: { at: NodePos; lists: Record<string, { width: number; stacks: (Stack | null)[] }> } | null
 }
 
 export type StateMessage = {
@@ -435,18 +439,6 @@ export type ModPanel = {
 
 export type UiValues = {
     /**
-     * The engine (server/game/cut): what cutting tools cut (each tool's group of blocks), the forms and
-     * standard sizes members are cut in (sixteenths: along the grain, across, in from the face), and
-     * this player's chosen cut (null: none, a tool digs whole blocks). Sprint 123.
-     */
-    cut: {
-        tools: Record<string, string[]>
-        /** Each member item's box, to show where a placed one goes */
-        members: Record<string, { along: number; across: number; in: number }>
-        forms: { id: string; name: string; sizes: { id: string; name: string; along: number; across: number; in: number }[] }[]
-        chosen: { form: string; size: string } | null
-    }
-    /**
      * The engine (server/game/dig): what digging tools move (each tool's groups of blocks), the forms
      * F offers with one (bore: the tool's cells along where they look, nearest first, across wide, out to along; cell: the tool's cell of its grid aimed into, along³; box: a hole or trench; round: a pit; level: all over a level, cleared deep
      * above it), each in sizes (sixteenths along × across × deep), and this player's chosen one
@@ -477,6 +469,10 @@ export type UiValues = {
     mod_hud: ModPiece[]
     /** The engine (server/game/modapi/panels): mods' panels open for this player, the last opened last (sprint 187). */
     mod_panels: ModPanel[]
+    /** The engine (server/runtime/players/stations): the station this player has open, a block they used (sprint
+     *  200). A crafting bench: the inventory screen shows the whole 3 × 3 crafting grid while it's set. */
+    station: { kind: "crafting"; at: NodePos } | { kind: "storage"; at: NodePos; slots: number }
+        | { kind: "kiln" | "furnace"; at: NodePos; burn: number; fired: number } | null
     /** The engine (server/game/modapi/keys): the game's keys mods have taken, and what each does now ({ wiki: "Shop" }). */
     keys: Record<string, string>
     /** The engine (server/game/modapi/ui): the track this player's game plays in place of the playlist (a mod's
@@ -570,12 +566,12 @@ export type UiEvents = {
 	/** Creative: go to the ground at a place (radians); the engine (server/player.cpp) checks and moves the player. */
 	"map.teleport": { latitude: number; longitude: number }
 	/** Replace one hotbar slot from the catalogue; the engine (server/player.cpp) validates it. */
-	"creative.take": { item: string; slot: number; count: number }
+	"creative.take": { item: string; slot: number; count: number; form?: string }
 	"creative.clear": { slot: number }
-	/** The cut a cutting tool makes (server/game/cut); null: none, it digs whole blocks. */
-	"cut.choose": { form: string; size: string } | null
 	/** The operation a shovel does (server/game/dig); null: the first. */
 	"dig.choose": { operation: string; size: string } | null
+	/** The player shut the station they had open (sprint 200): the server puts its grid back (server/runtime/players/stations). */
+	"station.close": Record<string, never>
 }
 
 export type UiEvent = { [E in keyof UiEvents]: { name: E; payload: UiEvents[E] } }[keyof UiEvents]

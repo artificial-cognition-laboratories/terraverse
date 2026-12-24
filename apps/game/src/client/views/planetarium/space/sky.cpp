@@ -260,13 +260,17 @@ void Sky::render()
 	const core::dimension2du screen = driver->getCurrentRenderTargetSize();
 	const float aspect = (float)screen.Width / std::max(1u, screen.Height);
 	// the planet itself is the far view's, drawn next
+	{
+	gpu::Zone system("Space: system", gpu::Count::Pipeline);
 	m_system.draw(driver, SystemLayer::Camera{ m_eye->at, m_eye->view, m_eye->fov, aspect, screen.Height },
 			m_eye->day, [](float, float) {},
 			[&](size_t index, const terragen::System::Vec &at, double pixels, float near, float far) {
 				return drawBaked(driver, index, at, pixels, near, far, aspect, screen.Height);
 			});
+	}
 	if (m_airHeight < 1) {
 		TF_ZONE("Space: air");
+		gpu::Zone air("Space: air", gpu::Count::Pipeline);
 		m_air.draw(driver, m_sight);
 	}
 	// what follows draws in the camera's own depth

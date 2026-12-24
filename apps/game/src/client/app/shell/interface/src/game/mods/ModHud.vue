@@ -18,6 +18,8 @@ const at = computed(() => {
     return out
 })
 const prompt = computed(() => store.ui.prompt)
+// the bottom anchor sits on the hotbar, grouped with it, unless the game's own hearts are between (ui.stock)
+const onHotbar = computed(() => store.ui.stock?.health === false)
 
 // each toast for its seconds, a few at once
 const toasts = ref<{ n: number; text: string; seconds: number }[]>([])
@@ -30,7 +32,7 @@ watch(() => store.ui.toast, toast => {
 
 <template>
     <div class="mods">
-        <div v-for="anchor in ANCHORS" :key="anchor" :class="['anchor', anchor]">
+        <div v-for="anchor in ANCHORS" :key="anchor" :class="['anchor', anchor, { 'on-hotbar': anchor === 'bottom' && onHotbar }]">
             <template v-for="piece in at.get(anchor)" :key="`${piece.mod}/${piece.id}`">
                 <StockPiece v-if="piece.as.startsWith('ui:')" :piece="piece" />
                 <ModFrame v-else :piece="piece" />
@@ -57,6 +59,8 @@ watch(() => store.ui.toast, toast => {
 .right { top: 50%; right: 1rem; transform: translateY(-50%); align-items: flex-end; }
 .bottom-left { bottom: 1rem; left: 1rem; align-items: flex-start; }
 .bottom { bottom: 7rem; left: 50%; transform: translateX(-50%); align-items: center; }
+/* the hotbar's top (Hud: 1rem up, its strip a 2.75rem cell in 0.25rem padding and a hairline), and a hairline gap */
+.bottom.on-hotbar { bottom: calc(1rem + 2.75rem + 0.5rem + 2px + 0.2rem); }
 .bottom-right { bottom: 1rem; right: 1rem; align-items: flex-end; }
 
 .prompt {

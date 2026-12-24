@@ -28,6 +28,7 @@ export function HelpCommand(opts: { presentation: PresentationT; version: string
             `  terra art list [folder]          ${r.c.dim("the same, as a list (--match, --json)")}`,
             `  terra view [folder]              ${r.c.dim("lay every scene its mods declare without the game, check it, draw it")}`,
             `      --match <text> --out <dir>   ${r.c.dim("only what matches, and where (default .terra/view)")}`,
+            `      --render                     ${r.c.dim("draw each scene's named views (scene.view) in the game, on a display of its own")}`,
             "",
             `  terra install <@scope/name>…     ${r.c.dim("add published mods, pinned (@version for one; --yes for a major upgrade)")}`,
             `  terra publish [--dry-run]        ${r.c.dim("put the mod you stand in on the registry")}`,

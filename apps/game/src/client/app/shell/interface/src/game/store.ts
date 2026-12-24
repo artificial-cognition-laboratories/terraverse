@@ -10,8 +10,8 @@ type Ui = { [K in keyof UiValues]: UiValues[K] | null }
  * invent a value.
  */
 export function GameStore(opts: { bridge: BridgeHandle }) {
-    const empty = (): Sections => ({ hud: null, player: null, mapPose: null, hotbar: null, flight: null, tools: null, library: null, inventory: null })
-    const noUi = (): Ui => ({ arms: null, "arms.held": null, "arms.spout": null, cut: null, dig: null, commands: null, wiki: null, discovered: null, weather: null, travel: null, body: null, creative: null, map: null, map_position: null, mod_hud: null, mod_panels: null, keys: null, music: null, stock: null, prompt: null, toast: null, death: null })
+    const empty = (): Sections => ({ hud: null, player: null, mapPose: null, hotbar: null, flight: null, tools: null, library: null, inventory: null, storage: null })
+    const noUi = (): Ui => ({ arms: null, "arms.held": null, "arms.spout": null, dig: null, commands: null, wiki: null, discovered: null, weather: null, travel: null, body: null, creative: null, map: null, map_position: null, mod_hud: null, mod_panels: null, station: null, keys: null, music: null, stock: null, prompt: null, toast: null, death: null })
     const store = reactive({
         mode: null as Mode | null,
         error: null as string | null,
@@ -110,6 +110,7 @@ export function GameStore(opts: { bridge: BridgeHandle }) {
                     case "tools": store.state.tools = message.value; break
                     case "library": store.state.library = message.value; break
                     case "inventory": store.state.inventory = message.value; break
+                    case "storage": store.state.storage = message.value; break
                 }
                 break
             case "ui":
@@ -123,13 +124,13 @@ export function GameStore(opts: { bridge: BridgeHandle }) {
                     case "wiki": store.ui.wiki = message.value; break
                     case "discovered": store.ui.discovered = message.value; break
                     case "commands": store.ui.commands = message.value; break
-                    case "cut": store.ui.cut = message.value; break
                     case "dig": store.ui.dig = message.value; break
                     case "arms": store.ui.arms = message.value; break
                     case "arms.held": store.ui["arms.held"] = message.value; break
                     case "arms.spout": store.ui["arms.spout"] = message.value; break
                     case "mod_hud": store.ui.mod_hud = message.value; break
                     case "mod_panels": store.ui.mod_panels = message.value; break
+                    case "station": store.ui.station = message.value; break
                     case "prompt": store.ui.prompt = message.value; break
                     case "death": store.ui.death = message.value; break
                     case "toast": store.ui.toast = message.value; break

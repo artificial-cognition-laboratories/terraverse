@@ -68,7 +68,10 @@ export function Scratch(opts: { projects: ProjectsT; /** The home's cache: scrat
 export type ScratchT = ReturnType<typeof Scratch>
 
 function manifest(name: string, dependencies: Record<string, string>): string {
-    return JSON.stringify({ name: name, private: true, type: "module", dependencies: dependencies }, null, 4) + "\n"
+    // each file: dependency an override too: bun (1.4) resolves a mod's own file: dependency (stations' "../materials")
+    // from where it's installed, node_modules, and fails a fresh install; an override names it once, from here
+    const local = Object.fromEntries(Object.entries(dependencies).filter(([, spec]) => spec.startsWith("file:")))
+    return JSON.stringify({ name: name, private: true, type: "module", dependencies: dependencies, overrides: local }, null, 4) + "\n"
 }
 
 /** Dependencies written from `from`, as they'd be written from `to`: file: paths moved. */

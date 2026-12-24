@@ -1,11 +1,13 @@
-import { existsSync } from "node:fs"
-import { dirname } from "node:path"
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
 import { err } from "../../errors"
 import type { PreparedServer } from "../project"
 import type { SavedWorld } from "../worlds"
 import type { RunningT } from "../running"
 import { lines } from "./lines"
 import { Blackbox } from "./blackbox"
+import { BakeKey } from "./baked"
 
 /** How it runs: a dedicated server with no window, or the game, straight into the universe. */
 export type EngineMode = "server" | "game"
@@ -18,6 +20,8 @@ export type EngineRun = {
     profile?: string
     /** Each line it prints, instead of the terminal. */
     output?: (line: string) => void
+    /** Where it draws, when not the desktop (terra view --render): settings of its own, its environment, its command wrapped. */
+    elsewhere?: { config: string; env: Record<string, string | undefined>; wrap: (command: string[]) => string[] }
 } & EngineUniverse
 
 /** What it opens: a prepared server's universe, or a clean one from a world code. */
@@ -100,24 +104,30 @@ export function Engine(opts: {
         return path
     }
 
+    // what a bake is made from, so one that would make the same is skipped: the engine itself, not its wrapper
+    const keys = BakeKey({ bin: `${opts.bin}/${process.platform === "win32" ? "terraverse.exe" : "terraverse"}`, share: dirname(opts.bin) })
+
     function start(e: EngineRun): EngineProcess {
         // what it was doing, for when it dies unasked: a SIGKILL leaves it nothing else (blackbox.ts)
         const box = Blackbox()
         const args = [
             ...MODES[e.mode](e.port),
             ...(e.profile ? ["--profile", e.profile] : []),
+            ...(e.elsewhere ? ["--config", e.elsewhere.config] : []),
             "--gameid", "terraverse",
             ...universe(e),
         ]
         // a server's run: its secret admits players from this machine (online/local.h); through
         // the environment, never the command line, which anyone here can read
         const run = e.mode === "server" && !("code" in e) ? opts.running.prepare() : null
-        const env = run ? { ...process.env, ...box.env, TERRA_LOCAL_SECRET: run.secret, ...(run.owner ? { TERRA_OWNER: run.owner } : {}) } : { ...process.env, ...box.env }
+        const base = e.elsewhere?.env ?? process.env
+        const env = run ? { ...base, ...box.env, TERRA_LOCAL_SECRET: run.secret, ...(run.owner ? { TERRA_OWNER: run.owner } : {}) } : { ...base, ...box.env }
+        const command = (e.elsewhere?.wrap ?? (c => c))([binary(), ...args])
         // SIGTERM, not SIGINT: the game's Chromium takes Ctrl-C for itself and never passes it on
         const output = e.output
         const proc = output
-            ? Bun.spawn([binary(), ...args], { env: env, stdin: "ignore", stdout: "pipe", stderr: "pipe" })
-            : Bun.spawn([binary(), ...args], { env: env, stdio: ["inherit", "inherit", "inherit"] })
+            ? Bun.spawn(command, { env: env, stdin: "ignore", stdout: "pipe", stderr: "pipe" })
+            : Bun.spawn(command, { env: env, stdio: ["inherit", "inherit", "inherit"] })
         const read = output && proc.stdout instanceof ReadableStream && proc.stderr instanceof ReadableStream
             ? Promise.all([lines(proc.stdout, output), lines(proc.stderr, output)])
             : Promise.resolve()
@@ -165,16 +175,53 @@ export function Engine(opts: {
         }
     }
 
+    /**
+     * A prepared server folder's blocks and items drawn by the engine into what the game reads, its
+     * .terra/assets (sprint 198): the engine boots the folder's content with no window, as a world
+     * would, on a scratch world of its own, and draws every texture and every item's pictures once.
+     */
+    async function bake(folder: string): Promise<"baked" | "unchanged"> {
+        const key = keys.of(folder)
+        if (keys.current(folder, key)) return "unchanged"
+        const world = mkdtempSync(join(tmpdir(), "terra-bake-"))
+        // (none of the player's settings: what's drawn is the server's alone)
+        writeFileSync(join(world, "none.conf"), "")
+        try {
+            const proc = Bun.spawn([binary(), "--bake", "--config", join(world, "none.conf"), "--gameid", "terraverse",
+                "--world", join(world, "world"), "--world-code", BAKE_CODE, "--server-folder", folder], {
+                // the sidecar it starts is inside this bake: it must never start another (BAKING)
+                env: { ...process.env, [BAKING]: "1" },
+                stdin: "ignore", stdout: "pipe", stderr: "pipe",
+            })
+            const [out, error, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
+            if (code !== 0) {
+                const said = `${out}\n${error}`.split("\n").filter(l => /ERROR|bake:/.test(l)).slice(-12).join("\n")
+                throw err("ASSETS_NOT_BAKED", { detail: `${folder}: the engine exited ${code}\n${said}`, context: { folder: folder } })
+            }
+            keys.keep(folder, key)
+            return "baked"
+        } finally {
+            rmSync(world, { recursive: true, force: true })
+        }
+    }
+
     return {
         start: start,
         run: run,
         body: body,
+        bake: bake,
         /** The folder the engine's data is in, one up from bin: world/, textures/, matter/. */
         share: dirname(opts.bin),
     }
 }
 
 export type EngineT = ReturnType<typeof Engine>
+
+/** Set on a bake's engine, so the sidecar it starts knows the assets are being baked, by it. */
+export const BAKING = "TERRA_BAKING"
+
+/** Any world will do for a bake: what's drawn is the server's, not a world's. */
+const BAKE_CODE = "TF30.dGVycmE"
 
 /** What each universe adds to the engine's command line. */
 function universe(e: EngineUniverse): string[] {

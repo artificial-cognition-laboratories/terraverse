@@ -6,7 +6,8 @@
 // and writes the report. Each mod's load comes from the engine's log. As `bun perf:boot`.
 // Each run's a line in .output/perf/boot.jsonl, shown beside the last like it.
 //   [CODE=TF30.dGVycmE] [WORLD=<a world folder, copied>] [RUNS="cold warm"] [SCREEN=1280x720]
-//   [LIMIT=240] [CPUS=8] [GPU=gpu|soft] [BUILT=1] bun perf:boot
+//   [LIMIT=240] [CPUS=8] [GPU=gpu|soft] [BUILT=1] [WRAP="perf record -g -o f.data"] bun perf:boot
+// WRAP: a command the engine runs under (a profiler: attaching to it is refused where ptrace is scoped)
 // Runs on a display of its own, never the desktop's (lib/display.ts): a headless sway drawn by
 // the GPU, or with GPU=soft Xvfb, drawn on the CPU (frames ten times dearer: what waits on
 // frames waits longer).
@@ -70,7 +71,8 @@ try {
         writeFileSync(conf, `screen_w = ${opts.screen.w}\nscreen_h = ${opts.screen.h}\nfullscreen = false\nperf_boot = ${report}\nperf_boot_limit = ${opts.limit}\n`)
         console.log(`\n== ${run}: ${label}${opts.world ? "" : run === "cold" ? ", a new world" : ", made already"}${opts.cpus ? `, ${opts.cpus} cores` : ""}, drawn ${display.kind === "gpu" ? "by the GPU" : "in software (Xvfb)"}`)
         const args = [engine, "--config", conf, "--go", "--info", "--world", world, "--gameid", "terraverse"]
-        const pinned = opts.cpus ? ["taskset", "-c", `0-${opts.cpus - 1}`, ...args] : args
+        const wrapped = env.WRAP ? [...env.WRAP.split(/\s+/).filter(w => w), ...args] : args
+        const pinned = opts.cpus ? ["taskset", "-c", `0-${opts.cpus - 1}`, ...wrapped] : wrapped
         // cold: a new home (the far view's kept tiles, Chromium's cache); warm: that one again
         if (run === "cold") rmSync(join(home, "home"), { recursive: true, force: true })
         const load = Number(readFileSync("/proc/loadavg", "utf8").split(" ")[0])

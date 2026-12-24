@@ -8,6 +8,8 @@ export default defineMod({
             town: { world: string; at: Vec3 }
             /** Each player's level and purse, by account: kept between visits. */
             heroes: Record<string, Hero>
+            /** The camps, sited once with the town: where, which ring, and whether the town holds it. */
+            camps: { name: string; ring: string; at: Vec3; layout: number; claimed: boolean }[]
         },
     },
 })

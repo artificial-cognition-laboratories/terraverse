@@ -48,6 +48,10 @@ VARYING_ highp vec3 eyeVec;
 // Terraverse: a leaf's pattern (2026-12-22), laid over a crown's leaf faces by where they are; its holes seen through
 uniform sampler2D texture2;
 const float LEAF_REPEAT = 2.0; // times across a block
+// leaf texels a pixel over which its holes close (2026-12-23): past a texel a pixel they alias into moiré, and further
+// off a crown's leaves are solid, its pattern's mean tint, as the far view's crowns are drawn, so they meet alike
+const float LEAF_SOLID_FROM = 0.7, LEAF_SOLID_BY = 1.4;
+const float LEAF_PIXELS = 16.0; // the pattern's pixels across (tf_goodvibes_oak_leaves.png: plants/catalogue.h LEAF_TEXTURE)
 #endif
 
 
@@ -55,6 +59,15 @@ const float LEAF_REPEAT = 2.0; // times across a block
 void main(void)
 {
 	vec2 uv = varTexCoord.st;
+#ifdef USE_LEAF_TEXTURE
+	// (its footprint found first, before any discard or branch: derivatives in one only some pixels take are undefined)
+	vec3 leafAt = (worldPosition + cameraOffset) / 10.0 * LEAF_REPEAT; // (BS: 10 a block)
+	vec3 leafN = abs(vNormal);
+	vec2 leafUV = leafN.x > leafN.y && leafN.x > leafN.z ? leafAt.zy : (leafN.y > leafN.z ? leafAt.xz : leafAt.xy);
+	// (in the pattern's own pixels: the texture's loaded upscaled, texture_min_size, its size hundreds)
+	vec2 leafSpan = fwidth(leafUV) * LEAF_PIXELS;
+	float leafSolid = smoothstep(LEAF_SOLID_FROM, LEAF_SOLID_BY, max(leafSpan.x, leafSpan.y));
+#endif
 
 #ifdef USE_ARRAY_TEXTURE
 	vec4 base = texture(baseTexture, vec3(uv, float(varTexLayer))).rgba;
@@ -74,14 +87,15 @@ void main(void)
 
 #ifdef USE_LEAF_TEXTURE
 	if (varTexCoord.y > 0.5) {
-		vec3 p = (worldPosition + cameraOffset) / 10.0 * LEAF_REPEAT; // (BS: 10 a block)
-		vec3 n = abs(vNormal);
-		vec2 at = n.x > n.y && n.x > n.z ? p.zy : (n.y > n.z ? p.xz : p.xy);
 		// (its finest level only: a smaller one averages its holes into its leaves, and far off a crown was all hole)
-		vec4 leaf = textureLod(texture2, vec2(fract(at.x), 1.0 - fract(at.y)), 0.0);
-		if (leaf.a < 0.5)
+		vec4 leaf = textureLod(texture2, vec2(fract(leafUV.x), 1.0 - fract(leafUV.y)), 0.0);
+		if (leaf.a < 0.5 && leafSolid < 0.5)
 			discard;
-		base.rgb *= mix(vec3(1.0), leaf.rgb / max(max(leaf.r, leaf.g), max(leaf.b, 0.001)), 0.6);
+		// its pattern's mean tint, solid: its smallest level, its holes' share left out by each channel's share of the
+		// brightest (a hole's colour scales the mean, not its hue)
+		vec4 mean = textureLod(texture2, vec2(0.5), 20.0);
+		vec3 tint = mix(leaf.rgb / max(max(leaf.r, leaf.g), max(leaf.b, 0.001)), mean.rgb / max(max(mean.r, mean.g), max(mean.b, 0.001)), leafSolid);
+		base.rgb *= mix(vec3(1.0), tint, 0.6);
 	}
 #endif
 

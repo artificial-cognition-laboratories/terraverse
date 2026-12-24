@@ -15,6 +15,8 @@ const props = defineProps<{
     points: number
     level: number
     open: boolean
+    /** Each node's lines the game doesn't do yet, by id. */
+    soon: Record<string, readonly string[]>
 }>()
 const emit = defineEmits<{ take: [id: string]; reset: [] }>()
 
@@ -55,7 +57,7 @@ const lines = computed(() => props.links.map(([a, b]) => {
 const extent = computed(() => props.nodes.reduce((r, n) => Math.max(r, Math.abs(n.x), Math.abs(n.y)), 0) + 80)
 
 // the view: a fixed window (a panel's frame sizes itself to what it holds) onto the plane, moved and scaled
-const W = 1040, H = 660
+const W = 1200, H = 740
 const view = ref({ x: 0, y: 0, zoom: 0.72 })
 const plane = computed(() => `translate(${W / 2 - view.value.x * view.value.zoom}px, ${H / 2 - view.value.y * view.value.zoom}px) scale(${view.value.zoom})`)
 let drag: { x: number; y: number; vx: number; vy: number; moved: boolean } | null = null
@@ -115,7 +117,7 @@ const counts = computed(() => props.branches.map(b => ({
 <template>
     <div class="frame">
         <!-- the inventory's column of armour slots, here the branches: each centres the view on its own -->
-        <nav class="side strip" aria-label="Branches">
+        <nav class="side" aria-label="Branches">
             <button type="button" class="cell pickable" :style="{ '--c': COLOURS[''] }" aria-label="The start" @click="centre('')"
                 @mouseenter="hover = byId.get('start') ?? null" @mouseleave="hover = null">
                 <svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path :d="MARKS['']" /></svg>
@@ -154,7 +156,7 @@ const counts = computed(() => props.branches.map(b => ({
                         <span>{{ KIND_NAMES[hover.kind] }} · {{ branchName(hover.branch) }}</span>
                     </header>
                     <ul>
-                        <li v-for="line in hover.says" :key="line">{{ line }}</li>
+                        <li v-for="line in hover.says" :key="line" :class="{ soon: soon[hover.id]?.includes(line) }">{{ line }}</li>
                     </ul>
                     <footer>{{ hint(hover) }}</footer>
                 </div>
@@ -167,14 +169,16 @@ const counts = computed(() => props.branches.map(b => ({
 <style scoped>
 /* the inventory's frame and cells (the game's cell.css): a dark field in one hairline, sections inside it in
    their own, each node one of its cells */
+/* one gap everywhere: round the edge, and between the column and the graph */
 .frame {
-    display: flex; gap: 0.25rem; padding: 0.25rem;
+    --gap: 0.4rem;
+    display: flex; gap: var(--gap); padding: var(--gap);
     border: 1px solid var(--glass-edge); border-radius: var(--radius); background: rgb(4 7 11 / 0.72);
 }
 .strip { border: 1px solid var(--glass-edge); border-radius: var(--radius); background: rgb(4 7 11 / 0.72); }
-.side { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.25rem; }
+.side { display: flex; flex-direction: column; gap: 0.25rem; flex: none; }
 .side .stat.first { margin-top: auto; }
-.main { display: flex; flex-direction: column; gap: 0.25rem; }
+.main { display: flex; flex-direction: column; gap: var(--gap); }
 
 .cell {
     position: relative; display: grid; place-items: center; padding: 0;
@@ -218,6 +222,9 @@ const counts = computed(() => props.branches.map(b => ({
 .card header span { color: var(--ink-faint); font: 0.55rem var(--font-display); text-transform: uppercase; letter-spacing: 0.1em; }
 .card ul { display: grid; gap: 0.15rem; margin: 0; padding: 0; list-style: none; }
 .card li { color: var(--ink); font: 0.75rem var(--font); }
+/* a line the game doesn't do yet: shown, faint, saying so */
+.card li.soon { color: var(--ink-faint); }
+.card li.soon::after { content: " (soon)"; font-style: italic; }
 .card li::before { content: "»"; margin-right: 0.35rem; color: var(--accent-hi, #7fb2ff); }
 .card footer { padding-top: 0.35rem; border-top: 1px solid var(--glass-edge); color: var(--ink-faint); font: italic 0.65rem var(--font); }
 .card.keystone strong { font-size: 0.9rem; }

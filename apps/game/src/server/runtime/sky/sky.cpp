@@ -52,6 +52,25 @@ bool moved(const ServerTerra::SkySent &a, const ServerTerra::SkySent &b)
 			std::abs(a.thin - b.thin) >= THIN || a.turns != b.turns || std::abs(a.at - b.at) >= CLOCK;
 }
 
+// The stock sky off: no dome, sun, moon, stars or clouds, for the client draws its own (a planet's space, a plane's air).
+void stockOff(Server *server, RemotePlayer *player, SkyboxParams sky)
+{
+	sky.type = "plain";
+	sky.bgcolor = video::SColor(255, 0, 0, 0);
+	sky.clouds = false;
+	server->setSky(player, sky);
+	SunParams sun_params = player->getSunParams();
+	sun_params.visible = false;
+	sun_params.sunrise_visible = false;
+	server->setSun(player, sun_params);
+	MoonParams moon = player->getMoonParams();
+	moon.visible = false;
+	server->setMoon(player, moon);
+	StarParams stars = player->getStarParams();
+	stars.visible = false;
+	server->setStars(player, stars);
+}
+
 void send(Server *server, RemotePlayer *player, const TerraSun &sun, double thin, double altitude)
 {
 	SkyboxParams sky = player->getSkyParams();
@@ -61,20 +80,7 @@ void send(Server *server, RemotePlayer *player, const TerraSun &sun, double thin
 	sky.solar.turns = (float)sun.turns;
 	sky.solar.at = (float)sun.at;
 	if (server->atlas()) {
-		sky.type = "plain";
-		sky.bgcolor = video::SColor(255, 0, 0, 0);
-		sky.clouds = false;
-		server->setSky(player, sky);
-		SunParams sun_params = player->getSunParams();
-		sun_params.visible = false;
-		sun_params.sunrise_visible = false;
-		server->setSun(player, sun_params);
-		MoonParams moon = player->getMoonParams();
-		moon.visible = false;
-		server->setMoon(player, moon);
-		StarParams stars = player->getStarParams();
-		stars.visible = false;
-		server->setStars(player, stars);
+		stockOff(server, player, sky);
 		return;
 	}
 	const double blue = std::sqrt(thin); // the sky darkens early: a third of the air is already a deep blue
@@ -100,6 +106,18 @@ void terraStepSkies(Server *server, float dtime)
 {
 	ServerTerra &t = server->terra();
 	const MapgenParams *params = server->getEmergeManager()->mgparams;
+	if (params && params->mgtype == MAPGEN_PLANE) {
+		// a disc or a cube (sprint 188): the client draws its air and sun (planetarium/plane_sky), so the stock sky's
+		// off, told once to each who comes (it had been left on: Luanti's dome and clouds over the plane's own)
+		for (RemotePlayer *player : server->getEnv().getPlayers())
+			if (player->getPeerId() != PEER_ID_INEXISTENT && player->getPlayerSAO() && !t.skies.count(player->getName())) {
+				stockOff(server, player, player->getSkyParams());
+				t.skies[player->getName()] = {};
+			}
+		for (auto it = t.skies.begin(); it != t.skies.end();) // (one who left is told again when they're back)
+			it = server->getEnv().getPlayer(it->first.c_str()) ? std::next(it) : t.skies.erase(it);
+		return;
+	}
 	if (!params || params->mgtype != MAPGEN_TERRA)
 		return;
 	t.skies_timer -= dtime;

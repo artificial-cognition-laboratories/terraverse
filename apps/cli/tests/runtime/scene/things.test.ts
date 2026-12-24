@@ -1,5 +1,6 @@
 // Things (sprint 190 step 6): assets placed in a scene, turned to face their side, refused when put into the solid.
 import { describe, expect, test } from "bun:test"
+import { lib } from "./lib"
 import type { ThingT } from "../../../src/runtime/api/game/scene/thing"
 import { Grid } from "../../../src/runtime/api/game/scene/grid"
 import { Scene } from "../../../src/runtime/api/game/scene/scene"
@@ -12,11 +13,11 @@ const thing = (t: ThingT): string => {
     return t.name
 }
 const scene = () => Scene({
-    things: name => {
+    ...lib({ things: name => {
         const t = THINGS.get(name)
         if (!t) throw new Error(`there's no thing ${name}`)
         return t
-    },
+    } }),
     world: Grid(),
     origin: [0, 0, 0],
     ground: { block: B("ground"), depth: 1, margin: 6 },

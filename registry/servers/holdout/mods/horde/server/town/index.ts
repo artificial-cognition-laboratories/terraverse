@@ -210,6 +210,11 @@ function lights(scene: Town) {
     for (const b of scene.buildings) {
         if (DARK.has(b.name)) continue
         for (const storey of b.storeys) {
+            // under a pitched roof the top storey's open to its rafters: a lantern on its back wall
+            if (storey === b.storeys.at(-1) && b.top > b.height + 1) {
+                storey.back.thing(`${b.name} lamp ${storey.index}`, "props:lantern", { at: "middle", up: 2, inside: true })
+                continue
+            }
             const rooms = ROOMS[b.name]?.[storey.index] ?? ["middle" as const]
             for (const [i, at] of rooms.entries())
                 storey.thing(`${b.name} lamp ${storey.index}.${i}`, "props:ceiling_lamp", { at: at, up: storey.height })

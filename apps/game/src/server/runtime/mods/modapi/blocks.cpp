@@ -13,6 +13,8 @@
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"
 #include "src/engine/runtime/state/map/block/mapnode.h"
+#include "src/server/runtime/mods/modapi/shape_wire.h"
+#include "src/engine/platform/util/text/base64.h"
 #include <cmath>
 
 namespace modapi {
@@ -24,6 +26,11 @@ constexpr s64 AREA_MOST = 64 * 64 * 64;
 const std::string FLAT = WorldClock::FLAT;
 // "" anyone, "-" nobody, else a permission they must hold; never the world itself
 bool allowed(Server &server, const std::string &rule, PlayerSAO *who);
+// The shape at argument i: which sixteenths of the node its block fills, 256 rows along x (y major, then z), each
+// two bytes little-endian, base64. None where it's absent or whole: the block fills its node.
+std::optional<shape::Shape> shapeOf(const sidecar::Args &a, size_t i);
+// the way its grain runs, "x", "y" or "z" (nil: as it comes, up), as the facedir a log lying that way has
+u8 grainOf(const sidecar::Args &a, size_t i);
 }
 
 Blocks::Blocks(Opts o) :
@@ -58,14 +65,25 @@ sidecar::Entries Blocks::calls()
 			const u16 content = contentOf(a.string(4));
 			if (!made({ p, p }))
 				throw Refusal("NOT_MADE", "nobody has been there: the land isn't made yet (world.load it first)");
-			m_server.getEnv().setNode(p, MapNode(content));
+			const std::optional<shape::Shape> shape = shapeOf(a, 5);
+			m_server.getEnv().setNode(p, MapNode(content, 0, grainOf(a, 6)));
+			if (shape) // (after: setting a node drops its shape)
+				m_server.getEnv().getMap().setShape(p, *shape);
 			return answers::none();
 		} },
-		// [world, box, block]: every place in it
+		// [world, box, block, shape?]: every place in it, each cut to the shape if there's one
 		{ Call::WorldFill, [this](const Args &a) {
 			const auto box = area(a.string(0), a, 1);
-			const MapNode node(contentOf(a.string(7)));
+			const MapNode node(contentOf(a.string(7)), 0, grainOf(a, 9));
+			const std::optional<shape::Shape> shape = shapeOf(a, 8);
 			write(box, [&](v3s16) { return node; });
+			if (shape) {
+				Map &map = m_server.getEnv().getMap();
+				for (s16 z = box.MinEdge.Z; z <= box.MaxEdge.Z; z++)
+					for (s16 y = box.MinEdge.Y; y <= box.MaxEdge.Y; y++)
+						for (s16 x = box.MinEdge.X; x <= box.MaxEdge.X; x++)
+							map.setShape({ x, y, z }, *shape);
+			}
 			return answers::none();
 		} },
 		// [world, box, from, to]: what's `from` in it becomes `to`
@@ -242,6 +260,28 @@ bool allowed(Server &server, const std::string &rule, PlayerSAO *who)
 	if (rule == "-")
 		return false;
 	return server.checkPriv(who->getPlayer()->getName(), rule);
+}
+
+std::optional<shape::Shape> shapeOf(const sidecar::Args &a, size_t i)
+{
+	if (a.size() <= i || a.nil(i))
+		return std::nullopt;
+	return shape_wire::decode(base64_decode(a.string(i)));
+}
+
+u8 grainOf(const sidecar::Args &a, size_t i)
+{
+	if (a.size() <= i || a.nil(i))
+		return 0;
+	// facedir's top toward +x (3 << 2), +z (1 << 2), or up: what peel::facedir gives a log cut along that axis
+	const std::string axis = a.string(i);
+	if (axis == "x")
+		return 3 << 2;
+	if (axis == "z")
+		return 1 << 2;
+	if (axis == "y")
+		return 0;
+	throw sidecar::Refusal("ARGUMENT_INVALID", "a block's axis is x, y or z, not " + axis);
 }
 
 } // namespace

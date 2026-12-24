@@ -93,7 +93,11 @@ private:
 		u16 caster;
 		float speed;     // m/s
 		uint32_t effect;
+		std::vector<u16> past = {}; // the bodies it's passed through (a piercing bolt's)
+		float told = 0;             // s since its clients were last told where it is (a homing one's)
 	};
+	// A homing bolt turned toward what it seeks, its clients told now and then.
+	void steer(Bolt &b, float dtime);
 	// What's put off: a line's nova, a storm's fall
 	struct Later
 	{

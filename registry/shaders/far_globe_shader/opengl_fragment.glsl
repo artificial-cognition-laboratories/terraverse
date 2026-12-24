@@ -6,8 +6,12 @@ layout(early_fragment_tests) in;
 uniform lowp vec4 fogColor;
 uniform float fogDistance;
 uniform float farBehind;     // 1: the backdrop pass, whose depth is cleared after it
+#ifdef FAR_COUNT
+// (only when asked: a shader writing a buffer runs even where its depth or stencil fails, unless its tests are early,
+// so every discarding pass under the near world was shaded whole, its stencil tested after, till 2026-12-23)
 uniform float farCounting;   // 1: each pixel shaded counted, by pass (far/batch/pixels.h: far_view_count_pixels)
 layout(std430, binding = 4) buffer FarPixels { uint farPixels[2]; };
+#endif
 uniform float farSkip;       // far_view_skip: parts of the shading left out, to time each (a bit each: SKIP_*)
 uniform float farUnder;      // 1: the pass under the near world (its cracks): land only, its plants are its own
 uniform float farCut;        // the near world's range from the eye (scene units), for the haze
@@ -34,6 +38,7 @@ uniform mediump sampler2DArray texture3; // the blocks' grain (far/grain.h): bri
 #include "water.glsl"
 // a smooth tile (sprint 166, Boxes::smooth): coloured here, by the cell under each pixel and how steep it is there
 uniform float farTint;
+uniform float farBoxes; // 1: these are the boxes (a top coloured by the cell under each pixel)
 uniform float farScale;
 const float SIDE = 4096.0;        // a block's grain layers: top + side · SIDE (far/grain.h)
 const float STEEP_FROM = 0.12, STEEP_TO = 0.3; // turned this far from level (1 − cos: ~28° .. ~45°), its top's colour gives way to its side's
@@ -318,7 +323,7 @@ void main(void)
 		varLocal = plant ? vec2(varPackB.w, varPackC.x) : vec2(0.0);
 		varUnder = plant ? vec3(0.0) : varPackC;
 	}
-#ifndef FAR_DEPTH
+#if defined(FAR_COUNT) && !defined(FAR_DEPTH)
 	if (farCounting > 0.5) {
 		int pass = int(farUnder + 0.5);
 		atomicAdd(farPixels[pass], 1u);
@@ -420,6 +425,19 @@ void main(void)
 		float pixels = farCell * farScale / max(varSeen / BS, 1e-3);
 		col.rgb *= 1.0 + farTint * noise * smoothstep(1.5, 4.0, pixels);
 		layer = own.a < 0.0 ? -1.0 : steep > 0.5 ? floor(own.a / SIDE) : mod(own.a, SIDE);
+	} else if (farBoxes > 0.5 && varTop > 0.5 && varPlant < 0.5 && !skipped(SKIP_SMOOTH)) {
+		// a box's top: by the cell under each pixel, as a smooth tile's, so level tops are drawn merged, a quad over
+		// many cells (Boxes, 2026-12-23: a flat sea was a quad a cell, more triangles than pixels), each still its own
+		ivec2 c = clamp(ivec2(floor((varGrid + 0.5) / farCell)), ivec2(0), ivec2(TILE - 1));
+		vec4 own = shapeAt(c);
+		deep = own.a < -1.5 ? -2.0 - own.a : -1.0; // (a wet cell's: Boxes::upload, −2 − blocks)
+		water = unpacked(own.b);
+		under = unpacked(own.g);
+		vec2 cell = vec2(c) + farOrigin.xy + vec2(farOrigin.z * 7919.0, farOrigin.w * 104729.0);
+		float noise = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) * 2.0 - 1.0;
+		float pixels = farCell * farScale / max(varSeen / BS, 1e-3);
+		col.rgb = (deep < 0.0 ? under : water) * light * (1.0 + farTint * noise * smoothstep(1.5, 4.0, pixels));
+		layer = own.a < 0.0 ? -1.0 : mod(own.a, SIDE);
 	}
 	// the block's texture's grain over the cell's colour: its own near, fading to none (the mean) as its texels
 	// shrink under a pixel (its array has no mipmaps: where they'd average it, it's faded)

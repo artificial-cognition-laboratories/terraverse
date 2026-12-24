@@ -4,16 +4,19 @@
 #include "src/client/world/arms/firing.h"
 
 #include "src/client/app/shell/host/ui.h"
+#include "src/engine/runtime/game/arms/motion.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/session/client.h"
 #include "src/engine/build/define/items/inventory.h"
 #include <algorithm>
+#include <cmath>
 #include <json/json.h>
 
 namespace arms {
 
 namespace {
 constexpr float TAKE = 30; // of the recoil owed taken a second: it's over in a few frames
+Gun gunOf(const Json::Value &told);
 } // namespace
 
 bool Firing::update(float dtime, Button dig, const Sight::Aim &aim)
@@ -23,6 +26,7 @@ bool Firing::update(float dtime, Button dig, const Sight::Aim &aim)
 	const bool pressed = dig == Button::Down && m_was == Button::Up;
 	m_was = dig;
 	m_wait = std::max(m_wait - dtime, 0.f);
+	m_heat = bloom::cooled(m_heat, dtime);
 	if (h == Held::Nothing)
 		return false;
 	if (h == Held::Grenade && pressed)
@@ -55,6 +59,7 @@ bool Firing::update(float dtime, Button dig, const Sight::Aim &aim)
 	send("arms.fire", aim);
 	m_wait = 1 / std::max(gun["rate"].asFloat(), 0.1f);
 	m_owed_kick += gun["kick"].asFloat();
+	m_heat = bloom::fired(gunOf(gun), m_heat);
 	if (m_loaded > 0)
 		m_loaded--;
 	return true;
@@ -73,6 +78,15 @@ float Firing::kick(float dtime)
 	const float now = m_owed_kick * std::min(dtime * TAKE, 1.f);
 	m_owed_kick -= now;
 	return now;
+}
+
+std::optional<float> Firing::reticle(float fov_y) const
+{
+	std::string name;
+	if (held(&name) != Held::Gun)
+		return std::nullopt;
+	const float cone = bloom::cone(gunOf(m_opts.ui.get("arms")["guns"][name]), motionOf(*m_opts.client->getEnv().getLocalPlayer()), m_heat);
+	return std::tan(cone * (float)M_PI / 180) / std::tan(fov_y / 2);
 }
 
 Firing::Held Firing::held(std::string *name) const
@@ -113,5 +127,17 @@ void Firing::send(const std::string &event, const std::optional<Sight::Aim> &aim
 	writer["indentation"] = "";
 	m_opts.client->sendUiEvent(event, Json::writeString(writer, payload));
 }
+
+namespace {
+
+// A gun as the server told it ("arms"): what its bloom reads
+Gun gunOf(const Json::Value &told)
+{
+	return Gun{ .round = "", .shot = { .speed = told["speed"].asFloat(), .mass = told["mass"].asFloat(), .diameter = 0 },
+		.rate = told["rate"].asFloat(), .automatic = told["auto"].asBool(), .pellets = (u16)told["pellets"].asUInt(),
+		.spread = told["spread"].asFloat(), .magazine = (u16)told["magazine"].asUInt(), .reload = told["reload"].asFloat() };
+}
+
+} // namespace
 
 } // namespace arms

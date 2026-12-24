@@ -1,7 +1,9 @@
 import { openSync } from "node:fs"
 import { err } from "../../errors"
 import { Runtime, Wire } from "../../runtime"
+import { viewAsk } from "../../runtime/viewing"
 import type { TerraT } from "../../terra"
+import { BAKING } from "../../terra/engine/engine"
 import { flags, type Args } from "../args"
 
 /** The engine's fd for the sidecar's socket, on Linux and macOS. */
@@ -24,9 +26,10 @@ export function RuntimeCommand(opts: { terra: TerraT }) {
         const server = opts.terra.projects.server(folder).server
         const manifest = await server.manifest.read()
         // prepared by an older terra, its art isn't baked: baked now, once, and said (the engine logs it)
-        if (await server.baked(manifest))
+        if (await server.baked(manifest, { inBake: process.env[BAKING] === "1" }))
             process.stderr.write(`terra runtime: ${folder}'s mods were prepared before their art was baked: baked it once, now\n`)
-        const runtime = Runtime({ manifest: manifest, wire: Wire({ fd: fd }) })
+        // TERRA_VIEW: terra view --render, a scene built to be looked at, the mods' rules off
+        const runtime = Runtime({ manifest: manifest, wire: Wire({ fd: fd }), view: viewAsk(process.env.TERRA_VIEW) })
         await runtime.run()
         return 0
     }

@@ -131,9 +131,10 @@ physics::GroundParts GroundSnapshot::parts(const NodeDefManager *ndef, const pla
 		const v3s16 p = base + rel;
 		const ContentFeatures &f = ndef->get(node(p));
 		bool is = f.walkable && f.drawtype == NDT_NORMAL && !shape(p);
-		// loose ground is smoothed only at its surface: under something
-		// walkable (not cut) it's whole, no columns to read
-		if (is && f.loose) {
+		// ground is smoothed only at its surface: under something walkable (not cut) it's whole, no
+		// columns to read. Not only loose ground: natural solid ground (rock, turf a cover binds, sprint 194)
+		// stands at its field too, as it's drawn; what's built has no rise, so top() leaves it whole
+		if (is) {
 			const v3s16 up = p + v3s16(0, 1, 0);
 			const ContentFeatures &over = ndef->get(node(up));
 			if (!(over.walkable && !shape(up)))

@@ -13,6 +13,8 @@ export type Material = {
     readonly glow: boolean
     readonly pattern: Pattern
     readonly seed: number
+    /** The world's block it is, laid (art.block): a shape of it laid into the world fills its sixteenths with this */
+    readonly block: string | null
     /** What it is (key.ts): its checked definition. A shape of it, and a face drawn of it, are keyed by this. */
     readonly key: string
 }
@@ -44,8 +46,18 @@ export function Materials(_opts: Record<string, never>) {
             pattern: pattern(d.pattern),
             seed: read.number(d.seed ?? 1, "seed", 0, 1e9),
         }
-        const m: Material = { ...looks, key: key("material", looks) }
+        const m: Material = { ...looks, block: null, key: key("material", looks) }
         const handle = Object.freeze({ matter: m.matter })
+        known.set(handle, m)
+        return handle
+    }
+
+    /** A block of the world as a material (art.block): what a shape laid into the world is made of. Drawn grey. */
+    function block(name: unknown): object {
+        if (typeof name !== "string" || !/^[a-z0-9_]+:[a-z0-9_]+$/.test(name)) throw read.invalid(`art.block takes a block's name ("core:stone_bricks"), not ${JSON.stringify(name)}`)
+        const looks = { matter: name, ramp: [read.hex("#8c8c8c", "grey")], worn: null, rough: 0.8, metal: 0, glow: false, pattern: pattern(undefined), seed: 1 }
+        const m: Material = { ...looks, block: name, key: key("block", { name: name }) }
+        const handle = Object.freeze({ block: name })
         known.set(handle, m)
         return handle
     }
@@ -57,7 +69,7 @@ export function Materials(_opts: Record<string, never>) {
         return m
     }
 
-    return { create: create, of: of }
+    return { create: create, block: block, of: of }
 }
 
 export type MaterialsT = ReturnType<typeof Materials>

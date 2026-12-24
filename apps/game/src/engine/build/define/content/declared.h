@@ -34,8 +34,43 @@ struct Content {
 		std::vector<Box> fixed;
 		std::optional<std::array<Box, 3>> mounted; // floor, wall, ceiling
 		bool solid = true;
+		bool grain = false; // it lies along x, y or z (a log, a beam): its top and bottom faces its ends (sprint 197)
+		// a door (sprint 199): used, it turns a quarter about its box's left end (its twin, hinged at the right, is made
+		// beside it); and two tall, its upper half's tiles, the upper made beside it too (server/runtime/mods/mods.cpp)
+		bool swings = false;
+		std::optional<std::array<std::string, 6>> upper;
 		std::optional<std::string> icon; // a media name
 		std::optional<std::string> aura; // an effect worn while it's held (sprint 189)
+		// made from a shape (sprint 200): its mesh (a media name, an .obj terra made), drawn facing whoever placed it,
+		// coloured from its tiles; its one fixed box what's filled
+		std::optional<std::string> mesh;
+		// a station (sprint 200, engine/runtime/game/stations): what it opens when used; "crafting", a bench
+		std::optional<std::string> station;
+		// what it turns into used, and its twin placed high (sprint 201: a trapdoor's, a gate's; terra makes the
+		// twins as blocks of their own), whether it opens away from who opens it; and a twin's block, which it drops
+		// and is hidden behind in the catalogue
+		std::optional<std::string> toggles, high, twin_of;
+		bool away = false;
+		u16 storage = 0; // a store's own slots (sprint 201): a chest's 27; 0 for none
+		// A big piece (sprint 201): its other blocks, each its offset from this one as placed facing 0 (x right, y
+		// up, z away from whoever placed it); or, for one of those, the piece's block and where it is from it.
+		struct Piece {
+			std::string name;
+			std::array<s16, 3> offset{};
+		};
+		std::vector<Piece> pieces;
+		std::optional<Piece> piece; // (its name: the piece's block)
+		std::optional<std::string> mount; // "wall" or "ceiling": where it may be put; none for anywhere
+		// Joining its neighbours (sprint 201): its group, and its sixteen ways (none: others only join it)
+		struct Connects {
+			std::string to;
+			std::vector<std::string> ways;
+		};
+		std::optional<Connects> connects;
+		bool climbable = false; // a ladder's: a body goes up it (sprint 201)
+		u8 seat = 0;            // sat on (sprint 201): its seat's height, sixteenths; 0 for none
+		bool bed = false;       // lain in (sprint 201): where its sleeper wakes, and sleeps the night through
+		std::vector<std::string> tags; // what it is among others (sprint 201): its groups, a recipe's "group:x"
 	};
 	// A hand-sized thing: its icon (a media name) is drawn in the inventory; in the hand, its
 	// voxels if it has them (a mod's shape), or else the icon extruded.
@@ -63,6 +98,11 @@ struct Content {
 		std::optional<arms::Spout> spout;         // what it pours (sprint 189)
 		std::optional<magic::Spell> spell;        // what casting it does (sprint 184)
 		std::optional<std::string> aura;          // an effect worn while it's held
+		int wear = 0;      // the slot it's worn in (1 head, 2 chest, 3 legs, 4 feet), 0 if it isn't (sprint 196)
+		bool drink = false; // right-clicked in hand, it's drunk (sprint 196)
+		std::string imbue_element; // a blade imbued: each melee blow also does imbue_harm of this element ("" for none)
+		float imbue_harm = 0;
+		std::vector<std::string> tags; // what it is among others (sprint 201): its groups, a recipe's "group:x"
 	};
 	struct Media {
 		std::string name, path;
@@ -88,6 +128,26 @@ struct Content {
 		std::string name, json;
 	};
 	std::vector<Effect> effects;
+	// A crafting recipe (sprint 200): what it makes ("name count"), and what goes in the grid, row by row, `width`
+	// across ("" an empty slot), or in any slots when it's shapeless. Made into the engine's craft definitions.
+	struct Recipe {
+		std::string output;
+		u32 width = 0;
+		std::vector<std::string> items;
+		bool shapeless = false;
+	};
+	std::vector<Recipe> recipes;
+	// What a kiln or a furnace makes of a thing (sprint 201), and what burns in them: firing/firing.h.
+	struct Firing {
+		std::string oven, from, output; // "kiln" | "furnace"; a thing or "group:x"; "name count"
+		float seconds = 0;
+	};
+	std::vector<Firing> firings;
+	struct Fuel {
+		std::string from;
+		float seconds = 0;
+	};
+	std::vector<Fuel> fuels;
 };
 
 } // namespace engine

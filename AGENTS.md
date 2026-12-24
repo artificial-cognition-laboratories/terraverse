@@ -57,7 +57,7 @@ mod and map registry. Nothing is built for that yet.
 | UI | Menus, HUD, inventory, wiki with native scenes, planetarium |
 
 **Not there yet:** creatures beyond wildlife and the first enemies (sprints 177–182: found wild by biome and dark, tempers, no harm to players yet), boats, aircraft, swimming
-by the body, breaking and structural strength, electricity and networks, crafting by operations,
+by the body, breaking and structural strength, electricity and networks, breaking by tool × material,
 carrying and routes (see Making and moving), and a survival loop
 threading these together. Known gaps belong in `TODO.md`.
 
@@ -138,7 +138,7 @@ in apps/cli, which writes `sidecar/ops.h`.
 A mod's art (icons, faces, held shapes, drawn from code) is drawn once, when a server is prepared
 (`terra prepare` bakes it into `.terra/`, by what each is made of), and only looked up at a world's start; a
 published mod carries its bake in `baked/` (sprint 157).
-The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`, `@terraverse/vehicles`, `@terraverse/flora`: the plant species, `@terraverse/fauna`: the creatures, each with its egg)
+The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`, `@terraverse/vehicles`, `@terraverse/flora`: the plant species, `@terraverse/fauna`: the creatures, each with its egg, `@terraverse/furniture`: furniture, fences, openings and building parts in four woods, `@terraverse/stations`: workbench, kiln, furnace and standing tools)
 and run through `apps/game/server`, which staging prepares into `.output/server`. The engine
 runs that folder in every world not given another. Their blocks register beside the engine's
 (`engine/build/define/registry`), so the world's matter, machines and the catalogue see them.
@@ -217,7 +217,8 @@ and heat and state do the rest. The same primitive serves a crucible, a room and
 never knows "coal" or "bronze". **Not doing:** per-block gas dynamics, finite-element stress,
 molecular chemistry, subdividing the whole world.
 
-**Making and moving** (the direction for crafting and logistics; none of it is built yet):
+**Making and moving** (the direction for crafting and logistics; built so far: the crafting grid, stations,
+firing, and furniture that's used, sprint 201):
 - **Hand-sized is magical, bigger is built.** If it fits in a hand it's an item from a catalogue;
   anything bigger (carts, cranes, mills, buildings, engines) is engineered from blocks, pieces and
   joints. No sub-voxel modelling of tools, edges or lashings.
@@ -230,22 +231,27 @@ molecular chemistry, subdividing the whole world.
   brick) is material in building sizes and becomes voxels when placed. *Loose* matter (soil,
   rubble, sawdust, ore) lies in piles. Everything has real mass; stacks are limited by weight and
   volume, never a count.
-- **Matter is simulated, shape is chosen.** Smelting, mixing, firing and cooking stay real, in the
-  world. Making a form is a *process* (knap, carve, saw, cast, forge, throw, twist, haft): a
-  station, inputs and time. A process needs a tool, a station or heat and works on a material
-  *property* (brittle, ductile, fibrous, plastic), never a name; what can't be made is offered
-  greyed, with the reason ("needs a saw", "too cold to work"), so there's no recipe to learn.
+- **Things are made in the grid.** A recipe is a pattern of things in a crafting grid, as Minecraft's: the
+  inventory's 2 × 2, a workbench's 3 × 3 (`content.recipes`). Patterns read as what they make (a chair looks like
+  a chair), and a recipe takes any thing with a tag (`tag:planks`), so one recipe serves every wood. Two recipes in
+  the same pattern are refused at start (`server/runtime/mods/recipes.cpp`).
+- **Heat is a station, and takes time.** Firing, smelting and cooking happen in a kiln, a furnace or a hearth: a
+  thing in, fuel burning, seconds per piece, carrying on while no one's looking (`engine/runtime/game/firing`).
+  The matter that's real in the world (heat, reactions) isn't yet what drives a station: later, a station's fire
+  is the world's, and what it can do follows from how hot it is.
 - **The tool decides which side it comes out.** Breaking is tool × material → output: granite by a
   pick is rubble, by a chisel a cut block; an oak by an axe is a log, a log at a saw is planks and
   sawdust. Mass is conserved across the line, and waste always lands somewhere as loose matter.
 - **One process table for hands and machines.** A bench saw is you; a sawmill is the same process
   driven by a shaft; later a worker runs it. Crafting by hand starts things, and machines exist
   for rate and continuity, never to skip a recipe.
-- **Workplaces collapse labour; distance stays real.** A station is a physical place: press F
-  and what's on and around it (worktop, rack, the chest beside it) is what you work with, never
-  a global inventory. Tools hung on it unlock and quicken its processes; a few work in the hand,
-  slower. Stations: bench, forge and anvil, kiln, wheel. The bench makes hand-sized things;
-  large things are made in the world, by processes on what's there.
+- **Workplaces are places; distance stays real.** A station is a block: press F and it opens, its grid or its
+  slots there and nowhere else, closing when you walk away, never a global inventory. Storage is the same: a
+  chest's things are in the chest. Stations today: workbench, kiln, furnace; next, the tools hung on one unlocking
+  and quickening what it makes, and what's around it (the chest beside it) to hand.
+- **Furniture is used.** Everything a shape draws can work by one field (sprint 201): opens, stores, seats, a bed
+  that's where you wake, a ladder that's climbed, joins its neighbours, bigger than a block. Using is F;
+  right-click always places.
 - **Building is easy, distance is what costs.** Some magic is needed or nothing gets built: blocks
   and trees are ordinary blocks, broken into the inventory and placed from it, as in Minecraft. The
   inventory holds amounts by mass (metric: "4.5 kg of dirt", the world's sixteenth voxels its grain),
@@ -260,9 +266,8 @@ molecular chemistry, subdividing the whole world.
   of processes recorded at a workplace) and a *route* (a journey recorded between workplaces). Whoever runs
   them, a worker, a machine or the player, is policy in a mod. Away from players a route runs
   Scheduled, conserving cargo and time, and fails honestly. The economy is sites joined by routes.
-- **First slice:** sticks and stones as items, a bench with a few forms, a pick and a chisel giving
-  rubble and cut blocks, placing cut blocks; then a waterwheel saw for the automation half. Prove
-  that loop before creatures or rails.
+- **Next slice:** a pick and a chisel giving rubble and cut blocks (the tool deciding the side), placing cut
+  blocks; then a waterwheel saw for the automation half, the same recipe driven by a shaft.
 
 **Every primitive has four parts:** properties on definitions, sparse state the engine owns,
 mod verbs (query, inject, subscribe; a mod never polls blocks), and native couplings to other
@@ -707,39 +712,37 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 22 Dec 21:01. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 24 Dec 04:08. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
-- **ci** needs-person: Master 58% (release-day churn; Windows reds already fixed), signal 4.8 min, 298 runner min; only red left is macOS Shell, awaiting your call since 12-12 (22 Dec 21:01)
+- **ci** needs-person: Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min (23 Dec 22:48)
+- **release** drifted: terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error (24 Dec 04:08)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 24 Dec 03:00 | release | ⚠ drifted | 1h09 | terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error |
+| 23 Dec 21:00 | ci | ✗ needs-person | 1h49 | Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min |
+| 23 Dec 03:00 | release | ⚠ drifted | 1h30 | terraverse v0.1.36 (Delve, games library, painted ground) on Linux and Windows, site deployed; atlas_world probe skipped as known failure (emerge stall in bodyLand, TODO.md); macOS still red |
 | 22 Dec 21:00 | ci | ✗ needs-person | 1m | Master 58% (release-day churn; Windows reds already fixed), signal 4.8 min, 298 runner min; only red left is macOS Shell, awaiting your call since 12-12 |
 | 22 Dec 09:40 | ci | ✗ needs-person | 5m | push/hot red 2 days (libzip missing server-only after sprint C) fixed, green in 2.3 min; master 75%, signal 3.1 min, 15 runner min/day; macOS Shell still awaits your call since 12-12 |
 | 22 Dec 09:40 | release | ✓ holds | 2h34 | terraverse v0.1.35 (creatures, magic, holdout) shipped on Linux and Windows after 4 Windows fixes; site deployed; macOS Shell still red on GL 2.1 |
-| 16 Dec 21:00 | ci | ✗ needs-person | 51s | v0.1.34 shipped green on Linux, Windows, mods; master 67% only because macOS Shell (GL 2.1) still waits on your call since 12-12; signal 3.8 min, 57 runner min/day |
-| 16 Dec 03:00 | release | ✓ holds | 28m | terraverse v0.1.34 shipped (plants you can work: sprints 171-172) on Linux and Windows; macOS Shell still red on GL 2.1, as before |
 
-ci 0/3 held · release 2/2 held
+ci 0/3 held · release 1/3 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **needs-person**, 22 Dec 21:01: Master 58% (release-day churn; Windows reds already fixed), signal 4.8 min, 298 runner min; only red left is macOS Shell, awaiting your call since 12-12
+✗ **needs-person**, 23 Dec 22:48: Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min
 
-greenRate: 58 · signalMinutes: 4.8 · runnerMinutes: 298 · red: release: macos (GL 2.1; cancelled at 15 min; the developer's call)
+greenRate: 20 · signalMinutes: 3.6 · runnerMinutes: 86 · red: release: macos (Build terra: terra view/ guard vs /private/var; fixed in bf6214a7b, unpushed)
 
-Last session (22 Dec 21:01):
+Last session (23 Dec 22:48):
 
-> I reported this run as **needs-person**. Master's green rate fell to 58% (7 of 12 runs), time to signal rose to 4.8 min, and runners used 298 min in the day. The only red left on master is the release workflow's macOS job, the same one that has waited on you since 12-12. I changed no code and pushed no fix.
->
-> **Why the numbers dropped:** today was release day. Three release runs failed at the Windows engine build, and one also failed at the macOS terra build. The release control fixed the Windows builds before shipping v0.1.35, and the latest push run on master is green. On the v0.1.35 release run itself, macOS was the only job that didn't pass: it was cancelled after 15 minutes without reaching a failing step. The release control blames macOS's GL 2.1 driver, as on earlier runs. I didn't read the log to confirm that. The 298 min a day is mostly release-day retries and shouldn't be read as the usual cost.
->
-> **What I did:** I measured these numbers with `bun ci:status`, checked which step failed in each red release run, and committed the new numbers and a log line to `.agents/notes/ci.md`. I recorded the vitals and state, then reported.
+> I reported this run as **needs-person**. Master's release is red, and my fix sits in a local commit that I left unpushed. Master's green rate over the window is 1 of 5 (20%), time to signal is 3.6 min, and runners used 86 min.
 >
 > …
 
@@ -747,17 +750,11 @@ Last session (22 Dec 21:01):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 22 Dec 11:59: terraverse v0.1.35 (creatures, magic, holdout) shipped on Linux and Windows after 4 Windows fixes; site deployed; macOS Shell still red on GL 2.1
+⚠ **drifted**, 24 Dec 04:08: terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error
 
-shipped: terraverse@0.1.35, site · held: none · fixes: 7 · decisions: Committed the developer's staged creature calls/punches work and its faunagen fix (081c7b93c), Updated stale planetarium floor (40) and lab knob-order tests (e83bfe064), Bumped tools 0.2.1 and vehicles 0.2.2 for re-baked art (cf8a32e79), Shipped from a worktree of HEAD via release:tag since the checkout was being edited live
+shipped: terraverse@0.1.37 · held: none · fixes: 1 · decisions: Shipped from a worktree of HEAD via release:tag; the checkout holds live uncommitted work (Delve, making, sprint 201), not touched, and its master is 3 commits behind origin, Committed the staged NearArena stride change bc41311b1 left out, unaltered: master did not compile without it (7d6169291), game.magic (matter step < 12 ms) and game.aircraft (load in 120 s) failed under a parallel agent build at load 12; both pass alone, no change made, macOS red at Build the engine: curl symbols unresolved linking httpfetch.cpp and colorize.cpp; shipped Linux and Windows without it
 
-Last session (22 Dec 12:14):
+Last session (24 Dec 04:08):
 
-> Run 51048548509 finished green and v0.1.35 is out: https://github.com/artificial-cognition-laboratories/terraverse/releases/tag/v0.1.35
->
-> - **Builds:** Linux, Windows, mods and publish passed. macOS failed on its GL 2.1 driver as before, which doesn't hold a release.
-> - **Site:** deployed.
-> - **Report:** filed as holds.
->
-> There's nothing left to check. The one thing that needs you is your local `master`, which has two unpushed commits and has diverged from origin. Run `git pull --rebase` before you push.
+> That notice was the last background wait closing; the release had already finished, so nothing changes. v0.1.37 is out on Linux and Windows, and the run is reported.
 <!-- /axon:controls -->

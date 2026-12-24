@@ -109,7 +109,7 @@ void plants(Builder &b, const Tile &tile, const Palette &palette, Shading shadin
 	for (const PlantVoxel &v : tile.plants) {
 		if (v.i < 0 || v.i >= TILE || v.j < 0 || v.j >= TILE)
 			continue; // (the border's: only for its faces' neighbours)
-		b.quarter = (u8)((v.i >= TILE / 2) | (v.j >= TILE / 2) << 1);
+		b.block = blockOf(v.i, v.j);
 		b.cell_at = v.j * TILE + v.i;
 		b.plant_floor = (float)tile.at(v.i, v.j).ground + 0.5f; // (a voxel on it: v.y = ground + 1, its y0 this)
 		const float x0 = (float)(v.i * cell) - 0.5f, x1 = x0 + (float)cell, z0 = (float)(v.j * cell) - 0.5f, z1 = z0 + (float)cell;
@@ -159,7 +159,7 @@ void plants(Builder &b, const Tile &tile, const Palette &palette, Shading shadin
 			}
 			// (lit alike at every corner, its normals its face's: one of a merge's)
 			if (merging && std::all_of(lit + 1, lit + 4, [&](float l) { return std::abs(l - lit[0]) < 1.f / 512; })) {
-				merge.add({ .f = f, .i = v.i, .j = v.j, .y = v.y, .quarter = b.quarter, .cell_at = b.cell_at,
+				merge.add({ .f = f, .i = v.i, .j = v.j, .y = v.y, .block = b.block, .cell_at = b.cell_at,
 					.floor = b.plant_floor, .colour = colour, .lit = lit[0] });
 				return;
 			}

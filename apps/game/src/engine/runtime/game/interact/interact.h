@@ -30,6 +30,8 @@ void scatter(ServerEnvironment &env, v3s16 p, const std::vector<ItemStack> &item
 
 // The way a player looks, a unit vector.
 v3f lookDir(PlayerSAO *sao);
+// The way a look's facing, as the engine's facedir (0 +z, 1 +x, 2 −z, 3 −x): along whichever of x and z is the larger.
+u8 facedirOf(v3f dir);
 
 // `digger` (null: the world itself) digs the block at p. False if it can't be dug.
 bool dig(engine::World &world, PlayerSAO *digger, v3s16 p);

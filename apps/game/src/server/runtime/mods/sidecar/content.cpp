@@ -1,5 +1,6 @@
 #include "src/server/runtime/mods/sidecar/content.h"
 #include "src/server/runtime/mods/sidecar/content_blocks.h"
+#include "src/server/runtime/mods/sidecar/content_recipes.h"
 
 #include "src/server/runtime/mods/sidecar/msgpack.h"
 #include "src/server/runtime/mods/sidecar/ops.h"
@@ -56,6 +57,13 @@ Content read(const mp::Value &p)
 			if (!i.at("spell").isNil())
 				item.spell = spellOf(item.name, i.at("spell"));
 			item.aura = nameOr(i.at("aura"));
+			item.wear = (int)i.at("wear").asInt();
+			item.drink = i.at("drink").asBool();
+			item.tags = tagsOf(i);
+			if (!i.at("imbue").isNil()) {
+				item.imbue_element = i.at("imbue").at("element").asString();
+				item.imbue_harm = (float)i.at("imbue").at("harm").asNumber();
+			}
 			content.items.push_back(std::move(item));
 		}
 		for (const mp::Value &m : p.at("media").asArray())
@@ -66,6 +74,7 @@ Content read(const mp::Value &p)
 			content.creatures.push_back({ s.at("name").asString(), s.at("json").asString() });
 		for (const mp::Value &s : p.at("effects").asArray())
 			content.effects.push_back({ s.at("name").asString(), s.at("json").asString() });
+		recipesOf(p, content);
 	} catch (const mp::Error &e) {
 		throw Error(std::string("its content isn't what the engine reads: ") + e.what());
 	}
@@ -77,7 +86,7 @@ std::string fingerprint(const Content &content)
 	std::string out;
 	for (const auto &b : content.blocks) {
 		out += b.name + '\n' + b.description + '\n' + b.matter + '\n' + std::to_string(b.share) + '\n' +
-				(b.charge ? std::to_string(*b.charge) : "") + '\n' + std::to_string(b.light) + (b.solid ? " solid " : " ") + b.icon.value_or("") + ' ' + b.aura.value_or("") + '\n';
+				(b.charge ? std::to_string(*b.charge) : "") + '\n' + std::to_string(b.light) + (b.solid ? " solid " : " ") + (b.grain ? "grain " : "") + b.icon.value_or("") + ' ' + b.aura.value_or("") + '\n';
 		for (const auto &box : b.fixed)
 			for (const double n : box)
 				out += std::to_string(n) + ' ';
@@ -85,10 +94,24 @@ std::string fingerprint(const Content &content)
 			for (const auto &box : *b.mounted)
 				for (const double n : box)
 					out += std::to_string(n) + ' ';
+		out += b.mesh.value_or("") + ' ' + b.station.value_or("") + ' ' + b.toggles.value_or("") + ' ' + b.high.value_or("") + ' ' +
+				b.twin_of.value_or("") + (b.away ? " away" : "") + ' ' + std::to_string(b.storage) + ' ' + b.mount.value_or("");
+		for (const auto &p : b.pieces)
+			out += ' ' + p.name + ':' + std::to_string(p.offset[0]) + ',' + std::to_string(p.offset[1]) + ',' + std::to_string(p.offset[2]);
+		if (b.piece)
+			out += " of " + b.piece->name;
+		if (b.connects)
+			out += " joins " + b.connects->to + ' ' + std::to_string(b.connects->ways.size());
+		if (b.climbable)
+			out += " climbable";
+		out += " seat " + std::to_string(b.seat) + (b.bed ? " bed" : "");
+		for (const std::string &t : b.tags)
+			out += " tag " + t;
 		out += '\n';
 		for (const auto &t : b.tiles)
 			out += t + '\n';
 	}
+	out += recipesPrinted(content);
 	for (const auto &i : content.items)
 		out += i.name + '\n' + i.description + '\n' + i.icon + '\n' + (i.voxels ? serialized(*i.voxels) : "") + '\n' + (i.tool ? "tool" : "") + '\n' + i.form.value_or("") + '\n' + described(i);
 	for (const auto &m : content.media)
@@ -267,12 +290,16 @@ magic::Spell spellOf(const std::string &item, const mp::Value &v)
 	if (!v.at("temperature").isNil())
 		s.temperature = (float)v.at("temperature").asNumber();
 	s.harm = (float)v.at("harm").asNumber();
+	s.element = v.at("element").asString();
 	s.push = (float)v.at("push").asNumber();
 	s.cooldown = (float)v.at("cooldown").asNumber();
 	s.count = (int)v.at("count").asInt();
 	s.every = (float)v.at("every").asNumber();
 	s.spread = (float)v.at("spread").asNumber();
 	s.height = (float)v.at("height").asNumber();
+	s.fan = (float)v.at("fan").asNumber();
+	s.homing = (float)v.at("homing").asNumber();
+	s.pierce = (int)v.at("pierce").asInt();
 	return s;
 }
 
@@ -323,9 +350,17 @@ std::string described(const Content::Item &i)
 		os << int(i.spell->kind) << ' ' << i.spell->effect << ' ' << i.spell->impact.value_or("") << ' ' << i.spell->reach << ' '
 		   << i.spell->range << ' ' << i.spell->speed << ' ' << i.spell->temperature.value_or(-1) << ' ' << i.spell->harm << ' '
 		   << i.spell->push << ' ' << i.spell->cooldown << ' ' << i.spell->count << ' ' << i.spell->every << ' '
-		   << i.spell->spread << ' ' << i.spell->height << '\n';
+		   << i.spell->spread << ' ' << i.spell->height << ' ' << i.spell->element << ' ' << i.spell->fan << ' ' << i.spell->homing << ' ' << i.spell->pierce << '\n';
 	if (i.aura)
 		os << "aura " << *i.aura << '\n';
+	if (i.wear)
+		os << "wear " << i.wear << '\n';
+	if (i.drink)
+		os << "drink\n";
+	for (const std::string &t : i.tags)
+		os << "tag " << t << '\n';
+	if (!i.imbue_element.empty())
+		os << "imbue " << i.imbue_element << ' ' << i.imbue_harm << '\n';
 	if (i.design) {
 		for (const auto &p : i.design->parts) {
 			os << p.item << ' ';

@@ -36,9 +36,22 @@ Crowns::Crowns(Opts o) :
 				m_quarters[q].push_back({ r.i1 - r.i0, range.index + r.i0, (s32)range.vertex });
 				m_quarter_boxes[q] = packed.quarterBoxes[q];
 			}
+			for (int k = 0; k < BLOCKS; k++) {
+				const Packed::Range &r = packed.blockRanges[k];
+				if (r.i1 == r.i0)
+					continue;
+				m_blocks[k].push_back({ r.i1 - r.i0, range.index + r.i0, (s32)range.vertex });
+				m_block_boxes[k] = packed.blockBoxes[k];
+			}
 		} else {
 			const int q = part.quarter;
 			m_quarters[q].push_back(run);
+			const int k = part.block;
+			if (m_blocks[k].empty())
+				m_block_boxes[k] = packed.boxes[p];
+			else
+				m_block_boxes[k].addInternalBox(packed.boxes[p]);
+			m_blocks[k].push_back(run);
 			if (boxed[q])
 				m_quarter_boxes[q].addInternalBox(packed.boxes[p]);
 			else

@@ -1,15 +1,16 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 22 Dec 21:01. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 24 Dec 04:08. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✗ | ci | needs-person | Master 58% (release-day churn; Windows reds already fixed), signal 4.8 min, 298 runner min; only red left is macOS Shell, awaiting your call since 12-12 | 22 Dec 21:01 |
-| ✓ | release | holds | terraverse v0.1.35 (creatures, magic, holdout) shipped on Linux and Windows after 4 Windows fixes; site deployed; macOS Shell still red on GL 2.1 | 22 Dec 11:59 |
+| ✗ | ci | needs-person | Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min | 23 Dec 22:48 |
+| ⚠ | release | drifted | terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error | 24 Dec 04:08 |
 
 ## Needs you
 
-- **ci**: Master 58% (release-day churn; Windows reds already fixed), signal 4.8 min, 298 runner min; only red left is macOS Shell, awaiting your call since 12-12
+- **ci**: Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min
+- **release**: terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error
 
 ## Vitals
 
@@ -17,22 +18,22 @@ _Written by axon from `.agents/control` after every run, 22 Dec 21:01. Don't edi
 |---|---|---|---|---|
 | Test coverage | 85.6% | ▲ 0.4% better | apps/game/src/client 63.4% | 28 Nov 09:00 |
 | Errors | 15 | ▼ 3 better | apps/game/library/matter 4 | 28 Nov 09:00 |
-| Failing checks | 42 | ▲ 9 worse | .github/workflows 42 | 22 Dec 21:01 |
+| Failing checks | 80 | ▲ 55 worse | .github/workflows 80 | 23 Dec 22:48 |
 | Debt markers | 5 | ▼ 100 better | apps/game/src/client/app/shell/interface/src/game/inventory/CreativePanel.vue 1 | 28 Nov 14:16 |
-| Duration | 288s | ▲ 174s worse | .github/workflows 288s | 22 Dec 21:01 |
+| Duration | 216s | ▲ 30s worse | .github/workflows 216s | 23 Dec 22:48 |
 
 ## State
 
 **ci**
 
-- greenRate: 58
-- signalMinutes: 4.8
-- runnerMinutes: 298
-- red: release: macos (GL 2.1; cancelled at 15 min; the developer's call)
+- greenRate: 20
+- signalMinutes: 3.6
+- runnerMinutes: 86
+- red: release: macos (Build terra: terra view/ guard vs /private/var; fixed in bf6214a7b, unpushed)
 
 **release**
 
-- shipped: terraverse@0.1.35, site
+- shipped: terraverse@0.1.37
 - held: none
-- fixes: 7
-- decisions: Committed the developer's staged creature calls/punches work and its faunagen fix (081c7b93c), Updated stale planetarium floor (40) and lab knob-order tests (e83bfe064), Bumped tools 0.2.1 and vehicles 0.2.2 for re-baked art (cf8a32e79), Shipped from a worktree of HEAD via release:tag since the checkout was being edited live
+- fixes: 1
+- decisions: Shipped from a worktree of HEAD via release:tag; the checkout holds live uncommitted work (Delve, making, sprint 201), not touched, and its master is 3 commits behind origin, Committed the staged NearArena stride change bc41311b1 left out, unaltered: master did not compile without it (7d6169291), game.magic (matter step < 12 ms) and game.aircraft (load in 120 s) failed under a parallel agent build at load 12; both pass alone, no change made, macOS red at Build the engine: curl symbols unresolved linking httpfetch.cpp and colorize.cpp; shipped Linux and Windows without it

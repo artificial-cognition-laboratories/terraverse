@@ -97,8 +97,6 @@ public:
 	// The ArcLabs account (who's signed in).
 	class Account &account();
 
-	// Where item icons are written; served to the page as shell://item/.
-	const std::string &itemDir() const;
 	// Where a local mod's pictures are written for its Contents: served as shell://contents/.
 	const std::string &contentsDir() const;
 	// The player's multiplier on the page's size: it's drawn at it from the next frame.

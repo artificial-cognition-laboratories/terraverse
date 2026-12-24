@@ -37,7 +37,7 @@ export function View(opts: { out: (mod: Mod) => string }) {
             ...pieces.map((p, i) => `    ${JSON.stringify(p.name)}: { kind: ${JSON.stringify(p.kind)}, component: p${i} },`),
             `}`,
         ].join("\n") + "\n")
-        const styles: string[] = []
+        const styles: Style[] = []
         try {
             const result = await Bun.build({
                 entrypoints: [entry],
@@ -57,7 +57,8 @@ export function View(opts: { out: (mod: Mod) => string }) {
             rmSync(entry, { force: true })
         }
         // always there, if empty: what a frame asks for is the same for every mod
-        const css = styles.join("\n")
+        // by file, not the order the bundler loaded them in (in parallel): the same view, the same bytes
+        const css = styles.toSorted((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : a.at - b.at).map(s => s.code).join("\n")
         await Bun.write(`${out}/view.css`, css)
         const hasher = new Bun.CryptoHasher("sha256")
         hasher.update(await Bun.file(`${out}/view.js`).arrayBuffer())
@@ -149,8 +150,11 @@ function declaredIn(source: string, file: string): { types: string[]; props: str
     return out
 }
 
+/** A .vue file's style, compiled: which file, which of its styles. */
+type Style = { file: string; at: number; code: string }
+
 /** .vue files compiled as they're bundled; their styles gathered into `styles`, scoped to each. */
-function sfc(mod: Mod, styles: string[]): BunPlugin {
+function sfc(mod: Mod, styles: Style[]): BunPlugin {
     return {
         name: "terra-view-sfc",
         setup(build) {
@@ -198,10 +202,10 @@ function sfc(mod: Mod, styles: string[]): BunPlugin {
                 }
                 if (scoped) code += `\n_sfc_main.__scopeId = "data-v-${id}"`
                 code += `\n_sfc_main.__name = ${JSON.stringify(file)}\nexport default _sfc_main\n`
-                for (const style of descriptor.styles) {
+                for (const [at, style] of descriptor.styles.entries()) {
                     const css = compileStyle({ source: style.content, filename: args.path, id: `data-v-${id}`, scoped: style.scoped })
                     if (css.errors.length > 0) throw failed(mod, file, css.errors[0])
-                    styles.push(css.code)
+                    styles.push({ file: file, at: at, code: css.code })
                 }
                 return { contents: code, loader: "ts" }
             })

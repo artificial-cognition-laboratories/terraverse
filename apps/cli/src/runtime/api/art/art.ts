@@ -6,6 +6,12 @@ import { reader } from "../read"
 import type { ShapesT } from "../shape"
 import { face, icon, voxels, type Grain, type Voxels } from "./light"
 import type { MaterialsT } from "./material"
+import { model, turned, type Turn } from "./model"
+import { pieces, type Box16 } from "./pieces"
+
+/** A block drawn from a shape: its mesh (.obj), the picture it's coloured from (a texture's handle), the box round
+ * what's filled, how much it fills, and the boxes it's bumped into. */
+export type BlockModel = { obj: string; atlas: object; box: Box16; fill: number; boxes: readonly Box16[] }
 import { paint } from "./paint"
 import { spec } from "./spec"
 import { ART_VERSION, type ArtStore } from "./store"
@@ -71,9 +77,29 @@ export function Art(opts: { running: RunningT; store: ArtStore; materials: Mater
         return opts.store.held(loading(), key("held", { shape: n.key, version: ART_VERSION, ...(grain === 16 ? {} : { grain: grain }) }), () => voxels(n, name, grain))
     }
 
-    const api = Object.freeze({ texture: texture, material: opts.materials.create, icon: shapeIcon, surface: surface, rings: rings })
+    /**
+     * A shape made a block (sprint 200): its mesh (.obj text, for the mod's media), the picture its faces are
+     * coloured from (a handle, as a texture's), and the box round what's filled, in the node's frame.
+     */
+    function blockModel(shape: unknown, name: string, turn: Turn = "none"): BlockModel {
+        return modelOf(shape, name, turned(held(shape, name), turn))
+    }
 
-    return { api: api, held: held }
+    /** A big piece's blocks (sprint 201): its shape, `size` blocks, cut into a model each, by its offset in blocks. */
+    function blockPieces(shape: unknown, name: string, size: readonly [number, number, number]): { offset: [number, number, number]; model: BlockModel }[] {
+        return pieces.split(held(shape, name), size, name).map(p => ({ offset: p.offset, model: modelOf(shape, name, p.voxels) }))
+    }
+
+    /** `v` meshed; its atlas the shape's, the same for each of its turns and pieces (they keep its palette). */
+    function modelOf(shape: unknown, name: string, v: Voxels): BlockModel {
+        const made = model.of(v, name)
+        const n = opts.shapes.of(shape, `${name}'s shape`)
+        return { obj: made.obj, atlas: drawn("atlas", { shape: n.key }, () => made.atlas), box: made.box, fill: made.fill, boxes: made.boxes }
+    }
+
+    const api = Object.freeze({ texture: texture, material: opts.materials.create, block: opts.materials.block, icon: shapeIcon, surface: surface, rings: rings })
+
+    return { api: api, held: held, model: blockModel, pieces: blockPieces }
 }
 
 export type ArtT = ReturnType<typeof Art>

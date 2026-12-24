@@ -76,7 +76,6 @@ struct Shell::Impl
 	Pump pump; // Chromium's loop, where the engine runs it (macOS)
 	Underlays underlays;
 	Opts opts;
-	std::string item_dir;
 	std::string contents_dir; // local mods' pictures, as terra drew them (bridge/local_mods.h)
 	Layout layout; // where the game and the page sit in the window
 	Inbox inbox; // before what posts to it
@@ -118,7 +117,6 @@ struct Shell::Impl
 
 	explicit Impl(const Opts &o) :
 		opts(o),
-		item_dir(o.cache_dir + "/items"),
 		contents_dir(o.cache_dir + "/contents"),
 		layout({ .driver = o.driver, .scale = { .density = o.scale, .chosen = o.ui_scale } }),
 		canvas(makeCanvas(o.driver, o.gpu, "the page", Glass::Frosted)),

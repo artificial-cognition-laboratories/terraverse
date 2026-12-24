@@ -44,6 +44,8 @@ struct Drawn
 	// with boxes: its plants' runs in the far arena (the whole tile's, or its quarter's), and their bounds; none: none
 	const std::vector<ArenaRun> *crowns = nullptr;
 	aabb3f crowns_box{ v3f(0) };
+	// drawn whole: its plants a quarter at a time too, each quarter's runs and bounds (none: a stand-in's, `crowns`)
+	const Crowns *quarters = nullptr;
 };
 
 /*

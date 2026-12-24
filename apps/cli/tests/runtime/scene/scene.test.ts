@@ -1,5 +1,6 @@
 // Scenes (the runtime's world.scenes) against a world that keeps every block it's given (sprint 190).
 import { describe, expect, test } from "bun:test"
+import { lib } from "./lib"
 import { none } from "./none"
 import { Scene } from "../../../src/runtime/api/game/scene/scene"
 import type { Area, Target, Vec3 } from "../../../src/runtime/api/game/scene/types"
@@ -27,7 +28,7 @@ function Blocks() {
 
 const WALL = "test:wall"
 const scene = (world: Target) => Scene({
-    things: none,
+    ...lib({ things: none }),
     world: world,
     origin: [0, 10, 0],
     ground: { block: "test:ground", depth: 2, margin: 4 },

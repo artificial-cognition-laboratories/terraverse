@@ -1,0 +1,85 @@
+{
+	"note": "The stock forms a block is laid as (sprint 197), each turned to face a side and upside down: its 64 quarters as hex, bit x + 4z + 16y (0.25 m each). Both the scene API (apps/cli shape/forms.ts) and the engine (library/universe/form/forms) are held to it.",
+	"forms": {
+		"slab": {
+			"north": "00000000ffffffff",
+			"north upside": "ffffffff00000000",
+			"east": "00000000ffffffff",
+			"east upside": "ffffffff00000000",
+			"south": "00000000ffffffff",
+			"south upside": "ffffffff00000000",
+			"west": "00000000ffffffff",
+			"west upside": "ffffffff00000000"
+		},
+		"plate": {
+			"north": "000000000000ffff",
+			"north upside": "ffff000000000000",
+			"east": "000000000000ffff",
+			"east upside": "ffff000000000000",
+			"south": "000000000000ffff",
+			"south upside": "ffff000000000000",
+			"west": "000000000000ffff",
+			"west upside": "ffff000000000000"
+		},
+		"half": {
+			"north": "ff00ff00ff00ff00",
+			"north upside": "ff00ff00ff00ff00",
+			"east": "cccccccccccccccc",
+			"east upside": "cccccccccccccccc",
+			"south": "00ff00ff00ff00ff",
+			"south upside": "00ff00ff00ff00ff",
+			"west": "3333333333333333",
+			"west upside": "3333333333333333"
+		},
+		"panel": {
+			"north": "f000f000f000f000",
+			"north upside": "f000f000f000f000",
+			"east": "8888888888888888",
+			"east upside": "8888888888888888",
+			"south": "000f000f000f000f",
+			"south upside": "000f000f000f000f",
+			"west": "1111111111111111",
+			"west upside": "1111111111111111"
+		},
+		"stairs": {
+			"north": "ff00ff00ffffffff",
+			"north upside": "ffffffffff00ff00",
+			"east": "ccccccccffffffff",
+			"east upside": "ffffffffcccccccc",
+			"south": "00ff00ffffffffff",
+			"south upside": "ffffffff00ff00ff",
+			"west": "33333333ffffffff",
+			"west upside": "ffffffff33333333"
+		},
+		"pane": {
+			"north": "00f000f000f000f0",
+			"north upside": "00f000f000f000f0",
+			"east": "2222222222222222",
+			"east upside": "2222222222222222",
+			"south": "0f000f000f000f00",
+			"south upside": "0f000f000f000f00",
+			"west": "4444444444444444",
+			"west upside": "4444444444444444"
+		},
+		"post": {
+			"north": "0660066006600660",
+			"north upside": "0660066006600660",
+			"east": "0660066006600660",
+			"east upside": "0660066006600660",
+			"south": "0660066006600660",
+			"south upside": "0660066006600660",
+			"west": "0660066006600660",
+			"west upside": "0660066006600660"
+		},
+		"beam": {
+			"north": "0ff00ff000000000",
+			"north upside": "000000000ff00ff0",
+			"east": "6666666600000000",
+			"east upside": "0000000066666666",
+			"south": "0ff00ff000000000",
+			"south upside": "000000000ff00ff0",
+			"west": "6666666600000000",
+			"west upside": "0000000066666666"
+		}
+	}
+}

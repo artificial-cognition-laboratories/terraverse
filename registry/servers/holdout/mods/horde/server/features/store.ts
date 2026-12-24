@@ -9,7 +9,7 @@ export function Store(opts: { match: MatchT; points: PointsT; wall: WallT }) {
     // G opens the wall anywhere: the shop's key, in place of the wiki's
     game.keys.take("wiki", { label: "Shop" }, player => opts.wall.open(player))
     opts.match.onBegin(yard => {
-        opts.match.offer(yard.door, { text: "Hold F: open the door", cost: RULES.price.door, hold: 0.5 }, player => {
+        if (yard.door) opts.match.offer(yard.door, { text: "Hold F: open the door", cost: RULES.price.door, hold: 0.5 }, player => {
             opts.points.spend(player, RULES.price.door)
             yard.openDoor()
             opts.match.horde?.open("store")

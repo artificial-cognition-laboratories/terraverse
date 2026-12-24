@@ -677,6 +677,7 @@ Mover::Stepped Mover::step(const Input &in)
 			next = keepOnEdge(was.foot, next);
 		if (!was.on_ground) // falling: the air holds it back
 			next -= v * (0.5f * h.air * v.getLength() * DRAG_AREA / MASS * (float)physics::STEP);
+		next = m_ladder.step({ .foot = was.foot, .ahead = in.ahead, .jump = in.jump, .hold = m_asked == Stance::CROUCH, .free = m_stance == Stance::STAND || m_stance == Stance::CROUCH }, next);
 	}
 		if (!was.on_ground) {
 		// it goes by its velocity as it is halfway there (the grid's

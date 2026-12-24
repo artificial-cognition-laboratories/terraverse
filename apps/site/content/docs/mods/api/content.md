@@ -43,15 +43,20 @@ interface Blocks {
 interface BlockDef {
     matter: SubstanceName | MixtureName   // what it's made of. everything physical follows
     share?: number                        // 0–1: how much of the block is matter. default 1
-    texture: TextureName | { top?: TextureName; bottom?: TextureName; sides: TextureName }
+    texture: Faces | { lower: Faces; upper: Faces }   // a block two tall: each half's
     sounds?: { place?: SoundName; break?: SoundName; step?: SoundName }
     charge?: { joules: number }           // an explosive: what it releases when set off (see items, arms)
     light?: number                        // 0–14: how bright it shines (14 is the sun's). default 0
     box?: Box | Box[] | { floor: Box; wall: Box; ceiling?: Box }   // its shape when it isn't a cube
     solid?: boolean                       // false: walked through, as a torch. default true
     icon?: TextureName                    // shown in the inventory and held, for a block that isn't a cube
+    swings?: boolean | "flat"             // a door: used (F), it turns a quarter about its box's left end; "flat": a trapdoor
+    height?: 1 | 2                        // two tall: it takes the block above too, and goes whole
+    tags?: readonly string[]              // what it is among others ("planks"): a recipe takes any with a tag
     on?: BlockHandlers
 }
+
+type Faces = TextureName | { top?: TextureName; bottom?: TextureName; sides: TextureName }
 
 // [x1, y1, z1, x2, y2, z2] in sixteenths of a block, each 0–16. Each face shows the part of its
 // texture the box covers. { floor, wall, ceiling } is mounted: it's put on a floor, against a wall
@@ -102,6 +107,83 @@ interface BlockType {
 }
 ```
 
+### Blocks from a shape
+
+Furniture, stations, anything solid that isn't a cube: give a [shape](/docs/mods/api/shape) instead of a texture
+and box. It's drawn as its shape at the world's grain, within its metre cube (every part 0–16 each way), its
+front (+z, toward you) turned to whoever places it. It's selected and bumped into by the box round what's filled,
+and its icon is drawn from it.
+
+```ts check
+const oak = art.material({ matter: "wood", base: ["#5a3a20", "#8a5d34", "#a8743f", "#c0905a", "#d0a46c"] })
+const stool = shape.union(
+    shape.box({ at: [8, 9, 8], size: [10, 2, 10], material: oak }),     // the seat
+    ...[[4, 4], [12, 4], [4, 12], [12, 12]].map(([x, z]) =>
+        shape.box({ at: [x!, 4, z!], size: [2, 8, 2], material: oak })), // the legs
+)
+content.blocks.create("kilns:stool", { matter: "wood", share: 0.2, shape: stool })
+```
+
+A shaped block can also work (sprint 201). Each is one field, and the engine does the rest:
+
+| Field | What it does |
+|---|---|
+| `opens: Shape` | Used (F), it's drawn as this instead (a gate swung open, shutters folded back), and back again. `away: true` turns it to open away from whoever opens it |
+| `swings: "flat"` | A trapdoor: used, it flips up about its back edge. Put on the top half of a face, it lies at the top of its block |
+| `storage: { slots }` | A store: used, its slots (1–108) open beside the player's. Kept with the block; broken, what's in it falls out |
+| `size: [x, y, z]` | Bigger than a block (a bed's `[1, 1, 2]`, a wardrobe's `[1, 2, 1]`): drawn in sixteenths across all of it, placed whole where there's room, broken whole from any of its blocks |
+| `mount: "wall" \| "ceiling"` | Goes only against a wall, its back (z 0) to it, or only under a ceiling |
+| `connects: { to, side? }` | Joins its neighbours: one of group `to`, or a solid block. `side` is the arm drawn toward each, reaching to z 0 as drawn (a fence's rails); a gate gives no side, and fences join it |
+| `seat: { height }` | Sat on with F, facing its front, its seat `height` sixteenths up; F or Space gets up |
+| `bed: true` | Lain in with F: its sleeper wakes there after dying, and when everyone's asleep at night it's morning |
+| `climbable: true` | A ladder: walked into, or Space held, a body goes up it |
+
+```ts check
+const oak = art.material({ matter: "wood", base: ["#5a3a20", "#8a5d34", "#a8743f", "#c0905a", "#d0a46c"] })
+content.blocks.create("kilns:chest", { matter: "wood", storage: { slots: 27 }, tags: ["chest"],
+    shape: shape.box({ at: [8, 6, 8], size: [14, 12, 12], material: oak }) })
+content.blocks.create("kilns:bench_seat", { matter: "wood", size: [2, 1, 1], seat: { height: 8 },
+    shape: shape.box({ at: [16, 7, 8], size: [30, 2, 8], material: oak }) })
+```
+
+### Stations
+
+`station: "crafting"` makes a block a crafting bench: used (F), it opens the whole 3 × 3 crafting grid
+(the inventory has its own 2 × 2). Walk away and it closes, and what was in the grid goes back to the player.
+
+`station: "kiln"` or `"furnace"` makes an oven: used, it opens a slot for what's fired, one for its fuel and one for
+what it makes. Its fuel burns piece by piece and what's in it fires for its recipe's seconds
+([recipes](#recipes)); it carries on while no one's looking.
+
+```ts check
+const oak = art.material({ matter: "wood", base: ["#5a3a20", "#8a5d34", "#a8743f", "#c0905a", "#d0a46c"] })
+content.blocks.create("kilns:bench", { matter: "wood", share: 0.3, station: "crafting",
+    shape: shape.box({ at: [8, 7, 8], size: [16, 14, 12], material: oak }) })
+```
+
+### Doors
+
+```ts check
+content.blocks.create("kilns:door", {
+    matter: "wood",
+    share: 0.8,
+    texture: { lower: "door_lower.png", upper: "door_upper.png" },
+    icon: "door.png",
+    box: [0, 0, 0, 16, 16, 3],
+    swings: true,
+    height: 2,
+})
+```
+
+A door is a box along one edge of its block, drawn as it faces +z, that `swings`: used (F), it
+turns a quarter about the left end of its box, so it lies along the edge beside, and turns back
+the next time. Placed, it faces whoever placed it, and is hinged at whichever side of its middle
+they aimed: the right-hinged one is its mirror image, so a handle drawn on the right of the texture
+stays opposite the hinge. Right-clicking always builds against it.
+
+`height: 2` makes it two blocks tall: it needs room above it, and breaking either half breaks the
+whole, which gives back one door. Each half has its own texture.
+
 ### Behaviour belongs to the block
 
 *Not yet:* a block's own `on` handlers. Today a mod reacts to blocks through the world (`world.on("placed" | "broken")`) and offers what's done at one with a [prompt](/docs/mods/api/game/worlds#prompts).
@@ -123,11 +205,34 @@ What a block does when it's used, placed or broken is part of what it is, so it'
 it. To watch blocks you didn't make, say every `core:` block broken in a world, use
 [universe](/docs/mods/api/game/worlds#events).
 
-## things and scenes
+## Recipes
+
+What's made in the crafting grid, as Minecraft's: put things in, take what they make out. A pattern goes
+anywhere in the grid; each letter is a slot, a space an empty one, and the key says what each letter is. A
+pattern that fits in 2 × 2 is made in the inventory too; a bigger one only at a bench. A shapeless recipe takes
+its things in any slots. Recipes may name any mod's things; every name must be a thing there is when the world
+starts. What a recipe takes may be any thing with a tag, `"tag:planks"`. Two recipes taking the same things in the
+same pattern are refused when the world starts: the grid could make only one.
+
+```ts check
+content.recipes.create({ makes: "kilns:bench", pattern: ["pp", "pp"], key: { p: "tag:planks" } })
+content.recipes.create({ makes: "materials:oak_planks", count: 4, from: ["core:log"] })
+```
+
+What a kiln or a furnace makes is a firing: a thing put in it, fired for its seconds while its fuel burns. Fuels say
+how long a piece burns.
+
+```ts check
+content.recipes.fire({ from: "core:ore_iron", makes: "kilns:iron_ingot", seconds: 10, at: "furnace" })
+content.recipes.fuel({ from: "tag:log", seconds: 15 })
+```
+
+## things, styles, prefabs and scenes
 
 `content.things.create(name, { cells })` declares something made of blocks, placed whole in a scene;
 `content.scenes.create(name, { ground, clear, walk, layout })` declares a map, built in any world by
-`world.scenes.place(name, at)`. Both are known only to the runtime: the engine sees the blocks they lay. See
+`world.scenes.place(name, at)`. `content.styles.create(name, def)` declares how buildings are built, and
+`content.prefabs.create(name, { build })` a piece placed many times, turned. All are known only to the runtime: the engine sees the blocks they lay. See
 [scenes](/docs/mods/api/game/scenes).
 
 ## parts and machines

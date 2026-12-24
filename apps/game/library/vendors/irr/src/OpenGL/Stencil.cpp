@@ -13,6 +13,7 @@ namespace video
 
 namespace
 {
+constexpr GLuint FIRST = 1, SECOND = 2; // the passes' bits
 // a triangle past the screen's corners, on the depth's far end
 const char *const VERTEX = R"(#version 330 core
 void main()
@@ -78,7 +79,7 @@ void Stencil::mark(bool on)
 	GL.ClearStencil(0);
 	GL.Clear(GL_STENCIL_BUFFER_BIT);
 	GL.Enable(GL_STENCIL_TEST);
-	GL.StencilFunc(GL_ALWAYS, 1, 0xff);
+	GL.StencilFunc(GL_ALWAYS, FIRST, 0xff);
 	// (marked where it's drawn: past the depth test, so what's hidden isn't)
 	GL.StencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
 }
@@ -94,6 +95,20 @@ void Stencil::onlyUnmarked(bool on)
 	GL.StencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
 }
 
+void Stencil::onlyUnmarkedMarking(bool on)
+{
+	if (!on) {
+		GL.Disable(GL_STENCIL_TEST);
+		GL.StencilMask(0xff);
+		return;
+	}
+	GL.Enable(GL_STENCIL_TEST);
+	// (the first's bit clear; drawn, the second's set: its reference's, written through its mask)
+	GL.StencilFunc(GL_EQUAL, SECOND, FIRST);
+	GL.StencilMask(SECOND);
+	GL.StencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+}
+
 void Stencil::depthResetUnmarked()
 {
 	// (through the cache, which the next material's states are set against)
@@ -103,7 +118,10 @@ void Stencil::depthResetUnmarked()
 	m_cache.setDepthFunc(GL_ALWAYS);
 	m_cache.setDepthMask(true);
 	m_cache.setCullFace(false);
-	onlyUnmarked(true);
+	// (by the first's mark alone: what a second pass drew is put back too)
+	GL.Enable(GL_STENCIL_TEST);
+	GL.StencilFunc(GL_EQUAL, 0, FIRST);
+	GL.StencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
 	GLint vao = 0;
 	GL.GetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao);
 	GL.BindVertexArray(m_vao);

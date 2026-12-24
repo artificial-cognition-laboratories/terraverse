@@ -43,7 +43,7 @@ describe("preparing a server", () => {
         const project = terra.projects.server(root)
         const steps: string[] = []
         const prepared = await project.prepare({ progress: step => { steps.push(step) } })
-        expect(steps).toEqual(["install", "config", "types", "mods", "build", "bake"])
+        expect(steps).toEqual(["install", "config", "types", "mods", "build", "bake", "assets"])
         expect(prepared).toMatchObject({ kind: "server", name: "@check/server", installed: true })
         expect(prepared.mods.map(m => m.name)).toEqual(["@check/hello", "@check/greeter"])
         // a local mod is used where it is, not bun's copy
@@ -136,8 +136,8 @@ describe("baked art", () => {
         const project = terra.projects.server(root)
         const prepared = await project.prepare()
         for (const mod of ["hello", "greeter"]) rmSync(join(root, ".terra/build", mod, "art"), { recursive: true })
-        expect(await project.server.baked(prepared.manifest)).toBe(true)
+        expect(await project.server.baked(prepared.manifest, { inBake: false })).toBe(true)
         expect(existsSync(icon(root))).toBe(true)
-        expect(await project.server.baked(prepared.manifest)).toBe(false)
+        expect(await project.server.baked(prepared.manifest, { inBake: false })).toBe(false)
     })
 })

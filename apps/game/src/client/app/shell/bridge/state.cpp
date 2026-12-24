@@ -9,6 +9,7 @@
 #include "src/client/world/player/hand.h"
 #include "src/client/app/shell/bridge/items.h"
 #include "src/client/app/shell/host/shell.h"
+#include "src/client/app/shell/host/ui.h"
 #include "src/client/world/session/client.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/world/objects/content_cao.h"
@@ -62,11 +63,44 @@ void State::update(const HudView &view)
 	send("flight", flight());
 	if ((!m_inventory || *m_inventory != player->inventory) && itemsReady(*player)) {
 		TF_ZONE("UI: state: inventory");
-		Json::Value inv = inventory(*player);
+		Json::Value inv = inventory(player->inventory);
 		sendNewItems(); // before the inventory that references them
 		send("inventory", inv);
 		m_inventory.emplace(player->inventory);
 	}
+	storage();
+}
+
+void State::storage()
+{
+	// the station the server says is open, if it keeps slots of its own; else nothing
+	const Json::Value &station = m_opts.ui.get("station");
+	const Json::Value &at = station["at"];
+	std::optional<v3s16> p;
+	if (station.isObject() && station["kind"].asString() != "crafting" && at.isObject()) // a store's, an oven's (sprint 201)
+		p = v3s16(at["x"].asInt(), at["y"].asInt(), at["z"].asInt());
+	Inventory *inv = nullptr;
+	if (p) {
+		InventoryLocation loc;
+		loc.setNodeMeta(*p);
+		inv = m_opts.client->getInventory(loc);
+	}
+	if (!inv) {
+		if (m_storage || !m_storage_sent)
+			send("storage", Json::Value());
+		m_storage.reset();
+		m_storage_sent = true;
+		return;
+	}
+	if (m_storage && m_storage->first == *p && !(m_storage->second != *inv))
+		return;
+	Json::Value out;
+	out["at"] = at;
+	out["lists"] = inventory(*inv);
+	sendNewItems();
+	send("storage", out);
+	m_storage.emplace(*p, *inv);
+	m_storage_sent = true;
 }
 
 void State::forget()
@@ -74,6 +108,8 @@ void State::forget()
 	m_sent.clear();
 	m_sent_items.clear();
 	m_inventory.reset();
+	m_storage.reset();
+	m_storage_sent = false;
 	m_new_items = Json::objectValue;
 }
 
@@ -126,6 +162,8 @@ Json::Value State::hud(LocalPlayer &player, const HudView &view) const
 	Json::Value out;
 	out["visible"] = view.visible;
 	out["crosshair"] = view.crosshair;
+	// (in steps of a thousandth: a sway too small to see isn't a message a frame)
+	out["reticle"] = view.reticle ? Json::Value(std::round(*view.reticle * 1000) / 1000) : Json::Value();
 	out["hotbar"] = (player.hud_flags & HUD_FLAG_HOTBAR_VISIBLE) != 0;
 	out["health"] = (player.hud_flags & HUD_FLAG_HEALTHBAR_VISIBLE) != 0;
 	out["breath"] = (player.hud_flags & HUD_FLAG_BREATHBAR_VISIBLE) != 0;
@@ -140,23 +178,16 @@ Json::Value State::hotbar(LocalPlayer &player) const
 	return out;
 }
 
-// Every item the inventory holds described, a few ms of it a frame: till
-// they are, it isn't sent (the page shows none rather than stacks it can't draw)
-bool State::itemsReady(LocalPlayer &player)
+// Till the items' pictures have arrived the inventory isn't sent (the page shows none rather than stacks it can't draw)
+bool State::itemsReady(LocalPlayer &)
 {
-	TF_ZONE("UI: state: item icons");
-	std::vector<std::string> names;
-	for (const InventoryList *list : player.inventory.getLists())
-		for (u32 i = 0; i < list->getSize(); i++)
-			if (!list->getItem(i).empty())
-				names.push_back(list->getItem(i).name);
-	return m_opts.items.ready(names, ICONS_MS);
+	return m_opts.items.ready();
 }
 
-Json::Value State::inventory(LocalPlayer &player)
+Json::Value State::inventory(const Inventory &inventory)
 {
 	Json::Value lists(Json::objectValue);
-	for (const InventoryList *list : player.inventory.getLists()) {
+	for (const InventoryList *list : inventory.getLists()) {
 		Json::Value stacks(Json::arrayValue);
 		for (u32 i = 0; i < list->getSize(); i++) {
 			const ItemStack &stack = list->getItem(i);
@@ -172,6 +203,9 @@ Json::Value State::inventory(LocalPlayer &player)
 			s["item"] = stack.name;
 			s["count"] = stack.count;
 			s["wear"] = stack.wear;
+			// held in a form (sprint 197): the page draws it so, its description the stack's own
+			const std::string form = stack.metadata.getString("form");
+			s["form"] = form.empty() ? Json::Value() : Json::Value(form);
 			stacks.append(s);
 		}
 		Json::Value l;

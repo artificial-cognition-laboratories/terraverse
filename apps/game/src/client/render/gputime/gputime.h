@@ -44,12 +44,20 @@ private:
 // it starts drawing and cleared as it stops.
 void install(Clock *clock);
 
+// What a part measures besides its time. Counted: what the GPU did for it, by its
+// pipeline statistics (GL_ARB_pipeline_statistics_query) and the samples that passed
+// its depth test, as counters beside its time ("Vertices: <name> [#]" …): what's
+// drawn set against what shows, to find the work that changes no pixel. One counted
+// part at a time (GL nests none of them): one inside another isn't counted, and
+// "GPU: counted parts nested [#]" says so.
+enum class Count { Time, Pipeline };
+
 // A part of the frame, from construction to destruction, on the main thread.
 // No clock installed: nothing.
 class Zone
 {
 public:
-	explicit Zone(std::string_view name) noexcept;
+	explicit Zone(std::string_view name, Count count = Count::Time) noexcept;
 	~Zone() noexcept;
 	Zone(const Zone &) = delete;
 	Zone &operator=(const Zone &) = delete;

@@ -415,6 +415,9 @@ std::string EntitySAO::getDescription()
 void EntitySAO::setHP(s32 hp, const PlayerHPChangeReason &reason)
 {
 	const s32 was = m_hp;
+	// Terraverse (sprint 196): scaled by who struck it and their stats
+	if (m_env)
+		hp = m_env->world().stats.scaled(*this, was, hp, reason);
 	m_hp = rangelim(hp, 0, U16_MAX);
 	// Terraverse: its kind hears of it (a creature tells the mods, sprint 185)
 	if (m_kind && (s32)m_hp != was && !isGone())

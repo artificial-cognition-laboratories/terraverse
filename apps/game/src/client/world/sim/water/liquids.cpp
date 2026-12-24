@@ -159,7 +159,7 @@ void Layer::OnRegisterSceneNode()
 void Layer::render()
 {
 	TF_ZONE("Water render"); // Terraverse: inside Draw3D, timed (the debugger)
-	gpu::Zone gpu("Water");
+	gpu::Zone gpu("Water", gpu::Count::Pipeline);
 	video::IVideoDriver *driver = SceneManager->getVideoDriver();
 	if (SceneManager->getSceneNodeRenderPass() != scene::ESNRP_TRANSPARENT)
 		return;

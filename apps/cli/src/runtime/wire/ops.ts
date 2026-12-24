@@ -4,15 +4,16 @@
 // A frame is a u32 (little endian) length, then a MessagePack array [op, id, payload].
 // id is 0 when no answer is wanted.
 
-export const PROTOCOL = 22
+export const PROTOCOL = 23
 
 // What a frame is.
 export const Op = {
     // sidecar → engine, once, after every mod's server half has loaded:
     // (sprint 189: an item's spout is nil, or { matter, kelvin, rate, litres, speed, spread, tank, effect: nil | name })
     // { protocol, blocks: { name, description, tiles, matter, share, charge, light: 0–14, box: nil | { fixed: box[] } |
-    // { floor, wall, ceiling } (boxes in sixteenths, [x1, y1, z1, x2, y2, z2]; the wall at x = 0), solid, icon: nil | media, aura: nil | effect }[], items: { name, description, icon, voxels, tool, part, design }[], media: { name, path }[],
-    // plants: { name, json }[], creatures: { name, json }[] } (sprint 176: a species' lineage as JSON, read by the engine;
+    // { floor, wall, ceiling } (boxes in sixteenths, [x1, y1, z1, x2, y2, z2]; the wall at x = 0), solid, icon: nil | media, aura: nil | effect,
+    // mesh: nil | media (sprint 200: made from a shape), station: nil | "crafting" }[], items: { name, description, icon, voxels, tool, part, design }[], media: { name, path }[],
+    // plants: { name, json }[], creatures: { name, json }[], recipes: { output: "name count", width, items: (name | "")[], shapeless }[] } (sprint 176: a species' lineage as JSON, read by the engine;
     // sprint 177: a creature species, the faunagen lab's specimen as JSON)
     // An item's voxels are nil, or { size: [x, y, z], palette: 0xRRGGBB[], cells: (0 | colour + 1)[] }:
     // x fastest, then y (up), then z, each cell a sixteenth of a metre (sprint 132)
@@ -104,6 +105,10 @@ export const Call = {
     "ui.key": 705,          // mod, key ("wiki"), label: one of the game's keys taken for the mod; label "": let go
     "prompt.set": 710,      // id, world, x0, y0, z0, x1, y1, z1, text, cost, hold (s)
     "prompt.remove": 711,   // id
+    "player.stats": 715,    // name, life (most health), speed (× walking), dealt ×4, taken ×4 (by stats' elements: physical, cold, fire, storm) (sprint 196)
+    "player.worn": 716,     // name → [head, chest, legs, feet]: each worn item's name, "" for none (sprint 196)
+    "effect.play": 713,     // world, name, x, y, z, dx, dy, dz, body (0: none; held by it, at its offset) → id; WRONG_WORLD, ARGUMENT_INVALID (sprint 196)
+    "effect.stop": 714,     // id: a looping one stopped (one already over: nothing)
     "magic.lock": 712,      // player, item, reason: that spell refused them, the reason shown; "" lets them cast it (sprint 195)
 
     // store (500s): what each mod keeps, as JSON, saved as it's written; scope "universe", "world:<body>" or "schedules"
@@ -118,8 +123,8 @@ export const Call = {
     // blocks (410s): [world, x, y, z] or [world, x1, y1, z1, x2, y2, z2] (an area, at most 64³: AREA_TOO_LARGE);
     // a place on another world is refused WRONG_WORLD, a block not declared BLOCK_UNDECLARED, land not made NOT_MADE
     "world.get": 410,       // world, x, y, z → its block's name ("air" too), or nil where the land isn't made
-    "world.set": 411,       // world, x, y, z, block
-    "world.fill": 412,      // world, area, block
+    "world.set": 411,       // world, x, y, z, block, shape?: nil (whole) | base64 of 256 rows along x (y major, then z), u16 LE, axis?: nil | "x" | "y" | "z" (a grain's way)
+    "world.fill": 412,      // world, area, block, shape?, axis? (as world.set's, every place cut to it)
     "world.replace": 413,   // world, area, from, to
     "world.find": 414,      // world, area, block → [x, y, z, x, y, z, …]
     "world.emerge": 415,    // world, area: have the land there made
@@ -147,6 +152,8 @@ export const Event = {
     panelEvent: 12,         // player, mod, id, name, args JSON: what a panel asked for, its defineEmits (sprint 187)
     panelClosed: 13,        // player, mod, id: the player closed it (Esc, or its ×)
     keyPressed: 14,         // player, key: one a mod took (ui.key), pressed
+    playerWore: 16,         // player, head, chest, legs, feet: what they wear changed ("" for none) (sprint 196)
+    playerDrank: 17,        // player, item: one drunk from their hand, gone (sprint 196)
     spellCast: 15,          // player, item: a spell they cast, as it went off (sprint 195)
 } as const
 

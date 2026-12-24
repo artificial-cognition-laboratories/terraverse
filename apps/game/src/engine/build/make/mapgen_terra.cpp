@@ -247,13 +247,14 @@ void MapgenTerra::makeChunk(BlockMakeData *data)
 		m_crops.emplace(crops::Crops::boot(crops::Crops::shipped()));
 	if (!m_planting)
 		m_planting.emplace(terra::Planting::Opts{
-			ndef, // ndef
-			[this](s16 x, s16 z, bool own) { return plantingLand(x, z, own); }, // land
-			[this](s16 x, s16 z) { // spot
+			.ndef = ndef,
+			.land = [this](s16 x, s16 z, bool own) { return plantingLand(x, z, own); },
+			.spot = [this](s16 x, s16 z) {
 				const std::optional<terragen::Place> at = m_atlas.place({ x, 0, z });
 				return at && landAt(x, z).world.treeSpot(*at);
 			},
-			*m_crops, // crops
+			.crops = *m_crops,
+			.soil = m_blocks.soil,
 		});
 	{
 		TF_ZONE("Terra: planting");

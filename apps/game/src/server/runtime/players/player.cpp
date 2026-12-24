@@ -37,10 +37,12 @@
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/server/runtime/players/mode.h"
+#include "src/server/runtime/players/furnishing.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/settings/settings.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
 #include "src/engine/platform/util/text/base64.h"
+#include "src/engine/runtime/game/interact/formed.h"
 #include "library/universe/entities/movement/movement.h"
 #include <json/json.h>
 #include <cmath>
@@ -225,6 +227,10 @@ void layOut(Server *server, RemotePlayer *player, PlayerSAO *sao)
 	InventoryList *craft = inv->getList("craft") ? inv->getList("craft") : inv->addList("craft", 4);
 	craft->setSize(4);
 	craft->setWidth(2);
+	// what they wear: head, chest, legs, feet (sprint 196; modapi/worn)
+	InventoryList *worn = inv->getList("worn") ? inv->getList("worn") : inv->addList("worn", 4);
+	worn->setSize(4);
+	worn->setWidth(1);
 	// the creative hand tf_player kept here (sprint 119): creative digs at once without one now
 	if (InventoryList *hand = inv->getList("hand"))
 		hand->clearItems();
@@ -246,7 +252,6 @@ void terraJoinPlayer(Server *server, PlayerSAO *sao)
 	server->hudSetHotbarItemcount(player, 9);
 	mode::apply(server, *sao); // their bars, being hurt and the catalogue, by their mode
 	server->commands().tell(player); // what they may run, for the palette
-	server->terra().cuts->tell(server->world(), player); // what their tools cut, and their chosen cut
 	server->terra().digs->tell(server->world(), player); // what a shovel does, and their chosen operation
 	server->terra().fell->chops.tell(server->world(), player); // what fells a tree
 	if (server->terra().arms)
@@ -283,6 +288,7 @@ void terraStepPlayers(Server *server, float dtime)
 	if (look)
 		t.maps_timer = MAP_PERIOD;
 	const std::optional<TerraWorldFacts> facts = look ? terraWorldFacts(server->world()) : std::nullopt;
+	players::furnishing::step(*server); // who's walked away from their bench; everyone asleep: morning
 	std::unordered_set<std::string> here;
 	for (RemotePlayer *player : server->getEnv().getPlayers()) {
 		PlayerSAO *sao = player->getPlayerSAO();
@@ -355,21 +361,17 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 			ItemStack stack;
 			stack.name = item;
 			stack.count = (u16)std::min<int>(payload["count"].asInt(), def.stack_max);
+			// any block in a form: a stair of it, a slab (sprint 197)
+			if (payload["form"].isString()) {
+				const std::optional<std::string> refused = interact::shapeStack(stack, server->ndef()->get(item), def.description, payload["form"].asString());
+				if (refused) {
+					server->world().people.notify(player->getName(), *refused);
+					return true;
+				}
+			}
 			main->changeItem(slot, stack);
 		}
 		server->SendInventory(player, false);
-		return true;
-	}
-	if (name == "cut.choose") {
-		server->terra().cuts->choose(server->world(), player, payload);
-		return true;
-	}
-	if (name == "cut.take") {
-		server->terra().cuts->take(server->world(), sao, payload);
-		return true;
-	}
-	if (name == "cut.lift") {
-		server->terra().cuts->lift(server->world(), sao, payload);
 		return true;
 	}
 	if (name == "fell.chop") {
@@ -387,6 +389,8 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 	if (server->terra().arms && server->terra().arms->requests.answer(*sao, name, payload)) // guns, grenades (sprint 154)
 		return true;
 	if (server->terra().magic && server->terra().magic->answer(*sao, name, payload)) // spells (sprint 184)
+		return true;
+	if (players::furnishing::heard(*server, sao, name)) // a bench shut (sprint 200)
 		return true;
 	if (name == "cut.carve") {
 		server->terra().cuts->carve(server->world(), sao, payload);

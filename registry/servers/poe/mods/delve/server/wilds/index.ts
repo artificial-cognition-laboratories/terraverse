@@ -3,12 +3,12 @@
 // stands a little way off and comes for them. Ours too far from everyone are taken away. Each kill pays its kind's
 // XP and coin to the player who made it.
 import { RULES, type Ring } from "../rules"
-import type { HeroesT } from "../hero"
+import type { PayT } from "../build"
 
 const W = RULES.wilds
 type Kind = Ring["kinds"][number]
 
-export function Wilds(opts: { world: World; middle: Vec3; heroes: HeroesT }) {
+export function Wilds(opts: { world: World; middle: Vec3; pay: PayT }) {
     const ours = new Map<number, { body: Body; kind: Kind }>()
 
     const out = (p: Vec3) => Math.hypot(p[0] - opts.middle[0], p[2] - opts.middle[2])
@@ -42,9 +42,18 @@ export function Wilds(opts: { world: World; middle: Vec3; heroes: HeroesT }) {
         const d = W.near + Math.random() * (W.far - W.near)
         const x = Math.round(player.position[0] + Math.cos(angle) * d)
         const z = Math.round(player.position[2] + Math.sin(angle) * d)
-        const at: Vec3 = [x, opts.world.ground(x, z) + 1, z]
-        // never on the town's safe ground, nor out in a ring the player isn't in yet
-        if (out(at) < RULES.town.safe) return
+        // never on the town's safe ground, nor past the disc's edge (no ground there: ground() refuses it)
+        if (Math.hypot(x - opts.middle[0], z - opts.middle[2]) < RULES.town.safe) return
+        let ground: number
+        try {
+            ground = opts.world.ground(x, z)
+        } catch (e) {
+            // past the edge, or not made yet: the next look picks another spot; anything else is a bug
+            const code = (e as { code?: string }).code
+            if (code === "WRONG_WORLD" || code === "NOT_MADE") return
+            throw e
+        }
+        const at: Vec3 = [x, ground + 1, z]
         const kind = pick(ringAt(at) ?? ring)
         let body: Body
         try {
@@ -81,7 +90,7 @@ export function Wilds(opts: { world: World; middle: Vec3; heroes: HeroesT }) {
         if (!e.player) return
         const [lo, hi] = o.kind.coins
         const coins = lo + Math.floor(Math.random() * (hi - lo + 1))
-        void opts.heroes.earn(e.player, { xp: o.kind.xp, coins: coins })
+        void opts.pay.pay(e.player, { xp: o.kind.xp, coins: coins })
     })
 
     game.time.every({ seconds: W.every }, () => { for (const p of living()) lookAbout(p) })

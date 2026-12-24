@@ -30,7 +30,7 @@ const std::string CHOOSING = "choose plants";
 void Draw::render(scene::ISceneManager *smgr, ClientMap &map, v3s16 offset, v3f camera, float range)
 {
 	TF_ZONE("Plants render");
-	gpu::Zone gpu("Plants");
+	gpu::Zone gpu("Plants", gpu::Count::Pipeline);
 	video::IVideoDriver *driver = smgr->getVideoDriver();
 	const v3f eye = (camera - intToFloat(offset, 1)) * BS;
 	scene::ICameraSceneNode *active = smgr->getActiveCamera();

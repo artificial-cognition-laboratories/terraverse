@@ -32,6 +32,7 @@ namespace far {
 
 class Batch;
 class Cull;
+class Seen;
 class Pixels;
 class Mask;
 class Palette;
@@ -107,6 +108,7 @@ private:
 	Mask::Planted m_planted; // (the plants view's: where its plants are drawn)
 	std::unique_ptr<Batch> m_batch; // what's drawn each frame, in a few calls (batch/batch.h)
 	std::unique_ptr<Cull> m_cull;   // what of it the land hid last frame, undrawn (batch/cull.h)
+	std::unique_ptr<Seen> m_seen;   // what of it this frame's near world hides, undrawn, when drawn after it (batch/seen.h)
 	std::unique_ptr<Pixels> m_pixels_shaded; // far_view_count_pixels: what it shades counted (none: not asked)
 	irr_ptr<Uniforms> m_uniforms, m_early_uniforms, m_depth_uniforms; // (one each shader: a setter keeps its first program's places)
 	video::SMaterial m_material;

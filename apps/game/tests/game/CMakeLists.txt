@@ -7,6 +7,9 @@
 set(game_test_FILES
 	${CMAKE_CURRENT_SOURCE_DIR}/server.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/official.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/crafting.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/furnishing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/firing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/creatures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/magic.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/arms.cpp
@@ -25,6 +28,8 @@ set(game_test_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/mods.cpp # (no ctest: skipped unless asked, by tests/checks/mods/check.sh)
 	${CMAKE_CURRENT_SOURCE_DIR}/pass.cpp # (no ctest: a measure, by tests/checks/pass.sh)
 	${CMAKE_CURRENT_SOURCE_DIR}/holdout.cpp # (no ctest: skipped unless asked, by tests/checks/holdout.sh)
+	${CMAKE_CURRENT_SOURCE_DIR}/delve.cpp # (no ctest: skipped unless asked, by tests/checks/delve.sh)
+	${CMAKE_CURRENT_SOURCE_DIR}/played.cpp
 	${game_test_FILES}
 	PARENT_SCOPE)
 

@@ -78,6 +78,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/client.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/clientenvironment.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/views/view_files.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/views/item_pictures.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/render/bake/assets.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/shell/launch/clientlauncher.cpp
 	${GAME_DIR}/src/client/render/map/clientmap.cpp
 	${GAME_DIR}/src/client/render/map/near_meshes.cpp
@@ -122,9 +124,9 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/cutting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/placing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/dig/digging.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/world/tools/modes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/keys/taken.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/body.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/player/perch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/aloft.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/held_item.cpp

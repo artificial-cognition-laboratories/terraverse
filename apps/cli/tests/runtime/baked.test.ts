@@ -81,6 +81,6 @@ describe("baked art", () => {
         hash.update(JSON.stringify(drawn))
         // Changed? Art draws differently now: a bake would hand out pictures and held shapes keyed as the old
         // ones. Bump ART_VERSION (runtime/api/art/store.ts), so every bake draws again, then pin this anew.
-        expect({ version: ART_VERSION, drawn: hash.digest("hex").slice(0, 16) }).toEqual({ version: 2, drawn: "d1fe6f05f1349766" })
+        expect({ version: ART_VERSION, drawn: hash.digest("hex").slice(0, 16) }).toEqual({ version: 3, drawn: "d1fe6f05f1349766" })
     })
 })

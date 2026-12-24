@@ -16,12 +16,18 @@ inline constexpr u8 PLANT_ALPHA = 192;
 inline const v3f NORMAL[6] = { { 0, 1, 0 }, { 0, -1, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
 
 
-// Collects quads into parts of at most 65536 vertices, one quarter's each.
+// A tile's blocks of cells, BLOCK × BLOCK each (Boxes::BLOCK): its parts are each one block's, so a far tile's crowns
+// are drawn and tested against the depth a block at a time (batch/seen.h), and a quarter's are its four
+constexpr s32 BLOCK = 8, BLOCKS = TILE / BLOCK;
+constexpr u8 blockOf(s32 i, s32 j) { return (u8)((j / BLOCK) * BLOCKS + i / BLOCK); }
+constexpr u8 quarterOf(u8 block) { return (u8)((block % BLOCKS >= BLOCKS / 2) | (block / BLOCKS >= BLOCKS / 2) << 1); }
+
+// Collects quads into parts of at most 65536 vertices, one block's each.
 class Builder
 {
 public:
 	Mesh mesh;
-	u8 quarter = 0; // the quarter the cell being built lies in
+	u8 block = 0; // the block the cell being built lies in (blockOf)
 	bool plant = false; // what's built now is a plant's: the near world's own plants stand where it has columns
 	bool skirt = false; // what's built now hangs below the ground to fill a crack
 	// the cell what's built now stands on (j · TILE + i), −1 none: a plant's, so a smooth tile stands it on its own
@@ -52,11 +58,9 @@ public:
 	// each corner its own way (a far crown's, rounded: plant_faces.cpp)
 	void quad(const v3f (&corner)[4], const float (&lit)[4], video::SColorf colour, const v3f (&normals)[4])
 	{
-		int &at = m_last[quarter];
-		if (at < 0 || mesh.parts[at].vertices.size() + 4 > 65536) {
-			at = (int)mesh.parts.size();
-			mesh.parts.emplace_back().quarter = quarter;
-		}
+		int &at = m_last[block];
+		if (at < 0 || mesh.parts[at].vertices.size() + 4 > 65536)
+			at = started();
 		Mesh::Part &p = mesh.parts[at];
 		u16 base = p.vertices.size();
 		for (int k = 0; k < 4; k++) {
@@ -92,11 +96,9 @@ public:
 		if (normal == v3f())
 			normal = NORMAL[UP];
 		const size_t n = xs.size();
-		int &at = m_last[quarter];
-		if (at < 0 || mesh.parts[at].vertices.size() + 2 * n > 65536) {
-			at = (int)mesh.parts.size();
-			mesh.parts.emplace_back().quarter = quarter;
-		}
+		int &at = m_last[block];
+		if (at < 0 || mesh.parts[at].vertices.size() + 2 * n > 65536)
+			at = started();
 		Mesh::Part &p = mesh.parts[at];
 		const u16 base = p.vertices.size();
 		const video::SColor c = video::SColorf(colour.r, colour.g, colour.b, 1).toSColor();
@@ -129,7 +131,21 @@ public:
 	}
 
 private:
-	int m_last[4] = { -1, -1, -1, -1 }; // each quarter's part being filled
+	// a new part, the block's being built
+	int started()
+	{
+		Mesh::Part &p = mesh.parts.emplace_back();
+		p.block = block;
+		p.quarter = quarterOf(block);
+		return (int)mesh.parts.size() - 1;
+	}
+	std::array<int, BLOCKS * BLOCKS> m_last = filled(); // each block's part being filled
+	static std::array<int, BLOCKS * BLOCKS> filled()
+	{
+		std::array<int, BLOCKS * BLOCKS> a;
+		a.fill(-1);
+		return a;
+	}
 };
 
 // A plant's colour, 0xRRGGBB, as the near world draws it.
