@@ -35,19 +35,21 @@ private:
 // reserved once and backed a few pages at a time as it fills: nothing is ever copied (Terraverse, sprint 139: a
 // doubling copied on the card was a 37–45 ms frame at a gigabyte). Otherwise each grows twice as long when what's put
 // doesn't fit, its contents copied on the card.
+// Terraverse (2026-12-23): of any vertex, `stride` bytes each (the near world's S3DVertexNear; the far view's
+// S3DVertexPacked: IVideoDriver::putFar)
 class NearArena
 {
 public:
 	enum class Storage { Sparse, Doubling };
-	explicit NearArena(Storage storage);
+	NearArena(Storage storage, u32 stride);
 	~NearArena();
 	NearArena(const NearArena &) = delete;
 	NearArena &operator=(const NearArena &) = delete;
 
-	IVideoDriver::SNearRange put(const S3DVertexNear *vertices, u32 vertexCount, const u16 *indices, u32 indexCount);
+	IVideoDriver::SNearRange put(const void *vertices, u32 vertexCount, const u16 *indices, u32 indexCount);
 	void free(const IVideoDriver::SNearRange &range);
 	// part of a range written (put with null data: its room only)
-	void write(const IVideoDriver::SNearRange &range, u32 vertexFrom, const S3DVertexNear *vertices, u32 vertexCount,
+	void write(const IVideoDriver::SNearRange &range, u32 vertexFrom, const void *vertices, u32 vertexCount,
 			u32 indexFrom, const u16 *indices, u32 indexCount);
 	GLuint vertices() const { return m_vertices; }
 	GLuint indices() const { return m_indices; }
@@ -60,6 +62,7 @@ private:
 	void commit(NearSpans &spans, GLuint buffer, size_t &committed, u32 stride);
 
 	Storage m_storage;
+	u32 m_stride; // a vertex's bytes
 	size_t m_page = 0; // sparse: the driver's page (bytes)
 	size_t m_vertices_committed = 0, m_indices_committed = 0; // sparse: bytes backed
 	GLuint m_vertices = 0, m_indices = 0;

@@ -82,10 +82,11 @@ void NearSpans::grow(u32 capacity)
 	give(at, added);
 }
 
-NearArena::NearArena(Storage storage) :
+NearArena::NearArena(Storage storage, u32 stride) :
 		m_storage(storage),
-		m_vertices(storage == Storage::Sparse ? reserved((size_t)RESERVED_VERTICES * sizeof(S3DVertexNear))
-											  : made((size_t)FIRST_VERTICES * sizeof(S3DVertexNear))),
+		m_stride(stride),
+		m_vertices(storage == Storage::Sparse ? reserved((size_t)RESERVED_VERTICES * m_stride)
+											  : made((size_t)FIRST_VERTICES * m_stride)),
 		m_indices(storage == Storage::Sparse ? reserved((size_t)RESERVED_INDICES * sizeof(u16))
 											 : made((size_t)FIRST_INDICES * sizeof(u16))),
 		m_vertex_spans(storage == Storage::Sparse ? 0 : FIRST_VERTICES),
@@ -100,7 +101,7 @@ NearArena::NearArena(Storage storage) :
 	m_page = (size_t)page;
 	// (what a few hundred blocks' meshes need, backed at once)
 	while (m_vertex_spans.capacity() < FIRST_VERTICES)
-		commit(m_vertex_spans, m_vertices, m_vertices_committed, sizeof(S3DVertexNear));
+		commit(m_vertex_spans, m_vertices, m_vertices_committed, m_stride);
 	while (m_index_spans.capacity() < FIRST_INDICES)
 		commit(m_index_spans, m_indices, m_indices_committed, sizeof(u16));
 }
@@ -111,27 +112,27 @@ NearArena::~NearArena()
 	GL.DeleteBuffers(1, &m_indices);
 }
 
-IVideoDriver::SNearRange NearArena::put(const S3DVertexNear *vertices, u32 vertexCount, const u16 *indices, u32 indexCount)
+IVideoDriver::SNearRange NearArena::put(const void *vertices, u32 vertexCount, const u16 *indices, u32 indexCount)
 {
 	IVideoDriver::SNearRange r;
 	r.vertices = vertexCount;
 	r.indices = indexCount;
-	r.vertex = take(m_vertex_spans, m_vertices, m_vertices_committed, vertexCount, sizeof(S3DVertexNear));
+	r.vertex = take(m_vertex_spans, m_vertices, m_vertices_committed, vertexCount, m_stride);
 	r.index = take(m_index_spans, m_indices, m_indices_committed, indexCount, sizeof(u16));
 	if (vertices || indices) // (none: its room only, written later: write)
 		write(r, 0, vertices, vertices ? vertexCount : 0, 0, indices, indices ? indexCount : 0);
 	return r;
 }
 
-void NearArena::write(const IVideoDriver::SNearRange &range, u32 vertexFrom, const S3DVertexNear *vertices,
+void NearArena::write(const IVideoDriver::SNearRange &range, u32 vertexFrom, const void *vertices,
 		u32 vertexCount, u32 indexFrom, const u16 *indices, u32 indexCount)
 {
 	if (vertexFrom + vertexCount > range.vertices || indexFrom + indexCount > range.indices)
 		throw std::logic_error("near arena: written past a range");
 	if (vertexCount) {
 		GL.BindBuffer(GL_COPY_WRITE_BUFFER, m_vertices);
-		GL.BufferSubData(GL_COPY_WRITE_BUFFER, (GLintptr)(range.vertex + vertexFrom) * sizeof(S3DVertexNear),
-				(GLsizeiptr)vertexCount * sizeof(S3DVertexNear), vertices);
+		GL.BufferSubData(GL_COPY_WRITE_BUFFER, (GLintptr)(range.vertex + vertexFrom) * m_stride,
+				(GLsizeiptr)vertexCount * m_stride, vertices);
 	}
 	if (indexCount) {
 		GL.BindBuffer(GL_COPY_WRITE_BUFFER, m_indices);
@@ -150,8 +151,8 @@ void NearArena::free(const IVideoDriver::SNearRange &range)
 IVideoDriver::SNearHeld NearArena::held() const
 {
 	IVideoDriver::SNearHeld h;
-	h.bytes = (size_t)m_vertex_spans.capacity() * sizeof(S3DVertexNear) + (size_t)m_index_spans.capacity() * sizeof(u16);
-	h.used = (size_t)m_vertex_spans.used() * sizeof(S3DVertexNear) + (size_t)m_index_spans.used() * sizeof(u16);
+	h.bytes = (size_t)m_vertex_spans.capacity() * m_stride + (size_t)m_index_spans.capacity() * sizeof(u16);
+	h.used = (size_t)m_vertex_spans.used() * m_stride + (size_t)m_index_spans.used() * sizeof(u16);
 	return h;
 }
 
