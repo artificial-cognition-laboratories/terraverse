@@ -83,7 +83,6 @@ export const CATEGORIES: Category[] = [
     { key: "shadow_filters", label: "Shadow filtering", note: "Smoother edges cost more graphics performance.", kind: "choice", choices: pick(["0", "Sharp"], ["1", "Soft"], ["2", "Softer"]), requires: shadows, applies: "rejoin" },
     { key: "shadow_soft_radius", label: "Shadow softness", note: "Increase the apparent sun size for softer edges.", kind: "slider", min: 1, max: 15, step: .5, requires: shadows, applies: "rejoin" },
     { key: "shadow_strength_gamma", label: "Shadow strength", note: "Higher values make shadows darker.", kind: "slider", min: .1, max: 3, step: .1, requires: shadows, applies: "rejoin" },
-    { key: "shadow_map_texture_32bit", label: "High precision shadows", note: "Reduce artefacts at a memory cost.", kind: "toggle", requires: shadows, applies: "rejoin" },
     { key: "shadow_map_color", label: "Coloured shadows", note: "Let translucent blocks tint their shadows.", kind: "toggle", requires: shadows, applies: "rejoin" },
   ] },
   { id: "plants", title: "Plants", group: "World", note: "How leaves and plants are drawn and move.", options: [

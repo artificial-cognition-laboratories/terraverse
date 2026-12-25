@@ -61,6 +61,13 @@ Grown grown(const Traits &traits, uint32_t seed, Parts parts, const Ground &grou
 				out.top = std::max(out.top, floorInt(div(end.y + b.half * 2, toFix(out.graph.grain))) + 1);
 			}
 		}
+		out.leaves = crown(out.graph);
+		for (const CrownCell &c : out.leaves) {
+			// (quarters from its foot node's middle: half a block more to its edge)
+			const int32_t side = std::max(c.x < 0 ? -c.x : c.x + 1, c.z < 0 ? -c.z : c.z + 1);
+			out.reach = std::max(out.reach, (side + CROWN_GRAIN / 2 + CROWN_GRAIN - 1) / CROWN_GRAIN);
+			out.top = std::max(out.top, c.y / CROWN_GRAIN + 1);
+		}
 	}
 	if (parts == Parts::All)
 		findWoody(out.voxels);

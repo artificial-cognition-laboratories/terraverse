@@ -95,12 +95,14 @@ struct MoveRow
 	float off_from = 0;  // and at least
 };
 constexpr float DEGREE = 3.14159265f / 180;
+// TEMP(2026-12-24): every vault is off, the player's call while building is what's played (onto it played the vault
+// clip, a Kong to look at): a low wall is jumped onto, as Minecraft's. Mantles and hangs stay. Their rows, to put back:
+//	{ { "onto it", Climb::VAULT, false, false }, Height::LOW, false, true, 0, 1e3f, 90 * DEGREE },
+//	{ { "kong", Climb::VAULT, true, false, true }, Height::LOW, true, false, 4.5f, 1e3f, 15 * DEGREE },
+//	{ { "speed vault", Climb::VAULT, true, false }, Height::LOW, true, false, 2.5f, 1e3f, 25 * DEGREE },
+//	{ { "side vault", Climb::VAULT, true, true }, Height::LOW, true, false, 2.5f, 1e3f, 60 * DEGREE, 25 * DEGREE },
+//	{ { "over it", Climb::VAULT, true, false }, Height::LOW, true, false, 0, 1e3f, 90 * DEGREE }, // a roof over the top
 const MoveRow MOVES[] = {
-	{ { "kong", Climb::VAULT, true, false, true }, Height::LOW, true, false, 4.5f, 1e3f, 15 * DEGREE },
-	{ { "speed vault", Climb::VAULT, true, false }, Height::LOW, true, false, 2.5f, 1e3f, 25 * DEGREE },
-	{ { "side vault", Climb::VAULT, true, true }, Height::LOW, true, false, 2.5f, 1e3f, 60 * DEGREE, 25 * DEGREE },
-	{ { "onto it", Climb::VAULT, false, false }, Height::LOW, false, true, 0, 1e3f, 90 * DEGREE },
-	{ { "over it", Climb::VAULT, true, false }, Height::LOW, true, false, 0, 1e3f, 90 * DEGREE }, // a roof over the top
 	{ { "mantle", Climb::MANTLE, false, false }, Height::HIGH, false, true, 0, 1e3f, 90 * DEGREE },
 	{ { "hang", Climb::HANG, false, false }, Height::HIGH, false, false, 0, 1e3f, 90 * DEGREE },
 	{ { "hang", Climb::HANG, false, false }, Height::TOO_HIGH, false, false, 0, 1e3f, 90 * DEGREE },

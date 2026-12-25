@@ -712,17 +712,20 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 24 Dec 04:08. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 25 Dec 21:00. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
-- **ci** needs-person: Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min (23 Dec 22:48)
-- **release** drifted: terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error (24 Dec 04:08)
+- **ci** failed: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log (25 Dec 21:00)
+- **release** failed: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log (25 Dec 03:00)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 25 Dec 21:00 | ci | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log |
+| 25 Dec 03:00 | release | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log |
+| 24 Dec 21:00 | ci | ✗ failed | 1s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/1ab26481-3668-4a91-a8f8-ad39dd876142.log |
 | 24 Dec 03:00 | release | ⚠ drifted | 1h09 | terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error |
 | 23 Dec 21:00 | ci | ✗ needs-person | 1h49 | Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min |
 | 23 Dec 03:00 | release | ⚠ drifted | 1h30 | terraverse v0.1.36 (Delve, games library, painted ground) on Linux and Windows, site deployed; atlas_world probe skipped as known failure (emerge stall in bodyLand, TODO.md); macOS still red |
@@ -730,13 +733,13 @@ _Written by axon from `.agents/control` after every run, 24 Dec 04:08. Don't edi
 | 22 Dec 09:40 | ci | ✗ needs-person | 5m | push/hot red 2 days (libzip missing server-only after sprint C) fixed, green in 2.3 min; master 75%, signal 3.1 min, 15 runner min/day; macOS Shell still awaits your call since 12-12 |
 | 22 Dec 09:40 | release | ✓ holds | 2h34 | terraverse v0.1.35 (creatures, magic, holdout) shipped on Linux and Windows after 4 Windows fixes; site deployed; macOS Shell still red on GL 2.1 |
 
-ci 0/3 held · release 1/3 held
+ci 0/5 held · release 1/4 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **needs-person**, 23 Dec 22:48: Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min
+✗ **failed**, 25 Dec 21:00: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log
 
 greenRate: 20 · signalMinutes: 3.6 · runnerMinutes: 86 · red: release: macos (Build terra: terra view/ guard vs /private/var; fixed in bf6214a7b, unpushed)
 
@@ -750,7 +753,7 @@ Last session (23 Dec 22:48):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-⚠ **drifted**, 24 Dec 04:08: terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error
+✗ **failed**, 25 Dec 03:00: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log
 
 shipped: terraverse@0.1.37 · held: none · fixes: 1 · decisions: Shipped from a worktree of HEAD via release:tag; the checkout holds live uncommitted work (Delve, making, sprint 201), not touched, and its master is 3 commits behind origin, Committed the staged NearArena stride change bc41311b1 left out, unaltered: master did not compile without it (7d6169291), game.magic (matter step < 12 ms) and game.aircraft (load in 120 s) failed under a parallel agent build at load 12; both pass alone, no change made, macOS red at Build the engine: curl symbols unresolved linking httpfetch.cpp and colorize.cpp; shipped Linux and Windows without it
 

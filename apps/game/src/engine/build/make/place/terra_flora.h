@@ -20,8 +20,9 @@ class NodeDefManager;
 	cut into the game's plant blocks at sixteenths, what's mined. Each node
 	is the part most of it is, cut to the sixteenths its beams fill, and
 	coloured its lineage's (param2: an index into the plant blocks'
-	palette). Its leaves, twigs and flowers aren't blocks: the client draws
-	them, from the sprig at its foot (sprig::Sprig::CROWN).
+	palette); its leaves in quarter blocks round it (terra_leaves.h,
+	2026-12-24). Its twigs, flowers and fruit aren't blocks: the client
+	draws them, from the sprig at its foot (sprig::Sprig::CROWN).
 */
 namespace terra {
 

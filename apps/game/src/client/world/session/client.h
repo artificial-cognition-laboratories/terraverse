@@ -42,6 +42,7 @@
 #include "src/client/render/map/mesh_uploads.h" // Terraverse
 #include "src/client/world/blocks/decoder.h" // Terraverse
 #include "src/client/world/blocks/holding.h" // Terraverse
+#include "src/client/world/blocks/edit_latency.h" // Terraverse
 #include "src/client/world/growth/growth.h" // Terraverse
 
 #if !IS_CLIENT_BUILD
@@ -564,6 +565,11 @@ public:
 		return m_mesh_grid;
 	}
 
+	// Terraverse: how long a block broken or placed takes to be seen (edit_latency.h)
+	EditLatency &editLatency() { return m_edit_latency; }
+	// Terraverse: the meshes the frame's changed ground reaches asked for (each step, and after the player's own edits)
+	void flushGround();
+
 	inline const StaticLighting &getCommittedStaticLighting() const
 	{
 		return m_committed_static_light;
@@ -600,7 +606,6 @@ private:
 	// the server's shapes): each block they reach is made again once
 	std::unordered_set<v3s16> m_ground_nodes;
 	std::unordered_set<v3s16> m_ground_blocks; // ... and the blocks they relit
-	void flushGround();
 	std::unordered_set<v3s16> m_body_ground; // ... and the physics' ground, a few times a second
 	float m_body_ground_wait = 0;
 	void flushBodyGround(float dtime);
@@ -672,6 +677,7 @@ private:
 	blocks::Decoder m_decoder{ blocks::Decoder::Opts{ /*gamedef*/ this } };
 	// Terraverse: packets that read the map, held till what they read is in (sprint 145, 152)
 	blocks::Holding m_holding{ blocks::Holding::Opts{ /*decoder*/ m_decoder } };
+	EditLatency m_edit_latency; // Terraverse
 	std::unique_ptr<ParticleManager> m_particle_manager;
 	std::unique_ptr<con::IConnection> m_con;
 	std::string m_address_name;

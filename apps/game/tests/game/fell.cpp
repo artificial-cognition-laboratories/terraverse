@@ -16,6 +16,7 @@
 #include "src/engine/build/define/content/nodemetadata.h"
 #include "src/engine/build/define/forms/forms.h"
 #include "src/engine/build/define/items/itemgroup.h"
+#include "src/engine/build/make/place/terra_leaves.h"
 #include "src/engine/runtime/game/fell/fell.h"
 #include "src/engine/runtime/game/harvest/harvest.h"
 #include "src/engine/runtime/game/pick/pick.h"
@@ -250,7 +251,19 @@ TEST_CASE("a tree chopped snaps partway and pops: logs and sticks at its stump, 
 		return got;
 	};
 	const std::map<std::string, int> before = droppedNear(tree.foot);
+	// its leaves are the map's (2026-12-24: terra_leaves.h), each node its crown reaches leaf, and they go with it
+	const std::map<v3s16, shape::Shape> crown = terra::leafShapes(*tree.grown, tree.foot, tree.sprig);
+	const auto leafy = [&]() {
+		int n = 0;
+		for (const auto &[at, cells] : crown)
+			n += game.node(at) == "core:plant_leaf";
+		return n;
+	};
+	const int leaves_before = leafy();
+	CAPTURE(crown.size());
+	CHECK(leaves_before * 2 > (int)crown.size()); // (most: a neighbour's wood, the ground, take a few)
 	fell.felled.fall(w, *snap);
+	CHECK(leafy() * 4 < leaves_before); // (a neighbour's leaves in the same node stay)
 	std::map<std::string, int> given = droppedNear(tree.foot);
 	for (const auto &[name, n] : before)
 		given[name] -= n;

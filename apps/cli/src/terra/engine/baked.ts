@@ -3,8 +3,9 @@ import { join } from "node:path"
 
 /**
  * Whether a server folder's .terra/assets is still what a bake would make, by a key over
- * everything the bake reads: the engine (its drawing, and its own blocks), the textures it's
- * staged with (the materials painted among them), and the folder's prepared mods. Kept beside
+ * everything the bake reads: the engine (its drawing), its own blocks and what they're drawn from (the
+ * share's world/: blocks.json's tiles, crops.json's sprites), the textures it's staged with (the materials
+ * painted among them), and the folder's prepared mods. Kept beside
  * the assets, so a prepare that changed none of them doesn't draw everything again.
  */
 export function BakeKey(opts: { bin: string; share: string }) {
@@ -37,13 +38,13 @@ export function BakeKey(opts: { bin: string; share: string }) {
 export type BakeKeyT = ReturnType<typeof BakeKey>
 
 /** Bumped when what's keyed changes meaning. */
-const VERSION = 1
+const VERSION = 2 // (2: the engine's own blocks keyed, world/; a tile changed in blocks.json kept the old bake, 2026-12-24)
 
 /** Where the key is kept, in .terra/assets. */
 const KEPT = "bake.key"
 
-/** The engine's share folders a bake reads textures from. */
-const SHARED = ["textures", join("games", "terraverse", "textures")]
+/** The engine's share folders a bake reads: its blocks, and the textures they're drawn from. */
+const SHARED = ["world", "textures", join("games", "terraverse", "textures")]
 
 type Hasher = InstanceType<typeof Bun.CryptoHasher>
 

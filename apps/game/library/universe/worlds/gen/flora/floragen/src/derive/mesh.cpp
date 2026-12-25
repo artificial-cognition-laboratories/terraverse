@@ -402,7 +402,7 @@ Builder::Grid Builder::laidOut()
 		layRod(kept ? grid : fine, at(b.from), at(b.to), b.half / 65536.f / g.grain, b.part, (int32_t)i, kept);
 		m_mesh.beams++;
 	}
-	if (!g.leaves.empty()) {
+	if (!g.leaves.empty() && opts.leaved) {
 		std::vector<int> tilts;
 		for (const Graph::Leaf &l : g.leaves)
 			tilts.push_back(tiltOf(real(l.out)));

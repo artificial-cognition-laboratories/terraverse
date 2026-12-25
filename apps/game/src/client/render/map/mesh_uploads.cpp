@@ -37,8 +37,9 @@ void MeshUploads::step(const Frame &f)
 	if (m_waiting.empty())
 		return;
 	TF_ZONE("Client: upload mesh");
-	// nearest the camera first, urgent before all (a mesh's place is its corner block: its distance from there); past
-	// the range, handed on now
+	// urgent before all, then nearest the camera (a mesh's place is its corner block: its distance from there); past
+	// the range, handed on now. An urgent one (an edit's) goes this frame whatever the budget: a dug block waited
+	// 120 ms here behind the world's meshes, one a frame once the frame was over budget (2026-12-24)
 	const v3s16 camera = getNodeBlockPos(f.made.camera());
 	const s64 reach = (s64)(f.range / MAP_BLOCKSIZE) + PAST;
 	std::vector<std::pair<s64, v3s16>> order;
@@ -51,21 +52,28 @@ void MeshUploads::step(const Frame &f)
 			it = m_waiting.erase(it);
 			continue;
 		}
-		order.emplace_back(m_sending == it->first ? -2 : it->second.urgent ? -1 : far, it->first);
+		order.emplace_back(it->second.urgent ? -2 : m_sending == it->first ? -1 : far, it->first);
 		++it;
 	}
 	std::sort(order.begin(), order.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 	frame::Slice slice = f.budget.slice(SENDING, SEND_MOST_US);
-	const auto more = [&] { return slice.more(); };
+	bool urgent = false;
+	const auto more = [&] { return urgent || slice.more(); };
 	for (const auto &[_, p] : order) {
 		const auto it = m_waiting.find(p);
 		MapBlockMesh *mesh = it->second.mesh.get();
+		urgent = it->second.urgent;
 		if (mesh && !mesh->isEmpty() && !mesh->upload(f.driver, f.ground, more)) {
 			m_sending = p;
 			break;
 		}
-		m_sending.reset();
-		m_ready.push_back(std::move(it->second));
+		if (m_sending == p)
+			m_sending.reset();
+		// (an urgent one taken in first, ahead of what's ready: the frame takes in only so many)
+		if (urgent)
+			m_ready.push_front(std::move(it->second));
+		else
+			m_ready.push_back(std::move(it->second));
 		m_waiting.erase(it);
 	}
 	slice.left(m_waiting.size());

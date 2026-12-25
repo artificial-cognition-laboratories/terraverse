@@ -94,6 +94,8 @@ void Cutting::predict(const Laying &l) const
 			return;
 		writes.push_back({ p, *s });
 	}
+	if (!writes.empty())
+		client->editLatency().predicted(writes.front().first); // (before the mesh it asks for: edit_latency.h)
 	// node and shape both written before any mesh is asked for (a mesh made between them would show it whole)
 	std::map<v3s16, MapBlock *> relit;
 	for (const auto &[p, s] : writes) {

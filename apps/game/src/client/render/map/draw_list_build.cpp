@@ -96,8 +96,11 @@ void DrawListBuild::visit(const MapSector &sector, const Culled &culled)
 			continue; // out of range
 		block->resetUsageTimer(); // (kept alive while in range)
 		m_made.in_range++;
-		// the near world's here (once it has what to draw), the far view's past it
-		if (o.atlas && (mesh || block->isAir()))
+		// the near world's here (once it's been meshed), the far view's past it. A block meshed to nothing keeps no
+		// mesh (Client: an empty one's dropped), so it's counted by having been made, not by holding one: by its mesh
+		// and isAir alone, a block dug out to air but for a sliver (or sealed rock) waited forever, and the far view's
+		// land from before the dig stood in it, its undersides black against the sky (2026-12-24)
+		if (o.atlas && (mesh || block->meshes_made > 0 || block->isAir()))
 			m_made.coverage.add(block_pos);
 		else if (o.atlas)
 			m_made.coverage.wait(block_pos);

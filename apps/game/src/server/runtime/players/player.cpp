@@ -38,6 +38,8 @@
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/server/runtime/players/mode.h"
 #include "src/server/runtime/players/furnishing.h"
+#include "src/engine/runtime/game/kinds/dropped.h"
+#include "src/engine/runtime/game/stations/stations.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/settings/settings.h"
 #include "library/universe/worlds/gen/terra/terragen/terragen.h"
@@ -201,7 +203,7 @@ void mapAt(Server *server, RemotePlayer *player, PlayerSAO *sao, ServerTerra::Ma
 	server->setUi(player, "map_position", json(v));
 }
 
-// The 2×2 crafting grid the page draws; a world from before had a 3×3: what was in it goes to main.
+// The crafting grid, emptied into main at each join (a world from before had it 2 × 2).
 void layOut(Server *server, RemotePlayer *player, PlayerSAO *sao)
 {
 	Inventory *inv = sao->getInventory();
@@ -224,9 +226,9 @@ void layOut(Server *server, RemotePlayer *player, PlayerSAO *sao)
 			}
 		}
 	}
-	InventoryList *craft = inv->getList("craft") ? inv->getList("craft") : inv->addList("craft", 4);
-	craft->setSize(4);
-	craft->setWidth(2);
+	InventoryList *craft = inv->getList("craft") ? inv->getList("craft") : inv->addList("craft", stations::Stations::GRID * stations::Stations::GRID);
+	craft->setSize(stations::Stations::GRID * stations::Stations::GRID); // the page shows its corner, a bench all of it (sprint 200)
+	craft->setWidth(stations::Stations::GRID);
 	// what they wear: head, chest, legs, feet (sprint 196; modapi/worn)
 	InventoryList *worn = inv->getList("worn") ? inv->getList("worn") : inv->addList("worn", 4);
 	worn->setSize(4);
@@ -372,6 +374,10 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 			main->changeItem(slot, stack);
 		}
 		server->SendInventory(player, false);
+		return true;
+	}
+	if (name == "pick.gather") { // F held: what lies round their feet (dropped.h)
+		dropped::gather(*server->world().env, *sao);
 		return true;
 	}
 	if (name == "fell.chop") {

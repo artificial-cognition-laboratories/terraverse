@@ -1,16 +1,16 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 24 Dec 04:08. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 25 Dec 21:00. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✗ | ci | needs-person | Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min | 23 Dec 22:48 |
-| ⚠ | release | drifted | terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error | 24 Dec 04:08 |
+| ✗ | ci | failed | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log | 25 Dec 21:00 |
+| ✗ | release | failed | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log | 25 Dec 03:00 |
 
 ## Needs you
 
-- **ci**: Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min
-- **release**: terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error
+- **ci**: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log
+- **release**: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log
 
 ## Vitals
 

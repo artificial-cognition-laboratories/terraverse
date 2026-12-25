@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/runtime/game/field/field.h"
+#include "src/engine/runtime/game/field/clearing.h"
 #include "src/engine/engine.h"
 #include "src/engine/build/define/defs.h"
 #include "src/engine/runtime/game/interact/interact.h"
@@ -61,8 +62,8 @@ std::optional<std::string> Field::ask(engine::World &world, PlayerSAO &who, cons
 		return std::nullopt; // (out of reach: the client asked for what it shouldn't have shown)
 	const std::string name = who.getPlayer()->getName();
 	if (a.verb == Verb::Break) {
-		if (broken(world, a.p, a.spot))
-			actionstream << name << " breaks a plant at " << a.p << " spot " << a.spot << std::endl;
+		if (broken(world, a.p, a.spot, a.cells))
+			actionstream << name << " breaks plants at " << a.p << " spot " << a.spot << " by " << a.cells << std::endl;
 		return std::nullopt;
 	}
 	ItemStack selected;
@@ -87,30 +88,29 @@ std::optional<std::string> Field::ask(engine::World &world, PlayerSAO &who, cons
 	return std::nullopt;
 }
 
-std::optional<std::vector<ItemStack>> Field::broken(engine::World &world, v3s16 p, int spot)
+std::optional<std::vector<ItemStack>> Field::broken(engine::World &world, v3s16 p, int spot, int cells)
 {
 	ServerEnvironment &env = *world.env;
 	Map &map = env.getMap();
 	const MapBlock *block = map.getBlockNoCreateNoEx(getNodeBlockPos(p));
 	const plot::Plot *kept = block ? block->m_plots.get(p - getNodeBlockPos(p) * MAP_BLOCKSIZE) : nullptr;
-	if (!kept || kept->spots[spot].empty())
+	if (!kept)
+		return std::nullopt;
+	const Cleared c = cleared(m_crops, *kept, spot, cells);
+	if (c.plants.empty())
 		return std::nullopt; // (already gone: two asked at once)
-	plot::Plot plot = *kept;
-	const plot::Spot was = plot.spots[spot];
-	const crops::Plant *plant = m_crops.of(was);
-	// (a plant over several spots goes whole: each of its cell's holding it)
-	plot::eachIn(spot, plant ? plot::cellsOf(plant->width) : 1, [&](int k) {
-		if (plot.spots[k] == was)
-			plot.spots[k] = {};
-	});
-	map.setPlot(p, plot);
+	map.setPlot(p, c.plot);
 	std::vector<ItemStack> given;
-	if (!plant)
-		return given;
-	const bool ripe = m_crops.ripe(was, crops::Crops::now(env));
-	for (const crops::Drop &d : plant->drops)
-		if ((!d.ripe || ripe) && chance() < d.chance)
-			given.emplace_back(d.item, d.count, 0, world.items.get());
+	const u32 now = crops::Crops::now(env);
+	for (const plot::Spot &was : c.plants) {
+		const crops::Plant *plant = m_crops.of(was);
+		if (!plant)
+			continue;
+		const bool ripe = m_crops.ripe(was, now);
+		for (const crops::Drop &d : plant->drops)
+			if ((!d.ripe || ripe) && chance() < d.chance)
+				given.emplace_back(d.item, d.count, 0, world.items.get());
+	}
 	// where it stood: the node over its ground
 	interact::scatter(env, p + v3s16(0, 1, 0), given);
 	return given;
@@ -136,7 +136,7 @@ void Field::till(engine::World &world, v3s16 p, int spot, int cells)
 	takes(world, p);
 	Map &map = world.env->getMap();
 	// what grows there broken first (a plant over several spots, whole), then each spot tilled
-	plot::eachIn(spot, cells, [&](int k) { broken(world, p, k); });
+	broken(world, p, spot, cells);
 	const MapBlock *block = map.getBlockNoCreateNoEx(getNodeBlockPos(p));
 	plot::Plot plot;
 	if (const plot::Plot *kept = block->m_plots.get(p - getNodeBlockPos(p) * MAP_BLOCKSIZE))

@@ -14,6 +14,7 @@ add_library(floragen STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/src/grow/grow.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/cover/cover.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/derive/voxels.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/derive/crown.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/derive/beams.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/derive/mesh.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/derive/shell.cpp

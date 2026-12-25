@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/runtime/game/fell/felled.h"
+#include "src/engine/build/make/place/terra_leaves.h"
 
 #include "src/engine/engine.h"
 #include "src/engine/build/define/items/itemdef.h"
@@ -74,6 +75,23 @@ void Felled::fall(engine::World &world, const Snap &snap)
 			map.setShape(at, *under);
 		else
 			map.removeNodeAndUpdate(at, modified);
+	}
+	// its leaves with it (2026-12-24: the map's, terra_leaves.h), each of its cells still there; a neighbour's in the
+	// same node stay
+	const content_t leaf = terra::plantBlocks(world.nodes.get()).leaf;
+	for (const auto &[at, cells] : terra::leafShapes(*tree.grown, tree.foot, tree.sprig)) {
+		bool valid;
+		if (map.getNode(at, &valid).getContent() != leaf || !valid)
+			continue;
+		const shape::Shape *cut = map.getShape(at);
+		shape::Shape left = cut ? *cut : shape::Shape::whole();
+		for (s32 y = 0; y < S; y++)
+			for (s32 z = 0; z < S; z++)
+				left.setRow(y, z, left.row(y, z) & (u16)~cells.row(y, z));
+		if (left.empty())
+			map.removeNodeAndUpdate(at, modified);
+		else
+			map.setShape(at, left);
 	}
 	const v3s16 foot_block = getNodeBlockPos(tree.foot);
 	if (MapBlock *block = map.getBlockNoCreateNoEx(foot_block)) {

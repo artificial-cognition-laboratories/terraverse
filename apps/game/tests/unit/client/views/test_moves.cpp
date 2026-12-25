@@ -35,6 +35,9 @@ TEST_CASE("Moves: every move plays as the wiki says")
 	const std::vector<sandbox::StageBlock> blocks = sandbox::Stage::read(palette["scene"]);
 	int bad = 0;
 	for (const Json::Value &move : shell::Course::read(game + "moves.json")) {
+		// TEMP(2026-12-24): the vaults are off (movement reach.cpp, MOVES): their scenes back with them
+		if (const std::string id = move["id"].asString(); id == "kong" || id == "speed" || id == "side" || id == "onto")
+			continue;
 		shell::Course course(move, blocks, palette["machines"], *motion);
 		v3f most(0);
 		std::vector<std::string> did;
@@ -71,6 +74,9 @@ TEST_CASE("Moves: bones stay out of the ground")
 	in >> palette;
 	const std::vector<sandbox::StageBlock> blocks = sandbox::Stage::read(palette["scene"]);
 	for (const Json::Value &move : shell::Course::read(game + "moves.json")) {
+		// TEMP(2026-12-24): the vaults are off (movement reach.cpp, MOVES): a vault's scene, never vaulting, never ends
+		if (const std::string id = move["id"].asString(); id == "kong" || id == "speed" || id == "side" || id == "onto")
+			continue;
 		shell::Course course(move, blocks, palette["machines"], *motion);
 		if (course.machine())
 			continue;

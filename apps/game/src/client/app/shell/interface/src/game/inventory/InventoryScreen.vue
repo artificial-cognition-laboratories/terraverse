@@ -36,7 +36,7 @@ const carry = Carry({ bridge: bridge, store: store, nodes: () => {
     const out: NodeLists = {}
     for (const [name, list] of Object.entries(s.lists)) out[name] = { ...list, at: s.at }
     return out
-} })
+}, binning: () => searching.value }) // the catalogue showing, a shift-clicked stack is binned (as Minecraft's)
 
 // a bench open (sprint 200): its crafting grid in place of the catalogue or the survival panel, whatever the mode;
 // a store's slots likewise (sprint 201)
@@ -114,7 +114,10 @@ function keepFocus(e: MouseEvent) {
     if (!(e.target instanceof HTMLInputElement)) e.preventDefault()
 }
 watch(searching, () => nextTick(() => search.value?.focus()))
-function move(e: MouseEvent) { carry.cursor.value = { x: e.clientX, y: e.clientY } }
+function move(e: MouseEvent) {
+    carry.cursor.value = { x: e.clientX, y: e.clientY }
+    if (e.buttons) carry.enter(document.elementFromPoint(e.clientX, e.clientY), e.shiftKey) // a spread, or a shift sweep, across slots
+}
 function up(e: MouseEvent) { carry.release(e, document.elementFromPoint(e.clientX, e.clientY)) }
 
 // craftresult is where a craft lands before the hand places it; it isn't shown,

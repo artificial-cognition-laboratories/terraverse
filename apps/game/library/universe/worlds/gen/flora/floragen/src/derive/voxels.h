@@ -6,6 +6,7 @@
 #include "library/universe/worlds/gen/flora/floragen/src/graph/graph.h"
 #include "library/universe/worlds/gen/flora/floragen/src/site/site.h"
 #include "library/universe/worlds/gen/flora/floragen/src/derive/beams.h"
+#include "library/universe/worlds/gen/flora/floragen/src/derive/crown.h"
 #include "library/universe/worlds/gen/flora/floragen/src/grow/ground.h"
 
 namespace flora {
@@ -45,10 +46,11 @@ struct Grown
 	Graph graph;
 	Plant voxels;
 	std::vector<Beam> wood; // its beams thick enough to be the world's: what the map holds (the rest is drawn)
-	int32_t reach = 0, top = 0; // how far that wood gets from its foot, sideways and up, in blocks (rounded out)
+	std::vector<CrownCell> leaves; // its leaves as the map holds them (derive/crown.h, 2026-12-24)
+	int32_t reach = 0, top = 0; // how far that wood and those leaves get from its foot, sideways and up, in blocks (rounded out)
 };
-// What of a plant to grow: all of it, or only what the map holds (its graph and wood: the
-// generator's, whose crowns are drawn from the graph, never its voxels; sprint 141)
+// What of a plant to grow: all of it, or only what the map holds (its graph, wood and leaves: the
+// generator's, whose twigs, flowers and fruit are drawn from the graph, never its voxels; sprint 141)
 enum class Parts { All, Wood };
 // A plant of those traits; `seed` is the individual's (its place's roll).
 Grown grown(const Traits &traits, uint32_t seed, Parts parts = Parts::All, const Ground &ground = Ground{});

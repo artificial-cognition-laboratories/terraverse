@@ -192,6 +192,11 @@ void Client::handleCommand_RemoveNode(NetworkPacket* pkt)
 {
 	v3s16 p;
 	*pkt >> p;
+	m_edit_latency.answered(p); // Terraverse
+	// Terraverse: already gone (this client predicted it): nothing to make again (2026-12-24: every dig was meshed twice)
+	bool valid;
+	if (m_env.getMap().getNode(p, &valid).getContent() == CONTENT_AIR && valid && !m_env.getMap().getShape(p))
+		return;
 	removeNode(p);
 }
 
@@ -205,6 +210,7 @@ void Client::handleCommand_AddNode(NetworkPacket* pkt)
 
 	MapNode n;
 	n.deSerialize((const u8 *)str.data(), m_server_ser_ver);
+	m_edit_latency.answered(p); // Terraverse
 
 	bool keep_metadata;
 	u8 shaped;
@@ -1900,6 +1906,7 @@ void Client::handleCommand_Shape(NetworkPacket *pkt)
 		if (s.empty())
 			throw SerializationError("TOCLIENT_SHAPE: an empty shape (the node's removed instead)");
 	}
+	m_edit_latency.answered(p);
 	// already so (this client predicted it: sprint 84): nothing to make again
 	const shape::Shape *had = m_env.getMap().getShape(p);
 	if (whole ? !had : had && *had == s)
@@ -1919,9 +1926,17 @@ void Client::handleCommand_Plot(NetworkPacket *pkt)
 	*pkt >> p >> bytes;
 	std::istringstream is(bytes, std::ios::binary);
 	const plot::Plot plot = plot::Plots::read(is);
+	m_edit_latency.answered(p + v3s16(0, 1, 0));
+	// already so (this client broke it: field::Hands shows a break at once, 2026-12-24): nothing to make again
+	const v3s16 bp = getNodeBlockPos(p);
+	const MapBlock *block = m_env.getMap().getBlockNoCreateNoEx(bp);
+	const plot::Plot *had = block ? block->m_plots.get(p - bp * MAP_BLOCKSIZE) : nullptr;
+	if (had ? *had == plot : plot.empty())
+		return;
 	if (!m_env.getMap().setPlot(p, plot))
 		return; // its block isn't here: it comes with the plot when it is
-	addUpdateMeshTaskForNode(p + v3s16(0, 1, 0), false, true);
+	// only the mesh its plants stand in draws them (MapblockMeshGenerator::drawSpots): that one, made first
+	addUpdateMeshTask(getNodeBlockPos(p + v3s16(0, 1, 0)), false, true);
 }
 
 // Terraverse: the things placed by parts a node holds (sprint 202): kept in its block, read as they aim (not drawn)

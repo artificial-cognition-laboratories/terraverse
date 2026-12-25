@@ -52,8 +52,9 @@ public:
 	};
 	std::optional<std::string> ask(engine::World &world, PlayerSAO &who, const Ask &a);
 
-	// The plant in a spot of the ground node p broken, what it gives falling there; none if the spot's empty
-	std::optional<std::vector<ItemStack>> broken(engine::World &world, v3s16 p, int spot);
+	// The plants in the cell `cells` across round a spot of the ground node p broken (clearing.h), what they give
+	// falling there; none if the cell's empty
+	std::optional<std::vector<ItemStack>> broken(engine::World &world, v3s16 p, int spot, int cells = 1);
 	// The cell `cells` across round a spot of the ground node p sown with what `seed` sows, each plant in its own cell
 	// of it, tilled and free, `most` at most: how many were. Throws Refused, saying why none could be
 	int sow(engine::World &world, v3s16 p, int spot, int cells, const std::string &seed, int most);

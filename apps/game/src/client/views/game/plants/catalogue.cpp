@@ -375,8 +375,11 @@ Catalogue::Made Catalogue::build(u32 forest, u32 id, Kind kind, const std::strin
 	opts.leaves = flora::mesh::Leaves::Voxels;
 	opts.leaf_grain = grain;
 	opts.wood = kind == Kind::Crown ? flora::mesh::Wood::Thin : flora::mesh::Wood::All;
+	opts.leaved = kind != Kind::Crown; // (a tree's leaves are the map's, 2026-12-24: terra_leaves.h)
 	opts.picked = picked::read(gone);
-	opts.gaps = grain >= GAPPED ? m_gaps : 0; // (near only: further off, the gaps would shimmer)
+	// (every grain, 2026-12-24: the far ones were made solid against moiré, and lost being seen through; their moiré
+	// is a level of detail's to fix, later)
+	opts.gaps = m_gaps;
 	std::shared_ptr<const flora::Graph> graph;
 	{
 		TF_ZONE("Plant mesh: grown");

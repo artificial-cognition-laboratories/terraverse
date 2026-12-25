@@ -4,6 +4,7 @@
 #include "src/client/views/game/field/hands.h"
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/client/render/map/mesh/spots.h"
+#include "src/engine/runtime/game/field/clearing.h"
 #include "src/client/world/session/client.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"
@@ -95,9 +96,20 @@ std::optional<Hands::Aimed> Hands::aim(const core::line3d<f32> &shootline, const
 			}
 		});
 	}
-	if (best)
+	// a bigger size chosen: the cell round the plant aimed at, or round the spot of the ground looked at if it holds
+	// any, all of it broken (2026-12-24)
+	if (cells > 1 && best) {
+		m_aimed->cells = cells;
+		best->box = outline(map, m_aimed->ground, m_aimed->spot, cells, best->pointed.node_undersurface);
 		return best;
-	return std::nullopt;
+	}
+	if (cells > 1 && found.type == POINTEDTHING_NODE) {
+		const v3s16 bp = getNodeBlockPos(found.node_undersurface);
+		const MapBlock *block = map.getBlockNoCreateNoEx(bp);
+		if (block && block->m_plots.get(found.node_undersurface - bp * MAP_BLOCKSIZE))
+			return area(map, found, Verb::Break, cells);
+	}
+	return best;
 }
 
 // The cell `cells` spots across on the ground top looked at (a node's top face), to till or sow: outlined on the
@@ -109,13 +121,18 @@ std::optional<Hands::Aimed> Hands::area(Map &map, const PointedThing &found, Ver
 	const v3s16 ground = found.node_undersurface;
 	const v3f at = found.intersection_point / BS;
 	const int spot = plot::spotAt(at.X - (ground.X - 0.5f), at.Z - (ground.Z - 0.5f));
+	m_aimed = Spot{ ground, spot, verb, cells };
+	return Aimed{ found, outline(map, ground, spot, cells, ground) };
+}
+
+aabb3f Hands::outline(Map &map, v3s16 ground, int spot, int cells, v3s16 from) const
+{
 	const plot::Cell c = plot::cellOf(spot, cells);
 	const std::optional<ground::Top> drawn = map.groundTop(ground);
 	const float top = drawn ? ground.Y - 0.5f + drawn->height(c.u + c.size / 2, c.v + c.size / 2) : topOf(map, ground);
 	const v3f corner(ground.X - 0.5f + c.u, top, ground.Z - 0.5f + c.v);
-	const v3f origin = intToFloat(ground, BS);
-	m_aimed = Spot{ ground, spot, verb, cells };
-	return Aimed{ found, aabb3f(corner * BS - origin - v3f(OUTLINE), (corner + v3f(c.size, 1 / 16.f, c.size)) * BS - origin + v3f(OUTLINE)) };
+	const v3f origin = intToFloat(from, BS);
+	return aabb3f(corner * BS - origin - v3f(OUTLINE), (corner + v3f(c.size, 1 / 16.f, c.size)) * BS - origin + v3f(OUTLINE));
 }
 
 bool Hands::press(bool dig, bool place)
@@ -123,11 +140,13 @@ bool Hands::press(bool dig, bool place)
 	if (!dig)
 		m_broke.reset();
 	if (!m_aimed)
-		return false;
-	const std::pair<v3s16, int> here{ m_aimed->ground, m_aimed->spot };
+		return dig && m_broke; // a sweep of plants under way never digs the ground it passes over
+	const std::pair<v3s16, int> here{ m_aimed->ground, plot::cellOf(m_aimed->spot, m_aimed->cells).first };
 	if (m_aimed->verb == Verb::Break && dig) {
-		if (m_broke != here)
-			o.client->sendSpot(m_aimed->ground, m_aimed->spot, (u8)Verb::Break, 1);
+		if (m_broke != here) {
+			o.client->sendSpot(m_aimed->ground, m_aimed->spot, (u8)Verb::Break, (u8)m_aimed->cells);
+			predict(*m_aimed);
+		}
 		m_broke = here;
 	}
 	else if ((m_aimed->verb == Verb::Sow || m_aimed->verb == Verb::Till) && place)
@@ -135,6 +154,25 @@ bool Hands::press(bool dig, bool place)
 	else
 		return m_aimed->verb == Verb::Break; // (a plant aimed at isn't dug through, or placed on)
 	return true;
+}
+
+void Hands::predict(const Spot &s)
+{
+	const std::shared_ptr<const crops::Crops> table = o.client->growth().crops();
+	Map &map = o.client->getEnv().getMap();
+	const v3s16 bp = getNodeBlockPos(s.ground);
+	const MapBlock *block = map.getBlockNoCreateNoEx(bp);
+	const plot::Plot *kept = block ? block->m_plots.get(s.ground - bp * MAP_BLOCKSIZE) : nullptr;
+	if (!table || !kept)
+		return;
+	const Cleared c = cleared(*table, *kept, s.spot, s.cells);
+	if (c.plants.empty())
+		return;
+	const v3s16 over = s.ground + v3s16(0, 1, 0);
+	o.client->editLatency().predicted(over); // (before the mesh it asks for: edit_latency.h)
+	map.setPlot(s.ground, c.plot);
+	// only the mesh it stands in draws it (MapblockMeshGenerator::drawSpots): that one, made first
+	o.client->addUpdateMeshTask(getNodeBlockPos(over), false, true);
 }
 
 namespace {

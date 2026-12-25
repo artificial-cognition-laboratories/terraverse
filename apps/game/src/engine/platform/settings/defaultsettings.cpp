@@ -433,7 +433,6 @@ void set_default_settings()
 	settings->setDefault("shadow_map_texture_size", "1024");
 	settings->setDefault("shadow_filters", "0");
 #endif
-	settings->setDefault("shadow_map_texture_32bit", "true");
 	settings->setDefault("shadow_map_color", "false");
 
 	// Input

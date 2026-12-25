@@ -11,6 +11,8 @@ bun "$root/apps/game/scripts/gen/tuning.ts" --check
 # (and the error catalogues': a stale one names codes the engine doesn't throw)
 bun "$root/apps/game/scripts/gen/errors.ts" --check
 (cd "$root/apps/game" && bun test scripts/gen scripts/check)
+# (and the UI's pure rules: the inventory's hand)
+(cd "$root/apps/game/src/client/app/shell/interface" && bun test src)
 # (and scenes, the runtime's world.scenes: their tests; props typed; and Holdout's scenes, each passing its check)
 (cd "$root/apps/cli" && bun test tests/runtime/scene)
 (cd "$root/registry/mods/props" && bunx tsc --noEmit -p server)

@@ -130,6 +130,8 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/aloft.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/held_item.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/edit_latency.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/player/gathering.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/punches.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/motion.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure_inspect.cpp

@@ -2811,8 +2811,9 @@
 			"paramtype2": "color",
 			"sunlight_propagates": true,
 			"tiles": [
-				"tf_flora_leaf.png"
-			]
+				"tf_goodvibes_oak_leaves.png^[hsl:0:-100:25"
+			],
+			"use_texture_alpha": "clip"
 		},
 		"core:plant_flesh": {
 			"_matter": {

@@ -601,6 +601,8 @@ void Client::step(float dtime)
 				break;
 			r = std::move(*uploaded);
 			num_processed_meshes++;
+			m_edit_latency.adopted({ .corner = r.p, .cell = m_mesh_grid.cell_size, .queued = r.queued, .asked = r.asked,
+				.popped = r.popped, .made = r.made, .urgent = r.urgent }); // Terraverse: how long an edit took to be seen
 			if (r.mesh)
 				vertices_taken += r.mesh->vertexCount();
 
@@ -1664,53 +1666,31 @@ void Client::sendUpdateClientInfo(const ClientDynamicInfo& info)
 void Client::removeNode(v3s16 p)
 {
 	std::map<v3s16, MapBlock*> modified_blocks;
-
 	try {
-		const bool loose = m_nodedef->get(m_env.getMap().getNode(p)).loose; // Terraverse: as addNode
 		m_env.getMap().removeNodeAndUpdate(p, modified_blocks);
-		if (loose) {
-			m_ground_nodes.insert(p);
-			for (const auto &modified_block : modified_blocks)
-				m_ground_blocks.insert(modified_block.first);
-			return;
-		}
+	} catch (InvalidPositionException &e) {
+		return;
 	}
-	catch(InvalidPositionException &e) {
-	}
-	m_liquid_ground.insert(getNodeBlockPos(p)); // Terraverse: the liquid beside it meets it anew
-
-	for (const auto &modified_block : modified_blocks) {
-		addUpdateMeshTaskWithEdge(modified_block.first, false, true);
-	}
+	// Terraverse: made again once at the frame's end with the frame's other ground (flushGround): the blocks it touches
+	// first (urgent), then the rest it reaches and those relit. (Was every neighbour of every block relit, all urgent:
+	// one block dug queued dozens of meshes ahead of its own, 2026-12-24.) Loose ground's shape comes after its node:
+	// made with it, not between (sprint 85).
+	m_ground_nodes.insert(p);
+	for (const auto &[b, _] : modified_blocks)
+		m_ground_blocks.insert(b);
 }
 
 void Client::addNode(v3s16 p, MapNode n, bool remove_metadata)
 {
-	//TimeTaker timer1("Client::addNode()");
-
 	std::map<v3s16, MapBlock*> modified_blocks;
-
 	try {
-		//TimeTaker timer3("Client::addNode(): addNodeAndUpdate");
-		// Terraverse: loose ground's comes with its shape, sent after it: made
-		// again with it, once, at the frame's end (sprint 85: drawn between
-		// the two it was smoothed, the old ramp, for a frame)
-		const bool loose = m_nodedef->get(n).loose || m_nodedef->get(m_env.getMap().getNode(p)).loose;
 		m_env.getMap().addNodeAndUpdate(p, n, modified_blocks, remove_metadata);
-		if (loose) {
-			m_ground_nodes.insert(p);
-			for (const auto &modified_block : modified_blocks)
-				m_ground_blocks.insert(modified_block.first);
-			return;
-		}
+	} catch (InvalidPositionException &e) {
+		return;
 	}
-	catch(InvalidPositionException &e) {
-	}
-	m_liquid_ground.insert(getNodeBlockPos(p)); // Terraverse: the liquid beside it meets it anew
-
-	for (const auto &modified_block : modified_blocks) {
-		addUpdateMeshTaskWithEdge(modified_block.first, false, true);
-	}
+	m_ground_nodes.insert(p); // (as removeNode)
+	for (const auto &[b, _] : modified_blocks)
+		m_ground_blocks.insert(b);
 }
 
 void Client::setPlayerControl(PlayerControl &control)

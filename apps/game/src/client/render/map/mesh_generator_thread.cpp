@@ -300,6 +300,7 @@ bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server,
 		q->crack_level = m_client->getCrackLevel();
 		q->crack_pos = m_client->getCrackPos();
 		q->urgent |= urgent;
+		q->asked = trace::now();
 		q->retrieveBlocks(map, mesh_grid.cell_size);
 		noteReads(*q);
 		noteGrowth(*q);
@@ -316,6 +317,7 @@ bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server,
 	q->crack_level = m_client->getCrackLevel();
 	q->crack_pos = m_client->getCrackPos();
 	q->urgent = urgent;
+	q->queued = q->asked = trace::now();
 	q->retrieveBlocks(map, mesh_grid.cell_size);
 	noteReads(*q);
 	noteGrowth(*q);
@@ -446,6 +448,8 @@ void MeshUpdateQueue::reAddBlock(MeshUpdateResult &r)
 	q->crack_level = m_client->getCrackLevel();
 	q->crack_pos = m_client->getCrackPos();
 	q->urgent = r.urgent;
+	q->queued = r.queued; // (made again with the same blocks: still that edit's)
+	q->asked = r.asked;
 	q->map_blocks = std::move(r.map_blocks);
 	q->readPlots();
 	noteGrowth(*q);
@@ -483,8 +487,10 @@ QueuedMeshUpdate *MeshUpdateQueue::pop()
 
 		// When it leaves the queue, it becomes too late to update it, so the
 		// epoch counts at this point.
-		if (result)
+		if (result) {
 			result->epoch = m_epoch;
+			result->popped = trace::now();
+		}
 	}
 
 	if (result)
@@ -586,6 +592,10 @@ void MeshUpdateWorkerThread::doUpdate()
 		r.epoch = q->epoch;
 		r.urgent = q->urgent;
 		r.detail = q->data->m_detail;
+		r.queued = q->queued;
+		r.asked = q->asked;
+		r.popped = q->popped;
+		r.made = trace::now();
 
 		m_manager->putResult(std::move(r));
 		m_queue_in->done(q->p);

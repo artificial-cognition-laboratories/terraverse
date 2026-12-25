@@ -116,7 +116,6 @@ private:
 	float m_shadow_map_max_distance;
 	u32 m_shadow_map_texture_size;
 	float m_time_day;
-	bool m_shadow_map_texture_32bit;
 	bool m_shadows_enabled;
 	bool m_shadows_supported;
 	bool m_shadow_map_colored;

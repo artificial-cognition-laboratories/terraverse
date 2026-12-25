@@ -12,7 +12,9 @@
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/runtime/game/field/field.h"
 #include "src/engine/runtime/game/interact/interact.h"
+#include "src/engine/runtime/game/kinds/dropped.h"
 #include "src/engine/runtime/game/kinds/kinds.h"
+#include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/game/pointing/pointedthing.h"
 #include "src/engine/runtime/state/map/block/mapblock.h"
 #include "src/engine/runtime/state/map/map.h"
@@ -131,6 +133,43 @@ TEST_CASE("a seed sown in tilled earth gives itself back green and its crop ripe
 	CHECK(*back == ripe);
 }
 
+// Breaking by size (Tab, 2026-12-24: field/clearing.h): the half or whole block round the spot aimed at, every
+// plant in it gone, one over several spots whole.
+TEST_CASE("plants broken by size: a half block clears its four spots, a whole block all sixteen, each plant once")
+{
+	TestWorld world = yard();
+	engine::World &w = world.world();
+	field::Field &field = *w.terra->field;
+	const v3s16 earth = O + v3s16(2, -1, -4);
+	world.set(earth, "core:dirt");
+	const std::optional<u8> wheat = field.crops().sownBy("core:wheat_seeds");
+	REQUIRE(wheat);
+	plot::Plot meadow;
+	for (int i = 0; i < plot::SPOTS; i++)
+		meadow.spots[i] = { *wheat, plot::WILD };
+	w.env->getMap().setPlot(earth, meadow);
+	const auto plotAt = [&w](v3s16 p) {
+		const MapBlock *b = w.env->getMap().getBlockNoCreateNoEx(getNodeBlockPos(p));
+		return b ? b->m_plots.get(p - getNodeBlockPos(p) * MAP_BLOCKSIZE) : nullptr;
+	};
+	const auto standing = [&]() {
+		int n = 0;
+		for (const plot::Spot &s : plotAt(earth)->spots)
+			n += !s.empty();
+		return n;
+	};
+
+	const auto half = field.broken(w, earth, 5, 2); // spots 0, 1, 4 and 5
+	REQUIRE(half);
+	CHECK(has(names(half), "core:wheat")); // (ripe: what each gives, by its chances)
+	CHECK(standing() == plot::SPOTS - 4);
+	CHECK(plotAt(earth)->spots[0].empty());
+	CHECK_FALSE(plotAt(earth)->spots[2].empty());
+	CHECK_FALSE(field.broken(w, earth, 0, 2)); // nothing left there
+	CHECK(field.broken(w, earth, 10, 4));
+	CHECK((plotAt(earth) == nullptr || standing() == 0)); // the whole block's, the twelve left
+}
+
 TEST_CASE("a block placed goes above what's pointed at, and one goes from the stack")
 {
 	TestWorld world = yard();
@@ -174,6 +213,36 @@ TEST_CASE("drops lying together become one stack")
 		spawnItem(*world.world().env, intToFloat(heap, 1), ItemStack("core:dirt", 2, 0, world.world().defs.idef()));
 	world.run(3);
 	CHECK(itemsNear(world, heap, 1) == std::vector<std::string>{ "core:dirt 6" });
+}
+
+// F held (dropped::gather): what lies within reach of the feet is taken, each as F on it would; further off stays.
+TEST_CASE("F held picks up everything lying round your feet, and nothing out of reach")
+{
+	TestWorld world = yard();
+	engine::World &w = world.world();
+	const auto drop = [&](v3s16 p, const char *item) { spawnItem(*w.env, intToFloat(p, 1), ItemStack(item, 3, 0, w.defs.idef())); };
+	drop(O + v3s16(1, 0, 0), "core:dirt");
+	drop(O + v3s16(-1, 0, 1), "core:sand");
+	drop(O + v3s16(0, 1, -1), "core:grass");
+	drop(O + v3s16(5, 0, 0), "core:granite"); // out of reach
+	world.run(2); // landed
+	PlayerSAO &alice = world.join("alice", intToFloat(O, 1) - v3f(0, 0.5f, 0));
+	CHECK(dropped::gather(*w.env, alice) == 3);
+	world.run(0.2f);
+	const InventoryList *main = alice.getInventory()->getList("main");
+	REQUIRE(main);
+	const auto carried = [&](const std::string &item) {
+		int n = 0;
+		for (u32 i = 0; i < main->getSize(); i++)
+			n += main->getItem(i).name == item ? main->getItem(i).count : 0;
+		return n;
+	};
+	CHECK(carried("core:dirt") == 3);
+	CHECK(carried("core:sand") == 3);
+	CHECK(carried("core:grass") == 3);
+	CHECK(carried("core:granite") == 0);
+	CHECK(itemsNear(world, O, dropped::GATHER).empty());
+	CHECK(itemsNear(world, O + v3s16(5, 0, 0), 1).size() == 1);
 }
 
 // (It once rose out of the cell it lay in, "stuck", fell back, and rose again: a bob.)

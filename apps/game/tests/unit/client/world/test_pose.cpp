@@ -487,13 +487,15 @@ TEST_CASE("Pose: higher body goes over")
 	const v3f at(0, 0, 3);
 	// two high, jumped at: low in the jump it climbs, waist high it gets on top and keeps running
 	CHECK(movement::moveFor(l, 0, 0.2f, at)->climb == Climb::MANTLE);
-	CHECK(movement::moveFor(l, 0, 1.f, at)->climb == Climb::VAULT);
+	// TEMP(2026-12-24): was a vault onto it; the vaults are off (movement reach.cpp, MOVES), so nothing: jumped onto
+	CHECK_FALSE(movement::moveFor(l, 0, 1.f, at));
 	// three high still hangs however it got there
 	l.lip.Y = 3;
 	CHECK(movement::moveFor(l, 0, 1.f, at)->climb == Climb::HANG);
 }
 
-TEST_CASE("Pose: moves go by velocity")
+// TEMP(2026-12-24): the vaults are off (movement reach.cpp, MOVES): back with them
+TEST_CASE("Pose: moves go by velocity" * doctest::skip())
 {
 	const Ledge l{ v3f(0, 0, -1), v3f(0, 1, 0), true, true };
 	const auto going = [](float pace, float degrees) {

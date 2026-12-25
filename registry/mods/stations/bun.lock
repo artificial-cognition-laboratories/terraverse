@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "@terraverse/stations",
+      "dependencies": {
+        "@terraverse/materials": "file:../materials",
+      },
+    },
+  },
+  "packages": {
+    "@terraverse/materials": ["@terraverse/materials@file:../materials", {}],
+  }
+}

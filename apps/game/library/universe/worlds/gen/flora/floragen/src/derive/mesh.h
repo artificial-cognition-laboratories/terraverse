@@ -56,6 +56,9 @@ struct Opts
 	// every time; its other leaves' faces round a gap drawn, so it's open, not hollow. Leaves::Voxels only
 	float gaps = 0;
 	std::vector<bool> picked; // its fruit picked, by Graph::fruits (sprint 178): left out. Shorter: the rest aren't
+	// Its leaves laid (Leaves::Voxels only): a standing tree's are the map's (derive/crown.h, 2026-12-24), and its crown
+	// drawn is its twigs, flowers and fruit
+	bool leaved = true;
 };
 
 struct Mesh

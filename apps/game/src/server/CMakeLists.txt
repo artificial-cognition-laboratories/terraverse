@@ -37,6 +37,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/game/cut/cuts.cpp
 	${GAME_DIR}/src/engine/runtime/game/cut/placing.cpp
 	${GAME_DIR}/src/engine/runtime/game/cut/carving.cpp
+	${GAME_DIR}/src/engine/runtime/game/cut/crumbling.cpp
 	${GAME_DIR}/src/engine/runtime/game/dig/carried.cpp
 	${GAME_DIR}/src/engine/runtime/game/harvest/harvest.cpp
 	${GAME_DIR}/src/engine/runtime/game/pick/pick.cpp
@@ -85,6 +86,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/game/kinds/kinds.cpp
 	${GAME_DIR}/src/engine/runtime/game/kinds/kinds_state.cpp
 	${GAME_DIR}/src/engine/runtime/game/kinds/dropped.cpp
+	${GAME_DIR}/src/engine/runtime/game/kinds/gather.cpp
 	${GAME_DIR}/src/engine/build/define/registry.cpp
 	${GAME_DIR}/src/engine/build/define/materials/materials.cpp
 	${GAME_DIR}/src/engine/build/define/materials/soils.cpp

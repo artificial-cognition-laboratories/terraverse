@@ -8,6 +8,8 @@
 
 class EntityKind;
 class EntitySAO;
+class PlayerSAO;
+class ServerEnvironment;
 
 namespace dropped {
 
@@ -19,5 +21,11 @@ std::unique_ptr<EntityKind> make();
 
 // What `obj` is, if it's something dropped: its item string. None for anything else.
 const std::string *itemOf(EntitySAO &obj);
+
+// How far round a player's feet F held reaches (nodes).
+constexpr float GATHER = 2;
+
+// F held (gather.cpp): everything dropped within GATHER of `who`'s feet taken, as F on each would. How many were.
+int gather(ServerEnvironment &env, PlayerSAO &who);
 
 } // namespace dropped

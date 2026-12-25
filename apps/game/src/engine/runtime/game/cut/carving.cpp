@@ -64,6 +64,7 @@ void Cuts::carve(engine::World &world, PlayerSAO *who, const Json::Value &payloa
 		map.removeNodeWithEvent(p);
 		actionstream << "cut: " << name << " carved out " << f.name << " at " << p << std::endl;
 	}
+	crumble(world, box); // what it left hanging, or held by nothing
 }
 
 } // namespace cut

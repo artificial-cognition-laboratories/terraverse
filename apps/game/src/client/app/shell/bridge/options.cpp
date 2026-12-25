@@ -55,7 +55,6 @@ static const Option OPTIONS[] = {
 	{ "vsync", Kind::Flag, 0, 0 },
 	{ "pause_on_lost_focus", Kind::Flag, 0, 0 },
 	{ "enable_dynamic_shadows", Kind::Flag, 0, 0 },
-	{ "shadow_map_texture_32bit", Kind::Flag, 0, 0 },
 	{ "shadow_map_color", Kind::Flag, 0, 0 },
 	{ "enable_bloom", Kind::Flag, 0, 0 },
 	{ "enable_fog", Kind::Flag, 0, 0 },

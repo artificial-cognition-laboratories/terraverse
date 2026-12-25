@@ -11,7 +11,7 @@ namespace fell {
 
 /*
 	The felled trees (sprint 152; sprint 192: they pop). All of a tree over where it snapped leaves the map at
-	once, its crown with it, and comes out at its stump as what it's made of: logs, a log for each block of its
+	once, its crown with it (its leaves the map's, 2026-12-24: taken out, given as nothing), and comes out at its stump as what it's made of: logs, a log for each block of its
 	thick wood (a trunk, a bough), and sticks from its thin wood (its limbs), as many as it has. Nothing falls:
 	how a felled tree falls, if it ever does again, is later (git: sprint 156's machine on its hinge).
 */

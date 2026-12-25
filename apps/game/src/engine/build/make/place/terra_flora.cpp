@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/engine/build/make/place/terra_flora.h"
+#include "src/engine/build/make/place/terra_leaves.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/build/define/content/nodedef.h"
@@ -355,8 +356,9 @@ void place(const flora::Grown &plant, const flora::Colours &colours, v3s16 foot,
 		colour_of[p] = paletteIndex(flora::colourOf((flora::Part)p, colours));
 	for (const auto &[key, n] : nodes) {
 		const v3s16 at = n.at;
+		// (wood takes a node from another tree's leaves: terra_leaves.h)
 		if (at.X < lo.X || at.X > hi.X || at.Y < lo.Y || at.Y > hi.Y || at.Z < lo.Z || at.Z > hi.Z || !vm.m_area.contains(at) ||
-				!open(at))
+				(!open(at) && vm.getNodeNoExNoEmerge(at).getContent() != blocks.leaf))
 			continue;
 		int part = 0;
 		for (int p = 1; p < (int)flora::Part::Count; p++)
@@ -378,6 +380,7 @@ void place(const flora::Grown &plant, const flora::Colours &colours, v3s16 foot,
 				out.setRow(y, z, n.rows[y * STEPS + z]);
 		shapes[at] = out;
 	}
+	placeLeaves(plant, colours, foot, pose, lo, hi, blocks, vm, open, shapes);
 }
 
 } // namespace terra

@@ -332,10 +332,21 @@ void main(void)
 	// (the grain's footprint taken first, before any branch or discard: in one only some pixels take, derivatives are
 	// undefined)
 	vec2 across = dFdx(varUV), down = dFdy(varUV);
+	// under the near world, only what's below the eye: that pass fills the cracks between its meshes, looked down
+	// into. Over the eye it's land the near world doesn't have, never a crack: a hill dug away (the far land is the
+	// generator's, from before), its tops and walls seen from inside against the sky, black and green slabs over the
+	// eye (2026-12-24). Every variant (its depth pass too), so the depth and shading passes agree
+	if (farUnder > 0.5 && varToEye.y < 0.0)
+		discard;
 	// the near world's blocks are the land in its columns: in a block it
 	// has, the far land isn't drawn
 #ifndef FAR_EARLY
 	if (varSeen > farRange)
+		discard;
+	// the back slice (a stand-in, a skirt: what fills gaps behind the land) never within the near world's reach: there
+	// the land's the near world's, and a stand-in round the eye only ever showed as wedges (2026-12-24). (Not in the
+	// early variant: its tiles are clear of the near world's columns, never round the eye)
+	if ((varSkirt > 0.5 || farBehind > 0.5) && varSeen < farCut)
 		discard;
 	if (farUnder > 0.5 && varPlant > 0.5)
 		discard;

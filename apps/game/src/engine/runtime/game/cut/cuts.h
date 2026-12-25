@@ -41,6 +41,9 @@ private:
 	// What's in the blocks `box` (world sixteenths) is in sent again as it is: a client that showed a change there at
 	// once (placing and carving are predicted) sees it wasn't made.
 	static void resend(engine::World &world, const peel::Box &box);
+	// What a carve of `box` (world sixteenths) left without support taken out (crumble.h), its drops where a node's
+	// wholly gone (crumbling.cpp). TEMP(2026-12-24): a node partly fallen gives nothing, until an amount can be less.
+	static void crumble(engine::World &world, const peel::Box &box);
 	// Into their inventory, or at their feet if it's full.
 	static void give(engine::World &world, PlayerSAO *who, v3s16 at, const ItemStack &stack);
 	static constexpr float REACH = 8; // nodes: how far from their eyes they carve and place

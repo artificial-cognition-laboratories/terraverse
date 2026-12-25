@@ -15,12 +15,16 @@
 #include "src/engine/build/define/content/nodemetadata.h"
 #include "src/engine/runtime/game/cut/blocks.h"
 #include "library/universe/form/cut/cut.h"
+#include "src/engine/runtime/game/kinds/dropped.h"
+#include "src/engine/runtime/state/world/objects/entity_sao.h"
 
 using game_test::TestWorld;
 namespace worlds = game_test::worlds;
 
 namespace {
 int carried(PlayerSAO &who, const std::string &item);
+// The items lying dropped within a node of p.
+std::vector<std::string> lying(engine::World &w, v3s16 p);
 // The sixteenths filled in the block at p: its shape's, or all of them for a whole block (it keeps none).
 u32 filled(Map &map, v3s16 p);
 // A place's payload: its lowest corner (world sixteenths), its part, axes along, across, in.
@@ -188,6 +192,58 @@ TEST_CASE("what the placing client shows at once is what the server places, and 
 	}
 }
 
+// What a carve leaves without support falls (crumble.h, 2026-12-24): a soil lip over air, a bit of rock left touching
+// nothing; a rock lip held by what's beside it stays.
+TEST_CASE("a carve's leftovers: a soil lip and a loose bit of rock fall and lie as drops, a rock lip stays")
+{
+	TestWorld world = TestWorld::boot({ .world = worlds::Flat{ .ground = "core:stone", .top = -1 } });
+	world.load({ -2, -2, -2 }, { 3, 3, 6 });
+	engine::World &w = world.world();
+	Map &map = w.env->getMap();
+	shape::Shape top, corner;
+	for (s16 y = 12; y < 16; y++)
+		for (s16 z = 0; z < 16; z++)
+			top.setRow(y, z, 0xffff);
+	for (s16 y = 0; y < 4; y++)
+		for (s16 z = 0; z < 4; z++)
+			corner.setRow(y, z, 0x000f);
+	// a quarter-metre lip of dirt over air beside a whole block of it, and the same of stone
+	for (const auto &[z, block] : { std::pair{ 0, "core:dirt" }, std::pair{ 2, "core:stone" } }) {
+		world.set({ 0, 0, (s16)z }, block);
+		map.setShape({ 0, 0, (s16)z }, top);
+		world.set({ 1, 0, (s16)z }, block);
+	}
+	// a quarter of stone standing on a whole block, and that block's corner under it carved away
+	world.set({ 0, 0, 4 }, "core:stone");
+	world.set({ 0, 1, 4 }, "core:stone");
+	map.setShape({ 0, 1, 4 }, corner);
+	PlayerSAO &alice = world.join("alice", { 1, 2, -2 });
+	const auto carve = [&](v3s32 at) {
+		Json::Value b;
+		b["at"] = Json::arrayValue;
+		for (s32 c : { at.X, at.Y, at.Z })
+			b["at"].append(c);
+		b["size"] = 4;
+		w.terra->cuts->carve(w, &alice, b);
+	};
+
+	carve({ 16, 0, 0 }); // a quarter out of the dirt beside the lip
+	CHECK(world.node({ 0, 0, 0 }) == "air");
+	// the dirt beside it keeps all but the quarter carved and the column over it, which hung: soil doesn't
+	CHECK(filled(map, { 1, 0, 0 }) == shape::CELLS - 4 * 4 * 16);
+	carve({ 16, 0, 32 });
+	CHECK(filled(map, { 0, 0, 2 }) == top.count()); // the stone lip, held by the block beside it
+	carve({ 0, 12, 64 });
+	CHECK(world.node({ 0, 1, 4 }) == "air");
+	world.run(1); // (the drops land)
+	const auto has = [](const std::vector<std::string> &all, const std::string &item) {
+		return std::any_of(all.begin(), all.end(), [&](const std::string &s) { return s.rfind(item, 0) == 0; });
+	};
+	CHECK(has(lying(w, { 0, 0, 0 }), "core:dirt"));
+	CHECK(has(lying(w, { 0, 0, 4 }), "core:stone"));
+	CHECK(carried(alice, "core:dirt") == 0); // (fallen, not dug: they lie there for F)
+}
+
 namespace {
 Json::Value placing(v3s32 at, int part)
 {
@@ -234,5 +290,18 @@ int carried(PlayerSAO &who, const std::string &item)
 		if (main->getItem(i).name == item)
 			n += main->getItem(i).count;
 	return n;
+}
+
+std::vector<std::string> lying(engine::World &w, v3s16 p)
+{
+	std::vector<std::string> out;
+	std::vector<ServerActiveObject *> near;
+	w.env->getObjectsInsideRadius(near, intToFloat(p, BS), 1.5f * BS, [&](ServerActiveObject *o) {
+		auto *e = dynamic_cast<EntitySAO *>(o);
+		if (const std::string *item = e && !e->isGone() ? dropped::itemOf(*e) : nullptr)
+			out.push_back(*item);
+		return false;
+	});
+	return out;
 }
 } // namespace

@@ -302,7 +302,14 @@ vec4 boxVertex(out vec4 color, out float altitude, out vec2 grid, out float laye
 		vec3 c0 = cornerTexel(ivec2(c.x, c.y), 0);
 		vec3 c1 = cornerTexel(ivec2(c.x + along.x, c.y + along.y), 0);
 		vec3 outward = (c1 - c0) * float(dir.x + dir.y);
-		vec3 seen = (tileWorldView * at).xyz; // (from the eye)
+		// seen at one place on the wall that every corner of it works out alike (its edge's middle at its cell's top:
+		// across, its corners' own; along, its cell's), so the face is dropped whole or kept whole. From each corner's
+		// own place, a wall near edge-on had some corners collapsed and others not, and its triangles stretched to the
+		// collapse's point: thin black spikes against the sky (2026-12-24)
+		vec2 mid = dir.x != 0 ? vec2(boxCorner.x, float(c.y) + 0.5) : vec2(float(c.x) + 0.5, boxCorner.z);
+		if (farHole.x > -0.5)
+			mid = clamp(mid, farHole.xy, farHole.zw); // (where its corners are drawn in to, as spot is)
+		vec3 seen = (tileWorldView * vec4((cornerAt(mid, 0) + cornerAt(mid, 1) * h) * BS, 1.0)).xyz; // (from the eye)
 		if (dot(mat3(tileWorldView) * outward, seen) > 0.0)
 			return vec4(0.0, 0.0, 0.0, 1.0);
 	}
@@ -413,8 +420,12 @@ void main(void)
 	// grandchildren and the quarter's own, fought in one slice, two tiles' blocks through each other)
 	float level = farBoxes > 0.5 ? clamp(log2(farCell), 0.0, LEVELS - 1.0) : 0.0;
 	float part = 2.0 * BACK / LEVELS; // of the depth range (−1..1)
-	float behind = 1.0 - 2.0 * BACK + part * (level + 0.5 + 0.5 * z / max(w, 1e-6)); // (its own part, by its depth)
-	gl_Position.z = back ? behind * w : -BACK * w + (1.0 - BACK) * z;
+	// (its own part, by its depth: (1 − 2·BACK + part·(level + ½ + ½·z/w))·w multiplied out, linear as the rest. With
+	// the divide, z / max(w, ε), a corner beside or behind the eye (w ≈ 0 or < 0) got a depth off by thousands and its
+	// triangle was clipped wrong: wedges of a stand-in's or a skirt's black against the sky from a few exact places,
+	// 2026-12-24. Drawn right, what of them is within the near world's reach is dropped by the fragment shader)
+	float behind = (1.0 - 2.0 * BACK + part * (level + 0.5)) * w + 0.5 * part * z;
+	gl_Position.z = back ? behind : -BACK * w + (1.0 - BACK) * z;
 	eyeVec = -(tileWorldView * pos).xyz;
 	varSeen = length(eyeVec);
 	// (the eye in the tile's own frame, then turned into the scene's, as the normal is)

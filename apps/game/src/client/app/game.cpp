@@ -462,6 +462,7 @@ void Game::run()
 		{
 			TF_ZONE("Interaction");
 			processPlayerInteraction(dtime, m_game_ui->m_flags.show_hud);
+			client->flushGround(); // Terraverse: what they dug or placed asked for now, not next frame
 		}
 		{
 			ScopeProfiler timed(g_profiler, "Update frame [us]", SPT_GRAPH_ADD, PRECISION_MICRO);
@@ -1361,6 +1362,10 @@ void Game::processUserInput(f32 dtime)
 
 	processKeyInput();
 	processItemSelection(&runData.new_playeritem);
+	if (wasKeyPressed(KeyType::DIG) || wasKeyPressed(KeyType::PLACE)) // Terraverse: a build's timing starts (edit_latency.h)
+		client->editLatency().pressed();
+	if (m_gathering.step(dtime, m_game_focused && !m_driving && isKeyDown(KeyType::FOCUS)))
+		client->sendUiEvent("pick.gather", "{}");
 }
 
 
@@ -5717,6 +5722,7 @@ bool Game::nodePlacement(const ItemDefinition &selected_def,
 				(client->checkPrivilege("core:noclip") && g_settings->getBool("noclip")) ||
 				(predicted_f.walkable && !stands_inside)) {
 			// This triggers the required mesh update too
+			client->editLatency().predicted(p); // (before: the mesh it asks for reads it after)
 			client->addNode(p, predicted_node);
 			// Report to server
 			client->interact(INTERACT_PLACE, pointed);
@@ -5898,12 +5904,14 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 		// Terraverse: what the hand pulls up whole (group pulled: a small plant, sprint 171), whatever's held;
 		// a cut chosen, the cut's asked for where they aim, nothing predicted (sprint 123)
 		if (itemgroup_get(features.groups, "pulled") > 0) {
+			client->editLatency().predicted(nodepos);
 			client->removeNode(nodepos);
 			client->interact(INTERACT_DIGGING_COMPLETED, pointed);
 		} else if (m_chopping && m_chopping->fells(pointed)) { // Terraverse: an axe at a standing tree: its swing bites (sprint 155)
 		} else if (m_cutting && m_cutting->take(pointed)) {
 		} else if (m_digging && m_digging->take(pointed)) { // Terraverse: a scoop, with a shovel (sprint 124)
 		} else { // a whole block, predicted gone
+			client->editLatency().predicted(nodepos);
 			if (features.node_dig_prediction == "air") {
 				client->removeNode(nodepos);
 			} else if (!features.node_dig_prediction.empty()) {

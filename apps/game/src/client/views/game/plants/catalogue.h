@@ -36,9 +36,8 @@ namespace plants {
 	they're made, get() says none. Each is in blocks from the foot's floor,
 	coloured its parts' own colours; it's lit and placed where it's drawn.
 
-	A crown is a tree's leaves, twigs and flowers (its wood is the map's),
-	its leaves merged into one grid; a small plant is all of it, each leaf
-	its own shape.
+	A crown is a tree's twigs, flowers and fruit (its wood and leaves are
+	the map's, 2026-12-24); a small plant is all of it, in one grid.
 */
 class Catalogue
 {
@@ -49,7 +48,7 @@ public:
 		ITextureSource *textures;
 		video::IVideoDriver *driver; // instanced() is a material where it draws instances; meshes kept in its near arena too
 		std::shared_ptr<const flora::Table> species; // the world's plant species (sprint 176: the horizon's)
-		float leaf_gaps; // the share of leaf voxels left out at the near grains (GAPPED and finer): seen through
+		float leaf_gaps; // the share of leaf voxels left out, at every grain: seen through
 	};
 	explicit Catalogue(Opts o);
 	~Catalogue();
@@ -119,7 +118,6 @@ private:
 	static Made fitted(Made made);
 	static Made boxed(Made made);
 	static float firmness(const flora::Traits &t);
-	static constexpr s32 GAPPED = 8; // the coarsest grain its leaves are gapped at
 	static constexpr const char *LEAF_TEXTURE = "tf_goodvibes_oak_leaves.png"; // a crown's leaves' pattern (Good Vibes, CC BY 4.0)
 	static constexpr float WOODY = 0.5f; // the Woody gene from which a plant's stems are a wall
 	static constexpr float SOFT = 0.15f; // a soft plant's push, of a woody one's: leant through

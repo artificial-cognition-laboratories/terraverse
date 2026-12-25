@@ -66,6 +66,9 @@ struct QueuedMeshUpdate
 	u32 now = 0;
 	u16 epoch = U16_MAX;
 	bool urgent = false;
+	// Terraverse: when it was first queued, last asked for (the map read: an edit before it is in it) and taken by a
+	// worker (trace::now): how long an edit waits to be seen (client/world/blocks/edit_latency.h)
+	u64 queued = 0, asked = 0, popped = 0;
 
 	QueuedMeshUpdate() = default;
 	~QueuedMeshUpdate();
@@ -231,6 +234,7 @@ struct MeshUpdateResult
 	u16 epoch = U16_MAX;
 	bool urgent = false;
 	u8 detail = 1; // Terraverse: the detail it was made at (MeshMakeData::m_detail)
+	u64 queued = 0, asked = 0, popped = 0, made = 0; // Terraverse: as QueuedMeshUpdate's, and when it was made
 
 	MeshUpdateResult() = default;
 

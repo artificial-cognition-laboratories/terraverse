@@ -60,3 +60,41 @@ export function outside(held: Held | null, liveCount: (slot: SlotRef) => number)
     if (count <= 0) return { kind: "release" }
     return { kind: "send", intent: { kind: "inventory.drop", request: { from: held.from, count: count } }, held: null }
 }
+
+/**
+ * A drag across slots with a stack held, as Minecraft's: the left button shares it evenly among the slots crossed
+ * (what doesn't divide stays held), the right lays one in each. A slot takes part if it's empty or holds the same
+ * thing, and isn't where the stack came from; a drag over one slot is an ordinary click there.
+ */
+export type Spread = { button: "left" | "right"; slots: SlotRef[] }
+
+/** Lists a spread never lays into: the craft's result is a button, its landing slot unseen. */
+const UNSPREAD = new Set(["craftpreview", "craftresult"])
+
+export function joins(spread: Spread, held: Held, heldStack: Stack, at: SlotRef, there: Stack | null, all: number): boolean {
+    if (UNSPREAD.has(at.list) || same(at, held.from) || spread.slots.some((s) => same(s, at))) return false
+    if (there && (there.item !== heldStack.item || there.form !== heldStack.form)) return false
+    return spread.slots.length < all // each slot gets one at least
+}
+
+/** How many each slot gets, and how many stay held. */
+export function share(spread: Spread, all: number): { each: number; left: number } {
+    const n = spread.slots.length
+    const each = n === 0 ? 0 : spread.button === "right" ? 1 : Math.floor(all / n)
+    return { each: each, left: all - each * n }
+}
+
+/** Lists as a spread under way shows them: `each` more of `stack` in each slot crossed. */
+export type Lists = Record<string, { width: number; stacks: (Stack | null)[] }>
+
+export function laid(now: Lists, slots: SlotRef[], stack: Stack, each: number): Lists {
+    const next: Lists = { ...now }
+    for (const at of slots) {
+        const list = next[at.list]
+        if (!list) continue
+        const stacks = list === now[at.list] ? [...list.stacks] : list.stacks
+        stacks[at.index] = { ...stack, count: (stacks[at.index]?.count ?? 0) + each }
+        next[at.list] = { width: list.width, stacks: stacks }
+    }
+    return next
+}

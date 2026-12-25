@@ -28,6 +28,7 @@
 #include "src/client/views/planetarium/space/sky.h"
 #include "src/client/world/player/hold.h"
 #include "src/client/world/player/hand.h"
+#include "src/client/world/player/gathering.h"
 #include "src/engine/runtime/sim/sculpt/sculpt.h"
 #include "irr_ptr.h"
 class WorldView;
@@ -348,6 +349,7 @@ private:
 	std::unique_ptr<magic::Casting> m_casting; // Terraverse: spells (sprint 184)
 	std::unique_ptr<cut::Cutting> m_cutting; // Terraverse: blocks placed and carved by parts (sprint 192)
 	std::unique_ptr<keys::Taken> m_taken;  // Terraverse: the game's keys a mod took (sprint 187)
+	Gathering m_gathering;                 // Terraverse: F held picks up what lies round the feet
 	std::unique_ptr<cut::Chopping> m_chopping; // Terraverse: an axe dug at a standing tree chops it (sprint 152)
 	// Terraverse: this world hosted for friends (src/online/host.h); null otherwise.
 	// Holds the server's socket handle, so it goes before the server does.

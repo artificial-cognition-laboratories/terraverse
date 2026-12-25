@@ -50,7 +50,10 @@ void Cutting::predict(const peel::Box &box) const
 	Map &map = client->getEnv().getMap();
 	const v3s16 up(0, 1, 0);
 	// (a metre off the grid is in two blocks, one over the other: each carved as it is)
-	for (const v3s16 &p : record::blocks(box)) {
+	const auto nodes = record::blocks(box);
+	if (!nodes.empty())
+		client->editLatency().predicted(nodes.front()); // (before the mesh it asks for: edit_latency.h)
+	for (const v3s16 &p : nodes) {
 		map.settleGround(p - up);
 		map.settleGround(p);
 		const MapNode n = map.getNode(p);

@@ -36,7 +36,6 @@ ShadowRenderer::ShadowRenderer(IrrlichtDevice *device, Client *client) :
 
 	m_shadow_map_texture_size = g_settings->getU32("shadow_map_texture_size");
 
-	m_shadow_map_texture_32bit = g_settings->getBool("shadow_map_texture_32bit");
 	m_shadow_map_colored = g_settings->getBool("shadow_map_color");
 	m_map_shadow_update_frames = g_settings->getS16("shadow_update_frames");
 
@@ -125,23 +124,24 @@ bool ShadowRenderer::initialize()
 	auto &fmt1 = m_texture_format;
 	auto &fmt2 = m_texture_format_color;
 
-	if (m_shadow_map_texture_32bit && m_driver->queryTextureFormat(video::ECF_R32F))
+	// Terraverse (2026-12-24): always 32-bit floats. The sun's view is three shadow ranges deep (~300 blocks), and a
+	// 16-bit float near the depth most ground sits at steps every ~0.3 blocks, far past the bias that keeps a surface
+	// from shading itself: every sunlit face banded in and out of its own shadow, and coloured shadows' packed tint
+	// (up to 129^3) overflowed a half float. The "High precision shadows" option that chose 16 bits is gone
+	if (m_driver->queryTextureFormat(video::ECF_R32F))
 		fmt1 = video::ECF_R32F;
-	else if (m_driver->queryTextureFormat(video::ECF_R16F))
-		fmt1 = video::ECF_R16F;
-
-	if (m_shadow_map_texture_32bit && m_driver->queryTextureFormat(video::ECF_G32R32F))
+	if (m_driver->queryTextureFormat(video::ECF_G32R32F))
 		fmt2 = video::ECF_G32R32F;
-	else if (m_driver->queryTextureFormat(video::ECF_G16R16F))
-		fmt2 = video::ECF_G16R16F;
 
 	infostream << "ShadowRenderer: color format = " << video::ColorFormatName(fmt1)
 		<< " or " << video::ColorFormatName(fmt2) << std::endl;
 
 	// Note: this is just a sanity check since the version checks in isSupported()
 	// should already guarantee availability
-	if (fmt1 == video::ECF_UNKNOWN || fmt2 == video::ECF_UNKNOWN)
+	if (fmt1 == video::ECF_UNKNOWN || fmt2 == video::ECF_UNKNOWN) {
+		errorstream << "ShadowRenderer: no 32-bit float render targets (R32F, G32R32F): dynamic shadows off" << std::endl;
 		m_shadows_supported = false;
+	}
 	if (!m_shadows_supported)
 		return false;
 
@@ -251,18 +251,7 @@ void ShadowRenderer::updateSMTextures()
 
 	// Then merge all shadowmap textures
 	if (!shadowMapTextureFinal) {
-		video::ECOLOR_FORMAT frt;
-		if (m_shadow_map_texture_32bit) {
-			if (m_shadow_map_colored)
-				frt = video::ECF_A32B32G32R32F;
-			else
-				frt = video::ECF_R32F;
-		} else {
-			if (m_shadow_map_colored)
-				frt = video::ECF_A16B16G16R16F;
-			else
-				frt = video::ECF_R16F;
-		}
+		const video::ECOLOR_FORMAT frt = m_shadow_map_colored ? video::ECF_A32B32G32R32F : video::ECF_R32F;
 		shadowMapTextureFinal = getSMTexture(
 			std::string("shadowmap_final_") + itos(m_shadow_map_texture_size),
 			frt, true);
