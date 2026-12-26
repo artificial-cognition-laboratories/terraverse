@@ -47,9 +47,13 @@ fi
 # A server folder prepared, quietly, unless it fails: then what it said, and staging stops. From inside the folder,
 # as terral prepare runs there: the bundler names each source from where it's run, and a build that reads the same
 # as the last keeps its baked assets (sprint 198), rather than baking them all again
+# The bake's engine starts the sidecar as TERRA_CLI: terral, the source one, except on Windows, which can't start a
+# shell script ("not a valid Win32 application"); there it's the terra.exe built beside the engine (sidecar/terra.cpp's
+# locate), which `bun run build` in apps/cli makes from the same source, before the engine in a release
+cli="$root/apps/cli/bin/terral"; [[ -x "$out/bin/terra.exe" ]] && cli="$out/bin/terra.exe"
 prepare() {
 	local said
-	said="$(cd "$1" && TERRA_ENGINE="$out/bin" TERRA_CLI="$root/apps/cli/bin/terral" bun "$root/apps/cli/bin/terra.ts" prepare . 2>&1)" \
+	said="$(cd "$1" && TERRA_ENGINE="$out/bin" TERRA_CLI="$cli" bun "$root/apps/cli/bin/terra.ts" prepare . 2>&1)" \
 		|| { echo "$said" >&2; echo "stage: preparing $1 failed" >&2; exit 1; }
 }
 
