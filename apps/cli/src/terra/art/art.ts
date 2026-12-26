@@ -41,7 +41,7 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
         const project = opts.projects.find(from)
         const own = project.kind === "mod" ? `${names.prefix((await packages.read(`${project.root}/package.json`)).name)}:` : ""
         const server = await opts.scratch.serverOf(project, { in: null })
-        const prepared = await server.prepare()
+        const prepared = await server.prepare({ assets: "skip" })
         const { table, logs } = await dry.load(prepared.manifest)
         const paths = new Map(table.media.map(m => [m.name, m.path]))
         const picture = (name: string): { raster: Raster; path: string } => {
@@ -128,7 +128,7 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
         if (project.kind !== "mod") throw err("USAGE", { detail: "only a mod carries its art baked: a server bakes its own when it's prepared" })
         const prefix = names.prefix((await packages.read(`${project.root}/package.json`)).name)
         const server = await opts.scratch.serverOf(project, { in: null })
-        const prepared = await server.prepare()
+        const prepared = await server.prepare({ assets: "skip" })
         const built = prepared.manifest.mods.find(m => m.prefix === prefix)
         if (!built) throw err("ART_INVALID", { detail: `${prefix} wasn't among the mods its own server prepared` })
         const out = join(project.root, "baked")

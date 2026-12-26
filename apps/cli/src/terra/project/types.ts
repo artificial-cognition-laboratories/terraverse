@@ -108,6 +108,12 @@ export type PrepareStep = "install" | "config" | "types" | "mods" | "build" | "b
 export type PrepareInput = {
     /** Each step as it starts: a prepare can take seconds, and a caller may show them. */
     progress?: (step: PrepareStep) => void
+    /**
+     * Whether a server's blocks and items are baked by the engine (.terra/assets), its last step: what a
+     * world boots needs them; what only reads its mods' art (a mod's own bake, terra check) doesn't, and
+     * runs where there's no engine (CI's mods job). Baked unless said.
+     */
+    assets?: "bake" | "skip"
 }
 
 type PreparedBase = {
