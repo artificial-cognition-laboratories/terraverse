@@ -30,7 +30,9 @@ export function Scratch(opts: { projects: ProjectsT; /** The home's cache: scrat
         mkdirSync(root, { recursive: true })
         // its dependencies follow the mod's every run; its system is kept, and so its world
         writeFileSync(`${root}/package.json`, manifest(`@dev/${names.prefix(pkg.name)}`, {
-            ...rebase(pkg.dependencies, mod.root, root),
+            // the mod's own overrides hold here too: an official mod pins a sibling's version, and
+            // its checkout resolves that sibling from beside it until it's published
+            ...rebase({ ...pkg.dependencies, ...pkg.overrides }, mod.root, root),
             [pkg.name]: `file:${relative(root, mod.root)}`,
         }))
         if (!existsSync(`${root}/server.config.ts`)) {
@@ -48,6 +50,7 @@ export function Scratch(opts: { projects: ProjectsT; /** The home's cache: scrat
         mkdirSync(root, { recursive: true })
         writeFileSync(`${root}/package.json`, manifest(`@dev/${names.prefix(pkg.name)}-in-${names.prefix(target.name)}`, {
             ...rebase(target.dependencies, server.root, root),
+            ...rebase(pkg.overrides, mod.root, root),
             [pkg.name]: `file:${relative(root, mod.root)}`,
         }))
         cpSync(`${server.root}/server.config.ts`, `${root}/server.config.ts`)

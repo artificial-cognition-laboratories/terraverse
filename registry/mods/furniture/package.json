@@ -7,6 +7,9 @@
         ".": "./server/main.ts"
     },
     "dependencies": {
+        "@terraverse/materials": "0.2.0"
+    },
+    "overrides": {
         "@terraverse/materials": "file:../materials"
     }
 }

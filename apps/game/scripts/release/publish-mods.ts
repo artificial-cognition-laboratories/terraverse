@@ -22,8 +22,8 @@ const root = join(import.meta.dir, "../../../..")
 
 type Outcome = "unchanged" | "published" | "would publish" | "unbumped" | "refused"
 
-/** One official mod: its folder, and its identity from package.json. */
-type Mod = { dir: string; name: string; version: string }
+/** One official mod: its folder, its identity from package.json, and the official mods it pins. */
+type Mod = { dir: string; name: string; version: string; needs: string[] }
 
 /**
  * Releaser — the official mods against the registry: which are there as they are here,
@@ -119,13 +119,27 @@ if (failed) {
     process.exit(1)
 }
 
-/** Each folder under `dir` with a package.json, by name. */
+/**
+ * Each folder under `dir` with a package.json, each after the official mods it pins (by name
+ * otherwise): a mod is never published pinning a version this run hasn't put up yet.
+ */
 function mods(dir: string): Mod[] {
-    return readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory() && existsSync(join(dir, e.name, "package.json"))).map(e => {
+    const byName = readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory() && existsSync(join(dir, e.name, "package.json"))).map(e => {
         const pkg = JSON.parse(readFileSync(join(dir, e.name, "package.json"), "utf8"))
         if (typeof pkg.name !== "string" || typeof pkg.version !== "string") throw new Error(`${dir}/${e.name}/package.json has no name or version`)
-        return { dir: join(dir, e.name), name: pkg.name, version: pkg.version }
+        return { dir: join(dir, e.name), name: pkg.name, version: pkg.version, needs: Object.keys(pkg.dependencies ?? {}) }
     }).sort((a, b) => a.name.localeCompare(b.name))
+    const known = new Map(byName.map(m => [m.name, m]))
+    const ordered: Mod[] = [], placing = new Set<string>()
+    const place = (mod: Mod) => {
+        if (ordered.includes(mod)) return
+        if (placing.has(mod.name)) throw new Error(`the official mods pin each other in a cycle, through ${mod.name}`)
+        placing.add(mod.name)
+        for (const need of mod.needs) { const dep = known.get(need); if (dep) place(dep) }
+        ordered.push(mod)
+    }
+    for (const mod of byName) place(mod)
+    return ordered
 }
 
 /** A detail for a table cell: terra's lines run together, the pipes escaped. */

@@ -60,6 +60,8 @@ export type PackageData = {
     readonly name: string
     readonly version: string
     readonly dependencies: Readonly<Record<string, string>>
+    /** What its own install resolves a dependency to instead: an official mod's sibling in the checkout. */
+    readonly overrides: Readonly<Record<string, string>>
 }
 
 /** A config file, as much of it as terra reads. */
