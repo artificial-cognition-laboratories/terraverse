@@ -28,7 +28,7 @@ if [[ "$tier" != all || -n "$library" ]]; then
 	exec ctest "${labels[@]}" -j"$cpus" --output-on-failure --no-tests=error
 fi
 # all: the game's tests (whole worlds, each with a time budget for a step or a frame) run on their own,
-# two at a time, after the rest: side by side with every other test they're measured under a loaded
+# one at a time, after the rest: side by side with every other test they're measured under a loaded
 # machine, and their budgets fail on what isn't theirs (game.magic's step, game.world.atlas_window's frame)
 ctest -LE '^game$' -j"$cpus" --output-on-failure --no-tests=error
-exec ctest -L '^game$' -j2 --output-on-failure --no-tests=error
+exec ctest -L '^game$' -j1 --output-on-failure --no-tests=error
