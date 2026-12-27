@@ -28,3 +28,9 @@ one-line fix.
 
 **Also unbumped** (warnings on push, failures on a tag; CI run 52008320058): arms 0.1.2, fauna 0.1.1, flora 0.1.0, magic 0.1.1, materials 0.1.3, props 0.1.0,
 tools 0.2.2, vehicles 0.2.2 (their `baked/` changed: sprint 198/201's art). The release control bumps those.
+
+**Settled by the release control, 2026-12-27 (d4fa2fda2).** Pins plus overrides: furniture and stations pin
+`@terraverse/materials` at `0.2.0` and override it to `file:../materials` in their own package.json; terra's
+scratch server (publish, dev) carries a mod's overrides; publish-mods orders each mod after the official mods it
+pins. The unbumped mods were bumped (materials and magic to 0.2.0: new blocks and items). A sibling's bump now
+means its dependants' pins move with it.
