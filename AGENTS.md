@@ -712,17 +712,19 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 25 Dec 21:00. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 26 Dec 22:02. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
-- **ci** failed: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log (25 Dec 21:00)
-- **release** failed: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log (25 Dec 03:00)
+- **ci** needs-person: Master 50% (2/4): fixed 3 reds from sprints 198-202 (terra publish needing an engine, macOS curl link, Windows staging's sidecar), Linux/Windows release green on branch (12/21 min); push stays red on furniture/stations' file: pins, your call (26 Dec 22:02)
+- **release** failed: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/91e33d37-02e9-4de5-8cb7-39d99dee98dc.log (26 Dec 03:00)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 26 Dec 21:00 | ci | ✗ needs-person | 1h03 | Master 50% (2/4): fixed 3 reds from sprints 198-202 (terra publish needing an engine, macOS curl link, Windows staging's sidecar), Linux/Windows release green on branch (12/21 min); push stays red on furniture/stations' file: pins, your call |
+| 26 Dec 03:00 | release | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/91e33d37-02e9-4de5-8cb7-39d99dee98dc.log |
 | 25 Dec 21:00 | ci | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log |
 | 25 Dec 03:00 | release | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log |
 | 24 Dec 21:00 | ci | ✗ failed | 1s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/1ab26481-3668-4a91-a8f8-ad39dd876142.log |
@@ -733,19 +735,25 @@ _Written by axon from `.agents/control` after every run, 25 Dec 21:00. Don't edi
 | 22 Dec 09:40 | ci | ✗ needs-person | 5m | push/hot red 2 days (libzip missing server-only after sprint C) fixed, green in 2.3 min; master 75%, signal 3.1 min, 15 runner min/day; macOS Shell still awaits your call since 12-12 |
 | 22 Dec 09:40 | release | ✓ holds | 2h34 | terraverse v0.1.35 (creatures, magic, holdout) shipped on Linux and Windows after 4 Windows fixes; site deployed; macOS Shell still red on GL 2.1 |
 
-ci 0/5 held · release 1/4 held
+ci 0/6 held · release 1/5 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **failed**, 25 Dec 21:00: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log
+✗ **needs-person**, 26 Dec 22:02: Master 50% (2/4): fixed 3 reds from sprints 198-202 (terra publish needing an engine, macOS curl link, Windows staging's sidecar), Linux/Windows release green on branch (12/21 min); push stays red on furniture/stations' file: pins, your call
 
-greenRate: 20 · signalMinutes: 3.6 · runnerMinutes: 86 · red: release: macos (Build terra: terra view/ guard vs /private/var; fixed in bf6214a7b, unpushed)
+greenRate: 50 · signalMinutes: 5.8 · runnerMinutes: 56 · red: push: fast Check the official mods (furniture, stations pin materials by file:), release: macos Build the engine (curl link; fixed 12223c9f6, branch-proven, no master release since)
 
-Last session (23 Dec 22:48):
+Last session (26 Dec 22:02):
 
-> I reported this run as **needs-person**. Master's release is red, and my fix sits in a local commit that I left unpushed. Master's green rate over the window is 1 of 5 (20%), time to signal is 3.6 min, and runners used 86 min.
+> I've reported this run as **needs-person**. Master's push stays red until the developer decides how the official mods depend on one another. Sprint 201's furniture and stations depend on `"@terraverse/materials": "file:../materials"`, and `terra publish` only accepts exact versions. So push/fast's "Check the official mods" fails, and no tag can publish those two mods. The options are written up in `.agents/jobs/ci-mods-file-pins.md`:
+> - Pin materials exactly (bumped and published first, plus an override so the checkout still installs its own copy).
+> - Have publish rewrite `file:` to the version being published.
+>
+> Separately, arms, fauna, flora, magic, materials, props, tools and vehicles all need version bumps before the next tag. That is the release control's job.
+>
+> Master's green rate was 2/4 over the window, time to signal 5.8 min, 56 runner minutes a day.
 >
 > …
 
@@ -753,7 +761,7 @@ Last session (23 Dec 22:48):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✗ **failed**, 25 Dec 03:00: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log
+✗ **failed**, 26 Dec 03:00: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/91e33d37-02e9-4de5-8cb7-39d99dee98dc.log
 
 shipped: terraverse@0.1.37 · held: none · fixes: 1 · decisions: Shipped from a worktree of HEAD via release:tag; the checkout holds live uncommitted work (Delve, making, sprint 201), not touched, and its master is 3 commits behind origin, Committed the staged NearArena stride change bc41311b1 left out, unaltered: master did not compile without it (7d6169291), game.magic (matter step < 12 ms) and game.aircraft (load in 120 s) failed under a parallel agent build at load 12; both pass alone, no change made, macOS red at Build the engine: curl symbols unresolved linking httpfetch.cpp and colorize.cpp; shipped Linux and Windows without it
 
