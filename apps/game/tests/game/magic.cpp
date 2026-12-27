@@ -41,7 +41,7 @@ TEST_CASE("the magic mod's spells chill, burn and strike what they reach, and st
 	game.keep(at - v3s16(40, 12, 40), at + v3s16(40, 12, 40));
 	magic::Magic *magic = w.terra->magic.get();
 	REQUIRE(magic);
-	CHECK(magic->spells().size() == 8);
+	CHECK(magic->spells().size() == 12); // the eight first spells, and magic's wider four (wider.ts)
 
 	// frost on water: a pool on stone, the nova landing in it
 	const v3s16 pool = at + v3s16(-10, 0, 0);
