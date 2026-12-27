@@ -50,6 +50,8 @@ jobs:
   hot:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
+    env:
+      SCCACHE_GHA_ENABLED: "true"
     steps:
       - uses: actions/checkout@v7
 
@@ -59,13 +61,19 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             cmake g++-12 libgmp-dev libjsoncpp-dev libsqlite3-dev libssl-dev zlib1g-dev libzstd-dev libzip-dev
 
+      # Compiled objects kept between runs, as the release's: the build is most of this job (4 of 5 min cold)
+      - uses: mozilla-actions/sccache-action@v0.0.11
+
       - name: Configure
         run: |
           cmake -S apps/game -B .output/build -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12 \
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
             -DBUILD_CLIENT=FALSE -DBUILD_SERVER=TRUE -DRUN_IN_PLACE=TRUE \
             -DENABLE_POSTGRESQL=OFF -DENABLE_LEVELDB=OFF -DENABLE_UPDATE_CHECKER=OFF \
             -DENABLE_CURL=OFF -DENABLE_GETTEXT=OFF -DENABLE_SOUND=OFF
 
       - name: The libraries' hot tests
-        run: bash apps/game/tests/run/library.sh hot
+        run: |
+          bash apps/game/scripts/release/sccache-up.sh
+          bash apps/game/tests/run/library.sh hot
