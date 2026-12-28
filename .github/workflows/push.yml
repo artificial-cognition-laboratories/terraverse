@@ -1,5 +1,7 @@
 # What a push to master is checked by: what fails without an engine, in a minute or two.
 # The engine is built by the release alone (release.yml), and by the local gate.
+# Each check runs through scripts/ci/step.sh, which writes a failure into the job summary: what broke, and
+# the command to run here.
 name: push
 
 on:
@@ -10,6 +12,8 @@ on:
       - 'apps/cli/**'
       - 'library/**'
       - 'registry/mods/**'
+      - 'scripts/ci/step.sh'
+      - 'scripts/ci/ccache.sh'
       - '.github/workflows/push.yml'
   workflow_dispatch: # to try a change to this file on a branch
 
@@ -34,16 +38,18 @@ jobs:
       - name: Typecheck the UI
         working-directory: apps/game/src/client/app/shell/interface
         run: |
-          bun install --frozen-lockfile
-          bun run typecheck
+          "$GITHUB_WORKSPACE/scripts/ci/step.sh" bun install --frozen-lockfile
+          "$GITHUB_WORKSPACE/scripts/ci/step.sh" bun run typecheck
 
       - name: Check terra
         working-directory: apps/cli
-        run: bun install --frozen-lockfile && bun run check
+        run: |
+          "$GITHUB_WORKSPACE/scripts/ci/step.sh" bun install --frozen-lockfile
+          "$GITHUB_WORKSPACE/scripts/ci/step.sh" bun run check
 
       # A mod changed under a version already published: warned of here, refused by a release.
       - name: Check the official mods
-        run: bun apps/game/scripts/release/publish-mods.ts --dry-run --warn-unbumped
+        run: scripts/ci/step.sh bun apps/game/scripts/release/publish-mods.ts --dry-run --warn-unbumped
 
   # The pure libraries' quick tests (bun test:hot): their own small binaries, no engine. Configured
   # server-only, so neither Chromium nor the client's libraries are fetched; gcc-12 as the release.
@@ -51,7 +57,9 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     env:
-      SCCACHE_GHA_ENABLED: "true"
+      CCACHE_DIR: ${{ github.workspace }}/.output/ccache
+      CCACHE_COMPILERCHECK: content # the runner image's file times move, its compiler doesn't
+      CCACHE_MAXSIZE: 300M
     steps:
       - uses: actions/checkout@v7
 
@@ -59,21 +67,44 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake g++-12 libgmp-dev libjsoncpp-dev libsqlite3-dev libssl-dev zlib1g-dev libzstd-dev libzip-dev
+            cmake ninja-build mold g++-12 libgmp-dev libjsoncpp-dev libsqlite3-dev libssl-dev zlib1g-dev libzstd-dev libzip-dev
+          sudo scripts/ci/ccache.sh
 
-      # Compiled objects kept between runs, as the release's: the build is most of this job (4 of 5 min cold)
-      - uses: mozilla-actions/sccache-action@v0.0.11
+      # Compiled objects kept between runs. ccache, not the release's sccache: it finds an object by the files
+      # it was made from, where sccache preprocesses every file to ask (most of this job, with every object cached).
+      - name: Restore compiled objects
+        id: objects
+        uses: actions/cache/restore@v6
+        with:
+          path: .output/ccache
+          key: ccache-hot-${{ github.sha }}
+          restore-keys: ccache-hot-
 
+      # As a developer's build (scripts/configure.sh): Ninja, no link-time optimisation (it's most of a cached
+      # build; the release's tests have it), and CMakeLists.txt finds ccache and mold
       - name: Configure
         run: |
-          cmake -S apps/game -B .output/build -DCMAKE_BUILD_TYPE=Release \
+          scripts/ci/step.sh cmake -S apps/game -B .output/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12 \
-            -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
-            -DBUILD_CLIENT=FALSE -DBUILD_SERVER=TRUE -DRUN_IN_PLACE=TRUE \
+            -DBUILD_CLIENT=FALSE -DBUILD_SERVER=TRUE -DRUN_IN_PLACE=TRUE -DENABLE_LTO=FALSE \
             -DENABLE_POSTGRESQL=OFF -DENABLE_LEVELDB=OFF -DENABLE_UPDATE_CHECKER=OFF \
             -DENABLE_CURL=OFF -DENABLE_GETTEXT=OFF -DENABLE_SOUND=OFF
 
-      - name: The libraries' hot tests
+      - name: Build the libraries' tests
+        id: build
         run: |
-          bash apps/game/scripts/release/sccache-up.sh
-          bash apps/game/tests/run/library.sh hot
+          ccache --zero-stats
+          scripts/ci/step.sh bash apps/game/scripts/build.sh --target all_library_tests -j
+          ccache --show-stats
+          echo "compiled=$(ccache --print-stats | awk '$1 == "cache_miss" { print $2 }')" >> "$GITHUB_OUTPUT"
+
+      # Only when something was compiled: a copy a push would fill GitHub's 10 GB and push the release's out
+      - name: Save compiled objects
+        if: steps.build.outputs.compiled != '0' && steps.objects.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .output/ccache
+          key: ccache-hot-${{ github.sha }}
+
+      - name: The libraries' hot tests
+        run: scripts/ci/step.sh bash apps/game/tests/run/library.sh hot
