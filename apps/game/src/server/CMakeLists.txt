@@ -45,6 +45,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/game/plant/plant.cpp
 	${GAME_DIR}/src/engine/runtime/game/creatures/creature.cpp
 	${GAME_DIR}/src/engine/runtime/game/creatures/hunt.cpp
+	${GAME_DIR}/src/engine/runtime/game/creatures/drops.cpp
 	${GAME_DIR}/src/engine/runtime/game/creatures/eggs.cpp
 	${GAME_DIR}/src/engine/runtime/game/creatures/path.cpp
 	${GAME_DIR}/src/engine/runtime/game/creatures/spawn.cpp
@@ -90,6 +91,8 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/build/define/registry.cpp
 	${GAME_DIR}/src/engine/build/define/materials/materials.cpp
 	${GAME_DIR}/src/engine/build/define/materials/soils.cpp
+	${GAME_DIR}/src/engine/build/define/materials/hardness.cpp
+	${GAME_DIR}/src/engine/runtime/game/wear/wear.cpp
 	${GAME_DIR}/src/engine/build/define/sound/derive.cpp
 	${GAME_DIR}/src/server/runtime/mods/mods.cpp
 	${GAME_DIR}/src/server/runtime/mods/recipes.cpp

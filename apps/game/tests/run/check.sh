@@ -16,7 +16,7 @@ bun "$root/apps/game/scripts/gen/errors.ts" --check
 # (and scenes, the runtime's world.scenes: their tests; props typed; and Holdout's scenes, each passing its check)
 (cd "$root/apps/cli" && bun test tests/runtime/scene)
 (cd "$root/registry/mods/props" && bunx tsc --noEmit -p server)
-(cd "$root/registry/servers/holdout" && bun "$root/apps/cli/bin/terra.ts" view > /dev/null) \
+(cd "$root/registry/servers/holdout" && TERRA_ENGINE="$root/.output/bin" bun "$root/apps/cli/bin/terra.ts" view > /dev/null) \
 	|| { echo "holdout's scenes fail their check (terra view in registry/servers/holdout to see why)"; exit 1; }
 # (and src/'s boundaries: nothing new crosses between engine, server and client, the record only shrinks)
 bun "$root/apps/game/scripts/check/boundaries.ts"

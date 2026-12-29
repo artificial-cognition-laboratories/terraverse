@@ -1,10 +1,11 @@
 {
- "note": "Blends: named mixtures of substances by mass, what blocks are made of (sprint 192). kind: rock, sediment, soil, clay, organic, ceramic, binder, glass, metal. Rocks and sediments carry how they weather: grain (mm, what they break into) and crumbles (how fast, against granite). fabric: how their grains lie, for the painter (library/universe/matter/look).",
+ "note": "Blends: named mixtures of substances by mass, what blocks are made of (sprint 192). kind: rock, sediment, soil, clay, organic, ceramic, binder, glass, metal. Rocks and sediments carry how they weather: grain (mm, what they break into) and crumbles (how fast, against granite). strength: MPa it takes to crush, what digging it goes by (sprint 204); a rock's own, not its minerals' averaged. fabric: how their grains lie, for the painter (library/universe/matter/look).",
  "blends": [
   {
    "id": "granite",
    "name": "Granite",
    "kind": "rock",
+   "strength": 180,
    "origin": "igneous",
    "parts": {
     "silica": 0.3,
@@ -20,6 +21,7 @@
    "id": "gneiss",
    "name": "Gneiss",
    "kind": "rock",
+   "strength": 170,
    "origin": "metamorphic",
    "parts": {
     "feldspar": 0.5,
@@ -35,6 +37,7 @@
    "id": "slate",
    "name": "Slate",
    "kind": "rock",
+   "strength": 115,
    "origin": "metamorphic",
    "parts": {
     "mica": 0.5,
@@ -50,6 +53,7 @@
    "id": "basalt",
    "name": "Basalt",
    "kind": "rock",
+   "strength": 230,
    "origin": "igneous",
    "parts": {
     "pyroxene": 0.45,
@@ -65,6 +69,7 @@
    "id": "andesite",
    "name": "Andesite",
    "kind": "rock",
+   "strength": 190,
    "origin": "igneous",
    "parts": {
     "plagioclase": 0.6,
@@ -80,6 +85,7 @@
    "id": "tuff",
    "name": "Tuff",
    "kind": "rock",
+   "strength": 20,
    "origin": "igneous",
    "parts": {
     "silica": 0.6,
@@ -95,6 +101,7 @@
    "id": "obsidian",
    "name": "Obsidian",
    "kind": "rock",
+   "strength": 160,
    "origin": "igneous",
    "parts": {
     "silica": 0.73,
@@ -110,6 +117,7 @@
    "id": "sandstone",
    "name": "Sandstone",
    "kind": "rock",
+   "strength": 60,
    "origin": "sedimentary",
    "parts": {
     "silica": 0.9,
@@ -124,6 +132,7 @@
    "id": "shale",
    "name": "Shale",
    "kind": "rock",
+   "strength": 35,
    "origin": "sedimentary",
    "parts": {
     "kaolinite": 0.6,
@@ -139,6 +148,7 @@
    "id": "limestone",
    "name": "Limestone",
    "kind": "rock",
+   "strength": 85,
    "origin": "sedimentary",
    "parts": {
     "calcite": 0.9,
@@ -154,6 +164,7 @@
    "id": "coal",
    "name": "Coal",
    "kind": "rock",
+   "strength": 15,
    "origin": "sedimentary",
    "parts": {
     "carbon": 0.9,
@@ -183,6 +194,7 @@
    "id": "anorthosite",
    "name": "Anorthosite",
    "kind": "rock",
+   "strength": 200,
    "origin": "igneous",
    "parts": {
     "plagioclase": 0.9,
@@ -197,6 +209,7 @@
    "id": "breccia",
    "name": "Breccia",
    "kind": "rock",
+   "strength": 70,
    "origin": "impact",
    "parts": {
     "plagioclase": 0.6,
@@ -246,6 +259,7 @@
    "id": "kimberlite",
    "name": "Kimberlite",
    "kind": "rock",
+   "strength": 90,
    "origin": "igneous",
    "parts": {
     "olivine": 0.5,
@@ -262,6 +276,7 @@
    "id": "marble",
    "name": "Marble",
    "kind": "rock",
+   "strength": 100,
    "origin": "metamorphic",
    "parts": {
     "calcite": 0.97,
@@ -276,6 +291,7 @@
    "id": "quartzite",
    "name": "Quartzite",
    "kind": "rock",
+   "strength": 260,
    "origin": "metamorphic",
    "parts": {
     "silica": 0.95,
@@ -290,6 +306,7 @@
    "id": "dolostone",
    "name": "Dolostone",
    "kind": "rock",
+   "strength": 110,
    "origin": "sedimentary",
    "parts": {
     "dolomite": 0.9,
@@ -305,6 +322,7 @@
    "id": "rock_salt",
    "name": "Rock salt",
    "kind": "rock",
+   "strength": 25,
    "origin": "sedimentary",
    "parts": {
     "salt": 0.92,
@@ -320,6 +338,7 @@
    "id": "diorite",
    "name": "Diorite",
    "kind": "rock",
+   "strength": 200,
    "origin": "igneous",
    "parts": {
     "plagioclase": 0.6,
@@ -335,6 +354,7 @@
    "id": "gabbro",
    "name": "Gabbro",
    "kind": "rock",
+   "strength": 240,
    "origin": "igneous",
    "parts": {
     "plagioclase": 0.5,
@@ -350,6 +370,7 @@
    "id": "peridotite",
    "name": "Peridotite",
    "kind": "rock",
+   "strength": 200,
    "origin": "igneous",
    "parts": {
     "olivine": 0.7,
@@ -365,6 +386,7 @@
    "id": "rhyolite",
    "name": "Rhyolite",
    "kind": "rock",
+   "strength": 170,
    "origin": "igneous",
    "parts": {
     "silica": 0.4,
@@ -380,6 +402,7 @@
    "id": "pumice",
    "name": "Pumice",
    "kind": "rock",
+   "strength": 5,
    "origin": "igneous",
    "parts": {
     "silica": 0.7,
@@ -395,6 +418,7 @@
    "id": "scoria",
    "name": "Scoria",
    "kind": "rock",
+   "strength": 15,
    "origin": "igneous",
    "parts": {
     "pyroxene": 0.4,
@@ -411,6 +435,7 @@
    "id": "pegmatite",
    "name": "Pegmatite",
    "kind": "rock",
+   "strength": 130,
    "origin": "igneous",
    "parts": {
     "feldspar": 0.6,
@@ -426,6 +451,7 @@
    "id": "schist",
    "name": "Schist",
    "kind": "rock",
+   "strength": 80,
    "origin": "metamorphic",
    "parts": {
     "mica": 0.45,
@@ -442,6 +468,7 @@
    "id": "phyllite",
    "name": "Phyllite",
    "kind": "rock",
+   "strength": 75,
    "origin": "metamorphic",
    "parts": {
     "mica": 0.5,
@@ -457,6 +484,7 @@
    "id": "serpentinite",
    "name": "Serpentinite",
    "kind": "rock",
+   "strength": 110,
    "origin": "metamorphic",
    "parts": {
     "serpentine": 0.9,
@@ -472,6 +500,7 @@
    "id": "soapstone",
    "name": "Soapstone",
    "kind": "rock",
+   "strength": 30,
    "origin": "metamorphic",
    "parts": {
     "talc": 0.7,
@@ -487,6 +516,7 @@
    "id": "hornfels",
    "name": "Hornfels",
    "kind": "rock",
+   "strength": 250,
    "origin": "metamorphic",
    "parts": {
     "silica": 0.4,
@@ -502,6 +532,7 @@
    "id": "conglomerate",
    "name": "Conglomerate",
    "kind": "rock",
+   "strength": 75,
    "origin": "sedimentary",
    "parts": {
     "silica": 0.6,
@@ -517,6 +548,7 @@
    "id": "siltstone",
    "name": "Siltstone",
    "kind": "rock",
+   "strength": 45,
    "origin": "sedimentary",
    "parts": {
     "silica": 0.6,
@@ -532,6 +564,7 @@
    "id": "mudstone",
    "name": "Mudstone",
    "kind": "rock",
+   "strength": 25,
    "origin": "sedimentary",
    "parts": {
     "illite": 0.5,
@@ -547,6 +580,7 @@
    "id": "chalk",
    "name": "Chalk",
    "kind": "rock",
+   "strength": 10,
    "origin": "sedimentary",
    "parts": {
     "calcite": 0.97,
@@ -561,6 +595,7 @@
    "id": "chert",
    "name": "Chert",
    "kind": "rock",
+   "strength": 280,
    "origin": "sedimentary",
    "parts": {
     "chalcedony": 0.97,
@@ -575,6 +610,7 @@
    "id": "ironstone",
    "name": "Ironstone",
    "kind": "rock",
+   "strength": 110,
    "origin": "sedimentary",
    "parts": {
     "siderite": 0.4,
@@ -591,6 +627,7 @@
    "id": "travertine",
    "name": "Travertine",
    "kind": "rock",
+   "strength": 55,
    "origin": "sedimentary",
    "parts": {
     "calcite": 0.98,
@@ -605,6 +642,7 @@
    "id": "laterite",
    "name": "Laterite",
    "kind": "rock",
+   "strength": 10,
    "origin": "sedimentary",
    "parts": {
     "goethite": 0.4,
@@ -621,6 +659,7 @@
    "id": "bauxite",
    "name": "Bauxite",
    "kind": "rock",
+   "strength": 25,
    "origin": "sedimentary",
    "parts": {
     "gibbsite": 0.6,
@@ -1105,6 +1144,7 @@
    "id": "earthenware",
    "name": "Earthenware",
    "kind": "ceramic",
+   "strength": 25,
    "parts": {
     "silica": 0.45,
     "metakaolin": 0.35,
@@ -1118,6 +1158,7 @@
    "id": "terracotta",
    "name": "Terracotta",
    "kind": "ceramic",
+   "strength": 30,
    "parts": {
     "metakaolin": 0.4,
     "silica": 0.4,
@@ -1131,6 +1172,7 @@
    "id": "brick",
    "name": "Brick",
    "kind": "ceramic",
+   "strength": 30,
    "parts": {
     "silica": 0.5,
     "metakaolin": 0.3,
@@ -1144,6 +1186,7 @@
    "id": "stoneware",
    "name": "Stoneware",
    "kind": "ceramic",
+   "strength": 100,
    "parts": {
     "mullite": 0.3,
     "silica": 0.45,
@@ -1156,6 +1199,7 @@
    "id": "porcelain",
    "name": "Porcelain",
    "kind": "ceramic",
+   "strength": 250,
    "parts": {
     "mullite": 0.35,
     "glass": 0.4,
@@ -1168,6 +1212,7 @@
    "id": "firebrick",
    "name": "Firebrick",
    "kind": "ceramic",
+   "strength": 30,
    "parts": {
     "mullite": 0.5,
     "silica": 0.35,
@@ -1180,6 +1225,7 @@
    "id": "lime_mortar",
    "name": "Lime mortar",
    "kind": "binder",
+   "strength": 5,
    "parts": {
     "silica": 0.6,
     "calcite": 0.35,
@@ -1193,6 +1239,7 @@
    "id": "gypsum_plaster",
    "name": "Gypsum plaster",
    "kind": "binder",
+   "strength": 8,
    "parts": {
     "gypsum": 0.95,
     "calcite": 0.05
@@ -1205,6 +1252,7 @@
    "id": "pozzolan_concrete",
    "name": "Roman concrete",
    "kind": "binder",
+   "strength": 20,
    "parts": {
     "silica": 0.4,
     "plagioclase": 0.3,
@@ -1235,6 +1283,7 @@
    "id": "concrete",
    "name": "Concrete",
    "kind": "binder",
+   "strength": 35,
    "parts": {
     "silica": 0.7,
     "calcite": 0.12,
@@ -1376,6 +1425,62 @@
    },
    "fabric": "metal",
    "note": "A little copper makes silver hard enough to use."
+  },
+  {
+   "id": "stainless_steel",
+   "name": "Stainless steel",
+   "kind": "metal",
+   "parts": {
+    "iron": 0.7,
+    "chromium": 0.19,
+    "nickel": 0.11
+   },
+   "fabric": "metal",
+   "note": "Chromium in steel skins over with an oxide too thin to see, and it never rusts."
+  },
+  {
+   "id": "tungsten_carbide",
+   "name": "Tungsten carbide",
+   "kind": "metal",
+   "parts": {
+    "tungsten": 0.94,
+    "carbon": 0.06
+   },
+   "fabric": "metal",
+   "note": "Tungsten and carbon, one atom to one: nearly as hard as ruby and as heavy as gold. The tips of drills."
+  },
+  {
+   "id": "leather",
+   "name": "Leather",
+   "kind": "organic",
+   "parts": {
+    "protein": 0.85,
+    "fat": 0.1,
+    "lignin": 0.05
+   },
+   "fabric": "fibrous",
+   "note": "Hide steeped in bark, so it no longer rots: tough and supple."
+  },
+  {
+   "id": "wool",
+   "name": "Wool",
+   "kind": "organic",
+   "parts": {
+    "protein": 0.95,
+    "wax": 0.05
+   },
+   "fabric": "fibrous",
+   "note": "Crimped hair, full of still air: warm even when wet."
+  },
+  {
+   "id": "silk",
+   "name": "Silk",
+   "kind": "organic",
+   "parts": {
+    "protein": 1.0
+   },
+   "fabric": "fibrous",
+   "note": "The finest fibre an animal spins, and for its weight one of the strongest."
   }
  ]
 }

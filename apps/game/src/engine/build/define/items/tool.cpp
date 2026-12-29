@@ -11,6 +11,7 @@
 #include "src/engine/platform/util/data/serialize.h"
 #include "src/engine/platform/util/math/numeric.h"
 #include <json/json.h>
+#include <cmath>
 
 
 void ToolGroupCap::toJson(Json::Value &object) const
@@ -364,6 +365,16 @@ u32 calculateResultWear(const u32 uses, const u16 initial_wear)
 	return result_wear;
 }
 
+u32 wearOfUse(const ItemStack &stack, const IItemDefManager &items)
+{
+	const ItemDefinition &def = stack.getDefinition(&items);
+	const int uses = def.type == ITEM_TOOL && def.tool_capabilities ? def.tool_capabilities->punch_attack_uses : 0;
+	return uses > 0 ? calculateResultWear(uses, stack.wear) : 0;
+}
+
+// A grade short of the rock it digs (sprint 204): how much slower, and how much faster worn; and a grade over.
+static constexpr float SHORT_SLOWER = 2.5f, SHORT_WEARS = 3, OVER_QUICKER = 0.85f;
+
 DigParams getDigParams(const ItemGroupList &groups,
 		const ToolCapabilities *tp,
 		const u16 initial_wear)
@@ -391,10 +402,6 @@ DigParams getDigParams(const ItemGroupList &groups,
 	for (const auto &groupcap : tp->groupcaps) {
 		const ToolGroupCap &cap = groupcap.second;
 
-		int leveldiff = cap.maxlevel - level;
-		if (leveldiff < 0)
-			continue;
-
 		const std::string &groupname = groupcap.first;
 		int rating = itemgroup_get(groups, groupname);
 		const auto time_o = cap.getTime(rating);
@@ -402,16 +409,17 @@ DigParams getDigParams(const ItemGroupList &groups,
 			continue;
 		float time = *time_o;
 
-		if (leveldiff > 1)
-			time /= leveldiff;
+		// Terraverse (sprint 204): rock's `level` is its grade (gear::rockGrade), a tool's maxlevel its own: each grade
+		// it's short is slower and wears it faster, never a wall; each it's over, a little quicker
+		const int over = level > 0 ? cap.maxlevel - level : 0;
+		const float shorts = (float)std::max(-over, 0);
+		time *= std::pow(SHORT_SLOWER, shorts) * std::pow(OVER_QUICKER, (float)std::max(over, 0));
 
 		if (!result_diggable || time < result_time) {
 			result_time = time;
 			result_diggable = true;
-			// The actual number of uses increases
-			// exponentially with leveldiff.
-			// If the levels are equal, real_uses equals cap.uses.
-			const u32 real_uses = std::min<f64>(cap.uses * pow(3.0, leveldiff), U16_MAX);
+			// (0 uses: it never wears; worn as fast as it goes, never past one use)
+			const u32 real_uses = cap.uses == 0 ? 0 : std::max<u32>(1, (u32)(cap.uses / std::pow(SHORT_WEARS, shorts)));
 			result_wear = calculateResultWear(real_uses, initial_wear);
 			result_main_group = groupname;
 		}

@@ -13,6 +13,8 @@
 #include "src/engine/build/keep/universe.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/runtime/state/terra.h"
+#include "src/engine/runtime/state/objects/remoteplayer.h"
+#include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/build/define/content/subgames.h"
 #include <algorithm>
 #include <atomic>
@@ -107,6 +109,23 @@ void keep(engine::World &world, v3s16 a, v3s16 b)
 		for (s16 y = lo.Y; y <= hi.Y; y++)
 			for (s16 x = lo.X; x <= hi.X; x++)
 				world.env->getForceloadedBlocks()->insert(v3s16(x, y, z));
+}
+
+PlayerSAO &join(engine::World &w, const std::string &name, v3f at, u16 peer)
+{
+	std::lock_guard<std::mutex> lock(w.lock);
+	if (w.env->getPlayer(name.c_str(), true))
+		throw BaseException("tests/game: " + name + " has joined already");
+	// as the server makes one (Server::emergePlayer, StageTwoClientInit), with no client to tell
+	auto *player = new RemotePlayer(name, w.defs.idef(), w.settings.bodies);
+	std::unique_ptr<PlayerSAO> sao = w.env->loadPlayer(player, peer);
+	sao->finalize(player, {});
+	sao->setBasePosition(at * BS);
+	w.env->addPlayer(player);
+	PlayerSAO &body = *sao;
+	if (w.env->addActiveObject(std::move(sao)) == 0)
+		throw BaseException("tests/game: " + name + "'s body has no room in the world");
+	return body;
 }
 
 v3s16 spawn(engine::World &world)

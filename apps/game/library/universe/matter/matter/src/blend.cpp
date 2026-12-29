@@ -61,6 +61,9 @@ std::vector<Blend> read(const Json::Value &table, const std::vector<Substance> &
 		x.origin = b.get("origin", "").asString();
 		x.grain = b.get("grain", 0).asDouble();
 		x.crumbles = b.get("crumbles", 0).asDouble();
+		x.strength = b.get("strength", 0).asDouble();
+		if (x.strength < 0 || (x.kind == BlendKind::Rock && x.strength == 0))
+			throw MatterError(where + ": a rock needs its strength (MPa to crush it)");
 		if ((needs.origin && x.origin.empty()) || (needs.grain && x.grain <= 0) || (needs.crumbles && x.crumbles <= 0))
 			throw MatterError(where + ": a " + KINDS[(size_t)x.kind] + " needs "
 					+ (needs.crumbles ? "an origin, a grain (mm) and how fast it crumbles" : "a grain (mm)"));

@@ -83,10 +83,13 @@ struct CraftReplacements
 {
 	// List of replacements
 	std::vector<std::pair<std::string, std::string> > pairs;
+	// Tools used, not used up (Terraverse, sprint 204): each left in its slot, worn by one use; a thing or "group:x".
+	std::vector<std::string> tools;
 
 	CraftReplacements() = default;
-	CraftReplacements(const std::vector<std::pair<std::string, std::string> > &pairs_):
-		pairs(pairs_)
+	CraftReplacements(const std::vector<std::pair<std::string, std::string> > &pairs_,
+			const std::vector<std::string> &tools_ = {}):
+		pairs(pairs_), tools(tools_)
 	{}
 	std::string dump() const;
 };

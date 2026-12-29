@@ -89,3 +89,30 @@ TEST_CASE("a kiln fires clay bricks while its logs burn, caught up when it's loo
 	CHECK(in.getItem(0).empty());
 	CHECK(out.getItem(0).getItemString(false) == "materials:iron_ingot");
 }
+
+TEST_CASE("the world's own ore smelts, and a crucible's charge pours an ingot for each that went in")
+{
+	TestGame game = TestGame::boot({ .world = worlds::Flat{}, .mods = Mods::Official });
+	engine::World &w = game.world();
+	game.load({ -2, 0, -2 }, { 2, 4, 2 });
+	const firing::Firing &firing = *game.server().terra().firing;
+	IItemDefManager &idef = *game.server().getItemDefManager();
+	const auto fired = [&](const char *what) {
+		game.set(AT, "stations:furnace");
+		NodeMetadata *meta = new NodeMetadata(w.items.get());
+		REQUIRE(w.env->getMap().setNodeMetadata(AT, meta));
+		Inventory *inv = meta->getInventory();
+		for (const char *list : firing::Firing::LISTS)
+			inv->addList(list, 1);
+		inv->getList("fire_in")->changeItem(0, ItemStack(what, 1, 0, &idef));
+		inv->getList("fuel")->changeItem(0, ItemStack("materials:charcoal", 4, 0, &idef));
+		firing.tend(w.env->getMap(), idef, AT, firing::Oven::FURNACE, 100);
+		firing.tend(w.env->getMap(), idef, AT, firing::Oven::FURNACE, 200);
+		return inv->getList("fire_out")->getItem(0).getItemString(false);
+	};
+	CHECK(fired("core:iron_ore") == "materials:iron_ingot"); // (as the generator places it: mapgen_ore_iron)
+	CHECK(fired("core:ore_iron") == "materials:iron_ingot");
+	CHECK(fired("core:copper_ore") == "materials:copper_ingot");
+	CHECK(fired("materials:bronze_charge") == "materials:bronze_ingot 8");
+	CHECK(fired("materials:stainless_steel_charge") == "materials:stainless_steel_ingot 8");
+}

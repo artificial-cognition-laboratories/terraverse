@@ -6,6 +6,7 @@
 #include "src/engine/engine.h"
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/platform/system/filesys.h"
+#include "library/universe/matter/gear/gear.h"
 #include "library/universe/matter/look/look.h"
 #include <json/json.h>
 #include <array>
@@ -93,6 +94,8 @@ Json::Value block(const look::Catalogue::Entry &e)
 	tile["scale"] = look::SPAN;
 	def["tiles"].append(tile);
 	def["groups"][b.dug] = b.hardness;
+	if (e.kind == "ore")
+		def["groups"]["level"] = gear::rockGrade(e.strength); // its rock's: its minerals don't say
 	def["groups"]["creative_materials"] = 1;
 	if (e.kind == "ore")
 		def["groups"]["ore"] = 1;

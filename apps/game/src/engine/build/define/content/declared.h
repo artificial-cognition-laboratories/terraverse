@@ -90,6 +90,7 @@ struct Content {
 		std::optional<voxels::Voxels> voxels;
 		bool tool = false;   // held one at a time, listed with the tools
 		std::optional<std::string> form; // the hand tool it is (forms.json): an axe, a saw
+		std::optional<std::string> of;   // what it's made of (gear.json): "bronze"; steel if it doesn't say (sprint 203)
 		std::optional<Part> part;
 		std::optional<workshop::Design> design; // what placing it stands there
 		std::optional<arms::Gun> gun;             // what it is as arms (sprint 154)
@@ -135,6 +136,7 @@ struct Content {
 		u32 width = 0;
 		std::vector<std::string> items;
 		bool shapeless = false;
+		std::vector<std::string> tools; // of the items, those it's made with: kept, worn by a use (sprint 204)
 	};
 	std::vector<Recipe> recipes;
 	// What a kiln or a furnace makes of a thing (sprint 201), and what burns in them: firing/firing.h.

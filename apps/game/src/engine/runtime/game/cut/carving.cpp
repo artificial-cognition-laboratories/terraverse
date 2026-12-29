@@ -11,6 +11,7 @@
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/runtime/game/interact/interact.h"
+#include "src/engine/runtime/game/wear/wear.h"
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
@@ -20,6 +21,10 @@
 #include "src/engine/runtime/game/cut/blocks.h"
 
 namespace cut {
+
+namespace {
+constexpr int WHOLE = shape::STEPS * shape::STEPS * shape::STEPS; // sixteenth cubes in a block
+} // namespace
 
 void Cuts::carve(engine::World &world, PlayerSAO *who, const Json::Value &payload)
 {
@@ -53,7 +58,14 @@ void Cuts::carve(engine::World &world, PlayerSAO *who, const Json::Value &payloa
 			continue;
 		if (!map.getShape(p) && !blocks::carvable(f))
 			continue; // (what's drawn as itself, furniture, is dug whole, never carved)
-		const shape::Shape left = blocks::carved(map.getShape(p), p, box);
+		const shape::Shape *was = map.getShape(p);
+		const shape::Shape left = blocks::carved(was, p, box);
+		// by the tool in hand, worn by as much of the block as comes away (sprint 204)
+		const int cells = (was ? (int)was->count() : WHOLE) - (int)left.count();
+		if (!wear::dig(world, *who, f.groups, (double)cells / WHOLE)) {
+			resend(world, box); // (their client showed it carved)
+			continue;
+		}
 		if (!left.empty()) {
 			map.setShape(p, left);
 			continue;

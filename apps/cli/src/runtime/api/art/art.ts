@@ -6,6 +6,7 @@ import { reader } from "../read"
 import type { ShapesT } from "../shape"
 import { face, icon, voxels, type Grain, type Voxels } from "./light"
 import type { MaterialsT } from "./material"
+import { gear } from "../content/gear"
 import { model, turned, type Turn } from "./model"
 import { pieces, type Box16 } from "./pieces"
 
@@ -97,7 +98,13 @@ export function Art(opts: { running: RunningT; store: ArtStore; materials: Mater
         return { obj: made.obj, atlas: drawn("atlas", { shape: n.key }, () => made.atlas), box: made.box, fill: made.fill, boxes: made.boxes }
     }
 
-    const api = Object.freeze({ texture: texture, material: opts.materials.create, block: opts.materials.block, icon: shapeIcon, surface: surface, rings: rings })
+    /** A tool's material as it looks (content.materials), any of it changed. */
+    function of(id: unknown, changed?: unknown): object {
+        const c = changed === undefined ? {} : read.object(changed, "art.of's changes are art.material's fields")
+        return opts.materials.create({ ...gear.look(id), ...c })
+    }
+
+    const api = Object.freeze({ texture: texture, material: opts.materials.create, of: of, block: opts.materials.block, icon: shapeIcon, surface: surface, rings: rings })
 
     return { api: api, held: held, model: blockModel, pieces: blockPieces }
 }

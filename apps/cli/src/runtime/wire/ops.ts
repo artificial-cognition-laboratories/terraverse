@@ -13,7 +13,7 @@ export const Op = {
     // { protocol, blocks: { name, description, tiles, matter, share, charge, light: 0–14, box: nil | { fixed: box[] } |
     // { floor, wall, ceiling } (boxes in sixteenths, [x1, y1, z1, x2, y2, z2]; the wall at x = 0), solid, icon: nil | media, aura: nil | effect,
     // mesh: nil | media (sprint 200: made from a shape), station: nil | "crafting" }[], items: { name, description, icon, voxels, tool, part, design }[], media: { name, path }[],
-    // plants: { name, json }[], creatures: { name, json }[], recipes: { output: "name count", width, items: (name | "")[], shapeless }[] } (sprint 176: a species' lineage as JSON, read by the engine;
+    // plants: { name, json }[], creatures: { name, json }[], recipes: { output: "name count", width, items: (name | "")[], shapeless, tools: name[] }[] } (sprint 176: a species' lineage as JSON, read by the engine;
     // sprint 177: a creature species, the faunagen lab's specimen as JSON)
     // An item's voxels are nil, or { size: [x, y, z], palette: 0xRRGGBB[], cells: (0 | colour + 1)[] }:
     // x fastest, then y (up), then z, each cell a sixteenth of a metre (sprint 132)

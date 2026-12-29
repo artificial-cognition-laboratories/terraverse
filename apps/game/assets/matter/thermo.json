@@ -1991,6 +1991,10 @@
   "cellulose": {
    "formation": -963.0,
    "source": "cellulose per C6H10O5 unit (Kroll et al.)"
+  },
+  "aramid": {
+   "formation": -300,
+   "source": "approx., per repeat unit of poly-p-phenylene terephthalamide"
   }
  }
 }

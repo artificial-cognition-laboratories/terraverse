@@ -16,6 +16,7 @@
 #include "src/engine/runtime/state/terra.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/world/objects/entity_sao.h"
+#include "src/engine/runtime/state/world/objects/player_sao.h"
 
 using game_test::Mods;
 using game_test::TestGame;
@@ -28,6 +29,8 @@ constexpr s16 FIELD = 14;
 
 TestGame pen();
 std::vector<EntitySAO *> creaturesNear(engine::World &w, v3s16 p, float radius);
+// What lies about the pen, each item's own state one after another.
+std::string dropped(engine::World &w);
 
 } // namespace
 
@@ -134,4 +137,87 @@ std::vector<EntitySAO *> creaturesNear(engine::World &w, v3s16 p, float radius)
 	return out;
 }
 
+std::string dropped(engine::World &w)
+{
+	std::vector<ServerActiveObject *> near;
+	w.env->getObjectsInsideRadius(near, intToFloat(O, BS), 2 * FIELD * BS, [](ServerActiveObject *o) {
+		return !o->isGone() && o->getType() == ACTIVEOBJECT_TYPE_LUAENTITY &&
+				static_cast<EntitySAO *>(o)->getName() == "__builtin:item";
+	});
+	std::string all;
+	for (ServerActiveObject *o : near) {
+		std::string state;
+		o->getStaticData(&state);
+		all += state;
+	}
+	return all;
+}
+
 } // namespace
+
+TEST_CASE("shears take a sheep's fleece and leave it alive, once till it's grown back")
+{
+	TestGame game = pen();
+	engine::World &w = game.world();
+	const creatures::Species *sheep = w.terra->creatures->species("fauna:sheep");
+	REQUIRE(sheep);
+	REQUIRE(sheep->fleece);
+	CHECK(sheep->fleece->wool.item == "fauna:wool");
+	CHECK(sheep->fleece->days > 0);
+	CHECK_FALSE(w.terra->creatures->species("fauna:deer")->fleece);
+
+	PlayerSAO &ann = game_test::land::join(w, "ann", v3f(O.X + 1, O.Y, O.Z), 9001);
+	EntitySAO *one = creatures::Creatures::hatch(*w.env, { .species = "fauna:sheep", .feet = intToFloat(O, BS), .origin = creatures::Origin::Egg });
+	REQUIRE(one);
+	const u16 health = one->getHP();
+	const auto clip = [&] {
+		const std::string before = dropped(w);
+		ItemStack selected, hand;
+		const ItemStack tool = ann.getWieldedItem(&selected, &hand);
+		one->punch(v3f(1, 0, 0), tool.getToolCapabilities(w.items.get(), &hand), &ann, 10, 0);
+		return dropped(w).size() > before.size();
+	};
+	ann.setWieldedItem(ItemStack("tools:iron_shears", 1, 0, w.items.get()));
+	CHECK(clip());
+	CHECK(dropped(w).find("fauna:wool") != std::string::npos);
+	CHECK(one->getHP() == health);
+	ItemStack held;
+	ann.getWieldedItem(&held);
+	CHECK(held.wear > 0);
+	CHECK_FALSE(clip()); // shorn already
+	CHECK(one->getHP() == health);
+	ann.setWieldedItem(ItemStack());
+	(void)clip();
+	CHECK(one->getHP() < health); // a fist's a blow
+
+	// killed with a knife in hand, it leaves the most it can
+	ann.setWieldedItem(ItemStack("tools:iron_knife", 1, 0, w.items.get()));
+	const ToolCapabilities killing(1.0f, 1, ToolGCMap(), DamageGroup{ { "fleshy", 1000 } });
+	one->punch(v3f(1, 0, 0), killing, &ann, 10, 0);
+	CHECK(one->isGone());
+	CHECK(dropped(w).find("fauna:bone 2") != std::string::npos);
+}
+
+TEST_CASE("a creature leaves what its species drops where it dies; one a mod's game put there leaves nothing")
+{
+	TestGame game = pen();
+	engine::World &w = game.world();
+	const auto kill = [&](creatures::Origin origin) {
+		EntitySAO *sheep = creatures::Creatures::hatch(*w.env, { .species = "fauna:sheep", .feet = intToFloat(O, BS), .origin = origin });
+		REQUIRE(sheep);
+		game.run(0.5f);
+		const ToolCapabilities killing(1.0f, 1, ToolGCMap(), DamageGroup{ { "fleshy", 1000 } });
+		sheep->punch(v3f(1, 0, 0), killing, nullptr, 10, 0);
+		CHECK(sheep->isGone());
+		game.run(0.2f);
+	};
+	kill(creatures::Origin::Mod);
+	CHECK(dropped(w).empty());
+	kill(creatures::Origin::Egg);
+	const std::string left = dropped(w);
+	CAPTURE(left);
+	CHECK(left.find("fauna:wool") != std::string::npos);
+	CHECK(left.find("fauna:hide") != std::string::npos);
+	CHECK(left.find("fauna:bone") != std::string::npos);
+	CHECK(left.find("fauna:horn") == std::string::npos);
+}

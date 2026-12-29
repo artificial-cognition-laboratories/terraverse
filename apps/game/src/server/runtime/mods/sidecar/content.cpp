@@ -40,6 +40,7 @@ Content read(const mp::Value &p)
 			Content::Item item{ i.at("name").asString(), i.at("description").asString(), i.at("icon").asString(), std::nullopt, i.at("tool").asBool() };
 			if (!i.at("form").isNil())
 				item.form = i.at("form").asString();
+			item.of = nameOr(i.at("of"));
 			if (!i.at("voxels").isNil())
 				item.voxels = voxelsOf(item.name, i.at("voxels"));
 			if (!i.at("part").isNil())

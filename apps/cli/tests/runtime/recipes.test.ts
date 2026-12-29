@@ -26,10 +26,18 @@ describe("recipes", () => {
             content.api.recipes.create({ makes: "stations:door", pattern: ["pp ", "pp ", "pp "], key: { p: "core:oak_planks" } })
         })
         expect(content.seal().recipes).toEqual([
-            { output: "stations:workbench", width: 2, items: ["core:oak_planks", "core:oak_planks", "core:oak_planks", "core:oak_planks"], shapeless: false },
-            { output: "core:torch 4", width: 1, items: ["core:coal_lump", "core:stick"], shapeless: false },
-            { output: "core:oak_planks 4", width: 0, items: ["core:oak_log"], shapeless: true },
-            { output: "stations:door", width: 3, items: ["core:oak_planks", "core:oak_planks", "", "core:oak_planks", "core:oak_planks", "", "core:oak_planks", "core:oak_planks", ""], shapeless: false },
+            { output: "stations:workbench", width: 2, items: ["core:oak_planks", "core:oak_planks", "core:oak_planks", "core:oak_planks"], shapeless: false, tools: [] },
+            { output: "core:torch 4", width: 1, items: ["core:coal_lump", "core:stick"], shapeless: false, tools: [] },
+            { output: "core:oak_planks 4", width: 0, items: ["core:oak_log"], shapeless: true, tools: [] },
+            { output: "stations:door", width: 3, items: ["core:oak_planks", "core:oak_planks", "", "core:oak_planks", "core:oak_planks", "", "core:oak_planks", "core:oak_planks", ""], shapeless: false, tools: [] },
+        ])
+    })
+
+    test("a tool it's made with goes in the grid, and is said to be kept", async () => {
+        const { content, loading } = setup()
+        await loading(() => content.api.recipes.create({ makes: "core:gravel", from: ["materials:cobble"], with: ["tag:hammer"] }))
+        expect(content.seal().recipes).toEqual([
+            { output: "core:gravel", width: 0, items: ["materials:cobble", "group:hammer"], shapeless: true, tools: ["group:hammer"] },
         ])
     })
 
@@ -41,6 +49,7 @@ describe("recipes", () => {
         await refused({ makes: "stations:x", pattern: ["pq"], key: { p: "core:stone" } })             // q unsaid
         await refused({ makes: "stations:x", from: ["core:stone"], pattern: ["p"], key: {} })         // both
         await refused({ makes: "stations:x", count: 0, from: ["core:stone"] })
+        await refused({ makes: "stations:x", pattern: ["p"], key: { p: "core:stone" }, with: ["tag:saw"] }) // a tool with a pattern
         await refused({ makes: "Stone", from: ["core:stone"] })
     })
 

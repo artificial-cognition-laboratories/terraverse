@@ -1,0 +1,879 @@
+{
+	"note": "What tools, weapons and armour can be made of (sprint 203, .agents/planning/arc-gear.md): read by library/universe/matter/gear and by terra (content.materials, art.of). of: the substance or blend it is, which gives its density. group: wood, bone, stone, glass (keen, and shatters), metal, heavy (blunt heads only), edge (set in a steel body), cloth, hide, composite. hardness: Vickers (HV), worked as a tool of it would be. strength: MPa it yields or breaks at. toughness: J/m2 a crack through it costs. conducts: W/(m K); a blend must say it (an alloy's isn't its parts'), a substance has its own. share: how much of its bulk is matter, the rest air; 1 if unsaid. keen: how fine an edge it takes, against ground steel's 1. look: art.material's, darkest first. Values are typical handbook ones, rounded: what matters is their order.",
+	"materials": [
+		{
+			"id": "wood",
+			"name": "Wood",
+			"of": "wood",
+			"group": "wood",
+			"hardness": 4,
+			"strength": 50,
+			"toughness": 10000,
+			"share": 0.45,
+			"conducts": 0.17,
+			"look": {
+				"base": [
+					"#5a3a20",
+					"#8a5d34",
+					"#a8743f",
+					"#c0905a",
+					"#d0a46c"
+				],
+				"pattern": {
+					"grain": {
+						"along": "y",
+						"scale": 2.5,
+						"wobble": 0.4
+					}
+				}
+			},
+			"why": "Oak, along its grain. Soft, but it bends before it breaks."
+		},
+		{
+			"id": "bone",
+			"name": "Bone",
+			"of": "bone",
+			"group": "bone",
+			"hardness": 45,
+			"strength": 130,
+			"toughness": 900,
+			"share": 0.9,
+			"conducts": 0.4,
+			"look": {
+				"base": [
+					"#8a7a5e",
+					"#b0a184",
+					"#cdc0a2",
+					"#e0d6bc",
+					"#eee7d4"
+				],
+				"rough": 0.6,
+				"pattern": {
+					"blotch": 0.3
+				}
+			},
+			"why": "Mineral and protein together: hard for something that grew."
+		},
+		{
+			"id": "stone",
+			"name": "Stone",
+			"of": "basalt",
+			"group": "stone",
+			"hardness": 650,
+			"strength": 20,
+			"toughness": 45,
+			"conducts": 2,
+			"look": {
+				"base": [
+					"#3a3a3a",
+					"#4c4b49",
+					"#605e5a",
+					"#75726c",
+					"#8a867e"
+				],
+				"rough": 0.85,
+				"pattern": {
+					"blotch": 0.5,
+					"speck": 0.15
+				}
+			},
+			"why": "Any tough fine-grained rock, ground to an edge: basalt here."
+		},
+		{
+			"id": "flint",
+			"name": "Flint",
+			"of": "chert",
+			"group": "stone",
+			"hardness": 900,
+			"strength": 40,
+			"toughness": 41,
+			"conducts": 3,
+			"keen": 1.1,
+			"look": {
+				"base": [
+					"#26262c",
+					"#3c3c45",
+					"#55555f",
+					"#727280",
+					"#9a9aa6"
+				],
+				"metal": 0.25,
+				"rough": 0.25,
+				"pattern": {
+					"crystals": {
+						"size": 1.6,
+						"mix": 0.9
+					},
+					"blotch": 0.2
+				}
+			},
+			"why": "Breaks in curved flakes with an edge finer than any ground stone."
+		},
+		{
+			"id": "obsidian",
+			"name": "Obsidian",
+			"of": "obsidian",
+			"group": "glass",
+			"hardness": 600,
+			"strength": 40,
+			"toughness": 12,
+			"conducts": 1.2,
+			"keen": 1.3,
+			"look": {
+				"base": [
+					"#0e0c12",
+					"#1a171f",
+					"#28242f",
+					"#3c3645",
+					"#6a6278"
+				],
+				"metal": 0.3,
+				"rough": 0.08,
+				"pattern": {
+					"crystals": {
+						"size": 2,
+						"mix": 0.8
+					},
+					"blotch": 0.1
+				}
+			},
+			"why": "Volcanic glass: the sharpest edge there is, and the first to shatter."
+		},
+		{
+			"id": "copper",
+			"name": "Copper",
+			"of": "copper",
+			"group": "metal",
+			"hardness": 100,
+			"strength": 220,
+			"toughness": 50000,
+			"look": {
+				"base": [
+					"#4e2416",
+					"#7e3c22",
+					"#a85632",
+					"#c87446",
+					"#e29a6a"
+				],
+				"metal": 0.85,
+				"rough": 0.35,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Hammered cold, which doubles its hardness; still soft."
+		},
+		{
+			"id": "bronze",
+			"name": "Bronze",
+			"of": "bronze",
+			"group": "metal",
+			"hardness": 200,
+			"strength": 450,
+			"toughness": 33000,
+			"look": {
+				"base": [
+					"#3a2a14",
+					"#6a4a20",
+					"#9a6e30",
+					"#c49248",
+					"#dcb068"
+				],
+				"metal": 0.85,
+				"rough": 0.35,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "One part tin to eight of copper, its edge hammered: harder than wrought iron."
+		},
+		{
+			"id": "brass",
+			"name": "Brass",
+			"of": "brass",
+			"group": "metal",
+			"hardness": 150,
+			"strength": 350,
+			"toughness": 30000,
+			"conducts": 110,
+			"look": {
+				"base": [
+					"#4a3a10",
+					"#7c6420",
+					"#ac8e34",
+					"#d0b24e",
+					"#e8d07a"
+				],
+				"metal": 0.85,
+				"rough": 0.25,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Copper and zinc: easy to work, golden, softer than bronze."
+		},
+		{
+			"id": "iron",
+			"name": "Iron",
+			"of": "wrought_iron",
+			"group": "metal",
+			"hardness": 130,
+			"strength": 220,
+			"toughness": 72000,
+			"conducts": 60,
+			"look": {
+				"base": [
+					"#302f2c",
+					"#46453f",
+					"#605e56",
+					"#7d7a6f",
+					"#9b978a"
+				],
+				"metal": 0.85,
+				"rough": 0.35,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Tough and forgeable, but with no carbon to harden it."
+		},
+		{
+			"id": "steel",
+			"name": "Steel",
+			"of": "steel",
+			"group": "metal",
+			"hardness": 550,
+			"strength": 1200,
+			"toughness": 12500,
+			"look": {
+				"base": [
+					"#2c3036",
+					"#454a52",
+					"#626973",
+					"#878f9a",
+					"#b2bac4"
+				],
+				"metal": 0.85,
+				"rough": 0.2,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Quenched and tempered, as a tool is. What every form is measured against."
+		},
+		{
+			"id": "stainless_steel",
+			"name": "Stainless steel",
+			"of": "stainless_steel",
+			"group": "metal",
+			"hardness": 450,
+			"strength": 1000,
+			"toughness": 24000,
+			"conducts": 16,
+			"look": {
+				"base": [
+					"#3a3e42",
+					"#5a5f64",
+					"#7e848a",
+					"#a4aab0",
+					"#ccd2d6"
+				],
+				"metal": 0.85,
+				"rough": 0.12,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Not quite as hard as tool steel, and tougher."
+		},
+		{
+			"id": "titanium",
+			"name": "Titanium",
+			"of": "titanium",
+			"group": "metal",
+			"hardness": 340,
+			"strength": 900,
+			"toughness": 43000,
+			"conducts": 7,
+			"look": {
+				"base": [
+					"#34343a",
+					"#50505a",
+					"#70707c",
+					"#92929e",
+					"#b6b4be"
+				],
+				"metal": 0.85,
+				"rough": 0.4,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "As its strong alloy: steel's strength at a little over half the weight."
+		},
+		{
+			"id": "aluminium",
+			"name": "Aluminium",
+			"of": "aluminium",
+			"group": "metal",
+			"hardness": 110,
+			"strength": 300,
+			"toughness": 12000,
+			"conducts": 160,
+			"look": {
+				"base": [
+					"#5a5e62",
+					"#7c8084",
+					"#9ca0a4",
+					"#bcc0c2",
+					"#dcdee0"
+				],
+				"metal": 0.85,
+				"rough": 0.4,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "As its strong alloy: a third of the weight of steel, and soft."
+		},
+		{
+			"id": "silver",
+			"name": "Silver",
+			"of": "silver",
+			"group": "metal",
+			"hardness": 90,
+			"strength": 250,
+			"toughness": 40000,
+			"look": {
+				"base": [
+					"#56585e",
+					"#7e8088",
+					"#a6a8b0",
+					"#cacdd2",
+					"#eceef0"
+				],
+				"metal": 0.85,
+				"rough": 0.12,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Hammered. Soft, heavy and bright."
+		},
+		{
+			"id": "gold",
+			"name": "Gold",
+			"of": "gold",
+			"group": "metal",
+			"hardness": 60,
+			"strength": 150,
+			"toughness": 40000,
+			"look": {
+				"base": [
+					"#6a4408",
+					"#a06c10",
+					"#cf981c",
+					"#eebf3c",
+					"#fbe07c"
+				],
+				"metal": 0.85,
+				"rough": 0.12,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "The heaviest thing you could swing and among the softest."
+		},
+		{
+			"id": "platinum",
+			"name": "Platinum",
+			"of": "platinum",
+			"group": "metal",
+			"hardness": 100,
+			"strength": 240,
+			"toughness": 40000,
+			"look": {
+				"base": [
+					"#4c4e50",
+					"#6e7072",
+					"#929496",
+					"#b6b8b8",
+					"#dadcda"
+				],
+				"metal": 0.85,
+				"rough": 0.15,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Heavier than gold and a little harder. Nothing tarnishes it."
+		},
+		{
+			"id": "cast_iron",
+			"name": "Cast iron",
+			"of": "cast_iron",
+			"group": "heavy",
+			"hardness": 200,
+			"strength": 200,
+			"toughness": 2000,
+			"look": {
+				"base": [
+					"#201f1f",
+					"#2f2e2e",
+					"#413f3e",
+					"#55524f",
+					"#6a6662"
+				],
+				"metal": 0.5,
+				"rough": 0.7,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Poured, not forged: hard, cheap and brittle."
+		},
+		{
+			"id": "lead",
+			"name": "Lead",
+			"of": "lead",
+			"group": "heavy",
+			"hardness": 5,
+			"strength": 12,
+			"toughness": 20000,
+			"look": {
+				"base": [
+					"#2c2e34",
+					"#40434a",
+					"#565a62",
+					"#6e727a",
+					"#888c94"
+				],
+				"metal": 0.5,
+				"rough": 0.6,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Soft enough to dent with a thumbnail, and heavy."
+		},
+		{
+			"id": "tungsten",
+			"name": "Tungsten",
+			"of": "tungsten",
+			"group": "heavy",
+			"hardness": 350,
+			"strength": 900,
+			"toughness": 1000,
+			"look": {
+				"base": [
+					"#24262a",
+					"#383b40",
+					"#4f5359",
+					"#696e74",
+					"#868b90"
+				],
+				"metal": 0.85,
+				"rough": 0.35,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "As heavy as gold and hard: a hammer's metal. Brittle until it's hot."
+		},
+		{
+			"id": "tungsten_carbide",
+			"name": "Tungsten carbide",
+			"of": "tungsten_carbide",
+			"group": "edge",
+			"hardness": 1700,
+			"strength": 4000,
+			"toughness": 240,
+			"conducts": 85,
+			"look": {
+				"base": [
+					"#1e2024",
+					"#303338",
+					"#464a50",
+					"#60656c",
+					"#80868c"
+				],
+				"metal": 0.85,
+				"rough": 0.2,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "The edge that cuts steel."
+		},
+		{
+			"id": "diamond",
+			"name": "Diamond",
+			"of": "diamond",
+			"group": "edge",
+			"hardness": 10000,
+			"strength": 8000,
+			"toughness": 23,
+			"look": {
+				"base": [
+					"#4a8a9a",
+					"#76b8c4",
+					"#a4dce2",
+					"#ccf0f2",
+					"#f2fdfd"
+				],
+				"metal": 0.2,
+				"rough": 0.1,
+				"pattern": {
+					"crystals": {
+						"size": 1.6,
+						"mix": 0.8
+					},
+					"blotch": 0.1
+				}
+			},
+			"why": "Nothing scratches it. A knock along its grain splits it."
+		},
+		{
+			"id": "ruby",
+			"name": "Ruby",
+			"of": "ruby",
+			"group": "edge",
+			"hardness": 2200,
+			"strength": 2500,
+			"toughness": 22,
+			"look": {
+				"base": [
+					"#4e0818",
+					"#821026",
+					"#b41e38",
+					"#d84458",
+					"#f08a94"
+				],
+				"metal": 0.2,
+				"rough": 0.1,
+				"pattern": {
+					"crystals": {
+						"size": 1.6,
+						"mix": 0.8
+					},
+					"blotch": 0.1
+				}
+			},
+			"why": "Corundum: the hardest thing after diamond that the ground gives."
+		},
+		{
+			"id": "sapphire",
+			"name": "Sapphire",
+			"of": "sapphire",
+			"group": "edge",
+			"hardness": 2200,
+			"strength": 2500,
+			"toughness": 22,
+			"look": {
+				"base": [
+					"#0c1a52",
+					"#162c84",
+					"#2648b4",
+					"#4a74d8",
+					"#8cacf0"
+				],
+				"metal": 0.2,
+				"rough": 0.1,
+				"pattern": {
+					"crystals": {
+						"size": 1.6,
+						"mix": 0.8
+					},
+					"blotch": 0.1
+				}
+			},
+			"why": "Corundum, as ruby is, and blue."
+		},
+		{
+			"id": "emerald",
+			"name": "Emerald",
+			"of": "emerald",
+			"group": "edge",
+			"hardness": 1250,
+			"strength": 1000,
+			"toughness": 10,
+			"look": {
+				"base": [
+					"#07351f",
+					"#0e5a34",
+					"#1a864e",
+					"#3cb074",
+					"#82d8a8"
+				],
+				"metal": 0.2,
+				"rough": 0.1,
+				"pattern": {
+					"crystals": {
+						"size": 1.6,
+						"mix": 0.8
+					},
+					"blotch": 0.1
+				}
+			},
+			"why": "Hard, and nearly always flawed: it chips."
+		},
+		{
+			"id": "garnet",
+			"name": "Garnet",
+			"of": "garnet",
+			"group": "edge",
+			"hardness": 1350,
+			"strength": 1200,
+			"toughness": 15,
+			"look": {
+				"base": [
+					"#2e0a0e",
+					"#50121a",
+					"#761e26",
+					"#9c3a3a",
+					"#c46e62"
+				],
+				"metal": 0.2,
+				"rough": 0.1,
+				"pattern": {
+					"crystals": {
+						"size": 1.6,
+						"mix": 0.8
+					},
+					"blotch": 0.1
+				}
+			},
+			"why": "Hard, common and cheap: the grit on sandpaper."
+		},
+		{
+			"id": "topaz",
+			"name": "Topaz",
+			"of": "topaz",
+			"group": "edge",
+			"hardness": 1400,
+			"strength": 1200,
+			"toughness": 10,
+			"look": {
+				"base": [
+					"#6a3a0a",
+					"#9c6014",
+					"#c88a28",
+					"#e6b450",
+					"#f8dc94"
+				],
+				"metal": 0.2,
+				"rough": 0.1,
+				"pattern": {
+					"crystals": {
+						"size": 1.6,
+						"mix": 0.8
+					},
+					"blotch": 0.1
+				}
+			},
+			"why": "Hard, but splits clean across at a knock."
+		},
+		{
+			"id": "linen",
+			"name": "Linen",
+			"of": "fibre",
+			"group": "cloth",
+			"hardness": 2,
+			"strength": 40,
+			"toughness": 4000,
+			"share": 0.3,
+			"conducts": 0.06,
+			"look": {
+				"base": [
+					"#b9b09a",
+					"#cfc6ae",
+					"#e0d8c2",
+					"#ebe5d2"
+				],
+				"rough": 0.95,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Woven flax, quilted in layers."
+		},
+		{
+			"id": "wool",
+			"name": "Wool",
+			"of": "wool",
+			"group": "cloth",
+			"hardness": 2,
+			"strength": 20,
+			"toughness": 3000,
+			"share": 0.15,
+			"conducts": 0.04,
+			"look": {
+				"base": [
+					"#a49a88",
+					"#beb4a2",
+					"#d6cdbc",
+					"#eae3d5"
+				],
+				"rough": 0.95,
+				"pattern": {
+					"blotch": 0.2
+				}
+			},
+			"why": "Felted and quilted: the warmest."
+		},
+		{
+			"id": "silk",
+			"name": "Silk",
+			"of": "silk",
+			"group": "cloth",
+			"hardness": 3,
+			"strength": 120,
+			"toughness": 8000,
+			"share": 0.35,
+			"conducts": 0.05,
+			"look": {
+				"base": [
+					"#a89478",
+					"#c8b698",
+					"#e4d6bc",
+					"#f6eedc"
+				],
+				"rough": 0.4,
+				"pattern": {
+					"blotch": 0.1
+				}
+			},
+			"why": "Light, and strong enough to catch an arrowhead."
+		},
+		{
+			"id": "leather",
+			"name": "Leather",
+			"of": "leather",
+			"group": "hide",
+			"hardness": 5,
+			"strength": 20,
+			"toughness": 15000,
+			"share": 0.7,
+			"conducts": 0.14,
+			"look": {
+				"base": [
+					"#3a2414",
+					"#5a3a20",
+					"#7a5230",
+					"#946a40",
+					"#a88050"
+				],
+				"rough": 0.8,
+				"pattern": {
+					"blotch": 0.3
+				}
+			},
+			"why": "Tanned hide."
+		},
+		{
+			"id": "hardened_leather",
+			"name": "Hardened leather",
+			"of": "leather",
+			"group": "hide",
+			"hardness": 15,
+			"strength": 45,
+			"toughness": 6000,
+			"share": 0.8,
+			"conducts": 0.16,
+			"look": {
+				"base": [
+					"#24140a",
+					"#3c2412",
+					"#54361e",
+					"#6c4a2c",
+					"#84603c"
+				],
+				"rough": 0.6,
+				"pattern": {
+					"blotch": 0.25
+				}
+			},
+			"why": "Leather heated in water until it sets like wood."
+		},
+		{
+			"id": "fur",
+			"name": "Fur",
+			"of": "leather",
+			"group": "hide",
+			"hardness": 4,
+			"strength": 18,
+			"toughness": 12000,
+			"share": 0.25,
+			"conducts": 0.04,
+			"look": {
+				"base": [
+					"#3e2c1c",
+					"#5e4630",
+					"#7e6246",
+					"#9c7e5e",
+					"#b89a78"
+				],
+				"rough": 1,
+				"pattern": {
+					"grain": {
+						"along": "y",
+						"scale": 1,
+						"wobble": 0.8,
+						"lines": 0.5
+					}
+				}
+			},
+			"why": "A pelt tanned with its hair on."
+		},
+		{
+			"id": "aramid",
+			"name": "Aramid",
+			"of": "aramid",
+			"group": "composite",
+			"hardness": 20,
+			"strength": 3000,
+			"toughness": 50000,
+			"share": 0.8,
+			"look": {
+				"base": [
+					"#8a6a20",
+					"#a8842e",
+					"#c49c3c",
+					"#d8b454"
+				],
+				"rough": 0.8,
+				"pattern": {
+					"grain": {
+						"along": "x",
+						"scale": 1,
+						"wobble": 0.1,
+						"lines": 0.4
+					}
+				}
+			},
+			"why": "Woven in layers, it spreads a bullet across them."
+		},
+		{
+			"id": "ceramic",
+			"name": "Ceramic plate",
+			"of": "alumina",
+			"group": "composite",
+			"hardness": 1500,
+			"strength": 2500,
+			"toughness": 40,
+			"look": {
+				"base": [
+					"#a8a49c",
+					"#c0bcb4",
+					"#d6d2ca",
+					"#e8e5de"
+				],
+				"rough": 0.5,
+				"pattern": {
+					"blotch": 0.1
+				}
+			},
+			"why": "Alumina: shatters a bullet, and itself, once."
+		}
+	]
+}

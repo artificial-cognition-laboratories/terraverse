@@ -388,6 +388,19 @@
 			]
 		},
 		{
+			"id": "topaz_pegmatite",
+			"name": "Topaz pegmatite",
+			"rock": "pegmatite",
+			"inclusions": [
+				{
+					"mineral": "topaz",
+					"share": 0.04,
+					"size": 90,
+					"cluster": 0.5
+				}
+			]
+		},
+		{
 			"id": "bog_iron",
 			"name": "Bog iron",
 			"rock": "peat",

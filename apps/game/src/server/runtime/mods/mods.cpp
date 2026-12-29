@@ -287,12 +287,9 @@ void item(Server *server, const sidecar::Content::Item &i)
 	if (!i.voxels || big)
 		def["wield_image"] = i.icon;   // a wield image is drawn before anything else: none when there are voxels
 	// a hand tool of a form (an axe, a saw): a tool of that group, swinging as its form does (sprint 152)
-	if (i.form) {
-		if (!server->terra().forms->has(*i.form))
-			throw BaseException("TypeScript mods: " + i.name + ": there's no form \"" + *i.form + "\" of tool (forms.json)");
-		def = server->terra().forms->made(*i.form, def);
-	}
 	try {
+		if (i.form)
+			def = server->terra().forms->made(*i.form, i.of.value_or(forms::STEEL), def);
 		ItemDefinition d = defs::item(i.name, def);
 		// (a machine's voxels are only how terra draws it: what's placed is its parts')
 		if (i.part || !i.design)
@@ -303,7 +300,7 @@ void item(Server *server, const sidecar::Content::Item &i)
 			d.stack_max = 1; // a machine: one to a slot
 		server->getWritableItemDefManager()->registerItem(d);
 	} catch (const std::invalid_argument &e) {
-		throw BaseException(std::string("TypeScript mods: ") + e.what());
+		throw BaseException("TypeScript mods: " + i.name + ": " + e.what());
 	}
 }
 

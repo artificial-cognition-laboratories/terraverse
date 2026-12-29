@@ -282,9 +282,12 @@
 		quarters (8 bytes) when it's whole quarters, else every sixteenth (512); map format 37. TOCLIENT_ADDNODE
 		carries the node's shape; TOCLIENT_PLACED, what a node holds placed by parts (was its metadata). Only 132
 		is accepted on either side.
+	PROTOCOL VERSION 133:
+		A block's `level` is its rock's grade and a tool's `maxlevel` its own (sprint 204): one short digs slower where
+		it couldn't dig at all, so both sides must work the time out alike. Only 133 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 132;
+const u16 LATEST_PROTOCOL_VERSION = 133;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

@@ -57,14 +57,16 @@ Catalogue Catalogue::load(const std::string &dir)
 			def["grain"] = blend.grain > 0 ? blend.grain : 0.001; // glass, metal: no grains to see
 			def["fabric"] = raw[i].get("fabric", "massive");
 			const Entry e{ .id = blend.id, .name = blend.name, .rock = blend.id, .kind = matter::blends::name(blend.kind),
-				.material = c.read(def, "blends.json " + blend.id) };
+				.material = c.read(def, "blends.json " + blend.id), .strength = blend.strength };
 			c.rocks_.push_back(e);
 			c.entries_.push_back(e);
 		}
 		for (const Json::Value &v : materials["materials"]) {
 			const std::string id = v["id"].asString();
-			c.entries_.push_back({ .id = id, .name = v["name"].asString(), .rock = v["rock"].asString(), .kind = "ore",
-				.material = c.read(v, "materials.json " + id) });
+			const std::string rock = v["rock"].asString();
+			const auto in = std::find_if(c.rocks_.begin(), c.rocks_.end(), [&](const Entry &e) { return e.id == rock; });
+			c.entries_.push_back({ .id = id, .name = v["name"].asString(), .rock = rock, .kind = "ore",
+				.material = c.read(v, "materials.json " + id), .strength = in == c.rocks_.end() ? 0 : in->strength });
 		}
 	} catch (const err::Error &e) {
 		bad(errors::BadTable, e.detail);

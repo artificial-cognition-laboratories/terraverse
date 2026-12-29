@@ -12,6 +12,8 @@
 namespace mods::recipes {
 
 namespace {
+// Two worn tools of a kind in the grid make one with what's left of both, and a twentieth of a life over.
+constexpr float MENDED = -0.05f;
 // Throws, saying what `what` names that isn't there: a thing, or a tag no thing has.
 void known(const IItemDefManager &idef, const std::string &name, const std::string &what);
 // The grid's recipe made the engine's craft definition.
@@ -27,6 +29,7 @@ std::unique_ptr<firing::Firing> registered(Server *server, const sidecar::Conten
 	for (const sidecar::Content::Recipe &r : content.recipes)
 		grid(server, r);
 	clashes(idef, content.recipes);
+	server->getWritableCraftDefManager()->registerCraft(new CraftDefinitionToolRepair(MENDED), server);
 	firing::Firing::Opts opts;
 	for (const auto &f : content.firings) {
 		known(idef, f.from, "a firing of " + f.output + " takes");
@@ -53,7 +56,7 @@ void grid(Server *server, const sidecar::Content::Recipe &r)
 	// (Luanti's manager takes a raw pointer and owns it from here: deleted in its clear())
 	CraftDefinition *def = nullptr;
 	if (r.shapeless)
-		def = new CraftDefinitionShapeless(r.output, r.items, {});
+		def = new CraftDefinitionShapeless(r.output, r.items, CraftReplacements({}, r.tools));
 	else
 		def = new CraftDefinitionShaped(r.output, r.width, r.items, {});
 	server->getWritableCraftDefManager()->registerCraft(def, server);

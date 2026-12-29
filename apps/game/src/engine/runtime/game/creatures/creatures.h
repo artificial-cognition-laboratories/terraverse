@@ -7,6 +7,7 @@
 
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/engine/build/define/content/declared.h"
+#include "src/engine/runtime/game/creatures/drops.h"
 #include "src/engine/runtime/game/creatures/spawn.h"
 #include "src/engine/runtime/game/creatures/temper.h"
 #include "src/engine/runtime/game/creatures/specimen.h"
@@ -41,12 +42,14 @@ struct Lives
 	int lo = 1, hi = 1;           // a group's size
 };
 
-// A species: its body (the lab's specimen), its temper and where it lives.
+// A species: its body (the lab's specimen), its temper, where it lives and what it leaves.
 struct Species
 {
 	Specimen body;
 	Temper temper;
 	Lives lives;
+	std::vector<Drop> drops;
+	std::optional<drops::Fleece> fleece; // what shears take off it, alive
 };
 
 // How one came to be: from an egg (it stays), found wild (it goes once no one's near), or a mod's (it stays).

@@ -35,6 +35,7 @@ struct Blend
 	std::vector<Part> parts;
 	double grain = 0;        // mm: its crystals', clasts' or particles' size; 0 for what has none (glass, metal)
 	double crumbles = 0;     // a rock's or sediment's: how fast it falls apart, against granite
+	double strength = 0;     // MPa: what it takes to crush it, so to dig it; every rock's, and what's built with. 0 where it isn't said
 };
 
 namespace blends {

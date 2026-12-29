@@ -2,6 +2,7 @@ import { err } from "../../../errors"
 import { tags } from "./tags"
 import { arms, type DetonatorRow, type GrenadeRow, type GunRow, type SpoutRow } from "./arms"
 import { spells, type SpellRow } from "./spells"
+import { gear } from "./gear"
 import type { RunningT } from "../../running"
 import { describe } from "./blocks"
 import type { ArtT } from "../art"
@@ -25,6 +26,8 @@ export type ItemRow = {
     readonly tool: boolean
     /** The hand tool it is, whatever it's made of: what it does is the form's (the engine's forms.json); null for none. */
     readonly form: string | null
+    /** What it's made of (sprint 203): "bronze"; null for steel, or an item of no form. */
+    readonly of: string | null
     /** What it is as a machine's part; null for an item that isn't one. */
     readonly part: PartRow | null
     /** What placing it stands there: a machine, or a part alone. */
@@ -54,8 +57,6 @@ export type PartOf = { readonly name: string; readonly shape: Node; readonly ori
 type Placed = { readonly part: PartRow | null; readonly design: DesignRow | null }
 
 const NAME = /^[a-z0-9_]+:[a-z0-9_]+$/
-/** The hand tools there are (the engine's assets/world/forms.json, which refuses any other): ItemDef's form. */
-const FORMS: readonly string[] = ["axe", "saw", "pickaxe", "hoe", "shovel", "longsword", "shortsword"]
 
 /** Items — the hand-sized things mods declare while they load. Sealed once they all have. */
 export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shapes: ShapesT }) {
@@ -83,7 +84,8 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
         const icon = Reflect.get(def, "icon") ?? (shape === undefined ? undefined : opts.art.api.icon(shape, { view: Reflect.get(def, "view") }))
         if (icon === undefined) throw err("ASSET_MISSING", { detail: `${name}: an item needs a shape, or an icon (a file, or art.texture)` })
         const form: unknown = Reflect.get(def, "form") ?? null
-        if (form !== null && !(typeof form === "string" && FORMS.includes(form))) throw err("ARGUMENT_INVALID", { detail: `${name}: form is one of ${FORMS.join(", ")}` })
+        if (form !== null && !(typeof form === "string" && gear.forms.includes(form))) throw err("ARGUMENT_INVALID", { detail: `${name}: form is one of ${gear.forms.join(", ")}` })
+        const of = ofWhat(name, def, form)
         const armed = arms.item(name, def)
         const spell = spells.item(name, def)
         if (spell && (armed.gun || armed.grenade || armed.detonator || armed.spout)) throw err("ARGUMENT_INVALID", { detail: `${name}: an item is a spell or arms, not both` })
@@ -100,7 +102,7 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
         const hold = holdOf(name, def, voxels)
         // (a machine's part is built at the world's grain: its boxes and joints are sixteenths)
         if (as.part && grain !== 16) throw err("ARGUMENT_INVALID", { detail: `${name}: a part is drawn in sixteenths (grain 16)` })
-        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels && { ...voxels, hold: hold }, tool: tool, form: form, part: as.part, design: as.design, gun: armed.gun, grenade: armed.grenade, detonator: armed.detonator, spout: armed.spout, spell: spell, aura: spells.aura(name, def), wear: wearOf(name, def), drink: drinkOf(name, def), imbue: imbueOf(name, def), tags: tags.of(name, def) })
+        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels && { ...voxels, hold: hold }, tool: tool, form: form, of: of, part: as.part, design: as.design, gun: armed.gun, grenade: armed.grenade, detonator: armed.detonator, spout: armed.spout, spell: spell, aura: spells.aura(name, def), wear: wearOf(name, def), drink: drinkOf(name, def), imbue: imbueOf(name, def), tags: tags.of(name, def) })
         const type = Object.freeze({ name: name })
         if (as.part && voxels) parts.set(type, { name: name, shape: opts.shapes.of(shape, `${name}'s shape`), origin: voxels.origin })
         return type
@@ -127,6 +129,17 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
 }
 
 export type ItemsT = ReturnType<typeof Items>
+
+/** What it's made of: a material its form takes; null if it doesn't say. */
+function ofWhat(name: string, def: object, form: string | null): string | null {
+    const v: unknown = Reflect.get(def, "of")
+    if (v === undefined) return null
+    if (form === null) throw err("ARGUMENT_INVALID", { detail: `${name}: of is what a form's made of, and it has no form` })
+    const material = gear.get(v)
+    const taken = gear.taking(form)
+    if (!taken.includes(material)) throw err("ARGUMENT_INVALID", { detail: `${name}: a ${form} can't be made of ${material.id}: it takes ${taken.map(m => m.id).join(", ")}` })
+    return material.id
+}
 
 const WEAR = ["head", "chest", "legs", "feet"] as const
 /** Which slot an item's worn in, 1–4; 0 if it says none. */

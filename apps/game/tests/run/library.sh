@@ -22,7 +22,8 @@ if [[ -n "$library" ]]; then
 else
 	target=all_library_tests
 fi
-bash "$root/apps/game/scripts/build.sh" --target "$target" -j"$cpus" > /dev/null
+# (quiet, unless it fails: then what the compiler said)
+said="$(bash "$root/apps/game/scripts/build.sh" --target "$target" -j"$cpus" 2>&1)" || { echo "$said" >&2; exit 1; }
 cd "$root/.output/build"
 if [[ "$tier" != all || -n "$library" ]]; then
 	exec ctest "${labels[@]}" -j"$cpus" --output-on-failure --no-tests=error

@@ -110,6 +110,8 @@ declare global {
     /** These things, in any slots: 1–9 of them (4 or fewer is made in the inventory too). */
     interface ShapelessRecipe extends RecipeMakes {
         from: readonly RecipeThing[]
+        /** Tools it's made with ("tag:chisel"), in the grid beside the rest: kept, and worn by a use. */
+        with?: readonly RecipeThing[]
     }
 
     interface Recipes {
@@ -155,8 +157,11 @@ declare global {
         icon?: Texture
         /** A tool: held one at a time, and listed with the tools. Default false, or true with a form. */
         tool?: boolean
-        /** The hand tool it is, whatever it's made of: an axe fells trees and cuts logs, a saw cuts logs, a shovel digs loose ground. What it does is the form's; its material, from its shape, is what it's made of. */
+        /** The hand tool it is, whatever it's made of: an axe fells trees and cuts logs, a saw cuts logs, a shovel digs loose ground. What it does is the form's; how well, what it's `of`. */
         form?: ToolForm
+        /** What the form's made of: "flint", "bronze". Its weight, swing, speed at its work and harm follow. Default steel. A form refuses
+         * what it couldn't be made of (content.materials.for). */
+        of?: GearMaterialId
         /** A gun: the dig button fires it, R loads it from the rounds carried. A tool. */
         gun?: GunDef
         /** A grenade: the dig button throws it, and it goes off after its fuse. */
@@ -302,6 +307,58 @@ declare global {
 
     /** The hand tools there are. A pickaxe and the swords swing, and do no more yet. */
     type ToolForm = "axe" | "saw" | "pickaxe" | "hoe" | "shovel" | "longsword" | "shortsword"
+        | "hammer" | "chisel" | "knife" | "sickle" | "scythe" | "shears"
+
+    /** What tools, weapons and armour are made of. */
+    type GearMaterialId =
+        | "wood"
+        | "bone"
+        | "stone"
+        | "flint"
+        | "obsidian"
+        | "copper"
+        | "bronze"
+        | "brass"
+        | "iron"
+        | "steel"
+        | "stainless_steel"
+        | "titanium"
+        | "aluminium"
+        | "silver"
+        | "gold"
+        | "platinum"
+        | "cast_iron"
+        | "lead"
+        | "tungsten"
+        | "tungsten_carbide"
+        | "diamond"
+        | "ruby"
+        | "sapphire"
+        | "emerald"
+        | "garnet"
+        | "topaz"
+        | "linen"
+        | "wool"
+        | "silk"
+        | "leather"
+        | "hardened_leather"
+        | "fur"
+        | "aramid"
+        | "ceramic"
+
+    interface GearMaterial {
+        readonly id: GearMaterialId
+        /** "Wrought iron". */
+        readonly name: string
+        /** heavy: only a blunt head. edge: too brittle for a whole head, so it's set in a steel one. glass: keen, and shatters. */
+        readonly group: "wood" | "bone" | "stone" | "glass" | "metal" | "heavy" | "edge" | "cloth" | "hide" | "composite"
+        /** Vickers: what it digs, and how long its edge lasts. */
+        readonly hardness: number
+        /** MPa. */
+        readonly strength: number
+        /** J/m² a crack through it costs: little, and it shatters. */
+        readonly toughness: number
+    }
 
     interface ItemType {
         readonly name: BlockName
@@ -437,6 +494,11 @@ declare global {
          * "forest", "desert"…), or with `dark`, anywhere dark (night, caves); `group` is how many come together, [least, most] (the engine refuses any other).
          * Left out, it comes only from its egg. */
         lives?: { biomes?: string[]; dark?: boolean; group?: number[] }
+        /** What it leaves where it dies: `count` [least, most] of an item (default one), with a `chance` over 0 to 1 (default always). One a
+         * mod spawned leaves nothing: what its kills give is that game's to say. */
+        drops?: { item: string; count?: number[]; chance?: number }[]
+        /** What shears take off it, alive: `count` of an item, grown back in that many of the world's days. */
+        fleece?: { item: string; count?: number[]; days: number }
     }
 
     interface CreatureType {
@@ -672,6 +734,13 @@ declare global {
             /** Throws SUBSTANCE_UNKNOWN. */
             get(id: string): Substance
             list(): readonly Substance[]
+        }
+        /** What tools, weapons and armour are made of, read-only: while mods load too, so a mod can make a form of each. */
+        readonly materials: {
+            get(id: GearMaterialId): GearMaterial
+            list(): readonly GearMaterial[]
+            /** Those a form can be made of. */
+            for(form: ToolForm): readonly GearMaterial[]
         }
     }
 
@@ -996,6 +1065,8 @@ declare global {
         texture(def: ArtTextureDef): ArtTexture
         /** How a substance looks, for shapes and faces. Throws ART_INVALID, saying where. */
         material(def: ArtMaterialDef): ArtMaterial
+        /** What tools are made of, as it looks in the game: the same bronze in every mod's hands. `changed`: any of art.material's fields, over it. */
+        of(material: GearMaterialId, changed?: Partial<ArtMaterialDef>): ArtMaterial
         /** A block of the world as a material: a shape of it laid into the world (world.lay) fills its sixteenths with that block. */
         block(name: BlockName): ArtMaterial
         /** A shape as the inventory shows it: framed to fill the picture, lit from the top-left, outlined. Load only. */

@@ -18,6 +18,7 @@
 namespace Json { class Value; }
 
 class IItemDefManager;
+struct ItemStack;
 
 /*
  * NOTE: these structs intentionally use vector<pair<>> or map<> over unordered_map<>
@@ -113,6 +114,9 @@ struct WearBarParams
 
 	video::SColor getWearBarColor(f32 durabilityPercent);
 };
+
+// What one use takes of a stack's life (of 65536); 0 for what doesn't wear (sprint 204).
+u32 wearOfUse(const ItemStack &stack, const IItemDefManager &items);
 
 struct DigParams
 {

@@ -51,6 +51,9 @@ const bronze = art.material({ matter: "bronze", base: [/* … */], metal: 0.9, r
 const flint = art.material({ matter: "silica", base: [/* … */], pattern: { crystals: { size: 1.6, mix: 0.9 } } })
 ```
 
+What tools are made of has its look already, the same in every mod: `art.of("bronze")`, or with
+any field changed, `art.of("iron", { rough: 0.6 })`. [content.materials](/docs/mods/api/content) lists them.
+
 | Field | |
 |---|---|
 | `matter` | The substance: `"wood"`, `"bronze"`, `"silica"` |

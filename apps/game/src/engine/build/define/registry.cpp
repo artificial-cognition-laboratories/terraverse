@@ -10,6 +10,7 @@
 #include "src/engine/build/define/materials/materials.h"
 #include "src/engine/build/define/materials/soils.h"
 #include "library/universe/matter/look/look.h"
+#include "library/platform/error/error.h"
 #include "src/engine/build/keep/emerge.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/engine/platform/system/filesys.h"
@@ -338,9 +339,11 @@ void registerContent(engine::World &world)
 	}
 	// what a hand tool is: an axe, a saw; a mod's items say theirs (sprint 152)
 	try {
-		world.terra->forms = forms::Forms::boot(read(world.share, "forms.json"));
+		world.terra->forms = forms::Forms::boot(read(world.share, "forms.json"), gear::Materials::load(world.share + DIR_DELIM "matter"));
 	} catch (const std::invalid_argument &e) {
 		throw BaseException(std::string("world: forms.json: ") + e.what());
+	} catch (const err::Error &e) {
+		throw BaseException(std::string("world: ") + e.what());
 	}
 	const forms::Forms &tool_forms = *world.terra->forms;
 	// blocks placed and carved by parts (sprint 192)

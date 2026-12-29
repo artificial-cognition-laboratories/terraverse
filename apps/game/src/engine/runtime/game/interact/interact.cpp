@@ -23,7 +23,7 @@
 #include "src/engine/runtime/sim/machines/workshop/workshop.h"
 #include "src/engine/platform/util/text/string.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
-#include "src/engine/build/define/items/tool.h"
+#include "src/engine/runtime/game/wear/wear.h"
 #include "src/engine/runtime/game/pointing/pointedthing.h"
 #include <cmath>
 #include <random>
@@ -139,14 +139,9 @@ bool dig(engine::World &world, PlayerSAO *digger, v3s16 p)
 	// (a small plant gives what it's made of, sprint 171)
 	const std::optional<std::vector<ItemStack>> plant = world.terra->harvest->broken(env.getMap(), p, world.items.get(), *world.terra->forests);
 	const std::vector<ItemStack> given = plant ? *plant : drops(world.nodes.get(), world.items.get(), n);
-	if (digger && !creative(world, digger)) {
-		// the tool wears with use
-		ItemStack selected, hand;
-		ItemStack tool = digger->getWieldedItem(&selected, &hand);
-		const DigParams dp = getDigParams(f.groups, &tool.getToolCapabilities(world.items.get(), &hand), tool.wear);
-		if (selected.addWear(dp.wear, world.items.get()))
-			digger->setWieldedItem(selected);
-	}
+	// (nothing's worn by what the tool can't dig: that it can was the server's to check before)
+	if (digger)
+		(void)wear::dig(world, *digger, f.groups);
 	// a door, a big piece goes whole, the rest giving nothing; a store's things fall out (sprints 199, 201)
 	const pieces::Whole whole = pieces::whole(*world.nodes, env.getMap(), p);
 	scatter(env, p, given);

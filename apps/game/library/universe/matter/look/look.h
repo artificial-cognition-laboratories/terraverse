@@ -156,6 +156,7 @@ public:
 		std::string rock; // what it's in: itself, for a blend
 		std::string kind; // the blend's kind (rock, soil, glass...), or "ore" for one of materials.json
 		Material material;
+		double strength = 0; // MPa to crush its rock (matter::Blend)
 	};
 
 	// From assets/matter. Throws err (look::errors) for a table it can't read or a name it doesn't know.

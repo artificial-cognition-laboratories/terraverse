@@ -714,6 +714,20 @@
 			"vary": 0.1,
 			"habit": "speck",
 			"relief": 0
+		},
+		"titanium": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.06,
+			"habit": "grain",
+			"relief": 0.2
+		},
+		"tungsten": {
+			"lustre": "metallic",
+			"clarity": 0,
+			"vary": 0.05,
+			"habit": "grain",
+			"relief": 0.2
 		}
 	}
 }

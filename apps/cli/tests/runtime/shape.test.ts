@@ -93,6 +93,32 @@ describe("an item from its shape", () => {
         expect(content.seal().items).toMatchObject([{ name: "tools:iron_pickaxe", tool: true, form: "pickaxe" }])
     })
 
+    test("a form's of a material it could be made of, and none other", async () => {
+        const { content, loading } = setup()
+        const refused = (def: object, why: string) =>
+            expect(() => content.api.items.create("tools:odd", { shape: pickaxe(content.art, content.shape), ...def })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID", message: expect.stringContaining(why) }))
+        await loading(() => {
+            content.api.items.create("tools:bronze_pickaxe", { shape: pickaxe(content.art, content.shape), form: "pickaxe", of: "bronze" })
+            refused({ form: "pickaxe", of: "obsidian" }, "can't be made of obsidian")
+            refused({ form: "pickaxe", of: "cheese" }, "no material")
+            refused({ of: "bronze" }, "no form")
+        })
+        expect(content.seal().items).toMatchObject([{ name: "tools:bronze_pickaxe", form: "pickaxe", of: "bronze" }])
+    })
+
+    test("content.materials says what there is and what a form takes, and art.of how it looks", () => {
+        const { content } = setup()
+        const ids = (form: string) => content.api.materials.for(form).map(m => m.id)
+        expect(content.api.materials.get("bronze")).toMatchObject({ name: "Bronze", group: "metal" })
+        expect(ids("axe")).toContain("obsidian")
+        expect(ids("saw")).toContain("flint")
+        expect(ids("saw")).not.toContain("stone")
+        expect(() => content.api.materials.for("spoon")).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID" }))
+        for (const m of content.api.materials.list()) expect(content.art.of(m.id)).toBeDefined()
+        expect(() => content.art.of("iron", { base: [] })).toThrow(expect.objectContaining({ code: "ART_INVALID" }))
+        expect(() => content.art.of("cheese")).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID" }))
+    })
+
     test("arms: a gun is a tool with its numbers checked, a grenade isn't, and an item is one kind of arms", async () => {
         const { content, loading } = setup()
         const shot = { speed: 360, grams: 8, mm: 9 }

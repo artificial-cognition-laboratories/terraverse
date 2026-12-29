@@ -143,7 +143,9 @@ export type CommunityCatalog = {
 /** `mass`: kg each, as the game weighs it; null for what it doesn't weigh. */
 /** `faces`: a block drawn as a cube, its faces flat (the library turns them); null for anything else. */
 export type ItemFaces = { top: string; bottom: string; side: string }
-export type ItemInfo = { description: string; icon: string | null; mass: number | null; faces: ItemFaces | null }
+/** A tool: how many blows it lasts, and the hardest grade of rock it bites as it should (1 soft – 4 past rock), if it breaks rock. */
+export type ItemTool = { uses: number; bites: number | null }
+export type ItemInfo = { description: string; icon: string | null; mass: number | null; faces: ItemFaces | null; tool: ItemTool | null }
 export type CreativeItem = ItemInfo & { item: string; stackMax: number; /** Taken in a form too, a stair of it (sprint 197): a block placed at sixteenths. */ formable: boolean; category: "building" | "furniture" | "nature" | "materials" | "matter" | "functional" | "vehicles" | "tools" | "items" }
 
 /**

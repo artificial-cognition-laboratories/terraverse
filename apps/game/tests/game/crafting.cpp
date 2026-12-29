@@ -5,6 +5,9 @@
 // reads its preview (Server::UpdateCrafting); and the workbench, a block drawn from its shape that opens the grid.
 #include "tests/game/check.h"
 
+#include "src/engine/build/define/forms/forms.h"
+#include "src/engine/runtime/state/terra.h"
+#include "src/engine/build/define/items/tool.h"
 #include "src/engine/engine.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/build/define/items/inventory.h"
@@ -110,6 +113,90 @@ TEST_CASE("the workbench: drawn from its shape, a station that opens the grid, t
 		CHECK(none.takes("alice", i));
 	for (const s32 i : { -1, 2, 5, 6, 7, 8 })
 		CHECK_FALSE(none.takes("alice", i));
+}
+
+TEST_CASE("worked materials (sprint 203): ingots and nuggets, a crucible's charges, gems and shards, leather")
+{
+	TestGame game = TestGame::boot({ .world = worlds::Flat{}, .mods = Mods::Official });
+	engine::World &w = game.world();
+	const auto grid = [](std::initializer_list<std::pair<const char *, int>> of) {
+		std::vector<std::string> out;
+		for (const auto &[what, n] : of)
+			out.insert(out.end(), n, what);
+		out.resize(9);
+		return out;
+	};
+	for (const char *metal : { "copper", "tin", "bronze", "iron", "steel", "gold", "tungsten_carbide" }) {
+		CAPTURE(metal);
+		const std::string ingot = std::string("materials:") + metal + "_ingot", nugget = std::string("materials:") + metal + "_nugget";
+		CHECK(made(w, grid({ { ingot.c_str(), 1 } })) == nugget + " 9");
+		CHECK(made(w, grid({ { nugget.c_str(), 9 } })) == ingot);
+	}
+	const char *c = "materials:clay_lump";
+	CHECK(made(w, { c, "", c, c, "", c, c, c, c }) == "materials:crucible_unfired");
+	CHECK(made(w, grid({ { "materials:crucible", 1 }, { "materials:copper_ingot", 7 }, { "materials:tin_ingot", 1 } })) == "materials:bronze_charge");
+	CHECK(made(w, grid({ { "materials:crucible", 1 }, { "materials:iron_ingot", 4 }, { "materials:charcoal", 1 } })) == "materials:steel_charge");
+	CHECK(made(w, grid({ { "materials:crucible", 1 }, { "materials:iron_ingot", 4 }, { "materials:charcoal", 2 } })) == "materials:cast_iron_charge");
+	CHECK(made(w, grid({ { "core:ruby_marble", 1 } })) == "materials:ruby");
+	CHECK(made(w, grid({ { "core:obsidian", 1 } })) == "materials:obsidian_shard 4");
+	CHECK(made(w, grid({ { "fauna:hide", 2 }, { "core:birch_log", 1 } })) == "fauna:leather 2");
+}
+
+TEST_CASE("the tool set (sprint 204): a form of each material, a gem set in steel; made with a tool, it's kept and worn; two worn mend")
+{
+	TestGame game = TestGame::boot({ .world = worlds::Flat{}, .mods = Mods::Official });
+	engine::World &w = game.world();
+	const char *s = "core:stick", *b = "materials:bronze_ingot";
+	CHECK(made(w, { b, b, b, "", s, "", "", s, "" }) == "tools:bronze_pickaxe");
+	CHECK(made(w, { "materials:flint_shard", "", "", s, "", "", "", "", "" }) == "tools:flint_knife");
+	CHECK(made(w, { "tools:steel_axe", "materials:diamond", "materials:diamond", "", "", "", "", "", "" }) == "tools:diamond_axe");
+	CHECK_FALSE(w.items->isKnown("tools:obsidian_pickaxe")); // (it'd shatter)
+
+	IItemDefManager *idef = w.defs.idef();
+	Inventory inv(idef);
+	InventoryList *craft = inv.addList("craft", 9);
+	craft->setWidth(3);
+	std::vector<ItemStack> replacements;
+	ItemStack out;
+	craft->changeItem(0, ItemStack("core:log", 1, 0, idef));
+	craft->changeItem(1, ItemStack("tools:iron_saw", 1, 0, idef));
+	REQUIRE(getCraftingResult(&inv, out, replacements, true, &w.defs));
+	CHECK(out.getItemString() == "materials:oak_planks 6");
+	CHECK(craft->getItem(0).empty());
+	CHECK(craft->getItem(1).name == "tools:iron_saw");
+	CHECK(craft->getItem(1).wear > 0);
+
+	const auto mend = [&](const char *name, u16 one, u16 other) {
+		craft->changeItem(0, ItemStack(name, 1, one, idef));
+		craft->changeItem(1, ItemStack(name, 1, other, idef));
+		ItemStack mended;
+		getCraftingResult(&inv, mended, replacements, false, &w.defs);
+		return mended;
+	};
+	const ItemStack mended = mend("tools:iron_saw", 40000, 40000);
+	CHECK(mended.name == "tools:iron_saw");
+	CHECK(mended.wear < 14464); // what both had left, and a little
+	CHECK(mend("tools:iron_saw", 0, 0).empty());
+}
+
+TEST_CASE("a tool's worked out from what it's of: iron's axe is slower at a tree than steel's, flint's keener and lighter")
+{
+	TestGame game = TestGame::boot({ .world = worlds::Flat{}, .mods = Mods::Official });
+	engine::World &w = game.world();
+	const auto tool = [&](const char *name) -> const ToolCapabilities & {
+		const ToolCapabilities *t = w.items->get(name).tool_capabilities;
+		REQUIRE_MESSAGE(t, name);
+		return *t;
+	};
+	const Json::Value steel = w.terra->forms->made("axe", "steel", Json::Value())["tool_capabilities"];
+	const ToolCapabilities &iron = tool("tools:iron_axe"), &flint = tool("tools:flint_axe");
+	const std::string group = steel["groupcaps"].getMemberNames().front();
+	const float steels = steel["groupcaps"][group]["times"].begin()->asFloat();
+	CHECK(iron.groupcaps.at(group).times.begin()->second > steels);
+	CHECK(flint.groupcaps.at(group).times.begin()->second > iron.groupcaps.at(group).times.begin()->second);
+	CHECK(flint.full_punch_interval < iron.full_punch_interval);
+	CHECK_THROWS_AS(w.terra->forms->made("pickaxe", "obsidian", Json::Value()), std::invalid_argument);
+	CHECK_THROWS_AS(w.terra->forms->made("pickaxe", "cheese", Json::Value()), std::invalid_argument);
 }
 
 namespace {

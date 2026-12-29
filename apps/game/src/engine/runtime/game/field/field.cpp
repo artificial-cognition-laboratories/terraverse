@@ -4,6 +4,9 @@
 #include "src/engine/runtime/game/field/field.h"
 #include "src/engine/runtime/game/field/clearing.h"
 #include "src/engine/engine.h"
+#include "src/engine/build/define/forms/forms.h"
+#include "src/engine/runtime/game/wear/wear.h"
+#include "src/engine/runtime/state/terra.h"
 #include "src/engine/build/define/defs.h"
 #include "src/engine/runtime/game/interact/interact.h"
 #include "src/engine/build/define/registry.h"
@@ -61,18 +64,24 @@ std::optional<std::string> Field::ask(engine::World &world, PlayerSAO &who, cons
 	if (who.getEyePosition().getDistanceFrom(intToFloat(a.p, BS)) > REACH * BS)
 		return std::nullopt; // (out of reach: the client asked for what it shouldn't have shown)
 	const std::string name = who.getPlayer()->getName();
-	if (a.verb == Verb::Break) {
-		if (broken(world, a.p, a.spot, a.cells))
-			actionstream << name << " breaks plants at " << a.p << " spot " << a.spot << " by " << a.cells << std::endl;
-		return std::nullopt;
-	}
 	ItemStack selected;
 	who.getWieldedItem(&selected);
+	if (a.verb == Verb::Break) {
+		if (!broken(world, a.p, a.spot, a.cells))
+			return std::nullopt;
+		actionstream << name << " breaks plants at " << a.p << " spot " << a.spot << " by " << a.cells << std::endl;
+		const forms::Forms &forms = *world.terra->forms;
+		if (const int sweep = forms.sweep(forms.of(world.items->get(selected.name)).value_or("")); sweep > 0)
+			mow(world, a.p, sweep);
+		(void)wear::dig(world, who, { { "snappy", 3 } }); // (a tool that doesn't cut plants isn't worn by them)
+		return std::nullopt;
+	}
 	try {
 		if (a.verb == Verb::Till) {
 			if (itemgroup_get(world.items->get(selected.name).groups, "hoe") <= 0)
 				throw Refused("Ground's tilled with a hoe");
 			till(world, a.p, a.spot, a.cells);
+			wear::use(world, who);
 			actionstream << name << " tills " << a.p << " spot " << a.spot << " by " << a.cells << std::endl;
 			return std::nullopt;
 		}
@@ -100,9 +109,45 @@ std::optional<std::vector<ItemStack>> Field::broken(engine::World &world, v3s16 
 	if (c.plants.empty())
 		return std::nullopt; // (already gone: two asked at once)
 	map.setPlot(p, c.plot);
+	return give(world, p, c.plants);
+}
+
+void Field::mow(engine::World &world, v3s16 p, int sweep)
+{
+	Map &map = world.env->getMap();
+	const u32 now = crops::Crops::now(*world.env);
+	for (s16 x = -sweep; x <= sweep; x++)
+		for (s16 z = -sweep; z <= sweep; z++) {
+			if (x * x + z * z > sweep * sweep + 1)
+				continue; // (round, its corners left)
+			for (s16 y = -1; y <= 1; y++) {
+				const v3s16 at = p + v3s16(x, y, z);
+				const MapBlock *block = map.getBlockNoCreateNoEx(getNodeBlockPos(at));
+				const plot::Plot *kept = block ? block->m_plots.get(at - getNodeBlockPos(at) * MAP_BLOCKSIZE) : nullptr;
+				if (!kept)
+					continue;
+				Cleared mown{ *kept, {} };
+				for (int k = 0; k < plot::SPOTS; k++) {
+					if (mown.plot.spots[k].empty() || !m_crops.ripe(mown.plot.spots[k], now))
+						continue;
+					Cleared one = cleared(m_crops, mown.plot, k, 1);
+					mown.plot = one.plot;
+					mown.plants.insert(mown.plants.end(), one.plants.begin(), one.plants.end());
+				}
+				if (mown.plants.empty())
+					continue;
+				map.setPlot(at, mown.plot);
+				(void)give(world, at, mown.plants);
+			}
+		}
+}
+
+std::vector<ItemStack> Field::give(engine::World &world, v3s16 p, const std::vector<plot::Spot> &plants) const
+{
+	ServerEnvironment &env = *world.env;
 	std::vector<ItemStack> given;
 	const u32 now = crops::Crops::now(env);
-	for (const plot::Spot &was : c.plants) {
+	for (const plot::Spot &was : plants) {
 		const crops::Plant *plant = m_crops.of(was);
 		if (!plant)
 			continue;

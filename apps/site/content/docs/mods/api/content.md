@@ -219,6 +219,12 @@ content.recipes.create({ makes: "kilns:bench", pattern: ["pp", "pp"], key: { p: 
 content.recipes.create({ makes: "materials:oak_planks", count: 4, from: ["core:log"] })
 ```
 
+What's made with a tool says so: `with` goes in the grid beside the rest, and is kept, worn by a use.
+
+```ts check
+content.recipes.create({ makes: "core:gravel", from: ["materials:cobble"], with: ["tag:hammer"] })
+```
+
 What a kiln or a furnace makes is a firing: a thing put in it, fired for its seconds while its fuel burns. Fuels say
 how long a piece burns.
 
@@ -336,6 +342,11 @@ what hurts it, and `"hostile"` goes after a player it sees within 16 m, at its o
 and strikes them in reach, knocking them back; hurt, it turns on whoever hurt it. A `"biped"` (two legs, upright,
 with arms) raises its arms and brings them down; others lunge. `"defensive"` wanders like a shy one, but
 hurt, it turns on whoever hurt it (a boar, a bear).
+
+Its `drops` are what it leaves where it dies: `[{ item: "zoo:hide", count: [1, 3] }, { item: "zoo:horn", chance: 0.2 }]`,
+one of each always unless said. One your mod spawned leaves nothing: what a kill gives in your game is yours to say.
+Killed with a knife, it leaves the most of each. A `fleece`, `{ item: "zoo:wool", count: [2, 4], days: 2 }`, is what
+shears take off it alive, grown back in that many of the world's days.
 
 Its `lives` fills the world with it: `{ biomes: ["forest", "taiga"], group: [2, 4] }` brings two to four, now and
 then, to forest and taiga a little way off from a player, in the light; `{ dark: true }` brings it anywhere dark (at
@@ -465,6 +476,8 @@ interface ItemDef {
     icon?: Texture         // a picture of your own instead. default: art.icon(shape)
     tool?: boolean         // held one at a time, listed with the tools. default false, true with a form
     form?: ToolForm        // the hand tool it is: "axe" | "saw" | "pickaxe" | "hoe" | "shovel" | "longsword" | "shortsword"
+                           // | "hammer" | "chisel" | "knife" | "sickle" | "scythe" | "shears"
+    of?: GearMaterialId    // what the form's made of: "flint", "bronze". default steel
     gun?: GunDef           // arms: one of these at most, and not with a form
     grenade?: GrenadeDef
     detonator?: { range: number }   // m: it sets off the charges its holder placed within this
@@ -526,11 +539,30 @@ made of: an axe chops a standing tree down and cuts logs into planks and beams, 
 a shovel digs loose ground. A flint axe and an iron one fell the same tree:
 
 ```ts check
-content.items.create("tools:iron_axe", { description: "Iron axe", shape: axe, form: "axe" })
+content.items.create("tools:iron_axe", { description: "Iron axe", shape: axe, form: "axe", of: "iron" })
 ```
 
-How well it does it, by its material, comes later; so does what a pickaxe and the swords do
-beyond swinging.
+How well it does it follows from what it's `of`, and is never written: its hardness, toughness and
+weight give how fast it works, how fast it swings and the harm it does, against the same form in
+steel. A material a form couldn't be made of is refused, so there's no obsidian pickaxe.
+`content.materials` has them all, while mods load too, and `art.of` how each looks, so one design
+makes a tool in everything it could be:
+
+```ts check
+for (const m of content.materials.for("axe")) {
+    const head = shape.box({ at: [6, 13, 8], size: [5, 4, 2], material: art.of(m.id) })
+    content.items.create(`tools:${m.id}_axe`, { description: `${m.name} axe`, shape: head, form: "axe", of: m.id })
+}
+```
+
+It gives what a tool lasts and what it digs too. Rock has a grade by its strength: soft (chalk, shale), firm
+(limestone, sandstone), hard (granite, basalt), and past that, metal. A head bites up to its own: bone the soft, stone
+and copper the firm, iron and bronze the hard, steel anything. Rock a grade harder still gives way, two and a half times
+slower and three times the wear. A tool worn right through breaks; two worn of a kind, put in the grid, make one better.
+
+The forms are `axe`, `saw`, `pickaxe`, `shovel`, `hoe`, `hammer`, `chisel`, `knife`, `sickle`, `scythe`, `shears`,
+`longsword` and `shortsword`. A sickle and a scythe mow what's ripe or wild about where they cut. Each item of a form has
+its tag (`"tag:hammer"`), which is how a recipe asks for one.
 
 ### Arms
 

@@ -7,6 +7,7 @@
 #include "library/universe/matter/fill/fill.h"
 #include "src/engine/runtime/state/map/map.h"
 #include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/build/define/materials/hardness.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
 #include "src/engine/platform/system/porting.h"
 #include "src/engine/engine.h"
@@ -426,6 +427,7 @@ void terraRegisterMatter(engine::World &world)
 		actionstream << "matter: " << unjudged.size() << " solid blocks have no strength, so they never fail: " << list(unjudged) << std::endl;
 	if (!unweighed.empty())
 		actionstream << "matter: " << unweighed.size() << " solid blocks have no matter, so a machine of them can't move: " << list(unweighed) << std::endl;
+	hardness::grade(*world.nodes, m.table); // how hard what's made of it is to break (sprint 204)
 }
 
 /*

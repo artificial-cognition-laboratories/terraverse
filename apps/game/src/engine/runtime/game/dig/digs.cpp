@@ -1,6 +1,7 @@
 // Terraverse
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include "src/engine/runtime/game/wear/wear.h"
 #include "src/engine/runtime/game/dig/digs.h"
 
 #include "src/engine/engine.h"
@@ -96,7 +97,7 @@ void Digs::tell(engine::World &world, RemotePlayer *player) const
 			for (const std::string &g : tool.moves)
 				v["tools"][name]["moves"].append(g);
 			v["tools"][name]["cell"] = tool.cell;
-			v["tools"][name]["rate"] = tool.rate;
+			v["tools"][name]["rate"] = tool.rate * m_tool_forms.pace(world.items.get()->get(name)); // as its material digs (sprint 204)
 		}
 	v["operations"] = Json::Value(Json::arrayValue);
 	for (const Operation &o : m_operations) {
@@ -182,6 +183,7 @@ void Digs::take(engine::World &world, PlayerSAO *who, const Json::Value &payload
 	excavate(world, who, earthwork::bite(target, tool->bite, [&](s32 x, s32 z) {
 		return surface(world, shapes, x, z, target.max.Y);
 	}));
+	wear::use(world, *who);
 }
 
 std::pair<const Digs::Operation &, const Digs::Size &> Digs::chosen(const std::string &player) const
@@ -266,10 +268,12 @@ void Digs::bore(engine::World &world, PlayerSAO *who, const Json::Value &at, con
 		warningstream << "dig: " << name << " bored out of reach, at " << c << std::endl;
 		return refused();
 	}
+	ItemStack selected, hand;
+	const f32 rate = tool->rate * m_tool_forms.pace(world.items.get()->get(who->getWieldedItem(&selected, &hand).name));
 	// no faster than the tool: a little to spare for the network's bunching
 	const auto now = std::chrono::steady_clock::now();
 	Pace &pace = m_pace[name];
-	pace.owed = std::min<f32>(pace.owed + std::chrono::duration<f32>(now - pace.at).count() * tool->rate, BURST);
+	pace.owed = std::min<f32>(pace.owed + std::chrono::duration<f32>(now - pace.at).count() * rate, BURST);
 	pace.at = now;
 	if (pace.owed < 1)
 		return refused();
@@ -281,6 +285,8 @@ void Digs::bore(engine::World &world, PlayerSAO *who, const Json::Value &at, con
 		for (s32 x = c.X; x < c.X + cell; x++)
 			columns.push_back({ x, z, c.Y, c.Y + cell });
 	excavate(world, who, columns);
+	// (a brush's cell is that much of a block)
+	wear::use(world, *who, (double)(cell * cell * cell) / (shape::STEPS * shape::STEPS * shape::STEPS));
 }
 
 s32 Digs::surface(engine::World &world, Shapes &shapes, s32 x, s32 z, s32 near)

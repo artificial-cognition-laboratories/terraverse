@@ -116,6 +116,7 @@ LITERATURE = {
     "chlorophyll": (-1280, "approx., from a heat of burning of about 35 MJ/kg"),
     "starch": (-955, "approx., as amylose"),
     "protein": (-500, "approx., per amino acid"),
+    "aramid": (-300, "approx., per repeat unit of poly-p-phenylene terephthalamide"),
     "resin": (-700, "approx., abietic acid"),
     "fat": (-2194, "approx., triolein"),
     "wax": (-1000, "approx., palmityl palmitate"),

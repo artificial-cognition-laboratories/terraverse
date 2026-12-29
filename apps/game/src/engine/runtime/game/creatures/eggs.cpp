@@ -46,7 +46,8 @@ std::unique_ptr<Creatures> Creatures::boot(engine::World &world, const std::vect
 			const std::optional<Temper> t = temperNamed(temper);
 			if (!t)
 				throw std::runtime_error("no temper \"" + temper + "\" (calm, shy or hostile)");
-			species[c.name] = Species{ specimen::read(v), *t, lives(v["lives"]) };
+			species[c.name] = Species{ specimen::read(v), *t, lives(v["lives"]), drops::read(v["drops"], *world.items),
+					drops::fleece(v["fleece"], *world.items) };
 		} catch (const std::runtime_error &e) {
 			throw BaseException("creatures: " + c.name + ": " + e.what());
 		}
@@ -88,6 +89,8 @@ EntitySAO *Creatures::hatch(ServerEnvironment &env, const Hatching &h)
 	state["heading"] = h.heading;
 	if (h.origin == Origin::Wild)
 		state["wild"] = true;
+	if (h.origin == Origin::Mod)
+		state["made"] = true;
 	// a mod's, bred: its genes over the species' own (each kept within its plan's range)
 	for (const auto &[id, value] : h.genes)
 		state["genes"][id] = value;

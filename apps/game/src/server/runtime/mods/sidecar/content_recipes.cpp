@@ -10,7 +10,9 @@ void recipesOf(const mp::Value &p, Content &content)
 {
 	for (const mp::Value &r : p.at("recipes").asArray()) {
 		Content::Recipe recipe{ .output = r.at("output").asString(), .width = (u32)r.at("width").asInt(), .items = {},
-			.shapeless = r.at("shapeless").asBool() };
+			.shapeless = r.at("shapeless").asBool(), .tools = {} };
+		for (const mp::Value &tool : r.at("tools").asArray())
+			recipe.tools.push_back(tool.asString());
 		for (const mp::Value &item : r.at("items").asArray())
 			recipe.items.push_back(item.asString());
 		content.recipes.push_back(std::move(recipe));
@@ -29,6 +31,8 @@ std::string recipesPrinted(const Content &content)
 		out += r.output + ' ' + std::to_string(r.width) + (r.shapeless ? " any" : "") + ':';
 		for (const auto &item : r.items)
 			out += item + ',';
+		for (const auto &tool : r.tools)
+			out += "with " + tool + ',';
 		out += '\n';
 	}
 	for (const auto &f : content.firings)

@@ -91,20 +91,7 @@ void TestWorld::load(v3s16 a, v3s16 b)
 
 PlayerSAO &TestWorld::join(const std::string &name, v3f at)
 {
-	engine::World &w = *m->world;
-	std::lock_guard<std::mutex> lock(w.lock);
-	if (w.env->getPlayer(name.c_str(), true))
-		throw BaseException("tests/game: " + name + " has joined already");
-	// as the server makes one (Server::emergePlayer, StageTwoClientInit), with no client to tell
-	auto *player = new RemotePlayer(name, w.defs.idef(), w.settings.bodies);
-	std::unique_ptr<PlayerSAO> sao = w.env->loadPlayer(player, m->next_peer++);
-	sao->finalize(player, {});
-	sao->setBasePosition(at * BS);
-	w.env->addPlayer(player);
-	PlayerSAO &body = *sao;
-	if (w.env->addActiveObject(std::move(sao)) == 0)
-		throw BaseException("tests/game: " + name + "'s body has no room in the world");
-	return body;
+	return land::join(*m->world, name, at, m->next_peer++);
 }
 
 std::vector<std::string> TestWorld::told() const

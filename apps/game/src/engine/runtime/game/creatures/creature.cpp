@@ -9,6 +9,9 @@
 
 #include "library/universe/entities/fauna/faunagen/faunagen.h"
 #include "src/engine/engine.h"
+#include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/runtime/game/crops/crops.h"
+#include "src/engine/runtime/game/wear/wear.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
@@ -24,6 +27,12 @@
 namespace creatures {
 
 namespace detail {
+
+namespace {
+constexpr float DAY = 24 * 60; // game minutes
+// Whether what it wields is of a form ("shears", "knife").
+bool holds(ServerActiveObject &who, const char *form);
+} // namespace
 
 void Creature::activate(EntitySAO &self, const std::string &state, u32)
 {
@@ -62,6 +71,8 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 	m_harm = (s32)std::clamp(std::lround(HARM * std::cbrt(rig.mass / 70)), 1L, 12L);
 	m_heading = v["heading"].asFloat();
 	m_wild = v["wild"].asBool();
+	m_made = v["made"].asBool();
+	m_fleece = v["fleece"].asUInt();
 	if (v.isMember("hp"))
 		m_saved_hp = (u16)v["hp"].asUInt();
 	if (v.isMember("hp_max"))
@@ -154,6 +165,8 @@ void Creature::step(EntitySAO &self, float dt, const CollisionMoveResult *moved)
 
 bool Creature::punch(EntitySAO &self, ServerActiveObject *puncher)
 {
+	if (shorn(self, puncher))
+		return true;
 	// the hurt itself is the engine's (by the tool, against its flesh); the knock, its weight's; what it does
 	// about it, its temper's
 	if (puncher)
@@ -177,6 +190,25 @@ bool Creature::punch(EntitySAO &self, ServerActiveObject *puncher)
 	m_doing = Doing::Flee;
 	m_for = FLEE_FOR;
 	return false;
+}
+
+bool Creature::shorn(EntitySAO &self, ServerActiveObject *by)
+{
+	engine::World &world = self.getEnv()->world();
+	const Creatures *all = world.terra->creatures.get();
+	const Species *species = all ? all->species(m_species) : nullptr;
+	if (!species || !species->fleece || !by || by->getType() != ACTIVEOBJECT_TYPE_PLAYER || !holds(*by, "shears"))
+		return false;
+	PlayerSAO &who = static_cast<PlayerSAO &>(*by);
+	const u32 now = crops::Crops::now(*self.getEnv());
+	if (now < m_fleece) {
+		world.people.notify(who.getPlayer()->getName(), "It's shorn already: its wool grows back");
+		return true;
+	}
+	m_fleece = now + (u32)(species->fleece->days * DAY);
+	drops::fall(*self.getEnv(), self.getBasePosition() / BS + v3f(0, 0.3f, 0), { species->fleece->wool }, drops::Taken::Rough, m_random);
+	wear::use(world, who);
+	return true;
 }
 
 // Knocked back along `away` (and up a little), as hard as a punch moves its weight.
@@ -212,6 +244,10 @@ std::string Creature::state(const EntitySAO &self) const
 	v["hp"] = self.getHP();
 	if (m_wild)
 		v["wild"] = true;
+	if (m_made)
+		v["made"] = true;
+	if (m_fleece)
+		v["fleece"] = m_fleece;
 	if (!m_genes.isNull())
 		v["genes"] = m_genes;
 	if (m_health)
@@ -230,7 +266,17 @@ void Creature::hurt(EntitySAO &self, s32 was, const PlayerHPChangeReason &why)
 		voice(self, self.getHP() == 0 ? "death" : "hurt");
 	if (self.getHP() < was && all->heard.hurt)
 		all->heard.hurt(self.getId(), self.getHP(), was - (s32)self.getHP(), who, why.part);
-	if (self.getHP() == 0 && all->heard.died)
+	if (self.getHP() != 0)
+		return;
+	const Species *species = all->species(m_species);
+	if (species && !m_made && was > 0) {
+		std::vector<Drop> left = species->drops;
+		if (species->fleece && crops::Crops::now(*self.getEnv()) < m_fleece)
+			std::erase_if(left, [&](const Drop &d) { return d.item == species->fleece->wool.item; });
+		const drops::Taken taken = by && holds(*by, "knife") ? drops::Taken::Clean : drops::Taken::Rough;
+		drops::fall(*self.getEnv(), self.getBasePosition() / BS + v3f(0, 0.3f, 0), left, taken, m_random);
+	}
+	if (all->heard.died)
 		all->heard.died(self.getId(), who);
 }
 
@@ -260,6 +306,17 @@ float wrapped(float radians)
 {
 	return std::remainder(radians, 2 * 3.14159265f);
 }
+
+namespace {
+
+bool holds(ServerActiveObject &who, const char *form)
+{
+	ItemStack selected;
+	who.getWieldedItem(&selected);
+	return itemgroup_get(selected.getDefinition(who.getEnv()->getGameDef()->idef()).groups, form) > 0;
+}
+
+} // namespace
 
 } // namespace detail
 

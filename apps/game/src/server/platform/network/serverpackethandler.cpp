@@ -4,6 +4,7 @@
 
 #include "src/engine/platform/chat/chatmessage.h"
 #include "library/platform/error/error.h"
+#include "src/engine/runtime/game/wear/wear.h"
 #include "src/engine/runtime/sim/machines/workshop/errors.gen.h"
 #include "src/server/server.h"
 #include "src/server/runtime/players/player.h"
@@ -1052,11 +1053,7 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		u32 wear = pointed_object->punch(dir, toolcap, playersao,
 				time_from_last_punch, tool_item.wear);
 
-		// Callback may have changed item, so get it again
-		playersao->getWieldedItem(&selected_item);
-		bool changed = selected_item.addWear(wear, m_world.items.get());
-		if (changed)
-			playersao->setWieldedItem(selected_item);
+		wear::by(m_world, *playersao, wear);
 
 		return;
 	} // action == INTERACT_START_DIGGING

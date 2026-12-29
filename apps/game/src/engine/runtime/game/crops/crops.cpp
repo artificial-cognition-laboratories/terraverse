@@ -40,7 +40,9 @@ Crops Crops::boot(const Json::Value &table)
 			throw std::invalid_argument(plant.id + ": width is blocks across, over 0 and 1.5 at most");
 		for (const Json::Value &s : need(p, "stages", plant.id)) {
 			Stage stage{ need(s, "node", plant.id + "'s stage").asString(), (u8)need(s, "height", plant.id + "'s stage").asUInt(),
-				s.get("days", 0).asFloat() };
+				s.get("across", 0).asFloat(), s.get("days", 0).asFloat() };
+			if (stage.across < 0 || stage.across > 1)
+				throw std::invalid_argument(plant.id + ": a stage's drawn 0..1 blocks across");
 			if (stage.height == 0 || stage.height > 48)
 				throw std::invalid_argument(plant.id + ": a stage's height is 1..48 sixteenths");
 			if (stage.days < 0)

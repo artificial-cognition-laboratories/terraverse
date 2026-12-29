@@ -4,6 +4,7 @@
 #include "src/client/app/shell/bridge/items.h"
 #include "src/client/world/session/client.h"
 #include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/build/define/items/tool.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/game/cut/blocks.h"
 #include <set>
@@ -37,6 +38,15 @@ const Json::Value &Items::describe(const std::string &name)
 	// grams, as the item declares (an item is form × material, its mass real): what the page shows weight by
 	const auto grams = def.groups.find("mass_g");
 	info["mass"] = grams == def.groups.end() ? Json::Value() : Json::Value(grams->second / 1000.0);
+
+	// what wears: how many blows it lasts, and the hardest rock it bites as it should, if it breaks rock (sprint 204)
+	info["tool"] = Json::nullValue;
+	if (def.tool_capabilities && def.tool_capabilities->punch_attack_uses > 0) {
+		const ToolCapabilities &tool = *def.tool_capabilities;
+		const auto cracks = tool.groupcaps.find("cracky");
+		info["tool"]["uses"] = tool.punch_attack_uses;
+		info["tool"]["bites"] = cracks == tool.groupcaps.end() ? Json::Value() : Json::Value(cracks->second.maxlevel);
+	}
 
 	// drawn when the server was prepared (client/render/bake): an item it hasn't any for has nothing to draw
 	const Json::Value &pictures = m_opts.client->itemPictures().of(name);

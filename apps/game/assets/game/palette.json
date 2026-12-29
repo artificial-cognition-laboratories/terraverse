@@ -742337,6 +742337,24 @@
 			"leveled" : false,
 			"liquid" : false,
 			"loose" : false,
+			"matter" : "leather",
+			"node" : "core:leather",
+			"share" : 0.59999999999999998,
+			"tiles" : 
+			[
+				"tf_material_leather.png",
+				"tf_material_leather.png",
+				"tf_material_leather.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : false,
+			"friction" : 0.60000002384185791,
+			"leveled" : false,
+			"liquid" : false,
+			"loose" : false,
 			"matter" : "wood",
 			"node" : "core:leaves",
 			"share" : 0.050000000000000003,
@@ -743500,6 +743518,24 @@
 		{
 			"flowing" : false,
 			"form" : false,
+			"friction" : 0.60000002384185791,
+			"leveled" : false,
+			"liquid" : false,
+			"loose" : false,
+			"matter" : "silk",
+			"node" : "core:silk",
+			"share" : 0.59999999999999998,
+			"tiles" : 
+			[
+				"tf_material_silk.png",
+				"tf_material_silk.png",
+				"tf_material_silk.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : false,
 			"friction" : 0.34999999403953552,
 			"leveled" : false,
 			"liquid" : false,
@@ -743681,6 +743717,24 @@
 				"tf_goodvibes_spruce_log_top.png",
 				"tf_goodvibes_spruce_log_top.png",
 				"tf_goodvibes_spruce_log.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : false,
+			"friction" : 0.60000002384185791,
+			"leveled" : false,
+			"liquid" : false,
+			"loose" : false,
+			"matter" : "stainless_steel",
+			"node" : "core:stainless_steel",
+			"share" : 1.0,
+			"tiles" : 
+			[
+				"tf_material_stainless_steel.png",
+				"tf_material_stainless_steel.png",
+				"tf_material_stainless_steel.png"
 			],
 			"vessel" : false
 		},
@@ -743963,6 +744017,24 @@
 		{
 			"flowing" : false,
 			"form" : false,
+			"friction" : 0.60000002384185791,
+			"leveled" : false,
+			"liquid" : false,
+			"loose" : false,
+			"matter" : "tungsten_carbide",
+			"node" : "core:tungsten_carbide",
+			"share" : 1.0,
+			"tiles" : 
+			[
+				"tf_material_tungsten_carbide.png",
+				"tf_material_tungsten_carbide.png",
+				"tf_material_tungsten_carbide.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : false,
 			"friction" : 0.34999999403953552,
 			"leveled" : false,
 			"liquid" : false,
@@ -744095,6 +744167,24 @@
 				"tf_material_wood_ash.png",
 				"tf_material_wood_ash.png",
 				"tf_material_wood_ash.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : false,
+			"friction" : 0.60000002384185791,
+			"leveled" : false,
+			"liquid" : false,
+			"loose" : false,
+			"matter" : "wool",
+			"node" : "core:wool",
+			"share" : 0.59999999999999998,
+			"tiles" : 
+			[
+				"tf_material_wool.png",
+				"tf_material_wool.png",
+				"tf_material_wool.png"
 			],
 			"vessel" : false
 		},
@@ -758397,6 +758487,76 @@
 			"leveled" : false,
 			"liquid" : false,
 			"loose" : false,
+			"matter" : "aramid",
+			"node" : "core:aramid",
+			"share" : 1.0,
+			"tiles" : 
+			[
+				"bake--db4878b81fa4c62d.png",
+				"bake--db4878b81fa4c62d.png",
+				"bake--db4878b81fa4c62d.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : true,
+			"leveled" : false,
+			"liquid" : true,
+			"loose" : false,
+			"matter" : "aramid",
+			"node" : "core:aramid_liquid",
+			"share" : 1.0,
+			"tiles" : 
+			[
+				"bake--e2930d60b6c38a02.png",
+				"bake--e2930d60b6c38a02.png",
+				"bake--e2930d60b6c38a02.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : true,
+			"friction" : 0.60000002384185791,
+			"leveled" : true,
+			"liquid" : false,
+			"loose" : true,
+			"matter" : "aramid",
+			"node" : "core:aramid_powder",
+			"share" : 1.0,
+			"tiles" : 
+			[
+				"bake--db4878b81fa4c62d.png",
+				"bake--db4878b81fa4c62d.png",
+				"bake--db4878b81fa4c62d.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : true,
+			"leveled" : true,
+			"liquid" : true,
+			"loose" : false,
+			"matter" : "aramid",
+			"node" : "core:aramid_puddle",
+			"share" : 1.0,
+			"tiles" : 
+			[
+				"bake--e2930d60b6c38a02.png",
+				"bake--e2930d60b6c38a02.png",
+				"bake--e2930d60b6c38a02.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : true,
+			"friction" : 0.60000002384185791,
+			"leveled" : false,
+			"liquid" : false,
+			"loose" : false,
 			"matter" : "argon",
 			"node" : "core:argon",
 			"share" : 1.0,
@@ -767084,9 +767244,9 @@
 			"share" : 1.0,
 			"tiles" : 
 			[
-				"bake--8629223ca9540264.png",
-				"bake--8629223ca9540264.png",
-				"bake--8629223ca9540264.png"
+				"tf_substance_titanium.png",
+				"tf_substance_titanium.png",
+				"tf_substance_titanium.png"
 			],
 			"vessel" : false
 		},
@@ -767119,9 +767279,9 @@
 			"share" : 1.0,
 			"tiles" : 
 			[
-				"bake--8629223ca9540264.png",
-				"bake--8629223ca9540264.png",
-				"bake--8629223ca9540264.png"
+				"tf_substance_titanium_powder.png",
+				"tf_substance_titanium_powder.png",
+				"tf_substance_titanium_powder.png"
 			],
 			"vessel" : false
 		},
@@ -767364,9 +767524,9 @@
 			"share" : 1.0,
 			"tiles" : 
 			[
-				"bake--d558fa1669010347.png",
-				"bake--d558fa1669010347.png",
-				"bake--d558fa1669010347.png"
+				"tf_substance_tungsten.png",
+				"tf_substance_tungsten.png",
+				"tf_substance_tungsten.png"
 			],
 			"vessel" : false
 		},
@@ -767382,9 +767542,9 @@
 			"share" : 1.0,
 			"tiles" : 
 			[
-				"bake--d558fa1669010347.png",
-				"bake--d558fa1669010347.png",
-				"bake--d558fa1669010347.png"
+				"tf_substance_tungsten_powder.png",
+				"tf_substance_tungsten_powder.png",
+				"tf_substance_tungsten_powder.png"
 			],
 			"vessel" : false
 		},

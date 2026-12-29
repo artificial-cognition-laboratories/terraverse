@@ -32,6 +32,7 @@ struct Stage
 {
 	std::string node;     // its sprite: a plantlike block, crops.json's nodes
 	u8 height = 0;        // sixteenths over the ground
+	float across = 0;     // blocks its sprite's drawn across, past its cell (0: its cell's corner to corner)
 	float days = 0;       // how long it stands at this stage before the next (the last: forever)
 	content_t content = 0; // node's, once resolved
 	std::vector<std::string> variants; // other sprites of the same stage (a sward's individuals), picked by place

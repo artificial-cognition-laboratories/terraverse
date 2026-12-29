@@ -15,6 +15,7 @@
 #include "src/engine/platform/base/gamedef.h"
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/build/define/items/itemdef.h"
+#include "src/engine/build/define/items/tool.h"
 #include "src/engine/platform/util/text/string.h"
 #include "src/engine/platform/util/math/numeric.h"
 #include "src/engine/platform/util/text/strfnd.h"
@@ -193,15 +194,24 @@ static void craftDecrementOrReplaceInput(CraftInput &input,
 		const CraftReplacements &replacements,
 		IGameDef *gamedef)
 {
-	if (replacements.pairs.empty()) {
+	if (replacements.pairs.empty() && replacements.tools.empty()) {
 		craftDecrementInput(input, gamedef);
 		return;
 	}
 
 	// Make a copy of the replacements pair list
 	auto pairs = replacements.pairs;
+	auto tools = replacements.tools;
 
 	for (auto &item : input.items) {
+		const auto tool = std::find_if(tools.begin(), tools.end(), [&](const std::string &t) {
+			return !item.empty() && inputItemMatchesRecipe(item.name, t, gamedef->idef());
+		});
+		if (tool != tools.end()) {
+			item.addWear(wearOfUse(item, *gamedef->idef()), gamedef->idef());
+			tools.erase(tool);
+			continue;
+		}
 		// Find an appropriate replacement
 		bool found_replacement = false;
 		for (auto j = pairs.begin(); j != pairs.end(); ++j) {
@@ -739,7 +749,9 @@ static ItemStack craftToolRepair(
 	IItemDefManager *idef = gamedef->idef();
 	if (item1.count != 1 || item2.count != 1 || item1.name != item2.name
 			|| idef->get(item1.name).type != ITEM_TOOL
-			|| itemgroup_get(idef->get(item1.name).groups, "disable_repair") == 1) {
+			|| itemgroup_get(idef->get(item1.name).groups, "disable_repair") == 1
+			// Terraverse: only what wears, and is worn (a gun, or two new axes, have nothing to mend)
+			|| wearOfUse(item1, *idef) == 0 || (item1.wear == 0 && item2.wear == 0)) {
 		// Failure
 		return ItemStack();
 	}

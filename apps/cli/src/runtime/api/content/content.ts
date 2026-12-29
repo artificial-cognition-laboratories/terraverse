@@ -15,6 +15,7 @@ import { Effects, type EffectRow } from "./effects"
 import type { ManifestMod } from "../../../terra"
 import { Media, type MediaFile } from "./media"
 import { Substances } from "./substances"
+import { gear } from "./gear"
 import { Scenes } from "./scenes"
 import { Things } from "./things"
 import { Declared } from "./declared"
@@ -106,6 +107,7 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
         prefabs: Object.freeze({ create: prefabs.create }),
         recipes: Object.freeze({ create: recipes.create, fire: recipes.fire, fuel: recipes.fuel }),
         substances: Object.freeze({ get: substances.get, list: substances.list }),
+        materials: Object.freeze({ get: gear.get, list: gear.list, for: gear.taking }),
         get mixtures() { return checks.unwired("content.mixtures") },
         get reactions() { return checks.unwired("content.reactions") },
         get structures() { return checks.unwired("content.structures") },

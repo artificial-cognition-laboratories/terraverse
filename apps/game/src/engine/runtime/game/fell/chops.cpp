@@ -10,6 +10,7 @@
 
 #include "src/engine/runtime/game/fell/judge.h"
 #include "src/engine/engine.h"
+#include "src/engine/runtime/game/wear/wear.h"
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/runtime/sim/pile/piles.h"
 #include "src/engine/platform/base/gamedef.h"
@@ -97,6 +98,7 @@ std::optional<Snap> Chops::take(engine::World &world, PlayerSAO *who, const Json
 	try {
 		const std::optional<std::string> form = o.forms.of(world.items.get()->get(who->getWieldedItem(&selected, &hand).name));
 		const std::optional<Snap> snap = chop(world, form.value_or(""), *node, *face, *aim);
+		wear::use(world, *who);
 		actionstream << "fell: " << name << " chopped the trunk at " << *node << (snap ? ", and it snapped" : "")
 				<< std::endl;
 		return snap;

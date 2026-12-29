@@ -66,7 +66,13 @@ public:
 		using std::runtime_error::runtime_error;
 	};
 
+	// What's ripe or wild within `sweep` blocks of the ground node p mown (a sickle's, a scythe's: sprint 204), up a
+	// step or down one; what's still growing left
+	void mow(engine::World &world, v3s16 p, int sweep);
+
 private:
+	// What plants broken at p give, falling where they stood
+	std::vector<ItemStack> give(engine::World &world, v3s16 p, const std::vector<plot::Spot> &plants) const;
 	// Whether seed takes in the ground node p, with room over it; throws Refused saying why not
 	void takes(engine::World &world, v3s16 p) const;
 	explicit Field(crops::Crops crops, std::vector<std::string> sown_on) :

@@ -7980,6 +7980,57 @@
    "kind": "compound",
    "colour": "#f2e8c0",
    "hardness": 1
+  },
+  {
+   "id": "aramid",
+   "name": "Aramid",
+   "formula": "C₁₄H₁₀N₂O₂",
+   "composition": {
+    "C": 14,
+    "H": 10,
+    "N": 2,
+    "O": 2
+   },
+   "triple": [
+    3000,
+    1
+   ],
+   "critical": [
+    4000,
+    5000000.0
+   ],
+   "boil": 3500,
+   "fusion": 30,
+   "vaporization": 100,
+   "melt_slope": 0.05,
+   "density": {
+    "solid": 1440,
+    "liquid": 1300
+   },
+   "conductivity": {
+    "solid": 0.04,
+    "liquid": 0.1,
+    "gas": 0.03
+   },
+   "viscosity": {
+    "liquid": 1000000.0,
+    "at": 3000,
+    "activation": 60
+   },
+   "heat_capacity": 1420,
+   "structure": {
+    "type": "crystal",
+    "lattice": "rocksalt",
+    "atoms": [
+     "C",
+     "H"
+    ]
+   },
+   "note": "Long stiff chains lying side by side, held to each other by hydrogen bonds: five times as strong as steel for its weight, and woven, it stops a bullet. (It chars long before it could melt: its melting and boiling points are placeholders above any fire.)",
+   "approximate": true,
+   "kind": "compound",
+   "colour": "#d8b04a",
+   "hardness": 2
   }
  ]
 }

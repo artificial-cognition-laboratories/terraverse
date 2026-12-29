@@ -7,6 +7,8 @@ export type RecipeRow = {
     readonly width: number
     readonly items: readonly string[]
     readonly shapeless: boolean
+    /** Of the items, those it's made with: kept, and worn by a use (sprint 204). */
+    readonly tools: readonly string[]
 }
 
 /** What a kiln or a furnace makes of a thing put in it (sprint 201): `from` fired for `seconds`, giving `output`. */
@@ -73,12 +75,15 @@ export function Recipes(opts: { running: RunningT }) {
         const pattern: unknown = Reflect.get(def, "pattern")
         if ((from === undefined) === (pattern === undefined))
             throw invalid(`${makes}: a recipe takes a pattern (and its key), or what it's made from in any order (from); one of them`)
+        const using: unknown = Reflect.get(def, "with") ?? []
         if (from !== undefined) {
-            if (!Array.isArray(from) || from.length < 1 || from.length > SIDE * SIDE)
-                throw invalid(`${makes}: from is what goes in the grid, 1–9 things`)
-            rows.push({ output: output, width: 0, items: from.map(f => nameOf(f, "from")), shapeless: true })
+            if (!Array.isArray(from) || !Array.isArray(using) || from.length < 1 || from.length + using.length > SIDE * SIDE)
+                throw invalid(`${makes}: from is what goes in the grid and with the tools it's made with, 1–9 things in all`)
+            const tools = using.map(t => nameOf(t, "with"))
+            rows.push({ output: output, width: 0, items: [...from.map(f => nameOf(f, "from")), ...tools], shapeless: true, tools: tools })
             return
         }
+        if (Reflect.get(def, "with") !== undefined) throw invalid(`${makes}: with (its tools) goes with from, not a pattern`)
         rows.push(shaped(makes, output, pattern, Reflect.get(def, "key")))
     }
 
@@ -122,7 +127,7 @@ function shaped(makes: string, output: string, pattern: unknown, key: unknown): 
         return nameOf(named, `key's ${letter}`)
     })
     if (items.every(i => i === "")) throw invalid(`${makes}: a pattern of nothing`)
-    return { output: output, width: width, items: items, shapeless: false }
+    return { output: output, width: width, items: items, shapeless: false, tools: [] }
 }
 
 /** A thing's name: as written, or what content.blocks or content.items gave; or any thing with a tag ("tag:planks"),

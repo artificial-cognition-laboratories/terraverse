@@ -72,6 +72,9 @@ public:
 	const std::string &species() const { return m_species; }
 	const Json::Value &genes() const { return m_genes; }
 
+	// Shorn by a player holding shears (sprint 204), if it has a fleece: it falls, and it isn't hurt. False: not that.
+	bool shorn(EntitySAO &self, ServerActiveObject *by);
+
 	void hurt(EntitySAO &self, s32 was, const PlayerHPChangeReason &why) override;
 
 private:
@@ -115,6 +118,7 @@ private:
 	float m_since_seen = 0, m_look = 0, m_cool = 0; // s
 	float m_blow = -1;    // s into a blow (−1: none)
 	bool m_wild = false;  // found wild (spawn.h), not hatched from an egg
+	bool m_made = false;  // a mod's game put it here: it leaves nothing (drops.h)
 	float m_check = 0;    // s till it looks whether a player's near
 	float m_heading = 0, m_want = 0; // radians: 0 along +z, a quarter turn +x
 	Doing m_doing = Doing::Stand;
@@ -123,6 +127,7 @@ private:
 	std::optional<u16> m_saved_hp;
 	std::optional<u16> m_health; // a mod's fullest for it, over its size's (a boss); none for its size's
 	std::mt19937 m_random;
+	u32 m_fleece = 0;      // game minutes (crops::Crops::now) its fleece is grown back at; 0: it has it
 	Goal m_goal;           // a mod's (sprint 185): Free, it's itself
 	Path m_path;           // its way to the goal
 	float m_driven = 0;    // m/s: how fast a goal has it go

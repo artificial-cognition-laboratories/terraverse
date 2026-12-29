@@ -9,6 +9,7 @@
 #include <variant>
 
 namespace engine { struct World; }
+class PlayerSAO;
 
 namespace game_test {
 
@@ -52,6 +53,8 @@ void set(engine::World &world, v3s16 p, const std::string &name, u8 param2 = 0);
 void keep(engine::World &world, v3s16 a, v3s16 b);
 // Where a player lands on a planet's home body (its node), or throws where there's no land to stand on.
 v3s16 spawn(engine::World &world);
+// A player, as a body with no client: in the world at `at` (nodes), its feet there, its peer's number the caller's.
+PlayerSAO &join(engine::World &w, const std::string &name, v3f at, u16 peer);
 // What the land is, laid where load() made a box: a flat world's ground (other shapes are made by their generator).
 void lay(engine::World &world, const World &shape, v3s16 a, v3s16 b);
 } // namespace land

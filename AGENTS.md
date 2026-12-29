@@ -112,6 +112,7 @@ Our folders in `apps/game/src/`:
 | `library/universe/worlds/gen/flora/herbgen` | The small plants of the quarter grid (sprint 193): grasses, crops, flowers, ferns, mushrooms, mosses and more, each a herb in `assets/world/herbs.json`, every stage painted as a pixel sprite from its genes (16 px a quarter) and baked into crops.json and `registry/textures/base/pack` (`bun bake:herbs`, or the herbgen lab's Save). Pure |
 | `flora/`, `sprig/` | Plants grown from their site (pure, fixed point), each world's from the species its mods declare (sprint 176: `content.plants`, kept in `<world>/species.json`, read at `src/engine/build/define/species`); small plants as the map keeps them |
 | `library/universe/entities/fauna/faunagen` | Creatures' bodies (sprint 175): body plan (four legs, a bird, two legs with arms: the walking dead, sprint 179), horns and antlers (sprint 182) × genes → a rig, posed each frame by its gait (`Walker`: footfalls by Froude, feet that stay planted, legs by IK, a spine swinging with its girdles; what rides on them, each plan's `Carriage`; a bird in the air, `Flyer`), drawn in cubes at the world's grain, each bone's riding it (`voxel/`). Floats; behaviour isn't here. In the world (sprint 177): `engine/runtime/game/creatures` (the kind `core:creature`, where it goes, its health, its temper: calm, shy, defensive, or hostile, chasing a player it sees and striking; found wild about players by its `lives`, `spawn.h`; an egg of each preset hatching one) and `client/world/objects/creature.h` (each client poses it) |
+| `library/universe/matter/gear` | What a tool is like in what it's made of (sprint 203): each material's hardness, toughness and density (`assets/matter/gear.json`) × a form (`assets/world/forms.json`) → mass, swing, pace, harm by kind, uses. Pure; `gear_tests -ts=sheet --no-skip` prints the whole table |
 | `library/universe/physics` | Jolt: the physics world, rigid bodies, machines, flight through air |
 | `library/universe/entities/movement` | How a body moves under its own power: `mover`, `walk`, `reach`, its limbs. Decides; sees only the figure, physics and `library/platform/base` |
 | `library/universe/entities/figure` | How the body looks doing what movement decided: pose, the catalogue of recorded strides and moves (the motion store, `assets/motion`: each a role with variants), bones. Sees only itself and `library/platform/base` |
@@ -138,7 +139,7 @@ in apps/cli, which writes `sidecar/ops.h`.
 A mod's art (icons, faces, held shapes, drawn from code) is drawn once, when a server is prepared
 (`terra prepare` bakes it into `.terra/`, by what each is made of), and only looked up at a world's start; a
 published mod carries its bake in `baked/` (sprint 157).
-The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`, `@terraverse/vehicles`, `@terraverse/flora`: the plant species, `@terraverse/fauna`: the creatures, each with its egg, `@terraverse/furniture`: furniture, fences, openings and building parts in four woods, `@terraverse/stations`: workbench, kiln, furnace and standing tools)
+The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`: eleven work forms in every material that takes them, `@terraverse/vehicles`, `@terraverse/flora`: the plant species, `@terraverse/fauna`: the creatures, each with its egg, `@terraverse/furniture`: furniture, fences, openings and building parts in four woods, `@terraverse/stations`: workbench, kiln, furnace and standing tools)
 and run through `apps/game/server`, which staging prepares into `.output/server`. The engine
 runs that folder in every world not given another. Their blocks register beside the engine's
 (`engine/build/define/registry`), so the world's matter, machines and the catalogue see them.
@@ -225,7 +226,10 @@ firing, and furniture that's used, sprint 201):
 - **An item is form × material.** The form (axe, saw, tongs, rope, nails, axle, plank) is
   predefined and gives the affordances; the material, from `assets/matter`, gives the properties
   (hardness, density, toughness, melting point). A flint, bronze and steel axe are one form, their
-  differences derived, never authored. Quality beyond that isn't modelled yet.
+  differences derived, never authored: an item says `form: "axe", of: "bronze"`, and `library/universe/matter/gear`
+  works out its weight, swing, speed at its work, harm, how long it lasts and what rock it bites (sprints 203, 204). What there is
+  to make things of is `assets/matter/gear.json`; a mod reads it as `content.materials`, and its looks as `art.of`.
+  Quality beyond that isn't modelled yet. Gems and carbide are only ever set edges. The arc: `.agents/planning/arc-gear.md`.
 - **Things and stock.** *Things* are catalogue forms, used in the hand or built into machines as
   fittings (an axle becomes a joint, rope a rope joint). *Stock* (cut block, slab, beam, plank,
   brick) is material in building sizes and becomes voxels when placed. *Loose* matter (soil,
@@ -234,7 +238,11 @@ firing, and furniture that's used, sprint 201):
 - **Things are made in the grid.** A recipe is a pattern of things in a crafting grid, as Minecraft's: the
   inventory's 2 × 2, a workbench's 3 × 3 (`content.recipes`). Patterns read as what they make (a chair looks like
   a chair), and a recipe takes any thing with a tag (`tag:planks`), so one recipe serves every wood. Two recipes in
-  the same pattern are refused at start (`server/runtime/mods/recipes.cpp`).
+  the same pattern are refused at start (`server/runtime/mods/recipes.cpp`). A recipe can use a tool (`with: ["tag:chisel"]`),
+  kept and worn by a use; two worn tools of a kind mend into one.
+- **Rock has a grade** by its crushing strength (`strength` in `blends.json`; `level` on its block, set by
+  `engine/build/define/materials/hardness`), a tool its own by its bite. A grade short is slower and wears it faster,
+  never a wall. Everything that wears a tool goes through `engine/runtime/game/wear` (sprint 204).
 - **Heat is a station, and takes time.** Firing, smelting and cooking happen in a kiln, a furnace or a hearth: a
   thing in, fuel burning, seconds per piece, carrying on while no one's looking (`engine/runtime/game/firing`).
   The matter that's real in the world (heat, reactions) isn't yet what drives a station: later, a station's fire
@@ -712,17 +720,16 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 26 Dec 22:02. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
-
-**Needs attention**
-
-- **ci** needs-person: Master 50% (2/4): fixed 3 reds from sprints 198-202 (terra publish needing an engine, macOS curl link, Windows staging's sidecar), Linux/Windows release green on branch (12/21 min); push stays red on furniture/stations' file: pins, your call (26 Dec 22:02)
-- **release** failed: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/91e33d37-02e9-4de5-8cb7-39d99dee98dc.log (26 Dec 03:00)
+_Written by axon from `.agents/control` after every run, 28 Dec 21:40. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 28 Dec 21:00 | ci | … running | 41m |  |
+| 28 Dec 03:00 | release | ✓ holds | 22s | Nothing to ship: since v0.1.38 only CI's push.yml and notes changed; launcher, site and mods unchanged |
+| 27 Dec 21:00 | ci | ✗ needs-person | 19m | Master 67% (2/3): push/hot through sccache, 5.9 → 2.5 min warm (100% hits), signal 6.2 → 2.5 min on tonight's push; only red is macOS Shell (GL 2.1), your call since 12-12 |
+| 27 Dec 03:00 | release | ✓ holds | 1h10 | terraverse v0.1.38 (furniture that's used, stations, building at quarters) on Linux and Windows, 9 official mods published, site deployed; file: pins settled; macOS Shell still red |
 | 26 Dec 21:00 | ci | ✗ needs-person | 1h03 | Master 50% (2/4): fixed 3 reds from sprints 198-202 (terra publish needing an engine, macOS curl link, Windows staging's sidecar), Linux/Windows release green on branch (12/21 min); push stays red on furniture/stations' file: pins, your call |
 | 26 Dec 03:00 | release | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/91e33d37-02e9-4de5-8cb7-39d99dee98dc.log |
 | 25 Dec 21:00 | ci | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log |
@@ -735,25 +742,21 @@ _Written by axon from `.agents/control` after every run, 26 Dec 22:02. Don't edi
 | 22 Dec 09:40 | ci | ✗ needs-person | 5m | push/hot red 2 days (libzip missing server-only after sprint C) fixed, green in 2.3 min; master 75%, signal 3.1 min, 15 runner min/day; macOS Shell still awaits your call since 12-12 |
 | 22 Dec 09:40 | release | ✓ holds | 2h34 | terraverse v0.1.35 (creatures, magic, holdout) shipped on Linux and Windows after 4 Windows fixes; site deployed; macOS Shell still red on GL 2.1 |
 
-ci 0/6 held · release 1/5 held
+ci 0/7 held · release 3/7 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **needs-person**, 26 Dec 22:02: Master 50% (2/4): fixed 3 reds from sprints 198-202 (terra publish needing an engine, macOS curl link, Windows staging's sidecar), Linux/Windows release green on branch (12/21 min); push stays red on furniture/stations' file: pins, your call
+… **running**, 28 Dec 21:00: Master 100% (2/2); push/hot's warm build ~110 s → 5 s (warm signal 1.6 min; tonight's one push was cold, 5.5), push failures now name the broken line on the run page; last release still red on macOS Shell, your call since 12-12
 
-greenRate: 50 · signalMinutes: 5.8 · runnerMinutes: 56 · red: push: fast Check the official mods (furniture, stations pin materials by file:), release: macos Build the engine (curl link; fixed 12223c9f6, branch-proven, no master release since)
+greenRate: 100 · signalMinutes: 5.5 · runnerMinutes: 63 · red: release: macos Shell (GL 2.1 driver vs the planet shader; developer question since 12-12)
 
-Last session (26 Dec 22:02):
+Last session (27 Dec 21:19):
 
-> I've reported this run as **needs-person**. Master's push stays red until the developer decides how the official mods depend on one another. Sprint 201's furniture and stations depend on `"@terraverse/materials": "file:../materials"`, and `terra publish` only accepts exact versions. So push/fast's "Check the official mods" fails, and no tag can publish those two mods. The options are written up in `.agents/jobs/ci-mods-file-pins.md`:
-> - Pin materials exactly (bumped and published first, plus an override so the checkout still installs its own copy).
-> - Have publish rewrite `file:` to the version being published.
+> I reported this run as **needs-person**. Master's one red is the macOS "Shell" step, and only the developer can clear it. It has failed in every release since sprint 153: macOS's GL 2.1 driver can't compile the planet shader's `uint`. The question has been in `.agents/notes/ci.md` since 12-12. The options are to remove the step and keep macOS's build, unit tests and smoke boot, to keep it red, or to drop the macOS job. Until someone answers, master's green rate can't get much past half, and every release counts as "retried or failed" even when it publishes.
 >
-> Separately, arms, fauna, flora, magic, materials, props, tools and vehicles all need version bumps before the next tag. That is the release control's job.
->
-> Master's green rate was 2/4 over the window, time to signal 5.8 min, 56 runner minutes a day.
+> Last run's other red, the furniture and stations mods pinning materials by `file:`, is already gone. The release control settled it with exact pins plus overrides (d4fa2fda2). v0.1.38 published on Linux and Windows, and its push run was green.
 >
 > …
 
@@ -761,11 +764,13 @@ Last session (26 Dec 22:02):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✗ **failed**, 26 Dec 03:00: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/91e33d37-02e9-4de5-8cb7-39d99dee98dc.log
+✓ **holds**, 28 Dec 03:00: Nothing to ship: since v0.1.38 only CI's push.yml and notes changed; launcher, site and mods unchanged
 
-shipped: terraverse@0.1.37 · held: none · fixes: 1 · decisions: Shipped from a worktree of HEAD via release:tag; the checkout holds live uncommitted work (Delve, making, sprint 201), not touched, and its master is 3 commits behind origin, Committed the staged NearArena stride change bc41311b1 left out, unaltered: master did not compile without it (7d6169291), game.magic (matter step < 12 ms) and game.aircraft (load in 120 s) failed under a parallel agent build at load 12; both pass alone, no change made, macOS red at Build the engine: curl symbols unresolved linking httpfetch.cpp and colorize.cpp; shipped Linux and Windows without it
+shipped: none · held: none · fixes: 0 · decisions: No v0.1.39: since v0.1.38 only push.yml (CI hot job via sccache) and .agents/notes/ci.md changed (cd71b6f32, 70fc70198), nothing in the shipped game
 
-Last session (24 Dec 04:08):
+Last session (28 Dec 03:00):
 
-> That notice was the last background wait closing; the release had already finished, so nothing changes. v0.1.37 is out on Linux and Windows, and the run is reported.
+> I reported this run as **holds**, with nothing to ship. Since v0.1.38 there have been two commits, both from the CI control. One moves `.github/workflows/push.yml`'s hot job onto sccache (cd71b6f32). The other updates `.agents/notes/ci.md` (70fc70198). Neither changes the game, so I didn't cut v0.1.39 for a CI-only change. I recorded that as a decision so it can be reversed. The launcher, the site and every official mod are unchanged since they last shipped. There are no unpushed commits and `package.json` matches the latest tag, v0.1.38. I didn't run a gate, because there was nothing to release.
+>
+> The working tree has uncommitted changes to `.agents/today.md` and `AGENTS.md`. These are axon's own rewrites of the control-loop sections, so I left them alone. One thing still needs a person: the macOS "Shell" step is still red on GL 2.1, waiting on the developer since 12-12, as the CI control's notes say. Until someone answers, every release goes out without macOS. The next release run should ship as soon as anything outside CI files lands.
 <!-- /axon:controls -->
