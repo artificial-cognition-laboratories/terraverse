@@ -5,7 +5,7 @@
     "": {
       "name": "@terraverse/furniture",
       "dependencies": {
-        "@terraverse/materials": "0.2.0",
+        "@terraverse/materials": "0.3.0",
       },
     },
   },

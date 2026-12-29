@@ -17,6 +17,10 @@
       },
     },
   },
+  "overrides": {
+    "@terraverse/fauna": "file:../../mods/fauna",
+    "@terraverse/materials": "file:../../mods/materials",
+  },
   "packages": {
     "@terraverse/arms": ["@terraverse/arms@file:../../mods/arms", {}],
 

@@ -17,6 +17,7 @@
         "@terraverse/vehicles": "file:../../../registry/mods/vehicles"
     },
     "overrides": {
+        "@terraverse/fauna": "file:../../../registry/mods/fauna",
         "@terraverse/materials": "file:../../../registry/mods/materials"
     }
 }

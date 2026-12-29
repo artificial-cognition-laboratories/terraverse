@@ -1,0 +1,22 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "@terraverse/tools",
+      "dependencies": {
+        "@terraverse/fauna": "0.2.0",
+        "@terraverse/materials": "0.3.0",
+      },
+    },
+  },
+  "overrides": {
+    "@terraverse/fauna": "file:../fauna",
+    "@terraverse/materials": "file:../materials",
+  },
+  "packages": {
+    "@terraverse/fauna": ["@terraverse/fauna@file:../fauna", {}],
+
+    "@terraverse/materials": ["@terraverse/materials@file:../materials", {}],
+  }
+}

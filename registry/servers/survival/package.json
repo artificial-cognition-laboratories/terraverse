@@ -12,5 +12,9 @@
         "@terraverse/materials": "file:../../mods/materials",
         "@terraverse/time": "file:../../mods/time",
         "@terraverse/tools": "file:../../mods/tools"
+    },
+    "overrides": {
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/materials": "file:../../mods/materials"
     }
 }
