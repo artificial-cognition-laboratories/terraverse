@@ -48,14 +48,11 @@ jobs:
           "$GITHUB_WORKSPACE/scripts/ci/step.sh" bun install --frozen-lockfile
           "$GITHUB_WORKSPACE/scripts/ci/step.sh" bun run check
 
-      # The mods' art, drawn by an earlier run: each picture is kept by what it's drawn from and terra's art
-      # version, so only new ones are drawn. A release's check keeps none, and draws it all.
+      # A release's check keeps none, and draws it all
       - name: Restore the mods' art
-        uses: actions/cache@v6
+        uses: ./.github/actions/mod-art
         with:
           path: .output/terra-home/cache/dev/*/.terra/art
-          key: mod-art-${{ hashFiles('registry/mods/**', 'apps/cli/src/**') }}
-          restore-keys: mod-art-
 
       # A mod changed under a version already published: warned of here, refused by a release.
       - name: Check the official mods

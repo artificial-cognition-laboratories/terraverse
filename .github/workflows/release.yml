@@ -79,6 +79,14 @@ jobs:
       - name: Configure
         run: scripts/ci/step.sh apps/game/scripts/release/configure.sh "$VERSION"
 
+      # Staging, at the end of the engine's build, prepares every server the game ships
+      - name: Restore the mods' art
+        uses: ./.github/actions/mod-art
+        with:
+          path: |
+            apps/game/server/.terra/art
+            registry/servers/*/.terra/art
+
       # Every compile error in one run, listed in the job summary when it fails.
       - name: Build the engine
         run: scripts/ci/step.sh apps/game/scripts/release/build-engine.sh
@@ -176,6 +184,14 @@ jobs:
           path: .output/vcpkg-cache
           key: vcpkg-x64-windows-${{ hashFiles('apps/game/vcpkg.json') }}-${{ steps.held.outputs.key }}
 
+      # Staging, at the end of the engine's build, prepares every server the game ships
+      - name: Restore the mods' art
+        uses: ./.github/actions/mod-art
+        with:
+          path: |
+            apps/game/server/.terra/art
+            registry/servers/*/.terra/art
+
       # Every compile error in one run, listed in the job summary when it fails.
       - name: Build the engine
         run: scripts/ci/step.sh apps/game/scripts/release/build-engine.sh
@@ -265,6 +281,14 @@ jobs:
         with:
           path: .output/vcpkg-cache
           key: vcpkg-arm64-osx-${{ hashFiles('apps/game/vcpkg.json') }}-${{ steps.held.outputs.key }}
+
+      # Staging, at the end of the engine's build, prepares every server the game ships
+      - name: Restore the mods' art
+        uses: ./.github/actions/mod-art
+        with:
+          path: |
+            apps/game/server/.terra/art
+            registry/servers/*/.terra/art
 
       # Every compile error in one run, listed in the job summary when it fails.
       - name: Build the engine

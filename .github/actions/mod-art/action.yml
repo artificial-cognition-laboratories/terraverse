@@ -1,0 +1,18 @@
+# The mods' art, kept between runs: terra draws it when a server or a mod is prepared, minutes on one core.
+# Each picture is a file named by what it's drawn from, so an older set is a safe start: what changed is drawn,
+# and what's no longer used is let go. A change to what draws (terra's API, the materials' own numbers) starts
+# from nothing.
+name: The mods' art
+description: Keeps what terra has drawn (.terra/art) between runs
+inputs:
+  path:
+    description: The .terra/art folders to keep
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: ${{ inputs.path }}
+        key: mod-art-${{ runner.os }}-${{ hashFiles('apps/cli/src/runtime/api/**', 'apps/cli/src/image/**', 'apps/game/assets/matter/**') }}-${{ hashFiles('registry/mods/**', 'registry/servers/**', 'apps/game/server/**') }}
+        restore-keys: mod-art-${{ runner.os }}-${{ hashFiles('apps/cli/src/runtime/api/**', 'apps/cli/src/image/**', 'apps/game/assets/matter/**') }}-

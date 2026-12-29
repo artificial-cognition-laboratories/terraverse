@@ -19,4 +19,6 @@ if ! cmake --build "$build" "${keep[@]}" 2>&1 | tee "$log"; then
 	echo "build-engine: the build failed; the whole log is $log" >&2
 	exit 1
 fi
+# said now: sccache's server stops itself after ten idle minutes, and what it counted goes with it
+if command -v sccache >/dev/null; then sccache --show-stats; fi
 bash apps/game/scripts/stage-runtime.sh

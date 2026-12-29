@@ -51,10 +51,19 @@ fi
 # shell script ("not a valid Win32 application"); there it's the terra.exe built beside the engine (sidecar/terra.cpp's
 # locate), which `bun run build` in apps/cli makes from the same source, before the engine in a release
 cli="$root/apps/cli/bin/terral"; [[ -x "$out/bin/terra.exe" ]] && cli="$out/bin/terra.exe"
+# A server never prepared here starts from the art the ones before it drew (.terra/art, each picture named by what
+# it's drawn from): they run many of the same mods, and drawing them is most of a first stage.
+prepared=()
 prepare() {
-	local said
+	local said began=$SECONDS other
+	if [[ ! -d "$1/.terra/art" ]]; then
+		mkdir -p "$1/.terra/art"
+		for other in ${prepared[@]+"${prepared[@]}"}; do cp -R "$other/.terra/art/." "$1/.terra/art/"; done
+	fi
 	said="$(cd "$1" && TERRA_ENGINE="$out/bin" TERRA_CLI="$cli" bun "$root/apps/cli/bin/terra.ts" prepare . 2>&1)" \
 		|| { echo "$said" >&2; echo "stage: preparing $1 failed" >&2; exit 1; }
+	prepared+=("$1")
+	echo "stage: prepared ${1#"$root/"} in $((SECONDS - began)) s"
 }
 
 # The game's own server folder (apps/game/server): its official TypeScript mods, prepared
