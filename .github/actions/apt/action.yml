@@ -1,0 +1,27 @@
+# Ubuntu packages for a Linux job: one of deps-linux.sh's lists, its .deb files kept between runs, so a job
+# only waits on Ubuntu's mirrors when GitHub's runner image or the list has changed (about once a week).
+name: Ubuntu packages
+description: Installs one of apps/game/scripts/release/deps-linux.sh's lists, its downloads kept between runs
+inputs:
+  set:
+    description: 'Which list: build, desktop, libraries or launcher'
+    required: true
+runs:
+  using: composite
+  steps:
+    # The image decides what's already installed, so which files a list needs
+    - name: Name the runner's image
+      id: image
+      shell: bash
+      run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v6
+      with:
+        path: .output/debs/${{ inputs.set }}
+        key: debs-${{ inputs.set }}-${{ steps.image.outputs.version }}-${{ hashFiles('apps/game/scripts/release/deps-linux.sh') }}
+
+    - name: Install
+      shell: bash
+      env:
+        SET: ${{ inputs.set }}
+      run: scripts/ci/step.sh apps/game/scripts/release/deps-linux.sh "$SET" ".output/debs/$SET"

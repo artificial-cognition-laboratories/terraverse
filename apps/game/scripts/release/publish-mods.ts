@@ -14,7 +14,7 @@
 // changed, unbumped mod without failing: master pushes, where the release bot bumps it later.
 // ARCLABS_URL names another registry, as terra's does.
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { availableParallelism, tmpdir } from "node:os"
 import { join, relative } from "node:path"
 import { Api, DEFAULT_ARCLABS, Pack, Registry, npmUrl } from "../../../cli/src/terra/registry"
 
@@ -37,12 +37,12 @@ function Releaser(opts: { base: string; dryRun: boolean; warnUnbumped: boolean; 
         if (page?.versions.some(v => v.version === mod.version)) {
             // a published mod carries its art in baked/, drawn by terra publish and never committed:
             // drawn here the same way (a dry run prepares and bakes, nothing leaves), so it's compared too
-            terra(["publish", mod.dir, "--json", "--dry-run"])
+            await terra(["publish", mod.dir, "--json", "--dry-run"])
             const changed = await drift(mod)
             if (changed.length === 0) return { outcome: "unchanged", detail: "already published, the same files" }
             return { outcome: "unbumped", detail: `changed since ${mod.version} was published (${changed.join(", ")}): bump ${mod.name}'s version` }
         }
-        const out = terra(["publish", mod.dir, "--json", ...(opts.dryRun ? ["--dry-run"] : [])])
+        const out = await terra(["publish", mod.dir, "--json", ...(opts.dryRun ? ["--dry-run"] : [])])
         const said: { name: string; version: string; api: number; files?: unknown[] } = JSON.parse(out.trim().split("\n").at(-1)!)
         if (said.name !== mod.name || said.version !== mod.version)
             throw new Error(`terra publish answered ${said.name}@${said.version}, not ${mod.name}@${mod.version}`)
@@ -77,10 +77,11 @@ function Releaser(opts: { base: string; dryRun: boolean; warnUnbumped: boolean; 
         }
     }
 
-    function terra(args: string[]): string {
-        const run = Bun.spawnSync([...opts.terra, ...args], { cwd: root, env: { ...process.env, ARCLABS_URL: opts.base }, stdout: "pipe", stderr: "pipe" })
-        if (run.exitCode !== 0) throw new Error(`terra ${args.join(" ")} failed (exit ${run.exitCode}):\n${run.stdout.toString()}${run.stderr.toString()}`)
-        return run.stdout.toString()
+    async function terra(args: string[]): Promise<string> {
+        const run = Bun.spawn([...opts.terra, ...args], { cwd: root, env: { ...process.env, ARCLABS_URL: opts.base }, stdout: "pipe", stderr: "pipe" })
+        const [code, out, error] = await Promise.all([run.exited, new Response(run.stdout).text(), new Response(run.stderr).text()])
+        if (code !== 0) throw new Error(`terra ${args.join(" ")} failed (exit ${code}):\n${out}${error}`)
+        return out
     }
 
     return { release: release }
@@ -96,9 +97,9 @@ const dryRun = args.includes("--dry-run"), warnUnbumped = args.includes("--warn-
 const base = (process.env.ARCLABS_URL ?? DEFAULT_ARCLABS).replace(/\/+$/, "")
 const releaser = Releaser({ base: base, dryRun: dryRun, warnUnbumped: warnUnbumped, terra: [process.execPath, join(root, "apps/cli/bin/terra.ts")] })
 
-const rows: string[] = []
 let failed = false
-for (const mod of mods(join(root, "registry/mods"))) {
+// A check draws every mod's art again, a core each, so they go side by side; publishing is one at a time.
+const rows = await inOrder(mods(join(root, "registry/mods")), dryRun ? availableParallelism() : 1, async mod => {
     // every mod is reported, and any refusal fails the run once all are
     const { outcome, detail } = await releaser.release(mod).catch((e: unknown) => ({ outcome: "refused" as const, detail: e instanceof Error ? e.message : String(e) }))
     const bad = outcome === "refused" || (outcome === "unbumped" && !warnUnbumped)
@@ -106,8 +107,8 @@ for (const mod of mods(join(root, "registry/mods"))) {
     const line = `${mod.name}@${mod.version}: ${outcome}, ${detail}`
     console.log(`  ${bad ? "FAIL " : outcome === "unbumped" ? "WARN " : "ok   "} ${line}`)
     if (outcome === "unbumped" && warnUnbumped) console.log(`::warning title=${mod.name} needs a version bump::${detail}`)
-    rows.push(`| \`${mod.name}\` | ${mod.version} | ${bad ? `**${outcome}**` : outcome} | ${oneLine(detail)} |`)
-}
+    return `| \`${mod.name}\` | ${mod.version} | ${bad ? `**${outcome}**` : outcome} | ${oneLine(detail)} |`
+})
 const summary = process.env.GITHUB_STEP_SUMMARY
 if (summary) {
     const mode = dryRun ? "dry run: nothing published" : `published to ${base}`
@@ -140,6 +141,28 @@ function mods(dir: string): Mod[] {
     }
     for (const mod of byName) place(mod)
     return ordered
+}
+
+/**
+ * `job` for each mod, at most `width` at once, each started only once the mods it pins are done: their
+ * folders (baked/) are read by the mods that build on them. The answers, in the order of `all`.
+ */
+async function inOrder<T>(all: Mod[], width: number, job: (mod: Mod) => Promise<T>): Promise<T[]> {
+    const answers = new Map<string, T>(), known = new Set(all.map(m => m.name))
+    // the most built on first: everything that pins them waits for them
+    const pinnedBy = (mod: Mod) => all.filter(m => m.needs.includes(mod.name)).length
+    const waiting = [...all].sort((a, b) => pinnedBy(b) - pinnedBy(a)), running = new Map<string, Promise<void>>()
+    while (waiting.length > 0 || running.size > 0) {
+        const ready = waiting.findIndex(m => m.needs.every(need => !known.has(need) || answers.has(need)))
+        if (ready >= 0 && running.size < width) {
+            const [mod] = waiting.splice(ready, 1)
+            running.set(mod!.name, job(mod!).then(answer => {
+                answers.set(mod!.name, answer)
+                running.delete(mod!.name)
+            }))
+        } else await Promise.race(running.values())
+    }
+    return all.map(m => answers.get(m.name)!)
 }
 
 /** A detail for a table cell: terra's lines run together, the pipes escaped. */

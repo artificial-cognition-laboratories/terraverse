@@ -13,10 +13,10 @@ trap 'rm -f "$log"' EXIT
 status="${PIPESTATUS[0]}"
 [[ "$status" == 0 ]] && exit 0
 
-# What names a failure: gcc and clang, the linker, TypeScript, CMake, a doctest check, ctest's list of the failed,
-# bun test, and publish-mods.
-names='(: (fatal )?error:|undefined reference to|error TS[0-9]+:|^CMake Error|: ERROR: |^[[:space:]]+[0-9]+ - .*\((Failed|Timeout|Not Run|SEGFAULT|Subprocess aborted|ILLEGAL|Child aborted)|^\(fail\)|^error: |^[[:space:]]+FAIL )'
-said="$(sed -E $'s/\x1b\\[[0-9;]*[A-Za-z]//g; s/\r$//' "$log" | sed "s#$root/##g")"
+# What names a failure: gcc and clang, the linkers, TypeScript, CMake, a doctest check, ctest's list of the failed,
+# bun test, cargo, apt, the smoke tests, the game's own error log, and publish-mods.
+names='(: (fatal )?error:|undefined reference to|error TS[0-9]+:|^CMake Error|: ERROR: |^[[:space:]]+[0-9]+ - .*\((Failed|Timeout|Not Run|SEGFAULT|Subprocess aborted|ILLEGAL|Child aborted)|^\(fail\)|^error(\[E[0-9]+\])?: |^test .* \.\.\. FAILED$|^Undefined symbols|^E: |^smoke(-linux)?: |ERROR\[|^[[:space:]]+FAIL )'
+said="$(LC_ALL=C sed -E $'s/\x1b\\[[0-9;]*[A-Za-z]//g; s/\r$//' "$log" | LC_ALL=C sed "s#$root/##g")"
 broke="$(grep -E "$names" <<<"$said" | awk '!seen[$0]++' | head -40)"
 here="$(git rev-parse --show-prefix)"
 again="${here:+cd ${here%/} && }$(printf '%q ' "$@")"
