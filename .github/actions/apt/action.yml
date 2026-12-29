@@ -1,5 +1,6 @@
 # Ubuntu packages for a Linux job: one of deps-linux.sh's lists, its .deb files kept between runs, so a job
-# only waits on Ubuntu's mirrors when GitHub's runner image or the list has changed (about once a week).
+# only waits on Ubuntu's mirrors when GitHub's runner image or the list has changed (about once a week). An
+# update Ubuntu makes between two images waits for the next one.
 name: Ubuntu packages
 description: Installs one of apps/game/scripts/release/deps-linux.sh's lists, its downloads kept between runs
 inputs:

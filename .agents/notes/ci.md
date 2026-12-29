@@ -37,7 +37,8 @@
   Tests are now the longest step, then apt (24-35 s; ubuntu's mirror has taken 4.5 min).
   Each check runs through `scripts/ci/step.sh <command>`: on a failure, the job summary gets the command to run here,
   the lines naming what broke and the last 60 lines; an annotation carries the first such line (`gh run view <id>`
-  shows it). A new kind of failure: add its pattern to `names` there. release.yml and launcher.yml don't use it yet.
+  shows it). A new kind of failure: add its pattern to `names` there. Since 12-29 release.yml and launcher.yml use it too
+  (not their publish steps); proven red on Windows (52616559652) and macOS (52627657823, bash 3.2 and BSD tools).
   `workflow_dispatch` on it lets a branch try a change (`gh workflow run push.yml --ref <branch>`).
 - Release steps are scripts in `apps/game/scripts/release/` (since milestone 6, 2026-12-06), each runnable
   locally: `configure.sh [version]` (one script for linux/windows/macos by `uname -s`; each platform's
@@ -53,9 +54,19 @@
   `rolling.sh <dir> <owner/repo>` (fixed-name copies, latest.json, launcher.json into `<dir>/rolling`),
   `point-updater.sh <dir>`. launcher.json is signed by the game's `sign-manifest.sh <dir> launcher.json`
   (its file argument defaults to manifest.json). Its path filter includes sign-manifest.sh.
-- Every Linux job's first step is `apt-get update && install` from Ubuntu's mirrors, unpinned and uncached:
-  usually 17 s, but 3.7 min (push/hot) and 14.0 min (launcher/linux: 53 MB at 66 kB/s from the Ubuntu archive) on
-  2026-12-07 ~21:10. It's in the signal path.
+- **Ubuntu packages** (since 2026-12-29): every Linux job uses `.github/actions/apt` with a `set` (build, desktop,
+  libraries, launcher: the lists in `apps/game/scripts/release/deps-linux.sh`). It keeps the .debs in a cache named by
+  the runner image's version and that script, so the mirror is asked only when either changes (images roll about weekly).
+  Hit: 8-16 s, no network. Why: azure.archive.ubuntu.com has slow spells (856 s on v0.1.39's linux, 1203 s on a push
+  12-22, 271 s 12-27; else 20-35 s). Cost: an Ubuntu security update reaches a release's bundled libraries when the image next rolls.
+- **The mods' art** (since 2026-12-29): `.github/actions/mod-art` keeps terra's `.terra/art` (pictures named by what they're
+  drawn from) between runs, keyed by terra's drawing code and assets/matter, then the mods. Used by push/fast's mods check and
+  by the three release builds; release's `mods` job keeps none on purpose, so every release still compares fresh drawings.
+  `stage-runtime.sh` seeds each server it prepares from the ones before it, and says how long each took.
+- **Where the release's engine step goes** with sccache at 100% (52624364014): Linux 580 s = compile and link 497 (LTO links of
+  terraverse ~180 s, terraverse-world ~120-160, terraverse-bench ~60) + engine bakes 45 + servers 24. Windows 633 s =
+  compile 366 + staging before the servers 200 (cp for rsync, galaxy, motion, materials: not split yet) + servers 58.
+- Composite actions show as one step in the API, so `bun ci:status` names the action's step, not what's inside.
 - Windows: Visual Studio's environment comes from `apps/game/scripts/release/msvc-env.sh` (since 2026-12-09, was
   ilammy/msvc-dev-cmd): vswhere, then cmd's `set` before and after `vcvarsall.bat x64`, the difference into
   GITHUB_ENV, new PATH entries into GITHUB_PATH (written last-first to keep order); by hand it prints exports.
@@ -66,7 +77,7 @@
   arm64, vcpkg arm64-osx static (cache ~73 MB), CEF macosarm64, sccache.
   `apps/game/scripts/release/configure.sh`, `build-engine.sh`, stage, terra's tests, the three unit modules, smoke boot of the
   run-in-place build. The repo is public: macOS minutes cost nothing, but count in runner-min/day.
-- `apps/game/scripts/release/deps-linux.sh build|desktop`: the Linux release's apt packages, one list read by
+- `apps/game/scripts/release/deps-linux.sh <set> [kept]`: every Linux job's apt packages, read by the apt action,
   release.yml and the container below (since d8c73202b, 2026-12-12; run 11's work, landed in the developer's commit).
 - `scripts/ci/linux.sh` (`bun ci:linux [ref] [--tests]`): builds a commit as the release's Linux job does, in a
   container on this machine (`scripts/ci/linux.Dockerfile`: ubuntu:22.04, deps-linux.sh, the runner's CMake 3.31.6
@@ -97,6 +108,7 @@ kind's median (the API doesn't say whether caches hit).
 
 | Date | Master green rate | Time to signal (median) | Warm build (job) | Cold build | Release reliability | Runner min/day |
 |---|---|---|---|---|---|---|
+| 2026-12-29 | 4/5 = 80% (12-28 21:41 to 12-29 23:16: v0.1.39's push green, its release 52440008038 red only on macOS Shell (GL 2.1, asked 12-12), linux, windows, mods, publish green; tonight's push, launcher and a push dispatch green) | 7.7 min over 2 pushes: 3.6 (v0.1.39's), and mine 11.8 because it touched the launcher, whose Rust caches were dead (push.yml alone 2.5) | push fast 0.9-1.6 (was 1.2-3.5), hot 1.0-1.7; branch release, sccache 100%: linux 16.6 (22.0 before tonight's staging change, same objects), windows 21.9 (25.6); launcher linux 5.5, windows 11.6 with no Rust cache | none (v0.1.39: linux 41.5 of which apt 14.3, windows 38.6) | v0.1.39 published first time (ci:status says 0/1: it counts macOS) | 170 before tonight's branch proofs (about 3.3 h of them) |
 | 2026-12-28 | 2/2 = 100% (12-27 21:20 to 12-28: tonight's push 52389912658 and a dispatch 52390868030, both green; the last master release, v0.1.38's 52050823512, is still red on macOS Shell, asked 12-12) | 5.5 min (1 push, mine: ccache starting from nothing); the warm dispatch after it 1.6 min, against 2.5-3.5 warm on 12-27 | push fast 1.4-2.0, hot 1.5-1.7 (build 5-7 s, was ~110 s on a slow runner, ~80 on a fast one) | hot 5.4 (first ccache run on master) | no release in window | 63 (13 runs, nearly all tonight's proofs) |
 | 2026-12-27 | 2/3 = 67% (12-26 22:00 to 12-27 21:18; tonight's push 52172650786 green, hot 2.5 min warm: v0.1.38's push 52050823504 green, its release 52050823512 red only on macOS Shell (GL 2.1, asked 12-12); linux, windows, mods, publish green, **v0.1.38 published**; the file: pins were settled by the release control (d4fa2fda2)) | 6.2 min (1 push; hot 6.0 uncached) → hot 3.5 warm with sccache (branch 52172161036) | push fast 1.3, hot 3.5 (sccache); release linux 34.7, windows 39.0 (v0.1.38, sprints 198-202) | none | v0.1.38 published (macOS not published by design) | 106 (2 runs) + ~20 tonight's proofs |
 | 2026-12-26 | 2/4 = 50% (12-24 03:00 to 12-25 22:24: v0.1.37's push and the notes push green; v0.1.37's release 51500628948 red only on macOS Build the engine (curl unresolved linking terraverse-world: the engine target linked ${CURL_LIBRARY}, fixed 12223c9f6), v0.1.37 published on Linux and Windows; push 51856333576 of the developer's 3 commits (sprints 198-202) red at fast/Check the official mods: ENGINE_MISSING for every mod (fixed 746f6c015) and furniture/stations' `file:` pins (open, needs-person)) | 5.8 min (3 pushes) | push fast 1.0, hot 5.5; branch release linux 12 (engine warm), windows 21 (52011986921) | branch release linux 22 (engine 17.6), windows 29 (52008317461: sprints 197-202 plus the CMake line) | v0.1.37 published on Linux and Windows after the release control fixed master's build | 56 (4 runs) + ~110 tonight's two branch proofs |
@@ -252,11 +264,18 @@ kind's median (the API doesn't say whether caches hit).
    here, on the run's page, without opening the log. (Milestone 8 is closed as not worth it without the zstd answer.)
    - [x] 2026-12-28: push.yml, `scripts/ci/step.sh` (e9e6e9e80). Proven red on purpose: a UI type error, terra's type error
      (52384785040, 52384792843), a compile error (52388885406), a failed doctest check (52388880822).
-   - [ ] **Next:** release.yml's unit tests, terra, UI, package and smoke steps through step.sh (build-engine.sh already has
-     build-errors.sh). It's the release path: branch dispatch twice first. Git Bash on Windows and bash 3.2 on macOS must
-     run it (here-strings and PIPESTATUS are fine on both; try it). Then launcher.yml.
-   - [ ] In the same proof, since it's release code too: publish-mods.ts checks 13 mods one after another (63-83 s, most
-     of push/fast, which now ties with hot for the signal). When nothing is being published their order doesn't matter: side by side.
+   - [x] 2026-12-29: release.yml and launcher.yml (every build, test, package and smoke step). The mods are checked a core
+     each, a mod after those it pins (publishing for real stays one at a time).
+   Done 2026-12-29, but for the publish steps, which hold secrets and are one command each.
+
+10. **(current) A release's builds under 15 min, warm.** Done when: linux and windows both take under 15 min with sccache over
+   95%. Now 16.6 and 21.9 (were 22.0 and 25.6 the same evening).
+   - [x] 2026-12-29: the mods' art drawn once and kept (servers' preparation: linux 188 → 24 s, windows 223 → 58 s).
+   - [ ] **Next, Windows staging before the servers: 200 s against Linux's 45.** Time each part (the cp that stands in for
+     rsync, --bake-galaxy, --bake-motion, --bake-materials), then fix the biggest. The galaxy never changes with the mods.
+   - [ ] Linux links terraverse-bench and terraverse-world with LTO beside the game: ~3 min of a release for binaries it doesn't
+     ship. Are they needed there? (unit-tests.sh runs only `unit` and terragen/hot ctests: check which binary holds them.)
+   - [ ] zstd's level (2-3 min a platform) is still the developer's answer.
 
 ## Open
 - (2026-12-15) **Windows vcpkg restored 0 of 26 once**: branch run 49649596665 hit the same cache key (vcpkg-x64-windows-…-e4e085b0)
@@ -295,8 +314,10 @@ kind's median (the API doesn't say whether caches hit).
 - (2026-12-12, closed 12-13) Master's release proven on 05bc8eee1 (49163190201): linux and windows green, macOS
   builds, tests and boots; only its Shell step and mods are red, both above.
 - (2026-12-06) The 29-min Windows job of 12-05 was one sample: v0.1.29's was 14.9 min, linux 12.4. Closed; watch.
-- Ubuntu's apt mirrors: slow all evening 2026-12-07 for the launcher's webkit set (~53 MB, 14.0, 12.3 min). 2026-12-09:
-  release/linux's apt 19 s, fine. Only act if it recurs (cache the .debs, or a container image; measure first).
+- (2026-12-29, closed) Ubuntu's slow apt mirrors: it recurred, so the .debs are kept (Map).
+- (2026-12-29) **The Actions cache is at 8-9 of its 10 GB.** The launcher's Rust caches are ~960 MB each and dead whenever Rust's
+  stable moves (dtolnay/rust-toolchain@stable isn't pinned: against the charter's "pin tool versions"). Pin it, then delete the dead ones.
+- (2026-12-29) macOS arm64: no runner for 3 of tonight's 4 release runs, though a small job got one between. See 12-23.
 - Release reliability now counts game releases by their dispatched version (`release vX`), since tags
   are made by publish and no longer push-trigger runs; 0/0 in the old measure was blind.
 
@@ -338,6 +359,7 @@ kind's median (the API doesn't say whether caches hit).
 Over the next few sessions we want to get everything setup properly to allow macos. So choose chunks of work to do. getting the repo itself in line and setting up the appropriate ci. you are tasked with the full thing. within a few sessions we should have macos online. permission to make the changes you need to get this working and online. keep track of this work and your plan until the job is complete.
 
 ## Log
+- 2026-12-29: On arrival push green, v0.1.39's release red only on macOS Shell (still your 12-12 question). Milestone 9 done: release.yml and launcher.yml through step.sh. v0.1.39's Linux job had spent 14 min of its 41 in apt, so the .debs are kept (apt action). Staging drew the same mods' art four times: drawn once and kept between runs, a warm engine step went 901 → 580 s on Linux, 927 → 633 on Windows, with sccache at 100% both times. Branch release runs 52614835976, 52620336807, 52624364014: Linux and Windows green, the package's 9670 files the same as v0.1.39's but the engine, its bake key, VERSION and a newer Ubuntu sqlite. macOS had no runner until after I pushed to master, then went green to its Shell step (10.2 min). Landed 516970796. Deleted four launcher Rust caches (two dead since Rust's stable moved, two my branch's): the cache was over 10 GB, now 6.3. Next: milestone 10, Windows staging's 200 s before the servers.
 - 2026-12-28: No commits since last run but notes; push green, release red only on macOS Shell (still the 12-12 question). Step: push.yml's failures explain themselves (step.sh) and hot's warm build ~110 s → 5 s (no LTO, ccache; e9e6e9e80). Found on the way: committed library.sh sends the build's stdout to /dev/null, so under Ninja a compile error said nothing; the developer has that fix uncommitted in the working tree (`said=...`), so I left the file alone and gave the build its own step. Master green after, cold 5.5 min then warm 1.6. Next: milestone 9's release.yml half.
 - 2026-12-27: Master's push green on arrival; release red only on macOS Shell (GL 2.1, still the developer's 12-12 question). The file: pins were settled by the release control. Step: push/hot through sccache (cd71b6f32): branch 52171181413 (92% hits from the release's objects), 52172161036 (100%, job 5.9 → 3.5 min). Next: time to signal now bound by hot (~3.5) and fast (~1.5); mold in the hot configure, or apt's slow mirror, are the next minutes.
 - 2026-12-26: Master red on arrival, three reds, all from sprints 198-202 (pushed 12-25 as one): (1) push/fast "Check the official mods" ENGINE_MISSING: sprint 198's engine bake ran in every server prepare, so terra publish's art bake and terra check needed an engine; a prepare now takes `assets: "skip"` where only art is read (746f6c015, terra's). (2) release/macos Build the engine: the engine target linked ${CURL_LIBRARY}, static vcpkg curl lost its deps linking terraverse-world; now ${CURL_LINK} (12223c9f6). (3) found by the branch proof: release/windows Build the engine, staging's prepare had the bake's engine start terral (sh) as the sidecar, CreateProcess refused it; on Windows TERRA_CLI is the built .output/bin/terra.exe (0ffb27176). Branch runs 52008317461 (macOS built and linked, red only at Shell; Linux green) and 52011986921 (Linux 12 min warm, Windows 21 green; macOS no runner). Pushed to master. Still red: furniture and stations pin materials as `file:../materials`, which publish refuses: a design call, `.agents/jobs/ci-mods-file-pins.md`. Next: that answer; then a master release dispatch should be green but macOS Shell.
@@ -357,7 +379,6 @@ Over the next few sessions we want to get everything setup properly to allow mac
 - 2026-12-03: Master green on arrival; three reds in the window all fixed upstream. Push/release split and sccache start fixes (c3a7cdeeb..7c5842420) landed today outside this run. Measured only, no step of mine. Runner min/day 133 → 325 (four releases in 1.5 days). Next: macOS into publish.
 - 2026-12-02: Master green on arrival: movement fixed TestMoves upstream (882a17f7), both workflows' latest green. No CI change tonight. TERRA_TOKEN now set, but its account isn't in the terraverse org (release control's note); 2 local commits (online relay) unpushed, not mine. Green rate 0% → 67%.
 - 2026-12-01: No master push since last run; master still red on TestMoves.testBonesStayOut (Linux), a movement regression with its fix in progress in the uncommitted tree (test_moves.cpp, walk.cpp modified). Not a flake, so not skipped; nothing for CI to change. Next run: if it's still red with no movement push, raise it with the developer as needs-person.
-- 2026-11-30: Master red on arrival (sprints 131-139 in one push). Fixed Windows (08f522ec, GROUP vs winsock), run 46514007630 Windows green. Linux TestMoves.testBonesStayOut still red, movement's, needs the developer (see Open). macOS cancelled with no log once. 0/2, 18.7 min, 83 min/day.
 
 ## Questions for the developer
 
