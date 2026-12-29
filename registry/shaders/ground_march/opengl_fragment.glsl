@@ -358,7 +358,8 @@ void main(void)
 	vec4 base = textureGrad(texture0, vec3(uv, layer), vec2(footprint, 0.0), vec2(0.0, footprint));
 	vec3 lit = litNormal(face, normal, g, top.x - low, footprint);
 	// its colour drifting across the land (variation.glsl), as a block's
-	base.rgb *= driftOf(base.rgb, ((mWorld * vec4(hit_local, 1.0)).xyz + cameraOffset).xz / 10.0);
+	vec2 onLand = ((mWorld * vec4(hit_local, 1.0)).xyz + cameraOffset).xz / 10.0;
+	base.rgb *= driftOf(base.rgb, onLand) * fieldOf(base.rgb, onLand);
 	// each column a touch lighter or darker, fixed by where it is (a hash, so no pattern to line up), fading as a
 	// voxel nears a pixel's size: the voxels read on flat ground near, and the far land stays even
 	vec2 voxel = vec2(c) * cell + vec2(level * 7919);

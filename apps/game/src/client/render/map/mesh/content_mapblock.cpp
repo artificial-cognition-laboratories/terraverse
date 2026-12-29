@@ -1620,7 +1620,10 @@ void MapblockMeshGenerator::drawPlantlike(const TileSpec &tile, bool is_rooted)
 			// (its cell rolled where it stands, as it's pointed at: plant_cell::ofBlock of its absolute place)
 			const plant_cell::Cell at = plant_cell::of(stand, c->size);
 			m_herbs->push_back(sward::Herb{ .stand = stand, .x = at.u + at.size / 2, .z = at.v + at.size / 2,
-				.lift = 0, .half = at.size * 0.70710678f, .tall = at.size, .turn = 0, .content = cur_node.n.getContent() });
+				.lift = 0, .half = at.size * 0.70710678f, .tall = at.size,
+				// (turned and leant by where it is, as the grid's are: spots::of)
+				.turn = (float)(((u32)stand.X * 73856093u ^ (u32)stand.Y * 83492791u ^ (u32)stand.Z * 19349663u) * 2654435761u >> 23) * 360 / 512,
+				.tilt = 0.08f, .content = cur_node.n.getContent() });
 			return;
 		}
 		cur_plant.scale = BS / 2 * c->size * 1.41421356f; // (corner to corner, filling its cell)
@@ -2187,7 +2190,7 @@ void MapblockMeshGenerator::drawSpots()
 			const v3f across = s.quads[0][1] - s.quads[0][0];
 			m_herbs->push_back(sward::Herb{ .stand = stand, .x = s.x, .z = s.z, .lift = lift,
 				.half = across.getLength() / 2 / BS, .tall = (s.quads[0][0].Y - s.quads[0][3].Y) / BS,
-				.turn = (float)(std::atan2(across.Z, across.X) * core::RADTODEG) - 45 /* (rotateXZBy's sense) */, .content = s.content });
+				.turn = (float)(std::atan2(across.Z, across.X) * core::RADTODEG) - 45 /* (rotateXZBy's sense) */, .tilt = s.tilt, .content = s.content });
 			continue;
 		}
 		cur_node.origin = intToFloat(rel, BS) + v3f((s.x - 0.5f) * BS, (lift - 0.5f) * BS, (s.z - 0.5f) * BS);

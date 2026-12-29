@@ -462,7 +462,7 @@ void main(void)
 	if (varTop > 0.5 && !skipped(SKIP_PLANTS)) {
 		vec3 painted = plants(col.rgb, varUV / farCell, farBlocks + varUV, max(length(across), length(down)), light);
 		// drifting across the land as the near's (variation.glsl)
-		painted *= driftOf(painted, farBlocks + varUV);
+		painted *= driftOf(painted, farBlocks + varUV) * fieldOf(painted, farBlocks + varUV);
 		col.rgb = mix(painted, col.rgb, steep);
 	}
 	// water lit as the near's (water.glsl): the sky mirrored, the star's glint, what's under showing as deep as it is.

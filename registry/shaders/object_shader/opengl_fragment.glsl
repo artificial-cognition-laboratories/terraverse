@@ -29,6 +29,9 @@ VARYING_ vec3 vNormal;
 VARYING_ vec3 worldPosition;
 #ifdef USE_INSTANCING
 flat VARYING_ vec3 varOwn; // a plant's own colour (variation.glsl: ownOf)
+#ifdef USE_SWAY
+flat VARYING_ vec3 varField; // a small plant's field's and the land's drift there, for its green (variation.glsl)
+#endif
 #endif
 VARYING_ lowp vec4 varColor;
 VARYING_ lowp vec3 varPaint;
@@ -94,7 +97,12 @@ void main(void)
 
 #ifdef USE_INSTANCING
 	// Terraverse: a plant's colour (its vertices') its own, and drifting across the land as the ground's (variation.glsl)
+#ifdef USE_SWAY
+	// (a small plant's is its picture's, its vertices white: read off them, no sprite ever drifted, 2026-12-28)
+	base.rgb *= varOwn * mix(vec3(1.0), varField, grassy(base.rgb * varPaint));
+#else
 	base.rgb *= varOwn * driftOf(varColor.rgb, (worldPosition + cameraOffset).xz / 10.0);
+#endif
 #endif
 
 	// Terraverse: lit as a block is (lighting.glsl), the star only where the shadow map lets it through

@@ -24,6 +24,8 @@ constexpr u32 WIDE = 32;          // slots a row: the texture 2048 texels wide
 // RGBA, a slot's texels at one level, colour not premultiplied
 using Texels = std::vector<float>;
 Texels slotOf(video::IImage *image);
+// How much of a slot a picture `pixels` across (or down) takes: a whole number of texels each
+u32 taken(u32 pixels);
 Texels halved(const Texels &from, u32 side);
 void keepCoverage(Texels &level, float coverage);
 float coverageOf(const Texels &level, float scale);
@@ -34,7 +36,13 @@ Atlas::Atlas(Opts o) :
 	o(o)
 {
 	TF_ZONE("Herbs: atlas");
-	std::vector<std::pair<content_t, Texels>> slots;
+	struct Slot
+	{
+		content_t content;
+		Texels texels;
+		core::dimension2du picture;
+	};
+	std::vector<Slot> slots;
 	for (u32 c = 0; c < o.ndef->size(); c++) {
 		const ContentFeatures &f = o.ndef->get((content_t)c);
 		if (f.drawtype != NDT_PLANTLIKE || f.name.empty() || f.tiledef[0].name.empty())
@@ -44,7 +52,7 @@ Atlas::Atlas(Opts o) :
 			warningstream << "herbs: " << f.name << "'s picture " << f.tiledef[0].name << " couldn't be made: not drawn" << std::endl;
 			continue;
 		}
-		slots.emplace_back((content_t)c, slotOf(image));
+		slots.push_back({ (content_t)c, slotOf(image), image->getDimension() });
 		image->drop();
 	}
 	if (slots.empty())
@@ -60,7 +68,7 @@ Atlas::Atlas(Opts o) :
 		levels[l].assign((size_t)(size.Width >> l) * (size.Height >> l) * 4, 0);
 	for (size_t s = 0; s < slots.size(); s++) {
 		const u32 sx = (u32)(s % WIDE), sy = (u32)(s / WIDE);
-		Texels level = std::move(slots[s].second);
+		Texels level = std::move(slots[s].texels);
 		const float coverage = coverageOf(level, 1);
 		for (u32 l = 0; l < LEVELS; l++) {
 			const u32 side = SLOT >> l, pitch = size.Width >> l;
@@ -80,7 +88,9 @@ Atlas::Atlas(Opts o) :
 				}
 		}
 		const float u0 = (float)(sx * SLOT) / size.Width, v0 = (float)(sy * SLOT) / size.Height;
-		m_slots[slots[s].first] = core::rectf(u0, v0, u0 + (float)SLOT / size.Width, v0 + (float)SLOT / size.Height);
+		const core::dimension2du &d = slots[s].picture;
+		m_slots[slots[s].content] = Sprite{ .uv = core::rectf(u0, v0, u0 + (float)taken(d.Width) / size.Width, v0 + (float)taken(d.Height) / size.Height),
+			.tall = (float)d.Height / std::max(1u, d.Width) };
 	}
 	// made with mip levels (the driver's, of level 0), then the slots' own written over them
 	video::IImage *top = o.driver->createImageFromData(video::ECF_A8R8G8B8, size, levels[0].data(), false, false);
@@ -111,7 +121,7 @@ Atlas::~Atlas()
 	}
 }
 
-std::optional<core::rectf> Atlas::of(content_t content) const
+std::optional<Atlas::Sprite> Atlas::of(content_t content) const
 {
 	const auto it = m_slots.find(content);
 	return it == m_slots.end() ? std::nullopt : std::optional(it->second);
@@ -119,14 +129,21 @@ std::optional<core::rectf> Atlas::of(content_t content) const
 
 namespace {
 
-// A picture as a slot, blown up (or down) to it texel for texel: a pixel sprite stays sharp
+u32 taken(u32 pixels)
+{
+	return pixels == 0 || pixels > Atlas::SLOT ? Atlas::SLOT : Atlas::SLOT / pixels * pixels;
+}
+
+// A picture in a slot's top left, blown up by whole texels (one bigger than the slot, down to it): a pixel sprite stays
+// sharp, every pixel the same size; clear past it
 Texels slotOf(video::IImage *image)
 {
 	const core::dimension2du d = image->getDimension();
+	const u32 wide = taken(d.Width), high = taken(d.Height);
 	Texels out((size_t)Atlas::SLOT * Atlas::SLOT * 4);
-	for (u32 y = 0; y < Atlas::SLOT; y++)
-		for (u32 x = 0; x < Atlas::SLOT; x++) {
-			const video::SColor c = image->getPixel(x * d.Width / Atlas::SLOT, y * d.Height / Atlas::SLOT);
+	for (u32 y = 0; y < high; y++)
+		for (u32 x = 0; x < wide; x++) {
+			const video::SColor c = image->getPixel(x * d.Width / wide, y * d.Height / high);
 			float *o = &out[((size_t)y * Atlas::SLOT + x) * 4];
 			o[0] = c.getRed() / 255.f, o[1] = c.getGreen() / 255.f, o[2] = c.getBlue() / 255.f, o[3] = c.getAlpha() / 255.f;
 		}

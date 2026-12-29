@@ -145,7 +145,8 @@ void main(void)
 #if !(MATERIAL_TYPE == TILE_MATERIAL_LIQUID_TRANSPARENT || MATERIAL_TYPE == TILE_MATERIAL_LIQUID_OPAQUE || \
 		MATERIAL_TYPE == TILE_MATERIAL_WAVING_LIQUID_BASIC || MATERIAL_TYPE == TILE_MATERIAL_WAVING_LIQUID_TRANSPARENT || \
 		MATERIAL_TYPE == TILE_MATERIAL_WAVING_LIQUID_OPAQUE)
-	base.rgb *= driftOf(base.rgb, (worldPosition + cameraOffset).xz / 10.0);
+	vec2 onLand = (worldPosition + cameraOffset).xz / 10.0;
+	base.rgb *= driftOf(base.rgb, onLand) * fieldOf(base.rgb, onLand);
 #endif
 
 	// Terraverse: lit by the star, the sky and the ground's bounce (lighting.glsl), the star only where the shadow

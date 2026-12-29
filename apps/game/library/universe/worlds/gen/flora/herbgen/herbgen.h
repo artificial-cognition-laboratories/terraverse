@@ -11,8 +11,8 @@
 /*
 	herbgen (README.md): the small plants of the quarter grid drawn from their genes. A herb is plain data (what
 	it grows like, its leaves, flowers, ears, fruit, roots or cap, its colours); its stages come from what it has
-	(a cereal heads and ripens, a root crop shows its shoulder); each stage is painted as one pixel sprite, its
-	cell wide and whole quarters tall, every sprite at the same grain (PIXELS a quarter). Pure: the same herb
+	(a cereal heads and ripens, a root crop shows its shoulder); each stage is painted as one pixel sprite, as
+	wide as it stands (standOf) and whole quarters tall, every sprite at the same grain (PIXELS a quarter). Pure: the same herb
 	paints the same pixels on any machine. The engine draws the sprites as the crop table's (bake()).
 */
 namespace herbgen {
@@ -63,6 +63,16 @@ struct Stage
 	float grow = 1;
 };
 std::vector<Stage> stages(const Herb &h);
+
+// How it stands, by its habit: how many quarters its sprite is drawn across (its cell's, and one more where its leaves
+// fall over its neighbours': grasses, ferns, rosettes), and how far its sprites lean out from its foot, degrees (three
+// of them, opening as a tuft does and seen from above; 0: two upright, crossed)
+struct Stand
+{
+	int across = 1;
+	int splay = 0;
+};
+Stand standOf(const Herb &h);
 
 // RGBA, rows from the top
 struct Image

@@ -21,6 +21,11 @@ constexpr Life LIVES[] = { Life::Wild, Life::Wild, Life::Crop, Life::Crop, Life:
 	Life::Crop, Life::Fungus, Life::Wild, Life::Wild, Life::Wild, Life::Woody, Life::Wild, Life::Wild };
 static_assert(sizeof LIVES / sizeof *LIVES == (size_t)Habit::Sward + 1);
 
+// How a habit's sprite stands, indexed by Habit: quarters past its cell, degrees it splays
+constexpr struct { int past, splay; } STANDS[] = { { 1, 18 }, { 1, 5 }, { 0, 0 }, { 1, 20 }, { 0, 0 }, { 0, 0 }, { 2, 24 }, { 0, 0 },
+	{ 1, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 1, 14 } };
+static_assert(sizeof STANDS / sizeof *STANDS == (size_t)Habit::Sward + 1);
+
 constexpr const char *PHASES[] = { "sprout", "leafy", "bud", "flower", "fruit", "ripe", "grown" };
 
 uint64_t seedOf(const Herb &h)
@@ -75,9 +80,15 @@ std::vector<Stage> stages(const Herb &h)
 	return out;
 }
 
+Stand standOf(const Herb &h)
+{
+	const auto &s = STANDS[(size_t)h.habit];
+	return { .across = std::min(4, h.width + s.past), .splay = s.splay }; // (a whole block's sprite is as wide as one gets)
+}
+
 Image paint(const Herb &h, const Stage &s)
 {
-	const int w = h.width * PIXELS, tall = s.height * PIXELS;
+	const int w = standOf(h).across * PIXELS, tall = s.height * PIXELS;
 	Canvas c(w, tall);
 	Rng rng(seedOf(h));
 	const float grown = (float)h.height * PIXELS * s.grow;

@@ -17,15 +17,21 @@ namespace spots {
 
 /*
 	The quarter grid's plants as a mesh draws them (sprint 171): each spot's
-	plant at its stage, two crossed quads of its sprite, its width and height,
-	turned a little by where it is so a field isn't a lattice. Values only:
-	the mesh generator lights and lays them (MapblockMeshGenerator::drawSpots).
+	plant at its stage, two crossed quads of its sprite, its width and height.
+	What grew there by itself, and any grass, stands as it likes: turned any
+	way, off its cell's middle, taller or shorter (2026-12-28: square to the
+	grid, a field's sprites joined into sheets that vanished seen edge on);
+	what's sown keeps its row, a touch uneven. All by where it is, so it's
+	the same each time it's made. It's still its cell that's aimed at
+	(field/hands). Values only: the mesh generator lights and lays them
+	(MapblockMeshGenerator::drawSpots).
 */
 struct Sprite
 {
 	v3s16 ground;      // the node of ground that keeps it (absolute)
 	float x, z;        // its middle on that node's top, from its corner (0..1)
 	content_t content; // its stage's sprite node
+	float tilt = 0;    // how far it may lean, of its height
 	// its quads, BS, from its foot (on the ground, x and z at its middle), each corner as plantlike's are: a plant's two
 	// crossed, a tilled spot's one flat on the ground
 	std::vector<std::array<v3f, 4>> quads;

@@ -9,7 +9,7 @@
 			"leaves": 0.7,
 			"spread": 0.4,
 			"droop": 0.3,
-			"green": "#5f9440",
+			"green": "#569838",
 			"game": {
 				"wild": {
 					"weight": 40,
@@ -48,7 +48,7 @@
 			"leafSize": 0.6,
 			"spread": 0.3,
 			"droop": 0.35,
-			"green": "#5a8c3c",
+			"green": "#4e9034",
 			"ear": "plume",
 			"grain": "#c8c090",
 			"bloomSize": 0.4,
@@ -3197,8 +3197,8 @@
 		},
 		{
 			"id": "ivy",
-			"habit": "vine",
-			"height": 4,
+			"habit": "trailer",
+			"height": 2,
 			"leaf": "lobed",
 			"leaves": 0.9,
 			"leafSize": 0.4,
@@ -3224,8 +3224,8 @@
 		},
 		{
 			"id": "morning_glory",
-			"habit": "vine",
-			"height": 5,
+			"habit": "trailer",
+			"height": 2,
 			"leaf": "heart",
 			"leaves": 0.6,
 			"leafSize": 0.4,
@@ -4671,7 +4671,7 @@
 			"leafSize": 0.8,
 			"spread": 0.25,
 			"droop": 0.3,
-			"green": "#5a9446",
+			"green": "#4f983a",
 			"ear": "cattail",
 			"grain": "#a8a870",
 			"bloomSize": 0.6,

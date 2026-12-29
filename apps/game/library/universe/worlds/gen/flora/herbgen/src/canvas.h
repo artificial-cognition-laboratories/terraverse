@@ -10,7 +10,7 @@
 namespace herbgen::detail {
 
 // What a pixel is part of: shading reads where one part meets another
-enum class Part : uint8_t { Empty, Stem, Leaf, Petal, Eye, Grain, Fruit, Root, Cap, Gill, Wood };
+enum class Part : uint8_t { Empty, Stem, Leaf, Blade, Petal, Eye, Grain, Fruit, Root, Cap, Gill, Wood };
 
 // The same numbers from the same herb on any machine: splitmix64
 class Rng
@@ -52,6 +52,15 @@ public:
 	void line(float x0, float y0, float x1, float y1, float thick, float tip, Part p, uint32_t c);
 	// a curve through a control point (a blade, a frond), as line() does
 	void curve(float x0, float y0, float cx, float cy, float x1, float y1, float thick, float tip, Part p, uint32_t c);
+	// a blade of grass: a curve a pixel wide with no elbows (a pixel only ever meets the next at a side or a corner,
+	// never both), its colour running from its foot's to its tip's; two wide up to `wide` of its length
+	struct Hair
+	{
+		float x0, y0, cx, cy, x1, y1; // its foot, its control point, its tip
+		uint32_t foot, tip;
+		float wide = 0; // 0..1
+	};
+	void hair(const Hair &h);
 	void disc(float x, float y, float r, Part p, uint32_t c);
 	void ellipse(float x, float y, float rx, float ry, Part p, uint32_t c);
 	// a leaf of a kind from (x, y), `len` long toward `angle` (radians from straight up, clockwise), `wide` its

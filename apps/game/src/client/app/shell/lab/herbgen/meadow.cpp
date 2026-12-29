@@ -17,6 +17,15 @@ constexpr float FOV = 0.7f, QUARTER = 0.25f;
 const video::SColor SKY(255, 118, 146, 176);
 const float FIELD = 3; // a field's and a row's length, blocks
 
+// A sprite's quad, standing on the origin: turned about up (radians), its top so far out of its plane, blocks
+struct Leaf
+{
+	float turn = 0;
+	float lean = 0;
+};
+// How a plant's quads stand, as the game's do (sward::Sprites, near)
+std::vector<Leaf> leavesOf(const ::herbgen::Stand &stand, float tall);
+
 // The turf under it all, x and z from -half to half: its top in quarters, each a shade off the next, its sides earth
 shell::Quads::Mesh turf(float half, u64 version);
 
@@ -34,7 +43,7 @@ Meadow::~Meadow()
 
 void Meadow::show(Show s)
 {
-	const bool laid = s.layout != m_show.layout || s.herb.width != m_show.herb.width || s.stages.size() != m_show.stages.size() ||
+	const bool laid = s.layout != m_show.layout || s.herb.width != m_show.herb.width || s.herb.habit != m_show.herb.habit || s.stages.size() != m_show.stages.size() ||
 			s.stage != m_show.stage || s.herb.height != m_show.herb.height;
 	m_show = std::move(s);
 	m_stale = true;
@@ -55,23 +64,26 @@ void Meadow::draw(video::IVideoDriver *driver)
 	m_orbit.look(driver, m_target, m_fit, (float)m_rect.getWidth() / std::max(1, m_rect.getHeight()));
 	m_land.draw(driver);
 	m_figure.draw(driver);
-	// each stage's sprites in one go: two crossed quads each, as the game's spots (spots::of)
-	const float size = m_show.herb.width * QUARTER, half = size * 0.7071f;
+	// each stage's sprites in one go, stood as the game stands them (spots::of, sward::Sprites)
+	const ::herbgen::Stand stand = ::herbgen::standOf(m_show.herb);
+	const float half = stand.across == m_show.herb.width ? stand.across * QUARTER * 0.7071f : stand.across * QUARTER / 2;
 	for (size_t st = 0; st < m_textures.size(); st++) {
 		std::vector<video::S3DVertex> v;
 		std::vector<u16> ix;
 		const float tall = m_show.stages[st].height * QUARTER;
+		const std::vector<Leaf> leaves = leavesOf(stand, tall);
 		for (const Standing &s : m_standing) {
 			if (s.stage != (int)st)
 				continue;
-			for (const float a : { s.turn + 0.7854f, s.turn - 0.7854f }) {
-				const v3f across(std::cos(a) * half, 0, std::sin(a) * half);
+			for (const Leaf &leaf : leaves) {
+				const float a = s.turn + leaf.turn;
+				const v3f across(std::cos(a) * half, 0, std::sin(a) * half), top(-std::sin(a) * leaf.lean, tall, std::cos(a) * leaf.lean);
 				const u16 base = (u16)v.size();
 				const video::SColor white(255, 255, 255, 255);
 				v.emplace_back(s.foot - across, v3f(0, 0, 1), white, v2f(0, 1));
 				v.emplace_back(s.foot + across, v3f(0, 0, 1), white, v2f(1, 1));
-				v.emplace_back(s.foot + across + v3f(0, tall, 0), v3f(0, 0, 1), white, v2f(1, 0));
-				v.emplace_back(s.foot - across + v3f(0, tall, 0), v3f(0, 0, 1), white, v2f(0, 0));
+				v.emplace_back(s.foot + across + top, v3f(0, 0, 1), white, v2f(1, 0));
+				v.emplace_back(s.foot - across + top, v3f(0, 0, 1), white, v2f(0, 0));
 				for (const u16 i : { 0, 1, 2, 0, 2, 3 })
 					ix.push_back(base + i);
 			}
@@ -106,7 +118,12 @@ void Meadow::lay()
 	m_standing.clear();
 	const float cell = m_show.herb.width * QUARTER;
 	const int across = std::max(1, (int)std::lround(FIELD / cell));
-	const auto turnOf = [](int i, int j) { return ((i * 7 + j * 13) % 4) * 1.5708f; }; // (as a spot's: a quarter turn by where it is)
+	// (as a spot's: turned any way and off its cell's middle, by where it is)
+	const auto standing = [&](int stage, v3f middle, int i, int j) {
+		const u32 h = ((u32)i * 73856093u ^ (u32)j * 19349663u) * 2654435761u;
+		const float off = ::herbgen::standOf(m_show.herb).splay > 0 ? 0.4f : 0.2f;
+		return Standing{ stage, middle + v3f((h >> 8 & 0xff) / 127.5f - 1, 0, (h >> 16 & 0xff) / 127.5f - 1) * cell * off, (h >> 24) / 255.f * 6.2832f };
+	};
 	float extent = cell;
 	switch (m_show.layout) {
 	case Layout::Single:
@@ -115,14 +132,14 @@ void Meadow::lay()
 	case Layout::Field:
 		for (int i = 0; i < across; i++)
 			for (int j = 0; j < across; j++)
-				m_standing.push_back({ m_show.stage, v3f((i + 0.5f) * cell - FIELD / 2, 0, (j + 0.5f) * cell - FIELD / 2), turnOf(i, j) });
+				m_standing.push_back(standing(m_show.stage, v3f((i + 0.5f) * cell - FIELD / 2, 0, (j + 0.5f) * cell - FIELD / 2), i, j));
 		extent = FIELD;
 		break;
 	case Layout::Rows: { // a row of each stage, the youngest at the front
 		const int rows = (int)m_show.stages.size();
 		for (int r = 0; r < rows; r++)
 			for (int i = 0; i < across; i++)
-				m_standing.push_back({ r, v3f((i + 0.5f) * cell - FIELD / 2, 0, (rows / 2.f - r - 0.5f) * cell * 1.5f), turnOf(i, r) });
+				m_standing.push_back(standing(r, v3f((i + 0.5f) * cell - FIELD / 2, 0, (rows / 2.f - r - 0.5f) * cell * 1.5f), i, r));
 		extent = std::max(FIELD, rows * cell * 1.5f);
 		break;
 	}
@@ -167,6 +184,14 @@ void Meadow::textures(video::IVideoDriver *driver)
 }
 
 namespace {
+
+std::vector<Leaf> leavesOf(const ::herbgen::Stand &stand, float tall)
+{
+	if (stand.splay == 0)
+		return { { .turn = 0.7854f }, { .turn = -0.7854f } };
+	const float lean = std::tan(stand.splay * core::DEGTORAD) * tall;
+	return { { .turn = 0, .lean = lean }, { .turn = 2.0944f, .lean = lean }, { .turn = 4.1888f, .lean = lean } };
+}
 
 shell::Quads::Mesh turf(float half, u64 version)
 {

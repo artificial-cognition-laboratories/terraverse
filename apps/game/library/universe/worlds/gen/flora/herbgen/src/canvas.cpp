@@ -105,6 +105,31 @@ void Canvas::curve(float x0, float y0, float cx, float cy, float x1, float y1, f
 	}
 }
 
+void Canvas::hair(const Hair &h)
+{
+	m_drawing++;
+	struct At { int x, y; };
+	std::vector<At> path;
+	const int steps = std::max(2, (int)std::ceil((std::hypot(h.cx - h.x0, h.cy - h.y0) + std::hypot(h.x1 - h.cx, h.y1 - h.cy)) * 3));
+	for (int i = 0; i <= steps; i++) {
+		const float t = (float)i / steps, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, d = t * t;
+		const At p{ (int)std::floor(a * h.x0 + b * h.cx + d * h.x1), (int)std::floor(a * h.y0 + b * h.cy + d * h.y1) };
+		if (!path.empty() && path.back().x == p.x && path.back().y == p.y)
+			continue;
+		// (the last an elbow, if the one before it touches this at a corner)
+		if (path.size() > 1 && std::abs(path[path.size() - 2].x - p.x) == 1 && std::abs(path[path.size() - 2].y - p.y) == 1)
+			path.pop_back();
+		path.push_back(p);
+	}
+	for (size_t i = 0; i < path.size(); i++) {
+		const float t = path.size() > 1 ? (float)i / (path.size() - 1) : 0;
+		const uint32_t c = colour::mix(h.foot, h.tip, t);
+		plot(path[i].x, path[i].y, Part::Blade, c);
+		if (t < h.wide)
+			plot(path[i].x + 1, path[i].y, Part::Blade, colour::scale(c, 0.86f));
+	}
+}
+
 void Canvas::disc(float x, float y, float r, Part p, uint32_t c)
 {
 	ellipse(x, y, r, r, p, c);
@@ -174,16 +199,18 @@ Image Canvas::finish(uint64_t grain) const
 			if (p == Part::Empty)
 				continue;
 			float f = 1;
-			if (part(x, y + 1) == Part::Empty || (y + 1 < m_h && other(x, y, x, y + 1)))
-				f *= 1.16f; // lit from above
-			if (part(x, y - 1) == Part::Empty || (y > 0 && other(x, y, x, y - 1)))
-				f *= 0.8f;
-			if (part(x - 1, y) == Part::Empty || part(x + 1, y) == Part::Empty)
-				f *= 0.9f;
-			else if ((x > 0 && other(x, y, x - 1, y)) || (x + 1 < m_w && other(x, y, x + 1, y)))
-				f *= 0.86f;
-			if (p == Part::Leaf || p == Part::Stem) // shade at its foot, as in a sward
-				f *= 0.82f + 0.18f * std::min(1.f, (float)y / std::max(1, m_h / 2));
+			if (p != Part::Blade) { // (a blade's a pixel wide, all edge: its light is its own colour's, foot to tip)
+				if (part(x, y + 1) == Part::Empty || (y + 1 < m_h && other(x, y, x, y + 1)))
+					f *= 1.16f; // lit from above
+				if (part(x, y - 1) == Part::Empty || (y > 0 && other(x, y, x, y - 1)))
+					f *= 0.8f;
+				if (part(x - 1, y) == Part::Empty || part(x + 1, y) == Part::Empty)
+					f *= 0.9f;
+				else if ((x > 0 && other(x, y, x - 1, y)) || (x + 1 < m_w && other(x, y, x + 1, y)))
+					f *= 0.86f;
+				if (p == Part::Leaf || p == Part::Stem) // shade at its foot, as in a sward
+					f *= 0.72f + 0.28f * std::min(1.f, (float)y / std::max(1, m_h / 2));
+			}
 			Rng speck(grain ^ ((uint64_t)x * 73856093u) ^ ((uint64_t)y * 19349663u));
 			f *= 0.95f + 0.1f * speck.unit();
 			const uint32_t c = colour::scale(m_rgb[(size_t)y * m_w + x], f);

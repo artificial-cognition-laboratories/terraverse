@@ -71,7 +71,9 @@ void trailer(Sketch &k)
 	if ((k.flowering() || k.budding()) && k.h.bloom != Bloom::None)
 		for (int i = 0; i < 1 + (int)(k.h.blooms * 3); i++) {
 			const auto [x, y] = nodes[(size_t)k.rng.below((int)nodes.size())];
-			parts::bloom(k.c, k.h, x, k.top * k.rng.range(0.4f, 0.8f), 1 + k.h.bloomSize * 2, k.flowering());
+			const float up = k.top * k.rng.range(0.4f, 0.8f);
+			k.c.hair({ .x0 = x, .y0 = 1, .cx = x + k.rng.range(-1.5f, 1.5f), .cy = up * 0.5f, .x1 = x, .y1 = up, .foot = colour::scale(k.h.stem, 0.7f), .tip = k.h.stem });
+			parts::bloom(k.c, k.h, x, up, 1 + k.h.bloomSize * 2, k.flowering());
 		}
 	if (!k.fruiting() || k.h.fruit == Fruit::None)
 		return;

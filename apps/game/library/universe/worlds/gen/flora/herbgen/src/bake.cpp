@@ -14,11 +14,13 @@ namespace {
 
 const double DAYS = 0.1; // TEMP(2026-12-15): a stage lasts a tenth of a game day while crops are played with
 
-Json::Value spriteNode(const std::string &name, const std::string &file);
+// (`splay`: how far it leans out as it stands, degrees, kept as a group for what draws it: Stand)
+Json::Value spriteNode(const std::string &name, const std::string &file, int splay);
 // What breaking it gives: its game's own, or made from what sows it and what it yields
 Json::Value dropsOf(const Herb &h);
-// a sward's individuals a stage, its own first
-constexpr int SWARD_VARIANTS = 4;
+// How many individuals a stage has, its own first: a grass's most, as a field is made of nothing else; what grows wild
+// a few once it's grown, as that's how the world's made; one while it's young or a crop's
+int individuals(const Herb &h, bool grown);
 // A word's first letter upper case
 std::string sentence(std::string s);
 
@@ -49,25 +51,27 @@ Baked bake(const std::vector<Herb> &herbs, const Json::Value &crops)
 		plant["name"] = h.name;
 		plant["width"] = h.width / 4.0;
 		const std::vector<Stage> st = stages(h);
+		const Stand stand = standOf(h);
 		const double days = h.game.get("days", DAYS).asDouble();
 		for (size_t i = 0; i < st.size(); i++) {
 			const std::string name = "core:herb_" + h.id + "_" + std::to_string(i), file = "herb_" + h.id + "_" + std::to_string(i) + ".png";
 			out.images.push_back({ file, paint(h, st[i]) });
-			nodes[name] = spriteNode(h.name, file);
+			nodes[name] = spriteNode(h.name, file, stand.splay);
 			Json::Value stage;
 			stage["node"] = name;
 			stage["height"] = st[i].height * 4;
 			stage["days"] = i + 1 < st.size() ? days : 0;
-			// a sward's other individuals, so a field's spots never repeat in rows (each picked by where it is)
-			if (h.habit == Habit::Sward)
-				for (int v = 1; v < SWARD_VARIANTS; v++) {
-					Herb other = h;
-					other.variant = h.variant + v * 7;
-					const std::string vname = name + "_v" + std::to_string(v), vfile = "herb_" + h.id + "_" + std::to_string(i) + "_v" + std::to_string(v) + ".png";
-					out.images.push_back({ vfile, paint(other, st[i]) });
-					nodes[vname] = spriteNode(h.name, vfile);
-					stage["variants"].append(vname);
-				}
+			if (stand.across != h.width)
+				stage["across"] = stand.across / 4.0; // (blocks, past its cell: else its cell's corner to corner)
+			// its other individuals, so neighbours never repeat (each picked by where it is)
+			for (int v = 1; v < individuals(h, i + 1 == st.size()); v++) {
+				Herb other = h;
+				other.variant = h.variant + v * 7;
+				const std::string vname = name + "_v" + std::to_string(v), vfile = "herb_" + h.id + "_" + std::to_string(i) + "_v" + std::to_string(v) + ".png";
+				out.images.push_back({ vfile, paint(other, st[i]) });
+				nodes[vname] = spriteNode(h.name, vfile, stand.splay);
+				stage["variants"].append(vname);
+			}
 			plant["stages"].append(stage);
 		}
 		if (h.game.isMember("wild"))
@@ -101,7 +105,12 @@ Baked bake(const std::vector<Herb> &herbs, const Json::Value &crops)
 
 namespace {
 
-Json::Value spriteNode(const std::string &name, const std::string &file)
+int individuals(const Herb &h, bool grown)
+{
+	return h.habit == Habit::Sward ? 6 : grown && h.game.isMember("wild") ? 3 : 1;
+}
+
+Json::Value spriteNode(const std::string &name, const std::string &file, int splay)
 {
 	Json::Value n;
 	n["description"] = name;
@@ -116,6 +125,8 @@ Json::Value spriteNode(const std::string &name, const std::string &file)
 	n["drop"] = "";
 	n["groups"]["not_in_creative_inventory"] = 1;
 	n["groups"]["spot"] = 1;
+	if (splay > 0)
+		n["groups"]["splay"] = splay;
 	return n;
 }
 

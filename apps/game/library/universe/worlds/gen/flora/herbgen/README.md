@@ -13,7 +13,8 @@ sprite is cheap to draw by the thousand and reads at voxel scale.
 |---|---|
 | `Herb` | Its genes: `habit` (grass, reed, cereal, rosette, upright, bush, fern, vine, trailer, mushroom, moss, lichen, pad, sapling, cactus), `width` (1, 2 or 4 spots) and `height` (quarters), its leaves, flowers, ears, fruit, root or cap and their colours; `game`, the crop table's own fields, kept as written |
 | `stages(h)` | Its life from what it has: a crop sprouts, leafs, buds and flowers if it blooms, fruits and ripens if it bears; a wild plant sprouts, grows and flowers; a fungus buttons and grows |
-| `paint(h, stage)` | That stage's sprite: `width × PIXELS` wide, `height × PIXELS` tall (16 pixels a quarter, every sprite at one grain) |
+| `standOf(h)` | How it stands, by its habit: how many quarters its sprite's drawn across (a grass's, fern's or rosette's goes past its cell, over its neighbours) and how far its sprites lean out of its foot (`splay`, a node group the game reads: three leaning quads, not two crossed) |
+| `paint(h, stage)` | That stage's sprite: `standOf(h).across × PIXELS` wide, `height × PIXELS` tall (16 pixels a quarter, every sprite at one grain) |
 | `icon(h, Produce/Seed)` | Its yield and its seed as 16 × 16 inventory pictures |
 | `genes()` | The genes as one table (id, kind, range or choices): the lab's panel, herbs.json's keys |
 | `read`, `readHerb`, `write`, `writeAll` | herbs.json: only what differs from a herb's defaults is written; an unknown gene or a value out of range is refused (`errors.json`) |
@@ -29,13 +30,19 @@ Pure and deterministic: the same herb paints the same pixels on any machine (its
 canvas.*     a sprite being drawn: whole pixels, each a part, a colour and the shape that drew it; finish() shades it
              as pixel art is (lit from above, darker where it meets air, another part or another shape, a speck of grain)
 parts.*      what every habit puts on its stems: flowers, ears, fruit, roots, mushrooms, fronds and compound leaves
-habits.*     the soft-stemmed habits' painters (grass, reed, cereal, rosette, upright, bush, fern), and the table of painters by habit
+sward.cpp    grasses, as tufts: a few thin curved blades from a narrow foot, air between them (held by a test: a sward's
+             foot is under 45% filled, its tips under 20%), dark at the root, light at the tip, one now and then dead
+habits.*     the soft-stemmed habits' painters (reed, cereal, rosette, upright, bush, fern), and the table of painters by habit
 odd.cpp      the rest: seedling, vine (on its stake), trailer, mushroom, moss, lichen, pad, sapling, cactus
 life.cpp     stages by how a habit lives (a table), paint, icons
 table.cpp    the genes' table, read and write
 bake.cpp     herbs into the crop table
 png.cpp      TEMP(2026-12-22): look's PNG writer twice, till a PNG writer has a library of its own in platform/
 ```
+
+A field's look is mostly not in the sprite: the game turns, nudges and leans each plant by where it is (`spots::of`),
+and tints it by its field, its clump and itself (`registry/shaders/include/variation.glsl`), the turf under it by the
+same field. So a sward is painted open and plain, in six variants, and never tinted here.
 
 No threads; nothing kept between calls.
 

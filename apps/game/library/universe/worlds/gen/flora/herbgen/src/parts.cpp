@@ -202,6 +202,29 @@ void mushroom(Canvas &c, const Herb &h, float x, float tall, float wide, Rng &rn
 			c.plot((int)std::floor(x + rng.range(-wide * 0.7f, wide * 0.7f)), (int)std::floor(tall + rng.range(0.f, wide * 0.6f)), Part::Eye, h.spots);
 }
 
+void arch(Canvas &c, const Herb &h, const Arch &a, uint32_t green, Rng &rng)
+{
+	const float len = std::hypot(a.cx - a.x0, a.cy - a.y0) * 0.8f + std::hypot(a.x1 - a.cx, a.y1 - a.cy) * 0.8f;
+	const float most = std::clamp(len * (0.07f + 0.09f * h.leafSize), 1.f, 4.5f);
+	const int n = std::max(3, (int)(len / (most > 3 ? 3.f : 2.3f)));
+	for (int i = 1; i <= n; i++) {
+		const float t = (float)i / (n + 1), u = 1 - t;
+		const float x = u * u * a.x0 + 2 * u * t * a.cx + t * t * a.x1, y = u * u * a.y0 + 2 * u * t * a.cy + t * t * a.y1;
+		const float along = std::atan2(2 * u * (a.cx - a.x0) + 2 * t * (a.x1 - a.cx), 2 * u * (a.cy - a.y0) + 2 * t * (a.y1 - a.cy));
+		// (bare at its foot, longest a third up)
+		const float l = most * std::min(1.f, t * 3.2f) * std::pow(u, 0.6f) * rng.range(0.85f, 1.1f);
+		if (l < 0.6f)
+			continue;
+		const uint32_t g = colour::scale(colour::mix(green, h.dry, 0.1f * t), (0.82f + 0.3f * t) * rng.range(0.93f, 1.07f));
+		for (const float side : { -1.f, 1.f }) {
+			const float la = along + side * 1.2f;
+			c.hair({ .x0 = x, .y0 = y, .cx = x + std::sin(la) * l * 0.5f, .cy = y + std::cos(la) * l * 0.5f, .x1 = x + std::sin(la) * l,
+				.y1 = y + std::cos(la) * l - l * 0.25f, .foot = colour::scale(g, 0.85f), .tip = colour::scale(g, 1.08f) });
+		}
+	}
+	c.hair({ .x0 = a.x0, .y0 = a.y0, .cx = a.cx, .cy = a.cy, .x1 = a.x1, .y1 = a.y1, .foot = colour::scale(green, 0.5f), .tip = colour::scale(green, 1.02f) });
+}
+
 void frond(Canvas &c, const Herb &h, float x, float y, float angle, float len, float bow, uint32_t green, Rng &rng)
 {
 	// up along its angle, then arching out and over by its bow

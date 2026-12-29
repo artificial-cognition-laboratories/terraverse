@@ -18,6 +18,13 @@ void fruit(Canvas &c, const Herb &h, float x, float y, float size, bool ripe, Rn
 void root(Canvas &c, const Herb &h, float x, float size);
 // A mushroom: its stem `tall`, its cap `wide`
 void mushroom(Canvas &c, const Herb &h, float x, float tall, float wide, Rng &rng);
+// A fern's frond along a curve from its foot over to its tip: a midrib, its leaflets in pairs, longest a third up,
+// shrinking to its tip, a gap between each pair
+struct Arch
+{
+	float x0, y0, cx, cy, x1, y1;
+};
+void arch(Canvas &c, const Herb &h, const Arch &a, uint32_t green, Rng &rng);
 // A compound leaf or frond: a midrib from (x, y) toward `angle`, bowed by `bow`, leaflets along it
 void frond(Canvas &c, const Herb &h, float x, float y, float angle, float len, float bow, uint32_t green, Rng &rng);
 

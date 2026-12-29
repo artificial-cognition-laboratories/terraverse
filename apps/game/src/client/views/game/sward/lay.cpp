@@ -19,7 +19,7 @@ const float TALLER = 0.6f;     // how far either way of its grass's height a cel
 u32 roll(v3s16 at, int k);
 float nearest(float size); // of the sizes a plant's cell is (SIZES), the nearest
 core::matrix4 tuftAt(float x, float y, float z, float turn);
-core::matrix4 herbAt(const Herb &h);
+core::matrix4 herbAt(const Herb &h, u32 roll);
 
 } // namespace
 
@@ -106,7 +106,7 @@ std::vector<Tuft> Lay::herbs(v3s16 bp, const std::vector<Herb> &herbs, const blo
 			continue;
 		// (its rank by where it stands and which it is: the same each time its block's laid)
 		const u32 r = roll(h.stand, 200 + (int)(h.x * 4) + 4 * (int)(h.z * 4));
-		out.push_back(Tuft{ *node * herbAt(h), HERBS, h.content, m_place.lightOf(around, h.stand, 1),
+		out.push_back(Tuft{ *node * herbAt(h, r), HERBS, h.content, m_place.lightOf(around, h.stand, 1),
 			(r & 0xffff) / 65536.f });
 	}
 	return out;
@@ -145,15 +145,17 @@ core::matrix4 tuftAt(float x, float y, float z, float turn)
 }
 
 // A herb's sprite mesh (Sprites: two quads crossed at ±45°, each 1/√2 either side and a block tall, from its foot) to
-// node units round its node's centre: turned as rotateXZBy turns, as wide and tall as it's drawn
-core::matrix4 herbAt(const Herb &h)
+// node units round its node's centre: turned as rotateXZBy turns, as wide and tall as it's drawn, its top leant off its
+// foot some way by `roll`
+core::matrix4 herbAt(const Herb &h, u32 roll)
 {
 	const float wide = h.half / 0.70710678f;
 	const float a = h.turn * core::DEGTORAD, c = std::cos(a), s = std::sin(a);
+	const float to = (roll >> 16 & 0xff) / 255.f * 6.2831853f, lean = h.tilt * h.tall * (roll >> 24) / 255.f;
 	core::matrix4 m;
 	// (columns: x to (c, s), z to (−s, c), as rotateXZBy; then scaled)
 	m[0] = c * wide; m[1] = 0; m[2] = s * wide;
-	m[4] = 0; m[5] = h.tall; m[6] = 0;
+	m[4] = std::cos(to) * lean; m[5] = h.tall; m[6] = std::sin(to) * lean;
 	m[8] = -s * wide; m[9] = 0; m[10] = c * wide;
 	m.setTranslation(v3f(h.x - 0.5f, h.lift - 0.5f, h.z - 0.5f));
 	return m;

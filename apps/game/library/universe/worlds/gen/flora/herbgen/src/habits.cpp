@@ -40,26 +40,6 @@ Painter painterOf(Habit h)
 	return PAINTERS[(size_t)h];
 }
 
-void grass(Sketch &k)
-{
-	const int n = std::max(2, (int)((3 + k.h.leaves * 12) * std::sqrt(k.s.grow)));
-	const float dry = k.ripe() ? 0.55f : 0;
-	for (int i = 0; i < n; i++) {
-		const float bx = k.cx + k.rng.range(-k.half, k.half) * 0.55f;
-		const float a = k.rng.range(-1, 1) * (0.15f + 0.75f * k.h.spread);
-		blade(k, bx, 0, a, k.top * k.rng.range(0.55f, 1.f), 1 + k.h.leafSize * 2.2f, greenOf(k, dry));
-	}
-	if (k.h.ear == Ear::None || !(k.flowering() || k.ripe()))
-		return;
-	const float len = 3 + k.h.bloomSize * 8;
-	for (int i = 0; i < 1 + (int)(k.h.blooms * 4); i++) {
-		const float sx = k.cx + k.rng.range(-k.half, k.half) * 0.4f, st = k.top * k.rng.range(0.85f, 1.f), lean = k.rng.range(-0.25f, 0.25f);
-		const float ex = sx + std::sin(lean) * (st - len), ey = std::cos(lean) * (st - len);
-		k.c.line(sx, 0, ex, ey, 1, 1, Part::Stem, greenOf(k, dry));
-		parts::ear(k.c, k.h, ex, ey, len, lean * 1.5f, k.ripe(), k.rng);
-	}
-}
-
 void reed(Sketch &k)
 {
 	const int n = 2 + (int)(k.h.leaves * 3);
@@ -135,8 +115,15 @@ void upright(Sketch &k)
 {
 	const int n = std::max(1, (int)(1 + k.h.spread * 2.5f));
 	const float node = std::max(3.f, 4 + (1 - k.h.leaves) * 6);
-	struct Tip { float x, y; };
-	std::vector<Tip> tips, nodes;
+	// a stem's top, and the stem to it (its foot, its bow): its height runs evenly up it, so where it is at a height is known
+	struct Tip
+	{
+		float x, y, foot, bow;
+		float at(float h) const { const float t = y > 0 ? h / y : 1, u = 1 - t; return u * u * foot + 2 * u * t * bow + t * t * x; }
+	};
+	struct Node { float x, y; };
+	std::vector<Tip> tips;
+	std::vector<Node> nodes;
 	const float scale = std::max(16, k.c.width()) * 0.4f;
 	for (int i = 0; i < 2 + (int)(k.h.leaves * 4); i++) { // its foot's leaves
 		const float a = k.rng.range(0.7f, 1.4f) * (i & 1 ? 1 : -1);
@@ -146,25 +133,31 @@ void upright(Sketch &k)
 		const float sx = k.cx + (n > 1 ? k.rng.range(-k.half, k.half) * 0.4f : 0), lean = k.rng.range(-0.25f, 0.25f) * k.h.spread;
 		const float st = k.top * (i == 0 ? 1 : k.rng.range(0.7f, 0.95f)) - (k.h.bloom != Bloom::None ? 2 + k.h.bloomSize * 3 : 0);
 		const float ex = sx + std::sin(lean) * st, ey = std::cos(lean) * st;
-		k.c.curve(sx, 0, sx + (ex - sx) * 0.2f, ey * 0.5f, ex, ey, k.h.leafSize > 0.75f ? 2 : 1, 1, Part::Stem, k.h.stem);
-		tips.push_back({ ex, ey });
+		// (never a rod: bowed one way at its middle, more the taller)
+		const float bow = k.rng.range(-1, 1) * std::min(3.5f, 0.8f + st * 0.05f), bx = sx + (ex - sx) * 0.3f + bow * 2;
+		k.c.curve(sx, 0, bx, ey * 0.5f, ex, ey, k.h.leafSize > 0.75f ? 2 : 1, 1, Part::Stem, k.h.stem);
+		tips.push_back({ ex, ey, sx, bx });
+		const float first = k.rng.unit() < 0.5f ? 1.f : -1.f;
 		int j = 0;
-		for (float y = node * 0.7f; y < st * 0.92f; y += node, j++) {
-			const float t = y / st, px = sx + (ex - sx) * t + (sx - ex) * 0.2f * t * (1 - t), side = (j + i) & 1 ? 1.f : -1.f;
-			const float len = (2.5f + k.h.leafSize * scale * 1.3f) * (1 - t * 0.45f);
-			leafOf(k, px, y, side * (0.9f + k.h.droop * 0.8f), len, greenOf(k));
+		for (float y = node * k.rng.range(0.4f, 0.9f); y < st * 0.92f; y += node * k.rng.range(0.65f, 1.4f), j++) {
+			const float t = y / st, u = 1 - t, px = u * u * sx + 2 * u * t * bx + t * t * ex, side = j & 1 ? first : -first;
+			// (its low leaves big and hanging, its high ones small and held up; now and then one's lost)
+			if (k.rng.unit() < 0.12f)
+				continue;
+			const float len = (2.5f + k.h.leafSize * scale * 1.3f) * (1.1f - t * 0.65f) * k.rng.range(0.75f, 1.2f);
+			leafOf(k, px, y, side * (1.15f - t * 0.6f + k.h.droop * 0.8f * u + k.rng.range(-0.2f, 0.2f)), len, greenOf(k));
 			nodes.push_back({ px + side * 1.5f, y });
 			if (k.h.spread > 0.55f && j % 3 == 1 && t < 0.75f) { // a side shoot, flowering too
-				const float bl = st * 0.25f, bx = px + side * bl * 0.6f, by = y + bl * 0.8f;
-				k.c.line(px, y, bx, by, 1, 1, Part::Stem, k.h.stem);
-				tips.push_back({ bx, by });
+				const float bl = st * k.rng.range(0.18f, 0.32f), hx = px + side * bl * 0.6f, by = y + bl * 0.8f;
+				k.c.line(px, y, hx, by, 1, 1, Part::Stem, k.h.stem);
+				tips.push_back({ hx, by, hx, hx });
 			}
 		}
 	}
 	if (k.fruiting() && k.h.fruit != Fruit::None && !nodes.empty())
 		for (int i = 0; i < 1 + (int)(k.h.fruits * 5); i++) {
 			const size_t low = nodes.size() / 3; // (on its upper two thirds)
-			const Tip &at = nodes[low + (size_t)k.rng.below((int)(nodes.size() - low))];
+			const Node &at = nodes[low + (size_t)k.rng.below((int)(nodes.size() - low))];
 			parts::fruit(k.c, k.h, at.x, at.y - 1, 1 + k.h.fruitSize * 3, k.ripe(), k.rng);
 		}
 	if (k.fruiting() || k.s.phase == Phase::Grown)
@@ -176,7 +169,7 @@ void upright(Sketch &k)
 		if (k.h.bloom == Bloom::Spike) // florets up the stem's top
 			for (float y = t.y * 0.65f; y <= t.y; y += 1.5f)
 				for (const float side : { -1.f, 1.f })
-					k.c.plot((int)std::floor(t.x + side * (k.budding() ? 0.5f : 0.6f + r * 0.35f)), (int)y, Part::Petal,
+					k.c.plot((int)std::floor(t.at(y) + side * (k.budding() ? 0.5f : 0.6f + r * 0.35f)), (int)y, Part::Petal,
 							k.budding() ? colour::mix(k.h.green, k.h.petal, 0.4f) : colour::scale(k.h.petal, k.rng.range(0.9f, 1.1f)));
 		parts::bloom(k.c, k.h, t.x, t.y, r, k.flowering());
 	}
@@ -210,14 +203,22 @@ void bush(Sketch &k)
 	}
 }
 
+// A shuttlecock of fronds: the inner stand, the outer arch over and hang, each its own length
 void fern(Sketch &k)
 {
-	const int n = std::max(2, (int)((3 + k.h.leaves * 6) * std::sqrt(k.s.grow)));
-	const float fan = 0.25f + 0.75f * k.h.spread;
-	for (int i = 0; i < n; i++) {
-		const float a = -fan + 2 * fan * (i + k.rng.range(0.2f, 0.8f)) / n;
-		const float x = k.cx + k.rng.range(-1, 1);
-		parts::frond(k.c, k.h, x, 0, a, fit(k, x, 0, a, k.top * k.rng.range(0.75f, 1.05f), 0.15f), k.h.droop * 0.4f * (a < 0 ? -1 : 1), greenOf(k), k.rng);
+	const int n = std::max(3, (int)std::lround((2.5f + k.h.leaves * 4) * std::sqrt(k.s.grow)));
+	const float edge = k.c.width() / 2.f - 2.5f;
+	for (int i = 0; i < n; i++) { // the outer first, the inner over them and lighter
+		const int j = i % 2 ? i / 2 : n - 1 - i / 2;
+		const float share = std::clamp(((j + k.rng.range(0.15f, 0.85f)) / n) * 2 - 1, -1.f, 1.f);
+		// (none straight up: a frond down the middle reads as a little tree)
+		const float out = 0.28f + 0.72f * std::abs(share), side = share < 0 ? -out : out;
+		const float peak = std::min(k.c.height() - 3.f, k.top * k.rng.range(0.78f, 1.f) * (1 - 0.42f * out));
+		const float tx = k.cx + side * edge * (0.6f + 0.4f * k.h.spread) + k.rng.range(-1, 1);
+		const float ty = peak * (1 - (0.25f + 0.6f * k.h.droop) * out);
+		// (its control point over its peak: the curve's highest just reaches it)
+		parts::arch(k.c, k.h, { .x0 = k.cx + side * 2, .y0 = 0, .cx = k.cx + (tx - k.cx) * 0.45f, .cy = peak * (1.05f + 0.45f * out), .x1 = tx, .y1 = ty },
+				colour::scale(greenOf(k), 0.78f + 0.3f * (1 - out)), k.rng);
 	}
 }
 
@@ -240,6 +241,8 @@ void blade(Sketch &k, float x, float y, float angle, float len, float wide, uint
 	len = fit(k, x, y, angle, len, k.h.droop * 0.35f);
 	const float tx = x + std::sin(angle) * len + side * k.h.droop * len * 0.35f, ty = y + std::cos(angle) * len * (1 - k.h.droop * 0.3f);
 	const float mx = x + std::sin(angle) * len * 0.45f, my = y + std::cos(angle) * len * 0.7f;
+	if (wide < 1.7f) // (thin: a blade of grass, its foot in shade)
+		return k.c.hair({ .x0 = x, .y0 = y, .cx = mx, .cy = my, .x1 = tx, .y1 = ty, .foot = colour::scale(g, 0.75f), .tip = colour::scale(g, 1.08f) });
 	k.c.curve(x, y, mx, my, tx, ty, wide, 1, Part::Leaf, g);
 }
 

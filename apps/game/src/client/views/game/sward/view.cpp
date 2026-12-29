@@ -22,7 +22,7 @@ namespace {
 const float SCAN_EVERY = 0.25f; // s between finding the grass anew
 const Rings GRASS{ .near = 16, .middle = 40, .reach = 64 };
 // (a small plant's sprite is cheap, and the far view paints none: they go further, thinning)
-const Rings HERBS{ .near = 16, .middle = 32, .reach = 56 };
+const Rings HERBS{ .near = 11, .middle = 28, .reach = 56 };
 
 } // namespace
 
@@ -33,7 +33,7 @@ View::View(Opts o) :
 	m_catalogued({ .catalogue = o.catalogue, .reach = GRASS.reach }),
 	m_atlas(o.herbs && drawable(o) ? std::make_unique<Atlas>(Atlas::Opts{ .driver = o.smgr->getVideoDriver(),
 			.textures = o.textures, .ndef = o.ndef }) : nullptr),
-	m_sprites(m_atlas ? std::make_unique<Sprites>(Sprites::Opts{ .driver = o.smgr->getVideoDriver(), .atlas = *m_atlas })
+	m_sprites(m_atlas ? std::make_unique<Sprites>(Sprites::Opts{ .driver = o.smgr->getVideoDriver(), .atlas = *m_atlas, .ndef = o.ndef })
 			: nullptr),
 	m_gpu(grassOf(o, m_catalogued)),
 	m_herbs(herbsOf(o, m_atlas.get(), m_sprites.get()))
