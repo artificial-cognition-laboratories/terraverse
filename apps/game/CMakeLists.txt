@@ -67,6 +67,7 @@ endif()
 set(BUILD_CLIENT TRUE CACHE BOOL "Build client")
 set(BUILD_SERVER FALSE CACHE BOOL "Build server")
 set(BUILD_UNITTESTS TRUE CACHE BOOL "Build unittests")
+set(BUILD_BENCHMARKS TRUE CACHE BOOL "Build the benchmarks (tests/benchmarks: bun perf); a release doesn't")
 set(BUILD_DOCUMENTATION TRUE CACHE BOOL "Build documentation")
 
 set(DEFAULT_ENABLE_LTO TRUE)

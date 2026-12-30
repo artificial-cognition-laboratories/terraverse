@@ -20,6 +20,7 @@ common=(
 	-DTERRAVERSE_RELEASE=TRUE
 	-DENABLE_POSTGRESQL=OFF -DENABLE_LEVELDB=OFF
 	-DENABLE_UPDATE_CHECKER=OFF
+	-DBUILD_BENCHMARKS=OFF # (nothing in a release runs them, and linking them with LTO was a minute of Linux's)
 	-DTERRAVERSE_VERSION="$version"
 	-DPRECOMPILE_HEADERS=OFF # (built without, a missing include fails here and not on a player's compiler)
 )
