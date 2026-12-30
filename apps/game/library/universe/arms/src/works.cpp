@@ -38,7 +38,8 @@ bool byHand(Action a) { return a == Action::BOLT || a == Action::PUMP || a == Ac
 bool blows(Action a) { return a == Action::SEMI || a == Action::BURST || a == Action::AUTO; }
 
 // Loading whole, by how far through: the old magazine out, the new one in, then the slide let go
-constexpr float OUT_FROM = 0.12f, OUT = 0.3f, IN_FROM = 0.5f, IN = 0.72f, LET_GO = 0.82f, HOME_BY = 0.88f;
+// (never IN or OUT alone: windows.h defines both away)
+constexpr float OUT_FROM = 0.12f, OUT_BY = 0.3f, IN_FROM = 0.5f, IN_BY = 0.72f, LET_GO = 0.82f, HOME_BY = 0.88f;
 } // namespace
 
 Stroke stroke(Part part, const State &s)
@@ -76,7 +77,7 @@ Stroke stroke(Part part, const State &s)
 	case Part::MAGAZINE: {
 		if (!s.reloading || s.loads == Loads::EACH)
 			return {};
-		return { .by = there(r, OUT_FROM, OUT, IN_FROM, IN), .shown = r < OUT + 0.04f || r > IN_FROM - 0.04f };
+		return { .by = there(r, OUT_FROM, OUT_BY, IN_FROM, IN_BY), .shown = r < OUT_BY + 0.04f || r > IN_FROM - 0.04f };
 	}
 	case Part::BARREL:
 		return { .turn = s.reloading ? there(r, 0.05f, 0.2f, 0.8f, 0.92f) : 0 };
@@ -107,7 +108,7 @@ std::optional<Hand> hand(const State &s, const std::set<Part> &has)
 		if (s.loads == Loads::EACH) // to the pouch and back, a round each time
 			return on(Side::LEFT, Part::BODY, there(r, 0.05f, 0.4f, 0.55f, 0.95f));
 		if (has.count(Part::MAGAZINE))
-			return on(Side::LEFT, Part::MAGAZINE, there(r, 0, OUT_FROM, IN, IN + 0.1f));
+			return on(Side::LEFT, Part::MAGAZINE, there(r, 0, OUT_FROM, IN_BY, IN_BY + 0.1f));
 		if (has.count(Part::BOLT))
 			return on(Side::RIGHT, Part::BOLT, there(r, 0, 0.08f, 0.92f, 1));
 		return on(Side::LEFT, Part::BODY, there(r, 0.2f, 0.4f, 0.55f, 0.75f));

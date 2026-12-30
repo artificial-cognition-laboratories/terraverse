@@ -8,6 +8,8 @@
 #include "src/client/world/session/client.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include <algorithm>
+#include <cmath>
+#include <numbers>
 
 namespace headless::skills {
 
@@ -41,7 +43,7 @@ public:
 		keys.yaw = std::hypot(way.X, way.Z) < 1e-3f ? now.yaw : std::atan2(-way.X, way.Z);
 		keys.pitch = -std::atan2(way.Y, std::hypot(way.X, way.Z));
 		constexpr float THERE = 0.02f; // rad
-		if (std::abs(std::remainder(keys.yaw - now.yaw, 2 * M_PIf)) > THERE || std::abs(keys.pitch - now.pitch) > THERE)
+		if (std::abs(std::remainder(keys.yaw - now.yaw, 2 * std::numbers::pi_v<float>)) > THERE || std::abs(keys.pitch - now.pitch) > THERE)
 			return { .keys = keys };
 		Json::Value v;
 		v["facing"] = wayTo(now.state.foot, m_at);

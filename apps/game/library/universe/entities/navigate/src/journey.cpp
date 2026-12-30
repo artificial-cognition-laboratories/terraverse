@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace navigate {
 
@@ -139,7 +140,7 @@ Journey::Told Journey::step(const State &now, float dt)
 	if (m_round > 0) {
 		m_round -= dt;
 		m_want = m_round <= 0;
-		out.keys.yaw = 2 * M_PIf * m_round / ROUND;
+		out.keys.yaw = 2 * std::numbers::pi_v<float> * m_round / ROUND;
 		out.keys.pitch = 0.35f; // (the ground, more than the sky)
 		if (!m_want)
 			return out;

@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <numbers>
 
 namespace game_test {
 
@@ -173,7 +174,7 @@ Walked::Went Walked::go(const Goal &goal, float seconds, const std::function<voi
 			went.why = told.end;
 			return went;
 		}
-		const float turn = std::remainder(told.keys.yaw - m_yaw, 2 * M_PIf);
+		const float turn = std::remainder(told.keys.yaw - m_yaw, 2 * std::numbers::pi_v<float>);
 		m_yaw += std::clamp(turn, -TURN * (float)physics::STEP, TURN * (float)physics::STEP);
 		m_pitch += std::clamp(told.keys.pitch - m_pitch, -TURN * (float)physics::STEP, TURN * (float)physics::STEP);
 		if (told.keys.use) {

@@ -3,6 +3,8 @@
 
 #include "src/client/app/headless/skills/skill.h"
 #include <algorithm>
+#include <cmath>
+#include <numbers>
 
 namespace headless::skills {
 
@@ -69,7 +71,7 @@ std::string wayTo(const v3f &from, const v3f &to)
 	const float flat = std::hypot(d.X, d.Z);
 	std::string way;
 	if (flat > 0.7f)
-		way = WAYS[(int)std::lround(std::atan2(d.X, d.Z) / (M_PIf / 4) + 8) % 8];
+		way = WAYS[(int)std::lround(std::atan2(d.X, d.Z) / (std::numbers::pi_v<float> / 4) + 8) % 8];
 	if (std::abs(d.Y) > 1.5f && std::abs(d.Y) > flat * 0.2f)
 		way += std::string(way.empty() ? "" : ", ") + (d.Y > 0 ? "up" : "down");
 	return way.empty() ? "here" : way;

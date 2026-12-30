@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace navigate {
 
@@ -36,7 +37,7 @@ constexpr float ALIGNED = 0.7f;     // radians: turned further than this from it
 constexpr float PATIENCE[] = { 2.4f, 2.6f, 2.0f, 3.0f, 3.0f, 3.0f, 2.5f, 3.5f };
 
 float flat(const v3f &a, const v3f &b) { return std::hypot(a.X - b.X, a.Z - b.Z); }
-float turned(float a, float b) { return std::fabs(std::remainder(a - b, 2 * M_PIf)); }
+float turned(float a, float b) { return std::fabs(std::remainder(a - b, 2 * std::numbers::pi_v<float>)); }
 
 // A jump: s from the ground till it's `rise` up, on its way up and on its way down. None: it doesn't get there.
 struct Flight { float up, down; };
