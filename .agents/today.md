@@ -1,11 +1,15 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 29 Dec 23:21. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 30 Dec 08:40. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| … | ci | running | Master 86% (6/7), signal 5.5 → 3.6 min; a warm release's engine step 15.0 → 9.7 min on Linux, 15.5 → 10.6 on Windows, and apt's 14-min stalls cached away; only red is macOS Shell (GL 2.1), your call since 12-12 | 29 Dec 21:00 |
-| ✓ | release | holds | terraverse v0.1.39 (tools in every material, graded rock, meadows) on Linux and Windows, 5 official mods published, site deployed; macOS Shell still red on GL 2.1 | 29 Dec 04:06 |
+| ✗ | ci | failed | lost: the daemon that started it stopped before it ended | 30 Dec 08:40 |
+| ✓ | release | holds | terraverse v0.1.40 (weapons, armour, films, agents that find their way) on Linux and Windows, 3 official mods published, site deployed; one Windows compile fix; macOS still red, not published | 30 Dec 04:36 |
+
+## Needs you
+
+- **ci**: lost: the daemon that started it stopped before it ended
 
 ## Vitals
 
@@ -28,7 +32,7 @@ _Written by axon from `.agents/control` after every run, 29 Dec 23:21. Don't edi
 
 **release**
 
-- shipped: terraverse@0.1.39, site
+- shipped: terraverse@0.1.40, site
 - held: none
-- fixes: 0
-- decisions: Committed the checkout's finished but uncommitted work and shipped it: meadows 893f7888a, sprints 203-204 35cbaecf6, Protocol bumped to 133 in 35cbaecf6: no bytes changed, but level/maxlevel mean grades now and an old client would refuse digs; 0.1.38 and 0.1.39 can't play together, Mods bumped together in 23401c1e1: materials 0.3.0, fauna 0.2.0, tools 0.3.0, furniture and stations 0.1.1 for their new pins; game, survival and poe servers override tools' pins to the checkout
+- fixes: 1
+- decisions: Committed the checkout's finished but uncommitted work and shipped it: armour, films and weapons (sprints 205, 207, 208) a28fc2b2b; agents' fit, skills and paths (sprint 209) 29ce7df10, though its 2 km and ten-body goals are not met, Mods bumped in 9c7f1f850: armour 0.1.0 (new), arms 0.2.0, tools 0.4.0; armour pins tools 0.4.0 and Holdout now overrides fauna and materials to the checkout's, atlas_window's 50 ms budget missed once at 50.28 ms with 32 tests side by side, 3 of 3 alone; left as it is

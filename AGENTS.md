@@ -727,13 +727,18 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 29 Dec 23:21. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 30 Dec 08:40. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+
+**Needs attention**
+
+- **ci** failed: lost: the daemon that started it stopped before it ended (30 Dec 08:40)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
-| 29 Dec 21:00 | ci | … running | 2h22 |  |
+| 30 Dec 03:00 | release | ✓ holds | 1h37 | terraverse v0.1.40 (weapons, armour, films, agents that find their way) on Linux and Windows, 3 official mods published, site deployed; one Windows compile fix; macOS still red, not published |
+| 29 Dec 21:00 | ci | ✗ failed | 11h40 | lost: the daemon that started it stopped before it ended |
 | 29 Dec 03:00 | release | ✓ holds | 1h06 | terraverse v0.1.39 (tools in every material, graded rock, meadows) on Linux and Windows, 5 official mods published, site deployed; macOS Shell still red on GL 2.1 |
 | 28 Dec 21:00 | ci | ✗ failed | 10h42 | lost: the daemon that started it stopped before it ended |
 | 28 Dec 03:00 | release | ✓ holds | 22s | Nothing to ship: since v0.1.38 only CI's push.yml and notes changed; launcher, site and mods unchanged |
@@ -746,15 +751,14 @@ _Written by axon from `.agents/control` after every run, 29 Dec 23:21. Don't edi
 | 24 Dec 21:00 | ci | ✗ failed | 1s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/1ab26481-3668-4a91-a8f8-ad39dd876142.log |
 | 24 Dec 03:00 | release | ⚠ drifted | 1h09 | terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error |
 | 23 Dec 21:00 | ci | ✗ needs-person | 1h49 | Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min |
-| 23 Dec 03:00 | release | ⚠ drifted | 1h30 | terraverse v0.1.36 (Delve, games library, painted ground) on Linux and Windows, site deployed; atlas_world probe skipped as known failure (emerge stall in bodyLand, TODO.md); macOS still red |
 
-ci 0/6 held · release 3/7 held
+ci 0/7 held · release 4/7 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-… **running**, 29 Dec 21:00: Master 86% (6/7), signal 5.5 → 3.6 min; a warm release's engine step 15.0 → 9.7 min on Linux, 15.5 → 10.6 on Windows, and apt's 14-min stalls cached away; only red is macOS Shell (GL 2.1), your call since 12-12
+✗ **failed**, 30 Dec 08:40: lost: the daemon that started it stopped before it ended
 
 greenRate: 86 · signalMinutes: 3.6 · runnerMinutes: 353 · red: release: macos Shell (GL 2.1 driver vs the planet shader; developer question since 12-12)
 
@@ -770,19 +774,23 @@ Last session (27 Dec 21:19):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 29 Dec 04:06: terraverse v0.1.39 (tools in every material, graded rock, meadows) on Linux and Windows, 5 official mods published, site deployed; macOS Shell still red on GL 2.1
+✓ **holds**, 30 Dec 04:36: terraverse v0.1.40 (weapons, armour, films, agents that find their way) on Linux and Windows, 3 official mods published, site deployed; one Windows compile fix; macOS still red, not published
 
-shipped: terraverse@0.1.39, site · held: none · fixes: 0 · decisions: Committed the checkout's finished but uncommitted work and shipped it: meadows 893f7888a, sprints 203-204 35cbaecf6, Protocol bumped to 133 in 35cbaecf6: no bytes changed, but level/maxlevel mean grades now and an old client would refuse digs; 0.1.38 and 0.1.39 can't play together, Mods bumped together in 23401c1e1: materials 0.3.0, fauna 0.2.0, tools 0.3.0, furniture and stations 0.1.1 for their new pins; game, survival and poe servers override tools' pins to the checkout
+shipped: terraverse@0.1.40, site · held: none · fixes: 1 · decisions: Committed the checkout's finished but uncommitted work and shipped it: armour, films and weapons (sprints 205, 207, 208) a28fc2b2b; agents' fit, skills and paths (sprint 209) 29ce7df10, though its 2 km and ten-body goals are not met, Mods bumped in 9c7f1f850: armour 0.1.0 (new), arms 0.2.0, tools 0.4.0; armour pins tools 0.4.0 and Holdout now overrides fauna and materials to the checkout's, atlas_window's 50 ms budget missed once at 50.28 ms with 32 tests side by side, 3 of 3 alone; left as it is
 
-Last session (29 Dec 04:06):
+Last session (30 Dec 04:36):
 
-> I shipped terraverse v0.1.39 on Linux and Windows, published five official mods and deployed the site; the launcher hadn't changed. macOS didn't ship. Its "Shell" step fails because the GL 2.1 driver can't compile `uint` in the planet shader, and that has waited on the developer since 12-12. Until someone decides, every release run on CI ends red even though it publishes.
+> I shipped terraverse v0.1.40 on Linux and Windows and deployed the site with its new docs on agents, films and weapons. I also published three official mods: armour 0.1.0 (new), arms 0.2.0 and tools 0.4.0. The launcher hadn't changed. The protocol is now 134, so 0.1.40 can't play with 0.1.39.
 >
-> All of tonight's work was finished but uncommitted in the checkout, so I committed it:
-> - **Meadows** (893f7888a): grass in open tufts, and fields that change colour across the land. No sprint plan covers this work, so I read its shaders and drawing code and checked it in an off-screen picture.
-> - **Sprints 203 and 204** (35cbaecf6): worked materials and tools.
+> All of the game and site work was finished but uncommitted in the checkout, so I committed it:
+> - **Armour, films and weapons** (sprints 205, 207 and 208): a28fc2b2b.
+> - **Agents' fit, skills and paths** (sprint 209): 29ce7df10. It ships short of its own targets: 2 km journeys still end in `no_way`, only four bodies have been run at once rather than ten, and the thousand-journey test was never run.
 >
-> `bun check`, the palette check, the mods check and the release gate all passed.
+> The first release build failed on Windows, and I fixed it in 925326c1. Two things to avoid in new C++, because the Linux build accepts both:
+> - **`M_PIf`** exists only in glibc. Use `std::numbers::pi_v<float>`.
+> - **Constants named `IN` or `OUT`** break, because `windows.h` defines those names as macros.
+>
+> The push checks were green on that same code, so a Windows compile error only shows up once a release is building.
 >
 > …
 <!-- /axon:controls -->
