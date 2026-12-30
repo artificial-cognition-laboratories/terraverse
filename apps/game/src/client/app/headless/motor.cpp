@@ -27,6 +27,8 @@ struct Control
 };
 
 constexpr float DEG = 57.29578f;
+// How far off its way a skill's body still walks as it turns, degrees.
+constexpr float FACING = 52;
 
 Output switched(const char *name) { return { name, "bool", "switch", 0, 1 }; }
 
@@ -62,10 +64,10 @@ float clamped(const Output &o, float v)
 
 } // namespace
 
-Json::Value Motor::declared()
+Json::Value Motor::declared(bool muscles)
 {
 	Json::Value list(Json::arrayValue);
-	for (const Control &c : controls()) {
+	for (const Control &c : muscles ? controls() : std::vector<Control>{}) {
 		Json::Value control;
 		control["channel"] = c.channel;
 		control["kind"] = "vector";
@@ -111,7 +113,7 @@ std::optional<std::string> Motor::accept(const std::string &channel, unsigned lo
 	return std::nullopt;
 }
 
-Motor::Step Motor::step(float dtime, unsigned long long now)
+Motor::Step Motor::step(float dtime, unsigned long long now, const std::optional<navigate::Keys> &driven)
 {
 	Step out;
 	auto held = [&](const char *channel) -> const std::vector<float> * {
@@ -145,9 +147,24 @@ Motor::Step Motor::step(float dtime, unsigned long long now)
 		m_pitch, m_yaw);
 	out.control.setMovementFromKeys();
 	// F: pressed as it goes down, once (a prompt it looks at is held while it stays down: sprint 186)
+	if (driven) {
+		const float most = TURN * DEG * dtime, off = std::remainder(driven->yaw * DEG - m_yaw, 360.0f);
+		m_yaw += std::clamp(off, -most, most);
+		m_pitch = std::clamp(m_pitch + std::clamp(driven->pitch * DEG - m_pitch, -most, most), -90.0f, 90.0f);
+		const bool faces = std::abs(off) < FACING; // (turned well off its way, it turns before it goes)
+		out.control = PlayerControl(faces && driven->ahead ? 1.0f : 0.0f, faces && driven->back ? 1.0f : 0.0f, 0.0f, 0.0f,
+			/* jump */ driven->jump, /* aux1 */ false, /* sneak */ driven->crouch, /* zoom */ false,
+			/* dig */ on(hands, 0), /* place */ on(hands, 1), m_pitch, m_yaw);
+		out.control.setMovementFromKeys();
+		out.used = driven->use;
+	}
 	const bool use = on(hands, 2);
 	out.use = use && !m_using;
 	m_using = use;
+	out.jumps = out.control.jump && !m_jumping;
+	out.crouches = out.control.sneak && !m_crouching;
+	m_jumping = out.control.jump;
+	m_crouching = out.control.sneak;
 	return out;
 }
 

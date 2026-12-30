@@ -1,10 +1,10 @@
-import type { Applied, Hello, Read, ToBody } from "./wire"
+import type { Applied, Hello, Read, SkillSaid, ToBody, TruthSaid } from "./wire"
 
 /**
  * The body contract (axon.body/1, arclabs' @arcforge/types `body`), as terra speaks it for a
  * body: what the body process says, turned into the contract's messages, and what a mind sends,
- * read into the body's wire. The body declares its own frames, senses and controls (one table,
- * in C++); this only wraps them in what every Terraverse body shares.
+ * read into the body's wire. The body declares its own frames, senses, controls and skills (a table
+ * each, in C++); this only wraps them in what every Terraverse body shares.
  */
 export const CONTRACT = "axon.body/1"
 
@@ -23,7 +23,7 @@ export const contract = {
             frames: hello.frames,
             senses: hello.senses,
             controls: hello.controls,
-            skills: [],
+            skills: hello.skills,
         }
     },
 
@@ -37,6 +37,23 @@ export const contract = {
 
     applied(applied: Applied): Record<string, unknown> {
         return { type: "applied", channel: applied.ch, seq: applied.seq, sensed: applied.at, values: applied.v }
+    },
+
+    /** How a skill's going, or how it ended. */
+    skill(said: SkillSaid): Record<string, unknown> {
+        return {
+            type: "skill",
+            id: said.id,
+            state: said.state,
+            ...(said.progress === undefined ? {} : { progress: said.progress }),
+            ...(said.result === undefined ? {} : { result: said.result }),
+            ...(said.error === null ? {} : { error: said.error }),
+        }
+    },
+
+    /** What's so, for the record: never the mind's. Its components are the body's, said in its hello. */
+    truth(said: TruthSaid, components: unknown[]): Record<string, unknown> {
+        return { type: "truth", sensed: said.at, values: said.v, components: components }
     },
 
     presence(state: "embodied"): Record<string, unknown> {
@@ -65,8 +82,11 @@ export const contract = {
                 return { body: { t: "cmd", ch: f.channel, seq: f.seq, v: f.values.filter(v => typeof v === "number") } }
             }
             case "skill":
+                if (typeof f.id !== "string" || !f.id || typeof f.name !== "string") return { refused: "a skill needs an id and a name" }
+                return { body: { t: "skill", id: f.id, name: f.name, args: f.args ?? {} } }
             case "cancel":
-                return { refused: "a Terraverse body has no skills yet" }
+                if (typeof f.id !== "string" || !f.id) return { refused: "a cancel needs the id it was asked with" }
+                return { body: { t: "cancel", id: f.id } }
             case "step":
                 return { refused: "a Terraverse body keeps to the wall's time: stepped pace isn't wired yet" }
             default:

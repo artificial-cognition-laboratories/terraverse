@@ -456,6 +456,8 @@ struct World::Impl
 		bool skips_ground = false;    // high and fast: no building what it's through in a blink
 		bool keeps_speed = false;     // waiting for unloaded ground: its speed is held for when it goes on
 		bool unknown_is_air = false;  // unloaded ground: flown through, not waited for
+		int hung = 0;                 // steps in a row it's been falling, touching something, and gone nowhere
+		std::optional<RVec3> wedged;  // held so, between faces each too steep to stand on: where
 		std::map<Id, Vec3> pushed;    // what it's pressed on held assemblies since taken (N·s)
 	};
 	std::map<CharId, Char> chars;
@@ -568,7 +570,25 @@ struct World::Impl
 					c.to.reset();
 			}
 			pressed(c, v);
+			wedge(c, v);
 		}
+	}
+
+	// Falling at `v` and going nowhere, it's held up, by faces that are each too steep to stand on (a crevice, a notch
+	// in a cliff). Together they're footing: called air, it fell for ever on the spot, and never could jump out.
+	void wedge(Char &c, Vec3 v)
+	{
+		constexpr float FALLING = 1;      // nodes/s
+		constexpr double STILL = 0.001, LEFT = 0.02; // nodes: hardly moved in a step; and gone from where it was held
+		constexpr int HELD = 15;          // steps
+		const RVec3 at = c.c->GetPosition();
+		if (c.wedged && (at - *c.wedged).Length() > LEFT)
+			c.wedged.reset();
+		const bool stands = c.c->GetGroundState() == CharacterVirtual::EGroundState::OnGround;
+		const bool hangs = !c.to && !stands && v.GetY() < -FALLING && (at - c.was).Length() < STILL && !c.c->GetActiveContacts().empty();
+		c.hung = hangs ? c.hung + 1 : 0;
+		if (c.hung >= HELD)
+			c.wedged = at;
 	}
 
 	// What a character walking at `v` pressed on held assemblies this step:
@@ -1572,7 +1592,7 @@ void World::place(CharId id, const v3d &foot, v3f velocity)
 World::CharacterState World::character(CharId id) const
 {
 	Impl::Char &c = m->chr(id);
-	const bool on = c.c->GetGroundState() == CharacterVirtual::EGroundState::OnGround;
+	const bool stands = c.c->GetGroundState() == CharacterVirtual::EGroundState::OnGround, on = stands || c.wedged;
 	std::optional<Id> standing_on;
 	if (on)
 		for (const auto &[rid, r] : m->recs)
@@ -1584,7 +1604,7 @@ World::CharacterState World::character(CharId id) const
 	constexpr float RIDDEN = 200; // kg
 	const bool rides = on && (!standing_on || mass(*standing_on) >= RIDDEN);
 	return { rout(c.c->GetPosition()), out(c.c->GetLinearVelocity()), on,
-		rides ? out(c.c->GetGroundVelocity()) : v3f(0), on ? out(c.c->GetGroundNormal()) : v3f(0, 1, 0), standing_on };
+		rides ? out(c.c->GetGroundVelocity()) : v3f(0), stands ? out(c.c->GetGroundNormal()) : v3f(0, 1, 0), standing_on };
 }
 
 v3d World::drawn(CharId id) const

@@ -5,6 +5,7 @@ import { err } from "../../errors"
 import type { PreparedServer } from "../project"
 import type { SavedWorld } from "../worlds"
 import type { RunningT } from "../running"
+import { fit, type Fitted } from "../body/fit"
 import { lines } from "./lines"
 import { Blackbox } from "./blackbox"
 import { BakeKey } from "./baked"
@@ -64,8 +65,8 @@ export type EngineBody = {
     name: string
     /** The server's run secret, by the environment: what admits it. */
     secret: string
-    /** Its eye's picture, px; none for a blind body. */
-    vision: { width: number; height: number } | null
+    /** What it senses, can do and may know. */
+    fit: Fitted
 }
 
 /** A body's process: its wire is its stdin and stdout, a JSON line each way; stderr is its log. */
@@ -148,8 +149,7 @@ export function Engine(opts: {
 
     /** A body, joining the server at `port` on this machine (client/app/headless). */
     function body(b: EngineBody): BodyProcess {
-        const eye = b.vision ? ["--vision", `${b.vision.width}x${b.vision.height}`] : []
-        return Bun.spawn([binary(), "--body", "--address", "127.0.0.1", "--port", String(b.port), "--name", b.name, ...eye], {
+        return Bun.spawn([binary(), "--body", "--address", "127.0.0.1", "--port", String(b.port), "--name", b.name, "--fit", fit.engine(b.fit)], {
             env: { ...process.env, TERRA_LOCAL_SECRET: b.secret },
             stdin: "pipe",
             stdout: "pipe",

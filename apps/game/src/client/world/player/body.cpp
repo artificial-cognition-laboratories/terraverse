@@ -256,6 +256,8 @@ void Body::groundChanged(v3s16 block)
 {
 	if (m_world)
 		m_world->groundChanged(block);
+	if (m_ground_heard)
+		m_ground_heard(block);
 }
 
 void Body::mirror(LocalPlayer &p)

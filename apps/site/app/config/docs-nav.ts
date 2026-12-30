@@ -171,6 +171,24 @@ export const docsSections: DocsSection[] = [
         ],
     },
     {
+        id: "agents",
+        label: "Agents",
+        path: "/docs/agents",
+        // An AI agent in a player's body: what it's given, what it senses and what it can ask for
+        groups: [
+            {
+                title: "Agents",
+                items: [
+                    { title: "Overview", path: "/docs/agents" },
+                    { title: "Connecting", path: "/docs/agents/connect" },
+                    { title: "Fit", path: "/docs/agents/fit" },
+                    { title: "Senses", path: "/docs/agents/senses" },
+                    { title: "Skills", path: "/docs/agents/skills" },
+                ],
+            },
+        ],
+    },
+    {
         id: "deploy",
         label: "Deploy",
         path: "/docs/deploy",

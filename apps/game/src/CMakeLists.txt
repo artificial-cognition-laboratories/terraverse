@@ -516,6 +516,7 @@ add_subdirectory(${GAME_DIR}/library/render/effects ${CMAKE_CURRENT_BINARY_DIR}/
 add_subdirectory(${GAME_DIR}/library/render/camera ${CMAKE_CURRENT_BINARY_DIR}/camera)
 add_subdirectory(${GAME_DIR}/library/universe/form/voxels ${CMAKE_CURRENT_BINARY_DIR}/voxels)
 add_subdirectory(${GAME_DIR}/library/universe/entities/movement ${CMAKE_CURRENT_BINARY_DIR}/movement)
+add_subdirectory(${GAME_DIR}/library/universe/entities/navigate ${CMAKE_CURRENT_BINARY_DIR}/navigate)
 add_subdirectory(${GAME_DIR}/library/universe/physics ${CMAKE_CURRENT_BINARY_DIR}/physics)
 add_subdirectory(${GAME_DIR}/src/client/views/planetarium ${CMAKE_CURRENT_BINARY_DIR}/planetarium)
 add_subdirectory(${GAME_DIR}/library/universe/matter/matter ${CMAKE_CURRENT_BINARY_DIR}/matter)
@@ -789,7 +790,7 @@ add_library(engine OBJECT ${engine_SRCS})
 add_dependencies(engine GenerateVersion)
 target_compile_definitions(engine PRIVATE "MT_BUILDTARGET=1")
 target_link_libraries(engine PUBLIC
-	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement arms figure fauna voxels trace error sha256 matter look gear fluid weather air milkyway planet rivers orbit shape fill sprig sward plot sandbox physics floragen herbgen cut dig forms
+	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement navigate arms figure fauna voxels trace error sha256 matter look gear fluid weather air milkyway planet rivers orbit shape fill sprig sward plot sandbox physics floragen herbgen cut dig forms
 	${ZSTD_LIBRARY} ${SQLITE3_LIBRARY} ${GMP_LIBRARY} ${JSON_LIBRARY} ${PLATFORM_LIBS})
 if(USE_OPENSSL)
 	target_link_libraries(engine PUBLIC OpenSSL::Crypto)

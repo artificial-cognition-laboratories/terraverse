@@ -4,10 +4,12 @@
 #pragma once
 
 #include "src/client/app/headless/eye.h"
+#include "src/client/app/headless/fit.h"
 #include "src/client/app/headless/link.h"
 #include "src/client/app/headless/motor.h"
 #include "src/client/app/headless/pace.h"
 #include "src/client/app/headless/senses.h"
+#include "src/client/app/headless/skills/skills.h"
 #include "library/universe/entities/figure/figure.h"
 #include <csignal>
 #include <memory>
@@ -34,10 +36,11 @@ namespace headless {
 	a server on this machine as a player, by the run's secret (online/local.h), and moves by the
 	same code a person's player does: the agent's commands become a PlayerControl, as keys and a
 	mouse do in Game. Nothing is drawn: the video driver is the NULL one, there's no Chromium and
-	no sound. What it senses and what it was told go over the Link, a JSON line each.
+	no sound. What it senses and what it was told go over the Link, a JSON line each, and what it's asked to do is a
+	skill's (Skills). What it has of all that is its fit's to say (Fit).
 
-	`terraverse --body --address <host> --port <n> --name <name> [--vision WxH]`, the secret in
-	TERRA_LOCAL_SECRET. With vision it draws as the game does, into a window nobody sees (Eye).
+	`terraverse --body --address <host> --port <n> --name <name> [--fit <json>]`, the secret in
+	TERRA_LOCAL_SECRET. With an eye it draws as the game does, into a window nobody sees (Eye).
 */
 class Headless
 {
@@ -49,8 +52,8 @@ public:
 		std::string name;
 		// The run's secret: what the server's gate admits a body by.
 		std::string secret;
-		// Its eye's picture size, when it sees; none for a blind body (the NULL driver, nothing drawn).
-		std::optional<Eye::Size> vision;
+		// What it senses and can do; with no eye it's blind (the NULL driver, nothing drawn).
+		Fit fit;
 		// Whether it says how it keeps up (Pace), a line a second.
 		bool pace = false;
 	};
@@ -67,8 +70,10 @@ private:
 	void connect(const Opts &o, volatile std::sig_atomic_t *kill);
 	// One message from terra; false when it says to leave.
 	bool heard(const Json::Value &message, unsigned long long now);
-	// What the client said since last step: a teleport turns the view, death respawns it.
-	void events();
+	// What the client said since last step: a teleport turns the view, death respawns it. Whether the server moved it.
+	bool events();
+	// All it senses, said; and with it the truth, when that's kept.
+	void sense(unsigned long long now, const PlayerControl &pressed);
 	// What the body is, said once it's in the world.
 	Json::Value hello() const;
 
@@ -88,19 +93,20 @@ private:
 	std::unique_ptr<Eye> m_eye;
 	Link m_link;
 	Motor m_motor;
+	Fit m_fit;
 	std::unique_ptr<Senses> m_senses;
+	std::unique_ptr<Skills> m_skills; // none for a fit with none: nothing's worked out for them
 	std::unique_ptr<Pace> m_pace; // when asked
 };
 
-// --body: boot a body from the command line's address, port and name (and its eye's size, `WxH`,
-// when it sees), run it, and its exit code.
+// --body: boot a body from the command line's address, port, name and fit, run it, and its exit code.
 // The command line's say, unchecked: what runBody reads a body's Opts from.
 struct BodyArgs
 {
 	std::string address;
 	unsigned short port;
 	std::string name;
-	std::string vision; // WxH, or empty: blind
+	std::string fit; // JSON (Fit), or empty: every sense and skill, and no eye
 	bool pace;
 };
 int runBody(const BodyArgs &args);

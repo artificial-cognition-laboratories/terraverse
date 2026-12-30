@@ -31,6 +31,8 @@ set(game_test_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/pass.cpp # (no ctest: a measure, by tests/checks/pass.sh)
 	${CMAKE_CURRENT_SOURCE_DIR}/holdout.cpp # (no ctest: skipped unless asked, by tests/checks/holdout.sh)
 	${CMAKE_CURRENT_SOURCE_DIR}/delve.cpp # (no ctest: skipped unless asked, by tests/checks/delve.sh)
+	${CMAKE_CURRENT_SOURCE_DIR}/ways.cpp # (no ctest: skipped unless asked, by tests/checks/body.sh)
+	${CMAKE_CURRENT_SOURCE_DIR}/worn.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/played.cpp
 	${game_test_FILES}
 	PARENT_SCOPE)
@@ -46,12 +48,13 @@ endforeach()
 
 # The world's own: one binary, the engine alone (src/CMakeLists.txt's terraverse-world), a ctest a test file, side by
 # side; and the engine's own doctest cases built into it (everything not in tests/game)
-set(world_test_STEMS clock matter shapes players placing building timber plane interact atlas_world atlas_window seams terragen far land_order herbs tools)
+set(world_test_STEMS clock matter shapes players placing building timber plane interact atlas_world atlas_window seams terragen far land_order herbs tools wayfinding)
 set(world_test_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world_main.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/land.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/atlas.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/walked.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/flight.cpp) # (no ctest: a measure, by tests/checks/perf-flight.sh)
 foreach(stem ${world_test_STEMS})
 	list(APPEND world_test_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/${stem}.cpp)

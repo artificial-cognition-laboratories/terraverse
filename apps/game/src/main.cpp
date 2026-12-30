@@ -372,7 +372,7 @@ int main(int argc, char *argv[])
 	if (cmd_args.getFlag("body")) {
 		try {
 			return headless::runBody({ /* address */ cmd_args.get("address"), /* port */ cmd_args.getU16("port"),
-					/* name */ cmd_args.get("name"), /* vision */ cmd_args.exists("vision") ? cmd_args.get("vision") : "",
+					/* name */ cmd_args.get("name"), /* fit */ cmd_args.exists("fit") ? cmd_args.get("fit") : "",
 					/* pace */ cmd_args.getFlag("pace") });
 		} catch (const BaseException &e) {
 			errorstream << e.what() << std::endl;
@@ -631,8 +631,8 @@ static void set_allowed_options(OptionList *allowed_options)
 			_("Enable random user input (for testing)"))));
 	allowed_options->insert(std::make_pair("server", ValueSpec(VALUETYPE_FLAG,
 			_("Behave as dedicated server"))));
-	allowed_options->insert(std::make_pair("vision", ValueSpec(VALUETYPE_STRING,
-			_("A body's eye, WxH pixels: it sees (--body)"))));
+	allowed_options->insert(std::make_pair("fit", ValueSpec(VALUETYPE_STRING,
+			_("What a body senses and can do, as JSON (--body; client/app/headless/fit.h)"))));
 	allowed_options->insert(std::make_pair("pace", ValueSpec(VALUETYPE_FLAG,
 			_("A body says how it keeps up, a line a second (--body; sprint 145's pass check)"))));
 	allowed_options->insert(std::make_pair("bake", ValueSpec(VALUETYPE_FLAG,

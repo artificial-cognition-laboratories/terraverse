@@ -6,6 +6,7 @@
 #include "src/client/render/effects/lights.h"
 #include "src/client/world/player/motion.h"
 #include "src/client/app/headless/rig.h"
+#include "src/client/app/headless/truth.h"
 #include "src/client/views/game/view/world_view.h"
 #include "src/client/app/clientevent.h"
 #include "src/client/app/input/event_manager.h"
@@ -20,6 +21,7 @@
 #include "src/client/render/textures/texturesource.h"
 #include "src/client/views/game/camera.h"
 #include "src/client/world/objects/localplayer.h"
+#include "src/client/world/player/body.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/session/clientenvironment.h"
 #include "src/engine/platform/base/constants.h"
@@ -51,8 +53,8 @@ namespace {
 constexpr float STEP = 1.0f / 60;
 // How far round it a body has the world, nodes: what it senses, and room to move into.
 constexpr float REACHED = 32;
-// How far a seeing body has the world, nodes.
-constexpr float SEEN = 96;
+// How far a seeing body has the world, nodes; and one with skills, that finds its way.
+constexpr float SEEN = 96, KNOWN = 64;
 // The crack texture's frames, for the shaders (Game counts crack_anylength.png's; a body digs unseen).
 constexpr int CRACK_FRAMES = 5;
 // How long the server has to let it in, and then to send its content, s.
@@ -65,7 +67,7 @@ std::string pictures(const std::string &name);
 
 std::unique_ptr<Headless> Headless::boot(const Opts &o, volatile std::sig_atomic_t *kill)
 {
-	if (o.vision) {
+	if (o.fit.eye) {
 		// a GL context by EGL, with no display: SDL's offscreen driver, a window nobody sees
 #ifdef _WIN32
 		_putenv_s("SDL_VIDEODRIVER", "offscreen");
@@ -73,8 +75,8 @@ std::unique_ptr<Headless> Headless::boot(const Opts &o, volatile std::sig_atomic
 		setenv("SDL_VIDEODRIVER", "offscreen", 1);
 #endif
 		g_settings->set("video_driver", "opengl3");
-		g_settings->setU16("screen_w", o.vision->width);
-		g_settings->setU16("screen_h", o.vision->height);
+		g_settings->setU16("screen_w", o.fit.eye->width);
+		g_settings->setU16("screen_h", o.fit.eye->height);
 		g_settings->setBool("fullscreen", false);
 		g_settings->setBool("autosave_screensize", false);
 	} else {
@@ -97,10 +99,11 @@ Headless::Headless(const Opts &o) :
 	m_item_visuals(std::make_unique<ItemVisualsManager>()),
 	m_events(std::make_unique<EventManager>()),
 	m_sound(std::make_unique<DummySoundManager>()),
-	m_draw(std::make_unique<MapDrawControl>())
+	m_draw(std::make_unique<MapDrawControl>()),
+	m_fit(o.fit)
 {
 	// what it asks the server for: the world near it, not a person's view to the horizon
-	m_draw->wanted_range = REACHED;
+	m_draw->wanted_range = m_fit.skills && m_fit.skills->empty() ? REACHED : KNOWN;
 }
 
 Headless::~Headless()
@@ -111,6 +114,7 @@ Headless::~Headless()
 			std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	}
 	// the client before what it was handed, as Game has it
+	m_skills.reset();
 	m_senses.reset();
 	m_eye.reset();
 	m_client.reset();
@@ -157,7 +161,7 @@ void Headless::connect(const Opts &o, volatile std::sig_atomic_t *kill)
 	GameGlobalShaderUniformSetterFactory *uniforms = nullptr;
 	DaylightUniforms *daylight = nullptr;
 	EffectLightUniforms *effect_lights = nullptr;
-	if (o.vision) {
+	if (o.fit.eye) {
 		m_shaders->addShaderConstantSetter(createNodeShaderConstantSetter());
 		auto made = std::make_unique<GameGlobalShaderUniformSetterFactory>(m_client.get(), CRACK_FRAMES);
 		uniforms = made.get();
@@ -176,11 +180,13 @@ void Headless::connect(const Opts &o, volatile std::sig_atomic_t *kill)
 	m_client->afterContentReceived();
 	m_camera = std::make_unique<Camera>(*m_draw, m_client.get(), m_engine.get());
 	m_client->setCamera(m_camera.get());
-	if (o.vision)
+	if (o.fit.eye)
 		m_eye = std::make_unique<Eye>(Eye::Opts{ /* client */ *m_client, /* engine */ *m_engine, /* shaders */ *m_shaders,
 			/* textures */ *m_textures, /* camera */ *m_camera, /* uniforms */ *uniforms, /* daylight */ *daylight, /* effect_lights */ *effect_lights,
-			/* dir */ pictures(o.name), /* size */ *o.vision, /* draw */ *m_draw });
-	m_senses = std::make_unique<Senses>(Senses::Opts{ /* client */ *m_client });
+			/* dir */ pictures(o.name), /* size */ { o.fit.eye->width, o.fit.eye->height }, /* rate */ o.fit.eye->rate, /* draw */ *m_draw });
+	m_senses = std::make_unique<Senses>(Senses::Opts{ .client = *m_client, .fit = m_fit });
+	if (!m_fit.skills || !m_fit.skills->empty())
+		m_skills = std::make_unique<Skills>(Skills::Opts{ .client = *m_client, .fit = m_fit });
 	if (o.pace)
 		m_pace = std::make_unique<Pace>(Pace::Opts{ /* client */ *m_client });
 }
@@ -208,19 +214,30 @@ int Headless::run(volatile std::sig_atomic_t *kill)
 			m_link.say(gone);
 			return 1;
 		}
-		events();
+		const bool put = events();
 		LocalPlayer *player = m_client->getEnv().getLocalPlayer();
 		m_motor.turn(player->takePlanetTurn());
 		// what the client's threads asked of the main thread: textures and shaders made here (Game::processQueues)
 		m_textures->processQueue();
 		m_shaders->processQueue();
-		const Motor::Step step = m_motor.step(STEP, now);
+		Skills::Did did;
+		if (m_skills && said_hello)
+			did = m_skills->step(STEP, m_motor.yaw(), m_motor.pitch(), put);
+		const Motor::Step step = m_motor.step(STEP, now, did.keys);
 		PlayerControl control = step.control;
+		if (did.floats && !did.keys && !m_motor.walks())
+			control.jump = true;
 		m_client->setPlayerControl(control);
+		if (step.jumps) // (presses, beside what's held: as Game's keys)
+			m_client->getBody().pressJump();
+		if (step.crouches)
+			m_client->getBody().pressCrouch();
 		if (step.use) {
 			PointedThing nothing;
 			m_client->interact(INTERACT_ACTIVATE, nothing); // as F does with nothing else to do (Game)
 		}
+		if (step.used) // a door in a skill's way, as F does looking at it
+			m_client->interact(INTERACT_ACTIVATE, PointedThing(*step.used, *step.used, *step.used, intToFloat(*step.used, BS), v3f(0, 1, 0), 0, 0, PointabilityType::POINTABLE));
 		m_client->step(STEP);
 
 		// in the world once the server's placed it and sent its own entity: then it's somebody
@@ -240,10 +257,11 @@ int Headless::run(volatile std::sig_atomic_t *kill)
 				applied["v"].append(v);
 			m_link.say(applied);
 		}
-		for (Json::Value &reading : m_senses->read(STEP, now, m_motor.yaw(), m_motor.pitch())) {
-			reading["t"] = "read";
-			m_link.say(reading);
+		for (Json::Value &update : did.said) {
+			update["t"] = "skill";
+			m_link.say(update);
 		}
+		sense(now, control);
 		if (m_eye)
 			if (std::optional<Json::Value> seen = m_eye->see(now, STEP)) {
 				(*seen)["t"] = "read";
@@ -271,12 +289,32 @@ bool Headless::heard(const Json::Value &message, unsigned long long now)
 		m_client->sendUiEvent(message["name"].asString(), Json::writeString(writer, message["payload"]));
 		return true;
 	}
+	if (kind == "skill" || kind == "cancel") {
+		const std::string id = message["id"].asString();
+		if (m_skills && kind == "skill")
+			m_skills->ask(id, message["name"].asString(), message["args"]);
+		else if (m_skills)
+			m_skills->cancel(id);
+		else {
+			Json::Value no;
+			no["t"] = "skill";
+			no["id"] = id;
+			no["state"] = "failed";
+			no["error"] = "this body has no skills";
+			no["result"]["outcome"] = "unknown_skill";
+			m_link.say(no);
+		}
+		return true;
+	}
 	if (kind == "cmd") {
 		std::vector<float> values;
 		for (const Json::Value &v : message["v"])
 			values.push_back(v.asFloat());
 		const std::string channel = message["ch"].asString();
-		if (const std::optional<std::string> why = m_motor.accept(channel, message["seq"].asUInt64(), values, now)) {
+		const std::optional<std::string> why = !m_fit.muscles ? std::optional<std::string>("this body's fit gives it no muscles: its skills move it") : m_motor.accept(channel, message["seq"].asUInt64(), values, now);
+		if (!why && m_skills && (channel == "/legs" || channel == "/look"))
+			m_skills->takeOver();
+		if (why) {
 			Json::Value refused;
 			refused["t"] = "refused";
 			refused["ch"] = channel;
@@ -289,13 +327,15 @@ bool Headless::heard(const Json::Value &message, unsigned long long now)
 	throw BaseException("body: terra sent a message it has no word for: " + kind);
 }
 
-void Headless::events()
+bool Headless::events()
 {
+	bool put = false;
 	while (m_client->hasClientEvents()) {
 		std::unique_ptr<ClientEvent> event(m_client->getClientEvent());
 		switch (event->type) {
 		case CE_PLAYER_FORCE_MOVE:
 			m_motor.face(event->player_force_move.yaw, event->player_force_move.pitch);
+			put = true;
 			break;
 		case CE_DEATHSCREEN_LEGACY:
 			// a body gets up again at once: its death is in /interoception, and the respawn is the server's
@@ -310,6 +350,25 @@ void Headless::events()
 			break;
 		}
 	}
+	return put;
+}
+
+void Headless::sense(unsigned long long now, const PlayerControl &pressed)
+{
+	bool measured = false;
+	for (Json::Value &reading : m_senses->read(STEP, now, m_motor.yaw(), m_motor.pitch())) {
+		measured |= reading.isMember("v");
+		reading["t"] = "read";
+		m_link.say(reading);
+	}
+	if (!m_fit.truth || !measured)
+		return;
+	// the truth beside what was measured, at the same stamp: what a recording is scored by
+	Json::Value so;
+	so["t"] = "truth";
+	so["at"] = Json::UInt64(now);
+	so["v"] = truth::values(*m_client->getEnv().getLocalPlayer(), pressed, m_motor.yaw(), m_motor.pitch());
+	m_link.say(so);
 }
 
 Json::Value Headless::hello() const
@@ -321,27 +380,23 @@ Json::Value Headless::hello() const
 	hello["step"] = STEP * 1000;
 	// its skeleton: the figure the game draws, resting (rig.h); how it's posed comes on /joints
 	hello["frames"] = rig::frames(figure::Skeleton{}.place(0, figure::Joints{}, 0, nullptr));
-	hello["senses"] = Senses::declared();
+	hello["senses"] = m_senses->declared();
 	if (m_eye)
 		hello["senses"].append(m_eye->declared());
-	hello["controls"] = Motor::declared();
+	hello["controls"] = Motor::declared(m_fit.muscles);
+	hello["skills"] = m_skills ? m_skills->declared() : Json::Value(Json::arrayValue);
+	hello["truth"] = m_fit.truth ? truth::components() : Json::Value(Json::arrayValue);
 	return hello;
 }
 
 int runBody(const BodyArgs &args)
 {
-	std::optional<Eye::Size> size;
-	if (!args.vision.empty()) {
-		unsigned w = 0, h = 0;
-		if (std::sscanf(args.vision.c_str(), "%ux%u", &w, &h) != 2 || w < 16 || h < 16 || w > 4096 || h > 4096)
-			throw BaseException("body: --vision is WxH, 16 to 4096 each, not " + args.vision);
-		size = Eye::Size{ w, h };
-	}
+	const Fit fit = args.fit.empty() ? Fit{} : Fit::read(args.fit);
 	const char *secret = std::getenv("TERRA_LOCAL_SECRET");
 	if (!secret || !*secret)
 		throw BaseException("body: no run secret (TERRA_LOCAL_SECRET): only terra starts a body");
 	volatile std::sig_atomic_t *kill = porting::signal_handler_killstatus();
-	std::unique_ptr<Headless> body = Headless::boot({ args.address, args.port, args.name, secret, size, args.pace }, kill);
+	std::unique_ptr<Headless> body = Headless::boot({ args.address, args.port, args.name, secret, fit, args.pace }, kill);
 	// said before the body's torn down: a teardown that fails too would leave its reason unsaid
 	try {
 		return body->run(kill);

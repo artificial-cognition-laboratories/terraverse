@@ -4,8 +4,8 @@
  * it's another process, so a line that isn't the wire is refused by name, never half-believed.
  */
 
-/** What the body is, said once it's in the world: its frames, senses and controls, as axon.body/1 has them. */
-export type Hello = { t: "hello"; name: string; step: number; frames: unknown[]; senses: unknown[]; controls: unknown[] }
+/** What the body is, said once it's in the world: its frames, senses, controls and skills, and what its truth counts, as axon.body/1 has them. */
+export type Hello = { t: "hello"; name: string; step: number; frames: unknown[]; senses: unknown[]; controls: unknown[]; skills: unknown[]; truth: unknown[] }
 /** A picture's bytes, and where they are: a file the reading names (a ring in /dev/shm). */
 export type Ref = { uri: string; mime: string; bytes: number }
 /** One reading of one sense, at `at` ms on the body's clock: numbers, a JSON object for a text sense, or a picture's ref. */
@@ -14,15 +14,22 @@ export type Read = { t: "read"; ch: string; at: number; v: number[] | null; text
 export type Applied = { t: "applied"; ch: string; seq: number; at: number; v: number[] }
 /** A command the body wouldn't take, and why. */
 export type Refused = { t: "refused"; ch: string; seq: number; why: string }
+const STATES = ["running", "succeeded", "failed", "cancelled"] as const
+/** How a skill it was asked for is going, or ended. */
+export type SkillSaid = { t: "skill"; id: string; state: (typeof STATES)[number]; progress: unknown; result: unknown; error: string | null }
+/** What's so, at the same stamp as the readings beside it. */
+export type TruthSaid = { t: "truth"; at: number; v: number[] }
 /** The server let it go. */
 export type Gone = { t: "gone"; why: string }
 
-export type FromBody = Hello | Read | Applied | Refused | Gone
+export type FromBody = Hello | Read | Applied | Refused | SkillSaid | TruthSaid | Gone
 
-/** What terra tells a body: a command on a vector control, a line to say, or to leave. */
+/** What terra tells a body: a command on a vector control, a line to say, a skill asked for or let go, or to leave. */
 export type ToBody =
     | { t: "cmd"; ch: string; seq: number; v: number[] }
     | { t: "say"; text: string }
+    | { t: "skill"; id: string; name: string; args: unknown }
+    | { t: "cancel"; id: string }
     | { t: "leave" }
 
 export const wire = {
@@ -38,7 +45,7 @@ export const wire = {
         const f = Object.fromEntries(Object.entries(value))
         switch (f.t) {
             case "hello":
-                return { t: "hello", name: text(f, "name"), step: num(f, "step"), frames: list(f, "frames"), senses: list(f, "senses"), controls: list(f, "controls") }
+                return { t: "hello", name: text(f, "name"), step: num(f, "step"), frames: list(f, "frames"), senses: list(f, "senses"), controls: list(f, "controls"), skills: list(f, "skills"), truth: list(f, "truth") }
             case "read": {
                 const v = f.v === undefined ? null : numbers(f, "v")
                 const ref = f.ref === undefined ? null : refOf(f.ref)
@@ -49,6 +56,13 @@ export const wire = {
                 return { t: "applied", ch: text(f, "ch"), seq: num(f, "seq"), at: num(f, "at"), v: numbers(f, "v") }
             case "refused":
                 return { t: "refused", ch: text(f, "ch"), seq: num(f, "seq"), why: text(f, "why") }
+            case "skill": {
+                const state = STATES.find(s => s === f.state)
+                if (!state) return refuse(`a skill in no state there is: ${JSON.stringify(f.state)}`)
+                return { t: "skill", id: text(f, "id"), state: state, progress: f.progress, result: f.result, error: f.error === undefined ? null : text(f, "error") }
+            }
+            case "truth":
+                return { t: "truth", at: num(f, "at"), v: numbers(f, "v") }
             case "gone":
                 return { t: "gone", why: text(f, "why") }
             default:

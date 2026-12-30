@@ -11,6 +11,7 @@
 #include "library/universe/entities/movement/movement.h"
 #include "library/universe/entities/figure/figure.h"
 #include "library/universe/physics/physics.h"
+#include <functional>
 #include <future>
 #include <map>
 #include <memory>
@@ -123,6 +124,10 @@ public:
 	void shove(v3f by) { m_shove += by; }
 	// A map block of this client's changed: its ground's built again.
 	void groundChanged(v3s16 block);
+	// Told of each block whose ground is built again (sprint 209: what a mind's body knows of it); null for no one.
+	void onGround(std::function<void(v3s16 block)> heard) { m_ground_heard = std::move(heard); }
+	// Climbing, hanging, vaulting or down: its keys wait.
+	bool busy() const { return m_mover && m_mover->busy(); }
 
 	// Carrying (an object's id): pulled toward `position` (BS) turned so
 	// (degrees, as the server sets them) as hard as `strength` (N).
@@ -207,6 +212,7 @@ private:
 	v3f thrust(LocalPlayer &p, v3f velocity, const physics::Here &h, float dt);
 
 	Client *m_client;
+	std::function<void(v3s16)> m_ground_heard;
 	const planet::Atlas *m_atlas = nullptr; // the field's: a new atlas, a new world
 	std::unique_ptr<orbit::Field> m_field;
 	bool solidAt(v3s16 p) const;

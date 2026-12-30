@@ -2,6 +2,7 @@ import type { ServerWebSocket } from "bun"
 import type { EngineT } from "../engine"
 import { contract } from "./contract"
 import { wire, type Hello } from "./wire"
+import type { Fitted } from "./fit"
 import { lines } from "../engine"
 
 /** What a wearer's socket carries: which body it wears. */
@@ -16,14 +17,14 @@ export type BodyOpts = {
     name: string
     /** Only a mind presenting this may wear it (a lease's); null for whoever connects first. */
     token: string | null
+    /** What it senses, can do and may know, fixed as it's placed. */
+    fit: Fitted
     /** Its log and what went wrong, for a person: stderr. */
     log: (line: string) => void
     /** The body is gone (the server let it go, or its process died): why. */
     gone: (name: string, why: string) => void
 }
 
-/** A body's eye: what a mind is shown. */
-const VISION = { width: 320, height: 240 }
 /** How long a body has to join and be in the world, ms: a first join receives the server's content. */
 const JOINING_MS = 120_000
 
@@ -34,12 +35,15 @@ const JOINING_MS = 120_000
  * controls lapsed.
  */
 export function Body(opts: BodyOpts) {
-    // every body sees, for now: the lease chooses its senses later (sprint 126, phase 4)
-    const proc = opts.engine.body({ port: opts.port, name: opts.name, secret: opts.secret, vision: VISION })
+    const proc = opts.engine.body({ port: opts.port, name: opts.name, secret: opts.secret, fit: opts.fit })
     const seqs = new Map<string, number>()
+    /** The skills its wearer asked for that haven't ended: let go with them. */
+    const asked = new Set<string>()
     let wearer: ServerWebSocket<Wearing> | null = null
     let ended: string | null = null
     let hello: Hello | null = null
+    /** Its last word on what's wrong, to say why it went. */
+    let complaint: string | null = null
     let said = (h: Hello) => { void h }
     let failed = (cause: Error) => { void cause }
     const ready = new Promise<Hello>((resolve, reject) => {
@@ -82,6 +86,13 @@ export function Body(opts: BodyOpts) {
                 // nothing waits on one command: said, not answered (the Minecraft body's way)
                 opts.log(`${opts.name} refused ${said_.ch} #${said_.seq}: ${said_.why}`)
                 return
+            case "skill":
+                if (said_.state !== "running") asked.delete(said_.id)
+                send(contract.skill(said_))
+                return
+            case "truth":
+                send(contract.truth(said_, hello?.truth ?? []))
+                return
             case "gone":
                 end(said_.why)
                 return
@@ -96,8 +107,14 @@ export function Body(opts: BodyOpts) {
             proc.kill()
         }
     })
-    void lines(proc.stderr, line => opts.log(`${opts.name}: ${line}`))
-    void proc.exited.then(code => end(`its process exited ${code}`))
+    const complained = lines(proc.stderr, line => {
+        if (line.includes("body: ")) complaint = line.slice(line.indexOf("body: ") + "body: ".length)
+        opts.log(`${opts.name}: ${line}`)
+    })
+    void proc.exited.then(async code => {
+        await complained
+        end(code !== 0 && complaint ? complaint : `its process exited ${code}`)
+    })
     const joining = setTimeout(() => { if (!hello) { end(`it wasn't in the world within ${JOINING_MS / 1000}s`); proc.kill() } }, JOINING_MS)
     void ready.finally(() => clearTimeout(joining)).catch(() => {})
 
@@ -126,9 +143,12 @@ export function Body(opts: BodyOpts) {
             send(contract.presence("embodied"))
         },
 
-        /** Its wearer gone: the controls lapse as they declared. */
+        /** Its wearer gone: the controls lapse as they declared, and what they asked for is let go. */
         unwear(socket: ServerWebSocket<Wearing>): void {
-            if (wearer === socket) wearer = null
+            if (wearer !== socket) return
+            wearer = null
+            for (const id of asked) tell({ t: "cancel", id: id })
+            asked.clear()
         },
 
         /** One message from the wearer. */
@@ -138,6 +158,7 @@ export function Body(opts: BodyOpts) {
                 opts.log(`${opts.name}'s mind sent what it can't take: ${read.refused}`)
                 return
             }
+            if (read.body.t === "skill") asked.add(read.body.id)
             tell(read.body)
         },
 

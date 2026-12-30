@@ -26,9 +26,7 @@ namespace headless {
 
 namespace {
 
-// How often it sees, ms: 30 a second, a film's motion (fewer starves a mind's perception).
-constexpr unsigned long long EVERY = 33;
-// How many pictures are kept: a reading's file is there for RING × EVERY ms, ~2 s.
+// How many pictures are kept: a reading's file is there for RING pictures' time: ~2 s at 30 a second.
 constexpr unsigned RING = 64;
 
 // A file's size, read back: what the reading says it holds.
@@ -51,6 +49,7 @@ Eye::Eye(Opts o) :
 	m_camera(o.camera),
 	m_dir(o.dir),
 	m_size(o.size),
+	m_every((unsigned long long)std::lround(1000 / o.rate)),
 	m_hud(std::make_unique<Hud>(&o.client, o.client.getEnv().getLocalPlayer(), &o.client.getEnv().getLocalPlayer()->inventory)),
 	m_view(std::make_unique<WorldView>(WorldView::Opts{ /* client */ o.client, /* camera */ o.camera, /* engine */ o.engine,
 		/* shaders */ o.shaders, /* textures */ o.textures, /* draw */ o.draw, /* inspectors */ nullptr,
@@ -82,7 +81,7 @@ Json::Value Eye::declared() const
 	sense["channel"] = "/vision";
 	sense["kind"] = "visual";
 	sense["frame"] = "eye";
-	sense["rate"] = 1000.0 / EVERY;
+	sense["rate"] = 1000.0 / m_every;
 	sense["width"] = m_size.width;
 	sense["height"] = m_size.height;
 	sense["lens"]["kind"] = "perspective";
@@ -114,7 +113,7 @@ std::optional<Json::Value> Eye::see(unsigned long long now, float dtime)
 	m_view->step(dtime, { /* see_through */ false, /* offset_moved */ moved });
 	if (now < m_next)
 		return std::nullopt;
-	m_next = now + EVERY;
+	m_next = std::max(m_next + m_every, now); // (as Senses: by its own clock)
 
 	video::IVideoDriver *driver = m_engine.get_video_driver();
 	m_view->fog();

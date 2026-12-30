@@ -117,6 +117,7 @@ set(client_SRCS
 	${GAME_DIR}/src/client/render/textures/imagefilters.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/input/inputhandler.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/eye.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/fit.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/headless.cpp
 	${GAME_DIR}/src/client/render/shaders/world_uniforms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/link.cpp
@@ -125,6 +126,18 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/motor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/rig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/imu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/own.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/told.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/asking.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/going.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/knowledge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/moving.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/names.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/others.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/skill.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/skills.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/truth.cpp
 	${GAME_DIR}/src/client/render/items/item_visuals_manager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/input/keycode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/objects/localplayer.cpp

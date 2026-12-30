@@ -115,6 +115,7 @@ Our folders in `apps/game/src/`:
 | `library/universe/matter/gear` | What a tool is like in what it's made of (sprint 203): each material's hardness, toughness and density (`assets/matter/gear.json`) × a form (`assets/world/forms.json`) → mass, swing, pace, harm by kind, uses; and armour (sprint 205): a construction (`assets/world/armour.json`) × a material → mass, what it stops by kind of harm, uses. Applied in `engine/runtime/game/armour`. Pure; `gear_tests -ts=sheet --no-skip` prints the whole table |
 | `library/universe/arms` | A gun's numbers and works (sprint 208): what its trigger does by action, what's worked between shots, recoil, a shot's flight. Pure, and used on both sides |
 | `engine/runtime/game/arms`, `engine/runtime/game/melee` | Guns and bows, what a shot goes through (`pierce`: what a block's of, never how it's dug), bursts and charges; and fighting by hand: a form's `fights` (`forms.json`: reach, arc, crit, guard), sweeps, criticals, parries, stagger. Where a blow or shot lands is `game/damage/parts` |
+| `library/universe/entities/navigate` | How a body finds its way on foot (sprint 209): what it's seen, a route over it, the keys that walk it. Sees cells, never the map; the engine makes them in `workshop/footing`. Pure |
 | `library/universe/physics` | Jolt: the physics world, rigid bodies, machines, flight through air |
 | `library/universe/entities/movement` | How a body moves under its own power: `mover`, `walk`, `reach`, its limbs. Decides; sees only the figure, physics and `library/platform/base` |
 | `library/universe/entities/figure` | How the body looks doing what movement decided: pose, the catalogue of recorded strides and moves (the motion store, `assets/motion`: each a role with variants), bones. Sees only itself and `library/platform/base` |
@@ -130,7 +131,7 @@ Our folders in `apps/game/src/`:
 | `engine/build/make/maker/` | The generator standing alone: a chunk as emerge makes it, for a client (`Maker`) |
 | `client/app/shell/lab/` | Labs (sprint 172): a dev client per library, `terraverse --lab <name>`, its page (`lab.html#<name>`) over what it tunes, editing the library's `tuning.json` in the checkout (`Knobs`, the same for all); `floragen/` (sprint 173) finds plant species by eye, its favourites kept in `library/universe/worlds/gen/flora/floragen/lab/candidates.json`; `herbgen/` (sprint 193) the small plants, painted, beside them in the game's drawing; `faunagen/` (sprint 175) creatures, walked on a treadmill of ground, kept in `library/universe/entities/fauna/faunagen/lab/candidates.json`, and the game's creatures (`@terraverse/fauna`'s `creatures.json`) edited there; `common/` what labs share (the shelf of favourites) |
 | `client/app/film/`, `library/render/camera` | Films (sprint 207): a shot declared by a mod (`content.films`) flown by the camera, live (`player.camera.play`) or filmed: the server stepped in turn with it (`Turns`), each frame kept once all it sees has arrived, the page's graphics drawn at its moment. `terra film` runs it (`apps/cli/src/terra/film`); ours are in `registry/servers/films` |
-| `client/app/headless/` | A body for a mind (sprint 126): the client with no window, `terraverse --body`, joined by the run secret and driven by terra over a JSON-line pipe |
+| `client/app/headless/` | A body for a mind (sprint 126): the client with no window, `terraverse --body`, joined by the run secret and driven by terra over a JSON-line pipe. What a mind's given is its fit (sprint 209: `apps/cli/src/terra/body/fit`, `raw`, `guided`, `symbolic`, `full`): `senses/`, muscles (`motor`) and `skills/` (look, find, entities, goTo, follow), which know only what the body's seen. Docs: `apps/site/content/docs/agents` |
 
 Mods are TypeScript, and only TypeScript: there's no Lua in the engine (sprint 119,
 `planning/sprint-119-ts-mods.md`). The API is
@@ -369,6 +370,7 @@ bun check:terragen      # each column the generator made == terragen's, in one p
 bun check:wiki          # every wiki scene in the engine sandbox
 bun check:moves         # every Movement, Vehicles and Flow scene through the real code
 bun check:matter        # a real fire on a live server
+bun check:body          # a headless body on a live server: every skill, by the pipe terra speaks (tests/game/ways.cpp)
 bun check:vehicle       # the official buggy on a live server: stood, driven, turned, over rough ground, stopped
 bash apps/game/tests/checks/land-order.sh   # land made in any order is the same land, and a client's maker makes it byte for byte (~7 s)
 bash apps/game/tests/checks/pass.sh         # a body carried over the land at speed: what's late, server and client (PASS_SPEEDS, LOW=1, PASS_VISION)
@@ -725,16 +727,13 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 29 Dec 10:26. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
-
-**Needs attention**
-
-- **ci** failed: lost: the daemon that started it stopped before it ended (29 Dec 07:42)
+_Written by axon from `.agents/control` after every run, 29 Dec 23:21. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 29 Dec 21:00 | ci | … running | 2h22 |  |
 | 29 Dec 03:00 | release | ✓ holds | 1h06 | terraverse v0.1.39 (tools in every material, graded rock, meadows) on Linux and Windows, 5 official mods published, site deployed; macOS Shell still red on GL 2.1 |
 | 28 Dec 21:00 | ci | ✗ failed | 10h42 | lost: the daemon that started it stopped before it ended |
 | 28 Dec 03:00 | release | ✓ holds | 22s | Nothing to ship: since v0.1.38 only CI's push.yml and notes changed; launcher, site and mods unchanged |
@@ -748,17 +747,16 @@ _Written by axon from `.agents/control` after every run, 29 Dec 10:26. Don't edi
 | 24 Dec 03:00 | release | ⚠ drifted | 1h09 | terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error |
 | 23 Dec 21:00 | ci | ✗ needs-person | 1h49 | Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min |
 | 23 Dec 03:00 | release | ⚠ drifted | 1h30 | terraverse v0.1.36 (Delve, games library, painted ground) on Linux and Windows, site deployed; atlas_world probe skipped as known failure (emerge stall in bodyLand, TODO.md); macOS still red |
-| 22 Dec 21:00 | ci | ✗ needs-person | 1m | Master 58% (release-day churn; Windows reds already fixed), signal 4.8 min, 298 runner min; only red left is macOS Shell, awaiting your call since 12-12 |
 
-ci 0/7 held · release 3/7 held
+ci 0/6 held · release 3/7 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **failed**, 29 Dec 07:42: lost: the daemon that started it stopped before it ended
+… **running**, 29 Dec 21:00: Master 86% (6/7), signal 5.5 → 3.6 min; a warm release's engine step 15.0 → 9.7 min on Linux, 15.5 → 10.6 on Windows, and apt's 14-min stalls cached away; only red is macOS Shell (GL 2.1), your call since 12-12
 
-greenRate: 100 · signalMinutes: 5.5 · runnerMinutes: 63 · red: release: macos Shell (GL 2.1 driver vs the planet shader; developer question since 12-12)
+greenRate: 86 · signalMinutes: 3.6 · runnerMinutes: 353 · red: release: macos Shell (GL 2.1 driver vs the planet shader; developer question since 12-12)
 
 Last session (27 Dec 21:19):
 

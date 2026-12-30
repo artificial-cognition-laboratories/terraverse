@@ -54,6 +54,8 @@ struct Run
 std::vector<double> speedsOf();
 bool made(engine::World &w, v3s16 block);
 std::string env(const char *name, const char *otherwise);
+// PASS_VISION's WxH as a fit's eye (client/app/headless/fit.h).
+std::string eyeOf(const std::string &size);
 
 } // namespace
 
@@ -78,8 +80,8 @@ TEST_CASE("pass: a body carried over the land, the server's half of keeping up" 
 	}
 	// the body, its stdin held open by this pipe (it leaves when its link closes)
 	const std::string self = env("TERRAVERSE_BIN", ".output/bin/terraverse");
-	const std::string vision = std::getenv("PASS_VISION") ? std::string(" --vision ") + std::getenv("PASS_VISION") : "";
-	FILE *body = popen((env("PASS_PIN", "") + " " + self + " --body --pace" + vision + " --address 127.0.0.1 --port " + std::to_string(game.port()) +
+	const std::string fit = std::string(" --fit '{\"skills\":[]") + (std::getenv("PASS_VISION") ? eyeOf(std::getenv("PASS_VISION")) : "") + "}'";
+	FILE *body = popen((env("PASS_PIN", "") + " " + self + " --body --pace" + fit + " --address 127.0.0.1 --port " + std::to_string(game.port()) +
 			" --name passer > " + env("PASS_BODY_LOG", "/dev/null") + " 2>&1").c_str(), "w");
 	REQUIRE(body);
 	MESSAGE("PASS radius ", radius, " spawn ", spawn, ", waiting for a body on port ", game.port());
@@ -154,6 +156,13 @@ bool made(engine::World &w, v3s16 block)
 {
 	MapBlock *b = w.env->getMap().getBlockNoCreateNoEx(block);
 	return b && b->isGenerated();
+}
+
+std::string eyeOf(const std::string &size)
+{
+	const size_t by = size.find('x');
+	REQUIRE_MESSAGE(by != std::string::npos, "PASS_VISION is WxH");
+	return ",\"eye\":{\"width\":" + size.substr(0, by) + ",\"height\":" + size.substr(by + 1) + "}";
 }
 
 std::string env(const char *name, const char *otherwise)

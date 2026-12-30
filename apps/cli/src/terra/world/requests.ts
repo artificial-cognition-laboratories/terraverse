@@ -4,7 +4,7 @@
  * (`@arcforge/types` world.ts); terra doesn't depend on them, so these are the lines it reads.
  */
 export type Request =
-    | { type: "place"; id: number; body: string; name: string; token: string | null }
+    | { type: "place"; id: number; body: string; name: string; token: string | null; fit: unknown }
     | { type: "remove"; id: number; name: string }
     /** The rest carry nothing terra reads yet: pace, step, reset, snapshot and restore aren't wired. */
     | { type: (typeof ONLY_ID)[number]; id: number }
@@ -31,7 +31,7 @@ export const requests = {
         if (type === "place") {
             if (typeof fields.body !== "string" || typeof fields.name !== "string") return { id: id, code: "WIRE", message: "place needs a body and a name" }
             if (fields.token !== undefined && typeof fields.token !== "string") return { id: id, code: "WIRE", message: "place's token is text" }
-            return { type: "place", id: id, body: fields.body, name: fields.name, token: typeof fields.token === "string" ? fields.token : null }
+            return { type: "place", id: id, body: fields.body, name: fields.name, token: typeof fields.token === "string" ? fields.token : null, fit: fields.fit ?? null }
         }
         if (type === "remove") {
             if (typeof fields.name !== "string") return { id: id, code: "WIRE", message: "remove needs a name" }

@@ -3,224 +3,103 @@
 
 #include "src/client/app/headless/senses.h"
 #include "src/client/app/headless/rig.h"
-#include "src/client/world/objects/content_cao.h"
-#include "src/client/world/player/figure.h"
-#include "src/client/world/objects/localplayer.h"
-#include "src/client/world/player/body.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/session/clientenvironment.h"
-#include "src/engine/platform/base/constants.h"
-#include "src/engine/build/define/content/nodedef.h"
-#include "src/engine/runtime/state/map/map.h"
-#include "src/engine/platform/util/text/string.h"
-#include <cmath>
+#include "src/engine/platform/base/exceptions.h"
 
 namespace headless {
 
 namespace {
 
-constexpr float RAD = 0.01745329f;
-// How far round the body /blocks reads, nodes: a cube 2r+1 wide.
-constexpr int REACH = 3;
-
-// The engine's axes (x east, y up, z north, BS a node) to the world place's (x east, y north, z up, m).
-v3f placed(v3f engine) { return v3f(engine.X, engine.Z, engine.Y) / BS; }
-
-// The head's axes in the world place, looking `yaw` (+ left of north) and `pitch` (+ down), degrees.
-struct Axes
+// Every sense there is: its name in a fit (its channel's), how it's declared, and how often it reads.
+struct Known
 {
-	v3f forward, left, up;
+	const char *name;
+	Json::Value (*declared)();
+	std::unique_ptr<Sense> (*made)();
+	float rate; // a second; 0: as it comes
 };
-Axes headAxes(float yaw, float pitch);
-v3f inHead(const Axes &a, v3f world) { return v3f(world.dotProduct(a.forward), world.dotProduct(a.left), world.dotProduct(a.up)); }
-Json::Value values(std::initializer_list<float> v);
-Json::Value vector(const char *channel, const char *frame, const char *profile, std::initializer_list<const char *> names, const char *unit);
+const std::vector<Known> &known();
 
 } // namespace
 
 Senses::Senses(Opts o) :
 	m_client(o.client)
-{}
-
-Json::Value Senses::declared()
 {
-	Json::Value list(Json::arrayValue);
-	Json::Value imu = vector("/imu", "head", "sensor_msgs/Imu", { "accel.x", "accel.y", "accel.z" }, "m/s²");
-	for (const char *name : { "gyro.x", "gyro.y", "gyro.z" }) {
-		Json::Value c;
-		c["name"] = name;
-		c["unit"] = "rad/s";
-		imu["components"].append(c);
+	if (o.fit.senses)
+		for (const auto &[name, asked] : *o.fit.senses) {
+			bool is = false;
+			for (const Known &k : known())
+				is |= name == k.name;
+			if (!is)
+				throw BaseException("body: there's no sense called " + name);
+		}
+	for (const Known &k : known()) {
+		Fit::Sense asked;
+		if (o.fit.senses) {
+			const auto it = o.fit.senses->find(k.name);
+			if (it == o.fit.senses->end())
+				continue;
+			asked = it->second;
+		}
+		Has has{ .channel = std::string("/") + k.name, .declared = k.declared(), .sense = k.made(), .every = 0, .noise = asked.noise };
+		if (asked.noise > 0) {
+			if (has.declared["kind"] != "vector")
+				throw BaseException(std::string("body: ") + k.name + " isn't numbers: it can't have noise");
+			for (Json::Value &c : has.declared["components"])
+				if (c["unit"] != "bool")
+					c["noise"] = asked.noise;
+		}
+		if (const float rate = asked.rate.value_or(k.rate); k.rate > 0) {
+			has.declared["rate"] = rate;
+			has.every = (unsigned long long)std::lround(1000 / rate);
+		}
+		m_has.push_back(std::move(has));
 	}
-	imu["rate"] = 20;
-	list.append(imu);
-	Json::Value contact = vector("/contact", "base", "axon/contact", { "ground", "climbing", "submerged" }, "bool");
-	contact["rate"] = 20;
-	list.append(contact);
-	Json::Value intero = vector("/interoception", nullptr, "axon/interoception", { "health", "breath" }, "fraction");
-	Json::Value dead;
-	dead["name"] = "dead";
-	dead["unit"] = "bool";
-	intero["components"].append(dead);
-	intero["rate"] = 4;
-	list.append(intero);
-	Json::Value position = vector("/position", "world", "axon/position", { "x", "y", "z" }, "m");
-	for (const char *name : { "yaw", "pitch" }) {
-		Json::Value c;
-		c["name"] = name;
-		c["unit"] = "rad";
-		position["components"].append(c);
-	}
-	position["rate"] = 20;
-	list.append(position);
-	Json::Value blocks;
-	blocks["channel"] = "/blocks";
-	blocks["kind"] = "text";
-	blocks["format"] = "json";
-	blocks["frame"] = "world";
-	blocks["profile"] = "terraverse/blocks";
-	blocks["rate"] = 2;
-	blocks["schema"]["type"] = "object";
-	blocks["schema"]["description"] = "The blocks within " + std::to_string(REACH) + " of the body that aren't air: "
-		"`at` is the body's own node, in the world place (m); each block [dx, dy, dz, name] from it";
-	list.append(blocks);
-	Json::Value chat;
-	chat["channel"] = "/chat";
-	chat["kind"] = "text";
-	chat["format"] = "json";
-	chat["schema"]["type"] = "object";
-	chat["schema"]["description"] = "A line said in the world: { from, text }; from is empty for the server's own";
-	list.append(chat);
-	list.append(rig::sense());
-	return list;
 }
 
-bool Senses::due(Due &d, unsigned long long now)
+Json::Value Senses::declared() const
 {
-	if (now < d.next)
-		return false;
-	d.next = now + d.every;
-	return true;
+	Json::Value list(Json::arrayValue);
+	for (const Has &has : m_has)
+		list.append(has.declared);
+	return list;
 }
 
 std::vector<Json::Value> Senses::read(float dtime, unsigned long long now, float yaw, float pitch)
 {
+	const Moment moment{ .client = m_client, .player = *m_client.getEnv().getLocalPlayer(), .dtime = dtime, .yaw = yaw, .pitch = pitch };
 	std::vector<Json::Value> out;
-	LocalPlayer *player = m_client.getEnv().getLocalPlayer();
-	auto reading = [&](const char *channel) {
-		Json::Value r;
-		r["ch"] = channel;
-		r["at"] = Json::UInt64(now);
-		return r;
-	};
-
-	const v3f speed = placed(player->getSpeed());
-	const v3f foot = player->getPosition() / BS;
-	// the world's pull, in the place's axes (a field on a planet); none till its bodies are known
-	const std::optional<v3f> pull = m_client.getBody().gravityAt(v3d(foot.X, foot.Y, foot.Z));
-	if (pull && due(m_imu, now) && dtime > 0) {
-		const Axes axes = headAxes(yaw, pitch);
-		// what an accelerometer reads: the acceleration less gravity's pull (so at rest, 1 g up)
-		const v3f accel = m_moved ? (speed - m_last_speed) / dtime : v3f(0);
-		const v3f force = accel - v3f(pull->X, pull->Z, pull->Y);
-		const v3f turned = v3f(0, 0, (yaw - m_last_yaw) * RAD / dtime) + axes.left * ((pitch - m_last_pitch) * RAD / dtime);
-		const v3f f = inHead(axes, force), w = inHead(axes, turned);
-		Json::Value r = reading("/imu");
-		r["v"] = values({ f.X, f.Y, f.Z, w.X, w.Y, w.Z });
-		out.push_back(r);
-	}
-	m_last_speed = speed;
-	m_last_yaw = yaw;
-	m_last_pitch = pitch;
-	m_moved = true;
-
-	if (due(m_contact, now)) {
-		Json::Value r = reading("/contact");
-		r["v"] = values({ player->touching_ground ? 1.f : 0.f, player->is_climbing ? 1.f : 0.f, player->in_liquid ? 1.f : 0.f });
-		out.push_back(r);
-	}
-	if (due(m_interoception, now)) {
-		Json::Value r = reading("/interoception");
-		r["v"] = values({ std::min(1.f, player->hp / (float)PLAYER_MAX_HP_DEFAULT),
-			std::min(1.f, player->getBreath() / (float)PLAYER_MAX_BREATH_DEFAULT), player->isDead() ? 1.f : 0.f });
-		out.push_back(r);
-	}
-	if (due(m_position, now)) {
-		const v3f at = placed(player->getPosition());
-		Json::Value r = reading("/position");
-		r["v"] = values({ at.X, at.Y, at.Z, yaw * RAD, pitch * RAD });
-		out.push_back(r);
-	}
-	if (due(m_blocks, now)) {
-		const v3s16 here = floatToInt(player->getPosition(), BS);
-		const NodeDefManager *ndef = m_client.getNodeDefManager();
-		Map &map = m_client.getEnv().getMap();
-		Json::Value seen;
-		const v3f at = placed(intToFloat(here, BS));
-		seen["at"] = values({ at.X, at.Y, at.Z });
-		seen["blocks"] = Json::Value(Json::arrayValue);
-		for (s16 dx = -REACH; dx <= REACH; dx++)
-		for (s16 dy = -REACH; dy <= REACH; dy++)
-		for (s16 dz = -REACH; dz <= REACH; dz++) {
-			bool valid = false;
-			const MapNode n = map.getNodeSeen(here, here + v3s16(dx, dy, dz), &valid);
-			if (!valid || n.getContent() == CONTENT_AIR || n.getContent() == CONTENT_IGNORE)
-				continue;
-			Json::Value b(Json::arrayValue);
-			// in the world place's axes: east, north, up
-			b.append(dx);
-			b.append(dz);
-			b.append(dy);
-			b.append(ndef->get(n).name);
-			seen["blocks"].append(b);
+	for (Has &has : m_has) {
+		has.sense->step(moment);
+		if (now < has.next)
+			continue;
+		std::vector<Json::Value> readings = has.sense->read(moment);
+		if (!readings.empty())
+			has.next = std::max(has.next + has.every, now); // (by its own clock: a step a little early or late costs none)
+		for (Json::Value &r : readings) {
+			if (has.noise > 0) {
+				std::normal_distribution<float> off(0, has.noise);
+				for (Json::ArrayIndex i = 0; i < r["v"].size(); i++)
+					if (has.declared["components"][i]["unit"] != "bool")
+						r["v"][i] = r["v"][i].asFloat() + off(m_dice);
+			}
+			r["ch"] = has.channel;
+			r["at"] = Json::UInt64(now);
+			out.push_back(std::move(r));
 		}
-		Json::Value r = reading("/blocks");
-		r["text"] = seen;
-		out.push_back(r);
-	}
-	// how the figure stands: its joints, once the game has posed it
-	const GenericCAO *cao = player->getCAO();
-	const Figure *figure = cao ? cao->figure() : nullptr;
-	if (figure && due(m_joints, now)) {
-		Json::Value r = reading("/joints");
-		r["v"] = Json::Value(Json::arrayValue);
-		for (float a : rig::angles(figure->bones()))
-			r["v"].append(a);
-		out.push_back(r);
-	}
-	while (std::optional<ChatMessage> said = m_client.takeChatMessage()) {
-		Json::Value line;
-		line["from"] = wide_to_utf8(said->sender);
-		line["text"] = wide_to_utf8(said->message);
-		Json::Value r = reading("/chat");
-		r["text"] = line;
-		out.push_back(r);
 	}
 	return out;
 }
 
 namespace {
 
-Axes headAxes(float yaw, float pitch)
+struct Component
 {
-	const float y = yaw * RAD, p = pitch * RAD;
-	Axes a;
-	// yaw 0 looks north; + turns it west (left)
-	a.forward = v3f(-std::sin(y) * std::cos(p), std::cos(y) * std::cos(p), -std::sin(p));
-	a.left = v3f(-std::cos(y), -std::sin(y), 0);
-	a.up = a.forward.crossProduct(a.left);
-	return a;
-}
+	const char *name, *unit;
+};
 
-Json::Value values(std::initializer_list<float> v)
-{
-	Json::Value list(Json::arrayValue);
-	for (float x : v)
-		list.append(x);
-	return list;
-}
-
-Json::Value vector(const char *channel, const char *frame, const char *profile, std::initializer_list<const char *> names, const char *unit)
+Json::Value vector(const char *channel, const char *frame, const char *profile, std::initializer_list<Component> components)
 {
 	Json::Value sense;
 	sense["channel"] = channel;
@@ -228,13 +107,62 @@ Json::Value vector(const char *channel, const char *frame, const char *profile, 
 	if (frame)
 		sense["frame"] = frame;
 	sense["profile"] = profile;
-	for (const char *name : names) {
-		Json::Value c;
-		c["name"] = name;
-		c["unit"] = unit;
-		sense["components"].append(c);
+	for (const Component &c : components) {
+		Json::Value item;
+		item["name"] = c.name;
+		item["unit"] = c.unit;
+		sense["components"].append(item);
 	}
 	return sense;
+}
+
+Json::Value text(const char *channel, const std::string &describes)
+{
+	Json::Value sense;
+	sense["channel"] = channel;
+	sense["kind"] = "text";
+	sense["format"] = "json";
+	sense["schema"]["type"] = "object";
+	sense["schema"]["description"] = describes;
+	return sense;
+}
+
+Json::Value imuSaid()
+{
+	return vector("/imu", "head", "sensor_msgs/Imu", { { "accel.x", "m/s²" }, { "accel.y", "m/s²" }, { "accel.z", "m/s²" },
+		{ "gyro.x", "rad/s" }, { "gyro.y", "rad/s" }, { "gyro.z", "rad/s" } });
+}
+Json::Value contactSaid() { return vector("/contact", "base", "axon/contact", { { "ground", "bool" }, { "climbing", "bool" }, { "submerged", "bool" } }); }
+Json::Value interoceptionSaid()
+{
+	return vector("/interoception", nullptr, "axon/interoception", { { "health", "fraction" }, { "breath", "fraction" }, { "dead", "bool" } });
+}
+Json::Value positionSaid()
+{
+	return vector("/position", "world", "axon/position", { { "x", "m" }, { "y", "m" }, { "z", "m" }, { "yaw", "rad" }, { "pitch", "rad" } });
+}
+Json::Value blocksSaid()
+{
+	Json::Value blocks = text("/blocks", "The blocks within " + std::to_string(senses::BLOCKS_REACH) + " of the body that aren't air: "
+		"`at` is the body's own node, in the world place (m); each block [dx, dy, dz, name] from it");
+	blocks["frame"] = "world";
+	blocks["profile"] = "terraverse/blocks";
+	return blocks;
+}
+Json::Value chatSaid() { return text("/chat", "A line said in the world: { from, text }; from is empty for the server's own"); }
+
+const std::vector<Known> &known()
+{
+	static const std::vector<Known> table = {
+		{ "imu", imuSaid, senses::imu, 20 },
+		{ "contact", contactSaid, senses::contact, 20 },
+		{ "interoception", interoceptionSaid, senses::interoception, 4 },
+		{ "position", positionSaid, senses::position, 20 },
+		{ "blocks", blocksSaid, senses::blocks, 2 },
+		{ "chat", chatSaid, senses::chat, 0 },
+		{ "joints", rig::sense, senses::joints, 20 },
+	};
+	return table;
 }
 
 } // namespace

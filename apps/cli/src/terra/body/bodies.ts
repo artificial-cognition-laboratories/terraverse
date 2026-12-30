@@ -1,5 +1,6 @@
 import type { EngineT } from "../engine"
 import { Body, type BodyT } from "./body"
+import { fit, FitRefused, type Fitted } from "./fit"
 
 export type BodiesOpts = {
     engine: EngineT
@@ -35,17 +36,19 @@ export function Bodies(opts: BodiesOpts) {
             return [...placed.values()]
         },
 
-        /** A body in the world as `name`, worn only with `token` when one's given. */
-        async place(input: { body: string; name: string; token: string | null }): Promise<BodyT> {
+        /** A body in the world as `name`, worn only with `token` when one's given; `fit` as it was asked for (./fit). */
+        async place(input: { body: string; name: string; token: string | null; fit: unknown }): Promise<BodyT> {
             if (input.body !== "player") throw new PlaceRefused("BODY_NOT_FOUND", `Terraverse has one body, a player, not ${input.body}`)
             if (!NAME.test(input.name)) throw new PlaceRefused("REFUSED", `${input.name} isn't a player's name: 1–20 letters, digits, - and _`)
             if (placed.has(input.name)) throw new PlaceRefused("REFUSED", `a body is already placed as ${input.name}`)
+            const given = fitted(input.fit)
             const body = Body({
                 engine: opts.engine,
                 port: opts.port,
                 secret: opts.secret,
                 name: input.name,
                 token: input.token,
+                fit: given,
                 log: opts.log,
                 gone: (name, why) => {
                     if (placed.get(name) === body) placed.delete(name)
@@ -67,6 +70,15 @@ export function Bodies(opts: BodiesOpts) {
         async clear(): Promise<void> {
             await Promise.all([...placed.values()].map(body => body.leave()))
         },
+    }
+}
+
+function fitted(asked: unknown): Fitted {
+    try {
+        return fit.read(asked)
+    } catch (cause) {
+        if (cause instanceof FitRefused) throw new PlaceRefused("REFUSED", cause.message)
+        throw cause
     }
 }
 

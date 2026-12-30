@@ -74,7 +74,7 @@ export function WorldContract(opts: WorldContractOpts) {
                     return {}
                 }))
             case "place":
-                return later(request.id, world.bodies.place({ body: request.body, name: request.name, token: request.token })
+                return later(request.id, world.bodies.place({ body: request.body, name: request.name, token: request.token, fit: request.fit })
                     .then(body => described(body, world.bridge)))
             case "remove":
                 return later(request.id, world.bodies.remove(request.name).then(() => ({})))

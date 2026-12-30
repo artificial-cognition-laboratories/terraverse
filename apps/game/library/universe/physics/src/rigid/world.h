@@ -413,7 +413,7 @@ public:
 	{
 		v3d foot;
 		v3f velocity;
-		bool on_ground;      // standing on something it can stand on
+		bool on_ground;      // standing on something it can stand on, or wedged between what it can't
 		v3f ground_velocity; // of what it stands on (a cart it rides)
 		v3f ground_normal;
 		std::optional<Id> standing_on; // the assembly it stands on, if it's one
