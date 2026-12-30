@@ -21,9 +21,7 @@ export function ServeCommand(opts: { terra: TerraT; presentation: PresentationT;
         if (named !== undefined) {
             if (args.positional.length > 0) throw err("USAGE", { detail: "terra serve takes a server folder or --world, not both" })
             const saved = opts.terra.worlds.find(named)
-            const own = saved.server ? opts.terra.projects.server(saved.server) : null
-            const server = own ? (quiet ? await own.prepare() : await opts.prepare.prepare(own)) : null
-            return { universe: { saved: saved, server: server }, title: saved.title }
+            return { universe: { saved: saved }, title: saved.title }
         }
         const project = opts.terra.projects.server(args.positional[0] ?? ".")
         const prepared = quiet ? await project.prepare() : await opts.prepare.prepare(project)

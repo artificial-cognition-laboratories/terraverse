@@ -127,11 +127,11 @@ Json::Value WorldServer::remove(const std::string &world, const std::string &nam
 	return mods(world);
 }
 
-void WorldServer::follow(const std::string &world) const
+std::string WorldServer::follow(const std::string &world) const
 {
 	const std::string dir = folder(world);
 	if (dir.empty())
-		return; // it runs the game's folder: always this build's
+		return dir; // it runs the game's folder: always this build's
 	const Json::Value game = readJson(m_game + MANIFEST, "the game's own mods");
 	const Json::Value shipped = pinned(game);
 	const Json::Value runs = pinned(readJson(dir + MANIFEST, "this world's mods"));
@@ -153,7 +153,7 @@ void WorldServer::follow(const std::string &world) const
 				behind = true;
 		}
 	if (!behind)
-		return;
+		return dir;
 
 	Json::Value pkg = readJson(dir + PACKAGE, "this world's package.json");
 	const Json::Value before = pkg;
@@ -166,7 +166,7 @@ void WorldServer::follow(const std::string &world) const
 			err::fail(shell::errors::FileUnwritable, { .detail = terra });
 		writeJson(dir + PACKAGE, pkg);
 		infostream << "shell: " << world << " follows this build's official mods" << std::endl;
-		return;
+		return dir;
 	}
 	writeJson(dir + PACKAGE, pkg);
 	try {
@@ -175,6 +175,7 @@ void WorldServer::follow(const std::string &world) const
 		writeJson(dir + PACKAGE, before);
 		warningstream << "shell: " << world << " keeps its earlier official mods: " << e.what() << std::endl;
 	}
+	return dir;
 }
 
 int WorldServer::added(const std::string &world) const

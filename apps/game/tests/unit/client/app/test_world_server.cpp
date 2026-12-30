@@ -25,7 +25,7 @@ TEST_CASE("WorldServer: a world behind takes the game's mods")
 {
 	const unit::Scratch scratch;
 	const Fixture f = fresh(scratch.path(), "0.1.3", "0.1.2");
-	shell::WorldServer({ .game = f.game }).follow(f.world);
+	CHECK(shell::WorldServer({ .game = f.game }).follow(f.world) == shell::WorldServer::folder(f.world));
 	CHECK(read(f.world + "/server/.terra/build/materials/server.js") == "// 0.1.3");
 	CHECK(read(f.world + "/server/.terra/manifest.json").find("0.1.3") != std::string::npos);
 	const std::string pkg = read(f.world + "/server/package.json");
@@ -54,7 +54,7 @@ TEST_CASE("WorldServer: a world of the game's folder needs nothing")
 {
 	const unit::Scratch scratch;
 	const Fixture f = fresh(scratch.path(), "0.1.3", "");
-	shell::WorldServer({ .game = f.game }).follow(f.world);
+	CHECK(shell::WorldServer({ .game = f.game }).follow(f.world).empty());
 	CHECK(!fs::PathExists(f.world + "/server"));
 }
 

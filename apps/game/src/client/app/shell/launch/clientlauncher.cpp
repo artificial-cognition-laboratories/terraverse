@@ -401,12 +401,12 @@ bool ClientLauncher::online(GameStartData &start_data, shell::Choice &choice, st
 	start_data.world_spec = *choice.world;
 	start_data.world_path = choice.world->path;
 	try {
-		shell::WorldServer({ .game = porting::path_share + DIR_DELIM "server" }).follow(choice.world->path);
+		// its own mods, or the game's
+		start_data.server_folder = shell::WorldServer({ .game = porting::path_share + DIR_DELIM "server" }).follow(choice.world->path);
 	} catch (const err::Error &e) {
 		error_message = std::string("This world's mods couldn't be brought up to this build: ") + e.what();
 		return false;
 	}
-	start_data.server_folder = shell::WorldServer::folder(choice.world->path); // its own mods, or the game's
 	start_data.address.clear();
 	if (!api) {
 		start_data.mode = GameClientData::GM_SINGLEPLAYER;

@@ -40,14 +40,12 @@ export type EngineUniverse =
         code: string
     }
     | {
-        /** A world the player has (the game's Play list): it keeps its own code. */
+        /**
+         * A world the player has (the game's Play list). Its mods are the engine's to find and to
+         * bring up to this build (shell/bridge/world_server.cpp): the game filled its server folder,
+         * so there may be nothing in it to install from.
+         */
         saved: SavedWorld
-        /** Its own server folder, prepared; null runs the game's, as the game does. */
-        server: PreparedServer | null
-    }
-    | {
-        /** A world the player has, opened as the game opens it: its own server folder as last prepared, never again. */
-        resumed: SavedWorld
     }
     | {
         /** A server already running on this machine, joined by its ref: its secret is the game's to look up. */
@@ -238,8 +236,7 @@ const BAKE_CODE = "TF30.dGVycmE"
 function universe(e: EngineUniverse): string[] {
     if ("code" in e) return ["--world-code", e.code]
     if ("joined" in e) return ["--join", e.joined]
-    if ("saved" in e) return ["--world", e.saved.path, ...(e.server ? ["--server-folder", e.server.root] : [])]
-    if ("resumed" in e) return ["--world", e.resumed.path, ...(e.resumed.server ? ["--server-folder", e.resumed.server] : [])]
+    if ("saved" in e) return ["--world", e.saved.path]
     return ["--world", e.world, "--world-code", e.server.config.code, "--server-folder", e.server.root]
 }
 
@@ -249,8 +246,7 @@ function hosted<T extends EngineUniverse>(e: T): e is T & HostedUniverse {
 
 /** A server's running/ record: what the game lists it as. */
 function recorded(e: HostedUniverse): { title: string; mods: string[]; server: string } {
-    if ("saved" in e) return { title: e.saved.title, mods: e.server ? e.server.mods.map(m => m.name) : [], server: e.saved.path }
-    // its mods are whatever it was last prepared with: unread, as the game leaves them
-    if ("resumed" in e) return { title: e.resumed.title, mods: [], server: e.resumed.path }
+    // its mods are the engine's to find: unread, as the game leaves them
+    if ("saved" in e) return { title: e.saved.title, mods: [], server: e.saved.path }
     return { title: e.server.title, mods: e.server.mods.map(m => m.name), server: e.server.root }
 }

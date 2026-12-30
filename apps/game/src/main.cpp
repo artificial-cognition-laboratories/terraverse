@@ -53,6 +53,7 @@
 #include "src/client/app/headless/headless.h"
 #include "src/client/app/game.h" // Terraverse: g_game_restart_for_mods
 #if USE_SHELL
+#include "src/client/app/shell/bridge/world_server.h"
 #include "src/client/app/shell/host/shell.h"
 #include "src/client/app/shell/lab/lab.h"
 #endif
@@ -1133,6 +1134,17 @@ static bool game_configure(GameParams *game_params, const Settings &cmd_args)
 		errorstream << "No world path specified or found." << std::endl;
 		return false;
 	}
+#if CHECK_CLIENT_BUILD() && USE_SHELL
+	// a world served with no folder named runs its own mods, as it does played from the menu (clientlauncher)
+	if (game_params->is_dedicated_server && game_params->server_folder.empty()) {
+		try {
+			game_params->server_folder = shell::WorldServer({ .game = porting::path_share + DIR_DELIM "server" }).follow(game_params->world_path);
+		} catch (const err::Error &e) {
+			errorstream << "This world's mods couldn't be brought up to this build: " << e.what() << std::endl;
+			return false;
+		}
+	}
+#endif
 
 	return game_configure_subgame(game_params, cmd_args);
 }

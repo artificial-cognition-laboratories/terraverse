@@ -53,7 +53,7 @@ export function PlayCommand(opts: { terra: TerraT; presentation: PresentationT; 
         if (args.positional.length > 0) throw err("USAGE", { detail: "terra --continue takes nothing more: it opens the world you played last" })
         const saved = opts.terra.worlds.last()
         opts.presentation.line(status(opts.presentation.renderer, "info", `Continuing ${saved.title}`, saved.server ? "with its own mods" : "with the game's mods"))
-        return opts.terra.engine.run({ mode: "game", port: 0, resumed: saved })
+        return opts.terra.engine.run({ mode: "game", port: 0, saved: saved })
     }
 
     /** A ref, in the game. */
