@@ -36,9 +36,20 @@ set(USE_SANDBOX OFF CACHE BOOL "" FORCE)
 
 # CEF's bootstrap forces a build type when none is set; ours is always set by now.
 list(APPEND CMAKE_MODULE_PATH "${CEF_ROOT}/cmake")
+# On Windows it also empties the C++ flags of whoever finds it (cef_variables.cmake), which is all of src/: every
+# library added after it was compiled there without /O2 or NDEBUG, terragen five times slower than it is (found
+# 2026-12-30). Its own wrapper is built as it means to be, then each configuration's are put back. (CMAKE_CXX_FLAGS
+# stays empty, as the engine has always had it there: what it held is /W3, and defaults given again elsewhere.)
+set(cef_kept_flags CMAKE_CXX_FLAGS_DEBUG CMAKE_CXX_FLAGS_RELEASE)
+foreach(flags ${cef_kept_flags})
+	set(cef_kept_${flags} "${${flags}}")
+endforeach()
 find_package(CEF REQUIRED)
 
 add_subdirectory("${CEF_LIBCEF_DLL_WRAPPER_PATH}" libcef_dll_wrapper EXCLUDE_FROM_ALL)
+foreach(flags ${cef_kept_flags})
+	set(${flags} "${cef_kept_${flags}}")
+endforeach()
 # The wrapper is linked into an RTTI + exceptions binary, and CEF's -Werror
 # trips on newer compilers than it was released against.
 if(MSVC)
