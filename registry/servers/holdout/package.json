@@ -12,5 +12,9 @@
         "@terraverse/horde": "file:./mods/horde",
         "@terraverse/materials": "file:../../mods/materials",
         "@terraverse/props": "file:../../mods/props"
+    },
+    "overrides": {
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/materials": "file:../../mods/materials"
     }
 }

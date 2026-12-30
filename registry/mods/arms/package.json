@@ -1,6 +1,6 @@
 {
     "name": "@terraverse/arms",
-    "version": "0.1.3",
+    "version": "0.2.0",
     "description": "The arms: replicas of real weapons from the sling to the minigun (bows, black powder, frontier, both wars, modern), with their rounds, grenades and charges, knives and bats, and a water gun and a lava thrower. Each a shape of real materials, its parts moving as they do.",
     "type": "module",
     "exports": {

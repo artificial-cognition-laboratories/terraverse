@@ -9,7 +9,7 @@
     "dependencies": {
         "@terraverse/fauna": "0.2.0",
         "@terraverse/materials": "0.3.0",
-        "@terraverse/tools": "0.3.0"
+        "@terraverse/tools": "0.4.0"
     },
     "overrides": {
         "@terraverse/fauna": "file:../fauna",
