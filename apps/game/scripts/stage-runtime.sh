@@ -4,6 +4,15 @@ set -euo pipefail
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 out="$root/.output"
 
+# What a part took, said as it ends when it's a second or more: on a release's slow disk that adds up, and the log
+# should say where it went
+took() {
+	local spent=$((SECONDS - began))
+	if ((spent > 0)); then echo "stage: $1 in $spent s"; fi
+	began=$SECONDS
+}
+began=$SECONDS
+
 stage() {
     local source=$1 target=$2
     mkdir -p "$out/$target"
@@ -28,21 +37,25 @@ stage apps/game/assets/fonts fonts
 stage apps/game/assets/matter matter
 stage apps/game/assets/world world
 stage apps/game/assets/misc misc
+took "resources"
 
 # The sky's galaxy, baked by the engine once (seconds, every core) and shipped in
 # client/ (planetarium/space/picture.h), so a player's first world isn't made
 # beside it. The engine skips it if this version's there; staged before a build, it waits.
 engine="$out/bin/terraverse"; [[ -x "$engine.exe" ]] && engine="$engine.exe"
 [[ -x "$engine" ]] && "$engine" --bake-galaxy "$out/client"
+took "the galaxy"
 # The motion store, baked (library/universe/entities/figure/src/baked.h): its JSON read once, here, into the one file the game reads
 # at launch. Staged before a build, the game refuses to start and says to stage again.
 [[ -x "$engine" ]] && "$engine" --bake-motion "$out/games/terraverse/motion"
+took "the motion store"
 # Every material's texture, painted from its matter (library/universe/matter/look): the blocks registry.cpp makes
 # from the tables name them. Staged before a build, the materials are drawn as the missing texture until staged again.
 if [[ -x "$engine" ]]; then
 	mkdir -p "$out/games/terraverse/textures/materials"
 	"$engine" --bake-materials "$out/games/terraverse/textures/materials"
 fi
+took "the materials"
 
 # A server folder prepared, quietly, unless it fails: then what it said, and staging stops. From inside the folder,
 # as terral prepare runs there: the bundler names each source from where it's run, and a build that reads the same
