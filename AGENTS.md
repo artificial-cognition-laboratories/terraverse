@@ -727,16 +727,13 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 30 Dec 08:40. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
-
-**Needs attention**
-
-- **ci** failed: lost: the daemon that started it stopped before it ended (30 Dec 08:40)
+_Written by axon from `.agents/control` after every run, 30 Dec 21:07. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 30 Dec 21:00 | ci | … running | 7m |  |
 | 30 Dec 03:00 | release | ✓ holds | 1h37 | terraverse v0.1.40 (weapons, armour, films, agents that find their way) on Linux and Windows, 3 official mods published, site deployed; one Windows compile fix; macOS still red, not published |
 | 29 Dec 21:00 | ci | ✗ failed | 11h40 | lost: the daemon that started it stopped before it ended |
 | 29 Dec 03:00 | release | ✓ holds | 1h06 | terraverse v0.1.39 (tools in every material, graded rock, meadows) on Linux and Windows, 5 official mods published, site deployed; macOS Shell still red on GL 2.1 |
@@ -750,15 +747,14 @@ _Written by axon from `.agents/control` after every run, 30 Dec 08:40. Don't edi
 | 25 Dec 03:00 | release | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log |
 | 24 Dec 21:00 | ci | ✗ failed | 1s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/1ab26481-3668-4a91-a8f8-ad39dd876142.log |
 | 24 Dec 03:00 | release | ⚠ drifted | 1h09 | terraverse v0.1.37 (far view batched, small plants instanced) on Linux and Windows after fixing master's build (NearArena left out of bc41311b1); macOS red on a curl link error |
-| 23 Dec 21:00 | ci | ✗ needs-person | 1h49 | Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min |
 
-ci 0/7 held · release 4/7 held
+ci 0/6 held · release 4/7 held
 
 ### ci
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **failed**, 30 Dec 08:40: lost: the daemon that started it stopped before it ended
+… **running**, 30 Dec 21:00: Master 86% (6/7), signal 5.5 → 3.6 min; a warm release's engine step 15.0 → 9.7 min on Linux, 15.5 → 10.6 on Windows, and apt's 14-min stalls cached away; only red is macOS Shell (GL 2.1), your call since 12-12
 
 greenRate: 86 · signalMinutes: 3.6 · runnerMinutes: 353 · red: release: macos Shell (GL 2.1 driver vs the planet shader; developer question since 12-12)
 

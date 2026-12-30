@@ -1,15 +1,11 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 30 Dec 08:40. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 30 Dec 21:07. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✗ | ci | failed | lost: the daemon that started it stopped before it ended | 30 Dec 08:40 |
+| … | ci | running | Master 86% (6/7), signal 5.5 → 3.6 min; a warm release's engine step 15.0 → 9.7 min on Linux, 15.5 → 10.6 on Windows, and apt's 14-min stalls cached away; only red is macOS Shell (GL 2.1), your call since 12-12 | 30 Dec 21:00 |
 | ✓ | release | holds | terraverse v0.1.40 (weapons, armour, films, agents that find their way) on Linux and Windows, 3 official mods published, site deployed; one Windows compile fix; macOS still red, not published | 30 Dec 04:36 |
-
-## Needs you
-
-- **ci**: lost: the daemon that started it stopped before it ended
 
 ## Vitals
 
