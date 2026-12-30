@@ -32,6 +32,8 @@ flock -n 9 || { echo "ci:linux: another run is building in $tree" >&2; exit 1; }
 git -C "$tree" fetch -q "$root" "$sha"
 git -C "$tree" checkout -q --force --detach "$sha"
 git -C "$tree" clean -fdq
+# What terra and the servers install is only installed where there's none: kept, it's an older lockfile's
+find "$tree" -path "$tree/.output" -prune -o -name node_modules -type d -prune -exec rm -rf {} +
 
 docker build -q -t terraverse-ci-linux -f "$root/scripts/ci/linux.Dockerfile" \
 	"$root/apps/game/scripts/release" >/dev/null
