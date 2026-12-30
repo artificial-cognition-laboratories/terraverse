@@ -87,6 +87,9 @@ jobs:
             apps/game/server/.terra/art
             registry/servers/*/.terra/art
 
+      - name: Restore the galaxy
+        uses: ./.github/actions/galaxy
+
       # Every compile error in one run, listed in the job summary when it fails.
       - name: Build the engine
         run: scripts/ci/step.sh apps/game/scripts/release/build-engine.sh
@@ -192,6 +195,9 @@ jobs:
             apps/game/server/.terra/art
             registry/servers/*/.terra/art
 
+      - name: Restore the galaxy
+        uses: ./.github/actions/galaxy
+
       # Every compile error in one run, listed in the job summary when it fails.
       - name: Build the engine
         run: scripts/ci/step.sh apps/game/scripts/release/build-engine.sh
@@ -289,6 +295,9 @@ jobs:
           path: |
             apps/game/server/.terra/art
             registry/servers/*/.terra/art
+
+      - name: Restore the galaxy
+        uses: ./.github/actions/galaxy
 
       # Every compile error in one run, listed in the job summary when it fails.
       - name: Build the engine

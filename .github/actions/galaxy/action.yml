@@ -1,0 +1,12 @@
+# The sky's galaxy, kept between runs: staging bakes it (terraverse --bake-galaxy), 48 s of a Linux release and
+# 147 of a Windows one, and skips it when this version's is there. Only an exact match is used: anything it's
+# painted from changing paints it again.
+name: The galaxy
+description: Keeps the baked galaxy (.output/client/milkyway_*.bin) between runs
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: .output/client/milkyway_*.bin
+        key: galaxy-${{ runner.os }}-${{ hashFiles('apps/game/library/render/space/milkyway/**', 'apps/game/src/client/views/planetarium/space/picture.*') }}
