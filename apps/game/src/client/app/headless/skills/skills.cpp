@@ -43,8 +43,8 @@ constexpr float RAD = 0.01745329f;
 const std::vector<Skills::Known> &known()
 {
 	static const std::vector<Skills::Known> table = {
-		{ "self", false, 5, "How you are: where, which way you face, health, breath, what you hold and carry.",
-			OBJECT("", ""), ANSWER(R"("at":)" PLACE R"(,"facing":{"type":"string"},"is":{"type":"string"},"health":{"type":"number"},"breath":{"type":"number"},"holding":{"type":"string"},"has":{"type":"array"})"),
+		{ "self", false, 5, "How you are: your name here, where, which way you face, health, breath, what you hold and carry.",
+			OBJECT("", ""), ANSWER(R"("name":{"type":"string"},"at":)" PLACE R"(,"facing":{"type":"string"},"is":{"type":"string"},"health":{"type":"number"},"breath":{"type":"number"},"holding":{"type":"string"},"has":{"type":"array"})"),
 			skills::self },
 		{ "look", false, 5, "What's round you that you've seen: what you stand on and look at, each kind of block and the nearest of it, and everyone and everything about.",
 			OBJECT(R"("within":{"type":"number","minimum":2,"maximum":64,"description":"metres, 24 unless said"})", ""),

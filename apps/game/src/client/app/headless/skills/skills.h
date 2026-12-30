@@ -37,6 +37,8 @@ public:
 	void cancel(const std::string &id);
 	// The mind's driving itself: whatever has the legs is let go.
 	void takeOver();
+	// Someone said something, and it heard: it knows where from.
+	void spoke(const std::string &player) { m_others.spoke(player); }
 
 	struct Did
 	{

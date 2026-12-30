@@ -38,6 +38,8 @@ public:
 
 	void step(const navigate::Sight::Eye &eye, float dt);
 	void moved() { m_known.clear(); }
+	// A player spoke: a voice near enough to be heard says where they are, seen or not.
+	void spoke(const std::string &player);
 	// None: never seen, or not for too long.
 	const Other *find(u16 id) const;
 	// From the nearest out.

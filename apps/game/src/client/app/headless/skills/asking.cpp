@@ -83,6 +83,7 @@ std::unique_ptr<Skill> self(Args &args, const With &, const Now &now)
 	args.done();
 	LocalPlayer &p = now.player;
 	Json::Value v;
+	v["name"] = p.getName();
 	v["at"] = place::rounded(now.state.foot);
 	const v3f ahead(-std::sin(now.yaw), 0, std::cos(now.yaw));
 	v["facing"] = wayTo(v3f(0), ahead * 10);

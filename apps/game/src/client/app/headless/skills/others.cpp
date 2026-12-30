@@ -3,6 +3,7 @@
 
 #include "src/client/app/headless/skills/others.h"
 #include "src/client/world/objects/content_cao.h"
+#include "src/client/world/objects/localplayer.h"
 #include "src/client/world/session/client.h"
 #include "src/client/world/session/clientenvironment.h"
 #include "src/engine/build/define/items/inventory.h"
@@ -83,6 +84,13 @@ void Others::step(const Sight::Eye &eye, float dt)
 		}
 		return seen;
 	});
+}
+
+void Others::spoke(const std::string &player)
+{
+	for (const Other &o : there(m_client.getEnv().getLocalPlayer()->getPosition() / BS))
+		if (o.kind == "player" && o.name == player)
+			take({ o });
 }
 
 const Others::Other *Others::find(u16 id) const

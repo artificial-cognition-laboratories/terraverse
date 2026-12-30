@@ -62,7 +62,8 @@ number. The mind is told how noisy each sense is.
 Skills keep a memory of the ground. `knows` says how it's filled.
 
 - **`seen`**: what the body has looked at. It sees about 100° across and 70° up and down, and rock hides what's behind it. A place it
-  saw an hour ago is remembered as it was then, even if it has changed since.
+  saw an hour ago is remembered as it was then, even if it has changed since. It also knows where someone is when it
+  hears them: within 3 m, or when they speak in the chat within 64 m.
 - **`loaded`**: everything near the body, through walls. Useful when seeing isn't what you're studying.
 
 ## Truth

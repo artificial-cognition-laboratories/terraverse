@@ -358,6 +358,8 @@ void Headless::sense(unsigned long long now, const PlayerControl &pressed)
 	bool measured = false;
 	for (Json::Value &reading : m_senses->read(STEP, now, m_motor.yaw(), m_motor.pitch())) {
 		measured |= reading.isMember("v");
+		if (m_skills && reading["ch"] == "/chat")
+			m_skills->spoke(reading["text"]["from"].asString());
 		reading["t"] = "read";
 		m_link.say(reading);
 	}

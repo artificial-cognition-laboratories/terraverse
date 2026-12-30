@@ -17,7 +17,7 @@ worn, with their units and frames, so a mind reads what it was given rather than
 | `interoception` | `/interoception` | 4 | Health and breath, each from 0 to 1, and whether it's dead |
 | `position` | `/position` | 20 | Where it is and which way it faces, exactly (m, rad) |
 | `blocks` | `/blocks` | 2 | Every block within 3 m that isn't air, by name |
-| `chat` | `/chat` | as said | What's said in the world: `{ from, text }` |
+| `chat` | `/chat` | as said | What's said in the world, its own lines too: `{ from, text }` |
 
 The first five are a body's own: what an animal has. `position` and `blocks` are told to it by the game, and no
 animal has those. That's why `raw` leaves them out.

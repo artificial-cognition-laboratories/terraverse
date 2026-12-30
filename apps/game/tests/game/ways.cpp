@@ -49,13 +49,13 @@ TEST_CASE("body: asked over its pipe, it looks, finds, goes and follows, and say
 			.world_mt = { { "enable_damage", "true" } } });
 	game.load({ -40, -8, -40 }, { 40, 20, 40 });
 	const char *kept = std::getenv("WAYS_FOLDER");
-	Worn body({ .game = game, .fit = R"({"senses":{"position":{"rate":10},"interoception":{}},"knows":"seen","truth":true})",
+	Worn body({ .game = game, .fit = R"({"senses":{"position":{"rate":10},"interoception":{},"chat":{}},"knows":"seen","truth":true})",
 			.folder = kept ? kept : game.folder() });
 	body.run(3); // its ground come
 
 	MESSAGE("its fit is its manifest");
 	{
-		CHECK(body.hello()["senses"].size() == 2);
+		CHECK(body.hello()["senses"].size() == 3);
 		CHECK(body.hello()["skills"].size() == 8);
 		CHECK(body.read("/position") > 5);
 		CHECK(body.read("/imu") == 0);
@@ -68,6 +68,7 @@ TEST_CASE("body: asked over its pipe, it looks, finds, goes and follows, and say
 		body.put({ 0, 0.5f, 0 });
 		const Json::Value self = body.ask("self", "{}");
 		CHECK_MESSAGE(self["result"]["is"] == "on the ground", said(self));
+		CHECK(!self["result"]["name"].asString().empty());
 		Json::Value turned = body.ask("lookAt", at({ 0, 1, 6 }));
 		CHECK_MESSAGE(turned["state"] == "succeeded", said(turned));
 		body.run(1);
@@ -186,6 +187,23 @@ TEST_CASE("body: asked over its pipe, it looks, finds, goes and follows, and say
 		const Json::Value lost = body.wait(chasing, 30);
 		CHECK_MESSAGE(outcome(lost) == "target_lost", said(lost));
 		(void)w;
+		// behind it, not seen; then it speaks, and is known of where it stands
+		body.put({ -20, 0.5f, -10 });
+		body.ask("lookAt", at({ -20, 1, -30 }));
+		other.put({ -20, 0.5f, 6 });
+		body.run(1);
+		body.put({ -20, 0.5f, -10 });
+		body.run(1);
+		const Json::Value before = body.ask("entities", R"({"kind":"player"})");
+		CHECK_MESSAGE(before["result"]["entities"].size() == 0, said(before));
+		Json::Value say;
+		say["t"] = "say";
+		say["text"] = "over here";
+		other.send(say);
+		body.run(1);
+		const Json::Value heard = body.ask("entities", R"({"kind":"player"})");
+		REQUIRE_MESSAGE(heard["result"]["entities"].size() == 1, said(heard));
+		CHECK(std::abs(heard["result"]["entities"][0]["away"].asFloat() - 16) < 1);
 	}
 
 	MESSAGE("walled in, put elsewhere, dying");

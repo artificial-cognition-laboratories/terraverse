@@ -18,6 +18,7 @@ await body.do("goTo", { at: [12, 40, 3] })     // done when it ends: { state, re
 
 const id = await body.start("follow", { entity: 7 })   // carries on while you do something else
 await body.status(id)                          // { state: "running", progress: { at, doing, left, took } }
+await body.ended(id)                           // wait for it: the same answer `do` gives
 await body.cancel(id)
 ```
 
@@ -32,7 +33,7 @@ only look or remember run beside it.
 
 ### `self`
 
-How the body is: `at`, `facing`, what it's doing (`is`), `health`, `breath`, what it's `holding`, and what it `has`.
+How the body is: its `name` in the world, `at`, `facing`, what it's doing (`is`), `health`, `breath`, what it's `holding`, and what it `has`.
 
 ### `look`
 
