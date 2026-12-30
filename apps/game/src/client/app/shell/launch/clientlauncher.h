@@ -68,6 +68,6 @@ private:
 	std::unique_ptr<shell::LocalServers> m_local_servers; // what terra runs here: the Library lists them, the menu joins them
 	std::unique_ptr<shell::Library> m_library; // the same
 	std::unique_ptr<shell::Intents> m_session_intents; // verbs of the whole session, beside the Library's
-	std::unique_ptr<shell::Joins> m_joins; // a friend's world to go to once the menu is up
+	std::unique_ptr<shell::Joins> m_joins; // a world to go to once we're up: a friend's, by the menu, or a server here (--join)
 #endif
 };

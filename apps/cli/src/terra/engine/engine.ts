@@ -17,6 +17,8 @@ export type EngineRun = {
     mode: EngineMode
     /** Where a dedicated server listens. The game plays alone. */
     port: number
+    /** A server nobody has been in for this many seconds stops by itself. Unsaid, it never does. */
+    closeWhenEmpty?: number
     /** The game as another player of this machine: its own sign-in and Chromium cache. */
     profile?: string
     /** Each line it prints, instead of the terminal. */
@@ -47,6 +49,13 @@ export type EngineUniverse =
         /** A world the player has, opened as the game opens it: its own server folder as last prepared, never again. */
         resumed: SavedWorld
     }
+    | {
+        /** A server already running on this machine, joined by its ref: its secret is the game's to look up. */
+        joined: string
+    }
+
+/** A universe the engine opens itself, and so can serve. */
+export type HostedUniverse = Exclude<EngineUniverse, { code: string } | { joined: string }>
 
 /** One running engine. */
 export type EngineProcess = {
@@ -112,7 +121,9 @@ export function Engine(opts: {
         // what it was doing, for when it dies unasked: a SIGKILL leaves it nothing else (blackbox.ts)
         const box = Blackbox()
         const args = [
-            ...MODES[e.mode](e.port),
+            // (a server that's joined is reached from the menu, as one is by hand)
+            ...("joined" in e ? [] : MODES[e.mode](e.port)),
+            ...(e.closeWhenEmpty === undefined ? [] : ["--close-when-empty", String(e.closeWhenEmpty)]),
             ...(e.profile ? ["--profile", e.profile] : []),
             ...(e.elsewhere ? ["--config", e.elsewhere.config] : []),
             "--gameid", "terraverse",
@@ -120,7 +131,7 @@ export function Engine(opts: {
         ]
         // a server's run: its secret admits players from this machine (online/local.h); through
         // the environment, never the command line, which anyone here can read
-        const run = e.mode === "server" && !("code" in e) ? opts.running.prepare() : null
+        const run = e.mode === "server" && hosted(e) ? opts.running.prepare() : null
         const base = e.elsewhere?.env ?? process.env
         const env = run ? { ...base, ...box.env, TERRA_LOCAL_SECRET: run.secret, ...(run.owner ? { TERRA_OWNER: run.owner } : {}) } : { ...base, ...box.env }
         const command = (e.elsewhere?.wrap ?? (c => c))([binary(), ...args])
@@ -137,7 +148,7 @@ export function Engine(opts: {
             if (verdict) for (const line of verdict.split("\n")) (output ?? ((l: string) => console.error(l)))(line)
             return code
         })
-        if (run && !("code" in e)) {
+        if (run && hosted(e)) {
             const done = opts.running.started({
                 ...recorded(e),
                 port: e.port,
@@ -226,13 +237,18 @@ const BAKE_CODE = "TF30.dGVycmE"
 /** What each universe adds to the engine's command line. */
 function universe(e: EngineUniverse): string[] {
     if ("code" in e) return ["--world-code", e.code]
+    if ("joined" in e) return ["--join", e.joined]
     if ("saved" in e) return ["--world", e.saved.path, ...(e.server ? ["--server-folder", e.server.root] : [])]
     if ("resumed" in e) return ["--world", e.resumed.path, ...(e.resumed.server ? ["--server-folder", e.resumed.server] : [])]
     return ["--world", e.world, "--world-code", e.server.config.code, "--server-folder", e.server.root]
 }
 
+function hosted<T extends EngineUniverse>(e: T): e is T & HostedUniverse {
+    return !("code" in e) && !("joined" in e)
+}
+
 /** A server's running/ record: what the game lists it as. */
-function recorded(e: Exclude<EngineUniverse, { code: string }>): { title: string; mods: string[]; server: string } {
+function recorded(e: HostedUniverse): { title: string; mods: string[]; server: string } {
     if ("saved" in e) return { title: e.saved.title, mods: e.server ? e.server.mods.map(m => m.name) : [], server: e.saved.path }
     // its mods are whatever it was last prepared with: unread, as the game leaves them
     if ("resumed" in e) return { title: e.resumed.title, mods: [], server: e.resumed.path }

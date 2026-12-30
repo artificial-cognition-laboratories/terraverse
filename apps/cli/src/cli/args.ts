@@ -56,6 +56,15 @@ export const flags = {
         return v === true
     },
 
+    /** `--name n`, a whole number of seconds over none, or undefined. */
+    seconds(args: Args, name: string): number | undefined {
+        const said = flags.value(args, name)
+        if (said === undefined) return undefined
+        const seconds = Number(said)
+        if (!Number.isInteger(seconds) || seconds < 1) throw err("USAGE", { detail: `--${name} is a whole number of seconds` })
+        return seconds
+    },
+
     /** `--port n`, 1–65535, or the default. */
     port(args: Args, fallback: number): number {
         const port = Number(flags.value(args, "port") ?? fallback)

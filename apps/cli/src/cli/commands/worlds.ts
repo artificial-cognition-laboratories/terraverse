@@ -5,7 +5,8 @@ import type { PresentationT } from "../presentation"
 
 /**
  * terra worlds [--json] — the worlds the active profile has: the game's Play list. Each runs as a
- * server with `terra serve --world <name>`; --json is how axond's Terraverse lab lists them.
+ * server with `terra serve --world <name>`; --json is how axond's Terraverse lab lists them, with
+ * what's running on this machine: where each is joined, and never the secret that lets one in.
  */
 export function WorldsCommand(opts: { terra: TerraT; presentation: PresentationT }) {
     async function run(args: Args): Promise<number> {
@@ -15,6 +16,7 @@ export function WorldsCommand(opts: { terra: TerraT; presentation: PresentationT
             opts.presentation.emit(JSON.stringify({
                 profile: opts.terra.home.active(),
                 worlds: worlds.map(w => ({ name: w.name, title: w.title, path: w.path, server: w.server })),
+                running: opts.terra.running.list().map(r => ({ ref: r.ref, title: r.title, path: r.server, by: r.by })),
             }))
             return 0
         }

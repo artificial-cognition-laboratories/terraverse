@@ -8,8 +8,8 @@ import type { PrepareCommandT } from "./prepare"
 
 /**
  * terra <ref> — open something straight away, in the game: a server folder (`terra .`) as
- * it is, or a world code as a clean universe with no mods. A published server waits for the
- * registry. `terra --continue` goes back into the world played last.
+ * it is, a world code as a clean universe with no mods, or a server running on this machine by its
+ * address. A published server waits for the registry. `terra --continue` goes back into the world played last.
  */
 export function PlayCommand(opts: { terra: TerraT; presentation: PresentationT; prepare: PrepareCommandT }) {
     /** Whether `word`, in a command's place, is a reference to open. */
@@ -62,7 +62,12 @@ export function PlayCommand(opts: { terra: TerraT; presentation: PresentationT; 
             case "code": return opts.terra.engine.run({ mode: "game", port: 0, code: ref.code })
             case "published": throw err("NOT_WIRED", { detail: `opening ${refs.print(ref)} needs the registry, which isn't built yet` })
             case "friend": throw err("NOT_WIRED", { detail: `joining ${refs.print(ref)} from terra isn't built yet: join from the game's Play list` })
-            case "address": throw err("NOT_WIRED", { detail: `joining ${refs.print(ref)} from terra isn't built yet` })
+            case "address": {
+                if (!["localhost", "127.0.0.1", "::1"].includes(ref.host))
+                    throw err("NOT_WIRED", { detail: `joining ${refs.print(ref)} from terra isn't built yet: only servers on this machine` })
+                if (!opts.terra.running.at(ref.port)) throw err("NOTHING_RUNNING_THERE", { detail: refs.print(ref) })
+                return opts.terra.engine.run({ mode: "game", port: 0, joined: refs.print(ref) })
+            }
         }
     }
 

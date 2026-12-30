@@ -591,6 +591,8 @@ static void set_allowed_options(OptionList *allowed_options)
 			_("Set world path" LOCAL_GAME))));
 	allowed_options->insert(std::make_pair("server-folder", ValueSpec(VALUETYPE_STRING,
 			_("Run the TypeScript mods of this server folder (terra serve passes it)"))));
+	allowed_options->insert(std::make_pair("close-when-empty", ValueSpec(VALUETYPE_STRING,
+			_("With --server: stop once nobody has been in the world for <value> seconds"))));
 	allowed_options->insert(std::make_pair("world-code", ValueSpec(VALUETYPE_STRING,
 			_("Make the world from this star system if it's new, and refuse it if it was made from another"))));
 	allowed_options->insert(std::make_pair("worldname", ValueSpec(VALUETYPE_STRING,
@@ -659,7 +661,7 @@ static void set_allowed_options(OptionList *allowed_options)
 	allowed_options->insert(std::make_pair("profile", ValueSpec(VALUETYPE_STRING,
 			_("Run as another player: its own sign-in and browser cache, so two games can run side by side"))));
 	allowed_options->insert(std::make_pair("join", ValueSpec(VALUETYPE_STRING,
-			_("Join a friend's world once signed in: <account id>:<handle> (the launcher's Join)"))));
+			_("Join a world: a friend's, once signed in, <account id>:<handle> (the launcher's Join), or a server on this machine, terra://localhost:port"))));
 #endif
 	allowed_options->insert(std::make_pair("console", ValueSpec(VALUETYPE_FLAG,
 			_("Start with the console open (Windows only)"))));

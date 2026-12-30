@@ -7,6 +7,7 @@
 // the server's concerns leave the god class.
 #include "src/engine/platform/system/debug.h"
 #include "src/server/build/run.h"
+#include "src/server/build/vacancy.h"
 
 #include "src/server/server.h"
 #include "src/server/platform/network/serverlist.h"
@@ -33,11 +34,12 @@
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/world/servermap.h"
 #include <csignal>
+#include <optional>
 
 namespace server {
 
 namespace {
-void loop(Server &server, volatile std::sig_atomic_t &kill);
+void loop(Server &server, volatile std::sig_atomic_t &kill, std::optional<Vacancy> vacancy);
 bool migrate_map_database(const GameParams &game_params, const Settings &cmd_args);
 bool recompress_map_database(const GameParams &game_params, const Settings &cmd_args);
 } // namespace
@@ -64,6 +66,9 @@ int runDedicated(const GameParams &game_params, const Settings &cmd_args)
 	const std::optional<online::LocalRun> local = online::LocalRun::fromEnvironment();
 	if (local && !local->owner.empty())
 		g_settings->set("name", local->owner); // its owner, its admin (server.cpp: m_access)
+
+	const std::optional<Vacancy> vacancy = cmd_args.exists("close-when-empty")
+			? std::optional(Vacancy({ .limit = cmd_args.getFloat("close-when-empty", 1, 1e7f) })) : std::nullopt;
 
 	// Bind address
 	std::string bind_str = g_settings->get("bind_address");
@@ -123,7 +128,7 @@ int runDedicated(const GameParams &game_params, const Settings &cmd_args)
 
 			server.start();
 			// Run server
-			loop(server, kill);
+			loop(server, kill, vacancy);
 			// Terraverse: its mods' content changed; whoever started it starts it again
 			if (server.restartForMods())
 				exit = sidecar::EXIT_RESTART;
@@ -164,7 +169,7 @@ int runDedicated(const GameParams &game_params, const Settings &cmd_args)
 
 			// Run server
 			volatile auto &kill = *porting::signal_handler_killstatus();
-			loop(server, kill);
+			loop(server, kill, vacancy);
 			// Terraverse: its mods' content changed; whoever started it starts it again
 			if (server.restartForMods())
 				exit = sidecar::EXIT_RESTART;
@@ -186,7 +191,7 @@ int runDedicated(const GameParams &game_params, const Settings &cmd_args)
 
 namespace {
 
-void loop(Server &server, volatile std::sig_atomic_t &kill)
+void loop(Server &server, volatile std::sig_atomic_t &kill, std::optional<Vacancy> vacancy)
 {
 	verbosestream<<"dedicated_server_loop()"<<std::endl;
 
@@ -213,6 +218,10 @@ void loop(Server &server, volatile std::sig_atomic_t &kill)
 
 		if (server.isShutdownRequested() || kill)
 			break;
+		if (vacancy && vacancy->step(steplen, server.getEnv().getPlayerCount())) {
+			actionstream << "Nobody has been here for a while: closing the world" << std::endl;
+			break;
+		}
 
 		/*
 			Profiler

@@ -6,6 +6,7 @@
 #include "src/server/platform/online/local.h"
 #include "src/server/platform/online/ref.h"
 #include <json/json.h>
+#include <optional>
 #include <string>
 
 namespace shell {
@@ -26,8 +27,13 @@ public:
 
 	// Those running now, as the page shows them (bridge LocalServer[]).
 	Json::Value list() const;
+	// How to join the one a ref names. Fails (shell/errors.json) when it names no server's address.
+	online::LocalJoin join(const std::string &ref) const;
 	// How to join the one at `address`. Fails (shell/errors.json) when nothing of terra's runs there.
 	online::LocalJoin join(const online::ref::Address &address) const;
+	// How to join the one running the world at `path`, or none when nothing does: one engine opens
+	// a world at a time (server/build/worlds/world_lock.h), so a world that's up is joined, not opened.
+	std::optional<online::LocalJoin> open(const std::string &path) const;
 
 private:
 	Opts m_opts;

@@ -587,9 +587,21 @@ bool ClientLauncher::launch_game(GameErrorData &errordata, GameStartData &start_
 		return false;
 	}
 	if (!skip_main_menu) {
-		shell::Worlds worlds(g_settings->get("game_id"));
-		shell::Menu menu({ *m_shell, m_rendering_engine, *receiver, worlds, *m_local_servers });
-		std::optional<shell::Choice> choice = menu.run(error_message);
+		std::optional<shell::Choice> choice;
+		// --join terra://localhost:port: into it with no menu, which is there to say why it couldn't be
+		if (const std::optional<shell::Joins::Server> asked = m_joins->server()) {
+			try {
+				choice = shell::Choice{ std::nullopt, std::nullopt, m_local_servers->join(asked->ref) };
+				m_shell->social().enter(choice->local->title, false);
+			} catch (const err::Error &e) {
+				error_message = e.headline();
+			}
+		}
+		if (!choice) {
+			shell::Worlds worlds(g_settings->get("game_id"));
+			shell::Menu menu({ *m_shell, m_rendering_engine, *receiver, worlds, *m_local_servers });
+			choice = menu.run(error_message);
+		}
 		error_message.clear(); // shown by the page
 
 		if (!choice) {

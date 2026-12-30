@@ -59,6 +59,17 @@ Json::Value LocalServers::list() const
 	return out;
 }
 
+online::LocalJoin LocalServers::join(const std::string &ref) const
+{
+	const std::optional<online::ref::Ref> named = online::ref::parse(ref);
+	if (!named)
+		err::fail(shell::errors::BadAddress, { .detail = ref });
+	const auto *address = std::get_if<online::ref::Address>(&*named);
+	if (!address)
+		err::fail(shell::errors::NotWired, { .detail = "joining " + online::ref::print(*named) + ": only server addresses" });
+	return join(*address);
+}
+
 online::LocalJoin LocalServers::join(const online::ref::Address &address) const
 {
 	const std::string ref = online::ref::print(address);
@@ -68,6 +79,15 @@ online::LocalJoin LocalServers::join(const online::ref::Address &address) const
 		if (r.port == address.port)
 			return { address.host, address.port, r.secret, r.title };
 	err::fail(shell::errors::NothingRunningThere, { .detail = ref });
+}
+
+std::optional<online::LocalJoin> LocalServers::open(const std::string &path) const
+{
+	const std::string world = fs::AbsolutePath(path);
+	for (const Record &r : running(m_opts.dir))
+		if (!world.empty() && fs::AbsolutePath(r.server) == world)
+			return online::LocalJoin{ "localhost", r.port, r.secret, r.title };
+	return std::nullopt;
 }
 
 namespace {

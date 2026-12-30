@@ -1,4 +1,4 @@
-import type { EngineT, EngineUniverse } from "../engine"
+import type { EngineT, HostedUniverse } from "../engine"
 import type { RunningRecord } from "../running"
 
 /** What the engine prints once it takes players: its server is up. */
@@ -21,7 +21,7 @@ export type WorldSource = { title: string; open(): Promise<Open | number> }
 
 export const sources = {
     /** A world this run starts: the engine's server, gone when the contract closes. */
-    served(opts: { engine: EngineT; universe: Exclude<EngineUniverse, { code: string }>; title: string; port: number; log: (line: string) => void }): WorldSource {
+    served(opts: { engine: EngineT; universe: HostedUniverse; title: string; port: number; closeWhenEmpty?: number; log: (line: string) => void }): WorldSource {
         return {
             title: opts.title,
             async open(): Promise<Open | number> {
@@ -31,6 +31,7 @@ export const sources = {
                     mode: "server",
                     ...opts.universe,
                     port: opts.port,
+                    ...(opts.closeWhenEmpty === undefined ? {} : { closeWhenEmpty: opts.closeWhenEmpty }),
                     output: line => {
                         opts.log(line)
                         if (line.includes(LISTENING)) listening()

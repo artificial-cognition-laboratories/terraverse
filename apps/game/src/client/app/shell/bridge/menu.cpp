@@ -247,13 +247,7 @@ Menu::Menu(const Opts &opts) :
 	// a ref (online/ref.h): a server terra runs on this machine, for now; the others say so
 	m_intents.on("servers.join", [this](const Json::Value &intent) {
 		const std::string text = stringField(intent, "ref");
-		std::optional<online::ref::Ref> ref = online::ref::parse(text);
-		if (!ref)
-			err::fail(shell::errors::BadAddress, { .detail = text });
-		const auto *address = std::get_if<online::ref::Address>(&*ref);
-		if (!address)
-			err::fail(shell::errors::NotWired, { .detail = "joining " + online::ref::print(*ref) + ": only server addresses" });
-		online::LocalJoin join = m_local_servers.join(*address);
+		online::LocalJoin join = m_local_servers.join(text);
 		m_shell.social().enter(join.title, false);
 		m_choice = Choice{ std::nullopt, std::nullopt, std::move(join) };
 		return Json::Value();
@@ -269,6 +263,12 @@ Menu::Menu(const Opts &opts) :
 	});
 	m_intents.on("play", [this](const Json::Value &intent) {
 		WorldSpec world = m_worlds.find(stringField(intent, "path"));
+		// up already, run by terra (an agent was sent there): gone into, as it can't be opened twice
+		if (std::optional<online::LocalJoin> open = m_local_servers.open(world.path)) {
+			m_shell.social().enter(world.name, false);
+			m_choice = Choice{ std::nullopt, std::nullopt, std::move(open) };
+			return Json::Value();
+		}
 		m_worlds.select(world);
 		m_shell.social().enter(world.name, true);
 		m_choice = Choice{ world, std::nullopt };

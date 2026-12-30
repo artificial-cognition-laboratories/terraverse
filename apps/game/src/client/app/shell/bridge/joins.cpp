@@ -7,6 +7,7 @@
 #include "src/client/app/shell/bridge/bridge.h"
 #include "src/client/app/shell/host/shell.h"
 #include <stdexcept>
+#include <utility>
 
 namespace shell {
 
@@ -14,8 +15,14 @@ namespace {
 	std::string field(const Json::Value &intent, const char *name);
 }
 
-Joins::Joins(Opts opts) : m_pending(std::move(opts.first))
+Joins::Joins(Opts opts)
 {
+	if (opts.first) {
+		if (auto *someone = std::get_if<Friend>(&*opts.first))
+			m_pending = std::move(*someone);
+		else
+			m_server = std::get<Server>(std::move(*opts.first));
+	}
 	opts.intents.on("join.later", [this](const Json::Value &intent) {
 		m_pending = Friend{ field(intent, "id"), field(intent, "name") };
 		return Json::Value();
@@ -32,12 +39,19 @@ Joins::Joins(Opts opts) : m_pending(std::move(opts.first))
 	});
 }
 
-Joins::Friend Joins::parse(const std::string &arg)
+std::optional<Joins::Server> Joins::server()
 {
+	return std::exchange(m_server, std::nullopt);
+}
+
+Joins::Asked Joins::parse(const std::string &arg)
+{
+	if (arg.starts_with("terra://"))
+		return Server{ arg };
 	const size_t colon = arg.find(':');
 	if (colon == std::string::npos || colon == 0 || colon + 1 == arg.size())
 		throw std::invalid_argument("--join takes <account id>:<handle>, not \"" + arg + "\"");
-	return { arg.substr(0, colon), arg.substr(colon + 1) };
+	return Friend{ arg.substr(0, colon), arg.substr(colon + 1) };
 }
 
 namespace {

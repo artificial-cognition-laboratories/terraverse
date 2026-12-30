@@ -12,4 +12,4 @@ export {
     type ProjectKind, type ProjectT, type ServerConfigData, type ServerProjectT,
 } from "./project"
 export { Worlds, type SavedWorld, type WorldsT } from "./worlds"
-export type { EngineUniverse } from "./engine"
+export type { EngineUniverse, HostedUniverse } from "./engine"
