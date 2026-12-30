@@ -45,9 +45,9 @@ export const relief = {
     },
 
     /** What they add to its shade. */
-    shade(open: number, edge: number, cell: P3, seed: number): number {
+    shade(open: number, edge: number, cell: P3, m: { readonly seed: number; readonly fleck: number }): number {
         const form = Math.max(-MOST.dark, Math.min(0, open) * DARKEN) + Math.max(0, Math.min(MOST.light, edge * LIGHTEN))
-        return form + (noise.hash(cell[0], cell[1], cell[2], seed + 31) - 0.5) * GRAIN
+        return form + (noise.hash(cell[0], cell[1], cell[2], m.seed + 31) - 0.5) * GRAIN * m.fleck
     },
 
     /** Whether an edge there is rubbed through to what's under: in patches, not all along it. */

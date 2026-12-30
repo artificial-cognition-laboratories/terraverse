@@ -14,8 +14,8 @@
 /*
 	Voxels: a hand-sized thing as the world's finest grain sees it (sprint 132). A grid of
 	cells (x right, y up, z toward you), each empty or one colour of a small palette: a sixteenth of
-	a metre on a side, or a thirty-second for a thing drawn finer (sprint 191: a gun's slide and
-	trigger guard). terra makes it from a mod's shape; it's sent with the item's definition, and the
+	a metre on a side, or a thirty-second for a thing drawn finer (sprint 191), or down to a hundred and
+	twenty-eighth for a thing of small parts (sprint 208: a gun's slide, its sights, its magazine). terra makes it from a mod's shape; it's sent with the item's definition, and the
 	client draws it in the hand. Pure: no engine, no Irrlicht scene.
 */
 namespace voxels {
@@ -26,7 +26,7 @@ struct Error : std::runtime_error {
 };
 
 // How fine a grid's cells are: cells a metre. The world's blocks are sixteenths; a hand-sized thing may be finer.
-enum class Grain : u8 { SIXTEENTH = 16, THIRTY_SECOND = 32 };
+enum class Grain : u8 { SIXTEENTH = 16, THIRTY_SECOND = 32, SIXTY_FOURTH = 64, FINEST = 128 };
 
 // How a thing's held (sprint 191): in one hand as a tool is, or a gun brought up to the eye, short or long.
 enum class Carry : u8 { HAND, PISTOL, LONG };
@@ -36,12 +36,13 @@ struct Handles
 	Carry carry = Carry::HAND;
 	v3f grip;
 	std::optional<v3f> support;
+	std::optional<float> sight; // how high the eye looks along it, down its sights; none: its top
 };
 
 class Voxels
 {
 public:
-	static constexpr u16 MAX_SIDE = 64;    // four metres: nothing hand-sized is bigger
+	static constexpr u16 MAX_SIDE = 240;   // not quite two metres at the finest: nothing hand-sized is bigger
 	static constexpr size_t MAX_COLOURS = 255;
 
 	// Checked: every side 1..MAX_SIDE, one cell per place, each 0 (empty) or a palette index + 1.

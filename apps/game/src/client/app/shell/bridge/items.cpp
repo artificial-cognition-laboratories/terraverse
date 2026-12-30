@@ -7,6 +7,7 @@
 #include "src/engine/build/define/items/tool.h"
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/game/cut/blocks.h"
+#include <cmath>
 #include <set>
 
 namespace shell {
@@ -46,6 +47,19 @@ const Json::Value &Items::describe(const std::string &name)
 		const auto cracks = tool.groupcaps.find("cracky");
 		info["tool"]["uses"] = tool.punch_attack_uses;
 		info["tool"]["bites"] = cracks == tool.groupcaps.end() ? Json::Value() : Json::Value(cracks->second.maxlevel);
+	}
+
+	// worn: which slot of the worn list it goes in (a shift-click puts it there)
+	const int slot = itemgroup_get(def.groups, "wear");
+	info["slot"] = slot ? Json::Value(slot - 1) : Json::Value();
+
+	// armour: what it weighs, the share of each kind of harm it stops where it covers, and how many blows it stands (sprint 205)
+	info["armour"] = Json::nullValue;
+	if (def.armour) {
+		info["armour"]["mass"] = def.armour->mass;
+		for (const auto &[kind, stops] : HARMS)
+			info["armour"]["stops"][kind] = def.armour->stops.*stops;
+		info["armour"]["uses"] = std::round(def.armour->uses);
 	}
 
 	// drawn when the server was prepared (client/render/bake): an item it hasn't any for has nothing to draw
@@ -100,7 +114,7 @@ namespace {
 // The catalogue's tab for each group, the first a thing has winning: a mod's machine placed whole (sprint 142), a block
 // of a material (sprint 192) or a substance, a block a mod drew from a shape (sprint 201: furniture), what grows.
 constexpr std::pair<const char *, const char *> CATEGORIES[] = {
-	{ "creative_vehicles", "vehicles" }, { "creative_materials", "materials" }, { "creative_matter", "matter" },
+	{ "wear", "armour" }, { "creative_vehicles", "vehicles" }, { "creative_materials", "materials" }, { "creative_matter", "matter" },
 	{ "creative_furniture", "furniture" }, { "creative_nature", "nature" }, { "tree", "nature" }, { "leaves", "nature" },
 	{ "plant", "nature" }, { "crumbly", "nature" }, { "liquid", "nature" }, { "creative_functional", "functional" },
 };

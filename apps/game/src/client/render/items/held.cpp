@@ -3,7 +3,9 @@
 
 #include "src/client/render/items/held.h"
 #include "library/platform/base/irr_v2d.h"
+#include "src/client/render/items/fitting.h"
 #include "src/engine/platform/base/constants.h"
+#include "src/engine/build/define/items/moving.h"
 #include "src/engine/build/define/items/part.h"
 #include <CMeshBuffer.h>
 #include <SMesh.h>
@@ -30,6 +32,20 @@ scene::SMesh *part(const voxels::Voxels &v, video::ITexture *white)
 {
 	// (two axes changing places turns a face inside out: wound the other way)
 	return built(v, white, [](v3f c) { return (parts::turned(c) / 16 - v3f(0.5f)) * BS; }, parts::turned, { 0, 2, 1, 0, 3, 2 });
+}
+
+scene::SMesh *worn(const ::worn::Piece &piece, int side, video::ITexture *white)
+{
+	const Fitting fit(piece, side);
+	return built(piece.voxels, white, [&](v3f c) { return fit.at(c) * BS; }, [&](v3f n) { return fit.way(n); }, fit.wound());
+}
+
+scene::SMesh *moving(const ::moving::Piece &piece, video::ITexture *white)
+{
+	const auto over = [](v3f p) { return v3f(p.X, p.Y, -p.Z); };
+	const v3f from = piece.at - piece.about;
+	const float scale = BS / piece.voxels.perMetre();
+	return built(piece.voxels, white, [&](v3f c) { return over(c + from) * scale; }, over, { 0, 2, 1, 0, 3, 2 });
 }
 
 namespace {

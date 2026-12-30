@@ -2914,7 +2914,7 @@
   },
   {
    "event": "arms",
-   "name": "reload",
+   "name": "magazine",
    "into": "registry/mods/arms/assets/sounds",
    "kind": "grains",
    "channels": 1,
@@ -2953,6 +2953,452 @@
    "keep": 4,
    "prompts": {
     "a": "TrackType: SFX. A single large explosion, a grenade detonating, a huge deep boom with debris, one explosion only. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "magnum",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -6,
+   "length": [
+    0.08,
+    1.5
+   ],
+   "attack": 0.03,
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A heavy magnum revolver firing single shots, a huge deep bang with a hard crack, separate shots with long pauses. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A .44 Magnum handgun, booming loud report, one shot at a time. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "smg",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -6,
+   "length": [
+    0.08,
+    0.8
+   ],
+   "attack": 0.03,
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A 9mm submachine gun firing single rounds, a tight dull pop with a metallic bolt clack, separate shots with pauses. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A wartime submachine gun, short punchy low crack, single shots, separate. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "battle_rifle",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -6,
+   "length": [
+    0.08,
+    1.5
+   ],
+   "attack": 0.03,
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A semi-automatic battle rifle firing single .30-06 shots, loud sharp crack and boom, separate shots. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A military rifle shot, heavy cracking report, separate shots with pauses. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "assault",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -6,
+   "length": [
+    0.08,
+    0.9
+   ],
+   "attack": 0.03,
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. An AK-47 firing single shots, a hard barking crack with a metallic clack, separate shots with pauses. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A 7.62 assault rifle, gritty loud bang, single rounds, separate. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "machine_gun",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -6,
+   "length": [
+    0.08,
+    0.8
+   ],
+   "attack": 0.03,
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A heavy machine gun firing single rounds, deep pounding bang with a metal clatter, separate shots with pauses. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A general purpose machine gun, thudding loud report, single shots, separate. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "heavy_rifle",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -6,
+   "length": [
+    0.15,
+    4.0
+   ],
+   "keep": 4,
+   "prompts": {
+    "one": "TrackType: SFX. A single .45-70 buffalo rifle shot, a deep heavy thunderous boom, one shot only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "sniper",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 5,
+   "level": -6,
+   "length": [
+    0.15,
+    5.0
+   ],
+   "keep": 4,
+   "prompts": {
+    "one": "TrackType: SFX. A single .50 caliber sniper rifle shot, an enormous sharp crack and a deep boom, one shot only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "musket",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 5,
+   "level": -6,
+   "length": [
+    0.15,
+    5.0
+   ],
+   "keep": 4,
+   "prompts": {
+    "one": "TrackType: SFX. A single flintlock musket shot, a hiss of the pan then a heavy black powder boom, one shot only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "black_powder",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 4,
+   "level": -6,
+   "length": [
+    0.15,
+    4.0
+   ],
+   "keep": 4,
+   "prompts": {
+    "one": "TrackType: SFX. A single black powder revolver shot, a soft thick boom, one shot only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "launcher",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 3,
+   "level": -6,
+   "length": [
+    0.15,
+    3.0
+   ],
+   "keep": 4,
+   "prompts": {
+    "one": "TrackType: SFX. A single grenade launcher firing, a hollow deep thump, one shot only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "rocket",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 5,
+   "level": -6,
+   "length": [
+    0.15,
+    5.0
+   ],
+   "keep": 4,
+   "prompts": {
+    "one": "TrackType: SFX. A single rocket launcher firing, a sudden bang then a loud rushing whoosh going away, one shot only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "flamethrower",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 3,
+   "level": -10,
+   "length": [
+    0.15,
+    3.0
+   ],
+   "keep": 4,
+   "prompts": {
+    "one": "TrackType: SFX. A short burst of a flamethrower, a roaring whoosh of burning fuel. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "petrol",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 5,
+   "level": -6,
+   "length": [
+    0.15,
+    5.0
+   ],
+   "keep": 4,
+   "prompts": {
+    "one": "TrackType: SFX. A glass bottle smashing and petrol bursting into flames with a whoosh, one time only. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "smoke_hiss",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 6,
+   "level": -14,
+   "length": [
+    0.15,
+    6.0
+   ],
+   "keep": 4,
+   "prompts": {
+    "one": "TrackType: SFX. A smoke grenade popping then hissing loudly as smoke pours out. Outdoors, close-mic, dry, no reverb, no music."
+   },
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "event": "arms",
+   "name": "bow",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.08,
+    1.2
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A wooden longbow string released, a sharp twang and a whip of air, separate shots. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A bow firing an arrow, thrum of the string, separate shots. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "crossbow",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.08,
+    1.2
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A crossbow firing, a heavy wooden snap and string thud, separate shots. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A crossbow released, hard clack and twang, separate shots. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "shell_in",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -12,
+   "length": [
+    0.08,
+    0.8
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A shotgun shell pushed into a magazine tube, a single metallic click, separate clicks. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A cartridge slid into a revolver's loading gate, small metal click, separate. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "bolt",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.08,
+    2.5
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A bolt-action rifle's bolt opened, a clip of rounds pushed in, the bolt closed, metallic clacks, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A rifle bolt worked back and forward, crisp metal clacks, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "revolver",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.08,
+    2.5
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A revolver's cylinder opened, shells falling out, rounds loaded and the cylinder clicked shut, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. A revolver being reloaded, metallic clicks and a spin of the cylinder, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "ramrod",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.08,
+    2.5
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A musket's ramrod pushed down the barrel, a scraping metal slide and a tap, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. Loading a musket, a steel ramrod sliding and tapping, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between."
+   }
+  },
+  {
+   "event": "arms",
+   "name": "belt",
+   "into": "registry/mods/arms/assets/sounds",
+   "kind": "grains",
+   "channels": 1,
+   "seconds": 6,
+   "level": -10,
+   "length": [
+    0.08,
+    3.0
+   ],
+   "keep": 6,
+   "prompts": {
+    "a": "TrackType: SFX. A machine gun's cover opened, a belt of ammunition laid in, the cover slammed shut and the handle racked, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between.",
+    "b": "TrackType: SFX. An ammunition belt rattling into a machine gun, heavy metal clacks, separate actions. Outdoors, close-mic, dry, no reverb, no music, silence between."
    }
   },
   {
@@ -3226,6 +3672,50 @@
     5,
     6
    ]
+  },
+  {
+   "event": "clash",
+   "name": "steel",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 3,
+   "level": -14,
+   "length": [
+    0.08,
+    2.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "keep": 6,
+   "prompts": {
+    "one": "TrackType: SFX. A sword blade struck hard and stopped by another steel sword, one bright ringing clang. Close-mic, dry, no reverb, no music, one hit only, silence after.",
+    "two": "TrackType: SFX. Two steel blades clashing once in a parry, a sharp metallic clang with a short ring. Close-mic, dry, no reverb, no music, one hit only, silence after."
+   }
+  },
+  {
+   "event": "clash",
+   "name": "wood",
+   "kind": "one-shot",
+   "channels": 1,
+   "seconds": 3,
+   "level": -14,
+   "length": [
+    0.08,
+    2.0
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "keep": 6,
+   "prompts": {
+    "one": "TrackType: SFX. A heavy wooden staff blocking a blow, one hard wooden clack. Close-mic, dry, no reverb, no music, one hit only, silence after.",
+    "two": "TrackType: SFX. A thick wooden pole struck hard by a club, one solid knock of wood on wood. Close-mic, dry, no reverb, no music, one hit only, silence after."
+   }
   }
  ]
 }

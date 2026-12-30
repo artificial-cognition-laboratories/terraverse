@@ -30,11 +30,12 @@ export function ArtCommand(opts: { terra: TerraT; presentation: PresentationT })
         const out = flags.value(args, "out") ?? join(c.root, ".terra", "art")
         const drawn = opts.terra.art.render(c, out)
         if (p.mode.machine) {
-            p.emit(JSON.stringify({ sheet: drawn.sheet, entries: c.entries.filter(e => e.source === "mod").map(e => ({ ...row(e), image: drawn.each.get(e.name) })), logs: c.logs }))
+            p.emit(JSON.stringify({ sheet: drawn.sheet, worn: drawn.worn, entries: c.entries.filter(e => e.source === "mod").map(e => ({ ...row(e), image: drawn.each.get(e.name) })), logs: c.logs }))
             return 0
         }
         for (const l of c.logs) p.line(`  ${p.renderer.c.dim(`${l.mod}:`)} ${l.text}`)
         p.line(status(p.renderer, "ok", `${c.entries.filter(e => e.source === "mod").length} drawn`, relative(process.cwd(), drawn.sheet) || drawn.sheet))
+        if (drawn.worn) p.line(status(p.renderer, "ok", "worn on a figure", relative(process.cwd(), drawn.worn) || drawn.worn))
         for (const e of c.entries.filter(e => e.source === "mod")) p.line(`  ${e.name.padEnd(28)} ${p.renderer.c.dim(relative(process.cwd(), drawn.each.get(e.name) ?? ""))}`)
         return 0
     }

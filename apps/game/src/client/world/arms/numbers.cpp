@@ -65,6 +65,7 @@ void Numbers::update(std::vector<damage::Dealt> dealt, v3s16 offset, float dtime
 		near->amount = (u16)std::min<u32>(near->amount + d.amount, U16_MAX);
 		near->head = near->head || d.head;
 		near->killed = near->killed || d.killed;
+		near->critical = near->critical || d.critical;
 	}
 	std::uniform_real_distribution<float> aside(-0.35f, 0.35f);
 	for (const damage::Dealt &d : merged)
@@ -121,6 +122,8 @@ void Numbers::render()
 namespace {
 Look lookOf(const damage::Dealt &d)
 {
+	if (d.critical)
+		return { video::SColor(255, 255, 120, 48), d.killed ? KILL_TALL : HEAD_TALL };   // a critical blow: ember
 	if (d.head)
 		return { video::SColor(255, 255, 214, 64), d.killed ? KILL_TALL : HEAD_TALL };   // a headshot: gold
 	return { video::SColor(255, 255, 255, 255), d.killed ? KILL_TALL : TALL };           // the body: white

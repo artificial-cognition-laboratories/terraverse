@@ -47,6 +47,10 @@ engine::People people(Server &server)
 		.block = [&server](session_t peer, v3s16 block) { server.SendBlock(peer, block); },
 		.hurt = [&server](PlayerSAO *sao, s32 was, const PlayerHPChangeReason &why) { server.HandlePlayerHPChange(sao, was, why); },
 		.health = [&server](PlayerSAO *sao) { server.SendPlayerHP(sao, true); },
+		.wore = [&server](PlayerSAO *sao) {
+			if (modapi::ModApi *mods = server.modapi())
+				mods->worn.changed(*sao);
+		},
 		.breath = [&server](PlayerSAO *sao) { server.SendPlayerBreath(sao); },
 		.detached = [&server](Inventory *inv, const std::string &name, session_t peer) { server.sendDetachedInventory(inv, name, peer); },
 		.detachedChanged = [&server]() { server.sendDetachedInventories(); },

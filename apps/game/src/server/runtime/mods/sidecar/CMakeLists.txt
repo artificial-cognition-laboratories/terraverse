@@ -2,7 +2,9 @@
 # The engine opens a window each step and answers the sidecar's calls inside it.
 set(sidecar_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/content.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/content_arms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/content_blocks.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/content_held.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/content_recipes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/msgpack.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/sidecar.cpp

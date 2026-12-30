@@ -3,6 +3,7 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 // Copyright (C) 2013-2020 Luanti core developers & community
 
+#include "src/engine/runtime/game/armour/armour.h"
 #include "src/engine/engine.h"
 #include "src/engine/runtime/game/beds/beds.h"
 #include "src/engine/runtime/game/damage/dealt.h"
@@ -14,6 +15,7 @@
 #include "library/universe/worlds/gen/terra/planet/src/atlas.h" // Terraverse
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
+#include "src/engine/runtime/state/terra.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/platform/util/data/serialize.h"
@@ -133,6 +135,7 @@ std::string PlayerSAO::getClientInitializationData(u16 protocol_version)
 	append_message(generateUpdatePhysicsOverrideCommand());
 	append_message(generateStanceCommand());
 	append_message(generateHeldCommand());
+	append_message(generateWornCommand());
 
 	for (const auto &id : getAttachmentChildIds()) {
 		if (ServerActiveObject *obj = m_env->getActiveObject(id)) {
@@ -313,6 +316,14 @@ void PlayerSAO::step(float dtime, bool send_recommended)
 		m_held_sent = std::move(held);
 		m_messages_out.emplace(getId(), true, generateHeldCommand());
 	}
+	if (worn::Names now = wornNow(); now != m_worn_sent) {
+		m_worn_sent = std::move(now);
+		m_messages_out.emplace(getId(), true, generateWornCommand());
+	}
+	if (const float pace = armour::pace(m_env->world(), *this); pace != m_pace) {
+		m_pace = pace;
+		m_physics_override_sent = false;
+	}
 
 	if (!m_physics_override_sent) {
 		m_physics_override_sent = true;
@@ -356,6 +367,21 @@ std::string PlayerSAO::generateHeldCommand() const
 	return os.str();
 }
 
+worn::Names PlayerSAO::wornNow() const
+{
+	const Inventory *inventory = getInventory();
+	return inventory ? worn::names(*inventory) : worn::Names{};
+}
+
+std::string PlayerSAO::generateWornCommand() const
+{
+	std::ostringstream os(std::ios::binary);
+	writeU8(os, AO_CMD_SET_WORN);
+	for (const std::string &item : wornNow())
+		os << serializeString16(item);
+	return os.str();
+}
+
 std::string PlayerSAO::generateUpdatePhysicsOverrideCommand() const
 {
 	if (!m_player) {
@@ -385,7 +411,7 @@ std::string PlayerSAO::generateUpdatePhysicsOverrideCommand() const
 	writeF32(os, phys.acceleration_air);
 	writeF32(os, phys.speed_fast);
 	writeF32(os, phys.acceleration_fast);
-	writeF32(os, phys.speed_walk);
+	writeF32(os, phys.speed_walk * m_pace);
 	return os.str();
 }
 
@@ -507,7 +533,8 @@ u32 PlayerSAO::punch(v3f dir,
 	const ToolCapabilities &toolcap,
 	ServerActiveObject *puncher,
 	float time_from_last_punch,
-	u16 initial_wear)
+	u16 initial_wear,
+	const Landed &landed)
 {
 	bool puncher_is_player = puncher && puncher->getType() == ACTIVEOBJECT_TYPE_PLAYER;
 
@@ -523,8 +550,10 @@ u32 PlayerSAO::punch(v3f dir,
 	HitParams hitparams = getHitParams(m_armor_groups, toolcap,
 			time_from_last_punch, initial_wear);
 
-	setHP((s32)getHP() - (s32)hitparams.hp,
-			PlayerHPChangeReason(PlayerHPChangeReason::PLAYER_PUNCH, puncher));
+	PlayerHPChangeReason why(PlayerHPChangeReason::PLAYER_PUNCH, puncher);
+	why.by = hitparams.by;
+	why.struck(landed);
+	setHP((s32)getHP() - (s32)std::lround(hitparams.hp * landed.harm), why);
 
 	if (puncher) {
 		actionstream << puncher->getDescription() << " (id=" << puncher->getId() <<
@@ -549,7 +578,20 @@ void PlayerSAO::setHP(s32 target_hp, const PlayerHPChangeReason &reason, bool fr
 	if (target_hp == m_hp || (m_hp == 0 && target_hp < 0))
 		return; // Nothing to do
 	// Terraverse (sprint 196): scaled by who struck it and their stats, and theirs (armour, wards)
-	target_hp = m_env->world().stats.scaled(*this, m_hp, target_hp, reason);
+	if (target_hp < m_hp && !isImmortal()) {
+		engine::World &world = m_env->world();
+		// what a guard held up lets by (sprint 208)
+		const float past = world.terra->melee ? world.terra->melee->past(*this, reason) : 1;
+		if (past <= 0)
+			return;
+		const stats::Table::Blow blow = world.stats.blow(*this, (m_hp - target_hp) * past, reason);
+		// what armour lets by, if it was struck at them (sprint 205); the part of a point health can't take is owed to
+		// the next, or a suit a little better than another would be no better
+		const float harm = blow.element + m_harm_owed + (reason.object ? armour::through(world, *this, blow.body, reason) : blow.body);
+		const s32 taken = stats::Table::taken(harm);
+		m_harm_owed = std::clamp(harm - taken, -0.5f, 0.5f);
+		target_hp = m_hp - taken;
+	}
 
 	// Protect against overflow.
 	s32 hp_change = std::max<s64>((s64)target_hp - (s64)m_hp, S32_MIN);
@@ -717,6 +759,8 @@ bool PlayerSAO::checkMovementCheat()
 	speed_crouch *= m_player->physics_override.speed;
 	speed_climb *= m_player->physics_override.speed;
 
+	// (what they wear slows them on their client: it isn't taken off here, where it could only throw back one who's
+	// just put it on)
 	// Get permissible max. speed
 	if (m_privs.count("core:fast") != 0) {
 		// Fast priv: Get the highest speed of fast, walk or crouch

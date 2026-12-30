@@ -16,7 +16,12 @@ inline constexpr ::err::Entry BadForm = { "BAD_FORM", "TERRA-GEAR-002",
 	"A form of tool couldn't be read",
 	"Each form of tool in assets/world/forms.json says how big its head and haft are, the harm it does by kind, and what it can be made of. One of them is missing something, or names a material or a group there isn't.",
 	::err::Source::File, ::err::Severity::Fatal, false };
+// How armour's made couldn't be read: Each construction in assets/world/armour.json (mail, plate) says what it can be made of, and what a whole suit of it is like in one of them: how much goes into it, the harm it stops by kind and how long it lasts. One of them is missing something, or names a material there isn't.
+inline constexpr ::err::Entry BadConstruction = { "BAD_CONSTRUCTION", "TERRA-GEAR-003",
+	"How armour's made couldn't be read",
+	"Each construction in assets/world/armour.json (mail, plate) says what it can be made of, and what a whole suit of it is like in one of them: how much goes into it, the harm it stops by kind and how long it lasts. One of them is missing something, or names a material there isn't.",
+	::err::Source::File, ::err::Severity::Fatal, false };
 
-inline constexpr const ::err::Entry *ALL[] = { &BadTable, &BadForm };
+inline constexpr const ::err::Entry *ALL[] = { &BadTable, &BadForm, &BadConstruction };
 
 } // namespace gear::errors

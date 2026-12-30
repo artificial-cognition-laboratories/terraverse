@@ -16,6 +16,10 @@ export type BodyEvents = {
 type BodyEventName = keyof BodyEvents
 type Adders = { [K in BodyEventName]: (fn: (e: BodyEvents[K]) => unknown) => Disposer }
 
+/** How a body goes after something, or somewhere: striking what's in its way, and how fast, of its top speed. */
+export type BodyGoal = { breaks?: boolean; pace?: number }
+const PACE = 0.9
+
 export type Body = {
     readonly id: number
     readonly world: string
@@ -26,8 +30,8 @@ export type Body = {
     readonly hp: number
     readonly hpMax: number
     genes(): Readonly<Record<string, number>>
-    chase(player: { readonly name: string }, e?: { breaks?: boolean }): void
-    go(pos: Vec3, e?: { breaks?: boolean }): void
+    chase(player: { readonly name: string }, e?: BodyGoal): void
+    go(pos: Vec3, e?: BodyGoal): void
     hold(): void
     free(): void
     hurt(amount: number, e?: { by?: { readonly name: string } }): void
@@ -94,9 +98,11 @@ export function Bodies(opts: { channel: ChannelT; handlers: HandlersT; wants: Wa
             if (!Array.isArray(r) || r.length !== 9) throw err("PROTOCOL", { detail: "body.read didn't answer a body" })
             return r as [string, number, number, number, number, number, number, number, number]
         }
-        const goal = (kind: string, player: string, pos: Vec3, breaks: unknown) => {
+        const goal = (kind: string, player: string, pos: Vec3, e?: BodyGoal) => {
             here()
-            opts.channel.ask(Call["body.goal"], id, kind, player, ...pos, breaks === true)
+            const pace = e?.pace ?? PACE
+            if (!(typeof pace === "number" && pace > 0 && pace <= 1)) throw err("ARGUMENT_INVALID", { detail: "a body's pace is over 0, and at most 1: its top speed" })
+            opts.channel.ask(Call["body.goal"], id, kind, player, ...pos, e?.breaks === true, pace)
         }
         const body: Body = Object.freeze({
             id: id,
@@ -123,15 +129,15 @@ export function Bodies(opts: { channel: ChannelT; handlers: HandlersT; wants: Wa
                 if (typeof json !== "string") throw err("BODY_GONE", { detail: `${species} ${id} is gone` })
                 return Object.freeze(JSON.parse(json) as Record<string, number>)
             },
-            chase(player: { readonly name: string }, e?: { breaks?: boolean }) {
+            chase(player: { readonly name: string }, e?: BodyGoal) {
                 if (typeof player?.name !== "string") throw err("ARGUMENT_INVALID", { detail: "chase a Player" })
-                goal("chase", player.name, [0, 0, 0], e?.breaks)
+                goal("chase", player.name, [0, 0, 0], e)
             },
-            go(pos: Vec3, e?: { breaks?: boolean }) {
-                goal("go", "", checks.vec3(pos), e?.breaks)
+            go(pos: Vec3, e?: BodyGoal) {
+                goal("go", "", checks.vec3(pos), e)
             },
-            hold: () => goal("hold", "", [0, 0, 0], false),
-            free: () => goal("free", "", [0, 0, 0], false),
+            hold: () => goal("hold", "", [0, 0, 0]),
+            free: () => goal("free", "", [0, 0, 0]),
             hurt(amount: number, e?: { by?: { readonly name: string } }) {
                 here()
                 if (typeof amount !== "number" || !Number.isFinite(amount)) throw err("ARGUMENT_INVALID", { detail: "hurt by a number" })
@@ -156,13 +162,15 @@ export function Bodies(opts: { channel: ChannelT; handlers: HandlersT; wants: Wa
 
     function of(world: string) {
         return Object.freeze({
-            spawn(species: unknown, pos: unknown, e?: { genes?: Record<string, number>; hp?: number }): Body {
+            spawn(species: unknown, pos: unknown, e?: { genes?: Record<string, number>; hp?: number; seed?: number }): Body {
                 const name = checks.block(species)
                 const p = checks.vec3(pos)
                 const genes = e?.genes === undefined ? null : checks.data(e.genes, "genes")
                 const hp = e?.hp ?? null
                 if (hp !== null && (!Number.isInteger(hp) || hp < 1 || hp > 65535)) throw err("ARGUMENT_INVALID", { detail: "a body's hp is a whole number, 1 to 65535" })
-                const id = opts.channel.ask(Call["bodies.spawn"], world, name, ...p, genes, hp)
+                const seed = e?.seed ?? null
+                if (seed !== null && (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff)) throw err("ARGUMENT_INVALID", { detail: "a body's seed is a whole number, 0 to 4294967295" })
+                const id = opts.channel.ask(Call["bodies.spawn"], world, name, ...p, genes, hp, seed)
                 if (typeof id !== "number") throw err("PROTOCOL", { detail: "bodies.spawn didn't answer an id" })
                 return handle(id, world, name)
             },

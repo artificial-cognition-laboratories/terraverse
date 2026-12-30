@@ -16,38 +16,68 @@ namespace arms {
 // A shot: a mass at a speed, slowed by the air on its section and pulled down. A bullet, a pellet, a fragment.
 struct Shot
 {
-	float speed;    // m/s as it leaves
-	float mass;     // kg
-	float diameter; // m
+	float speed = 0;    // m/s as it leaves
+	float mass = 0;     // kg
+	float diameter = 0; // m
 };
+
+// What goes off when a grenade's fuse is out, or where a rocket lands: a blast, a casing flying apart, fire, smoke.
+struct Burst
+{
+	double joules = 0;
+	u16 fragments = 0;
+	Shot fragment;
+	float cone = 180; // degrees off the way it faces its fragments fly: 180, every way
+	float fire = 0;  // m round it everything's set alight; 0: none
+	std::optional<std::string> effect = std::nullopt; // played there (content.effects) in place of its plain fireball
+	std::optional<std::string> sound = std::nullopt;  // its media; none: silent
+};
+
+// How a gun works (sprint 208): what the trigger does, and what's worked by hand between shots.
+enum class Action : u8 { SINGLE, BOLT, LEVER, PUMP, REVOLVER, SEMI, BURST, AUTO, DRAW, Count };
+// How it's loaded: whole (a magazine, a clip, a belt), or a round at a time, which firing breaks off.
+enum class Loads : u8 { WHOLE, EACH };
 
 // A gun: fires `pellets` shots a round, `rate` rounds a second at most, from a magazine loaded with `round`.
 struct Gun
 {
 	std::string round; // the item it's loaded with
 	Shot shot;
-	float rate;       // rounds a second
-	bool automatic;   // fires while held, not once a press
-	u16 pellets;      // shots each round fires
-	float spread;     // degrees each strays at most
-	u16 magazine;     // rounds it holds
-	float reload;     // s to load it
+	float rate = 1;       // rounds a second
+	Action action = Action::SEMI;
+	u16 pellets = 1;      // shots each round fires
+	float spread = 0;     // degrees each strays at most, down its sights
+	u16 magazine = 1;     // rounds it holds
+	float reload = 1;     // s to load it: whole, or each round
+	Loads loads = Loads::WHOLE;
+	u16 burst = 1;        // BURST: rounds a pull
+	float mass = 1;       // kg: what its recoil pushes back against
+	float zoom = 1.33f;   // times nearer, down its sights: a scope's magnification
+	float spin = 0;       // s its barrels take to come up to speed before it fires
+	float draw = 0;       // DRAW: s to draw it whole
+	bool recoilless = false; // what drives its shot leaves behind it: a rocket's tube
+	std::optional<Burst> bursts = std::nullopt; // what its shot does where it lands: a rocket's, a grenade's
+	bool sticks = false;  // its shot stays where it lands, to be picked up: an arrow
 	// The effects it plays (sprint 184: content.effects' names) in place of its plain flash and spark; none: those
 	std::optional<std::string> muzzle_effect = std::nullopt, impact_effect = std::nullopt;
 	std::optional<std::string> tracer_effect = std::nullopt; // its shot in flight (sprint 191), flown to where it lands
 	std::optional<std::string> sound = std::nullopt; // the media it plays firing, heard from the muzzle; none: silent
 	std::optional<std::string> reload_sound = std::nullopt; // the media it plays as it's loaded, from the player; none: silent
+
+	// Fires while the trigger's held, not once a pull.
+	bool automatic() const { return action == Action::AUTO; }
 };
 
-// A grenade: thrown, it goes off after its fuse, its casing flying as fragments.
+// How fast a gun's thrown back by a round, m/s: the round's momentum, and its powder's, over the gun's weight.
+float recoil(const Gun &gun);
+
+// A grenade: thrown, it bursts after its fuse, or on what it strikes.
 struct Grenade
 {
-	float fuse;     // s
-	double joules;
-	float thrown;   // m/s
-	u16 fragments;
-	Shot fragment;
-	std::optional<std::string> sound = std::nullopt; // the media its blast plays; none: silent
+	float fuse = 0;     // s
+	float thrown = 0;   // m/s
+	bool strikes = false; // it bursts on the first thing it touches
+	Burst burst;
 };
 
 // A spout (sprint 189): pours a stream of one substance, `rate` drops a second while it's held, each `litres` of it at

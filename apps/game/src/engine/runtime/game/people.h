@@ -54,6 +54,7 @@ struct People
 	std::function<void(session_t peer, v3s16 block)> block;
 	std::function<void(PlayerSAO *, s32 was, const PlayerHPChangeReason &)> hurt;
 	std::function<void(PlayerSAO *)> health;
+	std::function<void(PlayerSAO *)> wore; // what they wear changed, not by their own hand (a piece broke)
 	std::function<void(PlayerSAO *)> breath;
 	// An inventory not on anyone (a chest's, a mod's): sent to `peer`, or everyone (PEER_ID_INEXISTENT);
 	// none when it's gone. And every one that changed, to whoever sees it.

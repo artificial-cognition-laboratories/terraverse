@@ -15,6 +15,7 @@ const table: Record<string, string[]> = {
 	"check:mods": [`${game}src/server/runtime/mods/`, "apps/cli/src/runtime/", "registry/mods/", `${game}server/`, `${game}tests/checks/mods/`, `${game}tests/game/mods.cpp`, "library/types/"],
 	"check:dev": ["apps/cli/src/terra/dev/", `${game}src/server/runtime/mods/`],
 	"check:serve": ["apps/cli/src/terra/running/", "apps/cli/src/terra/world/", `${game}src/server/platform/online/`, `${game}src/server/platform/access/`],
+	"check:film": [`${game}src/client/app/film/`, `${game}library/render/camera/`, "apps/cli/src/terra/film/", "apps/cli/src/runtime/api/film/", `${game}tests/checks/film/`],
 	"check:palette": [`${game}assets/game/palette.json`, "registry/textures/", `${game}assets/world/`],
 };
 

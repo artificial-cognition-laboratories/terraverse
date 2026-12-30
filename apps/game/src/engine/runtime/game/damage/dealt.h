@@ -24,12 +24,13 @@ struct Dealt
 	u16 amount = 0;      // health taken
 	bool head = false;   // struck in the head
 	bool killed = false; // its last
+	bool critical = false; // a critical blow (sprint 208)
 };
 
 // `to` went from `was` to `now` health for `why`: its striker told, if a player struck it.
 void tell(ServerActiveObject &to, s32 was, s32 now, const PlayerHPChangeReason &why);
 
-// TOCLIENT_DAMAGE: v3f at (nodes), u16 amount, u8 flags (1 head, 2 killed).
+// TOCLIENT_DAMAGE: v3f at (nodes), u16 amount, u8 flags (1 head, 2 killed, 4 critical).
 namespace wire {
 void write(NetworkPacket &pkt, const Dealt &d);
 Dealt read(NetworkPacket &pkt);

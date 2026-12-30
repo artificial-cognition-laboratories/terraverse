@@ -1,5 +1,5 @@
 import { err } from "../../../errors"
-import { soundOf } from "./arms"
+import { armsChecks } from "./arms"
 
 // What an item is as a spell (sprint 184): what casting it does, checked here into a row the engine runs. It plays
 // an effect, and what it reaches it heats or chills, harms and pushes.
@@ -65,8 +65,8 @@ export const spells = {
             kind: kind as SpellRow["kind"],
             effect: effect(name, "spell.effect", Reflect.get(v, "effect")),
             impact: Reflect.get(v, "impact") === undefined ? null : effect(name, "spell.impact", Reflect.get(v, "impact")),
-            sound: soundOf(name, "spell.sound", Reflect.get(v, "sound")),
-            hitSound: soundOf(name, "spell.hitSound", Reflect.get(v, "hitSound")),
+            sound: armsChecks.sound(name, "spell.sound", Reflect.get(v, "sound")),
+            hitSound: armsChecks.sound(name, "spell.hitSound", Reflect.get(v, "hitSound")),
             reach: between(name, "spell.reach", Reflect.get(v, "reach"), 0.5, 32),
             range: between(name, "spell.range", Reflect.get(v, "range") ?? 60, 1, 200),
             speed: between(name, "spell.speed", Reflect.get(v, "speed") ?? 30, 1, 300),

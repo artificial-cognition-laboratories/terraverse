@@ -4,13 +4,14 @@
 // Copyright (C) 2013-2020 Luanti core developers & community
 
 #include "src/engine/runtime/state/world/objects/unit_sao.h"
+#include "src/engine/build/define/items/tool.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/platform/util/data/serialize.h"
 
 UnitSAO::UnitSAO(ServerEnvironment *env, v3f pos) : ServerActiveObject(env, pos)
 {
 	// Initialize something to armor groups
-	m_armor_groups["fleshy"] = 100;
+	m_armor_groups = bare();
 }
 
 core::quaternion UnitSAO::getTotalRotation() const

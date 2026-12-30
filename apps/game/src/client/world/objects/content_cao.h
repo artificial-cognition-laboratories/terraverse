@@ -8,6 +8,7 @@ namespace piece { class Machine; }
 class Figure;
 class CreatureVisual;
 class HeldItem;
+class Wardrobe;
 #include "src/client/world/player/step_ease.h"
 #include "src/client/world/objects/pose_buffer.h" // Terraverse
 #include "library/universe/entities/movement/src/walk.h" // Terraverse: stances
@@ -22,6 +23,7 @@ class HeldItem;
 #include "src/client/world/objects/clientobject.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/build/define/items/itemgroup.h"
+#include "src/engine/build/define/items/worn.h"
 #include "src/client/render/textures/tile.h"
 #include <cassert>
 #include <memory>
@@ -127,7 +129,10 @@ private:
 	std::unique_ptr<Figure> m_figure; // Terraverse: visual "body" (sprint 58)
 	std::unique_ptr<HeldItem> m_held; // Terraverse: what its figure holds (sprint 132)
 	std::unique_ptr<CreatureVisual> m_creature; // Terraverse: visual "creature" (sprint 177)
+	bool m_swung = false;             // others': they struck a blow, not shown yet (AO_CMD_SWING)
 	std::string m_held_item;          // others': what the server last said they hold
+	std::unique_ptr<Wardrobe> m_wardrobe; // Terraverse: what its figure wears (sprint 205)
+	worn::Names m_worn;                // what the server last said it does
 public:
 	// Terraverse: its figure, posed, when its visual is a body; null otherwise
 	const Figure *figure() const { return m_figure.get(); }

@@ -76,6 +76,8 @@ public:
 	// For work budgeted its own way too (the far view's tiles, shared with the Planetarium): whether one costing
 	// `usual_us` fits what's left, and the time one took counted
 	bool room(u64 usual_us) const;
+	// No frame to keep to (one being filmed: it waits for what it shows): every slice whole, or not again
+	void lift(bool lifted) { m_lifted = lifted; }
 	void charge(const std::string &who, u64 us);
 
 private:
@@ -86,6 +88,7 @@ private:
 	u64 left() const;
 	Opts o;
 	bool m_begun = false;
+	bool m_lifted = false;
 	u64 m_frame_start = 0;
 	u64 m_worked_us = 0;
 	static constexpr size_t RECENT = 16;

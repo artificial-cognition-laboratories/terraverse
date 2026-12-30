@@ -71,6 +71,16 @@
     { "role": "chop", "kind": "strike", "duration": 3, "seeds": [1, 2], "cut": ["--strike", "RightWrist"],
       "prompts": {
         "level": "a woodcutter stands side on to a tree and swings an axe with both hands level into its trunk at waist height, then draws it back",
-        "down": "a woodcutter swings an axe with both hands from over the right shoulder down and across into a tree trunk at waist height, then draws it back" } }
+        "down": "a woodcutter swings an axe with both hands from over the right shoulder down and across into a tree trunk at waist height, then draws it back" } },
+    { "role": "slash", "kind": "strike", "duration": 3, "seeds": [1, 2], "cut": ["--strike", "RightWrist"],
+      "prompts": {
+        "down": "a swordsman standing in guard swings a sword in the right hand hard from over the right shoulder diagonally down across the body to the left hip, then returns to guard",
+        "level": "a swordsman standing in guard slashes a sword in the right hand level from right to left at chest height, turning the shoulders, then returns to guard"
+      } },
+    { "role": "thrust", "kind": "strike", "duration": 3, "seeds": [1, 2], "cut": ["--strike", "RightWrist"],
+      "prompts": {
+        "spear": "a soldier stands side on holding a spear with both hands at waist height, stabs it straight forward hard, then draws it back",
+        "knife": "a person in a fighting stance stabs straight forward at chest height with a knife in the right hand, then pulls it back"
+      } }
   ]
 }

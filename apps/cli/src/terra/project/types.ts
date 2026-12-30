@@ -19,7 +19,7 @@ export type ManifestMod = {
 }
 
 /** A piece of a mod's view: `<prefix>:<name>`, a panel (view/<name>.vue) or a HUD piece (view/hud/). */
-export type ViewPiece = { readonly name: string; readonly kind: "panel" | "hud" }
+export type ViewPiece = { readonly name: string; readonly kind: "panel" | "hud" | "film" }
 
 export type ManifestView = {
     /** Of view.js and view.css: what a client caches it by. */

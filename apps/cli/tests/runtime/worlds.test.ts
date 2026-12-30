@@ -6,6 +6,7 @@ import { Channel } from "../../src/runtime/channel"
 import { Running } from "../../src/runtime/running"
 import { Call, MemoryWire } from "../../src/runtime/wire"
 import { Handlers } from "../../src/runtime/api/handlers"
+import { Stage } from "../../src/runtime/api/film"
 import { Worlds } from "../../src/runtime/api/game/worlds"
 import { Players, type Player } from "../../src/runtime/api/game/players"
 import { Materials } from "../../src/runtime/api/art/material"
@@ -48,7 +49,7 @@ function setup(opts: {
     })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, lib: lib(), scene: unplaced, shape: shapes.of }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
+    const players = Players({ track: noSound, film: () => { throw new Error("no films") }, stage: Stage({ channel: channel, after: () => () => {} }), channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, lib: lib(), scene: unplaced, shape: shapes.of }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
     /** fn, with @ana, inside a window. */
     const within = (fn: (ana: Player) => void) =>
         channel.window(() => {

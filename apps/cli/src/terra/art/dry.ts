@@ -51,7 +51,7 @@ export function DryRun(opts: { art: ArtSource }) {
         }
         const table = api.seal()
         // what they declared that only the runtime knows: the scenes (terra view draws them) and what they place: things, styles, prefabs
-        return { table: table, logs: logs(), scenes: api.content.scenes(), lib: api.content.lib }
+        return { table: table, logs: logs(), scenes: api.content.scenes(), films: api.content.films(), lib: api.content.lib }
     }
 
     return { load: load }

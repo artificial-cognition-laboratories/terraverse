@@ -1,6 +1,7 @@
 // Terraverse: a creature's kind (creature.cpp, hunt.cpp): private to creatures/, the class both halves define.
 #pragma once
 
+#include "library/universe/matter/gear/gear.h"
 #include "src/engine/runtime/game/creatures/creatures.h"
 #include "src/engine/runtime/game/creatures/path.h"
 #include "src/engine/runtime/game/creatures/temper.h"
@@ -32,9 +33,10 @@ constexpr float PUNCHED_LO = 0.4f, PUNCHED_HI = 6; // m/s: the least a punch sho
 constexpr float PUNCHED_UP = 0.35f; // of how hard it's knocked, up: a hop off its feet
 constexpr float REELS = 0.35f;     // s: knocked, it doesn't steer till it's found its feet
 constexpr float HARM = 3;          // hp a blow from one a person's size takes
+// the kinds of harm in it, as shares
+constexpr gear::Harm CLAWS{ 0.4f, 0, 0.6f }, HORNS{ 0, 0.6f, 0.4f }, TEETH{ 0.2f, 0.6f, 0.2f }, HOOVES{ 0, 0, 1 };
 constexpr float AIM = 0.6f;
 constexpr float LEAVES = 96;       // m: one found wild goes with no player nearer than this
-constexpr float DRIVEN = 0.9f;     // of its top speed, how fast a mod's goal has it go, whatever its temper
 constexpr int BREAKS_IN = 3;       // blows a block in its way takes, driven to break it
 constexpr float ARRIVED = 0.6f;    // m: near enough a place it was sent to
 constexpr float CALL_LO = 8, CALL_HI = 25;    // s between its calls, about its business
@@ -77,6 +79,9 @@ public:
 
 	void hurt(EntitySAO &self, s32 was, const PlayerHPChangeReason &why) override;
 
+	bool flesh() const override { return true; }
+	void staggered(float seconds) override;
+
 private:
 	static constexpr float PI_F = 3.14159265f;
 
@@ -86,8 +91,8 @@ private:
 	// What a mod's goal has it do this step, before hunting: where it heads, and striking what's in its way.
 	void driven(EntitySAO &self, float dt, const CollisionMoveResult *moved);
 
-	// Knocked back along `away` (and up a little), as hard as a punch moves its weight.
-	void knocked(EntitySAO &self, v3f away);
+	// Knocked back along `away` (and up a little), as hard as a punch moves its weight, × `by`.
+	void knocked(EntitySAO &self, v3f away, float by);
 
 	// A sound of its own (the sound store's `event`/<its species>: call, hurt, death, attack), from its head.
 	void voice(EntitySAO &self, const char *event);
@@ -113,6 +118,7 @@ private:
 	float m_reeling = 0;  // s left knocked back, not steering
 	float m_call = 0;     // s till it calls
 	s32 m_harm = 1;       // hp a blow takes
+	gear::Harm m_by = HOOVES; // the kinds of it
 	Temper m_temper = Temper::Shy;
 	u16 m_target = 0;     // the object it's after (0: none)
 	float m_since_seen = 0, m_look = 0, m_cool = 0; // s
@@ -130,7 +136,7 @@ private:
 	u32 m_fleece = 0;      // game minutes (crops::Crops::now) its fleece is grown back at; 0: it has it
 	Goal m_goal;           // a mod's (sprint 185): Free, it's itself
 	Path m_path;           // its way to the goal
-	float m_driven = 0;    // m/s: how fast a goal has it go
+	float m_top = 0;       // m/s: its top speed, which a goal's pace is a share of
 	int m_hits = 0;        // blows on the block in its way
 	Json::Value m_genes;   // a mod's genes for it, over its species'; null for none
 };

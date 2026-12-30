@@ -5,6 +5,7 @@
     "": {
       "name": "@terraverse/survival",
       "dependencies": {
+        "@terraverse/armour": "file:../../mods/armour",
         "@terraverse/arms": "file:../../mods/arms",
         "@terraverse/commands": "file:../../mods/commands",
         "@terraverse/fauna": "file:../../mods/fauna",
@@ -18,8 +19,11 @@
   "overrides": {
     "@terraverse/fauna": "file:../../mods/fauna",
     "@terraverse/materials": "file:../../mods/materials",
+    "@terraverse/tools": "file:../../mods/tools",
   },
   "packages": {
+    "@terraverse/armour": ["@terraverse/armour@file:../../mods/armour", {}],
+
     "@terraverse/arms": ["@terraverse/arms@file:../../mods/arms", {}],
 
     "@terraverse/commands": ["@terraverse/commands@file:../../mods/commands", {}],
@@ -32,6 +36,10 @@
 
     "@terraverse/time": ["@terraverse/time@file:../../mods/time", {}],
 
-    "@terraverse/tools": ["@terraverse/tools@file:../../mods/tools", {}],
+    "@terraverse/tools": ["@terraverse/tools@file:../../mods/tools", { "dependencies": { "@terraverse/fauna": "0.2.0", "@terraverse/materials": "0.3.0" } }],
+
+    "@terraverse/tools/@terraverse/fauna": ["@terraverse/fauna@file:../../mods/fauna", {}],
+
+    "@terraverse/tools/@terraverse/materials": ["@terraverse/materials@file:../../mods/materials", {}],
   }
 }

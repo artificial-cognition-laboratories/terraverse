@@ -26,7 +26,7 @@ Air airAt(engine::World &world, float y);
 	Shots in the world (sprint 154): each flown through the air (engine/runtime/game/arms/ballistics), step by step,
 	till it hits a block, a player or a machine, or is spent. A player hit is harmed by the energy it still
 	carries; a machine is pushed by its momentum. What's soft or open (a plant, water) it passes through.
-	Bullets breaking the matter they hit is to come.
+	What's thin it goes through, slower (pierce.h). Bullets breaking the matter they hit is to come.
 */
 class Shots
 {
@@ -53,8 +53,10 @@ public:
 	// Whether what it hit is harmed now, or when the caller lands it (land): a tracer seen flying (Bullets) lands it
 	// as it arrives, so nothing's hurt before the shot's seen to reach it.
 	enum class Landing { NOW, LATER };
+	// Whether it goes on through what's thin (pierce.h), or ends on the first thing it strikes: a rocket, an arrow.
+	enum class Stops { WHEN_SPENT, AT_FIRST };
 	// One shot from `from` (nodes) along `dir`, fired by `by` (null: a blast), which it never hits.
-	Hit fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *by, Seen seen, Landing landing = Landing::NOW);
+	Hit fire(v3f from, v3f dir, const Shot &shot, ServerActiveObject *by, Seen seen, Landing landing = Landing::NOW, Stops stops = Stops::WHEN_SPENT);
 	// What it does to what it hit.
 	void land(const Hit &hit, const Shot &shot, ServerActiveObject *by);
 

@@ -27,6 +27,10 @@ bool Requests::answer(PlayerSAO &who, const std::string &name, const Json::Value
 		o.spouts.holds(who) ? o.spouts.fill(who) : o.guns.reload(who);
 		return true;
 	}
+	if (name == "arms.draw") {
+		o.guns.draw(who);
+		return true;
+	}
 	if (name == "arms.detonate") {
 		o.detonators.press(who);
 		return true;

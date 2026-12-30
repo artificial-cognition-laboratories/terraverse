@@ -6,6 +6,7 @@ import { Channel } from "../../src/runtime/channel"
 import { Running } from "../../src/runtime/running"
 import { Call, MemoryWire, Op } from "../../src/runtime/wire"
 import { Handlers } from "../../src/runtime/api/handlers"
+import { Stage } from "../../src/runtime/api/film"
 import { Worlds } from "../../src/runtime/api/game/worlds"
 import { Players, type Player } from "../../src/runtime/api/game/players"
 
@@ -21,7 +22,7 @@ function setup(here: string[] = [], answer: (call: number, args: readonly unknow
     const memory = MemoryWire({ answer: (call, args) => (call === Call["players.list"] ? here : answer(call, args)) })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, lib: lib(), scene: unplaced, shape: () => { throw new Error("no shapes in this test") } }), wants: Wants({ channel: channel }), running: running, pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]) }) })
+    const players = Players({ track: noSound, film: () => { throw new Error("no films") }, stage: Stage({ channel: channel, after: () => () => {} }), channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, lib: lib(), scene: unplaced, shape: () => { throw new Error("no shapes in this test") } }), wants: Wants({ channel: channel }), running: running, pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map([["horde:points", "hud"], ["horde:shop", "panel"]]) }) })
     const step = (happened: Parameters<typeof players.step>[0]["happened"]) =>
         channel.window(() => players.step({ now: 0, dt: 0, happened: happened }))
     const within = (fn: () => void) => channel.window(fn)

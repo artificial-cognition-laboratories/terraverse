@@ -1,6 +1,7 @@
 import { dirname } from "node:path"
 import { Art } from "./art"
 import { View } from "./view"
+import { Film } from "./film"
 import { Check } from "./check"
 import { Dev, Scratch } from "./dev"
 import { Engine } from "./engine"
@@ -38,6 +39,7 @@ export function Terra(opts: TerraOpts) {
     const dev = Dev({ projects: projects, engine: engine, scratch: scratch })
     const art = Art({ projects: projects, scratch: scratch, share: engine.share })
     const view = View({ projects: projects, scratch: scratch, engine: engine })
+    const film = Film({ projects: projects, scratch: scratch, engine: engine })
     const check = Check({ projects: projects, art: art, bun: opts.exec })
     const arclabs = (opts.arclabs ?? process.env.ARCLABS_URL ?? DEFAULT_ARCLABS).replace(/\/+$/, "")
     const account = Account({
@@ -58,6 +60,7 @@ export function Terra(opts: TerraOpts) {
         dev: dev,
         art: art,
         view: view,
+        film: film,
         check: check,
         account: account,
         registry: registry,

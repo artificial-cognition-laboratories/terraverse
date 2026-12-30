@@ -8,8 +8,11 @@ import type { PanelsT } from "./panels"
 import type { RunningT } from "../../running"
 import { checks } from "../checks"
 import { Refused } from "../refused"
+import { WEAR_SLOTS, type WearSlot } from "../content/worn"
 import type { Disposer, HandlersT } from "../handlers"
 import type { Vec3, World, WorldsT } from "./worlds"
+import { PlayerCamera, type PlayerCameraT } from "./camera"
+import type { FilmDef, StageT } from "../film"
 
 export type Player = {
     readonly name: string
@@ -36,6 +39,8 @@ export type Player = {
     readonly held: { readonly item: string; readonly count: number } | null
     /** What your mod shows them. */
     readonly ui: ReturnType<typeof PlayerUi>
+    /** Their camera, taken for a shot (sprint 207). */
+    readonly camera: PlayerCameraT
     /** The spells they may cast (sprint 195). */
     readonly spells: {
         /** `item`'s spell refused them, `reason` shown when they try: mana spent, a silence. */
@@ -56,13 +61,12 @@ export type PlayerEvents = {
     /** One drunk from their hand, gone. */
     drink: { readonly player: Player; readonly item: string }
     /** What they wear changed: all of it, by slot. */
-    wear: { readonly player: Player; readonly worn: Readonly<Record<"head" | "chest" | "legs" | "feet", string | null>> }
+    wear: { readonly player: Player; readonly worn: Readonly<Record<WearSlot, string | null>> }
 }
-const SLOTS = ["head", "chest", "legs", "feet"] as const
-const wornOf = (names: readonly string[]) => Object.freeze(Object.fromEntries(SLOTS.map((s, i) => [s, names[i] || null]))) as PlayerEvents["wear"]["worn"]
+const wornOf = (names: readonly string[]) => Object.freeze(Object.fromEntries(WEAR_SLOTS.map((s, i) => [s, names[i] || null]))) as PlayerEvents["wear"]["worn"]
 
 /** Players — who's in the game: the `game.players` global, kept by each window's joins and leaves. */
-export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: WorldsT; wants: WantsT; running: RunningT; pieces: Pieces; panels: PanelsT; track: (name: unknown) => string }) {
+export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: WorldsT; wants: WantsT; running: RunningT; pieces: Pieces; panels: PanelsT; track: (name: unknown) => string; stage: StageT; film: (name: string) => FilmDef }) {
     const present = new Map<string, PlayerHandle>()
     const joins = opts.handlers.set<[Player]>()
     const leaves = opts.handlers.set<[Player]>()
@@ -127,11 +131,11 @@ export function Players(opts: { channel: ChannelT; handlers: HandlersT; worlds: 
             seeded = true
             const names = opts.channel.ask(Call["players.list"])
             if (!Array.isArray(names)) throw err("PROTOCOL", { detail: "players.list didn't answer a list" })
-            for (const name of names) present.set(String(name), PlayerOf({ name: String(name), channel: opts.channel, worlds: opts.worlds, running: opts.running, pieces: opts.pieces, panels: opts.panels, track: opts.track }))
+            for (const name of names) present.set(String(name), PlayerOf({ name: String(name), channel: opts.channel, worlds: opts.worlds, running: opts.running, pieces: opts.pieces, panels: opts.panels, track: opts.track, stage: opts.stage, film: opts.film }))
         }
         for (const happening of step.happened) {
             if (happening.kind === "join") {
-                const handle = present.get(happening.player) ?? PlayerOf({ name: happening.player, channel: opts.channel, worlds: opts.worlds, running: opts.running, pieces: opts.pieces, panels: opts.panels, track: opts.track })
+                const handle = present.get(happening.player) ?? PlayerOf({ name: happening.player, channel: opts.channel, worlds: opts.worlds, running: opts.running, pieces: opts.pieces, panels: opts.panels, track: opts.track, stage: opts.stage, film: opts.film })
                 present.set(happening.player, handle)
                 joins.run(handle.player)
             } else if (happening.kind === "leave") {
@@ -177,7 +181,7 @@ export type PlayersT = ReturnType<typeof Players>
 type PlayerHandle = ReturnType<typeof PlayerOf>
 
 /** One player, as mods hold them: still there to read after they've left, and saying so. */
-function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT; running: RunningT; pieces: Pieces; panels: PanelsT; track: (name: unknown) => string }) {
+function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT; running: RunningT; pieces: Pieces; panels: PanelsT; track: (name: unknown) => string; stage: StageT; film: (name: string) => FilmDef }) {
     let connected = true
 
     function here(): void {
@@ -202,7 +206,7 @@ function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT; runn
     const stats = Object.freeze({
         set(s: unknown) {
             here()
-            if (typeof s !== "object" || s === null) throw err("ARGUMENT_INVALID", { detail: "stats are an object: { life, speed, dealt, taken }" })
+            if (typeof s !== "object" || s === null) throw err("ARGUMENT_INVALID", { detail: "stats are an object: { life, speed, dealt, taken, crit }" })
             const num = (v: unknown, field: string, otherwise: number) => {
                 if (v === undefined) return otherwise
                 if (typeof v !== "number" || !Number.isFinite(v)) throw err("ARGUMENT_INVALID", { detail: `stats.${field} is a number` })
@@ -214,7 +218,10 @@ function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT; runn
             }
             const life = num(Reflect.get(s, "life"), "life", 20)
             const speed = num(Reflect.get(s, "speed"), "speed", 1)
-            opts.channel.ask(Call["player.stats"], opts.name, life, speed, ...by(Reflect.get(s, "dealt"), "dealt"), ...by(Reflect.get(s, "taken"), "taken"))
+            const crit: unknown = Reflect.get(s, "crit")
+            if (crit !== undefined && (typeof crit !== "object" || crit === null)) throw err("ARGUMENT_INVALID", { detail: "stats.crit is { chance?, harm? }" })
+            const at = (field: string) => (crit === undefined ? undefined : Reflect.get(crit, field))
+            opts.channel.ask(Call["player.stats"], opts.name, life, speed, ...by(Reflect.get(s, "dealt"), "dealt"), ...by(Reflect.get(s, "taken"), "taken"), num(at("chance"), "crit.chance", 0), num(at("harm"), "crit.harm", 0))
         },
     })
 
@@ -222,11 +229,12 @@ function PlayerOf(opts: { name: string; channel: ChannelT; worlds: WorldsT; runn
         name: opts.name,
         ui: ui,
         spells: spells,
+        camera: PlayerCamera({ player: () => player, stage: opts.stage, film: opts.film }),
         stats: stats,
         worn() {
             here()
             const names = opts.channel.ask(Call["player.worn"], opts.name)
-            if (!Array.isArray(names) || names.length !== 4) throw err("PROTOCOL", { detail: "player.worn didn't answer four slots" })
+            if (!Array.isArray(names) || names.length !== WEAR_SLOTS.length) throw err("PROTOCOL", { detail: "player.worn didn't answer every slot" })
             return wornOf(names.map(String))
         },
         get connected() { return connected },

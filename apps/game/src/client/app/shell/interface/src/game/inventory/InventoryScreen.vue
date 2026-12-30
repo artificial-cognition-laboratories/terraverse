@@ -7,7 +7,7 @@ import ItemSlot from "../ItemSlot.vue"
 import "../cell.css"
 import { HOLE } from "../figure/hole.ts"
 import { formatMass } from "../mass.ts"
-import { describeTool } from "../wearing.ts"
+import { describeUse } from "../wearing.ts"
 import { useStore } from "../store.ts"
 import { Carry, type NodeLists } from "./carry.ts"
 import CreativePanel from "./CreativePanel.vue"
@@ -73,6 +73,7 @@ const TABS = [
     { id: "materials", label: "Materials: rocks, soils, ores, brick, glass", icon: "core:diamond_ore" },
     { id: "matter", label: "Matter: every substance", icon: "core:copper" },
     { id: "tools", label: "Tools", icon: "tools:iron_axe" },
+    { id: "armour", label: "Armour", icon: "armour:steel_plate_cuirass" },
     { id: "vehicles", label: "Vehicles", icon: "" },
     { id: "items", label: "Items", icon: "" },
 ]
@@ -87,7 +88,7 @@ watch(creative, async (on) => {
     if (!on || catalog.value) return
     try {
         catalog.value = await bridge.send("creative.list", {})
-        for (const item of catalog.value) store.items[item.item] = { description: item.description, icon: item.icon, mass: item.mass, faces: item.faces, tool: item.tool }
+        for (const item of catalog.value) store.items[item.item] = { description: item.description, icon: item.icon, mass: item.mass, faces: item.faces, tool: item.tool, armour: item.armour, slot: item.slot }
     } catch (err) {
         carry.problem.value = err instanceof Error ? err.message : String(err)
     }
@@ -148,14 +149,14 @@ const tooltip = computed(() => {
     // carrying, only notes (a tab's, a worn slot's), never the slot under it
     if (carry.busy.value) return "note" in over.value ? over.value.note : null
     if ("item" in over.value)
-        return [forms.describe(over.value.item.description, over.value.form ?? null), ...(over.value.item.tool ? describeTool(over.value.item.tool, 0) : [])].join("\n")
+        return [forms.describe(over.value.item.description, over.value.form ?? null), ...describeUse(over.value.item, 0)].join("\n")
     if ("note" in over.value) return over.value.note
     const s = over.value.stack
     if (!s) return null
     const info = store.items[s.item]
     const name = forms.describe(info?.description ?? s.item, s.form)
     const said = info?.mass != null ? `${name} · ${s.count} × ${formatMass(info.mass, true)}` : name
-    return [said, ...(info?.tool ? describeTool(info.tool, s.wear) : [])].join("\n")
+    return [said, ...(info ? describeUse(info, s.wear) : [])].join("\n")
 })
 </script>
 

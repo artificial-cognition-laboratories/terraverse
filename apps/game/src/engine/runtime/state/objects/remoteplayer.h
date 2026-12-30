@@ -35,6 +35,8 @@ public:
 	virtual ~RemotePlayer();
 
 	PlayerSAO *getPlayerSAO() { return m_sao; }
+
+	bool unseen = false; // Terraverse: no creature sees them: they're only a film's camera (sprint 207)
 	void setPlayerSAO(PlayerSAO *sao) { m_sao = sao; }
 
 	RemotePlayerChatResult canSendChatMessage();

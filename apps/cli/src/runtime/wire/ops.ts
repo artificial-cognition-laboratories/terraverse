@@ -4,7 +4,7 @@
 // A frame is a u32 (little endian) length, then a MessagePack array [op, id, payload].
 // id is 0 when no answer is wanted.
 
-export const PROTOCOL = 23
+export const PROTOCOL = 25
 
 // What a frame is.
 export const Op = {
@@ -17,6 +17,8 @@ export const Op = {
     // sprint 177: a creature species, the faunagen lab's specimen as JSON)
     // An item's voxels are nil, or { size: [x, y, z], palette: 0xRRGGBB[], cells: (0 | colour + 1)[] }:
     // x fastest, then y (up), then z, each cell a sixteenth of a metre (sprint 132)
+    // Its fitted is what it is worn (sprint 205): { bone: its place in worn::BONES, at: [x, y, z], voxels, under: nil | 0xRRGGBB }[], each
+    // grid's corner in its bone's frame, in sixteenths, and what the body's coloured under it.
     // Its part is nil, or { mass, matter: each colour's substance, engine: nil | { kW, rpm, gears: km/h[], slip }, seat: nil | [x, y, z],
     // propeller: boolean, jet: nil | { kN } };
     // its design nil, or { parts: { item, corner }[], joints: { from, to, joint, at, axis, travel, firmness,
@@ -24,6 +26,9 @@ export const Op = {
     // (sprint 142; propellers and controls, 143; jets, 144). Points are in a shape's axes: x ahead, y up, z to its right.
     // Sprint 183: effects: { name, json }[] (an effect's definition, read by the engine), an item's spell (SpellRow,
     // nil for none), and a gun's effects: { muzzle, impact } (each an effect's name, or nil)
+    // Sprint 208: a gun is GunRow (content/arms/gun.ts), a grenade's { fuse, throw, strikes, burst }, a block's charge a burst
+    // (BurstRow), and an item's moving a gun's parts, its body the first: { part: its place in arms::works::Part, at, by, about,
+    // turn (cells of the whole's grid, degrees), voxels }[]
     content: 1,
     // engine → sidecar: open a window. { now, dt, events: Event[] }
     step: 2,
@@ -76,12 +81,12 @@ export const Call = {
     "time.rate": 304,       // rate: game time per real second, 0.05–4 (refused ARGUMENT_INVALID past them)
 
     // bodies (600s): creatures mods make and drive, each by its object's id; one gone is refused BODY_GONE
-    "bodies.spawn": 600,    // world, species, x, y, z, genes (JSON { id: value }, or nil), hp (or nil: its size's) → id; SPECIES_UNKNOWN, WRONG_WORLD, NOT_MADE
+    "bodies.spawn": 600,    // world, species, x, y, z, genes (JSON { id: value }, or nil), hp (or nil: its size's), seed (u32, or nil: any) → id; SPECIES_UNKNOWN, WRONG_WORLD, NOT_MADE
     "bodies.near": 601,     // world, x, y, z, radius (m, at most 128) → ids
     "body.read": 602,       // id → [species, x, y, z, vx, vy, vz, hp, hp max], or nil once it's gone
     "body.genes": 603,      // id → JSON { id: value }, or nil
     "bodies.wild": 609,     // on (1/0): creatures found wild about players, in every world
-    "body.goal": 604,       // id, "free" | "chase" | "go" | "hold", player (chase), x, y, z (go), breaks
+    "body.goal": 604,       // id, "free" | "chase" | "go" | "hold", player (chase), x, y, z (go), breaks, pace (chase, go: 0 .. 1 of its top speed)
     "body.hurt": 605,       // id, amount (negative heals), player ("" for none)
     "body.remove": 606,     // id
 
@@ -105,11 +110,20 @@ export const Call = {
     "ui.key": 705,          // mod, key ("wiki"), label: one of the game's keys taken for the mod; label "": let go
     "prompt.set": 710,      // id, world, x0, y0, z0, x1, y1, z1, text, cost, hold (s)
     "prompt.remove": 711,   // id
-    "player.stats": 715,    // name, life (most health), speed (× walking), dealt ×4, taken ×4 (by stats' elements: physical, cold, fire, storm) (sprint 196)
+    "player.stats": 715,    // name, life (most health), speed (× walking), dealt ×4, taken ×4 (by stats' elements: physical, cold, fire, storm), crit chance, crit harm (sprint 208)
     "player.worn": 716,     // name → [head, chest, legs, feet]: each worn item's name, "" for none (sprint 196)
     "effect.play": 713,     // world, name, x, y, z, dx, dy, dz, body (0: none; held by it, at its offset) → id; WRONG_WORLD, ARGUMENT_INVALID (sprint 196)
     "effect.stop": 714,     // id: a looping one stopped (one already over: nothing)
     "magic.lock": 712,      // player, item, reason: that spell refused them, the reason shown; "" lets them cast it (sprint 195)
+
+    // cameras (720s): a player's, taken for a shot (sprint 207)
+    "camera.play": 720,     // player, the shot as JSON (client/app/film/order.h): their camera's until it's done
+    "camera.stop": 721,     // player: theirs again
+    "camera.cue": 722,      // player, name: something's happened that what's over the picture waits on
+    "camera.action": 723,   // player: a filmed shot's action has begun, so its frames can
+    "camera.end": 724,      // player: the last shot's done, and the game started to film can close
+    "camera.unseen": 726,   // player, on (1/0): no creature sees them, they're a film's camera
+    "camera.day": 725,      // x, y, z, hour → [the sky's day when it's next that hour there, days in an hour], or nil where the sun stands still
 
     // store (500s): what each mod keeps, as JSON, saved as it's written; scope "universe", "world:<body>" or "schedules"
     "store.get": 500,       // mod, scope, key → JSON, or nil
@@ -122,6 +136,7 @@ export const Call = {
     "worlds.list": 403,     // → every world's name: each body's id, or "world" where the world isn't a planet
     // blocks (410s): [world, x, y, z] or [world, x1, y1, z1, x2, y2, z2] (an area, at most 64³: AREA_TOO_LARGE);
     // a place on another world is refused WRONG_WORLD, a block not declared BLOCK_UNDECLARED, land not made NOT_MADE
+    "world.near": 409,      // body, latitude, longitude (degrees) → [x, y, z]: the land there, or the nearest; nil if there's none near
     "world.get": 410,       // world, x, y, z → its block's name ("air" too), or nil where the land isn't made
     "world.set": 411,       // world, x, y, z, block, shape?: nil (whole) | base64 of 256 rows along x (y major, then z), u16 LE, axis?: nil | "x" | "y" | "z" (a grain's way)
     "world.fill": 412,      // world, area, block, shape?, axis? (as world.set's, every place cut to it)
@@ -152,8 +167,10 @@ export const Event = {
     panelEvent: 12,         // player, mod, id, name, args JSON: what a panel asked for, its defineEmits (sprint 187)
     panelClosed: 13,        // player, mod, id: the player closed it (Esc, or its ×)
     keyPressed: 14,         // player, key: one a mod took (ui.key), pressed
-    playerWore: 16,         // player, head, chest, legs, feet: what they wear changed ("" for none) (sprint 196)
+    playerWore: 16,         // player, head, chest, legs, feet, hands: what they wear changed ("" for none) (sprint 196)
     playerDrank: 17,        // player, item: one drunk from their hand, gone (sprint 196)
+    cameraRolling: 18,      // player, shot: all it sees is there, and its action can begin (sprint 207)
+    cameraDone: 19,         // player, shot, JSON { skipped, late, buried: s[] }: it's over, and what was wrong with it
     spellCast: 15,          // player, item: a spell they cast, as it went off (sprint 195)
 } as const
 

@@ -438,6 +438,7 @@ void itemFields(Fields &f, ItemDefinition &d)
 	d.inventory_image = f.string("inventory_image");
 	d.wield_image = f.string("wield_image");
 	d.groups = groups(f);
+	d.range = f.number("range", d.range);
 	// (a stack holds 99, as the engine's: TEMP, until what's carried is held by its mass)
 }
 

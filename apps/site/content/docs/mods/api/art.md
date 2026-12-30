@@ -60,6 +60,7 @@ any field changed, `art.of("iron", { rough: 0.6 })`. [content.materials](/docs/m
 | `base` | 1–8 colours, darkest first. Every pixel drawn of it is one of these, or its shadow |
 | `pattern` | How its surface varies (below). None: plain |
 | `worn` | the colour that shows where its edges are rubbed, in patches: bare steel under paint. In the world only, not the icon |
+| `fleck` | 0 to 1 (1): how much each cell of a shape in the world differs from the next; low for polished plate |
 | `rough` | 0 polished to 1 matte (0.8): how tight its highlight is |
 | `metal` | 0–1 (0): how much it shines like metal |
 | `glow` | Lights itself: fire, embers. Shadow and light don't touch it |
@@ -72,6 +73,7 @@ Patterns, in sixteenths of a metre, each optional, adding together:
 | `grain: { along, scale, wobble, lines }` | Streaks along `"x"`, `"y"` or `"z"` of the part's own frame, so a haft's grain runs along the haft however it's turned |
 | `crystals: { size, mix }` | Flat facets: knapped flint, granite |
 | `bricks: { w, h, mortar }` | Courses of bricks, each its own tone |
+| `weave: { scale, mix }` | Over and under, light and dark by turns: mail, cloth |
 | `speck: 0.05` | Single dark specks |
 | `flicker: 0.9` | How much a glowing material moves |
 

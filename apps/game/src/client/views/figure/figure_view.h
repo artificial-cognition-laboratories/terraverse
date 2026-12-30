@@ -4,8 +4,11 @@
 #pragma once
 
 #include "library/universe/entities/figure/figure.h"
+#include "src/client/views/figure/figure_mesh.h"
 #include <IEventReceiver.h>
 #include <rect.h>
+#include <string>
+#include <vector>
 
 namespace video { class IVideoDriver; }
 
@@ -25,13 +28,24 @@ public:
 	void hide();
 	bool shown() const { return m_shown; }
 
+	// These on it, in place of what it wore: copied into its meshes.
+	void wear(const std::vector<const worn::Piece *> &pieces);
+
 	void draw(video::IVideoDriver *driver);
 	// The mouse the page left: a drag across it turns it. Whether it was ours.
 	bool handle(const SEvent &event);
 
 private:
+	// One piece on one bone (figure::Bone's name), in its frame
+	struct Fitted
+	{
+		std::string bone;
+		std::vector<figure_mesh::Mesh> meshes;
+	};
 	figure::Bones posed();
 
+	std::vector<Fitted> m_worn;
+	figure_mesh::Linings m_linings;
 	figure::Posing m_posing;
 	core::recti m_rect;
 	bool m_shown = false;

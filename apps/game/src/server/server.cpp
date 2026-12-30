@@ -162,10 +162,21 @@ void *ServerThread::run()
 		ScopeProfiler spm(g_profiler, "Server::RunStep() (max)", SPT_MAX);
 
 		u64 t0 = porting::getTimeUs();
+		const bool in_turn = m_server->turns.held(); // Terraverse: a film's being shot (threading/turns.h)
 
 		const auto step_settings = m_server->getStepSettings();
 
 		try {
+			if (in_turn) {
+				m_server->Receive(0.001f);
+				if (const std::optional<float> dt = m_server->turns.next()) {
+					m_server->stepInTurn(*dt);
+					m_server->turns.done();
+				}
+				dtime = 0;
+				framemarker.end();
+				continue;
+			}
 			// see explanation inside
 			// (+1 ms, because we don't sleep more fine-grained)
 			if (dtime > step_settings.steplen + 0.001f)
@@ -709,6 +720,25 @@ void Server::step()
 		}
 		throw ServerError("AsyncErr: " + async_err);
 	}
+}
+
+void Server::stepInTurn(float dtime)
+{
+	if (dtime > 0) {
+		AsyncRunStep(dtime);
+	} else {
+		// the world as it was, but the land still goes out and the mods still hear and answer
+		constexpr float WAITED = 0.05f; // s: what a client's waited for more, whatever the film's clock says
+		SendBlocks(WAITED);
+		EnvAutoLock envlock(this);
+		if (m_sidecar)
+			m_sidecar->step(0.0f, m_sidecar_now);
+	}
+	EnvAutoLock envlock(this);
+	const std::string count = std::to_string(turns.count());
+	for (RemotePlayer *player : m_world.env->getPlayers())
+		if (player->getPeerId() != PEER_ID_INEXISTENT)
+			setUi(player, "camera.step", count);
 }
 
 void Server::AsyncRunStep(float dtime, bool initial_step)
@@ -2859,6 +2889,7 @@ void Server::SendBlocks(float dtime)
 	std::vector<PrioritySortedBlockTransfer> queue;
 
 	u32 total_sending = 0, unique_clients = 0;
+	bool sent_all = true;
 
 	{
 		ScopeProfiler sp2(g_profiler, "Server::SendBlocks(): Collect list");
@@ -2879,7 +2910,9 @@ void Server::SendBlocks(float dtime)
 			const auto old_count = queue.size();
 			client->GetNextBlocks(m_world.env.get(), m_world.emerge.get(), *m_natural, dtime, queue);
 			unique_clients += queue.size() > old_count ? 1 : 0;
+			sent_all = sent_all && client->sentAll();
 		}
+		turns.sent(sent_all && queue.empty()); // Terraverse: a film waits for its land
 	}
 
 	// Sort.

@@ -66,6 +66,32 @@ struct Worked
 	int grade = 1;   // the hardest rock it bites as it should, of GRADES (rock's: rockGrade)
 };
 
+// How armour's made, as a whole suit in the material it's measured in (sprint 205: assets/world/armour.json).
+struct Construction
+{
+	std::string id, measured;
+	std::vector<std::string> takes; // groups, or materials' ids
+	float litres = 0; // of its material in the suit
+	float rest = 0;   // kg: what else is in it (padding, straps, the steel a gem's set in)
+	Harm stops;       // the share of each kind it turns aside
+	float uses = 0;   // blows it stands
+	float lining = 0; // clo: how warm the rest is
+};
+
+// A construction in a material: the suit, or one piece of it.
+struct Armour
+{
+	float mass = 0;   // kg
+	Harm stops;       // the share of each kind it turns aside, 0 to 1, where it covers
+	float uses = 0;   // blows it stands
+	float warmth = 0; // clo, over what it covers
+};
+
+// Where a piece is worn, and its share of the body: of a suit's mass, and of the blows that land anywhere.
+enum class Slot : uint8_t { Head, Chest, Legs, Feet, Hands, Count };
+using PerSlot = std::array<float, (size_t)Slot::Count>;
+inline constexpr PerSlot SHARES = { 0.15f, 0.42f, 0.23f, 0.08f, 0.12f };
+
 class Materials
 {
 public:
@@ -80,6 +106,11 @@ public:
 	Form form(const std::string &id, const Json::Value &v) const;
 	Worked work(const Form &form, const Material &material) const;
 
+	// A construction as armour.json has it. Fails with BAD_CONSTRUCTION, naming what's wrong.
+	Construction construction(const std::string &id, const Json::Value &v) const;
+	// One piece of a suit so made, of a material the construction takes.
+	Armour piece(const Construction &construction, const Material &material, Slot slot) const;
+
 private:
 	explicit Materials(std::vector<Material> all) : m_all(std::move(all)) {}
 	std::vector<Material> m_all;
@@ -92,5 +123,9 @@ int rockGrade(double strength);
 
 // Whether the form can be made of it.
 bool takes(const Form &form, const Material &material);
+bool takes(const Construction &construction, const Material &material);
+
+// How much of what they'd have they still move at, carrying `kg` of armour on the body: 1 with none.
+float pace(float kg);
 
 } // namespace gear

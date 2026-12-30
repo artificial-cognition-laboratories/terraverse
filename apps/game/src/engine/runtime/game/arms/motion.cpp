@@ -13,7 +13,7 @@ bloom::Motion motionOf(const Player &player)
 	const v3f speed = player.getSpeed() / BS;
 	const bloom::Posture posture = player.control.prone ? bloom::Posture::PRONE
 			: player.control.sneak ? bloom::Posture::CROUCHED : bloom::Posture::STANDING;
-	return { .along = std::hypot(speed.X, speed.Z), .up = speed.Y, .posture = posture };
+	return { .along = std::hypot(speed.X, speed.Z), .up = speed.Y, .posture = posture, .sighted = player.control.place };
 }
 
 } // namespace arms

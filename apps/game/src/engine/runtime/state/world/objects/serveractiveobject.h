@@ -38,6 +38,15 @@ struct PlayerHPChangeReason;
 class Inventory;
 struct InventoryLocation;
 
+// Terraverse (sprint 208): how a blow by hand landed (runtime/game/melee): where, and × its tool's own harm.
+struct Landed
+{
+	std::string part;       // "head", "body", "legs"; "" for one that says nothing of where
+	std::optional<v3f> at;  // nodes
+	float harm = 1;
+	bool critical = false;
+};
+
 class ServerActiveObject : public ActiveObject
 {
 public:
@@ -133,10 +142,13 @@ public:
 			const ToolCapabilities &toolcap,
 			ServerActiveObject *puncher = nullptr,
 			float time_from_last_punch = 1000000.0f,
-			u16 initial_wear = 0)
+			u16 initial_wear = 0,
+			const Landed &landed = {})
 	{ return 0; }
 	virtual void rightClick(ServerActiveObject *clicker)
 	{}
+	// Terraverse: `message` (an AO_CMD_… and its fields) to every client that knows it
+	void tell(std::string message) { m_messages_out.emplace(getId(), true, std::move(message)); }
 	virtual void setHP(s32 hp, const PlayerHPChangeReason &reason)
 	{}
 	virtual u16 getHP() const

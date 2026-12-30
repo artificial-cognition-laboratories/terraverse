@@ -7,6 +7,7 @@
 
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/build/define/items/inventorymanager.h" // InventoryLocation
+#include "src/engine/build/define/items/worn.h"
 #include "src/engine/build/define/content/metadata.h"
 #include "src/engine/platform/network/networkprotocol.h"
 #include "src/engine/runtime/state/world/objects/unit_sao.h"
@@ -100,7 +101,7 @@ public:
 	*/
 
 	u32 punch(v3f dir, const ToolCapabilities &toolcap, ServerActiveObject *puncher,
-			float time_from_last_punch, u16 initial_wear = 0) override;
+			float time_from_last_punch, u16 initial_wear = 0, const Landed &landed = {}) override;
 	void rightClick(ServerActiveObject *clicker) override;
 	void setHP(s32 hp, const PlayerHPChangeReason &reason) override
 	{
@@ -191,6 +192,11 @@ private:
 	std::string heldNow() const; // Terraverse: the wielded item's name, for other players' figures
 	std::string generateHeldCommand() const;
 	std::string m_held_sent;
+	worn::Names wornNow() const; // Terraverse: what they wear, for every figure of them, their own too
+	std::string generateWornCommand() const;
+	worn::Names m_worn_sent;
+	float m_pace = 1;      // × how they walk, under what they wear (armour::pace), as last sent
+	float m_harm_owed = 0; // of a point of health: what the last blow took too little, or too much, of
 
 	RemotePlayer *m_player = nullptr;
 	// Extra variable because during shutdown m_player is unavailable, but we still need to know.
@@ -267,6 +273,20 @@ struct PlayerHPChangeReason
 	std::optional<v3f> at;
 	// Terraverse (sprint 196): what it's made of (stats::ELEMENTS: "" physical, "cold", "fire", "storm"), for stats
 	std::string element;
+	// Terraverse (sprint 205): its kinds of harm, in proportion, for what armour makes of it; none said: blunt
+	gear::Harm by;
+	// Terraverse (sprint 208): struck by hand (a fist, a blade, a claw), so a guard may turn it; and a critical blow
+	bool by_hand = false;
+	bool critical = false;
+
+	// It's a blow by hand, landed so.
+	void struck(const Landed &landed)
+	{
+		by_hand = true;
+		part = landed.part;
+		at = landed.at;
+		critical = landed.critical;
+	}
 
 	inline bool hasLuaReference() const { return lua_reference >= 0; }
 

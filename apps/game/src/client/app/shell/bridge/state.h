@@ -32,6 +32,7 @@ struct HudView
 	bool cursor;  // Terraverse: the cursor's free (the page is clicked)
 	bool naming;  // Terraverse: a part's to be saved, the page asks its name (sprint 74)
 	std::optional<float> reticle; // Terraverse: a held gun's bloom, its cone's edge as a share of half the view's height
+	std::optional<float> scope;   // Terraverse: looking down a gun's scope, and how many times nearer
 };
 
 /*

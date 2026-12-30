@@ -357,14 +357,14 @@ void Body::mirror(LocalPlayer &p)
 			// took (sprint 143: a fixed lead left it standing between words, ten a second, while
 			// a plane went on 4 nodes; pulled back each frame, it bounced at every word)
 			const float late = std::max(0.f, m_client->getRTT()) / 2
-					+ std::min(0.5f, (porting::getTimeMs() - s_.at) / 1000.f);
+					+ std::min(0.5f, (m_client->clock().ms() - s_.at) / 1000.f);
 			const float snap = SNAP + s_.velocity.getLength() / BS * BEHIND;
 			// what's wrong when they part (sprint 72: a car sank on one side
 			// while grabbed): both poses, its wheels and the ground under it,
 			// to the log, at most twice a second
 			const v3d here = m_world->pose(it->second.id).position, there = v3d::from(s_.position / BS);
-			if (!coasting && (here - there).getLength() > snap && porting::getTimeMs() - m_crossed > 1000 && porting::getTimeMs() - m_parted_said > 500) {
-				m_parted_said = porting::getTimeMs();
+			if (!coasting && (here - there).getLength() > snap && m_client->clock().ms() - m_crossed > 1000 && m_client->clock().ms() - m_parted_said > 500) {
+				m_parted_said = m_client->clock().ms();
 				warningstream << "physics: the client's " << it->first << " is " << (here - there).getLength()
 						<< " nodes off the server's (" << there.X << "," << there.Y << "," << there.Z << "): "
 						<< m_world->describe(it->second.id) << std::endl;
@@ -372,7 +372,7 @@ void Body::mirror(LocalPlayer &p)
 			// just over a seam, the server's word can still be from the grid before: a jump
 			// back across isn't taken for a while (it carries it too, a step or two on)
 			constexpr u64 CROSSING = 1000; // ms
-			const bool crossing = (here - there).getLength() > snap && porting::getTimeMs() - m_crossed < CROSSING;
+			const bool crossing = (here - there).getLength() > snap && m_client->clock().ms() - m_crossed < CROSSING;
 			if (!crossing)
 				m_world->correct(it->second.id, { v3d::from((s_.position + s_.velocity * late) / BS),
 						workshop::quatOf(s_.rotation) }, SHARE, snap);
@@ -386,8 +386,8 @@ void Body::mirror(LocalPlayer &p)
 				if (s_.velocity.getLength() > STILL)
 					since = 0;
 				else if (since == 0)
-					since = porting::getTimeMs();
-				else if (porting::getTimeMs() - since > SETTLED) {
+					since = m_client->clock().ms();
+				else if (m_client->clock().ms() - since > SETTLED) {
 					m_coasting.erase(it->first);
 					m_world->hold(it->second.id, true);
 				}
@@ -806,7 +806,7 @@ void Body::ride(LocalPlayer &p, float dtime)
 		m_behind -= physics::STEP;
 		// over a seam as the server carries it, the same step (workshop/across.h)
 		if (m_atlas && workshop::across(*m_atlas, *m_world, driven, was))
-			m_crossed = porting::getTimeMs();
+			m_crossed = m_client->clock().ms();
 	}
 	const Mirror &m = m_mirrors.at(*m_driving);
 	const physics::Pose pose = m_world->pose(m.id);

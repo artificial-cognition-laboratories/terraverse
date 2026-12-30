@@ -1,0 +1,9 @@
+{
+    "name": "@terraverse/reel",
+    "version": "0.1.0",
+    "type": "module",
+    "exports": {
+        ".": "./server/main.ts"
+    },
+    "dependencies": {}
+}

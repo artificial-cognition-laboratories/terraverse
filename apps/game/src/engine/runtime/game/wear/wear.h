@@ -20,6 +20,8 @@ namespace wear {
 void by(engine::World &world, PlayerSAO &who, u32 amount);
 // By `share` of one use of it: a swing, a stroke, or a part of one (a sixteenth of a block off a whole).
 void use(engine::World &world, PlayerSAO &who, double share = 1);
+// What's worn in a slot (of worn::SLOTS), by `share` of a blow it's made to stand.
+void worn(engine::World &world, PlayerSAO &who, size_t slot, double share);
 // By digging `share` of a block of `groups`; what it is as hard as it is. None if what's held can't dig it.
 [[nodiscard]] bool dig(engine::World &world, PlayerSAO &who, const ItemGroupList &groups, double share = 1);
 

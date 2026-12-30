@@ -1,0 +1,17 @@
+{
+    "name": "@terraverse/films",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "Our own films, trailers and photos, shot in the game with the public film API (terra film).",
+    "dependencies": {
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/flora": "file:../../mods/flora",
+        "@terraverse/materials": "file:../../mods/materials",
+        "@terraverse/reel": "file:./mods/reel"
+    },
+    "overrides": {
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/materials": "file:../../mods/materials"
+    }
+}

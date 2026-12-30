@@ -4,14 +4,16 @@
  * sends. What it asks for, its size and its failures go back to the page; nothing else here reaches out.
  */
 import * as Vue from "vue"
-import { createApp, h, reactive, type Component } from "vue"
+import { createApp, h, nextTick, reactive, readonly, type Component } from "vue"
 import { Button, Heading, Meter, Notice, Panel, Progress, Readout, Section } from "../kit"
-import { protocol, type FromFrame } from "./protocol.ts"
+import { protocol, type FromFrame, type Moment } from "./protocol.ts"
 import "../theme.css"
 
 // what a mod's bundle reads for `vue` and `@terraverse/view` (terra: build/view.ts)
 Reflect.set(globalThis, "__terraVue", Vue)
-Reflect.set(globalThis, "__terraView", Object.freeze({}))
+// (a film's moment, sprint 207: what `useFilm()` gives a piece over one)
+const moment = reactive({ t: 0, seconds: 0 })
+Reflect.set(globalThis, "__terraView", Object.freeze({ useFilm: () => readonly(moment) }))
 
 /** The kit's components, in every piece without an import: as library/types/view.d.ts says. */
 const KIT: Record<string, Component> = { Button: Button, Heading: Heading, Meter: Meter, Notice: Notice, Panel: Panel, Progress: Progress, Readout: Readout, Section: Section }
@@ -55,17 +57,30 @@ async function main(): Promise<void> {
         if (!message) return
         for (const key of Object.keys(props)) if (!(key in message.props)) Reflect.deleteProperty(props, key)
         Object.assign(props, message.props)
+        if (message.moment) Object.assign(moment, { t: message.moment.t, seconds: message.moment.seconds })
         // first props, then drawn: a piece never sees itself without them
         if (!mounted) {
             mounted = true
             app.mount("#piece")
         }
+        if (message.moment) void drawnAt(message.moment)
     })
 
     const root = document.getElementById("piece")
     if (!root) throw new Error("frame.html has no #piece")
     new ResizeObserver(() => send({ type: "size", width: Math.ceil(root.offsetWidth), height: Math.ceil(root.offsetHeight) })).observe(root)
     send({ type: "ready" })
+}
+
+/** Drawn as it is at a film's moment: its CSS animations held there too, whatever the clock's doing. */
+async function drawnAt(at: Moment): Promise<void> {
+    await nextTick()
+    for (const a of document.getAnimations()) {
+        a.pause()
+        a.currentTime = at.t * 1000
+    }
+    await document.fonts.ready
+    send({ type: "painted", n: at.n })
 }
 
 /** A compiled .vue file is an object: what its bundle says is one is mounted as one. */

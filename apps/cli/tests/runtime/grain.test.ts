@@ -12,7 +12,7 @@ async function bar(grain?: unknown, hold?: unknown) {
     const mod: ManifestMod = { name: "@t/arms", prefix: "arms", version: "1.0.0", root: mkdtempSync(`${tmpdir()}/terra-grain-`), server: null, settings: {}, view: null }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
-    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [] })
+    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [], pieces: new Map() })
     await running.load(mod, async () => {
         const steel = content.art.material({ matter: "steel", base: ["#2b2d31", "#4d5056"] })
         content.api.items.create("arms:bar", { shape: content.shape.box({ at: [8, 8], size: [4, 2, 2], material: steel }), ...(grain === undefined ? {} : { grain: grain }), ...(hold === undefined ? {} : { hold: hold }) })
@@ -41,7 +41,7 @@ describe("grain", () => {
     test("where it's held is in its cells: a grip given in sixteenths, through the middle of its depth", async () => {
         const v = await bar(32, { carry: "pistol", grip: [7, 8], support: [9.5, 8.5] })
         // the bar spans x 6..10, y 7..9 in sixteenths, 2 deep: two cells a sixteenth
-        expect(v.hold).toEqual({ carry: "pistol", grip: [2, 2, 2], support: [7, 3, 2] })
+        expect(v.hold).toEqual({ carry: "pistol", grip: [2, 2, 2], support: [7, 3, 2], sight: null })
         await expect(bar(32, { carry: "pistol", grip: [20, 8] })).rejects.toMatchObject({ code: "ARGUMENT_INVALID" })
         await expect(bar(32, { carry: "sling", grip: [7, 8] })).rejects.toMatchObject({ code: "ARGUMENT_INVALID" })
     })

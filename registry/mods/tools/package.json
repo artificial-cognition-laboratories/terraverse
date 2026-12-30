@@ -1,7 +1,7 @@
 {
     "name": "@terraverse/tools",
     "version": "0.3.0",
-    "description": "The tools: eleven forms (axe, pickaxe, shovel, hoe, saw, hammer, chisel, knife, sickle, scythe, shears) in every material that takes them, and what's made with them.",
+    "description": "The tools and weapons: eleven forms to work with (axe, pickaxe, shovel, hoe, saw, hammer, chisel, knife, sickle, scythe, shears) and twelve to fight with (club to halberd) in every material that takes them, and what's made with them.",
     "type": "module",
     "exports": {
         ".": "./server/main.ts"

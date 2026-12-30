@@ -21,11 +21,12 @@ struct Motion
 	float along = 0;  // m/s across the ground
 	float up = 0;     // m/s up or down: falling, jumping
 	Posture posture = Posture::STANDING;
+	bool sighted = false; // down its sights, not from the hip
 };
 
 // The cone, degrees, of `gun` held by a body in `motion`, `heat` degrees bloomed by shots just fired.
 float cone(const Gun &gun, const Motion &motion, float heat);
-// The heat after a shot of `gun`: its kick (the momentum it throws out) blooms it.
+// The heat after a shot of `gun`: its recoil blooms it.
 float fired(const Gun &gun, float heat);
 // The heat `dt` s on: it settles fast, as the gun's brought back on.
 float cooled(float heat, float dt);

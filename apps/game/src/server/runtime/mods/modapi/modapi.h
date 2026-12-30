@@ -8,6 +8,7 @@
 #include "src/server/runtime/mods/sidecar/outbox.h"
 #include "src/server/runtime/mods/modapi/blocks.h"
 #include "src/server/runtime/mods/modapi/bodies.h"
+#include "src/server/runtime/mods/modapi/cameras.h"
 #include "src/server/runtime/mods/modapi/catalogue.h"
 #include "src/server/runtime/mods/modapi/game.h"
 #include "src/server/runtime/mods/modapi/matter.h"
@@ -62,6 +63,7 @@ public:
 	Stats stats;
 	Worn worn;
 	Drinks drinks;
+	Cameras cameras;
 	sidecar::Handlers handlers;  // every leaf's calls
 
 	// A run of the mods starting: what the last one showed is gone.

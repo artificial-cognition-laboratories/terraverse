@@ -5,8 +5,9 @@ import type { Hit, Node } from "../../shape"
 import { relief } from "./relief"
 import { tone } from "./tone"
 
-/** Cells a metre: the world's sixteenths, or a thirty-second for a thing drawn finer (sprint 191). */
-export type Grain = 16 | 32
+/** Cells a metre: the world's sixteenths, a thirty-second for a thing drawn finer (sprint 191), a sixty-fourth or a hundred and twenty-eighth for one of small parts (208). */
+export const GRAINS = [16, 32, 64, 128] as const
+export type Grain = (typeof GRAINS)[number]
 
 /** A shape at the world's finest grain, or finer, as the engine is sent it (library/universe/form/voxels). */
 export type Voxels = {
@@ -18,7 +19,7 @@ export type Voxels = {
     readonly cells: readonly number[]        // 0 empty, else palette index + 1; x fastest, then y (up), then z
 }
 
-const MAX_SIDE = 64          // the engine's: four metres
+const MAX_SIDE = 240         // the engine's: not quite two metres at the finest
 const MAX_COLOURS = 255
 const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const
 const REACH = 0.2            // a cell is filled if the surface is within this of its middle: a 1.7-thick haft stays whole
@@ -78,7 +79,7 @@ function colour(h: Hit, open: (x: number, y: number, z: number) => number | null
     if (m.glow || here === null) return tone.of(m, surface, 0)
     const edge = relief.edge(open, ...cell)
     if (m.worn && relief.worn(edge, cell, m.seed)) return m.worn
-    return tone.of(m, surface + relief.shade(here, edge, cell, m.seed), 0)
+    return tone.of(m, surface + relief.shade(here, edge, cell, m), 0)
 }
 
 function packed(c: Rgba): number {

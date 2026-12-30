@@ -23,7 +23,6 @@ namespace home { class Home; }
 #include "src/client/app/shell/bridge/library.h"
 #include "src/client/app/shell/bridge/joins.h"
 #include "src/client/app/shell/bridge/wiki.h"
-#include "src/client/app/shell/bridge/figure.h"
 #include "src/client/app/shell/bridge/motion.h"
 #include "src/client/app/shell/bridge/motion_preview.h"
 #include <memory>
@@ -66,7 +65,6 @@ private:
 	std::unique_ptr<shell::MotionPreview> m_motion_preview; // the Body tab's viewer: the same
 	std::unique_ptr<shell::MotionBrowser> m_motion_browser; // the Body tab's moves: after m_shell, gone before it
 	std::unique_ptr<shell::Wiki> m_wiki; // after m_shell: gone before it (it unregisters its verbs)
-	std::unique_ptr<shell::Figures> m_figures; // the same
 	std::unique_ptr<shell::LocalServers> m_local_servers; // what terra runs here: the Library lists them, the menu joins them
 	std::unique_ptr<shell::Library> m_library; // the same
 	std::unique_ptr<shell::Intents> m_session_intents; // verbs of the whole session, beside the Library's

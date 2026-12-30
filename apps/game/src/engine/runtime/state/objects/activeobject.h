@@ -69,6 +69,15 @@ enum ActiveObjectCommand : u8 {
 	AO_CMD_SET_STANCE,
 	// Terraverse, protocol 110: what a player holds (string16: its item's name, "" for nothing)
 	AO_CMD_SET_HELD,
+	// Terraverse, protocol 134: what a player wears (a string16 for each of worn::SLOTS: its item's name, "" for nothing)
+	AO_CMD_SET_WORN,
+	// Terraverse, protocol 134: what the gun a player holds is doing (u8 arms::told::Doing, f32 seconds it takes,
+	// u8 whether a round's left in it): sprint 208
+	AO_CMD_GUN,
+	// Terraverse, protocol 134: a player raises what they hold to guard, or lowers it (u8 whether it's up): sprint 208
+	AO_CMD_GUARD,
+	// Terraverse, protocol 134: a player struck a blow by hand, with what they hold: sprint 208
+	AO_CMD_SWING,
 	// When adding new commands, update Server::AsyncRunStep()
 	// to drop newer commands for older clients
 };

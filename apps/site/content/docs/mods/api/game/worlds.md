@@ -249,7 +249,7 @@ interface Bodies {
     // One of a species, with genes of its own over the species' (kept to each gene's range), and
     // `hp`, its health when full, over what its size gives: a boss (1–65535; a player has 20).
     // Throws SPECIES_UNKNOWN, NOT_MADE.
-    spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number>; hp?: number }): Body
+    spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number>; hp?: number; seed?: number }): Body   // seed: the same one of them each time
     near(pos: Vec3, radius: number): readonly Body[]   // radius at most 128 m
     on(event: "hurt" | "died" | "broke", fn): Disposer  // any body's
 }
@@ -264,8 +264,8 @@ interface Body {
     readonly hpMax: number          // by its size, or the `hp` it was spawned with
     genes(): Record<string, number>
 
-    chase(player: Player, e?: { breaks?: boolean }): void
-    go(pos: Vec3, e?: { breaks?: boolean }): void
+    chase(player: Player, e?: { breaks?: boolean; pace?: number }): void   // pace: of its top speed, default 0.9; a walk's about 0.15
+    go(pos: Vec3, e?: { breaks?: boolean; pace?: number }): void
     hold(): void
     free(): void                    // its own again
     hurt(amount: number, e?: { by?: Player }): void   // negative heals

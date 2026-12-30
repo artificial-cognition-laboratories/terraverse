@@ -6,6 +6,7 @@ import { Channel, type Happening } from "../../src/runtime/channel"
 import { Running } from "../../src/runtime/running"
 import { Call, Level, MemoryWire, Op } from "../../src/runtime/wire"
 import { Handlers } from "../../src/runtime/api/handlers"
+import { Stage } from "../../src/runtime/api/film"
 import { Worlds } from "../../src/runtime/api/game/worlds"
 import { Players } from "../../src/runtime/api/game/players"
 import { Commands } from "../../src/runtime/api/game/commands"
@@ -30,7 +31,7 @@ function setup() {
     })
     const channel = Channel({ wire: memory.wire })
     const running = Running({ channel: channel })
-    const players = Players({ track: noSound, channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, lib: lib(), scene: unplaced, shape: () => { throw new Error("no shapes in this test") } }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
+    const players = Players({ track: noSound, film: () => { throw new Error("no films") }, stage: Stage({ channel: channel, after: () => () => {} }), channel: channel, handlers: Handlers({ running: running }), worlds: Worlds({ channel: channel, running: running, handlers: Handlers({ running: running }), wants: Wants({ channel: channel }), sound: noSound, substance: noSubstance, lib: lib(), scene: unplaced, shape: () => { throw new Error("no shapes in this test") } }), wants: Wants({ channel: channel }), running: running, pieces: new Map(), panels: Panels({ channel: channel, running: running, wants: Wants({ channel: channel }), pieces: new Map() }) })
     const commands = Commands({ channel: channel, running: running, players: players.api })
     const step = (happened: Happening[] = []) => channel.window(() => {
         players.step({ now: 0, dt: 0, happened: happened })

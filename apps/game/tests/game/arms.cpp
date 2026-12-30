@@ -52,16 +52,18 @@ TEST_CASE("the arms mod's guns shoot through the air, its charges blast, and a h
 	arms::Arms *arms = w.terra->arms.get();
 	REQUIRE(arms);
 	const arms::Table &t = arms->table;
-	CHECK(t.guns.size() == 4);
-	for (const char *gun : { "arms:pistol", "arms:rifle", "arms:shotgun", "arms:carbine" })
+	CHECK(t.guns.size() > 50);
+	for (const char *gun : { "arms:m1911", "arms:kar98k", "arms:m1897", "arms:m4a1", "arms:rpg7" })
 		CHECK(t.guns.count(gun));
-	CHECK(t.grenades.count("arms:grenade"));
+	for (const char *grenade : { "arms:m67", "arms:molotov", "arms:smoke" })
+		CHECK(t.grenades.count(grenade));
 	CHECK(t.detonators.count("arms:detonator"));
-	REQUIRE(t.charges.size() == 1);
+	const auto c4 = t.charges.find(w.nodes->getId("arms:c4"));
+	REQUIRE(c4 != t.charges.end());
 
 	// a rifle at a wall
 	cover(game, at + v3s16(WALL, -3, -3), at + v3s16(WALL + 1, 3, 3), "core:stone");
-	const arms::Shot &rifle = t.guns.at("arms:rifle").shot;
+	const arms::Shot &rifle = t.guns.at("arms:kar98k").shot;
 	const auto wall = arms->shots.fire(centre(at), v3f(1, 0, 0), rifle, nullptr, arms::Shots::Seen::Traced);
 	CHECK(wall.ended == arms::Shots::Ended::Block);
 	CHECK(std::fabs(wall.at.X - (at.X + WALL - 0.5f)) < 1);
@@ -69,7 +71,7 @@ TEST_CASE("the arms mod's guns shoot through the air, its charges blast, and a h
 	CHECK(wall.speed > rifle.speed * 0.9f);
 
 	// a pistol straight up, and level
-	const arms::Shot &pistol = t.guns.at("arms:pistol").shot;
+	const arms::Shot &pistol = t.guns.at("arms:m1911").shot;
 	const auto up = arms->shots.fire(centre(at), v3f(0, 1, 0), pistol, nullptr, arms::Shots::Seen::Unseen);
 	CHECK(up.ended == arms::Shots::Ended::Spent);
 	CHECK(up.at.Y - at.Y > 100);
@@ -77,7 +79,7 @@ TEST_CASE("the arms mod's guns shoot through the air, its charges blast, and a h
 	CHECK(level.at.Y < at.Y - 1);
 
 	// a charge's blast in a cube of stone, and of dirt
-	const double joules = t.charges.begin()->second;
+	const double joules = c4->second.joules;
 	for (const auto &[cube, name] : { std::pair{ at + v3s16(0, 0, 24), "core:stone" }, std::pair{ at + v3s16(24, 0, 24), "core:dirt" } }) {
 		CAPTURE(name);
 		const v3s16 lo = cube - v3s16(CUBE, CUBE, CUBE), hi = cube + v3s16(CUBE, CUBE, CUBE);
@@ -90,8 +92,8 @@ TEST_CASE("the arms mod's guns shoot through the air, its charges blast, and a h
 
 	// one charge set off beside another (touching: a front 2 m off is too weak to set one off)
 	const v3s16 first = at + v3s16(0, 0, -24), second = first + v3s16(1, 0, 0);
-	game.set(first, "arms:charge");
-	game.set(second, "arms:charge");
+	game.set(first, "arms:c4");
+	game.set(second, "arms:c4");
 	arms->charges.placed(first, "test");
 	arms->charges.placed(second, "test");
 	const auto mine = arms->charges.of("test", centre(first), 100);
@@ -100,7 +102,7 @@ TEST_CASE("the arms mod's guns shoot through the air, its charges blast, and a h
 	game.set(first, "air");
 	arms->charges.forget(first);
 	arms->blasts.release(centre(first), joules);
-	CHECK(game.node(second) != "arms:charge");
+	CHECK(game.node(second) != "arms:c4");
 	CHECK(arms->charges.of("test", centre(first), 100).empty());
 
 	// a zombie shot in the head, and one in the legs (sprint 185)
@@ -125,7 +127,47 @@ TEST_CASE("the arms mod's guns shoot through the air, its charges blast, and a h
 	// a grenade bursts (that it does, without throwing, is all that's asked)
 	const v3s16 floor = at + v3s16(-24, -2, 0);
 	cover(game, floor - v3s16(3, 0, 3), floor + v3s16(3, 0, 3), "core:stone");
-	arms->throws.burst("arms:grenade", centre(floor + v3s16(0, 1, 0)));
+	arms->throws.burst("arms:m67", centre(floor + v3s16(0, 1, 0)));
+}
+
+TEST_CASE("a shot goes on through a plank, slower, and stops in stone; one that stops at the first thing it meets does")
+{
+	auto [game, at] = range();
+	arms::Arms *arms = game.world().terra->arms.get();
+	REQUIRE(arms);
+	const arms::Shot &rifle = arms->table.guns.at("arms:kar98k").shot;
+	cover(game, at + v3s16(6, -2, -2), at + v3s16(6, 2, 2), "materials:timber");
+	cover(game, at + v3s16(WALL, -3, -3), at + v3s16(WALL + 1, 3, 3), "core:stone");
+	const auto on = arms->shots.fire(centre(at), v3f(1, 0, 0), rifle, nullptr, arms::Shots::Seen::Unseen);
+	CHECK(on.at.X > at.X + WALL - 1);
+	CHECK(on.speed < rifle.speed * 0.9f);
+	const auto first = arms->shots.fire(centre(at), v3f(1, 0, 0), rifle, nullptr, arms::Shots::Seen::Unseen, arms::Shots::Landing::NOW,
+			arms::Shots::Stops::AT_FIRST);
+	CHECK(first.at.X < at.X + 6);
+
+	// as thick, in steel: it's what a block's of that stops a shot, not how it's dug
+	cover(game, at + v3s16(6, -2, -2), at + v3s16(6, 2, 2), "materials:steel");
+	CHECK(arms->shots.fire(centre(at), v3f(1, 0, 0), rifle, nullptr, arms::Shots::Seen::Unseen).at.X < at.X + 6);
+}
+
+TEST_CASE("a grenade's blast hurts the creature by it, and less the one across the field")
+{
+	auto [game, at] = range();
+	engine::World &w = game.world();
+	arms::Arms *arms = w.terra->arms.get();
+	REQUIRE(arms);
+	const auto stood = [&](v3s16 stand) {
+		cover(game, stand + v3s16(-2, -1, -2), stand + v3s16(2, -1, 2), "core:stone");
+		EntitySAO *z = creatures::Creatures::hatch(*w.env, {.species = "fauna:zombie", .feet = intToFloat(stand, BS) - v3f(0, BS / 2, 0)});
+		REQUIRE(z);
+		w.env->step(0.05f);
+		return z;
+	};
+	EntitySAO *near = stood(at + v3s16(2, 0, 0)), *far = stood(at + v3s16(24, 0, 0));
+	const int near_was = near->getHP(), far_was = far->getHP();
+	arms->blasts.release(centre(at), arms->table.grenades.at("arms:m67").burst.joules);
+	CHECK((int)near->getHP() < near_was);
+	CHECK((int)far->getHP() == far_was);
 }
 
 TEST_CASE("the spouts pour water and lava that land as the world's matter: lava lights timber, water puts it out")

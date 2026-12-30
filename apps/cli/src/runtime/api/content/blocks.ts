@@ -113,10 +113,10 @@ export function Blocks(opts: BlocksOpts) {
         return Object.freeze({ name: name })
     }
 
-    /** Every block declared, and no more from now on. */
-    function seal(): BlockRow[] {
+    /** Every block declared, and no more from now on. `sound`: a sound's media by its name (throws for one that isn't). */
+    function seal(sound: (name: string) => string): BlockRow[] {
         sealed = true
-        return [...rows.values()]
+        return [...rows.values()].map(row => row.charge ? { ...row, charge: arms.heard.burst(row.charge, v => (v === null ? null : sound(v))) } : row)
     }
 
     /** A block's rows: itself, and for a shape block, its twins (shaped.ts). */

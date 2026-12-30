@@ -285,9 +285,15 @@
 	PROTOCOL VERSION 133:
 		A block's `level` is its rock's grade and a tool's `maxlevel` its own (sprint 204): one short digs slower where
 		it couldn't dig at all, so both sides must work the time out alike. Only 133 is accepted on either side.
+	PROTOCOL VERSION 134:
+		Armour on the figure (sprint 205): an item's definition ends with its fitted pieces (worn::Piece), and
+		AO_CMD_SET_WORN says what a player wears. An item's definition also says what it stops as armour
+		(gear::Armour). Weapons (sprint 208): and its works (moving::Works); AO_CMD_GUN, AO_CMD_GUARD and AO_CMD_SWING
+		say what a player's gun, guard and arm are doing, and TOCLIENT_DAMAGE's flags a critical blow. Voxels may be
+		128 cells a metre and 240 a side. Only 134 is accepted on either side.
 */
 
-const u16 LATEST_PROTOCOL_VERSION = 133;
+const u16 LATEST_PROTOCOL_VERSION = 134;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

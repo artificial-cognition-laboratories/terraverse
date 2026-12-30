@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent, ref, watch } from "vue"
 import { useBridge } from "./bridge/use.ts"
+import FilmLayer from "./film/FilmLayer.vue"
 import Hud from "./game/Hud.vue"
 import InventoryScreen from "./game/inventory/InventoryScreen.vue"
 import PauseScreen from "./game/PauseScreen.vue"
@@ -76,6 +77,8 @@ function openLibrary(to: LibraryOpen) {
     <p v-if="!bridge.connected" class="detached">Not running inside the engine.</p>
     <!-- one branch for both: the menu stays as it was while its world is entered, and if it isn't -->
     <MainMenu v-else-if="store.mode === 'menu' || store.mode === 'entering'" :error="store.error" :entering="store.mode === 'entering' ? store.entering : null" @dismiss="store.error = null" />
+    <!-- a shot has the camera: what's over its picture, and nothing of the game's -->
+    <FilmLayer v-else-if="store.mode === 'game' && store.film" :film="store.film" />
     <template v-else-if="store.mode === 'game'">
         <Hud />
         <PauseScreen v-if="store.screen === 'pause'" />

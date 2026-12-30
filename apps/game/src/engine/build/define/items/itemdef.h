@@ -6,6 +6,9 @@
 #pragma once
 
 #include "library/universe/form/voxels/voxels.h"
+#include "library/universe/matter/gear/gear.h"
+#include "src/engine/build/define/items/moving.h"
+#include "src/engine/build/define/items/worn.h"
 #include "src/engine/build/define/items/part.h"
 
 #include "library/platform/base/irrlichttypes_bloated.h"
@@ -110,6 +113,12 @@ struct ItemDefinition
 	std::optional<voxels::Voxels> voxels;
 	// Terraverse (sprint 142): what it is as a machine's part, its voxels its shape
 	std::optional<parts::Part> part;
+	// Terraverse (sprint 205): what it is on the body of who wears it (its slot is its group "wear"); none: it isn't drawn
+	std::vector<worn::Piece> fitted;
+	// and what it stops, weighs and stands, worn there (forms::Armoury); none: it's only clothes
+	std::optional<gear::Armour> armour;
+	// and a gun's works: its moving parts, and what drawing them needs of how it's fired (sprint 208)
+	std::optional<moving::Works> works;
 
 	/*
 		Item stack and interaction properties

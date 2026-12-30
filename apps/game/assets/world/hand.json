@@ -3,7 +3,7 @@
 	"hand": {
 		"tool_capabilities": {
 			"damage_groups": {
-				"fleshy": 1
+				"blunt": 1
 			},
 			"full_punch_interval": 0.9,
 			"groupcaps": {

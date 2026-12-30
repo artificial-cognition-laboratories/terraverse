@@ -1,0 +1,28 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "@terraverse/films",
+      "dependencies": {
+        "@terraverse/fauna": "file:../../mods/fauna",
+        "@terraverse/flora": "file:../../mods/flora",
+        "@terraverse/materials": "file:../../mods/materials",
+        "@terraverse/reel": "file:./mods/reel",
+      },
+    },
+  },
+  "overrides": {
+    "@terraverse/fauna": "file:../../mods/fauna",
+    "@terraverse/materials": "file:../../mods/materials",
+  },
+  "packages": {
+    "@terraverse/fauna": ["@terraverse/fauna@file:../../mods/fauna", {}],
+
+    "@terraverse/flora": ["@terraverse/flora@file:../../mods/flora", {}],
+
+    "@terraverse/materials": ["@terraverse/materials@file:../../mods/materials", {}],
+
+    "@terraverse/reel": ["@terraverse/reel@file:mods/reel", {}],
+  }
+}

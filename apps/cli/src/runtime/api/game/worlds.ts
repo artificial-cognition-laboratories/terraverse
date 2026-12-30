@@ -12,7 +12,7 @@ import { Event } from "../../wire"
 import { Blocks, type Setting } from "./blocks"
 import type { Node } from "../shape"
 import { Guards } from "./guards"
-import { Bodies } from "./bodies"
+import { Bodies, type BodiesT } from "./bodies"
 import { Prompts } from "./prompts"
 import { WorldScenes, type SceneDecl, type SceneLib } from "./scene"
 import { Matter } from "./matter"
@@ -46,6 +46,7 @@ export type World = {
     readonly spawn: Vec3
     readonly store: StoreT
     ground(x: number, z: number): number
+    near(latitude: number, longitude: number): Vec3
     get(pos: Vec3): string
     set(pos: Vec3, block: string, e?: Setting): void
     fill(area: Area, block: string, e?: Setting): void
@@ -56,6 +57,7 @@ export type World = {
     guard(area: Area, rule: unknown): Disposer
     on(event: BlockEventName, fn: (e: BlockEvent) => unknown): Disposer
     readonly scenes: ReturnType<typeof WorldScenes>
+    readonly bodies: ReturnType<BodiesT["of"]>
 }
 
 const SEASONS: readonly string[] = ["spring", "summer", "autumn", "winter"]
@@ -149,6 +151,12 @@ export function Worlds(opts: { channel: ChannelT; running: RunningT; handlers: H
                 const at = parse.at(opts.channel.ask(Call["world.spawn"], name), "world.spawn")
                 if (!at) throw err("NOT_PLACED", { detail: `${name} has no land to spawn on` })
                 return at
+            },
+            near(latitude: number, longitude: number): Vec3 {
+                if (![latitude, longitude].every(Number.isFinite)) throw err("ARGUMENT_INVALID", { detail: "near takes a latitude and a longitude, in degrees" })
+                const at = opts.channel.ask(Call["world.near"], name, latitude, longitude)
+                if (at === null || at === undefined) throw err("NOT_PLACED", { detail: `${name} has no land near latitude ${latitude}, longitude ${longitude}` })
+                return checks.vec3(at)
             },
             ground(x: number, z: number): number {
                 const [cx, , cz] = checks.vec3([x, 0, z])

@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "library/universe/matter/gear/gear.h"
 #include "library/platform/base/irrlichttypes.h"
 #include "src/engine/build/define/items/itemgroup.h"
 #include "src/engine/platform/util/text/enum_string.h"
@@ -145,12 +146,22 @@ struct HitParams
 	s32 hp;
 	// Caused wear
 	u32 wear; // u32 because wear could be 65536 (single-use weapon)
+	gear::Harm by; // Terraverse (sprint 205): the blow's kinds, before what it strikes takes off
 
-	HitParams(s32 hp_ = 0, u32 wear_ = 0):
+	HitParams(s32 hp_ = 0, u32 wear_ = 0, gear::Harm by_ = {}):
 		hp(hp_),
-		wear(wear_)
+		wear(wear_),
+		by(by_)
 	{}
 };
+
+// The kinds of harm a blow does (sprint 205), as damage groups: what a tool's `damage_groups` name, and what a body
+// takes of each in its armour groups (per cent).
+inline constexpr std::pair<const char *, float gear::Harm::*> HARMS[] = {
+	{ "cut", &gear::Harm::cut }, { "pierce", &gear::Harm::pierce }, { "blunt", &gear::Harm::blunt },
+};
+// A body with nothing special about it: all of each.
+ItemGroupList bare();
 
 HitParams getHitParams(const ItemGroupList &armor_groups,
 		const ToolCapabilities &tp, float time_from_last_punch,

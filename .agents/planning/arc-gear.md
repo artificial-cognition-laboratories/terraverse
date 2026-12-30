@@ -58,7 +58,7 @@ What each property decides:
 2. **204, tools.** The 12 work forms in every material that takes them, digging by hardness, wear, breaking, recipes.
    Done but for tongs, which wait for heat in the world (`sprint-204-tools.md`).
 3. **205, armour.** The API (constructions, the hands slot), protection by kind of harm, drawn on the figure, weight
-   and warmth. One iron plate suit on the figure first: that's the riskiest part of the arc.
+   and warmth. The base set is built, 49 suits; trim and special suits are left (`sprint-205-armour.md`).
 4. **206, fighting.** The melee forms, shields, bows, and what the engine needs for them (below).
 
 ## What the engine needs for fighting (206, unless said)

@@ -592,8 +592,11 @@ bool Moves::halt()
 	return true;
 }
 
-void Moves::strike(Strike which)
+constexpr float FOLLOWS = 0.4f; // of the way from a strike's hit to its end: the next goes from there
+
+void Moves::strike(Strike which, float every)
 {
+	m_every = every;
 	// one being thrown: this one's next (only the one: a flurry of clicks is a flurry, not a queue of them)
 	if (m_part == Part::STRIKE) {
 		m_queued = which;
@@ -606,18 +609,24 @@ void Moves::start(Strike which)
 {
 	m_catalogue = m_library.current();
 	// each strike's clips, by the side it's thrown with: a swing's two-handed, led by its right
-	static const char *const CLIPS[3][2] = { { "punch_right", "punch_left" }, { "kick_right", "kick_left" }, { "chop", "chop" } };
-	if (which == Strike::SWING && !m_catalogue->hasClip("chop"))
-		which = Strike::PUNCH;
+	// (a store without a weapon's own clips: it's swung as an axe is, or punched)
+	static const char *const CLIPS[][2] = { { "punch_right", "punch_left" }, { "kick_right", "kick_left" }, { "chop", "chop" }, { "thrust", "thrust" }, { "slash", "slash" } };
+	const auto armed = [](Strike s) { return s != Strike::PUNCH && s != Strike::KICK; };
+	if (armed(which) && !m_catalogue->hasClip(CLIPS[(int)which][0]))
+		which = m_catalogue->hasClip("chop") ? Strike::SWING : Strike::PUNCH;
 	const int k = (int)which;
-	m_side = which == Strike::SWING ? 0 : m_next[k];
-	if (which != Strike::SWING)
+	m_side = armed(which) ? 0 : m_next[k];
+	if (!armed(which))
 		m_next[k] = 1 - m_side;
 	m_role = CLIPS[k][m_side];
 	m_leap = false;
 	m_whole = false;
 	m_clip = &m_catalogue->clip(m_role);
 	m_strike = which;
+	// quick enough that the next can follow on when it's due (FOLLOWS past the hit), never past what an arm could do
+	constexpr float QUICKEST = 2.2f;
+	const float follows = m_clip->hit + FOLLOWS * (m_clip->frames - 1 - m_clip->hit);
+	m_quick = m_every > 0 ? std::clamp(follows / m_clip->fps / m_every, 1.f, QUICKEST) : 1;
 	m_part = Part::STRIKE;
 	m_frame = 0;
 	m_until = m_clip->frames - 1;
@@ -693,9 +702,8 @@ Bones Moves::step(float dt, const Bones &asked, bool airborne, float up, float a
 			m_part = Part::NONE;
 		break;
 	case Part::STRIKE: {
-		// the next, if there's one, from this far back from this one's hit: a fist's coming back as the other goes
-		constexpr float FOLLOWS = 0.4f; // of the way from its hit to its end
-		m_frame += dt * c.fps;
+		// the next, if there's one, from partway back from this one's hit: a fist's coming back as the other goes
+		m_frame += dt * c.fps * m_quick;
 		if (m_queued && m_frame >= c.hit + FOLLOWS * (c.frames - 1 - c.hit)) {
 			const Strike next = *m_queued;
 			m_queued.reset();

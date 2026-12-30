@@ -1,11 +1,15 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 28 Dec 21:40. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 29 Dec 07:42. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| … | ci | running | Master 100% (2/2); push/hot's warm build ~110 s → 5 s (warm signal 1.6 min; tonight's one push was cold, 5.5), push failures now name the broken line on the run page; last release still red on macOS Shell, your call since 12-12 | 28 Dec 21:00 |
-| ✓ | release | holds | Nothing to ship: since v0.1.38 only CI's push.yml and notes changed; launcher, site and mods unchanged | 28 Dec 03:00 |
+| ✗ | ci | failed | lost: the daemon that started it stopped before it ended | 29 Dec 07:42 |
+| ✓ | release | holds | terraverse v0.1.39 (tools in every material, graded rock, meadows) on Linux and Windows, 5 official mods published, site deployed; macOS Shell still red on GL 2.1 | 29 Dec 04:06 |
+
+## Needs you
+
+- **ci**: lost: the daemon that started it stopped before it ended
 
 ## Vitals
 
@@ -28,7 +32,7 @@ _Written by axon from `.agents/control` after every run, 28 Dec 21:40. Don't edi
 
 **release**
 
-- shipped: none
+- shipped: terraverse@0.1.39, site
 - held: none
 - fixes: 0
-- decisions: No v0.1.39: since v0.1.38 only push.yml (CI hot job via sccache) and .agents/notes/ci.md changed (cd71b6f32, 70fc70198), nothing in the shipped game
+- decisions: Committed the checkout's finished but uncommitted work and shipped it: meadows 893f7888a, sprints 203-204 35cbaecf6, Protocol bumped to 133 in 35cbaecf6: no bytes changed, but level/maxlevel mean grades now and an old client would refuse digs; 0.1.38 and 0.1.39 can't play together, Mods bumped together in 23401c1e1: materials 0.3.0, fauna 0.2.0, tools 0.3.0, furniture and stations 0.1.1 for their new pins; game, survival and poe servers override tools' pins to the checkout

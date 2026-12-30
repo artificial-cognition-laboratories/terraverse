@@ -1,5 +1,7 @@
 #include "src/server/runtime/mods/sidecar/content.h"
+#include "src/server/runtime/mods/sidecar/content_arms.h"
 #include "src/server/runtime/mods/sidecar/content_blocks.h"
+#include "src/server/runtime/mods/sidecar/content_held.h"
 #include "src/server/runtime/mods/sidecar/content_recipes.h"
 
 #include "src/server/runtime/mods/sidecar/msgpack.h"
@@ -12,17 +14,9 @@
 namespace sidecar::content {
 
 namespace {
-voxels::Voxels voxelsOf(const std::string &item, const mp::Value &v);
-std::string serialized(const voxels::Voxels &v);
-std::array<float, 3> three(const std::string &item, const mp::Value &v);
 Content::Part partOf(const std::string &item, const mp::Value &v);
 workshop::Design designOf(const std::string &item, const mp::Value &v);
-arms::Gun gunOf(const mp::Value &v);
-arms::Grenade grenadeOf(const mp::Value &v);
-arms::Spout spoutOf(const mp::Value &v);
-arms::Shot shotOf(const mp::Value &v);
 magic::Spell spellOf(const std::string &item, const mp::Value &v);
-std::optional<std::string> nameOr(const mp::Value &v);
 std::string described(const Content::Item &i);
 } // namespace
 
@@ -47,18 +41,13 @@ Content read(const mp::Value &p)
 				item.part = partOf(item.name, i.at("part"));
 			if (!i.at("design").isNil())
 				item.design = designOf(item.name, i.at("design"));
-			if (!i.at("gun").isNil())
-				item.gun = gunOf(i.at("gun"));
-			if (!i.at("grenade").isNil())
-				item.grenade = grenadeOf(i.at("grenade"));
-			if (!i.at("detonator").isNil())
-				item.detonator = arms::Detonator{ (float)i.at("detonator").at("range").asNumber() };
-			if (!i.at("spout").isNil())
-				item.spout = spoutOf(i.at("spout"));
+			armsOf(i, item);
 			if (!i.at("spell").isNil())
 				item.spell = spellOf(item.name, i.at("spell"));
 			item.aura = nameOr(i.at("aura"));
 			item.wear = (int)i.at("wear").asInt();
+			item.fitted = fittedOf(item.name, i.at("fitted"));
+			item.armour = nameOr(i.at("armour"));
 			item.drink = i.at("drink").asBool();
 			item.tags = tagsOf(i);
 			if (!i.at("imbue").isNil()) {
@@ -87,7 +76,7 @@ std::string fingerprint(const Content &content)
 	std::string out;
 	for (const auto &b : content.blocks) {
 		out += b.name + '\n' + b.description + '\n' + b.matter + '\n' + std::to_string(b.share) + '\n' +
-				(b.charge ? std::to_string(*b.charge) : "") + '\n' + std::to_string(b.light) + (b.solid ? " solid " : " ") + (b.grain ? "grain " : "") + b.icon.value_or("") + ' ' + b.aura.value_or("") + '\n';
+				(b.charge ? burstPrinted(*b.charge) : "") + '\n' + std::to_string(b.light) + (b.solid ? " solid " : " ") + (b.grain ? "grain " : "") + b.icon.value_or("") + ' ' + b.aura.value_or("") + '\n';
 		for (const auto &box : b.fixed)
 			for (const double n : box)
 				out += std::to_string(n) + ' ';
@@ -127,57 +116,6 @@ std::string fingerprint(const Content &content)
 }
 
 namespace {
-
-// An item's voxels as the sidecar sends them: { size, palette, cells, grain, hold }, checked into a grid
-voxels::Voxels voxelsOf(const std::string &item, const mp::Value &v)
-{
-	const auto &size = v.at("size").asArray();
-	if (size.size() != 3)
-		throw Error(item + ": voxels have a size in x, y and z");
-	std::array<u16, 3> s;
-	for (size_t k = 0; k < 3; k++) {
-		const s64 n = size[k].asInt();
-		if (n < 1 || n > voxels::Voxels::MAX_SIDE)
-			throw Error(item + ": a side of " + std::to_string(n) + " voxels");
-		s[k] = (u16)n;
-	}
-	std::vector<u32> palette;
-	for (const mp::Value &c : v.at("palette").asArray())
-		palette.push_back((u32)(c.asInt() & 0xFFFFFF));
-	std::vector<u8> cells;
-	for (const mp::Value &c : v.at("cells").asArray()) {
-		const s64 n = c.asInt();
-		if (n < 0 || n > 255)
-			throw Error(item + ": a voxel of colour " + std::to_string(n));
-		cells.push_back((u8)n);
-	}
-	const s64 grain = v.at("grain").asInt();
-	// where the hands go (sprint 191): { carry, grip, support }, in cells from the grid's corner
-	std::optional<voxels::Handles> handles;
-	if (const mp::Value &h = v.at("hold"); !h.isNil()) {
-		static constexpr const char *CARRIES[] = { "hand", "pistol", "long" };
-		const std::string carry = h.at("carry").asString();
-		const auto found = std::find(std::begin(CARRIES), std::end(CARRIES), carry);
-		if (found == std::end(CARRIES))
-			throw Error(item + ": it's carried in the hand, as a pistol or long, not " + carry);
-		const auto point = [&](const mp::Value &p) { const auto a = three(item, p); return v3f(a[0], a[1], a[2]); };
-		handles = voxels::Handles{ .carry = (voxels::Carry)(found - std::begin(CARRIES)), .grip = point(h.at("grip")),
-				.support = h.at("support").isNil() ? std::nullopt : std::optional<v3f>(point(h.at("support"))) };
-	}
-	try {
-		return voxels::Voxels::make(s, std::move(palette), std::move(cells), (voxels::Grain)(u8)std::clamp<s64>(grain, 0, 255), handles);
-	} catch (const voxels::Error &e) {
-		throw Error(item + ": its voxels: " + e.what());
-	}
-}
-
-std::array<float, 3> three(const std::string &item, const mp::Value &v)
-{
-	const auto &a = v.asArray();
-	if (a.size() != 3)
-		throw Error(item + ": a point has x, y and z");
-	return { (float)a[0].asNumber(), (float)a[1].asNumber(), (float)a[2].asNumber() };
-}
 
 // (the mods' axes are a shape's: parts::turned)
 v3f turned(const std::array<float, 3> &p) { return parts::turned(v3f(p[0], p[1], p[2])); }
@@ -244,31 +182,6 @@ workshop::Design designOf(const std::string &item, const mp::Value &v)
 	return d;
 }
 
-// A shot as terra sends it: { speed (m/s), grams, mm }
-arms::Shot shotOf(const mp::Value &v)
-{
-	return { (float)v.at("speed").asNumber(), (float)v.at("grams").asNumber() / 1000, (float)v.at("mm").asNumber() / 1000 };
-}
-
-arms::Spout spoutOf(const mp::Value &v)
-{
-	return { v.at("matter").asString(), (float)v.at("kelvin").asNumber(), (float)v.at("rate").asNumber(), (float)v.at("litres").asNumber(),
-		(float)v.at("speed").asNumber(), (float)v.at("spread").asNumber(), (float)v.at("tank").asNumber(), nameOr(v.at("effect")) };
-}
-
-arms::Gun gunOf(const mp::Value &v)
-{
-	return { v.at("round").asString(), shotOf(v.at("shot")), (float)v.at("rate").asNumber(), v.at("auto").asBool(),
-		(u16)v.at("pellets").asInt(), (float)v.at("spread").asNumber(), (u16)v.at("magazine").asInt(), (float)v.at("reload").asNumber(),
-		nameOr(v.at("effects").at("muzzle")), nameOr(v.at("effects").at("impact")), nameOr(v.at("effects").at("tracer")),
-		nameOr(v.at("sound")), nameOr(v.at("reloadSound")) };
-}
-
-std::optional<std::string> nameOr(const mp::Value &v)
-{
-	return v.isNil() ? std::nullopt : std::optional(v.asString());
-}
-
 // A spell as terra sends it (SpellRow), its kind by name
 magic::Spell spellOf(const std::string &item, const mp::Value &v)
 {
@@ -304,12 +217,6 @@ magic::Spell spellOf(const std::string &item, const mp::Value &v)
 	return s;
 }
 
-arms::Grenade grenadeOf(const mp::Value &v)
-{
-	return { (float)v.at("fuse").asNumber(), v.at("joules").asNumber(), (float)v.at("throw").asNumber(),
-		(u16)v.at("fragments").asInt(), shotOf(v.at("fragment")), nameOr(v.at("sound")) };
-}
-
 // Its part and design, for the fingerprint.
 std::string described(const Content::Item &i)
 {
@@ -328,25 +235,7 @@ std::string described(const Content::Item &i)
 			put(*i.part->seat);
 		os << i.part->propeller << ' ' << i.part->jet.value_or(0) << '\n';
 	}
-	const auto shot = [&](const arms::Shot &s) { os << s.speed << ' ' << s.mass << ' ' << s.diameter << ' '; };
-	if (i.gun) {
-		os << i.gun->round << ' ' << i.gun->rate << ' ' << i.gun->automatic << ' ' << i.gun->pellets << ' ' << i.gun->spread << ' '
-		   << i.gun->magazine << ' ' << i.gun->reload << ' ';
-		shot(i.gun->shot);
-		os << '\n';
-	}
-	if (i.grenade) {
-		os << i.grenade->fuse << ' ' << i.grenade->joules << ' ' << i.grenade->thrown << ' ' << i.grenade->fragments << ' ';
-		shot(i.grenade->fragment);
-		os << '\n';
-	}
-	if (i.detonator)
-		os << i.detonator->range << '\n';
-	if (i.spout)
-		os << "spout " << i.spout->matter << ' ' << i.spout->kelvin << ' ' << i.spout->rate << ' ' << i.spout->litres << ' '
-		   << i.spout->speed << ' ' << i.spout->spread << ' ' << i.spout->tank << ' ' << i.spout->effect.value_or("") << '\n';
-	if (i.gun)
-		os << i.gun->muzzle_effect.value_or("") << ' ' << i.gun->impact_effect.value_or("") << ' ' << i.gun->tracer_effect.value_or("") << ' ' << i.gun->sound.value_or("") << '\n';
+	os << armsPrinted(i);
 	if (i.spell)
 		os << int(i.spell->kind) << ' ' << i.spell->effect << ' ' << i.spell->impact.value_or("") << ' ' << i.spell->reach << ' '
 		   << i.spell->range << ' ' << i.spell->speed << ' ' << i.spell->temperature.value_or(-1) << ' ' << i.spell->harm << ' '
@@ -356,6 +245,9 @@ std::string described(const Content::Item &i)
 		os << "aura " << *i.aura << '\n';
 	if (i.wear)
 		os << "wear " << i.wear << '\n';
+	worn::serialize(os, i.fitted);
+	if (i.armour)
+		os << "armour " << *i.armour << ' ' << i.of.value_or("") << '\n';
 	if (i.drink)
 		os << "drink\n";
 	for (const std::string &t : i.tags)
@@ -375,13 +267,6 @@ std::string described(const Content::Item &i)
 		}
 		os << '\n';
 	}
-	return os.str();
-}
-
-std::string serialized(const voxels::Voxels &v)
-{
-	std::ostringstream os(std::ios::binary);
-	v.serialize(os);
 	return os.str();
 }
 

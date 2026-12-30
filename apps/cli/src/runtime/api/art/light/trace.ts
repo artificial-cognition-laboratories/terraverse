@@ -32,14 +32,31 @@ export const trace = {
 
 function ray(n: Node, cam: Camera, x: number, y: number): { mat: Material; shade: number; t: number } | null {
     const o = cam.origin(x, y)
+    const left = leaves(n, o, cam.f)
     let t = 0
-    for (let i = 0; i < 200 && t < cam.far * 2; i++) {
+    for (let i = 0; i < 200 && t < left; i++) {
         const p = vec.add(o, vec.scale(cam.f, t))
         const h = n.sdf(p)
-        if (h.d < 0.004) return { mat: h.mat, shade: lit(n, cam, p, h.mat, h.local), t: t }
+        if (h.d < HIT) return { mat: h.mat, shade: lit(n, cam, p, h.mat, h.local), t: t }
         t += Math.max(h.d * 0.9, 0.002)
     }
     return null
+}
+
+const HIT = 0.004     // near enough a surface to be on it
+/** How far along a ray it's past the last of a thing, and can't meet it; 0 for one that never does. */
+function leaves(n: Node, o: V3, f: V3): number {
+    let into = 0, out = Infinity
+    for (let a = 0; a < 3; a++) {
+        const lo = n.bounds.lo[a]! - 2 * HIT - o[a]!, hi = n.bounds.hi[a]! + 2 * HIT - o[a]!
+        if (f[a] === 0) {
+            if (lo > 0 || hi < 0) return 0
+            continue
+        }
+        into = Math.max(into, Math.min(lo / f[a]!, hi / f[a]!))
+        out = Math.min(out, Math.max(lo / f[a]!, hi / f[a]!))
+    }
+    return into <= out ? out : 0
 }
 
 /** How lit a point is: 0 dark, 1 full. Occlusion goes below 0, into the material's shadow tones. */

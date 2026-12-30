@@ -698,7 +698,7 @@ void Server::handleCommand_InventoryAction(NetworkPacket* pkt)
 			return;
 
 		// Terraverse (sprint 196): what's worn goes only in its slot, told why if not
-		if (m_modapi && (ma->from_list == modapi::Worn::LIST || ma->to_list == modapi::Worn::LIST)) {
+		if (m_modapi && (ma->from_list == worn::LIST || ma->to_list == worn::LIST)) {
 			Inventory *from = m_inventory_mgr->getInventory(ma->from_inv), *to = m_inventory_mgr->getInventory(ma->to_inv);
 			if (from && to)
 				if (const auto no = m_modapi->worn.refuses(*ma, *from, *to)) {
@@ -770,7 +770,7 @@ void Server::handleCommand_InventoryAction(NetworkPacket* pkt)
 	// Terraverse (sprint 196): mods hear what's worn now, if it might have changed
 	if (m_modapi && a->getType() == IAction::Move) {
 		const IMoveAction *ma = static_cast<const IMoveAction *>(a.get());
-		if (ma->from_list == modapi::Worn::LIST || ma->to_list == modapi::Worn::LIST)
+		if (ma->from_list == worn::LIST || ma->to_list == worn::LIST)
 			m_modapi->worn.changed(*playersao);
 	}
 }
@@ -1037,23 +1037,13 @@ void Server::handleCommand_Interact(NetworkPacket *pkt)
 		if (pointed.type != POINTEDTHING_OBJECT || pointed_object->isGone())
 			return;
 
-		ItemStack selected_item, hand_item;
-		ItemStack tool_item = playersao->getWieldedItem(&selected_item, &hand_item);
-		const ToolCapabilities &toolcap =
-				tool_item.getToolCapabilities(m_world.items.get(), &hand_item);
-		v3f dir = (pointed_object->getBasePosition() -
-				(playersao->getBasePosition() + playersao->getEyeOffset())
-					).normalize();
 		// Terraverse: a client lands a punch only once its interval's passed (client/world/player/punches.h);
 		// the slack is the network's jitter, so one sent on time isn't measured a little early and dealt nothing
 		constexpr float PUNCH_JITTER = 0.15f; // s
 		float time_from_last_punch =
 			playersao->resetTimeFromLastPunch() + PUNCH_JITTER;
 
-		u32 wear = pointed_object->punch(dir, toolcap, playersao,
-				time_from_last_punch, tool_item.wear);
-
-		wear::by(m_world, *playersao, wear);
+		wear::by(m_world, *playersao, m_world.terra->melee->strike(*playersao, *pointed_object, time_from_last_punch));
 
 		return;
 	} // action == INTERACT_START_DIGGING

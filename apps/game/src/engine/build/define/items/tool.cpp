@@ -368,7 +368,8 @@ u32 calculateResultWear(const u32 uses, const u16 initial_wear)
 u32 wearOfUse(const ItemStack &stack, const IItemDefManager &items)
 {
 	const ItemDefinition &def = stack.getDefinition(&items);
-	const int uses = def.type == ITEM_TOOL && def.tool_capabilities ? def.tool_capabilities->punch_attack_uses : 0;
+	const int uses = def.armour ? std::max(1, (int)std::lround(def.armour->uses))
+			: def.type == ITEM_TOOL && def.tool_capabilities ? def.tool_capabilities->punch_attack_uses : 0;
 	return uses > 0 ? calculateResultWear(uses, stack.wear) : 0;
 }
 
@@ -428,18 +429,30 @@ DigParams getDigParams(const ItemGroupList &groups,
 	return DigParams(result_diggable, result_time, result_wear, result_main_group);
 }
 
+ItemGroupList bare()
+{
+	ItemGroupList out;
+	for (const auto &[name, kind] : HARMS)
+		out[name] = 100;
+	return out;
+}
+
 HitParams getHitParams(const ItemGroupList &armor_groups,
 		const ToolCapabilities &tp, float time_from_last_punch,
 		u16 initial_wear)
 {
-	s32 damage = 0;
+	float harm = 0; // (summed whole, then cut to health: a blow of two kinds is no less than one of either)
+	gear::Harm by;
 	float result_wear = 0.0f;
 	float punch_interval_multiplier =
 			rangelim(time_from_last_punch / tp.full_punch_interval, 0.0f, 1.0f);
 
 	for (const auto &damageGroup : tp.damageGroups) {
 		s16 armor = itemgroup_get(armor_groups, damageGroup.first);
-		damage += damageGroup.second * punch_interval_multiplier * armor / 100.0;
+		harm += damageGroup.second * punch_interval_multiplier * armor / 100.0f;
+		for (const auto &[name, kind] : HARMS)
+			if (damageGroup.first == name)
+				by.*kind += damageGroup.second * punch_interval_multiplier;
 	}
 
 	if (tp.punch_attack_uses > 0) {
@@ -447,10 +460,10 @@ HitParams getHitParams(const ItemGroupList &armor_groups,
 		result_wear *= punch_interval_multiplier;
 	}
 	// Keep damage in sane bounds for simplicity
-	damage = rangelim(damage, -U16_MAX, U16_MAX);
+	const s32 damage = rangelim((s32)harm, -U16_MAX, U16_MAX);
 
 	u32 wear_i = (u32) result_wear;
-	return {damage, wear_i};
+	return {damage, wear_i, by};
 }
 
 PunchDamageResult getPunchDamage(

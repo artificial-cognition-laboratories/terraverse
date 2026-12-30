@@ -164,6 +164,7 @@ Json::Value State::hud(LocalPlayer &player, const HudView &view) const
 	out["crosshair"] = view.crosshair;
 	// (in steps of a thousandth: a sway too small to see isn't a message a frame)
 	out["reticle"] = view.reticle ? Json::Value(std::round(*view.reticle * 1000) / 1000) : Json::Value();
+	out["scope"] = view.scope ? Json::Value(*view.scope) : Json::Value();
 	out["hotbar"] = (player.hud_flags & HUD_FLAG_HOTBAR_VISIBLE) != 0;
 	out["health"] = (player.hud_flags & HUD_FLAG_HEALTHBAR_VISIBLE) != 0;
 	out["breath"] = (player.hud_flags & HUD_FLAG_BREATHBAR_VISIBLE) != 0;

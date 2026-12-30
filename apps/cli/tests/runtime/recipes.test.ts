@@ -12,7 +12,7 @@ function setup() {
     const mod: ManifestMod = { name: "@t/stations", prefix: "stations", version: "1.0.0", root: mkdtempSync(`${tmpdir()}/terra-recipes-`), server: null, settings: {}, view: null }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
-    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [] })
+    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [], pieces: new Map() })
     return { content: content, loading: <T>(fn: () => T) => running.load(mod, async () => fn()) }
 }
 

@@ -8,6 +8,8 @@ set(game_test_FILES
 	${CMAKE_CURRENT_SOURCE_DIR}/server.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/official.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/crafting.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/armour.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/melee.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/furnishing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/firing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/creatures.cpp

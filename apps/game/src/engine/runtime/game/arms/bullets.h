@@ -8,6 +8,7 @@
 #include "src/engine/runtime/game/arms/shots.h"
 #include <cstdint>
 #include <optional>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,8 @@ namespace effects_played { class Played; }
 namespace engine { struct World; }
 
 namespace arms {
+
+class Bursts;
 
 /*
 	Shots as they're seen (sprint 191): a gun's tracer, the mod's effect, flown from the muzzle to where its shot
@@ -32,16 +35,17 @@ public:
 		engine::World &world;
 		Shots &shots;
 		effects_played::Played *played; // none: no mod declared any effects
+		Bursts &bursts;
 	};
 	explicit Bullets(Opts o) : o(o) {}
 	static constexpr float FLASHES = 0.25f; // s a flash is held at the muzzle
 
-	static constexpr float SEEN = 180; // m/s a tracer flies at
+	static constexpr float SEEN = 180; // m/s a tracer flies at, at most: a rocket or an arrow at its own speed
 
 	// A shot from `from` (nodes) that struck `hit` (Shots::Landing::LATER), fired by object `by`: its tracer flown
 	// there, then it's landed and its impact played, each effect when given.
-	void fly(v3f from, const Shots::Hit &hit, const Shot &shot, u16 by, const std::optional<std::string> &tracer,
-			const std::optional<std::string> &impact);
+	// A gun whose shot bursts, does; one that sticks leaves its round there (Gun).
+	void fly(v3f from, const Shots::Hit &hit, const Gun &gun, u16 by);
 	// A gun's flash, held by who fired (`object`): the clients put it at the muzzle of the gun in their hands. Stopped
 	// once it's had its moment, what it threw (its smoke) living on.
 	void flash(const std::string &effect, uint16_t object);
@@ -57,8 +61,11 @@ private:
 		Shot shot;
 		u16 by;
 		std::optional<std::string> impact;
+		std::optional<Burst> bursts;
+		std::optional<std::string> sticks; // the round left there
 	};
 	void land(const Flying &f);
+	std::mt19937 m_random{ std::random_device{}() }; // whether an arrow breaks
 
 	Opts o;
 	std::vector<Flying> m_flying;

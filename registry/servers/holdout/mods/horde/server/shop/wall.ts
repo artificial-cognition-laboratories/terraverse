@@ -1,32 +1,32 @@
-// The wall (sprint 187): the Store's panel, the shotgun and its shells, open for whoever held F at it. Each
-// sale is decided here; the panel shows what it's sent next, its points as they change.
+// The wall (sprints 187, 208): the guns on it, each sold once and its rounds after, and the Crate, which gives one of its own
+// and doesn't say which. Open for whoever held F at it. Each sale is decided here; the panel shows what it's sent next.
 import { RULES } from "../rules"
 import type { PointsT } from "./points"
 
-const WARES = RULES.wares
-type WareId = (typeof WARES)[number]["id"]
+const CRATE = "crate"
+type Sold = { readonly gun: ItemName; readonly name: string; readonly round: ItemName; readonly rounds: number }
 
 export function Wall(opts: { points: PointsT }) {
     const open = new Map<string, { player: Player; panel: Panel<{ buy: [id: string] }> }>()
 
-    // what each costs them, and why not, if it can't be bought at all
-    const wares = (player: Player) => WARES.map(w => ({
-        id: w.id,
-        name: w.name,
-        cost: w.cost,
-        why: w.id === "shotgun" && player.count("arms:shotgun") > 0 ? "Yours"
-            : w.id === "shells" && player.count("arms:shotgun") === 0 ? "Needs the shotgun" : null,
-    }))
+    // a gun they have is its rounds from then on, at half what it cost
+    const wares = (player: Player) => [
+        ...RULES.wall.map(w => player.count(w.gun) > 0
+            ? { id: w.gun, name: `${w.name} rounds ×${w.rounds}`, cost: w.cost / 2, why: null }
+            : { id: w.gun, name: w.name, cost: w.cost, why: null }),
+        { id: CRATE, name: "The Crate", cost: RULES.crate.cost, why: null },
+    ]
     const props = (player: Player) => ({ points: opts.points.of(player), wares: wares(player) })
 
     function buy(player: Player, id: string): void {
         console.log(`${player.name} asks the wall for ${id}`)
-        const ware = WARES.find(w => w.id === id)
+        const ware = wares(player).find(w => w.id === id)
         if (!ware) throw new Refused("The wall has none of those.")
-        const why = wares(player).find(w => w.id === ware.id)?.why
-        if (why) throw new Refused(why)
         opts.points.spend(player, ware.cost)
-        sold[ware.id](player)
+        const sold = RULES.wall.find(w => w.gun === id) ?? drawn()
+        hand(player, sold)
+        if (id === CRATE) player.ui.toast(`The Crate gives you the ${sold.name}.`)
+        console.log(`${player.name} buys ${ware.name}: ${sold.gun}`)
         refresh(player)
     }
 
@@ -53,7 +53,15 @@ export function Wall(opts: { points: PointsT }) {
 
 export type WallT = ReturnType<typeof Wall>
 
-const sold: Record<WareId, (player: Player) => void> = {
-    shotgun: player => player.give("arms:shotgun", 1),
-    shells: player => player.give("arms:shell", 24),
+/** A gun and its rounds, or its rounds alone for whoever has it. */
+function hand(player: Player, sold: Sold): void {
+    if (player.count(sold.gun) === 0) player.give(sold.gun, 1)
+    player.give(sold.round, sold.rounds)
+}
+
+/** What the Crate gives: each as often as its weight. */
+function drawn(): Sold {
+    const guns = RULES.crate.guns
+    let left = Math.random() * guns.reduce((sum, g) => sum + g.weight, 0)
+    return guns.find(g => (left -= g.weight) < 0) ?? guns[0]
 }

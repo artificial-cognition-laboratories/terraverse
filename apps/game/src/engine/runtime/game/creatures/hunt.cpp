@@ -55,7 +55,7 @@ void Creature::hunt(EntitySAO &self, float dt)
 		const v3f next = m_path.toward(*env, self.getBasePosition(), target->getBasePosition(), dt) - self.getBasePosition();
 		m_want = std::atan2(next.X, next.Z);
 	}
-	m_closing = reached ? 0 : m_goal.kind == Goal::Kind::Chase ? m_driven : m_chase;
+	m_closing = reached ? 0 : m_goal.kind == Goal::Kind::Chase ? m_goal.pace * m_top : m_chase;
 	if (reached && m_blow < 0 && m_cool <= 0 && std::fabs(wrapped(m_want - m_heading)) < AIM) {
 		m_blow = 0;
 		m_cool = temper.every;
@@ -126,7 +126,7 @@ PlayerSAO *Creature::seen(EntitySAO &self, float metres)
 	float nearest = metres * BS;
 	for (RemotePlayer *player : env->getPlayers()) {
 		PlayerSAO *p = player->getPlayerSAO();
-		if (!p || p->isGone())
+		if (!p || p->isGone() || player->unseen)
 			continue;
 		const float d = p->getBasePosition().getDistanceFrom(self.getBasePosition());
 		if (d < nearest && env->line_of_sight(eyes, p->getEyePosition())) {
@@ -145,6 +145,8 @@ void Creature::strike(EntitySAO &self, ServerActiveObject &target, v3f to)
 		return;
 	PlayerSAO &p = static_cast<PlayerSAO &>(target);
 	PlayerHPChangeReason why(PlayerHPChangeReason::PLAYER_PUNCH, &self);
+	why.by = m_by;
+	why.by_hand = true;
 	p.setHP((s32)p.getHP() - m_harm, why);
 	const float flat = std::max(std::hypot(to.X, to.Z), 1e-3f);
 	const v3f knock = v3f(to.X / flat * m_knock, KNOCK_UP, to.Z / flat * m_knock) * BS;

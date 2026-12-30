@@ -85,7 +85,9 @@ EntitySAO *Creatures::hatch(ServerEnvironment &env, const Hatching &h)
 	static std::random_device seeds;
 	Json::Value state;
 	state["species"] = h.species;
-	state["seed"] = seeds();
+	state["seed"] = h.seed ? *h.seed : seeds();
+	if (h.seed)
+		state["again"] = true;
 	state["heading"] = h.heading;
 	if (h.origin == Origin::Wild)
 		state["wild"] = true;

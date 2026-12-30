@@ -1,5 +1,6 @@
 import type { ManifestMod } from "../terra"
 import type { ApiT } from "./api"
+import { packedItem } from "./api/content/packed"
 import type { ChannelT } from "./channel"
 import type { GlobalsT } from "./globals"
 import type { LoaderT } from "./loader"
@@ -36,7 +37,7 @@ export function Lifecycle(opts: LifecycleOpts) {
             const sealing = performance.now()
             const content = opts.api.seal()
             opts.channel.log(Level.info, "", `content sealed in ${(performance.now() - sealing).toFixed(0)} ms`)
-            opts.channel.content(content)
+            opts.channel.content({ ...content, items: content.items.map(packedItem) })
             opts.sealed?.()
             for (;;) {
                 const step = opts.channel.next()

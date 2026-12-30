@@ -3,6 +3,7 @@
 
 #include "src/server/runtime/mods/sidecar/content_blocks.h"
 
+#include "src/server/runtime/mods/sidecar/content_arms.h"
 #include "src/server/runtime/mods/sidecar/msgpack.h"
 #include "src/server/runtime/mods/sidecar/sidecar.h"
 
@@ -26,7 +27,7 @@ Content::Block blockOf(const mp::Value &b)
 	block.matter = b.at("matter").asString();
 	block.share = b.at("share").asNumber();
 	if (!b.at("charge").isNil())
-		block.charge = b.at("charge").at("joules").asNumber();
+		block.charge = burstOf(b.at("charge"));
 	block.light = (int)b.at("light").asInt();
 	if (block.light < 0 || block.light > 14)
 		throw Error(block.name + ": light is 0 to 14");

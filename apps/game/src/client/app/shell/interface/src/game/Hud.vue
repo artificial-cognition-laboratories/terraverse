@@ -4,6 +4,7 @@ import Corner from "../account/Corner.vue"
 import ChatFeed from "./chat/ChatFeed.vue"
 import { useBridge } from "../bridge/use.ts"
 import Crosshair from "./Crosshair.vue"
+import Scope from "./Scope.vue"
 import AmmoReadout from "./AmmoReadout.vue"
 import TankReadout from "./TankReadout.vue"
 import FlightReadout from "./FlightReadout.vue"
@@ -61,7 +62,8 @@ const hotbar = computed(() => {
 <template>
     <div v-if="hud?.visible" class="hud">
         <!-- aiming only: any screen (pause too) has the mouse -->
-        <Crosshair v-if="hud.crosshair && shown.crosshair && store.screen === null" :reticle="gun ? hud.reticle : null" :reloading="!!gun?.reloading" />
+        <Scope v-if="hud.scope !== null && store.screen === null" :zoom="hud.scope" />
+        <Crosshair v-else-if="hud.crosshair && shown.crosshair && store.screen === null" :reticle="gun ? hud.reticle : null" :reloading="!!gun?.reloading" />
         <ToolRail v-if="tools?.out && !covered" :tools="tools" :free="tools.cursor || paused" />
         <ActionRail v-if="tools?.out && library && !covered" :tools="tools" :library="library" :free="tools.cursor || paused" />
         <!-- a gun's corner, a shooter's: bottom left, the chat lifted over it -->

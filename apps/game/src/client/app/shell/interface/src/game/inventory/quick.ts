@@ -5,8 +5,9 @@
 import type { SlotRef, Stack } from "../../bridge"
 import { click, type Step } from "./hand"
 
-/** What's around the slot: the main list as shown, the hotbar's width, a store open, the creative catalogue showing. */
-export type Around = { main: (Stack | null)[] | null; hotbar: number; store: boolean; binning: boolean }
+/** What's around the slot: the main list as shown, the hotbar's width, a store open, the creative catalogue showing,
+ * what's worn, and which of its slots an item goes in (null: it isn't worn). */
+export type Around = { main: (Stack | null)[] | null; hotbar: number; store: boolean; binning: boolean; worn: (Stack | null)[] | null; slotOf: (item: string) => number | null }
 
 export type Quick = Step | { kind: "bin"; slot: number }
 
@@ -16,6 +17,10 @@ export function quick(at: SlotRef, stack: Stack | null, around: Around): Quick {
     if (around.binning) return { kind: "bin", slot: at.index } // the catalogue showing
     if (around.store) // into the store open (sprint 201)
         return { kind: "send", intent: { kind: "inventory.move", request: { from: at, to: { list: "store" }, count: stack.count } }, held: null }
+    // put on, if nothing's there already
+    const slot = around.slotOf(stack.item)
+    if (slot !== null && around.worn && slot < around.worn.length && !around.worn[slot])
+        return { kind: "send", intent: { kind: "inventory.move", request: { from: at, to: { list: "worn", index: slot }, count: 1 } }, held: null }
     // between the hotbar and the rest
     const inHotbar = at.index < around.hotbar
     const to = (around.main ?? []).findIndex((s, i) => !s && (inHotbar ? i >= around.hotbar : i < around.hotbar))

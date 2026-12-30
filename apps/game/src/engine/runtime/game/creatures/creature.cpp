@@ -61,7 +61,7 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 	m_walk = std::sqrt(WALK_FROUDE * GRAVITY * rig.hip);
 	m_run = FLEE_OF_TOP * fauna::gait::top(rig);
 	m_chase = temperRow(m_temper).chase * fauna::gait::top(rig);
-	m_driven = DRIVEN * fauna::gait::top(rig);
+	m_top = fauna::gait::top(rig);
 	m_height = rig.height;
 	m_mass = std::max(rig.mass, 0.1f);
 	// how far its blow reaches: its arms, from its middle; one without arms bites, from the end of its body
@@ -69,6 +69,8 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 			: rig.bones[size_t(rig.arms[0].upper)].length + rig.bones[size_t(rig.arms[0].lower)].length + 0.35f;
 	m_knock = KNOCK * std::clamp(std::cbrt(rig.mass / 70), 0.4f, 1.8f);
 	m_harm = (s32)std::clamp(std::lround(HARM * std::cbrt(rig.mass / 70)), 1L, 12L);
+	// one with arms claws, one with horns gores, one that hunts bites, and the rest kick
+	m_by = !rig.arms.empty() ? CLAWS : !rig.horns.empty() ? HORNS : m_temper == Temper::Hostile ? TEETH : HOOVES;
 	m_heading = v["heading"].asFloat();
 	m_wild = v["wild"].asBool();
 	m_made = v["made"].asBool();
@@ -77,7 +79,7 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 		m_saved_hp = (u16)v["hp"].asUInt();
 	if (v.isMember("hp_max"))
 		m_health = (u16)std::clamp(v["hp_max"].asUInt(), 1u, (unsigned)U16_MAX);
-	m_random.seed(m_seed ^ (u32)std::random_device()());
+	m_random.seed(v["again"].asBool() ? m_seed : m_seed ^ (u32)std::random_device()());
 	m_for = between(0, STAND_HI);
 	m_call = between(0, CALL_HI);
 
@@ -97,7 +99,7 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 	// a deer steps up a block, a crow half; a giant what its knee clears, a few blocks at most
 	p.stepheight = std::clamp(rig.hip * 0.3f, rig.hip > 0.4f ? 1.05f : 0.55f, 4.0f) * BS;
 	p.hp_max = m_health.value_or(healthOf(rig.mass));
-	self.setArmorGroups({ { "fleshy", 100 } });
+	self.setArmorGroups(bare());
 	self.setAcceleration(v3f(0, -kinds::gravity(*self.getEnv()), 0));
 	self.setRotation(v3f(0, m_heading * core::RADTODEG, 0));
 }
@@ -141,7 +143,7 @@ void Creature::step(EntitySAO &self, float dt, const CollisionMoveResult *moved)
 	}
 	m_turning_away = std::max(0.0f, m_turning_away - dt);
 
-	const float wander = m_goal.kind == Goal::Kind::Go ? m_driven : m_walk;
+	const float wander = m_goal.kind == Goal::Kind::Go ? m_goal.pace * m_top : m_walk;
 	const float speed = m_doing == Doing::Flee ? m_run : m_doing == Doing::Wander ? wander : m_doing == Doing::Chase ? m_closing : 0;
 	if (speed > 0 || m_doing == Doing::Chase) {
 		const float turn = TURN * (m_doing == Doing::Stand || m_doing == Doing::Wander ? 1 : 2) * dt;
@@ -170,7 +172,14 @@ bool Creature::punch(EntitySAO &self, ServerActiveObject *puncher)
 	// the hurt itself is the engine's (by the tool, against its flesh); the knock, its weight's; what it does
 	// about it, its temper's
 	if (puncher)
-		knocked(self, self.getBasePosition() - puncher->getBasePosition());
+	{
+		// (as hard as what they hold is heavy, a blunt one leaving it reeling: sprint 208)
+		const auto &melee = self.getEnv()->world().terra->melee;
+		const melee::Melee::Shove shove = melee ? melee->shove(*puncher, m_mass) : melee::Melee::Shove{};
+		knocked(self, self.getBasePosition() - puncher->getBasePosition(), shove.hard);
+		if (shove.staggers > 0)
+			staggered(shove.staggers);
+	}
 	const TemperRow &temper = temperRow(m_temper);
 	if (temper.fights && puncher && puncher->getType() == ACTIVEOBJECT_TYPE_PLAYER) {
 		m_target = puncher->getId();
@@ -211,19 +220,26 @@ bool Creature::shorn(EntitySAO &self, ServerActiveObject *by)
 	return true;
 }
 
-// Knocked back along `away` (and up a little), as hard as a punch moves its weight.
-void Creature::knocked(EntitySAO &self, v3f away)
+void Creature::staggered(float seconds)
+{
+	m_reeling = std::max(m_reeling, seconds);
+	m_blow = -1;
+	m_cool = std::max(m_cool, seconds);
+}
+
+// Knocked back along `away` (and up a little), as hard as a punch moves its weight, × `by`.
+void Creature::knocked(EntitySAO &self, v3f away, float by)
 {
 	const float flat = std::hypot(away.X, away.Z);
 	if (flat < 1e-3f)
 		return;
-	const float hard = std::clamp(PUNCHED / m_mass, PUNCHED_LO, PUNCHED_HI);
+	const float hard = std::clamp(PUNCHED * by / m_mass, PUNCHED_LO, PUNCHED_HI);
 	v3f vel = self.getVelocity();
 	vel.X += away.X / flat * hard * BS;
 	vel.Z += away.Z / flat * hard * BS;
 	vel.Y = std::max(vel.Y, 0.0f) + hard * PUNCHED_UP * BS;
 	self.setVelocity(vel);
-	m_reeling = REELS;
+	m_reeling = std::max(m_reeling, REELS);
 }
 
 void Creature::voice(EntitySAO &self, const char *event)

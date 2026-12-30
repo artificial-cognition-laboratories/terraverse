@@ -1,6 +1,7 @@
 import { openSync } from "node:fs"
 import { err } from "../../errors"
 import { Runtime, Wire } from "../../runtime"
+import { filmAsk } from "../../runtime/filming"
 import { viewAsk } from "../../runtime/viewing"
 import type { TerraT } from "../../terra"
 import { BAKING } from "../../terra/engine/engine"
@@ -28,8 +29,8 @@ export function RuntimeCommand(opts: { terra: TerraT }) {
         // prepared by an older terra, its art isn't baked: baked now, once, and said (the engine logs it)
         if (await server.baked(manifest, { inBake: process.env[BAKING] === "1" }))
             process.stderr.write(`terra runtime: ${folder}'s mods were prepared before their art was baked: baked it once, now\n`)
-        // TERRA_VIEW: terra view --render, a scene built to be looked at, the mods' rules off
-        const runtime = Runtime({ manifest: manifest, wire: Wire({ fd: fd }), view: viewAsk(process.env.TERRA_VIEW) })
+        // TERRA_VIEW: terra view --render, a scene built to be looked at, the mods' rules off; TERRA_FILM: terra film, a film shot, theirs off too
+        const runtime = Runtime({ manifest: manifest, wire: Wire({ fd: fd }), view: viewAsk(process.env.TERRA_VIEW), film: filmAsk(process.env.TERRA_FILM) })
         await runtime.run()
         return 0
     }

@@ -5,6 +5,9 @@
 
 #include "library/universe/form/voxels/voxels.h"
 
+namespace moving { struct Piece; }
+namespace worn { struct Piece; }
+
 namespace scene { struct SMesh; }
 namespace video { class ITexture; }
 
@@ -21,5 +24,12 @@ scene::SMesh *mesh(const voxels::Voxels &v, video::ITexture *white);
 // The same as a machine's part (sprint 142): in the part's own frame (BS), its grid's corner
 // node at the origin, the shape turned to the machine's axes (parts::turned).
 scene::SMesh *part(const voxels::Voxels &v, video::ITexture *white);
+
+// The same worn (sprint 205): in its bone's frame on the figure (BS), on one side of it (Fitting).
+scene::SMesh *worn(const ::worn::Piece &piece, int side, video::ITexture *white);
+
+// A gun's part (sprint 208): about the point it turns about, in the gun's frame at its true size (BS), its near side (+z, its
+// right, as it's drawn side on with its muzzle to the right) to the right of who holds it: z turned over.
+scene::SMesh *moving(const ::moving::Piece &piece, video::ITexture *white);
 
 } // namespace held

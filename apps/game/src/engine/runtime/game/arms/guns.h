@@ -27,7 +27,9 @@ struct Table;
 /*
 	Guns in players' hands (sprint 154): a shot asked for (the dig button, the client's aim) fired if the gun
 	held is loaded and it's been long enough since the last; a reload asked for takes the gun's time, then
-	fills it from the rounds they carry. What's loaded is the gun's own (its item's metadata), so it keeps it
+	fills it from the rounds they carry, or puts one in at a time till it's full or they fire. A bow's drawn as the button
+	goes down and loosed as it's let go, as hard as it was drawn (sprint 208). Everyone's told what it's doing (told.h).
+	 What's loaded is the gun's own (its item's metadata), so it keeps it
 	in a chest. What they hold is told to their HUD ("arms.held") as it changes.
 */
 class Guns
@@ -48,6 +50,8 @@ public:
 	void fire(PlayerSAO &who, v3f dir, std::optional<v3f> from);
 	// The gun they hold loaded, its reload time from now.
 	void reload(PlayerSAO &who);
+	// The bow they hold drawn, from now.
+	void draw(PlayerSAO &who);
 	// Every gun there is, to a player as they join ("arms").
 	void tell(RemotePlayer *player) const;
 	// Reloads finished, and what each holds told to them if it's changed.
@@ -64,8 +68,12 @@ private:
 	std::optional<std::pair<const Gun *, ItemStack>> held(PlayerSAO &who) const;
 	// Rounds of `round` they carry.
 	u32 carried(PlayerSAO &who, const std::string &round) const;
-	// Their gun loaded from what they carry.
-	void load(PlayerSAO &who);
+	// Up to `most` rounds into their gun, from what they carry (none taken in creative). Whether any were.
+	bool load(PlayerSAO &who, u16 most);
+	// Rounds it can fire now: what's in it, or for a bow what they carry.
+	u16 ready(PlayerSAO &who, const Gun &gun, const ItemStack &stack) const;
+	// How hard their bow's drawn, 0..1, let go now.
+	float loosed(const std::string &name, const Gun &gun);
 	// What they hold, for their HUD.
 	std::string shown(PlayerSAO &who) const;
 
@@ -80,6 +88,7 @@ private:
 	std::map<std::string, Heat> m_heat;
 	std::map<std::string, Clock::time_point> m_fired;     // each player's last shot
 	std::map<std::string, Reloading> m_reloading;
+	std::map<std::string, Clock::time_point> m_drawing;   // since when each has drawn
 	std::map<std::string, std::string> m_shown;           // what each was last told
 	std::mt19937 m_random{ std::random_device{}() };      // where each shot strays
 };

@@ -6,6 +6,7 @@
 #include "src/client/app/shell/bridge/actions.h"
 #include "src/client/app/shell/bridge/agents.h"
 #include "src/client/app/shell/bridge/chat.h"
+#include "src/client/app/shell/bridge/figure.h"
 #include "src/client/app/shell/bridge/items.h"
 #include "src/client/app/shell/bridge/screens.h"
 #include "src/client/app/shell/bridge/state.h"
@@ -81,6 +82,7 @@ private:
 	Chat m_chat;
 	Actions m_actions;
 	Agents m_agents;
+	Figures m_figures;
 	Client *m_client;
 	Planetarium &m_planetarium; // the window's (Shell::planetarium), showing this world
 	mutable int32_t m_year = 0;

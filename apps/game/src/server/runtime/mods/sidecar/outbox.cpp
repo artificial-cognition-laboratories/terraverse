@@ -73,7 +73,8 @@ namespace {
 
 bool always(Event event)
 {
-	return event == Event::Join || event == Event::Leave || event == Event::Command;
+	return event == Event::Join || event == Event::Leave || event == Event::Command ||
+			event == Event::CameraRolling || event == Event::CameraDone; // (only ever of a shot a mod sent)
 }
 
 } // namespace

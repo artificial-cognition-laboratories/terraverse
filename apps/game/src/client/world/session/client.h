@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "src/client/world/frame/clock.h"
 #include "src/client/world/views/view_files.h"
 #include "src/client/world/views/item_pictures.h"
 #include "src/client/world/session/clientenvironment.h"
@@ -369,6 +370,13 @@ public:
 	const planet::Atlas *getAtlas() const { return m_atlas ? &*m_atlas : nullptr; }
 	// Terraverse: the frame's time for work that can wait (sprint 133), begun by the game each frame
 	frame::Budget &budget() { return m_budget; }
+	// Terraverse: what time it is for what's drawn: the wall's, or a film's own (sprint 207)
+	frame::Clock &clock() { return m_clock; }
+	const frame::Clock &clock() const { return m_clock; }
+	// Terraverse: what the server's said of the camera (keys of the UI channel's: "camera…"), oldest first, taken once
+	std::vector<std::pair<std::string, std::string>> takeCamera();
+	// Terraverse: what's arrived taken in now, outside a step (a film, once the server's stepped)
+	void hear() { ReceiveAll(); }
 	// Where the server says the player is over the planet, carried forward
 	// to now; none while that's where they stand.
 
@@ -580,6 +588,8 @@ public:
 private:
 	const figure::Library &m_motion; // Terraverse: what its figures play (first: built first)
 	std::vector<std::pair<std::string, std::string>> m_ui_values;
+	std::vector<std::pair<std::string, std::string>> m_camera_values;
+	frame::Clock m_clock;
 	std::optional<v2f> m_wind; // (the weather's, for the bed: client/world/player/wind.h)
 	std::optional<far::Horizon> m_horizon;
 	std::vector<std::string> m_blueprints; // Terraverse

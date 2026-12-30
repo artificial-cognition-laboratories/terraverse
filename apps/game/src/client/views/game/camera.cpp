@@ -489,6 +489,12 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 		m_camera_position = pivot + line;
 	}
 
+	if (m_shot) { // Terraverse: a shot's (sprint 207)
+		m_camera_position = m_shot->at * BS;
+		m_camera_direction = m_shot->look;
+		abs_cam_up = m_shot->up;
+	}
+
 	// Set camera node transformation
 	m_cameranode->setPosition(m_camera_position - intToFloat(m_camera_offset, BS));
 	m_cameranode->setUpVector(abs_cam_up);
@@ -525,8 +531,10 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 		m_curr_fov_degrees = m_cache_fov;
 	}
 	// Terraverse: down a gun's sights the view narrows (sprint 191)
-	constexpr f32 SIGHTED = 0.75f;
-	m_curr_fov_degrees *= 1.0f + (SIGHTED - 1.0f) * m_sights;
+	if (m_sights > 0) {
+		const f32 nearer = 1 + (m_sights_zoom - 1) * m_sights;
+		m_curr_fov_degrees = 2 * std::atan(std::tan(m_curr_fov_degrees * core::DEGTORAD / 2) / nearer) * core::RADTODEG;
+	}
 	m_curr_fov_degrees = rangelim(m_curr_fov_degrees, 1.0f, 160.0f);
 
 	// FOV and aspect ratio
@@ -535,6 +543,8 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 	m_fov_y = m_curr_fov_degrees * M_PI / 180.0;
 	// Increase vertical FOV on lower aspect ratios (<16:10)
 	m_fov_y *= core::clamp(sqrt(16./10. / m_aspect), 1.0, 1.4);
+	if (m_shot) // (a lens is across, whatever the frame's shape)
+		m_fov_y = 2 * atan(tan(0.5 * m_shot->wide * core::DEGTORAD) / m_aspect);
 	m_fov_x = 2 * atan(m_aspect * tan(0.5 * m_fov_y));
 	m_cameranode->setAspectRatio(m_aspect);
 	m_cameranode->setFOV(m_fov_y);

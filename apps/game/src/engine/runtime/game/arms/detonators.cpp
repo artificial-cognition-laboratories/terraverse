@@ -5,13 +5,14 @@
 
 #include "src/engine/runtime/game/people.h"
 #include "src/engine/engine.h"
-#include "src/engine/runtime/game/arms/blasts.h"
+#include "src/engine/runtime/game/arms/bursts.h"
 #include "src/engine/runtime/game/arms/charges.h"
 #include "src/engine/runtime/game/arms/table.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
+#include "src/engine/platform/util/math/directiontables.h"
 
 namespace arms {
 
@@ -30,8 +31,10 @@ void Detonators::press(PlayerSAO &who)
 		const auto charge = o.table.charges.find(env.getMap().getNode(p).getContent());
 		if (charge == o.table.charges.end())
 			continue; // (gone: dug, or set off by another's blast)
+		// (a shaped one faces as it was placed)
+		const v3f facing = v3f::from(facedir_dirs[env.getMap().getNode(p).getFaceDir(o.world.nodes.get()) & 3]);
 		env.removeNode(p);
-		o.blasts.release(v3f::from(p), charge->second);
+		o.bursts.release(charge->second, v3f::from(p), who.getId(), facing);
 	}
 }
 

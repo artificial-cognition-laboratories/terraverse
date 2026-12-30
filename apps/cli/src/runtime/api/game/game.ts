@@ -13,6 +13,7 @@ import { Worlds } from "./worlds"
 import { Wants } from "../wants"
 import type { Substance } from "../content/substances"
 import type { Pieces } from "./ui"
+import { Stage, type FilmDef } from "../film"
 import type { Node } from "../shape"
 
 type GameOpts = {
@@ -31,6 +32,8 @@ type GameOpts = {
     shape: (v: unknown, at: string) => Node
     /** Every mod's own view pieces, by name ("horde:points"): what kind each is. */
     pieces: Pieces
+    /** A declared film, by name (content.films). */
+    film: (name: string) => FilmDef
     /** A mod's track's media, by its name ("horde:shredder"); throws ASSET_MISSING. */
     track: (name: unknown) => string
 }
@@ -41,8 +44,9 @@ export function Game(opts: GameOpts) {
     const worlds = Worlds({ channel: opts.channel, running: opts.running, handlers: opts.handlers, wants: wants, sound: opts.sound, substance: opts.substance, lib: opts.lib, scene: opts.scene, shape: opts.shape })
     const keys = Keys({ channel: opts.channel, running: opts.running, wants: wants })
     const panels = Panels({ channel: opts.channel, running: opts.running, wants: wants, pieces: opts.pieces })
-    const players = Players({ channel: opts.channel, handlers: opts.handlers, worlds: worlds, wants: wants, running: opts.running, pieces: opts.pieces, panels: panels, track: opts.track })
     const time = Time({ running: opts.running, channel: opts.channel, mods: opts.mods })
+    const stage = Stage({ channel: opts.channel, after: (seconds, fn) => time.api.after({ seconds: seconds }, fn) })
+    const players = Players({ stage: stage, film: opts.film, channel: opts.channel, handlers: opts.handlers, worlds: worlds, wants: wants, running: opts.running, pieces: opts.pieces, panels: panels, track: opts.track })
     const commands = Commands({ channel: opts.channel, running: opts.running, players: players.api })
 
     const api = Object.freeze({
@@ -62,6 +66,7 @@ export function Game(opts: GameOpts) {
     function step(step: Step): void {
         wants.flush()
         players.step(step)
+        stage.step(step.happened)
         worlds.step(step.happened, players.api.get)
         commands.step(step.happened)
         const toast = (player: string, text: string) => players.api.get(player)?.ui.toast(text)
@@ -70,7 +75,7 @@ export function Game(opts: GameOpts) {
         time.step(step.now, step.dt)
     }
 
-    return { api: api, step: step }
+    return { api: api, step: step, stage: stage }
 }
 
 export type GameT = ReturnType<typeof Game>

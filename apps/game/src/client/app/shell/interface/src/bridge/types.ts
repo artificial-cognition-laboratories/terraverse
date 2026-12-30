@@ -145,8 +145,12 @@ export type CommunityCatalog = {
 export type ItemFaces = { top: string; bottom: string; side: string }
 /** A tool: how many blows it lasts, and the hardest grade of rock it bites as it should (1 soft – 4 past rock), if it breaks rock. */
 export type ItemTool = { uses: number; bites: number | null }
-export type ItemInfo = { description: string; icon: string | null; mass: number | null; faces: ItemFaces | null; tool: ItemTool | null }
-export type CreativeItem = ItemInfo & { item: string; stackMax: number; /** Taken in a form too, a stair of it (sprint 197): a block placed at sixteenths. */ formable: boolean; category: "building" | "furniture" | "nature" | "materials" | "matter" | "functional" | "vehicles" | "tools" | "items" }
+/** Armour: what a piece weighs (kg), the share of each kind of harm it stops where it covers, and how many blows it stands. */
+export type ItemArmour = { mass: number; stops: { cut: number; pierce: number; blunt: number }; uses: number }
+export type ItemInfo = { description: string; icon: string | null; mass: number | null; faces: ItemFaces | null; tool: ItemTool | null; armour: ItemArmour | null
+    /** Worn: its place in the "worn" list; null for what isn't. */
+    slot: number | null }
+export type CreativeItem = ItemInfo & { item: string; stackMax: number; /** Taken in a form too, a stair of it (sprint 197): a block placed at sixteenths. */ formable: boolean; category: "building" | "furniture" | "nature" | "materials" | "matter" | "functional" | "vehicles" | "tools" | "armour" | "items" }
 
 /**
  * A mod the player is developing: a folder in the active profile's mods/ (bridge/local_mods.h),
@@ -184,8 +188,9 @@ export type Ask = { action: Exclude<ActionId, NamedActionId> } | { action: Named
 
 /** The game as the HUD sees it (src/shell/state.cpp). Each section arrives whole when it changes. */
 export type StateSections = {
-    // reticle: a held gun's bloom, its cone's edge as a share of half the view's height; null: no gun held
-    hud: { visible: boolean; crosshair: boolean; hotbar: boolean; health: boolean; breath: boolean; reticle: number | null }
+    // reticle: a held gun's bloom, its cone's edge as a share of half the view's height; null: no gun held;
+    // scope: looking down a gun's scope, how many times nearer it brings things; null when they aren't
+    hud: { visible: boolean; crosshair: boolean; hotbar: boolean; health: boolean; breath: boolean; reticle: number | null; scope: number | null }
     player: { hp: number; hpMax: number; breath: number; breathMax: number }
     mapPose: { u: number; v: number; heading: number; height: number }
     hotbar: { size: number; selected: number }
@@ -454,11 +459,11 @@ export type UiValues = {
     }
     /**
      * The engine (server/game/arms): what each item is as arms, told as a player joins (sprint 154). A gun:
-     * its rounds a second, whether it fires while held, rounds it holds, seconds to load, the round it takes,
-     * and its recoil (degrees the view's raised a shot). The page shows; the client's firing reads it.
+     * how it works (arms::Action), its rounds a second, rounds it holds, seconds to load (all, or `each`), the round it
+     * takes, what it weighs (kg), how hard it kicks (m/s) and the harm of a shot. The page shows; the client's firing reads it.
      */
     arms: {
-        guns: Record<string, { rate: number; auto: boolean; magazine: number; reload: number; round: string; kick: number }>
+        guns: Record<string, { action: string; rate: number; magazine: number; reload: number; each: boolean; round: string; weight: number; recoil: number; harm: number; pellets: number }>
         /** Spouts (sprint 189): drops a second, poured while the dig button's held. */
         spouts: Record<string, { rate: number }>
         grenades: string[]
@@ -489,8 +494,8 @@ export type UiValues = {
     death: { by: string | null; held: string | null }
     /** The engine (server/game/modapi/ui): a line over the game for some seconds; `n` tells one from the next. */
     toast: { n: number; text: string; seconds: number }
-    /** The engine (server/game/arms): the gun this player holds, what's loaded and what they carry for it; null holding none. */
-    "arms.held": { gun: string; loaded: number; magazine: number; carried: number; reloading: boolean }
+    /** The engine (server/game/arms): the gun this player holds, what's loaded and what they carry for it (`endless`, in creative); null holding none. */
+    "arms.held": { gun: string; loaded: number; magazine: number; carried: number; endless: boolean; reloading: boolean }
     /** The engine (server/game/arms/spouts): the spout this player holds and the litres in its tank (sprint 189); null holding none. */
     "arms.spout": { spout: string; litres: number; tank: number }
 	/** The engine (server/player.cpp): the server permits this player to use the creative catalogue. */
@@ -554,6 +559,20 @@ export type CommandChoice = { value: string; description?: string }
  * how chat writes what it takes, and, for a mod's, each argument typed.
  */
 export type CommandInfo = { name: string; usage: string; description: string; args?: CommandArg[] }
+
+/** A piece over a film's picture, as it is at its moment: `t` s up of its `seconds`. */
+export type FilmOver = {
+    key: string
+    /** "ui:title", or a mod's own ("tour:label", its view/film/label.vue). */
+    piece: string
+    props: Record<string, unknown>
+    t: number
+    seconds: number
+    /** Where what it's kept on is, in shares of the picture, and whether it's in sight. */
+    pin?: { x: number; y: number; seen: boolean }
+}
+/** A shot's moment (sprint 207): the page's frame `n`, `marking` it once it's drawn (filmed), or not (played live). */
+export type FilmState = { n: number; marking: boolean; over: FilmOver[] }
 
 export type UiMessage = {
     [K in keyof UiValues]: { kind: "ui"; key: K; value: UiValues[K] | null }
@@ -831,6 +850,8 @@ export type EngineMessage =
     /** How far the world being entered has got, by stage; null once it's there (or it never got there). */
     | { kind: "entering"; loading: Loading | null }
     | { kind: "error"; message: string }
+    /** What's over a shot's picture (client/app/film/overlay.cpp); null once the camera's the player's again. */
+    | { kind: "film"; value: FilmState | null }
     | { kind: "items"; items: Record<string, ItemInfo> }
     /** `with`: what it opens on, as the key that opened it gives it (the palette's list: "", ":" or ">"). */
     | { kind: "screen"; screen: ScreenName | null; with?: { prefix: string } }

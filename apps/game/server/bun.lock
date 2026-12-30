@@ -5,6 +5,7 @@
     "": {
       "name": "@terraverse/game",
       "dependencies": {
+        "@terraverse/armour": "file:../../../registry/mods/armour",
         "@terraverse/arms": "file:../../../registry/mods/arms",
         "@terraverse/commands": "file:../../../registry/mods/commands",
         "@terraverse/fauna": "file:../../../registry/mods/fauna",
@@ -22,8 +23,11 @@
   "overrides": {
     "@terraverse/fauna": "file:../../../registry/mods/fauna",
     "@terraverse/materials": "file:../../../registry/mods/materials",
+    "@terraverse/tools": "file:../../../registry/mods/tools",
   },
   "packages": {
+    "@terraverse/armour": ["@terraverse/armour@file:../../../registry/mods/armour", {}],
+
     "@terraverse/arms": ["@terraverse/arms@file:../../../registry/mods/arms", {}],
 
     "@terraverse/commands": ["@terraverse/commands@file:../../../registry/mods/commands", {}],
@@ -42,10 +46,14 @@
 
     "@terraverse/time": ["@terraverse/time@file:../../../registry/mods/time", {}],
 
-    "@terraverse/tools": ["@terraverse/tools@file:../../../registry/mods/tools", {}],
+    "@terraverse/tools": ["@terraverse/tools@file:../../../registry/mods/tools", { "dependencies": { "@terraverse/fauna": "0.2.0", "@terraverse/materials": "0.3.0" } }],
 
     "@terraverse/vehicles": ["@terraverse/vehicles@file:../../../registry/mods/vehicles", {}],
 
     "@terraverse/furniture/@terraverse/materials": ["@terraverse/materials@file:../../../registry/mods/materials", {}],
+
+    "@terraverse/tools/@terraverse/fauna": ["@terraverse/fauna@file:../../../registry/mods/fauna", {}],
+
+    "@terraverse/tools/@terraverse/materials": ["@terraverse/materials@file:../../../registry/mods/materials", {}],
   }
 }

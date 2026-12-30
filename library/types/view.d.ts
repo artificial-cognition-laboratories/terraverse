@@ -1,4 +1,5 @@
-// A mod's view/ (sprint 187): its panels (view/<name>.vue) and HUD pieces (view/hud/<name>.vue).
+// A mod's view/ (sprint 187): its panels (view/<name>.vue), HUD pieces (view/hud/<name>.vue) and what it
+// draws over a film (view/film/<name>.vue).
 // Each runs in the mod's own sandboxed frame, where Vue and the game's kit are served by the game:
 // the kit's components are in every .vue file without an import. Props come from the server
 // (`player.ui.open`, `player.ui.hud`); what a piece asks for, its `defineEmits`, goes back to it.
@@ -25,4 +26,12 @@ declare module "vue" {
         /** A line that needs reading: info, warn or danger. */
         Notice: DefineComponent<{ tone?: "info" | "warn" | "danger" }>
     }
+}
+
+declare module "@terraverse/view" {
+    /**
+     * In a piece over a film (view/film/): the moment it's drawn at, `t` s into the `seconds` it's up. Draw from it
+     * alone, never a clock: a film's frames are drawn slower than they're shown. CSS animations are held to it for you.
+     */
+    export function useFilm(): { readonly t: number; readonly seconds: number }
 }

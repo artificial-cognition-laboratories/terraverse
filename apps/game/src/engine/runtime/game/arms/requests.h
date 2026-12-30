@@ -16,7 +16,7 @@ class Spouts;
 class Throws;
 
 /*
-	What a player's client asks of arms (sprint 154), by the page's event name: a shot, a reload, a throw, a
+	What a player's client asks of arms (sprint 154), by the page's event name: a shot, a bow drawn, a reload, a throw, a
 	detonation, a spout poured or filled (sprint 189: the same events as a gun's), each with where they aim ({ "aim": [x, y, z] }, a unit vector, where it's needed).
 */
 class Requests

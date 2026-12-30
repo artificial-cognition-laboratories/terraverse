@@ -8,6 +8,7 @@ export type Pattern = {
     readonly bricks: { readonly w: number; readonly h: number; readonly mortar: number } | null
     readonly speck: number
     readonly flicker: number
+    readonly weave?: { readonly scale: number; readonly mix: number }
 }
 
 /**
@@ -21,6 +22,7 @@ export const pattern = {
         if (pt.crystals) out += (noise.cell(p, pt.crystals.size, tile, seed + 7) - 0.5) * 0.5 * pt.crystals.mix
         if (pt.speck && noise.cell(p, 1, tile, seed + 11) < pt.speck) out -= 0.22
         if (pt.bricks) out += bricks(pt.bricks, p)
+        if (pt.weave) out += weave(pt.weave, p)
         return out
     },
 }
@@ -37,6 +39,12 @@ function grain(g: NonNullable<Pattern["grain"]>, p: P3, tile: number, seed: numb
     const f = (((q[across] / period) % 1) + 1) % 1
     if (f < g.lines) out -= 0.16
     return out
+}
+
+/** Over and under, turn about: each thread's crossing light or dark against the next. */
+function weave(w: NonNullable<Pattern["weave"]>, p: P3): number {
+    const over = Math.floor(p[0] / w.scale) + Math.floor(p[1] / w.scale) + Math.floor(p[2] / w.scale)
+    return (over & 1 ? 0.3 : -0.3) * w.mix
 }
 
 /** Courses of bricks, each its own tone, mortar between. */

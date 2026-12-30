@@ -4,7 +4,9 @@
  */
 
 /** The page → a frame. */
-export type ToFrame = { type: "props"; props: Record<string, unknown> }
+export type ToFrame = { type: "props"; props: Record<string, unknown>; moment: Moment | null }
+/** Over a film: the page's frame `n`, `t` s into the `seconds` the piece is up. */
+export type Moment = { n: number; t: number; seconds: number }
 
 /** A frame → the page. */
 export type FromFrame =
@@ -12,6 +14,8 @@ export type FromFrame =
     | { type: "size"; width: number; height: number }
     | { type: "event"; name: string; args: unknown[] }
     | { type: "error"; message: string }
+    /** Drawn as it is at the moment of the page's frame `n`. */
+    | { type: "painted"; n: number }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v)
 
@@ -23,6 +27,7 @@ export const protocol = {
             case "ready": return { type: "ready" }
             case "size": return typeof data.width === "number" && typeof data.height === "number" ? { type: "size", width: data.width, height: data.height } : null
             case "event": return typeof data.name === "string" && Array.isArray(data.args) ? { type: "event", name: data.name, args: data.args } : null
+            case "painted": return typeof data.n === "number" ? { type: "painted", n: data.n } : null
             case "error": return typeof data.message === "string" ? { type: "error", message: data.message } : null
             default: return null
         }
@@ -31,7 +36,9 @@ export const protocol = {
     /** What the page sent, or null. */
     toFrame(data: unknown): ToFrame | null {
         if (!isRecord(data) || data.type !== "props" || !isRecord(data.props)) return null
-        return { type: "props", props: data.props }
+        const m = data.moment
+        const moment = isRecord(m) && typeof m.n === "number" && typeof m.t === "number" && typeof m.seconds === "number" ? { n: m.n, t: m.t, seconds: m.seconds } : null
+        return { type: "props", props: data.props, moment: moment }
     },
 
     /** Where a piece is: its frame's address, from the page (`frame.html#horde/horde:points`). */

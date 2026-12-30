@@ -19,6 +19,21 @@ namespace forms {
 // What a tool's of, if it doesn't say.
 inline constexpr char STEEL[] = "steel";
 
+// How a thing's fought with (sprint 208: runtime/game/melee): a fist, as it stands.
+struct Fight
+{
+	enum class Swing { CHOP, THRUST, SLASH };
+
+	float reach = 4;     // nodes from the eyes
+	float arc = 0;       // degrees either side of where it's swung that it takes others in; 0: only what it strikes
+	float crit = 0.05f;  // how often a blow's critical (0..1)
+	float guard = 0;     // the share of a blow it turns aside, held up; 0: it doesn't guard
+	Swing swing = Swing::CHOP;
+	float kg = 0;        // what it weighs (its material's)
+	float blunt = 1;     // the share of its harm that's blunt
+	bool hafted = false; // it's met on wood: a spear, a club; not a blade
+};
+
 /*
 	What a hand tool is, whatever it's made of (AGENTS.md: an item is form ×
 	material): an axe, a saw, a shovel. assets/world/forms.json names them, with
@@ -47,6 +62,8 @@ public:
 	float pace(const ItemDefinition &item) const;
 	// Blocks about where it cuts that a tool of the form mows with it; 0: only where it cuts.
 	int sweep(const std::string &form) const;
+	// How an item's fought with: its form's, as heavy as what it's made of; a fist's for one of none.
+	Fight fight(const ItemDefinition &item) const;
 	// Every item that's a tool of the form.
 	std::vector<std::string> items(const IItemDefManager &idef, const std::string &form) const;
 
@@ -56,6 +73,7 @@ private:
 		gear::Form form;
 		Json::Value capabilities; // tool_capabilities, in steel
 		int sweep = 0;
+		std::optional<Fight> fights; // none: as a fist does
 	};
 	Forms(gear::Materials materials, std::map<std::string, Kind> forms) :
 			m_materials(std::move(materials)), m_forms(std::move(forms)) {}

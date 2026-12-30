@@ -15,7 +15,7 @@ function setup() {
     const mod: ManifestMod = { name: "@t/tools", prefix: "tools", version: "1.0.0", root: root, server: null, settings: {}, view: null }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
-    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [] })
+    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [], pieces: new Map() })
     const loading = <T>(fn: () => T) => running.load(mod, async () => fn())
     return { content: content, loading: loading }
 }
@@ -40,6 +40,25 @@ describe("shape", () => {
         expect(n.sdf([8, 8, 0]).d).toBeCloseTo(-1)
         expect(n.sdf([12, 8, 0]).d).toBeCloseTo(2)
         expect(n.bounds).toEqual({ lo: [6, 7, -1], hi: [10, 9, 1] })
+    })
+
+    test("a union of many says what asking each in turn would, the first given where two are as near", () => {
+        let seed = 7
+        const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+        // (on a half-sixteenth grid, so plenty lie against each other)
+        const snap = (lo: number, hi: number) => Math.round((lo + random() * (hi - lo)) * 2) / 2
+        const boxes = Array.from({ length: 60 }, (_, i) => shapes.of(shapes.api.box({
+            at: [snap(0, 12), snap(0, 12), snap(-4, 4)], size: [snap(1, 4), snap(1, 4), snap(1, 4)],
+            material: materials.create({ matter: "silica", base: ["#555", "#999"], fleck: i / 60 }),
+        }), "test"))
+        const all = shapes.of(shapes.api.union(...boxes.map(b => shapes.handle(b))), "test")
+        for (let i = 0; i < 2000; i++) {
+            const p = [snap(-3, 15), snap(-3, 15), snap(-7, 7)] as const
+            const each = boxes.map(b => b.sdf(p)).reduce((best, h) => (h.d < best.d ? h : best))
+            const h = all.sdf(p)
+            expect(h.d).toBe(each.d)
+            expect(h.mat).toBe(each.mat)
+        }
     })
 
     test("turned as a whole, its bounds turn with it", () => {
@@ -101,7 +120,11 @@ describe("an item from its shape", () => {
             content.api.items.create("tools:bronze_pickaxe", { shape: pickaxe(content.art, content.shape), form: "pickaxe", of: "bronze" })
             refused({ form: "pickaxe", of: "obsidian" }, "can't be made of obsidian")
             refused({ form: "pickaxe", of: "cheese" }, "no material")
-            refused({ of: "bronze" }, "no form")
+            refused({ of: "bronze" }, "it's neither")
+            refused({ armour: "mail", of: "iron" }, "which slot")
+            refused({ armour: "mail", wear: "head" }, "say what it's of")
+            refused({ armour: "mail", wear: "head", of: "linen" }, "can't be made of linen")
+            refused({ armour: "barrel", wear: "head", of: "iron" }, "armour is how it's made")
         })
         expect(content.seal().items).toMatchObject([{ name: "tools:bronze_pickaxe", form: "pickaxe", of: "bronze" }])
     })
@@ -113,6 +136,9 @@ describe("an item from its shape", () => {
         expect(ids("axe")).toContain("obsidian")
         expect(ids("saw")).toContain("flint")
         expect(ids("saw")).not.toContain("stone")
+        expect(ids("plate")).toContain("gold")
+        expect(ids("plate")).not.toContain("diamond")
+        expect(ids("scale")).toContain("diamond")
         expect(() => content.api.materials.for("spoon")).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID" }))
         for (const m of content.api.materials.list()) expect(content.art.of(m.id)).toBeDefined()
         expect(() => content.art.of("iron", { base: [] })).toThrow(expect.objectContaining({ code: "ART_INVALID" }))
@@ -123,14 +149,14 @@ describe("an item from its shape", () => {
         const { content, loading } = setup()
         const shot = { speed: 360, grams: 8, mm: 9 }
         await loading(() => {
-            content.api.items.create("tools:pistol", { shape: pickaxe(content.art, content.shape), gun: { round: "tools:round", ...shot, rate: 4, magazine: 15, reload: 1.8 } })
+            content.api.items.create("tools:pistol", { shape: pickaxe(content.art, content.shape), gun: { round: "tools:round", ...shot, rate: 4, magazine: 15, reload: 1.8, kg: 0.9 } })
             content.api.items.create("tools:grenade", { shape: pickaxe(content.art, content.shape), grenade: { fuse: 4, joules: 7.5e5, throw: 14, fragments: 300, fragment: { speed: 1200, grams: 0.4, mm: 4 } } })
-            expect(() => content.api.items.create("tools:bad", { shape: pickaxe(content.art, content.shape), gun: { round: "tools:round", ...shot, rate: 0, magazine: 15, reload: 1 } })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID", message: expect.stringContaining("gun.rate") }))
-            expect(() => content.api.items.create("tools:both", { shape: pickaxe(content.art, content.shape), gun: { round: "tools:round", ...shot, rate: 1, magazine: 1, reload: 1 }, detonator: { range: 50 } })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID" }))
+            expect(() => content.api.items.create("tools:bad", { shape: pickaxe(content.art, content.shape), gun: { round: "tools:round", ...shot, rate: 0, magazine: 15, reload: 1, kg: 0.9 } })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID", message: expect.stringContaining("gun.rate") }))
+            expect(() => content.api.items.create("tools:both", { shape: pickaxe(content.art, content.shape), gun: { round: "tools:round", ...shot, rate: 1, magazine: 1, reload: 1, kg: 0.9 }, detonator: { range: 50 } })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID" }))
         })
         expect(content.seal().items).toMatchObject([
-            { name: "tools:pistol", tool: true, gun: { round: "tools:round", shot: shot, rate: 4, auto: false, pellets: 1, spread: 0, magazine: 15, reload: 1.8 }, grenade: null },
-            { name: "tools:grenade", tool: false, gun: null, grenade: { fuse: 4, fragments: 300 } },
+            { name: "tools:pistol", tool: true, gun: { round: "tools:round", shot: shot, rate: 4, action: 5, kg: 0.9, zoom: 1.33, pellets: 1, spread: 0, magazine: 15, reload: 1.8 }, grenade: null },
+            { name: "tools:grenade", tool: false, gun: null, grenade: { fuse: 4, burst: { fragments: 300 } } },
         ])
     })
 
@@ -153,7 +179,7 @@ describe("an item from its shape", () => {
 
     test("arms: a gun's sound is a sound's name, and one no mod has is refused when content seals", async () => {
         const { content, loading } = setup()
-        const gun = { round: "tools:round", speed: 360, grams: 8, mm: 9, rate: 4, magazine: 15, reload: 1.8 }
+        const gun = { round: "tools:round", speed: 360, grams: 8, mm: 9, rate: 4, magazine: 15, reload: 1.8, kg: 0.9 }
         await loading(() => {
             expect(() => content.api.items.create("tools:bad", { shape: pickaxe(content.art, content.shape), gun: { ...gun, sound: "bang.ogg" } })).toThrow(expect.objectContaining({ code: "ARGUMENT_INVALID", message: expect.stringContaining("gun.sound") }))
             content.api.items.create("tools:pistol", { shape: pickaxe(content.art, content.shape), gun: { ...gun, sound: "tools:bang" } })
@@ -277,8 +303,8 @@ describe("an item's voxels", () => {
         const { content, loading } = setup()
         await expect(loading(() => {
             const m = content.art.material({ matter: "wood", base: ["#555"] })
-            content.api.items.create("tools:beam", { shape: content.shape.box({ at: [0, 0], size: [80, 1, 1], material: m }) })
-        })).rejects.toMatchObject({ code: "SHAPE_INVALID", message: expect.stringContaining("at most 64") })
+            content.api.items.create("tools:beam", { shape: content.shape.box({ at: [0, 0], size: [250, 1, 1], material: m }) })
+        })).rejects.toMatchObject({ code: "SHAPE_INVALID", message: expect.stringContaining("at most 240") })
     })
 })
 

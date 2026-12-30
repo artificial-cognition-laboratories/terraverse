@@ -330,7 +330,8 @@ u32 EntitySAO::punch(v3f dir,
 		const ToolCapabilities &toolcap,
 		ServerActiveObject *puncher,
 		float time_from_last_punch,
-		u16 initial_wear)
+		u16 initial_wear,
+		const Landed &landed)
 {
 	if (!m_kind) {
 		// an entity of no kind goes when it's punched
@@ -355,8 +356,9 @@ u32 EntitySAO::punch(v3f dir,
 
 	if (!damage_handled) {
 		if (result.did_punch) {
-			setHP((s32)getHP() - result.damage,
-				PlayerHPChangeReason(PlayerHPChangeReason::PLAYER_PUNCH, puncher));
+			PlayerHPChangeReason why(PlayerHPChangeReason::PLAYER_PUNCH, puncher);
+			why.struck(landed);
+			setHP((s32)getHP() - (s32)std::lround(result.damage * landed.harm), why);
 		}
 	}
 
@@ -416,8 +418,10 @@ void EntitySAO::setHP(s32 hp, const PlayerHPChangeReason &reason)
 {
 	const s32 was = m_hp;
 	// Terraverse (sprint 196): scaled by who struck it and their stats
-	if (m_env)
-		hp = m_env->world().stats.scaled(*this, was, hp, reason);
+	if (m_env && hp < was) {
+		const stats::Table::Blow blow = m_env->world().stats.blow(*this, was - hp, reason);
+		hp = was - stats::Table::taken(blow.body + blow.element);
+	}
 	m_hp = rangelim(hp, 0, U16_MAX);
 	// Terraverse: its kind hears of it (a creature tells the mods, sprint 185)
 	if (m_kind && (s32)m_hp != was && !isGone())

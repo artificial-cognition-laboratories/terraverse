@@ -28,8 +28,9 @@ declare global {
         station?: "crafting" | "kiln" | "furnace"
         /** What it is among others: "planks", "log". A recipe takes any thing with a tag as "tag:planks". */
         tags?: readonly string[]
-        /** A charge: it goes off with this energy when a detonator sets it off, or a blast reaches it. Placed like any block. */
-        charge?: { joules: number }
+        /** A charge: it goes off when a detonator sets it off, or a blast reaches it. Placed like any block; one whose fragments
+         * fly in a `cone` faces away from whoever placed it. */
+        charge?: BurstDef & { joules: number }
         /** 0–14: how bright it shines, lighting what's round it (14 is the sun's). Default 0. */
         light?: number
         /** Its shape when it isn't a whole cube, in sixteenths from its corner: one box, a list of them, or how it
@@ -146,15 +147,18 @@ declare global {
         description?: string
         /** What it is, solid: its icon is drawn from it unless you give one. Give a shape, an icon or both. */
         shape?: Shape
-        /** How finely it's drawn in the hand: 16 cells a metre (default, the world's grain) or 32, for a small thing whose detail
-         * matters (a pistol's slide and trigger guard). Its size is its shape's either way. Not for a machine's part. */
-        grain?: 16 | 32
+        /** How finely it's drawn in the hand: 16 cells a metre (default, the world's grain), 32, for a small thing whose detail
+         * matters, or 64 or 128 for one of small parts (a gun). Its size is its shape's either way. Not for a machine's part. */
+        grain?: 16 | 32 | 64 | 128
         /** How it's carried and where the hands go on it, in the sixteenths its shape is drawn in ([x, y] is through the middle
          * of its depth): "pistol" is brought up to the eye in the right hand, the left cupping it at `support` if given; "long" is
-         * shouldered, the right hand at `grip`, the left forward at `support`. Left out, it's held as a tool is, from its shape. */
-        hold?: { carry: "pistol" | "long"; grip: ShapeVec; support?: ShapeVec }
+         * shouldered, the right hand at `grip`, the left forward at `support`. `sight` is how high its line of sight is (its
+         * top, left out): what's brought to the eye. Left out, it's held as a tool is, from its shape. */
+        hold?: { carry: "pistol" | "long"; grip: ShapeVec; support?: ShapeVec; sight?: number }
         /** Shown in the inventory. In the hand, the shape if it has one, else this extruded into a thick sprite: clear pixels are its outline. Default: art.icon(shape). */
         icon?: Texture
+        /** Which way its icon is drawn from its shape: straight on, or from a corner (a pair of boots). Default "front". */
+        view?: "front" | "iso"
         /** A tool: held one at a time, and listed with the tools. Default false, or true with a form. */
         tool?: boolean
         /** The hand tool it is, whatever it's made of: an axe fells trees and cuts logs, a saw cuts logs, a shovel digs loose ground. What it does is the form's; how well, what it's `of`. */
@@ -164,6 +168,10 @@ declare global {
         of?: GearMaterialId
         /** A gun: the dig button fires it, R loads it from the rounds carried. A tool. */
         gun?: GunDef
+        /** A gun's parts that move (sprint 208), each a shape where it sits at rest; `shape` is then what doesn't move, and the item is all
+         * of it together. When each moves is the engine's, by the gun's `action`: a slide snaps back as it fires and stays
+         * back on an empty magazine, a bolt's turned and drawn between shots, a magazine drops out and a new one goes in. */
+        moving?: Partial<Record<MovingPart, MovingDef>>
         /** A grenade: the dig button throws it, and it goes off after its fuse. */
         grenade?: GrenadeDef
         /** A detonator: the dig button sets off every charge its holder placed within `range` m. A tool. */
@@ -177,6 +185,18 @@ declare global {
         /** Worn (sprint 196): it goes in that slot of what they wear, one to a slot. What it does is your game's:
          * players.on("wear") says what they wear as it changes. */
         wear?: WearSlot
+        /** What it is on the body (sprint 205): a shape for each bone it's on, moving with it. Drawn at 32 cells a metre in the bone's
+         * own frame, in sixteenths: its joint at [0, 0, 0], y up, z ahead of the wearer, x to the right of someone facing them. The body
+         * inside is a box: the head 8 × 8 × 8 up from its joint, the chest 8 × 8 × 4 up, the hips 8 × 4 × 4 up; the rest hang down 4
+         * across: upper arm 4.8, forearm 4, hand 2, thigh 6, shin 6 to the sole. For a bone there are two of, draw the one on the right
+         * as you face them (x away from the body): the other is its mirror. Its shape, unless you give one, is all of it together. */
+        fitted?: Partial<Record<FigureBone, Shape>>
+        /** What it stops as armour (sprint 205): how it's made, `of` what. The share of each kind of harm (cut, pierce, blunt) it turns
+         * aside, what it weighs, which slows its wearer, and how many blows it stands follow. Left out, it's only clothes. It refuses what it
+         * couldn't be made of (content.materials.for). */
+        armour?: ArmourConstruction
+        /** Its lining (sprint 205): the body's own boxes are this on each bone it's on but the head, so it's what shows where a joint opens. */
+        under?: ArtMaterial
         /** Drunk (sprint 196): right-clicked in hand, one's gone and players.on("drink") hears it; what it does is yours. */
         drink?: boolean
         /** A blade imbued (sprint 196): each melee blow with it also does `harm` of `element` (a player's stats on it).
@@ -184,7 +204,10 @@ declare global {
         imbue?: { element: "cold" | "fire" | "storm"; harm: number }
     }
 
-    type WearSlot = "head" | "chest" | "legs" | "feet"
+    type WearSlot = "head" | "chest" | "legs" | "feet" | "hands"
+
+    /** A bone of the player's figure. Of the last five there are two, a side each. */
+    type FigureBone = "head" | "chest" | "hips" | "upperArm" | "forearm" | "hand" | "thigh" | "shin"
 
     /**
      * A spell (sprint 184): what casting it does, run by the engine. It plays an effect (content.effects), and
@@ -266,22 +289,61 @@ declare global {
         mm: number
     }
 
+    /** A gun's part that moves: its shape, and how far it goes. */
+    interface MovingDef {
+        shape: Shape
+        /** How far it slides, all the way: sixteenths ([-0.6, 0]: back along the gun). */
+        by?: ShapeVec
+        /** What it turns about ([x, y] is through its middle), and how far, all the way: degrees in its picture, anticlockwise, or
+         * [about x, about y, about z]. A cylinder's and a spinner's is one shot's worth: [60, 0, 0] is a sixth of a turn round the barrel. */
+        about?: ShapeVec
+        turn?: number | readonly [number, number, number]
+    }
+
+    /** `slide`: what goes back and home as it fires (a pistol's slide, a rifle's charging handle or bolt carrier). `bolt`, `pump`,
+     * `lever`: worked by hand between shots, by that action. `hammer`: drawn cocked, falls by its turn. `cylinder`: goes on one
+     * place a shot, and out by its `by` to be loaded. `magazine`: out and back in. `barrel`: broken open to be loaded. `spinner`:
+     * barrels that turn while it fires. `string`: a bow's, drawn back; `round`: the arrow on it, or the rocket in its tube. */
+    type MovingPart = "slide" | "bolt" | "pump" | "lever" | "hammer" | "cylinder" | "magazine" | "barrel" | "spinner" | "string" | "round"
+
     interface GunDef extends ShotDef {
         /** The item it's loaded with: a round each shot. */
         round: BlockName
+        /** How it works. "semi" (default): a shot a press, its parts worked by the shot. "auto": for as long as it's held.
+         * "burst": `burst` shots a press. "revolver": a shot a press, its cylinder turned. "bolt", "lever", "pump": worked by hand between
+         * shots. "single": one press, one shot, nothing seen to move (a flintlock, a tube). "draw": a bow, drawn while the
+         * button's held and loosed as it's let go, as hard as it was drawn. */
+        action?: "single" | "bolt" | "lever" | "pump" | "revolver" | "semi" | "burst" | "auto" | "draw"
         /** Shots a second, at most. */
         rate: number
-        /** Fires for as long as the button's held. Default false: once a press. */
-        auto?: boolean
+        /** Shots a press fires, for a burst. Default 3. */
+        burst?: number
+        /** What it weighs: its recoil is its round's momentum over this. */
+        kg: number
         /** Shots each round fires: a shotgun's pellets. Default 1. */
         pellets?: number
-        /** Degrees each strays at most from where it's aimed. Default 0. */
+        /** Degrees each strays at most from where it's aimed, down its sights and standing still. Default 0. From the hip, moving
+         * and firing fast all add to it. */
         spread?: number
-        /** Rounds it holds. */
-        magazine: number
-        /** Seconds to load it. */
-        reload: number
-        /** What it sounds like firing: one of a mod's sounds ("arms:pistol": its assets/sounds/pistol.ogg, or pistol.1.ogg, pistol.2.ogg... one picked each shot), heard from the muzzle. Silent without. */
+        /** Rounds it holds. A bow's is 1. */
+        magazine?: number
+        /** Seconds to load it: all of it, or with `loads: "each"` each round. A bow's is its draw. */
+        reload?: number
+        /** "whole": a magazine changed. "each": a round at a time, firing breaking it off. Default "whole". */
+        loads?: "whole" | "each"
+        /** How much nearer things are down its sights. Default 1.33; from 3 it's a scope, and seen through one. */
+        zoom?: number
+        /** An automatic's: s its barrels take to come up to speed before it fires. Default 0. */
+        spin?: number
+        /** A bow's: s to draw it all the way. */
+        draw?: number
+        /** What it fires goes off where it lands: a rocket, a launched grenade. */
+        bursts?: BurstDef
+        /** What it fires is left where it lands, whole more often than not: an arrow. */
+        sticks?: boolean
+        /** Its shot's momentum leaves behind it: a rocket's tube. Default false. */
+        recoilless?: boolean
+        /** What it sounds like firing: one of a mod's sounds ("arms:m1911": its assets/sounds/m1911.ogg, or m1911.1.ogg, m1911.2.ogg... one picked each shot), heard from the muzzle. Silent without. */
         sound?: string
         /** What it sounds like being loaded, heard from the player: a mod's sound. Silent without. */
         reloadSound?: string
@@ -291,23 +353,40 @@ declare global {
         effects?: { muzzle?: string; tracer?: string; impact?: string }
     }
 
-    interface GrenadeDef {
-        /** Seconds from its throw till it goes off. */
-        fuse: number
-        /** The energy it releases: 4.2 MJ is a kilogram of TNT. */
-        joules: number
-        /** m/s it's thrown at. */
-        throw: number
+    /** What goes off: a grenade, a rocket where it lands, a charge. */
+    interface BurstDef {
+        /** The energy it releases: 4.2 MJ is a kilogram of TNT. Default 0: smoke, or only fire. */
+        joules?: number
         /** Its casing flying apart: how many pieces (default 0), and each one. */
         fragments?: number
-        fragment: ShotDef
-        /** What its blast sounds like: one of a mod's sounds. Silent without. */
+        fragment?: ShotDef
+        /** Degrees off the way it faces its fragments fly, for one that's aimed (a charge). Default 180: every way. */
+        cone?: number
+        /** m round it set alight, and burnt. Default 0. */
+        fire?: number
+        /** An effect (content.effects) played there, in place of its plain fireball and smoke. */
+        effect?: string
+        /** What it sounds like: one of a mod's sounds. Silent without. */
         sound?: string
     }
 
-    /** The hand tools there are. A pickaxe and the swords swing, and do no more yet. */
+    interface GrenadeDef extends BurstDef {
+        /** Seconds from its throw till it goes off. */
+        fuse: number
+        /** m/s it's thrown at. */
+        throw: number
+        /** It goes off on the first thing it touches: a bottle of burning petrol. Default false. */
+        strikes?: boolean
+    }
+
+    /** The hand tools and weapons there are. What each does, and how it's fought with, is the engine's (forms.json). */
     type ToolForm = "axe" | "saw" | "pickaxe" | "hoe" | "shovel" | "longsword" | "shortsword"
         | "hammer" | "chisel" | "knife" | "sickle" | "scythe" | "shears"
+        | "club" | "mace" | "warhammer" | "battleaxe" | "dagger" | "sabre" | "rapier" | "greatsword" | "spear" | "halberd"
+        | "machete" | "bat" | "crowbar"
+
+    /** How armour's made: quilted cloth, hide, plates laced to a coat, rings, shaped sheets, woven fibre and hard plates. */
+    type ArmourConstruction = "padded" | "leather" | "scale" | "mail" | "plate" | "modern"
 
     /** What tools, weapons and armour are made of. */
     type GearMaterialId =
@@ -616,6 +695,153 @@ declare global {
         create(name: OwnName, def: SceneDecl): { readonly name: SceneName }
     }
 
+    // ── films ───────────────────────────────────────────────────────────────
+
+    /** A film's name: "tour:first_light". */
+    type FilmName = `${string}:${string}`
+    /** A place in a shot: a point of its scene by name, one of its cast by name, or [x, y, z] from its set's origin; or one of those and an offset from it. */
+    type FilmSpot = string | Vec3 | { at: string | Vec3; off: Vec3 }
+
+    /** How a shot's seen, whatever the move. */
+    interface CameraLens {
+        /** mm of a full frame: 18 wide, 35 as the eye takes it in, 85 a portrait, 200 far off. Two: a zoom. Default 35. */
+        lens?: number | readonly [number, number]
+        /** Degrees, clockwise. Two: over the shot. */
+        roll?: number | readonly [number, number]
+        /** How it starts and ends. Default "inOut" for a move, "linear" for hold and orbit. */
+        ease?: "linear" | "in" | "out" | "inOut"
+        /** Held in a hand: 0 a tripod (default), 1 someone walking. */
+        shake?: number
+        /** [x, y, z] places' heights are over the land under each, rather than the set's origin. */
+        ground?: boolean
+        /** f-number: 1.4 throws what's near and far out of focus; none, all's sharp. Filmed only, not played live. */
+        aperture?: number
+        /** Blocks to what's sharp. Default: what it looks at. */
+        focus?: number
+    }
+
+    /** What a camera's move comes to: plain data, for a shot's `camera`. */
+    interface CameraTrack { readonly places: readonly FilmSpot[]; readonly looks: readonly FilmSpot[] }
+
+    interface CameraApi {
+        /** It stands still. */
+        hold(e: { at: FilmSpot; look: FilmSpot } & CameraLens): CameraTrack
+        /** From one place to another, looking at one thing, or from one to another. */
+        dolly(e: { from: FilmSpot; to: FilmSpot; look: FilmSpot | readonly [FilmSpot, FilmSpot] } & CameraLens): CameraTrack
+        /** Through each place at an even pace, its look going through each of its own. */
+        path(e: { through: readonly FilmSpot[]; look: FilmSpot | readonly FilmSpot[] } & CameraLens): CameraTrack
+        /** Round something, `radius` off and `height` over it (two: from one to the other), `from` degrees (0 south of it, 90 west), `by` how many more. */
+        orbit(e: { round: FilmSpot; radius: number | readonly [number, number]; height: number | readonly [number, number]; from?: number; by: number; look?: FilmSpot } & CameraLens): CameraTrack
+        /** Straight up or down over a place. */
+        crane(e: { at: FilmSpot; height: readonly [number, number]; look: FilmSpot | readonly [FilmSpot, FilmSpot] } & CameraLens): CameraTrack
+        /** With one of the cast: `from` it (to `to`, over the shot), looking at `look` from its feet (default [0, 0.8, 0]), `lag` s behind its every turn (default 0.35). */
+        follow(who: string, e: { from: Vec3; to?: Vec3; look?: Vec3; lag?: number } & CameraLens): CameraTrack
+    }
+    /** The moves a shot's camera makes. */
+    const camera: CameraApi
+
+    /** What a shot's `setup` and `action` are given. */
+    interface FilmShotContext {
+        /** Its creatures, by the names it gave them: `cast.deer.go(set.point("ford"))`. */
+        readonly cast: Readonly<Record<string, Body>>
+        readonly set: {
+            readonly world: World
+            readonly origin: Vec3
+            /** A point of the set's scene, in the world. */
+            point(name: string): Vec3
+            /** Any spot, in the world. */
+            at(spot: FilmSpot): Vec3
+        }
+        /** s of the shot's own time. */
+        wait(seconds: number): Promise<void>
+        /** What's over the picture with this for its `at` comes on now. */
+        cue(name: string): void
+    }
+
+    /** The game's own pieces for over a picture, and their props. */
+    interface StockFilmPieces {
+        /** Big, in the middle, or `place: "low"`. */
+        "ui:title": { text: string; sub?: string; place?: "low" }
+        /** Down in the left corner: what's being shown. */
+        "ui:caption": { text: string; sub?: string }
+        /** Small, for a `pin`: what that is. */
+        "ui:label": { text: string; sub?: string }
+        /** The last card, the picture dimmed behind it. */
+        "ui:end": { text: string; sub?: string }
+    }
+    /** Mods' own, by name (view/film/<name>.vue): typed by terra prepare. */
+    interface ModFilmPieces {}
+    type FilmPieces = StockFilmPieces & ModFilmPieces
+
+    /** Something drawn over a shot's picture. */
+    type ShotOver = { [P in keyof FilmPieces]: {
+        piece: P
+        props: FilmPieces[P]
+        /** s into the shot (default 0), or a cue its action gives. */
+        at?: number | string
+        /** s it's up, its own coming and going included. Default the whole shot. */
+        for?: number
+        /** Kept over a place, or one of the cast; hidden when that's out of sight. */
+        pin?: FilmSpot
+    } }[keyof FilmPieces]
+
+    interface FilmShotDef {
+        /** At most 120. */
+        seconds: number
+        camera: CameraTrack
+        /** The hour the sky's at, or from one to another over the shot. Default the set's. */
+        hour?: number | readonly [number, number]
+        /** Creatures hatched for it and gone after, each where it's put (on the land there), held there till the shot rolls; `still`, all through it. */
+        cast?: Record<string, { species: string; at: FilmSpot; genes?: Record<string, number>; still?: boolean }>
+        over?: readonly ShotOver[]
+        /** Before it rolls: blocks laid, a lamp lit. */
+        setup?(e: FilmShotContext): void | Promise<void>
+        /** As it rolls, in the shot's own time. */
+        action?(e: FilmShotContext): void | Promise<void>
+    }
+
+    interface FilmDef {
+        set?: {
+            /** The world code it's shot on (default the server's), and which of its bodies ("luna"; default where players land). */
+            code?: string
+            world?: string
+            /** Where: on a planet, [latitude, longitude] in degrees; on a flat world `at`, [x, z]. Default where players land. */
+            near?: readonly [number, number]
+            at?: readonly [number, number]
+            /** A declared scene, built there: its points are places by name. */
+            scene?: SceneName
+            hour?: number
+            /** Whether creatures found wild there are about. Default false: only the cast. */
+            wild?: boolean
+        }
+        shots: Record<string, FilmShotDef>
+        /** Its shots in order, each a name, or with the s it dissolves in over the one before. Default all of them, as declared. */
+        cut?: readonly (string | { shot: string; dissolve?: number })[]
+        /** One of your tracks ("tour:theme": assets/music/theme.mp3). */
+        music?: string
+        /** s up from black, and down to it. */
+        fade?: { in?: number; out?: number }
+    }
+
+    interface Films {
+        /**
+         * Declare a film: shot by `terra film`, or played live through a player's camera (`player.camera.play`).
+         * Load only. Throws NAME_TAKEN, NAME_NOT_YOURS, CONTENT_SEALED, FILM_INVALID.
+         */
+        create(name: OwnName, def: FilmDef): { readonly name: FilmName }
+    }
+
+    interface PlayerCamera {
+        /**
+         * One shot of a film, or without `shot` the whole of it as it's cut, through their camera, live: a cutscene.
+         * Their body stays where it is; jumping skips it. Its set is a scene that's placed, or `at` its origin, or
+         * where they stand: nothing's built, and what's to be seen should be near them. Throws FILM_UNKNOWN, FILM_INVALID.
+         */
+        play(film: FilmName, shot?: string | null, e?: { scene?: PlacedScene; at?: Vec3 }): Promise<{ readonly skipped: boolean }>
+        /** Theirs again, now. */
+        stop(): void
+    }
+
     /** A style's name: "towns:brick_terrace". A prefab's: "towns:porch". */
     type StyleName = `${string}:${string}`
     type PrefabName = `${string}:${string}`
@@ -719,6 +945,7 @@ declare global {
     interface ContentApi {
         readonly things: Things
         readonly scenes: Scenes
+        readonly films: Films
         readonly styles: Styles
         readonly prefabs: Prefabs
         readonly effects: Effects
@@ -739,8 +966,8 @@ declare global {
         readonly materials: {
             get(id: GearMaterialId): GearMaterial
             list(): readonly GearMaterial[]
-            /** Those a form can be made of. */
-            for(form: ToolForm): readonly GearMaterial[]
+            /** Those a form, or a construction of armour, can be made of. */
+            for(form: ToolForm | ArmourConstruction): readonly GearMaterial[]
         }
     }
 
@@ -956,6 +1183,8 @@ declare global {
     /** A scene placed in a world: described, ready to check and build, everything in it found by name. */
     interface PlacedScene {
         readonly name: SceneName
+        /** Where it was placed: its ground's top, at its south-west corner. */
+        readonly origin: Vec3
         /** Its ground and what's on it, to the tallest roof and four over. */
         readonly whole: Area
         /** Throws if it has none of that name. */
@@ -1034,6 +1263,8 @@ declare global {
         metal?: number
         /** Lights itself (fire, embers): shadows and the light don't touch it. */
         glow?: boolean
+        /** 0–1 (default 1): how much each cell of a shape in the world differs from the next. Low for what's smooth: polished plate. */
+        fleck?: number
         seed?: number
     }
 
@@ -1047,6 +1278,8 @@ declare global {
         crystals?: { size?: number; mix?: number }
         /** Courses of bricks `w` × `h`, `mortar` between. */
         bricks?: { w?: number; h?: number; mortar?: number }
+        /** Over and under, light and dark turn about, each `scale` sixteenths across (0.5): mail, cloth. `mix` 0–1 (0.5). */
+        weave?: { scale?: number; mix?: number }
         /** 0–1: how many single dark specks. */
         speck?: number
         /** 0–1: how much a glowing material flickers. */
@@ -1056,8 +1289,8 @@ declare global {
     interface ArtIconOptions {
         /** "front" (default): straight on, as a tool lies in the hand. "iso": from above and to the side, as the inventory shows a block. */
         view?: "front" | "iso"
-        /** 32 (default) or 16 pixels square. */
-        size?: 16 | 32
+        /** 32 (default), 16, or 64 for a thing whose small parts tell it from another, pixels square. */
+        size?: 16 | 32 | 64
     }
 
     interface ArtApi {
@@ -1162,6 +1395,8 @@ declare global {
         readonly held: { readonly item: ItemName; readonly count: number } | null
         /** What your mod shows them. */
         readonly ui: PlayerUi
+        /** Their camera, taken for a shot of a film: a cutscene. */
+        readonly camera: PlayerCamera
         /** The spells they may cast: one locked is refused them, its reason shown (mana spent, a silence). */
         readonly spells: {
             lock(item: ItemName, reason: string): void
@@ -1174,14 +1409,15 @@ declare global {
             /**
              * Set whole, each time any of it changes (your sum of their tree, gear, potions): `life` their most health
              * (default 20), `speed` × their walking (default 1), `dealt` × each element's harm they strike with,
-             * `taken` × each element's harm struck at them (armour below 1, a weakness over; default 1 each).
+             * `taken` × each element's harm struck at them (armour below 1, a weakness over; default 1 each), `crit` how much oftener a blow by hand is a critical
+             * one than its weapon has it (`chance`, 0–1) and how much harder that lands (`harm`, added to its × 1.75).
              */
             set(s: PlayerStats): void
         }
     }
 
     type Element = "physical" | "cold" | "fire" | "storm"
-    type PlayerStats = { life?: number; speed?: number; dealt?: Partial<Record<Element, number>>; taken?: Partial<Record<Element, number>> }
+    type PlayerStats = { life?: number; speed?: number; dealt?: Partial<Record<Element, number>>; taken?: Partial<Record<Element, number>>; crit?: { chance?: number; harm?: number } }
 
     /** Where the game lets a HUD piece sit; it lays out each anchor's pieces in mod load order. */
     type Anchor = "top-left" | "top" | "top-right" | "left" | "crosshair" | "right" | "bottom-left" | "bottom" | "bottom-right"
@@ -1367,8 +1603,9 @@ declare global {
         readonly cells: string
     }
 
-    /** What a body's told to do; `breaks`: it strikes a block in its way until it gives. */
-    type BodyGoal = { breaks?: boolean }
+    /** What a body's told to do; `breaks`: it strikes a block in its way until it gives.
+     *  `pace`: how fast, of its top speed (default 0.9; most walk at about 0.15). */
+    type BodyGoal = { breaks?: boolean; pace?: number }
 
     /** What's heard of a body. */
     interface BodyEvents {
@@ -1409,9 +1646,10 @@ declare global {
     interface Bodies {
         /**
          * One of a species (content.creatures), standing at a place. Genes out of their range are kept to it.
-         * `hp`: its health when full, over what its size gives (a boss; 1–65535, a player has 20). Throws SPECIES_UNKNOWN, NOT_MADE.
+         * `hp`: its health when full, over what its size gives (a boss; 1–65535, a player has 20).
+         * `seed`: which one of them it is, and what it does by chance: the same animal again. Default any. Throws SPECIES_UNKNOWN, NOT_MADE.
          */
-        spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number>; hp?: number }): Body
+        spawn(species: BlockName, pos: Vec3, e?: { genes?: Record<string, number>; hp?: number; seed?: number }): Body
         /** The creatures within `radius` m (at most 128). */
         near(pos: Vec3, radius: number): readonly Body[]
         /** Any body's events: those a mod spawned or found. */
@@ -1477,6 +1715,11 @@ declare global {
          * isn't counted. Over water, its surface. Throws WRONG_WORLD for a seam or another world's column.
          */
         ground(x: number, z: number): number
+        /**
+         * Where one stands at a latitude and longitude of this planet (degrees), or on the nearest land to it: a place
+         * by where it is on the globe, the same in every run of its code, as x and z aren't. Throws NOT_PLACED.
+         */
+        near(latitude: number, longitude: number): Vec3
         /** Effects (content.effects) played here: smoke over a camp, a burst of coin. */
         readonly effects: {
             /**

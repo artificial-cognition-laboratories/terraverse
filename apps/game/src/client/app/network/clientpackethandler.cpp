@@ -1823,7 +1823,10 @@ void Client::handleCommand_Ui(NetworkPacket *pkt)
 			throw SerializationError(std::string("TOCLIENT_UI weather: ") + e.what());
 		}
 	}
-	m_ui_values.emplace_back(key, std::move(value));
+	if (str_starts_with(key, "camera")) // (the film's, not the page's: client/app/film)
+		m_camera_values.emplace_back(key, std::move(value));
+	else
+		m_ui_values.emplace_back(key, std::move(value));
 }
 
 void Client::handleCommand_Horizon(NetworkPacket *pkt)

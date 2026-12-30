@@ -1,5 +1,5 @@
 // Points (sprint 186): each player's own, for this match. Earned by hurting and killing, and by putting boards
-// back; spent on the door, the shotgun and its shells. Shown on their HUD as they change.
+// back; spent on the door, the guns and their rounds. Shown on their HUD as they change.
 
 import { RULES } from "../rules"
 

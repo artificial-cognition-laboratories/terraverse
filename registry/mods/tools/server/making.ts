@@ -1,7 +1,9 @@
+import type { MadeForm } from "./shapes"
+
 // What a tool's made from, and what's made with one (sprint 204): a recipe's `with` is a tool in the grid beside what
 // it works, kept, and worn by a use.
 
-/** Each work form's pattern in the grid: `m` what its head's of, `s` a stick. */
+/** Each form's pattern in the grid: `m` what its head's of, `s` a stick. */
 export const PATTERNS = {
     axe: ["mm", "ms", " s"],
     pickaxe: ["mmm", " s ", " s "],
@@ -14,14 +16,25 @@ export const PATTERNS = {
     sickle: ["mm", " m", "s "],
     scythe: ["mmm", "s  ", "s  "],
     shears: [" m", "m "],
-} as const satisfies Partial<Record<ToolForm, readonly string[]>>
-export type WorkForm = keyof typeof PATTERNS
+    club: [" m ", "mm ", "s  "],
+    mace: [" m ", "mmm", " s "],
+    warhammer: ["mmm", "ms ", " s "],
+    battleaxe: ["mmm", "msm", " s "],
+    dagger: [" m", "sm"],
+    shortsword: ["m", "m", "s"],
+    longsword: ["  m", " m ", "s  "],
+    sabre: [" m", " m", "s "],
+    rapier: ["  m", "sm ", "ss "],
+    greatsword: [" mm", "mmm", "sm "],
+    spear: ["  m", " s ", "s  "],
+    halberd: [" mm", " sm", "s  "],
+} as const satisfies Record<MadeForm, readonly string[]>
 
 /** Where a material's own pattern would be something else already: a plank on two sticks is a bar stool, six over one a sign. */
-const OWN: Partial<Record<GearMaterialId, Partial<Record<WorkForm, readonly string[]>>>> = {
+const OWN: Partial<Record<GearMaterialId, Partial<Record<MadeForm, readonly string[]>>>> = {
     wood: { shovel: [" m", "s "], hammer: ["mm", "mm", " s"] },
 }
-export const patternOf = (form: WorkForm, material: GearMaterialId): readonly string[] => OWN[material]?.[form] ?? PATTERNS[form]
+export const patternOf = (form: MadeForm, material: GearMaterialId): readonly string[] => OWN[material]?.[form] ?? PATTERNS[form]
 
 const PIECES: Partial<Record<GearMaterialId, RecipeThing>> = {
     wood: "tag:planks",

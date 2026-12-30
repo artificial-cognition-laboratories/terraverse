@@ -35,6 +35,7 @@ class WorldView;
 class Flight;
 class Shots;
 namespace boot { class Watch; class Frames; }
+namespace film { class Film; }
 class FigureInspect;
 #include "library/platform/base/irrlichttypes_bloated.h"
 #include "src/engine/platform/system/log_internal.h"
@@ -364,6 +365,7 @@ private:
 	std::unique_ptr<WorldView> m_world_view; // Terraverse: the world as it's seen (sprint 126)
 	std::unique_ptr<Flight> m_flight; // Terraverse: a fixed flight for measuring, when the config asks (views/game/flight)
 	std::unique_ptr<Shots> m_shots; // Terraverse: fixed pictures for judging the look, when the config asks (views/game/shots)
+	std::unique_ptr<film::Film> m_film; // Terraverse: a shot, the camera a mod's or a film's (sprint 207: app/film)
 	std::unique_ptr<boot::Frames> m_frames; // Terraverse: a fixed far-view frame scenario (perf_frames)
 	std::unique_ptr<boot::Watch> m_boot; // Terraverse: how long the world took to be there, when the config asks (perf_boot)
 	std::unique_ptr<FigureInspect> m_figure_inspect; // Terraverse: your figure in the debugger's Body tab (sprint 130)

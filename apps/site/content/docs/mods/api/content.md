@@ -241,6 +241,11 @@ content.recipes.fuel({ from: "tag:log", seconds: 15 })
 `content.prefabs.create(name, { build })` a piece placed many times, turned. All are known only to the runtime: the engine sees the blocks they lay. See
 [scenes](/docs/mods/api/game/scenes).
 
+## films
+
+`content.films.create(name, { set, shots, cut, music, fade })` declares a trailer, a photo's set-up or a cutscene:
+see [films](/docs/mods/api/game/films).
+
 ## parts and machines
 
 A part is a thing made whole, and an item too. A machine is parts joined: it's in the creative
@@ -471,14 +476,14 @@ interface Items {
 interface ItemDef {
     description?: string   // what players see it called. default: from its name
     shape?: Shape          // what it is, solid: its icon is drawn from it
-    grain?: 16 | 32        // how finely it's drawn in the hand, cells a metre. default 16; 32 for small detailed things
-    hold?: { carry: "pistol" | "long"; grip: ShapeVec; support?: ShapeVec }   // a gun brought up to the eye: where each hand goes, in its shape's sixteenths
+    grain?: 16 | 32 | 64 | 128   // how finely it's drawn in the hand, cells a metre. default 16; 128 for a gun
+    hold?: { carry: "pistol" | "long"; grip: ShapeVec; support?: ShapeVec; sight?: number }   // a gun brought up to the eye: where each hand goes, how high its sights are, in its shape's sixteenths
     icon?: Texture         // a picture of your own instead. default: art.icon(shape)
     tool?: boolean         // held one at a time, listed with the tools. default false, true with a form
-    form?: ToolForm        // the hand tool it is: "axe" | "saw" | "pickaxe" | "hoe" | "shovel" | "longsword" | "shortsword"
-                           // | "hammer" | "chisel" | "knife" | "sickle" | "scythe" | "shears"
+    form?: ToolForm        // the hand tool or weapon it is: "axe", "spear" (all of them below)
     of?: GearMaterialId    // what the form's made of: "flint", "bronze". default steel
     gun?: GunDef           // arms: one of these at most, and not with a form
+    moving?: Partial<Record<MovingPart, MovingDef>>   // a gun's parts that move; `shape` is then what doesn't
     grenade?: GrenadeDef
     detonator?: { range: number }   // m: it sets off the charges its holder placed within this
     spout?: SpoutDef       // pours a stream of matter while the dig button's held
@@ -503,24 +508,49 @@ interface ShotDef {
 
 interface GunDef extends ShotDef {
     round: ItemName        // what it's loaded with, carried in the inventory
+    action?: "single" | "bolt" | "lever" | "pump" | "revolver" | "semi" | "burst" | "auto" | "draw"   // how it works. default "semi"
     rate: number           // shots a second at most
-    auto?: boolean         // fires while held. default false: one a press
+    kg: number             // what it weighs: its recoil is its round's momentum over this
+    burst?: number         // shots a press fires, for a burst. default 3
     pellets?: number       // shots each fire: a shotgun's. default 1
-    spread?: number        // degrees they stray. default 0
-    magazine: number       // rounds it holds
-    reload: number         // s to load it
-    sound?: string         // what it sounds like firing: one of a mod's sounds ("arms:pistol"). silent without
+    spread?: number        // degrees they stray, aimed and still. default 0
+    magazine?: number      // rounds it holds
+    reload?: number        // s to load it, or each round of it
+    loads?: "whole" | "each"   // a magazine changed, or a round at a time, which firing breaks off. default "whole"
+    zoom?: number          // how much nearer things are down its sights. default 1.33; from 3, a scope
+    spin?: number          // s its barrels take to come up to speed. default 0
+    draw?: number          // a bow's: s to draw it all the way
+    bursts?: BurstDef      // what it fires goes off where it lands: a rocket
+    sticks?: boolean       // what it fires is left where it lands: an arrow
+    recoilless?: boolean   // its momentum leaves behind it. default false
+    sound?: string         // what it sounds like firing: one of a mod's sounds ("arms:m1911"). silent without
     reloadSound?: string   // what it sounds like loading. silent without
     effects?: { muzzle?: EffectName; tracer?: EffectName; impact?: EffectName }   // its flash at the muzzle in the hand, each shot's tracer flown to where it lands, and the hit there
 }
 
-interface GrenadeDef {
-    fuse: number           // s from thrown to going off
-    joules: number         // what it releases
-    throw: number          // m/s it leaves the hand at
+type MovingPart = "slide" | "bolt" | "pump" | "lever" | "hammer" | "cylinder" | "magazine" | "barrel" | "spinner" | "string" | "round"
+
+interface MovingDef {
+    shape: Shape           // the part, where it sits at rest
+    by?: ShapeVec          // how far it slides, all the way
+    about?: ShapeVec       // what it turns about
+    turn?: number | [number, number, number]   // and how far: degrees
+}
+
+interface BurstDef {
+    joules?: number        // what it releases. 4.2 MJ is a kilogram of TNT. default 0
     fragments?: number     // its casing, flown out as shots. default 0
     fragment?: ShotDef
-    sound?: string         // what its blast sounds like. silent without
+    cone?: number          // degrees off the way it faces they fly: a charge that's aimed. default 180, every way
+    fire?: number          // m round it set alight. default 0
+    effect?: EffectName    // played there in place of its plain fireball
+    sound?: string         // what it sounds like. silent without
+}
+
+interface GrenadeDef extends BurstDef {
+    fuse: number           // s from thrown to going off
+    throw: number          // m/s it leaves the hand at
+    strikes?: boolean      // it goes off on the first thing it touches. default false
 }
 ```
 
@@ -560,9 +590,70 @@ It gives what a tool lasts and what it digs too. Rock has a grade by its strengt
 and copper the firm, iron and bronze the hard, steel anything. Rock a grade harder still gives way, two and a half times
 slower and three times the wear. A tool worn right through breaks; two worn of a kind, put in the grid, make one better.
 
-The forms are `axe`, `saw`, `pickaxe`, `shovel`, `hoe`, `hammer`, `chisel`, `knife`, `sickle`, `scythe`, `shears`,
-`longsword` and `shortsword`. A sickle and a scythe mow what's ripe or wild about where they cut. Each item of a form has
-its tag (`"tag:hammer"`), which is how a recipe asks for one.
+The forms to work with are `axe`, `saw`, `pickaxe`, `shovel`, `hoe`, `hammer`, `chisel`, `knife`, `sickle`, `scythe` and
+`shears`; to fight with, `club`, `mace`, `warhammer`, `battleaxe`, `dagger`, `shortsword`, `longsword`, `sabre`, `rapier`,
+`greatsword`, `spear`, `halberd`, `machete`, `bat` and `crowbar`. A sickle and a scythe mow what's ripe or wild about where
+they cut. Each item of a form has its tag (`"tag:hammer"`), which is how a recipe asks for one.
+
+### Fighting by hand
+
+How a weapon fights is its form's, too, and what it weighs its material's:
+
+- **Reach and sweep.** A spear strikes from five and a half blocks, a dagger from three. A greatsword or a battleaxe takes what's beside
+  its mark as well, for less.
+- **Where it lands.** The head's half as much again, the legs less.
+- **Critical blows.** One in twenty for most, one in four for a dagger: three quarters as much again. `player.stats.set`'s
+  `crit` adds to both.
+- **Weight.** A heavy weapon shoves what it hits, and a blunt one leaves it reeling.
+- **Guarding.** Hold the place button to raise a weapon that guards. It takes its share of a blow by hand from the front,
+  and all of one it was raised just in time for (a quarter of a second), which staggers a creature that struck it. Shots go by it.
+
+### Worn
+
+An item with a `wear` goes in that slot of what a player wears: `head`, `chest`, `legs`, `feet` or `hands`. Give it
+`fitted`, a shape for each bone it's on, and everyone sees it on them, moving as they do:
+
+```ts check
+const steel = art.of("steel", { fleck: 0.2 })
+content.items.create("armour:steel_boots", {
+    wear: "feet",
+    under: art.of("wool"),
+    fitted: { shin: shape.box({ at: [0.25, -4, 0], size: [4.5, 4, 5], bevel: 0.3, material: steel }) },
+})
+```
+
+Each is drawn in its bone's own frame, in sixteenths: the joint at 0, y up, z ahead of the wearer, x to the right of
+someone facing them. The body inside is boxes, so armour's drawn a little proud of these:
+
+| Bone | Size | From its joint |
+|---|---|---|
+| `head` | 8 × 8 × 8 | up |
+| `chest` | 8 × 8 × 4 | up |
+| `hips` | 8 × 4 × 4 | up |
+| `upperArm`, `forearm`, `hand` | 4 across | down 4.8, 4 and 2 |
+| `thigh`, `shin` | 4 across | down 6 each, the shin to the sole |
+
+There are two of each arm and leg bone: draw the one on the right as you face them, x away from the body, and the other is
+its mirror. A piece doesn't stretch, so a joint opens as it bends: `under`, a material, is what the body is beneath each bone
+it's on (padding, a sleeve), in place of its shirt. A head keeps its face. Its icon is all of it together. `terra art render` draws it on a figure, in `worn.png`. Unless it's armour (below), what it does is your
+game's: `players.on("wear")` says what's worn as it changes.
+
+Say how it's made (`armour`) and what it's `of`, and it's armour: what it turns aside, what it weighs and how long it lasts
+follow, as a tool's do from its form.
+
+```ts
+for (const m of content.materials.for("mail")) {
+    content.items.create(`yourmod:${m.id}_shirt`, {
+        wear: "chest",
+        armour: "mail",
+        of: m.id,
+        shape: shape.box({ at: [8, 8, 8], size: [9, 9, 5], material: art.of(m.id) }),
+    })
+}
+```
+
+It's `padded`, `leather`, `scale`, `mail`, `plate` or `modern`. A blow cuts, pierces or batters, and each is turned aside by its
+own share: mail stops a sword and not a mace. A suit's weight slows its wearer, and each piece is worn by the blows that land on it.
 
 ### Arms
 
@@ -574,13 +665,22 @@ falls with distance as a real one's does: it cuts the ground (more when packed i
 throws rubble, hurts and pushes players, breaks machines, and sets off charges close beside it.
 
 ```ts check
-content.items.create("arms:pistol", {
-    shape: pistol,
-    gun: { sound: "arms:pistol", round: "arms:pistol_round", speed: 360, grams: 8, mm: 9, rate: 5, magazine: 15, reload: 1.6 },
+const blued = art.of("steel", { base: ["#2f3238"] })
+const slide = shape.box({ at: [0, 3], size: [3.2, 0.5, 0.45], material: blued })
+content.items.create("arms:m1911", {
+    shape: shape.box({ at: [0, 1.2], size: [0.7, 2, 0.4], material: blued }),
+    grain: 128,
+    moving: { slide: { shape: slide, by: [-0.6, 0] } },
+    gun: { sound: "arms:m1911", round: "arms:45_acp", speed: 253, grams: 14.9, mm: 11.5, kg: 1.1, rate: 6, magazine: 7, reload: 1.7 },
 })
 content.blocks.create("arms:charge", { matter: "rubber", texture: putty, charge: { joules: 1.05e7 } })
 content.items.create("arms:detonator", { shape: detonator, detonator: { range: 120 } })
 ```
+
+When each moving part moves is the engine's, by the gun's `action`: a slide snaps back as it fires and stays back on an empty
+magazine, a bolt's turned and drawn between shots, a magazine drops out and a new one goes in, a hand going with it. Moving,
+firing from the hip and firing fast all spread its shots. A shot goes on through what's
+thin and weak, slower: by the crushing strength of what the block's made of, and how much of the block it fills.
 
 A spout pours its matter while the dig button's held. Each drop flies through the air like a shot and
 is poured into the world's matter where it lands, so what it does there is what that matter does:

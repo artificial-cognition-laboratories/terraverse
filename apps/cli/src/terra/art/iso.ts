@@ -37,7 +37,9 @@ function voxels(v: Voxels, k: number): Raster {
     const cells: [number, number, number, number][] = []
     for (let z = 0; z < sz; z++) for (let y = 0; y < sy; y++) for (let x = 0; x < sx; x++) {
         const c = v.cells[(z * sy + y) * sx + x]!
-        if (c) cells.push([x, y, z, c])
+        // (one with a cell over it, and to its right and left as it's seen, isn't)
+        const hidden = x + 1 < sx && y + 1 < sy && z + 1 < sz && v.cells[(z * sy + y) * sx + x + 1] && v.cells[(z * sy + y + 1) * sx + x] && v.cells[((z + 1) * sy + y) * sx + x]
+        if (c && !hidden) cells.push([x, y, z, c])
     }
     // far to near: the eye is toward +X, +Y, +Z
     cells.sort((a, b) => a[0] + a[1] + a[2] - (b[0] + b[1] + b[2]))

@@ -5,6 +5,7 @@
     "type": "module",
     "description": "A whole planet to live on, from the stone age up. Alone or with friends.",
     "dependencies": {
+        "@terraverse/armour": "file:../../mods/armour",
         "@terraverse/arms": "file:../../mods/arms",
         "@terraverse/commands": "file:../../mods/commands",
         "@terraverse/fauna": "file:../../mods/fauna",
@@ -15,6 +16,7 @@
     },
     "overrides": {
         "@terraverse/fauna": "file:../../mods/fauna",
-        "@terraverse/materials": "file:../../mods/materials"
+        "@terraverse/materials": "file:../../mods/materials",
+        "@terraverse/tools": "file:../../mods/tools"
     }
 }

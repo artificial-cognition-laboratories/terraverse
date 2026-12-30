@@ -56,8 +56,9 @@ sidecar::Entries Bodies::calls()
 					throw Refusal("ARGUMENT_INVALID", "a body's health is 1 to 65535");
 				health = (u16)hp;
 			}
+			const std::optional<u32> seed = a.nil(7) ? std::nullopt : std::optional<u32>((u32)a.integer(7));
 			EntitySAO *made = creatures::Creatures::hatch(m_server.getEnv(),
-					{.species = species, .feet = feet * BS, .origin = creatures::Origin::Mod, .genes = genes, .health = health});
+					{.species = species, .feet = feet * BS, .origin = creatures::Origin::Mod, .genes = genes, .health = health, .seed = seed});
 			if (!made)
 				throw Refusal("NOT_MADE", "it can't stand there: the land isn't made, or is full");
 			return answers::number(made->getId());
@@ -92,7 +93,7 @@ sidecar::Entries Bodies::calls()
 			b["indentation"] = "";
 			return answers::string(Json::writeString(b, out));
 		} },
-		// [id, kind ("free", "chase", "go", "hold"), player, x, y, z, breaks]
+		// [id, kind ("free", "chase", "go", "hold"), player, x, y, z, breaks, pace (0 .. 1)]
 		{ Call::BodyGoal, [this](const Args &a) {
 			EntitySAO *c = creature(a.integer(0));
 			if (!c)
@@ -114,6 +115,7 @@ sidecar::Entries Bodies::calls()
 				throw sidecar::mp::Error("a goal is free, chase, go or hold");
 			}
 			goal.breaks = a.boolean(6);
+			goal.pace = (float)a.number(7);
 			creatures::drive(*c, goal);
 			return answers::none();
 		} },

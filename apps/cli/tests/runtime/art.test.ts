@@ -13,7 +13,7 @@ function setup() {
     const mod: ManifestMod = { name: "@t/bench", prefix: "bench", version: "1.0.0", root: root, server: null, settings: {}, view: null }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
-    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [] })
+    const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [], pieces: new Map() })
     const loading = <T>(fn: () => T) => running.load(mod, async () => fn())
     return { content: content, loading: loading }
 }
@@ -52,7 +52,7 @@ describe("art", () => {
         const { content, loading } = setup()
         await loading(() => content.api.items.create("bench:chisel", { icon: content.art.texture({ palette: { a: "#888" }, rows: ROWS.map(r => r.replace("b", "a")), layers: [{ outline: "#000" }] }) }))
         const table = content.seal()
-        expect(table.items).toEqual([{ name: "bench:chisel", description: "Chisel", icon: table.media[0]!.name, voxels: null, tool: false, form: null, of: null, part: null, design: null, gun: null, grenade: null, detonator: null, spout: null, spell: null, aura: null, wear: 0, drink: false, imbue: null, tags: [] }])
+        expect(table.items).toEqual([{ name: "bench:chisel", description: "Chisel", icon: table.media[0]!.name, voxels: null, tool: false, form: null, of: null, part: null, design: null, gun: null, moving: [], grenade: null, detonator: null, spout: null, spell: null, aura: null, wear: 0, fitted: [], armour: null, drink: false, imbue: null, tags: [] }])
     })
 
     test("a bad grid says where", async () => {

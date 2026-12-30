@@ -19,6 +19,7 @@ import { ART_VERSION, type ArtStore } from "./store"
 
 const read = reader("ART_INVALID")
 const SIZES = [16, 32] as const
+const ICON_SIZES = [16, 32, 64] as const // (64: a thing whose small parts tell it from another, a gun)
 
 /**
  * Art — pictures drawn from code: the `art` global. Materials say how a substance looks;
@@ -49,7 +50,7 @@ export function Art(opts: { running: RunningT; store: ArtStore; materials: Mater
         const n = opts.shapes.of(shape, "art.icon's shape")
         const d = o === undefined ? {} : read.object(o, "art.icon's options are { view?, size? }")
         const view = read.oneOf(d.view ?? "front", "art.icon's view", ["front", "iso"] as const)
-        const size = read.oneOf(d.size ?? 32, "art.icon's size", SIZES)
+        const size = read.oneOf(d.size ?? 32, "art.icon's size", ICON_SIZES)
         return drawn("icon", { shape: n.key, size: size, view: view }, () => icon(n, { size: size, view: view }))
     }
 
@@ -106,7 +107,14 @@ export function Art(opts: { running: RunningT; store: ArtStore; materials: Mater
 
     const api = Object.freeze({ texture: texture, material: opts.materials.create, of: of, block: opts.materials.block, icon: shapeIcon, surface: surface, rings: rings })
 
-    return { api: api, held: held, model: blockModel, pieces: blockPieces }
+    /** A material as one flat colour, 0xRRGGBB: its middle one, for what's too plain to be a shape (a lining). */
+    function flat(material: unknown, at: string): number {
+        const { ramp } = opts.materials.of(material, read.invalid, at)
+        const [r, g, b] = ramp[Math.floor((ramp.length - 1) / 2)]!
+        return r << 16 | g << 8 | b
+    }
+
+    return { api: api, flat: flat, held: held, model: blockModel, pieces: blockPieces }
 }
 
 export type ArtT = ReturnType<typeof Art>

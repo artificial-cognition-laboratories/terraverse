@@ -39,6 +39,10 @@ public:
 	virtual bool punch(EntitySAO &self, ServerActiveObject *puncher) { return false; }
 	// Used: a player pressed F on it (a dropped item is taken). Most kinds do nothing.
 	virtual void use(EntitySAO &self, PlayerSAO &user) {}
+	// It's a living thing, struck as one: in the head or the body, by a sweep (sprint 208).
+	virtual bool flesh() const { return false; }
+	// Put off its stride for `seconds`: what it was about to do's broken off.
+	virtual void staggered(float seconds) {}
 	// Its health changed, from `was` (to 0: it's gone), by `by` (null: nothing did it). Most kinds don't mind.
 	virtual void hurt(EntitySAO &self, s32 was, const PlayerHPChangeReason &why) {}
 };

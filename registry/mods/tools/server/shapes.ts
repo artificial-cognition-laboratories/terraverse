@@ -1,20 +1,8 @@
 // Each form of tool as a shape: a haft or grip, a head or blade, and what joins them, in the materials of the kit it's
 // given. Built in sixteenths of a metre, so each is as long as the real thing; the icon is drawn from the shape.
 import type { Kit } from "./looks"
-
-// Every tool's built upright, its haft along x = 8.5 from the foot (y 0.5) up, the head at the top,
-// then leant over as a whole. The world's axes: x right, y up, z toward you, in sixteenths of a metre.
-const LEAN = -32
-type Outline = readonly (readonly [number, number])[]
-
-/** A haft from the foot up to `top`. */
-const haft = (k: Kit, top: number) => shape.capsule({ from: [8.5, 0.5], to: [8.5, top], r: 0.85, r2: 0.75, material: k.haft })
-/** A collar, or a lashing, round the haft at `y`. */
-const joined = (k: Kit, y: number, size: ShapeVec = [2.3, 2.4, 2.3]) => shape.box({ at: [8.5, y], size: size, bevel: 0.4, material: k.join })
-const plate = (points: Outline, depth: number, bevel: number, material: ArtMaterial) => shape.prism({ points: points, depth: depth, bevel: bevel, material: material })
-/** What does the cutting, a little proud of the body it's set in: a gem's edge shows, a steel one's is the same steel. */
-const edged = (points: Outline, depth: number, k: Kit) => plate(points, depth + 0.3, 0.2, k.edge)
-const lean = (...parts: Shape[]) => shape.union(...parts).turn(LEAN)
+import { edged, haft, joined, lean, type Outline, plate } from "./parts"
+import { WEAPONS } from "./weapons"
 
 // a knapped axe's head lashed on; a forged one bearded, off the haft's left, a short poll to its right
 const axe = (k: Kit) => k.rough
@@ -120,14 +108,9 @@ const shears = (k: Kit) => lean(
     shape.prism({ points: [[6.5, 8.0], [8.6, 8.0], [9.0, 15.4], [6.9, 11.6]], depth: 0.6, bevel: 0.2, z: 0.4, material: k.body }),
     shape.prism({ points: [[10.5, 8.0], [8.4, 8.0], [8.0, 15.4], [10.1, 11.6]], depth: 0.6, bevel: 0.2, z: -0.4, material: k.body }))
 
-/** A sword: a wrapped grip, a guard `guard` wide, and a blade from it up to its point at `tip`. */
-const sword = (guard: number, tip: number) => (k: Kit) => lean(
-    shape.sphere({ at: [8.5, 0.6], r: 0.8, material: k.join }),
-    shape.capsule({ from: [8.5, 0.9], to: [8.5, 3.5], r: 0.75, material: art.of("leather") }),
-    shape.box({ at: [8.5, 3.85], size: [guard, 0.9, 1.4], bevel: 0.35, material: k.join }),
-    plate([[7.55, 4.2], [9.45, 4.2], [9.3, tip - 2.2], [8.5, tip], [7.7, tip - 2.2]], 0.9, 0.35, k.body))
-
-export const SHAPES: Readonly<Record<ToolForm, (k: Kit) => Shape>> = {
+/** The forms made here: the modern ones (a machete, a crowbar) are the arms'. */
+export type MadeForm = Exclude<ToolForm, "machete" | "bat" | "crowbar">
+export const SHAPES: Readonly<Record<MadeForm, (k: Kit) => Shape>> = {
     axe: axe, pickaxe: pickaxe, shovel: shovel, hoe: hoe, saw: saw, hammer: hammer, chisel: chisel, knife: knife,
-    sickle: sickle, scythe: scythe, shears: shears, longsword: sword(5.2, 15.8), shortsword: sword(3.8, 11.6),
+    sickle: sickle, scythe: scythe, shears: shears, ...WEAPONS,
 }

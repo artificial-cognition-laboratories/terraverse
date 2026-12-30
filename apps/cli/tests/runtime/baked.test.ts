@@ -14,7 +14,7 @@ async function load(root: string, art: ArtSource, declare: (c: ReturnType<typeof
     const mod: ManifestMod = { name: "@t/tools", prefix: "tools", version: "1.0.0", root: root, server: null, settings: {}, view: null }
     const channel = Channel({ wire: MemoryWire().wire })
     const running = Running({ channel: channel })
-    const content = Content({ running: running, channel: channel, art: art, mods: [] })
+    const content = Content({ running: running, channel: channel, art: art, mods: [], pieces: new Map() })
     await running.load(mod, async () => declare(content))
     return content.seal()
 }

@@ -375,7 +375,10 @@ Bones Posing::pose(float dtime, v3f velocity, float pitch, bool airborne, Stance
 		if (contacts.strike == 2 && can_strike && !airborne && std::hypot(velocity.X, velocity.Z) >= FLYING_KICK_FROM)
 			m_moves.flyingKick(); // (the mover hops it)
 		else if (contacts.strike && can_strike)
-			m_moves.strike(contacts.strike == 3 ? Strike::SWING : contacts.strike == 2 ? Strike::KICK : Strike::PUNCH);
+		{
+			constexpr Strike THROWN[] = { Strike::PUNCH, Strike::KICK, Strike::SWING, Strike::THRUST, Strike::SLASH }; // (Contacts::strike, from 1)
+			m_moves.strike(THROWN[contacts.strike - 1], contacts.strike_every);
+		}
 		b = m_moves.step(dtime, b, airborne, velocity.Y, airborne ? std::max(0.f, -ground(v3f(0))) : 0.f,
 				airborne || m_strides.share() > 0.3f);
 		m_hit = m_moves.takeHit();
@@ -519,13 +522,20 @@ void eachBone(const Bones &b, const std::function<void(const Bone &)> &bone)
 	}
 }
 
-void eachBoneBox(const Bones &b, const std::function<void(const core::matrix4 &, v3f, v3f, BoneColour)> &box)
+void eachBonePlaced(const Bones &b, const std::function<void(const Bone &, const core::matrix4 &)> &each)
 {
 	// each bone placed on the one it hangs from, which the table always gives first
 	std::map<std::string, core::matrix4> placed;
 	eachBone(b, [&](const Bone &bone) {
 		const core::matrix4 m = bone.parent ? placed.at(bone.parent) * bone.place.matrix() : bone.place.matrix();
 		placed[bone.name] = m;
+		each(bone, m);
+	});
+}
+
+void eachBoneBox(const Bones &b, const std::function<void(const core::matrix4 &, v3f, v3f, BoneColour)> &box)
+{
+	eachBonePlaced(b, [&](const Bone &bone, const core::matrix4 &m) {
 		if (bone.boxed)
 			box(m, bone.size, bone.centre, bone.colour);
 	});

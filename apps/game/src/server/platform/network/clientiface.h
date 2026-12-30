@@ -243,6 +243,8 @@ public:
 		const PointedThing &pointed, bool prediction_success);
 
 	u32 getSendingCount() const { return m_blocks_sending.size(); }
+	// Terraverse: whether all there is to see from where they are and look is made, sent and had (threading/turns.h)
+	bool sentAll() const { return m_sent_all && m_blocks_sending.empty(); }
 
 	bool isBlockSent(v3s16 p) const
 	{
@@ -385,6 +387,7 @@ private:
 
 	// CPU usage optimization
 	float m_nothing_to_send_pause_timer = 0.0f;
+	bool m_sent_all = false; // the last look out to the full range found nothing to send or make
 
 	// measure how long it takes the server to send the complete map
 	float m_map_send_completion_timer = 0.0f;

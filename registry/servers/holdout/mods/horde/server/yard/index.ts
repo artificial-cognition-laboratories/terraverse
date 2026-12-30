@@ -1,6 +1,6 @@
 // The yard (sprints 186, 190): two rooms side by side, a scene (content.scenes) built new at the start of every
 // match, so it's whole again whatever the last match broke. The Yard, where you start, and the Store behind a
-// steel door, with the shotgun on its wall. Each room has two windows boarded with timber: the zombies come in
+// steel door, with the guns on its wall. Each room has two windows boarded with timber: the zombies come in
 // there. Every place the rules use is the scene's, by name.
 //
 //    ┌───────────┬─────[W]─────┐   north

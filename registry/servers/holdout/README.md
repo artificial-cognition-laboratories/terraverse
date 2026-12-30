@@ -54,7 +54,7 @@ rules are the local mod `mods/horde`.
 
 You spawn in **the Yard** at dusk with a pistol and a knife, and boarded windows on every side.
 The first creatures come slowly over the rubble. The first rounds teach the loop: shoot, earn,
-repair the boards between rounds, and buy the shotgun off the wall by the gate.
+repair the boards between rounds, and buy guns off the wall by the gate.
 
 By round 5 you've opened the company store and the rail cut. You've found **the Crate**, which
 hands out a random weapon for a price, and you've noticed the runners getting quicker. By round 8

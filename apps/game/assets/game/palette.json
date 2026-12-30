@@ -741168,13 +741168,31 @@
 			"liquid" : false,
 			"loose" : false,
 			"matter" : "rubber",
-			"node" : "arms:charge",
-			"share" : 1.0,
+			"node" : "arms:c4",
+			"share" : 0.128662109375,
 			"tiles" : 
 			[
-				"arms--art-2faed029b25e4684.png",
-				"arms--art-d3a053b5818db950.png",
-				"arms--art-d3a053b5818db950.png"
+				"arms--art-bcab0acd51737ed4.png",
+				"arms--art-bcab0acd51737ed4.png",
+				"arms--art-bcab0acd51737ed4.png"
+			],
+			"vessel" : false
+		},
+		{
+			"flowing" : false,
+			"form" : false,
+			"friction" : 1.0,
+			"leveled" : false,
+			"liquid" : false,
+			"loose" : false,
+			"matter" : "rubber",
+			"node" : "arms:claymore",
+			"share" : 0.04345703125,
+			"tiles" : 
+			[
+				"arms--art-4b37fefc5f3529e8.png",
+				"arms--art-4b37fefc5f3529e8.png",
+				"arms--art-4b37fefc5f3529e8.png"
 			],
 			"vessel" : false
 		},

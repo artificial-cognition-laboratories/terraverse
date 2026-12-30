@@ -52,6 +52,7 @@ Session::Session(const Opts &opts) :
 	m_chat({ .shell = opts.shell, .client = opts.client }),
 	m_actions(opts.client),
 	m_agents({ .shell = opts.shell, .world = opts.address }),
+	m_figures({ .shell = opts.shell, .client = *opts.client }),
 	m_client(opts.client),
 	m_planetarium(opts.shell.planetarium())
 {

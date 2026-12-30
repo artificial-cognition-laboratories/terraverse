@@ -6,7 +6,9 @@
 #include "src/client/render/items/grip.h"
 #include "src/client/render/items/held.h"
 #include "src/client/render/mesh/mesh.h"
+#include "src/client/world/player/carried.h"
 #include <SMesh.h>
+#include "src/engine/build/define/items/worn.h"
 #include "src/engine/platform/base/constants.h"
 #include <algorithm>
 #include <cmath>
@@ -20,6 +22,8 @@ constexpr float S = figure::FIGURE_SCALE;
 
 video::SColor dyed(figure::BoneColour c) { const figure::Dye d = figure::dye(c); return video::SColor(255, d.r, d.g, d.b); }
 const video::SColor SKIN = dyed(figure::BoneColour::SKIN), SHIRT = dyed(figure::BoneColour::SHIRT), TROUSERS = dyed(figure::BoneColour::TROUSERS);
+
+video::SColor opaque(u32 rgb) { return video::SColor(0xFF000000 | rgb); }
 
 // A bone hanging `length` from its joint, wide as given
 v3f hangingSize(float length, float wide) { return v3f(wide, length + figure::BONE_OVERLAP, wide); }
@@ -104,7 +108,7 @@ Figure::Limb Figure::limb(scene::ISceneNode *parent, v3f joint, v3f size, v3f ce
 	m_material(box);
 	box->forEachMaterial([this](video::SMaterial &mat) { mat.setTexture(0, m_white); });
 	m_boxes.push_back(box);
-	return { pivot, box };
+	return { .pivot = pivot, .box = box, .dye = colour };
 }
 
 void Figure::pose(float dtime, v3f velocity, float pitch, bool airborne, figure::Stance stance, float turned, std::optional<float> face, float tilt, const figure::Contacts &contacts, const Ground &ground, const Clear &clear)
@@ -118,13 +122,15 @@ void Figure::pose(float dtime, v3f velocity, float pitch, bool airborne, figure:
 		// a gun brought up: its arms on it, it along the view
 		constexpr float RAISES = 7; // a second: down the sights in about a sixth of one
 		m_sights += ((m_sights_wanted == Sights::DOWN ? 1.f : 0.f) - m_sights) * std::min(1.f, RAISES * dtime);
-		figure::AimIn in = *m_carried;
-		in.pitch = pitch;
-		in.sights = m_sights;
-		const figure::Aimed a = figure::aim(posed, in);
+		const figure::Aimed a = figure::aim(posed, m_carried->step(dtime, pitch, m_sights));
 		b = a.bones;
-		m_held->setPosition((a.gun.getTranslation() + v3f(0, m_lift, 0)) * BS);
-		m_held->setRotation(a.gun.getRotationDegrees());
+		m_carried->place(a.gun, v3f(0, m_lift, 0));
+	}
+	else {
+		constexpr float RAISES = 16; // a second: a guard's up almost as it's asked, or it'd parry nothing
+		m_guard += ((m_guarding ? 1.f : 0.f) - m_guard) * std::min(1.f, RAISES * dtime);
+		if (m_guard > 0.01f)
+			b = figure::guard(posed, m_guard, pitch);
 	}
 	const auto put = [](const Limb &limb, const BonePlace &at) {
 		limb.pivot->setPosition(at.at * BS);
@@ -149,9 +155,11 @@ void Figure::light(video::SColor colour)
 	m_light = colour;
 	for (scene::IMeshSceneNode *box : m_boxes)
 		box->forEachMaterial([&](video::SMaterial &mat) { mat.ColorParam = colour; });
+	if (m_carried)
+		m_carried->light(colour);
 }
 
-void Figure::hold(const voxels::Voxels *thing)
+void Figure::hold(const voxels::Voxels *thing, const moving::Works *works)
 {
 	if (m_held) {
 		m_boxes.erase(std::find(m_boxes.begin(), m_boxes.end(), m_held));
@@ -163,7 +171,9 @@ void Figure::hold(const voxels::Voxels *thing)
 	if (!thing)
 		return;
 	if (thing->handles() && thing->handles()->carry != voxels::Carry::HAND) {
-		carry(*thing);
+		m_carried = std::make_unique<Carried>(Carried::Opts{ .smgr = *m_smgr, .parent = m_root, .white = m_white, .material = m_material,
+				.whole = *thing, .works = works ? *works : moving::Works{} });
+		m_carried->light(m_light);
 		return;
 	}
 	scene::SMesh *mesh = held::mesh(*thing, m_white);
@@ -182,55 +192,63 @@ void Figure::hold(const voxels::Voxels *thing)
 	m_held = m_smgr->addMeshSceneNode(mesh, m_hands[RIGHT].pivot);
 	mesh->drop();
 	m_held->setPosition(v3f(0, -figure::HAND_LONG / 2, 0) * S * BS);   // in the fist
-	m_material(m_held);
-	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.setTexture(0, m_white); });
-	m_boxes.push_back(m_held);   // lit with the rest, from now and from the light it's picked up in
-	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.ColorParam = m_light; });
+	dress(m_held);
 }
 
-void Figure::carry(const voxels::Voxels &gun)
+void Figure::dress(scene::IMeshSceneNode *node)
 {
-	// in its own frame, metres (held::mesh): about the grid's middle, its muzzle +x and top +y
-	const voxels::Handles &h = *gun.handles();
-	const auto &s = gun.size();
-	const v3f middle(s[0] / 2.f, s[1] / 2.f, s[2] / 2.f);
-	const auto metres = [&](v3f cell) { return (cell - middle) / gun.perMetre(); };
-	float top = 0;
-	for (int y = s[1] - 1; y >= 0 && top == 0; y--)
-		for (int z = 0; z < s[2] && top == 0; z++)
-			for (int x = 0; x < s[0]; x++)
-				if (gun.at(x, y, z)) {
-					top = (y + 1 - middle.Y) / gun.perMetre();
-					break;
-				}
-	const v3f grip = metres(h.grip);
-	m_carried = figure::AimIn{
-		.carry = h.carry == voxels::Carry::LONG ? figure::Carry::LONG : figure::Carry::PISTOL,
-		.pitch = 0,
-		.sights = 0,
-		.grip = grip,
-		.support = h.support ? std::optional<v3f>(metres(*h.support)) : std::nullopt,
-		.top = top - grip.Y,
-	};
-	scene::SMesh *mesh = held::mesh(gun, m_white);
-	for (u32 i = 0; i < mesh->getMeshBufferCount(); i++) {
-		scene::IMeshBuffer *buf = mesh->getMeshBuffer(i);
-		auto *v = static_cast<video::S3DVertex *>(buf->getVertices());
-		for (u32 j = 0; j < buf->getVertexCount(); j++)
-			v[j].Pos *= BS;   // at its true size: a metre is BS
-		buf->recalculateBoundingBox();
+	m_material(node);
+	node->forEachMaterial([this](video::SMaterial &mat) { mat.setTexture(0, m_white); mat.ColorParam = m_light; });
+	m_boxes.push_back(node); // lit with the rest, from now and from the light it's put on in
+}
+
+void Figure::wear(const std::vector<const worn::Piece *> &pieces)
+{
+	for (scene::IMeshSceneNode *node : m_worn) {
+		m_boxes.erase(std::find(m_boxes.begin(), m_boxes.end(), node));
+		node->remove();
 	}
-	mesh->recalculateBoundingBox();
-	m_held_tip = v3f(mesh->getBoundingBox().MaxEdge.X, 0, 0);   // the muzzle
-	m_held = m_smgr->addMeshSceneNode(mesh, m_root);
-	mesh->drop();
-	m_material(m_held);
-	m_held->forEachMaterial([this](video::SMaterial &mat) { mat.setTexture(0, m_white); mat.ColorParam = m_light; });
-	m_boxes.push_back(m_held);
+	m_worn.clear();
+	for (u8 bone = 0; bone < worn::BONES.size(); bone++)
+		for (const int side : { 0, 1 }) {
+			const Limb &limb = boneOf(bone, side);
+			setMeshColor(limb.box->getMesh(), limb.dye);
+		}
+	for (const worn::Piece *piece : pieces)
+		for (const int side : { 0, 1 }) {
+			if (side == 0 && !piece->paired())
+				continue;
+			const Limb &on = boneOf(piece->bone, side);
+			if (piece->under)
+				setMeshColor(on.box->getMesh(), opaque(*piece->under));
+			scene::SMesh *mesh = held::worn(*piece, side, m_white);
+			scene::IMeshSceneNode *node = m_smgr->addMeshSceneNode(mesh, on.pivot);
+			mesh->drop();
+			dress(node);
+			node->setVisible(on.box->isVisible()); // (put on in first person: a helm with its head hidden)
+			m_worn.push_back(node);
+		}
+}
+
+Figure::Limb &Figure::boneOf(u8 bone, int side)
+{
+	// (worn::BONES' order)
+	Limb *const limbs[] = { &m_head, &m_chest, &m_hips, &m_upper_arms[side], &m_forearms[side], &m_hands[side], &m_thighs[side], &m_shins[side] };
+	static_assert(std::size(limbs) == worn::BONES.size());
+	return *limbs[bone];
+}
+
+void Figure::scoped(bool is)
+{
+	m_lower->setVisible(!is);
+	if (m_carried)
+		m_carried->show(!is);
 }
 
 std::optional<v3f> Figure::heldTip() const
 {
+	if (m_carried)
+		return m_carried->muzzle();
 	if (!m_held)
 		return std::nullopt;
 	v3f at = m_held_tip;
@@ -246,4 +264,7 @@ v3f Figure::headAt() const
 void Figure::hideHead(bool hide)
 {
 	m_head.box->setVisible(!hide);
+	for (scene::IMeshSceneNode *node : m_worn)
+		if (node->getParent() == m_head.pivot)
+			node->setVisible(!hide);
 }

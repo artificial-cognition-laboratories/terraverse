@@ -7,10 +7,16 @@
 import { onBeforeUnmount, onMounted, ref, toRaw, watch } from "vue"
 import { Notice } from "../../kit"
 import type { ModPiece } from "../../bridge"
-import { protocol } from "../../view/protocol.ts"
+import { protocol, type Moment } from "../../view/protocol.ts"
 
-const props = defineProps<{ piece: ModPiece }>()
-const emit = defineEmits<{ event: [name: string, args: unknown[]] }>()
+const props = defineProps<{
+    piece: ModPiece
+    /** Over a film: the moment it's drawn at, said back (`painted`) once it is. */
+    moment?: Moment
+    /** The whole picture's its own to lay out, not only its size. */
+    whole?: boolean
+}>()
+const emit = defineEmits<{ event: [name: string, args: unknown[]]; painted: [n: number] }>()
 
 const frame = ref<HTMLIFrameElement | null>(null)
 const size = ref<{ width: number; height: number } | null>(null)
@@ -30,7 +36,7 @@ function fail(message: string): void {
 function post(): void {
     if (!ready || !frame.value?.contentWindow) return
     // (plain JSON: what the engine sent, and all a frame may hold)
-    frame.value.contentWindow.postMessage({ type: "props", props: JSON.parse(JSON.stringify(toRaw(props.piece.props))) }, "*")
+    frame.value.contentWindow.postMessage({ type: "props", props: JSON.parse(JSON.stringify(toRaw(props.piece.props))), moment: props.moment ? { ...props.moment } : undefined }, "*")
 }
 
 function heard(e: MessageEvent): void {
@@ -41,11 +47,12 @@ function heard(e: MessageEvent): void {
         case "ready": ready = true; post(); break
         case "size": size.value = { width: message.width, height: message.height }; break
         case "event": emit("event", message.name, message.args); break
+        case "painted": emit("painted", message.n); break
         case "error": fail(message.message); break
     }
 }
 
-watch(() => props.piece.props, post, { deep: true })
+watch(() => [props.piece.props, props.moment], post, { deep: true })
 onMounted(() => window.addEventListener("message", heard))
 onBeforeUnmount(() => {
     window.removeEventListener("message", heard)
@@ -62,7 +69,7 @@ onBeforeUnmount(() => {
         sandbox="allow-scripts"
         :src="protocol.address(piece.as)"
         :title="piece.as"
-        :style="size ? { width: `${size.width}px`, height: `${size.height}px` } : { width: '0', height: '0' }"
+        :style="whole ? { width: '100vw', height: '100vh' } : size ? { width: `${size.width}px`, height: `${size.height}px` } : { width: '0', height: '0' }"
     />
 </template>
 

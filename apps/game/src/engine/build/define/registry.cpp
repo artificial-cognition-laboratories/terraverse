@@ -339,9 +339,12 @@ void registerContent(engine::World &world)
 	}
 	// what a hand tool is: an axe, a saw; a mod's items say theirs (sprint 152)
 	try {
-		world.terra->forms = forms::Forms::boot(read(world.share, "forms.json"), gear::Materials::load(world.share + DIR_DELIM "matter"));
+		const gear::Materials materials = gear::Materials::load(world.share + DIR_DELIM "matter");
+		world.terra->forms = forms::Forms::boot(read(world.share, "forms.json"), materials);
+		world.terra->armoury = forms::Armoury::boot(read(world.share, "armour.json"), materials);
+		world.terra->melee = std::make_unique<melee::Melee>(melee::Melee::Opts{ .world = world });
 	} catch (const std::invalid_argument &e) {
-		throw BaseException(std::string("world: forms.json: ") + e.what());
+		throw BaseException(std::string("world: what gear's made as: ") + e.what());
 	} catch (const err::Error &e) {
 		throw BaseException(std::string("world: ") + e.what());
 	}

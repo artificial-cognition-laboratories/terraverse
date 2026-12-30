@@ -5,7 +5,6 @@
 #include "library/universe/matter/gear/gear.h"
 #include "library/universe/matter/matter/matter.h"
 #include "src/engine/build/define/content/nodedef.h"
-#include <optional>
 
 namespace {
 
@@ -13,8 +12,6 @@ namespace {
 constexpr int UNSAID = 2;
 
 int levelOf(const ContentFeatures &f, const matter::Matter &table);
-// MPa to crush it: its blend's own, or its substance's; none if it says none
-std::optional<double> strengthOf(const std::string &id, const matter::Matter &table);
 
 } // namespace
 
@@ -37,14 +34,16 @@ int levelOf(const ContentFeatures &f, const matter::Matter &table)
 		parts = f.family->points.front();
 	double strength = 0, of = 0;
 	for (const auto &[id, share] : parts)
-		if (const std::optional<double> s = strengthOf(id, table)) {
+		if (const std::optional<double> s = hardness::strength(id, table)) {
 			strength += share * *s;
 			of += share;
 		}
 	return of > 0 ? gear::rockGrade(strength / of) : UNSAID;
 }
 
-std::optional<double> strengthOf(const std::string &id, const matter::Matter &table)
+} // namespace
+
+std::optional<double> hardness::strength(const std::string &id, const matter::Matter &table)
 {
 	for (const matter::Blend &b : table.blends())
 		if (b.id == id)
@@ -54,5 +53,3 @@ std::optional<double> strengthOf(const std::string &id, const matter::Matter &ta
 			return s.strength->compression / 1e6;
 	return std::nullopt;
 }
-
-} // namespace

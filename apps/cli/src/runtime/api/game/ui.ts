@@ -8,8 +8,8 @@ import type { PanelsT } from "./panels"
 /** The game's own HUD pieces a mod may hide (ui.stock). */
 const HIDEABLE = ["health", "breath", "hotbar", "crosshair"]
 
-/** A mod's own pieces, by name ("horde:points"): a panel or a HUD piece (its view/, as prepared). */
-export type Pieces = ReadonlyMap<string, "panel" | "hud">
+/** A mod's own pieces, by name ("horde:points"): a panel, a HUD piece or a film's (its view/, as prepared). */
+export type Pieces = ReadonlyMap<string, "panel" | "hud" | "film">
 
 export type Anchor = "top-left" | "top" | "top-right" | "left" | "crosshair" | "right" | "bottom-left" | "bottom" | "bottom-right"
 const ANCHORS: readonly string[] = ["top-left", "top", "top-right", "left", "crosshair", "right", "bottom-left", "bottom", "bottom-right"]
@@ -53,7 +53,7 @@ export function PlayerUi(opts: { name: string; channel: ChannelT; running: Runni
         } else {
             const kind = opts.pieces.get(piece)
             if (kind === undefined) throw err("ARGUMENT_INVALID", { detail: `no mod has the piece ${piece}: a HUD piece is view/hud/<name>.vue, shown as "<prefix>:<name>"` })
-            if (kind !== "hud") throw err("ARGUMENT_INVALID", { detail: `${piece} is a panel (view/), not a HUD piece (view/hud/): player.ui.open shows it` })
+            if (kind !== "hud") throw err("ARGUMENT_INVALID", { detail: `${piece} is a ${kind === "film" ? "film's (view/film/)" : "panel (view/): player.ui.open shows it"}, not a HUD piece (view/hud/)` })
         }
         opts.channel.ask(Call["ui.hud"], opts.name, mod, id, at, piece, json)
     }

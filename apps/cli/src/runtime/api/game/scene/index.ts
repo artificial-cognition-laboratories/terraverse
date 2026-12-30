@@ -47,6 +47,7 @@ export function WorldScenes(opts: { world: Target; scenes: (name: string) => Sce
             const scene = Placed({ world: opts.world, decl: opts.scenes(String(name)), at: at, lib: opts.lib })
             return Object.freeze({
                 name: String(name),
+                origin: at,
                 get whole() { return scene.whole },
                 point: scene.point,
                 area: scene.area,

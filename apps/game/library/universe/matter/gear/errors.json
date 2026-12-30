@@ -13,5 +13,12 @@
 		"description": "Each form of tool in assets/world/forms.json says how big its head and haft are, the harm it does by kind, and what it can be made of. One of them is missing something, or names a material or a group there isn't.",
 		"source": "file",
 		"severity": "fatal"
+	},
+	"BAD_CONSTRUCTION": {
+		"code": "TERRA-GEAR-003",
+		"title": "How armour's made couldn't be read",
+		"description": "Each construction in assets/world/armour.json (mail, plate) says what it can be made of, and what a whole suit of it is like in one of them: how much goes into it, the harm it stops by kind and how long it lasts. One of them is missing something, or names a material there isn't.",
+		"source": "file",
+		"severity": "fatal"
 	}
 }

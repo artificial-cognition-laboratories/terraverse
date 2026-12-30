@@ -6,6 +6,7 @@
 #include "src/engine/runtime/game/people.h"
 #include "src/engine/runtime/game/arms/blasts.h"
 #include "src/engine/runtime/game/arms/bullets.h"
+#include "src/engine/runtime/game/arms/bursts.h"
 #include "src/engine/runtime/game/arms/charges.h"
 #include "src/engine/runtime/game/arms/detonators.h"
 #include "src/engine/runtime/game/arms/effects.h"
@@ -42,9 +43,10 @@ public:
 	const Table table;
 	Effects effects;
 	Shots shots;
-	Bullets bullets;
 	Charges charges;
 	Blasts blasts;
+	Bursts bursts;
+	Bullets bullets;
 	Guns guns;
 	Throws throws;
 	Detonators detonators;

@@ -62,7 +62,7 @@ TEST_CASE("the magic mod's spells chill, burn and strike what they reach, and st
 	game.set(wood, "core:log");
 	CHECK(magic->strike("magic:emberwake", v3f(wood.X - 0.6f, wood.Y, wood.Z), v3f(1, 0, 0)));
 	CHECK(kelvin(w, wood) >= 1200);
-	CHECK_FALSE(magic->strike("arms:pistol", f(at), v3f(1, 0, 0))); // a gun isn't a spell
+	CHECK_FALSE(magic->strike("arms:m1911", f(at), v3f(1, 0, 0))); // a gun isn't a spell
 
 	// what casting costs the server: a staff's nova on solid ground, ten times
 	cover(game, at + v3s16(-6, -6, 6), at + v3s16(6, -1, 18), "core:stone");

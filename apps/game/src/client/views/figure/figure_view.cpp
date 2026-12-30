@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/views/figure/figure_view.h"
-#include "src/client/views/figure/figure_mesh.h"
 #include "src/client/views/planetarium/camera.h"
+#include "src/engine/build/define/items/worn.h"
 #include "src/engine/platform/system/porting.h"
 #include <IVideoDriver.h>
 #include <algorithm>
@@ -28,6 +28,23 @@ void FigureView::hide()
 	m_last = 0;
 }
 
+void FigureView::wear(const std::vector<const worn::Piece *> &pieces)
+{
+	m_worn.clear();
+	m_linings.clear();
+	for (const worn::Piece *piece : pieces) {
+		const auto put = [&](const std::string &bone, int side) {
+			m_worn.push_back({ .bone = bone, .meshes = figure_mesh::fitted(*piece, side) });
+			if (piece->under)
+				m_linings[bone] = *piece->under;
+		};
+		const std::string bone = worn::BONES[piece->bone];
+		if (piece->paired())
+			put(bone + ".r", 0);
+		put(piece->paired() ? bone + ".l" : bone, 1);
+	}
+}
+
 void FigureView::draw(video::IVideoDriver *driver)
 {
 	if (!m_shown || m_rect.getArea() <= 0)
@@ -47,7 +64,17 @@ void FigureView::draw(video::IVideoDriver *driver)
 	driver->setTransform(video::ETS_PROJECTION, planetarium::OrbitCamera::perspective(aspect, 0.1f, 50.f, FOV));
 	driver->setTransform(video::ETS_VIEW, view);
 	driver->setTransform(video::ETS_WORLD, core::IdentityMatrix);
-	figure_mesh::draw(driver, figure_mesh::build(bones, core::IdentityMatrix));
+	figure_mesh::draw(driver, figure_mesh::build(bones, core::IdentityMatrix, m_linings));
+	figure::eachBonePlaced(bones, [&](const figure::Bone &bone, const core::matrix4 &at) {
+		for (const Fitted &f : m_worn) {
+			if (f.bone != bone.name)
+				continue;
+			driver->setTransform(video::ETS_WORLD, at);
+			for (const figure_mesh::Mesh &mesh : f.meshes)
+				figure_mesh::draw(driver, mesh);
+		}
+	});
+	driver->setTransform(video::ETS_WORLD, core::IdentityMatrix);
 	driver->setViewPort(core::recti(0, 0, window.Width, window.Height));
 }
 

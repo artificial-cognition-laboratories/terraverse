@@ -4,11 +4,8 @@
 #include "src/engine/runtime/game/arms/throws.h"
 
 #include "src/engine/engine.h"
-#include "src/engine/engine.h"
 #include "src/engine/runtime/game/arms/arms.h"
-#include "src/engine/runtime/game/arms/blasts.h"
-#include "src/engine/runtime/game/arms/effects.h"
-#include "src/engine/runtime/game/arms/shots.h"
+#include "src/engine/runtime/game/arms/bursts.h"
 #include "src/engine/runtime/game/arms/table.h"
 #include "src/engine/runtime/game/kinds/kinds.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
@@ -43,6 +40,8 @@ public:
 private:
 	std::string m_item;
 	float m_fuse = 0;
+	u16 m_by = 0; // who threw it, while they're here: an object's id is only this run's
+	void goOff(EntitySAO &self);
 };
 } // namespace
 
@@ -61,6 +60,7 @@ void Throws::toss(PlayerSAO &who, v3f dir)
 	Json::Value state;
 	state["item"] = item;
 	state["fuse"] = grenade->second.fuse;
+	state["by"] = who.getId();
 	Json::StreamWriterBuilder w;
 	w["indentation"] = "";
 	const v3f from = who.getEyePosition() / BS + dir * HAND;
@@ -72,23 +72,18 @@ void Throws::toss(PlayerSAO &who, v3f dir)
 	actionstream << who.getPlayer()->getName() << " throws " << item << std::endl;
 }
 
-void Throws::burst(const std::string &item, v3f at)
+void Throws::burst(const std::string &item, v3f at, u16 by)
 {
 	const auto grenade = o.table.grenades.find(item);
 	if (grenade == o.table.grenades.end())
 		throw BaseException("arms: " + item + " went off, but isn't a grenade");
-	const Grenade &g = grenade->second;
-	// its casing first, from where it was, then the blast that's cut the ground round it
-	std::uniform_real_distribution<float> unit(-1, 1);
-	for (u16 k = 0; k < g.fragments; k++) {
-		v3f d(unit(m_random), unit(m_random), unit(m_random));
-		while (d.getLengthSQ() > 1 || d.getLengthSQ() < 1e-4f)
-			d = v3f(unit(m_random), unit(m_random), unit(m_random));
-		o.shots.fire(at, d.normalize(), g.fragment, nullptr, Shots::Seen::Unseen);
-	}
-	o.blasts.release(at, g.joules);
-	if (g.sound)
-		o.effects.report(*g.sound, at);
+	o.bursts.release(grenade->second.burst, at, by);
+}
+
+bool Throws::strikes(const std::string &item) const
+{
+	const auto grenade = o.table.grenades.find(item);
+	return grenade != o.table.grenades.end() && grenade->second.strikes;
 }
 
 std::unique_ptr<EntityKind> Throws::thrown()
@@ -107,6 +102,7 @@ void Thrown::activate(EntitySAO &self, const std::string &state, u32 dtime_s)
 		throw BaseException("arms: a thrown grenade saved as something else: " + state);
 	m_item = v["item"].asString();
 	m_fuse = v["fuse"].asFloat() - dtime_s;
+	m_by = v.get("by", 0).asUInt();
 	ObjectProperties &p = *self.accessObjectProperties();
 	p.hp_max = 1;
 	p.physical = true;
@@ -125,14 +121,12 @@ void Thrown::activate(EntitySAO &self, const std::string &state, u32 dtime_s)
 void Thrown::step(EntitySAO &self, float dtime, const CollisionMoveResult *moved)
 {
 	m_fuse -= dtime;
-	if (m_fuse <= 0) {
-		ServerEnvironment &env = *self.getEnv();
-		self.markForRemoval();
-		env.world().terra->arms->throws.burst(m_item, self.getBasePosition() / BS);
-		return;
-	}
+	if (m_fuse <= 0)
+		return goOff(self);
 	if (!moved || !moved->collides)
 		return;
+	if (self.getEnv()->world().terra->arms->throws.strikes(m_item))
+		return goOff(self);
 	// off what it hit: back up a little from the ground, slowed along it; off a wall, back
 	for (const CollisionInfo &c : moved->collisions) {
 		v3f v = self.getVelocity();
@@ -147,6 +141,12 @@ void Thrown::step(EntitySAO &self, float dtime, const CollisionMoveResult *moved
 		}
 		self.setVelocity(v);
 	}
+}
+
+void Thrown::goOff(EntitySAO &self)
+{
+	self.markForRemoval();
+	self.getEnv()->world().terra->arms->throws.burst(m_item, self.getBasePosition() / BS, m_by);
 }
 
 std::string Thrown::state(const EntitySAO &self) const

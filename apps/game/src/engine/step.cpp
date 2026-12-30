@@ -53,6 +53,7 @@ World::Stepped World::step(float dtime)
 		if (terra->creatures) { TF_ZONE("World: creatures"); terra->creatures->spawner.step(dtime); } // the wild, about players (sprint 182)
 		if (terra->edge) { TF_ZONE("World: edge"); terra->edge->step(); } // fallen off a disc or a cube (sprint 188)
 		if (terra->arms) { TF_ZONE("World: arms"); terra->arms->guns.step(); terra->arms->bullets.step(dtime); terra->arms->spouts.step(dtime); } // reloads done, ammunition shown (sprint 154); drops flying (189)
+		if (terra->melee) { TF_ZONE("World: melee"); terra->melee->step(); } // guards raised (sprint 208)
 		if (terra->magic) { TF_ZONE("World: magic"); terra->magic->step(dtime); } // bolts flying (sprint 184)
 		if (terra->auras) { TF_ZONE("World: auras"); terra->auras->step(); } // what's held, worn (sprint 184)
 		{ TF_ZONE("World: matter"); stepped.matter = terraStepMatter(*this, dtime); }

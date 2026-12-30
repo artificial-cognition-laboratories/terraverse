@@ -1,5 +1,5 @@
 // The Store (sprints 186-187): its steel door bought open, letting the horde in by its windows too, and the wall
-// inside, whose panel sells the shotgun and its shells: opened there, or anywhere by G.
+// inside, whose panel sells the guns and their rounds: opened there, or anywhere by G.
 import type { MatchT } from "../match"
 import { RULES } from "../rules"
 import type { PointsT } from "../shop/points"

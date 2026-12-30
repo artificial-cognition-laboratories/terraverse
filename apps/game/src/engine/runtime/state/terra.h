@@ -17,7 +17,9 @@
 #include "src/engine/runtime/game/effects/auras.h"
 #include "src/engine/runtime/game/effects/played.h"
 #include "src/engine/runtime/game/magic/magic.h"
+#include "src/engine/runtime/game/melee/melee.h"
 #include "src/engine/runtime/game/field/field.h"
+#include "src/engine/build/define/forms/armoury.h"
 #include "src/engine/build/define/forms/forms.h"
 #include "src/engine/runtime/sim/edge/edge.h"
 #include "library/universe/matter/matter/matter.h"
@@ -47,6 +49,8 @@ struct ServerTerra
 {
 	// cutting (sprint 123): what tools peel off blocks, and each player's chosen cut
 	std::unique_ptr<forms::Forms> forms; // what a hand tool is (sprint 152): before what asks a tool's form
+	std::unique_ptr<forms::Armoury> armoury; // how armour's made (sprint 205)
+	std::unique_ptr<melee::Melee> melee; // blows by hand (sprint 208): after the forms, which say how each fights
 	std::unique_ptr<cut::Cuts> cuts;
 	std::unique_ptr<dig::Digs> digs; // the shovel (sprint 124)
 	stations::Stations stations; // the bench each player has open (sprint 200)

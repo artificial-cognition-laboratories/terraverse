@@ -28,7 +28,7 @@ sidecar::Entries Stats::calls()
 	using sidecar::Refusal;
 	namespace answers = sidecar::answers;
 	return {
-		// [name, life, speed, dealt ×4, taken ×4]
+		// [name, life, speed, dealt ×4, taken ×4, crit chance, crit harm]
 		{ Call::PlayerStats, [this](const Args &a) {
 			RemotePlayer *rp = m_server.getEnv().getPlayer(a.string(0));
 			if (!rp || rp->getPeerId() == PEER_ID_INEXISTENT || !rp->getPlayerSAO())
@@ -45,6 +45,10 @@ sidecar::Entries Stats::calls()
 				if (!(s.dealt[i] >= 0 && s.dealt[i] <= 100 && s.taken[i] >= 0 && s.taken[i] <= 100))
 					throw Refusal("ARGUMENT_INVALID", "dealt and taken are from 0 to 100 (× the blow)");
 			}
+			s.crit_chance = (float)a.number(3 + 2 * N);
+			s.crit_harm = (float)a.number(4 + 2 * N);
+			if (!(s.crit_chance >= 0 && s.crit_chance <= 1 && s.crit_harm >= 0 && s.crit_harm <= 100))
+				throw Refusal("ARGUMENT_INVALID", "crit chance is from 0 to 1, its harm from 0 to 100");
 			m_server.world().stats.set(a.string(0), s);
 			body(m_server.world(), *rp->getPlayerSAO(), (u16)std::lround(life), (float)speed);
 			return answers::none();

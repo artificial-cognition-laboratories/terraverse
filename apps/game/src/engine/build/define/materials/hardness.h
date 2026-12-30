@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <optional>
+#include <string>
+
 class NodeDefManager;
 namespace matter { class Matter; }
 
@@ -15,5 +18,7 @@ namespace matter { class Matter; }
 namespace hardness {
 
 void grade(NodeDefManager &ndef, const matter::Matter &table);
+// MPa to crush a blend or a substance; none if it says none
+std::optional<double> strength(const std::string &id, const matter::Matter &table);
 
 } // namespace hardness

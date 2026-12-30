@@ -1,0 +1,14 @@
+{
+    "name": "@check/film",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "@check/tour": "file:./mods/tour",
+        "@terraverse/fauna": "file:../../../../../../registry/mods/fauna",
+        "@terraverse/materials": "file:../../../../../../registry/mods/materials"
+    },
+    "overrides": {
+        "@terraverse/materials": "file:../../../../../../registry/mods/materials"
+    }
+}

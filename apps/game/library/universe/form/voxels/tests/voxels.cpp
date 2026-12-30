@@ -62,7 +62,7 @@ TEST_CASE("ItCrossesTheWireUnchanged")
 TEST_CASE("ABadGridSaysWhatsWrong")
 {
 	refuses([] { Voxels::make({ 0, 1, 1 }, { 1 }, {}); }, "a side of 0");
-	refuses([] { Voxels::make({ 65, 1, 1 }, { 1 }, std::vector<u8>(65)); }, "a side of 65");
+	refuses([] { Voxels::make({ 241, 1, 1 }, { 1 }, std::vector<u8>(241)); }, "a side of 241");
 	refuses([] { Voxels::make({ 2, 1, 1 }, { 1 }, { 1 }); }, "1 cells for a grid of 2");
 	refuses([] { Voxels::make({ 1, 1, 1 }, { 1 }, { 2 }); }, "past the palette");
 	refuses([] { Voxels::make({ 1, 1, 1 }, {}, { 0 }); }, "0 colours");
@@ -78,7 +78,7 @@ TEST_CASE("AFinerGridKeepsItsGrainOverTheWire")
 	fine.serialize(os);
 	std::istringstream is(os.str());
 	CHECK(Voxels::deSerialize(is).grain() == Grain::THIRTY_SECOND);
-	refuses([] { Voxels::make({ 1, 1, 1 }, { 1 }, { 1 }, (Grain)24); }, "16 or 32");
+	refuses([] { Voxels::make({ 1, 1, 1 }, { 1 }, { 1 }, (Grain)24); }, "16, 32, 64 or 128");
 }
 
 TEST_CASE("WhereItsHeldCrossesTheWire")

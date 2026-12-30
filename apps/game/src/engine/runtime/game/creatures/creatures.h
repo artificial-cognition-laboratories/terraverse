@@ -65,6 +65,7 @@ struct Hatching
 	Origin origin = Origin::Mod;
 	std::map<std::string, float> genes = {};
 	std::optional<u16> health = std::nullopt;
+	std::optional<u32> seed = std::nullopt; // which one of them, and what it does by chance: the same again. None: any
 };
 
 // What a mod has one do (sprint 185), over its own temper: go after something, go somewhere, stand, or be itself.
@@ -75,6 +76,7 @@ struct Goal
 	u16 target = 0;   // Chase: the object it's after
 	v3f to;           // Go: where (BS, its feet)
 	bool breaks = false; // it strikes a block in its way until it gives
+	float pace = 0.9f;   // Chase, Go: how fast, of its top speed
 };
 
 // What mods are told of one, as it happens (server/game/modapi/bodies.h).

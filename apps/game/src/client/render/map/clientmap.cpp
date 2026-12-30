@@ -760,6 +760,7 @@ void ClientMap::updateDrawListWalked()
 	g_profiler->avg("MapBlocks occlusion culled [#]", blocks_occlusion_culled);
 	g_profiler->avg("MapBlocks frustum culled [#]", blocks_frustum_culled);
 	g_profiler->avg("MapBlocks drawn [#]", m_drawlist.size());
+	trace::count("Draw list: drawn [#]", m_drawlist.size(), trace::Fold::Max); // Terraverse: as the other culler tells it
 }
 
 void ClientMap::touchMapBlocks()

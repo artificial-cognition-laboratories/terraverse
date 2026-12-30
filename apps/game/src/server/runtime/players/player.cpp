@@ -229,9 +229,9 @@ void layOut(Server *server, RemotePlayer *player, PlayerSAO *sao)
 	InventoryList *craft = inv->getList("craft") ? inv->getList("craft") : inv->addList("craft", stations::Stations::GRID * stations::Stations::GRID);
 	craft->setSize(stations::Stations::GRID * stations::Stations::GRID); // the page shows its corner, a bench all of it (sprint 200)
 	craft->setWidth(stations::Stations::GRID);
-	// what they wear: head, chest, legs, feet (sprint 196; modapi/worn)
-	InventoryList *worn = inv->getList("worn") ? inv->getList("worn") : inv->addList("worn", 4);
-	worn->setSize(4);
+	// what they wear, a slot each (sprint 196; modapi/worn): one kept before there were hands grows it
+	InventoryList *worn = inv->getList(worn::LIST) ? inv->getList(worn::LIST) : inv->addList(worn::LIST, worn::SLOTS.size());
+	worn->setSize(worn::SLOTS.size());
 	worn->setWidth(1);
 	// the creative hand tf_player kept here (sprint 119): creative digs at once without one now
 	if (InventoryList *hand = inv->getList("hand"))
@@ -335,6 +335,9 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 	RemotePlayer *player = sao->getPlayer();
 	// a mod's panel, asking or closed (sprint 187): its mod's to answer
 	if (modapi::ModApi *mods = server->modapi(); mods && mods->panels.heard(player->getName(), name, payload))
+		return true;
+	// their camera, a mod's for now (sprint 207)
+	if (modapi::ModApi *mods = server->modapi(); mods && mods->cameras.heard(player->getName(), name, payload))
 		return true;
 	// a key a mod took (sprint 187)
 	if (modapi::ModApi *mods = server->modapi(); mods && mods->keys.heard(player->getName(), name, payload))

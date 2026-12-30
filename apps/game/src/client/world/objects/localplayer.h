@@ -47,6 +47,7 @@ public:
 	// doesn't support health points
 	u16 hp = 0;
 	bool touching_ground = false;
+	bool unseen = false; // Terraverse: carrying a film's camera, not in its picture (sprint 207)
 	// This oscillates so that the player jumps a bit above the surface
 	bool in_liquid = false;
 	// This is more stable and defines the maximum speed of the player

@@ -12,6 +12,8 @@
 
 - Matter step got slower with sprint 194's substances: ~140 awake cells step in ~9 ms (was under 5). `tests/game/magic.cpp` bound raised to 12 ms for v0.1.36 (TEMP); bring it back down.
 
+- Holes where near land meets far on steep ground, in a small window: at 960x540 with `voxel_pixels` 3, sky shows through a cliff about 150 blocks off (at 1080p that cliff is all near land). Seen filming sprint 207; `terral film photo first_light/dusk@0.5 --size 960x540` in registry/servers/films with those settings.
+
 - add ":mod x" commands for in game mod management.
 - add ":time pause" + ":time play" commands to time mod.
 - remember game state like 1st or 3rd person
@@ -19,6 +21,7 @@
 - add realistic explosions, magic and so on.
 - generate full sound library
 - add luantis terrain gen as the default option in create world. and set terragen to be the "realistic" option. 
+- add a button for rear facing camera view
 
 ## Debugger
 

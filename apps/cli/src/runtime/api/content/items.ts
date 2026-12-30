@@ -1,13 +1,15 @@
 import { err } from "../../../errors"
 import { tags } from "./tags"
-import { arms, type DetonatorRow, type GrenadeRow, type GunRow, type SpoutRow } from "./arms"
+import { arms, movingOf, type PieceRow, type DetonatorRow, type GrenadeRow, type GunRow, type SpoutRow } from "./arms"
 import { spells, type SpellRow } from "./spells"
 import { gear } from "./gear"
 import type { RunningT } from "../../running"
 import { describe } from "./blocks"
 import type { ArtT } from "../art"
-import type { Voxels } from "../art/light"
+import { GRAINS, type Grain, type Voxels } from "../art/light"
 import { holdOf, type HeldVoxels } from "./hold"
+import { fittedOf, type FittedRow } from "./fitted"
+import { WEAR_SLOTS } from "./worn"
 import type { Node } from "../shape"
 import type { ShapesT } from "../shape"
 import type { DesignRow } from "./machines"
@@ -26,7 +28,7 @@ export type ItemRow = {
     readonly tool: boolean
     /** The hand tool it is, whatever it's made of: what it does is the form's (the engine's forms.json); null for none. */
     readonly form: string | null
-    /** What it's made of (sprint 203): "bronze"; null for steel, or an item of no form. */
+    /** What it's made of (sprint 203): "bronze"; null for steel, or an item of no form that isn't armour. */
     readonly of: string | null
     /** What it is as a machine's part; null for an item that isn't one. */
     readonly part: PartRow | null
@@ -34,6 +36,8 @@ export type ItemRow = {
     readonly design: DesignRow | null
     /** What it is as arms (sprint 154): a gun, a grenade, a detonator; null when it isn't. */
     readonly gun: GunRow | null
+    /** A gun's parts, its body the first, each as cells and how far it goes (sprint 208); none: it's all one. */
+    readonly moving: readonly PieceRow[]
     readonly grenade: GrenadeRow | null
     readonly detonator: DetonatorRow | null
     /** A spout (sprint 189): the dig button pours its stream, R fills it; null when it isn't one. */
@@ -42,8 +46,12 @@ export type ItemRow = {
     readonly spell: SpellRow | null
     /** An effect worn while it's held (sprint 184): a staff's mist, a blade's embers; null for none. */
     readonly aura: string | null
-    /** The slot it's worn in: 1 head, 2 chest, 3 legs, 4 feet; 0 if it isn't (sprint 196). */
+    /** The slot it's worn in, its place in WEAR_SLOTS from 1; 0 if it isn't (sprint 196). */
     readonly wear: number
+    /** What it is on the body of who wears it (sprint 205); none for what isn't drawn there. */
+    readonly fitted: readonly FittedRow[]
+    /** How it's made, as armour of `of` ("mail"): what it stops, weighs and stands is the engine's; null: it stops nothing. */
+    readonly armour: string | null
     /** Right-clicked in hand, it's drunk: one gone, players.on("drink") told. */
     readonly drink: boolean
     /** What it is among others (sprint 201): "linen", "dye"; a recipe takes any with a tag. */
@@ -80,12 +88,17 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
         const description: unknown = Reflect.get(def, "description") ?? describe(name)
         if (typeof description !== "string" || description === "") throw err("ARGUMENT_INVALID", { detail: `${name}: description is what players see it called` })
         // a shape is what the thing is; its icon is drawn from it unless the mod draws its own
-        const shape = Reflect.get(def, "shape")
+        const fitted = fittedOf(name, def, { art: opts.art, shapes: opts.shapes })
+        // (what's worn is its pieces, put together as a body stands, unless it says otherwise)
+        const grain = grainOf(name, def, fitted ? 32 : 16) // (in the hand as it is on the body)
+        const moving = movingOf(name, def, grain, { art: opts.art, shapes: opts.shapes })
+        const shape = moving?.whole ?? Reflect.get(def, "shape") ?? fitted?.whole
         const icon = Reflect.get(def, "icon") ?? (shape === undefined ? undefined : opts.art.api.icon(shape, { view: Reflect.get(def, "view") }))
         if (icon === undefined) throw err("ASSET_MISSING", { detail: `${name}: an item needs a shape, or an icon (a file, or art.texture)` })
         const form: unknown = Reflect.get(def, "form") ?? null
         if (form !== null && !(typeof form === "string" && gear.forms.includes(form))) throw err("ARGUMENT_INVALID", { detail: `${name}: form is one of ${gear.forms.join(", ")}` })
-        const of = ofWhat(name, def, form)
+        const armour = armourOf(name, def, form)
+        const of = ofWhat(name, def, form ?? armour)
         const armed = arms.item(name, def)
         const spell = spells.item(name, def)
         if (spell && (armed.gun || armed.grenade || armed.detonator || armed.spout)) throw err("ARGUMENT_INVALID", { detail: `${name}: an item is a spell or arms, not both` })
@@ -95,14 +108,12 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
         if (form !== null && !tool) throw err("ARGUMENT_INVALID", { detail: `${name}: a ${form} is a tool` })
         // what the hand holds: the thing, or a model of what's too big to hold (a machine's own)
         const held = Reflect.get(def, "held") ?? shape
-        const grain: unknown = Reflect.get(def, "grain") ?? 16
-        if (grain !== 16 && grain !== 32) throw err("ARGUMENT_INVALID", { detail: `${name}: grain is 16 or 32 cells a metre` })
         const voxels = held === undefined ? null : opts.art.held(held, name, grain)
         const as = placed(voxels)
         const hold = holdOf(name, def, voxels)
         // (a machine's part is built at the world's grain: its boxes and joints are sixteenths)
         if (as.part && grain !== 16) throw err("ARGUMENT_INVALID", { detail: `${name}: a part is drawn in sixteenths (grain 16)` })
-        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels && { ...voxels, hold: hold }, tool: tool, form: form, of: of, part: as.part, design: as.design, gun: armed.gun, grenade: armed.grenade, detonator: armed.detonator, spout: armed.spout, spell: spell, aura: spells.aura(name, def), wear: wearOf(name, def), drink: drinkOf(name, def), imbue: imbueOf(name, def), tags: tags.of(name, def) })
+        rows.set(name, { name: name, description: description, icon: opts.media.texture(mod, icon), voxels: voxels && { ...voxels, hold: hold }, tool: tool, form: form, of: of, part: as.part, design: as.design, gun: armed.gun, moving: (voxels && moving?.pieces(voxels)) ?? [], grenade: armed.grenade, detonator: armed.detonator, spout: armed.spout, spell: spell, aura: spells.aura(name, def), wear: wearOf(name, def), fitted: fitted?.rows ?? [], armour: armour, drink: drinkOf(name, def), imbue: imbueOf(name, def), tags: tags.of(name, def) })
         const type = Object.freeze({ name: name })
         if (as.part && voxels) parts.set(type, { name: name, shape: opts.shapes.of(shape, `${name}'s shape`), origin: voxels.origin })
         return type
@@ -114,8 +125,8 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
         const media = (v: string | null) => (v === null ? null : sound(v))
         return [...rows.values()].map(row => ({
             ...row,
-            gun: row.gun && { ...row.gun, sound: media(row.gun.sound), reloadSound: media(row.gun.reloadSound) },
-            grenade: row.grenade && { ...row.grenade, sound: media(row.grenade.sound) },
+            gun: row.gun && arms.heard.gun(row.gun, media),
+            grenade: row.grenade && arms.heard.grenade(row.grenade, media),
             spell: row.spell && { ...row.spell, sound: media(row.spell.sound), hitSound: media(row.spell.hitSound) },
         }))
     }
@@ -130,24 +141,42 @@ export function Items(opts: { running: RunningT; media: MediaT; art: ArtT; shape
 
 export type ItemsT = ReturnType<typeof Items>
 
+/** How finely it's drawn in the hand: cells a metre. */
+function grainOf(name: string, def: object, otherwise: Grain): Grain {
+    const v: unknown = Reflect.get(def, "grain") ?? otherwise
+    const grain = GRAINS.find(g => g === v)
+    if (!grain) throw err("ARGUMENT_INVALID", { detail: `${name}: grain is ${GRAINS.join(", ")} cells a metre` })
+    return grain
+}
+
+/** How armour's made ("mail"); null for what isn't armour. */
+function armourOf(name: string, def: object, form: string | null): string | null {
+    const v: unknown = Reflect.get(def, "armour")
+    if (v === undefined) return null
+    if (typeof v !== "string" || !gear.constructions.includes(v)) throw err("ARGUMENT_INVALID", { detail: `${name}: armour is how it's made: ${gear.constructions.join(", ")}` })
+    if (form !== null) throw err("ARGUMENT_INVALID", { detail: `${name}: it's armour or a ${form}, not both` })
+    if (Reflect.get(def, "wear") === undefined) throw err("ARGUMENT_INVALID", { detail: `${name}: armour's worn somewhere: say which slot (wear)` })
+    if (Reflect.get(def, "of") === undefined) throw err("ARGUMENT_INVALID", { detail: `${name}: armour stops what its material does: say what it's of` })
+    return v
+}
+
 /** What it's made of: a material its form takes; null if it doesn't say. */
 function ofWhat(name: string, def: object, form: string | null): string | null {
     const v: unknown = Reflect.get(def, "of")
     if (v === undefined) return null
-    if (form === null) throw err("ARGUMENT_INVALID", { detail: `${name}: of is what a form's made of, and it has no form` })
+    if (form === null) throw err("ARGUMENT_INVALID", { detail: `${name}: of is what a form or armour's made of, and it's neither` })
     const material = gear.get(v)
     const taken = gear.taking(form)
-    if (!taken.includes(material)) throw err("ARGUMENT_INVALID", { detail: `${name}: a ${form} can't be made of ${material.id}: it takes ${taken.map(m => m.id).join(", ")}` })
+    if (!taken.includes(material)) throw err("ARGUMENT_INVALID", { detail: `${name}: ${form} can't be made of ${material.id}: it takes ${taken.map(m => m.id).join(", ")}` })
     return material.id
 }
 
-const WEAR = ["head", "chest", "legs", "feet"] as const
-/** Which slot an item's worn in, 1–4; 0 if it says none. */
+/** Which slot an item's worn in, from 1; 0 if it says none. */
 function wearOf(name: string, def: object): number {
     const v: unknown = Reflect.get(def, "wear")
     if (v === undefined) return 0
-    const i = WEAR.indexOf(v as never)
-    if (i < 0) throw err("ARGUMENT_INVALID", { detail: `${name}: wear is one of ${WEAR.join(", ")}` })
+    const i = WEAR_SLOTS.indexOf(v as never)
+    if (i < 0) throw err("ARGUMENT_INVALID", { detail: `${name}: wear is one of ${WEAR_SLOTS.join(", ")}` })
     return i + 1
 }
 

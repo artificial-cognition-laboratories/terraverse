@@ -72,6 +72,14 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/sward/view.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/flight/flight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/shots/shots.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/film/exposure.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/film/film.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/film/lens.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/film/plate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/film/order.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/film/overlay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/film/quiet.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/film/reel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/boot/watch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/boot/frames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/bent.cpp
@@ -129,7 +137,9 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/perch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/aloft.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/figure.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/player/carried.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/held_item.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/player/wardrobe.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/blocks/edit_latency.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/gathering.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/punches.cpp

@@ -2175,6 +2175,11 @@ std::vector<std::pair<std::string, std::string>> Client::takeUiValues()
 	return std::exchange(m_ui_values, {});
 }
 
+std::vector<std::pair<std::string, std::string>> Client::takeCamera()
+{
+	return std::exchange(m_camera_values, {});
+}
+
 void Client::sendUiEvent(const std::string &name, const std::string &payload_json)
 {
 	NetworkPacket pkt(TOSERVER_UI, 0);

@@ -197,6 +197,7 @@ void RemoteClient::GetNextBlocks (
 		Get the starting value of the block finder radius.
 	*/
 	if (m_last_center != center) {
+		m_sent_all = false;
 		m_nearest_unsent_d = 0;
 		m_last_center = center;
 		m_map_send_completion_timer = 0.0f;
@@ -204,6 +205,7 @@ void RemoteClient::GetNextBlocks (
 	// reset the unsent distance if the view angle has changed more that 10% of the fov
 	// (this matches isBlockInSight which allows for an extra 10%)
 	if (camera_dir.dotProduct(m_last_camera_dir) < std::cos(camera_fov * 0.1f)) {
+		m_sent_all = false;
 		m_nearest_unsent_d = 0;
 		m_last_camera_dir = camera_dir;
 		m_map_send_completion_timer = 0.0f;
@@ -473,11 +475,14 @@ queue_full_break:
 
 	// If nothing was found for sending and nothing was queued for
 	// emerging, continue next time browsing from here
+	if (nearest_emerged_d != -1 || nearest_sent_d != -1)
+		m_sent_all = false;
 	if (nearest_emerged_d != -1) {
 		new_nearest_unsent_d = nearest_emerged_d;
 	} else {
 		if (d > full_d_max) {
 			new_nearest_unsent_d = 0;
+			m_sent_all = nearest_sent_d == -1;
 			m_nothing_to_send_pause_timer = 2.0f;
 			infostream << "Server: Player " << m_name << ", peer_id=" << peer_id
 				<< ": full map send (d=" << d << ") completed after "
@@ -523,6 +528,7 @@ void RemoteClient::SetBlockNotSent(v3s16 p, bool low_priority)
 	// remove the block from sending and sent sets,
 	// and reset the scan loop if found
 	if (m_blocks_sending.erase(p) + m_blocks_sent.erase(p) > 0) {
+		m_sent_all = false;
 		// Note that we do NOT use the euclidean distance here.
 		// getNextBlocks builds successive cube-surfaces in the send loop.
 		// This resets the distance to the maximum cube size that
@@ -558,6 +564,7 @@ void RemoteClient::forgetArea(v3s16 low, v3s16 high)
 	for (auto it = m_blocks_sending.begin(); it != m_blocks_sending.end();)
 		it = in(*it) ? m_blocks_sending.erase(it) : std::next(it);
 	m_nearest_unsent_d = 0;
+	m_sent_all = false;
 }
 
 void RemoteClient::fixupNodePrediction(InteractAction action,

@@ -27,7 +27,8 @@ ModApi::ModApi(Opts o) :
 	stats({ .server = o.server }),
 	worn({ .server = o.server, .outbox = outbox }),
 	drinks({ .server = o.server, .outbox = outbox }),
-	handlers({ outbox.calls(), game.calls(), players.calls(), store.calls(), time.calls(), worlds.calls(), blocks.calls(), catalogue.calls(), bodies.calls(), matter.calls(), structures.calls(), ui.calls(), panels.calls(), keys.calls(), prompts.calls(), deaths.calls(), spells.calls(), effects.calls(), stats.calls(), worn.calls() })
+	cameras({ .server = o.server, .outbox = outbox }),
+	handlers({ outbox.calls(), game.calls(), players.calls(), store.calls(), time.calls(), worlds.calls(), blocks.calls(), catalogue.calls(), bodies.calls(), matter.calls(), structures.calls(), ui.calls(), panels.calls(), keys.calls(), prompts.calls(), deaths.calls(), spells.calls(), effects.calls(), stats.calls(), worn.calls(), cameras.calls() })
 {}
 
 void ModApi::fresh()
@@ -40,6 +41,7 @@ void ModApi::fresh()
 	deaths.reset();
 	effects.reset();
 	stats.reset();
+	cameras.reset();
 }
 
 } // namespace modapi

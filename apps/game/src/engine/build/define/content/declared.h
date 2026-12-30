@@ -10,7 +10,9 @@
 #include "src/engine/runtime/game/magic/spell.h"
 #include "library/universe/form/voxels/voxels.h"
 #include "src/engine/runtime/sim/machines/workshop/design.h"
+#include "src/engine/build/define/items/moving.h"
 #include "src/engine/build/define/items/part.h"
+#include "src/engine/build/define/items/worn.h"
 #include <array>
 #include <optional>
 #include <string>
@@ -26,7 +28,7 @@ struct Content {
 		std::array<std::string, 6> tiles;  // top, bottom, right, left, back, front: media names
 		std::string matter;
 		double share;
-		std::optional<double> charge; // J it goes off with, if it's a charge (sprint 154)
+		std::optional<arms::Burst> charge; // what it goes off as, if it's a charge (sprint 154)
 		int light = 0;                // 0–14 it shines (sprint 189)
 		// its shape in sixteenths, [x1, y1, z1, x2, y2, z2], when it isn't a cube: boxes standing as placed, or mounted
 		// (one each on a floor, against a wall at x = 0, hung from a ceiling)
@@ -94,12 +96,15 @@ struct Content {
 		std::optional<Part> part;
 		std::optional<workshop::Design> design; // what placing it stands there
 		std::optional<arms::Gun> gun;             // what it is as arms (sprint 154)
+		std::vector<moving::Piece> moving;        // its moving parts, its body the first (sprint 208); none: all one
 		std::optional<arms::Grenade> grenade;
 		std::optional<arms::Detonator> detonator;
 		std::optional<arms::Spout> spout;         // what it pours (sprint 189)
 		std::optional<magic::Spell> spell;        // what casting it does (sprint 184)
 		std::optional<std::string> aura;          // an effect worn while it's held
-		int wear = 0;      // the slot it's worn in (1 head, 2 chest, 3 legs, 4 feet), 0 if it isn't (sprint 196)
+		int wear = 0;      // the slot it's worn in (of worn::SLOTS, from 1), 0 if it isn't (sprint 196)
+		std::vector<worn::Piece> fitted; // what it is on the body, worn (sprint 205)
+		std::optional<std::string> armour; // how it's made (armour.json: "mail"), of `of`: what it stops; none: clothes
 		bool drink = false; // right-clicked in hand, it's drunk (sprint 196)
 		std::string imbue_element; // a blade imbued: each melee blow also does imbue_harm of this element ("" for none)
 		float imbue_harm = 0;

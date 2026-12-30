@@ -26,6 +26,7 @@ export function Declared<T>(opts: { running: RunningT; what: string; unknown: Er
             if (found === undefined) throw err(opts.unknown, { detail: `there's no ${opts.what.slice(0, -1)} ${String(name)}` })
             return found
         },
+        list: (): readonly T[] => [...known.values()],
         seal(): void { sealed = true },
     }
 }

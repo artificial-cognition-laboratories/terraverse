@@ -54,8 +54,8 @@ TEST_CASE("holdout: a match begins, rounds come, kills are paid, the wall opens 
 		// the wall: a mod's panel, opened, and a sale asked of it as a page asks (sprint 187)
 		{ "the wall's panel opens for the body", [&] { body.say("/horde shop"); }, HORDE + "the wall opened for body", 10 },
 		{ "the panel's ask reaches its mod",
-				[&] { body.ui("panel.event", R"({"mod":"@terraverse/horde","id":"1","name":"buy","args":["shells"]})"); },
-				HORDE + "body asks the wall for shells", 10 },
+				[&] { body.ui("panel.event", R"({"mod":"@terraverse/horde","id":"1","name":"buy","args":["arms:kar98k"]})"); },
+				HORDE + "body asks the wall for arms:kar98k", 10 },
 		// G: the wiki's key, taken by horde for the shop, pressed as a client sends it (sprint 187)
 		{ "G, the key horde took, opens the wall",
 				[&] { body.ui("panel.close", panel("1")); body.ui("key", R"({"key":"wiki"})"); },

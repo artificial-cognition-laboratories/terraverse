@@ -45,7 +45,8 @@ function desktopless(e: Env): Env {
 async function startSway(dir: string, screen: { w: number; h: number }) {
     const said = join(dir, "display")
     const log = join(dir, "sway.log")
-    writeFileSync(join(dir, "sway.conf"), `xwayland force\noutput HEADLESS-1 resolution ${screen.w}x${screen.h}\nexec sh -c 'echo "$DISPLAY" > ${said}'\n`)
+    // (no border: what's drawn is the whole screen, to the pixel)
+    writeFileSync(join(dir, "sway.conf"), `xwayland force\ndefault_border none\noutput HEADLESS-1 resolution ${screen.w}x${screen.h}\nexec sh -c 'echo "$DISPLAY" > ${said}'\n`)
     const proc = Bun.spawn(["sway", "--unsupported-gpu", "-c", join(dir, "sway.conf")], {
         env: { ...desktopless(process.env), WLR_BACKENDS: "headless", WLR_LIBINPUT_NO_DEVICES: "1" },
         stdout: "ignore", stderr: Bun.file(log),

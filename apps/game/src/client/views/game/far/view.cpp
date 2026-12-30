@@ -215,6 +215,8 @@ void View::update(const Camera &camera, ClientMap &map, float near_range, bool r
 			moving.heading.y += frame->axes[i].y * share;
 			moving.heading.z += frame->axes[i].z * share;
 		}
+	if (camera.shot())
+		framed(moving, camera, *frame);
 	ScopeProfiler timed(g_profiler, "Far view update [us]", SPT_GRAPH_ADD, PRECISION_MICRO);
 	m_tiles->update(moving);
 	// what it chose (the debugger's counters): stand-ins mean holes the backdrop shows through
@@ -226,6 +228,46 @@ void View::update(const Camera &camera, ClientMap &map, float near_range, bool r
 	g_profiler->avg("Far view: finest tiles drawn [#]", finest); // (boxes even smooth: far_smooth)
 	g_profiler->avg("Far view: tiles wanted [#]", m_tiles->pending());
 	m_eye = eye;
+}
+
+// A shot's lens (client/app/film): only the land it takes in is chosen. A long one wants every tile finer, and all
+// round it that was several times the memory of what it saw. By its compass directions alone, whatever its height
+// over the land; one that looks near enough straight down sees all round.
+void View::framed(Eye &eye, const Camera &camera, const planet::Atlas::Frame &frame) const
+{
+	constexpr float MARGIN = 1.3f, LEAST = 0.35f; // over what it sees, for where it's turning to
+	const v3f look = camera.shot()->look, up = camera.shot()->up, right = up.crossProduct(look).normalize();
+	const float high = std::tan(camera.getFovY() / 2), wide = std::tan(camera.getFovX() / 2);
+	const v3f level = v3f(look.X, 0, look.Z).normalize(), beside(level.Z, 0, -level.X);
+	float most = 0;
+	for (const float x : { -wide, wide })
+		for (const float y : { -high, high }) {
+			const v3f corner = look + right * x + up * y;
+			const float ahead = corner.dotProduct(level);
+			if (ahead < 0.05f)
+				return;
+			most = std::max(most, std::abs(corner.dotProduct(beside)) / ahead);
+		}
+	const auto planet = [&](const v3f &v) {
+		Tiling::Vec out{ 0, 0, 0 };
+		for (int i = 0; i < 3; i++) {
+			const float share = i == 0 ? v.X : i == 1 ? v.Y : v.Z;
+			out.x += frame.axes[i].x * share;
+			out.y += frame.axes[i].y * share;
+			out.z += frame.axes[i].z * share;
+		}
+		return out;
+	};
+	eye.look = planet(level);
+	eye.right = planet(beside);
+	eye.upward = planet(v3f(0, 1, 0));
+	eye.wide = most * MARGIN + LEAST;
+	eye.high = 1000; // (any height at all)
+	// what's chosen goes by the distance it's fine to, squared, and the angle it's seen over: held to what a 28 mm
+	// lens takes in at 1080p, a longer one's (or a bigger picture's) cells some pixels wider past that
+	constexpr float HIGH = 0.43f, WIDE = HIGH * 16 / 9 * MARGIN + LEAST;
+	static const float most_split = detail::Sight::of(1080, 2 * std::atan(HIGH), 2).reach(-1) / (float)TILE;
+	eye.split = std::min(eye.split, most_split * std::sqrt(WIDE / eye.wide));
 }
 
 bool View::near(const TileKey &key) const

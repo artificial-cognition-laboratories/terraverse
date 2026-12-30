@@ -92,7 +92,7 @@ TEST_CASE("an egg hatches a deer, which wanders on its feet, is saved as itself,
 	CHECK(saved.find("seed") != std::string::npos);
 
 	// punched by a stick-like hand, it loses health and runs; punched enough, it's gone
-	const ToolCapabilities hand(1.0f, 1, ToolGCMap(), DamageGroup{ { "fleshy", 3 } });
+	const ToolCapabilities hand(1.0f, 1, ToolGCMap(), DamageGroup{ { "cut", 3 } });
 	const v3f before = deer->getBasePosition();
 	const u16 hp = deer->getHP();
 	deer->punch(v3f(1, 0, 0), hand, nullptr, 10, 0);
@@ -192,7 +192,7 @@ TEST_CASE("shears take a sheep's fleece and leave it alive, once till it's grown
 
 	// killed with a knife in hand, it leaves the most it can
 	ann.setWieldedItem(ItemStack("tools:iron_knife", 1, 0, w.items.get()));
-	const ToolCapabilities killing(1.0f, 1, ToolGCMap(), DamageGroup{ { "fleshy", 1000 } });
+	const ToolCapabilities killing(1.0f, 1, ToolGCMap(), DamageGroup{ { "cut", 1000 } });
 	one->punch(v3f(1, 0, 0), killing, &ann, 10, 0);
 	CHECK(one->isGone());
 	CHECK(dropped(w).find("fauna:bone 2") != std::string::npos);
@@ -206,7 +206,7 @@ TEST_CASE("a creature leaves what its species drops where it dies; one a mod's g
 		EntitySAO *sheep = creatures::Creatures::hatch(*w.env, { .species = "fauna:sheep", .feet = intToFloat(O, BS), .origin = origin });
 		REQUIRE(sheep);
 		game.run(0.5f);
-		const ToolCapabilities killing(1.0f, 1, ToolGCMap(), DamageGroup{ { "fleshy", 1000 } });
+		const ToolCapabilities killing(1.0f, 1, ToolGCMap(), DamageGroup{ { "cut", 1000 } });
 		sheep->punch(v3f(1, 0, 0), killing, nullptr, 10, 0);
 		CHECK(sheep->isGone());
 		game.run(0.2f);

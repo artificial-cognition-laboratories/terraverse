@@ -95,7 +95,7 @@ private:
 	starts or stops going; stood still, and a kick always, it's the whole of it. A swing's as a punch, its right
 	hand's, and as a punch where the catalogue has no swing.
 */
-enum class Strike { PUNCH, KICK, SWING };
+enum class Strike { PUNCH, KICK, SWING, THRUST, SLASH };
 // Where a strike landed, as it landed: which, with which side (0 right, 1 left), and the fist or foot's place in
 // the figure's frame (nodes).
 struct Hit
@@ -115,7 +115,7 @@ public:
 	void jump();
 	bool stop(); // whatever's playing, it lets go of at once: something else has the body. Whether it was playing
 	// Throws one: after the one that's being thrown, if there is one.
-	void strike(Strike which);
+	void strike(Strike which, float every = 0);
 	// It's just left the ground from a jog or a run going at `pace` (nodes/s): a person's jump from one, if the
 	// catalogue has it (jump_jog, jump_run). Whether it had: without, it's a leap of the stride (Strides).
 	bool leap(float pace);
@@ -150,6 +150,8 @@ private:
 	int m_side = 0, m_next[2]{}; // the side it's striking with; the next side each strike takes
 	float m_legs = 1;            // how much its legs are the strike's, not its striding's
 	std::optional<Strike> m_queued;
+	float m_every = 0;           // s: how often it strikes (0: as recorded)
+	float m_quick = 1;           // × the recording's speed, to keep up with how often it strikes
 	bool m_followed = false;
 	void start(Strike which);
 	std::optional<Hit> m_hit;

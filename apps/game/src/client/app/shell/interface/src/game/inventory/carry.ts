@@ -181,7 +181,8 @@ export function Carry(opts: { bridge: BridgeHandle; store: GameStoreHandle; node
         if (!held.value && stack && at.list !== "craftpreview") pressed = { x: event.clientX, y: event.clientY }
         apply(click(held.value, { slot: at, stack: stack, button: button, shift: shift }, live))
     }
-    const around = () => ({ main: lists.value?.main?.stacks ?? null, hotbar: hotbar.value, store: !!nodes()?.store, binning: !!opts.binning?.() })
+    const around = () => ({ main: lists.value?.main?.stacks ?? null, hotbar: hotbar.value, store: !!nodes()?.store, binning: !!opts.binning?.(),
+        worn: lists.value?.worn?.stacks ?? null, slotOf: (item: string) => store.items[item]?.slot ?? null })
     const shifted = (step: Quick) => step.kind === "bin" ? destroy(step.slot) : apply(step)
 
     /** A press on a catalogue item (creative), shown in `form` or whole. */

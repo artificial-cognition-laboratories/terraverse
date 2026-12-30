@@ -127,6 +127,9 @@ ItemDefinition& ItemDefinition::operator=(const ItemDefinition &def)
 	wield_overlay = def.wield_overlay;
 	wield_scale = def.wield_scale;
 	voxels = def.voxels;
+	fitted = def.fitted;
+	armour = def.armour;
+	works = def.works;
 	part = def.part;
 	stack_max = def.stack_max;
 	usable = def.usable;
@@ -177,6 +180,9 @@ void ItemDefinition::reset()
 	color = video::SColor(0xFFFFFFFF);
 	wield_scale = v3f(1.0f);
 	voxels.reset();
+	fitted.clear();
+	armour.reset();
+	works.reset();
 	part.reset();
 	stack_max = 99;
 	usable = false;
@@ -281,6 +287,10 @@ void ItemDefinition::serialize(std::ostream &os, u16 protocol_version) const
 	writeU8(os, part.has_value());
 	if (part)
 		part->serialize(os);
+	// protocol_version >= 134 (Terraverse): what it is worn
+	worn::serialize(os, fitted);
+	worn::serialize(os, armour);
+	moving::serialize(os, works);
 }
 
 void ItemDefinition::deSerialize(std::istream &is, u16 protocol_version)
@@ -393,6 +403,13 @@ void ItemDefinition::deSerialize(std::istream &is, u16 protocol_version)
 			if (!voxels)
 				throw SerializationError(name + ": a part with no shape");
 			part = parts::Part::deSerialize(is, *voxels);
+		}
+		try { // Terraverse, protocol 134: what it is worn
+			fitted = worn::deSerialize(is);
+			armour = worn::armour(is);
+			works = moving::deSerialize(is);
+		} catch (const voxels::Error &e) {
+			throw SerializationError(name + ": " + e.what());
 		}
 
 		//if (!canRead(is))

@@ -17,7 +17,7 @@ u32 get32(std::istream &is);
 void putPoint(std::ostream &os, v3f p);
 v3f getPoint(std::istream &is);
 
-constexpr u8 VERSION = 2; // 2: its grain and handles (sprint 191)
+constexpr u8 VERSION = 3; // 2: its grain and handles (sprint 191); 3: its line of sight (sprint 208)
 
 // the six sides: which way, and the face's corners as offsets from the cell's own corner
 struct Side { int dx, dy, dz; std::array<v3f, 4> corners; };
@@ -36,8 +36,8 @@ Voxels Voxels::make(std::array<u16, 3> size, std::vector<u32> palette, std::vect
 {
 	if (handles && handles->carry > Carry::LONG)
 		throw Error("a carry of " + std::to_string((int)handles->carry) + ": it's held in the hand, as a pistol or as a long gun");
-	if (grain != Grain::SIXTEENTH && grain != Grain::THIRTY_SECOND)
-		throw Error(std::to_string((int)grain) + " cells a metre: a grid's are 16 or 32");
+	if (grain != Grain::SIXTEENTH && grain != Grain::THIRTY_SECOND && grain != Grain::SIXTY_FOURTH && grain != Grain::FINEST)
+		throw Error(std::to_string((int)grain) + " cells a metre: a grid's are 16, 32, 64 or 128");
 	for (u16 s : size)
 		if (s < 1 || s > MAX_SIDE)
 			throw Error("a side of " + std::to_string(s) + " cells: each is 1 to " + std::to_string(MAX_SIDE));
@@ -81,6 +81,9 @@ void Voxels::serialize(std::ostream &os) const
 		os.put((char)m_handles->support.has_value());
 		if (m_handles->support)
 			putPoint(os, *m_handles->support);
+		os.put((char)m_handles->sight.has_value());
+		if (m_handles->sight)
+			put32(os, std::bit_cast<u32>(*m_handles->sight));
 	}
 }
 
@@ -106,6 +109,8 @@ Voxels Voxels::deSerialize(std::istream &is)
 		handles->grip = getPoint(is);
 		if (is.get() == 1)
 			handles->support = getPoint(is);
+		if (is.get() == 1)
+			handles->sight = std::bit_cast<float>(get32(is));
 	}
 	if (!is)
 		throw Error("an item's voxels end early");
@@ -116,7 +121,7 @@ bool Voxels::operator==(const Voxels &o) const
 {
 	return m_size == o.m_size && m_palette == o.m_palette && m_cells == o.m_cells && m_grain == o.m_grain
 			&& m_handles.has_value() == o.m_handles.has_value()
-			&& (!m_handles || (m_handles->carry == o.m_handles->carry && m_handles->grip == o.m_handles->grip && m_handles->support == o.m_handles->support));
+			&& (!m_handles || (m_handles->carry == o.m_handles->carry && m_handles->grip == o.m_handles->grip && m_handles->support == o.m_handles->support && m_handles->sight == o.m_handles->sight));
 }
 
 std::vector<Face> faces(const Voxels &v)

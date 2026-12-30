@@ -240,6 +240,21 @@ const MAP = {
         description: "terra view --render runs the game on a display of its own to take each view. Its log is kept beside the pictures.",
         source: "cli", severity: "fatal",
     },
+    FILM_UNKNOWN: {
+        title: "There's no such film",
+        description: "A film is played and shot by the name a mod declared it under (content.films.create), and that mod must be one the server runs.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    FILM_INVALID: {
+        title: "That film can't be shot",
+        description: "A film is a set, its shots, and how they're cut. The detail names what's wrong, and in which shot.",
+        source: "runtime", severity: "fatal", expected: true,
+    },
+    FILM_FAILED: {
+        title: "The game didn't finish the film",
+        description: "terra film runs the game on a display of its own and takes each frame. Its log is kept beside what it made.",
+        source: "cli", severity: "fatal",
+    },
     SCENE_INVALID: {
         title: "That scene can't be laid",
         description: "A scene is checked before it's built: nothing floats, everything can be walked to, nothing is put into a wall. The detail names each problem and its place.",

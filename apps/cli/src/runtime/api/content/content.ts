@@ -17,6 +17,8 @@ import { Media, type MediaFile } from "./media"
 import { Substances } from "./substances"
 import { gear } from "./gear"
 import { Scenes } from "./scenes"
+import { Films, type FilmDef } from "../film"
+import type { Pieces } from "../game/ui"
 import { Things } from "./things"
 import { Declared } from "./declared"
 import { Recipes, type FiringRow, type FuelRow, type RecipeRow, type RecipesT } from "./recipes"
@@ -45,7 +47,7 @@ export type ContentTable = {
 export type ArtSource = { readonly kind: "draw"; readonly cache: string | null } | { readonly kind: "baked" }
 
 /** Content — what things are, declared while mods load and sealed after: the `content`, `shape` and `art` globals. */
-export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSource; mods: readonly ManifestMod[] }) {
+export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSource; mods: readonly ManifestMod[]; pieces: Pieces }) {
     const media = Media({})
     const substances = Substances({ channel: opts.channel })
     const materials = Materials({})
@@ -62,6 +64,7 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
     const recipes = Recipes({ running: opts.running })
     const things = Things({ running: opts.running })
     const scenes = Scenes({ running: opts.running })
+    const films = Films({ running: opts.running, pieces: opts.pieces })
     const styles = Declared<StyleDef>({ running: opts.running, what: "styles", unknown: "STYLE_UNKNOWN", read: (d, name) => styleDefs.read(d, name) })
     const prefabs = Declared<PrefabDecl>({ running: opts.running, what: "prefabs", unknown: "PREFAB_UNKNOWN", read: readPrefab })
     const lib: SceneLib = { things: things.get, styles: styles.get, prefabs: prefabs.get, shape: shapes.of }
@@ -103,6 +106,7 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
         effects: Object.freeze({ create: effects.create }),
         things: Object.freeze({ create: things.create }),
         scenes: Object.freeze({ create: scenes.create }),
+        films: Object.freeze({ create: films.create }),
         styles: Object.freeze({ create: styles.create }),
         prefabs: Object.freeze({ create: prefabs.create }),
         recipes: Object.freeze({ create: recipes.create, fire: recipes.fire, fuel: recipes.fuel }),
@@ -121,9 +125,10 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
         }
         things.seal()
         scenes.seal()
+        films.seal()
         styles.seal()
         prefabs.seal()
-        const table = { blocks: blocks.seal(), items: items.seal(media.sound), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal(), ...sealedRecipes(recipes.seal()) }
+        const table = { blocks: blocks.seal(media.sound), items: items.seal(media.sound), media: media.list(), plants: plants.seal(), creatures: creatures.seal(), effects: effects.seal(), ...sealedRecipes(recipes.seal()) }
         store.seal()
         return table
     }
@@ -138,6 +143,9 @@ export function Content(opts: { running: RunningT; channel: ChannelT; art: ArtSo
         scene: scenes.get,
         /** Every declared scene: what terra view draws. */
         scenes: scenes.list,
+        /** A declared film, by name; every one: what a camera plays and terra film shoots. */
+        film: (name: string): FilmDef => films.get(name),
+        films: films.list,
     }
 }
 

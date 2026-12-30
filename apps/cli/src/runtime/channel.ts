@@ -1,4 +1,5 @@
 import { err, isErrorCode } from "../errors"
+import { WEAR_SLOTS } from "./api/content/worn"
 import { Call, Event, Level, Op, PROTOCOL, type WireT } from "./wire"
 
 export type CallCode = (typeof Call)[keyof typeof Call]
@@ -183,9 +184,11 @@ const events = {
     panelClosed: (v: readonly unknown[]) => ({
         kind: "panelClosed", player: field.string(v, 0, "panelClosed"), mod: field.string(v, 1, "panelClosed"), id: field.string(v, 2, "panelClosed"),
     }) as const,
-    playerWore: (v: readonly unknown[]) => ({ kind: "playerWore", player: field.string(v, 0, "playerWore"), worn: [1, 2, 3, 4].map(i => field.string(v, i, "playerWore")) }) as const,
+    playerWore: (v: readonly unknown[]) => ({ kind: "playerWore", player: field.string(v, 0, "playerWore"), worn: WEAR_SLOTS.map((_, i) => i + 1).map(i => field.string(v, i, "playerWore")) }) as const,
     playerDrank: (v: readonly unknown[]) => ({ kind: "playerDrank", player: field.string(v, 0, "playerDrank"), item: field.string(v, 1, "playerDrank") }) as const,
     spellCast: (v: readonly unknown[]) => ({ kind: "spellCast", player: field.string(v, 0, "spellCast"), item: field.string(v, 1, "spellCast") }) as const,
+    cameraRolling: (v: readonly unknown[]) => ({ kind: "cameraRolling", player: field.string(v, 0, "cameraRolling"), shot: field.string(v, 1, "cameraRolling") }) as const,
+    cameraDone: (v: readonly unknown[]) => ({ kind: "cameraDone", player: field.string(v, 0, "cameraDone"), shot: field.string(v, 1, "cameraDone"), report: field.string(v, 2, "cameraDone") }) as const,
     keyPressed: (v: readonly unknown[]) => ({ kind: "keyPressed", player: field.string(v, 0, "keyPressed"), key: field.string(v, 1, "keyPressed") }) as const,
     promptUsed: (v: readonly unknown[]) => ({ kind: "promptUsed", id: field.number(v, 0, "promptUsed"), player: field.string(v, 1, "promptUsed") }) as const,
     playerDied: (v: readonly unknown[]) => ({

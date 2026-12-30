@@ -17,6 +17,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/server/runtime/mods/modapi/matter.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/prompts.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/deaths.cpp
+	${GAME_DIR}/src/server/runtime/mods/modapi/cameras.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/panels.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/keys.cpp
 	${GAME_DIR}/src/server/runtime/mods/modapi/spells.cpp
@@ -52,6 +53,7 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/game/field/field.cpp
 	${GAME_DIR}/src/engine/runtime/game/dig/digs.cpp
 	${GAME_DIR}/src/engine/build/define/defs.cpp
+	${GAME_DIR}/src/engine/build/define/forms/armoury.cpp
 	${GAME_DIR}/src/engine/build/define/forms/forms.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/arms.cpp
 	${GAME_DIR}/src/engine/runtime/game/effects/auras.cpp
@@ -63,6 +65,9 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/runtime/game/arms/detonators.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/effects.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/bullets.cpp
+	${GAME_DIR}/src/engine/runtime/game/arms/bursts.cpp
+	${GAME_DIR}/src/engine/runtime/game/arms/pierce.cpp
+	${GAME_DIR}/src/engine/runtime/game/arms/told.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/guns.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/motion.cpp
 	${GAME_DIR}/src/engine/runtime/game/arms/requests.cpp
@@ -92,6 +97,9 @@ set(common_server_SRCS
 	${GAME_DIR}/src/engine/build/define/materials/materials.cpp
 	${GAME_DIR}/src/engine/build/define/materials/soils.cpp
 	${GAME_DIR}/src/engine/build/define/materials/hardness.cpp
+	${GAME_DIR}/src/engine/runtime/game/armour/armour.cpp
+	${GAME_DIR}/src/engine/runtime/game/damage/parts.cpp
+	${GAME_DIR}/src/engine/runtime/game/melee/melee.cpp
 	${GAME_DIR}/src/engine/runtime/game/wear/wear.cpp
 	${GAME_DIR}/src/engine/build/define/sound/derive.cpp
 	${GAME_DIR}/src/server/runtime/mods/mods.cpp

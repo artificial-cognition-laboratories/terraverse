@@ -17,6 +17,7 @@ import { InstallCommand } from "./install"
 import { PublishCommand } from "./publish"
 import { ArtCommand } from "./art"
 import { ViewCommand } from "./view"
+import { FilmCommand } from "./film"
 import { CheckCommand } from "./check"
 import { WorldsCommand } from "./worlds"
 
@@ -39,6 +40,7 @@ export function Commands(opts: { terra: TerraT; presentation: PresentationT; ver
     const info = InfoCommand({ terra: opts.terra, presentation: opts.presentation })
     const art = ArtCommand({ terra: opts.terra, presentation: opts.presentation })
     const view = ViewCommand({ terra: opts.terra, presentation: opts.presentation })
+    const film = FilmCommand({ terra: opts.terra, presentation: opts.presentation })
     const check = CheckCommand({ terra: opts.terra, presentation: opts.presentation })
     const worlds = WorldsCommand({ terra: opts.terra, presentation: opts.presentation })
 
@@ -59,6 +61,7 @@ export function Commands(opts: { terra: TerraT; presentation: PresentationT; ver
         i: install.run,
         art: art.run,
         view: view.run,
+        film: film.run,
         check: check.run,
         info: info.info,
         deprecate: info.deprecate,

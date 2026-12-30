@@ -4,6 +4,7 @@
 
 #include "src/engine/runtime/game/interact/pieces.h"
 #include "src/engine/runtime/state/map/plant_cell.h"
+#include "src/client/app/film/film.h"
 #include "src/client/app/game_internal.h"
 #include "src/client/views/game/sky/solar.h"
 #include "src/engine/runtime/sim/machines/piece/frame.h"
@@ -325,6 +326,7 @@ void Game::run()
 		framemarker.start();
 		if (auto r = trace::report::tick(porting::path_user + "/perf-reports"); !r) // Terraverse: the session's report (trace)
 			warningstream << r.error().render() << std::endl;
+		dtime = m_film->tick(dtime); // Terraverse: a shot being filmed keeps its own time
 
 		g_fontengine->handleReload();
 
@@ -377,13 +379,16 @@ void Game::run()
 			TF_ZONE("Input");
 			processUserInput(dtime);
 		}
+		if (m_film->on() && wasKeyPressed(KeyType::JUMP)) // Terraverse: a shot played for them, skipped
+			m_film->skip();
 		// Terraverse: carried over a planet's edge, the view turns with the ground
 		if (const f32 turn = client->getEnv().getLocalPlayer()->takePlanetTurn()) {
 			cam_view_target.camera_yaw += turn;
 			cam_view.camera_yaw += turn;
 		}
 		// Update camera before player movement to avoid camera lag of one frame
-		updateCameraDirection(&cam_view_target, dtime);
+		if (!m_film->on())
+			updateCameraDirection(&cam_view_target, dtime);
 		if (m_flight) { // Terraverse: a measuring flight steers
 			const std::optional<Flight::Pose> pose = m_flight->step(*client->getEnv().getLocalPlayer(), client->getEnv().getClientMap(), dtime);
 			if (pose) {
@@ -461,7 +466,8 @@ void Game::run()
 		}
 		{
 			TF_ZONE("Interaction");
-			processPlayerInteraction(dtime, m_game_ui->m_flags.show_hud);
+			if (!m_film->on())
+				processPlayerInteraction(dtime, m_game_ui->m_flags.show_hud);
 			client->flushGround(); // Terraverse: what they dug or placed asked for now, not next frame
 		}
 		{
@@ -861,6 +867,21 @@ bool Game::createClient(const GameStartData &start_data)
 					/* frames */ (size_t)g_settings->getU32("look_frames"),
 					/* every */ g_settings->exists("look_every") ? std::max(g_settings->getU32("look_every"), 1u) : 2u }) : std::nullopt });
 	}
+	const bool filming = g_settings->exists("film") && g_settings->getBool("film"); // (terra film)
+	if (filming) { // the player's carried with the camera
+		g_settings->setBool("free_move", true);
+		g_settings->setBool("noclip", true);
+	}
+	m_film = std::make_unique<film::Film>(film::Film::Opts{ .client = *client, .camera = *camera, .device = *device,
+		.turns = server ? &server->turns : nullptr, .filming = filming,
+		.page = [](const Json::Value &v) { 
+			Json::Value message;
+			message["kind"] = "film";
+			message["value"] = v;
+			if (g_shell)
+				g_shell->send(message);
+		},
+		.end = [] { g_gamecallback->exitToOS(); } });
 	if (g_settings->exists("perf_frames")) { // (bun perf:frames, perf:march: the JSON's file, its legs' file; noclip)
 		g_settings->setBool("free_move", true);
 		g_settings->setBool("noclip", true);
@@ -2237,6 +2258,11 @@ void Game::updatePlayerControl(const CameraOrientation &cam)
 	);
 	control.setMovementFromKeys();
 	control.prone = m_prone && !bodyIsLoose(*player);
+	if (m_film->on()) { // Terraverse: watching a shot, they stand where they are, facing as it does
+		control = PlayerControl();
+		control.pitch = player->getPitch();
+		control.yaw = player->getYaw();
+	}
 
 	client->setPlayerControl(control);
 	client->getBody().brake(isKeyDown(KeyType::BRAKE)); // Terraverse: thrusting's brake
@@ -2595,6 +2621,7 @@ void Game::updateCamera(f32 dtime)
 
 	tool_reload_ratio = std::min(tool_reload_ratio, 1.0f);
 	camera->ride(client->getBody().reach());
+	m_film->aim(dtime);
 	camera->update(player, dtime, tool_reload_ratio);
 	camera->step(dtime);
 
@@ -6040,7 +6067,8 @@ void Game::drawScene(RunStats *stats)
 	{
 		TF_ZONE("Session update");
 		m_shell_session->update({ this->m_game_ui->m_flags.show_hud, draw_crosshair && !m_cursor,
-			m_hold.has_value(), m_cursor, m_naming.has_value(), m_firing && camera ? m_firing->reticle(camera->getFovY()) : std::nullopt });
+			m_hold.has_value(), m_cursor, m_naming.has_value(), m_firing && camera ? m_firing->reticle(camera->getFovY()) : std::nullopt,
+			camera ? camera->scope() : std::nullopt });
 	}
 	if (m_online_host) {
 		TF_ZONE("Online host");
@@ -6053,15 +6081,18 @@ void Game::drawScene(RunStats *stats)
 	if (m_planetarium_closing)
 		closePlanetarium();
 #if USE_SHELL
-	if (planetariumShown())
+	if (!m_film->wantsWorld())
+		; // (a frame of a film that's drawn already, or that no one asked for)
+	else if (planetariumShown())
 		m_shell_session->planetarium().draw(this->driver); // Terraverse: over the whole window
 	else
 #endif
 	{
 		TF_ZONE("Draw world");
-		this->m_rendering_engine->draw_scene(sky_color, this->m_game_ui->m_flags.show_hud,
-				draw_wield_tool, draw_crosshair);
+		this->m_rendering_engine->draw_scene(sky_color, this->m_game_ui->m_flags.show_hud && !m_film->on(),
+				draw_wield_tool, draw_crosshair && !m_film->on());
 	}
+	m_film->exposed(this->driver);
 
 	v2u32 screensize = this->driver->getScreenSize();
 
@@ -6081,6 +6112,8 @@ void Game::drawScene(RunStats *stats)
 		g_shell->frame();
 	}
 #endif
+
+	m_film->shown(this->driver);
 
 	// Must be called immediately before endScene() to capture the rendered frame
 	this->client->takeScreenshotIfRequested();

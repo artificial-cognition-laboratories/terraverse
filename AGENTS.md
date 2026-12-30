@@ -112,7 +112,9 @@ Our folders in `apps/game/src/`:
 | `library/universe/worlds/gen/flora/herbgen` | The small plants of the quarter grid (sprint 193): grasses, crops, flowers, ferns, mushrooms, mosses and more, each a herb in `assets/world/herbs.json`, every stage painted as a pixel sprite from its genes (16 px a quarter) and baked into crops.json and `registry/textures/base/pack` (`bun bake:herbs`, or the herbgen lab's Save). Pure |
 | `flora/`, `sprig/` | Plants grown from their site (pure, fixed point), each world's from the species its mods declare (sprint 176: `content.plants`, kept in `<world>/species.json`, read at `src/engine/build/define/species`); small plants as the map keeps them |
 | `library/universe/entities/fauna/faunagen` | Creatures' bodies (sprint 175): body plan (four legs, a bird, two legs with arms: the walking dead, sprint 179), horns and antlers (sprint 182) × genes → a rig, posed each frame by its gait (`Walker`: footfalls by Froude, feet that stay planted, legs by IK, a spine swinging with its girdles; what rides on them, each plan's `Carriage`; a bird in the air, `Flyer`), drawn in cubes at the world's grain, each bone's riding it (`voxel/`). Floats; behaviour isn't here. In the world (sprint 177): `engine/runtime/game/creatures` (the kind `core:creature`, where it goes, its health, its temper: calm, shy, defensive, or hostile, chasing a player it sees and striking; found wild about players by its `lives`, `spawn.h`; an egg of each preset hatching one) and `client/world/objects/creature.h` (each client poses it) |
-| `library/universe/matter/gear` | What a tool is like in what it's made of (sprint 203): each material's hardness, toughness and density (`assets/matter/gear.json`) × a form (`assets/world/forms.json`) → mass, swing, pace, harm by kind, uses. Pure; `gear_tests -ts=sheet --no-skip` prints the whole table |
+| `library/universe/matter/gear` | What a tool is like in what it's made of (sprint 203): each material's hardness, toughness and density (`assets/matter/gear.json`) × a form (`assets/world/forms.json`) → mass, swing, pace, harm by kind, uses; and armour (sprint 205): a construction (`assets/world/armour.json`) × a material → mass, what it stops by kind of harm, uses. Applied in `engine/runtime/game/armour`. Pure; `gear_tests -ts=sheet --no-skip` prints the whole table |
+| `library/universe/arms` | A gun's numbers and works (sprint 208): what its trigger does by action, what's worked between shots, recoil, a shot's flight. Pure, and used on both sides |
+| `engine/runtime/game/arms`, `engine/runtime/game/melee` | Guns and bows, what a shot goes through (`pierce`: what a block's of, never how it's dug), bursts and charges; and fighting by hand: a form's `fights` (`forms.json`: reach, arc, crit, guard), sweeps, criticals, parries, stagger. Where a blow or shot lands is `game/damage/parts` |
 | `library/universe/physics` | Jolt: the physics world, rigid bodies, machines, flight through air |
 | `library/universe/entities/movement` | How a body moves under its own power: `mover`, `walk`, `reach`, its limbs. Decides; sees only the figure, physics and `library/platform/base` |
 | `library/universe/entities/figure` | How the body looks doing what movement decided: pose, the catalogue of recorded strides and moves (the motion store, `assets/motion`: each a role with variants), bones. Sees only itself and `library/platform/base` |
@@ -127,6 +129,7 @@ Our folders in `apps/game/src/`:
 | `client/world/land/` | The land the client makes itself (sprint 145): natural blocks from the world's generator, on workers, checked by hash |
 | `engine/build/make/maker/` | The generator standing alone: a chunk as emerge makes it, for a client (`Maker`) |
 | `client/app/shell/lab/` | Labs (sprint 172): a dev client per library, `terraverse --lab <name>`, its page (`lab.html#<name>`) over what it tunes, editing the library's `tuning.json` in the checkout (`Knobs`, the same for all); `floragen/` (sprint 173) finds plant species by eye, its favourites kept in `library/universe/worlds/gen/flora/floragen/lab/candidates.json`; `herbgen/` (sprint 193) the small plants, painted, beside them in the game's drawing; `faunagen/` (sprint 175) creatures, walked on a treadmill of ground, kept in `library/universe/entities/fauna/faunagen/lab/candidates.json`, and the game's creatures (`@terraverse/fauna`'s `creatures.json`) edited there; `common/` what labs share (the shelf of favourites) |
+| `client/app/film/`, `library/render/camera` | Films (sprint 207): a shot declared by a mod (`content.films`) flown by the camera, live (`player.camera.play`) or filmed: the server stepped in turn with it (`Turns`), each frame kept once all it sees has arrived, the page's graphics drawn at its moment. `terra film` runs it (`apps/cli/src/terra/film`); ours are in `registry/servers/films` |
 | `client/app/headless/` | A body for a mind (sprint 126): the client with no window, `terraverse --body`, joined by the run secret and driven by terra over a JSON-line pipe |
 
 Mods are TypeScript, and only TypeScript: there's no Lua in the engine (sprint 119,
@@ -139,7 +142,7 @@ in apps/cli, which writes `sidecar/ops.h`.
 A mod's art (icons, faces, held shapes, drawn from code) is drawn once, when a server is prepared
 (`terra prepare` bakes it into `.terra/`, by what each is made of), and only looked up at a world's start; a
 published mod carries its bake in `baked/` (sprint 157).
-The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`: eleven work forms in every material that takes them, `@terraverse/vehicles`, `@terraverse/flora`: the plant species, `@terraverse/fauna`: the creatures, each with its egg, `@terraverse/furniture`: furniture, fences, openings and building parts in four woods, `@terraverse/stations`: workbench, kiln, furnace and standing tools)
+The game's own TypeScript mods live in `registry/mods/` (`@terraverse/materials`, `@terraverse/commands`, `@terraverse/tools`: eleven work forms and twelve weapons in every material that takes them, `@terraverse/arms`: replicas of real guns, bows and explosives (sprint 208), `@terraverse/armour`: 49 suits, six constructions in every material that takes them, drawn on the body, `@terraverse/vehicles`, `@terraverse/flora`: the plant species, `@terraverse/fauna`: the creatures, each with its egg, `@terraverse/furniture`: furniture, fences, openings and building parts in four woods, `@terraverse/stations`: workbench, kiln, furnace and standing tools)
 and run through `apps/game/server`, which staging prepares into `.output/server`. The engine
 runs that folder in every world not given another. Their blocks register beside the engine's
 (`engine/build/define/registry`), so the world's matter, machines and the catalogue see them.
@@ -373,6 +376,8 @@ bun check:far           # far view against generated chunks
 bun check:mods          # TypeScript mods: terra's unit tests, terra prepare, then the sidecar in a headless server
 bun check:dev           # terra dev on a new mod: reloads, a content restart, a broken save, Ctrl-C
 bun check:serve         # terra server init, terra serve, its running/ record, joining by its secret (needs a display), stopping
+bun check:film          # terra film: a shot with a cast, a cue and pieces over it, filmed twice, the same picture
+terral film sheet       # in registry/servers/films: our films (check, sheet, draft, render, photo; the terra-film skill)
 bun check:registry      # terra against the ArcLabs staging backend (../arclabs: arc u): login, publish, refusals, install, a headless boot
 terral <args>           # terra from apps/cli source, against .output/bin's engine; the sidecar runs from source too (TERRA_CLI)
 bun perf:gen            # where making a world spends its time, by step, cold and warm at 50k and 100k (SIZES=, CODE=)
@@ -720,13 +725,18 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 28 Dec 21:40. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 29 Dec 10:26. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+
+**Needs attention**
+
+- **ci** failed: lost: the daemon that started it stopped before it ended (29 Dec 07:42)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
-| 28 Dec 21:00 | ci | … running | 41m |  |
+| 29 Dec 03:00 | release | ✓ holds | 1h06 | terraverse v0.1.39 (tools in every material, graded rock, meadows) on Linux and Windows, 5 official mods published, site deployed; macOS Shell still red on GL 2.1 |
+| 28 Dec 21:00 | ci | ✗ failed | 10h42 | lost: the daemon that started it stopped before it ended |
 | 28 Dec 03:00 | release | ✓ holds | 22s | Nothing to ship: since v0.1.38 only CI's push.yml and notes changed; launcher, site and mods unchanged |
 | 27 Dec 21:00 | ci | ✗ needs-person | 19m | Master 67% (2/3): push/hot through sccache, 5.9 → 2.5 min warm (100% hits), signal 6.2 → 2.5 min on tonight's push; only red is macOS Shell (GL 2.1), your call since 12-12 |
 | 27 Dec 03:00 | release | ✓ holds | 1h10 | terraverse v0.1.38 (furniture that's used, stations, building at quarters) on Linux and Windows, 9 official mods published, site deployed; file: pins settled; macOS Shell still red |
@@ -739,8 +749,6 @@ _Written by axon from `.agents/control` after every run, 28 Dec 21:40. Don't edi
 | 23 Dec 21:00 | ci | ✗ needs-person | 1h49 | Master 20% (4/5 red): macOS Build terra red fixed (terra view/ guard vs /private/var, bf6214a7b) but unpushed behind your bc41311b1; macOS arm64 got no GitHub runner 4 times tonight, Linux/Windows warm 10.8/12.3 min |
 | 23 Dec 03:00 | release | ⚠ drifted | 1h30 | terraverse v0.1.36 (Delve, games library, painted ground) on Linux and Windows, site deployed; atlas_world probe skipped as known failure (emerge stall in bodyLand, TODO.md); macOS still red |
 | 22 Dec 21:00 | ci | ✗ needs-person | 1m | Master 58% (release-day churn; Windows reds already fixed), signal 4.8 min, 298 runner min; only red left is macOS Shell, awaiting your call since 12-12 |
-| 22 Dec 09:40 | ci | ✗ needs-person | 5m | push/hot red 2 days (libzip missing server-only after sprint C) fixed, green in 2.3 min; master 75%, signal 3.1 min, 15 runner min/day; macOS Shell still awaits your call since 12-12 |
-| 22 Dec 09:40 | release | ✓ holds | 2h34 | terraverse v0.1.35 (creatures, magic, holdout) shipped on Linux and Windows after 4 Windows fixes; site deployed; macOS Shell still red on GL 2.1 |
 
 ci 0/7 held · release 3/7 held
 
@@ -748,7 +756,7 @@ ci 0/7 held · release 3/7 held
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-… **running**, 28 Dec 21:00: Master 100% (2/2); push/hot's warm build ~110 s → 5 s (warm signal 1.6 min; tonight's one push was cold, 5.5), push failures now name the broken line on the run page; last release still red on macOS Shell, your call since 12-12
+✗ **failed**, 29 Dec 07:42: lost: the daemon that started it stopped before it ended
 
 greenRate: 100 · signalMinutes: 5.5 · runnerMinutes: 63 · red: release: macos Shell (GL 2.1 driver vs the planet shader; developer question since 12-12)
 
@@ -764,13 +772,19 @@ Last session (27 Dec 21:19):
 
 _Ships whatever changed: game, launcher, site. `0 3 * * *`, `.agents/control/release.vue`._
 
-✓ **holds**, 28 Dec 03:00: Nothing to ship: since v0.1.38 only CI's push.yml and notes changed; launcher, site and mods unchanged
+✓ **holds**, 29 Dec 04:06: terraverse v0.1.39 (tools in every material, graded rock, meadows) on Linux and Windows, 5 official mods published, site deployed; macOS Shell still red on GL 2.1
 
-shipped: none · held: none · fixes: 0 · decisions: No v0.1.39: since v0.1.38 only push.yml (CI hot job via sccache) and .agents/notes/ci.md changed (cd71b6f32, 70fc70198), nothing in the shipped game
+shipped: terraverse@0.1.39, site · held: none · fixes: 0 · decisions: Committed the checkout's finished but uncommitted work and shipped it: meadows 893f7888a, sprints 203-204 35cbaecf6, Protocol bumped to 133 in 35cbaecf6: no bytes changed, but level/maxlevel mean grades now and an old client would refuse digs; 0.1.38 and 0.1.39 can't play together, Mods bumped together in 23401c1e1: materials 0.3.0, fauna 0.2.0, tools 0.3.0, furniture and stations 0.1.1 for their new pins; game, survival and poe servers override tools' pins to the checkout
 
-Last session (28 Dec 03:00):
+Last session (29 Dec 04:06):
 
-> I reported this run as **holds**, with nothing to ship. Since v0.1.38 there have been two commits, both from the CI control. One moves `.github/workflows/push.yml`'s hot job onto sccache (cd71b6f32). The other updates `.agents/notes/ci.md` (70fc70198). Neither changes the game, so I didn't cut v0.1.39 for a CI-only change. I recorded that as a decision so it can be reversed. The launcher, the site and every official mod are unchanged since they last shipped. There are no unpushed commits and `package.json` matches the latest tag, v0.1.38. I didn't run a gate, because there was nothing to release.
+> I shipped terraverse v0.1.39 on Linux and Windows, published five official mods and deployed the site; the launcher hadn't changed. macOS didn't ship. Its "Shell" step fails because the GL 2.1 driver can't compile `uint` in the planet shader, and that has waited on the developer since 12-12. Until someone decides, every release run on CI ends red even though it publishes.
 >
-> The working tree has uncommitted changes to `.agents/today.md` and `AGENTS.md`. These are axon's own rewrites of the control-loop sections, so I left them alone. One thing still needs a person: the macOS "Shell" step is still red on GL 2.1, waiting on the developer since 12-12, as the CI control's notes say. Until someone answers, every release goes out without macOS. The next release run should ship as soon as anything outside CI files lands.
+> All of tonight's work was finished but uncommitted in the checkout, so I committed it:
+> - **Meadows** (893f7888a): grass in open tufts, and fields that change colour across the land. No sprint plan covers this work, so I read its shaders and drawing code and checked it in an off-screen picture.
+> - **Sprints 203 and 204** (35cbaecf6): worked materials and tools.
+>
+> `bun check`, the palette check, the mods check and the release gate all passed.
+>
+> …
 <!-- /axon:controls -->

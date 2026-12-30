@@ -12,10 +12,19 @@
 
 	At the hip it's held low at the waist, pointing ahead (hip fire); down the sights it's raised till its top is on the eye's
 	line, in the middle. Between, by how far `sights` has gone (0..1), so raising it is a move, not a cut.
+	A shot shoves it back and up; loading, it's brought down and rolled over; a hand can leave its grip for a part
+	of the gun, or for the pouch at the hip (sprint 208).
 */
 namespace figure {
 
 enum class Carry : u8 { PISTOL, LONG };
+
+// A hand off its own place: where it's going, and how much of the way there (0..1)
+struct HandTo
+{
+	std::optional<v3f> at; // in the gun's frame (nodes); none: the pouch at the left hip
+	float on = 0;
+};
 
 struct AimIn
 {
@@ -27,6 +36,10 @@ struct AimIn
 	v3f grip;
 	std::optional<v3f> support;
 	float top = 0;
+	float back = 0;       // shoved back toward the shoulder (nodes)
+	float rise = 0;       // and its muzzle up (degrees)
+	float lowered = 0;    // 0 held as it's aimed, 1 brought down to be loaded
+	std::optional<HandTo> right, left;
 };
 
 struct Aimed

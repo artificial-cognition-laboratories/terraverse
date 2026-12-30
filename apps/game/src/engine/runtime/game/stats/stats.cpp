@@ -6,7 +6,7 @@
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/build/define/items/inventory.h"
-#include <cmath>
+#include <numeric>
 
 namespace stats {
 
@@ -46,28 +46,27 @@ const Stats &Table::of(const std::string &player) const
 	return it == m_stats.end() ? NONE : it->second;
 }
 
-s32 Table::scaled(ServerActiveObject &to, s32 was, s32 meant, const PlayerHPChangeReason &why) const
+Table::Blow Table::blow(ServerActiveObject &to, float harm, const PlayerHPChangeReason &why) const
 {
-	if (meant >= was)
-		return meant;
-	const size_t e = (size_t)element(why.element).value_or(Element::Physical);
-	float harm = (float)(was - meant);
-	if (const std::string *by = nameOf(why.object)) {
-		const Stats &s = of(*by);
-		harm *= s.dealt[e];
-		// a melee blow (no element, no shot's part) with an imbued blade: its element's harm on top
-		if (why.type == PlayerHPChangeReason::PLAYER_PUNCH && why.element.empty() && why.part.empty()) {
+	const size_t physical = (size_t)Element::Physical, e = (size_t)element(why.element).value_or(Element::Physical);
+	std::array<float, (size_t)Element::Count> by{};
+	by[e] = harm;
+	if (const std::string *striker = nameOf(why.object)) {
+		const Stats &s = of(*striker);
+		by[e] *= s.dealt[e];
+		// a blow by hand with an imbued blade: its element's harm on top
+		if (why.type == PlayerHPChangeReason::PLAYER_PUNCH && why.element.empty() && why.by_hand) {
 			ItemStack hand;
 			static_cast<PlayerSAO *>(why.object)->getWieldedItem(&hand);
 			if (const auto it = m_imbued.find(hand.name); it != m_imbued.end())
-				harm += it->second.harm * s.dealt[(size_t)it->second.element];
+				by[(size_t)it->second.element] += it->second.harm * s.dealt[(size_t)it->second.element];
 		}
 	}
 	// (what they take is of blows struck at them: a fall, a fire underfoot, a mod's set aren't armoured against)
 	if (const std::string *self = nameOf(&to); self && why.object)
-		harm *= of(*self).taken[e];
-	// (a blow that lands always takes something: armour blunts, it doesn't make a player untouchable)
-	return was - std::max<s32>(1, (s32)std::lround(harm));
+		for (size_t i = 0; i < by.size(); i++)
+			by[i] *= of(*self).taken[i];
+	return { .body = by[physical], .element = std::accumulate(by.begin(), by.end(), 0.f) - by[physical] };
 }
 
 namespace {

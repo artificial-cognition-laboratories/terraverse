@@ -45,6 +45,11 @@ sidecar::Entries Worlds::calls()
 			const std::optional<v3s16> at = b < 0 ? std::nullopt : travel::spawnOf(m_server, b);
 			return answers::vec(at ? std::optional<v3f>(intToFloat(*at, 1)) : std::nullopt);
 		} },
+		{ Call::WorldNear, [this](const Args &a) {
+			const int b = terraBody(m_server.world(), a.string(0));
+			const std::optional<v3s16> at = b < 0 ? std::nullopt : terraLanding(m_server.world(), b, std::pair<double, double>(a.number(1), a.number(2)));
+			return answers::vec(at ? std::optional<v3f>(intToFloat(*at, 1)) : std::nullopt);
+		} },
 		{ Call::WorldGround, [this](const Args &a) -> sidecar::Answer {
 			if (!m_server.atlas() && a.string(0) == WorldClock::FLAT) { // no planet: its generator's ground
 				const s16 y = m_server.getEmergeManager()->getSpawnLevelAtPoint(

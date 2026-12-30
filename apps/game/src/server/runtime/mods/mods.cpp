@@ -294,6 +294,12 @@ void item(Server *server, const sidecar::Content::Item &i)
 		// (a machine's voxels are only how terra draws it: what's placed is its parts')
 		if (i.part || !i.design)
 			d.voxels = i.voxels;
+		d.fitted = i.fitted;
+		if (i.gun)
+			d.works = moving::Works{ .action = i.gun->action, .loads = i.gun->loads, .interval = 1 / i.gun->rate, .recoil = arms::recoil(*i.gun),
+				.draw = i.gun->draw, .zoom = i.gun->zoom, .pieces = i.moving };
+		if (i.armour)
+			d.armour = server->terra().armoury->made(*i.armour, i.of.value_or(forms::STEEL), i.wear);
 		if (i.part)
 			d.part = part(server, i);
 		else if (i.design)

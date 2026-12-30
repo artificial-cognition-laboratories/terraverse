@@ -4,7 +4,9 @@
 #pragma once
 
 #include "library/platform/base/irrlichttypes.h"
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <map>
 #include <optional>
 #include <string>
@@ -15,7 +17,7 @@ struct PlayerHPChangeReason;
 
 /*
 	A player's stats (sprint 196): what a mod has made of them, applied by the engine where each lives. Every blow
-	struck is scaled once, as health is set (PlayerSAO::setHP, EntitySAO::setHP): by its striker's `dealt` of its
+	struck is scaled once, as health is set (PlayerSAO::setHP, EntitySAO::setHP), before armour (runtime/game/armour): by its striker's `dealt` of its
 	element if a player struck it (a melee blow with an imbued blade adding its element's harm), then by `taken` of that element if it lands on a player. Their most health and
 	how fast they walk are the player's own properties, set by whoever sets these (modapi/stats).
 
@@ -33,6 +35,9 @@ struct Stats
 {
 	std::array<float, (size_t)Element::Count> dealt{ 1, 1, 1, 1 }; // × what they strike with, by element
 	std::array<float, (size_t)Element::Count> taken{ 1, 1, 1, 1 }; // × what strikes them (armour, wards)
+	// blows by hand (sprint 208): how much oftener one's critical than its weapon has it (0..1), and how much harder
+	// that lands (added to × melee's own)
+	float crit_chance = 0, crit_harm = 0;
 };
 
 // A blade imbued (sprint 196): each melee blow struck with it also does `harm` of its element.
@@ -51,9 +56,15 @@ public:
 	void forget(const std::string &player);
 	const Stats &of(const std::string &player) const;
 
-	// The health `to` is to be left with, from `was`, after a blow meant to leave it `meant`: scaled by who
-	// struck it and who it is. A heal, or a blow no player's party to, is left as meant.
-	s32 scaled(ServerActiveObject &to, s32 was, s32 meant, const PlayerHPChangeReason &why) const;
+	// What a blow meant to take `harm` does, by who struck it and who it lands on: `body` a blow's own, which armour
+	// may stop, `element` a spell's or an imbued blade's, which it doesn't.
+	struct Blow
+	{
+		float body = 0, element = 0;
+	};
+	Blow blow(ServerActiveObject &to, float harm, const PlayerHPChangeReason &why) const;
+	// Health is whole: what it takes. One that lands always takes something: nobody's untouchable.
+	static s32 taken(float harm) { return std::max<s32>(1, (s32)std::lround(harm)); }
 
 private:
 	std::map<std::string, Stats> m_stats;

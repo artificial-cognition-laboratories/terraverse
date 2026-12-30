@@ -5,7 +5,7 @@
 
 namespace sidecar {
 
-constexpr u32 PROTOCOL = 23;
+constexpr u32 PROTOCOL = 25;
 constexpr int EXIT_RESTART = 75;
 
 enum class Op : u8 {
@@ -73,12 +73,20 @@ enum class Call : u16 {
 	EffectPlay = 713,
 	EffectStop = 714,
 	MagicLock = 712,
+	CameraPlay = 720,
+	CameraStop = 721,
+	CameraCue = 722,
+	CameraAction = 723,
+	CameraEnd = 724,
+	CameraUnseen = 726,
+	CameraDay = 725,
 	StoreGet = 500,
 	StoreSet = 501,
 	WorldTime = 400,
 	WorldSpawn = 401,
 	WorldGround = 402,
 	WorldsList = 403,
+	WorldNear = 409,
 	WorldGet = 410,
 	WorldSet = 411,
 	WorldFill = 412,
@@ -109,6 +117,8 @@ enum class Event : u8 {
 	KeyPressed = 14,
 	PlayerWore = 16,
 	PlayerDrank = 17,
+	CameraRolling = 18,
+	CameraDone = 19,
 	SpellCast = 15,
 };
 

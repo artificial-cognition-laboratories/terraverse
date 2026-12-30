@@ -1,0 +1,13 @@
+{
+	"note": "The player's figure standing at rest, as armour is drawn round it (sprint 205): in sixteenths of the body before it's scaled to a person's height, x to the viewer's right as they face it, y up from its soles, z ahead of it. A bone's joint is at `at`, and its box `size` about `centre` from there. A paired bone is the one on the viewer's right (its left), the other its mirror. In worn::BONES' order (src/engine/build/define/items/worn.h). Read by terra (content's fitted.ts); the skeleton's own numbers (library/universe/entities/figure) are held to it by its tests.",
+	"bones": [
+		{ "id": "head", "at": [0, 24, 0], "size": [8, 8, 8], "centre": [0, 4, 0], "dye": "skin" },
+		{ "id": "chest", "at": [0, 16, 0], "size": [8, 8.32, 4], "centre": [0, 4, 0], "dye": "shirt" },
+		{ "id": "hips", "at": [0, 12, 0], "size": [7.68, 4, 3.68], "centre": [0, 2, 0], "dye": "trousers" },
+		{ "id": "upperArm", "at": [6, 22, 0], "size": [4, 5.6, 4], "centre": [0, -2, 0], "dye": "shirt" },
+		{ "id": "forearm", "at": [6, 17.2, 0], "size": [3.52, 4.8, 3.52], "centre": [0, -1.6, 0], "dye": "shirt" },
+		{ "id": "hand", "at": [6, 13.2, 0], "size": [4, 2, 4], "centre": [0, -1, 0], "dye": "skin" },
+		{ "id": "thigh", "at": [2, 12, 0], "size": [4, 6.8, 4], "centre": [0, -2.6, 0], "dye": "trousers" },
+		{ "id": "shin", "at": [2, 6, 0], "size": [3.52, 6.8, 3.52], "centre": [0, -2.6, 0], "dye": "trousers" }
+	]
+}

@@ -38,6 +38,18 @@ TEST_CASE("Figure: a box for every bone")
 		CHECK(i < mesh.vertices.size());
 }
 
+// A lining takes its bone's box, and no other's
+TEST_CASE("Figure: lined where something's worn")
+{
+	const figure_mesh::Mesh bare = figure_mesh::build(standing(), core::IdentityMatrix),
+			lined = figure_mesh::build(standing(), core::IdentityMatrix, { { "forearm.l", 0x101010 } });
+	REQUIRE(bare.vertices.size() == lined.vertices.size());
+	size_t changed = 0;
+	for (size_t i = 0; i < bare.vertices.size(); i++)
+		changed += bare.vertices[i].Color != lined.vertices[i].Color;
+	CHECK(changed == BOX_VERTICES);
+}
+
 // Its feet on the origin, its head a person's height over them, about its
 // middle side to side
 TEST_CASE("Figure: stands a person tall")

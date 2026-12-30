@@ -123,6 +123,8 @@ struct Bone
 	bool boxed; // `lower` only places the rest: it has no box of its own
 };
 void eachBone(const Bones &b, const std::function<void(const Bone &)> &bone);
+// The same, each with where it is in the figure's frame.
+void eachBonePlaced(const Bones &b, const std::function<void(const Bone &, const core::matrix4 &)> &bone);
 // What each is dyed (0..255): one table for every place a figure's drawn (the game's, the wiki's, the
 // inventory's, the pose sheet).
 struct Dye { unsigned char r, g, b; };

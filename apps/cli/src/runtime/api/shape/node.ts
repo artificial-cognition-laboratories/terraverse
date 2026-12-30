@@ -1,5 +1,6 @@
 import type { Material } from "../art/material"
 import { key } from "../key"
+import { nearest } from "./nearest"
 import { bounds, vec, type Bounds, type Turn, type V3 } from "./vec"
 
 /** What a shape says about a point: how far to its surface (negative inside), what's there, and where in that part's own frame. */
@@ -22,13 +23,15 @@ export type Node = {
 export const node = {
     box(o: { at: V3; size: V3; bevel: number; turn: Turn | null; mat: Material }): Node {
         const half = vec.scale(o.size, 0.5), b = o.bevel
+        const [hx, hy, hz] = half, [ax, ay, az] = o.at
+        const at = (x: number, y: number, z: number): Hit => {
+            const qx = Math.abs(x) - hx + b, qy = Math.abs(y) - hy + b, qz = Math.abs(z) - hz + b
+            const ox = Math.max(qx, 0), oy = Math.max(qy, 0), oz = Math.max(qz, 0)
+            return { d: Math.sqrt(ox * ox + oy * oy + oz * oz) + Math.min(Math.max(qx, qy, qz), 0) - b, mat: o.mat, local: [x + hx, y + hy, z + hz] }
+        }
         return {
-            sdf: (p) => {
-                const l = vec.into(p, o.at, o.turn)
-                const q: V3 = [Math.abs(l[0]) - half[0] + b, Math.abs(l[1]) - half[1] + b, Math.abs(l[2]) - half[2] + b]
-                const d = vec.len([Math.max(q[0], 0), Math.max(q[1], 0), Math.max(q[2], 0)]) + Math.min(Math.max(q[0], q[1], q[2]), 0) - b
-                return { d: d, mat: o.mat, local: vec.add(l, half) }
-            },
+            // (nearly every part of anything is a box, most of them square on: in plain numbers, asked millions of times a picture)
+            sdf: o.turn === null ? (p) => at(p[0] - ax, p[1] - ay, p[2] - az) : (p) => at(...vec.into(p, o.at, o.turn)),
             bounds: placed(bounds.of([vec.scale(half, -1), half], 0), o.at, o.turn),
             least: 1,
             key: key("box", { ...o, mat: o.mat.key }),
@@ -124,17 +127,7 @@ export const node = {
 
     union(parts: readonly Node[]): Node {
         return {
-            sdf: (p) => {
-                let best = parts[0]!.sdf(p)
-                for (let i = 1; i < parts.length; i++) {
-                    const part = parts[i]!
-                    // one whose box is further than the nearest so far can't be nearer: not asked (a buggy's hundred parts)
-                    if (bounds.away(part.bounds, p) * part.least > Math.max(best.d, 0)) continue
-                    const h = part.sdf(p)
-                    if (h.d < best.d) best = h
-                }
-                return best
-            },
+            sdf: nearest(parts),
             bounds: parts.map(n => n.bounds).reduce(bounds.merge),
             least: Math.min(...parts.map(n => n.least)),
             key: key("union", parts.map(n => n.key)),
@@ -192,6 +185,16 @@ export const node = {
 
     move(n: Node, by: V3): Node {
         return { sdf: (p) => n.sdf(vec.sub(p, by)), bounds: shift(n.bounds, by), least: n.least, key: key("move", { n: n.key, by: by }) }
+    },
+
+    /** Its reflection across x = 0: the other of a pair. */
+    mirror(n: Node): Node {
+        return {
+            sdf: (p) => n.sdf([-p[0], p[1], p[2]]),
+            bounds: { lo: [-n.bounds.hi[0], n.bounds.lo[1], n.bounds.lo[2]], hi: [-n.bounds.lo[0], n.bounds.hi[1], n.bounds.hi[2]] },
+            least: n.least,
+            key: key("mirror", n.key),
+        }
     },
 
     /** k times the size about the origin: a model of it (sprint 143: a machine too big to hold). */

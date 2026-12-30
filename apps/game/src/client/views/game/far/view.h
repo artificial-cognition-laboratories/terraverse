@@ -37,6 +37,7 @@ class Pixels;
 class Mask;
 class Palette;
 class Shapes;
+struct Eye;
 class Tiles;
 struct DrawState;
 struct Drawn;
@@ -135,6 +136,7 @@ private:
 	float m_range = 0;    // blocks from the eye: what's farther isn't drawn
 	bool m_showing = false;
 	float m_altitude = 0; // m above the sea
+	void framed(Eye &eye, const Camera &camera, const planet::Atlas::Frame &frame) const;
 	float m_pace = 0;     // blocks a second: the speed the tiles' detail goes by (splitAt), eased down
 	static constexpr float SLOWING = 0.97f; // m_pace kept a frame, slowing
 	float m_share = 0;    // 0 in the air's haze .. 1 above the air

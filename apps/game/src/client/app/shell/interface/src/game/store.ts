@@ -1,5 +1,5 @@
 import { inject, reactive, type InjectionKey } from "vue"
-import type { Account, BridgeHandle, ChatLine, LogLevel, World, Social, ItemInfo, Loading, Mode, PlanetariumHover, PlanetariumMessage, ScreenName, StateSections, UiValues } from "../bridge"
+import type { Account, FilmState, BridgeHandle, ChatLine, LogLevel, World, Social, ItemInfo, Loading, Mode, PlanetariumHover, PlanetariumMessage, ScreenName, StateSections, UiValues } from "../bridge"
 
 type Sections = { [S in keyof StateSections]: StateSections[S] | null }
 type Ui = { [K in keyof UiValues]: UiValues[K] | null }
@@ -15,6 +15,8 @@ export function GameStore(opts: { bridge: BridgeHandle }) {
     const store = reactive({
         mode: null as Mode | null,
         error: null as string | null,
+        /** The shot that has the camera, its moment (film/FilmLayer.vue); null while the player has. */
+        film: null as FilmState | null,
         screen: null as ScreenName | null,
         /** The list the palette opened on (the key that opened it: "", ":" or ">"), while it's the screen. */
         palette: "",
@@ -55,6 +57,9 @@ export function GameStore(opts: { bridge: BridgeHandle }) {
 
     opts.bridge.on((message) => {
         switch (message.kind) {
+            case "film":
+                store.film = message.value
+                break
             case "mode":
                 store.mode = message.mode
                 if (message.mode === "menu") {

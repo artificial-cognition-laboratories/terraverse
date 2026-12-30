@@ -6,6 +6,7 @@ import type { ScratchT } from "../dev/scratch"
 import type { ProjectsT } from "../project"
 import { names, Packages } from "../project"
 import { DryRun, type DryLog } from "./dry"
+import { outfits, wardrobe, type Worn } from "./dressed"
 import { iso } from "./iso"
 import { GameBlocks } from "./game"
 import { sheet, type SheetEntry } from "./sheet"
@@ -19,7 +20,7 @@ export type ArtEntry = SheetEntry & {
     readonly files: readonly string[]
 }
 
-export type Catalogue = { readonly root: string; readonly entries: readonly ArtEntry[]; readonly logs: readonly DryLog[] }
+export type Catalogue = { readonly root: string; readonly entries: readonly ArtEntry[]; readonly worn: readonly (readonly Worn[])[]; readonly logs: readonly DryLog[] }
 
 /**
  * Art — what a project's mods draw, seen without the game: loaded dry (as the sidecar
@@ -49,9 +50,10 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
             if (!path) throw err("ASSET_MISSING", { detail: `${name} was named but never sent` })
             return { raster: png.decode(new Uint8Array(readFileSync(path)), path), path: path }
         }
+        const shown = (e: { name: string; description: string }) => e.name.startsWith(own) && (match === null || `${e.name} ${e.description}`.toLowerCase().includes(match.toLowerCase()))
         const entries: ArtEntry[] = [
             // (a block's twins, a trapdoor's open form, aren't things of their own: shown as the block is)
-            ...table.blocks.filter(b => b.twinOf === null).map(b => {
+            ...table.blocks.filter(b => b.twinOf === null && shown(b)).map(b => {
                 // made from a shape: its faces are only the colours it's drawn in, so it's shown as its icon is
                 if (b.mesh && b.icon) {
                     const icon = picture(b.icon)
@@ -60,14 +62,14 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
                 const [top, bottom, side] = [b.tiles[0]!, b.tiles[1]!, b.tiles[5]!].map(picture)
                 return { type: "block" as const, source: "mod" as const, name: b.name, description: b.description, matter: b.matter, files: b.tiles.map(t => picture(t).path), top: top!.raster, bottom: bottom!.raster, side: side!.raster }
             }),
-            ...table.items.map(i => {
+            ...table.items.filter(shown).map(i => {
                 const icon = picture(i.icon)
                 // what's bigger than a hand-sized thing is drawn smaller on the sheet, and large in its own file
                 const big = i.voxels !== null && Math.max(...i.voxels.size) > 24
                 const held = i.voxels ? iso.voxels(i.voxels, big ? 2 : 4) : null
                 return { type: "item" as const, source: "mod" as const, name: i.name, description: i.description, matter: null, files: [icon.path], icon: icon.raster, held: held, large: big && i.voxels ? iso.voxels(i.voxels, 8) : null }
             }),
-        ].filter(e => e.name.startsWith(own) && (match === null || `${e.name} ${e.description}`.toLowerCase().includes(match.toLowerCase())))
+        ]
         const reference: ArtEntry[] = game.entries(e.beside).map(g => ({ ...g, description: g.name, matter: null, files: [] }))
         // another mod's things, drawn the same way, to hold these against
         // drawing only items (a tool), the reference's blocks are just in the way
@@ -76,11 +78,11 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
         for (const folder of e.references ?? [])
             for (const r of (await catalogue(folder, { match: null, beside: [] })).entries)
                 if (!onlyItems || r.type === "item") others.push({ ...r, source: "reference" })
-        return { root: project.root, entries: [...reference, ...others, ...entries], logs: logs }
+        return { root: project.root, entries: [...reference, ...others, ...entries], worn: outfits(table.items.filter(shown)), logs: logs }
     }
 
-    /** The sheet and each entry alone, written into `out`: their paths. */
-    function render(c: Catalogue, out: string): { sheet: string; each: Map<string, string> } {
+    /** The sheet, each entry alone, and what's worn on a figure, written into `out`: their paths. */
+    function render(c: Catalogue, out: string): { sheet: string; worn: string | null; each: Map<string, string> } {
         if (!c.entries.some(e => e.source === "mod")) throw err("ART_INVALID", { detail: "nothing to draw: no blocks or items declared (or none matched)" })
         mkdirSync(out, { recursive: true })
         const path = join(out, "sheet.png")
@@ -91,7 +93,10 @@ export function Art(opts: { projects: ProjectsT; scratch: ScratchT; share: strin
             writeFileSync(file, png.encode(sheet.single(e)))
             each.set(e.name, file)
         }
-        return { sheet: path, each: each }
+        if (c.worn.length === 0) return { sheet: path, worn: null, each: each }
+        const worn = join(out, "worn.png")
+        writeFileSync(worn, png.encode(wardrobe(c.worn)))
+        return { sheet: path, worn: worn, each: each }
     }
 
     /**

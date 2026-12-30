@@ -508,10 +508,12 @@ add_subdirectory(${GAME_DIR}/src/server/runtime/mods/sidecar ${CMAKE_CURRENT_BIN
 add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/sculpt ${CMAKE_CURRENT_BINARY_DIR}/sculpt)
 add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/machines/piece ${CMAKE_CURRENT_BINARY_DIR}/piece)
 add_subdirectory(${GAME_DIR}/src/engine/runtime/sim/machines/workshop ${CMAKE_CURRENT_BINARY_DIR}/workshop)
+add_subdirectory(${GAME_DIR}/library/universe/arms ${CMAKE_CURRENT_BINARY_DIR}/arms)
 add_subdirectory(${GAME_DIR}/library/universe/entities/figure ${CMAKE_CURRENT_BINARY_DIR}/figure)
 add_subdirectory(${GAME_DIR}/library/universe/entities/fauna/faunagen ${CMAKE_CURRENT_BINARY_DIR}/fauna)
 add_subdirectory(${GAME_DIR}/library/render/sound ${CMAKE_CURRENT_BINARY_DIR}/sound)
 add_subdirectory(${GAME_DIR}/library/render/effects ${CMAKE_CURRENT_BINARY_DIR}/effects)
+add_subdirectory(${GAME_DIR}/library/render/camera ${CMAKE_CURRENT_BINARY_DIR}/camera)
 add_subdirectory(${GAME_DIR}/library/universe/form/voxels ${CMAKE_CURRENT_BINARY_DIR}/voxels)
 add_subdirectory(${GAME_DIR}/library/universe/entities/movement ${CMAKE_CURRENT_BINARY_DIR}/movement)
 add_subdirectory(${GAME_DIR}/library/universe/physics ${CMAKE_CURRENT_BINARY_DIR}/physics)
@@ -577,9 +579,6 @@ set(independent_SRCS
 	engine/build/define/content/tileanimation.cpp
 	engine/build/define/items/tool.cpp
 	engine/runtime/game/dig/turf.cpp
-	${GAME_DIR}/library/universe/arms/src/ballistics.cpp
-	${GAME_DIR}/library/universe/arms/src/bloom.cpp
-	${GAME_DIR}/library/universe/arms/src/blast.cpp
 	engine/runtime/game/breaking/hit.cpp
 	engine/runtime/game/damage/dealt.cpp
 	engine/runtime/game/stats/stats.cpp
@@ -617,6 +616,8 @@ set(common_SRCS
 	engine/build/define/items/inventorymanager.cpp
 	engine/build/define/items/itemdef.cpp
 	engine/build/define/items/part.cpp
+	engine/build/define/items/moving.cpp
+	engine/build/define/items/worn.cpp
 	engine/runtime/state/map/light/light.cpp
 	main.cpp
 	engine/build/keep/map_settings_manager.cpp
@@ -788,7 +789,7 @@ add_library(engine OBJECT ${engine_SRCS})
 add_dependencies(engine GenerateVersion)
 target_compile_definitions(engine PRIVATE "MT_BUILDTARGET=1")
 target_link_libraries(engine PUBLIC
-	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement figure fauna voxels trace error sha256 matter look gear fluid weather air milkyway planet rivers orbit shape fill sprig sward plot sandbox physics floragen herbgen cut dig forms
+	Jolt ${ZLIB_LIBRARIES} libzip::zip IrrlichtMt::IrrlichtMt terragen movement arms figure fauna voxels trace error sha256 matter look gear fluid weather air milkyway planet rivers orbit shape fill sprig sward plot sandbox physics floragen herbgen cut dig forms
 	${ZSTD_LIBRARY} ${SQLITE3_LIBRARY} ${GMP_LIBRARY} ${JSON_LIBRARY} ${PLATFORM_LIBS})
 if(USE_OPENSSL)
 	target_link_libraries(engine PUBLIC OpenSSL::Crypto)
@@ -943,6 +944,7 @@ if(BUILD_CLIENT)
 		fauna
 		sound
 		effects
+		camera
 		look
 		voxels
 		trace

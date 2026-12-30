@@ -43,7 +43,10 @@
 #include "src/engine/platform/settings/settings.h"
 #include "src/engine/build/define/items/tool.h"
 #include "src/client/render/items/wieldmesh.h"
+#include "src/client/world/player/carried.h"
 #include "src/client/world/player/held_item.h"
+#include "src/engine/runtime/game/arms/told.h"
+#include "src/client/world/player/wardrobe.h"
 
 #include "src/client/render/shaders/shader.h"
 #include <quaternion.h>
@@ -664,6 +667,7 @@ void GenericCAO::removeFromScene(bool permanent)
 	m_group_nodes.clear();
 	m_group_middles.clear();
 	m_held.reset(); // Terraverse: before the figure it holds in
+	m_wardrobe.reset();
 	m_figure.reset();
 	m_creature.reset(); // Terraverse
 	if (m_meshnode) {
@@ -994,6 +998,8 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 				[setMaterial](scene::ISceneNode *node) { node->forEachMaterial(setMaterial); }, m_client->motion());
 		m_held = std::make_unique<HeldItem>(HeldItem::Opts{ *m_figure, /* items */ *m_client->idef() });
 		m_held->set(m_held_item);
+		m_wardrobe = std::make_unique<Wardrobe>(Wardrobe::Opts{ .figure = *m_figure, .items = *m_client->idef() });
+		m_wardrobe->set(m_worn);
 		m_figure_was = m_position;
 		m_figure_moving = v3f(0);
 		break;
@@ -1485,7 +1491,7 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 		}
 		// Terraverse: a machine where its poses put it now (sprint 156: pose_buffer.h)
 		if (m_machine && !m_poses.empty()) {
-			const auto [at, turn] = m_poses.at(porting::getTimeMs() / 1000.0);
+			const auto [at, turn] = m_poses.at(m_client->clock().ms() / 1000.0);
 			pos_translator.init(at);
 			rot_translator.init(turn);
 		}
@@ -1582,6 +1588,11 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 			contacts.grip = grip ? &*grip : nullptr;
 			contacts.push = push;
 			contacts.step_on = step_on;
+			if (m_swung && m_held && !m_is_local_player) {
+				contacts.strike = m_held->blow(m_held_item);
+				contacts.strike_every = m_held->every(m_held_item);
+			}
+			m_swung = false;
 			if (m_is_local_player) {
 				const Body &body = m_client->getBody();
 				contacts.feet = body.feetUsed();
@@ -1603,13 +1614,17 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 				env->getLocalPlayer()->getWieldedItem(&in_hand, nullptr);
 				// a punch thrown is one the game landed (punches.h), so each strike seen is a blow dealt
 				const bool thrown = m_client->getBody().punches.takeThrown();
-				if (held.dig && m_held->swings(in_hand.name))
-					contacts.strike = m_figure->posing().moves().striking() ? 0 : 3;
-				else if (thrown && m_held->punches(in_hand.name))
-					contacts.strike = 1;
+				if (held.dig && m_held->works(in_hand.name))
+					contacts.strike = m_figure->posing().moves().striking() ? 0 : m_held->blow(in_hand.name);
+				else if (thrown) {
+					contacts.strike = m_held->blow(in_hand.name);
+					contacts.strike_every = m_held->every(in_hand.name);
+				}
+				m_figure->guard(held.place && m_held->guards(in_hand.name));
 				// a gun's brought down its sights while the other button's held (sprint 191)
 				m_figure->sights(held.place && m_figure->carries() ? Figure::Sights::DOWN : Figure::Sights::HIP);
-				m_client->getCamera()->sights(m_figure->sightsAt());
+				m_client->getCamera()->sights(m_figure->sightsAt(), m_figure->carries() ? m_figure->carried()->zoom() : 1);
+				m_figure->scoped(m_client->getCamera()->scope().has_value());
 			}
 			const float lift = m_figure_steps.step(m_position.Y / BS, dtime, !airborne);
 			m_figure->lift(lift);
@@ -2163,7 +2178,7 @@ void GenericCAO::processMessage(const std::string &data)
 		m_rotation = readV3F32(is);
 
 		m_rotation = wrapDegrees_0_360_v3f(m_rotation);
-		m_served = { m_position, m_rotation, m_velocity, porting::getTimeMs() };
+		m_served = { m_position, m_rotation, m_velocity, m_client->clock().ms() };
 		bool do_interpolate = readU8(is);
 		bool is_end_position = readU8(is);
 		float update_interval = readF32(is);
@@ -2188,7 +2203,7 @@ void GenericCAO::processMessage(const std::string &data)
 		if (m_machine) {
 			if (!do_interpolate)
 				m_poses.clear();
-			m_poses.heard(m_position, m_rotation, m_velocity, porting::getTimeMs() / 1000.0);
+			m_poses.heard(m_position, m_rotation, m_velocity, m_client->clock().ms() / 1000.0);
 		}
 
 		if(do_interpolate)
@@ -2310,6 +2325,23 @@ void GenericCAO::processMessage(const std::string &data)
 		m_held_item = deSerializeString16(is);
 		if (m_held && !m_is_local_player)
 			m_held->set(m_held_item);
+	} else if (cmd == AO_CMD_GUN) { // Terraverse
+		// (your own shot and draw you've seen already: Firing)
+		const arms::told::Told t = arms::told::read(is);
+		const bool own = t.doing == arms::told::Doing::FIRED || t.doing == arms::told::Doing::DRAWING;
+		if (m_figure && m_figure->carries() && !(m_is_local_player && own))
+			m_figure->carried()->told(t);
+	} else if (cmd == AO_CMD_GUARD) { // Terraverse
+		const bool up = readU8(is);
+		if (m_figure && !m_is_local_player)
+			m_figure->guard(up);
+	} else if (cmd == AO_CMD_SWING) { // Terraverse
+		m_swung = true;
+	} else if (cmd == AO_CMD_SET_WORN) { // Terraverse
+		for (std::string &item : m_worn)
+			item = deSerializeString16(is);
+		if (m_wardrobe)
+			m_wardrobe->set(m_worn);
 	} else if (cmd == AO_CMD_SET_STANCE) { // Terraverse
 		const u8 stance = readU8(is);
 		if (stance <= (u8)figure::Stance::WALL_RUN || stance == (u8)figure::Stance::SIT)
@@ -2555,6 +2587,11 @@ void GenericCAO::updateMeshCulling()
 {
 	if (!m_is_local_player)
 		return;
+
+	// (a film's camera isn't anyone: sprint 207. Never by m_is_visible: that's only set once an attachment's told, after
+	// this first runs, and yours stayed hidden in first person till the view was switched)
+	if (m_figure)
+		m_figure->root()->setVisible(!m_client->getEnv().getLocalPlayer()->unseen);
 
 	const bool hidden = m_client->getCamera()->getCameraMode() == CAMERA_MODE_FIRST;
 

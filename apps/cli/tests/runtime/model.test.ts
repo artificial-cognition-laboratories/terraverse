@@ -50,7 +50,7 @@ describe("a block from a shape", () => {
         const mod: ManifestMod = { name: "@t/stations", prefix: "stations", version: "1.0.0", root: root, server: null, settings: {}, view: null }
         const channel = Channel({ wire: MemoryWire().wire })
         const running = Running({ channel: channel })
-        const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [] })
+        const content = Content({ running: running, channel: channel, art: { kind: "draw", cache: null }, mods: [], pieces: new Map() })
         const oak = content.art.material({ matter: "wood", base: ["#5a3a20", "#8a5d34", "#a8743f"] })
         const box = (at: number[], size: number[]) => content.shape.box({ at: at, size: size, material: oak })
         return { content: content, box: box, loading: <T>(fn: () => T) => running.load(mod, async () => fn()) }

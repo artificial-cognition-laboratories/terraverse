@@ -84,7 +84,7 @@ function viewOf(path: string, i: number, view: unknown): ManifestView | null {
         pieces: pieces.map((p: unknown) => {
             const name: unknown = typeof p === "object" && p !== null ? Reflect.get(p, "name") : undefined
             const kind: unknown = typeof p === "object" && p !== null ? Reflect.get(p, "kind") : undefined
-            if (!isString(name) || (kind !== "panel" && kind !== "hud")) throw bad()
+            if (!isString(name) || (kind !== "panel" && kind !== "hud" && kind !== "film")) throw bad()
             return { name: name, kind: kind }
         }),
     }

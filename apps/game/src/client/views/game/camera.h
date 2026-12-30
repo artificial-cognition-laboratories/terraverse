@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "library/render/camera/camera.h"
 #include "library/platform/base/irrlichttypes.h"
 #include "src/engine/build/define/items/inventory.h" // ItemStack
 #include "src/engine/platform/util/data/basic_macros.h"
@@ -163,7 +164,12 @@ public:
 	// Warning: This clears the Z buffer.
 	void drawWieldedTool(core::matrix4* translation=NULL);
 	// Terraverse (sprint 191): how far down a gun's sights the body is (0..1): the view narrows
-	void sights(float at) { m_sights = at; }
+	// `zoom` times nearer down them. From SCOPED times they're a scope, looked down once it's at the eye.
+	void sights(float at, float zoom) { m_sights = at; m_sights_zoom = zoom; }
+	std::optional<float> scope() const { return m_sights_zoom >= SCOPED && m_sights > 0.93f ? std::optional(m_sights_zoom) : std::nullopt; }
+	// Terraverse: a shot's place and view, over the player's own until none (sprint 207: client/app/film)
+	void shoot(const std::optional<camera::Pose> &pose) { m_shot = pose; }
+	const std::optional<camera::Pose> &shot() const { return m_shot; }
 
 	// Toggle the current camera mode
 	void toggleCameraMode();
@@ -259,7 +265,10 @@ private:
 
 	// Animation when changing wielded item
 	f32 m_wield_change_timer = 0.125f;
+	static constexpr float SCOPED = 3;
 	f32 m_sights = 0;
+	f32 m_sights_zoom = 1;
+	std::optional<camera::Pose> m_shot;
 	ItemStack m_wield_item_next;
 
 	CameraMode m_camera_mode;

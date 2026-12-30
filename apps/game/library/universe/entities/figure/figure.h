@@ -3,6 +3,7 @@
 #pragma once
 
 #include "library/universe/entities/figure/src/aim.h"
+#include "library/universe/entities/figure/src/guard.h"
 #include "library/universe/entities/figure/src/baked.h"
 #include "library/universe/entities/figure/src/catalogue.h"
 #include "library/universe/entities/figure/src/pose.h"

@@ -8,7 +8,7 @@ namespace engine { struct World; }
 
 namespace arms {
 
-class Blasts;
+class Bursts;
 class Charges;
 struct Table;
 
@@ -24,7 +24,7 @@ public:
 		engine::World &world;
 		const Table &table;
 		Charges &charges;
-		Blasts &blasts;
+		Bursts &bursts;
 	};
 	explicit Detonators(Opts o) : o(o) {}
 

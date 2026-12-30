@@ -20,6 +20,7 @@ namespace modapi { class ModApi; }
 #include "src/engine/platform/util/data/thread.h"
 #include "src/engine/platform/util/data/basic_macros.h"
 #include "src/engine/platform/util/timing/metricsbackend.h"
+#include "src/engine/platform/threading/turns.h"
 #include "src/server/platform/network/clientiface.h"
 #include "src/server/build/gameparams.h"
 #include "src/engine/platform/threading/ordered_mutex.h"
@@ -395,6 +396,11 @@ public:
 
 	void setStepSettings(StepSettings spdata) { m_step_settings.store(spdata); }
 	StepSettings getStepSettings() { return m_step_settings.load(); }
+
+	// Terraverse: its steps taken in turn with a film being shot in this process (sprint 207)
+	Turns turns;
+	// A step taken so, and every client told which it was once it's been sent what the step did
+	void stepInTurn(float dtime);
 
 	void setAsyncFatalError(const std::string &error);
 

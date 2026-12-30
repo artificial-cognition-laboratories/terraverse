@@ -1,0 +1,11 @@
+{
+	"note": "How armour's made: each construction as a whole suit in the material it's measured in; what it's like in any other it takes, and each piece's share of it, is worked out by library/universe/matter/gear. litres: how much of its material is in it. rest: kg of everything else (padding, straps, the steel under a gem). stops: the share of each kind of harm it turns aside. uses: blows it stands. lining: how warm the rest of it is, in clo (1: a person at rest is comfortable at 21 °C).",
+	"constructions": {
+		"padded": { "measured": "linen", "takes": ["cloth"], "litres": 13, "rest": 0.5, "stops": { "cut": 0.22, "pierce": 0.12, "blunt": 0.3 }, "uses": 150, "lining": 0.1 },
+		"leather": { "measured": "leather", "takes": ["hide"], "litres": 8, "rest": 0.8, "stops": { "cut": 0.28, "pierce": 0.18, "blunt": 0.2 }, "uses": 220, "lining": 0.2 },
+		"scale": { "measured": "steel", "takes": ["wood", "bone", "metal", "diamond", "ruby", "sapphire", "emerald", "garnet", "topaz"], "litres": 1.8, "rest": 4, "stops": { "cut": 0.64, "pierce": 0.52, "blunt": 0.32 }, "uses": 400, "lining": 0.3 },
+		"mail": { "measured": "steel", "takes": ["metal"], "litres": 1.5, "rest": 3, "stops": { "cut": 0.75, "pierce": 0.42, "blunt": 0.24 }, "uses": 600, "lining": 0.6 },
+		"plate": { "measured": "steel", "takes": ["metal"], "litres": 2.3, "rest": 4, "stops": { "cut": 0.85, "pierce": 0.72, "blunt": 0.5 }, "uses": 600, "lining": 0.6 },
+		"modern": { "measured": "aramid", "takes": ["composite"], "litres": 3.5, "rest": 3, "stops": { "cut": 0.45, "pierce": 0.74, "blunt": 0.25 }, "uses": 250, "lining": 0.4 }
+	}
+}
