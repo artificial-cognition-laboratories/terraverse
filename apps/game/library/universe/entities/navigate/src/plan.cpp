@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <queue>
+#include <set>
 
 namespace navigate {
 
@@ -25,6 +26,9 @@ namespace {
 
 // What it'll go round by, s, to not be down where there's no way back.
 constexpr float ROUND_ABOUT = 40;
+// × what a step along the way it's already on costs: plans a second apart see a little more each, and two ways that are
+// all but as good would have it turning back and forth between them.
+constexpr float KEEPS = 0.8f;
 // Places looked at for the best way before it's any way, and how far from the best that may be.
 constexpr int BEST = 12000;
 constexpr float EAGER = 2;
@@ -155,6 +159,7 @@ Route search(const Window &ground, const Ask &ask, Moved by, Looks looks, bool &
 	int nearest = first, end = -1;
 	float nearest_left = least(start->foot(), ask.goal, ask.able);
 	std::vector<Move> ways;
+	const std::set<v3s16> kept(ask.kept.begin(), ask.kept.end());
 	while (!open.empty() && out.looked < ask.most) {
 		const Open next = open.top();
 		open.pop();
@@ -172,13 +177,14 @@ Route search(const Window &ground, const Ask &ask, Moved by, Looks looks, bool &
 			nearest = next.node;
 			nearest_left = left;
 		}
+		const bool on = kept.count(at.node) > 0;
 		moves.from(at, ways, next.node == first && ask.rests ? Moves::Held::Rests : Moves::Held::ByGround);
 		for (const Move &m : ways) {
 			if (m.final && by == Moved::Undone)
 				continue;
 			if (std::find(ask.shut.begin(), ask.shut.end(), Shut{ at.node, m.to.node }) != ask.shut.end())
 				continue;
-			const float cost = found.nodes[next.node].cost + m.cost;
+			const float cost = found.nodes[next.node].cost + m.cost * (on && kept.count(m.to.node) ? KEEPS : 1);
 			const int i = found.at(m.to.node, made);
 			Node &n = found.nodes[i];
 			if (!made && (n.done || n.cost <= cost))
@@ -199,11 +205,13 @@ Route search(const Window &ground, const Ask &ask, Moved by, Looks looks, bool &
 	final = false;
 	for (int i = last; i >= 0; i = found.nodes[i].before) {
 		const Node &n = found.nodes[i];
-		out.steps.push_back({ n.at, n.how, n.door, n.guessed, n.how == How::Walk && moves.edged(n.at) });
+		out.steps.push_back({ n.at, n.how, n.door, n.guessed, moves.edged(n.at) });
 		guessed |= n.guessed;
 		final |= n.final;
 	}
 	std::reverse(out.steps.begin(), out.steps.end());
+	for (const Step &s : out.steps)
+		out.nodes.push_back(s.at.node);
 	out.cost = found.nodes[last].cost;
 	const v3f foot = found.nodes[last].at.foot();
 	out.left = v3f(foot.X - ask.goal.at.X, ask.goal.height ? foot.Y - ask.goal.at.Y : 0, foot.Z - ask.goal.at.Z).getLength();
@@ -224,14 +232,22 @@ float least(const v3f &at, const Goal &goal, const Able &able)
 std::vector<Step> straightened(const Moves &moves, std::vector<Step> steps)
 {
 	constexpr size_t AHEAD = 16;
+	// Run over, in a quarter of a node, sixteenths: up less than what trips it (movement's TRIP_RISE), and down no
+	// steeper than its feet stay on.
+	constexpr int RISES = 4, FALLS = 2;
 	std::vector<Step> out;
 	for (size_t i = 0; i < steps.size();) {
 		out.push_back(steps[i]);
 		size_t next = i + 1;
-		for (size_t j = i + 2; j < steps.size() && j <= i + AHEAD && steps[j - 1].how == How::Walk && steps[j].how == How::Walk && !steps[j].guessed &&
-				steps[j].edged == steps[i + 1].edged; j++)
+		for (size_t j = i + 2; j < steps.size() && j <= i + AHEAD && steps[j - 1].how == How::Walk && steps[j].how == How::Walk && !steps[j].guessed; j++)
 			if (moves.straight(steps[i].at, steps[j].at))
 				next = j;
+		if (next > i + 1) // beside a fall anywhere along it, it is all along it
+			for (size_t j = i + 1; j < next; j++)
+				steps[next].edged |= steps[j].edged;
+		if (next < steps.size() && steps[next].how == How::Walk && !steps[next].guessed && !steps[next].edged)
+			if (const std::optional<Moves::Line> line = moves.straight(steps[i].at, steps[next].at))
+				steps[next].runs = line->up <= RISES && line->down <= FALLS;
 		i = next;
 	}
 	return out;

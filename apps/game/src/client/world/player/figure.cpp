@@ -92,6 +92,7 @@ Figure::Figure(scene::ISceneManager *smgr, scene::ISceneNode *parent, video::ITe
 
 Figure::~Figure()
 {
+	m_carried.reset(); // it takes its own nodes down, which go with the root
 	m_root->remove(); // its limbs with it
 	m_root->drop();
 }

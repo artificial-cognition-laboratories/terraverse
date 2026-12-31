@@ -7,6 +7,7 @@
 #include "src/client/world/objects/localplayer.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/platform/base/exceptions.h"
+#include "src/engine/runtime/sim/machines/workshop/limits.h"
 #include <algorithm>
 
 namespace headless {
@@ -17,6 +18,7 @@ using navigate::Keys;
 namespace {
 
 constexpr float RESTS = 1;     // s
+constexpr int SHORT = PLAYER_MAX_BREATH_DEFAULT / 2; // of breath
 constexpr float NEARS = 9;     // nodes: a threat this near is run from
 constexpr float STRUCK = 6;    // nodes: what struck it is near
 
@@ -41,7 +43,7 @@ public:
 	Stepped step(const Now &now) override
 	{
 		if (!m_going)
-			m_going = std::make_unique<Going>(Going::Opts{ .with = m_with, .able = navigate::Able::under(9.81f),
+			m_going = std::make_unique<Going>(Going::Opts{ .with = m_with, .able = workshop::limits(9.81f),
 				.goals = m_with.knowledge.ask([foot = now.state.foot](const Knowledge::Ground &) {
 					std::vector<navigate::Goal> goals;
 					for (int i = 0; i < 8; i++)
@@ -69,8 +71,8 @@ const std::vector<Reflexes::Kind> &Reflexes::kinds()
 {
 	static const std::vector<Kind> table = {
 		{ "air", [](const Now &now, const With &, const Happened &) -> std::unique_ptr<Skill> {
-			// (a skill that swims keeps itself up: only when its breath's going)
-			return now.state.swimming && now.player.getBreath() < PLAYER_MAX_BREATH_DEFAULT ? std::make_unique<Rising>() : nullptr;
+			// (a skill that swims keeps itself up, its head going under now and then: only when its breath's really going)
+			return now.state.swimming && now.player.getBreath() <= SHORT ? std::make_unique<Rising>() : nullptr;
 		} },
 		{ "fire", [](const Now &, const With &with, const Happened &happened) -> std::unique_ptr<Skill> {
 			const bool burnt = std::any_of(happened.hurts.begin(), happened.hurts.end(), [](const damage::Suffered &h) { return h.how == "touched"; });

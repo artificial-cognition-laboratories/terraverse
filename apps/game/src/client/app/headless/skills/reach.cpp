@@ -11,6 +11,7 @@
 #include "src/engine/build/define/content/nodedef.h"
 #include "src/engine/platform/base/constants.h"
 #include "src/engine/runtime/state/map/map.h"
+#include "src/engine/runtime/sim/machines/workshop/limits.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -92,7 +93,7 @@ std::optional<Stepped> Reach::step(const Now &now)
 	if (!m_going) {
 		std::promise<std::vector<Goal>> goals; // (known already)
 		goals.set_value({ Goal{ .at = o.middle, .within = m_within, .height = 4.f } });
-		m_going = std::make_unique<Going>(Going::Opts{ .with = o.with, .able = Able::under(9.81f), .goals = goals.get_future() });
+		m_going = std::make_unique<Going>(Going::Opts{ .with = o.with, .able = workshop::limits(9.81f), .goals = goals.get_future() });
 	}
 	Stepped went = m_going->step(now);
 	if (!went.end)

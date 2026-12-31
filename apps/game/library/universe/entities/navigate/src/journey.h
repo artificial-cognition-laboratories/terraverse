@@ -53,6 +53,7 @@ private:
 	std::optional<Goal> heading(const v3f &foot);
 	// Whether a look all round from here would show it anything new; `now`, it's taken.
 	bool looks(const v3f &from, bool now = true);
+	void take(const plan::Route &route);
 	// This way's shut: another, or the end.
 	std::optional<Told> round(const State &now, Why why);
 
@@ -67,6 +68,7 @@ private:
 	int m_forgiven = 0; // times the ways that wouldn't go were tried again
 	bool m_direct = false;                // it's found a way to the goal itself: that's kept to, not a place on the way
 	bool m_reaches = false;               // the route it's on ends at the goal itself
+	std::vector<v3s16> m_nodes;           // of the last route it took
 	std::optional<plan::Route> m_waiting; // planned, not taken yet: it's in the air
 	std::vector<Shut> m_shut;
 	std::optional<v3f> m_nearest;

@@ -35,8 +35,6 @@ constexpr float SMALL_MIRRORED = 6;
 constexpr int NEW_MIRRORS_A_FRAME = 2;
 // the player's key for what they grab (one world, one grabber)
 constexpr unsigned ME = 1;
-// Jumping clears a block (nodes), as the engine's jump did under its doubled gravity.
-constexpr float JUMP = 1.25f;
 
 } // namespace
 
@@ -523,7 +521,7 @@ void Body::move(LocalPlayer &p, float dtime, std::vector<CollisionInfo> *collisi
 	in.asked = c.prone ? figure::Stance::PRONE : c.sneak ? figure::Stance::CROUCH : figure::Stance::STAND;
 	in.walk = p.movement_speed_walk * o.speed_walk / BS;
 	in.run = o.speed;
-	in.jump_height = JUMP * o.jump;
+	in.jump_height = movement::JUMP * o.jump;
 	in.thrust = [this, &p](v3f velocity, const physics::Here &h, float dt) { return thrust(p, velocity, h, dt); };
 
 	m_behind += dtime;

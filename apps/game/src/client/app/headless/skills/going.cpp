@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/headless/skills/going.h"
-#include "src/client/app/headless/skills/others.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/session/client.h"
 #include "library/universe/worlds/gen/terra/planet/planet.h"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
 
 namespace headless::skills {
 
@@ -14,7 +16,11 @@ using namespace navigate;
 namespace {
 
 // Unseen for so long and it's lost, s; and its goal's moved when who it's after has, nodes.
-constexpr double LOST = 10;
+constexpr float LOST = 10;
+// Beside where they were last seen: s unseen before it stops and turns to look there, s it looks there, and s to look all
+// round after. Only then are they lost: walking, it looks where it's going, and they may be right behind it.
+constexpr float GLIMPSED = 0.5f, LOOKS = 1.5f, ROUND = 3;
+constexpr float EYE = 1.6f; // over its feet, nodes
 constexpr float UNKNOWN = 3; // or not known of at all, s
 constexpr float MOVED = 0.75f;
 
@@ -80,6 +86,12 @@ Stepped Going::step(const Now &now)
 		}
 		return end;
 	}
+	// there, and staying: it watches who it's with, so it sees them go
+	if (const Others::Other *with = o.after ? o.with.others.find(*o.after) : nullptr; with && now.state.ground && m_journey->goal().met(m_foot)) {
+		const Keys watching = toward(*with, now);
+		told.keys.yaw = watching.yaw;
+		told.keys.pitch = watching.pitch;
+	}
 	return { .keys = told.keys };
 }
 
@@ -90,8 +102,10 @@ std::optional<Stepped> Going::chase(const Now &now)
 	m_unknown = other ? 0 : m_unknown + now.dt; // (over a planet's seam, everyone's met again)
 	if (!other && m_journey && m_unknown < UNKNOWN)
 		return std::nullopt;
+	// (its own time without them, not the time since they were seen: asked again, it looks again)
+	m_unseen = other && o.with.others.ago(*other) < GLIMPSED ? 0 : m_unseen + now.dt;
 	// gone from where it was last seen, or not seen for too long
-	if (!other || o.with.others.ago(*other) > (near ? 2 : LOST)) {
+	if (!other || m_unseen > (near ? LOOKS + ROUND : LOST)) {
 		Refusal lost{ "target_lost", "it lost sight of who it was after", m_said };
 		if (other)
 			lost.more["last_seen"] = place::rounded(other->at);
@@ -103,7 +117,16 @@ std::optional<Stepped> Going::chase(const Now &now)
 	} else if ((m_journey->goal().at - other->at).getLength() > MOVED) {
 		m_journey->toward(other->at, across(other->at));
 	}
+	if (near && m_unseen > 0 && now.state.ground && !now.state.busy)
+		return Stepped{ .keys = toward(*other, now) };
 	return std::nullopt;
+}
+
+Keys Going::toward(const Others::Other &other, const Now &now) const
+{
+	const v3f way = other.at + v3f(0, other.tall * 0.8f, 0) - (now.state.foot + v3f(0, EYE, 0));
+	const float turned = std::max(0.0f, m_unseen - LOOKS) / ROUND * 2 * std::numbers::pi_v<float>;
+	return { .yaw = std::atan2(-way.X, way.Z) + turned, .pitch = -std::atan2(way.Y, std::max(std::hypot(way.X, way.Z), 0.3f)) };
 }
 
 bool Going::across(const v3f &at) const

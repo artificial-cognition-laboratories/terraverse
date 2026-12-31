@@ -123,6 +123,8 @@ Walked::Went Walked::go(const Goal &goal, float seconds, const std::function<voi
 	Journey journey({ .goal = goal, .able = m_opts.able });
 	Went went;
 	bool pressed = false, crouched = false;
+	std::optional<float> headed; // the way it was going
+	float left_at = foot().Y;    // how high it last stood
 	static const bool tracing = std::getenv("WAY_TRACE") != nullptr;
 	if (m_opts.knows == Knows::Loaded) { // all of it, as a body told everything has
 		const v3s16 middle = chunkOf(nodeOf(foot()));
@@ -155,6 +157,9 @@ Walked::Went Walked::go(const Goal &goal, float seconds, const std::function<voi
 			went.worst = std::max(went.worst, ms);
 			went.replans++;
 			if (tracing) {
+				if (!told.ask->shut.empty()) // the last way it gave up on
+					std::fprintf(stderr, "%.2f shut %d, last %d,%d,%d to %d,%d,%d\n", went.took, (int)told.ask->shut.size(), told.ask->shut.back().from.X,
+							told.ask->shut.back().from.Y, told.ask->shut.back().from.Z, told.ask->shut.back().to.X, told.ask->shut.back().to.Y, told.ask->shut.back().to.Z);
 				std::fprintf(stderr, "%.2f plan end %d cost %.1f left %.1f to %.1f,%.1f,%.1f:", went.took, (int)route.end, route.cost, route.left,
 						told.ask->goal.at.X, told.ask->goal.at.Y, told.ask->goal.at.Z);
 				for (size_t i = 0; i < route.steps.size() && i < 8; i++)
@@ -190,6 +195,7 @@ Walked::Went Walked::go(const Goal &goal, float seconds, const std::function<voi
 		movement::Mover::Input in;
 		// (turned well off its way, it turns before it goes)
 		in.ahead = std::fabs(turn) > 0.9f ? 0 : told.keys.ahead ? 1 : told.keys.back ? -1 : 0;
+		in.run = told.keys.run && in.ahead > 0 ? movement::RUN : 1;
 		in.yaw = m_yaw;
 		in.jump = told.keys.jump;
 		in.asked = told.keys.crouch ? figure::Stance::CROUCH : figure::Stance::STAND;
@@ -198,6 +204,18 @@ Walked::Went Walked::go(const Goal &goal, float seconds, const std::function<voi
 					c.velocity.X, c.velocity.Y, c.velocity.Z, now.ground ? "ground" : "air", now.busy ? " busy" : "", in.ahead, in.jump, m_yaw);
 		went.hung |= m_mover->stance() == figure::Stance::HANG;
 		const movement::Mover::Stepped stepped = m_mover->step(in);
+		const v3f gone = foot() - at;
+		went.went += std::hypot(gone.X, gone.Z);
+		if (std::hypot(gone.X, gone.Z) > 1 * (float)physics::STEP) {
+			const float way = std::atan2(-gone.X, gone.Z);
+			if (headed)
+				went.turned += std::fabs(std::remainder(way - *headed, 2 * std::numbers::pi_v<float>));
+			headed = way;
+		}
+		if (stepped.on_ground) {
+			went.fell += left_at - foot().Y > 1.5f;
+			left_at = foot().Y;
+		}
 		if (stepped.landed)
 			went.hardest = std::max(went.hardest, -stepped.fell_at.Y);
 	}

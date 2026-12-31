@@ -23,6 +23,8 @@ public:
 		float across = 1.75f, tall = 1.2f; // how wide and high it sees, radians
 		float far = 64;           // nodes
 	};
+	// And all round it for a few nodes, whichever way it looks, what isn't behind something: the ground it's walking over is
+	// known without staring at it.
 	void look(const Eye &eye, int rays, const There &there, Memory &memory);
 	// What it can touch: every node within `reach` of its feet to over its head, seen or not.
 	static void feel(v3f foot, int reach, const There &there, Memory &memory);

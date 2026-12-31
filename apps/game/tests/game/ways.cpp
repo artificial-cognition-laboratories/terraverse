@@ -7,6 +7,7 @@
 // dying, being put elsewhere, and the pipe itself. Skipped unless asked: tests/checks/body.sh runs it, with the run's
 // secret (TERRA_LOCAL_SECRET). One world for all of it (a TestGame a process), each part on ground of its own.
 #include "tests/game/check.h"
+#include "library/universe/entities/movement/movement.h"
 
 #include "src/engine/runtime/game/interact/interact.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
@@ -124,6 +125,16 @@ TEST_CASE("body: asked over its pipe, it looks, finds, goes and follows, and say
 		CHECK(outcome(body.wait(mine, 5)) == "taken_over");
 	}
 
+	MESSAGE("over open ground, running");
+	{
+		body.put({ -35, 0.5f, -30 });
+		const Json::Value went = body.ask("goTo", at({ 0, 1, -30 }), 20);
+		ARRIVED(went, "35 nodes off");
+		const float took = went["result"]["took"].asFloat();
+		CHECK_MESSAGE(took < 35 / (movement::JOG * 1.2f), took, " s"); // walked, it's 10
+		MESSAGE("35 nodes in ", took, " s");
+	}
+
 	MESSAGE("through a gate in a wall");
 	{
 		laid(game, { 10, 1, -39 }, { 10, 4, 39 }, "core:stone");
@@ -181,6 +192,14 @@ TEST_CASE("body: asked over its pipe, it looks, finds, goes and follows, and say
 		const Json::Value followed = body.wait(after, 25);
 		CHECK_MESSAGE(outcome(followed) == "followed", said(followed));
 		CHECK((body.foot() - other.foot()).getLength() < 5);
+		// stood by it, they slip round behind it without a word, just out of hearing: it turns and finds them
+		body.put({ -20, 0.5f, 12 });
+		other.put({ -20, 0.5f, 14 });
+		const std::string beside = body.begin("follow", "{\"entity\":" + id + ",\"seconds\":12}");
+		body.run(3);
+		other.put({ -20, 0.5f, 8.2f });
+		const Json::Value found = body.wait(beside, 20);
+		CHECK_MESSAGE(outcome(found) == "followed", said(found));
 		// gone out of the world, it's lost, and said to be
 		const std::string chasing = body.begin("follow", "{\"entity\":" + id + "}");
 		body.run(1);
@@ -291,4 +310,25 @@ TEST_CASE("body: somewhere far past what it sees, round a wall 80 long, and what
 	const double going = timed([&] { went = body.ask("goTo", at({ 300, 1, 0 }), 240); });
 	ARRIVED(went, "300 nodes away");
 	MESSAGE("a body standing ", idle, "% of a core, going ", going, "%; ", went["result"]["took"].asFloat(), " s to go 300 nodes round the wall");
+}
+
+TEST_CASE("body: one that leaves with a gun in its hands takes nobody down, itself included" * doctest::skip())
+{
+	// (31 Dec: a figure's gun was taken down after the figure it hung from. Whoever saw it go crashed)
+	REQUIRE(std::getenv("TERRA_LOCAL_SECRET"));
+	TestGame game = TestGame::boot({ .world = worlds::Flat{}, .mods = Mods::Official, .settings = { { "static_spawnpoint", "0,1,0" } } });
+	game.load({ -40, -8, -40 }, { 40, 20, 40 });
+	const char *kept = std::getenv("WAYS_FOLDER");
+	const std::string folder = kept ? kept : game.folder();
+	Worn watcher({ .game = game, .name = "watcher", .folder = folder });
+	Worn armed({ .game = game, .name = "armed", .folder = folder });
+	armed.give("arms:m9");
+	const Json::Value held = armed.ask("equip", R"({"item":"arms:m9"})");
+	REQUIRE_MESSAGE(held["state"] == "succeeded", said(held));
+	game.run(2);
+	CHECK(armed.leave() == 0);
+	game.run(2);
+	const Json::Value there = watcher.ask("self", "{}", 5);
+	CHECK_MESSAGE(there["state"] == "succeeded", said(there));
+	CHECK(watcher.leave() == 0);
 }

@@ -13,6 +13,8 @@ namespace {
 constexpr int DEEP = 10;
 // What it's worth going round, s: to be beside what hurts, and beside a fall.
 constexpr float BESIDE_HARM = 4, BESIDE_DEEP = 0.5f;
+// And to count on a ledge nobody's seen, on the face of a cliff: open air's been seen right beside where it would be.
+constexpr float LEDGE = 4;
 
 } // namespace
 
@@ -139,10 +141,24 @@ bool Moves::edged(const Place &at) const
 			if ((dx == 0 && dz == 0) || !m_ground.at(p).known() || m_ground.at(p).has(Cell::EDGE) || !over(p.X, p.Z, foot + m_able.step, foot + m_able.step, -1))
 				continue; // unseen, or a wall
 			const std::optional<Place> on = landing(p.X, p.Z, foot + m_able.step, m_able.step + m_able.haul);
-			if (!on || !m_ground.at(on->node).known() || (on->up == 0 && !m_ground.at(on->node - v3s16(0, 1, 0)).known()))
+			if ((!on || !seen(*on)) && opens(p, foot))
 				return true;
 		}
 	return false;
+}
+
+bool Moves::opens(v3s16 p, int foot) const
+{
+	// what's unseen nearer its feet than this is only that: not yet seen
+	constexpr int SHALLOW = 20;
+	for (p.Y = down(foot); (p.Y + 1) * STEPS > foot - m_able.haul; p.Y--) {
+		const Cell &c = m_ground.at(p);
+		if (!c.known())
+			return foot - (p.Y + 1) * STEPS >= SHALLOW;
+		if (c.top > 0)
+			return c.has(Cell::STEEP); // a face: it slides on down it
+	}
+	return true;
 }
 
 std::optional<v3s16> Moves::door(const Place &at, int way) const
@@ -162,6 +178,15 @@ std::optional<v3s16> Moves::door(const Place &at, int way) const
 float Moves::risk(const Place &to) const
 {
 	float r = 0;
+	if (!seen(to))
+		for (const auto &way : WAYS) {
+			const v3s16 p = to.node + v3s16(way[0], 0, way[1]);
+			const auto open = [&](v3s16 n) { const Cell &c = m_ground.at(n); return c.known() && c.top == 0 && !c.has(Cell::WATER | Cell::CLIMB | Cell::EDGE); };
+			if (open(p) && open(p - v3s16(0, 1, 0)) && open(p - v3s16(0, 2, 0))) {
+				r += LEDGE;
+				break;
+			}
+		}
 	for (const auto &way : WAYS) {
 		const v3s16 p = to.node + v3s16(way[0], 0, way[1]);
 		const Cell &beside = m_ground.at(p), &under = m_ground.at(p - v3s16(0, 1, 0));
@@ -180,38 +205,65 @@ float Moves::risk(const Place &to) const
 	return r;
 }
 
-bool Moves::straight(const Place &a, const Place &b) const
+int Moves::surface(const Place &at, float dx, float dz) const
 {
+	// (its own node's, or the one under's, which stands up into it)
+	const v3s16 on = m_ground.at(at.node).top > 0 ? at.node : at.node - v3s16(0, 1, 0);
+	const Cell &c = m_ground.at(on);
+	if (!c.has(Cell::SLOPE))
+		return at.height();
+	const float x = c.sides[dx < 0 ? 0 : 1] - c.top, z = c.sides[dz < 0 ? 2 : 3] - c.top;
+	return on.Y * STEPS + (int)std::lround(c.top + 2 * (x * std::fabs(dx) + z * std::fabs(dz)));
+}
+
+std::optional<Moves::Line> Moves::straight(const Place &a, const Place &b) const
+{
+	Line line;
 	const v3f from = a.foot(), to = b.foot();
 	const v3f way(to.X - from.X, 0, to.Z - from.Z);
 	const float far = way.getLength();
 	if (far < 1e-3f)
-		return true;
+		return line;
 	const v3f along = way / far, side(along.Z, 0, -along.X);
 	constexpr float EACH = 0.25f, HALF = 0.32f;
-	int height = a.height();
+	// A slope's middle may be this much over where a line comes into its node, though its feet never go up more than a step.
+	constexpr int MIDDLE = 14;
+	int height = a.height(); // of the ground under the line, there
 	for (float t = EACH; t < far + EACH; t += EACH) {
 		const v3f at = from + along * std::min(t, far);
 		int next = height;
 		for (float s : { 0.0f, -HALF, HALF }) {
 			const v3f p = at + side * s;
 			const int x = (int)std::floor(p.X + 0.5f), z = (int)std::floor(p.Z + 0.5f);
-			const std::optional<Place> on = landing(x, z, height + m_able.step, 2 * m_able.step);
-			if (!on || swimming(*on) || risk(*on) >= BESIDE_HARM)
-				return false;
-			const Cell &c = m_ground.at(on->node), &head = m_ground.at(on->node + v3s16(0, 1, 0));
-			if (!seen(*on) || c.steep || c.has(Cell::DOOR) || head.has(Cell::DOOR))
-				return false;
-			// a wall along a side of a node (an open door's leaf, a pane) isn't at its middle: gone round, not cut across
-			for (int i = 0; i < 4; i++)
-				if (c.sides[i] > on->up + m_able.step || head.sides[i] > 0)
-					return false;
+			const std::optional<Place> on = landing(x, z, height + m_able.step + MIDDLE, 2 * (m_able.step + MIDDLE));
+			if (!on || swimming(*on) || !seen(*on) || risk(*on) >= BESIDE_HARM)
+				return std::nullopt;
+			const float dx = p.X - x, dz = p.Z - z;
+			const int ground = surface(*on, dx, dz);
+			if (std::abs(ground - height) > m_able.step)
+				return std::nullopt;
+			const Cell &c = m_ground.at(on->node), &head = m_ground.at(on->node + v3s16(0, 1, 0)), &under = m_ground.at(on->node - v3s16(0, 1, 0));
+			if (c.has(Cell::DOOR) || head.has(Cell::DOOR))
+				return std::nullopt;
+			const Cell &stood = c.top > 0 ? c : under;
+			if (stood.has(Cell::SLOPE)) {
+				// (its near sides only: the far one's face is another line's)
+				if (stood.steepBy(dx < 0 ? 0 : 1) || stood.steepBy(dz < 0 ? 2 : 3))
+					return std::nullopt;
+			} else {
+				// a wall along a side of a node (an open door's leaf, a pane) isn't at its middle: gone round, not cut across
+				for (int i = 0; i < 4; i++)
+					if (c.sides[i] > on->up + m_able.step || head.sides[i] > 0)
+						return std::nullopt;
+			}
 			if (s == 0)
-				next = on->height();
+				next = ground;
 		}
+		line.up = std::max(line.up, next - height);
+		line.down = std::max(line.down, height - next);
 		height = next;
 	}
-	return std::abs(height - b.height()) <= m_able.step;
+	return std::abs(height - b.height()) <= m_able.step ? std::optional(line) : std::nullopt;
 }
 
 } // namespace navigate

@@ -87,8 +87,8 @@ Go somewhere on foot. Give one of the first four.
 | `within` | How near counts as there, 0.5 to 64 m |
 | `may` | `["dig"]`, `["build"]` or both: what it may do to the ground to get there. Nothing unless said |
 
-It walks, jumps, pulls itself up two blocks, drops where it won't be hurt, leaps gaps, climbs ladders, opens doors and
-gates, and swims. It keeps out of lava and slows down beside a fall. Left in deep water with nothing to do, it keeps
+It walks, runs where the ground's clear, jumps, pulls itself up two blocks, drops where it won't be hurt, leaps gaps
+(four blocks, with a run at it), climbs ladders, opens doors and gates, and swims. It keeps out of lava and slows down beside a fall. Left in deep water with nothing to do, it keeps
 itself afloat.
 
 With `may`, where there's no way it makes one: digs through, bridges a gap, or builds up under itself with the blocks it
@@ -135,7 +135,7 @@ Each of these walks to where the work is, and answers with what came of it.
 
 | Skill | |
 |---|---|
-| `attack` | Fight an `entity`, or the nearest threat, with the best weapon it has. `stop_below` is the health, of 20, it gives up at |
+| `attack` | Fight an `entity`, or the nearest threat, with the best weapon it has. With a gun or a bow that's loaded, or that it has rounds for, it shoots from as far as that's good for: aiming ahead of what moves, reloading, and taking up something else when the last round's gone. `stop_below` is the health, of 20, it gives up at |
 | `flee` | Run till nothing that threatens is within `clear` metres, 24 unless said |
 | `guard` | Watch over a place or someone, and fight what comes, till stopped or for some `seconds` |
 

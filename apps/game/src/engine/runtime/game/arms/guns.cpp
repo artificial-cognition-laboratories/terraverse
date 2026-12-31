@@ -160,6 +160,7 @@ void Guns::tell(RemotePlayer *player) const
 		g["weight"] = gun.mass;
 		g["speed"] = gun.shot.speed;
 		g["mass"] = gun.shot.mass;
+		g["diameter"] = gun.shot.diameter;
 		g["recoilless"] = gun.recoilless;
 		g["harm"] = std::round(ballistics::harm(gun.shot, gun.shot.speed) * gun.pellets * 10) / 10; // what the page says of it
 		g["pellets"] = gun.pellets;

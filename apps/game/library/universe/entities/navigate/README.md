@@ -16,10 +16,16 @@ Sight → Memory → plan::route → Journey → Walker → Keys
 | `moves` | From a place, everywhere one move gets to: walk, jump, drop, leap, climb, swim, door, haul. Each costs seconds. `standing.cpp` says where a body fits |
 | `plan` | A* over those moves. Ground it hasn't seen is a guess, dearer than ground it has |
 | `Far` | Over 40 nodes: which way to head, in tiles of 16, round what's been found shut |
-| `Walker` | One route, step by step: run-ups, slowing for edges, pulling up, letting go |
+| `Walker` | One route, step by step: running where it's clear, run-ups, slowing for edges, pulling up, letting go |
 | `Journey` | From here to a goal. Asks for plans, hears the answers, and says how it ended |
 
-`Able` is what a body can do (speed, jump, fall, whether it swims).
+`Able` is what a body can do (speeds, braking, jump, fall, whether it swims). The engine fills it from movement's own
+constants (`src/engine/runtime/sim/machines/workshop/limits`), so tuning how a body moves tunes where it thinks it can go;
+`tests/game/wayfinding.cpp` says what that made worse.
+
+**Ground is walked as it lies.** A route's nodes are straightened wherever the ground between, followed by its slope, can
+be walked, so a hillside is crossed by a straight line, not a node at a time. A step is `edged` only beside a fall that's
+been seen: ground not seen yet isn't one. It runs where a straight's even enough not to trip on, and clear for 4 nodes.
 
 ## Who runs it
 
@@ -44,8 +50,12 @@ wherever it likes. The headless body plans, looks and searches memory on one wor
 
 - Steep, gullied land (`WAY_CODE=TF30.YQ`): it arrives about 7 times in 10, and a landing can hurt (15 nodes/s).
 - Far: 2 km over real mountains isn't reached yet. It gets into pockets it can't climb out of, and it can't dig.
+- Storm Isles' gorge (`WAY_CODE=TF30.dXo4ajlzZ3c.AwKAqoCAAWZAgICAgICAgICCVQ`): about half arrive. It gets down in, and can't get out.
+- In a notch with no room to step back it can't jump up a node: against a wall, movement takes a jump's speed, and nothing
+  steers it in the air. The plan doesn't know that; it tries, and goes another way.
+- `Walker`'s distances (`WALL`, `CAREFUL`, `RUNWAY`) are its own, tuned to how a body moves today.
 - Someone walking the land by sight explores one way at a time; it has no idea of where a way up is likely to be.
-- `Able::under` is always given Earth's gravity.
+- The skills always ask for limits under Earth's gravity.
 - A plan is remade from nothing each second: going on from the last one would be cheaper.
 
 `WAY_CODE=<code> WAY_JOURNEYS=60 .output/bin/terraverse-world --source-file='*wayfinding.cpp' -tc='over real*'` walks another

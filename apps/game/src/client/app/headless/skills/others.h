@@ -31,6 +31,7 @@ public:
 		std::string kind; // player, creature, item, machine, block or thing
 		std::string name;
 		v3f at;           // nodes
+		v3f going;        // nodes/s
 		float tall;       // nodes
 		int health;
 		double seen;      // s, the body's clock: when it was last where this says

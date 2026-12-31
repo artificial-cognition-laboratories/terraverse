@@ -17,7 +17,7 @@ struct State
 // What it presses, and which way it faces (radians, the engine's: 0 is +z, + turns toward −x; pitch + down).
 struct Keys
 {
-	bool ahead = false, back = false, jump = false, crouch = false;
+	bool ahead = false, back = false, jump = false, crouch = false, run = false;
 	float yaw = 0, pitch = 0;
 	std::optional<v3s16> use; // F, on this node
 };
@@ -58,6 +58,8 @@ private:
 	bool there(const State &now) const;
 	// Whether its way turns at the step it is going to, or ends: it is slowed for, not run through.
 	bool turns() const;
+	// Nodes it can run on for, `left` of this step and those that go on straight from it.
+	float clear(float left) const;
 	// Where it is along the step it's taking.
 	struct Going
 	{
@@ -65,18 +67,23 @@ private:
 		float along; // nodes on from the middle of where it's leaving
 		float pace;  // nodes/s, along it
 		bool sound;  // going (or still) and facing that way, near enough to throw itself
+		float far;   // nodes, the whole of it
+		bool brink;  // there's a fall beside where it's leaving
+		v3f run_up;  // where it steps back to then
 	};
 	// Its keys wait while its body's busy; left hanging, it pulls itself up, and if it can't, lets go.
 	Stepped held(const State &now, float dt);
 	void jump(const State &now, const Going &g, float rise, Keys &keys);
 	void leap(const State &now, const Going &g, float rise, Keys &keys);
 	void drop(const State &now, const Going &g, float fall, Keys &keys) const;
-	void haul(const State &now, const Going &g, float dt, Keys &keys);
+	// `lip`: how far over its feet the edge is.
+	void haul(const State &now, const Going &g, float lip, float dt, Keys &keys);
 
 	Able m_able;
 
 	std::vector<plan::Step> m_steps;
 	size_t m_to = 0;
+	std::optional<v3f> m_set_off;     // where it was as it took this route: it goes on from there, not from its node's middle
 	float m_nearest = 0, m_since = 0; // to the step it's going to: how near it's been, and s since it got nearer
 	v3f m_here{ 1e9f, 1e9f, 1e9f };   // where it was when it last moved on, and s since: whatever route it's on
 	float m_stood = 0;
@@ -85,7 +92,9 @@ private:
 	std::optional<v3s16> m_leaps_at;  // a walk up to here was held by something: it's jumped at instead
 	float m_used = 0;                 // s till a door can be used again
 	float m_yaw = 0;
+	bool m_running = false;
 	bool m_back = false;              // stepping back, for room to run up
+	bool m_threw = false;             // it left the ground by a jump at an edge, not by slipping off
 	float m_up = 0;                   // s since it left the ground
 };
 

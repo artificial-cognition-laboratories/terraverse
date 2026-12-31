@@ -8,6 +8,7 @@
 #include "src/client/app/headless/skills/reach.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/sim/machines/workshop/limits.h"
 #include <cmath>
 
 namespace headless::skills {
@@ -116,7 +117,7 @@ std::optional<Stepped> PickingUp::step(const Now &now)
 	if (!m->going) {
 		std::promise<std::vector<Goal>> goals;
 		goals.set_value({ Goal{ .at = other->at, .within = 1, .height = 2.f } });
-		m->going = std::make_unique<Going>(Going::Opts{ .with = m->o.with, .able = Able::under(9.81f), .goals = goals.get_future() });
+		m->going = std::make_unique<Going>(Going::Opts{ .with = m->o.with, .able = workshop::limits(9.81f), .goals = goals.get_future() });
 	}
 	Stepped went = m->going->step(now);
 	if (!went.end)

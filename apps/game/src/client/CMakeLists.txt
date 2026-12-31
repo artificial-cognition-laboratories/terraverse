@@ -139,6 +139,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/touch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/asking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/going.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/shooting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/knowledge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/moving.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/names.cpp
@@ -186,6 +187,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/jobs/runner.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/frame/budget.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/arms/firing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/arms/table.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/arms/sight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/arms/numbers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/breaking/chips.cpp

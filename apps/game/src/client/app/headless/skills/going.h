@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "src/client/app/headless/skills/others.h"
 #include "src/client/app/headless/skills/knowledge.h"
 #include "src/client/app/headless/skills/skill.h"
 
@@ -38,6 +39,8 @@ public:
 private:
 	// Its goal moved with who it's after; or why it can't be any more.
 	std::optional<Stepped> chase(const Now &now);
+	// Its view on who it's after, or on where they were; then, not there, all round.
+	navigate::Keys toward(const Others::Other &other, const Now &now) const;
 	void set(const navigate::Goal &goal);
 	// Whether a place is past the edge of the grid it's in: over a planet's seam.
 	bool across(const v3f &at) const;
@@ -54,6 +57,7 @@ private:
 	float m_took = 0;      // s
 	v3f m_foot;            // where it is
 	float m_unknown = 0;   // s since who it's after was last known of
+	float m_unseen = 0;    // s it's been after them without seeing them
 	Json::Value m_said{ Json::objectValue };
 };
 

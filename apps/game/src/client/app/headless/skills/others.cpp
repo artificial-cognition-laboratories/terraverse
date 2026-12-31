@@ -22,6 +22,7 @@ constexpr float FAR = 64;                   // nodes
 constexpr float HEARD = 3;
 // And for it to be noticed that something isn't there any more.
 constexpr float NOTICED = 10;
+constexpr double WATCHED = 0.5; // s: seen no longer ago than this, it was being looked at as it went
 
 std::string kindOf(const GenericCAO &o)
 {
@@ -72,8 +73,10 @@ void Others::step(const Sight::Eye &eye, float dt)
 		take(all);
 		return;
 	}
-	// what's near enough to know it's gone, picked up or dead or walked out of the world, is
-	std::erase_if(m_known, [&](const auto &k) { return (k.second.at - eye.at).getLength() < NOTICED && !there(k.first); });
+	// what's near enough to know it's gone, picked up or dead or walked out of the world, is; and what went before its eyes
+	std::erase_if(m_known, [&](const auto &k) {
+		return ((k.second.at - eye.at).getLength() < NOTICED || m_now - k.second.seen < WATCHED) && !there(k.first);
+	});
 	m_looking = m_knowledge.ask([eye, all = std::move(all)](const Knowledge::Ground &g) {
 		std::vector<Other> seen;
 		const float view = std::cos(std::max(eye.across, eye.tall) / 2);
@@ -130,7 +133,7 @@ std::vector<Others::Other> Others::there(const v3f &from)
 			continue;
 		const std::string kind = kindOf(*o);
 		const aabb3f &box = o->getProperties().collisionbox;
-		Other one{ .id = o->getId(), .kind = kind, .name = "", .at = o->getPosition() / BS + v3f(0, box.MinEdge.Y, 0),
+		Other one{ .id = o->getId(), .kind = kind, .name = "", .at = o->getPosition() / BS + v3f(0, box.MinEdge.Y, 0), .going = o->getVelocity() / BS,
 			.tall = box.MaxEdge.Y - box.MinEdge.Y, .health = o->getHp(), .seen = m_now };
 		if (kind == "creature") {
 			const Species &is = species(o->getId(), o->getProperties().creature);

@@ -35,6 +35,7 @@ struct Step
 	v3s16 door{ 0, 0, 0 };
 	bool guessed = false;
 	bool edged = false; // beside a fall: gone to slowly
+	bool runs = false;  // straight over ground that's even enough to run on
 };
 
 struct Ask
@@ -45,6 +46,7 @@ struct Ask
 	std::vector<Shut> shut{};
 	bool stands = false; // it's on the ground there
 	bool rests = false;  // and still: whatever its node's like, it isn't sliding off it
+	std::vector<v3s16> kept{}; // the nodes of the way it's on: left only for one that's better by more than a little
 	int most = 60000;  // places looked at before it settles for the nearest it's found
 };
 
@@ -60,6 +62,7 @@ struct Route
 	End end = End::Nowhere;
 	bool sliding = false; // it's on a face too steep to stand on: where it'll stop, it'll know
 	std::vector<Step> steps; // from where it is
+	std::vector<v3s16> nodes; // every one it goes by, the straights' too
 	float cost = 0;          // s
 	int looked = 0;
 	float left = 0;          // nodes from its end to the goal

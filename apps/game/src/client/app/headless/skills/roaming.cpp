@@ -8,6 +8,7 @@
 #include "src/client/app/headless/skills/others.h"
 #include "src/client/world/session/client.h"
 #include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/sim/machines/workshop/limits.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -60,7 +61,7 @@ public:
 			for (const float turn : { 0.f, 0.5f, -0.5f, 1.f, -1.f })
 				to.push_back({ .at = m_foot + v3f(std::cos(ahead + turn), 0, std::sin(ahead + turn)) * leg, .within = 4, .height = std::nullopt });
 			goals.set_value(to);
-			m_going = std::make_unique<Going>(Going::Opts{ .with = m_with, .able = Able::under(9.81f), .goals = goals.get_future() });
+			m_going = std::make_unique<Going>(Going::Opts{ .with = m_with, .able = workshop::limits(9.81f), .goals = goals.get_future() });
 		}
 		Stepped went = m_going->step(now);
 		if (!went.end)

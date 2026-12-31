@@ -45,7 +45,7 @@ public:
 		Stance asked = Stance::STAND;
 		float walk = JOG;           // nodes/s
 		float run = 1;              // × walking
-		float jump_height = 1.25f;  // nodes
+		float jump_height = JUMP;   // nodes
 		bool thrusting = false;
 		std::function<v3f(v3f, const physics::Here &, float)> thrust; // needed if thrusting
 	};

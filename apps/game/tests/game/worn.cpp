@@ -5,6 +5,7 @@
 
 #include "library/vendors/doctest/doctest.h"
 #include "src/engine/engine.h"
+#include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/platform/base/version.h"
 #include "src/engine/runtime/state/world/environment/serverenvironment.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
@@ -13,6 +14,7 @@
 #include "src/server/server.h"
 #include <cstdlib>
 #include <fstream>
+#include <utility>
 #ifdef _WIN32 // (the CRT names them with an underscore)
 #define popen _popen
 #define pclose _pclose
@@ -53,10 +55,16 @@ Worn::Worn(Opts opts) : o(std::move(opts)), m_said(o.folder + "/" + o.name + "-s
 
 Worn::~Worn()
 {
+	if (m_body)
+		leave();
+}
+
+int Worn::leave()
+{
 	Json::Value leave;
 	leave["t"] = "leave";
 	send(leave);
-	pclose(m_body);
+	return pclose(std::exchange(m_body, nullptr));
 }
 
 double Worn::cpu() const
@@ -153,6 +161,7 @@ PlayerSAO *Worn::sao() const
 
 void Worn::give(const std::string &item, u16 count)
 {
+	REQUIRE_MESSAGE(o.game.server().getItemDefManager()->isKnown(item), "there's no such thing as ", item);
 	ItemStack stack(item, count, 0, o.game.server().getItemDefManager());
 	const ItemStack left = sao()->getPlayer()->inventory.getList("main")->addItem(stack);
 	REQUIRE_MESSAGE(left.empty(), "no room for ", item);

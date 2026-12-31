@@ -17,12 +17,16 @@ struct Able
 	int haul = 33;     // up by its arms: a jump, its hands on the edge, and over (movement's mantle)
 	int drop = 5 * 16; // down, unhurt and on its feet
 	int leap = 3;      // nodes, middle to middle, over a gap
+	int dash = 5;      // and with a run at it
 	bool swims = true;
 	float walk = 3.5f, swim = 1.6f, climb = 2.0f; // nodes/s
+	float run = 5.6f, pushes = 5, brakes = 28;    // nodes/s; nodes/s² from a walk up to it, and how it stops
 	float gravity = 9.81f, leaps = 1.25f;         // nodes/s²; how high its jump goes, nodes
+	float hard = 7;                               // nodes/s down: landing faster, it stumbles
 
 	// The same body where the pull is `gravity` (nodes/s²): it falls as hard from further, and leaps further.
-	static Able under(float gravity);
+	Able pulled(float gravity) const;
+	static Able under(float gravity) { return Able{}.pulled(gravity); }
 };
 
 enum class How : u8 { Walk, Jump, Drop, Leap, Climb, Swim, Door, Haul };
@@ -65,19 +69,25 @@ public:
 	// `rests`: a body's still there, so it's stood on, however steep.
 	enum class Held : u8 { ByGround, Rests };
 	void from(const Place &at, std::vector<Move> &out, Held held = Held::ByGround) const;
-	// Whether a body can walk straight between two places, neither edge of it over a drop or into a wall.
-	bool straight(const Place &a, const Place &b) const;
+	// The most the ground goes up and down in a quarter of a node, along a line walked: sixteenths.
+	struct Line { int up = 0, down = 0; };
+	// The straight way a body can walk between two places, neither edge of it over a drop or into a wall; or none.
+	std::optional<Line> straight(const Place &a, const Place &b) const;
 	bool swimming(const Place &at) const;
-	// Beside a fall it couldn't get back up, or where the ground can't be seen to go on: a node it could run off into.
+	// Beside a fall it couldn't get back up: a node it could run off into.
 	bool edged(const Place &at) const;
 
 private:
+	// Whether the ground falls away in this column, under a height: seen to be open, further down than it'd get back up.
+	bool opens(v3s16 node, int foot) const;
 	// What's in the way of a body crossing at `foot` (a height) in a column: the height it'd have to be at instead, over
 	// it; or none, past `most`.
 	std::optional<int> over(int x, int z, int foot, int most, int side) const;
 	void across(const Place &at, int way, std::vector<Move> &out) const;
 	void diagonal(const Place &at, int wx, int wz, std::vector<Move> &out) const;
 	void leap(const Place &at, int way, std::vector<Move> &out) const;
+	// Level ground behind it, going this way, to run up over.
+	bool runway(const Place &at, int way) const;
 	void upright(const Place &at, std::vector<Move> &out) const;
 	// The highest place at or under `foot` in a column that's reached by falling from there.
 	std::optional<Place> landing(int x, int z, int foot, int most) const;
@@ -96,6 +106,10 @@ private:
 	bool seen(const Place &at) const;
 	// Dearer by how near it is to what hurts and to a fall.
 	float risk(const Place &to) const;
+	// What it stands on there is a slope, not a step.
+	bool sloped(const Place &at) const { return m_ground.at(at.node).has(Cell::SLOPE) || m_ground.at(at.node - v3s16(0, 1, 0)).has(Cell::SLOPE); }
+	// How high what it stands on there is under a point of its node (dx, dz: nodes off its middle), sixteenths.
+	int surface(const Place &at, float dx, float dz) const;
 
 	const Window &m_ground;
 	Able m_able;

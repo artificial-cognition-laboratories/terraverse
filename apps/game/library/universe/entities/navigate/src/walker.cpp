@@ -13,6 +13,7 @@ constexpr float ASTRAY = 1.6f, FALLEN = 1.4f;                  // off its way ac
 constexpr float NEARER = 0.1f;                                 // what counts as getting on
 constexpr float WALL = 0.8f;        // nodes from the middle of a step up that it meets its side: half a node and its own radius
 constexpr float RUN_UP = 0.4f;      // nodes off that side it steps back to
+constexpr float BEHIND = 0.3f, ON_SPOT = 0.12f, CREEPS = 1; // beside a fall: how far behind its node's middle it runs up from, how near that is there, nodes/s
 constexpr float SHORT = 0.6f, OVER = 0.45f, NEAR = 0.3f; // off the middle it may land: onto a step short of and past it, over a gap
 constexpr float ASIDE = 0.35f;      // nodes to a side it may be, throwing itself
 constexpr float EDGE = 0.7f;        // nodes from a node's middle its feet leave its edge
@@ -20,17 +21,21 @@ constexpr float UNSEEN = 1.75f;     // nodes from ground it hasn't seen it stops
 constexpr float LOOKS = 2.5f;       // s it looks before that's no way to go
 constexpr float FROM_THERE = 0.4f;  // s it looks from where it stopped, before going up to the edge to look over
 constexpr float BRINK = 0.42f;      // nodes from a node's middle it goes, to look over its edge: its feet still on it
-constexpr float BRAKES = 28;        // nodes/s²: how it stops (movement/walk)
 constexpr float EYE = 1.6f, GLANCE = 0.25f; // nodes; radians down it looks as it goes
 constexpr float SECOND = 0.12f;     // s off the ground its hands go for the edge
+constexpr float HANDS_FROM = 0.3f, HANDS_TO = 2.0f; // nodes over its feet an edge is to hand (movement's MOST_REACH)
 constexpr float HANGS = 0.4f, PULLS = 1.2f; // s still by its hands before it pulls up, and between tries (the second lets go)
 constexpr float DOOR_REACH = 1.9f, DOOR_AGAIN = 0.8f;
 constexpr float MOVES_ON = 0.3f;    // nodes: less than this, it's where it was
 constexpr float HOPS = 0.4f;        // s held by a slope's steeper face (a walk up it's its average) before it jumps at it
+constexpr float HELD = 0.25f;       // s where it was: whatever it pushes at has stopped it
 constexpr float WEDGED = 1.2f;      // s where it was on the ground, meaning to move: held on every side, with no room to run up
 constexpr float HOP = 0.5f;         // s from one hop out of there to the next
 constexpr float STANDS = 3;         // s where it was, whatever it's trying: that isn't going
 constexpr float CAREFUL = 1.6f;     // nodes/s beside a fall: ground that dips there isn't flown off
+constexpr float WANDERS = 0.25f, SWERVES = 0.25f, DIPS = 0.25f; // nodes off its way, radians, and nodes down a node: beside a fall, that's slowed for
+constexpr float RUNS_FROM = 4, RUNS_TO = 1; // nodes clear ahead it takes to a run for, and that it's walking again by
+constexpr float RUNWAY = 1.5f;      // nodes back from a node's middle it takes a run at a gap from
 constexpr float ALIGNED = 0.7f;     // radians: turned further than this from its way, it turns before it goes
 
 // How long each way of going may be no nearer before it's stuck, s.
@@ -58,6 +63,7 @@ void Walker::take(const plan::Route &route)
 	m_steps = route.steps;
 	// (the first is where it is: gone back to only when it's all there is)
 	m_to = m_steps.size() > 1 ? 1 : 0;
+	m_set_off.reset();
 	// the same step as it was on: how that's going goes on (a route's found again each second)
 	if (was && was->at.node == m_steps[m_to].at.node && was->how == m_steps[m_to].how && was->guessed == m_steps[m_to].guessed)
 		return;
@@ -92,7 +98,11 @@ bool Walker::turns() const
 	if (m_to == 0 || m_to + 1 >= m_steps.size())
 		return m_to + 1 == m_steps.size();
 	const v3f was = m_steps[m_to - 1].at.foot(), at = m_steps[m_to].at.foot(), next = m_steps[m_to + 1].at.foot();
-	return turned(yawTo(was, at), yawTo(at, next)) > ALIGNED;
+	// (beside a fall, a bend is a turn: its speed would carry it on over)
+	const plan::Step &s = m_steps[m_to], &after = m_steps[m_to + 1];
+	if (after.guessed) // it stops before that, to look
+		return true;
+	return turned(yawTo(was, at), yawTo(at, next)) > (s.edged || after.edged ? SWERVES : ALIGNED) || (s.edged && after.how != How::Walk);
 }
 
 Walker::Stepped Walker::step(const State &now, float dt)
@@ -121,7 +131,10 @@ Walker::Stepped Walker::step(const State &now, float dt)
 		return held(now, dt);
 	m_hung = 0;
 	const plan::Step &s = m_steps[m_to];
-	const v3f to = s.at.foot(), from = m_to > 0 ? m_steps[m_to - 1].at.foot() : now.foot;
+	if (!m_set_off)
+		m_set_off = now.foot;
+	// (a jump, a leap or a drop is timed from its node's own edge)
+	const v3f to = s.at.foot(), from = m_to == 0 || (m_to == 1 && s.how == How::Walk && !s.guessed) ? *m_set_off : m_steps[m_to - 1].at.foot();
 	const float across = flat(now.foot, to);
 	if (across > 0.05f)
 		m_yaw = yawTo(now.foot, to);
@@ -163,7 +176,7 @@ Walker::Stepped Walker::step(const State &now, float dt)
 	if (unseen) {
 		// (from the middle of a ledge, its own edge hides the foot of it)
 		const float pace = far > 0.01f ? now.velocity.dotProduct(way) / far : 0;
-		keys.ahead = m_since > FROM_THERE && astray < ASIDE && went_by + pace * pace / (2 * BRAKES) + pace * dt < BRINK - 0.03f;
+		keys.ahead = m_since > FROM_THERE && astray < ASIDE && went_by + pace * pace / (2 * m_able.brakes) + pace * dt < BRINK - 0.03f;
 		keys.pitch = std::clamp(std::atan2(now.foot.Y + EYE - to.Y, std::max(across, 0.3f)), -1.2f, 1.3f);
 		// (standing off to a side of its own footing, it goes to the middle of that first: it looks over from there)
 		if (m_since > FROM_THERE && astray >= ASIDE && went_by < BRINK && flat(now.foot, from) > 0.05f) {
@@ -178,13 +191,20 @@ Walker::Stepped Walker::step(const State &now, float dt)
 	const float pace = std::hypot(now.velocity.X, now.velocity.Z);
 	if (now.ground && pace > 1 && turned(yawTo(v3f(), now.velocity), m_yaw) > ALIGNED)
 		keys.ahead = false;
-	if (now.ground && s.how == How::Walk && s.edged && pace > CAREFUL)
+	// (going straight along its way it's as sure of its feet there as anywhere: it's off it, or curving, that's over the edge;
+	// or going down, where at a run it's off the ground at each dip, and nothing it presses in the air stops it)
+	const bool wanders = from.Y - to.Y > DIPS * std::max(far, 1.0f) || astray > WANDERS || (pace > 0.5f && turned(yawTo(v3f(), now.velocity), yawTo(from, to)) > SWERVES);
+	if (now.ground && s.how == How::Walk && s.edged && wanders && pace > CAREFUL)
 		keys.ahead = false;
-	if (now.ground && s.how == How::Walk && turns() && pace > 1 && pace * pace / (2 * BRAKES) + pace * 2 * dt > across)
+	if (now.ground && s.how == How::Walk && turns() && pace > 1 && pace * pace / (2 * m_able.brakes) + pace * 2 * dt > across)
 		keys.ahead = false;
 	m_up = now.ground ? 0 : m_up + dt;
-	Going g{ .left = far - went_by, .along = went_by, .pace = far > 0.01f ? now.velocity.dotProduct(way) / far : 0, .sound = astray < ASIDE };
-	g.sound = g.sound && (pace < 0.3f || turned(yawTo(v3f(), now.velocity), yawTo(from, to)) < 0.3f);
+	Going g{ .left = far - went_by, .along = went_by, .pace = far > 0.01f ? now.velocity.dotProduct(way) / far : 0, .sound = astray < ASIDE, .far = far,
+		.brink = m_to > 0 && m_steps[m_to - 1].edged, .run_up = from };
+	if (m_to > 0 && far > 0.01f)
+		g.run_up = m_steps[m_to - 1].at.foot() - way / far * BEHIND;
+	// (held where it is, what it's pushing at isn't a way it's going)
+	g.sound = m_stood > HELD ? astray < 2 * ASIDE : g.sound && (pace < 0.3f || turned(yawTo(v3f(), now.velocity), yawTo(from, to)) < 0.3f);
 	if (now.climbing && !now.ground && s.how != How::Climb && to.Y > now.foot.Y + 0.02f) {
 		keys.jump = true; // off a ladder's top: up it till it's over the edge, going at it
 		return out;
@@ -197,6 +217,8 @@ Walker::Stepped Walker::step(const State &now, float dt)
 	}
 	switch (s.how) {
 	case How::Walk:
+		m_running = s.runs && g.sound && keys.ahead && now.ground && clear(g.left) > (m_running ? RUNS_TO : RUNS_FROM);
+		keys.run = m_running;
 		if (now.ground && m_stood > HOPS && to.Y > now.foot.Y + 0.1f)
 			m_leaps_at = s.at.node;
 		if (m_leaps_at == s.at.node && far < 1.5f)
@@ -212,7 +234,7 @@ Walker::Stepped Walker::step(const State &now, float dt)
 		drop(now, g, from.Y - to.Y, keys);
 		break;
 	case How::Haul:
-		haul(now, g, dt, keys);
+		haul(now, g, to.Y - now.foot.Y, dt, keys);
 		break;
 	case How::Climb:
 		keys.jump = to.Y > now.foot.Y;
@@ -236,6 +258,17 @@ Walker::Stepped Walker::step(const State &now, float dt)
 	}
 	}
 	return out;
+}
+
+float Walker::clear(float left) const
+{
+	for (size_t i = m_to + 1; i < m_steps.size() && m_steps[i].runs; i++) {
+		const v3f was = m_steps[i >= 2 ? i - 2 : 0].at.foot(), at = m_steps[i - 1].at.foot(), next = m_steps[i].at.foot();
+		if (i >= 2 && turned(yawTo(was, at), yawTo(at, next)) > SWERVES)
+			break;
+		left += flat(at, next);
+	}
+	return left;
 }
 
 Walker::Stepped Walker::held(const State &now, float dt)
@@ -271,6 +304,17 @@ void Walker::jump(const State &now, const Going &g, float rise, Keys &keys)
 	if (!f)
 		return;
 	const float room = g.left - WALL;
+	// beside a fall there's one safe place to run up from, on its own node behind the middle: gone to, not backed toward
+	if (m_back && g.brink) {
+		// (far enough back is there: a wall beside it may keep it off the middle)
+		if (g.along < ON_SPOT - BEHIND || m_stood > HELD) {
+			m_back = false;
+		} else {
+			keys.yaw = yawTo(now.foot, g.run_up);
+			keys.ahead = std::hypot(now.velocity.X, now.velocity.Z) < CREEPS;
+			return;
+		}
+	}
 	if (m_back && room >= RUN_UP)
 		m_back = false;
 	const bool clears = room >= g.pace * f->up, lands = g.pace * f->down >= g.left - SHORT && g.pace * f->down <= g.left + OVER;
@@ -297,7 +341,12 @@ void Walker::leap(const State &now, const Going &g, float rise, Keys &keys)
 	if (!f || g.left < 0.6f)
 		return;
 	const float lands = g.pace * f->down - g.left; // past the middle of where it's going
-	if (m_back && g.along <= -0.1f)
+	const bool dash = g.far > m_able.leap + 0.5f;
+	keys.run = dash;
+	// a longer one's from a run: back for it first, unless it's come at it going already
+	if (dash && !m_back && g.along > -RUNWAY / 2 && g.pace < m_able.walk * 0.9f)
+		m_back = true;
+	if (m_back && g.along <= (dash ? -RUNWAY : -0.1f))
 		m_back = false;
 	if (!m_back && g.sound && std::fabs(lands) < NEAR && g.along > -0.45f && g.along < EDGE - 0.1f) {
 		keys.jump = true;
@@ -323,15 +372,17 @@ void Walker::drop(const State &now, const Going &g, float fall, Keys &keys) cons
 		keys.ahead = false;
 }
 
-void Walker::haul(const State &now, const Going &g, float dt, Keys &keys)
+void Walker::haul(const State &now, const Going &g, float lip, float dt, Keys &keys)
 {
 	if (now.ground) {
 		// up to the wall, facing it, and off the ground
-		keys.jump = g.left < WALL + 0.12f && g.sound;
+		keys.jump = m_threw = g.left < WALL + 0.12f && g.sound;
 		return;
 	}
-	// a second press, up there, is its hands going for the edge (movement's Mover: a jump held isn't)
-	keys.jump = m_up < SECOND - dt || m_up > SECOND;
+	// a second press, up there, is its hands going for the edge (movement's Mover: a jump held isn't). Only off a jump of its
+	// own, with the edge to hand: beside a wall with none, that press kicks it off backwards
+	const bool to_hand = lip > HANDS_FROM && lip < HANDS_TO && g.left < WALL + 0.3f;
+	keys.jump = m_threw && (m_up < SECOND - dt || (m_up > SECOND && to_hand));
 }
 
 Shut Walker::between(const State &now) const

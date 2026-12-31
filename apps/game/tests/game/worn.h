@@ -45,6 +45,8 @@ public:
 	void cancel(const std::string &id);
 	void send(const Json::Value &message);
 	void run(float seconds);
+	// Told to leave, and gone: what its process ended with, 0 unless it crashed. Nothing's asked of it after.
+	int leave();
 
 	const Json::Value &hello() const { return m_hello; }
 	// How many readings it's said on a channel, and how many progress updates of an id.

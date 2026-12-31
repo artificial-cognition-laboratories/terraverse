@@ -22,19 +22,22 @@ using Why = Journey::Why;
 
 namespace {
 
+const char *STORM_ISLES = "TF30.dXo4ajlzZ3c.AwKAqoCAAWZAgICAgICAgICCVQ";
+const v3s16 HILLSIDE(-24436, 40, -30472);
+
 // A stone floor at y = 0, 24 nodes a side round the middle; its world.
 TestWorld floored();
 void laid(TestWorld &w, v3s16 a, v3s16 b, const std::string &name);
 Goal at(v3s16 node) { return { .at = v3f(node.X, node.Y - 0.5f, node.Z) }; }
 std::string said(const std::optional<Why> &why);
-// Journeys between places picked at random round a world's spawn, one after another; or `only` one of them.
+// Journeys between places picked at random round somewhere (its spawn, unless said), one after another; or `only` one.
 struct Crossed
 {
-	int makeable = 0, arrived = 0, hopeless = 0, unended = 0, wet = 0, plans = 0;
-	float hardest = 0;
+	int makeable = 0, arrived = 0, hopeless = 0, unended = 0, wet = 0, plans = 0, fell = 0;
+	float hardest = 0, straight = 0, went = 0, took = 0, turned = 0; // (the last four, of those that arrived)
 	double worst = 0, planning = 0;
 };
-Crossed crossed(const std::string &code, int journeys, std::optional<int> only);
+Crossed crossed(const std::string &code, std::optional<v3s16> round, int journeys, std::optional<int> only);
 
 } // namespace
 
@@ -73,6 +76,29 @@ TEST_CASE("across a gap it can leap, and not into one it can't")
 	went = other.go(at({ 10, 8, 0 }), 120);
 	CHECK_MESSAGE(went.why == Why::NoWay, said(went.why), " at ", other.foot().X, ",", other.foot().Y);
 	CHECK(other.foot().Y > 7);
+}
+
+TEST_CASE("over open ground it runs, and stops where it was going")
+{
+	TestWorld w = floored();
+	Walked body({ .world = w.world(), .foot = { -11, 0.5f, -8 } });
+	const Walked::Went went = body.go(at({ 11, 1, 8 }), 30);
+	CHECK_MESSAGE(went.why == Why::Arrived, said(went.why), " at ", body.foot().X, ",", body.foot().Z);
+	const float pace = std::hypot(22.0f, 16.0f) / went.took;
+	CHECK_MESSAGE(pace > movement::JOG * 1.15f, pace, " nodes/s");
+}
+
+TEST_CASE("a gap too wide to walk off and over is run at")
+{
+	TestWorld w = floored();
+	laid(w, { -12, 1, -12 }, { 2, 7, 12 }, "core:stone");
+	laid(w, { 7, 1, -12 }, { 12, 7, 12 }, "core:stone"); // four open between
+	for (const float x : { -8.0f, 2.0f }) { // with a run at it already, and from its very edge
+		Walked body({ .world = w.world(), .foot = { x, 7.5f, 0 } });
+		const Walked::Went went = body.go(at({ 10, 8, 0 }), 30);
+		CHECK_MESSAGE(went.why == Why::Arrived, said(went.why), " at ", body.foot().X, ",", body.foot().Y, " from ", x);
+		CHECK(body.foot().Y > 7);
+	}
 }
 
 TEST_CASE("one that's caught hold of a ledge it can't get onto lets go, and goes on")
@@ -133,22 +159,53 @@ TEST_CASE("wedged in a crevice too steep to stand in, it's footing")
 	CHECK(body.stands());
 }
 
+TEST_CASE("on a hillside, a body goes as a person would")
+{
+	// (Storm Isles, where it was followed zigzagging at a crawl, 31 Dec: gravel slopes with a cliff to one side)
+	TestWorld w = TestWorld::boot({ .world = worlds::Planet{ .code = STORM_ISLES } });
+	w.spawn();
+	const v3s16 middle = HILLSIDE;
+	w.load(middle - v3s16(48, 40, 48), middle + v3s16(48, 40, 48));
+	struct Trip { v3f from, to; float pace; }; // nodes/s made good, at least
+	const Trip trips[] = {
+		{ { -24450, 38.1f, -30476 }, { -24429.6f, 39.1f, -30470 }, 4.5f },
+		{ { -24429.6f, 39.1f, -30470 }, { -24450, 38.1f, -30476 }, 4.5f },
+		{ { -24434.5f, 40, -30469.1f }, { -24424.8f, 32.5f, -30476.5f }, 0.5f }, // round and down the cliff
+		{ { -24424.8f, 32.5f, -30476.5f }, { -24434.5f, 40, -30469.1f }, 1 },         // and back up it
+	};
+	for (const Trip &trip : trips) {
+		Walked body({ .world = w.world(), .foot = trip.from + v3f(0, 0.5f, 0), .knows = std::getenv("WAY_LOADED") ? Walked::Knows::Loaded : Walked::Knows::Seen });
+		body.settle();
+		const float straight = std::hypot(trip.to.X - body.foot().X, trip.to.Z - body.foot().Z);
+		const Walked::Went went = body.go({ .at = trip.to, .within = 1.5f, .height = 2 }, 200);
+		MESSAGE(said(went.why), ": ", straight, " nodes in ", went.took, " s, ", straight / went.took, " nodes/s made good; ", went.went, " walked, turning ", went.turned,
+				" rad; fell ", went.fell, " times, the hardest ", went.hardest);
+		CHECK(went.why == Why::Arrived);
+		CHECK(straight / went.took > trip.pace);
+		CHECK(went.fell == 0);
+	}
+}
+
 TEST_CASE("over real land, a body gets where there's a way to get")
 {
 	// (WAY_CODE and WAY_JOURNEYS look at another; WAY_ONLY is one of its journeys, traced with WAY_TRACE)
-	struct Land { std::string code; int journeys; };
-	std::vector<Land> lands{ { "TF30.ZmxhdA", 25 }, { "TF30.Y3gyMzlqNHY", 15 } }; // a plain; hills with cliffs in them
+	struct Land { std::string code; int journeys; std::optional<v3s16> round{}; float arrive = 0.9f, pace = 0; }; // of those makeable; nodes/s made good
+	// a plain; hills with cliffs in them; and Storm Isles' gorge, 40 deep and all but sheer, where half is what it manages (owed)
+	std::vector<Land> lands{ { .code = "TF30.ZmxhdA", .journeys = 25, .pace = 3.4f }, { .code = "TF30.Y3gyMzlqNHY", .journeys = 15, .pace = 1.1f },
+		{ .code = STORM_ISLES, .journeys = 15, .round = HILLSIDE, .arrive = 0.4f } };
 	if (const char *code = std::getenv("WAY_CODE")) {
 		const char *asked = std::getenv("WAY_JOURNEYS");
-		lands = { { code, asked ? std::atoi(asked) : 40 } };
+		lands = { { .code = code, .journeys = asked ? std::atoi(asked) : 40, .round = code == std::string(STORM_ISLES) ? std::optional(HILLSIDE) : std::nullopt, .arrive = 0 } };
 	}
 	const char *only = std::getenv("WAY_ONLY");
 	for (const Land &land : lands) {
 		CAPTURE(land.code);
-		const Crossed c = crossed(land.code, land.journeys, only ? std::optional(std::atoi(only)) : std::nullopt);
+		const Crossed c = crossed(land.code, land.round, land.journeys, only ? std::optional(std::atoi(only)) : std::nullopt);
 		MESSAGE(land.code, ": ", c.arrived, " of ", c.makeable, " makeable arrived, ", c.wet, " into water, ", c.hopeless, " with no way; the hardest landing ",
-				c.hardest, " nodes/s; ", c.plans, " plans, ", c.planning / std::max(c.plans, 1), " ms each, ", c.worst, " the longest");
-		CHECK(c.arrived >= c.makeable * 9 / 10);
+				c.hardest, " nodes/s; made good ", c.straight / c.took, " nodes/s, ", c.went / c.straight, " times the straight way, turning ", c.turned / c.went,
+				" rad a node, ", c.fell, " falls; ", c.plans, " plans, ", c.planning / std::max(c.plans, 1), " ms each, ", c.worst, " the longest");
+		CHECK(c.arrived >= (int)(c.makeable * land.arrive));
+		CHECK((only || c.straight >= c.took * land.pace));
 		CHECK(c.hardest < 14); // where a fall begins to hurt
 		CHECK(c.unended == 0);
 		if (!only)
@@ -188,10 +245,10 @@ std::string said(const std::optional<Why> &why)
 	return "?";
 }
 
-Crossed crossed(const std::string &code, int journeys, std::optional<int> only)
+Crossed crossed(const std::string &code, std::optional<v3s16> round, int journeys, std::optional<int> only)
 {
 	TestWorld w = TestWorld::boot({ .world = worlds::Planet{ .code = code } });
-	const v3s16 home = w.spawn();
+	const v3s16 spawn = w.spawn(), home = round.value_or(spawn);
 	constexpr s16 WIDE = 56, HIGH = 40;
 	w.load(home - v3s16(WIDE, HIGH, WIDE), home + v3s16(WIDE, HIGH, WIDE));
 	Map &map = w.world().env->getMap();
@@ -211,9 +268,9 @@ Crossed crossed(const std::string &code, int journeys, std::optional<int> only)
 		}
 		return std::nullopt;
 	};
-	Able able;
+	Able able = workshop::limits(9.81f);
 	able.swims = false; // (swimming's the client's: tests/game/ways.cpp)
-	Walked body({ .world = w.world(), .foot = v3f(home.X, home.Y, home.Z), .able = able });
+	Walked body({ .world = w.world(), .foot = v3f(home.X, home.Y, home.Z), .knows = std::getenv("WAY_LOADED") ? Walked::Knows::Loaded : Walked::Knows::Seen, .able = able });
 	Crossed out;
 	for (int i = 0, tried = 0; i < journeys && tried < journeys * 40; tried++) {
 		const std::optional<v3s16> a = place(), b = place();
@@ -240,6 +297,13 @@ Crossed crossed(const std::string &code, int journeys, std::optional<int> only)
 			continue;
 		out.makeable++;
 		out.arrived += went.why == Why::Arrived;
+		if (went.why == Why::Arrived) {
+			out.straight += std::hypot(b->X - a->X, b->Z - a->Z);
+			out.went += went.went;
+			out.took += went.took;
+			out.turned += went.turned;
+			out.fell += went.fell;
+		}
 		if (went.why != Why::Arrived)
 			MESSAGE("journey ", i, " from ", a->X, ",", a->Y, ",", a->Z, " to ", b->X, ",", b->Y, ",", b->Z, ": ", said(went.why), " at ",
 					body.foot().X, ",", body.foot().Y, ",", body.foot().Z, " after ", went.took, " s");

@@ -87,6 +87,7 @@ struct StanceInfo
 // How fast a person goes: a jog by default (nodes/s; walking as the default felt slow, 1 Dec), and a run, × that
 // (5.6 nodes/s). Everything that moves on foot reads these.
 constexpr float JOG = 3.5f, RUN = 1.6f;
+constexpr float JUMP = 1.25f; // nodes high: it clears a block
 constexpr StanceInfo STANCES[] = {
 	{ 0, 1, true, 0, 0 },
 	{ 1.2f, 0.5f, true, 0.6f, 0.08f },
@@ -111,7 +112,7 @@ struct Gait
 	float brake = 28;        // nodes/s² slowing (letting go, or turning back)
 	float flow = 1;          // × a run at most, reached slowly by holding a clean line
 	float flow_on = 0.5f;    // nodes/s² from a run up to that
-	float jump = 1.25f;      // nodes high
+	float jump = JUMP;       // nodes high
 	v3f gravity{ 0, -9.81f, 0 }; // nodes/s²
 };
 

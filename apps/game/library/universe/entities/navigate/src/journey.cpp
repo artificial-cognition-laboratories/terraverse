@@ -161,7 +161,7 @@ Journey::Told Journey::step(const State &now, float dt)
 			m_short = 0;
 			m_direct = !m_leg;
 			m_reaches = !m_leg && route.end == plan::Route::End::Reaches;
-			m_walker.take(route);
+			take(route);
 		} else {
 			// as near as it can: gone to while that's nearer; then, that's all there is
 			const v3f end = route.steps.back().at.foot();
@@ -178,7 +178,7 @@ Journey::Told Journey::step(const State &now, float dt)
 				return out;
 			} else if (route.end == plan::Route::End::Short && nearer && looks(end, false)) {
 				m_reaches = false; // nor from here: from as near as it can get, it may
-				m_walker.take(route);
+				take(route);
 			} else if (route.end == plan::Route::End::Short || !nearer) {
 				if (route.end == plan::Route::End::Short || ++m_short > SHORTS) {
 					std::optional<Told> over = round(now, Why::NoWay);
@@ -188,7 +188,7 @@ Journey::Told Journey::step(const State &now, float dt)
 				}
 			} else {
 				m_reaches = false;
-				m_walker.take(route);
+				take(route);
 			}
 		}
 	}
@@ -211,6 +211,7 @@ Journey::Told Journey::step(const State &now, float dt)
 			break;
 		case Walker::Is::Stuck:
 			m_shut.push_back(m_walker.between(now));
+			m_nodes.clear();
 			if (m_shut.size() > SHUT)
 				m_shut.erase(m_shut.begin());
 			m_walker.drop();
@@ -238,12 +239,18 @@ Journey::Told Journey::step(const State &now, float dt)
 		if (!to)
 			return ended(Why::NoWay);
 		out.ask = plan::Ask{ .from = now.foot, .goal = *to, .able = m_opts.able, .shut = m_shut, .stands = now.ground,
-			.rests = now.ground && now.velocity.getLength() < STILLED };
+			.rests = now.ground && now.velocity.getLength() < STILLED, .kept = m_nodes };
 		m_asked = true;
 		m_want = false;
 		m_age = 0;
 	}
 	return out;
+}
+
+void Journey::take(const plan::Route &route)
+{
+	m_nodes = route.nodes;
+	m_walker.take(route);
 }
 
 void Journey::planned(const plan::Route &route)

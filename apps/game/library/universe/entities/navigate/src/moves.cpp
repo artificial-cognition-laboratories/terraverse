@@ -10,16 +10,17 @@ namespace {
 
 // Seconds a move takes over its distance, or is worth going round for.
 constexpr float JUMPING = 0.5f, DROPPING = 0.25f, HARD = 0.8f, LEAPING = 1.6f, HAULING = 1.8f, OPENING = 0.9f, OUT_OF_WATER = 0.8f;
-// A drop it couldn't jump back up: what's down there may have no way out, and it's found that only by going.
-constexpr float NO_WAY_BACK = 3;
+// A drop it couldn't jump back up, s for each node of it squared: what's down there may have no way out, and a person walks
+// a good way round before jumping off something. A node down is a hop; two are worth 3 s of walking, five 19.
+constexpr float NO_WAY_BACK = 0.75f;
 constexpr float BY_STEEP = 0.25f; // up by a face too steep for it: its shoulder may catch on it
 // A slope up this much a node (48°) is as steep as its feet hold on: the least riser on it stops it, as often as not.
 constexpr int STEEPEST = 17;
 constexpr float BY_STEEPEST = 3;
 // Ground it hasn't seen, × what it'd be: enough to go round by what it knows when that's near.
 constexpr float GUESSED = 1.6f;
-// A fall this far costs a stumble: movement's HARD_LANDING in Earth's pull.
-constexpr int STUMBLES = 40;
+// Across a corner of a slope that's walked, sixteenths: as steep, over a diagonal.
+constexpr int SLOPES_ACROSS = 27;
 // Half a node of a slope that's walked rises this at the most, sixteenths: 50°, and what rounding adds.
 constexpr int SLOPES = 11;
 // Up or down less than this, a steep face is crossed before it's slid down.
@@ -28,18 +29,28 @@ constexpr float SLIDING = 1.2f; // s, and what it's worth to go round one
 constexpr int SLID = 12;        // nodes across a slide's followed
 // How far a slope may fall across a node and still be leapt onto, sixteenths.
 constexpr int CATCHES = 10;
+constexpr int RUNWAY = 2, EVEN = 2; // nodes behind it to run up over, and how level, sixteenths
+constexpr float DASHING = 1.2f;     // s, going back for a run at it
 constexpr float DIAGONAL = 1.41421356f;
+
+// What it's worth not to fall so far, s.
+float falling(int fall, const Able &able)
+{
+	const float nodes = fall / float(STEPS);
+	return DROPPING + (fall > able.jump ? NO_WAY_BACK * nodes * nodes : 0) + (2 * able.gravity * nodes > able.hard * able.hard ? HARD : 0);
+}
 
 } // namespace
 
-Able Able::under(float gravity)
+Able Able::pulled(float gravity) const
 {
-	Able a;
+	Able a = *this;
 	a.gravity = std::clamp(gravity, 0.5f, 30.0f);
 	const float k = 9.81f / a.gravity;
 	// a fall's speed goes as √(g·h); a leap's length as √(h/g) (a jump is a height, whatever the pull)
 	a.drop = (int)std::min(a.drop * k, 40.0f * STEPS);
 	a.leap = std::clamp((int)std::floor(a.leap * std::sqrt(k)), 2, 6);
+	a.dash = std::clamp((int)std::floor(a.dash * std::sqrt(k)), a.leap, 9);
 	return a;
 }
 
@@ -58,7 +69,7 @@ void Moves::slide(const Place &at, v3s16 on, int foot, std::vector<Move> &out) c
 			if (from - to.height() > m_able.drop)
 				return;
 			const float across = std::hypot(to.node.X - at.node.X, to.node.Z - at.node.Z);
-			out.push_back({ to, How::Drop, (across / m_able.walk + SLIDING + (from - to.height() > m_able.jump ? NO_WAY_BACK : 0) + risk(to)) * (guessed ? GUESSED : 1), {}, guessed, !guessed && from - to.height() > m_able.jump });
+			out.push_back({ to, How::Drop, (across / m_able.walk + SLIDING + falling(from - to.height(), m_able) + risk(to)) * (guessed ? GUESSED : 1), {}, guessed, !guessed && from - to.height() > m_able.jump });
 		};
 		std::optional<v3s16> face_on;
 		for (int y = down(foot); !face_on; y--) {
@@ -143,7 +154,6 @@ void Moves::across(const Place &at, int way, std::vector<Move> &out) const
 	}
 	// feet take each rise by itself: its own side, theirs, then where it stands (a flight of stairs is all halves)
 	int rise = 0;
-	const auto sloped = [&](const Place &p) { return m_ground.at(p.node).has(Cell::SLOPE) || m_ground.at(p.node - v3s16(0, 1, 0)).has(Cell::SLOPE); };
 	const bool slope = sloped(at) && sloped(*to);
 	for (int h = foot, i = 0; i < 3; i++) {
 		const std::optional<int> next = i == 0 ? over(at.node.X, at.node.Z, h, most, way) : over(x, z, h, most, i == 1 ? opposite(way) : -1);
@@ -185,7 +195,7 @@ void Moves::across(const Place &at, int way, std::vector<Move> &out) const
 		m.cost += JUMPING;
 	} else if (fall > (slope ? 2 * SLOPES : m_able.step)) {
 		m.how = How::Drop;
-		m.cost += DROPPING + 0.05f * fall / STEPS + (fall > STUMBLES ? HARD : 0) + (fall > m_able.jump ? NO_WAY_BACK : 0);
+		m.cost += falling(fall, m_able);
 		m.final = fall > m_able.haul && !m.guessed; // (one it can't see the bottom of is looked down first)
 	}
 	m.cost += risk(*to) + catches;
@@ -202,16 +212,21 @@ void Moves::diagonal(const Place &at, int wx, int wz, std::vector<Move> &out) co
 	if (swimming(at))
 		return;
 	const v3s16 p = at.node;
-	// the corners it passes: neither a wall nor a drop
 	const int foot = at.height();
+	// over a slope its feet follow the ground: it's how steep it is that stops them, not how far up the next node's middle is
+	const bool slopes = sloped(at);
+	const int most = slopes ? SLOPES_ACROSS : m_able.step;
+	// the corners it passes: neither a wall nor a drop
 	const int ways[2] = { wx < 0 ? 0 : 1, wz < 0 ? 2 : 3 };
 	int peak = foot;
+	bool dips = false;
 	for (const auto &[x, z] : { std::pair<int, int>{ p.X + wx, p.Z }, { p.X, p.Z + wz } }) {
-		const std::optional<Place> beside = landing(x, z, foot + m_able.step, 2 * m_able.step);
-		if (!beside || swimming(*beside))
+		const std::optional<Place> beside = landing(x, z, foot + most, 2 * most);
+		if (!beside || swimming(*beside) || (most > m_able.step && !sloped(*beside)))
 			return;
+		dips |= std::abs(beside->height() - foot) > m_able.step;
 		for (int side = -1; side < 4; side++) {
-			const std::optional<int> clear = over(x, z, foot, foot + m_able.step, side);
+			const std::optional<int> clear = over(x, z, foot, foot + most, side);
 			if (!clear)
 				return;
 			peak = std::max(peak, *clear);
@@ -219,8 +234,8 @@ void Moves::diagonal(const Place &at, int wx, int wz, std::vector<Move> &out) co
 		if (m_ground.at(v3s16(x, p.Y, z)).has(Cell::DOOR) || m_ground.at(v3s16(x, p.Y, z)).has(Cell::HARM))
 			return;
 	}
-	const std::optional<Place> to = landing(p.X + wx, p.Z + wz, foot + m_able.step, 2 * m_able.step);
-	if (!to || swimming(*to) || std::abs(to->height() - foot) > m_able.step)
+	const std::optional<Place> to = landing(p.X + wx, p.Z + wz, foot + most, 2 * most);
+	if (!to || swimming(*to) || std::abs(to->height() - foot) > (sloped(*to) ? most : m_able.step))
 		return;
 	const Cell &here = m_ground.at(at.up > 0 ? p : p - v3s16(0, 1, 0)), &there = m_ground.at(to->up > 0 ? to->node : to->node - v3s16(0, 1, 0));
 	if (to->height() - foot > LEVEL)
@@ -228,9 +243,12 @@ void Moves::diagonal(const Place &at, int wx, int wz, std::vector<Move> &out) co
 			if (here.steepBy(way) || there.steepBy(opposite(way)))
 				return;
 	for (int i = 0; i < 2; i++)
-		if (!over(p.X, p.Z, peak, foot + m_able.step, ways[i]) || !over(p.X + wx, p.Z + wz, peak, foot + m_able.step, opposite(ways[i])))
+		if (!over(p.X, p.Z, peak, foot + most, ways[i]) || !over(p.X + wx, p.Z + wz, peak, foot + most, opposite(ways[i])))
 			return;
 	if (m_ground.at(to->node).has(Cell::DOOR) || m_ground.at(p).has(Cell::DOOR))
+		return;
+	// middles alone don't say there's no dip between them: what's more than a step is followed over
+	if (slopes && (dips || std::abs(to->height() - foot) > m_able.step) && !straight(at, *to))
 		return;
 	Move m{ *to, How::Walk, DIAGONAL / m_able.walk + risk(*to) + (to->height() > foot && (here.steep || there.steep) ? BY_STEEP : 0) };
 	m.guessed = !seen(*to);
@@ -244,14 +262,15 @@ void Moves::leap(const Place &at, int way, std::vector<Move> &out) const
 	const int foot = at.height(), clear = foot + STEPS; // what it goes over at the top of the jump
 	if (!over(at.node.X, at.node.Z, clear, clear, -1) || m_ground.at(at.node).has(Cell::WATER))
 		return;
-	for (int n = 1; n <= m_able.leap; n++) {
+	const int most = m_able.dash > m_able.leap && runway(at, way) ? m_able.dash : m_able.leap;
+	for (int n = 1; n <= most; n++) {
 		const int x = at.node.X + WAYS[way][0] * n, z = at.node.Z + WAYS[way][1] * n;
 		const Cell &c = m_ground.at(v3s16(x, at.node.Y, z));
 		if (!c.known() || c.has(Cell::HARM | Cell::DOOR))
 			return; // never into the dark
 		// room for all of it, from its feet as they left to its head at the top
 		for (int side : { opposite(way), -1, way })
-			if (n < m_able.leap && !over(x, z, foot, foot + m_able.step, side))
+			if (n < most && !over(x, z, foot, foot + m_able.step, side))
 				return;
 		if (!over(x, z, clear, clear, -1))
 			return;
@@ -265,9 +284,20 @@ void Moves::leap(const Place &at, int way, std::vector<Move> &out) const
 		const Cell &on = m_ground.at(to->up > 0 ? to->node : to->node - v3s16(0, 1, 0));
 		if (const auto [low, high] = std::minmax_element(on.sides.begin(), on.sides.end()); on.has(Cell::SLOPE) && (on.steep || *high - *low > CATCHES))
 			continue; // it comes down on the edge of it as often as its middle, and off that
-		out.push_back({ *to, How::Leap, n / m_able.walk + LEAPING + risk(*to) });
+		out.push_back({ *to, How::Leap, n / m_able.walk + LEAPING + (n > m_able.leap ? DASHING : 0) + risk(*to) });
 		return;
 	}
+}
+
+bool Moves::runway(const Place &at, int way) const
+{
+	for (int n = 1; n <= RUNWAY; n++) {
+		const int x = at.node.X - WAYS[way][0] * n, z = at.node.Z - WAYS[way][1] * n;
+		const std::optional<Place> on = landing(x, z, at.height() + EVEN, 2 * EVEN);
+		if (!on || !seen(*on) || swimming(*on) || m_ground.at(on->node).has(Cell::DOOR))
+			return false;
+	}
+	return true;
 }
 
 void Moves::upright(const Place &at, std::vector<Move> &out) const

@@ -188,7 +188,7 @@ Motor::Step Motor::step(float dtime, unsigned long long now, const Driven &drive
 		m_pitch = std::clamp(m_pitch + std::clamp(keys.pitch * DEG - m_pitch, -most, most), -90.0f, 90.0f);
 		const bool faces = std::abs(off) < FACING; // (turned well off its way, it turns before it goes)
 		out.control = PlayerControl(faces && keys.ahead ? 1.0f : 0.0f, faces && keys.back ? 1.0f : 0.0f, 0.0f, 0.0f,
-			/* jump */ keys.jump, /* aux1 */ false, /* sneak */ keys.crouch, /* zoom */ false,
+			/* jump */ keys.jump, /* aux1, sprinting */ faces && keys.ahead && keys.run, /* sneak */ keys.crouch, /* zoom */ false,
 			out.hands.dig, out.hands.place, m_pitch, m_yaw);
 		out.used = keys.use;
 	} else {

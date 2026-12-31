@@ -11,6 +11,7 @@
 #include "src/engine/build/define/items/inventory.h"
 #include "src/engine/build/define/items/itemdef.h"
 #include "src/engine/build/define/items/itemgroup.h"
+#include "src/engine/runtime/sim/machines/workshop/limits.h"
 #include <cmath>
 
 namespace headless::skills {
@@ -91,7 +92,7 @@ private:
 		if (!m_finding.valid()) {
 			if (!now.state.ground && !now.state.swimming && !now.state.climbing)
 				return idle(now);
-			m_finding = m_with.knowledge.ask([ask = plan::Ask{ .from = now.state.foot, .goal = m_goal, .able = Able::under(9.81f) }, may = may()](const Knowledge::Ground &g) {
+			m_finding = m_with.knowledge.ask([ask = plan::Ask{ .from = now.state.foot, .goal = m_goal, .able = workshop::limits(9.81f) }, may = may()](const Knowledge::Ground &g) {
 				return works::way(g.memory.window(nodeOf(ask.from)), ask, may);
 			});
 			return idle(now);
@@ -133,7 +134,7 @@ private:
 	{
 		std::promise<std::vector<Goal>> goals;
 		goals.set_value({ goal });
-		m_going = std::make_unique<Going>(Going::Opts{ .with = m_with, .able = Able::under(9.81f), .goals = goals.get_future() });
+		m_going = std::make_unique<Going>(Going::Opts{ .with = m_with, .able = workshop::limits(9.81f), .goals = goals.get_future() });
 	}
 	Stepped walk(const Now &now)
 	{

@@ -15,9 +15,11 @@
 #include "src/engine/build/define/items/itemgroup.h"
 #include "src/engine/build/define/items/tool.h"
 #include "src/engine/platform/base/constants.h"
+#include "src/engine/runtime/sim/machines/workshop/limits.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace headless::skills {
 
@@ -29,6 +31,10 @@ constexpr float GONE = 0.6f;    // s it's not there before it's sure of it
 constexpr float LOST = 10;      // s unseen
 constexpr float KEEPS = 0.62f;  // of its reach: how near it stands to what it fights
 constexpr float CROWDED = 0.8f; // nodes: any nearer and it steps back
+constexpr float SHOT_DEAD = 0.6f; // s from its last shot to one being gone, for that to be why
+constexpr float TAKES_UP = 0.6f; // s for what it takes up to be in its hand
+constexpr float SEEN = 0.5f;     // s: one unseen for longer isn't shot at
+constexpr float NEARER = 0.7f;   // of a gun's range: how near it goes, once they're out of it
 constexpr float RECENT = 6;     // s: a threat seen no longer ago than this still is one
 
 // What a weapon does a second, all its harm together.
@@ -52,6 +58,14 @@ std::optional<u16> threatTo(const With &with, const v3f &at, float within)
 
 std::optional<Refusal> Fighting::arm()
 {
+	if (const std::optional<int> gun = m_shooting.best()) {
+		m_guards = false;
+		m_gun = true;
+		m_taking = TAKES_UP;
+		if (const std::optional<std::string> why = *gun == o.with.things.held() ? std::nullopt : o.with.things.wield(*gun))
+			return Refusal{ "cant_hold", *why };
+		return std::nullopt;
+	}
 	const InventoryList *main = o.with.things.list(Things::List::MAIN);
 	LocalPlayer &player = *o.with.client.getEnv().getLocalPlayer();
 	ItemStack selected, hand;
@@ -108,12 +122,16 @@ Stepped Fighting::step(const Now &now)
 	}
 	const Stepped still{ .keys = Keys{ .yaw = now.yaw, .pitch = now.pitch }, .hands = Hands::Pressed{} };
 	if (m_health == 0 || !there) {
+		m_shooting.wait(now.dt);
 		if ((m_gone += now.dt) < GONE && m_health != 0)
 			return still;
 		// it's dead if it was struck and is no more; one that walked out of the world as it knows it isn't
-		const bool dead = m_health == 0 || (m_struck > 0 && (m_last - now.state.foot).getLength() < 8);
+		// (nor one it only shot at, unless it went as it was shot at)
+		const bool dead = m_health == 0 || (m_struck > 0 && (m_last - now.state.foot).getLength() < 8) || m_shooting.fired(GONE + SHOT_DEAD);
 		if (!dead)
 			return failed({ "target_lost", "it's gone", sofar() });
+		if (m_health > 0)
+			m_struck++; // (the blow that did it: it was gone before it said so)
 		Json::Value v = sofar();
 		v["outcome"] = "killed";
 		v["health"] = 0;
@@ -123,22 +141,18 @@ Stepped Fighting::step(const Now &now)
 	if (!other || o.with.others.ago(*other) > LOST)
 		return failed({ "target_lost", "it lost sight of it", sofar() });
 
-	const float reach = o.with.hands.reach();
 	const v3f eye = now.player.getEyePosition() / BS, middle = other->at + v3f(0, other->tall * 0.6f, 0);
+	if (m_shooting.ready())
+		return shoot(now, *other, middle);
+	if (m_gun && (m_taking -= now.dt) > 0) // it's on its way to its hand
+		return { .keys = lookingAt(now, middle), .hands = Hands::Pressed{} };
+	if (std::exchange(m_gun, false)) // its last round's gone: what else is there?
+		if (std::optional<Refusal> no = arm())
+			return failed(*no);
+	const float reach = o.with.hands.reach();
 	const float away = (middle - eye).getLength(), flat = std::hypot(middle.X - eye.X, middle.Z - eye.Z);
-	if (away > reach * 1.3f + 1 || o.with.others.ago(*other) > 1.5) {
-		if (!m_going)
-			m_going = std::make_unique<Going>(Going::Opts{ .with = o.with, .able = Able::under(9.81f), .after = o.whom, .within = std::max(reach * KEEPS, 1.2f) });
-		Stepped went = m_going->step(now);
-		if (went.end) {
-			m_going.reset();
-			if (went.end->failed)
-				return went;
-			return { .keys = lookingAt(now, middle), .hands = Hands::Pressed{} };
-		}
-		went.hands = Hands::Pressed{};
-		return went;
-	}
+	if (away > reach * 1.3f + 1 || o.with.others.ago(*other) > 1.5)
+		return nearer(now, middle, std::max(reach * KEEPS, 1.2f));
 	m_going.reset();
 	// face to face, at its weapon's length: held, the button lands a blow as often as the weapon can
 	Keys keys = lookingAt(now, middle);
@@ -147,6 +161,32 @@ Stepped Fighting::step(const Now &now)
 	const PointedThing &at = o.with.hands.at();
 	const bool on = at.type == POINTEDTHING_OBJECT && at.object_id == o.whom;
 	return { .keys = keys, .hands = Hands::Pressed{ .dig = on, .place = m_guards && !on } };
+}
+
+Stepped Fighting::nearer(const Now &now, const v3f &middle, float within)
+{
+	if (!m_going)
+		m_going = std::make_unique<Going>(Going::Opts{ .with = o.with, .able = workshop::limits(9.81f), .after = o.whom, .within = within });
+	Stepped went = m_going->step(now);
+	if (went.end) {
+		m_going.reset();
+		if (went.end->failed)
+			return went;
+		return { .keys = lookingAt(now, middle), .hands = Hands::Pressed{} };
+	}
+	went.hands = Hands::Pressed{};
+	return went;
+}
+
+Stepped Fighting::shoot(const Now &now, const Others::Other &other, const v3f &middle)
+{
+	const float away = (middle - now.player.getEyePosition() / BS).getLength(), range = m_shooting.range();
+	const bool seen = o.with.others.ago(other) < SEEN && m_shooting.clear(now, other);
+	// (once it's on its way it goes well inside: at the very edge it would stop and start with each step they take)
+	if (!seen || away > (m_going ? range * NEARER : range))
+		return nearer(now, middle, seen ? range * NEARER * 0.9f : 1.5f);
+	m_going.reset();
+	return m_shooting.step(now, other);
 }
 
 std::optional<v3f> Fleeing::nearest(const v3f &foot) const
@@ -177,7 +217,7 @@ Stepped Fleeing::step(const Now &now)
 	if (!m_going) {
 		if (++m_tries > 8)
 			return failed({ "no_way", "there's nowhere to run to from here", v });
-		m_going = std::make_unique<Going>(Going::Opts{ .with = o.with, .able = Able::under(9.81f),
+		m_going = std::make_unique<Going>(Going::Opts{ .with = o.with, .able = workshop::limits(9.81f),
 			.goals = o.with.knowledge.ask([foot, from = *from, far = std::min(o.clear, 20.f)](const Knowledge::Ground &) {
 				// straight away from it first, then more and more to either side
 				std::vector<Goal> goals;
@@ -233,8 +273,8 @@ public:
 		if (!m_going && (m_post - now.state.foot).getLength() > 4) {
 			std::promise<std::vector<Goal>> goals;
 			goals.set_value({ Goal{ .at = m_post, .within = 3, .height = 3.f } });
-			m_going = m_whom ? std::make_unique<Going>(Going::Opts{ .with = m_with, .able = Able::under(9.81f), .after = m_whom, .within = 3 })
-							 : std::make_unique<Going>(Going::Opts{ .with = m_with, .able = Able::under(9.81f), .goals = goals.get_future() });
+			m_going = m_whom ? std::make_unique<Going>(Going::Opts{ .with = m_with, .able = workshop::limits(9.81f), .after = m_whom, .within = 3 })
+							 : std::make_unique<Going>(Going::Opts{ .with = m_with, .able = workshop::limits(9.81f), .goals = goals.get_future() });
 		}
 		if (m_going) {
 			Stepped went = m_going->step(now);

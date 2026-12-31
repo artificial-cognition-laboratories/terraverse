@@ -9,6 +9,7 @@
 #include "src/client/app/headless/skills/others.h"
 #include "src/client/world/session/client.h"
 #include "src/engine/build/define/content/nodedef.h"
+#include "src/engine/runtime/sim/machines/workshop/limits.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -89,7 +90,7 @@ std::unique_ptr<Skill> goTo(Args &args, const With &with, const Now &now)
 			throw Refusal{ "unknown_place", "it remembers nowhere called " + *named + ": places says what it does" };
 		at = Args::At{ p->at, true };
 	}
-	Going::Opts o{ .with = with, .able = Able::under(9.81f) };
+	Going::Opts o{ .with = with, .able = workshop::limits(9.81f) };
 	if (at) {
 		if (std::hypot(at->at.X - now.state.foot.X, at->at.Z - now.state.foot.Z) > FURTHEST)
 			throw Refusal{ "too_far", "that's over " + std::to_string((int)FURTHEST) + " m away: go there in parts" };
@@ -135,7 +136,7 @@ std::unique_ptr<Skill> follow(Args &args, const With &with, const Now &)
 	args.done();
 	if (!entity)
 		throw Refusal{ "bad_args", "follow needs entity: an id entities gave" };
-	return std::make_unique<Going>(Going::Opts{ .with = with, .able = Able::under(9.81f), .after = entityOf(*entity, with).id, .within = within,
+	return std::make_unique<Going>(Going::Opts{ .with = with, .able = workshop::limits(9.81f), .after = entityOf(*entity, with).id, .within = within,
 		.stays = true, .seconds = seconds });
 }
 

@@ -1,5 +1,6 @@
 #include "library/universe/entities/navigate/src/sight.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -9,6 +10,9 @@ namespace {
 
 // Leaves, glass and water a ray goes through before it's lost.
 constexpr int THROUGH = 6;
+
+// Whether nothing's seen past it. A slope's thin end in a node leaves the rest of it open: what's under is seen by it.
+bool hides(const Cell &c) { return c.has(Cell::OPAQUE) && c.top >= STEPS / 2; }
 
 // Every node from `from` along `way` (a unit) for `far` nodes, in turn, till visit(p) says stop.
 template <class Visit>
@@ -59,6 +63,10 @@ private:
 	bool m_asked = false;
 };
 
+// Round it, nodes: across, and over and under its eye.
+constexpr int ABOUT = 4, ABOVE = 2, BELOW = 7;
+constexpr float INSIDE = 0.45f; // nodes from a node's middle, still in it
+
 } // namespace
 
 void Sight::look(const Eye &eye, int rays, const There &there, Memory &memory)
@@ -68,6 +76,20 @@ void Sight::look(const Eye &eye, int rays, const There &there, Memory &memory)
 	const v3f up = ahead.crossProduct(right);
 	const float wide = std::tan(eye.across / 2), high = std::tan(eye.tall / 2);
 	Here here(there);
+	const v3s16 middle = nodeOf(eye.at);
+	for (int x = -ABOUT; x <= ABOUT; x++)
+		for (int z = -ABOUT; z <= ABOUT; z++)
+			for (int y = -BELOW; y <= ABOVE; y++) {
+				const v3s16 p = middle + v3s16(x, y, z);
+				const Cell *c = here.at(p);
+				if (!c || !c->known())
+					continue;
+				// (its middle, or its nearest side: looking over an edge, that's all of what's under it that shows)
+				const v3f middle_of = v3f::from(p) + v3f(0, INSIDE, 0);
+				const v3f nearest(std::clamp(eye.at.X, p.X - INSIDE, p.X + INSIDE), middle_of.Y, std::clamp(eye.at.Z, p.Z - INSIDE, p.Z + INSIDE));
+				if (clear(eye.at, middle_of, there) || clear(eye.at, nearest, there))
+					memory.set(p, *c);
+			}
 	for (int i = 0; i < rays; i++, m_ray++) {
 		// the R2 sequence: each ray in the largest gap the ones before left
 		const double u = std::fmod(0.5 + 0.7548776662466927 * m_ray, 1.0), v = std::fmod(0.5 + 0.5698402909980532 * m_ray, 1.0);
@@ -79,7 +101,7 @@ void Sight::look(const Eye &eye, int rays, const There &there, Memory &memory)
 			if (!c || !c->known())
 				return false;
 			memory.set(p, *c);
-			if (c->has(Cell::OPAQUE))
+			if (hides(*c))
 				return false;
 			// (a run of the same thing that isn't open is one more to see through each node of it)
 			if (c->top > 0 || c->has(Cell::WATER))
@@ -116,7 +138,7 @@ bool Sight::clear(v3f from, v3f to, const There &there)
 		if (p == end)
 			return false;
 		const Cell *c = here.at(p);
-		open = c && c->known() && !c->has(Cell::OPAQUE);
+		open = c && c->known() && !hides(*c);
 		return open;
 	});
 	return open;

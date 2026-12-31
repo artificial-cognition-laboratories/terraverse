@@ -5,6 +5,7 @@
 #pragma once
 
 #include "src/client/app/headless/skills/going.h"
+#include "src/client/app/headless/skills/shooting.h"
 #include "src/client/app/headless/skills/skill.h"
 
 namespace headless::skills {
@@ -20,7 +21,8 @@ constexpr float THREATENS = 16;
 std::optional<u16> threatTo(const With &with, const v3f &at, float within);
 
 /*
-	One thing fought till it's dead: gone after, faced, struck as often as the weapon lands, and kept at the weapon's length.
+	One thing fought till it's dead: gone after, faced, struck as often as the weapon lands, and kept at the weapon's length;
+	or shot, from as far off as its gun is good for, while there's a round for it.
 	It takes up the best it has to fight with first. Held by attack and guard, and by the reflex that fights back.
 */
 class Fighting : public Skill
@@ -32,19 +34,25 @@ public:
 		u16 whom;
 		float stops_below = 0; // of its own health, 0–20: then it's let be
 	};
-	explicit Fighting(Opts o) : o(std::move(o)) {}
+	explicit Fighting(Opts opts) : o(std::move(opts)), m_shooting(o.with) {}
 	Stepped step(const Now &now) override;
 	Json::Value progress() const override { return sofar(); }
 	Json::Value sofar() const override;
 
 private:
 	std::optional<Refusal> arm();
+	// Gone after, to within so far of them, while there's still that to go.
+	Stepped nearer(const Now &now, const v3f &middle, float within);
+	Stepped shoot(const Now &now, const Others::Other &other, const v3f &middle);
 
 	Opts o;
+	Shooting m_shooting;
 	std::string m_name;
 	v3f m_last;                     // where it was last seen, nodes
 	std::unique_ptr<Going> m_going;
 	bool m_armed = false, m_guards = false;
+	bool m_gun = false;             // what it took up was a gun
+	float m_taking = 0;             // s till that's surely in its hand
 	int m_health = -1;              // the other's, last known
 	int m_struck = 0;               // times it lost some
 	float m_gone = 0;               // s since it was last there

@@ -51,6 +51,13 @@ void hatched(TestGame &game, v3s16 at, const std::string &egg)
 	REQUIRE(interact::place(w, nullptr, one, floor));
 }
 
+void emptied(Worn &body)
+{
+	InventoryList *main = body.sao()->getPlayer()->inventory.getList("main");
+	for (u32 i = 0; i < main->getSize(); i++)
+		main->changeItem(i, ItemStack());
+}
+
 TestGame field()
 {
 	REQUIRE_MESSAGE(std::getenv("TERRA_LOCAL_SECRET"), "TERRA_LOCAL_SECRET: the run's secret, the body joins by");
@@ -94,7 +101,7 @@ TEST_CASE("body: with its hands, by its skills" * doctest::skip())
 	MESSAGE("the best tool it has for it");
 	{
 		laid(game, { 8, 1, 0 }, { 8, 1, 0 }, "core:stone");
-		body.give("tools:iron_sword");
+		body.give("tools:iron_shortsword");
 		body.give("tools:iron_pickaxe");
 		body.put({ 5, 0.5f, 0 });
 		const Json::Value dug = body.ask("dig", "{\"at\":" + place({ 8, 1, 0 }) + "}", 40);
@@ -198,7 +205,7 @@ TEST_CASE("body: attacked, it's told, and fights, runs or lets it as it's been s
 	TestGame game = field();
 	Worn body({ .game = game, .fit = R"({"senses":{"pain":{},"hurt":{},"around":{},"sounds":{},"interoception":{}},"knows":"seen"})", .name = "fighter", .folder = folder(game) });
 	body.run(3);
-	body.give("tools:iron_sword");
+	body.give("tools:iron_shortsword");
 
 	MESSAGE("both levels of one hurt");
 	hatched(game, { 0, 1, 6 }, "fauna:zombie_egg");
@@ -250,6 +257,54 @@ TEST_CASE("body: attacked, it's told, and fights, runs or lets it as it's been s
 		body.run(1);
 		const Json::Value fled = body.ask("flee", R"({"clear":14})", 90);
 		CHECK_MESSAGE((outcome(fled) == "clear" || outcome(fled) == "followed"), said(fled));
+	}
+}
+
+TEST_CASE("body: with a gun it shoots, from where the gun's good, and loads it" * doctest::skip())
+{
+	TestGame game = field();
+	Worn body({ .game = game, .fit = R"({"senses":{"position":{"rate":10}},"knows":"seen"})", .name = "gunner", .folder = folder(game) });
+	body.run(3);
+	// each kind of trigger; their magazines empty, as a gun's made
+	struct Armed { std::string gun, round; int rounds; };
+	for (const auto &[gun, round, rounds] : { Armed{ "arms:m9", "arms:9mm", 60 }, Armed{ "arms:ak47", "arms:762x39", 60 }, Armed{ "arms:m16a1", "arms:556_nato", 60 },
+			Armed{ "arms:kar98k", "arms:792_mauser", 20 }, Armed{ "arms:remington_870", "arms:12_gauge", 20 }, Armed{ "arms:longbow", "arms:arrow", 20 } }) {
+		CAPTURE(gun);
+		emptied(body);
+		body.sao()->setHP(20, PlayerHPChangeReason(PlayerHPChangeReason::SET_HP));
+		body.give("tools:iron_shortsword");
+		body.give(gun);
+		body.give(round, (u16)rounds);
+		body.put({ 0, 0.5f, -14 });
+		body.ask("lookAt", "{\"at\":" + place({ 0, 1, 6 }) + "}");
+		hatched(game, { 0, 1, 4 }, "fauna:zombie_egg");
+		body.run(1);
+		const Json::Value shot = body.ask("attack", "{}", 60);
+		CAME_TO(shot, "killed");
+		MESSAGE(gun, ": ", rounds - body.has(round), " rounds taken; ", said(shot));
+		CHECK(body.has(round) < rounds);
+		CHECK(body.sao()->getHP() == 20); // it never got near
+	}
+
+	MESSAGE("its last round gone, it takes up its sword");
+	{
+		emptied(body);
+		body.give("tools:iron_shortsword");
+		body.give("arms:longbow"); // (an arrow alone never kills one)
+		body.give("arms:arrow", 1);
+		bool sword = false;
+		body.sao()->setHP(20, PlayerHPChangeReason(PlayerHPChangeReason::SET_HP));
+		body.put({ 0, 0.5f, -14 });
+		body.ask("lookAt", "{\"at\":" + place({ 0, 1, 6 }) + "}");
+		hatched(game, { 0, 1, -4 }, "fauna:zombie_egg");
+		body.run(1);
+		const Json::Value fought = body.ask("attack", "{}", 60, [&](float) {
+			ItemStack held;
+			sword |= body.sao()->getWieldedItem(&held).name == "tools:iron_shortsword";
+		});
+		CAME_TO(fought, "killed");
+		CHECK(sword);
+		CHECK(body.has("arms:arrow") == 0);
 	}
 }
 

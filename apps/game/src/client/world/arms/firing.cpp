@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/world/arms/firing.h"
+#include "src/client/world/arms/table.h"
 
 #include "src/client/world/session/ui_values.h"
 #include "src/client/world/objects/content_cao.h"
@@ -24,7 +25,6 @@ constexpr float KICK = 0.55f;     // degrees the view's raised for each m/s of r
 constexpr float MOST_RECOIL = 6;  // m/s: past this it's as much as shoulders allow
 constexpr float SETTLES = 0.65f;  // of a kick that comes back down by itself
 constexpr float HOLDS = 0.09f, SETTLING = 7; // s after a shot it starts to, and how much of what's left a second
-Gun gunOf(const Json::Value &told);
 } // namespace
 
 bool Firing::update(float dtime, Button dig, const Sight::Aim &aim)
@@ -184,23 +184,5 @@ void Firing::send(const std::string &event, const std::optional<Sight::Aim> &aim
 	writer["indentation"] = "";
 	m_opts.client->sendUiEvent(event, Json::writeString(writer, payload));
 }
-
-namespace {
-
-// A gun as the server told it ("arms"): what its bloom reads
-Gun gunOf(const Json::Value &told)
-{
-	Gun gun;
-	gun.shot = { .speed = told["speed"].asFloat(), .mass = told["mass"].asFloat(), .diameter = 0 };
-	gun.rate = told["rate"].asFloat();
-	gun.action = told["action"].asString() == "draw" ? Action::DRAW : Action::SEMI; // (all bloom and kick ask of it)
-	gun.pellets = (u16)told["pellets"].asUInt();
-	gun.spread = told["spread"].asFloat();
-	gun.mass = told["weight"].asFloat();
-	gun.recoilless = told["recoilless"].asBool();
-	return gun;
-}
-
-} // namespace
 
 } // namespace arms
