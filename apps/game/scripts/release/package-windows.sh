@@ -28,10 +28,10 @@ rm -rf "$stage"
 mkdir -p "$stage/bin" "$stage/games" "$stage/ui" "$stage/licenses"
 
 # The engine, Chromium's runtime and the DLLs vcpkg put beside them. Not the
-# debug info or import library, nor what Chromium writes at run time.
+# debug info or import library, the engine's own tests (terraverse-world), nor what Chromium writes at run time.
 for f in "$root"/.output/bin/*; do
 	case "$(basename "$f")" in
-		*.pdb|*.lib|*.exp|*.ilk|extensions) continue ;;
+		*.pdb|*.lib|*.exp|*.ilk|terraverse-world.exe|extensions) continue ;;
 		terraverse.exe) cp "$f" "$stage/bin/terraverse.exe" ;; # the launcher runs bin\terraverse.exe (game.rs)
 		*) cp -a "$f" "$stage/bin/" ;;
 	esac

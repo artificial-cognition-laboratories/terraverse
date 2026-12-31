@@ -26,10 +26,10 @@ mkdir -p "$out"
 rm -rf "$stage"
 mkdir -p "$stage/bin" "$stage/lib" "$stage/games" "$stage/ui" "$stage/licenses"
 
-# The engine and Chromium's runtime. Not what Chromium writes at run time.
+# The engine and Chromium's runtime. Not the engine's own tests (terraverse-world), nor what Chromium writes at run time.
 for f in "$root"/.output/bin/*; do
 	case "$(basename "$f")" in
-		minetest|extensions) continue ;;
+		minetest|terraverse-world|extensions) continue ;;
 	esac
 	cp -a "$f" "$stage/bin/"
 done
