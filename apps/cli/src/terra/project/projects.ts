@@ -6,7 +6,8 @@ import { freshSystem } from "./create/system"
 import { names } from "./names"
 import { Project, type ProjectT } from "./project"
 import type { ServerT } from "./server"
-import type { PrepareInput, PreparedServer } from "./types"
+import type { DigestsT } from "../inputs"
+import type { Baker, PrepareInput, PreparedServer } from "./types"
 
 /** A server project: its extension there for the reading, and prepare's result a server's. */
 export type ServerProjectT = Omit<ProjectT, "kind" | "server" | "prepare"> & {
@@ -30,7 +31,9 @@ function real(path: string): string {
 export function Projects(opts: {
     bun: string
     /** A prepared server folder's blocks and items baked by the engine (Engine's bake). */
-    bake: (folder: string) => Promise<"baked" | "unchanged">
+    baker: Baker
+    /** The files everything's prepared from, by content: one for all, since servers share mods. */
+    digests: DigestsT
 }) {
     const opened = new Map<string, ProjectT>()
 
@@ -41,7 +44,7 @@ export function Projects(opts: {
         if (!kind) throw err("PROJECT_NOT_FOUND", { detail: `${absolute} has no package.json and project config` })
         const existing = opened.get(absolute)
         if (existing) return existing
-        const project = Project({ root: absolute, kind: kind, bun: opts.bun, bake: opts.bake })
+        const project = Project({ root: absolute, kind: kind, bun: opts.bun, baker: opts.baker, digests: opts.digests })
         opened.set(absolute, project)
         return project
     }

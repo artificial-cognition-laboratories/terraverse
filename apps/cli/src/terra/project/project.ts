@@ -8,6 +8,8 @@ import { Prepare } from "./prepare"
 import { Server } from "./server"
 import { Snapshot } from "./snapshot"
 import { Typegen } from "./typegen"
+import type { Baker } from "./types"
+import type { DigestsT } from "../inputs"
 
 type ProjectOpts = {
     root: string
@@ -15,7 +17,8 @@ type ProjectOpts = {
     /** The program to run as bun, for installs: terra itself. */
     bun: string
     /** A prepared server folder's blocks and items baked by the engine: a server's last step. */
-    bake: (folder: string) => Promise<"baked" | "unchanged">
+    baker: Baker
+    digests: DigestsT
 }
 
 /**
@@ -29,7 +32,7 @@ export function Project(opts: ProjectOpts) {
     const configs = Configs({})
     const install = Install({ root: opts.root, bun: opts.bun })
     const typegen = Typegen({ frame: frame })
-    const server = KINDS[opts.kind].runs ? Server({ root: opts.root, frame: frame, packages: packages, configs: configs, typegen: typegen, bake: opts.bake }) : null
+    const server = KINDS[opts.kind].runs ? Server({ root: opts.root, frame: frame, packages: packages, configs: configs, typegen: typegen, baker: opts.baker, digests: opts.digests, exec: opts.bun }) : null
     const prepare = Prepare({
         root: opts.root,
         kind: opts.kind,

@@ -351,7 +351,8 @@ bun gen:errors          # each errors.json's errors.gen.h, and the UI's catalogu
 bun run build           # engine + production UI
 bash apps/game/scripts/configure.sh             # configure the dev build: Ninja, precompiled headers, no LTO (ccache and mold when installed)
 bash apps/game/scripts/build.sh -j8              # engine only, waits its turn if another build is running
-bun run stage           # refresh resources in the runtime tree
+bun run stage           # refresh resources in the runtime tree; bakes and servers only when what they're made from changed (scripts/stage; --fresh: all again, --draw: and every mod's pictures)
+bun check:stage         # what staging kept is what it makes from nothing (in the gate); --draw: the mods' pictures too, minutes
 cd apps/game/src/client/app/shell/interface && bun run typecheck
 ./.output/bin/terraverse --server --gameid terraverse --world <tmp dir> --port <n>   # headless boot: catches content and start-up errors
 bun test:hot [library]   # the pure libraries' quick tests (each library's tests/, as library/universe/worlds/gen/terra/terragen/tests): their own small binaries, seconds; the loop to keep running

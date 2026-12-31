@@ -107,6 +107,17 @@ export type ServerConfigData = {
 
 export type PrepareStep = "install" | "config" | "types" | "mods" | "build" | "bake" | "assets"
 
+/** What bakes a prepared server folder's blocks and items: the engine (engine/engine.ts), or a test's stand-in. */
+export type Baker = {
+    /** Everything of the engine's a bake is made from, as one key. */
+    key(): string
+    /** `folder`'s assets baked, unless they were from this `content` (what its mods declare, server/declared.ts). */
+    bake(folder: string, content: string): Promise<"baked" | "unchanged">
+}
+
+/** How much of a prepare is made again though nothing changed. */
+export type Again = "bake" | "draw"
+
 export type PrepareInput = {
     /** Each step as it starts: a prepare can take seconds, and a caller may show them. */
     progress?: (step: PrepareStep) => void
@@ -116,6 +127,11 @@ export type PrepareInput = {
      * runs where there's no engine (CI's mods job). Baked unless said.
      */
     assets?: "bake" | "skip"
+    /**
+     * Made again whatever was kept: "bake", all but the pictures its mods drew, found by what they're drawn
+     * from (.terra/art); "draw", those too, which can take minutes. Unsaid, only when something changed.
+     */
+    again?: Again
 }
 
 type PreparedBase = {
@@ -131,6 +147,8 @@ export type PreparedServer = PreparedBase & {
     readonly config: ServerConfigData
     readonly mods: readonly Mod[]
     readonly manifest: ManifestData
+    /** Whether anything was made: a server prepared from exactly this before is left as it is. */
+    readonly made: boolean
 }
 
 export type PreparedMod = PreparedBase & { readonly kind: "mod" }

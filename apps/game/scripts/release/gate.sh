@@ -17,7 +17,8 @@ cmake -S apps/game -B .output/build -DRUN_IN_PLACE=TRUE
 cmake --build .output/build -j"$(nproc)"
 # terra runs the game's TypeScript mods beside the engine; the boot below needs it, as CI builds it.
 (cd apps/cli && bun install --frozen-lockfile && bun run build)
-bash apps/game/scripts/stage-runtime.sh
+# Staged, then all of it baked again from nothing: what a release ships is never something kept that should have changed.
+bun apps/game/tests/checks/stage.ts
 # The libraries' tests, hot and slow: terragen's goldens pin what a world code means, and CI
 # runs only the hot ones. The engine's modules are CI's (release.yml's Linux job runs them
 # all, before anything is published): run here as well they were minutes of every release.

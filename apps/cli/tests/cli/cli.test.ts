@@ -6,7 +6,7 @@ import { noEngine, serverFixture } from "../fixtures"
 /** argv through a Cli writing to a capture. `exec` is this bun, so installs can run; no engine is beside it. */
 const run = async (argv: string[]) => {
     const renderer = Renderer.capture({ columns: 100 })
-    const code = await Cli({ exec: process.execPath, as: "terra", renderer: renderer, bake: noEngine }).dispatch(argv)
+    const code = await Cli({ exec: process.execPath, as: "terra", renderer: renderer, baker: noEngine }).dispatch(argv)
     return { code: code, out: renderer.output() }
 }
 

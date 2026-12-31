@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { err } from "../../errors"
+import type { DigestsT } from "../inputs"
 import type { PreparedServer } from "../project"
 import type { SavedWorld } from "../worlds"
 import type { RunningT } from "../running"
@@ -97,6 +98,7 @@ export function Engine(opts: {
     bin: string
     /** Where a server it starts is recorded, for the game to list and join. */
     running: RunningT
+    digests: DigestsT
 }) {
     /**
      * The engine in its folder. An installed version starts it through its `terraverse`
@@ -113,7 +115,7 @@ export function Engine(opts: {
     }
 
     // what a bake is made from, so one that would make the same is skipped: the engine itself, not its wrapper
-    const keys = BakeKey({ bin: `${opts.bin}/${process.platform === "win32" ? "terraverse.exe" : "terraverse"}`, share: dirname(opts.bin) })
+    const keys = BakeKey({ engine: `${opts.bin}/${process.platform === "win32" ? "terraverse.exe" : "terraverse"}`, share: dirname(opts.bin), digests: opts.digests })
 
     function start(e: EngineRun): EngineProcess {
         // what it was doing, for when it dies unasked: a SIGKILL leaves it nothing else (blackbox.ts)
@@ -188,9 +190,10 @@ export function Engine(opts: {
      * A prepared server folder's blocks and items drawn by the engine into what the game reads, its
      * .terra/assets (sprint 198): the engine boots the folder's content with no window, as a world
      * would, on a scratch world of its own, and draws every texture and every item's pictures once.
+     * `content`: what its mods declare, as one digest.
      */
-    async function bake(folder: string): Promise<"baked" | "unchanged"> {
-        const key = keys.of(folder)
+    async function bake(folder: string, content: string): Promise<"baked" | "unchanged"> {
+        const key = keys.of(content)
         if (keys.current(folder, key)) return "unchanged"
         const world = mkdtempSync(join(tmpdir(), "terra-bake-"))
         // (none of the player's settings: what's drawn is the server's alone)
@@ -218,7 +221,8 @@ export function Engine(opts: {
         start: start,
         run: run,
         body: body,
-        bake: bake,
+        /** What prepare bakes a server's blocks and items with. */
+        baker: { key: keys.engine, bake: bake },
         /** The folder the engine's data is in, one up from bin: world/, textures/, matter/. */
         share: dirname(opts.bin),
     }

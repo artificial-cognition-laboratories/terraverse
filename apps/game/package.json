@@ -43,6 +43,7 @@
     "gen:errors": "bun scripts/gen/errors.ts",
     "check:tuning": "bun scripts/gen/tuning.ts --check",
     "check:boundaries": "bun scripts/check/boundaries.ts",
+    "check:stage": "bun tests/checks/stage.ts",
     "check:ui": "bash tests/checks/ui.sh",
 
     "palette": "bash scripts/bake/palette.sh",

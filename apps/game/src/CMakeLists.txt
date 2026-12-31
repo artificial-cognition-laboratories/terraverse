@@ -491,6 +491,42 @@ add_custom_command(
 		"${GAME_DIR}/src/client/views/game/far/far_sources.cpp.in"
 		"${CMAKE_SOURCE_DIR}/cmake/Modules/HashGridSources.cmake"
 		"${PROJECT_BINARY_DIR}/stable.txt")
+
+# And of what staging and terra prepare bake with (sprint 198): how a server's blocks and items are declared and
+# composed, how the materials are painted, and how the motion store's baked. Written beside the engine when it's
+# linked (below), so what's kept is baked again when its drawing changes, not whenever the engine does. A source
+# missing here shows as a bake that stays old: bun check:stage bakes everything again and compares (the gate runs it).
+set(content_bake_DIRS
+	src/engine/build/define src/engine/platform/base src/engine/platform/settings src/engine/platform/system src/engine/platform/util
+	src/server/build/rules src/server/runtime/mods
+	src/client/render/bake src/client/render/textures
+	library/platform library/universe/form library/universe/matter library/vendors/irr/include library/vendors/irr/src)
+set(content_bake_SRCS
+	"${GAME_DIR}/src/server/server.cpp"
+	"${GAME_DIR}/src/client/render/renderingengine.cpp" "${GAME_DIR}/src/client/render/renderingengine.h")
+foreach(dir ${content_bake_DIRS})
+	file(GLOB_RECURSE found "${GAME_DIR}/${dir}/*.cpp" "${GAME_DIR}/${dir}/*.h")
+	list(APPEND content_bake_SRCS ${found})
+endforeach()
+file(GLOB_RECURSE motion_bake_SRCS
+	"${GAME_DIR}/library/universe/entities/figure/*.cpp" "${GAME_DIR}/library/universe/entities/figure/*.h")
+list(FILTER content_bake_SRCS EXCLUDE REGEX "/(tests|tools|lab)/")
+list(FILTER motion_bake_SRCS EXCLUDE REGEX "/(tests|tools|lab)/")
+list(SORT content_bake_SRCS)
+list(SORT motion_bake_SRCS)
+file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/content_bake.txt" CONTENT "${content_bake_SRCS}")
+file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/motion_bake.txt" CONTENT "${motion_bake_SRCS}")
+foreach(bake content motion)
+	add_custom_command(
+		OUTPUT "${PROJECT_BINARY_DIR}/${bake}.bake"
+		COMMAND ${CMAKE_COMMAND}
+		-D "ROOT=${GAME_DIR}"
+		-D "SRCS_FILE=${PROJECT_BINARY_DIR}/${bake}_bake.txt"
+		-D "OUTPUT=${PROJECT_BINARY_DIR}/${bake}.bake"
+		-P "${CMAKE_SOURCE_DIR}/cmake/Modules/BakeSources.cmake"
+		DEPENDS ${${bake}_bake_SRCS} "${PROJECT_BINARY_DIR}/${bake}_bake.txt" "${CMAKE_SOURCE_DIR}/cmake/Modules/BakeSources.cmake")
+endforeach()
+add_custom_target(BakeSources DEPENDS "${PROJECT_BINARY_DIR}/content.bake" "${PROJECT_BINARY_DIR}/motion.bake")
 add_subdirectory(${GAME_DIR}/src/engine/platform/release ${CMAKE_CURRENT_BINARY_DIR}/release)
 add_subdirectory(${GAME_DIR}/src/client/app/home ${CMAKE_CURRENT_BINARY_DIR}/home)
 add_subdirectory(${GAME_DIR}/library/universe/worlds/gen/terra/planet ${CMAKE_CURRENT_BINARY_DIR}/planet)
@@ -927,6 +963,16 @@ if(BUILD_CLIENT)
 			COMMENT "Checking INSTALL_ROOT and copying resources"
 		)
 	endif()
+
+	# What its bakes are made with, beside the engine they're made by, as it's linked and only then: a build that
+	# failed leaves the old engine with the old digests
+	add_dependencies(${PROJECT_NAME} BakeSources)
+	foreach(bake content motion)
+		set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${PROJECT_BINARY_DIR}/${bake}.bake")
+	endforeach()
+	add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy "${PROJECT_BINARY_DIR}/content.bake" "$<TARGET_FILE:${PROJECT_NAME}>.bake"
+		COMMAND ${CMAKE_COMMAND} -E copy "${PROJECT_BINARY_DIR}/motion.bake" "$<TARGET_FILE:${PROJECT_NAME}>.motion")
 
 	list(SORT client_SRCS)
 	target_sources(${PROJECT_NAME} PRIVATE

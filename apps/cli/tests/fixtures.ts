@@ -12,12 +12,15 @@ export function serverFixture() {
     // name (RUNNER~1), which bun install resolves file: dependencies against wrongly.
     const root = mkdtempSync(join(realpathSync.native(tmpdir()), "terra-server-"))
     cpSync(SERVER_FIXTURE, root, { recursive: true })
-    return { root: root, terra: Terra({ exec: process.execPath, bake: noEngine }) }
+    return { root: root, terra: Terra({ exec: process.execPath, baker: noEngine }) }
 }
 
 /** The engine's bake as tests have it, with no engine: an empty index, where the engine writes its own. */
-export async function noEngine(folder: string): Promise<"baked"> {
-    mkdirSync(join(folder, ".terra", "assets"), { recursive: true })
-    writeFileSync(join(folder, ".terra", "assets", "assets.json"), JSON.stringify({ version: 1, textures: {} }))
-    return "baked"
+export const noEngine = {
+    key: () => "no engine",
+    async bake(folder: string): Promise<"baked"> {
+        mkdirSync(join(folder, ".terra", "assets"), { recursive: true })
+        writeFileSync(join(folder, ".terra", "assets", "assets.json"), JSON.stringify({ version: 1, textures: {} }))
+        return "baked"
+    },
 }

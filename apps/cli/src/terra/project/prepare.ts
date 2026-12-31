@@ -38,8 +38,8 @@ export function Prepare(opts: PrepareOpts) {
         await opts.typegen.write(opts.kind, opts.server ? settings.types.server([]) : settings.types.mod(config.settings))
         const base = { root: opts.root, name: pkg.name, title: config.title, installed: installed }
         if (!opts.server) return { ...base, kind: "mod" }
-        const built = await opts.server.prepare({ name: pkg.name, progress: progress, assets: e.assets ?? "bake" })
-        return { ...base, title: built.config.title, kind: "server", config: built.config, mods: built.mods, manifest: built.manifest }
+        const built = await opts.server.prepare({ name: pkg.name, progress: progress, assets: e.assets ?? "bake", again: e.again ?? null })
+        return { ...base, title: built.config.title, kind: "server", config: built.config, mods: built.mods, manifest: built.manifest, made: built.made }
     }
 
     return { run: run }

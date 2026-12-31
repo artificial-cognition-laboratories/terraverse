@@ -6,7 +6,8 @@ import { Check } from "./check"
 import { Dev, Scratch } from "./dev"
 import { Engine } from "./engine"
 import { Home } from "./home"
-import { Projects } from "./project"
+import { Digests } from "./inputs"
+import { Projects, type Baker } from "./project"
 import { Running } from "./running"
 import { Worlds } from "./worlds"
 import { Account, DEFAULT_ARCLABS, Registry, accountFile } from "./registry"
@@ -22,7 +23,7 @@ export type TerraOpts = {
     /** The ArcLabs API: ARCLABS_URL, or production. Tests point it at local staging. */
     arclabs?: string
     /** How a prepared server's assets are baked, when not by the engine: tests, which have none. */
-    bake?: (folder: string) => Promise<"baked" | "unchanged">
+    baker?: Baker
 }
 
 /**
@@ -32,8 +33,9 @@ export type TerraOpts = {
 export function Terra(opts: TerraOpts) {
     const home = Home({ env: process.env, platform: process.platform, release: process.env.TERRAVERSE_RELEASE === "1" })
     const running = Running({ dir: home.running(), owner: home.handle })
-    const engine = Engine({ bin: opts.engine ?? dirname(opts.exec), running: running })
-    const projects = Projects({ bun: opts.exec, bake: opts.bake ?? engine.bake })
+    const digests = Digests({})
+    const engine = Engine({ bin: opts.engine ?? dirname(opts.exec), running: running, digests: digests })
+    const projects = Projects({ bun: opts.exec, baker: opts.baker ?? engine.baker, digests: digests })
     const worlds = Worlds({ dir: home.worlds })
     const scratch = Scratch({ projects: projects, cache: home.cache })
     const dev = Dev({ projects: projects, engine: engine, scratch: scratch })

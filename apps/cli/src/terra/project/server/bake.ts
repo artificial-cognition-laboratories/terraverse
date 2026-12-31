@@ -1,9 +1,11 @@
-import { existsSync, readdirSync } from "node:fs"
+import { existsSync, readdirSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { baked } from "../../../runtime/api/art"
 import { DryRun } from "../../art"
+import type { DigestsT } from "../../inputs"
 import type { FrameT } from "../frame"
 import type { ManifestData, Mod } from "../types"
+import { declared } from "./declared"
 
 /**
  * Bake — a server's mods loaded once, with no engine, so every picture and held shape they
@@ -12,7 +14,7 @@ import type { ManifestData, Mod } from "../types"
  * key: the build being replaced's, and the baked/ a published mod carries. Only what
  * changed is drawn again.
  */
-export function Bake(opts: { frame: FrameT }) {
+export function Bake(opts: { frame: FrameT; digests: DigestsT }) {
     const cache = opts.frame.path("art")
     const dry = DryRun({ art: { kind: "draw", cache: cache } })
 
@@ -23,12 +25,21 @@ export function Bake(opts: { frame: FrameT }) {
         for (const mod of readdirSync(build)) baked.harvest(join(build, mod, "art"), cache)
     }
 
-    /** Every mod's art drawn (or found) into its build. `mods`: their sources, for the bake each may carry. */
-    async function run(manifest: ManifestData, mods: readonly Mod[]): Promise<void> {
+    /** Everything drawn before forgotten: what's next is drawn, never found. */
+    function forget(): void {
+        for (const area of ["art", "build"] as const) rmSync(opts.frame.path(area), { recursive: true, force: true })
+    }
+
+    /**
+     * Every mod's art drawn (or found) into its build. `mods`: their sources, for the bake each may carry.
+     * What they declare, as one digest: what the engine's bake is made from.
+     */
+    async function run(manifest: ManifestData, mods: readonly Mod[]): Promise<string> {
         for (const mod of mods) baked.harvest(join(mod.root, "baked"), cache)
-        await dry.load(manifest)
+        const { table } = await dry.load(manifest)
         // (a mod that drew nothing is baked too: a boot doesn't take it for one never baked)
         for (const mod of manifest.mods) if (mod.server !== null) baked.none(mod.root)
+        return declared(table, opts.digests)
     }
 
     /** Whether every built mod's art is baked, by this terra's art version. */
@@ -36,7 +47,7 @@ export function Bake(opts: { frame: FrameT }) {
         return manifest.mods.every(m => m.server === null || baked.current(m.root))
     }
 
-    return { keep: keep, run: run, current: current }
+    return { keep: keep, forget: forget, run: run, current: current }
 }
 
 export type BakeT = ReturnType<typeof Bake>
