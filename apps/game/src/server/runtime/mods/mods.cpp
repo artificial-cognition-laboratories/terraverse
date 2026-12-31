@@ -56,6 +56,7 @@ void registerModContent(Server *server, const sidecar::Content &content)
 	for (const sidecar::Content::Item &i : content.items)
 		item(server, i);
 	server->terra().firing = mods::recipes::registered(server, content);
+	server->terra().cookbook = mods::recipes::cookbook(content);
 	// what mods hear of their creatures (server/game/modapi): nothing, where no mods run
 	server->terra().creatures = creatures::Creatures::boot(server->world(), content.creatures,
 			server->modapi() ? server->modapi()->bodies.heard() : creatures::Heard{});

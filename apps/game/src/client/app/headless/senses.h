@@ -22,7 +22,12 @@ namespace headless {
 	  /position     world   where it is and which way it looks: exact, so no raw fit has it
 	  /blocks       world   the blocks round it, named: the labelled tier
 	  /chat                 a line someone said, and who
-	  /joints               every joint of the figure, as it's posed (rig.h)
+	  /joints               every joint of the figure, as it's posed (rig.h); /joint_speeds, how fast each turns
+	  /touch        base    which parts of it something's against
+	  /pain         base    a hurt, as it comes: how hard, from where, to what part; /hurt, the same in words
+	  /sounds               what it hears, named, and which way (/hearing, the sound itself, is Ears')
+	  /held                 what's in its hand; /slots, every slot; /things, what it's gained and lost
+	  /around               threats, night and weather, as they change
 
 	Each is a leaf (senses/); this owns when it's due, its noise, and its stamp.
 */
@@ -31,7 +36,6 @@ class Senses
 public:
 	struct Opts
 	{
-		Client &client;
 		const Fit &fit;
 	};
 	// Throws BaseException for a sense that isn't one, or noise on one that isn't numbers.
@@ -39,9 +43,10 @@ public:
 
 	// The senses it has, as the manifest declares them.
 	Json::Value declared() const;
-	// Readings due at `now` (ms, the body's clock), the player having just moved `dtime` (s), looking `yaw` and `pitch`
-	// (degrees, as the engine keeps them). Each one { ch, at, v } or { ch, at, text }.
-	std::vector<Json::Value> read(float dtime, unsigned long long now, float yaw, float pitch);
+	// Whether it has one, by its name; and whether any it has goes by what's about (Aware).
+	bool has(const std::string &name) const;
+	// Readings due at `now` (ms, the body's clock), the player having just moved: `moment`. Each { ch, at, v } or { ch, at, text }.
+	std::vector<Json::Value> read(unsigned long long now, const Moment &moment);
 
 private:
 	struct Has
@@ -54,7 +59,6 @@ private:
 		unsigned long long next = 0;
 	};
 
-	Client &m_client;
 	std::vector<Has> m_has;
 	std::mt19937 m_dice{ std::random_device{}() }; // noise: an instrument's, never the same twice
 };

@@ -833,7 +833,14 @@ enum ToClientCommand : u16
 		std::string them (record::Placed::serializeNode; none: forgotten)
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x7A,
+	TOCLIENT_HURT = 0x7A,
+	/*
+		Terraverse (sprint 210): this player lost health, and what to (engine/runtime/game/damage/suffered.h)
+		u16 lost, u8 whether it came from somewhere, v3f where (nodes), std::string part, std::string how,
+		std::string what, u16 object
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x7B,
 };
 
 enum ToServerCommand : u16

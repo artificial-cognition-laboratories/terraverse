@@ -17,6 +17,7 @@
 #include <csignal>
 #include "src/client/views/game/sky/atlas_view.h" // Terraverse
 #include "library/universe/entities/movement/movement.h"
+#include "src/client/world/dig/timed.h"
 #include "src/client/world/player/body.h" // Terraverse
 #include "src/client/app/gameui.h"
 #include "src/client/app/input/inputhandler.h"
@@ -237,8 +238,8 @@ bool Game::startup(volatile std::sig_atomic_t *kill,
 	// ground's design is settled (smooth ground drawn over metre blocks, AGENTS.md). Its code stays: m_digging is null.
 	m_field = std::make_unique<field::Hands>(field::Hands::Opts{ client });
 	m_taken = std::make_unique<keys::Taken>(keys::Taken::Opts{ .client = client, .ui = m_shell_session->ui() });
-	m_firing = std::make_unique<arms::Firing>(arms::Firing::Opts{ client, m_shell_session->ui() });
-	m_casting = std::make_unique<magic::Casting>(magic::Casting::Opts{ .client = client, .ui = m_shell_session->ui() });
+	m_firing = std::make_unique<arms::Firing>(arms::Firing::Opts{ client, m_shell_session->ui().values });
+	m_casting = std::make_unique<magic::Casting>(magic::Casting::Opts{ .client = client, .ui = m_shell_session->ui().values });
 	// the Planetarium, while shown, takes the mouse where the page doesn't;
 	// the keyboard only when its key opened it (a screen over it keeps its own)
 	input->capture([this](const SEvent &event) {
@@ -5818,35 +5819,9 @@ void Game::handleDigging(const PointedThing &pointed, const v3s16 &nodepos,
 	ClientMap &map = client->getEnv().getClientMap();
 	MapNode n = map.getNode(nodepos);
 	const auto &features = nodedef_manager->get(n);
-	const ItemStack &tool_item = selected_item.name.empty() ? hand_item : selected_item;
-
-	// NOTE: Similar piece of code exists on the server side for
-	// cheat detection.
-	// Get digging parameters
-	DigParams params = getDigParams(features.groups,
-			&tool_item.getToolCapabilities(itemdef_manager, &hand_item),
-			tool_item.wear);
-
-	// If can't dig, try hand
-	if (!params.diggable) {
-		params = getDigParams(features.groups,
-				&hand_item.getToolCapabilities(itemdef_manager));
-	}
-
-	// Terraverse: what breaks at once whatever the mode (grass, a flower): swept, one after another as the
-	// crosshair passes over them, without the delay between digs (m_instant_dug)
-	const bool sweeps = params.diggable && params.time == 0;
-	// Terraverse: in creative, whatever can be dug at all goes at once (sprint 119:
-	// was tf_player's creative hand); the server lets it (handleCommand_Interact). Only what breaks at once in
-	// survival too is swept: the rest waits the delay between digs, a block a press or a beat
-	if (client->checkPrivilege("core:creative")) {
-		for (const char *group : { "crumbly", "choppy", "cracky", "snappy", "oddly_breakable_by_hand", "dig_immediate" })
-			if (itemgroup_get(features.groups, group) > 0) {
-				params.diggable = true;
-				params.time = 0;
-				break;
-			}
-	}
+	// what breaks at once whatever the mode (grass, a flower) is swept, one after another as the crosshair passes over
+	// them, without the delay between digs (m_instant_dug); the rest waits it, a block a press or a beat
+	const auto [params, sweeps] = dig::timed(*client, n, selected_item, hand_item);
 
 	if (!params.diggable) {
 		// I guess nobody will wait for this long

@@ -6,6 +6,7 @@
 #include "library/universe/entities/navigate/navigate.h"
 #include "src/client/app/headless/fit.h"
 #include "src/engine/runtime/sim/machines/workshop/footing.h"
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <functional>
@@ -93,5 +94,8 @@ private:
 
 	std::thread m_thread; // last: it runs over everything above
 };
+
+// Whether what was asked of it has been answered.
+template <class T> bool ready(const std::future<T> &f) { return f.valid() && f.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }
 
 } // namespace headless

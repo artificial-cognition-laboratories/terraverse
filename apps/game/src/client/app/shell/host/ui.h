@@ -3,9 +3,9 @@
 
 #pragma once
 
+#include "src/client/world/session/ui_values.h"
 #include <json/json.h>
 #include <string>
-#include <unordered_map>
 
 class Client;
 
@@ -35,15 +35,16 @@ public:
 	void replay();
 	// The page's `ui.send` intent: { name, payload }. Fails (shell/errors.json).
 	void send(const Json::Value &intent);
-	bool has(const std::string &key) const { return m_values.count(key) != 0; }
+	bool has(const std::string &key) const { return values.has(key); }
 	// The latest value for a key, or null when unset.
-	const Json::Value &get(const std::string &key) const;
+	const Json::Value &get(const std::string &key) const { return values.get(key); }
+
+	UiValues values;
 
 private:
 	void post(const std::string &key, const Json::Value &value);
 
 	Opts m_opts;
-	std::unordered_map<std::string, Json::Value> m_values;
 };
 
 } // namespace shell

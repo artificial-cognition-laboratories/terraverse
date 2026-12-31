@@ -20,6 +20,8 @@ constexpr double EVERY = 0.1, FORGETS = 60; // s
 constexpr float FAR = 64;                   // nodes
 // Near enough to be known of without looking: heard, felt, bumped into.
 constexpr float HEARD = 3;
+// And for it to be noticed that something isn't there any more.
+constexpr float NOTICED = 10;
 
 std::string kindOf(const GenericCAO &o)
 {
@@ -70,6 +72,8 @@ void Others::step(const Sight::Eye &eye, float dt)
 		take(all);
 		return;
 	}
+	// what's near enough to know it's gone, picked up or dead or walked out of the world, is
+	std::erase_if(m_known, [&](const auto &k) { return (k.second.at - eye.at).getLength() < NOTICED && !there(k.first); });
 	m_looking = m_knowledge.ask([eye, all = std::move(all)](const Knowledge::Ground &g) {
 		std::vector<Other> seen;
 		const float view = std::cos(std::max(eye.across, eye.tall) / 2);
@@ -99,6 +103,12 @@ const Others::Other *Others::find(u16 id) const
 	return it == m_known.end() ? nullptr : &it->second;
 }
 
+bool Others::there(u16 id) const
+{
+	const auto *o = dynamic_cast<const GenericCAO *>(m_client.getEnv().getActiveObject(id));
+	return o && o->getProperties().is_visible && (o->getHp() > 0 || o->getProperties().visual != OBJECTVISUAL_CREATURE);
+}
+
 std::vector<Others::Other> Others::near(const v3f &from, float within) const
 {
 	std::vector<Other> out;
@@ -120,20 +130,29 @@ std::vector<Others::Other> Others::there(const v3f &from)
 			continue;
 		const std::string kind = kindOf(*o);
 		const aabb3f &box = o->getProperties().collisionbox;
-		out.push_back({ .id = o->getId(), .kind = kind, .name = kind == "creature" ? species(o->getId(), o->getProperties().creature) : nameOf(*o, kind, m_client), .at = o->getPosition() / BS + v3f(0, box.MinEdge.Y, 0),
-			.tall = box.MaxEdge.Y - box.MinEdge.Y, .health = o->getHp(), .seen = m_now });
+		Other one{ .id = o->getId(), .kind = kind, .name = "", .at = o->getPosition() / BS + v3f(0, box.MinEdge.Y, 0),
+			.tall = box.MaxEdge.Y - box.MinEdge.Y, .health = o->getHp(), .seen = m_now };
+		if (kind == "creature") {
+			const Species &is = species(o->getId(), o->getProperties().creature);
+			one.name = is.name;
+			one.temper = is.temper;
+		} else {
+			one.name = nameOf(*o, kind, m_client);
+		}
+		out.push_back(std::move(one));
 	}
 	return out;
 }
 
-const std::string &Others::species(u16 id, const std::string &body)
+const Others::Species &Others::species(u16 id, const std::string &body)
 {
-	auto &[hash, name] = m_species[id];
-	if (const size_t is = std::hash<std::string>()(body); name.empty() || hash != is) {
-		hash = is;
-		name = creatures::specimen::fromLine(body).preset;
+	auto &[hash, is] = m_species[id];
+	if (const size_t now = std::hash<std::string>()(body); is.name.empty() || hash != now) {
+		hash = now;
+		const creatures::Specimen read = creatures::specimen::fromLine(body);
+		is = { .name = read.preset, .temper = read.temper };
 	}
-	return name;
+	return is;
 }
 
 void Others::take(const std::vector<Other> &seen)

@@ -84,6 +84,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/app/boot/frames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/views/game/plants/bent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/client.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/session/ui_values.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/session/clientenvironment.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/views/view_files.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/views/item_pictures.cpp
@@ -116,8 +117,11 @@ set(client_SRCS
 	${GAME_DIR}/src/client/render/fonts/static_text.cpp
 	${GAME_DIR}/src/client/render/textures/imagefilters.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/input/inputhandler.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/ears.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/eye.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/fit.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/hands/hands.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/hands/things.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/headless.cpp
 	${GAME_DIR}/src/client/render/shaders/world_uniforms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/link.cpp
@@ -126,9 +130,13 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/motor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/rig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/around.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/felt.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/has.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/imu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/own.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/told.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/senses/touch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/asking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/going.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/knowledge.cpp
@@ -136,6 +144,21 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/names.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/others.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/skill.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/cookbook.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/fighting.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/having.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/making.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/reach.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/reflexes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/roaming.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/table.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/working.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/breaking.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/cutting.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/filling.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/picking.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/placing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/smelting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/skills/skills.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/app/headless/truth.cpp
 	${GAME_DIR}/src/client/render/items/item_visuals_manager.cpp
@@ -145,6 +168,7 @@ set(client_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/cutting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/cut/placing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/dig/digging.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/world/dig/timed.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/keys/taken.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/body.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world/player/perch.cpp

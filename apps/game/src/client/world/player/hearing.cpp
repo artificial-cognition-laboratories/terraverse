@@ -17,7 +17,7 @@ sound::bed::Scene bedScene(const Scene &s);
 
 std::unique_ptr<Hearing> Hearing::boot(Opts o)
 {
-	return std::unique_ptr<Hearing>(new Hearing(audio::Audio::boot({/* store */ o.store, /* hrtf */ o.hrtf}), o.nodes));
+	return std::unique_ptr<Hearing>(new Hearing(audio::Audio::boot({.store = o.store, .hrtf = o.hrtf, .into = o.into}), o.nodes));
 }
 
 Hearing::Hearing(std::unique_ptr<audio::Audio> a, const NodeDefManager &nodes) :

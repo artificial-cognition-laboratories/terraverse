@@ -55,8 +55,8 @@ TEST_CASE("body: asked over its pipe, it looks, finds, goes and follows, and say
 
 	MESSAGE("its fit is its manifest");
 	{
-		CHECK(body.hello()["senses"].size() == 3);
-		CHECK(body.hello()["skills"].size() == 8);
+		CHECK(body.hello()["senses"].size() == 4); // (and /reflexes, of a body with any)
+		CHECK(body.hello()["skills"].size() == 28);
 		CHECK(body.read("/position") > 5);
 		CHECK(body.read("/imu") == 0);
 		CHECK(body.truth()["v"].size() == body.hello()["truth"].size());
@@ -152,7 +152,8 @@ TEST_CASE("body: asked over its pipe, it looks, finds, goes and follows, and say
 		body.put({ 15, 0.5f, -22 });
 		const Json::Value went = body.ask("goTo", at({ 30, 1, -22 }), 60);
 		ARRIVED(went, "the far bank");
-		// left in it with nothing asked, it keeps its head up; and from the bottom, it comes up and goes on
+		// left in it with nothing asked, it keeps its head up, that being a reflex it's turned on; and from the bottom, it comes up and goes on
+		CHECK(body.ask("reflexes", R"({"on":["air"]})")["result"]["on"].size() == 1);
 		laid(game, { 18, -12, -22 }, { 24, 0, -16 }, "core:water_source");
 		body.put({ 21, -0.5f, -19 });
 		body.run(20);

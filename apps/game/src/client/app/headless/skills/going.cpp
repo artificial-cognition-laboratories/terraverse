@@ -18,8 +18,6 @@ constexpr double LOST = 10;
 constexpr float UNKNOWN = 3; // or not known of at all, s
 constexpr float MOVED = 0.75f;
 
-template <class T> bool ready(const std::future<T> &f) { return f.valid() && f.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }
-
 const char *doing(const State &s) { return s.busy ? "climbing over" : s.swimming ? "swimming" : s.climbing ? "climbing" : s.ground ? "walking" : "in the air"; }
 
 } // namespace

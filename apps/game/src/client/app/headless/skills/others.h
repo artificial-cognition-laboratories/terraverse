@@ -34,6 +34,8 @@ public:
 		float tall;       // nodes
 		int health;
 		double seen;      // s, the body's clock: when it was last where this says
+		std::string temper = ""; // a creature's (creatures/temper.h); "" for what has none
+		bool threatens() const { return temper == "hostile"; }
 	};
 
 	void step(const navigate::Sight::Eye &eye, float dt);
@@ -44,17 +46,20 @@ public:
 	const Other *find(u16 id) const;
 	// From the nearest out.
 	std::vector<Other> near(const v3f &from, float within) const;
+	// Whether one it knows of is there now, and alive: what's dead or gone out of the world isn't.
+	bool there(u16 id) const;
 	double ago(const Other &o) const { return m_now - o.seen; }
 
 private:
 	std::vector<Other> there(const v3f &from);
-	const std::string &species(u16 id, const std::string &body);
+	struct Species { std::string name, temper; };
+	const Species &species(u16 id, const std::string &body);
 	void take(const std::vector<Other> &seen);
 
 	Client &m_client;
 	Knowledge &m_knowledge;
 	std::map<u16, Other> m_known;
-	std::map<u16, std::pair<size_t, std::string>> m_species; // by id: its body's text's hash, and what it says it is
+	std::map<u16, std::pair<size_t, Species>> m_species; // by id: its body's text's hash, and what it says it is
 	std::future<std::vector<Other>> m_looking; // which of those there are seen
 	double m_now = 0;
 	double m_next = 0;

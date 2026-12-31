@@ -4,6 +4,7 @@
 #include "src/client/app/headless/motor.h"
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace headless {
 
@@ -24,9 +25,20 @@ struct Control
 	const char *frame; // whose axes, or "" for none
 	std::vector<Output> outputs;
 	std::vector<const char *> joints; // the frame each component moves, or null: the view's yaw turns the whole body, no joint
+	bool keeps = false;               // it lapses to nothing: the last said stays so (a target, not a push)
 };
 
+// The names /items' lists go by, in Things' order.
+std::vector<std::string> listNames()
+{
+	std::vector<std::string> out;
+	for (size_t i = 0; i < size_t(Things::List::COUNT); i++)
+		out.push_back(Things::nameOf(Things::List(i)));
+	return out;
+}
+
 constexpr float DEG = 57.29578f;
+constexpr float LISTS = (float)Things::List::COUNT, SLOTS = 255;
 // How far off its way a skill's body still walks as it turns, degrees.
 constexpr float FACING = 52;
 
@@ -40,7 +52,11 @@ const std::vector<Control> &controls()
 			switched("jump"), switched("crouch"), switched("sprint") }, {} },
 		{ "/look", "", { { "yaw", "rad/s", "velocity", -Motor::TURN, Motor::TURN },
 			{ "pitch", "rad/s", "velocity", -Motor::TURN, Motor::TURN } }, { nullptr, "head" } },
-		{ "/hands", "", { switched("dig"), switched("place"), switched("use") }, {} },
+		{ "/hands", "", { switched("dig"), switched("place"), switched("use"), switched("reload") }, {} },
+		{ "/hold", "", { { "slot", "count", "position", 0, 8 } }, {}, /* keeps */ true },
+		// a slot of -1: wherever there's room; a count of 0: all of it
+		{ "/items", "", { { "from", "category", "choice", 0, LISTS - 1 }, { "from.slot", "count", "position", 0, SLOTS }, { "to", "category", "choice", 0, LISTS - 1 },
+			{ "to.slot", "count", "position", -1, SLOTS }, { "count", "count", "position", 0, 65535 } }, {}, /* keeps */ true },
 	};
 	return table;
 }
@@ -59,7 +75,8 @@ float clamped(const Output &o, float v)
 		return 0;
 	if (std::string(o.control) == "switch")
 		return v >= 0.5f ? 1 : 0;
-	return std::clamp(v, o.low, o.high);
+	const bool whole = std::string(o.unit) == "count" || std::string(o.unit) == "category";
+	return std::clamp(whole ? std::round(v) : v, o.low, o.high);
 }
 
 } // namespace
@@ -73,8 +90,9 @@ Json::Value Motor::declared(bool muscles)
 		control["kind"] = "vector";
 		if (*c.frame)
 			control["frame"] = c.frame;
-		control["lapse"]["kind"] = "release";
-		control["lapse"]["after"] = HOLD;
+		control["lapse"]["kind"] = c.keeps ? "keep" : "release";
+		if (!c.keeps)
+			control["lapse"]["after"] = HOLD;
 		control["rate"] = 20;
 		for (size_t i = 0; i < c.outputs.size(); i++) {
 			const Output &o = c.outputs[i];
@@ -84,6 +102,9 @@ Json::Value Motor::declared(bool muscles)
 			item["interface"] = o.control;
 			item["range"].append(o.low);
 			item["range"].append(o.high);
+			if (std::string(o.unit) == "category")
+				for (const std::string &name : listNames())
+					item["categories"].append(name);
 			if (i < c.joints.size() && c.joints[i])
 				item["joint"] = c.joints[i];
 			control["components"].append(item);
@@ -113,7 +134,7 @@ std::optional<std::string> Motor::accept(const std::string &channel, unsigned lo
 	return std::nullopt;
 }
 
-Motor::Step Motor::step(float dtime, unsigned long long now, const std::optional<navigate::Keys> &driven)
+Motor::Step Motor::step(float dtime, unsigned long long now, const Driven &driven)
 {
 	Step out;
 	auto held = [&](const char *channel) -> const std::vector<float> * {
@@ -131,6 +152,26 @@ Motor::Step Motor::step(float dtime, unsigned long long now, const std::optional
 		return &it->second.values;
 	};
 
+	// a command that's done once, as it comes: taken, not held
+	auto once = [&](const char *channel) -> std::optional<Held> {
+		auto it = m_held.find(channel);
+		if (it == m_held.end())
+			return std::nullopt;
+		const Held taken = std::move(it->second);
+		m_held.erase(it);
+		out.applied.push_back({ channel, taken.seq, taken.values });
+		return taken;
+	};
+	if (const std::optional<Held> hold = once("/hold")) {
+		out.slot = (int)hold->values[0];
+		out.slot_seq = hold->seq;
+	}
+	if (const std::optional<Held> items = once("/items")) {
+		const std::vector<float> &v = items->values;
+		out.move = Things::Move{ .from = Things::List((int)v[0]), .to = Things::List((int)v[2]), .from_slot = (int)v[1], .to_slot = (int)v[3], .count = (int)v[4] };
+		out.move_seq = items->seq;
+	}
+
 	const std::vector<float> *legs = held("/legs"), *look = held("/look"), *hands = held("/hands");
 	if (look) {
 		// flu: a turn about z (up) + is to the left, about y (left) + tips the nose down; the
@@ -139,28 +180,24 @@ Motor::Step Motor::step(float dtime, unsigned long long now, const std::optional
 		m_pitch = std::clamp(m_pitch + (*look)[1] * DEG * dtime, -90.0f, 90.0f);
 	}
 	auto on = [](const std::vector<float> *v, size_t i) { return v && (*v)[i] >= 0.5f; };
-	out.control = PlayerControl(
-		on(legs, 0) ? 1.0f : 0.0f, on(legs, 1) ? 1.0f : 0.0f, on(legs, 2) ? 1.0f : 0.0f, on(legs, 3) ? 1.0f : 0.0f,
-		/* jump */ on(legs, 4), /* aux1, sprinting */ on(legs, 6), /* sneak, crouched */ on(legs, 5),
-		/* zoom */ false,
-		/* dig */ on(hands, 0), /* place */ on(hands, 1),
-		m_pitch, m_yaw);
-	out.control.setMovementFromKeys();
-	// F: pressed as it goes down, once (a prompt it looks at is held while it stays down: sprint 186)
-	if (driven) {
-		const float most = TURN * DEG * dtime, off = std::remainder(driven->yaw * DEG - m_yaw, 360.0f);
+	out.hands = driven.hands ? *driven.hands : Hands::Pressed{ .dig = on(hands, 0), .place = on(hands, 1), .use = on(hands, 2), .reload = on(hands, 3) };
+	if (driven.keys) {
+		const navigate::Keys &keys = *driven.keys;
+		const float most = TURN * DEG * dtime, off = std::remainder(keys.yaw * DEG - m_yaw, 360.0f);
 		m_yaw += std::clamp(off, -most, most);
-		m_pitch = std::clamp(m_pitch + std::clamp(driven->pitch * DEG - m_pitch, -most, most), -90.0f, 90.0f);
+		m_pitch = std::clamp(m_pitch + std::clamp(keys.pitch * DEG - m_pitch, -most, most), -90.0f, 90.0f);
 		const bool faces = std::abs(off) < FACING; // (turned well off its way, it turns before it goes)
-		out.control = PlayerControl(faces && driven->ahead ? 1.0f : 0.0f, faces && driven->back ? 1.0f : 0.0f, 0.0f, 0.0f,
-			/* jump */ driven->jump, /* aux1 */ false, /* sneak */ driven->crouch, /* zoom */ false,
-			/* dig */ on(hands, 0), /* place */ on(hands, 1), m_pitch, m_yaw);
-		out.control.setMovementFromKeys();
-		out.used = driven->use;
+		out.control = PlayerControl(faces && keys.ahead ? 1.0f : 0.0f, faces && keys.back ? 1.0f : 0.0f, 0.0f, 0.0f,
+			/* jump */ keys.jump, /* aux1 */ false, /* sneak */ keys.crouch, /* zoom */ false,
+			out.hands.dig, out.hands.place, m_pitch, m_yaw);
+		out.used = keys.use;
+	} else {
+		out.control = PlayerControl(
+			on(legs, 0) ? 1.0f : 0.0f, on(legs, 1) ? 1.0f : 0.0f, on(legs, 2) ? 1.0f : 0.0f, on(legs, 3) ? 1.0f : 0.0f,
+			/* jump */ on(legs, 4), /* aux1, sprinting */ on(legs, 6), /* sneak, crouched */ on(legs, 5),
+			/* zoom */ false, out.hands.dig, out.hands.place, m_pitch, m_yaw);
 	}
-	const bool use = on(hands, 2);
-	out.use = use && !m_using;
-	m_using = use;
+	out.control.setMovementFromKeys();
 	out.jumps = out.control.jump && !m_jumping;
 	out.crouches = out.control.sneak && !m_crouching;
 	m_jumping = out.control.jump;

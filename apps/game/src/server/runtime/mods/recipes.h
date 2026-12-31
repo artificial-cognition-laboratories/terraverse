@@ -6,6 +6,7 @@
 #include "src/engine/runtime/game/firing/firing.h"
 #include "src/server/runtime/mods/sidecar/content.h"
 #include <memory>
+#include <string>
 
 class Server;
 
@@ -17,5 +18,13 @@ class Server;
 namespace mods::recipes {
 
 std::unique_ptr<firing::Firing> registered(Server *server, const sidecar::Content &content);
+
+/*
+	All of them written out, for whoever asks how things are made (the UI event "recipes.ask", answered as the value
+	"recipes": sprint 210): { grid: [{ makes, width, takes, tools }], fires: [{ in, takes, makes, seconds }], fuels: [{ is,
+	seconds }] }. `takes` is a pattern row by row of `width`, "" an empty slot; width 0: in any order. A thing, or
+	"group:x", any with that tag.
+*/
+std::string cookbook(const sidecar::Content &content);
 
 } // namespace mods::recipes

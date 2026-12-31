@@ -57,6 +57,7 @@ void Creature::activate(EntitySAO &self, const std::string &state, u32)
 		m_genes = v["genes"];
 	}
 	m_temper = species->temper;
+	body.temper = temperRow(m_temper).id;
 	const fauna::Rig rig = fauna::rig(specimen::creature(body));
 	m_walk = std::sqrt(WALK_FROUDE * GRAVITY * rig.hip);
 	m_run = FLEE_OF_TOP * fauna::gait::top(rig);

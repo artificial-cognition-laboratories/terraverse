@@ -463,6 +463,12 @@ void ContentFeatures::serialize(std::ostream &os, u16 protocol_version) const
 	writeU8(os, move_resistance);
 	writeU8(os, liquid_move_physics);
 	writeU8(os, post_effect_color_shaded);
+
+	// Terraverse (sprint 210): what it is to someone who'd use it
+	writeU8(os, (u8)station);
+	writeU16(os, storage);
+	writeU8(os, drop.has_value());
+	os << serializeString16(drop.value_or(""));
 }
 
 void ContentFeatures::deSerialize(std::istream &is, u16 protocol_version)
@@ -592,6 +598,17 @@ void ContentFeatures::deSerialize(std::istream &is, u16 protocol_version)
 		// >= 5.8.0-dev
 
 		post_effect_color_shaded = readU8(is);
+
+		if (!canRead(is))
+			break;
+		const u8 used_as = readU8(is);
+		if (used_as > (u8)Station::FURNACE)
+			throw SerializationError("a node's station is one there isn't");
+		station = (Station)used_as;
+		storage = readU16(is);
+		const bool gives = readU8(is);
+		std::string what = deSerializeString16(is);
+		drop = gives ? std::optional<std::string>(std::move(what)) : std::nullopt; // (whoever reads many reads them into one)
 
 		//if (!canRead(is))
 		//	break;

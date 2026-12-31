@@ -584,6 +584,7 @@ set(independent_SRCS
 	engine/runtime/game/dig/turf.cpp
 	engine/runtime/game/breaking/hit.cpp
 	engine/runtime/game/damage/dealt.cpp
+	engine/runtime/game/damage/suffered.cpp
 	engine/runtime/game/stats/stats.cpp
 	engine/runtime/game/timber/timber.cpp
 	engine/runtime/game/effects/wire.cpp

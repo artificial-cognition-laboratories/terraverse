@@ -22,6 +22,8 @@ struct Specimen
 	std::string preset; // the preset it came from, by name
 	fauna::Creature creature;
 	uint32_t individual = 0;
+	// Its species' temper (temper.h's id), for one in the world: whoever sees it can tell a wolf from a deer. "": not said.
+	std::string temper;
 };
 
 // It written out and read back (the seam: candidates.json, and the page), and what tells two apart.

@@ -35,6 +35,8 @@ Json::Value json(const Specimen &s)
 	for (const CoatPart &part : COAT_PARTS)
 		coat[part.id] = hex(s.creature.coat.*part.colour);
 	out["individual"] = s.individual;
+	if (!s.temper.empty())
+		out["temper"] = s.temper;
 	return out;
 }
 
@@ -50,6 +52,8 @@ Specimen read(const Json::Value &json)
 	if (preset == row.presets.end())
 		throw std::runtime_error("a " + std::string(row.id) + " has no preset \"" + s.preset + "\"");
 	s.individual = json["individual"].asUInt();
+	if (json["temper"].isString())
+		s.temper = json["temper"].asString();
 	s.creature.plan = row.plan;
 	// A gene the plan gained after the species was kept takes its preset's: a world keeps the mods it was made
 	// with, so its creatures predate genes added since (horns, sprint 182). One that's there but not a number is wrong.

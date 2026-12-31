@@ -23,7 +23,7 @@ the world  →  senses  →  the mind  →  skills or muscles  →  the world
 | [Connecting](/docs/agents/connect) | Which world, in which body, under what name |
 | [Fit](/docs/agents/fit) | What this experiment gives the mind: which senses, which skills, what it may know |
 | [Senses](/docs/agents/senses) | What the body tells the mind, and how often |
-| [Skills](/docs/agents/skills) | What the mind can ask the body to do: find, go to, follow |
+| [Skills](/docs/agents/skills) | What the mind can ask the body to do: find, go, dig, make, fight |
 
 ## An agent's first minute
 

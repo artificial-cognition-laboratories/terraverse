@@ -48,7 +48,7 @@ Hrtf hrtfOf(const Settings &settings)
 
 std::unique_ptr<Audio> Audio::boot(Opts o)
 {
-	Device device = Device::open({/* hrtf */ o.hrtf});
+	Device device = Device::open({.hrtf = o.hrtf, .into = o.into});
 	Bank bank = Bank::load(o.store);
 	const sound::bed::Def bed = readBed(o.store);
 	infostream << "Audio: " << device.name() << (device.efx() ? ", with effects" : ", no EFX: heard unfiltered")

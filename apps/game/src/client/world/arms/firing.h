@@ -12,7 +12,7 @@
 class Carried;
 class Client;
 namespace Json { class Value; }
-namespace shell { class Ui; }
+class UiValues;
 
 namespace arms {
 
@@ -31,7 +31,7 @@ public:
 	struct Opts
 	{
 		Client *client;
-		const shell::Ui &ui;
+		const UiValues &ui;
 	};
 	explicit Firing(const Opts &opts) : m_opts(opts) {}
 

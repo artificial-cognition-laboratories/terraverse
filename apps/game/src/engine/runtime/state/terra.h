@@ -55,6 +55,7 @@ struct ServerTerra
 	std::unique_ptr<dig::Digs> digs; // the shovel (sprint 124)
 	stations::Stations stations; // the bench each player has open (sprint 200)
 	std::unique_ptr<firing::Firing> firing; // what kilns and furnaces make (sprint 201): booted once the mods have declared it
+	std::string cookbook;        // the mods' recipes written out, for who asks (sprint 210: mods/recipes.h)
 	beds::Beds beds;             // who's asleep (sprint 201)
 	// the world's plants: its species (sprint 176: its own table, from the mods' declarations), each world seed's
 	// forest drawn from them once. After the mods have declared theirs: everything that grows plants asks it

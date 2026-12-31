@@ -12,9 +12,9 @@ recorded for you. The body and the world don't change. The same agent can wear a
 
 | Preset | Eye | Other senses | Acts by | Knows |
 |---|---|---|---|---|
-| `raw` | yes | balance, touch, joints, its insides, hearing | muscles | what it's seen |
+| `raw` | yes | balance, touch, joints, pain, its insides, its hands and slots, stereo sound, chat | muscles | what it's seen |
 | `guided` | yes | the same | muscles and skills | what it's seen |
-| `symbolic` | no | its insides, position, blocks, hearing | skills | what it's seen |
+| `symbolic` | no | its insides, position, chat, and what happens to it in words | skills | what it's seen |
 | `full` | yes | all of them | muscles and skills | all that's loaded |
 
 - **`raw`** is for a mind that learns its world. It gets no names and no coordinates.
@@ -48,6 +48,8 @@ Start from a preset and say what's different:
 | `senses.<name>` | `true`, `false`, `{ rate, noise }` | Any of the [senses](/docs/agents/senses) |
 | `acts.muscles` | `true`, `false` | The body's own controls: legs, look, hands |
 | `acts.skills` | `true`, `false`, a list of names | Every [skill](/docs/agents/skills), none, or those |
+| `acts.reflexes` | `true`, `false`, a list of names | The [reflexes](/docs/agents/skills#reflexes) its mind may turn on: `air`, `fire`, `flee`, `fight`. They all start off |
+| `acts.memory` | `true`, `false` | Whether the body keeps named places and what was in chests |
 | `knows` | `"seen"`, `"loaded"` | See below |
 | `record` | `["truth"]` or `[]` | See below |
 

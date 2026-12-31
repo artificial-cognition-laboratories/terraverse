@@ -11,7 +11,6 @@
 #include "src/client/app/clientevent.h"
 #include "src/client/app/input/event_manager.h"
 #include "src/client/app/input/inputhandler.h"
-#include "src/client/app/output/sound/sound.h"
 #include "src/client/render/items/item_visuals_manager.h"
 #include "src/client/render/map/clientmap.h"
 #include "src/client/render/renderingengine.h"
@@ -57,6 +56,11 @@ constexpr float REACHED = 32;
 constexpr float SEEN = 96, KNOWN = 64;
 // The crack texture's frames, for the shaders (Game counts crack_anylength.png's; a body digs unseen).
 constexpr int CRACK_FRAMES = 5;
+// Stretches of sound a second, unless its fit says.
+constexpr float HEARS = 5;
+// Over its feet, nodes: its eyes.
+constexpr float EYE = 1.6f;
+constexpr float RAD = 0.01745329f;
 // How long the server has to let it in, and then to send its content, s.
 constexpr float CONNECTING = 10, RECEIVING = 120;
 
@@ -98,7 +102,6 @@ Headless::Headless(const Opts &o) :
 	m_nodes(createNodeDefManager()),
 	m_item_visuals(std::make_unique<ItemVisualsManager>()),
 	m_events(std::make_unique<EventManager>()),
-	m_sound(std::make_unique<DummySoundManager>()),
 	m_draw(std::make_unique<MapDrawControl>()),
 	m_fit(o.fit)
 {
@@ -116,6 +119,9 @@ Headless::~Headless()
 	// the client before what it was handed, as Game has it
 	m_skills.reset();
 	m_senses.reset();
+	m_aware.reset();
+	m_things.reset();
+	m_hands.reset();
 	m_eye.reset();
 	m_client.reset();
 	m_camera.reset();
@@ -129,7 +135,7 @@ void Headless::connect(const Opts &o, volatile std::sig_atomic_t *kill)
 	address.Resolve(o.address.c_str());
 	m_motion = loadMotion();
 	m_client = std::make_unique<Client>(o.name.c_str(), o.secret, *m_draw, m_textures.get(), m_shaders.get(),
-			m_items.get(), m_nodes.get(), m_sound.get(), m_events.get(), m_engine.get(), m_item_visuals.get(), *m_motion);
+			m_items.get(), m_nodes.get(), &m_ears.heard(), m_events.get(), m_engine.get(), m_item_visuals.get(), *m_motion);
 	m_client->connect(address, o.address);
 
 	// let in, or refused with the gate's reason
@@ -184,9 +190,17 @@ void Headless::connect(const Opts &o, volatile std::sig_atomic_t *kill)
 		m_eye = std::make_unique<Eye>(Eye::Opts{ /* client */ *m_client, /* engine */ *m_engine, /* shaders */ *m_shaders,
 			/* textures */ *m_textures, /* camera */ *m_camera, /* uniforms */ *uniforms, /* daylight */ *daylight, /* effect_lights */ *effect_lights,
 			/* dir */ pictures(o.name), /* size */ { o.fit.eye->width, o.fit.eye->height }, /* rate */ o.fit.eye->rate, /* draw */ *m_draw });
-	m_senses = std::make_unique<Senses>(Senses::Opts{ .client = *m_client, .fit = m_fit });
-	if (!m_fit.skills || !m_fit.skills->empty())
-		m_skills = std::make_unique<Skills>(Skills::Opts{ .client = *m_client, .fit = m_fit });
+	m_hands = std::make_unique<Hands>(Hands::Opts{ .client = *m_client, .told = m_told });
+	m_things = std::make_unique<Things>(Things::Opts{ .client = *m_client, .told = m_told });
+	m_senses = std::make_unique<Senses>(Senses::Opts{ .fit = m_fit });
+	const bool skilled = !m_fit.skills || !m_fit.skills->empty();
+	if (skilled || m_senses->has("around"))
+		m_aware = std::make_unique<Aware>(Aware::Opts{ .client = *m_client, .knows = m_fit.knows });
+	if (skilled)
+		m_skills = std::make_unique<Skills>(Skills::Opts{ .client = *m_client, .fit = m_fit, .aware = *m_aware, .hands = *m_hands, .things = *m_things, .told = m_told });
+	// (the sound itself only for a fit that asks for it by name: it costs a device, and a machine may have none)
+	if (m_fit.senses && m_fit.senses->count("hearing"))
+		m_ears.open({ .dir = pictures(o.name) + "-ears", .rate = m_fit.senses->at("hearing").rate.value_or(HEARS) }, *m_nodes);
 	if (o.pace)
 		m_pace = std::make_unique<Pace>(Pace::Opts{ /* client */ *m_client });
 }
@@ -220,22 +234,24 @@ int Headless::run(volatile std::sig_atomic_t *kill)
 		// what the client's threads asked of the main thread: textures and shaders made here (Game::processQueues)
 		m_textures->processQueue();
 		m_shaders->processQueue();
+		m_told.take(*m_client);
+		m_happened = { .hurts = m_client->takeHurts(), .sounds = m_ears.take() };
+		if (m_aware && said_hello) {
+			const v3f foot = player->getPosition() / BS;
+			m_aware->step({ .at = foot + v3f(0, EYE, 0), .yaw = m_motor.yaw() * RAD, .pitch = m_motor.pitch() * RAD }, foot, STEP);
+		}
 		Skills::Did did;
 		if (m_skills && said_hello)
-			did = m_skills->step(STEP, m_motor.yaw(), m_motor.pitch(), put);
-		const Motor::Step step = m_motor.step(STEP, now, did.keys);
+			did = m_skills->step(STEP, m_motor.yaw(), m_motor.pitch(), put, m_happened);
+		const Motor::Step step = m_motor.step(STEP, now, did.driven);
 		PlayerControl control = step.control;
-		if (did.floats && !did.keys && !m_motor.walks())
-			control.jump = true;
 		m_client->setPlayerControl(control);
 		if (step.jumps) // (presses, beside what's held: as Game's keys)
 			m_client->getBody().pressJump();
 		if (step.crouches)
 			m_client->getBody().pressCrouch();
-		if (step.use) {
-			PointedThing nothing;
-			m_client->interact(INTERACT_ACTIVATE, nothing); // as F does with nothing else to do (Game)
-		}
+		if (said_hello)
+			handle(step);
 		if (step.used) // a door in a skill's way, as F does looking at it
 			m_client->interact(INTERACT_ACTIVATE, PointedThing(*step.used, *step.used, *step.used, intToFloat(*step.used, BS), v3f(0, 1, 0), 0, 0, PointabilityType::POINTABLE));
 		m_client->step(STEP);
@@ -260,6 +276,14 @@ int Headless::run(volatile std::sig_atomic_t *kill)
 		for (Json::Value &update : did.said) {
 			update["t"] = "skill";
 			m_link.say(update);
+		}
+		if (did.reflex) {
+			Json::Value reading;
+			reading["t"] = "read";
+			reading["ch"] = "/reflexes";
+			reading["at"] = Json::UInt64(now);
+			reading["text"] = *did.reflex;
+			m_link.say(reading);
 		}
 		sense(now, control);
 		if (m_eye)
@@ -312,19 +336,34 @@ bool Headless::heard(const Json::Value &message, unsigned long long now)
 			values.push_back(v.asFloat());
 		const std::string channel = message["ch"].asString();
 		const std::optional<std::string> why = !m_fit.muscles ? std::optional<std::string>("this body's fit gives it no muscles: its skills move it") : m_motor.accept(channel, message["seq"].asUInt64(), values, now);
-		if (!why && m_skills && (channel == "/legs" || channel == "/look"))
+		if (!why && m_skills && (channel == "/legs" || channel == "/look" || channel == "/hands"))
 			m_skills->takeOver();
-		if (why) {
-			Json::Value refused;
-			refused["t"] = "refused";
-			refused["ch"] = channel;
-			refused["seq"] = message["seq"];
-			refused["why"] = *why;
-			m_link.say(refused);
-		}
+		if (why)
+			refuse(channel, message["seq"].asUInt64(), *why);
 		return true;
 	}
 	throw BaseException("body: terra sent a message it has no word for: " + kind);
+}
+
+void Headless::handle(const Motor::Step &step)
+{
+	if (step.slot)
+		if (const std::optional<std::string> why = m_things->hold(*step.slot))
+			refuse("/hold", step.slot_seq, *why);
+	if (step.move)
+		if (const std::optional<std::string> why = m_things->move(*step.move))
+			refuse("/items", step.move_seq, *why);
+	m_hands->step(STEP, m_motor.yaw(), m_motor.pitch(), step.hands);
+}
+
+void Headless::refuse(const std::string &channel, unsigned long long seq, const std::string &why)
+{
+	Json::Value refused;
+	refused["t"] = "refused";
+	refused["ch"] = channel;
+	refused["seq"] = Json::UInt64(seq);
+	refused["why"] = why;
+	m_link.say(refused);
 }
 
 bool Headless::events()
@@ -355,13 +394,19 @@ bool Headless::events()
 
 void Headless::sense(unsigned long long now, const PlayerControl &pressed)
 {
+	const Moment moment{ .client = *m_client, .player = *m_client->getEnv().getLocalPlayer(), .dtime = STEP, .yaw = m_motor.yaw(), .pitch = m_motor.pitch(),
+		.happened = m_happened, .hands = *m_hands, .things = *m_things, .told = m_told, .aware = m_aware.get() };
 	bool measured = false;
-	for (Json::Value &reading : m_senses->read(STEP, now, m_motor.yaw(), m_motor.pitch())) {
+	for (Json::Value &reading : m_senses->read(now, moment)) {
 		measured |= reading.isMember("v");
-		if (m_skills && reading["ch"] == "/chat")
-			m_skills->spoke(reading["text"]["from"].asString());
+		if (m_aware && reading["ch"] == "/chat")
+			m_aware->others.spoke(reading["text"]["from"].asString());
 		reading["t"] = "read";
 		m_link.say(reading);
+	}
+	if (std::optional<Json::Value> heard = m_ears.listen(*m_client, now, STEP, m_motor.yaw(), m_motor.pitch())) {
+		(*heard)["t"] = "read";
+		m_link.say(*heard);
 	}
 	if (!m_fit.truth || !measured)
 		return;
@@ -385,6 +430,10 @@ Json::Value Headless::hello() const
 	hello["senses"] = m_senses->declared();
 	if (m_eye)
 		hello["senses"].append(m_eye->declared());
+	if (m_fit.senses && m_fit.senses->count("hearing"))
+		hello["senses"].append(m_ears.declared());
+	if (m_skills && m_skills->reflexes())
+		hello["senses"].append(Skills::reflexesSaid());
 	hello["controls"] = Motor::declared(m_fit.muscles);
 	hello["skills"] = m_skills ? m_skills->declared() : Json::Value(Json::arrayValue);
 	hello["truth"] = m_fit.truth ? truth::components() : Json::Value(Json::arrayValue);

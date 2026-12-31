@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/headless/skills/skills.h"
-#include "src/client/app/headless/skills/asking.h"
-#include "src/client/app/headless/skills/moving.h"
+#include "src/client/app/headless/skills/table.h"
 #include "src/client/world/objects/localplayer.h"
 #include "src/client/world/player/body.h"
 #include "src/client/world/session/client.h"
@@ -16,59 +15,12 @@ namespace headless {
 
 using namespace skills;
 
-struct Skills::Known
-{
-	const char *name;
-	bool legs;    // it moves the body, or turns its view
-	float within; // s: the longest it's let take
-	const char *describe;
-	const char *args, *result; // their JSON Schemas
-	std::unique_ptr<Skill> (*make)(Args &args, const With &with, const Now &now); // none: `stop`, which is Skills' own
-};
-
 namespace {
 
 constexpr float TELLS = 0.5f; // s between an unfinished skill's progress
-constexpr float EYE = 1.6f;   // over its feet, nodes
+constexpr float TRAIL = 12;    // nodes between the places it's been that it keeps
 constexpr float JUMPED = 8;   // nodes in a step: not by its legs
 constexpr float RAD = 0.01745329f;
-
-#define PLACE R"({"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3,"description":"[x, y, z], metres: x east, y north, z up"})"
-#define TO R"({"type":"array","items":{"type":"number"},"minItems":2,"maxItems":3,"description":"[x, y, z], metres: x east, y north, z up; or [x, y], at whatever height the ground is"})"
-#define OBJECT(properties, required) R"({"type":"object","additionalProperties":false,"properties":{)" properties R"(},"required":[)" required "]}"
-#define ANSWER(properties) R"({"type":"object","properties":{)" properties "}}"
-#define WENT ANSWER(R"("outcome":{"type":"string","description":"arrived or followed; failing: no_way, stuck, gave_up, no_footing, target_lost, unknown_place, crossed, moved, died, timeout"},"at":)" PLACE \
-	R"(,"nearest":)" PLACE R"(,"left":{"type":"number","description":"metres it had to go"},"took":{"type":"number","description":"seconds"})")
-
-const std::vector<Skills::Known> &known()
-{
-	static const std::vector<Skills::Known> table = {
-		{ "self", false, 5, "How you are: your name here, where, which way you face, health, breath, what you hold and carry.",
-			OBJECT("", ""), ANSWER(R"("name":{"type":"string"},"at":)" PLACE R"(,"facing":{"type":"string"},"is":{"type":"string"},"health":{"type":"number"},"breath":{"type":"number"},"holding":{"type":"string"},"has":{"type":"array"})"),
-			skills::self },
-		{ "look", false, 5, "What's round you that you've seen: what you stand on and look at, each kind of block and the nearest of it, and everyone and everything about.",
-			OBJECT(R"("within":{"type":"number","minimum":2,"maximum":64,"description":"metres, 24 unless said"})", ""),
-			ANSWER(R"("at":)" PLACE R"(,"facing":{"type":"string"},"is":{"type":"string"},"on":{"type":"string"},"looking_at":{"type":"object"},"around":{"type":"array"},"entities":{"type":"array"})"),
-			skills::look },
-		{ "find", false, 5, "The nearest you know of something: a block's name (core:stone), words of one (oak log), tag:<tag>, or a creature or item by name. Empty lists: you've seen none yet.",
-			OBJECT(R"("what":{"type":"string"},"within":{"type":"number","minimum":1,"maximum":256,"description":"metres, 128 unless said"},"count":{"type":"integer","minimum":1,"maximum":24,"description":"5 unless said"})", R"("what")"),
-			ANSWER(R"("blocks":{"type":"array"},"entities":{"type":"array"})"), skills::find },
-		{ "entities", false, 5, "Every player, creature, dropped item and machine you know of, from the nearest: its id is what goTo, follow and lookAt take.",
-			OBJECT(R"("within":{"type":"number","minimum":1,"maximum":64},"kind":{"enum":["player","creature","item","machine","block","thing"]},"name":{"type":"string"})", ""),
-			ANSWER(R"("entities":{"type":"array"},"count":{"type":"integer"})"), skills::entities },
-		{ "goTo", true, 1800, "Go somewhere on foot: round, over, up, through doors and across water, finding the way as you see it. One of at, entity or what.",
-			OBJECT(R"("at":)" TO R"(,"entity":{"type":"integer"},"what":{"type":"string","description":"a block, as find takes it: the nearest known"},"within":{"type":"number","minimum":0.5,"maximum":64,"description":"how near is there, metres"})", ""),
-			WENT, skills::goTo },
-		{ "follow", true, 3600, "Keep near someone or something that moves, till stopped, or for some seconds.",
-			OBJECT(R"("entity":{"type":"integer"},"within":{"type":"number","minimum":1,"maximum":32,"description":"metres, 3 unless said"},"seconds":{"type":"number","minimum":1,"maximum":3600})", R"("entity")"),
-			WENT, skills::follow },
-		{ "lookAt", true, 5, "Turn your view to a place or an entity.",
-			OBJECT(R"("at":)" PLACE R"(,"entity":{"type":"integer"})", ""),
-			ANSWER(R"("facing":{"type":"string"},"away":{"type":"number"})"), skills::lookAt },
-		{ "stop", false, 1, "Stop: whatever you were doing with your legs is let go.", OBJECT("", ""), ANSWER(R"("stopped":{"type":"string","description":"what was let go, if anything was"})"), nullptr },
-	};
-	return table;
-}
 
 Json::Value parsed(const char *json)
 {
@@ -92,16 +44,24 @@ Json::Value resultOf(const Refusal &r)
 
 Skills::Skills(Opts o) :
 	m_client(o.client),
-	m_knowledge({ .client = o.client, .knows = o.fit.knows }),
-	m_others({ .client = o.client, .knowledge = m_knowledge })
+	m_aware(o.aware),
+	m_hands(o.hands),
+	m_things(o.things),
+	m_told(o.told),
+	m_reflexes(o.fit.reflexes)
 {
+	const auto fits = [&](const Known &k) { return (k.needs != Known::Needs::Memory || o.fit.memory) && (k.needs != Known::Needs::Reflexes || m_reflexes.any()); };
 	for (const Known &k : known())
-		if (!o.fit.skills || o.fit.skills->count(k.name))
+		if ((!o.fit.skills || o.fit.skills->count(k.name)) && fits(k))
 			m_has.push_back(&k);
-	if (o.fit.skills && m_has.size() != o.fit.skills->size())
-		for (const std::string &name : *o.fit.skills)
-			if (std::none_of(known().begin(), known().end(), [&](const Known &k) { return name == k.name; }))
+	if (o.fit.skills)
+		for (const std::string &name : *o.fit.skills) {
+			const auto k = std::find_if(known().begin(), known().end(), [&](const Known &one) { return name == one.name; });
+			if (k == known().end())
 				throw BaseException("body: there's no skill called " + name);
+			if (!fits(*k))
+				throw BaseException("body: " + name + " needs " + (k->needs == Known::Needs::Memory ? "memory" : "a reflex") + ", and its fit has none");
+		}
 }
 
 Json::Value Skills::declared() const
@@ -118,6 +78,17 @@ Json::Value Skills::declared() const
 		list.append(skill);
 	}
 	return list;
+}
+
+Json::Value Skills::reflexesSaid()
+{
+	Json::Value sense;
+	sense["channel"] = "/reflexes";
+	sense["kind"] = "text";
+	sense["format"] = "json";
+	sense["schema"]["type"] = "object";
+	sense["schema"]["description"] = "It did something without being told: { reflex, state: began or over, outcome? }";
+	return sense;
 }
 
 void Skills::ask(const std::string &id, const std::string &name, const Json::Value &args) { m_asked.push_back({ .id = id, .name = name, .args = args }); }
@@ -150,12 +121,16 @@ void Skills::letGo(const std::string &outcome, const std::string &why)
 		}
 }
 
-Skills::Did Skills::step(float dt, float yaw, float pitch, bool put)
+Skills::Did Skills::step(float dt, float yaw, float pitch, bool put, const Happened &happened)
 {
-	const Now now = this->now(dt, yaw, pitch, put);
-	const navigate::Sight::Eye eye{ .at = now.state.foot + v3f(0, EYE, 0), .yaw = now.yaw, .pitch = now.pitch };
-	m_knowledge.step(eye, now.state.foot);
-	m_others.step(eye, dt);
+	Now now = this->now(dt, yaw, pitch, put);
+
+	m_memories.step(dt);
+	if (now.player.isDead() && !m_dead)
+		m_memories.died(now.state.foot);
+	m_dead = now.player.isDead();
+	if (m_memories.trail.empty() || (m_memories.trail.back() - now.state.foot).getLength() > TRAIL)
+		m_memories.been(now.state.foot);
 
 	std::vector<Asked> asked;
 	asked.swap(m_asked);
@@ -163,8 +138,20 @@ Skills::Did Skills::step(float dt, float yaw, float pitch, bool put)
 		begin(a, now);
 
 	Did did;
+	// a reflex first: while one acts, whatever had the legs waits for them
+	const Reflexes::Acting acting = m_reflexes.step(now, with(), happened);
+	did.reflex = acting.said;
+	const bool taken = acting.does.has_value();
+	now.resumed = m_taken && !taken;
+	m_taken = taken;
+	if (taken)
+		did.driven = { .keys = acting.does->keys, .hands = acting.does->hands };
 	for (size_t i = 0; i < m_running.size();) {
 		Running &r = m_running[i];
+		if (taken && r.is->legs) {
+			i++;
+			continue;
+		}
 		r.took += dt;
 		Stepped stepped;
 		try {
@@ -183,7 +170,7 @@ Skills::Did Skills::step(float dt, float yaw, float pitch, bool put)
 			continue;
 		}
 		if (r.is->legs)
-			did.keys = stepped.keys;
+			did.driven = { .keys = stepped.keys, .hands = stepped.hands };
 		if ((r.told += dt) >= TELLS) {
 			r.told = 0;
 			if (const Json::Value going = r.skill->progress(); !going.isNull()) {
@@ -197,8 +184,6 @@ Skills::Did Skills::step(float dt, float yaw, float pitch, bool put)
 		i++;
 	}
 	did.said.swap(m_said);
-	const bool deep = now.state.swimming && (!now.state.ground || now.player.getBreath() < PLAYER_MAX_BREATH_DEFAULT); // (not standing in a puddle)
-	did.floats = deep && std::any_of(m_has.begin(), m_has.end(), [](const Known *k) { return k->legs; });
 	return did;
 }
 
@@ -221,7 +206,7 @@ void Skills::begin(const Asked &a, const Now &now)
 			return end(a.id, "succeeded", v);
 		}
 		// made first: a request that's refused takes nothing from what's going
-		std::unique_ptr<Skill> skill = (*is)->make(args, { .client = m_client, .knowledge = m_knowledge, .others = m_others }, now);
+		std::unique_ptr<Skill> skill = (*is)->make(args, with(), now);
 		if ((*is)->legs)
 			letGo("replaced", std::string((*is)->name) + " took over");
 		m_running.push_back({ .id = a.id, .is = *is, .skill = std::move(skill) });
@@ -241,6 +226,12 @@ void Skills::end(const std::string &id, const char *state, Json::Value result, c
 	m_said.push_back(v);
 }
 
+With Skills::with()
+{
+	return { .client = m_client, .knowledge = m_aware.knowledge, .others = m_aware.others, .hands = m_hands, .things = m_things, .told = m_told,
+		.memories = m_memories, .reflexes = m_reflexes };
+}
+
 Now Skills::now(float dt, float yaw, float pitch, bool put)
 {
 	LocalPlayer &p = *m_client.getEnv().getLocalPlayer();
@@ -253,8 +244,9 @@ Now Skills::now(float dt, float yaw, float pitch, bool put)
 		now.put = put;
 		if (!put) // over a seam of its planet
 			now.crossed = *m_was;
-		m_knowledge.moved();
-		m_others.moved();
+		m_aware.moved();
+		if (now.crossed)
+			m_memories.crossed();
 	}
 	m_was = foot;
 	return now;

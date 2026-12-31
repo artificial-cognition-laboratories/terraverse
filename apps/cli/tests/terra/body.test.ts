@@ -2,6 +2,7 @@
 // each way, and a place request's fit.
 import { describe, expect, test } from "bun:test"
 import { contract, fit, FitRefused, wire } from "../../src/terra/body"
+import { SENSES } from "../../src/terra/body/fit"
 import { requests } from "../../src/terra/world/requests"
 
 const engine = (asked: unknown) => JSON.parse(fit.engine(fit.read(asked)))
@@ -20,7 +21,7 @@ describe("fit", () => {
         expect(fit.read(null)).toEqual(fit.read("full"))
         const full = engine(null)
         expect(full.eye).toEqual({ width: 320, height: 240, rate: 30 })
-        expect(Object.keys(full.senses).length).toBe(7)
+        expect(Object.keys(full.senses).length).toBe(SENSES.length)
         expect(full.skills).toBeUndefined() // every one
         expect(full.knows).toBe("loaded")
     })
@@ -30,6 +31,15 @@ describe("fit", () => {
         expect(raw.senses.blocks).toBeUndefined()
         expect(raw.skills).toEqual([])
         expect(raw.knows).toBe("seen")
+        expect(raw.reflexes).toEqual([])
+        expect(raw.memory).toBe(false)
+    })
+    test("a mind's helps are its fit's to say: which reflexes it may turn on, and whether its body remembers", () => {
+        const given = engine({ base: "symbolic", acts: { reflexes: ["air"], memory: false } })
+        expect(given.reflexes).toEqual(["air"])
+        expect(given.memory).toBe(false)
+        expect(engine("symbolic").reflexes).toBeUndefined() // every one, each off till it's turned on
+        expect(why({ acts: { reflexes: "air" } })).toContain("acts.reflexes")
     })
     test("symbolic has no eye and no muscles", () => {
         const symbolic = engine("symbolic")
@@ -56,9 +66,10 @@ describe("fit", () => {
         expect(why({ senses: { depth: true } })).toContain("depth")
         expect(why({ sences: {} })).toContain("sences")
         expect(why({ senses: { chat: { noise: 1 } } })).toContain("noise")
+        expect(why({ senses: { hurt: { rate: 2 } } })).toContain("rate")
         expect(why({ senses: { eye: { size: [320] } } })).toContain("width")
         expect(why({ knows: "all" })).toContain("seen")
-        expect(why({ base: "raw", senses: { imu: false, contact: false, joints: false, interoception: false }, record: ["truth"] })).toContain("truth")
+        expect(why({ base: "symbolic", senses: { interoception: false, position: false }, record: ["truth"] })).toContain("truth")
     })
 })
 

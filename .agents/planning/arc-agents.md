@@ -54,6 +54,7 @@ A request, progress, then one result. A failure has a code, a sentence, and what
 ## Order
 
 - **209, getting there:** the fit, skills through both repos, what's been seen, finding, going.
-- **210, hands:** the work and fight rows; "bring me an oak log".
-- **211, layers:** depth, segments (what each pixel is) and motion beside the eye's colour; hearing.
+- **210, a body for any mind** (`sprint-210-any-mind.md`): every sense as a signal, in words, or both; the work and fight
+  rows, reflexes, ways made by digging and building, named places; Terry, a language model living on it.
+- **211, layers:** depth, segments (what each pixel is) and motion beside the eye's colour.
 - **Later:** parkour in routes (vaults, ledges), digging through, boats and cars, creatures walking by `navigate` too.

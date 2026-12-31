@@ -54,28 +54,29 @@ Fit Fit::read(const std::string &json)
 	const std::unique_ptr<Json::CharReader> reader(Json::CharReaderBuilder().newCharReader());
 	if (!reader->parse(json.data(), json.data() + json.size(), &v, &why))
 		refuse("not JSON: " + why);
-	only(v, "a fit", { "eye", "senses", "muscles", "skills", "knows", "truth" });
+	only(v, "a fit", { "eye", "senses", "muscles", "skills", "reflexes", "memory", "knows", "truth" });
 	Fit fit;
 	if (v.isMember("eye") && !v["eye"].isNull())
 		fit.eye = eyeOf(v["eye"]);
 	if (v.isMember("senses"))
 		fit.senses = sensesOf(v["senses"]);
-	for (const auto &[key, into] : { std::pair("muscles", &fit.muscles), std::pair("truth", &fit.truth) })
+	for (const auto &[key, into] : { std::pair("muscles", &fit.muscles), std::pair("memory", &fit.memory), std::pair("truth", &fit.truth) })
 		if (v.isMember(key)) {
 			if (!v[key].isBool())
 				refuse(std::string(key) + " is true or false");
 			*into = v[key].asBool();
 		}
-	if (v.isMember("skills")) {
-		if (!v["skills"].isArray())
-			refuse("skills is a list of names");
-		fit.skills.emplace();
-		for (const Json::Value &name : v["skills"]) {
-			if (!name.isString())
-				refuse("skills is a list of names");
-			fit.skills->insert(name.asString());
+	for (const auto &[key, into] : { std::pair("skills", &fit.skills), std::pair("reflexes", &fit.reflexes) })
+		if (v.isMember(key)) {
+			if (!v[key].isArray())
+				refuse(std::string(key) + " is a list of names");
+			into->emplace();
+			for (const Json::Value &name : v[key]) {
+				if (!name.isString())
+					refuse(std::string(key) + " is a list of names");
+				(*into)->insert(name.asString());
+			}
 		}
-	}
 	if (v.isMember("knows")) {
 		if (v["knows"] != "seen" && v["knows"] != "loaded")
 			refuse("knows is \"seen\" or \"loaded\"");

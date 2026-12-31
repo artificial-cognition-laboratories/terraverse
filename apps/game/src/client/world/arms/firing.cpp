@@ -3,7 +3,7 @@
 
 #include "src/client/world/arms/firing.h"
 
-#include "src/client/app/shell/host/ui.h"
+#include "src/client/world/session/ui_values.h"
 #include "src/client/world/objects/content_cao.h"
 #include "src/client/world/player/carried.h"
 #include "src/client/world/player/figure.h"

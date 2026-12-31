@@ -7,6 +7,7 @@
 #include "src/engine/build/define/items/itemgroup.h"
 #include "src/engine/platform/base/exceptions.h"
 #include "src/server/server.h"
+#include <json/json.h>
 #include <set>
 
 namespace mods::recipes {
@@ -42,6 +43,40 @@ std::unique_ptr<firing::Firing> registered(Server *server, const sidecar::Conten
 		opts.fuels.push_back({ .from = f.from, .seconds = f.seconds });
 	}
 	return std::make_unique<firing::Firing>(std::move(opts));
+}
+
+std::string cookbook(const sidecar::Content &content)
+{
+	Json::Value book;
+	for (const char *part : { "grid", "fires", "fuels" })
+		book[part] = Json::Value(Json::arrayValue);
+	for (const sidecar::Content::Recipe &r : content.recipes) {
+		Json::Value v;
+		v["makes"] = r.output;
+		v["width"] = r.shapeless ? 0 : r.width;
+		for (const std::string &item : r.items)
+			v["takes"].append(item);
+		for (const std::string &tool : r.tools)
+			v["tools"].append(tool);
+		book["grid"].append(v);
+	}
+	for (const auto &f : content.firings) {
+		Json::Value v;
+		v["in"] = f.oven;
+		v["takes"] = f.from;
+		v["makes"] = f.output;
+		v["seconds"] = f.seconds;
+		book["fires"].append(v);
+	}
+	for (const auto &f : content.fuels) {
+		Json::Value v;
+		v["is"] = f.from;
+		v["seconds"] = f.seconds;
+		book["fuels"].append(v);
+	}
+	Json::StreamWriterBuilder writer;
+	writer["indentation"] = "";
+	return Json::writeString(writer, book);
 }
 
 namespace {

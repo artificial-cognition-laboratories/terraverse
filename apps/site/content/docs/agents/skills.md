@@ -76,18 +76,23 @@ Every player, creature, dropped item and machine it knows of. Takes `within`, `k
 
 ### `goTo`
 
-Go somewhere on foot. Give one of the first three.
+Go somewhere on foot. Give one of the first four.
 
 | Argument | |
 |---|---|
 | `at` | `[x, y, z]`, or `[x, y]` for whatever height the ground is |
 | `entity` | Someone or something, wherever it moves to |
 | `what` | The nearest block of a kind it knows of, as `find` takes it |
+| `place` | A name it remembers somewhere by |
 | `within` | How near counts as there, 0.5 to 64 m |
+| `may` | `["dig"]`, `["build"]` or both: what it may do to the ground to get there. Nothing unless said |
 
 It walks, jumps, pulls itself up two blocks, drops where it won't be hurt, leaps gaps, climbs ladders, opens doors and
 gates, and swims. It keeps out of lava and slows down beside a fall. Left in deep water with nothing to do, it keeps
 itself afloat.
+
+With `may`, where there's no way it makes one: digs through, bridges a gap, or builds up under itself with the blocks it
+has. It digs only the land's own, never a tree or anything that was made.
 
 It plans over what it's seen, treats what it hasn't as worth a try, and plans again as it sees more. So it can walk into
 a dead end and come back out, as you would. A place up to 4 km off is gone to a stretch at a time,
@@ -97,6 +102,11 @@ though the further it is over rough land, the likelier it is to end in `no_way`:
 
 Keep near an `entity` as it moves, `within` 1 to 32 m (3 unless said), until stopped or for some `seconds`.
 
+### `explore`
+
+Go and see what's there: a `way` (`north`, `south-east`), or wherever it hasn't been, as `far` as 8 to 512 m (64 unless
+said). `for` is a block, creature or item, as `find` takes it, and it stops as soon as it comes across one.
+
 ### `lookAt`
 
 Turn to face a place (`at`) or an `entity`.
@@ -105,9 +115,49 @@ Turn to face a place (`at`) or an `entity`.
 
 Let go of whatever has the legs.
 
+## Working
+
+Each of these walks to where the work is, and answers with what came of it.
+
+| Skill | |
+|---|---|
+| `dig` | Break the block `at` a place, or `count` of the nearest `what`, with the best tool it has, and pick up what they give. A trunk's dug low, and the tree comes down |
+| `place` | Put an `item` it has `at` a place beside a block that's there, or on clear ground by it |
+| `use` | Open a door or a chest, sit, sleep: `at`, `what` or `entity` |
+| `pickUp` | Gather what's lying within 8 m, or `within` up to 32; only `what`, if said |
+| `equip`, `drop`, `consume` | Hold an `item`, let some of it fall, or drink it. Dropping is how it gives |
+| `take`, `put` | Out of and into the nearest chest, kiln or furnace. `into: "worn"` dresses it |
+| `recipes` | How an `item`'s made, what's missing, and whether it takes a bench. With none said, all it can make now |
+| `craft` | Make `count` of an `item`, at the nearest workbench if it takes one |
+| `smelt` | Make an `item` by fire in the nearest kiln or furnace: fuelled, waited for and taken out |
+
+## Staying alive
+
+| Skill | |
+|---|---|
+| `attack` | Fight an `entity`, or the nearest threat, with the best weapon it has. `stop_below` is the health, of 20, it gives up at |
+| `flee` | Run till nothing that threatens is within `clear` metres, 24 unless said |
+| `guard` | Watch over a place or someone, and fight what comes, till stopped or for some `seconds` |
+
+### Reflexes
+
+What a body does without being told, faster than a mind can think. **All of them are off** until the mind turns them on, and
+its fit may keep any from it.
+
+```ts
+await body.do("reflexes", { on: ["air", "fire", "flee"], off: ["fight"] })
+```
+
+`air` comes up for breath, `fire` gets out of what burns, `flee` runs from what threatens, and `fight` strikes back.
+
+## Remembering
+
+`remember` keeps a place by a `name`, here unless told `at`; `goTo` takes it as `place`. `places` lists them, with what was
+in each chest when it last looked. `forget` lets one go.
+
 ## How it ends
 
-Going and following end in one of these, always with where the body is (`at`) and how long it took (`took`).
+Going, following and exploring end in one of these, always with where the body is (`at`) and how long it took (`took`).
 
 | Outcome | |
 |---|---|
@@ -132,5 +182,6 @@ A request that makes no sense fails at once: `bad_args`, `unknown_skill`, `unkno
 - **Cliffs and gullies.** On plains and hills it nearly always gets where there's a way to. On very steep, broken land it
   often fails or takes the long way round, and it can climb down somewhere it can't get back up from.
 - **Other gravity.** It judges its jumps and falls as on Earth, wherever it is.
-- **Work.** There are no skills yet for digging, building, crafting or fighting. A body with muscles can dig and place by
-  hand.
+- **Small plants, fruit and machines.** It digs and places whole blocks. A body with muscles can work the rest by hand
+  where the game lets a player.
+- **High places.** Sent to something up a bank, it can spend minutes looking for the way. `may`, or stopping it, is quicker.

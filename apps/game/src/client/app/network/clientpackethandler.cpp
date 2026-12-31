@@ -332,6 +332,15 @@ void Client::handleCommand_Damage(NetworkPacket *pkt)
 	m_damage.push_back(damage::wire::read(*pkt));
 }
 
+// Terraverse: what hurt this player (sprint 210)
+void Client::handleCommand_Hurt(NetworkPacket *pkt)
+{
+	constexpr size_t KEPT = 32; // (a person's client never asks for them)
+	if (m_hurts.size() >= KEPT)
+		m_hurts.erase(m_hurts.begin());
+	m_hurts.push_back(damage::wire::suffered(*pkt));
+}
+
 // Terraverse: an effect defined, played, moved or stopped (sprint 183)
 void Client::handleCommand_Effect(NetworkPacket *pkt)
 {

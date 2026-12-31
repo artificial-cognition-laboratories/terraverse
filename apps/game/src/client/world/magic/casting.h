@@ -10,7 +10,7 @@
 #include <string>
 
 class Client;
-namespace shell { class Ui; }
+class UiValues;
 
 namespace magic {
 
@@ -27,7 +27,7 @@ public:
 	struct Opts
 	{
 		Client *client;
-		const shell::Ui &ui;
+		const UiValues &ui;
 	};
 	explicit Casting(const Opts &opts) : m_opts(opts) {}
 

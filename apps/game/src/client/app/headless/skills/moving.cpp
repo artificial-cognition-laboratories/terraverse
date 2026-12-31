@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include "src/client/app/headless/skills/moving.h"
+#include "src/client/app/headless/memories.h"
+#include "src/client/app/headless/skills/cutting.h"
 #include "src/client/app/headless/skills/going.h"
 #include "src/client/app/headless/skills/names.h"
 #include "src/client/app/headless/skills/others.h"
@@ -29,6 +31,17 @@ const Others::Other &entityOf(float id, const With &with)
 	if (!o)
 		throw Refusal{ "unknown_entity", "it knows of no entity " + std::to_string((int)id) + ": entities says which it does" };
 	return *o;
+}
+
+Cuts cutsOf(const std::vector<std::string> &may)
+{
+	Cuts cuts;
+	for (const std::string &m : may) {
+		if (m != "dig" && m != "build")
+			throw Refusal{ "bad_args", "may is a list of dig and build: not " + m };
+		(m == "dig" ? cuts.digs : cuts.builds) = true;
+	}
+	return cuts;
 }
 
 // Its view turned to something, and held there till it is.
@@ -59,13 +72,23 @@ private:
 
 std::unique_ptr<Skill> goTo(Args &args, const With &with, const Now &now)
 {
-	const std::optional<Args::At> at = args.at("at", true);
+	std::optional<Args::At> at = args.at("at", true);
 	const std::optional<float> entity = args.number("entity", 0, 65535);
 	const std::optional<std::string> what = args.text("what");
+	const std::optional<std::string> named = args.text("place");
 	const std::optional<float> within = args.number("within", 0.5f, 64);
+	const Cuts cuts = cutsOf(args.texts("may"));
 	args.done();
-	if (!!at + !!entity + !!what != 1)
-		throw Refusal{ "bad_args", "goTo needs one of: at (a place), entity (an id entities gave), or what (a block's name, the nearest it knows of)" };
+	if (entity && (cuts.digs || cuts.builds))
+		throw Refusal{ "bad_args", "may goes with somewhere that stays where it is: not with entity" };
+	if (!!at + !!entity + !!what + !!named != 1)
+		throw Refusal{ "bad_args", "goTo needs one of: at (a place), entity (an id entities gave), what (a block's name, the nearest it knows of), or place (a name it remembers)" };
+	if (named) {
+		const Memories::Place *p = with.memories.find(*named);
+		if (!p)
+			throw Refusal{ "unknown_place", "it remembers nowhere called " + *named + ": places says what it does" };
+		at = Args::At{ p->at, true };
+	}
 	Going::Opts o{ .with = with, .able = Able::under(9.81f) };
 	if (at) {
 		if (std::hypot(at->at.X - now.state.foot.X, at->at.Z - now.state.foot.Z) > FURTHEST)
@@ -99,6 +122,8 @@ std::unique_ptr<Skill> goTo(Args &args, const With &with, const Now &now)
 		o.after = other.id;
 		o.within = within.value_or(ENTITY_NEAR);
 	}
+	if (cuts.digs || cuts.builds)
+		return cutting(with, cuts, std::move(o.goals), o.none);
 	return std::make_unique<Going>(std::move(o));
 }
 

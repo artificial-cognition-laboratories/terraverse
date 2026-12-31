@@ -2,7 +2,9 @@ import { EYE, PRESETS, WAITING } from "./presets"
 import { SENSES, type Fitted, type SenseFit, type SenseName } from "./types"
 
 /** The senses that are numbers: they take noise, and truth is stamped beside their readings. */
-const MEASURED: ReadonlySet<SenseName> = new Set(["imu", "contact", "interoception", "position", "joints"])
+const MEASURED: ReadonlySet<SenseName> = new Set(["imu", "contact", "interoception", "position", "joints", "joint_speeds", "touch", "pain", "held", "slots"])
+/** Those that come as they happen: a rate would lose some. */
+const COMES: ReadonlySet<SenseName> = new Set(["chat", "pain", "hurt", "sounds", "things", "around"])
 
 /** A fit that can't be given, and why: what's asked for is refused, never dropped. */
 export class FitRefused extends Error {}
@@ -19,12 +21,14 @@ export const fit = {
         const f = object(asked, "a fit", ["base", "senses", "acts", "knows", "record"])
         const base = preset(f.base === undefined ? "full" : text(f.base, "base"))
         const senses = f.senses === undefined ? {} : object(f.senses, "senses", ["eye", ...SENSES])
-        const acts = f.acts === undefined ? {} : object(f.acts, "acts", ["muscles", "skills"])
+        const acts = f.acts === undefined ? {} : object(f.acts, "acts", ["muscles", "skills", "reflexes", "memory"])
         const out: Fitted = {
             eye: senses.eye === undefined ? base.eye : eye(senses.eye),
             senses: sensesOf(base.senses, senses),
             muscles: acts.muscles === undefined ? base.muscles : flag(acts.muscles, "acts.muscles"),
-            skills: acts.skills === undefined ? base.skills : skills(acts.skills),
+            skills: acts.skills === undefined ? base.skills : names(acts.skills, "acts.skills"),
+            reflexes: acts.reflexes === undefined ? base.reflexes : names(acts.reflexes, "acts.reflexes"),
+            memory: acts.memory === undefined ? base.memory : flag(acts.memory, "acts.memory"),
             knows: f.knows === undefined ? base.knows : known(f.knows),
             truth: f.record === undefined ? base.truth : record(f.record),
         }
@@ -36,7 +40,7 @@ export const fit = {
 
     /** As the engine takes it: `--fit`'s JSON. What it's to have all of is left out. */
     engine(f: Fitted): string {
-        return JSON.stringify({ eye: f.eye, senses: f.senses, muscles: f.muscles, ...(f.skills === "every" ? {} : { skills: f.skills }), knows: f.knows, truth: f.truth })
+        return JSON.stringify({ eye: f.eye, senses: f.senses, muscles: f.muscles, ...(f.skills === "every" ? {} : { skills: f.skills }), ...(f.reflexes === "every" ? {} : { reflexes: f.reflexes }), memory: f.memory, knows: f.knows, truth: f.truth })
     },
 }
 
@@ -60,7 +64,7 @@ function sensesOf(base: Fitted["senses"], asked: Record<string, unknown>): Fitte
 function sense(v: unknown, name: SenseName): SenseFit {
     const f = object(v, name, ["rate", "noise"])
     if (f.noise !== undefined && !MEASURED.has(name)) refuse(`${name} isn't numbers: it can't have noise`)
-    if (f.rate !== undefined && name === "chat") refuse("chat comes as it's said: it has no rate")
+    if (f.rate !== undefined && COMES.has(name)) refuse(`${name} comes as it happens: it has no rate`)
     return {
         ...(f.rate === undefined ? {} : { rate: number(f.rate, `${name}.rate`, 0.01, 60) }),
         ...(f.noise === undefined ? {} : { noise: number(f.noise, `${name}.noise`, 0, 1e6) }),
@@ -80,11 +84,11 @@ function eye(v: unknown): Fitted["eye"] {
 }
 
 /** true: every one; false: none; or their names, which the engine knows. */
-function skills(v: unknown): Fitted["skills"] {
+function names(v: unknown, what: string): Fitted["skills"] {
     if (v === true) return "every"
     if (v === false) return []
-    if (!Array.isArray(v)) return refuse("acts.skills is a list of names, or true for every one")
-    return v.map(name => text(name, "a skill"))
+    if (!Array.isArray(v)) return refuse(`${what} is a list of names, or true for every one`)
+    return v.map(name => text(name, `one of ${what}`))
 }
 
 function known(v: unknown): Fitted["knows"] {

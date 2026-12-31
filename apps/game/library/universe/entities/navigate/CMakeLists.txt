@@ -12,12 +12,14 @@ add_library(navigate STATIC
 	${CMAKE_CURRENT_SOURCE_DIR}/src/reader.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/sight.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/standing.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/walker.cpp)
+	${CMAKE_CURRENT_SOURCE_DIR}/src/walker.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/works.cpp)
 target_include_directories(navigate PUBLIC "${GAME_DIR}")
 target_include_directories(navigate SYSTEM PUBLIC $<TARGET_PROPERTY:IrrlichtMt::IrrlichtMt,INTERFACE_INCLUDE_DIRECTORIES>)
 library_boundary(navigate DIR "${CMAKE_CURRENT_SOURCE_DIR}" ALLOW "library/universe/entities/navigate/" "library/platform/base/")
 
 if(BUILD_UNITTESTS)
 	library_test(navigate LINK navigate SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/courses.cpp ${CMAKE_CURRENT_SOURCE_DIR}/tests/reader.cpp
-		${CMAKE_CURRENT_SOURCE_DIR}/tests/sight.cpp ${CMAKE_CURRENT_SOURCE_DIR}/tests/far.cpp ${CMAKE_CURRENT_SOURCE_DIR}/tests/speed.cpp)
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/sight.cpp ${CMAKE_CURRENT_SOURCE_DIR}/tests/far.cpp ${CMAKE_CURRENT_SOURCE_DIR}/tests/speed.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/tests/works.cpp)
 endif()

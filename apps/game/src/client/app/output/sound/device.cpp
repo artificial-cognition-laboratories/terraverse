@@ -11,14 +11,16 @@ namespace {
 #if TERRA_EFX
 std::optional<Efx> loadEfx(ALCdevice *device);
 #endif
+// A device that plays to no one, stereo at `rate`, and what its context's to be made with; null where OpenAL has none.
+ALCdevice *loopback(int rate, std::vector<ALCint> &attributes);
 } // namespace
 
 Device Device::open(Opts o)
 {
-	ALCdevice *device = alcOpenDevice(nullptr);
+	std::vector<ALCint> attributes;
+	ALCdevice *device = o.into.loopback ? loopback(*o.into.loopback, attributes) : alcOpenDevice(nullptr);
 	if (!device)
 		throw AudioError("no sound device could be opened");
-	std::vector<ALCint> attributes;
 #ifdef ALC_HRTF_SOFT
 	if (o.hrtf != Hrtf::AUTO && alcIsExtensionPresent(device, "ALC_SOFT_HRTF"))
 		attributes.insert(attributes.end(), {ALC_HRTF_SOFT, o.hrtf == Hrtf::ON ? ALC_TRUE : ALC_FALSE});
@@ -73,6 +75,18 @@ Device::~Device()
 	alcCloseDevice(m_device);
 }
 
+void Device::render(short *out, int frames) const
+{
+#ifdef ALC_SOFT_loopback
+	static const auto samples = reinterpret_cast<LPALCRENDERSAMPLESSOFT>(alcGetProcAddress(nullptr, "alcRenderSamplesSOFT"));
+	if (samples)
+		return samples(m_device, out, frames);
+#else
+	(void)out, (void)frames;
+#endif
+	throw AudioError("this OpenAL can't be asked for its samples");
+}
+
 void check(const char *what)
 {
 	const ALenum e = alGetError();
@@ -81,6 +95,21 @@ void check(const char *what)
 }
 
 namespace {
+
+ALCdevice *loopback(int rate, std::vector<ALCint> &attributes)
+{
+#ifdef ALC_SOFT_loopback
+	if (!alcIsExtensionPresent(nullptr, "ALC_SOFT_loopback"))
+		return nullptr;
+	attributes.insert(attributes.end(), { ALC_FORMAT_CHANNELS_SOFT, ALC_STEREO_SOFT, ALC_FORMAT_TYPE_SOFT, ALC_SHORT_SOFT, ALC_FREQUENCY, rate });
+	// (OpenAL hands an extension's calls back as a void *)
+	const auto open = reinterpret_cast<LPALCLOOPBACKOPENDEVICESOFT>(alcGetProcAddress(nullptr, "alcLoopbackOpenDeviceSOFT"));
+	return open ? open(nullptr) : nullptr;
+#else
+	(void)rate, (void)attributes;
+	return nullptr;
+#endif
+}
 
 #if TERRA_EFX
 template <typename F>

@@ -14,6 +14,9 @@
 #include <json/json.h>
 #include <map>
 #include <string>
+#include <vector>
+
+class PlayerSAO;
 
 namespace game_test {
 
@@ -47,6 +50,17 @@ public:
 	// How many readings it's said on a channel, and how many progress updates of an id.
 	int read(const std::string &channel) const { return m_reads.count(channel) ? m_reads.at(channel) : 0; }
 	int progress(const std::string &id) const { return m_progress.count(id) ? m_progress.at(id) : 0; }
+	// Every reading on a channel, as it came: { v } or { text }.
+	const std::vector<Json::Value> &readings(const std::string &channel) { return m_readings[channel]; }
+	// A command on a control: held for as long as one is (Motor::HOLD).
+	void command(const std::string &channel, const std::string &values);
+	// A command said over and over for some seconds, as a mind's loop says it.
+	void hold(const std::string &channel, const std::string &values, float seconds);
+	const std::vector<Json::Value> &refused() const { return m_refused; } // commands it was told no to
+	// Things put in its slots; how many of one it has, the server's word; its health.
+	void give(const std::string &item, u16 count = 1);
+	int has(const std::string &item) const;
+	PlayerSAO *sao() const;
 	const Json::Value &truth() const { return m_truth; } // the last
 	v3f foot() const; // nodes, the server's word
 	void put(v3f foot);
@@ -63,6 +77,9 @@ private:
 	int m_asked = 0;
 	Json::Value m_hello, m_truth;
 	std::map<std::string, int> m_reads, m_progress;
+	std::map<std::string, std::vector<Json::Value>> m_readings;
+	std::vector<Json::Value> m_refused;
+	int m_said_commands = 0;
 	std::map<std::string, Json::Value> m_ends;
 };
 

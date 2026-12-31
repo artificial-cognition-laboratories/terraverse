@@ -38,6 +38,30 @@ std::optional<std::string> Args::text(const char *name)
 	return m_args[name].asString();
 }
 
+std::optional<bool> Args::flag(const char *name)
+{
+	m_asked.emplace_back(name);
+	if (!has(name))
+		return std::nullopt;
+	if (!m_args[name].isBool())
+		throw Refusal{ "bad_args", std::string(name) + " is true or false" };
+	return m_args[name].asBool();
+}
+
+std::vector<std::string> Args::texts(const char *name)
+{
+	m_asked.emplace_back(name);
+	std::vector<std::string> out;
+	if (!has(name))
+		return out;
+	const Json::Value &v = m_args[name];
+	if (!v.isArray() || !std::all_of(v.begin(), v.end(), [](const Json::Value &t) { return t.isString(); }))
+		throw Refusal{ "bad_args", std::string(name) + " is a list of words" };
+	for (const Json::Value &t : v)
+		out.push_back(t.asString());
+	return out;
+}
+
 std::optional<Args::At> Args::at(const char *name, bool flat)
 {
 	m_asked.emplace_back(name);
@@ -63,6 +87,22 @@ void Args::done() const
 			throw Refusal{ "bad_args", "it takes no " + name + (takes.empty() ? ", nor anything else" : ": it takes " + takes) };
 		}
 }
+
+namespace {
+
+class Answered : public Skill
+{
+public:
+	explicit Answered(Json::Value answer) : m_answer(std::move(answer)) {}
+	Stepped step(const Now &) override { return finished(std::move(m_answer)); }
+
+private:
+	Json::Value m_answer;
+};
+
+} // namespace
+
+std::unique_ptr<Skill> answered(Json::Value answer) { return std::make_unique<Answered>(std::move(answer)); }
 
 std::string wayTo(const v3f &from, const v3f &to)
 {

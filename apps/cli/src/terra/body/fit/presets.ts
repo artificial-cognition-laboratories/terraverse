@@ -8,18 +8,20 @@ import type { Fitted, SenseName } from "./types"
 export const EYE = { width: 320, height: 240, rate: 30 }
 
 const some = (...names: SenseName[]): Fitted["senses"] => Object.fromEntries(names.map(name => [name, {}]))
-/** What an animal has: no place, no names. */
-const RAW = some("imu", "contact", "joints", "interoception", "chat")
+/** What an animal has: no place, no names. The hands' and the slots' are its own body's; a line of chat is all it's told. */
+const RAW = some("imu", "contact", "joints", "joint_speeds", "touch", "pain", "hearing", "interoception", "held", "slots", "chat")
+/** What a language model reads: each happening in words. */
+const SAID = some("interoception", "position", "chat", "hurt", "sounds", "things", "around")
 
 export const PRESETS: Record<string, Fitted> = {
     /** Pixels, a body and nothing else: for a mind that learns its world. */
-    raw: { eye: EYE, senses: RAW, muscles: true, skills: [], knows: "seen", truth: false },
+    raw: { eye: EYE, senses: RAW, muscles: true, skills: [], knows: "seen", reflexes: [], memory: false, truth: false },
     /** The same body, and every skill beside it. */
-    guided: { eye: EYE, senses: RAW, muscles: true, skills: "every", knows: "seen", truth: false },
+    guided: { eye: EYE, senses: RAW, muscles: true, skills: "every", knows: "seen", reflexes: "every", memory: true, truth: false },
     /** Words and numbers, no pictures: for a language model alone. */
-    symbolic: { eye: null, senses: some("interoception", "position", "blocks", "chat"), muscles: false, skills: "every", knows: "seen", truth: false },
+    symbolic: { eye: null, senses: SAID, muscles: false, skills: "every", knows: "seen", reflexes: "every", memory: true, truth: false },
     /** All there is. */
-    full: { eye: EYE, senses: some("imu", "contact", "interoception", "position", "blocks", "chat", "joints"), muscles: true, skills: "every", knows: "loaded", truth: false },
+    full: { eye: EYE, senses: { ...RAW, ...SAID, ...some("blocks") }, muscles: true, skills: "every", knows: "loaded", reflexes: "every", memory: true, truth: false },
 }
 
 /** Presets that are named and not built, and what each waits for. */

@@ -437,7 +437,7 @@ struct ContentFeatures
 	bool matter_generated = false;       // the generator's own: registered after the world's
 	std::optional<MatterMachine> machine;
 
-	// --- DIGGING AND PLACING (Terraverse, sprint 119): server only, never sent ---
+	// --- DIGGING AND PLACING (Terraverse, sprint 119): server only, never sent, but for `drop` (sprint 210) ---
 
 	// What digging it gives: itself (with its colour) when unset, nothing when "", else
 	// the item named (server/interact.cpp).

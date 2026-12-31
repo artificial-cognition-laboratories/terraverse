@@ -7,6 +7,7 @@
 #include "src/engine/platform/util/text/string.h"
 #include "src/engine/runtime/game/breaking/hit.h"
 #include "src/engine/runtime/game/damage/dealt.h"
+#include "src/engine/runtime/game/damage/suffered.h"
 #include "src/engine/runtime/state/objects/remoteplayer.h"
 #include "src/engine/runtime/state/world/objects/player_sao.h"
 #include "src/server/runtime/mods/modapi/modapi.h"
@@ -45,7 +46,15 @@ engine::People people(Server &server)
 		.moved = [&server](PlayerSAO *sao) { server.SendMovePlayer(sao); },
 		.movedBy = [&server](session_t peer, v3f added) { server.SendMovePlayerRel(peer, added); },
 		.block = [&server](session_t peer, v3s16 block) { server.SendBlock(peer, block); },
-		.hurt = [&server](PlayerSAO *sao, s32 was, const PlayerHPChangeReason &why) { server.HandlePlayerHPChange(sao, was, why); },
+		.hurt = [&server](PlayerSAO *sao, s32 was, const PlayerHPChangeReason &why) {
+			// (before their health: what did it is known by the time they're told they've died of it)
+			if (const std::optional<damage::Suffered> s = damage::suffered(*sao, was, why)) {
+				NetworkPacket pkt(TOCLIENT_HURT, 0, sao->getPeerID());
+				damage::wire::write(pkt, *s);
+				server.Send(&pkt);
+			}
+			server.HandlePlayerHPChange(sao, was, why);
+		},
 		.health = [&server](PlayerSAO *sao) { server.SendPlayerHP(sao, true); },
 		.wore = [&server](PlayerSAO *sao) {
 			if (modapi::ModApi *mods = server.modapi())

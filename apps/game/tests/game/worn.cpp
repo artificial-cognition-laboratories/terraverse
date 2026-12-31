@@ -121,6 +121,54 @@ void Worn::send(const Json::Value &message)
 	std::fflush(m_body);
 }
 
+void Worn::command(const std::string &channel, const std::string &values)
+{
+	Json::Value m;
+	m["t"] = "cmd";
+	m["ch"] = channel;
+	m["seq"] = ++m_said_commands;
+	std::istringstream(values) >> m["v"];
+	send(m);
+}
+
+void Worn::hold(const std::string &channel, const std::string &values, float seconds)
+{
+	float waited = 0, since = 1;
+	o.game.serve([&](float dt) {
+		hear();
+		if ((since += dt) > 0.1f) {
+			since = 0;
+			command(channel, values);
+		}
+		return (waited += dt) < seconds;
+	});
+}
+
+PlayerSAO *Worn::sao() const
+{
+	PlayerSAO *sao = saoOf(o.game.world(), o.name);
+	REQUIRE(sao);
+	return sao;
+}
+
+void Worn::give(const std::string &item, u16 count)
+{
+	ItemStack stack(item, count, 0, o.game.server().getItemDefManager());
+	const ItemStack left = sao()->getPlayer()->inventory.getList("main")->addItem(stack);
+	REQUIRE_MESSAGE(left.empty(), "no room for ", item);
+	sao()->getPlayer()->inventory.setModified(true);
+	run(0.6f); // sent, and known of
+}
+
+int Worn::has(const std::string &item) const
+{
+	int n = 0;
+	const InventoryList *main = sao()->getPlayer()->inventory.getList("main");
+	for (u32 i = 0; i < main->getSize(); i++)
+		n += main->getItem(i).name == item ? main->getItem(i).count : 0;
+	return n;
+}
+
 void Worn::run(float seconds)
 {
 	float waited = 0;
@@ -158,7 +206,9 @@ void Worn::hear()
 		if (t == "hello")
 			m_hello = v;
 		else if (t == "read")
-			m_reads[v["ch"].asString()]++;
+			m_reads[v["ch"].asString()]++, m_readings[v["ch"].asString()].push_back(v);
+		else if (t == "refused")
+			m_refused.push_back(v);
 		else if (t == "truth")
 			m_truth = v;
 		else if (t == "skill" && v["state"] == "running")

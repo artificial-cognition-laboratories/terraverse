@@ -32,6 +32,7 @@ set(game_test_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/holdout.cpp # (no ctest: skipped unless asked, by tests/checks/holdout.sh)
 	${CMAKE_CURRENT_SOURCE_DIR}/delve.cpp # (no ctest: skipped unless asked, by tests/checks/delve.sh)
 	${CMAKE_CURRENT_SOURCE_DIR}/ways.cpp # (no ctest: skipped unless asked, by tests/checks/body.sh)
+	${CMAKE_CURRENT_SOURCE_DIR}/deeds.cpp # (as ways.cpp)
 	${CMAKE_CURRENT_SOURCE_DIR}/worn.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/played.cpp
 	${game_test_FILES}

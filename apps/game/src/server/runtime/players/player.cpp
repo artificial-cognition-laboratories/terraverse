@@ -383,6 +383,10 @@ bool terraUiEvent(Server *server, PlayerSAO *sao, const std::string &name, const
 		dropped::gather(*server->world().env, *sao);
 		return true;
 	}
+	if (name == "recipes.ask") { // how things are made, for a mind that has no page (sprint 210)
+		server->setUi(player, "recipes", server->terra().cookbook.empty() ? "null" : server->terra().cookbook);
+		return true;
+	}
 	if (name == "fell.chop") {
 		server->terra().fell->chop(server->world(), sao, payload);
 		return true;

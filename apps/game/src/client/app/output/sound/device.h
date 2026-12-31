@@ -40,6 +40,13 @@ struct Efx {};
 // Soft, which uses it for headphones and not for speakers (where it'd colour everything).
 enum class Hrtf { AUTO, ON, OFF };
 
+// Where the sound goes: the system's default output, or nowhere, to be asked for as samples (Device::render), so many a
+// second: what a body with no window hears by (sprint 210).
+struct Into
+{
+	std::optional<int> loopback;
+};
+
 /*
 	The OpenAL device and its context, current while it lives, and EFX where the device has it. One at a time:
 	OpenAL's current context is the process's.
@@ -50,8 +57,9 @@ public:
 	struct Opts
 	{
 		Hrtf hrtf;
+		Into into;
 	};
-	// The system's default output. Throws AudioError.
+	// The system's default output, or none (Into). Throws AudioError.
 	static Device open(Opts o);
 	Device(Device &&o) noexcept;
 	Device &operator=(Device &&) = delete;
@@ -62,6 +70,8 @@ public:
 	const Efx *efx() const { return m_efx ? &*m_efx : nullptr; }
 	// Whether sound's shaped for a head now (Hrtf: what OpenAL decided, on auto).
 	bool hrtf() const { return m_hrtf; }
+	// The next `frames` of what's playing, left and right in turn, for a device that's a loopback. Throws AudioError.
+	void render(short *out, int frames) const;
 	// What it is, for the log.
 	const std::string &name() const { return m_name; }
 

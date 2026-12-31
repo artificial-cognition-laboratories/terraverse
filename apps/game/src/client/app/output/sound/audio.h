@@ -42,6 +42,7 @@ public:
 	{
 		std::string store; // the sound store's folder (games/<game>/sound)
 		Hrtf hrtf;         // sound_hrtf
+		Into into = {};
 	};
 	// Throws sound::SoundError for a store that isn't whole (its sound.json, beds.json or a grain) (the install is broken: the game won't start), and
 	// AudioError when there's no sound device to play on (the game goes on, silent, and says so).
@@ -58,6 +59,8 @@ public:
 	void surroundings(const sound::space::Echo &echo);
 	void volume(const Volume &v);
 	void pause(bool paused);
+	// The next `frames` of what it'd hear, for one booted into a loopback (Device::render).
+	void render(short *out, int frames) const { m_device.render(out, frames); }
 
 	// Something happened: `event` (step, land, dig, chop, fall) to what's made of `matter`, at `at`, with `force`
 	// (1: an ordinary blow, a walking step; 4: four times its energy; the store's takes nearest it are played). `own`: the listener's own (their feet, their hands), heard

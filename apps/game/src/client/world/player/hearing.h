@@ -28,6 +28,7 @@ public:
 		std::string store; // the sound store's folder (games/<game>/sound)
 		audio::Hrtf hrtf;
 		const NodeDefManager &nodes;
+		audio::Into into = {}; // the system's output, unless it's a body's ears
 	};
 	// Throws sound::SoundError for a store that isn't whole, audio::AudioError for no sound device (Audio::boot).
 	static std::unique_ptr<Hearing> boot(Opts o);

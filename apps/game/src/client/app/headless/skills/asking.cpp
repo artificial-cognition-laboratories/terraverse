@@ -39,23 +39,15 @@ Json::Value said(const Others::Other &o, const Others &others, const v3f &from)
 Json::Value said(const Memory::Found &f, const NodeDefManager &ndef, const v3f &from)
 {
 	Json::Value v;
-	v["block"] = ndef.get((content_t)f.what).name;
+	const ContentFeatures &d = ndef.get((content_t)f.what);
+	v["block"] = d.name;
+	if (d.drop && names::gives(d) != d.name)
+		v["gives"] = names::gives(d);
 	v["at"] = place::rounded(v3f::from(f.at));
 	v["away"] = place::round(f.away);
 	v["way"] = wayTo(from, v3f::from(f.at));
 	return v;
 }
-
-// An answer already had: what's asked needed nothing worked out.
-class Known : public Skill
-{
-public:
-	explicit Known(Json::Value answer) : m_answer(std::move(answer)) {}
-	Stepped step(const Now &) override { return finished(std::move(m_answer)); }
-
-private:
-	Json::Value m_answer;
-};
 
 // One worked out of the ground, on its thread, and finished here.
 template <class T> class Worked : public Skill
@@ -106,7 +98,7 @@ std::unique_ptr<Skill> self(Args &args, const With &, const Now &now)
 		item["count"] = count;
 		v["has"].append(item);
 	}
-	return std::make_unique<Known>(v);
+	return answered(v);
 }
 
 std::unique_ptr<Skill> entities(Args &args, const With &with, const Now &now)
@@ -126,7 +118,7 @@ std::unique_ptr<Skill> entities(Args &args, const With &with, const Now &now)
 		if ((!kind || o.kind == *kind) && (!name || names::matches(o.name, *name)) && ++count <= (int)MANY)
 			v["entities"].append(said(o, with.others, now.state.foot));
 	v["count"] = count;
-	return std::make_unique<Known>(v);
+	return answered(v);
 }
 
 std::unique_ptr<Skill> find(Args &args, const With &with, const Now &now)
