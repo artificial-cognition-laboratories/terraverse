@@ -15,7 +15,20 @@ export TERRAVERSE_HOME="$work/home"
 
 fail() { echo "smoke: $1" >&2; exit 1; }
 
-"$exe" --version >"$work/version.log" 2>&1 || fail "--version exited $?"
+# Whether a process ends within so many seconds. Every wait here has a limit: one that didn't (v0.1.41, Windows)
+# held a release for half an hour and said nothing.
+ends() {
+	local left=$(($2 * 2))
+	while kill -0 "$1" 2>/dev/null; do
+		((left-- > 0)) || return 1
+		sleep 0.5
+	done
+}
+
+"$exe" --version >"$work/version.log" 2>&1 &
+pid=$!
+ends "$pid" 60 || { kill -9 "$pid" 2>/dev/null || true; cat "$work/version.log"; fail "--version was still running after 60 s"; }
+wait "$pid" || fail "--version exited $?"
 cat "$work/version.log"
 grep -qF "$version" "$work/version.log" || fail "--version doesn't say $version"
 
@@ -31,6 +44,11 @@ for _ in $(seq 1 180); do
 	sleep 0.5
 done
 kill "$pid" 2>/dev/null || true
+if ! ends "$pid" 60; then
+	kill -9 "$pid" 2>/dev/null || true
+	cat "$work/boot.log"
+	fail "the server was still running 60 s after it was told to stop"
+fi
 wait "$pid" 2>/dev/null || true
 cat "$work/boot.log"
 
