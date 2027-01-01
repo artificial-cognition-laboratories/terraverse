@@ -1,15 +1,15 @@
 # Today
 
-_Written by axon from `.agents/control` after every run, 31 Dec 04:53. Don't edit; it's rewritten._
+_Written by axon from `.agents/control` after every run, 31 Dec 21:00. Don't edit; it's rewritten._
 
 | | Control | Status | Report | When |
 |---|---|---|---|---|
-| ✗ | ci | needs-person | Windows release 20.6 → 13.0 min: every library there was compiled unoptimised (terragen 5x slow for players too), fixed on master for the next release; Master 67% (4/6), signal 2.9 min; only standing red is macOS Shell (GL 2.1), your call since 12-12 | 31 Dec 00:35 |
+| ✗ | ci | failed | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/9d8c6f73-73f9-4a63-ad43-a51984cb745e.log | 31 Dec 21:00 |
 | ✓ | release | holds | terraverse v0.1.41 (Windows libraries optimised, running worlds joined from the Play list) on Linux and Windows, site deployed; no mods changed; sprint 210 left uncommitted, still being built; macOS still red, not published | 31 Dec 04:52 |
 
 ## Needs you
 
-- **ci**: Windows release 20.6 → 13.0 min: every library there was compiled unoptimised (terragen 5x slow for players too), fixed on master for the next release; Master 67% (4/6), signal 2.9 min; only standing red is macOS Shell (GL 2.1), your call since 12-12
+- **ci**: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/9d8c6f73-73f9-4a63-ad43-a51984cb745e.log
 
 ## Vitals
 

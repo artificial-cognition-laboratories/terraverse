@@ -728,16 +728,17 @@ instance would be fine.
 <!-- axon:controls -->
 ## Control loops
 
-_Written by axon from `.agents/control` after every run, 31 Dec 04:53. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
+_Written by axon from `.agents/control` after every run, 31 Dec 21:00. Don't edit; it's rewritten. More: `.agents/today.md`, `axon control`._
 
 **Needs attention**
 
-- **ci** needs-person: Windows release 20.6 → 13.0 min: every library there was compiled unoptimised (terragen 5x slow for players too), fixed on master for the next release; Master 67% (4/6), signal 2.9 min; only standing red is macOS Shell (GL 2.1), your call since 12-12 (31 Dec 00:35)
+- **ci** failed: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/9d8c6f73-73f9-4a63-ad43-a51984cb745e.log (31 Dec 21:00)
 
 ### Past 7 days
 
 | When | Control | Result | Took | Said |
 |---|---|---|---|---|
+| 31 Dec 21:00 | ci | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/9d8c6f73-73f9-4a63-ad43-a51984cb745e.log |
 | 31 Dec 03:00 | release | ✓ holds | 1h53 | terraverse v0.1.41 (Windows libraries optimised, running worlds joined from the Play list) on Linux and Windows, site deployed; no mods changed; sprint 210 left uncommitted, still being built; macOS still red, not published |
 | 30 Dec 21:00 | ci | ✗ needs-person | 3h36 | Windows release 20.6 → 13.0 min: every library there was compiled unoptimised (terragen 5x slow for players too), fixed on master for the next release; Master 67% (4/6), signal 2.9 min; only standing red is macOS Shell (GL 2.1), your call since 12-12 |
 | 30 Dec 03:00 | release | ✓ holds | 1h37 | terraverse v0.1.40 (weapons, armour, films, agents that find their way) on Linux and Windows, 3 official mods published, site deployed; one Windows compile fix; macOS still red, not published |
@@ -751,7 +752,6 @@ _Written by axon from `.agents/control` after every run, 31 Dec 04:53. Don't edi
 | 26 Dec 03:00 | release | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/91e33d37-02e9-4de5-8cb7-39d99dee98dc.log |
 | 25 Dec 21:00 | ci | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/c4316586-de65-4ccd-845f-b1032ba1928d.log |
 | 25 Dec 03:00 | release | ✗ failed | 2s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-release/c7db0e39-cba3-4705-8f1a-359f8a4ac4e2.log |
-| 24 Dec 21:00 | ci | ✗ failed | 1s | claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/1ab26481-3668-4a91-a8f8-ad39dd876142.log |
 
 ci 0/7 held · release 5/7 held
 
@@ -759,7 +759,7 @@ ci 0/7 held · release 5/7 held
 
 _Owns CI: master green, fast signal, boring releases. `0 21 * * *`, `.agents/control/ci.vue`._
 
-✗ **needs-person**, 31 Dec 00:35: Windows release 20.6 → 13.0 min: every library there was compiled unoptimised (terragen 5x slow for players too), fixed on master for the next release; Master 67% (4/6), signal 2.9 min; only standing red is macOS Shell (GL 2.1), your call since 12-12
+✗ **failed**, 31 Dec 21:00: claude exited 1; log: /home/cody/.axon-dev/cache/daemon/controls/control-ci/9d8c6f73-73f9-4a63-ad43-a51984cb745e.log
 
 greenRate: 67 · signalMinutes: 2.9 · runnerMinutes: 582 · red: release: macos Shell (GL 2.1 driver vs the planet shader; developer question since 12-12)
 
