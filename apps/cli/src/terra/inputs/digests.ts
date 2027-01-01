@@ -1,12 +1,16 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 
+/** How long since a file changed before its times tell it apart from its next change: well over a clock tick. */
+const SETTLED_MS = 100
+
 type Known = { readonly size: number; readonly mtimeNs: bigint; readonly ctimeNs: bigint; readonly digest: string }
 
 /**
  * Digests — files by what's in them. Each is read once and its digest kept until its size or times
  * change, as git's index does: the servers prepared one after another run many of the same mods, and
- * `terra dev` asks on every save.
+ * `terra dev` asks on every save. One written only just now isn't kept: a second save in the same tick
+ * of the file system's clock, of the same size, would look like the first.
  */
 export function Digests(_opts: Record<string, never>) {
     const known = new Map<string, Known>()
@@ -18,8 +22,9 @@ export function Digests(_opts: Record<string, never>) {
         const was = known.get(path)
         const size = Number(stat.size)
         if (was && was.size === size && was.mtimeNs === stat.mtimeNs && was.ctimeNs === stat.ctimeNs) return was.digest
+        const asked = Date.now()
         const digest = new Bun.CryptoHasher("sha256").update(readFileSync(path)).digest("hex")
-        known.set(path, { size: size, mtimeNs: stat.mtimeNs, ctimeNs: stat.ctimeNs, digest: digest })
+        if (asked - Number(stat.ctimeNs / 1_000_000n) > SETTLED_MS) known.set(path, { size: size, mtimeNs: stat.mtimeNs, ctimeNs: stat.ctimeNs, digest: digest })
         return digest
     }
 
